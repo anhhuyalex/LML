@@ -2554,3 +2554,79 @@ $\sigma \in \{-1, 1\}^\iota$.
   $t = (1 - B C)^2 / (\cosh 2 \beta K_0 \cosh 2 \beta K_1 + B + C)$.
   Apply Theorem~\ref{thm:ising_log_singularity}.
 \end{proof}
+
+\section{The random-cluster critical point}
+
+A finite family of bonds joins the vertices of a finite set $V$. For a set $A$ of open bonds let
+$k(A)$ be the number of clusters, and give $A$ the random-cluster weight
+$w(A) = \prod_{i \in A} p_i \prod_{i \notin A} (1 - p_i) \, Q^{k(A)}$ (Fortuin and Kasteleyn 1972).
+
+\begin{theorem}[Edwards--Sokal]
+  \label{thm:edwards_sokal}
+  \lean{RandomCluster.sum_mul_prod_bond, RandomCluster.sum_prod_bond,
+    RandomCluster.sum_two_point_mul_prod_bond}
+  \leanok
+  Let $Q = q \in \bbN$, and for a colouring $\sigma : V \to \{1, \dots, q\}$ let
+  $b(\sigma) = \prod_i \big( 1 - p_i + p_i \mathbf 1[\sigma \text{ constant on bond } i] \big)$.
+  Then $\sum_\sigma b(\sigma) = \sum_A w(A)$, and
+  \[
+    \sum_\sigma \big( q \, \mathbf 1[\sigma_x = \sigma_y] - 1 \big) b(\sigma)
+      = (q - 1) \sum_{A : x \leftrightarrow y} w(A) .
+  \]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \begin{align*}
+    \sum_\sigma f(\sigma) b(\sigma)
+      &= \sum_A \prod_{i \in A} p_i \prod_{i \notin A} (1 - p_i)
+          \sum_{\sigma \text{ constant on clusters of } A} f(\sigma)
+      && \text{expand the product and exchange the sums.}
+  \end{align*}
+  Such $\sigma$ are the colourings of the clusters. For $f = 1$ there are $q^{k(A)}$ of them. For
+  $f = q \mathbf 1[\sigma_x = \sigma_y] - 1$ the sum is $(q - 1) q^{k(A)}$ if $x, y$ lie in one
+  cluster; otherwise the two colours are independent and uniform, and the sum vanishes.
+\end{proof}
+
+\begin{theorem}[Magnetization as a connection probability]
+  \label{thm:ising_ghost}
+  \lean{RandomCluster.integral_spin_tilted_isingEnergy}
+  \leanok
+  \uses{thm:edwards_sokal}
+  Consider the Ising model on a finite graph with couplings $J_e$ and fields $h_v$. Add a vertex
+  $g$ and a bond from each $v$ to $g$. With $Q = 2$, $p_e = 1 - e^{-2 J_e}$ and
+  $p_{vg} = 1 - e^{-2 h_v}$ one has $\langle \sigma_x \rangle = \phi (x \leftrightarrow g)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Write $\tau_g = s$ and $\tau_v = s \sigma_v$ for a spin configuration $\tau$ including the ghost.
+  Each bond factor is $e^{-J} e^{J \tau \tau'}$, and $\tau_x \tau_g = \sigma_x$. Both sums in
+  $\phi (x \leftrightarrow g) = \sum_{A : x \leftrightarrow g} w(A) / \sum_A w(A)$ are then given
+  by Theorem~\ref{thm:edwards_sokal}.
+\end{proof}
+
+\begin{theorem}[The two critical points]
+  \label{thm:ising_fk_critical_point}
+  \lean{TauCeti.integral_spin_gibbsDistribution_eq_wiredConnectionProb,
+    TauCeti.IsPlusState.tendsto_wiredConnectionProb,
+    TauCeti.existsUnique_isIsingGibbs_iff_wiredPercolationDensity_eq_zero,
+    TauCeti.isingCriticalBeta_eq_neg_log_one_sub_randomClusterCriticalPoint}
+  \leanok
+  \uses{thm:ising_ghost}
+  In a box $\Delta$ of $\bbZ^d$ with wired boundary let the bonds inside $\Delta$ be open with
+  weight $p$, and the bond from $v$ to the ghost with weight $1 - (1 - p)^{n_v}$, where $n_v$ counts
+  the bonds leaving $\Delta$ at $v$. Let $\theta(p)$ be the limit over $\Delta$ of
+  $\phi_\Delta (0 \leftrightarrow g)$, with $Q = 2$, and
+  $p_c = \sup \{p \in [0, 1) : \theta(p) = 0\}$. Then $\beta_c = - \frac12 \log (1 - p_c)$ for
+  $d \ge 2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \begin{align*}
+    \theta (1 - e^{-2 \beta}) &= \lim_\Delta \langle \sigma_0 \rangle^+_{\Delta, \beta}
+      && \text{Theorem~\ref{thm:ising_ghost}, the boundary field is $\beta n_v$} \\
+    &= \langle \sigma_0 \rangle^+_\beta && \text{the plus state is the limit.}
+  \end{align*}
+  Hence there is one Gibbs measure at $\beta$ if and only if $\theta (1 - e^{-2\beta}) = 0$. The map
+  $\beta \mapsto 1 - e^{-2 \beta}$ is continuous and increasing from $[0, \infty)$ onto $[0, 1)$,
+  and $\beta_c < \infty$ for $d \ge 2$, so it sends the supremum defining $\beta_c$ to $p_c$.
+\end{proof}

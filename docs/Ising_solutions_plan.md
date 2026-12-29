@@ -85,6 +85,18 @@ Source: `PaperII/Results/Pressure/FieldSeriesAndRemainder.lean`, `pressure_in_ma
 really uses (as was done for Stage 1, where the file closure of 298,000 lines shrank to the planar
 folder plus one limit theorem). Stage 0 already covers existence of the pressure in a field.
 
+## β_c = random-cluster critical point (q = 2, d ≥ 2)
+
+- [x] Edwards-Sokal for any finite family of bonds and any number of colours
+  (`RandomCluster/EdwardsSokal.lean`).
+- [x] Ghost vertex: magnetization = connection probability (`RandomCluster/Ising.lean`).
+- [x] `β_c = -log (1 - p_c) / 2` with `θ(p)` the limit of the box connection probabilities
+  (`LatticeFieldTheory/IsingRandomCluster.lean`).
+- [ ] Infinite volume: FKG for `q ≥ 1` (the number of clusters is supermodular; Tau Ceti has the
+  four functions theorem), the wired measure as the plus state percolated, and
+  `θ(p)` = probability that the origin lies in an infinite cluster. The Atlas states `p_c` this way.
+- [ ] Potts: `β_c` for `q` colours needs the wired random-cluster limit without spins (no caller).
+
 ## To do: duplicates and generalisations
 
 - [x] `two_mul_sum_prod_add_eq_of_dual` (Kramers–Wannier) now follows from the MacWilliams identity with coordinate
