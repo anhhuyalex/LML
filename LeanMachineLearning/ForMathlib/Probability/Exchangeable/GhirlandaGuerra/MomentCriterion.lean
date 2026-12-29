@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Topology.ContinuousMap.DenseSpanPow
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfDenseSpan
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfMomentsSeparating
@@ -295,19 +296,12 @@ dense in `C([a, b], ℝ)`. -/
 theorem _root_.Polynomial.dense_span_range_toContinuousMapOn_X_pow (a b : ℝ) :
     Dense (Submodule.span ℝ (Set.range fun p : ℕ =>
       Polynomial.toContinuousMapOn (Polynomial.X ^ p) (Icc a b)) : Set C(Icc a b, ℝ)) := by
-  refine Dense.mono (s₁ := (polynomialFunctions (Icc a b) : Set C(Icc a b, ℝ))) ?_
-    (dense_iff_closure_eq.2 ?_)
-  · rw [polynomialFunctions_coe]
-    rintro _ ⟨P, rfl⟩
-    have e : Polynomial.toContinuousMapOnAlgHom (Icc a b) P = ∑ p ∈ P.support,
-        P.coeff p • Polynomial.toContinuousMapOn (Polynomial.X ^ p) (Icc a b) := by
-      ext x
-      simp [Polynomial.eval_eq_sum, Polynomial.sum]
-    rw [e]
-    exact Submodule.sum_mem _ fun p _ =>
-      Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_range_self p))
-  · rw [← Subalgebra.topologicalClosure_coe, polynomialFunctions_closure_eq_top]
-    rfl
+  have h := ContinuousMap.dense_span_range_pow_of_injective
+    (f := Polynomial.toContinuousMapOn (Polynomial.X : Polynomial ℝ) (Icc a b)) fun x y hxy =>
+      Subtype.ext (by simpa using hxy)
+  convert h using 5 with p
+  ext x
+  simp
 
 /-- The monomials `x ^ p` with `p` in the set `T`, as functions on `[-1, 1]`. -/
 scoped notation "monomials[" T "]" =>

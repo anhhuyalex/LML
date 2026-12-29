@@ -1999,6 +1999,7 @@ public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.Weight
 public import LeanMachineLearning.ForMathlib.Topology.Baire.LocallyUniformLimit
 public import LeanMachineLearning.ForMathlib.Topology.Connected.FiniteClosedCover
 public import LeanMachineLearning.ForMathlib.Topology.ContinuousMap.BoundedOrder
+public import LeanMachineLearning.ForMathlib.Topology.ContinuousMap.DenseSpanPow
 public import LeanMachineLearning.ForMathlib.Topology.ContinuousMap.MvPolynomialApproximation
 public import LeanMachineLearning.ForMathlib.Topology.ContinuousMap.SumProdApproximation
 public import LeanMachineLearning.ForMathlib.Topology.CountableMajorants
@@ -2649,6 +2650,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatte
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternCriterion
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternLimit
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternOverlap
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternOverlapLaw
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternRecursion
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternValue
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightFreeEnergyLimit
