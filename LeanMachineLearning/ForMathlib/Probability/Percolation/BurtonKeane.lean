@@ -18,7 +18,8 @@ infinite clusters. No ergodicity is needed for this step.
 
 ## Main results
 
-* `TauCeti.measure_three_infinite_clusters_eq_zero`.
+* `TauCeti.measure_three_infinite_clusters_eq_zero`: no three infinite clusters.
+* `TauCeti.measure_two_infinite_clusters_eq_zero`: under ergodicity the infinite cluster is unique.
 
 ## References
 
@@ -420,6 +421,31 @@ private lemma integral_card_le (μ : Measure (SimpleGraph ℤᵈ)) [IsFiniteMeas
     fun c hc ↦ hin c (mem_filter.1 hc).1
   exact mem_trifurcation_of_comap (mem_filter.1 hc).2
 
+/-- Cubes of radius `r` centred on the grid of mesh `2r + 3` are pairwise disjoint. -/
+private lemma grid_eq_of_mem_cube (r : ℕ) (a b x : ℤᵈ)
+    (ha : x ∈ Q[r, fun i ↦ (2 * (r : ℤ) + 3) * a i])
+    (hb : x ∈ Q[r, fun i ↦ (2 * (r : ℤ) + 3) * b i]) :
+    (fun i ↦ (2 * (r : ℤ) + 3) * a i) = fun i ↦ (2 * (r : ℤ) + 3) * b i := by
+  refine funext fun i ↦ ?_
+  have h1 := mem_cube.1 ha i
+  have h2 := mem_cube.1 hb i
+  rw [abs_le] at h1 h2
+  have h3 : (2 * (r : ℤ) + 3) ∣ (2 * (r : ℤ) + 3) * a i - (2 * (r : ℤ) + 3) * b i :=
+    ⟨a i - b i, by ring⟩
+  exact sub_eq_zero.1 (Int.eq_zero_of_abs_lt_dvd h3 (abs_lt.2 ⟨by omega, by omega⟩))
+
+/-- The cubes of radius `r` around the grid points with coordinates at most `n` in absolute value
+lie in the cube of radius `n(2r + 3) + r`. -/
+private lemma abs_grid_add_le (r n : ℕ) (a : ℤᵈ) (ha : a ∈ Q[n, 0]) (i : Fin d) :
+    |(2 * (r : ℤ) + 3) * a i| + r + 1 ≤ ((n * (2 * r + 3) + r + 1 : ℕ) : ℤ) := by
+  have h1 := mem_cube.1 ha i
+  rw [Pi.zero_apply, sub_zero] at h1
+  have h2 : |(2 * (r : ℤ) + 3) * a i| ≤ (2 * r + 3) * n := by
+    rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℤ) ≤ 2 * r + 3)]
+    exact mul_le_mul_of_nonneg_left h1 (by positivity)
+  push_cast
+  linarith
+
 /-- **Trifurcation cubes have probability zero** under a translation-invariant law: else their
 expected number in a large cube would exceed the size of its boundary. -/
 private lemma measure_trifurcation_eq_zero (hd : 0 < d) (μ : Measure (SimpleGraph ℤᵈ))
@@ -464,23 +490,9 @@ private lemma measure_trifurcation_eq_zero (hd : 0 < d) (μ : Measure (SimpleGra
     nlinarith [n.cast_nonneg (α := ℝ)]
   · obtain ⟨a, -, rfl⟩ := mem_image.1 hc
     obtain ⟨b, -, rfl⟩ := mem_image.1 hc'
-    refine funext fun i ↦ ?_
-    have h1 := mem_cube.1 hx i
-    have h2 := mem_cube.1 hx' i
-    rw [abs_le] at h1 h2
-    have h3 : (2 * (r : ℤ) + 3) ∣ ctr a i - ctr b i := ⟨a i - b i, by simp only [hctr]; ring⟩
-    exact sub_eq_zero.1 (Int.eq_zero_of_abs_lt_dvd h3 (abs_lt.2 ⟨by omega, by omega⟩))
+    exact grid_eq_of_mem_cube r a b x hx hx'
   · obtain ⟨a, ha, rfl⟩ := mem_image.1 hc
-    have h1 := mem_cube.1 ha i
-    rw [Pi.zero_apply, sub_zero] at h1
-    have h2 : |ctr a i| ≤ (2 * r + 3) * n := by
-      rw [hctr]
-      simp only [abs_mul]
-      rw [abs_of_nonneg (by positivity : (0 : ℤ) ≤ 2 * r + 3)]
-      exact mul_le_mul_of_nonneg_left h1 (by positivity)
-    rw [hR]
-    push_cast
-    linarith
+    exact abs_grid_add_le r n a ha i
 
 /-- **There are no three infinite clusters** (Burton and Keane): if the law `μ` of a bond
 percolation on `ℤ^d` is invariant under translations and opening finitely many bonds maps null
@@ -516,5 +528,103 @@ theorem measure_three_infinite_clusters_eq_zero (μ : Measure (SimpleGraph ℤ�
   have hT : μ (trifurcationCube r 0) = 0 := measure_trifurcation_eq_zero hd μ hle hinv r
   have h := hins (Q[r, 0]) hT
   rwa [Measure.map_apply (measurable_sup _) (measurableSet_trifurcation r 0)] at h
+
+/-- Having two distinct infinite clusters is invariant under translations. -/
+private lemma preimage_comap_two_clusters (a : ℤᵈ) :
+    (fun G : SimpleGraph ℤᵈ ↦ G.comap (· + a)) ⁻¹' {G | ∃ x y, {z | G.Reachable x z}.Infinite ∧
+        {z | G.Reachable y z}.Infinite ∧ ¬G.Reachable x y} =
+      {G | ∃ x y, {z | G.Reachable x z}.Infinite ∧ {z | G.Reachable y z}.Infinite ∧
+        ¬G.Reachable x y} := by
+  ext G
+  let φ : G.comap (· + a) ≃g G := ⟨Equiv.addRight a, Iff.rfl⟩
+  have hsur : Function.Surjective fun x : ℤᵈ ↦ x + a := (Equiv.addRight a).surjective
+  have hinf (x : ℤᵈ) : {z | (G.comap (· + a)).Reachable x z}.Infinite ↔
+      {z | G.Reachable (x + a) z}.Infinite := by
+    have h : {z | G.Reachable (x + a) z} =
+        (· + a) '' {z | (G.comap (· + a)).Reachable x z} := by
+      ext z
+      obtain ⟨w, rfl⟩ := hsur z
+      rw [(add_left_injective a).mem_set_image]
+      exact φ.reachable_iff
+    rw [h, Set.infinite_image_iff (add_left_injective a).injOn]
+  refine Iff.symm (hsur.exists.trans (exists_congr fun x ↦
+    hsur.exists.trans (exists_congr fun y ↦ ?_)))
+  rw [← hinf, ← hinf]
+  exact and_congr_right' (and_congr_right' (not_congr φ.reachable_iff))
+
+/-- **Opening a cube which meets both of two infinite clusters** merges them; if there are no three
+infinite clusters, at most one is left. -/
+private lemma reachable_of_open {G : SimpleGraph ℤᵈ} {r : ℕ} {a b : ℤᵈ} (ha : a ∈ Q[r, 0])
+    (hb : b ∈ Q[r, 0]) (hai : {z | G.Reachable a z}.Infinite)
+    (hbi : {z | G.Reachable b z}.Infinite) (hab : ¬G.Reachable a b)
+    (h3 : ¬∃ x : Fin 3 → ℤᵈ, (∀ i, {y | G.Reachable (x i) y}.Infinite) ∧
+      Pairwise fun i j ↦ ¬G.Reachable (x i) (x j))
+    (x : ℤᵈ) (hx : {z | (G ⊔ O[r]).Reachable x z}.Infinite) : (G ⊔ O[r]).Reachable x a := by
+  by_contra hxa
+  have hbox (u : ℤᵈ) (hu : u ∈ Q[r, 0]) : (G ⊔ O[r]).Reachable u a :=
+    reachable_cube (G ⊔ O[r]) r 0 (fun v _ ↦ v)
+      (fun u hu v hv h ↦ .inr ⟨h, h.ne, .inl ⟨hu, hv⟩⟩) u a hu ha
+  have hstay (z : ℤᵈ) (h : (G ⊔ O[r]).Reachable x z) : G.Reachable x z := by
+    rw [reachable_iff_reflTransGen] at h
+    induction h with
+    | refl => exact .refl _
+    | @tail u v hxu huv ih =>
+      rcases huv with h | h
+      · exact ih.trans h.reachable
+      · obtain ⟨-, -, ⟨hu, -⟩ | ⟨-, hu⟩⟩ := h
+        all_goals exact absurd (((reachable_iff_reflTransGen ..).2 hxu).trans (hbox u hu)) hxa
+  have hxinf : {z | G.Reachable x z}.Infinite := hx.mono fun z hz ↦ hstay z hz
+  have hxG (u : ℤᵈ) (hu : u ∈ Q[r, 0]) : ¬G.Reachable x u := fun h ↦
+    hxa ((h.mono le_sup_left).trans (hbox u hu))
+  refine h3 ⟨![a, b, x], fun i ↦ by fin_cases i <;> assumption, fun i j hij h ↦ ?_⟩
+  have hax : ¬G.Reachable a x := fun h ↦ hxG a ha h.symm
+  have hbx : ¬G.Reachable b x := fun h ↦ hxG b hb h.symm
+  have hba : ¬G.Reachable b a := fun h ↦ hab h.symm
+  fin_cases i <;> fin_cases j <;>
+    first
+    | exact absurd rfl hij
+    | exact hab h | exact hba h | exact hax h | exact hbx h
+    | exact hxG a ha h | exact hxG b hb h
+
+/-- **Uniqueness of the infinite cluster** (Burton and Keane): if moreover the law is ergodic under
+translations, then `μ`-almost surely any two sites in infinite clusters are connected. -/
+theorem measure_two_infinite_clusters_eq_zero (μ : Measure (SimpleGraph ℤᵈ)) [IsFiniteMeasure μ]
+    (hle : ∀ᵐ G ∂μ, G ≤ latticeGraph d)
+    (hinv : ∀ a : ℤᵈ, MeasurePreserving (fun G : SimpleGraph ℤᵈ ↦ G.comap (· + a)) μ μ)
+    (hins : ∀ (B : Finset ℤᵈ),
+      μ.map (fun G ↦ G ⊔ (latticeGraph d ⊓ fromRel fun x y ↦ x ∈ B ∧ y ∈ B)) ≪ μ)
+    (herg : ∀ s : Set (SimpleGraph ℤᵈ), MeasurableSet s →
+      (∀ a : ℤᵈ, (fun G : SimpleGraph ℤᵈ ↦ G.comap (· + a)) ⁻¹' s = s) → μ s = 0 ∨ μ sᶜ = 0) :
+    μ {G | ∃ x y, {z | G.Reachable x z}.Infinite ∧ {z | G.Reachable y z}.Infinite ∧
+      ¬G.Reachable x y} = 0 := by
+  classical
+  set E : Set (SimpleGraph ℤᵈ) := {G | ∃ x y, {z | G.Reachable x z}.Infinite ∧
+    {z | G.Reachable y z}.Infinite ∧ ¬G.Reachable x y} with hE
+  have hmeas : MeasurableSet E := by
+    have hadj (x y : ℤᵈ) : Measurable fun G : SimpleGraph ℤᵈ ↦ (id G).Adj x y := measurable_adj x y
+    exact measurableSet_setOfPred.2 (Measurable.exists fun x ↦ Measurable.exists fun y ↦
+      (measurable_infinite hadj x).and ((measurable_infinite hadj y).and
+        (measurable_reachable hadj x y).not))
+  refine (herg E hmeas preimage_comap_two_clusters).elim id fun hc ↦ ?_
+  set A : ℕ → Set (SimpleGraph ℤᵈ) := fun r ↦ {G | ∃ a ∈ Q[r, 0], ∃ b ∈ Q[r, 0],
+    {z | G.Reachable a z}.Infinite ∧ {z | G.Reachable b z}.Infinite ∧ ¬G.Reachable a b} with hA
+  refine measure_mono_null (t := ⋃ r, A r) (fun G ⟨x, y, hx, hy, hxy⟩ ↦ ?_)
+    (measure_iUnion_null fun r ↦ ?_)
+  · refine Set.mem_iUnion.2 ⟨univ.sup fun i ↦ (x i).natAbs ⊔ (y i).natAbs, x,
+      mem_cube.2 fun i ↦ ?_, y, mem_cube.2 fun i ↦ ?_, hx, hy, hxy⟩
+    all_goals
+      have := le_sup (f := fun i ↦ (x i).natAbs ⊔ (y i).natAbs) (mem_univ i)
+      rw [Pi.zero_apply, sub_zero, abs_le]
+      omega
+  have h3 := measure_three_infinite_clusters_eq_zero μ hle hinv hins
+  have hΦ : ∀ᵐ G ∂μ, G ⊔ O[r] ∈ E := by
+    refine ae_of_ae_map (measurable_sup _).aemeasurable ((hins (Q[r, 0])).ae_le ?_)
+    exact mem_ae_iff.2 hc
+  refine measure_mono_null_ae ?_ h3
+  filter_upwards [hΦ] with G hG ⟨a, ha, b, hb, hai, hbi, hab⟩
+  by_contra h
+  obtain ⟨x, y, hx, hy, hxy⟩ := hG
+  exact hxy ((reachable_of_open ha hb hai hbi hab h x hx).trans
+    (reachable_of_open ha hb hai hbi hab h y hy).symm)
 
 end TauCeti

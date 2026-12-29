@@ -2325,6 +2325,23 @@ $\sigma \in \{-1, 1\}^\iota$.
   average, but there are at most as many as points on its boundary.
 \end{proof}
 
+\begin{theorem}[Uniqueness of the infinite cluster; Burton--Keane]
+  \label{thm:burton_keane_unique}
+  \lean{TauCeti.measure_two_infinite_clusters_eq_zero}
+  \leanok
+  Under the hypotheses of Theorem~\ref{thm:burton_keane_three}, if moreover $\mu$ is ergodic under
+  translations, then $\mu$-almost surely any two sites in infinite clusters are connected.
+  (R.~M.~Burton and M.~Keane 1989.)
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:burton_keane_three}
+  The event that there are two distinct infinite clusters is invariant under translations, so it has
+  probability zero or full probability. In the second case some cube meets two of them with positive
+  probability. Opening its bonds merges them and maps this event into the event that every infinite
+  cluster contains a given site, where there are not two distinct ones. By insertion tolerance this
+  image has positive probability, a contradiction.
+\end{proof}
+
 \begin{theorem}[Decay of the two-point function gives uniqueness]
   \label{thm:ising_decay_uniqueness}
   \lean{TauCeti.existsUnique_isIsingGibbs_of_forall_integral_spin_mul_spin_le}

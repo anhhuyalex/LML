@@ -870,7 +870,7 @@ in its own generality, in steps.
   - [x] Trifurcation points of a finite graph are at most its boundary points (`Trifurcation.lean`).
   - [x] No three infinite clusters for a translation-invariant, insertion-tolerant bond percolation on `ℤ^d`, without
     ergodicity (`BurtonKeane.lean`).
-  - [ ] At most one infinite cluster under ergodicity (exclude exactly two).
+  - [x] At most one infinite cluster under ergodicity (`measure_two_infinite_clusters_eq_zero`).
   - [ ] Infinite-volume sourceless currents with free and with plus boundary: existence, invariance, ergodicity.
   - [ ] Switching identity for the difference of the plus and free two-point functions, and its limit.
 - Kept: the bonds carry the Gaussian weight `exp (-‖φ x - φ y‖² / 2)`; the inverse temperature is absorbed into `φ`.

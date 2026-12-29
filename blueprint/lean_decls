@@ -16375,3 +16375,4 @@ SimpleGraph.card_trifurcation_blocks_le
 card_piFinset_Icc_neg_self
 card_piFinset_Icc_sdiff_le
 TauCeti.measure_three_infinite_clusters_eq_zero
+TauCeti.measure_two_infinite_clusters_eq_zero
