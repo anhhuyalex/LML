@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Logic.Function.DependsOn
 public import Mathlib.Probability.Moments.SubGaussian
-public import TauCeti.Probability.Concentration.EntropyMethod.SelfBounding
+public import TauCeti.Probability.Concentration.EntropyMethod.WeaklySelfBounding
 import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
 import LeanMachineLearning.ForMathlib.Probability.Concentration.OneSidedLipschitz
 import TauCeti.Analysis.SpecialFunctions.Log.Bennett
@@ -34,8 +34,9 @@ theorems apply to every description of `N`.
 
 ## Main results
 
-* `TauCeti.IsSelfBounding.variance_le_integral`: the variance of a self-bounding function is at most
-  its mean.
+* `TauCeti.IsWeaklySelfBounding.variance_le`, `TauCeti.IsSelfBounding.variance_le_integral`: the
+  variance of a weakly `(a, b)`-self-bounding function `f` is at most `a E f + b`, and the variance
+  of a self-bounding function is at most its mean.
 * `TauCeti.IsSelfBounding.measureReal_integral_add_le`,
   `TauCeti.IsSelfBounding.measureReal_le_integral_sub`: Bernstein's form of the upper tail, and the
   Gaussian form of the lower tail.
@@ -68,25 +69,36 @@ public section
 variable {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
   (P : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (P i)]
 
+/-- **The variance of a weakly `(a, b)`-self-bounding function `f` is at most `a E f + b`**, by the
+Efron-Stein inequality. -/
+theorem TauCeti.IsWeaklySelfBounding.variance_le [DecidableEq ι] {a b : ℝ≥0}
+    {f : (∀ i, α i) → ℝ} {g : ι → (∀ i, α i) → ℝ} (h : IsWeaklySelfBounding a b f g)
+    (hf : Measurable f) (hg : ∀ i, Measurable (g i)) :
+    Var[f; Measure.pi P] ≤ a * ∫ x, f x ∂Measure.pi P + b := by
+  have hfi := h.integrable (P := P) hf.aemeasurable
+  have hb (i : ι) : MemLp (fun x ↦ f x - g i x) 2 (Measure.pi P) := by
+    refine (memLp_two_iff_integrable_sq (hf.sub (hg i)).aestronglyMeasurable).2
+      (((hfi.const_mul a).add (integrable_const (b : ℝ))).mono'
+        ((hf.sub (hg i)).pow_const 2).aestronglyMeasurable (ae_of_all _ fun x ↦ ?_))
+    rw [Real.norm_of_nonneg (sq_nonneg _)]
+    exact (single_le_sum (fun j _ ↦ sq_nonneg (f x - g j x)) (mem_univ i)).trans
+      (h.sum_sq_sub_le x)
+  refine (variance_pi_le_sum_integral_sq_of_abs_sub_le P hf hg h.update_eq (fun i ↦ (hb i).abs)
+    fun i ↦ ae_of_all _ fun x ↦ le_rfl).trans ?_
+  simp only [Pi.abs_apply, sq_abs]
+  rw [← integral_finsetSum _ fun i _ ↦ (hb i).integrable_sq]
+  refine (integral_mono (integrable_finsetSum _ fun i _ ↦ (hb i).integrable_sq)
+    ((hfi.const_mul a).add (integrable_const (b : ℝ))) h.sum_sq_sub_le).trans_eq ?_
+  simp [integral_add (hfi.const_mul a) (integrable_const (b : ℝ)), integral_const_mul]
+
 namespace TauCeti.IsSelfBounding
 
 variable [DecidableEq ι] {f : (∀ i, α i) → ℝ} {g : ι → (∀ i, α i) → ℝ}
 
-/-- **The variance of a self-bounding function is at most its mean**, by the Efron-Stein
-inequality. -/
+/-- **The variance of a self-bounding function is at most its mean.** -/
 theorem variance_le_integral (h : IsSelfBounding f g) (hf : Measurable f)
     (hg : ∀ i, Measurable (g i)) : Var[f; Measure.pi P] ≤ ∫ x, f x ∂Measure.pi P := by
-  have hd (i : ι) (x : ∀ i, α i) : 0 ≤ f x - g i x := sub_nonneg.2 (h.le i x)
-  have hb (i : ι) : MemLp (fun x ↦ f x - g i x) 2 (Measure.pi P) :=
-    .of_bound (hf.sub (hg i)).aestronglyMeasurable 1 (ae_of_all _ fun x ↦ by
-      rw [Real.norm_of_nonneg (hd i x)]
-      exact h.sub_le_one i x)
-  refine (variance_pi_le_sum_integral_sq_of_abs_sub_le P hf hg h.update_eq hb
-    fun i ↦ ae_of_all _ fun x ↦ (abs_of_nonneg (hd i x)).le).trans ?_
-  rw [← integral_finsetSum _ fun i _ ↦ (hb i).integrable_sq]
-  refine integral_mono (integrable_finsetSum _ fun i _ ↦ (hb i).integrable_sq)
-    (h.integrable hf.aemeasurable) fun x ↦ (sum_le_sum fun i _ ↦ ?_).trans (h.sum_sub_le x)
-  exact pow_le_of_le_one (hd i x) (h.sub_le_one i x) two_ne_zero
+  simpa using h.isWeaklySelfBounding.variance_le P hf hg
 
 /-- **Bernstein's form of the upper tail of a self-bounding function**. -/
 theorem measureReal_integral_add_le (h : IsSelfBounding f g) (hf : AEMeasurable f (Measure.pi P))
@@ -160,12 +172,14 @@ theorem exists_card_eq_and_forall_le_of_isGreatest (hQ : Antitone Q)
   exact card_le_card_sdiff_add_card.trans (Nat.add_le_add_right ((hN y).2 ⟨_, h, rfl⟩) _)
 
 omit [Fintype ι] in
-/-- The size of the largest configuration is measurable. -/
-theorem measurable_of_isGreatest [Finite ι] (hQm : ∀ s, MeasurableSet (Q s))
+/-- The size of the largest configuration is measurable. The configurations may consist of items of
+any finite type `κ`. -/
+theorem measurable_of_isGreatest {κ : Type*} [Finite κ] {Q : Finset κ → Set (∀ i, α i)}
+    (hQm : ∀ s, MeasurableSet (Q s))
     (hN : ∀ x, IsGreatest {n | ∃ s, x ∈ Q s ∧ #s = n} (N x)) :
     Measurable N := by
   refine measurable_of_Ici fun n ↦ ?_
-  have h : N ⁻¹' Set.Ici n = ⋃ s ∈ {s : Finset ι | n ≤ #s}, Q s := by
+  have h : N ⁻¹' Set.Ici n = ⋃ s ∈ {s : Finset κ | n ≤ #s}, Q s := by
     ext x
     simp only [Set.mem_preimage, Set.mem_Ici, Set.mem_iUnion, exists_prop]
     constructor
@@ -176,6 +190,43 @@ theorem measurable_of_isGreatest [Finite ι] (hQm : ∀ s, MeasurableSet (Q s))
   rw [h]
   exact .biUnion (Set.to_countable _) fun s _ ↦ hQm s
 
+omit [Fintype ι] in
+/-- **The size of the largest configuration without a coordinate.** Let the configurations be sets
+of items, where the item `k` uses the coordinates in `J k`. The size `g i` of the largest
+configuration whose items do not use the coordinate `i` is measurable and does not depend on this
+coordinate, and it is smaller than `N` by at most the number of items of a largest configuration
+that use `i`. -/
+theorem exists_measurable_sub_le_card_of_isGreatest [DecidableEq ι] {κ : Type*} [Finite κ]
+    {J : κ → Finset ι} {Q : Finset κ → Set (∀ i, α i)} (hQm : ∀ s, MeasurableSet (Q s))
+    (hQ : Antitone Q) (hQd : ∀ s, DependsOn (· ∈ Q s) {i | ∃ k ∈ s, i ∈ J k})
+    (hN : ∀ x, IsGreatest {n | ∃ s, x ∈ Q s ∧ #s = n} (N x)) :
+    ∃ g : ι → (∀ i, α i) → ℕ, (∀ i, Measurable (g i)) ∧
+      (∀ i x y, g i (Function.update x i y) = g i x) ∧ (∀ i x, g i x ≤ N x) ∧
+      ∀ x s, x ∈ Q s → #s = N x → ∀ i, N x ≤ g i x + #{k ∈ s | i ∈ J k} := by
+  classical
+  have := Fintype.ofFinite κ
+  let F (i : ι) (x : ∀ i, α i) : Finset (Finset κ) := {s | (∀ k ∈ s, i ∉ J k) ∧ x ∈ Q s}
+  have h0 (i : ι) (x : ∀ i, α i) : ∅ ∈ F i x := by
+    obtain ⟨s, hs, -⟩ := (hN x).1
+    simpa [F] using hQ (empty_subset s) hs
+  refine ⟨fun i x ↦ (F i x).sup card, fun i ↦ measurable_of_isGreatest
+    (Q := fun s ↦ {x | (∀ k ∈ s, i ∉ J k) ∧ x ∈ Q s})
+    (fun s ↦ (MeasurableSet.const _).inter (hQm s)) fun x ↦ ⟨?_, ?_⟩,
+    fun i x y ↦ ?_, fun i x ↦ ?_, fun x s hs hsN i ↦ ?_⟩
+  · obtain ⟨s, hs, hsG⟩ := exists_mem_eq_sup (F i x) ⟨∅, h0 i x⟩ card
+    exact ⟨s, (mem_filter.1 hs).2, hsG.symm⟩
+  · rintro n ⟨s, hs, rfl⟩
+    exact le_sup (f := card) (mem_filter.2 ⟨mem_univ _, hs⟩)
+  · have h : F i (Function.update x i y) = F i x := filter_congr fun s _ ↦
+      and_congr_right fun hi ↦ (hQd s fun j ⟨k, hk, hj⟩ ↦ Function.update_of_ne
+        (ne_of_mem_of_not_mem hj (hi k hk)) _ _).to_iff
+    simp only [h]
+  · exact Finset.sup_le fun s hs ↦ (hN x).2 ⟨s, (mem_filter.1 hs).2.2, rfl⟩
+  · -- Remove the items that use the coordinate `i`.
+    rw [← hsN, ← card_filter_add_card_filter_not (s := s) (i ∈ J ·), add_comm]
+    exact Nat.add_le_add_right (le_sup (f := card) (mem_filter.2 ⟨mem_univ _,
+      fun k hk ↦ (mem_filter.1 hk).2, hQ (filter_subset _ s) hs⟩)) _
+
 /-- **The size of the largest configuration is self-bounding.** The witness for the index `i` is the
 size of the largest configuration without `i`. -/
 theorem exists_isSelfBounding_of_isGreatest [DecidableEq ι] (hQm : ∀ s, MeasurableSet (Q s))
@@ -183,42 +234,22 @@ theorem exists_isSelfBounding_of_isGreatest [DecidableEq ι] (hQm : ∀ s, Measu
     (hN : ∀ x, IsGreatest {n | ∃ s, x ∈ Q s ∧ #s = n} (N x)) :
     ∃ g : ι → (∀ i, α i) → ℝ, TauCeti.IsSelfBounding (fun x ↦ (N x : ℝ)) g ∧
       ∀ i, Measurable (g i) := by
-  classical
-  let F (i : ι) (x : ∀ i, α i) : Finset (Finset ι) := {s | i ∉ s ∧ x ∈ Q s}
-  let G (i : ι) (x : ∀ i, α i) : ℕ := (F i x).sup card
-  have h0 (i : ι) (x : ∀ i, α i) : ∅ ∈ F i x := by
-    obtain ⟨s, hs, -⟩ := (hN x).1
-    simpa [F] using hQ (empty_subset s) hs
-  have hle (i : ι) (x : ∀ i, α i) : G i x ≤ N x :=
-    Finset.sup_le fun s hs ↦ (hN x).2 ⟨s, (mem_filter.1 hs).2.2, rfl⟩
-  have hge {i : ι} {x : ∀ i, α i} {s : Finset ι} (hs : x ∈ Q s) : #(s.erase i) ≤ G i x :=
-    le_sup (f := card) (mem_filter.2 ⟨mem_univ _, notMem_erase i s, hQ (erase_subset i s) hs⟩)
-  -- Only the indices in a largest configuration contribute to the sum of the differences.
+  obtain ⟨g, hgm, hgi, hgN, hg⟩ := exists_measurable_sub_le_card_of_isGreatest (J := singleton)
+    hQm hQ (fun s ↦ by simpa using hQd s) hN
   have hsub (x : ∀ i, α i) {s : Finset ι} (hs : x ∈ Q s) (hsN : #s = N x) (i : ι) :
-      (N x : ℝ) - G i x ≤ if i ∈ s then 1 else 0 := by
-    have h := hge (i := i) hs
-    rw [sub_le_iff_le_add', ← hsN]
-    split_ifs with hi
-    · exact_mod_cast (card_erase_add_one hi).symm.trans_le (Nat.add_le_add_right h 1)
-    · rw [erase_eq_of_notMem hi] at h
-      simpa using h
-  refine ⟨fun i x ↦ G i x, TauCeti.isSelfBounding_def.2
-    ⟨fun i x y ↦ ?_, fun i x ↦ ⟨by simpa using hle i x, ?_⟩, fun x ↦ ?_⟩,
-    fun i ↦ measurable_from_top.comp (measurable_of_isGreatest
-      (Q := fun s ↦ {x | i ∉ s ∧ x ∈ Q s}) (fun s ↦ (MeasurableSet.const _).inter (hQm s))
-      fun x ↦ ⟨?_, ?_⟩)⟩
-  · have h : F i (Function.update x i y) = F i x := filter_congr fun s _ ↦
-      and_congr_right fun hi ↦ (hQd s fun j hj ↦ Function.update_of_ne
-        (ne_of_mem_of_not_mem (mem_coe.1 hj) hi) _ _).to_iff
-    simp only [G, h]
+      (N x : ℝ) - g i x ≤ if i ∈ s then 1 else 0 := by
+    have h := hg x s hs hsN i
+    simp only [mem_singleton, filter_eq] at h
+    rw [sub_le_iff_le_add']
+    split_ifs with hi <;> simp only [hi, ite_true, ite_false, card_singleton, card_empty] at h <;>
+      exact_mod_cast h
+  refine ⟨fun i x ↦ g i x, TauCeti.isSelfBounding_def.2
+    ⟨fun i x y ↦ by rw [hgi], fun i x ↦ ⟨by simpa using hgN i x, ?_⟩, fun x ↦ ?_⟩,
+    fun i ↦ measurable_from_top.comp (hgm i)⟩
   · obtain ⟨s, hs, hsN⟩ := (hN x).1
     exact (hsub x hs hsN i).trans (by split_ifs <;> simp)
   · obtain ⟨s, hs, hsN⟩ := (hN x).1
     exact (sum_le_sum fun i _ ↦ hsub x hs hsN i).trans_eq (by simp [hsN])
-  · obtain ⟨s, hs, hsG⟩ := exists_mem_eq_sup (F i x) ⟨∅, h0 i x⟩ card
-    exact ⟨s, (mem_filter.1 hs).2, hsG.symm⟩
-  · rintro n ⟨s, hs, rfl⟩
-    exact le_sup (f := card) (mem_filter.2 ⟨mem_univ _, hs⟩)
 
 /-- **The variance of the size of the largest configuration is at most its mean.** -/
 theorem variance_le_integral_of_isGreatest (hQm : ∀ s, MeasurableSet (Q s))

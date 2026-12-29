@@ -1315,7 +1315,7 @@ $c_i=w/n$.
 \end{proof}
 
 \begin{lemma}[Self-bounding functions]\label{lem:vanhandel:self-bounding}
-  \lean{TauCeti.IsSelfBounding.variance_le_integral, TauCeti.IsSelfBounding.measureReal_integral_add_le,
+  \lean{TauCeti.IsWeaklySelfBounding.variance_le, TauCeti.IsSelfBounding.variance_le_integral, TauCeti.IsSelfBounding.measureReal_integral_add_le,
     TauCeti.IsSelfBounding.measureReal_le_integral_sub}
   \leanok
 \litsource{not in the notes; the moment generating function is Tau Ceti's \texttt{IsSelfBounding.cgf\_le}}
@@ -1324,16 +1324,18 @@ depend on $x_i$, with $0\le f-g_i\le1$ and $\sum_i(f-g_i)\le f$. Put $m=\mathbf 
 \[
   \mathbf P[f(X)\ge m+t]\le e^{-t^2/2(m+t/3)},\qquad \mathbf P[f(X)\le m-t]\le e^{-t^2/2m}.
 \]
+If $f\ge0$ is only weakly $(a,b)$-self-bounding, that is, $g_i\ge0$ and $\sum_i(f-g_i)^2\le af+b$, then $\mathrm{Var}f(X)\le am+b$.
 \end{lemma}
 \begin{proof}
   \leanok
-The Efron--Stein inequality gives $\mathrm{Var}f\le\sum_i\mathbf E(f-g_i)^2\le\sum_i\mathbf E(f-g_i)\le m$. Tau Ceti has both tails with
+The Efron--Stein inequality gives $\mathrm{Var}f\le\sum_i\mathbf E(f-g_i)^2\le am+b$. A self-bounding function is weakly $(1,0)$-self-bounding. Tau Ceti has both tails with
 Bennett's function $h(u)=(1+u)\log(1+u)-u$, that is, with the exponents $-mh(\pm t/m)$. Use $h(u)\ge u^2/2(1+u/3)$ for $u\ge-1$. If $t>m$, the
 lower event is empty, since $f\ge0$. If $m=0$, then $f=0$ almost surely.
 \end{proof}
 
 \begin{theorem}[The largest configuration]\label{thm:vanhandel:largest-configuration}
   \lean{ProbabilityTheory.exists_card_eq_and_forall_le_of_isGreatest, ProbabilityTheory.measurable_of_isGreatest,
+    ProbabilityTheory.exists_measurable_sub_le_card_of_isGreatest,
     ProbabilityTheory.exists_isSelfBounding_of_isGreatest, ProbabilityTheory.variance_le_integral_of_isGreatest,
     ProbabilityTheory.measureReal_integral_add_le_of_isGreatest, ProbabilityTheory.measureReal_le_integral_sub_of_isGreatest,
     ProbabilityTheory.hasSubgaussianMGF_div_four_of_isGreatest, ProbabilityTheory.hasSubgaussianMGF_of_isGreatest,
@@ -1399,6 +1401,43 @@ $\mathbf P[L\le\mathbf EL-t]\le e^{-t^2/2\mathbf EL}$ for $t\ge0$. The same is t
 \begin{proof}
   \leanok
 $L$ is the largest size of a set of indices $i$ in which $i<j$ implies $X_i<X_j$, or $X_i\le X_j$.
+\end{proof}
+
+\begin{theorem}[The largest packing]\label{thm:vanhandel:largest-packing}
+  \lean{ProbabilityTheory.exists_isWeaklySelfBounding_of_isGreatest, ProbabilityTheory.variance_le_mul_integral_of_isGreatest,
+    ProbabilityTheory.hasSubgammaMGF_of_isGreatest, ProbabilityTheory.measureReal_le_integral_sub_of_isGreatest_packing}
+  \leanok
+  \uses{thm:vanhandel:largest-configuration}
+\litsource{not in the notes; the idea of Talagrand 1995, Theorem~7.2.1, for general packings}
+Let $X=(X_i)_{i\in I}$ be independent, with $I$ finite, and let $K$ be a finite set of items, where the item $k$ uses the coordinates in $J_k\subseteq I$
+and $|J_k|\le r$. For $S\subseteq K$ let $Q_S$ be a measurable set of points which depends on the coordinates in $\bigcup_{k\in S}J_k$ only,
+with $Q_S\subseteq Q_T$ for $T\subseteq S$. Assume that every coordinate is used by at most $a$ items of $S$ if $Q_S\neq\emptyset$. Let $N(x)$ be the largest size
+of a set $S$ with $x\in Q_S$, assume that there always is such a set, and put $m=\mathbf EN(X)$. Then $\mathrm{Var}N(X)\le arm$, the variable $N(X)-m$ is
+sub-gamma on the right with the variance factor $arm$ and the scale $ar/2$, and in standard Borel spaces $\mathbf P[N(X)\le m-t]\le e^{-t^2/2arm}$ for $t\ge0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $S$ be a largest set with $x\in Q_S$, let $n_i$ be the number of $k\in S$ with $i\in J_k$, and let $g_i(x)$ be the largest size of a set $T$ with $x\in Q_T$ whose
+items do not use $i$. Then $0\le N(x)-g_i(x)\le n_i\le a$ and $\sum_in_i=\sum_{k\in S}|J_k|\le rN(x)$, so $\sum_i(N-g_i)^2\le arN$: the function $N$ is weakly
+$(ar,0)$-self-bounding. Lemma~\ref{lem:vanhandel:self-bounding} gives the variance, and Tau Ceti's \texttt{IsWeaklySelfBounding.hasSubgammaMGF} gives the upper tail.
+For the lower tail, the items of $S$ that use only coordinates in which $x$ and $y$ agree are a packing of $y$, so $N(x)-N(y)\le\sum_in_i\mathbf 1_{x_i\ne y_i}$. Apply
+Theorem~\ref{thm:vanhandel:talagrand}.
+\end{proof}
+
+\begin{corollary}[The longest common subsequence]\label{cor:vanhandel:longest-common-subsequence}
+  \lean{ProbabilityTheory.variance_longestCommonSubsequence_le, ProbabilityTheory.hasSubgammaMGF_longestCommonSubsequence,
+    ProbabilityTheory.measureReal_longestCommonSubsequence_le_sub_le}
+  \leanok
+  \uses{thm:vanhandel:largest-packing}
+\litsource{Talagrand 1995, Theorem~7.2.1, for the deviation from the median and with other constants}
+Let $X_1,\dots,X_n,Y_1,\dots,Y_{n'}$ be independent letters, not necessarily with the same law, and let $L$ be the length of the longest common
+subsequence of the words $X$ and $Y$. Put $m=\mathbf EL$. Then $\mathrm{Var}L\le2m$, the variable $L-m$ is sub-gamma on the right with the variance factor $2m$ and the scale $1$, and
+for letters in a standard Borel space $\mathbf P[L\le m-t]\le e^{-t^2/4m}$ for $t\ge0$. The equality of letters may be replaced by any measurable relation.
+\end{corollary}
+\begin{proof}
+  \leanok
+The items are the pairs $(i,j)$, which use the coordinates $X_i$ and $Y_j$. A set of pairs is admissible if $X_i=Y_j$ for its pairs and any two pairs are in the
+same strict order in both words. Then every letter is used at most once. Apply Theorem~\ref{thm:vanhandel:largest-packing} with $r=2$ and $a=1$.
 \end{proof}
 
 \begin{theorem}[Balls and bins]\label{thm:vanhandel:balls-bins}

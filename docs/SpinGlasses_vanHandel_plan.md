@@ -413,8 +413,11 @@ LML: the mean form with the empirical Rademacher complexity
   (`Concentration/LargestConfiguration.lean`, Talagrand's configuration functions). Such functions are self-bounding, so the variance is
   at most the mean, and both tails depend on the mean. The lower tail no longer needs a standard Borel space. Only the variance proxy
   `sup N` (Talagrand's inequality) needs it. Subsequences are for any measurable relation and a partial order on the indices.
-* Not done: the longest common subsequence of two random words (Talagrand 1995, Theorem 7.2.1). Each matched pair needs two
-  coordinates, so it is weakly `(2, 0)`-self-bounding (Tau Ceti's `IsWeaklySelfBounding`) and not self-bounding; no caller.
+* Done on 2026-12-29: configurations of items that use several coordinates (`Concentration/LargestPacking.lean`), by the same lemma
+  on the largest configuration without a coordinate. They are weakly self-bounding. Example: the longest common subsequence of two random
+  words (`Combinatorics/LongestCommonSubsequence.lean`; Talagrand 1995, Theorem 7.2.1), with `Var L ≤ 2 E L`.
+* Kept: the lower tail for packings needs standard Borel spaces, because it uses Talagrand's inequality; Tau Ceti has only the upper tail
+  for weakly self-bounding functions. For one coordinate per item (`LargestConfiguration.lean`) the entropy method gives both tails.
 * `IsPositivelyAssociated` asks for measurable functions; almost everywhere strongly measurable increasing functions
   would be slightly more general. The
   inequality for smooth functions keeps the class `BoundedC2` (bounded functions); Kahane's comparison only needs
