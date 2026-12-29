@@ -56,8 +56,8 @@ theorem PosDef.log_det_sub_log_det_le (hA : A.PosDef) (hB : B.PosDef) :
       ≤ RCLike.re (A⁻¹ * (B - A)).trace := by
   have h := hB.log_re_det_add_card_le_log_re_det_add_re_trace_mul_inv hA
   have htr : (A⁻¹ * (B - A)).trace = (B * A⁻¹).trace - Fintype.card n := by
-    rw [Matrix.mul_sub, nonsing_inv_mul A hA.det_pos.ne'.isUnit, trace_sub, trace_one,
-      trace_mul_comm]
+    rw [Matrix.mul_sub, nonsing_inv_mul A hA.det_pos.ne'.isUnit]
+    rw [trace_sub, trace_one, trace_mul_comm]
   rw [htr, map_sub, RCLike.natCast_re]
   linarith
 
