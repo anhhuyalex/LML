@@ -616,8 +616,9 @@ $\sigma \in \{-1, 1\}^\iota$.
   \label{thm:fermion_wick}
   \lean{Matrix.fermion_wick_det}
   \leanok
-  Over an ordered field, write $\Phi_m = c^\dagger(\alpha) + c(\beta)$ for $m = (\alpha, \beta)$.
-  Let $x \neq 0$ be killed by $\Phi_{l_i}$ for linearly independent $l_i$, one for each site. Let
+  Over a field of characteristic not two, write $\Phi_m = c^\dagger(\alpha) + c(\beta)$ for $m = (\alpha, \beta)$.
+  Let $x^{\top} x \neq 0$, and let $\Phi_{l_i} x = 0$ for modes $l_i$, one for each site, which are
+  linearly independent together with their swaps $(\beta_i, \alpha_i)$. Let
   $\Phi_{m_i}$ be antisymmetric and $\Phi_{n_i}$ symmetric, with the $m$'s anticommuting with each
   other and with the $n$'s, and the $n$'s with each other. Then
   \[ \frac{x^{\top} \prod_{j} \Phi_{m_j} \Phi_{n_j} \, x}{x^{\top} x} =
@@ -625,8 +626,8 @@ $\sigma \in \{-1, 1\}^\iota$.
   (G. C. Wick, Phys. Rev. 80, 1950; E. Lieb, T. Schultz, D. Mattis, Ann. Physics 16, 1961.)
 \end{theorem}
 \begin{proof}\leanok
-  The anticommutator of two annihilators of $x$ is a scalar that kills $x$, so it vanishes, and
-  $x$ being real the annihilators and their transposes span all modes. Each $\Phi$ therefore splits
+  The anticommutator of two annihilators of $x$ is a scalar that kills $x$, so it vanishes. The
+  annihilators and their transposes span all modes. Each $\Phi$ therefore splits
   into an annihilating and a creating part, and the determinant form of Wick's theorem applies. The
   two-point functions inside one family vanish by the symmetry of the operators.
 \end{proof}
