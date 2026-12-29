@@ -788,3 +788,15 @@ Searched with Octo (`repo:anhhuyalex/LML`, Mathlib), LeanExplore (Tau Ceti, Math
 - [ ] Higher dimensions: the determinant rests on the Jordan-Wigner transform of a one-dimensional
   row. For layers that are tori there is no quadratic form in fermions; kept two-dimensional.
 
+
+## The 2D magnetization by transfer matrix (29 December)
+
+- [x] McCoy and Wu's symbol from the row state, the limit of infinite width at every temperature, and
+  Yang's value below `T_c` by the strong Szegő theorem (`IsingRowTransfer.lean`, `IsingWidthLimit.lean`).
+- [ ] Identify `(1 - (sinh 2K₁ sinh 2K₂)⁻²) ^ (1/4)` with the square of the spontaneous magnetization
+  `⟨σ₀⟩₊²` of the infinite-volume plus state (step 6c of the Atlas plan). Two facts are needed: the
+  cylinder correlations converge to the free infinite-volume correlations as the width grows, and these
+  tend to `⟨σ₀⟩₊²` as the distance grows.
+- Kept: `K₁, K₂ > 0`. The width limit uses the finite-width determinant, proved with `tanh K₂ ≠ 0`; the
+  cases `K₁ = 0` or `K₂ = 0` are one-dimensional.
+- [ ] `IsingRowTransfer.lean` has about 950 lines; split the traceless-part lemmas when next extended.

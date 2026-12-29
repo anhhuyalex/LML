@@ -16335,3 +16335,5 @@ Ising.exists_row_correlation_eq_det
 Matrix.of_dotProduct_majorana_eq_of_annihilate
 Matrix.map_of_dotProduct_majorana_eq_of_mode_annihilate
 Ising.exists_row_correlation_eq_det_momentum
+Ising.tendsto_row_correlation
+Ising.tendsto_det_mcCoyWu_symbol

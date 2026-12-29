@@ -727,17 +727,56 @@ $\sigma \in \{-1, 1\}^\iota$.
   \lean{Ising.exists_row_correlation_eq_det_momentum}
   \leanok
   \uses{thm:ising_row_determinant, thm:fermion_mode_cayley, thm:ising_top_eigenvector}
-  In the setting of Theorem~\ref{thm:ising_row_determinant}, the correlation is the determinant of
-  the matrix whose entry $(j, k)$ is
-  \[ \frac1q \sum_{p < q} \frac{(\rho_p^2 - 1) \cos (\theta_p d) - 2 \rho_p \sin (\theta_p d)}
-     {1 + \rho_p^2}, \qquad d = i_j - i_{k+1}, \quad \theta_p = \frac{(2p+1)\pi}{2q}, \]
-  where $\rho_p$ is the ratio of the two coefficients of the pair of momenta $\pm\theta_p$ in the
-  symmetric row state. So it is a Toeplitz determinant already at finite width.
+  In the setting of Theorem~\ref{thm:ising_row_determinant}, let
+  \[ P(\theta) = (1 - \alpha_1 e^{i\theta})(1 - \alpha_2 e^{-i\theta}), \quad
+     \alpha_1 = \tanh K_1 \, e^{-2K_2}, \quad \alpha_2 = e^{-2K_2} / \tanh K_1 \]
+  (B.~M.~McCoy and T.~T.~Wu, 1973, Chapter VIII). Then the correlation of consecutive sites is the
+  determinant of the matrix whose entry $(j, k)$ is
+  \[ \frac1q \sum_{p < q} \operatorname{Re} \Big( \frac{P(\theta_p)}{|P(\theta_p)|}
+     e^{i \theta_p (j - k)} \Big), \qquad \theta_p = \frac{(2p+1)\pi}{2q}. \]
+  So it is a Toeplitz determinant already at finite width.
 \end{theorem}
 \begin{proof}\leanok
   At the momentum $\pm\theta_p$ the annihilation of the plane wave is $\mp i \rho_p$ times its
-  creation. Apply Theorem~\ref{thm:fermion_mode_cayley} with the plane waves as modes: the
-  eigenvalues $-(1 + g)/(1 - g)$ at $\pm\theta_p$ are conjugate numbers of modulus one.
+  creation, where $\rho_p = r_1 / r_0$ is the ratio of the two coefficients of the pair of momenta
+  in the symmetric row state. Apply Theorem~\ref{thm:fermion_mode_cayley} with the plane waves as
+  modes. The vector $(r_0, r_1)$ is the top eigenvector of $M \operatorname{diag}(1, t^2) M$, with
+  $t = \tanh K_2$ and $M = e^{K_1 (\sin\theta \, \sigma_x - \cos\theta \, \sigma_z)}$, and the
+  traceless part of this matrix factorizes into $P$. Hence
+  $-(1 - i\rho_p)/(1 + i\rho_p) = e^{i\theta_p} P(\theta_p)/|P(\theta_p)|$.
+\end{proof}
+
+\begin{theorem}[The row correlations at infinite width]
+  \label{thm:ising_row_width_limit}
+  \lean{Ising.tendsto_row_correlation}
+  \leanok
+  \uses{thm:ising_row_determinant_momentum, lem:ising_tagged_riemann_sums}
+  For all $K_1, K_2 > 0$, as the width grows, the correlation of two spins of a row at distance $N$
+  tends to the determinant of the $N \times N$ Toeplitz matrix with entries
+  \[ \frac1\pi \int_0^\pi \operatorname{Re} \Big( \frac{P(\theta)}{|P(\theta)|}
+     e^{i \theta (j - k)} \Big) d\theta. \]
+\end{theorem}
+\begin{proof}\leanok
+  The entries at finite width are midpoint Riemann sums. The symbol agrees on $(0, \pi]$ with a
+  continuous function, also at the critical point $\alpha_2 = 1$.
+\end{proof}
+
+\begin{theorem}[Yang's spontaneous magnetization]
+  \label{thm:ising_yang_row}
+  \lean{Ising.tendsto_det_mcCoyWu_symbol}
+  \leanok
+  \uses{thm:ising_row_width_limit, thm:strong_szego}
+  If $\sinh 2K_1 \sinh 2K_2 > 1$, then as $N \to \infty$ the determinants of
+  Theorem~\ref{thm:ising_row_width_limit} tend to
+  \[ \big(1 - (\sinh 2K_1 \sinh 2K_2)^{-2}\big)^{1/4} \]
+  (C.~N.~Yang 1952; C.~H.~Chang 1952 for two couplings). The route by Toeplitz determinants is that
+  of McCoy and Wu, Chapter X.
+\end{theorem}
+\begin{proof}\leanok
+  Here $\alpha_2 < 1$, and $P/|P| = \exp(f(e^{i\theta}) - f(e^{-i\theta}))$ with
+  $f(z) = \tfrac12 \big(\log(1 - \alpha_1 z) - \log(1 - \alpha_2 z)\big)$, holomorphic on a disc of
+  radius larger than one. The strong Szeg\H{o} limit theorem gives
+  $\exp\big(-\sum_k k f_k^2\big)$ with $f_k = (\alpha_2^k - \alpha_1^k)/(2k)$.
 \end{proof}
 
 \begin{lemma}[The angular integral]

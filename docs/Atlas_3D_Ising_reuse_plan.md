@@ -110,11 +110,11 @@ Ordered by value for the effort, after dependencies. The numbers are fixed names
       functions are `(G - 1)(G + 1)⁻¹` (`Matrix.of_dotProduct_majorana_eq_of_annihilate`).
     - [x] The entries as sums over momenta, a Toeplitz determinant at finite width
       (`Ising.exists_row_correlation_eq_det_momentum`).
-    - [ ] Width to infinity: Riemann sums give the Fourier coefficients of a unimodular symbol.
-    - [ ] The contractions `⟨A_j B_k⟩` as sums over the momenta.
-    - [ ] The two-point functions as Riemann sums, and their limit as the width grows: a Toeplitz matrix
-      with the symbol of McCoy and Wu, which factorizes as `exp (f(e^{iθ}) + g(e^{-iθ}))` below the critical
-      temperature. Then `Complex.tendsto_det_toeplitz_fourierCoeffOn_exp` gives Yang's value.
+    - [x] Width to infinity, at every temperature (`Ising.tendsto_row_correlation`).
+    - [x] McCoy and Wu's symbol in closed form; the entries depend only on `j - k` already at finite
+      width. The separate contractions `⟨A_j B_k⟩` were not needed.
+    - [x] Strong Szegő limit below `T_c`: `(1 - (sinh 2K₁ sinh 2K₂)⁻²) ^ (1/4)`
+      (`Ising.tendsto_det_mcCoyWu_symbol`, 29 December).
   - [ ] **6c. Identify the limit with the square of the magnetization.** In the fork this uses random-cluster
     theory (40,000 lines); look first for a route through LML's uniqueness and sharpness results.
 - [x] **7. Onsager’s formula with two couplings.** Done 26 December in LML, see Stage 3.
