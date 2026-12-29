@@ -121,6 +121,64 @@ function $Z_J(\rho)$ integrates $e^{-H_J}$ against the product of a single-site 
   Induction on $m$: summing over $s_0$ replaces $u$ by $M^{\mathsf T} u$.
 \end{proof}
 
+\section{The one-dimensional chain}
+
+Ising solved the open chain in 1925; the treatment of the periodic chain by the transfer matrix is
+due to Kramers and Wannier (1941). The chain with $N$ sites, spins $s_i \in \{1, -1\}$,
+$s_N = s_0$, has the weight $\exp \sum_{i < N} (K s_i s_{i+1} + H s_i)$, the partition function
+$Z_N$ and the transfer matrix
+$T(s, s') = \exp (K s s' + H (s + s') / 2)$. Its eigenvalues are
+\[
+  \lambda_\pm = e^K \cosh H \pm \sqrt{e^{2K} \sinh^2 H + e^{-2K}} .
+\]
+Atlas states the partition function, the free energy and its analyticity as
+\texttt{ising\_chain\_transfer\_matrix\_solution}; the proofs below are independent of it.
+
+\begin{theorem}[Solution of the periodic chain]
+  \label{thm:ising_chain}
+  \lean{Ising.abs_chainEigenvalue_lt, Ising.trace_transferMatrix_chain_pow, Ising.sum_exp_chain,
+    Ising.tendsto_log_sum_exp_chain_div, Ising.analyticOn_log_chainEigenvalue,
+    Ising.hasDerivAt_log_chainEigenvalue, Matrix.trace_pow_fin_two_of_add_of_mul}
+  \leanok
+  For all real $K, H$ one has $|\lambda_-| < \lambda_+$ and, for $N \ge 1$,
+  $Z_N = \lambda_+^N + \lambda_-^N$. Hence $N^{-1} \log Z_N \to \log \lambda_+$. The limit is
+  real-analytic in $(K, H)$ on all of $\bbR^2$, and
+  $\partial_H \log \lambda_+ = \sinh H / \sqrt{\sinh^2 H + e^{-4K}}$, which vanishes at $H = 0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \begin{align*}
+    Z_N &= \sum_{s} \prod_{i < N} T(s_i, s_{i+1})
+      && \text{the field term is shared between the two bonds at a site} \\
+    &= \operatorname{tr} T^N && \text{matrix multiplication on a cycle} \\
+    &= \lambda_+^N + \lambda_-^N
+      && \lambda_+ + \lambda_- = \operatorname{tr} T,\ \lambda_+ \lambda_- = \det T .
+  \end{align*}
+  The limit follows from $|\lambda_- / \lambda_+| < 1$. The square root and $\lambda_+$ are
+  positive, so the logarithm of $\lambda_+$ is analytic.
+\end{proof}
+
+\begin{theorem}[Correlations of the periodic chain at zero field]
+  \label{thm:ising_chain_correlation}
+  \lean{Ising.sum_spin_mul_spin_exp_chain_div}
+  \leanok
+  \uses{thm:ising_chain}
+  Let $H = 0$, $t = \tanh K$ and $0 \le r < N$. Then
+  $\langle s_0 s_r \rangle = (t^r + t^{N - r}) / (1 + t^N)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Put $p_m = (2 \cosh K)^m$, $q_m = (2 \sinh K)^m$ and $S = \mathrm{diag} (1, -1)$. Induction on $m$
+  shows that $T^m$ has diagonal entries $(p_m + q_m) / 2$ and other entries $(p_m - q_m) / 2$. For
+  $0 < r < N$,
+  \begin{align*}
+    \sum_s s_0 s_r \prod_{i < N} T(s_i, s_{i+1}) &= \operatorname{tr} (S T^r S T^{N - r})
+      && \text{the spins are inserted at sites $0$ and $r$} \\
+    &= p_r q_{N - r} + q_r p_{N - r} && \text{entries of $T^m$.}
+  \end{align*}
+  Divide by $Z_N = p_N + q_N$. The case $r = 0$ is $s_0^2 = 1$.
+\end{proof}
+
 \section{Fermions on occupation states}
 
 \begin{definition}[Jordan--Wigner creation operators]

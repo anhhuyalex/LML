@@ -489,6 +489,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTrans
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.SymmetrizedQuadraticForm
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ToeplitzMultiplicative
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ToeplitzWienerHopf
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.TracePowFinTwo
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.TransferMatrix
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Wick
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.WishartContraction
@@ -1630,6 +1631,7 @@ public import LeanMachineLearning.ForMathlib.Probability.LaplacePrinciple
 public import LeanMachineLearning.ForMathlib.Probability.LargeDeviationsRandomMeasure
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.BoxContours
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.CayleyCluster
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingChain
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalBeta
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalPointPlane
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalSeries

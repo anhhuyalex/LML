@@ -156,9 +156,13 @@ folder plus one limit theorem). Stage 0 already covers existence of the pressure
 - [ ] `Matrix.mulVec_fermionPairState_of_commute` uses only that the pair factors commute and that
   `H` commutes with the other ones; it could be stated for `Finset.noncommProd` in any ring acting
   on a module. No second caller yet.
-- [ ] Periodic form of the transfer-matrix identity (`trace (M ^ (m+1))`), for tori and rings; no
-  caller yet. Restate the one-dimensional Ising computations of
-  `TauCeti/Analysis/Matrix/Z2Transfer` through the identity.
+- [x] Periodic form of the transfer-matrix identity: it is Tau Ceti `Matrix.trace_list_ofFn_prod`
+  (site-dependent matrices). `IsingChain.lean` solves the periodic chain with it.
+- [ ] Restate the one-dimensional Ising computations of `TauCeti/Analysis/Matrix/Z2Transfer` with
+  `Matrix.trace_list_ofFn_prod`.
+- [ ] Chain: the correlation is stated between sites `0` and `r`; translation invariance gives `i`,
+  `i + r`. The spins are `Fin 2` with values `![1, -1]`, as transfer matrices need matrix indices,
+  whereas the graph Ising model uses `ℤˣ`. No caller needs either change yet.
 - [ ] Compare `exists_tendsto_inv_prod_smul_of_norm_update_add_sub_le` with the one-dimensional
   lemmas of `ForMathlib/Analysis/Subadditive.lean`; those assume one-sided inequalities and are not
   special cases. A one-sided multidimensional version (superadditive, bounded above) has no caller.
