@@ -5,7 +5,11 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.OrthogonalCombination
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiMulVec
+import Mathlib.Probability.Distributions.Gaussian.Fernique
+import TauCeti.Probability.Distributions.Gaussian.Pi
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianChiSqTails
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiTranspose
@@ -28,9 +32,9 @@ i.i.d. standard normal entries, written `Measure.pi fun _ : Fin p => Measure.pi 
 gaussianReal 0 1` as in `NTK/Initialization`. We prove:
 
 * `map_gaussianMatrix_mul_orthonormal`: **orthogonal invariance**: if `Qᵀ Q = 1` then `W Q` has
-  again i.i.d. standard normal entries (from `ProbabilityTheory.map_mulVec_multivariateGaussian`);
+  again i.i.d. standard normal entries (from `ProbabilityTheory.map_pi_gaussianReal_mulVec`);
 * `map_gaussianMatrix_transpose`, `map_gaussianMatrix_orthogonal_mul`: `Wᵀ` is Gaussian and so
-  is `U W` for `Uᵀ U = 1` (left invariance, the transpose of the above);
+  is `U W` for `U Uᵀ = 1` (left invariance);
 * `measure_preimage_mul_orthonormal_le`, `measure_preimage_transpose_le`,
   `measure_prod_preimage_transpose_le`: the same invariances as one-sided bounds on events,
   `ℙ (W Q ∈ E) ≤ ℙ (G ∈ E)` and `ℙ (Wᵀ ∈ E) ≤ ℙ (G ∈ E)` (also for a pair `(a, Wᵀ)` with an
@@ -84,30 +88,19 @@ theorem map_gaussianMatrix_transpose (ι κ : Type*) [Fintype ι] [Fintype κ] :
   (measurePreserving_pi_pi_swap fun (_ : ι) (_ : κ) => gaussianReal 0 1).map_eq
 
 /-- **Left orthogonal invariance of a Gaussian matrix.** If `W` has i.i.d. standard normal entries
-and `Uᵀ U = 1`, then `U W` again has i.i.d. standard normal entries. This is
-`map_gaussianMatrix_mul_orthonormal` for `Wᵀ Uᵀ`, conjugated by `map_gaussianMatrix_transpose`. -/
-theorem map_gaussianMatrix_orthogonal_mul {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι]
-    (U : Matrix ι ι ℝ) (hU : Uᵀ * U = 1) :
+and the rows of `U` are orthonormal, `U Uᵀ = 1`, then `U W` again has i.i.d. standard normal
+entries. The rows of `U W` are combinations of the independent rows of `W`, so this is
+`ProbabilityTheory.IsGaussian.measurePreserving_sum_smul_pi`. -/
+theorem map_gaussianMatrix_orthogonal_mul {ρ ι κ : Type*} [Fintype ρ] [Fintype ι] [Fintype κ]
+    [DecidableEq ρ] (U : Matrix ρ ι ℝ) (hU : U * Uᵀ = 1) :
     (Measure.pi fun _ : ι => Measure.pi fun _ : κ => gaussianReal 0 1).map
         (fun W : ι → κ → ℝ => fun i k => (U * Matrix.of W) i k) =
-      Measure.pi fun _ : ι => Measure.pi fun _ : κ => gaussianReal 0 1 := by
-  have hU' : (Uᵀ)ᵀ * Uᵀ = 1 := by rw [transpose_transpose]; exact mul_eq_one_comm.mp hU
-  have hR := map_gaussianMatrix_mul_orthonormal (ρ := κ) (ι := ι) Uᵀ hU'
-  have hT1 := map_gaussianMatrix_transpose ι κ
-  have hT2 := map_gaussianMatrix_transpose κ ι
-  have mT₁ : Measurable (fun W : ι → κ → ℝ => fun k i => W i k) := by fun_prop
-  have mT₂ : Measurable (fun W : κ → ι → ℝ => fun k i => W i k) := by fun_prop
-  have mR : Measurable (fun W : κ → ι → ℝ => fun i k => (Matrix.of W * Uᵀ) i k) :=
-    Measurable.of_eval fun i => Measurable.of_eval fun k => by
-      simp only [Matrix.mul_apply, Matrix.of_apply]
-      exact Finset.measurable_sum _ fun l _ => by fun_prop
-  have key : (fun W : ι → κ → ℝ => fun i k => (U * Matrix.of W) i k) =
-      (fun W : κ → ι → ℝ => fun k i => W i k) ∘
-        (fun W : κ → ι → ℝ => fun i k => (Matrix.of W * Uᵀ) i k) ∘
-        (fun W : ι → κ → ℝ => fun k i => W i k) := by
-    funext W i k
-    simp [Matrix.mul_apply, mul_comm]
-  rw [key, ← Measure.map_map mT₂ (mR.comp mT₁), ← Measure.map_map mR mT₁, hT1, hR, hT2]
+      Measure.pi fun _ : ρ => Measure.pi fun _ : κ => gaussianReal 0 1 := by
+  have h0 : (Measure.pi fun _ : κ => gaussianReal 0 1)[id] = 0 :=
+    (integral_id_pi fun _ => IsGaussian.integrable_id).trans (funext fun _ => by simp)
+  refine Eq.trans ?_ (IsGaussian.measurePreserving_sum_smul_pi h0 hU).map_eq
+  refine congrArg (Measure.map · _) (funext fun W => funext fun i => funext fun k => ?_)
+  simp [Matrix.mul_apply, Finset.sum_apply]
 
 /-- **Pulling back an event along right multiplication by an orthonormal frame.** If `W` is a
 `ρ × ι` Gaussian matrix and `Qᵀ Q = 1`, then the event `{W | W Q ∈ E}` has at most the probability

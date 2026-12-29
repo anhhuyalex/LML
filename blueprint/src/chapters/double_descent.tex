@@ -1282,7 +1282,7 @@ with the textbook one. In every statement below the sequence index $k$ is suppre
 \subsection{Invariance and independence}
 
 \begin{lemma}[Orthogonal invariance of Gaussian matrices]\label{lem:dd:invariance}
-  \uses{thm:ntkdeep:linearImage, lem:ntkr:matrixPush}
+  \uses{thm:ntkdeep:linearImage, lem:ntkr:matrixPush, lem:pp:orthogonal-fourth-moments}
   \lean{ProbabilityTheory.map_pi_gaussianReal_mulVec,
         LinearRegression.DoubleDescent.map_gaussianMatrix_mul_orthonormal,
         LinearRegression.DoubleDescent.map_gaussianMatrix_transpose,
@@ -1293,7 +1293,7 @@ Let $W\in\mathbb R^{p\times q}$ be Gaussian.
 \begin{enumerate}
   \item If $AA^\top=I$ and $g$ is a Gaussian vector then $Ag$ is a Gaussian vector.
   \item If $Q^\top Q=I$ then $WQ$ is again Gaussian (right invariance; $Q$ may have fewer columns than $W$).
-  \item $W^\top$ is Gaussian, and if $U^\top U=I$ then $UW$ is Gaussian (left invariance).
+  \item $W^\top$ is Gaussian, and if $UU^\top=I$ then $UW$ is Gaussian (left invariance; $U$ may have fewer rows than $W$).
 \end{enumerate}
 \end{lemma}
 
@@ -1301,7 +1301,7 @@ Let $W\in\mathbb R^{p\times q}$ be Gaussian.
   \leanok
 (1) is the pushforward of the standard Gaussian along a matrix with orthonormal rows (Lemma~\ref{lem:ntkr:matrixPush} and Theorem~\ref{thm:ntkdeep:linearImage}).
 (2) applies (1) to each row of $W$ with $A=Q^\top$. (3) The transpose is a coordinate permutation of the standard Gaussian on the pair-indexed vector of entries, which
-preserves the product measure; $UW=(W^\top U^\top)^\top$ then follows from (2) conjugated by the transpose.
+preserves the product measure. The rows of $UW$ are the combinations $\sum_iU_{ki}W_i$ of the independent rows $W_i$ of $W$, so the last claim is Lemma~\ref{lem:pp:orthogonal-fourth-moments}(2). It also follows from (2) and the transpose, since $UW=(W^\top U^\top)^\top$.
 \end{proof}
 
 \begin{lemma}[Orthogonal matrices are transitive on spheres]\label{lem:dd:householder}

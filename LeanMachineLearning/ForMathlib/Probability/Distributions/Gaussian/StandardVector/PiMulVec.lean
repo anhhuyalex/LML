@@ -5,11 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.TripleProduct
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.OrthogonalCombination
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianOrthogonal
 public import Mathlib.Probability.Distributions.Gaussian.Real
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
@@ -33,23 +32,13 @@ open TauCeti.Probability (measurePreserving_ofLp_stdGaussian)
 namespace ProbabilityTheory
 
 /-- **Row-orthonormal maps preserve the product Gaussian.** If `A Aᵀ = 1`, then `A x` is a
-standard Gaussian vector for `x` with i.i.d. standard normal coordinates. -/
+standard Gaussian vector for `x` with i.i.d. standard normal coordinates. This is
+`IsGaussian.measurePreserving_sum_smul_pi` for the standard Gaussian law on `ℝ`. -/
 theorem map_pi_gaussianReal_mulVec {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq κ]
     (A : Matrix κ ι ℝ) (hA : A * Aᵀ = 1) :
     (Measure.pi fun _ : ι => gaussianReal 0 1).map (fun x => A *ᵥ x) =
       Measure.pi fun _ : κ => gaussianReal 0 1 := by
-  classical
-  have h := map_mulVec_multivariateGaussian (0 : EuclideanSpace ℝ ι) 1
-    Matrix.PosSemidef.one A
-  rw [multivariateGaussian_zero_one] at h
-  have hm : (fun x => A *ᵥ x) ∘ (fun y : EuclideanSpace ℝ ι => y.ofLp) =
-      (fun y : EuclideanSpace ℝ κ => y.ofLp) ∘ (fun x : EuclideanSpace ℝ ι =>
-        (WithLp.toLp 2 (A *ᵥ x.ofLp) : EuclideanSpace ℝ κ)) := rfl
-  rw [← (measurePreserving_ofLp_stdGaussian (ι := ι)).map_eq,
-    ← (measurePreserving_ofLp_stdGaussian (ι := κ)).map_eq,
-    Measure.map_map (by fun_prop) (by fun_prop)]
-  rw [hm, ← Measure.map_map (by fun_prop) (by fun_prop), h]
-  simp [hA, multivariateGaussian_zero_one]
+  exact (IsGaussian.measurePreserving_sum_smul_pi integral_id_gaussianReal hA).map_eq
 
 /-- **Replacing one component of a standard Gaussian vector,** in coordinates. Let `e` be a unit
 vector, `z` a standard Gaussian variable and `x` an independent standard Gaussian vector. Then
