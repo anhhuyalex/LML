@@ -403,8 +403,9 @@ theorem differentiableAt_isingPressure_iff_existsUnique (hβ : 0 ≤ β)
   have hl := IsMinusState.hasDerivWithinAt_pressure_Iio hβ hμm hne hF hp h
   have hiff : (∃! ν, IsIsingGibbs d β h ν) ↔
       ∫ ω, spin ω.val 0 ∂μp h = ∫ ω, spin ω.val 0 ∂μm h := by
-    rw [existsUnique_isIsingGibbs_iff hβ (hμp h) (hμm h),
-      (hμp h).eq_iff_measure_plusOn_eq hβ (hμm h), ← measureReal_eq_measureReal_iff,
+    refine (existsUnique_isIsingGibbs_iff hβ (hμp h) (hμm h)).trans
+      (((hμp h).eq_iff_measure_plusOn_eq hβ (hμm h)).trans ?_)
+    rw [← measureReal_eq_measureReal_iff,
       Measure.integral_spin_eq_two_mul_measureReal_plusOn_sub_one,
       Measure.integral_spin_eq_two_mul_measureReal_plusOn_sub_one]
     constructor <;> intro h <;> linarith
