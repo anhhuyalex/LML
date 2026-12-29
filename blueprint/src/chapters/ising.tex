@@ -3254,6 +3254,30 @@ $\sigma \in \{-1, 1\}^\iota$.
   complement are $O(n^{d-1})$.
 \end{proof}
 
+\begin{lemma}[The grading of a logarithm can be summed coefficientwise]
+  \label{lem:log_eval_one}
+  \lean{MvPowerSeries.coeff_log_subst_eval_one}
+  \leanok
+  Let $P(t)$ be a polynomial over a multivariate power series ring with $P(0) = 0$, whose coefficients have no
+  constant term. For every monomial $x^e$ and every $M \ge |e| \deg P$,
+  $[x^e] \log(1 + P(1)) = \sum_{m \le M} [x^e t^m] \log(1 + P(t))$. This is in no particular source.
+\end{lemma}
+\begin{proof}\leanok
+  Only the powers $P^k$ with $k \le |e|$ contribute, and these have degree at most $M$.
+\end{proof}
+
+\begin{lemma}[Coefficients of polynomials converging on an infinite set]
+  \label{lem:tendsto_coeff_infinite}
+  \lean{Polynomial.tendsto_coeff_of_tendsto_eval_of_infinite, Polynomial.tendsto_coeff_coeff_of_tendsto_eval_of_infinite}
+  \leanok
+  Polynomials of bounded degree which converge at the points of an infinite set have convergent coefficients, and
+  likewise in two variables on a product of infinite sets. This extends Tau Ceti's
+  \texttt{tendsto\_coeff\_of\_tendsto\_eval}, which assumes convergence at every point.
+\end{lemma}
+\begin{proof}\leanok
+  Lagrange interpolation at finitely many of the points.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}
