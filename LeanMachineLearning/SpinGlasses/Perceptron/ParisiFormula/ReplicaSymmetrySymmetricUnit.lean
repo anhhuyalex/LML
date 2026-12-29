@@ -43,6 +43,7 @@ so `v = 1` gives the bound.
 * `SpinGlasses.IsMonotonePath.ae_eq_zero_cgf_of_antitoneOn`: uniqueness of the minimizer.
 * `SpinGlasses.perceptronParisiValue_cgf_of_variance_tilted_le`: the annealed value for symmetric
   units that may be unbounded, from a bound `v` of the variances for all exponential tilts.
+* `SpinGlasses.IsMonotonePath.ae_eq_zero_cgf_of_variance_tilted_le`: uniqueness for these units.
 
 ## References
 
@@ -261,5 +262,19 @@ theorem perceptronParisiValue_cgf_of_variance_tilted_le [SFinite μ] {v : ℝ} (
       integrable_exp_sq_of_variance_tilted_le hX hset hsymm hv hβ)
   simp only [zero_mul, zero_add] at h
   rw [h]
+
+omit [IsFiniteMeasure μ] [NeZero μ] in
+/-- **Uniqueness of the minimizer for a symmetric unit with bounded tilted variances.** In the
+setting of `perceptronParisiValue_cgf_of_variance_tilted_le` let `α (β² v / (1 - β² v))² < 1`. Then
+the constant path `0` is the only minimizer of the variational formula, up to null sets. -/
+theorem IsMonotonePath.ae_eq_zero_cgf_of_variance_tilted_le {v : ℝ}
+    (hset : integrableExpSet X μ = univ) (hsymm : IdentDistrib X (fun ω => -X ω) μ μ)
+    (hv : ∀ t, Var[X; μ.tilted fun ω => t * X ω] ≤ v) (hβ : β ^ 2 * v < 1) (hα : 0 ≤ α)
+    (hαβ : α * (β ^ 2 * v / (1 - β ^ 2 * v)) ^ 2 < 1) {q : ℝ → ℝ} (hq : IsMonotonePath 1 q)
+    (hqP : ((α * monotonePathRecursion (fun x => cgf X μ (β * x)) 1 q : ℝ) : EReal) +
+      isingEntropy q = perceptronParisiValue (fun x => cgf X μ (β * x)) α) :
+    ∀ᵐ u ∂volume.restrict (Ioo 0 1), q u = 0 := by
+  obtain ⟨h1, h2, h3, h4⟩ := even_and_deriv_deriv_cgf_mul_mem_Icc (β := β) hset hsymm hv
+  exact hq.ae_eq_zero_of_even_of_deriv_deriv_mem_Icc h2 h3 h4 hβ h1 hα hαβ hqP
 
 end SpinGlasses

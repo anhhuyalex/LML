@@ -6,6 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
+import LeanMachineLearning.ForMathlib.Analysis.Convex.EvenDeriv
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightComparison
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathConvexity
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EvenActivationInstability
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricMinimizer
@@ -17,7 +20,6 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotoneP
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingOscillation
 import LeanMachineLearning.ForMathlib.Topology.Semicontinuity.ERealAdd
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyStrongConvexity
@@ -47,7 +49,9 @@ minimizer, by `SpinGlasses.perceptronParisiValue_lt_const_log_cosh`.
 
 * `SpinGlasses.stepPathRecursion_const_add_variance_le_of_curvature`: a path and its mean.
 * `SpinGlasses.exists_const_minimizer_of_curvature`: a constant minimizer exists if `α L² ≤ 1`.
-* `SpinGlasses.perceptronParisiValue_eq_of_even_of_curvature`: even activations.
+* `SpinGlasses.IsMonotonePath.mul_log_add_integral_sq_le_of_even_of_curvature`: for an even
+  activation the functional exceeds the annealed value by a multiple of `∫ q²`.
+* `SpinGlasses.perceptronParisiValue_eq_of_even_of_curvature`: the value for even activations.
 * `SpinGlasses.IsMonotonePath.coe_add_variance_le_of_curvature`: the growth of the functional.
 * `SpinGlasses.IsMonotonePath.ae_eq_const_of_curvature`,
   `SpinGlasses.IsMonotonePath.ae_eq_zero_of_even_of_curvature`: for `α L² < 1` all minimizers are
@@ -131,6 +135,94 @@ theorem exists_const_minimizer_of_curvature (hf : Differentiable ℝ f)
   exact le_add_of_nonneg_right (mul_nonneg (by linarith)
     (intervalIntegral.integral_nonneg zero_le_one fun _ _ => sq_nonneg _))
 
+/-! ### Even activations -/
+
+/-- For an even activation, the constant path `c` loses at most `L² c² / 4` against the path `0`:
+the derivative of the recursion at the constant path `t` is `-ρ(t) / 2` with `0 ≤ ρ(t) ≤ L² t`,
+because the derivative of an even function vanishes at `0`. -/
+private theorem stepPathRecursion_zero_sub_le_const_of_even (hf : Differentiable ℝ f)
+    (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
+    (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂)
+    (hL : ∀ (r : ℕ) (ζ δ : ℕ → ℝ), (∀ p < r, ζ p ∈ Icc (0 : ℝ) 1) →
+      ∑ p ∈ Finset.range r, δ p ^ 2 ≤ 1 → ∀ x, |deriv (deriv (parisiRecursion f r ζ δ)) x| ≤ L)
+    (heven : f.Even) (hc : c ∈ Icc (0 : ℝ) 1) :
+    stepPathRecursion f 1 1 (fun p => p) κ[0] - L ^ 2 / 4 * c ^ 2 ≤
+      stepPathRecursion f 1 1 (fun p => p) κ[c] := by
+  have hder (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :=
+    (hasDerivWithinAt_stepPathRecursion_const hf hD hf' hD₂ one_pos ht).fun_add
+      (((hasDerivWithinAt_id t _).fun_pow 2).const_mul (L ^ 2 / 4))
+  have hm := monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc (0 : ℝ) 1)
+    (fun t ht => (hder t ht).continuousWithinAt)
+    (fun t ht => (hder t (interior_subset ht)).mono interior_subset) (fun t ht => ?_)
+      (left_mem_Icc.2 zero_le_one) hc hc.1
+  · simp only [id] at hm
+    linarith
+  · have ht' := interior_subset ht
+    have h1 := stepPathDerivSecondMoment_succ_sub_le hf hD hf' hD₂ hL (isStepPath_const ht'.1)
+      (by simpa using ht'.2) (Nat.zero_lt_one)
+    have h2 : stepPathDerivSecondMoment f 1 1 (fun p => p) κ[t] 0 = 0 := by
+      rw [stepPathDerivSecondMoment_def, parisiDerivSecondMoment_zero,
+        (parisiRecursion_neg heven _ _ _).deriv.map_zero]
+      simp
+    simp only [h2, zero_add, one_ne_zero, ite_false, ite_true, sub_zero] at h1
+    simp only [id]
+    linarith
+
+/-- **Growth of the variational functional for an even activation, at step paths.** Let `L` bound
+the second derivatives of all functions in the recursions that start from the even function `f` and
+have a total variance of at most `1`. Then the functional at the path `q` exceeds the annealed value
+`α log 𝔼 exp f(G)` by at least `(1 - α L²) / 4 · ∫ q²`. This holds for every `α ≥ 0`. -/
+theorem IsStepPath.mul_log_add_integral_sq_le_of_even_of_curvature (hf : Differentiable ℝ f)
+    (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
+    (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂)
+    (hL : ∀ (r : ℕ) (ζ δ : ℕ → ℝ), (∀ p < r, ζ p ∈ Icc (0 : ℝ) 1) →
+      ∑ p ∈ Finset.range r, δ p ^ 2 ≤ 1 → ∀ x, |deriv (deriv (parisiRecursion f r ζ δ)) x| ≤ L)
+    (heven : f.Even) (hα : 0 ≤ α) (h : IsStepPath k ζ q) (hq : q k ≤ 1) :
+    ((α * Real.log (∫ y, Real.exp (f y) ∂gaussianReal 0 1) + (1 - α * L ^ 2) / 4 *
+        ∫ u in (0 : ℝ)..1, stepPath k ζ q u ^ 2 : ℝ) : EReal) ≤
+      ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q) := by
+  have hm := h.integral_mem_Icc
+  have h1 := stepPathRecursion_integral_sub_le hf hD hf' hD₂ hL h hq rfl
+  have h2 := stepPathRecursion_zero_sub_le_const_of_even hf hD hf' hD₂ hL heven
+    ⟨hm.1, hm.2.trans hq⟩
+  rw [h.integral_sub_sq rfl] at h1
+  simp only [ite_self, stepPathRecursion_zero_path] at h2
+  refine le_trans ?_ (add_le_add_right (integral_sq_div_four_le_isingEntropy h) _)
+  rw [← EReal.coe_add, EReal.coe_le_coe_iff]
+  have h3 := mul_le_mul_of_nonneg_left (h2.trans (sub_le_iff_le_add.1 h1)) hα
+  linarith
+
+/-- **Growth of the variational functional for an even activation, at monotone paths:** the
+functional at `q` exceeds the annealed value by at least `(1 - α L²) / 4 · ∫ q²`. -/
+theorem IsMonotonePath.mul_log_add_integral_sq_le_of_even_of_curvature (hf : Differentiable ℝ f)
+    (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
+    (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂)
+    (hL : ∀ (r : ℕ) (ζ δ : ℕ → ℝ), (∀ p < r, ζ p ∈ Icc (0 : ℝ) 1) →
+      ∑ p ∈ Finset.range r, δ p ^ 2 ≤ 1 → ∀ x, |deriv (deriv (parisiRecursion f r ζ δ)) x| ≤ L)
+    (heven : f.Even) (hα : 0 ≤ α) {q : ℝ → ℝ} (hq : IsMonotonePath 1 q) :
+    ((α * Real.log (∫ y, Real.exp (f y) ∂gaussianReal 0 1) + (1 - α * L ^ 2) / 4 *
+        ∫ u in (0 : ℝ)..1, q u ^ 2 : ℝ) : EReal) ≤
+      ((α * monotonePathRecursion f 1 q : ℝ) : EReal) + isingEntropy q := by
+  have hi := integrable_and_integrable_exp_of_isBigO hf.continuous.measurable
+    (hf.lipschitzWith_of_abs_deriv_le hD).isBigO_one_add_abs
+  simpa only [sub_zero] using hq.coe_add_mul_integral_sq_sub_le_of_forall_isStepPath
+    hf.continuous.measurable hi.1 hi.2 (F := fun _ => 0) continuous_const fun k ζ p hp hp1 => by
+      simpa only [sub_zero] using
+        hp.mul_log_add_integral_sq_le_of_even_of_curvature hf hD hf' hD₂ hL heven hα hp1
+
+/-- If the functional at every step path is at least the annealed value, then the variational value
+is the annealed value. The functions `f(G)` and `exp f(G)` have to be integrable. -/
+theorem perceptronParisiValue_eq_of_forall_isStepPath (hf : Measurable f)
+    (hfi : Integrable f (gaussianReal 0 1))
+    (hfe : Integrable (fun y => Real.exp (f y)) (gaussianReal 0 1)) (hα : 0 ≤ α)
+    (h : ∀ (k : ℕ) (ζ q : ℕ → ℝ), IsStepPath k ζ q → q k ≤ 1 →
+      ((α * Real.log (∫ y, Real.exp (f y) ∂gaussianReal 0 1) : ℝ) : EReal) ≤
+        ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q)) :
+    perceptronParisiValue f α = α * Real.log (∫ y, Real.exp (f y) ∂gaussianReal 0 1) := by
+  refine le_antisymm (perceptronParisiValue_mem_Icc_of_integrable hf hfi hfe hα).2 ?_
+  rw [← EReal.coe_le_coe_iff, coe_perceptronParisiValue_of_integrable hf hfi hfe hα]
+  exact le_iInf₂ fun k ζ => le_iInf₂ fun q hq => le_iInf fun hq1 => h k ζ q hq hq1
+
 /-- **Even activations:** if `f` is even and `α L² ≤ 1`, then the constant path `0` attains the
 infimum, and the variational value is the annealed value `α log 𝔼 exp f(G)`. -/
 theorem perceptronParisiValue_eq_of_even_of_curvature (hf : Differentiable ℝ f)
@@ -140,15 +232,13 @@ theorem perceptronParisiValue_eq_of_even_of_curvature (hf : Differentiable ℝ f
       ∑ p ∈ Finset.range r, δ p ^ 2 ≤ 1 → ∀ x, |deriv (deriv (parisiRecursion f r ζ δ)) x| ≤ L)
     (heven : ∀ x, f (-x) = f x) (hα : 0 ≤ α) (hαL : α * L ^ 2 ≤ 1) :
     perceptronParisiValue f α = α * Real.log (∫ y, Real.exp (f y) ∂gaussianReal 0 1) := by
-  obtain ⟨c, hc, h⟩ := exists_const_minimizer_of_curvature hf hD hf' hD₂ hL hα hαL
-  have hlip := hf.lipschitzWith_of_abs_deriv_le hD
-  obtain rfl : c = 0 := by
-    by_contra hc0
-    exact (perceptronParisiValue_lt_const_of_even hf.continuous.measurable
-      hlip.abs_sub_le_mul_one_add_abs_sub heven hα hc fun h0 => absurd h0 hc0).ne h
-  simp only [ite_self, stepPath_const_zero, isingEntropy_zero, add_zero,
-    stepPathRecursion_zero_path] at h
-  exact EReal.coe_eq_coe_iff.1 h
+  have hi := integrable_and_integrable_exp_of_isBigO hf.continuous.measurable
+    (hf.lipschitzWith_of_abs_deriv_le hD).isBigO_one_add_abs
+  refine perceptronParisiValue_eq_of_forall_isStepPath hf.continuous.measurable hi.1 hi.2 hα
+    fun k ζ q hq hq1 => (EReal.coe_le_coe_iff.2 ?_).trans
+      (hq.mul_log_add_integral_sq_le_of_even_of_curvature hf hD hf' hD₂ hL heven hα hq1)
+  exact le_add_of_nonneg_right (mul_nonneg (by linarith)
+    (intervalIntegral.integral_nonneg zero_le_one fun _ _ => sq_nonneg _))
 
 /-! ### Uniqueness -/
 
@@ -198,29 +288,11 @@ theorem IsMonotonePath.coe_add_variance_le_of_curvature (hf : Differentiable ℝ
     ((perceptronParisiValue f α + (1 - α * L ^ 2) / 4 *
         ∫ u in (0 : ℝ)..1, (q u - ∫ v in (0 : ℝ)..1, q v) ^ 2 : ℝ) : EReal) ≤
       ((α * monotonePathRecursion f 1 q : ℝ) : EReal) + isingEntropy q := by
-  rcases eq_top_or_lt_top (isingEntropy q) with ht | ht
-  · rw [ht, EReal.coe_add_top]
-    exact le_top
-  have hm := hf.continuous.measurable
-  have hO := (hf.lipschitzWith_of_abs_deriv_le hD).isBigO_one_add_abs
-  lift isingEntropy q to ℝ using
-    ⟨ht.ne, (EReal.bot_lt_zero.trans_le (isingEntropy_nonneg _)).ne'⟩ with s hs
-  obtain ⟨ξ, r, -, hr, -, hlr, -⟩ := hq.exists_seq_isStepPath
-  have hmc : Tendsto (fun n => ∫ u in (0 : ℝ)..1, stepPath (n + 1) (ξ n) (r n) u) atTop
-      (𝓝 (∫ v in (0 : ℝ)..1, q v)) := by
-    refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ => dist_nonneg) (fun n => ?_) hlr)
-    rw [Real.dist_eq, ← intervalIntegral.integral_sub
-      (hr n).1.monotone_stepPath.intervalIntegrable hq.intervalIntegrable]
-    exact intervalIntegral.abs_integral_le_integral_abs zero_le_one
-  have hsq := hq.tendsto_integral_sq_sub (fun n => (hr n).1.isMonotonePath (hr n).2.1) hmc hlr
-  rw [← EReal.coe_add, EReal.coe_le_coe_iff]
-  refine le_of_tendsto_of_tendsto' ((hsq.const_mul _).const_add _)
-    (((tendsto_stepPathRecursion_monotonePathRecursion hm hO hq (fun n => (hr n).1)
-      (fun n => (hr n).2.1) hlr).const_mul α).add_const s) fun n => ?_
-  rw [← EReal.coe_le_coe_iff, EReal.coe_add (α * _), hs]
-  exact (SpinGlasses.coe_add_variance_le_of_curvature hf hD hf' hD₂ hL hα hαL (hr n).1 (hr n).2.1
-    rfl).trans (add_le_add_right (isingEntropy_mono (hr n).1.monotone_stepPath.intervalIntegrable
-      hq.intervalIntegrable (hr n).2.2) _)
+  have hi := integrable_and_integrable_exp_of_isBigO hf.continuous.measurable
+    (hf.lipschitzWith_of_abs_deriv_le hD).isBigO_one_add_abs
+  exact hq.coe_add_mul_integral_sq_sub_le_of_forall_isStepPath hf.continuous.measurable hi.1 hi.2
+    (F := fun c => c) continuous_id fun k ζ p hp hp1 =>
+      SpinGlasses.coe_add_variance_le_of_curvature hf hD hf' hD₂ hL hα hαL hp hp1 rfl
 
 /-- **All minimizers are constant if `α L² < 1`:** a monotone path that attains the infimum in the
 variational formula is almost everywhere equal to its mean. -/
@@ -247,16 +319,11 @@ theorem IsMonotonePath.ae_eq_zero_of_even_of_curvature (hf : Differentiable ℝ 
     (hq : IsMonotonePath 1 q) (hqP : ((α * monotonePathRecursion f 1 q : ℝ) : EReal) +
       isingEntropy q = perceptronParisiValue f α) :
     ∀ᵐ u ∂volume.restrict (Ioo 0 1), q u = 0 := by
-  have h := hq.ae_eq_const_of_curvature hf hD hf' hD₂ hL hα hαL hqP
-  have hlip := hf.lipschitzWith_of_abs_deriv_le hD
-  have hO := hlip.isBigO_one_add_abs
-  have hm := hf.continuous.measurable
-  obtain ⟨hc, h1, h2⟩ := hq.mem_Icc_and_eq_const_of_ae_eq hm hO h
-  rw [h1, h2] at hqP
-  suffices hc0 : ∫ v in (0 : ℝ)..1, q v = 0 by rwa [hc0] at h
-  by_contra hc0
-  exact (perceptronParisiValue_lt_const_of_even hm hlip.abs_sub_le_mul_one_add_abs_sub heven hα hc
-      fun h0 => absurd h0 hc0).ne' hqP
+  refine hq.ae_eq_const_of_add_mul_integral_sq_sub_le (κ := (1 - α * L ^ 2) / 4) (by linarith)
+    ?_ hqP
+  rw [perceptronParisiValue_eq_of_even_of_curvature hf hD hf' hD₂ hL heven hα hαL.le]
+  simpa only [sub_zero] using
+    hq.mul_log_add_integral_sq_le_of_even_of_curvature hf hD hf' hD₂ hL heven hα
 
 /-! ### Cumulant generating functions of bounded variables -/
 

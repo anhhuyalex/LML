@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RestrictedBoltzmannMachine
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
@@ -35,6 +36,8 @@ The case `b ≥ 1` and patterns of random signs are not covered. For random sign
 
 * `SpinGlasses.tendsto_integral_perceptronFreeEnergy_half_mul_sq`,
   `SpinGlasses.tendsto_integral_abs_perceptronFreeEnergy_half_mul_sq_sub`: the limit for `b < 1`.
+* `SpinGlasses.IsMonotonePath.ae_eq_zero_half_mul_sq`: uniqueness of the minimizer for
+  `b (1 + √α) < 1`.
 * `SpinGlasses.perceptronParisiValue_half_mul_sq_eq_iff`: when the variational value is annealed.
 * `SpinGlasses.tendsto_integral_perceptronFreeEnergy_half_mul_sq_iff`: **the high-temperature phase
   is exactly `b (1 + √α) ≤ 1`**.
@@ -171,6 +174,20 @@ private theorem mul_div_sq_le_one_iff (hα : 0 ≤ α) (hb0 : 0 ≤ b) (hb : b <
   rw [e, sq_le_one_iff₀ (by positivity), div_le_one h1]
   constructor <;> intro h <;> linarith
 
+/-- The function `b y² / 2` is twice differentiable with the second derivative `b`. -/
+private theorem differentiable_and_deriv_deriv_half_mul_sq_mem_Icc (hb0 : 0 ≤ b) :
+    Differentiable ℝ (fun y => b / 2 * y ^ 2) ∧ Differentiable ℝ (deriv fun y => b / 2 * y ^ 2) ∧
+      ∀ x, deriv (deriv fun y => b / 2 * y ^ 2) x ∈ Icc 0 b := by
+  have h1 (x : ℝ) : HasDerivAt (fun y => b / 2 * y ^ 2) (b * x) x :=
+    (((hasDerivAt_id x).pow 2).const_mul (b / 2)).congr_deriv (by
+      simp only [id, Nat.cast_ofNat, Nat.add_one_sub_one, pow_one, mul_one]
+      ring)
+  have e1 : deriv (fun y => b / 2 * y ^ 2) = fun x => b * x := funext fun x => (h1 x).deriv
+  have h2 (x : ℝ) : HasDerivAt (fun x => b * x) b x := by
+    simpa using (hasDerivAt_id x).const_mul b
+  exact ⟨fun x => (h1 x).differentiableAt, e1 ▸ fun x => (h2 x).differentiableAt,
+    fun x => by rw [e1, (h2 x).deriv]; exact ⟨hb0, le_rfl⟩⟩
+
 /-- **When the variational value of a quadratic activation is annealed.** Let `α ≥ 0` and
 `0 ≤ b < 1`. The variational value for `f y = b y² / 2` is `α log 𝔼 exp f(G) = -(α / 2) log (1 - b)`
 if and only if `b (1 + √α) ≤ 1`. If this condition fails, then a small constant path has a smaller
@@ -198,16 +215,28 @@ theorem perceptronParisiValue_half_mul_sq_eq_iff (hα : 0 ≤ α) (hb0 : 0 ≤ b
       eventually_lt_nhds (one_pos (α := ℝ))] with s hs hs1 hs0
     refine (stepPathRecursion_const_half_mul_sq_le hb0 hb hs0 hs1.le).trans ?_
     gcongr
-  · have h1 (x : ℝ) : HasDerivAt (fun y => b / 2 * y ^ 2) (b * x) x :=
-      (((hasDerivAt_id x).pow 2).const_mul (b / 2)).congr_deriv (by
-        simp only [id, Nat.cast_ofNat, Nat.add_one_sub_one, pow_one, mul_one]
-        ring)
-    have e1 : deriv (fun y => b / 2 * y ^ 2) = fun x => b * x := funext fun x => (h1 x).deriv
-    have h2 (x : ℝ) : HasDerivAt (fun x => b * x) b x := by
-      simpa using (hasDerivAt_id x).const_mul b
-    exact perceptronParisiValue_eq_of_even_of_deriv_deriv_mem_Icc
-      (fun x => (h1 x).differentiableAt) (e1 ▸ fun x => (h2 x).differentiableAt)
-      (fun x => by rw [e1, (h2 x).deriv]; exact ⟨hb0, le_rfl⟩) hb (fun x => by simp) hα
+  · obtain ⟨h1, h2, h3⟩ := differentiable_and_deriv_deriv_half_mul_sq_mem_Icc hb0
+    exact perceptronParisiValue_eq_of_even_of_deriv_deriv_mem_Icc h1 h2 h3 hb (fun x => by simp) hα
+
+/-- **Uniqueness of the minimizer in the high-temperature phase.** Let `α ≥ 0`, `0 ≤ b` and
+`b (1 + √α) < 1`. Then the constant path `0` is the only minimizer of the variational formula for
+`f y = b y² / 2`, up to null sets. -/
+theorem IsMonotonePath.ae_eq_zero_half_mul_sq (hα : 0 ≤ α) (hb0 : 0 ≤ b) (hb : b * (1 + √α) < 1)
+    {q : ℝ → ℝ} (hq : IsMonotonePath 1 q)
+    (hqP : ((α * monotonePathRecursion (fun y => b / 2 * y ^ 2) 1 q : ℝ) : EReal) +
+      isingEntropy q = perceptronParisiValue (fun y => b / 2 * y ^ 2) α) :
+    ∀ᵐ u ∂volume.restrict (Ioo 0 1), q u = 0 := by
+  have h0 := mul_nonneg hb0 α.sqrt_nonneg
+  have hb1 : 0 < 1 - b := by linarith
+  have hαb : α * (b / (1 - b)) ^ 2 < 1 := by
+    have h1 : √α * (b / (1 - b)) < 1 := by
+      rw [mul_div_assoc', div_lt_one hb1]
+      linarith
+    rw [← Real.sq_sqrt hα, ← mul_pow]
+    exact pow_lt_one₀ (by positivity) h1 two_ne_zero
+  obtain ⟨h1, h2, h3⟩ := differentiable_and_deriv_deriv_half_mul_sq_mem_Icc hb0
+  exact hq.ae_eq_zero_of_even_of_deriv_deriv_mem_Icc h1 h2 h3 (sub_pos.1 hb1) (fun x => by simp) hα
+    hαb hqP
 
 /-- **The high-temperature phase of the Hopfield model with Gaussian patterns** (Camilli, Contucci
 and Mingione). Let `0 ≤ b < 1` and `M N / N → α`. The mean free energy per spin converges to the
