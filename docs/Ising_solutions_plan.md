@@ -860,9 +860,11 @@ in its own generality, in steps.
   on the torus: `E |φ̂(χ)|² ≤ |G| ‖v‖² / λ(χ)`.
 - [x] The magnetization of a set of sites on a Cayley graph with enough reflections (`IsingInfrared.lean`): its second
   moment is at most `(|A|/|G|)²` times that of the total magnetization plus the nonzero Fourier modes.
+- [x] Uniformly in the side of the torus, for `d ≥ 3`: splitting the momenta at `δ`, the second moment of `∑_A σ` is at most
+  `(|A|/|G|)² E(∑σ)² + |A|/(4βδ²) + d 3^(d-1) δ^(d-2) |A|² / (2^(d+1) β)` (`LatticeSum.lean`, `IsingCriticalDecay.lean`).
 - [ ] Below `β_c` the total magnetization on a large torus has second moment `O(|G|)` (sharpness), and free box
-  correlations are at most torus correlations (Griffiths). With the lattice sum of `1/λ` (finite for `d ≥ 3`) and
-  continuity in `β` of finite-volume correlations, this gives decay of the free two-point function at `β_c`.
+  correlations are at most torus correlations (Griffiths). Continuity in `β` of finite-volume correlations then gives
+  decay of the free two-point function at `β_c`.
 - [ ] Random currents: if the free two-point function decays, the infinite-volume sourceless double current has at most
   one infinite cluster and the free and plus states agree (the hard half; LML has the switching lemma).
 - Kept: the bonds carry the Gaussian weight `exp (-‖φ x - φ y‖² / 2)`; the inverse temperature is absorbed into `φ`.

@@ -222,6 +222,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.Symmetri
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.UltrametricEmbed
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.UnitVectorOrthogonal
 public import LeanMachineLearning.ForMathlib.Analysis.LaplaceObservableCounterexamples
+public import LeanMachineLearning.ForMathlib.Analysis.LatticeSum
 public import LeanMachineLearning.ForMathlib.Analysis.Matrix.ExpInvolution
 public import LeanMachineLearning.ForMathlib.Analysis.Matrix.FrobeniusOperatorNorm
 public import LeanMachineLearning.ForMathlib.Analysis.Matrix.GaussianLikelihoodTaylor
@@ -1648,6 +1649,7 @@ public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Isin
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingChain
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingClusterSeries
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalBeta
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalDecay
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalPointPlane
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalSeries
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticality

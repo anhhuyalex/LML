@@ -2235,6 +2235,27 @@ $\sigma \in \{-1, 1\}^\iota$.
   first term; the infrared bound controls every other one.
 \end{proof}
 
+\begin{theorem}[The magnetization of a set of sites, uniformly in the torus]
+  \label{thm:ising_torus_decay}
+  \lean{AddChar.sum_norm_sq_sum_apply,
+    TauCeti.integral_sq_sum_spin_le_split,
+    sum_piFinset_Icc_inv_sum_sq_le,
+    sum_inv_le_of_injOn_momenta,
+    TauCeti.integral_sq_sum_spin_torus_le}
+  \leanok
+  Let $d \ge 3$, $\beta > 0$, $\delta > 0$ and $G = (\mathbb{Z}/2n\mathbb{Z})^d$. For every $A \subset G$,
+  \[ \mathbb{E} \Bigl( \sum_{a \in A} \sigma_a \Bigr)^2 \le
+    \Bigl( \frac{|A|}{|G|} \Bigr)^2 \mathbb{E} \Bigl( \sum_{x \in G} \sigma_x \Bigr)^2
+    + \frac{|A|}{4 \beta \delta^2} + \frac{d \, 3^{d-1} \delta^{d-2} |A|^2}{2^{d+1} \beta}. \]
+  (After M.~Aizenman, H.~Duminil-Copin and V.~Sidoravicius 2015; the explicit constants are ours.)
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:ising_torus_magnetization}
+  Split the momenta at $\max_i |k_i| \le \delta \pi$. Above it $\lambda \ge 4 \delta^2$ and Parseval applies.
+  Below it $\lambda$ is at least $4 |m|^2 / n^2$ for the integer momentum $m$, and
+  $\sum_{|m|_\infty \le R} |m|^{-2} \le 2 d \, 3^{d-1} R^{d-2}$.
+\end{proof}
+
 \begin{theorem}[Decay of the two-point function gives uniqueness]
   \label{thm:ising_decay_uniqueness}
   \lean{TauCeti.existsUnique_isIsingGibbs_of_forall_integral_spin_mul_spin_le}

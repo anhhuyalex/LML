@@ -16358,3 +16358,8 @@ TauCeti.integral_sq_add_sq_le_torus
 TauCeti.exists_bondReflection_torus
 AddChar.sum_sum_sub_eq_sum_norm_sq_mul
 TauCeti.integral_sq_sum_spin_le_of_bondReflection
+AddChar.sum_norm_sq_sum_apply
+TauCeti.integral_sq_sum_spin_le_split
+sum_piFinset_Icc_inv_sum_sq_le
+sum_inv_le_of_injOn_momenta
+TauCeti.integral_sq_sum_spin_torus_le

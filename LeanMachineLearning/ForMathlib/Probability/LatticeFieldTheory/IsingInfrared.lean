@@ -87,6 +87,27 @@ theorem sum_sum_sub_eq_sum_norm_sq_mul (C w : G → ℂ) (A : Finset G) :
   rw [← mul_sum, horth]
   ring
 
+/-- **Parseval** for the indicator of a set: `∑_χ |∑_{a ∈ A} χ a|² = |G| |A|`. -/
+theorem sum_norm_sq_sum_apply (A : Finset G) :
+    ∑ χ : AddChar G ℂ, ‖∑ a ∈ A, χ a‖ ^ 2 = (Fintype.card G : ℝ) * #A := by
+  classical
+  have h := sum_sum_sub_eq_sum_norm_sq_mul (fun v : G ↦ if v = 0 then 1 else 0) (fun _ ↦ 1) A
+  have h1 (χ : AddChar G ℂ) :
+      ∑ x : G, ∑ y : G, χ x * χ (-y) * (if x - y = 0 then 1 else 0) =
+        (Fintype.card G : ℂ) := by
+    have h2 (x : G) : χ x * χ (-x) = 1 := by
+      rw [← AddChar.map_add_eq_mul, add_neg_cancel, AddChar.map_zero_eq_one]
+    simp only [sub_eq_zero, mul_ite, mul_one, mul_zero, sum_ite_eq, mem_univ, ite_true, h2,
+      sum_const, card_univ, nsmul_eq_mul]
+  simp only [h1] at h
+  simp only [map_one, one_mul, sub_eq_zero, sum_ite_eq, ← sum_mul, sum_ite_mem, inter_self,
+    sum_const, nsmul_eq_mul, mul_one] at h
+  have hcard : (Fintype.card G : ℂ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+  rw [eq_div_iff (pow_ne_zero 2 hcard)] at h
+  have h3 : (∑ χ : AddChar G ℂ, (‖∑ a ∈ A, χ a‖ ^ 2 : ℂ)) = Fintype.card G * #A :=
+    mul_right_cancel₀ hcard (by rw [← h]; ring)
+  exact_mod_cast h3
+
 end AddChar
 
 namespace TauCeti
@@ -175,7 +196,6 @@ private lemma integral_sq_add_sq_spin_le (hβ : 0 < β) {J : Type*}
     ⟨fun h ↦ by simpa using congr($h {1})⟩
   have h := SimpleGraph.integral_sq_add_sq_le_of_addChar (Measure.count : Measure ℤˣ)
     (φ := fun u : ℤˣ ↦ √β * (((u : ℤˣ) : ℤ) : ℝ)) (measurable_of_finite _) r hcut χ hχ (1 : ℝ)
-  dsimp only at h
   rw [tilted_gaussian_eq s β hβ.le] at h
   have h2 (w : G → ℝ) (z : G → ℤˣ) :
       (∑ x, w x * ⟪√β * σ[z, x], (1 : ℝ)⟫_ℝ) ^ 2 = β * (∑ x, w x * σ[z, x]) ^ 2 := by
@@ -242,5 +262,50 @@ theorem integral_sq_sum_spin_le_of_bondReflection [DecidableEq (AddChar G ℂ)] 
   refine (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left h (sq_nonneg _))
     (sq_nonneg _)).trans_eq ?_
   field_simp
+
+/-- **High and low momenta.** If `λ(χ) ≥ lam₀ > 0` for the nontrivial characters outside `S`,
+then the second moment of `∑_{a ∈ A} σ a` is at most `(|A| / |G|)²` times that of the total
+magnetization, plus `|A| / (β lam₀)`, plus `|A|² / (β |G|)` times `∑_{χ ∈ S} 1 / λ(χ)`. -/
+theorem integral_sq_sum_spin_le_split (hβ : 0 < β)
+    {J : Type*} (r : J → BondReflection fun k : G × ι ↦ (k.1, k.1 + s k.2))
+    (hcut : ∀ k, ∃ j n, (r j).bond k = .inr n)
+    (hgen : ∀ χ : AddChar G ℂ, χ ≠ 0 → 0 < ∑ i, (2 - 2 * (χ (s i)).re)) (A : Finset G)
+    (S : Finset (AddChar G ℂ)) (hS : 0 ∉ S) {lam₀ : ℝ} (hlam₀ : 0 < lam₀)
+    (hlow : ∀ χ : AddChar G ℂ, χ ≠ 0 → χ ∉ S → lam₀ ≤ ∑ i, (2 - 2 * (χ (s i)).re)) :
+    ∫ z, (∑ x ∈ A, σ[z, x]) ^ 2 ∂μ[s, β] ≤
+      (#A / Fintype.card G) ^ 2 * ∫ z, (∑ x, σ[z, x]) ^ 2 ∂μ[s, β] + #A / (β * lam₀) +
+        #A ^ 2 / (β * Fintype.card G) * ∑ χ ∈ S, (∑ i, (2 - 2 * (χ (s i)).re))⁻¹ := by
+  classical
+  set lam : AddChar G ℂ → ℝ := fun χ ↦ ∑ i, (2 - 2 * (χ (s i)).re) with hlam
+  have hN : (0 : ℝ) < Fintype.card G := Nat.cast_pos.2 Fintype.card_pos
+  refine (integral_sq_sum_spin_le_of_bondReflection s β hβ r hcut hgen A).trans ?_
+  rw [add_assoc]
+  refine add_le_add le_rfl ?_
+  have hsub : S ⊆ univ.erase 0 := fun χ hχ ↦
+    mem_erase.2 ⟨fun h ↦ hS (h ▸ hχ), mem_univ _⟩
+  rw [← sum_sdiff hsub]
+  refine add_le_add ?_ ?_
+  · have h1 : ∀ χ ∈ univ.erase (0 : AddChar G ℂ) \ S,
+        ‖∑ a ∈ A, χ a‖ ^ 2 / (Fintype.card G * (β * lam χ)) ≤
+          ‖∑ a ∈ A, χ a‖ ^ 2 / (Fintype.card G * (β * lam₀)) := by
+      intro χ hχ
+      obtain ⟨hχ0, hχS⟩ := mem_sdiff.1 hχ
+      have := hlow χ (mem_erase.1 hχ0).1 hχS
+      gcongr
+    refine (sum_le_sum h1).trans ?_
+    rw [← sum_div]
+    refine (div_le_div_of_nonneg_right (sum_le_sum_of_subset_of_nonneg (subset_univ _)
+      fun _ _ _ ↦ sq_nonneg _) (by positivity)).trans_eq ?_
+    rw [AddChar.sum_norm_sq_sum_apply]
+    field_simp
+  · rw [mul_sum]
+    refine sum_le_sum fun χ hχ ↦ ?_
+    have hpos : 0 < lam χ := hgen χ (mem_erase.1 (hsub hχ)).1
+    have hA : ‖∑ a ∈ A, χ a‖ ≤ #A := by
+      refine (norm_sum_le _ _).trans_eq ?_
+      simp [AddChar.norm_apply]
+    refine (div_le_div_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _) hA 2)
+      (by positivity)).trans_eq ?_
+    field_simp
 
 end TauCeti
