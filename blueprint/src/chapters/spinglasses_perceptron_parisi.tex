@@ -8186,6 +8186,26 @@ Let $\alpha L^2>1$. For the constant path $c$ and $u=Lc$, a Gaussian integral gi
 Since $\log(1+u)\ge2u/(2+u)$, we get $V(c)\le V(0)-\dfrac{u^2}{2(1+u)(2+u)}$, which is $V(0)-L^2c^2/4$ to the leading order. The entropy of the constant path $c$ is $c^2/4$ to the leading order. So for small $c>0$ the functional at $c$ is smaller than its value $-\frac\alpha2\log(1-b)$ at the path $0$.
 \end{proof}
 
+\begin{theorem}[Symmetric hidden units with bounded tilted variances]\label{thm:pp:tilted-variance-annealed}
+  \lean{ProbabilityTheory.integrable_exp_add_mul_sq_of_integrable_exp_cgf,
+        SpinGlasses.integrable_exp_sq_of_variance_tilted_le,
+        SpinGlasses.perceptronParisiValue_cgf_of_variance_tilted_le,
+        SpinGlasses.tendsto_integral_bipartiteFreeEnergy_annealed_of_variance_tilted_le}
+  \leanok
+  \uses{thm:pp:quadratic-growth-annealed, thm:pp:symmetric-unit-minimizer, thm:pp:rbm-parisi}
+\litsource{No source found for this statement; for Gaussian hidden units it is the high-temperature part of Theorem~\ref{thm:pp:gaussian-hopfield-annealed}}
+Let $\mu\ne0$ be a symmetric measure on $\mathbb R$ with $\int e^{yt}\,d\mu(t)<\infty$ for all $y$. For every $y$ let the variance of the probability measure proportional to $e^{yt}\,d\mu(t)$ be at most $v$, and let $\beta^2v<1$.
+\begin{enumerate}
+\item The function $e^{\beta^2t^2/2}$ is $\mu$-integrable.
+\item Let $M_N/N\to\alpha$ and $\alpha\,\bigl(\beta^2v/(1-\beta^2v)\bigr)^2\le1$. Then the mean free energy per visible unit of the restricted Boltzmann machine with uniform signs as visible units, hidden units with the law $\mu$ and the couplings $\beta N^{-1/2}g_{ai}$ converges to the annealed value $\alpha\log\int e^{\beta^2t^2/2}\,d\mu(t)$. Here the $g_{ai}$ are independent standard Gaussian variables.
+\end{enumerate}
+The hidden units may be unbounded. For the standard Gaussian law, $v=1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $K(y)=\log\int e^{yt}\,d\mu(t)$ and $f(y)=K(\beta y)$. The function $f$ is even, because $\mu$ is symmetric, and $f''(y)=\beta^2K''(\beta y)$, where $K''(y)$ is the variance of the measure tilted by $y$. So $0\le f''\le L=\beta^2v<1$, and $\mathbb E\,e^{f(G)}<\infty$ by Lemma~\ref{lem:pp:even-lipschitz-approximation}. By Tonelli's theorem, $\mathbb E\,e^{f(G)}=\int\mathbb E\,e^{\beta Gt}\,d\mu(t)=\int e^{\beta^2t^2/2}\,d\mu(t)$, which gives (1). For (2), the limit is $\mathscr P_f(\alpha)$ by Theorem~\ref{thm:pp:rbm-parisi}, and Theorem~\ref{thm:pp:quadratic-growth-annealed} gives its value.
+\end{proof}
+
 \begin{remark}[What is not covered]\label{rem:pp:gaussian-hopfield-scope}
 The source has a formula for every $b>0$, and its detailed proof is announced for a later paper. Theorem~\ref{thm:pp:gaussian-hopfield} is for $b<1$ only, because $e^{f_b(G)}$ is not integrable for $b\ge1$. For $b\ge1$ and $\alpha>0$ the annealed value is infinite. For patterns of random signs and $b(1+\sqrt\alpha)<1$ the annealed limit is Theorem~\ref{thm:sg-tal:hop-high-temperature}.
 \end{remark}

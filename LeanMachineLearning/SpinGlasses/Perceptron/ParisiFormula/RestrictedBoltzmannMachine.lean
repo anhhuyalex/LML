@@ -47,6 +47,8 @@ limit.
 * `SpinGlasses.tendsto_integral_bipartiteFreeEnergy_annealed_iff`: the exact region in which the
   limit is the annealed value, for symmetric bounded hidden units whose cumulant generating function
   has a decreasing second derivative on `[0, ∞)`.
+* `SpinGlasses.tendsto_integral_bipartiteFreeEnergy_annealed_of_variance_tilted_le`: a sufficient
+  condition for symmetric hidden units that may be unbounded.
 * `SpinGlasses.tendsto_integral_bipartiteFreeEnergy_rademacherMeasure_iff`: for two layers of signs
   this region is `α β⁴ ≤ 1`.
 
@@ -269,6 +271,26 @@ theorem tendsto_integral_bipartiteFreeEnergy_annealed_iff [NeZero μ] [IsFiniteM
     (integrable_exp_sq_of_mem_Icc (hb.mono fun _ h => abs_le.1 h) β) hM
   refine Iff.trans ⟨fun h' => tendsto_nhds_unique h h', fun e => e ▸ h⟩ ?_
   exact perceptronParisiValue_cgf_eq_iff_of_antitoneOn (X := id) aemeasurable_id hb hsymm hanti hα
+
+/-- **The annealed value for symmetric hidden units with bounded tilted variances.** Let the law
+`μ ≠ 0` of the hidden units be symmetric with all exponential moments, and let its variance be at
+most `v` after every exponential tilt. If `β² v < 1`, `M N / N → α` and
+`α (β² v / (1 - β² v))² ≤ 1`, then the mean free energy per visible unit converges to the annealed
+value `α log ∫ exp (β² t² / 2) dμ(t)`. The hidden units may be unbounded. -/
+theorem tendsto_integral_bipartiteFreeEnergy_annealed_of_variance_tilted_le [NeZero μ] [SFinite μ]
+    {M : ℕ → ℕ} {v : ℝ} (hset : integrableExpSet id μ = univ)
+    (hsymm : IdentDistrib id (fun t => -t) μ μ)
+    (hv : ∀ x, Var[id; μ.tilted fun t => x * t] ≤ v) (hβ : β ^ 2 * v < 1)
+    (hαβ : α * (β ^ 2 * v / (1 - β ^ 2 * v)) ^ 2 ≤ 1)
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
+    Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, bipartiteFreeEnergy
+      (fun _ => rademacherMeasure) (fun _ => μ)
+      ((β / √N) • Matrix.of x) ∂patternLaw[M N, N]) atTop
+        (𝓝 (α * Real.log (∫ t, Real.exp (β ^ 2 / 2 * t ^ 2) ∂μ))) := by
+  have h := tendsto_integral_bipartiteFreeEnergy
+    (integrable_exp_sq_of_variance_tilted_le aemeasurable_id hset hsymm hv hβ) hM
+  rwa [perceptronParisiValue_cgf_of_variance_tilted_le aemeasurable_id hset hsymm hv hβ
+    (nonneg_of_tendsto_natCast_div hM) hαβ] at h
 
 /-- **The exact annealed region for two layers of signs.** Let `M N / N → α` with `α ≥ 0`. The mean
 free energy per visible unit of two layers of uniform signs converges to the annealed value

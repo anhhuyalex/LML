@@ -26,6 +26,8 @@ the logarithm of the mean over both variables.
 
 * `ProbabilityTheory.integral_exp_cgf_add_mul_gaussianReal`: the mean over both variables, if
   `exp (x X + s² X² / 2)` is integrable.
+* `ProbabilityTheory.integrable_exp_add_mul_sq_of_integrable_exp_cgf`: a criterion for this
+  integrability.
 * `ProbabilityTheory.deriv_deriv_log_integral_exp_cgf_gaussianReal`: the second derivative at `0`.
 * `ProbabilityTheory.monotone_integral_tilted_mul_self`: the mean of a bounded variable `Y` for the
   law with the density proportional to `exp (c Y)` increases with `c`.
@@ -111,6 +113,21 @@ theorem integrable_exp_cgf_add_mul_gaussianReal [SFinite μ] [NeZero μ] {x s : 
     Integrable (fun y => Real.exp (cgf X μ (x + s * y))) (gaussianReal 0 1) := by
   simp only [fun y => exp_cgf (integrable_exp_add_mul_mul_of_sq hX hi y), mgf]
   exact (integrable_exp_add_mul_mul_prod hX hi).integral_prod_left
+
+omit [IsFiniteMeasure μ] in
+/-- **The converse:** let `exp ((x + s y) X)` be integrable for all real `y`. If the function
+`exp (cgf X μ (x + s G))` of a standard Gaussian variable `G` is integrable, then so is
+`exp (x X + s² X² / 2)`. So an upper bound of the cumulant generating function gives a Gaussian
+exponential moment of `X`. -/
+theorem integrable_exp_add_mul_sq_of_integrable_exp_cgf [SFinite μ] [NeZero μ] {x s : ℝ}
+    (hX : AEMeasurable X μ) (h : ∀ y, Integrable (fun ω => Real.exp ((x + s * y) * X ω)) μ)
+    (hi : Integrable (fun y => Real.exp (cgf X μ (x + s * y))) (gaussianReal 0 1)) :
+    Integrable (fun ω => Real.exp (x * X ω + s ^ 2 / 2 * X ω ^ 2)) μ := by
+  have hp : Integrable (fun p : ℝ × Ω => Real.exp ((x + s * p.1) * X p.2))
+      ((gaussianReal 0 1).prod μ) := by
+    refine (integrable_prod_iff (by fun_prop)).2 ⟨.of_forall h, ?_⟩
+    simpa only [Real.norm_eq_abs, Real.abs_exp, exp_cgf (h _), mgf] using hi
+  simpa only [integral_exp_add_mul_mul_gaussianReal] using hp.integral_prod_right
 
 /-- For a bounded variable `X`, the function `exp (x X + c X²)` is integrable. -/
 theorem integrable_exp_mul_add_mul_sq_of_mem_Icc (hX : AEMeasurable X μ)
