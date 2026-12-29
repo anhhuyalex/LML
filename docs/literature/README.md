@@ -287,6 +287,59 @@ Added 24 December 2026. Sources of the chapters on double descent and on determi
 Three more sources of these chapters are in `Loureiro_HDR`: Bach (2303.01372), Cheng and Montanari (2210.08571), and
 Defilippis, Loureiro and Misiakiewicz (2405.15699). The theorem numbers in the blueprint are those of the stored versions.
 
+## Learning_mechanics
+
+Added 29 December 2026. Papers behind the essay *Reflections on one year of learning mechanics*
+(<https://learningmechanics.pub/reflections-2026/>), with a few on trees and on learning in stages that the essay does
+not cite. The roadmap has the map from its questions to LML (Phase 6) and the steps 42-50. The theorem numbers are those
+of the stored versions.
+
+| File | Why it is here |
+| --- | --- |
+| Balestriero_2026_platonic_representation_JEPAs_2610.39302.pdf | Rotation alignment of representations, under strong assumptions |
+| Barkeshli_Alfarano_Gromov_2026_origin_of_neural_scaling_laws_2601.10684.pdf | Scaling laws for random walks on graphs; no theorems |
+| Berthier_2022_incremental_learning_diagonal_linear_networks_2208.14673.pdf | Learning in stages, proved for positive diagonal networks (Theorem 1); step 46 |
+| Cagnetta_et_al_2023_random_hierarchy_model_2307.02129.pdf | Defines the random hierarchy model; conjectures m^L samples for deep and m^(s^L) for shallow networks; step 45 |
+| Cagnetta_et_al_2026_scaling_laws_from_language_statistics_2602.07488.pdf | Exponents from correlation and entropy decay in text; no theorems |
+| Cagnetta_Kang_Wyart_2025_learning_curves_hierarchical_power_law_2505.07067.pdf | Learning curves when the production rules have power-law frequencies |
+| Dandi_et_al_2026_neural_LoFi_backward_coupling_2610.32849.pdf | Neural LoFi with feedback between layers |
+| Dandi_et_al_2026_neural_low_degree_filtering_2605.13612.pdf | Neural LoFi: features by an iterated spectral procedure; after step 18 |
+| Daniely_2026_deep_networks_learn_deep_hierarchical_models_2601.00455.pdf | Layerwise SGD on residual networks learns another class of hierarchical models |
+| Defilippis_et_al_2025_scaling_laws_spectra_shallow_networks_2509.24882.pdf | Quadratic and diagonal networks through message passing; rests on two conjectures; step 22 |
+| Doshi_et_al_2026_theory_platonic_representations_language_models_2610.07168.pdf | Similar representations explained by belief propagation on grammars; a calculation |
+| Furman_et_al_2026_benign_landscapes_worst_case_hardness_2609.13057.pdf | Tree tensor networks: local minima of minimum norm are global (Theorem 4.3); step 48 |
+| GarnierBrun_et_al_2025_transformers_hierarchical_filtering_2408.15138.pdf | Transformers approach belief propagation on filtered hierarchical data; Phase 7, item 7 |
+| GarnierBrun_Kulka_Lucibello_2026_linear_classification_hierarchical_tree_data_2611.28824.pdf | Replica learning curves of a linear classifier on data from a tree; step 44 |
+| Hunt_Kamb_Ganguli_2026_information_theory_diffusion_models_2607.08041.pdf | Memorization when log N is below an information (Appendix D); step 50 |
+| Jacot_2025_deep_learning_convex_paradigm_computation_2511.20888.pdf | The HTMC norm (Theorem 4); step 49 |
+| Karkada_et_al_2025_kernel_learning_curves_raw_data_statistics_2510.14878.pdf | The Hermite eigenstructure ansatz, with theorems for Gaussian data; step 47 |
+| Karkada_et_al_2026_symmetry_in_language_statistics_2602.15029.pdf | Fourier structure of embeddings from translation-symmetric statistics |
+| Lauditi_Pehlevan_Bordelon_2026_spectral_dynamics_deep_networks_2605.07870.pdf | Spectral outliers by dynamical mean-field theory |
+| Liu_et_al_2026_universal_one_third_time_scaling_2602.03685.pdf | The t^(-1/3) law of softmax and cross-entropy; its Appendix A names the condition on the gap; step 42 |
+| Liu_Gore_2026_neural_scaling_universality_2606.25008.pdf | Position paper on universal exponents |
+| Marchetti_et_al_2026_sequential_group_composition_2602.03655.pdf | Networks learn group composition one irreducible representation at a time |
+| Mei_2024_UNets_as_belief_propagation_2404.18444.pdf | U-Nets approximate belief propagation in hierarchical models |
+| Mezard_Montanari_2005_reconstruction_on_trees_spin_glass_transition_cond-mat_0512295.pdf | Reconstruction and the dynamical transition of spin glasses |
+| Mossel_2004_survey_information_flow_on_trees_math_0406446.pdf | Reconstruction and census thresholds on trees; step 44 |
+| Mossel_2018_deep_learning_hierarchical_generative_models_1612.09057.pdf | A labelling task on trees where methods with low-order moments fail |
+| Musat_et_al_2026_invariant_learning_dynamics_transformers_2607.11875.pdf | Invariant manifolds of attention models |
+| Pesme_Flammarion_2023_saddle_to_saddle_diagonal_linear_networks_2304.00488.pdf | The same for regression with almost no condition on the data; step 46 |
+| Radhakrishnan_et_al_2022_mechanism_of_feature_learning_2212.13881.pdf | Recursive feature machines |
+| Ren_Dandi_Krzakala_Lee_2026_provable_learning_random_hierarchy_2601.19756.pdf | Proof that a deep network trained layer by layer needs about m^L samples (Theorem 4.1); step 45 |
+| Schaeffer_et_al_2025_large_language_monkeys_power_laws_2502.17578.pdf | The power law of repeated attempts (Theorems E.1 and E.2); step 43 |
+| Sclocchi_Favero_Wyart_2024_phase_transition_diffusion_hierarchical_data_2402.16991.pdf | Diffusion on hierarchical data has a phase transition in the noise |
+| Simon_et_al_2026_scientific_theory_of_deep_learning_2604.21691.pdf | The programme behind the essay |
+| Town_Boursier_2026_ReLU_orthogonal_data_incremental_learning_2605.27097.pdf | Learning in stages, proved for two-layer ReLU networks on orthogonal data |
+| Tsiolis_et_al_2026_SGD_multiclass_logistic_regression_2609.07868.pdf | Proved scaling laws for logistic regression with power-law classes |
+| Turnbull_Ottlik_Simon_2026_feature_ODE_shallow_MLP_2610.25652.pdf | Deep polynomial regression and its differential equations; no theorems |
+| Urfin_Bonnaire_Biroli_Mezard_2026_first_learn_then_memorize_2609.35377.pdf | Spectral bias of diffusion models; Phase 7, item 5 |
+| Wortsman_Loureiro_2025_kernel_ridge_regression_power_law_data_2510.04780.pdf | Kernel spectrum from the input covariance (Proposition 1); step 47 |
+| Yamins_Nayebi_2026_contravariance_theory_2607.08561.pdf | Conditions under which alignment of layers propagates |
+| Zhang_Saxe_Latham_2025_saddle_to_saddle_simplicity_bias_2512.20607.pdf | Embedded fixed points and invariant manifolds (Theorems 1 and 3); step 48 |
+
+Related papers in other folders: Berthier 2026 (2509.18766) in `Neural_networks`; Ben Arous et al. (2508.03688) and Bruna
+and Hsu (2504.05426) in `Two_layer_networks`.
+
 ## Formalization
 
 Added 24 December 2026. Related Lean formalizations.
@@ -333,6 +386,10 @@ Added 25 December 2026. Sources for the 2D and 3D Ising solutions (`docs/Ising_s
 - A. Pönitz and P. Tittmann, *Improved upper bounds for self-avoiding walks in Z^d* (Electron. J. Combin. 7, 2000, R21):
   open access at the journal.
 - R. Vershynin, *High-Dimensional Probability*: a book, available from the web page of the author.
+- Cited by the learning mechanics essay, files over 11 MB: Wang, Zavatone-Veth and Pehlevan, consistency of diffusion
+  models by random matrix theory (arXiv:2602.02908); Bhalla et al., sparse autoencoders and concept manifolds
+  (arXiv:2604.28119); Shai et al., factored representations (arXiv:2602.02385). Experimental, or not used here:
+  arXiv:2512.08296, 2604.00208, 2604.20817, 2606.03990, 2609.24209, 1611.00740 and 1708.06633.
 
 ## STAT260_Mei2021
 
