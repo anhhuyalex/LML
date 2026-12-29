@@ -60,18 +60,18 @@ theorem isingEnergy_congr {A B : SimpleGraph V} {_ : Fintype A.edgeSet} {_ : Fin
   exact Subsingleton.elim _ _
 
 /-- The product of the spins at the two ends of an edge, as a character. -/
-private def edgeCharacter (e : Sym2 V) : (V → ℤˣ) →* ℤˣ :=
+def edgeCharacter (e : Sym2 V) : (V → ℤˣ) →* ℤˣ :=
   e.lift ⟨fun a b => Pi.evalMonoidHom (fun _ => ℤˣ) a * Pi.evalMonoidHom (fun _ => ℤˣ) b,
     fun _ _ => mul_comm _ _⟩
 
 omit [Fintype V] in
-private theorem intCast_edgeCharacter (e : Sym2 V) (x : V → ℤˣ) :
+theorem intCast_edgeCharacter (e : Sym2 V) (x : V → ℤˣ) :
     ((edgeCharacter e x : ℤ) : ℝ) = (e.map fun v => (x v : ℝ)).mul := by
   induction e with
   | _ a b => simp [edgeCharacter]
 
 /-- The Ising energy is a combination of characters of the group of configurations. -/
-private theorem isingEnergy_eq_sum_character [DecidableEq V] (h : V → ℝ) (J : Sym2 V → ℝ) :
+theorem isingEnergy_eq_sum_character [DecidableEq V] (h : V → ℝ) (J : Sym2 V → ℝ) :
     G.isingEnergy h J = fun x => ∑ c : V ⊕ Sym2 V,
       Sum.elim h (fun e => if e ∈ G.edgeFinset then J e else 0) c *
         ((Sum.elim (fun v => Pi.evalMonoidHom (fun _ => ℤˣ) v) edgeCharacter c x : ℤ) : ℝ) := by

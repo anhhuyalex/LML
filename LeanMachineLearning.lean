@@ -1413,6 +1413,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentReplic
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentSignsInRandomFields
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingBethe
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingCavityIdentity
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingDoubleCurrent
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingFreePlus
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingPairCorrelation
