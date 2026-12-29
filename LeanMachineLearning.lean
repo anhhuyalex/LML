@@ -45,6 +45,7 @@ public import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.SumSq
 public import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.WeightedChebyshev
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Field.ProdDivRegularization
+public import LeanMachineLearning.ForMathlib.Algebra.Order.Group.AbsBetween
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Group.BddAboveImageSub
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Group.EvenFunction
 public import LeanMachineLearning.ForMathlib.Algebra.Order.RateExponent

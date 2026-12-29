@@ -13,7 +13,6 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
-import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
 import Mathlib.Algebra.Order.Floor.Semifield
 
 /-!
@@ -221,26 +220,11 @@ lower bound `k θ` that is integrable over the label, then the activation functi
 the integrability conditions for every `β ≥ 0`. For a nonnegative loss take `k = 0`. -/
 theorem IsIntegrableActivation.neg_mul_of_le (hℓ : Measurable (uncurry ℓ))
     (hi : Integrable (uncurry ℓ) (ν.prod (gaussianReal 0 1))) {k : Θ → ℝ} (hk : Integrable k ν)
-    (hkℓ : ∀ θ y, k θ ≤ ℓ θ y) {β : ℝ} (hβ : 0 ≤ β) :
+    (hkℓ : ∀ᵐ θ ∂ν, ∀ y, k θ ≤ ℓ θ y) {β : ℝ} (hβ : 0 ≤ β) :
     IsIntegrableActivation ν fun θ y => -(β * ℓ θ y) := by
   have hm : Measurable (uncurry fun θ y => -(β * ℓ θ y)) := (hℓ.const_mul β).neg
-  have hi' : Integrable (uncurry fun θ y => -(β * ℓ θ y)) (ν.prod (gaussianReal 0 1)) :=
-    (hi.const_mul β).neg
-  have hle (θ : Θ) (y : ℝ) : Real.exp (-(β * ℓ θ y)) ≤ Real.exp (-(β * k θ)) :=
-    Real.exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_left (hkℓ θ y) hβ))
-  have he (θ : Θ) : Integrable (fun y => Real.exp (-(β * ℓ θ y))) (gaussianReal 0 1) :=
-    .of_bound hm.of_uncurry_left.exp.aestronglyMeasurable (Real.exp (-(β * k θ)))
-      (ae_of_all _ fun y => by rw [Real.norm_of_nonneg (Real.exp_pos _).le]; exact hle θ y)
-  refine ⟨hm, hi', ae_of_all _ he, ?_⟩
-  refine (hi'.integral_prod_left.abs.add (hk.const_mul β).neg.abs).mono'
-    (hm.exp.stronglyMeasurable.integral_prod_right'
-      (ν := gaussianReal 0 1)).measurable.log.aestronglyMeasurable ?_
-  filter_upwards [hi'.prod_right_ae] with θ hθ
-  have h1 := integral_le_log_integral_exp hθ (he θ)
-  have h2 : Real.log (∫ y, Real.exp (-(β * ℓ θ y)) ∂gaussianReal 0 1) ≤ -(β * k θ) := by
-    rw [Real.log_le_iff_le_exp (integral_exp_pos (he θ))]
-    simpa using integral_mono (he θ) (integrable_const _) (hle θ)
-  exact (abs_le_max_abs_abs h1 h2).trans (max_le_add_of_nonneg (abs_nonneg _) (abs_nonneg _))
+  exact of_le hm ((hi.const_mul β).neg) (hk.const_mul β).neg
+    (hkℓ.mono fun θ h y => neg_le_neg (mul_le_mul_of_nonneg_left (h y) hβ))
 
 /-- **The error at a positive temperature.** The number `-β⁻¹ P(β)` is above the limit of the
 minimal training loss by at most `β⁻¹ log 2`. -/

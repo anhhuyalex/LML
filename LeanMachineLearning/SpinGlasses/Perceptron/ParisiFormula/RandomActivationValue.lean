@@ -13,6 +13,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeO
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathContinuity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
+import LeanMachineLearning.ForMathlib.Algebra.Order.Group.AbsBetween
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
 
 /-!
@@ -115,36 +116,48 @@ structure IsIntegrableActivation (ν : Measure Θ) (f : Θ → ℝ → ℝ) : Pr
 
 namespace IsIntegrableActivation
 
-/-- Bounded activation functions satisfy the integrability conditions. -/
-theorem of_abs_le [IsProbabilityMeasure ν] (hf : Measurable (uncurry f))
-    (hB : ∀ θ x, |f θ x| ≤ B) : IsIntegrableActivation ν f where
-  measurable := hf
-  integrable := .of_bound hf.aestronglyMeasurable B (ae_of_all _ fun _ => hB _ _)
-  ae_integrable_exp := ae_of_all _ fun θ => .of_bound
-    hf.of_uncurry_left.exp.aestronglyMeasurable (Real.exp B) (ae_of_all _ fun y => by
+/-- **An integrable upper bound of the annealed value is enough.** The lower bound is Jensen's
+inequality: `log 𝔼_G exp f θ (G)` is at least `𝔼_G f θ (G)`, which is integrable over `θ`. -/
+theorem of_log_integral_exp_le [SFinite ν] (hf : Measurable (uncurry f))
+    (hi : Integrable (uncurry f) (ν.prod (gaussianReal 0 1)))
+    (he : ∀ᵐ θ ∂ν, Integrable (fun y => Real.exp (f θ y)) (gaussianReal 0 1)) {b : Θ → ℝ}
+    (hb : Integrable b ν)
+    (hle : ∀ᵐ θ ∂ν, Real.log (∫ y, Real.exp (f θ y) ∂gaussianReal 0 1) ≤ b θ) :
+    IsIntegrableActivation ν f := by
+  refine ⟨hf, hi, he, (hi.integral_prod_left.abs.add hb.abs).mono'
+    (hf.exp.stronglyMeasurable.integral_prod_right'
+      (ν := gaussianReal 0 1)).measurable.log.aestronglyMeasurable ?_⟩
+  filter_upwards [hi.prod_right_ae, he, hle] with θ h1 h2 h3
+  exact abs_le_abs_add_abs_of_le_of_le (integral_le_log_integral_exp h1 h2) h3
+
+/-- **Activation functions with an upper bound** `b θ` that is integrable over the type satisfy the
+integrability conditions, if they are integrable over the type and the field. -/
+theorem of_le [SFinite ν] (hf : Measurable (uncurry f))
+    (hi : Integrable (uncurry f) (ν.prod (gaussianReal 0 1))) {b : Θ → ℝ} (hb : Integrable b ν)
+    (hle : ∀ᵐ θ ∂ν, ∀ y, f θ y ≤ b θ) : IsIntegrableActivation ν f := by
+  have he {θ : Θ} (h : ∀ y, f θ y ≤ b θ) :
+      Integrable (fun y => Real.exp (f θ y)) (gaussianReal 0 1) :=
+    .of_bound hf.of_uncurry_left.exp.aestronglyMeasurable (Real.exp (b θ)) (ae_of_all _ fun y => by
       rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-      exact Real.exp_le_exp.2 (le_of_abs_le (hB θ y)))
-  integrable_log := .of_bound
-    (hf.exp.stronglyMeasurable.integral_prod_right').measurable.log.aestronglyMeasurable B
-      (ae_of_all _ fun θ => abs_log_integral_exp_le_of_ae_abs_le hf.of_uncurry_left.aemeasurable
-        (ae_of_all _ (hB θ)))
+      exact Real.exp_le_exp.2 (h y))
+  refine of_log_integral_exp_le hf hi (hle.mono fun _ h => he h) hb (hle.mono fun θ h => ?_)
+  rw [Real.log_le_iff_le_exp (integral_exp_pos (he h))]
+  simpa using integral_mono (he h) (integrable_const _) fun y => Real.exp_le_exp.2 (h y)
+
+/-- Bounded activation functions satisfy the integrability conditions. -/
+theorem of_abs_le [IsFiniteMeasure ν] (hf : Measurable (uncurry f)) (hB : ∀ θ x, |f θ x| ≤ B) :
+    IsIntegrableActivation ν f :=
+  of_le hf (.of_bound hf.aestronglyMeasurable B (ae_of_all _ fun _ => hB _ _)) (integrable_const B)
+    (ae_of_all _ fun θ y => le_of_abs_le (hB θ y))
 
 /-- The integrability conditions hold if `f θ (G)` and `exp f θ (G)` are integrable over the pair
 `(θ, G)`. -/
 theorem of_integrable_exp [SFinite ν] (hf : Measurable (uncurry f))
     (hi : Integrable (uncurry f) (ν.prod (gaussianReal 0 1)))
     (he : Integrable (fun z => Real.exp (uncurry f z)) (ν.prod (gaussianReal 0 1))) :
-    IsIntegrableActivation ν f := by
-  refine ⟨hf, hi, he.prod_right_ae, (hi.integral_prod_left.abs.add he.integral_prod_left).mono'
-    (hf.exp.stronglyMeasurable.integral_prod_right'
-      (ν := gaussianReal 0 1)).measurable.log.aestronglyMeasurable ?_⟩
-  filter_upwards [hi.prod_right_ae, he.prod_right_ae] with θ h1 h2
-  have h3 : ∫ y, f θ y ∂gaussianReal 0 1 ≤ Real.log (∫ y, Real.exp (f θ y) ∂gaussianReal 0 1) :=
-    integral_le_log_integral_exp h1 h2
-  have h4 := Real.log_le_self (integral_exp_pos h2).le
-  have h5 := (integral_exp_pos h2).le
-  exact abs_le.2 ⟨(neg_le_neg (le_add_of_nonneg_right h5)).trans ((neg_abs_le _).trans h3),
-    h4.trans (le_add_of_nonneg_left (abs_nonneg _))⟩
+    IsIntegrableActivation ν f :=
+  of_log_integral_exp_le hf hi he.prod_right_ae he.integral_prod_left
+    (ae_of_all _ fun _ => Real.log_le_self (integral_nonneg fun _ => (Real.exp_pos _).le))
 
 /-- **The case of linear growth.** Let `|f θ y| ≤ k θ + L θ |y|`, where `k` is integrable and `L` is
 square integrable. Then the integrability conditions hold. A constant `L` is the case of a common
@@ -163,25 +176,17 @@ theorem of_abs_le_add_mul_abs [IsProbabilityMeasure ν] (hf : Measurable (uncurr
     (hk.comp_fst _).add ((hL.integrable one_le_two).mul_prod integrable_abs_id_gaussianReal)
   have hi : Integrable (uncurry f) (ν.prod (gaussianReal 0 1)) :=
     hbound.mono' hf.aestronglyMeasurable (ae_of_all _ fun z => hfL z.1 z.2)
-  refine ⟨hf, hi, ae_of_all _ hfθ, ?_⟩
-  refine (hi.integral_prod_left.abs.add ((hk.add (hL.integrable_sq.div_const 2)).add
-    (integrable_const (Real.log 2))).abs).mono' (hf.exp.stronglyMeasurable.integral_prod_right'
-      (ν := gaussianReal 0 1)).measurable.log.aestronglyMeasurable ?_
-  filter_upwards [hi.prod_right_ae] with θ hθ
-  have h1 : ∫ y, f θ y ∂gaussianReal 0 1 ≤ Real.log (∫ y, Real.exp (f θ y) ∂gaussianReal 0 1) :=
-    integral_le_log_integral_exp hθ (hfθ θ)
-  have h2 : Real.log (∫ y, Real.exp (f θ y) ∂gaussianReal 0 1) ≤
-      k θ + L θ ^ 2 / 2 + Real.log 2 := by
-    refine (Real.log_le_log (integral_exp_pos (hfθ θ)) ((integral_mono (hfθ θ) (hexp θ) fun y =>
-      Real.exp_le_exp.2 (le_of_abs_le (hfL θ y))).trans ?_)).trans_eq
-        (Real.log_exp (k θ + L θ ^ 2 / 2 + Real.log 2))
-    simp only [Real.exp_add, integral_const_mul, Real.exp_log two_pos,
-      TauCeti.Probability.integral_exp_mul_abs_gaussianReal, mul_assoc]
-    refine mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le
-    rw [mul_comm (Real.exp _) 2]
-    exact mul_le_mul_of_nonneg_left (mul_le_of_le_one_right (Real.exp_pos _).le (cdf_le_one _ _))
-      two_pos.le
-  exact (abs_le_max_abs_abs h1 h2).trans (max_le_add_of_nonneg (abs_nonneg _) (abs_nonneg _))
+  refine of_log_integral_exp_le hf hi (ae_of_all _ hfθ) ((hk.add (hL.integrable_sq.div_const 2)).add
+    (integrable_const (Real.log 2))) (ae_of_all _ fun θ => ?_)
+  refine (Real.log_le_log (integral_exp_pos (hfθ θ)) ((integral_mono (hfθ θ) (hexp θ) fun y =>
+    Real.exp_le_exp.2 (le_of_abs_le (hfL θ y))).trans ?_)).trans_eq
+      (Real.log_exp (k θ + L θ ^ 2 / 2 + Real.log 2))
+  simp only [Real.exp_add, integral_const_mul, Real.exp_log two_pos,
+    TauCeti.Probability.integral_exp_mul_abs_gaussianReal, mul_assoc]
+  refine mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le
+  rw [mul_comm (Real.exp _) 2]
+  exact mul_le_mul_of_nonneg_left (mul_le_of_le_one_right (Real.exp_pos _).le (cdf_le_one _ _))
+    two_pos.le
 
 /-- **A common Lipschitz constant** and an integrable value at `0` imply the integrability
 conditions. -/
@@ -231,8 +236,7 @@ theorem integrable_stepPathRecursion [SFinite ν] (h : IsIntegrableActivation ν
   refine (h.integrable.integral_prod_left.abs.add h.integrable_log.abs).mono'
     (measurable_stepPathRecursion_left h.measurable _ _ _ _).aestronglyMeasurable ?_
   filter_upwards [h.ae_stepPathRecursion_mem_Icc] with θ hθ
-  exact (abs_le_max_abs_abs (hθ k ζ q hq hq1).1 (hθ k ζ q hq hq1).2).trans
-    (max_le_add_of_nonneg (abs_nonneg _) (abs_nonneg _))
+  exact abs_le_abs_add_abs_of_le_of_le (hθ k ζ q hq hq1).1 (hθ k ζ q hq hq1).2
 
 /-- A lower bound of the first term of the variational formula for all step paths. -/
 theorem mul_integral_le_mul_integral_stepPathRecursion [SFinite ν]
@@ -313,8 +317,7 @@ theorem ae_norm_monotonePathRecursion_le : ∀ᵐ θ ∂ν, ∀ q : ℝ → ℝ,
     ‖monotonePathRecursion (f θ) 1 q‖ ≤ |∫ y, f θ y ∂gaussianReal 0 1| +
       |Real.log (∫ y, Real.exp (f θ y) ∂gaussianReal 0 1)| :=
   h.ae_monotonePathRecursion_mem_Icc.mono fun _ hθ q hq =>
-    (abs_le_max_abs_abs (hθ q hq).1 (hθ q hq).2).trans
-      (max_le_add_of_nonneg (abs_nonneg _) (abs_nonneg _))
+    abs_le_abs_add_abs_of_le_of_le (hθ q hq).1 (hθ q hq).2
 
 /-- The value of a monotone path is an integrable function of the type. -/
 theorem integrable_monotonePathRecursion {p : ℝ → ℝ} (hp : IsMonotonePath 1 p) :
@@ -331,15 +334,16 @@ theorem abs_integral_monotonePathRecursion_le {p : ℝ → ℝ} (hp : IsMonotone
   norm_integral_le_of_norm_le (h.integrable.integral_prod_left.abs.add h.integrable_log.abs)
     (h.ae_norm_monotonePathRecursion_le.mono fun _ hθ => hθ p hp)
 
-/-- The mean value of a monotone path is nondecreasing in the activation function. -/
+/-- The mean value of a monotone path is nondecreasing in the activation function. The activation
+functions need to be ordered only for almost every type. -/
 theorem integral_monotonePathRecursion_mono {g : Θ → ℝ → ℝ} (hg : IsIntegrableActivation ν g)
-    (hle : ∀ θ y, f θ y ≤ g θ y) {p : ℝ → ℝ} (hp : IsMonotonePath 1 p) :
+    (hle : ∀ᵐ θ ∂ν, ∀ y, f θ y ≤ g θ y) {p : ℝ → ℝ} (hp : IsMonotonePath 1 p) :
     ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν ≤ ∫ θ, monotonePathRecursion (g θ) 1 p ∂ν := by
   refine integral_mono_ae (h.integrable_monotonePathRecursion hp)
     (hg.integrable_monotonePathRecursion hp) ?_
-  filter_upwards [h.ae_integrable_sqrt_one, hg.ae_integrable_sqrt_one] with θ h1 h2
+  filter_upwards [hle, h.ae_integrable_sqrt_one, hg.ae_integrable_sqrt_one] with θ h0 h1 h2
   exact monotonePathRecursion_le_monotonePathRecursion_of_integrable
-    h.measurable.of_uncurry_left hg.measurable.of_uncurry_left (hle θ) h1.1 h1.2 h2.1 h2.2 hp
+    h.measurable.of_uncurry_left hg.measurable.of_uncurry_left h0 h1.1 h1.2 h2.1 h2.2 hp
 
 /-- **The mean value over random activation functions is continuous along monotone paths,** under
 the integrability conditions. -/

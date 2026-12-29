@@ -4652,6 +4652,8 @@ The proofs of Theorems~\ref{thm:pp:good-increments}, \ref{thm:pp:overlaps-near-m
 
 \begin{definition}[Integrability conditions]\label{def:pp:random-integrable}
   \lean{SpinGlasses.IsIntegrableActivation,
+        SpinGlasses.IsIntegrableActivation.of_log_integral_exp_le,
+        SpinGlasses.IsIntegrableActivation.of_le,
         SpinGlasses.IsIntegrableActivation.of_abs_le,
         SpinGlasses.IsIntegrableActivation.ae_stepPathRecursion_mem_Icc,
         SpinGlasses.IsIntegrableActivation.integrable_stepPathRecursion,
@@ -4665,7 +4667,7 @@ Let $\theta$ have the law $\nu$ and let $G$ be an independent standard Gaussian 
 \begin{equation}\label{eq:pp:random-conditions}
  \mathbb E|u_\theta(G)|<\infty,\qquad \mathbb E_G\,e^{u_\theta(G)}<\infty\ \text{ for almost every }\theta,\qquad \mathbb E_\theta\big|\log\mathbb E_G\,e^{u_\theta(G)}\big|<\infty .
 \end{equation}
-For one function they say that $f(G)$ and $e^{f(G)}$ are integrable. Under these conditions $\theta\mapsto V_{u_\theta}(q)$ is integrable for every step path $q$ with $q_k\le1$, and for $\alpha\ge0$ the infimum $\mathscr P_{\nu,u}(\alpha)$ is finite, with
+For one function they say that $f(G)$ and $e^{f(G)}$ are integrable. In the third condition an upper bound $\log\mathbb E_G\,e^{u_\theta(G)}\le b(\theta)$ with $\mathbb E|b(\theta)|<\infty$ is enough, because $\mathbb E_G\,u_\theta(G)$ is a lower bound by Jensen's inequality. In particular the second and the third condition follow from the first one if $u_\theta\le b(\theta)$. Under these conditions $\theta\mapsto V_{u_\theta}(q)$ is integrable for every step path $q$ with $q_k\le1$, and for $\alpha\ge0$ the infimum $\mathscr P_{\nu,u}(\alpha)$ is finite, with
 \[
  \alpha\,\mathbb E\,u_\theta(G)\le\mathscr P_{\nu,u}(\alpha)\le\alpha\,\mathbb E_\theta\log\mathbb E_G\,e^{u_\theta(G)} .
 \]
