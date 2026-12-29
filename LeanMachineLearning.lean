@@ -1899,6 +1899,7 @@ public import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.Stati
 public import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.SteinMethod
 public import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.VarianceRepresentation
 public import LeanMachineLearning.ForMathlib.Probability.Percolation.BurtonKeane
+public import LeanMachineLearning.ForMathlib.Probability.Percolation.NoPercolation
 public import LeanMachineLearning.ForMathlib.Probability.PiHitting
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.AlmostSurePoints
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Basic
