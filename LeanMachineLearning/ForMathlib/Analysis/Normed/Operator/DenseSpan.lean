@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.Normed.Operator.Basic
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 
 /-!
 # Convergence of bounded operators on a set with a dense span
