@@ -20,6 +20,7 @@ transitive.
 
 ## Main results
 
+* `SimpleGraph.sum_integral_spin_mul_spin_le_div_induce`: the susceptibility is bounded.
 * `SimpleGraph.integral_spin_mul_spin_le_pow_induce`: the decay.
 * `SimpleGraph.integral_spin_le_div_induce`: in a field `h` the magnetization is at most
   `N h / (1 - q)`, where `N` bounds the number of sites of the sets and `q < 1`.
@@ -132,6 +133,49 @@ private lemma flux_le [G.LocallyFinite] (Λ T : Finset α) {J : Sym2 α → ℝ}
   simp only [hf, dite_eq_left x.property]
   rfl
 
+/-- A correlation computed with the couplings inside `T` only lies between `0` and `1`. -/
+private lemma inside_corr_mem (Λ T : Finset α) {J : Sym2 α → ℝ} (hJ : ∀ e ∈ G.edgeSet, 0 ≤ J e)
+    (a : (SetLike.coe Λ : Set α)) (ha : a.val ∈ T) :
+    let H := G.induce (SetLike.coe Λ : Set α)
+    let S' : Finset (SetLike.coe Λ : Set α) := {x | x.val ∈ T}
+    ∀ x ∈ S', (∫ z, (((z a : ℤˣ) : ℤ) : ℝ) * (((z x : ℤˣ) : ℤ) : ℝ) ∂Measure.count.tilted
+        (H.isingEnergy 0 fun e ↦ if ∀ v ∈ e, v ∈ S' then J (e.map Subtype.val) else 0)) ∈
+      Set.Icc (0 : ℝ) 1 := by
+  classical
+  intro H S' x hx
+  have haS : a ∈ S' := mem_filter.2 ⟨mem_univ _, ha⟩
+  have h1 := corr_bounds G (Subset.refl (S'.map (Function.Embedding.subtype _))) hJ
+    ⟨a.val, mem_map_of_mem (Function.Embedding.subtype _) haS⟩
+    ⟨x.val, mem_map_of_mem (Function.Embedding.subtype _) hx⟩
+  have e := integral_spin_mul_spin_inside_eq G Λ S' J haS hx
+  exact ⟨h1.1.trans_eq e.symm, e.trans_le h1.2.1⟩
+
+/-- **The boundary sum of the Simon-Lieb inequality** applied to a nonnegative quantity `M` that is
+largest at the centre `b` of a set of flux at most `q` is at most `q * M b`. -/
+private lemma sum_inside_mul_le [G.LocallyFinite] (Λ T : Finset α) {J : Sym2 α → ℝ}
+    (hJ : ∀ e ∈ G.edgeSet, 0 ≤ J e) (b : (SetLike.coe Λ : Set α)) (hb : b.val ∈ T) {q : ℝ}
+    (hq : ∑ x : (SetLike.coe T : Set α),
+      (∑ y ∈ G.neighborFinset x \ T, J s(x.val, y)) * ⟪⟨b.val, hb⟩, x⟫[T, J] ≤ q)
+    (M : Set.Elem (SetLike.coe Λ : Set α) → ℝ) (hM : ∀ y, M y ≤ M b) (hMb : 0 ≤ M b) :
+    let H := G.induce (SetLike.coe Λ : Set α)
+    let S' : Finset (SetLike.coe Λ : Set α) := {x | x.val ∈ T}
+    ∑ x ∈ S', (∫ z, (((z b : ℤˣ) : ℤ) : ℝ) * (((z x : ℤˣ) : ℤ) : ℝ) ∂Measure.count.tilted
+          (H.isingEnergy 0 fun e ↦ if ∀ v ∈ e, v ∈ S' then J (e.map Subtype.val) else 0)) *
+        (∑ y ∈ S'ᶜ, if H.Adj x y then J s(x.val, y.val) * M y else 0) ≤ q * M b := by
+  classical
+  intro H S'
+  rw [mul_comm q]
+  refine le_trans ?_ (mul_le_mul_of_nonneg_left ((flux_le G Λ T hJ b hb).trans hq) hMb)
+  rw [mul_sum]
+  refine sum_le_sum fun x hx ↦ ?_
+  rw [mul_left_comm, mul_sum S'ᶜ _ (M b)]
+  refine mul_le_mul_of_nonneg_left (sum_le_sum fun y _ ↦ ?_)
+    (inside_corr_mem G Λ T hJ b hb x hx).1
+  split_ifs with hxy
+  · rw [mul_comm (M b)]
+    exact mul_le_mul_of_nonneg_left (hM y) <| hJ _ <| by exact hxy
+  · rw [mul_zero]
+
 /-- **Exponential decay from a finite set with small boundary flux.** Around every site `a` let
 `S a` be a set of radius less than `L` with flux at most `q`. Then in every finite volume without
 field, sites at distance at least `n L` have a correlation at most `q ^ n`. -/
@@ -212,36 +256,80 @@ theorem integral_spin_le_div_induce [G.LocallyFinite] (Λ : Finset α) {J : Sym2
       (fun e he ↦ (abs_of_nonneg (hJH e he)).le) (Pi.evalMonoidHom (fun _ ↦ ℤˣ) b))
   set S' : Finset (SetLike.coe Λ : Set α) := {x | x.val ∈ S b.val} with hS'
   have hbS : b ∈ S' := mem_filter.2 ⟨mem_univ _, hmem _⟩
-  set T : Set.Elem (SetLike.coe Λ : Set α) → ℝ := fun x ↦ ∫ z,
-    (((z b : ℤˣ) : ℤ) : ℝ) * (((z x : ℤˣ) : ℤ) : ℝ) ∂Measure.count.tilted
-      (H.isingEnergy 0 fun e ↦ if ∀ v ∈ e, v ∈ S' then J (e.map Subtype.val) else 0) with hT
-  have hT01 (x) (hx : x ∈ S') : 0 ≤ T x ∧ T x ≤ 1 := by
-    have h1 := corr_bounds G (Subset.refl (S'.map (Function.Embedding.subtype _))) hJ
-      ⟨b.val, mem_map_of_mem (Function.Embedding.subtype _) hbS⟩
-      ⟨x.val, mem_map_of_mem (Function.Embedding.subtype _) hx⟩
-    have e := integral_spin_mul_spin_inside_eq G Λ S' J hbS hx
-    exact ⟨h1.1.trans_eq e.symm, e.trans_le h1.2.1⟩
   have key := H.integral_spin_le_sum_boundary_isingEnergy (h := fun _ ↦ h)
     (J := fun e ↦ J (e.map Subtype.val)) (fun _ ↦ hh) hJH S' hbS
   have hstep : M b ≤ N * h + q * M b := by
     refine key.trans ?_
-    have hsplit (x : Set.Elem (SetLike.coe Λ : Set α)) (hx : x ∈ S') :
-        T x * (h + ∑ y ∈ S'ᶜ, if H.Adj x y then J s(x.val, y.val) * M y else 0) ≤
-          h + M b * (T x * ∑ y ∈ S'ᶜ, if H.Adj x y then J s(x.val, y.val) else 0) := by
-      rw [mul_add, mul_left_comm (M b), mul_sum S'ᶜ _ (M b)]
-      refine add_le_add (mul_le_of_le_one_left hh (hT01 x hx).2)
-        (mul_le_mul_of_nonneg_left (sum_le_sum fun y _ ↦ ?_) (hT01 x hx).1)
-      split_ifs with hxy
-      swap
-      · simp
-      rw [mul_comm (M b)]
-      exact mul_le_mul_of_nonneg_left (hb y (mem_univ _)) (hJH s(x, y) hxy)
-    refine (sum_le_sum hsplit).trans ?_
-    rw [sum_add_distrib, sum_const, nsmul_eq_mul, ← mul_sum, mul_comm q]
-    refine add_le_add (mul_le_mul_of_nonneg_right (Nat.cast_le.2 ?_) hh)
-      (mul_le_mul_of_nonneg_left ((flux_le G Λ (S b.val) hJ b (hmem _)).trans (hq _)) hMb0)
+    have hT := inside_corr_mem G Λ (S b.val) hJ b (hmem _)
+    simp only [mul_add, sum_add_distrib]
+    refine add_le_add ?_ (sum_inside_mul_le G Λ (S b.val) hJ b (hmem _) (hq _) M
+      (fun y ↦ hb y (mem_univ _)) hMb0)
+    refine (sum_le_sum fun x hx ↦ mul_le_of_le_one_left hh (hT x hx).2).trans ?_
+    rw [sum_const, nsmul_eq_mul]
+    refine mul_le_mul_of_nonneg_right (Nat.cast_le.2 ?_) hh
     exact (card_le_card_of_injOn Subtype.val (fun x hx ↦ (mem_filter.1 hx).2)
       Subtype.val_injective.injOn).trans (hcard _)
+  refine (hb a (mem_univ _)).trans ?_
+  rw [le_div_iff₀ (sub_pos.2 hq1)]
+  linarith
+
+/-- **Small flux bounds the susceptibility.** Around every site `a` let `S a` have at most `N`
+sites and flux at most `q < 1`. Then in every finite volume without field the correlations of a
+site with all sites add up to at most `N / (1 - q)`. -/
+theorem sum_integral_spin_mul_spin_le_div_induce [G.LocallyFinite] (Λ : Finset α)
+    {J : Sym2 α → ℝ} (hJ : ∀ e ∈ G.edgeSet, 0 ≤ J e) {q : ℝ} (hq1 : q < 1) {N : ℕ}
+    (S : α → Finset α) (hmem : ∀ a, a ∈ S a) (hcard : ∀ a, #(S a) ≤ N)
+    (hq : ∀ a, ∑ x : (SetLike.coe (S a) : Set α),
+      (∑ y ∈ G.neighborFinset x \ S a, J s(x.val, y)) * ⟪⟨a, hmem a⟩, x⟫[S a, J] ≤ q)
+    (a : (SetLike.coe Λ : Set α)) :
+    ∑ z, ⟪a, z⟫[Λ, J] ≤ N / (1 - q) := by
+  classical
+  set H := G.induce (SetLike.coe Λ : Set α) with hH
+  have hJH : ∀ e ∈ H.edgeSet, 0 ≤ J (e.map Subtype.val) := fun e he ↦ hJ _ <| by
+    induction e using Sym2.ind with
+    | _ u v => exact he
+  set M : Set.Elem (SetLike.coe Λ : Set α) → ℝ := fun y ↦ ∑ z, ⟪y, z⟫[Λ, J] with hM
+  obtain ⟨b, -, hb⟩ := exists_max_image univ M ⟨a, mem_univ _⟩
+  have hMb0 : 0 ≤ M b := sum_nonneg fun z _ ↦ (corr_bounds G (Subset.refl Λ) hJ _ _).1
+  set S' : Finset (SetLike.coe Λ : Set α) := {x | x.val ∈ S b.val} with hS'
+  have hbS : b ∈ S' := mem_filter.2 ⟨mem_univ _, hmem _⟩
+  set T : Set.Elem (SetLike.coe Λ : Set α) → ℝ := fun x ↦ ∫ z,
+    (((z b : ℤˣ) : ℤ) : ℝ) * (((z x : ℤˣ) : ℤ) : ℝ) ∂Measure.count.tilted
+      (H.isingEnergy 0 fun e ↦ if ∀ v ∈ e, v ∈ S' then J (e.map Subtype.val) else 0) with hT
+  have hT0 (x) (hx : x ∈ S') : 0 ≤ T x := (inside_corr_mem G Λ (S b.val) hJ b (hmem _) x hx).1
+  set B : Set.Elem (SetLike.coe Λ : Set α) → ℝ := fun z ↦ ∑ x ∈ S', T x *
+    ∑ y ∈ S'ᶜ, if H.Adj x y then J s(x.val, y.val) * ⟪y, z⟫[Λ, J] else 0 with hB
+  have hB0 (z) : 0 ≤ B z := sum_nonneg fun x hx ↦ mul_nonneg (hT0 x hx) <|
+    sum_nonneg fun y _ ↦ by
+      split_ifs with hxy
+      · exact mul_nonneg (hJH s(x, y) hxy) (corr_bounds G (Subset.refl Λ) hJ _ _).1
+      · exact le_rfl
+  have hterm (z) : ⟪b, z⟫[Λ, J] ≤ (if z ∈ S' then 1 else 0) + B z := by
+    split_ifs with hz
+    · exact (corr_bounds G (Subset.refl Λ) hJ b z).2.1.trans (le_add_of_nonneg_right (hB0 z))
+    · have key := H.integral_spin_mul_spin_le_sum_boundary_isingEnergy (h := 0)
+        (J := fun e ↦ J (e.map Subtype.val)) (fun _ ↦ le_rfl) hJH S' hbS hz
+      simp only [Pi.zero_apply, zero_mul, zero_add] at key
+      rwa [zero_add]
+  have hsum : ∑ z, B z ≤ q * M b := by
+    have hswap : ∑ z, B z = ∑ x ∈ S', T x *
+        ∑ y ∈ S'ᶜ, if H.Adj x y then J s(x.val, y.val) * M y else 0 := by
+      rw [hB, sum_comm]
+      refine sum_congr rfl fun x _ ↦ ?_
+      rw [← mul_sum, sum_comm]
+      refine congrArg _ (sum_congr rfl fun y _ ↦ ?_)
+      split_ifs
+      · rw [hM, mul_sum]
+      · exact sum_const_zero
+    rw [hswap]
+    exact sum_inside_mul_le G Λ (S b.val) hJ b (hmem _) (hq _) M (fun y ↦ hb y (mem_univ _)) hMb0
+  have hcardS : (#S' : ℝ) ≤ N := Nat.cast_le.2 <|
+    (card_le_card_of_injOn Subtype.val (fun x hx ↦ (mem_filter.1 hx).2)
+      Subtype.val_injective.injOn).trans (hcard _)
+  have hstep : M b ≤ N + q * M b := by
+    refine (sum_le_sum fun z _ ↦ hterm z).trans ?_
+    rw [sum_add_distrib, sum_boole, filter_univ_mem]
+    exact add_le_add hcardS hsum
   refine (hb a (mem_univ _)).trans ?_
   rw [le_div_iff₀ (sub_pos.2 hq1)]
   linarith

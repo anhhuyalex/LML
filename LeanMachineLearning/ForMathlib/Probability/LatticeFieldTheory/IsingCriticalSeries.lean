@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Isin
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingHighFieldSeries
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import TauCeti.Analysis.Convex.Function.Topology
 
 /-!
 # The critical temperature from the coefficients of the high-field series
@@ -117,9 +118,7 @@ private lemma exists_le_deriv_of_not_differentiableAt (hconv : ConvexOn ℝ Set.
 private lemma convexOn_of_tendsto_pressure
     (hp : ∀ h, Tendsto (fun n : ℕ ↦ log Z[C[n], β, h] / #(C[n])) atTop (𝓝 (p h))) :
     ConvexOn ℝ Set.univ p := by
-  refine ⟨convex_univ, fun x _ y _ s t hs ht hst ↦ ?_⟩
-  refine le_of_tendsto_of_tendsto' (hp (s • x + t • y))
-    (((hp x).const_smul s).add ((hp y).const_smul t)) fun n ↦ ?_
+  refine TauCeti.convexOn_of_tendsto (.of_forall fun n ↦ ?_) fun h _ ↦ hp h
   have hn : ConvexOn ℝ Set.univ fun h : ℝ ↦ log Z[C[n], β, h] := by
     have : NeZero (Measure.count : Measure ((SetLike.coe (C[n]) : Set (Fin d → ℤ)) → ℤˣ)) :=
       ⟨fun h0 ↦ by simpa using congr($h0 {fun _ ↦ 1})⟩
@@ -133,10 +132,8 @@ private lemma convexOn_of_tendsto_pressure
       ring
     rw [e]
     exact (convexOn_const _ convex_univ).add (LinearMap.convexOn _ convex_univ)
-  have h2 := hn.2 (Set.mem_univ x) (Set.mem_univ y) hs ht hst
-  simp only [smul_eq_mul] at h2 ⊢
-  rw [mul_div_assoc', mul_div_assoc', ← add_div]
-  exact div_le_div_of_nonneg_right h2 (by positivity)
+  refine (hn.smul (inv_nonneg.2 (Nat.cast_nonneg #(C[n])))).congr fun h _ ↦ ?_
+  simp only [smul_eq_mul, inv_mul_eq_div]
 
 /-- `tanh h / h → 1` as `h → 0`. -/
 private lemma tendsto_tanh_div : Tendsto (fun h : ℝ ↦ tanh h / h) (𝓝[>] 0) (𝓝 1) := by

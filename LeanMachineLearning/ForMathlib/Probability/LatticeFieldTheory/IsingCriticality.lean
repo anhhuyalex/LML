@@ -21,6 +21,8 @@ at that point.
 
 ## Main results
 
+* `Ising.tendsto_deriv_deriv_onsager_integral_atTop`: the second derivative of the free energy tends
+  to `+∞` at the critical point.
 * `Ising.exists_sinh_mul_sinh_eq_one`: the critical point exists.
 * `Ising.not_contDiffAt_two_of_tendsto_pressure`: the free energy is not `C²` there.
 
@@ -147,31 +149,58 @@ private lemma integral_cos_cos_shift (f : ℝ → ℝ → ℝ) :
   rw [h fun c ↦ ∫ φ in (0 : ℝ)..2 * π, f c (cos φ)]
   simp_rw [h (f _)]
 
-/-- **Onsager's integral is not twice continuously differentiable at the critical point.** -/
-theorem not_contDiffAt_two_onsager_integral (hK : ∀ i, 0 < K i) (hβ : 0 < β₀)
+/-- **The second derivative of Onsager's integral diverges at the critical point.** -/
+theorem tendsto_deriv_deriv_onsager_integral_atTop (hK : ∀ i, 0 < K i) (hβ : 0 < β₀)
     (hc : sinh (2 * (β₀ * K 0)) * sinh (2 * (β₀ * K 1)) = 1) :
-    ¬ContDiffAt ℝ 2 (fun β ↦ (∫ θ in (0 : ℝ)..2 * π, ∫ φ in (0 : ℝ)..2 * π,
+    Tendsto (deriv (deriv fun β ↦ (∫ θ in (0 : ℝ)..2 * π, ∫ φ in (0 : ℝ)..2 * π,
       log (cosh (2 * (β * K 0)) * cosh (2 * (β * K 1)) - sinh (2 * (β * K 1)) * cos θ -
-        sinh (2 * (β * K 0)) * cos φ)) / (8 * π ^ 2)) β₀ := by
-  intro h
+        sinh (2 * (β * K 0)) * cos φ)) / (8 * π ^ 2))) (𝓝[≠] β₀) atTop := by
   obtain ⟨h0, h1, h2⟩ := gap_critical hK hβ hc
-  refine not_contDiffAt_two_integral_log (u := fun x ↦ 1 - cos x) (r := π) (κ := 2 / π ^ 2)
-    (M := 1 / 2) (t := fun β ↦ gap[K, β]) (B := fun β ↦ sinh (2 * (β * K 1)))
+  have key := tendsto_deriv_deriv_integral_integral_log_atTop (u := fun x ↦ 1 - cos x) (r := π)
+    (κ := 2 / π ^ 2) (M := 1 / 2) (t := fun β ↦ gap[K, β]) (B := fun β ↦ sinh (2 * (β * K 1)))
     (C := fun β ↦ sinh (2 * (β * K 0))) (by fun_prop) pi_pos (by positivity)
     (fun x hx ↦ ?_) (fun x _ ↦ ?_) (by fun_prop) (by fun_prop) (by fun_prop) h0 h1 h2
     (sinh_pos_iff.2 (mul_pos two_pos (mul_pos hβ (hK 1))))
     (sinh_pos_iff.2 (mul_pos two_pos (mul_pos hβ (hK 0))))
-    ((h.mul (contDiffAt_const (c := 8 * π ^ 2))).congr_of_eventuallyEq
-      (Eventually.of_forall fun β ↦ ?_))
+  swap
   · linarith [cos_le_one_sub_mul_cos_sq (abs_le.2 hx)]
+  swap
   · linarith [one_sub_sq_div_two_le_cos (x := x)]
-  · refine Eq.trans ?_ (div_mul_cancel₀ _ (by positivity)).symm
+  have heq (β : ℝ) : (∫ θ in (0 : ℝ)..2 * π, ∫ φ in (0 : ℝ)..2 * π,
+      log (cosh (2 * (β * K 0)) * cosh (2 * (β * K 1)) - sinh (2 * (β * K 1)) * cos θ -
+        sinh (2 * (β * K 0)) * cos φ)) = ∫ x in (-π)..π, ∫ y in (-π)..π,
+      log (gap[K, β] + sinh (2 * (β * K 1)) * (1 - cos x) +
+        sinh (2 * (β * K 0)) * (1 - cos y)) := by
     rw [integral_cos_cos_shift fun a b ↦
       log (cosh (2 * (β * K 0)) * cosh (2 * (β * K 1)) - sinh (2 * (β * K 1)) * a -
         sinh (2 * (β * K 0)) * b)]
     refine intervalIntegral.integral_congr fun x _ ↦
       intervalIntegral.integral_congr fun y _ ↦ ?_
     ring_nf
+  have hfun := funext fun β ↦ congrArg (· / (8 * π ^ 2)) (heq β)
+  rw [hfun]
+  have h8 : (0 : ℝ) < (8 * π ^ 2)⁻¹ := by positivity
+  refine (key.atTop_mul_const h8).congr fun β ↦ ?_
+  simp only [div_eq_mul_inv]
+  rw [show deriv (fun β ↦ (∫ x in (-π)..π, ∫ y in (-π)..π,
+      log (gap[K, β] + sinh (2 * (β * K 1)) * (1 - cos x) +
+        sinh (2 * (β * K 0)) * (1 - cos y))) * (8 * π ^ 2)⁻¹) = fun β ↦ deriv (fun β ↦
+      ∫ x in (-π)..π, ∫ y in (-π)..π,
+      log (gap[K, β] + sinh (2 * (β * K 1)) * (1 - cos x) +
+        sinh (2 * (β * K 0)) * (1 - cos y))) β * (8 * π ^ 2)⁻¹ from
+    funext fun _ ↦ deriv_mul_const_field _, deriv_mul_const_field]
+
+/-- **Onsager's integral is not twice continuously differentiable at the critical point.** -/
+theorem not_contDiffAt_two_onsager_integral (hK : ∀ i, 0 < K i) (hβ : 0 < β₀)
+    (hc : sinh (2 * (β₀ * K 0)) * sinh (2 * (β₀ * K 1)) = 1) :
+    ¬ContDiffAt ℝ 2 (fun β ↦ (∫ θ in (0 : ℝ)..2 * π, ∫ φ in (0 : ℝ)..2 * π,
+      log (cosh (2 * (β * K 0)) * cosh (2 * (β * K 1)) - sinh (2 * (β * K 1)) * cos θ -
+        sinh (2 * (β * K 0)) * cos φ)) / (8 * π ^ 2)) β₀ := fun h ↦
+  not_tendsto_atTop_of_tendsto_nhds
+    (((h.derivWithin (m := 1) (by norm_num)).derivWithin (m := 0) (by norm_num)).continuousAt
+      |>.tendsto.mono_left nhdsWithin_le_nhds)
+    (by simpa only [derivWithin_univ] using
+      tendsto_deriv_deriv_onsager_integral_atTop hK hβ hc)
 
 /-- **The phase transition of the square-lattice Ising model**: the free energy of free boxes,
 as a function of the inverse temperature, is not `C²` where

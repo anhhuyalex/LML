@@ -9,6 +9,8 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.FirstExit
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomCurrentCorrelation
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingDifferentialInequality
+public import Mathlib.Probability.Moments.Variance
+import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
@@ -20,6 +22,8 @@ the edges to a ghost site. Here they are stated for the Ising energy
 
 ## Main results
 
+* `SimpleGraph.variance_sum_edges_isingEnergy_le`: a variance bound from the susceptibility.
+* `SimpleGraph.lebowitz_inequality_isingEnergy`: the Lebowitz inequality.
 * `SimpleGraph.ghs_inequality_isingEnergy`: the GHS inequality.
 * `SimpleGraph.concaveOn_integral_spin_isingEnergy`: the magnetization is concave in the field.
 * `SimpleGraph.sum_mul_truncated_le_isingEnergy`: the truncated correlations, weighted by a part
@@ -44,7 +48,7 @@ the edges to a ghost site. Here they are stated for the Ising energy
 
 public section
 
-open Finset MeasureTheory
+open Finset MeasureTheory ProbabilityTheory
 
 namespace SimpleGraph
 
@@ -445,5 +449,190 @@ theorem integral_spin_le_sum_boundary_isingEnergy [DecidableRel G.Adj] {h : V �
   simpa only [Option.elim_none, Option.elim_some, mul_one, one_mul, one_apply,
     Pi.evalMonoidHom_apply, Units.val_one, Int.cast_one, integral_const, probReal_univ,
     one_smul] using key
+
+omit [DecidableEq V] in
+/-- Without field, in a ferromagnet, a correlation of two spins lies between `0` and `1`. -/
+theorem integral_spin_mul_spin_mem_Icc_isingEnergy {J : Sym2 V → ℝ}
+    (hJ : ∀ e ∈ G.edgeSet, 0 ≤ J e) (u v : V) : ⟪σσ u v⟫[0, J] ∈ Set.Icc (0 : ℝ) 1 := by
+  classical
+  have h0 := G.abs_integral_tilted_isingEnergy_le le_rfl (h := 0) (h' := 0) (J := J) (J' := J)
+    (fun _ ↦ by simp) hJ (fun e he ↦ (abs_of_nonneg (hJ e he)).le)
+    (Pi.evalMonoidHom (fun _ ↦ ℤˣ) u * Pi.evalMonoidHom (fun _ ↦ ℤˣ) v)
+  simp only [mul_apply, Pi.evalMonoidHom_apply, Units.val_mul, Int.cast_mul] at h0
+  have : IsProbabilityMeasure (Measure.count.tilted (G.isingEnergy 0 J)) :=
+    isProbabilityMeasure_tilted .of_finite
+  refine ⟨(abs_nonneg _).trans h0, ?_⟩
+  refine (integral_mono .of_finite (integrable_const 1) fun x ↦ ?_).trans_eq (by simp)
+  rcases Int.units_eq_one_or (x u) with h1 | h1 <;>
+    rcases Int.units_eq_one_or (x v) with h2 | h2 <;> simp [h1, h2]
+
+/-- The spin at a site or at the ghost, as a character, for any type of sites. -/
+local notation "χ₂ " x:max =>
+  Option.elim x (1 : (_ → ℤˣ) →* ℤˣ) (Pi.evalMonoidHom fun _ ↦ ℤˣ)
+
+/-- The character of an edge, for any type of sites. -/
+local notation "χF " e:max =>
+  Sym2.lift (Subtype.mk (fun a b ↦ (χ₂ a) * χ₂ b) (fun _ _ ↦ mul_comm _ _)) e
+
+omit [DecidableEq V] in
+/-- The energy of the model with no field, written on the sites of a graph with one of them
+renamed to the ghost. -/
+private lemma sum_renamed_eq_isingEnergy {W : Type*} [DecidableEq W] (J : Sym2 V → ℝ)
+    (e : Option W ≃ V) (y : W → ℤˣ) :
+    ∑ b : G.edgeFinset.image (Sym2.map e.symm), J (b.val.map e) * (((χF b.val) y : ℤ) : ℝ) =
+      G.isingEnergy 0 J (fun a ↦ (χ₂ (e.symm a)) y) := by
+  classical
+  have hmap (b : Sym2 V) : (b.map e.symm).map e = b := by simp [Sym2.map_map]
+  rw [sum_coe_sort (G.edgeFinset.image (Sym2.map e.symm))
+      (fun b ↦ J (b.map e) * (((χF b) y : ℤ) : ℝ)),
+    sum_image (Sym2.map.injective e.symm.injective).injOn, isingEnergy_apply]
+  simp only [Pi.zero_apply, zero_mul, sum_const_zero, zero_add, hmap]
+  refine sum_congr rfl fun b _ ↦ ?_
+  induction b using Sym2.ind with
+  | _ a c => simp [Sym2.map_mk]
+
+omit [DecidableEq V] in
+/-- **Lebowitz' inequality**, in the sharper form that the GHS inequality gives: without field, in
+a ferromagnet, the truncated correlation of the pairs `u v` and `o w` is at most the sum of two
+products of a truncated correlation and a correlation. The sites need not be distinct. -/
+theorem lebowitz_inequality_isingEnergy {J : Sym2 V → ℝ} (hJ : ∀ e ∈ G.edgeSet, 0 ≤ J e)
+    (o u v w : V) :
+    ⟪fun x ↦ ((x u : ℤ) : ℝ) * ((x v : ℤ) : ℝ) * ((x o : ℤ) : ℝ) * ((x w : ℤ) : ℝ)⟫[0, J] -
+        ⟪σσ u v⟫[0, J] * ⟪σσ o w⟫[0, J] ≤
+      (⟪σσ u o⟫[0, J] - ⟪σσ u w⟫[0, J] * ⟪σσ o w⟫[0, J]) * ⟪σσ v w⟫[0, J] +
+        (⟪σσ v o⟫[0, J] - ⟪σσ v w⟫[0, J] * ⟪σσ o w⟫[0, J]) * ⟪σσ u w⟫[0, J] := by
+  classical
+  set e : Option {a // a ≠ w} ≃ V := Equiv.optionSubtypeNe w with he
+  set F : Finset (Sym2 (Option {a // a ≠ w})) := G.edgeFinset.image (Sym2.map e.symm) with hF
+  set J' : F → ℝ := fun b ↦ J (b.val.map e) with hJ'
+  have hmap (b : Sym2 V) : (b.map e.symm).map e = b := by simp [Sym2.map_map]
+  set ext : ({a // a ≠ w} → ℤˣ) → V → ℤˣ :=
+    fun y a ↦ if h : a = w then 1 else y ⟨a, h⟩ with hext
+  have hχ (a : V) (y : {a // a ≠ w} → ℤˣ) : (χ₂ (e.symm a)) y = ext y a := by
+    by_cases h : a = w <;> simp [he, hext, h]
+  have hE (y : {a // a ≠ w} → ℤˣ) : ∑ b : F, J' b * (((χF b.val) y : ℤ) : ℝ) =
+      G.isingEnergy 0 J (ext y) :=
+    (sum_renamed_eq_isingEnergy G J e y).trans <| congrArg _ <| funext fun a ↦ hχ a y
+  have hflip (x : V → ℤˣ) (s : ℤˣ) :
+      G.isingEnergy 0 J (fun a ↦ x a * s) = G.isingEnergy 0 J x := by
+    simp only [isingEnergy_apply, Pi.zero_apply, zero_mul, sum_const_zero, zero_add]
+    refine sum_congr rfl fun b _ ↦ congrArg _ ?_
+    induction b using Sym2.ind with
+    | _ a c => rcases Int.units_eq_one_or s with rfl | rfl <;> simp
+  have hpin (f : (V → ℤˣ) → ℝ) (hf : ∀ x s, f (fun a ↦ x a * s) = f x) :
+      ⟪f⟫[0, J] = ∫ y, f (ext y)
+        ∂Measure.count.tilted (fun y ↦ ∑ b : F, J' b * (((χF b.val) y : ℤ) : ℝ)) := by
+    simp only [hE]
+    exact integral_tilted_count_pin w f _ hf hflip
+  have hF' : ∀ b ∈ F, ¬b.IsDiag := fun b hb ↦ by
+    obtain ⟨a, ha, rfl⟩ := mem_image.1 hb
+    rw [Sym2.isDiag_map e.symm.injective]
+    exact G.not_isDiag_of_mem_edgeSet (mem_edgeFinset.1 ha)
+  have hJ0 : ∀ b, 0 ≤ J' b := fun ⟨b, hb⟩ ↦ by
+    obtain ⟨a, ha, rfl⟩ := mem_image.1 hb
+    simpa only [hJ', hmap] using hJ a (mem_edgeFinset.1 ha)
+  have key := Ising.ghs_inequality J' hF' hJ0 (e.symm o) (e.symm u) (e.symm v)
+  have h2 (a b : V) : ⟪σσ a b⟫[0, J] = ∫ y, ((((χ₂ (e.symm a)) * χ₂ (e.symm b)) y : ℤ) : ℝ)
+      ∂Measure.count.tilted (fun y ↦ ∑ c : F, J' c * (((χF c.val) y : ℤ) : ℝ)) := by
+    rw [hpin _ fun x s ↦ by rcases Int.units_eq_one_or s with rfl | rfl <;> simp]
+    simp only [mul_apply, Units.val_mul, Int.cast_mul, hχ]
+  have h1 (a : V) : ⟪σσ a w⟫[0, J] = ∫ y, (((χ₂ (e.symm a)) y : ℤ) : ℝ)
+      ∂Measure.count.tilted (fun y ↦ ∑ c : F, J' c * (((χF c.val) y : ℤ) : ℝ)) := by
+    rw [hpin _ fun x s ↦ by rcases Int.units_eq_one_or s with rfl | rfl <;> simp]
+    refine integral_congr_ae (.of_forall fun y ↦ ?_)
+    simp [hχ, hext]
+  have h4 : ⟪fun x ↦ ((x u : ℤ) : ℝ) * ((x v : ℤ) : ℝ) * ((x o : ℤ) : ℝ) *
+        ((x w : ℤ) : ℝ)⟫[0, J] =
+      ∫ y, ((((χ₂ (e.symm u)) * χ₂ (e.symm v) * χ₂ (e.symm o)) y : ℤ) : ℝ)
+        ∂Measure.count.tilted (fun y ↦ ∑ c : F, J' c * (((χF c.val) y : ℤ) : ℝ)) := by
+    rw [hpin _ fun x s ↦ by rcases Int.units_eq_one_or s with rfl | rfl <;> simp]
+    refine integral_congr_ae (.of_forall fun y ↦ ?_)
+    simp only [mul_apply, Units.val_mul, Int.cast_mul, hχ]
+    simp [hext]
+  rw [h4, h2 u v, h2 u o, h2 v o, h1 u, h1 v, h1 o]
+  exact key
+
+/-- By Lebowitz' inequality the covariance of two bonds is at most the sum of the correlations of
+an end of the first bond with the two ends of the second. -/
+private lemma covariance_bond_le {β : ℝ} (hβ : 0 ≤ β) (e : Sym2 V) {e' : Sym2 V}
+    (he' : e' ∈ G.edgeFinset) :
+    covariance (fun x : V → ℤˣ ↦ (e.map fun v ↦ (x v : ℝ)).mul)
+        (fun x ↦ (e'.map fun v ↦ (x v : ℝ)).mul)
+        (Measure.count.tilted (G.isingEnergy 0 fun _ ↦ β)) ≤
+      ∑ a, if a ∈ e' then ⟪σσ e.out.1 a⟫[0, fun _ ↦ β] else 0 := by
+  have hJ : ∀ e ∈ G.edgeSet, 0 ≤ (fun _ : Sym2 V ↦ β) e := fun _ _ ↦ hβ
+  have : IsProbabilityMeasure (Measure.count.tilted (G.isingEnergy 0 fun _ ↦ β)) :=
+    isProbabilityMeasure_tilted .of_finite
+  have hI := G.integral_spin_mul_spin_mem_Icc_isingEnergy hJ
+  have hrep : e = s(e.out.1, e.out.2) := (Quot.out_eq e).symm
+  induction e' using Sym2.ind with
+  | _ o w =>
+    have hne : o ≠ w := (G.mem_edgeSet.1 (mem_edgeFinset.1 he')).ne
+    have hsum : (∑ a, if a ∈ s(o, w) then ⟪σσ e.out.1 a⟫[0, fun _ ↦ β] else 0) =
+        ⟪σσ e.out.1 o⟫[0, fun _ ↦ β] + ⟪σσ e.out.1 w⟫[0, fun _ ↦ β] := by
+      rw [← sum_filter, ← sum_pair (f := fun a ↦ ⟪σσ e.out.1 a⟫[0, fun _ ↦ β]) hne]
+      exact sum_congr (by ext; simp) fun _ _ ↦ rfl
+    rw [hsum]
+    have hmap (x : V → ℤˣ) : (e.map fun v ↦ (x v : ℝ)).mul =
+        (x e.out.1 : ℝ) * (x e.out.2 : ℝ) := by
+      conv_lhs => rw [hrep]
+      simp
+    rw [covariance_eq_sub .of_discrete .of_discrete]
+    simp only [Pi.mul_apply, hmap, Sym2.map_mk, Sym2.mul_mk, ← mul_assoc]
+    have key := G.lebowitz_inequality_isingEnergy hJ o e.out.1 e.out.2 w
+    have h1 := hI e.out.1 o
+    have h2 := hI e.out.2 w
+    have h3 := hI e.out.2 o
+    have h4 := hI e.out.1 w
+    have h5 := hI o w
+    refine key.trans (add_le_add ?_ ?_)
+    · refine (mul_le_mul_of_nonneg_right (sub_le_self _ (mul_nonneg h4.1 h5.1)) h2.1).trans ?_
+      exact mul_le_of_le_one_right h1.1 h2.2
+    · refine (mul_le_mul_of_nonneg_right (sub_le_self _ (mul_nonneg h2.1 h5.1)) h4.1).trans ?_
+      exact mul_le_of_le_one_left h4.1 h3.2
+
+omit [DecidableEq V] in
+/-- **The variance of the number of agreeing bonds is linear in the volume.** Without field and
+with coupling `β ≥ 0`, if the correlations of every site with all sites add up to at most `χ` and
+every site has at most `D` neighbours, then the variance of `∑_{uv} σ_u σ_v` is at most
+`D² χ |V|`. -/
+theorem variance_sum_edges_isingEnergy_le [DecidableRel G.Adj] {β χ : ℝ} (hβ : 0 ≤ β) {D : ℕ}
+    (hD : ∀ v, G.degree v ≤ D) (hχ : ∀ u, ∑ z, ⟪σσ u z⟫[0, fun _ ↦ β] ≤ χ) :
+    variance (fun x : V → ℤˣ ↦ ∑ e ∈ G.edgeFinset, (e.map fun v ↦ (x v : ℝ)).mul)
+      (Measure.count.tilted (G.isingEnergy 0 fun _ ↦ β)) ≤ D ^ 2 * χ * Fintype.card V := by
+  classical
+  have hJ : ∀ e ∈ G.edgeSet, 0 ≤ (fun _ : Sym2 V ↦ β) e := fun _ _ ↦ hβ
+  have : IsProbabilityMeasure (Measure.count.tilted (G.isingEnergy 0 fun _ ↦ β)) :=
+    isProbabilityMeasure_tilted .of_finite
+  have hI := G.integral_spin_mul_spin_mem_Icc_isingEnergy hJ
+  have hrow (e : Sym2 V) : ∑ e' ∈ G.edgeFinset,
+      covariance (fun x : V → ℤˣ ↦ (e.map fun v ↦ (x v : ℝ)).mul)
+        (fun x ↦ (e'.map fun v ↦ (x v : ℝ)).mul)
+        (Measure.count.tilted (G.isingEnergy 0 fun _ ↦ β)) ≤ D * χ := by
+    refine (sum_le_sum fun e' he' ↦ G.covariance_bond_le hβ e he').trans ?_
+    rw [sum_comm]
+    refine le_trans (sum_le_sum fun a _ ↦ ?_) ((mul_sum univ
+      (fun a ↦ ⟪σσ e.out.1 a⟫[0, fun _ ↦ β]) (D : ℝ)).symm.trans_le
+      (mul_le_mul_of_nonneg_left (hχ _) (Nat.cast_nonneg _)))
+    rw [← sum_filter, sum_const, nsmul_eq_mul, ← G.incidenceFinset_eq_filter,
+      G.card_incidenceFinset_eq_degree]
+    exact mul_le_mul_of_nonneg_right (Nat.cast_le.2 (hD a)) (hI _ _).1
+  have hcard : #G.edgeFinset ≤ D * Fintype.card V := by
+    have h := (G.sum_degrees_eq_twice_card_edges).symm.trans_le (sum_le_sum fun v _ ↦ hD v)
+    rw [sum_const, card_univ, smul_eq_mul, mul_comm (Fintype.card V)] at h
+    have h2 : 2 * #G.edgeFinset ≤ D * Fintype.card V := by convert h
+    omega
+  rcases isEmpty_or_nonempty V with hV | ⟨⟨v⟩⟩
+  · have h0 : G.edgeFinset = ∅ := card_eq_zero.1 (by simpa using hcard)
+    simp only [h0, sum_empty, Fintype.card_eq_zero, Nat.cast_zero, mul_zero]
+    exact (variance_zero _).le
+  have hχ0 : 0 ≤ χ := (sum_nonneg fun z _ ↦ (hI v z).1).trans (hχ v)
+  rw [variance_fun_sum' fun _ _ ↦ .of_discrete]
+  refine (sum_le_sum fun e _ ↦ hrow e).trans ?_
+  rw [sum_const, nsmul_eq_mul]
+  refine (mul_le_mul_of_nonneg_right (Nat.cast_le.2 hcard)
+    (mul_nonneg (Nat.cast_nonneg _) hχ0)).trans_eq ?_
+  push_cast
+  ring
 
 end SimpleGraph

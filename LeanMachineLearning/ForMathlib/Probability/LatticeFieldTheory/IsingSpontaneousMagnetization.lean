@@ -13,6 +13,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Extend
 public import Mathlib.Analysis.Convex.Continuous
 public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.Analysis.Convex.FunctionTopology
+import TauCeti.Analysis.Convex.Function.Topology
 
 /-!
 # The spontaneous magnetization and the high-field coefficients
@@ -165,9 +166,7 @@ private lemma convexOn_of_tendsto_log_sum_exp_div {α : Type*} {l : Filter α} [
     (J : ∀ n, Sym2 (V n) → ℝ) {p : ℝ → ℝ}
     (hp : ∀ h, Tendsto (fun n ↦ log Z[E n, J n, h] / Fintype.card (V n)) l (𝓝 (p h))) :
     ConvexOn ℝ univ p := by
-  refine isClosed_setOfPred_convexOn.mem_of_tendsto (tendsto_pi_nhds.2 hp)
-    (Eventually.of_forall fun n ↦ ?_)
-  change ConvexOn ℝ univ fun h ↦ log Z[E n, J n, h] / Fintype.card (V n)
+  refine TauCeti.convexOn_of_tendsto (.of_forall fun n ↦ ?_) fun h _ ↦ hp h
   have := (convexOn_log_sum_exp_add_mul
     (fun s : V n → ℤˣ ↦ ∑ e ∈ E n, J n e * Sym2.mul (Sym2.map (fun x ↦ ((s x : ℤ) : ℝ)) e))
     fun s ↦ ∑ x, ((s x : ℤ) : ℝ)).smul (inv_nonneg.2 (Nat.cast_nonneg (Fintype.card (V n))))

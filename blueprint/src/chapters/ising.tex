@@ -837,7 +837,7 @@ $\sigma \in \{-1, 1\}^\iota$.
 \begin{theorem}[The coefficient polynomials are integral, of degree at most $2n$]
   \label{thm:ising_coefficient_integrality}
   \lean{Ising.exists_intPolynomial_highField_coefficient,
-    Finset.exists_intPolynomial_coeff_logDeriv, Finset.natDegree_coeff_le_of_mul_eq,
+    Finset.exists_intPolynomial_coeff_logDeriv, PowerSeries.coeff_mem_of_mul_eq_X_mul_derivative,
     Polynomial.exists_eq_one_sub_X_pow_mul}
   \leanok
   \uses{thm:ising_coefficient_divisibility, thm:ising_cayley_cluster}
@@ -1900,6 +1900,19 @@ $\sigma \in \{-1, 1\}^\iota$.
   This is the expansion of the Pfaffian along its first row.
 \end{proof}
 
+\begin{corollary}[Wick's theorem, determinant form]
+  \label{cor:fermion_wick_det}
+  \lean{Module.End.wick_det}
+  \leanok
+  \uses{thm:fermion_wick}
+  For two alternating families of operators whose contractions within each family vanish, the vacuum
+  expectation of the product is the determinant of the matrix of contractions between the families.
+\end{corollary}
+\begin{proof}\leanok
+  Interleave the two families. The matrix of contractions is then the bipartite skew matrix of $M$, whose
+  Pfaffian is $\det M$.
+\end{proof}
+
 \begin{theorem}[The critical temperature from the high-field coefficients]
   \label{thm:ising_critical_series}
   \lean{TauCeti.tendsto_sInf_highField_partialSum, Ising.tendsto_sInf_explicit_partialSum,
@@ -1927,6 +1940,280 @@ $\sigma \in \{-1, 1\}^\iota$.
   Above $\beta_c$, $p$ is not differentiable at $0$, so $p'(h) \ge m > 0$ for all $h > 0$. Take
   $\tanh h = 1/\sqrt{N+1}$, so that $w = N/(N+1)$. Since $\mu_k$ is nonnegative and decreasing,
   $\sum_k \mu_k w^k \le X_N$. Hence $X_N \ge m \sqrt{N+1} \ge a_N$ for large $N$.
+\end{proof}
+
+\begin{theorem}[An upper bound for the critical point of the square lattice]
+  \label{thm:ising_critical_two_le}
+  \lean{TauCeti.isingCriticalBeta_two_le, TauCeti.exists_sum_integral_spin_mul_spin_le_of_lt_criticalBeta,
+    SimpleGraph.sum_integral_spin_mul_spin_le_div_induce,
+    SimpleGraph.sum_integral_spin_mul_spin_le_div_of_flux_lt_one,
+    SimpleGraph.lebowitz_inequality_isingEnergy, SimpleGraph.integral_spin_mul_spin_mem_Icc_isingEnergy,
+    SimpleGraph.variance_sum_edges_isingEnergy_le, MeasureTheory.integral_tilted_count_pin,
+    deriv_deriv_le_of_concaveOn_sub, MeasureTheory.tendsto_deriv_deriv_integral_integral_log_atTop,
+    Ising.tendsto_deriv_deriv_onsager_integral_atTop}
+  \leanok
+  On $\mathbb{Z}^2$, $\beta_c \le \tfrac12 \log(1 + \sqrt 2)$.
+\end{theorem}
+\begin{proof}\leanok
+  Suppose $\beta_0 = \tfrac12 \log(1 + \sqrt 2) < \beta_2 < \beta_c$. By sharpness a finite set has boundary
+  flux $\varphi < 1$ at $\beta_2$, so by the Simon--Lieb inequality the susceptibility
+  $\sum_z \langle \sigma_a \sigma_z \rangle$ is at most $\chi = |S|/(1-\varphi)$ in every finite volume, and by
+  Griffiths' inequality also at every $\beta \le \beta_2$. The GHS inequality, with one site taken as the ghost,
+  gives Lebowitz' inequality
+  \[ \langle \sigma_u\sigma_v ; \sigma_o\sigma_w \rangle \le \langle\sigma_u\sigma_o\rangle\langle\sigma_v\sigma_w\rangle
+    + \langle\sigma_u\sigma_w\rangle\langle\sigma_v\sigma_o\rangle . \]
+  Summing over pairs of bonds of a square $\Lambda$,
+  \begin{align*}
+    \partial_\beta^2 \frac{\log Z_\Lambda}{|\Lambda|}
+      &= \frac{1}{|\Lambda|} \sum_{e, e'} \langle \sigma_e ; \sigma_{e'} \rangle && \text{variance of the energy} \\
+      &\le 16 \chi && \text{Lebowitz, at most 4 neighbours.}
+  \end{align*}
+  Hence $p(\beta) - 8 \chi \beta^2$ is concave on $(0, \beta_2)$, where $p$ is the limit of the pressures, given by
+  Onsager's formula. So $p'' \le 16 \chi$ wherever $p'$ is differentiable near the point. But $p'' \to +\infty$
+  at $\beta_0$, a contradiction.
+\end{proof}
+
+\begin{theorem}[The error of the truncated zero-field series; Li--Li--Qi--Sun, Theorem 5.3 and \S 8.2]
+  \label{thm:ising_series_truncation}
+  \lean{Ising.truncated_pressure_sub_mem_Icc, Ising.abs_secondDifference_truncated_pressure_sub_le,
+    summable_moment_series_one}
+  \leanok
+  \uses{thm:ising_explicit_series}
+  Let $p(K)$ be the zero-field pressure for couplings $K$, of either sign, and $T_N(K')$ the zero-field series for
+  couplings $K' \ge 0$ cut after $N \ge 1$ terms. Then
+  \[ -\|K' - K\|_1 \le T_N(K') - p(K) \le \frac{1}{\sqrt N} + \|K' - K\|_1 . \]
+  For three couplings $K_0, K_1, K_2$ and approximations $K'_0, K'_1, K'_2 \ge 0$,
+  \[ \Bigl| \Delta^2 T_N(K') - \Delta^2 p(K) \Bigr| \le \frac{2}{\sqrt N} + \|K'_0 - K_0\|_1
+    + 2 \|K'_1 - K_1\|_1 + \|K'_2 - K_2\|_1 , \]
+  where $\Delta^2 a = a_0 - 2 a_1 + a_2$.
+\end{theorem}
+\begin{proof}\leanok
+  Each truncation error $T_N(K') - p(K')$ lies in $[0, 1/\sqrt N]$: the omitted terms are nonnegative, and the tail
+  bound below $w = 1$ passes to $w = 1$. The pressure is $1$-Lipschitz for the norm $\|\cdot\|_1$ on the couplings,
+  since each direction has at most one bond per site. For the second difference, the errors have weights $1, -2, 1$
+  and are nonnegative, so their combination is at most $2 / \sqrt N$ in absolute value.
+\end{proof}
+
+\begin{theorem}[The exponent from the series; Li--Li--Qi--Sun, equation (8.12)]
+  \label{thm:ising_series_exponent}
+  \lean{Ising.exists_tendsto_logb_secondDifference_truncated_pressure,
+    Real.exists_tendsto_logb_secondDifference_ratio_of_tendsto}
+  \leanok
+  \uses{thm:ising_series_truncation}
+  Let $K \ge 0$ be couplings, $p(d)$ the zero-field pressure for $(1-d) K$, and $K'_N \to K$ with $K'_N \ge 0$. Suppose
+  that $d^\alpha p''(d) \to A \neq 0$ as $d \downarrow 0$. With
+  $H_N(d) = \bigl(T_N((1-d) K'_N) - 2 T_N((1-2d) K'_N) + T_N((1-3d) K'_N)\bigr) / d^2$,
+  \[ \alpha = \lim_{d \downarrow 0} \lim_{N \to \infty} \log_2 \frac{H_N(d)}{H_N(2d)} . \]
+  For isotropic coupling at the critical point, the roots of the coefficient equations give $K'_N$, and the hypothesis
+  is the power law of the specific heat, which is conjectured in three dimensions and not proved here.
+\end{theorem}
+\begin{proof}\leanok
+  By Theorem~\ref{thm:ising_series_truncation}, $T_N((1-d) K'_N) \to p(d)$ for $d < 1$. So the inner limit is the ratio of
+  second difference quotients of $p$. Comparing $p$ with a function with second derivative $d^{-\alpha}$ by the mean
+  value theorem shows that $p(d) - 2 p(2d) + p(3d)$ is asymptotic to a nonzero multiple of $d^{2-\alpha}$.
+\end{proof}
+
+\begin{theorem}[The three-term formula; Li--Li--Qi--Sun, equation (8.13)]
+  \label{thm:ising_series_three_term}
+  \lean{Ising.exists_tendsto_threeTerm_truncated_pressure,
+    Real.tendsto_threeTerm_secondDifference, Real.exists_tendsto_threeTerm_secondDifference_of_tendsto,
+    Real.lt_one_of_tendsto_rpow_mul_deriv}
+  \leanok
+  \uses{thm:ising_series_exponent}
+  In the setting of Theorem~\ref{thm:ising_series_exponent} one has $\alpha < 1$, and with $b_N(x) = x^{-1} H_N(1/x)$,
+  \[ \alpha = \lim_{x \to \infty} \lim_{N \to \infty}
+    \frac{x^2 b_N(x)^2 - (x^2 - 1)\, b_N(x-1)\, b_N(x+1)}{(x+1)\, b_N(x-1)\, b_N(x+1) - x\, b_N(x)^2} . \]
+  Neither $\alpha > 0$ nor the sign of $A$ is assumed.
+\end{theorem}
+\begin{proof}\leanok
+  The pressure for $(1-d) K$ is Lipschitz in $d$, so $p'$ is bounded near $0$, while $d^\alpha p''(d) \to A \ne 0$ with
+  $\alpha \ge 1$ would make $p'$ unbounded. Put $D(d) = p(d) - 2 p(2d) + p(3d)$ and $b(x) = x D(1/x)$. Since $\alpha < 1$,
+  both $D$ and $D'$ tend to $0$, and L'H\^opital's rule applied twice to $d^\alpha D''(d) \to C \ne 0$, where
+  $C = A (1 - 2^{3-\alpha} + 3^{2-\alpha})$, gives $x^2 (\log |b|)''(x) \to 1 - \alpha$. By the mean value theorem for second
+  differences, $r(x) = b(x-1) b(x+1) / b(x)^2$ satisfies $x^2 (r(x) - 1) \to 1 - \alpha$. The quotient is
+  $(x^2 - (x^2-1) r) / ((x+1) r - x)$, whose numerator tends to $\alpha$ and whose denominator tends to $1$.
+\end{proof}
+
+\begin{theorem}[Differential transcendence from degree growth; Li--Li--Qi--Sun, Lemma G.2]
+  \label{thm:differential_transcendence_growth}
+  \lean{PowerSeries.aeval_iterate_derivative_ne_zero_of_natDegree_growth, MvPolynomial.aeval_add_sub_sum_pderiv_mem,
+    Polynomial.exists_forall_le_natDegree_sum_mul_iterate_derivative}
+  \leanok
+  Let $R$ be a domain of characteristic zero and $g = \sum_s C_s(t) y^s$ with $C_s \in R[t]$ and
+  $\deg C_s \le \varphi(s)$, where $\varphi(0) = 0$, the increments of $\varphi$ are nondecreasing and tend to
+  infinity, and $\deg C_s = \varphi(s)$ for infinitely many $s$. Then no nonzero polynomial in
+  $g, \partial_t g, \dots, \partial_t^r g$, with coefficients in $R[t][[y]]$ of bounded degree in $t$, vanishes.
+\end{theorem}
+\begin{proof}\leanok
+  Take such a relation $P(Jg) = 0$ of minimal total degree, so that some $S_j = \partial_{Y_j} P(Jg)$ is nonzero,
+  and let $h$ be the lowest order in $y$ of the $S_j$. Taylor's formula at the truncation $g_{<s}$ of $g$ gives, for
+  $s > h$,
+  \[ [y^{s+h}]\, P(J g_{<s}) = - \sum_j [y^h] S_j \cdot \partial_t^j C_s . \]
+  The right side is a fixed nonzero linear differential operator applied to $C_s$, so its degree is at least
+  $\deg C_s + e$ for a constant $e$ and large $\deg C_s$. By convexity the left side has degree at most
+  $D + \varphi(s-1) + \varphi(h+1)$. Hence $\varphi(s) - \varphi(s-1)$ is bounded along the equalities, a
+  contradiction.
+\end{proof}
+
+\begin{theorem}[Isoperimetry of the integer lattice; Loomis--Whitney]
+  \label{thm:lattice_isoperimetry}
+  \lean{Finset.pow_mul_card_pow_le_sum_card_exit_pow}
+  \leanok
+  Let $S$ be a nonempty finite set in a product of $d$ groups, with edges $x \sim x \pm g_j e_j$ for steps $g_j$ of
+  order larger than $|S|$, as in $\mathbb{Z}^d$ or a large torus. Then $(2d)^d\, |S|^{d-1} \le |\partial S|^d$.
+\end{theorem}
+\begin{proof}\leanok
+  Let $a_j$ be the size of the projection of $S$ along the axis $j$. Every line in the direction $g_j e_j$ that
+  meets $S$ leaves it in both directions, so $|\partial S| \ge 2 \sum_j a_j$. Shearer's lemma for the sets of all coordinates but
+  one is the Loomis--Whitney inequality $|S|^{d-1} \le \prod_j a_j$, and $d^d \prod_j a_j \le (\sum_j a_j)^d$.
+\end{proof}
+
+\begin{lemma}[Filtrations and logarithmic derivatives]
+  \label{lem:filtered_log_derivative}
+  \lean{PowerSeries.coeff_mem_of_mul_eq_X_mul_derivative,
+    PowerSeries.coeff_sub_natCast_mul_mem_of_mul_eq_X_mul_derivative,
+    PowerSeries.pow_dvd_coeff_of_mul_eq_X_mul_derivative,
+    PowerSeries.coeff_coeff_eq_of_mul_eq_X_mul_derivative,
+    PowerSeries.map_eq_logDeriv_of_mul_eq_X_mul_derivative}
+  \leanok
+  Let $G F = X F'$ with $F_0 = 1$, and let $I_n$ be additive subgroups with $I_a I_b \subset I_{a+b}$. If
+  $F_n \in I_n$ for all $n$, then $G_n \in I_n$, and $G_n - n F_n$ lies in every subgroup containing the $I_a I_b$
+  with $a + b = n$ and $a, b > 0$. This is elementary and taken from no source.
+\end{lemma}
+\begin{proof}\leanok
+  Induction on $n$ with $n F_n = G_n + \sum_{0 < k < n} G_k F_{n-k}$.
+\end{proof}
+
+\begin{theorem}[Orders of the cluster coefficients; Li--Li--Qi--Sun, Lemma G.1]
+  \label{thm:cluster_isoperimetry}
+  \lean{Ising.exists_intPolynomial_cluster_isoperimetric}
+  \leanok
+  \uses{thm:lattice_isoperimetry, lem:filtered_log_derivative, thm:ising_cayley_cluster}
+  For isotropic coupling on $\mathbb{Z}^d$ and $y = e^{-4K}$, the $m$-th coefficient per site of the logarithmic
+  derivative in the fugacity is $c_m \in \mathbb{Z}[y]$ of degree at most $d m$, without terms of degree below
+  $d\, m^{(d-1)/d}$, and for $m = \ell^d$ with a positive term of degree $d \ell^{d-1}$. Hence in the low
+  temperature series the coefficient of $y^s$ is a polynomial in the fugacity of degree at most
+  $(s/d)^{d/(d-1)}$, with equality at $s = d \ell^{d-1}$.
+\end{theorem}
+\begin{proof}\leanok
+  On a periodic lattice of side larger than $2 m + 2$ the coefficient is the number of sites times $c_m$. A set of
+  $n \le m$ reversed spins has the weight $y^p$ with $p \ge d\, n^{(d-1)/d}$ by isoperimetry. The function
+  $n \mapsto \lceil d\, n^{(d-1)/d} \rceil$ is subadditive, strictly so before rounding, and a cube attains it.
+  Apply Lemma~\ref{lem:filtered_log_derivative} to the ideals generated by its powers of $y$.
+\end{proof}
+
+\begin{theorem}[Differential transcendence of the low temperature series; Li--Li--Qi--Sun, Theorem 6.6]
+  \label{thm:ising_low_temperature_transcendence}
+  \lean{Ising.exists_differentiallyTranscendental_lowTemperature}
+  \leanok
+  \uses{thm:cluster_isoperimetry, thm:differential_transcendence_growth}
+  Let $d \ge 2$ and let $g = \sum_{m \ge 1} c_m(y)\, t^m / m$, the free energy per site at fugacity $t$, written
+  as a series in $y = e^{-4K}$ with polynomial coefficients in $t$. No nonzero polynomial in
+  $g, \partial_t g, \dots, \partial_t^r g$, with coefficients in $\mathbb{Q}[t][[y]]$ of bounded degree in $t$,
+  vanishes.
+\end{theorem}
+\begin{proof}\leanok
+  By Theorem~\ref{thm:cluster_isoperimetry} the coefficient of $y^s$ has degree at most $\varphi(s) =
+  (s/d)^{d/(d-1)}$ in $t$, with equality at $s = d \ell^{d-1}$. For $d \ge 2$ the function $\varphi$ is convex with
+  increments tending to infinity, so the degree growth criterion applies.
+\end{proof}
+
+\begin{theorem}[The fugacity series of the pressure]
+  \label{thm:ising_fugacity_series}
+  \lean{Ising.hasSum_fugacity_series_pressure, Ising.exists_hasSum_fugacity_series_cayley}
+  \leanok
+  \uses{thm:ising_cayley_cluster}
+  Let $K_i \ge 0$, $h > 0$ and $t = e^{-2h}$. The pressure of the nearest neighbour model on $\mathbb{Z}^d$ is
+  \[
+    p(h) = \sum_i K_i + h + \sum_{m \ge 1} c_m \frac{t^m}{m}, \qquad |c_m| \le 1,
+  \]
+  with the cluster coefficients $c_m$, at every temperature. The series is that of Lee and Yang in the fugacity;
+  Li--Li--Qi--Sun use it for the cubic lattice.
+\end{theorem}
+\begin{proof}\leanok
+  On a large Cayley graph the partition function in $t$ is $\prod_x (t - r_x)$ with $|r_x| = 1$, so the
+  coefficient of $t^m / m$ per site is $-|V|^{-1} \sum_x \mathrm{Re}\, r_x^m \in [-1, 1]$, and it is $c_m$ for
+  large side. Dominated convergence gives the limit, and periodic and free boundaries have the same pressure.
+\end{proof}
+
+\begin{lemma}[Exchanging the two variables]
+  \label{lem:power_series_transpose}
+  \lean{PowerSeries.algebraicIndependent_iterate_derivative_of_transpose}
+  \leanok
+  \uses{thm:differential_transcendence_growth}
+  Let $F \in R[y][[t]]$ and $G \in R[t][[y]]$ have the same coefficient of $y^s t^m$ for all $s, m$. If no nonzero
+  polynomial in $G, \partial_t G, \dots$, with coefficients of bounded degree in $t$, vanishes, then
+  $F, \partial_t F, \dots, \partial_t^{r-1} F$ are algebraically independent over $R[y][t]$. This is elementary
+  and left implicit in the source.
+\end{lemma}
+\begin{proof}\leanok
+  Transposes are closed under sums, products and $\partial_t$. So a polynomial relation for $F$ with coefficients in
+  $R[y][t]$ gives the relation for $G$ with the transposed coefficients, which have bounded degree in $t$.
+\end{proof}
+
+\begin{theorem}[Differential transcendence under a change of constants; Li--Li--Qi--Sun, Lemma G.3]
+  \label{thm:change_of_constants}
+  \lean{LinearIndependent.exists_finset_restrict, LinearIndependent.ringHom_comp,
+    AlgebraicIndependent.powerSeries_map,
+    PowerSeries.algebraicIndependent_iterate_derivative_map}
+  \leanok
+  Let $f : R \to S$ be an injective homomorphism into a domain. Power series over $R$ that are algebraically
+  independent over $R[x]$ have images that are algebraically independent over $S[x]$. In particular a series
+  whose derivatives up to order $r$ are algebraically independent keeps this property. With $R = K[y]$ this
+  covers extensions of the constants and the specialization of $y$ to a transcendental number.
+\end{theorem}
+\begin{proof}\leanok
+  Algebraic independence over $R[x]$ is linear independence over $R$ of the series $x^j \prod_i g_i^{n_i}$, that
+  is, of their sequences of coefficients. Vectors with coordinates in $R$ that are independent over $R$ are
+  independent over $K = \mathrm{Frac}\, R$, so finitely many of them stay independent after restriction to a
+  finite set of coordinates. For finitely many coordinates independence is preserved by $f$, by Mathlib's
+  \texttt{linearIndependent\_algebraMap\_comp\_iff}.
+\end{proof}
+
+\begin{theorem}[The free energy at a transcendental temperature; Li--Li--Qi--Sun, Theorem 6.6]
+  \label{thm:ising_transcendental_temperature}
+  \lean{Ising.exists_algebraicIndependent_iterate_derivative_lowTemperature}
+  \leanok
+  \uses{thm:ising_low_temperature_transcendence, lem:power_series_transpose, thm:change_of_constants}
+  Let $d \ge 2$, let $y$ be transcendental over $\mathbb{Q}$, as for all but countably many real $y$, and let
+  $f_y(t) = \sum_{m \ge 1} c_m(y)\, t^m / m$. Then $f_y, f_y', \dots, f_y^{(r)}$ are algebraically independent over
+  the polynomials in $t$, for every $r$.
+\end{theorem}
+\begin{proof}\leanok
+  Theorem~\ref{thm:ising_low_temperature_transcendence} and Lemma~\ref{lem:power_series_transpose} give the
+  independence of the derivatives of $\sum_m c_m t^m / m$ over $\mathbb{Q}[y][t]$. Since $y$ is transcendental,
+  $\mathbb{Q}[y] \to L$, $y \mapsto y$, is injective, and Theorem~\ref{thm:change_of_constants} applies.
+\end{proof}
+
+\begin{lemma}[Triangular substitutions]
+  \label{lem:triangular_independence}
+  \lean{AlgebraicIndependent.smul_add_aeval_of_wellFounded,
+    PowerSeries.algebraicIndependent_iterate_derivative_X_mul_derivative}
+  \leanok
+  Let $A$ be a domain, $(x_i)$ algebraically independent over $A$, $a_i \ne 0$, and $g_i$ polynomials in the
+  variables preceding $i$ in a well-founded order. Then $(a_i x_i + g_i(x))_i$ is algebraically independent
+  over $A$. Consequently, if $f, f', \dots, f^{(r)}$ are algebraically independent over $R[x]$, $R$ a domain,
+  then so are the derivatives of order less than $r$ of $x f'$. For units $a_i$ the first statement is in
+  Tau Ceti; the rest is elementary and taken from no source.
+\end{lemma}
+\begin{proof}\leanok
+  Over the fraction field of $A$ the $a_i$ are units, so $X_i \mapsto a_i X_i + g_i$ is injective there, hence
+  over $A$. For the second statement, $(x f')^{(j)} = x f^{(j+1)} + j f^{(j)}$ is triangular in
+  $f^{(1)}, \dots, f^{(r)}$ with leading coefficient $x$.
+\end{proof}
+
+\begin{theorem}[The density of reversed spins; Li--Li--Qi--Sun, Theorem 6.6]
+  \label{thm:ising_density_transcendence}
+  \lean{Ising.exists_algebraicIndependent_iterate_derivative_density}
+  \leanok
+  \uses{thm:ising_transcendental_temperature, lem:triangular_independence}
+  Under the hypotheses of Theorem~\ref{thm:ising_transcendental_temperature}, let $\rho_y(t) = t f_y'(t)$.
+  Then $\rho_y, \rho_y', \dots, \rho_y^{(r)}$ are algebraically independent over the polynomials in $t$,
+  for every $r$.
+\end{theorem}
+\begin{proof}\leanok
+  Apply Lemma~\ref{lem:triangular_independence} to Theorem~\ref{thm:ising_transcendental_temperature} with
+  $r + 1$.
 \end{proof}
 
 \begin{lemma}[A finite set from its parity]

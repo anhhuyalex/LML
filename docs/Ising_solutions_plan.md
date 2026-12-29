@@ -201,10 +201,10 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
 | C18 (Cor. 7.2) | magnetization; zero-field limit and remainder | Done, every dimension and summable ferromagnetic coupling (`IsingSpontaneousMagnetization.lean`) |
 | C16 (Thm 6.2) | pressure germ and recovery of `B_n` | Done for the series: analytic on the disc, recovery from data accumulating anywhere in it. Recovery of the integer polynomials from a transcendental parameter is elementary and not restated |
 | C65 (Thm 8.1) | polynomial bounds converging to `K_c` | Done for every `d ≥ 2` and every `a_N → ∞`, `a_N = o(√N)`: `Ising.tendsto_sInf_explicit_partialSum` |
-| C67 (§8.2) | error of second differences of the pressure | To do |
-| C106 (eq. 8.13) | three-term formula from finite rows | To do; partly conditional on (8.10) |
-| C110 (eq. 8.12) | critical exponent from differences | To do; conditional on (8.10) |
-| C69 (Thm 6.6) | differential transcendence, block supports | To do |
+| C67 (§8.2) | error of second differences of the pressure | Done, every dimension and anisotropic couplings: `Ising.abs_secondDifference_truncated_pressure_sub_le` |
+| C106 (eq. 8.13) | three-term formula from finite rows | Done, under (8.10) as a hypothesis, with `α < 1` proved: `Ising.exists_tendsto_threeTerm_truncated_pressure` |
+| C110 (eq. 8.12) | critical exponent from differences | Done, under (8.10) as a hypothesis: `Ising.exists_tendsto_logb_secondDifference_truncated_pressure` |
+| C69 (Thm 6.6) | differential transcendence, block supports | Theorem 6.6 for the formal and actual pressure in the fugacity is done for every `d ≥ 2`: `Ising.exists_algebraicIndependent_iterate_derivative_lowTemperature`, `Ising.hasSum_fugacity_series_pressure`. The density `t f′(t)` is done: `Ising.exists_algebraicIndependent_iterate_derivative_density`. Open: `F(ξ,y)`, `B(ξ,y)` and the tree difference; block supports have not been checked against the source |
 
 - [x] The Tauberian and monotone density theorems (`Analysis/Asymptotics/PowerSeriesTauberian.lean`).
 - [ ] Tauberian: a version for measures and Laplace transforms, and slowly varying factors; kept to
@@ -218,8 +218,13 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
 - [x] Positivity of `m` at low temperature, `d ≥ 2`: `m ≥ 1/2` by Peierls
   (`IsingLowTemperature.lean`).
 - [x] Calculus core of C110: the exponent from second differences
-  (`SecondDifferenceExponent.lean`). Applying it to the pressure needs the roots `y_N` of C65 and
-  the error bound C67.
+  (`SecondDifferenceExponent.lean`). Its two inputs for the pressure, the roots `y_N` of C65 and
+  the error bound C67, are proved.
+- [x] C110, under hypothesis (8.10), for any couplings `K' N → K` (not only the roots of C65).
+- [ ] C67: the Lipschitz bound in the couplings is proved for nearest neighbour bonds of the box;
+  it holds for any family of bonds with at most `C` bonds per site, with the constant `C`.
+- [ ] Compare `Module.End.wick_det` (`Wick.lean`) with Tau Ceti's Wick theorem on the full Fock space,
+  `FullFockSpace.vacuumState_prod_creation_add_annihilation`.
 - [ ] Second differences only: higher differences `Δⁿ` follow the same way from
   `TauCeti.exists_dividedDifference_eq_iteratedDeriv`; no caller.
 - [x] Phase transition for Tau Ceti's `isingCriticalBeta`: finite for `d ≥ 2`
@@ -353,6 +358,43 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
   - [x] Sharpness for `isingCriticalBeta d`; the roots of C65 (`IsingCriticalSeries.lean`, 27 December). The source's
     analyticity near zero field and its magnetization bound are not needed.
 - [ ] C69, and Paper I (differential transcendence).
+  - [x] Lemma G.2, the degree growth criterion (`DifferentialTranscendence.lean`).
+  - [x] Lemma G.1, isoperimetry: `Finset.pow_mul_card_pow_le_sum_card_exit_pow`, from Tau Ceti's
+    Shearer lemma. Stated on `ℤ^ι`; it holds for steps in any linearly ordered group (no caller).
+  - [x] The degrees of the coefficients, with equality on cubes (`IsingDropletDegree.lean`, 27 December): the
+    cluster polynomials have no terms below `y^(d m^((d-1)/d))` and have `y^(d ℓ^(d-1))` at `m = ℓ^d`.
+    Isoperimetry now covers large tori, and `FilteredLogDeriv.lean` replaces
+    `Finset.natDegree_coeff_le_of_mul_eq`. Kept: isotropic coupling, because one variable `y` counts the
+    boundary.
+  - [x] Lemma G.3, for any injective homomorphism of domains and any family of series
+    (`ChangeOfConstants.lean`).
+  - [x] Transposition (`Transpose.lean`, 28 December): from the criterion in `R[t][[y]]` to algebraic
+    independence of the derivatives in `R[y][[t]]`.
+  - [ ] Generalize: `AlgebraicIndependent.powerSeries_map` for `MvPowerSeries`; no caller.
+  - [x] The private `tendsto_const_mul_nhdsGT_zero` is replaced by Tau Ceti's theorem of the same name.
+  - [x] Theorem 6.6 of the source in every dimension `d ≥ 2`, for the low temperature series in `y`
+    (`Ising.exists_differentiallyTranscendental_lowTemperature`): no algebraic differential equation in
+    the fugacity. Kept: coefficients of bounded degree in `t`, as in the criterion, and the series is the
+    formal free energy built from the cluster coefficients. Its analytic identification with the pressure
+    at low temperature is not proved.
+  - [x] The series is the pressure (`IsingFugacitySeries.lean`, 28 December): for `K_i ≥ 0` and `h > 0`,
+    `p = ∑ K_i + h + ∑_m c_m t^m / m` with `|c_m| ≤ 1`, at every temperature, so the coefficients
+    `c_m (y)` of the transcendence theorem are those of the pressure.
+  - [ ] Generalize the fugacity series: complex `t` in the unit disc (analyticity); pair couplings on any
+    transitive graph (the moment form holds by `exists_highField_series_of_tendsto`; only the cluster
+    formula for `c_m` is special to nearest neighbours); non-abelian Cayley graphs (the abelian group is
+    used by `coeff_logDeriv_cayley_eq`).
+  - [ ] Conclude for the analytic function `t ↦ p`: by the identity theorem a differential equation on
+    an interval is one for the formal series.
+  - [ ] Duplicate: the box, torus, partition-polynomial and cluster-coefficient local notations are
+    repeated in `IsingExplicitSeries.lean`, `IsingFugacitySeries.lean` and `IsingDropletDegree.lean`.
+    Shared definitions would be one-line definitions, which the current rule excludes; decide on a
+    definition of the cluster coefficient with API.
+  - [x] Specialized to every `y` transcendental over `ℚ`
+    (`Ising.exists_algebraicIndependent_iterate_derivative_lowTemperature`), the source's statement on
+    the pressure at all but countably many temperatures.
+  - [ ] The source's consequences for the density and for `F(ξ,y)`, `B(ξ,y)`, and its Theorem 6.6 part
+    on the difference with the regular tree of degree six.
 
 To do:
 - [x] Locality: `Ising.sum_pow_zeros_cayley` (the moment is independent of the side above `2k`).
@@ -433,21 +475,21 @@ chapter 3, is on the web page of the authors.
 - [ ] Offer Peierls' argument to Tau Ceti (step 11 of `Formalization_Roadmap.md`; needs the user's approval to post
   anything upstream).
 
-## The critical point in the plane (planned, 2026-12-27)
+## The critical point in the plane (upper bound done, 2026-12-27)
 
 **Target.** `β_c(2) ≤ ½ log (1 + √2) ≈ 0.4407`, where `β_c` is `TauCeti.isingCriticalBeta 2`: half of the equality of the two
-critical points of LML in dimension 2. It needs sharpness for `isingCriticalBeta` first. The argument is on paper; nothing of it is in
-Lean yet. No source was looked up for this short form.
+critical points of LML in dimension 2. Proved as `TauCeti.isingCriticalBeta_two_le` (`IsingCriticalPointPlane.lean`). No source was looked up for this short form.
+The Lean proof needs no decay: Simon–Lieb bounds the susceptibility directly, on any vertex-transitive graph.
 
-- [ ] **Lebowitz' inequality (S).** For couplings `≥ 0` and no field,
+- [x] **Lebowitz' inequality (S).** For couplings `≥ 0` and no field,
   `⟨σ_u σ_v σ_o σ_w⟩ - ⟨σ_u σ_v⟩⟨σ_o σ_w⟩ ≤ ⟨σ_u σ_o⟩⟨σ_v σ_w⟩ + ⟨σ_v σ_o⟩⟨σ_u σ_w⟩`. It follows from
   `SimpleGraph.ghs_inequality_isingEnergy`. Both sides of the GHS inequality are `0` without a field, so its right derivative in `h_w` at
   `0` has the same sign, and this derivative is the inequality above. The sites need not be distinct.
-- [ ] **A uniform bound for the second derivative (S).** Let `β₁ < β_c`. By sharpness one finite set has a flux below `1` at some
+- [x] **A uniform bound for the second derivative (S).** Let `β₁ < β_c`. By sharpness one finite set has a flux below `1` at some
   `β > β₁`, and the flux is monotone in `β`. So `integral_spin_mul_spin_le_pow_induce` gives `⟨σ_a σ_z⟩ ≤ q^⌊d(a,z)/L⌋` for all `β ≤ β₁`
   and all finite volumes with free boundary. Sum Lebowitz' inequality over pairs of edges: the second derivative in `β` of the
   finite-volume pressure per site is at most a constant `C(β₁)`.
-- [ ] **Conclusion (S).** The derivative of the limiting pressure is then Lipschitz on `[0, β₁]`. But the second derivative of Onsager's
+- [x] **Conclusion (S).** The derivative of the limiting pressure is then Lipschitz on `[0, β₁]`. But the second derivative of Onsager's
   formula tends to `+∞` at `½ log (1 + √2)` (`tendsto_deriv_deriv_integral_log_atTop`, used in `IsingCriticality.lean`). So this
   point is not in `(0, β_c)`.
 - The same proof works for positive couplings `K₀ ≠ K₁`, on the line `β ↦ βK`, once sharpness is stated for them.
@@ -531,3 +573,12 @@ Checked numerically on 27 December for a free `3 × 4` box and five values of `�
 - [ ] `apply_zero_le_of_convexOn` (a convex even function is minimal at `0`) and
   `exists_le_deriv_of_not_differentiableAt` (private, `IsingCriticalSeries`) are general convex analysis: move to
   `ForMathlib/Analysis/Convex` when a second caller appears; compare with `Analysis/Calculus/EvenKink`.
+
+## After the bound `β_c(2) ≤ ½ log (1+√2)` (27 December): generalizations and duplicates
+
+- [ ] Anisotropic couplings `K₀, K₁ > 0` on the line `β ↦ βK`: needs sharpness for them. Kept: equal couplings,
+  because Tau Ceti's `β_c` has one parameter.
+- [ ] `variance_sum_edges_isingEnergy_le`: equal couplings and no field; state it for couplings bounded by `β`.
+- [ ] Replace `convexOn_of_tendsto_inv_mul_cgf` and `convexOn_of_tendsto_log_lintegral_exp` proofs by
+  `TauCeti.convexOn_of_tendsto` where it fits (done for the two pressure lemmas of the Ising files).
+- [ ] `lake lint` on many modules in one call is killed (exit 137) on a 16 GB machine; lint one module per call.

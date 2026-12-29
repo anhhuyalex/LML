@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.SecondDifferenceExponent
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.CayleyCluster
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalSeries
 import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniquenessField
@@ -16,6 +17,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.NearestNeighbour
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MomentSeries
 public import Mathlib.RingTheory.PowerSeries.WellKnown
+public import Mathlib.Analysis.SpecialFunctions.Log.Base
 
 /-!
 # Explicit coefficients of the high-field series of the nearest-neighbour Ising model
@@ -28,6 +30,11 @@ equals this number.
 
 ## Main results
 
+* `Ising.truncated_pressure_sub_mem_Icc`: the error of the truncated zero-field series.
+* `Ising.abs_secondDifference_truncated_pressure_sub_le`: the error of the second differences.
+* `Ising.exists_tendsto_logb_secondDifference_truncated_pressure`: the exponent of the second
+  derivative of the pressure, if there is one, from the series.
+* `Ising.exists_tendsto_threeTerm_truncated_pressure`: the three-term formula for that exponent.
 * `Ising.tendsto_sInf_explicit_partialSum`: partial sums of the coefficients locate the critical
   inverse temperature.
 * `Ising.sum_pow_zeros_cayley`: the moments of the Lee–Yang zeros of a large Cayley graph.
@@ -37,6 +44,11 @@ equals this number.
 
 ## References
 
+* J. Li, Y. Li, Y. Qi, H.-Y. Sun, *An exact solution to the three-dimensional Ising model: the
+  arithmetic construction*, arXiv:2612.31314 (2026). The truncation error of the zero-field
+  series is
+  its Theorem 5.3, equation (5.23), and the bound on second differences is in its §8.2; both are
+  stated there for isotropic coupling on the cubic lattice.
 * T. D. Lee and C. N. Yang, Phys. Rev. 87 (1952), 410–419.
 * For the cubic lattice with isotropic coupling and `y = exp (-4 K)`, the coefficient is
   `2 C_n(y) / 4ⁿ` for the polynomials `Cpoly` and `G m = -c m` defined in arXiv 2612.02396, and the
@@ -208,7 +220,7 @@ private lemma map_partition_eq_prod (a : ι → ℝ) {r : V → ℂ}
 
 omit [DecidableEq ι] in
 /-- **The Lee–Yang zeros of a Cayley graph have power sums given by the cluster coefficients.** -/
-private lemma sum_pow_eq_neg_coeff (a : ι → ℝ) {r : V → ℂ}
+lemma sum_pow_eq_neg_coeff (a : ι → ℝ) {r : V → ℂ}
     (hr : ∀ t : ℂ, ∑ S : Finset V, t ^ #S * ((wV[a, S] : ℝ) : ℂ) = ∏ x, (t - r x)) {m : ℕ}
     (hm : 0 < m) : ∑ x, r x ^ m = -((H[(fun S ↦ wV[a, S]), m, univ] : ℝ) : ℂ) := by
   set F : ℝ⟦X⟧ := E[(fun S ↦ wV[a, S]), univ] with hF
@@ -287,7 +299,7 @@ local notation "𝔍" => Function.extend bond (fun p ↦ K (Prod.snd p)) 0
 
 omit [DecidableEq ι] [Fintype V] [DecidableEq V] in
 /-- Without short relations distinct pairs `(x, i)` give distinct bonds. -/
-private lemma injective_bond
+lemma injective_bond
     (hg : ∀ k : ι → ℤ, (∀ i, |k i| ≤ 2) → ∑ i, k i • g i = 0 → k = 0) :
     Function.Injective bond := by
   classical
@@ -334,7 +346,7 @@ private lemma sum_bond (hinj : Function.Injective bond) (F : Sym2 V → ℝ) :
 
 omit [DecidableEq ι] in
 /-- The cut weight of the bonds of the Cayley graph. -/
-private lemma prod_bond (hinj : Function.Injective bond) (S : Finset V) :
+lemma prod_bond (hinj : Function.Injective bond) (S : Finset V) :
     ∏ e ∈ 𝔈, (if ∀ x ∈ e, ∀ y ∈ e, (x ∈ S ↔ y ∈ S) then 1
       else (Real.exp (-2 * 𝔍 e) : ℂ)) =
     ((∏ i, ∏ x, ite (x ∈ S ↔ x + g i ∈ S) (1 : ℝ) (Real.exp (-2 * K i)) : ℝ) : ℂ) := by
@@ -359,7 +371,7 @@ private lemma sum_bond_one (hinj : Function.Injective bond) :
 
 omit [DecidableEq ι] in
 /-- The pressure of a Cayley graph through the moments of its Lee–Yang zeros `r x`. -/
-private lemma cayley_pressure_eq (hinj : Function.Injective bond) {r : V → ℂ}
+lemma cayley_pressure_eq (hinj : Function.Injective bond) {r : V → ℂ}
     (hr1 : ∀ x, ‖r x‖ = 1) (hr : ∀ t : ℂ, ∑ S : Finset V, t ^ #S *
       ∏ e ∈ 𝔈, (if ∀ x ∈ e, ∀ y ∈ e, (x ∈ S ↔ y ∈ S) then 1
         else (Real.exp (-2 * 𝔍 e) : ℂ)) = ∏ x, (t - r x)) (h : ℝ) :
@@ -463,7 +475,7 @@ local notation "E□ " k:max => Finset.filter (fun e : Sym2 (Λ k) ↦ ¬Sym2.Is
 local notation "J□ " k:max => nearestNeighbourCoupling K ∘ Sym2.map ((↑) : Λ k → ι → ℤ)
 
 /-- A periodic lattice of side larger than `2 n` has no relation of size `2 n`. -/
-private lemma relation_periodic {k n : ℕ} (hk : 2 * n < k + 3) (v : ι → ℤ)
+lemma relation_periodic {k n : ℕ} (hk : 2 * n < k + 3) (v : ι → ℤ)
     (hv : ∀ i, |v i| ≤ 2 * n) (h : ∑ i, v i • e[k] i = 0) : v = 0 := by
   funext i
   have hi : ∑ j, (v j • e[k] j) i = 0 := by
@@ -532,7 +544,7 @@ private lemma abs_energy_sub_le (hK : ∀ i, 0 ≤ K i) (k : ℕ) (φ : Λ k ≃
     card_univ, Int.card_Ico, sub_zero, Int.toNat_natCast, Nat.cast_mul, mul_comm]
 
 /-- The pressures of the box and of the periodic lattice differ by at most `∑ i, K i / (k + 3)`. -/
-private lemma abs_pressure_sub_le (hK : ∀ i, 0 ≤ K i) (k : ℕ) (h : ℝ) :
+lemma abs_pressure_sub_le (hK : ∀ i, 0 ≤ K i) (k : ℕ) (h : ℝ) :
     |log Z[𝔈 k, 𝔍 k, h] / Fintype.card (𝕋 k) - log Z[E□ k, J□ k, h] / Fintype.card (Λ k)| ≤
       (∑ i, K i) / (k + 3 : ℕ) := by
   set φ : Λ k ≃ 𝕋 k := Equiv.ofBijective _ (bijective_box_periodic k) with hφ
@@ -619,7 +631,7 @@ theorem explicit_highField_series_nearestNeighbour (hK : ∀ i, 0 ≤ K i) :
 omit [DecidableEq ι] in
 /-- The number of bonds cut in one direction is even, so the cut weight with `a = exp (-2 K)` is a
 power of `exp (-4 K)`. -/
-private lemma prod_ite_eq_exp_pow {V : Type*} [AddCommGroup V] [Fintype V] [DecidableEq V]
+lemma prod_ite_eq_exp_pow {V : Type*} [AddCommGroup V] [Fintype V] [DecidableEq V]
     (g : ι → V) (K : ℝ) (S : Finset V) :
     ∏ i, ∏ x : V, ite (x ∈ S ↔ x + g i ∈ S) (1 : ℝ) (Real.exp (-2 * K)) =
       Real.exp (-4 * K) ^ ∑ i, #{x | x ∈ S ∧ x + g i ∉ S} := by
@@ -783,7 +795,7 @@ theorem exists_polynomial_highField_coefficient (n : ℕ) :
 
 /-- The cluster coefficient is an integer polynomial in `exp (-4 K)` of degree at most `d m`:
 `L ^ d` times it is one for every large side `L`, and consecutive sides are coprime. -/
-private lemma exists_intPolynomial_cluster {m : ℕ} (hm : 1 ≤ m) :
+lemma exists_intPolynomial_cluster {m : ℕ} (hm : 1 ≤ m) :
     ∃ R : Polynomial ℤ, R.natDegree ≤ Fintype.card ι * m ∧ ∀ K : ℝ,
       C[fun _ : ι ↦ Real.exp (-2 * K), m] =
         R.eval₂ (Int.castRingHom ℝ) (Real.exp (-4 * K)) := by
@@ -879,6 +891,208 @@ theorem exists_intPolynomial_highField_coefficient {n : ℕ} (hn : 1 ≤ n) :
   simp only [Polynomial.eval₂_mul, Polynomial.eval₂_pow, Polynomial.eval₂_sub,
     Polynomial.eval₂_one, Polynomial.eval₂_X]
   ring
+
+/-- The box pressures for the couplings `K` and `K'`, of either sign, differ by at most
+`∑ i, |K' i - K i|`. -/
+private lemma abs_pressure_coupling_sub_le (K' : ι → ℝ) (k : ℕ) :
+    |log Z[E□ k, nearestNeighbourCoupling K' ∘ Sym2.map ((↑) : Λ k → ι → ℤ), 0] /
+        Fintype.card (Λ k) - log Z[E□ k, J□ k, 0] / Fintype.card (Λ k)| ≤
+      ∑ i, |K' i - K i| := by
+  have hpos : (0 : ℝ) < Fintype.card (Λ k) := by
+    have : Nonempty (Λ k) := ⟨⟨0, Fintype.mem_piFinset.2 fun _ ↦ mem_Ico.2 ⟨le_rfl, by positivity⟩⟩⟩
+    exact Nat.cast_pos.2 Fintype.card_pos
+  have hbox (L : ι → ℝ) (σ : Λ k → ℤˣ) :
+      ∑ e ∈ E□ k, (nearestNeighbourCoupling L ∘ Sym2.map ((↑) : Λ k → ι → ℤ)) e *
+        Sym2.mul (Sym2.map (fun x ↦ ((σ x : ℤ) : ℝ)) e) =
+      ∑ i, L i * ∑ x : Λ k, ∑ y : Λ k,
+        (if (y : ι → ℤ) = (x : ι → ℤ) + Pi.single i 1
+          then ((σ x : ℤ) : ℝ) * ((σ y : ℤ) : ℝ) else 0) := by
+    have := hamiltonian_nearestNeighbourCoupling L (Λ k) fun x ↦ ((σ x : ℤ) : ℝ)
+    rwa [hamiltonian_def, neg_inj] at this
+  rw [← sub_div, abs_div, abs_of_pos hpos, div_le_iff₀ hpos]
+  refine abs_log_sum_exp_sub_le_of_forall _ _ _ fun σ ↦ ?_
+  rw [hbox, hbox, ← sum_sub_distrib, sum_mul]
+  refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ ↦ ?_)
+  rw [← sub_mul, abs_mul]
+  refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
+  refine (abs_sum_le_sum_abs _ _).trans ?_
+  refine (sum_le_sum fun x _ ↦ ?_).trans_eq (by rw [sum_const, card_univ, nsmul_one])
+  refine (abs_sum_le_sum_abs _ _).trans ?_
+  have h1 : #{y : Λ k | (y : ι → ℤ) = (x : ι → ℤ) + Pi.single i 1} ≤ 1 :=
+    card_le_one.2 fun a ha b hb ↦ Subtype.ext <|
+      (mem_filter.1 ha).2.trans (mem_filter.1 hb).2.symm
+  refine le_trans (sum_le_sum fun y _ ↦ ?_) ((sum_boole _ _).trans_le (by exact_mod_cast h1))
+  split_ifs
+  · rcases Int.units_eq_one_or (σ x) with hx | hx <;>
+      rcases Int.units_eq_one_or (σ y) with hy | hy <;> simp [hx, hy]
+  · simp
+
+/-- The zero-field series for the couplings `L`, cut after `N` terms. -/
+local notation "T[" L ", " N "]" => ∑ i, L i + log 2 -
+  ∑ n ∈ Finset.range N, M[L, n + 1] / (2 * (n + 1))
+
+/-- **The error of the truncated zero-field series.** Let `p` be the zero-field pressure for the
+couplings `K`, of either sign. The series for couplings `K' ≥ 0`, cut after `N` terms, differs
+from `p` by at least `-∑ i, |K' i - K i|` and at most `1 / √N + ∑ i, |K' i - K i|`. The interval
+is not symmetric because the truncated series lies above the pressure for `K'`. -/
+theorem truncated_pressure_sub_mem_Icc (K' : ι → ℝ) (hK' : ∀ i, 0 ≤ K' i) {p : ℝ}
+    (hp : Tendsto (fun k : ℕ ↦ log Z[E□ k, J□ k, 0] / Fintype.card (Λ k)) atTop (𝓝 p)) {N : ℕ}
+    (hN : 0 < N) :
+    T[K', N] - p ∈ Set.Icc (-∑ i, |K' i - K i|) (1 / √N + ∑ i, |K' i - K i|) := by
+  obtain ⟨hM, -, hq, htail⟩ := explicit_highField_series_nearestNeighbour K' hK'
+  -- the coefficients are only used through these three properties
+  obtain ⟨μ, hμ⟩ : ∃ μ : ℕ → ℝ, (fun n ↦ M[K', n]) = μ := ⟨_, rfl⟩
+  simp only [congrFun hμ] at hM hq htail ⊢
+  have hsum : Summable fun n : ℕ ↦ μ (n + 1) / (2 * (n + 1)) := by
+    refine summable_moment_series_one (C := 1) hM fun w hw ↦ ?_
+    have h := htail w (Set.Ioo_subset_Icc_self hw) 1 one_pos
+    rw [Nat.cast_one, sqrt_one, div_one] at h
+    refine le_trans (le_of_eq (tsum_congr fun n ↦ ?_)) (h.trans (pow_le_one₀ hw.1.le hw.2.le))
+    push_cast
+    ring_nf
+  have htail1 := htail 1 (Set.right_mem_Icc.2 zero_le_one) N hN
+  simp only [one_pow, mul_one] at htail1
+  have htail0 : 0 ≤ ∑' n : ℕ, μ (n + N + 1) / (2 * ((n + N : ℕ) + 1)) :=
+    tsum_nonneg fun n ↦ div_nonneg (hM _).1 (by positivity)
+  have hsplit := hsum.sum_add_tsum_nat_add N
+  have hlip := le_of_tendsto' ((hq 0).sub hp).abs (abs_pressure_coupling_sub_le K K')
+  simp only [cosh_zero, mul_one, one_pow, div_one] at hlip
+  rw [abs_le] at hlip
+  rw [Set.mem_Icc]
+  obtain ⟨h1, h2⟩ := hlip
+  constructor <;> linarith
+
+/-- **The error of the second differences of the pressure.** For `j = 0, 1, 2` let `p j` be the
+zero-field pressure for the couplings `L j`, of either sign. The second difference of the series
+for couplings `K' j ≥ 0`, cut after `N` terms, approximates that of `p`. The truncation costs
+`2 / √N`, not `4 / √N`, because every truncation error is nonnegative. -/
+theorem abs_secondDifference_truncated_pressure_sub_le (L K' : Fin 3 → ι → ℝ)
+    (hK' : ∀ j i, 0 ≤ K' j i) {p : Fin 3 → ℝ}
+    (hp : ∀ j, Tendsto (fun k : ℕ ↦
+      log Z[E□ k, nearestNeighbourCoupling (L j) ∘ Sym2.map ((↑) : Λ k → ι → ℤ), 0] /
+        Fintype.card (Λ k)) atTop (𝓝 (p j))) {N : ℕ} (hN : 0 < N) :
+    |(T[K' 0, N] - 2 * T[K' 1, N] + T[K' 2, N]) - (p 0 - 2 * p 1 + p 2)| ≤
+      2 / √N + (∑ i, |K' 0 i - L 0 i| + 2 * ∑ i, |K' 1 i - L 1 i| + ∑ i, |K' 2 i - L 2 i|) := by
+  have h (j : Fin 3) := truncated_pressure_sub_mem_Icc (L j) (K' j) (hK' j) (hp j) hN
+  obtain ⟨⟨a0, b0⟩, ⟨a1, b1⟩, ⟨a2, b2⟩⟩ := And.intro (h 0) (And.intro (h 1) (h 2))
+  have h2 : 2 / √N = 2 * (1 / √N) := by ring
+  rw [abs_le]
+  constructor <;> linarith
+
+/-- The series truncated after `N` terms for couplings `(1 - d) K' N`, with `K' N → K`, tends to
+the pressure for the couplings `(1 - d) K`. -/
+private lemma tendsto_truncated_pressure (K' : ℕ → ι → ℝ) (hK' : ∀ N i, 0 ≤ K' N i)
+    (hlim : Tendsto K' atTop (𝓝 K)) {d p : ℝ} (hd : d ≤ 1)
+    (hp : Tendsto (fun k : ℕ ↦
+      log Z[E□ k, nearestNeighbourCoupling ((1 - d) • K) ∘ Sym2.map ((↑) : Λ k → ι → ℤ), 0] /
+        Fintype.card (Λ k)) atTop (𝓝 p)) :
+    Tendsto (fun N ↦ T[(1 - d) • K' N, N]) atTop (𝓝 p) := by
+  have herr : Tendsto (fun N ↦ ∑ i, |((1 - d) • K' N) i - ((1 - d) • K) i|) atTop (𝓝 0) := by
+    have h := tendsto_finsetSum Finset.univ fun i (_ : i ∈ Finset.univ) ↦
+      (((tendsto_pi_nhds.1 hlim i).const_mul (1 - d)).sub_const ((1 - d) * K i)).abs
+    simpa only [Pi.smul_apply, smul_eq_mul, sub_self, abs_zero, sum_const_zero] using h
+  have hsqrt : Tendsto (fun N : ℕ ↦ 1 / √N) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop (tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
+  -- the truncated series is only used through its error bound
+  obtain ⟨S, hS⟩ : ∃ S : (ι → ℝ) → ℕ → ℝ, ∀ L N, T[L, N] = S L N := ⟨_, fun _ _ ↦ rfl⟩
+  have hN := fun N (hN : 0 < N) ↦ truncated_pressure_sub_mem_Icc ((1 - d) • K) ((1 - d) • K' N)
+    (fun i ↦ mul_nonneg (sub_nonneg.2 hd) (hK' N i)) hp hN
+  simp only [hS] at hN ⊢
+  have h0 := tendsto_of_tendsto_of_tendsto_of_le_of_le' (neg_zero (G := ℝ) ▸ herr.neg)
+    (add_zero (0 : ℝ) ▸ hsqrt.add herr)
+    ((eventually_gt_atTop 0).mono fun N h ↦ (hN N h).1)
+    ((eventually_gt_atTop 0).mono fun N h ↦ (hN N h).2)
+  exact tendsto_sub_nhds_zero_iff.1 h0
+
+/-- **The exponent of the second derivative of the pressure from the series.** Let `p d` be the
+zero-field pressure for the couplings `(1 - d) K`, and let `K' N → K` be nonnegative. Suppose that
+`d^α p'' d → A ≠ 0` as `d → 0⁺`. Then `α` is the iterated limit, first in the number `N` of terms
+and then in the step `d`, of `log₂ (H N d / H N (2 d))`, where `H N d` is the second difference
+quotient of the truncated series for the couplings `(1 - d) K' N`.
+
+For isotropic coupling at the critical point, `tendsto_sInf_explicit_partialSum` provides `K' N`
+from the coefficients, and the hypothesis on `p''` is the conjectured power law of the specific
+heat. -/
+theorem exists_tendsto_logb_secondDifference_truncated_pressure (K' : ℕ → ι → ℝ)
+    (hK' : ∀ N i, 0 ≤ K' N i) (hlim : Tendsto K' atTop (𝓝 K)) {p p' p'' : ℝ → ℝ} {α A : ℝ}
+    (hA0 : A ≠ 0)
+    (hp : ∀ᶠ d in 𝓝[>] (0 : ℝ), Tendsto (fun k : ℕ ↦
+      log Z[E□ k, nearestNeighbourCoupling ((1 - d) • K) ∘ Sym2.map ((↑) : Λ k → ι → ℤ), 0] /
+        Fintype.card (Λ k)) atTop (𝓝 (p d)))
+    (hd1 : ∀ᶠ d in 𝓝[>] 0, HasDerivAt p (p' d) d)
+    (hd2 : ∀ᶠ d in 𝓝[>] 0, HasDerivAt p' (p'' d) d)
+    (hA : Tendsto (fun d ↦ d ^ α * p'' d) (𝓝[>] 0) (𝓝 A)) :
+    ∃ L : ℝ → ℝ, (∀ᶠ d in 𝓝[>] 0, Tendsto (fun N ↦ logb 2
+        (((T[(1 - d) • K' N, N] - 2 * T[(1 - 2 * d) • K' N, N] + T[(1 - 3 * d) • K' N, N]) /
+            d ^ 2) /
+          ((T[(1 - 2 * d) • K' N, N] - 2 * T[(1 - 2 * (2 * d)) • K' N, N] +
+            T[(1 - 3 * (2 * d)) • K' N, N]) / (2 * d) ^ 2)))
+        atTop (𝓝 (L d))) ∧ Tendsto L (𝓝[>] 0) (𝓝 α) := by
+  -- the truncated series is only used through its error bound
+  obtain ⟨S, hS⟩ : ∃ S : (ι → ℝ) → ℕ → ℝ, ∀ L N, T[L, N] = S L N := ⟨_, fun _ _ ↦ rfl⟩
+  simp only [hS]
+  refine Real.exists_tendsto_logb_secondDifference_ratio_of_tendsto
+    (G := fun N d ↦ S ((1 - d) • K' N) N) hA0 ?_ hd1 hd2 hA
+  filter_upwards [hp, Ioo_mem_nhdsGT zero_lt_one] with d hpd hd
+  simp only [← hS]
+  exact tendsto_truncated_pressure K K' hK' hlim hd.2.le hpd
+
+/-- The pressure for the couplings `(1 - d) K` is Lipschitz in `d`, so its derivative is bounded
+near `0` wherever it exists. -/
+private lemma eventually_abs_deriv_pressure_le {p p' : ℝ → ℝ}
+    (hp : ∀ᶠ d in 𝓝[>] (0 : ℝ), Tendsto (fun k : ℕ ↦
+      log Z[E□ k, nearestNeighbourCoupling ((1 - d) • K) ∘ Sym2.map ((↑) : Λ k → ι → ℤ), 0] /
+        Fintype.card (Λ k)) atTop (𝓝 (p d)))
+    (hd : ∀ᶠ d in 𝓝[>] 0, HasDerivAt p (p' d) d) :
+    ∀ᶠ d in 𝓝[>] 0, |p' d| ≤ ∑ i, |K i| := by
+  obtain ⟨u, hu, hsub⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 hp
+  have hC : (0 : ℝ) ≤ ∑ i, |K i| := sum_nonneg fun i _ ↦ abs_nonneg _
+  have hlip : LipschitzOnWith (∑ i, |K i|).toNNReal p (Set.Ioo 0 u) := by
+    refine LipschitzOnWith.of_dist_le_mul fun d hdu d' hd'u ↦ ?_
+    rw [Real.coe_toNNReal _ hC, Real.dist_eq, Real.dist_eq]
+    have h := le_of_tendsto' (Filter.Tendsto.abs ((hsub hdu).sub (hsub hd'u)))
+      (abs_pressure_coupling_sub_le ((1 - d') • K) ((1 - d) • K))
+    refine h.trans_eq ?_
+    rw [sum_mul]
+    refine sum_congr rfl fun i _ ↦ ?_
+    rw [Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul,
+      show (1 - d) * K i - (1 - d') * K i = -(K i * (d - d')) by ring, abs_neg, abs_mul]
+  filter_upwards [hd, Ioo_mem_nhdsGT (show (0 : ℝ) < u from hu)] with d hdd hdu
+  have := hdd.le_of_lipschitzOn (isOpen_Ioo.mem_nhds hdu) hlip
+  rwa [Real.norm_eq_abs, Real.coe_toNNReal _ hC] at this
+
+/-- **The three-term formula for the exponent from the series.** In the setting of
+`exists_tendsto_logb_secondDifference_truncated_pressure`, one has `α < 1`, and `α` is the iterated
+limit, first in `N` and then as `x → ∞`, of
+`(x² b x² - (x² - 1) b (x-1) b (x+1)) / ((x+1) b (x-1) b (x+1) - x b x²)`, where `b x` is `x` times
+the second difference of the truncated series with step `x⁻¹`. -/
+theorem exists_tendsto_threeTerm_truncated_pressure (K' : ℕ → ι → ℝ)
+    (hK' : ∀ N i, 0 ≤ K' N i) (hlim : Tendsto K' atTop (𝓝 K)) {p p' p'' : ℝ → ℝ} {α A : ℝ}
+    (hA0 : A ≠ 0)
+    (hp : ∀ᶠ d in 𝓝[>] (0 : ℝ), Tendsto (fun k : ℕ ↦
+      log Z[E□ k, nearestNeighbourCoupling ((1 - d) • K) ∘ Sym2.map ((↑) : Λ k → ι → ℤ), 0] /
+        Fintype.card (Λ k)) atTop (𝓝 (p d)))
+    (hd1 : ∀ᶠ d in 𝓝[>] 0, HasDerivAt p (p' d) d)
+    (hd2 : ∀ᶠ d in 𝓝[>] 0, HasDerivAt p' (p'' d) d)
+    (hA : Tendsto (fun d ↦ d ^ α * p'' d) (𝓝[>] 0) (𝓝 A)) :
+    α < 1 ∧ ∃ L : ℝ → ℝ, (∀ᶠ x in atTop, Tendsto (fun N ↦
+        let b : ℝ → ℝ := fun y ↦ y *
+          (T[(1 - y⁻¹) • K' N, N] - 2 * T[(1 - 2 * y⁻¹) • K' N, N] +
+            T[(1 - 3 * y⁻¹) • K' N, N])
+        (x ^ 2 * b x ^ 2 - (x ^ 2 - 1) * b (x - 1) * b (x + 1)) /
+          ((x + 1) * b (x - 1) * b (x + 1) - x * b x ^ 2)) atTop (𝓝 (L x))) ∧
+      Tendsto L atTop (𝓝 α) := by
+  have hα : α < 1 := Real.lt_one_of_tendsto_rpow_mul_deriv hA0 hd2
+    (eventually_abs_deriv_pressure_le K hp hd1) hA
+  refine ⟨hα, ?_⟩
+  -- the truncated series is only used through its convergence
+  obtain ⟨S, hS⟩ : ∃ S : (ι → ℝ) → ℕ → ℝ, ∀ L N, T[L, N] = S L N := ⟨_, fun _ _ ↦ rfl⟩
+  simp only [hS]
+  refine Real.exists_tendsto_threeTerm_secondDifference_of_tendsto
+    (G := fun N d ↦ S ((1 - d) • K' N) N) hα hA0 ?_ hd1 hd2 hA
+  filter_upwards [hp, Ioo_mem_nhdsGT zero_lt_one] with d hpd hd
+  simp only [← hS]
+  exact tendsto_truncated_pressure K K' hK' hlim hd.2.le hpd
 
 end Lattice
 
