@@ -642,18 +642,26 @@ LML: the mean form with the empirical Rademacher complexity
 * Kept: the Hardy inequality from a hazard rate only for the exponent `2` and real functions (no caller for `L^p`); the integration by
   parts `integral_Ioi_mul_deriv_mul_add_of_abs_le` only for bounded real functions (no caller); the weighted Poincaré inequality only for
   the variance, not as a covariance identity.
+* `Measure.ae_forall_pi_of_ae` (`PiAeMem.lean`, 30 uses) was a special case of Tau Ceti's `Measure.ae_pi_of_ae` and is deleted. The
+  strict inequality `sq_integral_tanh_lt_integral_tanh_sq_gaussianReal` follows from `variance_pos_of_continuous`.
 * The definitions, and the statements made in remarks and examples, are listed in the blueprint section "Definitions and remarks of
   the notes".
-* Not formalized yet: Problem 4.11 (the Gaussian T2 inequality by stochastic calculus). It waits for a Tau Ceti tag after
-  main-2026-12-27, which will contain the martingale representation theorem (Tau Ceti #72266) and Girsanov's theorem for bounded
-  integrands (#71976); do not write local copies. Route on top of them, with `Z = exp (I_1 - 1/2 ∫ H^2)`:
-  (b) Girsanov whenever `E Z = 1`: truncate `H` where its energy passes `n`; the densities converge in probability and all have
-  mean one, so by Scheffé's lemma they converge in `L^1`, and the laws of the increments pass to the limit.
-  (c) `W_2(law of W_1 under Q, N(0,1))^2 ≤ E_Q ∫ H^2` by the coupling `(W_1, W_1 - ∫ H)` and Cauchy-Schwarz.
-  (d) `D(Q | P) = 1/2 E_Q ∫ H^2` in `[0, ∞]`, by stopping at finite energy and the data-processing inequality.
-  (a) the density of a positive martingale as such a `Z`: needs Itô's formula for the logarithm of an Itô process (vector Itô formula:
-  open Tau Ceti #58513). For a density that vanishes on a set of positive measure (a) as printed fails, since `Z > 0` whenever
-  `∫ H^2 < ∞`; the statement needs `ν` equivalent to `μ`, or the energy may be infinite where the density vanishes.
+* Problem 4.11 (the Gaussian T2 inequality by stochastic calculus) is in progress. It uses Tau Ceti `main-2026-12-29` (Itô integrals,
+  their quadratic variation, Girsanov's theorem for bounded integrands, martingale representation), so it can be merged only after the
+  pin is moved. Steps, each a general theorem:
+  1. Itô's formula for a `C²` function of an Itô integral `J` of `H`: `f(J) = f(0) + ∫ f'(J) H dW + 1/2 ∫ f''(J) H²`. The weighted
+     sums of `(ΔJ)²` follow from `J² = 2 ∫ J H dW + ∫ H²`. (Vector Itô formula: open Tau Ceti #58513.)
+  2. Girsanov's theorem whenever `E Z = 1`: cut `H` off where `|H| > n`; the densities converge in probability and have mean one, so
+     they converge in `L¹` (Scheffé), and the characteristic functions of the increments pass to the limit.
+  3. `D(Q | P) = 1/2 E_Q ∫ H²` in `[0, ∞]`. The lower bound is the Donsker-Varadhan inequality for the logarithm of the density of the
+     cut-off integrand; no stopping times are needed. The upper bound is trivial if the energy is infinite.
+  4. `W_2(law of W_1 under Q, N(0,1))² ≤ E_Q ∫ H²` by the coupling `(W_1, W_1 - ∫ H)`.
+  5. A positive density is such a `Z`: representation `M = 1 + ∫ H dW` and step 1 for the logarithm. `M` stays away from `0`, since
+     `E[M_1; inf M ≤ ε] ≤ ε`. For `L¹` densities the representation must first be extended from `L²`.
+  For a density that vanishes on a set of positive measure (a) as printed fails, since `Z > 0` whenever `∫ H² < ∞`: `ν` must be
+  equivalent to `μ`.
+* Tau Ceti `main-2026-12-29` proves Lévy's exact modulus of Brownian motion (`BrownianMotion/UniformModulus.lean`). When the pin moves,
+  the lower half in `LevyModulus.lean` is deleted and the blueprint cites Tau Ceti.
 * `ProbabilityTheory.IndepFun.measure_prodMk_mem_le_lintegral` (`Probability/Independence/SectionBound.lean`): an event of two
   independent variables is bounded by its sections. It replaces the Gaussian case `gaussianInit_measure_le_lintegral_of_section` of
   the NTK chapter (50 lines), and gives the lower bound for the mean tour.
@@ -678,9 +686,6 @@ LML: the mean form with the empirical Rademacher complexity
    Wigner matrices with general weights the coefficients of `p` are nonnegative, because the limit variance is not available.
    `evariance_le_ofReal_of_ae_tendsto` (`PoincareApproximation.lean`) stays: its bounds vary with the index, those of
    `memLp_two_and_variance_le_of_ae_tendsto` do not.
-4. `ForMathlib/MeasureTheory/Constructions/PiAeMem.lean` (`Measure.ae_forall_pi`, σ-finite factors) is
-   contained in Tau Ceti's `Measure.ae_pi_of_ae`, which needs no σ-finiteness. It has about 30 callers in
-   several areas and one blueprint entry, so it is replaced in a separate change on `main`.
 
 ## Duplicates and generalizations still open
 

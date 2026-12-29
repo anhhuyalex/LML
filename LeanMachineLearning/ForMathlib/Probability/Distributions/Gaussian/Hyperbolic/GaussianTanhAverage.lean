@@ -11,6 +11,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothi
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
@@ -282,34 +283,14 @@ theorem integral_one_sub_tanh_sq_mul_add_gaussianReal_le {t a x c : ℝ} (ht : 0
 theorem sq_integral_tanh_lt_integral_tanh_sq_gaussianReal {t : ℝ} (ht : t ≠ 0) (a : ℝ) :
     (∫ z, Real.tanh (t * z + a) ∂gaussianReal 0 1) ^ 2 <
       ∫ z, Real.tanh (t * z + a) ^ 2 ∂gaussianReal 0 1 := by
-  set c := ∫ z, Real.tanh (t * z + a) ∂gaussianReal 0 1 with hc
-  have h1 : Integrable (fun z => Real.tanh (t * z + a)) (gaussianReal 0 1) := by
-    simpa using integrable_tanh_pow_mul_add_gaussianReal 1 t a
-  have h2 := integrable_tanh_pow_mul_add_gaussianReal 2 t a
-  have hsub : Integrable (fun z => Real.tanh (t * z + a) ^ 2 - 2 * c * Real.tanh (t * z + a))
-      (gaussianReal 0 1) := h2.sub (h1.const_mul _)
-  have hexp : (fun z => (Real.tanh (t * z + a) - c) ^ 2) =
-      fun z => Real.tanh (t * z + a) ^ 2 - 2 * c * Real.tanh (t * z + a) + c ^ 2 := by
-    funext z
-    ring
-  have hint : Integrable (fun z => (Real.tanh (t * z + a) - c) ^ 2) (gaussianReal 0 1) := by
-    rw [hexp]
-    exact hsub.add (integrable_const _)
-  have hvar : ∫ z, (Real.tanh (t * z + a) - c) ^ 2 ∂gaussianReal 0 1 =
-      ∫ z, Real.tanh (t * z + a) ^ 2 ∂gaussianReal 0 1 - c ^ 2 := by
-    rw [hexp, integral_add hsub (integrable_const _), integral_sub h2 (h1.const_mul _)]
-    simp only [integral_const_mul, ← hc, integral_const, probReal_univ, one_smul]
-    ring
   have hcont : Continuous fun z => Real.tanh (t * z + a) :=
     Real.continuous_tanh.comp (by fun_prop)
-  by_contra! hle
-  have h0 := (integral_eq_zero_iff_of_nonneg (fun z => sq_nonneg _) hint).1
-    (le_antisymm (by linarith) (integral_nonneg fun z => sq_nonneg _))
-  have h3 := (((hcont.sub continuous_const).pow 2).ae_eq_iff_eq (gaussianReal 0 1)
-    continuous_const).1 h0
-  have h4 (z : ℝ) : Real.tanh (t * z + a) = c := sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1
-    (congrFun h3 z))
-  have h5 := Real.tanh_strictMono.injective ((h4 0).trans (h4 1).symm)
-  exact ht (by linarith)
+  have h2 : MemLp (fun z => Real.tanh (t * z + a)) 2 (gaussianReal 0 1) :=
+    (memLp_two_iff_integrable_sq hcont.aestronglyMeasurable).2
+      (integrable_tanh_pow_mul_add_gaussianReal 2 t a)
+  have hvar := variance_pos_of_continuous hcont h2 (x := 0) (y := 1) fun h =>
+    ht (by linarith [Real.tanh_strictMono.injective h])
+  rw [variance_eq_sub h2] at hvar
+  exact sub_pos.1 hvar
 
 end ProbabilityTheory

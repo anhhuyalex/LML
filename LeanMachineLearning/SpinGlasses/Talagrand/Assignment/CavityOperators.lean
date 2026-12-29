@@ -24,7 +24,7 @@ import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RandomW
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.UniformCostWeights
 public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
 public import TauCeti.Probability.Process.EmpiricalMeasure
-import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
+import TauCeti.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
 import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
@@ -806,8 +806,8 @@ theorem exists_isColumnRatioLimitLaw {β : ℝ} (hβ0 : 0 < β) :
   have hθ_supp : ∀ k, (θ k) (Icc (0 : ℝ) 1) = 1 := fun k =>
     measure_map_inv_one_add_Icc (S := fun a => ∑ i, a i * w_s k i)
       (Measurable.aemeasurable (by fun_prop))
-      ((Measure.ae_forall_pi_of_ae (ι := Fin (N_s k)) _ ((ae_map_exp_neg_mul (by positivity)).mono
-        fun _ ht => Ioc_subset_Icc_self ht)).mono fun a ha =>
+      ((Measure.ae_pi_of_ae (ι := Fin (N_s k)) fun _ => (ae_map_exp_neg_mul (by positivity)).mono
+        fun _ ht => Ioc_subset_Icc_self ht).mono fun a ha =>
           sum_nonneg fun i _ => mul_nonneg (ha i).1 (hw_nn k i))
   obtain ⟨φ, Bν, hφ, hBν_prob, -, hBν_closed, hBν_lim⟩ :=
     exists_tendsto_transportCost_edist_sq_subseq (p := 4) (by norm_num) ENNReal.one_ne_top

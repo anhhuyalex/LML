@@ -9,7 +9,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelProduct
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeEndpoints
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSE
-import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
+import TauCeti.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelContinuity
 
 /-!
@@ -120,7 +120,7 @@ private theorem separableFreeEntropy_comp_eval_eq_mul {ι : Type*} [Fintype ι] 
     separableFreeEntropy (Measure.pi fun _ : ι => μ) (fun _ => √s) (fun i x => f (x i)) =
       Fintype.card ι * scalarChannelFreeEntropy μ s := by
   rw [separableFreeEntropy_congr_ae (u' := fun i x => x i)
-      (Measure.ae_forall_pi_of_ae (P := fun x => f x = x) μ hμ),
+      (Measure.ae_pi_of_ae (p := fun _ x => f x = x) fun _ => hμ),
     separableFreeEntropy_site_eq_mul μ (hμ.mono fun x hx => hx ▸ hfb x) hs]
 
 /-- **The end of the interpolation are independent scalar channels.** -/

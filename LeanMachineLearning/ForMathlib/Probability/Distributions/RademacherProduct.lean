@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
+import TauCeti.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSumTail
 public import TauCeti.Probability.Distributions.Rademacher.Khintchine
 import TauCeti.Probability.Distributions.Rademacher.SecondMoment
@@ -68,7 +68,7 @@ theorem measurePreserving_neg_pi_rademacherMeasure :
 /-- Under the product of Rademacher laws almost every point has the coordinates `1` and `-1`. -/
 theorem ae_eq_one_or_eq_neg_one_pi_rademacherMeasure :
     ∀ᵐ x ∂(Measure.pi fun _ : ι => rademacherMeasure), ∀ j, x j = 1 ∨ x j = -1 :=
-  Measure.ae_forall_pi_of_ae _ ae_eq_one_or_eq_neg_one_rademacherMeasure
+  Measure.ae_pi_of_ae fun _ => ae_eq_one_or_eq_neg_one_rademacherMeasure
 
 /-- The product of Rademacher laws is invariant under a change of the sign of one coordinate. -/
 theorem measurePreserving_update_neg_pi_rademacherMeasure [DecidableEq ι] (i : ι) :

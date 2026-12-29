@@ -10,7 +10,6 @@ import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesField
 import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMixtureCoupling
 import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
 import LeanMachineLearning.ForMathlib.Data.Fin.SigmaValInjective
-import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostFibres
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PartitionSums
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetization

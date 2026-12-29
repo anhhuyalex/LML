@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
+import TauCeti.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSE
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.Posteriors
@@ -463,7 +463,7 @@ private theorem integrable_replicaWeight_prod (μ : Measure ℝ) [IsProbabilityM
   have hR : 0 ≤ R := TauCeti.nonneg_of_ae_abs_le hμ
   have hae : ∀ᵐ xs ∂Measure.pi fun _ : Fin n => Measure.pi fun _ : ι => μ,
       ∀ α : Fin n, ∀ i : ι, |xs α i| ≤ R :=
-    Measure.ae_forall_pi_of_ae _ (Measure.ae_forall_pi_of_ae μ hμ)
+    Measure.ae_pi_of_ae fun _ => Measure.ae_pi_of_ae fun _ => hμ
   have hxi : Integrable (fun ξ : SymPairs ι → ℝ =>
       ∏ p : SymPairs ι, exp (s * (n : ℝ) * R ^ 2 * |ξ p|))
       (Measure.pi fun _ : SymPairs ι => gaussianReal 0 1) :=
