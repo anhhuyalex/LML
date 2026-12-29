@@ -511,7 +511,12 @@ derivative tends to `+∞`, for any `C²` coefficients. No proof for unequal cou
 the sources consulted.
 
 To do:
-- [ ] Analyticity of the free energy away from the critical point.
+- [x] Analyticity of the free energy away from the critical surface (29 December):
+  `Ising.analyticAt_of_tendsto_pressure`, for `|sinh (2 β K₀) sinh (2 β K₁)| ≠ 1` and couplings of
+  either sign, from `MeasureTheory.analyticAt_integral_log`
+  (`ForMathlib/Analysis/Complex/AnalyticIntegralLog.lean`).
+  - [ ] Generalize: a vector parameter (joint analyticity in `(K₀, K₁)`) needs the same lemma over a
+    finite-dimensional space; Tau Ceti's holomorphy theorem already allows it. No caller.
 - [ ] The rate `p'' ~ c log (1 / |β - β₀|)`; only the divergence is proved.
 - [ ] Dimension one and three: `∫ (t + |x|²)⁻¹` behaves like `t^(-1/2)` and stays bounded, so
   the order of the singularity changes; no caller.

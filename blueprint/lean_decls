@@ -16387,3 +16387,6 @@ TauCeti.existsUnique_isIsingGibbs_criticalBeta
 TauCeti.continuousWithinAt_integral_spin_Ici
 TauCeti.continuousAt_integral_spin_criticalBeta
 TauCeti.IsPlusState.sq_integral_spin_two
+MeasureTheory.analyticAt_integral_log
+Ising.analyticAt_onsager_integral
+Ising.analyticAt_of_tendsto_pressure

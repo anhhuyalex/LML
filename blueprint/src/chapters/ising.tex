@@ -3248,6 +3248,39 @@ $\sigma \in \{-1, 1\}^\iota$.
   Apply Theorem~\ref{thm:ising_log_singularity}.
 \end{proof}
 
+\begin{theorem}[Analyticity of an integral of a logarithm]
+  \label{thm:analytic_integral_log}
+  \lean{MeasureTheory.analyticAt_integral_log}
+  \leanok
+  Let $\mu$ be a finite measure carried by a compact set $s$, and let $f(x, a)$ be a real function
+  that is the restriction to real $x$ of a jointly continuous function $F(z, a)$, holomorphic in
+  $z$. If $f(x_0, a) > 0$ for every $a \in s$, then $x \mapsto \int \log f(x, a) \, d\mu(a)$ is
+  real analytic at $x_0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  On a small complex ball around $x_0$ the real part of $F$ stays positive on $s$, so $\log F$ is
+  holomorphic in $z$ and bounded. Tau Ceti's holomorphy under the integral sign applies.
+\end{proof}
+
+\begin{theorem}[Analyticity away from the critical surface]
+  \label{thm:ising_analytic}
+  \lean{Ising.analyticAt_onsager_integral, Ising.analyticAt_of_tendsto_pressure}
+  \leanok
+  \uses{thm:analytic_integral_log, thm:ising_onsager}
+  For couplings $K_0, K_1$ and an inverse temperature $\beta_0$ of either sign with
+  $\lvert \sinh (2 \beta_0 K_0) \sinh (2 \beta_0 K_1) \rvert \ne 1$, the free energy of the square
+  lattice is real analytic at $\beta_0$. This statement and its proof are not taken from a
+  particular source.
+\end{theorem}
+\begin{proof}
+  \leanok
+  With $a = 2 \beta K_0$ and $b = 2 \beta K_1$ one has
+  $(\cosh a \cosh b)^2 - (\lvert\sinh a\rvert + \lvert\sinh b\rvert)^2
+  = (1 - \lvert\sinh a \sinh b\rvert)^2$, so the argument of the logarithm in Onsager's formula is
+  positive for all momenta. Apply Theorem~\ref{thm:analytic_integral_log}.
+\end{proof}
+
 \section{The random-cluster critical point}
 
 A finite family of bonds joins the vertices of a finite set $V$. For a set $A$ of open bonds let
