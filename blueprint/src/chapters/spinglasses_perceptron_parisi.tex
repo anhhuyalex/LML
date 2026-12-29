@@ -6347,22 +6347,23 @@ The conditions of that theorem hold for $f$ and for $tf$, because $f-a\le0$. The
 \begin{lemma}[The distance of the absolute values]\label{lem:pp:correlated-absolute-values}
   \lean{ProbabilityTheory.measureReal_abs_add_mul_lt_le,
         ProbabilityTheory.measureReal_abs_abs_add_mul_sub_abs_lt_le,
-        ProbabilityTheory.abs_abs_correlated_sub_abs_le,
-        ProbabilityTheory.measureReal_lt_abs_abs_correlated_sub_abs_le,
-        ProbabilityTheory.measureReal_prod_le_abs_abs_correlated_sub_abs_le,
-        ProbabilityTheory.ae_abs_correlated_ne_abs}
+        abs_norm_smul_add_sub_norm_le,
+        ProbabilityTheory.measureReal_lt_abs_abs_mul_add_mul_sub_abs_le,
+        ProbabilityTheory.measureReal_prod_le_abs_abs_mul_add_mul_sub_abs_le,
+        ProbabilityTheory.ae_abs_mul_add_mul_ne_abs}
   \leanok
 \litsource{No source found for this form; the estimates are elementary}
-Let $s^2<1$, let $G$ be a standard Gaussian variable, $y=sz+\sqrt{1-s^2}\,G$ and $d=\bigl||y|-|z|\bigr|$. Let $r,t\ge0$.
+Let $a$ and $b$ be real numbers with $|a|\le1$ and $b>0$, let $G$ be a standard Gaussian variable, $y=az+bG$ and $d=\bigl||y|-|z|\bigr|$. Let $r,t\ge0$.
 \begin{enumerate}
-\item For every number $z$ we have $\mathbb P(d<r)\le2r/\sqrt{1-s^2}$.
-\item If $|z|\le1$, then $\mathbb P\bigl(d>1-s^2+\sqrt{1-s^2}\,t\bigr)\le e^{-t^2/2}$.
-\item If $z$ is a standard Gaussian variable that is independent of $G$, then $d>0$ almost surely, and $\mathbb P(d\ge u)\le2e^{-t^2/2}$ for every $u>0$ with $u\ge2\sqrt{1-s^2}\,t$.
+\item For every number $z$ we have $\mathbb P(d<r)\le2r/b$.
+\item If $|z|\le1$, then $\mathbb P\bigl(d>1-|a|+bt\bigr)\le e^{-t^2/2}$.
+\item If $z$ is a random variable that is independent of $G$, then $d>0$ almost surely. If $z$ is also a standard Gaussian variable, then $\mathbb P(d\ge u)\le2e^{-t^2/2}$ for every $u>0$ with $u\ge(1-|a|+b)\,t$.
 \end{enumerate}
+For $a=s$ and $b=\sqrt{1-s^2}$ with $s^2<1$ the numbers $z$ and $y$ in (3) have the correlation $s$, and $1-|a|\le1-s^2\le b$.
 \end{lemma}
 \begin{proof}
   \leanok
-(1) If $d<r$, then $y$ is at a distance less than $r$ from $|z|$ or from $-|z|$. The density of $y$ is at most $1/(2\sqrt{1-s^2})$, so each of these two events has a probability of at most $r/\sqrt{1-s^2}$. (2) We have $d\le\bigl||y|-|sz|\bigr|+(1-|s|)|z|\le\sqrt{1-s^2}\,|G|+(1-s^2)|z|$, and $\mathbb P(|G|\ge t)\le e^{-t^2/2}$. (3) Since $1-s^2\le\sqrt{1-s^2}$, the event $d\ge u$ implies $|z|\ge t$ or $|G|\ge t$. For fixed $z$ only two values of $G$ give $d=0$.
+(1) If $d<r$, then $y$ is at a distance less than $r$ from $|z|$ or from $-|z|$. The density of $y$ is at most $1/(2b)$, so each of these two events has a probability of at most $r/b$. (2) We have $d\le\bigl||y|-|az|\bigr|+(1-|a|)|z|\le b\,|G|+(1-|a|)|z|$. (The same bound holds for the norms in every normed space.) Also $\mathbb P(|G|\ge t)\le e^{-t^2/2}$. (3) By the same bound, the event $d\ge u$ implies $|z|\ge t$ or $|G|\ge t$. For fixed $z$ only two values of $G$ give $d=0$.
 \end{proof}
 
 \begin{lemma}[A square-root bound for the entropy]\label{lem:pp:entropy-sqrt}

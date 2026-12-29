@@ -360,6 +360,13 @@ private theorem IsShellScale.measureReal_shells_ne_zero_le (h : IsShellScale C �
       ({0} : Set ℝ)ᶜ} ≤ 2 * δ (j + 1) ^ 10 + 4 * Real.exp (-t ^ 2 / 2) := by
   set ρ := Real.exp (-C) * δ (j + 1) ^ 4 / 2 with hρ
   have hρ0 : 0 < ρ := by have := h.pos (j + 1); positivity
+  have hs1 : |s| ≤ 1 := (sq_le_one_iff_abs_le_one s).1 hs.le
+  have hst' : (1 - |s| + |√(1 - s ^ 2)|) * t ≤ ρ := by
+    refine le_trans (mul_le_mul_of_nonneg_right ?_ ht) hst
+    have h1 : 1 - |s| ≤ √(1 - s ^ 2) := Real.le_sqrt_of_sq_le (by
+      nlinarith only [abs_nonneg s, hs1, sq_abs s])
+    rw [abs_of_nonneg (Real.sqrt_nonneg _)]
+    linarith
   -- the type, and the pair of the field of the teacher and the independent variable
   have hT1 : MeasurePreserving (fun y : (ℕ × ℝ) × ℝ => y.1.1) teacherLaw[ν] ν :=
     measurePreserving_fst.comp measurePreserving_fst
@@ -371,7 +378,8 @@ private theorem IsShellScale.measureReal_shells_ne_zero_le (h : IsShellScale C �
   have hsub : {y : (ℕ × ℝ) × ℝ | shells[C, δ, L] y.1.1 y.1.2 (s * y.1.2 + √(1 - s ^ 2) * y.2) ∈
       ({0} : Set ℝ)ᶜ} ≤ᵐ[teacherLaw[ν]] ((fun y : (ℕ × ℝ) × ℝ => y.1.1) ⁻¹' Ioi j ∪
         (fun y : (ℕ × ℝ) × ℝ => (y.1.2, y.2)) ⁻¹' B : Set ((ℕ × ℝ) × ℝ)) := by
-    filter_upwards [hT2.quasiMeasurePreserving.ae (ae_abs_correlated_ne_abs hs)] with y hy hne
+    filter_upwards [hT2.quasiMeasurePreserving.ae (ae_abs_mul_add_mul_ne_abs _ s
+      (Real.sqrt_pos.2 (sub_pos.2 hs)).ne')] with y hy hne
     by_contra hn
     simp only [mem_union, mem_preimage, mem_Ioi, mem_ofPred_eq, not_or, not_lt, not_le, B] at hn
     refine hne (shellActivation_of_lt (fun h0 => hy (sub_eq_zero.1 (abs_eq_zero.1 h0)))
@@ -386,7 +394,7 @@ private theorem IsShellScale.measureReal_shells_ne_zero_le (h : IsShellScale C �
         rw [hT1.measureReal_preimage measurableSet_Ioi.nullMeasurableSet,
           hT2.measureReal_preimage hB.nullMeasurableSet]
     _ ≤ _ := add_le_add (h.measureReal_Ioi_le hν j)
-        ((measureReal_prod_le_abs_abs_correlated_sub_abs_le hs.le ht hρ0 hst).trans
+        ((measureReal_prod_le_abs_abs_mul_add_mul_sub_abs_le hs1 ht hρ0 hst').trans
           (by gcongr; norm_num))
 
 /-- **The free energy is probably not small.** For `N ≈ δ (j + 1) ^ (-9)` the free energy per spin

@@ -199,7 +199,7 @@ theorem integral_integral_pi_tilted_pi_two_cavity {Z Ξ T κ R : Type*} [Measura
     rw [hQ, hQ]
     exact integral_pi_tilted_pi_two_cavity hθ hγ hγb hw hwb hk₀ hk₁ hk₂ h01 h02 hr z
   simp only [hstep]
-  rw [integral_pi_three_coordinates μ h01 h02 h12 (f := fun a b c => Q a b * Q a c)
+  rw [integral_pi_three_coordinates (fun _ => μ) h01 h02 h12 (f := fun a b c => Q a b * Q a c)
     (integrable_of_measurable_bound
       ((hQm.comp (by fun_prop : Measurable fun p : Z × Z × Z => (p.1, p.2.1))).mul
         (hQm.comp (by fun_prop : Measurable fun p : Z × Z × Z => (p.1, p.2.2))))

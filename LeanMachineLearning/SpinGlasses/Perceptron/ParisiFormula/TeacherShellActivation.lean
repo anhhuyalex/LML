@@ -212,7 +212,11 @@ private theorem integral_exp_comp_dist_le {g : ℝ → ℝ} (hg0 : ∀ d, g d �
   have hiB : Integrable (B.indicator (1 : ℝ → ℝ)) (gaussianReal 0 1) :=
     (integrable_const 1).indicator hB
   have h3 := measureReal_abs_abs_add_mul_sub_abs_lt_le (Real.sqrt_pos.2 (sub_pos.2 hs)) hρ (s * z) z
-  have h4 := measureReal_lt_abs_abs_correlated_sub_abs_le hs.le hz (Real.sqrt_nonneg _) h2
+  have hs1 : |s| ≤ 1 := (sq_le_one_iff_abs_le_one s).1 hs.le
+  have hs2 : s ^ 2 ≤ |s| :=
+    (sq_abs s).symm.trans_le (pow_le_of_le_one (abs_nonneg s) hs1 two_ne_zero)
+  have h4 := measureReal_lt_abs_abs_mul_add_mul_sub_abs_le (b := √(1 - s ^ 2)) (u := v) hs1 hz
+    (Real.sqrt_nonneg (2 * b)) (by rw [abs_of_nonneg (Real.sqrt_nonneg _)]; linarith)
   rw [Real.sq_sqrt (by positivity), show -(2 * b) / 2 = -b by ring] at h4
   calc _ ≤ ∫ y, (Real.exp (-b) + A.indicator 1 y + B.indicator 1 y) ∂gaussianReal 0 1 :=
         integral_mono_of_nonneg (ae_of_all _ fun y => (Real.exp_pos _).le)
