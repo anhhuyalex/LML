@@ -265,6 +265,57 @@ private lemma map_ofReal_majorana_add (a : ι) :
   rw [linearCombination_fermionCreation_single, ← map_ofReal_fermionCreation]
   exact map_add Complex.ofRealHom.mapMatrix _ _
 
+/-- From the annihilations of a basis of modes to those of the single sites. -/
+private lemma annihilate_map_eq_of_mode {κ : Type*} [Fintype κ] [DecidableEq κ] {y : Finset ι → ℂ}
+    {P : Matrix ι κ ℂ} {Q : Matrix κ ι ℂ} (hPQ : P * Q = 1) {g : κ → ℂ}
+    (h : ∀ k, (Fintype.linearCombination ℂ (fermionCreation ℂ) fun a ↦ P a k)ᵀ *ᵥ y =
+      g k • ((Fintype.linearCombination ℂ (fermionCreation ℂ) fun a ↦ P a k) *ᵥ y))
+    {G : Matrix ι ι ℝ} (hG : ∀ a b, (G a b : ℂ) = (P * diagonal g * Q) b a) (a : ι) :
+    (fermionCreation ℂ a)ᵀ *ᵥ y = ∑ b, (G a b : ℂ) • (fermionCreation ℂ b *ᵥ y) := by
+  have hsum : (fermionCreation ℂ a)ᵀ =
+      ∑ k, Q k a • (Fintype.linearCombination ℂ (fermionCreation ℂ) fun b ↦ P b k)ᵀ := by
+    simp only [← transpose_smul, ← transpose_sum, ← map_smul, ← map_sum]
+    have : ∑ k, Q k a • (fun b ↦ P b k) = Pi.single a 1 := by
+      funext b
+      have := congrFun (congrFun hPQ b) a
+      rw [Matrix.mul_apply, Matrix.one_apply] at this
+      simpa only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, mul_comm, Pi.single_apply]
+        using this
+    rw [this, linearCombination_fermionCreation_single]
+  have hG' (b : ι) : (G a b : ℂ) = ∑ k, Q k a * g k * P b k := by
+    rw [hG, Matrix.mul_apply]
+    exact sum_congr rfl fun k _ ↦ by rw [mul_diagonal]; ring
+  have hmode (k : κ) : (Fintype.linearCombination ℂ (fermionCreation ℂ) fun b ↦ P b k) *ᵥ y =
+      ∑ b, P b k • (fermionCreation ℂ b *ᵥ y) := by
+    rw [Fintype.linearCombination_apply, sum_mulVec]
+    exact sum_congr rfl fun b _ ↦ smul_mulVec _ _ _
+  rw [hsum, sum_mulVec]
+  simp only [hG', sum_smul]
+  rw [sum_comm]
+  refine sum_congr rfl fun k _ ↦ ?_
+  rw [smul_mulVec, h, hmode, smul_sum, smul_sum]
+  exact sum_congr rfl fun b _ ↦ by rw [smul_smul, smul_smul]
+
+/-- Annihilation relations of a real state that hold over `ℂ` hold over `ℝ`. -/
+private lemma annihilate_eq_of_map_annihilate {x : Finset ι → ℝ} {G : Matrix ι ι ℝ}
+    (h : ∀ a, (fermionCreation ℂ a)ᵀ *ᵥ (Complex.ofRealHom ∘ x) =
+      ∑ b, (G a b : ℂ) • (fermionCreation ℂ b *ᵥ (Complex.ofRealHom ∘ x))) (a : ι) :
+    (c† a)ᵀ *ᵥ x = ∑ b, G a b • (c† b *ᵥ x) := by
+  have hmap (M : Matrix (Finset ι) (Finset ι) ℝ) :
+      Complex.ofRealHom ∘ (M *ᵥ x) = M.map Complex.ofRealHom *ᵥ (Complex.ofRealHom ∘ x) :=
+    funext (Complex.ofRealHom.map_mulVec M x)
+  have hb (b : ι) : fermionCreation ℂ b *ᵥ (Complex.ofRealHom ∘ x) =
+      Complex.ofRealHom ∘ (c† b *ᵥ x) := by
+    rw [hmap, map_ofReal_fermionCreation]
+  have ha : (fermionCreation ℂ a)ᵀ *ᵥ (Complex.ofRealHom ∘ x) =
+      Complex.ofRealHom ∘ ((c† a)ᵀ *ᵥ x) := by
+    rw [hmap, transpose_map, map_ofReal_fermionCreation]
+  refine Complex.ofRealHom.injective.comp_left (funext fun S ↦ ?_)
+  have := congrFun (h a) S
+  rw [ha] at this
+  simp only [hb] at this
+  simpa [Finset.sum_apply] using this
+
 /-- **The two-point function of a chain as a determinant.** Let the real state `x` be quasi-free,
 with possibly complex annihilators. Then for consecutive modes `i 0 ⋖ ⋯ ⋖ i N`, the two-point
 function of the ends is the determinant of the nearest two-point functions of the Majorana operators
@@ -429,6 +480,71 @@ theorem of_dotProduct_majorana_eq_of_annihilate {x : Finset ι → ℝ} {G : Mat
     rw [hfac, add_comm G, Matrix.neg_mul, Matrix.mul_assoc (1 - G) N,
       Matrix.mul_assoc (1 - G), hN1, Matrix.mul_smul, Matrix.mul_one, ← smul_neg, neg_sub]
   rw [hM, ← mul_nonsing_inv_cancel_right (G + 1) ((W - V)ᵀ * (V + W)) hdet, hkey, smul_mul]
+
+/-- **The Majorana two-point functions in a basis of modes.** Let `P` be a change of basis of the
+modes with inverse `Q`, and let the annihilation of each mode `k` of the real state `x` be `g k`
+times its creation. If `G = -P diag(g) Q` is real and antisymmetric, then the matrix of the
+two-point functions of `c† - c` and `c† + c` is `(x ⬝ᵥ x) • P diag(-(1 + g) / (1 - g)) Q`. -/
+theorem map_of_dotProduct_majorana_eq_of_mode_annihilate {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {x : Finset ι → ℝ} {P : Matrix ι κ ℂ} {Q : Matrix κ ι ℂ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
+    {g : κ → ℂ} (hg : ∀ k, g k ≠ 1)
+    (h : ∀ k, (Fintype.linearCombination ℂ (fermionCreation ℂ) fun a ↦ P a k)ᵀ *ᵥ
+        (Complex.ofRealHom ∘ x) = g k •
+      ((Fintype.linearCombination ℂ (fermionCreation ℂ) fun a ↦ P a k) *ᵥ
+        (Complex.ofRealHom ∘ x)))
+    {G : Matrix ι ι ℝ} (hG : Gᵀ = -G) (hGc : G.map Complex.ofRealHom = -(P * diagonal g * Q)) :
+    (of fun a b ↦ x ⬝ᵥ ((c† a - (c† a)ᵀ) *ᵥ ((c† b + (c† b)ᵀ) *ᵥ x))).map Complex.ofRealHom =
+      ((x ⬝ᵥ x : ℝ) : ℂ) • (P * diagonal (fun k ↦ -(1 + g k) / (1 - g k)) * Q) := by
+  set f := Complex.ofRealHom with hf
+  have hGab (a b : ι) : (G a b : ℂ) = (P * diagonal g * Q) b a := by
+    have := congrFun (congrFun hGc b) a
+    rw [map_apply, show G b a = -G a b from congrFun (congrFun hG a) b, map_neg,
+      Matrix.neg_apply, neg_inj] at this
+    exact this
+  have hann : ∀ a, (c† a)ᵀ *ᵥ x = ∑ b, G a b • (c† b *ᵥ x) :=
+    annihilate_eq_of_map_annihilate (annihilate_map_eq_of_mode hPQ h hGab)
+  rw [of_dotProduct_majorana_eq_of_annihilate hG hann]
+  have hdet : IsUnit (G + 1).det := by
+    rw [add_comm]
+    exact (det_one_add_ne_zero hG).isUnit
+  have hadd (d : κ → ℂ) (c : ℂ) :
+      P * diagonal d * Q + c • 1 = P * diagonal (fun k ↦ d k + c) * Q := by
+    rw [← diagonal_add, ← smul_one_eq_diagonal, Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul,
+      Matrix.mul_one, Matrix.smul_mul, hPQ]
+  have hneg : G.map f = P * diagonal (fun k ↦ -g k) * Q := by
+    rw [hGc, ← diagonal_neg, Matrix.mul_neg, Matrix.neg_mul]
+  have hplus : (G + 1).map f = P * diagonal (fun k ↦ 1 - g k) * Q := by
+    rw [← RingHom.mapMatrix_apply, map_add, map_one, RingHom.mapMatrix_apply, hneg,
+      ← one_smul ℂ (1 : Matrix ι ι ℂ), hadd]
+    simp only [neg_add_eq_sub]
+  have hminus : (G - 1).map f = P * diagonal (fun k ↦ -(1 + g k)) * Q := by
+    rw [← RingHom.mapMatrix_apply, map_sub, map_one, RingHom.mapMatrix_apply, hneg,
+      sub_eq_add_neg, ← neg_one_smul ℂ (1 : Matrix ι ι ℂ), hadd]
+    simp only [neg_add, add_comm]
+  have hprod : P * diagonal (fun k ↦ -(1 + g k) / (1 - g k)) * Q *
+      (P * diagonal (fun k ↦ 1 - g k) * Q) = P * diagonal (fun k ↦ -(1 + g k)) * Q := by
+    simp only [Matrix.mul_assoc]
+    rw [← Matrix.mul_assoc Q P, hQP, Matrix.one_mul, ← Matrix.mul_assoc (diagonal _) (diagonal _),
+      diagonal_mul_diagonal]
+    exact congrArg (fun d ↦ P * (diagonal d * Q))
+      (funext fun k ↦ div_mul_cancel₀ _ (sub_ne_zero.2 (hg k).symm))
+  have hcay : ((G - 1) * (G + 1)⁻¹).map f =
+      P * diagonal (fun k ↦ -(1 + g k) / (1 - g k)) * Q := by
+    have h1 : ((G - 1) * (G + 1)⁻¹) * (G + 1) = G - 1 := nonsing_inv_mul_cancel_right _ _ hdet
+    have h2 := congrArg f.mapMatrix h1
+    rw [map_mul] at h2
+    simp only [RingHom.mapMatrix_apply] at h2
+    rw [hplus, hminus, ← hprod] at h2
+    have hinv : (P * diagonal (fun k ↦ 1 - g k) * Q).det ≠ 0 := by
+      rw [← hplus, ← RingHom.mapMatrix_apply, ← f.map_det]
+      exact (map_ne_zero f).2 hdet.ne_zero
+    have h3 := congrArg (· * (P * diagonal (fun k ↦ 1 - g k) * Q)⁻¹) h2
+    simpa only [mul_nonsing_inv_cancel_right _ _ hinv.isUnit] using h3
+  rw [← hcay]
+  ext a b
+  rw [map_apply, Matrix.smul_apply, Matrix.smul_apply, map_apply, smul_eq_mul, smul_eq_mul,
+    map_mul]
+  rfl
 
 end Chain
 

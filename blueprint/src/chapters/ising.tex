@@ -684,6 +684,23 @@ $\sigma \in \{-1, 1\}^\iota$.
   $-(1 - G)\, N\, (1 - G)$.
 \end{proof}
 
+\begin{theorem}[The Majorana two-point functions in a basis of modes]
+  \label{thm:fermion_mode_cayley}
+  \lean{Matrix.map_of_dotProduct_majorana_eq_of_mode_annihilate}
+  \leanok
+  \uses{thm:fermion_cayley}
+  Let $P$ be a complex change of basis of the modes with inverse $Q$, let $x$ be a real vector of the
+  Fock space with $c(P_{\cdot k})\, x = g_k\, c^{\dagger}(P_{\cdot k})\, x$ and $g_k \neq 1$, and let
+  $G = -P\, \mathrm{diag}(g)\, Q$ be real and antisymmetric. Then
+  \[ \Big( x^{\top} (c^{\dagger}_a - c_a)(c^{\dagger}_b + c_b)\, x \Big)_{ab}
+     = (x^{\top} x)\; P\, \mathrm{diag}\Big( -\frac{1 + g_k}{1 - g_k} \Big)\, Q . \]
+\end{theorem}
+\begin{proof}\leanok
+  The columns of $Q$ express each site mode through the modes $k$, so
+  $c_a x = \sum_b G_{ab}\, c^{\dagger}_b x$. Apply Theorem~\ref{thm:fermion_cayley} and compute
+  $(G - 1)(G + 1)^{-1}$ in the basis of modes.
+\end{proof}
+
 \begin{theorem}[The two-point function of a row of the Ising model as a determinant]
   \label{thm:ising_row_determinant}
   \lean{Ising.exists_row_correlation_eq_det}

@@ -16333,3 +16333,4 @@ Matrix.fermionPairState_annihilator_right
 Matrix.sum_symmDiff_mul_div_eq_det
 Ising.exists_row_correlation_eq_det
 Matrix.of_dotProduct_majorana_eq_of_annihilate
+Matrix.map_of_dotProduct_majorana_eq_of_mode_annihilate
