@@ -70,13 +70,15 @@ theorem evariance_convolutionPower_le (hf : Measurable f) (n : ℕ) :
       measurable_evariance_prod_right (F := fun p : E × E ↦ f (p.1 + p.2)) (by fun_prop)
     rw [Measure.convolutionPower_succ, Measure.conv, evariance_map (by fun_prop) (by fun_prop)]
     refine (evariance_prod_le (hf.comp measurable_add).aestronglyMeasurable).trans ?_
-    rw [Nat.cast_add_one, add_comm (n : ℝ≥0∞), add_mul, one_mul, Nat.add_sub_cancel]
+    rw [Nat.cast_add_one, add_comm (n : ℝ≥0∞), add_mul]
+    rw [one_mul, Nat.add_sub_cancel]
     refine add_le_add le_rfl ?_
     rcases n with _ | n
     · simp [fun y ↦ evariance_dirac (f := fun x ↦ f (x + y)) (by fun_prop) 0]
     refine (lintegral_mono fun y ↦ ih (f := fun x ↦ f (x + y)) (by fun_prop)).trans_eq ?_
     rw [lintegral_const_mul' _ _ (ENNReal.natCast_ne_top _), Nat.add_sub_cancel,
-      Measure.convolutionPower_succ, Measure.conv_comm, Measure.lintegral_conv hW]
+      Measure.convolutionPower_succ]
+    rw [Measure.conv_comm, Measure.lintegral_conv hW]
     congr with y
     refine lintegral_congr fun x ↦ ?_
     congr with z
@@ -126,8 +128,9 @@ private theorem ofReal_sq_integral_convolutionPower_succ_sub_le (hf : Measurable
       (ae_of_all _ fun x ↦ (norm_sub_le _ _).trans (add_le_add ?_ (hC x)))
     simpa using norm_integral_le_of_norm_le_const (μ := μ) (f := fun y ↦ f (x + y))
       (ae_of_all _ fun y ↦ hC (x + y))
-  rw [Measure.convolutionPower_succ, Measure.conv, integral_map (by fun_prop)
-    hf.aestronglyMeasurable, integral_prod _ hi, ← integral_sub hi.integral_prod_left hi1,
+  rw [Measure.convolutionPower_succ, Measure.conv,
+    integral_map (by fun_prop) hf.aestronglyMeasurable]
+  rw [integral_prod _ hi, ← integral_sub hi.integral_prod_left hi1,
     ← ofReal_integral_eq_lintegral_ofReal hL.integrable_sq (ae_of_all _ fun x ↦ sq_nonneg _)]
   exact ENNReal.ofReal_le_ofReal (sq_integral_le_integral_sq hL.integrable_sq)
 
@@ -185,7 +188,7 @@ theorem evariance_compoundPoissonMeasure_cond_le (ν : Measure E) [IsFiniteMeasu
   rw [ENNReal.coe_toNNReal (measure_ne_top _ _),
     ← lintegral_const_mul' _ _ (measure_ne_top _ _)]
   refine lintegral_congr fun x ↦ ?_
-  rw [cond, Measure.restrict_univ, lintegral_smul_measure, smul_eq_mul, ← mul_assoc,
-    ENNReal.mul_inv_cancel h0 (measure_ne_top _ _), one_mul]
+  rw [cond, Measure.restrict_univ, lintegral_smul_measure, smul_eq_mul]
+  rw [← mul_assoc, ENNReal.mul_inv_cancel h0 (measure_ne_top _ _), one_mul]
 
 end ProbabilityTheory

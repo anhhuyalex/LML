@@ -105,7 +105,8 @@ private theorem integral_sq_le_of_stein (hg : ∀ n, |g n| ≤ C)
     linarith [sq_nonneg (g (n + 2) - g (n + 1)), sub_sq (g (n + 2)) (g (n + 1)),
       sq (g (n + 2)), sq (g (n + 1))]
   rw [← integral_neg, integral_congr_ae (ae_of_all _ e),
-    integral_add i1 (i4.fun_add (i3.const_mul _)), integral_add i4 (i3.const_mul _), hs]
+    integral_add i1 (i4.fun_add (i3.const_mul _))]
+  rw [integral_add i4 (i3.const_mul _), hs]
   rw [integral_const_mul, ← mul_add, ← integral_add i2 i3]
   exact le_add_of_nonneg_right (mul_nonneg r.coe_nonneg h0)
 
