@@ -26,7 +26,10 @@ of the uniform law on `n` equally spaced points in the field `x`.
 
 ## Main results
 
+* `Real.two_mul_cosh_le`: `2 cosh x ≤ x sinh x + 2`.
 * `Real.three_mul_sinh_le`: the hyperbolic inequality of Cusa and Huygens.
+* `Real.tanh_sq_mul_three_add_le`: `tanh² x (3 + 2 x²) ≤ 3 x²`, an upper bound that is exact up to
+  the order `x⁴`.
 * `Real.antitoneOn_pow_three_mul_cosh_div_sinh_pow_three`: the quotient decreases.
 * `Real.pow_three_mul_cosh_le_sinh_pow_three`: Lazarević's inequality.
 * `Real.antitoneOn_inv_sinh_sq_sub`: the difference of two inverse squares decreases.
@@ -55,22 +58,43 @@ private theorem nonneg_of_hasDerivAt {f f' : ℝ → ℝ} (hf : ∀ x, HasDerivA
   rw [(hf y).deriv]
   exact h y (le_of_lt hy)
 
-/-- **The hyperbolic Cusa–Huygens inequality:** `3 sinh x ≤ x (cosh x + 2)` for `x ≥ 0`. -/
-theorem three_mul_sinh_le {x : ℝ} (hx : 0 ≤ x) : 3 * sinh x ≤ x * (cosh x + 2) := by
+/-- `2 cosh x ≤ x sinh x + 2` for `x ≥ 0`. Both sides are `2 + x² + O(x⁴)`. -/
+theorem two_mul_cosh_le {x : ℝ} (hx : 0 ≤ x) : 2 * cosh x ≤ x * sinh x + 2 := by
   have h1 (x : ℝ) (hx : 0 ≤ x) : 0 ≤ x * cosh x - sinh x :=
     nonneg_of_hasDerivAt (f' := fun x => 1 * cosh x + x * sinh x - cosh x)
       (fun x => ((hasDerivAt_id' x).fun_mul (hasDerivAt_cosh x)).fun_sub (hasDerivAt_sinh x))
       (by simp) (fun x hx => by linarith [mul_nonneg hx (sinh_nonneg_iff.2 hx)]) hx
-  have h2 (x : ℝ) (hx : 0 ≤ x) : 0 ≤ x * sinh x + 2 - 2 * cosh x :=
-    nonneg_of_hasDerivAt (f' := fun x => 1 * sinh x + x * cosh x - 2 * sinh x)
-      (fun x => (((hasDerivAt_id' x).fun_mul (hasDerivAt_sinh x)).add_const 2).fun_sub
-        ((hasDerivAt_cosh x).const_mul 2))
-      (by simp) (fun x hx => by linarith [h1 x hx]) hx
+  have h2 := nonneg_of_hasDerivAt (f := fun x => x * sinh x + 2 - 2 * cosh x)
+    (f' := fun x => 1 * sinh x + x * cosh x - 2 * sinh x)
+    (fun x => (((hasDerivAt_id' x).fun_mul (hasDerivAt_sinh x)).add_const 2).fun_sub
+      ((hasDerivAt_cosh x).const_mul 2))
+    (by simp) (fun x hx => by linarith [h1 x hx]) hx
+  linarith
+
+/-- **The hyperbolic Cusa–Huygens inequality:** `3 sinh x ≤ x (cosh x + 2)` for `x ≥ 0`. -/
+theorem three_mul_sinh_le {x : ℝ} (hx : 0 ≤ x) : 3 * sinh x ≤ x * (cosh x + 2) := by
   have h3 := nonneg_of_hasDerivAt (f := fun x => x * (cosh x + 2) - 3 * sinh x)
     (f' := fun x => 1 * (cosh x + 2) + x * sinh x - 3 * cosh x)
     (fun x => ((hasDerivAt_id' x).fun_mul ((hasDerivAt_cosh x).add_const 2)).fun_sub
       ((hasDerivAt_sinh x).const_mul 3))
-    (by simp) (fun x hx => by linarith [h2 x hx]) hx
+    (by simp) (fun x hx => by linarith [two_mul_cosh_le hx]) hx
+  linarith
+
+/-- **A rational upper bound of `tanh²`:** `tanh² x ≤ 3 x² / (3 + 2 x²)`. Both sides are
+`x² - 2 x⁴ / 3 + O(x⁶)`. -/
+theorem tanh_sq_mul_three_add_le (x : ℝ) : tanh x ^ 2 * (3 + 2 * x ^ 2) ≤ 3 * x ^ 2 := by
+  wlog hx : 0 ≤ x generalizing x
+  · simpa using this (-x) (by linarith)
+  -- for `y = 2 x` this is `12 (cosh y - 1) ≤ y² (cosh y + 5)`
+  have key := nonneg_of_hasDerivAt (f := fun y => y ^ 2 * (cosh y + 5) - 12 * (cosh y - 1))
+      (f' := fun y => ((2 : ℕ) * y ^ (2 - 1)) * (cosh y + 5) + y ^ 2 * sinh y - 12 * sinh y)
+      (fun y => ((hasDerivAt_pow 2 y).fun_mul ((hasDerivAt_cosh y).add_const 5)).fun_sub
+        (((hasDerivAt_cosh y).sub_const 1).const_mul 12)) (by simp) (fun y hy => by
+          norm_num
+          linarith [three_mul_sinh_le hy, mul_le_mul_of_nonneg_left (two_mul_cosh_le hy) hy])
+      (x := 2 * x) (by positivity)
+  rw [cosh_two_mul, cosh_sq] at key
+  rw [tanh_eq_sinh_div_cosh, div_pow, div_mul_eq_mul_div, div_le_iff₀ (by positivity), cosh_sq]
   linarith
 
 /-- **The quotient in Lazarević's inequality decreases:** the function `x³ cosh x / sinh³ x` is
