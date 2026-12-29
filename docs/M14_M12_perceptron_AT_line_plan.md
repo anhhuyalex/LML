@@ -1901,3 +1901,5 @@ Items from the duplicate search of 28 December (averages over two coordinates of
 - **Kept.** The measurability hypotheses of `integral_infinitePi_mul_of_ne`. The proof transports the integral along a map that is not an equivalence. Both callers have measurable functions.
 - **Done.** `integral_pi_three_coordinates` allows different laws and spaces. The law of three distinct coordinates is the new `measurePreserving_eval_triple`.
 - **Kept.** `integral_sum_sum_erase_pi_pair` is stated for equal laws, because its right-hand side is one integral times the number of pairs.
+- **Ask first (file from the other machine).** `NTK.chebyshev_average_pi` (`IIDAverage.lean`) is `TauCeti.meas_ge_le_variance_div_card_mul_sq_pi` for the index set `Fin n`. Tau Ceti has the statement for every nonempty finite index set. `chebyshev_average_pi_le_second_moment`, which has three callers, can use it directly, and `chebyshev_average_pi` can be deleted.
+- **To do.** `variance_eq_integral_pi_two` (`VectorSpins/FreeEnergy/Basic.lean`) is a statement about any probability measure and belongs in `ForMathlib/Probability/Moments/Variance.lean`. It has one caller.
