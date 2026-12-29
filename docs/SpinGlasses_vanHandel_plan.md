@@ -414,7 +414,7 @@ LML: the mean form with the empirical Rademacher complexity
   at most the mean, and both tails depend on the mean. The lower tail no longer needs a standard Borel space. Only the variance proxy
   `sup N` (Talagrand's inequality) needs it. Subsequences are for any measurable relation and a partial order on the indices.
 * Not done: the longest common subsequence of two random words (Talagrand 1995, Theorem 7.2.1). Each matched pair needs two
-  coordinates, so it is self-bounding only after division by `2`; no caller.
+  coordinates, so it is weakly `(2, 0)`-self-bounding (Tau Ceti's `IsWeaklySelfBounding`) and not self-bounding; no caller.
 * `IsPositivelyAssociated` asks for measurable functions; almost everywhere strongly measurable increasing functions
   would be slightly more general. The
   inequality for smooth functions keeps the class `BoundedC2` (bounded functions); Kahane's comparison only needs
