@@ -286,40 +286,41 @@ theorem abs_integral_log_integral_exp_comp_linear_sub_le {η : Measure T} [IsFin
 
 /-- **Universality of the free energy for a smooth function of linear forms.** Let the energy of
 `s` be `h s + ∑ p, u p (∑ i, w s i * x p i)` with independent entries `x p i`, where `|w s i| ≤ δ`
-and the functions `u p` have three derivatives with common bounds. If two laws of the entries have
-the same first two moments, then the mean free energies differ by at most
-`#P * #I * L * δ ^ 3 / 6` times the sum of the third absolute moments, where
-`L = D₃ + 6 D₁ D₂ + 6 D₁ ^ 3`. -/
-theorem abs_integral_log_sum_exp_comp_linear_sub_le {μ ν : Measure ℝ} [IsProbabilityMeasure μ]
-    [IsProbabilityMeasure ν] (hμ : Integrable (fun x => |x| ^ 3) μ)
-    (hν : Integrable (fun x => |x| ^ 3) ν) (h1 : ∫ x, x ∂μ = ∫ x, x ∂ν)
-    (h2 : ∫ x, x ^ 2 ∂μ = ∫ x, x ^ 2 ∂ν) {u u₁ u₂ u₃ : P → ℝ → ℝ}
+and the functions `u p` have three derivatives with common bounds. If two laws of the entry `x p i`
+have the same first two moments, for all `p` and `i`, then the mean free energies differ by at most
+`L δ ^ 3 / 6` times the sum of all third absolute moments, where `L = D₃ + 6 D₁ D₂ + 6 D₁ ^ 3`. -/
+theorem abs_integral_log_sum_exp_comp_linear_sub_le {μ ν : P → I → Measure ℝ}
+    [∀ p i, IsProbabilityMeasure (μ p i)] [∀ p i, IsProbabilityMeasure (ν p i)]
+    (hμ : ∀ p i, Integrable (fun x => |x| ^ 3) (μ p i))
+    (hν : ∀ p i, Integrable (fun x => |x| ^ 3) (ν p i))
+    (h1 : ∀ p i, ∫ x, x ∂μ p i = ∫ x, x ∂ν p i)
+    (h2 : ∀ p i, ∫ x, x ^ 2 ∂μ p i = ∫ x, x ^ 2 ∂ν p i) {u u₁ u₂ u₃ : P → ℝ → ℝ}
     (hu : ∀ p t, HasDerivAt (u p) (u₁ p t) t) (hu₁ : ∀ p t, HasDerivAt (u₁ p) (u₂ p t) t)
     (hu₂ : ∀ p t, HasDerivAt (u₂ p) (u₃ p t) t) {D₁ D₂ D₃ : ℝ} (hD₁ : ∀ p t, |u₁ p t| ≤ D₁)
     (hD₂ : ∀ p t, |u₂ p t| ≤ D₂) (hD₃ : ∀ p t, |u₃ p t| ≤ D₃) (h : S → ℝ)
     {w : S → I → ℝ} {δ : ℝ} (hw : ∀ s i, |w s i| ≤ δ) :
     |(∫ x, Real.log (∑ s, Real.exp (h s + ∑ p, u p (∑ i, w s i * x p i)))
-        ∂(Measure.pi fun _ : P => Measure.pi fun _ : I => μ)) -
+        ∂(Measure.pi fun p => Measure.pi (μ p))) -
       ∫ x, Real.log (∑ s, Real.exp (h s + ∑ p, u p (∑ i, w s i * x p i)))
-        ∂(Measure.pi fun _ : P => Measure.pi fun _ : I => ν)| ≤
-      Fintype.card P * Fintype.card I * ((D₃ + 6 * (D₁ * D₂) + 6 * D₁ ^ 3) / 6 * δ ^ 3 *
-        ((∫ x, |x| ^ 3 ∂μ) + ∫ x, |x| ^ 3 ∂ν)) := by
+        ∂(Measure.pi fun p => Measure.pi (ν p))| ≤
+      ∑ p, ∑ i, (D₃ + 6 * (D₁ * D₂) + 6 * D₁ ^ 3) / 6 * δ ^ 3 *
+        ((∫ x, |x| ^ 3 ∂μ p i) + ∫ x, |x| ^ 3 ∂ν p i) := by
   let _ : MeasurableSpace S := ⊤
-  have hcurry (κ : Measure ℝ) [IsProbabilityMeasure κ] :
+  have hcurry (κ : P → I → Measure ℝ) [∀ p i, IsProbabilityMeasure (κ p i)] :
       ∫ x, Real.log (∑ s, Real.exp (h s + ∑ p, u p (∑ i, w s i * x p i)))
-        ∂(Measure.pi fun _ : P => Measure.pi fun _ : I => κ) =
+        ∂(Measure.pi fun p => Measure.pi (κ p)) =
       ∫ x, Real.log (∑ s, Real.exp (h s + ∑ p, u p (∑ i, w s i * x (p, i))))
-        ∂(Measure.pi fun _ : P × I => κ) :=
-    (measurePreserving_curry_symm (ι := P) (κ := I) fun _ _ => κ).integral_comp'
+        ∂(Measure.pi fun k : P × I => κ k.1 k.2) :=
+    (measurePreserving_curry_symm (ι := P) (κ := I) κ).integral_comp'
       (g := fun x => Real.log (∑ s, Real.exp (h s + ∑ p, u p (∑ i, w s i * x (p, i)))))
   have hL := abs_integral_log_integral_exp_comp_linear_sub_le (η := (Measure.count : Measure S))
-    (μ := fun _ : P × I => μ) (ν := fun _ => ν) (fun _ => hμ) (fun _ => hν) (fun _ => h1)
-    (fun _ => h2) hu hu₁ hu₂ hD₁ hD₂ hD₃ (h := h) measurable_from_top (B := ∑ s, |h s|)
+    (μ := fun k : P × I => μ k.1 k.2) (ν := fun k => ν k.1 k.2) (fun k => hμ k.1 k.2)
+    (fun k => hν k.1 k.2) (fun k => h1 k.1 k.2) (fun k => h2 k.1 k.2) hu hu₁ hu₂ hD₁ hD₂ hD₃
+    (h := h) measurable_from_top (B := ∑ s, |h s|)
     (fun s => single_le_sum (f := fun s => |h s|) (fun _ _ => abs_nonneg _) (mem_univ s))
     (w := w) measurable_from_top hw
-  simp only [integral_count] at hL
+  simp only [integral_count, Fintype.sum_prod_type] at hL
   rw [hcurry μ, hcurry ν]
-  refine hL.trans_eq ?_
-  simp only [sum_const, card_univ, Fintype.card_prod, nsmul_eq_mul, Nat.cast_mul]
+  exact hL
 
 end ProbabilityTheory

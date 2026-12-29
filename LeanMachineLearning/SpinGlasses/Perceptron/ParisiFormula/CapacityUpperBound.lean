@@ -196,20 +196,22 @@ theorem exists_forall_measureReal_exp_le_ncard_patternField_mem_le (hf : Measura
       (tendsto_natCeil_mul_natCast_div hα))
 
 /-- **The number of solutions for general patterns,** for example with random signs: the entries of
-the patterns are independent with mean `0`, variance `1` and a finite third moment, and `f` is
-continuous at almost every point. The bound is the same as for Gaussian patterns. -/
-theorem exists_forall_measureReal_exp_le_ncard_patternField_mem_le_of_moments {μ : Measure ℝ}
-    [IsProbabilityMeasure μ] (h3 : Integrable (fun x => |x| ^ 3) μ) (h1 : ∫ x, x ∂μ = 0)
-    (h2 : ∫ x, x ^ 2 ∂μ = 1) (hf : Measurable f) (hK : ∀ y, |f y| ≤ K)
+the patterns are independent with mean `0`, variance `1` and third absolute moments at most `m`, and
+`f` is continuous at almost every point. The bound is the same as for Gaussian patterns. -/
+theorem exists_forall_measureReal_exp_le_ncard_patternField_mem_le_of_moments {m : ℝ}
+    {μ : ∀ N : ℕ, Fin N → Measure ℝ} [∀ N i, IsProbabilityMeasure (μ N i)]
+    (h3 : ∀ N i, Integrable (fun x => |x| ^ 3) (μ N i)) (hm : ∀ N i, ∫ x, |x| ^ 3 ∂μ N i ≤ m)
+    (h1 : ∀ N i, ∫ x, x ∂μ N i = 0) (h2 : ∀ N i, ∫ x, x ^ 2 ∂μ N i = 1)
+    (hf : Measurable f) (hK : ∀ y, |f y| ≤ K)
     (hc : ∀ᵐ x ∂gaussianReal 0 1, ContinuousAt f x) (hC : ∀ y ∈ C, 0 ≤ f y) (hα : 0 ≤ α)
     (ha : perceptronParisiValue f α + Real.log 2 < a) :
     ∃ A > 0, ∀ N M : ℕ, α * N ≤ M →
-      (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => μ).real
+      (Measure.pi fun _ : Fin M => Measure.pi (μ N)).real
         {x | Real.exp (N * a) ≤
           ({σ : Fin N → ℤˣ | ∀ b, patternField[N, σ, x b] ∈ C}.ncard : ℝ)} ≤
             A * Real.exp (-(N / A)) :=
   exists_forall_measureReal_exp_le_ncard_le_of_tendsto hf hK hC hα ha
-    (tendsto_integral_perceptronFreeEnergy_of_moments h3 h1 h2 hf hK hc hα
+    (tendsto_integral_perceptronFreeEnergy_of_moments h3 hm h1 h2 hf hK hc hα
       (tendsto_natCeil_mul_natCast_div hα))
 
 /-- **The number of solutions for functions of linear growth.** For Gaussian patterns the function
@@ -274,19 +276,22 @@ theorem exists_forall_measureReal_exists_patternField_mem_le (hf : Measurable f)
 /-- **An upper bound of the capacity for general patterns,** for example with random signs: as in
 `exists_forall_measureReal_exists_patternField_mem_le`, if `f` is continuous at almost every
 point. -/
-theorem exists_forall_measureReal_exists_patternField_mem_le_of_moments {μ : Measure ℝ}
-    [IsProbabilityMeasure μ] (h3 : Integrable (fun x => |x| ^ 3) μ) (h1 : ∫ x, x ∂μ = 0)
-    (h2 : ∫ x, x ^ 2 ∂μ = 1) (hf : Measurable f) (hK : ∀ y, |f y| ≤ K)
+theorem exists_forall_measureReal_exists_patternField_mem_le_of_moments {m : ℝ}
+    {μ : ∀ N : ℕ, Fin N → Measure ℝ} [∀ N i, IsProbabilityMeasure (μ N i)]
+    (h3 : ∀ N i, Integrable (fun x => |x| ^ 3) (μ N i)) (hm : ∀ N i, ∫ x, |x| ^ 3 ∂μ N i ≤ m)
+    (h1 : ∀ N i, ∫ x, x ∂μ N i = 0) (h2 : ∀ N i, ∫ x, x ^ 2 ∂μ N i = 1)
+    (hf : Measurable f) (hK : ∀ y, |f y| ≤ K)
     (hc : ∀ᵐ x ∂gaussianReal 0 1, ContinuousAt f x) (hC : ∀ y ∈ C, 0 ≤ f y) (hα : 0 ≤ α)
     {r s : ℝ} (hr : 0 ≤ r) (hs : s = ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1)
     (hneg : perceptronRSFunctional f α r s < 0) :
     ∃ A > 0, ∀ N M : ℕ, α * N ≤ M →
-      (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => μ).real
+      (Measure.pi fun _ : Fin M => Measure.pi (μ N)).real
         {x | ∃ σ : Fin N → ℤˣ, ∀ b, patternField[N, σ, x b] ∈ C} ≤ A * Real.exp (-(N / A)) := by
   obtain ⟨hi, he⟩ := integrable_and_integrable_exp_of_isBigO hf
     (isBigO_one_add_abs_of_forall_abs_le hK)
   simp only [exists_patternField_mem_iff]
-  exact exists_forall_measureReal_exp_le_ncard_patternField_mem_le_of_moments h3 h1 h2 hf hK hc hC
-    hα (by linarith [perceptronParisiValue_le_perceptronRSFunctional_sub_log_two hf hi he hα hr hs])
+  exact exists_forall_measureReal_exp_le_ncard_patternField_mem_le_of_moments h3 hm h1 h2 hf hK hc
+    hC hα <| by
+      linarith [perceptronParisiValue_le_perceptronRSFunctional_sub_log_two hf hi he hα hr hs]
 
 end SpinGlasses

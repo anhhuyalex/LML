@@ -289,15 +289,17 @@ theorem ae_hasLDP_patternFieldEmpiricalLaw {ν : ∀ N, Measure (Fin N → ℝ)}
 
 /-- For independent sub-Gaussian entries with the parameter `v`, the exponential moment of the
 absolute value of a field is at most `2 exp (v / 2)`. -/
-theorem lintegral_exp_abs_patternField_le {μ : Measure ℝ} [IsProbabilityMeasure μ] {v : ℝ≥0}
-    (hμ : HasSubgaussianMGF id v μ) (hN : N ≠ 0) (σ : Fin N → ℤˣ) :
-    ∫⁻ y, ENNReal.ofReal (Real.exp |patternField[N, σ, y]|) ∂(Measure.pi fun _ : Fin N => μ) ≤
+theorem lintegral_exp_abs_patternField_le {μ : Fin N → Measure ℝ}
+    [∀ i, IsProbabilityMeasure (μ i)] {v : ℝ≥0} (hμ : ∀ i, HasSubgaussianMGF id v (μ i))
+    (hN : N ≠ 0) (σ : Fin N → ℤˣ) :
+    ∫⁻ y, ENNReal.ofReal (Real.exp |patternField[N, σ, y]|) ∂(Measure.pi μ) ≤
       ENNReal.ofReal (Real.exp (Real.log 2 + v / 2)) := by
-  have hind : iIndepFun (fun (i : Fin N) (y : Fin N → ℝ) => y i) (Measure.pi fun _ => μ) :=
+  have hind : iIndepFun (fun (i : Fin N) (y : Fin N → ℝ) => y i) (Measure.pi μ) :=
     iIndepFun_pi (X := fun _ : Fin N => (id : ℝ → ℝ)) fun _ => aemeasurable_id
   have hsub := hind.hasSubgaussianMGF_dotProduct (K := fun _ => v) (fun i =>
     HasSubgaussianMGF.of_map (Y := fun y : Fin N → ℝ => y i) (X := id)
-      (measurable_pi_apply i).aemeasurable (by rwa [(measurePreserving_eval _ i).map_eq]))
+      (measurable_pi_apply i).aemeasurable
+      (by simpa only [(measurePreserving_eval μ i).map_eq] using hμ i))
     fun i => (√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ)
   have hσ (i : Fin N) : ‖(√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ)‖₊ ^ 2 * v = (N : ℝ≥0)⁻¹ * v := by
     refine congrArg (· * v) (NNReal.eq ?_)
@@ -312,25 +314,23 @@ theorem lintegral_exp_abs_patternField_le {μ : Measure ℝ} [IsProbabilityMeasu
   exact ENNReal.ofReal_le_ofReal h.2
 
 /-- **Large deviations of the fields for patterns with independent sub-Gaussian entries** of
-variance `1`. This contains Gaussian entries and random signs. -/
-theorem ae_hasLDP_patternFieldEmpiricalLaw_of_hasSubgaussianMGF {μ : Measure ℝ}
-    [IsProbabilityMeasure μ] {v : ℝ≥0} (hμ : HasSubgaussianMGF id v μ) (h2 : ∫ x, x ^ 2 ∂μ = 1)
-    (hX : ∀ N, HasLaw (X N) (Measure.pi fun _ => Measure.pi fun _ => μ) P) (hα : 0 < α)
+variance `1`. The entry `i` has the law `μ N i`, and all laws have the same sub-Gaussian parameter
+`v`. This contains Gaussian entries and random signs. -/
+theorem ae_hasLDP_patternFieldEmpiricalLaw_of_hasSubgaussianMGF {μ : ∀ N : ℕ, Fin N → Measure ℝ}
+    [∀ N i, IsProbabilityMeasure (μ N i)] {v : ℝ≥0} (hμ : ∀ N i, HasSubgaussianMGF id v (μ N i))
+    (h2 : ∀ N i, ∫ x, x ^ 2 ∂μ N i = 1)
+    (hX : ∀ N, HasLaw (X N) (Measure.pi fun _ => Measure.pi (μ N)) P) (hα : 0 < α)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     ∀ᵐ ω ∂P, HasLDP atTop (fun N => (M N : ℝ≥0)⁻¹) (fun N => patternFieldEmpiricalLaw (X N ω))
-      (patternFieldRate α) := by
-  have h1 : ∫ x, x ∂μ = 0 := by
-    have h : TauCeti.IsSubgaussianVector (id : ℝ → ℝ) v μ :=
-      TauCeti.isSubgaussianVector_def.2 fun u => by
-        have hu := Real.nnNorm_sq u ▸ hμ.const_mul u
-        rw [mul_comm] at hu
-        exact hu.congr (ae_of_all _ fun x => by simp [mul_comm])
-    simpa using h.integral_eq_zero
-  exact ae_hasLDP_patternFieldEmpiricalLaw hX hα hM (fun g =>
-    tendsto_integral_perceptronFreeEnergy_of_moments (hμ.integral_pow_abs_le 3 1).1 h1 h2
+      (patternFieldRate α) :=
+  ae_hasLDP_patternFieldEmpiricalLaw hX hα hM (fun g =>
+    tendsto_integral_perceptronFreeEnergy_of_moments
+      (fun N i => ((hμ N i).integral_pow_abs_le 3 1).1)
+      (fun N i => by simpa using ((hμ N i).integral_pow_abs_le 3 1).2)
+      (fun N i => (hμ N i).integral_eq_zero) h2
       g.continuous.measurable g.norm_coe_le_norm (ae_of_all _ fun _ => g.continuous.continuousAt)
       hα.le hM)
-    ((eventually_ne_atTop 0).mono fun N hN => lintegral_exp_abs_patternField_le hμ hN)
+    ((eventually_ne_atTop 0).mono fun N hN => lintegral_exp_abs_patternField_le (hμ N) hN)
 
 /-- **Large deviations of the fields for Gaussian patterns** (Fu and Sohn, Theorem 1.5, for the
 Ising prior). For almost every sequence of patterns, the empirical distribution of the `M` fields of
@@ -341,8 +341,9 @@ theorem ae_hasLDP_patternFieldEmpiricalLaw_gaussian
     (hα : 0 < α) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     ∀ᵐ ω ∂P, HasLDP atTop (fun N => (M N : ℝ≥0)⁻¹) (fun N => patternFieldEmpiricalLaw (X N ω))
       (patternFieldRate α) :=
-  ae_hasLDP_patternFieldEmpiricalLaw_of_hasSubgaussianMGF (hasSubgaussianMGF_id_gaussianReal 1)
-    integral_sq_gaussianReal_zero_one hX hα hM
+  ae_hasLDP_patternFieldEmpiricalLaw_of_hasSubgaussianMGF (μ := fun _ _ => gaussianReal 0 1)
+    (fun _ _ => hasSubgaussianMGF_id_gaussianReal 1)
+    (fun _ _ => integral_sq_gaussianReal_zero_one) hX hα hM
 
 /-- **Large deviations of the fields for patterns with random signs,** with the same rate function
 as for Gaussian patterns. -/
@@ -352,8 +353,10 @@ theorem ae_hasLDP_patternFieldEmpiricalLaw_rademacher
     ∀ᵐ ω ∂P, HasLDP atTop (fun N => (M N : ℝ≥0)⁻¹) (fun N => patternFieldEmpiricalLaw (X N ω))
       (patternFieldRate α) := by
   refine ae_hasLDP_patternFieldEmpiricalLaw_of_hasSubgaussianMGF
-    (hasSubgaussianMGF_of_mem_Icc_of_integral_eq_zero (a := -1) (b := 1) aemeasurable_id ?_ ?_)
-    (by simp [integral_pow_rademacherMeasure]) hX hα hM
+    (μ := fun _ _ => rademacherMeasure)
+    (fun _ _ => hasSubgaussianMGF_of_mem_Icc_of_integral_eq_zero (a := -1) (b := 1) aemeasurable_id
+      ?_ ?_)
+    (fun _ _ => by simp [integral_pow_rademacherMeasure]) hX hα hM
   · filter_upwards [ae_eq_one_or_eq_neg_one_rademacherMeasure] with x hx
     rcases hx with rfl | rfl <;> simp
   · exact integral_id_rademacherMeasure
@@ -382,7 +385,8 @@ private theorem exists_patterns_forall_tendsto_perceptronFreeEnergy (hα : 0 < �
   obtain ⟨ω, h1, h2⟩ := ((ae_forall_tendsto_perceptronFreeEnergy hX hM hmean).and
     (ae_eventually_perceptronFreeEnergy_le (f := fun y => |y|) hX (by fun_prop) hα hM
       ((eventually_ne_atTop 0).mono fun N hN =>
-        lintegral_exp_abs_patternField_le (hasSubgaussianMGF_id_gaussianReal 1) hN))).exists
+        lintegral_exp_abs_patternField_le
+          (fun _ => hasSubgaussianMGF_id_gaussianReal 1) hN))).exists
   exact ⟨fun N => ⌈α * N⌉₊ + 1, fun N => inferInstance, hM, fun N => X N ω, _, h1, h2⟩
 
 /-- **The rate function of the fields is good:** it is lower semicontinuous in the weak topology and

@@ -44,7 +44,7 @@ This is Theorem~\ref{thm:pp:almeida-thouless-counterexample}, and it is checked 
 
 \subsection{Capacity bounds checked by the kernel}\label{sec:pp:main-capacity}
 
-Let the patterns $x_a\in\mathbb R^N$ have independent entries of a law with mean $0$, variance $1$ and a finite third absolute moment. For each of the pairs
+Let the patterns $x_a\in\mathbb R^N$ have independent entries with mean $0$, variance $1$ and bounded third absolute moments, whose laws may depend on the site. For each of the pairs
 \[
  (\kappa,\alpha)=(0,\,0.8331),\qquad(0.05,\,0.7812),\qquad(-0.45,\,1.5578)
 \]
@@ -4269,7 +4269,7 @@ The example shows a limit of the method. It does not come from a perceptron, and
 
 \section{Patterns with a general law}\label{sec:pp:universality}
 
-The entries of the patterns need not be Gaussian. In this section $\mu$ is a probability measure on $\mathbb R$ with mean $0$, variance $1$ and a finite third absolute moment, and $p_N^\mu(f)$ is the free energy per spin when all entries of the patterns are independent with law $\mu$.
+The entries of the patterns need not be Gaussian. In this section $\mu=(\mu_{N,i})_{i\le N}$ is a family of probability measures on $\mathbb R$ with mean $0$, variance $1$ and third absolute moments of at most $\kappa$, where $\kappa$ does not depend on $N$ and $i$. The free energy per spin is $p_N^\mu(f)$ when all entries of the patterns are independent and the entry $i$ of every pattern has the law $\mu_{N,i}$. The case of one common law is included. The paper has one law, the uniform signs.
 
 \begin{theorem}[Replacement of the entries in a free energy]\label{thm:pp:smooth-energy-universality}
   \lean{ProbabilityTheory.exists_forall_abs_log_integral_exp_sub_quadratic_le,
@@ -4330,8 +4330,8 @@ for every probability measure $P$ on $S$ and every point $t$. Then $|F'-F|$ is a
   \uses{thm:pp:smooth-energy-universality}
 \litsource{OpenAI 2026, proof of Theorem~8.5, (8.12), for random signs}
 \begin{enumerate}
-\item For $f\in C_c^3(\mathbb R)$ there is a constant $C$ such that, for all $N$ and $M$, every finite set of configurations and every base energy, the mean log-partition functions with $M$ patterns for the law $\mu$ and for the Gaussian law differ by at most $CM/\sqrt N$. If every pattern has its own function from a finite family in $C_c^3(\mathbb R)$, the same holds with one constant for the family.
-\item Let $f$ be bounded and measurable, and continuous at almost every point for the law of $G$. Then $\mathbb E f(N^{-1/2}\sigma\cdot x)\to\mathbb E f(G)$ for a pattern $x$ with law $\mu^{\otimes N}$, uniformly in $\sigma\in\{-1,1\}^N$.
+\item For $f\in C_c^3(\mathbb R)$ there is a constant $C$ such that, for all $N$ and $M$, every finite set of configurations and every base energy, the mean log-partition functions with $M$ patterns for the laws $\mu$ and for the Gaussian law differ by at most $CM/\sqrt N$. If every pattern has its own function from a finite family in $C_c^3(\mathbb R)$, the same holds with one constant for the family.
+\item Let $f$ be bounded and measurable, and continuous at almost every point for the law of $G$. Then $\mathbb E f(N^{-1/2}\sigma\cdot x)\to\mathbb E f(G)$ for a pattern $x$ with law $\bigotimes_{i\le N}\mu_{N,i}$, uniformly in $\sigma\in\{-1,1\}^N$.
 \item Let $\theta$ be a random variable that is independent of $x$, and let $f_\theta(y)$ be bounded and jointly measurable. If (2) applies to $f_\theta$ for almost every $\theta$, then $\mathbb E f_\theta(N^{-1/2}\sigma\cdot x)\to\mathbb E f_\theta(G)$, uniformly in $\sigma$.
 \end{enumerate}
 \end{theorem}
@@ -4391,7 +4391,7 @@ For (1), the lower truncation changes the logarithm by at most the mean of $(-J-
   \leanok
   \uses{thm:pp:pattern-universality, lem:pp:truncation-any-law, lem:pp:replacement-stability, thm:pp:field-clt}
 \litsource{No source found for this statement; it extends OpenAI 2026, Theorem~8.5, which is for bounded activations and random signs}
-The entries of the patterns are independent with the law $\mu$, with mean $0$, variance $1$ and a finite third moment. Let $f$ be measurable, and continuous at almost every point for the law of $G$. For one $p>1$ and one $C$, let $\mathbb E\,e^{p|f(N^{-1/2}\sigma\cdot x)|}\le C$ for all large $N$ and all configurations $\sigma$. If $M_N/N\to\alpha$ with $\alpha\ge0$, then $p_N^\mu(f)\to\mathscr P_f(\alpha)$ in $L^1$ and in mean.
+The entries of the patterns are independent with the laws $\mu_{N,i}$, with mean $0$, variance $1$ and bounded third absolute moments. Let $f$ be measurable, and continuous at almost every point for the law of $G$. For one $p>1$ and one $C$, let $\mathbb E\,e^{p|f(N^{-1/2}\sigma\cdot x)|}\le C$ for all large $N$ and all configurations $\sigma$. If $M_N/N\to\alpha$ with $\alpha\ge0$, then $p_N^\mu(f)\to\mathscr P_f(\alpha)$ in $L^1$ and in mean.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -4401,6 +4401,8 @@ By Theorem~\ref{thm:pp:field-clt}(2), applied to the bounded functions $\min(e^{
 \begin{theorem}[Patterns with an exponential moment]\label{thm:pp:pattern-exponential-moment}
   \lean{ProbabilityTheory.HasSubexponentialMGF.integral_exp_mul_abs_le,
         ProbabilityTheory.HasSubexponentialMGF.fun_sum_mul_of_iIndepFun,
+        MeasureTheory.integrable_pow_of_integrable_exp_mul,
+        Real.pow_le_factorial_div_pow_mul_exp,
         SpinGlasses.exists_eventually_forall_integral_exp_mul_abs_patternField_le,
         SpinGlasses.exists_eventually_forall_integral_exp_mul_abs_comp_patternField_le,
         SpinGlasses.tendsto_integral_abs_perceptronFreeEnergy_sub_of_exp_moment,
@@ -4408,11 +4410,11 @@ By Theorem~\ref{thm:pp:field-clt}(2), applied to the bounded functions $\min(e^{
   \leanok
   \uses{thm:pp:pattern-universality-unbounded}
 \litsource{No source found for this statement; the bound for weighted sums is the first step in Bernstein's inequality}
-Let the entries of the patterns have mean $0$, variance $1$ and $\mathbb E\,e^{\theta|x|}<\infty$ for one $\theta>0$. Let $f$ be measurable with $|f(y)|\le L(1+|y|)$, and continuous at almost every point for the law of $G$. If $M_N/N\to\alpha$ with $\alpha\ge0$, then $p_N^\mu(f)\to\mathscr P_f(\alpha)$ in $L^1$ and in mean.
+Let the entries of the patterns be independent with laws $\mu_{N,i}$ of mean $0$ and variance $1$, and let $\int e^{\theta|x|}\,d\mu_{N,i}(x)\le\kappa$ for one $\theta>0$, one $\kappa$ and all $N$ and $i$. Let $f$ be measurable with $|f(y)|\le L(1+|y|)$, and continuous at almost every point for the law of $G$. If $M_N/N\to\alpha$ with $\alpha\ge0$, then $p_N^\mu(f)\to\mathscr P_f(\alpha)$ in $L^1$ and in mean.
 \end{theorem}
 \begin{proof}
   \leanok
-There are $V$ and $b$ with $\mathbb E\,e^{tx}\le e^{Vt^2/2}$ for $|t|\le1/b$. In the field $N^{-1/2}\sum_i\sigma_ix_i$ every weight has the size $N^{-1/2}$, so the same bound holds for the field for $|t|\le\sqrt N/b$, with the same $V$. Hence $\mathbb E\,e^{t|N^{-1/2}\sigma\cdot x|}\le2e^{Vt^2/2}$ for each fixed $t\ge0$ and all large $N$. With $t=2L$ this gives the condition of Theorem~\ref{thm:pp:pattern-universality-unbounded} for $p=2$.
+The third absolute moments are at most $6\kappa/\theta^3$, because $u^3/6\le e^u$ for $u\ge0$. There are $V$ and $b$, which depend only on $\theta$ and $\kappa$, with $\mathbb E\,e^{tx}\le e^{Vt^2/2}$ for $|t|\le1/b$ and every entry $x$. In the field $N^{-1/2}\sum_i\sigma_ix_i$ every weight has the size $N^{-1/2}$, so the same bound holds for the field for $|t|\le\sqrt N/b$, with the same $V$. Hence $\mathbb E\,e^{t|N^{-1/2}\sigma\cdot x|}\le2e^{Vt^2/2}$ for each fixed $t\ge0$ and all large $N$. With $t=2L$ this gives the condition of Theorem~\ref{thm:pp:pattern-universality-unbounded} for $p=2$.
 \end{proof}
 
 \begin{lemma}[Random signs and the indicator function of $\mathbb Q$]\label{lem:pp:signs-rational}
@@ -4841,10 +4843,10 @@ This is Theorem~\ref{thm:pp:random-limit} for the function $u_\theta=f$, which d
   \leanok
   \uses{thm:pp:random-limit, lem:pp:replacement-stability, lem:pp:random-linear-growth, thm:pp:field-clt, thm:pp:free-energy-l1, lem:pp:truncation-any-law, thm:pp:pattern-exponential-moment}
 \litsource{No source found for this statement; it combines OpenAI 2026, Theorem~8.5, for one bounded function and random signs, with Fu and Sohn 2026, Theorem~1.1, for random Lipschitz functions and Gaussian patterns}
-Let the entries of the patterns be independent with a common law $\mu$ with mean $0$ and variance $1$. Let the pattern $a$ have the activation function $u_{\theta_a}$, where the types $\theta_a$ are independent of each other and of the patterns, with the law $\nu$. Let $u$ be jointly measurable, and for almost every $\theta$ let $u_\theta$ be continuous at almost every point for the law of $G$. Let $M_N/N\to\alpha\ge0$. In each of the following two cases the free energy per spin converges in $L^1$ and in mean to the same variational value as for Gaussian patterns in Theorem~\ref{thm:pp:random-limit}.
+Let the entries of the patterns be independent, where the entry $i$ of every pattern has a law $\mu_{N,i}$ with mean $0$ and variance $1$. Let the pattern $a$ have the activation function $u_{\theta_a}$, where the types $\theta_a$ are independent of each other and of the patterns, with the law $\nu$. Let $u$ be jointly measurable, and for almost every $\theta$ let $u_\theta$ be continuous at almost every point for the law of $G$. Let $M_N/N\to\alpha\ge0$. In each of the following two cases the free energy per spin converges in $L^1$ and in mean to the same variational value as for Gaussian patterns in Theorem~\ref{thm:pp:random-limit}.
 \begin{enumerate}
-\item The function $u$ is bounded, and $\mu$ has a finite third absolute moment.
-\item There are an integrable function $k$ and a constant $L$ with $|u_\theta(y)|\le k(\theta)+L|y|$ for almost every $\theta$ and all $y$, and $\mathbb E\,e^{t|x|}<\infty$ for the law $\mu$ and one $t>0$.
+\item The function $u$ is bounded, and the third absolute moments of the laws $\mu_{N,i}$ are bounded.
+\item There are an integrable function $k$ and a constant $L$ with $|u_\theta(y)|\le k(\theta)+L|y|$ for almost every $\theta$ and all $y$, and for one $t>0$ the integrals $\int e^{t|x|}\,d\mu_{N,i}(x)$ are bounded.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
@@ -6922,7 +6924,7 @@ Let $f$ be measurable with $f\ge0$ on $C$, let $\alpha\ge0$ and $a>\mathscr P_f(
 \[
  \mathbb P\big(|\Sigma_N|\ge e^{aN}\big)\le A\,e^{-N/A}.
 \]
-\item The same holds for patterns with independent entries of a law with mean $0$, variance $1$ and a finite third absolute moment, if $f$ is also continuous at almost every point.
+\item The same holds for patterns with independent entries with mean $0$, variance $1$ and bounded third absolute moments, whose laws may depend on the site, if $f$ is also continuous at almost every point.
 \item If $|f(x)|\le K(1+|x|)$, the patterns are Gaussian and $M_N\ge\alpha N$ for large $N$, then $\mathbb P(|\Sigma_N|\ge e^{aN})\to0$.
 \end{enumerate}
 \end{theorem}
@@ -6988,7 +6990,7 @@ Let $C$ be a Borel set with $m=\mathbb E\,G\mathbf 1_C(G)\ne0$, and let $\gamma=
 \[
  \mathbb P(\Sigma_N\ne\emptyset)\le A\,e^{-N/A}.
 \]
-If the boundary of $C$ is a null set, then the same $\alpha$ is possible for all patterns with independent entries of mean $0$, variance $1$ and a finite third absolute moment, with $A$ depending on their law; for example for random signs.
+If the boundary of $C$ is a null set, then the same $\alpha$ is possible for all patterns with independent entries of mean $0$, variance $1$ and bounded third absolute moments, with $A$ depending on their laws; for example for random signs.
 
 In particular this holds for $C=[\tau,\infty)$ with any $\tau$, and for $\tau=0$ there is such an $\alpha<1$.
 \end{theorem}
@@ -7043,7 +7045,7 @@ Let $C$ be a Borel set, $\alpha,r\ge0$, $q=\mathbb E\tanh^2(\sqrt rG)$ and $P(z)
 \[
  \mathbb E\log\big(2\cosh(\sqrt rG)\big)-\tfrac12r(1-q)+\alpha\,\mathbb E\log P(G)<0 .
 \]
-Then there is $A>0$ with $\mathbb P(\Sigma_N\ne\emptyset)\le Ae^{-N/A}$ for all $N$ and all $M\ge\alpha N$ Gaussian patterns. If the boundary of $C$ is a null set, the same holds for patterns with independent entries of a law with mean $0$, variance $1$ and a finite third absolute moment, with $A$ depending on the law. In particular it holds for the half-spaces $C=[\kappa,\infty)$.
+Then there is $A>0$ with $\mathbb P(\Sigma_N\ne\emptyset)\le Ae^{-N/A}$ for all $N$ and all $M\ge\alpha N$ Gaussian patterns. If the boundary of $C$ is a null set, the same holds for patterns with independent entries with mean $0$, variance $1$ and bounded third absolute moments, whose laws may depend on the site. Here $A$ depends on the laws. In particular it holds for the half-spaces $C=[\kappa,\infty)$.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -7180,7 +7182,7 @@ The second derivatives of the two functions are $4b^2w(1-w)$ with $w=e^{-2bz}/(1
   \uses{lem:pp:hard-constraint, lem:pp:three-values, lem:pp:two-averages}
 \litsource{No source found for this form; compare, for $\kappa=0$, Altschuler and Tikhomirov,
 arXiv:2401.15092, Theorem~2, and Huang, arXiv:2404.18902, Theorem~1.2, which is conditional}
-Let $(\kappa,\alpha)$ be one of the pairs $(0,\,0.8331)$, $(0.05,\,0.7812)$ and $(-0.45,\,1.5578)$. Let the patterns have independent entries of a law with mean $0$, variance $1$ and a finite third absolute moment, for example Gaussian entries or random signs. Then there is $A>0$, which depends only on the law and on the pair, such that for all $N$ and all $M\ge\alpha N$
+Let $(\kappa,\alpha)$ be one of the pairs $(0,\,0.8331)$, $(0.05,\,0.7812)$ and $(-0.45,\,1.5578)$. Let the patterns have independent entries with mean $0$, variance $1$ and bounded third absolute moments, whose laws may depend on the site, for example Gaussian entries or random signs. Then there is $A>0$, which depends only on the laws and on the pair, such that for all $N$ and all $M\ge\alpha N$
 \[
  \mathbb P\big(\text{there is }\sigma\in\{-1,1\}^N\text{ with }x_a\cdot\sigma\ge\kappa\sqrt N\text{ for all }a\le M\big)\le A\,e^{-N/A}.
 \]
@@ -7220,7 +7222,7 @@ This remark lists the results that we found up to 24 December 2026. Several of t
 \begin{itemize}
 \item \emph{A formal proof of a numerical capacity bound.} There is related formal work. OpenAI (2026) published Lean proofs that the variational value for the Ising perceptron is finite and that the variational formula holds for the spherical perceptron with bounded continuous potentials. According to its description, that work contains no capacity bound. Shmalo's papers use no proof assistant, as far as we can see.
 \item \emph{A short certificate.} Huang's theorem needs that a function of two variables is nonpositive on the whole plane, and most of Shmalo's computation is devoted to this condition. Here one constant path is enough, and only a few one-dimensional Gaussian integrals are bounded. The price is that the bound is not sharp, and that nothing is proved about the lower bound.
-\item \emph{The law of the patterns.} Theorem~\ref{thm:pp:certified-capacity} needs a finite third absolute moment. Shmalo's Theorem~1.1 is stated for Gaussian and for subgaussian entries. This extension uses the universality of the variational bound and not a new idea about the capacity.
+\item \emph{The law of the patterns.} Theorem~\ref{thm:pp:certified-capacity} needs bounded third absolute moments. Shmalo's Theorem~1.1 is stated for Gaussian and for subgaussian entries. This extension uses the universality of the variational bound and not a new idea about the capacity.
 \end{itemize}
 In short, the contribution is a formally verified evaluation of a known type of variational bound. It is not a better value of the capacity.
 \end{remark}
@@ -8088,7 +8090,7 @@ In the source the first layer has the fraction $a$ of all units, and the couplin
   \leanok
   \uses{lem:pp:rbm-perceptron, thm:pp:pattern-exponential-moment, thm:pp:rbm-annealed}
 \litsource{No source found for this statement; Barra, Genovese and Guerra 2011, arXiv:1012.1261, treat Gaussian couplings}
-Let $\mu\ne0$ be a finite measure on a bounded interval. Let the couplings be $\beta N^{-1/2}x_{ai}$, where the $x_{ai}$ are independent with a common law with mean $0$, variance $1$ and $\mathbb E\,e^{\theta|x|}<\infty$ for one $\theta>0$. Let $M_N/N\to\alpha$ with $\alpha\ge0$. Then the free energy per visible unit converges in $L^1$ and in mean to the same limit $\mathscr P_f(\alpha)$ as for Gaussian couplings in Theorem~\ref{thm:pp:rbm-parisi}. In particular, for two layers of uniform signs the limit is $\alpha\beta^2/2$ if and only if $\alpha\beta^4\le1$.
+Let $\mu\ne0$ be a finite measure on a bounded interval. Let the couplings be $\beta N^{-1/2}x_{ai}$, where the $x_{ai}$ are independent with mean $0$, variance $1$ and $\sup\mathbb E\,e^{\theta|x_{ai}|}<\infty$ for one $\theta>0$. The law of $x_{ai}$ may depend on $i$ and $N$. Let $M_N/N\to\alpha$ with $\alpha\ge0$. Then the free energy per visible unit converges in $L^1$ and in mean to the same limit $\mathscr P_f(\alpha)$ as for Gaussian couplings in Theorem~\ref{thm:pp:rbm-parisi}. In particular, for two layers of uniform signs the limit is $\alpha\beta^2/2$ if and only if $\alpha\beta^4\le1$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -8105,7 +8107,7 @@ If $|t|\le B$ for $\mu$-almost every $t$, then the derivative of $K(y)=\log\int 
   \leanok
   \uses{lem:pp:rbm-perceptron, thm:pp:random-pattern-law, thm:pp:rbm-random-units}
 \litsource{No source found for this statement; Barra, Genovese and Guerra 2011, arXiv:1012.1261, treat Gaussian couplings}
-Let the couplings be $\beta N^{-1/2}x_{ai}$, where the $x_{ai}$ are independent with a common law with mean $0$, variance $1$ and $\mathbb E\,e^{t|x|}<\infty$ for one $t>0$. Let $M_N/N\to\alpha\ge0$, and let the hidden units have independent random types with the law $\nu$, which are independent of the couplings.
+Let the couplings be $\beta N^{-1/2}x_{ai}$, where the $x_{ai}$ are independent with mean $0$, variance $1$ and $\sup\mathbb E\,e^{t|x_{ai}|}<\infty$ for one $t>0$. The law of $x_{ai}$ may depend on $i$ and $N$. Let $M_N/N\to\alpha\ge0$, and let the hidden units have independent random types with the law $\nu$, which are independent of the couplings.
 \begin{enumerate}
 \item Let a unit of the type $\theta$ have a finite law $\mu_\theta\ne0$. For almost every $\theta$ let $\mu_\theta$ be a measure on $[-B,B]$, with $B$ independent of $\theta$. Let $f_\theta(y)=\log\int e^{\beta yt}\,d\mu_\theta(t)$ be jointly measurable, and let $\log\mu_\theta(\mathbb R)$ be integrable over $\theta$. Then the free energy per visible unit converges in $L^1$ and in mean to the variational value for the random functions $f_\theta$, as for Gaussian couplings in Theorem~\ref{thm:pp:rbm-random-units}.
 \item (Random biases.) Let the type be a real number $b$ with $\mathbb E|b|<\infty$, and let the unit have the law $e^{bt}\,d\mu(t)$ for a finite measure $\mu\ne0$ on $[-B,B]$. Then the same limit holds with $f_b(y)=\log\int e^{(b+\beta y)t}\,d\mu(t)$.
@@ -9384,7 +9386,7 @@ For finitely many functions apply the theorem in $X=\mathbb R^n$ with the linear
   \leanok
   \uses{thm:pp:pressure-differentiable, thm:pp:free-energy-almost-sure, thm:pp:gartner-ellis-test-functions, thm:pp:limit, thm:pp:pattern-universality}
 \litsource{Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.5, (13), for Ising spins and Gaussian patterns}
-Let $M_N\ge1$ and $M_N/N\to\alpha>0$. Let the patterns $x_1,\dots,x_{M_N}$ have independent entries with a law of variance $1$ and $\int e^{tx}\,d\mu(x)\le e^{ct^2/2}$ for all $t$, for example standard Gaussian entries or random signs. The patterns for different $N$ are on one probability space and may be dependent. For probability measures $\nu$ on $\mathbb R$ let
+Let $M_N\ge1$ and $M_N/N\to\alpha>0$. Let the patterns $x_1,\dots,x_{M_N}$ have independent entries of variance $1$ whose laws $\mu_{N,i}$ satisfy $\int e^{tx}\,d\mu_{N,i}(x)\le e^{ct^2/2}$ for all $t$, with one constant $c$, for example standard Gaussian entries or random signs. The patterns for different $N$ are on one probability space and may be dependent. For probability measures $\nu$ on $\mathbb R$ let
 \[
  I(\nu)=\sup_{g\in C_b(\mathbb R)}\Big(\int g\,d\nu-\frac{\mathscr P_g(\alpha)}\alpha\Big)\in[0,\infty].
 \]
@@ -9397,7 +9399,7 @@ The first statement holds for all laws of the patterns with independent rows for
 \end{theorem}
 \begin{proof}
   \leanok
-A linear combination $\sum_i\sigma_iy_i/\sqrt N$ of the entries satisfies the same bound for the exponential moments, so $\mathbb E\exp|x_1\cdot\sigma/\sqrt N|\le2e^{c/2}$. The mean of $\mu$ is $0$, so $\mathbb E\,p_N(g)\to\mathscr P_g(\alpha)$ by Theorem~\ref{thm:pp:pattern-universality}. Fix patterns in the event of Theorem~\ref{thm:pp:free-energy-almost-sure}, with $f(y)=|y|$ in part (2). By \eqref{eq:pp:field-moment},
+A linear combination $\sum_i\sigma_iy_i/\sqrt N$ of the entries satisfies the same bound for the exponential moments, so $\mathbb E\exp|x_1\cdot\sigma/\sqrt N|\le2e^{c/2}$. The means of the laws $\mu_{N,i}$ are $0$ and their third absolute moments are bounded, so $\mathbb E\,p_N(g)\to\mathscr P_g(\alpha)$ by Theorem~\ref{thm:pp:pattern-universality}. Fix patterns in the event of Theorem~\ref{thm:pp:free-energy-almost-sure}, with $f(y)=|y|$ in part (2). By \eqref{eq:pp:field-moment},
 \[
  \frac1{M_N}\log\mathbb E_\sigma e^{M_N\int g\,dL_N}=\frac N{M_N}\,p_N(g)\longrightarrow\frac{\mathscr P_g(\alpha)}\alpha .
 \]
@@ -9881,7 +9883,7 @@ So Theorem~\ref{thm:pp:factor-replacement-rows}(3) with $R=1$, $\delta=\kappa'-\
   \uses{thm:pp:weight-comparison-general, thm:pp:pattern-universality, thm:pp:weight-value}
 \litsource{Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.7 and Proposition~8.6, for Gaussian patterns; no
 source found for general patterns}
-Let the entries of the patterns be independent with the law $\mu$, which has mean $0$, variance $1$ and a finite third absolute moment. Let $\mathbf 1_{[\tau,\infty)}\le w\le1$ be measurable, and continuous at almost every point for the law of $G$. Let $\alpha\ge0$, $M_N/N\to\alpha$ and $0\le\kappa<\log2$. Then
+Let the entries of the patterns be independent, where the entry $i$ has a law $\mu_{N,i}$ with mean $0$, variance $1$ and third absolute moment at most $m$, for all $N$ and $i$. Let $\mathbf 1_{[\tau,\infty)}\le w\le1$ be measurable, and continuous at almost every point for the law of $G$. Let $\alpha\ge0$, $M_N/N\to\alpha$ and $0\le\kappa<\log2$. Then
 \[
  \frac1N\log\max\big(e^{-\kappa N},Z_N(w)\big)\to\max\big(-\kappa,\mathscr P_w(\alpha)\big)\quad\text{in }L^1,
 \]
@@ -9911,7 +9913,7 @@ Let $n\to\infty$ and use $\mathscr P_{f_n}(\alpha)\to\mathscr P_w(\alpha)$ from 
   \uses{thm:pp:weight-limit-general, thm:pp:hard-count}
 \litsource{Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.7, for Gaussian patterns; compare Talagrand,
 Volume~II, Theorem~9.9.4, for random signs and small density}
-Let the entries of the patterns be independent with the law $\mu$, which has mean $0$, variance $1$ and a finite third absolute moment. Let $C\supseteq[\tau,\infty)$ be a Borel set with $\gamma(\partial C)=0$, let $\alpha\ge0$ and $M_N/N\to\alpha$. With the convention $\log0=0$,
+Let the entries of the patterns be independent, where the entry $i$ has a law $\mu_{N,i}$ with mean $0$, variance $1$ and third absolute moment at most $m$, for all $N$ and $i$. Let $C\supseteq[\tau,\infty)$ be a Borel set with $\gamma(\partial C)=0$, let $\alpha\ge0$ and $M_N/N\to\alpha$. With the convention $\log0=0$,
 \[
  \frac1N\log|\Sigma_N|\to\max\big(0,\log2+\mathscr P_C(\alpha)\big)\quad\text{in }L^1,
 \]
@@ -9933,7 +9935,7 @@ The function $\mathbf 1_C$ is continuous outside $\partial C$. So Theorem~\ref{t
   \uses{thm:pp:hard-count-general, thm:pp:hard-threshold, thm:pp:pattern-universality, thm:pp:weight-reflection}
 \litsource{Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.8, for Gaussian patterns; compare Nakajima and Sun,
 arXiv:2204.03469, Theorem~1.11}
-Let $\mu$ and $C$ be as in Theorem~\ref{thm:pp:hard-count-general}, or let $C\supseteq(-\infty,\tau]$ in the place of $C\supseteq[\tau,\infty)$, and let $\gamma(C)<1$. Let $\alpha_c$ be the density where $\mathscr P_C$ crosses $-\log2$, as in Theorem~\ref{thm:pp:hard-threshold}. It does not depend on $\mu$.
+Let the laws $\mu_{N,i}$ and the set $C$ be as in Theorem~\ref{thm:pp:hard-count-general}, or let $C\supseteq(-\infty,\tau]$ in the place of $C\supseteq[\tau,\infty)$, and let $\gamma(C)<1$. Let $\alpha_c$ be the density where $\mathscr P_C$ crosses $-\log2$, as in Theorem~\ref{thm:pp:hard-threshold}. It does not depend on the laws $\mu_{N,i}$.
 \begin{enumerate}
 \item If $M_N/N\to\alpha<\alpha_c$, then $\mathbb P(\Sigma_N\ne\emptyset)\to1$.
 \item If $\alpha>\alpha_c$, there is $A>0$ with $\mathbb P(\Sigma_N\ne\emptyset)\le Ae^{-N/A}$ for all $N$ and all $M\ge\alpha N$.
@@ -10301,7 +10303,7 @@ Proposition~6.2 of the paper has $f\in C_c^\infty$ and a function $a$ defined on
 \end{remark}
 
 \begin{remark}[General patterns]\label{rem:pp:general-patterns}
-Theorem~8.5 of the paper is about uniform signs. Theorem~\ref{thm:pp:pattern-universality} has every law of the entries with mean $0$, variance $1$ and a finite third absolute moment, and any $M_N$ with $M_N/N\to\alpha\ge0$. The paper bounds the third derivative of the free energy by a constant times $N^{-5/2}$ without the value of the constant; Theorem~\ref{thm:pp:smooth-energy-universality} gives it for a general smooth energy. The third moment is used in the replacement of the entries. We did not try to remove it by truncation.
+Theorem~8.5 of the paper is about uniform signs. Theorem~\ref{thm:pp:pattern-universality} has all laws of the entries with mean $0$, variance $1$ and bounded third absolute moments, which may differ from site to site, and any $M_N$ with $M_N/N\to\alpha\ge0$. The paper bounds the third derivative of the free energy by a constant times $N^{-5/2}$ without the value of the constant; Theorem~\ref{thm:pp:smooth-energy-universality} gives it for a general smooth energy. The third moment is used in the replacement of the entries. We did not try to remove it by truncation.
 \end{remark}
 
 \begin{remark}[Integrable activation functions]\label{rem:pp:integrable}
