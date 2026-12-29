@@ -99,4 +99,48 @@ theorem exists_pos_mulVec_eq_smul_tendsto_log [DecidableEq n] [Nonempty n]
   rw [sub_zero, one_mul, zero_add] at h3
   exact h3.congr' hsplit
 
+/-- **The middle of a long chain is distributed as the square of the Perron eigenvector.** For a
+symmetric matrix with positive entries, positive eigenvector `u` and a positive vector `x`, the
+averages against `(A ^ m *ᵥ x) ^ 2` tend to those against `u ^ 2`. -/
+theorem tendsto_sum_mul_sq_pow_mulVec_div [DecidableEq n] [Nonempty n] {A : Matrix n n ℝ}
+    (hA : ∀ i j, 0 < A i j) (hAs : Aᵀ = A) {r : ℝ} {u : n → ℝ} (hu : ∀ i, 0 < u i)
+    (hAu : A *ᵥ u = r • u) {x : n → ℝ} (hx : ∀ i, 0 < x i) (g : n → ℝ) :
+    Tendsto (fun m : ℕ ↦ (∑ i, g i * (A ^ m *ᵥ x) i ^ 2) / ∑ i, (A ^ m *ᵥ x) i ^ 2) atTop
+      (𝓝 ((∑ i, g i * u i ^ 2) / ∑ i, u i ^ 2)) := by
+  have hpos {a b : n → ℝ} (ha : ∀ i, 0 < a i) (hb : ∀ i, 0 < b i) : 0 < a ⬝ᵥ b :=
+    sum_pos (fun i _ ↦ mul_pos (ha i) (hb i)) univ_nonempty
+  have hr : 0 < r := by
+    obtain ⟨i⟩ := ‹Nonempty n›
+    have h := hpos (hA i) hu
+    rw [show A i ⬝ᵥ u = r * u i from congrFun hAu i] at h
+    exact pos_of_mul_pos_left h (hu i).le
+  have hprim : A.IsPrimitive := ⟨fun i j ↦ (hA i j).le, 1, one_pos, by simpa using hA⟩
+  have hleft : u ᵥ* A = r • u := by rw [← mulVec_transpose, hAs, hAu]
+  set c : ℝ := (u ⬝ᵥ u)⁻¹ * (u ⬝ᵥ x) with hc
+  have hc0 : 0 < c := mul_pos (inv_pos.2 (hpos hu hu)) (hpos hu hx)
+  have hlim (i : n) : Tendsto (fun m : ℕ ↦ (r ^ m)⁻¹ * (A ^ m *ᵥ x) i) atTop (𝓝 (c * u i)) := by
+    have h : ((u ⬝ᵥ u)⁻¹ • vecMulVec u u) *ᵥ x = c • u := by
+      rw [smul_mulVec, vecMulVec_mulVec, op_smul_eq_smul, smul_smul]
+    have := ((continuous_id.matrix_mulVec (continuous_const (y := x))).tendsto _).comp
+      (hprim.tendsto_inv_pow_smul_pow hu hAu hu hleft)
+    simp only [id_eq, h] at this
+    exact (tendsto_pi_nhds.1 this i).congr fun m ↦ by simp [smul_mulVec]
+  have hsum (g : n → ℝ) : Tendsto (fun m : ℕ ↦ ∑ i, g i * ((r ^ m)⁻¹ * (A ^ m *ᵥ x) i) ^ 2)
+      atTop (𝓝 (c ^ 2 * ∑ i, g i * u i ^ 2)) := by
+    rw [mul_sum]
+    refine tendsto_finsetSum _ fun i _ ↦ ?_
+    rw [show c ^ 2 * (g i * u i ^ 2) = g i * (c * u i) ^ 2 by ring]
+    exact ((hlim i).pow 2).const_mul _
+  have h1 : Tendsto (fun m : ℕ ↦ ∑ i, ((r ^ m)⁻¹ * (A ^ m *ᵥ x) i) ^ 2) atTop
+      (𝓝 (c ^ 2 * ∑ i, u i ^ 2)) := by
+    simpa using hsum fun _ ↦ 1
+  have h0 : c ^ 2 * ∑ i, u i ^ 2 ≠ 0 :=
+    (mul_pos (pow_pos hc0 2) (sum_pos (fun i _ ↦ pow_pos (hu i) 2) univ_nonempty)).ne'
+  have h := (hsum g).div h1 h0
+  rw [mul_div_mul_left _ _ (pow_ne_zero 2 hc0.ne')] at h
+  refine h.congr fun m ↦ ?_
+  have hm : ((r ^ m)⁻¹) ^ 2 ≠ 0 := pow_ne_zero 2 (inv_ne_zero (pow_pos hr m).ne')
+  simp only [Pi.div_apply, mul_pow, mul_left_comm (g _), ← mul_sum]
+  rw [mul_div_mul_left _ _ hm]
+
 end Matrix

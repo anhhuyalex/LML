@@ -497,4 +497,169 @@ theorem exists_sum_piFinset_exp_isingEnergy_eq [DecidableEq V] [DecidableRel G.A
     simp only [hXin, henergy, hS, exp_add]
     ring
 
+section Separated
+
+variable [DecidableEq V] [DecidableRel G.Adj] {h : V → ℝ} {J : Sym2 V → ℝ}
+
+/- The couplings inside `S`, and the fields of the model on `S` with plus boundary condition. -/
+local notation "J[" S "]" => (Set.indicator (SetLike.coe (Finset.sym2 S)) J)
+local notation "h[" S "]" =>
+  (Set.indicator (SetLike.coe S) fun i ↦ h i + ∑ k ∈ neighborFinset G i with k ∉ S, J s(i, k))
+
+omit [Fintype G.edgeSet] in
+/-- The boundary fields of the plus model are nonnegative in a ferromagnet. -/
+private lemma plusFields_nonneg (hh : ∀ v, 0 ≤ h v) (hJ : ∀ e ∈ G.edgeSet, 0 ≤ J e)
+    (S : Finset V) (v : V) : 0 ≤ h[S] v :=
+  Set.indicator_nonneg (fun i _ ↦ add_nonneg (hh i) (sum_nonneg fun k hk ↦
+    hJ _ ((G.mem_neighborFinset i k).1 (mem_filter.1 hk).1))) v
+
+omit [Fintype V] [DecidableEq V] [Fintype G.edgeSet] [DecidableRel G.Adj] in
+/-- The couplings inside `S` are nonnegative in a ferromagnet. -/
+private lemma inside_nonneg (hJ : ∀ e ∈ G.edgeSet, 0 ≤ J e) (S : Finset V) :
+    ∀ e ∈ G.edgeSet, 0 ≤ J[S] e := fun e he ↦ Set.indicator_apply_nonneg fun _ ↦ hJ e he
+
+omit [Fintype G.edgeSet] in
+/-- If no edge leaves `T` inside `S`, the plus model of `T` inside the plus model of `S` is the plus
+model of `T`. -/
+private lemma plus_plus_eq_of_separated {S T : Finset V} (hT : T ⊆ S)
+    (hTsep : ∀ v ∈ T, ∀ w ∈ S, G.Adj v w → w ∈ T) :
+    (fun i ↦ if i ∈ T then h[S] i + ∑ k ∈ G.neighborFinset i with k ∉ T, J[S] s(i, k) else 0) =
+        h[T] ∧ (fun e ↦ if e ∈ T.sym2 then J[S] e else 0) = J[T] := by
+  constructor
+  · funext i
+    by_cases hi : i ∈ T
+    swap
+    · rw [ite_eq_right hi, Set.indicator_of_notMem (mt mem_coe.1 hi)]
+    have h0 : ∑ k ∈ G.neighborFinset i with k ∉ T, J[S] s(i, k) = 0 := by
+      refine sum_eq_zero fun k hk ↦ Set.indicator_of_notMem (fun h ↦ ?_) _
+      obtain ⟨hk, hkT⟩ := mem_filter.1 hk
+      exact hkT (hTsep i hi k (mem_sym2_iff.1 (mem_coe.1 h) k (Sym2.mem_mk_right _ _))
+        ((G.mem_neighborFinset _ _).1 hk))
+    rw [ite_eq_left hi, h0, add_zero, Set.indicator_of_mem (mem_coe.2 (hT hi)),
+      Set.indicator_of_mem (mem_coe.2 hi)]
+    refine congrArg _ (sum_congr (filter_congr fun k hk ↦ ?_) fun _ _ ↦ rfl)
+    exact ⟨fun h hkT ↦ h (hT hkT), fun h hkS ↦
+      h (hTsep i hi k hkS ((G.mem_neighborFinset _ _).1 hk))⟩
+  · funext f
+    by_cases hf : f ∈ T.sym2
+    · rw [ite_eq_left hf, Set.indicator_of_mem (mem_coe.2 (sym2_mono hT hf)),
+        Set.indicator_of_mem (mem_coe.2 hf)]
+    · rw [ite_eq_right hf, Set.indicator_of_notMem (mt mem_coe.1 hf)]
+
+/-- The inequality of `integral_tilted_isingEnergy_mul_le` inside the plus model of `S`, for a part
+`T` that no edge leaves inside `S`. -/
+private lemma integral_plus_mul_le_of_separated (hh : ∀ v, 0 ≤ h v)
+    (hJ : ∀ e ∈ G.edgeSet, 0 ≤ J e) {S T : Finset V} (hT : T ⊆ S)
+    (hTsep : ∀ v ∈ T, ∀ w ∈ S, G.Adj v w → w ∈ T) {ψ : (V → ℤˣ) →* ℤˣ} (hψ : DependsOn ψ T)
+    {φ : (V → ℤˣ) → ℝ} (hφ : DependsOn φ (↑T)ᶜ) (hφ0 : ∀ x, 0 ≤ φ x) :
+    ∫ x, ((ψ x : ℤ) : ℝ) * φ x ∂Measure.count.tilted (G.isingEnergy h[S] J[S]) ≤
+      (∫ x, ((ψ x : ℤ) : ℝ) ∂Measure.count.tilted (G.isingEnergy h[T] J[T])) *
+        ∫ x, φ x ∂Measure.count.tilted (G.isingEnergy h[S] J[S]) := by
+  have := G.integral_tilted_isingEnergy_mul_le T (G.plusFields_nonneg hh hJ S)
+    (G.inside_nonneg hJ S) hψ hφ hφ0
+  rwa [(G.plus_plus_eq_of_separated hT hTsep).1, (G.plus_plus_eq_of_separated hT hTsep).2] at this
+
+/-- **Correlations in the plus model increase with the region**, for a part that no edge leaves
+inside the larger region. -/
+private lemma integral_plus_le_of_separated (hh : ∀ v, 0 ≤ h v) (hJ : ∀ e ∈ G.edgeSet, 0 ≤ J e)
+    {S T : Finset V} (hT : T ⊆ S) (hTsep : ∀ v ∈ T, ∀ w ∈ S, G.Adj v w → w ∈ T)
+    (ψ : (V → ℤˣ) →* ℤˣ) :
+    ∫ x, ((ψ x : ℤ) : ℝ) ∂Measure.count.tilted (G.isingEnergy h[T] J[T]) ≤
+      ∫ x, ((ψ x : ℤ) : ℝ) ∂Measure.count.tilted (G.isingEnergy h[S] J[S]) := by
+  refine (le_abs_self _).trans (abs_integral_tilted_isingEnergy_le le_rfl (fun v ↦ ?_)
+    (G.inside_nonneg hJ S) (fun f hf ↦ ?_) ψ)
+  · rw [abs_of_nonneg (G.plusFields_nonneg hh hJ T v), ← (G.plus_plus_eq_of_separated hT hTsep).1]
+    dsimp only
+    split_ifs with hv
+    · refine add_le_of_le_of_nonpos le_rfl (sum_nonpos fun k hk ↦
+        le_of_eq (Set.indicator_of_notMem (fun h ↦ ?_) _))
+      obtain ⟨hk, hkT⟩ := mem_filter.1 hk
+      exact hkT (hTsep v hv k (mem_sym2_iff.1 (mem_coe.1 h) k (Sym2.mem_mk_right _ _))
+        ((G.mem_neighborFinset _ _).1 hk))
+    · exact G.plusFields_nonneg hh hJ S v
+  · rw [abs_of_nonneg (G.inside_nonneg hJ T f hf)]
+    by_cases hfT : f ∈ T.sym2
+    · rw [Set.indicator_of_mem (mem_coe.2 hfT),
+        Set.indicator_of_mem (mem_coe.2 (sym2_mono hT hfT))]
+    · rw [Set.indicator_of_notMem (mt mem_coe.1 hfT)]
+      exact G.inside_nonneg hJ S f hf
+
+/-- Fixing the spins outside `S` to plus increases the correlation functions of the spins in `S`. -/
+theorem integral_tilted_isingEnergy_le_plus (hh : ∀ v, 0 ≤ h v) (hJ : ∀ e ∈ G.edgeSet, 0 ≤ J e)
+    (S : Finset V) {ψ : (V → ℤˣ) →* ℤˣ} (hψ : DependsOn ψ S) :
+    ∫ x, ((ψ x : ℤ) : ℝ) ∂Measure.count.tilted (G.isingEnergy h J) ≤
+      ∫ x, ((ψ x : ℤ) : ℝ) ∂Measure.count.tilted (G.isingEnergy h[S] J[S]) := by
+  have := G.integral_tilted_isingEnergy_mul_le S hh hJ hψ (φ := fun _ ↦ 1) (fun _ _ _ ↦ rfl)
+    (fun _ ↦ zero_le_one)
+  have hfield : (fun i ↦ if i ∈ S then
+      h i + ∑ k ∈ G.neighborFinset i with k ∉ S, J s(i, k) else 0) = h[S] := by
+    funext i
+    simp only [Set.indicator_apply, mem_coe]
+  have hcoup : (fun f ↦ if f ∈ S.sym2 then J f else 0) = J[S] := by
+    funext f
+    simp only [Set.indicator_apply, mem_coe]
+  rw [hfield, hcoup] at this
+  have hprob : IsProbabilityMeasure (Measure.count.tilted (G.isingEnergy h J)) :=
+    isProbabilityMeasure_tilted Integrable.of_finite
+  simpa only [mul_one, integral_const, probReal_univ, smul_eq_mul] using this
+
+/-- **The correlation of two separated regions.** In a ferromagnet with nonnegative fields, let `A`
+and `B` be disjoint sets of sites without edges between them. Then the correlation of `a ∈ A` and
+`b ∈ B` is at most the product of the magnetizations of `A` and of `B` with plus boundary
+condition. (R. B. Griffiths, *Correlations in Ising ferromagnets*, J. Math. Phys. 8 (1967).) -/
+theorem integral_spin_mul_spin_le_mul_plus (hh : ∀ v, 0 ≤ h v) (hJ : ∀ e ∈ G.edgeSet, 0 ≤ J e)
+    {A B : Finset V} (hAB : Disjoint A B) (hadj : ∀ v ∈ A, ∀ w ∈ B, ¬G.Adj v w)
+    {a b : V} (ha : a ∈ A) (hb : b ∈ B) :
+    ∫ x, (((x a : ℤˣ) : ℤ) : ℝ) * (((x b : ℤˣ) : ℤ) : ℝ)
+        ∂Measure.count.tilted (G.isingEnergy h J) ≤
+      (∫ x, (((x a : ℤˣ) : ℤ) : ℝ) ∂Measure.count.tilted (G.isingEnergy h[A] J[A])) *
+        ∫ x, (((x b : ℤˣ) : ℤ) : ℝ) ∂Measure.count.tilted (G.isingEnergy h[B] J[B]) := by
+  set S := A ∪ B with hS
+  have hAsep : ∀ v ∈ A, ∀ w ∈ S, G.Adj v w → w ∈ A := fun v hv w hw h ↦
+    (mem_union.1 hw).resolve_right fun hwB ↦ hadj v hv w hwB h
+  have hBsep : ∀ v ∈ B, ∀ w ∈ S, G.Adj v w → w ∈ B := fun v hv w hw h ↦
+    (mem_union.1 hw).resolve_left fun hwA ↦ hadj w hwA v hv h.symm
+  have hbA : b ∉ A := fun h ↦ Finset.disjoint_left.1 hAB h hb
+  have hprob : IsProbabilityMeasure (Measure.count.tilted (G.isingEnergy h[S] J[S])) :=
+    isProbabilityMeasure_tilted Integrable.of_finite
+  have h1 := G.integral_tilted_isingEnergy_le_plus hh hJ S
+    (ψ := Pi.evalMonoidHom (fun _ ↦ ℤˣ) a * Pi.evalMonoidHom (fun _ ↦ ℤˣ) b)
+    (fun x y h ↦ by simp [h a (mem_union_left _ ha), h b (mem_union_right _ hb)])
+  have h2 := G.integral_plus_mul_le_of_separated hh hJ (S := S) subset_union_left hAsep
+    (ψ := Pi.evalMonoidHom (fun _ ↦ ℤˣ) a) (fun x y h ↦ h a ha)
+    (φ := fun x ↦ 1 + (((x b : ℤˣ) : ℤ) : ℝ))
+    (fun x y h ↦ congrArg (fun z : ℤˣ ↦ 1 + (((z : ℤ)) : ℝ)) (h b hbA))
+    (fun x ↦ by rcases Int.units_eq_one_or (x b) with h | h <;> simp [h])
+  have h3 := G.integral_plus_mul_le_of_separated hh hJ (S := S) subset_union_right hBsep
+    (ψ := Pi.evalMonoidHom (fun _ ↦ ℤˣ) b) (fun x y h ↦ h b hb) (φ := fun _ ↦ 1)
+    (fun _ _ _ ↦ rfl) (fun _ ↦ zero_le_one)
+  have h4 := G.integral_plus_le_of_separated hh hJ (S := S) subset_union_left hAsep
+    (Pi.evalMonoidHom (fun _ ↦ ℤˣ) a)
+  have hmA : 0 ≤ ∫ x, (((x a : ℤˣ) : ℤ) : ℝ) ∂Measure.count.tilted
+      (G.isingEnergy h[A] J[A]) :=
+    (abs_nonneg _).trans (abs_integral_tilted_isingEnergy_le (G := G) (G' := G) le_rfl
+      (h' := h[A]) (J' := J[A])
+      (fun v ↦ (abs_of_nonneg (G.plusFields_nonneg hh hJ A v)).le) (G.inside_nonneg hJ A)
+      (fun f hf ↦ (abs_of_nonneg (G.inside_nonneg hJ A f hf)).le)
+      (Pi.evalMonoidHom (fun _ ↦ ℤˣ) a))
+  have e₁ : ∫ x, (((x a : ℤˣ) : ℤ) : ℝ) * (1 + (((x b : ℤˣ) : ℤ) : ℝ))
+        ∂Measure.count.tilted (G.isingEnergy h[S] J[S]) =
+      (∫ x, (((x a : ℤˣ) : ℤ) : ℝ) ∂Measure.count.tilted (G.isingEnergy h[S] J[S])) +
+        ∫ x, (((x a : ℤˣ) : ℤ) : ℝ) * (((x b : ℤˣ) : ℤ) : ℝ)
+          ∂Measure.count.tilted (G.isingEnergy h[S] J[S]) := by
+    rw [← integral_add Integrable.of_finite Integrable.of_finite]
+    exact integral_congr_ae (.of_forall fun x ↦ by ring)
+  have e₂ : ∫ x, (1 + (((x b : ℤˣ) : ℤ) : ℝ))
+        ∂Measure.count.tilted (G.isingEnergy h[S] J[S]) =
+      1 + ∫ x, (((x b : ℤˣ) : ℤ) : ℝ) ∂Measure.count.tilted (G.isingEnergy h[S] J[S]) := by
+    rw [integral_add Integrable.of_finite Integrable.of_finite, integral_const, probReal_univ,
+      one_smul]
+  simp only [Pi.evalMonoidHom_apply, mul_apply, Units.val_mul, Int.cast_mul] at h1 h2 h3 h4
+  rw [e₁, e₂] at h2
+  simp only [mul_one, integral_const, probReal_univ, smul_eq_mul] at h3
+  refine h1.trans (le_trans ?_ (mul_le_mul_of_nonneg_left h3 hmA))
+  linarith
+
+end Separated
+
 end SimpleGraph

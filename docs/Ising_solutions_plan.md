@@ -797,6 +797,21 @@ Searched with Octo (`repo:anhhuyalex/LML`, Mathlib), LeanExplore (Tau Ceti, Math
   `⟨σ₀⟩₊²` of the infinite-volume plus state (step 6c of the Atlas plan). Two facts are needed: the
   cylinder correlations converge to the free infinite-volume correlations as the width grows, and these
   tend to `⟨σ₀⟩₊²` as the distance grows.
+- [x] The lower half, `(1 - sinh⁻⁴ 2β) ^ (1/4) ≤ ⟨σ₀⟩₊²` for `β > ½ log (1 + √2)`, by Griffiths' inequalities for two
+  disjoint regions (`IsingYang.lean`, `TauCeti.rpow_le_sq_integral_spin_isPlusState`, 29 December).
+- [ ] The upper half `⟨σ₀⟩₊² ≤ (1 - sinh⁻⁴ 2β) ^ (1/4)`. It needs the free and plus states to have the same pair correlations
+  at large distance. Route: planar random-cluster duality in boxes (free and wired are dual), exponential decay of the
+  dual model below the critical point (sharpness, `TauCeti.isingCriticalBeta_two_eq`), then circuits in annuli. Neither
+  LML nor Tau Ceti nor Mathlib has the Burton–Keane uniqueness argument.
+- To generalise (searches of 29 December with Octo and LeanExplore found no duplicate of the new lemmas):
+  - [ ] Unequal couplings `K₁ ≠ K₂`: the transfer-matrix side allows them already; the lower bound needs a plus state and a
+    critical line for anisotropic lattice couplings. Kept isotropic: `IsPlusState` takes one `β`.
+  - [ ] The identification of a box inside a finite graph with the lattice box (`integral_spin_plus_eq_lattice_box`) holds
+    for every `d`; make it public when a second caller appears.
+  - [ ] The cylinder graph is given by its set of bonds; it is the box product of a cycle and a path. Restate with
+    `SimpleGraph.boxProd` if a second user of the cylinder appears, or in higher dimension (torus × path).
+  - [ ] `IsingEnergy.lean` has `SimpleGraph.integral_spin_mul_spin_le_mul_plus` for two spins; the same proof should give
+    two correlation functions supported in the two regions.
 - Kept: `K₁, K₂ > 0`. The width limit uses the finite-width determinant, proved with `tanh K₂ ≠ 0`; the
   cases `K₁ = 0` or `K₂ = 0` are one-dimensional.
 - [ ] `IsingRowTransfer.lean` has about 950 lines; split the traceless-part lemmas when next extended.

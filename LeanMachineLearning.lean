@@ -1679,6 +1679,7 @@ public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Isin
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniqueness
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniquenessField
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingWidthLimit
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingYang
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingVirialSeries
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.KramersWannier
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.LeeYang

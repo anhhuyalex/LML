@@ -779,6 +779,27 @@ $\sigma \in \{-1, 1\}^\iota$.
   $\exp\big(-\sum_k k f_k^2\big)$ with $f_k = (\alpha_2^k - \alpha_1^k)/(2k)$.
 \end{proof}
 
+\begin{theorem}[Yang's value bounds the spontaneous magnetization from below]
+  \label{thm:ising_yang_lower_bound}
+  \lean{TauCeti.rpow_le_sq_integral_spin_isPlusState,
+    SimpleGraph.integral_spin_mul_spin_le_mul_plus}
+  \leanok
+  \uses{thm:ising_yang_row, thm:ising_row_width_limit}
+  Let $\mu$ be the plus state of the Ising model on $\mathbb{Z}^2$ without field at
+  $\beta > \tfrac12 \log(1 + \sqrt 2)$. Then
+  \[ \big(1 - \sinh^{-4} 2\beta\big)^{1/4} \le \langle \sigma_0 \rangle_\mu^2 . \]
+  The value on the left is Yang's (1952). The inequality from two disjoint regions is
+  R.~B.~Griffiths' (1967).
+\end{theorem}
+\begin{proof}\leanok
+  Take two spins of the middle row of a finite cylinder at distance $N \ge 2r + 2$. The boxes of
+  side $2r + 1$ around them are disjoint and joined by no bond. In a ferromagnet Griffiths'
+  inequalities give $\langle \sigma_a \sigma_b \rangle \le
+  \langle \sigma_a \rangle^+_A \langle \sigma_b \rangle^+_B$ for two such regions $A \ni a$ and
+  $B \ni b$, so the correlation is at most the square of the plus magnetization of the box. Let the
+  height of the cylinder tend to infinity, then its width, then $N$, then $r$.
+\end{proof}
+
 \begin{lemma}[The angular integral]
   \label{lem:ising_integral_log_sub_cos}
   \lean{Real.ae_sub_mul_cos_ne_zero, Real.integral_log_sub_mul_cos}

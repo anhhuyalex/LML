@@ -16337,3 +16337,5 @@ Matrix.map_of_dotProduct_majorana_eq_of_mode_annihilate
 Ising.exists_row_correlation_eq_det_momentum
 Ising.tendsto_row_correlation
 Ising.tendsto_det_mcCoyWu_symbol
+TauCeti.rpow_le_sq_integral_spin_isPlusState
+SimpleGraph.integral_spin_mul_spin_le_mul_plus
