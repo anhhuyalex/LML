@@ -727,10 +727,12 @@ theorem exists_annihilators_pairState {z : ℂ} (hz : IsPrimitiveRoot z (2 * (q 
     rw [mul_pow, mul_pow, div_pow, inv_pow, hzq p] at h
     field_simp at h
     exact hc p (by linear_combination -h)
-  have hind := ((linearIndependent_planeWave hz).comp k hkinj).sum_elim_smul_swap hdet
+  have hwave := (linearIndependent_planeWave hz).comp k hkinj
+  have hind := (linearIndependent_inl_union_inr' hwave hwave).sum_elim_smul_add_smul
+    (a := α) (b := β) (c := β) (d := α) fun i ↦ by simpa only [sq] using hdet i
   refine ⟨l ∘ e.symm, ?_, fun i ↦ ?_⟩
   · convert hind.comp (Sum.map e.symm e.symm) (e.symm.injective.sumMap e.symm.injective) using 1
-    exact funext fun i ↦ by rcases i with i | i <;> rfl
+    exact funext fun i ↦ by rcases i with i | i <;> simp [hl]
   change (C† (l (e.symm i)).1 + (C† (l (e.symm i)).2)ᵀ) *ᵥ Ψ[z] c = 0
   rcases e.symm i with p | p
   · have h := annihilator_reflected_momentum hz c p

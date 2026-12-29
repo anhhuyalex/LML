@@ -16328,5 +16328,5 @@ Matrix.dotProduct_prod_fermionBond_mulVec
 Matrix.fermionPairState_annihilator
 Matrix.fermion_wick_det
 Ising.exists_annihilators_pairState
-LinearIndependent.sum_elim_smul_swap
+LinearIndependent.sum_elim_smul_add_smul
 Matrix.fermionPairState_annihilator_right

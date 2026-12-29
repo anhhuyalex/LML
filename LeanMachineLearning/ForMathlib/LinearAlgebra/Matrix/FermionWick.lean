@@ -41,29 +41,32 @@ public section
 
 open Finset
 
-/-- A linearly independent family, taken with the coefficients `(α, β)` and with the swapped
-coefficients `(β, α)`, stays linearly independent when `α ² ≠ β ²`. -/
-theorem LinearIndependent.sum_elim_smul_swap {R M κ : Type*} [Field R] [AddCommGroup M]
-    [Module R M] [Finite κ] {w : κ → M} (hw : LinearIndependent R w) {α β : κ → R}
-    (h : ∀ k, α k ^ 2 ≠ β k ^ 2) :
-    LinearIndependent R (Sum.elim (fun k ↦ (α k • w k, β k • w k))
-      fun k ↦ (β k • w k, α k • w k)) := by
+/-- **A family of `2 × 2` changes of basis keeps a family linearly independent**: if `x` and `y`
+are jointly independent and `a k * d k ≠ b k * c k`, then the vectors `a k • x k + b k • y k` and
+`c k • x k + d k • y k` are jointly independent. -/
+theorem LinearIndependent.sum_elim_smul_add_smul {R M κ : Type*} [CommRing R] [IsDomain R]
+    [AddCommGroup M] [Module R M] [Finite κ] {x y : κ → M}
+    (h : LinearIndependent R (Sum.elim x y)) {a b c d : κ → R}
+    (hdet : ∀ k, a k * d k ≠ b k * c k) :
+    LinearIndependent R (Sum.elim (fun k ↦ a k • x k + b k • y k)
+      fun k ↦ c k • x k + d k • y k) := by
   cases nonempty_fintype κ
   refine Fintype.linearIndependent_iff.2 fun g hg ↦ ?_
-  rw [Fintype.sum_sum_type] at hg
-  simp only [Sum.elim_inl, Sum.elim_inr, Prod.smul_mk, smul_smul] at hg
-  have h1 := congrArg Prod.fst hg
-  have h2 := congrArg Prod.snd hg
-  simp only [Prod.fst_add, Prod.fst_sum, Prod.fst_zero, ← sum_add_distrib, ← add_smul] at h1
-  simp only [Prod.snd_add, Prod.snd_sum, Prod.snd_zero, ← sum_add_distrib, ← add_smul] at h2
+  have h0 := Fintype.linearIndependent_iff.1 h
+    (Sum.elim (fun k ↦ g (.inl k) * a k + g (.inr k) * c k)
+      fun k ↦ g (.inl k) * b k + g (.inr k) * d k) (by
+    rw [← hg]
+    simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, smul_add, smul_smul, add_smul,
+      sum_add_distrib]
+    abel)
   have key (k : κ) : g (.inl k) = 0 ∧ g (.inr k) = 0 := by
-    have e1 := Fintype.linearIndependent_iff.1 hw _ h1 k
-    have e2 := Fintype.linearIndependent_iff.1 hw _ h2 k
-    have hd : α k ^ 2 - β k ^ 2 ≠ 0 := sub_ne_zero.2 (h k)
-    exact ⟨(mul_eq_zero.1 (show g (.inl k) * (α k ^ 2 - β k ^ 2) = 0 by
-        linear_combination α k * e1 - β k * e2)).resolve_right hd,
-      (mul_eq_zero.1 (show g (.inr k) * (α k ^ 2 - β k ^ 2) = 0 by
-        linear_combination α k * e2 - β k * e1)).resolve_right hd⟩
+    have e1 : g (.inl k) * a k + g (.inr k) * c k = 0 := h0 (.inl k)
+    have e2 : g (.inl k) * b k + g (.inr k) * d k = 0 := h0 (.inr k)
+    have hd : a k * d k - b k * c k ≠ 0 := sub_ne_zero.2 (hdet k)
+    exact ⟨(mul_eq_zero.1 (show g (.inl k) * (a k * d k - b k * c k) = 0 by
+        linear_combination d k * e1 - c k * e2)).resolve_right hd,
+      (mul_eq_zero.1 (show g (.inr k) * (a k * d k - b k * c k) = 0 by
+        linear_combination a k * e2 - b k * e1)).resolve_right hd⟩
   rintro (k | k)
   exacts [(key k).1, (key k).2]
 

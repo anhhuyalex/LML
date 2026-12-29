@@ -750,4 +750,20 @@ declarations was found.
 - [ ] Generalize: `SimpleGraph.clusterWeight` needs a group only for translation invariance; a vertex
   transitive locally finite graph would do.
 - [ ] Publish `subst_injective_of_ne_zero` (`InversionTranscendence.lean`) if a second caller appears.
+- [x] Generalized `LinearIndependent.sum_elim_smul_swap` to any invertible `2 × 2` change of basis per
+  index, over a domain (`LinearIndependent.sum_elim_smul_add_smul`).
+- [x] `PerronGrowth.lean` now uses Tau Ceti's `Matrix.IsPrimitive.tendsto_inv_pow_smul_pow` in place of
+  two private comparison lemmas. Tau Ceti's `PerronFrobenius/Growth.lean` gives only the upper and lower
+  exponential growth of the entry sums, so the limit for any positive vector is not a duplicate.
+- [ ] Generalize the growth lemma from positive to primitive matrices once Tau Ceti has a positive
+  eigenvector for them; the convergence theorem used already holds for primitive matrices.
+- [ ] Generalize: `Matrix.dotProduct_symmetric_pow_mulVec` with
+  `Matrix.exists_pos_mulVec_eq_smul_tendsto_log` holds for any finite set of layer states, also for the
+  layers of a 3D model. State it as one theorem when a 3D caller exists.
+- [ ] `linearIndependent_planeWave` (`IsingCylinder.lean`, private) is close to Mathlib's
+  `AddChar.linearIndependent`; try to derive it.
+- [ ] `momentum_vector_sq_add_sq_ne_zero` (private) is an instance of: an invertible real matrix keeps
+  the sum of the squares of a nonzero real vector nonzero over `ℂ`.
+- [ ] `Matrix.sum_symmDiff_mul_div_eq_det` takes a real state with complex annihilators; any field
+  embedding in place of `ℝ → ℂ` would do.
 

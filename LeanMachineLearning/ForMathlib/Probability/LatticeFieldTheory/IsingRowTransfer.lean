@@ -71,9 +71,9 @@ private lemma exists_real_eigenvector {n : Type*} [Fintype n] {M : Matrix n n �
     {v : n → ℂ} (h : M.map Complex.ofReal *ᵥ v = (μ : ℂ) • v) {i : n} (hi : v i ≠ 0) :
     ∃ x : n → ℝ, x i ≠ 0 ∧ M *ᵥ x = μ • x := by
   have key (f : ℂ →ₗ[ℝ] ℝ) : M *ᵥ (f ∘ v) = μ • (f ∘ v) := by
+    rw [mulVec_linearMap_comp, Complex.coe_algebraMap, h]
     funext j
-    have hj := congrArg f (congrFun h j)
-    simpa [mulVec, dotProduct, map_sum, ← Complex.real_smul] using hj
+    exact (congrArg f Complex.real_smul.symm).trans (map_smul f μ (v j))
   by_cases hre : (v i).re = 0
   · exact ⟨Complex.imLm ∘ v, fun him ↦ hi (Complex.ext hre him), key _⟩
   · exact ⟨Complex.reLm ∘ v, hre, key _⟩
