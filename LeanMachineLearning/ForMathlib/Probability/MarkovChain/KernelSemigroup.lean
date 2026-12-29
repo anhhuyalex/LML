@@ -37,6 +37,8 @@ Poincaré inequality for the generator of this semigroup.
 
 ## Main results
 
+* `ProbabilityTheory.Kernel.toLp_mem_graph_generator_lpSemigroup`: a criterion for a function to be
+  in the domain of the generator.
 * `ProbabilityTheory.Kernel.variance_integral_le_exp_iff`: the Poincaré inequality is equivalent to
   exponential decay of the variance.
 * `ProbabilityTheory.Kernel.isFormalAdjoint_generator_lpSemigroup`: the generator is symmetric if
@@ -115,6 +117,32 @@ theorem lpSemigroup_apply (t : ℝ≥0) :
 theorem coeFn_lpSemigroup (t : ℝ≥0) (f : Lp E p μ) :
     lpSemigroup hp hinv hadd hcont t f =ᵐ[μ] fun x => ∫ y, f y ∂κ t x :=
   coeFn_lpOperator (hinv t).def f
+
+/-- **Functions in the domain of the generator.** If the difference quotients
+`t⁻¹ (∫ f dκ t (x) - f x)` converge to `g x` as `t → 0⁺` for almost every `x`, and are bounded by a
+fixed function of `L^p(μ)` for small `t`, then `f` is in the domain of the generator of the
+semigroup on `L^p(μ)`, and its image is `g`. -/
+theorem toLp_mem_graph_generator_lpSemigroup {f g : α → E} (hf : MemLp f p μ) (hg : MemLp g p μ)
+    {M : α → ℝ≥0∞} (hM : MemLp M p μ)
+    (hle : ∀ᶠ t : ℝ≥0 in 𝓝[>] 0, ∀ᵐ x ∂μ, ‖(t : ℝ)⁻¹ • (∫ y, f y ∂κ t x - f x)‖ₑ ≤ M x)
+    (hlim : ∀ᵐ x ∂μ, Tendsto (fun t : ℝ≥0 => (t : ℝ)⁻¹ • (∫ y, f y ∂κ t x - f x)) (𝓝[>] 0)
+      (𝓝 (g x))) :
+    (hf.toLp f, hg.toLp g) ∈ (lpSemigroup hp hinv hadd hcont).generator.graph := by
+  have hmem (t : ℝ≥0) : MemLp (fun x => (t : ℝ)⁻¹ • (∫ y, f y ∂κ t x - f x)) p μ :=
+    ((memLp_integral_of_comp_eq (hinv t).def Fact.out hf).sub hf).const_smul _
+  rw [StronglyContinuousSemigroup.mem_graph_generator_iff_tendsto, ← NNReal.coe_zero,
+    ← NNReal.map_coe_nhdsGT]
+  rw [tendsto_map'_iff, tendsto_iff_edist_tendsto_0]
+  refine (TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto_of_eNorm_le hp
+    (.of_forall fun t => (hmem t).aestronglyMeasurable) hM hle hlim).congr fun t => ?_
+  rw [Lp.edist_def]
+  refine eLpNorm_congr_ae ?_
+  filter_upwards [Lp.coeFn_smul (t : ℝ)⁻¹ (lpOperator (hinv t).def (hf.toLp f) - hf.toLp f),
+    Lp.coeFn_sub (lpOperator (hinv t).def (hf.toLp f)) (hf.toLp f), hf.coeFn_toLp, hg.coeFn_toLp,
+    coeFn_lpOperator (hinv t).def (hf.toLp f),
+    ae_integral_congr_of_comp_eq (hinv t).def hf.coeFn_toLp] with x h1 h2 h3 h4 h5 h6
+  simp only [Function.comp_apply, StronglyContinuousSemigroup.realOperator_coe, lpSemigroup_apply,
+    Pi.sub_apply, h1, Pi.smul_apply, h2, h3, h4, h5, h6, one_div]
 
 /-- The semigroup of a Markov process consists of contractions. -/
 theorem norm_lpSemigroup_le_one (t : ℝ≥0) : ‖lpSemigroup hp hinv hadd hcont t‖ ≤ 1 :=

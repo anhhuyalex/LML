@@ -14,6 +14,8 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Lemma 2.32 and Theorem 2.18 (4 ⇒ 2, 5 ⇒ 3), for time in any commutative monoid | `LinearMap.norm_sq_apply_add_le`, `LinearMap.norm_apply_le_norm_mul_exp` | `ForMathlib/Analysis/InnerProductSpace/SymmetricSemigroup.lean` |
 | Theorem 2.18, 1 ⇔ 2: decay with constant one iff `⟪Ax,x⟫ ≤ -α‖x‖²`; on Banach spaces iff `A + α` is dissipative | `…norm_apply_le_exp_iff_inner_generator_le`, `…norm_apply_le_exp_iff_isDissipative` | `ForMathlib/Analysis/Semigroups/DissipativeDecay.lean` |
 | The operator of a Markov kernel from `L^p(κ ∘ₘ μ)` to `L^p(μ)`, and for an invariant measure the strongly continuous semigroup of a family of kernels (Lemma 2.7) | `ProbabilityTheory.Kernel.lpOperator`, `ProbabilityTheory.Kernel.lpSemigroup` | `ForMathlib/Probability/Kernel/LpOperator.lean`, `ForMathlib/Probability/MarkovChain/KernelSemigroup.lean` |
+| Lemma 2.22 on `L^p(γ)` in dimension `n`; Theorem 2.25 on the domain of the generator; Corollary 2.30 for every `f ∈ L²(γ)` | `ProbabilityTheory.toLp_mem_graph_generator_ouLpSemigroup`, `ProbabilityTheory.variance_le_neg_inner_generator_ouLpSemigroup`, `ProbabilityTheory.exists_integral_neg_two_mul_inner_ouLpSemigroup_eq_variance` | `ForMathlib/Probability/OrnsteinUhlenbeck/LpSemigroup.lean` |
+| Example 9.13 for any Gaussian measure | `ProbabilityTheory.isGaussian_iff_forall_integral_stein`, `ProbabilityTheory.IsGaussian.eq_iff_forall_integral_stein` | `ForMathlib/Probability/Distributions/Gaussian/SteinCharacterization.lean` |
 | Theorem 2.18, 1 ⇔ 2, and Corollary 2.30 for transition kernels | `ProbabilityTheory.Kernel.variance_integral_le_exp_iff`, `ProbabilityTheory.Kernel.exists_integral_neg_two_mul_inner_eq_variance` | `ForMathlib/Probability/MarkovChain/KernelSemigroup.lean` |
 | Theorem 2.18, 1 ⇔ 2, for the variance along a Markov semigroup on `L²(μ)`; Corollary 2.30 for the variance | `…variance_apply_le_exp_iff`, `…exists_integral_neg_two_mul_inner_eq_variance` | `ForMathlib/Probability/MarkovChain/SemigroupVariance.lean` |
 | The same for a contraction semigroup and any subspace of fixed vectors | `…norm_starProjection_orthogonal_le_exp_iff`, `ContinuousLinearMap.inner_apply_eq_inner_of_apply_eq_self` | `ForMathlib/Analysis/Semigroups/FixedSubspace.lean` |
@@ -88,6 +90,8 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Covariance and variance of products of functions of independent variables (Lemma 9.27, for symmetric laws) | `ProbabilityTheory.covariance_prod_eval_pi`, `…covariance_prod_pow_pi_nonneg`, `…sum_sq_mul_variance_le_variance_sum` | `ForMathlib/Probability/Moments/ProductCovariance.lean` |
 | Variance of Gaussian polynomials with nonnegative coefficients | `ProbabilityTheory.sum_sq_le_variance_sum_mul_prod_pow_pi_gaussianReal` | `ForMathlib/Probability/Distributions/Gaussian/MonomialVariance.lean` |
 | Central limit theorem with rate `C / n` for `Tr p(X / √n)` (Example 9.24, Proposition 9.25) | `ProbabilityTheory.exists_wassersteinEDist_trace_aeval_wigner_le` | `ForMathlib/Probability/RandomMatrix/WignerTraceNormalApproximation.lean`, `GaussianTraceNormalApproximation.lean` |
+| The same rate for the GOE and GUE and every nonconstant polynomial (generalization of Proposition 9.25) | `ProbabilityTheory.exists_wassersteinEDist_re_trace_aeval_gaussianEnsemble_le`, `ProbabilityTheory.exists_pos_le_variance_re_trace_aeval_gaussianEnsemble` | `ForMathlib/Probability/RandomMatrix/GaussianEnsembleNormalApproximation.lean` |
+| Lower semicontinuity of the variance under convergence in distribution | `MeasureTheory.TendstoInDistribution.evariance_le_liminf` | `ForMathlib/Probability/Moments/EVarianceLowerSemicontinuity.lean` |
 | Normal approximation of Gaussian quadratic forms, and Problem 9.11(a) for any permutation | `ProbabilityTheory.wassersteinEDist_map_quadForm_pi_gaussianReal_le`, `…wassersteinEDist_map_sum_mul_comp_perm_pi_gaussianReal_le` | `ForMathlib/Probability/Distributions/Gaussian/QuadraticFormNormalApproximation.lean` |
 | Potential of the Ornstein–Uhlenbeck semigroup: Definition 9.10 and Lemma 9.11, all four items, for every Lipschitz function | `ProbabilityTheory.ouPotential`, `…contDiff_ouPotential`, `…norm_fderiv_fderiv_ouPotential_le`, `…ouGenerator_ouPotential`, `…norm_iteratedFDeriv_ouPotential_le` | `ForMathlib/Probability/OrnsteinUhlenbeck/Smoothing.lean`, `Potential.lean`, `PotentialDerivatives.lean` |
 | Stein's method in any dimension (Corollary 9.12) and the characterization of the Gaussian law (Example 9.13) | `ProbabilityTheory.wassersteinEDist_stdGaussian_le_iSup`, `…eq_stdGaussian_iff_forall_integral_ouGenerator_eq_zero` | `ForMathlib/Probability/OrnsteinUhlenbeck/SteinMethod.lean`, `ForMathlib/MeasureTheory/Measure/WassersteinOneDuality.lean` |
@@ -661,13 +665,19 @@ LML: the mean form with the empirical Rademacher complexity
 ## To do
 
 1. Chapter 2, semigroups: done (Theorem 2.18, 1 ⇔ 2, and Corollary 2.30 for the variance, from transition kernels).
+   The Ornstein–Uhlenbeck semigroup is an instance on `L^p(γ)`, with its generator on `C²` functions (`LpSemigroup.lean`).
+   Open: that these functions are a core of the generator (no caller).
 2. Section 8.3 is done: Theorem 8.17 for finite reversible chains, for products and for the Gaussian
    law, and the lower bound of Example 8.20. Example 8.21 (first passage
    percolation) is done too.
-3. Stein's method for a Gaussian law with any covariance, by an affine change of variables.
-   Proposition 9.25 is done. For the
-   rate `C / n` with an arbitrary polynomial and the GOE or GUE, bound the variance below by its
-   limit (Tau Ceti's `gaussianEnsemble_linear_statistic_clt`).
+3. Stein's characterization of a Gaussian law with any mean and covariance is done, also on Banach spaces
+   (`SteinCharacterization.lean`). The bound on `W_1` for another covariance is only a corollary of the standard one: for an
+   invertible `A`, `W_1(A μ, A γ) ≤ ‖A‖ W_1(μ, γ)`. It has no caller and is not stated. Proposition 9.25 is done, also
+   for every nonconstant polynomial and the GOE and GUE (`GaussianEnsembleNormalApproximation.lean`): the variance is bounded below
+   by its limit from Tau Ceti's `gaussianEnsemble_linear_statistic_clt`. Kept: `β ∈ {1, 2}`, because that theorem has no other `β`; for
+   Wigner matrices with general weights the coefficients of `p` are nonnegative, because the limit variance is not available.
+   `evariance_le_ofReal_of_ae_tendsto` (`PoincareApproximation.lean`) stays: its bounds vary with the index, those of
+   `memLp_two_and_variance_le_of_ae_tendsto` do not.
 4. `ForMathlib/MeasureTheory/Constructions/PiAeMem.lean` (`Measure.ae_forall_pi`, σ-finite factors) is
    contained in Tau Ceti's `Measure.ae_pi_of_ae`, which needs no σ-finiteness. It has about 30 callers in
    several areas and one blueprint entry, so it is replaced in a separate change on `main`.

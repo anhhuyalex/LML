@@ -46,7 +46,9 @@ import TauCeti.MeasureTheory.Integral.Prod.Basic
 * `ProbabilityTheory.ae_eq_const_of_integral_sq_eq_sq`: with no moment error the variable is
   almost surely constant;
 * `ProbabilityTheory.integral_prod_inner_sub_mean_pow_le`,
-  `ProbabilityTheory.integral_integral_sub_pow_le_of_center`: even moments around a moving center.
+  `ProbabilityTheory.integral_integral_sub_pow_le_of_center`: even moments around a moving center;
+* `ProbabilityTheory.variance_pos_of_continuous`: a nonconstant continuous function has positive
+  variance under a measure with full support.
 -/
 
 @[expose] public section
@@ -571,5 +573,14 @@ theorem variance_mem_Icc_of_ae_abs_le {Ω : Type*} [MeasurableSpace Ω] {P : Mea
     (h : ∀ᵐ ω ∂P, |X ω| ≤ R) : variance X P ∈ Set.Icc 0 (R ^ 2) :=
   ⟨variance_nonneg _ _, (variance_le_sq_of_bounded (h.mono fun _ => abs_le.1) hX).trans_eq
     (by ring)⟩
+
+/-- **A nonconstant continuous function of a random variable with full support has positive
+variance.** -/
+theorem variance_pos_of_continuous {X : Type*} [TopologicalSpace X] [MeasurableSpace X]
+    {μ : Measure X} [IsProbabilityMeasure μ] [μ.IsOpenPosMeasure] {f : X → ℝ} (hf : Continuous f)
+    (h2 : MemLp f 2 μ) {x y : X} (hxy : f x ≠ f y) : 0 < Var[f; μ] := by
+  refine (variance_nonneg f μ).lt_of_ne' fun h => hxy ?_
+  have h := (hf.ae_eq_iff_eq μ continuous_const).1 (ae_eq_integral_of_variance_eq_zero h2 h)
+  rw [h]
 
 end ProbabilityTheory
