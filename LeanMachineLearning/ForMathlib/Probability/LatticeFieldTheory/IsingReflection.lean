@@ -19,6 +19,8 @@ of two sites `N` and `S` joined to `x` and to `σ x`. On the dual cylinder of th
 `N` and `S` the two poles, this compares a correlation in the bulk with the one which the duality of
 Kramers and Wannier turns into a seam. Spins are elements of `ZMod 2`, as in `KramersWannier.lean`.
 The argument uses no source: it is the second Griffiths inequality and the symmetry.
+The file also shows that correlations increase when a system is embedded into a larger one, by the
+comparison inequality of Ginibre.
 -/
 
 public section
@@ -34,9 +36,25 @@ local notation "sgn" => AddChar.zmodChar 2 (neg_one_sq (R := ℝ))
 
 /-- The correlation of the spins at `u` and `v` for the bonds `d` with couplings `K`. -/
 local notation "⟪" d ", " K "; " u ", " v "⟫" =>
-  (∑ w : W → ZMod 2,
+  (∑ w : _ → ZMod 2,
       sgn (w u + w v) * exp (∑ e, K e * sgn (w (Prod.fst (d e)) + w (Prod.snd (d e))))) /
-    ∑ w : W → ZMod 2, exp (∑ e, K e * sgn (w (Prod.fst (d e)) + w (Prod.snd (d e))))
+    ∑ w : _ → ZMod 2, exp (∑ e, K e * sgn (w (Prod.fst (d e)) + w (Prod.snd (d e))))
+
+/-- A sum over configurations of a function of their restriction to a set of sites counts each
+restricted configuration the same number of times. -/
+private lemma sum_comp_restrict {V : Type*} [Fintype V] [DecidableEq V] (φ : V ↪ W)
+    (g : (V → ZMod 2) → ℝ) :
+    ∑ w : W → ZMod 2, g (w ∘ φ) = #{w : W → ZMod 2 | w ∘ φ = 0} * ∑ x, g x := by
+  let r : (W → ZMod 2) →+ (V → ZMod 2) := (LinearMap.funLeft (ZMod 2) (ZMod 2) φ).toAddMonoidHom
+  have hr : Function.Surjective r := fun x ↦
+    ⟨Function.extend φ x 0, funext fun v ↦ φ.injective.extend_apply x 0 v⟩
+  rw [← sum_fiberwise_of_maps_to (g := fun w : W → ZMod 2 ↦ w ∘ φ) (t := univ)
+    (fun _ _ ↦ mem_univ _), mul_sum]
+  refine sum_congr rfl fun x _ ↦ ?_
+  rw [sum_congr rfl (g := fun _ ↦ g x) (fun w hw ↦ by rw [(mem_filter.1 hw).2]), sum_const,
+    nsmul_eq_mul]
+  congr 2
+  exact AddMonoidHom.card_fiber_eq_of_mem_range r (hr x) (hr 0)
 
 /-- A symmetry of the bonds and their couplings preserves correlations. -/
 theorem correlation_comp_equiv (d : E → W × W) (K : E → ℝ) (σ : W ≃ W) (τ : E ≃ E)
@@ -106,6 +124,45 @@ theorem tanh_le_correlation (d : E → W × W) {K : E → ℝ} (hK0 : ∀ e, 0 �
     (χ := fun e ↦ ψ⟦(d e).1, (d e).2⟧) (fun _ ↦ .of_discrete) hK0 h1
   rw [correlation_eq_integral]
   simpa only [he] using h
+
+/-- **Correlations increase with the volume and the couplings**: a ferromagnetic system which
+    embeds,
+sites and bonds, into another with couplings at least as large has smaller correlations. -/
+theorem correlation_le_of_embedding {V F : Type*} [Fintype V] [Fintype F] [DecidableEq V]
+    (dV : F → V × V) (d : E → W × W) {KV : F → ℝ} {K : E → ℝ} (φ : V ↪ W) (ι : F ↪ E)
+    (hd : ∀ f, s((d (ι f)).1, (d (ι f)).2) = s(φ (dV f).1, φ (dV f).2))
+    (hKV : ∀ f, 0 ≤ KV f) (hle : ∀ f, KV f ≤ K (ι f)) (hK0 : ∀ e, 0 ≤ K e) (u v : V) :
+    ⟪dV, KV; u, v⟫ ≤ ⟪d, K; φ u, φ v⟫ := by
+  classical
+  let _ : MeasurableSpace (Multiplicative (W → ZMod 2)) := ⊤
+  -- the couplings of the small system, extended by zero
+  set K' : E → ℝ := Function.extend ι KV 0 with hK'
+  have hK'K (e : E) : |K' e| ≤ K e := by
+    by_cases he : ∃ f, ι f = e
+    · obtain ⟨f, rfl⟩ := he
+      rw [hK', ι.injective.extend_apply, abs_of_nonneg (hKV f)]
+      exact hle f
+    · rw [hK', Function.extend_apply' _ _ _ he, Pi.zero_apply, abs_zero]
+      exact hK0 e
+  have henergy (w : W → ZMod 2) : ∑ e, K' e * sgn (w (d e).1 + w (d e).2) =
+      ∑ f, KV f * sgn (w (φ (dV f).1) + w (φ (dV f).2)) := by
+    refine (Fintype.sum_of_injective ι ι.injective _ _ (fun e he ↦ ?_) fun f ↦ ?_).symm
+    · rw [hK', Function.extend_apply' _ _ _ he, Pi.zero_apply, zero_mul]
+    · rw [hK', ι.injective.extend_apply]
+      obtain ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ := Sym2.eq_iff.1 (hd f)
+      · rw [h₁, h₂]
+      · rw [h₁, h₂, add_comm (w (φ (dV f).2))]
+  have hsmall : ⟪d, K'; φ u, φ v⟫ = ⟪dV, KV; u, v⟫ := by
+    have hnum := sum_comp_restrict φ (fun x ↦ sgn (x u + x v) *
+      exp (∑ f, KV f * sgn (x (dV f).1 + x (dV f).2)))
+    have hden := sum_comp_restrict φ (fun x ↦ exp (∑ f, KV f * sgn (x (dV f).1 + x (dV f).2)))
+    simp only [Function.comp_apply] at hnum hden
+    simp only [henergy]
+    rw [hnum, hden, mul_div_mul_left]
+    exact Nat.cast_ne_zero.2 (Finset.card_ne_zero.2 ⟨0, by simp [funext_iff]⟩)
+  rw [← hsmall, correlation_eq_integral, correlation_eq_integral]
+  exact (le_abs_self _).trans <| abs_integral_tilted_character_le (μ := Measure.count)
+    (χ := fun e ↦ ψ⟦(d e).1, (d e).2⟧) (ψ := ψ⟦φ u, φ v⟧) .of_discrete (fun _ ↦ .of_discrete) hK'K
 
 /-- The product of the correlations along a path `N, x, a, y, S` is at most the correlation of its
 ends. -/

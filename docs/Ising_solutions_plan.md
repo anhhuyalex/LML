@@ -516,7 +516,8 @@ The Lean proof needs no decay: Simon–Lieb bounds the susceptibility directly, 
   - [ ] Griffiths comparison. Done: the inequality for any dual lattice with a symmetry fixing the origin,
     `Ising.tanh_mul_tanh_mul_sq_correlation_le`: `tanh² K' ⟨σ_a σ_x⟩² ≤ ⟨σ_N σ_S⟩`, directly on the dual
     cylinder, so no box inside the cylinder is needed for the reflection. It is applied to the dual cylinder with its row
-    reflection: `Ising.tanh_mul_tanh_mul_sq_correlation_dualCylinder_le`. Open: (2) `⟨σ_0 σ_x⟩` on the box `[-n, n]²` is at most the
+    reflection: `Ising.tanh_mul_tanh_mul_sq_correlation_dualCylinder_le`. The embedding
+    monotonicity is `Ising.correlation_le_of_embedding`. Open: (2) `⟨σ_0 σ_x⟩` on the box `[-n, n]²` is at most the
     correlation on the cylinder (volume monotonicity), and the change from `ZMod 2` to `ℤˣ` spins.
   - [ ] Decay: `Z_seam / Z ≤ C e^{-γ m}` with `C` at most polynomial in `m` for width of order `m`, for
     `β > ½ log (1 + √2)` on the primal side. A spectral gap alone is not enough, since the overlap of the

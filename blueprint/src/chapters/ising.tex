@@ -1810,6 +1810,21 @@ $\sigma \in \{-1, 1\}^\iota$.
   Theorem~\ref{thm:ising_reflection_comparison}.
 \end{proof}
 
+\begin{theorem}[Correlations increase with the volume and the couplings]
+  \label{thm:ising_correlation_embedding}
+  \lean{Ising.correlation_le_of_embedding}
+  \leanok
+  \uses{thm:ising_reflection_comparison}
+  Let a system of sites and bonds with couplings $K^0 \ge 0$ embed, by injections of sites and of bonds, into
+  one with couplings $K \ge 0$ at least as large on the image. Then
+  $\langle \sigma_u \sigma_v \rangle_{K^0} \le \langle \sigma_{\varphi u} \sigma_{\varphi v} \rangle_K$.
+  This is the usual volume monotonicity which follows from Ginibre's inequality.
+\end{theorem}
+\begin{proof}\leanok
+  Extend $K^0$ by zero. The spins outside the image are then free and cancel in the ratio. Ginibre's comparison
+  inequality raises the couplings to $K$.
+\end{proof}
+
 \begin{theorem}[MacWilliams identity with coordinate weights]
   \label{thm:weighted_macwilliams}
   \lean{Submodule.sum_prod_sum_addChar_mul}
