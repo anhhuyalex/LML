@@ -1617,7 +1617,6 @@ public import LeanMachineLearning.ForMathlib.Probability.IndependentSampleMeasur
 public import LeanMachineLearning.ForMathlib.Probability.IndependentUnion
 public import LeanMachineLearning.ForMathlib.Probability.InfConvolutionInequality
 public import LeanMachineLearning.ForMathlib.Probability.InfinitePiZip
-public import LeanMachineLearning.ForMathlib.Probability.InfinitelyDivisible.Poincare
 public import LeanMachineLearning.ForMathlib.Probability.InfinitelyDivisible.PoincareLimit
 public import LeanMachineLearning.ForMathlib.Probability.IteratedLogarithm
 public import LeanMachineLearning.ForMathlib.Probability.JuntaApproximation
