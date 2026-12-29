@@ -271,6 +271,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.PowerLawSum
 public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
 public import LeanMachineLearning.ForMathlib.Analysis.RpowTsum
 public import LeanMachineLearning.ForMathlib.Analysis.Semigroups.BakryEmery
+public import LeanMachineLearning.ForMathlib.Analysis.Semigroups.CarreDuChampChainRule
 public import LeanMachineLearning.ForMathlib.Analysis.Semigroups.CovarianceIdentity
 public import LeanMachineLearning.ForMathlib.Analysis.Semigroups.DissipativeDecay
 public import LeanMachineLearning.ForMathlib.Analysis.Semigroups.FixedSubspace
@@ -2084,6 +2085,7 @@ public import LeanMachineLearning.ForMathlib.Topology.Baire.LocallyUniformLimit
 public import LeanMachineLearning.ForMathlib.Topology.Connected.FiniteClosedCover
 public import LeanMachineLearning.ForMathlib.Topology.ContinuousMap.BoundedOrder
 public import LeanMachineLearning.ForMathlib.Topology.ContinuousMap.DenseSpanPow
+public import LeanMachineLearning.ForMathlib.Topology.ContinuousMap.Derivation
 public import LeanMachineLearning.ForMathlib.Topology.ContinuousMap.MvPolynomialApproximation
 public import LeanMachineLearning.ForMathlib.Topology.ContinuousMap.SumProdApproximation
 public import LeanMachineLearning.ForMathlib.Topology.CountableMajorants

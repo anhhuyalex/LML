@@ -502,8 +502,9 @@ LML: the mean form with the empirical Rademacher complexity
   implication from the transport inequality holds on any measurable space. Parts (a) and (c) are in Tau Ceti.
 * Problem 4.14(d): `f` is Lipschitz in the metric version. For locally Lipschitz `f` one needs cutoffs, hence a
   proper space; the smooth case on `ℝ^d` is covered by Tau Ceti's `PoincareInequality`.
-* Problem 3.19(a)–(c): not formalized. For the bounded generators of `BakryEmery.lean` the chain rule forces `Γ = 0`, so an
-  abstract statement would have no examples; part (d) has a direct proof by Prékopa–Leindler.
+* Problem 3.19(a)–(c): not formalized. An operator on all bounded continuous functions whose carré du champ satisfies the chain
+  rule is zero (`BoundedContinuousFunction.eq_zero_of_carreDuChamp_mul_self`), so an abstract statement for the bounded generators of
+  `BakryEmery.lean` would have no examples; part (d) has a direct proof by Prékopa–Leindler.
 * `LogConcave/Poincare.lean` and `Herbst.lean` assume strong convexity at midpoints only, which is the hypothesis of Talagrand's Theorem 3.1.4.
   They are not corollaries of the new log-Sobolev inequality, which needs `StrongConvexOn`.
 * Problem 4.13(a) is for inner product spaces, because Tau Ceti's tensorization of the log-Sobolev inequality is. The

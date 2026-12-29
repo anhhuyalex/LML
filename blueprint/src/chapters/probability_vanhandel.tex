@@ -2836,9 +2836,9 @@ Extend $f|_C$ to an $A$-Lipschitz function on $E$ and use Herbst's argument
 \begin{remark}\label{rem:vanhandel:bakry-emery-log-sobolev}
 The notes derive (2) from the Bakry--\'Emery criterion: parts~(a)--(c) of Problem~3.19 differentiate $\mathcal E(\log P_tf,P_tf)$ along
 a reversible semigroup whose carr\'e du champ satisfies the chain rule $\Gamma(f,\phi\circ g)=\Gamma(f,g)\,\phi'\circ g$. These parts are not
-formalized. In the setting of Theorem~2.35 above the generator is bounded. The chain rule makes $\Gamma(f,\cdot)$ a derivation, and a
-bounded derivation of an algebra of bounded functions vanishes (Singer and Wermer), so an abstract version would have no examples
-there. For diffusions one needs the regularity of $P_tf$, which
+formalized. By Theorem~\ref{thm:vanhandel:chain-rule-unbounded} the only operator on all bounded continuous functions with this chain
+rule is zero, so a version in the setting of Theorem~2.35 above, where the generator is bounded, would have no examples.
+For diffusions one needs the regularity of $P_tf$, which
 the direct proof avoids. The direct proof also covers a potential $H$ which is not differentiable, a convex domain and any norm.
 
 The corollary improves the bound of Corollary~\ref{cor:sg-tal:st-log-concave-herbst}, which holds for $\lambda^2A^2/(2\kappa)<4$
@@ -5689,6 +5689,31 @@ then $m(f^2)-m(f)^2\le\kappa^{-1}m(\Gamma(f,f))$.
 $1\Rightarrow2$: the derivative of $s\mapsto e^{2\kappa s}P_{t-s}\Gamma(P_sf,P_sf)$ is $-2e^{2\kappa s}P_{t-s}\{\Gamma_2-\kappa\Gamma\}(P_sf,P_sf)\le0$.
 $2\Rightarrow3$ is Theorem~\ref{thm:vanhandel:local-variance}. $3\Rightarrow1$: let $F(t)$ be the left side minus the right side of 3. Then $F\le0$ on
 $[0,\infty)$ and $F(0)=F'(0)=0$, so $F''(0)\le0$. A computation gives $F''(0)=4\{\kappa\Gamma(f,f)-\Gamma_2(f,f)\}$. For the last statement let $t\to\infty$ in 3.
+\end{proof}
+
+\begin{theorem}[The chain rule needs an unbounded generator]\label{thm:vanhandel:chain-rule-unbounded}
+  \lean{Derivation.eq_zero_of_forall_exists_sqrt, ContinuousMap.derivation_eq_zero, BoundedContinuousFunction.derivation_eq_zero,
+    carreDuChamp_mul_right_of_mul_self, LinearMap.eq_zero_of_carreDuChamp_mul_self,
+    BoundedContinuousFunction.eq_zero_of_carreDuChamp_mul_self}
+  \leanok
+\begin{enumerate}
+\item Let $A$ be an algebra of real functions on a set, which contains the constants, and $\sqrt{f^+}$ with every $f$. Every derivation
+  $D:A\to A$ is zero.
+\item Let $X$ be a topological space and $L$ a linear operator on the bounded continuous functions on $X$. If the carr\'e du champ of $L$
+  satisfies the chain rule for squares, $\Gamma(f,g^2)=2g\,\Gamma(f,g)$ for all $f$ and $g$, then $L=0$.
+\end{enumerate}
+No continuity of $D$ or $L$ is assumed.
+\litsource{not stated in the notes; it explains why the generator in van Handel, Problem~3.19, cannot be defined on all bounded
+continuous functions}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Fix a point $x$. The functions $a=\sqrt{(f-f(x))^+}$ and $b=\sqrt{(f-f(x))^-}$ belong to $A$, vanish at $x$, and satisfy
+$f-f(x)=a^2-b^2$. As $D$ vanishes on constants, $Df(x)=2a(x)Da(x)-2b(x)Db(x)=0$.
+
+(2) Put $g+k$ for $g$ in the chain rule and use the linearity of $\Gamma(f,\cdot)$: then $\Gamma(f,gk)=g\,\Gamma(f,k)+k\,\Gamma(f,g)$, so
+$\Gamma(f,\cdot)$ is a derivation, and $\Gamma=0$ by~(1). By the definition of $\Gamma$ this says $L(fg)=f\,Lg+g\,Lf$. So $L$ is a
+derivation too, and $L=0$ by~(1).
 \end{proof}
 
 \begin{corollary}[Finite chains]\label{cor:vanhandel:bakry-emery-chain}
