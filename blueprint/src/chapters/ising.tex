@@ -2216,6 +2216,25 @@ $\sigma \in \{-1, 1\}^\iota$.
   character are eigenfunctions.
 \end{proof}
 
+\begin{theorem}[The magnetization of a set of sites on a torus]
+  \label{thm:ising_torus_magnetization}
+  \lean{AddChar.sum_sum_sub_eq_sum_norm_sq_mul,
+    TauCeti.integral_sq_sum_spin_le_of_bondReflection}
+  \leanok
+  Let the Cayley graph of a finite abelian group $G$ with steps $s_i$ have enough reflections, and let
+  $\lambda(\chi) = \sum_i (2 - 2 \operatorname{Re} \chi(s_i)) > 0$ for every character $\chi \ne 1$. For
+  the Ising model at $\beta > 0$ and every set $A$ of sites,
+  \[ \mathbb{E} \Bigl( \sum_{a \in A} \sigma_a \Bigr)^2 \le
+    \Bigl( \frac{|A|}{|G|} \Bigr)^2 \mathbb{E} \Bigl( \sum_{x \in G} \sigma_x \Bigr)^2
+    + \sum_{\chi \ne 1} \frac{|\sum_{a \in A} \chi(a)|^2}{|G| \, \beta \, \lambda(\chi)}. \]
+  (The method of J.~Fr\"ohlich, B.~Simon and T.~Spencer 1976.)
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:ising_infrared_bound}
+  A translation-invariant quadratic form is diagonal in the characters. The trivial character gives the
+  first term; the infrared bound controls every other one.
+\end{proof}
+
 \begin{theorem}[Decay of the two-point function gives uniqueness]
   \label{thm:ising_decay_uniqueness}
   \lean{TauCeti.existsUnique_isIsingGibbs_of_forall_integral_spin_mul_spin_le}

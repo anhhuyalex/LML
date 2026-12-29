@@ -858,8 +858,11 @@ in its own generality, in steps.
 - [x] The infrared bound (`InfraredBound.lean`): Gaussian domination is the sub-Gaussianity of `∑_b ⟪∇_b φ, g b⟫`, for any
   reflective bond set; then the bound for eigenfunctions of the Laplacian, for characters of a finite abelian group, and
   on the torus: `E |φ̂(χ)|² ≤ |G| ‖v‖² / λ(χ)`.
-- [ ] Below `β_c`, identify the torus correlations with the free ones; continuity from below then gives decay of the
-  free two-point function at `β_c` for `d ≥ 3`.
+- [x] The magnetization of a set of sites on a Cayley graph with enough reflections (`IsingInfrared.lean`): its second
+  moment is at most `(|A|/|G|)²` times that of the total magnetization plus the nonzero Fourier modes.
+- [ ] Below `β_c` the total magnetization on a large torus has second moment `O(|G|)` (sharpness), and free box
+  correlations are at most torus correlations (Griffiths). With the lattice sum of `1/λ` (finite for `d ≥ 3`) and
+  continuity in `β` of finite-volume correlations, this gives decay of the free two-point function at `β_c`.
 - [ ] Random currents: if the free two-point function decays, the infinite-volume sourceless double current has at most
   one infinite cluster and the free and plus states agree (the hard half; LML has the switching lemma).
 - Kept: the bonds carry the Gaussian weight `exp (-‖φ x - φ y‖² / 2)`; the inverse temperature is absorbed into `φ`.
@@ -872,6 +875,11 @@ in its own generality, in steps.
     measures; ours allows signed weights, two different spaces and a shift. Offer the general form upstream.
   - [ ] The Cauchy–Schwarz inequality is stated for real weights and the Gaussian kernel; it holds for every
     positive-definite translation-invariant kernel (Bochner), with `stdGaussian` replaced by the spectral measure.
+  - [ ] In `AddChar.sum_sum_sub_eq_sum_norm_sq_mul` the inner double sum is `|G|` times a Fourier coefficient of the
+    kernel (Tau Ceti `AddChar.star_dotProduct_circulant_mulVec`); a statement with that coefficient, next to Tau Ceti's
+    circulant file, is an upstream candidate. Kept here: the double sum, which is what the infrared bound controls.
+  - [ ] `integral_sq_sum_spin_le_of_bondReflection` is stated for indicator weights; real weights on the sites have the
+    same proof. No caller yet.
   - [ ] The infrared bound uses characters; a statement for any orthonormal eigenbasis of the bond Laplacian would
     cover non-abelian Cayley graphs.
 
