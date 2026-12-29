@@ -721,6 +721,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.Expec
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTiltedComparison
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTiltedSymmetry
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.LogDerivSecondMoment
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedFiber
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.RatioExpTilt
@@ -1079,6 +1080,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.LatalaGuerra
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.LogCoshHalfLine
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.TanhSecondMoment
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.TanhSecondMomentExpansion
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentCoordinates
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentCopies
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentFieldCombination
@@ -2620,7 +2622,9 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherVa
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherValueSemicontinuity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TreeOverlapVectors
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TwoValuePath
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.UniqueSolutionCounterexample
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakActivation
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternConcentration
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternCriterion
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternLimit

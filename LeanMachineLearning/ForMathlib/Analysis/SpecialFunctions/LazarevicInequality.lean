@@ -94,8 +94,8 @@ theorem tanh_sq_mul_three_add_le (x : ℝ) : tanh x ^ 2 * (3 + 2 * x ^ 2) ≤ 3 
           linarith [three_mul_sinh_le hy, mul_le_mul_of_nonneg_left (two_mul_cosh_le hy) hy])
       (x := 2 * x) (by positivity)
   rw [cosh_two_mul, cosh_sq] at key
-  rw [tanh_eq_sinh_div_cosh, div_pow, div_mul_eq_mul_div, div_le_iff₀ (by positivity), cosh_sq]
-  linarith
+  rw [tanh_eq_sinh_div_cosh, div_pow, div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
+  linarith [cosh_sq x, congrArg (3 * x ^ 2 * ·) (cosh_sq x)]
 
 /-- **The quotient in Lazarević's inequality decreases:** the function `x³ cosh x / sinh³ x` is
 nonincreasing on `(0, ∞)`. -/

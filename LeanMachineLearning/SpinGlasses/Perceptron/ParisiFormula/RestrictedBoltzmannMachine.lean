@@ -18,8 +18,8 @@ import TauCeti.MeasureTheory.Integral.Pi
 /-!
 # Random restricted Boltzmann machines
 
-A restricted Boltzmann machine has two layers. The visible units `s i` are independent with the law
-`ν` before the coupling, the hidden units `t a` are independent with the law `μ`, and the only
+A restricted Boltzmann machine has two layers. The visible units `s i` are independent with the laws
+`ν i` before the coupling, the hidden units `t a` are independent with the laws `μ a`, and the only
 interactions are the products `g a i * s i * t a` between the layers. In the random model, the
 visible units are uniform signs and the couplings are `β N^{-1/2}` times independent standard
 Gaussian variables. This model is also called the bipartite spin glass.
@@ -69,59 +69,61 @@ open scoped IsingPerturbation
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 
 /-- **The free energy of a restricted Boltzmann machine**: `log ∫∫ exp (∑ a i, g a i * s i * t a)`,
-where the visible units `s i` are integrated against `ν`, the hidden units `t a` are integrated
-against `μ`, and `g` is the matrix of the couplings. A bias of the units is a density
-`exp (b * t)` of `μ` or of `ν`. -/
-noncomputable def bipartiteFreeEnergy (ν μ : Measure ℝ) (g : Matrix κ ι ℝ) : ℝ :=
+where the visible units `s i` are integrated against `ν i`, the hidden units `t a` are integrated
+against `μ a`, and `g` is the matrix of the couplings. Every unit has its own law, so a bias `b a`
+of a hidden unit is the density `exp (b a * t)` of `μ a`, and similarly for the visible units. -/
+noncomputable def bipartiteFreeEnergy (ν : ι → Measure ℝ) (μ : κ → Measure ℝ) (g : Matrix κ ι ℝ) :
+    ℝ :=
   Real.log (∫ p : (ι → ℝ) × (κ → ℝ), Real.exp (p.2 ⬝ᵥ g *ᵥ p.1)
-    ∂(Measure.pi fun _ => ν).prod (Measure.pi fun _ => μ))
+    ∂(Measure.pi ν).prod (Measure.pi μ))
 
-theorem bipartiteFreeEnergy_def (ν μ : Measure ℝ) (g : Matrix κ ι ℝ) :
+theorem bipartiteFreeEnergy_def (ν : ι → Measure ℝ) (μ : κ → Measure ℝ) (g : Matrix κ ι ℝ) :
     bipartiteFreeEnergy ν μ g =
       Real.log (∫ p : (ι → ℝ) × (κ → ℝ), Real.exp (p.2 ⬝ᵥ g *ᵥ p.1)
-        ∂(Measure.pi fun _ => ν).prod (Measure.pi fun _ => μ)) := rfl
+        ∂(Measure.pi ν).prod (Measure.pi μ)) := rfl
 
 /-- **The symmetry between the layers:** if the layers are exchanged and the matrix of the couplings
 is transposed, then the free energy does not change. -/
-theorem bipartiteFreeEnergy_transpose (ν μ : Measure ℝ) [SigmaFinite ν] [SigmaFinite μ]
-    (g : Matrix κ ι ℝ) : bipartiteFreeEnergy μ ν gᵀ = bipartiteFreeEnergy ν μ g := by
+theorem bipartiteFreeEnergy_transpose (ν : ι → Measure ℝ) (μ : κ → Measure ℝ)
+    [∀ i, SigmaFinite (ν i)] [∀ a, SigmaFinite (μ a)] (g : Matrix κ ι ℝ) :
+    bipartiteFreeEnergy μ ν gᵀ = bipartiteFreeEnergy ν μ g := by
   simp only [bipartiteFreeEnergy_def]
   rw [← integral_prod_swap]
   simp only [Prod.fst_swap, Prod.snd_swap, Matrix.mulVec_transpose, Matrix.dotProduct_mulVec,
     dotProduct_comm]
 
-/-- **The integral over the hidden units.** Let `μ ≠ 0` be σ-finite and let `ν` be any measure. Let
-`u = g *ᵥ s` be the vector of the fields on the hidden units, and for almost every configuration `s`
-of the visible units let `exp (u a * t)` be `μ`-integrable in `t` for all `a`. Then the free energy
-is `log ∫ exp (∑ a, K (u a))`, where `K` is the cumulant generating function of a hidden unit. If
-the integral over `s` is infinite, then both sides are `log 0`. -/
-theorem bipartiteFreeEnergy_eq_log_integral_cgf {ν μ : Measure ℝ} [SigmaFinite μ] [NeZero μ]
-    {g : Matrix κ ι ℝ} (h : ∀ᵐ s ∂Measure.pi fun _ : ι => ν, ∀ a,
-      Integrable (fun y => Real.exp ((g *ᵥ s) a * y)) μ) :
+/-- **The integral over the hidden units.** Let the laws `μ a ≠ 0` of the hidden units be
+σ-finite. The laws `ν i` of the visible units are any measures. Let `u = g *ᵥ s` be the vector of
+the fields on the hidden units, and for almost every configuration `s` of the visible units let
+`exp (u a * t)` be `μ a`-integrable in `t` for all `a`. Then the free energy is
+`log ∫ exp (∑ a, K a (u a))`, where `K a` is the cumulant generating function of the
+unit `a`. If the integral over `s` is infinite, then both sides are `log 0`. -/
+theorem bipartiteFreeEnergy_eq_log_integral_cgf {ν : ι → Measure ℝ} {μ : κ → Measure ℝ}
+    [∀ a, SigmaFinite (μ a)] [∀ a, NeZero (μ a)] {g : Matrix κ ι ℝ} (h : ∀ᵐ s ∂Measure.pi ν, ∀ a,
+      Integrable (fun y => Real.exp ((g *ᵥ s) a * y)) (μ a)) :
     bipartiteFreeEnergy ν μ g =
-      Real.log (∫ s, Real.exp (∑ a, cgf id μ ((g *ᵥ s) a)) ∂Measure.pi fun _ => ν) := by
+      Real.log (∫ s, Real.exp (∑ a, cgf id (μ a) ((g *ᵥ s) a)) ∂Measure.pi ν) := by
   rw [bipartiteFreeEnergy_def, integral_eq_lintegral_of_nonneg_ae
     (.of_forall fun _ => (Real.exp_pos _).le) (by fun_prop), lintegral_prod _ (by fun_prop)]
-  have key : ∀ᵐ s ∂Measure.pi fun _ : ι => ν,
-      ∫⁻ t, ENNReal.ofReal (Real.exp (t ⬝ᵥ g *ᵥ s)) ∂Measure.pi (fun _ : κ => μ) =
-        ENNReal.ofReal (Real.exp (∑ a, cgf id μ ((g *ᵥ s) a))) := by
+  have key : ∀ᵐ s ∂Measure.pi ν,
+      ∫⁻ t, ENNReal.ofReal (Real.exp (t ⬝ᵥ g *ᵥ s)) ∂Measure.pi μ =
+        ENNReal.ofReal (Real.exp (∑ a, cgf id (μ a) ((g *ᵥ s) a))) := by
     filter_upwards [h] with s hs
     have e (t : κ → ℝ) : ENNReal.ofReal (Real.exp (t ⬝ᵥ g *ᵥ s)) =
         ∏ a, ENNReal.ofReal (Real.exp ((g *ᵥ s) a * t a)) := by
       rw [← ENNReal.ofReal_prod_of_nonneg fun _ _ => (Real.exp_pos _).le, ← Real.exp_sum]
       simp only [dotProduct, mul_comm]
     simp only [e]
-    rw [TauCeti.lintegral_fintype_prod_eq_prod (fun _ => μ)
+    rw [TauCeti.lintegral_fintype_prod_eq_prod μ
       (f := fun a y => ENNReal.ofReal (Real.exp ((g *ᵥ s) a * y))) fun a => by fun_prop,
-      Real.exp_sum,
-      ENNReal.ofReal_prod_of_nonneg fun _ _ => (Real.exp_pos _).le]
+      Real.exp_sum, ENNReal.ofReal_prod_of_nonneg fun _ _ => (Real.exp_pos _).le]
     refine Finset.prod_congr rfl fun a _ => ?_
     rw [← ofReal_integral_eq_lintegral_ofReal (hs a) (.of_forall fun _ => (Real.exp_pos _).le)]
     exact congrArg ENNReal.ofReal (exp_cgf (X := id) (hs a)).symm
   rw [lintegral_congr_ae key]
-  have hc : Measurable (cgf id μ) := measurable_cgf aemeasurable_id
-  have hF : Measurable fun s => Real.exp (∑ a, cgf id μ ((g *ᵥ s) a)) :=
-    Real.measurable_exp.comp (Finset.measurable_sum _ fun a _ => hc.comp (by fun_prop))
+  have hc (a : κ) : Measurable (cgf id (μ a)) := measurable_cgf aemeasurable_id
+  have hF : Measurable fun s => Real.exp (∑ a, cgf id (μ a) ((g *ᵥ s) a)) :=
+    Real.measurable_exp.comp (Finset.measurable_sum _ fun a _ => (hc a).comp (by fun_prop))
   rw [integral_eq_lintegral_of_nonneg_ae (.of_forall fun _ => (Real.exp_pos _).le)
     hF.aestronglyMeasurable]
 
@@ -133,7 +135,7 @@ integrable for the law `μ ≠ 0` of a hidden unit, for all `y`. Then the free e
 perceptron with the patterns `x a` and the activation `y ↦ log ∫ exp (β y t) dμ(t)`. -/
 theorem bipartiteFreeEnergy_rademacherMeasure [SigmaFinite μ] [NeZero μ]
     (hμ : ∀ y, Integrable (fun h => Real.exp (β * y * h)) μ) (x : Fin M → Fin N → ℝ) :
-    bipartiteFreeEnergy rademacherMeasure μ ((β / √N) • Matrix.of x) =
+    bipartiteFreeEnergy (fun _ => rademacherMeasure) (fun _ => μ) ((β / √N) • Matrix.of x) =
       perceptronFreeEnergy (fun y => cgf id μ (β * y)) x := by
   have e (s : Fin N → ℝ) (a : Fin M) : (((β / √N) • Matrix.of x) *ᵥ s) a =
       β * ((fun i => (√(N : ℝ))⁻¹ * s i) ⬝ᵥ x a) := by
@@ -177,7 +179,8 @@ bounded hidden units and every `β`, and for standard Gaussian hidden units if `
 theorem tendsto_integral_bipartiteFreeEnergy [NeZero μ] {M : ℕ → ℕ}
     (hμ : Integrable (fun h => Real.exp (β ^ 2 / 2 * h ^ 2)) μ) (hα : 0 ≤ α)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
-    Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, bipartiteFreeEnergy rademacherMeasure μ
+    Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, bipartiteFreeEnergy
+      (fun _ => rademacherMeasure) (fun _ => μ)
       ((β / √N) • Matrix.of x) ∂patternLaw[M N, N]) atTop
         (𝓝 (perceptronParisiValue (fun y => cgf id μ (β * y)) α)) := by
   obtain ⟨_, h1, h2, h3⟩ := integrable_activation_of_integrable_exp_sq hμ
@@ -191,7 +194,8 @@ and `M N / N → α` with `α ≥ 0`. So it is self-averaging. -/
 theorem tendsto_integral_abs_bipartiteFreeEnergy_sub [NeZero μ] {M : ℕ → ℕ}
     (hμ : Integrable (fun t => Real.exp (β ^ 2 / 2 * t ^ 2)) μ) (hα : 0 ≤ α)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
-    Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * bipartiteFreeEnergy rademacherMeasure μ
+    Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * bipartiteFreeEnergy
+      (fun _ => rademacherMeasure) (fun _ => μ)
       ((β / √N) • Matrix.of x) - perceptronParisiValue (fun y => cgf id μ (β * y)) α|
         ∂patternLaw[M N, N]) atTop (𝓝 0) := by
   obtain ⟨_, h1, h2, h3⟩ := integrable_activation_of_integrable_exp_sq hμ
@@ -215,7 +219,8 @@ theorem exists_const_tendsto_integral_bipartiteFreeEnergy [NeZero μ] [IsFiniteM
     {M : ℕ → ℕ} (hb : ∀ᵐ t ∂μ, t ∈ Icc A B) (hα : 0 ≤ α) (hαβ : α * (β * (B - A) / 2) ^ 4 ≤ 1)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     ∃ c ∈ Icc (0 : ℝ) 1, Tendsto (fun N : ℕ => (((N : ℝ)⁻¹ * ∫ x, bipartiteFreeEnergy
-      rademacherMeasure μ ((β / √N) • Matrix.of x) ∂patternLaw[M N, N] : ℝ) : EReal)) atTop
+      (fun _ => rademacherMeasure) (fun _ => μ) ((β / √N) • Matrix.of x)
+        ∂patternLaw[M N, N] : ℝ) : EReal)) atTop
         (𝓝 (((α * stepPathRecursion (fun y => cgf id μ (β * y)) 1 1 (fun p => p) κ[c] : ℝ) :
           EReal) + isingEntropy (stepPath 1 (fun p => p) κ[c]))) := by
   obtain ⟨c, hc, h⟩ := exists_const_minimizer_cgf_mul_add (X := id) aemeasurable_id hb hα hαβ 0
@@ -233,7 +238,8 @@ theorem tendsto_integral_bipartiteFreeEnergy_annealed_iff [NeZero μ] [IsFiniteM
     {M : ℕ → ℕ} (hb : ∀ᵐ t ∂μ, |t| ≤ B) (hsymm : IdentDistrib id (fun t => -t) μ μ)
     (hanti : AntitoneOn (deriv (deriv (cgf id μ))) (Ici 0)) (hα : 0 ≤ α)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
-    Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, bipartiteFreeEnergy rademacherMeasure μ
+    Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, bipartiteFreeEnergy
+      (fun _ => rademacherMeasure) (fun _ => μ)
       ((β / √N) • Matrix.of x) ∂patternLaw[M N, N]) atTop
         (𝓝 (α * Real.log (∫ t, Real.exp (β ^ 2 / 2 * t ^ 2) ∂μ))) ↔
       α * (β ^ 2 * ∫ t, t ^ 2 ∂μ.tilted fun t => β ^ 2 / 2 * t ^ 2) ^ 2 ≤ 1 := by
@@ -249,7 +255,8 @@ and the couplings `b √(2 / (N₁ + N₂))`, one has `α = (1 - a) / a` and `β
 condition is `2 b² √(a (1 - a)) ≤ 1`. -/
 theorem tendsto_integral_bipartiteFreeEnergy_rademacherMeasure_iff {M : ℕ → ℕ} (hα : 0 ≤ α)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
-    Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, bipartiteFreeEnergy rademacherMeasure rademacherMeasure
+    Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, bipartiteFreeEnergy
+      (fun _ => rademacherMeasure) (fun _ => rademacherMeasure)
       ((β / √N) • Matrix.of x) ∂patternLaw[M N, N]) atTop (𝓝 (α * (β ^ 2 / 2))) ↔
         α * β ^ 4 ≤ 1 := by
   have h := tendsto_integral_bipartiteFreeEnergy (μ := rademacherMeasure) (β := β)

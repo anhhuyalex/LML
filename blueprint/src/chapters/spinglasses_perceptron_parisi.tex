@@ -7868,11 +7868,12 @@ The hypothesis cannot be dropped. The activation of Theorem~\ref{thm:pp:almeida-
   \lean{SpinGlasses.bipartiteFreeEnergy}
   \leanok
 \litsource{Barra, Genovese and Guerra 2011, arXiv:1012.1261, equations~(45)--(47), for two layers of signs}
-Let $\nu$ and $\mu$ be measures on $\mathbb R$, and let $g=(g_{ai})$ be a real matrix with $M$ rows and $N$ columns. The visible units are $s\in\mathbb R^N$ and the hidden units are $t\in\mathbb R^M$. The free energy is
+Let $\nu_1,\dots,\nu_N$ and $\mu_1,\dots,\mu_M$ be measures on $\mathbb R$, and let $g=(g_{ai})$ be a real matrix with $M$ rows and $N$ columns. The visible units are $s\in\mathbb R^N$ and the hidden units are $t\in\mathbb R^M$. The free energy is
 \[
- F_{\nu,\mu}(g)=\log\int\!\!\int\exp\Bigl(\sum_{a,i}g_{ai}s_it_a\Bigr)\,d\nu^{\otimes N}(s)\,d\mu^{\otimes M}(t).
+ F_{\nu,\mu}(g)=\log\int\!\!\int\exp\Bigl(\sum_{a,i}g_{ai}s_it_a\Bigr)\,d(\nu_1\otimes\dots\otimes\nu_N)(s)\,d(\mu_1\otimes\dots\otimes\mu_M)(t).
 \]
-The source sums over the signs and has the couplings $b\sqrt{2/(N+M)}\,\xi_{ai}$ with $\mathbb E\xi_{ai}^2=1$. Here the signs have probability $\frac12$, which subtracts $(N+M)\log2$. A bias $b'$ of the hidden units is the density $e^{b't}$ of the measure $\mu$.
+If all $\nu_i$ are equal to $\nu$ and all $\mu_a$ are equal to $\mu$, we also write $\nu$ and $\mu$ as indices.
+The source sums over the signs and has the couplings $b\sqrt{2/(N+M)}\,\xi_{ai}$ with $\mathbb E\xi_{ai}^2=1$. Here the signs have probability $\frac12$, which subtracts $(N+M)\log2$. A bias $b_a$ of the hidden unit $a$ is the density $e^{b_at}$ of the measure $\mu_a$, and similarly for the visible units.
 \end{definition}
 
 \begin{lemma}[The hidden units can be integrated out]\label{lem:pp:rbm-perceptron}
@@ -7882,16 +7883,16 @@ The source sums over the signs and has the couplings $b\sqrt{2/(N+M)}\,\xi_{ai}$
   \leanok
   \uses{def:pp:rbm-free-energy}
 \litsource{The computation is standard; compare Barra, Genovese, Sollich and Tantari 2017, arXiv:1702.05882}
-Let $K(y)=\log\int e^{yt}\,d\mu(t)$.
+Let $\nu=(\nu_i)$ and $\mu=(\mu_a)$ be the laws of the units, and let $K_a(y)=\log\int e^{yt}\,d\mu_a(t)$.
 \begin{enumerate}
-\item If $\nu$ and $\mu$ are $\sigma$-finite, then $F_{\mu,\nu}(g^{\mathsf T})=F_{\nu,\mu}(g)$.
-\item Let $\mu\ne0$ be $\sigma$-finite, and for $\nu^{\otimes N}$-almost every $s$ let $e^{(gs)_at}$ be $\mu$-integrable for all $a$. Then $F_{\nu,\mu}(g)=\log\int\exp\bigl(\sum_aK((gs)_a)\bigr)\,d\nu^{\otimes N}(s)$.
-\item Let $\nu$ be the law of a uniform sign, let $g=\beta N^{-1/2}x$ for a matrix $x$ with the rows $x_a$, and let $e^{\beta yt}$ be $\mu$-integrable for all real $y$, with $\mu\ne0$ $\sigma$-finite. Then $F_{\nu,\mu}(g)$ is the free energy of the Ising perceptron with the patterns $x_a$ and the activation $y\mapsto K(\beta y)$.
+\item If all laws are $\sigma$-finite, then $F_{\mu,\nu}(g^{\mathsf T})=F_{\nu,\mu}(g)$.
+\item Let all $\mu_a\ne0$ be $\sigma$-finite, and for $\bigotimes_i\nu_i$-almost every $s$ let $e^{(gs)_at}$ be $\mu_a$-integrable for all $a$. Then $F_{\nu,\mu}(g)=\log\int\exp\bigl(\sum_aK_a((gs)_a)\bigr)\,d\bigl(\bigotimes_i\nu_i\bigr)(s)$.
+\item Let all $\nu_i$ be the law of a uniform sign, and let all $\mu_a$ be equal to one $\sigma$-finite measure $\mu\ne0$ with $K_a=K$. Let $g=\beta N^{-1/2}x$ for a matrix $x$ with the rows $x_a$, and let $e^{\beta yt}$ be $\mu$-integrable for all real $y$. Then $F_{\nu,\mu}(g)$ is the free energy of the Ising perceptron with the patterns $x_a$ and the activation $y\mapsto K(\beta y)$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
   \leanok
-For (1), exchange the two factors of the product measure and use $t\cdot gs=s\cdot g^{\mathsf T}t$. For (2), Tonelli's theorem for the nonnegative integrand gives an integral over $s$ of $\int\prod_ae^{(gs)_at_a}\,d\mu^{\otimes M}(t)=\prod_ae^{K((gs)_a)}$. No finiteness of the integral over $s$ is needed. Part (3) is (2) for the uniform law on $\{-1,1\}^N$, because $(gs)_a=\beta N^{-1/2}s\cdot x_a$.
+For (1), exchange the two factors of the product measure and use $t\cdot gs=s\cdot g^{\mathsf T}t$. For (2), Tonelli's theorem for the nonnegative integrand gives an integral over $s$ of $\int\prod_ae^{(gs)_at_a}\,d\bigl(\bigotimes_a\mu_a\bigr)(t)=\prod_ae^{K_a((gs)_a)}$. No finiteness of the integral over $s$ is needed. Part (3) is (2) for the uniform law on $\{-1,1\}^N$, because $(gs)_a=\beta N^{-1/2}s\cdot x_a$.
 \end{proof}
 
 \begin{lemma}[The activation at a Gaussian point]\label{lem:pp:cgf-gaussian-point}
@@ -8421,14 +8422,88 @@ Let $0<\rho<1$ and $f(x)=\log\big(1-\rho+\rho e^{-\beta^2/2}\cosh(\beta x)\big)$
 Let $\beta^2=8\log(8/\sqrt\rho)$. The last term is $\rho/4$, so $\mathscr P_f(\alpha)\le\log2-\frac{\alpha\rho}2$. For $\alpha_0=2/\rho$ this is $\log2-1<0=\mathcal P_{\alpha_0}(0)$, while $\alpha_0F''(0)^2=2\rho\beta^4=128\,\rho\log^2(8/\sqrt\rho)\to0$ as $\rho\to0$. Theorem~\ref{thm:pp:first-constant-tie} gives $\alpha\le\alpha_0$, and $\mathrm{AT}=\alpha F''(0)^2\le\alpha_0F''(0)^2$.
 \end{proof}
 
-\begin{remark}[What the counterexample shows]\label{rem:pp:almeida-thouless-scope}
+\begin{lemma}[Second moments for a weak activation]\label{lem:pp:weak-activation}
+  \lean{MeasureTheory.integral_div_sq_tilted_log_mem_Icc,
+        MeasureTheory.integral_integral_div_sq_tilted_log_mem_Icc,
+        SpinGlasses.oneJumpSecondMoment_eq_integral_tilted,
+        SpinGlasses.oneJumpSecondMoment_log_one_add_mul_mem_Icc}
+  \leanok
+  \uses{def:pp:one-jump-second-moment}
+\litsource{No source found; auxiliary for Theorem~\ref{thm:pp:unique-solution-counterexample}}
+Let $\varphi$ be measurable with $|\varepsilon\varphi|\le\kappa<1$, let $f=\log(1+\varepsilon\varphi)$ and $0\le c\le t\le1$. Let $\Phi_t(x)=\mathbb E\,\varphi(x+\sqrt{1-t}\,G)$ be differentiable with a bounded derivative. Let $g_c(t)$ be the second moment of the first derivative at the overlap $t$ for the path that jumps from $c$. Then
+\[
+ \frac{\varepsilon^2\,\mathbb E\,\Phi_t'(\sqrt t\,Z)^2}{(1+\kappa)^2}\le g_c(t)\le\frac{\varepsilon^2\,\mathbb E\,\Phi_t'(\sqrt t\,Z)^2}{(1-\kappa)^2}.
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+The mean over the last level is $\mathbb E\,e^{f(x+\sqrt{1-t}G)}=w(x)$ with $w=1+\varepsilon\Phi_t$, and $w$ has values in $[1-\kappa,1+\kappa]$. So $g_c(t)$ is the mean of $(\varepsilon\Phi_t'/w)^2$ for a Gaussian measure tilted by $w$, that is, the mean of $\varepsilon^2\Phi_t'^2/w$ divided by the mean of $w$. Both $w$ and its mean are in $[1-\kappa,1+\kappa]$.
+\end{proof}
+
+\begin{lemma}[An upper bound for the overlap of a spin in a Gaussian field]\label{lem:pp:tanh-second-moment-quartic}
+  \lean{Real.two_mul_cosh_le,
+        Real.tanh_sq_mul_three_add_le,
+        ProbabilityTheory.integral_tanh_sq_sqrt_le_quartic,
+        ProbabilityTheory.integral_tanh_sq_sqrt_lt_of_le}
+  \leanok
+\litsource{No source found; auxiliary for Theorem~\ref{thm:pp:unique-solution-counterexample}}
+\begin{enumerate}
+\item $(3+2x^2)\tanh^2x\le3x^2$ for all real $x$.
+\item If $q>0$ and $0\le r\le q+\frac54q^2$, then $\mathbb E\tanh^2(\sqrt r\,Z)<q$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+For $y=2|x|$, (1) is $12(\cosh y-1)\le y^2(\cosh y+5)$, which follows from an inequality for the derivatives. For (2), the mean increases with $r$, so let $r=q+\frac54q^2$. Put $u=r/(1+\frac32r)$. By (1), $\tanh^2(\sqrt r\,Z)\le rZ^2/(1+\frac23rZ^2)$. An expansion of the right side at the value $1+\frac32r$ of the denominator and the Gaussian moments give $\mathbb E\tanh^2(\sqrt r\,Z)\le u-\frac12u^2+\frac{35}{12}u^3+\frac{31}{32}u^4$, a rational function of $q$ that is smaller than $q$.
+\end{proof}
+
+\begin{theorem}[The Almeida--Thouless condition at every solution is not sufficient]\label{thm:pp:unique-solution-counterexample}
+  \lean{SpinGlasses.sub_sq_le_fieldSecondMoment_zero,
+        SpinGlasses.lt_integral_fieldSecondMoment_zero,
+        ProbabilityTheory.integral_cos_and_integral_sin_add_mul_gaussianReal,
+        ProbabilityTheory.integral_cos_mul_cos_and_sin_mul_sin_and_sin_mul_cos_gaussianReal,
+        ProbabilityTheory.integral_sq_sin_add_cos_add_cos_gaussianReal,
+        SpinGlasses.eq_zero_and_eq_zero_of_forall_mul_oneJumpSecondMoment_le,
+        SpinGlasses.perceptronParisiValue_lt_const_of_forall_le,
+        SpinGlasses.exists_almeidaThouless_lt_one_and_unique_and_lt_const}
+  \leanok
+  \uses{lem:pp:weak-activation, lem:pp:tanh-second-moment-quartic, thm:pp:constant-criterion-necessary}
+\litsource{No source found; the question is from the plan of this project}
+There are a smooth bounded $f$ with a bounded derivative and $\alpha>0$ with the following properties. The replica-symmetric equations
+\[
+ q=\mathbb E\tanh^2(\sqrt r\,Z),\qquad r=\alpha\,\mathbb E\,F_q'(\sqrt q\,Z)^2\quad\text{(tilted mean)},\qquad r\ge0,
+\]
+have the unique solution $(q,r)=(0,0)$. The number $\mathrm{AT}$ of this solution is smaller than $1$. No constant path attains the infimum in the variational formula.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Two sufficient conditions.} Let $g_c(t)$ be as in Lemma~\ref{lem:pp:weak-activation}, and suppose that for $t\in[0,1]$
+\[
+ \alpha g_t(t)\le t+\tfrac54t^2,\qquad \alpha g_0(t)\ge0.9995\,t+\tfrac65t^2 .
+\]
+The second equation is $r=\alpha g_q(q)$. If $q>0$, the first condition and Lemma~\ref{lem:pp:tanh-second-moment-quartic}(2) give $\mathbb E\tanh^2(\sqrt r\,Z)<q$. So $q=0$ and $r=0$ is the only possible solution.
+
+Suppose that a constant path $c$ is a minimizer. Then $c<1$, because the entropy of the path $1$ is infinite, and $c$ belongs to a solution, so $c=0$. By the criterion for minimizers there is, for $v=\frac1{20}$, a number $t\ge0$ with $\alpha\int_0^vg_0\le tv-\int_0^t\gamma$, where $\gamma(s)$ is the second moment of the field. We have $\gamma(s)\ge s-s^2$. This follows from $1/\cosh y\le1-\frac12y^2+\frac5{24}y^4$, since $\gamma(s)=1-e^{-s/2}\,\mathbb E\,(1/\cosh(\sqrt s\,Z))$. So the right side is smaller than $0.9995\,\frac{v^2}2+\frac65\,\frac{v^3}3$, which is a lower bound of the left side. This is a contradiction.
+
+\emph{The example.} Let $\nu=\frac1{10}$, $A=99.98$, $B=518$, and
+\[
+ \varphi(x)=A\,e^{\nu^2/2}\cos(\nu x)+B\bigl(e^{\nu^2/2}\sin(\nu x)-\tfrac12e^{2\nu^2}\sin(2\nu x)\bigr),\qquad f=\log(1+10^{-8}\varphi),\qquad\alpha=10^{16}.
+\]
+The exponential factors compensate for the smoothing by $\sqrt{1-t}\,G$. With $u=\nu^2t$, a computation of Gaussian means of products of sines and cosines gives
+\[
+ \mathbb E\,\Phi_t'(\sqrt t\,Z)^2=\nu^2\Bigl(A^2\sinh u+B^2\bigl(\cosh u-2\cosh2u+\cosh4u\bigr)\Bigr).
+\]
+The combination of $\cosh$ is $\frac92u^2$ up to terms of higher order. So this mean is between $0.9996\,t+1.2\,t^2$ and $t+1.25\,t^2$ up to small errors. By Lemma~\ref{lem:pp:weak-activation} with $\varepsilon=10^{-8}$ and $\kappa=10^{-5}$, both conditions hold. The curvature $F''(0)$ is $-10^{-8}\cdot0.9998/(1+10^{-8}\cdot99.98)$, so $\mathrm{AT}=\alpha F''(0)^2<1$.
+\end{proof}
+
+\begin{remark}[What the counterexamples show]\label{rem:pp:almeida-thouless-scope}
 Three questions must be separated.
 \begin{enumerate}
 \item \emph{Does $\mathrm{AT}\le1$ at a solution $(c,r)$ of the replica-symmetric equations imply that $c$ is a minimizer?} No. For this answer alone the density $2/\rho$ in the proof is enough.
 \item \emph{Does $\mathrm{AT}\le1$ at the best constant path $c$ imply that $c$ is a minimizer?} No, by Theorem~\ref{thm:pp:almeida-thouless-counterexample}. The density $2/\rho$ may not show this. For an even activation every solution with $r>0$ has $\mathrm{AT}>1$ (Theorem~\ref{thm:pp:even-instability}), so the best constant path, which belongs to a solution, is beyond the Almeida--Thouless line if it is not $0$. Numerically this is the case at the density $2/\rho$: for $\rho=10^{-2},\dots,10^{-6}$ the best constant is between $0.60$ and $0.64$, with a value between $-1.37$ and $-1.34$ and with $\mathrm{AT}$ between $7$ and $19$.
-\item \emph{Does $\mathrm{AT}\le1$ at every solution imply that a constant path is a minimizer?} The theorem makes no statement on this. Numerically the answer is no for the same $f$: for $\rho=10^{-3}$ and $26\le\alpha\le90$ the pair $(0,0)$ is the only solution, its number is small, and the condition of Theorem~\ref{thm:pp:constant-criterion} fails at $c=0$. This is not proved.
+\item \emph{Does $\mathrm{AT}\le1$ at every solution imply that a constant path is a minimizer?} No, by Theorem~\ref{thm:pp:unique-solution-counterexample}. There the solution is even unique. The activation in that theorem is not even and not convex. For the convex and even $f$ of Theorem~\ref{thm:pp:almeida-thouless-counterexample} the answer is numerically also no: for $\rho=10^{-3}$ and $26\le\alpha\le90$ the pair $(0,0)$ is the only solution, its number is small, and the condition of Theorem~\ref{thm:pp:constant-criterion} fails at $c=0$. This is not proved.
 \end{enumerate}
-The numbers in (2) and (3) come from a numerical integration without error bounds and are not part of the Lean development. So a sufficient condition must contain more than the second order at $c$, as in Theorem~\ref{thm:pp:constant-criterion}. The answers are to questions in the plan of this project. They do not contradict a published statement that we know.
+The numerical values in (2) and (3) come from a numerical integration without error bounds and are not part of the Lean development. So a sufficient condition must contain more than the second order at $c$, as in Theorem~\ref{thm:pp:constant-criterion}. The answers are to questions in the plan of this project. They do not contradict a published statement that we know.
 \end{remark}
 
 \section{Convexity in the order parameter}\label{sec:pp:convexity}

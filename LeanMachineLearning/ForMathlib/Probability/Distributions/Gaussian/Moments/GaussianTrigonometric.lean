@@ -125,10 +125,12 @@ theorem integral_cos_mul_cos_and_sin_mul_sin_and_sin_mul_cos_gaussianReal (a b :
     rw [integral_const_mul, integral_id_gaussianReal, mul_zero]
   have h := hp.integral_cos_mul_cos_and_integral_sin_mul_sin (hm a) (hm b)
   have hv : Var[fun z : ℝ => z; gaussianReal 0 1] = 1 := by simp
+  have hva (c : ℝ) : Var[fun z => c * z; gaussianReal 0 1] = c ^ 2 := by
+    rw [variance_const_mul, hv, mul_one]
   have hc : cov[fun z => a * z, fun z => b * z; gaussianReal 0 1] = a * b := by
-    rw [covariance_const_mul_left, covariance_const_mul_right, covariance_self (by fun_prop), hv,
-      mul_one]
-  rw [variance_const_mul, variance_const_mul, hv, hc, mul_one, mul_one] at h
+    rw [covariance_const_mul_left, covariance_const_mul_right, covariance_self (by fun_prop)]
+    rw [hv, mul_one]
+  rw [hva, hva, hc] at h
   refine ⟨h.1, h.2, ?_⟩
   have h1 := integral_neg_eq_self (fun z => Real.sin (a * z) * Real.cos (b * z)) (gaussianReal 0 1)
   simp only [mul_neg, Real.sin_neg, Real.cos_neg, neg_mul, integral_neg] at h1
@@ -170,10 +172,11 @@ theorem integral_sq_sin_add_cos_add_cos_gaussianReal (p q r a b : ℝ) :
       (2 * p * r * (Real.sin (a * z) * Real.cos (b * z)) +
       2 * q * r * (Real.cos (a * z) * Real.cos (b * z)))))) := fun z => by ring
   simp only [hsum]
-  rw [integral_add j1 (j2.fun_add (j3.fun_add (j4.fun_add (j5.fun_add j6)))),
-    integral_add j2 (j3.fun_add (j4.fun_add (j5.fun_add j6))),
-    integral_add j3 (j4.fun_add (j5.fun_add j6)), integral_add j4 (j5.fun_add j6),
-    integral_add j5 j6]
+  have k5 := j5.fun_add j6
+  have k4 := j4.fun_add k5
+  have k3 := j3.fun_add k4
+  simp only [integral_add j1 (j2.fun_add k3), integral_add j2 k3, integral_add j3 k4,
+    integral_add j4 k5, integral_add j5 j6]
   simp only [integral_const_mul, h1, h2, h3, h4, h5, h6]
   ring
 

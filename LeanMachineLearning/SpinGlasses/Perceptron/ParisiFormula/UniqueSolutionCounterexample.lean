@@ -48,8 +48,9 @@ the second moments in the equations and in the criterion for replica symmetry ar
 
 ## References
 
-* No source is known for the counterexample. The Almeida–Thouless condition is from J. de Almeida and
-  D. Thouless, *Stability of the Sherrington–Kirkpatrick solution of a spin glass model*, 1978.
+* No source is known for the counterexample. The Almeida–Thouless condition is from
+  J. de Almeida and D. Thouless, *Stability of the Sherrington–Kirkpatrick solution of a spin glass
+  model*, 1978.
 -/
 
 public section
@@ -111,13 +112,13 @@ theorem sub_sq_le_fieldSecondMoment_zero {t : ℝ} (ht : 0 ≤ t) :
   have h6 : 0 ≤ 1 - t + t ^ 2 := by nlinarith [sq_nonneg (t - 1 / 2)]
   nlinarith [mul_le_mul_of_nonneg_left h5 h6, pow_nonneg ht 2, pow_nonneg ht 3, pow_nonneg ht 4]
 
-
 /-! ### The function of the example -/
 
 /-- A trigonometric polynomial with the frequencies `ν` and `2 ν`. The exponential factors
 compensate for the smoothing by a standard Gaussian variable. -/
-local notation "φ[" A ", " B ", " ν "]" => fun x : ℝ => A * Real.exp (ν ^ 2 / 2) * Real.cos (ν * x) +
-  B * (Real.exp (ν ^ 2 / 2) * Real.sin (ν * x) - Real.exp (2 * ν ^ 2) / 2 * Real.sin (2 * ν * x))
+local notation "φ[" A ", " B ", " ν "]" => fun x : ℝ =>
+  A * Real.exp (ν ^ 2 / 2) * Real.cos (ν * x) + B * (Real.exp (ν ^ 2 / 2) * Real.sin (ν * x) -
+    Real.exp (2 * ν ^ 2) / 2 * Real.sin (2 * ν * x))
 
 /-- The smoothing of the trigonometric polynomial. -/
 private theorem integral_trigonometric_add_mul (A B ν : ℝ) (hs : s ≤ 1) :
@@ -133,11 +134,13 @@ private theorem integral_trigonometric_add_mul (A B ν : ℝ) (hs : s ≤ 1) :
   have hj (a b c a' b' c' : ℝ) : Integrable (fun y => c * Real.sin (a + b * y) -
       c' * Real.sin (a' + b' * y)) (gaussianReal 0 1) :=
     ((hi a b).const_mul c).sub ((hi a' b').const_mul c')
+  have hC a b := (integral_cos_and_integral_sin_add_mul_gaussianReal a b).1
+  have hS a b := (integral_cos_and_integral_sin_add_mul_gaussianReal a b).2
   simp only [mul_add, ← mul_assoc]
-  rw [integral_add ((hc _ _).const_mul _) ((hj _ _ _ _ _ _).const_mul _), integral_const_mul, integral_const_mul, integral_sub ((hi _ _).const_mul _)
-    ((hi _ _).const_mul _), integral_const_mul, integral_const_mul,
-    (integral_cos_and_integral_sin_add_mul_gaussianReal _ _).1, (integral_cos_and_integral_sin_add_mul_gaussianReal _ _).2,
-    (integral_cos_and_integral_sin_add_mul_gaussianReal _ _).2]
+  rw [integral_add ((hc _ _).const_mul _) ((hj _ _ _ _ _ _).const_mul _)]
+  simp only [integral_const_mul]
+  rw [integral_sub ((hi _ _).const_mul _) ((hi _ _).const_mul _)]
+  simp only [integral_const_mul, hC, hS]
   have e1 : Real.exp (ν ^ 2 / 2) * Real.exp (-(ν * √(1 - s)) ^ 2 / 2) =
       Real.exp (ν ^ 2 * s / 2) := by
     rw [← Real.exp_add, mul_pow, h2]; ring_nf
@@ -172,13 +175,14 @@ private theorem integral_sq_deriv_trigonometric (A B ν : ℝ) (hs : 0 ≤ s) :
   have h := integral_sq_sin_add_cos_add_cos_gaussianReal (-(ν * A * a)) (ν * B * a) (-(ν * B * b))
     (ν * √s) (2 * ν * √s)
   have e1 : a ^ 2 * Real.exp (-(ν * √s) ^ 2) = 1 := by
-    rw [ha, ← Real.exp_natCast_mul, ← Real.exp_add, Real.exp_eq_one_iff, mul_pow, h2]
-    push_cast; ring
+    rw [ha, ← Real.exp_natCast_mul, ← Real.exp_add, Real.exp_eq_one_iff]
+    push_cast; linear_combination -ν ^ 2 * h2
   have e2 : a * b * Real.exp (-((ν * √s) ^ 2 + (2 * ν * √s) ^ 2) / 2) = 1 := by
-    rw [ha, hb, ← Real.exp_add, ← Real.exp_add, Real.exp_eq_one_iff, mul_pow, mul_pow, h2]; ring
+    simp only [ha, hb, ← Real.exp_add, Real.exp_eq_one_iff]
+    linear_combination -(5 / 2) * ν ^ 2 * h2
   have e3 : b ^ 2 * Real.exp (-(2 * ν * √s) ^ 2) = 1 := by
-    rw [hb, ← Real.exp_natCast_mul, ← Real.exp_add, Real.exp_eq_one_iff, mul_pow, h2]
-    push_cast; ring
+    rw [hb, ← Real.exp_natCast_mul, ← Real.exp_add, Real.exp_eq_one_iff]
+    push_cast; linear_combination -4 * ν ^ 2 * h2
   rw [show ν * √s * (2 * ν * √s) = 2 * (ν ^ 2 * s) by linear_combination 2 * ν ^ 2 * h2,
     show Real.sinh ((ν * √s) ^ 2) = Real.sinh (ν ^ 2 * s) by rw [mul_pow, h2],
     show Real.cosh ((ν * √s) ^ 2) = Real.cosh (ν ^ 2 * s) by rw [mul_pow, h2],
@@ -191,15 +195,23 @@ private theorem integral_sq_deriv_trigonometric (A B ν : ℝ) (hs : 0 ≤ s) :
     2 * ν ^ 2 * B ^ 2 * Real.cosh (2 * (ν ^ 2 * s)) * e2 +
     ν ^ 2 * B ^ 2 * Real.cosh (4 * (ν ^ 2 * s)) * e3
 
+/-- The combination of `cosh` in the second moment as a polynomial in `cosh u - 1`. -/
+private theorem cosh_sub_two_mul_cosh_add_cosh {u k : ℝ} (hk : Real.cosh u = 1 + k) :
+    Real.cosh u - 2 * Real.cosh (2 * u) + Real.cosh (4 * u) =
+      8 * k ^ 4 + 32 * k ^ 3 + 36 * k ^ 2 + 9 * k := by
+  have h (v : ℝ) : Real.cosh (2 * v) = 2 * Real.cosh v ^ 2 - 1 := by
+    rw [Real.cosh_two_mul, Real.sinh_sq]; ring
+  rw [show 4 * u = 2 * (2 * u) by ring, h (2 * u), h u, hk]
+  ring
+
 /-- The combination of `cosh` in the second moment is at least `9 u² / 2`. -/
 private theorem nine_halves_mul_sq_le_cosh_sub_add (u : ℝ) :
     9 / 2 * u ^ 2 ≤ Real.cosh u - 2 * Real.cosh (2 * u) + Real.cosh (4 * u) := by
   have h : 1 + u ^ 2 / 2 ≤ Real.cosh u := by
     linarith [Real.one_add_sq_div_two_add_le_cosh u, show 0 ≤ u ^ 4 / 24 by positivity]
-  rw [show 4 * u = 2 * (2 * u) by ring, Real.cosh_two_mul (2 * u), Real.cosh_two_mul u, Real.sinh_sq,
-    Real.sinh_sq, Real.cosh_two_mul u, Real.sinh_sq]
   obtain ⟨k, hk⟩ : ∃ k, Real.cosh u = 1 + k := ⟨Real.cosh u - 1, by ring⟩
-  rw [hk] at h ⊢
+  rw [cosh_sub_two_mul_cosh_add_cosh hk]
+  rw [hk] at h
   have hk0 : 0 ≤ k := by linarith [sq_nonneg u]
   nlinarith [pow_nonneg hk0 2, pow_nonneg hk0 3, pow_nonneg hk0 4]
 
@@ -216,9 +228,8 @@ private theorem cosh_sub_add_le_and_cosh_le {u : ℝ} (hu : |u| ≤ 1 / 100) :
     rw [div_le_iff₀ (by linarith)]
     nlinarith [sq_nonneg u]
   have h1 := Real.one_le_cosh u
-  rw [show 4 * u = 2 * (2 * u) by ring, Real.cosh_two_mul (2 * u), Real.cosh_two_mul u, Real.sinh_sq,
-    Real.sinh_sq, Real.cosh_two_mul u, Real.sinh_sq]
   obtain ⟨k, hk⟩ : ∃ k, Real.cosh u = 1 + k := ⟨Real.cosh u - 1, by ring⟩
+  rw [cosh_sub_two_mul_cosh_add_cosh hk]
   rw [hk] at h h1 ⊢
   have hk0 : 0 ≤ k := by linarith
   have hk1 : k ≤ 1 / 10000 := by linarith
@@ -229,12 +240,13 @@ private theorem cosh_sub_add_le_and_cosh_le {u : ℝ} (hu : |u| ≤ 1 / 100) :
   nlinarith
 
 /-- The second moment `𝔼 Φ'(√s Z)²` of the example: `A = 9998 / 100`, `B = 518`, `ν = 1 / 10`. -/
-local notation "S[" s "]" => (1 / 10 : ℝ) ^ 2 * ((9998 / 100 : ℝ) ^ 2 * Real.sinh ((1 / 10) ^ 2 * s) +
+local notation "S[" s "]" => (1 / 10 : ℝ) ^ 2 * ((9998 / 100 : ℝ) ^ 2 *
+  Real.sinh ((1 / 10) ^ 2 * s) +
   (518 : ℝ) ^ 2 * (Real.cosh ((1 / 10) ^ 2 * s) - 2 * Real.cosh (2 * ((1 / 10) ^ 2 * s)) +
     Real.cosh (4 * ((1 / 10) ^ 2 * s))))
 
-/-- The second moment of the example is between `s + 6 s² / 5` and `s + 5 s² / 4`, up to a small error
-in the lower bound. -/
+/-- The second moment of the example is between `s + 6 s² / 5` and `s + 5 s² / 4`, up to a small
+error in the lower bound. -/
 private theorem secondMoment_bounds (hs : 0 ≤ s) (hs1 : s ≤ 1) :
     S[s] / (1 - 1 / 10 ^ 5) ^ 2 ≤ s + 5 / 4 * s ^ 2 ∧
       9995 / 10000 * s + 6 / 5 * s ^ 2 ≤ S[s] / (1 + 1 / 10 ^ 5) ^ 2 := by
@@ -268,7 +280,8 @@ theorem lt_integral_fieldSecondMoment_zero (ht : 0 ≤ t) :
       IntervalIntegrable (fieldSecondMoment 0) volume a b :=
     ((continuousOn_fieldSecondMoment le_rfl).mono fun x (hx : x ∈ uIcc a b) =>
       (le_min ha hb).trans hx.1).intervalIntegrable
-  have h1 {t : ℝ} (ht : 0 ≤ t) : t ^ 2 / 2 - t ^ 3 / 3 ≤ ∫ s in (0 : ℝ)..t, fieldSecondMoment 0 s := by
+  have h1 {t : ℝ} (ht : 0 ≤ t) :
+      t ^ 2 / 2 - t ^ 3 / 3 ≤ ∫ s in (0 : ℝ)..t, fieldSecondMoment 0 s := by
     have h := intervalIntegral.integral_mono_on ht
       ((by fun_prop : Continuous fun s : ℝ => s - s ^ 2).intervalIntegrable _ _)
       (hint le_rfl ht) fun s hs => sub_sq_le_fieldSecondMoment_zero hs.1
@@ -277,8 +290,8 @@ theorem lt_integral_fieldSecondMoment_zero (ht : 0 ≤ t) :
     linarith
   rcases le_or_gt t (1 / 2) with h | h
   · refine lt_of_lt_of_le ?_ (h1 ht)
-    have h2 := mul_nonneg (sq_nonneg (t - 528 / 10000)) (show 0 ≤ 1 / 2 - 528 / 10000 * 2 / 3 - t / 3 by
-      linarith)
+    have h2 := mul_nonneg (sq_nonneg (t - 528 / 10000))
+      (show 0 ≤ 1 / 2 - 528 / 10000 * 2 / 3 - t / 3 by linarith)
     nlinarith
   · have h2 : 1 / 4 * (t - 1 / 2) ≤ ∫ s in (1 / 2 : ℝ)..t, fieldSecondMoment 0 s := by
       have h3 := intervalIntegral.integral_mono_on h.le (f := fun _ => (1 / 4 : ℝ)) (by simp)
@@ -287,7 +300,7 @@ theorem lt_integral_fieldSecondMoment_zero (ht : 0 ≤ t) :
           have h5 := sub_sq_le_fieldSecondMoment_zero (t := 1 / 2) (by norm_num)
           linarith
       simpa [mul_comm] using h3
-    rw [← intervalIntegral.integral_add_adjacent_intervals 
+    rw [← intervalIntegral.integral_add_adjacent_intervals
       (hint le_rfl (by norm_num : (0 : ℝ) ≤ 1 / 2)) (hint (by norm_num) ht)]
     have h3 := h1 (t := 1 / 2) (by norm_num)
     linarith
@@ -324,8 +337,9 @@ theorem perceptronParisiValue_lt_const_of_forall_le (hf : Measurable f)
       ((α * stepPathRecursion f 1 1 (fun p => p) κ[c] : ℝ) : EReal) +
         isingEntropy (stepPath 1 (fun p => p) κ[c]) := by
   have hO := isBigO_of_oscillation hC
-  have hle {v : ℝ} (hv : v ∈ Icc (0 : ℝ) 1) := perceptronParisiValue_le_stepPathRecursion_add_isingEntropy
-    hf hO hα (isStepPath_const hv.1) (by simpa using hv.2)
+  have hle {v : ℝ} (hv : v ∈ Icc (0 : ℝ) 1) :=
+    perceptronParisiValue_le_stepPathRecursion_add_isingEntropy hf hO hα
+      (isStepPath_const hv.1) (by simpa using hv.2)
   refine lt_of_le_of_ne (hle hc) fun heq => ?_
   rcases hc.2.eq_or_lt with rfl | hc1
   · rw [isingEntropy_const_one, EReal.coe_add_top] at heq
@@ -335,13 +349,14 @@ theorem perceptronParisiValue_lt_const_of_forall_le (hf : Measurable f)
   have e := eq_mul_oneJumpSecondMoment_of_forall_const_le hf hC hr0 (.inr hα) hr.symm
     fun v hv => heq ▸ hle ⟨hv.1, hv.2.le⟩
   obtain ⟨rfl, rfl⟩ := eq_zero_and_eq_zero_of_forall_mul_oneJumpSecondMoment_le h hr0 hr.symm e
-  obtain ⟨t, ht, h1⟩ := forall_exists_le_of_perceptronParisiValue_eq_const hf hC hα le_rfl hr.symm heq
-    (1 / 20) ⟨by norm_num, by norm_num⟩
+  obtain ⟨t, ht, h1⟩ := forall_exists_le_of_perceptronParisiValue_eq_const hf hC hα le_rfl hr.symm
+    heq (1 / 20) ⟨by norm_num, by norm_num⟩
   have h2 : 9995 / 10000 * (1 / 20) ^ 2 / 2 + 6 / 5 * (1 / 20) ^ 3 / 3 ≤
       α * ∫ s in (0 : ℝ)..1 / 20, oneJumpSecondMoment f 1 0 s := by
     rw [← intervalIntegral.integral_const_mul]
     have h3 := intervalIntegral.integral_mono_on (μ := volume) (a := 0) (b := 1 / 20) (by norm_num)
-      ((by fun_prop : Continuous fun t : ℝ => 9995 / 10000 * t + 6 / 5 * t ^ 2).intervalIntegrable _ _)
+      ((by fun_prop : Continuous fun t : ℝ =>
+        9995 / 10000 * t + 6 / 5 * t ^ 2).intervalIntegrable _ _)
       (((continuousOn_oneJumpSecondMoment_of_oscillation hf hC (c := 0) (T := 1 / 20)
         ⟨le_rfl, by norm_num⟩ (by norm_num)).mono (by
           rw [uIcc_of_le (by norm_num)])).intervalIntegrable.const_mul α)
@@ -349,8 +364,8 @@ theorem perceptronParisiValue_lt_const_of_forall_le (hf : Measurable f)
     refine le_trans (le_of_eq ?_) h3
     rw [intervalIntegral.integral_add
       ((by fun_prop : Continuous fun t : ℝ => 9995 / 10000 * t).intervalIntegrable _ _)
-      ((by fun_prop : Continuous fun t : ℝ => 6 / 5 * t ^ 2).intervalIntegrable _ _),
-      intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul, integral_id,
+      ((by fun_prop : Continuous fun t : ℝ => 6 / 5 * t ^ 2).intervalIntegrable _ _)]
+    rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul, integral_id,
       integral_pow]
     norm_num
   linarith [lt_integral_fieldSecondMoment_zero ht]
@@ -416,14 +431,17 @@ private theorem example_bounds {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
       (mul_le_mul_of_nonneg_left (h le_rfl ht.1).1 (by positivity)))⟩ <;> ring
 
 /-- The activation is smooth and bounded with a bounded derivative. -/
-private theorem example_regular : ContDiff ℝ ∞ f₀ ∧ (∀ x, |f₀ x| ≤ 1) ∧ ∃ D, ∀ x, |deriv f₀ x| ≤ D := by
+private theorem example_regular :
+    ContDiff ℝ ∞ f₀ ∧ (∀ x, |f₀ x| ≤ 1) ∧ ∃ D, ∀ x, |deriv f₀ x| ≤ D := by
   have hφ : ContDiff ℝ ∞ φ₀ := by fun_prop
   have hp (x : ℝ) : 1 / 2 ≤ 1 + 1 / 10 ^ 8 * φ₀ x := by
     linarith [(abs_le.1 (abs_example_le x)).1]
-  refine ⟨(contDiff_const.add (contDiff_const.mul hφ)).log fun x => (by linarith [hp x] : (0 : ℝ) < _).ne', fun x => ?_, ?_⟩
+  have hpos (x : ℝ) : 0 < 1 + 1 / 10 ^ 8 * φ₀ x := one_half_pos.trans_le (hp x)
+  refine ⟨(contDiff_const.add (contDiff_const.mul hφ)).log fun x => (hpos x).ne',
+    fun x => ?_, ?_⟩
   · have h := abs_le.1 (abs_example_le x)
-    have h1 := Real.log_le_sub_one_of_pos (show 0 < 1 + 1 / 10 ^ 8 * φ₀ x by linarith [hp x])
-    have h2 := Real.one_sub_inv_le_log_of_pos (show 0 < 1 + 1 / 10 ^ 8 * φ₀ x by linarith [hp x])
+    have h1 := Real.log_le_sub_one_of_pos (hpos x)
+    have h2 := Real.one_sub_inv_le_log_of_pos (hpos x)
     have h3 := inv_anti₀ (by norm_num) (hp x)
     rw [abs_le]
     constructor <;> linarith
@@ -431,16 +449,16 @@ private theorem example_regular : ContDiff ℝ ∞ f₀ ∧ (∀ x, |f₀ x| ≤
     simp only [sub_self, Real.sqrt_zero, zero_mul, add_zero, integral_const, probReal_univ,
       one_smul] at h1 hD
     refine ⟨2 * (1 / 10 ^ 8 * D), fun x => ?_⟩
-    rw [((((h1 x).hasDerivAt.const_mul (1 / 10 ^ 8)).const_add 1).log
-      (by linarith [hp x] : (0 : ℝ) < _).ne').deriv, abs_div, abs_mul,
-      abs_of_pos (show 0 < 1 + 1 / 10 ^ 8 * φ₀ x by linarith [hp x]), div_le_iff₀ (by linarith [hp x]),
-      abs_of_pos (by positivity)]
+    rw [((((h1 x).hasDerivAt.const_mul (1 / 10 ^ 8)).const_add 1).log (hpos x).ne').deriv,
+      abs_div, abs_of_pos (hpos x), div_le_iff₀ (hpos x)]
+    rw [abs_mul, abs_of_pos (by positivity)]
     have hD0 := (abs_nonneg _).trans (hD x)
     nlinarith [hD x, mul_le_mul_of_nonneg_left (hp x) hD0]
 
 /-- The curvature of the smoothed activation at `0`. -/
-private theorem example_deriv_deriv : deriv (deriv fun x => Real.log (∫ y, Real.exp (f₀ (x + √(1 - 0) * y))
-    ∂gaussianReal 0 1)) 0 = -(1 / 10 ^ 8 * (9998 / 10000)) / (1 + 1 / 10 ^ 8 * (9998 / 100)) := by
+private theorem example_deriv_deriv :
+    deriv (deriv fun x => Real.log (∫ y, Real.exp (f₀ (x + √(1 - 0) * y)) ∂gaussianReal 0 1)) 0 =
+      -(1 / 10 ^ 8 * (9998 / 10000)) / (1 + 1 / 10 ^ 8 * (9998 / 100)) := by
   have hm : Measurable φ₀ := by fun_prop
   obtain ⟨h1, -, -⟩ := example_smoothing zero_le_one
   have h x := hasDerivAt_trigonometric (9998 / 100) 518 (1 / 10) (Real.exp ((1 / 10) ^ 2 * 0 / 2))
@@ -482,8 +500,8 @@ theorem exists_almeidaThouless_lt_one_and_unique_and_lt_const :
   refine ⟨f₀, 10 ^ 16, D, by positivity, h1, h2, hD, fun q r => ⟨fun h => ?_, ?_⟩, ?_, fun c hc =>
     perceptronParisiValue_lt_const_of_forall_le h1.continuous.measurable hosc (by positivity)
       (fun c hc => (example_bounds hc).1) (fun c hc => (example_bounds hc).2) hc⟩
-  · exact eq_zero_and_eq_zero_of_forall_mul_oneJumpSecondMoment_le (fun c hc => (example_bounds hc).1) h.1 h.2.1
-      (by rw [hR]; exact h.2.2)
+  · exact eq_zero_and_eq_zero_of_forall_mul_oneJumpSecondMoment_le
+      (fun c hc => (example_bounds hc).1) h.1 h.2.1 (by rw [hR]; exact h.2.2)
   · rintro ⟨rfl, rfl⟩
     refine ⟨le_rfl, by simp, ?_⟩
     have h3 := (example_bounds (t := 0) ⟨le_rfl, zero_le_one⟩).1
@@ -493,4 +511,5 @@ theorem exists_almeidaThouless_lt_one_and_unique_and_lt_const :
   · simp only [Real.sqrt_zero, zero_mul, mul_zero, Real.tanh_zero, integral_const, probReal_univ,
       one_smul, example_deriv_deriv]
     norm_num
+
 end SpinGlasses

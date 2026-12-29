@@ -79,8 +79,8 @@ theorem hasDerivWithinAt_stepPathRecursion_const_of_oscillation (hf : Measurable
   filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (Iio_mem_nhds hcT)] with v h5 h6
   exact ⟨h5, (mem_Iio.1 h6).le⟩
 
-/-- **The second moment is continuous on `[0, T]` for `T < 1`,** also for a discontinuous function `f`
-of bounded oscillation. -/
+/-- **The second moment is continuous on `[0, T]` for `T < 1`,** also for a discontinuous function
+`f` of bounded oscillation. -/
 theorem continuousOn_oneJumpSecondMoment_of_oscillation (hf : Measurable f)
     (hC : ∀ x y, |f x - f y| ≤ C * (1 + |x - y|)) {c T : ℝ} (hc : c ∈ Icc 0 T) (hT : T < 1) :
     ContinuousOn (oneJumpSecondMoment f 1 c) (Icc 0 T) := by
