@@ -2630,3 +2630,27 @@ $w(A) = \prod_{i \in A} p_i \prod_{i \notin A} (1 - p_i) \, Q^{k(A)}$ (Fortuin a
   $\beta \mapsto 1 - e^{-2 \beta}$ is continuous and increasing from $[0, \infty)$ onto $[0, 1)$,
   and $\beta_c < \infty$ for $d \ge 2$, so it sends the supremum defining $\beta_c$ to $p_c$.
 \end{proof}
+
+\begin{theorem}[Positive association]
+  \label{thm:random_cluster_fkg}
+  \lean{RandomCluster.card_clusters_add_le, RandomCluster.weight_mul_weight_le,
+    RandomCluster.fkg, RandomCluster.sum_weight_mul_div_le_of_le}
+  \leanok
+  \uses{thm:edwards_sokal}
+  The number of clusters satisfies
+  $k(A) + k(B) \le k(A \cup B) + k(A \cap B)$. Hence for $Q \ge 1$ increasing functions of the open
+  bonds are positively correlated (Fortuin, Kasteleyn and Ginibre 1971), and their means are
+  nondecreasing in the bond weights $p_i \in [0, 1]$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Let $K(A)$ be the space of functions $V \to \mathbb{Q}$ that are constant on the clusters of $A$,
+  so $\dim K(A) = k(A)$. Then
+  \begin{align*}
+    k(A) + k(B) &= \dim (K(A) + K(B)) + \dim (K(A) \cap K(B)) && \text{dimension formula} \\
+    &\le k(A \cap B) + k(A \cup B)
+      && K(A) + K(B) \subseteq K(A \cap B),\ K(A) \cap K(B) = K(A \cup B) .
+  \end{align*}
+  With the bondwise inequality for $p \le p'$ this gives
+  $w_p(A) w_{p'}(B) \le w_p(A \cap B) w_{p'}(A \cup B)$. Apply the four functions theorem.
+\end{proof}

@@ -64,7 +64,7 @@ theorem weight_nonneg [Fintype ι] [DecidableEq ι] {ends : ι → Sym2 V} {p : 
     (prod_nonneg fun i _ ↦ sub_nonneg.2 (hp1 i))) (pow_nonneg hq _)
 
 /-- A colouring is constant on the open bonds if and only if it is constant on the clusters. -/
-private lemma forall_isDiag_iff (ends : ι → Sym2 V) (A : Finset ι) (σ : V → α) :
+theorem forall_isDiag_map_iff (ends : ι → Sym2 V) (A : Finset ι) (σ : V → α) :
     (∀ i ∈ A, ((ends i).map σ).IsDiag) ↔ ∀ u v, Γ[ends, A].Reachable u v → σ u = σ v := by
   constructor
   · intro h u v huv
@@ -87,9 +87,9 @@ private lemma forall_isDiag_iff (ends : ι → Sym2 V) (A : Finset ι) (σ : V �
 /-- The colourings that are constant on the open bonds are the colourings of the clusters. -/
 private noncomputable def coloringEquiv (ends : ι → Sym2 V) (A : Finset ι) :
     {σ : V → α // ∀ i ∈ A, ((ends i).map σ).IsDiag} ≃ (Γ[ends, A].ConnectedComponent → α) where
-  toFun σ := Quot.lift σ.val ((forall_isDiag_iff ends A σ.val).1 σ.property)
+  toFun σ := Quot.lift σ.val ((forall_isDiag_map_iff ends A σ.val).1 σ.property)
   invFun c := ⟨fun v ↦ c (Γ[ends, A].connectedComponentMk v),
-    (forall_isDiag_iff ends A _).2 fun _ _ h ↦ congrArg c (ConnectedComponent.sound h)⟩
+    (forall_isDiag_map_iff ends A _).2 fun _ _ h ↦ congrArg c (ConnectedComponent.sound h)⟩
   left_inv _ := rfl
   right_inv c := funext fun x ↦ by induction x using ConnectedComponent.ind; rfl
 

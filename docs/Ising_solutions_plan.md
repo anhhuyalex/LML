@@ -92,8 +92,8 @@ folder plus one limit theorem). Stage 0 already covers existence of the pressure
 - [x] Ghost vertex: magnetization = connection probability (`RandomCluster/Ising.lean`).
 - [x] `β_c = -log (1 - p_c) / 2` with `θ(p)` the limit of the box connection probabilities
   (`LatticeFieldTheory/IsingRandomCluster.lean`).
-- [ ] Infinite volume: FKG for `q ≥ 1` (the number of clusters is supermodular; Tau Ceti has the
-  four functions theorem), the wired measure as the plus state percolated, and
+- [x] FKG and monotonicity in the bond weights for `q ≥ 1` (`RandomCluster/FKG.lean`).
+- [ ] Infinite volume: the wired measure as the plus state percolated, and
   `θ(p)` = probability that the origin lies in an infinite cluster. The Atlas states `p_c` this way.
 - [ ] Potts: `β_c` for `q` colours needs the wired random-cluster limit without spins (no caller).
 

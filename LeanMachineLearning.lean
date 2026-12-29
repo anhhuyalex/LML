@@ -1896,6 +1896,7 @@ public import LeanMachineLearning.ForMathlib.Probability.ProductMeasure
 public import LeanMachineLearning.ForMathlib.Probability.QuadraticMeanDifferences
 public import LeanMachineLearning.ForMathlib.Probability.RadialShell
 public import LeanMachineLearning.ForMathlib.Probability.RandomCluster.EdwardsSokal
+public import LeanMachineLearning.ForMathlib.Probability.RandomCluster.FKG
 public import LeanMachineLearning.ForMathlib.Probability.RandomCluster.Ising
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.CavityResolvent
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.DeformedSemicircleConvergence
