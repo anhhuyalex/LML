@@ -8,6 +8,10 @@ module
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.JordanWigner
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Wick
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.LinearAlgebra.Matrix.DotProduct
+import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+import Mathlib.Tactic.NoncommRing
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.LinearCombination
@@ -25,6 +29,8 @@ two.
 
 ## Main results
 
+* `Matrix.of_dotProduct_majorana_eq_of_annihilate`: the Majorana two-point functions of a real
+  quasi-free state are a Cayley transform.
 * `Matrix.fermion_wick_det`: the expectation of an alternating string of two families of modes in a
   quasi-free state is the determinant of the two-point functions.
 * `Matrix.sum_symmDiff_mul_div_eq_det`: the two-point function of the ends of a chain in a real
@@ -231,6 +237,34 @@ open scoped symmDiff
 
 local notation "c†" => fermionCreation ℝ
 
+omit [Fintype ι] in
+private lemma map_ofReal_fermionCreation (a : ι) :
+    (c† a).map Complex.ofRealHom = fermionCreation ℂ a := by
+  ext T S
+  simp only [map_apply, fermionCreation_apply, apply_ite Complex.ofRealHom, map_pow, map_neg,
+    map_one, map_zero]
+
+private lemma linearCombination_fermionCreation_single (a : ι) :
+    Fintype.linearCombination ℂ (fermionCreation ℂ) (Pi.single a 1) = fermionCreation ℂ a := by
+  rw [Fintype.linearCombination_apply_single, one_smul]
+
+/-- The Majorana operator `c† - c` over `ℂ` as a combination of modes. -/
+private lemma map_ofReal_majorana_sub (a : ι) :
+    (c† a - (c† a)ᵀ).map Complex.ofRealHom =
+      Fintype.linearCombination ℂ (fermionCreation ℂ) (Pi.single a 1) +
+        (Fintype.linearCombination ℂ (fermionCreation ℂ) (-Pi.single a 1))ᵀ := by
+  rw [map_neg, linearCombination_fermionCreation_single, transpose_neg, ← sub_eq_add_neg,
+    ← map_ofReal_fermionCreation]
+  exact map_sub Complex.ofRealHom.mapMatrix _ _
+
+/-- The Majorana operator `c† + c` over `ℂ` as a combination of modes. -/
+private lemma map_ofReal_majorana_add (a : ι) :
+    (c† a + (c† a)ᵀ).map Complex.ofRealHom =
+      Fintype.linearCombination ℂ (fermionCreation ℂ) (Pi.single a 1) +
+        (Fintype.linearCombination ℂ (fermionCreation ℂ) (Pi.single a 1))ᵀ := by
+  rw [linearCombination_fermionCreation_single, ← map_ofReal_fermionCreation]
+  exact map_add Complex.ofRealHom.mapMatrix _ _
+
 /-- **The two-point function of a chain as a determinant.** Let the real state `x` be quasi-free,
 with possibly complex annihilators. Then for consecutive modes `i 0 ⋖ ⋯ ⋖ i N`, the two-point
 function of the ends is the determinant of the nearest two-point functions of the Majorana operators
@@ -245,27 +279,18 @@ theorem sum_symmDiff_mul_div_eq_det {x : Finset ι → ℝ} (hx : x ⬝ᵥ x ≠
         ((c† (i k.succ) + (c† (i k.succ))ᵀ) *ᵥ x)) / (x ⬝ᵥ x)).det := by
   have hmono : StrictMono i := Fin.strictMono_iff_lt_succ.2 fun k ↦ (hi k).lt
   set f := Complex.ofRealHom with hf
-  have hc (a : ι) : (c† a).map f = fermionCreation ℂ a := by
-    ext T S
-    simp only [map_apply, fermionCreation_apply, apply_ite f, map_pow, map_neg, map_one,
-      map_zero]
   set m : Fin N → (ι → ℂ) × (ι → ℂ) :=
     fun j ↦ (Pi.single (i j.castSucc) 1, -Pi.single (i j.castSucc) 1) with hm
   set n : Fin N → (ι → ℂ) × (ι → ℂ) :=
     fun j ↦ (Pi.single (i j.succ) 1, Pi.single (i j.succ) 1) with hn
-  have hsingle (a : ι) : Fintype.linearCombination ℂ (fermionCreation ℂ) (Pi.single a 1) =
-      fermionCreation ℂ a := by
-    rw [Fintype.linearCombination_apply_single, one_smul]
   have hA (j : Fin N) : ((c† (i j.castSucc) - (c† (i j.castSucc))ᵀ)).map f =
       Fintype.linearCombination ℂ (fermionCreation ℂ) (m j).1 +
-        (Fintype.linearCombination ℂ (fermionCreation ℂ) (m j).2)ᵀ := by
-    rw [hm, map_neg, hsingle, transpose_neg, ← sub_eq_add_neg, ← hc]
-    exact map_sub f.mapMatrix _ _
+        (Fintype.linearCombination ℂ (fermionCreation ℂ) (m j).2)ᵀ :=
+    map_ofReal_majorana_sub _
   have hB (j : Fin N) : ((c† (i j.succ) + (c† (i j.succ))ᵀ)).map f =
       Fintype.linearCombination ℂ (fermionCreation ℂ) (n j).1 +
-        (Fintype.linearCombination ℂ (fermionCreation ℂ) (n j).2)ᵀ := by
-    rw [hn, hsingle, ← hc]
-    exact map_add f.mapMatrix _ _
+        (Fintype.linearCombination ℂ (fermionCreation ℂ) (n j).2)ᵀ :=
+    map_ofReal_majorana_add _
   set y := f ∘ x with hy
   have hdot (u v : Finset ι → ℝ) : f (u ⬝ᵥ v) = (f ∘ u) ⬝ᵥ (f ∘ v) := f.map_dotProduct u v
   have hmv (M : Matrix (Finset ι) (Finset ι) ℝ) (u : Finset ι → ℝ) :
@@ -301,6 +326,109 @@ theorem sum_symmDiff_mul_div_eq_det {x : Finset ι → ℝ} (hx : x ⬝ᵥ x ≠
   rw [hprod, hw, mul_div_cancel_right₀ _ hyy]
   refine congrArg det (ext fun j k ↦ ?_)
   simp only [RingHom.mapMatrix_apply, map_apply, of_apply, map_div₀, hdot, hmv, hA, hB, ← hy]
+
+/-- One plus a real antisymmetric matrix is invertible. -/
+private lemma det_one_add_ne_zero {G : Matrix ι ι ℝ} (hG : Gᵀ = -G) : (1 + G).det ≠ 0 := by
+  intro h
+  obtain ⟨v, hv, hGv⟩ := exists_mulVec_eq_zero_iff.2 h
+  have h0 : v ⬝ᵥ (G *ᵥ v) = 0 := by
+    have h1 : v ⬝ᵥ (G *ᵥ v) = -(v ⬝ᵥ (G *ᵥ v)) := by
+      conv_lhs => rw [dotProduct_mulVec, ← mulVec_transpose, hG, neg_mulVec, neg_dotProduct,
+        dotProduct_comm]
+    linarith
+  have h2 := congrArg (v ⬝ᵥ ·) hGv
+  simp only [add_mulVec, one_mulVec, dotProduct_add, h0, add_zero, dotProduct_zero] at h2
+  exact hv (dotProduct_self_eq_zero.1 h2)
+
+/-- The column `a` is the creation of the mode `a` on `x`. -/
+local notation "𝒱[" x "]" => (of fun S a ↦ (c† a *ᵥ x) S : Matrix (Finset ι) ι ℝ)
+
+/-- The column `a` is the annihilation of the mode `a` on `x`. -/
+local notation "𝒲[" x "]" => (of fun S a ↦ ((c† a)ᵀ *ᵥ x) S : Matrix (Finset ι) ι ℝ)
+
+private lemma dotProduct_mulVec_mulVec {m n : Type*} [Fintype m] [Fintype n]
+    (A B : Matrix m n ℝ) (x y : n → ℝ) : (A *ᵥ x) ⬝ᵥ (B *ᵥ y) = x ⬝ᵥ ((Aᵀ * B) *ᵥ y) := by
+  rw [← mulVec_mulVec, dotProduct_mulVec x, vecMul_transpose]
+
+private lemma annihilations_eq_neg_mul {x : Finset ι → ℝ} {G : Matrix ι ι ℝ} (hG : Gᵀ = -G)
+    (h : ∀ a, (c† a)ᵀ *ᵥ x = ∑ b, G a b • (c† b *ᵥ x)) : 𝒲[x] = -(𝒱[x] * G) := by
+  have : 𝒲[x] = 𝒱[x] * Gᵀ := by
+    ext S a
+    simp only [of_apply, h a, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Matrix.mul_apply,
+      Matrix.transpose_apply, mul_comm]
+  rw [this, hG, Matrix.mul_neg]
+
+/-- The Gram matrix `N` of the creations on a quasi-free state satisfies `N (1 - G²) = x ⬝ᵥ x`. -/
+private lemma gram_creations_mul {x : Finset ι → ℝ} {G : Matrix ι ι ℝ} (hG : Gᵀ = -G)
+    (h : ∀ a, (c† a)ᵀ *ᵥ x = ∑ b, G a b • (c† b *ᵥ x)) :
+    (𝒱[x])ᵀ * 𝒱[x] * (1 - G) * (1 + G) = (x ⬝ᵥ x) • 1 := by
+  have hWV := annihilations_eq_neg_mul hG h
+  set V : Matrix (Finset ι) ι ℝ := 𝒱[x] with hV
+  set W : Matrix (Finset ι) ι ℝ := 𝒲[x] with hW
+  set N : Matrix ι ι ℝ := Vᵀ * V with hN
+  have h1 : N + Wᵀ * W = (x ⬝ᵥ x) • 1 := by
+    ext a b
+    change (c† a *ᵥ x) ⬝ᵥ (c† b *ᵥ x) + ((c† a)ᵀ *ᵥ x) ⬝ᵥ ((c† b)ᵀ *ᵥ x) = _
+    rw [dotProduct_comm ((c† a)ᵀ *ᵥ x), dotProduct_mulVec_mulVec,
+      dotProduct_mulVec_mulVec, transpose_transpose, ← dotProduct_add,
+      ← add_mulVec, fermionCreation_transpose_mul_add_mul_swap, Matrix.smul_apply, Matrix.one_apply]
+    split_ifs <;> simp
+  have h2 : (Wᵀ * V)ᵀ = -(Wᵀ * V) := by
+    ext a b
+    change ((c† b)ᵀ *ᵥ x) ⬝ᵥ (c† a *ᵥ x) = -(((c† a)ᵀ *ᵥ x) ⬝ᵥ (c† b *ᵥ x))
+    rw [dotProduct_mulVec_mulVec, dotProduct_mulVec_mulVec, transpose_transpose,
+      transpose_transpose,
+      eq_neg_of_add_eq_zero_left (fermionCreation_mul_add_mul_swap (R := ℝ) b a), neg_mulVec,
+      dotProduct_neg]
+  have hWtV : Wᵀ * V = G * N := by
+    rw [hWV, transpose_neg, transpose_mul, hG]
+    simp only [Matrix.neg_mul, neg_neg, Matrix.mul_assoc, hN]
+  have hNt : Nᵀ = N := by rw [hN, transpose_mul, transpose_transpose]
+  have hcomm : N * G = G * N := by
+    rw [hWtV, transpose_mul, hNt, hG, Matrix.mul_neg] at h2
+    exact neg_injective h2
+  have hN1 : N * (1 - G) * (1 + G) = (x ⬝ᵥ x) • 1 := by
+    have hWW : Wᵀ * W = -(N * G * G) := by
+      rw [hWV, Matrix.mul_neg, ← Matrix.mul_assoc, ← hWV, hWtV, ← hcomm]
+    rw [← h1, hWW]
+    noncomm_ring
+  exact hN1
+
+/-- **The Majorana two-point functions of a real quasi-free state are a Cayley transform.** Let the
+annihilations of `x` be combinations of the creations, `c_a x = ∑ b, G a b • c†_b x`, with `G`
+antisymmetric. Then the matrix of the two-point functions of `c† - c` and `c† + c` in `x` is
+`(x ⬝ᵥ x) • (G - 1) * (G + 1)⁻¹`. -/
+theorem of_dotProduct_majorana_eq_of_annihilate {x : Finset ι → ℝ} {G : Matrix ι ι ℝ}
+    (hG : Gᵀ = -G) (h : ∀ a, (c† a)ᵀ *ᵥ x = ∑ b, G a b • (c† b *ᵥ x)) :
+    (of fun a b ↦ x ⬝ᵥ ((c† a - (c† a)ᵀ) *ᵥ ((c† b + (c† b)ᵀ) *ᵥ x))) =
+      (x ⬝ᵥ x) • ((G - 1) * (G + 1)⁻¹) := by
+  have hWV := annihilations_eq_neg_mul hG h
+  have hN1 := gram_creations_mul hG h
+  set V : Matrix (Finset ι) ι ℝ := 𝒱[x] with hV
+  set W : Matrix (Finset ι) ι ℝ := 𝒲[x] with hW
+  set N : Matrix ι ι ℝ := Vᵀ * V with hN
+  have hM : (of fun a b ↦ x ⬝ᵥ ((c† a - (c† a)ᵀ) *ᵥ ((c† b + (c† b)ᵀ) *ᵥ x))) =
+      (W - V)ᵀ * (V + W) := by
+    ext a b
+    change _ = ((c† a)ᵀ *ᵥ x - c† a *ᵥ x) ⬝ᵥ (c† b *ᵥ x + (c† b)ᵀ *ᵥ x)
+    rw [of_apply, ← sub_mulVec, ← add_mulVec, dotProduct_mulVec_mulVec, transpose_sub,
+      transpose_transpose, mulVec_mulVec]
+  have hdet : IsUnit (G + 1).det := by
+    rw [add_comm]
+    exact (det_one_add_ne_zero hG).isUnit
+  have hfac : (W - V)ᵀ * (V + W) = -((1 - G) * N * (1 - G)) := by
+    have e1 : W - V = -(V * (1 + G)) := by
+      rw [hWV, Matrix.mul_add, Matrix.mul_one]
+      abel
+    have e2 : V + W = V * (1 - G) := by
+      rw [hWV, Matrix.mul_sub, Matrix.mul_one, sub_eq_add_neg]
+    rw [e1, e2, transpose_neg, transpose_mul, transpose_add, transpose_one, hG, ← sub_eq_add_neg,
+      hN]
+    simp only [Matrix.neg_mul, Matrix.mul_assoc]
+  have hkey : (W - V)ᵀ * (V + W) * (G + 1) = (x ⬝ᵥ x) • (G - 1) := by
+    rw [hfac, add_comm G, Matrix.neg_mul, Matrix.mul_assoc (1 - G) N,
+      Matrix.mul_assoc (1 - G), hN1, Matrix.mul_smul, Matrix.mul_one, ← smul_neg, neg_sub]
+  rw [hM, ← mul_nonsing_inv_cancel_right (G + 1) ((W - V)ᵀ * (V + W)) hdet, hkey, smul_mul]
 
 end Chain
 

@@ -667,6 +667,23 @@ $\sigma \in \{-1, 1\}^\iota$.
   (Theorem~\ref{thm:fermion_string}). Apply Theorem~\ref{thm:fermion_wick_quasifree}.
 \end{proof}
 
+\begin{theorem}[The Majorana two-point functions are a Cayley transform]
+  \label{thm:fermion_cayley}
+  \lean{Matrix.of_dotProduct_majorana_eq_of_annihilate}
+  \leanok
+  Let $x$ be a real vector of the Fock space and $G$ a real antisymmetric matrix with
+  $c_a x = \sum_b G_{ab}\, c^{\dagger}_b x$ for all $a$. Then
+  \[ \Big( x^{\top} (c^{\dagger}_a - c_a)(c^{\dagger}_b + c_b)\, x \Big)_{ab}
+     = (x^{\top} x)\, (G - 1)(G + 1)^{-1}. \]
+\end{theorem}
+\begin{proof}\leanok
+  Let $N_{ab} = (c^{\dagger}_a x)^{\top} (c^{\dagger}_b x)$. The relation
+  $c_a c^{\dagger}_b + c^{\dagger}_b c_a = \delta_{ab}$ gives $N - G N G = (x^{\top} x)\, 1$, and
+  $c^{\dagger}_a c^{\dagger}_b + c^{\dagger}_b c^{\dagger}_a = 0$ gives $N G = G N$. Hence
+  $N (1 - G)(1 + G) = (x^{\top} x)\, 1$, while the matrix of two-point functions is
+  $-(1 - G)\, N\, (1 - G)$.
+\end{proof}
+
 \begin{theorem}[The two-point function of a row of the Ising model as a determinant]
   \label{thm:ising_row_determinant}
   \lean{Ising.exists_row_correlation_eq_det}
