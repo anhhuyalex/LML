@@ -5,9 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherTemperatureBound
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherTemperatureBound
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropySqrt
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CorrelatedAbsoluteValues
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherParisiFormula
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherUpperBound
 
 /-!
 # Activation functions with an energy on a shell around the field of the teacher

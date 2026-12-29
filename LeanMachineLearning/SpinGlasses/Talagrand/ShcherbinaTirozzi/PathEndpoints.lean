@@ -10,6 +10,9 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.PathCo
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianSpinsRandomField
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingConcavity
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convexity
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.FreeEnergyIncrement
 
 /-!
 # The free energy at the two ends of the interpolation path

@@ -7,10 +7,16 @@ module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingCavityBound
-public import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingSiteSymmetry
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingCavityBound
+import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingSiteSymmetry
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteSymmetry
 
 /-!
 # Overlap concentration along the `s`-interpolating Hamiltonian (Talagrand Section 2.4, Eq. (2.80))

@@ -5,9 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.SKOverlapCLTMultiIndex
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.SKOverlapCLTMultiIndex
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Global.SKOverlapCLTGlobalGaussian
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Single.SKOverlapCLTSingleFinal
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 
 /-!
 # The second moments of `T_{12}`, `T_1` and `T` (Talagrand, Section 1.8)

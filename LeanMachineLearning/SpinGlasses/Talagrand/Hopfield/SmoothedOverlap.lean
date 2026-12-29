@@ -6,11 +6,16 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LoadCondition
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.NormMoments
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.OverlapFluctuation
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SmoothedTransfer
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LoadCondition
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.NormMoments
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.OverlapFluctuation
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SmoothedTransfer
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.GaussianConvolution
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
+import LeanMachineLearning.ForMathlib.Probability.Moments.ConditionalTransfer
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurvatureConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
 
 /-!
 # Overlap moments under the smoothed Gibbs measure (Talagrand, Proposition 4.5.10)

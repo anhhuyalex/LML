@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ChebyshevAssociation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ChebyshevAssociation
 public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Analysis.InnerProductSpace.Basic
 
 /-!
 # Association inequality for exponentially tilted measures

@@ -5,15 +5,22 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Embedding
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.NestedReplicaPair
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityGaussian
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityInterpolation
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityCoshEstimate
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityFreeEnergy
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Embedding
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.NestedReplicaPair
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityGaussian
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityInterpolation
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityCoshEstimate
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityFreeEnergy
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FinPairs
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteHyperbolic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
 
 /-!
 # The last cavity step of the pair-perturbation estimate (Talagrand Eq. 1.182)

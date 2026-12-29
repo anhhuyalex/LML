@@ -5,11 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKBeyondATCovariance
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.GibbsOverlapCovariances
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKTBasisSecondMoment
+import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKBeyondATCovariance
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.GibbsOverlapCovariances
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKTBasisSecondMoment
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.GibbsMeanTrick
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.ReplicaAverage
 
 /-!
 # The overlap covariances to second order (Talagrand, Theorem 1.8.12)

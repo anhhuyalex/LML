@@ -6,16 +6,17 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDiffDerivative
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDiffDerivative
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianCoord
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedSmul
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 
 /-!
 # Gaussian integration by parts for replica differences

@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.EmbeddingSumCorrelation
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.EmbeddingSumCorrelation
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatios
 
 /-!

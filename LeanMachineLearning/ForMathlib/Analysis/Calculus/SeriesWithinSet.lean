@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LipschitzBounds
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LipschitzBounds
 public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.Analysis.Normed.Group.FunctionSeries

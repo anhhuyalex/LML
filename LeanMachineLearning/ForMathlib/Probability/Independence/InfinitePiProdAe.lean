@@ -5,7 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
+public import Mathlib.Probability.ProductMeasure
 
 /-!
 # Almost sure properties of the coordinates of an infinite product inside a product

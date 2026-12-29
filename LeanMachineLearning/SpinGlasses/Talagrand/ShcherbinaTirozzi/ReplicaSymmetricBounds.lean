@@ -7,9 +7,11 @@ module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSParameters
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothing
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothing
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.MillsRatio
+import LeanMachineLearning.ForMathlib.Probability.Moments.NegativePart
 
 /-!
 # The Shcherbina--Tirozzi model: a priori bounds on the replica-symmetric equations

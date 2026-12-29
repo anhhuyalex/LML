@@ -6,8 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelGraph
-public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelLimit
+import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelLimit
 public import Mathlib.GroupTheory.Perm.DomMulAct
+import Mathlib.Tactic.Positivity.Finset
 
 /-!
 # The configuration model is regular with positive probability

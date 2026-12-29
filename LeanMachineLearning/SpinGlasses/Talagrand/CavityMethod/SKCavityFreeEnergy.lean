@@ -5,17 +5,23 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityInterpolation
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityGaussian
-public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.FreeEnergy
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.LogPartition
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.InterpolationReplica
-public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirstMoment
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityInterpolation
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityGaussian
+import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.FreeEnergy
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.LogPartition
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.InterpolationReplica
+import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirstMoment
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
-public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Energy
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Energy
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FinPairs
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExp
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingCavityIdentity
 
 /-!
 # The finite cavity partition-function identity

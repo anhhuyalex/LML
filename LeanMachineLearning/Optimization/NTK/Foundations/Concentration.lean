@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Moments.SubGaussian
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedHolder
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedHolder
 
 /-!
 # Generic Gaussian and probability-measure lemmas

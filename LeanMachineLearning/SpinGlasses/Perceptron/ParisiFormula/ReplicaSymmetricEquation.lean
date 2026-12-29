@@ -5,12 +5,20 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivBoundOfSlope
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathConvexity
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivBoundOfSlope
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathConvexity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathTangent
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricInstability
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricInstability
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TanhSqSqrt
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhAverage
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingOscillation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyStrongConvexity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricFormula
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
 
 /-!
 # The second replica-symmetric equation

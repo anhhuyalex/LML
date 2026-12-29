@@ -10,7 +10,14 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiEvalPair
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothing
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianRowIntegrationByParts
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OneRowEstimates
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OneRowEstimates
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ConstraintPotential
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convexity
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ExponentialNormMoment
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RowSplitting
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 
 /-!
 # The field of one constraint after Gaussian integration by parts

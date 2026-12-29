@@ -5,13 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.OffDiag
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairAverageTilted
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.OffDiag
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairAverageTilted
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
 import Mathlib.Analysis.SpecialFunctions.Bernstein
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import Mathlib.MeasureTheory.Covering.Besicovitch
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # The triple sum of a derivative kernel over exchangeable constraints

@@ -5,9 +5,11 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FeatureKernelDeriv
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FeatureKernelDeriv
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.Analysis.Normed.Operator.Mul
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # The metric induced by the neural tangent kernel of a shallow network

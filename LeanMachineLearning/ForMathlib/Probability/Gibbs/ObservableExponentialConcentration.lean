@@ -5,7 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableDerivativeInterval
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableDerivativeInterval
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Moments.Basic
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableConcentration
+import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.Basic
 
 /-!
 # Exponential concentration of an observable for random measures

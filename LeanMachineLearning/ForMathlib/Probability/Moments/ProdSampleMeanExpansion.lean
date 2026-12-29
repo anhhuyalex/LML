@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.ProdSampleMean
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.IidSumMoments
+import LeanMachineLearning.ForMathlib.Probability.Moments.ProdSampleMean
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.IidSumMoments
 public import Mathlib.Analysis.Calculus.Taylor
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 

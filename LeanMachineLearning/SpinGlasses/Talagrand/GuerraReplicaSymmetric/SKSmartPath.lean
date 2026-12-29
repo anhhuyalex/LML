@@ -5,11 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKRandomField
-public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKReplicaSymmetricBound
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKRandomField
+import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKReplicaSymmetricBound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FinPairs
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
 
 /-!
 # The SK / Guerra smart path: Gaussian data

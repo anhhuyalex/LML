@@ -5,11 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TendstoOfBoundaryAtTop
-public import LeanMachineLearning.ForMathlib.Order.Filter.CountablyGeneratedReduction
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.FreeEnergyLargeField
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricConvergence
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricFieldCurve
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.TendstoOfBoundaryAtTop
+import LeanMachineLearning.ForMathlib.Order.Filter.CountablyGeneratedReduction
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.FreeEnergyLargeField
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricConvergence
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricFieldCurve
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.Basic
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricFreeEnergy
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootField
 
 /-!
 # The limit of the free energy of the Hopfield model at small load

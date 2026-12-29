@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringCovering
-public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherGeneralization
+import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringCovering
+import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherGeneralization
 public import TauCeti.Combinatorics.SetFamily.VCDimSet
 import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherChaining
 import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyIntegralCoveringExponent
@@ -14,6 +14,9 @@ import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyNumbers
 import LeanMachineLearning.ForMathlib.Topology.Order.CountableSubfamilySup
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Convex.SpecificFunctions.Pow
+public import LeanMachineLearning.ForMathlib.Combinatorics.FatShattering
+public import TauCeti.Statistics.Learning.Rademacher.Basic
+import LeanMachineLearning.ForMathlib.Probability.Moments.Symmetrization
 
 /-!
 # Uniform laws of large numbers from the combinatorial dimension

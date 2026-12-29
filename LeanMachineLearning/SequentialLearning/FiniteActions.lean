@@ -10,6 +10,8 @@ public import Mathlib.Order.CompletePartialOrder
 public import Mathlib.Probability.Martingale.BorelCantelli
 
 import LeanMachineLearning.ForMathlib.Probability.Process.HittingTime
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Instances
 
 /-!
 # Bookkeeping definitions for sequential learning problems with discrete actions

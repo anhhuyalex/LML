@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Topology.ContinuousMap.MvPolynomialApproximation
+import LeanMachineLearning.ForMathlib.Topology.ContinuousMap.MvPolynomialApproximation
 public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 public import Mathlib.Analysis.Calculus.Deriv.Support

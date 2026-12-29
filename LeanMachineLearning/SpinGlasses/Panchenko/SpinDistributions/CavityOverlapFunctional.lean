@@ -5,16 +5,22 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.TripleProduct
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GramApproximation.TiltedReplicaAverage
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.AnnealedReplicaSymmetry
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.TripleProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GramApproximation.TiltedReplicaAverage
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.AnnealedReplicaSymmetry
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.CavityCoordinates
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
+public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentFieldCombination
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.RandomMeasure
 
 /-!
 # The law of the cavity coordinates as a function of the law of the overlaps

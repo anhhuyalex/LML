@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FDerivProdMeasurable
-public import LeanMachineLearning.ForMathlib.Data.Fintype.BlockIndex
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.FDerivProdMeasurable
+import LeanMachineLearning.ForMathlib.Data.Fintype.BlockIndex
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPIteration
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiMulVec
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiMulVec
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 
 /-!
 # The iteration of approximate message passing for a spiked rectangular Gaussian matrix

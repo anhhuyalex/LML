@@ -5,11 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDerivative.ConvexDerivativeVariance
+import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDerivative.ConvexDerivativeVariance
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SideChannelLogPartition
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SideChannelLogPartition
 import all LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SideChannelLogPartition
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OverlapSideChannel
 
 /-!
 # Overlap concentration from a Gaussian side channel

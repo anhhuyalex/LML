@@ -6,8 +6,11 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctionalOfLaw
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConvexityInLaw
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StrictConvexityInLaw
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConvexityInLaw
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StrictConvexityInLaw
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MonotoneLawConvergence
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ConvexCombination
+import Mathlib.Order.Monotone.Extension
 
 /-!
 # The Parisi functional is convex in the order parameter

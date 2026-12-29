@@ -6,9 +6,15 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ZeroTemperatureFreeEnergy
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFormula
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ZeroTemperatureFreeEnergy
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFormula
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFreeEnergy
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
+import Mathlib.Algebra.Order.Floor.Semifield
 
 /-!
 # The minimal training loss of the Ising perceptron with random labels

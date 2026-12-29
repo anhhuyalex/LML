@@ -5,11 +5,20 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityLogAverageComparison
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDisorderSplit
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundExponentialMoment
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityLogAverageComparison
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDisorderSplit
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundExponentialMoment
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityObservable
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PropertyC
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetization
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricCost
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeAverageLipschitz
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRatio
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MulExpMoment
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PressureCavityIdentity
 
 /-!
 # The cavity term of Lemma 6.4.9 integrated over the clauses meeting the removed site

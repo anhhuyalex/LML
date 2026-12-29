@@ -6,9 +6,11 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SplitDifference
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableLogIntegralExp
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SplitDifference
+import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableLogIntegralExp
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # The mean free energy as a function of the energy in the mean

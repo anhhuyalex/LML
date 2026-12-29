@@ -9,7 +9,8 @@ import LeanMachineLearning.ForMathlib.Analysis.Calculus.ExpIteratedDeriv
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivDiv
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.SmoothingDerivatives
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityDerivative
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityGibbs
 
 /-!
 # The Shcherbina--Tirozzi model: marked averages along the auxiliary cavity path

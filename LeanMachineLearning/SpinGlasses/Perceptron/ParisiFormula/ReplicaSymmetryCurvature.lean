@@ -6,13 +6,23 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EvenActivationInstability
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricMinimizer
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EvenActivationInstability
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricMinimizer
 public import Mathlib.Probability.Moments.Basic
 import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.FluctuationDissipation
 import TauCeti.Probability.Distributions.Rademacher.Basic
 import TauCeti.Probability.Moments.IntegrableExpMul
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePath
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingOscillation
+import LeanMachineLearning.ForMathlib.Topology.Semicontinuity.ERealAdd
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyStrongConvexity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryLowDensity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathVariance
 
 /-!
 # Replica symmetry from a bound of the curvature

@@ -5,14 +5,22 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TrigSquareParam
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CavityRotation
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TrigSquareParam
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CavityRotation
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import Statlib.ForMathlib.MeasureTheory.Measure.Prod
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.TiltedDerivBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedPi
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedRotationBound
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedSteinRatio
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedReplicaAverage
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 
 /-!
 # Interpolation between two new Gaussian fields

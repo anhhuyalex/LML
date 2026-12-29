@@ -5,14 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.EfronSteinBernoulliSum
+import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
+import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.EfronSteinBernoulliSum
 public import Mathlib.Probability.CentralLimitTheorem
 public import Mathlib.Probability.Independence.InfinitePi
-public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
-public import LeanMachineLearning.ForMathlib.Probability.IidCoordinates
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.Probability.IidCoordinates
 public import Mathlib.Analysis.Calculus.MeanValue
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import TauCeti.Probability.Distributions.Rademacher.Basic
+import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSumTail
 
 /-!
 # The Gaussian Poincaré inequality from the Rademacher bound and the central limit theorem

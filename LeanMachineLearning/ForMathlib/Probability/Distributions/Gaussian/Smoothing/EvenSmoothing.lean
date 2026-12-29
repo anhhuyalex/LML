@@ -21,6 +21,7 @@ import Mathlib.Probability.Moments.MGFAnalytic
 import Mathlib.Probability.Moments.Tilted
 import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 
 /-!
 # Gaussian smoothing of even functions with a decreasing second derivative

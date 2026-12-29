@@ -6,8 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.OrderedVariationConcavity
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathRefinement
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathRefinement
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathConjugate
 
 /-!

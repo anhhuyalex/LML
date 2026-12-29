@@ -5,13 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiricalLLN
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.ScalarChannelMismatch
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeBins
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianMomentBound
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.HoeffdingLogSumExp
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiricalLLN
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.ScalarChannelMismatch
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeBins
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianMomentBound
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.HoeffdingLogSumExp
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.ParametrizedL2
 import TauCeti.MeasureTheory.Function.EssSup.Basic
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeModel
+import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeEndpoints
+import Statlib.ForMathlib.MeasureTheory.Constructions.Pi
 
 /-!
 # The upper bound for the spike-Wigner free entropy (L5)

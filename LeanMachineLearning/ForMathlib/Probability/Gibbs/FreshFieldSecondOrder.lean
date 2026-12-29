@@ -5,10 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SplitDifference
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedFreshCoordinate
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedSecondOrder
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableIntegral
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SplitDifference
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedFreshCoordinate
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedSecondOrder
+import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableIntegral
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProdRight
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
@@ -19,6 +19,9 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilte
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedMeasurable
 import Statlib.ForMathlib.MeasureTheory.Measure.Prod
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Kernel.Defs
 
 /-!
 # A fresh field centered at its mean: second-order cavity estimates

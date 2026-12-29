@@ -5,11 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.ConcaveTilt
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.ConcaveTilt
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
+import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
 public import Mathlib.Analysis.Convex.Continuous
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedPi
 
 /-!
 # A Gaussian tilted by a concave function has variance of the Gaussian order

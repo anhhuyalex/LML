@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.NthLargestAtomRank
-public import LeanMachineLearning.ForMathlib.Topology.Order.CountableThresholds
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.NthLargestAtomRank
+import LeanMachineLearning.ForMathlib.Topology.Order.CountableThresholds
 public import Mathlib.Probability.IdentDistrib
 
 /-!

@@ -5,7 +5,7 @@ Authors: Rémy Degenne
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
 public import Mathlib.MeasureTheory.MeasurableSpace.Embedding
 public import Mathlib.MeasureTheory.Measure.Map
 public import TauCeti.MeasureTheory.MeasurableSpace.Sigma

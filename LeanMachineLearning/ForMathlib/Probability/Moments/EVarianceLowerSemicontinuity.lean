@@ -11,7 +11,7 @@ public import Mathlib.Probability.Moments.Variance
 import TauCeti.Probability.Moments.Variance
 import TauCeti.Probability.Moments.Variance.SecondMoment
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensity
 
 /-!
 # Extended variance under almost everywhere convergence

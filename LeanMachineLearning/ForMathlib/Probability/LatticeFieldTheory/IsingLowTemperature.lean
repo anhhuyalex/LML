@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.BoxContours
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSpontaneousMagnetization
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.BoxContours
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSpontaneousMagnetization
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.NearestNeighbour
+public import TauCeti.Combinatorics.SimpleGraph.LatticeGraph
 
 /-!
 # Spontaneous magnetization at low temperature

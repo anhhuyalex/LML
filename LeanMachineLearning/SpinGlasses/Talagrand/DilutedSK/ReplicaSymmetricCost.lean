@@ -5,9 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMixtureCoupling
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMixtureCoupling
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FunctionalOrderParameter
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostConcentration
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityGibbsAverage
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetizationLaw
 
 /-!
 # The law of the magnetizations and the quantity `D(N, k, γ₀)` of Theorem 6.4.1

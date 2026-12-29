@@ -5,12 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BalancedFlow
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BalancedFlow
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.ConstantOnHalfLine
 import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.AdjointDeriv
 import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.RankOneGram
 import Mathlib.Analysis.InnerProductSpace.Calculus
+public import Mathlib.Analysis.Calculus.Gradient.Basic
 
 /-!
 # Gradient flow on the weight matrices of a deep linear network

@@ -5,12 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.Strong
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Strong
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
-public import LeanMachineLearning.ForMathlib.Probability.Median
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.WeightedPrekopaLeindler
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
+import LeanMachineLearning.ForMathlib.Probability.Median
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.WeightedPrekopaLeindler
+import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Probability.Moments.Covariance
 
 /-!
 # Concentration for uniformly log-concave measures (Maurey)

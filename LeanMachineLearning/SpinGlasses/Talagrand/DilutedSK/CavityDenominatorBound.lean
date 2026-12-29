@@ -7,12 +7,15 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityEnergyBound
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SmallDenominator
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsSiteExponentialMoment
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDisorderSplit
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundMean
+import LeanMachineLearning.ForMathlib.Probability.Moments.SmallDenominator
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsSiteExponentialMoment
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDisorderSplit
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundMean
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PureState
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEventRemovedSites
 
 /-!
 # The cavity denominator is not small (Talagrand, Lemma 6.7.10)

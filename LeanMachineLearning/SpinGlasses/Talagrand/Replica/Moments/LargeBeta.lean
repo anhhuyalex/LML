@@ -5,9 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.RpowTsum
-public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirstMoment
-public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Moments.Concentration
+import LeanMachineLearning.ForMathlib.Analysis.RpowTsum
+import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirstMoment
+import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Moments.Concentration
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Energy
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Moments.RealPowers
 
 /-!
 # An upper bound on the quenched free energy, and failure of the `q = 0` formula at large `β`

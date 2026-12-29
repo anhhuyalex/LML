@@ -5,10 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ConstantSum
-public import LeanMachineLearning.SpinGlasses.MeanField
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Pressure
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ConstantSum
+import LeanMachineLearning.SpinGlasses.MeanField
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Pressure
 import LeanMachineLearning.ForMathlib.Order.Filter.Extr
+public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
+public import Mathlib.Probability.Distributions.Bernoulli
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropyQuadraticMax
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.GroupedBounds
 
 /-!
 # The variational ansatz for the Curie--Weiss model

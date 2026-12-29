@@ -6,16 +6,19 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedReplicaFieldStein
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedReplicaFieldStein
 public import TauCeti.Data.Finset.Option
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import Statlib.ForMathlib.MeasureTheory.Measure.Prod
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 
 /-!
 # Gaussian integration by parts for replica averages with potential energy

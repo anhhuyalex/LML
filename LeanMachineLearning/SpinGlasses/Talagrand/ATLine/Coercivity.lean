@@ -6,17 +6,21 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.EqualVariancePair
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionConvexity
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianCoshStepOverlap
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianHyperbolicRatio
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.TwoPointHoeffding
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.EqualVariancePair
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionConvexity
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianCoshStepOverlap
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianHyperbolicRatio
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
+import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.TwoPointHoeffding
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.TwoReplicaBound
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianCoshStep
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianCosh
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
 
 /-!
 # Coercivity of the two-replica bound below the de Almeida–Thouless line

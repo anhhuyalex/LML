@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.KramersWannier
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.KramersWannier
 public import Mathlib.Data.ZMod.Basic
+public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 
 /-!
 # Duality on the Ising cylinder

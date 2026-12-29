@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WassersteinOneDuality
 import LeanMachineLearning.ForMathlib.Probability.Independence.IntegralIndepFun
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.TotalVariation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
 
 /-!
 # The Stein-Chen method in the Wasserstein distance

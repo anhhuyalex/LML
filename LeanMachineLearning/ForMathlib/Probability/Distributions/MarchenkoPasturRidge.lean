@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.Ridge.RidgeSelfConsistent
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.MarchenkoPastur
+import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.Ridge.RidgeSelfConsistent
+import LeanMachineLearning.ForMathlib.Probability.Distributions.MarchenkoPastur
+public import TauCeti.Probability.Distributions.MarchenkoPastur.Basic
+import Mathlib.Combinatorics.Matroid.Init
 
 /-!
 # Ridge regression integrals against the Marchenko–Pastur law

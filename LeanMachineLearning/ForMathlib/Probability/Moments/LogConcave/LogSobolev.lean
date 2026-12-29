@@ -17,6 +17,7 @@ import LeanMachineLearning.ForMathlib.Analysis.Calculus.DescendingSlope
 import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.GibbsVariational
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
 import LeanMachineLearning.ForMathlib.Topology.MetricSpace.QuadraticInfConvolution
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.WeightedPrekopaLeindler
 
 /-!
 # The logarithmic Sobolev inequality for uniformly log-concave measures

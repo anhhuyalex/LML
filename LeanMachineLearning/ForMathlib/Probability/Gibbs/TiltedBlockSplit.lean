@@ -5,15 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiPiecewise
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiUnique
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiPiecewise
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiUnique
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import Mathlib.Analysis.SpecialFunctions.Bernstein
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import Mathlib.MeasureTheory.Covering.Besicovitch
 import Mathlib.Probability.Moments.Variance
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
 
 /-!
 # Splitting the energy of a Gibbs law into two blocks of independent coordinates

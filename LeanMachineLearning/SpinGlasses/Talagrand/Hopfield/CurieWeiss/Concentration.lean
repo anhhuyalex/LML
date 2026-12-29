@@ -6,8 +6,11 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MulExpNegBound
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Pressure
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MulExpNegBound
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Pressure
+public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropyQuadraticMax
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.GroupedBounds
 
 /-!
 # Concentration of the magnetization of the Curie--Weiss model

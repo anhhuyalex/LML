@@ -5,9 +5,12 @@ Authors: Rémy Degenne, Paulo Rauber
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Independence.Conditional
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.MapComap
+import LeanMachineLearning.ForMathlib.Probability.Independence.Conditional
+import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.MapComap
 public import LeanMachineLearning.SequentialLearning.Algorithm
+public import Mathlib.Probability.Independence.Conditional
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Dirac
+import LeanMachineLearning.ForMathlib.Probability.HasCondDistrib
 
 /-!
 # Oblivious and stationary environments

@@ -5,9 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKBeyondATCovariance
-public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKBeyondATLowerBound
-public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPointSecondary
+import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKBeyondATCovariance
+import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKBeyondATLowerBound
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPointSecondary
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FinPairs
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.ReplicaAverage
 
 /-!
 # Proposition 1.9.2 for the SK model (Talagrand, Section 1.9)

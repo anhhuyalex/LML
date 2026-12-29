@@ -7,18 +7,19 @@ module
 
 public import Mathlib.Analysis.Calculus.MeanValue
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootEstimates
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.ContDiffParametric
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootEstimates
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.ContDiffParametric
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAffineDerivative
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAffineDerivative
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhAverage
-public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKDecoupled
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhAverage
+import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKDecoupled
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingTaylor
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
 # The replica-symmetric fixed-point equation of the SK model

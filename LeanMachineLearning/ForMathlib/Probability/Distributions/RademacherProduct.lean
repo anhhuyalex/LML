@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSumTail
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
+import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSumTail
 public import TauCeti.Probability.Distributions.Rademacher.Khintchine
 import TauCeti.Probability.Distributions.Rademacher.SecondMoment
 

@@ -5,15 +5,19 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.MonotoneAlongLevelCurve
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.RelativeConvexity
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.GaussianStepSlopeAssociation
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionConvexityInSlope
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionSecondVariation
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightComparison
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.MonotoneAlongLevelCurve
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.RelativeConvexity
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.GaussianStepSlopeAssociation
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionConvexityInSlope
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionSecondVariation
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightComparison
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.MixedPartialDeriv
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionFirstVariation
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogMeanExpNoise
 
 /-!
 # Moving variance between two levels of the Parisi recursion at a fixed slope

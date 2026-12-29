@@ -10,9 +10,14 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothi
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSFreeEnergyEnvelope
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAverageRatio
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ApproximateRSEquations
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapIncrement
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ApproximateRSEquations
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapIncrement
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ConstraintPotential
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convexity
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ConstraintFieldIntegrationByParts
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OneRowEstimates
 
 /-!
 # The free energy with one potential for each constraint

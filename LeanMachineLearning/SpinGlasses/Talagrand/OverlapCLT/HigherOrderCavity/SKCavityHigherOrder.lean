@@ -7,12 +7,19 @@ module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiCoordinates
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.CavityPath
-public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import TauCeti.Analysis.Real.Sqrt
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityContraction
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityInterpolation
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCavityTaylor
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.ReplicaAverage
 
 /-!
 # Higher-order cavity errors (Talagrand, Section 1.10)

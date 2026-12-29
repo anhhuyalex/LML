@@ -6,12 +6,14 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Prod
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.StationaryEnvelope
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.StationaryEnvelope
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.AffineAverageFDeriv
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianHyperbolicRatio
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhLargeMean
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.AffineAverageFDeriv
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianHyperbolicRatio
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhLargeMean
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricSolution
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhAverage
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # The replica-symmetric free energy of the Hopfield model as a function of its parameters

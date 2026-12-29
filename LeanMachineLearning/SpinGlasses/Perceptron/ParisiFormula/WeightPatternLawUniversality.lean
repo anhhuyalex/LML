@@ -5,10 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.HalfspaceFactorReplacementTail
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternLawUniversality
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightFreeEnergyLimit
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.HalfspaceFactorReplacementTail
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternLawUniversality
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightFreeEnergyLimit
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightVariationalValue
+public import TauCeti.Probability.Distributions.Rademacher.Basic
+import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraint
 
 /-!
 # The free energy of the Ising perceptron for a weight with zeros and general patterns

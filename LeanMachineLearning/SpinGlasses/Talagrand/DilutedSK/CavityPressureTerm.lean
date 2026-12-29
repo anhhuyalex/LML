@@ -6,11 +6,16 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityLogAverageIntegral
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityObservableTerms
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityObservableTerms
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.TermsCavityAverage
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEventSingleSite
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
-public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiArraySums
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEventSingleSite
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiArraySums
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MulExpMoment
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.RareEventTotalCount
+import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDisorderSplit
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEvent
 
 /-!
 # The cavity term of (6.114) against the pressure term of (6.105)

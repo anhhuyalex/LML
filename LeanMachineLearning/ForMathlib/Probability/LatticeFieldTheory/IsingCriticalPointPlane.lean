@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSharpnessLattice
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSharpnessLattice
 import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticality
 import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniquenessField
 import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingGraphInequalities
@@ -15,6 +15,9 @@ import Mathlib.Probability.Moments.Tilted
 import TauCeti.Analysis.Convex.Function.Topology
 import TauCeti.Probability.LatticeFieldTheory.Ising.Basic
 import Mathlib.Analysis.SpecialFunctions.Arsinh
+public import TauCeti.Probability.Gibbs.Ising.CriticalBeta
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingOnsager
+import Mathlib.Analysis.Convex.Deriv
 
 /-!
 # An upper bound for the critical inverse temperature of the square lattice

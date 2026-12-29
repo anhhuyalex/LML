@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SignedSumEntropy
+import LeanMachineLearning.ForMathlib.Probability.Moments.SignedSumEntropy
 public import Mathlib.Probability.ProductMeasure
 
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
@@ -14,6 +14,12 @@ import LeanMachineLearning.ForMathlib.Probability.Moments.SymmetricTruncation
 import LeanMachineLearning.ForMathlib.Probability.UniformDeviationConvergence
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.Probability.RandomField.MetricEntropy
+public import TauCeti.Statistics.Learning.Risk.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableISup
+import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherGaussian
+import LeanMachineLearning.ForMathlib.Probability.Moments.Symmetrization
 
 /-!
 # Glivenko–Cantelli classes

@@ -5,8 +5,12 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.FiberSquares
-public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.ParisiRecursion
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.FiberSquares
+import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.ParisiRecursion
+public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.CascadeLaw
+import LeanMachineLearning.ForMathlib.Probability.HasLaw
+import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.RankedPointsMarks
+import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.CascadeTotalMass
 
 /-!
 # The overlap of two leaves of a tilted Ruelle cascade

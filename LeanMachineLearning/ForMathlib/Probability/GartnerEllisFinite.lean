@@ -5,7 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.GartnerEllis
+import LeanMachineLearning.ForMathlib.Probability.GartnerEllis
+public import Mathlib.Analysis.Calculus.FDeriv.Defs
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 /-!
 # The Gärtner–Ellis lower bound for finite sums of Gibbs weights

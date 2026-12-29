@@ -5,12 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.IidSumExpansion
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.IidSumExpansion
 import Mathlib.Analysis.SpecialFunctions.Bernstein
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import Mathlib.MeasureTheory.Covering.Besicovitch
 import Mathlib.Probability.Moments.Variance
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import LeanMachineLearning.ForMathlib.Data.Nat.Recurrence
 
 /-!
 # The induction on the degree for the moment expansion of the free energy

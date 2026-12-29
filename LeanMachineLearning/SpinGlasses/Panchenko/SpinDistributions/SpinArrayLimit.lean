@@ -5,16 +5,22 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.L2SectionInner
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMeasureLimit
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.CodedArrayMoments
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.Separate
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.ProductOfAverages
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.AnnealedReplicaSymmetry
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.L2SectionInner
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMeasureLimit
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.CodedArrayMoments
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.Separate
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.ProductOfAverages
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.AnnealedReplicaSymmetry
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
 import Mathlib.Analysis.SpecialFunctions.Bernstein
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import Mathlib.MeasureTheory.Covering.Besicovitch
+public import Mathlib.MeasureTheory.Constructions.UnitInterval
+public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.IdentDistrib
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 
 /-!
 # Limits of the array of all spins

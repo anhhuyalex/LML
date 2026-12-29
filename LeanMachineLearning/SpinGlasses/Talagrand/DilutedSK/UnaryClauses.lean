@@ -5,17 +5,19 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiCoordinateMaps
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdInfinitePiComp
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPartition
-public import LeanMachineLearning.ForMathlib.Probability.UniformOn
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiCoordinateMaps
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdInfinitePiComp
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPartition
+import LeanMachineLearning.ForMathlib.Probability.UniformOn
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricCost
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # Unary clauses: the diluted model with `p = 1` is a product measure

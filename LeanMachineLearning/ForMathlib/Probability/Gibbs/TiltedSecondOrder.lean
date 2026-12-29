@@ -5,14 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSubOneBound
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSubOneBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ChebyshevAssociation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
 
 /-!
 # Second and third order expansions of a bounded exponential tilt

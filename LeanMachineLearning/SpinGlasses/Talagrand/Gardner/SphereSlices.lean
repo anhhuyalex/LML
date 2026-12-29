@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereVolume
+import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereVolume
 import TauCeti.MeasureTheory.Measure.Lebesgue.OrthogonalSlices
+public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
+import LeanMachineLearning.ForMathlib.Probability.RadialShell
 
 /-!
 # The Gardner volume at a fixed overlap, and volumes in balls

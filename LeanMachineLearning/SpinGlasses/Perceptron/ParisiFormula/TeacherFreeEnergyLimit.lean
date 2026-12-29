@@ -5,12 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFreeEnergyIncrement
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFreeEnergyIncrement
 import LeanMachineLearning.ForMathlib.Analysis.Cesaro
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.SplitIndependentEnergyTerms
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreeEnergySubsequence
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinAverages
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinLowerBound
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.SpinGlasses.Basic
 
 /-!
 # Subsequential limits of the free energy with a teacher

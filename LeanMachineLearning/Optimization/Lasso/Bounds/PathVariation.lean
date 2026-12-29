@@ -6,12 +6,15 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.Lasso.Definitions
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivPointwise
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalIntegralDeriv
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AbsolutelyContinuousOnInterval
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivPointwise
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalIntegralDeriv
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AbsolutelyContinuousOnInterval
 public import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
+public import LeanMachineLearning.Optimization.Lasso.LCP
+import Mathlib.Analysis.Calculus.Deriv.Prod
+import TauCeti.Analysis.Normed.Lp.PiLp.Topology
 
 /-!
 # Upward and downward variation of the scaled lasso path

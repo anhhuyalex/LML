@@ -5,12 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Embedding
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Embedding
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.CavityPath
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDecoupled
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDomination
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDecoupled
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDomination
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteSymmetry
 
 /-!
 # The decoupled endpoint of the cavity path (Talagrand's Lemma 1.6.2)

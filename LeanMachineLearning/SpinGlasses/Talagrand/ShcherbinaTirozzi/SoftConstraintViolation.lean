@@ -6,7 +6,9 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogConcaveCavityMean
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogConcaveCavityMean
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
 
 /-!
 # Violations of the constraints in a Gibbs measure with a steep penalty

@@ -6,10 +6,16 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FDerivProdMeasurable
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathCavityBound
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.FDerivProdMeasurable
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathCavityBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathExchangeable
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.OffDiag
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallBackward
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathAssembly
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDisorderDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathIBP
 
 /-!
 # The smart path of the V-statistics model (Proposition 5.2.2, Corollary 5.2.3)

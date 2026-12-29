@@ -5,7 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
+public import Mathlib.Probability.Moments.SubGaussian
 
 /-!
 # Exponential moments and almost sure limits

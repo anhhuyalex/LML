@@ -5,12 +5,19 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AffineCompositionInMean
-public import LeanMachineLearning.ForMathlib.Probability.ReplicaArrayLimit
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshPatternImageOverlap
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AffineCompositionInMean
+import LeanMachineLearning.ForMathlib.Probability.ReplicaArrayLimit
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshPatternImageOverlap
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternRestoration
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherResidualField
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.IndependentLinearForms
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SplitIndependentEnergyTerms
+import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableLogIntegralExp
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LipschitzInMean
+import LeanMachineLearning.SpinGlasses.Basic
 
 /-!
 # The free energy of a fresh pattern in the presence of a teacher

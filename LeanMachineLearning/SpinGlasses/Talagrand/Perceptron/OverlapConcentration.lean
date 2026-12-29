@@ -6,15 +6,23 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.FiniteSpaceParametric
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FieldSiteSymmetry
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteSymmetry
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDecoupling
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathCavityBound
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.FiniteSpaceParametric
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FieldSiteSymmetry
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteSymmetry
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDecoupling
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathCavityBound
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityEndpoint
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityCovariance
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.GibbsAverages
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathBounds
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDisorderDerivative
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # Overlap concentration under the perceptron Gibbs measure (Talagrand Section 2.4, Eq. (2.69))

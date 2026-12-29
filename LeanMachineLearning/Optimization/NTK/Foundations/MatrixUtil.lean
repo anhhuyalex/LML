@@ -5,14 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Basic
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalProjection
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
+import LeanMachineLearning.Optimization.NTK.Basic
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalProjection
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
 public import Mathlib.Probability.StrongLaw
 public import Mathlib.Probability.Independence.InfinitePi
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
-public import LeanMachineLearning.Optimization.ConvexOpt.Basic
+import LeanMachineLearning.Optimization.ConvexOpt.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Pi
 
 /-!

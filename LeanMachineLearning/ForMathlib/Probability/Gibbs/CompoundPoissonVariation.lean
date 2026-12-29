@@ -5,13 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.MixedSecondDifference
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.InfinitePi
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundMean
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
-public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.MixedSecondDifference
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.InfinitePi
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundMean
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
 public import Mathlib.Probability.Independence.InfinitePi
+public import Mathlib.Probability.Distributions.Poisson.Basic
+import LeanMachineLearning.ForMathlib.Probability.Distributions.RandomSum
 
 /-!
 # The second-order variation of a compound Poisson functional

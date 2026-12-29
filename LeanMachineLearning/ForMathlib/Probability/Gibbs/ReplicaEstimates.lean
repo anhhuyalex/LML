@@ -9,8 +9,8 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiCoordinates
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
+import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi

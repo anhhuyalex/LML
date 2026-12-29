@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherAddedSpinLimit
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherAddedSpinLimit
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinAverages
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.RestrictedReplicaLimit
@@ -13,6 +13,12 @@ import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherRestoredCovariance
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MagnetizationFieldFunctional
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RotationIncrement
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+import LeanMachineLearning.ForMathlib.Probability.ReplicaArrayLimit
+import LeanMachineLearning.SpinGlasses.Basic
 
 /-!
 # The free energy of one more spin in the perceptron with a teacher, in the limit

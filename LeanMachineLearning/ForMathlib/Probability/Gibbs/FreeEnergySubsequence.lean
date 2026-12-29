@@ -5,9 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableConcentration
-public import LeanMachineLearning.ForMathlib.Topology.LipschitzSubsequence
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableConcentration
+import LeanMachineLearning.ForMathlib.Topology.LipschitzSubsequence
 public import TauCeti.Analysis.Convex.Function.Topology
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # Convergence of free energies along a subsequence, for all coefficients at once

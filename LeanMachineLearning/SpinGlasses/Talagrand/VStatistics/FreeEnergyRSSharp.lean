@@ -5,11 +5,23 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplicaVariational
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyMeanField
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPressure
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpOverlapPairProduct
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplicaVariational
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyMeanField
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPressure
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpOverlapPairProduct
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointDerivative
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyBase
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreshFieldSecondOrder
+import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingPressureZero
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointContinuity
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyDensity
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyIncrement
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyRS
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceBase
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # Theorem 5.5.8 at rate `K/N` (Exercise 5.5.9)

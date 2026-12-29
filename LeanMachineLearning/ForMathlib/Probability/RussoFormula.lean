@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.MultilinearExtension
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiSum
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiSum
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 public import Mathlib.Probability.Distributions.Bernoulli
 

@@ -5,8 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Median
+import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Median
 import LeanMachineLearning.ForMathlib.Probability.Moments.TailMoment
+public import Mathlib.Analysis.Convex.Quasiconvex
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.Probability.Independence.Basic
 
 /-!
 # Centred even moments of a quasiconvex Lipschitz function of independent variables

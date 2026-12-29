@@ -6,14 +6,17 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
-public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.Disorder
-public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Bounds
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TemperatureDerivative
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiFinMul
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.Disorder
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Bounds
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.TemperatureDerivative
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiFinMul
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiStdGaussian
 import TauCeti.Probability.Distributions.Gaussian.Pi
+public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.Energy
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Geometry
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.SiteSymmetry
 
 /-!
 # The free energy of the vector SK model and its temperature derivative

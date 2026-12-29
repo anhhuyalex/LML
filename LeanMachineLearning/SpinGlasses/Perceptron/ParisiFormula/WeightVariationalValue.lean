@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionDominatedConvergence
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionDominatedConvergence
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.HazardLipschitz
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.IntegrableRecursion
 
 /-!
 # The variational value of the Ising perceptron for a weight with zeros

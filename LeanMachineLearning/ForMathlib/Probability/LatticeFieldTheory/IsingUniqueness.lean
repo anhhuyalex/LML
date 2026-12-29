@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalBeta
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingPlusBoundary
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalBeta
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingPlusBoundary
+public import TauCeti.Probability.Gibbs.Ising.CriticalBeta
+public import TauCeti.Probability.Gibbs.Ising.PlusState
 
 /-!
 # The two sides of the Ising critical temperature
@@ -41,7 +43,7 @@ extra field `β` for each neighbour outside the volume.
 
 public section
 
-open Filter Real Finset SimpleGraph MeasureTheory Function TauCeti.LatticeFieldTheory
+open Filter Real Finset SimpleGraph MeasureTheory Function
 open scoped Topology ENNReal
 
 namespace TauCeti

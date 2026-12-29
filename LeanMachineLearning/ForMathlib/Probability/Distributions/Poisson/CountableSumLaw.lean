@@ -5,10 +5,11 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
-public import LeanMachineLearning.ForMathlib.Probability.Independence.LaplaceTransform
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
+import LeanMachineLearning.ForMathlib.Probability.Independence.LaplaceTransform
 public import TauCeti.Probability.Distributions.Poisson.CountableSum
 import TauCeti.Probability.Distributions.Poisson.Laplace
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LaplaceTransformENNReal
 
 /-!
 # The law of a countable sum of independent Poisson variables

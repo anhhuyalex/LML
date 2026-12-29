@@ -5,9 +5,13 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByPartsCountable
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByPartsCountable
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AverageLipschitz
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianExp
+import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProd
 
 /-!
 # Gaussian integration by parts with random weights

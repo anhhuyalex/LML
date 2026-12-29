@@ -5,15 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivSign
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivSign
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.InfinitePiUpdate
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableLogIntegralExp
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeEnrichedDerivatives
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.GhirlandaGuerraAtMinimizers
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.InfinitePiUpdate
+import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableLogIntegralExp
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeEnrichedDerivatives
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.GhirlandaGuerraAtMinimizers
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeGhirlandaGuerra
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
 
 /-!
 # First-order conditions at the minimizers of the comparison functional

@@ -5,13 +5,22 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.IndependentLinearForms
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceFactorReplacement
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSumTail
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CapacityUpperBound
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreeEnergyLimit
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.IndependentLinearForms
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceFactorReplacement
+import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSumTail
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CapacityUpperBound
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreeEnergyLimit
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentFactorReplacement
+import LeanMachineLearning.SpinGlasses.Basic
+import Mathlib.Algebra.Order.Floor.Semifield
+import TauCeti.Algebra.Ring.Int.Units
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # Hard constraints in the Ising perceptron

@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceMassLowerBound
-public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativeMoment
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceMassLowerBound
+import LeanMachineLearning.ForMathlib.Probability.Moments.NegativeMoment
 import Mathlib.Analysis.Complex.ExponentialBounds
+public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 
 /-!
 # Negative moments of the mass of a random half-space

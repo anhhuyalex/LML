@@ -5,17 +5,20 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Shift
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.ParameterDerivative
-public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyTerms
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Shift
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.ParameterDerivative
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyTerms
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exp
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+public import Mathlib.Probability.Distributions.Poisson.Basic
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.MeanContinuity
 
 /-!
 # The expected log-partition function of a Poisson cloud of random energy terms

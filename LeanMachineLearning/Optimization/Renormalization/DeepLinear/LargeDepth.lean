@@ -5,11 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.ChiSquaredLog
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.DepthLimits
+import LeanMachineLearning.ForMathlib.Probability.Distributions.ChiSquaredLog
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.DepthLimits
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TsumNonneg
 import Mathlib.Probability.StrongLaw
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
+public import Aesop.BuiltinRules
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.ScaleMixture
+public import TauCeti.Analysis.SpecialFunctions.Gamma.Real
+import LeanMachineLearning.ForMathlib.Probability.Distributions.ChiSquaredMean
+import LeanMachineLearning.ForMathlib.Probability.ProductMeasure
 
 /-!
 # Deep linear networks of bounded width and large depth

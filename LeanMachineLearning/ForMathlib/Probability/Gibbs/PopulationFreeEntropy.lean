@@ -8,8 +8,8 @@ module
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMixture
-public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMixture
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Mul
@@ -17,6 +17,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Bernstein
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import Mathlib.MeasureTheory.Covering.Besicovitch
+public import Mathlib.Probability.ProductMeasure
 
 /-!
 # The free entropy of a population, and why its stationary points solve the cavity recursion

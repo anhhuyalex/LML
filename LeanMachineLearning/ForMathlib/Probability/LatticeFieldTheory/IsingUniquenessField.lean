@@ -5,9 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingHighFieldSeries
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingPressureDerivative
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingHighFieldSeries
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingPressureDerivative
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.NearestNeighbour
+public import TauCeti.Probability.Gibbs.Ising.CriticalBeta
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniqueness
 
 /-!
 # Uniqueness of the Ising Gibbs measure in a nonzero field

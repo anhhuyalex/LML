@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.Depth.AffinePieces
-public import LeanMachineLearning.Optimization.Depth.ReLUCalculus
+import LeanMachineLearning.Optimization.Depth.ReLUCalculus
 
 /-!
 # Depth separation theorem (Section 5.2, Theorem 5.1)

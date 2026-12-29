@@ -6,17 +6,22 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FDerivProdMeasurable
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.MillsRatio
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathEndpoints
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathExchangeable
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityDerivativeBound
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.FDerivProdMeasurable
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.MillsRatio
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathEndpoints
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathExchangeable
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityDerivativeBound
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityFieldIBP
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.OffDiag
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathBounds
+import Mathlib.Analysis.Calculus.Deriv.Prod
 
 /-!
 # Book-facing cavity statements for the V-statistics model

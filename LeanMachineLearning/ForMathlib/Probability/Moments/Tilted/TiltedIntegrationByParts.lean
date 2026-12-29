@@ -6,10 +6,11 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
+import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 public import Mathlib.MeasureTheory.Measure.Tilted
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+public import Mathlib.Probability.Moments.Variance
 
 /-!
 # Line derivatives under an exponential tilt

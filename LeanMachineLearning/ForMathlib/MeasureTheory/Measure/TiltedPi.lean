@@ -7,10 +7,11 @@ module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiWithDensity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiWithDensity
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import TauCeti.MeasureTheory.Measure.Tilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.Analysis.InnerProductSpace.Basic
 
 /-!
 # Exponential tilts of finite product measures

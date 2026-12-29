@@ -5,8 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Deep.LayerwiseNTK
-public import LeanMachineLearning.Optimization.NTK.Initialization.FullNTK
+import LeanMachineLearning.Optimization.NTK.Deep.LayerwiseNTK
+import LeanMachineLearning.Optimization.NTK.Initialization.FullNTK
+public import LeanMachineLearning.Optimization.NTK.Initialization.CovariancePropagation
+import LeanMachineLearning.Optimization.NTK.Foundations.MatrixUtil
+import LeanMachineLearning.Optimization.NTK.Initialization.MultilayerNNGP
 
 /-!
 # Limiting Deep Neural Tangent Kernel and Backward Recurrence (Proposition 2.27)

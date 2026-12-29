@@ -5,7 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.LogPartitionPowerMoments
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.LogPartitionPowerMoments
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingHamiltonian
+import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingFieldStein
 
 /-!
 # Integration by parts in the constraint fields, with a power of the free energy

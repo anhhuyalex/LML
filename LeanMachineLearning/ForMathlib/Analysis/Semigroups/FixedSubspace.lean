@@ -6,9 +6,10 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
-public import LeanMachineLearning.ForMathlib.Analysis.Semigroups.DissipativeDecay
+import LeanMachineLearning.ForMathlib.Analysis.Semigroups.DissipativeDecay
 import Mathlib.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.Semigroups.Restrict
+public import TauCeti.Analysis.Semigroups.Generator.Basic
 
 /-!
 # Contraction semigroups with a subspace of fixed vectors

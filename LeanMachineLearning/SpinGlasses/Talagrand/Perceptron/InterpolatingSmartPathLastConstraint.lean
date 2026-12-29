@@ -5,10 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairAverageTriple
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingSmartPathDerivative
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairAverageTriple
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingSmartPathDerivative
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Embedding
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingCavityBound
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingSmartPathModel
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
 
 /-!
 # The last constraint along the `(s, t)`-smart path

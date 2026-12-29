@@ -5,13 +5,21 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherValueContinuity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherValueContinuity
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherEndpointValues
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CorrelationHolder
 import LeanMachineLearning.ForMathlib.Topology.UniformBoundOnCompact
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherIntegrableLowerBound
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherValueSemicontinuity
 import Mathlib.Topology.Baire.CompleteMetrizable
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherIntegrableFormula
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExpTruncation
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFieldUpperBound
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLocalIntegrability
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherOverlapLimit
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherUpperBound
 
 /-!
 # The upper bound at a closed set of overlaps without uniform lower tails

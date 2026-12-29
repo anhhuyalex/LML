@@ -5,13 +5,20 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFieldMoment
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreshFieldSecondOrder
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFieldMoment
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreshFieldSecondOrder
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyBase
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ExpectedTiltedProd
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.CenteredFieldSum
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyDensity
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyIncrement
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # The exact mean field of the auxiliary V-statistics system (Exercise 5.5.9)

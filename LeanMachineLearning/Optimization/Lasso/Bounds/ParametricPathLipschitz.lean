@@ -6,9 +6,11 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.Lasso.Definitions
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivPointwise
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivPointwise
 public import Mathlib.Analysis.Calculus.MeanValue
 import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidefInnerInverse
+public import LeanMachineLearning.Optimization.Lasso.LCP
+import TauCeti.Analysis.Normed.Lp.PiLp.Topology
 
 /-!
 # Lipschitz paths of the parametric linear complementarity problem

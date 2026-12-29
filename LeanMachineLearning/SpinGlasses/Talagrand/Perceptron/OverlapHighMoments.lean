@@ -5,9 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingOverlapStep
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingOverlapStep
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityEndpoint
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingOverlap
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKOverlapMoments
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingSmartPath
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
 
 /-!
 # Higher moments and exponential concentration of the overlap (Talagrand Section 2.5, Theorem 2.5.1)

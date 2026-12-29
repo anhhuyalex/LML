@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.HalfLine
-public import LeanMachineLearning.ForMathlib.Dynamics.FixedPoints.ContractingTowardsPoint
+import LeanMachineLearning.ForMathlib.Analysis.Convex.HalfLine
+import LeanMachineLearning.ForMathlib.Dynamics.FixedPoints.ContractingTowardsPoint
 public import Mathlib.Analysis.Convex.Continuous
 public import Mathlib.Dynamics.FixedPoints.Topology
 

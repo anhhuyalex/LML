@@ -5,10 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Shift
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Shift
 public import Mathlib.Probability.Distributions.Binomial
 import TauCeti.Probability.Distributions.Binomial.Basic
 import TauCeti.MeasureTheory.Integral.Bind
+public import Mathlib.Probability.Distributions.Poisson.Basic
+public import TauCeti.Probability.GeneratingFunction
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.MeanContinuity
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
 
 /-!
 # The semigroup of the immigration-death process

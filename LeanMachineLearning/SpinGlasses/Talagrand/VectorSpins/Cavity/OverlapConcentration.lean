@@ -6,10 +6,18 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Overlap
-public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.SiteSymmetry
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.SiteSymmetry
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.SiteSymmetry
+public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.Energy
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Bounds
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.DecoupledOverlap
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Decoupling
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.OverlapComparison
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Bounds
+import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 
 /-!
 # Theorem 1.12.1 (Talagrand): the overlaps concentrate

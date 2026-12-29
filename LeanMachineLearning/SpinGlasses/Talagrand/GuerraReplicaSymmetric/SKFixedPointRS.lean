@@ -6,11 +6,15 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LipschitzAffine
-public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPointResidual
-public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKSmartPathProfile
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LipschitzAffine
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPointResidual
+import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKSmartPathProfile
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhAverage
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAffineDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 
 /-!
 # The replica-symmetric functional and its critical points (Talagrand, Proposition 1.3.8)

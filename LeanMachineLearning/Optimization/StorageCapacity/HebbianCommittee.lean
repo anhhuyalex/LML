@@ -5,9 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianPoincareRademacher
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LocalShiftCLT
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianPoincareRademacher
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LocalShiftCLT
 public import TauCeti.MeasureTheory.Function.TendstoInDistribution
+public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Mathlib.Probability.ProductMeasure
+public import TauCeti.Probability.Distributions.Rademacher.Basic
+import Mathlib.MeasureTheory.Measure.FiniteMeasurePi
 
 /-!
 # The margin of a Hebbian treelike committee machine

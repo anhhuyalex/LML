@@ -5,11 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqrtCauchySchwarz
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpCavityMarginal
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpExtendedEndpoint
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.PairTripleKernelBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqrtCauchySchwarz
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpCavityMarginal
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpExtendedEndpoint
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.PairTripleKernelBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingSystem
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointDerivative
 
 /-!
 # The triple-kernel bound (5.77) for the interpolating system

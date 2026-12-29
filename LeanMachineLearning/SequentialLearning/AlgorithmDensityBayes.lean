@@ -7,6 +7,9 @@ module
 
 public import LeanMachineLearning.SequentialLearning.AlgorithmDensity
 public import LeanMachineLearning.SequentialLearning.BayesStationaryEnv
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensity
+import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.WithDensity
+import LeanMachineLearning.ForMathlib.Probability.Kernel.CondDistrib
 
 /-!
 # Algorithm density under Bayesian stationary environments

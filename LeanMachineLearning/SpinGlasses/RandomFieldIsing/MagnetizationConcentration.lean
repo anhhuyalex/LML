@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FieldVarianceIntegral
-public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.SelfAveraging
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FieldVarianceIntegral
+import LeanMachineLearning.SpinGlasses.RandomFieldIsing.SelfAveraging
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 
 /-!
 # Concentration of the magnetization in an external field

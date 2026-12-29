@@ -5,10 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryCurvature
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryCurvature
 import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.GaussianField
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionEvenCurvature
 import TauCeti.Analysis.Calculus.Deriv.Parity
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePath
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingOscillation
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EvenActivationInstability
 
 /-!
 # Replica symmetry for symmetric hidden units: the exact condition

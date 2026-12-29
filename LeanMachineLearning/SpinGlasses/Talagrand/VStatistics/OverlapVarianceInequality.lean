@@ -5,13 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SqrtQuadratic
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.AbsSqSub
+import LeanMachineLearning.ForMathlib.Analysis.SqrtQuadratic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.AbsSqSub
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointContinuity
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointContinuity
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceBase
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
 
 /-!
 # Section 5.5, second part: stability of `α r*` and the overlap inequality

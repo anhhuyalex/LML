@@ -5,11 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.BoolPi
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.BoolPi
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.Matchings
-public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.FactorGraphBethe
+import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.FactorGraphBethe
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 import Mathlib.Probability.Moments.Variance
+public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.FactorGraph
 
 /-!
 # Matchings as a factor graph

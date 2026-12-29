@@ -5,7 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PartitionSums
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PartitionSums
+public import Mathlib.Probability.Distributions.Poisson.Basic
 
 /-!
 # The count over a subset of independent Poisson-marked coordinates

@@ -5,8 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenRectangularTaylor
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairing
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenRectangularTaylor
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairing
+public import LeanMachineLearning.Optimization.Renormalization.PairingWick
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingBasic
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPathVanishing
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 
 /-!
 # Leading Taylor term of the rectangular product (Talagrand, Eq. (1.342) and (1.337))

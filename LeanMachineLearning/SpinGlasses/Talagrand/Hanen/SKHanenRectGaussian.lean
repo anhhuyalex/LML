@@ -5,11 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Data.Matrix.DotProduct
-public import LeanMachineLearning.ForMathlib.Data.Fintype.DisjointTransversal
+import LeanMachineLearning.ForMathlib.Data.Matrix.DotProduct
+import LeanMachineLearning.ForMathlib.Data.Fintype.DisjointTransversal
 public import Mathlib.Order.Sym2
-public import LeanMachineLearning.Optimization.Renormalization.PairingGaussianBlocks
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingBasic
+import LeanMachineLearning.Optimization.Renormalization.PairingGaussianBlocks
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingBasic
+public import LeanMachineLearning.Optimization.Renormalization.PairingWick
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
 
 /-!
 # The Gaussian reference for products of rectangles (Talagrand, Eq. (1.345)-(1.346))

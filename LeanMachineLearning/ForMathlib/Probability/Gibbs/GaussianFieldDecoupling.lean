@@ -8,14 +8,21 @@ module
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothing
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiUnique
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionConfined
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.NonpositiveTilt
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedSteinBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiUnique
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionConfined
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.NonpositiveTilt
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedSteinBound
 import TauCeti.MeasureTheory.Measure.Tilted
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PolyGrowth
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfined
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedStein
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedSteinCoord
 
 /-!
 # One Gaussian constraint under a measure with concentrated overlaps

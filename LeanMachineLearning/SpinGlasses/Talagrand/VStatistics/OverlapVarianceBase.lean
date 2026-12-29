@@ -5,14 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDecoupling
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolationBound
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityTriples
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointRS
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDecoupling
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolationBound
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityTriples
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointRS
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolation
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityEndpoint
 
 /-!
 # Section 5.5, second part: notations and bridges

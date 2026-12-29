@@ -5,10 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionCavity
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionCavity
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.Energy
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.CavityPath
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPLinear
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Geometry
+import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 
 /-!
 # The replica-symmetric free energy for vector spins (Talagrand Eqs. (1.371), (1.387), (1.393))

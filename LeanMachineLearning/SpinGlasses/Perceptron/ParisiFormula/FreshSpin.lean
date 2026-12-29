@@ -5,11 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedContinuousComp
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CovarianceArrayLimit
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeFieldOverlap
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedContinuousComp
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CovarianceArrayLimit
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeFieldOverlap
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshPattern
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MagnetizationEntropy
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MagnetizationEntropy
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 import LeanMachineLearning.ForMathlib.Topology.TietzeExtension
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SquareIntegrableReweighting
@@ -18,6 +18,21 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Gaussia
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldFunctionalVariation
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MagnetizationFieldFunctional
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PartitionInvariantVariation
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GramApproximation.OverlapLaw
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianExp
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GuerraBound
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OverlapLawFunctional
+import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.LeafField
+import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.OverlapLawExistence
+import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.GaussianCascadeDensity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathRefinement
+import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 
 /-!
 # The mean free energy of one fresh spin

@@ -5,11 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityGibbsAverage
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.EnergyDecomposition
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ProductApproximation
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiDiagonal
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityGibbsAverage
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.EnergyDecomposition
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ProductApproximation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiDiagonal
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Model
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Poisson.Basic
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSubtypeProd
 
 /-!
 # Lemma 6.4.3: the magnetizations of the removed sites and the product-measure ratio

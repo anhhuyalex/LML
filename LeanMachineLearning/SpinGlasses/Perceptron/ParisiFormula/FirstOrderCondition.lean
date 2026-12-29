@@ -6,9 +6,14 @@ Authors: LML Contributors
 module
 
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathTangent
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.LowerBoundFromTangents
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathTangent
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.LowerBoundFromTangents
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.DerivSecondMomentOfWeight
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldFunctionalVariation
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathVariance
 
 /-!
 # A first-order condition for the variational formula of the Ising perceptron

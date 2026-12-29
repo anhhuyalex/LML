@@ -10,7 +10,7 @@ import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.Analysis.Convex.Integral
 public import Mathlib.MeasureTheory.Integral.Prod
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 public import TauCeti.Probability.Moments.SubGaussian.Basic
 
 /-!

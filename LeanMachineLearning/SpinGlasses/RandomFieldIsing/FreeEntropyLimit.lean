@@ -5,10 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.SampleMeanL1
-public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.GuerraInterpolation
-public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.ReplicaSymmetric
+import LeanMachineLearning.ForMathlib.Probability.SampleMeanL1
+import LeanMachineLearning.SpinGlasses.RandomFieldIsing.GuerraInterpolation
+import LeanMachineLearning.SpinGlasses.RandomFieldIsing.ReplicaSymmetric
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
+public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.SelfAveraging
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogCoshShift
 
 /-!
 # The replica-symmetric formula is exact for the free entropy

@@ -5,7 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinatePair
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinatePair
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Vanishing of a centred coordinate difference against an invariant observable

@@ -6,10 +6,14 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridge
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.DecoupledEndpoint
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpSiteSymmetry
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiSnoc
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.DecoupledEndpoint
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpSiteSymmetry
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiSnoc
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceBase
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpTimeDerivativeIntegrated
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpTimeEndpoint
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceEndpoints
 
 /-!
 # Bridge between the interpolating system and the smart-path overlap inequality: inputs

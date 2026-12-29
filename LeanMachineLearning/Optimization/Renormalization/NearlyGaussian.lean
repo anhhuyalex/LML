@@ -5,12 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
+import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
 public import LeanMachineLearning.Optimization.Renormalization.Action
-public import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
+import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
 public import LeanMachineLearning.Optimization.Renormalization.Quartic
-public import LeanMachineLearning.Optimization.Renormalization.EvenCoupling
+import LeanMachineLearning.Optimization.Renormalization.EvenCoupling
 public import TauCeti.Probability.Distributions.Gaussian.Affine
 public import Mathlib.Probability.Independence.Basic
 public meta import Mathlib.Data.Fintype.Powerset

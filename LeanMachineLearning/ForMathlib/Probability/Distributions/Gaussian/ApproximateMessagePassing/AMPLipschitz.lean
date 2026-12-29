@@ -6,8 +6,15 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPNoise
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPNoise
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPTruncation
+import LeanMachineLearning.ForMathlib.Analysis.Normed.PiLpLipschitz
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ArctanTruncation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPBlocks
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPSecondMoment
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPStability
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianContinuity
+import LeanMachineLearning.ForMathlib.Probability.Moments.PseudoLipschitzAverage
 
 /-!
 # State evolution for Lipschitz denoisers

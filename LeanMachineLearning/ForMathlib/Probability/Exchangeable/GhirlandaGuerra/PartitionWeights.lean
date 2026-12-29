@@ -6,10 +6,19 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfMomentsSeparating
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.DensityInvariance
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfMomentsSeparating
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.DensityInvariance
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import TauCeti.MeasureTheory.Measure.Tilted
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.Identities
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Moments.Basic
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.RandomMeasure
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDensityDerivative
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiResample
+import Mathlib.Probability.Moments.Tilted
 
 /-!
 # The weights of a partition under a change of density

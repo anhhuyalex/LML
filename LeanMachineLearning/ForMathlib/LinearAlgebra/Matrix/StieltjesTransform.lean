@@ -6,15 +6,17 @@ Authors: LML Contributors
 module
 
 public import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LogDet
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesInversion
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LogDet
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesInversion
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 public import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 import TauCeti.Analysis.Matrix.Resolvent.Basic
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
+public import Mathlib.MeasureTheory.Measure.ResolventTransform
+public import TauCeti.Probability.Process.EmpiricalMeasure
 
 /-!
 # The Stieltjes transform of a Hermitian matrix

@@ -5,11 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
-public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
+import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.QuadraticFormVariance
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.QuadraticFormVariance
+public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # The deterministic equivalent of a sample covariance resolvent

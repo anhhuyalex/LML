@@ -5,12 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.RangeBlocks
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OneJumpTangent
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionBlocks
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.SecondMomentContinuity
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RiemannSumMonotone
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.RangeBlocks
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OneJumpTangent
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionBlocks
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.SecondMomentContinuity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RiemannSumMonotone
 public import Mathlib.Algebra.Order.Floor.Semifield
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionFirstVariation
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionDerivativeIncrement
 
 /-!
 # The second moment of the derivative for a general weight function

@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Independence.Basic
-public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
+import LeanMachineLearning.ForMathlib.Probability.Independence.Basic
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
 public import LeanMachineLearning.Optimization.NTK.Deep.Architecture
+import LeanMachineLearning.Optimization.NTK.Foundations.InfinitePiPrefix
 
 /-!
 # Splitting One Weight Layer from the Rest of the Initialization

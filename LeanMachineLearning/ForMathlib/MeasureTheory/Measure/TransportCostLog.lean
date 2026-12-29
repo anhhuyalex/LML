@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LipschitzBounds
 import LeanMachineLearning.ForMathlib.Probability.Moments.NegativeMoment
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
 
 /-!
 # Small-ball bounds and limits of logarithmic integrals

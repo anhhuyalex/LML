@@ -6,7 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.GramProjector
-public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.SampleBottleneck
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.SampleBottleneck
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LeftRightInverse
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalProjection
 
 /-!
 # Row-space and residual decomposition in the sample-bottleneck regime

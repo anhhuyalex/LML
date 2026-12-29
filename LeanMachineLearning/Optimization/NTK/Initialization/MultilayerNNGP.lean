@@ -5,7 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Initialization.NNGPLimit
+import LeanMachineLearning.Optimization.NTK.Initialization.NNGPLimit
+public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.CharFunMapProd
+import LeanMachineLearning.ForMathlib.Probability.StrongLawMixture
+import LeanMachineLearning.Optimization.NTK.Foundations.IIDAverage
+import LeanMachineLearning.Optimization.NTK.Initialization.ConditionalNormality
+import Mathlib.MeasureTheory.Measure.LevyConvergence
 
 /-!
 # Multilayer sequential NNGP

@@ -5,12 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropyTanh
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinomialEntropy
-public import LeanMachineLearning.ForMathlib.Probability.PiHitting
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropyTanh
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinomialEntropy
+import LeanMachineLearning.ForMathlib.Probability.PiHitting
 public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
+public import Mathlib.MeasureTheory.Constructions.Pi
 
 /-!
 # The random subcube model: solutions and complexity

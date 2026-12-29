@@ -7,9 +7,10 @@ module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityPath
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityPath
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathModel
 
 /-!
 # The endpoint `v = 0` of the cavity path (Talagrand Lemma 2.3.1)

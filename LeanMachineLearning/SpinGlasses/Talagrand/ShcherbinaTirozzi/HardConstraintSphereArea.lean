@@ -10,8 +10,13 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnitBallVolumeRate
 import LeanMachineLearning.ForMathlib.Probability.UniformSphereArea
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintSphereLimit
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintDataModels
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintDataModels
 public import TauCeti.Geometry.Euclidean.Volume.Sphere
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalInfimum
+public import Mathlib.Analysis.SpecialFunctions.Sigmoid
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintRandomOverlaps
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 
 /-!
 # The area of the interpolators on the sphere of radius `√d`

@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Interpolation
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Interpolation
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Existence
-public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.Disorder
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.Disorder
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaCavity
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Geometry
 
 /-!
 # Dependence of the fixed-point map on the inverse temperature

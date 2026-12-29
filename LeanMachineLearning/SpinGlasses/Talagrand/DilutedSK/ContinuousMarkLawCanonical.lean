@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinSolution
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.MarkLawCanonical
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinSolution
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.MarkLawCanonical
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSiteDensity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MulExpMoment
 
 /-!
 # The continuous-spin quantities only depend on the law of the function-valued mark

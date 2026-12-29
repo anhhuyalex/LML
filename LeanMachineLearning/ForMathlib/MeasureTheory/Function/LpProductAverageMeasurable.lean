@@ -6,7 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityClip
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityProductAverageLocalLipschitz
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityProductAverageLocalLipschitz
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityProductAverage
 
 /-!
 # Joint measurability of the normalized average of a weight over densities

@@ -17,6 +17,7 @@ import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
 import TauCeti.Analysis.Normed.Operator.Dense
 import TauCeti.Analysis.Semigroups.Generator.Symmetric
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import Mathlib.Tactic.Positivity.Finset
 
 /-!
 # The semigroup of a Markov process on `L^p`

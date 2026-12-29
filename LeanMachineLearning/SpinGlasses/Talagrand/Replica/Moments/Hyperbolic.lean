@@ -5,11 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianCosh
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
-public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
-public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Variational.ConstantCoupling
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianCosh
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
+import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Variational.ConstantCoupling
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
+public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
 # Hyperbolic moments of the replica fixed-point problem

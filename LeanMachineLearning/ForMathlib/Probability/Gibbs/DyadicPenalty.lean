@@ -10,6 +10,7 @@ import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreeEnergyParameterDeriv
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.LevelSetFreeEnergy
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 
 /-!
 # A penalty is small on average over dyadic strengths

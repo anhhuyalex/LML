@@ -5,8 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsLocalObservable
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsLocalObservable
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PropertyC
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricCost
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeAverageLipschitz
+import LeanMachineLearning.ForMathlib.Probability.Distributions.SpinMeasure
 
 /-!
 # The Gibbs average of a clause seen through the magnetizations (Talagrand (6.113))

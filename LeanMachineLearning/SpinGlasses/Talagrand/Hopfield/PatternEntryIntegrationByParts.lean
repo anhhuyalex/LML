@@ -5,11 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SignTiltIntegrationByParts
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SiteSymmetry
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SpinOverlap
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SignTiltIntegrationByParts
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SiteSymmetry
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SpinOverlap
 public import TauCeti.MeasureTheory.Integral.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPartition
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 
 /-!
 # Integration by parts in one entry of the pattern matrix of the Hopfield model

@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
 import Statlib.ForMathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Constructions.Pi
 
 /-!
 # The marginal of a product measure on a subset of the coordinates

@@ -17,6 +17,7 @@ import LeanMachineLearning.ForMathlib.Probability.Concentration.ProductChernoff
 import LeanMachineLearning.ForMathlib.Probability.LargeDeviationsRandomMeasure
 import LeanMachineLearning.ForMathlib.Probability.SanovLowerBound
 import LeanMachineLearning.ForMathlib.Probability.SanovUpperBound
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # Sanov's theorem

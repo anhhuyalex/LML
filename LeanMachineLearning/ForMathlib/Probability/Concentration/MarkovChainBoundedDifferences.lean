@@ -5,13 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Mixture
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Mixture
 public import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 public import TauCeti.Probability.MarkovChain.ChainPath
 import LeanMachineLearning.ForMathlib.Probability.Kernel.IonescuTulcea.PartialTrajStep
 import TauCeti.Algebra.Order.BigOperators.BoundedDifferences
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
+public import Mathlib.Probability.Moments.SubGaussian
 
 /-!
 # The bounded differences inequality for Markov chains

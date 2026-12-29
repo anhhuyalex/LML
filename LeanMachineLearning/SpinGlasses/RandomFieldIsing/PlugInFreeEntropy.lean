@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.IntervalIntegralBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.IntervalIntegralBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
-public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.MagnetizationConcentration
+import LeanMachineLearning.SpinGlasses.RandomFieldIsing.MagnetizationConcentration
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.PlugInMagnetization
+import LeanMachineLearning.SpinGlasses.RandomFieldIsing.OneAddedSpin
 
 /-!
 # The free entropy increment is a function of the mean magnetization, for almost all fields

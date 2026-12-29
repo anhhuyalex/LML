@@ -5,12 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GuerraBound
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctional
-public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.GhirlandaGuerra
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldFunctionalConcavity
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GuerraBound
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctional
+import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.GhirlandaGuerra
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldFunctionalConcavity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathRecursion
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.BolthausenSznitman
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
 
 /-!
 # Step paths and Ruelle cascades

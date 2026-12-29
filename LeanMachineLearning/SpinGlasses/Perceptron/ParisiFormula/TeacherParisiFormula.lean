@@ -5,12 +5,22 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConjugateAboveLevel
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLowerBound
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConjugateAboveLevel
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLowerBound
 public import TauCeti.MeasureTheory.MeasurableSpace.CountablyGenerated
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnionBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldPathExtension
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MagnetizationFieldFunctional
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLabels
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathRefinement
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFieldUpperBound
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherUpperBound
 
 /-!
 # The Parisi formula for the Ising perceptron with a teacher
@@ -43,7 +53,8 @@ bound of `TeacherUpperBound.lean` and the lower bound of `TeacherLowerBound.lean
 
 @[expose] public section
 
-open MeasureTheory ProbabilityTheory Filter Function Set Topology
+open MeasureTheory ProbabilityTheory Filter Set Topology
+open Function (comp_def uncurry)
 open scoped Matrix NNReal
 
 namespace SpinGlasses

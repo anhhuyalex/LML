@@ -6,14 +6,16 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Algebra.Order.Group.EvenFunction
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.CoshParameter
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.CoshParameter
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.SymmetricTilt
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedAssociation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedAssociation
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExpGrowth
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExpGrowth
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.Basic
+public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
 # Tilted Gaussian steps and functions that are nondecreasing in the absolute value

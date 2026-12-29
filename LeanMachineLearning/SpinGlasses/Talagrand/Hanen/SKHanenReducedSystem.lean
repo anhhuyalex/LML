@@ -5,9 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenFullOverlapBound
-public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKLastSpinGaussian
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenFullOverlapBound
+import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKLastSpinGaussian
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPathVanishing
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
+import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKLastSpinApprox
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenIterBound
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 
 /-!
 # The reduced cavity system in Hanen's moment proof

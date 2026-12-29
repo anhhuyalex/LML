@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedIncrement
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinIncrement
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedIncrement
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinIncrement
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.IntegrableFiniteFunctional
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.TripleProduct
@@ -16,6 +16,14 @@ import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.FreeEnergyCompa
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.RestrictedReplicas
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.SpinIncrement
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherResidualField
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RotationIncrement
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CovarianceDependence
+import LeanMachineLearning.SpinGlasses.Basic
 
 /-!
 # A lower bound for the increment of the free energy for one more spin, with a teacher

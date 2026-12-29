@@ -5,9 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.ChainingTail
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GenericChaining
-public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyNumbers
+import LeanMachineLearning.ForMathlib.Probability.Moments.ChainingTail
+import LeanMachineLearning.ForMathlib.Probability.Moments.GenericChaining
+import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyNumbers
+public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
+public import Mathlib.Probability.Moments.SubGaussian
+public import Mathlib.Topology.MetricSpace.CoveringNumbers
 
 /-!
 # The tail of a supremum and the entropy integral

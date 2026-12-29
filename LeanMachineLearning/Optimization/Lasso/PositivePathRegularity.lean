@@ -5,11 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Lasso.Bounds.Delta
-public import LeanMachineLearning.Optimization.Lasso.Bounds.ParametricPathLipschitz
+import LeanMachineLearning.Optimization.Lasso.Bounds.Delta
+import LeanMachineLearning.Optimization.Lasso.Bounds.ParametricPathLipschitz
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
 import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidefInnerInverse
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Gluing
+public import LeanMachineLearning.Optimization.Lasso.Definitions
+public import LeanMachineLearning.Optimization.Lasso.LCP
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AbsolutelyContinuousOnInterval
 
 /-!
 # Regularity of the positive lasso path and its dual certificate

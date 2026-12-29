@@ -7,7 +7,7 @@ module
 
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OverlapSideChannel
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableMMSE
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableMMSE
 public import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.Probability.Moments.Variance
 

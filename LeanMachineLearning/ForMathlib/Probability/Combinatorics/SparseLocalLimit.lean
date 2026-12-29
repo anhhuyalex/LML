@@ -5,15 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.Scheffe
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.Scheffe
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.SelfAvoidingRecursion
-public import LeanMachineLearning.ForMathlib.Data.Finset.PairwiseDisjointPigeonhole
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EqOffSet
+import LeanMachineLearning.ForMathlib.Data.Finset.PairwiseDisjointPigeonhole
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EqOffSet
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PreimageSingletonSum
-public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.BinomialRandomGraph
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Binomial
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PreimageSingletonSum
+import LeanMachineLearning.ForMathlib.Probability.Combinatorics.BinomialRandomGraph
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Binomial
 public import Mathlib.Probability.Distributions.Poisson.Basic
+public import Mathlib.Probability.Combinatorics.BinomialRandomGraph.Defs
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.InvNat
 
 /-!
 # The local limit of sparse random graphs, seen by recursions

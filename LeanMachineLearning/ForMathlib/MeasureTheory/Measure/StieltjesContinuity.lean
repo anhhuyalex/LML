@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesInversion
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.VagueConvergence
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesInversion
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.VagueConvergence
 public import Mathlib.Analysis.Normed.Group.Bounded
 public import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
+public import Mathlib.MeasureTheory.Measure.FiniteMeasure
+public import Mathlib.Probability.Distributions.Cauchy
 
 /-!
 # The Stieltjes continuity theorem

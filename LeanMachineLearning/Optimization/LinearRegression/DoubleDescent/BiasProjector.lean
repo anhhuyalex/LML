@@ -5,9 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Householder
-public import LeanMachineLearning.ForMathlib.Topology.Instances.ENNReal.Lemmas
-public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.RandomMatrixFoundations
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Householder
+import LeanMachineLearning.ForMathlib.Topology.Instances.ENNReal.Lemmas
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.RandomMatrixFoundations
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.GramProjector
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalProjection
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixOps
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianChiSqTails
+import LeanMachineLearning.Optimization.NTK.Foundations.MatrixMeasurability
 
 /-!
 # Concentration of the omitted signal of a Gaussian random subspace

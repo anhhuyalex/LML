@@ -5,7 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpSectionMeasurable
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpSectionMeasurable
+public import Mathlib.MeasureTheory.Function.L2Space
 
 /-!
 # A measurable map into `L²` with prescribed inner products

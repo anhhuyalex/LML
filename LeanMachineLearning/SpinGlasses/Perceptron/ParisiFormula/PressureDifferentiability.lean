@@ -6,15 +6,19 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.LipschitzSmooth
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.SecondDifference
-public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
-public import LeanMachineLearning.ForMathlib.Probability.UniformOn
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionMixture
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreeEnergyLimit
+import LeanMachineLearning.ForMathlib.Analysis.Convex.LipschitzSmooth
+import LeanMachineLearning.ForMathlib.Analysis.Convex.SecondDifference
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
+import LeanMachineLearning.ForMathlib.Probability.UniformOn
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionMixture
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreeEnergyLimit
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
+public import TauCeti.Analysis.Optimization.LipschitzSmooth
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathApproximation
+import Mathlib.Algebra.Order.Floor.Semifield
 
 /-!
 # The limiting pressure of the Ising perceptron is differentiable in the activation

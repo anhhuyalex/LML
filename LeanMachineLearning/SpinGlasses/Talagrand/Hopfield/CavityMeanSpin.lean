@@ -5,12 +5,20 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedCavity
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.OverlapFourthMoments
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedCavity
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.OverlapFourthMoments
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurvatureConcentration
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedOverlapRate
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.QuadraticFormBound
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhPolynomial
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GramKernel
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianShiftVarianceTaylor
+import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignFieldCavity
 
 /-!
 # The mean of one spin with an error of the order of the variance of the overlaps

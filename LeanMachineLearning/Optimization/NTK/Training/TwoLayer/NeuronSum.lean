@@ -5,7 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.JacobianBounds
+import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.JacobianBounds
+public import LeanMachineLearning.Optimization.NTK.Initialization.FullNTK
+public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.Packing
+import LeanMachineLearning.Optimization.NTK.Shallow.Kernel
 
 /-!
 # Two-layer network: neuron-sum formula for the empirical NTK

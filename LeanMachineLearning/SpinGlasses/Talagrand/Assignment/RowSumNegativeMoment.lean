@@ -10,6 +10,8 @@ import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
 import LeanMachineLearning.ForMathlib.Probability.Moments.NegativeMoment
 import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RandomWeightedSum
 import Mathlib.MeasureTheory.Integral.ExpDecay
+import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
+import Mathlib.MeasureTheory.Integral.Pi
 
 /-!
 # The first negative moment of a weighted row sum

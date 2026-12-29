@@ -5,12 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianExp
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianExp
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianSeries
-public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProd
+import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProd
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 public import TauCeti.Probability.Distributions.Gaussian.Limit
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+import LeanMachineLearning.ForMathlib.Probability.Independence.IntegralTsumMul
+import Mathlib.Probability.Independence.InfinitePi
 
 /-!
 # The law of a Gaussian series

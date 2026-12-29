@@ -8,9 +8,12 @@ module
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ConfinedLogPartitionDerivative
 import LeanMachineLearning.ForMathlib.Probability.Moments.MomentTail
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.DisorderConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.DisorderConcentration
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialRate
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convexity
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Moments
 
 /-!
 # The Shcherbina--Tirozzi model: concentration of the free energy

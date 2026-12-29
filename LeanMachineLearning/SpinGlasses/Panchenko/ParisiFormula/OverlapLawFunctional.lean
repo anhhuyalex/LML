@@ -5,10 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GramApproximation.OverlapLaw
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GuerraBound
-public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.OverlapLawExistence
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GramApproximation.OverlapLaw
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GuerraBound
+import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.OverlapLawExistence
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.OverlapLawSpace
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctional
+public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GramApproximation.LogAverageTruncation
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.RandomMeasure
+import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.GhirlandaGuerra
+import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.LeafField
+import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 
 /-!
 # The Parisi functional as a continuous functional of the law of the overlap array

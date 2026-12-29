@@ -5,8 +5,10 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianLayer
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianLayer
 public import TauCeti.Probability.Distributions.Wishart.Moments
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.NormalizedGram
+public import LeanMachineLearning.Optimization.Renormalization.Initialization
 
 /-!
 # The kernel after one Gaussian linear layer

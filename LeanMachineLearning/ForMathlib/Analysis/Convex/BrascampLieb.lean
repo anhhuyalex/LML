@@ -13,9 +13,10 @@ public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Moments.Variance
-public import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
+import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
 public import TauCeti.MeasureTheory.Integral.Prod.Basic
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensity
 
 /-!
 # The one-dimensional Brascamp--Lieb inequality

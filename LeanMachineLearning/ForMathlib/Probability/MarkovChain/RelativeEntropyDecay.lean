@@ -5,12 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.MarkovChain.EntropyDecay
+import LeanMachineLearning.ForMathlib.Probability.MarkovChain.EntropyDecay
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.Probability.Kernel.Posterior
 import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.Entropy
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Kernel.Posterior
+public import TauCeti.MeasureTheory.Integral.Entropy.Basic
+public import TauCeti.Probability.MarkovChain.HeatSemigroup
+import LeanMachineLearning.ForMathlib.Probability.MarkovChain.Hypercontractivity
 
 /-!
 # Decay of the relative entropy for finite Markov chains

@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightConvexity
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeStepPath
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightConvexity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeStepPath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePath
+import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
 # The recursion of a monotone path as a function of the weights

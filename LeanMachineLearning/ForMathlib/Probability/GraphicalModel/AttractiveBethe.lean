@@ -6,11 +6,14 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
-public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.ProdEdges
-public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.Bethe
-public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.LogSupermodularBethe
+import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.ProdEdges
+import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.Bethe
+import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.LogSupermodularBethe
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import Mathlib.Probability.Moments.Variance
+public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PairwiseTree
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 
 /-!
 # The Bethe lower bound for attractive pairwise binary models

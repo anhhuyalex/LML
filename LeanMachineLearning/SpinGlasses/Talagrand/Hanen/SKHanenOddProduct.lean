@@ -5,7 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenProductTaylor
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenProductTaylor
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenIteratedDeriv
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenEndpointBound
 
 /-!
 # The odd spin-product estimate in Hanen's theorem

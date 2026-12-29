@@ -5,11 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
+import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.PoincareApproximation
-public import LeanMachineLearning.ForMathlib.Probability.Moments.HerbstIteration
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.PoincareApproximation
+import LeanMachineLearning.ForMathlib.Probability.Moments.HerbstIteration
 public import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponential
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Poincare
 
 /-!
 # Herbst's iteration for uniformly log-concave laws

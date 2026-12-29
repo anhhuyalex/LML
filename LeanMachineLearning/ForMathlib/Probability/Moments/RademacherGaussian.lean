@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SymmetricSublinear
+import LeanMachineLearning.ForMathlib.Probability.Moments.SymmetricSublinear
 public import Mathlib.Probability.Distributions.Gaussian.Real
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
@@ -17,6 +17,8 @@ import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+public import TauCeti.Statistics.Learning.Risk.Basic
+import LeanMachineLearning.ForMathlib.Order.ConditionallyCompleteLattice.RealSupBounds
 
 /-!
 # Random signs are dominated by symmetric random variables

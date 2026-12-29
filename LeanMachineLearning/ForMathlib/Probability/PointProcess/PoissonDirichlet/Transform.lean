@@ -5,9 +5,11 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdMapWithDensity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdMapWithDensity
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.ProcessLaw
+import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Transform
 
 /-!
 # Transformations of the Poisson–Dirichlet intensity

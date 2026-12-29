@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.LineDeriv
+import LeanMachineLearning.ForMathlib.Analysis.Convex.LineDeriv
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 

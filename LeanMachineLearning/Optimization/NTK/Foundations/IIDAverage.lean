@@ -5,15 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.StrongLawMixture
-public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.PiSumChebyshev
-public import LeanMachineLearning.Optimization.NTK.Basic
+import LeanMachineLearning.ForMathlib.Probability.StrongLawMixture
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.PiSumChebyshev
+import LeanMachineLearning.Optimization.NTK.Basic
 public import Mathlib.Probability.StrongLaw
 public import Mathlib.Probability.Independence.InfinitePi
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
-public import LeanMachineLearning.Optimization.ConvexOpt.Basic
+import LeanMachineLearning.Optimization.ConvexOpt.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Pi
 
 /-!

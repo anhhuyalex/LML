@@ -5,8 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.CombinatorialUniformLaw
+import LeanMachineLearning.ForMathlib.Probability.Moments.CombinatorialUniformLaw
 import LeanMachineLearning.ForMathlib.Probability.UniformLawLowerBound
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import TauCeti.Combinatorics.SetFamily.VCDimSet
 
 /-!
 # Uniform Glivenko–Cantelli classes of sets

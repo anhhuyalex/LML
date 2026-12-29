@@ -5,11 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.MarkovChain.Hypercontractivity
+import LeanMachineLearning.ForMathlib.Probability.MarkovChain.Hypercontractivity
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.FunctionalInequalityDecay
 import LeanMachineLearning.ForMathlib.Probability.Moments.EntropyExpSecondOrder
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
+public import TauCeti.MeasureTheory.Integral.Entropy.Basic
+public import TauCeti.Probability.MarkovChain.HeatSemigroup
 
 /-!
 # Decay of the entropy for finite Markov chains

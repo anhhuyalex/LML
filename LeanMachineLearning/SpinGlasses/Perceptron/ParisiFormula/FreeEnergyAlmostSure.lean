@@ -5,14 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureConvergence
-public import LeanMachineLearning.ForMathlib.Topology.CountableMajorants
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CapacityUpperBound
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternLawUniversality
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PressureDifferentiability
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureConvergence
+import LeanMachineLearning.ForMathlib.Topology.CountableMajorants
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CapacityUpperBound
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternLawUniversality
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PressureDifferentiability
 public import TauCeti.MeasureTheory.Integral.Pi
 public import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 
 /-!
 # Almost sure convergence of the perceptron free energy for all activation functions at once

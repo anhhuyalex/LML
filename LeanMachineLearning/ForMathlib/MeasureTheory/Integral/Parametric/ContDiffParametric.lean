@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Comp
 public import Mathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.BoundedC2
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.PolynomialGrowth
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.PolynomialGrowth
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 
 /-!

@@ -5,11 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinomialEntropy
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MultinomialEntropy
-public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
-public import LeanMachineLearning.ForMathlib.Combinatorics.SetFamily.LogSupermodularCopies
-public import LeanMachineLearning.ForMathlib.Data.Nat.Choose.MultinomialWords
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinomialEntropy
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MultinomialEntropy
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
+import LeanMachineLearning.ForMathlib.Combinatorics.SetFamily.LogSupermodularCopies
+import LeanMachineLearning.ForMathlib.Data.Nat.Choose.MultinomialWords
 public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 public import Mathlib.Analysis.SpecificLimits.Basic
 

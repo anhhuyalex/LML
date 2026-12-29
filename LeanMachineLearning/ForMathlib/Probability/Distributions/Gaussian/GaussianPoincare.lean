@@ -7,12 +7,14 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 public import Mathlib.Analysis.Calculus.Rademacher
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.PoincareApproximation
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.PoincareApproximation
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
 import TauCeti.Probability.Distributions.Gaussian.NullSets
 import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
 import Mathlib.Probability.Distributions.Gaussian.Fernique
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Strong
 
 /-!
 # Gaussian Poincaré inequality

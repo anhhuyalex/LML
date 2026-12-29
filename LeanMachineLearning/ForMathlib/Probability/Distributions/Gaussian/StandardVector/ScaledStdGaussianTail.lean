@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Analysis.Complex.ExponentialBounds
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionSetBound
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussian
+import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionSetBound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussian
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # Radius tail of a rescaled standard Gaussian

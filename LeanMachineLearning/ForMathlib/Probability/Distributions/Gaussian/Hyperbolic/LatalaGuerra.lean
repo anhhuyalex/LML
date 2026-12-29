@@ -8,10 +8,11 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAffineDerivative
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAffineDerivative
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.Calculus.Deriv.Parity
+public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
 # The Latała–Guerra lemma (Talagrand, Appendix A.14, Proposition A.14.1)

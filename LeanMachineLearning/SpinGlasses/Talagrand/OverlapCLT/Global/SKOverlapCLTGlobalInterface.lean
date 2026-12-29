@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Data.Fintype.SumEquivExtend
+import LeanMachineLearning.ForMathlib.Data.Fintype.SumEquivExtend
 public import Mathlib.Data.Fintype.Sum
 
 /-!
