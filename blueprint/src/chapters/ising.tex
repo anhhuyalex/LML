@@ -160,11 +160,14 @@ Atlas states the partition function, the free energy and its analyticity as
 
 \begin{theorem}[Correlations of the periodic chain at zero field]
   \label{thm:ising_chain_correlation}
-  \lean{Ising.sum_spin_mul_spin_exp_chain_div}
+  \lean{Ising.sum_spin_mul_spin_exp_chain_div,
+    Ising.sum_spin_mul_spin_exp_chain_div_sub}
   \leanok
   \uses{thm:ising_chain}
   Let $H = 0$, $t = \tanh K$ and $0 \le r < N$. Then
   $\langle s_0 s_r \rangle = (t^r + t^{N - r}) / (1 + t^N)$.
+  By translation invariance the same value is $\langle s_i s_j \rangle$ for $r = j - i$ modulo
+  $N$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -176,7 +179,8 @@ Atlas states the partition function, the free energy and its analyticity as
       && \text{the spins are inserted at sites $0$ and $r$} \\
     &= p_r q_{N - r} + q_r p_{N - r} && \text{entries of $T^m$.}
   \end{align*}
-  Divide by $Z_N = p_N + q_N$. The case $r = 0$ is $s_0^2 = 1$.
+  Divide by $Z_N = p_N + q_N$. The case $r = 0$ is $s_0^2 = 1$. For the sites $i$, $j$, shift the
+  summation variable by $i$: the weight of the periodic chain is unchanged.
 \end{proof}
 
 \section{Fermions on occupation states}

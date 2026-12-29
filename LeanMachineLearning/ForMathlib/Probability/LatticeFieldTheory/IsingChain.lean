@@ -30,6 +30,8 @@ power of a `2 × 2` matrix, and everything follows from its two eigenvalues
   `sinh H / √(sinh² H + e^{-4K})`, which vanishes at `H = 0`.
 * `Ising.sum_spin_mul_spin_exp_chain_div`: the correlations at `H = 0`,
   `(t ^ r + t ^ (N - r)) / (1 + t ^ N)` with `t = tanh K`.
+* `Ising.sum_spin_mul_spin_exp_chain_div_sub`: the same between any sites `i`, `j`,
+  with `r = j - i`.
 
 ## References
 
@@ -291,5 +293,19 @@ theorem sum_spin_mul_spin_exp_chain_div (K : ℝ) [NeZero N] (r : Fin N) :
       exact mul_ne_zero (pow_ne_zero _ hc) hden) hden, ht]
   simp only [mul_pow, hsplit (2 * cosh K), hsplit (tanh K)]
   ring
+
+/-- **The two-point function of the periodic Ising chain** between any two sites at zero field,
+by translation invariance from `sum_spin_mul_spin_exp_chain_div`. -/
+theorem sum_spin_mul_spin_exp_chain_div_sub (K : ℝ) [NeZero N] (i j : Fin N) :
+    (∑ σ : Fin N → Fin 2, s (σ i) * s (σ j) * exp (∑ k, K * s (σ k) * s (σ (finRotate N k)))) /
+        ∑ σ : Fin N → Fin 2, exp (∑ k, K * s (σ k) * s (σ (finRotate N k))) =
+      (tanh K ^ ((j - i : Fin N) : ℕ) + tanh K ^ (N - ((j - i : Fin N) : ℕ))) /
+        (1 + tanh K ^ N) := by
+  rw [← sum_spin_mul_spin_exp_chain_div K (j - i)]
+  congr 1
+  refine Fintype.sum_equiv ((Equiv.addRight i).arrowCongr (.refl (Fin 2))).symm _ _ fun σ ↦ ?_
+  have hE : ∑ k, K * s (σ (k + i)) * s (σ (k + 1 + i)) = ∑ k, K * s (σ k) * s (σ (k + 1)) :=
+    Fintype.sum_equiv (Equiv.addRight i) _ _ fun k ↦ by simp [add_right_comm]
+  simp [Equiv.arrowCongr, Function.comp_def, finRotate_apply, hE]
 
 end Ising

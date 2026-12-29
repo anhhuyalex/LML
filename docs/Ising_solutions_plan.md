@@ -193,8 +193,9 @@ Searches (Octo on LML and Mathlib, LeanExplore on Tau Ceti and Mathlib):
   (site-dependent matrices). `IsingChain.lean` solves the periodic chain with it.
 - [ ] Restate the one-dimensional Ising computations of `TauCeti/Analysis/Matrix/Z2Transfer` with
   `Matrix.trace_list_ofFn_prod`.
-- [ ] Chain: the correlation is stated between sites `0` and `r`; translation invariance gives `i`,
-  `i + r`. The spins are `Fin 2` with values `![1, -1]`, as transfer matrices need matrix indices,
+- [x] Chain: the correlation between any sites `i`, `j` (29 December,
+  `Ising.sum_spin_mul_spin_exp_chain_div_sub`).
+- [ ] Chain: the spins are `Fin 2` with values `![1, -1]`, as transfer matrices need matrix indices,
   whereas the graph Ising model uses `ℤˣ`. No caller needs either change yet.
 - [ ] Compare `exists_tendsto_inv_prod_smul_of_norm_update_add_sub_le` with the one-dimensional
   lemmas of `ForMathlib/Analysis/Subadditive.lean`; those assume one-sided inequalities and are not
