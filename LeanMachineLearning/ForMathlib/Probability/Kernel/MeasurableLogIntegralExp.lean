@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 public import Mathlib.Probability.Kernel.MeasurableIntegral
 
@@ -63,8 +64,8 @@ absolute value. -/
 theorem abs_integral_log_integral_exp_le (P : Measure S) [IsProbabilityMeasure P] {C : ℝ}
     (hC : ∀ s y, |u s y| ≤ C) (ρ : Measure Y) [IsProbabilityMeasure ρ] :
     |∫ y, Real.log (∫ s, Real.exp (u s y) ∂P) ∂ρ| ≤ C := by
-  simpa only [probReal_univ, mul_one, Real.norm_eq_abs] using
-    norm_integral_le_of_norm_le_const (f := fun y => Real.log (∫ s, Real.exp (u s y) ∂P))
+  simpa only [Real.norm_eq_abs] using
+    norm_integral_le_of_ae_norm_le (f := fun y => Real.log (∫ s, Real.exp (u s y) ∂P))
       (ae_of_all ρ fun y => abs_log_integral_exp_le_of_ae_abs_le hu.of_uncurry_right.aemeasurable
         (ae_of_all _ fun s => hC s y))
 

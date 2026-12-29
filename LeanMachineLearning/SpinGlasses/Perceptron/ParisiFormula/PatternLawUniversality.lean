@@ -402,14 +402,14 @@ theorem tendsto_integral_perceptronFreeEnergy_of_moments
     (hκ : ∀ N a i, ∫ x, |x| ^ 3 ∂μ N a i ≤ κ)
     (h1 : ∀ N a i, ∫ x, x ∂μ N a i = 0) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂μ N a i = 1)
     (hf : Measurable f) (hK : ∀ x, |f x| ≤ K) (hc : ∀ᵐ x ∂gaussianReal 0 1, ContinuousAt f x)
-    (hα : 0 ≤ α) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy f x
         ∂(Measure.pi fun a : Fin (M N) => Measure.pi (μ N a))) atTop
       (𝓝 (perceptronParisiValue f α)) := by
   simpa using (tendsto_integral_perceptronFreeEnergy_sub_gaussian h3 hκ h1 h2 hf hK hc
     (hM.eventually_le_const (lt_add_one α))).add
       (tendsto_integral_perceptronFreeEnergy hf
-        (isBigO_one_add_abs_of_forall_abs_le hK) hα hM)
+        (isBigO_one_add_abs_of_forall_abs_le hK) hM)
 
 /-- The free energy of a bounded activation function is square integrable, for independent patterns
 of any laws. -/
@@ -427,14 +427,14 @@ theorem tendsto_integral_sq_perceptronFreeEnergy_sub_of_moments
     (hκ : ∀ N a i, ∫ x, |x| ^ 3 ∂μ N a i ≤ κ)
     (h1 : ∀ N a i, ∫ x, x ∂μ N a i = 0) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂μ N a i = 1)
     (hf : Measurable f) (hK : ∀ x, |f x| ≤ K) (hc : ∀ᵐ x ∂gaussianReal 0 1, ContinuousAt f x)
-    (hα : 0 ≤ α) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, ((N : ℝ)⁻¹ * perceptronFreeEnergy f x -
       perceptronParisiValue f α) ^ 2 ∂(Measure.pi fun a : Fin (M N) =>
         Measure.pi (μ N a))) atTop (𝓝 0) :=
   tendsto_integral_sq_isingPatternFreeEnergy_sub_of_abs_le (ρ := fun N a => Measure.pi (μ N a))
     (U := fun N σ x => f patternField[N, σ, x]) (fun N σ => hf.comp (by fun_prop))
     (fun N σ x => hK _) hM
-    (tendsto_integral_perceptronFreeEnergy_of_moments h3 hκ h1 h2 hf hK hc hα hM)
+    (tendsto_integral_perceptronFreeEnergy_of_moments h3 hκ h1 h2 hf hK hc hM)
 
 /-- The free energy per spin converges in probability for general patterns. -/
 theorem tendsto_measureReal_perceptronFreeEnergy_sub_of_moments
@@ -442,13 +442,13 @@ theorem tendsto_measureReal_perceptronFreeEnergy_sub_of_moments
     (hκ : ∀ N a i, ∫ x, |x| ^ 3 ∂μ N a i ≤ κ)
     (h1 : ∀ N a i, ∫ x, x ∂μ N a i = 0) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂μ N a i = 1)
     (hf : Measurable f) (hK : ∀ x, |f x| ≤ K) (hc : ∀ᵐ x ∂gaussianReal 0 1, ContinuousAt f x)
-    (hα : 0 ≤ α) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {ε : ℝ} (hε : 0 < ε) :
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {ε : ℝ} (hε : 0 < ε) :
     Tendsto (fun N : ℕ => (Measure.pi fun a : Fin (M N) => Measure.pi (μ N a)).real
       {x | ε ≤ |(N : ℝ)⁻¹ * perceptronFreeEnergy f x - perceptronParisiValue f α|}) atTop (𝓝 0) :=
   tendsto_measureReal_le_abs_of_tendsto_integral_sq (.of_forall fun N =>
     ((memLp_two_perceptronFreeEnergy_of_abs_le (fun a : Fin (M N) => Measure.pi (μ N a)) hf
       hK).const_mul (N : ℝ)⁻¹).sub (memLp_const _))
-    (tendsto_integral_sq_perceptronFreeEnergy_sub_of_moments h3 hκ h1 h2 hf hK hc hα hM) hε
+    (tendsto_integral_sq_perceptronFreeEnergy_sub_of_moments h3 hκ h1 h2 hf hK hc hM) hε
 
 /-- The third moment, the mean and the variance of a random sign. -/
 theorem moments_rademacherMeasure :
@@ -461,7 +461,7 @@ theorem moments_rademacherMeasure :
 limit as for Gaussian patterns. -/
 theorem tendsto_integral_perceptronFreeEnergy_rademacher
     (hf : Measurable f) (hK : ∀ x, |f x| ≤ K) (hc : ∀ᵐ x ∂gaussianReal 0 1, ContinuousAt f x)
-    (hα : 0 ≤ α) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy f x
         ∂(Measure.pi fun _ : Fin (M N) => Measure.pi fun _ : Fin N => rademacherMeasure)) atTop
       (𝓝 (perceptronParisiValue f α)) :=
@@ -469,6 +469,6 @@ theorem tendsto_integral_perceptronFreeEnergy_rademacher
     (fun _ _ _ => moments_rademacherMeasure.1) (fun _ _ _ => le_rfl)
     (fun _ _ _ => moments_rademacherMeasure.2.1)
     (fun _ _ _ => moments_rademacherMeasure.2.2) hf hK hc
-    hα hM
+    hM
 
 end SpinGlasses

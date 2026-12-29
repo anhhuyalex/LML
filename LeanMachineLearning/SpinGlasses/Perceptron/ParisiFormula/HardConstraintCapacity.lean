@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.Convex.TangentGap
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.TruncatedLogConvergence
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CapacityBelowFirstMoment
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricInstability
 import LeanMachineLearning.ForMathlib.Analysis.Convex.ConcaveMaxBound
@@ -86,33 +87,6 @@ theorem measureReal_gaussianReal_add_mul_mem_eq_zero_iff (hC : MeasurableSet C) 
     fun h => gaussianReal_absolutelyContinuous _ hv
       (gaussianReal_absolutelyContinuous' _ one_ne_zero h)⟩
 
-/-- **The limit of a large penalty.** For `P : ℝ → [0, 1]` with `P > 0` and `log P` integrable, the
-integrals of `log (exp (-β) + (1 - exp (-β)) P)` converge to the integral of `log P` for
-`β → ∞`. -/
-theorem tendsto_integral_log_exp_neg_add {μ : Measure ℝ} {P : ℝ → ℝ} (hP : Measurable P)
-    (h0 : ∀ z, 0 < P z) (h1 : ∀ z, P z ≤ 1) (hi : Integrable (fun z => Real.log (P z)) μ) :
-    Tendsto (fun β : ℝ => ∫ z, Real.log (Real.exp (-β) + (1 - Real.exp (-β)) * P z) ∂μ) atTop
-      (𝓝 (∫ z, Real.log (P z) ∂μ)) := by
-  refine tendsto_integral_filter_of_dominated_convergence (fun z => ‖Real.log (P z)‖)
-    (.of_forall fun β =>
-      ((hP.const_mul _).const_add _).log.aestronglyMeasurable) ?_ hi.norm (.of_forall fun z => ?_)
-  · filter_upwards [eventually_ge_atTop 0] with β hβ
-    refine .of_forall fun z => ?_
-    have hb : Real.exp (-β) ≤ 1 := Real.exp_le_one_iff.2 (neg_nonpos.2 hβ)
-    have hb0 := Real.exp_pos (-β)
-    have h2 : P z ≤ Real.exp (-β) + (1 - Real.exp (-β)) * P z := by
-      nlinarith [mul_nonneg hb0.le (sub_nonneg.2 (h1 z))]
-    have h3 : Real.exp (-β) + (1 - Real.exp (-β)) * P z ≤ 1 := by
-      nlinarith [mul_nonneg (sub_nonneg.2 hb) (sub_nonneg.2 (h1 z))]
-    rw [Real.norm_of_nonpos (Real.log_nonpos ((h0 z).le.trans h2) h3),
-      Real.norm_of_nonpos (Real.log_nonpos (h0 z).le (h1 z))]
-    exact neg_le_neg (Real.log_le_log (h0 z) h2)
-  · have hb : Tendsto (fun β : ℝ => Real.exp (-β)) atTop (𝓝 0) :=
-      Real.tendsto_exp_neg_atTop_nhds_zero
-    have h := (hb.add ((hb.const_sub 1).mul_const (P z))).log (x := 0 + (1 - 0) * P z)
-      (by simpa using (h0 z).ne')
-    simpa using h
-
 /-- **From the hard constraint to a large penalty.** If the replica-symmetric value of the set `C`
 is negative, then so is the replica-symmetric value of the activation that is `0` on `C` and
 `-β` elsewhere, for some `β`. -/
@@ -133,14 +107,11 @@ theorem exists_perceptronRSFunctional_indicator_neg (hC : MeasurableSet C) (hr :
     · simp [hs]
     · exact hs ▸ (integral_tanh_sq_sqrt_mem_Ioo hr0).2
   have hc : √(1 - s) ≠ 0 := (Real.sqrt_pos.2 (sub_pos.2 hs1)).ne'
-  have hPm : Measurable P := (measurable_measure_prodMk_left (ν := gaussianReal 0 1)
-    (s := {p : ℝ × ℝ | √s * p.1 + √(1 - s) * p.2 ∈ C})
-    (hC.preimage (by fun_prop))).ennreal_toReal
   have hP0 (z : ℝ) : 0 < P z := measureReal_nonneg.lt_of_ne' fun h => hI (by
     have hC0 := (measureReal_gaussianReal_add_mul_mem_eq_zero_iff hC (√s * z) hc).1 h
     simp [hPdef, (measureReal_gaussianReal_add_mul_mem_eq_zero_iff hC _ hc).2 hC0])
-  have hlim := tendsto_integral_log_exp_neg_add (μ := gaussianReal 0 1) hPm hP0
-    (fun z => measureReal_le_one) (by_contra fun h => hI (integral_undef h))
+  have hlim := tendsto_integral_log_exp_neg_add (μ := gaussianReal 0 1) (.of_forall hP0)
+    (.of_forall fun z => measureReal_le_one) (by_contra fun h => hI (integral_undef h))
   obtain ⟨β, hβ⟩ := ((hlim.const_mul α).const_add
     (∫ z, Real.log (2 * Real.cosh (z * √r)) ∂gaussianReal 0 1 - r * (1 - s) / 2)
       |>.eventually_lt_const hneg).exists
@@ -150,19 +121,35 @@ theorem exists_perceptronRSFunctional_indicator_neg (hC : MeasurableSet C) (hr :
   simp only [perceptronRSFunctional_def, e]
   ring
 
+/-- If the replica-symmetric value of the set `C` is negative, then the density `α` is positive,
+because the first two terms are at least `log 2` and the mean logarithm of a probability is at most
+`0`. -/
+theorem pos_of_hard_replicaSymmetric_value_neg (hr : 0 ≤ r)
+    (hs : s = ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1)
+    (hneg : ∫ z, Real.log (2 * Real.cosh (z * √r)) ∂gaussianReal 0 1 - r * (1 - s) / 2 +
+      α * ∫ z, Real.log ((gaussianReal 0 1).real {ξ | √s * z + √(1 - s) * ξ ∈ C})
+        ∂gaussianReal 0 1 < 0) : 0 < α := by
+  have h1 := log_two_le_integral_log_two_mul_cosh_sub hr hs
+  have h2 : ∫ z, Real.log ((gaussianReal 0 1).real {ξ | √s * z + √(1 - s) * ξ ∈ C})
+      ∂gaussianReal 0 1 ≤ 0 :=
+    integral_nonpos fun z => Real.log_nonpos measureReal_nonneg measureReal_le_one
+  by_contra hα
+  linarith [Real.log_pos one_lt_two, mul_nonneg_of_nonpos_of_nonpos (not_lt.1 hα) h2]
+
 /-- **The capacity bound for a hard constraint.** Let `C` be a measurable set, `r ≥ 0` and
 `s = 𝔼 tanh² (z √r)`. If
 `𝔼 log (2 cosh (z √r)) - r (1 - s) / 2 + α 𝔼 log γ{ξ | √s z + √(1 - s) ξ ∈ C}` is negative, then the
 probability that `M ≥ α N` Gaussian patterns have a solution, that is a point `σ` of the cube with
 all fields in `C`, is exponentially small in `N`, uniformly in `M`. -/
 theorem exists_forall_measureReal_exists_patternField_mem_le_of_hard (hC : MeasurableSet C)
-    (hα : 0 ≤ α) (hr : 0 ≤ r) (hs : s = ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1)
+    (hr : 0 ≤ r) (hs : s = ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1)
     (hneg : ∫ z, Real.log (2 * Real.cosh (z * √r)) ∂gaussianReal 0 1 - r * (1 - s) / 2 +
       α * ∫ z, Real.log ((gaussianReal 0 1).real {ξ | √s * z + √(1 - s) * ξ ∈ C})
         ∂gaussianReal 0 1 < 0) :
     ∃ A > 0, ∀ N M : ℕ, α * N ≤ M → patternLaw[M, N].real
       {x | ∃ σ : Fin N → ℤˣ, ∀ b, patternField[N, σ, x b] ∈ C} ≤ A * Real.exp (-(N / A)) := by
   obtain ⟨β, hβ⟩ := exists_perceptronRSFunctional_indicator_neg hC hr hs hneg
+  have hα := (pos_of_hard_replicaSymmetric_value_neg hr hs hneg).le
   exact exists_forall_measureReal_exists_patternField_mem_le (measurable_const.indicator hC.compl)
     (abs_indicator_compl_neg_le C β) (fun y hy => by simp [hy]) hα hr hs hβ
 
@@ -175,7 +162,7 @@ theorem exists_forall_measureReal_exists_patternField_mem_le_of_hard_of_moments 
     (hm : ∀ N a i, ∫ x, |x| ^ 3 ∂μ N a i ≤ m)
     (h1 : ∀ N a i, ∫ x, x ∂μ N a i = 0) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂μ N a i = 1)
     (hC : MeasurableSet C) (hC' : gaussianReal 0 1 (frontier C) = 0)
-    (hα : 0 ≤ α) (hr : 0 ≤ r) (hs : s = ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1)
+    (hr : 0 ≤ r) (hs : s = ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1)
     (hneg : ∫ z, Real.log (2 * Real.cosh (z * √r)) ∂gaussianReal 0 1 - r * (1 - s) / 2 +
       α * ∫ z, Real.log ((gaussianReal 0 1).real {ξ | √s * z + √(1 - s) * ξ ∈ C})
         ∂gaussianReal 0 1 < 0) :
@@ -183,6 +170,7 @@ theorem exists_forall_measureReal_exists_patternField_mem_le_of_hard_of_moments 
       (Measure.pi fun b : Fin M => Measure.pi (μ N b)).real
         {x | ∃ σ : Fin N → ℤˣ, ∀ b, patternField[N, σ, x b] ∈ C} ≤ A * Real.exp (-(N / A)) := by
   obtain ⟨β, hβ⟩ := exists_perceptronRSFunctional_indicator_neg hC hr hs hneg
+  have hα := (pos_of_hard_replicaSymmetric_value_neg hr hs hneg).le
   exact exists_forall_measureReal_exists_patternField_mem_le_of_moments h3 hm h1 h2
     (measurable_const.indicator hC.compl) (abs_indicator_compl_neg_le C β)
     (ae_continuousAt_indicator_compl hC' _) (fun y hy => by simp [hy]) hα hr hs hβ
@@ -197,7 +185,7 @@ theorem exists_forall_measureReal_exists_le_patternField_le_of_moments {m : ℝ}
     (h3 : ∀ N a i, Integrable (fun x => |x| ^ 3) (μ N a i))
     (hm : ∀ N a i, ∫ x, |x| ^ 3 ∂μ N a i ≤ m)
     (h1 : ∀ N a i, ∫ x, x ∂μ N a i = 0) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂μ N a i = 1)
-    {κ : ℝ} (hα : 0 ≤ α)
+    {κ : ℝ}
     (h : ∃ r s : ℝ, 0 ≤ r ∧ s = ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1 ∧
       ∫ z, Real.log (2 * Real.cosh (z * √r)) ∂gaussianReal 0 1 - r * (1 - s) / 2 +
         α * ∫ z, Real.log ((gaussianReal 0 1).real {ξ | √s * z + √(1 - s) * ξ ∈ Ici κ})
@@ -208,7 +196,7 @@ theorem exists_forall_measureReal_exists_le_patternField_le_of_moments {m : ℝ}
   obtain ⟨r, s, hr, hs, hneg⟩ := h
   have := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
   exact exists_forall_measureReal_exists_patternField_mem_le_of_hard_of_moments h3 hm h1 h2
-    measurableSet_Ici (by rw [frontier_Ici]; exact measure_singleton _) hα hr hs hneg
+    measurableSet_Ici (by rw [frontier_Ici]; exact measure_singleton _) hr hs hneg
 
 /-! ### The field parameter for a given overlap -/
 

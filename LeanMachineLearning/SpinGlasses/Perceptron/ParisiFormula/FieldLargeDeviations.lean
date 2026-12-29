@@ -179,12 +179,9 @@ theorem isExponentiallyTight_patternFieldEmpiricalLaw {M : ℕ → ℕ} [∀ N, 
 /-- If `M N / N` has a positive limit, then the inverse speed `1 / M N` tends to `0`. -/
 private theorem tendsto_inv_of_tendsto_div_natCast {M : ℕ → ℕ} (hα : 0 < α)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
-    Tendsto (fun N => (M N : ℝ≥0)⁻¹) atTop (𝓝 0) := by
-  have hMtop : Tendsto (fun N => (M N : ℝ)) atTop atTop := by
-    refine (hM.pos_mul_atTop hα tendsto_natCast_atTop_atTop).congr' ?_
-    filter_upwards [eventually_ne_atTop 0] with N hN using by field_simp
-  exact tendsto_inv_atTop_zero.comp
-    (tendsto_natCast_atTop_iff.2 (tendsto_natCast_atTop_iff.1 hMtop))
+    Tendsto (fun N => (M N : ℝ≥0)⁻¹) atTop (𝓝 0) :=
+  tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_iff.2
+    (tendsto_natCast_atTop_iff.1 (tendsto_natCast_atTop_atTop.num hα hM)))
 
 /-- The scaled logarithmic moment of `∫ g dν` under the law of the empirical distribution of the
 fields converges to `𝒫(g) / α`, if the free energy per spin converges to `𝒫(g)`. -/
@@ -331,7 +328,7 @@ theorem ae_hasLDP_patternFieldEmpiricalLaw_of_hasSubgaussianMGF {μ : ∀ N : �
       (fun N a i => by simpa using ((hμ N a i).integral_pow_abs_le 3 1).2)
       (fun N a i => (hμ N a i).integral_eq_zero) h2
       g.continuous.measurable g.norm_coe_le_norm (ae_of_all _ fun _ => g.continuous.continuousAt)
-      hα.le hM)
+      hM)
     ((eventually_ne_atTop 0).mono fun N hN a => lintegral_exp_abs_patternField_le (hμ N a) hN)
 
 /-- **Large deviations of the fields for Gaussian patterns** (Fu and Sohn, Theorem 1.5, for the
@@ -383,7 +380,7 @@ private theorem exists_patterns_forall_tendsto_perceptronFreeEnergy (hα : 0 < �
   obtain ⟨Ω, _, P, X, -, hX, -, hP⟩ := exists_hasLaw_indepFun
     (fun N : ℕ => Fin (⌈α * N⌉₊ + 1) → Fin N → ℝ) fun N => patternLaw[⌈α * N⌉₊ + 1, N]
   have hmean (g : ℝ →ᵇ ℝ) := tendsto_integral_perceptronFreeEnergy g.continuous.measurable
-    (isBigO_one_add_abs_of_forall_abs_le g.norm_coe_le_norm) hα.le hM
+    (isBigO_one_add_abs_of_forall_abs_le g.norm_coe_le_norm) hM
   obtain ⟨ω, h1, h2⟩ := ((ae_forall_tendsto_perceptronFreeEnergy hX hM hmean).and
     (ae_eventually_perceptronFreeEnergy_le (f := fun y => |y|) hX (by fun_prop) hα hM
       ((eventually_ne_atTop 0).mono fun N hN _ =>

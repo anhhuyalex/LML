@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.KantorovichRubinstein
 
@@ -157,8 +158,8 @@ theorem wassersteinEDist_one_le_sum_mul_sum_abs_sub [IsProbabilityMeasure μ]
       (Integrable.of_finite (μ := ρ.map (p K)) (f := fun i ↦ f (c K i))).comp_measurable
         (hp K le_rfl)
     rw [← integral_sub ((hmom h).integrable_of_lipschitzWith hf) hi]
-    refine (norm_integral_le_of_norm_le_const (f := fun x ↦ f x - f (c K (p K x))) (C := ε K)
-      (h.mono fun x hx ↦ ?_)).trans_eq (by rw [probReal_univ, mul_one])
+    refine (norm_integral_le_of_ae_norm_le (f := fun x ↦ f x - f (c K (p K x))) (C := ε K)
+      (h.mono fun x hx ↦ ?_))
     simpa [Real.dist_eq] using (hf.dist_le_mul _ _).trans (by simpa using hx)
   have h1 := (abs_le.1 (hclose hμ)).2
   have h2 := (abs_le.1 (hclose hν)).1

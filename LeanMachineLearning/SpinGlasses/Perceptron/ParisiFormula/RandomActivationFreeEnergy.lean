@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternIncrement
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
@@ -61,8 +62,8 @@ theorem abs_integral_isingPatternFreeEnergy_le {𝒳 Ξ : Type*} [MeasurableSpac
     [IsProbabilityMeasure P] {N M : ℕ} {U : (Fin N → ℤˣ) → 𝒳 → ℝ} {C : ℝ}
     (hC : ∀ σ y, |U σ y| ≤ C) (x : Ξ → Fin M → 𝒳) :
     |∫ ξ, isingPatternFreeEnergy U (x ξ) ∂P| ≤ C * M := by
-  simpa only [probReal_univ, mul_one, Real.norm_eq_abs] using
-    norm_integral_le_of_norm_le_const (f := fun ξ => isingPatternFreeEnergy U (x ξ))
+  simpa only [Real.norm_eq_abs] using
+    norm_integral_le_of_ae_norm_le (f := fun ξ => isingPatternFreeEnergy U (x ξ))
       (ae_of_all P fun ξ => abs_isingPatternFreeEnergy_le hC (x ξ))
 
 variable {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ} {f : Θ → ℝ → ℝ}

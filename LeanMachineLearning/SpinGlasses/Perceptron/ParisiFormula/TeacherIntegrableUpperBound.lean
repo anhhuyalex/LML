@@ -94,7 +94,7 @@ theorem teacherParisiValue_le_teacherParisiValue
     (fun q hq => hg.abs_integral_monotonePathRecursion_le (hq.max_sub_div hs2)) fun q hq => by
       rw [add_zero]
       exact mul_le_mul_of_nonneg_left (hf.integral_monotonePathRecursion_mono hg
-        (fun _ _ => hle _ _ _) (hq.max_sub_div hs2)) hα
+        (ae_of_all _ fun _ _ => hle _ _ _) (hq.max_sub_div hs2)) hα
 
 /-- **The upper bound for a closed set of overlaps,** for activation functions that can be
 approximated by bounded functions near `K`. This extends

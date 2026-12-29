@@ -80,7 +80,7 @@ theorem tendsto_integral_abs_bipartiteFreeEnergy_sub_of_exp_moment [NeZero μ] [
     (hb : ∀ᵐ t ∂μ, |t| ≤ B) (hθ : 0 < θ)
     (he : ∀ N a i, Integrable (fun x => Real.exp (θ * |x|)) (ρ N a i))
     (hκ : ∀ N a i, ∫ x, Real.exp (θ * |x|) ∂ρ N a i ≤ κ)
-    (h1 : ∀ N a i, ∫ x, x ∂ρ N a i = 0) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂ρ N a i = 1) (hα : 0 ≤ α)
+    (h1 : ∀ N a i, ∫ x, x ∂ρ N a i = 0) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂ρ N a i = 1)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * bipartiteFreeEnergy
       (fun _ => rademacherMeasure) (fun _ => μ)
@@ -89,7 +89,7 @@ theorem tendsto_integral_abs_bipartiteFreeEnergy_sub_of_exp_moment [NeZero μ] [
   obtain ⟨hi, hc, hO⟩ := activation_of_ae_abs_le hb β
   simp only [bipartiteFreeEnergy_rademacherMeasure hi]
   exact tendsto_integral_abs_perceptronFreeEnergy_sub_of_exp_moment hθ he hκ h1 h2 hc.measurable hO
-    (.of_forall fun _ => hc.continuousAt) hα hM
+    (.of_forall fun _ => hc.continuousAt) hM
 
 /-- **The mean free energy with couplings of a general law** converges to the variational value,
 under the conditions of `tendsto_integral_abs_bipartiteFreeEnergy_sub_of_exp_moment`. -/
@@ -97,7 +97,7 @@ theorem tendsto_integral_bipartiteFreeEnergy_of_exp_moment [NeZero μ] [IsFinite
     (hb : ∀ᵐ t ∂μ, |t| ≤ B) (hθ : 0 < θ)
     (he : ∀ N a i, Integrable (fun x => Real.exp (θ * |x|)) (ρ N a i))
     (hκ : ∀ N a i, ∫ x, Real.exp (θ * |x|) ∂ρ N a i ≤ κ)
-    (h1 : ∀ N a i, ∫ x, x ∂ρ N a i = 0) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂ρ N a i = 1) (hα : 0 ≤ α)
+    (h1 : ∀ N a i, ∫ x, x ∂ρ N a i = 0) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂ρ N a i = 1)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, bipartiteFreeEnergy
       (fun _ => rademacherMeasure) (fun _ => μ) ((β / √N) • Matrix.of x)
@@ -106,7 +106,7 @@ theorem tendsto_integral_bipartiteFreeEnergy_of_exp_moment [NeZero μ] [IsFinite
   obtain ⟨hi, hc, hO⟩ := activation_of_ae_abs_le hb β
   simp only [bipartiteFreeEnergy_rademacherMeasure hi]
   exact tendsto_integral_perceptronFreeEnergy_of_exp_moment hθ he hκ h1 h2 hc.measurable hO
-    (.of_forall fun _ => hc.continuousAt) hα hM
+    (.of_forall fun _ => hc.continuousAt) hM
 
 /-- **Universality of the limit.** Under the conditions of
 `tendsto_integral_abs_bipartiteFreeEnergy_sub_of_exp_moment`, the mean free energy per visible unit
@@ -116,7 +116,7 @@ theorem tendsto_integral_bipartiteFreeEnergy_iff_gaussian [NeZero μ] [IsFiniteM
     (hb : ∀ᵐ t ∂μ, |t| ≤ B) (hθ : 0 < θ)
     (he : ∀ N a i, Integrable (fun x => Real.exp (θ * |x|)) (ρ N a i))
     (hκ : ∀ N a i, ∫ x, Real.exp (θ * |x|) ∂ρ N a i ≤ κ)
-    (h1 : ∀ N a i, ∫ x, x ∂ρ N a i = 0) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂ρ N a i = 1) (hα : 0 ≤ α)
+    (h1 : ∀ N a i, ∫ x, x ∂ρ N a i = 0) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂ρ N a i = 1)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) (v : ℝ) :
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, bipartiteFreeEnergy
       (fun _ => rademacherMeasure) (fun _ => μ) ((β / √N) • Matrix.of x)
@@ -124,9 +124,9 @@ theorem tendsto_integral_bipartiteFreeEnergy_iff_gaussian [NeZero μ] [IsFiniteM
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, bipartiteFreeEnergy
       (fun _ => rademacherMeasure) (fun _ => μ) ((β / √N) • Matrix.of x)
         ∂patternLaw[M N, N]) atTop (𝓝 v) := by
-  have h := tendsto_integral_bipartiteFreeEnergy_of_exp_moment (β := β) hb hθ he hκ h1 h2 hα hM
+  have h := tendsto_integral_bipartiteFreeEnergy_of_exp_moment (β := β) hb hθ he hκ h1 h2 hM
   obtain ⟨-, hc, hO⟩ := activation_of_ae_abs_le hb β
-  have hG := tendsto_integral_perceptronFreeEnergy hc.measurable hO hα hM
+  have hG := tendsto_integral_perceptronFreeEnergy hc.measurable hO hM
   simp only [← bipartiteFreeEnergy_rademacherMeasure (activation_of_ae_abs_le hb β).1] at hG
   exact ⟨fun h' => tendsto_nhds_unique h h' ▸ hG, fun h' => tendsto_nhds_unique hG h' ▸ h⟩
 
@@ -137,7 +137,7 @@ two layers of uniform signs converges to `α β² / 2` if and only if `α β⁴ 
 theorem tendsto_integral_bipartiteFreeEnergy_rademacherMeasure_iff_of_exp_moment (hθ : 0 < θ)
     (he : ∀ N a i, Integrable (fun x => Real.exp (θ * |x|)) (ρ N a i))
     (hκ : ∀ N a i, ∫ x, Real.exp (θ * |x|) ∂ρ N a i ≤ κ) (h1 : ∀ N a i, ∫ x, x ∂ρ N a i = 0)
-    (h2 : ∀ N a i, ∫ x, x ^ 2 ∂ρ N a i = 1) (hα : 0 ≤ α)
+    (h2 : ∀ N a i, ∫ x, x ^ 2 ∂ρ N a i = 1)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, bipartiteFreeEnergy
       (fun _ => rademacherMeasure) (fun _ => rademacherMeasure) ((β / √N) • Matrix.of x)
@@ -145,8 +145,8 @@ theorem tendsto_integral_bipartiteFreeEnergy_rademacherMeasure_iff_of_exp_moment
           (𝓝 (α * (β ^ 2 / 2))) ↔ α * β ^ 4 ≤ 1 := by
   have hb : ∀ᵐ t ∂rademacherMeasure, |t| ≤ 1 :=
     ae_rademacherMeasure_mem_Icc.mono fun _ h => abs_le.2 h
-  exact (tendsto_integral_bipartiteFreeEnergy_iff_gaussian hb hθ he hκ h1 h2 hα hM _).trans
-    (tendsto_integral_bipartiteFreeEnergy_rademacherMeasure_iff hα hM)
+  exact (tendsto_integral_bipartiteFreeEnergy_iff_gaussian hb hθ he hκ h1 h2 hM _).trans
+    (tendsto_integral_bipartiteFreeEnergy_rademacherMeasure_iff hM)
 
 /-! ### Hidden units with random laws -/
 
@@ -165,7 +165,7 @@ theorem tendsto_bipartiteFreeEnergy_random_units_of_exp_moment {Θ : Type*} [Mea
     (hm : Integrable (fun θ => Real.log ((μ θ).real Set.univ)) ν) {t : ℝ} (ht : 0 < t)
     (he : ∀ N a i, Integrable (fun x => Real.exp (t * |x|)) (ρ N a i))
     (hκ : ∀ N a i, ∫ x, Real.exp (t * |x|) ∂ρ N a i ≤ κ) (h1 : ∀ N a i, ∫ x, x ∂ρ N a i = 0)
-    (h2 : ∀ N a i, ∫ x, x ^ 2 ∂ρ N a i = 1) (hα : 0 ≤ α)
+    (h2 : ∀ N a i, ∫ x, x ^ 2 ∂ρ N a i = 1)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * bipartiteFreeEnergy (fun _ => rademacherMeasure)
         (fun a => μ (x a).1) ((β / √N) • Matrix.of fun a => (x a).2) -
@@ -187,7 +187,7 @@ theorem tendsto_bipartiteFreeEnergy_random_units_of_exp_moment {Θ : Type*} [Mea
       (Real.log ((μ θ).real Set.univ))]
   have h := tendsto_isingPatternFreeEnergy_of_exp_moment ht he hκ h1 h2 hμ hm.abs hlin
     (hb.mono fun θ hθ => .of_forall fun y =>
-      (activation_of_ae_abs_le hθ β).2.1.continuousAt) hα hM
+      (activation_of_ae_abs_le hθ β).2.1.continuousAt) hM
   have e (N : ℕ) := ae_bipartiteFreeEnergy_eq_isingPatternFreeEnergy (ν := ν) (μ := μ) (β := β)
     (hb.mono fun θ hθ => (activation_of_ae_abs_le hθ β).1) fun a : Fin (M N) =>
       Measure.pi (ρ N a)
@@ -203,7 +203,7 @@ theorem tendsto_bipartiteFreeEnergy_bias_of_exp_moment {ν : Measure ℝ} [IsPro
     [NeZero μ] [IsFiniteMeasure μ] (hb : ∀ᵐ h ∂μ, |h| ≤ B) (hν : Integrable id ν) {t : ℝ}
     (ht : 0 < t) (he : ∀ N a i, Integrable (fun x => Real.exp (t * |x|)) (ρ N a i))
     (hκ : ∀ N a i, ∫ x, Real.exp (t * |x|) ∂ρ N a i ≤ κ) (h1 : ∀ N a i, ∫ x, x ∂ρ N a i = 0)
-    (h2 : ∀ N a i, ∫ x, x ^ 2 ∂ρ N a i = 1) (hα : 0 ≤ α)
+    (h2 : ∀ N a i, ∫ x, x ^ 2 ∂ρ N a i = 1)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * bipartiteFreeEnergy (fun _ => rademacherMeasure)
         (fun a => μ.withDensity fun h => ENNReal.ofReal (Real.exp ((x a).1 * h)))
@@ -227,7 +227,7 @@ theorem tendsto_bipartiteFreeEnergy_bias_of_exp_moment {ν : Measure ℝ} [IsPro
     (ν := ν) (μ := fun b => μ.withDensity fun h => ENNReal.ofReal (Real.exp (b * h)))
     (.of_forall fun b => (withDensity_absolutelyContinuous μ _).ae_le hb)
     (by simp only [e]; exact (measurable_cgf aemeasurable_id).comp (by fun_prop))
-    (by simp only [e0]; exact hall.2.2) ht he hκ h1 h2 hα hM
+    (by simp only [e0]; exact hall.2.2) ht he hκ h1 h2 hM
   simpa only [e] using h
 
 end SpinGlasses

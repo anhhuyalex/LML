@@ -14,6 +14,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomAct
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternOverlap
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExpGrowth
 import Mathlib.Analysis.Convex.Deriv
 
 /-!
@@ -46,29 +47,50 @@ namespace SpinGlasses
 
 open scoped IsingPerturbation
 
-variable {Θ : Type*} [Finite Θ] [MeasurableSpace Θ] [MeasurableSingletonClass Θ] {ν : Measure Θ}
+variable {Θ : Type*} [MeasurableSpace Θ] [MeasurableSingletonClass Θ] {ν : Measure Θ}
   [IsProbabilityMeasure ν] {f : Θ → ℝ → ℝ} {α c : ℝ} {M : ℕ → ℕ}
 
+omit [IsProbabilityMeasure ν] in
 /-- If only the type `o` has an activation function that is not zero, then the mean of the recursion
 over the types is its value for `f o` times the probability of `o`. -/
 theorem integral_monotonePathRecursion_eq_mul_of_forall_ne {o : Θ} (h : ∀ θ, θ ≠ o → f θ = 0)
     {p : ℝ → ℝ} (hp : IsMonotonePath 1 p) :
     ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν = ν.real {o} * monotonePathRecursion (f o) 1 p := by
-  have := Fintype.ofFinite Θ
-  rw [integral_fintype .of_finite, Finset.sum_eq_single_of_mem o (Finset.mem_univ o)
-    fun θ _ hθ => ?_, smul_eq_mul]
-  rw [h θ hθ, Pi.zero_def, monotonePathRecursion_zero hp, smul_zero]
+  have e : (fun θ => monotonePathRecursion (f θ) 1 p) =
+      ({o} : Set Θ).indicator fun _ => monotonePathRecursion (f o) 1 p := by
+    funext θ
+    by_cases hθ : θ = o
+    · simp [hθ]
+    · rw [indicator_of_notMem (by simpa using hθ), h θ hθ, Pi.zero_def,
+        monotonePathRecursion_zero hp]
+  rw [e, integral_indicator_const _ (measurableSet_singleton o), smul_eq_mul]
 
 /-- **One activation function with a random number of patterns.** If only the type `o` has an
-activation function that is not zero, then the variational value is the one for the single function
-`f o` and the density `α ν {o}`. -/
-theorem randomPerceptronParisiValue_eq_of_forall_ne (hf : ∀ θ, f θ ∈ measurableLinearGrowth)
-    {o : Θ} (h : ∀ θ, θ ≠ o → f θ = 0) (hα : 0 ≤ α) :
+activation function that is not zero, and `f o` has linear growth, then the variational value is the
+one for the single function `f o` and the density `α ν {o}`. -/
+theorem randomPerceptronParisiValue_eq_of_forall_ne {o : Θ} (hf : f o ∈ measurableLinearGrowth)
+    (h : ∀ θ, θ ≠ o → f θ = 0) (hα : 0 ≤ α) :
     randomPerceptronParisiValue ν f α = perceptronParisiValue (f o) (α * ν.real {o}) := by
-  rw [← EReal.coe_eq_coe_iff, (IsIntegrableActivation.of_finite
-    hf).coe_randomPerceptronParisiValue_eq_iInf_isMonotonePath hα,
-    coe_perceptronParisiValue (hf o).1 (hf o).2 (mul_nonneg hα measureReal_nonneg),
-    ← iInf_isMonotonePath_eq (hf o).1 (hf o).2]
+  classical
+  have hm : Measurable (uncurry f) := by
+    have e : uncurry f = fun z => if z.1 = o then f o z.2 else 0 := by
+      funext ⟨θ, x⟩
+      by_cases hθ : θ = o <;> simp [hθ, h θ]
+    rw [e]
+    exact .ite (measurable_fst (measurableSet_singleton o)) (hf.1.comp measurable_snd)
+      measurable_const
+  obtain ⟨C, hC, hfC⟩ := hf.2.exists_abs_le_one_add_abs
+  have hI : IsIntegrableActivation ν f :=
+    .of_abs_le_add_mul_abs hm (k := fun _ => C) (integrable_const C) (L := fun _ => C)
+      (memLp_const C) fun θ y => by
+      by_cases hθ : θ = o
+      · rw [hθ]
+        exact (hfC y).trans_eq (by ring)
+      · rw [h θ hθ, Pi.zero_apply, abs_zero]
+        positivity
+  rw [← EReal.coe_eq_coe_iff, hI.coe_randomPerceptronParisiValue_eq_iInf_isMonotonePath hα,
+    coe_perceptronParisiValue hf.1 hf.2 (mul_nonneg hα measureReal_nonneg),
+    ← iInf_isMonotonePath_eq hf.1 hf.2]
   exact iInf_congr fun p => iInf_congr fun hp => by
     rw [integral_monotonePathRecursion_eq_mul_of_forall_ne h hp, mul_assoc]
 
@@ -103,7 +125,7 @@ theorem tendsto_integral_sq_overlap_sub_weak_patterns_perceptron_iff {ν : Measu
   have h0 (θ : Fin 3) (hθ : θ ≠ 0) : (![g, 0, 0] : Fin 3 → ℝ → ℝ) θ = 0 := by
     fin_cases θ
     exacts [absurd rfl hθ, rfl, rfl]
-  have hP := randomPerceptronParisiValue_eq_of_forall_ne (ν := ν) hf h0 hβ.le
+  have hP := randomPerceptronParisiValue_eq_of_forall_ne (ν := ν) hg h0 hβ.le
   have hV (p : ℝ → ℝ) (hp : IsMonotonePath 1 p) :
       β * ∫ θ, monotonePathRecursion ((![g, 0, 0] : Fin 3 → ℝ → ℝ) θ) 1 p ∂ν =
         α * monotonePathRecursion g 1 p := by
@@ -111,7 +133,8 @@ theorem tendsto_integral_sq_overlap_sub_weak_patterns_perceptron_iff {ν : Measu
     rfl
   rw [← hα] at hP
   have key := tendsto_integral_sq_overlap_sub_weak_patterns_iff (ν := ν) (c := c)
-    (u := ![0, Real.sin, Real.cos]) (i := 1) (j := 2) hf rfl rfl rfl rfl (fun θ h1 h2 => by
+    (u := ![0, Real.sin, Real.cos]) (i := 1) (j := 2) (.of_finite hf) rfl rfl rfl rfl
+    (fun θ h1 h2 => by
       fin_cases θ
       exacts [rfl, absurd rfl h1, absurd rfl h2]) (hν 1) (hν 2) hβ hM fun p p' hp hp' h1 h2 => by
         rw [hV p hp, hP] at h1

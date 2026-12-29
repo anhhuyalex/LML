@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
 public import Mathlib.Probability.Distributions.Poisson.Basic
@@ -157,15 +158,12 @@ theorem norm_integral_integral_poissonMeasure_sub_le [MeasurableSpace E] [BorelS
       ∀ a : ℝ≥0, Integrable (fun ω => ∫ n, g ω n ∂poissonMeasure a) P := fun g hg hC a =>
     .of_bound ((measurable_from_prod_countable_left (f := fun p : Ω × ℕ => g p.1 p.2) hg
       ).stronglyMeasurable.integral_prod_right'.aestronglyMeasurable) C
-      (ae_of_all _ fun ω => (norm_integral_le_of_norm_le_const (ae_of_all _ (hC ω))).trans_eq
-        (by rw [probReal_univ, mul_one]))
+      (ae_of_all _ fun ω => (norm_integral_le_of_ae_norm_le (ae_of_all _ (hC ω))))
   rw [← integral_sub (hi g₁ hg₁ hC₁ a) (hi g₂ hg₂ hC₂ b)]
-  refine (norm_integral_le_of_norm_le_const (ae_of_all _ fun ω => ?_)).trans_eq
-    (by rw [probReal_univ, mul_one])
+  refine (norm_integral_le_of_ae_norm_le (ae_of_all _ fun ω => ?_))
   refine (norm_sub_le_norm_sub_add_norm_sub _ (∫ n, g₂ ω n ∂poissonMeasure a) _).trans
     (add_le_add ?_ (norm_integral_poissonMeasure_sub_le (g₂ ω) (hC₂ ω) a b))
   rw [← integral_sub (hn g₁ ω (hC₁ ω) a) (hn g₂ ω (hC₂ ω) a)]
-  exact (norm_integral_le_of_norm_le_const (ae_of_all _ (hD ω))).trans_eq
-    (by rw [probReal_univ, mul_one])
+  exact (norm_integral_le_of_ae_norm_le (ae_of_all _ (hD ω)))
 
 end ProbabilityTheory

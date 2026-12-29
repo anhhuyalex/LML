@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
@@ -364,8 +365,7 @@ private theorem abs_integral_pi_option_sign_mul_exp_sub_le {κ : Type*} [Fintype
     rw [integral_div, integral_add (i3.const_mul _) (i4.const_mul _), integral_const_mul] at e3
     rw [integral_const_mul, integral_const_mul] at e3
     rw [← e2, ← e3, ← Real.norm_eq_abs]
-    refine (norm_integral_le_of_norm_le_const (.of_forall fun g => ?_)).trans_eq
-      (by rw [probReal_univ, mul_one])
+    refine (norm_integral_le_of_ae_norm_le (.of_forall fun g => ?_))
     have h := abs_sign_mul_exp_sub_le hφ hK (a := a none) (hv none)
       (y + ∑ k, a (some k) * v (some k) + √(∑ k, a (some k) ^ 2) * g)
     rw [Real.norm_eq_abs, Fintype.sum_option]

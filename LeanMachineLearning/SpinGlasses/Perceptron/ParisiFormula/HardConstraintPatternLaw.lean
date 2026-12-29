@@ -77,7 +77,7 @@ theorem tendsto_integral_abs_log_max_ncard_sub_of_moments {κ : ℝ}
     (hm : ∀ N a i, ∫ x, |x| ^ 3 ∂μ N a i ≤ m)
     (h1 : ∀ N a i, ∫ x, x ∂μ N a i = 0) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂μ N a i = 1)
     (hC : MeasurableSet C) (hCτ : Ici τ ⊆ C) (hC0 : gaussianReal 0 1 (frontier C) = 0)
-    (hκ0 : 0 ≤ κ) (hκ : κ < Real.log 2) (hα : 0 ≤ α)
+    (hκ0 : 0 ≤ κ) (hκ : κ < Real.log 2)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Real.log (max (Real.exp (-(κ * N)))
         (({σ : Fin N → ℤˣ | ∀ a, patternField[N, σ, x a] ∈ C}.ncard : ℝ) / 2 ^ N)) -
@@ -86,7 +86,7 @@ theorem tendsto_integral_abs_log_max_ncard_sub_of_moments {κ : ℝ}
   obtain ⟨hv, hvτ, hv1⟩ := indicator_weight_properties hC hCτ
   simpa only [ncard_patternField_mem_div_eq_integral] using
     tendsto_integral_abs_log_max_weight_sub_of_moments h3 hm h1 h2 hv hvτ hv1
-      (ae_continuousAt_indicator_one hC0) hκ0 hκ hα hM
+      (ae_continuousAt_indicator_one hC0) hκ0 hκ hM
 
 /-- **The number of solutions of the Ising perceptron for general patterns, at every density.** Let
 the entries of the patterns be independent with mean `0`, variance `1` and third absolute moments at
@@ -98,15 +98,16 @@ theorem tendsto_integral_abs_log_ncard_sub_of_moments
     (hm : ∀ N a i, ∫ x, |x| ^ 3 ∂μ N a i ≤ m)
     (h1 : ∀ N a i, ∫ x, x ∂μ N a i = 0) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂μ N a i = 1)
     (hC : MeasurableSet C) (hCτ : Ici τ ⊆ C) (hC0 : gaussianReal 0 1 (frontier C) = 0)
-    (hα : 0 ≤ α) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Real.log
         ({σ : Fin N → ℤˣ | ∀ a, patternField[N, σ, x a] ∈ C}.ncard : ℝ) -
       (max 0 ((Real.log 2 : ℝ) + perceptronWeightParisiValue (C.indicator 1) α)).toReal|
         ∂(Measure.pi fun a : Fin (M N) => Measure.pi (μ N a))) atTop (𝓝 0) :=
   tendsto_integral_abs_log_ncard_sub_of_truncated hC (perceptronWeightParisiValue_nonpos
-    (indicator_nonneg fun _ _ => zero_le_one) (indicator_le_self' fun _ _ => zero_le_one) hα)
+    (indicator_nonneg fun _ _ => zero_le_one) (indicator_le_self' fun _ _ => zero_le_one)
+      (nonneg_of_tendsto_natCast_div hM))
     fun _ hκ => tendsto_integral_abs_log_max_ncard_sub_of_moments h3 hm h1 h2 hC hCτ hC0
-      hκ.1 hκ.2 hα hM
+      hκ.1 hκ.2 hM
 
 /-- **The capacity threshold for general patterns is the Gaussian one.** Let the entries of the
 patterns be independent with mean `0`, variance `1` and third absolute moments at most `m`. Let `C ⊇
@@ -133,12 +134,12 @@ theorem exists_threshold_patternField_mem_of_moments
           {x | ∃ σ : Fin N → ℤˣ, ∀ b, patternField[N, σ, x b] ∈ C} ≤ A * Real.exp (-(N / A)) :=
   exists_threshold_patternField_mem_of_tendsto (ν := fun N a => Measure.pi (μ N a)) hC hCτ hC1
     (fun _ hα _ hM _ hκ =>
-      tendsto_integral_abs_log_max_ncard_sub_of_moments h3 hm h1 h2 hC hCτ hC0 hκ.1 hκ.2 hα hM)
+      tendsto_integral_abs_log_max_ncard_sub_of_moments h3 hm h1 h2 hC hCτ hC0 hκ.1 hκ.2 hM)
     fun _ hα n => by
       have hF := log_max_exp_neg_properties (measurable_one.indicator hC)
         (indicator_le_self' fun _ _ => zero_le_one) n
       exact tendsto_integral_perceptronFreeEnergy_of_moments h3 hm h1 h2 hF.1 hF.2.1
-        (ae_continuousAt_log_max_exp_neg (ae_continuousAt_indicator_one hC0) n) hα
+        (ae_continuousAt_log_max_exp_neg (ae_continuousAt_indicator_one hC0) n)
           (tendsto_natCeil_mul_natCast_div hα)
 
 /-- **The capacity threshold for general patterns,** if the constraint set contains a half-line
@@ -263,7 +264,7 @@ theorem exists_perceptronWeightParisiValue_eq_zero_and_not_tendsto_rademacher (�
   refine ⟨C, hC, hCτ, hP, fun α hα M hM hlim => ?_, ?_⟩
   · have hH := tendsto_integral_abs_log_ncard_sub_of_moments (μ := fun _ _ _ => rademacherMeasure)
       (fun _ _ _ => h3) (fun _ _ _ => le_rfl) (fun _ _ _ => h1) (fun _ _ _ => h2) measurableSet_Ici
-      (Subset.refl (Ici τ)) hτ0 hα.le hM
+      (Subset.refl (Ici τ)) hτ0 hM
     have he : (max 0 ((Real.log 2 : ℝ) + perceptronWeightParisiValue (C.indicator 1) α)).toReal =
         (max 0 ((Real.log 2 : ℝ) +
           perceptronWeightParisiValue ((Ici τ).indicator 1) α)).toReal := by

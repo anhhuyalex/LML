@@ -29,7 +29,8 @@ that are independent of the patterns, at a fixed overlap of `σ` and `τ`.
 * The free energy is the largest of the free energies restricted to one value of the overlap, up to
   an error `log (N + 1)`.
 
-The limit of the restricted free energies is not proved here.
+The limit of the free energy, the Parisi formula with a teacher, is proved in
+`TeacherParisiFormula.lean`.
 
 ## Main results
 

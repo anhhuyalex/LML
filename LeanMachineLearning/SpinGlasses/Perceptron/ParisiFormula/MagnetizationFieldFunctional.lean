@@ -20,6 +20,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMean
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionSecondVariation
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightComparison
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldSecondMomentOrder
+import LeanMachineLearning.ForMathlib.Analysis.Convex.EvenDeriv
 
 /-!
 # The field functional of the Ising perceptron at a fixed magnetization
@@ -215,11 +216,8 @@ theorem magnetizationField_deriv (k : ℕ) (ζ h : ℕ → ℝ) (e : ℝ) :
 
 /-- Without magnetization the field is `0`. -/
 theorem magnetizationField_zero (k : ℕ) (ζ h : ℕ → ℝ) : magnetizationField k ζ h 0 = 0 := by
-  have heven : (fun x => U[k, ζ, h] (-x)) = U[k, ζ, h] :=
-    funext (parisiRecursion_neg (fun x => by simp only [Real.cosh_neg]) k ζ _)
-  have h1 := deriv_comp_neg U[k, ζ, h] 0
-  rw [heven, neg_zero] at h1
-  have h0 : deriv U[k, ζ, h] 0 = 0 := by linarith
+  have h0 : deriv U[k, ζ, h] 0 = 0 :=
+    (parisiRecursion_neg (fun x => by simp only [Real.cosh_neg]) k ζ _).deriv.map_zero
   have := magnetizationField_deriv k ζ h 0
   rwa [h0] at this
 

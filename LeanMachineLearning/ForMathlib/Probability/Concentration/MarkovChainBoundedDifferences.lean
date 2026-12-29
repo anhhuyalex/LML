@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Mixture
 public import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 public import TauCeti.Probability.MarkovChain.ChainPath
@@ -180,8 +181,7 @@ theorem abs_integral_partialTraj_chainStep_sub_le_of_lt
     simp only [chainStep_apply, hlast]
     rw [← integral_sub]
     · rw [← Real.norm_eq_abs]
-      refine (norm_integral_le_of_norm_le_const (C := c) (ae_of_all _ fun y ↦ ?_)).trans_eq
-        (by rw [probReal_univ, mul_one])
+      refine (norm_integral_le_of_ae_norm_le (C := c) (ae_of_all _ fun y ↦ ?_))
       exact ih (hi.trans k.lt_succ_self)
         (MeasurableEquiv.IicProdSucc_apply_congr (X := fun _ ↦ E) hx y)
     · have h := Kernel.integrable_integral_partialTraj_succ (X := fun _ ↦ E) hk (hFi k hk.le x)

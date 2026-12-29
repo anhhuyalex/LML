@@ -71,7 +71,7 @@ have density zero, and let `S n` be sets of parameters whose probability is at l
 large `n ∈ A`. Suppose that the mean of `(R₁₂ - c)²` for two replicas tends to `0` along `A`, for
 all parameters `y n ∈ S n`. Then `c ∈ [0, 1)`, and the constant path `c` attains the infimum in the
 variational formula. The minimizer need not be unique. -/
-theorem perceptronParisiValue_eq_const_of_tendsto_integral_sq_overlap_sub (hα : 0 ≤ α)
+theorem perceptronParisiValue_eq_const_of_tendsto_integral_sq_overlap_sub
     (hx : Monotone x) (hxα : Tendsto (fun n => x (n + 1) - x n) atTop (𝓝 α)) {R : ℝ}
     (hMx : ∀ n, |(M n : ℝ) - x n| ≤ R) (hf : ContDiff ℝ 3 f) (hfc : HasCompactSupport f)
     (hs : ∀ n, 0 ≤ s n) (hst : Tendsto s atTop atTop)
@@ -87,7 +87,7 @@ theorem perceptronParisiValue_eq_const_of_tendsto_integral_sq_overlap_sub (hα :
       ((α * stepPathRecursion f 1 1 (fun p => p) κ[c] : ℝ) : EReal) +
         isingEntropy (stepPath 1 (fun p => p) κ[c]) := by
   have hm := hf.continuous.measurable
-  obtain ⟨J, hJ, S', hS', hS1', h'⟩ := exists_sizes_forall_limiting_overlap_isMinimizer hα hx hxα
+  obtain ⟨J, hJ, S', hS', hS1', h'⟩ := exists_sizes_forall_limiting_overlap_isMinimizer hx hxα
     hMx hf hfc hs hst hs4 hs2
   have : (atTop ⊓ 𝓟 (A ∩ J) : Filter ℕ).NeBot := frequently_mem_iff_neBot.1
     (Nat.frequently_atTop_iff_infinite.2 (infinite_inter_of_compl_density_zero hA hJ))
@@ -122,7 +122,7 @@ hold.** In the situation of `perceptronParisiValue_eq_const_of_tendsto_integral_
 there is `r ≥ 0` with `c = 𝔼 tanh² (√r Z)` and `r = α g(c)`, and for each `v ∈ [0, 1)` there is
 `t ≥ 0` with `α ∫ g over [c, v] + r c + ∫ γ over [r, t] ≤ t v`. The number `r` is determined by `c`,
 by `strictMonoOn_integral_tanh_sq_sqrt`. -/
-theorem exists_field_of_tendsto_integral_sq_overlap_sub (hα : 0 ≤ α)
+theorem exists_field_of_tendsto_integral_sq_overlap_sub
     (hx : Monotone x) (hxα : Tendsto (fun n => x (n + 1) - x n) atTop (𝓝 α)) {R : ℝ}
     (hMx : ∀ n, |(M n : ℝ) - x n| ≤ R) (hf : ContDiff ℝ 3 f) (hfc : HasCompactSupport f)
     (hs : ∀ n, 0 ≤ s n) (hst : Tendsto s atTop atTop)
@@ -138,7 +138,8 @@ theorem exists_field_of_tendsto_integral_sq_overlap_sub (hα : 0 ≤ α)
       r = α * oneJumpSecondMoment f 1 c c ∧
       ∀ v ∈ Ico (0 : ℝ) 1, ∃ t, 0 ≤ t ∧ α * (∫ s in c..v, oneJumpSecondMoment f 1 c s) + r * c +
         (∫ s in r..t, fieldSecondMoment r s) ≤ t * v := by
-  obtain ⟨hc, hP⟩ := perceptronParisiValue_eq_const_of_tendsto_integral_sq_overlap_sub hα hx hxα hMx
+  have hα := ge_of_tendsto' hxα fun n => sub_nonneg.2 (hx n.le_succ)
+  obtain ⟨hc, hP⟩ := perceptronParisiValue_eq_const_of_tendsto_integral_sq_overlap_sub hx hxα hMx
     hf hfc hs hst hs4 hs2 hA hε hS h
   obtain ⟨r, hcr, hr⟩ := exists_integral_tanh_sq_sqrt_eq hc
   have hr0 : 0 ≤ r := hc.1.trans hcr
@@ -154,7 +155,7 @@ consider the perturbed Ising perceptron as in `exists_sizes_forall_limiting_over
 Suppose that all minimizers in the variational formula agree almost everywhere. Then the constant
 path `c ∈ [0, 1)` is a minimizer if and only if the mean of `(R₁₂ - c)²` tends to `0` along sizes of
 density one, at parameters of the perturbation in sets whose probability tends to `1`. -/
-theorem exists_sizes_forall_tendsto_integral_sq_overlap_sub_iff (hα : 0 ≤ α)
+theorem exists_sizes_forall_tendsto_integral_sq_overlap_sub_iff
     (hx : Monotone x) (hxα : Tendsto (fun n => x (n + 1) - x n) atTop (𝓝 α)) {R : ℝ}
     (hMx : ∀ n, |(M n : ℝ) - x n| ≤ R) (hf : ContDiff ℝ 3 f) (hfc : HasCompactSupport f)
     (hs : ∀ n, 0 ≤ s n) (hst : Tendsto s atTop atTop)
@@ -175,13 +176,13 @@ theorem exists_sizes_forall_tendsto_integral_sq_overlap_sub_iff (hα : 0 ≤ α)
       ((α * stepPathRecursion f 1 1 (fun p => p) κ[c] : ℝ) : EReal) +
         isingEntropy (stepPath 1 (fun p => p) κ[c]) := by
   refine ⟨fun ⟨J, hJ, S, _, hS1, h⟩ => ?_, fun ⟨hc, hP⟩ => ?_⟩
-  · exact perceptronParisiValue_eq_const_of_tendsto_integral_sq_overlap_sub hα hx hxα hMx hf hfc hs
+  · exact perceptronParisiValue_eq_const_of_tendsto_integral_sq_overlap_sub hx hxα hMx hf hfc hs
       hst hs4 hs2 (not_tendsto_ncard_of_compl_density_zero hJ) one_half_pos
       ((hS1.eventually_const_le one_half_lt_one).filter_mono inf_le_left) h
   · obtain ⟨B, hB⟩ := hfc.exists_bound_of_continuous hf.continuous
     have hp := isStepPath_const hc.1
     have hp1 : κ[c] 1 ≤ 1 := by simpa using hc.2.le
-    refine exists_sizes_forall_tendsto_integral_sq_overlap_sub hα hx hxα hMx hf hfc hs hst hs4 hs2
+    refine exists_sizes_forall_tendsto_integral_sq_overlap_sub hx hxα hMx hf hfc hs hst hs4 hs2
       ⟨hc.1, hc.2.le⟩ fun p hpm hpP => ?_
     filter_upwards [huniq p _ hpm (hp.isMonotonePath hp1) hpP
       (by rw [monotonePathRecursion_stepPath hf.continuous.measurable
@@ -247,7 +248,7 @@ theorem exists_forall_tfae_tendsto_integral_sq_overlap_sub (D : ℝ) :
     have hc₀' (p : ℝ → ℝ) (hp : IsMonotonePath 1 p) (hpP) : ∀ᵐ u ∂volume.restrict (Ioo 0 1),
         p u = c₀ := hp.ae_eq_const_of_add_mul_integral_sq_sub_le (f := f) (α := α) (κ := 1000⁻¹)
       (by norm_num) (by simpa only [div_eq_inv_mul] using hc₀ p hp) hpP
-    refine (exists_sizes_forall_tendsto_integral_sq_overlap_sub_iff hα hx hxα hMx hf hfc hs hst hs4
+    refine (exists_sizes_forall_tendsto_integral_sq_overlap_sub_iff hx hxα hMx hf hfc hs hst hs4
       hs2 fun p p' hp hp' h1 h2 => ?_).trans (and_iff_right
         ⟨hc ▸ (integral_tanh_sq_sqrt_mem_Icc r).1, hc.trans_lt (integral_tanh_sq_sqrt_lt_one hr)⟩)
     filter_upwards [hc₀' p hp h1, hc₀' p' hp' h2] with u hu hu'

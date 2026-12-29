@@ -71,7 +71,7 @@ function with `|f x| ≤ C (1 + |x|)`, let `M N / N → α` with `α ≥ 0`, and
 mean free energy per spin for the activations `y ↦ f (b N * y)` converges to the variational value
 for the activation `y ↦ f (β y)`. -/
 theorem tendsto_integral_perceptronFreeEnergy_comp_mul {f : ℝ → ℝ} {M : ℕ → ℕ} {b : ℕ → ℝ}
-    (hf : ConvexOn ℝ univ f) (hfO : f =O[⊤] fun x => 1 + |x|) (hα : 0 ≤ α)
+    (hf : ConvexOn ℝ univ f) (hfO : f =O[⊤] fun x => 1 + |x|)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) (hb : Tendsto b atTop (𝓝 β)) :
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy (fun y => f (b N * y)) x
       ∂patternLaw[M N, N]) atTop (𝓝 (perceptronParisiValue (fun y => f (β * y)) α)) := by
@@ -88,7 +88,7 @@ theorem tendsto_integral_perceptronFreeEnergy_comp_mul {f : ℝ → ℝ} {M : �
   refine ConvexOn.tendsto_comp (F := fun (N : ℕ) t => (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy
     (fun y => f (t * y)) x ∂patternLaw[M N, N]) isOpen_univ
     ((eventually_ne_atTop 0).mono fun N hN => ?_)
-    (fun t _ => tendsto_integral_perceptronFreeEnergy (hm t) (hO t) hα hM) (mem_univ β) hb
+    (fun t _ => tendsto_integral_perceptronFreeEnergy (hm t) (hO t) hM) (mem_univ β) hb
   have hint (t : ℝ) : Integrable (fun x => perceptronFreeEnergy (fun y => f (t * y)) x)
       patternLaw[M N, N] :=
     have h := integrable_and_integrable_exp_of_isBigO (hm t) (hO t)
@@ -143,12 +143,12 @@ private theorem perceptronParisiValue_log_cosh_eq_mul_inv_of_one_le (hα : 1 ≤
     · exact (le_inv_mul_iff₀ hα0).2 (Nat.le_ceil _)
     · refine (inv_mul_lt_iff₀ hα0).2 ((Nat.ceil_lt_add_one (by positivity)).trans_le ?_)
       linarith only [hα]
-  have hA := tendsto_integral_perceptronFreeEnergy (by fun_prop) (hO β) hα0.le hM
+  have hA := tendsto_integral_perceptronFreeEnergy (by fun_prop) (hO β) hM
   have hb : Tendsto (fun m : ℕ => β * √((m : ℝ) / ⌊α⁻¹ * m⌋₊)) atTop (𝓝 (β * √α)) := by
     refine ((Real.continuous_sqrt.tendsto _).comp ?_).const_mul β
     simpa only [inv_div, inv_inv] using hK.inv₀ (inv_ne_zero hα0.ne')
   have hB := (tendsto_integral_perceptronFreeEnergy_comp_mul hconv
-    (by simpa only [one_mul] using hO 1) (inv_nonneg.2 hα0.le) hK hb).comp hMt
+    (by simpa only [one_mul] using hO 1) hK hb).comp hMt
   refine tendsto_nhds_unique hA ((hM.mul hB).congr' ?_)
   filter_upwards [eventually_ne_atTop 0, hMt.eventually_ne_atTop 0] with N hN hN'
   simp only [Function.comp_apply]

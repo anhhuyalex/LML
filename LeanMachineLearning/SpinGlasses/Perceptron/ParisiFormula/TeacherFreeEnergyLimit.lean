@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFreeEnergyIncrement
 import LeanMachineLearning.ForMathlib.Analysis.Cesaro
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.SplitIndependentEnergyTerms
@@ -129,9 +130,8 @@ theorem abs_integral_log_sum_exp_nonTeacher_le {K r L : ℝ}
         exact mul_le_mul_of_nonneg_left (hψ _ (overlap_mem_Icc _ _)) hN'.le))
   obtain ⟨θ⟩ := ν.nonempty_of_neZero
   have hMK := mul_le_mul_of_nonneg_left ((div_le_iff₀ hN').1 hM) ((abs_nonneg _).trans (hK θ 0))
-  have h1 := norm_integral_le_of_norm_le_const (μ := Measure.pi fun _ : Fin M =>
+  have h1 := norm_integral_le_of_ae_norm_le (μ := Measure.pi fun _ : Fin M =>
     typedPatternLaw[ν, N]) (ae_of_all _ fun z => (Real.norm_eq_abs _).trans_le (h z))
-  rw [probReal_univ, mul_one] at h1
   exact h1.trans (by linarith [log_card_nonTeacher_le τ])
 
 /-- **One limit for the systems with `N` and with `N + 1` spins.** Let `N k → ∞` and let

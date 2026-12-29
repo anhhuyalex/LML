@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.FiniteLabelApproximation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ContactPointUpperBound
@@ -93,7 +94,7 @@ theorem integrable_exp_abs_uncurry_of_abs_le (hf : Measurable (uncurry f))
 
 /-- **The limit for a finite family of smooth activations with compact support.** -/
 theorem tendsto_integral_isingPatternFreeEnergy_of_contDiff [Finite Θ] [MeasurableSingletonClass Θ]
-    (hf : ∀ θ, ContDiff ℝ 3 (f θ)) (hfc : ∀ θ, HasCompactSupport (f θ)) (hα : 0 ≤ α)
+    (hf : ∀ θ, ContDiff ℝ 3 (f θ)) (hfc : ∀ θ, HasCompactSupport (f θ))
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, isingPatternFreeEnergy typedEnergy[N, f] x
       ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop
@@ -102,8 +103,8 @@ theorem tendsto_integral_isingPatternFreeEnergy_of_contDiff [Finite Θ] [Measura
   have hB (θ : Θ) (x : ℝ) : |f θ x| ≤ B.toNNReal := (hB θ x).trans (Real.le_coe_toNNReal B)
   refine Metric.tendsto_nhds.2 fun ε hε => ?_
   filter_upwards [eventually_integral_isingPatternFreeEnergy_le (ν := ν)
-    (measurable_from_prod_countable_right fun θ => (hf θ).continuous.measurable) hB hα hM
-      (half_pos hε), eventually_le_integral_isingPatternFreeEnergy_of_contDiff (ν := ν) hf hfc hα hM
+    (measurable_from_prod_countable_right fun θ => (hf θ).continuous.measurable) hB hM
+      (half_pos hε), eventually_le_integral_isingPatternFreeEnergy_of_contDiff (ν := ν) hf hfc hM
         (half_pos hε)] with N h1 h2
   rw [Real.dist_eq, abs_lt]
   constructor <;> linarith
@@ -130,7 +131,7 @@ theorem integral_comp_isingPatternFreeEnergy_map {T : Type*} [MeasurableSpace T]
 theorem tendsto_integral_abs_isingPatternFreeEnergy_sub_of_label {T : Type*} [Finite T]
     [MeasurableSpace T] [MeasurableSingletonClass T] {τ : Θ → T} (hτ : Measurable τ)
     {ψ : T → ℝ → ℝ} (hψ : ∀ t, ContDiff ℝ 3 (ψ t)) (hψc : ∀ t, HasCompactSupport (ψ t))
-    (hα : 0 ≤ α) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * isingPatternFreeEnergy typedEnergy[N, fun θ => ψ (τ θ)]
       x - randomPerceptronParisiValue ν (fun θ => ψ (τ θ)) α|
         ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop (𝓝 0) := by
@@ -141,7 +142,7 @@ theorem tendsto_integral_abs_isingPatternFreeEnergy_sub_of_label {T : Type*} [Fi
   have h := tendsto_integral_abs_isingPatternFreeEnergy_sub_of_abs_le
     (ρ := fun N _ => typedPatternLaw[ν.map τ, N]) (U := fun N => typedEnergy[N, ψ])
     (fun N σ => measurable_typedEnergy hψm σ) (fun N σ y => hB _ _) hM
-    (tendsto_integral_isingPatternFreeEnergy_of_contDiff hψ hψc hα hM)
+    (tendsto_integral_isingPatternFreeEnergy_of_contDiff hψ hψc hM)
   rw [randomPerceptronParisiValue_map hτ hψm] at h
   refine h.congr fun N => ?_
   exact (integral_comp_isingPatternFreeEnergy_map hτ hψm N (M N) (F := fun t => |(N : ℝ)⁻¹ * t -
@@ -153,7 +154,7 @@ theorem tendsto_integral_abs_isingPatternFreeEnergy_sub_of_label {T : Type*} [Fi
 an arbitrarily small error by functions `g` for which the free energy per spin converges in `L¹` to
 the variational value, then this holds for `f`. -/
 theorem IsIntegrableActivation.tendsto_integral_abs_of_forall_exists_replacement
-    (hf : IsIntegrableActivation ν f) (hα : 0 ≤ α)
+    (hf : IsIntegrableActivation ν f)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α))
     (h : ∀ δ > 0, ∃ g φ : Θ → ℝ → ℝ, IsIntegrableActivation ν g ∧ IsActivationReplacement ν f g φ ∧
       ∫ z, uncurry φ z ∂(ν.prod (gaussianReal 0 1)) ≤ δ ∧
@@ -165,6 +166,7 @@ theorem IsIntegrableActivation.tendsto_integral_abs_of_forall_exists_replacement
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * isingPatternFreeEnergy typedEnergy[N, f] x -
       randomPerceptronParisiValue ν f α|
         ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop (𝓝 0) := by
+  have hα := nonneg_of_tendsto_natCast_div hM
   refine tendsto_integral_abs_isingPatternFreeEnergy_sub_of_forall_exists
     (U := fun N => typedEnergy[N, f]) hM fun δ hδ => ?_
   obtain ⟨g, φ, hg, hφ, hφδ, hgi, hlim⟩ := h δ hδ
@@ -177,13 +179,13 @@ theorem IsIntegrableActivation.tendsto_integral_abs_of_forall_exists_replacement
 
 /-- **The convergence in `L¹` for bounded activation functions.** -/
 theorem tendsto_integral_abs_isingPatternFreeEnergy_sub_of_bounded (hf : Measurable (uncurry f))
-    (hB : ∀ θ x, |f θ x| ≤ B) (hα : 0 ≤ α)
+    (hB : ∀ θ x, |f θ x| ≤ B)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * isingPatternFreeEnergy typedEnergy[N, f] x -
       randomPerceptronParisiValue ν f α|
         ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop (𝓝 0) := by
   have hfI := IsIntegrableActivation.of_abs_le (ν := ν) hf hB
-  refine hfI.tendsto_integral_abs_of_forall_exists_replacement hα hM fun δ hδ => ?_
+  refine hfI.tendsto_integral_abs_of_forall_exists_replacement hM fun δ hδ => ?_
   obtain ⟨K, τ, ψ, hτ, hψ, hψc, hψB, hle⟩ :=
     exists_measurable_label_contDiff_integral_integral_norm_sub_le (ν := ν)
       (gaussianReal_absolutelyContinuous 0 (v := 1) one_ne_zero) hf.stronglyMeasurable hB
@@ -197,7 +199,7 @@ theorem tendsto_integral_abs_isingPatternFreeEnergy_sub_of_bounded (hf : Measura
     (memLp_two_and_variance_typed_isingPatternFreeEnergy_le hgm
       (integrable_exp_abs_uncurry_of_abs_le hgm hgB) hN (M N)).1.integrable one_le_two,
     tendsto_integral_abs_isingPatternFreeEnergy_sub_of_label hτ
-      (fun k => (hψ k).of_le (by norm_cast)) hψc hα hM⟩
+      (fun k => (hψ k).of_le (by norm_cast)) hψc hM⟩
   rw [integral_prod _ hrep.integrable]
   simp only [uncurry_apply_pair, integral_const_mul]
   rwa [le_div_iff₀' (Real.exp_pos _)] at hle
@@ -230,24 +232,24 @@ random type `θ` with the law `ν` and the activation function `f θ`, and let t
 conditions hold. If `M / N → α`, then the free energy per spin converges in `L¹` to the variational
 value. -/
 theorem tendsto_integral_abs_isingPatternFreeEnergy_sub (hf : IsIntegrableActivation ν f)
-    (hα : 0 ≤ α) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * isingPatternFreeEnergy typedEnergy[N, f] x -
       randomPerceptronParisiValue ν f α|
         ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop (𝓝 0) := by
-  refine hf.tendsto_integral_abs_of_forall_exists_replacement hα hM fun δ hδ => ?_
+  refine hf.tendsto_integral_abs_of_forall_exists_replacement hM fun δ hδ => ?_
   obtain ⟨g, φ, hg, he, hφ, hφδ⟩ := hf.exists_replacement_integrable_exp hδ
   refine ⟨g, φ, hg, hφ, hφδ, (eventually_ne_atTop 0).mono fun N hN =>
     hg.integrable_isingPatternFreeEnergy hN (M N), ?_⟩
-  refine hg.tendsto_integral_abs_of_forall_exists_replacement hα hM fun δ hδ => ?_
+  refine hg.tendsto_integral_abs_of_forall_exists_replacement hM fun δ hδ => ?_
   obtain ⟨g', φ', C, hg', hC, hφ', hφδ'⟩ := exists_replacement_bounded hg he hδ
   have hgI := of_abs_le (ν := ν) hg' hC
   exact ⟨g', φ', hgI, hφ', hφδ', (eventually_ne_atTop 0).mono fun N hN =>
     hgI.integrable_isingPatternFreeEnergy hN (M N),
-      tendsto_integral_abs_isingPatternFreeEnergy_sub_of_bounded hg' hC hα hM⟩
+      tendsto_integral_abs_isingPatternFreeEnergy_sub_of_bounded hg' hC hM⟩
 
 /-- **The mean free energy per spin converges** to the variational value under the integrability
 conditions. -/
-theorem tendsto_integral_isingPatternFreeEnergy (hf : IsIntegrableActivation ν f) (hα : 0 ≤ α)
+theorem tendsto_integral_isingPatternFreeEnergy (hf : IsIntegrableActivation ν f)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, isingPatternFreeEnergy typedEnergy[N, f] x
       ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop
@@ -255,7 +257,7 @@ theorem tendsto_integral_isingPatternFreeEnergy (hf : IsIntegrableActivation ν 
   simpa only [integral_const_mul] using tendsto_integral_of_tendsto_integral_norm_sub
     ((eventually_ne_atTop 0).mono fun N hN =>
       (hf.integrable_isingPatternFreeEnergy hN (M N)).const_mul _)
-    (hf.tendsto_integral_abs_isingPatternFreeEnergy_sub hα hM)
+    (hf.tendsto_integral_abs_isingPatternFreeEnergy_sub hM)
 
 /-- **The error of the variational value.** Let `f` and `g` satisfy the integrability conditions,
 and let `φ ≥ 0` be integrable over the type and the field. If the free energies of one pattern
@@ -275,8 +277,8 @@ theorem abs_randomPerceptronParisiValue_sub_le {g φ : Θ → ℝ → ℝ}
   obtain ⟨M, hM⟩ : ∃ M : ℕ → ℕ, Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α) :=
     ⟨fun N => ⌊α * N⌋₊,
       (tendsto_nat_floor_mul_div_atTop hα).comp (tendsto_natCast_atTop_atTop (R := ℝ))⟩
-  refine le_of_tendsto_of_tendsto ((hg.tendsto_integral_isingPatternFreeEnergy hα hM).sub
-    (hf.tendsto_integral_isingPatternFreeEnergy hα hM)).abs (hM.mul_const _) ?_
+  refine le_of_tendsto_of_tendsto ((hg.tendsto_integral_isingPatternFreeEnergy hM).sub
+    (hf.tendsto_integral_isingPatternFreeEnergy hM)).abs (hM.mul_const _) ?_
   filter_upwards [eventually_ne_atTop 0] with N hN
   have hmp (σ : Fin N → ℤˣ) := (MeasurePreserving.id ν).prod (measurePreserving_patternField hN σ)
   have hle := (integrable_and_integral_abs_isingPatternFreeEnergy_sub_le (M := M N)
@@ -294,20 +296,20 @@ theorem abs_randomPerceptronParisiValue_sub_le {g φ : Θ → ℝ → ℝ}
 /-- **The free energy per spin converges in probability** to the variational value under the
 integrability conditions. -/
 theorem tendsto_measureReal_isingPatternFreeEnergy_sub (hf : IsIntegrableActivation ν f)
-    (hα : 0 ≤ α) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) (hε : 0 < ε) :
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) (hε : 0 < ε) :
     Tendsto (fun N : ℕ => (Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N]).real
       {x | ε ≤ |(N : ℝ)⁻¹ * isingPatternFreeEnergy typedEnergy[N, f] x -
         randomPerceptronParisiValue ν f α|}) atTop (𝓝 0) :=
   tendsto_measureReal_le_abs_of_tendsto_integral_abs ((eventually_ne_atTop 0).mono fun N hN =>
     ((hf.integrable_isingPatternFreeEnergy hN (M N)).const_mul _).sub (integrable_const _))
-    (hf.tendsto_integral_abs_isingPatternFreeEnergy_sub hα hM) hε
+    (hf.tendsto_integral_abs_isingPatternFreeEnergy_sub hM) hε
 
 end IsIntegrableActivation
 
 /-- **The free energy per spin converges in mean square** to the variational value, if
 `exp |f θ (G)|` is integrable over the type and the field. -/
 theorem tendsto_integral_sq_isingPatternFreeEnergy_sub (hf : IsIntegrableActivation ν f)
-    (he : Integrable (fun z => Real.exp |uncurry f z|) (ν.prod (gaussianReal 0 1))) (hα : 0 ≤ α)
+    (he : Integrable (fun z => Real.exp |uncurry f z|) (ν.prod (gaussianReal 0 1)))
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, ((N : ℝ)⁻¹ * isingPatternFreeEnergy typedEnergy[N, f] x -
       randomPerceptronParisiValue ν f α) ^ 2
@@ -315,6 +317,6 @@ theorem tendsto_integral_sq_isingPatternFreeEnergy_sub (hf : IsIntegrableActivat
   tendsto_integral_sq_isingPatternFreeEnergy_sub_of_tendsto_integral
     (U := fun N => typedEnergy[N, f]) ((eventually_ne_atTop 0).mono fun N hN =>
       memLp_two_and_variance_typed_isingPatternFreeEnergy_le hf.measurable he hN (M N)) hM
-    (hf.tendsto_integral_isingPatternFreeEnergy hα hM)
+    (hf.tendsto_integral_isingPatternFreeEnergy hM)
 
 end SpinGlasses

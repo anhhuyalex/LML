@@ -5,16 +5,19 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyDerivative
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraint
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFormula
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternRecursion
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFreeEnergy
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternValue
 
 /-!
 # The overlap of two replicas and the derivative of the free energy in weak patterns
@@ -65,10 +68,9 @@ theorem integrable_integral_integral_typedGibbs {Θ : Type*} [MeasurableSpace Θ
     ‖κ z.1 z.2‖).bddAbove
   refine .of_bound (measurable_integral_count_tilted_dep _ hE _ fun σ =>
     measurable_integral_count_tilted _ hE _).aestronglyMeasurable C (ae_of_all _ fun x => ?_)
-  refine (norm_integral_le_of_norm_le_const (ae_of_all _ fun σ =>
-    (norm_integral_le_of_norm_le_const (ae_of_all _ fun σ' =>
-      hC ⟨(σ, σ'), rfl⟩)).trans_eq (by rw [probReal_univ, mul_one]))).trans_eq
-        (by rw [probReal_univ, mul_one])
+  refine (norm_integral_le_of_ae_norm_le (ae_of_all _ fun σ =>
+    (norm_integral_le_of_ae_norm_le (ae_of_all _ fun σ' =>
+      hC ⟨(σ, σ'), rfl⟩))))
 
 /-- A pointwise affine bound between functions of two replicas is a bound of the means. -/
 theorem integral_typedGibbs_le_add {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ}
@@ -139,33 +141,89 @@ private theorem abs_integral_sub_affine_integral_le {Ω : Type*} [MeasurableSpac
       integral_const_mul ε, integral_sub (integrable_const b) hJ]
     simp only [integral_const, probReal_univ, one_smul]
   rw [e, ← Real.norm_eq_abs]
-  exact (norm_integral_le_of_norm_le_const (ae_of_all _ h)).trans_eq
-    (by rw [probReal_univ, mul_one])
+  exact (norm_integral_le_of_ae_norm_le (ae_of_all _ h))
 
-/-- A mean over finitely many types can be interchanged with the mean over the patterns and the
-replicas. -/
-theorem integral_typedGibbs_integral_eq {T : Type*} [MeasurableSpace T] {ν : Measure T}
-    [IsProbabilityMeasure ν] {f : T → ℝ → ℝ} (hf : Measurable (uncurry f)) {Θ : Type*} [Finite Θ]
-    [MeasurableSpace Θ] [MeasurableSingletonClass Θ] (μ : Measure Θ) [IsFiniteMeasure μ]
-    (κ : Θ → (Fin N → ℤˣ) → (Fin N → ℤˣ) → ℝ) (M : ℕ) :
-    ∫ x, ∫ σ, ∫ σ', ∫ θ, κ θ σ σ' ∂μ ∂typedGibbs[N, f, x] ∂typedGibbs[N, f, x]
-        ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) =
-      ∫ θ, ∫ x, ∫ σ, ∫ σ', κ θ σ σ' ∂typedGibbs[N, f, x] ∂typedGibbs[N, f, x]
-        ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) ∂μ := by
-  have := Fintype.ofFinite Θ
-  simp only [integral_fintype (μ := μ) .of_finite,
-    integral_finsetSum _ fun _ _ => Integrable.of_finite, smul_eq_mul, integral_const_mul]
-  rw [integral_finsetSum _ fun θ _ =>
-    (integrable_integral_integral_typedGibbs hf (κ θ) M).const_mul (μ.real {θ})]
+/-- A mean over a parameter can be interchanged with the means over two points of a finite space. -/
+private theorem integral_integral_integral_swap {S T : Type*} [Finite S] [MeasurableSpace S]
+    [MeasurableSingletonClass S] [MeasurableSpace T] {μ : Measure T} (G : Measure S)
+    [IsFiniteMeasure G] {κ : T → S → S → ℝ} (h : ∀ σ σ', Integrable (fun t => κ t σ σ') μ) :
+    ∫ σ, ∫ σ', ∫ t, κ t σ σ' ∂μ ∂G ∂G = ∫ t, ∫ σ, ∫ σ', κ t σ σ' ∂G ∂G ∂μ := by
+  have := Fintype.ofFinite S
+  simp only [integral_fintype (μ := G) .of_finite, smul_eq_mul]
+  rw [integral_finsetSum _ fun σ _ => (integrable_finsetSum _ fun σ' _ =>
+    (h σ σ').const_mul _).const_mul _]
+  refine Finset.sum_congr rfl fun σ _ => ?_
+  rw [integral_const_mul, integral_finsetSum _ fun σ' _ => (h σ σ').const_mul _]
   simp only [integral_const_mul]
 
-variable {Θ : Type*} [Finite Θ] [MeasurableSpace Θ] [MeasurableSingletonClass Θ] {ν : Measure Θ}
-  [IsProbabilityMeasure ν] {f u K : Θ → ℝ → ℝ} {s : Θ → ℝ}
+/-- The mean over two points of a finite space is an integrable function of a parameter. -/
+private theorem integrable_integral_integral {S T : Type*} [Finite S] [MeasurableSpace S]
+    [MeasurableSingletonClass S] [MeasurableSpace T] {μ : Measure T} (G : Measure S)
+    [IsFiniteMeasure G] {κ : T → S → S → ℝ} (h : ∀ σ σ', Integrable (fun t => κ t σ σ') μ) :
+    Integrable (fun t => ∫ σ, ∫ σ', κ t σ σ' ∂G ∂G) μ := by
+  have := Fintype.ofFinite S
+  simp only [integral_fintype (μ := G) .of_finite, smul_eq_mul]
+  exact integrable_finsetSum _ fun σ _ => (integrable_finsetSum _ fun σ' _ =>
+    (h σ σ').const_mul _).const_mul _
+
+/-- The Gibbs average of a function of two replicas and of a parameter `t` is an integrable function
+of the pair of the patterns and the parameter. -/
+theorem integrable_uncurry_integral_integral_typedGibbs {Θ : Type*} [MeasurableSpace Θ]
+    {ν : Measure Θ} [IsProbabilityMeasure ν] {f : Θ → ℝ → ℝ} (hf : Measurable (uncurry f))
+    {T : Type*} [MeasurableSpace T] {μ : Measure T}
+    {κ : T → (Fin N → ℤˣ) → (Fin N → ℤˣ) → ℝ} (hκ : ∀ σ σ', Integrable (fun t => κ t σ σ') μ)
+    (M : ℕ) : Integrable (uncurry fun (x : Fin M → Θ × (Fin N → ℝ)) t =>
+      ∫ σ, ∫ σ', κ t σ σ' ∂typedGibbs[N, f, x] ∂typedGibbs[N, f, x])
+      ((Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]).prod μ) := by
+  -- the mean over the replicas is a finite sum of products
+  have h (τ τ' : Fin N → ℤˣ) : Integrable (fun x : Fin M → Θ × (Fin N → ℝ) =>
+      typedGibbs[N, f, x].real {τ} * typedGibbs[N, f, x].real {τ'})
+      (Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) := by
+    refine (integrable_integral_integral_typedGibbs (ν := ν) hf
+      (fun σ σ' => ({τ} : Set (Fin N → ℤˣ)).indicator 1 σ *
+        ({τ'} : Set (Fin N → ℤˣ)).indicator 1 σ') M).congr (ae_of_all _ fun x => ?_)
+    simp only [integral_const_mul, integral_mul_const]
+    rw [integral_indicator_one (measurableSet_singleton _),
+      integral_indicator_one (measurableSet_singleton _)]
+  refine (integrable_finsetSum Finset.univ fun τ _ => integrable_finsetSum Finset.univ fun τ' _ =>
+    (h τ τ').mul_prod (hκ τ τ')).congr (ae_of_all _ fun z => ?_)
+  simp only [uncurry, integral_fintype (μ := typedGibbs[N, f, z.1]) .of_finite, smul_eq_mul,
+    Finset.mul_sum, mul_assoc]
+
+/-- A mean over a parameter can be interchanged with the mean over the patterns and the replicas. -/
+theorem integral_typedGibbs_integral_eq {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ}
+    [IsProbabilityMeasure ν] {f : Θ → ℝ → ℝ} (hf : Measurable (uncurry f)) {T : Type*}
+    [MeasurableSpace T] (μ : Measure T) [SFinite μ] {κ : T → (Fin N → ℤˣ) → (Fin N → ℤˣ) → ℝ}
+    (hκ : ∀ σ σ', Integrable (fun t => κ t σ σ') μ) (M : ℕ) :
+    ∫ x, ∫ σ, ∫ σ', ∫ t, κ t σ σ' ∂μ ∂typedGibbs[N, f, x] ∂typedGibbs[N, f, x]
+        ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) =
+      ∫ t, ∫ x, ∫ σ, ∫ σ', κ t σ σ' ∂typedGibbs[N, f, x] ∂typedGibbs[N, f, x]
+        ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) ∂μ := by
+  simp only [fun x : Fin M → Θ × (Fin N → ℝ) =>
+    integral_integral_integral_swap typedGibbs[N, f, x] hκ]
+  exact integral_integral_swap (integrable_uncurry_integral_integral_typedGibbs hf hκ M)
+
+variable {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ} [IsProbabilityMeasure ν]
+  {f u K : Θ → ℝ → ℝ} {s : Θ → ℝ}
+
+/-- The overlap function at a fixed overlap is an integrable function of the type, also after a
+multiplication by a bounded function. -/
+theorem integrable_mul_overlapFunction (hu : Measurable (uncurry u)) (hB : ∀ θ x, |u θ x| ≤ B)
+    (hK : ∀ θ, ∀ r ∈ Icc (-1 : ℝ) 1,
+      ∫ z : ℝ × ℝ, u θ z.1 * u θ (r * z.1 + √(1 - r ^ 2) * z.2)
+        ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = K θ r)
+    (hsm : Measurable s) (hs : ∀ θ, |s θ| ≤ 1) {r : ℝ} (hr : r ∈ Icc (-1 : ℝ) 1) :
+    Integrable (fun θ => s θ * K θ r) ν :=
+  .of_bound (hsm.mul (measurable_overlapFunction hu hK measurable_id measurable_const
+    fun _ => hr)).aestronglyMeasurable (B ^ 2) (ae_of_all _ fun θ => by
+      rw [Real.norm_eq_abs, abs_mul]
+      exact (mul_le_of_le_one_left (abs_nonneg _) (hs θ)).trans
+        (abs_overlapFunction_le (hB θ) (hK θ) hr))
 
 /-- The mean of a weak function of the field of a fresh pattern with a random type. -/
 theorem abs_integral_integral_tilted_weak_typedEnergy_sub_le (hN : N ≠ 0)
-    (hf : ∀ θ, Measurable (f θ)) (hfu : ∀ θ, f θ = 0 ∨ u θ = 0) (hu : ∀ θ, Measurable (u θ))
-    (hB : ∀ θ x, |u θ x| ≤ B) (hs : ∀ θ, |s θ| ≤ 1)
+    (hf : Measurable (uncurry f)) (hfu : ∀ θ, f θ = 0 ∨ u θ = 0) (hu : Measurable (uncurry u))
+    (hB : ∀ θ x, |u θ x| ≤ B) (hsm : Measurable s) (hs : ∀ θ, |s θ| ≤ 1)
     (hK : ∀ θ, ∀ r ∈ Icc (-1 : ℝ) 1,
       ∫ z : ℝ × ℝ, u θ z.1 * u θ (r * z.1 + √(1 - r ^ 2) * z.2)
         ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = K θ r)
@@ -180,38 +238,43 @@ theorem abs_integral_integral_tilted_weak_typedEnergy_sub_le (hN : N ≠ 0)
       f θ patternField[N, σ, y] + ε * u θ patternField[N, σ, y])‖ ≤ B := by
     have := isProbabilityMeasure_tilted (μ := G) (f := fun σ : Fin N → ℤˣ =>
       f θ patternField[N, σ, y] + ε * u θ patternField[N, σ, y]) .of_finite
-    simpa using norm_integral_le_of_norm_le_const (μ := G.tilted fun σ : Fin N → ℤˣ =>
-      f θ patternField[N, σ, y] + ε * u θ patternField[N, σ, y])
-      (f := fun σ => s θ * u θ patternField[N, σ, y]) (C := B) (ae_of_all _ fun σ => by
-        rw [Real.norm_eq_abs, abs_mul]
-        exact (mul_le_of_le_one_left (abs_nonneg _) (hs θ)).trans (hB θ _))
+    exact abs_integral_le_of_forall_abs_le _ fun σ => (abs_mul _ _).trans_le
+      ((mul_le_of_le_one_left (abs_nonneg _) (hs θ)).trans (hB θ _))
   have hm : Measurable fun z : Θ × (Fin N → ℝ) =>
       ∫ σ, s z.1 * u z.1 patternField[N, σ, z.2] ∂(G.tilted fun σ =>
         f z.1 patternField[N, σ, z.2] + ε * u z.1 patternField[N, σ, z.2]) :=
     measurable_integral_tilted_dep
       (measurable_from_prod_countable_left fun σ => measurable_typedEnergy
         (f := fun θ x => f θ x + ε * u θ x)
-        (measurable_from_prod_countable_right fun θ => (hf θ).add ((hu θ).const_mul ε)) σ)
+        (hf.add (hu.const_mul ε)) σ)
       (measurable_from_prod_countable_left fun σ => measurable_typedEnergy
         (f := fun θ x => s θ * u θ x)
-        (measurable_from_prod_countable_right fun θ => (hu θ).const_mul (s θ)) σ)
+        ((hsm.comp measurable_fst).mul hu) σ)
+  have hKi (σ σ' : Fin N → ℤˣ) : Integrable (fun θ => s θ * K θ overlap[N, σ, σ']) ν :=
+    integrable_mul_overlapFunction hu hB hK hsm hs (overlap_mem_Icc σ σ')
   have hswap : ∫ σ, ∫ σ', ∫ θ, s θ * K θ overlap[N, σ, σ'] ∂ν ∂G ∂G =
       ∫ θ, s θ * ∫ σ, ∫ σ', K θ overlap[N, σ, σ'] ∂G ∂G ∂ν := by
     simp only [← integral_const_mul]
-    refine Eq.trans (integral_congr_ae (ae_of_all _ fun σ => ?_)) (integral_integral_swap (μ := G)
-      (f := fun (σ : Fin N → ℤˣ) θ => ∫ σ', s θ * K θ overlap[N, σ, σ'] ∂G) (ν := ν)
-      .of_finite)
-    exact integral_integral_swap (μ := G) (ν := ν)
-      (f := fun (σ' : Fin N → ℤˣ) θ => s θ * K θ overlap[N, σ, σ']) .of_finite
-  rw [integral_prod _ (Integrable.of_bound (μ := typedPatternLaw[ν, N]) hm.aestronglyMeasurable B
-      (ae_of_all _ fun z => hb _ _)), hswap, ← integral_sub .of_finite .of_finite,
-    ← integral_const_mul]
-  rw [← integral_add .of_finite .of_finite, ← integral_sub .of_finite .of_finite,
-    ← Real.norm_eq_abs]
-  refine (norm_integral_le_of_norm_le_const (μ := ν) (C := B ^ 3 * ε ^ 2) (ae_of_all _ fun θ =>
-    ?_)).trans_eq (by rw [probReal_univ, mul_one])
-  have h := abs_integral_integral_tilted_weak_patternField_sub_le hN (hfu θ) (hu θ) (hB θ) (hK θ) G
-    ε
+    exact integral_integral_integral_swap G hKi
+  have hmi := Integrable.of_bound (μ := typedPatternLaw[ν, N]) hm.aestronglyMeasurable B
+    (ae_of_all _ fun z => hb _ _)
+  have hsi {g : Θ → ℝ} (hg : Integrable g ν) : Integrable (fun θ => s θ * g θ) ν :=
+    hg.bdd_mul (c := 1) hsm.aestronglyMeasurable (ae_of_all _ hs)
+  have h1 : Integrable (fun θ => s θ * ∫ y, u θ y ∂gaussianReal 0 1) ν :=
+    hsi (by simpa only [pow_one] using integrable_integral_pow hu hB 1)
+  have h2 := hsi (integrable_integral_pow (ν := ν) hu hB 2)
+  have h3 : Integrable (fun θ => s θ * ∫ σ, ∫ σ', K θ overlap[N, σ, σ'] ∂G ∂G) ν := by
+    simpa only [integral_const_mul] using integrable_integral_integral G hKi
+  have h4 : Integrable (fun θ => ε * (s θ * (∫ y, u θ y ^ 2 ∂gaussianReal 0 1) -
+      s θ * ∫ σ, ∫ σ', K θ overlap[N, σ, σ'] ∂G ∂G)) ν := (h2.sub h3).const_mul ε
+  have h5 : Integrable (fun θ => s θ * (∫ y, u θ y ∂gaussianReal 0 1) +
+      ε * (s θ * (∫ y, u θ y ^ 2 ∂gaussianReal 0 1) -
+        s θ * ∫ σ, ∫ σ', K θ overlap[N, σ, σ'] ∂G ∂G)) ν := h1.add h4
+  rw [integral_prod _ hmi, hswap, ← integral_sub h2 h3, ← integral_const_mul]
+  rw [← integral_add h1 h4, ← integral_sub hmi.integral_prod_left h5]
+  refine abs_integral_le_of_forall_abs_le _ fun θ => ?_
+  have h := abs_integral_integral_tilted_weak_patternField_sub_le hN (hfu θ) hu.of_uncurry_left
+    (hB θ) (hK θ) G ε
   have h' := (abs_mul (s θ) _).trans_le ((mul_le_of_le_one_left (abs_nonneg _) (hs θ)).trans h)
   refine (congrArg abs ?_).trans_le h'
   simp only [integral_const_mul]
@@ -220,8 +283,8 @@ theorem abs_integral_integral_tilted_weak_typedEnergy_sub_le (hN : N ≠ 0)
 /-- **The mean of a weak function of the field of a fresh pattern** under the Gibbs measure of `M`
 patterns with random types. -/
 theorem abs_integral_integral_integral_tilted_weak_sub_le (hN : N ≠ 0)
-    (hf : ∀ θ, Measurable (f θ)) (hfu : ∀ θ, f θ = 0 ∨ u θ = 0) (hu : ∀ θ, Measurable (u θ))
-    (hB : ∀ θ x, |u θ x| ≤ B) (hs : ∀ θ, |s θ| ≤ 1)
+    (hf : Measurable (uncurry f)) (hfu : ∀ θ, f θ = 0 ∨ u θ = 0) (hu : Measurable (uncurry u))
+    (hB : ∀ θ x, |u θ x| ≤ B) (hsm : Measurable s) (hs : ∀ θ, |s θ| ≤ 1)
     (hK : ∀ θ, ∀ r ∈ Icc (-1 : ℝ) 1,
       ∫ z : ℝ × ℝ, u θ z.1 * u θ (r * z.1 + √(1 - r ^ 2) * z.2)
         ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = K θ r) (M : ℕ) (ε : ℝ) :
@@ -236,9 +299,9 @@ theorem abs_integral_integral_integral_tilted_weak_sub_le (hN : N ≠ 0)
             ∂typedGibbs[N, fun θ x => f θ x + ε * u θ x, x]
             ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N])))| ≤ B ^ 3 * ε ^ 2 := by
   have hh := measurable_typedEnergy (f := fun θ x => f θ x + ε * u θ x)
-    (measurable_from_prod_countable_right fun θ => (hf θ).add ((hu θ).const_mul ε)) (N := N)
+    (hf.add (hu.const_mul ε)) (N := N)
   have hv := measurable_typedEnergy (f := fun θ x => s θ * u θ x)
-    (measurable_from_prod_countable_right fun θ => (hu θ).const_mul (s θ)) (N := N)
+    ((hsm.comp measurable_fst).mul hu) (N := N)
   have hE (σ : Fin N → ℤˣ) : Measurable fun x : Fin M → Θ × (Fin N → ℝ) =>
       ∑ a, typedEnergy[N, fun θ x => f θ x + ε * u θ x] σ (x a) :=
     Finset.measurable_fun_sum _ fun a _ => (hh σ).comp (measurable_pi_apply a)
@@ -255,19 +318,17 @@ theorem abs_integral_integral_integral_tilted_weak_sub_le (hN : N ≠ 0)
       (Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) := by
     refine .of_bound hm.stronglyMeasurable.integral_prod_right'.aestronglyMeasurable B
       (ae_of_all _ fun x => ?_)
-    refine (norm_integral_le_of_norm_le_const (C := B) (ae_of_all _ fun y => ?_)).trans_eq
-      (by rw [probReal_univ, mul_one])
+    refine (norm_integral_le_of_ae_norm_le (C := B) (ae_of_all _ fun y => ?_))
     have := isProbabilityMeasure_tilted (μ := typedGibbs[N, fun θ x => f θ x + ε * u θ x, x])
       (f := fun σ => typedEnergy[N, fun θ x => f θ x + ε * u θ x] σ y) .of_finite
-    refine (norm_integral_le_of_norm_le_const (C := B) (ae_of_all _ fun σ => ?_)).trans_eq
-      (by rw [probReal_univ, mul_one])
+    refine (norm_integral_le_of_ae_norm_le (C := B) (ae_of_all _ fun σ => ?_))
     rw [Real.norm_eq_abs, abs_mul]
     exact (mul_le_of_le_one_left (abs_nonneg _) (hs _)).trans (hB _ _)
   exact abs_integral_sub_affine_integral_le hi (integrable_integral_integral_typedGibbs
-    (f := fun θ x => f θ x + ε * u θ x) (measurable_from_prod_countable_right fun θ =>
-      (hf θ).add ((hu θ).const_mul ε)) (fun σ σ' => ∫ θ, s θ * K θ overlap[N, σ, σ'] ∂ν) M)
+    (f := fun θ x => f θ x + ε * u θ x) (hf.add (hu.const_mul ε))
+    (fun σ σ' => ∫ θ, s θ * K θ overlap[N, σ, σ'] ∂ν) M)
         _ _ _ fun x =>
-    abs_integral_integral_tilted_weak_typedEnergy_sub_le hN hf hfu hu hB hs hK _ ε
+    abs_integral_integral_tilted_weak_typedEnergy_sub_le hN hf hfu hu hB hsm hs hK _ ε
 
 /-- The mean free energy as the mean of `log ∑ exp`. -/
 theorem integral_isingPatternFreeEnergy_eq_add {X : Type*} [MeasurableSpace X] {μ : Measure X}
@@ -284,51 +345,53 @@ theorem integral_isingPatternFreeEnergy_eq_add {X : Type*} [MeasurableSpace X] {
     fun a _ => integrable_comp_eval (μ := fun _ : Fin M => μ) (i := a) (hU σ)), integral_const,
     probReal_univ, one_smul]
 
-/-- The energy of a pattern with finitely many types is integrable for linear growth. -/
-theorem integrable_typedEnergy_of_finite (hN : N ≠ 0) (hf : ∀ θ, f θ ∈ measurableLinearGrowth)
-    (σ : Fin N → ℤˣ) : Integrable (typedEnergy[N, f] σ) typedPatternLaw[ν, N] :=
+/-- The energy of a pattern is integrable, if `f θ (G)` is integrable over the pair `(θ, G)`. -/
+theorem integrable_typedEnergy (hN : N ≠ 0)
+    (hf : Integrable (uncurry f) (ν.prod (gaussianReal 0 1))) (σ : Fin N → ℤˣ) :
+    Integrable (typedEnergy[N, f] σ) typedPatternLaw[ν, N] :=
   ((MeasurePreserving.id ν).prod (measurePreserving_patternField hN
-    σ)).integrable_comp_of_integrable (IsIntegrableActivation.of_finite hf).integrable
+    σ)).integrable_comp_of_integrable hf
 
 /-- **The mean free energy is convex** in the coefficient `t` of a direction `v` for the activation
-functions, for finitely many types and linear growth. -/
+functions, if `f θ (G)` and `v θ (G)` are integrable over the pair `(θ, G)`. -/
 theorem convexOn_integral_isingPatternFreeEnergy_add_mul (hN : N ≠ 0) {v : Θ → ℝ → ℝ}
-    (hf : ∀ θ, f θ ∈ measurableLinearGrowth) (hv : ∀ θ, v θ ∈ measurableLinearGrowth) (M : ℕ) :
+    (hf : Integrable (uncurry f) (ν.prod (gaussianReal 0 1)))
+    (hv : Integrable (uncurry v) (ν.prod (gaussianReal 0 1))) (M : ℕ) :
     ConvexOn ℝ univ fun t => ∫ x, isingPatternFreeEnergy typedEnergy[N, fun θ x =>
       f θ x + t * v θ x] x ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) := by
-  have h1 := integrable_typedEnergy_of_finite (ν := ν) hN hf
-  have h2 := integrable_typedEnergy_of_finite (ν := ν) hN hv
+  have h1 := integrable_typedEnergy (ν := ν) hN hf
+  have h2 := integrable_typedEnergy (ν := ν) hN hv
   simp only [fun t => integral_isingPatternFreeEnergy_eq_add (μ := typedPatternLaw[ν, N])
     (U := typedEnergy[N, fun θ x => f θ x + t * v θ x])
     (fun σ => (h1 σ).add ((h2 σ).const_mul t)) M]
   exact (convexOn_const _ convex_univ).add (convexOn_integral_log_sum_exp_iid h1 h2 M)
 
 /-- **The derivative of the mean free energy** in a bounded direction `v` for the activation
-functions, for finitely many types and linear growth. -/
+functions, if `f θ (G)` is integrable over the pair `(θ, G)`. -/
 theorem hasDerivAt_integral_isingPatternFreeEnergy_add_mul (hN : N ≠ 0) {v : Θ → ℝ → ℝ}
-    (hf : ∀ θ, f θ ∈ measurableLinearGrowth) (hv : ∀ θ, Measurable (v θ))
-    (hB : ∀ θ x, |v θ x| ≤ B) (M : ℕ) :
+    (hfm : Measurable (uncurry f)) (hf : Integrable (uncurry f) (ν.prod (gaussianReal 0 1)))
+    (hv : Measurable (uncurry v)) (hB : ∀ θ x, |v θ x| ≤ B) (M : ℕ) :
     HasDerivAt (fun t => ∫ x, isingPatternFreeEnergy typedEnergy[N, fun θ x => f θ x + t * v θ x] x
         ∂(Measure.pi fun _ : Fin (M + 1) => typedPatternLaw[ν, N]))
       ((M + 1 : ℝ) * ∫ x, ∫ y, ∫ σ, typedEnergy[N, v] σ y
         ∂(typedGibbs[N, f, x].tilted fun σ => typedEnergy[N, f] σ y)
           ∂typedPatternLaw[ν, N] ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N])) 0 := by
-  have h1 := integrable_typedEnergy_of_finite (ν := ν) hN hf
-  have h2 := integrable_typedEnergy_of_finite (ν := ν) hN (f := v) fun θ =>
-    ⟨hv θ, isBigO_one_add_abs_of_forall_abs_le (hB θ)⟩
+  have h1 := integrable_typedEnergy (ν := ν) hN hf
+  have h2 := integrable_typedEnergy (ν := ν) hN (f := v)
+    (.of_bound hv.aestronglyMeasurable B (ae_of_all _ fun _ => hB _ _))
   simp only [fun t => integral_isingPatternFreeEnergy_eq_add (μ := typedPatternLaw[ν, N])
     (U := typedEnergy[N, fun θ x => f θ x + t * v θ x])
     (fun σ => (h1 σ).add ((h2 σ).const_mul t)) (M + 1)]
-  exact (hasDerivAt_integral_log_sum_exp_iid (measurable_typedEnergy (f := f)
-    (measurable_from_prod_countable_right fun θ => (hf θ).1)) h1 (measurable_typedEnergy (f := v)
-      (measurable_from_prod_countable_right hv)) (fun _ _ => hB _ _) M).const_add _
+  exact (hasDerivAt_integral_log_sum_exp_iid (measurable_typedEnergy hfm) h1
+    (measurable_typedEnergy hv) (fun _ _ => hB _ _) M).const_add _
 
 /-- **The derivative of the mean free energy in the strength of the weak patterns.** The derivative
 at `t = 0` for `M + 1` patterns is `(M + 1) D`, where `D` is given up to `B³ ε²` by the mean of a
 function of the overlap of two replicas for `M` patterns. -/
 theorem exists_hasDerivAt_integral_isingPatternFreeEnergy_weak (hN : N ≠ 0)
-    (hf : ∀ θ, f θ ∈ measurableLinearGrowth) (hfu : ∀ θ, f θ = 0 ∨ u θ = 0)
-    (hu : ∀ θ, Measurable (u θ)) (hB : ∀ θ x, |u θ x| ≤ B) (hs : ∀ θ, |s θ| ≤ 1)
+    (hfm : Measurable (uncurry f)) (hf : Integrable (uncurry f) (ν.prod (gaussianReal 0 1)))
+    (hfu : ∀ θ, f θ = 0 ∨ u θ = 0) (hu : Measurable (uncurry u)) (hB : ∀ θ x, |u θ x| ≤ B)
+    (hsm : Measurable s) (hs : ∀ θ, |s θ| ≤ 1)
     (hK : ∀ θ, ∀ r ∈ Icc (-1 : ℝ) 1,
       ∫ z : ℝ × ℝ, u θ z.1 * u θ (r * z.1 + √(1 - r ^ 2) * z.2)
         ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = K θ r) (M : ℕ) (ε : ℝ) :
@@ -342,10 +405,11 @@ theorem exists_hasDerivAt_integral_isingPatternFreeEnergy_weak (hN : N ≠ 0)
             ∂typedGibbs[N, fun θ x => f θ x + ε * u θ x, x]
             ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N])))| ≤ B ^ 3 * ε ^ 2 :=
   ⟨_, hasDerivAt_integral_isingPatternFreeEnergy_add_mul hN (f := fun θ x => f θ x + ε * u θ x)
-    (v := fun θ x => s θ * u θ x) (B := B) (fun θ => add_mem (hf θ) (Submodule.smul_mem _ ε
-      (mem_measurableLinearGrowth.2 ⟨hu θ, isBigO_one_add_abs_of_forall_abs_le (hB θ)⟩)))
-    (fun θ => (hu θ).const_mul (s θ)) (fun θ x => (abs_mul _ _).trans_le
+    (v := fun θ x => s θ * u θ x) (B := B) (hfm.add (hu.const_mul ε))
+    (hf.add ((Integrable.of_bound hu.aestronglyMeasurable B
+      (ae_of_all _ fun _ => hB _ _)).const_mul ε))
+    ((hsm.comp measurable_fst).mul hu) (fun θ x => (abs_mul _ _).trans_le
       ((mul_le_of_le_one_left (abs_nonneg _) (hs θ)).trans (hB θ x))) M,
-    abs_integral_integral_integral_tilted_weak_sub_le hN (fun θ => (hf θ).1) hfu hu hB hs hK M ε⟩
+    abs_integral_integral_integral_tilted_weak_sub_le hN hfm hfu hu hB hsm hs hK M ε⟩
 
 end SpinGlasses
