@@ -2855,3 +2855,20 @@ $w(A) = \prod_{i \in A} p_i \prod_{i \notin A} (1 - p_i) \, Q^{k(A)}$ (Fortuin a
   leaves those with the first vertex at the origin.
 \end{proof}
 
+\begin{theorem}[Differential transcendence through $F = X e^{\Phi(F)}$]
+  \label{thm:inversion_transcendence}
+  \lean{PowerSeries.algebraicIndependent_iterate_derivative_of_eq_X_mul_exp, PowerSeries.algebraicIndependent_iterate_derivative_rescale}
+  \leanok
+  Let $L$ be a field of characteristic zero and $F, \Phi \in L[[X]]$ with $\Phi(0) = 0$ and
+  $F = X \exp(\Phi(F))$. If $F, F', \dots, F^{(r-1)}$ are algebraically independent over $L[X]$ for
+  every $r$, then the same holds for $\Phi$. The property is preserved by $F(X) \mapsto F(cX)$ for
+  $c \ne 0$ (J. F. Ritt, \emph{Differential Algebra}, 1950, for the closure properties of
+  differentially algebraic functions).
+\end{theorem}
+\begin{proof}\leanok
+  If the derivatives of $\Phi$ are dependent, then all of them are algebraic over finitely many. The
+  derivatives of $F$, $e^{\Phi(F)}$, $(1 - F \Phi'(F))^{-1}$ and these $\Phi^{(j)}(F)$ are then
+  algebraic over the algebra that they generate, so this algebra contains a transcendence basis for
+  all derivatives of $F$.
+\end{proof}
+

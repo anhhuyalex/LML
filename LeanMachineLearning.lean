@@ -1970,6 +1970,7 @@ public import LeanMachineLearning.ForMathlib.RingTheory.AlgebraicIndependent.Der
 public import LeanMachineLearning.ForMathlib.RingTheory.AlgebraicIndependent.Triangular
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.DifferentialTranscendence
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.FilteredLogDeriv
+public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.InversionTranscendence
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.SubstTranscendence
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.Transpose
 public import LeanMachineLearning.ForMathlib.Statistics.LassoAMPFixedPoint
