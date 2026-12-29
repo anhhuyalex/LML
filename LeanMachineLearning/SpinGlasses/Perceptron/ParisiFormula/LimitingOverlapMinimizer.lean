@@ -157,17 +157,6 @@ variable [MeasurableSpace Θ] {ν : Measure Θ} [IsProbabilityMeasure ν]
 
 /-! ### Tight increments -/
 
-/-- A bounded change of the natural number `m i` does not change the limit of `m i / d i` if
-`d i → ∞`. -/
-private theorem tendsto_natCast_div_of_le_add {ι : Type*} {l : Filter ι} {m m' : ι → ℕ} {d : ι → ℝ}
-    {a : ℝ} {R : ℕ} (hd : Tendsto d l atTop) (hm : Tendsto (fun i => (m i : ℝ) / d i) l (𝓝 a))
-    (h : ∀ i, m' i ≤ m i + R) (h' : ∀ i, m i ≤ m' i + R) :
-    Tendsto (fun i => (m' i : ℝ) / d i) l (𝓝 a) := by
-  refine hm.div_of_abs_sub_le hd (R := R) fun i => ?_
-  have h1 : (m' i : ℝ) ≤ m i + R := by exact_mod_cast h i
-  have h2 : (m i : ℝ) ≤ m' i + R := by exact_mod_cast h' i
-  exact abs_le.2 ⟨by linarith, by linarith⟩
-
 /-- **The increments at a nearby number of patterns bound the functional.** Consider perturbed
 perceptrons with `N i → ∞` spins, `M i` patterns, `M i / N i → α`, and given types of the patterns
 with converging proportions. Let `|m i - M i| ≤ R`, and let `C` be a closed set of laws such that

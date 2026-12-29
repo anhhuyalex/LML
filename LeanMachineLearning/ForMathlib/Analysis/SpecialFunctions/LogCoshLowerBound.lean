@@ -10,20 +10,23 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 
 /-!
-# Lower bounds for the hyperbolic tangent and for `log cosh`
+# Bounds near zero for the hyperbolic tangent and for `log cosh`
 
 The first terms of the Taylor series at `0` are lower bounds: `x - x³ / 3 ≤ tanh x` for `x ≥ 0`, and
-`x² / 2 - x⁴ / 12 ≤ log cosh x` for every `x`.
+`x² / 2 - x⁴ / 12 ≤ log cosh x` for every `x`. The upper bound `log cosh x ≤ x² / 2` gives the limit
+of `|t|⁻¹ log cosh (t y)` as `t → 0`.
 
 ## Main results
 
 * `Real.sub_pow_three_div_three_le_tanh`: the bound of the hyperbolic tangent.
 * `Real.sq_half_sub_pow_four_le_log_cosh`: the bound of `log cosh`.
+* `Real.abs_inv_abs_mul_log_cosh_mul_le_abs`, `Real.tendsto_inv_abs_mul_log_cosh_mul_nhds_zero`: the
+  functions `|t|⁻¹ log cosh (t y)` are bounded by `|y|` and tend to `0` as `t → 0`.
 -/
 
 @[expose] public section
 
-open Set
+open Filter Set Topology
 
 namespace Real
 
@@ -58,5 +61,27 @@ theorem sq_half_sub_pow_four_le_log_cosh (x : ℝ) :
   have := hm self_mem_Ici (mem_Ici.2 (abs_nonneg x)) (abs_nonneg x)
   simp only [cosh_zero, log_one, cosh_abs, sq_abs, (show Even 4 by decide).pow_abs] at this
   linarith
+
+/-- The functions `|t|⁻¹ log cosh (t y)` are bounded by `|y|`, for every `t`. -/
+theorem abs_inv_abs_mul_log_cosh_mul_le_abs (t y : ℝ) :
+    |(|t|⁻¹ * log (cosh (t * y)))| ≤ |y| := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · simp
+  rw [abs_mul, abs_inv, abs_abs]
+  rw [inv_mul_le_iff₀ (abs_pos.2 ht), ← abs_mul]
+  exact abs_log_cosh_le_abs _
+
+/-- The functions `|t|⁻¹ log cosh (t y)` tend to `0` as `t → 0`. -/
+theorem tendsto_inv_abs_mul_log_cosh_mul_nhds_zero (y : ℝ) :
+    Tendsto (fun t : ℝ => |t|⁻¹ * log (cosh (t * y))) (𝓝 0) (𝓝 0) := by
+  refine squeeze_zero (g := fun t => |t| * (y ^ 2 / 2)) (fun t => mul_nonneg
+    (inv_nonneg.2 (abs_nonneg t)) (log_cosh_nonneg _)) (fun t => ?_)
+    ((continuous_abs.mul continuous_const).tendsto' 0 0 (by simp))
+  rcases eq_or_ne t 0 with rfl | ht
+  · simp
+  rw [inv_mul_le_iff₀ (abs_pos.2 ht), log_le_iff_le_exp (cosh_pos _)]
+  refine (cosh_le_exp_half_sq _).trans_eq (congrArg exp ?_)
+  rw [← mul_assoc, abs_mul_abs_self]
+  ring
 
 end Real

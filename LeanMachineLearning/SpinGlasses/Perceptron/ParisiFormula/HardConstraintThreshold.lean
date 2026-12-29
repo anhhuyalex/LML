@@ -9,6 +9,7 @@ import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightFreeEnergy
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.HazardLipschitz
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraintCapacity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.TruncatedLogConvergence
 import Mathlib.Analysis.Complex.ExponentialBounds
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightVariationalValue
@@ -81,19 +82,6 @@ theorem tendsto_integral_abs_log_max_ncard_sub (hC : MeasurableSet C) (hCτ : Ic
   simpa only [ncard_patternField_mem_div_eq_integral] using
     tendsto_integral_abs_log_max_weight_sub h1 h2 h3 hκ0 hκ hM
 
-/-- The effect of the truncation level on the logarithm of a number. -/
-private theorem abs_log_max_exp_sub_le {b b' p : ℝ} (hb : b' ≤ b) :
-    |Real.log (max (Real.exp b) p) - Real.log (max (Real.exp b') p)| ≤ b - b' := by
-  have h0 (b : ℝ) : 0 < max (Real.exp b) p := lt_max_of_lt_left (Real.exp_pos b)
-  rw [abs_of_nonneg (sub_nonneg.2 (Real.log_le_log (h0 b')
-    (max_le_max_right p (Real.exp_le_exp.2 hb)))), sub_le_iff_le_add, ← Real.log_exp (b - b'),
-    ← Real.log_mul (Real.exp_pos _).ne' (h0 b').ne']
-  refine Real.log_le_log (h0 b) (max_le ?_ ?_)
-  · rw [← sub_add_cancel b b', Real.exp_add, add_sub_cancel_right]
-    exact mul_le_mul_of_nonneg_left (le_max_left _ _) (Real.exp_pos _).le
-  · exact (le_max_right _ _).trans (le_mul_of_one_le_left (h0 b').le
-      (Real.one_le_exp (sub_nonneg.2 hb)))
-
 /-- The logarithm of a number of configurations, with `log 0 = 0`, is a truncated logarithm of the
 fraction of the configurations. -/
 private theorem log_natCast_eq_add_log_max (n N : ℕ) :
@@ -137,7 +125,7 @@ private theorem abs_inv_mul_log_natCast_sub_le {N : ℕ} (hN : N ≠ 0) {P : ERe
   rw [log_natCast_eq_add_log_max n N]
   generalize (n : ℝ) / 2 ^ N = p
   have h2 := abs_le.1 (abs_toReal_max_sub_le hP hκ)
-  have h3 := mul_le_mul_of_nonneg_left (abs_log_max_exp_sub_le (p := p)
+  have h3 := mul_le_mul_of_nonneg_left (Real.abs_log_max_exp_sub_le (p := p)
     (neg_le_neg (mul_le_mul_of_nonneg_right hκ hN'.le))) (inv_nonneg.2 hN'.le)
   rw [show (N : ℝ)⁻¹ * (-(κ * N) - -(Real.log 2 * N)) = Real.log 2 - κ by field_simp; ring,
     ← abs_of_pos (inv_pos.2 hN'), ← abs_mul, mul_sub] at h3

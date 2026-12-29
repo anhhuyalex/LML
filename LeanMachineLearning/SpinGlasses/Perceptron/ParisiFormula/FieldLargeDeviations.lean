@@ -179,12 +179,9 @@ theorem isExponentiallyTight_patternFieldEmpiricalLaw {M : ℕ → ℕ} [∀ N, 
 /-- If `M N / N` has a positive limit, then the inverse speed `1 / M N` tends to `0`. -/
 private theorem tendsto_inv_of_tendsto_div_natCast {M : ℕ → ℕ} (hα : 0 < α)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
-    Tendsto (fun N => (M N : ℝ≥0)⁻¹) atTop (𝓝 0) := by
-  have hMtop : Tendsto (fun N => (M N : ℝ)) atTop atTop := by
-    refine (hM.pos_mul_atTop hα tendsto_natCast_atTop_atTop).congr' ?_
-    filter_upwards [eventually_ne_atTop 0] with N hN using by field_simp
-  exact tendsto_inv_atTop_zero.comp
-    (tendsto_natCast_atTop_iff.2 (tendsto_natCast_atTop_iff.1 hMtop))
+    Tendsto (fun N => (M N : ℝ≥0)⁻¹) atTop (𝓝 0) :=
+  tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_iff.2
+    (tendsto_natCast_atTop_iff.1 (tendsto_natCast_atTop_atTop.num hα hM)))
 
 /-- The scaled logarithmic moment of `∫ g dν` under the law of the empirical distribution of the
 fields converges to `𝒫(g) / α`, if the free energy per spin converges to `𝒫(g)`. -/

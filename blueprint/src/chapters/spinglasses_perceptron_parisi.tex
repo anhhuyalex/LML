@@ -7035,15 +7035,16 @@ Corollary~\ref{cor:pp:no-solution} reduces a bound of the capacity to one inequa
   \lean{SpinGlasses.log_two_le_integral_log_two_mul_cosh_sub,
         SpinGlasses.measureReal_gaussianReal_add_mul_mem_eq_zero_iff,
         SpinGlasses.integral_exp_indicator_compl_neg_comp,
-        SpinGlasses.tendsto_integral_log_exp_neg_add,
+        MeasureTheory.tendsto_integral_log_exp_neg_add,
         SpinGlasses.exists_perceptronRSFunctional_indicator_neg,
+        SpinGlasses.pos_of_hard_replicaSymmetric_value_neg,
         SpinGlasses.exists_forall_measureReal_exists_patternField_mem_le_of_hard,
         SpinGlasses.exists_forall_measureReal_exists_patternField_mem_le_of_hard_of_moments,
         SpinGlasses.exists_forall_measureReal_exists_le_patternField_le_of_moments}
   \leanok
   \uses{cor:pp:no-solution}
 \litsource{No source found for this form; compare Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.7, (18)}
-Let $C$ be a Borel set, $\alpha,r\ge0$, $q=\mathbb E\tanh^2(\sqrt rG)$ and $P(z)=\mathbb P(\sqrt qz+\sqrt{1-q}\,G\in C)$. Suppose that $\log P(G)$ is integrable and
+Let $C$ be a Borel set, $\alpha\in\mathbb R$, $r\ge0$, $q=\mathbb E\tanh^2(\sqrt rG)$ and $P(z)=\mathbb P(\sqrt qz+\sqrt{1-q}\,G\in C)$. Suppose that $\log P(G)$ is integrable and
 \[
  \mathbb E\log\big(2\cosh(\sqrt rG)\big)-\tfrac12r(1-q)+\alpha\,\mathbb E\log P(G)<0 .
 \]
@@ -7058,7 +7059,7 @@ Let $f_\beta=0$ on $C$ and $f_\beta=-\beta$ elsewhere, with $\beta\ge0$. Then
 We have $0<P\le1$: since $\sqrt{1-q}>0$, one value $P(z)$ is $0$ only if $C$ is a null set, and then $\log P(G)$ is not integrable. The last mean lies between $\mathbb E\log P(G)$ and $0$, and it converges to $\mathbb E\log P(G)$ as $\beta\to\infty$, by dominated convergence with the bound $|\log P|$. So $F(\alpha,r,q)<0$ for a large $\beta$. Apply Corollary~\ref{cor:pp:no-solution}. The function $f_\beta$ is continuous outside the boundary of $C$.
 \end{proof}
 
-In the formal statement the integral of a function that is not integrable is $0$. The assumption of integrability is then a consequence of the inequality, because the first two terms are at least $\log2$.
+In the formal statement the integral of a function that is not integrable is $0$. The assumption of integrability is then a consequence of the inequality, because the first two terms are at least $\log2$. For the same reason the inequality implies $\alpha>0$, since $\log P\le0$.
 
 For a rational $r$ the number $q$ is not known exactly. The next lemma fixes $q$ instead.
 

@@ -89,7 +89,7 @@ and of bounded oscillation, let `r > 0` and `q = 𝔼 tanh² (z √r)`, and let 
 example with equality, which is the second replica-symmetric equation. Then
 `1 < α 𝔼 F''(√q z)² 𝔼 (1 - tanh² (z √r))²`. -/
 theorem one_lt_mul_integral_mul_integral_of_even (hf : Measurable f)
-    (hC : ∀ x y, |f x - f y| ≤ C * (1 + |x - y|)) (heven : ∀ x, f (-x) = f x) (hα : 0 ≤ α)
+    (hC : ∀ x y, |f x - f y| ≤ C * (1 + |x - y|)) (heven : ∀ x, f (-x) = f x)
     (hr : 0 < r) (hq : q = ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1)
     (h : r ≤ α * ∫ z, deriv (fun x => Real.log (∫ y, Real.exp (f (x + √(1 - q) * y))
       ∂gaussianReal 0 1)) (√q * z) ^ 2 ∂gaussianReal 0 1) :
@@ -102,6 +102,8 @@ theorem one_lt_mul_integral_mul_integral_of_even (hf : Measurable f)
   have h3 := integral_deriv_sq_le_of_even h1 (fun x => (h2 x).1) (fun x => (h2 x).2) (fun x => by
     rw [← integral_neg_eq_self _ (gaussianReal 0 1)]
     simp only [mul_neg, ← neg_add, heven]) √q
+  have hα : 0 ≤ α := (pos_of_mul_pos_left (hr.trans_le h)
+    (integral_nonneg fun z => sq_nonneg _)).le
   have h4 := integral_tanh_sq_lt_sq_mul_integral (Real.sqrt_pos.2 hr).ne'
   rw [Real.sq_sqrt hq01.1.le] at h3
   simp only [mul_comm √r, Real.sq_sqrt hr.le, ← hq] at h4
@@ -150,7 +152,7 @@ theorem perceptronParisiValue_lt_const_of_even (hf : Measurable f)
       (isBigO_of_oscillation hC) hα (isStepPath_const hv.1) (by simpa using hv.2.le))).le
   rw [oneJumpSecondMoment_self] at h1
   have h2 := perceptronParisiValue_lt_perceptronRSFunctional_of_one_lt hf hC hr.le hqr
-    (one_lt_mul_integral_mul_integral_of_even hf hC heven hα hr hqr h1)
+    (one_lt_mul_integral_mul_integral_of_even hf hC heven hr hqr h1)
   rw [← EReal.coe_lt_coe_iff, coe_perceptronRSFunctional_sub_log_two f α hr.le hqr] at h2
   exact hmin h2
 
