@@ -7674,7 +7674,8 @@ Consider $N$ visible units $\sigma_i=\pm1$, $M\approx\alpha N$ hidden units $h_a
 \begin{theorem}[The sharp condition for $\log\cosh(\beta x)$]\label{thm:pp:log-cosh-minimizer}
   \lean{SpinGlasses.exists_const_minimizer_log_cosh_add,
         SpinGlasses.perceptronParisiValue_log_cosh,
-        SpinGlasses.exists_const_minimizer_log_cosh_iff}
+        SpinGlasses.exists_const_minimizer_log_cosh_iff,
+        SpinGlasses.perceptronParisiValue_log_cosh_eq_iff}
   \leanok
   \uses{thm:pp:bounded-unit-minimizer, thm:pp:curvature-minimizer, thm:pp:even-instability}
 \litsource{No source found for the perceptron}
@@ -7736,12 +7737,14 @@ For (3), $U''\ge0$ on $[0,\infty)$ since $U'$ increases there, and $U''(x)\le U'
 \end{proof}
 
 \begin{theorem}[The exact condition for symmetric hidden units]\label{thm:pp:symmetric-unit-minimizer}
-  \lean{ProbabilityTheory.integral_exp_cgf_comp_add_mul_gaussianReal,
+  \lean{ProbabilityTheory.integral_exp_cgf_add_mul_gaussianReal,
+        ProbabilityTheory.integrable_exp_mul_add_mul_sq_of_mem_Icc,
         ProbabilityTheory.deriv_deriv_log_integral_exp_cgf_gaussianReal,
         ProbabilityTheory.monotone_integral_tilted_mul_self,
         SpinGlasses.abs_deriv_deriv_parisiRecursion_cgf_le,
         SpinGlasses.exists_const_minimizer_cgf_iff_of_antitoneOn,
         SpinGlasses.perceptronParisiValue_cgf_of_antitoneOn,
+        SpinGlasses.perceptronParisiValue_cgf_eq_iff_of_antitoneOn,
         SpinGlasses.IsMonotonePath.ae_eq_zero_cgf_of_antitoneOn}
   \leanok
   \uses{thm:pp:even-curvature, thm:pp:curvature-minimizer, thm:pp:bounded-unit-minimizer, thm:pp:even-instability}
@@ -7752,13 +7755,13 @@ Let $X$ be a bounded symmetric random variable with the cumulant generating func
 \]
 \begin{enumerate}
 \item A constant path attains the infimum for $f$ if and only if $\alpha\beta^4m^2\le1$.
-\item If $\alpha\beta^4m^2\le1$, then $\mathscr P_f(\alpha)=\alpha\log\mathbb E\,e^{\beta^2X^2/2}$.
+\item $\mathscr P_f(\alpha)=\alpha\log\mathbb E\,e^{\beta^2X^2/2}$ if and only if $\alpha\beta^4m^2\le1$.
 \item If $\alpha\beta^4m^2<1$, then the constant path $0$ is the only minimizer up to a null set.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-The mean over $G$ gives $\mathbb E\,e^{f(x+\sqrt vG)}=\mathbb E\,e^{\beta xX+\beta^2vX^2/2}$. So $F_v(x)$ is a constant plus the cumulant generating function, at $\beta x$, of $X$ under the law with density proportional to $e^{\beta^2vX^2/2}$. This law is symmetric, so $F_v''(0)=\beta^2m(v)$, where $m(v)$ is the mean of $X^2$ under this law. The derivative of $m(v)$ is $\beta^2/2$ times a variance, so $m(v)\le m(1)=m$ for $v\le1$. The function $f$ is even and $f''(x)=\beta^2K''(\beta x)$ decreases on $[0,\infty)$. By Theorem~\ref{thm:pp:even-curvature} every function of the recursions with a total variance of at most $1$ satisfies $|U''|\le\beta^2m$. Theorem~\ref{thm:pp:curvature-minimizer} gives (2), (3) and one direction of (1). If $\alpha(\beta^2m)^2>1$, then no constant path is a minimizer, by Theorem~\ref{thm:pp:even-instability}.
+The mean over $G$ gives $\mathbb E\,e^{f(x+\sqrt vG)}=\mathbb E\,e^{\beta xX+\beta^2vX^2/2}$. So $F_v(x)$ is a constant plus the cumulant generating function, at $\beta x$, of $X$ under the law with density proportional to $e^{\beta^2vX^2/2}$. This law is symmetric, so $F_v''(0)=\beta^2m(v)$, where $m(v)$ is the mean of $X^2$ under this law. The derivative of $m(v)$ is $\beta^2/2$ times a variance, so $m(v)\le m(1)=m$ for $v\le1$. The function $f$ is even and $f''(x)=\beta^2K''(\beta x)$ decreases on $[0,\infty)$. By Theorem~\ref{thm:pp:even-curvature} every function of the recursions with a total variance of at most $1$ satisfies $|U''|\le\beta^2m$. Theorem~\ref{thm:pp:curvature-minimizer} gives (2), (3) and one direction of (1). If $\alpha(\beta^2m)^2>1$, then no constant path is a minimizer, by Theorem~\ref{thm:pp:even-instability}. The value of the functional at the path $0$ is $\alpha\log\mathbb E\,e^{\beta^2X^2/2}$, so in this case $\mathscr P_f(\alpha)$ is a different number.
 \end{proof}
 
 \begin{theorem}[Hidden units with the values $-1$, $0$, $1$]\label{thm:pp:three-valued-unit}
@@ -7860,6 +7863,124 @@ By Lemma~\ref{lem:pp:variance-antitone-laws}(4), Theorem~\ref{thm:pp:symmetric-u
 \begin{remark}[The hypothesis on $K''$]\label{rem:pp:symmetric-unit-class}
 The hypothesis cannot be dropped. The activation of Theorem~\ref{thm:pp:almeida-thouless-counterexample} is of the form $\log(p+q\cosh(\beta x))$ with $q$ small, and there no constant path is a minimizer although $\alpha\beta^4m^2$ is small. A numerical test indicates that the hypothesis is not necessary for every $\beta$; this is not proved. For random signs $X=\pm1$ we have $m=1$, and the condition is $\alpha\beta^4\le1$, as in Theorem~\ref{thm:pp:log-cosh-minimizer}.
 \end{remark}
+
+\begin{definition}[The free energy of a restricted Boltzmann machine]\label{def:pp:rbm-free-energy}
+  \lean{SpinGlasses.bipartiteFreeEnergy}
+  \leanok
+\litsource{Barra, Genovese and Guerra 2011, arXiv:1012.1261, equations~(45)--(47), for two layers of signs}
+Let $\nu$ and $\mu$ be measures on $\mathbb R$, and let $g=(g_{ai})$ be a real matrix with $M$ rows and $N$ columns. The visible units are $s\in\mathbb R^N$ and the hidden units are $t\in\mathbb R^M$. The free energy is
+\[
+ F_{\nu,\mu}(g)=\log\int\!\!\int\exp\Bigl(\sum_{a,i}g_{ai}s_it_a\Bigr)\,d\nu^{\otimes N}(s)\,d\mu^{\otimes M}(t).
+\]
+The source sums over the signs and has the couplings $b\sqrt{2/(N+M)}\,\xi_{ai}$ with $\mathbb E\xi_{ai}^2=1$. Here the signs have probability $\frac12$, which subtracts $(N+M)\log2$. A bias $b'$ of the hidden units is the density $e^{b't}$ of the measure $\mu$.
+\end{definition}
+
+\begin{lemma}[The hidden units can be integrated out]\label{lem:pp:rbm-perceptron}
+  \lean{SpinGlasses.bipartiteFreeEnergy_transpose,
+        SpinGlasses.bipartiteFreeEnergy_eq_log_integral_cgf,
+        SpinGlasses.bipartiteFreeEnergy_rademacherMeasure}
+  \leanok
+  \uses{def:pp:rbm-free-energy}
+\litsource{The computation is standard; compare Barra, Genovese, Sollich and Tantari 2017, arXiv:1702.05882}
+Let $K(y)=\log\int e^{yt}\,d\mu(t)$.
+\begin{enumerate}
+\item If $\nu$ and $\mu$ are $\sigma$-finite, then $F_{\mu,\nu}(g^{\mathsf T})=F_{\nu,\mu}(g)$.
+\item Let $\mu\ne0$ be $\sigma$-finite, and for $\nu^{\otimes N}$-almost every $s$ let $e^{(gs)_at}$ be $\mu$-integrable for all $a$. Then $F_{\nu,\mu}(g)=\log\int\exp\bigl(\sum_aK((gs)_a)\bigr)\,d\nu^{\otimes N}(s)$.
+\item Let $\nu$ be the law of a uniform sign, let $g=\beta N^{-1/2}x$ for a matrix $x$ with the rows $x_a$, and let $e^{\beta yt}$ be $\mu$-integrable for all real $y$, with $\mu\ne0$ $\sigma$-finite. Then $F_{\nu,\mu}(g)$ is the free energy of the Ising perceptron with the patterns $x_a$ and the activation $y\mapsto K(\beta y)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+For (1), exchange the two factors of the product measure and use $t\cdot gs=s\cdot g^{\mathsf T}t$. For (2), Tonelli's theorem for the nonnegative integrand gives an integral over $s$ of $\int\prod_ae^{(gs)_at_a}\,d\mu^{\otimes M}(t)=\prod_ae^{K((gs)_a)}$. No finiteness of the integral over $s$ is needed. Part (3) is (2) for the uniform law on $\{-1,1\}^N$, because $(gs)_a=\beta N^{-1/2}s\cdot x_a$.
+\end{proof}
+
+\begin{lemma}[The activation at a Gaussian point]\label{lem:pp:cgf-gaussian-point}
+  \lean{ProbabilityTheory.integrable_exp_add_mul_mul_of_sq,
+        ProbabilityTheory.integrable_exp_cgf_add_mul_gaussianReal,
+        ProbabilityTheory.measurable_cgf,
+        ProbabilityTheory.integrable_cgf_add_mul_gaussianReal}
+  \leanok
+\litsource{No source found for this form}
+Let $\mu\ne0$ be $s$-finite, let $X$ be an almost everywhere measurable real function with the cumulant generating function $K$, let $x,s\in\mathbb R$, and let $e^{xX+s^2X^2/2}$ be integrable. Then $e^{(x+sy)X}$ is integrable for every real $y$. The function $K$ is measurable, and $e^{K(x+sG)}$ and $K(x+sG)$ are integrable for a standard Gaussian variable $G$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The first claim follows from $syX\le s^2X^2/2+y^2/2$. For fixed $X$ the mean of $e^{(x+sG)X}$ is $e^{xX+s^2X^2/2}$, so $e^{K(x+sG)}$ is integrable by Fubini's theorem. For $K$ itself, $K\le e^K$ is an upper bound. Since $K$ is convex, $K(x+sy)\ge2K(x)-K(x-sy)\ge2K(x)-e^{K(x-sy)}$, which is an integrable lower bound.
+\end{proof}
+
+\begin{theorem}[The Parisi formula for random restricted Boltzmann machines]\label{thm:pp:rbm-parisi}
+  \lean{SpinGlasses.tendsto_integral_bipartiteFreeEnergy,
+        SpinGlasses.tendsto_integral_abs_bipartiteFreeEnergy_sub}
+  \leanok
+  \uses{lem:pp:rbm-perceptron, lem:pp:cgf-gaussian-point, thm:pp:limit-integrable}
+\litsource{No source found for this statement; it combines Lemma~\ref{lem:pp:rbm-perceptron} with the theorem for the perceptron, OpenAI 2026, Theorem 8.3}
+Let $\mu\ne0$ be a measure on $\mathbb R$ such that $e^{\beta^2t^2/2}$ is $\mu$-integrable. Let $M_N/N\to\alpha$ with $\alpha\ge0$. Take $N$ uniform signs as visible units, $M_N$ hidden units with the law $\mu$, and the couplings $\beta N^{-1/2}x_{ai}$ with independent standard Gaussian numbers $x_{ai}$. Then the free energy divided by $N$ converges in $L^1$, and in mean, to $\mathscr P_f(\alpha)$ for the activation $f(y)=\log\int e^{\beta yt}\,d\mu(t)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The condition on $\mu$ implies that $\mu$ is finite. By Lemma~\ref{lem:pp:rbm-perceptron}(3) the free energy is that of the perceptron with the activation $f$, and by Lemma~\ref{lem:pp:cgf-gaussian-point} $f(G)$ and $e^{f(G)}$ are integrable. So Theorem~\ref{thm:pp:limit-integrable} applies.
+\end{proof}
+
+The condition on $\mu$ holds for bounded hidden units and every $\beta$. For standard Gaussian hidden units it is $\beta^2<1$.
+
+\begin{theorem}[When a random restricted Boltzmann machine has the annealed free energy]\label{thm:pp:rbm-annealed}
+  \lean{SpinGlasses.exists_const_tendsto_integral_bipartiteFreeEnergy,
+        SpinGlasses.tendsto_integral_bipartiteFreeEnergy_annealed_iff,
+        SpinGlasses.tendsto_integral_bipartiteFreeEnergy_rademacherMeasure_iff}
+  \leanok
+  \uses{thm:pp:rbm-parisi, thm:pp:bounded-unit-minimizer, thm:pp:symmetric-unit-minimizer, thm:pp:log-cosh-minimizer}
+\litsource{Barra, Genovese and Guerra 2011, arXiv:1012.1261, Theorem 3, for the annealed value of two layers of signs inside the region; (2) is the replica prediction in Barra, Genovese, Sollich and Tantari 2017, arXiv:1702.05882, equations~(2.3)--(2.5); no source found for (1)}
+In the setting of Theorem~\ref{thm:pp:rbm-parisi}, let $\mu\ne0$ be finite with bounded support.
+\begin{enumerate}
+\item If $\mu$ is a measure on an interval of length $2\ell$ and $\alpha\beta^4\ell^4\le1$, then the limit of the mean free energy per visible unit is the value of the variational functional at a constant path.
+\item Let $\mu$ be symmetric, and let the second derivative of $K(y)=\log\int e^{yt}\,d\mu(t)$ decrease on $[0,\infty)$. Let $m$ be the mean of $t^2$ for the density proportional to $e^{\beta^2t^2/2}$ with respect to $\mu$. Then the limit is the annealed value $\alpha\log\int e^{\beta^2t^2/2}\,d\mu(t)$ if and only if $\alpha\beta^4m^2\le1$.
+\item If the hidden units are uniform signs, the limit is $\alpha\beta^2/2$ if and only if $\alpha\beta^4\le1$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+The limit is $\mathscr P_f(\alpha)$ by Theorem~\ref{thm:pp:rbm-parisi}. Part (1) is Theorem~\ref{thm:pp:bounded-unit-minimizer}, part (2) is Theorem~\ref{thm:pp:symmetric-unit-minimizer}, and part (3) is Theorem~\ref{thm:pp:log-cosh-minimizer} together with the value $\alpha\beta^2/2$ of the functional at the path $0$.
+\end{proof}
+
+\begin{remark}[The region in the source]\label{rem:pp:rbm-region}
+In the source the first layer has the fraction $a$ of all units, and the couplings are $b\sqrt{2/(N_1+N_2)}\,\xi_{ai}$. This is $\alpha=(1-a)/a$ and $\beta^2=2ab^2$, so $\alpha\beta^4=4a(1-a)b^4$. The condition $\alpha\beta^4\le1$ is $2b^2\sqrt{a(1-a)}\le1$, the region of Theorem 3 of the source. The source proves that the free energy is annealed in this region. Theorem~\ref{thm:pp:rbm-annealed}(3) shows also that it is not annealed outside.
+\end{remark}
+
+\begin{lemma}[Inverse temperatures that depend on $N$]\label{lem:pp:moving-temperature}
+  \lean{ConvexOn.tendsto_comp,
+        SpinGlasses.convexOn_perceptronFreeEnergy_comp_mul,
+        SpinGlasses.tendsto_integral_perceptronFreeEnergy_comp_mul}
+  \leanok
+  \uses{thm:pp:limit}
+\litsource{No source found for this statement; the convexity argument is standard}
+\begin{enumerate}
+\item Let $F_i$ be convex on an open set $D\subseteq\mathbb R$ with $F_i\to F$ pointwise on $D$, and let $u_i\to x\in D$. Then $F_i(u_i)\to F(x)$.
+\item Let $f$ be convex with $|f(y)|\le C(1+|y|)$, let $M_N/N\to\alpha$ with $\alpha\ge0$, and let $\beta_N\to\beta$. Then the mean free energy per spin of the Ising perceptron with $M_N$ Gaussian patterns and the activation $y\mapsto f(\beta_Ny)$ converges to $\mathscr P_{f(\beta\,\cdot)}(\alpha)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+For (1), the limit $F$ is convex on $D$, hence continuous, and pointwise convergence of convex functions to a continuous function is uniform on compact intervals. For (2), the free energy is nondecreasing and convex in the activation, and $f(ty)$ is convex in $t$. So the mean free energy is a convex function of $t$. By Theorem~\ref{thm:pp:limit} it converges for every fixed $t$, and (1) applies.
+\end{proof}
+
+\begin{theorem}[The symmetry between the layers]\label{thm:pp:layer-symmetry}
+  \lean{SpinGlasses.perceptronFreeEnergy_log_cosh_transpose,
+        SpinGlasses.perceptronParisiValue_log_cosh_eq_mul_inv}
+  \leanok
+  \uses{lem:pp:rbm-perceptron, lem:pp:moving-temperature, thm:pp:limit}
+\litsource{No source found for the identity of the variational values; Barra, Genovese and Guerra 2011, arXiv:1012.1261, Section 3.1, remark the symmetry of the high temperature region}
+Let $\mathscr P(\alpha,\beta)$ be the variational value of the Ising perceptron for the activation $\log\cosh(\beta y)$.
+\begin{enumerate}
+\item For a real matrix $x$ with $M$ rows and $N$ columns, the free energy of $N$ spins with the patterns given by the rows of $x$ at $\beta$ is the free energy of $M$ spins with the patterns given by the columns of $x$ at $\beta\sqrt{M/N}$.
+\item For $\alpha>0$ and $\beta\in\mathbb R$, $\mathscr P(\alpha,\beta)=\alpha\,\mathscr P(1/\alpha,\beta\sqrt\alpha)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Part (1) is Lemma~\ref{lem:pp:rbm-perceptron}(1) and (3) for two layers of signs, because $\beta\sqrt{M/N}\,M^{-1/2}=\beta N^{-1/2}$. For (2), let first $\alpha\ge1$, $M_N=\lceil\alpha N\rceil$ and $N'_m=\lfloor m/\alpha\rfloor$. Then $N\le M_N/\alpha<N+1/\alpha\le N+1$, so $N'_{M_N}=N$. The transposed Gaussian matrix has the same law. By (1), the mean free energy of $N$ spins with $M_N$ patterns at $\beta$, divided by $N$, is $M_N/N$ times that of $M_N$ spins with $N'_{M_N}$ patterns at $\beta\sqrt{M_N/N}$, divided by $M_N$. The left side converges to $\mathscr P(\alpha,\beta)$, and by Lemma~\ref{lem:pp:moving-temperature} the right side converges to $\alpha\mathscr P(1/\alpha,\beta\sqrt\alpha)$. For $\alpha<1$, apply this to $1/\alpha$ and $\beta\sqrt\alpha$.
+\end{proof}
+
+The condition $\alpha\beta^4\le1$ is invariant under this symmetry, since $\alpha^{-1}(\beta\sqrt\alpha)^4=\alpha\beta^4$.
 
 \begin{theorem}[The overlap for even activations]\label{thm:pp:even-overlap-curvature}
   \lean{SpinGlasses.exists_sizes_forall_tendsto_integral_sq_overlap_of_even_of_curvature}

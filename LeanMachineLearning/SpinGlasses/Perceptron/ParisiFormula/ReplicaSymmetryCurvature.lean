@@ -384,4 +384,17 @@ theorem exists_const_minimizer_log_cosh_iff (hα : 0 ≤ α) :
     exact (perceptronParisiValue_lt_const_log_cosh h1 hc).ne h
   · simpa only [add_zero] using exists_const_minimizer_log_cosh_add hα h 0
 
+/-- **The annealed value is exact only for `α β⁴ ≤ 1`:** for `α ≥ 0`, the variational value of the
+Ising perceptron with the activation `log cosh (β x)` is `α β² / 2` if and only if `α β⁴ ≤ 1`. -/
+theorem perceptronParisiValue_log_cosh_eq_iff (hα : 0 ≤ α) :
+    perceptronParisiValue (fun x => Real.log (Real.cosh (β * x))) α = α * (β ^ 2 / 2) ↔
+      α * β ^ 4 ≤ 1 := by
+  refine ⟨fun h => ?_, perceptronParisiValue_log_cosh hα⟩
+  refine (exists_const_minimizer_log_cosh_iff hα).1 ⟨0, ⟨le_rfl, zero_le_one⟩, ?_⟩
+  have h1 := logMeanExp_log_cosh_gaussianReal 0 β
+  simp only [logMeanExp_one, zero_add, Real.cosh_zero, Real.log_one] at h1
+  simp only [ite_self, stepPath_const_zero, isingEntropy_zero, add_zero,
+    stepPathRecursion_zero_path]
+  rw [h, h1]
+
 end SpinGlasses
