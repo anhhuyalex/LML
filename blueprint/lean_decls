@@ -16315,3 +16315,4 @@ GasRecursion.sum_powerset_biUnion_root
 Ising.isAlgebraic_treeDensity
 Ising.isAlgebraic_derivative_treeVirialSeries
 Ising.algebraicIndependent_iterate_derivative_virialSeries_sub_tree
+Ising.exists_transfer_eigenvector

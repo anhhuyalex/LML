@@ -473,6 +473,23 @@ $\sigma \in \{-1, 1\}^\iota$.
   entry of a pair state is $\prod_p c_{p0}$.
 \end{proof}
 
+\begin{theorem}[A product eigenvector of the row transfer operator]
+  \label{thm:ising_transfer_eigenvector}
+  \lean{Ising.exists_transfer_eigenvector}
+  \leanok
+  For a periodic row of $2q > 0$ spins and couplings $K_1, K_2 > 0$, the symmetrized transfer
+  operator, in the Walsh basis, has an eigenvector with nonzero vacuum component, whose eigenvalue
+  is the product over the momenta $\theta_p = (2p+1)\pi/2q$, $p < q$, of the largest eigenvalues
+  of $\mathrm{diag}(1, t)\, d_p\, \mathrm{diag}(1, t)$, where $t = \tanh K_2$ and $d_p$ is the
+  $2 \times 2$ matrix of the row weight at momentum $\theta_p$. It is a state of fermion pairs.
+  (T. D. Schultz, D. C. Mattis, E. H. Lieb, Rev. Mod. Phys. 36, 1964, 856--871. That this is the
+  eigenvector of the \emph{largest} eigenvalue is not yet formalized.)
+\end{theorem}
+\begin{proof}\leanok
+  Each factor of the transfer operator changes the coefficients of a pair state one momentum at a
+  time, and a pair state is linear in the coefficients of each momentum.
+\end{proof}
+
 \begin{lemma}[Growth of a diagonal entry of matrix powers]
   \label{lem:ising_pow_diag_growth}
   \lean{Matrix.PosSemidef.posSemidef_pow_smul_one_sub_pow,

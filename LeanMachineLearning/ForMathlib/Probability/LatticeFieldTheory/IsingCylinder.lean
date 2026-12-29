@@ -13,6 +13,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.WalshTr
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.GroupTheory.Perm.Fin
 import Mathlib.Analysis.Complex.Trigonometric
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.RingTheory.RootsOfUnity.Complex
 
 /-!
@@ -26,6 +27,8 @@ every size and all real couplings.
 ## Main results
 
 * `Ising.sum_exp_cylinder_eq_prod`: the partition function of the cylinder.
+* `Ising.exists_transfer_eigenvector`: a fermion pair state is an eigenvector of the symmetrized
+  transfer operator of a periodic row.
 
 ## References
 
@@ -580,6 +583,109 @@ private lemma transfer_apply_empty (hq : q ≠ 0) (K₁ K₂ : ℝ) (m : ℕ) :
   refine (congrFun (congrFun (hmap D T) ∅) ∅).trans (h.trans (prod_congr rfl fun p _ ↦ ?_))
   rw [he, mulVec_mulVec, mulVec_single_one, col_apply, ← hmap]
   rfl
+
+/-- Scaling the coefficients of every pair factor scales the pair state by the product. -/
+private lemma state_smul (z : ℂ) (μ : Fin q → ℂ) (c : Fin q → Fin 2 → ℂ) :
+    Ψ[z] (fun p ↦ μ p • c p) = (∏ p, μ p) • Ψ[z] c := by
+  have h (s : Finset (Fin q)) :
+      s.noncommProd (fun p ↦ (μ p • c p) 0 • (1 : Mat) +
+          (μ p • c p) 1 • (C† (𝐮 z p) * C† (𝐯 z p)))
+        (pairwise_commute_fermionPairFactor (𝐮 z) (𝐯 z) (fun p ↦ μ p • c p) s) =
+      (∏ p ∈ s, μ p) • s.noncommProd (fun p ↦ c p 0 • (1 : Mat) +
+          c p 1 • (C† (𝐮 z p) * C† (𝐯 z p)))
+        (pairwise_commute_fermionPairFactor (𝐮 z) (𝐯 z) c s) := by
+    induction s using Finset.cons_induction with
+    | empty => rw [prod_empty, one_smul, Finset.noncommProd_empty, Finset.noncommProd_empty]
+    | cons a s ha ih =>
+      rw [Finset.noncommProd_cons, Finset.noncommProd_cons, prod_cons, ih]
+      simp only [Pi.smul_apply, smul_eq_mul, mul_smul, ← smul_add, smul_mul_smul_comm]
+  rw [h, smul_mulVec]
+
+/-- The antiperiodic momenta of the first half lie in `(0, π)`. -/
+private lemma momentum_angle_mem (p : Fin q) :
+    (2 * (p : ℕ) + 1) * Real.pi / (q + q : ℕ) ∈ Set.Ioo 0 Real.pi := by
+  have hpq : (2 * (p : ℕ) + 1 : ℝ) < (q + q : ℕ) := by
+    have := p.isLt
+    exact_mod_cast (by omega : 2 * (p : ℕ) + 1 < q + q)
+  have hn : (0 : ℝ) < (q + q : ℕ) := (by positivity : (0 : ℝ) < 2 * (p : ℕ) + 1).trans hpq
+  refine ⟨div_pos (mul_pos (by positivity) Real.pi_pos) hn, ?_⟩
+  rw [div_lt_iff₀ hn, mul_comm Real.pi]
+  exact mul_lt_mul_of_pos_right hpq Real.pi_pos
+
+/-- The eigenvector of a symmetric `2 × 2` matrix conjugated by `diag (1, t)`. -/
+private lemma eigenvector_two_by_two (x y z t ev : ℝ)
+    (h : (ev - x) * (ev - t ^ 2 * z) = (t * y) ^ 2) :
+    let w : Fin 2 → ℂ := ![((t * y : ℝ) : ℂ), ((ev - x : ℝ) : ℂ)]
+    let u := (!![x, y; y, z]).map Complex.ofReal *ᵥ ![w 0, (t : ℂ) * w 1]
+    ![u 0, (t : ℂ) * u 1] = (ev : ℂ) • w := by
+  have hC := congrArg Complex.ofReal h
+  push_cast at hC
+  intro w u
+  ext i
+  fin_cases i <;> simp [u, w, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+  · ring
+  · linear_combination -hC
+
+/-- **A product eigenvector of the transfer operator of a periodic row.** In the Walsh basis, the
+symmetrized transfer operator has an eigenvector with a nonzero vacuum component whose
+eigenvalue is the product over the pairs of antiperiodic momenta of the largest eigenvalues of
+the `2 × 2` matrices of the momenta. It is a state of fermion pairs. -/
+theorem exists_transfer_eigenvector (hq : q ≠ 0) {K₁ K₂ : ℝ} (hK₁ : 0 < K₁) (hK₂ : 0 < K₂) :
+    let D := ((List.finRange (q + q)).map fun j ↦ Real.cosh K₁ • (1 : Matrix _ _ ℝ) +
+      Real.sinh K₁ • (Function.Involutive.toPerm _
+        (symmDiff_left_involutive ({j, finRotate _ j} : Finset (Fin (q + q))))).permMatrix ℝ).prod
+    let H : Matrix (Finset (Fin (q + q))) (Finset (Fin (q + q))) ℝ :=
+      diagonal fun S ↦ √(Real.tanh K₂) ^ #S
+    ∃ v : Finset (Fin (q + q)) → ℂ, v ∅ ≠ 0 ∧ (H * D * H).map Complex.ofReal *ᵥ v =
+      ((∏ p : Fin q,
+        let θ : ℝ := (2 * (p : ℕ) + 1) * Real.pi / (q + q : ℕ)
+        let a := Real.cosh (2 * K₁) - Real.sinh (2 * K₁) * Real.cos θ
+        let b := Real.tanh K₂ * (Real.sinh (2 * K₁) * Real.sin θ)
+        let c := Real.tanh K₂ ^ 2 * (Real.cosh (2 * K₁) + Real.sinh (2 * K₁) * Real.cos θ)
+        (a + c + √((a - c) ^ 2 + 4 * b ^ 2)) / 2 : ℝ) : ℂ) • v := by
+  intro D H
+  set z : ℂ := Complex.exp (2 * Real.pi * Complex.I / (2 * (q + q) : ℕ))
+  set θ : Fin q → ℝ := fun p ↦ (2 * (p : ℕ) + 1) * Real.pi / (q + q : ℕ) with hθ
+  set t := Real.tanh K₂ with ht
+  have ht0 : 0 < t := by
+    rw [ht, Real.tanh_eq_sinh_div_cosh]
+    exact div_pos (Real.sinh_pos_iff.2 hK₂) (Real.cosh_pos _)
+  set a : Fin q → ℝ := fun p ↦ Real.cosh (2 * K₁) - Real.sinh (2 * K₁) * Real.cos (θ p)
+  set b : Fin q → ℝ := fun p ↦ t * (Real.sinh (2 * K₁) * Real.sin (θ p))
+  set c : Fin q → ℝ := fun p ↦
+    t ^ 2 * (Real.cosh (2 * K₁) + Real.sinh (2 * K₁) * Real.cos (θ p))
+  set ev : Fin q → ℝ := fun p ↦ (a p + c p + √((a p - c p) ^ 2 + 4 * b p ^ 2)) / 2 with hev
+  set w : Fin q → Fin 2 → ℂ := fun p ↦ ![(b p : ℂ), (ev p - a p : ℝ)] with hw
+  have hb (p : Fin q) : 0 < b p := by
+    exact mul_pos ht0 (mul_pos (Real.sinh_pos_iff.2 (by positivity))
+      (Real.sin_pos_of_pos_of_lt_pi (momentum_angle_mem p).1 (momentum_angle_mem p).2))
+  refine ⟨Ψ[z] w, ?_, ?_⟩
+  · rw [fermionPairState_apply_empty]
+    exact prod_ne_zero_iff.2 fun p _ ↦ by simpa [hw] using (hb p).ne'
+  have hH : H.map Complex.ofReal =
+      diagonal fun S : Finset (Fin (q + q)) ↦ (√t : ℂ) ^ #S := by
+    simp only [H, diagonal_map Complex.ofReal_zero, Complex.ofReal_pow]
+    rfl
+  have hhalf (c : Fin q → Fin 2 → ℂ) : H.map Complex.ofReal *ᵥ Ψ[z] c =
+      Ψ[z] (fun p : Fin q ↦ ![c p 0, (t : ℂ) * c p 1]) := by
+    rw [hH]
+    refine diagonal_pow_mulVec_state z _ c _ fun p ↦ ?_
+    have h2 : (√t : ℂ) ^ 2 = t := by exact_mod_cast Real.sq_sqrt ht0.le
+    ext i
+    fin_cases i <;> simp [h2]
+  have hmap : (H * D * H).map Complex.ofReal =
+      H.map Complex.ofReal * D.map Complex.ofReal * H.map Complex.ofReal := by
+    change Complex.ofRealHom.mapMatrix (H * D * H) = _
+    rw [map_mul, map_mul]
+    rfl
+  rw [hmap, ← mulVec_mulVec, ← mulVec_mulVec, hhalf, row_mulVec_state hq K₁, hhalf,
+    Complex.ofReal_prod, ← state_smul]
+  refine state_congr z fun p ↦ ?_
+  have hquad : (ev p - a p) * (ev p - c p) = b p ^ 2 := by
+    have h := Real.sq_sqrt (show 0 ≤ (a p - c p) ^ 2 + 4 * b p ^ 2 by positivity)
+    simp only [hev]
+    linear_combination h / 4
+  exact eigenvector_two_by_two _ _ _ _ _ hquad
 
 /-- **The partition function of the Ising cylinder** with `m + 1` periodic rows of `q + q` spins:
 a product over the pairs of antiperiodic momenta. It holds for every size and all real
