@@ -93,9 +93,30 @@ folder plus one limit theorem). Stage 0 already covers existence of the pressure
 - [x] `β_c = -log (1 - p_c) / 2` with `θ(p)` the limit of the box connection probabilities
   (`LatticeFieldTheory/IsingRandomCluster.lean`).
 - [x] FKG and monotonicity in the bond weights for `q ≥ 1` (`RandomCluster/FKG.lean`).
-- [ ] Infinite volume: the wired measure as the plus state percolated, and
-  `θ(p)` = probability that the origin lies in an infinite cluster. The Atlas states `p_c` this way.
+- [x] Infinite volume: the wired measure as the plus state percolated, and `θ(p)` = probability that
+  the origin lies in an infinite cluster (`LatticeFieldTheory/IsingRandomClusterInfinite.lean`;
+  Grimmett, Proposition 5.11, for `q = 2`). The Atlas states `p_c` this way.
+- [ ] Comparison of volumes and the limit are for `ℤ^d` and `q = 2` in the limit. The comparison
+  `wiredMean_inter_wiredBonds_le` already holds for every `q ≥ 1`; the existence of the wired limit
+  for general `q ≥ 1` follows from it and is not stated (no caller).
 - [ ] Potts: `β_c` for `q` colours needs the wired random-cluster limit without spins (no caller).
+
+## Random cluster: duplicates and generalisations
+
+Searches (Octo on LML and Mathlib, LeanExplore on Tau Ceti and Mathlib):
+
+- [ ] Tau Ceti `Finset.bernoulliPi` / `bernoulliPi_real_setOf` gives the finite marginals of the coins.
+  It would replace `coins_real_filter_eq` and `integral_coins_filter` if the coupling
+  `RandomCluster.sum_weight_mul` were stated as "toss all coins, keep the open bonds with equal ends".
+- [ ] `wiredBonds_eq_union` repeats the private bond splitting of `IsingPlusBoundary.lean`. Derive
+  `integral_gibbsDistribution_isingPotential_bot` from the wired bonds, or share the lemmas.
+- [ ] `card_clusters_add_le` also follows from the rank of Tau Ceti's graphic matroid
+  (`eRk_add_numComponents`) and Mathlib's `card_connectedComponent_eq_finrank_ker_toLin'_lapMatrix`
+  gives the dimension count; our statement is for bond families with loops and parallel bonds. Kept.
+- [ ] The wired volumes use only the neighbours in `latticeGraph d`; any locally finite graph would
+  do. Kept on `ℤ^d`: Tau Ceti's Gibbs measures are stated there.
+- [x] The cluster weight of the wired volumes is a parameter `q` (monotonicity in the volume for
+  `q ≥ 1`); only the Ising identities need `q = 2`.
 
 ## To do: duplicates and generalisations
 

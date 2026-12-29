@@ -386,6 +386,7 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.SetFamily.LogSupermod
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.BallCard
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.BallTree
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.Branch
+public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.ConnectedFibers
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.ConnectedSubsetsCard
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.DegreeSum
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.EdgeBoundaryConnected
@@ -1656,6 +1657,7 @@ public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Isin
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingPlusBoundary
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingPressureDerivative
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingRandomCluster
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingRandomClusterInfinite
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingReflection
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSharpness
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSharpnessInequality

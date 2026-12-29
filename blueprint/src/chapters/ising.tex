@@ -2664,3 +2664,39 @@ $w(A) = \prod_{i \in A} p_i \prod_{i \notin A} (1 - p_i) \, Q^{k(A)}$ (Fortuin a
   With the bondwise inequality for $p \le p'$ this gives
   $w_p(A) w_{p'}(B) \le w_p(A \cap B) w_{p'}(A \cup B)$. Apply the four functions theorem.
 \end{proof}
+
+\begin{theorem}[Percolation in the infinite wired model]
+  \label{thm:random_cluster_infinite}
+  \lean{TauCeti.wiredMean_inter_wiredBonds_le, TauCeti.tendsto_wiredMean,
+    TauCeti.measureReal_infinite_cluster_eq_wiredPercolationDensity,
+    SimpleGraph.natCard_connectedComponent_eq_of_surjective}
+  \leanok
+  \uses{thm:random_cluster_fkg, thm:ising_fk_critical_point}
+  Let $\beta \ge 0$, $p = 1 - e^{-2 \beta}$ and $Q = 2$. Draw the spins from the plus state and then
+  open each bond of $\bbZ^d$ with equal spins independently with probability $p$; call this law
+  $\nu$. On every event that depends on finitely many bonds, the wired measures of the finite
+  volumes converge to $\nu$, and
+  \[
+    \theta (p) = \nu (\text{the cluster of the origin is infinite})
+  \]
+  (Grimmett, \emph{The Random-Cluster Model}, Proposition 5.11).
+\end{theorem}
+\begin{proof}
+  \leanok
+  In a finite volume the wired measure is the Ising model with plus boundary percolated
+  (Theorem~\ref{thm:ising_ghost}), and the plus boundary conditions converge to the plus state.
+  Let $\Lambda_n = [-n, n]^d$ and let $F_n$ be the event that $0$ is connected to the outside of
+  $\Lambda_n$ by bonds with an end in $\Lambda_n$. For $m \ge n$,
+  \begin{align*}
+    \phi_{\Lambda_m} (0 \leftrightarrow \Lambda_m^c)
+      &\le \phi_{\Lambda_m} (F_n) && \text{a path to } \Lambda_m^c \text{ leaves } \Lambda_n \\
+      &\le \phi_{\Lambda_n} (F_n) && \text{comparison of volumes} \\
+      &= \phi_{\Lambda_n} (0 \leftrightarrow \Lambda_n^c) .
+  \end{align*}
+  For the comparison of volumes, raise to $1$ the weights of the bonds of $\Lambda_m$ without an
+  end in $\Lambda_n$: this increases the probability of $F_n$
+  (Theorem~\ref{thm:random_cluster_fkg}), and since every site outside $\Lambda_n$ is then joined
+  to the wired vertex, the clusters are those of $\Lambda_n$. Let $m \to \infty$ to get
+  $\theta (p) \le \nu (F_n) \le \phi_{\Lambda_n} (0 \leftrightarrow \Lambda_n^c)$. The events $F_n$
+  decrease to the event that the cluster of $0$ is infinite.
+\end{proof}

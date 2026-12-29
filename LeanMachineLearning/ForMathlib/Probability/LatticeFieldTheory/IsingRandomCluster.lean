@@ -85,22 +85,41 @@ local notation "E[" Δ "]" =>
 local notation "ω[" A "]" => (Finset.map (Function.Embedding.subtype _) A)
 
 open scoped Classical in
-/-- The mean of a function of the open bonds under the random-cluster model with two colours and
-bond weight `p` in the volume `Δ` with wired boundary. -/
-noncomputable def wiredMean (p : ℝ) (Δ : Finset (Site d))
+/-- The mean of a function of the open bonds under the random-cluster model with cluster weight
+`q` and bond weight `p` in the volume `Δ` with wired boundary. -/
+noncomputable def wiredMean (q p : ℝ) (Δ : Finset (Site d))
     (f : Finset (Sym2 (Site d)) → ℝ) : ℝ :=
-  (∑ A, RandomCluster.weight E[Δ] (fun _ ↦ p) 2 A * f ω[A]) /
-    ∑ A, RandomCluster.weight E[Δ] (fun _ ↦ p) 2 A
+  (∑ A, RandomCluster.weight E[Δ] (fun _ ↦ p) q A * f ω[A]) /
+    ∑ A, RandomCluster.weight E[Δ] (fun _ ↦ p) q A
+
+open scoped Classical in
+theorem wiredMean_def (q p : ℝ) (Δ : Finset (Site d)) (f : Finset (Sym2 (Site d)) → ℝ) :
+    wiredMean q p Δ f =
+      (∑ A, RandomCluster.weight (fun e : wiredBonds Δ ↦ e.val.map (wiredVertex Δ))
+          (fun _ ↦ p) q A * f (A.map (Function.Embedding.subtype _))) /
+        ∑ A, RandomCluster.weight (fun e : wiredBonds Δ ↦ e.val.map (wiredVertex Δ))
+          (fun _ ↦ p) q A :=
+  (rfl)
 
 /-- The open bonds `ω` connect `x` to the outside of `Λ`. -/
-def ConnectedOutside (Λ : Finset (Site d)) (x : Site d) (ω : Finset (Sym2 (Site d))) : Prop :=
-  ∃ y ∉ Λ, (SimpleGraph.fromEdgeSet (ω : Set (Sym2 (Site d)))).Reachable x y
+def ConnectedOutside (Λ : Finset (Site d)) (x : Site d) (ω : Set (Sym2 (Site d))) : Prop :=
+  ∃ y ∉ Λ, (SimpleGraph.fromEdgeSet ω).Reachable x y
+
+theorem connectedOutside_def {Λ : Finset (Site d)} {x : Site d} {ω : Set (Sym2 (Site d))} :
+    ConnectedOutside Λ x ω ↔ ∃ y ∉ Λ, (SimpleGraph.fromEdgeSet ω).Reachable x y :=
+  Iff.rfl
 
 open scoped Classical in
 /-- The probability that `x` is connected to the boundary in the volume `Δ` with wired
 boundary. -/
 noncomputable def wiredConnectionProb (p : ℝ) (Δ : Finset (Site d)) (x : Site d) : ℝ :=
-  wiredMean p Δ fun ω ↦ if ConnectedOutside Δ x ω then 1 else 0
+  wiredMean 2 p Δ fun ω ↦ if ConnectedOutside Δ x ω then 1 else 0
+
+open scoped Classical in
+theorem wiredConnectionProb_def (p : ℝ) (Δ : Finset (Site d)) (x : Site d) :
+    wiredConnectionProb p Δ x =
+      wiredMean 2 p Δ fun ω ↦ if ConnectedOutside Δ x ω then 1 else 0 :=
+  (rfl)
 
 private lemma adj_of_mem_openBonds {Δ : Finset (Site d)} {A : Finset (wiredBonds Δ)} {a b : Site d}
     (h : s(a, b) ∈ ω[A]) : (latticeGraph d).Adj a b := by
@@ -229,7 +248,7 @@ private lemma wiredBonds_eq_union (Δ : Finset (Site d)) :
 
 /-- The Ising energy of the bonds with an end in `Δ`, with plus spins outside, is that of the
 graph on `Δ` with a boundary field. -/
-private lemma sum_wiredBonds_eq_isingEnergy (β : ℝ) {Δ : Finset (Site d)} (σ : Δ → ℤˣ) :
+theorem sum_wiredBonds_eq_isingEnergy (β : ℝ) {Δ : Finset (Site d)} (σ : Δ → ℤˣ) :
     ∑ e : wiredBonds Δ, β *
         (Sym2.map (fun o ↦ ((Option.elim o (1 : ℤˣ) σ : ℤˣ) : ℝ)) (E[Δ] e)).mul =
       (𝔾[Δ]).isingEnergy (fun v ↦ 0 + β * ∂#[Δ, v.val]) (fun _ ↦ β) σ := by
@@ -304,6 +323,10 @@ theorem IsPlusState.tendsto_wiredConnectionProb {μ : Measure (IsingConfig d)}
 the boundary. -/
 noncomputable def wiredPercolationDensity (d : ℕ) (p : ℝ) : ℝ :=
   limUnder atTop fun Δ : Finset (Site d) ↦ wiredConnectionProb p Δ 0
+
+theorem wiredPercolationDensity_def (d : ℕ) (p : ℝ) : wiredPercolationDensity d p =
+    limUnder atTop fun Δ : Finset (Site d) ↦ wiredConnectionProb p Δ 0 :=
+  (rfl)
 
 /-- The critical point of the random-cluster model with two colours on `ℤ^d`. -/
 noncomputable def randomClusterCriticalPoint (d : ℕ) : ℝ :=
