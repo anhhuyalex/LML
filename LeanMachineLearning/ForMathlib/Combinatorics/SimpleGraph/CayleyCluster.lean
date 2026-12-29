@@ -59,8 +59,11 @@ variable {f : Sym2 Γ → R} {V : Type} [Finite V] {G : SimpleGraph V}
 theorem clusterWeight_of_not_connected (hG : ¬G.Connected) : clusterWeight f V G = 0 :=
   dite_eq_right hG
 
-/-- Only finitely many placements with a given vertex at `1` have a nonzero weight. -/
-private lemma finite_placements (hinv : ∀ (g : Γ) e, f (e.map (g * ·)) = f e)
+/-- **A connected cluster has finite support.** For a left-invariant weight of pairs with finite
+support at `1`, only finitely many placements of a connected graph with a given vertex at `1` have a
+nonzero weight. For the Mayer weight of `ℤ^d` or of a regular tree this is the finite support of the
+rooted block sums in Theorem 6.6 of Li, Li, Qi and Sun. -/
+theorem finite_inter_support_finprod_edgeSet (hinv : ∀ (g : Γ) e, f (e.map (g * ·)) = f e)
     (hfin : {h : Γ | f s(1, h) ≠ 0}.Finite) (hG : G.Connected) (r : V) :
     ({x : V → Γ | x r = 1} ∩ Function.support fun x ↦ ∏ᶠ e ∈ G.edgeSet, f (e.map x)).Finite := by
   classical
@@ -169,7 +172,7 @@ theorem clusterWeight_map {S : Type*} [CommSemiring S] (φ : R →+* S)
   obtain ⟨r⟩ := hG.nonempty
   have hinv' (g : Γ) (e) : (φ ∘ f) (e.map (g * ·)) = (φ ∘ f) e := congrArg φ (hinv g e)
   rw [clusterWeight_eq hinv' hG r, clusterWeight_eq hinv hG r]
-  have h := φ.toAddMonoidHom.map_finsum_mem' (finite_placements hinv hfin hG r)
+  have h := φ.toAddMonoidHom.map_finsum_mem' (finite_inter_support_finprod_edgeSet hinv hfin hG r)
   refine (finsum_mem_congr rfl fun x _ ↦ ?_).trans h.symm
   rw [finprod_mem_eq_finite_toFinset_prod _ G.edgeSet.toFinite,
     finprod_mem_eq_finite_toFinset_prod _ G.edgeSet.toFinite]
@@ -285,7 +288,8 @@ private lemma clusterWeight_join (hinv : ∀ (g : Γ) e, f (e.map (g * ·)) = f 
   obtain ⟨hA, hB⟩ := hcon.1 h
   rw [clusterWeight_eq hinv h ⟨v, .inl hv.1⟩, clusterWeight_eq hinv hA ⟨v, hv.1⟩,
     clusterWeight_eq hinv hB ⟨v, hv.2⟩,
-    ← finsum_mem_prod_mul (finite_placements hinv hfin hA _) (finite_placements hinv hfin hB _)]
+    ← finsum_mem_prod_mul (finite_inter_support_finprod_edgeSet hinv hfin hA _)
+      (finite_inter_support_finprod_edgeSet hinv hfin hB _)]
   refine finsum_mem_eq_of_bijOn
     (fun x ↦ (fun a ↦ x (Set.inclusion subset_union_left a),
       fun b ↦ x (Set.inclusion subset_union_right b)))

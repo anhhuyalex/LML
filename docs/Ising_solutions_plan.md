@@ -247,7 +247,7 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
 | C67 (§8.2) | error of second differences of the pressure | Done, every dimension and anisotropic couplings: `Ising.abs_secondDifference_truncated_pressure_sub_le` |
 | C106 (eq. 8.13) | three-term formula from finite rows | Done, under (8.10) as a hypothesis, with `α < 1` proved: `Ising.exists_tendsto_threeTerm_truncated_pressure` |
 | C110 (eq. 8.12) | critical exponent from differences | Done, under (8.10) as a hypothesis: `Ising.exists_tendsto_logb_secondDifference_truncated_pressure` |
-| C69 (Thm 6.6) | differential transcendence, block supports | Theorem 6.6 for the formal and actual pressure in the fugacity is done for every `d ≥ 2`: `Ising.exists_algebraicIndependent_iterate_derivative_lowTemperature`, `Ising.hasSum_fugacity_series_pressure`. The density `t f′(t)` is done: `Ising.exists_algebraicIndependent_iterate_derivative_density`. `B(ξ,y) = ξ ∂_ξ F` is done: `Ising.exists_algebraicIndependent_iterate_derivative_galoisVariable`. `F(ξ,y)` itself is done with the same theorem, by `AlgebraicIndependent.iterate_of_iterate_succ`. Open: the tree difference; block supports have not been checked against the source |
+| C69 (Thm 6.6) | differential transcendence, block supports | Theorem 6.6 for the formal and actual pressure in the fugacity is done for every `d ≥ 2`: `Ising.exists_algebraicIndependent_iterate_derivative_lowTemperature`, `Ising.hasSum_fugacity_series_pressure`. The density `t f′(t)` is done: `Ising.exists_algebraicIndependent_iterate_derivative_density`. `B(ξ,y) = ξ ∂_ξ F` is done: `Ising.exists_algebraicIndependent_iterate_derivative_galoisVariable`. `F(ξ,y)` itself is done with the same theorem, by `AlgebraicIndependent.iterate_of_iterate_succ`. The difference with the tree of degree six is done: `Ising.algebraicIndependent_iterate_derivative_virialSeries_sub_tree`. The finite support of the rooted block sums is `SimpleGraph.finite_inter_support_finprod_edgeSet`, for any connected graph. The statements with `y` indeterminate are the theorems for a general field at `L = ℂ((y))`. Checked against `magnetic_transcendence_and_block_support` of the source repository (29 December) |
 
 - [x] The Tauberian and monotone density theorems (`Analysis/Asymptotics/PowerSeriesTauberian.lean`).
 - [ ] Tauberian: a version for measures and Laplace transforms, and slowly varying factors; kept to
@@ -442,7 +442,7 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
     (`Ising.exists_algebraicIndependent_iterate_derivative_lowTemperature`), the source's statement on
     the pressure at all but countably many temperatures.
   - [x] The source's consequences for the density and for `F(ξ,y)`, `B(ξ,y)`.
-  - [ ] Its Theorem 6.6 part
+  - [x] Its Theorem 6.6 part
     on the difference with the regular tree of degree six. The difference is `I_y = Φ_{ℤ³} − Φ_{T₆}`, where
     `Φ` is the series of two-connected Mayer sums (arXiv:2612.31314, (6.21)–(6.22)). Design (2026-12-29):
     - [x] Husimi–Mayer (2026-12-29): `SimpleGraph.egf_connected_sum_eq_X_mul_exp`
@@ -937,7 +937,7 @@ of scope.
 | Critical magnetization zero and continuous, `d ≥ 3` | `TauCeti.continuousAt_integral_spin_criticalBeta` (also `d = 2`) |
 | 3D pressure series in a field | `Ising.explicit_highField_series_nearestNeighbour` |
 | Bounds converging to `K_c` | `Ising.tendsto_sInf_explicit_partialSum` |
-| Differential transcendence (paper I; C69) | the table of Stage 2 above; block supports not checked against the source |
+| Differential transcendence (paper I; C69) | the table of Stage 2 above |
 | Interval arithmetic | skipped: LML has its own |
 | 4D triviality, conformal invariance | open mathematics or not in any source repository; not attempted |
 
