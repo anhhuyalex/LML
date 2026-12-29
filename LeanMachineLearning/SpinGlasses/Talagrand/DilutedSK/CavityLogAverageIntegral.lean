@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityLogAverageComparison
 import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDisorderSplit
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundExponentialMoment
@@ -384,10 +385,10 @@ theorem abs_cavityLogMean_le (hθ : ∀ t x, |θ t x| ≤ Sθ t) (μ : Measure �
   have hbox : ∀ᵐ y ∂(Measure.pi fun _ : {j // j ∉ ({a} : Finset ι)} => μ), ∀ i, |y i| ≤ 1 :=
     Measure.ae_forall_pi_of_ae (P := fun x : ℝ => |x| ≤ 1) μ
       (Filter.mem_of_superset ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ) fun _ => abs_le.2)
-  have h := norm_integral_le_of_norm_le_const (hbox.mono fun y hy =>
+  have h := norm_integral_le_of_ae_norm_le (hbox.mono fun y hy =>
     (Real.norm_eq_abs _).trans_le (abs_log_average_cavityObservable_le hθ a (fun I => (ω I).1)
       (fun I => (ω I).2) hy))
-  rwa [probReal_univ, mul_one] at h
+  exact h
 
 omit [MeasurableSpace T] in
 /-- **`|E_y log ⟨F⟩_y|` is dominated by the exponential weight `e^{R + 2 s}`** of the clauses

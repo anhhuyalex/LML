@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityDerivative
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSEquations
@@ -378,12 +379,10 @@ theorem abs_integral_shcherbinaTirozziAuxCavity_zero_mul_prod_le (κ h : ℝ) (r
     have : IsProbabilityMeasure ((gaussianReal 0 1).tilted fun x =>
         u (Real.sqrt q * z + Real.sqrt (ρ - q) * x)) :=
       isProbabilityMeasure_tilted (integrable_exp_comp_add_gaussianReal hu hu0 _ _)
-    refine (norm_integral_le_of_norm_le_const (ae_of_all _ fun ξ => ?_)).trans_eq
-      (by rw [probReal_univ, mul_one])
+    refine (norm_integral_le_of_ae_norm_le (ae_of_all _ fun ξ => ?_))
     rw [norm_prod]
     exact Finset.prod_le_prod₀ (fun _ _ => norm_nonneg _) fun l _ => hψ l _
-  exact (norm_integral_le_of_norm_le_const (ae_of_all _ hle)).trans_eq
-    (by rw [probReal_univ, mul_one])
+  exact (norm_integral_le_of_ae_norm_le (ae_of_all _ hle))
 
 /-- **Talagrand, Lemma 3.2.7, Eq. (3.93):** for distinct replicas `l₁ ≠ l₂`, at `v = 0`,
 `α ν_{t,0}(u'(S_0^{l₁}) u'(S_0^{l₂}) f) = r 𝔼 ⟨f⟩_{t,∼}` where

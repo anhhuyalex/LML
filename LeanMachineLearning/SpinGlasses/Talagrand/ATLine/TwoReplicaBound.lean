@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogSumExpShift
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GuerraBound
 import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.GhirlandaGuerra
@@ -430,10 +431,10 @@ theorem lipschitzWith_pairGuerraBound_field (c q u e d s₁ s₂ lam m v : ℝ) 
         simp only [add_sub_add_right_eq_sub, sub_sub_sub_cancel_right, two_mul] :
           _ = 2 * |h - h'|)
   simp only [← Real.norm_eq_abs (logMeanExp _ _ _ - _)] at hb
-  have key := norm_integral_le_of_norm_le_const (μ := (gaussianReal 0 1).prod (gaussianReal 0 1))
+  have key := norm_integral_le_of_ae_norm_le (μ := (gaussianReal 0 1).prod (gaussianReal 0 1))
     (.of_forall hb)
-  rw [integral_sub (integrable_logMeanExp_pairLogCosh ..) (integrable_logMeanExp_pairLogCosh ..),
-    probReal_univ, mul_one] at key
+  rw [integral_sub (integrable_logMeanExp_pairLogCosh ..) (integrable_logMeanExp_pairLogCosh ..)]
+    at key
   rw [Real.dist_eq, Real.dist_eq, pairGuerraBound_def, pairGuerraBound_def]
   refine (congrArg _ (by ring)).trans_le key
 

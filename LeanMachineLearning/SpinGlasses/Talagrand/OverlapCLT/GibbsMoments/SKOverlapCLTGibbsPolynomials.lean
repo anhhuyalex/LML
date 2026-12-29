@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.SKOverlapCLTMixed
 import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.GibbsMoments.SKOverlapCLTLiveMoments
@@ -272,15 +273,14 @@ theorem sk_T_lincomb_gibbs_moments_uniform
     simp only [Nat.cast_zero, zero_add, Real.one_rpow, one_mul, Real.sqrt_one, div_one] at h
     linarith [abs_sub_abs_le_abs_sub G x, abs_sub_comm G x, Real.norm_eq_abs x]
   have hX (n : ℕ) (E₀ : (FinPairs (n + 1) → ℝ) → (Fin (n + 1) → ℤˣ) → ℝ)
-      (hE₀ : E₀ = (skEnergy% n β h)) := norm_integral_le_of_norm_le_const
+      (hE₀ : E₀ = (skEnergy% n β h)) := norm_integral_le_of_ae_norm_le
     (μ := Measure.pi fun _ : FinPairs (n + 1) => gaussianReal 0 1) (C := B) (ae_of_all _ fun g =>
-      (norm_integral_le_of_norm_le_const (μ := Measure.pi fun _ : R =>
+      (norm_integral_le_of_ae_norm_le (μ := Measure.pi fun _ : R =>
         Measure.count.tilted (E₀ g)) (C := B) (ae_of_all _ fun ρ =>
-          (Real.norm_eq_abs _).trans_le ((hbound n).2 g ρ))).trans_eq
-            (by rw [probReal_univ, mul_one]))
+          (Real.norm_eq_abs _).trans_le ((hbound n).2 g ρ))))
   have h₀ := hC₁ β h q hx 0 _ rfl _ (fun _ _ => rfl) qhat hqhat.symm
   rw [← hG] at h₀
-  have hGB : |G| ≤ B + C₁ := hB₀ _ h₀ ((hX 0 _ rfl).trans_eq (by rw [probReal_univ, mul_one]))
+  have hGB : |G| ≤ B + C₁ := hB₀ _ h₀ (hX 0 _ rfl)
   have hV₂ : MemLp V 2 (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := by
     rw [funext hV]
     refine (memLp_integral_pi_count_tilted_of_bound 2 E (fun τ => ?_) _ (fun ρ => ?_) B

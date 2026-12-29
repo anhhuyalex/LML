@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.BoundaryApproximation
 public import TauCeti.Statistics.Samples.Concentration
@@ -59,9 +60,8 @@ theorem integral_comp_mul_add_prod_eq (hf : Measurable f) (hC : ∀ x, |f x| ≤
 /-- The square of the magnetization `𝔼 tanh (w Z + y)` is in `[0, 1]`. -/
 theorem sq_integral_tanh_mem_Icc (w y : ℝ) :
     (∫ z, Real.tanh (w * z + y) ∂gaussianReal 0 1) ^ 2 ∈ Icc (0 : ℝ) 1 := by
-  have := norm_integral_le_of_norm_le_const (μ := gaussianReal 0 1)
+  have := norm_integral_le_of_ae_norm_le (μ := gaussianReal 0 1)
     (f := fun z => Real.tanh (w * z + y)) (C := 1) (.of_forall fun z => (Real.abs_tanh_lt_one _).le)
-  rw [probReal_univ, mul_one] at this
   exact ⟨sq_nonneg _, sq_abs (∫ z, Real.tanh (w * z + y) ∂gaussianReal 0 1) ▸
     pow_le_one₀ (abs_nonneg _) this⟩
 
@@ -98,9 +98,8 @@ theorem measureReal_site_averages_ge_le (w : ℝ) (N : ℕ) {s : ℝ} (hs : 0 �
       6 * Real.exp (-(2 * N * s ^ 2)) := by
   have h1 {f : ℝ → ℝ} (h0 : ∀ x, 0 ≤ f x) (hf : ∀ x, |f x| ≤ 1) (y : ℝ) :
       ∫ z, f (w * z + y) ∂gaussianReal 0 1 ∈ Icc (0 : ℝ) 1 := by
-    have := norm_integral_le_of_norm_le_const (μ := gaussianReal 0 1)
+    have := norm_integral_le_of_ae_norm_le (μ := gaussianReal 0 1)
       (f := fun z => f (w * z + y)) (C := 1) (.of_forall fun z => hf _)
-    rw [probReal_univ, mul_one] at this
     exact ⟨integral_nonneg fun _ => h0 _, (le_abs_self _).trans this⟩
   have key := TauCeti.measureReal_exists_abs_empiricalMean_sub_integral_ge_le (P := ν) (n := N)
     (g := ![fun y => ∫ z, Real.tanh (w * z + y) ^ 2 ∂gaussianReal 0 1,

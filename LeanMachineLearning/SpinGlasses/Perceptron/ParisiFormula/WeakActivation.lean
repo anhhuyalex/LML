@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.LogDerivSecondMoment
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
@@ -52,9 +53,9 @@ theorem integral_exp_log_one_add_mul (s x : ℝ) :
   · simp only [Real.exp_log (h1 _)]
     rw [integral_add (integrable_const _) hi, integral_const_mul]
     simp
-  · have h := norm_integral_le_of_norm_le_const (μ := gaussianReal 0 1)
+  · have h := norm_integral_le_of_ae_norm_le (μ := gaussianReal 0 1)
       (f := fun y => ε * φ (x + s * y)) (ae_of_all _ fun y => hb _)
-    rw [integral_const_mul, probReal_univ, mul_one] at h
+    rw [integral_const_mul] at h
     have h2 := abs_le.1 h
     constructor <;> linarith
 

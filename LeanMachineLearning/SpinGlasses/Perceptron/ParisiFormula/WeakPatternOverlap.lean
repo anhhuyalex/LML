@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyDerivative
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraint
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFormula
@@ -67,10 +68,9 @@ theorem integrable_integral_integral_typedGibbs {Θ : Type*} [MeasurableSpace Θ
     ‖κ z.1 z.2‖).bddAbove
   refine .of_bound (measurable_integral_count_tilted_dep _ hE _ fun σ =>
     measurable_integral_count_tilted _ hE _).aestronglyMeasurable C (ae_of_all _ fun x => ?_)
-  refine (norm_integral_le_of_norm_le_const (ae_of_all _ fun σ =>
-    (norm_integral_le_of_norm_le_const (ae_of_all _ fun σ' =>
-      hC ⟨(σ, σ'), rfl⟩)).trans_eq (by rw [probReal_univ, mul_one]))).trans_eq
-        (by rw [probReal_univ, mul_one])
+  refine (norm_integral_le_of_ae_norm_le (ae_of_all _ fun σ =>
+    (norm_integral_le_of_ae_norm_le (ae_of_all _ fun σ' =>
+      hC ⟨(σ, σ'), rfl⟩))))
 
 /-- A pointwise affine bound between functions of two replicas is a bound of the means. -/
 theorem integral_typedGibbs_le_add {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ}
@@ -141,8 +141,7 @@ private theorem abs_integral_sub_affine_integral_le {Ω : Type*} [MeasurableSpac
       integral_const_mul ε, integral_sub (integrable_const b) hJ]
     simp only [integral_const, probReal_univ, one_smul]
   rw [e, ← Real.norm_eq_abs]
-  exact (norm_integral_le_of_norm_le_const (ae_of_all _ h)).trans_eq
-    (by rw [probReal_univ, mul_one])
+  exact (norm_integral_le_of_ae_norm_le (ae_of_all _ h))
 
 /-- A mean over a parameter can be interchanged with the means over two points of a finite space. -/
 private theorem integral_integral_integral_swap {S T : Type*} [Finite S] [MeasurableSpace S]
@@ -319,12 +318,10 @@ theorem abs_integral_integral_integral_tilted_weak_sub_le (hN : N ≠ 0)
       (Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) := by
     refine .of_bound hm.stronglyMeasurable.integral_prod_right'.aestronglyMeasurable B
       (ae_of_all _ fun x => ?_)
-    refine (norm_integral_le_of_norm_le_const (C := B) (ae_of_all _ fun y => ?_)).trans_eq
-      (by rw [probReal_univ, mul_one])
+    refine (norm_integral_le_of_ae_norm_le (C := B) (ae_of_all _ fun y => ?_))
     have := isProbabilityMeasure_tilted (μ := typedGibbs[N, fun θ x => f θ x + ε * u θ x, x])
       (f := fun σ => typedEnergy[N, fun θ x => f θ x + ε * u θ x] σ y) .of_finite
-    refine (norm_integral_le_of_norm_le_const (C := B) (ae_of_all _ fun σ => ?_)).trans_eq
-      (by rw [probReal_univ, mul_one])
+    refine (norm_integral_le_of_ae_norm_le (C := B) (ae_of_all _ fun σ => ?_))
     rw [Real.norm_eq_abs, abs_mul]
     exact (mul_le_of_le_one_left (abs_nonneg _) (hs _)).trans (hB _ _)
   exact abs_integral_sub_affine_integral_le hi (integrable_integral_integral_typedGibbs

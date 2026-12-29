@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConjugateAboveLevel
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLowerBound
 public import TauCeti.MeasureTheory.MeasurableSpace.CountablyGenerated
@@ -209,9 +210,8 @@ theorem mul_meanEnergy_sub_log_two_le_teacherParisiValue
     EReal.coe_add]
   refine le_iInf₂ fun q hq => add_le_add (EReal.coe_le_coe_iff.2 (mul_le_mul_of_nonneg_left ?_ hα))
     (neg_log_two_le_stepPathConjugate_magnetization hs q)
-  have hb (θ : Θ × ℝ) := norm_integral_le_of_norm_le_const (μ := gaussianReal 0 1)
+  have hb (θ : Θ × ℝ) := norm_integral_le_of_ae_norm_le (μ := gaussianReal 0 1)
     (f := fun y => f θ.1 θ.2 (s * θ.2 + √(1 - s ^ 2) * y)) (ae_of_all _ fun y => hC _ _ _)
-  simp only [probReal_univ, mul_one] at hb
   refine integral_mono (.of_bound hFm.stronglyMeasurable.integral_prod_right'.aestronglyMeasurable C
     (ae_of_all _ hb))
     (integrable_monotonePathRecursion_left hFm (fun θ y => hC θ.1 θ.2 _) (hq.max_sub_div hs2))

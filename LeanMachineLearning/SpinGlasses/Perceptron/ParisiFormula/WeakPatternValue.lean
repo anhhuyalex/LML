@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathFunctionalPerturbation
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternRecursion
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
@@ -91,10 +92,9 @@ theorem integrable_integral_overlapFunction (hu : Measurable (Function.uncurry u
 theorem integrable_integral_pow (hu : Measurable (Function.uncurry u)) (hB : ∀ θ x, |u θ x| ≤ B)
     (n : ℕ) : Integrable (fun θ => ∫ y, u θ y ^ n ∂gaussianReal 0 1) ν :=
   .of_bound (hu.pow_const n).stronglyMeasurable.integral_prod_right'.aestronglyMeasurable (B ^ n)
-    (ae_of_all _ fun θ => (norm_integral_le_of_norm_le_const (ae_of_all _ fun y => by
+    (ae_of_all _ fun θ => (norm_integral_le_of_ae_norm_le (ae_of_all _ fun y => by
       rw [norm_pow]
-      exact pow_le_pow_left₀ (norm_nonneg _) (hB θ y) n)).trans_eq
-        (by rw [probReal_univ, mul_one]))
+      exact pow_le_pow_left₀ (norm_nonneg _) (hB θ y) n)))
 
 /-- The expansion of the mean of the recursion over the types. -/
 theorem abs_integral_monotonePathRecursion_add_const_mul_sub_le (hf : IsIntegrableActivation ν f)
@@ -124,9 +124,9 @@ theorem abs_integral_monotonePathRecursion_add_const_mul_sub_le (hf : IsIntegrab
   rw [← integral_add h4 h1, ← integral_add h5 h6]
   rw [← integral_sub ((hf.add_const_mul hu hB ε).integrable_monotonePathRecursion hp) h7,
     ← Real.norm_eq_abs]
-  exact (norm_integral_le_of_norm_le_const (ae_of_all ν fun θ =>
+  exact (norm_integral_le_of_ae_norm_le (ae_of_all ν fun θ =>
     abs_monotonePathRecursion_add_const_mul_sub_le (hfu θ) hu.of_uncurry_left (hB θ) (hK θ) hp
-      ε)).trans_eq (by rw [probReal_univ, mul_one])
+      ε))
 
 /-- **The second-order expansion of the variational value for weak patterns.** Among the minimizers
 for `f` there is a minimizer `p` with the largest value of `𝔼 ∫ K θ (p(s)) ds`, and this value

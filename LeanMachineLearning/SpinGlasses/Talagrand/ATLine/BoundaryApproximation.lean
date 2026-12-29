@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.GaussianTiltedAbsMonotone
 import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPointResidual
@@ -101,11 +102,10 @@ theorem integral_one_sub_tanh_sq_sq_lt_of_abs_lt (hw : w ≠ 0) (hh : |h| < |h'|
 /-- `𝔼 (1 - tanh² (w Z + h))² ≤ 1`. So the Almeida-Thouless number is at most `β²`. -/
 theorem integral_one_sub_tanh_sq_sq_le_one (w h : ℝ) :
     ∫ z, (1 - Real.tanh (w * z + h) ^ 2) ^ 2 ∂gaussianReal 0 1 ≤ 1 := by
-  have h1 := norm_integral_le_of_norm_le_const (μ := gaussianReal 0 1) (C := 1)
+  have h1 := norm_integral_le_of_ae_norm_le (μ := gaussianReal 0 1) (C := 1)
     (f := fun z => (1 - Real.tanh (w * z + h) ^ 2) ^ 2) (.of_forall fun z => by
       rw [Real.norm_eq_abs, abs_pow]
       exact pow_le_one₀ (abs_nonneg _) (Real.abs_one_sub_tanh_sq_le _))
-  rw [probReal_univ, mul_one] at h1
   exact (le_abs_self _).trans h1
 
 /-- **The overlap is small for a small field and `|β| < 1`:** a solution `q` of the fixed-point

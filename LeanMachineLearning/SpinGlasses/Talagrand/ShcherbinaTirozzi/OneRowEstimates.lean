@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MulExpMoment
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianRowDecoupling
@@ -355,8 +356,7 @@ private theorem integrable_integral_replicas_row {N M : ℕ} {R : Type*} [Fintyp
   refine Integrable.of_bound hm.aestronglyMeasurable C (ae_of_all _ fun d => ?_)
   have : IsProbabilityMeasure gibbs[κ, h, u, d] :=
     isProbabilityMeasure_shcherbinaTirozziGibbs hκ hu hu0 d.1 d.2
-  exact (norm_integral_le_of_norm_le_const (C := C) (ae_of_all _ fun σ => hC _ _)).trans_eq
-    (by rw [probReal_univ, mul_one])
+  exact (norm_integral_le_of_ae_norm_le (C := C) (ae_of_all _ fun σ => hC _ _))
 
 /-- The sum of the errors in the next theorem. -/
 private theorem mul_inv_add_add_le {K K' s x y : ℝ} (hK : 0 ≤ K) (hx : x ≤ K' / s)

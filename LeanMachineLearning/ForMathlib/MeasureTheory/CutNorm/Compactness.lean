@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.MeasureTheory.CutNorm.Counting
 import LeanMachineLearning.ForMathlib.MeasureTheory.CutNorm.Regularity
 import LeanMachineLearning.ForMathlib.MeasureTheory.CutNorm.WeakLimit
@@ -412,8 +413,7 @@ theorem exists_strictMono_tendsto_cutNorm [∀ N, StandardBorelSpace (α N)]
       (.of_forall fun z => g.norm_coe_le_norm _)) (.of_bound ?_ ‖g‖ (.of_forall fun z => ?_))
     · exact (StronglyMeasurable.integral_kernel_prod_right' (f := fun y : _ × X => g y.2)
         (by fun_prop)).aestronglyMeasurable
-    · exact (norm_integral_le_of_norm_le_const (.of_forall fun x => g.norm_coe_le_norm x)).trans_eq
-        (by rw [probReal_univ, mul_one])
+    · exact (norm_integral_le_of_ae_norm_le (.of_forall fun x => g.norm_coe_le_norm x))
 
 /-- **The compactness theorem for functions with values in `[0, 1]`** (Panchenko, Theorem A.2,
 without the random parameter). After measure preserving changes of the variables, all the powers of

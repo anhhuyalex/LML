@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.FactorialDerivBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.DerivUnderIntegralBound
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
@@ -171,7 +172,7 @@ theorem integral_mul_exp_sub_mul_cgf_eq_integral {M : Measure W} [IsProbabilityM
   have hb : ∀ k, ∀ t ∈ Set.Icc (0 : ℝ) 1, ‖a k t‖ ≤
       C * Real.exp (2 * (n * B)) * (n + k).factorial * (2 * B * Real.exp (2 * B)) ^ k :=
     fun k t ht => by
-    have h1 := norm_integral_le_of_norm_le_const (μ := M)
+    have h1 := norm_integral_le_of_ae_norm_le (μ := M)
       (f := fun w => Ψ k w * Real.exp (t * S k w - (n + k : ℕ) * cgf (F w) (η w) t))
       (C := C * (n + k).factorial * (2 * B) ^ k * Real.exp (2 * ((n + k : ℕ) * B)))
       (ae_of_all _ fun w => by
@@ -180,7 +181,6 @@ theorem integral_mul_exp_sub_mul_cgf_eq_integral {M : Measure W} [IsProbabilityM
           (hF.comp measurable_prodMk_left).aemeasurable (hB w) (Nat.cast_nonneg _) (hSb k w)
           t).trans (Real.exp_le_exp.2 ?_)) (Real.exp_nonneg _) ((abs_nonneg _).trans (hΨb k w))
         exact mul_le_of_le_one_right (by positivity) (abs_le.2 ⟨by linarith [ht.1], ht.2⟩))
-    rw [probReal_univ, mul_one] at h1
     refine h1.trans_eq ?_
     rw [mul_pow _ (Real.exp _), ← Real.exp_natCast_mul, show 2 * (((n + k : ℕ) : ℝ) * B) =
       2 * (n * B) + k * (2 * B) by push_cast; ring, Real.exp_add]

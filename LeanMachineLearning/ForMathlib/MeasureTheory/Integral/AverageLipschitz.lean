@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ExchangeableAverage
 public import Mathlib.MeasureTheory.Integral.Prod
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.BoundedMoments
@@ -284,9 +285,9 @@ theorem integral_sq_average_comp_sub_eq {Ω Λ α V : Type*} [MeasurableSpace Ω
     (hf.comp (hY.comp ((hW.comp measurable_fst).prodMk
       measurable_snd))).stronglyMeasurable.integral_prod_right'.measurable
   have hBC : ∀ ω, |∫ c, f (Y (W ω) c) ∂Q| ≤ C := fun ω => by
-    have h := norm_integral_le_of_norm_le_const (μ := Q) (f := fun c => f (Y (W ω) c)) (C := C)
+    have h := norm_integral_le_of_ae_norm_le (μ := Q) (f := fun c => f (Y (W ω) c)) (C := C)
       (Eventually.of_forall fun _ => hC _)
-    rwa [probReal_univ, mul_one, Real.norm_eq_abs] at h
+    rwa [Real.norm_eq_abs] at h
   have hbd : ∀ j ω, |f (U ω j) - ∫ c, f (Y (W ω) c) ∂Q| ≤ C + C := fun j ω =>
     (abs_sub _ _).trans (add_le_add (hC _) (hBC ω))
   refine integral_sq_average_sub_eq_of_exchangeable hj₁ hj₂ hne (fun j _ j' _ =>

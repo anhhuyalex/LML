@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardPair
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.AveragedCumulantExpansion
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathFunctionalSemicontinuity
@@ -66,8 +67,7 @@ theorem abs_overlapFunction_le (hB : ∀ x, |u x| ≤ B)
       ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = K r) {r : ℝ} (hr : r ∈ Icc (-1 : ℝ) 1) :
     |K r| ≤ B ^ 2 := by
   rw [← hK r hr, ← Real.norm_eq_abs]
-  refine (norm_integral_le_of_norm_le_const (C := B ^ 2) (ae_of_all _ fun z => ?_)).trans_eq
-    (by rw [probReal_univ, mul_one])
+  refine (norm_integral_le_of_ae_norm_le (C := B ^ 2) (ae_of_all _ fun z => ?_))
   rw [norm_mul, sq B]
   exact mul_le_mul (hB _) (hB _) (norm_nonneg _) ((abs_nonneg _).trans (hB 0))
 
@@ -210,10 +210,8 @@ private theorem abs_integral_integral_log_integral_exp_const_mul_sub_le {S A Ω 
     rw [integral_sub hi h3, integral_add (integrable_const _) h2,
       integral_const_mul (t ^ 2 / 2), integral_sub (integrable_const _) hk]
     simp only [integral_const, probReal_univ, one_smul]
-  rw [hΛ, e]
-  refine ((Real.norm_eq_abs _).symm.trans_le (norm_integral_le_of_norm_le_const (μ := μ)
-    (C := B ^ 3 / 3 * |t| ^ 3) (ae_of_all _ fun a => ?_))).trans_eq (by
-      rw [probReal_univ, mul_one])
+  rw [hΛ, e, ← Real.norm_eq_abs]
+  refine norm_integral_le_of_ae_norm_le (ae_of_all _ fun a => ?_)
   rw [hint]
   exact abs_integral_log_integral_exp_const_mul_sub_le hu hB hK hgm hg hg0 hgq hq t
 

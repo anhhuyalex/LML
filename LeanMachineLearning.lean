@@ -655,6 +655,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.TailS
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.TruncatedTailMean
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.WeightedTailMean
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MulAddBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.ContDiffParametric
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.DerivUnderIntegralBound

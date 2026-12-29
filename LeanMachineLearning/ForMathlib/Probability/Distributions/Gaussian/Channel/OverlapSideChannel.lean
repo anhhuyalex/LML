@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannel
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPLinear
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
@@ -453,11 +454,11 @@ private theorem integrable_integral_sideOverlap_sq {ρ : Measure α} [IsProbabil
   · exact (StronglyMeasurable.integral_prod_right' (ν := ρ)
       (f := fun q : α × α => sideOverlap J u q.1 q.2 ^ 2)
       ((measurable_sideOverlap J hu).pow_const 2).stronglyMeasurable).measurable
-  · have h := norm_integral_le_of_norm_le_const (μ := ρ) (C := (J.card * (B * B)) ^ 2)
+  · have h := norm_integral_le_of_ae_norm_le (μ := ρ) (C := (J.card * (B * B)) ^ 2)
       (f := fun x' => sideOverlap J u x x' ^ 2) (.of_forall fun x' => by
         rw [Real.norm_eq_abs, abs_pow]
         exact pow_le_pow_left₀ (abs_nonneg _) (abs_sideOverlap_le J hB hub x x') 2)
-    simpa only [Real.norm_eq_abs, probReal_univ, mul_one] using h
+    simpa only [Real.norm_eq_abs] using h
 
 omit [Fintype K] in
 /-- `⟨Q (Σ_j u_j ⟨u_j⟩)⟩ ≤ (⟨Q²⟩ + ⟨⟨q(x, x')²⟩⟩) / 2` for a probability measure `ρ` and the
@@ -471,9 +472,9 @@ private theorem sum_integral_mul_integral_le {ρ : Measure α} [IsProbabilityMea
   set P : α → ℝ := fun x => ∑ j ∈ J, m j * u j x with hP
   have hPm : Measurable P := Finset.measurable_sum _ fun j _ => (hu j).const_mul _
   have hmb (j : K) : |m j| ≤ B := by
-    have h := norm_integral_le_of_norm_le_const (μ := ρ) (C := B) (f := u j)
+    have h := norm_integral_le_of_ae_norm_le (μ := ρ) (C := B) (f := u j)
       (.of_forall fun x => by simpa only [Real.norm_eq_abs] using hub j x)
-    simpa only [Real.norm_eq_abs, probReal_univ, mul_one] using h
+    simpa only [Real.norm_eq_abs] using h
   have hPb (x : α) : |P x| ≤ J.card * (B * B) := by
     refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
     rw [← nsmul_eq_mul]
@@ -573,9 +574,9 @@ private theorem quenched_mul_sideDerivative (hB : 0 ≤ B) (hub : ∀ k x, |u k 
       (hb : ∀ p x, |G p x| ≤ C) (p : α × (K → ℝ)) :
       |∫ x, G p x ∂separablePosterior ν a u p.1 p.2| ≤ C := by
     have := isProbabilityMeasure_separablePosterior (ν := ν) hu a p.1 p.2
-    have h := norm_integral_le_of_norm_le_const (μ := separablePosterior ν a u p.1 p.2)
+    have h := norm_integral_le_of_ae_norm_le (μ := separablePosterior ν a u p.1 p.2)
       (C := C) (f := G p) (.of_forall fun x => by simpa only [Real.norm_eq_abs] using hb p x)
-    simpa only [Real.norm_eq_abs, probReal_univ, mul_one] using h
+    simpa only [Real.norm_eq_abs] using h
   have hFu (j : K) : Measurable (Function.uncurry fun (p : α × (K → ℝ)) x => F p.1 x * u j x) :=
     (hF.comp ((measurable_fst.comp measurable_fst).prodMk measurable_snd)).mul
       ((hu j).comp measurable_snd)
@@ -699,11 +700,11 @@ private theorem integrable_sq_mean_mul (hB : 0 ≤ B) (hub : ∀ k x, |u k x| �
     (((hu i).comp measurable_snd).mul ((hu k).comp measurable_snd))).pow_const 2)
     (M := (B * B) ^ 2) fun p => ?_
   have := isProbabilityMeasure_separablePosterior (ν := ν) hu a p.1 p.2
-  have h := norm_integral_le_of_norm_le_const (μ := separablePosterior ν a u p.1 p.2)
+  have h := norm_integral_le_of_ae_norm_le (μ := separablePosterior ν a u p.1 p.2)
     (C := B * B) (f := fun x => u i x * u k x) (.of_forall fun x => by
       rw [Real.norm_eq_abs, abs_mul]
       exact mul_le_mul (hub i x) (hub k x) (abs_nonneg _) hB)
-  simp only [Real.norm_eq_abs, probReal_univ, mul_one] at h
+  simp only [Real.norm_eq_abs] at h
   rw [abs_pow]
   exact pow_le_pow_left₀ (abs_nonneg _) h 2
 
@@ -788,9 +789,9 @@ private theorem quenched_sideDerivative_eq (hB : 0 ≤ B) (hub : ∀ k x, |u k x
     (G := fun _ x => u j x) ((hu j).comp measurable_snd)
   have hmb (j : K) (p : α × (K → ℝ)) : |m j p| ≤ B := by
     have := isProbabilityMeasure_separablePosterior (ν := ν) hu a p.1 p.2
-    have h := norm_integral_le_of_norm_le_const (μ := separablePosterior ν a u p.1 p.2)
+    have h := norm_integral_le_of_ae_norm_le (μ := separablePosterior ν a u p.1 p.2)
       (C := B) (f := u j) (.of_forall fun x => by simpa only [Real.norm_eq_abs] using hub j x)
-    simpa only [Real.norm_eq_abs, probReal_univ, mul_one] using h
+    simpa only [Real.norm_eq_abs] using h
   have i1 (j : K) : Integrable (fun p => m j p ^ 2) P :=
     integrable_of_measurable_bound ((hmm j).pow_const 2) (M := B ^ 2) fun p => by
       rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hmb j p) 2
