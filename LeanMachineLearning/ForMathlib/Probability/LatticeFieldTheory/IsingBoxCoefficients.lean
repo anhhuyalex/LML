@@ -55,6 +55,38 @@ local notation "w∞[" a ", " m ", " S "]" => ∏ i, ∏ x ∈ B m,
 local notation "C[" a ", " m "]" => ∑ U ∈ Finset.powerset (B (m - 1)) with 0 ∈ U,
   (μ̂[fun W ↦ H[(fun S ↦ w∞[a, m, S]), m, W], U] : ℝ) / Finset.card U
 
+omit [Fintype ι] in
+/-- The cube of side `n` embeds in a periodic lattice of side at least `n`, with the directions of
+the cube labelled by any equivalent index type. -/
+lemma injOn_box_periodic {κ : Type*} [Fintype κ] [DecidableEq κ] (σ : κ ≃ ι) {n k : ℕ}
+    (hk : n ≤ k + 3) :
+    Set.InjOn (fun x : κ → ℤ ↦ ∑ i, x i • (Pi.single (σ i) 1 : ι → ZMod (k + 3)))
+      (Fintype.piFinset fun _ : κ ↦ Ico (0 : ℤ) n : Finset (κ → ℤ)) := fun x hx y hy h ↦ by
+  funext i
+  have hx' := mem_Ico.1 (Fintype.mem_piFinset.1 hx i)
+  have hy' := mem_Ico.1 (Fintype.mem_piFinset.1 hy i)
+  have hi := congrFun h (σ i)
+  simp only [Finset.sum_apply, zsmul_eq_mul, Pi.mul_apply, Pi.intCast_apply, Pi.single_apply,
+    σ.injective.eq_iff, mul_ite, mul_one, mul_zero, sum_ite_eq, mem_univ, ite_true] at hi
+  rw [ZMod.intCast_eq_intCast_iff_dvd_sub] at hi
+  have h0 := Int.eq_zero_of_abs_lt_dvd hi (abs_lt.2 (by lia))
+  lia
+
+/-- On a periodic lattice of side larger than `2 n + 2`, the partition polynomial of the image of
+the cube of side `n` is that of the cube with plus boundary condition. -/
+lemma partition_image_box_periodic (a : ι → ℝ) {n k : ℕ} (hk : 2 * (n + 1) < k + 3) :
+    E[(fun S : Finset (ι → ZMod (k + 3)) ↦ ∏ i, ∏ x : ι → ZMod (k + 3),
+        ite (x ∈ S ↔ x + Pi.single i 1 ∈ S) (1 : ℝ) (a i)),
+      (Λ n).image fun x ↦ ∑ i, x i • (Pi.single i 1 : ι → ZMod (k + 3))] =
+      E[(fun S ↦ w∞[a, n + 1, S]), Λ n] := by
+  have hinj := injOn_box_periodic (Equiv.refl ι) (show n ≤ k + 3 by lia)
+  refine partition_image hinj fun S hS ↦ ?_
+  refine cut_image (fun i ↦ (Pi.single i 1 : ι → ZMod (k + 3))) a n.succ_pos
+    (fun v hv h ↦ relation_periodic (k := k) (n := n + 1) (by lia) v hv h)
+    (hS.trans fun x hx ↦ Fintype.mem_piFinset.2 fun i ↦ mem_Icc.2 ?_)
+  have := mem_Ico.1 (Fintype.mem_piFinset.1 hx i)
+  lia
+
 /-- The coefficient of the cube of side `n` differs from its volume times the cluster coefficient
 by at most a multiple of the number of sites within distance `m` of its boundary. -/
 private lemma abs_coeff_logDeriv_box_sub_le (a : ι → ℝ) {m n : ℕ} (hm : 0 < m) (hn : 2 * m ≤ n) :
@@ -65,30 +97,15 @@ private lemma abs_coeff_logDeriv_box_sub_le (a : ι → ℝ) {m n : ℕ} (hm : 0
   set k := 2 * n + 2 * m with hk
   set g : ι → ι → ZMod (k + 3) := fun i ↦ Pi.single i 1 with hg
   set π : (ι → ℤ) → ι → ZMod (k + 3) := fun x ↦ ∑ i, x i • g i with hπ
-  have hπ_apply (x : ι → ℤ) (j : ι) : π x j = (x j : ZMod (k + 3)) := by
-    simp [hπ, hg, Finset.sum_apply, Pi.single_apply]
   have hπ_add (x y : ι → ℤ) : π (x + y) = π x + π y := by
     simp only [hπ, Pi.add_apply, add_smul, sum_add_distrib]
   have hrel (r : ℕ) (hr : 2 * r < k + 3) (v : ι → ℤ) (hv : ∀ i, |v i| ≤ 2 * r)
       (h : ∑ i, v i • g i = 0) : v = 0 := relation_periodic hr v hv h
-  have hinj : Set.InjOn π (Λ n : Finset (ι → ℤ)) := fun x hx y hy h ↦ by
-    funext i
-    have hx' := mem_Ico.1 (Fintype.mem_piFinset.1 hx i)
-    have hy' := mem_Ico.1 (Fintype.mem_piFinset.1 hy i)
-    have hi := congrFun h i
-    rw [hπ_apply, hπ_apply, ZMod.intCast_eq_intCast_iff_dvd_sub] at hi
-    have h0 := Int.eq_zero_of_abs_lt_dvd hi (abs_lt.2 (by lia))
-    lia
+  have hinj : Set.InjOn π (Λ n : Finset (ι → ℤ)) :=
+    injOn_box_periodic (Equiv.refl ι) (show n ≤ k + 3 by lia)
   have hbox : H[(fun S ↦ ∏ i, ∏ x : ι → ZMod (k + 3), ite (x ∈ S ↔ x + g i ∈ S) (1 : ℝ) (a i)),
       m, (Λ n).image π] = H[(fun S ↦ w∞[a, n + 1, S]), m, Λ n] := by
-    have h : E[(fun S ↦ ∏ i, ∏ x : ι → ZMod (k + 3), ite (x ∈ S ↔ x + g i ∈ S) (1 : ℝ) (a i)),
-        (Λ n).image π] = E[(fun S ↦ w∞[a, n + 1, S]), Λ n] := by
-      refine partition_image hinj fun S hS ↦ ?_
-      refine cut_image g a n.succ_pos (hrel _ (by lia)) (hS.trans fun x hx ↦ ?_)
-      refine Fintype.mem_piFinset.2 fun i ↦ mem_Icc.2 ?_
-      have := mem_Ico.1 (Fintype.mem_piFinset.1 hx i)
-      lia
-    rw [h]
+    rw [partition_image_box_periodic a (by lia)]
   have hcard : #((Λ n).image π) = n ^ Fintype.card ι := by
     simp [card_image_of_injOn hinj]
   have hbad : #{x ∈ (Λ n).image π | ¬((B (m - 1)).image fun v ↦ x + ∑ i, v i • g i) ⊆

@@ -132,7 +132,7 @@ Mathlib) show no earlier criterion for differential transcendence. Still open:
   (`ForMathlib/Data/ZMod/Perimeter.lean`). With this the formal part of Theorem 3.1 is complete.
 - [ ] Extremal coefficients for `d ≥ 3` (expected `choose d r` for `⌊·⌋`-cuboids): needs the equality case of
   Loomis–Whitney on the torus. Not in the source, no caller.
-- [ ] Theorem 3.1, the analytic statement, and Corollary 3.2. Route (contour gas):
+- [ ] Corollary 3.2 (Theorem 3.1 is done). Route of Theorem 3.1 (contour gas):
   - [x] zero-free polydisc for hard-core polymer gases (`SimpleGraph.sum_prod_isIndepSet_ne_zero`, Dobrushin);
   - [x] the gas of connected even sets for any system of parity checks, with a zero-free polydisc uniform in the
     volume (`ParityCheckGas.lean`, `Finset.norm_sum_prod_even_bounds`; radius `1 / (16 (Δ + 1)²)`, not optimised).
@@ -155,17 +155,17 @@ Mathlib) show no earlier criterion for differential transcendence. Still open:
   - [x] identification with the formal series (`TauCeti.exists_hasSum_formal_log_sum_prod_boundary`, with
     `ForMathlib/Analysis/Complex/PolydiscTaylor.lean` on Tau Ceti's `mvTaylorCoeff`). The source's series is the
     coefficientwise limit over the plus boundary cubes, so no periodic lattice is needed;
-  - [ ] item 4 of the source's analytic statement (no algebraic differential equation in `u`): transfer the formal
-    differential transcendence (`IsingTransverseSeries.lean`, stated for its own series) to the coefficients of this
-    one. Route: that series is built from the cluster coefficients `c m` of large periodic lattices.
-    - [x] on any region of a Cayley graph the `m`-th coefficient is `#W * c m` up to a surface term
-      (`Ising.abs_coeff_logDeriv_sub_card_mul_le`);
-    - [ ] the plus boundary cube of side `n` as a region of a periodic lattice of side larger than `2 n`, so that
-      `coeff m / n ^ 3 → c m` at real weights;
-    - [ ] convergence of the polynomials' coefficients from convergence of their values (Tau Ceti
-      `tendsto_coeff_of_tendsto_eval`, one variable, applied twice);
-    - [ ] `u ^ b` in the logarithm of `Ξ` involves only `m ≤ N b` (the isoperimetric bound), so it is
-      `∑ m ≤ N b, c m / m`;
+  - [x] item 4 of the source's analytic statement (no algebraic differential equation in `u`), 29 December:
+    `Ising.exists_tendsto_coeff_log_box_transverse` (`IsingTransversePressure.lean`), for `ℤ^(r+1)` with `r ≥ 2`. It
+    is about the same coefficient sequence as `TauCeti.exists_hasSum_formal_log_sum_prod_boundary`, so the analytic
+    function of items 1 to 3 has these Taylor coefficients. Theorem 3.1 is complete. Kept: two classes of bonds, the
+    first direction and the rest (the source's anisotropy).
+    Generalised on the way: `MvPowerSeries.coeff_log_subst_sum_sub_one` (logarithm of any sum over subsets from its
+    grading by size), `Polynomial.tendsto_coeff_of_tendsto_eval_of_infinite`,
+    `TauCeti.sum_edgeFinset_cube_eq_sum_bonds` (no invariance of the summand), `Ising.injOn_box_periodic` (one proof
+    in place of three). Left: `Ising.tendsto_coeff_logDeriv_box_div` is for nearest-neighbour bonds in the unit
+    directions; a finite-range version needs `cut_image` for general generators.
+
 Contour gas and analytic part: duplicates and generalisations (searches of 29 December: Octo on LML and
 Mathlib, LeanExplore on Tau Ceti and Mathlib, grep):
 

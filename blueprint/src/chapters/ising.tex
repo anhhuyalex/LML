@@ -3278,6 +3278,23 @@ $\sigma \in \{-1, 1\}^\iota$.
   Lagrange interpolation at finitely many of the points.
 \end{proof}
 
+\begin{theorem}[The formal free energy of the boxes is differentially transcendental]
+  \label{thm:box_transverse}
+  \lean{Ising.exists_tendsto_coeff_log_box_transverse}
+  \leanok
+  \uses{lem:box_cluster_coefficient, lem:log_eval_one, lem:tendsto_coeff_infinite}
+  On $\mathbb{Z}^{r+1}$ with $r \ge 2$ let $q$ count the unsatisfied bonds along the first direction and $u$ the
+  others. The coefficients per site of the formal logarithm of the plus boundary partition polynomial of a large
+  cube converge to those of a series which satisfies no algebraic differential equation in $u$, for
+  $u \partial_u$ or for $\partial_u$ (Li, Li, Qi and Sun, arXiv:2612.02396, Theorem 3.1, for $r = 2$). The proof
+  is independent of theirs.
+\end{theorem}
+\begin{proof}\leanok
+  The logarithm of the partition polynomial is a finite sum of cluster terms in each degree of $u$. Each term per
+  site converges to the cluster coefficient of the periodic lattices, and convergence of values of polynomials of
+  bounded degree gives convergence of their coefficients.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}

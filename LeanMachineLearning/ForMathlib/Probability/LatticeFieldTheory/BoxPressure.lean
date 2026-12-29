@@ -411,12 +411,11 @@ private lemma bond_inj {i j : Fin d} {a b : Fin d → ℤ} (h : s(a, a + 𝕖 i)
     rw [Pi.add_apply, Pi.single_eq_same, Pi.zero_apply, Pi.single_apply] at h
     split_ifs at h <;> omega
 
-/-- The bonds of a cube, direction by direction: in the direction `i` there are
-`(n - 1) n ^ (d - 1)` of them, all translates of `s(0, eᵢ)`. -/
-private lemma sum_edgeFinset_cube {M : Type*} [AddCommMonoid M] (n : ℕ)
-    {J : Sym2 (Fin d → ℤ) → M} (hJ : ∀ e v, J (e.map (· + v)) = J e) :
+/-- A sum over the bonds of a cube is a sum over directions and lower ends. -/
+theorem sum_edgeFinset_cube_eq_sum_bonds {M : Type*} [AddCommMonoid M] (n : ℕ)
+    (J : Sym2 (Fin d → ℤ) → M) :
     ∑ e ∈ SimpleGraph.edgeFinset (𝔾 n), J (e.map Subtype.val) =
-      ∑ i, ((n - 1) * n ^ (d - 1)) • J s(0, 𝕖 i) := by
+      ∑ i, ∑ a ∈ Λ n with a i + 1 < (n : ℤ), J s(a, a + 𝕖 i) := by
   set B : Fin d → Finset (Sym2 (Fin d → ℤ)) := fun i ↦
     {a ∈ Λ n | a i + 1 < (n : ℤ)}.image fun a ↦ s(a, a + 𝕖 i) with hB
   have himage : (SimpleGraph.edgeFinset (𝔾 n)).image (Sym2.map Subtype.val) = univ.biUnion B := by
@@ -451,8 +450,17 @@ private lemma sum_edgeFinset_cube {M : Type*} [AddCommMonoid M] (n : ℕ)
     exact (bond_inj h.symm).2
   rw [← sum_image (f := J) (Sym2.map.injective Subtype.val_injective).injOn, himage,
     sum_biUnion hdisj]
+  exact sum_congr rfl fun i _ ↦ by rw [hB, sum_image fun a _ b _ h ↦ (bond_inj h).1]
+
+/-- The bonds of a cube, direction by direction: in the direction `i` there are
+`(n - 1) n ^ (d - 1)` of them, all translates of `s(0, eᵢ)`. -/
+private lemma sum_edgeFinset_cube {M : Type*} [AddCommMonoid M] (n : ℕ)
+    {J : Sym2 (Fin d → ℤ) → M} (hJ : ∀ e v, J (e.map (· + v)) = J e) :
+    ∑ e ∈ SimpleGraph.edgeFinset (𝔾 n), J (e.map Subtype.val) =
+      ∑ i, ((n - 1) * n ^ (d - 1)) • J s(0, 𝕖 i) := by
+  rw [sum_edgeFinset_cube_eq_sum_bonds]
   refine sum_congr rfl fun i _ ↦ ?_
-  rw [hB, sum_image fun a _ b _ h ↦ (bond_inj h).1, ← card_filter_add_one_lt n i, ← sum_const]
+  rw [← card_filter_add_one_lt n i, ← sum_const]
   refine sum_congr rfl fun a _ ↦ ?_
   rw [← hJ s(0, 𝕖 i) a, Sym2.map_mk, zero_add, add_comm (𝕖 i)]
 

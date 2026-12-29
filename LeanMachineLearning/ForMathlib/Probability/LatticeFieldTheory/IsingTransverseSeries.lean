@@ -120,7 +120,7 @@ private lemma card_exit_some (k : ℕ) (S : Finset (𝕋 k)) (i : ι) :
 
 /-- **Isoperimetry slice by slice**: the size of a small set is controlled by its transverse
 boundary alone. -/
-private lemma card_mul_rpow_le_transverse (hd : 2 ≤ Fintype.card ι) {k : ℕ} {S : Finset (𝕋 k)}
+lemma card_mul_rpow_le_transverse (hd : 2 ≤ Fintype.card ι) {k : ℕ} {S : Finset (𝕋 k)}
     (hk : #S < k + 3) :
     (Fintype.card ι : ℝ) * (#S : ℝ) ^ (((Fintype.card ι : ℝ) - 1) / Fintype.card ι) ≤
       (∑ i : ι, x[k, some i, S] : ℕ) := by
@@ -298,7 +298,7 @@ private lemma card_filter_droplet (hι : Fintype.card ι = 2) {k b : ℕ} (hb : 
   ring
 
 /-- The cut weight of the anisotropic lattice on the periodic lattice is `q ^ A * u ^ B`. -/
-private lemma prod_ite_eq_exp_pow_mul (k : ℕ) (Kx Kp : ℝ) (S : Finset (𝕋 k)) :
+lemma prod_ite_eq_exp_pow_mul (k : ℕ) (Kx Kp : ℝ) (S : Finset (𝕋 k)) :
     ∏ i : Option ι, ∏ z : 𝕋 k, ite (z ∈ S ↔ z + e[k] i ∈ S) (1 : ℝ)
         (Real.exp (-2 * i.elim Kx fun _ ↦ Kp)) =
       Real.exp (-4 * Kx) ^ x[k, none, S] * Real.exp (-4 * Kp) ^ ∑ i : ι, x[k, some i, S] := by
