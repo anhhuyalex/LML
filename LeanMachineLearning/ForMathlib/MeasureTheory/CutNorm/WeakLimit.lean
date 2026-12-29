@@ -69,8 +69,8 @@ theorem eventually_exists_measurePreserving_measure_ne_lt {ι S F : Type*} {l : 
     have hsum (i) : etvDist ((P : Measure S).map r) ((μ i).map (r ∘ A i)) / 2 =
         ∑ f, ((P : Measure S) (r ⁻¹' {f}) - (Q i : Measure S) (r ⁻¹' {f})) := by
       rw [← Measure.map_map hrm (hA i), ← hQ, etvDist_eq_two_mul_sum_singleton (by
-        simp [Measure.map_apply hrm .univ]), mul_comm,
-          ENNReal.mul_div_cancel_right two_ne_zero ENNReal.ofNat_ne_top]
+        simp [Measure.map_apply hrm .univ])]
+      rw [mul_comm, ENNReal.mul_div_cancel_right two_ne_zero ENNReal.ofNat_ne_top]
       simp only [Measure.map_apply hrm (measurableSet_singleton _)]
     simp_rw [hsum]
     rw [← Finset.sum_const_zero (s := Finset.univ (α := F))]

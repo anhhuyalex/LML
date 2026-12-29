@@ -73,8 +73,8 @@ private lemma inf_apply_univ_le_withDensity_min_rnDeriv
     refine ((inf_le_left : κ a ⊓ η a ≤ κ a) _).trans ?_
     conv_lhs => rw [← rnDeriv_add_singularPart κ η]
     rw [FunLike.coe_add, Pi.add_apply, _root_.add_apply,
-      measure_mono_null inter_subset_left hs1, add_zero, Kernel.withDensity_apply' _ hf,
-      Kernel.withDensity_apply' _ hm]
+      measure_mono_null inter_subset_left hs1]
+    rw [add_zero, Kernel.withDensity_apply' _ hf, Kernel.withDensity_apply' _ hm]
     exact (setLIntegral_congr_fun (hs.inter ht) fun y hy ↦ (min_eq_left hy.2).symm).le
   have e2 : (κ a ⊓ η a) {y | f a y ≤ 1}ᶜ ≤ m a {y | f a y ≤ 1}ᶜ := by
     refine ((inf_le_right : κ a ⊓ η a ≤ η a) _).trans ?_
@@ -172,9 +172,8 @@ theorem exists_isCoupling_measure_ne_eq [MeasurableEq Y]
   have hc : Measurable (Function.uncurry fun (a : A) (_ : Y × Y) ↦ (κ' a univ)⁻¹) :=
     ((κ'.measurable_coe .univ).comp measurable_fst).inv
   refine ⟨m.map (fun y ↦ (y, y)) + withDensity (κ' ×ₖ η') fun a _ ↦ (κ' a univ)⁻¹, fun a ↦ ?_⟩
-  rw [FunLike.coe_add, Pi.add_apply, map_apply _ (by fun_prop), Kernel.withDensity_apply _ hc,
-    MeasureTheory.withDensity_const]
-  rw [prod_apply]
+  rw [FunLike.coe_add, Pi.add_apply, map_apply _ (by fun_prop)]
+  rw [Kernel.withDensity_apply _ hc, MeasureTheory.withDensity_const, prod_apply]
   have hρ := isCoupling_inv_smul_prod ((hθ a).1.trans (hθ a).2.symm)
   have hγ : IsCoupling ((m a).map (fun y ↦ (y, y)) + (κ' a univ)⁻¹ • (κ' a).prod (η' a))
       (κ a) (η a) := by
@@ -215,9 +214,8 @@ theorem exists_isMarkovKernel_isCoupling_isCoupling [StandardBorelSpace Y]
   have h2 (a) : (K a).map (fun z ↦ (z.1.2, z.2)) = σ a := by
     simp only [K, compProd_apply_eq_compProd_sectR]
     refine (map_compProd_prodMkLeft_snd (γ a) ((condKernel σ).sectR a)).trans ?_
-    rw [(hγ a).1.snd_eq, ← (hσ a).1.fst_eq,
-      show (σ a).fst = fst σ a from (fst_apply σ a).symm, ← compProd_apply_eq_compProd_sectR,
-      σ.disintegrate σ.condKernel]
+    rw [(hγ a).1.snd_eq, ← (hσ a).1.fst_eq, show (σ a).fst = fst σ a from (fst_apply σ a).symm]
+    rw [← compProd_apply_eq_compProd_sectR, σ.disintegrate σ.condKernel]
   have hD : MeasurableSet {z : Y × Y | z.1 ≠ z.2} :=
     (measurableSet_eq_fun measurable_fst measurable_snd).compl
   refine ⟨K, inferInstance, fun a ↦ ⟨(h1 a).symm ▸ (hγ a).1, (h2 a).symm ▸ (hσ a).1, ?_, ?_⟩⟩
