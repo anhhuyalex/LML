@@ -19,8 +19,8 @@ public import LeanMachineLearning.ForMathlib.RingTheory.AlgebraicIndependent.Tri
 
 A power series `F` with `F = X exp (Φ (F))` is the compositional inverse of `X exp (-Φ)`. If `F`
 is differentially transcendental over the polynomials, then so is `Φ`. Also, differential
-transcendence is preserved by rescaling the variable. In the other direction, if `F` is algebraic then
-so is `Φ'`, and subtracting a series with algebraic derivative preserves differential transcendence.
+transcendence is preserved by rescaling the variable. In the other direction, if `F` is algebraic
+then so is `Φ'`, and subtracting a series with algebraic derivative preserves differential transcendence.
 
 ## Main results
 

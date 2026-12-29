@@ -10,6 +10,7 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Exp
+import Mathlib.Algebra.TrivSqZeroExt.Basic
 public import Mathlib.Data.Fintype.CardEmbedding
 
 /-!
@@ -27,6 +28,8 @@ sum over placements of the product of `1 + f` over all pairs of vertices.
   and connected graphs on the parts.
 * `SimpleGraph.sum_prod_edgeSet_eq_prod_one_add`: the sum over all graphs of the edge products.
 * `SimpleGraph.egf_mayer_eq_exp`: the Mayer expansion.
+* `SimpleGraph.sum_marked_gas_eq`: the cluster expansion of a partition polynomial marked by a
+  function of the points.
 * `SimpleGraph.X_mul_derivative_gas`: the cluster expansion of the logarithmic derivative of the
   partition polynomial of a lattice gas.
 
@@ -268,12 +271,14 @@ private lemma sum_embedding_eq_factorial_smul {M : Type*} [AddCommMonoid M] (n :
 variable [CommRing R]
 
 /-- **A lattice gas as a sum over words.** If two particles at the same point exclude each other,
-the sum over all words of length `n` of the pair product is `n!` times the sum over the sets of
-`n` points. -/
+the sum over all words of length `n` of the pair product, weighted by a function of the set of
+letters, is `n!` times the sum over the sets of `n` points. -/
 theorem sum_prod_one_add_eq_factorial_smul (f : Sym2 Λ → R) (hf : ∀ a, f s(a, a) = -1) (n : ℕ)
-    [DecidableRel (⊤ : SimpleGraph (Fin n)).Adj] :
-    ∑ x : Fin n → Λ, ∏ e ∈ (⊤ : SimpleGraph (Fin n)).edgeFinset, (1 + f (e.map x)) =
-      n.factorial • ∑ S ∈ univ.powersetCard n, ∏ e ∈ S.sym2 with ¬e.IsDiag, (1 + f e) := by
+    [DecidableRel (⊤ : SimpleGraph (Fin n)).Adj] (g : Finset Λ → R) :
+    ∑ x : Fin n → Λ,
+        (∏ e ∈ (⊤ : SimpleGraph (Fin n)).edgeFinset, (1 + f (e.map x))) * g (univ.image x) =
+      n.factorial •
+        ∑ S ∈ univ.powersetCard n, (∏ e ∈ S.sym2 with ¬e.IsDiag, (1 + f e)) * g S := by
   rw [← sum_embedding_eq_factorial_smul]
   have h0 (x : Fin n → Λ) (hx : ¬Function.Injective x) :
       ∏ e ∈ (⊤ : SimpleGraph (Fin n)).edgeFinset, (1 + f (e.map x)) = 0 := by
@@ -281,8 +286,11 @@ theorem sum_prod_one_add_eq_factorial_smul (f : Sym2 Λ → R) (hf : ∀ a, f s(
     refine prod_eq_zero (i := s(i, j)) (mem_edgeFinset.2 hij) ?_
     rw [Sym2.map_mk, h, hf, add_neg_cancel]
   refine (sum_of_injOn (fun x : Fin n ↪ Λ ↦ (x : Fin n → Λ))
-    (DFunLike.coe_injective.injOn) (fun _ _ ↦ mem_univ _) (fun x _ hx ↦ h0 x fun h ↦
-      hx ⟨⟨x, h⟩, mem_univ _, rfl⟩) fun x _ ↦ ?_).symm
+    (DFunLike.coe_injective.injOn) (fun _ _ ↦ mem_univ _) (fun x _ hx ↦ by
+      rw [h0 x fun h ↦ hx ⟨⟨x, h⟩, mem_univ _, rfl⟩, zero_mul]) fun x _ ↦ ?_).symm
+  rw [map_eq_image]
+  refine congrArg (· * g (univ.image x)) ?_
+  rw [← map_eq_image]
   refine (prod_bij (fun e _ ↦ e.map x) (fun e he ↦ ?_) (fun a _ b _ h ↦
     Sym2.map.injective x.injective h) (fun e he ↦ ?_) fun _ _ ↦ rfl).symm
   · induction e with
@@ -299,6 +307,195 @@ theorem sum_prod_one_add_eq_factorial_smul (f : Sym2 Λ → R) (hf : ∀ a, f s(
 variable [Algebra ℚ R]
 
 open scoped Classical in
+/-- The sum over all graphs of the placement sums, weighted by a function of the set of occupied
+points, is the weighted partition polynomial. -/
+private lemma egf_sum_graphs_eq_sum_sets (f : Sym2 Λ → R) (hf : ∀ a, f s(a, a) = -1)
+    (g : Finset Λ → R) :
+    egf (fun n ↦ ∑ G : SimpleGraph (Fin n),
+        ∑ x : Fin n → Λ, (∏ᶠ e ∈ G.edgeSet, f (e.map x)) * g (univ.image x)) =
+      ∑ S : Finset Λ, monomial #S ((∏ e ∈ S.sym2 with ¬e.IsDiag, (1 + f e)) * g S) := by
+  ext n
+  rw [coeff_egf, sum_comm]
+  simp_rw [← sum_mul, sum_prod_edgeSet_eq_prod_one_add]
+  rw [sum_prod_one_add_eq_factorial_smul f hf, nsmul_eq_mul, ← mul_assoc,
+    ← map_natCast (algebraMap ℚ R), ← map_mul,
+    one_div_mul_cancel ((Nat.cast_ne_zero (R := ℚ)).2 n.factorial_ne_zero), map_one, one_mul,
+    map_sum]
+  conv_rhs => rw [← sum_fiberwise_of_maps_to (g := Finset.card (α := Λ))
+    (t := range (Fintype.card Λ + 1)) fun S _ ↦ mem_range.2 (Nat.lt_succ_of_le (card_le_univ S))]
+  rw [sum_eq_single n]
+  · rw [powersetCard_eq_filter, powerset_univ]
+    exact sum_congr rfl fun S hS ↦ by rw [(mem_filter.1 hS).2, coeff_monomial_same]
+  · exact fun m _ hm ↦ sum_eq_zero fun S hS ↦ by
+      rw [coeff_monomial, ite_eq_right]
+      exact fun h ↦ hm ((mem_filter.1 hS).2.symm.trans h.symm)
+  · refine fun hn ↦ sum_eq_zero fun S hS ↦ (hn (mem_range.2 ?_)).elim
+    exact Nat.lt_succ_of_le ((mem_filter.1 hS).2 ▸ card_le_univ S)
+
+/-- A power series solving a linear differential equation with zero initial value vanishes. -/
+private lemma eq_zero_of_derivative_eq_mul {D E : R⟦X⟧} (h0 : constantCoeff D = 0)
+    (h : d⁄dX D = E * D) : D = 0 := by
+  ext n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    cases n with
+    | zero => simpa using h0
+    | succ n =>
+      have hn := congrArg (coeff n) h
+      have hz : coeff n (E * D) = 0 := by
+        rw [coeff_mul]
+        exact sum_eq_zero fun p hp ↦ by
+          rw [ih p.2 (by rw [HasAntidiagonal.mem_antidiagonal] at hp; omega), map_zero, mul_zero]
+      have hu : IsUnit ((n : R) + 1) := by
+        have := (isUnit_iff_ne_zero.2 (Nat.cast_add_one_ne_zero (R := ℚ) n)).map (algebraMap ℚ R)
+        simpa using this
+      rw [coeff_derivative, hz, hu.mul_left_eq_zero] at hn
+      simpa using hn
+
+/-- The first-order part of a series over the dual numbers. -/
+local notation "δ[" P "]" => PowerSeries.mk fun n ↦ TrivSqZeroExt.snd (coeff n P)
+
+omit [Algebra ℚ R] in
+private lemma snd_series_mul (a b : (TrivSqZeroExt R R)⟦X⟧) :
+    δ[a * b] = PowerSeries.map (TrivSqZeroExt.fstHom R R R).toRingHom a * δ[b] +
+      δ[a] * PowerSeries.map (TrivSqZeroExt.fstHom R R R).toRingHom b := by
+  ext n
+  simp only [coeff_mk, coeff_mul, TrivSqZeroExt.snd_sum, TrivSqZeroExt.snd_mul, map_add,
+    coeff_map, ← sum_add_distrib, smul_eq_mul, op_smul_eq_mul]
+  rfl
+
+omit [Algebra ℚ R] in
+private lemma snd_series_derivative (a : (TrivSqZeroExt R R)⟦X⟧) : δ[d⁄dX a] = d⁄dX δ[a] := by
+  ext n
+  simp [coeff_derivative, TrivSqZeroExt.snd_mul, mul_comm]
+
+/-- Over the dual numbers, the first-order part of an exponential is that of the exponent times the
+exponential. -/
+private lemma snd_eq_mul_of_eq_exp_subst {Z C : (TrivSqZeroExt R R)⟦X⟧}
+    (hC : constantCoeff C = 0) (hZ : Z = (PowerSeries.exp (TrivSqZeroExt R R)).subst C) :
+    δ[Z] = δ[C] * PowerSeries.map (TrivSqZeroExt.fstHom R R R).toRingHom Z := by
+  set φ : TrivSqZeroExt R R →+* R := (TrivSqZeroExt.fstHom R R R).toRingHom
+  have hs := HasSubst.of_constantCoeff_zero' hC
+  have hder : d⁄dX Z = Z * d⁄dX C := by rw [hZ, derivative_subst hs, derivative_exp]
+  have hfst : d⁄dX (PowerSeries.map φ Z) =
+      PowerSeries.map φ Z * d⁄dX (PowerSeries.map φ C) := by
+    have hm (P : (TrivSqZeroExt R R)⟦X⟧) :
+        d⁄dX (PowerSeries.map φ P) = PowerSeries.map φ (d⁄dX P) := by
+      ext n; simp [coeff_derivative]
+    rw [hm, hm, hder, map_mul]
+  have hsnd : d⁄dX δ[Z] = PowerSeries.map φ Z * d⁄dX δ[C] + δ[Z] * d⁄dX (PowerSeries.map φ C) := by
+    rw [← snd_series_derivative, ← snd_series_derivative, hder, snd_series_mul]
+    congr 2
+    ext n; simp [coeff_derivative, φ]
+  refine sub_eq_zero.1 (eq_zero_of_derivative_eq_mul (E := d⁄dX (PowerSeries.map φ C)) ?_ ?_)
+  · have hZ0 : TrivSqZeroExt.snd (constantCoeff Z) = 0 := by
+      rw [hZ, ← coeff_zero_eq_constantCoeff_apply, coeff_subst' hs, finsum_eq_single _ 0]
+      · simp
+      · intro d hd
+        simp [coeff_zero_eq_constantCoeff_apply, hC, zero_pow hd]
+    have h0 (P : (TrivSqZeroExt R R)⟦X⟧) :
+        constantCoeff δ[P] = TrivSqZeroExt.snd (constantCoeff P) := by
+      rw [← coeff_zero_eq_constantCoeff_apply, coeff_mk, coeff_zero_eq_constantCoeff_apply]
+    rw [map_sub, map_mul, h0, h0, hZ0, hC, TrivSqZeroExt.snd_zero, zero_mul, sub_zero]
+  · rw [map_sub, Derivation.leibniz, hsnd, hfst]
+    simp only [smul_eq_mul]
+    ring
+
+omit [Algebra ℚ R] [Fintype Λ] [DecidableEq Λ] in
+/-- The weight of a placed graph with dual-number marks: its value and its marked value. -/
+private lemma weight_dual (f : Sym2 Λ → R) (m : Λ → R) {n : ℕ} (G : SimpleGraph (Fin n))
+    (x : Fin n → Λ) :
+    (∏ v, (1 + TrivSqZeroExt.inr (m (x v)) : TrivSqZeroExt R R)) *
+        ∏ᶠ e ∈ G.edgeSet, (TrivSqZeroExt.inl (f (e.map x)) : TrivSqZeroExt R R) =
+      TrivSqZeroExt.inl (∏ᶠ e ∈ G.edgeSet, f (e.map x)) +
+        TrivSqZeroExt.inr ((∏ᶠ e ∈ G.edgeSet, f (e.map x)) * ∑ i, m (x i)) := by
+  have hprod (s : Finset (Fin n)) :
+      ∏ v ∈ s, (1 + TrivSqZeroExt.inr (m (x v)) : TrivSqZeroExt R R) =
+        1 + TrivSqZeroExt.inr (∑ v ∈ s, m (x v)) := by
+    induction s using Finset.induction_on with
+    | empty => simp
+    | insert a s ha ih =>
+      rw [prod_insert ha, sum_insert ha, ih, TrivSqZeroExt.inr_add]
+      simp only [mul_add, add_mul, one_mul, mul_one, TrivSqZeroExt.inr_mul_inr, add_zero]
+      abel
+  have hmap : ∏ᶠ e ∈ G.edgeSet, (TrivSqZeroExt.inl (f (e.map x)) : TrivSqZeroExt R R) =
+      TrivSqZeroExt.inl (∏ᶠ e ∈ G.edgeSet, f (e.map x)) := by
+    have hfin := Set.toFinite G.edgeSet
+    rw [finprod_mem_eq_finite_toFinset_prod _ hfin, finprod_mem_eq_finite_toFinset_prod _ hfin]
+    exact (map_prod (TrivSqZeroExt.inlHom R R) _ _).symm
+  rw [hprod, hmap, add_mul, one_mul, TrivSqZeroExt.inr_mul_inl, op_smul_eq_mul, mul_comm]
+
+omit [DecidableEq Λ] in
+private lemma map_fst_egf_marked (f : Sym2 Λ → R) (m : Λ → R)
+    (c : ∀ n, SimpleGraph (Fin n) → Prop) [∀ n, DecidablePred (c n)] :
+    PowerSeries.map (TrivSqZeroExt.fstHom R R R).toRingHom
+        (egf fun n ↦ ∑ G with c n G, ∑ x : Fin n → Λ,
+          (∏ v, (1 + TrivSqZeroExt.inr (m (x v)) : TrivSqZeroExt R R)) *
+            ∏ᶠ e ∈ G.edgeSet, (TrivSqZeroExt.inl (f (e.map x)) : TrivSqZeroExt R R)) =
+      egf fun n ↦ ∑ G with c n G, ∑ x : Fin n → Λ, ∏ᶠ e ∈ G.edgeSet, f (e.map x) := by
+  ext n
+  rw [coeff_map, coeff_egf, coeff_egf, map_mul, RingHom.map_rat_algebraMap, map_sum]
+  exact congrArg _ (sum_congr rfl fun G _ ↦ by simp [weight_dual, map_sum])
+
+omit [DecidableEq Λ] in
+private lemma snd_egf_marked (f : Sym2 Λ → R) (m : Λ → R)
+    (c : ∀ n, SimpleGraph (Fin n) → Prop) [∀ n, DecidablePred (c n)] :
+    δ[egf fun n ↦ ∑ G with c n G, ∑ x : Fin n → Λ,
+        (∏ v, (1 + TrivSqZeroExt.inr (m (x v)) : TrivSqZeroExt R R)) *
+          ∏ᶠ e ∈ G.edgeSet, (TrivSqZeroExt.inl (f (e.map x)) : TrivSqZeroExt R R)] =
+      egf fun n ↦ ∑ G with c n G, ∑ x : Fin n → Λ,
+        (∏ᶠ e ∈ G.edgeSet, f (e.map x)) * ∑ i, m (x i) := by
+  ext n
+  have hq (q : ℚ) : algebraMap ℚ (TrivSqZeroExt R R) q =
+      TrivSqZeroExt.inl (algebraMap ℚ R q) :=
+    RingHom.congr_fun (Subsingleton.elim (algebraMap ℚ (TrivSqZeroExt R R))
+      ((TrivSqZeroExt.inlHom R R).comp (algebraMap ℚ R))) q
+  rw [coeff_mk, coeff_egf, coeff_egf, hq, TrivSqZeroExt.inl_mul_eq_smul,
+    TrivSqZeroExt.snd_smul, smul_eq_mul, TrivSqZeroExt.snd_sum]
+  exact congrArg _ (sum_congr rfl fun G _ ↦ by simp [weight_dual, TrivSqZeroExt.snd_sum])
+
+open scoped Classical in
+/-- **The marked cluster expansion of a lattice gas.** The partition polynomial, weighted by the
+sum of a mark over the occupied points, is the series of the marked connected sums times the
+partition polynomial. -/
+theorem sum_marked_gas_eq (f : Sym2 Λ → R) (hf : ∀ a, f s(a, a) = -1) (m : Λ → R) :
+    ∑ S : Finset Λ, monomial #S ((∏ e ∈ S.sym2 with ¬e.IsDiag, (1 + f e)) * ∑ v ∈ S, m v) =
+      egf (fun n ↦ ∑ G : SimpleGraph (Fin n) with G.Connected,
+          ∑ x : Fin n → Λ, (∏ᶠ e ∈ G.edgeSet, f (e.map x)) * ∑ i, m (x i)) *
+        ∑ S : Finset Λ, monomial #S (∏ e ∈ S.sym2 with ¬e.IsDiag, (1 + f e)) := by
+  set u : Λ → TrivSqZeroExt R R := fun v ↦ 1 + TrivSqZeroExt.inr (m v) with hu
+  set f' : Sym2 Λ → TrivSqZeroExt R R := fun e ↦ TrivSqZeroExt.inl (f e) with hf'
+  have hfst (c : ∀ n, SimpleGraph (Fin n) → Prop) [∀ n, DecidablePred (c n)] :=
+    map_fst_egf_marked f m c
+  have hsnd (c : ∀ n, SimpleGraph (Fin n) → Prop) [∀ n, DecidablePred (c n)] :=
+    snd_egf_marked f m c
+  have hexp := egf_mayer_eq_exp u f'
+  have hC : constantCoeff (egf fun n ↦ ∑ G : SimpleGraph (Fin n) with G.Connected,
+      ∑ x : Fin n → Λ, (∏ v, u (x v)) * ∏ᶠ e ∈ G.edgeSet, f' (e.map x)) = 0 := by
+    rw [← coeff_zero_eq_constantCoeff_apply, coeff_egf, sum_eq_zero (fun G hG ↦
+      (mem_filter.1 hG).2.nonempty.some.elim0), mul_zero]
+  have key := snd_eq_mul_of_eq_exp_subst hC hexp
+  have h1 := hsnd (fun _ _ ↦ True)
+  have h0 := hfst (fun _ _ ↦ True)
+  simp only [filter_true] at h1 h0
+  rw [h1, h0, hsnd fun _ G ↦ G.Connected] at key
+  have hZ := egf_sum_graphs_eq_sum_sets f hf (fun _ ↦ 1)
+  simp only [mul_one] at hZ
+  rw [← hZ, ← key, ← egf_sum_graphs_eq_sum_sets f hf fun S ↦ ∑ v ∈ S, m v]
+  congr 1
+  funext n
+  refine sum_comm.trans ((sum_congr rfl fun x _ ↦ ?_).trans sum_comm)
+  by_cases hx : Function.Injective x
+  · rw [sum_image hx.injOn]
+  · have h0' : ∑ G : SimpleGraph (Fin n), ∏ᶠ e ∈ G.edgeSet, f (e.map x) = 0 := by
+      obtain ⟨i, j, h, hij⟩ := Function.not_injective_iff.1 hx
+      classical
+      rw [sum_prod_edgeSet_eq_prod_one_add]
+      refine prod_eq_zero (i := s(i, j)) (mem_edgeFinset.2 hij) ?_
+      rw [Sym2.map_mk, h, hf, add_neg_cancel]
+    rw [← sum_mul, ← sum_mul, h0', zero_mul, zero_mul]
+
+open scoped Classical in
 /-- **The cluster expansion of a lattice gas.** The logarithmic derivative `X Z' / Z` of the
 partition polynomial is the series of `n` times the connected sums. -/
 theorem X_mul_derivative_gas (f : Sym2 Λ → R) (hf : ∀ a, f s(a, a) = -1) :
@@ -306,43 +503,23 @@ theorem X_mul_derivative_gas (f : Sym2 Λ → R) (hf : ∀ a, f s(a, a) = -1) :
       egf (fun n ↦ (n : R) * ∑ G : SimpleGraph (Fin n) with G.Connected,
           ∑ x : Fin n → Λ, ∏ᶠ e ∈ G.edgeSet, f (e.map x)) *
         ∑ S : Finset Λ, monomial #S (∏ e ∈ S.sym2 with ¬e.IsDiag, (1 + f e)) := by
-  set c : ℕ → R := fun n ↦ ∑ G : SimpleGraph (Fin n) with G.Connected,
-    ∑ x : Fin n → Λ, ∏ᶠ e ∈ G.edgeSet, f (e.map x) with hc
-  have hZ : ∑ S : Finset Λ, monomial #S (∏ e ∈ S.sym2 with ¬e.IsDiag, (1 + f e)) =
-      (PowerSeries.exp R).subst (egf c) := by
-    have h := egf_mayer_eq_exp (fun _ : Λ ↦ (1 : R)) f
-    simp only [prod_const_one, one_mul] at h
-    rw [← h]
-    ext n
-    rw [coeff_egf, sum_comm]
-    simp_rw [sum_prod_edgeSet_eq_prod_one_add]
-    rw [sum_prod_one_add_eq_factorial_smul f hf, nsmul_eq_mul, ← mul_assoc,
-      ← map_natCast (algebraMap ℚ R), ← map_mul,
-      one_div_mul_cancel ((Nat.cast_ne_zero (R := ℚ)).2 n.factorial_ne_zero), map_one, one_mul,
-      map_sum,
-      ← sum_fiberwise_of_maps_to (g := Finset.card (α := Λ)) (t := range (Fintype.card Λ + 1))
-        fun S _ ↦ mem_range.2 (Nat.lt_succ_of_le (card_le_univ S))]
-    rw [sum_eq_single n]
-    · rw [powersetCard_eq_filter, powerset_univ]
-      exact sum_congr rfl fun S hS ↦ by rw [(mem_filter.1 hS).2, coeff_monomial_same]
-    · exact fun m _ hm ↦ sum_eq_zero fun S hS ↦ by
-        rw [coeff_monomial, ite_eq_right]
-        exact fun h ↦ hm ((mem_filter.1 hS).2.symm.trans h.symm)
-    · refine fun hn ↦ sum_eq_zero fun S hS ↦ (hn (mem_range.2 ?_)).elim
-      exact Nat.lt_succ_of_le ((mem_filter.1 hS).2 ▸ card_le_univ S)
-  have hc0 : constantCoeff (egf c) = 0 := by
-    rw [← coeff_zero_eq_constantCoeff_apply, coeff_egf,
-      show c 0 = 0 from sum_eq_zero fun G hG ↦ (mem_filter.1 hG).2.nonempty.some.elim0, mul_zero]
-  have hX : X * d⁄dX (egf c) = egf fun n ↦ (n : R) * c n := by
-    ext n
-    cases n with
-    | zero => simp
-    | succ n =>
-      rw [coeff_succ_X_mul, coeff_derivative, coeff_egf, coeff_egf]
-      push_cast
-      ring
-  rw [hZ, derivative_subst (HasSubst.of_constantCoeff_zero' hc0), derivative_exp, ← hX]
-  ring
+  have h := sum_marked_gas_eq f hf fun _ ↦ (1 : R)
+  simp only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one, ← sum_mul] at h
+  conv_rhs => enter [1, 1, n]; rw [mul_comm]
+  rw [← h, map_sum, mul_sum]
+  refine sum_congr rfl fun S _ ↦ ?_
+  ext n
+  cases n with
+  | zero =>
+    rw [coeff_zero_X_mul, coeff_monomial]
+    split_ifs with h0
+    · rw [← h0, Nat.cast_zero, mul_zero]
+    · rfl
+  | succ n =>
+    rw [coeff_succ_X_mul, coeff_derivative, coeff_monomial, coeff_monomial]
+    split_ifs with hn
+    · rw [← hn]; push_cast; ring
+    · rw [zero_mul]
 
 end Subsets
 

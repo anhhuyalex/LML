@@ -2822,7 +2822,8 @@ $w(A) = \prod_{i \in A} p_i \prod_{i \notin A} (1 - p_i) \, Q^{k(A)}$ (Fortuin a
 
 \begin{theorem}[Cluster expansion of a lattice gas]
   \label{thm:mayer_log_derivative}
-  \lean{SimpleGraph.sum_prod_one_add_eq_factorial_smul, SimpleGraph.X_mul_derivative_gas}
+  \lean{SimpleGraph.sum_prod_one_add_eq_factorial_smul, SimpleGraph.X_mul_derivative_gas,
+    SimpleGraph.sum_marked_gas_eq}
   \leanok
   \uses{thm:mayer_expansion_gas}
   Let $f$ be a weight of pairs of points of a finite set $\Lambda$ with $f(x, x) = -1$, and
@@ -2830,6 +2831,9 @@ $w(A) = \prod_{i \in A} p_i \prod_{i \notin A} (1 - p_i) \, Q^{k(A)}$ (Fortuin a
   Then $z Z'(z) / Z(z) = \sum_{n \ge 1} n C_n z^n / n!$, where $C_n$ is the sum over the connected
   graphs $G$ on $n$ labelled vertices of $\sum_{x : [n] \to \Lambda} \prod_{e \in G} f(x_e)$
   (J. E. Mayer, M. G. Mayer, \emph{Statistical Mechanics}, 1940, Chapter 13).
+  More generally, for a mark $m$ on the points, the partition polynomial weighted by
+  $\sum_{v \in S} m(v)$ equals the partition polynomial times the series of the connected sums
+  weighted by $\sum_i m(x_i)$.
 \end{theorem}
 \begin{proof}\leanok
   A word of length $n$ with a repeated letter has weight zero, so $Z$ is the sum over all graphs of
