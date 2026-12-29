@@ -25,6 +25,8 @@ here the exponent `-2` is above `-d` and the sum grows.
 
 ## Main results
 
+* `card_piFinset_Icc_neg_self`, `card_piFinset_Icc_sdiff_le`: the points of a cube of `ℤ^d` and of
+  its outer shell.
 * `sum_piFinset_Icc_inv_sum_sq_le`: the bound `2 d 3^(d - 1) R^(d - 2)`.
 * `sum_inv_le_of_injOn_momenta`: the same bound for a spectrum comparable to `|m|²`.
 -/
@@ -40,12 +42,30 @@ local notation "B[" R "]" =>
   (Fintype.piFinset fun _ : ι ↦ Finset.Icc (-((R : ℕ) : ℤ)) ((R : ℕ) : ℤ))
 
 /-- The number of points of the cube of radius `R`. -/
-private lemma card_cube [DecidableEq ι] (R : ℕ) :
+theorem card_piFinset_Icc_neg_self [DecidableEq ι] (R : ℕ) :
     (#(B[R] : Finset (ι → ℤ)) : ℝ) = (2 * R + 1) ^ Fintype.card ι := by
   have h : ((R : ℤ) + 1 - -(R : ℤ)).toNat = 2 * R + 1 := by omega
   rw [Fintype.card_piFinset, prod_const, card_univ, Int.card_Icc, h]
   push_cast
   ring
+
+/-- **The outer shell of a cube**: at most `2 d (2 R + 1)^(d - 1)` points of the cube of radius
+`R ≥ 1` in `ℤ^d` are outside the cube of radius `R - 1`. -/
+theorem card_piFinset_Icc_sdiff_le [DecidableEq ι] (R : ℕ) (hR : 1 ≤ R) :
+    (#((B[R] : Finset (ι → ℤ)) \ B[R - 1]) : ℝ) ≤
+      2 * Fintype.card ι * (2 * R + 1) ^ (Fintype.card ι - 1) := by
+  have hsub : (B[R - 1] : Finset (ι → ℤ)) ⊆ B[R] := by
+    refine Fintype.piFinset_subset _ _ fun _ ↦ Icc_subset_Icc ?_ ?_ <;> omega
+  rw [card_sdiff_of_subset hsub, Nat.cast_sub (card_le_card hsub), card_piFinset_Icc_neg_self,
+    card_piFinset_Icc_neg_self]
+  refine (le_abs_self _).trans ((abs_pow_sub_pow_le ..).trans_eq ?_)
+  have h1 : (2 * (R : ℝ) + 1) - (2 * ((R - 1 : ℕ) : ℝ) + 1) = 2 := by
+    rw [Nat.cast_sub hR]
+    push_cast
+    ring
+  have h2 : (((R - 1 : ℕ) : ℝ)) ≤ R := by exact_mod_cast Nat.sub_le R 1
+  rw [h1, abs_two, abs_of_nonneg (by positivity), abs_of_nonneg (by positivity),
+    max_eq_left (by linarith)]
 
 /-- The shell of radius `R + 1` contributes at most `2 d 3^(d - 1) (R + 1)^(d - 3)`. -/
 private lemma sum_shell_inv_sum_sq_le [DecidableEq ι] (hd : 3 ≤ Fintype.card ι) (R : ℕ) :
@@ -69,11 +89,9 @@ private lemma sum_shell_inv_sum_sq_le [DecidableEq ι] (hd : 3 ≤ Fintype.card 
     exact single_le_sum (f := fun j ↦ (m j : ℝ) ^ 2) (fun _ _ ↦ sq_nonneg _) (mem_univ i)
   have hcard : (#((B[R + 1] : Finset (ι → ℤ)) \ B[R]) : ℝ) ≤
       2 * d * (3 * (R + 1)) ^ (d - 1) := by
-    rw [card_sdiff_of_subset hsub, Nat.cast_sub (card_le_card hsub), card_cube, card_cube]
-    refine (le_abs_self _).trans ((abs_pow_sub_pow_le ..).trans ?_)
-    have h4 : (2 * ((R + 1 : ℕ) : ℝ) + 1) - (2 * R + 1) = 2 := by push_cast; ring
-    rw [h4, abs_two, abs_of_nonneg (by positivity), abs_of_nonneg (by positivity),
-      max_eq_left (by push_cast; linarith)]
+    have h := card_piFinset_Icc_sdiff_le (ι := ι) (R + 1) (by omega)
+    rw [Nat.add_sub_cancel] at h
+    refine h.trans ?_
     gcongr
     push_cast
     linarith [Nat.cast_nonneg (α := ℝ) R]

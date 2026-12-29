@@ -868,8 +868,9 @@ in its own generality, in steps.
   (`IsingCriticalDecay.lean`, `integral_sq_sum_spin_criticalBeta_le`), with explicit constants.
 - [ ] Free and plus states agree at `β_c` given that decay (random currents). Parts:
   - [x] Trifurcation points of a finite graph are at most its boundary points (`Trifurcation.lean`).
-  - [ ] Burton–Keane: a translation-invariant, insertion-tolerant, ergodic bond percolation on `ℤ^d` has at most one
-    infinite cluster.
+  - [x] No three infinite clusters for a translation-invariant, insertion-tolerant bond percolation on `ℤ^d`, without
+    ergodicity (`BurtonKeane.lean`).
+  - [ ] At most one infinite cluster under ergodicity (exclude exactly two).
   - [ ] Infinite-volume sourceless currents with free and with plus boundary: existence, invariance, ergodicity.
   - [ ] Switching identity for the difference of the plus and free two-point functions, and its limit.
 - Kept: the bonds carry the Gaussian weight `exp (-‖φ x - φ y‖² / 2)`; the inverse temperature is absorbed into `φ`.
@@ -892,6 +893,8 @@ in its own generality, in steps.
   - [ ] `continuous_integral_isingEnergy` (private) is a finite-volume case of continuity of tilted averages;
     `continuous_integral_tilted_of_isFiniteMeasure` needs bounds uniform in the parameter. A locally uniform version
     would cover both.
+  - [ ] `measure_three_infinite_clusters_eq_zero` uses `ℤ^d` only through the cube and shell counts; it holds on any
+    amenable transitive graph with a Følner sequence. No caller yet, so kept on `ℤ^d`.
   - [ ] The infrared bound uses characters; a statement for any orthonormal eigenbasis of the bond Laplacian would
     cover non-abelian Cayley graphs.
 

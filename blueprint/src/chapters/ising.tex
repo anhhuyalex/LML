@@ -2309,6 +2309,22 @@ $\sigma \in \{-1, 1\}^\iota$.
   $3$ than leaves.
 \end{proof}
 
+\begin{theorem}[No three infinite clusters; Burton--Keane]
+  \label{thm:burton_keane_three}
+  \lean{card_piFinset_Icc_neg_self, card_piFinset_Icc_sdiff_le,
+    TauCeti.measure_three_infinite_clusters_eq_zero}
+  \leanok
+  Let $\mu$ be a bond percolation on $\mathbb{Z}^d$, invariant under translations and such that opening
+  finitely many bonds maps $\mu$-null events to $\mu$-null events. Then $\mu$-almost surely there are no
+  three distinct infinite clusters. Ergodicity is not used. (R.~M.~Burton and M.~Keane 1989.)
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:trifurcation_bound}
+  Otherwise a cube meets three of them with positive probability, and opening its bonds makes it a
+  trifurcation block. By invariance, a cube of side $n$ then contains of order $n^d$ such blocks on
+  average, but there are at most as many as points on its boundary.
+\end{proof}
+
 \begin{theorem}[Decay of the two-point function gives uniqueness]
   \label{thm:ising_decay_uniqueness}
   \lean{TauCeti.existsUnique_isIsingGibbs_of_forall_integral_spin_mul_spin_le}
