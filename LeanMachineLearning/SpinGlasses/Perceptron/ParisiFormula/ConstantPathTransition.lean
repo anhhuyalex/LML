@@ -5,10 +5,10 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LipschitzLogSmoothing
 import LeanMachineLearning.ForMathlib.Topology.Order.FirstTie
 import LeanMachineLearning.ForMathlib.Topology.Semicontinuity.ERealAdd
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightComparison
-import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightTangent
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathConvexity
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyStrongConvexity
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EvenActivationInstability
@@ -17,7 +17,6 @@ import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathSecondVa
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingOscillation
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricInstability
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
@@ -123,11 +122,9 @@ theorem eventually_sub_le_stepPathRecursion_const_of_oscillation (hf : Measurabl
     rw [← integral_neg_eq_self _ (gaussianReal 0 1)]
     simp only [mul_neg, ← neg_add, heven]) (one_half_pos (α := ℝ)) hε
   -- the smoothing with the variance `1` in two steps
-  have e (x : ℝ) := logMeanExp_logMeanExp_comp_gaussianReal hf (t := 1) (x := x) (a := √(1 / 2))
-    (b := √(1 - 1 / 2)) (c := 1) (by
-      rw [Real.sq_sqrt (by norm_num), Real.sq_sqrt (by norm_num)]; norm_num)
-    (fun h => absurd h one_ne_zero) (integrable_exp_mul_comp_gaussianReal_of_isBigO hf hO 1 x _)
-  simp only [logMeanExp_one, one_mul] at e
+  have e := fun x => log_integral_exp_log_integral_exp_sqrt_gaussianReal hf hO (c := 0)
+    one_half_pos.le hT x
+  simp only [sub_zero, Real.sqrt_one, one_mul] at e
   simp only [e] at h
   filter_upwards [h, eventually_lt_nhds (one_half_pos (α := ℝ))] with s hs hs1 h7
   rw [stepPathRecursion_eq_of_smoothing hf hO (isStepPath_const h7) (by simpa using hs1.le) hT,

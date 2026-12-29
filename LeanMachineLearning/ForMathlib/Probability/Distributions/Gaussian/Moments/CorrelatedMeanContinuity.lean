@@ -5,12 +5,14 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.HermiteCorrelation
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Real
+import Mathlib.Probability.Moments.Covariance
 
 /-!
-# Continuity of a Gaussian mean in the correlation
+# Means of products of functions of two correlated Gaussian variables
 
 Let `X` and `Y` be standard Gaussian variables with the correlation `r`, and let `f` and `g` be
 square integrable for the standard Gaussian law. Then `𝔼 f(X) g(Y)` is a continuous function of
@@ -22,7 +24,9 @@ the Hermite coefficients. It converges absolutely for `|r| ≤ 1`, because `∑ 
 
 ## Main results
 
-* `ProbabilityTheory.continuousOn_integral_mul_gaussianReal_correlated`
+* `ProbabilityTheory.continuousOn_integral_mul_gaussianReal_correlated`: the continuity.
+* `ProbabilityTheory.integral_sub_mul_sub_gaussianReal_correlated`: the mean for the centered
+  functions.
 -/
 
 public section
@@ -61,5 +65,34 @@ theorem continuousOn_integral_mul_gaussianReal_correlated {f g : ℝ → ℝ}
     _ = (1 ^ n * a * a / n.factorial + 1 ^ n * b * b / n.factorial) / 2 := by
         rw [one_pow]
         ring
+
+/-- **The covariance of `f(X)` and `g(Y)`** for standard Gaussian variables `X` and `Y` with the
+correlation `r ∈ [-1, 1]` and square integrable functions `f` and `g` with the means `a` and `b`:
+if `f` and `g` are centered, then the mean of the product decreases by `a b`. -/
+theorem integral_sub_mul_sub_gaussianReal_correlated {f g : ℝ → ℝ} {a b r : ℝ}
+    (hf : MemLp f 2 (gaussianReal 0 1)) (hg : MemLp g 2 (gaussianReal 0 1))
+    (hr : r ∈ Icc (-1 : ℝ) 1) (ha : ∫ x, f x ∂gaussianReal 0 1 = a)
+    (hb : ∫ x, g x ∂gaussianReal 0 1 = b) :
+    ∫ z : ℝ × ℝ, (f z.1 - a) * (g (r * z.1 + √(1 - r ^ 2) * z.2) - b)
+        ∂(gaussianReal 0 1).prod (gaussianReal 0 1) =
+      (∫ z : ℝ × ℝ, f z.1 * g (r * z.1 + √(1 - r ^ 2) * z.2)
+        ∂(gaussianReal 0 1).prod (gaussianReal 0 1)) - a * b := by
+  have hr2 : 0 ≤ 1 - r ^ 2 := sub_nonneg.2 ((sq_le_one_iff_abs_le_one r).2 (abs_le.2 hr))
+  have h1 : MeasurePreserving (Prod.fst : ℝ × ℝ → ℝ)
+      ((gaussianReal 0 1).prod (gaussianReal 0 1)) (gaussianReal 0 1) := measurePreserving_fst
+  have h2 : MeasurePreserving (fun z : ℝ × ℝ => r * z.1 + √(1 - r ^ 2) * z.2)
+      ((gaussianReal 0 1).prod (gaussianReal 0 1)) (gaussianReal 0 1) :=
+    ⟨by fun_prop, by
+      rw [map_mul_add_mul_prod_gaussianReal (c := 1) (by rw [Real.sq_sqrt hr2]; ring)]
+      simp⟩
+  have e1 : ∫ z : ℝ × ℝ, f z.1 ∂(gaussianReal 0 1).prod (gaussianReal 0 1) = a :=
+    (integral_map h1.aemeasurable (h1.map_eq.symm ▸ hf.aestronglyMeasurable)).symm.trans
+      (by rw [h1.map_eq, ha])
+  have e2 : ∫ z : ℝ × ℝ, g (r * z.1 + √(1 - r ^ 2) * z.2)
+      ∂(gaussianReal 0 1).prod (gaussianReal 0 1) = b :=
+    (integral_map h2.aemeasurable (h2.map_eq.symm ▸ hg.aestronglyMeasurable)).symm.trans
+      (by rw [h2.map_eq, hb])
+  have h := covariance_eq_sub (hf.comp_measurePreserving h1) (hg.comp_measurePreserving h2)
+  simpa only [covariance, Function.comp_apply, Pi.mul_apply, e1, e2] using h
 
 end ProbabilityTheory

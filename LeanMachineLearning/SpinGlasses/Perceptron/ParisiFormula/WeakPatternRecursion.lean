@@ -95,7 +95,7 @@ variable {S Ω : Type*} [MeasurableSpace S] [MeasurableSpace Ω] {P : Measure Ω
 
 omit [MeasurableSpace S] in
 /-- The first two moments of a bounded function of a Gaussian field with variance `1`. -/
-private theorem integral_comp_field_moments (hu : Measurable u)
+theorem integral_comp_field_moments (hu : Measurable u)
     (hK : ∀ r ∈ Icc (-1 : ℝ) 1, ∫ z : ℝ × ℝ, u z.1 * u (r * z.1 + √(1 - r ^ 2) * z.2)
       ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = K r)
     (hg : IsGaussianProcess g P) (hg0 : ∀ s, ∫ ω, g s ω ∂P = 0)

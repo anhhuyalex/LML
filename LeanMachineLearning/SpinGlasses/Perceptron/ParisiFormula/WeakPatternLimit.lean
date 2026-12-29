@@ -112,7 +112,7 @@ private theorem integrable_mul_of_abs_le_one {Θ : Type*} [MeasurableSpace Θ] {
   hA.bdd_mul (c := 1) hsm.aestronglyMeasurable (ae_of_all _ hs)
 
 /-- The derivative at `1` of the mean of `(1 + (y - 1) s)² A` over the types. -/
-private theorem hasDerivAt_integral_sq_mul {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ}
+theorem hasDerivAt_integral_sq_mul {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ}
     {s A : Θ → ℝ} (hsm : Measurable s) (hs : ∀ θ, |s θ| ≤ 1) (hA : Integrable A ν) :
     HasDerivAt (fun y : ℝ => ∫ θ, (1 + (y - 1) * s θ) ^ 2 * A θ ∂ν) (2 * ∫ θ, s θ * A θ ∂ν) 1 := by
   have h1 := integrable_mul_of_abs_le_one hsm hs hA
@@ -135,7 +135,7 @@ variable {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ} [IsProbabilityMeasu
 
 /-- The second-order term of the variational value, if the weak functions are multiplied by the
 factors `1 + (y - 1) s θ`, and if the minimizer `p₀` determines this term. -/
-private theorem tendsto_randomPerceptronParisiValue_rescaled
+theorem tendsto_randomPerceptronParisiValue_rescaled
     (hf : IsIntegrableActivation ν f) (hfu : ∀ θ, f θ = 0 ∨ u θ = 0)
     (hu : Measurable (uncurry u)) (hB : ∀ θ x, |u θ x| ≤ B) (hsm : Measurable s)
     (hs : ∀ θ, |s θ| ≤ 1)
@@ -182,7 +182,7 @@ private theorem tendsto_randomPerceptronParisiValue_rescaled
   simpa only [mul_sub] using h
 
 /-- The rescaled mean free energy converges pointwise, first for `N → ∞` and then for `ε → 0`. -/
-private theorem tendsto_rescaled_isingPatternFreeEnergy
+theorem tendsto_rescaled_isingPatternFreeEnergy
     (hf : IsIntegrableActivation ν f) (hu : Measurable (uncurry u)) (hB : ∀ θ x, |u θ x| ≤ B)
     (hsm : Measurable s) (hs : ∀ θ, |s θ| ≤ 1) {M : ℕ → ℕ}
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {y L : ℝ}
@@ -441,11 +441,6 @@ private theorem exists_isMinimizer_integral_eq_of_tendsto
           randomPerceptronParisiValue ν f α →
         ∫ θ, (∫ r in (0 : ℝ)..1, K θ (p r)) ∂ν ≤ ∫ θ, k θ ∂ν) ∧
       ∫ θ, (∫ r in (0 : ℝ)..1, K θ (p₀ r)) ∂ν = ∫ θ, k θ ∂ν := by
-  have hneBot : ((𝓝[≠] (0 : ℝ)).curry (atTop : Filter ℕ)).NeBot := by
-    refine ⟨fun hbot => ?_⟩
-    have h1 : ∀ᶠ _ : ℝ × ℕ in (𝓝[≠] 0).curry atTop, False := by rw [hbot]; exact eventually_bot
-    obtain ⟨_, h2⟩ := (eventually_curry_iff.1 h1).exists
-    exact h2.exists.elim fun _ h => h
   obtain ⟨p₀, hp₀, hmin, hmax, hlim⟩ := exists_isMinimizer_tendsto_integral_overlap_weak_patterns
     (ν := ν) hf hfu hu hB hK hα hM
   have hF (ε : ℝ) (N : ℕ) := integrable_and_abs_le_and_integral_overlapFunction (ν := ν) (N := N)

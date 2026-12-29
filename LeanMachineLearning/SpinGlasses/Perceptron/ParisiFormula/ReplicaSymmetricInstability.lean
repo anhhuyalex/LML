@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LipschitzLogSmoothing
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingOscillation
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhAverage
 import LeanMachineLearning.ForMathlib.Topology.Order.PerturbedIntermediateValue
@@ -12,7 +13,6 @@ import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetric
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TwoValuePath
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TanhSqSqrt
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathSecondVariation
 import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
 
@@ -83,18 +83,6 @@ private theorem fieldDerivSecondMoment_two_equal_values (hr : 0 ≤ r) {i : ℕ}
 
 /-! ### Smoothing of the activation -/
 
-/-- **The semigroup property for the last level.** -/
-private theorem log_integral_exp_log_integral_exp (hf : Measurable f)
-    (hO : f =O[⊤] fun x => 1 + |x|) {c S : ℝ} (hc : c ≤ T) (hT : T ≤ S) (x : ℝ) :
-    Real.log (∫ y, Real.exp (Real.log (∫ ξ, Real.exp (f (x + √(T - c) * y + √(S - T) * ξ))
-      ∂gaussianReal 0 1)) ∂gaussianReal 0 1) =
-        Real.log (∫ y, Real.exp (f (x + √(S - c) * y)) ∂gaussianReal 0 1) := by
-  have h := logMeanExp_logMeanExp_comp_gaussianReal hf (t := 1) (x := x) (a := √(T - c))
-    (b := √(S - T)) (c := √(S - c)) (by
-      rw [Real.sq_sqrt (by linarith), Real.sq_sqrt (by linarith), Real.sq_sqrt (by linarith)]; ring)
-    (fun h => absurd h one_ne_zero) (integrable_exp_mul_comp_gaussianReal_of_isBigO hf hO 1 x _)
-  simpa only [logMeanExp_one] using h
-
 /-- **The activation can be replaced by its smoothing** for paths with values at most `T ≤ S`,
 where `S` is the total variance. -/
 theorem stepPathRecursion_eq_of_smoothing (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
@@ -102,7 +90,7 @@ theorem stepPathRecursion_eq_of_smoothing (hf : Measurable f) (hO : f =O[⊤] fu
     stepPathRecursion f S k ζ p = stepPathRecursion
       (fun x => Real.log (∫ ξ, Real.exp (f (x + √(S - T) * ξ)) ∂gaussianReal 0 1)) T k ζ p := by
   simp only [stepPathRecursion_eq_parisiRecursion _ _ h,
-    log_integral_exp_log_integral_exp hf hO hp hT]
+    log_integral_exp_log_integral_exp_sqrt_gaussianReal hf hO hp hT]
 
 /-- **The second variation at a constant path for an activation of bounded oscillation.** The
 statement is as in `eventually_stepPathRecursion_two_values_le`, and `f` may be discontinuous. -/
@@ -121,7 +109,7 @@ theorem eventually_stepPathRecursion_two_values_le_of_oscillation (hf : Measurab
     differentiable_and_bounds_log_integral_exp_comp_add_gaussianReal hf hC
     (s := √(1 - (1 + q) / 2)) (Real.sqrt_pos.2 (by linarith)).ne'
   have h := eventually_stepPathRecursion_two_values_le h3 hD h5 hD₂ h6 ((1 + q) / 2) hq hε
-  simp only [log_integral_exp_log_integral_exp hf hO hqT.le hT] at h
+  simp only [log_integral_exp_log_integral_exp_sqrt_gaussianReal hf hO hqT.le hT] at h
   filter_upwards [h, (continuous_snd.tendsto (q, q)).eventually_lt_const hqT] with z hz hz1 h7 h8
   rw [stepPathRecursion_eq_of_smoothing hf hO (isStepPath_twoValues_one_half h7 h8) hz1.le hT,
     stepPathRecursion_eq_of_smoothing hf hO (isStepPath_const (by linarith)) (T := (1 + q) / 2)
@@ -310,7 +298,8 @@ theorem eventually_stepPathRecursion_const_le_of_oscillation (hf : Measurable f)
     differentiable_and_bounds_log_integral_exp_comp_add_gaussianReal hf hC
     (s := √(1 - 1 / 2)) (Real.sqrt_pos.2 (by norm_num)).ne'
   have h := eventually_stepPathRecursion_const_le h3 hD h5 hD₂ h6 (1 / 2) hε
-  have e := fun x => log_integral_exp_log_integral_exp hf hO (c := 0) one_half_pos.le hT x
+  have e := fun x => log_integral_exp_log_integral_exp_sqrt_gaussianReal hf hO (c := 0)
+    one_half_pos.le hT x
   simp only [sub_zero, Real.sqrt_one, one_mul] at e
   simp only [e] at h
   filter_upwards [h, eventually_lt_nhds (one_half_pos (α := ℝ))] with s hs hs1 h7

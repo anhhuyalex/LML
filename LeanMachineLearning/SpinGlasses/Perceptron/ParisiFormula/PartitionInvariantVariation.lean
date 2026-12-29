@@ -33,6 +33,7 @@ For the field functional of the Ising perceptron, `S` is the Ising entropy.
 * `SpinGlasses.IsStepPathVariation.le_sub_integral`: the supporting inequality.
 * `SpinGlasses.IsStepPathVariation.concave`: concavity.
 * `SpinGlasses.IsStepPathVariation.stepPathConjugate_eq`: the value of the conjugate at `ρ_h`.
+* `SpinGlasses.IsStepPathVariation.add_integral_le_min`: cutting off a path at a level `K`.
 
 ## References
 
@@ -47,7 +48,7 @@ open MeasureTheory Set
 namespace SpinGlasses
 
 variable {L : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ} {ρ : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℕ → ℝ} {k k' : ℕ}
-  {ζ ζ' h h' : ℕ → ℝ} {u : ℝ}
+  {ζ ζ' h h' : ℕ → ℝ} {u K c : ℝ} {q : ℝ → ℝ}
 
 /-- The step path `ρ_h` with the values of the coefficients `ρ` of the path `h`: on
 `[ζ i, ζ (i + 1))` it has the value `ρ k ζ h (i + 1)`. -/
@@ -195,5 +196,48 @@ theorem stepPathConjugate_eq (H : IsStepPathVariation L ρ) (hh : IsStepPath k �
   linarith
 
 end IsStepPathVariation
+
+/-- **Fields can be cut off at a level `K`.** Suppose that the last coefficient of every path with
+the last value `K` is at least `c`, and let `q ≤ c` almost everywhere. If a path `h` is replaced by
+`min h K`, then `L h + ½ ∫ h q` does not decrease. So the supremum in the conjugate of `L` at `q`
+can be taken over the paths with values in `[0, K]`. -/
+theorem IsStepPathVariation.add_integral_le_min (H : IsStepPathVariation L ρ) (hK : 0 ≤ K)
+    (hc : ∀ {k : ℕ} {ζ h : ℕ → ℝ}, IsStepPath k ζ h → h k = K → c ≤ ρ k ζ h k)
+    (hq : IntervalIntegrable q volume 0 1) (hqc : ∀ᵐ u ∂volume.restrict (Ioo 0 1), q u ≤ c)
+    (hh : IsStepPath k ζ h) : IsStepPath k ζ (fun p => min (h p) K) ∧
+      L k ζ h + (∫ u in (0 : ℝ)..1, stepPath k ζ h u * q u) / 2 ≤ L k ζ (fun p => min (h p) K) +
+        (∫ u in (0 : ℝ)..1, stepPath k ζ (fun p => min (h p) K) u * q u) / 2 := by
+  have hg : IsStepPath k ζ fun p => min (h p) K :=
+    hh.comp (fun _ _ hab => min_le_min_right K hab) (min_eq_left hK)
+  refine ⟨hg, ?_⟩
+  have h1 := H.le_sub_integral hg hh
+  have hi := (hh.intervalIntegrable_mul hq).sub (hg.intervalIntegrable_mul hq)
+  have hi' := (H.intervalIntegrable_mul hg hh).sub (H.intervalIntegrable_mul hg hg)
+  simp only [← sub_mul] at hi hi'
+  have h2 : ∫ u in (0 : ℝ)..1, (stepPath k ζ h u - stepPath k ζ (fun p => min (h p) K) u) * q u ≤
+      ∫ u in (0 : ℝ)..1, (stepPath k ζ h u - stepPath k ζ (fun p => min (h p) K) u) *
+        stepPathVariation ρ k ζ (fun p => min (h p) K) u := by
+    refine intervalIntegral.integral_mono_ae_restrict zero_le_one hi hi' ?_
+    rw [← Measure.restrict_congr_set Ioo_ae_eq_Icc]
+    filter_upwards [hqc, ae_restrict_mem measurableSet_Ioo] with u hu hu01
+    obtain ⟨i, hik, hui⟩ := hh.exists_mem_Ico ⟨hu01.1.le, hu01.2⟩
+    rw [H.stepPathVariation_of_mem_Ico hg hik hui, hh.stepPath_of_mem_Ico hik hui,
+      hg.stepPath_of_mem_Ico hik hui]
+    rcases le_total (h (i + 1)) K with hle | hle
+    · simp [min_eq_left hle]
+    · have hk : K ≤ h k := hle.trans (hh.value_le_last hik)
+      obtain ⟨ξ, hξ, hξi, hξe⟩ := hg.exists_last_level hik (by
+        rw [min_eq_right hle, min_eq_right hk])
+      refine mul_le_mul_of_nonneg_left (hu.trans ?_) (sub_nonneg.2 (min_le_left _ _))
+      rw [H.coeff_eq_of_ae_eq hg hξ (ae_eq_of_eqOn_Ico fun _ _ => (congrFun hξe _).symm) hik
+        i.lt_succ_self (left_mem_Ico.2 (hg.strictMonoOn_weight hik.le hik i.lt_succ_self))
+        (by rw [← hξi]; exact left_mem_Ico.2 (hξ.strictMonoOn_weight (mem_Iic.2 i.le_succ)
+          self_mem_Iic i.lt_succ_self))]
+      exact hc hξ (min_eq_right hle)
+  simp only [sub_mul] at h2
+  rw [intervalIntegral.integral_sub (hh.intervalIntegrable_mul hq) (hg.intervalIntegrable_mul hq)]
+    at h2
+  simp only [← sub_mul] at h2
+  linarith
 
 end SpinGlasses

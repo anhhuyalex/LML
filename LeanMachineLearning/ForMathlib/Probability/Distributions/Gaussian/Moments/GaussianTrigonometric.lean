@@ -25,6 +25,9 @@ variables: they are `exp (- v) cosh c` for the cosines and `exp (- v) sinh c` fo
 * `ProbabilityTheory.integral_cos_and_integral_sin_add_mul_gaussianReal` and
   `ProbabilityTheory.integral_cos_mul_cos_and_sin_mul_sin_and_sin_mul_cos_gaussianReal`: the case of
   multiples of one standard Gaussian variable.
+* `ProbabilityTheory.integral_sin_add_cos_mul_sin_add_cos_gaussianReal`: the mean of
+  `(sin (a X) + cos (a X)) (sin (a Y) + cos (a Y))` is `exp (a² (r - 1))` for standard Gaussian
+  variables with the covariance `r`.
 * `ProbabilityTheory.integral_sq_sin_add_cos_add_cos_gaussianReal`: the second moment of a sum of
   a sine and two cosines.
 -/
@@ -108,6 +111,48 @@ theorem integral_cos_and_integral_sin_add_mul_gaussianReal (a b : ℝ) :
   have h1 := h.hasGaussianLaw.integral_cos_and_integral_sin
   rw [h.integral_eq, h.variance_eq] at h1
   simpa using h1
+
+/-- **Means of the cosine and the sine of `a Z + b Z'`** for independent standard Gaussian variables
+`Z` and `Z'`. -/
+theorem integral_cos_and_integral_sin_mul_add_mul_gaussianReal (a b : ℝ) :
+    ∫ z : ℝ × ℝ, Real.cos (a * z.1 + b * z.2) ∂(gaussianReal 0 1).prod (gaussianReal 0 1) =
+        Real.exp (-(a ^ 2 + b ^ 2) / 2) ∧
+      ∫ z : ℝ × ℝ, Real.sin (a * z.1 + b * z.2) ∂(gaussianReal 0 1).prod (gaussianReal 0 1) =
+        0 := by
+  have h1 (x : ℝ) := integral_cos_and_integral_sin_add_mul_gaussianReal (a * x) b
+  have h2 := integral_cos_and_integral_sin_add_mul_gaussianReal 0 a
+  simp only [zero_add, Real.cos_zero, Real.sin_zero, mul_one, mul_zero] at h2
+  rw [integral_prod _ (.of_bound (by fun_prop) 1 (ae_of_all _ fun z => Real.abs_cos_le_one _)),
+    integral_prod _ (.of_bound (by fun_prop) 1 (ae_of_all _ fun z => Real.abs_sin_le_one _))]
+  simp only [fun x => (h1 x).1, fun x => (h1 x).2, integral_const_mul, h2, mul_zero, and_true]
+  rw [← Real.exp_add]
+  ring_nf
+
+/-- **The function `sin (a x) + cos (a x)` at two correlated Gaussian variables.** For standard
+Gaussian variables `X` and `Y` with the covariance `r`, the mean of the product of the values is
+`exp (a² (r - 1))`. -/
+theorem integral_sin_add_cos_mul_sin_add_cos_gaussianReal (a : ℝ) {r : ℝ}
+    (hr : r ∈ Set.Icc (-1 : ℝ) 1) :
+    ∫ z : ℝ × ℝ, (Real.sin (a * z.1) + Real.cos (a * z.1)) *
+        (Real.sin (a * (r * z.1 + √(1 - r ^ 2) * z.2)) +
+          Real.cos (a * (r * z.1 + √(1 - r ^ 2) * z.2)))
+        ∂(gaussianReal 0 1).prod (gaussianReal 0 1) = Real.exp (a ^ 2 * (r - 1)) := by
+  have hs : √(1 - r ^ 2) ^ 2 = 1 - r ^ 2 := Real.sq_sqrt (by nlinarith [hr.1, hr.2])
+  have e (z : ℝ × ℝ) : (Real.sin (a * z.1) + Real.cos (a * z.1)) *
+      (Real.sin (a * (r * z.1 + √(1 - r ^ 2) * z.2)) +
+        Real.cos (a * (r * z.1 + √(1 - r ^ 2) * z.2))) =
+      Real.cos (a * (1 - r) * z.1 + -(a * √(1 - r ^ 2)) * z.2) +
+        Real.sin (a * (1 + r) * z.1 + a * √(1 - r ^ 2) * z.2) := by
+    rw [show a * (1 - r) * z.1 + -(a * √(1 - r ^ 2)) * z.2 =
+        a * z.1 - a * (r * z.1 + √(1 - r ^ 2) * z.2) by ring,
+      show a * (1 + r) * z.1 + a * √(1 - r ^ 2) * z.2 =
+        a * z.1 + a * (r * z.1 + √(1 - r ^ 2) * z.2) by ring, Real.cos_sub, Real.sin_add]
+    ring
+  simp only [e]
+  rw [integral_add (.of_bound (by fun_prop) 1 (ae_of_all _ fun z => Real.abs_cos_le_one _))
+    (.of_bound (by fun_prop) 1 (ae_of_all _ fun z => Real.abs_sin_le_one _))]
+  simp only [integral_cos_and_integral_sin_mul_add_mul_gaussianReal, add_zero, neg_sq, mul_pow, hs]
+  ring_nf
 
 /-- **Products of sines and cosines of two multiples of a standard Gaussian variable** `Z`:
 `𝔼 cos (a Z) cos (b Z) = exp (-(a² + b²) / 2) cosh (a b)`,
