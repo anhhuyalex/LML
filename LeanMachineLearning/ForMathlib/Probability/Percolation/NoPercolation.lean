@@ -1,6 +1,7 @@
 /-
-Copyright (c) 2026 the LeanMachineLearning contributors. All rights reserved.
+Copyright (c) 2026 LML Contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
 -/
 module
 
@@ -399,10 +400,11 @@ private lemma limit_le (μ : ℕ → Measure (SimpleGraph ℤᵈ)) [∀ k, IsPro
 /-- A comparison of laws under a map of graphs passes to the limit, when the map acts
 continuously on the bond configurations. -/
 private lemma limit_map_le (μ : ℕ → Measure (SimpleGraph ℤᵈ))
-    (H : SimpleGraph ℤᵈ → Sym2 ℤᵈ → Bool) (R : SimpleGraph ℤᵈ → SimpleGraph ℤᵈ)
-    {T : (Sym2 ℤᵈ → Bool) → Sym2 ℤᵈ → Bool} (hTc : Continuous T)
+    (H : SimpleGraph ℤᵈ → Sym2 ℤᵈ → Bool) (hH : Measurable H)
+    (R : SimpleGraph ℤᵈ → SimpleGraph ℤᵈ)
+      {T : (Sym2 ℤᵈ → Bool) → Sym2 ℤᵈ → Bool} (hTc : Continuous T)
     (hHT : ∀ G, H (R G) = T (H G)) {C : ℝ} (hC : 0 ≤ C) (k : ℕ → ℕ)
-    (hR : ∀ ε : ℝ, 0 < ε → ∀ᶠ j in atTop, ∀ E : Set (SimpleGraph ℤᵈ),
+    (hR : ∀ ε : ℝ, 0 < ε → ∀ᶠ j in atTop, ∀ E : Set (SimpleGraph ℤᵈ), MeasurableSet E →
       (μ (k j)).real (R ⁻¹' E) ≤ C * (μ (k j)).real E + ε)
     (lam : Measure (Sym2 ℤᵈ → Bool)) [IsFiniteMeasure lam]
     (hconv : ∀ K : Set (Sym2 ℤᵈ → Bool), IsClopen K →
@@ -420,7 +422,7 @@ private lemma limit_map_le (μ : ℕ → Measure (SimpleGraph ℤᵈ))
       ext G
       simp only [Set.mem_preimage, hHT]
     rw [hpre]
-    exact hj _
+    exact hj _ (hH hKc.isOpen.measurableSet)
   rw [Measure.map_apply hTc.measurable hKc.isOpen.measurableSet, smul_apply, smul_eq_mul,
     ← ofReal_measureReal (μ := lam), ← ofReal_measureReal (μ := lam), ← ENNReal.ofReal_mul hC]
   exact ENNReal.ofReal_le_ofReal hle
@@ -428,8 +430,9 @@ private lemma limit_map_le (μ : ℕ → Measure (SimpleGraph ℤᵈ))
 /-- The limit is translation invariant. -/
 private lemma limit_invariant (μ : ℕ → Measure (SimpleGraph ℤᵈ))
     (H : SimpleGraph ℤᵈ → Sym2 ℤᵈ → Bool)
+    (hH : Measurable H)
     (hHG : ∀ (G : SimpleGraph ℤᵈ) e, H G e = true ↔ e ∈ G.edgeSet)
-    (hinv : ∀ (a : ℤᵈ) (ε : ℝ), 0 < ε → ∀ᶠ k in atTop, ∀ E : Set (SimpleGraph ℤᵈ),
+    (hinv : ∀ (a : ℤᵈ) (ε : ℝ), 0 < ε → ∀ᶠ k in atTop, ∀ E : Set (SimpleGraph ℤᵈ), MeasurableSet E →
       |(μ k).real ((fun G ↦ G.comap (· + a)) ⁻¹' E) - (μ k).real E| ≤ ε)
     (lam : Measure (Sym2 ℤᵈ → Bool)) [IsProbabilityMeasure lam] (k : ℕ → ℕ)
     (hk : Tendsto k atTop atTop) (hconv : ∀ K : Set (Sym2 ℤᵈ → Bool), IsClopen K →
@@ -450,10 +453,10 @@ private lemma limit_invariant (μ : ℕ → Measure (SimpleGraph ℤᵈ))
     refine Bool.eq_iff_iff.2 ((hHG _ e).trans (Iff.trans ?_ (hHG G (e.map (· + a))).symm))
     induction e with
     | _ x y => simp
-  have hle := limit_map_le μ H _ hTc hHT zero_le_one k (fun ε hε ↦ by
-    filter_upwards [hk.eventually (hinv a ε hε)] with j hj E
+  have hle := limit_map_le μ H hH _ hTc hHT zero_le_one k (fun ε hε ↦ by
+    filter_upwards [hk.eventually (hinv a ε hε)] with j hj E hE
     linarith [le_abs_self ((μ (k j)).real ((fun G ↦ G.comap (· + a)) ⁻¹' E) - (μ (k j)).real E),
-      hj E]) lam hconv
+      hj E hE]) lam hconv
   rw [ENNReal.ofReal_one, one_smul] at hle
   have : IsProbabilityMeasure (lam.map T) := inferInstance
   have hmap : lam.map T = lam := Measure.eq_of_le_of_isProbabilityMeasure hle
@@ -465,8 +468,10 @@ private lemma limit_invariant (μ : ℕ → Measure (SimpleGraph ℤᵈ))
 /-- The limit is insertion tolerant. -/
 private lemma limit_insertion (μ : ℕ → Measure (SimpleGraph ℤᵈ))
     (H : SimpleGraph ℤᵈ → Sym2 ℤᵈ → Bool)
+    (hH : Measurable H)
     (hHG : ∀ (G : SimpleGraph ℤᵈ) e, H G e = true ↔ e ∈ G.edgeSet)
     (hins : ∀ S : Finset ℤᵈ, ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ k in atTop, ∀ E : Set (SimpleGraph ℤᵈ),
+      MeasurableSet E →
       (μ k).real ((fun G ↦ G ⊔ O[S]) ⁻¹' E) ≤ C * (μ k).real E)
     (lam : Measure (Sym2 ℤᵈ → Bool)) [IsProbabilityMeasure lam] (k : ℕ → ℕ)
     (hk : Tendsto k atTop atTop) (hconv : ∀ K : Set (Sym2 ℤᵈ → Bool), IsClopen K →
@@ -491,9 +496,9 @@ private lemma limit_insertion (μ : ℕ → Measure (SimpleGraph ℤᵈ))
   have hHT (G : SimpleGraph ℤᵈ) : H (G ⊔ O[S]) = T (H G) := funext fun e ↦
     Bool.eq_iff_iff.2 (by simp only [hHG, hT, edgeSet_sup, Set.mem_union, Bool.or_eq_true,
       decide_eq_true_eq])
-  have hdom := limit_map_le μ H _ hTc hHT hC k (fun ε hε ↦ by
-    filter_upwards [hk.eventually hev] with j hj E
-    exact (hj E).trans (le_add_of_nonneg_right hε.le)) lam hconv
+  have hdom := limit_map_le μ H hH _ hTc hHT hC k (fun ε hε ↦ by
+    filter_upwards [hk.eventually hev] with j hj E hE
+    exact (hj E hE).trans (le_add_of_nonneg_right hε.le)) lam hconv
   rw [Measure.map_map hsup measurable_graph,
     show (fun G : SimpleGraph ℤᵈ ↦ G ⊔ O[S]) ∘ (fun ω ↦ g[ω]) = (fun ω ↦ g[ω]) ∘ T from
       funext fun ω ↦ (hgT ω).symm, ← Measure.map_map measurable_graph hTc.measurable]
@@ -617,8 +622,9 @@ a large box is eventually arbitrarily small. -/
 theorem eventually_real_reachable_outside_le (μ : ℕ → Measure (SimpleGraph ℤᵈ))
     [∀ k, IsProbabilityMeasure (μ k)] (hle : ∀ k, ∀ᵐ G ∂μ k, G ≤ latticeGraph d)
     (hins : ∀ S : Finset ℤᵈ, ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ k in atTop, ∀ E : Set (SimpleGraph ℤᵈ),
+      MeasurableSet E →
       (μ k).real ((fun G ↦ G ⊔ O[S]) ⁻¹' E) ≤ C * (μ k).real E)
-    (hinv : ∀ (a : ℤᵈ) (ε : ℝ), 0 < ε → ∀ᶠ k in atTop, ∀ E : Set (SimpleGraph ℤᵈ),
+    (hinv : ∀ (a : ℤᵈ) (ε : ℝ), 0 < ε → ∀ᶠ k in atTop, ∀ E : Set (SimpleGraph ℤᵈ), MeasurableSet E →
       |(μ k).real ((fun G ↦ G.comap (· + a)) ⁻¹' E) - (μ k).real E| ≤ ε)
     (hdecay : ∀ ε : ℝ, 0 < ε → ∃ Q : Finset ℤᵈ, Q.Nonempty ∧ ∀ᶠ k in atTop,
       ∑ x ∈ Q, ∑ y ∈ Q, (μ k).real {G | G.Reachable x y} ≤ ε * #Q ^ 2)
@@ -644,10 +650,10 @@ theorem eventually_real_reachable_outside_le (μ : ℕ → Measure (SimpleGraph 
   set ν : Measure (SimpleGraph ℤᵈ) := lam.map fun ω ↦ g[ω] with hν
   have : IsProbabilityMeasure ν :=
     inferInstance
-  have h0 := measure_infinite_eq_zero ν (limit_invariant μ H hHG hinv lam _ hk hconv)
+  have h0 := measure_infinite_eq_zero ν (limit_invariant μ H hH hHG hinv lam _ hk hconv)
     (measure_three_infinite_clusters_eq_zero ν (limit_le μ H hgH hle lam _ hconv)
-      (limit_invariant μ H hHG hinv lam _ hk hconv)
-      (limit_insertion μ H hHG hins lam _ hk hconv))
+      (limit_invariant μ H hH hHG hinv lam _ hk hconv)
+      (limit_insertion μ H hH hHG hins lam _ hk hconv))
     (fun x ↦ ?_) (fun x y ↦ measurableSet_setOf_reachable x y)
     (limit_decay μ H hgH hdecay lam _ hk hconv)
   swap
