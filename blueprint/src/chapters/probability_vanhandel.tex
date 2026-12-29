@@ -1640,12 +1640,76 @@ The first term is at most $c_n$. By induction $g_{n+1}(x',\cdot)$ has the oscill
 $r_nd_{n+1}$. Now apply Theorem~\ref{thm:vanhandel:dependent-bounded-differences}. (2) The numbers $d_n=c/\alpha$ satisfy the conditions.
 \end{proof}
 
+\begin{theorem}[Transport for the Hamming cost and bounded differences]\label{thm:vanhandel:hamming-transport}
+  \lean{abs_sub_le_sum_indicator_of_bounded_differences, Measurable.integrable_of_bounded_differences,
+    MeasureTheory.isLUB_ofReal_integral_sub_integral_of_bounded_differences,
+    ProbabilityTheory.forall_hasSubgaussianMGF_iff_forall_transportCost_le}
+  \leanok
+\litsource{van Handel, Theorem~4.8, which is due to Bobkov and G\"otze, for the weighted Hamming distance; the notes state it for a
+separable metric space, and the form for a product of arbitrary standard Borel spaces is not stated there}
+Let $\mu$ and $\nu$ be probability measures on a finite product of standard Borel spaces, and let $w_i\ge0$. They need not be product
+measures. Let $\mathcal F_w$ be the set of the measurable functions $f$ that change by at most $w_i$ when the coordinate $x_i$
+changes, and let
+\[
+T_w(\mu,\nu)=\inf_{\mathbf M\in\mathcal C(\mu,\nu)}\sum_iw_i\,\mathbf M[X_i\ne Y_i].
+\]
+\begin{enumerate}
+\item Every $f\in\mathcal F_w$ satisfies $|f(x)-f(y)|\le\sum_iw_i\mathbf 1_{x_i\ne y_i}$, and
+$T_w(\mu,\nu)=\sup_{f\in\mathcal F_w}\bigl(\int f\,d\mu-\int f\,d\nu\bigr)$.
+\item Let $v\ge0$. Every $f\in\mathcal F_w$ is $v$-sub-Gaussian about its mean under $\mu$ if and only if
+$T_w(\nu,\mu)\le\sqrt{2v\,D(\nu\|\mu)}$ for every probability measure $\nu$ with $D(\nu\|\mu)<\infty$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Change the coordinates in which $x$ and $y$ differ one after the other. This gives the inequality, and it gives
+$\int f\,d\mu-\int f\,d\nu\le T_w(\mu,\nu)$. For the other direction choose Polish topologies on the spaces. The cost is lower
+semicontinuous, so $T_w(\mu,\nu)$ is the supremum of $\int\varphi\,d\mu+\int\psi\,d\nu$ over the bounded continuous functions with
+$\varphi(x)+\psi(y)\le\sum_iw_i\mathbf 1_{x_i\ne y_i}$. For such a pair let
+\[
+f(x)=\sup_{I,\,y}\Bigl(\varphi(x_I,y_{I^c})-\sum_{i\notin I}w_i\Bigr),
+\]
+where $I$ is a set of coordinates, and $(x_I,y_{I^c})$ has the coordinates of $x$ in $I$ and those of $y$ outside of $I$. This is a
+supremum of continuous functions of $x$, so it is measurable. The choice of all coordinates for $I$ gives $\varphi\le f$. The points
+$(x_I,y_{I^c})$ and $x$ differ outside of $I$ only, so $f\le-\psi$. If $x$ and $x'$ differ in the coordinate $i$ only, then
+$(x_I,y_{I^c})=(x'_{I\setminus\{i\}},z)$ for some $z$, so $f(x)\le f(x')+w_i$. Hence $f\in\mathcal F_w$, and
+$\int\varphi\,d\mu+\int\psi\,d\nu\le\int f\,d\mu-\int f\,d\nu$.
+
+(2) By the Gibbs variational principle, $f$ satisfies the upper half of the sub-Gaussian bound if and only if
+$\int f\,d\nu-\int f\,d\mu\le\sqrt{2v\,D(\nu\|\mu)}$ for every $\nu$. Take the supremum over $f$ and use (1). The lower half is the
+upper half for $-f$.
+\end{proof}
+
+\begin{theorem}[Transportation inequality for Markov chains]\label{thm:vanhandel:markov-transport}
+  \lean{ProbabilityTheory.transportCost_chainPath_le, ProbabilityTheory.iInf_sum_measure_ne_chainPath_le_of_doeblin}
+  \leanok
+  \uses{thm:vanhandel:markov-bounded-differences, thm:vanhandel:hamming-transport}
+\litsource{van Handel, Problem~4.5(c), the transportation cost inequality; (1) is for general weights and rates}
+Let $\mu$ be the law of the Markov chain $X_0,\dots,X_T$ of Theorem~\ref{thm:vanhandel:markov-bounded-differences}, with states in a
+standard Borel space, and let $\nu$ be a probability measure on the paths with $D(\nu\|\mu)<\infty$.
+\begin{enumerate}
+\item For $c_n$, $r_n$ and $d_n$ as in part~(1) of that theorem,
+\[
+\inf_{\mathbf M\in\mathcal C(\nu,\mu)}\sum_{n=0}^Tc_n\,\mathbf M[Y_n\ne X_n]\le\sqrt{\tfrac12\sum_{n=0}^Td_n^2\;D(\nu\|\mu)}.
+\]
+\item Under the Doeblin condition $r_n=1-\alpha$, with the number $N=T+1$ of states,
+\[
+\inf_{\mathbf M\in\mathcal C(\nu,\mu)}\sum_{n=0}^T\mathbf M[Y_n\ne X_n]\le\frac1\alpha\sqrt{\tfrac N2\,D(\nu\|\mu)}.
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:markov-bounded-differences, thm:vanhandel:hamming-transport}
+Theorem~\ref{thm:vanhandel:markov-bounded-differences} bounds every function with bounded differences. Apply part~(2) of
+Theorem~\ref{thm:vanhandel:hamming-transport} with $v=\frac14\sum_nd_n^2$, and with $v=N/(4\alpha^2)$.
+\end{proof}
+
 \begin{remark}\label{rem:vanhandel:markov-coupling}
-The notes construct a coupling of the chain with an arbitrary law $\nu$ in parts~(a) and~(b), and prove in part~(c) that
-$\frac\alpha{\sqrt n}\inf_{\mathbf M}\sum_k\mathbf M[X_k\ne Y_k]\le\sqrt{\frac12D(\nu\|\mu)}$. The extension of McDiarmid's inequality is
-deduced from it. The martingale method gives the same constant without a coupling, and it allows weights and contraction rates
-that depend on the time. The transportation inequality itself is not formalized. For a countable state space it is equivalent to part~(2)
-of the theorem by the Bobkov--G\"otze theorem.
+The notes go in the other direction. They construct a coupling of the chain with an arbitrary law $\nu$ in parts~(a) and~(b), prove
+the transportation inequality with it, and deduce the extension of McDiarmid's inequality. The martingale method gives the same
+constant without a coupling, on every measurable state space. The couplings of parts~(a) and~(b) themselves are not formalized. The
+duality is needed for the return to the transportation inequality, and it uses that the state space is standard Borel.
 \end{remark}
 
 \section{Isoperimetric inequalities and concentration (van Handel, Problem~4.2)}\label{sec:vanhandel:isoperimetry}

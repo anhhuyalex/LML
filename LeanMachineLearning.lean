@@ -979,6 +979,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.Tribes
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.TribesTransition
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.UniformRandomGraph
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.VertexExposure
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.BoundedDifferencesTransport
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Basic
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Median
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Moments
