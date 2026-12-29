@@ -368,6 +368,11 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
     coupling and field (the flux and the differential inequality are stated for them), and vertex-transitivity
     (quasi-transitive graphs need a flux at each orbit; no caller). `DecidableEq` on the sites is used for the
     finite sets.
+  - [x] **Mean-field lower bound at `β_c` of `ℤ^d`** (29 December): `m⁺(β) ≥ √(L/(1+L))`, `L = log(β/β_c)`
+    (`IsPlusState.sqrt_le_integral_spin_of_criticalBeta_lt`). The private pressure bound `p h - p 0 ≥ c h / 2` became
+    `p h - p 0 ≥ c h`.
+  - [ ] Duminil-Copin and Tassion's constant is `√(1 - (β_c/β)²)`; ours is smaller (about half the square near `β_c`).
+    It needs the factor `2/β` in the differential inequality of `IsingSharpness.lean`.
   - [x] **Sharpness on `ℤ^d`** for Tau Ceti's `isingCriticalBeta` (`IsingSharpnessLattice.lean`): below the
     critical point some flux is below `1` and the correlations decay exponentially, in every finite volume.
     No plus state and no susceptibility: the pressure's differentiability does the identification. Kept:

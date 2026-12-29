@@ -2120,7 +2120,7 @@ $\sigma \in \{-1, 1\}^\iota$.
   The pressure is differentiable at $h = 0$ exactly when the Gibbs measure is unique, and it is even.
   By the gradient inequality, small flux gives $|p(h) - p(0)| \le C h^2$. Large flux gives, by
   translation invariance and monotonicity in the volume, a magnetization at least $c > 0$ at all but
-  a vanishing fraction of the sites of a large cube, so $p(h) - p(0) \ge c h / 2$. The flux is
+  a vanishing fraction of the sites of a large cube, so $p(h) - p(0) \ge c h$. The flux is
   nondecreasing in $\beta$.
 \end{proof}
 
@@ -2139,6 +2139,25 @@ $\sigma \in \{-1, 1\}^\iota$.
   \uses{thm:ising_flux_criterion, thm:ising_transitive_decay}
   Otherwise every flux is at least $1$, and then the Gibbs measure is not unique above $\beta$, so
   $\beta_c(d) \le \beta$.
+\end{proof}
+
+\begin{theorem}[Mean-field lower bound on the spontaneous magnetization]
+  \label{thm:ising_mean_field_lower}
+  \lean{TauCeti.sqrt_div_one_add_le_integral_spin,
+    TauCeti.IsPlusState.sqrt_le_integral_spin_of_criticalBeta_lt}
+  \leanok
+  Let $\beta > \beta_c(d)$ and $L = \log(\beta/\beta_c(d))$. The zero-field plus state has
+  magnetization at least $\sqrt{L/(1+L)}$. (Aizenman, Barsky and Fern\'andez; the argument by the
+  flux is that of H.~Duminil-Copin and V.~Tassion, whose constant $\sqrt{1-(\beta_c/\beta)^2}$ is
+  larger.)
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:ising_flux_criterion, thm:ising_transitive_large_flux}
+  For $\beta_c < \beta_1 < \beta$ every flux at $\beta_1$ is at least $1$, since otherwise the
+  Gibbs measure at $\beta_1$ is unique. Then $p(h) - p(0) \ge c h$ whenever $c^2(1+L_1) < L_1$,
+  where $L_1 = \log(\beta/\beta_1)$, and the right derivative of the pressure at $0$ is the
+  magnetization of the plus state. Let $c$ increase to $\sqrt{L_1/(1+L_1)}$ and $\beta_1$ decrease
+  to $\beta_c$.
 \end{proof}
 
 \begin{theorem}[Decay of the two-point function gives uniqueness]
