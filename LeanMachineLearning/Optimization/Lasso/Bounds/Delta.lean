@@ -6,10 +6,14 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Calculus
-public import LeanMachineLearning.Optimization.Lasso.Bounds.ParametricPathLipschitz
+import LeanMachineLearning.Optimization.Lasso.Bounds.ParametricPathLipschitz
 public import LeanMachineLearning.Optimization.Lasso.Bounds.PathVariation
-public import LeanMachineLearning.Optimization.Lasso.Bounds.RescaledMirrorFlow
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivPointwise
+import LeanMachineLearning.Optimization.Lasso.Bounds.RescaledMirrorFlow
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivPointwise
+public import LeanMachineLearning.Optimization.Lasso.Dynamic
+public import TauCeti.Analysis.Normed.Lp.PiLp.Topology
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AbsolutelyContinuousOnInterval
+import LeanMachineLearning.Optimization.Lasso.MirrorFlow
 
 /-!
 # Positive-path estimate for the integrated trajectory (Section 4.6 of `docs/Lasso.md`)

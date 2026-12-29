@@ -5,12 +5,19 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedTransfer
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.MagnetizationOverlap
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedTransfer
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.MagnetizationOverlap
+import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.AveragedOverlaps
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPartition
+import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurvatureConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LoadCondition
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
 
 /-!
 # Overlap moments under the spin Gibbs measure (Talagrand, Proposition 4.6.1)

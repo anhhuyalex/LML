@@ -9,8 +9,9 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Model
 public import Mathlib.Data.Fintype.Sigma
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSubtypeProd
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSubtypeProd
 public import Mathlib.Analysis.SpecialFunctions.Exp
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # The diluted SK model: decompositions of the energy

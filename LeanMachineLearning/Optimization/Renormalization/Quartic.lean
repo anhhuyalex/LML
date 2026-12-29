@@ -5,11 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.Gaussian
+import LeanMachineLearning.Optimization.Renormalization.Gaussian
 public import LeanMachineLearning.Optimization.Renormalization.EvenCoupling
 public import LeanMachineLearning.Optimization.Renormalization.Perturbation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
+public import LeanMachineLearning.Optimization.Renormalization.Cumulant
+public import LeanMachineLearning.Optimization.Renormalization.PairingWick
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.PolynomialMemLp
 
 /-!
 # Symmetric quartic Gaussian perturbations

@@ -5,11 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.BiasedCubePoincare
-public import LeanMachineLearning.ForMathlib.Probability.RussoFormula
+import LeanMachineLearning.ForMathlib.Probability.Moments.BiasedCubePoincare
+import LeanMachineLearning.ForMathlib.Probability.RussoFormula
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Probability.Distributions.SetBernoulli
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.LogOdds
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.MultilinearExtension
 
 /-!
 # The Margulis–Russo formula and sharp thresholds of increasing events

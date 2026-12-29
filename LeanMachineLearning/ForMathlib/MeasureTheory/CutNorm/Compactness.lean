@@ -5,16 +5,20 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.CutNorm.Counting
-public import LeanMachineLearning.ForMathlib.MeasureTheory.CutNorm.Regularity
-public import LeanMachineLearning.ForMathlib.MeasureTheory.CutNorm.WeakLimit
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMeasureLimit
-public import LeanMachineLearning.ForMathlib.Order.Filter.DiagonalChoice
+import LeanMachineLearning.ForMathlib.MeasureTheory.CutNorm.Counting
+import LeanMachineLearning.ForMathlib.MeasureTheory.CutNorm.Regularity
+import LeanMachineLearning.ForMathlib.MeasureTheory.CutNorm.WeakLimit
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMeasureLimit
+import LeanMachineLearning.ForMathlib.Order.Filter.DiagonalChoice
 public import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 public import Mathlib.Probability.Kernel.Disintegration.StandardBorel
 public import Mathlib.Probability.Kernel.Representation
 public import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.InvNat
+public import LeanMachineLearning.ForMathlib.MeasureTheory.CutNorm.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MeasurePreservingMatching
+import Mathlib.MeasureTheory.Measure.RegularityCompacts
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # The compactness theorem of Lovász and Szegedy for the cut norm

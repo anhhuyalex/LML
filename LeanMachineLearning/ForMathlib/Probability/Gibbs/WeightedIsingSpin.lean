@@ -5,9 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingCavityIdentity
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingCavityIdentity
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
 
 /-!
 # An Ising spin whose energy also has a part that does not depend on the spin

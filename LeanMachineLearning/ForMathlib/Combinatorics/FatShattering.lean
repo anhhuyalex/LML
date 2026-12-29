@@ -5,9 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.MedianSmallDeviation
+import LeanMachineLearning.ForMathlib.Probability.Moments.MedianSmallDeviation
 public import Mathlib.Analysis.Complex.Exponential
-public import LeanMachineLearning.ForMathlib.Combinatorics.IntL1Ball
+import LeanMachineLearning.ForMathlib.Combinatorics.IntL1Ball
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
+public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 
 /-!
 # Fat shattering and the Pajor bound for function classes

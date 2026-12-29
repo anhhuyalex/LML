@@ -5,15 +5,22 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Dynamics.Ergodic.MeasurePreserving
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TsumNonneg
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByPartsRandomWeights
-public import LeanMachineLearning.ForMathlib.Probability.InfinitePiZip
-public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.TwoLeafOverlap
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeTruncationReplicas
+import LeanMachineLearning.ForMathlib.Dynamics.Ergodic.MeasurePreserving
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TsumNonneg
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByPartsRandomWeights
+import LeanMachineLearning.ForMathlib.Probability.InfinitePiZip
+import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.TwoLeafOverlap
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeTruncationReplicas
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FullTreeDisorder
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.FiberSquares
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.TripleProduct
+import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.FiberSquares
+import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProd
+import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.CascadeTotalMass
+import TauCeti.Probability.Distributions.Gaussian.Transforms
 
 /-!
 # Full-cascade invariance for the enriched model (Eq. (5.5))

@@ -5,13 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.CliqueCount
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.OverlappingProductsNormalApproximation
+import LeanMachineLearning.ForMathlib.Probability.Combinatorics.CliqueCount
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.OverlappingProductsNormalApproximation
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.SeparatedSupport
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WassersteinWeakConvergence
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
+public import Mathlib.Combinatorics.SimpleGraph.Clique
+public import Mathlib.Probability.Combinatorics.BinomialRandomGraph.Defs
+public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 
 /-!
 # Normal approximation of the number of triangles of the binomial random graph

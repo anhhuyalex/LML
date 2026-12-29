@@ -5,12 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootEstimates
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootEstimates
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.AffineAverageLipschitz
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.AffineAverageLipschitz
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
 # Gaussian averages of `tanh` and `tanh²`

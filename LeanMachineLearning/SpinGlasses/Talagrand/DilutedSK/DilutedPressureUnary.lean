@@ -7,12 +7,14 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.DilutedPressureCavityEstimate
 import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FranzLeoneDecoupledSites
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.UnaryClauses
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.UnaryClauses
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundMean
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+import LeanMachineLearning.ForMathlib.Probability.Distributions.RandomSum
 
 /-!
 # Pressure of the diluted model with unary clauses

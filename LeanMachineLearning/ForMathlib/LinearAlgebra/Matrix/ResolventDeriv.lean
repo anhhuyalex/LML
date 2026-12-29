@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.Calculus.Deriv.Pow

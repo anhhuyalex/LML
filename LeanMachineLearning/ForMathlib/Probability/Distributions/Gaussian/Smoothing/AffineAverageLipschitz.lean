@@ -5,11 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAffineDerivative
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianMomentBound
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAffineDerivative
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianMomentBound
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
 # Gaussian averages as functions of the mean and the standard deviation

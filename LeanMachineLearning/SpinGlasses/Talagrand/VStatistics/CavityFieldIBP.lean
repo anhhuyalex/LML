@@ -5,13 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityGaussianCoordinates
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldSteinOfField
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityGaussianCoordinates
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldSteinOfField
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 import Statlib.ForMathlib.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldStein
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityCovariance
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityDerivative
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDifferentiation
 
 /-!
 # Lemma 5.3.2 for observables of the interpolated fields

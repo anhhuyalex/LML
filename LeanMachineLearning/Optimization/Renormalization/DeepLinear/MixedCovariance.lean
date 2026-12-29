@@ -5,11 +5,12 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.PiSingle
+import LeanMachineLearning.ForMathlib.LinearAlgebra.PiSingle
 public import TauCeti.Analysis.Calculus.SecondDerivative
-public import LeanMachineLearning.ForMathlib.Probability.Moments.ReweightedMean
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.MixedConcentration
+import LeanMachineLearning.ForMathlib.Probability.Moments.ReweightedMean
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.MixedConcentration
 public import TauCeti.Analysis.Normed.Group.Pi
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.MixedKernelMoments
 
 /-!
 # Large-width limit of the kernel covariance and of the posterior mean kernel

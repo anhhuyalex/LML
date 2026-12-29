@@ -5,11 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Normed.ReciprocalIteration
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Semicircle
-public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.DeformedSemicircleConvergence
-public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventTraceIntegrable
-public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SpectralConvergence
+import LeanMachineLearning.ForMathlib.Analysis.Normed.ReciprocalIteration
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Semicircle
+import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.DeformedSemicircleConvergence
+import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventTraceIntegrable
+import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SpectralConvergence
+public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventRow
+public import Mathlib.Analysis.Matrix.Spectrum
+public import TauCeti.Probability.Distributions.Semicircle.LocationScale
+public import TauCeti.Probability.Process.EmpiricalMeasure
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventBounds
 
 /-!
 # The resolvent of a Wigner matrix converges (Zdeborová–Krzakala, Section 3.3)

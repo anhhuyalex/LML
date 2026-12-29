@@ -5,13 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Embedding
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingCavityIdentity
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
-public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKReplicaSymmetricBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Embedding
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingCavityIdentity
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
+import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKReplicaSymmetricBound
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteHyperbolic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteHyperbolic
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import TauCeti.Algebra.Ring.Int.Units
 
 /-!
 # The interacting last-spin cavity path

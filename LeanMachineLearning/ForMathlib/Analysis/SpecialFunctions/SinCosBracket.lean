@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
 /-!
 # Integrating a derivative bound of the form `sin s cos s · (√X₁ √X₂ + c X₃)`

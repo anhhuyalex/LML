@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Semigroups.DissipativeDecay
+import LeanMachineLearning.ForMathlib.Analysis.Semigroups.DissipativeDecay
 public import Mathlib.Analysis.InnerProductSpace.LinearPMap
 import TauCeti.Analysis.Semigroups.Generator.Symmetric
+public import TauCeti.Analysis.Semigroups.Dissipative.Basic
 
 /-!
 # Covariance identities for contraction semigroups

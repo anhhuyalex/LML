@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.GOEAdaptiveQueries
-public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.GramSchmidtExpansion
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.GramSchmidtExpansion
 
 /-!
 # Approximate message passing for the spiked Gaussian matrix

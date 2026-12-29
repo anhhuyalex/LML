@@ -6,8 +6,11 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.BipartiteChannel
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelProduct
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeEndpoints
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelProduct
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeEndpoints
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSE
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelContinuity
 
 /-!
 # The end points of the interpolation of the bipartite Gaussian channel

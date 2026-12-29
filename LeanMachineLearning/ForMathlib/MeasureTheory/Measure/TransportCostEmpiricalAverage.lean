@@ -5,11 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostConcentration
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostConcentration
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AverageLipschitz
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralAverage
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostUniformContinuousOn
 import LeanMachineLearning.ForMathlib.Topology.Instances.ENNReal.Lemmas
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
+public import TauCeti.Probability.Process.EmpiricalMeasure
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpirical
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
 
 /-!
 # Random empirical measures close to a random law, in the quadratic transport cost

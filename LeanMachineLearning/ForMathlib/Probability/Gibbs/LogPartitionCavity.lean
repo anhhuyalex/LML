@@ -5,9 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CavityPath
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.CavityPath
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPLinear
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartition
 
 /-!
 # The derivative of the expected log-partition function along an interpolation

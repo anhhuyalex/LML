@@ -5,10 +5,13 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.BrownianMotion.LinearLangevin
+import LeanMachineLearning.ForMathlib.Probability.BrownianMotion.LinearLangevin
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 public import TauCeti.Probability.Distributions.Gaussian.Affine
 public import TauCeti.Probability.Distributions.Gaussian.Sum.Multivariate
+public import TauCeti.Probability.BrownianMotion.Integral.Wiener
+public import TauCeti.Probability.BrownianMotion.Vector.Basic
+import LeanMachineLearning.ForMathlib.Probability.BrownianMotion.VectorWienerIntegral
 
 /-!
 # The law at a fixed time of a linear Langevin process, and its invariant law

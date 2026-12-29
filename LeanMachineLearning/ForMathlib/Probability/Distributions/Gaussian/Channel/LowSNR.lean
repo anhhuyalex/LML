@@ -5,13 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSubOneBound
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSubOneBound
 public import Mathlib.Analysis.Convex.Integral
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Kernel.MeasurableIntegral
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LinearEstimator
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LinearEstimator
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 
 /-!
 # The Gaussian channel at low signal-to-noise ratio

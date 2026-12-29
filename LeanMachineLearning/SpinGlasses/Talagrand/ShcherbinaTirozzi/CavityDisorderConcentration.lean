@@ -6,10 +6,21 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityOverlapConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityOverlapConcentration
 import LeanMachineLearning.ForMathlib.Analysis.Matrix.LipschitzMulVec
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityEndpoint
+public import Mathlib.Analysis.CStarAlgebra.Matrix
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Measurable
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDrift
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfined
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
+import LeanMachineLearning.ForMathlib.Probability.Moments.ReplicaInnerProduct
+import LeanMachineLearning.ForMathlib.Probability.Moments.RidgeCovarianceBound
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.GradientBound
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.LastSpinTail
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 
 /-!
 # The Shcherbina--Tirozzi model: the overlaps along the cavity path as functions of the disorder

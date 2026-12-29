@@ -5,7 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
+public import Mathlib.Probability.Moments.SubGaussian
 
 /-!
 # The maximum of many sub-Gaussian variables

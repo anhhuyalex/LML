@@ -5,7 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
+public import Mathlib.Probability.Distributions.Poisson.Basic
 
 /-!
 # Monotonicity of the Poisson law in its mean, and its tails

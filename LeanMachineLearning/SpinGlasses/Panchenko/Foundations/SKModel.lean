@@ -9,7 +9,8 @@ public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Data.Int.Cast.Lemmas
 public import Mathlib.Order.Interval.Finset.Defs
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrix
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrix
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
 
 /-!
 # The Sherrington-Kirkpatrick Hamiltonian: covariance and Dean's comfort function

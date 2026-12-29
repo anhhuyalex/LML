@@ -5,12 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.IntegrableStepPath
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.IntegrableStepPath
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
 import TauCeti.Probability.Distributions.Chi.Gaussian
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathContinuity
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
 
 /-!
 # The variational value for patterns with random activation functions

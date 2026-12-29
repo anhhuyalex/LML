@@ -6,14 +6,19 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathTransition
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EvenActivationInstability
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FrozenPathBound
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathTransition
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EvenActivationInstability
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FrozenPathBound
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogAddMulCosh
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianCoshRpow
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingOscillation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
 
 /-!
 # The Almeida–Thouless condition at the best constant path does not imply replica symmetry

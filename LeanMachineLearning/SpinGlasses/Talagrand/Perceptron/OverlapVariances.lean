@@ -6,17 +6,22 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.SpinDecorrelation.SpinDecorrelation
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.OverlapConcentration
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.EmpiricalVarianceHighMoments
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.OverlapConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.EmpiricalVarianceHighMoments
+import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.InterpolationReplica
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.InterpolationReplica
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityEndpoint
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.BoundedPotential
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
 
 /-!
 # Spin correlation decay, overlap variances, and empirical-variance concentration for the perceptron

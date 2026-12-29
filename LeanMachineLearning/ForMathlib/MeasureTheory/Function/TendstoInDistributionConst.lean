@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TendstoOfConcentration
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TendstoOfConcentration
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Topology.Separation.CompletelyRegular
 

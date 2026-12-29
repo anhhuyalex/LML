@@ -5,11 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingOscillation
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhAverage
-public import LeanMachineLearning.ForMathlib.Topology.Order.PerturbedIntermediateValue
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricFormula
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingOscillation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhAverage
+import LeanMachineLearning.ForMathlib.Topology.Order.PerturbedIntermediateValue
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricFormula
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TwoValuePath
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TanhSqSqrt
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathSecondVariation
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
 
 /-!
 # Instability of the replica-symmetric solution beyond the Almeida–Thouless line

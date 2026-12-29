@@ -5,12 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTiltedSymmetry
-public import LeanMachineLearning.ForMathlib.Probability.Moments.ReweightedMean
-public import LeanMachineLearning.ForMathlib.Probability.Moments.TanhMeanFieldEstimate
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Cavity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTiltedSymmetry
+import LeanMachineLearning.ForMathlib.Probability.Moments.ReweightedMean
+import LeanMachineLearning.ForMathlib.Probability.Moments.TanhMeanFieldEstimate
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Cavity
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Moments.Variance
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LipschitzBounds
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingCavityIdentity
+import LeanMachineLearning.SpinGlasses.Basic
 
 /-!
 # The mean-field equation for one spin of the Curie--Weiss model

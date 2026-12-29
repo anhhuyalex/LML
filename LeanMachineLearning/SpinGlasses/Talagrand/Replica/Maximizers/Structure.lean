@@ -6,6 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Maximizers.Replacement
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # The maximizers of `B` (Talagrand, Proposition 1.13.2 and Corollary 1.13.3)

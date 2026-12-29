@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Analytic.PowerSeriesZero
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MomentSeries
-public import LeanMachineLearning.ForMathlib.Algebra.Polynomial.RootMultiplicityComp
+import LeanMachineLearning.ForMathlib.Analysis.Analytic.PowerSeriesZero
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MomentSeries
+import LeanMachineLearning.ForMathlib.Algebra.Polynomial.RootMultiplicityComp
 public import Mathlib.Algebra.Polynomial.Expand
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Analysis.Calculus.Deriv.Polynomial

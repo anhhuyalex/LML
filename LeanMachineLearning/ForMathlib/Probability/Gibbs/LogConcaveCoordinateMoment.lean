@@ -5,15 +5,19 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.ConcaveSum
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LogConcaveSublevel
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
+import LeanMachineLearning.ForMathlib.Analysis.Convex.ConcaveSum
+import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LogConcaveSublevel
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.ConcaveTilt
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.ConcaveTilt
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.MeasureTheory.Integral.PrekopaLeindler.Basic
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
 
 /-!
 # The mean and the third moment of one coordinate under a concave energy

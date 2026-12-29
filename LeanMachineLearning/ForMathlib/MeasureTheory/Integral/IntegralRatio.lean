@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
+import LeanMachineLearning.ForMathlib.Analysis.RatioBound
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!

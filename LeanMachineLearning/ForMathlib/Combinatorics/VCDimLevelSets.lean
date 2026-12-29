@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Combinatorics.SetFamily.VCDimSet
 import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringExamples
 import Mathlib.Analysis.InnerProductSpace.Dual
+import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # The VC dimension of level sets, half-spaces and balls

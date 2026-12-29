@@ -5,11 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshShift
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMixture
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctionalConvexity
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldFunctionalVariation
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshShift
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMixture
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctionalConvexity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldFunctionalVariation
 public import Mathlib.MeasureTheory.Measure.DiracProba
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctionalOfLaw
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.WeightedSetInterpolation
+import Mathlib.MeasureTheory.Measure.Prokhorov
 
 /-!
 # The Parisi measure is unique

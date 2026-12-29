@@ -5,14 +5,22 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanAbsoluteDeviation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanAbsoluteDeviation
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.OverlapLawSpace
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyTerms
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedGibbsMeasures
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyTerms
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedGibbsMeasures
 import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
 import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramArrayLaw
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import TauCeti.Probability.Moments.Variance
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbationFamily
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ParameterSelection
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianSeriesLaw
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpVariance
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedFreeEnergy
+import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 
 /-!
 # The Ghirlanda–Guerra identities for energies with independent terms

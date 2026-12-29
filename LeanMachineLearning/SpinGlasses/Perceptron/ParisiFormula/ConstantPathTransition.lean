@@ -5,16 +5,22 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Topology.Order.FirstTie
-public import LeanMachineLearning.ForMathlib.Topology.Semicontinuity.ERealAdd
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightComparison
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightTangent
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathConvexity
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyStrongConvexity
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EvenActivationInstability
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryLowDensity
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathSecondVariation
+import LeanMachineLearning.ForMathlib.Topology.Order.FirstTie
+import LeanMachineLearning.ForMathlib.Topology.Semicontinuity.ERealAdd
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightComparison
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightTangent
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathConvexity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyStrongConvexity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EvenActivationInstability
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryLowDensity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathSecondVariation
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingOscillation
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricInstability
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
 
 /-!
 # The first density at which a constant path ties with the zero path

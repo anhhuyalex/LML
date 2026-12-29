@@ -5,11 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.Monotone
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ConvexCombination
+import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.Monotone
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ConvexCombination
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathWeights
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.Order.MonotoneExtension
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightConvexity
+import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 
 /-!
 # The perceptron functional is convex in the law of the path

@@ -8,6 +8,7 @@ module
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.LinearInequalities
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.CriticalDensity
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # Above the critical density no point of the sphere satisfies the constraints

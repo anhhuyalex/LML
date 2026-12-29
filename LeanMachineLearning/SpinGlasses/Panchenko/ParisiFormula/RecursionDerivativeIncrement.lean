@@ -5,10 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.ConcaveTilt
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionSecondVariation
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.ConcaveTilt
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionSecondVariation
 public import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionFirstVariation
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
+import Mathlib.Analysis.Convex.Deriv
 
 /-!
 # The increments of the second moments of the derivative in the Parisi recursion

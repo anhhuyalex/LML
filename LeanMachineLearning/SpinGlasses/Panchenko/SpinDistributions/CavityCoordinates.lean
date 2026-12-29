@@ -5,14 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Shift
-public import LeanMachineLearning.SpinGlasses.Panchenko.AizenmanSimsStarr.OneCoordinateIncrement
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Shift
+import LeanMachineLearning.SpinGlasses.Panchenko.AizenmanSimsStarr.OneCoordinateIncrement
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.RegularizingPerturbation
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
+public import Mathlib.Probability.Distributions.Poisson.Basic
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentFieldCombination
 
 /-!
 # Cavity coordinates in a system with the regularizing perturbation

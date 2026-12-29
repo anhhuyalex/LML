@@ -5,8 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AverageLipschitz
-public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.TwoResolventEquivalent
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AverageLipschitz
+import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.TwoResolventEquivalent
+public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
+import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.DeterministicEquivalent
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # Ridge regression with an anisotropic covariance in the proportional regime

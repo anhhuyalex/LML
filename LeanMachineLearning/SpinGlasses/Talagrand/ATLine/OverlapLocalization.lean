@@ -5,11 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LevelSetFreeEnergy
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LevelSetFreeEnergy
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.TwoReplicaBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+import LeanMachineLearning.SpinGlasses.Basic
+import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 
 /-!
 # Localization of the overlap below the de Almeida–Thouless line

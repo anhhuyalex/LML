@@ -7,7 +7,8 @@ module
 
 public import LeanMachineLearning.Optimization.Renormalization.Cumulant
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Moments
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.OutputSymmetry
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.OutputSymmetry
+import LeanMachineLearning.ForMathlib.Probability.Distributions.ChiSquaredMean
 
 /-!
 # Fluctuations of the output of a deep linear network

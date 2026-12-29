@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductAverageReplicaPower
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.PowTangent
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductAverageReplicaPower
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.PowTangent
 public import Mathlib.MeasureTheory.Integral.Pi
 
 /-!

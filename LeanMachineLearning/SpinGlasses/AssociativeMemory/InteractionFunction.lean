@@ -5,13 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinateAverageBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdRealSection
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnionBound
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.SymmetricTruncatedSum
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinateAverageBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdRealSection
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnionBound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.SymmetricTruncatedSum
 public import Mathlib.Basic.Real.Sign
+public import TauCeti.Probability.Distributions.Rademacher.Basic
 
 /-!
 # Associative memories with an interaction function

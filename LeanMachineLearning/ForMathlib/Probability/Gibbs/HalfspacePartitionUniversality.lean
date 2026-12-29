@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ConcaveEnergyUniversality
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ConcaveEnergyUniversality
 public import Mathlib.Probability.Moments.SubGaussian
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.Analysis.Convex.SmoothCutoff
@@ -21,6 +21,11 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 import Mathlib.Algebra.Order.Chebyshev
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentFactorReplacement
+import LeanMachineLearning.ForMathlib.Probability.Moments.BoundedPartDecomposition
 
 /-!
 # Universality of the Gaussian measure of an intersection of random half-spaces

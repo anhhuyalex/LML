@@ -12,6 +12,8 @@ import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvatur
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightComparison
 import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.Convex.Monotone
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import Mathlib.Analysis.Convex.Deriv
 
 /-!
 # The curvature of the Parisi recursion for an even function

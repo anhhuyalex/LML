@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EqOffSet
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PartitionSums
-public import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
-public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EqOffSet
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PartitionSums
+import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
+public import Mathlib.Probability.Distributions.Poisson.Basic
+public import Mathlib.Probability.ProductMeasure
 
 /-!
 # The first marks of a selection of blocks of an i.i.d. family of counts and marks

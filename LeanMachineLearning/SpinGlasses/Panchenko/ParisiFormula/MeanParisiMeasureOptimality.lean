@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMixture
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.DerivSecondMomentFamily
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.MeanParisiFunctional
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMixture
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.DerivSecondMomentFamily
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.MeanParisiFunctional
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiMeasureOptimality
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.FirstOrderCondition
 
 /-!
 # The first-order condition for a random terminal function

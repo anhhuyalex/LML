@@ -5,12 +5,14 @@ Authors: Rémy Degenne
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.CompProd
-public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.MapSequence
-public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.Restrict
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
+import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.CompProd
+import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.MapSequence
+import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.Restrict
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
 public import LeanMachineLearning.SequentialLearning.StationaryEnv
 public import Statlib.Divergence.KullbackLeibler.CondKL
+import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.DataProcessing
+import LeanMachineLearning.ForMathlib.Probability.HasCondDistrib
 
 /-!
 # The divergence decomposition

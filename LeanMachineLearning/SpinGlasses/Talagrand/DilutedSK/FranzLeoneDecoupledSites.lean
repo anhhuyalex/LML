@@ -5,12 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PoissonCloudFreshTerm
-public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.PoissonCloudFreshTerm
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
 import TauCeti.Probability.ProductMeasure
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PoissonCloudLogPartition
 
 /-!
 # The free energy of the interpolation at `t = 0`: decoupled sites

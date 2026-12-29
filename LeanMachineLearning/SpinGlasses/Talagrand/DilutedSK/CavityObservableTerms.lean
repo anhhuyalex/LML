@@ -6,11 +6,14 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityObservable
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesField
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesField
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.TermsCavityAverage
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesFieldLaw
-public import LeanMachineLearning.ForMathlib.Data.Fin.SigmaValInjective
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesFieldLaw
+import LeanMachineLearning.ForMathlib.Data.Fin.SigmaValInjective
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetization
+import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.EnergyDecomposition
 
 /-!
 # The cavity observable of disjoint terms is the pressure term of (6.105)

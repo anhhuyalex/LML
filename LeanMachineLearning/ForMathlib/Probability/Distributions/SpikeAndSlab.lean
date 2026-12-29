@@ -5,7 +5,7 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensity
 public import Mathlib.Analysis.Calculus.Deriv.Abs
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import TauCeti.Probability.Distributions.Exponential.Basic

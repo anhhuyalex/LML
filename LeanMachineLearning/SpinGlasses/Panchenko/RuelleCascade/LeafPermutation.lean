@@ -5,11 +5,13 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
-public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
-public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.RankedPointsMarks
+import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
+import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.RankedPointsMarks
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.CascadeLaw
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.PathLabel
+public import LeanMachineLearning.ForMathlib.Data.Fin.CommonPrefix
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
 
 /-!
 # Random permutations of the leaves of a tree

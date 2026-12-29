@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.EnergyLimit
+import LeanMachineLearning.SpinGlasses.RandomFieldIsing.EnergyLimit
 public import Mathlib.MeasureTheory.Measure.Support
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.StrictConcaveUniqueMaximizer
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.UniqueMaximizerEnvelope
@@ -17,6 +17,10 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothi
 import Mathlib.Analysis.Convex.Deriv
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.SpinGlasses.RandomFieldIsing.FreeEntropyLimit
+import LeanMachineLearning.SpinGlasses.RandomFieldIsing.ReplicaSymmetric
 
 /-!
 # The energy of the random field Ising model with symmetric fields

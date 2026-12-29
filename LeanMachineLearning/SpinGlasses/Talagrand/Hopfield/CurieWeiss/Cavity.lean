@@ -5,14 +5,19 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTiltedShift
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TendstoOfConcentration
-public import LeanMachineLearning.ForMathlib.Order.Filter.Extr
-public import LeanMachineLearning.SpinGlasses.Basic
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingCavityIdentity
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Concentration
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTiltedShift
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TendstoOfConcentration
+import LeanMachineLearning.ForMathlib.Order.Filter.Extr
+import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingCavityIdentity
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Concentration
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropyQuadraticMax
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 
 /-!
 # The cavity method for the Curie--Weiss model

@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ExchangeableAverage
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ExchangeableAverage
 public import Mathlib.MeasureTheory.Integral.Prod
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.BoundedMoments
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinateAverageBound

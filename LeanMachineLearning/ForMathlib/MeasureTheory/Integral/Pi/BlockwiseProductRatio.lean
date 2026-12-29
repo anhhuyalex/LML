@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiDisjointSupports
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiDisjointSupports
 public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # The ratio of a product of block weights does not see the other blocks

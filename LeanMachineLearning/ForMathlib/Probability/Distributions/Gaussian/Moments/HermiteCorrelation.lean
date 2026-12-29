@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianCholesky
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianCholesky
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 public import TauCeti.Probability.Distributions.Gaussian.Hermite.Basis
 public import TauCeti.Probability.Distributions.Gaussian.Hermite.Rotation

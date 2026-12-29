@@ -5,11 +5,21 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLocalIntegrability
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLocalIntegrability
 import LeanMachineLearning.ForMathlib.Order.Filter.DiagonalChoice
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.RestrictedIncrement
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherValueSemicontinuity
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherIntegrableFormula
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherOverlapSlice
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogSumExpShift
+import LeanMachineLearning.ForMathlib.Order.ConditionallyCompleteLattice.RealSupBounds
+import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherOverlapLimit
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinLowerBound
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherUpperBound
+import Mathlib.Algebra.Order.Floor.Semifield
 
 /-!
 # The variational value is a continuous function of the overlap with the teacher

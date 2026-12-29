@@ -5,10 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.TripleProduct
-public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.WeightedSquares
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.TripleProduct
+import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.WeightedSquares
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ComparisonBox
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EnrichedModel
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.MeanContinuity
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.FreeEnergyComparison
+import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProd
+import LeanMachineLearning.ForMathlib.Topology.MetricSpace.PiCoordinatewiseLipschitz
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedFreeEnergy
 
 /-!
 # The mean log-partition function of the enriched model

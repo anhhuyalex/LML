@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.ParameterDerivative
+public import Mathlib.Probability.Distributions.Poisson.Basic
 
 /-!
 # The total count on a rare event

@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.WeightedChebyshev
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionDerivativeIncrement
+import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.WeightedChebyshev
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionDerivativeIncrement
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathFirstVariation
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathRefinement
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathRefinement
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 
 /-!
 # The recursion of a step path and of its mean

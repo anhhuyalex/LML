@@ -5,12 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SeparableIsometry
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.L2SectionInner
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SeparableIsometry
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.L2SectionInner
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramDeFinettiArray
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSudakov.DovbyshSudakov
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSudakov.DovbyshSudakov
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
 public import Mathlib.Probability.Kernel.Basic
+public import Mathlib.MeasureTheory.Constructions.UnitInterval
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.FinitePermutation
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import Mathlib.MeasureTheory.Measure.RegularityCompacts
 
 /-!
 # The Dovbysh–Sudakov theorem with a random measure (Panchenko §1.5, Theorem 1.7)

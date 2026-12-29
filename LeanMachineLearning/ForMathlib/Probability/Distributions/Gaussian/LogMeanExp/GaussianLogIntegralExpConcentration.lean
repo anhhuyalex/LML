@@ -5,11 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogIntegralExp
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureLimit
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpConcentration
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogIntegralExp
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureLimit
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpConcentration
 public import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
+public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
+public import Mathlib.Probability.Moments.SubGaussian
+import TauCeti.Probability.Concentration.SubgaussianTail
 
 /-!
 # Gaussian concentration of `log ∫ exp g dG`

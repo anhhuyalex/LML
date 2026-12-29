@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.LogSumExpLowerBound
-public import LeanMachineLearning.ForMathlib.Probability.IndependentSampleMeasure
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.LogSumExpLowerBound
+import LeanMachineLearning.ForMathlib.Probability.IndependentSampleMeasure
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 
 /-!
 # The mass of a random half-space

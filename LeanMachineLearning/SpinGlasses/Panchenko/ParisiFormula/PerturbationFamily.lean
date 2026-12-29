@@ -5,11 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.InfinitePiUpdate
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianSeriesLaw
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GaussianPerturbation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.InfinitePiUpdate
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianSeriesLaw
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GaussianPerturbation
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianSeries
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableConcentration
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
 
 /-!
 # The Ghirlanda–Guerra identities for a countable family of perturbations

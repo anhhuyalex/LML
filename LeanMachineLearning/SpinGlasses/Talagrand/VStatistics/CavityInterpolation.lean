@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldEnergyNotation
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityPath
 
 /-!
 # The interpolation of Proposition 5.5.1

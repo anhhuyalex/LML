@@ -5,7 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathModel
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathModel
+public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
 # The interpolating system of Talagrand's Section 5.5 for a general field energy

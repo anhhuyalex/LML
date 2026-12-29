@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPIteration
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.GramSchmidtExpansion
 
 /-!
 # One step of approximate message passing

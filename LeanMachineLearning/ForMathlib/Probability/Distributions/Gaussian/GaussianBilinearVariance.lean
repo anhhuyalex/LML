@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianPoincare
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianPoincare
 import Mathlib.Probability.Distributions.Gaussian.Fernique
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # Fluctuations of a quadratic form of Lipschitz features of a Gaussian vector

@@ -5,12 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianTraceNormalApproximation
+import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianTraceNormalApproximation
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Sym2Sum
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MonomialVariance
 import TauCeti.Algebra.Polynomial.Eval.Sign
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.LinearAlgebra.Matrix.Trace.Pow
+public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.Analysis.Normed.Module.RademacherSum.Kahane
+public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 
 /-!
 # The central limit theorem for eigenvalue statistics of Gaussian Wigner matrices

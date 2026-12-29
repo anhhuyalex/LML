@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # Rescaled standard Gaussians: density and moments

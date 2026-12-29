@@ -5,23 +5,34 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.MomentCriterion
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.Synchronization
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CovarianceDependence
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PoissonCloudLogPartition
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpVariance
-public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.PiCoordinatewiseLipschitz
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ContactPointPerturbation
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedFreeEnergy
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeStepPath
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshPattern
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.MomentCriterion
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.Synchronization
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CovarianceDependence
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.PoissonCloudLogPartition
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpVariance
+import LeanMachineLearning.ForMathlib.Topology.MetricSpace.PiCoordinatewiseLipschitz
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ContactPointPerturbation
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedFreeEnergy
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeStepPath
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshPattern
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TreeOverlapVectors
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 import TauCeti.Probability.Moments.Variance
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianSeries
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
+public import Mathlib.Probability.Distributions.Poisson.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanAbsoluteDeviation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianSeriesLaw
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.MeanContinuity
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.SpinGlasses.Basic
 
 /-!
 # The finite-leaf enriched model for the upper bound on the Ising perceptron

@@ -5,16 +5,20 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosPeriodic
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtAddSq
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFirstMoment
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosPeriodic
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtAddSq
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFirstMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityBgNotation
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityDerivativeBound
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityPath
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceEndpoints
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityDerivativeBound
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityPath
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceEndpoints
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityFieldIBP
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathBounds
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDisorderDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityIBP
 
 /-!
 # Section 5.5, second part: the cavity bound (5.35) integrated over the angle

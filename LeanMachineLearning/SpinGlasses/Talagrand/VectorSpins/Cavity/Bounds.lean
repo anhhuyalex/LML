@@ -8,8 +8,11 @@ module
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiCoordinates
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Derivative
-public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Geometry
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Geometry
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaCavity
+import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 
 /-!
 # Bounds for the cavity derivative (Talagrand Corollary 1.12.5)

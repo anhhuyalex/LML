@@ -6,12 +6,13 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityFieldIBP
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityIBP
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldBound
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityIBP
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 import Statlib.ForMathlib.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityGaussianCoordinates
 
 /-!
 # Lemma 5.3.2: the bounds (5.35) and (5.37)

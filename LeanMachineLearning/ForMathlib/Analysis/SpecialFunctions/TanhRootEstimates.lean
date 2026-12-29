@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhFixedPoint
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhFixedPoint
 public import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Estimates for the positive root of `m = tanh (β m + h)`

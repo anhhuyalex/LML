@@ -6,8 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.SmartPathDerivative
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 

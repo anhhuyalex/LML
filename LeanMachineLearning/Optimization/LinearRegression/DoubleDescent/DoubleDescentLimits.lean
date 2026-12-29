@@ -5,11 +5,21 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Deviation
-public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.AmbientBottleneck
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Deviation
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.AmbientBottleneck
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.DoubleDescentCurve
-public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.FeatureBottleneckLimits
-public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.SampleBottleneckLimits
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.FeatureBottleneckLimits
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.SampleBottleneckLimits
+public import LeanMachineLearning.Optimization.LinearRegression.HMRT
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LeftRightInverse
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixOps
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.Basic
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.FeatureBottleneck
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.InverseGramTrace
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.RandomMatrixFoundations
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.SampleBottleneck
+import TauCeti.Analysis.Matrix.MeasurableSpace
 
 /-!
 # Global double descent of the risk (Milestone 7h, Theorem 3.1)
@@ -37,7 +47,7 @@ public section
 
 namespace LinearRegression.DoubleDescent
 
-open MeasureTheory ProbabilityTheory Matrix NTK Filter Topology
+open MeasureTheory ProbabilityTheory Matrix Filter Topology
 open scoped Matrix ENNReal
 
 section Defs

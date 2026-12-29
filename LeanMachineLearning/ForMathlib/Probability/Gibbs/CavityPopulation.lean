@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Artanh
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RecursiveDistributionalEquation
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhFixedPoint
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Artanh
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RecursiveDistributionalEquation
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhFixedPoint
+public import Mathlib.Analysis.SpecialFunctions.Artanh
+public import Mathlib.Probability.ProductMeasure
 
 /-!
 # The cavity recursion on laws for Ising models on random trees

@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryCurvature
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryCurvature
 import LeanMachineLearning.ForMathlib.Probability.Moments.CGFVarianceAntitone
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetrySymmetricUnit
 import TauCeti.MeasureTheory.Measure.Count.Basic
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
 
 /-!
 # Replica symmetry for hidden units that are uniform on an interval or on equally spaced points

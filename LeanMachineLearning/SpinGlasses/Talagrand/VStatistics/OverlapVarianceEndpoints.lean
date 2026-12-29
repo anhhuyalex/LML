@@ -5,10 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtAddSq
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MulAddBound
-public import LeanMachineLearning.ForMathlib.Probability.Moments.ConditionalTransfer
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.DecoupledEndpoint
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtAddSq
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MulAddBound
+import LeanMachineLearning.ForMathlib.Probability.Moments.ConditionalTransfer
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.DecoupledEndpoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceBase
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
@@ -17,6 +17,12 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBo
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityBgNotation
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathBounds
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathCavityBound
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDisorderDerivative
 
 /-!
 # Section 5.5, second part: the endpoints of the smart path for the overlap observable

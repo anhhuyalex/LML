@@ -5,11 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PressureCavityIdentity
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetization
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.EnergyDecomposition
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedUniformPi
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PressureCavityIdentity
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetization
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.EnergyDecomposition
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedUniformPi
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Model
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSubtypeProd
 
 /-!
 # The cavity observable of Lemma 6.4.9

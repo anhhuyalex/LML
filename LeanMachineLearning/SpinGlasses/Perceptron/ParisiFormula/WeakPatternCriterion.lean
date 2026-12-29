@@ -5,10 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathMinimizerUniqueness
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryNecessity
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternConcentration
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathMinimizerUniqueness
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryNecessity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternConcentration
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathTangent
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternOverlap
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
+import Mathlib.Analysis.Convex.Deriv
 
 /-!
 # Weak patterns and the criterion for replica symmetry

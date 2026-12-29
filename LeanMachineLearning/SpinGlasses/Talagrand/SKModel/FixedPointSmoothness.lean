@@ -5,8 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ImplicitUniqueSolution
-public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPointResidual
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.ImplicitUniqueSolution
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPointResidual
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # The replica symmetric overlap is a smooth function of the parameters

@@ -7,13 +7,17 @@ module
 
 public import Mathlib.InformationTheory.Hamming
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLabels
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinLowerBound
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinLowerBound
 import LeanMachineLearning.ForMathlib.Analysis.Matrix.LipschitzMulVec
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpFiber
 import LeanMachineLearning.ForMathlib.InformationTheory.HammingBall
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrixNormMoment
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+public import Mathlib.Analysis.CStarAlgebra.Matrix
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogSumExpShift
+import LeanMachineLearning.SpinGlasses.Basic
 
 /-!
 # The free energy at one overlap with the teacher

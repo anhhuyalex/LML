@@ -6,10 +6,11 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
-public import LeanMachineLearning.ForMathlib.Probability.GartnerEllis
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.LowerTailBoundedSum
+import LeanMachineLearning.ForMathlib.Probability.GartnerEllis
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.LowerTailBoundedSum
 public import TauCeti.Analysis.Convex.ContinuousFDeriv
+public import Mathlib.Probability.Moments.Basic
 
 /-!
 # The random energy model with a general large deviation function

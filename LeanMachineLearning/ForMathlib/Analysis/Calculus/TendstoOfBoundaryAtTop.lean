@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TendstoOfTendstoDeriv
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.TendstoOfTendstoDeriv
 public import Mathlib.Analysis.Calculus.MeanValue
 
 /-!

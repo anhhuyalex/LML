@@ -5,11 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridgeFTC
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridgeInputs
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridgeFTC
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridgeInputs
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceBase
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceEndpoints
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceSymmetry
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceEndpoints
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceSymmetry
+public import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingSystem
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
 
 /-!
 # The overlap variance (5.83) for at most two constraints

@@ -5,9 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityLaw
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityLaw
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import TauCeti.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Model
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PureState
 
 /-!
 # The Gibbs average as a ratio over the smaller system, and its measurability

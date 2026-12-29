@@ -5,17 +5,25 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.SparseLocalLimit
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CavityPopulation
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FerromagneticCavity
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingRecursionBounds
-public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.LipschitzPi
-public import LeanMachineLearning.ForMathlib.Topology.UniformSpace.LimitInterchange
+import LeanMachineLearning.ForMathlib.Probability.Combinatorics.SparseLocalLimit
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.CavityPopulation
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FerromagneticCavity
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingRecursionBounds
+import LeanMachineLearning.ForMathlib.Topology.MetricSpace.LipschitzPi
+import LeanMachineLearning.ForMathlib.Topology.UniformSpace.LimitInterchange
 public import Mathlib.MeasureTheory.Measure.FiniteMeasurePi
 public import Mathlib.MeasureTheory.Measure.Portmanteau
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.SelfAvoidingRecursion
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
+public import Mathlib.Probability.Combinatorics.BinomialRandomGraph.Defs
+public import Mathlib.Probability.Distributions.Poisson.Basic
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Artanh
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
+import LeanMachineLearning.ForMathlib.Probability.Combinatorics.BinomialRandomGraph
 
 /-!
 # The ferromagnet on a sparse random graph

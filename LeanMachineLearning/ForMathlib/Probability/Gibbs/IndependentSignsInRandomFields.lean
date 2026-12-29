@@ -7,15 +7,18 @@ module
 
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiCountable
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
-public import LeanMachineLearning.ForMathlib.Probability.UniformOn
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiCountable
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
+import LeanMachineLearning.ForMathlib.Probability.UniformOn
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import Mathlib.Analysis.SpecialFunctions.Bernstein
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import Mathlib.MeasureTheory.Covering.Besicovitch
 import Statlib.ForMathlib.MeasureTheory.Measure.Prod
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
+import Mathlib.MeasureTheory.Integral.Pi
 
 /-!
 # Replicas of independent signs in random fields

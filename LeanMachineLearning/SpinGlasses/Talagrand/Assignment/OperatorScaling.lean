@@ -5,10 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.UniformMinimumCoupling
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RandomWeightedSum
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
+import LeanMachineLearning.ForMathlib.Probability.Distributions.UniformMinimumCoupling
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RandomWeightedSum
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.UniformCostWeights
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpirical
@@ -19,6 +19,10 @@ import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
+public import TauCeti.Probability.Process.EmpiricalMeasure
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
+import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
 
 /-!
 # Operator scaling estimates for the assignment problem (Talagrand, Section 7.6)

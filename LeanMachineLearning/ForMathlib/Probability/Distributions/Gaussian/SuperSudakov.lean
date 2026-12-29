@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LabelledChaining
+import LeanMachineLearning.ForMathlib.Probability.Moments.LabelledChaining
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 public import TauCeti.Probability.RandomField.CanonicalDist
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SeparatedUnion
@@ -14,6 +14,8 @@ import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
 import TauCeti.Probability.Moments.SubGaussian.Basic
 import TauCeti.Probability.Moments.SubGaussian.Maximum
 import TauCeti.Probability.RandomField.GaussianField.BorellTIS
+public import LeanMachineLearning.ForMathlib.Probability.Moments.ExpectedSup
+public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.PartitioningScheme
 
 /-!
 # The super-Sudakov inequality

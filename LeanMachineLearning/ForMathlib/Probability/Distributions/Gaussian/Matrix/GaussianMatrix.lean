@@ -11,8 +11,9 @@ public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independ
 public import Mathlib.LinearAlgebra.Matrix.Bilinear
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
+import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiStdGaussian
+import LeanMachineLearning.ForMathlib.Probability.Moments.Covariance
 
 /-!
 # The standard Gaussian matrix `𝒩(0,1)^{ι×κ}`

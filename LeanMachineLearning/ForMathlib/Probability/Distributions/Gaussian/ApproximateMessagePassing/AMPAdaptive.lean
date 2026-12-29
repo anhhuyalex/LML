@@ -5,7 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPLipschitzStability
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPLipschitzStability
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPTruncation
+public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import LeanMachineLearning.ForMathlib.Probability.Moments.PseudoLipschitzAverage
 
 /-!
 # Approximate message passing with self-tuned parameters

@@ -5,11 +5,19 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityMeanSpin
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LoadCondition
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityMeanSpin
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LoadCondition
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurvatureConcentration
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedOverlapRate
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.QuadraticFormBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GramKernel
+import LeanMachineLearning.ForMathlib.Probability.Moments.ConditionalTransfer
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedDisorderVariance
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.OverlapFourthMoments
 
 /-!
 # The mean of one spin for the localized Gibbs measure, with error `K / N`

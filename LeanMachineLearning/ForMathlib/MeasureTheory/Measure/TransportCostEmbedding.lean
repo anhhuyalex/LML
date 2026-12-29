@@ -5,7 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
 
 /-!
 # The transport cost is invariant under a cost-preserving measurable embedding

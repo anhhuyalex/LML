@@ -5,10 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropyTanh
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
-public import LeanMachineLearning.SpinGlasses.AssociativeMemory.SoftmaxRetrieval
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropyTanh
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+import LeanMachineLearning.SpinGlasses.AssociativeMemory.SoftmaxRetrieval
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
+public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
+public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.Probability.Distributions.Rademacher.Basic
 
 /-!
 # Closed forms of the retrieval threshold of a dense associative memory

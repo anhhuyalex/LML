@@ -12,9 +12,16 @@ import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctiona
 import Mathlib.Topology.Order.Compact
 import TauCeti.Topology.Instances.EReal.Affine
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintVolumeLimit
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintVolumeLimit
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Analysis.Convex.LogConcave
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.GrowthConvergence
+public import LeanMachineLearning.ForMathlib.Probability.ExponentiallyLikely
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalInfimum
+public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialGrowthRate
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.EmpiricalGrowth
 
 /-!
 # The volume of the solutions of hard constraints with an overlap in an interval

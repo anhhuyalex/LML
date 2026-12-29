@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.GrowthConvergence
-public import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pratt
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.GrowthConvergence
+import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pratt
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSE
 import Mathlib.Analysis.Convex.Integral
 

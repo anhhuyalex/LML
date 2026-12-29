@@ -10,6 +10,8 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityPath
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 import TauCeti.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
 
 /-!
 # Section 5.5, free energy: the cavity of the interpolating system

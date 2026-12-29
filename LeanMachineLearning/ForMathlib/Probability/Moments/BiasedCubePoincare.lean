@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.RussoFormula
+import LeanMachineLearning.ForMathlib.Probability.RussoFormula
 public import TauCeti.Probability.Concentration.EfronStein
 public import TauCeti.Probability.Distributions.Bernoulli.Basic
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.MultilinearExtension
 
 /-!
 # The Poincaré inequality on the biased cube

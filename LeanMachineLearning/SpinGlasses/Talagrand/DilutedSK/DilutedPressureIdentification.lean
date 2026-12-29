@@ -7,10 +7,13 @@ module
 
 import LeanMachineLearning.ForMathlib.Analysis.Cesaro
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.DilutedPressureCavityEstimate
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.DilutedPressureUnary
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricPressureLimit
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricSolution
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FunctionalOrderParameter
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.DilutedPressureUnary
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricPressureLimit
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricSolution
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FunctionalOrderParameter
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.ApproximateDerivativeLimit
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MulExpMoment
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricPressureIncrement
 
 /-!
 # The free energy of the diluted model and its limit (Talagrand's Theorems 6.4.8 and 6.4.13)

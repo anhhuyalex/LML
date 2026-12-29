@@ -5,15 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.PowerSeriesTauberian
-public import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.TailRatio
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpTilt
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingHighFieldSeries
+import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.PowerSeriesTauberian
+import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.TailRatio
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpTilt
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingHighFieldSeries
 public import Mathlib.Analysis.Calculus.FDeriv.Extend
 public import Mathlib.Analysis.Convex.Continuous
 public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.Analysis.Convex.FunctionTopology
 import TauCeti.Analysis.Convex.Function.Topology
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
 /-!
 # The spontaneous magnetization and the high-field coefficients

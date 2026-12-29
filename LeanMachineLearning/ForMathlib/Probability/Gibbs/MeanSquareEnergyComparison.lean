@@ -5,10 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSubOneBound
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSubOneBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPerturbation
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPerturbation
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedPi
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
 # Gibbs averages of two random energies that are close in mean square

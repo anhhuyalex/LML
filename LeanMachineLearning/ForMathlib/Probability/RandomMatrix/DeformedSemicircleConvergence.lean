@@ -5,12 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Complex.PasturStability
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
-public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventRow
-public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventTraceIntegrable
-public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SpectralConvergence
+import LeanMachineLearning.ForMathlib.Analysis.Complex.PasturStability
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
+import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventRow
+import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventTraceIntegrable
+import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SpectralConvergence
 public import TauCeti.Probability.FreeProbability.Law.Pastur
+public import Mathlib.Analysis.Matrix.Spectrum
+public import TauCeti.Probability.Process.EmpiricalMeasure
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventBounds
 
 /-!
 # The resolvent of a deformed Wigner matrix (Mei, Lecture 24)

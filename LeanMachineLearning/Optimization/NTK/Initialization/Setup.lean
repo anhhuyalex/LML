@@ -5,11 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.ReLU.ArcCosine
-public import LeanMachineLearning.ForMathlib.Probability.SlutskyTightness
-public import LeanMachineLearning.Optimization.NTK.Foundations.Concentration
-public import LeanMachineLearning.Optimization.NTK.Foundations.InfinitePiPrefix
+import LeanMachineLearning.Optimization.NTK.ReLU.ArcCosine
+import LeanMachineLearning.ForMathlib.Probability.SlutskyTightness
+import LeanMachineLearning.Optimization.NTK.Foundations.Concentration
+import LeanMachineLearning.Optimization.NTK.Foundations.InfinitePiPrefix
 import TauCeti.Probability.Distributions.Gaussian.Cdf
+public import LeanMachineLearning.Optimization.NTK.Basic
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+import LeanMachineLearning.Optimization.NTK.Shallow.Kernel
+import TauCeti.Data.ENNReal.Holder
 
 /-!
 # Two-layer initialization: network setup and independence structure

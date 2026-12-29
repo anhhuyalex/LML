@@ -6,13 +6,17 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricCost
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ProductApproximation
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ProductApproximation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostLipschitzOn
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeAverageLipschitz
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRatio
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralBounds
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostLipschitzOn
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeAverageLipschitz
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRatio
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralBounds
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PropertyC
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiDiagonal
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityGibbsAverage
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetizationLaw
 
 /-!
 # The Gibbs average of a local observable seen through the magnetizations

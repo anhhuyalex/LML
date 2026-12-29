@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.ConvergenceInDistributionUniform
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CovarianceArrayLimit
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LipschitzInMean
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.ConvergenceInDistributionUniform
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CovarianceArrayLimit
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LipschitzInMean
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshPattern
+public import LeanMachineLearning.ForMathlib.Probability.ExponentiallyLikely
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 
 /-!
 # A fresh pattern whose covariance is a function of the overlap

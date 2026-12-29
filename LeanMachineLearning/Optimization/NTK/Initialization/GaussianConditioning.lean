@@ -5,9 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Foundations.MatrixMeasurability
-public import LeanMachineLearning.Optimization.NTK.Initialization.GaussianQuadraticVariance
+import LeanMachineLearning.Optimization.NTK.Foundations.MatrixMeasurability
+import LeanMachineLearning.Optimization.NTK.Initialization.GaussianQuadraticVariance
 import LeanMachineLearning.ForMathlib.Probability.Independence.SectionBound
+public import Mathlib.Analysis.Matrix.MeasurableSpace
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalProjection
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixOps
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrix
+import LeanMachineLearning.Optimization.NTK.Initialization.GaussianMatrixAlgebra
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Conditional Chebyshev Bounds for the Residual of a Gaussian Weight Matrix

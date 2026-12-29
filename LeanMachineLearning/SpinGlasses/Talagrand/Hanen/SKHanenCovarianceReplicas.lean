@@ -6,9 +6,15 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenEvaluation
-public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.SiteSymmetry
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.SiteSymmetry
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPathVanishing
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Energy
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenIterBound
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairing
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPathCalculus
 
 /-!
 # Moments of a spin covariance as cavity path averages

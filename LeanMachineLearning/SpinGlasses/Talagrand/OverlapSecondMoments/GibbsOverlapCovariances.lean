@@ -5,9 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.GibbsMeanTrick
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiFinMul
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.GibbsMeanTrick
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiFinMul
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # The overlap covariances in the `T`-basis (Talagrand, Eq. (1.246) and Theorem 1.8.12)

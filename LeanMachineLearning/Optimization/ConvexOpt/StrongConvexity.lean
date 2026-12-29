@@ -5,12 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.ConvexOpt.ConvexConvergence
+import LeanMachineLearning.Optimization.ConvexOpt.ConvexConvergence
 public import Mathlib.Analysis.Convex.Strong.Basic
 public import Mathlib.Analysis.ODE.Gronwall
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallDecay
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Convex.Function.Minimizer
+public import LeanMachineLearning.Optimization.ConvexOpt.Basic
 
 /-!
 # Strongly convex convergence rates (Theorems 7.5–7.7)

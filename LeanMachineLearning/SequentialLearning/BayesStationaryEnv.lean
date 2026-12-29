@@ -8,6 +8,8 @@ module
 public import LeanMachineLearning.SequentialLearning.Comap
 public import LeanMachineLearning.SequentialLearning.IonescuTulceaSpace
 public import LeanMachineLearning.SequentialLearning.StationaryEnv
+import LeanMachineLearning.ForMathlib.Basic.Unique
+import LeanMachineLearning.ForMathlib.Probability.HasCondDistrib
 
 /-!
 # Bayesian stationary environments

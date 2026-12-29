@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
+import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import Mathlib.Probability.IdentDistrib
 public import TauCeti.Probability.Moments.PaleyZygmund
+import Mathlib.Tactic.Positivity.Finset
 
 /-!
 # The Paley--Zygmund inequality and the truncated mean

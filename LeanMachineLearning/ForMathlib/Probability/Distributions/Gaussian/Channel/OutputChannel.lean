@@ -6,9 +6,10 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionSplit
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.SmoothingDerivatives
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.SmoothingDerivatives
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
 # The free entropy of the output channel of a generalized linear model

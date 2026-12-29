@@ -5,8 +5,9 @@ Authors: Rémy Degenne
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Sigma
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Sigma
 public import Mathlib.Probability.Kernel.Composition.MapComap
+public import TauCeti.MeasureTheory.MeasurableSpace.Sigma
 
 /-!
 # Kernels on a sigma type

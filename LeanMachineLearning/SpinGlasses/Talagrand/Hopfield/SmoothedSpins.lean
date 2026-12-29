@@ -5,12 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.TwoReplicaOverlap
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.AveragedOverlaps
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SmoothedTransfer
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.TwoReplicaOverlap
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.AveragedOverlaps
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SmoothedTransfer
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.GaussianConvolution
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # Spin correlations as averages for the smoothed Gibbs measure

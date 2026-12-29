@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.CoResolvent
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.CoResolvent
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 public import Mathlib.Logic.Equiv.Option
 import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic

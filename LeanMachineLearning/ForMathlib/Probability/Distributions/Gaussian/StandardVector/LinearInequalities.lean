@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.StandardGaussianOperator
 public import Mathlib.Analysis.Real.Pi.Bounds
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.PositivePartSquare
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.PositivePartSquare
 import LeanMachineLearning.ForMathlib.Analysis.Convex.OrthantSeparation
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.Probability.Distributions.Chi.Gaussian

@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFQuotient
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFQuotient
 public import Mathlib.MeasureTheory.Integral.Pi
+public import Mathlib.Probability.Moments.IntegrableExpMul
 
 /-!
 # The replica trick for finite partition functions in a random environment

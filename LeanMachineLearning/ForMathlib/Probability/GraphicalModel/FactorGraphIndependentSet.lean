@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.BoolPi
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.BoolPi
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.FactorGraph
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 import Mathlib.Probability.Moments.Variance

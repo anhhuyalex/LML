@@ -5,10 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.BoundedReweighting
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.BoundedReweighting
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AverageLipschitz
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPerturbation
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.Topology.TietzeExtension
 
 /-!
 # Reweighting by square-integrable functions of Gaussian fields

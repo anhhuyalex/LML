@@ -5,7 +5,7 @@ Authors: Paulo Rauber
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.Lemmas
+import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.Lemmas
 
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
 

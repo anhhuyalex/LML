@@ -5,7 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Deep.BackwardInduction
+import LeanMachineLearning.Optimization.NTK.Deep.BackwardInduction
+public import LeanMachineLearning.Optimization.NTK.Deep.LayerwiseNTK
+public import LeanMachineLearning.Optimization.NTK.Deep.LimitingNTK
+import LeanMachineLearning.Optimization.NTK.Deep.GaussianDecoupling
 
 /-!
 # Backward Sensitivity Concentration and Theorem 2.27

@@ -5,15 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.FermionPair
-public import LeanMachineLearning.ForMathlib.Analysis.Matrix.ExpInvolution
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.FermionPairState
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.FermionRow
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.WalshTransfer
+import LeanMachineLearning.ForMathlib.Algebra.FermionPair
+import LeanMachineLearning.ForMathlib.Analysis.Matrix.ExpInvolution
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.FermionPairState
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.FermionRow
+import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.WalshTransfer
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.GroupTheory.Perm.Fin
 import Mathlib.Analysis.Complex.Trigonometric
 import Mathlib.RingTheory.RootsOfUnity.Complex
+public import Mathlib.Data.Matrix.PEquiv
+import LeanMachineLearning.ForMathlib.LinearAlgebra.AntiperiodicMomenta
 
 /-!
 # The square-lattice Ising cylinder of finite size

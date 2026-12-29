@@ -5,11 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSE
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.Posteriors
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SignalChannel
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.Posteriors
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SignalChannel
 public import TauCeti.Algebra.BigOperators.Finset.Pairs
 public import TauCeti.Probability.Distributions.Gaussian.Basic
 public import TauCeti.Probability.Kernel.Posterior

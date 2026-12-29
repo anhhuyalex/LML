@@ -5,9 +5,9 @@ Authors: Rémy Degenne
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Sigma
-public import LeanMachineLearning.ForMathlib.Probability.HasLaw
-public import LeanMachineLearning.ForMathlib.Probability.Process.HittingTime
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Sigma
+import LeanMachineLearning.ForMathlib.Probability.HasLaw
+import LeanMachineLearning.ForMathlib.Probability.Process.HittingTime
 public import LeanMachineLearning.SequentialLearning.IonescuTulceaSpace
 
 /-!

@@ -5,14 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Elliptope
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMeasureLimit
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.FinitePermutation
-public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Elliptope
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMeasureLimit
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.FinitePermutation
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.Topology.Compactness.Compact
 public import Mathlib.Topology.Order.Compact
+public import Mathlib.Probability.IdentDistrib
+public import Mathlib.Probability.ProductMeasure
 
 /-!
 # Laws on arrays, and arrays of Gram type

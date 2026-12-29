@@ -5,12 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SuperSudakov
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SuperSudakov
 public import Mathlib.Topology.MetricSpace.CoveringNumbers
 public import TauCeti.Probability.RandomField.Stationary
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ProcessComparison
 import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyIntegralLowerBound
 import TauCeti.Probability.RandomField.GaussianField.Basic
+public import LeanMachineLearning.ForMathlib.Probability.Moments.ExpectedSup
+public import TauCeti.Probability.RandomField.CanonicalDist
 
 /-!
 # Fernique's theorem on stationary Gaussian processes

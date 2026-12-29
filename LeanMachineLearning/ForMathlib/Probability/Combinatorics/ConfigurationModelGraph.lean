@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Logic.Equiv.Fin.Rotate
+import LeanMachineLearning.ForMathlib.Logic.Equiv.Fin.Rotate
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelCycles
-public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.LocallyTreeLike
+import LeanMachineLearning.ForMathlib.Probability.Combinatorics.LocallyTreeLike
 public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+public import Mathlib.Combinatorics.SimpleGraph.Acyclic
+import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
 
 /-!
 # The configuration model: the graph of a pairing

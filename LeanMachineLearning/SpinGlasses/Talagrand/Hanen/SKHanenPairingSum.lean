@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingFibers
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.SortedPairs
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingFibers
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.SortedPairs
 public import LeanMachineLearning.Optimization.Renormalization.PairingWick
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FinPairs
+import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
 
 /-!
 # Rectangular regrouping of a pairing class

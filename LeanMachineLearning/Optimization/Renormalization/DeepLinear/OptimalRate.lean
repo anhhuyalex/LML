@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianApproximation
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianApproximation
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.OneAddRpowRate
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Basic
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianLayer
 
 /-!
 # The order `1 / n` of the Gaussian approximation is optimal

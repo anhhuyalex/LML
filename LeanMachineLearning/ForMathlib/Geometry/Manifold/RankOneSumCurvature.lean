@@ -5,7 +5,7 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Geometry.Manifold.HessianCurvature
+import LeanMachineLearning.ForMathlib.Geometry.Manifold.HessianCurvature
 public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.ScalarCurvature
 
 /-!

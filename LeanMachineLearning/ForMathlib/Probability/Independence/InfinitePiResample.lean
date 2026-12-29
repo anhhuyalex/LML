@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.InfinitePiUpdate
-public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.InfinitePiUpdate
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 public import Mathlib.Probability.Kernel.Composition.IntegralCompProd
+public import Mathlib.Probability.ProductMeasure
 
 /-!
 # Resampling a coordinate of a mixture of product measures

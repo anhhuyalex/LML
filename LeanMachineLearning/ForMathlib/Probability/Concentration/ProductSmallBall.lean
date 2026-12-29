@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Concentration.ProductChernoff
+import LeanMachineLearning.ForMathlib.Probability.Concentration.ProductChernoff
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ShiftedGaussian
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Large and small balls for product measures

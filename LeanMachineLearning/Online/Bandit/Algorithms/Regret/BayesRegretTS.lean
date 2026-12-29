@@ -6,7 +6,11 @@ Authors: Paulo Rauber, Rémy Degenne
 module
 
 public import LeanMachineLearning.Online.Bandit.Algorithms.TS
-public import LeanMachineLearning.Online.Bandit.Concentration
+import LeanMachineLearning.Online.Bandit.Concentration
+public import LeanMachineLearning.SequentialLearning.SumRewards
+public import Mathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.ForMathlib.Probability.HasCondDistrib
+import TauCeti.Probability.Moments.SubGaussian.Basic
 
 /-!
 # Bayesian regret of Thompson sampling

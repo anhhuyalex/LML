@@ -5,13 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Embedding
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPathCalculus
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenVanishing
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenIterStructure
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Embedding
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPathCalculus
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenVanishing
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenIterStructure
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenIterChoices
+import LeanMachineLearning.ForMathlib.Data.Finset.PairwiseDisjointPigeonhole
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteSymmetry
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDecoupled
 
 /-!
 # Vanishing of the iterated cavity derivatives at the decoupled endpoint

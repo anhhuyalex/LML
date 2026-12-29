@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogCoshShift
-public import LeanMachineLearning.ForMathlib.Probability.UniformStrongLaw
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogCoshShift
+import LeanMachineLearning.ForMathlib.Probability.UniformStrongLaw
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 import Mathlib.Analysis.SpecialFunctions.Bernstein
+public import Mathlib.Probability.IdentDistrib
 
 /-!
 # The strong law for `log (2 cosh)`, uniformly in the shift

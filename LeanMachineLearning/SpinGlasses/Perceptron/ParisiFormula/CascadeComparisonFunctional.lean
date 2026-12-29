@@ -5,8 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldFunctionalGrowth
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ZeroTimeTruncation
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldFunctionalGrowth
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ZeroTimeTruncation
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeEnrichedModel
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldPathExtension
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
 
 /-!
 # The comparison functional of the finite-leaf enriched model

@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Lasso.Bounds.IntegratedEnergy
+import LeanMachineLearning.Optimization.Lasso.Bounds.IntegratedEnergy
 public import LeanMachineLearning.Optimization.Lasso.SignedReduction
+public import LeanMachineLearning.Optimization.Lasso.Bounds.PathVariation
+import LeanMachineLearning.Optimization.Lasso.PositivePathRegularity
 
 /-!
 # Theorems on the Lasso Regularization Path

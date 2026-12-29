@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.NearlyAdditive
+import LeanMachineLearning.ForMathlib.Analysis.NearlyAdditive
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
 public import TauCeti.Probability.LatticeFieldTheory.GibbsMeasure
 import Mathlib.Analysis.Normed.Group.Tannery

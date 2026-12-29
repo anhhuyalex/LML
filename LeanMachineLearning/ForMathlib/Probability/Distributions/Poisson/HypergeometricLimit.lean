@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.OneAddPow
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.OneAddPow
 public import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Data.Nat.Factorial.BigOperators
+public import Mathlib.Analysis.Complex.Exponential
 
 /-!
 # The Poisson limit of the hypergeometric law

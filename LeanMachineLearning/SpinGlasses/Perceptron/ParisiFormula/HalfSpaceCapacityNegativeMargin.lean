@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraintCapacity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraintCapacity
 import LeanMachineLearning.ForMathlib.Numerics.Interval.LogGaussianCdf
 import LeanMachineLearning.ForMathlib.Numerics.Interval.LogOneAddExp
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HalfSpaceCapacityCriterion
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
 
 /-!
 # A certified capacity bound for the half-space with margin `-9 / 20`

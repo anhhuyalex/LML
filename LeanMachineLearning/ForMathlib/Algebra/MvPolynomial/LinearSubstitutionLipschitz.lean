@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.MonomialPerturbation
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.MonomialPerturbation
 public import Mathlib.Topology.Algebra.MvPolynomial
 public import Mathlib.Algebra.MvPolynomial.Monad
+public import Mathlib.Basic.Real.Basic
 
 /-!
 # Polynomials on a cube: Lipschitz bound and substitution of linear forms

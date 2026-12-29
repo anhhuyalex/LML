@@ -5,13 +5,20 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegralRatio
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityParameters
-public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKOldSpinCavity
-public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKLastSpinGaussian
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegralRatio
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityParameters
+import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKOldSpinCavity
+import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKLastSpinGaussian
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Energy
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
+import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKGaussianCorollaries
+import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKLastSpinApprox
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # The TAP equations with the Onsager reaction term (Talagrand, Theorem 1.7.7, Eq. (1.193))

@@ -6,13 +6,18 @@ Authors: LML contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiCoordinates
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.FinTelescope
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.RandomMeasure
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.SumSmulDirac
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.FinTelescope
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.RandomMeasure
+import LeanMachineLearning.ForMathlib.Probability.Kernel.SumSmulDirac
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.BolthausenSznitman
-public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.LeafField
-public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.ParisiRecursion
+import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.LeafField
+import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.ParisiRecursion
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.Identities
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.Probability.HasLaw
+import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProd
+import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.CascadeTotalMass
 
 /-!
 # The Ghirlanda–Guerra identities for a Ruelle cascade

@@ -5,7 +5,7 @@ Authors: Gaëtan Serré
 -/
 module
 
-public import LeanMachineLearning.Tactic.EqLift.ForMathlib.MeasurableEquiv
+import LeanMachineLearning.Tactic.EqLift.ForMathlib.MeasurableEquiv
 public import Mathlib.Probability.Kernel.Composition.Prod
 public import Mathlib.Probability.Kernel.Composition.CompProd
 

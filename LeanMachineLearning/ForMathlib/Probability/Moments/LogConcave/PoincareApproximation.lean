@@ -5,14 +5,20 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
+import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.Calculus.Rademacher
 public import Mathlib.Analysis.Convex.Measure
 public import Mathlib.Topology.Algebra.MetricSpace.Lipschitz
 public import Mathlib.Topology.Algebra.Order.LiminfLimsup
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DescendingSlope
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Poincare
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Poincare
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Moments.Variance
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Strong
+import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
 
 /-!
 # The Brascamp--Lieb bound for locally Lipschitz functions

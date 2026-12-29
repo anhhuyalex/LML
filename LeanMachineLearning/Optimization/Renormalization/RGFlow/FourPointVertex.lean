@@ -7,9 +7,10 @@ module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 public import LeanMachineLearning.Optimization.Renormalization.RGFlow.Metric
-public import LeanMachineLearning.Optimization.Renormalization.NearlyGaussian
+import LeanMachineLearning.Optimization.Renormalization.NearlyGaussian
 public import TauCeti.MeasureTheory.Integral.PosSemidef
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
+public import LeanMachineLearning.Optimization.Renormalization.Quartic
 
 /-!
 # The four-point vertex and the nearly-Gaussian action match

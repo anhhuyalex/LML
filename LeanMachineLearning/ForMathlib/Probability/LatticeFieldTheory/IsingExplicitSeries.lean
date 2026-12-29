@@ -6,18 +6,24 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.SecondDifferenceExponent
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.CayleyCluster
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalSeries
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.CayleyCluster
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalSeries
 import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniquenessField
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingHighTemperature
-public import LeanMachineLearning.ForMathlib.Analysis.Polynomial.NewtonRecursion
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingHighFieldSeries
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.LeeYang
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingHighTemperature
+import LeanMachineLearning.ForMathlib.Analysis.Polynomial.NewtonRecursion
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingHighFieldSeries
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.LeeYang
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.NearestNeighbour
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MomentSeries
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MomentSeries
 public import Mathlib.RingTheory.PowerSeries.WellKnown
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
+public import Mathlib.RingTheory.PowerSeries.Derivative
+public import TauCeti.LinearAlgebra.Matrix.Hankel.CompletelyMonotone
+public import TauCeti.Probability.Gibbs.Ising.CriticalBeta
+import LeanMachineLearning.ForMathlib.Combinatorics.ClusterDecomposition
+import Mathlib.Analysis.CStarAlgebra.Classes
+import Mathlib.CategoryTheory.Category.Basic
 
 /-!
 # Explicit coefficients of the high-field series of the nearest-neighbour Ising model

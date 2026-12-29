@@ -5,12 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousRemovedSitesCoupling
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousRemovedSitesLaw
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinFixedPoints
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSiteRates
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiRestrictSubtype
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMarginal
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousRemovedSitesCoupling
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousRemovedSitesLaw
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinFixedPoints
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSiteRates
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiRestrictSubtype
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMarginal
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousRemovedSites
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSiteDensity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MulExpMoment
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
 
 /-!
 # One cavity step of Theorem 6.6.8: the triangle chain (continuous spins)

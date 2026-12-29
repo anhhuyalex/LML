@@ -6,7 +6,10 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.OverlapFluctuation
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.QuadraticConcave
+import LeanMachineLearning.ForMathlib.Analysis.Convex.QuadraticConcave
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurvatureConcentration
+import Mathlib.Tactic.Positivity.Finset
 
 /-!
 # Proposition 4.5.6: fluctuations of the two-replica overlap `U_{1,2}`

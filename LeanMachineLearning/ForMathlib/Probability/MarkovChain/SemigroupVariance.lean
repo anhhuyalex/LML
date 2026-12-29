@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Semigroups.FixedSubspace
+import LeanMachineLearning.ForMathlib.Analysis.Semigroups.FixedSubspace
 public import Mathlib.Analysis.InnerProductSpace.LinearPMap
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Probability.Moments.Variance
@@ -13,6 +13,8 @@ import LeanMachineLearning.ForMathlib.Analysis.Semigroups.SymmetricSmoothing
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.L2Space.MeanZero
 import TauCeti.Probability.Moments.Variance
+public import TauCeti.Analysis.Semigroups.Generator.Basic
+import LeanMachineLearning.ForMathlib.Analysis.Semigroups.DissipativeDecay
 
 /-!
 # Variance along a Markov semigroup

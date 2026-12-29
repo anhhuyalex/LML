@@ -13,8 +13,8 @@ public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Algebra.Order.Chebyshev
 public import Mathlib.Basic.Real.Basic
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.LineDeriv
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.ConcaveSum
+import LeanMachineLearning.ForMathlib.Analysis.Convex.LineDeriv
+import LeanMachineLearning.ForMathlib.Analysis.Convex.ConcaveSum
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 
 /-!

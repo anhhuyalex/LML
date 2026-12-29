@@ -5,9 +5,21 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedFourthMoment
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.OverlapSecondMoments
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedFourthMoment
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.OverlapSecondMoments
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedOverlapRate
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPartition
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MulExpNegBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedTransfer
+import LeanMachineLearning.ForMathlib.Probability.Moments.ConditionalTransfer
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurvatureConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LoadCondition
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedDisorderVariance
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.MagnetizationOverlap
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.NormMoments
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SpinOverlap
 
 /-!
 # Fourth moments of the magnetizations of the Hopfield model

@@ -5,10 +5,11 @@ Authors: LeanMachineLearning contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Abs
 public import TauCeti.MeasureTheory.Integral.PosSemidef
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
+public import Mathlib.Analysis.Matrix.Order
 
 /-!
 # The Frobenius norm of a 2-positive map is attained on positive semidefinite matrices

@@ -6,7 +6,8 @@ Authors: Rémy Degenne
 module
 
 public import LeanMachineLearning.Online.Bandit.Algorithms.ETC
-public import LeanMachineLearning.Online.Bandit.Concentration
+import LeanMachineLearning.Online.Bandit.Concentration
+public import Mathlib.Probability.Moments.SubGaussian
 
 /-! # Regret bound for the Explore-Then-Commit algorithm
 

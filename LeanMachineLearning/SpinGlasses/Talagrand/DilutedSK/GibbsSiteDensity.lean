@@ -5,11 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityGibbsAverage
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteDensity
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityGibbsAverage
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteDensity
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Algebra.BigOperators.Ring.Finset
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Model
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PureState
+import Mathlib.MeasureTheory.Covering.Besicovitch
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # The Gibbs density of one spin of the diluted model is log-Lipschitz

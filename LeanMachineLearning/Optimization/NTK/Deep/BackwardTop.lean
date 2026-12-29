@@ -6,7 +6,11 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.NTK.Deep.BackwardDecoupling
-public import LeanMachineLearning.Optimization.NTK.Initialization.ReadoutLinearConcentration
+import LeanMachineLearning.Optimization.NTK.Initialization.ReadoutLinearConcentration
+import LeanMachineLearning.Optimization.NTK.Deep.BackwardAlgebra
+import LeanMachineLearning.Optimization.NTK.Deep.DecouplingBounds
+import LeanMachineLearning.Optimization.NTK.Initialization.DeepNNGPTheorems
+import LeanMachineLearning.Optimization.NTK.Initialization.ReadoutConcentration
 
 /-!
 # The Top Hidden Layer: Base Cases of the Backward Induction

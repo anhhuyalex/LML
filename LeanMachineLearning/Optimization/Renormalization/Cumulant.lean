@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.Renormalization.Basic
-public import LeanMachineLearning.Optimization.Renormalization.FinpartitionMatching
+import LeanMachineLearning.Optimization.Renormalization.FinpartitionMatching
 public import Mathlib.Algebra.Group.ForwardDiff
 public import Mathlib.Analysis.Calculus.IteratedDeriv.FaaDiBruno
 public import Mathlib.Logic.Function.Basic
@@ -16,6 +16,7 @@ public import Mathlib.Probability.Independence.Integration
 public import Mathlib.Probability.Moments.Covariance
 public import Mathlib.Probability.Moments.MGFAnalytic
 public import TauCeti.LinearAlgebra.Multilinear.Polarization
+public import LeanMachineLearning.Optimization.Renormalization.Finpartition
 
 /-!
 # Joint cumulants and connected correlators

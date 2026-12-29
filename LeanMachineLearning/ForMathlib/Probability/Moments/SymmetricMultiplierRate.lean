@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherGaussian
+import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherGaussian
 
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.PiProdMarginal
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
@@ -13,6 +13,9 @@ import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import TauCeti.Probability.Distributions.Gaussian.Cdf
+public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.Statistics.Learning.Risk.Basic
+import LeanMachineLearning.ForMathlib.Probability.Moments.SymmetricSublinear
 
 /-!
 # Rademacher and symmetric multipliers give empirical processes the same rate

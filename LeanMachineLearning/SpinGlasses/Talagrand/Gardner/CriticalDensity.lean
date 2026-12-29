@@ -9,7 +9,10 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.Mi
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.PositivePartSquare
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintStability
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintStability
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintUniqueness
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintBoundary
+import Mathlib.Probability.Distributions.Gaussian.Fernique
 
 /-!
 # The critical density of the Gardner problem

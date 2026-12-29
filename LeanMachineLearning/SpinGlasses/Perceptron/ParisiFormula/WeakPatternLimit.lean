@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivConvergence
-public import LeanMachineLearning.ForMathlib.Order.Filter.DiagonalChoice
+import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivConvergence
+import LeanMachineLearning.ForMathlib.Order.Filter.DiagonalChoice
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternOverlap
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternValue
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternValue
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFormula
 
 /-!
 # The limit of the overlap for a positive fraction of weak patterns

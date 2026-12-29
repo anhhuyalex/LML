@@ -6,10 +6,11 @@ Authors: LeanMachineLearning contributors
 module
 
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableISup
-public import LeanMachineLearning.ForMathlib.Probability.Moments.Symmetrization
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableISup
+import LeanMachineLearning.ForMathlib.Probability.Moments.Symmetrization
 public import TauCeti.Probability.McDiarmid.Independent
 public import TauCeti.Statistics.Learning.Rademacher.Basic
+import LeanMachineLearning.ForMathlib.Order.ConditionallyCompleteLattice.RealSupBounds
 
 /-!
 # Symmetrization and the Rademacher generalization bound

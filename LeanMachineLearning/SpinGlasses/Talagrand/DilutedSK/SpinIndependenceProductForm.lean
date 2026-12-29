@@ -5,13 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsOverlapFluctuation
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProductObservable
-public import LeanMachineLearning.ForMathlib.Probability.Moments.QuenchedProductConcentration
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityGibbsAverage
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsOverlapFluctuation
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProductObservable
+import LeanMachineLearning.ForMathlib.Probability.Moments.QuenchedProductConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityGibbsAverage
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaFreeEnergyFluctuation
+import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.GibbsMeanFluctuation
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityLaw
+import Statlib.ForMathlib.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Asymptotic independence of the spins for product observables (Theorem 6.7.8, core step)

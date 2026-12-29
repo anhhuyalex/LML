@@ -5,12 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.NormMoments
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.NormMoments
 public import TauCeti.Probability.Distributions.Gaussian.Stein.SecondOrder
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.TracialPolynomial
 import TauCeti.Algebra.Polynomial.Eval.Monotone
 import TauCeti.Algebra.Polynomial.Eval.Sign
 import TauCeti.MeasureTheory.Function.Lp.Norm
+public import TauCeti.Analysis.Normed.Module.RademacherSum.Kahane
 
 /-!
 # Normal approximation of traces of polynomials of Gaussian elements

@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMeasureMeasurable
-public import LeanMachineLearning.ForMathlib.Probability.EmpiricalConvergence
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.RadonNikodym
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMeasureMeasurable
+import LeanMachineLearning.ForMathlib.Probability.EmpiricalConvergence
+import LeanMachineLearning.ForMathlib.Probability.Kernel.RadonNikodym
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
+public import Mathlib.Probability.ProductMeasure
+public import TauCeti.Probability.Process.EmpiricalMeasure
 
 /-!
 # Empirical measures of a conditionally i.i.d. sample

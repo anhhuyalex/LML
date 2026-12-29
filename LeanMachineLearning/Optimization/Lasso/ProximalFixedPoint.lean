@@ -6,7 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.Lasso.Basic
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.Subgradient.SoftThreshold
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Subgradient.SoftThreshold
+public import TauCeti.Analysis.SpecialFunctions.SoftThreshold
 
 /-!
 # The lasso minimizers are the fixed points of the proximal gradient step

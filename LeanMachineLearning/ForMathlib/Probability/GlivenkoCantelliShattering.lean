@@ -6,13 +6,17 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Combinatorics.FatShattering
-public import LeanMachineLearning.ForMathlib.Probability.GlivenkoCantelli
+import LeanMachineLearning.ForMathlib.Probability.GlivenkoCantelli
 public import TauCeti.Combinatorics.SetFamily.VCDimSet
 
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Legendre
 import LeanMachineLearning.ForMathlib.Analysis.Convex.SignAverage
 import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringCovering
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+public import Mathlib.Probability.ProductMeasure
+public import TauCeti.Probability.RandomField.MetricEntropy
+public import TauCeti.Statistics.Learning.Risk.Basic
+import LeanMachineLearning.ForMathlib.Probability.Moments.SignedSumEntropy
 
 /-!
 # Glivenko–Cantelli classes and shattered sets of sample points

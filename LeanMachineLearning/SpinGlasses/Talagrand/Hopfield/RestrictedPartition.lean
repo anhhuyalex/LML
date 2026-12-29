@@ -5,9 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTiltedComparison
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTiltedComparison
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.GaussianConvolution
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.OrthogonalScaling
+import LeanMachineLearning.SpinGlasses.Basic
+import TauCeti.Algebra.Ring.Int.Units
 
 /-!
 # Restricted partition sums and the field comparison (Talagrand, Section 4.4, (4.119)--(4.124))

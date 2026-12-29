@@ -5,10 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ConvexCombination
-public import LeanMachineLearning.ForMathlib.Probability.CDFSeparation
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionStrictConvexity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ConvexCombination
+import LeanMachineLearning.ForMathlib.Probability.CDFSeparation
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionStrictConvexity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathWeights
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionSecondMomentGrowth
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightConvexity
+import Mathlib.Analysis.Convex.Deriv
+import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
 # The value of the recursion is strictly convex in the law of a monotone path

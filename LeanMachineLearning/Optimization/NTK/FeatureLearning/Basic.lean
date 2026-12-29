@@ -5,8 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.Gradient.Basic
-public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.NeuronSum
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.Gradient.Basic
+import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.NeuronSum
+public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.Packing
+import LeanMachineLearning.Optimization.NTK.Shallow.Kernel
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.Dynamics
 
 /-!
 # Feature learning: the scaled two-layer network, one-step updates and predictor dynamics

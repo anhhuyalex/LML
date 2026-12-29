@@ -5,16 +5,23 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ContDiffAtDeriv
-public import LeanMachineLearning.ForMathlib.Topology.UniformBoundOnCompact
-public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.BoundaryApproximation
-public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.OverlapSecondMomentBound
-public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.UniformReplicaSymmetry
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.ContDiffAtDeriv
+import LeanMachineLearning.ForMathlib.Topology.UniformBoundOnCompact
+import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.BoundaryApproximation
+import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.OverlapSecondMomentBound
+import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.UniformReplicaSymmetry
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKFixedPointRS
-public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKFreeEnergyCurve
-public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKFreeEnergyParameters
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.SKAizenmanLebowitzRuelle
+import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKFreeEnergyCurve
+import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKFreeEnergyParameters
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.SKAizenmanLebowitzRuelle
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FinPairs
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
+import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKGuerraBound
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPointResidual
+import Mathlib.Analysis.Normed.Operator.Prod
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # The replica symmetric formula with the error `O(1 / N)`

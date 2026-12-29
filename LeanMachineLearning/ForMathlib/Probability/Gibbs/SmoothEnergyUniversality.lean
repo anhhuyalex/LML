@@ -5,12 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyTerms
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionExpansion
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.LindebergReplacement
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyTerms
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionExpansion
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.LindebergReplacement
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMixture
 
 /-!
 # Universality of the free energy for smooth functions of linear forms

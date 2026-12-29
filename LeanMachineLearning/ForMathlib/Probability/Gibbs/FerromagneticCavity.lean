@@ -5,8 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MonotoneRecursiveDistributionalEquation
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CavityPopulation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MonotoneRecursiveDistributionalEquation
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.CavityPopulation
+public import Mathlib.Analysis.SpecialFunctions.Artanh
+public import Mathlib.Probability.ProductMeasure
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
+import LeanMachineLearning.ForMathlib.Analysis.Convex.MonotoneConcave
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Artanh
 
 /-!
 # Correlation decay for the cavity recursion

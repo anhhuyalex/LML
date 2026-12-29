@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDomination
-public import LeanMachineLearning.ForMathlib.Probability.Moments.Symmetrization
+import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDomination
+import LeanMachineLearning.ForMathlib.Probability.Moments.Symmetrization
 public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+public import TauCeti.Statistics.Learning.Risk.Basic
 
 /-!
 # Tail bounds by symmetrization

@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.ConvergenceInMeasureCalculus
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.ConvergenceInMeasureCalculus
 public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.InitializationEvents
+import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.JacobianBounds
 
 /-!
 # Training limits of the two-layer network: finite horizon and Jacobian freezing

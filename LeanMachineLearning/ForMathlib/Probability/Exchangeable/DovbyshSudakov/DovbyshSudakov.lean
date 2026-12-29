@@ -5,14 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.IdentDistribLimit
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.FinitePermutation
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.Separate
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.Curried
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSudakov.DovbyshSudakovGaussian
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSudakov.DovbyshSudakovLimit
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramArrayLaw
+import LeanMachineLearning.ForMathlib.Probability.IdentDistribLimit
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.FinitePermutation
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.Separate
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.Curried
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSudakov.DovbyshSudakovGaussian
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSudakov.DovbyshSudakovLimit
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramArrayLaw
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.ParametrizedL2
+public import Mathlib.MeasureTheory.Constructions.UnitInterval
+public import Mathlib.Probability.IdentDistrib
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
 
 /-!
 # The Dovbysh–Sudakov representation (Panchenko §1.5, Theorem 1.7)

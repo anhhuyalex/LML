@@ -5,11 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdFiberLaw
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.ChiSquaredMean
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdFiberLaw
+import LeanMachineLearning.ForMathlib.Probability.Distributions.ChiSquaredMean
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiStdGaussian
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianLayer
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianLayer
 public import TauCeti.Probability.ProductMeasure
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Basic
+public import TauCeti.Probability.Distributions.ChiSquared.Basic
 
 /-!
 # The output of a deep linear network is a Gaussian vector with a random variance
