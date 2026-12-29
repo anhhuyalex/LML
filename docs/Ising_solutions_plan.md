@@ -455,9 +455,21 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
       the regular trees (free groups or free products of `ℤ/2`) and tori, so no torus limit is needed.
       - [ ] Generalize: a locally finite vertex-transitive graph instead of a Cayley graph; summable
         weights on infinite support, in a normed ring (long-range interactions). No caller.
-    - [ ] Identify `R` for the lattice-gas weight with the density `t f′(t)` of the fugacity series.
-    - [ ] Differential algebraicity under compositional inverse and `exp`: from `ρ' = 1 / σ'(ρ)` and
-      `X = σ(ρ)`, and `AlgebraicIndependent.of_forall_mem_adjoin` as in `SubstTranscendence.lean`.
+    - [x] Mayer expansion (2026-12-29): `SimpleGraph.egf_mayer_eq_exp`, with vertex activities, and
+      `SimpleGraph.sum_prod_edgeSet_eq_prod_one_add` (`Combinatorics/SimpleGraph/MayerExpansion.lean`).
+    - [ ] Identify `R` for `Γ = ℤ^d` with the fugacity series. No analysis is needed:
+      `Ising.coeff_logDeriv_cayley_eq` gives `[t^m] t E'/E = |V| c_m` for the cut-weight polynomial `E`
+      of a large torus `V`. Remaining: (i) a sum over subsets is `Σ_n z^n/n!` of a sum over placements,
+      since `f (x, x) = -1`; (ii) `1 + f` over pairs equals the cut weight, with activity
+      `A = Π_i a_i²`; (iii) connected placements on `V` sum to `|V|` times `clusterWeight`;
+      (iv) `clusterWeight` on `ℤ^d` and on the torus agree for small graphs.
+    - [ ] Then `Φ_ℤ`, the two-connected (virial) series of `ℤ^d`, is differentially transcendental:
+      `R' = G(R)/z` with `G(r) = r/(1 - r Φ'(r))`, so a differentially algebraic `Φ` makes `R`
+      differentially algebraic (`AlgebraicIndependent.of_forall_mem_adjoin`,
+      `SubstTranscendence.lean`). This needs no tree.
+    - [ ] Tree: `R_T` is algebraic over `z`. Rooted densities on finite trees satisfy
+      `u_n = z B(u_{n-1})^5`; by locality the cluster series of the regular tree is their limit. Then
+      `Φ_T(r) = log (r / z(r))` is differentially algebraic and `I = Φ_ℤ - Φ_T` is not.
     - Do not take `Φ := log (φ (τ r) / a)` (the source's (6.26)) as the definition: the content of the
       theorem is that `Φ` is the two-connected series.
 
