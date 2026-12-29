@@ -13,6 +13,8 @@ public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.Order.Filter.Cofinite
 public import Mathlib.RingTheory.PowerSeries.Order
+public import Mathlib.RingTheory.PowerSeries.Derivative
+import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
 import Mathlib.Algebra.Polynomial.Degree.Domain
 
@@ -34,7 +36,10 @@ operator lowers degrees only by a bounded amount.
 * `MvPolynomial.aeval_add_sub_sum_pderiv_mem`: Taylor's formula modulo the square of an ideal.
 * `Polynomial.exists_forall_le_natDegree_sum_mul_iterate_derivative`: a nonzero linear differential
   operator with polynomial coefficients lowers large degrees by a bounded amount.
-* `PowerSeries.aeval_iterate_derivative_ne_zero_of_natDegree_growth`: the transcendence criterion.
+* `PowerSeries.aeval_mk_coeff_ne_zero_of_natDegree_growth`: the transcendence criterion for any
+  coefficientwise operators which keep large degrees.
+* `PowerSeries.aeval_iterate_derivative_ne_zero_of_natDegree_growth`: derivatives in `t`.
+* `PowerSeries.aeval_iterate_X_mul_derivative_ne_zero_of_natDegree_growth`: derivatives in `y`.
 
 ## References
 
@@ -212,6 +217,9 @@ namespace PowerSeries
 
 variable {R : Type*} [CommRing R]
 
+/-- The series obtained from `g` by applying the additive map `L n` to its `n`-th coefficient. -/
+local notation "𝔻[" L ", " g "]" => PowerSeries.mk fun n ↦ L n (PowerSeries.coeff n g)
+
 /-- The derivative in `t` of a series whose coefficients are polynomials in `t`. -/
 local notation "∂ₜ" => fun f : (Polynomial R)⟦X⟧ ↦
   PowerSeries.mk fun n ↦ Polynomial.derivative (PowerSeries.coeff n f)
@@ -308,15 +316,18 @@ private lemma natDegree_coeff_aeval_le {σ : Type*} [Finite σ] {Ψ : ℕ → �
     (fun a b ↦ add_le_add_right (hΨmono (Nat.le_add_left b a)) _) n
 
 /-- If `deg (coeff s g) ≤ φ s` with `φ` convex, `φ 0 = 0`, and `P` has coefficients of degree at
-most `D`, then substituting the derivatives of the truncation of `g` below `y^{m+1}` in `P` gives
-coefficients of degree at most `D + φ m + φ i` at `y^{m+i}`, for `i < m`. -/
+most `D`, then substituting in `P` the images of the truncation of `g` below `y^{m+1}` under
+coefficientwise maps which do not raise degrees gives coefficients of degree at most
+`D + φ m + φ i` at `y^{m+i}`, for `i < m`. -/
 private lemma natDegree_coeff_aeval_trunc_le {φ : ℕ → ℝ} (hφ0 : φ 0 = 0)
     (hφ : Monotone fun n ↦ φ (n + 1) - φ n) {g : (Polynomial R)⟦X⟧}
-    (hg : ∀ s, ((coeff s g).natDegree : ℝ) ≤ φ s) {r : ℕ}
-    (P : MvPolynomial (Fin (r + 1)) (Polynomial R)⟦X⟧) {D : ℕ}
+    (hg : ∀ s, ((coeff s g).natDegree : ℝ) ≤ φ s) {σ : Type*} [Finite σ]
+    {L : σ → ℕ → Polynomial R →+ Polynomial R}
+    (hL : ∀ j n C, (L j n C).natDegree ≤ C.natDegree)
+    (P : MvPolynomial σ (Polynomial R)⟦X⟧) {D : ℕ}
     (hD : ∀ d n, (coeff n (P.coeff d)).natDegree ≤ D) {m i : ℕ} (hi : i < m) :
-    ((coeff (m + i) (MvPolynomial.aeval (fun j : Fin (r + 1) ↦
-      ∂ₜ^[(j : ℕ)] (trunc (m + 1) g : (Polynomial R)⟦X⟧)) P)).natDegree : ℝ) ≤
+    ((coeff (m + i) (MvPolynomial.aeval (fun j : σ ↦
+      𝔻[L j, (trunc (m + 1) g : (Polynomial R)⟦X⟧)]) P)).natDegree : ℝ) ≤
       D + (φ m + φ i) := by
   have hm : 0 < m := by omega
   set Ψ : ℕ → ℝ := fun n ↦ (n / m : ℕ) * φ m + φ (n % m) with hΨ
@@ -331,13 +342,12 @@ private lemma natDegree_coeff_aeval_trunc_le {φ : ℕ → ℝ} (hφ0 : φ 0 = 0
     rcases hn.lt_or_eq with h | rfl
     · simp [hΨ, Nat.div_eq_of_lt h, Nat.mod_eq_of_lt h]
     · simp [hΨ, Nat.div_self hm, hφ0]
-  have hJ (j : Fin (r + 1)) (n : ℕ) :
-      ((coeff n (∂ₜ^[(j : ℕ)] (trunc (m + 1) g : (Polynomial R)⟦X⟧))).natDegree : ℝ) ≤ Ψ n := by
-    rw [coeff_iterate_derivative_coeff, Polynomial.coeff_coe, coeff_trunc]
+  have hJ (j : σ) (n : ℕ) :
+      ((coeff n 𝔻[L j, (trunc (m + 1) g : (Polynomial R)⟦X⟧)]).natDegree : ℝ) ≤ Ψ n := by
+    rw [coeff_mk, Polynomial.coeff_coe, coeff_trunc]
     split_ifs with h
-    · refine le_trans (Nat.cast_le.2 ((Polynomial.natDegree_iterate_derivative _ _).trans
-        (Nat.sub_le _ _))) ((hg n).trans_eq (hΨφ n (by omega)).symm)
-    · rw [iterate_map_zero Polynomial.derivative (j : ℕ), Polynomial.natDegree_zero, Nat.cast_zero]
+    · exact le_trans (Nat.cast_le.2 (hL j n _)) ((hg n).trans_eq (hΨφ n (by omega)).symm)
+    · rw [map_zero, Polynomial.natDegree_zero, Nat.cast_zero]
       exact hΨnn n
   have hall := natDegree_coeff_aeval_le hΨnn hΨmono hsup hJ P hD
   have hmi : Ψ (m + i) = φ m + φ i := by
@@ -377,15 +387,15 @@ private lemma tendsto_atTop_of_increments {φ : ℕ → ℝ} (hφ : ∀ n, 0 ≤
   refine (tendsto_add_atTop_iff_nat 1).1 (tendsto_atTop_mono (fun n ↦ ?_) hinc)
   linarith [hφ n]
 
-/-- The derivatives of the truncation of `g` below `y^s` agree with those of `g` below `y^s` and
-have no term in `y^s`. -/
-private lemma coeff_iterate_derivative_trunc (g : (Polynomial R)⟦X⟧) (j s : ℕ) :
-    (∀ a < s, coeff a (∂ₜ^[j] (trunc s g : (Polynomial R)⟦X⟧)) = coeff a (∂ₜ^[j] g)) ∧
-      coeff s (∂ₜ^[j] (trunc s g : (Polynomial R)⟦X⟧)) = 0 := by
+/-- Coefficientwise additive maps applied to the truncation of `g` below `y^s` agree with their
+images of `g` below `y^s` and have no term in `y^s`. -/
+private lemma coeff_mk_trunc (L : ℕ → Polynomial R →+ Polynomial R) (g : (Polynomial R)⟦X⟧)
+    (s : ℕ) :
+    (∀ a < s, coeff a 𝔻[L, (trunc s g : (Polynomial R)⟦X⟧)] = coeff a 𝔻[L, g]) ∧
+      coeff s 𝔻[L, (trunc s g : (Polynomial R)⟦X⟧)] = 0 := by
   refine ⟨fun a ha ↦ ?_, ?_⟩
-  · simp only [coeff_iterate_derivative_coeff, Polynomial.coeff_coe, coeff_trunc, ite_eq_left ha]
-  · rw [coeff_iterate_derivative_coeff, Polynomial.coeff_coe, coeff_trunc,
-      ite_eq_right (lt_irrefl s), iterate_map_zero Polynomial.derivative j]
+  · simp only [coeff_mk, Polynomial.coeff_coe, coeff_trunc, ite_eq_left ha]
+  · rw [coeff_mk, Polynomial.coeff_coe, coeff_trunc, ite_eq_right (lt_irrefl s), map_zero]
 
 /-- **The first order part of a relation.** Let `P (J) = 0`, let the series `J' i` agree with
 `J i` below `y^s` and have no term in `y^s`, and let every `∂ᵢP (J)` be divisible by `y^h` with
@@ -422,6 +432,70 @@ private lemma coeff_aeval_eq_neg_sum {σ A : Type*} [Fintype σ] [CommRing A]
       rw [map_sub, hlt i b hb, sub_self, mul_zero]
   · exact fun h' ↦ (h' (mem_antidiagonal.2 (add_comm _ _))).elim
 
+/-- **Transcendence from the growth of degrees, for coefficientwise operators.** Let
+`g = ∑ s, C s(t) y^s` with `deg (C s) ≤ φ s`, where `φ 0 = 0`, the increments of `φ` are
+nondecreasing and tend to infinity, and `deg (C s) = φ s` for infinitely many `s`. Let the series
+`J j` be obtained from `g` by applying additive maps `L j s` to its coefficients, none of which
+raises degrees, and suppose that every nontrivial combination `∑ j, A j * L j s (C s)` with fixed
+coefficients has degree at least `deg (C s)` minus a constant when equality holds and `s` is large.
+Then no nonzero polynomial in the `J j`, with coefficients in `R[t][[y]]` of bounded degree in `t`,
+vanishes. -/
+theorem aeval_mk_coeff_ne_zero_of_natDegree_growth [IsDomain R] [CharZero R]
+    {φ : ℕ → ℝ} (hφ0 : φ 0 = 0) (hφ : Monotone fun n ↦ φ (n + 1) - φ n)
+    (hinc : Tendsto (fun n ↦ φ (n + 1) - φ n) atTop atTop) {g : (Polynomial R)⟦X⟧}
+    (hle : ∀ s, ((coeff s g).natDegree : ℝ) ≤ φ s)
+    (heq : ∃ᶠ s in atTop, ((coeff s g).natDegree : ℝ) = φ s) {σ : Type*} [Fintype σ]
+    {L : σ → ℕ → Polynomial R →+ Polynomial R}
+    (hL : ∀ j n C, (L j n C).natDegree ≤ C.natDegree)
+    (hop : ∀ A : σ → Polynomial R, A ≠ 0 → ∃ e : ℤ, ∀ᶠ s in atTop,
+      ((coeff s g).natDegree : ℝ) = φ s → ((coeff s g).natDegree : ℤ) + e ≤
+        (∑ j, A j * L j s (coeff s g)).natDegree)
+    (P : MvPolynomial σ (Polynomial R)⟦X⟧) (hP : P ≠ 0)
+    (hPdeg : ∃ D, ∀ d n, (coeff n (P.coeff d)).natDegree ≤ D) :
+    MvPolynomial.aeval (fun j ↦ 𝔻[L j, g]) P ≠ 0 := by
+  classical
+  induction hN : P.totalDegree using Nat.strong_induction_on generalizing P with
+  | ind N ih =>
+  intro h0
+  subst hN
+  obtain ⟨D, hD⟩ := hPdeg
+  rcases Nat.eq_zero_or_pos P.totalDegree with hdeg | hdeg
+  · have hC := MvPolynomial.totalDegree_eq_zero_iff_eq_C.1 hdeg
+    rw [hC, MvPolynomial.aeval_C, Algebra.algebraMap_self, RingHom.id_apply] at h0
+    exact hP (by rw [hC, h0, map_zero])
+  set J : σ → (Polynomial R)⟦X⟧ := fun j ↦ 𝔻[L j, g] with hJ
+  set S : σ → (Polynomial R)⟦X⟧ := fun j ↦ MvPolynomial.aeval J (MvPolynomial.pderiv j P) with hS
+  -- some derivative of the relation does not vanish
+  have : CharZero (Polynomial R)⟦X⟧ :=
+    (PowerSeries.C.charZero_iff PowerSeries.C_injective).1 inferInstance
+  obtain ⟨i, hi⟩ := MvPolynomial.exists_pderiv_ne_zero hdeg
+  have hSi : S i ≠ 0 := by
+    exact ih _ (MvPolynomial.totalDegree_pderiv_lt i hdeg) _ hi
+      ⟨D, natDegree_coeff_pderiv_le hD i⟩ rfl
+  obtain ⟨h, hA, hlow⟩ := exists_coeff_ne_zero_of_lowest_order (F := S) ⟨i, hSi⟩
+  obtain ⟨e, he⟩ := hop _ hA
+  have hφtop : Tendsto φ atTop atTop :=
+    tendsto_atTop_of_increments (fun n ↦ (Nat.cast_nonneg _).trans (hle n)) hinc
+  -- choose a large `s` at which the degree bound is attained
+  obtain ⟨s, hs, h1, h2, h3⟩ := (heq.and_eventually
+    (he.and
+      (((hinc.comp (tendsto_sub_atTop_nat 1)).eventually_gt_atTop (D + φ (h + 1) - e)).and
+        (eventually_ge_atTop (h + 3))))).exists
+  have hsm : s - 1 + 1 = s := by omega
+  rw [Function.comp_apply, hsm] at h2
+  have htr (j : σ) := coeff_mk_trunc (L j) g s
+  have hlin := coeff_aeval_eq_neg_sum P (J := J) (h := h) (s := s)
+    (J' := fun j ↦ 𝔻[L j, (trunc (s - 1 + 1) g : (Polynomial R)⟦X⟧)]) (by omega) h0
+    (fun j ↦ hsm.symm ▸ (htr j).1) (fun j ↦ hsm.symm ▸ (htr j).2) hlow
+  have hup := natDegree_coeff_aeval_trunc_le hφ0 hφ hle hL P hD (m := s - 1) (i := h + 1) (by omega)
+  rw [show s - 1 + (h + 1) = s + h by omega, hlin, Polynomial.natDegree_neg] at hup
+  simp only [hJ, coeff_mk] at hup
+  have hlow' : ((coeff s g).natDegree : ℝ) + e ≤
+      ((∑ j, coeff h (S j) * L j s (coeff s g)).natDegree : ℝ) := by
+    exact_mod_cast h1 hs
+  simp only [hS] at hlow' hup h2
+  linarith
+
 /-- **Differential transcendence from the growth of degrees.** Let `g = ∑ s, C s(t) y^s` with
 `deg (C s) ≤ φ s`, where `φ 0 = 0`, the increments of `φ` are nondecreasing and tend to infinity,
 and `deg (C s) = φ s` for infinitely many `s`. Then no nonzero polynomial in `g, ∂g, …, ∂ʳg`, with
@@ -435,54 +509,87 @@ theorem aeval_iterate_derivative_ne_zero_of_natDegree_growth [IsDomain R] [CharZ
     (P : MvPolynomial (Fin (r + 1)) (Polynomial R)⟦X⟧) (hP : P ≠ 0)
     (hPdeg : ∃ D, ∀ d n, (coeff n (P.coeff d)).natDegree ≤ D) :
     MvPolynomial.aeval (fun j : Fin (r + 1) ↦ ∂ₜ^[(j : ℕ)] g) P ≠ 0 := by
-  classical
-  induction hN : P.totalDegree using Nat.strong_induction_on generalizing P with
-  | ind N ih =>
-  intro h0
-  subst hN
-  obtain ⟨D, hD⟩ := hPdeg
-  rcases Nat.eq_zero_or_pos P.totalDegree with hdeg | hdeg
-  · have hC := MvPolynomial.totalDegree_eq_zero_iff_eq_C.1 hdeg
-    rw [hC, MvPolynomial.aeval_C, Algebra.algebraMap_self, RingHom.id_apply] at h0
-    exact hP (by rw [hC, h0, map_zero])
-  set J : Fin (r + 1) → (Polynomial R)⟦X⟧ := fun j ↦ ∂ₜ^[(j : ℕ)] g with hJ
-  set S : Fin (r + 1) → (Polynomial R)⟦X⟧ :=
-    fun j ↦ MvPolynomial.aeval J (MvPolynomial.pderiv j P) with hS
-  -- some derivative of the relation does not vanish
-  have : CharZero (Polynomial R)⟦X⟧ :=
-    (PowerSeries.C.charZero_iff PowerSeries.C_injective).1 inferInstance
-  obtain ⟨i, hi⟩ := MvPolynomial.exists_pderiv_ne_zero hdeg
-  have hSi : S i ≠ 0 := by
-    exact ih _ (MvPolynomial.totalDegree_pderiv_lt i hdeg) _ hi
-      ⟨D, natDegree_coeff_pderiv_le hD i⟩ rfl
-  obtain ⟨h, hA, hlow⟩ := exists_coeff_ne_zero_of_lowest_order (F := S) ⟨i, hSi⟩
-  obtain ⟨e, he⟩ := Polynomial.exists_forall_le_natDegree_sum_mul_iterate_derivative _ hA
-  obtain ⟨N0, hN0⟩ := eventually_atTop.1 he
+  set L : Fin (r + 1) → ℕ → Polynomial R →+ Polynomial R := fun j _ ↦
+    { toFun := Polynomial.derivative^[(j : ℕ)]
+      map_zero' := iterate_map_zero Polynomial.derivative (j : ℕ)
+      map_add' := iterate_map_add Polynomial.derivative (j : ℕ) } with hL
+  have hLapply (j : Fin (r + 1)) (n : ℕ) (C : Polynomial R) :
+      L j n C = Polynomial.derivative^[(j : ℕ)] C := rfl
+  have hJ (j : Fin (r + 1)) : ∂ₜ^[(j : ℕ)] g = 𝔻[L j, g] := by
+    ext1 n
+    rw [coeff_iterate_derivative_coeff, coeff_mk]
+    rfl
+  simp only [hJ]
+  refine aeval_mk_coeff_ne_zero_of_natDegree_growth hφ0 hφ hinc hle heq
+    (fun j n C ↦ ?_) (fun A hA ↦ ?_) P hP hPdeg
+  · exact (Polynomial.natDegree_iterate_derivative C (j : ℕ)).trans (Nat.sub_le _ _)
+  obtain ⟨e, he⟩ := Polynomial.exists_forall_le_natDegree_sum_mul_iterate_derivative A hA
+  obtain ⟨N, hN⟩ := eventually_atTop.1 he
   have hφtop : Tendsto φ atTop atTop :=
     tendsto_atTop_of_increments (fun n ↦ (Nat.cast_nonneg _).trans (hle n)) hinc
-  -- choose a large `s` at which the degree bound is attained
-  obtain ⟨s, hs, h1, h2, h3⟩ := (heq.and_eventually
-    ((hφtop.eventually_gt_atTop (N0 : ℝ)).and
-      (((hinc.comp (tendsto_sub_atTop_nat 1)).eventually_gt_atTop (D + φ (h + 1) - e)).and
-        (eventually_ge_atTop (h + 3))))).exists
-  have hsm : s - 1 + 1 = s := by omega
-  rw [Function.comp_apply, hsm] at h2
-  set C := coeff s g with hC
-  have hC0 : C ≠ 0 := fun hC0 ↦ by
-    rw [hC0, Polynomial.natDegree_zero, Nat.cast_zero] at hs
-    linarith [(Nat.cast_nonneg N0 : (0 : ℝ) ≤ N0)]
-  have hdN : N0 ≤ C.natDegree := by exact_mod_cast (hs ▸ h1).le
-  have htr (j : Fin (r + 1)) := coeff_iterate_derivative_trunc g j s
-  have hlin := coeff_aeval_eq_neg_sum P (J := J) (h := h) (s := s)
-    (J' := fun j ↦ ∂ₜ^[(j : ℕ)] (trunc (s - 1 + 1) g : (Polynomial R)⟦X⟧)) (by omega) h0
-    (fun j ↦ hsm.symm ▸ (htr j).1) (fun j ↦ hsm.symm ▸ (htr j).2) hlow
-  have hup := natDegree_coeff_aeval_trunc_le hφ0 hφ hle P hD (m := s - 1) (i := h + 1) (by omega)
-  rw [show s - 1 + (h + 1) = s + h by omega, hlin, Polynomial.natDegree_neg] at hup
-  simp only [hJ, coeff_iterate_derivative_coeff, ← hC] at hup
-  have hlow' : (C.natDegree : ℝ) + e ≤
-      ((∑ j : Fin (r + 1), coeff h (S j) * Polynomial.derivative^[(j : ℕ)] C).natDegree : ℝ) := by
-    exact_mod_cast hN0 _ hdN C rfl hC0
-  simp only [hS] at hlow' hup h2
-  linarith
+  refine ⟨e, ?_⟩
+  filter_upwards [hφtop.eventually_gt_atTop (N : ℝ)] with s hs heqs
+  have hN' : N < (coeff s g).natDegree := by exact_mod_cast heqs ▸ hs
+  simp only [hLapply]
+  exact hN _ hN'.le _ rfl (Polynomial.ne_zero_of_natDegree_gt hN')
+
+/-- **Differential transcendence in the variable of the series.** Under the growth condition of
+`aeval_iterate_derivative_ne_zero_of_natDegree_growth`, no nonzero polynomial in
+`g, δ g, …, δʳ g`, with coefficients in `R[t][[y]]` of bounded degree in `t`, vanishes, where
+`δ = y ∂/∂y`. -/
+theorem aeval_iterate_X_mul_derivative_ne_zero_of_natDegree_growth [IsDomain R] [CharZero R]
+    {φ : ℕ → ℝ} (hφ0 : φ 0 = 0) (hφ : Monotone fun n ↦ φ (n + 1) - φ n)
+    (hinc : Tendsto (fun n ↦ φ (n + 1) - φ n) atTop atTop) {g : (Polynomial R)⟦X⟧}
+    (hle : ∀ s, ((coeff s g).natDegree : ℝ) ≤ φ s)
+    (heq : ∃ᶠ s in atTop, ((coeff s g).natDegree : ℝ) = φ s) {r : ℕ}
+    (P : MvPolynomial (Fin r) (Polynomial R)⟦X⟧) (hP : P ≠ 0)
+    (hPdeg : ∃ D, ∀ d n, (coeff n (P.coeff d)).natDegree ≤ D) :
+    MvPolynomial.aeval
+      (fun j : Fin r ↦ (fun f ↦ X * derivative (R := Polynomial R) f)^[(j : ℕ)] g) P ≠ 0 := by
+  set L : Fin r → ℕ → Polynomial R →+ Polynomial R :=
+    fun j n ↦ AddMonoidHom.mulLeft ((n : Polynomial R) ^ (j : ℕ)) with hL
+  have hcoeff (j n : ℕ) : coeff n ((fun f ↦ X * derivative (R := Polynomial R) f)^[j] g) =
+      (n : Polynomial R) ^ j * coeff n g := by
+    induction j generalizing n with
+    | zero => simp
+    | succ j ih =>
+      rw [Function.iterate_succ_apply']
+      cases n with
+      | zero => simp
+      | succ n =>
+        rw [coeff_succ_X_mul, coeff_derivative, ih, pow_succ, Nat.cast_add_one]
+        ring
+  have hJ (j : Fin r) : (fun f ↦ X * derivative (R := Polynomial R) f)^[(j : ℕ)] g = 𝔻[L j, g] := by
+    ext1 n
+    rw [hcoeff, coeff_mk, hL, AddMonoidHom.coe_mulLeft]
+  simp only [hJ]
+  refine aeval_mk_coeff_ne_zero_of_natDegree_growth hφ0 hφ hinc hle heq
+    (fun j n C ↦ ?_) (fun A hA ↦ ⟨0, ?_⟩) P hP hPdeg
+  · rw [hL, AddMonoidHom.coe_mulLeft, ← Nat.cast_pow]
+    exact Polynomial.natDegree_mul_le.trans (by rw [Polynomial.natDegree_natCast, zero_add])
+  set Q : Polynomial (Polynomial R) := ∑ j : Fin r, Polynomial.monomial (j : ℕ) (A j) with hQ
+  have hQ0 : Q ≠ 0 := by
+    obtain ⟨i, hi⟩ := Function.ne_iff.1 hA
+    refine fun h ↦ hi ?_
+    have := congrArg (fun q : Polynomial (Polynomial R) ↦ q.coeff (i : ℕ)) h
+    simp only [hQ, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial, Finsupp.single_apply,
+      Fin.val_inj, sum_ite_eq, mem_univ, ite_true, Polynomial.coeff_zero] at this
+    exact this
+  have hroots : ∀ᶠ s : ℕ in atTop, Q.eval (s : Polynomial R) ≠ 0 := by
+    have h := (Polynomial.finite_setOfPred_isRoot hQ0).preimage
+      (Nat.cast_injective (R := Polynomial R)).injOn
+    rw [← Nat.cofinite_eq_atTop]
+    exact h.eventually_cofinite_notMem
+  filter_upwards [hroots] with s hs _
+  have hsum : ∑ j, A j * L j s (coeff s g) = Q.eval (s : Polynomial R) * coeff s g := by
+    rw [hQ, Polynomial.eval_finsetSum, sum_mul]
+    refine sum_congr rfl fun j _ ↦ ?_
+    rw [hL, AddMonoidHom.coe_mulLeft, Polynomial.eval_monomial]
+    ring
+  rw [hsum, add_zero]
+  rcases eq_or_ne (coeff s g) 0 with h0 | h0
+  · simp [h0]
+  rw [Polynomial.natDegree_mul hs h0]
+  omega
 
 end PowerSeries
