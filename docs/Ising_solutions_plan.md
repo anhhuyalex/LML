@@ -157,7 +157,15 @@ Mathlib) show no earlier criterion for differential transcendence. Still open:
     coefficientwise limit over the plus boundary cubes, so no periodic lattice is needed;
   - [ ] item 4 of the source's analytic statement (no algebraic differential equation in `u`): transfer the formal
     differential transcendence (`IsingTransverseSeries.lean`, stated for its own series) to the coefficients of this
-    one;
+    one. Route: that series is built from the cluster coefficients `c m` of large periodic lattices.
+    - [x] on any region of a Cayley graph the `m`-th coefficient is `#W * c m` up to a surface term
+      (`Ising.abs_coeff_logDeriv_sub_card_mul_le`);
+    - [ ] the plus boundary cube of side `n` as a region of a periodic lattice of side larger than `2 n`, so that
+      `coeff m / n ^ 3 → c m` at real weights;
+    - [ ] convergence of the polynomials' coefficients from convergence of their values (Tau Ceti
+      `tendsto_coeff_of_tendsto_eval`, one variable, applied twice);
+    - [ ] `u ^ b` in the logarithm of `Ξ` involves only `m ≤ N b` (the isoperimetric bound), so it is
+      `∑ m ≤ N b, c m / m`;
 Contour gas and analytic part: duplicates and generalisations (searches of 29 December: Octo on LML and
 Mathlib, LeanExplore on Tau Ceti and Mathlib, grep):
 
@@ -170,6 +178,16 @@ Mathlib, LeanExplore on Tau Ceti and Mathlib, grep):
 - [ ] `exists_tendsto_div_pow_of_pow_mul_le` and `exists_tendsto_inv_prod_smul_of_norm_update_add_sub_le` are both
   Fekete lemmas for boxes. A statement for supermultiplicative functions of boxes with unequal sides would cover the
   first; no caller needs it.
+Searches after the formal series theorem (Octo on LML and Mathlib, LeanExplore on Tau Ceti and Mathlib): no copy of
+the new lemmas found. To do:
+- [ ] `TauCeti.LatticeFieldTheory.exists_tendsto_log_partitionFunction_box_div` (`PressureLimit.lean`, free boundary,
+  any translation invariant couplings) and `exists_tendsto_log_sum_prod_boundary_div` (plus boundary) are two
+  pressure limits. Show they agree and derive one from the other by the surface bound.
+- [ ] `Complex.norm_le_of_re_le_on_ball` extends Tau Ceti's one variable Borel-Carathéodory bounds; offer it there.
+- [ ] The boxes of `BoxPressure.lean` could be any finite index of translation invariant bonds (finite range
+  interactions) in place of nearest neighbours; the gluing argument only uses finite range. No caller.
+- [ ] `exists_hasSum_formal_log_sum_prod_boundary` takes `Fin m` classes because Tau Ceti's Taylor expansion is
+  stated for `Fin n`; reindex when a caller needs another index type.
 - [ ] `exists_tendsto_of_forall_tendsto_pos_real`: the positive reals can be any sets with an accumulation point in
   each coordinate disc, and the radii can differ. Kept: the low temperature limit needs only this form.
 - [ ] `tendstoLocallyUniformlyOn_ball_of_norm_le`: state it for any open set. No caller.

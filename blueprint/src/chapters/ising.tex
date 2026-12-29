@@ -3227,6 +3227,19 @@ $\sigma \in \{-1, 1\}^\iota$.
   $n^{-d} \ell_n$ converge to those of $g$.
 \end{proof}
 
+\begin{lemma}[Cluster coefficients on a region]
+  \label{lem:cluster_coefficient_region}
+  \lean{Ising.abs_coeff_logDeriv_sub_card_mul_le}
+  \leanok
+  Let the generators of a finite abelian group satisfy no short relation. On any set $W$ of sites, the $m$-th
+  coefficient of the logarithmic derivative of the partition polynomial is $|W| c_m$ up to an error at most a
+  constant, depending only on the lattice, times the number of sites of $W$ within distance $m - 1$ of the
+  complement. This is the standard cluster expansion estimate, in no particular source.
+\end{lemma}
+\begin{proof}\leanok
+  Expand over subsets by M\"obius inversion. Only sets close to one of their points contribute.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}
