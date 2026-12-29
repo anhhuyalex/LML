@@ -6,21 +6,25 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
 public import LeanMachineLearning.ForMathlib.Probability.RandomCluster.EdwardsSokal
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 public import Mathlib.MeasureTheory.Measure.Tilted
 
 /-!
-# The magnetization of a ferromagnetic Ising model is a connection probability
+# Ferromagnetic Ising models as random-cluster models with a ghost vertex
 
-A nonnegative field is a bond to one extra vertex, the ghost. The mean of the spin at `x` is then
-the probability that `x` is connected to the ghost in the random-cluster model with two colours,
-where a bond of coupling `J` is open with weight `1 - exp (-2 J)`.
+A finite family of bonds `ends : ι → Sym2 (Option V)` with couplings `J` defines the Ising model on
+`V` whose energy is the sum of `J i` times the product of the spins at the ends of the bond `i`,
+the extra vertex `none`, the ghost, carrying the spin `+1`. A bond to the ghost is a field or a
+plus boundary condition. In the random-cluster model with two colours, where the bond `i` is open
+with weight `1 - exp (-2 J i)`, the mean of the spin at `x` is the probability that `x` is connected
+to the ghost.
 
 ## Main results
 
-* `RandomCluster.integral_spin_tilted_isingEnergy`: the magnetization as a connection probability.
+* `RandomCluster.sum_weight_mul_div_eq_integral`: the coupling with the Ising model, for any
+  function of the open bonds.
+* `RandomCluster.integral_spin_tilted_bonds`: the magnetization as a connection probability.
 
 ## References
 
@@ -36,17 +40,19 @@ open Finset MeasureTheory Real SimpleGraph
 
 namespace RandomCluster
 
-variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-
-/-- The bonds of `G` and one bond from each vertex to the ghost `none`. -/
-local notation "E[" G "]" =>
-  (Sum.elim (fun e : SimpleGraph.edgeSet G ↦ Sym2.map some (Subtype.val e))
-    fun v ↦ s(none, some v))
+variable {V ι : Type*} [Finite V] [Fintype ι] [DecidableEq ι]
+  (ends : ι → Sym2 (Option V)) (J : ι → ℝ)
 
 /-- The weights of the bonds. -/
-local notation "P[" G ", " h ", " J "]" =>
-  (Sum.elim (fun e : SimpleGraph.edgeSet G ↦ 1 - Real.exp (-2 * J (Subtype.val e)))
-    fun v ↦ 1 - Real.exp (-2 * h v))
+local notation "P[" J "]" => (fun i ↦ 1 - Real.exp (-2 * J i))
+
+/-- The indicator that the two ends of the bond `i` carry the same spin. -/
+local notation "δ[" ends ", " σ ", " i "]" =>
+  (ite (Sym2.IsDiag (Sym2.map (fun o ↦ Option.elim o (1 : ℤˣ) σ) (ends i))) (1 : ℝ) 0)
+
+/-- The Ising energy of the bonds, with spin `+1` at the ghost. -/
+local notation "H[" ends ", " J ", " σ "]" => (∑ i, J i *
+  Sym2.mul (Sym2.map (fun o ↦ ((Option.elim o (1 : ℤˣ) σ : ℤˣ) : ℝ)) (ends i)))
 
 private lemma bond_factor (J : ℝ) (a b : ℤˣ) :
     (1 - exp (-2 * J)) * (if a = b then 1 else 0) + (1 - (1 - exp (-2 * J))) =
@@ -55,96 +61,95 @@ private lemma bond_factor (J : ℝ) (a b : ℤˣ) :
   rcases Int.units_eq_one_or a with rfl | rfl <;> rcases Int.units_eq_one_or b with rfl | rfl <;>
     simp [show ¬(1 : ℤˣ) = -1 by decide, show ¬(-1 : ℤˣ) = 1 by decide, two_mul]
 
-omit [DecidableEq V] in
+omit [Finite V] [DecidableEq ι] in
 /-- The product of the bond factors is the Boltzmann weight, up to a constant. -/
-private lemma prod_bond_factor (h : V → ℝ) (J : Sym2 V → ℝ) (g : ℤˣ) (σ : V → ℤˣ) :
-    ∏ i, (P[G, h, J] i * (if ((E[G] i).map fun o ↦ o.elim g fun v ↦ g * σ v).IsDiag then 1
-          else 0) + (1 - P[G, h, J] i)) =
-      exp (-(∑ e : G.edgeSet, J e) - ∑ v, h v) * exp (G.isingEnergy h J σ) := by
-  have hg : (g : ℝ) * g = 1 := by
-    rcases Int.units_eq_one_or g with rfl | rfl <;> simp
-  have hedge (e : G.edgeSet) :
-      P[G, h, J] (.inl e) * (if ((E[G] (.inl e)).map fun o ↦ o.elim g fun v ↦ g * σ v).IsDiag
-          then 1 else 0) + (1 - P[G, h, J] (.inl e)) =
-        exp (-J e) * exp (J e * (e.val.map fun v ↦ (σ v : ℝ)).mul) := by
-    obtain ⟨e, he⟩ := e
-    induction e using Sym2.ind with
-    | _ a b =>
-      simp only [Sum.elim_inl, Sym2.map_mk, Sym2.mk_isDiag_iff, Option.elim_some,
-        mul_right_inj, Sym2.mul_mk]
-      exact bond_factor _ _ _
-  have hsite (v : V) :
-      P[G, h, J] (.inr v) * (if ((E[G] (.inr v)).map fun o ↦ o.elim g fun v ↦ g * σ v).IsDiag
-          then 1 else 0) + (1 - P[G, h, J] (.inr v)) = exp (-h v) * exp (h v * σ v) := by
-    simp only [Sum.elim_inr, Sym2.map_mk, Sym2.mk_isDiag_iff, Option.elim_none, Option.elim_some]
-    rw [bond_factor]
-    push_cast
-    rw [show (g : ℝ) * (g * σ v) = σ v by rw [← mul_assoc, hg, one_mul]]
-  have hsum : ∑ e : G.edgeSet, J e * (e.val.map fun v ↦ (σ v : ℝ)).mul =
-      ∑ e ∈ G.edgeFinset, J e * (e.map fun v ↦ (σ v : ℝ)).mul :=
-    (sum_subtype G.edgeFinset (fun _ ↦ mem_edgeFinset)
-      fun e ↦ J e * (e.map fun v ↦ (σ v : ℝ)).mul).symm
-  rw [Fintype.prod_sum_type]
-  simp only [hedge, hsite, prod_mul_distrib, ← exp_sum]
-  rw [isingEnergy_apply, ← hsum, ← exp_add, ← exp_add, ← exp_add, ← exp_add]
-  congr 1
-  simp only [sum_neg_distrib]
+private lemma prod_bond_factor (σ : V → ℤˣ) :
+    ∏ i, (P[J] i * δ[ends, σ, i] + (1 - P[J] i)) =
+      exp (-∑ i, J i) * exp (H[ends, J, σ]) := by
+  rw [← sum_neg_distrib, exp_sum, exp_sum, ← prod_mul_distrib]
+  refine prod_congr rfl fun i _ ↦ ?_
+  induction ends i using Sym2.ind with
+  | _ a b =>
+    simp only [Sym2.map_mk, Sym2.mk_isDiag_iff, Sym2.mul_mk]
+    exact bond_factor _ _ _
+
+omit [Finite V] in
+/-- A sum over the colourings of `V` and the ghost, for a summand that does not change under a
+global change of sign, is twice the sum over the spins of `V`. -/
+private lemma sum_ghost [Fintype V] [DecidableEq V] (f : (Option V → ℤˣ) → ℝ)
+    (hf : ∀ (g : ℤˣ) τ, f (fun o ↦ g * τ o) = f τ) :
+    ∑ τ, f τ = 2 * ∑ σ : V → ℤˣ, f fun o ↦ o.elim 1 σ := by
+  have h : ∑ τ, f τ = ∑ x : ℤˣ × (V → ℤˣ), f fun o ↦ x.1 * o.elim 1 x.2 := by
+    refine (Fintype.sum_bijective (fun x : ℤˣ × (V → ℤˣ) ↦ fun o : Option V ↦ x.1 * o.elim 1 x.2)
+      ((Fintype.bijective_iff_injective_and_card _).2 ⟨?_, ?_⟩) _ _ fun _ ↦ rfl).symm
+    · rintro ⟨g, σ⟩ ⟨g', σ'⟩ h
+      obtain rfl : g = g' := by simpa using congrFun h none
+      exact congrArg (Prod.mk g) (funext fun v ↦ mul_left_cancel (congrFun h (some v)))
+    · rw [Fintype.card_prod, Fintype.card_fun, Fintype.card_fun, Fintype.card_option, pow_succ']
+  simp only [h, hf, Fintype.sum_prod_type, sum_const, card_univ, Fintype.card_units_int,
+    nsmul_eq_mul, Nat.cast_ofNat]
+
+omit [Finite V] [Fintype ι] [DecidableEq ι] in
+private lemma isDiag_map_mul (g : ℤˣ) (τ : Option V → ℤˣ) (e : Sym2 (Option V)) :
+    (e.map fun o ↦ g * τ o).IsDiag ↔ (e.map τ).IsDiag := by
+  induction e using Sym2.ind with
+  | _ a b => simp
+
+omit [Finite V] in
+/-- The partition function of the random-cluster model is that of the Ising model. -/
+private lemma sum_weight_eq [Fintype V] [DecidableEq V] :
+    ∑ A, weight ends P[J] 2 A = 2 * exp (-∑ i, J i) * ∑ σ : V → ℤˣ, exp (H[ends, J, σ]) := by
+  have hES := sum_prod_bond (α := ℤˣ) ends P[J]
+  rw [Fintype.card_units_int, Nat.cast_ofNat] at hES
+  rw [← hES, sum_ghost _ fun g τ ↦ by simp only [isDiag_map_mul], mul_assoc]
+  simp only [prod_bond_factor, ← mul_sum]
+
+/-- A mean under the Ising model as a ratio of sums. -/
+private lemma integral_tilted_count [Fintype V] [DecidableEq V] (E f : (V → ℤˣ) → ℝ) :
+    ∫ σ, f σ ∂Measure.count.tilted E = (∑ σ, exp (E σ) * f σ) / ∑ σ, exp (E σ) := by
+  rw [integral_tilted, integral_fintype .of_finite, integral_fintype .of_finite, sum_div]
+  refine sum_congr rfl fun σ _ ↦ ?_
+  simp only [count_real_singleton, smul_eq_mul]
   ring
 
-/-- A sum over the colourings of `V` and the ghost is a sum over the colour of the ghost and over
-the spins measured against it. -/
-private lemma sum_ghost {M : Type*} [AddCommMonoid M] (f : (Option V → ℤˣ) → M) :
-    ∑ τ, f τ = ∑ g : ℤˣ, ∑ σ : V → ℤˣ, f fun o ↦ o.elim g fun v ↦ g * σ v := by
-  rw [← Fintype.sum_prod_type']
-  refine (Fintype.sum_bijective (fun x : ℤˣ × (V → ℤˣ) ↦ fun o : Option V ↦
-    o.elim x.1 fun v ↦ x.1 * x.2 v) ((Fintype.bijective_iff_injective_and_card _).2 ⟨?_, ?_⟩)
-    _ _ fun _ ↦ rfl).symm
-  · rintro ⟨g, σ⟩ ⟨g', σ'⟩ h
-    obtain rfl : g = g' := congrFun h none
-    exact congrArg (Prod.mk g) (funext fun v ↦ mul_left_cancel (congrFun h (some v)))
-  · rw [Fintype.card_prod, Fintype.card_fun, Fintype.card_fun, Fintype.card_option, pow_succ']
+/-- **The coupling of the random-cluster and Ising models**: the mean of a function of the open
+bonds is obtained by drawing the spins from the Ising model and then opening, independently, the
+bonds whose ends agree. -/
+theorem sum_weight_mul_div_eq_integral (F : Finset ι → ℝ) :
+    (∑ A, weight ends P[J] 2 A * F A) / ∑ A, weight ends P[J] 2 A =
+      ∫ σ, (∑ A : Finset ι, (∏ i ∈ A, P[J] i * δ[ends, σ, i]) *
+          (∏ i ∈ Aᶜ, (1 - P[J] i * δ[ends, σ, i])) * F A)
+        ∂Measure.count.tilted fun σ ↦ H[ends, J, σ] := by
+  classical
+  have := Fintype.ofFinite V
+  have hES := sum_weight_mul (α := ℤˣ) ends P[J] F
+  rw [Fintype.card_units_int, Nat.cast_ofNat] at hES
+  rw [hES, sum_ghost _ fun g τ ↦ by simp only [isDiag_map_mul], sum_weight_eq,
+    integral_tilted_count, mul_assoc 2, mul_div_mul_left _ _ two_ne_zero]
+  simp only [prod_bond_factor, mul_assoc (exp _), ← mul_sum]
+  rw [mul_div_mul_left _ _ (exp_pos _).ne']
 
 open scoped Classical in
 /-- **The magnetization is the probability of a connection to the ghost** in the random-cluster
 model with two colours. -/
-theorem integral_spin_tilted_isingEnergy (h : V → ℝ) (J : Sym2 V → ℝ) (x : V) :
-    ∫ σ, (σ x : ℝ) ∂Measure.count.tilted (G.isingEnergy h J) =
-      (∑ A with (SimpleGraph.fromEdgeSet (E[G] '' SetLike.coe A)).Reachable (some x) none,
-          weight E[G] P[G, h, J] 2 A) / ∑ A, weight E[G] P[G, h, J] 2 A := by
-  set c := exp (-(∑ e : G.edgeSet, J e) - ∑ v, h v) with hc
-  have hZ : ∑ A, weight E[G] P[G, h, J] 2 A = 2 * c * ∑ σ, exp (G.isingEnergy h J σ) := by
-    have hES := sum_prod_bond (α := ℤˣ) E[G] P[G, h, J]
-    rw [Fintype.card_units_int, Nat.cast_ofNat] at hES
-    rw [← hES, sum_ghost]
-    simp only [prod_bond_factor, ← hc, ← mul_sum, sum_const, card_univ, Fintype.card_units_int,
-      nsmul_eq_mul, Nat.cast_ofNat, mul_assoc]
-    ring
-  have hN : ∑ A with (SimpleGraph.fromEdgeSet (E[G] '' SetLike.coe A)).Reachable (some x) none,
-      weight E[G] P[G, h, J] 2 A = 2 * c * ∑ σ, (σ x : ℝ) * exp (G.isingEnergy h J σ) := by
-    have hES := sum_two_point_mul_prod_bond (α := ℤˣ) E[G] P[G, h, J] (some x) none
+theorem integral_spin_tilted_bonds (x : V) :
+    ∫ σ, (σ x : ℝ) ∂Measure.count.tilted (fun σ ↦ H[ends, J, σ]) =
+      (∑ A with (SimpleGraph.fromEdgeSet (ends '' SetLike.coe A)).Reachable (some x) none,
+          weight ends P[J] 2 A) / ∑ A, weight ends P[J] 2 A := by
+  classical
+  have := Fintype.ofFinite V
+  have hN : ∑ A with (SimpleGraph.fromEdgeSet (ends '' SetLike.coe A)).Reachable (some x) none,
+      weight ends P[J] 2 A =
+        2 * exp (-∑ i, J i) * ∑ σ : V → ℤˣ, exp (H[ends, J, σ]) * σ x := by
+    have hES := sum_two_point_mul_prod_bond (α := ℤˣ) ends P[J] (some x) none
     rw [Fintype.card_units_int, Nat.cast_ofNat, show (2 : ℝ) - 1 = 1 by norm_num, one_mul] at hES
-    have hterm (g : ℤˣ) (σ : V → ℤˣ) : ((2 : ℝ) * (if g * σ x = g then 1 else 0) - 1) *
-        (c * exp (G.isingEnergy h J σ)) = c * ((σ x : ℝ) * exp (G.isingEnergy h J σ)) := by
-      split_ifs with hg
-      · rw [show σ x = 1 from mul_left_cancel (hg.trans (mul_one g).symm)]
-        push_cast
-        ring
-      · rcases Int.units_eq_one_or (σ x) with hσ | hσ
-        · exact absurd (by rw [hσ, mul_one]) hg
-        rw [hσ]
-        push_cast
-        ring
-    rw [← hES, sum_ghost]
-    trans ∑ _g : ℤˣ, ∑ σ : V → ℤˣ, c * ((σ x : ℝ) * exp (G.isingEnergy h J σ))
-    · refine sum_congr rfl fun g _ ↦ sum_congr rfl fun σ _ ↦ ?_
-      rw [prod_bond_factor]
-      exact hterm g σ
-    rw [sum_const, card_univ, Fintype.card_units_int, nsmul_eq_mul, Nat.cast_ofNat, ← mul_sum,
-      mul_assoc]
-  rw [hN, hZ, mul_div_mul_left _ _ (mul_ne_zero two_ne_zero (exp_pos _).ne'), integral_tilted,
-    integral_fintype .of_finite, integral_fintype .of_finite, sum_div]
-  refine sum_congr rfl fun σ _ ↦ ?_
-  simp only [count_real_singleton, smul_eq_mul]
-  ring
+    rw [← hES, sum_ghost _ fun g τ ↦ by simp only [isDiag_map_mul, mul_right_inj], mul_assoc]
+    refine congrArg _ ((sum_congr rfl fun σ _ ↦ ?_).trans (mul_sum _ _ _).symm)
+    rw [prod_bond_factor]
+    simp only [Option.elim_some, Option.elim_none]
+    have hm : (-1 : ℤˣ) ≠ 1 := by decide
+    rcases Int.units_eq_one_or (σ x) with h | h <;> norm_num [h, hm]
+  rw [hN, sum_weight_eq, integral_tilted_count, mul_div_mul_left _ _
+    (mul_ne_zero two_ne_zero (exp_pos _).ne')]
 
 end RandomCluster

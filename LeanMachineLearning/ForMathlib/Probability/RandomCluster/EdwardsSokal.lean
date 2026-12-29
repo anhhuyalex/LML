@@ -20,6 +20,7 @@ family may contain loops and parallel bonds.
 
 * `RandomCluster.sum_mul_prod_bond`: the Edwards-Sokal expansion of a colouring sum with an
   observable.
+* `RandomCluster.sum_weight_mul`: the Edwards-Sokal coupling for any function of the open bonds.
 * `RandomCluster.sum_prod_bond`: the Potts partition function is the random-cluster partition
   function.
 * `RandomCluster.sum_two_point_mul_prod_bond`: a two-point function of the Potts model is a
@@ -117,6 +118,42 @@ private lemma sum_filter_coloring {M : Type*} [AddCommMonoid M] [Fintype V] [Dec
   rw [sum_subtype (p := fun σ : V → α ↦ ∀ i ∈ A, ((ends i).map σ).IsDiag) _ (by simp) f]
   exact Fintype.sum_equiv (coloringEquiv ends A) _ _ fun σ ↦ congrArg f
     (congrArg Subtype.val ((coloringEquiv ends A).symm_apply_apply σ)).symm
+
+/-- **The Edwards-Sokal coupling**: the random-cluster mean of any function of the open bonds is
+obtained by colouring the vertices with the Potts weight and then opening, independently, the bonds
+whose ends agree. -/
+theorem sum_weight_mul [Fintype V] [DecidableEq V] [Fintype ι] [DecidableEq ι] [Fintype α]
+    [DecidableEq α] (ends : ι → Sym2 V) (p : ι → ℝ) (F : Finset ι → ℝ) :
+    ∑ A, weight ends p (Fintype.card α) A * F A =
+      ∑ σ : V → α, (∏ i, (p i * (if ((ends i).map σ).IsDiag then 1 else 0) + (1 - p i))) *
+        ∑ A : Finset ι, (∏ i ∈ A, p i * (if ((ends i).map σ).IsDiag then 1 else 0)) *
+          (∏ i ∈ Aᶜ, (1 - p i * (if ((ends i).map σ).IsDiag then 1 else 0))) * F A := by
+  classical
+  have hbond (A : Finset ι) (σ : V → α) :
+      (∏ i, (p i * (if ((ends i).map σ).IsDiag then 1 else 0) + (1 - p i))) *
+        ((∏ i ∈ A, p i * (if ((ends i).map σ).IsDiag then 1 else 0)) *
+          ∏ i ∈ Aᶜ, (1 - p i * (if ((ends i).map σ).IsDiag then 1 else 0))) =
+      (∏ i ∈ A, p i) * (∏ i ∈ Aᶜ, (1 - p i)) *
+        if ∀ i ∈ A, ((ends i).map σ).IsDiag then 1 else 0 := by
+    have hopen : ∀ i ∈ A, (p i * (if ((ends i).map σ).IsDiag then 1 else 0) + (1 - p i)) *
+        (p i * (if ((ends i).map σ).IsDiag then 1 else 0)) =
+          p i * (if ((ends i).map σ).IsDiag then 1 else 0) := fun i _ ↦ by
+      split_ifs <;> ring
+    have hclosed : ∀ i ∈ Aᶜ, (p i * (if ((ends i).map σ).IsDiag then 1 else 0) + (1 - p i)) *
+        (1 - p i * (if ((ends i).map σ).IsDiag then 1 else 0)) = 1 - p i := fun i _ ↦ by
+      split_ifs <;> ring
+    rw [← prod_mul_prod_compl A, mul_mul_mul_comm, ← prod_mul_distrib, ← prod_mul_distrib,
+      prod_congr rfl hopen, prod_congr rfl hclosed, prod_mul_distrib, prod_boole, mul_right_comm]
+    congr
+  simp only [mul_sum, ← mul_assoc _ _ (F _)]
+  rw [sum_comm]
+  refine sum_congr rfl fun A _ ↦ ?_
+  have := Fintype.ofFinite Γ[ends, A].ConnectedComponent
+  have hcount : ∑ σ : V → α, (if ∀ i ∈ A, ((ends i).map σ).IsDiag then (1 : ℝ) else 0) =
+      (Fintype.card α : ℝ) ^ Nat.card Γ[ends, A].ConnectedComponent := by
+    rw [← sum_filter, sum_filter_coloring ends A, Nat.card_eq_fintype_card]
+    simp
+  simp only [hbond, ← sum_mul, ← mul_sum, hcount, weight_def]
 
 /-- **The Potts partition function is the random-cluster partition function**. -/
 theorem sum_prod_bond [Fintype V] [DecidableEq V] [Fintype ι] [DecidableEq ι] [Fintype α]

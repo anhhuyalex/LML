@@ -2589,33 +2589,43 @@ $w(A) = \prod_{i \in A} p_i \prod_{i \notin A} (1 - p_i) \, Q^{k(A)}$ (Fortuin a
 
 \begin{theorem}[Magnetization as a connection probability]
   \label{thm:ising_ghost}
-  \lean{RandomCluster.integral_spin_tilted_isingEnergy}
+  \lean{RandomCluster.sum_weight_mul, RandomCluster.sum_weight_mul_div_eq_integral,
+    RandomCluster.integral_spin_tilted_bonds}
   \leanok
   \uses{thm:edwards_sokal}
-  Consider the Ising model on a finite graph with couplings $J_e$ and fields $h_v$. Add a vertex
-  $g$ and a bond from each $v$ to $g$. With $Q = 2$, $p_e = 1 - e^{-2 J_e}$ and
-  $p_{vg} = 1 - e^{-2 h_v}$ one has $\langle \sigma_x \rangle = \phi (x \leftrightarrow g)$.
+  Let the bonds $i$ join points of $V \cup \{g\}$, with couplings $J_i$, and consider the Ising model
+  on $V$ with energy $\sum_i J_i \sigma \sigma'$ over the ends of the bonds, where
+  $\sigma_g = 1$. With $Q = 2$ and $p_i = 1 - e^{-2 J_i}$ one has
+  $\langle \sigma_x \rangle = \phi (x \leftrightarrow g)$. For every function $F$ of the open bonds,
+  $\phi (F)$ is the mean of $F$ when $\sigma$ is drawn from the Ising model and then each bond with
+  equal ends is opened independently with probability $p_i$ (Edwards and Sokal 1988).
 \end{theorem}
 \begin{proof}
   \leanok
-  Write $\tau_g = s$ and $\tau_v = s \sigma_v$ for a spin configuration $\tau$ including the ghost.
-  Each bond factor is $e^{-J} e^{J \tau \tau'}$, and $\tau_x \tau_g = \sigma_x$. Both sums in
-  $\phi (x \leftrightarrow g) = \sum_{A : x \leftrightarrow g} w(A) / \sum_A w(A)$ are then given
-  by Theorem~\ref{thm:edwards_sokal}.
+  Extend the colourings to $g$ and use invariance under a global change of sign. Each bond factor
+  is $1 - p_i + p_i \mathbf 1[\sigma = \sigma'] = e^{-J_i} e^{J_i \sigma \sigma'}$. The identities
+  follow from Theorem~\ref{thm:edwards_sokal} and from
+  \[
+    \prod_{i \in A} p_i \prod_{i \notin A} (1 - p_i) \mathbf 1[\sigma \text{ constant on } A]
+      = \prod_i (1 - p_i + p_i \delta_i) \prod_{i \in A} p_i \delta_i
+        \prod_{i \notin A} (1 - p_i \delta_i) ,
+  \]
+  with $\delta_i = \mathbf 1[\sigma \text{ constant on bond } i]$.
 \end{proof}
 
 \begin{theorem}[The two critical points]
   \label{thm:ising_fk_critical_point}
   \lean{TauCeti.integral_spin_gibbsDistribution_eq_wiredConnectionProb,
+    TauCeti.reachable_wiredVertex_none_iff,
     TauCeti.IsPlusState.tendsto_wiredConnectionProb,
     TauCeti.existsUnique_isIsingGibbs_iff_wiredPercolationDensity_eq_zero,
     TauCeti.isingCriticalBeta_eq_neg_log_one_sub_randomClusterCriticalPoint}
   \leanok
   \uses{thm:ising_ghost}
-  In a box $\Delta$ of $\bbZ^d$ with wired boundary let the bonds inside $\Delta$ be open with
-  weight $p$, and the bond from $v$ to the ghost with weight $1 - (1 - p)^{n_v}$, where $n_v$ counts
-  the bonds leaving $\Delta$ at $v$. Let $\theta(p)$ be the limit over $\Delta$ of
-  $\phi_\Delta (0 \leftrightarrow g)$, with $Q = 2$, and
+  For a finite $\Delta \subseteq \bbZ^d$ take the bonds of $\bbZ^d$ with an end in $\Delta$, open
+  with weight $p$, and identify the ends outside $\Delta$ to one vertex (wired boundary). Let
+  $\theta(p)$ be the limit over $\Delta$ of
+  $\phi_\Delta (0 \leftrightarrow \Delta^c)$, with $Q = 2$, and
   $p_c = \sup \{p \in [0, 1) : \theta(p) = 0\}$. Then $\beta_c = - \frac12 \log (1 - p_c)$ for
   $d \ge 2$.
 \end{theorem}
@@ -2623,7 +2633,7 @@ $w(A) = \prod_{i \in A} p_i \prod_{i \notin A} (1 - p_i) \, Q^{k(A)}$ (Fortuin a
   \leanok
   \begin{align*}
     \theta (1 - e^{-2 \beta}) &= \lim_\Delta \langle \sigma_0 \rangle^+_{\Delta, \beta}
-      && \text{Theorem~\ref{thm:ising_ghost}, the boundary field is $\beta n_v$} \\
+      && \text{Theorem~\ref{thm:ising_ghost}, the plus boundary is the ghost} \\
     &= \langle \sigma_0 \rangle^+_\beta && \text{the plus state is the limit.}
   \end{align*}
   Hence there is one Gibbs measure at $\beta$ if and only if $\theta (1 - e^{-2\beta}) = 0$. The map
