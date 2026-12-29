@@ -26,8 +26,11 @@ covariance.
 * `integral_pi_mul_sub_eq_covariance`: for a measure `G` that is zero or a probability measure and
   square-integrable `a`, `b`, the average over the replicas `τ : J → α` of
   `a (τ x) * (b (τ x) - b (τ y))` is `cov[a, b; G]`.
-* `integral_pi_mul_exp_sum_div_eq_covariance`: the same for the Gibbs measure `μ.tilted E`,
-  written as a ratio of `J`-replica integrals against the base measure. For `a = σ_i`,
+* `integral_pi_sub_mul_sub_eq_covariance`: the average of
+  `(a (τ x) - a (τ y)) * (b (τ x) - b (τ z))` for three distinct replicas is `cov[a, b; G]`.
+* `integral_pi_sub_mul_sub_eq_two_mul_covariance`: with `z = y` it is `2 * cov[a, b; G]`.
+* `integral_pi_mul_exp_sum_div_eq_covariance`: the first formula for the Gibbs measure
+  `μ.tilted E`, written as a ratio of `J`-replica integrals against the base measure. For `a = σ_i`,
   `b = σ_j` this is Talagrand's rewriting `⟨σ_i σ_j⟩ - ⟨σ_i⟩⟨σ_j⟩ = ⟨σ_i¹ (σ_j¹ - σ_j²)⟩`, (6.7).
 * `integral_pi_fin_two_mul_sub_eq_covariance`, `integral_pi_fin_two_mul_exp_sum_div_eq_covariance`:
   the case `J = Fin 2`, `x = 0`, `y = 1` of the two replicas of the book.
@@ -66,6 +69,53 @@ theorem integral_pi_mul_sub_eq_covariance (hxy : x ≠ y) (G : Measure α)
     simp
   · exact hab.comp_fst G
   · exact (ha.integrable one_le_two).mul_prod (hb.integrable one_le_two)
+
+private theorem integrable_pi_mul_sub (G : Measure α) [IsProbabilityMeasure G] {a b : α → ℝ}
+    (ha : MemLp a 2 G) (hb : MemLp b 2 G) (i j k : J) :
+    Integrable (fun τ : J → α => a (τ i) * (b (τ j) - b (τ k))) (Measure.pi fun _ => G) := by
+  have he {f : α → ℝ} (hf : MemLp f 2 G) (i : J) :
+      MemLp (fun τ : J → α => f (τ i)) 2 (Measure.pi fun _ => G) :=
+    hf.comp_measurePreserving (measurePreserving_eval (fun _ => G) i)
+  exact (he ha i).integrable_mul ((he hb j).sub (he hb k))
+
+/-- **Covariance through three distinct replicas.** For a measure `G` that is zero or a
+probability measure, square-integrable `a`, `b` and three distinct copies `x`, `y`, `z`, the
+average of `(a (τ x) - a (τ y)) * (b (τ x) - b (τ z))` is `cov[a, b; G]`. The copies `y` and `z`
+replace the means of `a` and `b`. -/
+theorem integral_pi_sub_mul_sub_eq_covariance {z : J} (hxy : x ≠ y) (hxz : x ≠ z) (hyz : y ≠ z)
+    (G : Measure α) [IsZeroOrProbabilityMeasure G] {a b : α → ℝ} (ha : MemLp a 2 G)
+    (hb : MemLp b 2 G) :
+    ∫ τ : J → α, (a (τ x) - a (τ y)) * (b (τ x) - b (τ z)) ∂(Measure.pi fun _ => G) =
+      cov[a, b; G] := by
+  rcases eq_zero_or_isProbabilityMeasure G with rfl | hG
+  · have : Nonempty J := ⟨x⟩
+    simp [pi_const_zero_eq_zero]
+  have hi := integrable_pi_mul_sub (J := J) G ha hb
+  have e (τ : J → α) : (a (τ x) - a (τ y)) * (b (τ x) - b (τ z)) =
+      a (τ x) * (b (τ x) - b (τ z)) + a (τ y) * (b (τ y) - b (τ x)) -
+        a (τ y) * (b (τ y) - b (τ z)) := by ring
+  simp only [e]
+  rw [integral_sub ((hi _ _ _).fun_add (hi _ _ _)) (hi _ _ _), integral_add (hi _ _ _) (hi _ _ _)]
+  rw [integral_pi_mul_sub_eq_covariance hxz G ha hb,
+    integral_pi_mul_sub_eq_covariance hxy.symm G ha hb,
+    integral_pi_mul_sub_eq_covariance hyz G ha hb, add_sub_cancel_right]
+
+/-- **Twice the covariance through two distinct replicas.** For a measure `G` that is zero or a
+probability measure, square-integrable `a`, `b` and two distinct copies `x`, `y`, the average of
+`(a (τ x) - a (τ y)) * (b (τ x) - b (τ y))` is `2 * cov[a, b; G]`. -/
+theorem integral_pi_sub_mul_sub_eq_two_mul_covariance (hxy : x ≠ y) (G : Measure α)
+    [IsZeroOrProbabilityMeasure G] {a b : α → ℝ} (ha : MemLp a 2 G) (hb : MemLp b 2 G) :
+    ∫ τ : J → α, (a (τ x) - a (τ y)) * (b (τ x) - b (τ y)) ∂(Measure.pi fun _ => G) =
+      2 * cov[a, b; G] := by
+  rcases eq_zero_or_isProbabilityMeasure G with rfl | hG
+  · have : Nonempty J := ⟨x⟩
+    simp [pi_const_zero_eq_zero]
+  have hi := integrable_pi_mul_sub (J := J) G ha hb
+  have e (τ : J → α) : (a (τ x) - a (τ y)) * (b (τ x) - b (τ y)) =
+      a (τ x) * (b (τ x) - b (τ y)) + a (τ y) * (b (τ y) - b (τ x)) := by ring
+  simp only [e]
+  rw [integral_add (hi _ _ _) (hi _ _ _), integral_pi_mul_sub_eq_covariance hxy G ha hb,
+    integral_pi_mul_sub_eq_covariance hxy.symm G ha hb, two_mul]
 
 /-- **The `J`-replica Gibbs ratio is a covariance.** For a σ-finite base measure `μ`, an energy
 `E` and observables `a`, `b` that are square-integrable for the Gibbs measure `μ.tilted E`, the

@@ -4360,6 +4360,59 @@ and $p^\mu_N(f)\to\mathscr P_f(\alpha)$ in probability. In particular this holds
 Take $g\in C_c^\infty(\mathbb R)$ with $|g|\le K$ and $\mathbb E|f(G)-g(G)|\le\delta$, where $K$ is a bound of $|f|$. By Theorem~\ref{thm:pp:field-clt}(2), applied to $|f-g|$, the mean of $|f-g|$ at the field is at most $2\delta$ for the law $\mu$ if $N$ is large. Theorem~\ref{thm:pp:free-energy-l1}(2) bounds the change of the free energies per spin when $f$ is replaced by $g$ by $3e^{2K}\delta M_N/N$ in total, and Theorem~\ref{thm:pp:field-clt}(1) compares the two laws for $g$. The limit for Gaussian patterns is Theorem~\ref{thm:pp:limit}. Replacing one pattern changes the free energy by a bounded amount, so the variance of $p^\mu_N(f)$ is at most $K^2M_N/N^2\to0$.
 \end{proof}
 
+\begin{lemma}[Truncation of the activation for any law of the patterns]\label{lem:pp:truncation-any-law}
+  \lean{MeasureTheory.abs_log_integral_exp_truncation_sub_le,
+        SpinGlasses.integrable_and_integral_abs_perceptronFreeEnergy_truncation_sub_le,
+        SpinGlasses.abs_perceptronParisiValue_truncation_sub_le}
+  \leanok
+  \uses{thm:pp:limit-integrable}
+\litsource{No source found for this statement; OpenAI 2026, Section~8, truncates the activation for Gaussian patterns}
+Let $p>1$, $J\ge0$ and $K=2J/(p-1)$. For a function $f$ let $f_J=\min(\max(f,-J),K)$.
+\begin{enumerate}
+\item If $\mu$ is a probability measure and $e^{p|f|}$ is $\mu$-integrable, then
+\[
+ \Big|\log\int e^{f_J}\,d\mu-\log\int e^f\,d\mu\Big|\le2e^{-J}\int e^{p|f|}\,d\mu .
+\]
+\item Let the $m$ patterns be independent with any law $\nu$ on $\mathbb R^N$, and let $\mathbb E\,e^{p|f(N^{-1/2}\sigma\cdot x)|}\le C$ for every configuration $\sigma$. Then the free energy with the activation $f$ is integrable, and its mean distance to the free energy with the activation $f_J$ is at most $2mCe^{-J}$.
+\item If $\alpha\ge0$ and $e^{p|f(G)|}$ is integrable, then $|\mathscr P_{f_J}(\alpha)-\mathscr P_f(\alpha)|\le2\alpha e^{-J}\,\mathbb E\,e^{p|f(G)|}$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+For (1), the lower truncation changes the logarithm by at most the mean of $(-J-f)^+\le e^{-J}e^{p|f|}$, by Jensen's inequality. After it the function is at least $-J$, so the upper truncation changes the logarithm by at most $e^J$ times the mean of $e^f\mathbf 1_{\{f>K\}}$. This function is at most $e^{-2J}e^{p|f|}$, because $(p-1)K=2J$. For (2), replace the activation for one pattern after the other. For given values of the other patterns, the change is a difference as in (1), where $\mu$ is a probability measure on the configurations. The mean over the new pattern is taken inside the integral over the configurations, so their number does not enter. Part (3) is the limit of (2) for Gaussian patterns, by Theorem~\ref{thm:pp:limit-integrable}.
+\end{proof}
+
+\begin{theorem}[General patterns and unbounded activations]\label{thm:pp:pattern-universality-unbounded}
+  \lean{SpinGlasses.integrable_and_integral_le_of_frequently_integral_comp_patternField_le,
+        SpinGlasses.tendsto_integral_abs_perceptronFreeEnergy_sub_of_integral_exp_le,
+        SpinGlasses.tendsto_integral_perceptronFreeEnergy_of_integral_exp_le}
+  \leanok
+  \uses{thm:pp:pattern-universality, lem:pp:truncation-any-law, thm:pp:field-clt}
+\litsource{No source found for this statement; it extends OpenAI 2026, Theorem~8.5, which is for bounded activations and random signs}
+The entries of the patterns are independent with the law $\mu$, with mean $0$, variance $1$ and a finite third moment. Let $f$ be measurable, and continuous at almost every point for the law of $G$. For one $p>1$ and one $C$, let $\mathbb E\,e^{p|f(N^{-1/2}\sigma\cdot x)|}\le C$ for all large $N$ and all configurations $\sigma$. If $M_N/N\to\alpha$ with $\alpha\ge0$, then $p_N^\mu(f)\to\mathscr P_f(\alpha)$ in $L^1$ and in mean.
+\end{theorem}
+\begin{proof}
+  \leanok
+By Theorem~\ref{thm:pp:field-clt}(2), applied to the bounded functions $\min(e^{p|f|},n)$, and monotone convergence, $\mathbb E\,e^{p|f(G)|}\le C$. By Lemma~\ref{lem:pp:truncation-any-law}, the truncation at the level $J$ changes the free energy per spin in mean by at most $2Ce^{-J}M_N/N$, and the variational value by at most $2\alpha Ce^{-J}$. For fixed $J$, Theorem~\ref{thm:pp:pattern-universality} applies to the bounded function $f_J$. Let $N\to\infty$ and then $J\to\infty$.
+\end{proof}
+
+\begin{theorem}[Patterns with an exponential moment]\label{thm:pp:pattern-exponential-moment}
+  \lean{ProbabilityTheory.HasSubexponentialMGF.integral_exp_mul_abs_le,
+        ProbabilityTheory.HasSubexponentialMGF.fun_sum_mul_of_iIndepFun,
+        SpinGlasses.exists_eventually_forall_integral_exp_mul_abs_patternField_le,
+        SpinGlasses.exists_eventually_forall_integral_exp_mul_abs_comp_patternField_le,
+        SpinGlasses.tendsto_integral_abs_perceptronFreeEnergy_sub_of_exp_moment,
+        SpinGlasses.tendsto_integral_perceptronFreeEnergy_of_exp_moment}
+  \leanok
+  \uses{thm:pp:pattern-universality-unbounded}
+\litsource{No source found for this statement; the bound for weighted sums is the first step in Bernstein's inequality}
+Let the entries of the patterns have mean $0$, variance $1$ and $\mathbb E\,e^{\theta|x|}<\infty$ for one $\theta>0$. Let $f$ be measurable with $|f(y)|\le L(1+|y|)$, and continuous at almost every point for the law of $G$. If $M_N/N\to\alpha$ with $\alpha\ge0$, then $p_N^\mu(f)\to\mathscr P_f(\alpha)$ in $L^1$ and in mean.
+\end{theorem}
+\begin{proof}
+  \leanok
+There are $V$ and $b$ with $\mathbb E\,e^{tx}\le e^{Vt^2/2}$ for $|t|\le1/b$. In the field $N^{-1/2}\sum_i\sigma_ix_i$ every weight has the size $N^{-1/2}$, so the same bound holds for the field for $|t|\le\sqrt N/b$, with the same $V$. Hence $\mathbb E\,e^{t|N^{-1/2}\sigma\cdot x|}\le2e^{Vt^2/2}$ for each fixed $t\ge0$ and all large $N$. With $t=2L$ this gives the condition of Theorem~\ref{thm:pp:pattern-universality-unbounded} for $p=2$.
+\end{proof}
+
 \begin{lemma}[Random signs and the indicator function of $\mathbb Q$]\label{lem:pp:signs-rational}
   \lean{SpinGlasses.perceptronFreeEnergy_eq_mul_of_forall_eq,
         SpinGlasses.exists_patternField_eq_int_mul,
@@ -7674,7 +7727,8 @@ Consider $N$ visible units $\sigma_i=\pm1$, $M\approx\alpha N$ hidden units $h_a
 \begin{theorem}[The sharp condition for $\log\cosh(\beta x)$]\label{thm:pp:log-cosh-minimizer}
   \lean{SpinGlasses.exists_const_minimizer_log_cosh_add,
         SpinGlasses.perceptronParisiValue_log_cosh,
-        SpinGlasses.exists_const_minimizer_log_cosh_iff}
+        SpinGlasses.exists_const_minimizer_log_cosh_iff,
+        SpinGlasses.perceptronParisiValue_log_cosh_eq_iff}
   \leanok
   \uses{thm:pp:bounded-unit-minimizer, thm:pp:curvature-minimizer, thm:pp:even-instability}
 \litsource{No source found for the perceptron}
@@ -7736,12 +7790,14 @@ For (3), $U''\ge0$ on $[0,\infty)$ since $U'$ increases there, and $U''(x)\le U'
 \end{proof}
 
 \begin{theorem}[The exact condition for symmetric hidden units]\label{thm:pp:symmetric-unit-minimizer}
-  \lean{ProbabilityTheory.integral_exp_cgf_comp_add_mul_gaussianReal,
+  \lean{ProbabilityTheory.integral_exp_cgf_add_mul_gaussianReal,
+        ProbabilityTheory.integrable_exp_mul_add_mul_sq_of_mem_Icc,
         ProbabilityTheory.deriv_deriv_log_integral_exp_cgf_gaussianReal,
         ProbabilityTheory.monotone_integral_tilted_mul_self,
         SpinGlasses.abs_deriv_deriv_parisiRecursion_cgf_le,
         SpinGlasses.exists_const_minimizer_cgf_iff_of_antitoneOn,
         SpinGlasses.perceptronParisiValue_cgf_of_antitoneOn,
+        SpinGlasses.perceptronParisiValue_cgf_eq_iff_of_antitoneOn,
         SpinGlasses.IsMonotonePath.ae_eq_zero_cgf_of_antitoneOn}
   \leanok
   \uses{thm:pp:even-curvature, thm:pp:curvature-minimizer, thm:pp:bounded-unit-minimizer, thm:pp:even-instability}
@@ -7752,13 +7808,13 @@ Let $X$ be a bounded symmetric random variable with the cumulant generating func
 \]
 \begin{enumerate}
 \item A constant path attains the infimum for $f$ if and only if $\alpha\beta^4m^2\le1$.
-\item If $\alpha\beta^4m^2\le1$, then $\mathscr P_f(\alpha)=\alpha\log\mathbb E\,e^{\beta^2X^2/2}$.
+\item $\mathscr P_f(\alpha)=\alpha\log\mathbb E\,e^{\beta^2X^2/2}$ if and only if $\alpha\beta^4m^2\le1$.
 \item If $\alpha\beta^4m^2<1$, then the constant path $0$ is the only minimizer up to a null set.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-The mean over $G$ gives $\mathbb E\,e^{f(x+\sqrt vG)}=\mathbb E\,e^{\beta xX+\beta^2vX^2/2}$. So $F_v(x)$ is a constant plus the cumulant generating function, at $\beta x$, of $X$ under the law with density proportional to $e^{\beta^2vX^2/2}$. This law is symmetric, so $F_v''(0)=\beta^2m(v)$, where $m(v)$ is the mean of $X^2$ under this law. The derivative of $m(v)$ is $\beta^2/2$ times a variance, so $m(v)\le m(1)=m$ for $v\le1$. The function $f$ is even and $f''(x)=\beta^2K''(\beta x)$ decreases on $[0,\infty)$. By Theorem~\ref{thm:pp:even-curvature} every function of the recursions with a total variance of at most $1$ satisfies $|U''|\le\beta^2m$. Theorem~\ref{thm:pp:curvature-minimizer} gives (2), (3) and one direction of (1). If $\alpha(\beta^2m)^2>1$, then no constant path is a minimizer, by Theorem~\ref{thm:pp:even-instability}.
+The mean over $G$ gives $\mathbb E\,e^{f(x+\sqrt vG)}=\mathbb E\,e^{\beta xX+\beta^2vX^2/2}$. So $F_v(x)$ is a constant plus the cumulant generating function, at $\beta x$, of $X$ under the law with density proportional to $e^{\beta^2vX^2/2}$. This law is symmetric, so $F_v''(0)=\beta^2m(v)$, where $m(v)$ is the mean of $X^2$ under this law. The derivative of $m(v)$ is $\beta^2/2$ times a variance, so $m(v)\le m(1)=m$ for $v\le1$. The function $f$ is even and $f''(x)=\beta^2K''(\beta x)$ decreases on $[0,\infty)$. By Theorem~\ref{thm:pp:even-curvature} every function of the recursions with a total variance of at most $1$ satisfies $|U''|\le\beta^2m$. Theorem~\ref{thm:pp:curvature-minimizer} gives (2), (3) and one direction of (1). If $\alpha(\beta^2m)^2>1$, then no constant path is a minimizer, by Theorem~\ref{thm:pp:even-instability}. The value of the functional at the path $0$ is $\alpha\log\mathbb E\,e^{\beta^2X^2/2}$, so in this case $\mathscr P_f(\alpha)$ is a different number.
 \end{proof}
 
 \begin{theorem}[Hidden units with the values $-1$, $0$, $1$]\label{thm:pp:three-valued-unit}
@@ -7860,6 +7916,141 @@ By Lemma~\ref{lem:pp:variance-antitone-laws}(4), Theorem~\ref{thm:pp:symmetric-u
 \begin{remark}[The hypothesis on $K''$]\label{rem:pp:symmetric-unit-class}
 The hypothesis cannot be dropped. The activation of Theorem~\ref{thm:pp:almeida-thouless-counterexample} is of the form $\log(p+q\cosh(\beta x))$ with $q$ small, and there no constant path is a minimizer although $\alpha\beta^4m^2$ is small. A numerical test indicates that the hypothesis is not necessary for every $\beta$; this is not proved. For random signs $X=\pm1$ we have $m=1$, and the condition is $\alpha\beta^4\le1$, as in Theorem~\ref{thm:pp:log-cosh-minimizer}.
 \end{remark}
+
+\begin{definition}[The free energy of a restricted Boltzmann machine]\label{def:pp:rbm-free-energy}
+  \lean{SpinGlasses.bipartiteFreeEnergy}
+  \leanok
+\litsource{Barra, Genovese and Guerra 2011, arXiv:1012.1261, equations~(45)--(47), for two layers of signs}
+Let $\nu_1,\dots,\nu_N$ and $\mu_1,\dots,\mu_M$ be measures on $\mathbb R$, and let $g=(g_{ai})$ be a real matrix with $M$ rows and $N$ columns. The visible units are $s\in\mathbb R^N$ and the hidden units are $t\in\mathbb R^M$. The free energy is
+\[
+ F_{\nu,\mu}(g)=\log\int\!\!\int\exp\Bigl(\sum_{a,i}g_{ai}s_it_a\Bigr)\,d(\nu_1\otimes\dots\otimes\nu_N)(s)\,d(\mu_1\otimes\dots\otimes\mu_M)(t).
+\]
+If all $\nu_i$ are equal to $\nu$ and all $\mu_a$ are equal to $\mu$, we also write $\nu$ and $\mu$ as indices.
+The source sums over the signs and has the couplings $b\sqrt{2/(N+M)}\,\xi_{ai}$ with $\mathbb E\xi_{ai}^2=1$. Here the signs have probability $\frac12$, which subtracts $(N+M)\log2$. A bias $b_a$ of the hidden unit $a$ is the density $e^{b_at}$ of the measure $\mu_a$, and similarly for the visible units.
+\end{definition}
+
+\begin{lemma}[The hidden units can be integrated out]\label{lem:pp:rbm-perceptron}
+  \lean{SpinGlasses.bipartiteFreeEnergy_transpose,
+        SpinGlasses.bipartiteFreeEnergy_eq_log_integral_cgf,
+        SpinGlasses.bipartiteFreeEnergy_rademacherMeasure}
+  \leanok
+  \uses{def:pp:rbm-free-energy}
+\litsource{The computation is standard; compare Barra, Genovese, Sollich and Tantari 2017, arXiv:1702.05882}
+Let $\nu=(\nu_i)$ and $\mu=(\mu_a)$ be the laws of the units, and let $K_a(y)=\log\int e^{yt}\,d\mu_a(t)$.
+\begin{enumerate}
+\item If all laws are $\sigma$-finite, then $F_{\mu,\nu}(g^{\mathsf T})=F_{\nu,\mu}(g)$.
+\item Let all $\mu_a\ne0$ be $\sigma$-finite, and for $\bigotimes_i\nu_i$-almost every $s$ let $e^{(gs)_at}$ be $\mu_a$-integrable for all $a$. Then $F_{\nu,\mu}(g)=\log\int\exp\bigl(\sum_aK_a((gs)_a)\bigr)\,d\bigl(\bigotimes_i\nu_i\bigr)(s)$.
+\item Let all $\nu_i$ be the law of a uniform sign, and let all $\mu_a$ be equal to one $\sigma$-finite measure $\mu\ne0$ with $K_a=K$. Let $g=\beta N^{-1/2}x$ for a matrix $x$ with the rows $x_a$, and let $e^{\beta yt}$ be $\mu$-integrable for all real $y$. Then $F_{\nu,\mu}(g)$ is the free energy of the Ising perceptron with the patterns $x_a$ and the activation $y\mapsto K(\beta y)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+For (1), exchange the two factors of the product measure and use $t\cdot gs=s\cdot g^{\mathsf T}t$. For (2), Tonelli's theorem for the nonnegative integrand gives an integral over $s$ of $\int\prod_ae^{(gs)_at_a}\,d\bigl(\bigotimes_a\mu_a\bigr)(t)=\prod_ae^{K_a((gs)_a)}$. No finiteness of the integral over $s$ is needed. Part (3) is (2) for the uniform law on $\{-1,1\}^N$, because $(gs)_a=\beta N^{-1/2}s\cdot x_a$.
+\end{proof}
+
+\begin{lemma}[The activation at a Gaussian point]\label{lem:pp:cgf-gaussian-point}
+  \lean{ProbabilityTheory.integrable_exp_add_mul_mul_of_sq,
+        ProbabilityTheory.integrable_exp_cgf_add_mul_gaussianReal,
+        ProbabilityTheory.measurable_cgf,
+        ProbabilityTheory.integrable_cgf_add_mul_gaussianReal}
+  \leanok
+\litsource{No source found for this form}
+Let $\mu\ne0$ be $s$-finite, let $X$ be an almost everywhere measurable real function with the cumulant generating function $K$, let $x,s\in\mathbb R$, and let $e^{xX+s^2X^2/2}$ be integrable. Then $e^{(x+sy)X}$ is integrable for every real $y$. The function $K$ is measurable, and $e^{K(x+sG)}$ and $K(x+sG)$ are integrable for a standard Gaussian variable $G$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The first claim follows from $syX\le s^2X^2/2+y^2/2$. For fixed $X$ the mean of $e^{(x+sG)X}$ is $e^{xX+s^2X^2/2}$, so $e^{K(x+sG)}$ is integrable by Fubini's theorem. For $K$ itself, $K\le e^K$ is an upper bound. Since $K$ is convex, $K(x+sy)\ge2K(x)-K(x-sy)\ge2K(x)-e^{K(x-sy)}$, which is an integrable lower bound.
+\end{proof}
+
+\begin{theorem}[The Parisi formula for random restricted Boltzmann machines]\label{thm:pp:rbm-parisi}
+  \lean{SpinGlasses.tendsto_integral_bipartiteFreeEnergy,
+        SpinGlasses.tendsto_integral_abs_bipartiteFreeEnergy_sub}
+  \leanok
+  \uses{lem:pp:rbm-perceptron, lem:pp:cgf-gaussian-point, thm:pp:limit-integrable}
+\litsource{No source found for this statement; it combines Lemma~\ref{lem:pp:rbm-perceptron} with the theorem for the perceptron, OpenAI 2026, Theorem 8.3}
+Let $\mu\ne0$ be a measure on $\mathbb R$ such that $e^{\beta^2t^2/2}$ is $\mu$-integrable. Let $M_N/N\to\alpha$ with $\alpha\ge0$. Take $N$ uniform signs as visible units, $M_N$ hidden units with the law $\mu$, and the couplings $\beta N^{-1/2}x_{ai}$ with independent standard Gaussian numbers $x_{ai}$. Then the free energy divided by $N$ converges in $L^1$, and in mean, to $\mathscr P_f(\alpha)$ for the activation $f(y)=\log\int e^{\beta yt}\,d\mu(t)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The condition on $\mu$ implies that $\mu$ is finite. By Lemma~\ref{lem:pp:rbm-perceptron}(3) the free energy is that of the perceptron with the activation $f$, and by Lemma~\ref{lem:pp:cgf-gaussian-point} $f(G)$ and $e^{f(G)}$ are integrable. So Theorem~\ref{thm:pp:limit-integrable} applies.
+\end{proof}
+
+The condition on $\mu$ holds for bounded hidden units and every $\beta$. For standard Gaussian hidden units it is $\beta^2<1$.
+
+\begin{theorem}[When a random restricted Boltzmann machine has the annealed free energy]\label{thm:pp:rbm-annealed}
+  \lean{SpinGlasses.exists_const_tendsto_integral_bipartiteFreeEnergy,
+        SpinGlasses.tendsto_integral_bipartiteFreeEnergy_annealed_iff,
+        SpinGlasses.tendsto_integral_bipartiteFreeEnergy_rademacherMeasure_iff}
+  \leanok
+  \uses{thm:pp:rbm-parisi, thm:pp:bounded-unit-minimizer, thm:pp:symmetric-unit-minimizer, thm:pp:log-cosh-minimizer}
+\litsource{Barra, Genovese and Guerra 2011, arXiv:1012.1261, Theorem 3, for the annealed value of two layers of signs inside the region; (2) is the replica prediction in Barra, Genovese, Sollich and Tantari 2017, arXiv:1702.05882, equations~(2.3)--(2.5); no source found for (1)}
+In the setting of Theorem~\ref{thm:pp:rbm-parisi}, let $\mu\ne0$ be finite with bounded support.
+\begin{enumerate}
+\item If $\mu$ is a measure on an interval of length $2\ell$ and $\alpha\beta^4\ell^4\le1$, then the limit of the mean free energy per visible unit is the value of the variational functional at a constant path.
+\item Let $\mu$ be symmetric, and let the second derivative of $K(y)=\log\int e^{yt}\,d\mu(t)$ decrease on $[0,\infty)$. Let $m$ be the mean of $t^2$ for the density proportional to $e^{\beta^2t^2/2}$ with respect to $\mu$. Then the limit is the annealed value $\alpha\log\int e^{\beta^2t^2/2}\,d\mu(t)$ if and only if $\alpha\beta^4m^2\le1$.
+\item If the hidden units are uniform signs, the limit is $\alpha\beta^2/2$ if and only if $\alpha\beta^4\le1$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+The limit is $\mathscr P_f(\alpha)$ by Theorem~\ref{thm:pp:rbm-parisi}. Part (1) is Theorem~\ref{thm:pp:bounded-unit-minimizer}, part (2) is Theorem~\ref{thm:pp:symmetric-unit-minimizer}, and part (3) is Theorem~\ref{thm:pp:log-cosh-minimizer} together with the value $\alpha\beta^2/2$ of the functional at the path $0$.
+\end{proof}
+
+\begin{remark}[The region in the source]\label{rem:pp:rbm-region}
+In the source the first layer has the fraction $a$ of all units, and the couplings are $b\sqrt{2/(N_1+N_2)}\,\xi_{ai}$. This is $\alpha=(1-a)/a$ and $\beta^2=2ab^2$, so $\alpha\beta^4=4a(1-a)b^4$. The condition $\alpha\beta^4\le1$ is $2b^2\sqrt{a(1-a)}\le1$, the region of Theorem 3 of the source. The source proves that the free energy is annealed in this region. Theorem~\ref{thm:pp:rbm-annealed}(3) shows also that it is not annealed outside.
+\end{remark}
+
+\begin{theorem}[Restricted Boltzmann machines with couplings of a general law]\label{thm:pp:rbm-general-couplings}
+  \lean{ProbabilityTheory.lipschitzWith_cgf_of_ae_abs_le,
+        SpinGlasses.tendsto_integral_abs_bipartiteFreeEnergy_sub_of_exp_moment,
+        SpinGlasses.tendsto_integral_bipartiteFreeEnergy_of_exp_moment,
+        SpinGlasses.tendsto_integral_bipartiteFreeEnergy_iff_gaussian,
+        SpinGlasses.tendsto_integral_bipartiteFreeEnergy_rademacherMeasure_iff_of_exp_moment}
+  \leanok
+  \uses{lem:pp:rbm-perceptron, thm:pp:pattern-exponential-moment, thm:pp:rbm-annealed}
+\litsource{No source found for this statement; Barra, Genovese and Guerra 2011, arXiv:1012.1261, treat Gaussian couplings}
+Let $\mu\ne0$ be a finite measure on a bounded interval. Let the couplings be $\beta N^{-1/2}x_{ai}$, where the $x_{ai}$ are independent with a common law with mean $0$, variance $1$ and $\mathbb E\,e^{\theta|x|}<\infty$ for one $\theta>0$. Let $M_N/N\to\alpha$ with $\alpha\ge0$. Then the free energy per visible unit converges in $L^1$ and in mean to the same limit $\mathscr P_f(\alpha)$ as for Gaussian couplings in Theorem~\ref{thm:pp:rbm-parisi}. In particular, for two layers of uniform signs the limit is $\alpha\beta^2/2$ if and only if $\alpha\beta^4\le1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+If $|t|\le B$ for $\mu$-almost every $t$, then the derivative of $K(y)=\log\int e^{yt}\,d\mu(t)$ is a mean of $t$ and is at most $B$ in absolute value. So $f(y)=K(\beta y)$ is Lipschitz, hence continuous and of linear growth. By Lemma~\ref{lem:pp:rbm-perceptron}(3) and Theorem~\ref{thm:pp:pattern-exponential-moment} the free energy converges to $\mathscr P_f(\alpha)$. The last claim is Theorem~\ref{thm:pp:rbm-annealed}(3).
+\end{proof}
+
+\begin{lemma}[Inverse temperatures that depend on $N$]\label{lem:pp:moving-temperature}
+  \lean{ConvexOn.tendsto_comp,
+        SpinGlasses.convexOn_perceptronFreeEnergy_comp_mul,
+        SpinGlasses.tendsto_integral_perceptronFreeEnergy_comp_mul}
+  \leanok
+  \uses{thm:pp:limit}
+\litsource{No source found for this statement; the convexity argument is standard}
+\begin{enumerate}
+\item Let $F_i$ be convex on an open set $D\subseteq\mathbb R$ with $F_i\to F$ pointwise on $D$, and let $u_i\to x\in D$. Then $F_i(u_i)\to F(x)$.
+\item Let $f$ be convex with $|f(y)|\le C(1+|y|)$, let $M_N/N\to\alpha$ with $\alpha\ge0$, and let $\beta_N\to\beta$. Then the mean free energy per spin of the Ising perceptron with $M_N$ Gaussian patterns and the activation $y\mapsto f(\beta_Ny)$ converges to $\mathscr P_{f(\beta\,\cdot)}(\alpha)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+For (1), the limit $F$ is convex on $D$, hence continuous, and pointwise convergence of convex functions to a continuous function is uniform on compact intervals. For (2), the free energy is nondecreasing and convex in the activation, and $f(ty)$ is convex in $t$. So the mean free energy is a convex function of $t$. By Theorem~\ref{thm:pp:limit} it converges for every fixed $t$, and (1) applies.
+\end{proof}
+
+\begin{theorem}[The symmetry between the layers]\label{thm:pp:layer-symmetry}
+  \lean{SpinGlasses.perceptronFreeEnergy_log_cosh_transpose,
+        SpinGlasses.perceptronParisiValue_log_cosh_eq_mul_inv}
+  \leanok
+  \uses{lem:pp:rbm-perceptron, lem:pp:moving-temperature, thm:pp:limit}
+\litsource{No source found for the identity of the variational values; Barra, Genovese and Guerra 2011, arXiv:1012.1261, Section 3.1, remark the symmetry of the high temperature region}
+Let $\mathscr P(\alpha,\beta)$ be the variational value of the Ising perceptron for the activation $\log\cosh(\beta y)$.
+\begin{enumerate}
+\item For a real matrix $x$ with $M$ rows and $N$ columns, the free energy of $N$ spins with the patterns given by the rows of $x$ at $\beta$ is the free energy of $M$ spins with the patterns given by the columns of $x$ at $\beta\sqrt{M/N}$.
+\item For $\alpha>0$ and $\beta\in\mathbb R$, $\mathscr P(\alpha,\beta)=\alpha\,\mathscr P(1/\alpha,\beta\sqrt\alpha)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Part (1) is Lemma~\ref{lem:pp:rbm-perceptron}(1) and (3) for two layers of signs, because $\beta\sqrt{M/N}\,M^{-1/2}=\beta N^{-1/2}$. For (2), let first $\alpha\ge1$, $M_N=\lceil\alpha N\rceil$ and $N'_m=\lfloor m/\alpha\rfloor$. Then $N\le M_N/\alpha<N+1/\alpha\le N+1$, so $N'_{M_N}=N$. The transposed Gaussian matrix has the same law. By (1), the mean free energy of $N$ spins with $M_N$ patterns at $\beta$, divided by $N$, is $M_N/N$ times that of $M_N$ spins with $N'_{M_N}$ patterns at $\beta\sqrt{M_N/N}$, divided by $M_N$. The left side converges to $\mathscr P(\alpha,\beta)$, and by Lemma~\ref{lem:pp:moving-temperature} the right side converges to $\alpha\mathscr P(1/\alpha,\beta\sqrt\alpha)$. For $\alpha<1$, apply this to $1/\alpha$ and $\beta\sqrt\alpha$.
+\end{proof}
+
+The condition $\alpha\beta^4\le1$ is invariant under this symmetry, since $\alpha^{-1}(\beta\sqrt\alpha)^4=\alpha\beta^4$.
 
 \begin{theorem}[The overlap for even activations]\label{thm:pp:even-overlap-curvature}
   \lean{SpinGlasses.exists_sizes_forall_tendsto_integral_sq_overlap_of_even_of_curvature}
@@ -8300,14 +8491,88 @@ Let $0<\rho<1$ and $f(x)=\log\big(1-\rho+\rho e^{-\beta^2/2}\cosh(\beta x)\big)$
 Let $\beta^2=8\log(8/\sqrt\rho)$. The last term is $\rho/4$, so $\mathscr P_f(\alpha)\le\log2-\frac{\alpha\rho}2$. For $\alpha_0=2/\rho$ this is $\log2-1<0=\mathcal P_{\alpha_0}(0)$, while $\alpha_0F''(0)^2=2\rho\beta^4=128\,\rho\log^2(8/\sqrt\rho)\to0$ as $\rho\to0$. Theorem~\ref{thm:pp:first-constant-tie} gives $\alpha\le\alpha_0$, and $\mathrm{AT}=\alpha F''(0)^2\le\alpha_0F''(0)^2$.
 \end{proof}
 
-\begin{remark}[What the counterexample shows]\label{rem:pp:almeida-thouless-scope}
+\begin{lemma}[Second moments for a weak activation]\label{lem:pp:weak-activation}
+  \lean{MeasureTheory.integral_div_sq_tilted_log_mem_Icc,
+        MeasureTheory.integral_integral_div_sq_tilted_log_mem_Icc,
+        SpinGlasses.oneJumpSecondMoment_eq_integral_tilted,
+        SpinGlasses.oneJumpSecondMoment_log_one_add_mul_mem_Icc}
+  \leanok
+  \uses{def:pp:one-jump-second-moment}
+\litsource{No source found; auxiliary for Theorem~\ref{thm:pp:unique-solution-counterexample}}
+Let $\varphi$ be measurable with $|\varepsilon\varphi|\le\kappa<1$, let $f=\log(1+\varepsilon\varphi)$ and $0\le c\le t\le1$. Let $\Phi_t(x)=\mathbb E\,\varphi(x+\sqrt{1-t}\,G)$ be differentiable with a bounded derivative. Let $g_c(t)$ be the second moment of the first derivative at the overlap $t$ for the path that jumps from $c$. Then
+\[
+ \frac{\varepsilon^2\,\mathbb E\,\Phi_t'(\sqrt t\,Z)^2}{(1+\kappa)^2}\le g_c(t)\le\frac{\varepsilon^2\,\mathbb E\,\Phi_t'(\sqrt t\,Z)^2}{(1-\kappa)^2}.
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+The mean over the last level is $\mathbb E\,e^{f(x+\sqrt{1-t}G)}=w(x)$ with $w=1+\varepsilon\Phi_t$, and $w$ has values in $[1-\kappa,1+\kappa]$. So $g_c(t)$ is the mean of $(\varepsilon\Phi_t'/w)^2$ for a Gaussian measure tilted by $w$, that is, the mean of $\varepsilon^2\Phi_t'^2/w$ divided by the mean of $w$. Both $w$ and its mean are in $[1-\kappa,1+\kappa]$.
+\end{proof}
+
+\begin{lemma}[An upper bound for the overlap of a spin in a Gaussian field]\label{lem:pp:tanh-second-moment-quartic}
+  \lean{Real.two_mul_cosh_le,
+        Real.tanh_sq_mul_three_add_le,
+        ProbabilityTheory.integral_tanh_sq_sqrt_le_quartic,
+        ProbabilityTheory.integral_tanh_sq_sqrt_lt_of_le}
+  \leanok
+\litsource{No source found; auxiliary for Theorem~\ref{thm:pp:unique-solution-counterexample}}
+\begin{enumerate}
+\item $(3+2x^2)\tanh^2x\le3x^2$ for all real $x$.
+\item If $q>0$ and $0\le r\le q+\frac54q^2$, then $\mathbb E\tanh^2(\sqrt r\,Z)<q$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+For $y=2|x|$, (1) is $12(\cosh y-1)\le y^2(\cosh y+5)$, which follows from an inequality for the derivatives. For (2), the mean increases with $r$, so let $r=q+\frac54q^2$. Put $u=r/(1+\frac32r)$. By (1), $\tanh^2(\sqrt r\,Z)\le rZ^2/(1+\frac23rZ^2)$. An expansion of the right side at the value $1+\frac32r$ of the denominator and the Gaussian moments give $\mathbb E\tanh^2(\sqrt r\,Z)\le u-\frac12u^2+\frac{35}{12}u^3+\frac{31}{32}u^4$, a rational function of $q$ that is smaller than $q$.
+\end{proof}
+
+\begin{theorem}[The Almeida--Thouless condition at every solution is not sufficient]\label{thm:pp:unique-solution-counterexample}
+  \lean{SpinGlasses.sub_sq_le_fieldSecondMoment_zero,
+        SpinGlasses.lt_integral_fieldSecondMoment_zero,
+        ProbabilityTheory.integral_cos_and_integral_sin_add_mul_gaussianReal,
+        ProbabilityTheory.integral_cos_mul_cos_and_sin_mul_sin_and_sin_mul_cos_gaussianReal,
+        ProbabilityTheory.integral_sq_sin_add_cos_add_cos_gaussianReal,
+        SpinGlasses.eq_zero_and_eq_zero_of_forall_mul_oneJumpSecondMoment_le,
+        SpinGlasses.perceptronParisiValue_lt_const_of_forall_le,
+        SpinGlasses.exists_almeidaThouless_lt_one_and_unique_and_lt_const}
+  \leanok
+  \uses{lem:pp:weak-activation, lem:pp:tanh-second-moment-quartic, thm:pp:constant-criterion-necessary}
+\litsource{No source found; the question is from the plan of this project}
+There are a smooth bounded $f$ with a bounded derivative and $\alpha>0$ with the following properties. The replica-symmetric equations
+\[
+ q=\mathbb E\tanh^2(\sqrt r\,Z),\qquad r=\alpha\,\mathbb E\,F_q'(\sqrt q\,Z)^2\quad\text{(tilted mean)},\qquad r\ge0,
+\]
+have the unique solution $(q,r)=(0,0)$. The number $\mathrm{AT}$ of this solution is smaller than $1$. No constant path attains the infimum in the variational formula.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Two sufficient conditions.} Let $g_c(t)$ be as in Lemma~\ref{lem:pp:weak-activation}, and suppose that for $t\in[0,1]$
+\[
+ \alpha g_t(t)\le t+\tfrac54t^2,\qquad \alpha g_0(t)\ge0.9995\,t+\tfrac65t^2 .
+\]
+The second equation is $r=\alpha g_q(q)$. If $q>0$, the first condition and Lemma~\ref{lem:pp:tanh-second-moment-quartic}(2) give $\mathbb E\tanh^2(\sqrt r\,Z)<q$. So $q=0$ and $r=0$ is the only possible solution.
+
+Suppose that a constant path $c$ is a minimizer. Then $c<1$, because the entropy of the path $1$ is infinite, and $c$ belongs to a solution, so $c=0$. By the criterion for minimizers there is, for $v=\frac1{20}$, a number $t\ge0$ with $\alpha\int_0^vg_0\le tv-\int_0^t\gamma$, where $\gamma(s)$ is the second moment of the field. We have $\gamma(s)\ge s-s^2$. This follows from $1/\cosh y\le1-\frac12y^2+\frac5{24}y^4$, since $\gamma(s)=1-e^{-s/2}\,\mathbb E\,(1/\cosh(\sqrt s\,Z))$. So the right side is smaller than $0.9995\,\frac{v^2}2+\frac65\,\frac{v^3}3$, which is a lower bound of the left side. This is a contradiction.
+
+\emph{The example.} Let $\nu=\frac1{10}$, $A=99.98$, $B=518$, and
+\[
+ \varphi(x)=A\,e^{\nu^2/2}\cos(\nu x)+B\bigl(e^{\nu^2/2}\sin(\nu x)-\tfrac12e^{2\nu^2}\sin(2\nu x)\bigr),\qquad f=\log(1+10^{-8}\varphi),\qquad\alpha=10^{16}.
+\]
+The exponential factors compensate for the smoothing by $\sqrt{1-t}\,G$. With $u=\nu^2t$, a computation of Gaussian means of products of sines and cosines gives
+\[
+ \mathbb E\,\Phi_t'(\sqrt t\,Z)^2=\nu^2\Bigl(A^2\sinh u+B^2\bigl(\cosh u-2\cosh2u+\cosh4u\bigr)\Bigr).
+\]
+The combination of $\cosh$ is $\frac92u^2$ up to terms of higher order. So this mean is between $0.9996\,t+1.2\,t^2$ and $t+1.25\,t^2$ up to small errors. By Lemma~\ref{lem:pp:weak-activation} with $\varepsilon=10^{-8}$ and $\kappa=10^{-5}$, both conditions hold. The curvature $F''(0)$ is $-10^{-8}\cdot0.9998/(1+10^{-8}\cdot99.98)$, so $\mathrm{AT}=\alpha F''(0)^2<1$.
+\end{proof}
+
+\begin{remark}[What the counterexamples show]\label{rem:pp:almeida-thouless-scope}
 Three questions must be separated.
 \begin{enumerate}
 \item \emph{Does $\mathrm{AT}\le1$ at a solution $(c,r)$ of the replica-symmetric equations imply that $c$ is a minimizer?} No. For this answer alone the density $2/\rho$ in the proof is enough.
 \item \emph{Does $\mathrm{AT}\le1$ at the best constant path $c$ imply that $c$ is a minimizer?} No, by Theorem~\ref{thm:pp:almeida-thouless-counterexample}. The density $2/\rho$ may not show this. For an even activation every solution with $r>0$ has $\mathrm{AT}>1$ (Theorem~\ref{thm:pp:even-instability}), so the best constant path, which belongs to a solution, is beyond the Almeida--Thouless line if it is not $0$. Numerically this is the case at the density $2/\rho$: for $\rho=10^{-2},\dots,10^{-6}$ the best constant is between $0.60$ and $0.64$, with a value between $-1.37$ and $-1.34$ and with $\mathrm{AT}$ between $7$ and $19$.
-\item \emph{Does $\mathrm{AT}\le1$ at every solution imply that a constant path is a minimizer?} The theorem makes no statement on this. Numerically the answer is no for the same $f$: for $\rho=10^{-3}$ and $26\le\alpha\le90$ the pair $(0,0)$ is the only solution, its number is small, and the condition of Theorem~\ref{thm:pp:constant-criterion} fails at $c=0$. This is not proved.
+\item \emph{Does $\mathrm{AT}\le1$ at every solution imply that a constant path is a minimizer?} No, by Theorem~\ref{thm:pp:unique-solution-counterexample}. There the solution is even unique. The activation in that theorem is not even and not convex. For the convex and even $f$ of Theorem~\ref{thm:pp:almeida-thouless-counterexample} the answer is numerically also no: for $\rho=10^{-3}$ and $26\le\alpha\le90$ the pair $(0,0)$ is the only solution, its number is small, and the condition of Theorem~\ref{thm:pp:constant-criterion} fails at $c=0$. This is not proved.
 \end{enumerate}
-The numbers in (2) and (3) come from a numerical integration without error bounds and are not part of the Lean development. So a sufficient condition must contain more than the second order at $c$, as in Theorem~\ref{thm:pp:constant-criterion}. The answers are to questions in the plan of this project. They do not contradict a published statement that we know.
+The numerical values in (2) and (3) come from a numerical integration without error bounds and are not part of the Lean development. So a sufficient condition must contain more than the second order at $c$, as in Theorem~\ref{thm:pp:constant-criterion}. The answers are to questions in the plan of this project. They do not contradict a published statement that we know.
 \end{remark}
 
 \section{Convexity in the order parameter}\label{sec:pp:convexity}
