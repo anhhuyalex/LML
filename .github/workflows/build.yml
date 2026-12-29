@@ -9,10 +9,12 @@ on:
       - main
   workflow_dispatch:        # Allow manual triggering of the workflow from the GitHub Actions interface
 
-# Cancel previous runs if a new commit is pushed to the same PR or branch
+# A new commit on a PR cancels the PR's previous run. A run on `main` always finishes: with frequent
+# pushes every run would otherwise be cancelled, and nothing would be checked or deployed. Of the
+# pushes that arrive meanwhile, GitHub runs only the newest one afterwards.
 concurrency:
   group: ${{ github.ref }}  # Group runs by the ref (branch or PR)
-  cancel-in-progress: true  # Cancel any ongoing runs in the same group
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
@@ -273,6 +275,20 @@ jobs:
         with:
           path: book/typstverso/typst/lean.json
           key: talagrand-signatures-${{ hashFiles('LeanMachineLearning/**/*.lean', 'lean-toolchain', 'lake-manifest.json', 'blueprint/src/chapters/spinglasses_talagrand.tex', 'blueprint/src/chapters/spinglasses_talagrand_perceptron.tex', 'blueprint/src/chapters/spinglasses_talagrand_shcherbina_tirozzi.tex', 'blueprint/src/chapters/spinglasses_talagrand_hopfield.tex', 'blueprint/src/chapters/spinglasses_talagrand_vstatistics.tex', 'blueprint/src/chapters/spinglasses_talagrand_diluted.tex', 'blueprint/src/chapters/spinglasses_talagrand_assignment.tex', 'blueprint/src/chapters/inference_zdeborova.tex', 'book/typstverso/ExportLean.lean', 'book/typstverso/build.py') }}
+
+      # Finished pages of both books. An older cache is fine here: each page has a stamp with the
+      # contents of everything it was made from, and `build.py` keeps it only if all of it is unchanged.
+      - name: Cache the finished book pages
+        if: github.event_name == 'push'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            book/talagrand/build/s??.html
+            book/talagrand/build/.stamps
+            book/zdeborova/build/s??.html
+            book/zdeborova/build/.stamps
+          key: book-pages-${{ github.sha }}
+          restore-keys: book-pages-
 
       # Pull requests only check that the chapter still converts and compiles (no Lean needed).
       - name: Check the Talagrand book
