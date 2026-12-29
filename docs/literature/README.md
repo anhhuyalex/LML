@@ -49,6 +49,7 @@ arXiv identifiers are in the file names.
 | Montanari_Zhou_2026_RSB_algorithmic_thresholds_ERM_multi_index_2606.28573.pdf | Replica symmetry breaking in empirical risk minimization; for comparison with the exactness criterion for convex activations |
 | Huang_Sellke_Sun_2026_algorithmic_threshold_projection_pursuit_I_2608.29416.pdf | Algorithmic thresholds; listed in `docs/Gardner_G4_second_reading.md`, not read in full |
 | Du_Gong_Huang_Li_2026_free_energy_fluctuations_symmetric_perceptron_2610.31736.pdf | Fluctuations of the free energy for even activations; listed in `docs/Gardner_G4_second_reading.md`, not read in full |
+| Aronow_Lopatto_2026_overlap_structure_mixed_even_pspin_2609.17442.pdf | Added 29 December, preprint: the limit law of all overlaps for SK and mixed even p-spin models without a perturbation (roadmap step 62; M14/M12 plan, item K). Statements and part of Section 3 read, not the proofs |
 
 Fu & Sohn's preprint (hexagonmath.org/2610.00154v1) was added by hand on 17 December 2026; hexagonmath.org is not on the session's network allowlist.
 
