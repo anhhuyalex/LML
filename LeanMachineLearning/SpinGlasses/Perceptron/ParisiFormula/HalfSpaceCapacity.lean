@@ -75,7 +75,7 @@ theorem exists_forall_measureReal_exists_patternField_nonneg_le_of_moments {m : 
     ∃ A > 0, ∀ N M : ℕ, 0.8331 * (N : ℝ) ≤ M →
       (Measure.pi fun b : Fin M => Measure.pi (μ N b)).real
         {x | ∃ σ : Fin N → ℤˣ, ∀ b, 0 ≤ patternField[N, σ, x b]} ≤ A * Real.exp (-(N / A)) :=
-  exists_forall_measureReal_exists_le_patternField_le_of_moments h3 hm h1 h2 (by norm_num)
+  exists_forall_measureReal_exists_le_patternField_le_of_moments h3 hm h1 h2
     exists_halfSpace_zero_value_neg
 
 /-- **A certified capacity bound.** For `M ≥ 0.8331 N` independent Gaussian patterns, the

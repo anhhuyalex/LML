@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianMomentBound
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OverlapSideChannel
@@ -357,9 +358,9 @@ private theorem abs_integral_sideTilt_le (hw : ∀ k, Measurable (w k))
     (hv : ∀ j, Measurable (v j)) (t : ℝ) (p : α × (K ⊕ ι → ℝ)) {f : α → ℝ} {M : ℝ}
     (hf : ∀ x, |f x| ≤ M) : |∫ x, f x ∂ρ[ν, b, w, v, t, p]| ≤ M := by
   have := isProbabilityMeasure_sideTilt (ν := ν) (b := b) hw hv t p
-  have h := norm_integral_le_of_norm_le_const (μ := ρ[ν, b, w, v, t, p]) (f := f) (C := M)
+  have h := norm_integral_le_of_ae_norm_le (μ := ρ[ν, b, w, v, t, p]) (f := f) (C := M)
     (.of_forall fun x => by rw [Real.norm_eq_abs]; exact hf x)
-  rwa [probReal_univ, mul_one, Real.norm_eq_abs] at h
+  rwa [Real.norm_eq_abs] at h
 
 private theorem sideVar_nonneg_and_le (hw : ∀ k, Measurable (w k))
     (hv : ∀ j, Measurable (v j)) (hB : 0 ≤ B) (hvb : ∀ j x, |v j x| ≤ B) (t : ℝ)

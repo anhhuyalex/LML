@@ -18,6 +18,7 @@ import TauCeti.MeasureTheory.Measure.Count.Basic
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathModel
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathBounds
+import LeanMachineLearning.ForMathlib.Analysis.Convex.EvenDeriv
 
 /-!
 # The coefficient of the fresh replica in Eq. (2.41)
@@ -269,10 +270,7 @@ theorem integral_fresh_replica_cavity_v_neg (hu : SmartPathPotential u B D)
       (deriv u (Sₕ[p, a (some 0)]) * deriv u (Sₕ[p, a (some 1)]) * deriv u (Sₕ[p, a none]))) <
       0 := by
   have hJ := integrable_fresh_replica hu
-  have hodd (x : ℝ) : deriv u (-x) = -deriv u x := by
-    have h := deriv_comp_neg u x
-    rw [show (fun x => u (-x)) = u from funext hu_even] at h
-    linarith
+  have hodd (x : ℝ) : deriv u (-x) = -deriv u x := Function.Even.deriv hu_even x
   have hneg : MeasurePreserving (fun w : ℝ × ℝ => (w.1, -w.2)) γ₂ γ₂ :=
     (MeasurePreserving.id _).prod ⟨measurable_neg,
       (gaussianReal_map_neg (μ := 0) (v := 1)).trans (by rw [neg_zero])⟩

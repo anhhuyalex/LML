@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Group.Measure
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ChebyshevAssociation
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Pi
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
 # Covariances of products of functions of independent variables
@@ -104,10 +105,8 @@ nonnegative and at most the moment of order `a + b`. -/
 theorem integral_pow_mul_integral_pow_mem_Icc {ν : Measure ℝ} [IsProbabilityMeasure ν]
     [ν.IsNegInvariant] {a b : ℕ} (hν : Integrable (fun x => ‖x‖ ^ (a + b)) ν) :
     (∫ x, x ^ a ∂ν) * ∫ x, x ^ b ∂ν ∈ Set.Icc 0 (∫ x, x ^ (a + b) ∂ν) := by
-  have hodd {n : ℕ} (hn : Odd n) : ∫ x, x ^ n ∂ν = 0 := by
-    have := integral_neg_eq_self (fun x : ℝ => x ^ n) ν
-    simp only [hn.neg_pow, integral_neg] at this
-    linarith
+  have hodd {n : ℕ} (hn : Odd n) : ∫ x, x ^ n ∂ν = 0 :=
+    integral_eq_zero_of_odd (ae_of_all _ hn.neg_pow)
   rcases Nat.even_or_odd a with ha | ha <;> rcases Nat.even_or_odd b with hb | hb
   · refine ⟨mul_nonneg (integral_nonneg fun x => ha.pow_nonneg x)
       (integral_nonneg fun x => hb.pow_nonneg x), ?_⟩

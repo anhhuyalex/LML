@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingTaylor
 public import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSumGaussianComparison
@@ -53,8 +54,7 @@ theorem abs_integral_gaussianReal_comp_add_sub_sub_le (hf : ContDiff ℝ 4 f)
   simp only [Pi.sub_apply] at e1
   rw [integral_sub (hfi0 _) (hfi0 _), integral_const_mul] at e1
   rw [← e1, ← Real.norm_eq_abs]
-  refine (norm_integral_le_of_norm_le_const (.of_forall fun g => ?_)).trans_eq
-    (by rw [probReal_univ, mul_one])
+  refine (norm_integral_le_of_ae_norm_le (.of_forall fun g => ?_))
   have hd (i : ℕ) (hi : i < 4) := hf.hasDerivAt_iteratedDeriv (r := i) (mod_cast hi)
   have h := norm_sub_sub_smul_le_of_norm_deriv_deriv_le (f := f) (C := K)
     (f' := iteratedDeriv 1 f) (x₀ := y + s * g) (x := y + s * g + u)

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 import LeanMachineLearning.ForMathlib.Analysis.Cesaro
 import LeanMachineLearning.ForMathlib.Analysis.TwoParameterGrowth
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
@@ -347,11 +348,12 @@ independent type with the law `ν` on a finite space, and the activation `f θ` 
 `M / N → α`, then the mean free energy per spin is eventually at least
 `randomPerceptronParisiValue ν f α - ε`. -/
 theorem eventually_le_integral_isingPatternFreeEnergy_of_contDiff (hf : ∀ θ, ContDiff ℝ 3 (f θ))
-    (hfc : ∀ θ, HasCompactSupport (f θ)) {α : ℝ} (hα : 0 ≤ α) {M : ℕ → ℕ}
+    (hfc : ∀ θ, HasCompactSupport (f θ)) {α : ℝ} {M : ℕ → ℕ}
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ N : ℕ in atTop, randomPerceptronParisiValue ν f α - ε ≤
       (N : ℝ)⁻¹ * ∫ x, isingPatternFreeEnergy typedEnergy[N, f] x
         ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N]) := by
+  have hα := nonneg_of_tendsto_natCast_div hM
   obtain ⟨s, hs0, hst, hs4, hs2⟩ := exists_tendsto_atTop_and_tendsto_sq_sub_sq
   obtain ⟨F, B, hFB, -, hF, hFs⟩ := exists_averaged_free_energy (ν := ν) hf hfc α hs0 hst
     (squeeze_zero (fun n => by have := hs0 n; positivity) (fun n => by

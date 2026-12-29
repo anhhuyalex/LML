@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExpTruncation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
@@ -70,7 +71,7 @@ theorem tendsto_integral_abs_isingPatternFreeEnergy_sub_of_moments
     (hκ : ∀ N a i, ∫ x, |x| ^ 3 ∂μ N a i ≤ κ)
     (h1 : ∀ N a i, ∫ x, x ∂μ N a i = 0) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂μ N a i = 1)
     (hf : Measurable (uncurry f)) (hK : ∀ θ x, |f θ x| ≤ K)
-    (hc : ∀ᵐ θ ∂ν, ∀ᵐ x ∂gaussianReal 0 1, ContinuousAt (f θ) x) (hα : 0 ≤ α)
+    (hc : ∀ᵐ θ ∂ν, ∀ᵐ x ∂gaussianReal 0 1, ContinuousAt (f θ) x)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * isingPatternFreeEnergy typedEnergy[N, f] x -
       randomPerceptronParisiValue ν f α|
@@ -82,7 +83,7 @@ theorem tendsto_integral_abs_isingPatternFreeEnergy_sub_of_moments
       simpa using (tendsto_integral_isingPatternFreeEnergy_sub_gaussian (ν := ν) h3 hκ h1 h2 hf hK
         hc (hM.eventually_le_const (lt_add_one α))).add
           ((IsIntegrableActivation.of_abs_le (ν := ν)
-            hf hK).tendsto_integral_isingPatternFreeEnergy hα hM))
+            hf hK).tendsto_integral_isingPatternFreeEnergy hM))
 
 /-! ### Activation functions of linear growth -/
 
@@ -283,7 +284,7 @@ private theorem tendsto_of_forall_abs_le {t : ℝ} (ht : 0 < t)
     (hκ : ∀ N a i, ∫ x, Real.exp (t * |x|) ∂μ N a i ≤ κ) (h1 : ∀ N a i, ∫ x, x ∂μ N a i = 0)
     (h2 : ∀ N a i, ∫ x, x ^ 2 ∂μ N a i = 1) (hf : Measurable (uncurry f)) (hkm : Measurable k)
     (hk : Integrable k ν) (hL : 0 ≤ L) (hfk : ∀ θ y, |f θ y| ≤ k θ + L * |y|)
-    (hc : ∀ᵐ θ ∂ν, ∀ᵐ x ∂gaussianReal 0 1, ContinuousAt (f θ) x) (hα : 0 ≤ α)
+    (hc : ∀ᵐ θ ∂ν, ∀ᵐ x ∂gaussianReal 0 1, ContinuousAt (f θ) x)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     (∀ᶠ N : ℕ in atTop, Integrable (fun x => isingPatternFreeEnergy typedEnergy[N, f] x)
       (Measure.pi fun a : Fin (M N) => ν.prod (Measure.pi (μ N a)))) ∧
@@ -291,6 +292,7 @@ private theorem tendsto_of_forall_abs_le {t : ℝ} (ht : 0 < t)
       randomPerceptronParisiValue ν f α|
         ∂(Measure.pi fun a : Fin (M N) => ν.prod (Measure.pi (μ N a)))) atTop
           (𝓝 0) := by
+  have hα := nonneg_of_tendsto_natCast_div hM
   have hk0 (θ : Θ) : 0 ≤ k θ := by simpa using (abs_nonneg _).trans (hfk θ 0)
   have hfI := IsIntegrableActivation.of_abs_le_add_mul_abs (ν := ν) hf hk (memLp_const L) hfk
   obtain ⟨C₁, hC₁⟩ := exists_eventually_forall_integral_exp_mul_abs_patternField_le ht he hκ h1
@@ -322,7 +324,7 @@ private theorem tendsto_of_forall_abs_le {t : ℝ} (ht : 0 < t)
         (he N a i) 3).trans
         (mul_le_mul_of_nonneg_left (hκ N a i) (by positivity))) h1 h2 hgm abs_cutActivation_le
       (hc.mono fun θ hθ => hθ.mono fun x hx =>
-        continuousAt_cutActivation hx) hα hM, hCN.mono fun N h => ?_⟩
+        continuousAt_cutActivation hx) hM, hCN.mono fun N h => ?_⟩
   · exact (hfI.abs_randomPerceptronParisiValue_sub_le (.of_abs_le hgm abs_cutActivation_le)
       (cutError_nonneg hk0) hφ.1
       (fun θ u P _ => abs_log_integral_exp_cutActivation_sub_le hK hfk θ u P) hα).trans
@@ -345,7 +347,7 @@ theorem tendsto_isingPatternFreeEnergy_of_exp_moment {t : ℝ} (ht : 0 < t)
     (hκ : ∀ N a i, ∫ x, Real.exp (t * |x|) ∂μ N a i ≤ κ) (h1 : ∀ N a i, ∫ x, x ∂μ N a i = 0)
     (h2 : ∀ N a i, ∫ x, x ^ 2 ∂μ N a i = 1) (hf : Measurable (uncurry f)) (hk : Integrable k ν)
     (hfk : ∀ᵐ θ ∂ν, ∀ y, |f θ y| ≤ k θ + L * |y|)
-    (hc : ∀ᵐ θ ∂ν, ∀ᵐ x ∂gaussianReal 0 1, ContinuousAt (f θ) x) (hα : 0 ≤ α)
+    (hc : ∀ᵐ θ ∂ν, ∀ᵐ x ∂gaussianReal 0 1, ContinuousAt (f θ) x)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * isingPatternFreeEnergy typedEnergy[N, f] x -
       randomPerceptronParisiValue ν f α|
@@ -377,7 +379,7 @@ theorem tendsto_isingPatternFreeEnergy_of_exp_moment {t : ℝ} (ht : 0 < t)
       · simpa only [g, h, Set.indicator_of_mem] using hs1 θ h y
       · simp only [g, h, Set.indicator_of_notMem, not_false_iff, abs_zero, zero_add]
         positivity)
-    (by filter_upwards [hc, hgf] with θ h h'; rwa [h']) hα hM
+    (by filter_upwards [hc, hgf] with θ h h'; rwa [h']) hM
   have e : randomPerceptronParisiValue ν g α = randomPerceptronParisiValue ν f α := by
     simp only [randomPerceptronParisiValue_def]
     congr! 5

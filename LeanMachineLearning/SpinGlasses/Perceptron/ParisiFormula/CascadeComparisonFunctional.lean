@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldFunctionalGrowth
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ZeroTimeTruncation
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeEnrichedModel
@@ -94,12 +95,12 @@ theorem abs_cascadeTruncatedMeanLogPartition_sub_le_mul_dist {r N m : ℕ} (hN :
     (integrable_enrichedMeanLogPartition_truncatedCascadeWeight hN hζ0 hζ1 hmono hf hC hm₀ hy.2.1.1
       hy.2.1.2.1 hb hb0 (abs_extend_perturbation_le_two enum fun j => hy.2.2 j (Set.mem_univ j))
       hy.1.1)]
-  have h := norm_integral_le_of_norm_le_const (μ := cascadeLaw(ζ))
+  have h := norm_integral_le_of_ae_norm_le (μ := cascadeLaw(ζ))
     (C := ((C : ℝ) * N + (3 / 2 : ℝ) * N + 4 * ∑' p, b p ^ 2) * dist x y)
     (ae_of_all _ fun u_c => (Real.norm_eq_abs _).trans_le
       (abs_enrichedMeanLogPartition_sub_le_mul_dist (ρ := ρ) hN hf hC configWeight[m₀, L, u_c]
         hb hb0 enum hx hy))
-  rwa [probReal_univ, mul_one, Real.norm_eq_abs] at h
+  rwa [Real.norm_eq_abs] at h
 
 /-- **Continuity of `cascadeComparisonFunctional` on the compact parameter box**
 `[0, α] × {0 ≤ h_0 ≤ … ≤ h_r ≤ H} × [1, 2]^m`. -/

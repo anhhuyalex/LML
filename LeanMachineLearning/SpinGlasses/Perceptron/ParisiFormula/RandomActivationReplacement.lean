@@ -15,6 +15,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeO
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExpTruncation
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyTerms
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
+import LeanMachineLearning.ForMathlib.Algebra.Order.Group.AbsBetween
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.IntegrableStepPath
 
 /-!
@@ -442,9 +443,8 @@ theorem ae_abs_stepPathRecursion_le [SFinite ν] (hf : IsIntegrableActivation ν
         ∫ y, |f θ y| ∂gaussianReal 0 1 + |Real.log (c θ)| := by
   filter_upwards [hf.ae_stepPathRecursion_mem_Icc, hcc] with θ h1 h2 k ζ q hq hq1
   rw [h2]
-  exact ((abs_le_max_abs_abs (h1 k ζ q hq hq1).1 (h1 k ζ q hq hq1).2).trans
-    (max_le_add_of_nonneg (abs_nonneg _) (abs_nonneg _))).trans
-      (add_le_add_left abs_integral_le_integral_abs _)
+  exact (abs_le_abs_add_abs_of_le_of_le (h1 k ζ q hq hq1).1 (h1 k ζ q hq hq1).2).trans
+    (add_le_add_left abs_integral_le_integral_abs _)
 
 /-- **Types with a large annealed value can be neglected.** Under the integrability conditions, `f`
 can be replaced by `0` for the types with a large annealed value. Then `exp g θ (G)` is integrable

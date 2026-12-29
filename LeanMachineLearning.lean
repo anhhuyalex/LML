@@ -45,6 +45,7 @@ public import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.SumSq
 public import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.WeightedChebyshev
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Field.ProdDivRegularization
+public import LeanMachineLearning.ForMathlib.Algebra.Order.Group.AbsBetween
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Group.BddAboveImageSub
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Group.EvenFunction
 public import LeanMachineLearning.ForMathlib.Algebra.Order.RateExponent
@@ -586,6 +587,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CompleteReci
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ConvexIntegrable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CountWithDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CovarianceDecoupling
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CurriedDominatedConvergence
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DensityApproximation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DensityIntegrationByParts
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DensityPerturbation
@@ -655,6 +657,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.TailS
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.TruncatedTailMean
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.WeightedTailMean
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MulAddBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.ContDiffParametric
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.DerivUnderIntegralBound
@@ -1137,6 +1140,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MaximumVariance
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MaximumVarianceLowerBound
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MomentMatchingCLT
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.CorrelatedMeanContinuity
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianCentralMoments
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianClassMoments

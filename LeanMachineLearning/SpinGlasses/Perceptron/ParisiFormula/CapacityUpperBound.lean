@@ -199,7 +199,7 @@ theorem exists_forall_measureReal_exp_le_ncard_patternField_mem_le (hf : Measura
           A * Real.exp (-(N / A)) :=
   exists_forall_measureReal_exp_le_ncard_le_of_tendsto
     (P := fun N _ => Measure.pi fun _ : Fin N => gaussianReal 0 1) hf hK hC hα ha
-    (tendsto_integral_perceptronFreeEnergy hf (isBigO_one_add_abs_of_forall_abs_le hK) hα
+    (tendsto_integral_perceptronFreeEnergy hf (isBigO_one_add_abs_of_forall_abs_le hK)
       (tendsto_natCeil_mul_natCast_div hα))
 
 /-- **The number of solutions for general patterns,** for example with random signs: the entries of
@@ -220,7 +220,7 @@ theorem exists_forall_measureReal_exp_le_ncard_patternField_mem_le_of_moments {m
             A * Real.exp (-(N / A)) :=
   exists_forall_measureReal_exp_le_ncard_le_of_tendsto
     (P := fun N b => Measure.pi (μ N b)) hf hK hC hα ha
-    (tendsto_integral_perceptronFreeEnergy_of_moments h3 hm h1 h2 hf hK hc hα
+    (tendsto_integral_perceptronFreeEnergy_of_moments h3 hm h1 h2 hf hK hc
       (tendsto_natCeil_mul_natCast_div hα))
 
 /-- **The number of solutions for functions of linear growth.** For Gaussian patterns the function
@@ -232,7 +232,7 @@ theorem tendsto_measureReal_exp_le_ncard_patternField_mem {M : ℕ → ℕ} (hf 
     Tendsto (fun N : ℕ => patternLaw[M N, N].real {x | Real.exp (N * a) ≤
       ({σ : Fin N → ℤˣ | ∀ b, patternField[N, σ, x b] ∈ C}.ncard : ℝ)}) atTop (𝓝 0) := by
   refine squeeze_zero' (.of_forall fun _ => measureReal_nonneg) ?_
-    (tendsto_measureReal_perceptronFreeEnergy_sub hf hfO hα (tendsto_natCeil_mul_natCast_div hα)
+    (tendsto_measureReal_perceptronFreeEnergy_sub hf hfO (tendsto_natCeil_mul_natCast_div hα)
       (sub_pos.2 ha))
   filter_upwards [hM, eventually_gt_atTop 0] with N hN hN0
   refine (measureReal_le_ncard_patternField_mem_anti (Nat.ceil_le.2 hN)

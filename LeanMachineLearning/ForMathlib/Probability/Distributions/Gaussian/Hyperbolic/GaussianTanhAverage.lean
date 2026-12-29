@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootEstimates
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.AffineAverageLipschitz
@@ -170,8 +171,8 @@ theorem abs_integral_tanh_sq_second_deriv_gaussianReal_le_two (t a : ℝ) :
       (1 - 3 * Real.tanh (t * z + a) ^ 2)‖ ≤ 2 := by
     rw [Real.norm_eq_abs]
     exact Real.abs_tanh_sq_second_deriv_le (t * z + a)
-  have h := norm_integral_le_of_norm_le_const (μ := gaussianReal 0 1) (ae_of_all _ hp)
-  rwa [Real.norm_eq_abs, probReal_univ, mul_one] at h
+  have h := norm_integral_le_of_ae_norm_le (μ := gaussianReal 0 1) (ae_of_all _ hp)
+  rwa [Real.norm_eq_abs] at h
 
 /-- `𝔼 |tanh| cosh⁻² ≤ 𝔼 cosh⁻²`. -/
 theorem integral_abs_tanh_mul_one_sub_tanh_sq_gaussianReal_le_integral (t a : ℝ) :

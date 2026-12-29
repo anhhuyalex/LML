@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.ExpIteratedDeriv
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingTaylor
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSFreeEnergyEnvelope
@@ -89,7 +90,7 @@ theorem IsConstraintPotential.exists_abs_log_gaussian_average_expansion_le (D : 
   have key := (abs_integral_log_gaussian_average_sub_sub_le hC1 hf (fun _ _ => rfl)
     (fun _ _ => rfl) (fun _ _ => rfl) hq hq' hv hv').1
   have hcst {F : ℝ → ℝ} {c : ℝ} (h : ∀ z, |F z| ≤ c) : |∫ z, F z ∂gaussianReal 0 1| ≤ c := by
-    simpa only [probReal_univ, mul_one, Real.norm_eq_abs] using norm_integral_le_of_norm_le_const
+    simpa only [Real.norm_eq_abs] using norm_integral_le_of_ae_norm_le
       (μ := gaussianReal 0 1) (f := F) (C := c) (ae_of_all _ h)
   have r1 := hcst fun z => (abs_pow (gaussianAverageRatio f 1 √v (√q * z)) 2).trans_le
     (pow_le_pow_left₀ (abs_nonneg _) (hf.abs_ratio_le (by norm_num) _ _) 2)

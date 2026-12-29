@@ -10,6 +10,7 @@ import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import Mathlib.MeasureTheory.Integral.Prod
+import LeanMachineLearning.ForMathlib.Algebra.Order.Group.AbsBetween
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 
 /-!
@@ -67,9 +68,8 @@ theorem integrable_deriv_of_convexOn {s : Set ℝ} (hs : IsOpen s)
       (hderiv.mono fun ω h => h t ht) ?_) ?_
   · filter_upwards [hs.mem_nhds ht] with r hr using (hg r hr).aestronglyMeasurable
   · filter_upwards [hconv, hderiv] with ω hc hd
-    exact (abs_le_max_abs_abs (hc.slope_le_of_hasDerivAt h1 ht (by linarith) (hd t ht))
-      (hc.le_slope_of_hasDerivAt ht h2 (by linarith) (hd t ht))).trans
-        (max_le_add_of_nonneg (abs_nonneg _) (abs_nonneg _))
+    exact abs_le_abs_add_abs_of_le_of_le (hc.slope_le_of_hasDerivAt h1 ht (by linarith) (hd t ht))
+      (hc.le_slope_of_hasDerivAt ht h2 (by linarith) (hd t ht))
 
 /-- **Differentiating the mean of a random convex function**: if `g t` is integrable for every `t`
 in an open set, then `t ↦ E (g t)` has derivative `E (g' t)` there. Convexity supplies the
@@ -93,8 +93,7 @@ theorem hasDerivAt_integral_of_convexOn {s : Set ℝ} (hs : IsOpen s)
     have hmono : MonotoneOn (fun r => g' r ω) s :=
       (hc.monotoneOn_deriv fun r hr => (hd r hr).differentiableAt).congr fun r hr => (hd r hr).deriv
     have hr' := hεs (Ioo_subset_Icc_self hr)
-    exact (abs_le_max_abs_abs (hmono h1 hr' hr.1.le) (hmono hr' h2 hr.2.le)).trans
-      (max_le_add_of_nonneg (abs_nonneg _) (abs_nonneg _))
+    exact abs_le_abs_add_abs_of_le_of_le (hmono h1 hr' hr.1.le) (hmono hr' h2 hr.2.le)
   · filter_upwards [hderiv] with ω hd r hr using hd r (hεs (Ioo_subset_Icc_self hr))
 
 /-- The increments of length `2 δ` of a monotone function integrate to at most `2 δ` times its

@@ -19,6 +19,8 @@ import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianCoshRpow
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingOscillation
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
+import LeanMachineLearning.ForMathlib.Analysis.Convex.EvenDeriv
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
 # The Almeida–Thouless condition at the best constant path does not imply replica symmetry
@@ -81,14 +83,9 @@ private theorem log_integral_exp_log_add_mul_cosh (ha : 0 ≤ a) (hp : 0 < p) (x
 /-- The second replica-symmetric equation holds at `(0, 0)` for even activations. -/
 theorem perceptronRhat_zero_of_even {f : ℝ → ℝ} (heven : ∀ x, f (-x) = f x) :
     perceptronRhat f 0 = 0 := by
-  have hodd (x : ℝ) : deriv f (-x) = -deriv f x := by
-    have h := deriv_comp_neg (f := f) (x := x)
-    rw [funext heven] at h
-    rw [h, neg_neg]
-  have h : ∫ ξ, deriv f ξ * Real.exp (f ξ) ∂gaussianReal 0 1 = 0 := by
-    have h1 := integral_neg_eq_self (fun ξ => deriv f ξ * Real.exp (f ξ)) (gaussianReal 0 1)
-    simp only [hodd, heven, neg_mul, integral_neg] at h1
-    linarith
+  have h : ∫ ξ, deriv f ξ * Real.exp (f ξ) ∂gaussianReal 0 1 = 0 :=
+    integral_eq_zero_of_odd (ae_of_all _ fun ξ => by
+      rw [Function.Even.deriv heven, heven, neg_mul])
   simp [perceptronRhat, h]
 
 /-- The mean of the square root of `a + p cosh (β G)`. -/

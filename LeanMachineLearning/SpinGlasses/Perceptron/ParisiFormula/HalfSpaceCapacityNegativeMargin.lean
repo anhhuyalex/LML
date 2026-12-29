@@ -93,7 +93,7 @@ theorem exists_forall_measureReal_exists_patternField_neg_nine_div_twenty_le {m 
       (Measure.pi fun b : Fin M => Measure.pi (μ N b)).real
         {x | ∃ σ : Fin N → ℤˣ, ∀ b, -(9 / 20) ≤ patternField[N, σ, x b]} ≤
           A * Real.exp (-(N / A)) :=
-  exists_forall_measureReal_exists_le_patternField_le_of_moments h3 hm h1 h2 (by norm_num)
+  exists_forall_measureReal_exists_le_patternField_le_of_moments h3 hm h1 h2
     exists_halfSpace_neg_nine_div_twenty_value_neg
 
 end SpinGlasses

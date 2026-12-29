@@ -39,7 +39,7 @@ equal to `c`. The mean of `(R₁₂ - c)²` for two replicas of the perturbed pe
 along a set `J` of numbers of spins with density one, at parameters of the perturbation in sets
 whose probability tends to `1`. -/
 theorem exists_const_sizes_forall_tendsto_integral_sq_overlap_sub_of_abs_le {f : ℝ → ℝ} {α B : ℝ}
-    {M : ℕ → ℕ} {s x : ℕ → ℝ} (hα : 0 ≤ α) (hB : ∀ y, |f y| ≤ B)
+    {M : ℕ → ℕ} {s x : ℕ → ℝ} (hB : ∀ y, |f y| ≤ B)
     (hαB : 500 * Real.exp (10 * B) * α ≤ 1) (hx : Monotone x)
     (hxα : Tendsto (fun n => x (n + 1) - x n) atTop (𝓝 α)) {R : ℝ}
     (hMx : ∀ n, |(M n : ℝ) - x n| ≤ R) (hf : ContDiff ℝ 3 f) (hfc : HasCompactSupport f)
@@ -55,6 +55,7 @@ theorem exists_const_sizes_forall_tendsto_integral_sq_overlap_sub_of_abs_le {f :
           ∀ y : ℕ → ℕ → ℝ, (∀ᶠ n in atTop ⊓ 𝓟 J, y n ∈ S n) →
             Tendsto (fun n => ∫ R, (R 0 1 - c) ^ 2
               ∂perturbedPerceptronOverlapLaw[n, M n, f, s n, y n]) (atTop ⊓ 𝓟 J) (𝓝 0) := by
+  have hα := ge_of_tendsto' hxα fun n => sub_nonneg.2 (hx n.le_succ)
   obtain ⟨c, hc, -, h⟩ := exists_const_forall_add_integral_sq_sub_le_of_abs_le
     hf.continuous.measurable hB hα hαB
   have huniq (p : ℝ → ℝ) (hp : IsMonotonePath 1 p)
@@ -62,7 +63,7 @@ theorem exists_const_sizes_forall_tendsto_integral_sq_overlap_sub_of_abs_le {f :
         perceptronParisiValue f α) : ∀ᵐ u ∂volume.restrict (Ioo 0 1), p u = c :=
     hp.ae_eq_const_of_add_mul_integral_sq_sub_le (κ := 1000⁻¹) (by norm_num)
       (by simpa only [div_eq_inv_mul] using h p hp) hpP
-  exact ⟨c, hc, huniq, exists_sizes_forall_tendsto_integral_sq_overlap_sub hα hx hxα hMx hf hfc hs
+  exact ⟨c, hc, huniq, exists_sizes_forall_tendsto_integral_sq_overlap_sub hx hxα hMx hf hfc hs
     hst hs4 hs2 ⟨hc.1, hc.2.trans (by norm_num)⟩ huniq⟩
 
 end SpinGlasses

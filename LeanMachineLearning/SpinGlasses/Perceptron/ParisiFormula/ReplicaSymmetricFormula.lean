@@ -155,7 +155,7 @@ theorem exists_unique_rs_fixed_point_and_perceptronParisiValue_eq (D : ℝ) :
     tendsto_succ_div_add_one hMlim
   have ha0 (N : ℕ) : 0 ≤ (M (N + 1) : ℝ) / ((N : ℝ) + 1) := by positivity
   have hRS := hcont.tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨ha, .of_forall ha0⟩)
-  have hP := ((tendsto_integral_perceptronFreeEnergy hu.measurable hO hα0 hMlim).comp
+  have hP := ((tendsto_integral_perceptronFreeEnergy hu.measurable hO hMlim).comp
       (tendsto_add_atTop_nat 1)).add_const (Real.log 2)
   refine eq_sub_of_add_eq (tendsto_nhds_unique hP ?_)
   refine tendsto_of_tendsto_of_dist hRS (squeeze_zero' (.of_forall fun _ => dist_nonneg) ?_
