@@ -785,7 +785,7 @@ LML: the mean form with the empirical Rademacher complexity
 * `variance_prod_poissonMeasure_log_sum_exp_add_sum_range_le` (`PoissonCloudLogPartition.lean`) has the constant `2 C² r`. For terms `g j`
   that depend on `j` this is optimal (remark in the blueprint after `cor:vanhandel:poisson-sum-bounded-increments`), so it stays. For i.i.d.
   terms the constant is `C² r`: `variance_prod_poissonMeasure_comp_sum_range_le` (`CompoundPoincare.lean`), for any commutative monoid.
-  To do, after "Merge huy" agrees: use it in the perceptron files, whose patterns are i.i.d.
+  Done on 2026-12-29: the perceptron files, whose patterns are i.i.d., use it (`…_le_of_iid`), so their variance bounds have `C² r`.
 * `GaussianSeries.lean` and `GaussianSeriesLaw.lean` stay two files (moments; law). Their hypothesis `∑ ‖a p‖ < ∞` cannot be weakened to
   `∑ ‖a p‖² < ∞`: `∑' p, a p ⬝ᵥ g p` is an unordered sum, so it needs absolute convergence, which for independent Gaussian terms
   holds almost surely exactly when `∑ ‖a p‖ < ∞`.
