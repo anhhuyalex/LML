@@ -512,7 +512,6 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectatio
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.SequentialDecoupling
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.FiberSquares
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiCoordinateMaps
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiDiagonal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiEvalPair
@@ -1234,6 +1233,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.TangentKernelMetricStdGaussian
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.VolumeInBalls
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StationaryEntropyIntegral
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SteinCharacterization
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SupNormMean
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SuperSudakov
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SupremumVariance
@@ -1875,6 +1875,7 @@ public import LeanMachineLearning.ForMathlib.Probability.OrderStatisticVariance
 public import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.CovariancePotential
 public import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.Hypercontractivity
 public import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.L1L2Inequality
+public import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.LpSemigroup
 public import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.Potential
 public import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.PotentialDerivatives
 public import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.Smoothing
@@ -1914,6 +1915,7 @@ public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.CavityReso
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.DeformedSemicircleConvergence
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.DeterministicEquivalent
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.DeterministicEquivalentDeriv
+public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianEnsembleNormalApproximation
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianProduct
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianProductEdge
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianProductLowerEdge

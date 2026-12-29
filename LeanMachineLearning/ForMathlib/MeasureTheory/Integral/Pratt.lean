@@ -6,17 +6,24 @@ Authors: LML Contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Integral.Scheffe
 
 /-!
 # Pratt's lemma: dominated convergence with a moving dominating function
 
 Mathlib's dominated convergence theorem requires one integrable bound for the whole family. Pratt's
 lemma lets the bound `G i` depend on the index, provided `G i → g` almost everywhere and
-`∫ G i → ∫ g`.
+`∫ G i → ∫ g`. It is deduced from Scheffé's lemma in Tau Ceti
+(`MeasureTheory.tendsto_integral_norm_of_norm_le_of_tendsto_integral`), applied to `f i - F`.
+
+If the moving bound is a multiple of a density `Z i`, the lemma says that integrals of bounded
+functions pass to the limit together with the densities.
 
 ## Main results
 
 * `MeasureTheory.tendsto_integral_of_norm_le_of_tendsto_integral`: Pratt's lemma.
+* `MeasureTheory.tendsto_integral_smul_of_tendsto_integral`: if nonnegative `Z i` converge to `Z₀`
+  together with their integrals, and `f i → F` with `‖f i‖ ≤ C`, then `∫ Z i • f i → ∫ Z₀ • F`.
 
 ## References
 
@@ -31,37 +38,6 @@ namespace MeasureTheory
 
 variable {α ι E : Type*} {m : MeasurableSpace α} {μ : Measure α} {l : Filter ι}
   [NormedAddCommGroup E] {f : ι → α → E} {G : ι → α → ℝ} {F : α → E} {g : α → ℝ}
-
-/-- Scheffé's lemma: if `G i → g` a.e., `g ≥ 0`, `G i ≥ 0` and `∫ G i → ∫ g`, then
-`G i → g` in `L¹`. -/
-private theorem tendsto_integral_abs_sub_of_nonneg [l.IsCountablyGenerated]
-    (hG : ∀ᶠ i in l, Integrable (G i) μ) (hg : Integrable g μ)
-    (hG0 : ∀ᶠ i in l, 0 ≤ᵐ[μ] G i) (hg0 : 0 ≤ᵐ[μ] g)
-    (hlim : ∀ᵐ a ∂μ, Tendsto (fun i => G i a) l (𝓝 (g a)))
-    (hint : Tendsto (fun i => ∫ a, G i a ∂μ) l (𝓝 (∫ a, g a ∂μ))) :
-    Tendsto (fun i => ∫ a, |G i a - g a| ∂μ) l (𝓝 0) := by
-  have hneg : Tendsto (fun i => ∫ a, max (g a - G i a) 0 ∂μ) l (𝓝 0) := by
-    have h := tendsto_integral_filter_of_dominated_convergence (μ := μ) (l := l)
-      (F := fun i a => max (g a - G i a) 0) (f := fun _ => (0 : ℝ)) g
-      (hG.mono fun i hi => (hg.sub hi).pos_part.aestronglyMeasurable)
-      (hG0.mono fun i hi => by
-        filter_upwards [hi, hg0] with a ha hga
-        rw [Real.norm_eq_abs, abs_of_nonneg (le_max_right _ _)]
-        exact max_le (by simpa using ha) hga) hg
-      (hlim.mono fun a ha => by
-        have := ((tendsto_const_nhds (x := g a)).sub ha).max (tendsto_const_nhds (x := (0 : ℝ)))
-        rwa [sub_self, max_self] at this)
-    simpa using h
-  have h := (hint.sub_const (∫ a, g a ∂μ)).add (hneg.const_mul 2)
-  rw [sub_self, mul_zero, add_zero] at h
-  refine h.congr' (hG.mono fun i hi => ?_)
-  have hp : Integrable (fun a => max (g a - G i a) 0) μ := (hg.sub hi).pos_part
-  rw [← integral_sub hi hg, ← integral_const_mul,
-    ← integral_add (f := fun a => G i a - g a) (hi.sub hg) (hp.const_mul 2)]
-  refine integral_congr_ae (.of_forall fun a => ?_)
-  rcases le_total (G i a) (g a) with h' | h'
-  · simp only [abs_of_nonpos (sub_nonpos.2 h'), max_eq_left (sub_nonneg.2 h')]; ring
-  · simp only [abs_of_nonneg (sub_nonneg.2 h'), max_eq_right (sub_nonpos.2 h')]; ring
 
 variable [NormedSpace ℝ E]
 
@@ -92,38 +68,40 @@ theorem tendsto_integral_of_norm_le_of_tendsto_integral [l.IsCountablyGenerated]
     exact le_of_tendsto_of_tendsto' (h2.comp hu').norm (h3.comp hu') h1
   have hFi : Integrable F μ := hg.mono' hF hFg
   have hg0 : 0 ≤ᵐ[μ] g := hFg.mono fun a ha => (norm_nonneg _).trans ha
-  have hG0 : ∀ᶠ i in l, 0 ≤ᵐ[μ] G i :=
-    hle.mono fun i hi => hi.mono fun a ha => (norm_nonneg _).trans ha
   have hfi : ∀ᶠ i in l, Integrable (f i) μ := by
     filter_upwards [hf, hG, hle] with i h1 h2 h3 using h2.mono' h1 h3
-  -- the part of `‖f i - F‖` below `2 g` is handled by ordinary dominated convergence
-  have hmin : Tendsto (fun i => ∫ a, min ‖f i a - F a‖ (2 * g a) ∂μ) l (𝓝 0) := by
-    have h := tendsto_integral_filter_of_dominated_convergence (μ := μ) (l := l)
-      (F := fun i a => min ‖f i a - F a‖ (2 * g a)) (f := fun _ => (0 : ℝ))
-      (fun a => 2 * g a)
-      (hf.mono fun i hi => (hi.sub hF).norm.inf (hg.const_mul 2).aestronglyMeasurable)
-      (.of_forall fun i => hg0.mono fun a ha => by
-        rw [Real.norm_eq_abs, abs_of_nonneg (le_min (norm_nonneg _) (mul_nonneg zero_le_two ha))]
-        exact min_le_right _ _) (hg.const_mul 2) (by
-        filter_upwards [hflim, hg0] with a ha hga
-        have := ((ha.sub_const (F a)).norm).min (tendsto_const_nhds (x := 2 * g a))
-        rwa [sub_self, norm_zero, min_eq_left (mul_nonneg zero_le_two hga)] at this)
-    simpa using h
-  have h := hmin.add (tendsto_integral_abs_sub_of_nonneg hG hg hG0 hg0 hGlim hint)
-  rw [add_zero] at h
+  have h := tendsto_integral_norm_of_norm_le_of_tendsto_integral (f := fun i a => f i a - F a)
+    (g := fun i a => G i a + ‖F a‖) (G := fun a => g a + ‖F a‖) (hf.mono fun i hi => hi.sub hF)
+    (hG.mono fun i hi => hi.add hFi.norm) (hg.add hFi.norm)
+    (hle.mono fun i hi => hi.mono fun a ha => (norm_sub_le _ _).trans (add_le_add_left ha _))
+    (hflim.mono fun a ha => by simpa using ha.sub_const (F a))
+    (hGlim.mono fun a ha => ha.add_const _) (by
+      rw [integral_add hg hFi.norm]
+      exact (hint.add_const _).congr' (hG.mono fun i hi => (integral_add hi hFi.norm).symm))
   refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero' (.of_forall fun _ => norm_nonneg _)
-    ?_ h)
-  filter_upwards [hf, hG, hle, hfi] with i h1 h2 h3 h4
-  have hm : Integrable (fun a => min ‖f i a - F a‖ (2 * g a)) μ :=
-    (h4.sub hFi).norm.inf (hg.const_mul 2)
-  rw [← integral_sub h4 hFi, ← integral_add (g := fun a => |G i a - g a|) hm (h2.sub hg).abs]
-  refine (norm_integral_le_integral_norm _).trans
-    (integral_mono_ae (h4.sub hFi).norm (hm.add (h2.sub hg).abs) ?_)
-  filter_upwards [h3, hFg] with a ha hFa
-  have hsum : ‖f i a - F a‖ ≤ 2 * g a + |G i a - g a| := by
-    linarith [norm_sub_le (f i a) (F a), le_abs_self (G i a - g a)]
-  change _ ≤ min ‖f i a - F a‖ (2 * g a) + |G i a - g a|
-  rw [min_add, le_min_iff]
-  exact ⟨le_add_of_nonneg_right (abs_nonneg _), hsum⟩
+    (hfi.mono fun i hi => ?_) h)
+  rw [← integral_sub hi hFi]
+  exact norm_integral_le_integral_norm _
+
+/-- **Bounded functions against converging densities.** Let `Z i ≥ 0` converge to `Z₀` almost
+everywhere and `∫ Z i → ∫ Z₀`. If `f i → F` almost everywhere and `‖f i‖ ≤ C`, then
+`∫ Z i • f i → ∫ Z₀ • F`. -/
+theorem tendsto_integral_smul_of_tendsto_integral [l.IsCountablyGenerated] {Z : ι → α → ℝ}
+    {Z₀ : α → ℝ} {C : ℝ} (hZ : ∀ᶠ i in l, Integrable (Z i) μ) (hZ₀ : Integrable Z₀ μ)
+    (hZ0 : ∀ᶠ i in l, 0 ≤ᵐ[μ] Z i) (hZlim : ∀ᵐ a ∂μ, Tendsto (fun i => Z i a) l (𝓝 (Z₀ a)))
+    (hint : Tendsto (fun i => ∫ a, Z i a ∂μ) l (𝓝 (∫ a, Z₀ a ∂μ)))
+    (hf : ∀ᶠ i in l, AEStronglyMeasurable (f i) μ) (hC : ∀ᶠ i in l, ∀ᵐ a ∂μ, ‖f i a‖ ≤ C)
+    (hflim : ∀ᵐ a ∂μ, Tendsto (fun i => f i a) l (𝓝 (F a))) :
+    Tendsto (fun i => ∫ a, Z i a • f i a ∂μ) l (𝓝 (∫ a, Z₀ a • F a ∂μ)) := by
+  refine tendsto_integral_of_norm_le_of_tendsto_integral (G := fun i a => Z i a * C)
+    (g := fun a => Z₀ a * C) ?_ (hZ.mono fun i hi => hi.mul_const C) (hZ₀.mul_const C) ?_ ?_
+    (hZlim.mono fun a ha => ha.mul_const C) (by
+      simpa only [integral_mul_const] using hint.mul_const C)
+  · filter_upwards [hZ, hf] with i h1 h2 using h1.aestronglyMeasurable.smul h2
+  · filter_upwards [hZ0, hC] with i h1 h2
+    filter_upwards [h1, h2] with a h3 h4
+    rw [norm_smul, Real.norm_of_nonneg h3]
+    exact mul_le_mul_of_nonneg_left h4 h3
+  · filter_upwards [hZlim, hflim] with a h1 h2 using h1.smul h2
 
 end MeasureTheory

@@ -1,16 +1,19 @@
-\chapter{High-dimensional probability: multilinear extensions and sharp thresholds}
+\chapter{Probability in high dimension (van Handel)}
 \label{chap:vanhandel}
 
 This chapter follows R.~van Handel, \emph{Probability in High Dimension}, APC~550 lecture notes, version of
-December~21, 2016. It contains Lemma~2.32 and the decay statements of Theorem~2.18, the modified logarithmic
-Sobolev inequalities and the Azuma--Hoeffding inequality of Chapter~3, Sanov's theorem,
-Marton's tensorization theorem, Talagrand's
-concentration inequality and Gozlan's theorem from Chapter~4, symmetrization, chaining, the modulus of
-continuity of a subgaussian process, the majorizing
-measure theorem and combinatorial dimension from Chapters~5--7, the sharp transitions of Chapter~8, Nelson's
-hypercontractivity theorem and the $L^1$--$L^2$ inequality for products and for the Gaussian law, and
-Stein's method and the central limit theorem for eigenvalue statistics from Chapter~9, and lists where other statements of the
-notes are already formalized.
+December~21, 2016. The titles of the sections name the parts of the notes that they formalize. The subjects are:
+\begin{itemize}
+\item Chapter~2: decay of Markov semigroups, Poincar\'e inequalities and association;
+\item Chapter~3: subgaussian variables, bounded differences and modified logarithmic Sobolev inequalities;
+\item Chapter~4: Sanov's theorem, transportation inequalities, and the theorems of Talagrand and Gozlan on concentration;
+\item Chapters~5 and~6: maxima, chaining, the modulus of continuity, Gaussian processes and the majorizing measure theorem;
+\item Chapter~7: symmetrization, Glivenko--Cantelli and Donsker theorems, and combinatorial dimension;
+\item Chapter~8: sharp transitions, hypercontractivity and the $L^1$--$L^2$ inequality;
+\item Chapter~9: the Lindeberg method, Stein's method and the central limit theorem for eigenvalue statistics.
+\end{itemize}
+Section~\ref{sec:vanhandel:elsewhere} lists the statements of the notes that are formalized in other chapters or in the libraries,
+Section~\ref{sec:vanhandel:definitions} the definitions and remarks, and Section~\ref{sec:vanhandel:errata} the errata of the notes.
 
 \section{Multilinear extensions and Russo's formula}
 
@@ -4883,6 +4886,68 @@ semigroup this is Corollary~\ref{thm:vanhandel:variance-dirichlet}. Without reve
 not defined; Theorem~\ref{thm:vanhandel:energy-identity} therefore has this as a hypothesis.
 \end{remark}
 
+\begin{lemma}[A criterion for the domain of the generator]\label{lem:vanhandel:kernel-generator}
+  \lean{ProbabilityTheory.Kernel.toLp_mem_graph_generator_lpSemigroup}
+  \leanok
+  \uses{thm:vanhandel:kernel-semigroup}
+\litsource{auxiliary; used for van Handel, Lemma~2.22}
+In the setting of Theorem~\ref{thm:vanhandel:kernel-semigroup}, let $1\le p<\infty$ and $f,g\in L^p(\mu)$. Suppose that
+$t^{-1}\bigl(P_tf(x)-f(x)\bigr)\to g(x)$ as $t\downarrow0$ for $\mu$-almost every $x$, and that for small $t$ these quotients are bounded by a fixed
+function of $L^p(\mu)$. Then $f$ is in the domain of the generator $A$ of the semigroup on $L^p(\mu)$, and $Af=g$.
+\end{lemma}
+\begin{proof}
+  \leanok
+By dominated convergence the quotients converge to $g$ in $L^p(\mu)$, which is the definition of $Af=g$.
+\end{proof}
+
+\begin{theorem}[The Ornstein--Uhlenbeck semigroup on $L^p$ and its generator]\label{thm:vanhandel:ou-lp-semigroup}
+  \lean{ProbabilityTheory.ouLpSemigroup, ProbabilityTheory.coeFn_ouLpSemigroup, ProbabilityTheory.norm_ouLpSemigroup_le_one,
+    ProbabilityTheory.tendsto_integral_ouKernel_zero, ProbabilityTheory.exists_abs_ouSemigroup_sub_le,
+    ProbabilityTheory.memLp_and_memLp_ouGenerator, ProbabilityTheory.toLp_mem_graph_generator_ouLpSemigroup,
+    ProbabilityTheory.isFormalAdjoint_generator_ouLpSemigroup}
+  \leanok
+  \uses{thm:vanhandel:kernel-semigroup, lem:vanhandel:kernel-generator}
+\litsource{van Handel, Lemma~2.22, in $\mathbb R^n$ and on $L^p$}
+Let $\gamma$ be the standard Gaussian law of $\mathbb R^n$ and $1\le p<\infty$. The operators
+$P_tf(x)=\mathbf Ef(e^{-t}x+\sqrt{1-e^{-2t}}\,Z)$, $Z\sim\gamma$, are a strongly continuous contraction semigroup on $L^p(\gamma)$. If $f\in C^2$ and
+$\|\nabla^2f\|$ has polynomial growth, then $f$ is in the domain of its generator $A$, and
+\[
+Af=\Delta f-\langle x,\nabla f\rangle .
+\]
+On $L^2(\gamma)$ the generator $A$ is symmetric.
+\end{theorem}
+\begin{proof}
+  \leanok
+The composition rule, the invariance of $\gamma$ and the reversibility of the kernels are theorems of Tau~Ceti, and $P_tg(x)\to g(x)$ for bounded
+continuous $g$ by dominated convergence. So Theorem~\ref{thm:vanhandel:kernel-semigroup} applies. Let $Lf=\Delta f-\langle x,\nabla f\rangle$. By
+the backward equation $\partial_tP_tf(x)=P_t(Lf)(x)$ for $t\ge0$, and $Lf$ has polynomial growth, so
+$|P_tf(x)-f(x)|\le tD(2+\|x\|)^k$ for some $D$ and $k$. Apply Lemma~\ref{lem:vanhandel:kernel-generator}.
+\end{proof}
+
+\begin{remark}
+The notes compute $\frac{d}{dt}P_tf(x)$ at a fixed point $x$. The generator is a limit in $L^2(\gamma)$; the bound on the difference quotients in the proof
+of Theorem~\ref{thm:vanhandel:ou-lp-semigroup} supplies this step.
+\end{remark}
+
+\begin{theorem}[Poincar\'e inequality and variance on the whole domain]\label{thm:vanhandel:ou-poincare-domain}
+  \lean{ProbabilityTheory.variance_le_neg_inner_generator_ouLpSemigroup,
+    ProbabilityTheory.exists_integral_neg_two_mul_inner_ouLpSemigroup_eq_variance}
+  \leanok
+  \uses{thm:vanhandel:ou-lp-semigroup, thm:vanhandel:kernel-semigroup, thm:vanhandel:variance-dirichlet}
+\litsource{van Handel, Theorem~2.25 and Corollary~2.30, for the Dirichlet form $\mathcal E(f,f)=-\langle Af,f\rangle$ of the Ornstein--Uhlenbeck semigroup in $\mathbb R^n$}
+Let $A$ be the generator of the Ornstein--Uhlenbeck semigroup on $L^2(\gamma)$ and $\mathcal E(f,f)=-\langle Af,f\rangle$. Then
+$\mathrm{Var}_\gamma[f]\le\mathcal E(f,f)$ for every $f$ in the domain of $A$, and
+\[
+\mathrm{Var}_\gamma[f]=2\int_0^\infty\mathcal E(P_tf,P_tf)\,dt\qquad\text{for every }f\in L^2(\gamma).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+By the Hermite expansion (Tau~Ceti) $\mathrm{Var}_\gamma[P_tf]\le e^{-2t}\,\mathrm{Var}_\gamma[f]$. This is equivalent to the first claim by
+the variance form of Theorem~2.18, $1\Leftrightarrow2$, for transition kernels. It also gives $P_tf\to\gamma f$ in $L^2(\gamma)$, so
+Corollary~\ref{thm:vanhandel:variance-dirichlet} gives the second claim.
+\end{proof}
+
 \begin{theorem}[Covariance identities]\label{thm:vanhandel:covariance-identities}
   \lean{TauCeti.Semigroups.StronglyContinuousSemigroup.two_mul_integral_neg_inner_generator_eq,
     TauCeti.Semigroups.StronglyContinuousSemigroup.two_mul_integral_neg_inner_of_mem_graph,
@@ -9579,6 +9644,31 @@ Gaussian integration by parts gives one direction. In the other, Theorem~\ref{th
 $W_1(\mu,\gamma)=0$.
 \end{proof}
 
+\begin{theorem}[Integration by parts characterizes every Gaussian law]\label{thm:vanhandel:stein-any-covariance}
+  \lean{ProbabilityTheory.eq_gaussianReal_iff_forall_integral_stein, ProbabilityTheory.map_eq_gaussianReal_iff_forall_integral_stein,
+    ProbabilityTheory.isGaussian_iff_forall_integral_stein, ProbabilityTheory.IsGaussian.eq_iff_forall_integral_stein}
+  \leanok
+\litsource{A generalization of van Handel, Example~9.13, to any mean and covariance; not stated in the notes}
+In the statements below $f$ ranges over the functions of class $C^1$ on $\mathbb R$ with compact support.
+\begin{enumerate}
+\item A probability measure $\mu$ on $\mathbb R$ is $N(m,v)$, $v\ge0$, if and only if $\int\bigl(vf'(x)-(x-m)f(x)\bigr)\,d\mu=0$ for every $f$.
+\item A probability measure $\mu$ on a normed space $E$ is Gaussian if and only if, for every continuous linear functional $\ell$ and every $f$,
+\[
+\int\bigl(\mathrm{Var}_\mu[\ell]\,f'(\ell(x))-(\ell(x)-\mu\ell)\,f(\ell(x))\bigr)\,d\mu=0 .
+\]
+\item Let $E$ be a separable Banach space and $\nu$ a Gaussian measure on $E$. Then $\mu=\nu$ if and only if the identity in (2) holds with
+$\mathrm{Var}_\nu[\ell]$ and $\nu\ell$ in place of $\mathrm{Var}_\mu[\ell]$ and $\mu\ell$.
+\end{enumerate}
+No moment of $\mu$ is assumed, and the covariance may be degenerate.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) For $m=0$ and $v=1$ this is a theorem of Tau~Ceti. The change of variables $x=\sqrt v\,y+m$ gives every $v>0$. For $v=0$ apply the identity
+to $f(x)=(x-m)\rho(x)$ with a smooth cutoff $\rho\ge0$: then $(x-m)^2\rho(x)=0$ almost everywhere, so $\mu$ is the Dirac mass at $m$.
+(2) and (3) By (1), the identity along $\ell$ says that the image of $\mu$ under $\ell$ is a normal law with the stated mean and variance. In (2) this is the
+definition of a Gaussian measure. In (3) the images determine the characteristic function of $\mu$, hence $\mu$.
+\end{proof}
+
 \begin{lemma}[Uniqueness of an attracting law]\label{lem:vanhandel:attracting-law}
   \lean{ProbabilityTheory.Kernel.Invariant.eq_of_forall_tendsto}
   \leanok
@@ -10283,6 +10373,26 @@ of two, that is $\operatorname{Var}g^m\ge1$. In particular all second moments $a
 Lemma~\ref{lem:vanhandel:product-covariance} gives the case of a monomial, and then the case of a polynomial.
 \end{proof}
 
+\begin{theorem}[The bound in the usual normalization]\label{thm:vanhandel:gaussian-matrix-trace-normalized}
+  \lean{ProbabilityTheory.wassersteinEDist_map_standardize_re_trace_aeval_pi_le,
+    ProbabilityTheory.exists_wassersteinEDist_map_standardize_re_trace_aeval_pi_le}
+  \leanok
+  \uses{thm:vanhandel:gaussian-matrix-trace}
+\litsource{van Handel, proof of Proposition~9.25, for $p=x^q$ and Wigner matrices}
+Let $X=A(g)$ be a real or complex $n\times n$ matrix which is a linear function of a vector $g$ of independent standard Gaussian
+variables, with $\|A(x)\|_{\mathrm{HS}}\le S\|x\|/\sqrt n$. Let $V>0$ be the variance of $\operatorname{Re}\operatorname{Tr}p(X)$. The
+Wasserstein distance from the standardized law of $\operatorname{Re}\operatorname{Tr}p(X)$ to $N(0,1)$ is at most
+\[
+\frac{3}{\sqrt{2\pi}}\,\frac{S^3q''(L)\,q'(L)}{nV},\qquad L=36\,\kappa S .
+\]
+In particular it is at most $C/(cn)$ if $V\ge c>0$, where $C$ depends only on $p$ and $S$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Take $K=S/\sqrt n$ in Theorem~\ref{thm:vanhandel:gaussian-matrix-trace}; then $\sqrt n\,K^3=S^3/n$. For the last statement let $q$ have the coefficients
+$|p_k|$.
+\end{proof}
+
 \begin{theorem}[Linear statistics of Gaussian Wigner matrices]\label{thm:vanhandel:wigner-trace}
   \lean{ProbabilityTheory.wassersteinEDist_map_standardize_trace_aeval_wigner_le, Sym2.card_filter_mk_eq_le_two,
     Sym2.sum_sum_mk_le_two_mul_sum}
@@ -10295,9 +10405,9 @@ $C=\frac{6\sqrt2}{\sqrt{2\pi}}S^3q''(L)q'(L)$ and $L=36\sqrt2\,\kappa S$ do not 
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:vanhandel:gaussian-matrix-trace}
-Each unordered pair comes from at most two ordered pairs, so Theorem~\ref{thm:vanhandel:gaussian-matrix-trace} applies
-with $K=\sqrt2\,S/\sqrt n$.
+  \uses{thm:vanhandel:gaussian-matrix-trace-normalized}
+Each unordered pair comes from at most two ordered pairs, so
+Theorem~\ref{thm:vanhandel:gaussian-matrix-trace-normalized} applies with $\sqrt2\,S$ in place of $S$.
 \end{proof}
 
 \begin{theorem}[Central limit theorem for eigenvalue statistics]\label{thm:vanhandel:wigner-clt}
@@ -10328,6 +10438,52 @@ variance at least $1$, and there are $n^q$ of them, which gives $\operatorname{V
 state that a word with distinct letters has variance exactly $1$. For $q=2$ the word is $X_{i_1i_2}X_{i_2i_1}=X_{i_1i_2}^2$,
 whose variance is $2$. Only the lower bound is needed, so the conclusion is not affected.
 \end{remark}
+
+\begin{lemma}[The variance under convergence in distribution]\label{lem:vanhandel:variance-liminf}
+  \lean{MeasureTheory.TendstoInDistribution.evariance_le_liminf, ProbabilityTheory.evariance_map,
+    ProbabilityTheory.variance_pos_of_continuous}
+  \leanok
+\litsource{auxiliary; used for the generalization of van Handel, Proposition~9.25}
+\begin{enumerate}
+\item If $X_i\to Z$ in distribution, then $\operatorname{Var}Z\le\liminf_i\operatorname{Var}X_i$. The variables $X_i$ may live on different
+probability spaces, the variances may be infinite, and the means need not converge.
+\item Let $\mu$ be a probability measure for which every nonempty open set has positive measure, and let $f\in L^2(\mu)$ be continuous and not
+constant. Then $\operatorname{Var}_\mu f>0$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) If $X_i'$ is an independent copy of $X_i$, then $2\operatorname{Var}X_i=\mathbf E(X_i-X_i')^2$, also when this is infinite. The laws of
+the pairs $(X_i,X_i')$ converge weakly to the law of $(Z,Z')$. The integral of the nonnegative continuous function $(x-y)^2$ is lower semicontinuous
+under weak convergence (Tau~Ceti).
+(2) If the variance is zero, $f$ is almost everywhere equal to a constant, hence everywhere, because $f$ is continuous.
+\end{proof}
+
+\begin{theorem}[Rate for the GOE and the GUE and any polynomial]\label{thm:vanhandel:gaussian-ensemble-clt}
+  \lean{ProbabilityTheory.exists_pos_le_variance_re_trace_aeval_gaussianEnsemble,
+    ProbabilityTheory.exists_wassersteinEDist_re_trace_aeval_gaussianEnsemble_le}
+  \leanok
+  \uses{thm:vanhandel:gaussian-matrix-trace-normalized, lem:vanhandel:variance-liminf}
+\litsource{A generalization of van Handel, Proposition~9.25, from $p=x^q$ to every nonconstant polynomial; not stated in the notes}
+Let $X$ be the matrix of the Gaussian orthogonal or unitary ensemble of dimension $n$, with entries of variance of order $1/n$, and let $p$
+be a real polynomial which is not constant. Its coefficients may have different signs. There are constants $c>0$ and $C$, depending only on $p$, such that for every
+$n\ge1$
+\[
+\operatorname{Var}\operatorname{Tr}p(X)\ge c,
+\]
+and the Wasserstein distance from the standardized law of $\operatorname{Tr}p(X)$ to $N(0,1)$ is at most $C/n$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The matrix $X$ is a linear function of independent standard Gaussian variables with $S=\sqrt2$, so by
+Theorem~\ref{thm:vanhandel:gaussian-matrix-trace-normalized} the lower bound for the variance is enough. Write
+$p(2\cos\theta)=a_0+\sum_{k\ge1}a_k\cos k\theta$. By the central limit theorem for linear statistics in Tau~Ceti,
+$\operatorname{Tr}p(X)-\mathbf E\operatorname{Tr}p(X)$ converges in distribution, as $n\to\infty$, to a centred normal law with variance
+$v=(2\beta)^{-1}\sum_kka_k^2$, where $\beta=1$ for the orthogonal and $\beta=2$ for the unitary ensemble. If $v=0$, then $a_k=0$ for all $k\ge1$ and
+$p=a_0$ is constant. So $v>0$, and by Lemma~\ref{lem:vanhandel:variance-liminf}~(1) the variance is at least $v/2$ for all large $n$. For each of the
+remaining $n$ the variance is positive by Lemma~\ref{lem:vanhandel:variance-liminf}~(2): $\operatorname{Tr}p(X)$ is a continuous function of the Gaussian
+variables, and it equals $n\,p(t)$ when $X=tI$, which is not constant in $t$.
+\end{proof}
 
 \begin{lemma}[Fourth moments of Euclidean norms]\label{lem:vanhandel:fourth-moment-norm}
   \lean{MeasureTheory.integral_sq_sum_sq_le, ProbabilityTheory.integral_norm_pow_four_apply_stdGaussian_le}

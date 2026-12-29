@@ -9,7 +9,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityLogAvera
 import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityObservableTerms
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.TermsCavityAverage
 import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEventSingleSite
-import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
+import TauCeti.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiArraySums
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MulExpMoment
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.RareEventTotalCount
@@ -114,7 +114,7 @@ theorem abs_integral_log_termsCavityAverage_map_le (hθm : Measurable θ)
   have : IsProbabilityMeasure (ν.map θ) :=
     (Measure.isProbabilityMeasure_map_iff hθm.aemeasurable).2 inferInstance
   have hae : ∀ᵐ y ∂Measure.pi fun _ : Fin q => μ, ∀ k, |y k| ≤ 1 :=
-    (Measure.ae_forall_pi_of_ae μ ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ)).mono
+    (Measure.ae_pi_of_ae fun _ => (mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ).mono
       fun y hy k => abs_le.2 (hy k)
   refine (abs_integral_log_termsCavityAverage_le m _ (hi.comp_fst _)
     (Measure.quasiMeasurePreserving_snd.ae hae)).trans ?_
