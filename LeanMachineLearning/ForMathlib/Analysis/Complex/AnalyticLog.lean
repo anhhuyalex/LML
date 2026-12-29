@@ -22,6 +22,7 @@ function on a simply connected open set. For one variable these are
 
 * `Complex.analyticAt_of_exp_comp_eventuallyEq`
 * `Complex.exists_analyticOnNhd_eqOn_exp_comp`
+* `Complex.exists_analyticOnNhd_log_of_eq_one`: the branch vanishing at a point where `g = 1`.
 -/
 
 public section
@@ -62,5 +63,19 @@ theorem exists_analyticOnNhd_eqOn_exp_comp {U : Set E} (hUc : IsSimplyConnected 
     fun ⟨x, hx, h⟩ ↦ hg0 x hx h
   exact ⟨L, fun x hx ↦ analyticAt_of_exp_comp_eventuallyEq (hLc.continuousAt (hUo.mem_nhds hx))
     (hg x hx) (hL.eventuallyEq_of_mem (hUo.mem_nhds hx)), hL⟩
+
+/-- **The analytic logarithm normalised at a point** where the function is `1`. Its real part is
+the logarithm of the norm. -/
+theorem exists_analyticOnNhd_log_of_eq_one {U : Set E} (hUc : IsSimplyConnected U)
+    (hUo : IsOpen U) {g : E → ℂ} (hg : AnalyticOnNhd ℂ g U) (hg0 : ∀ x ∈ U, g x ≠ 0) {x₀ : E}
+    (hx₀ : x₀ ∈ U) (h1 : g x₀ = 1) :
+    ∃ L : E → ℂ, AnalyticOnNhd ℂ L U ∧ L x₀ = 0 ∧
+      ∀ x ∈ U, exp (L x) = g x ∧ (L x).re = Real.log ‖g x‖ := by
+  obtain ⟨L, hLa, hL⟩ := exists_analyticOnNhd_eqOn_exp_comp hUc hUo hg hg0
+  refine ⟨fun x ↦ L x - L x₀, fun x hx ↦ (hLa x hx).sub analyticAt_const, sub_self _,
+    fun x hx ↦ ?_⟩
+  have hexp : exp (L x - L x₀) = g x := by
+    rw [exp_sub, show exp (L x) = g x from hL hx, show exp (L x₀) = g x₀ from hL hx₀, h1, div_one]
+  exact ⟨hexp, by rw [← hexp, norm_exp, Real.log_exp]⟩
 
 end Complex

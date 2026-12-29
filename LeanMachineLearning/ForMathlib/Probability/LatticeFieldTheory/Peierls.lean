@@ -355,4 +355,21 @@ theorem norm_sum_prod_edgeBoundary_bounds {R : Type*} [NormedCommRing R] [NormOn
   exact ⟨(Real.exp_le_exp.2 (by linarith)).trans h.1,
     h.2.trans (Real.exp_le_exp.2 (by linarith))⟩
 
+/-- With all weights zero only the configuration without disagreeing edges survives. -/
+theorem sum_prod_edgeBoundary_zero {R : Type*} [CommSemiring R] (hG : G.Preconnected)
+    (hne : B.Nonempty) :
+    ∑ f : V → Bool with ∀ b ∈ B, f b = false, ∏ _e ∈ ∂ f, (0 : R) = 1 := by
+  have hempty : (∂ fun _ : V ↦ false) = ∅ := by
+    refine filter_eq_empty_iff.2 fun e _ ↦ not_not.2 ?_
+    induction e using Sym2.ind with
+    | _ a b => simp
+  have h0 : (fun _ : V ↦ false) ∈ univ.filter fun f : V → Bool ↦ ∀ b ∈ B, f b = false :=
+    mem_filter.2 ⟨mem_univ _, fun _ _ ↦ rfl⟩
+  refine (sum_eq_single_of_mem _ h0 fun f hf hf0 ↦ ?_).trans (by rw [hempty, prod_empty])
+  obtain ⟨e, he⟩ : (∂ f).Nonempty := by
+    refine nonempty_of_ne_empty fun h ↦ hf0 ?_
+    exact G.injOn_edgeBoundary_contour B hG hne (mem_filter.1 hf).2 (mem_filter.1 h0).2
+      (h.trans hempty.symm)
+  exact prod_eq_zero he rfl
+
 end SimpleGraph

@@ -11,6 +11,8 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.EdgeBound
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Peierls
 public import TauCeti.Combinatorics.SimpleGraph.LatticeGraph
 public import Mathlib.Analysis.SpecificLimits.Normed
+import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.Algebra.CharP.Two
 import TauCeti.Analysis.Convex.SimplyConnected
 
 /-!
@@ -712,6 +714,13 @@ theorem norm_sum_prod_boundary_bounds {R : Type*} [NormedCommRing R] [NormOneCla
     (fun F hF h ↦ exists_eq_boundary_of_even_plaquettes hF
       fun p hp ↦ h p (mem_filter.2 ⟨mem_univ _, hp⟩)) hdeg q ht0 (by exact_mod_cast ht) hq
 
+private lemma abs_log_le_of_exp_bounds {t N z : ℝ} (ht : 0 ≤ t * N)
+    (h1 : Real.exp (-(8 * t * N)) ≤ z)
+    (h2 : z ≤ Real.exp (4 * t * N)) : |Real.log z| ≤ 8 * t * N := by
+  have hz := (Real.exp_pos _).trans_le h1
+  refine abs_le.2 ⟨(Real.le_log_iff_exp_le hz).2 h1, ?_⟩
+  exact ((Real.log_le_iff_le_exp hz).2 h2).trans (by linarith)
+
 open scoped Classical in
 /-- **The analytic logarithm of the low temperature partition function** with plus boundary
 (`d ≥ 2`). Sort the bonds into classes by `c`, for instance by their direction, and give a bond of
@@ -726,43 +735,193 @@ theorem exists_analytic_log_sum_prod_boundary {κ : Type*} [Fintype κ] (hn : 0 
       ∀ x ∈ Metric.ball (0 : κ → ℂ) t,
         Complex.exp (ℓ x) = ∑ f : Λ → Bool with ∀ b ∈ 𝔅, f b = false, ∏ e ∈ ∂ f, x (c e) ∧
           |(ℓ x).re| ≤ 8 * t * #(SimpleGraph.edgeFinset 𝔾) := by
-  set Z : (κ → ℂ) → ℂ := fun x ↦ ∑ f : Λ → Bool with ∀ b ∈ 𝔅, f b = false, ∏ e ∈ ∂ f, x (c e)
-    with hZ
   have h0 : (0 : κ → ℂ) ∈ Metric.ball (0 : κ → ℂ) t := Metric.mem_ball_self ht0
+  have hne : (𝔅).Nonempty := by
+    refine ⟨⟨0, mem_box.2 fun _ ↦ ⟨le_rfl, by simpa using hn⟩⟩, mem_filter.2 ⟨mem_univ _, ?_⟩⟩
+    exact ⟨⟨0, by omega⟩, .inl rfl⟩
   have hb (x : κ → ℂ) (hx : x ∈ Metric.ball (0 : κ → ℂ) t) :=
     norm_sum_prod_boundary_bounds hn hd (fun e ↦ x (c e)) ht0.le ht fun e ↦
       (norm_le_pi_norm x (c e)).trans (mem_ball_zero_iff.1 hx).le
+  set Z : (κ → ℂ) → ℂ := fun x ↦ ∑ f : Λ → Bool with ∀ b ∈ 𝔅, f b = false, ∏ e ∈ ∂ f, x (c e)
+    with hZ
   have hZa : AnalyticOnNhd ℂ Z (Metric.ball 0 t) := fun x _ ↦
     Finset.analyticAt_fun_sum _ fun f _ ↦ Finset.analyticAt_fun_prod _ fun e _ ↦
       (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : κ ↦ ℂ) (c e)).analyticAt x
+  have hZ0 : Z 0 = 1 := (𝔾).sum_prod_edgeBoundary_zero 𝔅 (preconnected_box hn) hne
   have hsc : IsSimplyConnected (Metric.ball (0 : κ → ℂ) t) :=
     Convex.isSimplyConnected (convex_ball (0 : κ → ℂ) t) ⟨0, h0⟩
-  obtain ⟨L, hLa, hL⟩ := Complex.exists_analyticOnNhd_eqOn_exp_comp hsc Metric.isOpen_ball hZa
-    fun x hx ↦ norm_pos_iff.1 ((Real.exp_pos _).trans_le (hb x hx).1)
-  have hZ0 : Z 0 = 1 := by
-    have hempty : (∂ fun _ : Λ ↦ false) = ∅ := by
-      refine filter_eq_empty_iff.2 fun e _ ↦ not_not.2 ?_
-      induction e using Sym2.ind with
-      | _ a b => simp
-    refine (sum_eq_single_of_mem (fun _ ↦ false) (by simp) fun f hf hne ↦ ?_).trans
-      (by rw [hempty, prod_empty])
-    obtain ⟨e, he⟩ : (∂ f).Nonempty := by
-      refine ne_empty_iff_nonempty.1 fun h ↦ hne ?_
-      have hne : (𝔅).Nonempty := by
-        refine ⟨⟨0, mem_box.2 fun _ ↦ ⟨le_rfl, by simpa using hn⟩⟩, mem_filter.2 ⟨mem_univ _, ?_⟩⟩
-        exact ⟨⟨0, by omega⟩, .inl rfl⟩
-      exact (𝔾).injOn_edgeBoundary_contour 𝔅 (preconnected_box hn) hne (mem_filter.1 hf).2
-        (fun _ _ ↦ rfl) (h.trans hempty.symm)
-    exact prod_eq_zero he rfl
-  refine ⟨fun x ↦ L x - L 0, fun x hx ↦ (hLa x hx).sub analyticAt_const, sub_self _, fun x hx ↦ ?_⟩
-  have hexp : Complex.exp (L x - L 0) = Z x := by
-    rw [Complex.exp_sub, show Complex.exp (L x) = Z x from hL hx,
-      show Complex.exp (L 0) = Z 0 from hL h0, hZ0, div_one]
-  have hn' : Real.exp (L x - L 0).re = ‖Z x‖ := by rw [← Complex.norm_exp, hexp]
-  have h1 := (hb x hx).1.trans_eq hn'.symm
-  have h2 := hn'.trans_le (hb x hx).2
-  rw [Real.exp_le_exp] at h1 h2
-  have htE : (0 : ℝ) ≤ t * #(SimpleGraph.edgeFinset 𝔾) := by positivity
-  exact ⟨hexp, abs_le.2 ⟨h1, h2.trans (by linarith)⟩⟩
+  obtain ⟨ℓ, hℓ, hℓ0, h⟩ := Complex.exists_analyticOnNhd_log_of_eq_one hsc Metric.isOpen_ball hZa
+    (fun x hx ↦ norm_pos_iff.1 ((Real.exp_pos _).trans_le (hb x hx).1)) h0 hZ0
+  refine ⟨ℓ, hℓ, hℓ0, fun x hx ↦ ⟨(h x hx).1, ?_⟩⟩
+  rw [(h x hx).2]
+  exact abs_log_le_of_exp_bounds (mul_nonneg ht0.le (Nat.cast_nonneg _)) (hb x hx).1 (hb x hx).2
+
+/-- Along the direction `v`, the changes of a `ZMod 2` valued function which vanishes at both ends
+of every line in `S` sum to zero. -/
+private lemma sum_add_apply_add_eq_zero {G : Type*} [AddCommGroup G] [DecidableEq G] (S : Finset G)
+    (v : G) (g : G → ZMod 2) (h1 : ∀ a ∈ S, a + v ∉ S → g a = 0)
+    (h2 : ∀ a ∈ S, a - v ∉ S → g a = 0) : ∑ a ∈ S with a + v ∈ S, (g a + g (a + v)) = 0 := by
+  have e1 : ∑ a ∈ S with a + v ∈ S, g a = ∑ a ∈ S, g a :=
+    sum_filter_of_ne fun a ha h ↦ by_contra fun h' ↦ h (h1 a ha h')
+  have e2 : ∑ a ∈ S with a + v ∈ S, g (a + v) = ∑ a ∈ S with a - v ∈ S, g a := by
+    refine sum_bij' (fun a _ ↦ a + v) (fun a _ ↦ a - v) (fun a ha ↦ ?_) (fun a ha ↦ ?_)
+      (fun a _ ↦ add_sub_cancel_right a v) (fun a _ ↦ sub_add_cancel a v) fun _ _ ↦ rfl
+    · rw [mem_filter] at ha ⊢
+      exact ⟨ha.2, by rw [add_sub_cancel_right]; exact ha.1⟩
+    · rw [mem_filter] at ha ⊢
+      exact ⟨ha.2, by rw [sub_add_cancel]; exact ha.1⟩
+  have e3 : ∑ a ∈ S with a - v ∈ S, g a = ∑ a ∈ S, g a :=
+    sum_filter_of_ne fun a ha h ↦ by_contra fun h' ↦ h (h2 a ha h')
+  rw [sum_add_distrib, e1, e2, e3, CharTwo.add_self_eq_zero]
+
+open scoped Classical in
+/-- With plus boundary every line in a coordinate direction crosses the boundary of a
+configuration an even number of times. -/
+private lemma even_card_boundary_direction (i : Fin d) {f : Λ → Bool}
+    (hf : ∀ b ∈ 𝔅, f b = false) :
+    Even #{e ∈ ∂ f | ∃ a b : Λ, e = s(a, b) ∧ b.val = a.val + 𝕖 i} := by
+  set g : (Fin d → ℤ) → ZMod 2 := fun x ↦ if h : x ∈ Λ then (if f ⟨x, h⟩ then 1 else 0) else 0
+  have hg (a : Λ) : g a.val = if f a then 1 else 0 := dite_eq_left a.property
+  have hzero (a : Fin d → ℤ) (ha : a ∈ Λ) (h : a i = 0 ∨ a i = (n : ℤ) - 1) : g a = 0 := by
+    rw [hg ⟨a, ha⟩, hf ⟨a, ha⟩ (mem_filter.2 ⟨mem_univ _, i, h⟩)]
+    rfl
+  have hend (a : Fin d → ℤ) (ha : a ∈ Λ) (v : ℤ) (hv : v = 1 ∨ v = -1)
+      (h : a + Pi.single i v ∉ Λ) : g a = 0 := by
+    refine hzero a ha (by_contra fun hc ↦ h (mem_box.2 fun j ↦ ?_))
+    have := mem_box.1 ha j
+    rcases eq_or_ne j i with rfl | hj
+    · rw [Pi.add_apply, Pi.single_eq_same]
+      omega
+    · rwa [Pi.add_apply, Pi.single_eq_of_ne hj, add_zero]
+  have hsum := sum_add_apply_add_eq_zero (Fintype.piFinset fun _ : Fin d ↦ Ico (0 : ℤ) n) (𝕖 i) g
+    (fun a ha h ↦ hend a ha 1 (.inl rfl) h) fun a ha h ↦
+      hend a ha (-1) (.inr rfl) (by rwa [Pi.single_neg, ← sub_eq_add_neg])
+  have hterm (x y : ZMod 2) : x + y = if x = y then 0 else 1 := by revert x y; decide
+  simp_rw [hterm] at hsum
+  rw [sum_ite, sum_const_zero, zero_add, sum_const, nsmul_one,
+    ZMod.natCast_eq_zero_iff_even] at hsum
+  have hiff (a b : Λ) : ¬g a.val = g b.val ↔ ¬f a = f b := by
+    rw [hg, hg]
+    cases f a <;> cases f b <;> simp
+  have hcard : #(((Λ).filter fun a ↦ a + 𝕖 i ∈ Λ).filter fun a ↦ ¬g a = g (a + 𝕖 i)) =
+      #{e ∈ ∂ f | ∃ a b : Λ, e = s(a, b) ∧ b.val = a.val + 𝕖 i} := by
+    have hS (a) (ha : a ∈ ((Λ).filter fun a ↦ a + 𝕖 i ∈ Λ).filter fun a ↦ ¬g a = g (a + 𝕖 i)) :
+        a ∈ Λ ∧ a + 𝕖 i ∈ Λ := mem_filter.1 (mem_filter.1 ha).1
+    refine card_bij (fun a ha ↦ s(⟨a, (hS a ha).1⟩, ⟨a + 𝕖 i, (hS a ha).2⟩))
+      (fun a ha ↦ mem_filter.2 ⟨mem_filter.2 ⟨?_, ?_⟩, _, _, rfl, rfl⟩) (fun a ha b hb h ↦ ?_)
+      fun e he ↦ ?_
+    · exact mem_edgeFinset.2 (latticeGraph_adj_iff_exists.2 ⟨i, .inl rfl⟩)
+    · rw [Sym2.map_mk, Sym2.mk_isDiag_iff]
+      exact (hiff ⟨a, (hS a ha).1⟩ ⟨_, (hS a ha).2⟩).1 (mem_filter.1 ha).2
+    · rcases Sym2.eq_iff.1 h with ⟨h1, -⟩ | ⟨h1, h2⟩
+      · exact congrArg Subtype.val h1
+      have h1 : a = b + 𝕖 i := congrArg Subtype.val h1
+      have h2 : a + 𝕖 i = b := congrArg Subtype.val h2
+      rw [h1, add_assoc, add_eq_left] at h2
+      exact absurd h2 (single_one_add_ne_zero i i)
+    · obtain ⟨he, a, b, rfl, hab⟩ := mem_filter.1 he
+      have hne : ¬f a = f b := by simpa using (mem_filter.1 he).2
+      have haS : a.val + 𝕖 i ∈ Λ := hab ▸ b.property
+      refine ⟨a.val, mem_filter.2 ⟨mem_filter.2 ⟨a.property, haS⟩, ?_⟩, ?_⟩
+      · rw [← hab]
+        exact (hiff a b).2 hne
+      · exact congrArg (fun c : Λ ↦ s(a, c)) (Subtype.ext hab.symm)
+  exact hcard ▸ hsum
+
+open scoped Classical in
+/-- If the bond classes are unions of coordinate directions, then every class contains an even
+number of broken bonds. -/
+private lemma even_card_boundary_class {κ : Type*} (δ : Fin d → κ) (c : Sym2 Λ → κ)
+    (hc : ∀ (i : Fin d) (a b : Λ), b.val = a.val + 𝕖 i → c s(a, b) = δ i) {f : Λ → Bool}
+    (hf : ∀ b ∈ 𝔅, f b = false) (k : κ) : Even #{e ∈ ∂ f | c e = k} := by
+  set D : Fin d → Finset (Sym2 Λ) := fun i ↦
+    {e ∈ ∂ f | ∃ a b : Λ, e = s(a, b) ∧ b.val = a.val + 𝕖 i} with hD
+  have hcD (i : Fin d) (e) (he : e ∈ D i) : c e = δ i := by
+    obtain ⟨-, a, b, rfl, hab⟩ := mem_filter.1 he
+    exact hc i a b hab
+  have hunion : {e ∈ ∂ f | c e = k} = ({i | δ i = k} : Finset (Fin d)).biUnion D := by
+    ext e
+    rw [mem_filter, mem_biUnion]
+    simp only [mem_filter (s := (univ : Finset (Fin d))), mem_univ, true_and]
+    constructor
+    · rintro ⟨he, hk⟩
+      obtain ⟨i, hi⟩ : ∃ i, e ∈ D i := by
+        induction e using Sym2.ind with
+        | _ a b =>
+          have hab : (𝔾).Adj a b := (mem_edgeSet _).1 (mem_edgeFinset.1 (mem_filter.1 he).1)
+          obtain ⟨i, h | h⟩ := latticeGraph_adj_iff_exists.1 hab
+          · exact ⟨i, mem_filter.2 ⟨he, a, b, rfl, h⟩⟩
+          · exact ⟨i, mem_filter.2 ⟨he, b, a, Sym2.eq_swap, by rw [h, sub_add_cancel]⟩⟩
+      exact ⟨i, (hcD i e hi).symm.trans hk, hi⟩
+    · rintro ⟨i, hi, he⟩
+      exact ⟨(mem_filter.1 he).1, (hcD i e he).trans hi⟩
+  have hdisj : (({i | δ i = k} : Finset (Fin d)) : Set (Fin d)).PairwiseDisjoint D := by
+    refine fun i _ j _ hij ↦ disjoint_left.2 fun e hi hj ↦ hij ?_
+    obtain ⟨-, a, b, rfl, hab⟩ := mem_filter.1 hi
+    obtain ⟨-, a', b', h, hab'⟩ := mem_filter.1 hj
+    rcases Sym2.eq_iff.1 h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact single_one_inj (add_left_cancel (hab.symm.trans hab'))
+    · rw [hab, add_assoc, left_eq_add, add_comm] at hab'
+      exact absurd hab' (single_one_add_ne_zero i j)
+  rw [hunion, card_biUnion hdisj]
+  exact even_sum _ fun i _ ↦ even_card_boundary_direction i hf
+
+open scoped Classical in
+/-- **The analytic logarithm in the squared weights** (`d ≥ 2`), the variables of Li, Li, Qi and
+Sun. Let the classes of bonds be unions of coordinate directions and let `x k` be the weight of a
+*pair* of broken bonds of class `k`. Then the partition function with plus boundary is a polynomial
+`P` in `x`, and on the polydisc `‖x k‖ < t²`, `16 (8 d + 1)² t ≤ 1`, it has an analytic logarithm
+vanishing at `0`, with real part at most `8 t` per bond. For the directions `{x, ⊥}` on `ℤ³`,
+`q = exp (-4 Kx)`, `u = exp (-4 Kp)` and `t = 10⁻⁴`, the polydisc contains the polydisc of radius
+`exp (-24)` of arXiv:2612.02396, so this is the finite volume part of the analytic statement of
+their Theorem 3.1. -/
+theorem exists_analytic_log_sum_prod_boundary_sq {κ : Type*} [Fintype κ] (hn : 0 < n)
+    (hd : 2 ≤ d) (δ : Fin d → κ) (c : Sym2 Λ → κ)
+    (hc : ∀ (i : Fin d) (a b : Λ), b.val = a.val + 𝕖 i → c s(a, b) = δ i) {t : ℝ} (ht0 : 0 < t)
+    (ht : 16 * (8 * (d : ℝ) + 1) ^ 2 * t ≤ 1) :
+    ∃ ℓ : (κ → ℂ) → ℂ, AnalyticOnNhd ℂ ℓ (Metric.ball 0 (t ^ 2)) ∧ ℓ 0 = 0 ∧
+      ∀ x ∈ Metric.ball (0 : κ → ℂ) (t ^ 2),
+        Complex.exp (ℓ x) = ∑ f : Λ → Bool with ∀ b ∈ 𝔅, f b = false,
+            ∏ k, x k ^ (#{e ∈ ∂ f | c e = k} / 2) ∧
+          |(ℓ x).re| ≤ 8 * t * #(SimpleGraph.edgeFinset 𝔾) := by
+  set Z : (κ → ℂ) → ℂ := fun x ↦ ∑ f : Λ → Bool with ∀ b ∈ 𝔅, f b = false, ∏ e ∈ ∂ f, x (c e)
+    with hZ
+  set P : (κ → ℂ) → ℂ := fun x ↦ ∑ f : Λ → Bool with ∀ b ∈ 𝔅, f b = false,
+    ∏ k, x k ^ (#{e ∈ ∂ f | c e = k} / 2) with hP
+  have hPZ (y : κ → ℂ) : P (fun k ↦ y k ^ 2) = Z y := by
+    refine sum_congr rfl fun f hf ↦ ?_
+    rw [← prod_fiberwise' (∂ f) c y]
+    refine prod_congr rfl fun k _ ↦ ?_
+    rw [← pow_mul, Nat.two_mul_div_two_of_even
+      (even_card_boundary_class δ c hc (mem_filter.1 hf).2 k), prod_const]
+  have h0 : (0 : κ → ℂ) ∈ Metric.ball (0 : κ → ℂ) (t ^ 2) := Metric.mem_ball_self (by positivity)
+  have hne : (𝔅).Nonempty := by
+    refine ⟨⟨0, mem_box.2 fun _ ↦ ⟨le_rfl, by simpa using hn⟩⟩, mem_filter.2 ⟨mem_univ _, ?_⟩⟩
+    exact ⟨⟨0, by omega⟩, .inl rfl⟩
+  have hb (x : κ → ℂ) (hx : x ∈ Metric.ball (0 : κ → ℂ) (t ^ 2)) :
+      Real.exp (-(8 * t * #(SimpleGraph.edgeFinset 𝔾))) ≤ ‖P x‖ ∧
+        ‖P x‖ ≤ Real.exp (4 * t * #(SimpleGraph.edgeFinset 𝔾)) := by
+    choose y hy using fun k ↦ IsAlgClosed.exists_pow_nat_eq (x k) two_pos
+    have hyt (k : κ) : ‖y k‖ ≤ t := by
+      refine (pow_le_pow_iff_left₀ (norm_nonneg _) ht0.le two_ne_zero).1 ?_
+      rw [← norm_pow, hy]
+      exact (norm_le_pi_norm x k).trans (mem_ball_zero_iff.1 hx).le
+    rw [show x = fun k ↦ y k ^ 2 from funext fun k ↦ (hy k).symm, hPZ]
+    exact norm_sum_prod_boundary_bounds hn hd (fun e ↦ y (c e)) ht0.le ht fun e ↦ hyt (c e)
+  have hPa : AnalyticOnNhd ℂ P (Metric.ball 0 (t ^ 2)) := fun x _ ↦
+    Finset.analyticAt_fun_sum _ fun f _ ↦ Finset.analyticAt_fun_prod _ fun k _ ↦
+      ((ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : κ ↦ ℂ) k).analyticAt x).pow _
+  have hP0 : P 0 = 1 := by
+    have h : (0 : κ → ℂ) = fun k ↦ (0 : κ → ℂ) k ^ 2 :=
+      funext fun _ ↦ (zero_pow two_ne_zero).symm
+    rw [h, hPZ]
+    exact (𝔾).sum_prod_edgeBoundary_zero 𝔅 (preconnected_box hn) hne
+  have hsc : IsSimplyConnected (Metric.ball (0 : κ → ℂ) (t ^ 2)) :=
+    Convex.isSimplyConnected (convex_ball (0 : κ → ℂ) (t ^ 2)) ⟨0, h0⟩
+  obtain ⟨ℓ, hℓ, hℓ0, h⟩ := Complex.exists_analyticOnNhd_log_of_eq_one hsc Metric.isOpen_ball hPa
+    (fun x hx ↦ norm_pos_iff.1 ((Real.exp_pos _).trans_le (hb x hx).1)) h0 hP0
+  refine ⟨ℓ, hℓ, hℓ0, fun x hx ↦ ⟨(h x hx).1, ?_⟩⟩
+  rw [(h x hx).2]
+  exact abs_log_le_of_exp_bounds (mul_nonneg ht0.le (Nat.cast_nonneg _)) (hb x hx).1 (hb x hx).2
 
 end TauCeti

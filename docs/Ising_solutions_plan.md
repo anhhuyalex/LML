@@ -144,8 +144,9 @@ Mathlib) show no earlier criterion for differential transcendence. Still open:
   - [x] analytic logarithm of each box, vanishing at zero, with `|Re ℓ| ≤ 8 t |E|`, for any classes of bonds
     (`TauCeti.exists_analytic_log_sum_prod_boundary`). `q`, `u` are the two couplings, not a field (an earlier
     entry here was wrong), and are covered in the variables `exp (-2 K)`;
-  - [ ] the variables `q = exp (-4 Kx)`, `u`: the partition polynomial is even in each class of bonds of one
-    direction (every line crosses a boundary evenly);
+  - [x] the variables `q = exp (-4 Kx)`, `u`, on a polydisc containing that of radius `exp (-24)`
+    (`TauCeti.exists_analytic_log_sum_prod_boundary_sq`). Item 1 of the source's analytic statement is done,
+    except that it is not yet stated that the logarithm has the formal series as its Taylor expansion;
   - [ ] convergence per site, locally uniform: Tau Ceti's `vitali` is in one variable, so restrict to complex
     lines through `0`, use the pressure limit at real weights, and recover the coefficients;
   - [ ] identification with the formal series on the periodic lattice (compare the coefficients of free and
