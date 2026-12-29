@@ -11,7 +11,9 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergen
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.ExponentialLawLargeNumbers
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponentialWeightedSum
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreeEnergyLimit
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.IntegrableActivation
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationReplacement
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import TauCeti.Probability.Moments.IntegrableExpMul
 

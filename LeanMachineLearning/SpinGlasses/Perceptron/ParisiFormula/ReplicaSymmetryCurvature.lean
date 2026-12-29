@@ -11,7 +11,7 @@ import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathForm
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricMinimizer
 public import Mathlib.Probability.Moments.Basic
 import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.FluctuationDissipation
-import TauCeti.Probability.Distributions.Rademacher.Basic
+public import TauCeti.Probability.Distributions.Rademacher.Basic
 import TauCeti.Probability.Moments.IntegrableExpMul
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula

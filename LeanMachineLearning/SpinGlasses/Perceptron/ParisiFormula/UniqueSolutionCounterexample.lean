@@ -18,6 +18,7 @@ import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyStrongCon
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EvenActivationInstability
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryNecessity
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakActivation
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
 
 /-!
 # The Almeida–Thouless condition at every solution does not imply replica symmetry
