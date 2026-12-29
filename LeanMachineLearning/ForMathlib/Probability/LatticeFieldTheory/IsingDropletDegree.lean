@@ -280,8 +280,8 @@ private lemma mul_pow_rpow_eq {d : ℕ} (hd : d ≠ 0) (ℓ : ℕ) :
 /-- **Orders pass from the droplets to the logarithmic derivative.** Let the partition series
 `F = ∑_S t^|S| w S y^(p S)` run over the finite sets of a finite type, with weights `w S` in any
 commutative ring, and let `p S ≥ d |S|^((d-1)/d)` whenever `0 < |S| ≤ m`. Then the coefficient of
-`t^m` in `t F' / F` has no terms below `y^(d m^((d-1)/d))`, and for `m = ℓ^d` its term in
-`y^(d ℓ^(d-1))` comes from the sets of size `m` alone. -/
+`t^m` in `t F' / F` has no terms below `y^(d m^((d-1)/d))`, and its term in `y^Φ` comes from the
+sets of size `m` alone if `Φ < d a^((d-1)/d) + d b^((d-1)/d)` for every splitting `m = a + b`. -/
 theorem coeff_logDeriv_isoperimetric {R V : Type*} [CommRing R] [Fintype V] {d m : ℕ}
     (hd0 : d ≠ 0) (hm : 1 ≤ m) (w : Finset V → R) (p : Finset V → ℕ)
     (hp : ∀ S : Finset V, S.Nonempty → #S ≤ m →
@@ -290,8 +290,9 @@ theorem coeff_logDeriv_isoperimetric {R V : Type*} [CommRing R] [Fintype V] {d m
     (hF : F = ∑ S : Finset V, monomial #S (Polynomial.C (w S) * Polynomial.X ^ p S))
     (hF0 : constantCoeff F = 1) (hGF : G * F = X * d⁄dX F) :
     (∀ j : ℕ, (j : ℝ) < d * (m : ℝ) ^ (((d : ℝ) - 1) / d) → (coeff m G).coeff j = 0) ∧
-      ∀ ℓ, m = ℓ ^ d → (coeff m G).coeff (d * ℓ ^ (d - 1)) =
-        m * ∑ S : Finset V with #S = m ∧ p S = d * ℓ ^ (d - 1), w S := by
+      ∀ Φ : ℕ, (∀ a b : ℕ, 0 < a → 0 < b → a + b = m →
+        (Φ : ℝ) < d * (a : ℝ) ^ (((d : ℝ) - 1) / d) + d * (b : ℝ) ^ (((d : ℝ) - 1) / d)) →
+        (coeff m G).coeff Φ = m * ∑ S : Finset V with #S = m ∧ p S = Φ, w S := by
   classical
   set r : ℝ := ((d : ℝ) - 1) / d with hr
   have hd1 : (1 : ℝ) ≤ d := Nat.one_le_cast.2 (Nat.pos_of_ne_zero hd0)
@@ -316,21 +317,29 @@ theorem coeff_logDeriv_isoperimetric {R V : Type*} [CommRing R] [Fintype V] {d m
   have hφm : φ m = ⌈(d : ℝ) * (m : ℝ) ^ r⌉₊ := by
     simp [hφ, show 0 < m by omega]
   have hG := PowerSeries.pow_dvd_coeff_of_mul_eq_X_mul_derivative hF0 hGF _ φ hsub hdvd m
-  refine ⟨fun j hj ↦ Polynomial.X_pow_dvd_iff.1 hG j (hφm ▸ Nat.lt_ceil.2 hj), fun ℓ hℓ ↦ ?_⟩
-  set Φ := d * ℓ ^ (d - 1) with hΦ
-  have hroot : (d : ℝ) * (m : ℝ) ^ r = Φ := by rw [hℓ]; exact mul_pow_rpow_eq hd0 ℓ
+  refine ⟨fun j hj ↦ Polynomial.X_pow_dvd_iff.1 hG j (hφm ▸ Nat.lt_ceil.2 hj), fun Φ hΦ ↦ ?_⟩
   have hstrict (a b : ℕ) (ha : 0 < a) (hb : 0 < b) (hab : a + b = m) : Φ < φ a + φ b := by
-    have h := mul_lt_mul_of_pos_left (add_rpow_lt_add_rpow hr1 ha hb)
-      (Nat.cast_pos.2 (Nat.pos_of_ne_zero hd0) : (0 : ℝ) < d)
-    rw [hab, hroot, mul_add] at h
     have h' : (Φ : ℝ) < (φ a : ℝ) + φ b := by
-      refine h.trans_le ?_
+      refine (hΦ a b ha hb hab).trans_le ?_
       simp only [hφ, ha, hb, show a ≤ m by omega, show b ≤ m by omega, and_self, ite_true]
       exact add_le_add (Nat.le_ceil _) (Nat.le_ceil _)
     exact_mod_cast h'
   rw [PowerSeries.coeff_coeff_eq_of_mul_eq_X_mul_derivative hF0 hGF φ hsub hdvd hstrict, hcoeff,
     Polynomial.finsetSum_coeff, ← filter_filter, sum_filter (fun S ↦ p S = Φ)]
   simp only [Polynomial.coeff_C_mul_X_pow, eq_comm]
+
+/-- The boundary `d ℓ^(d-1)` of a cube is smaller than the sum of the isoperimetric bounds of any
+two parts of its volume. -/
+lemma cube_lt_add_rpow {d m ℓ a b : ℕ} (hd0 : d ≠ 0) (hℓ : m = ℓ ^ d) (ha : 0 < a)
+    (hb : 0 < b) (hab : a + b = m) : ((d * ℓ ^ (d - 1) : ℕ) : ℝ) <
+      d * (a : ℝ) ^ (((d : ℝ) - 1) / d) + d * (b : ℝ) ^ (((d : ℝ) - 1) / d) := by
+  have hd1 : (1 : ℝ) ≤ d := Nat.one_le_cast.2 (Nat.pos_of_ne_zero hd0)
+  have hroot : (d : ℝ) * (m : ℝ) ^ (((d : ℝ) - 1) / d) = (d * ℓ ^ (d - 1) : ℕ) := by
+    rw [hℓ]; exact mul_pow_rpow_eq hd0 ℓ
+  have h := mul_lt_mul_of_pos_left
+    (add_rpow_lt_add_rpow ((div_lt_one (zero_lt_one.trans_le hd1)).2 (sub_one_lt (d : ℝ))) ha hb)
+    (Nat.cast_pos.2 (Nat.pos_of_ne_zero hd0) : (0 : ℝ) < d)
+  rwa [hab, hroot, mul_add] at h
 
 /-- There is a set of size `m = ℓ ^ d` with the boundary of a cube of side `ℓ`. -/
 private lemma sum_cube_pos [Nonempty ι] {k m ℓ : ℕ} (hm : 1 ≤ m) (hk : m < k + 3)
@@ -417,7 +426,8 @@ theorem exists_intPolynomial_cluster_isoperimetric [Nonempty ι] {m : ℕ} (hm :
     rw [hcoeff] at h
     exact (mul_eq_zero.1 h).resolve_left hVpos.ne'
   · have h : (0 : ℤ) < V * R.coeff (Fintype.card ι * ℓ ^ (Fintype.card ι - 1)) := by
-      rw [← hcoeff, hcube ℓ hℓ]
+      rw [← hcoeff, hcube _ fun a b ha hb hab ↦
+        cube_lt_add_rpow Fintype.card_ne_zero hℓ ha hb hab]
       exact mul_pos (by exact_mod_cast (show 0 < m by omega))
         (sum_cube_pos (by omega) (by omega) hℓ)
     exact pos_of_mul_pos_right h hVpos.le

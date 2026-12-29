@@ -3040,12 +3040,28 @@ $\sigma \in \{-1, 1\}^\iota$.
   increments tending to infinity, so the degree growth criterion applies.
 \end{proof}
 
+\begin{lemma}[Minimal sets of the periodic square lattice]
+  \label{lem:periodic_minimal_sets}
+  \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}
+  \leanok
+  Count the bonds leaving $T \subset (\mathbb{Z}/n)^2$ in the two positive directions, $p(T)$. If $|T| < n$ then
+  $4 |T| \le p(T)^2$. For $b \ge 2$ and $\lfloor b^2/4 \rfloor < n$, the number of sets with
+  $|T| = \lfloor b^2/4 \rfloor$ and $p(T) = b$ is $n^2$ for even $b$ and $2 n^2$ for odd $b$. These are the standard
+  facts on minimal polyominoes, proved on the torus and taken from no source.
+\end{lemma}
+\begin{proof}\leanok
+  Every line which meets $T$ has a point whose successor is outside $T$, so $p(T)$ is at least the sum of the
+  sizes $a, c$ of the two projections, while $|T| \le a c$. At the extremal area $\{a, c\} = \{\lfloor b/2 \rfloor,
+  \lceil b/2 \rceil\}$ and $T$ is the product of its projections, each a cyclic interval since it has one exit.
+  $\mathbb{Z}/n$ has $n$ intervals of each length in $(0, n)$.
+\end{proof}
+
 \begin{theorem}[Differential transcendence of the transverse series; Li--Li--Qi--Sun, first paper, Theorem 3.1]
   \label{thm:ising_transverse_transcendence}
   \lean{Ising.exists_differentiallyTranscendental_transverse}
   \leanok
   \uses{thm:differential_transcendence_growth, thm:lattice_isoperimetry, lem:filtered_log_derivative,
-    thm:ising_cayley_cluster}
+    thm:ising_cayley_cluster, lem:periodic_minimal_sets}
   On $\mathbb{Z} \times \mathbb{Z}^d$, $d \ge 2$, take the coupling $K_x$ along the first direction and $K_\perp$
   along the others, and put $q = e^{-4K_x}$, $u = e^{-4K_\perp}$. The cluster coefficients $c_m(q, u)$ are
   polynomials with rational coefficients, and $g = \sum_{m \ge 1} c_m / m$, the low temperature series of the free
@@ -3054,15 +3070,19 @@ $\sigma \in \{-1, 1\}^\iota$.
   coefficients in $L[q][[u]]$ of bounded degree in $q$ for a field $L$ of characteristic zero, vanishes.
 
   Moreover $g$ has no terms below $u^d$, and the coefficient of $u^b$ has degree at most $(b/d)^{d/(d-1)}$ in
-  $q$. The source treats $d = 2$. These are its support bounds and its two differential obstructions for the
-  formal series; its extremal coefficients, the analytic statement and Corollary 3.2 are not proved here.
+  $q$. For $d = 2$ the coefficient of $q^{\lfloor b^2/4 \rfloor} u^b$, $b \ge 2$, is $1$ for even $b$ and $2$ for
+  odd $b$. The source treats $d = 2$. This is its formal statement; the analytic statement and Corollary 3.2 are
+  not proved here.
 \end{theorem}
 \begin{proof}\leanok
   A set $S$ of reversed spins has weight $q^{A} u^{B}$. Its slices along the first direction satisfy
   isoperimetry in $\mathbb{Z}^d$, so $A \le |S| \le (B/d)^{d/(d-1)}$. Hence the coefficient of $u^b$ has degree at
   most $(b/d)^{d/(d-1)}$ in $q$, and slabs of one layer with cubic cross section attain it. Apply the degree
   growth criterion with $\delta$. For $\partial_u$, note that $u^j \partial_u^j$ multiplies the coefficient of $u^s$
-  by $s (s-1) \cdots (s-j+1)$, and multiply a relation between the $\partial_u^j g$ by a power of $u$.
+  by $s (s-1) \cdots (s-j+1)$, and multiply a relation between the $\partial_u^j g$ by a power of $u$. For the
+  extremal coefficient, isoperimetry is strict for a set split into parts, so only the sets of
+  $m = \lfloor b^2/4 \rfloor$ reversed spins with $B = b$ and $A = m$ contribute. Two nonempty slices would give
+  $b^2 \ge 4 m + 8$, so such a set lies in one layer, and Lemma~\ref{lem:periodic_minimal_sets} counts them.
 \end{proof}
 
 \begin{theorem}[The fugacity series of the pressure]

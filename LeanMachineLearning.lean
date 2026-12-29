@@ -435,6 +435,7 @@ public import LeanMachineLearning.ForMathlib.Data.Nat.ChooseLowerBound
 public import LeanMachineLearning.ForMathlib.Data.Nat.Recurrence
 public import LeanMachineLearning.ForMathlib.Data.Nat.TwoPowTwoPow
 public import LeanMachineLearning.ForMathlib.Data.Sym.Sym2
+public import LeanMachineLearning.ForMathlib.Data.ZMod.Perimeter
 public import LeanMachineLearning.ForMathlib.Dynamics.Consensus
 public import LeanMachineLearning.ForMathlib.Dynamics.Ergodic.MeasurePreserving
 public import LeanMachineLearning.ForMathlib.Dynamics.FixedPointStability

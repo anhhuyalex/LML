@@ -128,10 +128,10 @@ Mathlib) show no earlier criterion for differential transcendence. Still open:
   (`PowerSeries.aeval_iterate_derivative_self_ne_zero_of_natDegree_growth`).
 - [ ] Algebraic independence form of the transverse theorem, through `PowerSeries.Transpose`.
 - [x] The support bounds of Theorem 3.1: no terms below `u ^ d`, degree in `q` at most `(b / d) ^ (d / (d - 1))`.
-- [ ] The extremal coefficients of Theorem 3.1 (for `d = 2`, the coefficient of `q ^ ⌊b² / 4⌋ u ^ b` is 1 for even
-  `b` and 2 for odd `b`). Route: generalise `coeff_logDeriv_isoperimetric` from `Φ = d ℓ^(d-1)` to every `Φ` with
-  `Φ < φ a + φ b` on splittings; only single layers with `|S| = m = ⌊b² / 4⌋` count, and their cross section is a
-  product of cyclic intervals of sides `⌊b / 2⌋`, `⌈b / 2⌉`.
+- [x] The extremal coefficients of Theorem 3.1 for `d = 2`, through `ZMod.card_filter_card_eq_sq_div_four`
+  (`ForMathlib/Data/ZMod/Perimeter.lean`). With this the formal part of Theorem 3.1 is complete.
+- [ ] Extremal coefficients for `d ≥ 3` (expected `choose d r` for `⌊·⌋`-cuboids): needs the equality case of
+  Loomis–Whitney on the torus. Not in the source, no caller.
 - [ ] Theorem 3.1, the analytic statement, and Corollary 3.2.
 - [ ] Theorems 2.1 and 4.4–4.6 are not formalized. Theorem 4.1 is cited.
 - [x] The step from the periodic partition series to the cluster coefficient is now one lemma,
