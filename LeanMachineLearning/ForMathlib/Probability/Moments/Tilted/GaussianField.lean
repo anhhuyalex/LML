@@ -15,16 +15,17 @@ import Mathlib.Probability.Moments.Tilted
 import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
-# A bounded variable in a Gaussian field
+# A random variable in a Gaussian field
 
-Let `X` be a bounded random variable and `G` an independent standard Gaussian variable. The mean of
+Let `X` be a random variable and `G` an independent standard Gaussian variable. The mean of
 `exp ((x + s G) X)` over `G` is `exp (x X + s² X² / 2)`. So the Gaussian field gives the law of `X`
-a quadratic tilt. For a symmetric `X` this file computes the second derivative at `x = 0` of the
-logarithm of the mean over both variables.
+a quadratic tilt. For a bounded symmetric `X` this file computes the second derivative at `x = 0` of
+the logarithm of the mean over both variables.
 
 ## Main results
 
-* `ProbabilityTheory.integral_exp_cgf_comp_add_mul_gaussianReal`: the mean over both variables.
+* `ProbabilityTheory.integral_exp_cgf_add_mul_gaussianReal`: the mean over both variables, if
+  `exp (x X + s² X² / 2)` is integrable.
 * `ProbabilityTheory.deriv_deriv_log_integral_exp_cgf_gaussianReal`: the second derivative at `0`.
 * `ProbabilityTheory.monotone_integral_tilted_mul_self`: the mean of a bounded variable `Y` for the
   law with the density proportional to `exp (c Y)` increases with `c`.
@@ -50,45 +51,80 @@ theorem monotone_integral_tilted_mul_self (hX : AEMeasurable X μ)
   exact monotone_of_deriv_nonneg (fun t => (analyticAt_cgf (hin t)).deriv.differentiableAt)
     fun t => (deriv_deriv_cgf_mem_Icc_of_ae_mem_Icc hX hb t).1
 
-/-- **A bounded variable in a Gaussian field:** `𝔼 exp ((x + s G) X) = 𝔼 exp (x X + s² X² / 2)`
-for an independent standard Gaussian variable `G`. The mean over `X` on the left side is written as
-the exponential of the cumulant generating function. -/
-theorem integral_exp_cgf_comp_add_mul_gaussianReal [NeZero μ] (hX : AEMeasurable X μ)
-    (hb : ∀ᵐ ω ∂μ, X ω ∈ Icc A B) (x s : ℝ) :
+omit [IsFiniteMeasure μ] in
+/-- If `exp (x X + s² X² / 2)` is integrable, then `exp ((x + s y) X)` is integrable for every real
+number `y`, because `s y X ≤ s² X² / 2 + y² / 2`. -/
+theorem integrable_exp_add_mul_mul_of_sq {x s : ℝ} (hX : AEMeasurable X μ)
+    (hi : Integrable (fun ω => Real.exp (x * X ω + s ^ 2 / 2 * X ω ^ 2)) μ) (y : ℝ) :
+    Integrable (fun ω => Real.exp ((x + s * y) * X ω)) μ := by
+  refine (hi.mul_const (Real.exp (y ^ 2 / 2))).mono' (by fun_prop) (.of_forall fun ω => ?_)
+  rw [Real.norm_eq_abs, Real.abs_exp, ← Real.exp_add]
+  exact Real.exp_le_exp.2 (by nlinarith only [sq_nonneg (s * X ω - y)])
+
+/-- The mean of `exp ((x + s G) z)` for a standard Gaussian variable `G` is
+`exp (x z + s² z² / 2)`. -/
+private theorem integral_exp_add_mul_mul_gaussianReal (x s z : ℝ) :
+    ∫ y, Real.exp ((x + s * y) * z) ∂gaussianReal 0 1 =
+      Real.exp (x * z + s ^ 2 / 2 * z ^ 2) := by
+  have h := congrFun (mgf_id_gaussianReal (μ := 0) (v := 1)) (s * z)
+  simp only [mgf, id_eq, zero_mul, zero_add, NNReal.coe_one, one_mul] at h
+  have e (y : ℝ) : Real.exp ((x + s * y) * z) = Real.exp (x * z) * Real.exp (s * z * y) := by
+    rw [← Real.exp_add]; ring_nf
+  simp only [e, integral_const_mul, h]
+  rw [← Real.exp_add]
+  ring_nf
+
+omit [IsFiniteMeasure μ] in
+/-- The function `exp ((x + s y) X)` is integrable for the product of the Gaussian law of `y` and
+the law of `X`, if `exp (x X + s² X² / 2)` is integrable. -/
+private theorem integrable_exp_add_mul_mul_prod [SFinite μ] {x s : ℝ} (hX : AEMeasurable X μ)
+    (hi : Integrable (fun ω => Real.exp (x * X ω + s ^ 2 / 2 * X ω ^ 2)) μ) :
+    Integrable (fun p : ℝ × Ω => Real.exp ((x + s * p.1) * X p.2))
+      ((gaussianReal 0 1).prod μ) := by
+  refine (integrable_prod_iff' (by fun_prop)).2 ⟨.of_forall fun ω => ?_, ?_⟩
+  · have e (y : ℝ) : Real.exp ((x + s * y) * X ω) =
+        Real.exp (x * X ω) * Real.exp (s * X ω * y) := by
+      rw [← Real.exp_add]; ring_nf
+    simpa only [e] using (integrable_exp_mul_gaussianReal (s * X ω)).const_mul _
+  · simpa only [Real.norm_eq_abs, Real.abs_exp, integral_exp_add_mul_mul_gaussianReal] using hi
+
+omit [IsFiniteMeasure μ] in
+/-- **A variable in a Gaussian field:** `𝔼 exp ((x + s G) X) = 𝔼 exp (x X + s² X² / 2)` for an
+independent standard Gaussian variable `G`, if the right side is finite. The law of `X` is any
+nonzero s-finite measure. The mean over `X` on the left side is written as the exponential of the
+cumulant generating function. -/
+theorem integral_exp_cgf_add_mul_gaussianReal [SFinite μ] [NeZero μ] {x s : ℝ}
+    (hX : AEMeasurable X μ)
+    (hi : Integrable (fun ω => Real.exp (x * X ω + s ^ 2 / 2 * X ω ^ 2)) μ) :
     ∫ y, Real.exp (cgf X μ (x + s * y)) ∂gaussianReal 0 1 =
       ∫ ω, Real.exp (x * X ω + s ^ 2 / 2 * X ω ^ 2) ∂μ := by
-  have hi (t : ℝ) : Integrable (fun ω => Real.exp (t * X ω)) μ := by
-    have h : t ∈ integrableExpSet X μ := by
-      simp [TauCeti.integrableExpSet_eq_univ_of_mem_Icc hX hb]
-    exact h
-  have hM : ∀ᵐ ω ∂μ, |X ω| ≤ max |A| |B| := hb.mono fun ω h => abs_le_max_abs_abs h.1 h.2
-  set M := max |A| |B|
-  have hdom : Integrable (fun y : ℝ => Real.exp (|x| * M) * Real.exp (|s| * M * |y|))
-      (gaussianReal 0 1) :=
-    (integrable_exp_mul_abs_gaussianReal _).const_mul _
-  have hprod : Integrable (fun p : ℝ × Ω => Real.exp ((x + s * p.1) * X p.2))
-      ((gaussianReal 0 1).prod μ) := by
-    refine (hdom.comp_fst μ).mono' (by fun_prop) ?_
-    filter_upwards [Measure.quasiMeasurePreserving_snd.ae hM] with p hp
-    rw [Real.norm_eq_abs, Real.abs_exp, ← Real.exp_add]
-    refine Real.exp_le_exp.2 ((le_abs_self _).trans ?_)
-    rw [abs_mul]
-    calc |x + s * p.1| * |X p.2| ≤ (|x| + |s| * |p.1|) * M := by
-          gcongr
-          · exact (abs_add_le _ _).trans_eq (by rw [abs_mul])
-      _ = _ := by ring
-  simp only [exp_cgf (hi _), mgf]
-  rw [integral_integral_swap hprod]
-  refine integral_congr_ae (ae_of_all _ fun ω => ?_)
-  have e (y : ℝ) : Real.exp ((x + s * y) * X ω) = Real.exp (x * X ω) * Real.exp (s * X ω * y) := by
-    rw [← Real.exp_add]; ring_nf
-  simp only [e]
-  rw [integral_const_mul, Real.exp_add]
-  congr 1
-  have h := congrFun (mgf_id_gaussianReal (μ := 0) (v := 1)) (s * X ω)
-  simp only [mgf, id_eq, zero_mul, zero_add, NNReal.coe_one, one_mul] at h
-  rw [h]
-  ring_nf
+  simp only [fun y => exp_cgf (integrable_exp_add_mul_mul_of_sq hX hi y), mgf]
+  rw [integral_integral_swap (integrable_exp_add_mul_mul_prod hX hi)]
+  simp only [integral_exp_add_mul_mul_gaussianReal]
+
+omit [IsFiniteMeasure μ] in
+/-- The function `exp (cgf X μ (x + s G))` of a standard Gaussian variable `G` is integrable if
+`exp (x X + s² X² / 2)` is. -/
+theorem integrable_exp_cgf_add_mul_gaussianReal [SFinite μ] [NeZero μ] {x s : ℝ}
+    (hX : AEMeasurable X μ)
+    (hi : Integrable (fun ω => Real.exp (x * X ω + s ^ 2 / 2 * X ω ^ 2)) μ) :
+    Integrable (fun y => Real.exp (cgf X μ (x + s * y))) (gaussianReal 0 1) := by
+  simp only [fun y => exp_cgf (integrable_exp_add_mul_mul_of_sq hX hi y), mgf]
+  exact (integrable_exp_add_mul_mul_prod hX hi).integral_prod_left
+
+/-- For a bounded variable `X`, the function `exp (x X + c X²)` is integrable. -/
+theorem integrable_exp_mul_add_mul_sq_of_mem_Icc (hX : AEMeasurable X μ)
+    (hb : ∀ᵐ ω ∂μ, X ω ∈ Icc A B) (x c : ℝ) :
+    Integrable (fun ω => Real.exp (x * X ω + c * X ω ^ 2)) μ := by
+  refine .of_bound (by fun_prop) (Real.exp (|x| * max |A| |B| + |c| * max |A| |B| ^ 2))
+    (hb.mono fun ω h => ?_)
+  have hM := abs_le_max_abs_abs h.1 h.2
+  rw [Real.norm_eq_abs, Real.abs_exp]
+  refine Real.exp_le_exp.2 (add_le_add ((le_abs_self _).trans ?_) ((le_abs_self _).trans ?_))
+  · rw [abs_mul]
+    exact mul_le_mul_of_nonneg_left hM (abs_nonneg x)
+  · rw [abs_mul, abs_pow]
+    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (abs_nonneg _) hM 2) (abs_nonneg c)
 
 omit [IsFiniteMeasure μ] in
 /-- A symmetric variable has mean `0` under a tilt that depends only on its square. -/
@@ -124,7 +160,8 @@ theorem deriv_deriv_log_integral_exp_cgf_gaussianReal [NeZero μ] (hX : AEMeasur
     simp [TauCeti.integrableExpSet_eq_univ_of_mem_Icc hXν hbν]
   have e (x : ℝ) : Real.log (∫ y, Real.exp (cgf X μ (β * (x + s * y))) ∂gaussianReal 0 1) =
       cgf X ν (β * x) + Real.log (∫ ω, Real.exp (c * X ω ^ 2) ∂μ) := by
-    have h := integral_exp_cgf_comp_add_mul_gaussianReal hX hb (β * x) (β * s)
+    have h := integral_exp_cgf_add_mul_gaussianReal (x := β * x) (s := β * s) hX
+      (integrable_exp_mul_add_mul_sq_of_mem_Icc hX hb _ _)
     simp only [← mul_assoc, mul_add] at h ⊢
     have h1 : mgf X ν (β * x) ≠ 0 := (mgf_pos (interior_subset (hin _))).ne'
     have h2 : mgf X ν (β * x) = (∫ ω, Real.exp (β * x * X ω + c * X ω ^ 2) ∂μ) /

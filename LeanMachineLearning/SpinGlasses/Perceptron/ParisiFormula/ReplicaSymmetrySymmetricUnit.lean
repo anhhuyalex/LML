@@ -127,7 +127,8 @@ theorem perceptronParisiValue_cgf_of_antitoneOn (hX : AEMeasurable X μ)
   simp only [add_zero] at h1 h2 h3 h4
   rw [perceptronParisiValue_eq_of_even_of_curvature h1 h2 h3 h4 (fun r ζ δ hζ hδ x =>
     abs_deriv_deriv_parisiRecursion_cgf_le hX hb hsymm hanti hζ hδ x) (even_cgf_mul hsymm β) hα hαβ]
-  have h := integral_exp_cgf_comp_add_mul_gaussianReal hX hb' 0 β
+  have h := integral_exp_cgf_add_mul_gaussianReal hX
+    (integrable_exp_mul_add_mul_sq_of_mem_Icc hX hb' 0 (β ^ 2 / 2))
   simp only [zero_add, zero_mul] at h
   rw [h]
 
@@ -154,6 +155,27 @@ theorem exists_const_minimizer_cgf_iff_of_antitoneOn (hX : AEMeasurable X μ)
   have h5 := deriv_deriv_log_integral_exp_cgf_gaussianReal hX hb' hsymm β 1
   simp only [one_mul, mul_one] at h5
   rwa [h5]
+
+/-- **The annealed value is exact only under the condition for a symmetric unit.** Let `X` be
+symmetric and bounded, let the second derivative of its cumulant generating function decrease on
+`[0, ∞)`, and let `α ≥ 0`. The variational value for the activation `x ↦ log 𝔼 exp (β x X)` is
+`α log 𝔼 exp (β² X² / 2)` if and only if `α (β² m)² ≤ 1`, where
+`m = 𝔼[X² exp (β² X² / 2)] / 𝔼[exp (β² X² / 2)]`. -/
+theorem perceptronParisiValue_cgf_eq_iff_of_antitoneOn (hX : AEMeasurable X μ)
+    (hb : ∀ᵐ ω ∂μ, |X ω| ≤ B) (hsymm : IdentDistrib X (fun ω => -X ω) μ μ)
+    (hanti : AntitoneOn (deriv (deriv (cgf X μ))) (Ici 0)) (hα : 0 ≤ α) :
+    perceptronParisiValue (fun x => cgf X μ (β * x)) α =
+      α * Real.log (∫ ω, Real.exp (β ^ 2 / 2 * X ω ^ 2) ∂μ) ↔
+        α * (β ^ 2 * 𝔪[X, μ, β]) ^ 2 ≤ 1 := by
+  refine ⟨fun h => ?_, perceptronParisiValue_cgf_of_antitoneOn hX hb hsymm hanti hα⟩
+  refine (exists_const_minimizer_cgf_iff_of_antitoneOn hX hb hsymm hanti hα).1
+    ⟨0, ⟨le_rfl, zero_le_one⟩, ?_⟩
+  have h1 := integral_exp_cgf_add_mul_gaussianReal hX
+    (integrable_exp_mul_add_mul_sq_of_mem_Icc hX (hb.mono fun _ h => abs_le.1 h) 0 (β ^ 2 / 2))
+  simp only [zero_add, zero_mul] at h1
+  simp only [ite_self, stepPath_const_zero, isingEntropy_zero, add_zero,
+    stepPathRecursion_zero_path]
+  rw [h, h1]
 
 /-- **Uniqueness for a symmetric unit.** In the setting of
 `SpinGlasses.exists_const_minimizer_cgf_iff_of_antitoneOn`, let `α (β² m)² < 1`. The constant path

@@ -265,6 +265,25 @@ theorem parisiRecursion_one_weight_one (f : ℝ → ℝ) (s : ℝ) :
       fun x => Real.log (∫ y, Real.exp (f (x + s * y)) ∂gaussianReal 0 1) :=
   parisiRecursion_one_of_weight_eq_one f rfl _
 
+/-- **The second moment after the jump as an integral:** for `c ≤ t` it is the mean of
+`F' (√c X + √(t - c) Y)²` for `F x = log 𝔼 exp f(x + √(T - t) Z)`, where `X` and `Z` are standard
+Gaussian variables and the law of `Y` given `X` is a standard Gaussian law that is tilted by
+`F (√c X + √(t - c) Y)`. -/
+theorem oneJumpSecondMoment_eq_integral_tilted (f : ℝ → ℝ) (T : ℝ) (h : c ≤ t) :
+    oneJumpSecondMoment f T c t = ∫ x, ∫ y,
+      deriv (fun x => Real.log (∫ z, Real.exp (f (x + √(T - t) * z)) ∂gaussianReal 0 1))
+        (√c * x + √(t - c) * y) ^ 2 ∂(gaussianReal 0 1).tilted (fun y =>
+          Real.log (∫ z, Real.exp (f (√c * x + √(t - c) * y + √(T - t) * z)) ∂gaussianReal 0 1))
+            ∂gaussianReal 0 1 := by
+  have e : parisiRecursion f 1 (fun p => if 2 + p < 1 then (0 : ℝ) else 1) (fun p =>
+      √(if 2 + p = 0 then c else if 2 + p = 1 then t - c else T - t)) =
+        parisiRecursion f 1 (fun _ => 1) fun _ => √(T - t) :=
+    parisiRecursion_congr f (fun q _ => by simp) fun q _ => by
+      simp [show ¬2 + q = 1 by omega]
+  rw [oneJumpSecondMoment_of_le _ _ h, parisiDerivSecondMoment_def, e,
+    parisiRecursion_one_weight_one]
+  simp [parisiRecursionMean_succ, parisiRecursionMean_zero, parisiRecursion_zero]
+
 /-- **The terminal function can be replaced by its smoothing:** for times `c`, `t` up to `T`, the
 second moment for `f` and the total variance `S ≥ T` is the second moment for
 `x ↦ log 𝔼 exp f(x + √(S - T) ξ)` and the total variance `T`. -/
