@@ -11,7 +11,6 @@ public import Mathlib.Topology.EMetricSpace.Lipschitz
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.AffineActivation
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConvexityInLaw
-import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathFunctionalSemicontinuity
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathMinimizerUniqueness
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryCurvature
@@ -91,10 +90,10 @@ private theorem ae_eq_of_affine_mean {V : (ℝ → ℝ) → ℝ} {A b P : ℝ} (
     rw [hV q hq, monotonePathRecursion_affine _ _ hq, Real.sq_sqrt (by positivity)]
     ring
   refine ae_eq_of_forall_ae_eq_const (V := V) (fun q p p' hq hp hp' hlaw => ?_)
-    (fun q hq hle => ⟨_, hq.ae_eq_const_of_curvature (α := 1) (L := 0) (D₂ := 0) h1 h2
-      (by rw [hd']; exact differentiable_const _) (fun x => by simp [hd'])
-      (fun r ζ δ _ _ x => by rw [deriv_deriv_parisiRecursion_affine, abs_zero]) zero_le_one
-      (by simp) ?_⟩) hp hp' h h'
+    (fun q hq hle => ⟨_, (HasCurvatureBound.of_abs_deriv_le (L := 0) h1 h2
+      (by rw [hd']; exact differentiable_const _) fun r ζ δ _ _ x => by
+        rw [deriv_deriv_parisiRecursion_affine, abs_zero]).ae_eq_const (α := 1) zero_le_one
+          (by simp) hq ?_⟩) hp hp' h h'
   · linarith [monotonePathRecursion_le_half_add hL hconv hq hp hp' hlaw, hVg hq, hVg hp, hVg hp']
   · have hm := hL.continuous.measurable
     have hO := hL.isBigO_one_add_abs

@@ -4381,40 +4381,40 @@ and $p^\mu_N(f)\to\mathscr P_f(\alpha)$ in probability. In particular this holds
 Take $g\in C_c^\infty(\mathbb R)$ with $|g|\le K$ and $\mathbb E|f(G)-g(G)|\le\delta$, where $K$ is a bound of $|f|$. By Theorem~\ref{thm:pp:field-clt}(2), applied to $|f-g|$, the mean of $|f-g|$ at the field is at most $2\delta$ for the law $\mu$ if $N$ is large. Theorem~\ref{thm:pp:free-energy-l1}(2) bounds the change of the free energies per spin when $f$ is replaced by $g$ by $3e^{2K}\delta M_N/N$ in total, and Theorem~\ref{thm:pp:field-clt}(1) compares the two laws for $g$. The limit for Gaussian patterns is Theorem~\ref{thm:pp:limit}. Replacing one pattern changes the free energy by a bounded amount, so the variance of $p^\mu_N(f)$ is at most $K^2M_N/N^2\to0$.
 \end{proof}
 
-\begin{lemma}[Truncation of the activation for any law of the patterns]\label{lem:pp:truncation-any-law}
+\begin{lemma}[Truncation of the activation at two levels]\label{lem:pp:truncation-any-law}
   \lean{MeasureTheory.abs_log_integral_exp_truncation_sub_le,
-        SpinGlasses.integrable_and_integral_abs_perceptronFreeEnergy_truncation_sub_le,
-        SpinGlasses.abs_perceptronParisiValue_truncation_sub_le}
+        max_neg_sub_le_rpow_mul}
   \leanok
-  \uses{thm:pp:limit-integrable}
 \litsource{No source found for this statement; OpenAI 2026, Section~8, truncates the activation for Gaussian patterns}
-Let $p>1$, $J\ge0$ and $K=2J/(p-1)$. For a function $f$ let $f_J=\min(\max(f,-J),K)$.
+Let $p>1$, $J\ge0$ and $K=2J/(p-1)$.
 \begin{enumerate}
-\item If $\mu$ is a probability measure and $e^{p|f|}$ is $\mu$-integrable, then
+\item Let $\mu$ be a probability measure, and let $f$ be a measurable function such that $(-J-f)^+$ and $e^{pf}$ are $\mu$-integrable. Then
 \[
- \Big|\log\int e^{f_J}\,d\mu-\log\int e^f\,d\mu\Big|\le2e^{-J}\int e^{p|f|}\,d\mu .
+ \Big|\log\int e^{\min(\max(f,-J),K)}\,d\mu-\log\int e^f\,d\mu\Big|\le\int\big((-J-f)^++e^{-J}e^{pf}\big)\,d\mu .
 \]
-\item Let the $m$ patterns be independent with any laws $\nu_1,\dots,\nu_m$ on $\mathbb R^N$, and let $\mathbb E\,e^{p|f(N^{-1/2}\sigma\cdot x)|}\le C$ for every pattern $x$ and every configuration $\sigma$. Then the free energy with the activation $f$ is integrable, and its mean distance to the free energy with the activation $f_J$ is at most $2mCe^{-J}$.
-\item If $\alpha\ge0$ and $e^{p|f(G)|}$ is integrable, then $|\mathscr P_{f_J}(\alpha)-\mathscr P_f(\alpha)|\le2\alpha e^{-J}\,\mathbb E\,e^{p|f(G)|}$.
+\item If $J>0$ and $r\ge1$, then $(-J-a)^+\le J^{1-r}|a|^r$ for every real $a$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
   \leanok
-For (1), the lower truncation changes the logarithm by at most the mean of $(-J-f)^+\le e^{-J}e^{p|f|}$, by Jensen's inequality. After it the function is at least $-J$, so the upper truncation changes the logarithm by at most $e^J$ times the mean of $e^f\mathbf 1_{\{f>K\}}$. This function is at most $e^{-2J}e^{p|f|}$, because $(p-1)K=2J$. For (2), replace the activation for one pattern after the other. For given values of the other patterns, the change is a difference as in (1), where $\mu$ is a probability measure on the configurations. The mean over the new pattern is taken inside the integral over the configurations, so their number does not enter. Part (3) is the limit of (2) for Gaussian patterns, by Theorem~\ref{thm:pp:limit-integrable}.
+For (1), the lower truncation changes the logarithm by at most the mean of $(-J-f)^+$, by Jensen's inequality. After it the function is at least $-J$, so the upper truncation changes the logarithm by at most $e^J$ times the mean of $e^f\mathbf 1_{\{f>K\}}$. This function is at most $e^{-2J}e^{pf}$, because $(p-1)K=2J$. For (2), if $-J-a>0$ then $|a|>J$, so $-J-a\le|a|\le J^{1-r}|a|^r$.
 \end{proof}
 
 \begin{theorem}[General patterns and unbounded activations]\label{thm:pp:pattern-universality-unbounded}
-  \lean{SpinGlasses.integrable_and_integral_le_of_frequently_integral_comp_patternField_le,
-        SpinGlasses.tendsto_integral_abs_perceptronFreeEnergy_sub_of_integral_exp_le,
-        SpinGlasses.tendsto_integral_perceptronFreeEnergy_of_integral_exp_le}
+  \lean{SpinGlasses.tendsto_perceptronFreeEnergy_of_const,
+        SpinGlasses.tendsto_perceptronFreeEnergy_of_integral_exp_le}
   \leanok
-  \uses{thm:pp:pattern-universality, lem:pp:truncation-any-law, lem:pp:replacement-stability, thm:pp:field-clt}
+  \uses{thm:pp:random-pattern-law}
 \litsource{No source found for this statement; it extends OpenAI 2026, Theorem~8.5, which is for bounded activations and random signs}
-The entries of the patterns are independent with the laws $\mu_{N,a,i}$, with mean $0$, variance $1$ and bounded third absolute moments. Let $f$ be measurable, and continuous at almost every point for the law of $G$. For one $p>1$ and one $C$, let $\mathbb E\,e^{p|f(N^{-1/2}\sigma\cdot x)|}\le C$ for all large $N$, all patterns $x$ and all configurations $\sigma$. If $M_N/N\to\alpha$ with $\alpha\ge0$, then $p_N^\mu(f)\to\mathscr P_f(\alpha)$ in $L^1$ and in mean.
+The entries of the patterns are independent with the laws $\mu_{N,a,i}$, with mean $0$, variance $1$ and bounded third absolute moments. Let $f$ be measurable, and continuous at almost every point for the law of $G$. For one $p>1$, one $r>1$ and one $C$, let
+\[
+ \mathbb E\,e^{pf(N^{-1/2}\sigma\cdot x)}\le C\qquad\text{and}\qquad\mathbb E\,|f(N^{-1/2}\sigma\cdot x)|^r\le C
+\]
+for all large $N$, all patterns $x$ and all configurations $\sigma$. If $M_N/N\to\alpha$, then $p_N^\mu(f)\to\mathscr P_f(\alpha)$ in $L^1$ and in mean.
 \end{theorem}
 \begin{proof}
   \leanok
-By Theorem~\ref{thm:pp:field-clt}(2), applied to the bounded functions $\min(e^{p|f|},n)$, and monotone convergence, $\mathbb E\,e^{p|f(G)|}\le C$. By Lemma~\ref{lem:pp:truncation-any-law}, the truncation at the level $J$ changes the free energy per spin in mean by at most $2Ce^{-J}M_N/N$, and the variational value by at most $2\alpha Ce^{-J}$. For fixed $J$, Theorem~\ref{thm:pp:pattern-universality} applies to the bounded function $f_J$. Let $N\to\infty$ and then $J\to\infty$.
+This is Theorem~\ref{thm:pp:random-pattern-law}(2) below for the function $u_\theta=f$, which does not depend on $\theta$, with $k=0$, $g=f$ and $w=|f|$.
 \end{proof}
 
 \begin{theorem}[Patterns with an exponential moment]\label{thm:pp:pattern-exponential-moment}
@@ -4423,9 +4423,7 @@ By Theorem~\ref{thm:pp:field-clt}(2), applied to the bounded functions $\min(e^{
         MeasureTheory.integrable_pow_of_integrable_exp_mul,
         Real.pow_le_factorial_div_pow_mul_exp,
         SpinGlasses.exists_eventually_forall_integral_exp_mul_abs_patternField_le,
-        SpinGlasses.exists_eventually_forall_integral_exp_mul_abs_comp_patternField_le,
-        SpinGlasses.tendsto_integral_abs_perceptronFreeEnergy_sub_of_exp_moment,
-        SpinGlasses.tendsto_integral_perceptronFreeEnergy_of_exp_moment}
+        SpinGlasses.tendsto_perceptronFreeEnergy_of_exp_moment}
   \leanok
   \uses{thm:pp:pattern-universality-unbounded}
 \litsource{No source found for this statement; the bound for weighted sums is the first step in Bernstein's inequality}
@@ -4433,7 +4431,30 @@ Let the entries of the patterns be independent with laws $\mu_{N,a,i}$ of mean $
 \end{theorem}
 \begin{proof}
   \leanok
-The third absolute moments are at most $6\kappa/\theta^3$, because $u^3/6\le e^u$ for $u\ge0$. There are $V$ and $b$, which depend only on $\theta$ and $\kappa$, with $\mathbb E\,e^{tx}\le e^{Vt^2/2}$ for $|t|\le1/b$ and every entry $x$. In the field $N^{-1/2}\sum_i\sigma_ix_i$ every weight has the size $N^{-1/2}$, so the same bound holds for the field for $|t|\le\sqrt N/b$, with the same $V$. Hence $\mathbb E\,e^{t|N^{-1/2}\sigma\cdot x|}\le2e^{Vt^2/2}$ for each fixed $t\ge0$ and all large $N$. With $t=2L$ this gives the condition of Theorem~\ref{thm:pp:pattern-universality-unbounded} for $p=2$.
+The third absolute moments are at most $6\kappa/\theta^3$, because $u^3/6\le e^u$ for $u\ge0$. There are $V$ and $b$, which depend only on $\theta$ and $\kappa$, with $\mathbb E\,e^{tx}\le e^{Vt^2/2}$ for $|t|\le1/b$ and every entry $x$. In the field $N^{-1/2}\sum_i\sigma_ix_i$ every weight has the size $N^{-1/2}$, so the same bound holds for the field for $|t|\le\sqrt N/b$, with the same $V$. Hence $\mathbb E\,e^{t|N^{-1/2}\sigma\cdot x|}\le2e^{Vt^2/2}$ for each fixed $t\ge0$ and all large $N$. With $t=2L$ this bounds the mean of $e^{2|f|}$ for the field. Since $e^{2f}$ and $|f|^2$ are at most $e^{2|f|}$, Theorem~\ref{thm:pp:pattern-universality-unbounded} applies with $p=r=2$.
+\end{proof}
+
+\begin{theorem}[Sub-Gaussian patterns and activations of quadratic growth]\label{thm:pp:pattern-subgaussian}
+  \lean{SpinGlasses.hasSubgaussianMGF_patternField,
+        ProbabilityTheory.HasSubgaussianMGF.integrable_and_integral_le_of_le_mul_exp_sq,
+        TauCeti.Probability.ae_mem_Icc_rademacherMeasure,
+        TauCeti.Probability.hasSubgaussianMGF_id_rademacherMeasure,
+        SpinGlasses.tendsto_perceptronFreeEnergy_of_hasSubgaussianMGF,
+        SpinGlasses.tendsto_perceptronFreeEnergy_of_isBigO_sq}
+  \leanok
+  \uses{thm:pp:pattern-universality-unbounded}
+\litsource{No source found for this statement; it extends OpenAI 2026, Theorem~8.5, which is for bounded activations and random signs}
+Let the entries of the patterns be independent with laws $\mu_{N,a,i}$ of variance $1$, and let $v\ge0$ be such that $\int e^{tx}\,d\mu_{N,a,i}(x)\le e^{vt^2/2}$ for all $t\in\mathbb R$ and all $N$, $a$ and $i$.
+\begin{enumerate}
+\item The field satisfies $\mathbb E\,e^{tN^{-1/2}\sigma\cdot x}\le e^{vt^2/2}$ for every $t$, every pattern $x$ and every configuration $\sigma$.
+\item Let $f$ be measurable, and continuous at almost every point for the law of $G$. Let $f(y)\le A+by^2/2$ for all $y$, with $vb<1$, and let $|f(y)|\le Le^{sy^2}$ with $2vs<1$. If $M_N/N\to\alpha$, then $p_N^\mu(f)\to\mathscr P_f(\alpha)$ in $L^1$ and in mean.
+\item The condition with $s$ holds if $|f(y)|\le L(1+y^2)$.
+\end{enumerate}
+For Gaussian entries and for uniform signs one can take $v=1$. The number $b$ may be negative.
+\end{theorem}
+\begin{proof}
+  \leanok
+The bound for $t$ and $-t$ implies that the entries have mean $0$, and their third absolute moments are bounded by a function of $v$. Part (1) holds because the entries are independent and the squares of the weights $\sigma_iN^{-1/2}$ have the sum $1$. A variable $X$ with $\mathbb E\,e^{tX}\le e^{vt^2/2}$ for all $t$ satisfies $\mathbb E\,e^{uX^2}\le(1-2vu)^{-1/2}$ for $0\le u<1/(2v)$. For (2), choose $p>1$ with $pvb<1$ and $2pvs<1$. Then the means of $e^{pf}\le e^{pA}e^{pby^2/2}$ and of $|f|^p\le L^pe^{psy^2}$ for the field are bounded, uniformly in $N$, in the pattern and in $\sigma$. So Theorem~\ref{thm:pp:pattern-universality-unbounded} applies with $r=p$. For (3), $1+y^2\le(1+1/s)\,e^{sy^2}$ for every $s>0$.
 \end{proof}
 
 \begin{lemma}[Random signs and the indicator function of $\mathbb Q$]\label{lem:pp:signs-rational}
@@ -4860,25 +4881,54 @@ This is Theorem~\ref{thm:pp:random-limit} for the function $u_\theta=f$, which d
         SpinGlasses.tendsto_integral_isingPatternFreeEnergy_sub_gaussian,
         SpinGlasses.tendsto_integral_abs_isingPatternFreeEnergy_sub_of_moments,
         SpinGlasses.IsIntegrableActivation.abs_randomPerceptronParisiValue_sub_le,
-        SpinGlasses.tendsto_isingPatternFreeEnergy_of_exp_moment}
+        MeasureTheory.exists_measurable_forall_and_ae_eq_id,
+        SpinGlasses.integrable_and_integral_le_of_frequently_integral_comp_patternField_le,
+        SpinGlasses.tendsto_isingPatternFreeEnergy_of_integral_exp_le}
   \leanok
-  \uses{thm:pp:random-limit, lem:pp:replacement-stability, lem:pp:random-linear-growth, thm:pp:field-clt, thm:pp:free-energy-l1, lem:pp:truncation-any-law, thm:pp:pattern-exponential-moment}
+  \uses{thm:pp:random-limit, lem:pp:replacement-stability, thm:pp:field-clt, thm:pp:free-energy-l1, lem:pp:truncation-any-law}
 \litsource{No source found for this statement; it combines OpenAI 2026, Theorem~8.5, for one bounded function and random signs, with Fu and Sohn 2026, Theorem~1.1, for random Lipschitz functions and Gaussian patterns}
 Let the entries of the patterns be independent, where the entry $i$ of the pattern $a$ has a law $\mu_{N,a,i}$ with mean $0$ and variance $1$. Let the pattern $a$ have the activation function $u_{\theta_a}$, where the types $\theta_a$ are independent of each other and of the patterns, with the law $\nu$. Let $u$ be jointly measurable, and for almost every $\theta$ let $u_\theta$ be continuous at almost every point for the law of $G$. Let $M_N/N\to\alpha\ge0$. In each of the following two cases the free energy per spin converges in $L^1$ and in mean to the same variational value as for Gaussian patterns in Theorem~\ref{thm:pp:random-limit}.
 \begin{enumerate}
 \item The function $u$ is bounded, and the third absolute moments of the laws $\mu_{N,a,i}$ are bounded.
-\item There are an integrable function $k$ and a constant $L$ with $|u_\theta(y)|\le k(\theta)+L|y|$ for almost every $\theta$ and all $y$, and for one $t>0$ the integrals $\int e^{t|x|}\,d\mu_{N,a,i}(x)$ are bounded.
+\item The third absolute moments of the laws $\mu_{N,a,i}$ are bounded. There are an integrable function $k$ and measurable functions $g$ and $w$ on $\mathbb R$, continuous at almost every point for the law of $G$, with
+\[
+ u_\theta(y)\le k(\theta)+g(y),\qquad|u_\theta(y)|\le k(\theta)+w(y)
+\]
+for almost every $\theta$ and all $y$. For one $p>1$, one $r>1$ and one $C$, the means of $e^{pg}$ and of $|w|^r$ at the field $N^{-1/2}\sigma\cdot x$ are at most $C$ for all large $N$, all patterns $x$ and all configurations $\sigma$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
 (1) There are finitely many functions $\psi_1,\dots,\psi_n\in C_c^\infty(\mathbb R)$ and a measurable choice $j(\theta)$ such that $\mathbb E|u_\theta(G)-\psi_{j(\theta)}(G)|$ is small. By Theorem~\ref{thm:pp:field-clt}(3) this mean is also small at the fields for the law $\mu$, if $N$ is large. So by Theorem~\ref{thm:pp:free-energy-l1}(2) we may replace $u_\theta$ by $\psi_{j(\theta)}$ for both laws of the entries. For fixed types, Theorem~\ref{thm:pp:field-clt}(1) compares the two laws, and the bound does not depend on the types. This gives the convergence of the mean. Replacing one pattern changes the free energy by a bounded amount, so the variance of the free energy per spin tends to $0$, and the convergence holds in $L^1$.
 
-(2) We may assume that the bound holds for all $\theta$ and that $k$ is measurable. Let $J,K\ge0$. Replace $u_\theta$ by $0$ if $k(\theta)>J$, and otherwise truncate it at the levels $-K$ and $2K$. Consider one pattern, and let $P$ be the Gibbs measure of the other patterns. If $k(\theta)\le J$, then by Lemma~\ref{lem:pp:truncation-any-law}(1) with $p=2$ the logarithm for this pattern changes by at most the mean of $2e^{-K}e^{2|u_\theta|}\le2e^{-K+2J}e^{2L|y|}$ over $P$, where $y$ is the field. If $k(\theta)>J$, it changes by at most the mean of $2(k(\theta)+e^{L|y|})$. By Theorem~\ref{thm:pp:pattern-exponential-moment} there is a constant $C$ with $\mathbb E\,e^{2L|y|}\le C$ for all configurations and all large $N$. By Theorem~\ref{thm:pp:free-energy-l1}(1) the mean change of the free energy per spin is therefore at most
+(2) We may assume that the bounds hold for all $\theta$, that $k$ is nonnegative and measurable, and that $w\ge0$. By Theorem~\ref{thm:pp:field-clt}(2), applied to the bounded functions $\min(e^{pg},n)$ and $\min(w^r,n)$, and monotone convergence, the two bounds by $C$ hold also for $G$ in the place of the field. Let $0\le J<K$. Replace $u_\theta$ by $0$ if $k(\theta)>J$, and otherwise truncate it at the levels $-K$ and $2K/(p-1)$. Consider one pattern, and let $P$ be the Gibbs measure of the other patterns. The logarithm for this pattern changes by at most the mean over $P$ of a function of its field $y$, which is as follows. If $k(\theta)\le J$, then by Lemma~\ref{lem:pp:truncation-any-law} it is at most
 \[
- \frac{M_N}N\Bigl(2e^{-K+2J}C+2\,\mathbb E\,(k(\theta)+C)\mathbf 1_{\{k(\theta)>J\}}\Bigr).
+ (-K-u_\theta(y))^++e^{-K}e^{pu_\theta(y)}\le(K-J)^{1-r}w(y)^r+e^{pJ-K}e^{pg(y)} .
+\]
+If $k(\theta)>J$, it is at most $2k(\theta)+w(y)+e^{g(y)}\le2k(\theta)+2+w(y)^r+e^{pg(y)}$. The measure $P$ does not depend on the pattern, so the mean over the pattern can be taken first, and the number of configurations does not enter. By Theorem~\ref{thm:pp:free-energy-l1}(1) the mean change of the free energy per spin is therefore at most
+\[
+ \frac{M_N}N\Bigl(\big((K-J)^{1-r}+e^{pJ-K}\big)C+\mathbb E\,(2k(\theta)+2+2C)\mathbf 1_{\{k(\theta)>J\}}\Bigr).
 \]
 This is small if first $J$ and then $K$ is large. The same bound for Gaussian patterns shows, in the limit $N\to\infty$, that the variational value changes by at most $\alpha$ times the same bracket. For the truncated functions we use (1), and Lemma~\ref{lem:pp:replacement-stability} gives the claim.
+\end{proof}
+
+\begin{theorem}[Random activation functions of linear or quadratic growth]\label{thm:pp:random-pattern-law-growth}
+  \lean{SpinGlasses.tendsto_isingPatternFreeEnergy_of_exp_moment,
+        SpinGlasses.tendsto_isingPatternFreeEnergy_of_hasSubgaussianMGF,
+        SpinGlasses.tendsto_isingPatternFreeEnergy_of_abs_le_sq}
+  \leanok
+  \uses{thm:pp:random-pattern-law, thm:pp:pattern-exponential-moment, thm:pp:pattern-subgaussian}
+\litsource{No source found for this statement; Fu and Sohn 2026, Theorem~1.1, treat random Lipschitz functions and Gaussian patterns}
+Let the patterns, the types and the functions $u_\theta$ be as in Theorem~\ref{thm:pp:random-pattern-law}, and let $k$ be integrable. In each of the following cases the free energy per spin converges in $L^1$ and in mean to the same variational value as for Gaussian patterns. The bounds are required for almost every $\theta$ and all $y$.
+\begin{enumerate}
+\item $|u_\theta(y)|\le k(\theta)+L|y|$, and for one $t>0$ the integrals $\int e^{t|x|}\,d\mu_{N,a,i}(x)$ are bounded.
+\item $u_\theta(y)\le k(\theta)+by^2/2$ and $|u_\theta(y)|\le k(\theta)+Le^{sy^2}$, and $\int e^{tx}\,d\mu_{N,a,i}(x)\le e^{vt^2/2}$ for all $t$, where $vb<1$ and $2vs<1$.
+\item The laws are as in (2), $u_\theta(y)\le k(\theta)+by^2/2$ with $vb<1$, and $|u_\theta(y)|\le k(\theta)+Ly^2$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+In each case the third absolute moments are bounded, and we apply Theorem~\ref{thm:pp:random-pattern-law}(2). For (1) take $g(y)=w(y)=|L||y|$ and $p=r=2$. Then $e^{2g}$ and $w^2$ are at most $e^{2|L||y|}$, and the means of this function at the fields are bounded by the proof of Theorem~\ref{thm:pp:pattern-exponential-moment}. For (2) take $g(y)=by^2/2$ and $w(y)=Le^{sy^2}$. As in the proof of Theorem~\ref{thm:pp:pattern-subgaussian}, there is a $p>1$ such that the means of $e^{pg}$ and $|w|^p$ at the fields are bounded. For (3), $y^2\le e^{sy^2}/s$ for every $s>0$.
 \end{proof}
 
 \begin{theorem}[The minimal training loss from the free energies]\label{thm:pp:min-loss-general}
@@ -7571,6 +7621,11 @@ For the density proportional to $e^{f(x+\sqrt v\xi)}$ with respect to the law of
         SpinGlasses.stepPathDerivSecondMoment_succ_sub_le,
         SpinGlasses.stepPathRecursion_integral_sub_le,
         SpinGlasses.isingEntropy_const_add_variance_le,
+        Real.sq_half_sub_pow_four_lt_log_cosh,
+        MeasureTheory.integral_sq_half_sub_pow_four_lt_integral_log_cosh,
+        ProbabilityTheory.half_sub_sq_div_four_lt_integral_log_cosh_sqrt,
+        SpinGlasses.integral_sq_div_four_add_le_isingEntropy,
+        SpinGlasses.integral_sq_div_four_le_isingEntropy,
         SpinGlasses.sq_integral_div_four_le_isingEntropy,
         SpinGlasses.inv_mul_stepPathRecursion_div_weight_le,
         SpinGlasses.stepPathRecursion_const_sub_mul_variance_le,
@@ -7581,7 +7636,7 @@ For the density proportional to $e^{f(x+\sqrt v\xi)}$ with respect to the law of
 Let $q$ be a step path, $c=\int_0^1q$ and $\operatorname{Var}q=\int_0^1(q-c)^2$.
 \begin{enumerate}
 \item Let $g$ be twice differentiable with bounded $g'$ and $g''$, and let $T\ge\max q$ be the total variance. Let $|U''|\le L$ for all functions $U$ of the recursions of $g$ with weights in $[0,1]$ and a total variance of at most $T$. Then $V_g(q)\ge V_g(c)-\frac{L^2}4\operatorname{Var}q$.
-\item If $c<1$, then $S(q)\ge S(c)+\frac14\operatorname{Var}q$. Moreover $S(q)\ge\frac14c^2$.
+\item If $c<1$, then $S(q)\ge S(c)+\frac14\operatorname{Var}q$. Moreover $S(q)\ge\frac14\int_0^1q^2+\gamma(c)$, also for $c=1$, where $\gamma(c)=\mathbb E\log\cosh(\sqrt c\,G)-\frac c2+\frac{c^2}4$. Here $\gamma(0)=0$ and $\gamma(c)>0$ for $c>0$. In particular $S(q)\ge\frac14\int_0^1q^2\ge\frac14c^2$.
 \item Let $\zeta_j=m>0$ be a node of $q$. Then $V_f(q)\ge m^{-1}V_f(q(m\,\cdot))$.
 \item Let $L$ bound $|U''|$ for the recursion that starts from $W_{1/2}$, let $V_f(\frac12)\ge-E$ and $c\le\frac14$. Then for $\alpha\ge0$
 \[
@@ -7597,7 +7652,7 @@ Let $q$ be a step path, $c=\int_0^1q$ and $\operatorname{Var}q=\int_0^1(q-c)^2$.
 \[
  S(q)\ge\ell(h)+\tfrac12\int hq\ge\ell(r)-\tfrac14\operatorname{Var}q+\tfrac12rc+\tfrac12\operatorname{Var}q=S(c)+\tfrac14\operatorname{Var}q,
 \]
-by Theorem~\ref{thm:pp:rs-upper}. For the second bound use the constant field $c$ and $\log\cosh x\ge x^2/2-x^4/12$.
+by Theorem~\ref{thm:pp:rs-upper}. For the second bound use the field $h=q$. The constant field $c$ has $\ell(c)=\mathbb E\log\cosh(\sqrt c\,G)-\frac c2=\gamma(c)-\frac14c^2$. So $\ell(q)\ge\gamma(c)-\frac14c^2-\frac14\operatorname{Var}q=\gamma(c)-\frac14\int q^2$, and $S(q)\ge\ell(q)+\frac12\int q^2$. For $x\ne0$ we have $\log\cosh x>x^2/2-x^4/12$. The mean of the right side at $x=\sqrt c\,G$ is $\frac c2-\frac{c^2}4$, so $\gamma(c)>0$ for $c>0$.
 
 (3) Since $f\le0$ and $m\le1$ we have $f\ge m^{-1}f$. The recursion of $m^{-1}f$ with the weights $\zeta$ is $m^{-1}$ times the recursion of $f$ with the weights $\zeta/m$. Replacing the weights $\zeta/m>1$ by $1$ decreases it, by Theorem~\ref{thm:pp:weight-comparison}. The levels with the weight $1$ join the last level, and the result is the recursion for the path $q(m\,\cdot)$.
 
@@ -7739,26 +7794,37 @@ Theorem~\ref{thm:pp:cube-gardner} is a version of Theorem~9.6.1 in the second vo
 This section gives three results on the question when a constant path attains the infimum in the variational formula. The first uses a bound of the curvature and has the sharp constant for one family of activations. The second is a criterion with one variable for convex activations. The third is an example, in which the Almeida--Thouless number is small and no constant path is a minimizer. We write $\mathcal P(q)=\alpha V_f(q)+S(q)$ for the variational functional, so that $\mathscr P_f(\alpha)=\inf_q\mathcal P(q)$.
 
 \begin{theorem}[Constant minimizers from the curvature]\label{thm:pp:curvature-minimizer}
-  \lean{SpinGlasses.stepPathRecursion_const_add_variance_le_of_curvature,
-        SpinGlasses.exists_isMinOn_const_of_lipschitzWith,
-        SpinGlasses.exists_const_minimizer_of_curvature,
-        SpinGlasses.perceptronParisiValue_eq_of_even_of_curvature,
-        SpinGlasses.IsMonotonePath.coe_add_variance_le_of_curvature,
-        SpinGlasses.IsMonotonePath.ae_eq_const_of_curvature,
-        SpinGlasses.IsMonotonePath.ae_eq_zero_of_even_of_curvature}
+  \lean{SpinGlasses.HasCurvatureBound,
+        SpinGlasses.HasCurvatureBound.of_abs_deriv_le,
+        SpinGlasses.HasCurvatureBound.stepPathRecursion_const_sub_le,
+        SpinGlasses.HasCurvatureBound.stepPathRecursion_zero_sub_le,
+        SpinGlasses.HasCurvatureBound.const_add_variance_le,
+        SpinGlasses.exists_isMinOn_const_of_integrable,
+        SpinGlasses.HasCurvatureBound.exists_const_minimizer,
+        SpinGlasses.IsMonotonePath.coe_add_mul_integral_sq_sub_le_of_forall_isStepPath,
+        SpinGlasses.HasCurvatureBound.coe_add_variance_le,
+        SpinGlasses.HasCurvatureBound.ae_eq_const,
+        SpinGlasses.HasCurvatureBound.mul_log_add_integral_sq_add_le_stepPath,
+        SpinGlasses.HasCurvatureBound.mul_log_add_integral_sq_add_le,
+        SpinGlasses.HasCurvatureBound.perceptronParisiValue_eq,
+        SpinGlasses.HasCurvatureBound.ae_eq_zero}
   \leanok
-  \uses{thm:pp:path-and-mean, thm:pp:monotone-formula, thm:pp:even-instability}
+  \uses{thm:pp:path-and-mean, thm:pp:monotone-formula, thm:pp:path-variation}
 \litsource{No source found for the perceptron}
-Let $f$ be twice differentiable with bounded $f'$ and $f''$, let $|U''|\le L$ for all functions $U$ of the recursions of $f$ with weights in $[0,1]$ and a total variance of at most $1$, and let $\alpha\ge0$ and $\alpha L^2\le1$.
+Let $g$ be twice differentiable with a bounded derivative, and let $|U''|\le L$ for all functions $U$ of the recursions of $g$ with weights in $[0,1]$ and a total variance of at most $1$. We call $L$ a \emph{curvature bound} of $g$. More generally, $L$ is a curvature bound of a function $f$ if $f(G)$ and $e^{f(G)}$ are integrable, and if there are such functions $g_n$ with the same $L$ and with $V_{g_n}(q)\to V_f(q)$ for all step paths $q\le1$. If $f$ is even, then the $g_n$ have to be even.
+
+Let $L$ be a curvature bound of $f$, let $\alpha\ge0$ and $\alpha L^2\le1$.
 \begin{enumerate}
 \item There is $c\in[0,1]$ with $\mathscr P_f(\alpha)=\mathcal P(c)$.
 \item Every monotone path $q:(0,1)\to[0,1]$ satisfies $\mathcal P(q)\ge\mathscr P_f(\alpha)+\frac14(1-\alpha L^2)\operatorname{Var}q$. So every minimizer is constant up to a null set if $\alpha L^2<1$.
-\item If $f$ is even, then $\mathscr P_f(\alpha)=\alpha\log\mathbb E e^{f(G)}$, which is the value of the constant path $0$. If also $\alpha L^2<1$, then $0$ is the only minimizer up to a null set.
+\item If $f$ is even, then $\mathcal P(q)\ge\alpha\log\mathbb E e^{f(G)}+\gamma(c)+\frac14(1-\alpha L^2)\int_0^1q^2$ for every monotone path $q$ with the mean $c$, where $\gamma$ is the function from Theorem~\ref{thm:pp:path-and-mean}(2). This also holds for $\alpha L^2>1$. So $\mathscr P_f(\alpha)=\alpha\log\mathbb E e^{f(G)}$, which is the value of the constant path $0$, and $0$ is the only minimizer up to a null set.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-Let $q$ be a step path with $\max q<1$ and the mean $c$. Theorem~\ref{thm:pp:path-and-mean}(1) and (2) give $\mathcal P(q)\ge\mathcal P(c)+\frac14(1-\alpha L^2)\operatorname{Var}q$. The function $c\mapsto\mathcal P(c)$ is lower semicontinuous on $[0,1]$, so it has a minimizer. This proves (1), because paths with $\max q<1$ are sufficient for the infimum. The inequality in (2) passes to monotone paths by approximation with step paths. For even $f$, no constant path $c>0$ is a minimizer, by Theorem~\ref{thm:pp:even-instability}, and $S(0)=0$.
+The inequalities for $V_f$ below hold for $g_n$, and they pass to the limit $n\to\infty$. Let $q$ be a step path with the mean $c<1$. Theorem~\ref{thm:pp:path-and-mean}(1) and (2) give $\mathcal P(q)\ge\mathcal P(c)+\frac14(1-\alpha L^2)\operatorname{Var}q$. For $c=1$ this is also true: then $q=1$ almost everywhere, and $S(q)=\infty$. The function $c\mapsto\mathcal P(c)$ is lower semicontinuous on $[0,1]$, so it has a minimizer. This proves (1). The inequality in (2) passes to monotone paths by approximation with step paths. 
+
+Let $f$ be even. By Theorem~\ref{thm:pp:path-variation}, $\frac d{dt}V_f(t)=-\frac12\rho(t)$ for the constant paths $t$, where $\rho(t)$ is the second moment of the derivative of a function of the recursion. As in the proof of Theorem~\ref{thm:pp:path-and-mean}(1), $\rho(t)\le U'(0)^2+L^2t$, where $U$ is the last function of the recursion. It is even, so $U'(0)=0$ and $V_f(c)\ge V_f(0)-\frac14L^2c^2$. With Theorem~\ref{thm:pp:path-and-mean}(1) this gives $V_f(q)\ge V_f(0)-\frac14L^2\int q^2$ for a step path $q$, and $S(q)\ge\frac14\int q^2+\gamma(c)$ by Theorem~\ref{thm:pp:path-and-mean}(2). The function $\gamma$ is continuous, so the inequality in (3) follows for monotone paths, again by approximation. Since $V_f(0)=\log\mathbb E e^{f(G)}$ and $S(0)=0$, the value at the path $0$ is the lower bound for $\alpha L^2\le1$. A minimizer $q$ has $\gamma(c)\le0$, so its mean is $0$, and $q\ge0$ is zero almost everywhere.
 \end{proof}
 
 \begin{theorem}[Bounded hidden units]\label{thm:pp:bounded-unit-minimizer}
@@ -7878,7 +7944,7 @@ Let $X$ be a bounded symmetric random variable with the cumulant generating func
 \begin{enumerate}
 \item A constant path attains the infimum for $f$ if and only if $\alpha\beta^4m^2\le1$.
 \item $\mathscr P_f(\alpha)=\alpha\log\mathbb E\,e^{\beta^2X^2/2}$ if and only if $\alpha\beta^4m^2\le1$.
-\item If $\alpha\beta^4m^2<1$, then the constant path $0$ is the only minimizer up to a null set.
+\item If $\alpha\beta^4m^2\le1$, then the constant path $0$ is the only minimizer up to a null set.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
@@ -8104,10 +8170,151 @@ The limit is $\mathscr P_f(\alpha)$ by Theorem~\ref{thm:pp:rbm-parisi}. Part (1)
 In the source the first layer has the fraction $a$ of all units, and the couplings are $b\sqrt{2/(N_1+N_2)}\,\xi_{ai}$. This is $\alpha=(1-a)/a$ and $\beta^2=2ab^2$, so $\alpha\beta^4=4a(1-a)b^4$. The condition $\alpha\beta^4\le1$ is $2b^2\sqrt{a(1-a)}\le1$, the region of Theorem 3 of the source. The source proves that the free energy is annealed in this region. Theorem~\ref{thm:pp:rbm-annealed}(3) shows also that it is not annealed outside.
 \end{remark}
 
+\begin{lemma}[The curvature in the recursion without a Lipschitz constant]\label{lem:pp:curvature-quadratic-growth}
+  \lean{SpinGlasses.abs_deriv_deriv_parisiRecursion_le_div}
+  \leanok
+\litsource{No source found for this form; it uses the Brascamp--Lieb inequality for one step}
+Let $f$ be twice differentiable with $f'$ bounded and $|f''|\le L$. Take $r$ steps of the recursion with weights in $[0,1]$ and standard deviations $\delta_p$, and let $S=\sum_p\delta_p^2$ satisfy $SL<1$. Then the function $U$ after these steps satisfies $|U''|\le L/(1-SL)$. The bound of $f'$ does not enter.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let one step with the weight $t$ and the standard deviation $s$ map $V$ to $U$, let $|V''|\le K$ and $s^2K<1$. Then $U''=\langle V''\rangle+t\,(\langle(V')^2\rangle-\langle V'\rangle^2)$, where $\langle\cdot\rangle$ is the mean for the Gaussian measure with the additional density proportional to $e^{tV(x+sy)}$. This measure is log-concave with the constant $1-s^2K$, so by the Brascamp--Lieb inequality the variance of $V'$ is at most $s^2K^2/(1-s^2K)$. Hence $U''\le K+s^2K^2/(1-s^2K)=K/(1-s^2K)$. For $K=L/(1-S'L)$ this is $L/(1-(S'+s^2)L)$, which gives the upper bound by induction. The lower bound $-L$ passes through every step because the variance is nonnegative.
+\end{proof}
+
+\begin{lemma}[Approximation by Lipschitz functions]\label{lem:pp:lipschitz-approximation}
+  \lean{mem_Icc_of_deriv_deriv_mem_Icc,
+        exists_lipschitz_approximation_of_deriv_deriv_mem_Icc}
+  \leanok
+\litsource{The argument is elementary; no source found for this form}
+Let $f$ be twice differentiable with $-A\le f''\le B$, where $A,B\ge0$. Let $a=|f(0)|$ and $b=|f'(0)|$. Then
+\[
+ -\bigl(a+b|x|+\tfrac A2x^2\bigr)\le f(x)\le a+b|x|+\tfrac B2x^2.
+\]
+Moreover $f$ is the pointwise limit of functions $g_n$ with bounded derivatives, with $-A\le g_n''\le B$ and with the same two bounds. If $f$ is even, then the $g_n$ are even.
+\end{lemma}
+\begin{proof}
+  \leanok
+The bounds are Taylor's formula. Let $\varphi_n(y)=n\tanh(y/n)$ and $g_n(x)=f(0)+\int_0^x\varphi_n(f'(t))\,dt$ for $n\ge1$. Then $|g_n'|\le n$ and $g_n''=\varphi_n'(f')f''$ with $0\le\varphi_n'\le1$, so $-A\le g_n''\le B$. Since $|\varphi_n(y)|\le|y|$, we have $|g_n'(0)|\le b$, and Taylor's formula for $g_n$ gives the bounds. Since also $\varphi_n(y)\to y$, dominated convergence gives $g_n(x)\to f(x)$. If $f$ is even, then $f'$ and $\varphi_n(f')$ are odd.
+\end{proof}
+
+\begin{theorem}[Curvature bounds for activations of quadratic growth]\label{thm:pp:quadratic-growth-annealed}
+  \lean{SpinGlasses.HasCurvatureBound.of_forall_lipschitz,
+        SpinGlasses.HasCurvatureBound.of_abs_deriv_deriv_le,
+        SpinGlasses.HasCurvatureBound.of_deriv_deriv_mem_Icc_neg}
+  \leanok
+  \uses{lem:pp:curvature-quadratic-growth, lem:pp:lipschitz-approximation, thm:pp:curvature-minimizer, lem:pp:curvature}
+\litsource{No source found for this statement}
+Let $f$ be twice differentiable.
+\begin{enumerate}
+\item If $|f''|\le L$ and $L<1$, then $L/(1-L)$ is a curvature bound of $f$.
+\item If $-L\le f''\le0$, then $L$ is a curvature bound of $f$, also for $L\ge1$.
+\end{enumerate}
+So the conclusions of Theorem~\ref{thm:pp:curvature-minimizer} hold for $f$: a constant path attains the infimum if $\alpha$ times the square of the curvature bound is at most $1$, and for even $f$ the value is then $\alpha\log\mathbb E\,e^{f(G)}$. No bound of $f'$ is needed.
+\end{theorem}
+\begin{proof}
+  \leanok
+Take $g_n$ from Lemma~\ref{lem:pp:lipschitz-approximation}, with $A=B=L$ in (1), and with $A=L$ and $B=0$ in (2). The common upper bound of the $g_n$ has an integrable exponential under the Gaussian law, because $B<1$. So $V_{g_n}(q)\to V_f(q)$ by dominated convergence in every step of the recursion. In (1), Lemma~\ref{lem:pp:curvature-quadratic-growth} shows that $L/(1-L)$ is a curvature bound of $g_n$. In (2), $g_n$ is concave, and the recursion preserves concavity and the lower bound $-L$ of the second derivative, as in the proof of Lemma~\ref{lem:pp:curvature}.
+\end{proof}
+
+\begin{theorem}[The Hopfield model with Gaussian patterns]\label{thm:pp:gaussian-hopfield}
+  \lean{SpinGlasses.perceptronFreeEnergy_half_mul_sq,
+        SpinGlasses.integrable_and_integrable_exp_half_mul_sq,
+        SpinGlasses.tendsto_integral_perceptronFreeEnergy_half_mul_sq,
+        SpinGlasses.tendsto_integral_abs_perceptronFreeEnergy_half_mul_sq_sub,
+        SpinGlasses.bipartiteFreeEnergy_rademacherMeasure_gaussianReal}
+  \leanok
+  \uses{thm:pp:limit-integrable, lem:pp:rbm-perceptron}
+\litsource{Camilli, Contucci and Mingione 2026, arXiv:2610.32618, equation~(3), prove the existence of the limit for all $b>0$ with a different formula; no source found for the formula below}
+For a matrix $x$ with $M$ rows and $N$ columns let
+\[
+ F_b(x)=\log2^{-N}\sum_{\sigma\in\{-1,1\}^N}\exp\Bigl(\frac b{2N}\sum_{a=1}^M\Bigl(\sum_{i=1}^N\sigma_ix_{ai}\Bigr)^2\Bigr).
+\]
+\begin{enumerate}
+\item $F_b(x)$ is the free energy of the Ising perceptron with the patterns $x_a$ and the activation $f_b(y)=by^2/2$. For $b=\beta^2$ it is also the free energy of the restricted Boltzmann machine with uniform signs as visible units, standard Gaussian hidden units and the couplings $\beta N^{-1/2}x_{ai}$.
+\item Let the $x_{ai}$ be independent standard Gaussian variables, let $M_N/N\to\alpha\ge0$ and $b<1$. Then $F_b(x)/N$ converges in $L^1$, and in mean, to $\mathscr P_{f_b}(\alpha)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+For the machine, $\log\mathbb E\,e^{\beta yG}=\beta^2y^2/2$, and Lemma~\ref{lem:pp:rbm-perceptron}(3) applies. For (2), $f_b(G)$ is integrable, and $\mathbb E\,e^{bG^2/2}=(1-b)^{-1/2}$ is finite for $b<1$. So Theorem~\ref{thm:pp:limit-integrable} applies.
+\end{proof}
+
+\begin{theorem}[The high-temperature phase of the Hopfield model with Gaussian patterns]\label{thm:pp:gaussian-hopfield-annealed}
+  \lean{ProbabilityTheory.log_integral_exp_half_mul_sq_gaussianReal,
+        SpinGlasses.stepPathRecursion_const_half_mul_sq,
+        SpinGlasses.stepPathRecursion_const_half_mul_sq_le,
+        SpinGlasses.perceptronParisiValue_lt_of_eventually_stepPathRecursion_const_le,
+        SpinGlasses.hasCurvatureBound_half_mul_sq,
+        SpinGlasses.hasCurvatureBound_half_mul_sq_of_nonpos,
+        SpinGlasses.perceptronParisiValue_half_mul_sq_of_nonpos,
+        SpinGlasses.perceptronParisiValue_half_mul_sq_eq_iff,
+        SpinGlasses.IsMonotonePath.ae_eq_zero_half_mul_sq,
+        SpinGlasses.tendsto_integral_perceptronFreeEnergy_half_mul_sq_iff,
+        SpinGlasses.tendsto_integral_bipartiteFreeEnergy_gaussianReal_iff}
+  \leanok
+  \uses{thm:pp:gaussian-hopfield, thm:pp:quadratic-growth-annealed}
+\litsource{Camilli, Contucci and Mingione 2026, arXiv:2610.32618, paragraph ``Phase diagram''; for the annealed value at small $b$ also Barra and Guerra 2008, arXiv:0911.3515, Theorem 1, where the terms with equal sites are left out, which subtracts $\alpha b/2$}
+In the setting of Theorem~\ref{thm:pp:gaussian-hopfield}(2) let $0\le b<1$. The limit of the mean free energy per spin is the annealed value $-\frac\alpha2\log(1-b)$ if and only if $b\,(1+\sqrt\alpha)\le1$. If $b\,(1+\sqrt\alpha)\le1$, then the constant path $0$ is the only minimizer in the variational formula, up to a null set. For $b\le0$ and $\alpha b^2\le1$ the variational value is also $-\frac\alpha2\log(1-b)$; here we do not claim that the condition is necessary.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $L=b/(1-b)$. The condition $b(1+\sqrt\alpha)\le1$ is $\alpha L^2\le1$. The function $f_b$ is even with $f_b''=b$, so for $\alpha L^2\le1$ Theorem~\ref{thm:pp:quadratic-growth-annealed}(1) applies. For $b\le0$ use Theorem~\ref{thm:pp:quadratic-growth-annealed}(2) with $L=-b$.
+
+Let $\alpha L^2>1$. For the constant path $c$ and $u=Lc$, a Gaussian integral gives the pattern term
+\[
+ V(c)=\frac{bc}{2(1-b(1-c))}-\frac12\log(1-b(1-c))=-\frac12\log(1-b)+\frac u{2(1+u)}-\frac12\log(1+u).
+\]
+Since $\log(1+u)\ge2u/(2+u)$, we get $V(c)\le V(0)-\dfrac{u^2}{2(1+u)(2+u)}$, which is $V(0)-L^2c^2/4$ to the leading order. The entropy of the constant path $c$ is $c^2/4$ to the leading order. So for small $c>0$ the functional at $c$ is smaller than its value $-\frac\alpha2\log(1-b)$ at the path $0$.
+\end{proof}
+
+\begin{theorem}[The Hopfield model with sub-Gaussian patterns]\label{thm:pp:subgaussian-hopfield}
+  \lean{SpinGlasses.tendsto_perceptronFreeEnergy_half_mul_sq_of_hasSubgaussianMGF,
+        SpinGlasses.tendsto_integral_perceptronFreeEnergy_half_mul_sq_iff_of_hasSubgaussianMGF,
+        SpinGlasses.tendsto_integral_perceptronFreeEnergy_half_mul_sq_rademacher_iff}
+  \leanok
+  \uses{thm:pp:pattern-subgaussian, thm:pp:gaussian-hopfield-annealed}
+\litsource{No source found for this statement; for uniform signs and $b(1+\sqrt\alpha)<1$ the annealed limit is Theorem~\ref{thm:sg-tal:hop-high-temperature}}
+Let the patterns be as in Theorem~\ref{thm:pp:pattern-subgaussian}: the $x_{ai}$ are independent with variance $1$, and $\mathbb E\,e^{tx_{ai}}\le e^{vt^2/2}$ for all $t$. Let $F_b$ and $f_b$ be as in Theorem~\ref{thm:pp:gaussian-hopfield}, let $vb<1$ and $M_N/N\to\alpha$. Then $F_b(x)/N$ converges in $L^1$, and in mean, to $\mathscr P_{f_b}(\alpha)$, which is the limit for Gaussian patterns. For $b\ge0$ the limit of the mean is $-\frac\alpha2\log(1-b)$ if and only if $b\,(1+\sqrt\alpha)\le1$. For uniform signs $v=1$, so this holds for all $b<1$ and every $\alpha$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The function $f_b(y)=by^2/2$ satisfies the conditions of Theorem~\ref{thm:pp:pattern-subgaussian}(3) with $A=0$. The variance of an entry is at most $v$, so $v\ge1$ and $b<1$ if $b\ge0$. The last claim is then Theorem~\ref{thm:pp:gaussian-hopfield-annealed}, because the limit is the same.
+\end{proof}
+
+\begin{theorem}[Hidden units with bounded tilted variances]\label{thm:pp:tilted-variance-annealed}
+  \lean{ProbabilityTheory.integrable_exp_add_mul_sq_of_integrable_exp_cgf,
+        SpinGlasses.hasCurvatureBound_cgf_mul_add_of_variance_tilted_le,
+        SpinGlasses.integrable_exp_mul_add_sq_of_variance_tilted_le,
+        SpinGlasses.perceptronParisiValue_cgf_of_variance_tilted_le,
+        SpinGlasses.IsMonotonePath.ae_eq_zero_cgf_of_variance_tilted_le,
+        SpinGlasses.tendsto_integral_bipartiteFreeEnergy_annealed_of_variance_tilted_le,
+        integrableExpSet_eq_univ_of_strongConvexOn,
+        variance_tilted_mul_le_of_strongConvexOn,
+        SpinGlasses.tendsto_integral_bipartiteFreeEnergy_annealed_of_strongConvexOn}
+  \leanok
+  \uses{thm:pp:quadratic-growth-annealed, thm:pp:curvature-minimizer, thm:pp:symmetric-unit-minimizer, thm:pp:rbm-parisi}
+\litsource{No source found for this statement; for Gaussian hidden units part (3) is the high-temperature part of Theorem~\ref{thm:pp:gaussian-hopfield-annealed}}
+Let $\mu\ne0$ be a measure on $\mathbb R$ with $\int e^{yt}\,d\mu(t)<\infty$ for all $y$. For every $y$ let the variance of the probability measure proportional to $e^{yt}\,d\mu(t)$ be at most $v$, and let $\beta^2v<1$. Put $L=\beta^2v/(1-\beta^2v)$.
+\begin{enumerate}
+\item For every $b\in\mathbb R$, $L$ is a curvature bound of $f_b(x)=\log\int e^{(\beta x+b)t}\,d\mu(t)$. So for $\alpha L^2\le1$ a constant path attains the infimum for $f_b$.
+\item For every $b\in\mathbb R$, the function $e^{bt+\beta^2t^2/2}$ is $\mu$-integrable.
+\item Let $\mu$ be symmetric, let $M_N/N\to\alpha$ and $\alpha L^2\le1$. Then the mean free energy per visible unit of the restricted Boltzmann machine with uniform signs as visible units, hidden units with the law $\mu$ and the couplings $\beta N^{-1/2}g_{ai}$ converges to the annealed value $\alpha\log\int e^{\beta^2t^2/2}\,d\mu(t)$. Here the $g_{ai}$ are independent standard Gaussian variables. The constant path $0$ is the only minimizer in the variational formula, up to a null set.
+\item Let the density of $\mu$ be proportional to $e^{-H}$ on a symmetric convex set $C\subset\mathbb R$, where $H$ is even and $H(t)-mt^2/2$ is convex on $C$, with $m>0$. Then all assumptions on $\mu$ hold with $v=1/m$. So (3) holds if $\beta^2<m$ and $\alpha\bigl(\beta^2/(m-\beta^2)\bigr)^2\le1$.
+\end{enumerate}
+The hidden units may be unbounded. For the standard Gaussian law, $v=1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $K(y)=\log\int e^{yt}\,d\mu(t)$, so that $f_b(x)=K(\beta x+b)$ and $f_b''(x)=\beta^2K''(\beta x+b)$, where $K''(y)$ is the variance of the measure tilted by $y$. So $0\le f_b''\le\beta^2v<1$, and Theorem~\ref{thm:pp:quadratic-growth-annealed}(1) gives (1). In particular $\mathbb E\,e^{f_b(G)}<\infty$. By Tonelli's theorem, $\mathbb E\,e^{f_b(G)}=\int\mathbb E\,e^{(\beta G+b)t}\,d\mu(t)=\int e^{bt+\beta^2t^2/2}\,d\mu(t)$, which gives (2). For (3), the limit is $\mathscr P_{f_0}(\alpha)$ by Theorem~\ref{thm:pp:rbm-parisi}. The function $f_0$ is even, because $\mu$ is symmetric, and Theorem~\ref{thm:pp:curvature-minimizer}(3) gives the value and the uniqueness. For (4), the tilt of $\mu$ by $e^{yt}$ has the potential $H(t)-yt$, and $H(t)-yt-mt^2/2$ is also convex. By the Brascamp--Lieb inequality the variance of the tilted measure is at most $1/m$ for every $y$, and the exponential moments are finite. The measure is symmetric, because $C$ is symmetric and $H$ is even.
+\end{proof}
+
+\begin{remark}[What is not covered]\label{rem:pp:gaussian-hopfield-scope}
+The source has a formula for every $b>0$, and its detailed proof is announced for a later paper. Theorem~\ref{thm:pp:gaussian-hopfield} is for $b<1$ only, because $e^{f_b(G)}$ is not integrable for $b\ge1$. For $b\ge1$ and $\alpha>0$ the annealed value is infinite. The restriction $b<1$ remains for patterns of random signs in Theorem~\ref{thm:pp:subgaussian-hopfield}.
+\end{remark}
+
 \begin{theorem}[Restricted Boltzmann machines with couplings of a general law]\label{thm:pp:rbm-general-couplings}
   \lean{ProbabilityTheory.lipschitzWith_cgf_of_ae_abs_le,
-        SpinGlasses.tendsto_integral_abs_bipartiteFreeEnergy_sub_of_exp_moment,
-        SpinGlasses.tendsto_integral_bipartiteFreeEnergy_of_exp_moment,
+        SpinGlasses.tendsto_bipartiteFreeEnergy_of_exp_moment,
         SpinGlasses.tendsto_integral_bipartiteFreeEnergy_iff_gaussian,
         SpinGlasses.tendsto_integral_bipartiteFreeEnergy_rademacherMeasure_iff_of_exp_moment}
   \leanok
@@ -8120,25 +8327,45 @@ Let $\mu\ne0$ be a finite measure on a bounded interval. Let the couplings be $\
 If $|t|\le B$ for $\mu$-almost every $t$, then the derivative of $K(y)=\log\int e^{yt}\,d\mu(t)$ is a mean of $t$ and is at most $B$ in absolute value. So $f(y)=K(\beta y)$ is Lipschitz, hence continuous and of linear growth. By Lemma~\ref{lem:pp:rbm-perceptron}(3) and Theorem~\ref{thm:pp:pattern-exponential-moment} the free energy converges to $\mathscr P_f(\alpha)$. The last claim is Theorem~\ref{thm:pp:rbm-annealed}(3).
 \end{proof}
 
+\begin{theorem}[Unbounded hidden units and sub-Gaussian couplings]\label{thm:pp:rbm-subgaussian}
+  \lean{SpinGlasses.tendsto_bipartiteFreeEnergy_of_hasSubgaussianMGF}
+  \leanok
+  \uses{lem:pp:rbm-perceptron, thm:pp:pattern-subgaussian}
+\litsource{No source found for this statement; Barra, Genovese and Guerra 2011, arXiv:1012.1261, treat Gaussian couplings}
+Let $\mu\ne0$ be a $\sigma$-finite measure on $\mathbb R$ such that $K(y)=\log\int e^{yt}\,d\mu(t)$ is finite and $K(y)\le A+wy^2/2$ for all $y$. Let the couplings be $\beta N^{-1/2}x_{ai}$, where the $x_{ai}$ are independent with variance $1$ and $\mathbb E\,e^{tx_{ai}}\le e^{vt^2/2}$ for all $t$. Let $vw\beta^2<1$ and $M_N/N\to\alpha$. Then the free energy per visible unit of the machine with uniform signs as visible units and hidden units with the law $\mu$ converges in $L^1$ and in mean to $\mathscr P_f(\alpha)$ with $f(y)=K(\beta y)$, as for Gaussian couplings.
+\end{theorem}
+\begin{proof}
+  \leanok
+The function $K$ is convex, hence continuous, and $K(y)\ge2K(0)-K(-y)\ge2K(0)-A-wy^2/2$. So $|f|$ has quadratic growth, and $f(y)\le A+w\beta^2y^2/2$. By Lemma~\ref{lem:pp:rbm-perceptron}(3) the free energy is that of the perceptron with the activation $f$, and Theorem~\ref{thm:pp:pattern-subgaussian} applies with $b=w\beta^2$.
+\end{proof}
+
 \begin{theorem}[Random hidden units and couplings of a general law]\label{thm:pp:rbm-random-units-general}
   \lean{ProbabilityTheory.integrable_exp_mul_withDensity_exp_iff,
         ProbabilityTheory.cgf_withDensity_exp,
         SpinGlasses.ae_bipartiteFreeEnergy_eq_isingPatternFreeEnergy,
         SpinGlasses.integrable_and_cgf_withDensity_exp_mul,
         SpinGlasses.tendsto_bipartiteFreeEnergy_random_units_of_exp_moment,
-        SpinGlasses.tendsto_bipartiteFreeEnergy_bias_of_exp_moment}
+        SpinGlasses.tendsto_bipartiteFreeEnergy_bias_of_exp_moment,
+        SpinGlasses.tendsto_bipartiteFreeEnergy_random_units_of_hasSubgaussianMGF,
+        SpinGlasses.tendsto_bipartiteFreeEnergy_bias_of_hasSubgaussianMGF}
   \leanok
-  \uses{lem:pp:rbm-perceptron, thm:pp:random-pattern-law, thm:pp:rbm-random-units}
+  \uses{lem:pp:rbm-perceptron, thm:pp:random-pattern-law-growth, thm:pp:rbm-random-units, thm:pp:rbm-subgaussian}
 \litsource{No source found for this statement; Barra, Genovese and Guerra 2011, arXiv:1012.1261, treat Gaussian couplings}
-Let the couplings be $\beta N^{-1/2}x_{ai}$, where the $x_{ai}$ are independent with mean $0$, variance $1$ and $\sup\mathbb E\,e^{t|x_{ai}|}<\infty$ for one $t>0$. The law of $x_{ai}$ may depend on $a$, $i$ and $N$. Let $M_N/N\to\alpha\ge0$, and let the hidden units have independent random types with the law $\nu$, which are independent of the couplings.
+Let the couplings be $\beta N^{-1/2}x_{ai}$, where the $x_{ai}$ are independent with mean $0$ and variance $1$. In (1) and (2) let $\sup\mathbb E\,e^{t|x_{ai}|}<\infty$ for one $t>0$. In (3) and (4) let $\mathbb E\,e^{tx_{ai}}\le e^{vt^2/2}$ for all $t$. The law of $x_{ai}$ may depend on $a$, $i$ and $N$. Let $M_N/N\to\alpha\ge0$, and let the hidden units have independent random types with the law $\nu$, which are independent of the couplings.
 \begin{enumerate}
 \item Let a unit of the type $\theta$ have a finite law $\mu_\theta\ne0$. For almost every $\theta$ let $\mu_\theta$ be a measure on $[-B,B]$, with $B$ independent of $\theta$. Let $f_\theta(y)=\log\int e^{\beta yt}\,d\mu_\theta(t)$ be jointly measurable, and let $\log\mu_\theta(\mathbb R)$ be integrable over $\theta$. Then the free energy per visible unit converges in $L^1$ and in mean to the variational value for the random functions $f_\theta$, as for Gaussian couplings in Theorem~\ref{thm:pp:rbm-random-units}.
 \item (Random biases.) Let the type be a real number $b$ with $\mathbb E|b|<\infty$, and let the unit have the law $e^{bt}\,d\mu(t)$ for a finite measure $\mu\ne0$ on $[-B,B]$. Then the same limit holds with $f_b(y)=\log\int e^{(b+\beta y)t}\,d\mu(t)$.
+\item (Unbounded units.) Let a unit of the type $\theta$ have a $\sigma$-finite law $\mu_\theta\ne0$ with
+\[
+ \log\int e^{yt}\,d\mu_\theta(t)\le k(\theta)+\frac{wy^2}2\qquad(y\in\mathbb R)
+\]
+for almost every $\theta$, where $k$ is integrable and $vw\beta^2<1$. Let $f_\theta(y)=\log\int e^{\beta yt}\,d\mu_\theta(t)$ be jointly measurable, and let $\log\mu_\theta(\mathbb R)$ be integrable over $\theta$. Then the same limit holds as in (1).
+\item (Unbounded units with random biases.) Let the type be a real number $b$ with $\mathbb E\,b^2<\infty$, and let the unit have the law $e^{bt}\,d\mu(t)$ for a $\sigma$-finite measure $\mu\ne0$ with $\log\int e^{yt}\,d\mu(t)\le A+wy^2/2$ for all $y$, where $w\ge0$ and $vw\beta^2<1$. Then the same limit holds as in (2).
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-(1) The function $f_\theta$ is continuous, and $|f_\theta(y)|\le|\log\mu_\theta(\mathbb R)|+|\beta|B|y|$. By Lemma~\ref{lem:pp:rbm-perceptron}(3) the free energy is that of patterns with the random activation functions $f_\theta$, so Theorem~\ref{thm:pp:random-pattern-law}(2) applies. (2) The density $e^{bt}$ translates the argument of the cumulant generating function by $b$. The logarithm of the mass of $e^{bt}\,d\mu(t)$ differs from $\log\mu(\mathbb R)$ by at most $B|b|$, so (1) applies.
+(1) The function $f_\theta$ is continuous, and $|f_\theta(y)|\le|\log\mu_\theta(\mathbb R)|+|\beta|B|y|$. By Lemma~\ref{lem:pp:rbm-perceptron}(3) the free energy is that of patterns with the random activation functions $f_\theta$, so Theorem~\ref{thm:pp:random-pattern-law-growth}(1) applies. (2) The density $e^{bt}$ translates the argument of the cumulant generating function by $b$. The logarithm of the mass of $e^{bt}\,d\mu(t)$ differs from $\log\mu(\mathbb R)$ by at most $B|b|$, so (1) applies. (3) As in Theorem~\ref{thm:pp:rbm-subgaussian}, convexity gives $|f_\theta(y)|\le2|\log\mu_\theta(\mathbb R)|+|k(\theta)|+|w|\beta^2y^2/2$, so Theorem~\ref{thm:pp:random-pattern-law-growth}(3) applies. (4) Choose $c>1$ with $vcw\beta^2<1$. Since $(b+y)^2\le\frac c{c-1}b^2+cy^2$, the assumption of (3) holds with $cw$ in the place of $w$ and $k(b)=A+\frac{wc}{2(c-1)}b^2$. The logarithm of the mass is $\log\int e^{bt}\,d\mu(t)$, which has quadratic growth in $b$ by convexity.
 \end{proof}
 
 \begin{lemma}[Inverse temperatures that depend on $N$]\label{lem:pp:moving-temperature}
@@ -8182,7 +8409,7 @@ The condition $\alpha\beta^4\le1$ is invariant under this symmetry, since $\alph
   \leanok
   \uses{thm:pp:curvature-minimizer}
 \litsource{No source found for the perceptron}
-Let $f$ be even, three times continuously differentiable and of compact support, and let $K$ satisfy $f''\ge-K$, $f''+(f')^2\le K$ and $\alpha K^2<1$. Let the numbers $M_N$ of patterns stay at a bounded distance from a nondecreasing sequence with increments that tend to $\alpha$, and add to the energy the usual perturbation with a strength $s_N$ as in the convergence theorem for the overlap. Then, along a set of sizes $N$ of density one, and for parameters of the perturbation in sets whose probability tends to one, $\mathbb E\langle R_{1,2}^2\rangle\to0$.
+Let $f$ be even, three times continuously differentiable and of compact support, and let $K$ satisfy $f''\ge-K$, $f''+(f')^2\le K$ and $\alpha K^2\le1$. Let the numbers $M_N$ of patterns stay at a bounded distance from a nondecreasing sequence with increments that tend to $\alpha$, and add to the energy the usual perturbation with a strength $s_N$ as in the convergence theorem for the overlap. Then, along a set of sizes $N$ of density one, and for parameters of the perturbation in sets whose probability tends to one, $\mathbb E\langle R_{1,2}^2\rangle\to0$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -9523,6 +9750,7 @@ The last claim: put $D=\varphi'(x)-\varphi'(y)$. The tangent at $y$ is below the
 \begin{theorem}[The variational value is differentiable in the activation]\label{thm:pp:pressure-differentiable}
   \lean{SpinGlasses.convexOn_perceptronParisiValue,
         SpinGlasses.perceptronParisiValue_mono,
+        SpinGlasses.perceptronParisiValue_mono_of_integrable,
         SpinGlasses.tendsto_perceptronParisiValue,
         SpinGlasses.perceptronParisiValue_add_add_sub_le,
         SpinGlasses.perceptronParisiValue_add_add_sub_sub_le,
@@ -9655,7 +9883,7 @@ For finitely many functions apply the theorem in $X=\mathbb R^n$ with the linear
         SpinGlasses.isGoodRateFunction_patternFieldRate,
         SpinGlasses.coe_perceptronParisiValue_div_eq_iSup}
   \leanok
-  \uses{thm:pp:pressure-differentiable, thm:pp:free-energy-almost-sure, thm:pp:gartner-ellis-test-functions, thm:pp:limit, thm:pp:pattern-universality}
+  \uses{thm:pp:pressure-differentiable, thm:pp:free-energy-almost-sure, thm:pp:gartner-ellis-test-functions, thm:pp:limit, thm:pp:pattern-universality, thm:pp:pattern-subgaussian}
 \litsource{Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.5, (13), for Ising spins and Gaussian patterns}
 Let $M_N\ge1$ and $M_N/N\to\alpha>0$. Let the patterns $x_1,\dots,x_{M_N}$ have independent entries of variance $1$ whose laws $\mu_{N,a,i}$ satisfy $\int e^{tx}\,d\mu_{N,a,i}(x)\le e^{ct^2/2}$ for all $t$, with one constant $c$, for example standard Gaussian entries or random signs. The patterns for different $N$ are on one probability space and may be dependent. For probability measures $\nu$ on $\mathbb R$ let
 \[

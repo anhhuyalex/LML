@@ -7,6 +7,7 @@ module
 
 import TauCeti.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSumTail
+public import Mathlib.Probability.Moments.SubGaussian
 public import TauCeti.Probability.Distributions.Rademacher.Khintchine
 import TauCeti.Probability.Distributions.Rademacher.SecondMoment
 
@@ -20,6 +21,8 @@ with the rate `θ x - log cosh θ`. The bounds for weighted sums are in
 
 ## Main results
 
+* `TauCeti.Probability.hasSubgaussianMGF_id_rademacherMeasure`: a random sign is sub-Gaussian with
+  the parameter `1`.
 * `TauCeti.Probability.measurePreserving_mul_pi_rademacherMeasure`: invariance under multiplication
   by fixed signs.
 * `TauCeti.Probability.measurePreserving_update_neg_pi_rademacherMeasure`: invariance under a change
@@ -45,6 +48,17 @@ namespace TauCeti.Probability
 theorem ae_eq_one_or_eq_neg_one_rademacherMeasure :
     ∀ᵐ x ∂rademacherMeasure, x = 1 ∨ x = -1 :=
   ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure (ε := id) Measure.map_id
+
+/-- A random sign has values in `[-1, 1]`. -/
+theorem ae_mem_Icc_rademacherMeasure : ∀ᵐ x ∂rademacherMeasure, x ∈ Set.Icc (-1 : ℝ) 1 :=
+  ae_eq_one_or_eq_neg_one_rademacherMeasure.mono fun _ hx => by rcases hx with rfl | rfl <;> simp
+
+/-- A random sign is sub-Gaussian with the parameter `1`. -/
+theorem hasSubgaussianMGF_id_rademacherMeasure : HasSubgaussianMGF id 1 rademacherMeasure := by
+  convert hasSubgaussianMGF_of_mem_Icc_of_integral_eq_zero aemeasurable_id
+    ae_mem_Icc_rademacherMeasure integral_id_rademacherMeasure
+  ext
+  norm_num
 
 variable {ι : Type*} [Fintype ι]
 

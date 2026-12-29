@@ -100,6 +100,25 @@ theorem integrable_exp_mul_sq_gaussianReal {l : ℝ} (hl : l < 1 / 2) :
     Integrable (fun x : ℝ => Real.exp (l * x ^ 2)) (gaussianReal 0 1) := by
   simpa using integrable_exp_mul_sq_add_mul_gaussianReal hl 0
 
+/-- **Gaussian smoothing of a quadratic function:** for `b s² < 1`,
+`log 𝔼 exp (b (x + s G)² / 2) = b x² / (2 (1 - b s²)) - log (1 - b s²) / 2`. -/
+theorem log_integral_exp_half_mul_sq_gaussianReal {b s : ℝ} (h : b * s ^ 2 < 1)
+    (x : ℝ) : Real.log (∫ y, Real.exp (b / 2 * (x + s * y) ^ 2) ∂gaussianReal 0 1) =
+      b / (2 * (1 - b * s ^ 2)) * x ^ 2 - Real.log (1 - b * s ^ 2) / 2 := by
+  have h1 : 0 < 1 - b * s ^ 2 := sub_pos.2 h
+  have e (y : ℝ) : Real.exp (b / 2 * (x + s * y) ^ 2) = Real.exp (b / 2 * x ^ 2) *
+      Real.exp (b * s ^ 2 / 2 * y ^ 2 + b * x * s * y) := by
+    rw [← Real.exp_add]
+    ring_nf
+  simp only [e]
+  rw [integral_const_mul, integral_exp_mul_sq_add_mul_gaussianReal (by linarith),
+    show 1 - 2 * (b * s ^ 2 / 2) = 1 - b * s ^ 2 by ring]
+  rw [Real.log_mul (Real.exp_pos _).ne' (by positivity),
+    Real.log_mul (by positivity) (Real.exp_pos _).ne']
+  simp only [Real.log_exp, Real.log_inv, Real.log_sqrt h1.le]
+  field_simp
+  ring
+
 /-- **Gaussian integral of the exponential of a quadratic**, for variance `v`:
 `𝔼 exp (l g² + c g) = (1 - 2 l v)^{-1/2} exp (c² v / (2 (1 - 2 l v)))` for `g ~ 𝒩(0, v)` and
 `l v < 1 / 2`. -/
