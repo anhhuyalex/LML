@@ -7932,7 +7932,8 @@ The source sums over the signs and has the couplings $b\sqrt{2/(N+M)}\,\xi_{ai}$
 \begin{lemma}[The hidden units can be integrated out]\label{lem:pp:rbm-perceptron}
   \lean{SpinGlasses.bipartiteFreeEnergy_transpose,
         SpinGlasses.bipartiteFreeEnergy_eq_log_integral_cgf,
-        SpinGlasses.bipartiteFreeEnergy_rademacherMeasure}
+        SpinGlasses.bipartiteFreeEnergy_rademacherMeasure,
+        SpinGlasses.bipartiteFreeEnergy_rademacherMeasure_eq_isingPatternFreeEnergy}
   \leanok
   \uses{def:pp:rbm-free-energy}
 \litsource{The computation is standard; compare Barra, Genovese, Sollich and Tantari 2017, arXiv:1702.05882}
@@ -7940,7 +7941,7 @@ Let $\nu=(\nu_i)$ and $\mu=(\mu_a)$ be the laws of the units, and let $K_a(y)=\l
 \begin{enumerate}
 \item If all laws are $\sigma$-finite, then $F_{\mu,\nu}(g^{\mathsf T})=F_{\nu,\mu}(g)$.
 \item Let all $\mu_a\ne0$ be $\sigma$-finite, and for $\bigotimes_i\nu_i$-almost every $s$ let $e^{(gs)_at}$ be $\mu_a$-integrable for all $a$. Then $F_{\nu,\mu}(g)=\log\int\exp\bigl(\sum_aK_a((gs)_a)\bigr)\,d\bigl(\bigotimes_i\nu_i\bigr)(s)$.
-\item Let all $\nu_i$ be the law of a uniform sign, and let all $\mu_a$ be equal to one $\sigma$-finite measure $\mu\ne0$ with $K_a=K$. Let $g=\beta N^{-1/2}x$ for a matrix $x$ with the rows $x_a$, and let $e^{\beta yt}$ be $\mu$-integrable for all real $y$. Then $F_{\nu,\mu}(g)$ is the free energy of the Ising perceptron with the patterns $x_a$ and the activation $y\mapsto K(\beta y)$.
+\item Let all $\nu_i$ be the law of a uniform sign, and let all $\mu_a$ be equal to one $\sigma$-finite measure $\mu\ne0$ with $K_a=K$. Let $g=\beta N^{-1/2}x$ for a matrix $x$ with the rows $x_a$, and let $e^{\beta yt}$ be $\mu$-integrable for all real $y$. Then $F_{\nu,\mu}(g)$ is the free energy of the Ising perceptron with the patterns $x_a$ and the activation $y\mapsto K(\beta y)$. More generally, if the laws $\mu_a$ are different, then the pattern $x_a$ has the activation $y\mapsto K_a(\beta y)$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
@@ -7952,14 +7953,19 @@ For (1), exchange the two factors of the product measure and use $t\cdot gs=s\cd
   \lean{ProbabilityTheory.integrable_exp_add_mul_mul_of_sq,
         ProbabilityTheory.integrable_exp_cgf_add_mul_gaussianReal,
         ProbabilityTheory.measurable_cgf,
-        ProbabilityTheory.integrable_cgf_add_mul_gaussianReal}
+        ProbabilityTheory.integrable_cgf_add_mul_gaussianReal,
+        ProbabilityTheory.cgf_le_integral_cgf_add_mul_gaussianReal,
+        ProbabilityTheory.integral_abs_cgf_add_mul_gaussianReal_le}
   \leanok
 \litsource{No source found for this form}
-Let $\mu\ne0$ be $s$-finite, let $X$ be an almost everywhere measurable real function with the cumulant generating function $K$, let $x,s\in\mathbb R$, and let $e^{xX+s^2X^2/2}$ be integrable. Then $e^{(x+sy)X}$ is integrable for every real $y$. The function $K$ is measurable, and $e^{K(x+sG)}$ and $K(x+sG)$ are integrable for a standard Gaussian variable $G$.
+Let $\mu\ne0$ be $s$-finite, let $X$ be an almost everywhere measurable real function with the cumulant generating function $K$, let $x,s\in\mathbb R$, and let $e^{xX+s^2X^2/2}$ be integrable. Then $e^{(x+sy)X}$ is integrable for every real $y$. The function $K$ is measurable, and $e^{K(x+sG)}$ and $K(x+sG)$ are integrable for a standard Gaussian variable $G$. Moreover $K(x)\le\mathbb E\,K(x+sG)$, and with $L=\log\int e^{xX+s^2X^2/2}\,d\mu$
+\[
+ \mathbb E\,|K(x+sG)|\le2\log2+2|L|+|K(x)|.
+\]
 \end{lemma}
 \begin{proof}
   \leanok
-The first claim follows from $syX\le s^2X^2/2+y^2/2$. For fixed $X$ the mean of $e^{(x+sG)X}$ is $e^{xX+s^2X^2/2}$, so $e^{K(x+sG)}$ is integrable by Fubini's theorem. For $K$ itself, $K\le e^K$ is an upper bound. Since $K$ is convex, $K(x+sy)\ge2K(x)-K(x-sy)\ge2K(x)-e^{K(x-sy)}$, which is an integrable lower bound.
+The first claim follows from $syX\le s^2X^2/2+y^2/2$. For fixed $X$ the mean of $e^{(x+sG)X}$ is $e^{xX+s^2X^2/2}$, so $e^{K(x+sG)}$ is integrable by Fubini's theorem. For $K$ itself, $K\le e^K$ is an upper bound. Since $K$ is convex, $K(x+sy)\ge2K(x)-K(x-sy)\ge2K(x)-e^{K(x-sy)}$, which is an integrable lower bound. The mean of $2K(x)\le K(x+sG)+K(x-sG)$ gives $K(x)\le\mathbb E\,K(x+sG)$, because $-G$ has the law of $G$. By Jensen's inequality and $e^{u^+}\le1+e^u$, the mean of the positive part of $K(x+sG)$ is at most $\log(1+e^L)\le\log2+\max(L,0)$. The last claim follows from $|u|=2u^+-u$.
 \end{proof}
 
 \begin{theorem}[The Parisi formula for random restricted Boltzmann machines]\label{thm:pp:rbm-parisi}
@@ -7976,6 +7982,35 @@ The condition on $\mu$ implies that $\mu$ is finite. By Lemma~\ref{lem:pp:rbm-pe
 \end{proof}
 
 The condition on $\mu$ holds for bounded hidden units and every $\beta$. For standard Gaussian hidden units it is $\beta^2<1$.
+
+\begin{theorem}[Restricted Boltzmann machines whose hidden units have random laws]\label{thm:pp:rbm-random-units}
+  \lean{ProbabilityTheory.integrable_uncurry_cgf_kernel_add_mul_gaussianReal,
+        SpinGlasses.isIntegrableActivation_cgf_kernel_add_mul,
+        SpinGlasses.IsIntegrableActivation.tendsto_integral_abs_bipartiteFreeEnergy_sub,
+        SpinGlasses.IsIntegrableActivation.tendsto_integral_bipartiteFreeEnergy,
+        SpinGlasses.tendsto_bipartiteFreeEnergy_kernel,
+        SpinGlasses.tendsto_bipartiteFreeEnergy_bias,
+        SpinGlasses.integrable_log_integral_exp_bias_of_abs_le}
+  \leanok
+  \uses{lem:pp:rbm-perceptron, lem:pp:cgf-gaussian-point, thm:pp:random-limit}
+\litsource{No source found for this statement; it combines Lemma~\ref{lem:pp:rbm-perceptron} with the formula for patterns with random activation functions, compare Fu and Sohn 2026, Theorem 1.1}
+Take $N$ uniform signs as visible units and $M_N$ hidden units, where $M_N/N\to\alpha\ge0$, with the couplings $\beta N^{-1/2}x_{ai}$ for independent standard Gaussian numbers $x_{ai}$. Let the hidden units have independent random types $\theta_a$ with the law $\nu$, and let the unit $a$ have the $\sigma$-finite law $\mu_{\theta_a}\ne0$, which depends measurably on the type.
+\begin{enumerate}
+\item Let $e^{\beta^2t^2/2}$ be $\mu_\theta$-integrable for almost every $\theta$, and let the logarithms of its integral and of the mass $\mu_\theta(\mathbb R)$ be integrable over $\theta$. Then the free energy divided by $N$ converges in $L^1$, and in mean, to the variational value for the random activation functions $f_\theta(y)=\log\int e^{\beta yt}\,d\mu_\theta(t)$.
+\item (Random biases.) Let $\mu\ne0$ be a $\sigma$-finite measure, and let the type be a real number $b$ with $d\mu_b(t)=e^{bt}\,d\mu(t)$. Let $e^{bt+\beta^2t^2/2}$ be $\mu$-integrable for almost every $b$, and let the logarithms of its integral and of $\int e^{bt}\,d\mu(t)$ be integrable over $b$. Then the same limit holds with $f_b(y)=\log\int e^{(b+\beta y)t}\,d\mu(t)$.
+\item If $\mu$ is finite with bounded support and $\mathbb E|b|<\infty$, then the conditions in (2) hold for every $\beta$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+By Lemma~\ref{lem:pp:rbm-perceptron}(3) the free energy is that of patterns with the random activation functions $f_\theta$. We check the integrability conditions for such functions. Let $K_\theta$ be the cumulant generating function of $\mu_\theta$, and let $h_\theta$ be the bias, which is $0$ in (1). In (2) the measure is $\mu$ for all types, and the density $e^{bt}$ translates the argument of its cumulant generating function by $h_b=b$. So $f_\theta(y)=K_\theta(h_\theta+\beta y)$ in both cases. By Lemma~\ref{lem:pp:cgf-gaussian-point}, $e^{f_\theta(G)}$ is integrable for almost every $\theta$, its mean is $\int e^{h_\theta t+\beta^2t^2/2}\,d\mu_\theta(t)$, and
+\[
+ \mathbb E\,|f_\theta(G)|\le2\log2+2\Bigl|\log\int e^{h_\theta t+\beta^2t^2/2}\,d\mu_\theta(t)\Bigr|+|K_\theta(h_\theta)|.
+\]
+The right side is integrable over $\theta$ by assumption. For (3), let $|t|\le B$ for $\mu$-almost every $t$. For every real $c\ge0$ the number $\log\int e^{bt+ct^2}\,d\mu(t)$ differs from $\log\mu(\mathbb R)$ by at most $|b|B+cB^2$.
+\end{proof}
+
+For example, let the hidden units be uniform signs with the biases $b_a$. Then $f_b(y)=\log\cosh(b+\beta y)$, and the only condition is that the biases have a finite mean absolute value.
 
 \begin{theorem}[When a random restricted Boltzmann machine has the annealed free energy]\label{thm:pp:rbm-annealed}
   \lean{SpinGlasses.exists_const_tendsto_integral_bipartiteFreeEnergy,

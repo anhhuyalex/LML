@@ -12,7 +12,7 @@ import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.FluctuationDiss
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Probability.Moments.Basic
-import Mathlib.Probability.Kernel.MeasurableIntegral
+import LeanMachineLearning.ForMathlib.Probability.Moments.CGFGaussianPoint
 
 /-!
 # Replica averages as functions of the strength of a change of density
@@ -43,13 +43,6 @@ open MeasureTheory Filter Topology Function
 namespace ProbabilityTheory
 
 variable {W X : Type*} [MeasurableSpace W] [MeasurableSpace X]
-
-/-- The cumulant generating function of a family of functions is measurable in the parameter. -/
-theorem measurable_cgf_kernel {η : Kernel W X} [IsSFiniteKernel η] {F : W → X → ℝ}
-    (hF : Measurable (uncurry F)) (t : ℝ) : Measurable fun w => cgf (F w) (η w) t :=
-  (StronglyMeasurable.integral_kernel_prod_right' (κ := η)
-    (f := fun p => Real.exp (t * F p.1 p.2))
-    (Real.measurable_exp.comp (hF.const_mul t)).stronglyMeasurable).measurable.log
 
 /-- The exponential weight of a number `s` of size at most `D`, divided by the `c`-th power of the
 partition function, is at most `exp (|t| (D + |c| B))`. -/
@@ -109,7 +102,7 @@ theorem hasDerivAt_integral_mul_exp_sub_mul_cgf {M : Measure W} [IsFiniteMeasure
     simpa using
       (((hasDerivAt_id r).mul_const (S w)).sub (hcgf.const_mul c)).exp.const_mul (Ψ w)
   have hm : ∀ r, Measurable fun w => Ψ w * Real.exp (r * S w - c * cgf (F w) (η w) r) := fun r => by
-    have := measurable_cgf_kernel (η := η) hF r
+    have := (measurable_uncurry_cgf_kernel (κ := η) hF).of_uncurry_right (y := r)
     fun_prop
   have hdb (w : W) (r : ℝ) : |S w - c * deriv (cgf (F w) (η w)) r| ≤ D + |c| * B := by
     refine (abs_sub _ _).trans (add_le_add (hD w) ((abs_mul _ _).trans_le ?_))

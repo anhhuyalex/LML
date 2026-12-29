@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Probability.Moments.CGFGaussianPoint
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfMomentsSeparating
 import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.DensityInvariance
@@ -169,7 +170,8 @@ theorem GhirlandaGuerra.integral_mul_prod_integral_eq {κ : Kernel Ω (ℕ → X
     (fun ω σ => ?_) (v := fun i q x => v i q x * Real.exp (F q x - cgf (F q) (G q.1) 1))
     (D := D * Real.exp (2 * (1 * (n * L)) * |(1 : ℝ)|))
     (fun i => (hv i).mul (Real.measurable_exp.comp (hF.sub
-      ((measurable_cgf_kernel (η := ν) hF 1).comp measurable_fst)))) fun i q x => ?_).trans
+      ((measurable_uncurry_cgf_kernel (κ := ν) hF).of_uncurry_right.comp
+        measurable_fst)))) fun i q x => ?_).trans
         (integral_congr_ae (ae_of_all _ fun w => ?_))
   · rw [norm_mul]
     refine mul_le_mul (hC _) ?_ (norm_nonneg _) ((abs_nonneg _).trans (hC (arr fun j => σ j)))
