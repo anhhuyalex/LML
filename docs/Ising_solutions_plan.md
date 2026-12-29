@@ -150,6 +150,8 @@ Mathlib) show no earlier criterion for differential transcendence. Still open:
   - [x] convergence per site, locally uniform on the whole polydisc
     (`TauCeti.exists_tendstoLocallyUniformlyOn_log_sum_prod_boundary`, `d ≥ 2`, any translation invariant classes of
     bonds): Vitali in several variables, Borel-Carathéodory along complex lines, gluing of boxes at real weights;
+  - [x] physical pressure with plus boundary
+    (`TauCeti.exists_analyticOnNhd_tendsto_log_sum_exp_boundary_div`), for any translation invariant classes of bonds;
   - [ ] identification with the formal series on the periodic lattice (compare the coefficients of free and
     periodic boundary conditions).
 Contour gas and analytic part: duplicates and generalisations (searches of 29 December: Octo on LML and

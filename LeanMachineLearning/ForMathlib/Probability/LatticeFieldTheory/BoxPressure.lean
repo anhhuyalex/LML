@@ -28,6 +28,10 @@ the partition functions are supermultiplicative.
 * `TauCeti.exists_tendstoLocallyUniformlyOn_log_sum_prod_boundary`: for `d ≥ 2`, the analytic
   logarithms of the boxes, per site, converge locally uniformly on a polydisc of complex low
   temperature weights.
+* `TauCeti.tendsto_log_sum_exp_boundary_div`: the plus boundary pressure of the Ising model is the
+  sum of the couplings per site plus the free energy of the contour gas.
+* `TauCeti.exists_analyticOnNhd_tendsto_log_sum_exp_boundary_div`: hence at low temperature the
+  pressure is analytic in the variables `exp (-4 K)`.
 
 ## References
 
@@ -364,5 +368,187 @@ theorem exists_tendstoLocallyUniformlyOn_log_sum_prod_boundary {κ : Type*} [Fin
       simp only [div_eq_mul_inv]
       exact (hℓa n).differentiableOn.mul_const _) (fun n ↦ by rw [hℓ0, zero_div]) hre hreal
   exact ⟨ℓ, g, fun n ↦ ⟨hℓa n, hℓ0 n, fun x hx ↦ (hℓ n x hx).1⟩, hg, h⟩
+
+private lemma card_filter_add_one_lt (n : ℕ) (i : Fin d) :
+    #{a ∈ Λ n | a i + 1 < (n : ℤ)} = (n - 1) * n ^ (d - 1) := by
+  have h : {a ∈ Λ n | a i + 1 < (n : ℤ)} =
+      Fintype.piFinset (Function.update (fun _ : Fin d ↦ Finset.Ico (0 : ℤ) n) i
+        (Finset.Ico (0 : ℤ) (n - 1 : ℕ))) := by
+    ext a
+    rw [mem_filter, mem_cube, Fintype.mem_piFinset]
+    refine ⟨fun h j ↦ ?_, fun h ↦ ⟨fun j ↦ ?_, ?_⟩⟩
+    · rcases eq_or_ne j i with rfl | hj
+      · rw [Function.update_self, mem_Ico]
+        have := h.1 j
+        omega
+      · rw [Function.update_of_ne hj, mem_Ico]
+        exact h.1 j
+    · have := h j
+      rcases eq_or_ne j i with rfl | hj
+      · rw [Function.update_self, mem_Ico] at this
+        omega
+      · rwa [Function.update_of_ne hj, mem_Ico] at this
+    · have := h i
+      rw [Function.update_self, mem_Ico] at this
+      omega
+  rw [h, Fintype.card_piFinset]
+  simp_rw [Function.apply_update (fun _ (s : Finset ℤ) ↦ #s)]
+  rw [prod_update_of_mem (mem_univ i), prod_const, card_sdiff_of_subset (by simp)]
+  simp [Int.card_Ico]
+
+/-- A bond of `ℤ^d` determines its lower end and its direction. -/
+private lemma bond_inj {i j : Fin d} {a b : Fin d → ℤ} (h : s(a, a + 𝕖 i) = s(b, b + 𝕖 j)) :
+    a = b ∧ i = j := by
+  rcases Sym2.eq_iff.1 h with ⟨rfl, h⟩ | ⟨h1, h2⟩
+  · refine ⟨rfl, by_contra fun hij ↦ ?_⟩
+    simpa [hij] using congrFun (add_left_cancel h) i
+  · rw [h1, add_assoc] at h2
+    have h := congrFun (add_eq_left.1 h2) i
+    rw [Pi.add_apply, Pi.single_eq_same, Pi.zero_apply, Pi.single_apply] at h
+    split_ifs at h <;> omega
+
+/-- The bonds of a cube, direction by direction: in the direction `i` there are
+`(n - 1) n ^ (d - 1)` of them, all translates of `s(0, eᵢ)`. -/
+private lemma sum_edgeFinset_cube {M : Type*} [AddCommMonoid M] (n : ℕ)
+    {J : Sym2 (Fin d → ℤ) → M} (hJ : ∀ e v, J (e.map (· + v)) = J e) :
+    ∑ e ∈ SimpleGraph.edgeFinset (𝔾 n), J (e.map Subtype.val) =
+      ∑ i, ((n - 1) * n ^ (d - 1)) • J s(0, 𝕖 i) := by
+  set B : Fin d → Finset (Sym2 (Fin d → ℤ)) := fun i ↦
+    {a ∈ Λ n | a i + 1 < (n : ℤ)}.image fun a ↦ s(a, a + 𝕖 i) with hB
+  have himage : (SimpleGraph.edgeFinset (𝔾 n)).image (Sym2.map Subtype.val) = univ.biUnion B := by
+    ext e
+    simp only [hB, mem_image, mem_biUnion, mem_univ, true_and, mem_filter]
+    constructor
+    · rintro ⟨e, he, rfl⟩
+      induction e using Sym2.ind with
+      | _ a b =>
+        have hab : (latticeGraph d).Adj a.val b.val := mem_edgeFinset.1 he
+        have key (a b : (Λ n)) (i : Fin d) (h : b.val = a.val + 𝕖 i) :
+            a.val i + 1 < (n : ℤ) := by
+          have := (mem_cube.1 b.property i).2
+          rwa [h, Pi.add_apply, Pi.single_eq_same] at this
+        obtain ⟨i, h | h⟩ := latticeGraph_adj_iff_exists.1 hab
+        · exact ⟨i, a.val, ⟨a.property, key a b i h⟩, by rw [Sym2.map_mk, h]⟩
+        · have h' : a.val = b.val + 𝕖 i := by rw [h, sub_add_cancel]
+          exact ⟨i, b.val, ⟨b.property, key b a i h'⟩, by rw [Sym2.map_mk, ← h', Sym2.eq_swap]⟩
+    · rintro ⟨i, a, ⟨ha, hai⟩, rfl⟩
+      have hb : a + 𝕖 i ∈ Λ n := mem_cube.2 fun j ↦ by
+        have := mem_cube.1 ha j
+        rw [Pi.add_apply, Pi.single_apply]
+        split_ifs with h
+        · subst h; omega
+        · omega
+      refine ⟨s(⟨a, ha⟩, ⟨_, hb⟩), mem_edgeFinset.2 ?_, rfl⟩
+      exact latticeGraph_adj_iff_exists.2 ⟨i, .inl rfl⟩
+  have hdisj : ((univ : Finset (Fin d)) : Set (Fin d)).PairwiseDisjoint B := by
+    refine fun i _ j _ hij ↦ disjoint_left.2 fun e hi hj ↦ hij ?_
+    obtain ⟨a, -, rfl⟩ := mem_image.1 hi
+    obtain ⟨b, -, h⟩ := mem_image.1 hj
+    exact (bond_inj h.symm).2
+  rw [← sum_image (f := J) (Sym2.map.injective Subtype.val_injective).injOn, himage,
+    sum_biUnion hdisj]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [hB, sum_image fun a _ b _ h ↦ (bond_inj h).1, ← card_filter_add_one_lt n i, ← sum_const]
+  refine sum_congr rfl fun a _ ↦ ?_
+  rw [← hJ s(0, 𝕖 i) a, Sym2.map_mk, zero_add, add_comm (𝕖 i)]
+
+/-- **The pressure of the Ising model in a cube with plus boundary** differs from the free energy of
+the contour gas, with bond weights `exp (-2 J)`, by the sum of the couplings per site. -/
+theorem tendsto_log_sum_exp_boundary_div {J : Sym2 (Fin d → ℤ) → ℝ}
+    (hJ : ∀ e v, J (e.map (· + v)) = J e) {F : ℝ}
+    (hF : Tendsto (fun n : ℕ ↦ Real.log (∑ f : (Λ n) → Bool with ∀ b ∈ 𝔅 n, f b = false,
+      ∏ e ∈ (SimpleGraph.edgeFinset (𝔾 n)) with ¬(e.map f).IsDiag,
+        Real.exp (-2 * J (e.map Subtype.val))) / (n : ℝ) ^ d) atTop (𝓝 F)) :
+    Tendsto (fun n : ℕ ↦ Real.log (∑ f : (Λ n) → Bool with ∀ b ∈ 𝔅 n, f b = false,
+      Real.exp (∑ e ∈ SimpleGraph.edgeFinset (𝔾 n),
+        J (e.map Subtype.val) * if (e.map f).IsDiag then 1 else -1)) / (n : ℝ) ^ d) atTop
+      (𝓝 (∑ i, J s(0, 𝕖 i) + F)) := by
+  have hsum (n : ℕ) (f : (Λ n) → Bool) :
+      Real.exp (∑ e ∈ SimpleGraph.edgeFinset (𝔾 n),
+          J (e.map Subtype.val) * if (e.map f).IsDiag then 1 else -1) =
+        Real.exp (∑ e ∈ SimpleGraph.edgeFinset (𝔾 n), J (e.map Subtype.val)) *
+          ∏ e ∈ (SimpleGraph.edgeFinset (𝔾 n)) with ¬(e.map f).IsDiag,
+            Real.exp (-2 * J (e.map Subtype.val)) := by
+    rw [← Real.exp_sum, ← Real.exp_add, sum_filter, ← sum_add_distrib]
+    congr 1
+    refine sum_congr rfl fun e _ ↦ ?_
+    split_ifs <;> ring
+  have hbonds : Tendsto (fun n : ℕ ↦
+      (∑ e ∈ SimpleGraph.edgeFinset (𝔾 n), J (e.map Subtype.val)) / (n : ℝ) ^ d) atTop
+      (𝓝 (∑ i, J s(0, 𝕖 i))) := by
+    have h1 : Tendsto (fun n : ℕ ↦ ∑ i : Fin d, (1 - 1 / (n : ℝ)) * J s(0, 𝕖 i)) atTop
+        (𝓝 (∑ i : Fin d, (1 - 0) * J s(0, 𝕖 i))) := tendsto_finsetSum _ fun i _ ↦
+      (tendsto_const_nhds.sub tendsto_one_div_atTop_nhds_zero_nat).mul_const _
+    simp only [sub_zero, one_mul] at h1
+    refine h1.congr' ?_
+    filter_upwards [eventually_gt_atTop 0] with n hn
+    rw [sum_edgeFinset_cube n hJ, sum_div]
+    refine sum_congr rfl fun i _ ↦ ?_
+    have hd : n ^ d = n * n ^ (d - 1) := by
+      rw [← pow_succ', Nat.sub_add_cancel i.pos]
+    have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'
+    rw [nsmul_eq_mul, ← Nat.cast_pow n d, hd, Nat.cast_mul, Nat.cast_mul, Nat.cast_sub hn,
+      Nat.cast_pow]
+    field_simp
+    push_cast
+    ring
+  refine (hbonds.add hF).congr fun n ↦ ?_
+  have hpos : 0 < ∑ f : (Λ n) → Bool with ∀ b ∈ 𝔅 n, f b = false,
+      ∏ e ∈ (SimpleGraph.edgeFinset (𝔾 n)) with ¬(e.map f).IsDiag,
+        Real.exp (-2 * J (e.map Subtype.val)) :=
+    sum_pos (fun f _ ↦ prod_pos fun e _ ↦ Real.exp_pos _)
+      ⟨fun _ ↦ false, mem_filter.2 ⟨mem_univ _, fun _ _ ↦ rfl⟩⟩
+  rw [sum_congr rfl fun f _ ↦ hsum n f, ← mul_sum,
+    Real.log_mul (Real.exp_pos _).ne' hpos.ne', Real.log_exp, add_div]
+
+open scoped Classical in
+/-- **The pressure at low temperature is analytic in `exp (-4 K)`.** With one coupling `K k` for
+each translation invariant class of bonds, and `exp (-4 K k) < t ^ 2` where `16 (8d+1)² t ≤ 1`,
+the plus boundary pressure of the cubes converges to the sum of the couplings per site plus a
+function `g` of the variables `exp (-4 K k)` which is analytic on the polydisc of radius `t ^ 2`.
+This is the pressure statement of Li, Li, Qi and Sun, Theorem 3.1. -/
+theorem exists_analyticOnNhd_tendsto_log_sum_exp_boundary_div {κ : Type*} [Fintype κ]
+    (hd : 2 ≤ d) {C : Sym2 (Fin d → ℤ) → κ} (hC : ∀ e v, C (e.map (· + v)) = C e) {t : ℝ}
+    (ht0 : 0 < t) (ht : 16 * (8 * (d : ℝ) + 1) ^ 2 * t ≤ 1) :
+    ∃ g : (κ → ℂ) → ℂ, AnalyticOnNhd ℂ g (Metric.ball 0 (t ^ 2)) ∧
+      ∀ K : κ → ℝ, (∀ k, Real.exp (-4 * K k) < t ^ 2) →
+        (g fun k ↦ (Real.exp (-4 * K k) : ℂ)).im = 0 ∧
+        Tendsto (fun n : ℕ ↦ Real.log (∑ f : (Λ n) → Bool with ∀ b ∈ 𝔅 n, f b = false,
+          Real.exp (∑ e ∈ SimpleGraph.edgeFinset (𝔾 n),
+            K (C (e.map Subtype.val)) * if (e.map f).IsDiag then 1 else -1)) / (n : ℝ) ^ d) atTop
+          (𝓝 (∑ i, K (C s(0, 𝕖 i)) + (g fun k ↦ (Real.exp (-4 * K k) : ℂ)).re)) := by
+  obtain ⟨ℓ, g, hℓ, hg, h⟩ :=
+    exists_tendstoLocallyUniformlyOn_log_sum_prod_boundary hd hC ht0 ht
+  refine ⟨g, hg, fun K hK ↦ ?_⟩
+  set y : κ → ℂ := fun k ↦ (Real.exp (-4 * K k) : ℂ) with hy
+  have hx (k : κ) : 0 < Real.exp (-4 * K k) ∧ Real.exp (-4 * K k) < t ^ 2 :=
+    ⟨Real.exp_pos _, hK k⟩
+  have hmem : y ∈ Metric.ball (0 : κ → ℂ) (t ^ 2) := by
+    rw [mem_ball_zero_iff, pi_norm_lt_iff (by positivity)]
+    intro k
+    rw [hy, Complex.norm_of_nonneg (hx k).1.le]
+    exact (hx k).2
+  have hsqrt (k : κ) : √(Real.exp (-4 * K k)) = Real.exp (-2 * K k) := by
+    rw [← Real.exp_half]
+    ring_nf
+  set u : ℕ → ℝ := fun n ↦ Real.log (∑ f : (Λ n) → Bool with ∀ b ∈ 𝔅 n, f b = false,
+    ∏ e ∈ (SimpleGraph.edgeFinset (𝔾 n)) with ¬(e.map f).IsDiag,
+      Real.exp (-2 * K (C (e.map Subtype.val)))) / (n : ℝ) ^ d with hu
+  have hlim : Tendsto (fun n ↦ ((u (n + 1) : ℝ) : ℂ)) atTop (𝓝 (g y)) := by
+    refine (h.tendsto_at hmem).congr fun n ↦ ?_
+    have heq := eq_ofReal_log_sum_prod hC ht0 (hℓ n).1 (hℓ n).2.1 (hℓ n).2.2 hx
+    simp only [hsqrt] at heq
+    simp only [hu]
+    rw [hy, heq]
+    push_cast
+    rfl
+  have him : (g y).im = 0 := tendsto_nhds_unique
+    ((Complex.continuous_im.tendsto _).comp hlim) (by simp [Function.comp_def])
+  refine ⟨him, tendsto_log_sum_exp_boundary_div (J := fun e ↦ K (C e))
+    (fun e v ↦ by simp only [hC]) ((tendsto_add_atTop_iff_nat 1).1 ?_)⟩
+  have hre : Tendsto (fun n ↦ u (n + 1)) atTop (𝓝 (g y).re) := by
+    simpa only [Function.comp_def, Complex.ofReal_re] using
+      (Complex.continuous_re.tendsto _).comp hlim
+  simpa only [hu] using hre
 
 end TauCeti

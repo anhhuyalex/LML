@@ -3182,6 +3182,21 @@ $\sigma \in \{-1, 1\}^\iota$.
   function with bond weights $\sqrt{x_k}$, which converges per site. Then apply Vitali's theorem.
 \end{proof}
 
+\begin{theorem}[The pressure at low temperature is analytic]
+  \label{thm:low_temperature_pressure_analytic}
+  \lean{TauCeti.tendsto_log_sum_exp_boundary_div, TauCeti.exists_analyticOnNhd_tendsto_log_sum_exp_boundary_div}
+  \leanok
+  \uses{thm:low_temperature_convergence_per_site, thm:plus_boundary_pressure}
+  For translation invariant couplings $J$, the plus boundary pressure of the cubes is $\sum_i J(0, e_i)$ plus the
+  free energy per site with bond weights $e^{-2J}$. Hence, for $d \ge 2$, with one coupling $K_k$ for each class of
+  bonds and $e^{-4K_k} < t^2$ where $16 (8d+1)^2 t \le 1$, it is $\sum_i K_{(i)}$ plus an analytic function of the
+  variables $e^{-4K_k}$. This is the pressure statement of Li, Li, Qi and Sun (arXiv:2612.02396, Theorem 3.1).
+\end{theorem}
+\begin{proof}\leanok
+  $\sum_e J_e \sigma \sigma' = \sum_e J_e - 2 \sum_{e \text{ disagreeing}} J_e$, and there are $(n-1) n^{d-1}$ bonds in
+  each direction.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}
