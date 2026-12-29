@@ -1777,11 +1777,25 @@ $\sigma \in \{-1, 1\}^\iota$.
   have dimension $|V| - 1 = |E| - (|W| - 1)$.
 \end{proof}
 
+\begin{theorem}[MacWilliams identity with coordinate weights]
+  \label{thm:weighted_macwilliams}
+  \lean{Submodule.sum_prod_sum_addChar_mul}
+  \leanok
+  Let $\psi$ be a primitive additive character of a finite ring $R$, let $C \subseteq R^n$ be a linear code and
+  let $g_1, \dots, g_n$ be functions on $R$. With $\hat g_i(a) = \sum_b \psi(a b) g_i(b)$,
+  \[ \sum_{c \in C} \prod_i \hat g_i(c_i) = |C| \sum_{y \in C^\perp} \prod_i g_i(y_i). \]
+  This is the Poisson summation formula (MacWilliams and Sloane, The Theory of Error-Correcting Codes, 1977,
+  Chapter 5; formalized in Tau Ceti) applied to a product.
+\end{theorem}
+\begin{proof}\leanok
+  Expand the product of the sums and use Poisson summation.
+\end{proof}
+
 \begin{theorem}[Kramers--Wannier duality and disorder variables]
   \label{thm:kramers_wannier_disorder}
   \lean{two_mul_sum_prod_add_eq_of_dual, Ising.sum_exp_disorder_mul_sum_exp_eq}
   \leanok
-  \uses{thm:cut_cycle_duality}
+  \uses{thm:cut_cycle_duality, thm:weighted_macwilliams}
   Under the hypotheses of Theorem~\ref{thm:cut_cycle_duality}, a partition function on the first incidence with
   bond weights $f_e$ is a multiple of the partition function on the second with the Fourier transformed
   weights. In the Ising case let $\tanh K'_e = e^{-2 K_e}$ and let $P$ be a set of bonds. Then
@@ -1791,8 +1805,8 @@ $\sigma \in \{-1, 1\}^\iota$.
   (1941); the disorder variables are those of Kadanoff and Ceva (1971).
 \end{theorem}
 \begin{proof}\leanok
-  Expand each bond weight in characters of $\mathbb{F}_2$ and sum the spins of the second incidence: only the
-  cycles survive, and they are the cuts of the first.
+  Apply Theorem~\ref{thm:weighted_macwilliams} to the code of cuts of the second incidence. Its dual is the
+  code of cuts of the first.
 \end{proof}
 
 \begin{theorem}[A seam of the cylinder is dual to the pole correlation]

@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Combinatorics.CutCycleDuality
+import LeanMachineLearning.ForMathlib.InformationTheory.WeightedMacWilliams
 public import Mathlib.Analysis.Complex.Trigonometric
 import Mathlib.Algebra.Group.AddChar
 public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
@@ -86,55 +87,39 @@ theorem two_mul_sum_prod_add_eq_of_dual [Nonempty V] [Nonempty W] [DecidableEq W
     2 * ∑ y : W → ZMod 2, ∏ e, (f e 0 + (χ (y (d e).1 + y (d e).2) : R) * f e 1) =
       2 ^ Fintype.card W * ∑ x : V → ZMod 2, ∏ e, f e (x (p e).1 + x (p e).2) := by
   classical
-  set L : (E → ZMod 2) → ((W → ZMod 2) →+ ZMod 2) := fun ε ↦
-    { toFun := fun y ↦ ∑ e, ε e * (y (d e).1 + y (d e).2)
-      map_zero' := by simp
-      map_add' := fun y z ↦ by
-        rw [← sum_add_distrib]
-        exact sum_congr rfl fun e _ ↦ by simp only [Pi.add_apply]; ring } with hL
-  have hexp (y : W → ZMod 2) : ∏ e, (f e 0 + (χ (y (d e).1 + y (d e).2) : R) * f e 1) =
-      ∑ ε : E → ZMod 2, (χ (L ε y) : R) * ∏ e, f e (ε e) := by
-    have h (e : E) : f e 0 + (χ (y (d e).1 + y (d e).2) : R) * f e 1 =
-        ∑ b : ZMod 2, (χ (b * (y (d e).1 + y (d e).2)) : R) * f e b := by
-      rw [show (univ : Finset (ZMod 2)) = {0, 1} from rfl, sum_pair zero_ne_one, zero_mul, one_mul,
-        AddChar.map_zero_eq_one, one_mul]
-    have hmap (g : E → ZMod 2) : (χ (∑ e, g e) : R) = ∏ e, (χ (g e) : R) :=
-      map_prod (χ : AddChar (ZMod 2) R).toMonoidHom (fun e ↦ Multiplicative.ofAdd (g e)) univ
-    simp_rw [h, Fintype.prod_sum, prod_mul_distrib, ← hmap]
-    rfl
-  have hχ : (χ : AddChar (ZMod 2) R).IsPrimitive := by
-    refine AddChar.zmodChar_primitive_of_primitive_root 2 (IsPrimitiveRoot.mk_of_lt _ two_pos
-      (by ring) fun l hl0 hl ↦ ?_)
-    obtain rfl : l = 1 := by omega
-    rw [pow_one]
-    exact fun h ↦ two_ne_zero (α := R) (by linear_combination -h)
-  have hsum (ε : E → ZMod 2) : ∑ y : W → ZMod 2, (χ (L ε y) : R) =
-      if ∀ y, L ε y = 0 then 2 ^ Fintype.card W else 0 := by
-    have h := AddChar.sum_eq_ite (AddChar.compAddMonoidHom (χ : AddChar (ZMod 2) R) (L ε))
-    have hiff : AddChar.compAddMonoidHom (χ : AddChar (ZMod 2) R) (L ε) = 0 ↔
-        ∀ y, L ε y = 0 := by
-      refine ⟨fun h y ↦ ?_, fun h ↦ DFunLike.ext _ _ fun y ↦ ?_⟩
-      · by_contra hy
-        have h1 := DFunLike.congr_fun h y
-        refine hχ hy (DFunLike.ext _ _ fun c ↦ ?_)
-        have h01 : ∀ t : ZMod 2, t ≠ 0 → t = 1 := by decide
-        have h02 : ∀ t : ZMod 2, t = 0 ∨ t = 1 := by decide
-        rw [AddChar.mulShift_apply, h01 _ hy, one_mul]
-        obtain rfl | rfl := h02 c
-        · simp
-        · simpa [h01 _ hy] using h1
-      · simp [h y]
-    simp only [hiff, AddChar.compAddMonoidHom_apply] at h
-    rw [h]
-    simp
-  have hcut (ε : E → ZMod 2) : (∀ y, L ε y = 0) ↔
+  -- The code is the space of cuts of `d`; its Euclidean dual is the space of cuts of `p`.
+  set δ : (W → ZMod 2) →ₗ[ZMod 2] E → ZMod 2 :=
+    LinearMap.funLeft _ _ (fun e ↦ (d e).1) + LinearMap.funLeft _ _ (fun e ↦ (d e).2)
+  have hC : univ.image (fun (y : W → ZMod 2) e ↦ y (d e).1 + y (d e).2) =
+      (LinearMap.range δ : Set (E → ZMod 2)).toFinset := by ext; simp [δ, funext_iff]
+  have hdual (ε : E → ZMod 2) : ε ∈ Submodule.euclideanDual (LinearMap.range δ) ↔
       ε ∈ univ.image fun (x : V → ZMod 2) e ↦ x (p e).1 + x (p e).2 := by
-    refine (exists_add_eq_iff_forall_sum_mul_add_eq_zero p d horth hp hd hcard ε).symm.trans ?_
-    simp [funext_iff]
-  rw [sum_comp_coboundary p hp fun ε ↦ ∏ e, f e (ε e), sum_congr rfl fun y _ ↦ hexp y, sum_comm]
-  simp_rw [← sum_mul, hsum, ite_mul, zero_mul, hcut]
-  rw [sum_ite_mem, univ_inter, ← mul_sum, nsmul_eq_mul]
-  ring
+    have himage : (ε ∈ univ.image fun (x : V → ZMod 2) e ↦ x (p e).1 + x (p e).2) ↔
+        ∃ x : V → ZMod 2, ∀ e, x (p e).1 + x (p e).2 = ε e := by simp [funext_iff]
+    rw [himage, Submodule.mem_euclideanDual,
+      exists_add_eq_iff_forall_sum_mul_add_eq_zero p d horth hp hd hcard ε]
+    exact ⟨fun h y ↦ (dotProduct_comm _ _).trans (h (δ y) ⟨y, rfl⟩),
+      fun h c ⟨y, hy⟩ ↦ hy ▸ (dotProduct_comm _ _).trans (h y)⟩
+  have hχ : (χ : AddChar (ZMod 2) R).IsPrimitive :=
+    AddChar.zmodChar_primitive_of_primitive_root 2 (.neg_one 0 two_ne_zero.symm)
+  have hft (e : E) (c : ZMod 2) : ∑ a : ZMod 2, (χ (c * a) : R) * f e a =
+      f e 0 + (χ c : R) * f e 1 := by
+    rw [show (univ : Finset (ZMod 2)) = {0, 1} from rfl, sum_pair zero_ne_one, mul_zero, mul_one,
+      AddChar.map_zero_eq_one, one_mul]
+  have hcard2 : 2 ^ Fintype.card W = 2 * Fintype.card (LinearMap.range δ) := by
+    have h := sum_comp_coboundary d hd (fun _ ↦ (1 : ℕ))
+    rw [hC] at h
+    simpa using h
+  have : Fintype (Submodule.euclideanDual (LinearMap.range δ)) := Fintype.ofFinite _
+  have key := Submodule.sum_prod_sum_addChar_mul hχ (LinearMap.range δ) f
+  simp only [hft] at key
+  rw [sum_comp_coboundary p hp fun ε ↦ ∏ e, f e (ε e),
+    sum_comp_coboundary d hd fun c ↦ ∏ e, (f e 0 + (χ (c e) : R) * f e 1), hC,
+    sum_subtype (p := (· ∈ LinearMap.range δ)) _ (fun _ ↦ by simp),
+    sum_subtype (p := (· ∈ Submodule.euclideanDual (LinearMap.range δ))) _
+      (fun ε ↦ (hdual ε).symm), key, ← Nat.cast_two (R := R), ← Nat.cast_pow, hcard2]
+  · push_cast [nsmul_eq_mul]
+    ring
 
 namespace Ising
 

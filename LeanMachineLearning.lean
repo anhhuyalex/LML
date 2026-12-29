@@ -447,6 +447,7 @@ public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.E
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.GibbsVariational
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.MapSequence
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.Restrict
+public import LeanMachineLearning.ForMathlib.InformationTheory.WeightedMacWilliams
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.AMPFixedPoint
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.AntiperiodicMomenta
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductBound

@@ -87,10 +87,9 @@ folder plus one limit theorem). Stage 0 already covers existence of the pressure
 
 ## To do: duplicates and generalisations
 
-- [ ] `two_mul_sum_prod_add_eq_of_dual` (Kramers–Wannier) is a special case of a MacWilliams identity with a
-  weight `f_e` on each coordinate, for a linear code `C ≤ (E → F)`. Tau Ceti has the identity for weight
-  enumerators (`Submodule.natCard_mul_weightEnumerator_euclideanDual`). State the coordinate-weighted identity once,
-  derive the lemma, and check whether Tau Ceti's theorem follows from it.
+- [x] `two_mul_sum_prod_add_eq_of_dual` (Kramers–Wannier) now follows from the MacWilliams identity with coordinate
+  weights (`Submodule.sum_prod_sum_addChar_mul`), a corollary of Tau Ceti's Poisson summation. Tau Ceti's weight
+  enumerator identity is the case of equal monomial weights and stays where it is.
 - `AlgebraicIndependent.iterate_of_iterate_succ` keeps `[CharZero B]`: in characteristic `p` it fails already for
   `r = 1` (`A = 𝔽_p(x^p)`, `B = 𝔽_p(x, y)`, `D x = y`, `D y = 0`: `x` is algebraic over `A`, `D x` is not).
   `[IsDomain B]` is kept because the proof divides by the derivative of a minimal relation.
