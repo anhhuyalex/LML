@@ -733,8 +733,8 @@ LML: the mean form with the empirical Rademacher complexity
   `sq_lpNorm_le_sq_lpNorm_two_mul_exp`; no caller.
 * Symmetrization of absolute deviations takes functions bounded by `1` and one law for all
   coordinates; the one-sided lemma already allows envelopes and separate laws. No caller.
-* `ForMathlib/Data/Finset/SumBound.lean` states its bounds over ordered rings; norm versions in a
-  seminormed group would cover both.
+* Kept: `ForMathlib/Data/Finset/SumBound.lean` states its bounds over ordered rings, for example `ℚ`. Versions with norms would not cover
+  them, since such a ring need not be normed. For vectors there is `norm_inv_natCast_smul_sum_le`; the other bounds have no vector caller.
 * Corollary 7.52 (`card_rpow_le_of_separated_of_sum_abs_le`) is for the uniform counting measure
   on a finite `X`; a general probability on a finite `X` is the same argument, no caller.
 * Theorem 7.45 and its corollaries are for real-valued functions: shattering uses the order.
@@ -770,7 +770,6 @@ LML: the mean form with the empirical Rademacher complexity
 * Done on 2026-12-29: the derivative bounds `abs_fderiv_pair_mul_le`, `abs_fderiv_fderiv_pair_mul_le` are shared by the two
   covariance inequalities; `isGaussianProcess_mul_inner_stdGaussian` was a case of `isGaussianProcess_strongDual`.
 * Kept: the means are zero in the new theorems; no caller has other means, and Tau Ceti's affine map theorem gives that case.
-* `Lasso.isLittleO_inner_matVec` could use `ContinuousLinearMap.hasFDerivAt_inner_self_apply`.
 * `hasDerivAt_integral_comp_add_mul_gaussianReal_of_ae_bounded` (dimension one) asks for a bound almost
   everywhere, `hasFDerivAt_integral_comp_add_smul_stdGaussian` for exponential growth everywhere.
 
