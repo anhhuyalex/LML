@@ -457,12 +457,12 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
         weights on infinite support, in a normed ring (long-range interactions). No caller.
     - [x] Mayer expansion (2026-12-29): `SimpleGraph.egf_mayer_eq_exp`, with vertex activities, and
       `SimpleGraph.sum_prod_edgeSet_eq_prod_one_add` (`Combinatorics/SimpleGraph/MayerExpansion.lean`).
-    - [ ] Identify `R` for `Γ = ℤ^d` with the fugacity series. No analysis is needed:
-      `Ising.coeff_logDeriv_cayley_eq` gives `[t^m] t E'/E = |V| c_m` for the cut-weight polynomial `E`
-      of a large torus `V`. Remaining: (i) a sum over subsets is `Σ_n z^n/n!` of a sum over placements,
-      since `f (x, x) = -1`; (ii) `1 + f` over pairs equals the cut weight, with activity
-      `A = Π_i a_i²`; (iii) connected placements on `V` sum to `|V|` times `clusterWeight`;
-      (iv) `clusterWeight` on `ℤ^d` and on the torus agree for small graphs.
+    - [x] Identify `R` for `Γ = ℤ^ι` with the fugacity series (2026-12-29):
+      `Ising.clusterCoefficient_eq_coeff_clusterWeight` (`IsingClusterSeries.lean`), for anisotropic
+      couplings. No torus was needed: the coefficient is a Möbius sum over finite sets of `ℤ^ι`, and
+      each term counts the placements with a given image.
+      - [ ] Generalize: an arbitrary finite-range translation invariant pair interaction has the same
+        Möbius form; only `cut_weight_eq` is specific to nearest neighbours (no caller).
     - [ ] Then `Φ_ℤ`, the two-connected (virial) series of `ℤ^d`, is differentially transcendental:
       `R' = G(R)/z` with `G(r) = r/(1 - r Φ'(r))`, so a differentially algebraic `Φ` makes `R`
       differentially algebraic (`AlgebraicIndependent.of_forall_mem_adjoin`,

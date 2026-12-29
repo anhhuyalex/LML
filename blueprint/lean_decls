@@ -16301,3 +16301,6 @@ SimpleGraph.isBlockMultiplicative_clusterWeight
 SimpleGraph.sum_eq_sum_finpartition
 SimpleGraph.sum_prod_edgeSet_eq_prod_one_add
 SimpleGraph.egf_mayer_eq_exp
+SimpleGraph.sum_prod_one_add_eq_factorial_smul
+SimpleGraph.X_mul_derivative_gas
+Ising.clusterCoefficient_eq_coeff_clusterWeight

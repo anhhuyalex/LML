@@ -2820,3 +2820,38 @@ $w(A) = \prod_{i \in A} p_i \prod_{i \notin A} (1 - p_i) \, Q^{k(A)}$ (Fortuin a
   $W$ is multiplicative over the parts. This is the exponential formula for set partitions.
 \end{proof}
 
+\begin{theorem}[Cluster expansion of a lattice gas]
+  \label{thm:mayer_log_derivative}
+  \lean{SimpleGraph.sum_prod_one_add_eq_factorial_smul, SimpleGraph.X_mul_derivative_gas}
+  \leanok
+  \uses{thm:mayer_expansion_gas}
+  Let $f$ be a weight of pairs of points of a finite set $\Lambda$ with $f(x, x) = -1$, and
+  $Z(z) = \sum_{S \subseteq \Lambda} z^{|S|} \prod_{\{x, y\} \subseteq S, x \ne y} (1 + f(x, y))$.
+  Then $z Z'(z) / Z(z) = \sum_{n \ge 1} n C_n z^n / n!$, where $C_n$ is the sum over the connected
+  graphs $G$ on $n$ labelled vertices of $\sum_{x : [n] \to \Lambda} \prod_{e \in G} f(x_e)$
+  (J. E. Mayer, M. G. Mayer, \emph{Statistical Mechanics}, 1940, Chapter 13).
+\end{theorem}
+\begin{proof}\leanok
+  A word of length $n$ with a repeated letter has weight zero, so $Z$ is the sum over all graphs of
+  their weights. Apply Theorem~\ref{thm:mayer_expansion_gas} and differentiate.
+\end{proof}
+
+\begin{theorem}[The fugacity coefficients are cluster integrals]
+  \label{thm:fugacity_cluster_integrals}
+  \lean{Ising.clusterCoefficient_eq_coeff_clusterWeight}
+  \leanok
+  \uses{thm:mayer_log_derivative, thm:cayley_cluster_sums}
+  Let $a_i \ne 0$, $A = \prod_i a_i^2$ and let $f$ be the pair weight on $\mathbb{Z}^\iota$ equal to
+  $-1$ on equal points, to $a_i^{-2} - 1$ on neighbours in the direction $i$ and to $0$ otherwise.
+  For $m \ge 1$ the coefficient $c_m$ of the low temperature series with bond weights $a_i$ is $A^m$
+  times the coefficient of $z^m$ in $\sum_n n C_n z^n / n!$, where $C_n$ is the sum of the cluster
+  sums of the connected graphs on $n$ vertices (J. Li, Y. Li, Y. Qi, H.-Y. Sun, arXiv:2612.31314,
+  2026, equations (6.21)--(6.23), for the cubic lattice with isotropic coupling).
+\end{theorem}
+\begin{proof}\leanok
+  The coefficient is a sum over finite sets $U$ through the origin of the Möbius transform of the
+  logarithmic derivative, divided by $|U|$. By Theorem~\ref{thm:mayer_log_derivative} the transform
+  counts the placements with image $U$. Grouping the placements through the origin by translation
+  leaves those with the first vertex at the origin.
+\end{proof}
+

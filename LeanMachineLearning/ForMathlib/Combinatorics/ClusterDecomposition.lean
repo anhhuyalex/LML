@@ -48,7 +48,7 @@ theorem eq_sum_moebius (f : Finset V → R) (W : Finset V) :
   (sum_subset_eq_iff (fun U ↦ μ̂[f, U]) f).2 (fun _ ↦ rfl) W
 
 /-- The Möbius transform of a sum over subsets recovers the summand. -/
-private lemma moebius_sum (c : Finset V → R) (U : Finset V) :
+theorem moebius_sum (c : Finset V → R) (U : Finset V) :
     μ̂[fun W ↦ ∑ S ∈ W.powerset, c S, U] = c U :=
   ((sum_subset_eq_iff c fun W ↦ ∑ S ∈ W.powerset, c S).1 (fun _ ↦ rfl) U).symm
 
