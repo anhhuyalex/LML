@@ -148,7 +148,7 @@ private theorem abs_log_integral_exp_cutActivation_sub_le (hK : 0 ≤ K)
       Real.log (∫ σ, Real.exp (f θ (u σ)) ∂P)| ≤ ∫ σ, cutError f k L J K θ (u σ) ∂P := by
   by_cases h : k θ ≤ J
   · simp only [cutActivation, cutError, h, ite_true]
-    exact abs_log_integral_exp_truncation_sub_le (f := fun σ => f θ (u σ))
+    exact abs_log_integral_exp_truncation_sub_le_of_abs (f := fun σ => f θ (u σ))
       Measurable.of_discrete.aemeasurable one_lt_two hK .of_finite
   · simp only [cutActivation, cutError, h, ite_false, Real.exp_zero, integral_const, probReal_univ,
       one_smul, Real.log_one, zero_sub, abs_neg]

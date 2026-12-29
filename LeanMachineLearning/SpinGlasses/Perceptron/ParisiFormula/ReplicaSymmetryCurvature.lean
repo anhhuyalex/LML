@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.LogCoshFourthMoment
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
@@ -459,12 +460,6 @@ private theorem log_cosh_mul_add_eq_cgf (β b : ℝ) :
       fun x => cgf id TauCeti.Probability.rademacherMeasure (β * x + b) :=
   funext fun _ => (TauCeti.Probability.cgf_id_rademacherMeasure _).symm
 
-/-- A random sign has values in `[-1, 1]`. -/
-theorem ae_rademacherMeasure_mem_Icc :
-    ∀ᵐ x ∂TauCeti.Probability.rademacherMeasure, x ∈ Icc (-1 : ℝ) 1 :=
-  (TauCeti.Probability.ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure Measure.map_id).mono
-    fun _ hx => by rcases hx with rfl | rfl <;> norm_num
-
 /-- **Replica symmetry for `log cosh (β x + b)`:** if `α β⁴ ≤ 1`, then a constant path attains the
 infimum in the variational formula of the Ising perceptron. -/
 theorem exists_const_minimizer_log_cosh_add (hα : 0 ≤ α) (hαβ : α * β ^ 4 ≤ 1) (b : ℝ) :
@@ -474,14 +469,15 @@ theorem exists_const_minimizer_log_cosh_add (hα : 0 ≤ α) (hαβ : α * β ^ 
           κ[c] : ℝ) : EReal) + isingEntropy (stepPath 1 (fun p => p) κ[c]) := by
   rw [log_cosh_mul_add_eq_cgf]
   exact exists_const_minimizer_cgf_mul_add (A := -1) (B := 1) aemeasurable_id
-    ae_rademacherMeasure_mem_Icc hα (by norm_num; exact hαβ) b
+    TauCeti.Probability.ae_mem_Icc_rademacherMeasure hα (by norm_num; exact hαβ) b
 
 /-- **The annealed value for `log cosh (β x)`:** if `α β⁴ ≤ 1`, then the variational value of the
 Ising perceptron is `α β² / 2`. -/
 theorem perceptronParisiValue_log_cosh (hα : 0 ≤ α) (hαβ : α * β ^ 4 ≤ 1) :
     perceptronParisiValue (fun x => Real.log (Real.cosh (β * x))) α = α * (β ^ 2 / 2) := by
   obtain ⟨h1, h2, h3, h4, h5⟩ := curvature_cgf_mul_add (A := -1) (B := 1)
-    (μ := TauCeti.Probability.rademacherMeasure) aemeasurable_id ae_rademacherMeasure_mem_Icc β 0
+    (μ := TauCeti.Probability.rademacherMeasure) aemeasurable_id
+      TauCeti.Probability.ae_mem_Icc_rademacherMeasure β 0
   rw [← log_cosh_mul_add_eq_cgf] at h1 h2 h3 h4 h5
   simp only [add_zero] at h1 h2 h3 h4 h5
   rw [(HasCurvatureBound.of_abs_deriv_le h1 h2 h3 fun r ζ δ hζ _ =>

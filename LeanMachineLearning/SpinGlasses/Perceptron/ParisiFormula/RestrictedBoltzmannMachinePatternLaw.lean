@@ -5,6 +5,11 @@ Authors: LML Contributors
 -/
 module
 
+public import Mathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.SubGaussianPatternLaw
+import Mathlib.Analysis.Convex.Continuous
+import TauCeti.Probability.Moments.Convex
+import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RestrictedBoltzmannMachine
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RestrictedBoltzmannMachineRandomUnits
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
@@ -28,9 +33,10 @@ the same limit as for Gaussian couplings.
 
 ## Main results
 
-* `SpinGlasses.tendsto_integral_abs_bipartiteFreeEnergy_sub_of_exp_moment`,
-  `SpinGlasses.tendsto_integral_bipartiteFreeEnergy_of_exp_moment`: the Parisi formula, in `L¹` and
-  in mean.
+* `SpinGlasses.tendsto_bipartiteFreeEnergy_of_exp_moment`: the Parisi formula for bounded hidden
+  units, in `L¹` and in mean.
+* `SpinGlasses.tendsto_bipartiteFreeEnergy_of_hasSubgaussianMGF`: the Parisi formula for unbounded
+  hidden units and sub-Gaussian couplings.
 * `SpinGlasses.tendsto_integral_bipartiteFreeEnergy_iff_gaussian`: the mean free energy converges to
   a number if and only if it does so for Gaussian couplings. This carries over the annealed region.
 * `SpinGlasses.tendsto_integral_bipartiteFreeEnergy_rademacherMeasure_iff_of_exp_moment`: for two
@@ -48,6 +54,7 @@ the same limit as for Gaussian couplings.
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Filter Topology Asymptotics Function
+open scoped NNReal
 open TauCeti.Probability (rademacherMeasure)
 
 namespace SpinGlasses
@@ -74,9 +81,9 @@ private theorem activation_of_ae_abs_le [NeZero μ] [IsFiniteMeasure μ] (hb : �
 visible units are `N` uniform signs, the `M N` hidden units have the finite law `μ ≠ 0` on `[-B,
 B]`, and the couplings are `β N^{-1/2} x a i`. The `x a i` are independent, and `x a i` has the law
 `ρ N a i` with mean `0`, variance `1` and `𝔼 exp (θ |x|) ≤ κ` for one `θ > 0`. If `M N / N → α` with
-`α ≥ 0`, then the free energy per visible unit converges in `L¹` to the same value as for Gaussian
-couplings. -/
-theorem tendsto_integral_abs_bipartiteFreeEnergy_sub_of_exp_moment [NeZero μ] [IsFiniteMeasure μ]
+`α ≥ 0`, then the free energy per visible unit converges, in `L¹` and in mean, to the same value as
+for Gaussian couplings. -/
+theorem tendsto_bipartiteFreeEnergy_of_exp_moment [NeZero μ] [IsFiniteMeasure μ]
     (hb : ∀ᵐ t ∂μ, |t| ≤ B) (hθ : 0 < θ)
     (he : ∀ N a i, Integrable (fun x => Real.exp (θ * |x|)) (ρ N a i))
     (hκ : ∀ N a i, ∫ x, Real.exp (θ * |x|) ∂ρ N a i ≤ κ)
@@ -85,31 +92,63 @@ theorem tendsto_integral_abs_bipartiteFreeEnergy_sub_of_exp_moment [NeZero μ] [
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * bipartiteFreeEnergy
       (fun _ => rademacherMeasure) (fun _ => μ)
       ((β / √N) • Matrix.of x) - perceptronParisiValue (fun y => cgf id μ (β * y)) α|
-        ∂(Measure.pi fun a : Fin (M N) => Measure.pi (ρ N a))) atTop (𝓝 0) := by
-  obtain ⟨hi, hc, hO⟩ := activation_of_ae_abs_le hb β
-  simp only [bipartiteFreeEnergy_rademacherMeasure hi]
-  exact tendsto_integral_abs_perceptronFreeEnergy_sub_of_exp_moment hθ he hκ h1 h2 hc.measurable hO
-    (.of_forall fun _ => hc.continuousAt) hM
-
-/-- **The mean free energy with couplings of a general law** converges to the variational value,
-under the conditions of `tendsto_integral_abs_bipartiteFreeEnergy_sub_of_exp_moment`. -/
-theorem tendsto_integral_bipartiteFreeEnergy_of_exp_moment [NeZero μ] [IsFiniteMeasure μ]
-    (hb : ∀ᵐ t ∂μ, |t| ≤ B) (hθ : 0 < θ)
-    (he : ∀ N a i, Integrable (fun x => Real.exp (θ * |x|)) (ρ N a i))
-    (hκ : ∀ N a i, ∫ x, Real.exp (θ * |x|) ∂ρ N a i ≤ κ)
-    (h1 : ∀ N a i, ∫ x, x ∂ρ N a i = 0) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂ρ N a i = 1)
-    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
+        ∂(Measure.pi fun a : Fin (M N) => Measure.pi (ρ N a))) atTop (𝓝 0) ∧
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, bipartiteFreeEnergy
       (fun _ => rademacherMeasure) (fun _ => μ) ((β / √N) • Matrix.of x)
         ∂(Measure.pi fun a : Fin (M N) => Measure.pi (ρ N a))) atTop
           (𝓝 (perceptronParisiValue (fun y => cgf id μ (β * y)) α)) := by
   obtain ⟨hi, hc, hO⟩ := activation_of_ae_abs_le hb β
   simp only [bipartiteFreeEnergy_rademacherMeasure hi]
-  exact tendsto_integral_perceptronFreeEnergy_of_exp_moment hθ he hκ h1 h2 hc.measurable hO
+  exact tendsto_perceptronFreeEnergy_of_exp_moment hθ he hκ h1 h2 hc.measurable hO
     (.of_forall fun _ => hc.continuousAt) hM
 
+/-- **The Parisi formula for restricted Boltzmann machines with unbounded hidden units and
+sub-Gaussian couplings.** The visible units are `N` uniform signs, and the `M N` hidden units have
+the law `μ ≠ 0`, where `exp (y t)` is `μ`-integrable for all `y` and
+`log ∫ exp (y t) dμ(t) ≤ A + w y² / 2`. The couplings are `β N^{-1/2} x a i`, where the `x a i` are
+independent, and `x a i` has the law `ρ N a i` with variance `1`, which is sub-Gaussian with the
+parameter `v`. If `v w β² < 1` and `M N / N → α`, then the free energy per visible unit converges,
+in `L¹` and in mean, to the same value as for Gaussian couplings. For a probability measure `μ` that
+is sub-Gaussian with the parameter `w`, the bound holds with `A = 0`. -/
+theorem tendsto_bipartiteFreeEnergy_of_hasSubgaussianMGF [NeZero μ] [SigmaFinite μ]
+    (hi : ∀ y, Integrable (fun t => Real.exp (y * t)) μ) {A w : ℝ}
+    (hw : ∀ y, cgf id μ y ≤ A + w / 2 * y ^ 2) {v : ℝ≥0}
+    (hρ : ∀ N a i, HasSubgaussianMGF id v (ρ N a i)) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂ρ N a i = 1)
+    (hβ : v * (w * β ^ 2) < 1) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
+    Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * bipartiteFreeEnergy
+      (fun _ => rademacherMeasure) (fun _ => μ)
+      ((β / √N) • Matrix.of x) - perceptronParisiValue (fun y => cgf id μ (β * y)) α|
+        ∂(Measure.pi fun a : Fin (M N) => Measure.pi (ρ N a))) atTop (𝓝 0) ∧
+    Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, bipartiteFreeEnergy
+      (fun _ => rademacherMeasure) (fun _ => μ) ((β / √N) • Matrix.of x)
+        ∂(Measure.pi fun a : Fin (M N) => Measure.pi (ρ N a))) atTop
+          (𝓝 (perceptronParisiValue (fun y => cgf id μ (β * y)) α)) := by
+  have hu : integrableExpSet id μ = Set.univ := Set.eq_univ_of_forall hi
+  have hcv : ConvexOn ℝ Set.univ (cgf id μ) := hu ▸ TauCeti.convexOn_cgf
+  have hc : Continuous (cgf id μ) := continuousOn_univ.1 (hcv.continuousOn isOpen_univ)
+  -- by convexity, the upper bound gives a lower bound
+  have hl (y : ℝ) : 2 * cgf id μ 0 - (A + w / 2 * y ^ 2) ≤ cgf id μ y := by
+    have h := hcv.2 (Set.mem_univ y) (Set.mem_univ (-y)) (by norm_num : (0 : ℝ) ≤ 1 / 2)
+      (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
+    have h' := hw (-y)
+    simp only [smul_eq_mul, mul_neg, add_neg_cancel, neg_sq] at h h'
+    linarith
+  simp only [bipartiteFreeEnergy_rademacherMeasure fun y => hi (β * y)]
+  refine tendsto_perceptronFreeEnergy_of_isBigO_sq hρ h2 (by fun_prop)
+    (.of_forall fun x => by fun_prop) hβ (fun x => (hw (β * x)).trans_eq (by ring))
+      (Asymptotics.isBigO_top.2 ⟨2 * |cgf id μ 0| + |A| + |w / 2 * β ^ 2|, fun x => ?_⟩) hM
+  rw [Real.norm_eq_abs, Real.norm_of_nonneg (by positivity), abs_le]
+  have h1 := hw (β * x)
+  have h3 := hl (β * x)
+  have h4 : w / 2 * (β * x) ^ 2 = w / 2 * β ^ 2 * x ^ 2 := by ring
+  have h5 := abs_le.1 (abs_mul (w / 2 * β ^ 2) (x ^ 2)).le
+  rw [abs_of_nonneg (sq_nonneg x)] at h5
+  have h6 : 0 ≤ (2 * |cgf id μ 0| + |A|) * x ^ 2 := by positivity
+  constructor <;> linarith [abs_nonneg (w / 2 * β ^ 2), abs_nonneg A, le_abs_self A,
+    abs_nonneg (cgf id μ 0), neg_abs_le (cgf id μ 0)]
+
 /-- **Universality of the limit.** Under the conditions of
-`tendsto_integral_abs_bipartiteFreeEnergy_sub_of_exp_moment`, the mean free energy per visible unit
+`tendsto_bipartiteFreeEnergy_of_exp_moment`, the mean free energy per visible unit
 converges to `v` if and only if it converges to `v` for Gaussian couplings. So each statement that
 identifies the limit for Gaussian couplings holds for the laws `ρ N a i`. -/
 theorem tendsto_integral_bipartiteFreeEnergy_iff_gaussian [NeZero μ] [IsFiniteMeasure μ]
@@ -124,7 +163,7 @@ theorem tendsto_integral_bipartiteFreeEnergy_iff_gaussian [NeZero μ] [IsFiniteM
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, bipartiteFreeEnergy
       (fun _ => rademacherMeasure) (fun _ => μ) ((β / √N) • Matrix.of x)
         ∂patternLaw[M N, N]) atTop (𝓝 v) := by
-  have h := tendsto_integral_bipartiteFreeEnergy_of_exp_moment (β := β) hb hθ he hκ h1 h2 hM
+  have h := (tendsto_bipartiteFreeEnergy_of_exp_moment (β := β) hb hθ he hκ h1 h2 hM).2
   obtain ⟨-, hc, hO⟩ := activation_of_ae_abs_le hb β
   have hG := tendsto_integral_perceptronFreeEnergy hc.measurable hO hM
   simp only [← bipartiteFreeEnergy_rademacherMeasure (activation_of_ae_abs_le hb β).1] at hG
@@ -144,7 +183,7 @@ theorem tendsto_integral_bipartiteFreeEnergy_rademacherMeasure_iff_of_exp_moment
         ∂(Measure.pi fun a : Fin (M N) => Measure.pi (ρ N a))) atTop
           (𝓝 (α * (β ^ 2 / 2))) ↔ α * β ^ 4 ≤ 1 := by
   have hb : ∀ᵐ t ∂rademacherMeasure, |t| ≤ 1 :=
-    ae_rademacherMeasure_mem_Icc.mono fun _ h => abs_le.2 h
+    TauCeti.Probability.ae_mem_Icc_rademacherMeasure.mono fun _ h => abs_le.2 h
   exact (tendsto_integral_bipartiteFreeEnergy_iff_gaussian hb hθ he hκ h1 h2 hM _).trans
     (tendsto_integral_bipartiteFreeEnergy_rademacherMeasure_iff hM)
 

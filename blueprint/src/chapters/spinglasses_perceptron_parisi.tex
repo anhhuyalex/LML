@@ -4381,38 +4381,49 @@ Take $g\in C_c^\infty(\mathbb R)$ with $|g|\le K$ and $\mathbb E|f(G)-g(G)|\le\d
 
 \begin{lemma}[Truncation of the activation for any law of the patterns]\label{lem:pp:truncation-any-law}
   \lean{MeasureTheory.abs_log_integral_exp_truncation_sub_le,
+        MeasureTheory.abs_log_integral_exp_truncation_sub_le_of_abs,
+        max_neg_sub_le_rpow_mul,
+        MeasureTheory.integrable_and_integral_truncation_error_le,
         SpinGlasses.integrable_and_integral_abs_perceptronFreeEnergy_truncation_sub_le,
         SpinGlasses.abs_perceptronParisiValue_truncation_sub_le}
   \leanok
   \uses{thm:pp:limit-integrable}
 \litsource{No source found for this statement; OpenAI 2026, Section~8, truncates the activation for Gaussian patterns}
-Let $p>1$, $J\ge0$ and $K=2J/(p-1)$. For a function $f$ let $f_J=\min(\max(f,-J),K)$.
-\begin{enumerate}
-\item If $\mu$ is a probability measure and $e^{p|f|}$ is $\mu$-integrable, then
+Let $p>1$, $J\ge0$ and $K=2J/(p-1)$. For a function $f$ let $f_J=\min(\max(f,-J),K)$ and
 \[
- \Big|\log\int e^{f_J}\,d\mu-\log\int e^f\,d\mu\Big|\le2e^{-J}\int e^{p|f|}\,d\mu .
+ \varphi_J=(-J-f)^++e^{-J}e^{pf}.
 \]
-\item Let the $m$ patterns be independent with any laws $\nu_1,\dots,\nu_m$ on $\mathbb R^N$, and let $\mathbb E\,e^{p|f(N^{-1/2}\sigma\cdot x)|}\le C$ for every pattern $x$ and every configuration $\sigma$. Then the free energy with the activation $f$ is integrable, and its mean distance to the free energy with the activation $f_J$ is at most $2mCe^{-J}$.
-\item If $\alpha\ge0$ and $e^{p|f(G)|}$ is integrable, then $|\mathscr P_{f_J}(\alpha)-\mathscr P_f(\alpha)|\le2\alpha e^{-J}\,\mathbb E\,e^{p|f(G)|}$.
+\begin{enumerate}
+\item If $\mu$ is a probability measure and $\varphi_J$ is $\mu$-integrable, then
+\[
+ \Big|\log\int e^{f_J}\,d\mu-\log\int e^f\,d\mu\Big|\le\int\varphi_J\,d\mu .
+\]
+If $e^{p|f|}$ is $\mu$-integrable, then the right side is at most $2e^{-J}\int e^{p|f|}\,d\mu$.
+\item Let $J>0$ and $r\ge1$, and let the integrals of $e^{pf}$ and of $|f|^r$ for a measure $\mu$ be at most $C$. Then $\int\varphi_J\,d\mu\le(J^{1-r}+e^{-J})\,C$.
+\item Let the $m$ patterns be independent with any laws $\nu_1,\dots,\nu_m$ on $\mathbb R^N$, and let $\mathbb E\,\varphi_J(N^{-1/2}\sigma\cdot x)\le\delta$ for every pattern $x$ and every configuration $\sigma$. Then the free energy with the activation $f$ is integrable, and its mean distance to the free energy with the activation $f_J$ is at most $m\delta$.
+\item If $\alpha\ge0$, and $f(G)$ and $e^{pf(G)}$ are integrable, then $|\mathscr P_{f_J}(\alpha)-\mathscr P_f(\alpha)|\le\alpha\,\mathbb E\,\varphi_J(G)$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
   \leanok
-For (1), the lower truncation changes the logarithm by at most the mean of $(-J-f)^+\le e^{-J}e^{p|f|}$, by Jensen's inequality. After it the function is at least $-J$, so the upper truncation changes the logarithm by at most $e^J$ times the mean of $e^f\mathbf 1_{\{f>K\}}$. This function is at most $e^{-2J}e^{p|f|}$, because $(p-1)K=2J$. For (2), replace the activation for one pattern after the other. For given values of the other patterns, the change is a difference as in (1), where $\mu$ is a probability measure on the configurations. The mean over the new pattern is taken inside the integral over the configurations, so their number does not enter. Part (3) is the limit of (2) for Gaussian patterns, by Theorem~\ref{thm:pp:limit-integrable}.
+For (1), the lower truncation changes the logarithm by at most the mean of $(-J-f)^+$, by Jensen's inequality. After it the function is at least $-J$, so the upper truncation changes the logarithm by at most $e^J$ times the mean of $e^f\mathbf 1_{\{f>K\}}$. This function is at most $e^{-2J}e^{pf}$, because $(p-1)K=2J$. The second claim follows from $(-J-f)^+\le e^{-J}e^{p|f|}$. For (2), if $-J-f>0$ then $|f|>J$, so $(-J-f)^+\le|f|\le J^{1-r}|f|^r$. For (3), replace the activation for one pattern after the other. For given values of the other patterns, the change is a difference as in (1), where $\mu$ is a probability measure on the configurations. The mean over the new pattern is taken inside the integral over the configurations, so their number does not enter. Part (4) is the limit of (3) for Gaussian patterns, by Theorem~\ref{thm:pp:limit-integrable}.
 \end{proof}
 
 \begin{theorem}[General patterns and unbounded activations]\label{thm:pp:pattern-universality-unbounded}
   \lean{SpinGlasses.integrable_and_integral_le_of_frequently_integral_comp_patternField_le,
-        SpinGlasses.tendsto_integral_abs_perceptronFreeEnergy_sub_of_integral_exp_le,
-        SpinGlasses.tendsto_integral_perceptronFreeEnergy_of_integral_exp_le}
+        SpinGlasses.tendsto_perceptronFreeEnergy_of_integral_exp_le}
   \leanok
   \uses{thm:pp:pattern-universality, lem:pp:truncation-any-law, lem:pp:replacement-stability, thm:pp:field-clt}
 \litsource{No source found for this statement; it extends OpenAI 2026, Theorem~8.5, which is for bounded activations and random signs}
-The entries of the patterns are independent with the laws $\mu_{N,a,i}$, with mean $0$, variance $1$ and bounded third absolute moments. Let $f$ be measurable, and continuous at almost every point for the law of $G$. For one $p>1$ and one $C$, let $\mathbb E\,e^{p|f(N^{-1/2}\sigma\cdot x)|}\le C$ for all large $N$, all patterns $x$ and all configurations $\sigma$. If $M_N/N\to\alpha$ with $\alpha\ge0$, then $p_N^\mu(f)\to\mathscr P_f(\alpha)$ in $L^1$ and in mean.
+The entries of the patterns are independent with the laws $\mu_{N,a,i}$, with mean $0$, variance $1$ and bounded third absolute moments. Let $f$ be measurable, and continuous at almost every point for the law of $G$. For one $p>1$, one $r>1$ and one $C$, let
+\[
+ \mathbb E\,e^{pf(N^{-1/2}\sigma\cdot x)}\le C\qquad\text{and}\qquad\mathbb E\,|f(N^{-1/2}\sigma\cdot x)|^r\le C
+\]
+for all large $N$, all patterns $x$ and all configurations $\sigma$. If $M_N/N\to\alpha$, then $p_N^\mu(f)\to\mathscr P_f(\alpha)$ in $L^1$ and in mean.
 \end{theorem}
 \begin{proof}
   \leanok
-By Theorem~\ref{thm:pp:field-clt}(2), applied to the bounded functions $\min(e^{p|f|},n)$, and monotone convergence, $\mathbb E\,e^{p|f(G)|}\le C$. By Lemma~\ref{lem:pp:truncation-any-law}, the truncation at the level $J$ changes the free energy per spin in mean by at most $2Ce^{-J}M_N/N$, and the variational value by at most $2\alpha Ce^{-J}$. For fixed $J$, Theorem~\ref{thm:pp:pattern-universality} applies to the bounded function $f_J$. Let $N\to\infty$ and then $J\to\infty$.
+By Theorem~\ref{thm:pp:field-clt}(2), applied to the bounded functions $\min(e^{pf},n)$ and $\min(|f|^r,n)$, and monotone convergence, the two bounds hold also for the Gaussian variable $G$ in the place of the field. Put $\delta_J=(J^{1-r}+e^{-J})\,C$. By Lemma~\ref{lem:pp:truncation-any-law}, the truncation at the level $J$ changes the free energy per spin in mean by at most $\delta_JM_N/N$, and the variational value by at most $\alpha\delta_J$. For fixed $J$, Theorem~\ref{thm:pp:pattern-universality} applies to the bounded function $f_J$. Let $N\to\infty$ and then $J\to\infty$.
 \end{proof}
 
 \begin{theorem}[Patterns with an exponential moment]\label{thm:pp:pattern-exponential-moment}
@@ -4422,8 +4433,7 @@ By Theorem~\ref{thm:pp:field-clt}(2), applied to the bounded functions $\min(e^{
         Real.pow_le_factorial_div_pow_mul_exp,
         SpinGlasses.exists_eventually_forall_integral_exp_mul_abs_patternField_le,
         SpinGlasses.exists_eventually_forall_integral_exp_mul_abs_comp_patternField_le,
-        SpinGlasses.tendsto_integral_abs_perceptronFreeEnergy_sub_of_exp_moment,
-        SpinGlasses.tendsto_integral_perceptronFreeEnergy_of_exp_moment}
+        SpinGlasses.tendsto_perceptronFreeEnergy_of_exp_moment}
   \leanok
   \uses{thm:pp:pattern-universality-unbounded}
 \litsource{No source found for this statement; the bound for weighted sums is the first step in Bernstein's inequality}
@@ -4431,7 +4441,30 @@ Let the entries of the patterns be independent with laws $\mu_{N,a,i}$ of mean $
 \end{theorem}
 \begin{proof}
   \leanok
-The third absolute moments are at most $6\kappa/\theta^3$, because $u^3/6\le e^u$ for $u\ge0$. There are $V$ and $b$, which depend only on $\theta$ and $\kappa$, with $\mathbb E\,e^{tx}\le e^{Vt^2/2}$ for $|t|\le1/b$ and every entry $x$. In the field $N^{-1/2}\sum_i\sigma_ix_i$ every weight has the size $N^{-1/2}$, so the same bound holds for the field for $|t|\le\sqrt N/b$, with the same $V$. Hence $\mathbb E\,e^{t|N^{-1/2}\sigma\cdot x|}\le2e^{Vt^2/2}$ for each fixed $t\ge0$ and all large $N$. With $t=2L$ this gives the condition of Theorem~\ref{thm:pp:pattern-universality-unbounded} for $p=2$.
+The third absolute moments are at most $6\kappa/\theta^3$, because $u^3/6\le e^u$ for $u\ge0$. There are $V$ and $b$, which depend only on $\theta$ and $\kappa$, with $\mathbb E\,e^{tx}\le e^{Vt^2/2}$ for $|t|\le1/b$ and every entry $x$. In the field $N^{-1/2}\sum_i\sigma_ix_i$ every weight has the size $N^{-1/2}$, so the same bound holds for the field for $|t|\le\sqrt N/b$, with the same $V$. Hence $\mathbb E\,e^{t|N^{-1/2}\sigma\cdot x|}\le2e^{Vt^2/2}$ for each fixed $t\ge0$ and all large $N$. With $t=2L$ this bounds the mean of $e^{2|f|}$ for the field. Since $e^{2f}$ and $|f|^2$ are at most $e^{2|f|}$, Theorem~\ref{thm:pp:pattern-universality-unbounded} applies with $p=r=2$.
+\end{proof}
+
+\begin{theorem}[Sub-Gaussian patterns and activations of quadratic growth]\label{thm:pp:pattern-subgaussian}
+  \lean{SpinGlasses.hasSubgaussianMGF_patternField,
+        ProbabilityTheory.HasSubgaussianMGF.integrable_and_integral_le_of_le_mul_exp_sq,
+        TauCeti.Probability.ae_mem_Icc_rademacherMeasure,
+        TauCeti.Probability.hasSubgaussianMGF_id_rademacherMeasure,
+        SpinGlasses.tendsto_perceptronFreeEnergy_of_hasSubgaussianMGF,
+        SpinGlasses.tendsto_perceptronFreeEnergy_of_isBigO_sq}
+  \leanok
+  \uses{thm:pp:pattern-universality-unbounded}
+\litsource{No source found for this statement; it extends OpenAI 2026, Theorem~8.5, which is for bounded activations and random signs}
+Let the entries of the patterns be independent with laws $\mu_{N,a,i}$ of variance $1$, and let $v\ge0$ be such that $\int e^{tx}\,d\mu_{N,a,i}(x)\le e^{vt^2/2}$ for all $t\in\mathbb R$ and all $N$, $a$ and $i$.
+\begin{enumerate}
+\item The field satisfies $\mathbb E\,e^{tN^{-1/2}\sigma\cdot x}\le e^{vt^2/2}$ for every $t$, every pattern $x$ and every configuration $\sigma$.
+\item Let $f$ be measurable, and continuous at almost every point for the law of $G$. Let $f(y)\le A+by^2/2$ for all $y$, with $vb<1$, and let $|f(y)|\le Le^{sy^2}$ with $2vs<1$. If $M_N/N\to\alpha$, then $p_N^\mu(f)\to\mathscr P_f(\alpha)$ in $L^1$ and in mean.
+\item The condition with $s$ holds if $|f(y)|\le L(1+y^2)$.
+\end{enumerate}
+For Gaussian entries and for uniform signs one can take $v=1$. The number $b$ may be negative.
+\end{theorem}
+\begin{proof}
+  \leanok
+The bound for $t$ and $-t$ implies that the entries have mean $0$, and their third absolute moments are bounded by a function of $v$. Part (1) holds because the entries are independent and the squares of the weights $\sigma_iN^{-1/2}$ have the sum $1$. A variable $X$ with $\mathbb E\,e^{tX}\le e^{vt^2/2}$ for all $t$ satisfies $\mathbb E\,e^{uX^2}\le(1-2vu)^{-1/2}$ for $0\le u<1/(2v)$. For (2), choose $p>1$ with $pvb<1$ and $2pvs<1$. Then the means of $e^{pf}\le e^{pA}e^{pby^2/2}$ and of $|f|^p\le L^pe^{psy^2}$ for the field are bounded, uniformly in $N$, in the pattern and in $\sigma$. So Theorem~\ref{thm:pp:pattern-universality-unbounded} applies with $r=p$. For (3), $1+y^2\le(1+1/s)\,e^{sy^2}$ for every $s>0$.
 \end{proof}
 
 \begin{lemma}[Random signs and the indicator function of $\mathbb Q$]\label{lem:pp:signs-rational}
@@ -8215,6 +8248,20 @@ Let $\alpha L^2>1$. For the constant path $c$ and $u=Lc$, a Gaussian integral gi
 Since $\log(1+u)\ge2u/(2+u)$, we get $V(c)\le V(0)-\dfrac{u^2}{2(1+u)(2+u)}$, which is $V(0)-L^2c^2/4$ to the leading order. The entropy of the constant path $c$ is $c^2/4$ to the leading order. So for small $c>0$ the functional at $c$ is smaller than its value $-\frac\alpha2\log(1-b)$ at the path $0$.
 \end{proof}
 
+\begin{theorem}[The Hopfield model with sub-Gaussian patterns]\label{thm:pp:subgaussian-hopfield}
+  \lean{SpinGlasses.tendsto_perceptronFreeEnergy_half_mul_sq_of_hasSubgaussianMGF,
+        SpinGlasses.tendsto_integral_perceptronFreeEnergy_half_mul_sq_iff_of_hasSubgaussianMGF,
+        SpinGlasses.tendsto_integral_perceptronFreeEnergy_half_mul_sq_rademacher_iff}
+  \leanok
+  \uses{thm:pp:pattern-subgaussian, thm:pp:gaussian-hopfield-annealed}
+\litsource{No source found for this statement; for uniform signs and $b(1+\sqrt\alpha)<1$ the annealed limit is Theorem~\ref{thm:sg-tal:hop-high-temperature}}
+Let the patterns be as in Theorem~\ref{thm:pp:pattern-subgaussian}: the $x_{ai}$ are independent with variance $1$, and $\mathbb E\,e^{tx_{ai}}\le e^{vt^2/2}$ for all $t$. Let $F_b$ and $f_b$ be as in Theorem~\ref{thm:pp:gaussian-hopfield}, let $vb<1$ and $M_N/N\to\alpha$. Then $F_b(x)/N$ converges in $L^1$, and in mean, to $\mathscr P_{f_b}(\alpha)$, which is the limit for Gaussian patterns. For $b\ge0$ the limit of the mean is $-\frac\alpha2\log(1-b)$ if and only if $b\,(1+\sqrt\alpha)\le1$. For uniform signs $v=1$, so this holds for all $b<1$ and every $\alpha$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The function $f_b(y)=by^2/2$ satisfies the conditions of Theorem~\ref{thm:pp:pattern-subgaussian}(3) with $A=0$. The variance of an entry is at most $v$, so $v\ge1$ and $b<1$ if $b\ge0$. The last claim is then Theorem~\ref{thm:pp:gaussian-hopfield-annealed}, because the limit is the same.
+\end{proof}
+
 \begin{theorem}[Hidden units with bounded tilted variances]\label{thm:pp:tilted-variance-annealed}
   \lean{ProbabilityTheory.integrable_exp_add_mul_sq_of_integrable_exp_cgf,
         SpinGlasses.hasCurvatureBound_cgf_mul_add_of_variance_tilted_le,
@@ -8243,13 +8290,12 @@ Let $K(y)=\log\int e^{yt}\,d\mu(t)$, so that $f_b(x)=K(\beta x+b)$ and $f_b''(x)
 \end{proof}
 
 \begin{remark}[What is not covered]\label{rem:pp:gaussian-hopfield-scope}
-The source has a formula for every $b>0$, and its detailed proof is announced for a later paper. Theorem~\ref{thm:pp:gaussian-hopfield} is for $b<1$ only, because $e^{f_b(G)}$ is not integrable for $b\ge1$. For $b\ge1$ and $\alpha>0$ the annealed value is infinite. For patterns of random signs and $b(1+\sqrt\alpha)<1$ the annealed limit is Theorem~\ref{thm:sg-tal:hop-high-temperature}.
+The source has a formula for every $b>0$, and its detailed proof is announced for a later paper. Theorem~\ref{thm:pp:gaussian-hopfield} is for $b<1$ only, because $e^{f_b(G)}$ is not integrable for $b\ge1$. For $b\ge1$ and $\alpha>0$ the annealed value is infinite. The restriction $b<1$ remains for patterns of random signs in Theorem~\ref{thm:pp:subgaussian-hopfield}.
 \end{remark}
 
 \begin{theorem}[Restricted Boltzmann machines with couplings of a general law]\label{thm:pp:rbm-general-couplings}
   \lean{ProbabilityTheory.lipschitzWith_cgf_of_ae_abs_le,
-        SpinGlasses.tendsto_integral_abs_bipartiteFreeEnergy_sub_of_exp_moment,
-        SpinGlasses.tendsto_integral_bipartiteFreeEnergy_of_exp_moment,
+        SpinGlasses.tendsto_bipartiteFreeEnergy_of_exp_moment,
         SpinGlasses.tendsto_integral_bipartiteFreeEnergy_iff_gaussian,
         SpinGlasses.tendsto_integral_bipartiteFreeEnergy_rademacherMeasure_iff_of_exp_moment}
   \leanok
@@ -8260,6 +8306,18 @@ Let $\mu\ne0$ be a finite measure on a bounded interval. Let the couplings be $\
 \begin{proof}
   \leanok
 If $|t|\le B$ for $\mu$-almost every $t$, then the derivative of $K(y)=\log\int e^{yt}\,d\mu(t)$ is a mean of $t$ and is at most $B$ in absolute value. So $f(y)=K(\beta y)$ is Lipschitz, hence continuous and of linear growth. By Lemma~\ref{lem:pp:rbm-perceptron}(3) and Theorem~\ref{thm:pp:pattern-exponential-moment} the free energy converges to $\mathscr P_f(\alpha)$. The last claim is Theorem~\ref{thm:pp:rbm-annealed}(3).
+\end{proof}
+
+\begin{theorem}[Unbounded hidden units and sub-Gaussian couplings]\label{thm:pp:rbm-subgaussian}
+  \lean{SpinGlasses.tendsto_bipartiteFreeEnergy_of_hasSubgaussianMGF}
+  \leanok
+  \uses{lem:pp:rbm-perceptron, thm:pp:pattern-subgaussian}
+\litsource{No source found for this statement; Barra, Genovese and Guerra 2011, arXiv:1012.1261, treat Gaussian couplings}
+Let $\mu\ne0$ be a $\sigma$-finite measure on $\mathbb R$ such that $K(y)=\log\int e^{yt}\,d\mu(t)$ is finite and $K(y)\le A+wy^2/2$ for all $y$. Let the couplings be $\beta N^{-1/2}x_{ai}$, where the $x_{ai}$ are independent with variance $1$ and $\mathbb E\,e^{tx_{ai}}\le e^{vt^2/2}$ for all $t$. Let $vw\beta^2<1$ and $M_N/N\to\alpha$. Then the free energy per visible unit of the machine with uniform signs as visible units and hidden units with the law $\mu$ converges in $L^1$ and in mean to $\mathscr P_f(\alpha)$ with $f(y)=K(\beta y)$, as for Gaussian couplings.
+\end{theorem}
+\begin{proof}
+  \leanok
+The function $K$ is convex, hence continuous, and $K(y)\ge2K(0)-K(-y)\ge2K(0)-A-wy^2/2$. So $|f|$ has quadratic growth, and $f(y)\le A+w\beta^2y^2/2$. By Lemma~\ref{lem:pp:rbm-perceptron}(3) the free energy is that of the perceptron with the activation $f$, and Theorem~\ref{thm:pp:pattern-subgaussian} applies with $b=w\beta^2$.
 \end{proof}
 
 \begin{theorem}[Random hidden units and couplings of a general law]\label{thm:pp:rbm-random-units-general}
@@ -9798,7 +9856,7 @@ For finitely many functions apply the theorem in $X=\mathbb R^n$ with the linear
         SpinGlasses.isGoodRateFunction_patternFieldRate,
         SpinGlasses.coe_perceptronParisiValue_div_eq_iSup}
   \leanok
-  \uses{thm:pp:pressure-differentiable, thm:pp:free-energy-almost-sure, thm:pp:gartner-ellis-test-functions, thm:pp:limit, thm:pp:pattern-universality}
+  \uses{thm:pp:pressure-differentiable, thm:pp:free-energy-almost-sure, thm:pp:gartner-ellis-test-functions, thm:pp:limit, thm:pp:pattern-universality, thm:pp:pattern-subgaussian}
 \litsource{Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.5, (13), for Ising spins and Gaussian patterns}
 Let $M_N\ge1$ and $M_N/N\to\alpha>0$. Let the patterns $x_1,\dots,x_{M_N}$ have independent entries of variance $1$ whose laws $\mu_{N,a,i}$ satisfy $\int e^{tx}\,d\mu_{N,a,i}(x)\le e^{ct^2/2}$ for all $t$, with one constant $c$, for example standard Gaussian entries or random signs. The patterns for different $N$ are on one probability space and may be dependent. For probability measures $\nu$ on $\mathbb R$ let
 \[

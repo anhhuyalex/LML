@@ -8,12 +8,17 @@ module
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryCurvature
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RestrictedBoltzmannMachine
+public import Mathlib.Probability.Moments.SubGaussian
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
+import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Variance
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.SubGaussianPatternLaw
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricInstability
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryQuadraticGrowth
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
+import TauCeti.Probability.Moments.SubGaussian.Basic
 
 /-!
 # The Hopfield model with Gaussian patterns
@@ -30,8 +35,11 @@ region the constant path `0` is a minimizer, because `L` bounds the second deriv
 functions in the recursion. For `α L² > 1` the value at a small constant path `c` is smaller: the
 pattern term decreases by `α L² c² / 4` and the entropy increases by `c² / 4`, to the leading order.
 
-The case `b ≥ 1` and patterns of random signs are not covered. For random signs and
-`b (1 + √α) < 1` see `SpinGlasses.tendsto_hopfield_freeEnergy_zero_field`.
+The same holds for patterns with independent sub-Gaussian entries of variance `1`, if `v b < 1` for
+the sub-Gaussian parameter `v`. For random signs `v = 1`, so the limit and the exact
+high-temperature phase are the same as for Gaussian entries, for all `b < 1`. The annealed limit for
+random signs and `b (1 + √α) < 1` is also proved with the second moment method, see
+`SpinGlasses.tendsto_hopfield_freeEnergy_zero_field`. The case `b ≥ 1` is not covered.
 
 ## Main results
 
@@ -44,6 +52,11 @@ The case `b ≥ 1` and patterns of random signs are not covered. For random sign
 * `SpinGlasses.perceptronParisiValue_half_mul_sq_eq_iff`: when the variational value is annealed.
 * `SpinGlasses.tendsto_integral_perceptronFreeEnergy_half_mul_sq_iff`: **the high-temperature phase
   is exactly `b (1 + √α) ≤ 1`**.
+* `SpinGlasses.tendsto_perceptronFreeEnergy_half_mul_sq_of_hasSubgaussianMGF`,
+  `SpinGlasses.tendsto_integral_perceptronFreeEnergy_half_mul_sq_iff_of_hasSubgaussianMGF`: the
+  limit and the high-temperature phase for sub-Gaussian entries.
+* `SpinGlasses.tendsto_integral_perceptronFreeEnergy_half_mul_sq_rademacher_iff`: the
+  high-temperature phase for random signs.
 * `SpinGlasses.bipartiteFreeEnergy_rademacherMeasure_gaussianReal`,
   `SpinGlasses.tendsto_integral_bipartiteFreeEnergy_gaussianReal_iff`: the same for the restricted
   Boltzmann machine with Gaussian hidden units.
@@ -59,6 +72,7 @@ The case `b ≥ 1` and patterns of random signs are not covered. For random sign
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
+open scoped NNReal
 open TauCeti.Probability (rademacherMeasure)
 
 namespace SpinGlasses
@@ -264,6 +278,73 @@ theorem tendsto_integral_perceptronFreeEnergy_half_mul_sq_iff {M : ℕ → ℕ} 
   have h := tendsto_integral_perceptronFreeEnergy_half_mul_sq hb hM
   exact Iff.trans ⟨fun h' => tendsto_nhds_unique h h', fun e => e ▸ h⟩
     (perceptronParisiValue_half_mul_sq_eq_iff (nonneg_of_tendsto_natCast_div hM) hb0 hb)
+
+/-! ### Patterns with sub-Gaussian entries -/
+
+section SubGaussian
+
+variable {μ : ∀ N : ℕ, ℕ → Fin N → Measure ℝ} [∀ N a i, IsProbabilityMeasure (μ N a i)] {v : ℝ≥0}
+  {M : ℕ → ℕ}
+
+/-- **The free energy of the Hopfield model with sub-Gaussian patterns, at every load.** The entries
+of the patterns are independent, and the entry `i` of the pattern `a` has the law `μ N a i` with
+variance `1`, which is sub-Gaussian with the parameter `v`. Let `v b < 1` and `M N / N → α`. Then
+the free energy per spin converges, in `L¹` and in mean, to the same value as for Gaussian patterns.
+The number `b` may be negative. -/
+theorem tendsto_perceptronFreeEnergy_half_mul_sq_of_hasSubgaussianMGF
+    (hμ : ∀ N a i, HasSubgaussianMGF id v (μ N a i)) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂μ N a i = 1)
+    (hb : v * b < 1) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
+    Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x -
+      perceptronParisiValue (fun y => b / 2 * y ^ 2) α|
+        ∂(Measure.pi fun a : Fin (M N) => Measure.pi (μ N a))) atTop (𝓝 0) ∧
+    Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x
+      ∂(Measure.pi fun a : Fin (M N) => Measure.pi (μ N a))) atTop
+        (𝓝 (perceptronParisiValue (fun y => b / 2 * y ^ 2) α)) := by
+  refine tendsto_perceptronFreeEnergy_of_isBigO_sq (A := 0) hμ h2 (by fun_prop)
+    (.of_forall fun x => by fun_prop) hb (fun x => (zero_add _).ge)
+      (Asymptotics.IsBigO.const_mul_left (Asymptotics.isBigO_top.2 ⟨1, fun x => ?_⟩) _) hM
+  rw [Real.norm_of_nonneg (sq_nonneg x), Real.norm_of_nonneg (by positivity), one_mul]
+  exact le_add_of_nonneg_left zero_le_one
+
+/-- **The high-temperature phase of the Hopfield model with sub-Gaussian patterns.** Let the
+patterns be as in `tendsto_perceptronFreeEnergy_half_mul_sq_of_hasSubgaussianMGF`, let `0 ≤ b` and
+`v b < 1`, and let `M N / N → α`. The mean free energy per spin converges to the annealed value of
+Gaussian patterns, `-(α / 2) log (1 - b)`, if and only if `b (1 + √α) ≤ 1`. -/
+theorem tendsto_integral_perceptronFreeEnergy_half_mul_sq_iff_of_hasSubgaussianMGF
+    (hμ : ∀ N a i, HasSubgaussianMGF id v (μ N a i)) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂μ N a i = 1)
+    (hb0 : 0 ≤ b) (hb : v * b < 1) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
+    Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x
+      ∂(Measure.pi fun a : Fin (M N) => Measure.pi (μ N a))) atTop
+        (𝓝 (-(α / 2 * Real.log (1 - b)))) ↔ b * (1 + √α) ≤ 1 := by
+  -- the variance is at most the sub-Gaussian parameter
+  have hv : 1 ≤ (v : ℝ) := by
+    have h := hμ 1 0 0
+    have h' := HasSubgaussianMGF.variance_le (X := id) (c := v) (P := μ 1 0 0)
+      (by simpa only [h.integral_eq_zero, sub_zero] using h)
+    rw [variance_of_integral_eq_zero h.aemeasurable h.integral_eq_zero] at h'
+    simpa only [id_eq, h2] using h'
+  have h := (tendsto_perceptronFreeEnergy_half_mul_sq_of_hasSubgaussianMGF hμ h2 hb hM).2
+  exact Iff.trans ⟨fun h' => tendsto_nhds_unique h h', fun e => e ▸ h⟩
+    (perceptronParisiValue_half_mul_sq_eq_iff (nonneg_of_tendsto_natCast_div hM) hb0
+      ((le_mul_of_one_le_left hb0 hv).trans_lt hb))
+
+/-- **The high-temperature phase of the Hopfield model with random signs.** Let `0 ≤ b < 1` and
+`M N / N → α`. For patterns with independent uniform signs, the mean free energy per spin converges
+to `-(α / 2) log (1 - b)` if and only if `b (1 + √α) ≤ 1`. -/
+theorem tendsto_integral_perceptronFreeEnergy_half_mul_sq_rademacher_iff (hb0 : 0 ≤ b) (hb : b < 1)
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
+    Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x
+      ∂(Measure.pi fun _ : Fin (M N) => Measure.pi fun _ : Fin N => rademacherMeasure)) atTop
+        (𝓝 (-(α / 2 * Real.log (1 - b)))) ↔ b * (1 + √α) ≤ 1 :=
+  tendsto_integral_perceptronFreeEnergy_half_mul_sq_iff_of_hasSubgaussianMGF (v := 1)
+    (μ := fun _ _ _ => rademacherMeasure)
+    (fun _ _ _ => TauCeti.Probability.hasSubgaussianMGF_id_rademacherMeasure)
+    (fun _ _ _ => by simp [TauCeti.Probability.integral_pow_rademacherMeasure]) hb0
+    (by simpa using hb) hM
+
+end SubGaussian
+
+/-! ### Gaussian hidden units -/
 
 /-- **The restricted Boltzmann machine with standard Gaussian hidden units is the Hopfield model:**
 for visible signs and the couplings `β N^{-1/2} x a i`, the free energy is that of the Hopfield
