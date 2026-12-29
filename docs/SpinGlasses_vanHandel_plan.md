@@ -778,3 +778,13 @@ LML: the mean form with the empirical Rademacher complexity
   `C² r` by the compound Poisson inequality when `g j` does not depend on `j` (perceptron files: ask the other session first).
 * `variance_poissonMeasure_le_of_abs_succ_sub_le` (`Shift.lean`) is a special case of `evariance_poissonMeasure_le`. Its present proof is
   short; kept.
+
+## Example 9.14: universality by Stein's method (2026-12-29)
+
+* Done: `OrnsteinUhlenbeck/SteinUniversality.lean`, constant `1/2`; it reuses the approximate integration by parts of
+  `LindebergReplacement.lean`, `norm_integral_pi_sub_le_of_update` and the bound `1/3` for the third derivatives of the potential.
+* Kept: variance one for all coordinates (another variance needs another generator; rescale the coordinates), and scalar
+  coordinates (Lindeberg's method in `LindebergReplacement.lean` has the form for normed spaces).
+* To do after the version bump: `ProbabilityTheory.integrable_natCast_poissonMeasure` and `integrable_pow_natCast_poissonMeasure`
+  (`Distributions/Poisson/Moments.lean`) are now duplicates of `TauCeti.Probability.integrable_natCast_poissonMeasure` and
+  `integrable_natCast_pow_poissonMeasure`. About 20 files use them, some of them perceptron files.
