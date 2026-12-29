@@ -5,12 +5,14 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.SampleMeanWeight
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.SampleMeanWeight
 public import Mathlib.Probability.Moments.SubGaussian
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Analysis.MeanInequalities
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
-public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativeMoment
+import LeanMachineLearning.ForMathlib.Probability.Moments.NegativeMoment
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
+import Mathlib.Algebra.Order.Chebyshev
 
 /-!
 # Negative moments of a sample mean, and reweighting by a power of it

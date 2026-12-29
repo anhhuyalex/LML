@@ -6,15 +6,16 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegralRatio
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPPotential
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAverageRatio
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.MillsRatio
-public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.TiltedVariance
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
+import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegralRatio
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPPotential
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAverageRatio
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.MillsRatio
+import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.TiltedVariance
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
 # The Gaussian log-Laplace smoothing of a potential

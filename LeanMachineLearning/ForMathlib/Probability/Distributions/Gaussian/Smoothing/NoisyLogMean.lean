@@ -6,11 +6,12 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
 # The mean logarithm of a partial Gaussian average

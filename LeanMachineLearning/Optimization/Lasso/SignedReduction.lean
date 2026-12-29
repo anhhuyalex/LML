@@ -5,10 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Lasso.Bounds.PathVariation
-public import LeanMachineLearning.Optimization.Lasso.PositivePathRegularity
+import LeanMachineLearning.Optimization.Lasso.Bounds.PathVariation
+import LeanMachineLearning.Optimization.Lasso.PositivePathRegularity
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
+public import LeanMachineLearning.Optimization.Lasso.Definitions
+public import LeanMachineLearning.Optimization.Lasso.Dynamic
+public import LeanMachineLearning.Optimization.Lasso.LCP
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AbsolutelyContinuousOnInterval
+import LeanMachineLearning.Optimization.Lasso.MirrorFlow
 
 /-!
 # Reduction of the signed lasso to the positive lasso

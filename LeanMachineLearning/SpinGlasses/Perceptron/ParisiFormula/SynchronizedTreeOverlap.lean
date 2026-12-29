@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.Synchronization
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.Synchronization
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshPattern
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathRefinement
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathRefinement
 
 /-!
 # Block averages of the quantile path from synchronized overlaps

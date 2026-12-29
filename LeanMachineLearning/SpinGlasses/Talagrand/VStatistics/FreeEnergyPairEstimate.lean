@@ -5,13 +5,20 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.TripleSum
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTripleSum
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityTriples
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.TripleSum
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTripleSum
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityTriples
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyDerivativeQ
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPairTriple
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceBase
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPairTriple
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceBase
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointDerivative
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.OffDiag
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairAverageTriple
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointContinuity
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyDensity
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyIncrement
 
 /-!
 # Section 5.5: the pair product estimate (5.102)

@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.Basic
+import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
 # Two log-mean-exponentials with the same weight commute

@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.Gradient.Basic
-public import LeanMachineLearning.Optimization.NTK.Foundations.MatrixUtil
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.Gradient.Basic
+import LeanMachineLearning.Optimization.NTK.Foundations.MatrixUtil
 
 import TauCeti.Analysis.Calculus.Gradient
+public import LeanMachineLearning.Optimization.ConvexOpt.Basic
+public import Mathlib.Analysis.Matrix.Normed
 
 /-!
 # The empirical NTK matrix on a finite dataset, and the MSE gradient

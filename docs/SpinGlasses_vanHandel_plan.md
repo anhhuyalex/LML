@@ -13,6 +13,13 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Poincaré inequality on the biased cube (Cor. 2.4) | `multilinearExtension_sq_sub_sq_le` | `ForMathlib/Probability/Moments/BiasedCubePoincare.lean` |
 | Lemma 2.32 and Theorem 2.18 (4 ⇒ 2, 5 ⇒ 3), for time in any commutative monoid | `LinearMap.norm_sq_apply_add_le`, `LinearMap.norm_apply_le_norm_mul_exp` | `ForMathlib/Analysis/InnerProductSpace/SymmetricSemigroup.lean` |
 | Theorem 2.18, 1 ⇔ 2: decay with constant one iff `⟪Ax,x⟫ ≤ -α‖x‖²`; on Banach spaces iff `A + α` is dissipative | `…norm_apply_le_exp_iff_inner_generator_le`, `…norm_apply_le_exp_iff_isDissipative` | `ForMathlib/Analysis/Semigroups/DissipativeDecay.lean` |
+| The operator of a Markov kernel from `L^p(κ ∘ₘ μ)` to `L^p(μ)`, and for an invariant measure the strongly continuous semigroup of a family of kernels (Lemma 2.7) | `ProbabilityTheory.Kernel.lpOperator`, `ProbabilityTheory.Kernel.lpSemigroup` | `ForMathlib/Probability/Kernel/LpOperator.lean`, `ForMathlib/Probability/MarkovChain/KernelSemigroup.lean` |
+| Lemma 2.22 on `L^p(γ)` in dimension `n`; Theorem 2.25 on the domain of the generator; Corollary 2.30 for every `f ∈ L²(γ)` | `ProbabilityTheory.toLp_mem_graph_generator_ouLpSemigroup`, `ProbabilityTheory.variance_le_neg_inner_generator_ouLpSemigroup`, `ProbabilityTheory.exists_integral_neg_two_mul_inner_ouLpSemigroup_eq_variance` | `ForMathlib/Probability/OrnsteinUhlenbeck/LpSemigroup.lean` |
+| Example 9.13 for any Gaussian measure | `ProbabilityTheory.isGaussian_iff_forall_integral_stein`, `ProbabilityTheory.IsGaussian.eq_iff_forall_integral_stein` | `ForMathlib/Probability/Distributions/Gaussian/SteinCharacterization.lean` |
+| Theorem 2.18, 1 ⇔ 2, and Corollary 2.30 for transition kernels | `ProbabilityTheory.Kernel.variance_integral_le_exp_iff`, `ProbabilityTheory.Kernel.exists_integral_neg_two_mul_inner_eq_variance` | `ForMathlib/Probability/MarkovChain/KernelSemigroup.lean` |
+| Theorem 2.18, 1 ⇔ 2, for the variance along a Markov semigroup on `L²(μ)`; Corollary 2.30 for the variance | `…variance_apply_le_exp_iff`, `…exists_integral_neg_two_mul_inner_eq_variance` | `ForMathlib/Probability/MarkovChain/SemigroupVariance.lean` |
+| The same for a contraction semigroup and any subspace of fixed vectors | `…norm_starProjection_orthogonal_le_exp_iff`, `ContinuousLinearMap.inner_apply_eq_inner_of_apply_eq_self` | `ForMathlib/Analysis/Semigroups/FixedSubspace.lean` |
+| Corollary 2.30, for every `x` and a symmetric generator | `…exists_integral_neg_two_mul_inner_eq`, `…realOperator_mem_generator_domain` | `ForMathlib/Analysis/Semigroups/SymmetricSmoothing.lean` |
 | Corollary 2.30, for `x` in the domain and any limit of `‖S t x‖²` | `…integral_neg_two_mul_inner_generator_eq` | same |
 | Entropy number form of Dudley's bound on any pseudometric space (§6.4) | `ProbabilityTheory.lintegral_iSup_ofReal_sub_le_tsum_radius` | `ForMathlib/Probability/Moments/GenericChaining.lean` |
 | Dudley's entropy integral on any pseudometric space, constant 9 (Corollary 5.25) | `ProbabilityTheory.lintegral_iSup_ofReal_sub_le_lintegral_coveringNumber` | `ForMathlib/Probability/Moments/EntropyChaining.lean` |
@@ -83,6 +90,8 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Covariance and variance of products of functions of independent variables (Lemma 9.27, for symmetric laws) | `ProbabilityTheory.covariance_prod_eval_pi`, `…covariance_prod_pow_pi_nonneg`, `…sum_sq_mul_variance_le_variance_sum` | `ForMathlib/Probability/Moments/ProductCovariance.lean` |
 | Variance of Gaussian polynomials with nonnegative coefficients | `ProbabilityTheory.sum_sq_le_variance_sum_mul_prod_pow_pi_gaussianReal` | `ForMathlib/Probability/Distributions/Gaussian/MonomialVariance.lean` |
 | Central limit theorem with rate `C / n` for `Tr p(X / √n)` (Example 9.24, Proposition 9.25) | `ProbabilityTheory.exists_wassersteinEDist_trace_aeval_wigner_le` | `ForMathlib/Probability/RandomMatrix/WignerTraceNormalApproximation.lean`, `GaussianTraceNormalApproximation.lean` |
+| The same rate for the GOE and GUE and every nonconstant polynomial (generalization of Proposition 9.25) | `ProbabilityTheory.exists_wassersteinEDist_re_trace_aeval_gaussianEnsemble_le`, `ProbabilityTheory.exists_pos_le_variance_re_trace_aeval_gaussianEnsemble` | `ForMathlib/Probability/RandomMatrix/GaussianEnsembleNormalApproximation.lean` |
+| Lower semicontinuity of the variance under convergence in distribution | `MeasureTheory.TendstoInDistribution.evariance_le_liminf` | `ForMathlib/Probability/Moments/EVarianceLowerSemicontinuity.lean` |
 | Normal approximation of Gaussian quadratic forms, and Problem 9.11(a) for any permutation | `ProbabilityTheory.wassersteinEDist_map_quadForm_pi_gaussianReal_le`, `…wassersteinEDist_map_sum_mul_comp_perm_pi_gaussianReal_le` | `ForMathlib/Probability/Distributions/Gaussian/QuadraticFormNormalApproximation.lean` |
 | Potential of the Ornstein–Uhlenbeck semigroup: Definition 9.10 and Lemma 9.11, all four items, for every Lipschitz function | `ProbabilityTheory.ouPotential`, `…contDiff_ouPotential`, `…norm_fderiv_fderiv_ouPotential_le`, `…ouGenerator_ouPotential`, `…norm_iteratedFDeriv_ouPotential_le` | `ForMathlib/Probability/OrnsteinUhlenbeck/Smoothing.lean`, `Potential.lean`, `PotentialDerivatives.lean` |
 | Stein's method in any dimension (Corollary 9.12) and the characterization of the Gaussian law (Example 9.13) | `ProbabilityTheory.wassersteinEDist_stdGaussian_le_iSup`, `…eq_stdGaussian_iff_forall_integral_ouGenerator_eq_zero` | `ForMathlib/Probability/OrnsteinUhlenbeck/SteinMethod.lean`, `ForMathlib/MeasureTheory/Measure/WassersteinOneDuality.lean` |
@@ -407,12 +416,26 @@ LML: the mean form with the empirical Rademacher complexity
   would be slightly more general. The
   inequality for smooth functions keeps the class `BoundedC2` (bounded functions); Kahane's comparison only needs
   bounded second derivatives, but no caller needs unbounded functions.
-* To do (small duplicate): `ProbabilityTheory.fderiv_fderiv_pair_mul` (`Gaussian/Interpolation/Covariance.lean`) is the case of
-  two coordinate projections of `iteratedFDeriv_two_mul_apply` with `iteratedFDeriv_two_comp_continuousLinearMap_apply`.
+* Kept: `ProbabilityTheory.fderiv_fderiv_pair_mul` (`Gaussian/Interpolation/Covariance.lean`) is the case of two coordinate
+  projections of `iteratedFDeriv_two_mul_apply`, but a proof from the general lemma is longer than the present one.
 * `IsPositivelyAssociated.infinitePi` is kept next to `IsPositivelyAssociated.of_forall_map_restrict`: the first needs no
   topology; the second needs no independence but needs ordered Polish factors, because its proof uses compact sets.
-* The covariance identities (Problem 2.11 (a), (b)) are for `x` and `y` in the domain of the generator. For general `x` the
-  second one needs integrability of `⟪x, S t A y⟫` near `0`, hence the spectral theorem.
+* Corollary 2.30 and the first covariance identity of Problem 2.11 hold for every vector when the generator is symmetric
+  (`Analysis/Semigroups/SymmetricSmoothing.lean`): such a semigroup maps every vector into the domain at positive times. The energy
+  identity itself needs only that the orbit is in the domain for `t > 0`. The smoothing statement is proved here for contractions, with
+  the constant `1/√2`; open Tau Ceti #69711 has it for every symmetric semigroup, with the constant `1`. When it is merged and LML is bumped,
+  delete `realOperator_mem_generator_domain` and `two_mul_sq_mul_norm_sq_realOperator_generator_le`. Kept: the second identity
+  (`∫ -⟪A x, S t y⟫`) and the identity without symmetry are for vectors in the domain, since `A x` and `A S t x` occur in them.
+* One ball covers a subset of it: `Metric.externalCoveringNumber_le_one_of_subset_closedEBall` replaces two private copies. Bounds that hold
+  for almost every coordinate use Tau Ceti's `Measure.ae_pi_of_ae` in place of two private copies.
+* The variance form of Theorem 2.18 is the case of the constants in `Analysis/Semigroups/FixedSubspace.lean`, where `K` is any subspace of
+  fixed vectors with an orthogonal projection. That `μ` is stationary is not assumed: it follows from contraction and `S t 1 = 1`.
+* `ProbabilityTheory.Kernel.lpOperator` takes two spaces and any finite measure `μ`, with a variable for the image `κ ∘ₘ μ`; invariance is the
+  case where both are `μ`. `HypercontractiveExtension.lean` uses its lemmas in place of inline proofs. Open: the adjoint is the
+  operator of the posterior kernel (needs standard Borel spaces; no caller).
+* `ProbabilityTheory.Kernel.lpSemigroup` is for functions with values in any normed space and any finite `p`. Kept: the invariant measure
+  is finite (a function in `L^p` must be integrable), and convergence as `t → 0` is assumed on bounded continuous functions, almost
+  everywhere. Possible next step: the Ornstein–Uhlenbeck kernels as an instance, with the identification of the generator.
 * The Ornstein–Uhlenbeck results are on `EuclideanSpace ℝ ι`, where Tau Ceti defines the semigroup.
   The derivative of a Gaussian average in its location is on any finite-dimensional inner product space.
 * Higher derivatives of the potential: the derivatives of lower order are assumed bounded. They serve
@@ -521,7 +544,7 @@ LML: the mean form with the empirical Rademacher complexity
 * Random Fourier series are a case of the general `L²` series of independent Gaussian variables. Only convergence in
   `L²` for each `t` is claimed; Tau Ceti's `IsGaussianProcess.tsum_mul` is for series which converge almost surely.
 * Problem 7.5(d): the upper bound `2 k + 1` holds for intersections of `k` convex sets with convex complements. The
-  matching lower bound is proved only for triangles (`k = 3`); for general `k` it is not formalized. The polygon lemmas
+  matching lower bound for every `k ≥ 1` is `Set.vcDimSet_setOf_iInter_halfSpace` (done 2026-12-29, points on a parabola). The polygon lemmas
   are over `ℝ`, because one corner is separated from the others with the Hahn–Banach theorem.
 * `IsGaussianProcess.hasSubgaussianMGF_fun_sub_nnDist` (increments of a Gaussian process in its canonical distance are
   sub-Gaussian) replaces three copies of the same argument.
@@ -619,18 +642,32 @@ LML: the mean form with the empirical Rademacher complexity
 * Kept: the Hardy inequality from a hazard rate only for the exponent `2` and real functions (no caller for `L^p`); the integration by
   parts `integral_Ioi_mul_deriv_mul_add_of_abs_le` only for bounded real functions (no caller); the weighted Poincaré inequality only for
   the variance, not as a covariance identity.
+* `Measure.ae_forall_pi_of_ae` (`PiAeMem.lean`, 30 uses) was a special case of Tau Ceti's `Measure.ae_pi_of_ae` and is deleted. The
+  strict inequality `sq_integral_tanh_lt_integral_tanh_sq_gaussianReal` follows from `variance_pos_of_continuous`.
+* Scheffé's lemma was proved twice in the library (`Integral/Pratt.lean`, `SpecificLimits/Scheffe.lean`). Both files now use Tau Ceti's
+  versions. New: `tendsto_integral_smul_of_tendsto_integral` (bounded functions against converging densities), used for Girsanov's
+  theorem in Problem 4.11.
+* Kept: Itô's formula in the draft for Problem 4.11 has no drift and no time dependence (no caller; the vector formula is open in Tau
+  Ceti #58513). `tendsto_variance_clamp` and `tendsto_integral_sq_sub_truncation` are different statements (a limit of variances, and
+  convergence in `L²`).
 * The definitions, and the statements made in remarks and examples, are listed in the blueprint section "Definitions and remarks of
   the notes".
-* Not formalized yet: Problem 4.11 (the Gaussian T2 inequality by stochastic calculus). It waits for a Tau Ceti tag after
-  main-2026-12-27, which will contain the martingale representation theorem (Tau Ceti #72266) and Girsanov's theorem for bounded
-  integrands (#71976); do not write local copies. Route on top of them, with `Z = exp (I_1 - 1/2 ∫ H^2)`:
-  (b) Girsanov whenever `E Z = 1`: truncate `H` where its energy passes `n`; the densities converge in probability and all have
-  mean one, so by Scheffé's lemma they converge in `L^1`, and the laws of the increments pass to the limit.
-  (c) `W_2(law of W_1 under Q, N(0,1))^2 ≤ E_Q ∫ H^2` by the coupling `(W_1, W_1 - ∫ H)` and Cauchy-Schwarz.
-  (d) `D(Q | P) = 1/2 E_Q ∫ H^2` in `[0, ∞]`, by stopping at finite energy and the data-processing inequality.
-  (a) the density of a positive martingale as such a `Z`: needs Itô's formula for the logarithm of an Itô process (vector Itô formula:
-  open Tau Ceti #58513). For a density that vanishes on a set of positive measure (a) as printed fails, since `Z > 0` whenever
-  `∫ H^2 < ∞`; the statement needs `ν` equivalent to `μ`, or the energy may be infinite where the density vanishes.
+* Problem 4.11 (the Gaussian T2 inequality by stochastic calculus) is in progress. It uses Tau Ceti `main-2026-12-29` (Itô integrals,
+  their quadratic variation, Girsanov's theorem for bounded integrands, martingale representation), so it can be merged only after the
+  pin is moved. Steps, each a general theorem:
+  1. Itô's formula for a `C²` function of an Itô integral `J` of `H`: `f(J) = f(0) + ∫ f'(J) H dW + 1/2 ∫ f''(J) H²`. The weighted
+     sums of `(ΔJ)²` follow from `J² = 2 ∫ J H dW + ∫ H²`. (Vector Itô formula: open Tau Ceti #58513.)
+  2. Girsanov's theorem whenever `E Z = 1`: cut `H` off where `|H| > n`; the densities converge in probability and have mean one, so
+     they converge in `L¹` (Scheffé), and the characteristic functions of the increments pass to the limit.
+  3. `D(Q | P) = 1/2 E_Q ∫ H²` in `[0, ∞]`. The lower bound is the Donsker-Varadhan inequality for the logarithm of the density of the
+     cut-off integrand; no stopping times are needed. The upper bound is trivial if the energy is infinite.
+  4. `W_2(law of W_1 under Q, N(0,1))² ≤ E_Q ∫ H²` by the coupling `(W_1, W_1 - ∫ H)`.
+  5. A positive density is such a `Z`: representation `M = 1 + ∫ H dW` and step 1 for the logarithm. `M` stays away from `0`, since
+     `E[M_1; inf M ≤ ε] ≤ ε`. For `L¹` densities the representation must first be extended from `L²`.
+  For a density that vanishes on a set of positive measure (a) as printed fails, since `Z > 0` whenever `∫ H² < ∞`: `ν` must be
+  equivalent to `μ`.
+* Tau Ceti `main-2026-12-29` proves Lévy's exact modulus of Brownian motion (`BrownianMotion/UniformModulus.lean`). When the pin moves,
+  the lower half in `LevyModulus.lean` is deleted and the blueprint cites Tau Ceti.
 * `ProbabilityTheory.IndepFun.measure_prodMk_mem_le_lintegral` (`Probability/Independence/SectionBound.lean`): an event of two
   independent variables is bounded by its sections. It replaces the Gaussian case `gaussianInit_measure_le_lintegral_of_section` of
   the NTK chapter (50 lines), and gives the lower bound for the mean tour.
@@ -641,19 +678,20 @@ LML: the mean form with the empirical Rademacher complexity
 
 ## To do
 
-1. Chapter 2, semigroups: the mean-zero restriction of a Markov semigroup on `L²(μ)`, so that the
-   two results above read as statements about variance and Dirichlet form; Corollary 2.30 for
-   every `x`, not only in the domain.
+1. Chapter 2, semigroups: done (Theorem 2.18, 1 ⇔ 2, and Corollary 2.30 for the variance, from transition kernels).
+   The Ornstein–Uhlenbeck semigroup is an instance on `L^p(γ)`, with its generator on `C²` functions (`LpSemigroup.lean`).
+   Open: that these functions are a core of the generator (no caller).
 2. Section 8.3 is done: Theorem 8.17 for finite reversible chains, for products and for the Gaussian
    law, and the lower bound of Example 8.20. Example 8.21 (first passage
    percolation) is done too.
-3. Stein's method for a Gaussian law with any covariance, by an affine change of variables.
-   Proposition 9.25 is done. For the
-   rate `C / n` with an arbitrary polynomial and the GOE or GUE, bound the variance below by its
-   limit (Tau Ceti's `gaussianEnsemble_linear_statistic_clt`).
-4. `ForMathlib/MeasureTheory/Constructions/PiAeMem.lean` (`Measure.ae_forall_pi`, σ-finite factors) is
-   contained in Tau Ceti's `Measure.ae_pi_of_ae`, which needs no σ-finiteness. It has about 30 callers in
-   several areas and one blueprint entry, so it is replaced in a separate change on `main`.
+3. Stein's characterization of a Gaussian law with any mean and covariance is done, also on Banach spaces
+   (`SteinCharacterization.lean`). The bound on `W_1` for another covariance is only a corollary of the standard one: for an
+   invertible `A`, `W_1(A μ, A γ) ≤ ‖A‖ W_1(μ, γ)`. It has no caller and is not stated. Proposition 9.25 is done, also
+   for every nonconstant polynomial and the GOE and GUE (`GaussianEnsembleNormalApproximation.lean`): the variance is bounded below
+   by its limit from Tau Ceti's `gaussianEnsemble_linear_statistic_clt`. Kept: `β ∈ {1, 2}`, because that theorem has no other `β`; for
+   Wigner matrices with general weights the coefficients of `p` are nonnegative, because the limit variance is not available.
+   `evariance_le_ofReal_of_ae_tendsto` (`PoincareApproximation.lean`) stays: its bounds vary with the index, those of
+   `memLp_two_and_variance_le_of_ae_tendsto` do not.
 
 ## Duplicates and generalizations still open
 
@@ -687,8 +725,9 @@ LML: the mean form with the empirical Rademacher complexity
   time reversed chain and duality; no caller.
 * The fluctuation moments are stated on `Bool` coordinates; the same identity holds for any law
   with two atoms.
-* The variance decay for finite chains and `DissipativeDecay.lean` (operator semigroups) are the
-  same theorem in two settings; a statement on `L²(π)` would give both.
+* The variance decay for finite chains and `ProbabilityTheory.Kernel.variance_integral_le_exp_iff` are the same theorem. The finite one
+  is proved by differentiating a finite sum. Deriving it from the general one needs the heat semigroup as a family of kernels and its
+  generator, which is longer than the present proof; kept.
 * Interpolation between `L¹` and `L²` for `p₁ = ∞` and general endpoints of
   `sq_lpNorm_le_sq_lpNorm_two_mul_exp`; no caller.
 * Symmetrization of absolute deviations takes functions bounded by `1` and one law for all
@@ -721,8 +760,56 @@ LML: the mean form with the empirical Rademacher complexity
 * The finite chain version of Gross's theorem differentiates norms with Tau Ceti's lemma for finite
   spaces, `MeasureTheory.hasDerivAt_lpNorm_ofReal`; `hasDerivWithinAt_lpNorm_ofReal` contains it for
   functions bounded away from `0`, as they are there.
-* `Talagrand/Gardner/ZeroThreshold.lean` proves again that the standard Gaussian law is absolutely
-  continuous; Tau Ceti has `stdGaussian_absolutelyContinuous_volume`.
+* Done on 2026-12-29: `Talagrand/Gardner/ZeroThreshold.lean` uses `stdGaussian_submodule_eq_zero`.
+* Done on 2026-12-29: the law of the preactivations of one neuron was computed twice with characteristic functions
+  (`NTK/Initialization/MultilayerNNGP.lean`, `Renormalization/InducedLaw.lean`). Both proofs now use
+  `map_toLp_dotProduct_add_mul_prod_gaussianReal` (`GaussianGram.lean`): the law of `r ↦ a r ⬝ᵥ ξ + d r * b` for independent
+  centered Gaussian variables with arbitrary variances. Both covariances are positive semidefinite by
+  `Matrix.posSemidef_of_const_add_const_mul_dotProduct`. Theorem 1 of the NTK chapter also uses the Gram matrix form.
+* Done on 2026-12-29: the derivative bounds `abs_fderiv_pair_mul_le`, `abs_fderiv_fderiv_pair_mul_le` are shared by the two
+  covariance inequalities; `isGaussianProcess_mul_inner_stdGaussian` was a case of `isGaussianProcess_strongDual`.
+* Kept: the means are zero in the new theorems; no caller has other means, and Tau Ceti's affine map theorem gives that case.
 * `Lasso.isLittleO_inner_matVec` could use `ContinuousLinearMap.hasFDerivAt_inner_self_apply`.
 * `hasDerivAt_integral_comp_add_mul_gaussianReal_of_ae_bounded` (dimension one) asks for a bound almost
   everywhere, `hasFDerivAt_integral_comp_add_smul_stdGaussian` for exponential growth everywhere.
+
+## Problem 2.12(c), (d): infinitely divisible laws (2026-12-29, branch `tauceti-2026-12-29`)
+
+* Done: `Distributions/Poisson/{Poincare,CompoundPoincare}.lean`, `InfinitelyDivisible/{PoincareLimit,Poincare}.lean`, and
+  `evariance_gaussianReal_le` in `GaussianPoincare.lean`. Blueprint section `sec:vanhandel:infinitely-divisible`.
+* More general than the source: compound Poisson laws on every commutative monoid; every Lévy measure instead of `∫ (1 ∧ |y|) dν < ∞`;
+  laws with a Gaussian part; the gamma law instead of the exponential law; both sides may be infinite.
+* Kept on the real line: the infinitely divisible case, because Tau Ceti's `LevyTriplet` is one-dimensional. The limit lemma
+  `evariance_le_of_conv_eq` holds on every proper normed group and does not have to change for a vector version.
+* Not formalized: the derivation of the Gaussian case from the semigroup of Brownian motion (the library's variance identity is for
+  bounded generators). The inequality itself is proved for every mean and variance.
+* Unified: the truncation step of four variance inequalities is now `evariance_le_of_forall_truncation_le`.
+* To do: `variance_prod_poissonMeasure_log_sum_exp_add_sum_range_le` (`PoissonCloudLogPartition.lean`, constant `2 C² r`) could have the constant
+  `C² r` by the compound Poisson inequality when `g j` does not depend on `j` (perceptron files: ask the other session first).
+* `variance_poissonMeasure_le_of_abs_succ_sub_le` (`Shift.lean`) is a special case of `evariance_poissonMeasure_le`. Its present proof is
+  short; kept.
+
+## Example 9.14: universality by Stein's method (2026-12-29)
+
+* Done: `OrnsteinUhlenbeck/SteinUniversality.lean`, constant `1/2`; it reuses the approximate integration by parts of
+  `LindebergReplacement.lean`, `norm_integral_pi_sub_le_of_update` and the bound `1/3` for the third derivatives of the potential.
+* Kept: variance one for all coordinates (another variance needs another generator; rescale the coordinates), and scalar
+  coordinates (Lindeberg's method in `LindebergReplacement.lean` has the form for normed spaces).
+* To do after the version bump: `ProbabilityTheory.integrable_natCast_poissonMeasure` and `integrable_pow_natCast_poissonMeasure`
+  (`Distributions/Poisson/Moments.lean`) are now duplicates of `TauCeti.Probability.integrable_natCast_poissonMeasure` and
+  `integrable_natCast_pow_poissonMeasure`. About 20 files use them, some of them perceptron files.
+* Triangles keep their own proof of the lower bound (128 cases): three half-planes need not bound a triangle, so
+  `Set.le_vcDimSet_setOf_iInter_halfSpace` does not give it directly.
+* Problem 5.8(b) is not formalized: it asks for the rate `n^{-1/(d+2)}` of the one-scale method, which is weaker than the proved rates.
+* Duplicate search of 2026-12-29 (Poincaré inequalities, Stein universality, half-spaces): no new duplicates. The bound of
+  Example 9.14 stays next to `norm_integral_pi_sub_integral_pi_le_of_hasFDerivAt` (Lindeberg): the proofs are different, and
+  Lindeberg's theorem compares any two product laws with equal first and second moments, not only with the Gaussian law.
+* The general case of Problem 2.12(d) (`InfinitelyDivisible/Poincare.lean`, with the gamma and exponential laws) is only on the branch
+  `tauceti-2026-12-29`: it uses `LevyTriplet.jumpPart` and sums of triplets, which are not in Tau Ceti `main-2026-12-26`. When `main` is
+  merged into that branch, keep the branch's versions of this file, of its root import and of the two blueprint entries.
+* The other results for Problem 2.12, Problem 7.5(d) and Example 9.14 are on `main` with the pin `main-2026-12-26`. The version bump to `main-2026-12-29` (branch
+  `tauceti-2026-12-29`) deletes `LinearIndependent.exists_linearMap_forall_apply_eq` from `VCDimConvexSets.lean`, because Tau Ceti has it
+  in `LinearAlgebra/LinearIndependent/Extend.lean`; the proof here is Tau Ceti's.
+* Tau Ceti pull request 75006 (open, 2026-12-29) proves the bounds `20 √(d/n)` for the Rademacher complexity of a family of sets of VC
+  dimension at most `d`, and `40 √(d/n)` for the expected uniform deviation of countable families. When it is merged and in the pinned
+  version, compare it with `ShatteringCoveringNumber.lean` and `CombinatorialUniformLaw.lean`, and drop what it covers.

@@ -5,8 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.KernelDrift
+import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.KernelDrift
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.InvNat
+public import LeanMachineLearning.Optimization.NTK.Initialization.FullNTK
+public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.Packing
+import LeanMachineLearning.Optimization.NTK.Foundations.Concentration
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.InfiniteWidth
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.KernelStability
+import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.Concentration
+import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.JointInit
+import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.KernelFreeze
 
 /-!
 # Training limits of the two-layer network: initialization events

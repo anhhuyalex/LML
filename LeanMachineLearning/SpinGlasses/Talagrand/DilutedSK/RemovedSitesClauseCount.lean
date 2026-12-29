@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Data.Nat.ChooseDifference
+import LeanMachineLearning.ForMathlib.Data.Nat.ChooseDifference
 public import Mathlib.Data.Fintype.Powerset
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.Data.Nat.Choose.Cast

@@ -5,8 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringCovering
+import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringCovering
 import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
+public import LeanMachineLearning.ForMathlib.Combinatorics.FatShattering
+public import Mathlib.Probability.UniformOn
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # Covering numbers of classes bounded in `L^{β p}`

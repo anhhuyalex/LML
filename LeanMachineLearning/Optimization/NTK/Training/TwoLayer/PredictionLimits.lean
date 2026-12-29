@@ -5,7 +5,22 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.CrossKernel
+import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.CrossKernel
+public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.InitializationEvents
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.ConvergenceInMeasureCalculus
+import LeanMachineLearning.ForMathlib.Probability.SlutskyTightness
+import LeanMachineLearning.Optimization.NTK.Foundations.Concentration
+import LeanMachineLearning.Optimization.NTK.Foundations.MatrixUtil
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.Bootstrap
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.Convergence
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.Dynamics
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.KernelStability
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.LinearDynamics
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.ODEStability
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.TestPrediction
+import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.Concentration
+import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.FiniteHorizon
+import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.JointInit
 
 /-!
 # Training limits of the two-layer network: predictions and weak limits

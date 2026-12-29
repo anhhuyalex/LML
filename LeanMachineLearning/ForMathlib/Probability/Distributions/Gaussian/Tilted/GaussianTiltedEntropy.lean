@@ -5,13 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.GibbsVariational
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SplitDifference
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExpGrowth
+import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.GibbsVariational
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SplitDifference
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExpGrowth
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 public import TauCeti.Probability.Concentration.Poincare.Gaussian.LogSobolev.Basic
 public import TauCeti.Probability.Concentration.Poincare.RelativeEntropy
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 
 /-!
 # The entropy of a tilted Gaussian measure

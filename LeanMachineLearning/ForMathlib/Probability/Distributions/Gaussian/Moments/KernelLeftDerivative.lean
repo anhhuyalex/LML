@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.PowerSeriesLeftDerivative
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.HermiteCorrelation
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.LocallyLipschitz
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.PowerSeriesLeftDerivative
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.HermiteCorrelation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.LocallyLipschitz
+public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Mathlib.RingTheory.Polynomial.Hermite.Basic
 
 /-!
 # The left derivative of a Gaussian kernel at correlation `1`

@@ -5,10 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightComparison
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraintThreshold
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightComparison
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraintThreshold
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightVariationalValue
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightFreeEnergyLimit
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # Reflection of the weight of the Ising perceptron
@@ -112,27 +116,27 @@ private theorem Ici_neg_subset_neg (hCτ : Iic τ ⊆ C) : Ici (-τ) ⊆ -C := f
 
 /-- **The free energy for a weight with zeros,** if the weight is `1` on a half-line `(-∞, τ]`. -/
 theorem tendsto_integral_abs_log_max_weight_sub_of_Iic (hw : Measurable w)
-    (hwτ : (Iic τ).indicator 1 ≤ w) (hw1 : w ≤ 1) (hκ0 : 0 ≤ κ) (hκ : κ < Real.log 2) (hα : 0 ≤ α)
+    (hwτ : (Iic τ).indicator 1 ≤ w) (hw1 : w ≤ 1) (hκ0 : 0 ≤ κ) (hκ : κ < Real.log 2)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Real.log (max (Real.exp (-(κ * N)))
         (∫ σ, ∏ a, w patternField[N, σ, x a] ∂uniformOn (univ : Set (Fin N → ℤˣ)))) -
       (max ((-κ : ℝ) : EReal) (perceptronWeightParisiValue w α)).toReal| ∂patternLaw[M N, N])
         atTop (𝓝 0) := by
   have h := tendsto_integral_abs_log_max_weight_sub (v := fun y => w (-y)) (τ := -τ)
-    (hw.comp measurable_neg) (fun y => ?_) (fun y => hw1 _) hκ0 hκ hα hM
+    (hw.comp measurable_neg) (fun y => ?_) (fun y => hw1 _) hκ0 hκ hM
   · simpa only [integral_prod_comp_neg_patternField, perceptronWeightParisiValue_comp_neg] using h
   · refine le_trans (le_of_eq ?_) (hwτ (-y))
     simp only [indicator_apply, mem_Ici, mem_Iic, neg_le, Pi.one_apply]
 
 /-- **The number of solutions,** if the constraint set contains a half-line `(-∞, τ]`. -/
 theorem tendsto_integral_abs_log_ncard_sub_of_Iic (hC : MeasurableSet C) (hCτ : Iic τ ⊆ C)
-    (hα : 0 ≤ α) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Real.log
         ({σ : Fin N → ℤˣ | ∀ a, patternField[N, σ, x a] ∈ C}.ncard : ℝ) -
       (max 0 ((Real.log 2 : ℝ) + perceptronWeightParisiValue (C.indicator 1) α)).toReal|
         ∂patternLaw[M N, N]) atTop (𝓝 0) := by
   simpa only [ncard_patternField_mem_neg, perceptronWeightParisiValue_indicator_neg] using
-    tendsto_integral_abs_log_ncard_sub hC.neg (Ici_neg_subset_neg hCτ) hα hM
+    tendsto_integral_abs_log_ncard_sub hC.neg (Ici_neg_subset_neg hCτ) hM
 
 /-- **The threshold for the existence of solutions,** if the constraint set contains a half-line
 `(-∞, τ]` and does not have full Gaussian measure. It is the density where `𝒫_C` crosses

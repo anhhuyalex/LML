@@ -5,9 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.OverlapConcentration
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.OverlapConcentration
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityCovariance
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathCavityBound
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CavityRotation
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedSteinRatio
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityComparison
 
 /-!
 # Cavity-in-`M` bound for the `s`-interpolating constraint field (Talagrand Section 2.4)

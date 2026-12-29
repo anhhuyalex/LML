@@ -5,14 +5,18 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiCoordinates
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiCoordinates
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedPi
 
 /-!
 # Two replicas of a cavity system: `E U₁ U₂ = E (E₁ U₁)²`
@@ -110,10 +114,9 @@ theorem integral_pi_tilted_sum_mul_two_coordinates {κ Ξ R : Type*} [Fintype κ
   have := isProbabilityMeasure_tilted hexp
   have hprob {j : κ} (hj : j ∈ J) := isProbabilityMeasure_tilted (he j hj)
   have := hprob hk; have := hprob hl; have := hprob hk'; have := hprob hl'
-  rw [integral_pi_mul_of_ne _ hr (h := fun a : κ → Ξ => g (a k) (a l))
-      (h' := fun a : κ → Ξ => g' (a k') (a l'))
-      (hg.comp (f := fun a : κ → Ξ => (a k, a l)) (by fun_prop)).aestronglyMeasurable
-      (hg'.comp (f := fun a : κ → Ξ => (a k', a l')) (by fun_prop)).aestronglyMeasurable,
+  rw [integral_pi_mul_of_ne
+      (fun _ => (Measure.pi ν).tilted fun b => ∑ j ∈ J, e j (b j)) hr
+      (fun a : κ → Ξ => g (a k) (a l)) (fun a : κ → Ξ => g' (a k') (a l')),
     integral_pi_tilted_sum_two_coordinates ν e he hk hl hkl
       (integrable_of_measurable_bound hg fun _ => hgb _ _),
     integral_pi_tilted_sum_two_coordinates ν e he hk' hl' hkl'
@@ -199,7 +202,7 @@ theorem integral_integral_pi_tilted_pi_two_cavity {Z Ξ T κ R : Type*} [Measura
     rw [hQ, hQ]
     exact integral_pi_tilted_pi_two_cavity hθ hγ hγb hw hwb hk₀ hk₁ hk₂ h01 h02 hr z
   simp only [hstep]
-  rw [integral_pi_three_coordinates μ h01 h02 h12 (f := fun a b c => Q a b * Q a c)
+  rw [integral_pi_three_coordinates (fun _ => μ) h01 h02 h12 (f := fun a b c => Q a b * Q a c)
     (integrable_of_measurable_bound
       ((hQm.comp (by fun_prop : Measurable fun p : Z × Z × Z => (p.1, p.2.1))).mul
         (hQm.comp (by fun_prop : Measurable fun p : Z × Z × Z => (p.1, p.2.2))))

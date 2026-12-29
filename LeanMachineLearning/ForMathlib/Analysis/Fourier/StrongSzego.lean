@@ -5,12 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Fourier.ToeplitzHolomorphicSymbol
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ToeplitzMultiplicative
+import LeanMachineLearning.ForMathlib.Analysis.Fourier.ToeplitzHolomorphicSymbol
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ToeplitzMultiplicative
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import Mathlib.Analysis.Normed.Group.Tannery
 import TauCeti.Analysis.Complex.Taylor.CauchyEstimate
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.OneAddPow
+public import Mathlib.Analysis.Fourier.AddCircle
+public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
+public import TauCeti.Analysis.Analytic.TaylorSeries
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.DetOneAdd
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ToeplitzWienerHopf
 
 /-!
 # Szegő's strong limit theorem for holomorphically factorized symbols

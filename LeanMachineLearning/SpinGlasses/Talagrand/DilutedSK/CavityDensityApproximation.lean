@@ -6,10 +6,14 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDensity
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.EnergyDecomposition
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ProductApproximation
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.EnergyDecomposition
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ProductApproximation
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetization
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEventRemovedSites
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEventRemovedSites
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSubtypeProd
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MulExpMoment
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.BlockCountEvents
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PureStateTheorem
 
 /-!
 # The removed spins: Lemma 6.6.6 and the estimate of Lemma 6.4.3 for general spins

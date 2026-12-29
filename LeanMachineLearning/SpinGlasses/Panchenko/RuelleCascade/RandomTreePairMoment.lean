@@ -6,10 +6,12 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.PrefixSecondMoment
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
-public import LeanMachineLearning.ForMathlib.Order.MonotoneExtension
-public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
+import LeanMachineLearning.ForMathlib.Order.MonotoneExtension
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 public import TauCeti.MeasureTheory.Integral.Bind
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiSum
+import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.IntegralCompProd
 
 /-!
 # Pair moments of path labels on a random tree

@@ -5,14 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityComparison
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathExchangeable
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathEndpoints
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallBackward
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaAverageContinuity
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairAverageTilted
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityComparison
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathExchangeable
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathEndpoints
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallBackward
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaAverageContinuity
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairAverageTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
@@ -20,6 +20,12 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 import Statlib.ForMathlib.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityEndpoint
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathAssembly
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathBounds
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDisorderDerivative
 
 /-!
 # Smart-path derivative bounds and endpoint domination (Proposition 2.3.6 and Lemma 2.3.7)

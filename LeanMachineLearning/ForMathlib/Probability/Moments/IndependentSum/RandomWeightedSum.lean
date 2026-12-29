@@ -8,16 +8,17 @@ module
 import TauCeti.Probability.Moments.IntegrableExpMul
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
-public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativeMoment
+import LeanMachineLearning.ForMathlib.Probability.Moments.NegativeMoment
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CovarianceDecoupling
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ReplicaIntegrateOut
+import TauCeti.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ReplicaIntegrateOut
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 public import Mathlib.Probability.Moments.Variance
 import TauCeti.Probability.Moments.Variance
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+public import Mathlib.Probability.Moments.Basic
 
 /-!
 # Random weighted sums with independent weights
@@ -464,7 +465,7 @@ theorem lintegral_sq_sum_div_sq_mul_sq_le_of_indep [DecidableEq ι]
       ENNReal.ofReal ((Fintype.card ι : ℝ) * (∫ y, D y ^ 2 ∂ν) * M4 +
         (Fintype.card ι : ℝ) ^ 2 * (∫ y, D y ∂ν) ^ 2 * M4) := by
   set P := Measure.pi fun _ : ι => ν
-  have hD0_pi : ∀ᵐ x ∂P, ∀ k : ι, 0 ≤ D (x k) := Measure.ae_forall_pi_of_ae _ hD0
+  have hD0_pi : ∀ᵐ x ∂P, ∀ k : ι, 0 ≤ D (x k) := Measure.ae_pi_of_ae fun _ => hD0
   let W (A B : (ι → Ω) → ℝ) (x : ι → Ω) : ℝ≥0∞ :=
     ENNReal.ofReal ((A x ^ (-4 : ℝ) + B x ^ (-4 : ℝ)) / 2)
   have hW : ∀ {A B}, Measurable A → Measurable B → Measurable (W A B) := fun hA hB => by fun_prop
@@ -590,7 +591,7 @@ theorem integral_sq_inv_one_add_sub_pi_le (h01 : ∀ᵐ t ∂ρ, t ∈ Icc (0 : 
         ∂(Measure.pi fun _ : ι => ρ) ≤
       m₂ * ∑ k, (w k - w' k) ^ 2 + m₁ ^ 2 * (∑ k, (w k - w' k)) ^ 2 := by
   obtain ⟨⟨hμ0, -⟩, hvar⟩ := integral_mem_Icc_and_integral_sq_sub_le h01
-  have hbox := Measure.ae_forall_pi_of_ae (ι := ι) _ h01
+  have hbox := Measure.ae_pi_of_ae (ι := ι) fun _ => h01
   have hmean : ∀ k, ∫ a, a k ∂(Measure.pi fun _ : ι => ρ) = ∫ t, t ∂ρ := fun k =>
     integral_comp_eval (μ := fun _ : ι => ρ) (f := fun t => t) (by fun_prop)
   have hv : ∀ k, Var[fun a : ι → ℝ => a k; Measure.pi fun _ : ι => ρ] ≤ m₂ := fun k => by
@@ -640,7 +641,7 @@ theorem integral_sq_sub_mul_rpow_neg_four_le (h01 : ∀ᵐ t ∂ρ, t ∈ Icc (0
   obtain ⟨-, hYint, -⟩ :=
     integral_rpow_neg_sum_mul_pi_le h01 hθ hL hu0 hu1 (by linarith : s ≤ ∑ j, u j) (q := 4)
       (by norm_num) (by linarith)
-  have hbox := Measure.ae_forall_pi_of_ae (ι := ι) _ h01
+  have hbox := Measure.ae_pi_of_ae (ι := ι) fun _ => h01
   have hf1 : ∀ᵐ a ∂(Measure.pi fun _ : ι => ρ), ‖(a k - μ) ^ 2‖ ≤ 1 := hbox.mono fun a ha => by
     have := ha k
     rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
@@ -729,7 +730,7 @@ private theorem abs_integral_mul_sub_mul_add_rpow_neg_four_le [DecidableEq ι]
   obtain ⟨⟨hμ0, hμ1⟩, -⟩ := integral_mem_Icc_and_integral_sq_sub_le h01
   set μ := ∫ t, t ∂ρ
   set P := Measure.pi fun _ : ι => ρ
-  have hbox : ∀ᵐ a ∂P, ∀ k, a k ∈ Icc (0 : ℝ) 1 := Measure.ae_forall_pi_of_ae _ h01
+  have hbox : ∀ᵐ a ∂P, ∀ k, a k ∈ Icc (0 : ℝ) 1 := Measure.ae_pi_of_ae fun _ => h01
   let F (a : ι → ℝ) : ℝ := (a k - μ) * (a l - μ)
   have hF1 : ∀ᵐ a ∂P, |F a| ≤ 1 := hbox.mono fun a ha =>
     abs_sub_mul_sub_le_one (ha k) (ha l) ⟨hμ0, hμ1⟩
@@ -803,7 +804,7 @@ theorem abs_integral_mul_sub_mul_rpow_neg_four_le (h01 : ∀ᵐ t ∂ρ, t ∈ I
   obtain ⟨-, hu4, -⟩ := integral_rpow_neg_sum_mul_pi_le h01 hθ hL hu0 hu1
     (by linarith : s ≤ ∑ j, u j) (q := 4) (by norm_num) (by linarith)
   obtain ⟨⟨hμ0, hμ1⟩, -⟩ := integral_mem_Icc_and_integral_sq_sub_le h01
-  refine ⟨hu4.bdd_mul (c := 1) (by fun_prop) ((Measure.ae_forall_pi_of_ae (ι := ι) _ h01).mono
+  refine ⟨hu4.bdd_mul (c := 1) (by fun_prop) ((Measure.ae_pi_of_ae (ι := ι) fun _ => h01).mono
     fun a ha => abs_sub_mul_sub_le_one (ha k) (ha l) ⟨hμ0, hμ1⟩), ?_⟩
   simp only [hY]
   exact (abs_integral_mul_sub_mul_add_rpow_neg_four_le h01 hkl (by fun_prop)
@@ -887,7 +888,7 @@ theorem integral_sq_mul_rpow_neg_four_le (h01 : ∀ᵐ t ∂ρ, t ∈ Icc (0 : �
   have hE6' : (exp 1 / (θ * s)) ^ (6 : ℝ) = E6 := by rw [hE6]; norm_cast
   obtain ⟨hI, hIle⟩ := integral_sq_sum_mul_mul_le (X := fun k a => a k) (W := W) (μ := μ) y
     (fun k => measurable_pi_apply k)
-    ((Measure.ae_forall_pi_of_ae (ι := ι) _ h01).mono fun a ha k =>
+    ((Measure.ae_pi_of_ae (ι := ι) fun _ => h01).mono fun a ha k =>
       abs_le.2 ⟨by linarith [(ha k).1], by linarith [(ha k).2]⟩) hW0 hint
   refine ⟨hI, hIle.trans ?_⟩
   -- the diagonal and the off-diagonal terms

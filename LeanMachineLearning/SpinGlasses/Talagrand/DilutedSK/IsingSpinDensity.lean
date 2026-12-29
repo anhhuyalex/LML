@@ -6,8 +6,15 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.SpinDensity
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousMarkLawCanonical
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousMarkLawCanonical
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSiteDensity
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricCost
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiProdAe
+import LeanMachineLearning.ForMathlib.Probability.UniformOn
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinFixedPoints
 
 /-!
 # Ising spins as a case of the general spin space

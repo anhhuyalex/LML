@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Statistics.LassoStability
+import LeanMachineLearning.ForMathlib.Statistics.LassoStability
 public import TauCeti.Analysis.SpecialFunctions.SoftThreshold
 
 /-!

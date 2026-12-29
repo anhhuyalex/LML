@@ -6,15 +6,19 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.CavityPath
-public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityOuterDerivative
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityEndpoint
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallBackward
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityOuterDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityEndpoint
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallBackward
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityBounds
 
 /-!
 # Domination of the cavity path (Talagrand's Lemma 1.6.4)

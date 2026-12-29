@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PoissonCloudFreshTerm
-public import LeanMachineLearning.ForMathlib.Combinatorics.ClauseTupleComparison
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.PoissonCloudFreshTerm
+import LeanMachineLearning.ForMathlib.Combinatorics.ClauseTupleComparison
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PoissonCloudLogPartition
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 
 /-!
 # The derivative of the interpolated free energy (Talagrand, Lemma 6.5.4)

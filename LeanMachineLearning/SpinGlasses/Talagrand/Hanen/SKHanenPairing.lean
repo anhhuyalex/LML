@@ -6,9 +6,14 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingBasic
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingTerm
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingSum
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenTaylor
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingTerm
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingSum
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenTaylor
+public import LeanMachineLearning.Optimization.Renormalization.PairingWick
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPathVanishing
+import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
+import LeanMachineLearning.Optimization.Renormalization.PairingOrderings
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenCriticalChoices
 
 /-!
 # Combinatorial pairing formula for the cavity derivative (Talagrand Theorem 1.11.9)

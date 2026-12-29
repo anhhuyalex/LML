@@ -5,9 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenTheorem
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenTheorem
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.InvNat
 import TauCeti.Analysis.Real.Sqrt
+public import Aesop.BuiltinRules
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Energy
+import LeanMachineLearning.Optimization.Renormalization.Gaussian
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Hanen's theorem as a limit, and the moments of the limit law (Talagrand, Eq. (1.329)-(1.330))

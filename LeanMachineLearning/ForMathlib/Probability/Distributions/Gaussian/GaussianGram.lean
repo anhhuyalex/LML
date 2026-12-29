@@ -6,12 +6,13 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianContinuity
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianContinuity
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.IdentDistrib
 public import TauCeti.Probability.Distributions.Gaussian.Affine
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # The law of a Gaussian family depends only on its Gram matrix
@@ -25,6 +26,10 @@ A centered Gaussian vector is determined in law by its covariance matrix
 * `ProbabilityTheory.map_toLp_dotProduct_pi_gaussianReal`: the law of `r ↦ a r ⬝ᵥ ξ` is
   `multivariateGaussian 0 (a r ⬝ᵥ a s)` and
   `map_toLp_dotProduct_pi_pi_gaussianReal` for the rows of a Gaussian matrix;
+* `ProbabilityTheory.map_toLp_dotProduct_pi_gaussianReal_of_variance`: independent Gaussian
+  variables with different variances, and
+  `ProbabilityTheory.map_toLp_dotProduct_add_mul_prod_gaussianReal` with one more independent
+  variable (a bias);
 * `ProbabilityTheory.map_mulVec_multivariateGaussian`: `A g ~ 𝒩(A μ, A S Aᵀ)`;
 * `ProbabilityTheory.tendsto_integral_dotProduct_pi_gaussianReal`: if the Gram matrices of the
   linear forms converge, then the laws of the linear forms converge weakly;
@@ -51,7 +56,7 @@ without any change of variables on the disorder
 @[expose] public section
 
 open MeasureTheory Filter Topology
-open scoped BoundedContinuousFunction Matrix RealInnerProductSpace
+open scoped BoundedContinuousFunction Matrix NNReal RealInnerProductSpace
 open scoped Matrix
 
 namespace ProbabilityTheory
@@ -140,6 +145,53 @@ theorem map_toLp_dotProduct_pi_gaussianReal [Fintype A] [DecidableEq A] (a : A �
     ((hasGaussianLaw_dotProduct_family a).eval s).memLp_two]
   simp only [Pi.mul_apply, integral_dotProduct_mul_dotProduct_pi_gaussianReal,
     integral_dotProduct_pi_gaussianReal, mul_zero, sub_zero]
+
+/-- **The law of the linear forms `r ↦ a r ⬝ᵥ ξ` of independent centered Gaussian variables**, where
+`ξ k` has the variance `v k`: a centered multivariate Gaussian with the covariance
+`∑ k, v k * (a r k * a s k)`. -/
+theorem map_toLp_dotProduct_pi_gaussianReal_of_variance [Fintype A] [DecidableEq A] (v : K → ℝ≥0)
+    (a : A → K → ℝ) :
+    (Measure.pi fun k : K => gaussianReal 0 (v k)).map
+        (fun ξ : K → ℝ => WithLp.toLp 2 (fun r => a r ⬝ᵥ ξ)) =
+      multivariateGaussian (0 : EuclideanSpace ℝ A)
+        (Matrix.of fun r s => ∑ k, v k * (a r k * a s k)) := by
+  have hv : (Measure.pi fun k : K => gaussianReal 0 (v k)) =
+      (Measure.pi fun _ : K => gaussianReal 0 1).map fun ξ k => √(v k) * ξ k := by
+    rw [Measure.pi_map_pi (f := fun k x => √(v k) * x) fun k => by fun_prop]
+    simp only [gaussianReal_map_const_mul, mul_zero, mul_one]
+    congr! with k
+    ext
+    simp
+  rw [hv, Measure.map_map (by fun_prop) (by fun_prop)]
+  convert map_toLp_dotProduct_pi_gaussianReal fun r k => √(v k) * a r k using 2
+  · funext ξ
+    refine congrArg (WithLp.toLp 2) (funext fun r => ?_)
+    exact Finset.sum_congr rfl fun k _ => by ring
+  · ext r s
+    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [mul_mul_mul_comm, Real.mul_self_sqrt (v k).coe_nonneg]
+
+/-- The same with one more independent Gaussian variable `b` of variance `c`, with the coefficients
+`d`: the law of the preactivations of one neuron with the weights `ξ` and the bias `b`. -/
+theorem map_toLp_dotProduct_add_mul_prod_gaussianReal [Fintype A] [DecidableEq A] (v : K → ℝ≥0)
+    (c : ℝ≥0) (a : A → K → ℝ) (d : A → ℝ) :
+    ((Measure.pi fun k : K => gaussianReal 0 (v k)).prod (gaussianReal 0 c)).map
+        (fun q : (K → ℝ) × ℝ => WithLp.toLp 2 (fun r => a r ⬝ᵥ q.1 + d r * q.2)) =
+      multivariateGaussian (0 : EuclideanSpace ℝ A)
+        (Matrix.of fun r s => c * (d r * d s) + ∑ k, v k * (a r k * a s k)) := by
+  have h := map_toLp_dotProduct_pi_gaussianReal_of_variance (K := Option K) (fun o => o.elim c v)
+    fun r o => o.elim (d r) (a r)
+  have hp := measurePreserving_piOptionEquivProd_symm fun o : Option K =>
+    gaussianReal 0 (o.elim c v)
+  rw [← hp.map_eq, Measure.map_map (by fun_prop) hp.measurable] at h
+  convert h using 2
+  · funext q
+    refine congrArg (WithLp.toLp 2) (funext fun r => ?_)
+    simp only [dotProduct, Fintype.sum_option]
+    exact add_comm _ _
+  · rfl
+  · ext r s
+    simp only [Matrix.of_apply, Fintype.sum_option, Option.elim]
 
 /-- **Convergence in law of linear forms of standard Gaussians:** if the Gram matrices
 `a n r ⬝ᵥ a n s` tend to `S`, then the laws of `r ↦ a n r ⬝ᵥ ξ` tend weakly to

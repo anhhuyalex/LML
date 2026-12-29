@@ -5,7 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.Dynamics
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.Dynamics
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallDecay
+import LeanMachineLearning.Optimization.NTK.Foundations.MatrixUtil
 
 /-!
 # Gradient flow: Grönwall and exponential convergence of the loss

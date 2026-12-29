@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.SignAverage
+import LeanMachineLearning.ForMathlib.Analysis.Convex.SignAverage
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Prod
 
@@ -14,6 +14,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Function.SimpleFuncJensen
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SublinearJensen
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
+public import TauCeti.Statistics.Learning.Risk.Basic
 
 /-!
 # Sublinear functionals of symmetric random variables and of random signs

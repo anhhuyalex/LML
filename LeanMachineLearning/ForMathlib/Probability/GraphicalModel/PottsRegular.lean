@@ -5,9 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RegularZeroField
-public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsIsing
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.RegularZeroField
+import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsIsing
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsTransition
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RegularBethe
+import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelAverage
+import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelSimple
+import TauCeti.Analysis.SpecialFunctions.Artanh
 
 /-!
 # The free entropy of the two-color ferromagnet on random regular graphs

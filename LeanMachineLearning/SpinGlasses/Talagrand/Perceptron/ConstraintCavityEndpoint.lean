@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityPath
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityPath
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathModel
 
 /-!
 # The endpoint `v = 0` of the cavity path (Talagrand Lemma 2.3.1)
@@ -132,8 +134,6 @@ theorem integral_pi_tilted_cavityPath_pi_div_two_deriv_mul {R : Type*} [Fintype 
         ∫ ξ, Real.exp (u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) ∂gaussianReal 0 1) ^ 2 := by
   have hprob := isProbabilityMeasure_tilted hZ
   rw [cavityPath_energy_pi_div_two t q z ω]
-  have hθ : Measurable fun ξ : ℝ => deriv u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ) :=
-    (measurable_deriv u).comp (measurable_const.add (measurable_const.mul measurable_id))
   have h := integral_pi_tilted_prod_add_mul (μ := μ) (ν := gaussianReal 0 1) (ι := R)
     (fun x : SmartPathState N (M + 1) =>
       smartPathEnergy u t ((Fin.init ω.1.1, Fin.init ω.1.2), ω.2) (x.1, Fin.init x.2))
@@ -141,7 +141,10 @@ theorem integral_pi_tilted_cavityPath_pi_div_two_deriv_mul {R : Type*} [Fintype 
     (fun a => f (fun r => ((a r).1, Fin.init (a r).2)))
     (fun τ => deriv u (Real.sqrt q * z + Real.sqrt (1 - q) * τ i) *
       deriv u (Real.sqrt q * z + Real.sqrt (1 - q) * τ j))
-  rw [h, integral_pi_mul_of_ne _ hij hθ.aestronglyMeasurable hθ.aestronglyMeasurable,
+  rw [h, integral_pi_mul_of_ne
+      (fun _ => (gaussianReal 0 1).tilted fun ξ => u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) hij
+      (fun ξ => deriv u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ))
+      (fun ξ => deriv u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)),
     integral_tilted_eq_div, sq]
 
 include hu hD in

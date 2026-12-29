@@ -5,8 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.ExpectedLogMulSeries
-public import LeanMachineLearning.ForMathlib.Probability.Moments.ProductAverageReplicaMoments
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.ExpectedLogMulSeries
+import LeanMachineLearning.ForMathlib.Probability.Moments.ProductAverageReplicaMoments
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import Mathlib.Tactic.Positivity.Finset
 
 /-!
 # The expected-logarithm inequality of Talagrand's Lemma 6.5.5

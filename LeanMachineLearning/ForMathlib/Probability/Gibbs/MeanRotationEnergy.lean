@@ -5,16 +5,20 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FDerivProdMeasurable
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.FDerivProdMeasurable
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreeEnergyParameterDerivative
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingSpinRotation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreeEnergyParameterDerivative
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingSpinRotation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqrtCauchySchwarz
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplica
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RotationIncrement
+import Mathlib.Probability.Distributions.Gaussian.Fernique
 
 /-!
 # Small rotations of random fields in a random Gibbs measure

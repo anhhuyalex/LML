@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPointSecondary
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPointSecondary
 import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.Compact
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhCritical
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.TanhSecondMoment
@@ -14,6 +14,9 @@ import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.LatalaGuerra
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 
 /-!
 # The fixed-point residual `|x - Φ(x)|` (Talagrand, proof of Proposition 1.9.5)

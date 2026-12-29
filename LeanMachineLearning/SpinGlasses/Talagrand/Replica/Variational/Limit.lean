@@ -5,11 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Variational.ConstantCoupling
+import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Variational.ConstantCoupling
 public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Moments.Gaussian
-public import LeanMachineLearning.ForMathlib.Probability.LaplacePrinciple
+import LeanMachineLearning.ForMathlib.Probability.LaplacePrinciple
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirstMoment
+import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Variational.Coordinates
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # The replica computation of `lim N⁻¹ log 𝔼 Z_N^n` (Talagrand, Theorem 1.13.1)

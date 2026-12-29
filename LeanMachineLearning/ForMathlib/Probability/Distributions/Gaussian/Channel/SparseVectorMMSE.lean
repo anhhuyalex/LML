@@ -5,15 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegralRatio
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegralRatio
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import TauCeti.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
 # The MMSE phase transition of sparse vector denoising

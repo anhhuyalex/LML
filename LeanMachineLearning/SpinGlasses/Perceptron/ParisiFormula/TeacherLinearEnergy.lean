@@ -5,11 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinIncrement
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinIncrement
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingCavityIdentity
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.LinearGaussianEnergy
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreeEnergyParameterDerivative
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # The linear energy of a new spin when the overlap with the teacher is constant

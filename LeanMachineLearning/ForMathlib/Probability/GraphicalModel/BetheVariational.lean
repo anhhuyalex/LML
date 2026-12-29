@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ZeroMargins
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ZeroMargins
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.AttractiveBethe
 import Mathlib.Probability.Moments.Variance
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
 # Stationary points of the Bethe variational functional

@@ -13,12 +13,18 @@ import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstrain
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalLowerBound
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ConfinementMonotonicity
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ConfinementMonotonicity
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convexity
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfined
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.FreeEnergyConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.FreeEnergyIncrement
 
 /-!
 # The confinement which gives a prescribed self-overlap, for loads less than two

@@ -6,12 +6,14 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Combinatorics.FatShattering
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubgaussianVectorWidth
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubgaussianVectorWidth
 import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringCovering
 import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyIntegralCoveringExponent
 import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyNumbers
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+public import LeanMachineLearning.ForMathlib.Probability.Moments.ExpectedSup
+public import TauCeti.Probability.Moments.SubGaussian.Vector
 
 /-!
 # The combinatorial dimension and the expected supremum of a random sum
@@ -95,11 +97,9 @@ private lemma log_rpow_externalCoveringNumber_sampleVec_le [Nonempty ι] (hF : F
 private lemma externalCoveringNumber_sampleVec_le_one [Nonempty ι] (z : ι → X)
     (hb : ∀ f ∈ F, ∀ i, |f (z i)| ≤ 1) {ε : ℝ} (hε : 1 ≤ ε) :
     Metric.externalCoveringNumber ε.toNNReal ((fun g ↦ sampleVec z g) '' F) ≤ (1 : ℕ) := by
-  refine le_of_le_of_eq (Metric.IsCover.externalCoveringNumber_le_encard
-    (C := {0}) fun v hv ↦ ⟨0, rfl, ?_⟩) (by simp)
-  obtain ⟨f, hf, rfl⟩ := hv
-  change edist _ 0 ≤ (ε.toNNReal : ℝ≥0∞)
-  rw [edist_dist, dist_eq_norm]
+  refine (Metric.externalCoveringNumber_le_one_of_subset_closedEBall (x := 0)
+    (Set.forall_mem_image.2 fun f hf ↦ ?_)).trans_eq Nat.cast_one.symm
+  rw [Metric.mem_closedEBall, edist_dist, dist_eq_norm]
   refine ENNReal.ofReal_le_ofReal (le_trans (le_of_sq_le_sq ?_ zero_le_one) hε)
   have h := norm_sampleVec_sub_sq z f 0
   simp only [Pi.zero_apply, mul_zero, sub_zero] at h

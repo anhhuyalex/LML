@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LeftRightInverse
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LeftRightInverse
 public import LeanMachineLearning.Optimization.LinearRegression.HMRT
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.GramProjector
 public import LeanMachineLearning.Optimization.NTK.Shallow.DatasetNTK
+import LeanMachineLearning.Optimization.NTK.Foundations.MatrixUtil
 
 /-!
 # Least-squares estimators on a projected design

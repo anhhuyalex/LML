@@ -5,14 +5,27 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TiltedDerivBound
-public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PolyGrowthIsBigO
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductBound
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedGaussianProduct
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedReplicaFieldStein
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.TiltedDerivBound
+import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PolyGrowthIsBigO
+import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductBound
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedGaussianProduct
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedReplicaFieldStein
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import Statlib.ForMathlib.MeasureTheory.Measure.Prod
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
+import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
+import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PolyGrowth
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedPi
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedReplicaAverage
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfined
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedPair
+import Mathlib.RingTheory.Finiteness.Prod
 
 /-!
 # Gaussian Stein integration by parts for confined extended replica Gibbs states

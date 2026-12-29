@@ -5,12 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFQuotient
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFQuotient
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
-public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKGaussianFluctuation
-public import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKGaussianFluctuation
+import LeanMachineLearning.SpinGlasses.Basic
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Energy
 
 /-!
 # Finite-system real moments of the SK partition function (Talagrand, Eqs. (1.409)-(1.410))

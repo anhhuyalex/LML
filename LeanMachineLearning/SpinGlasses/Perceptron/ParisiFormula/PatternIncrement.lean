@@ -5,13 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SplitIndependentEnergyTerms
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableLogIntegralExp
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SplitIndependentEnergyTerms
+import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableLogIntegralExp
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshPattern
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import LeanMachineLearning.SpinGlasses.Basic
 
 /-!
 # The increment of the free energy in the number of patterns

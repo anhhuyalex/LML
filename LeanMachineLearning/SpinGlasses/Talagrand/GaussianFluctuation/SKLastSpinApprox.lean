@@ -5,10 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKGaussianCorollaries
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityFreeEnergy
+import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKGaussianCorollaries
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityFreeEnergy
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Energy
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingCavityIdentity
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 
 /-!
 # The last spin is a tanh of the cavity field (Talagrand, Lemma 1.7.4, Eq. (1.185))

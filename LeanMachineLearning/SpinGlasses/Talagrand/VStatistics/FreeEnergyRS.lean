@@ -5,20 +5,26 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.TripleSum
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.TripleSum
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
-public import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingPressureContinuity
-public import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingPressureOfField
+import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingPressureContinuity
+import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingPressureOfField
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointContinuity
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointContinuity
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyBase
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFormulaW
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPressure
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpDerivativeAverage
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceBase
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.SmartPathDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFormulaW
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPressure
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpDerivativeAverage
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceBase
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.SmartPathDerivative
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointDerivative
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TanhSqSqrt
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFirstMoment
+import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingPressureZero
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyDensity
 
 /-!
 # Theorem 5.5.8: the free energy and the replica symmetric formula

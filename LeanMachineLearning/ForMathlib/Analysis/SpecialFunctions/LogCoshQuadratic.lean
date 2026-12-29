@@ -5,11 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.TangentGap
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhFixedPoint
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.NegQuadraticBound
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ShiftedGaussian
+import LeanMachineLearning.ForMathlib.Analysis.Convex.TangentGap
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhFixedPoint
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.NegQuadraticBound
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ShiftedGaussian
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 
 /-!
 # The objective `log cosh (β z + h) - β z² / 2`

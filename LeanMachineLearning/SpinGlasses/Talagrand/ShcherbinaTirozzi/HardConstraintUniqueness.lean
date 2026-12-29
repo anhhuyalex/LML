@@ -5,12 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.QuasiconvexDeriv
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.TangentGap
-public import LeanMachineLearning.ForMathlib.Order.StrictSaddle
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.LogTailOverlapDerivative
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAffineDerivative
+import LeanMachineLearning.ForMathlib.Analysis.Convex.QuasiconvexDeriv
+import LeanMachineLearning.ForMathlib.Analysis.Convex.TangentGap
+import LeanMachineLearning.ForMathlib.Order.StrictSaddle
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.LogTailOverlapDerivative
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAffineDerivative
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.MillsRatio
+public import Mathlib.Analysis.Convex.Quasiconvex
 
 /-!
 # The Shcherbina--Tirozzi model: uniqueness of the replica-symmetric solution

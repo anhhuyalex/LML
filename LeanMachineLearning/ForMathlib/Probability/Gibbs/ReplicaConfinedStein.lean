@@ -5,12 +5,21 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedSteinCoord
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedSteinCoord
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
 public import TauCeti.Data.Finset.Option
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.TiltedDerivBound
+import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
+import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PolyGrowth
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedReplicaFieldStein
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedGaussianProduct
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 
 /-!
 # Interpolation along `√v` for confined extended replica Gibbs states

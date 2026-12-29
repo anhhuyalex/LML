@@ -6,11 +6,12 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Tilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 
 /-!
 # Three derivatives of a log-partition function with an unbounded energy

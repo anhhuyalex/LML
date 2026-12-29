@@ -5,9 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallBackward
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianFieldDecoupling
-public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Bounds
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallBackward
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianFieldDecoupling
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Bounds
+public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Derivative
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaCavity
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Bounds
+import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
+import Statlib.ForMathlib.MeasureTheory.Constructions.Pi
 
 /-!
 # Comparison along the cavity path (Talagrand, proof of Theorem 1.12.1)

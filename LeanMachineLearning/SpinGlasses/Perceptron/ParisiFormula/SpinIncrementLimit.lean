@@ -6,16 +6,25 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.PairLaw
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.AddedSpinLimit
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.LastSpinExchangeability
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternIncrement
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RestoredCovariance
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.PairLaw
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.AddedSpinLimit
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.LastSpinExchangeability
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternIncrement
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RestoredCovariance
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshPattern
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.SpinIncrement
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteHyperbolic
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RotationIncrement
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.Probability.ReplicaArrayLimit
+import LeanMachineLearning.ForMathlib.Topology.Metrizable.PiCountable
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MagnetizationEntropy
 
 /-!
 # The increment of the free energy in the number of spins, in the limit

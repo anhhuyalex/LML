@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Order.MonotoneMaximizer
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathVariance
+import LeanMachineLearning.ForMathlib.Order.MonotoneMaximizer
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathVariance
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathRefinement
 
 /-!
 # A lower bound of the variational functional from two tangents

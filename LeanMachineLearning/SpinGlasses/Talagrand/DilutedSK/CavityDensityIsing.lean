@@ -7,10 +7,11 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDensity
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetization
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProbabilityDensity
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDensityApproximation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProbabilityDensity
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDensityApproximation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 
 /-!
 # Ising spins: the magnetization ratio from the cavity density, and Lemma 6.4.3

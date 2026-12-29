@@ -5,7 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Cesaro
+import LeanMachineLearning.ForMathlib.Analysis.Cesaro
+public import Mathlib.Algebra.Notation.Indicator
+public import Mathlib.Data.Set.Card
+public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 
 /-!
 # Convergence outside a set of density zero

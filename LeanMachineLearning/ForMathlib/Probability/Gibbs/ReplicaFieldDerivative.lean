@@ -5,12 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ExpectedTilted
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldPairBridge
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairAverageTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ExpectedTilted
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldPairBridge
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairAverageTilted
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldStein
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
+import Mathlib.Analysis.Calculus.Deriv.Prod
 
 /-!
 # The derivative of an expected Gibbs average along a path of fields

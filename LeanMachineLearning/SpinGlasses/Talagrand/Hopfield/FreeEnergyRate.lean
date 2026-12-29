@@ -5,14 +5,20 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootField
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteValued
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.PartitionBounds
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricConvergence
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootField
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteValued
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.PartitionBounds
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricConvergence
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricFreeEnergy
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPartition
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootEstimates
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LoadCondition
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SpinOverlap
 
 /-!
 # The free energy of the Hopfield model with error `K / N`

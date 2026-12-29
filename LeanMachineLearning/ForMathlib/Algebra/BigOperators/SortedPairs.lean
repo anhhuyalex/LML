@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Data.Sym.Sym2
+import LeanMachineLearning.ForMathlib.Data.Sym.Sym2
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Tactic.Ring
+public import Mathlib.Data.Fintype.Prod
 
 /-!
 # Signed sums of cross choices

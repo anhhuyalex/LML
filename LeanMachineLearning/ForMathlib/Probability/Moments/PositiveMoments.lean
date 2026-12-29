@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiWithDensity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiWithDensity
 public import Mathlib.MeasureTheory.Integral.Pi
 
 /-!

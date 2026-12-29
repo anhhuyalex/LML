@@ -8,6 +8,16 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingSmartPathModel
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import TauCeti.MeasureTheory.Measure.Count.Basic
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingOverlap
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathCavityBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDecoupled
+import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingPressureDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.GaussianFieldSplit
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # Endpoints of the `(s, t)`-smart path

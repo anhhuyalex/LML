@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostContraction
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostContraction
 public import TauCeti.MeasureTheory.OptimalTransport.Cost.WeakConvergence
+import Mathlib.MeasureTheory.Measure.Prokhorov
 
 /-!
 # Weak convergence implies convergence of the transport cost on a bounded space

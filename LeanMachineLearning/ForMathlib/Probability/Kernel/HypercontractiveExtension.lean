@@ -7,8 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Kernel.Invariance
+import LeanMachineLearning.ForMathlib.Probability.Kernel.LpOperator
 import Mathlib.Probability.Kernel.Composition.IntegralCompProd
-import TauCeti.Probability.Kernel.Invariance
 
 /-!
 # Norm bounds for a Markov kernel, from bounded functions to all functions
@@ -73,9 +73,8 @@ theorem Invariant.eLpNorm_integral_le_of_forall_mem_Icc (hκ : κ.Invariant μ) 
     eLpNorm (fun x ↦ ∫ y, f y ∂κ x) q μ ≤ eLpNorm f p μ := by
   by_cases hf : eLpNorm f p μ = ∞
   · simp [hf]
-  have hmem {G : Type _} [NormedAddCommGroup G] {g : α → G} (hg : eLpNorm g p μ < ∞) :
-      MemLp g p μ := (memLp_iff_eLpNorm_of_ne_zero (one_pos.trans_le hp).ne').2 hg
-  have hfp : MemLp f p μ := hmem (lt_top_iff_ne_top.2 hf)
+  have hfp : MemLp f p μ :=
+    (memLp_iff_eLpNorm_of_ne_zero (one_pos.trans_le hp).ne').2 (lt_top_iff_ne_top.2 hf)
   obtain ⟨φ, hφ, hfφ⟩ := hfp.aestronglyMeasurable.norm
   have hφp : eLpNorm φ p μ = eLpNorm f p μ := by
     rw [← eLpNorm_congr_ae hfφ, eLpNorm_norm f hfp.aestronglyMeasurable]
@@ -83,10 +82,8 @@ theorem Invariant.eLpNorm_integral_le_of_forall_mem_Icc (hκ : κ.Invariant μ) 
   have hae : ∀ᵐ x ∂μ, ∀ᵐ y ∂κ x, ‖f y‖ = φ y :=
     Measure.ae_ae_of_ae_bind κ.aemeasurable (by rwa [hκ.def])
   have hint : ∀ᵐ x ∂μ, Integrable φ (κ x) :=
-    Measure.ae_integrable_of_integrable_comp (by rwa [hκ.def])
-  have hFm : AEStronglyMeasurable (fun x ↦ ∫ y, f y ∂κ x) μ :=
-    (hmem ((hκ.eLpNorm_integral_le_eLpNorm hp).trans_lt
-      (lt_top_iff_ne_top.2 hf))).aestronglyMeasurable
+    ae_integrable_of_comp_eq hκ.def hφ1
+  have hFm := (memLp_integral_of_comp_eq hκ.def hp hfp).aestronglyMeasurable
   set g : ℕ → α → ℝ := fun n y ↦ min |φ y| n + 1 / ((n : ℝ) + 1) with hg
   have hgm (n : ℕ) : StronglyMeasurable (g n) :=
     (hφ.norm.inf stronglyMeasurable_const).add stronglyMeasurable_const

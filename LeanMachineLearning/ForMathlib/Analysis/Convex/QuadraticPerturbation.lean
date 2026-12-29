@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.TangentGap
+import LeanMachineLearning.ForMathlib.Analysis.Convex.TangentGap
 public import Mathlib.Algebra.QuadraticDiscriminant
 public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.Analysis.Convex.Strong.InnerProductSpace

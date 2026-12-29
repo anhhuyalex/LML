@@ -5,13 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostContraction
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPoissonClauses
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostContraction
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPoissonClauses
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPoissonMean
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.HypercubeExpRatio
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
-public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiProdAe
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.HypercubeExpRatio
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiProdAe
 public import Mathlib.Probability.ProductMeasure
+public import Mathlib.Probability.Distributions.Poisson.Basic
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostCompleteness
 
 /-!
 # The functional order parameter of the diluted SK model

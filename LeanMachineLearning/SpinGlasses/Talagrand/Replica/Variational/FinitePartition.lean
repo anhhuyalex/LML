@@ -5,8 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Moments.Hyperbolic
+import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Moments.Hyperbolic
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
+import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirstMoment
+import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Variational.ConstantCoupling
+import TauCeti.Algebra.Ring.Int.Units
 
 /-!
 # Finite spin sum behind the replica variational problem

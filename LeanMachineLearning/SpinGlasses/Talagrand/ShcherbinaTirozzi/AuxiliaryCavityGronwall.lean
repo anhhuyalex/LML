@@ -9,13 +9,15 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.NestedSqAdd
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallBackward
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavity
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityDerivative
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityTails
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallBackward
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavity
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityTails
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityGibbs
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 
 /-!
 # The Shcherbina--Tirozzi model: Grönwall comparison along `ν_{t,v}`

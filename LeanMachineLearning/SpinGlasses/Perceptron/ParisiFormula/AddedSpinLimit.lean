@@ -5,11 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshSpin
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshSpin
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.LinearGaussianEnergy
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.WeightedIsingSpin
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshPattern
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MagnetizationFieldFunctional
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.MeanRotationEnergy
 
 /-!
 # The limit of the free energy when a spin with a linear Gaussian energy is added

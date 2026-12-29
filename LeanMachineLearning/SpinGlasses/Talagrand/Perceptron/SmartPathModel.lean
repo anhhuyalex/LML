@@ -7,7 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedSmul
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.GibbsAverages
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.GibbsAverages
 public import Mathlib.Analysis.Calculus.Deriv.Pi
 public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.MeasureTheory.Measure.Tilted
@@ -15,6 +15,9 @@ import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import Statlib.ForMathlib.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 
 /-!
 # The perceptron smart path: the named objects

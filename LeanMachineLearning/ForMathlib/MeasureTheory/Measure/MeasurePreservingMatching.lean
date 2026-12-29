@@ -5,8 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPartition
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.CodingLemma
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPartition
+import LeanMachineLearning.ForMathlib.Probability.Kernel.CodingLemma
+public import Mathlib.MeasureTheory.Constructions.UnitInterval
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
+import Mathlib.MeasureTheory.Measure.RegularityCompacts
 
 /-!
 # Measure preserving maps that match two partitions

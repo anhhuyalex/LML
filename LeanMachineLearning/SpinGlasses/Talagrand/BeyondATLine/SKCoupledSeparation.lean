@@ -5,10 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKArbitraryCenter
+import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKArbitraryCenter
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKCoupledFreeEnergy
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivSign
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MulExpNegBound
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivSign
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MulExpNegBound
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 

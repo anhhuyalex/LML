@@ -6,8 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldOverlapPath
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathSecondVariation
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathSecondVariation
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 
 /-!
 # Paths with two values on two halves of the unit interval
@@ -80,6 +81,19 @@ theorem isStepPath_twoValues_one_half (ha : 0 ≤ a) (hab : a ≤ b) :
 theorem stepPath_twoValues_weight (x a b : ℝ) {u : ℝ} (hu : 0 ≤ u) :
     stepPath 2 (twoValues x 1) (twoValues a b) u = if x ≤ u then b else a := by
   by_cases h : x ≤ u <;> simp [stepPath_def, Finset.sum_range_succ, hu, h]
+
+/-- **The step path with one jump** from `0` to `b ≥ 0` at any point `x`. For `x ≤ 0` it is the
+constant `b`, and for `1 ≤ x` it is `0`, on `[0, 1)`. -/
+theorem exists_isStepPath_eq_ite_le (hb : 0 ≤ b) (x : ℝ) : ∃ (K : ℕ) (ξ g : ℕ → ℝ),
+    IsStepPath K ξ g ∧ ∀ u ∈ Ico (0 : ℝ) 1, stepPath K ξ g u = if x ≤ u then b else 0 := by
+  rcases le_or_gt x 0 with h0 | h0
+  · exact ⟨1, _, _, isStepPath_const hb, fun u hu => by
+      rw [ite_eq_left (h0.trans hu.1), stepPath_const _ hu.1]⟩
+  rcases le_or_gt 1 x with h1 | h1
+  · exact ⟨1, _, _, isStepPath_const le_rfl, fun u hu => by
+      rw [ite_eq_right (not_le.2 (hu.2.trans_le h1)), stepPath_const _ hu.1]⟩
+  · exact ⟨2, _, _, isStepPath_twoValues_weight ⟨h0, h1⟩ le_rfl hb, fun u hu =>
+      stepPath_twoValues_weight _ _ _ hu.1⟩
 
 /-- The path depends continuously on its two values. -/
 private theorem continuous_two_values : Continuous fun z : ℝ × ℝ => (twoValues z.1 z.2) :=

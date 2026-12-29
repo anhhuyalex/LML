@@ -6,7 +6,7 @@ Authors: Paulo Rauber
 module
 
 public import Mathlib.MeasureTheory.Measure.AbsolutelyContinuous
-public import LeanMachineLearning.ForMathlib.MeasureTheory.OuterMeasure.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.OuterMeasure.Basic
 
 /-!
 # Absolute continuity with respect to a measure charging every singleton

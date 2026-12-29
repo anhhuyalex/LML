@@ -5,11 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldOverlapPath
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldOverlapPath
 import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ConditionalMeanTail
 import LeanMachineLearning.ForMathlib.Probability.ConditionalMeanIdentification
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePath
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PartitionInvariantVariation
 
 /-!
 # Semicontinuity of the conjugate of a functional of step paths

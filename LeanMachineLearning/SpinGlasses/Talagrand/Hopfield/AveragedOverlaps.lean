@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.GaussianConvolution
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPartition
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.GaussianConvolution
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPartition
 public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Measure.Tilted
 

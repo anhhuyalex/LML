@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
 public import Mathlib.Probability.ProductMeasure
 public import Mathlib.Algebra.Order.Chebyshev
+public import Mathlib.Probability.Distributions.Poisson.Basic
 
 /-!
 # Second moment of a compound Poisson sum

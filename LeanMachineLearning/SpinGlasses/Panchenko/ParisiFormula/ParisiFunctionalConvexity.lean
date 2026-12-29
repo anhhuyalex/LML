@@ -6,8 +6,11 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctionalOfLaw
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConvexityInLaw
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StrictConvexityInLaw
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConvexityInLaw
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StrictConvexityInLaw
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MonotoneLawConvergence
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ConvexCombination
+import Mathlib.Order.Monotone.Extension
 
 /-!
 # The Parisi functional is convex in the order parameter
@@ -119,13 +122,13 @@ theorem parisiFunctionalOfLaw_le_sum (hf : LipschitzWith D f) (hconv : ConvexOn 
 end Combination
 
 /-- **The Parisi functional is strictly convex in the order parameter**, if `Cz` is strictly
-increasing on `[0, 1]` and if the terminal function `f` has bounded first and second derivatives
-with `f''(x) ≥ κ / cosh (k x)` and `κ > 0`. The strict monotonicity of `Cz` is needed: if `Cz` and
-`Cy` are constant on `[0, 1]`, then the functional is constant. -/
-theorem parisiFunctionalOfLaw_lt_of_eq_add {D D₂ κ k : ℝ} (hf : Differentiable ℝ f)
+increasing on `[0, 1]` and if the terminal function `f` has bounded first and second derivatives and
+if `f''` is bounded below by a positive number on every bounded interval. The strict monotonicity of
+`Cz` is needed: if `Cz` and `Cy` are constant on `[0, 1]`, then the functional is constant. -/
+theorem parisiFunctionalOfLaw_lt_of_eq_add {D D₂ : ℝ} (hf : Differentiable ℝ f)
     (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
-    (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂) (hκ : 0 < κ)
-    (h : ∀ x, κ * (Real.cosh (k * x))⁻¹ ≤ deriv (deriv f) x) (hzm : StrictMonoOn Cz (Icc 0 1))
+    (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂)
+    (h : ∀ R, ∃ κ > 0, ∀ x, |x| ≤ R → κ ≤ deriv (deriv f) x) (hzm : StrictMonoOn Cz (Icc 0 1))
     (hz0 : 0 ≤ Cz 0) (hCy : ContinuousOn Cy (Icc 0 1)) {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
     {μ ν ν' : Measure (Icc (0 : ℝ) 1)} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     [IsProbabilityMeasure ν'] (hμ : μ = ENNReal.ofReal a • ν + ENNReal.ofReal b • ν')
@@ -142,7 +145,7 @@ theorem parisiFunctionalOfLaw_lt_of_eq_add {D D₂ κ k : ℝ} (hf : Differentia
   have hlaw := map_comp_quantile_eq_sum hzm.monotoneOn hμ'
   rw [Fin.sum_univ_two] at hlaw
   -- the paths `Cz ∘ q` of different laws have different laws
-  have hV := monotonePathRecursion_lt_of_map_eq hf hD hf' hD₂ hκ h ha hb (hpath μ) (hpath ν)
+  have hV := monotonePathRecursion_lt_of_map_eq hf hD hf' hD₂ h ha hb (hpath μ) (hpath ν)
     (hpath ν') hlaw fun heq => hne (by
       refine (MeasurableEmbedding.subtypeVal measurableSet_Icc).map_injective ?_
       rw [← map_quantile_subtypeVal ν, ← map_quantile_subtypeVal ν']

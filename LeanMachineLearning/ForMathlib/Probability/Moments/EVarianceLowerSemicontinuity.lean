@@ -5,19 +5,26 @@ Authors: LML Contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Probability.Moments.Variance
+import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
+import TauCeti.MeasureTheory.Measure.LowerSemicontinuousLintegral
 import TauCeti.Probability.Moments.Variance
 import TauCeti.Probability.Moments.Variance.SecondMoment
+import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensity
 
 /-!
-# Extended variance under almost everywhere convergence
+# Lower semicontinuity of the extended variance
 
 The extended variance is half the integral of the squared difference of two independent copies.
-Fatou's lemma for that integral gives lower semicontinuity without assuming convergence of means.
+Fatou's lemma for that integral gives lower semicontinuity under convergence in distribution
+(`MeasureTheory.TendstoInDistribution.evariance_le_liminf`), and hence under almost everywhere
+convergence, without assuming convergence of means. A bound for all truncations of a variable is
+therefore a bound for the variable (`evariance_le_of_forall_truncation_le`).
 The same identity shows that a function `f` with `|f x - f y| ≤ K |h x - h y|` has variance at
 most `K² Var h` (`evariance_le_mul_evariance_of_abs_sub_le`).
 -/
@@ -103,33 +110,60 @@ theorem evariance_le_mul_evariance_of_abs_sub_le
             ENNReal.ofReal_coe_nnreal]
   exact (ENNReal.mul_le_mul_iff_right two_ne_zero ENNReal.ofNat_ne_top).1 h2
 
+/-- The extended variance of a random variable is that of its law. -/
+lemma evariance_map {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] {μ : Measure Ω}
+    {Y : Ω → Ω'} {f : Ω' → ℝ} (hf : AEMeasurable f (μ.map Y)) (hY : AEMeasurable Y μ) :
+    evariance f (μ.map Y) = evariance (fun ω => f (Y ω)) μ := by
+  simp only [evariance]
+  rw [lintegral_map' (by fun_prop) hY, integral_map hY hf.aestronglyMeasurable]
+
+private lemma lintegral_prod_map_sq_sub {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {Y : Ω → ℝ} (hY : AEMeasurable Y μ) :
+    ∫⁻ z, ENNReal.ofReal ((z.1 - z.2) ^ 2) ∂((μ.map Y).prod (μ.map Y)) = 2 * evariance Y μ := by
+  have := (Measure.isProbabilityMeasure_map_iff hY).2 ‹_›
+  exact (lintegral_prod_sq_sub_eq_two_mul_evariance aemeasurable_id).trans
+    (congrArg _ (evariance_map aemeasurable_id hY))
+
+/-- **The extended variance is lower semicontinuous under convergence in distribution.** The random
+variables may live on different probability spaces, their variances may be infinite, and their
+means need not converge. -/
+theorem _root_.MeasureTheory.TendstoInDistribution.evariance_le_liminf {ι Ω' : Type*}
+    {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)] [MeasurableSpace Ω'] {μ : ∀ i, Measure (Ω i)}
+    [∀ i, IsProbabilityMeasure (μ i)] {μ' : Measure Ω'} [IsProbabilityMeasure μ'] {l : Filter ι}
+    {X : ∀ i, Ω i → ℝ} {Z : Ω' → ℝ} (h : TendstoInDistribution X l Z μ μ') :
+    evariance Z μ' ≤ liminf (fun i => evariance (X i) (μ i)) l := by
+  rcases l.eq_or_neBot with rfl | _
+  · simp
+  have hf : LowerSemicontinuous fun z : ℝ × ℝ => ENNReal.ofReal ((z.1 - z.2) ^ 2) :=
+    (ENNReal.continuous_ofReal.comp (by fun_prop)).lowerSemicontinuous
+  have h1 := TauCeti.le_liminf_lintegral_of_tendsto_probabilityMeasure hf
+    ((ProbabilityMeasure.continuous_prod.tendsto _).comp (h.tendsto.prodMk_nhds h.tendsto))
+  simp only [Function.comp_apply, ProbabilityMeasure.toMeasure_prod,
+    Measure.coe_toProbabilityMeasure,
+    lintegral_prod_map_sq_sub h.aemeasurable_limit,
+    fun i => lintegral_prod_map_sq_sub (h.forall_aemeasurable i)] at h1
+  rw [    ENNReal.liminf_const_mul_of_ne_top ENNReal.ofNat_ne_top] at h1
+  exact (ENNReal.mul_le_mul_iff_right two_ne_zero ENNReal.ofNat_ne_top).1 h1
+
 /-- Extended variance is lower semicontinuous under almost everywhere convergence. -/
 theorem evariance_le_liminf_of_ae_tendsto
     {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
     {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated] {X : Ω → ℝ} {Y : ι → Ω → ℝ}
     (hm : ∀ i, AEMeasurable (Y i) μ)
     (hlim : ∀ᵐ x ∂μ, Tendsto (fun i => Y i x) l (𝓝 (X x))) :
-    evariance X μ ≤ liminf (fun i => evariance (Y i) μ) l := by
-  have hX := aemeasurable_of_tendsto_metrizable_ae l hm hlim
-  let F (i : ι) (z : Ω × Ω) := ENNReal.ofReal ((Y i z.1 - Y i z.2) ^ 2)
-  let f (z : Ω × Ω) := ENNReal.ofReal ((X z.1 - X z.2) ^ 2)
-  have hF (i : ι) : AEMeasurable (F i) (μ.prod μ) :=
-    ((hm i).comp_fst.sub (hm i).comp_snd).pow_const 2 |>.ennreal_ofReal
-  have hf : ∀ᵐ z ∂μ.prod μ, Tendsto (fun i => F i z) l (𝓝 (f z)) := by
-    have h₁ := (Measure.quasiMeasurePreserving_fst (μ := μ) (ν := μ)).ae hlim
-    have h₂ := (Measure.quasiMeasurePreserving_snd (μ := μ) (ν := μ)).ae hlim
-    filter_upwards [h₁, h₂] with z hz₁ hz₂
-    exact ENNReal.tendsto_ofReal ((hz₁.sub hz₂).pow 2)
-  have h := calc
-    (∫⁻ z, f z ∂μ.prod μ) = ∫⁻ z, liminf (fun i => F i z) l ∂μ.prod μ :=
-      lintegral_congr_ae (hf.mono fun _ hz => hz.liminf_eq.symm)
-    _ ≤ liminf (fun i => ∫⁻ z, F i z ∂μ.prod μ) l := lintegral_liminf_le' hF
-  dsimp only [F, f] at h
-  simp_rw [lintegral_prod_sq_sub_eq_two_mul_evariance hX,
-    fun i => lintegral_prod_sq_sub_eq_two_mul_evariance (hm i)] at h
-  -- Multiplication by a positive finite scalar commutes with the lower limit.
-  exact (ENNReal.mul_le_mul_iff_right (by norm_num : (2 : ℝ≥0∞) ≠ 0) (by norm_num)).mp
-    (h.trans_eq (by rw [ENNReal.liminf_const_mul_of_ne_top (by norm_num : (2 : ℝ≥0∞) ≠ ⊤)]))
+    evariance X μ ≤ liminf (fun i => evariance (Y i) μ) l :=
+  (tendstoInDistribution_of_ae_tendsto hm (aemeasurable_of_tendsto_metrizable_ae l hm hlim)
+    hlim).evariance_le_liminf
+
+/-- **Reduction to bounded variables.** A bound on the variances of all truncations of `X` is a
+bound on the variance of `X`. -/
+theorem evariance_le_of_forall_truncation_le
+    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ] {X : Ω → ℝ}
+    (hX : AEMeasurable X μ) {B : ℝ≥0∞}
+    (h : ∀ k : ℕ, evariance (fun ω => max (-k) (min k (X ω))) μ ≤ B) : evariance X μ ≤ B :=
+  (evariance_le_liminf_of_ae_tendsto (Y := fun (k : ℕ) ω => max (-k) (min k (X ω)))
+    (fun k => by fun_prop) (ae_of_all _ fun ω => tendsto_max_neg_min_natCast (X ω))).trans
+    (liminf_le_of_frequently_le' (.of_forall h))
 
 /-- **A variance bound passes to an almost everywhere limit.** If `X i → Y` almost everywhere along
 a countably generated filter and eventually `X i ∈ L²` with `Var (X i) ≤ V`, then `Y ∈ L²` and

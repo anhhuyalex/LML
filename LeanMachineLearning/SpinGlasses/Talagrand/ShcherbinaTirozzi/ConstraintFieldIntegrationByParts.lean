@@ -5,12 +5,20 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiEvalPair
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothing
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianRowIntegrationByParts
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OneRowEstimates
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OneRowEstimates
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ConstraintPotential
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convexity
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ExponentialNormMoment
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RowSplitting
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 
 /-!
 # The field of one constraint after Gaussian integration by parts
@@ -135,8 +143,7 @@ theorem abs_integral_replicas_overlap_mul_sub_le {N M : ℕ} {J : Type*} [Fintyp
   have hi₂ : Integrable (fun d : Dis[N, M] => ∫ σ : J → ℝ^N, χ d σ
       ∂(Measure.pi fun _ : J => gibbs[κ, h, u, d])) law[N, M] :=
     Integrable.of_bound hm₂.aestronglyMeasurable C (ae_of_all _ fun d =>
-      (norm_integral_le_of_norm_le_const (C := C) (ae_of_all _ fun σ => hC _ _)).trans_eq
-        (by rw [probReal_univ, mul_one]))
+      (norm_integral_le_of_ae_norm_le (C := C) (ae_of_all _ fun σ => hC _ _)))
   have hpt (d : Dis[N, M]) : |(∫ σ : J → ℝ^N, (N : ℝ)⁻¹ * ⟪σ a, σ b⟫ * χ d σ
       ∂(Measure.pi fun _ : J => gibbs[κ, h, u, d])) - c * ∫ σ : J → ℝ^N, χ d σ
         ∂(Measure.pi fun _ : J => gibbs[κ, h, u, d])| ≤ C * V d := by

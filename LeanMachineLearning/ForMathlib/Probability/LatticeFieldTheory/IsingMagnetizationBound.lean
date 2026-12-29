@@ -5,9 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingGraphInequalities
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSharpnessInequality
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingGraphInequalities
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSharpnessInequality
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingVolume
+import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.Deriv.Shift
+import Mathlib.Combinatorics.SimpleGraph.Maps
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Analysis.Calculus.ContDiff.Deriv
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
 # The magnetization lower bound of Duminil-Copin and Tassion

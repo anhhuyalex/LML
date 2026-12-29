@@ -5,8 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.ExpectedLogProductAverage
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogOneAddScaling
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.ExpectedLogProductAverage
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogOneAddScaling
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import Mathlib.Tactic.Positivity.Finset
 
 /-!
 # The expected-logarithm inequality of Lemma 6.5.5 at the end point `|b X| = 1`

@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.WeightedChebyshev
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionDerivativeIncrement
+import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.WeightedChebyshev
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionDerivativeIncrement
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathFirstVariation
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathRefinement
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathRefinement
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 
 /-!
 # The recursion of a step path and of its mean
@@ -170,18 +171,19 @@ theorem IsStepPath.stepPath_const_ae_eq (h : IsStepPath k ζ q) (c : ℝ) :
   simp [h.weight_zero, hu.1.le]
 
 /-- **The second moments of the derivative increase at most as fast as the path:** if `L` bounds the
-second derivative of every function of the recursion of `f` with weights in `[0, 1]`, then
-`Φ (p + 1) - Φ p ≤ L² (q (p + 1) - q p)`. -/
+second derivative of every function of the recursion of `f` with weights in `[0, 1]` and a total
+variance of at most `T`, then `Φ (p + 1) - Φ p ≤ L² (q (p + 1) - q p)`. -/
 theorem stepPathDerivSecondMoment_succ_sub_le (hf : Differentiable ℝ f)
     (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
     (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂)
     (hL : ∀ (r : ℕ) (ζ δ : ℕ → ℝ), (∀ p < r, ζ p ∈ Icc (0 : ℝ) 1) →
-      ∀ x, |deriv (deriv (parisiRecursion f r ζ δ)) x| ≤ L)
+      ∑ p ∈ Finset.range r, δ p ^ 2 ≤ T → ∀ x, |deriv (deriv (parisiRecursion f r ζ δ)) x| ≤ L)
     (h : IsStepPath k ζ q) (hT : q k ≤ T) {p : ℕ} (hp : p < k) :
     stepPathDerivSecondMoment f T k ζ q (p + 1) - stepPathDerivSecondMoment f T k ζ q p ≤
       L ^ 2 * (q (p + 1) - q p) := by
   refine (parisiDerivSecondMoment_succ_sub_le hf hD hf' hD₂ hL (Nat.lt_succ_of_lt hp)
-    h.weight_mem_Icc _ 0).trans_eq ?_
+    h.weight_mem_Icc ((Finset.sum_congr rfl fun p hp => Real.sq_sqrt (h.increment_nonneg hT
+      (Finset.mem_range.1 hp))).trans h.sum_increment).le 0).trans_eq ?_
   rw [Real.sq_sqrt (h.increment_nonneg hT (Nat.lt_succ_of_lt hp)),
     Function.update_of_ne (by omega), mul_comm]
 
@@ -219,14 +221,14 @@ private theorem sum_mul_sub_mul_le {x Φ : ℕ → ℝ} {c B : ℝ} (h : IsStepP
   exact sub_nonneg.1 h2
 
 /-- **The recursion of a step path and of its mean.** Let `L` bound the second derivative of every
-function of the recursion that starts from `f` and has weights in `[0, 1]`. Then the value of the
-recursion at a step path is at least its value at the constant path with the same mean, minus
-`L² / 4` times the variance of the path. -/
+function of the recursion that starts from `f` and has weights in `[0, 1]` and a total variance of
+at most `T`. Then the value of the recursion at a step path is at least its value at the constant
+path with the same mean, minus `L² / 4` times the variance of the path. -/
 theorem stepPathRecursion_integral_sub_le (hf : Differentiable ℝ f)
     (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
     (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂)
     (hL : ∀ (r : ℕ) (ζ δ : ℕ → ℝ), (∀ p < r, ζ p ∈ Icc (0 : ℝ) 1) →
-      ∀ x, |deriv (deriv (parisiRecursion f r ζ δ)) x| ≤ L)
+      ∑ p ∈ Finset.range r, δ p ^ 2 ≤ T → ∀ x, |deriv (deriv (parisiRecursion f r ζ δ)) x| ≤ L)
     (h : IsStepPath k ζ q) (hT : q k ≤ T) {c : ℝ} (hc : c = ∫ u in (0 : ℝ)..1, stepPath k ζ q u) :
     stepPathRecursion f T 1 (fun p => p) (fun p => if p = 0 then 0 else c) -
         L ^ 2 / 4 * ∫ u in (0 : ℝ)..1, (stepPath k ζ q u - c) ^ 2 ≤

@@ -5,13 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosBracket
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosBracket
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityBgNotation
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointSymmetry
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointSymmetry
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityFieldIBP
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityDerivativeBound
 
 /-!
 # The first interpolation of Theorem 5.4.3: from the smart path to the decoupled endpoint

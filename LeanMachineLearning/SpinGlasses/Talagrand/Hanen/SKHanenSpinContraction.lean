@@ -5,10 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenVanishing
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinatePair
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenVanishing
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinatePair
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # Exact spin contractions for surviving Hanen terms

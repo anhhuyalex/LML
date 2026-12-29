@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Moments.Gaussian
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.HyperbolicCauchySchwarz
+import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Moments.Gaussian
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.HyperbolicCauchySchwarz
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
+public import Mathlib.Algebra.GroupWithZero.Units.Fintype
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 /-!
 # The two-replica decomposition of `exp A(g)` (Talagrand, proof of Lemma 1.13.5)

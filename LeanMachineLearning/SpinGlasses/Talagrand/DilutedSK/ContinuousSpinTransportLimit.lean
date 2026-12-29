@@ -5,14 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinOperator
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinOperator
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSiteDensity
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMomentLimitClosed
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityTestFunctions
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.ExpLipschitzDensityCompact
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Monotone
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsSiteDensityLaw
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMomentLimitClosed
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityTestFunctions
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.ExpLipschitzDensityCompact
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Monotone
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsSiteDensityLaw
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMomentLimit
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsSiteDensity
 
 /-!
 # Theorem 6.7.13 for the continuous-spin operator

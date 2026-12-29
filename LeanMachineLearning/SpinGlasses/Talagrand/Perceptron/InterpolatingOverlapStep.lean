@@ -6,10 +6,16 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingSmartPath
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKOverlapMoments
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingSmartPath
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKOverlapMoments
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
-public import LeanMachineLearning.ForMathlib.Order.Interval.Finset.FinSwap
+import LeanMachineLearning.ForMathlib.Order.Interval.Finset.FinSwap
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingOverlap
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingSmartPathModel
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingSmartPathEndpoints
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
 
 /-!
 # The induction step for the higher overlap moments (Talagrand Eqs. (2.96)--(2.98))

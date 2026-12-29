@@ -5,12 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivBoundOfSecondDeriv
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogMeanExpIntegrable
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogMeanExpTilted
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionTerminalVariation
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightContinuity
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivBoundOfSecondDeriv
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogMeanExpIntegrable
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogMeanExpTilted
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionTerminalVariation
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightContinuity
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionFirstVariation
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightConvexity
+import Mathlib.Analysis.Convex.Deriv
 
 /-!
 # The second moments of the derivative are continuous in the weights

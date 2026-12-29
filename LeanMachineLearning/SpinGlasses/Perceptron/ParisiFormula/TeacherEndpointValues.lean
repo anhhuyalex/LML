@@ -11,6 +11,12 @@ import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropyTan
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FixedOverlapWeights
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherOverlapLimit
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherOverlapSlice
+public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFieldUpperBound
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinLowerBound
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherUpperBound
+import Mathlib.Algebra.Order.Floor.Semifield
 
 /-!
 # The variational value near the overlaps `1` and `-1`

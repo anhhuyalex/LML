@@ -5,9 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSharpnessInequality
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSharpnessInequality
 public import Mathlib.Combinatorics.SimpleGraph.Metric
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingVolume
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingGraphInequalities
 
 /-!
 # Exponential decay of Ising correlations from a finite set with small boundary flux

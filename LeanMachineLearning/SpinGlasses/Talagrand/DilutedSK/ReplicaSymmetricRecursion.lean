@@ -5,17 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEventRemovedSites
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSiteRates
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEventRemovedSites
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSiteRates
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMixtureCoupling
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PoissonCostRecursion
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Monotone
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
-public import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PoissonCostRecursion
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Monotone
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PiSubsetSum
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Ring
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MulExpMoment
 
 /-!
 # The recursion (6.97) for the cost of Theorem 6.4.1

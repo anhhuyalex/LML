@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.ExpectedMaxUniversality
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.ExpectedMaxUniversality
 import Mathlib.Analysis.Complex.ExponentialBounds
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
+public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
 # Universality of the ground state energy of the Sherrington–Kirkpatrick model

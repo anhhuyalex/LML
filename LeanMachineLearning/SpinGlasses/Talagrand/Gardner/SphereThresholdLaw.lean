@@ -11,12 +11,15 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnitBallVolumeRate
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintVolumeLimit
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalInfimumLimit
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.EmpiricalGrowth
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.EmpiricalGrowth
 public import LeanMachineLearning.ForMathlib.Probability.ExponentiallyLikely
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereFormula
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereVolume
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalInfimum
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.GrowthConvergence
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialGrowthRate
+import LeanMachineLearning.ForMathlib.Probability.RadialShell
 
 /-!
 # The Gardner formula on the sphere for thresholds of any sign

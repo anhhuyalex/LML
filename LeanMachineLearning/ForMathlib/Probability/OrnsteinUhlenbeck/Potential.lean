@@ -5,11 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.Smoothing
+import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.Smoothing
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.DominatedFDeriv
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Probability.Distributions.Gaussian.Integrable
+public import TauCeti.Probability.OrnsteinUhlenbeck.Basic
+public import TauCeti.Probability.OrnsteinUhlenbeck.Generator
 
 /-!
 # The potential of the Ornstein–Uhlenbeck semigroup

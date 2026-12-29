@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RandomMeasureTight
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RandomMeasureTight
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.KacChaos
 public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.TendstoInDistributionConst
 
 /-!
 # Empirical measures and chaos: tightness, and maps which are continuous almost everywhere

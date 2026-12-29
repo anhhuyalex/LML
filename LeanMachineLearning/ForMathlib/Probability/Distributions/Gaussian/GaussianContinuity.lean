@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedContinuousComp
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedContinuousComp
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 public import Mathlib.Probability.Distributions.Gaussian.Fernique

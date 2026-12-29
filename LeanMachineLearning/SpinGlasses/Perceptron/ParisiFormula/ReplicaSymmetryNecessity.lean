@@ -5,7 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyMassTransfer
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyMassTransfer
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathTangent
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TwoValuePath
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingOscillation
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyStrongConvexity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MassTransfer
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricFormula
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricInstability
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryCriterion
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
 
 /-!
 # The criterion for replica symmetry is necessary

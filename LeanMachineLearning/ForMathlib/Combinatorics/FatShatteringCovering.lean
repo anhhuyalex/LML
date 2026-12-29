@@ -6,11 +6,12 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Combinatorics.FatShattering
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SampleExtraction
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
+import LeanMachineLearning.ForMathlib.Probability.Moments.SampleExtraction
 public import TauCeti.InformationTheory.Hamming.VarshamovGilbert
 import LeanMachineLearning.ForMathlib.Data.Finset.MaximalPairwise
 import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # Covering numbers and the combinatorial dimension

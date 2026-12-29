@@ -6,9 +6,12 @@ Authors: Anh Nguyen
 module
 
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.NormalizedGram
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.ActivationCovariance
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentAverageFourthMoment
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianLayer
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.ActivationCovariance
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentAverageFourthMoment
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianLayer
+public import LeanMachineLearning.Optimization.Renormalization.Initialization
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import Mathlib.Topology.Separation.CompletelyRegular
 
 /-!
 # The feature kernel of a deep network concentrates at rate `width⁻²` in fourth moment

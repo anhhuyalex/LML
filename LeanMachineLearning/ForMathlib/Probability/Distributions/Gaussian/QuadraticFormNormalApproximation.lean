@@ -5,13 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.QuadraticFormMoments
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.TraceNormalApproximation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.QuadraticFormMoments
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.TraceNormalApproximation
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.LinearAlgebra.Matrix.Permutation
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
+public import Mathlib.Data.Matrix.PEquiv
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 
 /-!
 # Normal approximation of Gaussian quadratic forms

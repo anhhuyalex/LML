@@ -9,6 +9,7 @@ public import LeanMachineLearning.Online.Bandit.Regret
 public import LeanMachineLearning.SequentialLearning.Algorithms.RoundRobin
 public import LeanMachineLearning.SequentialLearning.SumRewards
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
+public import LeanMachineLearning.SequentialLearning.StationaryEnv
 
 /-! # The Explore-Then-Commit Algorithm
 

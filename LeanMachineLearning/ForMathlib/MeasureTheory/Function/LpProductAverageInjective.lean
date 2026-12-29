@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityProductAverage
-public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
 import Statlib.ForMathlib.MeasureTheory.Constructions.Pi
 
 /-!

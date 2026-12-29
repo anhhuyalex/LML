@@ -5,8 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Moments
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.OutputSymmetry
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Moments
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.OutputSymmetry
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.ScaleMixture
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianLayer
+import LeanMachineLearning.Optimization.Renormalization.Gaussian
 
 /-!
 # The covariance of the outputs of a deep linear network on a batch

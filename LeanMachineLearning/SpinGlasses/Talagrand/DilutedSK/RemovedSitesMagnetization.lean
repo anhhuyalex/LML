@@ -5,13 +5,20 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDensity
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityMeansApproximation
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.FiniteSpaceParametric
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IntegralSplitExceptional
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.BlockCountEvents
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEventRemovedSites
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDensity
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityMeansApproximation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.FiniteSpaceParametric
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IntegralSplitExceptional
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.BlockCountEvents
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEventRemovedSites
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiDiagonal
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSubtypeProd
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityGibbsAverage
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.EnergyDecomposition
 
 /-!
 # Lemma 6.4.3 for the full disorder: the magnetizations of the removed sites

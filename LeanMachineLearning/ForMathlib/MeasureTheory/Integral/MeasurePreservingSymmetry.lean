@@ -117,17 +117,6 @@ theorem integral_eq_integral_average_of_measurePreserving {Ω ι E : Type*} [Mea
     Finset.sum_const, Finset.card_univ, ← Nat.cast_smul_eq_nsmul ℝ,
     inv_smul_smul₀ (Nat.cast_ne_zero.2 Fintype.card_ne_zero)]
 
-/-- The integral of an almost everywhere strongly measurable function of two distinct
-replicas, valued in any real normed space, agrees with its integral under the product law. -/
-theorem integral_pi_pair_eq_prod_of_aestronglyMeasurable {α J E : Type*}
-    [MeasurableSpace α] [Fintype J] [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (ν : Measure α) [IsProbabilityMeasure ν] {x y : J} (hxy : x ≠ y)
-    (φ : α → α → E) (hφ : AEStronglyMeasurable (fun p : α × α => φ p.1 p.2) (ν.prod ν)) :
-    ∫ σ : J → α, φ (σ x) (σ y) ∂(Measure.pi fun _ : J => ν) =
-      ∫ p : α × α, φ p.1 p.2 ∂(ν.prod ν) := by
-  exact (TauCeti.measurePreserving_eval_pair (fun _ : J => ν)
-    hxy).integral_comp_of_aestronglyMeasurable hφ
-
 /-- **Averaging over an exchangeable family, for a random measure.** Let `ν` be a random measure on
 `X`. If for every index `i` there are a measure preserving map `S` of the randomness and a map `T`
 of `X` such that `ν (S a)` is the image of `ν a` under `T` and `Θ j (S a) (T x) = Θ i a x`, then the

@@ -5,10 +5,15 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.FiniteSupportApproximation
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.OverlapLawUniqueness
-public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.DecreasingWeights
-public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProd
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.FiniteSupportApproximation
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.OverlapLawUniqueness
+import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.DecreasingWeights
+import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProd
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.Identities
+public import Mathlib.Probability.IdentDistrib
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.RandomMeasure
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 
 /-!
 # The Ghirlanda–Guerra identities for a random measure on a countable space

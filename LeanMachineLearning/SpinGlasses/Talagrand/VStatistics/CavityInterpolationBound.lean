@@ -5,16 +5,22 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaSegment
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolationSpeed
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolationZero
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FunctionalEquation
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaSegment
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolationSpeed
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolationZero
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FunctionalEquation
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 import Statlib.ForMathlib.MeasureTheory.Measure.Prod
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianCoord
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityBgNotation
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolation
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPoint
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointDerivative
 
 /-!
 # Proposition 5.5.1: the cavity interpolation bound

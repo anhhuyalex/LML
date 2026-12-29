@@ -5,9 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternLawUniversality
+import TauCeti.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternLawUniversality
 public import Mathlib.NumberTheory.Real.Irrational
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
+public import TauCeti.Probability.Distributions.Rademacher.Basic
+import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
 
 /-!
 # Random signs and a discontinuous activation function
@@ -70,12 +73,12 @@ theorem exists_patternField_eq_int_mul (σ : Fin N → ℤˣ) {x : Fin N → ℝ
 theorem ae_forall_exists_eq_units_rademacher (M N : ℕ) :
     ∀ᵐ x ∂(Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => rademacherMeasure),
       ∀ a i, ∃ u : ℤˣ, x a i = ((u : ℤ) : ℝ) :=
-  Measure.ae_forall_pi_of_ae _ (Measure.ae_forall_pi_of_ae _
-    (P := fun y => ∃ u : ℤˣ, y = ((u : ℤ) : ℝ)) (ae_eq_one_or_eq_neg_one_rademacherMeasure.mono
-      fun x hx => by
+  Measure.ae_pi_of_ae fun _ => Measure.ae_pi_of_ae
+    (p := fun _ y => ∃ u : ℤˣ, y = ((u : ℤ) : ℝ)) fun _ =>
+    ae_eq_one_or_eq_neg_one_rademacherMeasure.mono fun x hx => by
       rcases hx with rfl | rfl
       · exact ⟨1, by simp⟩
-      · exact ⟨-1, by simp⟩))
+      · exact ⟨-1, by simp⟩
 
 /-- **The limit theorem for random signs needs a condition on the discontinuities** (OpenAI,
 Remark 8.6). For the indicator function of the rational numbers and `N` patterns with random signs,

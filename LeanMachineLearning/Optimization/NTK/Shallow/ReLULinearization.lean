@@ -8,6 +8,8 @@ module
 public import LeanMachineLearning.Optimization.NTK.Shallow.SignConcentration
 import LeanMachineLearning.Optimization.NTK.Foundations.Concentration
 import Mathlib.Algebra.Order.Chebyshev
+public import LeanMachineLearning.Optimization.NTK.Basic
+import LeanMachineLearning.Optimization.NTK.Foundations.MatrixUtil
 
 /-!
 # Linearization of a shallow ReLU network at a Gaussian initialization

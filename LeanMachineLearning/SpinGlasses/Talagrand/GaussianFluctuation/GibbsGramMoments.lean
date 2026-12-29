@@ -5,15 +5,18 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiCoordinates
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
-public import LeanMachineLearning.SpinGlasses.Basic
-public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.GibbsProjectionBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GramKernel
+import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.GibbsProjectionBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GramKernel
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.ParametrizedL2
 public import Mathlib.Algebra.Order.Chebyshev
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
 
 /-!
 # Moments of the Gram entries `T_{ℓ ℓ'}` (Talagrand, Eq. (1.201))
@@ -91,7 +94,8 @@ theorem integral_pi_doubleCentered_pow_le {m : ℕ} (μ : Measure α) [IsProbabi
       rw [zero_pow (by omega)]
       simpa using hJ0
     · simp only [x1, h, ite_false]
-      exact (integral_pi_pair_eq_integral_integral μ h (fun a b => K a b ^ (2 * k))).le
+      exact (integral_pi_two_coordinates (fun _ => μ) h (g := fun a b => K a b ^ (2 * k))
+        .of_finite).le
   have h4 : ∫ σ : Fin m → α, x4 σ ^ (2 * k) ∂(Measure.pi fun _ : Fin m => μ) ≤ J := by
     simpa [x4, integral_const, probReal_univ] using hmean
   refine (integral_mono Integrable.of_finite Integrable.of_finite hpt).trans ?_

@@ -7,13 +7,16 @@ module
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
-public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.BinomialRandomGraph
+import LeanMachineLearning.ForMathlib.Probability.Combinatorics.BinomialRandomGraph
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableConcentration
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableConcentration
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Probability.Combinatorics.BinomialRandomGraph.Defs
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 
 /-!
 # Thermodynamic integration for the Ising model on `G(V, p)`

@@ -5,7 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.IsingSpinDensity
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.IsingSpinDensity
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricCost
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousMarkLawCanonical
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PoissonCostRecursion
 
 /-!
 # Theorem 6.4.1: the replica-symmetric solution of the diluted model

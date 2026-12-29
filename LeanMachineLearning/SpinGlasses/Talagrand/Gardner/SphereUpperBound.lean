@@ -11,6 +11,8 @@ import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.RandomPatternSphere
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereFormula
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereVolume
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.DisorderNotation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 
 /-!
 # The upper bound of the Gardner formula on the sphere

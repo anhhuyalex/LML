@@ -5,12 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CountWithDensity
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensityTilted
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyBase
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CountWithDensity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensityTilted
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyBase
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpMarginal
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.SmartPathDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.SmartPathDerivative
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathAssembly
 
 /-!
 # Section 5.5, free energy: the smart-path time derivative of the interpolating system

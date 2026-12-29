@@ -5,10 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignFieldCavity
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedDisorderVariance
+import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignFieldCavity
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedDisorderVariance
 public import TauCeti.MeasureTheory.Integral.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedGibbs
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteHyperbolic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 
 /-!
 # Averages after the removal of a random row

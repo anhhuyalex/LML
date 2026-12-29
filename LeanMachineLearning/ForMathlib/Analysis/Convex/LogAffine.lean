@@ -5,7 +5,7 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.ConcaveSum
+import LeanMachineLearning.ForMathlib.Analysis.Convex.ConcaveSum
 public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 
 /-!

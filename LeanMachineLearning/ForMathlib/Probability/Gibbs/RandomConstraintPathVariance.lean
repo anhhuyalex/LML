@@ -6,10 +6,12 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianSmoothedPotential
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomConstraintPathDerivative
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomConstraintPathDerivative
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfined
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # The free energy with random constraints as a function of the variances

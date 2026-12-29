@@ -5,11 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingOscillation
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhAverage
-public import LeanMachineLearning.ForMathlib.Topology.Order.PerturbedIntermediateValue
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricFormula
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingOscillation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhAverage
+import LeanMachineLearning.ForMathlib.Topology.Order.PerturbedIntermediateValue
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricFormula
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TwoValuePath
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TanhSqSqrt
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathSecondVariation
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
 
 /-!
 # Instability of the replica-symmetric solution beyond the Almeida–Thouless line
@@ -80,21 +85,22 @@ private theorem fieldDerivSecondMoment_two_equal_values (hr : 0 ≤ r) {i : ℕ}
 
 /-- **The semigroup property for the last level.** -/
 private theorem log_integral_exp_log_integral_exp (hf : Measurable f)
-    (hO : f =O[⊤] fun x => 1 + |x|) {c : ℝ} (hc : c ≤ T) (hT : T ≤ 1) (x : ℝ) :
-    Real.log (∫ y, Real.exp (Real.log (∫ ξ, Real.exp (f (x + √(T - c) * y + √(1 - T) * ξ))
+    (hO : f =O[⊤] fun x => 1 + |x|) {c S : ℝ} (hc : c ≤ T) (hT : T ≤ S) (x : ℝ) :
+    Real.log (∫ y, Real.exp (Real.log (∫ ξ, Real.exp (f (x + √(T - c) * y + √(S - T) * ξ))
       ∂gaussianReal 0 1)) ∂gaussianReal 0 1) =
-        Real.log (∫ y, Real.exp (f (x + √(1 - c) * y)) ∂gaussianReal 0 1) := by
+        Real.log (∫ y, Real.exp (f (x + √(S - c) * y)) ∂gaussianReal 0 1) := by
   have h := logMeanExp_logMeanExp_comp_gaussianReal hf (t := 1) (x := x) (a := √(T - c))
-    (b := √(1 - T)) (c := √(1 - c)) (by
+    (b := √(S - T)) (c := √(S - c)) (by
       rw [Real.sq_sqrt (by linarith), Real.sq_sqrt (by linarith), Real.sq_sqrt (by linarith)]; ring)
     (fun h => absurd h one_ne_zero) (integrable_exp_mul_comp_gaussianReal_of_isBigO hf hO 1 x _)
   simpa only [logMeanExp_one] using h
 
-/-- **The activation can be replaced by its smoothing** for paths with values at most `T ≤ 1`. -/
+/-- **The activation can be replaced by its smoothing** for paths with values at most `T ≤ S`,
+where `S` is the total variance. -/
 theorem stepPathRecursion_eq_of_smoothing (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
-    (h : IsStepPath k ζ p) (hp : p k ≤ T) (hT : T ≤ 1) :
-    stepPathRecursion f 1 k ζ p = stepPathRecursion
-      (fun x => Real.log (∫ ξ, Real.exp (f (x + √(1 - T) * ξ)) ∂gaussianReal 0 1)) T k ζ p := by
+    (h : IsStepPath k ζ p) (hp : p k ≤ T) {S : ℝ} (hT : T ≤ S) :
+    stepPathRecursion f S k ζ p = stepPathRecursion
+      (fun x => Real.log (∫ ξ, Real.exp (f (x + √(S - T) * ξ)) ∂gaussianReal 0 1)) T k ζ p := by
   simp only [stepPathRecursion_eq_parisiRecursion _ _ h,
     log_integral_exp_log_integral_exp hf hO hp hT]
 

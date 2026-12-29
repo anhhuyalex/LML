@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiRestrictSubtype
-public import LeanMachineLearning.Optimization.Renormalization.RGFlow.DepthInduction
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiRestrictSubtype
+import LeanMachineLearning.Optimization.Renormalization.RGFlow.DepthInduction
 public import TauCeti.Probability.Distributions.Gaussian.Affine
+public import LeanMachineLearning.Optimization.Renormalization.RGFlow.FourPointVertex
+import Statlib.ForMathlib.MeasureTheory.Constructions.Pi
 
 /-!
 # Marginalization rules

@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Probability.Concentration.Poincare.LogSobolev
 public import TauCeti.Probability.Moments.SubGamma
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.Subgradient.Deriv
-public import LeanMachineLearning.ForMathlib.Probability.DimensionFreeConcentration
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Subgradient.Deriv
+import LeanMachineLearning.ForMathlib.Probability.DimensionFreeConcentration
 import TauCeti.InformationTheory.KullbackLeibler.Tilted
 import TauCeti.MeasureTheory.Integral.Entropy.RelativeEntropy
 import TauCeti.Probability.Concentration.EntropyMethod.BobkovGotze
@@ -16,6 +16,8 @@ import TauCeti.Probability.Concentration.EntropyMethod.Herbst
 import TauCeti.Probability.Concentration.Poincare.Herbst
 import TauCeti.Probability.Concentration.Poincare.Tensorization
 import LeanMachineLearning.ForMathlib.Probability.WassersteinEntropyInequality
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.Subgradient.Basic
+public import TauCeti.Probability.Concentration.EntropyMethod.T1
 
 /-!
 # Logarithmic Sobolev inequalities and the quadratic transportation inequality

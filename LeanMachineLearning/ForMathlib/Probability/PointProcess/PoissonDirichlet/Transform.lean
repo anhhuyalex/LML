@@ -5,9 +5,11 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdMapWithDensity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdMapWithDensity
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.ProcessLaw
+import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Transform
 
 /-!
 # Transformations of the Poisson–Dirichlet intensity
@@ -174,7 +176,8 @@ theorem identDistrib_poissonDirichlet_marked_transform {ι ι' Ω Ω' S : Type*}
   obtain ⟨hC, hClaw⟩ := poissonBlocks_map hB' hlaw' hG
   simp only [poissonCountingMeasure_map _ _ hG]
   refine identDistrib_map_poissonCountingMeasure hB hlaw hC hClaw (by fun_prop) ?_
-  have hs : (zetaPoissonMeasure ζ).map (fun u => u * m.toReal ^ ζ⁻¹) = m • zetaPoissonMeasure ζ := by
+  have hs : (zetaPoissonMeasure ζ).map (fun u => u * m.toReal ^ ζ⁻¹) =
+      m • zetaPoissonMeasure ζ := by
     rw [zetaPoissonMeasure_map_mul hζ hcpos, Real.rpow_inv_rpow hmpos.le hζ.ne',
       ENNReal.ofReal_toReal hfin.ne]
   rw [← hμ, zetaPoissonMeasure_prod_map_mul_normalized hζ τ hτ hfin,

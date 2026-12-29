@@ -5,7 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Initialization.DeepNNGPTheorems
+import LeanMachineLearning.Optimization.NTK.Initialization.DeepNNGPTheorems
+public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.Optimization.NTK.Initialization.ConditionalConcentration
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Concentration of Gaussian-Weighted Averages (Readout Layer)

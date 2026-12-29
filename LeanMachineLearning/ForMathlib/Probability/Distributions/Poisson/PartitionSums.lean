@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
-public import LeanMachineLearning.ForMathlib.Probability.Independence.PiGroupCoordinates
-public import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
+import LeanMachineLearning.ForMathlib.Probability.Independence.PiGroupCoordinates
+import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
 import Statlib.ForMathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.Probability.Distributions.Poisson.Basic
 
 /-!
 # Sums of independent Poisson counts over disjoint groups

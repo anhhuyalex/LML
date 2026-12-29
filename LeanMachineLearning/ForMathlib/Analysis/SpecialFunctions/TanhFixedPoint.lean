@@ -6,11 +6,12 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.Convex.Deriv
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.StrictConcaveSign
+import LeanMachineLearning.ForMathlib.Analysis.Convex.StrictConcaveSign
 public import Mathlib.Analysis.Calculus.MeanValue
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Artanh
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Artanh
 public import Mathlib.Dynamics.FixedPoints.Topology
+public import Mathlib.Analysis.SpecialFunctions.Artanh
 
 /-!
 # The residual `tanh (β t + h) - t` and its positive root

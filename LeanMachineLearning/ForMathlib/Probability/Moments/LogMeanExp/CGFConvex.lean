@@ -36,6 +36,8 @@ moments are finite.  This is Hölder's inequality `𝔼 exp ((a s + b t) X) ≤ 
   positive random variable `Z`.
 * `ProbabilityTheory.mul_integral_le_cgf`: Jensen lower bound `t * 𝔼 X ≤ cgf X μ t`, and its case
   `t = 1`, `MeasureTheory.integral_le_log_integral_exp`: `∫ A dμ ≤ log ∫ exp A dμ`.
+* `ConvexOn.le_log_integral_exp_comp_add`: `f x ≤ log 𝔼 exp f(x + X)` for a convex continuous `f` on
+  a Banach space and an integrable `X` with mean `0`.
 * `ProbabilityTheory.mul_integral_abs_le_log_two_add_max_cgf`: the bound
   `t 𝔼|X| ≤ log 2 + max (cgf X μ t) (cgf X μ (-t))` for `t ≥ 0`.
 * `ProbabilityTheory.mul_integral_max_zero_le_log_two_add_max_cgf`: the bound
@@ -241,6 +243,20 @@ theorem integral_le_log_integral_exp [IsProbabilityMeasure μ] (hA : Integrable 
     ∫ x, A x ∂μ ≤ Real.log (∫ x, Real.exp (A x) ∂μ) := by
   simpa only [ProbabilityTheory.cgf, ProbabilityTheory.mgf, one_mul] using
     ProbabilityTheory.mul_integral_le_cgf hA (t := 1) (by simpa only [one_mul] using hexp)
+
+/-- **A convex function is at most its exponential smoothing.** Let `X` be an integrable variable
+with the mean `0` in a Banach space, and let `f` be convex and continuous. If `f(x + X)` and
+`exp f(x + X)` are integrable, then `f x ≤ log 𝔼 exp f(x + X)`. -/
+theorem _root_.ConvexOn.le_log_integral_exp_comp_add [IsProbabilityMeasure μ] {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {f : E → ℝ}
+    (hf : ConvexOn ℝ Set.univ f) (hc : Continuous f) {X : α → E} (hX : Integrable X μ)
+    (h0 : ∫ ω, X ω ∂μ = 0) {x : E} (hi : Integrable (fun ω => f (x + X ω)) μ)
+    (he : Integrable (fun ω => Real.exp (f (x + X ω))) μ) :
+    f x ≤ Real.log (∫ ω, Real.exp (f (x + X ω)) ∂μ) := by
+  have h := hf.map_integral_le hc.continuousOn isClosed_univ (.of_forall fun _ => Set.mem_univ _)
+    ((integrable_const x).add hX) hi
+  have e : ∫ ω, (x + X ω) ∂μ = x := by simp [integral_add (integrable_const x) hX, h0]
+  exact (congrArg f e).symm.trans_le (h.trans (integral_le_log_integral_exp hi he))
 
 /-- **The gradient inequality for the log-partition function.** The mean of `g - f` under the
 Gibbs measure of `f` is at most `log ∫ e^g - log ∫ e^f`. -/

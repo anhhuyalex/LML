@@ -5,9 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyIntegralLowerBound
+import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyIntegralLowerBound
 import Mathlib.Algebra.Order.Floor.Extended
 import Mathlib.Order.SuccPred.IntervalSucc
+public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.PartitioningScheme
+public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
+public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
+public import Mathlib.Topology.MetricSpace.CoveringNumbers
 
 /-!
 # Iteration of covering number bounds over the scales

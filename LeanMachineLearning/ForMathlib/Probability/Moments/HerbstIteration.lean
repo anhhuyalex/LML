@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
+import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.Probability.Moments.IntegrableExpMul
@@ -13,7 +13,7 @@ public import Mathlib.Probability.Moments.Variance
 import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponential
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureLimit
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureLimit
 
 /-!
 # Exponential moments from a variance bound

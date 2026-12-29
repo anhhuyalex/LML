@@ -5,7 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKPairPerturbEstimate
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKPairPerturbEstimate
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FinPairs
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityCoshEstimate
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityFreeEnergy
 
 /-!
 # Talagrand's Proposition 1.6.8: the cavity free-energy increment

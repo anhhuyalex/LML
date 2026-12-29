@@ -5,8 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenCriticalChoices
-public import LeanMachineLearning.ForMathlib.Data.Sym.Sym2
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenCriticalChoices
+import LeanMachineLearning.ForMathlib.Data.Sym.Sym2
+public import LeanMachineLearning.Optimization.Renormalization.FinpartitionPairing
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FinPairs
+import LeanMachineLearning.ForMathlib.Data.Fintype.DisjointTransversal
+import LeanMachineLearning.Optimization.Renormalization.PairingBlocks
 
 /-!
 # Endpoint choices inside an ordered-pairing class

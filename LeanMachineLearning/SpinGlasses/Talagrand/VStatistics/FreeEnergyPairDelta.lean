@@ -5,12 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFieldMoment
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointSymmetry
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointContinuity
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedTilted
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFieldMoment
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointSymmetry
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointContinuity
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedTilted
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 import Mathlib.Algebra.Order.Chebyshev
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyBase
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyDensity
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyIncrement
 
 /-!
 # Section 5.5: the three-site perturbation of the cavity energy (5.102)

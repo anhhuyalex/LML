@@ -5,10 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityMeanSpinRate
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedMeans
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityMeanSpinRate
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedMeans
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.AveragedOverlaps
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPartition
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LoadCondition
 
 /-!
 # The equations for the mean magnetization and the mean spin overlap, with error `K / N`

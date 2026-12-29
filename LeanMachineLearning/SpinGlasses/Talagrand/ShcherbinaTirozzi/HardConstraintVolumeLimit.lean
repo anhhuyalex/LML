@@ -11,13 +11,16 @@ import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstrain
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintThresholdStability
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalInfimumLimit
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialGrowthRate
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.EmpiricalGrowth
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialGrowthRate
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.EmpiricalGrowth
 public import LeanMachineLearning.ForMathlib.Probability.ExponentiallyLikely
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalInfimum
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.GrowthConvergence
+public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
+import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 
 /-!
 # The exponential rate of the volume of the solutions of hard constraints

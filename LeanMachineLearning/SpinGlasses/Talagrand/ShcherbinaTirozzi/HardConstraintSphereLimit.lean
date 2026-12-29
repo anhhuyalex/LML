@@ -11,13 +11,15 @@ import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereSlices
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintOverlapVolumeLimit
 import Mathlib.Topology.MetricSpace.Thickening
 
-public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.UnitVectorOrthogonal
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.EmpiricalGrowth
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.UnitVectorOrthogonal
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.EmpiricalGrowth
 public import LeanMachineLearning.ForMathlib.Probability.ExponentiallyLikely
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalInfimum
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Probability.Distributions.Uniform.Ball.Basic
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.GrowthConvergence
+import LeanMachineLearning.ForMathlib.Probability.RadialShell
 
 /-!
 # The exponential rate of the solutions of hard constraints on the sphere

@@ -5,15 +5,19 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiMulVec
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiMulVec
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianChiSqTails
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiTranspose
-public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.GramInverse
-public import LeanMachineLearning.Optimization.NTK.Foundations.MatrixMeasurability
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
-public import LeanMachineLearning.Optimization.NTK.Initialization.GaussianQuadraticVariance
-public import LeanMachineLearning.Optimization.NTK.Initialization.ResidualConcentration
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianChiSqTails
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiTranspose
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.GramInverse
+import LeanMachineLearning.Optimization.NTK.Foundations.MatrixMeasurability
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import LeanMachineLearning.Optimization.NTK.Initialization.GaussianQuadraticVariance
+import LeanMachineLearning.Optimization.NTK.Initialization.ResidualConcentration
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.GramProjector
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixOps
 
 /-!
 # Gaussian random matrices: invariance, full rank and the inverse Gram diagonal

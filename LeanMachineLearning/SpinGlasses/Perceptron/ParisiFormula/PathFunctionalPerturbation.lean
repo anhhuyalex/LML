@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathFunctionalSemicontinuity
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PressureDifferentiability
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathFunctionalSemicontinuity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PressureDifferentiability
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathContinuity
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
 
 /-!
 # Perturbations of the variational problem over monotone paths
@@ -33,16 +35,24 @@ open MeasureTheory ProbabilityTheory Filter Topology Set
 
 namespace SpinGlasses
 
-/-- The integral of a continuous function of the path is continuous along monotone paths. -/
-theorem isPathContinuous_integral_comp {K : ℝ → ℝ} (hK : Continuous K) (T : ℝ) :
+/-- The integral of a function `K` of the path is continuous along monotone paths with values in
+`[0, T]`, if `K` is continuous on `[0, T]`. -/
+theorem isPathContinuous_integral_comp {K : ℝ → ℝ} {T : ℝ} (hK : ContinuousOn K (Icc 0 T)) :
     IsPathContinuous T fun p => ∫ s in (0 : ℝ)..1, K (p s) := by
   intro q p hq hp hlim
-  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn (s := Icc 0 T) hK.continuousOn
+  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn hK
   simp only [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo]
-  exact tendsto_integral_of_dominated_convergence (fun _ => C)
-    (fun n => (hK.measurable.comp_aemeasurable (hq n).aemeasurable).aestronglyMeasurable)
-    (integrable_const C) (fun n => (ae_restrict_mem measurableSet_Ioo).mono fun s hs =>
-      hC _ ((hq n).mem_Icc s hs)) (hlim.mono fun s hs => (hK.tendsto _).comp hs)
+  have hmem {p : ℝ → ℝ} (hp : IsMonotonePath T p) :
+      ∀ᵐ s ∂volume.restrict (Ioo (0 : ℝ) 1), p s ∈ Icc 0 T :=
+    (ae_restrict_mem measurableSet_Ioo).mono hp.mem_Icc
+  refine tendsto_integral_of_dominated_convergence (fun _ => C) (fun n => ?_)
+    (integrable_const C) (fun n => (hmem (hq n)).mono fun s hs => hC _ hs) ?_
+  · have hm := hK.aestronglyMeasurable (μ := (volume.restrict (Ioo (0 : ℝ) 1)).map (q n))
+      measurableSet_Icc
+    rw [Measure.restrict_eq_self_of_ae_mem (hq n).ae_map_mem_Icc] at hm
+    exact hm.comp_aemeasurable (hq n).aemeasurable
+  · filter_upwards [hlim, hmem hp, ae_all_iff.2 fun n => hmem (hq n)] with s h1 h2 h3
+    exact (hK _ h2).tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨h1, .of_forall h3⟩)
 
 namespace IsPathContinuous
 
@@ -168,7 +178,5 @@ theorem exists_isMinimizer_tendsto_sub_div [l.IsCountablyGenerated] (hV : IsPath
   constructor <;> nlinarith [mul_lt_mul_of_pos_left h3 h0, mul_lt_mul_of_pos_left h4 h0]
 
 end IsPathContinuous
-
-/-! ### Finitely many random activation functions of linear growth -/
 
 end SpinGlasses

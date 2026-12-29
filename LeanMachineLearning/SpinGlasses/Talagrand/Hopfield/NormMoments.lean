@@ -5,12 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvNormMoment
+import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvNormMoment
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GrowthCentredMoment
+import LeanMachineLearning.ForMathlib.Probability.Moments.GrowthCentredMoment
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.MaxMagnetization
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.MaxMagnetization
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.GaussianConvolution
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
 
 /-!
 # Norm moments of the smoothed Gibbs measure (Talagrand, Lemma 4.5.9)

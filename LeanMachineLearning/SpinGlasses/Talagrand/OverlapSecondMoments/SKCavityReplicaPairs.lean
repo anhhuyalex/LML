@@ -6,9 +6,10 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Data.Fintype.BigOperators
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.OffDiag
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.OffDiag
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
-public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirstMoment
+import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirstMoment
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FinPairs
 
 /-!
 # The Canonical Three-Family Replica Pairs of the Cavity Path

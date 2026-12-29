@@ -5,9 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.RpowTsum
-public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirstMoment
-public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Moments.Concentration
+import LeanMachineLearning.ForMathlib.Analysis.RpowTsum
+import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirstMoment
+import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Moments.Concentration
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Energy
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Moments.RealPowers
 
 /-!
 # An upper bound on the quenched free energy, and failure of the `q = 0` formula at large `β`
@@ -64,10 +67,8 @@ theorem log_integral_rpow_skPartition_le (hN : 0 < N) (β h : ℝ) {t : ℝ} (ht
   set P : Measure (FinPairs N → ℝ) := Measure.pi fun _ : FinPairs N => gaussianReal 0 1
   have hpt (g : FinPairs N → ℝ) :
       (∑ σ : Fin N → ℤˣ, Real.exp (skGibbsEnergy N β h g σ)) ^ t ≤
-        ∑ σ : Fin N → ℤˣ, Real.exp (t * skGibbsEnergy N β h g σ) := by
-    refine (Real.rpow_sum_le_sum_rpow Finset.univ (fun σ _ => (Real.exp_pos _).le) ht0 ht1).trans
-      (le_of_eq (Finset.sum_congr rfl fun σ _ => ?_))
-    rw [← Real.exp_mul, mul_comm]
+        ∑ σ : Fin N → ℤˣ, Real.exp (t * skGibbsEnergy N β h g σ) :=
+    Finset.univ.rpow_sum_exp_le_sum_exp_mul _ ht0 ht1
   have hrpow : (fun g : FinPairs N → ℝ =>
       (∑ σ : Fin N → ℤˣ, Real.exp (skGibbsEnergy N β h g σ)) ^ t) = fun g =>
       Real.exp (t * Real.log (∑ σ : Fin N → ℤˣ, Real.exp (skGibbsEnergy N β h g σ))) :=

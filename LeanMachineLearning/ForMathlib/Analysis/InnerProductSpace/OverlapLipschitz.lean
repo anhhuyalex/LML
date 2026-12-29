@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductPerturbation
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductPerturbation
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 /-!

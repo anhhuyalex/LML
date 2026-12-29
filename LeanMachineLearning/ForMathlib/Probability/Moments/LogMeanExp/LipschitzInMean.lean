@@ -5,10 +5,13 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SplitDifference
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableLogIntegralExp
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SplitDifference
+import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableLogIntegralExp
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # The mean free energy as a function of the energy in the mean
@@ -92,7 +95,6 @@ theorem MeasureTheory.tendsto_integral_log_integral_exp_comp_of_tendsto_integral
     (∫ a, ∫ ω, Real.log (∫ s, Real.exp (u i (g i s ω)) ∂G i a) ∂P i ∂μ i) -
       ∫ a, ∫ ω, Real.log (∫ s, Real.exp (v (g i s ω)) ∂G i a) ∂P i ∂μ i) (fun i => by
     rw [← integral_sub (hI i (hu i) (huC i)) (hI i hv hvC)]
-    refine (norm_integral_le_of_norm_le_const (ae_of_all _ fun a =>
-      abs_integral_log_integral_exp_comp_sub_le (hg i) (hκ i) (hu i) hv (huC i) hvC)).trans_eq ?_
-    rw [probReal_univ, mul_one]) hbound
+    exact norm_integral_le_of_ae_norm_le (ae_of_all _ fun a =>
+      abs_integral_log_integral_exp_comp_sub_le (hg i) (hκ i) (hu i) hv (huC i) hvC)) hbound
   simpa using hdiff.add hlim

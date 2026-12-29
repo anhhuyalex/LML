@@ -5,12 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityCloud
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsSiteDensity
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.MixtureConvergence
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.ActiveBlockMarks
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityCloud
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsSiteDensity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.MixtureConvergence
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.ActiveBlockMarks
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityLaw
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetization
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SpinIndependenceSymmetric
+import LeanMachineLearning.ForMathlib.Topology.ContinuousMap.MvPolynomialApproximation
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEvent
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SpinIndependenceTheorem
 
 /-!
 # Theorem 6.7.8 averaged over the cloud of the cavity spin

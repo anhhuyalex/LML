@@ -6,9 +6,14 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianFieldDecoupling
-public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Bounds
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaCavity
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianFieldDecoupling
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Bounds
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaCavity
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.Energy
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Geometry
+import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 
 /-!
 # The interpolation behind the contraction (Talagrand, existence part of Theorem 1.12.2)

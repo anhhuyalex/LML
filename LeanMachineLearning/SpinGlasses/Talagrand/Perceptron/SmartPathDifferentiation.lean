@@ -8,9 +8,9 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathModel
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
-public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
+import LeanMachineLearning.ForMathlib.Analysis.RatioBound
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Add

@@ -5,8 +5,9 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.NthLargestAtomRank
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.NthLargestAtomRank
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.Basic
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.NthLargestAtom
 
 /-!
 # The points of a Poisson process in decreasing order

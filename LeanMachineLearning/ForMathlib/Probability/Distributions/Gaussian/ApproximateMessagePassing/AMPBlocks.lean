@@ -5,13 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Data.Fintype.BlockIndex
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiTranspose
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.MixtureProd
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPAverages
-public import LeanMachineLearning.ForMathlib.Topology.SubseqTendsto
-public import LeanMachineLearning.ForMathlib.Probability.StrongLawMixture
+import LeanMachineLearning.ForMathlib.Data.Fintype.BlockIndex
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiTranspose
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.MixtureProd
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPAverages
+import LeanMachineLearning.ForMathlib.Topology.SubseqTendsto
+import LeanMachineLearning.ForMathlib.Probability.StrongLawMixture
 public import Mathlib.Probability.Independence.InfinitePi
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # Laws of large numbers for coordinates split into blocks

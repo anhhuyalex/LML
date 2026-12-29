@@ -5,8 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsParamagnet
+import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsParamagnet
 import Mathlib.Probability.Moments.Variance
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Combinatorics.SimpleGraph.Finite
+import TauCeti.Combinatorics.SimpleGraph.Degree
 
 /-!
 # The ferromagnetic fixed point of the Potts model

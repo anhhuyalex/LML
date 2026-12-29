@@ -5,7 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.NeuronSum
+import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.NeuronSum
+public import LeanMachineLearning.Optimization.NTK.Initialization.FullNTK
+public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.Packing
+import LeanMachineLearning.Optimization.NTK.Foundations.IIDAverage
+import LeanMachineLearning.Optimization.NTK.Foundations.MatrixUtil
+import LeanMachineLearning.Optimization.NTK.Shallow.Kernel
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.KernelStability
 
 /-!
 # Two-layer network: finite-width NTK concentration

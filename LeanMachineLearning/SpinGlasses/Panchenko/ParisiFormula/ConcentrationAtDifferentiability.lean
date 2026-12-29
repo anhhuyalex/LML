@@ -5,12 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpVariance
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CovarianceDependence
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableDerivativeInterval
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GaussianPerturbation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpVariance
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CovarianceDependence
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableDerivativeInterval
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GaussianPerturbation
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreeEnergyParameterDerivative
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.FreeEnergyComparison
 
 /-!
 # The Ghirlanda–Guerra identities without a perturbation

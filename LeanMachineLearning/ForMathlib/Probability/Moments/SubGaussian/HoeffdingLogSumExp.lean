@@ -6,9 +6,11 @@ Authors: LML contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.LogSumExp
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.LogSumExp
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.RatioExpTilt
+public import Mathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 
 /-!
 # Sub-Gaussian log-sum-exp of sums of independent bounded coordinates

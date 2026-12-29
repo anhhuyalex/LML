@@ -5,7 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Initialization.MultilayerNNGP
+import LeanMachineLearning.Optimization.NTK.Initialization.MultilayerNNGP
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import Mathlib.Probability.Distributions.Gaussian.Fernique
+import TauCeti.Data.ENNReal.Holder
 
 /-!
 # Layer-by-layer conditional Gaussian structure and covariance propagation

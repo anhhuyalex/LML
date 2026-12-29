@@ -5,7 +5,7 @@ Authors: Gaëtan Serré
 -/
 module
 
-public import LeanMachineLearning.Tactic.EqLift.Kernel.Lift
+import LeanMachineLearning.Tactic.EqLift.Kernel.Lift
 public import LeanMachineLearning.Tactic.EqLift.Tactic.Lift
 public import LeanMachineLearning.Tactic.EqLift.Tactic.Kernel.Utils
 

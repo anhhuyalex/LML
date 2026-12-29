@@ -6,15 +6,20 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.LipschitzSmooth
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.SecondDifference
-public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
-public import LeanMachineLearning.ForMathlib.Probability.UniformOn
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionMixture
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreeEnergyLimit
+import LeanMachineLearning.ForMathlib.Analysis.Convex.LipschitzSmooth
+import LeanMachineLearning.ForMathlib.Analysis.Convex.SecondDifference
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
+import LeanMachineLearning.ForMathlib.Probability.UniformOn
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionMixture
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreeEnergyLimit
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshLowerBound
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
+public import TauCeti.Analysis.Optimization.LipschitzSmooth
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathApproximation
+import Mathlib.Algebra.Order.Floor.Semifield
 
 /-!
 # The limiting pressure of the Ising perceptron is differentiable in the activation
@@ -64,12 +69,20 @@ variable {f g : ℝ → ℝ} {α : ℝ} {N M : ℕ}
 
 /-! ### The free energy as a function of the activation -/
 
+/-- The free energy of a general energy as the logarithm of a mean over the uniform law on
+`{-1, 1}^N`. -/
+theorem isingPatternFreeEnergy_eq_log_integral_uniformOn {𝒳 : Type*} (U : (Fin N → ℤˣ) → 𝒳 → ℝ)
+    (x : Fin M → 𝒳) : isingPatternFreeEnergy U x =
+      Real.log (∫ σ, Real.exp (∑ a, U σ (x a)) ∂uniformOn (univ : Set (Fin N → ℤˣ))) := by
+  rw [TauCeti.Probability.integral_uniformOn_univ, isingPatternFreeEnergy_def]
+  simp
+
 /-- The free energy is the logarithm of a mean over uniformly distributed spins. -/
 theorem perceptronFreeEnergy_eq_log_integral_uniformOn (f : ℝ → ℝ) (x : Fin M → Fin N → ℝ) :
     perceptronFreeEnergy f x = Real.log (∫ σ, Real.exp (∑ a, f patternField[N, σ, x a])
       ∂uniformOn (univ : Set (Fin N → ℤˣ))) := by
-  rw [TauCeti.Probability.integral_uniformOn_univ, perceptronFreeEnergy_def]
-  simp
+  rw [perceptronFreeEnergy_eq_isingPatternFreeEnergy,
+    isingPatternFreeEnergy_eq_log_integral_uniformOn]
 
 /-- The free energy is convex in the activation, for fixed patterns. -/
 theorem convexOn_perceptronFreeEnergy (x : Fin M → Fin N → ℝ) :
@@ -83,9 +96,8 @@ theorem convexOn_perceptronFreeEnergy (x : Fin M → Fin N → ℝ) :
 /-- The free energy is nondecreasing in the activation, for fixed patterns. -/
 theorem perceptronFreeEnergy_mono (x : Fin M → Fin N → ℝ) :
     Monotone fun f : ℝ → ℝ => perceptronFreeEnergy f x := fun f g h => by
-  simp only [perceptronFreeEnergy_eq_log_integral_uniformOn]
-  exact Real.log_le_log (integral_exp_pos .of_finite) (integral_mono .of_finite .of_finite
-    fun σ => Real.exp_le_exp.2 (Finset.sum_le_sum fun a _ => h _))
+  simp only [perceptronFreeEnergy_eq_isingPatternFreeEnergy]
+  exact isingPatternFreeEnergy_mono fun _ _ => h _
 
 /-! ### The variational value as a function of the activation -/
 
@@ -95,7 +107,7 @@ theorem convexOn_perceptronParisiValue (hα : 0 ≤ α) :
   have hM : Tendsto (fun N : ℕ => (⌊α * N⌋₊ : ℝ) / N) atTop (𝓝 α) :=
     tendsto_natFloor_mul_natCast_div hα
   have hlim := fun f (hf : f ∈ measurableLinearGrowth) =>
-    tendsto_integral_perceptronFreeEnergy hf.1 hf.2 hα hM
+    tendsto_integral_perceptronFreeEnergy hf.1 hf.2 hM
   refine ⟨Submodule.convex _, fun f hf g hg a b ha hb hab => ?_⟩
   refine le_of_tendsto_of_tendsto (hlim _ (Submodule.convex _ hf hg ha hb hab))
     (((hlim f hf).const_smul a).add ((hlim g hg).const_smul b))
@@ -191,12 +203,6 @@ theorem log_cosh_mem_measurableLinearGrowth (hg : g ∈ measurableLinearGrowth) 
   ⟨by have := hg.1; fun_prop, .trans (isBigO_top.2 ⟨1, fun x => by
     simpa using Real.abs_log_cosh_le_abs (g x)⟩) hg.2⟩
 
-/-- The mean of a function of one uniform sign. -/
-private theorem integral_uniformOn_units_int (g : ℤˣ → ℝ) :
-    ∫ u, g u ∂uniformOn (univ : Set ℤˣ) = (g 1 + g (-1)) / 2 := by
-  rw [TauCeti.Probability.integral_uniformOn_univ, sum_units_int]
-  simp [div_eq_inv_mul]
-
 /-- **The second differences of the variational value:**
 `𝒫(f + g) + 𝒫(f - g) ≤ 2 𝒫(f + log cosh g)`. -/
 theorem perceptronParisiValue_add_add_sub_le (hf : f ∈ measurableLinearGrowth)
@@ -207,12 +213,12 @@ theorem perceptronParisiValue_add_add_sub_le (hf : f ∈ measurableLinearGrowth)
     (u := fun (ε : ℤˣ) => f + ((ε : ℤ) : ℝ) • g) (F := fun x => f x + Real.log (Real.cosh (g x)))
     (fun ε => add_mem hf (Submodule.smul_mem _ _ hg))
     (add_mem hf (log_cosh_mem_measurableLinearGrowth hg)) (fun x => ?_) hα
-  · simp only [integral_uniformOn_units_int, Units.val_one, Int.cast_one, one_smul, Units.val_neg,
-      Int.cast_neg, neg_smul, ← sub_eq_add_neg] at h
+  · simp only [integral_units_uniformOn_eq, smul_eq_mul, Units.val_one, Int.cast_one, one_smul,
+      Units.val_neg, Int.cast_neg, neg_smul, ← sub_eq_add_neg] at h
     linarith
-  · simp only [integral_uniformOn_units_int, Units.val_one, Int.cast_one, one_smul, Units.val_neg,
-      Int.cast_neg, neg_smul, Pi.add_apply, Pi.neg_apply, Real.exp_add, ← mul_add, mul_div_assoc,
-      ← Real.cosh_eq]
+  · simp only [integral_units_uniformOn_eq, smul_eq_mul, Units.val_one, Int.cast_one, one_smul,
+      Units.val_neg, Int.cast_neg, neg_smul, Pi.add_apply, Pi.neg_apply, Real.exp_add, ← mul_add]
+    rw [mul_left_comm, inv_mul_eq_div, ← Real.cosh_eq]
     rw [Real.log_mul (Real.exp_pos _).ne' (Real.cosh_pos _).ne', Real.log_exp]
 
 /-- **The second differences in a bounded direction:** if the oscillation of `g` is at most `2 C`,
@@ -286,27 +292,6 @@ private theorem perceptronParisiValue_secondDifference_le (hf : f ∈ measurable
     (fun x => f x + |t|⁻¹ * Real.log (Real.cosh (t * g x))) α := h2
   linarith
 
-/-- The functions `|t|⁻¹ log cosh (t y)` are between `0` and `|y|`, and tend to `0` as `t → 0`. -/
-private theorem abs_inv_mul_log_cosh_le_and_tendsto (y : ℝ) :
-    (∀ t : ℝ, |(|t|⁻¹ * Real.log (Real.cosh (t * y)))| ≤ |y|) ∧
-      Tendsto (fun t : ℝ => |t|⁻¹ * Real.log (Real.cosh (t * y))) (𝓝 0) (𝓝 0) := by
-  constructor
-  · intro t
-    rcases eq_or_ne t 0 with rfl | ht
-    · simp
-    rw [abs_mul, abs_inv, abs_abs]
-    rw [inv_mul_le_iff₀ (abs_pos.2 ht), ← abs_mul]
-    exact Real.abs_log_cosh_le_abs _
-  · refine squeeze_zero (g := fun t => |t| * (y ^ 2 / 2)) (fun t => mul_nonneg
-      (inv_nonneg.2 (abs_nonneg t)) (Real.log_cosh_nonneg _)) (fun t => ?_)
-      ((continuous_abs.mul continuous_const).tendsto' 0 0 (by simp))
-    rcases eq_or_ne t 0 with rfl | ht
-    · simp
-    rw [inv_mul_le_iff₀ (abs_pos.2 ht), Real.log_le_iff_le_exp (Real.cosh_pos _)]
-    refine (Real.cosh_le_exp_half_sq _).trans_eq (congrArg Real.exp ?_)
-    rw [← mul_assoc, abs_mul_abs_self]
-    ring
-
 /-- The second difference in a direction of linear growth is `o(t)`. -/
 private theorem isLittleO_perceptronParisiValue_secondDifference (hf : f ∈ measurableLinearGrowth)
     (hg : g ∈ measurableLinearGrowth) (hα : 0 ≤ α) :
@@ -318,11 +303,11 @@ private theorem isLittleO_perceptronParisiValue_secondDifference (hf : f ∈ mea
     (g := fun t x => f x + |t|⁻¹ * Real.log (Real.cosh (t * g x)))
     (fun t => by have := hf.1; have := hg.1; fun_prop)
     (fun t x => by
-      have h1 := (abs_inv_mul_log_cosh_le_and_tendsto (g x)).1 t
+      have h1 := Real.abs_inv_abs_mul_log_cosh_mul_le_abs t (g x)
       have h2 := abs_add_le (f x) (|t|⁻¹ * Real.log (Real.cosh (t * g x)))
       linarith [hfC x, hgD x]) hα
     (ae_of_all _ fun x => by
-      simpa using ((abs_inv_mul_log_cosh_le_and_tendsto (g x)).2).const_add (f x))
+      simpa using (Real.tendsto_inv_abs_mul_log_cosh_mul_nhds_zero (g x)).const_add (f x))
   refine isLittleO_iff.2 fun c hc => ?_
   filter_upwards [hlim.eventually_lt_const (lt_add_of_pos_right _ (half_pos hc)),
     continuous_abs.continuousAt.eventually_le_const (by simp : |(0 : ℝ)| < 1)] with t h1 ht

@@ -5,8 +5,8 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfMomentsSeparating
-public import LeanMachineLearning.ForMathlib.Topology.Instances.ENNReal.Lemmas
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfMomentsSeparating
+import LeanMachineLearning.ForMathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Analysis.Normed.Group.FunctionSeries
 public import Mathlib.Analysis.PSeries
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity

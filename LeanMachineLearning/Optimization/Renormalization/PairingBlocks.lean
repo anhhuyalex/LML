@@ -5,8 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.PairingOrderings
-public import LeanMachineLearning.ForMathlib.Data.Fintype.DisjointTransversal
+import LeanMachineLearning.Optimization.Renormalization.PairingOrderings
+import LeanMachineLearning.ForMathlib.Data.Fintype.DisjointTransversal
+public import LeanMachineLearning.Optimization.Renormalization.FinpartitionPairing
+import Mathlib.Tactic.NormNum.Inv
+import Mathlib.Tactic.NormNum.Pow
+import Mathlib.Tactic.Positivity.Finset
 
 /-!
 # Pairings as indexed disjoint blocks

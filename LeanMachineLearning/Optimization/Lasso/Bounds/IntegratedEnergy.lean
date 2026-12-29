@@ -5,10 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Lasso.Bounds.Energy
-public import LeanMachineLearning.Optimization.Lasso.PositivePathRegularity
+import LeanMachineLearning.Optimization.Lasso.Bounds.Energy
+import LeanMachineLearning.Optimization.Lasso.PositivePathRegularity
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
+public import LeanMachineLearning.Optimization.Lasso.Bounds.PathVariation
+public import LeanMachineLearning.Optimization.Lasso.Dynamic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AbsolutelyContinuousOnInterval
+import LeanMachineLearning.Optimization.Lasso.Bounds.Delta
+import LeanMachineLearning.Optimization.Lasso.Bounds.RescaledMirrorFlow
+import LeanMachineLearning.Optimization.Lasso.MirrorFlow
 
 /-!
 # The integrated energy bound and the suboptimality of the positive trajectory

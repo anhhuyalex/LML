@@ -6,10 +6,13 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianCoord
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionVariancePathConfined
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedPair
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionVariancePathConfined
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedPair
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfined
+import Mathlib.Analysis.Calculus.ParametricIntegral
 
 /-!
 # The derivative of a quenched replica average in the variances, for confined energies

@@ -5,12 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianTraceNormalApproximation
+import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianTraceNormalApproximation
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Sym2Sum
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MonomialVariance
-import TauCeti.Algebra.Polynomial.Eval.Sign
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.LinearAlgebra.Matrix.Trace.Pow
+public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.Analysis.Normed.Module.RademacherSum.Kahane
+public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 
 /-!
 # The central limit theorem for eigenvalue statistics of Gaussian Wigner matrices
@@ -51,29 +53,41 @@ namespace ProbabilityTheory
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-open scoped Matrix.Norms.Frobenius in
-private lemma frobenius_norm_wigner_le {s : Sym2 ι → ℝ} {S : ℝ≥0} (hs : ∀ e, |s e| ≤ S)
-    (x : EuclideanSpace ℝ (Sym2 ι)) :
-    ‖Matrix.of fun i j => (√(Fintype.card ι))⁻¹ * (s s(i, j) * x s(i, j))‖ ≤
-      (S * NNReal.sqrt (2 / Fintype.card ι) : ℝ≥0) * ‖x‖ := by
+/-- The Gaussian Wigner matrix is a linear function of the Gaussian variables, and its Frobenius
+norm is at most `S √2 / √N` times their Euclidean norm. -/
+private lemma exists_linearMap_eq_wigner {s : Sym2 ι → ℝ} {S : ℝ≥0} (hs : ∀ e, |s e| ≤ S) :
+    ∃ A : (Sym2 ι → ℝ) →ₗ[ℝ] Matrix ι ι ℝ,
+      (∀ x, A x = Matrix.of fun i j => (√(Fintype.card ι))⁻¹ * (s s(i, j) * x s(i, j))) ∧
+      ∀ x, (open scoped Matrix.Norms.Frobenius in ‖A x‖) ≤
+        (S * NNReal.sqrt 2 : ℝ≥0) / √(Fintype.card ι) * √(∑ e, x e ^ 2) := by
+  refine ⟨{
+    toFun := fun x => Matrix.of fun i j => (√(Fintype.card ι))⁻¹ * (s s(i, j) * x s(i, j))
+    map_add' := fun x y => by
+      ext i j
+      simp only [Matrix.of_apply, Matrix.add_apply, Pi.add_apply]
+      ring
+    map_smul' := fun r x => by
+      ext i j
+      simp only [Matrix.of_apply, Matrix.smul_apply, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
+      ring }, fun x => rfl, fun x => ?_⟩
   refine le_of_sq_le_sq ?_ (by positivity)
-  rw [Matrix.frobenius_norm_sq_eq_sum_norm_sq, mul_pow, EuclideanSpace.norm_sq_eq]
-  simp only [Matrix.of_apply, Real.norm_eq_abs, sq_abs]
+  rw [Matrix.frobenius_norm_sq_eq_sum_norm_sq, mul_pow, Real.sq_sqrt (sum_nonneg fun _ _ =>
+    sq_nonneg _)]
+  simp only [LinearMap.coe_mk, AddHom.coe_mk, Matrix.of_apply, Real.norm_eq_abs, sq_abs]
   refine (Sym2.sum_sum_mk_le_two_mul_sum
     (f := fun e => ((√(Fintype.card ι))⁻¹ * (s e * x e)) ^ 2) fun e => sq_nonneg _).trans ?_
   have h (e : Sym2 ι) : (s e * x e) ^ 2 ≤ S ^ 2 * x e ^ 2 := by
     rw [mul_pow, ← sq_abs (s e)]
     gcongr
     exact hs e
-  simp only [mul_pow, inv_pow, Real.sq_sqrt (Nat.cast_nonneg _), ← mul_sum, NNReal.coe_mul,
-    Real.coe_sqrt, NNReal.coe_div, NNReal.coe_ofNat, NNReal.coe_natCast,
-    Real.sq_sqrt (div_nonneg zero_le_two (Nat.cast_nonneg (Fintype.card ι)))]
-  calc _ ≤ 2 * ((Fintype.card ι : ℝ)⁻¹ * ∑ e, (S : ℝ) ^ 2 * x e ^ 2) := by
-        refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (sum_le_sum fun e _ => ?_)
-          (by positivity)) zero_le_two
-        simpa only [mul_pow] using h e
+  calc 2 * ∑ e, ((√(Fintype.card ι))⁻¹ * (s e * x e)) ^ 2
+      ≤ 2 * ∑ e, ((√(Fintype.card ι))⁻¹) ^ 2 * ((S : ℝ) ^ 2 * x e ^ 2) := by
+        simp only [mul_pow _ (s _ * x _)]
+        gcongr with e
+        exact h e
     _ = _ := by
-        rw [← mul_sum]
+        simp only [← mul_sum, NNReal.coe_mul, Real.coe_sqrt, NNReal.coe_ofNat, div_pow, mul_pow,
+          Real.sq_sqrt zero_le_two, inv_pow]
         ring
 
 /-- **Normal approximation of linear statistics of Gaussian Wigner matrices.** Let `X` be the
@@ -94,46 +108,14 @@ theorem wassersteinEDist_map_standardize_trace_aeval_wigner_le [Nonempty ι] {s 
         (derivative (derivative q)).eval (kahaneConst 1 (4 * q.natDegree) * (36 * √2 * S)) *
         (derivative q).eval (kahaneConst 1 (4 * q.natDegree) * (36 * √2 * S)) *
           (Fintype.card ι * Var[Z; P])⁻¹) := by
+  obtain ⟨A, hA, hS⟩ := exists_linearMap_eq_wigner hs
+  have h := wassersteinEDist_map_standardize_re_trace_aeval_pi_le hS hpq
+  simp only [hA, RCLike.re_to_real] at h
   intro Z P hv
-  let A : EuclideanSpace ℝ (Sym2 ι) →ₗ[ℝ] Matrix ι ι ℝ :=
-    { toFun := fun x => Matrix.of fun i j => (√(Fintype.card ι))⁻¹ * (s s(i, j) * x s(i, j))
-      map_add' := fun x y => by
-        ext i j
-        simp only [Matrix.of_apply, Matrix.add_apply, PiLp.add_apply]
-        ring
-      map_smul' := fun r x => by
-        ext i j
-        simp only [Matrix.of_apply, Matrix.smul_apply, PiLp.smul_apply, smul_eq_mul,
-          RingHom.id_apply]
-        ring }
-  let Z' := fun x => RCLike.re (aeval (A x) p).trace
-  have hP : P.map (WithLp.toLp 2) = stdGaussian (EuclideanSpace ℝ (Sym2 ι)) := map_pi_eq_stdGaussian
-  have hm : Measurable (WithLp.toLp 2 : (Sym2 ι → ℝ) → EuclideanSpace ℝ (Sym2 ι)) := by fun_prop
-  have hZ' : Continuous Z' := by
-    have hA : Continuous A := A.continuous_of_finiteDimensional
-    exact (p.continuous_aeval.comp hA).matrix_trace
-  have hV : Var[Z'; stdGaussian (EuclideanSpace ℝ (Sym2 ι))] = Var[Z; P] := by
-    rw [← hP, variance_map hZ'.aemeasurable hm.aemeasurable]
-    rfl
-  have hE : ∫ x, Z' x ∂stdGaussian (EuclideanSpace ℝ (Sym2 ι)) = ∫ x, Z x ∂P := by
-    rw [← hP, integral_map hm.aemeasurable hZ'.aestronglyMeasurable]
-    rfl
-  have h := wassersteinEDist_map_standardize_re_trace_aeval_le (A := A)
-    (frobenius_norm_wigner_le hs) hpq (hV.trans_ne hv)
-  change wassersteinEDist 1 ((stdGaussian (EuclideanSpace ℝ (Sym2 ι))).map fun x =>
-    (√Var[Z'; _])⁻¹ * (Z' x - ∫ y, Z' y ∂_)) _ ≤ ENNReal.ofReal (_ * (Var[Z'; _])⁻¹ * _ * _) at h
-  rw [hV, hE, ← hP, Measure.map_map (by fun_prop) hm] at h
-  refine h.trans_eq (congrArg _ ?_)
-  have hN : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
-  have hK : ((S * NNReal.sqrt (2 / Fintype.card ι) : ℝ≥0) : ℝ) = S * √2 / √(Fintype.card ι) := by
-    simp [mul_div_assoc]
-  have hL : 36 * (S * √2 / √(Fintype.card ι)) * √(Fintype.card ι) = 36 * √2 * S := by
-    field_simp
-  have h3 : √(Fintype.card ι : ℝ) ^ 3 = Fintype.card ι * √(Fintype.card ι) := by
-    rw [pow_succ, Real.sq_sqrt hN.le]
+  refine (h hv).trans_eq (congrArg _ ?_)
   have h4 : (√2 : ℝ) ^ 3 = 2 * √2 := by rw [pow_succ, Real.sq_sqrt zero_le_two]
-  simp only [hK, hL, div_pow, mul_pow, h3, h4]
-  field_simp
+  have hL : 36 * ((S : ℝ) * √2) = 36 * √2 * S := by ring
+  simp only [NNReal.coe_mul, Real.coe_sqrt, NNReal.coe_ofNat, hL, mul_pow, h4]
   ring
 
 private lemma prod_comp_eq_prod_pow {κ : Type*} [Fintype κ] (x : Sym2 ι → ℝ) (g : κ → Sym2 ι) :
@@ -234,36 +216,23 @@ theorem exists_wassersteinEDist_trace_aeval_wigner_le {p : ℝ[X]} (hp : ∀ k, 
       let P := Measure.pi fun _ : Sym2 ι => gaussianReal 0 1
       wassersteinEDist 1 (P.map fun x => (√Var[Z; P])⁻¹ * (Z x - ∫ y, Z y ∂P))
         (gaussianReal 0 1) ≤ C / Fintype.card ι := by
-  set v := p.coeff p.natDegree ^ 2 * c ^ (2 * p.natDegree)
-  have hv : 0 < v := by
+  lift c to ℝ≥0 using hc.le
+  have hv : p.coeff p.natDegree ^ 2 * (c : ℝ) ^ (2 * p.natDegree) ≠ 0 := by
     have : p.coeff p.natDegree ≠ 0 := leadingCoeff_ne_zero.2 fun h => hd (by simp [h])
     positivity
-  set B := 6 * √2 / √(2 * Real.pi) * S ^ 3 *
-    (derivative (derivative p)).eval (kahaneConst 1 (4 * p.natDegree) * (36 * √2 * S)) *
-      (derivative p).eval (kahaneConst 1 (4 * p.natDegree) * (36 * √2 * S))
-  have hp1 (k : ℕ) : 0 ≤ (derivative p).coeff k := by
-    rw [coeff_derivative]
-    exact mul_nonneg (hp _) (by positivity)
-  have hp2 (k : ℕ) : 0 ≤ (derivative (derivative p)).coeff k := by
-    rw [coeff_derivative]
-    exact mul_nonneg (hp1 _) (by positivity)
-  have hB : 0 ≤ B := mul_nonneg (mul_nonneg (by positivity)
-    (eval_nonneg_of_coeff_nonneg hp2 (by positivity)))
-    (eval_nonneg_of_coeff_nonneg hp1 (by positivity))
-  refine ⟨(B / v).toNNReal, ?_⟩
-  intro ι _ _ _ s hs Z P
-  have hV : v ≤ Var[Z; P] :=
-    coeff_sq_mul_pow_le_variance_trace_aeval_wigner hc.le (fun e => (hs e).1) hp hd
-  have hN : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
-  refine (wassersteinEDist_map_standardize_trace_aeval_wigner_le (S := S)
-    (fun e => (abs_of_nonneg (hc.le.trans (hs e).1)).trans_le (hs e).2)
-    (fun k => (Real.norm_of_nonneg (hp k)).le) (hv.trans_le hV).ne').trans ?_
-  calc _ ≤ ENNReal.ofReal (B / v / Fintype.card ι) := by
-        refine ENNReal.ofReal_le_ofReal ?_
-        rw [div_div, mul_comm v, div_eq_mul_inv]
-        exact mul_le_mul_of_nonneg_left (by gcongr) hB
-    _ = _ := by
-        rw [ENNReal.ofReal_div_of_pos hN, ENNReal.ofReal_natCast]
-        rfl
+  lift p.coeff p.natDegree ^ 2 * (c : ℝ) ^ (2 * p.natDegree) to ℝ≥0 using by positivity
+    with v hv'
+  obtain ⟨C, hC⟩ :=
+    exists_wassersteinEDist_map_standardize_re_trace_aeval_pi_le ℝ p (S * NNReal.sqrt 2)
+  refine ⟨C / v, ?_⟩
+  intro ι _ _ _ s hs
+  obtain ⟨A, hA, hS⟩ := exists_linearMap_eq_wigner (S := S)
+    fun e => (abs_of_nonneg (hc.le.trans (hs e).1)).trans_le (hs e).2
+  have hv0 : v ≠ 0 := NNReal.coe_ne_zero.1 hv
+  have h := hC ι _ A v hS hv0
+  simp only [hA, RCLike.re_to_real] at h
+  refine (h (hv'.trans_le
+    (coeff_sq_mul_pow_le_variance_trace_aeval_wigner hc.le (fun e => (hs e).1) hp hd))).trans_eq ?_
+  rw [ENNReal.coe_div hv0]
 
 end ProbabilityTheory

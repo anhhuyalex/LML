@@ -5,9 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshPatternImageOverlap
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RestoredCovariance
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshPatternImageOverlap
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RestoredCovariance
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternIntegrationByParts
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.ConvergenceInDistributionUniform
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.Probability.ReplicaArrayLimit
 
 /-!
 # The restored covariances when the covariance of the fields is a function of the overlap

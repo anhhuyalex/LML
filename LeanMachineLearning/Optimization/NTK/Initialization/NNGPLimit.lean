@@ -5,8 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.CharFunMapProd
-public import LeanMachineLearning.Optimization.NTK.Initialization.ConditionalNormality
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.CharFunMapProd
+import LeanMachineLearning.Optimization.NTK.Initialization.ConditionalNormality
+public import LeanMachineLearning.Optimization.NTK.Initialization.Setup
+public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.Probability.SlutskyTightness
+import LeanMachineLearning.ForMathlib.Probability.StrongLawMixture
+import LeanMachineLearning.Optimization.NTK.Foundations.IIDAverage
+import LeanMachineLearning.Optimization.NTK.Shallow.Kernel
 
 /-!
 # Theorems 2 and 3: kernel convergence and the NNGP limit

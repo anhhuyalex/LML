@@ -11,6 +11,10 @@ import LeanMachineLearning.ForMathlib.Data.Finset.MaximalPairwise
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.MeanInequalitiesPow
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
+import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringCovering
+import Mathlib.Probability.Moments.Variance
+import TauCeti.Probability.Process.EmpiricalMeasure
 
 /-!
 # The iteration method for covering numbers

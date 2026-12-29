@@ -5,12 +5,13 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Normed.Algebra.ExpSylvester
-public import LeanMachineLearning.ForMathlib.Analysis.Normed.Algebra.MatrixPiCLM
-public import LeanMachineLearning.ForMathlib.Analysis.ODE.AdditiveForcing
-public import LeanMachineLearning.ForMathlib.Probability.BrownianMotion.VectorWienerIntegral
+import LeanMachineLearning.ForMathlib.Analysis.Normed.Algebra.ExpSylvester
+import LeanMachineLearning.ForMathlib.Analysis.Normed.Algebra.MatrixPiCLM
+import LeanMachineLearning.ForMathlib.Analysis.ODE.AdditiveForcing
+import LeanMachineLearning.ForMathlib.Probability.BrownianMotion.VectorWienerIntegral
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import TauCeti.Probability.BrownianMotion.Integral.ByParts
+public import TauCeti.Probability.BrownianMotion.Vector.Basic
 
 /-!
 # Covariance of a linear Langevin process

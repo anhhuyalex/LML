@@ -6,9 +6,10 @@ Authors: LML Contributors
 module
 
 public import Mathlib.MeasureTheory.SpecificCodomains.WithLp
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.MulTranspose
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.MulTranspose
+import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import LeanMachineLearning.Optimization.LinearRegression.HMRT
+import LeanMachineLearning.ForMathlib.Probability.Moments.Covariance
 
 /-!
 # Non-asymptotic foundations for double descent

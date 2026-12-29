@@ -5,9 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.PointwiseLipschitz
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.ConcaveTilt
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.PointwiseLipschitz
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.ConcaveTilt
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Moments.Variance
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Strong
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.PoincareApproximation
 
 /-!
 # Variance of quadratic observables under a strongly log-concave measure

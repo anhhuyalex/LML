@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SymmetricSublinear
+import LeanMachineLearning.ForMathlib.Probability.Moments.SymmetricSublinear
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SublinearJensen
 import Mathlib.MeasureTheory.Function.L2Space
+public import TauCeti.Statistics.Learning.Risk.Basic
 
 /-!
 # From random signs to symmetric variables by truncation

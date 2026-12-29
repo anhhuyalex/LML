@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
+import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
 public import Mathlib.Data.Sym.Sym2.Finsupp
 public import Mathlib.Probability.Process.FiniteDimensionalLaws
 public import TauCeti.Algebra.GroupAction.FiniteSupportPerm

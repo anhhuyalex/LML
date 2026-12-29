@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.Cumulant
+import LeanMachineLearning.Optimization.Renormalization.Cumulant
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import LeanMachineLearning.Optimization.Renormalization.Basic
+public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 
 /-!
 # Coordinate monomials and moment expansions

@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Basic
 public import Mathlib.Probability.Kernel.Basic
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Thinning
 
 /-!
 # Transformations of Poisson counting measures

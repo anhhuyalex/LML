@@ -6,11 +6,13 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Map
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MatrixPosSemidef
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MatrixPosSemidef
 public import TauCeti.MeasureTheory.Integral.PosSemidef
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Bounds
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Geometry
 
 /-!
 # Invariance of the cone for the fixed-point map

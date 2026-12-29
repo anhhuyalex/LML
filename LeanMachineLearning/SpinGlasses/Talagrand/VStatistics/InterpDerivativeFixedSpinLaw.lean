@@ -5,9 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpKernelExtendedSystem
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpOverlapPairTerm
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpKernelExtendedSystem
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpOverlapPairTerm
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityBgNotation
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointDerivative
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpTimeDerivative
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairAverageTilted
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDisorderDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceCavity
 
 /-!
 # The derivative of the interpolating average at a fixed external spin law

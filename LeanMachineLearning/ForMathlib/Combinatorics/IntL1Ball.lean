@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Combinatorics.IntegerVectorCount
+import LeanMachineLearning.ForMathlib.Combinatorics.IntegerVectorCount
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!

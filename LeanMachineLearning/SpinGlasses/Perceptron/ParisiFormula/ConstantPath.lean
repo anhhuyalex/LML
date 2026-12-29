@@ -35,14 +35,7 @@ scoped macro (priority := low) "κ[" c:term "]" : term =>
 theorem oneJumpSecondMoment_self (f : ℝ → ℝ) (T c : ℝ) : oneJumpSecondMoment f T c c =
     ∫ z, deriv (fun x => Real.log (∫ y, Real.exp (f (x + √(T - c) * y)) ∂gaussianReal 0 1))
       (√c * z) ^ 2 ∂gaussianReal 0 1 := by
-  have e : parisiRecursion f 1 (fun p => if 2 + p < 1 then (0 : ℝ) else 1) (fun p =>
-      √(if 2 + p = 0 then c else if 2 + p = 1 then c - c else T - c)) =
-        parisiRecursion f 1 (fun _ => 1) fun _ => √(T - c) :=
-    parisiRecursion_congr f (fun q _ => by simp) fun q _ => by
-      simp [show ¬2 + q = 1 by omega]
-  rw [oneJumpSecondMoment_of_le _ _ le_rfl, parisiDerivSecondMoment_def, e,
-    parisiRecursion_one_weight_one]
-  simp [parisiRecursionMean_succ, parisiRecursionMean_zero]
+  simp [oneJumpSecondMoment_eq_integral_tilted _ _ le_rfl]
 
 /-- **The second moment of the derivative at a constant path** `c` is the value of the curve
 `oneJumpSecondMoment` at the time `c`. -/

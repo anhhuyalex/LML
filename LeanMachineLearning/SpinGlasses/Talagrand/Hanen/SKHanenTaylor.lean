@@ -5,11 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
-public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenIterBound
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPathVanishing
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TaylorCoefficient
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenIterBound
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPathVanishing
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.TaylorCoefficient
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenIteratedDeriv
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPathCalculus
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.HigherOrderCavity.SKCavityHigherOrder
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 
 /-!
 # Taylor bound for spin-difference observables (Talagrand, Corollaries 1.11.6, 1.11.7)

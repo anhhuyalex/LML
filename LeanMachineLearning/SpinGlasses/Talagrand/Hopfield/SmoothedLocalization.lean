@@ -5,9 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ExternalFieldSelection
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.OffAxisMass
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ExternalFieldSelection
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.OffAxisMass
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.OrthogonalScaling
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.GaussianConvolution
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialRate
+import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionSetBound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussianTail
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
 
 /-!
 # The smoothed Gibbs measure near the selected state (Talagrand (4.125))

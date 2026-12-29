@@ -6,10 +6,13 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SiteExchangeability
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SpinIndependenceTheorem
-public import LeanMachineLearning.ForMathlib.Combinatorics.InjectiveTupleAverage
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SpinIndependenceTheorem
+import LeanMachineLearning.ForMathlib.Combinatorics.InjectiveTupleAverage
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMeasureIntegral
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMeasureIntegral
+import LeanMachineLearning.ForMathlib.Topology.ContinuousMap.MvPolynomialApproximation
+import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Theorem 6.7.8 for fixed distinct sites, under the symmetry among the sites

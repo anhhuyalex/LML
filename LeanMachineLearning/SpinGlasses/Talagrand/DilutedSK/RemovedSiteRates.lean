@@ -5,12 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Data.Nat.ChooseDifference
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MulExpMoment
+import LeanMachineLearning.ForMathlib.Data.Nat.ChooseDifference
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MulExpMoment
 public import Mathlib.Data.Nat.Choose.Cast
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Positivity
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # The rates of the cavity method with `k` removed sites

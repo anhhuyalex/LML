@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MomentHolder
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import Mathlib.Tactic.Positivity.Finset
+import TauCeti.Data.ENNReal.Holder
 
 /-!
 # The third mixed moment of sums of independent centred variables

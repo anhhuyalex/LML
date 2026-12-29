@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraintCapacity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraintCapacity
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HalfSpaceCapacityCriterion
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HalfSpaceLogCdfCertificate
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HalfSpaceLogCoshCertificate
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 
 /-!
 # A certified capacity bound for the half-space with margin `0`
@@ -61,16 +63,19 @@ theorem exists_halfSpace_zero_value_neg :
   rw [hc] <;> norm_num
 
 /-- **A certified capacity bound for general patterns.** The entries of the patterns are independent
-with mean `0`, variance `1` and a finite third moment, for example random signs. For `M ≥ 0.8331 N`
-patterns, the probability that some point `σ` of the cube satisfies `σ · x_b ≥ 0` for all patterns
-is at most `A exp (-N / A)`, with a constant `A` that does not depend on `N` and `M`. -/
-theorem exists_forall_measureReal_exists_patternField_nonneg_le_of_moments {μ : Measure ℝ}
-    [IsProbabilityMeasure μ] (h3 : Integrable (fun x => |x| ^ 3) μ) (h1 : ∫ x, x ∂μ = 0)
-    (h2 : ∫ x, x ^ 2 ∂μ = 1) :
+with mean `0`, variance `1` and third absolute moments at most `m`, for example random signs. For `M
+≥ 0.8331 N` patterns, the probability that some point `σ` of the cube satisfies `σ · x_b ≥ 0` for
+all patterns is at most `A exp (-N / A)`, with a constant `A` that does not depend on `N` and `M`.
+-/
+theorem exists_forall_measureReal_exists_patternField_nonneg_le_of_moments {m : ℝ}
+    {μ : ∀ N : ℕ, ℕ → Fin N → Measure ℝ} [∀ N a i, IsProbabilityMeasure (μ N a i)]
+    (h3 : ∀ N a i, Integrable (fun x => |x| ^ 3) (μ N a i))
+    (hm : ∀ N a i, ∫ x, |x| ^ 3 ∂μ N a i ≤ m)
+    (h1 : ∀ N a i, ∫ x, x ∂μ N a i = 0) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂μ N a i = 1) :
     ∃ A > 0, ∀ N M : ℕ, 0.8331 * (N : ℝ) ≤ M →
-      (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => μ).real
+      (Measure.pi fun b : Fin M => Measure.pi (μ N b)).real
         {x | ∃ σ : Fin N → ℤˣ, ∀ b, 0 ≤ patternField[N, σ, x b]} ≤ A * Real.exp (-(N / A)) :=
-  exists_forall_measureReal_exists_le_patternField_le_of_moments h3 h1 h2 (by norm_num)
+  exists_forall_measureReal_exists_le_patternField_le_of_moments h3 hm h1 h2
     exists_halfSpace_zero_value_neg
 
 /-- **A certified capacity bound.** For `M ≥ 0.8331 N` independent Gaussian patterns, the
@@ -80,7 +85,8 @@ theorem exists_forall_measureReal_exists_patternField_nonneg_le :
     ∃ A > 0, ∀ N M : ℕ, 0.8331 * (N : ℝ) ≤ M → patternLaw[M, N].real
       {x | ∃ σ : Fin N → ℤˣ, ∀ b, 0 ≤ patternField[N, σ, x b]} ≤ A * Real.exp (-(N / A)) :=
   exists_forall_measureReal_exists_patternField_nonneg_le_of_moments
-    ((memLp_id_gaussianReal 3).integrable_norm_pow three_ne_zero) integral_id_gaussianReal
-    integral_sq_gaussianReal_zero_one
+    (μ := fun _ _ _ => gaussianReal 0 1)
+    (fun _ _ _ => (memLp_id_gaussianReal 3).integrable_norm_pow three_ne_zero) (fun _ _ _ => le_rfl)
+    (fun _ _ _ => integral_id_gaussianReal) fun _ _ _ => integral_sq_gaussianReal_zero_one
 
 end SpinGlasses

@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiCoordinates
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ReplicaIntegrateOut
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductCentering
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ReplicaIntegrateOut
+import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductCentering
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Function.Holder
@@ -198,7 +199,7 @@ theorem integral_pi_overlap_eq_mean_sq_inner (μ : Measure α) [IsProbabilityMea
       simpa only [one_mul, Real.norm_eq_abs] using abs_real_inner_le_norm x y⟩ hv
   calc
     _ = ∫ p : α × α, c * inner ℝ (v p.1) (v p.2) ∂(μ.prod μ) :=
-      integral_pi_pair_eq_prod_of_aestronglyMeasurable μ hxy
+      integral_pi_pair_eq_prod (fun _ => μ) hxy
         (fun a b => c * inner ℝ (v a) (v b)) (hi.const_mul c).aestronglyMeasurable
     _ = c * inner ℝ b b := by
       rw [integral_const_mul, ← hb]

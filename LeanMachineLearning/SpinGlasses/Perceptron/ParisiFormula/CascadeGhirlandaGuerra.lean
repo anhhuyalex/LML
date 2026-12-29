@@ -5,10 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.MonomialBound
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeJointDeviation
+import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.MonomialBound
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeJointDeviation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.Identities
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeComparisonFunctional
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.RandomMeasure
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EnrichedGhirlandaGuerra
 
 /-!
 # The Ghirlanda–Guerra identities for the model with truncated cascade weights

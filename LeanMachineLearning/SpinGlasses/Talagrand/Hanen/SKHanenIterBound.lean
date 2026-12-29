@@ -5,13 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenIterStructure
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPathCalculus
-public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.HigherOrderCavity.SKCavityHigherOrder
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenIterStructure
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPathCalculus
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.HigherOrderCavity.SKCavityHigherOrder
 public import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenIteratedDeriv
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDomination
 
 /-!
 # Lemma 1.11.3: size of the iterated cavity derivatives (Talagrand, Eq. (1.334))

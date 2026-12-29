@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.NearlyAdditive
+import LeanMachineLearning.ForMathlib.Analysis.NearlyAdditive
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
 public import TauCeti.Probability.LatticeFieldTheory.GibbsMeasure
 import Mathlib.Analysis.Normed.Group.Tannery
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Existence of the pressure of a lattice field with bounded spins
@@ -67,15 +68,10 @@ private lemma abs_hamiltonian_sub_le (J J' : Sym2 V → ℝ) {φ : V → ℝ} (h
 
 variable [IsFiniteMeasure ρ]
 
-omit [DecidableEq V] in
-private lemma ae_forall_abs_le (hρ : ∀ᵐ x ∂ρ, |x| ≤ R) :
-    ∀ᵐ φ ∂Measure.pi fun _ : V ↦ ρ, ∀ x, |φ x| ≤ R :=
-  ae_all_iff.2 fun x ↦ (Measure.quasiMeasurePreserving_eval (fun _ : V ↦ ρ) x).ae hρ
-
 private lemma integrable_exp_neg_hamiltonian (J : Sym2 V → ℝ) (hρ : ∀ᵐ x ∂ρ, |x| ≤ R) :
     Integrable (fun φ ↦ Real.exp (-hamiltonian J φ)) (Measure.pi fun _ : V ↦ ρ) := by
   refine .of_bound (by fun_prop) (Real.exp (R ^ 2 / 2 * ∑ x, ∑ y, |J s(x, y)|)) ?_
-  filter_upwards [ae_forall_abs_le hρ] with φ hφ
+  filter_upwards [Measure.ae_pi_of_ae fun _ ↦ hρ] with φ hφ
   have h := abs_hamiltonian_sub_le J 0 hφ
   simp only [hamiltonian_zero_left, sub_zero, Pi.zero_apply] at h
   rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_le_exp]
@@ -98,7 +94,7 @@ theorem abs_log_partitionFunction_sub_le (J J' : Sym2 V → ℝ) (hρ : ∀ᵐ x
   rw [toReal_partitionFunction, toReal_partitionFunction]
   refine abs_log_integral_exp_sub_le (integrable_exp_neg_hamiltonian J hρ)
     (integrable_exp_neg_hamiltonian J' hρ) ?_
-  filter_upwards [ae_forall_abs_le hρ] with φ hφ
+  filter_upwards [Measure.ae_pi_of_ae fun _ ↦ hρ] with φ hφ
   rw [neg_sub_neg, abs_sub_comm]
   exact abs_hamiltonian_sub_le J J' hφ
 

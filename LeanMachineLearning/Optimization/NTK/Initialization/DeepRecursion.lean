@@ -6,8 +6,15 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.ConvergenceInMeasureCalculus
-public import LeanMachineLearning.Optimization.NTK.Initialization.CovariancePropagation
+import LeanMachineLearning.Optimization.NTK.Initialization.CovariancePropagation
 import TauCeti.Analysis.Matrix.EuclideanLin
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
+import LeanMachineLearning.Optimization.NTK.Foundations.InfinitePiPrefix
+import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
+import Mathlib.Probability.Distributions.Gaussian.Fernique
 
 /-!
 # Theorem 2.13 (deep NNGP recursion): construction and lemmas

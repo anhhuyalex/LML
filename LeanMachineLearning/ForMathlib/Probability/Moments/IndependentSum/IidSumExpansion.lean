@@ -8,9 +8,9 @@ module
 public import Mathlib.Data.Nat.Choose.Cast
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
-public import LeanMachineLearning.ForMathlib.Data.Nat.Recurrence
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.IidSumMoments
+import LeanMachineLearning.ForMathlib.Data.Nat.Recurrence
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.IidSumMoments
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Topology.MetricSpace.Pseudo.Basic
@@ -18,6 +18,8 @@ import Mathlib.Analysis.SpecialFunctions.Bernstein
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import Mathlib.MeasureTheory.Covering.Besicovitch
 import Mathlib.Probability.Moments.Variance
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Elementary estimates for the moment expansion of an i.i.d. sum

@@ -5,11 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceMassLowerBound
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LipschitzConcentrationOverlap
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.SecondMoment
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceMassLowerBound
+import LeanMachineLearning.ForMathlib.Probability.Moments.LipschitzConcentrationOverlap
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.SecondMoment
 public import Mathlib.Analysis.Convex.Measure
 import Mathlib.Analysis.Complex.ExponentialBounds
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Strong
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
 
 /-!
 # The mass of a random half-space for a uniformly log-concave measure

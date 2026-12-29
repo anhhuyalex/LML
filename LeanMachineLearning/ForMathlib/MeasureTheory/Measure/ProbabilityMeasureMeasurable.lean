@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
@@ -16,6 +16,7 @@ public import Mathlib.Topology.MetricSpace.PiNat
 public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Borel
 public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.StandardBorel
 import TauCeti.MeasureTheory.Measure.Measurability
+public import TauCeti.Probability.Process.EmpiricalMeasure
 
 /-!
 # Measurable maps into the space of probability measures

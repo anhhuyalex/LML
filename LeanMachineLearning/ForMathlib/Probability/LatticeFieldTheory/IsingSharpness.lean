@@ -5,8 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingDecay
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingMagnetizationBound
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingDecay
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingMagnetizationBound
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
+public import Mathlib.Combinatorics.SimpleGraph.Metric
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # The two sides of the sharpness criterion on a vertex-transitive graph

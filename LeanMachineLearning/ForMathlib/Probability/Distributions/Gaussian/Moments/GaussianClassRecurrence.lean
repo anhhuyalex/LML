@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianClassMoments
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianClassMoments
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
-public import LeanMachineLearning.ForMathlib.Data.Nat.Recurrence
+import LeanMachineLearning.ForMathlib.Data.Nat.Recurrence
+public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
 # Gaussian class-product reference for a two-factor moment recurrence

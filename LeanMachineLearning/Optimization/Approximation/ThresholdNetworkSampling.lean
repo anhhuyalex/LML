@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.Approximation.BarronNorm
-public import LeanMachineLearning.Optimization.Approximation.SignedMeasureSampling
+import LeanMachineLearning.Optimization.Approximation.SignedMeasureSampling
 
 /-!
 # Threshold networks with `k` nodes by sampling

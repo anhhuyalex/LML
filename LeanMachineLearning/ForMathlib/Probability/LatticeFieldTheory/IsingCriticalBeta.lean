@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingLowTemperature
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingPlusBoundary
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingLowTemperature
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingPlusBoundary
 public import TauCeti.Probability.Gibbs.Ising.CriticalBeta
 public import TauCeti.Probability.Gibbs.Ising.PlusState
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted

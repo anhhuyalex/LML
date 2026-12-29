@@ -5,9 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDensityProduct
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesField
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDensityProduct
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesField
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDensity
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetization
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdateL1Contraction
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDensityApproximation
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEventRemovedSites
 
 /-!
 # Marginals of the cavity density of the removed spins

@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BalancedFlow
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BalancedFlow
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.ForwardFlow
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LocallyLipschitzAlgebra
 import Mathlib.Analysis.InnerProductSpace.Calculus
+public import Mathlib.Analysis.Calculus.Gradient.Basic
 
 /-!
 # Existence and uniqueness of the balanced flow

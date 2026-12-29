@@ -6,9 +6,11 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SpinIndependence
-public import LeanMachineLearning.ForMathlib.Topology.ContinuousMap.SumProdApproximation
-public import LeanMachineLearning.ForMathlib.Algebra.MvPolynomial.LinearSubstitutionLipschitz
+import LeanMachineLearning.ForMathlib.Topology.ContinuousMap.SumProdApproximation
+import LeanMachineLearning.ForMathlib.Algebra.MvPolynomial.LinearSubstitutionLipschitz
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+import LeanMachineLearning.ForMathlib.Topology.ContinuousMap.MvPolynomialApproximation
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsSiteDensity
 
 /-!
 # Theorem 6.7.8: asymptotic independence of finitely many spins

@@ -6,13 +6,17 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
-public import LeanMachineLearning.ForMathlib.Probability.Independence.IntegralIndepFun
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSquareExponential
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Square
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
+import LeanMachineLearning.ForMathlib.Probability.Independence.IntegralIndepFun
+import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSquareExponential
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Square
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPartition
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
+import LeanMachineLearning.ForMathlib.Probability.UniformOn
+import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # Lemma 4.5.7: moments of the largest squared magnetization

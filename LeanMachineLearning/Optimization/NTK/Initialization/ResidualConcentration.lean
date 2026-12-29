@@ -5,9 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Initialization.GaussianConditioning
-public import LeanMachineLearning.Optimization.NTK.Initialization.DeepRecursion
+import LeanMachineLearning.Optimization.NTK.Initialization.GaussianConditioning
+import LeanMachineLearning.Optimization.NTK.Initialization.DeepRecursion
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.GramProjector
+public import Mathlib.Analysis.Matrix.MeasurableSpace
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixOps
+import LeanMachineLearning.Optimization.NTK.Foundations.MatrixUtil
+import TauCeti.Analysis.Matrix.MeasurableSpace
 
 /-!
 # Convergence in Measure of Residual Gaussian Forms

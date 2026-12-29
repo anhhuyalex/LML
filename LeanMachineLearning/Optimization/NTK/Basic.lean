@@ -5,7 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Approximation.Basic
+import LeanMachineLearning.Optimization.Approximation.Basic
+public import LeanMachineLearning.Optimization.Renormalization.Activation
 
 /-!
 # Scaled shallow networks and Taylor linearization near initialization

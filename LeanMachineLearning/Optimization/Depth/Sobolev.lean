@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Depth.Basic
+import LeanMachineLearning.Optimization.Depth.Basic
 public import LeanMachineLearning.Optimization.Depth.Products
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.MultivariateTaylor
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic

@@ -5,10 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModel
-public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.InvNat
+import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModel
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.InvNat
 public import Mathlib.Data.Nat.Choose.Cast
 public import Mathlib.Topology.Algebra.Order.Field
+public import LeanMachineLearning.Optimization.Renormalization.FinpartitionPairing
+public import Mathlib.Topology.MetricSpace.Pseudo.Defs
+import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
 
 /-!
 # The configuration model: mean numbers of loops and double edges

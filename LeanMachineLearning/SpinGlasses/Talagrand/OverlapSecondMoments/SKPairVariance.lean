@@ -5,10 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKBeyondATCovariance
-public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
+import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKBeyondATCovariance
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKSecondMoment
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.ReplicaAverage
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.SiteSymmetry
 
 /-!
 # The rectangular overlap and the truncated spin correlation (Talagrand, Section 1.8)
@@ -179,7 +185,8 @@ theorem sk_nu_a_prod_eq_cov_sq (N : ℕ) (β h : ℝ)
   refine integral_congr_ae (ae_of_all _ fun g => ?_)
   beta_reduce
   exact Eq.trans (integral_congr_ae (ae_of_all _ fun σ => by ring))
-    (integral_four_replicas_cov_sq _ (fun i (x : Fin (N + 1) → ℤˣ) => (x i : ℝ)) i j)
+    (integral_four_replicas_cov_sq _ (a := fun x : Fin (N + 1) → ℤˣ => (x i : ℝ))
+      (b := fun x => (x j : ℝ)) .of_discrete .of_discrete)
 
 /-- **Talagrand's Corollary 1.8.6 (Eq. (1.244))** for the `(N+1)`-spin system, `i ≠ j` two sites:
 `𝔼(⟨σ_iσ_j⟩ - ⟨σ_i⟩⟨σ_j⟩)² = β² c₂² / ((N+1)(1 - β² c₂)) + O((N+1)^{-3/2})` with

@@ -5,12 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.RangeBlocks
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OneJumpTangent
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionBlocks
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.SecondMomentContinuity
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RiemannSumMonotone
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.RangeBlocks
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OneJumpTangent
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionBlocks
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.SecondMomentContinuity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RiemannSumMonotone
 public import Mathlib.Algebra.Order.Floor.Semifield
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionFirstVariation
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionDerivativeIncrement
 
 /-!
 # The second moment of the derivative for a general weight function
@@ -83,7 +86,7 @@ theorem parisiDerivSecondMoment_sub_mem_Icc (hf : Differentiable ℝ f) (hD : �
     have h := ih (by omega)
     have h1 := parisiDerivSecondMoment_le_succ hf hD (Nat.lt_of_succ_le hq) ζ δ x
     have h2 := parisiDerivSecondMoment_succ_sub_le hf hD hf' hD₂
-      hL (Nat.lt_of_succ_le hq) hζ δ x
+      (fun r ζ δ hζ _ => hL r ζ δ hζ) (Nat.lt_of_succ_le hq) (δ := δ) hζ le_rfl x
     rw [Finset.sum_Ico_succ_top hpq, mul_add]
     exact ⟨by linarith [h.1], by linarith [h.2]⟩
 

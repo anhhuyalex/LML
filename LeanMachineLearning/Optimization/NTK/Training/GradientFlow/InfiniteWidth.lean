@@ -5,8 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.Bootstrap
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.Bootstrap
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.InvNat
+public import LeanMachineLearning.Optimization.NTK.Shallow.DatasetNTK
+public import LeanMachineLearning.Optimization.NTK.Shallow.Kernel
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.Convergence
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.Dynamics
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.KernelStability
 
 /-!
 # Gradient flow: asymptotic properties in the infinite-width limit

@@ -5,11 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPLinear
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPLinear
 public import Mathlib.Analysis.Calculus.Deriv.Prod
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCurrentCluster
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCurrentCluster
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import Mathlib.Analysis.Convex.Deriv
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomCurrent
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomCurrentCorrelation
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCurrent
 
 /-!
 # The finite-volume differential inequality of Duminil-Copin and Tassion

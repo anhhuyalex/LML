@@ -5,12 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Lasso.Dynamic
-public import LeanMachineLearning.Optimization.Lasso.LCP
-public import LeanMachineLearning.Optimization.Lasso.MirrorFlow
+import LeanMachineLearning.Optimization.Lasso.Dynamic
+import LeanMachineLearning.Optimization.Lasso.LCP
+import LeanMachineLearning.Optimization.Lasso.MirrorFlow
 public import Mathlib.Topology.MetricSpace.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Data.Matrix.Block
+public import LeanMachineLearning.Optimization.Lasso.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # Auxiliary definitions for Lasso convergence bounds

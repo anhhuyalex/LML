@@ -5,10 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.CutNorm.ContinuousTestFunctions
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MeasurePreservingMatching
+import LeanMachineLearning.ForMathlib.MeasureTheory.CutNorm.ContinuousTestFunctions
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MeasurePreservingMatching
 public import Mathlib.MeasureTheory.Measure.Portmanteau
 public import Mathlib.Probability.Kernel.Composition.IntegralCompProd
+public import LeanMachineLearning.ForMathlib.MeasureTheory.CutNorm.Basic
+import Mathlib.MeasureTheory.Measure.RegularityCompacts
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # The cut norm and weak limits of coded functions

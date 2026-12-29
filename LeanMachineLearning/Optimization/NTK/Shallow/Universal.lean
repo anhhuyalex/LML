@@ -5,9 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Shallow.TransportNetwork
-public import LeanMachineLearning.Optimization.NTK.ReLU.ClosedForm
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ArcsinIteratedDeriv
+import LeanMachineLearning.Optimization.NTK.Shallow.TransportNetwork
+import LeanMachineLearning.Optimization.NTK.ReLU.ClosedForm
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ArcsinIteratedDeriv
+public import LeanMachineLearning.Optimization.NTK.Basic
+public import LeanMachineLearning.Optimization.NTK.Shallow.Kernel
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import LeanMachineLearning.Optimization.NTK.ReLU.ChoSaul
+import LeanMachineLearning.Optimization.NTK.Shallow.SignConcentration
+import Mathlib.Probability.Distributions.Gaussian.Fernique
 
 /-!
 # Universal approximation via the NTK RKHS

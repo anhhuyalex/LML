@@ -5,11 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
-public import LeanMachineLearning.ForMathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
+import LeanMachineLearning.ForMathlib.Probability.ProductMeasure
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.ScaleMixture
-public import LeanMachineLearning.Optimization.Renormalization.Gaussian
+import LeanMachineLearning.Optimization.Renormalization.Gaussian
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
+public import LeanMachineLearning.Optimization.Renormalization.PairingWick
+import LeanMachineLearning.ForMathlib.Probability.Distributions.ChiSquaredMean
 
 /-!
 # Moments of the output of a deep linear network

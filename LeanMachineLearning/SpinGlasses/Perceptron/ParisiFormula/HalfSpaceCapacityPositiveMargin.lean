@@ -5,20 +5,21 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraintCapacity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraintCapacity
 import LeanMachineLearning.ForMathlib.Numerics.Interval.LogGaussianCdf
 import LeanMachineLearning.ForMathlib.Numerics.Interval.LogOneAddExp
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HalfSpaceCapacityCriterion
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
 
 /-!
 # A certified capacity bound for the half-space with margin `1 / 20`
 
 For `M ≥ 0.7812 N` independent patterns `x₁, …, x_M` whose entries are independent with mean `0`,
-variance `1` and a finite third moment, a point `σ` of the cube `{-1, 1}^N` with `σ · x_b ≥ 1 / 20`
-for every `b` exists with exponentially small probability. The proof is the one of
+variance `1` and third absolute moments at most `m`, a point `σ` of the cube `{-1, 1}^N` with `σ ·
+x_b ≥ 1 / 20` for every `b` exists with exponentially small probability. The proof is the one of
 `HalfSpaceCapacity.lean`, with a coarser certificate (cells of length `1 / 16`). The numerical value
-of the replica-symmetric threshold is `0.7810743…`. The parameters come from a numerical
-search, which is not part of the proof; the kernel checks the certificate (`decide +kernel`).
+of the replica-symmetric threshold is `0.7810743…`. The parameters come from a numerical search,
+which is not part of the proof; the kernel checks the certificate (`decide +kernel`).
 
 ## Main results
 
@@ -78,18 +79,20 @@ theorem exists_halfSpace_one_div_twenty_value_neg :
     ?_ ?_ ?_ ?_ <;> norm_num
 
 /-- **A certified capacity bound for the margin `1 / 20`.** The entries of the patterns are
-independent with mean `0`, variance `1` and a finite third moment, for example Gaussian or random
-signs. For `M ≥ 0.7812 N` patterns, the probability that some point `σ` of the cube satisfies
-`σ · x_b ≥ 1 / 20` for all patterns is at most `A exp (-N / A)`, with a constant `A` that does not
-depend on `N` and `M`. -/
-theorem exists_forall_measureReal_exists_patternField_one_div_twenty_le {μ : Measure ℝ}
-    [IsProbabilityMeasure μ] (h3 : Integrable (fun x => |x| ^ 3) μ) (h1 : ∫ x, x ∂μ = 0)
-    (h2 : ∫ x, x ^ 2 ∂μ = 1) :
+independent with mean `0`, variance `1` and third absolute moments at most `m`, for example Gaussian
+or random signs. For `M ≥ 0.7812 N` patterns, the probability that some point `σ` of the cube
+satisfies `σ · x_b ≥ 1 / 20` for all patterns is at most `A exp (-N / A)`, with a constant `A` that
+does not depend on `N` and `M`. -/
+theorem exists_forall_measureReal_exists_patternField_one_div_twenty_le {m : ℝ}
+    {μ : ∀ N : ℕ, ℕ → Fin N → Measure ℝ} [∀ N a i, IsProbabilityMeasure (μ N a i)]
+    (h3 : ∀ N a i, Integrable (fun x => |x| ^ 3) (μ N a i))
+    (hm : ∀ N a i, ∫ x, |x| ^ 3 ∂μ N a i ≤ m)
+    (h1 : ∀ N a i, ∫ x, x ∂μ N a i = 0) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂μ N a i = 1) :
     ∃ A > 0, ∀ N M : ℕ, 0.7812 * (N : ℝ) ≤ M →
-      (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => μ).real
+      (Measure.pi fun b : Fin M => Measure.pi (μ N b)).real
         {x | ∃ σ : Fin N → ℤˣ, ∀ b, 1 / 20 ≤ patternField[N, σ, x b]} ≤
           A * Real.exp (-(N / A)) :=
-  exists_forall_measureReal_exists_le_patternField_le_of_moments h3 h1 h2 (by norm_num)
+  exists_forall_measureReal_exists_le_patternField_le_of_moments h3 hm h1 h2
     exists_halfSpace_one_div_twenty_value_neg
 
 end SpinGlasses

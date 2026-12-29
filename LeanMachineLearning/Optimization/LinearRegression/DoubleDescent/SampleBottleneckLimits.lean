@@ -5,13 +5,25 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Deviation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Deviation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
-public import LeanMachineLearning.ForMathlib.Topology.Instances.ENNReal.Lemmas
-public import LeanMachineLearning.ForMathlib.Topology.Order.Sandwich
-public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.SampleBottleneckDecomposition
-public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.SampleBottleneckFixedDesign
-public import LeanMachineLearning.Optimization.NTK.Initialization.ResidualConcentration
+import LeanMachineLearning.ForMathlib.Topology.Instances.ENNReal.Lemmas
+import LeanMachineLearning.ForMathlib.Topology.Order.Sandwich
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.SampleBottleneckDecomposition
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.SampleBottleneckFixedDesign
+import LeanMachineLearning.Optimization.NTK.Initialization.ResidualConcentration
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.GramProjector
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LeftRightInverse
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.MulTranspose
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalProjection
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixOps
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.BiasProjector
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.InverseGramTrace
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.RandomMatrixFoundations
+import LeanMachineLearning.Optimization.NTK.Initialization.GaussianConditioning
+import TauCeti.Analysis.Matrix.MeasurableSpace
 
 /-!
 # Probabilistic limits in the sample-bottleneck regime (Milestone 7g)

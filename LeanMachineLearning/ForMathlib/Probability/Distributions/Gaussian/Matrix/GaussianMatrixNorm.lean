@@ -8,11 +8,12 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.MeasureTheory.Constructions.Pi
 public import Mathlib.Analysis.CStarAlgebra.Matrix
-public import LeanMachineLearning.ForMathlib.Analysis.Normed.UnitBallNet
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnionBound
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianExp
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrix
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.ForMathlib.Analysis.Normed.UnitBallNet
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnionBound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianExp
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrix
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
+public import Mathlib.Probability.Moments.SubGaussian
 
 /-!
 # Tail of the operator norm of a Gaussian matrix

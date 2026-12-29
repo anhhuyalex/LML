@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringCovering
-public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherGeneralization
+import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringCovering
+import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherGeneralization
 public import TauCeti.Combinatorics.SetFamily.VCDimSet
 import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherChaining
 import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyIntegralCoveringExponent
@@ -14,6 +14,9 @@ import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyNumbers
 import LeanMachineLearning.ForMathlib.Topology.Order.CountableSubfamilySup
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Convex.SpecificFunctions.Pow
+public import LeanMachineLearning.ForMathlib.Combinatorics.FatShattering
+public import TauCeti.Statistics.Learning.Rademacher.Basic
+import LeanMachineLearning.ForMathlib.Probability.Moments.Symmetrization
 
 /-!
 # Uniform laws of large numbers from the combinatorial dimension
@@ -131,10 +134,9 @@ private lemma externalCoveringNumber_sampleVec_le_one (z : ι → X) {r : ℝ} (
     refine le_of_sq_le_sq ?_ hr
     rw [EuclideanSpace.real_norm_sq_eq]
     simpa only [div_pow, sq_sqrt (Nat.cast_nonneg _), ← sum_div] using hfr t
-  refine le_of_le_of_eq (Metric.IsCover.externalCoveringNumber_le_encard
-    (C := {0}) fun v hv => ⟨0, rfl, ?_⟩) (by simp)
-  change edist v 0 ≤ (ε.toNNReal : ℝ≥0∞)
-  rw [edist_zero_right, ← ofReal_norm, ← ENNReal.ofReal]
+  refine (Metric.externalCoveringNumber_le_one_of_subset_closedEBall (x := 0)
+    fun v hv => ?_).trans_eq Nat.cast_one.symm
+  rw [Metric.mem_closedEBall, edist_zero_right, ← ofReal_norm, ← ENNReal.ofReal]
   refine ENNReal.ofReal_le_ofReal (le_trans ?_ hε)
   rcases hv with rfl | ⟨t, rfl⟩ | ⟨t, rfl⟩
   · simpa using hr

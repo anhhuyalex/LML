@@ -5,12 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalDiagonalization
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Deviation
-public import LeanMachineLearning.ForMathlib.Topology.Instances.ENNReal.Lemmas
-public import LeanMachineLearning.ForMathlib.Topology.Order.Sandwich
-public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.RandomMatrixFoundations
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalDiagonalization
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Deviation
+import LeanMachineLearning.ForMathlib.Topology.Instances.ENNReal.Lemmas
+import LeanMachineLearning.ForMathlib.Topology.Order.Sandwich
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.RandomMatrixFoundations
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixOps
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianChiSqTails
+import TauCeti.Analysis.Matrix.MeasurableSpace
 
 /-!
 # The trace of the inverse Gram matrix of a Gaussian matrix
@@ -40,7 +44,7 @@ public section
 
 namespace LinearRegression.DoubleDescent
 
-open MeasureTheory ProbabilityTheory Matrix NTK
+open MeasureTheory ProbabilityTheory Matrix
 
 private theorem measurable_inv_gram_entry {p q : ℕ} (j k : Fin q) :
     Measurable fun W : Fin p → Fin q → ℝ => ((Matrix.of W)ᵀ * Matrix.of W)⁻¹ j k := by

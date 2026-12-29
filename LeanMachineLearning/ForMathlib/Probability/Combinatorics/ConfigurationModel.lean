@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
+import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
 public import Mathlib.Algebra.BigOperators.Ring.Finset
+public import LeanMachineLearning.Optimization.Renormalization.FinpartitionPairing
 
 /-!
 # The configuration model: loops and double edges

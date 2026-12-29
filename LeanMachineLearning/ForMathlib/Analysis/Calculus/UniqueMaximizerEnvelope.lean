@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.Analysis.Calculus.LocalExtr.Basic
-public import LeanMachineLearning.ForMathlib.Topology.Order.PerturbedMaximum
+import LeanMachineLearning.ForMathlib.Topology.Order.PerturbedMaximum
 
 /-!
 # The envelope theorem for a supremum over a compact set

@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Analysis.Matrix.Elliptope
 public import TauCeti.Analysis.Matrix.PosSemidef.Basic
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # Positive semidefinite matrices with constrained diagonal

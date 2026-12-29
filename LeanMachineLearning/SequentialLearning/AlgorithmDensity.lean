@@ -5,11 +5,12 @@ Authors: Paulo Rauber
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensity
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.MeasureCompProd
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.WithDensity
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.RadonNikodym
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensity
+import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.MeasureCompProd
+import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.WithDensity
+import LeanMachineLearning.ForMathlib.Probability.Kernel.RadonNikodym
 public import LeanMachineLearning.SequentialLearning.Algorithm
+public import Mathlib.Probability.Kernel.RadonNikodym
 
 /-!
 # Algorithm density
