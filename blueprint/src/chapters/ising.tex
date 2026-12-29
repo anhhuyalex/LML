@@ -800,6 +800,44 @@ $\sigma \in \{-1, 1\}^\iota$.
   height of the cylinder tend to infinity, then its width, then $N$, then $r$.
 \end{proof}
 
+\begin{theorem}[Free and plus correlations agree where the pressure is differentiable]
+  \label{thm:ising_free_eq_plus}
+  \lean{SimpleGraph.sub_integral_spin_mul_spin_mul_prod_le_sum,
+    TauCeti.tendsto_sub_integral_spin_mul_spin_of_differentiableAt,
+    TauCeti.tendsto_sub_integral_spin_mul_spin_square}
+  \leanok
+  \uses{thm:ising_onsager_isotropic}
+  Let $p$ be the free pressure of the Ising model on $\mathbb{Z}^d$ without field. If $p$ is
+  differentiable at $\beta > 0$, then for any two sites the plus and the free boundary conditions
+  give pair correlations with the same limit. On $\mathbb{Z}^2$ this holds whenever
+  $\sinh 2\beta > 1$. (J.~L.~Lebowitz 1977.)
+\end{theorem}
+\begin{proof}\leanok
+  Write $d(A) = \langle \sigma_A \rangle^+ - \langle \sigma_A \rangle^f \ge 0$. The derivative of
+  the pressure is the average bond correlation, for both boundary conditions, so $d$ vanishes on
+  bonds in the limit. Ginibre's inequality for the two models gives, for every walk $w$ from $x$
+  to $y$,
+  \[ d(\{x,y\}) \prod_{e \in w} \tanh \beta \le \sum_{e \in w} d(e). \]
+\end{proof}
+
+\begin{theorem}[Yang's spontaneous magnetization of the square lattice]
+  \label{thm:ising_yang_magnetization}
+  \lean{TauCeti.sq_integral_spin_isPlusState_eq}
+  \leanok
+  \uses{thm:ising_yang_lower_bound, thm:ising_free_eq_plus}
+  Let $\mu$ be the plus state of the Ising model on $\mathbb{Z}^2$ without field at
+  $\beta > \tfrac12 \log(1 + \sqrt 2)$. Then
+  \[ \langle \sigma_0 \rangle_\mu^2 = \big(1 - \sinh^{-4} 2\beta\big)^{1/4} \]
+  (C.~N.~Yang 1952).
+\end{theorem}
+\begin{proof}\leanok
+  The lower bound on the right side is Theorem~\ref{thm:ising_yang_lower_bound}. For the upper
+  bound, the correlation of two spins of a wide cylinder is at least their free correlation in a box
+  inside the cylinder. This is close to their plus correlation by
+  Theorem~\ref{thm:ising_free_eq_plus}, which by Griffiths' inequality is at least
+  $\langle \sigma_0 \rangle_\mu^2$.
+\end{proof}
+
 \begin{lemma}[The angular integral]
   \label{lem:ising_integral_log_sub_cos}
   \lean{Real.ae_sub_mul_cos_ne_zero, Real.integral_log_sub_mul_cos}

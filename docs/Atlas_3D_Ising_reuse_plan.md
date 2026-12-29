@@ -115,10 +115,11 @@ Ordered by value for the effort, after dependencies. The numbers are fixed names
       width. The separate contractions `⟨A_j B_k⟩` were not needed.
     - [x] Strong Szegő limit below `T_c`: `(1 - (sinh 2K₁ sinh 2K₂)⁻²) ^ (1/4)`
       (`Ising.tendsto_det_mcCoyWu_symbol`, 29 December).
-  - [ ] **6c. Identify the limit with the square of the magnetization.** In the fork this uses random-cluster
+  - [x] **6c. Identify the limit with the square of the magnetization.** In the fork this uses random-cluster
     theory (40,000 lines); look first for a route through LML's uniqueness and sharpness results.
     Half is done (29 December): `(1 - sinh⁻⁴ 2β) ^ (1/4) ≤ ⟨σ₀⟩₊²` by Griffiths' inequalities
-    (`TauCeti.rpow_le_sq_integral_spin_isPlusState`). The reverse inequality is open.
+    (`TauCeti.rpow_le_sq_integral_spin_isPlusState`). The equality followed the same day, by Lebowitz's argument with
+    Onsager's pressure and no random-cluster theory (`TauCeti.sq_integral_spin_isPlusState_eq`, equal couplings).
 - [x] **7. Onsager’s formula with two couplings.** Done 26 December in LML, see Stage 3.
 - [x] **9. Uniqueness criterion and Peierls (M).** Done 26 December in LML, for every d ≥ 2 (`IsingUniqueness.lean`, `IsingCriticalBeta.lean`).
 

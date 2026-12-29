@@ -793,16 +793,21 @@ Searched with Octo (`repo:anhhuyalex/LML`, Mathlib), LeanExplore (Tau Ceti, Math
 
 - [x] McCoy and Wu's symbol from the row state, the limit of infinite width at every temperature, and
   Yang's value below `T_c` by the strong Szegő theorem (`IsingRowTransfer.lean`, `IsingWidthLimit.lean`).
-- [ ] Identify `(1 - (sinh 2K₁ sinh 2K₂)⁻²) ^ (1/4)` with the square of the spontaneous magnetization
+- [x] (Equal couplings.) Identify `(1 - (sinh 2K₁ sinh 2K₂)⁻²) ^ (1/4)` with the square of the spontaneous magnetization
   `⟨σ₀⟩₊²` of the infinite-volume plus state (step 6c of the Atlas plan). Two facts are needed: the
   cylinder correlations converge to the free infinite-volume correlations as the width grows, and these
   tend to `⟨σ₀⟩₊²` as the distance grows.
 - [x] The lower half, `(1 - sinh⁻⁴ 2β) ^ (1/4) ≤ ⟨σ₀⟩₊²` for `β > ½ log (1 + √2)`, by Griffiths' inequalities for two
   disjoint regions (`IsingYang.lean`, `TauCeti.rpow_le_sq_integral_spin_isPlusState`, 29 December).
-- [ ] The upper half `⟨σ₀⟩₊² ≤ (1 - sinh⁻⁴ 2β) ^ (1/4)`. It needs the free and plus states to have the same pair correlations
-  at large distance. Route: planar random-cluster duality in boxes (free and wired are dual), exponential decay of the
-  dual model below the critical point (sharpness, `TauCeti.isingCriticalBeta_two_eq`), then circuits in annuli. Neither
-  LML nor Tau Ceti nor Mathlib has the Burton–Keane uniqueness argument.
+- [x] The upper half, and so `⟨σ₀⟩₊² = (1 - sinh⁻⁴ 2β) ^ (1/4)` (`TauCeti.sq_integral_spin_isPlusState_eq`, 29 December).
+  It did not need random-cluster duality. Lebowitz (1977): Ginibre's inequality for the plus and the free box controls the
+  difference of any pair correlation by the differences on the bonds of a walk; these vanish where the pressure is
+  differentiable in `β` (`IsingFreePlus.lean`, every dimension), and Onsager's formula gives differentiability
+  (`IsingSquareFreePlus.lean`).
+  - [ ] Generalise `tendsto_sub_integral_spin_mul_spin_of_differentiableAt` from pairs to all even sets of spins.
+  - [ ] In dimension `d ≥ 3` it gives free = plus pair correlations at all but countably many `β`, by convexity of the
+    pressure; no Lean statement of this yet.
+  - [ ] The square-lattice statements have `K₁ = K₂`.
 - To generalise (searches of 29 December with Octo and LeanExplore found no duplicate of the new lemmas):
   - [ ] Unequal couplings `K₁ ≠ K₂`: the transfer-matrix side allows them already; the lower bound needs a plus state and a
     critical line for anisotropic lattice couplings. Kept isotropic: `IsPlusState` takes one `β`.

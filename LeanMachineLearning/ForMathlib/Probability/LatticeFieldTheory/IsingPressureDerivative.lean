@@ -126,7 +126,7 @@ private lemma mul_sum_integral_spin_le_logZ_sub (Δ : Finset (Site d)) (h h' : �
 
 /-- The free and the plus boundary conditions differ by at most the number of bonds leaving the
 volume. -/
-private lemma abs_logZ_plus_sub_free_le (Δ : Finset (Site d)) :
+lemma abs_logZ_plus_sub_free_le (Δ : Finset (Site d)) :
     |logZ[H⁺[Δ, β, h]] - logZ[H⁰[Δ, β, h]]| ≤ |β| * ∑ v ∈ Δ, (∂#[Δ, v] : ℝ) := by
   classical
   set a : (Δ → ℤˣ) → ℝ := fun σ ↦ ∑ v, β * ∂#[Δ, v.val] * ((σ v : ℤ) : ℝ) with ha
@@ -157,7 +157,7 @@ private lemma abs_logZ_plus_sub_free_le (Δ : Finset (Site d)) :
   exact abs_le.2 ⟨by linarith [m1.1], by linarith [m2.2]⟩
 
 /-- The number of bonds leaving `Δ`, counted by directions. -/
-private lemma sum_card_neighbors_sdiff_le (Δ : Finset (Site d)) :
+lemma sum_card_neighbors_sdiff_le (Δ : Finset (Site d)) :
     ∑ v ∈ Δ, ∂#[Δ, v] ≤
       ∑ a ∈ (latticeGraph d).neighborFinset 0, #{x ∈ Δ | x + a ∉ Δ} := by
   have hN (v : Site d) : (latticeGraph d).neighborFinset v =

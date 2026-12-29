@@ -27,6 +27,7 @@ the energy well defined without a symmetry hypothesis.
 * `SimpleGraph.abs_integral_tilted_isingEnergy_le`: **Ginibre's comparison** for the Ising model:
   every correlation function is bounded in absolute value by the one of a ferromagnet with larger
   fields, larger couplings and more edges.
+* `SimpleGraph.abs_integral_tilted_isingEnergy_cross_le`: Ginibre's inequality for two models;
 * `SimpleGraph.integral_tilted_isingEnergy_mul_integral_le`: Griffiths' second inequality, and
   `SimpleGraph.integral_spin_mul_integral_spin_le` for two spins;
 * `SimpleGraph.integral_tilted_isingEnergy_mul_le`: in a ferromagnet, the rest of the graph acts
@@ -100,6 +101,50 @@ theorem abs_integral_tilted_isingEnergy_le {G G' : SimpleGraph V} [Fintype G.edg
     · exact absurd (edgeSet_mono hG h') h
     · simpa using hJ e ‹_›
     · simp
+
+/-- **Ginibre's inequality for two Ising models** on the same graph. If `|h'| ≤ h` and `|J'| ≤ J`
+on the edges, then `|⟨ψ⟩ ⟨φ⟩' + s ⟨φ⟩ ⟨ψ⟩'| ≤ ⟨ψ φ⟩ + s ⟨ψ φ⟩'` for `s = ±1`, where `⟨·⟩` has
+the data `(h, J)` and `⟨·⟩'` the data `(h', J')`. -/
+theorem abs_integral_tilted_isingEnergy_cross_le {h h' : V → ℝ} {J J' : Sym2 V → ℝ}
+    (hh : ∀ v, |h' v| ≤ h v) (hJ : ∀ e ∈ G.edgeSet, |J' e| ≤ J e) (ψ φ : (V → ℤˣ) →* ℤˣ)
+    {s : ℝ} (hs : |s| = 1) :
+    |(∫ x, ((ψ x : ℤ) : ℝ) ∂Measure.count.tilted (G.isingEnergy h J)) *
+          (∫ x, ((φ x : ℤ) : ℝ) ∂Measure.count.tilted (G.isingEnergy h' J')) +
+        s * ((∫ x, ((φ x : ℤ) : ℝ) ∂Measure.count.tilted (G.isingEnergy h J)) *
+          ∫ x, ((ψ x : ℤ) : ℝ) ∂Measure.count.tilted (G.isingEnergy h' J'))| ≤
+      (∫ x, (((ψ * φ) x : ℤ) : ℝ) ∂Measure.count.tilted (G.isingEnergy h J)) +
+        s * ∫ x, (((ψ * φ) x : ℤ) : ℝ) ∂Measure.count.tilted (G.isingEnergy h' J') := by
+  classical
+  rw [isingEnergy_eq_sum_character G h J, isingEnergy_eq_sum_character G h' J']
+  refine abs_integral_tilted_character_cross_le (measurable_of_finite _) (measurable_of_finite _)
+    (fun _ => measurable_of_finite _) (fun c => ?_) hs
+  rcases c with v | e
+  · exact hh v
+  · simp only [Sum.elim_inr, mem_edgeFinset]
+    split_ifs with he
+    exacts [hJ e he, by simp]
+
+/-- **A bond is at least as correlated as if it were alone**, in a ferromagnet with nonnegative
+fields. -/
+theorem tanh_le_integral_spin_mul_spin {h : V → ℝ} {J : Sym2 V → ℝ} (hh : ∀ v, 0 ≤ h v)
+    (hJ : ∀ e ∈ G.edgeSet, 0 ≤ J e) {a b : V} (hab : G.Adj a b) :
+    tanh (J s(a, b)) ≤ ∫ x, ((x a : ℤˣ) : ℝ) * ((x b : ℤˣ) : ℝ)
+      ∂Measure.count.tilted (G.isingEnergy h J) := by
+  classical
+  rw [isingEnergy_eq_sum_character G h J]
+  have hne : edgeCharacter s(a, b) ≠ 1 := fun he ↦ by
+    have := DFunLike.congr_fun he (Pi.mulSingle a (-1) : V → ℤˣ)
+    simp [edgeCharacter, Pi.mulSingle_eq_of_ne hab.ne'] at this
+  have key := tanh_le_integral_tilted_character (μ := Measure.count)
+    (χ := Sum.elim (fun v ↦ Pi.evalMonoidHom (fun _ ↦ ℤˣ) v) edgeCharacter)
+    (K := Sum.elim h fun e ↦ if e ∈ G.edgeFinset then J e else 0)
+    (fun _ ↦ measurable_of_finite _) (fun c ↦ ?_) (c := .inr s(a, b)) hne
+  · simpa [edgeCharacter, hab] using key
+  · rcases c with v | e
+    · exact hh v
+    · simp only [Sum.elim_inr, mem_edgeFinset]
+      split_ifs with he
+      exacts [hJ e he, le_rfl]
 
 /-- **Griffiths' second inequality** for the Ising model: in a ferromagnet with nonnegative fields,
 spin products are positively correlated. -/
@@ -496,6 +541,61 @@ theorem exists_sum_piFinset_exp_isingEnergy_eq [DecidableEq V] [DecidableRel G.A
       funext fun i => ite_eq_left i.property
     simp only [hXin, henergy, hS, exp_add]
     ring
+
+/-- **Two graphs that agree on a part** give the same averages there. Let `e` embed `V` into `W` so
+that `G` and `H` agree on `S`, and let fields and couplings agree there. Then the model on `G` with
+its fields and couplings kept inside `S` only is the model on the subgraph of `H` induced on the
+image of `S`. -/
+theorem integral_tilted_isingEnergy_indicator_eq_comap {W : Type*}
+    (S : Finset V) (H : SimpleGraph W) (e : V ↪ W)
+    (hadj : ∀ v ∈ S, ∀ w ∈ S, (H.Adj (e v) (e w) ↔ G.Adj v w)) {T : Finset W}
+    (hT : S.map e = T) [Fintype (H.comap (Subtype.val : T → W)).edgeSet]
+    {h : V → ℝ} {J : Sym2 V → ℝ} {h' : W → ℝ} {J' : Sym2 W → ℝ} (hh : ∀ v ∈ S, h' (e v) = h v)
+    (hJ : ∀ f ∈ S.sym2, J' (f.map e) = J f) (g : (V → ℤˣ) → ℝ) (f : (T → ℤˣ) → ℝ)
+    (hgf : ∀ (x : V → ℤˣ) (y : T → ℤˣ), (∀ v ∈ S, ∀ hv : e v ∈ T, y ⟨e v, hv⟩ = x v) →
+      g x = f y) :
+    ∫ x, g x ∂Measure.count.tilted
+        (G.isingEnergy (Set.indicator S h) (Set.indicator (SetLike.coe S.sym2) J)) =
+      ∫ y, f y ∂Measure.count.tilted ((H.comap (Subtype.val : T → W)).isingEnergy
+        (fun w ↦ h' w) fun a ↦ J' (a.map Subtype.val)) := by
+  classical
+  subst hT
+  have hmem : ∀ v : (S : Set V), e v ∈ S.map e := fun v ↦ mem_map_of_mem e v.property
+  let φ : G.induce (S : Set V) ≃g H.comap (Subtype.val : ↥(S.map e) → W) :=
+    { toEquiv := Equiv.ofBijective (fun v ↦ ⟨e v, hmem v⟩)
+        ⟨fun v w h ↦ Subtype.ext (e.injective (congrArg Subtype.val h)), fun ⟨y, hy⟩ ↦ by
+          obtain ⟨v, hv, rfl⟩ := mem_map.1 hy
+          exact ⟨⟨v, hv⟩, rfl⟩⟩
+      map_rel_iff' := fun {v w} ↦ hadj v v.property w w.property }
+  have hJS : Set.indicator (SetLike.coe S.sym2) J = fun a ↦ if a ∈ S.sym2 then J a else 0 := by
+    funext a
+    simp only [Set.indicator_apply, mem_coe]
+  have hg : g = fun x ↦ f (fun w ↦ x (φ.symm w).val) := funext fun x ↦ hgf x _ fun v hv _ ↦
+    congrArg (fun u : (S : Set V) ↦ x u.val) (φ.symm_apply_apply ⟨v, hv⟩)
+  rw [hg, hJS, G.integral_tilted_isingEnergy_induce S J
+    (fun v hv ↦ Set.indicator_of_notMem (mt mem_coe.1 hv) _) (fun y ↦ f fun w ↦ y (φ.symm w)),
+    (G.induce (S : Set V)).integral_tilted_isingEnergy_iso φ.symm]
+  have hfield : (fun w ↦ (fun i : (S : Set V) ↦ Set.indicator (S : Set V) h i) (φ.symm w)) =
+      fun w : ↥(S.map e) ↦ h' w := by
+    funext w
+    obtain ⟨v, rfl⟩ := φ.surjective w
+    rw [φ.symm_apply_apply]
+    dsimp only
+    rw [Set.indicator_of_mem (mem_coe.2 v.property)]
+    exact (hh v v.property).symm
+  have hcoup : (fun a : Sym2 ↥(S.map e) ↦ J ((a.map φ.symm).map Subtype.val)) =
+      fun a ↦ J' (a.map Subtype.val) := by
+    funext a
+    induction a using Sym2.ind with
+    | _ x y =>
+      obtain ⟨v, rfl⟩ := φ.surjective x
+      obtain ⟨w, rfl⟩ := φ.surjective y
+      simp only [Sym2.map_mk, φ.symm_apply_apply]
+      exact (hJ s(v.val, w.val) (mk_mem_sym2_iff.2 ⟨v.property, w.property⟩)).symm
+  rw [hfield, hcoup]
+  refine integral_congr_ae (.of_forall fun y ↦ congrArg f (funext fun w ↦ ?_))
+  obtain ⟨v, rfl⟩ := φ.surjective w
+  exact congrArg (fun u ↦ y (φ u)) (φ.symm_apply_apply v)
 
 section Separated
 
