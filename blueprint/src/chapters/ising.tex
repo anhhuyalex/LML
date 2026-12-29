@@ -2783,3 +2783,23 @@ $w(A) = \prod_{i \in A} p_i \prod_{i \notin A} (1 - p_i) \, Q^{k(A)}$ (Fortuin a
   and its weight is the product. The compositional formula gives the sum.
 \end{proof}
 
+\begin{theorem}[Cluster sums on a Cayley graph]
+  \label{thm:cayley_cluster_sums}
+  \lean{SimpleGraph.clusterWeight, SimpleGraph.isBlockMultiplicative_clusterWeight}
+  \leanok
+  \uses{thm:husimi_mayer}
+  Let $f$ be a weight of unordered pairs of elements of a group $\Gamma$, with values in a commutative
+  semiring, invariant under left translation and with $f(1, h) \ne 0$ for finitely many $h$. For a
+  connected finite graph $G$ with vertex set $V$ and any $r \in V$ put
+  \[ w(G) = \sum_{x : V \to \Gamma,\ x_r = 1}\ \prod_{\{a, b\} \in G} f(x_a, x_b). \]
+  The sum does not depend on $r$, and $w$ is multiplicative over one-point joins. Hence
+  Theorem~\ref{thm:husimi_mayer} applies to the lattice gases on $\mathbb{Z}^d$, on discrete tori and
+  on regular trees, directly in infinite volume (cluster integrals: J. E. Mayer, M. G. Mayer,
+  \emph{Statistical Mechanics}, 1940, Chapter 13).
+\end{theorem}
+\begin{proof}\leanok
+  Translating $x$ by $x_r^{-1}$ moves the root from one vertex to another and keeps the product. In a
+  one-point join rooted at the join point, a placement is a pair of placements of the two sides, and
+  the edges are the disjoint union of the edges of the sides.
+\end{proof}
+

@@ -449,8 +449,12 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
         would contain `sum_connected_option`.
       - [ ] `reachable_comap_some`, `exists_reachable_deleteEdges_sym2` and
         `IsBlock.not_reachable_deleteEdges_sym2` are general graph lemmas, candidates for Tau Ceti.
-    - [ ] Instantiate: `w G = |Λ|⁻¹ ∑_{x : V → Λ} ∏_{e ∈ G} f (x e)` on a finite abelian group `Λ` with `f`
-      a function of the difference is block multiplicative.
+    - [x] Instantiate (2026-12-29): `SimpleGraph.clusterWeight` and
+      `SimpleGraph.isBlockMultiplicative_clusterWeight` (`Combinatorics/SimpleGraph/CayleyCluster.lean`),
+      for a left-invariant weight of pairs on any group, finitely supported at `1`. This covers `ℤ^d`,
+      the regular trees (free groups or free products of `ℤ/2`) and tori, so no torus limit is needed.
+      - [ ] Generalize: a locally finite vertex-transitive graph instead of a Cayley graph; summable
+        weights on infinite support, in a normed ring (long-range interactions). No caller.
     - [ ] Identify `R` for the lattice-gas weight with the density `t f′(t)` of the fugacity series.
     - [ ] Differential algebraicity under compositional inverse and `exp`: from `ρ' = 1 / σ'(ρ)` and
       `X = σ(ρ)`, and `AlgebraicIndependent.of_forall_mem_adjoin` as in `SubstTranscendence.lean`.

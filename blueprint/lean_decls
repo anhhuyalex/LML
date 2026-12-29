@@ -16296,3 +16296,5 @@ TauCeti.isingCriticalBeta_two_eq
 RandomCluster.integral_spin_mul_ghost_tilted_bonds
 SimpleGraph.IsBlockMultiplicative
 SimpleGraph.egf_connected_sum_eq_X_mul_exp
+SimpleGraph.clusterWeight
+SimpleGraph.isBlockMultiplicative_clusterWeight
