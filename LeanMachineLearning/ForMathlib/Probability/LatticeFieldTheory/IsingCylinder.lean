@@ -29,7 +29,8 @@ every size and all real couplings.
 ## Main results
 
 * `Ising.sum_exp_cylinder_eq_prod`: the partition function of the cylinder.
-* `Ising.exists_transfer_eigenvector`: a fermion pair state is an eigenvector of the symmetrized
+* `Ising.exists_transfer_eigenvector`: a quasi-free fermion pair state is an eigenvector of the
+  symmetrized
   transfer operator of a periodic row.
 
 ## References
@@ -624,67 +625,6 @@ private lemma eigenvector_two_by_two (x y z t ev : ℝ)
   · ring
   · linear_combination -hC
 
-/-- **A product eigenvector of the transfer operator of a periodic row.** In the Walsh basis, the
-symmetrized transfer operator has an eigenvector with a nonzero vacuum component whose
-eigenvalue is the product over the pairs of antiperiodic momenta of the largest eigenvalues of
-the `2 × 2` matrices of the momenta. It is a state of fermion pairs. -/
-theorem exists_transfer_eigenvector (hq : q ≠ 0) {K₁ K₂ : ℝ} (hK₁ : 0 < K₁) (hK₂ : 0 < K₂) :
-    let D := ((List.finRange (q + q)).map fun j ↦ Real.cosh K₁ • (1 : Matrix _ _ ℝ) +
-      Real.sinh K₁ • (Function.Involutive.toPerm _
-        (symmDiff_left_involutive ({j, finRotate _ j} : Finset (Fin (q + q))))).permMatrix ℝ).prod
-    let H : Matrix (Finset (Fin (q + q))) (Finset (Fin (q + q))) ℝ :=
-      diagonal fun S ↦ √(Real.tanh K₂) ^ #S
-    ∃ v : Finset (Fin (q + q)) → ℂ, v ∅ ≠ 0 ∧ (H * D * H).map Complex.ofReal *ᵥ v =
-      ((∏ p : Fin q,
-        let θ : ℝ := (2 * (p : ℕ) + 1) * Real.pi / (q + q : ℕ)
-        let a := Real.cosh (2 * K₁) - Real.sinh (2 * K₁) * Real.cos θ
-        let b := Real.tanh K₂ * (Real.sinh (2 * K₁) * Real.sin θ)
-        let c := Real.tanh K₂ ^ 2 * (Real.cosh (2 * K₁) + Real.sinh (2 * K₁) * Real.cos θ)
-        (a + c + √((a - c) ^ 2 + 4 * b ^ 2)) / 2 : ℝ) : ℂ) • v := by
-  intro D H
-  set z : ℂ := Complex.exp (2 * Real.pi * Complex.I / (2 * (q + q) : ℕ))
-  set θ : Fin q → ℝ := fun p ↦ (2 * (p : ℕ) + 1) * Real.pi / (q + q : ℕ) with hθ
-  set t := Real.tanh K₂ with ht
-  have ht0 : 0 < t := by
-    rw [ht, Real.tanh_eq_sinh_div_cosh]
-    exact div_pos (Real.sinh_pos_iff.2 hK₂) (Real.cosh_pos _)
-  set a : Fin q → ℝ := fun p ↦ Real.cosh (2 * K₁) - Real.sinh (2 * K₁) * Real.cos (θ p)
-  set b : Fin q → ℝ := fun p ↦ t * (Real.sinh (2 * K₁) * Real.sin (θ p))
-  set c : Fin q → ℝ := fun p ↦
-    t ^ 2 * (Real.cosh (2 * K₁) + Real.sinh (2 * K₁) * Real.cos (θ p))
-  set ev : Fin q → ℝ := fun p ↦ (a p + c p + √((a p - c p) ^ 2 + 4 * b p ^ 2)) / 2 with hev
-  set w : Fin q → Fin 2 → ℂ := fun p ↦ ![(b p : ℂ), (ev p - a p : ℝ)] with hw
-  have hb (p : Fin q) : 0 < b p := by
-    exact mul_pos ht0 (mul_pos (Real.sinh_pos_iff.2 (by positivity))
-      (Real.sin_pos_of_pos_of_lt_pi (momentum_angle_mem p).1 (momentum_angle_mem p).2))
-  refine ⟨Ψ[z] w, ?_, ?_⟩
-  · rw [fermionPairState_apply_empty]
-    exact prod_ne_zero_iff.2 fun p _ ↦ by simpa [hw] using (hb p).ne'
-  have hH : H.map Complex.ofReal =
-      diagonal fun S : Finset (Fin (q + q)) ↦ (√t : ℂ) ^ #S := by
-    simp only [H, diagonal_map Complex.ofReal_zero, Complex.ofReal_pow]
-    rfl
-  have hhalf (c : Fin q → Fin 2 → ℂ) : H.map Complex.ofReal *ᵥ Ψ[z] c =
-      Ψ[z] (fun p : Fin q ↦ ![c p 0, (t : ℂ) * c p 1]) := by
-    rw [hH]
-    refine diagonal_pow_mulVec_state z _ c _ fun p ↦ ?_
-    have h2 : (√t : ℂ) ^ 2 = t := by exact_mod_cast Real.sq_sqrt ht0.le
-    ext i
-    fin_cases i <;> simp [h2]
-  have hmap : (H * D * H).map Complex.ofReal =
-      H.map Complex.ofReal * D.map Complex.ofReal * H.map Complex.ofReal := by
-    change Complex.ofRealHom.mapMatrix (H * D * H) = _
-    rw [map_mul, map_mul]
-    rfl
-  rw [hmap, ← mulVec_mulVec, ← mulVec_mulVec, hhalf, row_mulVec_state hq K₁, hhalf,
-    Complex.ofReal_prod, ← state_smul]
-  refine state_congr z fun p ↦ ?_
-  have hquad : (ev p - a p) * (ev p - c p) = b p ^ 2 := by
-    have h := Real.sq_sqrt (show 0 ≤ (a p - c p) ^ 2 + 4 * b p ^ 2 by positivity)
-    simp only [hev]
-    linear_combination h / 4
-  exact eigenvector_two_by_two _ _ _ _ _ hquad
-
 /-- The plane waves of the momenta are dual to each other up to reflection. -/
 private lemma dotProduct_planeWave {z : ℂ} (hz : IsPrimitiveRoot z (2 * (q + q)))
     (k l : Fin (q + q)) : W z k ⬝ᵥ W z l = if k = l.rev then ((q + q : ℕ) : ℂ) else 0 :=
@@ -802,6 +742,134 @@ theorem exists_annihilators_pairState {z : ℂ} (hz : IsPrimitiveRoot z (2 * (q 
       transpose_smul] at h ⊢
     exact h
 
+/-- The momentum matrix, of determinant one, keeps the two squares of a real vector with a nonzero
+entry from summing to zero. -/
+private lemma momentum_vector_sq_add_sq_ne_zero (K θ : ℝ) {x : ℝ} (hx : x ≠ 0) (y : ℝ) :
+    ((δ[K, θ]).map Complex.ofReal *ᵥ ![(x : ℂ), (y : ℂ)]) 0 ^ 2 +
+      ((δ[K, θ]).map Complex.ofReal *ᵥ ![(x : ℂ), (y : ℂ)]) 1 ^ 2 ≠ 0 := by
+  set r := δ[K, θ] *ᵥ ![x, y] with hr
+  have hmap : (δ[K, θ]).map Complex.ofReal *ᵥ ![(x : ℂ), (y : ℂ)] = Complex.ofReal ∘ r := by
+    have h : ![(x : ℂ), (y : ℂ)] = Complex.ofReal ∘ ![x, y] := by
+      funext i
+      fin_cases i <;> rfl
+    rw [h]
+    exact funext fun i ↦ (Complex.ofRealHom.map_mulVec _ _ i).symm
+  have hdet : (δ[K, θ]).det ≠ 0 := by
+    have h : (δ[K, θ]).det = 1 := by
+      rw [det_fin_two_of]
+      linear_combination Real.cosh_sq_sub_sinh_sq (2 * K) -
+        Real.sinh (2 * K) ^ 2 * Real.sin_sq_add_cos_sq θ
+    exact h ▸ one_ne_zero
+  have hr0 : r ≠ 0 := fun h ↦ hx <| by
+    exact congrFun (eq_zero_of_mulVec_eq_zero hdet (hr ▸ h)) 0
+  have hpos : 0 < r 0 ^ 2 + r 1 ^ 2 := by
+    by_contra h
+    refine hr0 (funext fun i ↦ ?_)
+    have h0 : r 0 ^ 2 = 0 := by nlinarith [sq_nonneg (r 0), sq_nonneg (r 1)]
+    have h1 : r 1 ^ 2 = 0 := by nlinarith [sq_nonneg (r 0), sq_nonneg (r 1)]
+    fin_cases i
+    exacts [pow_eq_zero_iff two_ne_zero |>.1 h0, pow_eq_zero_iff two_ne_zero |>.1 h1]
+  rw [hmap]
+  simp only [Function.comp_apply]
+  exact_mod_cast hpos.ne'
+
+/-- The half weight of the couplings between rows acts on each pair factor by `diag(1, t)`. -/
+private lemma sqrt_pow_mulVec_state (z : ℂ) {t : ℝ} (ht : 0 ≤ t) (c : Fin q → Fin 2 → ℂ) :
+    (diagonal fun S : Finset (Fin (q + q)) ↦ √t ^ #S).map Complex.ofReal *ᵥ Ψ[z] c =
+      Ψ[z] (fun p : Fin q ↦ ![c p 0, (t : ℂ) * c p 1]) := by
+  have h : (diagonal fun S : Finset (Fin (q + q)) ↦ √t ^ #S).map Complex.ofReal =
+      diagonal fun S : Finset (Fin (q + q)) ↦ (√t : ℂ) ^ #S := by
+    simp only [diagonal_map Complex.ofReal_zero, Complex.ofReal_pow]
+  rw [h]
+  refine diagonal_pow_mulVec_state z _ c _ fun p ↦ ?_
+  have h2 : (√t : ℂ) ^ 2 = t := by exact_mod_cast Real.sq_sqrt ht
+  ext i
+  fin_cases i <;> simp [h2]
+
+/-- The symmetric form of a pair state with real coefficients and `c p 0 ≠ 0` is quasi-free. -/
+private lemma exists_annihilators_rowState (hq : q ≠ 0) (K : ℝ) {t : ℝ} (ht : 0 ≤ t)
+    {x : Fin q → ℝ} (hx : ∀ p, x p ≠ 0) (y : Fin q → ℝ) :
+    let D' := ((List.finRange (q + q)).map fun j ↦
+      Real.cosh (K / 2) • (1 : Matrix _ _ ℝ) + Real.sinh (K / 2) •
+        (Function.Involutive.toPerm _
+          (symmDiff_left_involutive ({j, finRotate _ j} : Finset (Fin (q + q))))).permMatrix ℝ).prod
+    let H : Matrix (Finset (Fin (q + q))) (Finset (Fin (q + q))) ℝ := diagonal fun S ↦ √t ^ #S
+    ∃ l : Fin (q + q) → (Fin (q + q) → ℂ) × (Fin (q + q) → ℂ),
+      LinearIndependent ℂ (Sum.elim l (Prod.swap ∘ l)) ∧
+        ∀ i, (C† (l i).1 + (C† (l i).2)ᵀ) *ᵥ ((D' * H).map Complex.ofReal *ᵥ
+          Ψ[Complex.exp (2 * Real.pi * Complex.I / (2 * (q + q) : ℕ))]
+            (fun p : Fin q ↦ ![(x p : ℂ), (y p : ℂ)])) = 0 := by
+  intro D' H
+  set z : ℂ := Complex.exp (2 * Real.pi * Complex.I / (2 * (q + q) : ℕ))
+  have hz : IsPrimitiveRoot z (2 * (q + q)) := Complex.isPrimitiveRoot_exp _ (by omega)
+  have h : (D' * H).map Complex.ofReal = D'.map Complex.ofReal * H.map Complex.ofReal := by
+    change Complex.ofRealHom.mapMatrix (D' * H) = _
+    rw [map_mul]
+    rfl
+  rw [h, ← mulVec_mulVec, sqrt_pow_mulVec_state z ht, row_mulVec_state hq (K / 2)]
+  refine exists_annihilators_pairState hz _ fun p ↦ ?_
+  simp only [cons_val_zero, cons_val_one, cons_val_fin_one, ← Complex.ofReal_mul]
+  exact momentum_vector_sq_add_sq_ne_zero _ _ (hx p) _
+
+/-- **A product eigenvector of the transfer operator of a periodic row.** In the Walsh basis, the
+symmetrized transfer operator has an eigenvector with a nonzero vacuum component whose
+eigenvalue is the product over the pairs of antiperiodic momenta of the largest eigenvalues of
+the `2 × 2` matrices of the momenta. It is a state of fermion pairs. -/
+theorem exists_transfer_eigenvector (hq : q ≠ 0) {K₁ K₂ : ℝ} (hK₁ : 0 < K₁) (hK₂ : 0 < K₂) :
+    let D := ((List.finRange (q + q)).map fun j ↦ Real.cosh K₁ • (1 : Matrix _ _ ℝ) +
+      Real.sinh K₁ • (Function.Involutive.toPerm _
+        (symmDiff_left_involutive ({j, finRotate _ j} : Finset (Fin (q + q))))).permMatrix ℝ).prod
+    let H : Matrix (Finset (Fin (q + q))) (Finset (Fin (q + q))) ℝ :=
+      diagonal fun S ↦ √(Real.tanh K₂) ^ #S
+    let D' := ((List.finRange (q + q)).map fun j ↦
+      Real.cosh (K₁ / 2) • (1 : Matrix _ _ ℝ) + Real.sinh (K₁ / 2) •
+        (Function.Involutive.toPerm _
+          (symmDiff_left_involutive ({j, finRotate _ j} : Finset (Fin (q + q))))).permMatrix ℝ).prod
+    ∃ v : Finset (Fin (q + q)) → ℂ, v ∅ ≠ 0 ∧ (H * D * H).map Complex.ofReal *ᵥ v =
+      ((∏ p : Fin q,
+        let θ : ℝ := (2 * (p : ℕ) + 1) * Real.pi / (q + q : ℕ)
+        let a := Real.cosh (2 * K₁) - Real.sinh (2 * K₁) * Real.cos θ
+        let b := Real.tanh K₂ * (Real.sinh (2 * K₁) * Real.sin θ)
+        let c := Real.tanh K₂ ^ 2 * (Real.cosh (2 * K₁) + Real.sinh (2 * K₁) * Real.cos θ)
+        (a + c + √((a - c) ^ 2 + 4 * b ^ 2)) / 2 : ℝ) : ℂ) • v ∧
+      ∃ l : Fin (q + q) → (Fin (q + q) → ℂ) × (Fin (q + q) → ℂ),
+        LinearIndependent ℂ (Sum.elim l (Prod.swap ∘ l)) ∧
+          ∀ i, (C† (l i).1 + (C† (l i).2)ᵀ) *ᵥ ((D' * H).map Complex.ofReal *ᵥ v) = 0 := by
+  intro D H D'
+  set z : ℂ := Complex.exp (2 * Real.pi * Complex.I / (2 * (q + q) : ℕ))
+  set θ : Fin q → ℝ := fun p ↦ (2 * (p : ℕ) + 1) * Real.pi / (q + q : ℕ) with hθ
+  set t := Real.tanh K₂ with ht
+  have ht0 : 0 < t := by
+    rw [ht, Real.tanh_eq_sinh_div_cosh]
+    exact div_pos (Real.sinh_pos_iff.2 hK₂) (Real.cosh_pos _)
+  set a : Fin q → ℝ := fun p ↦ Real.cosh (2 * K₁) - Real.sinh (2 * K₁) * Real.cos (θ p)
+  set b : Fin q → ℝ := fun p ↦ t * (Real.sinh (2 * K₁) * Real.sin (θ p))
+  set c : Fin q → ℝ := fun p ↦
+    t ^ 2 * (Real.cosh (2 * K₁) + Real.sinh (2 * K₁) * Real.cos (θ p))
+  set ev : Fin q → ℝ := fun p ↦ (a p + c p + √((a p - c p) ^ 2 + 4 * b p ^ 2)) / 2 with hev
+  set w : Fin q → Fin 2 → ℂ := fun p ↦ ![(b p : ℂ), (ev p - a p : ℝ)] with hw
+  have hb (p : Fin q) : 0 < b p := by
+    exact mul_pos ht0 (mul_pos (Real.sinh_pos_iff.2 (by positivity))
+      (Real.sin_pos_of_pos_of_lt_pi (momentum_angle_mem p).1 (momentum_angle_mem p).2))
+  have hhalf (c : Fin q → Fin 2 → ℂ) : H.map Complex.ofReal *ᵥ Ψ[z] c =
+      Ψ[z] (fun p : Fin q ↦ ![c p 0, (t : ℂ) * c p 1]) := sqrt_pow_mulVec_state z ht0.le c
+  have hmap : (H * D * H).map Complex.ofReal =
+      H.map Complex.ofReal * D.map Complex.ofReal * H.map Complex.ofReal := by
+    change Complex.ofRealHom.mapMatrix (H * D * H) = _
+    rw [map_mul, map_mul]
+    rfl
+  refine ⟨Ψ[z] w, ?_, ?_,
+    exists_annihilators_rowState hq K₁ ht0.le (fun p ↦ (hb p).ne') _⟩
+  · rw [fermionPairState_apply_empty]
+    exact prod_ne_zero_iff.2 fun p _ ↦ by simpa [hw] using (hb p).ne'
+  rw [hmap, ← mulVec_mulVec, ← mulVec_mulVec, hhalf, row_mulVec_state hq K₁, hhalf,
+    Complex.ofReal_prod, ← state_smul]
+  refine state_congr z fun p ↦ ?_
+  have hquad : (ev p - a p) * (ev p - c p) = b p ^ 2 := by
+    have h := Real.sq_sqrt (show 0 ≤ (a p - c p) ^ 2 + 4 * b p ^ 2 by positivity)
+    simp only [hev]
+    linear_combination h / 4
+  exact eigenvector_two_by_two _ _ _ _ _ hquad
 /-- **The row weight in the Walsh basis** is the product of the one-bond matrices. -/
 theorem rowWeight_mul_walshMatrix (_hq : q ≠ 0) (K₁ : ℝ) :
     diagonal (fun σ : Fin (q + q) → ℤˣ ↦

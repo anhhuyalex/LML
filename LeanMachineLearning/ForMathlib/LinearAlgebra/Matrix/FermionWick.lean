@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.LinearCombination
+public import Mathlib.Basic.Complex.Basic
 
 /-!
 # Wick's theorem on a quasi-free state of fermions
@@ -26,6 +27,8 @@ two.
 
 * `Matrix.fermion_wick_det`: the expectation of an alternating string of two families of modes in a
   quasi-free state is the determinant of the two-point functions.
+* `Matrix.sum_symmDiff_mul_div_eq_det`: the two-point function of the ends of a chain in a real
+  quasi-free state is a determinant.
 
 ## References
 
@@ -73,7 +76,7 @@ local notation "C†" => Fintype.linearCombination K (fermionCreation K)
 local notation:max "Φ " m:max => (C† (Prod.fst m) + (C† (Prod.snd m))ᵀ)
 
 /-- The anticommutator of two modes is a scalar. -/
-private lemma mode_anticomm (m n : (ι → K) × (ι → K)) :
+theorem fermionMode_anticomm (m n : (ι → K) × (ι → K)) :
     Φ m * Φ n + Φ n * Φ m = (m.1 ⬝ᵥ n.2 + m.2 ⬝ᵥ n.1) • 1 := by
   have h1 := linearCombination_fermionCreation_mul_add_mul_swap m.1 n.1
   have h2 := congrArg transpose (linearCombination_fermionCreation_mul_add_mul_swap n.2 m.2)
@@ -117,10 +120,10 @@ private lemma exists_annihilator_decomposition {x : Finset ι → K}
 private lemma anticomm_eq_zero_of_annihilate {x : Finset ι → K} (hx : x ≠ 0)
     {u v : (ι → K) × (ι → K)} (hu : Φ u *ᵥ x = 0) (hv : Φ v *ᵥ x = 0) :
     Φ u * Φ v + Φ v * Φ u = 0 := by
-  have h0 := congrArg (· *ᵥ x) (mode_anticomm u v)
+  have h0 := congrArg (· *ᵥ x) (fermionMode_anticomm u v)
   rw [add_mulVec, ← mulVec_mulVec, ← mulVec_mulVec, hu, hv, mulVec_zero, mulVec_zero,
     add_zero, smul_mulVec, one_mulVec] at h0
-  rw [mode_anticomm, (smul_eq_zero.1 h0.symm).resolve_right hx, zero_smul]
+  rw [fermionMode_anticomm, (smul_eq_zero.1 h0.symm).resolve_right hx, zero_smul]
 
 /-- The anticommutator of an annihilator of `x` with the transpose of another one is the two-point
 function of the two modes they belong to. -/
@@ -130,7 +133,7 @@ private lemma anticomm_eq_twoPoint {x : Finset ι → K} (hxx : x ⬝ᵥ x ≠ 0
       (x ⬝ᵥ (((Φ v)ᵀ + Φ u) *ᵥ (((Φ v')ᵀ + Φ u') *ᵥ x)) / (x ⬝ᵥ x)) • 1 := by
   obtain ⟨s, hs⟩ : ∃ s : K, Φ u * (Φ v')ᵀ + (Φ v')ᵀ * Φ u = s • 1 := by
     rw [mode_transpose]
-    exact ⟨_, mode_anticomm u v'.swap⟩
+    exact ⟨_, fermionMode_anticomm u v'.swap⟩
   have h1 := congrArg (x ⬝ᵥ ·) (congrArg (· *ᵥ x) hs)
   rw [add_mulVec (Φ u * (Φ v')ᵀ), ← mulVec_mulVec x (Φ u), ← mulVec_mulVec x (Φ v')ᵀ, hu,
     mulVec_zero, add_zero, smul_mulVec, one_mulVec, dotProduct_smul, smul_eq_mul] at h1
@@ -218,5 +221,84 @@ theorem fermion_wick_det (h2 : (2 : K) ≠ 0) {x : Finset ι → K} (hxx : x ⬝
         dotProduct_zero]
     rw [eq_neg_of_add_eq_zero_right h0, neg_div]
     rfl
+
+section Chain
+
+open scoped symmDiff
+
+local notation "c†" => fermionCreation ℝ
+
+/-- **The two-point function of a chain as a determinant.** Let the real state `x` be quasi-free,
+with possibly complex annihilators. Then for consecutive modes `i 0 ⋖ ⋯ ⋖ i N`, the two-point
+function of the ends is the determinant of the nearest two-point functions of the Majorana operators
+`c† - c` and `c† + c`. -/
+theorem sum_symmDiff_mul_div_eq_det {x : Finset ι → ℝ} (hx : x ⬝ᵥ x ≠ 0)
+    {l : ι → (ι → ℂ) × (ι → ℂ)} (hl : LinearIndependent ℂ (Sum.elim l (Prod.swap ∘ l)))
+    (h : ∀ j, (Fintype.linearCombination ℂ (fermionCreation ℂ) (l j).1 +
+      (Fintype.linearCombination ℂ (fermionCreation ℂ) (l j).2)ᵀ) *ᵥ (Complex.ofRealHom ∘ x) = 0)
+    {N : ℕ} (i : Fin (N + 1) → ι) (hi : ∀ k : Fin N, i k.castSucc ⋖ i k.succ) :
+    (∑ S, x (({i 0} ∆ {i (Fin.last N)}) ∆ S) * x S) / (x ⬝ᵥ x) =
+      (of fun j k : Fin N ↦ x ⬝ᵥ ((c† (i j.castSucc) - (c† (i j.castSucc))ᵀ) *ᵥ
+        ((c† (i k.succ) + (c† (i k.succ))ᵀ) *ᵥ x)) / (x ⬝ᵥ x)).det := by
+  have hmono : StrictMono i := Fin.strictMono_iff_lt_succ.2 fun k ↦ (hi k).lt
+  set f := Complex.ofRealHom with hf
+  have hc (a : ι) : (c† a).map f = fermionCreation ℂ a := by
+    ext T S
+    simp only [map_apply, fermionCreation_apply, apply_ite f, map_pow, map_neg, map_one,
+      map_zero]
+  set m : Fin N → (ι → ℂ) × (ι → ℂ) :=
+    fun j ↦ (Pi.single (i j.castSucc) 1, -Pi.single (i j.castSucc) 1) with hm
+  set n : Fin N → (ι → ℂ) × (ι → ℂ) :=
+    fun j ↦ (Pi.single (i j.succ) 1, Pi.single (i j.succ) 1) with hn
+  have hsingle (a : ι) : Fintype.linearCombination ℂ (fermionCreation ℂ) (Pi.single a 1) =
+      fermionCreation ℂ a := by
+    rw [Fintype.linearCombination_apply_single, one_smul]
+  have hA (j : Fin N) : ((c† (i j.castSucc) - (c† (i j.castSucc))ᵀ)).map f =
+      Fintype.linearCombination ℂ (fermionCreation ℂ) (m j).1 +
+        (Fintype.linearCombination ℂ (fermionCreation ℂ) (m j).2)ᵀ := by
+    rw [hm, map_neg, hsingle, transpose_neg, ← sub_eq_add_neg, ← hc]
+    exact map_sub f.mapMatrix _ _
+  have hB (j : Fin N) : ((c† (i j.succ) + (c† (i j.succ))ᵀ)).map f =
+      Fintype.linearCombination ℂ (fermionCreation ℂ) (n j).1 +
+        (Fintype.linearCombination ℂ (fermionCreation ℂ) (n j).2)ᵀ := by
+    rw [hn, hsingle, ← hc]
+    exact map_add f.mapMatrix _ _
+  set y := f ∘ x with hy
+  have hdot (u v : Finset ι → ℝ) : f (u ⬝ᵥ v) = (f ∘ u) ⬝ᵥ (f ∘ v) := f.map_dotProduct u v
+  have hmv (M : Matrix (Finset ι) (Finset ι) ℝ) (u : Finset ι → ℝ) :
+      f ∘ (M *ᵥ u) = M.map f *ᵥ (f ∘ u) := funext (f.map_mulVec M u)
+  have hyy : y ⬝ᵥ y ≠ 0 := by
+    rw [hy, ← hdot]
+    exact (map_ne_zero f).2 hx
+  have hsum := dotProduct_prod_fermionBond_mulVec (R := ℝ) i hi x x
+  have hw := fermion_wick_det (K := ℂ) two_ne_zero hyy hl h m n
+    (fun j ↦ by
+      rw [← hA, ← transpose_map, transpose_sub, transpose_transpose, ← neg_sub]
+      exact map_neg f.mapMatrix _)
+    (fun j ↦ by rw [← hB, ← transpose_map, transpose_add, transpose_transpose, add_comm])
+    (fun j k hjk ↦ by
+      have hne : i j.castSucc ≠ i k.castSucc :=
+        hmono.injective.ne (mt (Fin.castSucc_inj.1) hjk)
+      rw [fermionMode_anticomm]
+      simp [hm, hne.symm])
+    (fun j k hjk ↦ by
+      have hne : i j.succ ≠ i k.succ := hmono.injective.ne (mt (Fin.succ_inj.1) hjk)
+      rw [fermionMode_anticomm]
+      simp [hn, hne.symm])
+    (fun j k ↦ by
+      rw [fermionMode_anticomm]
+      simp [hm, hn])
+  apply f.injective
+  rw [← hsum, map_div₀, f.map_det, hdot, hdot, hmv, ← hy]
+  have hprod := map_list_prod f.mapMatrix (List.ofFn fun k : Fin N ↦
+    (c† (i k.castSucc) - (c† (i k.castSucc))ᵀ) * (c† (i k.succ) + (c† (i k.succ))ᵀ))
+  rw [List.map_ofFn] at hprod
+  simp only [Function.comp_def, map_mul] at hprod
+  simp only [RingHom.mapMatrix_apply, hA, hB] at hprod
+  rw [hprod, hw, mul_div_cancel_right₀ _ hyy]
+  refine congrArg det (ext fun j k ↦ ?_)
+  simp only [RingHom.mapMatrix_apply, map_apply, of_apply, map_div₀, hdot, hmv, hA, hB, ← hy]
+
+end Chain
 
 end Matrix

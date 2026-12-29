@@ -216,7 +216,7 @@ theorem exists_walsh_top_eigenvector {q : ℕ} (hq : q ≠ 0) {K₁ K₂ : ℝ} 
     exact div_pos (Real.sinh_pos_iff.2 hK₂) (Real.cosh_pos _)
   have ht : 0 < t := Real.sqrt_pos.2 ht0
   have hw (s) : 0 < w s := Real.exp_pos _
-  obtain ⟨z, hz, hzv⟩ := exists_transfer_eigenvector hq hK₁ hK₂
+  obtain ⟨z, hz, hzv, -⟩ := exists_transfer_eigenvector hq hK₁ hK₂
   obtain ⟨x, hx, hxv⟩ := exists_real_eigenvector hzv hz
   obtain ⟨uP, huP, hAP⟩ := exists_pos_mulVec_rowTransfer q K₁ K₂
   rw [exp_freeEnergy_eq_prod q hK₁] at hAP
