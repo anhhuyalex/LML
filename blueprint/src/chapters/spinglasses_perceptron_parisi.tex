@@ -4360,6 +4360,59 @@ and $p^\mu_N(f)\to\mathscr P_f(\alpha)$ in probability. In particular this holds
 Take $g\in C_c^\infty(\mathbb R)$ with $|g|\le K$ and $\mathbb E|f(G)-g(G)|\le\delta$, where $K$ is a bound of $|f|$. By Theorem~\ref{thm:pp:field-clt}(2), applied to $|f-g|$, the mean of $|f-g|$ at the field is at most $2\delta$ for the law $\mu$ if $N$ is large. Theorem~\ref{thm:pp:free-energy-l1}(2) bounds the change of the free energies per spin when $f$ is replaced by $g$ by $3e^{2K}\delta M_N/N$ in total, and Theorem~\ref{thm:pp:field-clt}(1) compares the two laws for $g$. The limit for Gaussian patterns is Theorem~\ref{thm:pp:limit}. Replacing one pattern changes the free energy by a bounded amount, so the variance of $p^\mu_N(f)$ is at most $K^2M_N/N^2\to0$.
 \end{proof}
 
+\begin{lemma}[Truncation of the activation for any law of the patterns]\label{lem:pp:truncation-any-law}
+  \lean{MeasureTheory.abs_log_integral_exp_truncation_sub_le,
+        SpinGlasses.integrable_and_integral_abs_perceptronFreeEnergy_truncation_sub_le,
+        SpinGlasses.abs_perceptronParisiValue_truncation_sub_le}
+  \leanok
+  \uses{thm:pp:limit-integrable}
+\litsource{No source found for this statement; OpenAI 2026, Section~8, truncates the activation for Gaussian patterns}
+Let $p>1$, $J\ge0$ and $K=2J/(p-1)$. For a function $f$ let $f_J=\min(\max(f,-J),K)$.
+\begin{enumerate}
+\item If $\mu$ is a probability measure and $e^{p|f|}$ is $\mu$-integrable, then
+\[
+ \Big|\log\int e^{f_J}\,d\mu-\log\int e^f\,d\mu\Big|\le2e^{-J}\int e^{p|f|}\,d\mu .
+\]
+\item Let the $m$ patterns be independent with any law $\nu$ on $\mathbb R^N$, and let $\mathbb E\,e^{p|f(N^{-1/2}\sigma\cdot x)|}\le C$ for every configuration $\sigma$. Then the free energy with the activation $f$ is integrable, and its mean distance to the free energy with the activation $f_J$ is at most $2mCe^{-J}$.
+\item If $\alpha\ge0$ and $e^{p|f(G)|}$ is integrable, then $|\mathscr P_{f_J}(\alpha)-\mathscr P_f(\alpha)|\le2\alpha e^{-J}\,\mathbb E\,e^{p|f(G)|}$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+For (1), the lower truncation changes the logarithm by at most the mean of $(-J-f)^+\le e^{-J}e^{p|f|}$, by Jensen's inequality. After it the function is at least $-J$, so the upper truncation changes the logarithm by at most $e^J$ times the mean of $e^f\mathbf 1_{\{f>K\}}$. This function is at most $e^{-2J}e^{p|f|}$, because $(p-1)K=2J$. For (2), replace the activation for one pattern after the other. For given values of the other patterns, the change is a difference as in (1), where $\mu$ is a probability measure on the configurations. The mean over the new pattern is taken inside the integral over the configurations, so their number does not enter. Part (3) is the limit of (2) for Gaussian patterns, by Theorem~\ref{thm:pp:limit-integrable}.
+\end{proof}
+
+\begin{theorem}[General patterns and unbounded activations]\label{thm:pp:pattern-universality-unbounded}
+  \lean{SpinGlasses.integrable_and_integral_le_of_frequently_integral_comp_patternField_le,
+        SpinGlasses.tendsto_integral_abs_perceptronFreeEnergy_sub_of_integral_exp_le,
+        SpinGlasses.tendsto_integral_perceptronFreeEnergy_of_integral_exp_le}
+  \leanok
+  \uses{thm:pp:pattern-universality, lem:pp:truncation-any-law, thm:pp:field-clt}
+\litsource{No source found for this statement; it extends OpenAI 2026, Theorem~8.5, which is for bounded activations and random signs}
+The entries of the patterns are independent with the law $\mu$, with mean $0$, variance $1$ and a finite third moment. Let $f$ be measurable, and continuous at almost every point for the law of $G$. For one $p>1$ and one $C$, let $\mathbb E\,e^{p|f(N^{-1/2}\sigma\cdot x)|}\le C$ for all large $N$ and all configurations $\sigma$. If $M_N/N\to\alpha$ with $\alpha\ge0$, then $p_N^\mu(f)\to\mathscr P_f(\alpha)$ in $L^1$ and in mean.
+\end{theorem}
+\begin{proof}
+  \leanok
+By Theorem~\ref{thm:pp:field-clt}(2), applied to the bounded functions $\min(e^{p|f|},n)$, and monotone convergence, $\mathbb E\,e^{p|f(G)|}\le C$. By Lemma~\ref{lem:pp:truncation-any-law}, the truncation at the level $J$ changes the free energy per spin in mean by at most $2Ce^{-J}M_N/N$, and the variational value by at most $2\alpha Ce^{-J}$. For fixed $J$, Theorem~\ref{thm:pp:pattern-universality} applies to the bounded function $f_J$. Let $N\to\infty$ and then $J\to\infty$.
+\end{proof}
+
+\begin{theorem}[Patterns with an exponential moment]\label{thm:pp:pattern-exponential-moment}
+  \lean{ProbabilityTheory.HasSubexponentialMGF.integral_exp_mul_abs_le,
+        ProbabilityTheory.HasSubexponentialMGF.fun_sum_mul_of_iIndepFun,
+        SpinGlasses.exists_eventually_forall_integral_exp_mul_abs_patternField_le,
+        SpinGlasses.exists_eventually_forall_integral_exp_mul_abs_comp_patternField_le,
+        SpinGlasses.tendsto_integral_abs_perceptronFreeEnergy_sub_of_exp_moment,
+        SpinGlasses.tendsto_integral_perceptronFreeEnergy_of_exp_moment}
+  \leanok
+  \uses{thm:pp:pattern-universality-unbounded}
+\litsource{No source found for this statement; the bound for weighted sums is the first step in Bernstein's inequality}
+Let the entries of the patterns have mean $0$, variance $1$ and $\mathbb E\,e^{\theta|x|}<\infty$ for one $\theta>0$. Let $f$ be measurable with $|f(y)|\le L(1+|y|)$, and continuous at almost every point for the law of $G$. If $M_N/N\to\alpha$ with $\alpha\ge0$, then $p_N^\mu(f)\to\mathscr P_f(\alpha)$ in $L^1$ and in mean.
+\end{theorem}
+\begin{proof}
+  \leanok
+There are $V$ and $b$ with $\mathbb E\,e^{tx}\le e^{Vt^2/2}$ for $|t|\le1/b$. In the field $N^{-1/2}\sum_i\sigma_ix_i$ every weight has the size $N^{-1/2}$, so the same bound holds for the field for $|t|\le\sqrt N/b$, with the same $V$. Hence $\mathbb E\,e^{t|N^{-1/2}\sigma\cdot x|}\le2e^{Vt^2/2}$ for each fixed $t\ge0$ and all large $N$. With $t=2L$ this gives the condition of Theorem~\ref{thm:pp:pattern-universality-unbounded} for $p=2$.
+\end{proof}
+
 \begin{lemma}[Random signs and the indicator function of $\mathbb Q$]\label{lem:pp:signs-rational}
   \lean{SpinGlasses.perceptronFreeEnergy_eq_mul_of_forall_eq,
         SpinGlasses.exists_patternField_eq_int_mul,
@@ -7946,6 +7999,22 @@ The limit is $\mathscr P_f(\alpha)$ by Theorem~\ref{thm:pp:rbm-parisi}. Part (1)
 \begin{remark}[The region in the source]\label{rem:pp:rbm-region}
 In the source the first layer has the fraction $a$ of all units, and the couplings are $b\sqrt{2/(N_1+N_2)}\,\xi_{ai}$. This is $\alpha=(1-a)/a$ and $\beta^2=2ab^2$, so $\alpha\beta^4=4a(1-a)b^4$. The condition $\alpha\beta^4\le1$ is $2b^2\sqrt{a(1-a)}\le1$, the region of Theorem 3 of the source. The source proves that the free energy is annealed in this region. Theorem~\ref{thm:pp:rbm-annealed}(3) shows also that it is not annealed outside.
 \end{remark}
+
+\begin{theorem}[Restricted Boltzmann machines with couplings of a general law]\label{thm:pp:rbm-general-couplings}
+  \lean{ProbabilityTheory.lipschitzWith_cgf_of_ae_abs_le,
+        SpinGlasses.tendsto_integral_abs_bipartiteFreeEnergy_sub_of_exp_moment,
+        SpinGlasses.tendsto_integral_bipartiteFreeEnergy_of_exp_moment,
+        SpinGlasses.tendsto_integral_bipartiteFreeEnergy_iff_gaussian,
+        SpinGlasses.tendsto_integral_bipartiteFreeEnergy_rademacherMeasure_iff_of_exp_moment}
+  \leanok
+  \uses{lem:pp:rbm-perceptron, thm:pp:pattern-exponential-moment, thm:pp:rbm-annealed}
+\litsource{No source found for this statement; Barra, Genovese and Guerra 2011, arXiv:1012.1261, treat Gaussian couplings}
+Let $\mu\ne0$ be a finite measure on a bounded interval. Let the couplings be $\beta N^{-1/2}x_{ai}$, where the $x_{ai}$ are independent with a common law with mean $0$, variance $1$ and $\mathbb E\,e^{\theta|x|}<\infty$ for one $\theta>0$. Let $M_N/N\to\alpha$ with $\alpha\ge0$. Then the free energy per visible unit converges in $L^1$ and in mean to the same limit $\mathscr P_f(\alpha)$ as for Gaussian couplings in Theorem~\ref{thm:pp:rbm-parisi}. In particular, for two layers of uniform signs the limit is $\alpha\beta^2/2$ if and only if $\alpha\beta^4\le1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+If $|t|\le B$ for $\mu$-almost every $t$, then the derivative of $K(y)=\log\int e^{yt}\,d\mu(t)$ is a mean of $t$ and is at most $B$ in absolute value. So $f(y)=K(\beta y)$ is Lipschitz, hence continuous and of linear growth. By Lemma~\ref{lem:pp:rbm-perceptron}(3) and Theorem~\ref{thm:pp:pattern-exponential-moment} the free energy converges to $\mathscr P_f(\alpha)$. The last claim is Theorem~\ref{thm:pp:rbm-annealed}(3).
+\end{proof}
 
 \begin{lemma}[Inverse temperatures that depend on $N$]\label{lem:pp:moving-temperature}
   \lean{ConvexOn.tendsto_comp,

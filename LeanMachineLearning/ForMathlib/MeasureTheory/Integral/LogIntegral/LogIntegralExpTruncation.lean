@@ -140,6 +140,65 @@ theorem log_integral_exp_sub_mem_Icc_of_le (hg : AEMeasurable g μ) {J : ℝ}
         rw [inv_le_comm₀ hg0 (Real.exp_pos _), ← Real.exp_neg]
         exact hJ
 
+/-- **A truncation of the energy at two levels.** Let `exp (p |f|)` be integrable for one `p > 1`.
+The truncation of `f` at the levels `-J` and `2 J / (p - 1)` changes `log ∫ exp f` by at most
+`2 exp (-J) ∫ exp (p |f|)`. The same truncation works for every probability measure. -/
+theorem abs_log_integral_exp_truncation_sub_le (hf : AEMeasurable f μ) {p J : ℝ}
+    (hp : 1 < p) (hJ : 0 ≤ J) (he : Integrable (fun x => Real.exp (p * |f x|)) μ) :
+    |Real.log (∫ x, Real.exp (min (max (f x) (-J)) (2 * J / (p - 1))) ∂μ) -
+      Real.log (∫ x, Real.exp (f x) ∂μ)| ≤
+        ∫ x, 2 * Real.exp (-J) * Real.exp (p * |f x|) ∂μ := by
+  have hp0 : 0 < p - 1 := sub_pos.2 hp
+  have hK : 0 ≤ 2 * J / (p - 1) := by positivity
+  have hle (x : α) : |f x| ≤ p * |f x| := le_mul_of_one_le_left (abs_nonneg _) hp.le
+  have hfe : Integrable (fun x => Real.exp (f x)) μ :=
+    he.mono' hf.exp.aestronglyMeasurable (ae_of_all _ fun x => by
+      rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+      exact Real.exp_le_exp.2 ((le_abs_self _).trans (hle x)))
+  have hfi : Integrable f μ :=
+    he.mono' hf.aestronglyMeasurable (ae_of_all _ fun x => by
+      linarith [Real.add_one_le_exp (p * |f x|), hle x, Real.norm_eq_abs (f x)])
+  obtain ⟨-, hue⟩ := integrable_max_and_integrable_exp_max hfi hfe (-J)
+  have h1 := log_integral_exp_max_sub_mem_Icc hf (J := J) hfe
+    (((integrable_const _).sub hfi).sup (integrable_const 0))
+  have hum : AEMeasurable (fun x => max (f x) (-J)) μ := hf.max aemeasurable_const
+  have h2 := log_integral_exp_sub_mem_Icc_of_le (hum.min aemeasurable_const) hue
+    (g := fun x => min (max (f x) (-J)) (2 * J / (p - 1)))
+    (fun x => le_min (le_max_right _ _) (by linarith)) fun _ => min_le_left _ _
+  have h3 : ∫ x, max (-J - f x) 0 ∂μ ≤ ∫ x, Real.exp (-J) * Real.exp (p * |f x|) ∂μ := by
+    refine integral_mono (((integrable_const _).sub hfi).sup (integrable_const 0))
+      (he.const_mul _) fun x => max_le ?_ (by positivity)
+    rw [← Real.exp_add]
+    linarith [Real.add_one_le_exp (-J + p * |f x|), hle x, neg_abs_le (f x)]
+  have h4 : Real.exp J * ∫ x, (Real.exp (max (f x) (-J)) -
+      Real.exp (min (max (f x) (-J)) (2 * J / (p - 1)))) ∂μ ≤
+        ∫ x, Real.exp (-J) * Real.exp (p * |f x|) ∂μ := by
+    rw [← integral_const_mul]
+    refine integral_mono ((hue.sub (integrable_exp_min hum hue _)).const_mul _)
+      (he.const_mul _) fun x => ?_
+    dsimp only
+    rcases le_or_gt (max (f x) (-J)) (2 * J / (p - 1)) with h | h
+    · rw [min_eq_left h, sub_self, mul_zero]
+      positivity
+    · have hx : max (f x) (-J) = f x := max_eq_left (le_of_not_gt fun h' => by
+        rw [max_eq_right h'.le] at h
+        linarith)
+      rw [hx] at h ⊢
+      rw [div_lt_iff₀ hp0] at h
+      have h5 := mul_le_mul_of_nonneg_left (le_abs_self (f x)) hp0.le
+      calc Real.exp J * (Real.exp (f x) - Real.exp (min (f x) (2 * J / (p - 1))))
+          ≤ Real.exp J * Real.exp (f x) := by
+            gcongr
+            linarith [Real.exp_pos (min (f x) (2 * J / (p - 1)))]
+        _ ≤ Real.exp (-J) * Real.exp (p * |f x|) := by
+            rw [← Real.exp_add, ← Real.exp_add, Real.exp_le_exp]
+            linarith [le_abs_self (f x)]
+  have h5 : ∫ x, 2 * Real.exp (-J) * Real.exp (p * |f x|) ∂μ =
+      2 * ∫ x, Real.exp (-J) * Real.exp (p * |f x|) ∂μ := by
+    simp only [mul_assoc, integral_const_mul]
+  rw [h5, abs_le]
+  constructor <;> linarith [h1.1, h1.2, h2.1, h2.2]
+
 omit [IsProbabilityMeasure μ] in
 /-- The mean of `(-J - f)⁺` tends to `0` for `J → ∞`, for an integrable function `f`. -/
 theorem tendsto_integral_max_neg_sub_atTop (hf : Integrable f μ) :

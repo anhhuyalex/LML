@@ -342,10 +342,10 @@ private theorem log_cosh_mul_add_eq_cgf (β b : ℝ) :
   funext fun _ => (TauCeti.Probability.cgf_id_rademacherMeasure _).symm
 
 /-- A random sign has values in `[-1, 1]`. -/
-private theorem ae_rademacherMeasure_mem_Icc :
-    ∀ᵐ x ∂TauCeti.Probability.rademacherMeasure, id x ∈ Icc (-1 : ℝ) 1 :=
+theorem ae_rademacherMeasure_mem_Icc :
+    ∀ᵐ x ∂TauCeti.Probability.rademacherMeasure, x ∈ Icc (-1 : ℝ) 1 :=
   (TauCeti.Probability.ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure Measure.map_id).mono
-    fun _ hx => by rcases hx with h | h <;> rw [h] <;> norm_num
+    fun _ hx => by rcases hx with rfl | rfl <;> norm_num
 
 /-- **Replica symmetry for `log cosh (β x + b)`:** if `α β⁴ ≤ 1`, then a constant path attains the
 infimum in the variational formula of the Ising perceptron. -/

@@ -64,6 +64,15 @@ theorem abs_deriv_cgf_le_of_abs_le [IsFiniteMeasure μ] [NeZero μ] {B : ℝ}
     |deriv (cgf X μ) t| ≤ B :=
   abs_le.2 (deriv_cgf_mem_Icc_of_ae_mem_Icc hX (hb.mono fun _ hω => abs_le.1 hω) t)
 
+/-- **The cumulant generating function of a variable bounded by `B` is `B`-Lipschitz**, for every
+finite measure `μ ≠ 0`. -/
+theorem lipschitzWith_cgf_of_ae_abs_le [IsFiniteMeasure μ] [NeZero μ] {B : NNReal}
+    (hX : AEMeasurable X μ) (hb : ∀ᵐ ω ∂μ, |X ω| ≤ B) : LipschitzWith B (cgf X μ) :=
+  lipschitzWith_of_nnNorm_deriv_le (fun t => by
+    have ht : t ∈ interior (integrableExpSet X μ) := by
+      simp [integrableExpSet_eq_univ_of_ae_abs_le hX hb]
+    exact (analyticAt_cgf ht).differentiableAt) fun t => abs_deriv_cgf_le_of_abs_le hX hb t
+
 /-- **The second derivative of the cumulant generating function of a bounded variable.** For a
 variable with values in `[A, B]` and `m = (cgf X μ)'(t)`, the second derivative at `t` is
 nonnegative and at most `(B - m) (m - A)`. It is the variance under the tilted measure, whose mean
