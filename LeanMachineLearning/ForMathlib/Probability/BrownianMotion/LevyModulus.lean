@@ -6,11 +6,10 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Probability.BrownianMotion.Basic
+public import TauCeti.Probability.BrownianMotion.UniformModulus
 import LeanMachineLearning.ForMathlib.Analysis.Normed.CoveringExponent
 import LeanMachineLearning.ForMathlib.Probability.Moments.HolderModulusOfContinuity
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MaximumLowerBound
 import Mathlib.Analysis.Complex.ExponentialBounds
-import TauCeti.Probability.BrownianMotion.NormalizedIncrements
 import TauCeti.Probability.Moments.SubGaussian.Gaussian.Real
 
 /-!
@@ -20,8 +19,9 @@ On a bounded time interval `[0, τ]`, the increment of a Brownian motion between
 distance `δ` is of order `√(δ log (2 τ / δ))`, for all pairs of times at once. The upper bound, with
 a sub-Gaussian tail and almost surely, follows from the modulus of continuity of sub-Gaussian
 processes on sets with a covering exponent; its constant is larger than the constant `√2` of Lévy's
-theorem. The lower bound, with any constant below `√2`, comes from the maximum of the independent
-increments over a grid.
+theorem. Lévy's theorem itself, with the sharp constant for small
+distances, is `ProbabilityTheory.IsBrownianReal.ae_tendsto_iSup_abs_sub_div_sqrt_mul_log` in Tau
+Ceti, which this file makes available.
 
 ## Main results
 
@@ -30,7 +30,6 @@ increments over a grid.
 * `ProbabilityTheory.IsBrownianReal.measure_exists_sqrt_lt_abs_sub_le`: the tail bound for all
   times.
 * `ProbabilityTheory.IsBrownianReal.ae_exists_forall_abs_sub_le`: the almost sure bound.
-* `ProbabilityTheory.IsPreBrownianReal.ae_eventually_exists_mul_sqrt_le_sub`: the lower bound.
 
 ## References
 
@@ -152,35 +151,5 @@ theorem IsBrownianReal.ae_exists_forall_abs_sub_le (hB : IsBrownianReal B P) (τ
         gcongr
         linarith
     _ = _ := by ring
-
-/-- **The lower half of Lévy's theorem**: let `c < √2` and `τ > 0`. Almost surely, for every large
-`N`, one of the `N` increments of a pre-Brownian motion between consecutive multiples of `τ / N`
-up to `τ` is at least `c √((τ / N) log N)`. So the order of the modulus of continuity in
-`IsBrownianReal.ae_exists_forall_abs_sub_le` is optimal. -/
-theorem IsPreBrownianReal.ae_eventually_exists_mul_sqrt_le_sub (hB : IsPreBrownianReal B P)
-    (hτ : 0 < τ) {c : ℝ} (hc : c < √2) :
-    ∀ᵐ ω ∂P, ∀ᶠ N : ℕ in atTop, ∃ i < N,
-      c * √(τ / N * Real.log N) ≤ B ((i + 1 : ℕ) * (τ / N)) ω - B (i * (τ / N)) ω := by
-  let t (N : ℕ) (i : Fin (N + 1)) : ℝ≥0 := (i : ℕ) * (τ / N)
-  have hlaw : ∀ᶠ N : ℕ in atTop, HasLaw (TauCeti.normalizedBrownianIncrements B (t N))
-      (Measure.pi fun _ : Fin N ↦ gaussianReal 0 1) P := by
-    filter_upwards [eventually_gt_atTop 0] with N hN
-    refine hB.hasLaw_normalizedBrownianIncrements fun i j hij ↦ ?_
-    have hpos : 0 < τ / N := div_pos hτ (by exact_mod_cast hN)
-    exact mul_lt_mul_of_pos_right (by exact_mod_cast hij) hpos
-  filter_upwards [ae_eventually_exists_le_of_hasLaw_pi_gaussianReal hlaw
-    (fun b hb ↦ by simpa using summable_exp_neg_natCast_rpow hb) hc] with ω hω
-  filter_upwards [hω, eventually_gt_atTop 0] with N ⟨i, hi⟩ hN
-  refine ⟨i, i.isLt, ?_⟩
-  have hpos : (0 : ℝ) < τ / N := div_pos hτ (by exact_mod_cast hN)
-  have hstep : ((t N i.succ : ℝ≥0) : ℝ) - t N i.castSucc = τ / N := by
-    simp only [t, Fin.val_succ, Fin.val_castSucc]
-    push_cast
-    ring
-  rw [TauCeti.normalizedBrownianIncrements_apply, hstep, le_div_iff₀ (Real.sqrt_pos.2 hpos),
-    Fintype.card_fin] at hi
-  rw [Real.sqrt_mul hpos.le]
-  calc _ = c * √(Real.log N) * √(τ / N) := by ring
-    _ ≤ _ := hi
 
 end ProbabilityTheory

@@ -7090,28 +7090,34 @@ $\mathbf P[g\ge c\sqrt{\log N}]\ge N^{-a}$ for large $N$. By independence the pr
 $(1-N^{-a})^N\le\exp(-N^{1-a})$. These numbers are summable, and the second statement is the Borel--Cantelli lemma.
 \end{proof}
 
-\begin{theorem}[The order in L\'evy's theorem is optimal]\label{thm:vanhandel:levy-lower}
-  \lean{ProbabilityTheory.IsPreBrownianReal.ae_eventually_exists_mul_sqrt_le_sub}
+\begin{theorem}[L\'evy's theorem]\label{thm:vanhandel:levy-lower}
+  \lean{ProbabilityTheory.IsPreBrownianReal.ae_eventually_exists_mul_sqrt_mul_log_le_abs_sub,
+    ProbabilityTheory.IsBrownianReal.ae_eventually_forall_abs_sub_le_mul_sqrt_mul_log,
+    ProbabilityTheory.IsBrownianReal.ae_tendsto_iSup_abs_sub_div_sqrt_mul_log}
   \leanok
-\litsource{van Handel, Example~5.37 (lower bound)}
-Let $(B_t)$ have the finite-dimensional laws of Brownian motion, let $\tau>0$ and $c<\sqrt2$. Almost surely, for every large
-$N$ there is $i<N$ with
+\litsource{van Handel, Example~5.37}
+Let $w(h)=\sqrt{2h\log(1/h)}$.
+\begin{enumerate}
+\item Let $(B_t)$ have the finite-dimensional laws of Brownian motion. Almost surely, for all $c<1$ and all $a<b$, and for every small $h>0$, there are $s,t\in[a,b]$ with
+$|s-t|\le h$ and $|B_s-B_t|\ge c\,w(h)$.
+\item Let $B$ also have continuous paths. Almost surely, for all $c>1$ and $T\ge0$, and for every small $h>0$, $|B_s-B_t|\le c\,w(h)$ for all $s,t\le T$ with $|s-t|\le h$.
+\item Hence almost surely, for all $a<b$,
 \[
-B_{(i+1)\tau/N}-B_{i\tau/N}\ge c\sqrt{\frac\tau N\log N}.
+\lim_{h\to0}\ \sup_{s,t\in[a,b],\,|s-t|\le h}\frac{|B_s-B_t|}{\sqrt{2h\log(1/h)}}=1 .
 \]
+\end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{lem:vanhandel:gaussian-maximum-lower}
-The $N$ increments divided by $\sqrt{\tau/N}$ are independent standard Gaussian variables. Apply
-Lemma~\ref{lem:vanhandel:gaussian-maximum-lower}.
+The proof is in Tau Ceti (\texttt{Probability/BrownianMotion/UniformModulus.lean}). It uses the scales $\theta^n$ with $\theta<1$ close to $1$.
+1. The increments over the consecutive intervals of length $\theta^n$ in $[a,b]$ are independent, and there are of order $\theta^{-n}$ of them. The lower bound for the Gaussian tail
+shows that the probabilities that none of them reaches $c\,w(\theta^n)$ are summable. 2. Take the grid with mesh $\varepsilon\theta^n$. The reflection principle and the Gaussian tail
+bound control the increments from every grid point over times up to $(1+\varepsilon)\theta^n$, and the Borel--Cantelli lemma applies. For $s\le t\le s+\theta^n$ use the increments
+from the grid point below $s$ to $s$ and to $t$. 3. Combine the two bounds.
 \end{proof}
 
 \begin{remark}
-Theorem~\ref{thm:vanhandel:levy-lower} has the constant of L\'evy's theorem: the $\limsup$, as $\delta\to0$, of the largest
-increment at distance at most $\delta$ over $\sqrt{2\delta\log(1/\delta)}$ is at least $1$ almost surely.
-Theorem~\ref{thm:vanhandel:levy-modulus} has the right order but not this constant. That the $\limsup$ is at most $1$ is not
-formalized.
+Theorem~\ref{thm:vanhandel:levy-modulus} has the right order but a larger constant. In exchange it holds at every distance, not only at small ones, and it has a tail bound.
 \end{remark}
 
 \begin{remark}

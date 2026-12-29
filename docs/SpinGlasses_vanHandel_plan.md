@@ -115,7 +115,7 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Lipschitz processes: maximal inequalities (Lemmas 5.1 and 5.7) and improved chaining (Theorem 5.31) | `ProbabilityTheory.expectedSup_le_mul_lintegral_add_sqrt_log`, `…expectedSup_le_mul_lintegral_add_lintegral_sqrt_log` | `ForMathlib/Probability/Moments/LipschitzProcess.lean` |
 | Entropy numbers against the entropy integral, whole and local, for any function in place of the covering number; nets | `Metric.tsum_sqrt_two_pow_mul_le_lintegral_sqrt_log`, `Metric.exists_nets_forall_exists_level_le`, `Metric.exists_finset_cover_lintegral_sqrt_log_le` | `ForMathlib/Topology/MetricSpace/EntropyNumbers.lean` |
 | Lévy's modulus of continuity of Brownian motion, upper bound (Example 5.37), from a modulus `δ ^ α √(log (c δ ^ (-d)))` for any space with a covering exponent | `ProbabilityTheory.IsBrownianReal.ae_exists_forall_abs_sub_le`, `ProbabilityTheory.measure_exists_rpow_mul_sqrt_log_lt_sub_le` | `ForMathlib/Probability/BrownianMotion/LevyModulus.lean`, `ForMathlib/Probability/Moments/HolderModulusOfContinuity.lean` |
-| Maximum of `N` independent Gaussian variables from below, with probability `1 - exp (-N ^ b)`, and the lower half of Lévy's theorem (Problem 5.1, Example 5.37) | `ProbabilityTheory.exists_measureReal_pi_gaussianReal_forall_lt_le`, `ProbabilityTheory.IsPreBrownianReal.ae_eventually_exists_mul_sqrt_le_sub` | `ForMathlib/Probability/Distributions/Gaussian/MaximumLowerBound.lean`, `ForMathlib/Probability/BrownianMotion/LevyModulus.lean` |
+| Maximum of `N` independent Gaussian variables from below, with probability `1 - exp (-N ^ b)` (Problem 5.1); Lévy's theorem with the sharp constant (Example 5.37) | `ProbabilityTheory.exists_measureReal_pi_gaussianReal_forall_lt_le`; Tau Ceti `ProbabilityTheory.IsBrownianReal.ae_tendsto_iSup_abs_sub_div_sqrt_mul_log` | `ForMathlib/Probability/Distributions/Gaussian/MaximumLowerBound.lean`; Tau Ceti `Probability/BrownianMotion/UniformModulus.lean` |
 | Wasserstein law of large numbers on the line with rate `n ^ (-1/2)`, for pairwise independent variables of any law (Examples 5.15 and 5.28) | `MeasureTheory.lintegral_wassersteinEDist_one_empiricalFiniteMeasure_le`, `…_le_of_Icc` | `ForMathlib/MeasureTheory/Measure/WassersteinEmpiricalRate.lean` |
 | Variance of the maximum of `n` Gaussian variables from below, `1 / (100 log (4n))` (Example 8.20) | `ProbabilityTheory.inv_log_le_variance_iSup_stdGaussian` | `ForMathlib/Probability/Distributions/Gaussian/MaximumVarianceLowerBound.lean` |
 | VC dimension `2 d` of the boxes in a product of `d` linear orders (Example 7.14); shattering by convex classes (Problem 7.13(a), (b)); combinatorial dimension of a linear space of functions (Example 7.28), of the functions of bounded variation on a linear order (Example 7.29), of the indicators of points (Example 7.41) and of the Lipschitz functions on a metric space (Example 7.42) | `Set.vcDimSet_range_Icc_pi`, `FunctionClass.shatters_iff_of_convex`, `FunctionClass.shatters_lipschitzWith_Icc_iff`, `FunctionClass.Shatters.card_le_finrank`, `FunctionClass.shatters_eVariationOn_le_iff` | `ForMathlib/Combinatorics/VCDimBoxes.lean`, `ForMathlib/Combinatorics/FatShatteringExamples.lean` |
@@ -663,8 +663,8 @@ LML: the mean form with the empirical Rademacher complexity
   - Generalized: `le_mul_klDiv_of_forall_equivalent` holds for every lower semicontinuous functional on every topological space, not only
     for the Wasserstein distance; `tendsto_sum_smul_integral_timeMeasure_sub` is vector-valued.
   - Kept: the rate `1 / 16` in `exists_seq_density` (no other caller); real-valued Brownian motion (Tau Ceti has only this).
-* Tau Ceti `main-2026-12-29` proves Lévy's exact modulus of Brownian motion (`BrownianMotion/UniformModulus.lean`). When the pin moves,
-  the lower half in `LevyModulus.lean` is deleted and the blueprint cites Tau Ceti.
+* Done on `tauceti-2026-12-29`: Tau Ceti's exact modulus of Brownian motion replaces the lower half in `LevyModulus.lean`; the blueprint
+  states Lévy's theorem with the sharp constant.
 * `ProbabilityTheory.IndepFun.measure_prodMk_mem_le_lintegral` (`Probability/Independence/SectionBound.lean`): an event of two
   independent variables is bounded by its sections. It replaces the Gaussian case `gaussianInit_measure_le_lintegral_of_section` of
   the NTK chapter (50 lines), and gives the lower bound for the mean tour.
@@ -785,9 +785,11 @@ LML: the mean form with the empirical Rademacher complexity
   `LindebergReplacement.lean`, `norm_integral_pi_sub_le_of_update` and the bound `1/3` for the third derivatives of the potential.
 * Kept: variance one for all coordinates (another variance needs another generator; rescale the coordinates), and scalar
   coordinates (Lindeberg's method in `LindebergReplacement.lean` has the form for normed spaces).
-* To do after the version bump: `ProbabilityTheory.integrable_natCast_poissonMeasure` and `integrable_pow_natCast_poissonMeasure`
-  (`Distributions/Poisson/Moments.lean`) are now duplicates of `TauCeti.Probability.integrable_natCast_poissonMeasure` and
-  `integrable_natCast_pow_poissonMeasure`. About 20 files use them, some of them perceptron files.
+* Done on `tauceti-2026-12-29`: LML's two integrability lemmas for the powers of a Poisson variable are replaced by
+  `TauCeti.Probability.integrable_natCast_poissonMeasure` and `…integrable_natCast_pow_poissonMeasure` in 15 files.
+* Done on `tauceti-2026-12-29`: `log det A ≤ tr A - n` is Tau Ceti's `Matrix.PosDef.log_re_det_le_re_trace_sub_card`. The tangent form
+  `Matrix.PosDef.log_det_sub_log_det_le` is kept with a proof of six lines, because three proofs use the form `tr (A⁻¹ (B - A))`.
+* `PolygonDiagonals.lean` keeps `LinearMap.exists_extend`: it extends an isomorphism of a kernel, not values on a family of vectors.
 * Triangles keep their own proof of the lower bound (128 cases): three half-planes need not bound a triangle, so
   `Set.le_vcDimSet_setOf_iInter_halfSpace` does not give it directly.
 * Problem 5.8(b) is not formalized: it asks for the rate `n^{-1/(d+2)}` of the one-scale method, which is weaker than the proved rates.

@@ -101,15 +101,11 @@ theorem integral_smul_poissonMeasure [CompleteSpace E] {r : ℝ≥0} {f : ℕ �
   push_cast at this ⊢
   linear_combination this
 
-theorem integrable_natCast_poissonMeasure (r : ℝ≥0) :
-    Integrable (fun n : ℕ => (n : ℝ)) (poissonMeasure r) := by
-  simp
-
 /-- **The Poisson mean of a linearly bounded sequence:** if `‖g n‖ ≤ B + C n` for every `n`, then
 `‖∫ g dPo(r)‖ ≤ B + C r`. -/
 theorem norm_integral_poissonMeasure_le_of_norm_le {g : ℕ → E} {B C : ℝ}
     (hg : ∀ n, ‖g n‖ ≤ B + C * n) (r : ℝ≥0) : ‖∫ n, g n ∂poissonMeasure r‖ ≤ B + C * r := by
-  have hlin := (integrable_natCast_poissonMeasure r).const_mul C
+  have hlin := (TauCeti.Probability.integrable_natCast_poissonMeasure r).const_mul C
   refine (norm_integral_le_of_norm_le ((integrable_const B).add hlin) (ae_of_all _ hg)).trans_eq ?_
   rw [Pi.add_def, integral_add (integrable_const _) hlin, integral_const, probReal_univ, one_smul,
     integral_const_mul, TauCeti.Probability.integral_natCast_poissonMeasure]
@@ -122,21 +118,6 @@ theorem integral_descFactorial_two_poissonMeasure (r : ℝ≥0) :
   simp only [smul_eq_mul, Nat.cast_add, Nat.cast_one, add_sub_cancel_right] at this
   rw [this, TauCeti.Probability.integral_natCast_poissonMeasure]; ring
 
-/-- Every moment of the Poisson distribution is finite. -/
-theorem integrable_pow_natCast_poissonMeasure (r : ℝ≥0) (k : ℕ) :
-    Integrable (fun n : ℕ => (n : ℝ) ^ k) (poissonMeasure r) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    have h : Integrable (fun n : ℕ => ((n + 1 : ℕ) : ℝ) ^ k) (poissonMeasure r) := by
-      refine Integrable.mono' ((ih.add (integrable_const 1)).const_mul (2 ^ (k - 1)))
-        measurable_from_nat.aestronglyMeasurable (ae_of_all _ fun n => ?_)
-      rw [Real.norm_of_nonneg (by positivity)]
-      simpa using add_pow_le (Nat.cast_nonneg (α := ℝ) n) zero_le_one k
-    refine (integrable_smul_poissonMeasure (f := fun m : ℕ => (m : ℝ) ^ k) h).congr
-      (ae_of_all _ fun n => ?_)
-    simp only [smul_eq_mul]; ring
-
 /-- The second moment (A.64): `∫ n² dPo(λ) = λ + λ²`. -/
 theorem integral_sq_poissonMeasure (r : ℝ≥0) :
     ∫ n, (n : ℝ) ^ 2 ∂poissonMeasure r = r + (r : ℝ) ^ 2 := by
@@ -144,20 +125,21 @@ theorem integral_sq_poissonMeasure (r : ℝ≥0) :
     (by simp)
   simp only [smul_eq_mul, Nat.cast_add, Nat.cast_one] at this
   rw [show (fun n : ℕ => (n : ℝ) ^ 2) = fun n : ℕ => (n : ℝ) * n by funext n; ring, this,
-    integral_add (integrable_natCast_poissonMeasure r) (integrable_const 1),
+    integral_add (TauCeti.Probability.integrable_natCast_poissonMeasure r) (integrable_const 1),
     TauCeti.Probability.integral_natCast_poissonMeasure]
   simp; ring
 
 /-- A Poisson variable is square integrable. -/
 theorem memLp_natCast_poissonMeasure (r : ℝ≥0) :
     MemLp (fun n : ℕ => (n : ℝ)) 2 (poissonMeasure r) :=
-  (memLp_two_iff_integrable_sq .of_discrete).2 (integrable_pow_natCast_poissonMeasure r 2)
+  (memLp_two_iff_integrable_sq .of_discrete).2
+    (TauCeti.Probability.integrable_natCast_pow_poissonMeasure r 2)
 
 /-- The third moment (A.64): `∫ n³ dPo(λ) = λ + 3λ² + λ³`. -/
 theorem integral_cube_poissonMeasure (r : ℝ≥0) :
     ∫ n, (n : ℝ) ^ 3 ∂poissonMeasure r = r + 3 * (r : ℝ) ^ 2 + (r : ℝ) ^ 3 := by
-  have h2 := integrable_pow_natCast_poissonMeasure r 2
-  have h1 := integrable_natCast_poissonMeasure r
+  have h2 := TauCeti.Probability.integrable_natCast_pow_poissonMeasure r 2
+  have h1 := TauCeti.Probability.integrable_natCast_poissonMeasure r
   have hf : Integrable (fun n : ℕ => ((n + 1 : ℕ) : ℝ) ^ 2) (poissonMeasure r) := by
     refine ((h2.add (h1.const_mul 2)).add (integrable_const 1)).congr (ae_of_all _ fun n => ?_)
     simp only [Pi.add_apply]; push_cast; ring
@@ -178,8 +160,8 @@ every `n`, then `‖∫ g dPo(r)‖ ≤ B r + C (r + 3 r² + r³)`. -/
 theorem norm_integral_poissonMeasure_le_of_norm_le_add_cube {g : ℕ → E} {B C : ℝ}
     (hg : ∀ n : ℕ, ‖g n‖ ≤ B * n + C * (n : ℝ) ^ 3) (r : ℝ≥0) :
     ‖∫ n, g n ∂poissonMeasure r‖ ≤ B * r + C * (r + 3 * (r : ℝ) ^ 2 + (r : ℝ) ^ 3) := by
-  have h1 := (integrable_natCast_poissonMeasure r).const_mul B
-  have h3 := (integrable_pow_natCast_poissonMeasure r 3).const_mul C
+  have h1 := (TauCeti.Probability.integrable_natCast_poissonMeasure r).const_mul B
+  have h3 := (TauCeti.Probability.integrable_natCast_pow_poissonMeasure r 3).const_mul C
   refine (norm_integral_le_of_norm_le (h1.add h3) (ae_of_all _ hg)).trans_eq ?_
   refine (integral_add' h1 h3).trans ?_
   rw [integral_const_mul, integral_const_mul,

@@ -226,7 +226,8 @@ theorem lintegral_ofReal_blocks_le (q : ℕ) (A : Finset ι) (lam m : ℝ≥0) (
   refine (lintegral_poissonMeasure_mono (F := fun r => ENNReal.ofReal (Dm (q * r)))
     (fun r r' h => ENNReal.ofReal_le_ofReal (hDmmono (Nat.mul_le_mul_left _ h))) hm).trans ?_
   have hint : Integrable (fun r : ℕ => Dm (r * (q + 1 - 1))) (poissonMeasure m) := by
-    refine Integrable.mono' ((integrable_pow_natCast_poissonMeasure _ 1).const_mul (2 * q))
+    refine Integrable.mono'
+      ((TauCeti.Probability.integrable_natCast_pow_poissonMeasure _ 1).const_mul (2 * q))
       (measurable_from_nat.aestronglyMeasurable) (ae_of_all _ fun r => ?_)
     rw [Real.norm_of_nonneg (hDm0 _)]
     have := hDm2 (r * (q + 1 - 1))
