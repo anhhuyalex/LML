@@ -652,20 +652,17 @@ LML: the mean form with the empirical Rademacher complexity
   convergence in `L²`).
 * The definitions, and the statements made in remarks and examples, are listed in the blueprint section "Definitions and remarks of
   the notes".
-* Problem 4.11 (the Gaussian T2 inequality by stochastic calculus) is in progress. It uses Tau Ceti `main-2026-12-29` (Itô integrals,
-  their quadratic variation, Girsanov's theorem for bounded integrands, martingale representation), so it can be merged only after the
-  pin is moved. Steps, each a general theorem:
-  1. Itô's formula for a `C²` function of an Itô integral `J` of `H`: `f(J) = f(0) + ∫ f'(J) H dW + 1/2 ∫ f''(J) H²`. The weighted
-     sums of `(ΔJ)²` follow from `J² = 2 ∫ J H dW + ∫ H²`. (Vector Itô formula: open Tau Ceti #58513.)
-  2. Girsanov's theorem whenever `E Z = 1`: cut `H` off where `|H| > n`; the densities converge in probability and have mean one, so
-     they converge in `L¹` (Scheffé), and the characteristic functions of the increments pass to the limit.
-  3. `D(Q | P) = 1/2 E_Q ∫ H²` in `[0, ∞]`. The lower bound is the Donsker-Varadhan inequality for the logarithm of the density of the
-     cut-off integrand; no stopping times are needed. The upper bound is trivial if the energy is infinite.
-  4. `W_2(law of W_1 under Q, N(0,1))² ≤ E_Q ∫ H²` by the coupling `(W_1, W_1 - ∫ H)`.
-  5. A positive density is such a `Z`: representation `M = 1 + ∫ H dW` and step 1 for the logarithm. `M` stays away from `0`, since
-     `E[M_1; inf M ≤ ε] ≤ ε`. For `L¹` densities the representation must first be extended from `L²`.
-  For a density that vanishes on a set of positive measure (a) as printed fails, since `Z > 0` whenever `∫ H² < ∞`: `ν` must be
-  equivalent to `μ`.
+* Problem 4.11 (the Gaussian T2 inequality by stochastic calculus) is done on the branch `tauceti-2026-12-29`
+  (`ForMathlib/Probability/BrownianMotion/Ito/`). It needs Tau Ceti `main-2026-12-29`, so it reaches `main` with the new pin. The proof uses
+  approximation by bounded densities, the entropy identity and the Borel-Cantelli lemma; no stopping times and no maximal inequality.
+  Part (a) as printed is false for densities with zeros: the density is a stochastic exponential if and only if `N(0, T) ≪ ν`.
+* Search round for Problem 4.11 (2026-12-29, Octo on LML and Tau Ceti). No duplicates were found of the limits of laws under converging
+  densities, the reduction to equivalent laws, and the truncation of integrals. Own versions were dropped for `summable_norm_of_tsum_eLpNorm_ne_top`
+  (Mathlib), `tendsto_integral_norm_sq_of_tendsto_eLpNorm_sub`, `integral_sq_eq_toReal_lintegral_enorm`, `TauCeti.enorm_integral_mul_le`
+  (Tau Ceti) and `klDiv_withDensity_comp_map` (LML).
+  - Generalized: `le_mul_klDiv_of_forall_equivalent` holds for every lower semicontinuous functional on every topological space, not only
+    for the Wasserstein distance; `tendsto_sum_smul_integral_timeMeasure_sub` is vector-valued.
+  - Kept: the rate `1 / 16` in `exists_seq_density` (no other caller); real-valued Brownian motion (Tau Ceti has only this).
 * Tau Ceti `main-2026-12-29` proves Lévy's exact modulus of Brownian motion (`BrownianMotion/UniformModulus.lean`). When the pin moves,
   the lower half in `LevyModulus.lean` is deleted and the blueprint cites Tau Ceti.
 * `ProbabilityTheory.IndepFun.measure_prodMk_mem_le_lintegral` (`Probability/Independence/SectionBound.lean`): an event of two
