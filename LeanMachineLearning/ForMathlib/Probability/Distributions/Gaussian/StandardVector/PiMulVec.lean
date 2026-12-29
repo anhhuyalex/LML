@@ -10,6 +10,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Standar
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.TripleProduct
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianOrthogonal
 public import Mathlib.Probability.Distributions.Gaussian.Real
+import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # Matrix images of a vector of independent standard Gaussians
@@ -27,6 +28,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public section
 
 open MeasureTheory Matrix
+open TauCeti.Probability (measurePreserving_ofLp_stdGaussian)
 
 namespace ProbabilityTheory
 
@@ -43,7 +45,8 @@ theorem map_pi_gaussianReal_mulVec {ι κ : Type*} [Fintype ι] [Fintype κ] [De
   have hm : (fun x => A *ᵥ x) ∘ (fun y : EuclideanSpace ℝ ι => y.ofLp) =
       (fun y : EuclideanSpace ℝ κ => y.ofLp) ∘ (fun x : EuclideanSpace ℝ ι =>
         (WithLp.toLp 2 (A *ᵥ x.ofLp) : EuclideanSpace ℝ κ)) := rfl
-  rw [pi_gaussianReal_eq_map_stdGaussian (κ := ι), pi_gaussianReal_eq_map_stdGaussian (κ := κ),
+  rw [← (measurePreserving_ofLp_stdGaussian (ι := ι)).map_eq,
+    ← (measurePreserving_ofLp_stdGaussian (ι := κ)).map_eq,
     Measure.map_map (by fun_prop) (by fun_prop)]
   rw [hm, ← Measure.map_map (by fun_prop) (by fun_prop), h]
   simp [hA, multivariateGaussian_zero_one]
@@ -57,7 +60,7 @@ theorem measurePreserving_smul_add_sub_smul {κ : Type*} [Fintype κ] {e : κ �
       (Measure.pi fun _ : κ => gaussianReal 0 1) := by
   have h0 : MeasurePreserving (fun x : EuclideanSpace ℝ κ => x.ofLp) (stdGaussian _)
       (Measure.pi fun _ : κ => gaussianReal 0 1) :=
-    ⟨by fun_prop, pi_gaussianReal_eq_map_stdGaussian.symm⟩
+    measurePreserving_ofLp_stdGaussian
   have he' : ‖(WithLp.toLp 2 e : EuclideanSpace ℝ κ)‖ = 1 := by
     rw [EuclideanSpace.norm_eq, ← Real.sqrt_one, ← he]
     simp [dotProduct, sq]

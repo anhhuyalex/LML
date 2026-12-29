@@ -803,6 +803,10 @@ LML: the mean form with the empirical Rademacher complexity
 * Duplicate search of 2026-12-29 (Poincaré inequalities, Stein universality, half-spaces): no new duplicates. The bound of
   Example 9.14 stays next to `norm_integral_pi_sub_integral_pi_le_of_hasFDerivAt` (Lindeberg): the proofs are different, and
   Lindeberg's theorem compares any two product laws with equal first and second moments, not only with the Gaussian law.
+* The identification of independent standard Gaussian coordinates with `stdGaussian` is now Tau Ceti's pair
+  `measurePreserving_toLp_pi_gaussianReal`, `measurePreserving_ofLp_stdGaussian` (2026-12-29). The restated equation
+  `pi_gaussianReal_eq_map_stdGaussian` is deleted (15 uses), and so are the proofs built by hand from Mathlib's `map_pi_eq_stdGaussian`.
+  Kept: two AMP files, which belong to another project, and plain rewrites with Mathlib's equation, which are as short.
 * Suprema over countable dense sets, compared on 2026-12-29: the reductions in `ContinuousProcessChaining.lean`, `GordonProcess.lean`,
   `LevyModulus.lean` and `NormConcentration.lean` are different (dense indices, one index of two, pairs of times, the dual of a normed
   space), and their common part is Mathlib's `Dense.ciSup'` or `Dense.exists_mem_open`. No shared lemma is missing.

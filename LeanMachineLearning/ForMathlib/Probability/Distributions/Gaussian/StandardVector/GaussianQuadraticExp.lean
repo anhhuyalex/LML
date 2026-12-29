@@ -10,6 +10,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # Exponential moments of quadratic forms in independent standard Gaussians
@@ -29,6 +30,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 @[expose] public section
 
 open MeasureTheory Matrix
+open TauCeti.Probability (measurePreserving_ofLp_stdGaussian)
 open scoped Real MatrixOrder
 
 namespace ProbabilityTheory
@@ -70,7 +72,8 @@ theorem integral_exp_neg_half_dotProduct_mulVec_add_dotProduct_pi_gaussianReal
       ← Real.rpow_mul (by positivity), ← Real.rpow_mul (by positivity)]
     congr 1
     ring
-  rw [pi_gaussianReal_eq_map_stdGaussian, integral_map (by fun_prop) hm.aestronglyMeasurable,
+  rw [← measurePreserving_ofLp_stdGaussian.map_eq,
+    integral_map (by fun_prop) hm.aestronglyMeasurable,
     TauCeti.Probability.stdGaussian_eq_withDensity_norm,
     integral_withDensity_eq_integral_toReal_smul (by fun_prop)
       (Filter.Eventually.of_forall fun _ => ENNReal.ofReal_lt_top)]
@@ -124,9 +127,10 @@ theorem integral_exp_neg_half_dotProduct_mulVec_add_dotProduct_multivariateGauss
     fun_prop
   have hb : b ⬝ᵥ ((1 + S * B)⁻¹ * S) *ᵥ b = Q *ᵥ b ⬝ᵥ (1 + Q * B * Q)⁻¹ *ᵥ (Q *ᵥ b) := by
     rw [hinv, ← mulVec_mulVec, ← mulVec_mulVec, dotProduct_mulVec b, ← mulVec_transpose, hQT]
-  rw [multivariateGaussian, integral_map (by fun_prop) hm.aestronglyMeasurable, hb, ← hdet,
-    ← integral_exp_neg_half_dotProduct_mulVec_add_dotProduct_pi_gaussianReal hM,
-    pi_gaussianReal_eq_map_stdGaussian, integral_map (by fun_prop) hm'.aestronglyMeasurable]
+  rw [multivariateGaussian, integral_map (by fun_prop) hm.aestronglyMeasurable, hb, ← hdet]
+  rw [← integral_exp_neg_half_dotProduct_mulVec_add_dotProduct_pi_gaussianReal hM,
+    ← measurePreserving_ofLp_stdGaussian.map_eq,
+    integral_map (by fun_prop) hm'.aestronglyMeasurable]
   refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
   simp only [zero_add, ofLp_toEuclideanCLM, ← hQ, hquad]
 
