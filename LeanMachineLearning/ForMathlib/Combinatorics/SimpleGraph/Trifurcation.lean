@@ -19,6 +19,8 @@ argument of Burton and Keane for the uniqueness of the infinite cluster.
 
 ## Main results
 
+* `SimpleGraph.card_trifurcation_blocks_le`: the same bound for disjoint connected blocks in place
+  of vertices.
 * `SimpleGraph.Walk.IsPath.exists_two_edges_of_mem_support`: an interior vertex of a path has two
   distinct neighbours on it.
 * `SimpleGraph.IsAcyclic.card_three_le_degree_le`: a finite forest has at most as many vertices of
@@ -188,5 +190,87 @@ theorem card_trifurcation_le [Finite V] (G : SimpleGraph V) (B T : Finset V)
     exact hne ((hsame w₁ h1).trans (hsame w₂ h2).symm)
   exact (card_le_card hbranch).trans
     (((hF.anti hHF).card_three_le_degree_le).trans (card_le_card hleaf))
+
+/-- A path between blocks which avoids the block `t` lifts to a path of the graph which avoids it,
+when every block is internally connected. -/
+private lemma reachable_of_reachable_blocks {W : Type*} (G : SimpleGraph V) (f : V → W)
+    (hconn : ∀ u v, f u = f v →
+      (fromRel fun x y ↦ G.Adj x y ∧ f x = f u ∧ f y = f u).Reachable u v)
+    (t : W) {u v : V} (hu : f u ≠ t)
+    (h : ((fromRel fun x y ↦ ∃ u v, f u = x ∧ f v = y ∧ G.Adj u v).deleteIncidenceSet t).Reachable
+      (f u) (f v)) :
+    (fromRel fun x y ↦ G.Adj x y ∧ f x ≠ t ∧ f y ≠ t).Reachable u v := by
+  set M := fromRel fun x y ↦ G.Adj x y ∧ f x ≠ t ∧ f y ≠ t with hM
+  have hfib (a b : V) (hab : f a = f b) (ha : f a ≠ t) : M.Reachable a b := by
+    refine (hconn a b hab).mono fun x y hxy ↦ ?_
+    obtain ⟨hne, h⟩ := (fromRel_adj ..).1 hxy
+    refine (fromRel_adj ..).2 ⟨hne, ?_⟩
+    exact h.imp (fun ⟨hxy, hx, hy⟩ ↦ ⟨hxy, hx ▸ ha, hy ▸ ha⟩)
+      fun ⟨hxy, hy, hx⟩ ↦ ⟨hxy, hy ▸ ha, hx ▸ ha⟩
+  rw [reachable_iff_reflTransGen] at h
+  generalize hc : f u = c at h
+  induction h using Relation.ReflTransGen.head_induction_on generalizing u with
+  | refl => exact hfib u v hc hu
+  | head hstep _ ih =>
+    rw [deleteIncidenceSet_adj] at hstep
+    obtain ⟨⟨-, hex⟩, -, hbt⟩ := hstep
+    obtain ⟨x, y, hx, hy, hxy⟩ : ∃ x y, f x = _ ∧ f y = _ ∧ G.Adj x y := by
+      rcases hex with h | ⟨x, y, hx, hy, hxy⟩
+      · exact h
+      · exact ⟨y, x, hy, hx, hxy.symm⟩
+    have hxt : f x ≠ t := by rwa [hx, ← hc]
+    have hyt : f y ≠ t := by rwa [hy]
+    exact (hfib u x (hc.trans hx.symm) hu).trans
+      ((show M.Adj x y from ⟨hxy.ne, .inl ⟨hxy, hxt, hyt⟩⟩).reachable.trans (ih hyt hy))
+
+/-- **Trifurcation blocks** (Burton and Keane). Let the vertices be grouped by `f` into blocks,
+each internally connected. If every block `t ∈ T` is joined to three vertices of `B` outside it,
+which are pairwise not joined once all edges at the block are removed, then `|T| ≤ |B|`. -/
+theorem card_trifurcation_blocks_le [Finite V] {W : Type*} (G : SimpleGraph V) (f : V → W)
+    (B : Finset V) (T : Finset W)
+    (hconn : ∀ u v, f u = f v →
+      (fromRel fun x y ↦ G.Adj x y ∧ f x = f u ∧ f y = f u).Reachable u v)
+    (hT : ∀ t ∈ T, (∃ v, f v = t) ∧ ∃ b : Fin 3 → V,
+      (∀ i, b i ∈ B ∧ f (b i) ≠ t ∧ ∃ v, f v = t ∧ G.Reachable v (b i)) ∧
+      Pairwise fun i j ↦ ¬(fromRel fun x y ↦ G.Adj x y ∧ f x ≠ t ∧ f y ≠ t).Reachable
+        (b i) (b j)) :
+    #T ≤ #B := by
+  classical
+  cases nonempty_fintype V
+  set H : SimpleGraph W := (fromRel fun x y ↦ ∃ u v, f u = x ∧ f v = y ∧ G.Adj u v) with hH
+  have hHadj {u v : V} (h : G.Adj u v) (hne : f u ≠ f v) : H.Adj (f u) (f v) :=
+    ⟨hne, .inl ⟨u, v, rfl, rfl, h⟩⟩
+  set S : Finset W := univ.image f with hS
+  have hfS (v : V) : f v ∈ S := mem_image_of_mem f (mem_univ v)
+  have hHS {x y : W} (h : H.Adj x y) : x ∈ S ∧ y ∈ S := by
+    obtain ⟨-, ⟨u, v, rfl, rfl, -⟩ | ⟨u, v, rfl, rfl, -⟩⟩ := h <;> exact ⟨hfS _, hfS _⟩
+  have hTS : T ⊆ S := fun t ht ↦ by
+    obtain ⟨v, rfl⟩ := (hT t ht).1
+    exact hfS v
+  set K : SimpleGraph S := H.comap Subtype.val with hK
+  set g : V → S := fun v ↦ ⟨f v, hfS v⟩ with hg
+  refine le_trans ?_ (card_image_le (s := B) (f := g))
+  refine le_trans ?_ (card_trifurcation_le K (B.image g) (T.subtype (· ∈ S)) fun t ht ↦ ?_)
+  · rw [card_subtype, filter_true_of_mem hTS]
+  have htT : t.val ∈ T := mem_subtype.1 ht
+  obtain ⟨-, b, hb, hsep⟩ := hT t.val htT
+  refine ⟨g ∘ b, fun i ↦ ?_, fun i j hij h ↦ hsep hij ?_⟩
+  · obtain ⟨hbB, hbt, v, hv, hreach⟩ := hb i
+    refine ⟨mem_image_of_mem g hbB, ?_, fun h ↦ hbt (congrArg Subtype.val h)⟩
+    have hgv : g v = t := Subtype.ext hv
+    rw [← hgv, reachable_iff_reflTransGen]
+    rw [reachable_iff_reflTransGen] at hreach
+    refine Relation.ReflTransGen.lift' g (fun a c hac ↦ ?_) _ _ hreach
+    change Relation.ReflTransGen _ (g a) (g c)
+    obtain heq | hne := eq_or_ne (f a) (f c)
+    · rw [show g a = g c from Subtype.ext heq]
+    · exact .single (hHadj hac hne)
+  · have hbi : f (b i) ≠ t.val := (hb i).2.1
+    refine reachable_of_reachable_blocks G f hconn t.val hbi ?_
+    let φ : K.deleteIncidenceSet t →g H.deleteIncidenceSet t.val :=
+      ⟨Subtype.val, fun {x y} hxy ↦ by
+        rw [deleteIncidenceSet_adj] at hxy ⊢
+        exact ⟨hxy.1, fun h ↦ hxy.2.1 (Subtype.ext h), fun h ↦ hxy.2.2 (Subtype.ext h)⟩⟩
+    exact h.map φ
 
 end SimpleGraph

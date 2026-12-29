@@ -2296,10 +2296,12 @@ $\sigma \in \{-1, 1\}^\iota$.
   \label{thm:trifurcation_bound}
   \lean{SimpleGraph.IsAcyclic.card_three_le_degree_le,
     SimpleGraph.Walk.IsPath.exists_two_edges_of_mem_support,
-    SimpleGraph.card_trifurcation_le}
+    SimpleGraph.card_trifurcation_le,
+    SimpleGraph.card_trifurcation_blocks_le}
   \leanok
   In a finite graph let every $t \in T$ be joined to three vertices of $B$ that are pairwise not joined once
-  the edges at $t$ are removed. Then $|T| \le |B|$. (R.~M.~Burton and M.~Keane 1989.)
+  the edges at $t$ are removed. Then $|T| \le |B|$. The same holds when the vertices are grouped into connected
+  blocks and each $t$ is such a block. (R.~M.~Burton and M.~Keane 1989.)
 \end{theorem}
 \begin{proof}\leanok
   Take a spanning forest and keep the edges on its paths between points of $B$. Each $t \in T$ has degree at

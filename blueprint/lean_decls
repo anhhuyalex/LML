@@ -16371,3 +16371,4 @@ TauCeti.integral_sq_sum_spin_criticalBeta_le
 SimpleGraph.IsAcyclic.card_three_le_degree_le
 SimpleGraph.Walk.IsPath.exists_two_edges_of_mem_support
 SimpleGraph.card_trifurcation_le
+SimpleGraph.card_trifurcation_blocks_le
