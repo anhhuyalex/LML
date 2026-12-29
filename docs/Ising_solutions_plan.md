@@ -500,6 +500,8 @@ The Lean proof needs no decay: Simon–Lieb bounds the susceptibility directly, 
   Planned route (2026-12-28), which needs no percolation:
   - [x] Exponential decay of free correlations gives `β ≤ β_c`, in every dimension:
     `TauCeti.existsUnique_isIsingGibbs_of_forall_integral_spin_mul_spin_le`.
+  - [x] Cuts are dual cycles, for any pair of connected incidences with orthogonal coboundaries and
+    `|V| + |W| = |E| + 2`: `exists_add_eq_iff_forall_sum_mul_add_eq_zero`.
   - [ ] Kramers–Wannier duality on the cylinder with free ends: `Z_seam(K*) / Z(K*)` is the correlation at the dual
     couplings of the two spins obtained by joining each end to one site.
   - [ ] Griffiths: a free-box correlation `⟨σ_x σ_y⟩` is at most that end-to-end correlation divided by two bond factors.

@@ -1762,6 +1762,21 @@ $\sigma \in \{-1, 1\}^\iota$.
   of them, so the flux is at most a constant times $n^d q^n$.
 \end{proof}
 
+\begin{theorem}[Cuts are dual cycles; Whitney]
+  \label{thm:cut_cycle_duality}
+  \lean{exists_add_eq_iff_forall_sum_mul_add_eq_zero}
+  \leanok
+  Let two connected incidences on the same finite set $E$ of bonds, with vertex sets $V$ and $W$, have orthogonal
+  coboundaries over $\mathbb{F}_2$, and let $|V| + |W| = |E| + 2$. Then a set of bonds is a cut of the first
+  exactly when it meets every cut of the second evenly, that is, when it is a cycle of the second. This is the
+  duality of a connected planar graph and its dual (H.~Whitney, Trans. Amer. Math. Soc. 34 (1932)), stated
+  without an embedding.
+\end{theorem}
+\begin{proof}\leanok
+  The cuts of the first are contained in the orthogonal complement of the cuts of the second, and both spaces
+  have dimension $|V| - 1 = |E| - (|W| - 1)$.
+\end{proof}
+
 \begin{theorem}[Continuity of $\det(1+A)$ in the entrywise $\ell^1$ norm]
   \label{thm:det_one_add_lipschitz}
   \lean{Finset.norm_prod_sub_prod_le, Matrix.norm_det_sub_det_le, Matrix.norm_det_one_add_sub_le,
