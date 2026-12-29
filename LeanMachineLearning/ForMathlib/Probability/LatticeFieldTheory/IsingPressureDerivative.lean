@@ -193,20 +193,6 @@ private lemma integral_spin_le_isingKernel_plus (hβ : 0 ≤ β) {μ : Measure (
   have := isingKernel_plus_antitone (d := d) hβ h hn (antitone_spin_val x)
   rwa [integral_isingKernel (Λ n), plusConfig_val] at this
 
-/-- The magnetization of the plus state is the same at every site. -/
-private lemma integral_spin_eq_zero_site {μ : Measure (IsingConfig d)}
-    (hμ : IsPlusState d β h μ) (x : Site d) :
-    ∫ ω, spin ω.val x ∂μ = ∫ ω, spin ω.val 0 ∂μ := by
-  have := hμ.isProbabilityMeasure
-  have hmap : (μ.map (translate x)).real (plusOn {0}) = μ.real (plusOn {x}) := by
-    rw [map_measureReal_apply (measurable_translate x) (measurableSet_plusOn _)]
-    congr 1
-    ext ω
-    simp [mem_plusOn, translate_apply]
-  rw [hμ.map_translate] at hmap
-  rw [Measure.integral_spin_eq_two_mul_measureReal_plusOn_sub_one,
-    Measure.integral_spin_eq_two_mul_measureReal_plusOn_sub_one, ← hmap]
-
 /-- Translating the volume and the site together does not change the magnetization. -/
 private lemma integral_spin_isingKernel_plus_translate (B : Finset (Site d)) (x : Site d) :
     M[Multiplicative.ofAdd x • B, β, h, x] = M[B, β, h, 0] := by
@@ -285,7 +271,8 @@ theorem IsPlusState.mul_integral_spin_le_pressure_sub (hβ : 0 ≤ β)
     rw [mul_assoc, mul_comm _ (#(Λ n) : ℝ), ← nsmul_eq_mul (#(Λ n))]
     refine mul_le_mul_of_nonneg_left ?_ (sub_nonneg.2 hh)
     refine card_nsmul_le_sum _ _ _ fun x _ ↦ ?_
-    exact (integral_spin_eq_zero_site hμ x).ge.trans (integral_spin_le_isingKernel_plus hβ hμ x)
+    exact (integral_spin_eq_integral_spin_zero (hμ.map_translate x)).ge.trans
+      (integral_spin_le_isingKernel_plus hβ hμ x)
   have hB (B : Finset (Site d)) : (h' - h) * M[B, β, h, 0] ≤ p h' - p h := by
     have herr : Tendsto (fun n ↦ (h' - h) * (M[B, β, h, 0] +
         2 * ∑ b ∈ B, (#{x ∈ Λ n | x + b ∉ Λ n} : ℝ) / #(Λ n))) l
