@@ -1747,6 +1747,21 @@ $\sigma \in \{-1, 1\}^\iota$.
   $\beta_c(d) \le \beta$.
 \end{proof}
 
+\begin{theorem}[Decay of the two-point function gives uniqueness]
+  \label{thm:ising_decay_uniqueness}
+  \lean{TauCeti.existsUnique_isIsingGibbs_of_forall_integral_spin_mul_spin_le}
+  \leanok
+  \uses{thm:ising_flux_criterion}
+  Let $\beta \ge 0$ and $q < 1$, and suppose $\langle\sigma_0\sigma_z\rangle_{\Lambda,\beta} \le C q^{|z_i|}$ in
+  every finite volume $\Lambda \subset \mathbb{Z}^d$ with free boundary, for every coordinate $i$. Then the Gibbs
+  measure without field is unique, so $\beta \le \beta_c(d)$. This converse of sharpness is elementary; the
+  flux is that of H.~Duminil-Copin and V.~Tassion.
+\end{theorem}
+\begin{proof}\leanok
+  For the box of side $2n+1$ only boundary sites contribute to the flux, and there are at most $(3n)^d$
+  of them, so the flux is at most a constant times $n^d q^n$.
+\end{proof}
+
 \begin{theorem}[Continuity of $\det(1+A)$ in the entrywise $\ell^1$ norm]
   \label{thm:det_one_add_lipschitz}
   \lean{Finset.norm_prod_sub_prod_le, Matrix.norm_det_sub_det_le, Matrix.norm_det_one_add_sub_le,

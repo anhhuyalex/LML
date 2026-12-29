@@ -497,6 +497,14 @@ The Lean proof needs no decay: Simon–Lieb bounds the susceptibility directly, 
   route for Tau Ceti, which has neither Onsager's formula nor sharpness.
 - [ ] **The other half (longer): `β_c(2) ≥ ½ log (1 + √2)`.** It needs Kramers–Wannier duality and a reason why both phases cannot
   percolate at one temperature, or a direct computation with Onsager's method.
+  Planned route (2026-12-28), which needs no percolation:
+  - [x] Exponential decay of free correlations gives `β ≤ β_c`, in every dimension:
+    `TauCeti.existsUnique_isIsingGibbs_of_forall_integral_spin_mul_spin_le`.
+  - [ ] Kramers–Wannier duality on the cylinder with free ends: `Z_seam(K*) / Z(K*)` is the correlation at the dual
+    couplings of the two spins obtained by joining each end to one site.
+  - [ ] Griffiths: a free-box correlation `⟨σ_x σ_y⟩` is at most that end-to-end correlation divided by two bond factors.
+  - [ ] The transfer matrix of the cylinder with a seam (periodic momenta): `Z_seam / Z ≤ C e^{-γ m}`, with `γ > 0`
+    uniform in the width for `β < ½ log (1 + √2)`. `sum_exp_cylinder_eq_prod` covers only the case without seam.
 
 Checked numerically on 27 December for a free `3 × 4` box and five values of `β`: Lebowitz' inequality holds for all pairs of edges.
 
