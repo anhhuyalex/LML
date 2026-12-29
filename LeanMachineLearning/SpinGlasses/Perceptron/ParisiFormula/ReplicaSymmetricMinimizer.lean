@@ -217,35 +217,24 @@ theorem IsMonotonePath.tendsto_integral_sq_sub {T : ℝ} {q : ℝ → ℝ} (hq :
     (h : Tendsto (fun n => ∫ u in (0 : ℝ)..1, |p n u - q u|) atTop (𝓝 0)) :
     Tendsto (fun n => ∫ u in (0 : ℝ)..1, (p n u - m n) ^ 2) atTop
       (𝓝 (∫ u in (0 : ℝ)..1, (q u - c) ^ 2)) := by
-  rw [tendsto_iff_dist_tendsto_zero]
-  have hlim : Tendsto (fun n => (T + |m n| + (T + |c|)) *
-      (∫ u in (0 : ℝ)..1, |p n u - q u|) + (T + |m n| + (T + |c|)) * |m n - c|) atTop (𝓝 0) := by
-    have h1 := (hmc.abs.const_add T).add_const (T + |c|)
-    simpa using (h1.mul h).add (h1.mul (hmc.sub_const c).abs)
-  refine squeeze_zero (fun _ => dist_nonneg) (fun n => ?_) hlim
-  have i1 := (hp n).intervalIntegrable_sq_sub (m n)
-  have i2 := hq.intervalIntegrable_sq_sub c
-  have i3 := (((hp n).intervalIntegrable.sub hq.intervalIntegrable).abs).const_mul
-    (T + |m n| + (T + |c|))
-  have e : (T + |m n| + (T + |c|)) * (∫ u in (0 : ℝ)..1, |p n u - q u|) +
-      (T + |m n| + (T + |c|)) * |m n - c| = ∫ u in (0 : ℝ)..1,
-        ((T + |m n| + (T + |c|)) * |p n u - q u| + (T + |m n| + (T + |c|)) * |m n - c|) := by
-    rw [intervalIntegral.integral_add i3 intervalIntegrable_const,
-      intervalIntegral.integral_const_mul]
-    simp
-  rw [Real.dist_eq, ← intervalIntegral.integral_sub i1 i2, e]
-  refine (intervalIntegral.abs_integral_le_integral_abs zero_le_one).trans
-    (intervalIntegral.integral_mono_on_of_le_Ioo zero_le_one (i1.sub i2).abs
-      (i3.add intervalIntegrable_const) fun u hu => ?_)
-  have h1 := (hp n).mem_Icc u hu
-  have h2 := hq.mem_Icc u hu
-  rw [show (p n u - m n) ^ 2 - (q u - c) ^ 2 =
-    (p n u - m n + (q u - c)) * (p n u - q u - (m n - c)) by ring, abs_mul, ← mul_add]
-  have h3 := abs_le.1 (le_refl |m n|)
-  have h4 := abs_le.1 (le_refl |c|)
-  exact mul_le_mul (abs_le.2 ⟨by linarith [h1.1, h2.1, h1.2, h2.2],
-    by linarith [h1.2, h2.2]⟩) (abs_sub _ _) (abs_nonneg _)
-      (by linarith [h1.1, h2.1, h1.2, h2.2, abs_nonneg (m n), abs_nonneg c])
+  have h0 : IsMonotonePath T fun _ => (0 : ℝ) :=
+    ⟨monotoneOn_const, fun _ _ => ⟨le_rfl, hq.nonneg_total⟩⟩
+  have h1 := tendsto_integral_sub_sq_of_isMonotonePath h0 hq (fun _ => h0) hp (by simp) h
+  have h2 : Tendsto (fun n => ∫ u in (0 : ℝ)..1, p n u) atTop (𝓝 (∫ u in (0 : ℝ)..1, q u)) := by
+    refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ => norm_nonneg _)
+      (fun n => ?_) h)
+    rw [← intervalIntegral.integral_sub (hp n).intervalIntegrable hq.intervalIntegrable]
+    exact intervalIntegral.abs_integral_le_integral_abs zero_le_one
+  have e {g : ℝ → ℝ} (hg : IsMonotonePath T g) (a : ℝ) : ∫ u in (0 : ℝ)..1, (g u - a) ^ 2 =
+      (∫ u in (0 : ℝ)..1, (g u - 0) ^ 2) - 2 * a * (∫ u in (0 : ℝ)..1, g u) + a ^ 2 := by
+    have i1 := hg.intervalIntegrable_sq_sub 0
+    have i2 := hg.intervalIntegrable.const_mul (2 * a)
+    rw [← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_sub i1 i2]
+    rw [show a ^ 2 = ∫ _ in (0 : ℝ)..1, a ^ 2 by simp,
+      ← intervalIntegral.integral_add (i1.sub i2) intervalIntegrable_const]
+    exact intervalIntegral.integral_congr fun u _ => by ring
+  rw [e hq]
+  exact (((h1.sub ((hmc.const_mul 2).mul h2)).add (hmc.pow 2)).congr fun n => (e (hp n) _).symm)
 
 /-- A monotone path with vanishing second moment of the distance to `c` is almost everywhere equal
 to `c`. -/

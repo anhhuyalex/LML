@@ -33,8 +33,8 @@ at least like `exp (-2 b x²) - exp (-2 b x'²)`, and this growth passes through
 
 * `SpinGlasses.mul_exp_sub_exp_le_parisiRecursionMean_sub`: growth in `|x|` passes through the
   chain.
-* `SpinGlasses.mul_exp_neg_mul_sq_le_deriv_deriv_parisiRecursion`: the second derivative of the
-  recursion has a Gaussian lower bound.
+* `SpinGlasses.mul_exp_neg_mul_sq_le_parisiRecursionMean`: a Gaussian lower bound passes
+  through the chain.
 * `SpinGlasses.mul_exp_sub_exp_le_parisiDerivSecondMoment_sub`: the increase of the second moments.
 * `SpinGlasses.exists_pos_parisiDerivSecondMoment_add_mul_le`: the second moments grow at least
   linearly in the variance of the first level, if this level has the weight `0`.
@@ -87,34 +87,32 @@ theorem mul_exp_sub_exp_le_parisiRecursionMean_sub (hf : Differentiable ℝ f)
       (mul_exp_sub_exp_le_parisiRecursionMean_sub hf hL hfe hfc hA hC hb hc h hζ'
         ((le_mul_of_one_le_right hb' (by linarith [sq_nonneg (δ 0)])).trans hB)) hx
 
-/-- **The second derivative of the recursion has a Gaussian lower bound.** If `|f'| ≤ L`, if `f''`
-is bounded and `f'' x ≥ a exp (-b x²)`, then the second derivative of the recursion is at least
+/-- **A Gaussian lower bound passes through the chain of the recursion.** If `|f'| ≤ L` and
+`A x ≥ a exp (-b x²)`, then the mean of `A` along the chain is at least
 `a exp (-κ ∑ δ p ^ 2) exp (-b ∏ (1 + δ p ^ 2) x²)`, where `κ = 1 + 4 B + B L²` and
 `b ∏ (1 + δ p ^ 2) ≤ B`. The weights are in `[0, 1]`. -/
-theorem mul_exp_neg_mul_sq_le_deriv_deriv_parisiRecursion (hf : Differentiable ℝ f)
-    (hL : ∀ y, |deriv f y| ≤ L) (hf' : Differentiable ℝ (deriv f))
-    (hD₂ : ∀ y, |deriv (deriv f) y| ≤ D₂) (hb : 0 ≤ b) (ha : 0 ≤ a)
-    (h : ∀ x, a * Real.exp (-(b * x ^ 2)) ≤ deriv (deriv f) x) :
+theorem mul_exp_neg_mul_sq_le_parisiRecursionMean (hf : Differentiable ℝ f)
+    (hL : ∀ y, |deriv f y| ≤ L) (hA : Measurable A) (hC : ∀ y, |A y| ≤ C) (hb : 0 ≤ b)
+    (ha : 0 ≤ a) (h : ∀ x, a * Real.exp (-(b * x ^ 2)) ≤ A x) :
     ∀ {r : ℕ} {ζ δ : ℕ → ℝ}, (∀ p < r, ζ p ∈ Icc (0 : ℝ) 1) →
       b * ∏ p ∈ Finset.range r, (1 + δ p ^ 2) ≤ B → ∀ x,
         a * Real.exp (-((1 + 4 * B + B * L ^ 2) * ∑ p ∈ Finset.range r, δ p ^ 2)) *
           Real.exp (-(b * (∏ p ∈ Finset.range r, (1 + δ p ^ 2)) * x ^ 2)) ≤
-            deriv (deriv (parisiRecursion f r ζ δ)) x
-  | 0, ζ, δ, _, _, x => by simpa [parisiRecursion_zero] using h x
+            parisiRecursionMean f A r ζ δ x
+  | 0, ζ, δ, _, _, x => by simpa [parisiRecursionMean_zero] using h x
   | r + 1, ζ, δ, hζ, hB, x => by
-    obtain ⟨e1, e2, e3, e4⟩ := parisiRecursion_derivative_bounds hf hL hf' hD₂ r
-      (fun p => ζ (p + 1)) fun p => δ (p + 1)
-    have hζ0 := hζ 0 r.succ_pos
+    obtain ⟨e1, e2, -⟩ := deriv_parisiRecursion hf hL r (fun p => ζ (p + 1)) fun p => δ (p + 1)
     rw [Finset.prod_range_succ', ← mul_assoc] at hB ⊢
     rw [Finset.sum_range_succ', mul_add, neg_add, Real.exp_add]
-    rw [← mul_assoc a]
+    rw [← mul_assoc a, parisiRecursionMean_succ]
     have hb' : 0 ≤ b * ∏ p ∈ Finset.range r, (1 + δ (p + 1) ^ 2) :=
       mul_nonneg hb (Finset.prod_nonneg fun p _ => by positivity)
-    exact (mul_exp_neg_mul_sq_le_integral_tilted_gaussianReal e1 e2 hζ0 (measurable_deriv _) e4
-      (by positivity) hb' hB (mul_exp_neg_mul_sq_le_deriv_deriv_parisiRecursion hf hL hf' hD₂ hb ha
-        h (fun p hp => hζ _ (Nat.succ_lt_succ hp))
-        ((le_mul_of_one_le_right hb' (by linarith [sq_nonneg (δ 0)])).trans hB)) x).trans
-      (integral_deriv_deriv_le_deriv_deriv_parisiRecursion_succ hf hL hf' hD₂ r hζ0.1 δ x)
+    exact mul_exp_neg_mul_sq_le_integral_tilted_gaussianReal e1 e2 (hζ 0 r.succ_pos)
+      (measurable_parisiRecursionMean hf.continuous.measurable hA r _ _)
+      (abs_parisiRecursionMean_le f hC r _ _) (by positivity) hb' hB
+      (mul_exp_neg_mul_sq_le_parisiRecursionMean hf hL hA hC hb ha h
+        (fun p hp => hζ _ (Nat.succ_lt_succ hp))
+        ((le_mul_of_one_le_right hb' (by linarith [sq_nonneg (δ 0)])).trans hB)) x
 
 /-- **The growth of the square of a derivative.** If `U` is even and `U'' x ≥ a exp (-b x²)` with
 `a ≥ 0` and `b > 0`, then `U' x' ^ 2 - U' x ^ 2` is at least
@@ -225,8 +223,9 @@ theorem mul_exp_sub_exp_le_parisiDerivSecondMoment_sub (hf : Differentiable ℝ 
     ((measurable_deriv _).pow_const 2) (fun y => by
       rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (e2 y) 2) (by positivity)
     (by positivity) (fun _ _ => mul_exp_sub_exp_le_sq_deriv_sub he e3 (by positivity) hbG
-      (mul_exp_neg_mul_sq_le_deriv_deriv_parisiRecursion (B := B) hf hL hf' hD₂ hb.le ha h
-        (δ := fun q => δ (p + q)) hζn hbB))
+      fun y => (mul_exp_neg_mul_sq_le_parisiRecursionMean (B := B) hf hL (measurable_deriv _) hD₂
+        hb.le ha h hζn hbB y).trans
+          (parisiRecursionMean_deriv_deriv_le hf hL hf' hD₂ _ (fun q hq => (hζn q hq).1) y))
     (r := p) (ζ := ζ) (δ := δ) (fun q hq => hζ q (by omega)) (by linarith) x x' hx
   rw [parisiDerivSecondMoment_def, parisiDerivSecondMoment_def, Nat.add_sub_cancel_left]
   refine le_trans ?_ h3

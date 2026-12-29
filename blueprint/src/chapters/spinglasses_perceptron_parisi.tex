@@ -7542,7 +7542,8 @@ The lower bound of $\mathscr P_C(\alpha)$ is in the proof of Theorem~\ref{thm:pp
 \end{proof}
 
 \begin{lemma}[Curvature of the recursion]\label{lem:pp:curvature}
-  \lean{SpinGlasses.le_deriv_deriv_parisiRecursion,
+  \lean{SpinGlasses.parisiRecursionMean_deriv_deriv_le,
+        SpinGlasses.le_deriv_deriv_parisiRecursion,
         SpinGlasses.deriv_deriv_add_sq_deriv_sub_parisiRecursion_le,
         SpinGlasses.concaveOn_parisiRecursion,
         ProbabilityTheory.hasDerivAt_log_integral_exp_comp_add_gaussianReal_of_le,
@@ -7559,7 +7560,7 @@ Let $U$ be any function of the recursion with weights in $[0,1]$ that starts fro
 \end{lemma}
 \begin{proof}
   \leanok
-For the density proportional to $e^{f(x+\sqrt v\xi)}$ with respect to the law of $\xi$, two integrations by parts give $W_v''=(\operatorname{Var}\xi-1)/v\ge-1/v$. If $|f|\le B$, then $W_v''+(W_v')^2=(\mathbb E\xi^2e^f/\mathbb Ee^f-1)/v\le(e^{2B}-1)/v$. One step with the weight $t$ satisfies $U'=\langle V'\rangle$ and $U''+t(U')^2=\langle V''+t(V')^2\rangle$ for a tilted mean. Since $\langle V'\rangle^2\le\langle(V')^2\rangle$, a lower bound of $V''$ passes to $U''$ for $t\ge0$, and an upper bound of $V''+(V')^2$ passes to $U''+(U')^2$ for $t\le1$. This proves (2). For (1), the step preserves concavity by the Pr\'ekopa--Leindler inequality, so $-1/v\le U''\le0$.
+For the density proportional to $e^{f(x+\sqrt v\xi)}$ with respect to the law of $\xi$, two integrations by parts give $W_v''=(\operatorname{Var}\xi-1)/v\ge-1/v$. If $|f|\le B$, then $W_v''+(W_v')^2=(\mathbb E\xi^2e^f/\mathbb Ee^f-1)/v\le(e^{2B}-1)/v$. One step with the weight $t$ satisfies $U'=\langle V'\rangle$ and $U''+t(U')^2=\langle V''+t(V')^2\rangle$ for a tilted mean. Since $\langle V'\rangle^2\le\langle(V')^2\rangle$, $U''\ge\langle V''\rangle$ for $t\ge0$. Hence for nonnegative weights $U''$ is at least the mean of $f''$ along the chain, and every lower bound of $f''$ passes to $U''$. Similarly, an upper bound of $V''+(V')^2$ passes to $U''+(U')^2$ for $t\le1$. This proves (2). For (1), the step preserves concavity by the Pr\'ekopa--Leindler inequality, so $-1/v\le U''\le0$.
 \end{proof}
 
 \begin{theorem}[A path and its mean]\label{thm:pp:path-and-mean}
@@ -8864,6 +8865,7 @@ Let $F$ be differentiable with $|F'|\le D$, and let $\nu$ be the law on $\mathbb
 \begin{lemma}[The second moments of the derivative grow]\label{lem:pp:second-moment-growth}
   \lean{SpinGlasses.integral_deriv_deriv_le_deriv_deriv_parisiRecursion_succ,
         SpinGlasses.exists_max_sub_mul_cosh_le,
+        SpinGlasses.max_sub_mul_cosh_le_parisiRecursionMean,
         SpinGlasses.max_sub_mul_cosh_le_deriv_deriv_parisiRecursion,
         SpinGlasses.mul_sq_le_parisiDerivSecondMoment_succ_sub}
   \leanok
