@@ -7,6 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.LogSumExpLowerBound
 import LeanMachineLearning.ForMathlib.Probability.IndependentSampleMeasure
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.StandardGaussianOperator
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
@@ -122,13 +123,6 @@ theorem IsGaussianProcess.measureReal_measureReal_le_le_rpow {T Ω : Type*} [Mea
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- The linear forms `σ ↦ r ⟪σ, g⟫`, where `g` is a standard Gaussian vector, are a Gaussian
-process. -/
-theorem isGaussianProcess_mul_inner_stdGaussian (r : ℝ) :
-    IsGaussianProcess (fun σ g : E => r * inner ℝ σ g) (stdGaussian E) where
-  hasGaussianLaw I := (IsGaussian.hasGaussianLaw_id (μ := stdGaussian E)).map
-    (ContinuousLinearMap.pi fun σ : I => r • innerSL ℝ (σ : E))
-
 /-- **Talagrand's Proposition 8.2.6 with explicit constants.** Let `G` be a probability measure on a
 Euclidean space and `N > 0`. Suppose that `b N ≤ ‖σ‖² ≤ d N` with `G`-probability at least `1 - η`
 and `⟪σ, σ'⟫ ≤ c N` with `G ⊗ G`-probability at least `1 - η`, where `0 ≤ c < b`. If
@@ -152,7 +146,9 @@ theorem measureReal_stdGaussian_measureReal_le_le_rpow {G : Measure E} [IsProbab
     ring
   have hvar (σ : E) : ∫ g, ((√N)⁻¹ * inner ℝ σ g) ^ 2 ∂stdGaussian E = ‖σ‖ ^ 2 / N := by
     simp only [pow_two ((√N)⁻¹ * _), hcov, real_inner_self_eq_norm_sq]
-  refine (isGaussianProcess_mul_inner_stdGaussian (√N)⁻¹).measureReal_measureReal_le_le_rpow
+  have hproc : IsGaussianProcess (fun σ g : E => (√N)⁻¹ * inner ℝ σ g) (stdGaussian E) :=
+    isGaussianProcess_strongDual fun σ => (√N)⁻¹ • innerSL ℝ σ
+  refine hproc.measureReal_measureReal_le_le_rpow
     (G := G) (by fun_prop)
     (fun σ => (integral_const_mul _ _).trans
       (mul_eq_zero_of_right _ (integral_strongDual_stdGaussian (innerSL ℝ σ))))

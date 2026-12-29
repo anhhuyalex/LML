@@ -5,7 +5,6 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiPiecewise
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiUnique
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
@@ -14,6 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Bernstein
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import Mathlib.MeasureTheory.Covering.Besicovitch
 import Mathlib.Probability.Moments.Variance
+import TauCeti.MeasureTheory.Constructions.Pi
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Tilted
 
@@ -24,7 +24,7 @@ Let the state be `(a, ξ)` with `ξ ∈ ι → Ξ` a product vector, let the que
 `(ω, z)` with `z ∈ ι → Ξ` also a product vector, and let `J` be a set of coordinates.  Suppose the
 energy is a sum of a part that reads `(a, ξ, z)` only off `J` and a part that reads `(ξ, z)` only
 on `J`.  Replacing `(z, ξ)` by two independent copies glued along `J`
-(`measurePreserving_prod_pi_piecewise`) turns the Gibbs law into the Gibbs law of an additively
+(`TauCeti.measurePreserving_piecewise`) turns the Gibbs law into the Gibbs law of an additively
 split energy on a product space, to which the factorization lemmas of
 `ReplicaProdFactorization` apply.
 
@@ -70,7 +70,9 @@ theorem integral_integral_pi_tilted_comp_glue_of_energy {P₀ : Measure Ω₀} [
           (Measure.pi fun _ : ι => ν)).tilted (Ed p)))
         ∂((P₀.prod (Measure.pi fun _ : ι => ν)).prod (Measure.pi fun _ : ι => ν)) := by
   set glue : (ι → Ξ) × (ι → Ξ) → ι → Ξ := fun x i => if i ∈ J then x.2 i else x.1 i with hglue
-  have hg := measurePreserving_prod_pi_piecewise ν J
+  have hg : MeasurePreserving glue
+      ((Measure.pi fun _ : ι => ν).prod (Measure.pi fun _ : ι => ν)) (Measure.pi fun _ : ι => ν) :=
+    TauCeti.measurePreserving_piecewise (fun _ : ι => ν) (J : Set ι)
   -- the doubled quenched variable
   have hΨ : MeasurePreserving
       (fun p : (Ω₀ × (ι → Ξ)) × (ι → Ξ) => (p.1.1, glue (p.1.2, p.2)))

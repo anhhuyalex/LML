@@ -13,8 +13,8 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 
 For an activation `φ` with `|φ|, |φ'|, |φ''| ≤ B`, the second moment `E φ(h_p) φ(h_q)` of a
 centred Gaussian vector `h` with covariance `S` is Lipschitz in the entries `S_pq`, `S_pp` and
-`S_qq` of `S`. This is `abs_integral_comp_mul_comp_sub_le` read on the covariance matrix, through the
-square root.
+`S_qq` of `S`. This is `abs_integral_comp_mul_comp_sub_le` read on the covariance matrix, through
+the square root.
 
 ## Main results
 

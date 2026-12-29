@@ -2,15 +2,15 @@
 
 Dec 26, 2026 · @Alex Nguyen
 
-*Synced on 27 December 2026 with the Claude Doc https://claude.ai/artifact/YGUP5ZXfmbgRAvtzrdCkVt. The big picture is in `Formalization_Roadmap.md` (Phase 9 and milestone M13); the plan for the proofs in LML is `Ising_solutions_plan.md`.*
+*Synced on 29 December 2026 with the Claude Doc https://claude.ai/artifact/YGUP5ZXfmbgRAvtzrdCkVt. The big picture is in `Formalization_Roadmap.md` (Phase 9 and milestone M13); the plan for the proofs in LML is `Ising_solutions_plan.md`.*
 
-**Onsager’s formula is done, and so is the phase transition.** On 26 December LML proved the formula for two couplings of either sign, following the 3D Ising repository’s fermion route. The phase transition, Peierls’ argument, uniqueness, Lee–Yang and random currents followed the same day, and the finite-volume part of sharpness on 27 December. What is left is to finish sharpness, to give the results to Tau Ceti, and to use Atlas as a guide for Yang’s magnetization. Do not add Atlas or the 3D Ising repository as a dependency. This is a side track (steps 11, 28 and 29 of the Formalization Roadmap): LML’s headline target, the replica formula for generalized linear models, does not need it.
+**Onsager’s formula is done, and so are the phase transition and its sharpness.** On 26 December LML proved the formula for two couplings of either sign, following the 3D Ising repository’s fermion route. The phase transition, Peierls’ argument, uniqueness, Lee–Yang and random currents followed the same day, and sharpness on ℤ^d on 27 December. What is left is to give the results to Tau Ceti, to finish the critical point in the plane, and to use the Atlas fork as a guide for Yang’s magnetization. Do not add Atlas or the 3D Ising repository as a dependency. This is a side track (steps 11, 29 and 41 of the Formalization Roadmap): LML’s headline target, the replica formula for generalized linear models, does not need it.
 
 - **What exists.** Atlas proves Onsager’s formula for equal couplings, sharpness of the Ising transition, the Peierls bound, and the Griffiths, GHS and Lee–Yang theorems. The 3D Ising repository proves a convergent series for the 3D pressure, and several classical theorems along the way.
 - **The anisotropic formula.** The 3D Ising repository proves Onsager’s formula for all couplings K₁, K₂ ≥ 0 (`p2U_onsager`), by transfer matrices and free fermions. LML now has it for all real couplings (`Ising.tendsto_log_partitionFunction_square_div`).
 - **What is still open.** 4D triviality and conformal invariance. Yang’s magnetization formula is proved in an Atlas fork, by its own account, but not in Atlas.
 - **Reuse is cleared.** Both teams were asked about reuse and there is no objection (22 December). No audit result for Atlas is recorded in LML yet.
-- **Tau Ceti is moving fast.** By 26 December it had proved Lee–Yang, Griffiths’ inequalities for general even spins, and the switching lemma for random currents. Its status page of 22 December lists the uniqueness criterion (4.3) and Peierls’ argument (5.2) as not begun. LML has both. Another contributor’s pull request for 4.3 (#70770) has been open since 26 December.
+- **Tau Ceti is moving fast.** By 28 December it had proved Lee–Yang, Griffiths’ inequalities for general even spins, the switching lemma for random currents, and the uniqueness criterion (4.3, #70770). On 29 December we found no open pull request for Peierls’ argument (5.2), nor for the Lebowitz and Simon–Lieb inequalities (3.5), which its status page lists as next. LML has Peierls and Simon–Lieb, and Lebowitz for four points.
 
 **Decisions made (22 December)**
 
@@ -22,14 +22,14 @@ Dec 26, 2026 · @Alex Nguyen
 
 Ordered by value for the effort, after dependencies. The numbers are fixed names. Sizes are our estimates.
 
-- [ ] **10. Offer Peierls to Tau Ceti (S–M).** It is target 5.2 of GibbsMeasuresAndTheIsingModel, and LML’s proof uses Tau Ceti’s own definitions. The bound β\_c(2) ≤ 0.88 of 5.3 needs a sharper count of contours first; the argument is in `docs/Ising_solutions_plan.md`. The uniqueness criterion (4.3) is in another contributor’s open pull request, #70770. Register an intention first.
-- [x] **11. Sharpness of the transition (done 29 Dec).** The finite-volume part of Duminil-Copin and Tassion’s proof was done in LML on 27 December, without Atlas: the GHS and Simon–Lieb inequalities, their differential inequality, exponential decay, and the magnetization lower bound. Done for the critical temperature of ℤ^d: exponential decay below it (27 Dec) and the lower bound √(L/(1+L)), L = log(β/β\_c), on the magnetization above it (29 Dec). The constant is smaller than Duminil-Copin and Tassion’s √(1 − (β\_c/β)²).
+- [ ] **10. Offer Peierls, then Lebowitz and Simon–Lieb, to Tau Ceti (S–M).** Peierls is target 5.2 of GibbsMeasuresAndTheIsingModel, and LML’s proof uses Tau Ceti’s own definitions. The criterion that the roadmap’s proof of 5.2 uses was merged on 28 December, so 5.2 is now easy for others to start: register an intention first. The bound β\_c(2) ≤ 0.88 of 5.3 needs a sharper count of contours; the argument is in `docs/Ising_solutions_plan.md`. Lebowitz and Simon–Lieb belong to target 3.5 of ConstructiveFieldTheoryPhi4. LML covers part of it: Ising spins, and Lebowitz for four points only.
+- [x] **11. Sharpness of the transition (done 29 Dec).** The finite-volume part of Duminil-Copin and Tassion’s proof was done in LML on 27 December, without Atlas: the GHS and Simon–Lieb inequalities, their differential inequality, exponential decay, and the magnetization lower bound. Done for the critical temperature of ℤ^d: exponential decay below it (27 Dec) and the lower bound √(L/(1+L)), L = log(β/β\_c), on the magnetization above it (29 Dec). The constant is smaller than Duminil-Copin and Tassion’s √(1 − (β\_c/β)²). Consequences: β\_c(2) ≤ ½ log(1 + √2), and a finite computation can bound the critical temperature of the cubic lattice from one side (`IsingSharpnessLattice.lean`).
 - [x] **8. The phase transition: non-analyticity where sinh 2K₀ sinh 2K₁ = 1.** Done 26 December in LML (`Ising.not_contDiffAt_two_of_tendsto_pressure`): the free energy is not C² there, equal couplings or not.
 - [x] **1. Claim Lee–Yang.** Closed 26 December: Tau Ceti has proved it itself (`leeYang`), with one complex field per site.
 - [x] **2. Audit Atlas’s Lee–Yang theorem.** Closed 26 December: not needed any more.
 - [x] **3. Contribute Lee–Yang.** Closed 26 December. The pin was updated on 27 December. LML keeps its circle theorem, which allows weights in `[-1, 1]`, and proves it with Tau Ceti’s Asano contraction.
 - [x] **4. Cross-check Onsager’s formula (S).** Done 26 December: `Ising.tendsto_log_sum_exp_square_div_isotropic` states LML’s result at K₀ = K₁ = β in the form of Atlas’s `main_free_energy` (commit `59c15124`), and the right-hand sides agree. This compares the statements; Atlas’s proof was not built or audited.
-- [ ] **5. Propose a planar Ising roadmap in Tau Ceti (S–M).** Onsager’s formula, the critical point, then Yang’s magnetization. No Tau Ceti roadmap covers them. With one accepted, LML’s proof can be offered; the lemmas are listed in `docs/TauCeti_improvement_candidates.md`.
+- [ ] **5. Propose a follow-on Ising roadmap in Tau Ceti (S–M).** The section “Beyond this roadmap” of GibbsMeasuresAndTheIsingModel names results that a later roadmap should cover, and LML has already proved most of them: β\_c(d) < ∞ for d ≥ 3, a sharp threshold, and uniqueness in a nonzero field by Lee–Yang. It also names Onsager’s critical value and the magnetization. Add sharpness, Onsager’s formula and the Lee–Yang circle theorem. With the roadmap accepted, LML’s proofs can be offered; the lemmas are listed in `docs/TauCeti_improvement_candidates.md`.
 - [x] **6. Audit Yang’s magnetization in the Atlas fork (M).** It is the next classical result after the phase transition.
   - **Outcome (29 December):** LML proves Yang’s formula independently (`TauCeti.IsPlusState.integral_spin_two`,
     for `β ≥ 0`, the statement of the fork’s `ising2D_magnetization_eq_yang_of_nonneg`), so nothing is ported from
@@ -289,7 +289,7 @@ Order: `finiteGraph_hasLeeYangCircle` (it feeds Stage 2), `p2U_onsager`, `main_f
 
 ### Stage 2: Lee–Yang as the pilot, in Tau Ceti (closed, 26 December)
 
-Tau Ceti proved its target `leeYang` itself (status of 26 December), so this stage is not needed. The new pilot is the uniqueness criterion (4.3), which LML has proved with Tau Ceti’s own definitions. The steps below are the plan for Lee–Yang, kept as a model.
+Tau Ceti proved its target `leeYang` itself (status of 26 December), so this stage is not needed. The first result to offer is now Peierls’ argument (5.2), since 4.3 is done there too. The steps below are the plan for Lee–Yang, kept as a model.
 
 1. **Claim it.** Open an Intention issue in TauCetiRoadmap naming only `leeYang`. Claims last 30 days unless you set another expiry.
 2. **First pull request: the polynomial part.** Asano contraction keeps a multi-affine polynomial free of zeros in the open unit polydisc (`asanoContract_stable` in Atlas). This needs no Gibbs measure.
@@ -315,10 +315,10 @@ Tau Ceti accepts new mathematics only when it advances a roadmap in [TauCetiRoad
 
 | Result | Tau Ceti roadmap | Status there | What to do |
 | --- | --- | --- | --- |
-| Plus and minus states, uniqueness criterion | GibbsMeasuresAndTheIsingModel, 4.2–4.3 | 4.2 done (status of 22 December); 4.3 not begun | LML has 4.3, and uniqueness in every nonzero field. Register an intention and offer it |
-| Peierls bound, spontaneous magnetization in 2D | GibbsMeasuresAndTheIsingModel, 5.2–5.3 | 5.2 not begun; of 5.3, only β\_c(2) ≤ 0.88 is left | LML has 5.2 for every d ≥ 2: offer it first, since 4.3 is in an open pull request. The bound 0.88 needs a sharper count of contours; LML’s is ½ log 2048 ≈ 3.8 |
-| Lee–Yang, Griffiths inequalities | ConstructiveFieldTheoryPhi4, Layers 2–3 | Lee–Yang, Griffiths (3.1) and the switching lemma (3.4) done (status of 26 December). Next there: Lebowitz and Simon–Lieb (3.5) | Nothing to port. Compared on 27 December: neither library’s versions contain the other’s, so LML keeps its own. LML’s Simon–Lieb inequality (27 Dec) could be offered for 3.5 |
-| Onsager’s β\_c(2), Yang’s magnetization | Listed under “Beyond this roadmap” | No roadmap | Propose one, then offer LML’s proofs of Onsager’s formula and the phase transition |
+| Plus and minus states, uniqueness criterion | GibbsMeasuresAndTheIsingModel, 4.2–4.3 | 4.2 done; 4.3 merged on 28 December (#70770) | Nothing to offer for 4.3. When LML’s pin moves past 28 December, delete its two theorems with the same names (step 41 of the Formalization Roadmap). Uniqueness in a nonzero field needs the follow-on roadmap (item 5) |
+| Peierls bound, spontaneous magnetization in 2D | GibbsMeasuresAndTheIsingModel, 5.2–5.3 | No open pull request found on 29 December; of 5.3, only β\_c(2) ≤ 0.88 is left | LML has 5.2 for every d ≥ 2: offer it first. The bound 0.88 needs a sharper count of contours; LML’s is ½ log 2048 ≈ 3.8 |
+| Lee–Yang, Griffiths inequalities | ConstructiveFieldTheoryPhi4, Layers 2–3 | Lee–Yang, Griffiths (3.1) and the switching lemma (3.4) done (status of 26 December). Next there: Lebowitz and Simon–Lieb (3.5) | Nothing to port. LML keeps its circle theorem and the zeros of the free energy; Tau Ceti also has Lee–Yang for block spins. Offer LML’s Simon–Lieb and four-point Lebowitz inequalities for 3.5 |
+| Onsager’s β\_c(2), Yang’s magnetization | Listed under “Beyond this roadmap” | No roadmap | Propose the follow-on roadmap (item 5), then offer LML’s proofs of Onsager’s formula, the phase transition and β\_c(2) ≤ ½ log(1 + √2) |
 | 4D triviality | Goals 8.1–8.2 of ConstructiveFieldTheoryPhi4, assigned to a Part II | Part II is named (ConstructiveFieldTheoryPhi4PartII), but we found no folder for it yet | Ask before starting |
 | 3D pressure series | None | No roadmap | Do not propose yet |
 
@@ -350,7 +350,7 @@ Two more Tau Ceti roadmaps have barely started (status of 21 December) and overl
 | 4D triviality (9.7) | Random currents and the switching lemma in Atlas, Tau Ceti and LML; the goal is stated in a Tau Ceti roadmap | The Aizenman–Duminil-Copin argument itself | XL |
 | Conformal invariance (9.8) | Nothing found in Atlas’s merged Ising files | Discrete complex analysis, s-holomorphic observables, convergence | XL |
 
-**Recommended next piece of work:** finish sharpness of the transition (item 11 of the to-do list); only the step to ℤ^d is left. It also helps to join two results of 26 December. In dimension 2, LML has the critical point of Onsager’s formula and Tau Ceti’s critical point, where uniqueness fails, and no theorem says that they are equal. One half follows from sharpness and the GHS inequality: below β\_c the second derivative of the pressure stays bounded, so Onsager’s critical temperature cannot lie above Tau Ceti’s. The other half needs duality. This is an argument on paper.
+**Recommended next piece of work:** offer Peierls’ argument to Tau Ceti (item 10), and in LML finish the critical point in the plane. In dimension 2, LML has the critical point of Onsager’s formula and Tau Ceti’s critical point, where uniqueness fails. That the second is at most the first was proved on 27 December (`TauCeti.isingCriticalBeta_two_le`). The reverse inequality needs duality; the duality on a cylinder with a seam went into Lean on 29 December.
 
 For 4D triviality and conformal invariance, agree on a roadmap in Tau Ceti before writing Lean. LML’s spin-glass results need neither.
 
