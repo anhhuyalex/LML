@@ -612,6 +612,25 @@ $\sigma \in \{-1, 1\}^\iota$.
   $c(w)$ kills the vacuum.
 \end{proof}
 
+\begin{theorem}[Wick's theorem on a quasi-free state]
+  \label{thm:fermion_wick}
+  \lean{Matrix.fermion_wick_det}
+  \leanok
+  Over an ordered field, write $\Phi_m = c^\dagger(\alpha) + c(\beta)$ for $m = (\alpha, \beta)$.
+  Let $x \neq 0$ be killed by $\Phi_{l_i}$ for linearly independent $l_i$, one for each site. Let
+  $\Phi_{m_i}$ be antisymmetric and $\Phi_{n_i}$ symmetric, with the $m$'s anticommuting with each
+  other and with the $n$'s, and the $n$'s with each other. Then
+  \[ \frac{x^{\top} \prod_{j} \Phi_{m_j} \Phi_{n_j} \, x}{x^{\top} x} =
+     \det\Big( \frac{x^{\top} \Phi_{m_i} \Phi_{n_j} x}{x^{\top} x} \Big)_{ij}. \]
+  (G. C. Wick, Phys. Rev. 80, 1950; E. Lieb, T. Schultz, D. Mattis, Ann. Physics 16, 1961.)
+\end{theorem}
+\begin{proof}\leanok
+  The anticommutator of two annihilators of $x$ is a scalar that kills $x$, so it vanishes, and
+  $x$ being real the annihilators and their transposes span all modes. Each $\Phi$ therefore splits
+  into an annihilating and a creating part, and the determinant form of Wick's theorem applies. The
+  two-point functions inside one family vanish by the symmetry of the operators.
+\end{proof}
+
 \begin{lemma}[The angular integral]
   \label{lem:ising_integral_log_sub_cos}
   \lean{Real.ae_sub_mul_cos_ne_zero, Real.integral_log_sub_mul_cos}

@@ -102,7 +102,10 @@ Ordered by value for the effort, after dependencies. The numbers are fixed names
     - [x] The fermion state is the top eigenvector of the spin-basis transfer matrix, and each correlation of one row
       is a matrix element of its Walsh coefficients (`Ising.exists_walsh_top_eigenvector`, 29 Dec).
     - [x] `σ_0 σ_N` in the row as a product of `2 N` linear combinations of modes (`Matrix.dotProduct_prod_fermionBond_mulVec`, 29 Dec).
-    - [ ] Wick's theorem on the fermion pair state: the modes that annihilate it, and the contractions.
+    - [x] Wick's theorem on any real quasi-free state (`Matrix.fermion_wick_det`), and the annihilators of a pair state
+      (`Matrix.fermionPairState_annihilator`).
+    - [ ] The row state `x = D(K₁/2) H v` is quasi-free: `2q` independent real annihilators from the complex ones.
+    - [ ] The contractions `⟨A_j B_k⟩` as sums over the momenta.
     - [ ] The two-point functions as Riemann sums, and their limit as the width grows: a Toeplitz matrix
       with the symbol of McCoy and Wu, which factorizes as `exp (f(e^{iθ}) + g(e^{-iθ}))` below the critical
       temperature. Then `Complex.tendsto_det_toeplitz_fourierCoeffOn_exp` gives Yang's value.

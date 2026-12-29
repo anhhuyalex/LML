@@ -1,0 +1,220 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.JordanWigner
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Wick
+public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.Matrix.DotProduct
+public import Mathlib.Algebra.Order.Field.Basic
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.Tactic.Abel
+import Mathlib.Tactic.LinearCombination
+
+/-!
+# Wick's theorem on a quasi-free state of fermions
+
+A *mode* is a pair `m = (α, β)` of coefficient vectors, with operator
+`Φ m = c†(α) + c(β)` (the annihilation part being the transpose of creation). A state `x ≠ 0` over
+an ordered field
+is *quasi-free* when as many linearly independent modes kill it as there are sites. Every mode is
+then the sum of an annihilator of `x` and the transpose of one, and Wick's theorem applies to `x`.
+
+## Main results
+
+* `Matrix.fermion_wick_det`: the expectation of an alternating string of two families of modes in a
+  quasi-free state is the determinant of the two-point functions.
+
+## References
+
+* G. C. Wick, *The evaluation of the collision matrix*, Phys. Rev. 80 (1950), 268–272.
+* E. Lieb, T. Schultz, D. Mattis, *Two soluble models of an antiferromagnetic chain*,
+  Ann. Physics 16 (1961), 407–466.
+-/
+
+public section
+
+open Finset
+
+namespace Matrix
+
+variable {ι K : Type*} [Fintype ι] [LinearOrder ι] [Field K] [LinearOrder K]
+  [IsStrictOrderedRing K]
+
+local notation "C†" => Fintype.linearCombination K (fermionCreation K)
+
+local notation:max "Φ " m:max => (C† (Prod.fst m) + (C† (Prod.snd m))ᵀ)
+
+/-- The anticommutator of two modes is a scalar. -/
+private lemma mode_anticomm (m n : (ι → K) × (ι → K)) :
+    Φ m * Φ n + Φ n * Φ m = (m.1 ⬝ᵥ n.2 + m.2 ⬝ᵥ n.1) • 1 := by
+  have h1 := linearCombination_fermionCreation_mul_add_mul_swap m.1 n.1
+  have h2 := congrArg transpose (linearCombination_fermionCreation_mul_add_mul_swap n.2 m.2)
+  have h3 := linearCombination_fermionCreation_transpose_mul_add_mul_swap m.2 n.1
+  have h4 := linearCombination_fermionCreation_transpose_mul_add_mul_swap n.2 m.1
+  rw [transpose_add, transpose_mul, transpose_mul, transpose_zero] at h2
+  rw [dotProduct_comm m.1, add_comm (n.2 ⬝ᵥ m.1), add_smul, ← h3, ← h4]
+  simp only [add_mul, mul_add]
+  linear_combination (norm := abel) h1 + h2
+
+omit [LinearOrder K] [IsStrictOrderedRing K] in
+private lemma mode_transpose (m : (ι → K) × (ι → K)) : (Φ m)ᵀ = Φ m.swap := by
+  rw [transpose_add, transpose_transpose, add_comm, Prod.fst_swap, Prod.snd_swap]
+
+omit [LinearOrder K] [IsStrictOrderedRing K] in
+private lemma dotProduct_mode_transpose_mulVec (m : (ι → K) × (ι → K)) (x y : Finset ι → K) :
+    x ⬝ᵥ ((Φ m)ᵀ *ᵥ y) = (Φ m *ᵥ x) ⬝ᵥ y := by
+  rw [dotProduct_mulVec, vecMul_transpose]
+
+/-- **Every mode splits** into an annihilator of the state and the transpose of one. -/
+private lemma exists_annihilator_decomposition {x : Finset ι → K} (hx : x ≠ 0)
+    {l : ι → (ι → K) × (ι → K)} (hl : LinearIndependent K l) (h : ∀ i, Φ (l i) *ᵥ x = 0)
+    (m : (ι → K) × (ι → K)) :
+    ∃ a b : (ι → K) × (ι → K), Φ a *ᵥ x = 0 ∧ Φ b *ᵥ x = 0 ∧ m = a + b.swap := by
+  set L := Fintype.linearCombination K l with hL
+  have hkill (c : ι → K) : Φ (L c) *ᵥ x = 0 := by
+    have hlin : Φ (L c) = ∑ i, c i • Φ (l i) := by
+      obtain ⟨F, hF⟩ : ∃ F : (ι → K) × (ι → K) →ₗ[K] Matrix (Finset ι) (Finset ι) K,
+          ∀ m, F m = Φ m :=
+        ⟨C† ∘ₗ LinearMap.fst K _ _ +
+          (transposeLinearEquiv (Finset ι) (Finset ι) K K).toLinearMap ∘ₗ C† ∘ₗ
+            LinearMap.snd K _ _, fun _ ↦ rfl⟩
+      simp only [← hF]
+      rw [hL, Fintype.linearCombination_apply K l, map_sum]
+      simp only [map_smul]
+    rw [hlin, sum_mulVec]
+    exact sum_eq_zero fun i _ ↦ by rw [smul_mulVec, h, smul_zero]
+  have hzero (c d : ι → K) (hcd : L c + (L d).swap = 0) : c = 0 := by
+    have hswap : (L c).swap = -L d := by
+      rw [eq_neg_of_add_eq_zero_left hcd, Prod.swap_neg, Prod.swap_swap]
+    have h1 : Φ (L c).swap *ᵥ x = 0 := by rw [hswap, ← map_neg]; exact hkill _
+    have h2 := congrArg (· *ᵥ x) (mode_anticomm (L c) (L c).swap)
+    rw [add_mulVec, ← mulVec_mulVec, ← mulVec_mulVec, h1, hkill c, mulVec_zero, mulVec_zero,
+      add_zero, smul_mulVec, one_mulVec, Prod.fst_swap, Prod.snd_swap] at h2
+    have h3 := (smul_eq_zero.1 h2.symm).resolve_right hx
+    have h4 := (add_eq_zero_iff_of_nonneg_left (sum_nonneg fun i _ ↦ mul_self_nonneg _)
+      (sum_nonneg fun i _ ↦ mul_self_nonneg _)).1 h3
+    have h5 : L c = 0 := Prod.ext (dotProduct_self_eq_zero.1 h4.1) (dotProduct_self_eq_zero.1 h4.2)
+    refine funext (Fintype.linearIndependent_iff.1 hl c ?_)
+    rwa [hL, Fintype.linearCombination_apply] at h5
+  set T : (ι → K) × (ι → K) →ₗ[K] (ι → K) × (ι → K) := L.coprod
+    ((LinearEquiv.prodComm K (ι → K) (ι → K)).toLinearMap ∘ₗ L) with hT
+  have hinj : Function.Injective T := by
+    refine (injective_iff_map_eq_zero T).2 fun p hp ↦ ?_
+    have hp' : L p.1 + (L p.2).swap = 0 := hp
+    refine Prod.ext (hzero _ _ hp') (hzero p.2 p.1 ?_)
+    have := congrArg Prod.swap hp'
+    rwa [Prod.swap_add, Prod.swap_swap, add_comm, Prod.swap_zero] at this
+  obtain ⟨p, hp⟩ := LinearMap.injective_iff_surjective.1 hinj m
+  exact ⟨L p.1, L p.2, hkill _, hkill _, hp.symm⟩
+
+/-- The anticommutator of two annihilators of a nonzero state vanishes. -/
+private lemma anticomm_eq_zero_of_annihilate {x : Finset ι → K} (hx : x ≠ 0)
+    {u v : (ι → K) × (ι → K)} (hu : Φ u *ᵥ x = 0) (hv : Φ v *ᵥ x = 0) :
+    Φ u * Φ v + Φ v * Φ u = 0 := by
+  have h0 := congrArg (· *ᵥ x) (mode_anticomm u v)
+  rw [add_mulVec, ← mulVec_mulVec, ← mulVec_mulVec, hu, hv, mulVec_zero, mulVec_zero,
+    add_zero, smul_mulVec, one_mulVec] at h0
+  rw [mode_anticomm, (smul_eq_zero.1 h0.symm).resolve_right hx, zero_smul]
+
+/-- The anticommutator of an annihilator of `x` with the transpose of another one is the two-point
+function of the two modes they belong to. -/
+private lemma anticomm_eq_twoPoint {x : Finset ι → K} (hx : x ≠ 0)
+    (u v u' v' : (ι → K) × (ι → K)) (hv : Φ v *ᵥ x = 0) (hu' : Φ u' *ᵥ x = 0)
+    (hu : Φ u *ᵥ x = 0) : Φ u * (Φ v')ᵀ + (Φ v')ᵀ * Φ u =
+      (x ⬝ᵥ (((Φ v)ᵀ + Φ u) *ᵥ (((Φ v')ᵀ + Φ u') *ᵥ x)) / (x ⬝ᵥ x)) • 1 := by
+  have hxx : x ⬝ᵥ x ≠ 0 := fun h0 ↦ hx (dotProduct_self_eq_zero.1 h0)
+  obtain ⟨s, hs⟩ : ∃ s : K, Φ u * (Φ v')ᵀ + (Φ v')ᵀ * Φ u = s • 1 := by
+    rw [mode_transpose]
+    exact ⟨_, mode_anticomm u v'.swap⟩
+  have h1 := congrArg (x ⬝ᵥ ·) (congrArg (· *ᵥ x) hs)
+  rw [add_mulVec (Φ u * (Φ v')ᵀ), ← mulVec_mulVec x (Φ u), ← mulVec_mulVec x (Φ v')ᵀ, hu,
+    mulVec_zero, add_zero, smul_mulVec, one_mulVec, dotProduct_smul, smul_eq_mul] at h1
+  have h2 : x ⬝ᵥ (((Φ v)ᵀ + Φ u) *ᵥ (((Φ v')ᵀ + Φ u') *ᵥ x)) = s * (x ⬝ᵥ x) := by
+    rw [add_mulVec (Φ v')ᵀ, hu', add_zero, add_mulVec, dotProduct_add,
+      dotProduct_mode_transpose_mulVec v, hv, zero_dotProduct, zero_add, h1]
+  rw [h2, mul_div_cancel_right₀ _ hxx, hs]
+
+/-- Two anticommuting matrices with the same symmetry, both symmetric or both antisymmetric, have a
+vanishing two-point function in any state. -/
+private lemma twoPoint_eq_zero_of_anticomm {n : Type*} [Fintype n] (x : n → K)
+    (P Q : Matrix n n K) (s : K) (hPQ : P * Q + Q * P = 0) (hP : Pᵀ = s • P) (hQ : Qᵀ = s • Q) :
+    x ⬝ᵥ (P *ᵥ (Q *ᵥ x)) = 0 := by
+  have key (A B : Matrix n n K) (hA : Aᵀ = s • A) :
+      x ⬝ᵥ (A *ᵥ (B *ᵥ x)) = s * ((A *ᵥ x) ⬝ᵥ (B *ᵥ x)) := by
+    rw [dotProduct_mulVec, ← mulVec_transpose, hA, smul_mulVec, smul_dotProduct, smul_eq_mul]
+  have h0 : x ⬝ᵥ (P *ᵥ (Q *ᵥ x)) + x ⬝ᵥ (Q *ᵥ (P *ᵥ x)) = 0 := by
+    rw [mulVec_mulVec, mulVec_mulVec, ← dotProduct_add, ← add_mulVec, hPQ, zero_mulVec,
+      dotProduct_zero]
+  rw [key P Q hP, key Q P hQ, dotProduct_comm (Q *ᵥ x), ← two_mul, mul_eq_zero] at h0
+  rw [key P Q hP, h0.resolve_left two_ne_zero]
+
+/-- **Wick's theorem on a quasi-free state.** Let `x ≠ 0` be killed by linearly independent modes
+`l`, one for each site. If the modes `m i` anticommute with each other and with all `n j`, the modes
+`n j` anticommute with each other, the `Φ (m i)` are antisymmetric and the `Φ (n j)` symmetric, then
+the expectation of `∏ j, Φ (m j) Φ (n j)` in `x` is the determinant of the two-point functions. -/
+theorem fermion_wick_det {x : Finset ι → K} (hx : x ≠ 0) {l : ι → (ι → K) × (ι → K)}
+    (hl : LinearIndependent K l) (h : ∀ i, Φ (l i) *ᵥ x = 0) {N : ℕ}
+    (m n : Fin N → (ι → K) × (ι → K)) (hm : ∀ i, (Φ (m i))ᵀ = -Φ (m i))
+    (hn : ∀ i, (Φ (n i))ᵀ = Φ (n i))
+    (hmm : ∀ i j, i ≠ j → Φ (m i) * Φ (m j) + Φ (m j) * Φ (m i) = 0)
+    (hnn : ∀ i j, i ≠ j → Φ (n i) * Φ (n j) + Φ (n j) * Φ (n i) = 0)
+    (hmn : ∀ i j, Φ (m i) * Φ (n j) + Φ (n j) * Φ (m i) = 0) :
+    x ⬝ᵥ ((List.ofFn fun j ↦ Φ (m j) * Φ (n j)).prod *ᵥ x) =
+      (of fun i j ↦ x ⬝ᵥ (Φ (m i) *ᵥ (Φ (n j) *ᵥ x)) / (x ⬝ᵥ x)).det * (x ⬝ᵥ x) := by
+  have hxx : x ⬝ᵥ x ≠ 0 := fun h0 ↦ hx (dotProduct_self_eq_zero.1 h0)
+  choose a c ha hc hac using fun i ↦ exists_annihilator_decomposition hx hl h (m i)
+  choose b d hb hd hbd using fun i ↦ exists_annihilator_decomposition hx hl h (n i)
+  have hsplit (u v w : (ι → K) × (ι → K)) (e : w = u + v.swap) : (Φ v)ᵀ + Φ u = Φ w := by
+    rw [mode_transpose, e, add_comm, Prod.fst_add, Prod.snd_add, map_add, map_add, transpose_add]
+    abel
+  have hMm (i) : (Φ (c i))ᵀ + Φ (a i) = Φ (m i) := hsplit _ _ _ (hac i)
+  have hMn (i) : (Φ (d i))ᵀ + Φ (b i) = Φ (n i) := hsplit _ _ _ (hbd i)
+  have hw := Module.End.wick_det (dotProductBilin K K x) (Ω := x)
+    (fun i ↦ toLinAlgEquiv' (Φ (c i))ᵀ) (fun i ↦ toLinAlgEquiv' (Φ (a i)))
+    (fun i ↦ toLinAlgEquiv' (Φ (d i))ᵀ) (fun i ↦ toLinAlgEquiv' (Φ (b i)))
+    (of fun i j ↦ x ⬝ᵥ (Φ (m i) *ᵥ (Φ (n j) *ᵥ x)) / (x ⬝ᵥ x)) ha hb
+    (fun i y ↦ by
+      change x ⬝ᵥ ((Φ (c i))ᵀ *ᵥ y) = 0
+      rw [dotProduct_mode_transpose_mulVec, hc, zero_dotProduct])
+    (fun i y ↦ by
+      change x ⬝ᵥ ((Φ (d i))ᵀ *ᵥ y) = 0
+      rw [dotProduct_mode_transpose_mulVec, hd, zero_dotProduct])
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_
+  · simp only [← map_add, ← map_mul] at hw
+    have hprod := map_list_prod toLinAlgEquiv'
+      (List.ofFn fun j ↦ ((Φ (c j))ᵀ + Φ (a j)) * ((Φ (d j))ᵀ + Φ (b j)))
+    rw [List.map_ofFn] at hprod
+    simp only [Function.comp_def] at hprod
+    rw [← hprod] at hw
+    simp only [hMm, hMn] at hw
+    exact hw
+  all_goals intro i j
+  all_goals try intro hij
+  all_goals simp only [← map_mul, ← map_add]
+  · rw [anticomm_eq_twoPoint hx (a i) (c i) (a j) (c j) (hc i) (ha j) (ha i), hMm, hMm,
+      twoPoint_eq_zero_of_anticomm _ _ _ (-1) (hmm i j hij.ne) (by rw [neg_one_smul, hm]) (by rw
+        [neg_one_smul, hm]), zero_div, zero_smul, map_zero]
+  · rw [anticomm_eq_zero_of_annihilate hx (ha i) (ha j), map_zero]
+  · rw [anticomm_eq_twoPoint hx (b i) (d i) (b j) (d j) (hd i) (hb j) (hb i), hMn, hMn,
+      twoPoint_eq_zero_of_anticomm _ _ _ 1 (hnn i j hij.ne) (by rw [one_smul, hn])
+        (by rw [one_smul, hn]),
+      zero_div, zero_smul, map_zero]
+  · rw [anticomm_eq_zero_of_annihilate hx (hb i) (hb j), map_zero]
+  · rw [anticomm_eq_zero_of_annihilate hx (ha i) (hb j), map_zero]
+  · rw [anticomm_eq_twoPoint hx (a i) (c i) (b j) (d j) (hc i) (hb j) (ha i), hMm, hMn, map_smul,
+        map_one]
+    rfl
+  · rw [anticomm_eq_twoPoint hx (b i) (d i) (a j) (c j) (hd i) (ha j) (hb i), hMm, hMn, map_smul,
+        map_one]
+    have h0 : x ⬝ᵥ (Φ (m j) *ᵥ (Φ (n i) *ᵥ x)) + x ⬝ᵥ (Φ (n i) *ᵥ (Φ (m j) *ᵥ x)) = 0 := by
+      rw [mulVec_mulVec, mulVec_mulVec, ← dotProduct_add, ← add_mulVec, hmn, zero_mulVec,
+        dotProduct_zero]
+    rw [eq_neg_of_add_eq_zero_right h0, neg_div]
+    rfl
+
+end Matrix
