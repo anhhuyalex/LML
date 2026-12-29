@@ -652,7 +652,7 @@ LML: the mean form with the empirical Rademacher complexity
   convergence in `L²`).
 * The definitions, and the statements made in remarks and examples, are listed in the blueprint section "Definitions and remarks of
   the notes".
-* Problem 4.11 (the Gaussian T2 inequality by stochastic calculus) is done on the branch `tauceti-2026-12-29`
+* Problem 4.11 (the Gaussian T2 inequality by stochastic calculus) is done
   (`ForMathlib/Probability/BrownianMotion/Ito/`). It needs Tau Ceti `main-2026-12-29`, so it reaches `main` with the new pin. The proof uses
   approximation by bounded densities, the entropy identity and the Borel-Cantelli lemma; no stopping times and no maximal inequality.
   Part (a) as printed is false for densities with zeros: the density is a stochastic exponential if and only if `N(0, T) ≪ ν`.
@@ -663,7 +663,7 @@ LML: the mean form with the empirical Rademacher complexity
   - Generalized: `le_mul_klDiv_of_forall_equivalent` holds for every lower semicontinuous functional on every topological space, not only
     for the Wasserstein distance; `tendsto_sum_smul_integral_timeMeasure_sub` is vector-valued.
   - Kept: the rate `1 / 16` in `exists_seq_density` (no other caller); real-valued Brownian motion (Tau Ceti has only this).
-* Done on `tauceti-2026-12-29`: Tau Ceti's exact modulus of Brownian motion replaces the lower half in `LevyModulus.lean`; the blueprint
+* Done: Tau Ceti's exact modulus of Brownian motion replaces the lower half in `LevyModulus.lean`; the blueprint
   states Lévy's theorem with the sharp constant.
 * `ProbabilityTheory.IndepFun.measure_prodMk_mem_le_lintegral` (`Probability/Independence/SectionBound.lean`): an event of two
   independent variables is bounded by its sections. It replaces the Gaussian case `gaussianInit_measure_le_lintegral_of_section` of
@@ -771,7 +771,7 @@ LML: the mean form with the empirical Rademacher complexity
 * `hasDerivAt_integral_comp_add_mul_gaussianReal_of_ae_bounded` (dimension one) asks for a bound almost
   everywhere, `hasFDerivAt_integral_comp_add_smul_stdGaussian` for exponential growth everywhere.
 
-## Problem 2.12(c), (d): infinitely divisible laws (2026-12-29, branch `tauceti-2026-12-29`)
+## Problem 2.12(c), (d): infinitely divisible laws (2026-12-29)
 
 * Done: `Distributions/Poisson/{Poincare,CompoundPoincare}.lean`, `InfinitelyDivisible/{PoincareLimit,Poincare}.lean`, and
   `evariance_gaussianReal_le` in `GaussianPoincare.lean`. Blueprint section `sec:vanhandel:infinitely-divisible`.
@@ -786,6 +786,9 @@ LML: the mean form with the empirical Rademacher complexity
   that depend on `j` this is optimal (remark in the blueprint after `cor:vanhandel:poisson-sum-bounded-increments`), so it stays. For i.i.d.
   terms the constant is `C² r`: `variance_prod_poissonMeasure_comp_sum_range_le` (`CompoundPoincare.lean`), for any commutative monoid.
   To do, after "Merge huy" agrees: use it in the perceptron files, whose patterns are i.i.d.
+* `GaussianSeries.lean` and `GaussianSeriesLaw.lean` stay two files (moments; law). Their hypothesis `∑ ‖a p‖ < ∞` cannot be weakened to
+  `∑ ‖a p‖² < ∞`: `∑' p, a p ⬝ᵥ g p` is an unordered sum, so it needs absolute convergence, which for independent Gaussian terms
+  holds almost surely exactly when `∑ ‖a p‖ < ∞`.
 * `variance_poissonMeasure_le_of_abs_succ_sub_le` (`Shift.lean`) is a special case of `evariance_poissonMeasure_le`. Its present proof is
   short; kept.
 
@@ -795,9 +798,9 @@ LML: the mean form with the empirical Rademacher complexity
   `LindebergReplacement.lean`, `norm_integral_pi_sub_le_of_update` and the bound `1/3` for the third derivatives of the potential.
 * Kept: variance one for all coordinates (another variance needs another generator; rescale the coordinates), and scalar
   coordinates (Lindeberg's method in `LindebergReplacement.lean` has the form for normed spaces).
-* Done on `tauceti-2026-12-29`: LML's two integrability lemmas for the powers of a Poisson variable are replaced by
+* Done: LML's two integrability lemmas for the powers of a Poisson variable are replaced by
   `TauCeti.Probability.integrable_natCast_poissonMeasure` and `…integrable_natCast_pow_poissonMeasure` in 15 files.
-* Done on `tauceti-2026-12-29`: `log det A ≤ tr A - n` is Tau Ceti's `Matrix.PosDef.log_re_det_le_re_trace_sub_card`. The tangent form
+* Done: `log det A ≤ tr A - n` is Tau Ceti's `Matrix.PosDef.log_re_det_le_re_trace_sub_card`. The tangent form
   `Matrix.PosDef.log_det_sub_log_det_le` is kept with a proof of six lines, because three proofs use the form `tr (A⁻¹ (B - A))`.
 * `PolygonDiagonals.lean` keeps `LinearMap.exists_extend`: it extends an isomorphism of a kernel, not values on a family of vectors.
 * Triangles keep their own proof of the lower bound (128 cases): three half-planes need not bound a triangle, so

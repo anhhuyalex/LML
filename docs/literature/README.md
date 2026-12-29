@@ -178,6 +178,7 @@ Added 24 December 2026. Sources for the convex-distance inequality.
 | Talagrand_1995_concentration_isoperimetric_inequalities_product_spaces_math_9406212.pdf | The convex-distance inequality (Theorem 4.1.1), cited in the Hopfield chapter |
 | Pollard_2006_note_on_Talagrand_convex_hull_concentration_math_0611770.pdf | A short proof of the convex-distance inequality |
 | Boissard_LeGouic_2014_empirical_measures_Wasserstein_1105.5263.pdf | Rate of the Wasserstein law of large numbers from covering numbers (Proposition 1.1, Corollary 1.2); compare with van Handel, Problem 5.11. Added 26 December 2026 |
+| vanHandel_2016_probability_in_high_dimension_APC550.pdf | R. van Handel, *Probability in High Dimension*, version of 21 December 2016 (326 pp.); the source of the van Handel chapter. The text version is `docs/SpinGlasses_vanHandel_source_text.md`. Added 29 December 2026 |
 
 ## Neural_networks
 
