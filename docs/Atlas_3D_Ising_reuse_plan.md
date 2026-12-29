@@ -97,9 +97,9 @@ Ordered by value for the effort, after dependencies. The numbers are fixed names
     - [x] Its determinant form for two alternating families, through Tau Ceti's `bipartiteSkew`: `Module.End.wick_det`.
     - [x] A product eigenvector of the symmetric transfer operator, a state of fermion pairs with nonzero
       vacuum component (`Ising.exists_transfer_eigenvector`, 2026-12-29). No Bogoliubov rotation is needed.
-    - [ ] It belongs to the largest eigenvalue: `⟨∅|V^m|∅⟩` grows like the `m`-th power of its eigenvalue
-      (`sum_exp_cylinder_eq_prod`), and in the spin basis `V` has positive entries, so Perron–Frobenius
-      applies.
+    - [x] The largest eigenvalue is the product over the momenta (`Ising.exists_pos_mulVec_rowTransfer`, 29 Dec),
+      from Perron–Frobenius and the free energy of the long cylinder.
+    - [ ] The spin-basis transfer matrix is similar to the Walsh-basis operator, so the fermion state is its top eigenvector.
     - [ ] `σ_0 σ_N` in the row as a product of `2 N` linear combinations of modes.
     - [ ] The two-point functions as Riemann sums, and their limit as the width grows: a Toeplitz matrix
       with the symbol of McCoy and Wu, which factorizes as `exp (f(e^{iθ}) + g(e^{-iθ}))` below the critical

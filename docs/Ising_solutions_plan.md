@@ -723,6 +723,13 @@ Checked numerically on 27 December for a free `3 × 4` box and five values of `�
 - [ ] The box bonds and walks for rows and columns are two mirrored proofs; a transposition of the box
   would give one from the other.
 
+## The largest eigenvalue of the row transfer matrix (2026-12-29)
+
+`Ising.exists_pos_mulVec_rowTransfer`: done, and shorter than planned. No diagonalization is needed: Perron–Frobenius (Tau Ceti)
+and the limit of `(1/m) log Z` (`Ising.tendsto_log_sum_exp_cylinder_div`) identify the eigenvalue
+(`Matrix.exists_pos_mulVec_eq_smul_tendsto_log`, for any matrix with positive entries). Not formalized: the similarity between this spin-basis matrix and the Walsh-basis
+operator of `Ising.exists_transfer_eigenvector`, needed to write `σ₀σ_N` on the fermion state.
+
 ## To-dos from the duplicate searches of 2026-12-29
 
 Searched with Octo (`repo:anhhuyalex/LML` and Mathlib), LeanExplore and `grep`. No duplicate of the new

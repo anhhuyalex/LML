@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Tactic.Ring
 
 /-!
@@ -19,6 +20,8 @@ how partition functions of one-dimensional and strip systems are computed.
 ## Main results
 
 * `Matrix.sum_mul_prod_mul_eq_dotProduct_pow_mulVec`: the transfer-matrix identity.
+* `Matrix.dotProduct_symmetric_pow_mulVec`: its form for a symmetrized transfer matrix
+  `√w(s) K(s, s') √w(s')`, where each state carries the weight `w`.
 
 ## References
 
@@ -53,5 +56,27 @@ theorem sum_mul_prod_mul_eq_dotProduct_pow_mulVec (M : Matrix α α R) (u v : α
     simp only [Fin.consEquiv_apply, Fin.cons_zero, Fin.prod_univ_succ, Fin.castSucc_zero,
       Fin.cons_succ, Fin.castSucc_succ, ← Fin.succ_last]
     ring
+
+/-- **The symmetrized transfer matrix.** If each state has the weight `w ≥ 0` and consecutive
+states the weight `K`, the sum over paths is the matrix element of a power of
+`√w(s) K(s, s') √w(s')` between the vectors `√w`. -/
+theorem dotProduct_symmetric_pow_mulVec (w : α → ℝ) (hw : ∀ s, 0 ≤ w s) (K : Matrix α α ℝ)
+    (m : ℕ) :
+    (fun s ↦ √(w s)) ⬝ᵥ ((.of fun s s' ↦ √(w s) * K s s' * √(w s')) ^ m *ᵥ fun s ↦ √(w s)) =
+      ∑ s : Fin (m + 1) → α, (∏ y, w (s y)) * ∏ y : Fin m, K (s y.castSucc) (s y.succ) := by
+  rw [← sum_mul_prod_mul_eq_dotProduct_pow_mulVec]
+  refine sum_congr rfl fun s _ ↦ ?_
+  have h1 : (∏ y : Fin m, √(w (s y.castSucc))) * √(w (s (Fin.last m))) =
+      ∏ y, √(w (s y)) := (Fin.prod_univ_castSucc fun y ↦ √(w (s y))).symm
+  have h2 : √(w (s 0)) * ∏ y : Fin m, √(w (s y.succ)) = ∏ y, √(w (s y)) :=
+    (Fin.prod_univ_succ fun y ↦ √(w (s y))).symm
+  have h3 : ∏ y, w (s y) = (∏ y, √(w (s y))) * ∏ y, √(w (s y)) := by
+    rw [← prod_mul_distrib]
+    exact prod_congr rfl fun y _ ↦ (Real.mul_self_sqrt (hw _)).symm
+  simp only [of_apply, prod_mul_distrib]
+  conv_rhs => rw [h3]
+  nth_rewrite 1 [← h2]
+  rw [← h1]
+  ring
 
 end Matrix

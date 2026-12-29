@@ -482,6 +482,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.MulTranspose
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.NormalizedGram
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalDiagonalization
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalProjection
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PerronGrowth
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidefInnerInverse
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidefPowerSeries
@@ -1667,6 +1668,7 @@ public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Isin
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingRandomCluster
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingRandomClusterInfinite
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingReflection
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingRowTransfer
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSharpness
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSharpnessInequality
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSharpnessLattice

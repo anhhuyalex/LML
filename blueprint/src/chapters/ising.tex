@@ -483,7 +483,9 @@ $\sigma \in \{-1, 1\}^\iota$.
   of $\mathrm{diag}(1, t)\, d_p\, \mathrm{diag}(1, t)$, where $t = \tanh K_2$ and $d_p$ is the
   $2 \times 2$ matrix of the row weight at momentum $\theta_p$. It is a state of fermion pairs.
   (T. D. Schultz, D. C. Mattis, E. H. Lieb, Rev. Mod. Phys. 36, 1964, 856--871. That this is the
-  eigenvector of the \emph{largest} eigenvalue is not yet formalized.)
+  eigenvector of the \emph{largest} eigenvalue is not yet formalized: the eigenvalue, times
+  $(2 \cosh K_2)^{2q}$, is the one of Theorem~\ref{thm:ising_largest_eigenvalue}, but the passage
+  from the Walsh basis to the spin basis is not.)
 \end{theorem}
 \begin{proof}\leanok
   Each factor of the transfer operator changes the coefficients of a pair state one momentum at a
@@ -534,6 +536,25 @@ $\sigma \in \{-1, 1\}^\iota$.
   $\big(d (\tau d)^m\big)_{00} = \big((D d D)^{m+1}\big)_{00}$. The matrix $D d D$ is positive
   semidefinite with determinant $t^2$ and trace $T$. Apply
   Lemma~\ref{lem:ising_pow_diag_growth} to each momentum.
+\end{proof}
+
+\begin{theorem}[The largest eigenvalue of the row transfer matrix]
+  \label{thm:ising_largest_eigenvalue}
+  \lean{Ising.exists_pos_mulVec_rowTransfer, Matrix.exists_pos_mulVec_eq_smul_tendsto_log,
+    Matrix.dotProduct_symmetric_pow_mulVec}
+  \leanok
+  \uses{thm:ising_cylinder_long}
+  [Onsager 1944] For periodic rows of $2q$ spins, the matrix with entries
+  $\sqrt{w(s)}\, e^{K_2 \sum_i s_i s'_i} \sqrt{w(s')}$, where
+  $w(s) = e^{K_1 \sum_j s_j s_{j+1}}$, has an eigenvector with positive entries whose eigenvalue is
+  $(2 \cosh K_2)^{2q} \prod_{p<q} \frac12\big(T_p + \sqrt{T_p^2 - 4 \tanh^2 K_2}\big)$, with
+  $T_p = (1 + \tanh^2 K_2) \cosh 2K_1 - (1 - \tanh^2 K_2) \sinh 2K_1 \cos\theta_p$.
+\end{theorem}
+\begin{proof}\leanok
+  A matrix with positive entries has a positive eigenvector (Perron--Frobenius, from Tau Ceti), and
+  comparing it with a positive vector $x$ gives $\frac1{m+1}\log(x^{\top} A^m x) \to \log r$. For
+  $x = \sqrt w$ the matrix element is the partition function of the cylinder, whose limit is
+  Theorem~\ref{thm:ising_cylinder_long}.
 \end{proof}
 
 \begin{lemma}[The angular integral]
