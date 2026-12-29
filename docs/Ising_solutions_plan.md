@@ -130,9 +130,12 @@ Mathlib) show no earlier criterion for differential transcendence. Still open:
 - [ ] The support and extremal coefficients of Theorem 3.1 (for `d = 2`, `a ≤ ⌊m²/4⌋` with top coefficient 1 or 2),
   its analytic statement, and Corollary 3.2.
 - [ ] Theorems 2.1 and 4.4–4.6 are not formalized. Theorem 4.1 is cited.
-- [ ] `IsingDropletDegree.lean` and `IsingTransverseSeries.lean` repeat the setup on periodic lattices (cut weights
-  as powers of exponentials, the cluster coefficient as an evaluated polynomial): share it, with one coupling per
-  direction, so that the isotropic case is an instance.
+- [x] The step from the periodic partition series to the cluster coefficient is now one lemma,
+  `Ising.map_coeff_logDeriv_periodic` (any number of directions, coefficient ring and homomorphism to `ℝ`), used by
+  `IsingDropletDegree.lean` and `IsingTransverseSeries.lean`.
+- [ ] The two polynomial cluster coefficients stay separate: the isotropic one has integer coefficients (from
+  `exists_intPolynomial_cluster`), the anisotropic one only rational coefficients (from division by the volume).
+  Integer coefficients in the anisotropic case would let the isotropic theorem follow by setting `Kx = Kp`.
 - [ ] The transverse theorem with several longitudinal directions, and with the fugacity kept: the slice bound
   should hold on any product of an index set with a graph which has an isoperimetric inequality.
 

@@ -345,6 +345,27 @@ private lemma sum_cube_pos [Nonempty ι] {k m ℓ : ℕ} (hm : 1 ≤ m) (hk : m 
     omega)
   exact sum_pos (fun _ _ ↦ one_pos) ⟨S, mem_filter.2 ⟨mem_univ _, hS.trans hℓ.symm, hpS⟩⟩
 
+/-- **The logarithmic derivative on the periodic lattice.** Let `F = ∑ S, w S * t ^ #S` over a
+commutative ring and `ψ` a homomorphism to `ℝ` which sends `w S` to the cut weight of `S` for the
+bond weights `a`. On a lattice of side larger than `2 m`, `ψ` sends the `m`-th coefficient of
+`t F' / F` to the number of sites times the cluster coefficient `c m`. -/
+lemma map_coeff_logDeriv_periodic {A : Type*} [CommRing A] {k m : ℕ} (hm : 1 ≤ m)
+    (hk : 2 * m < k + 3) (a : ι → ℝ) (ψ : A →+* ℝ) (w : Finset (𝕋 k) → A)
+    (hw : ∀ S, ψ (w S) = ∏ i, ∏ z : 𝕋 k, ite (z ∈ S ↔ z + e[k] i ∈ S) (1 : ℝ) (a i))
+    {F G : A⟦X⟧} (hF : F = ∑ S : Finset (𝕋 k), monomial #S (w S)) (hF0 : constantCoeff F = 1)
+    (hGF : G * F = X * d⁄dX F) :
+    ψ (coeff m G) = Fintype.card (𝕋 k) * C[a, m] := by
+  have h1 := coeff_logDeriv_cayley_eq e[k] a hm (relation_periodic (k := k) (n := m) hk)
+  have hFψ : PowerSeries.map ψ F = E[(fun S : Finset (𝕋 k) ↦
+      ∏ i, ∏ z : 𝕋 k, ite (z ∈ S ↔ z + e[k] i ∈ S) (1 : ℝ) (a i)), univ] := by
+    rw [hF, powerset_univ, map_sum]
+    refine sum_congr rfl fun S _ ↦ PowerSeries.ext fun n ↦ ?_
+    rw [PowerSeries.coeff_map, coeff_monomial, coeff_monomial]
+    split_ifs <;> simp [hw]
+  rw [← hFψ, ← PowerSeries.map_eq_logDeriv_of_mul_eq_X_mul_derivative ψ hF0 hGF,
+    PowerSeries.coeff_map] at h1
+  exact h1
+
 /-- **The isoperimetric bound for the cluster coefficients** (Li, Li, Qi and Sun, Lemma G.1, for
 `d = 3`). For isotropic coupling the `m`-th cluster coefficient is an integer polynomial `R` in
 `exp (-4 K)` of degree at most `d m`, without terms of degree below `d m^((d-1)/d)`, and for
@@ -374,16 +395,10 @@ theorem exists_intPolynomial_cluster_isoperimetric [Nonempty ι] {m : ℕ} (hm :
     have hyK : Real.exp (-4 * K) = y := by
       rw [hK, show -4 * (-(log y) / 4) = log y by ring, exp_log hy]
     set ψ : ℤ[X] →+* ℝ := Polynomial.eval₂RingHom (Int.castRingHom ℝ) y with hψ
-    have hFψ : PowerSeries.map ψ F = E[(fun S : Finset (𝕋 k) ↦ y ^ p[k, S]), univ] := by
-      rw [hF, powerset_univ, map_sum]
-      refine sum_congr rfl fun S _ ↦ PowerSeries.ext fun n ↦ ?_
-      rw [PowerSeries.coeff_map, coeff_monomial, coeff_monomial]
-      split_ifs <;> simp [hψ]
-    have h1 := coeff_logDeriv_cayley_eq e[k] (fun _ ↦ Real.exp (-2 * K)) hm
-      (relation_periodic (k := k) (n := m) (by omega))
-    simp only [prod_ite_eq_exp_pow, hyK] at h1
-    rw [← hFψ, ← PowerSeries.map_eq_logDeriv_of_mul_eq_X_mul_derivative ψ hF0 hGF,
-      PowerSeries.coeff_map, ← hV] at h1
+    have h1 := map_coeff_logDeriv_periodic (k := k) hm (by omega) (fun _ : ι ↦ Real.exp (-2 * K)) ψ
+      (fun S ↦ Polynomial.X ^ p[k, S])
+      (fun S ↦ by rw [prod_ite_eq_exp_pow, hyK]; simp [hψ]) hF hF0 hGF
+    rw [← hV] at h1
     change Polynomial.eval y _ = Polynomial.eval y _
     rw [Polynomial.eval_map, Polynomial.eval_map, Polynomial.eval₂_mul, Polynomial.eval₂_natCast,
       ← hyK, ← hR K, hyK]

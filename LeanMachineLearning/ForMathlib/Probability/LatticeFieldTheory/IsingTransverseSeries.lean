@@ -207,33 +207,6 @@ private lemma coeff_sum_slab_pos [Nonempty ι] {m ℓ : ℕ} (hm : 1 ≤ m) (h�
   · rw [Polynomial.coeff_X_pow, ite_eq_left (hℓ.trans hAS.symm)]
     exact one_pos
 
-/-- The logarithmic derivative of the partition series of the periodic lattice, evaluated at
-`q = exp (-4 Kx)` and `u = exp (-4 Kp)`, is the volume times the cluster coefficient. -/
-private lemma eval_coeff_logDeriv_periodic {k m : ℕ} (hm : 1 ≤ m) (hk : 2 * m < k + 3)
-    {F G : ℚ[X][X]⟦X⟧}
-    (hF : F = ∑ S : Finset (𝕋 k), monomial #S (Polynomial.C (Polynomial.X ^ x[k, none, S]) *
-      Polynomial.X ^ ∑ i : ι, x[k, some i, S]))
-    (hF0 : constantCoeff F = 1) (hGF : G * F = X * d⁄dX F) (Kx Kp : ℝ) :
-    (coeff m G).eval₂ (Polynomial.eval₂RingHom (Rat.castHom ℝ) (Real.exp (-4 * Kx)))
-        (Real.exp (-4 * Kp)) =
-      Fintype.card (𝕋 k) *
-        C[fun i : Option ι ↦ Real.exp (-2 * i.elim Kx fun _ ↦ Kp), m] := by
-  set ψ := Polynomial.eval₂RingHom
-    (Polynomial.eval₂RingHom (Rat.castHom ℝ) (Real.exp (-4 * Kx))) (Real.exp (-4 * Kp)) with hψ
-  have h1 := coeff_logDeriv_cayley_eq e[k]
-    (fun i : Option ι ↦ Real.exp (-2 * i.elim Kx fun _ ↦ Kp)) hm
-    (relation_periodic (k := k) (n := m) hk)
-  have hFψ : PowerSeries.map ψ F = E[(fun S : Finset (𝕋 k) ↦ Real.exp (-4 * Kx) ^ x[k, none, S] *
-      Real.exp (-4 * Kp) ^ ∑ i : ι, x[k, some i, S]), univ] := by
-    rw [hF, powerset_univ, map_sum]
-    refine sum_congr rfl fun S _ ↦ PowerSeries.ext fun n ↦ ?_
-    rw [PowerSeries.coeff_map, coeff_monomial, coeff_monomial]
-    split_ifs <;> simp [hψ, Polynomial.eval₂_pow]
-  simp only [prod_ite_eq_exp_pow_mul] at h1
-  rw [← hFψ, ← PowerSeries.map_eq_logDeriv_of_mul_eq_X_mul_derivative ψ hF0 hGF,
-    PowerSeries.coeff_map] at h1
-  exact h1
-
 /-- **The cluster coefficients of the anisotropic lattice.** The `m`-th coefficient is a polynomial
 in `q` and `u`. It has no terms below `u ^ (d m ^ ((d - 1) / d))`, its degree in `q` is at most `m`,
 and for `m = ℓ ^ d` its term in `u ^ (d ℓ ^ (d - 1))` has degree `m` in `q`. -/
@@ -268,8 +241,13 @@ private lemma exists_polynomial_transverse_cluster (hd : 2 ≤ Fintype.card ι) 
     (fun S _ hS ↦ card_mul_rpow_le_transverse hd (by omega)) hF hF0 hGF
   refine ⟨c, fun Kx Kp ↦ ?_, fun b hb ↦ by rw [hcoeff, hlow b hb, mul_zero], fun b ↦ ?_,
     fun ℓ hℓ ↦ ?_⟩
-  · have h1 := eval_coeff_logDeriv_periodic hm (by omega) hF hF0 hGF Kx Kp
-    rw [← hV] at h1
+  · have h1 := map_coeff_logDeriv_periodic (k := k) hm (by omega)
+      (fun i : Option ι ↦ Real.exp (-2 * i.elim Kx fun _ ↦ Kp))
+      (Polynomial.eval₂RingHom (Polynomial.eval₂RingHom (Rat.castHom ℝ) (Real.exp (-4 * Kx)))
+        (Real.exp (-4 * Kp)))
+      (fun S ↦ Polynomial.C (Polynomial.X ^ A S) * Polynomial.X ^ p S)
+      (fun S ↦ by rw [prod_ite_eq_exp_pow_mul]; simp [hA, hp, Polynomial.eval₂_pow]) hF hF0 hGF
+    rw [← hV, Polynomial.coe_eval₂RingHom] at h1
     rw [hc, Polynomial.eval₂_mul, h1,
       show Polynomial.eval₂ (Polynomial.eval₂RingHom (Rat.castHom ℝ) (Real.exp (-4 * Kx)))
         (Real.exp (-4 * Kp)) (Polynomial.C (Polynomial.C (V : ℚ)⁻¹)) = (V : ℝ)⁻¹ by simp,
