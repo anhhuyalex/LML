@@ -182,6 +182,22 @@ private theorem tendsto_integral_abs_convexCombination_sub (hh : IsMonotonePath 
     _ ≤ _ := (abs_add_le _ _).trans_eq (by
         rw [abs_mul, abs_mul, abs_of_nonneg ha', abs_of_nonneg ha.1])
 
+/-- The difference of two monotone paths with values in `[0, T]` is at most `T` in absolute value on
+`(0, 1)`. -/
+theorem IsMonotonePath.ae_norm_sub_le (hh : IsMonotonePath T h) (hh' : IsMonotonePath T h') :
+    ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1), ‖h u - h' u‖ ≤ T :=
+  (ae_restrict_mem measurableSet_Ioo).mono fun u hu => by
+    have h1 := hh.mem_Icc u hu
+    have h2 := hh'.mem_Icc u hu
+    exact abs_le.2 ⟨by linarith [h1.1, h2.2], by linarith [h1.2, h2.1]⟩
+
+/-- The squared difference of two monotone paths with values in `[0, T]` is integrable on
+`(0, 1)`. -/
+theorem IsMonotonePath.integrable_sub_sq (hh : IsMonotonePath T h) (hh' : IsMonotonePath T h') :
+    Integrable (fun u => (h u - h' u) ^ 2) (volume.restrict (Ioo (0 : ℝ) 1)) := by
+  have hd := hh.integrableOn_Ioo.sub hh'.integrableOn_Ioo
+  simpa only [sq, Pi.sub_apply] using hd.mul_bdd hd.aestronglyMeasurable (hh.ae_norm_sub_le hh')
+
 /-- If two sequences of monotone paths converge in `L¹(0, 1)`, then the integrals of the squares of
 their differences converge. -/
 theorem tendsto_integral_sub_sq_of_isMonotonePath {r r' : ℕ → ℝ → ℝ} (hh : IsMonotonePath T h)
@@ -191,12 +207,6 @@ theorem tendsto_integral_sub_sq_of_isMonotonePath {r r' : ℕ → ℝ → ℝ} (
     (hlr' : Tendsto (fun n => ∫ u in (0 : ℝ)..1, |r' n u - h' u|) atTop (𝓝 0)) :
     Tendsto (fun n => ∫ u in (0 : ℝ)..1, (r' n u - r n u) ^ 2) atTop
       (𝓝 (∫ u in (0 : ℝ)..1, (h' u - h u) ^ 2)) := by
-  have hbd {p p' : ℝ → ℝ} (hp : IsMonotonePath T p) (hp' : IsMonotonePath T p') :
-      ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1), ‖p' u - p u‖ ≤ T :=
-    (ae_restrict_mem measurableSet_Ioo).mono fun u hu => by
-      have h1 := hp.mem_Icc u hu
-      have h2 := hp'.mem_Icc u hu
-      exact abs_le.2 ⟨by linarith [h1.2, h2.1], by linarith [h1.1, h2.2]⟩
   have hi {p p' : ℝ → ℝ} (hp : IsMonotonePath T p) (hp' : IsMonotonePath T p') :
       Integrable (fun u => p' u - p u) (volume.restrict (Ioo (0 : ℝ) 1)) :=
     hp'.integrableOn_Ioo.sub hp.integrableOn_Ioo
@@ -215,9 +225,10 @@ theorem tendsto_integral_sub_sq_of_isMonotonePath {r r' : ℕ → ℝ → ℝ} (
   simp only [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo, sq]
   exact tendsto_integral_mul_of_tendsto_integral_norm_sub
     (fun n => (hi (hr n) (hr' n)).aestronglyMeasurable) (hi hh hh').aestronglyMeasurable
-    (fun n => hbd (hr n) (hr' n)) (hbd hh hh') (fun n => (hi (hr n) (hr' n)).sub (hi hh hh'))
+    (fun n => (hr' n).ae_norm_sub_le (hr n)) (hh'.ae_norm_sub_le hh)
     (fun n => (hi (hr n) (hr' n)).sub (hi hh hh'))
-    ((hi hh hh').mul_bdd (hi hh hh').aestronglyMeasurable (hbd hh hh')) hlim hlim
+    (fun n => (hi (hr n) (hr' n)).sub (hi hh hh'))
+    (by simpa only [sq] using hh'.integrable_sub_sq hh) hlim hlim
 
 /-- **Concavity passes from step paths to monotone paths,** with a multiple `c` of the integral of
 the squared difference. -/

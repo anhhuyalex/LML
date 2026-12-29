@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.VanishingSecondMoment
 import LeanMachineLearning.ForMathlib.Topology.Semicontinuity.ERealAdd
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraint
@@ -240,14 +241,9 @@ theorem IsMonotonePath.tendsto_integral_sq_sub {T : ℝ} {q : ℝ → ℝ} (hq :
 to `c`. -/
 theorem ae_eq_of_integral_sq_sub_nonpos {q : ℝ → ℝ} (hq : IsMonotonePath 1 q)
     (h : ∫ u in (0 : ℝ)..1, (q u - c) ^ 2 ≤ 0) : ∀ᵐ u ∂volume.restrict (Ioo 0 1), q u = c := by
-  have h0 : 0 ≤ᵐ[volume.restrict (Ioo 0 1)] fun u => (q u - c) ^ 2 :=
-      ae_of_all _ fun u => sq_nonneg _
-  have hi := (intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).1
-    (hq.intervalIntegrable_sq_sub c)
   rw [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo] at h
-  filter_upwards [(integral_eq_zero_iff_of_nonneg_ae h0 hi).1
-    (h.antisymm (integral_nonneg_of_ae h0))] with u hu
-  exact sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 hu)
+  exact (integral_sub_sq_nonpos_iff ((intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).1
+    (hq.intervalIntegrable_sq_sub c))).1 h
 
 /-- **The variational functional at a path that is almost everywhere constant.** The constant is in
 `[0, 1]`, and both terms are the terms of the constant path. -/

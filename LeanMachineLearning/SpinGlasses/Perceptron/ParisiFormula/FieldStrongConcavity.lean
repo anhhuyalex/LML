@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.VanishingSecondMoment
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionSecondMomentIncrement
@@ -165,16 +166,6 @@ theorem IsMonotonePath.field_ae_eq_of_isingEntropy_eq (hq : IsMonotonePath c q)
   have h2 : ∫ u in Ioo (0 : ℝ) 1, (h' u - h u) ^ 2 ≤ 0 := by
     rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le zero_le_one]
     exact nonpos_of_mul_nonpos_right (by linarith) hκ
-  have hsq : Integrable (fun u => (h' u - h u) ^ 2) (volume.restrict (Ioo (0 : ℝ) 1)) := by
-    have hd := hh'.integrableOn_Ioo.sub hh.integrableOn_Ioo
-    simp only [sq]
-    refine hd.mul_bdd (c := max T T') hd.aestronglyMeasurable
-      ((ae_restrict_mem measurableSet_Ioo).mono fun u hu => ?_)
-    have h6 := hh.mem_Icc u hu
-    have h7 := hh'.mem_Icc u hu
-    exact abs_le.2 ⟨by linarith [h6.2, h7.1], by linarith [h6.1, h7.2]⟩
-  filter_upwards [(integral_eq_zero_iff_of_nonneg (fun _ => sq_nonneg _) hsq).1
-    (h2.antisymm (integral_nonneg fun _ => sq_nonneg _))] with u hu
-  exact (sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 hu)).symm
+  exact ((integral_sub_sq_nonpos_iff (hh'.integrable_sub_sq hh)).1 h2).symm
 
 end SpinGlasses

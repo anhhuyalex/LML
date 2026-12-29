@@ -759,6 +759,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.Tilte
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.WeightedSumExpRatioTilt
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TsumNonneg
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.UniformLimit
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.VanishingSecondMoment
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.WeightedExpTsum
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.WeightedMeasureSum
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Basic

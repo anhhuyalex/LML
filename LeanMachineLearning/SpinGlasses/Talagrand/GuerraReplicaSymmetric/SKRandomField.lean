@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.VanishingSecondMoment
 public import Mathlib.Analysis.SpecialFunctions.Artanh
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianCosh
@@ -410,10 +411,8 @@ theorem existsUnique_fixedPoint_random_field {β : ℝ} (hβμ : |β| ≤ 1 ∨ 
     rw [← h0, integral_tanh_sq_prod_eq] at h
     simp only [Real.sqrt_zero, mul_zero, zero_mul, zero_add, integral_const, probReal_univ,
       one_smul] at h
-    have := (integral_eq_zero_iff_of_nonneg (fun y => sq_nonneg _)
-      (integrable_tanh_sq (fun y => y) aemeasurable_id)).1 h
-    exact this.mono fun y hy => Real.tanh_injective
-      ((pow_eq_zero_iff two_ne_zero |>.1 hy).trans Real.tanh_zero.symm)
+    exact ((integral_sq_nonpos_iff (integrable_tanh_sq (fun y => y) aemeasurable_id)).1 h.le).mono
+      fun y hy => Real.tanh_injective (hy.trans Real.tanh_zero.symm)
   refine ⟨q, ⟨hq, hfix⟩, fun r hr => ?_⟩
   refine (strictAntiOn_fixedPointMap_random_field_div μ (β := β) (.inr hμ0)).injOn
     (hpos r hr.1 hr.2) (hpos q hq hfix) ?_
