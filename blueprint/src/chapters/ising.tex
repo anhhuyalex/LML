@@ -613,7 +613,7 @@ $\sigma \in \{-1, 1\}^\iota$.
 \end{proof}
 
 \begin{theorem}[Wick's theorem on a quasi-free state]
-  \label{thm:fermion_wick}
+  \label{thm:fermion_wick_quasifree}
   \lean{Matrix.fermion_wick_det}
   \leanok
   Over a field of characteristic not two, write $\Phi_m = c^\dagger(\alpha) + c(\beta)$ for $m = (\alpha, \beta)$.
@@ -641,12 +641,51 @@ $\sigma \in \{-1, 1\}^\iota$.
   Let $z$ be a primitive $4q$-th root of unity and $c_{p0}^2 + c_{p1}^2 \neq 0$ for all $p < q$.
   Then the pair state of the antiperiodic momenta with these coefficients has $2q$ annihilators
   which are, together with their swaps, linearly independent. So it satisfies the hypothesis of
-  Theorem~\ref{thm:fermion_wick}.
+  Theorem~\ref{thm:fermion_wick_quasifree}.
 \end{theorem}
 \begin{proof}\leanok
   For each pair of momenta there is one annihilator built on the plane wave at the momentum and one
   on the plane wave at the reflected momentum. The plane waves are independent, and on each the
   annihilator and its swap have determinant proportional to $c_{p0}^2 + c_{p1}^2$, as $z^{2q} = -1$.
+\end{proof}
+
+\begin{theorem}[The two-point function of a chain as a determinant]
+  \label{thm:fermion_chain_determinant}
+  \lean{Matrix.sum_symmDiff_mul_div_eq_det}
+  \leanok
+  \uses{thm:fermion_wick_quasifree, thm:fermion_string}
+  Let the real state $x$, with $x^{\top} x \neq 0$, have complex annihilators as in
+  Theorem~\ref{thm:fermion_wick_quasifree}, and let $i_0 \lessdot i_1 \lessdot \dots \lessdot i_N$ be
+  consecutive sites. Then
+  \[ \frac{\sum_S x_{\{i_0\} \triangle \{i_N\} \triangle S}\, x_S}{x^{\top} x}
+     = \det\Big( \frac{x^{\top} (c^{\dagger}_{i_j} - c_{i_j})(c^{\dagger}_{i_{k+1}} + c_{i_{k+1}})\, x}
+       {x^{\top} x} \Big)_{j,k < N}. \]
+\end{theorem}
+\begin{proof}\leanok
+  The flip of the two end sites is the product of the bonds
+  $(c^{\dagger}_{i_k} - c_{i_k})(c^{\dagger}_{i_{k+1}} + c_{i_{k+1}})$
+  (Theorem~\ref{thm:fermion_string}). Apply Theorem~\ref{thm:fermion_wick_quasifree}.
+\end{proof}
+
+\begin{theorem}[The two-point function of a row of the Ising model as a determinant]
+  \label{thm:ising_row_determinant}
+  \lean{Ising.exists_row_correlation_eq_det}
+  \leanok
+  \uses{thm:ising_top_eigenvector, thm:ising_pair_quasifree, thm:fermion_chain_determinant}
+  Let $q > 0$ and $K_1, K_2 > 0$. The transfer matrix of periodic rows of $2q$ spins has a positive
+  eigenvector $u$ with eigenvalue the one of Theorem~\ref{thm:ising_largest_eigenvalue}, and there is
+  a real vector $x$ of the Fock space such that for all consecutive sites
+  $i_0 \lessdot \dots \lessdot i_N$ of the row
+  \[ \frac{\sum_s s_{i_0} s_{i_N}\, u_s^2}{\sum_s u_s^2}
+     = \det\Big( \frac{x^{\top} (c^{\dagger}_{i_j} - c_{i_j})(c^{\dagger}_{i_{k+1}} + c_{i_{k+1}})\, x}
+       {x^{\top} x} \Big)_{j,k < N}. \]
+  (E. W. Montroll, R. B. Potts, J. C. Ward, J. Math. Phys. 4, 1963, 308--322, by Pfaffians.)
+\end{theorem}
+\begin{proof}\leanok
+  The correlation is a matrix element in $x = DHv$
+  (Theorem~\ref{thm:ising_top_eigenvector}). The complex eigenvector of the Walsh-basis operator
+  which is a state of fermion pairs is a multiple of $v$, since both give the Perron line. So $x$ has
+  the $2q$ annihilators of the pair state. Apply Theorem~\ref{thm:fermion_chain_determinant}.
 \end{proof}
 
 \begin{lemma}[The angular integral]

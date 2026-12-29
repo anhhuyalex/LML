@@ -6,8 +6,6 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import Mathlib.Basic.Complex.Basic
-import Mathlib.LinearAlgebra.Complex.Module
 public import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Positive
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Convergence
 import Mathlib.Analysis.SpecificLimits.Basic
@@ -26,8 +24,7 @@ The convergence `A ^ m / r ^ m → v uᵀ / (u ⬝ᵥ v)` behind this is Tau Cet
 ## Main results
 
 * `Matrix.exists_pos_mulVec_eq_smul_tendsto_log`: the statement above.
-* `Matrix.exists_eq_smul_of_map_mulVec_eq_smul`: a complex eigenvector for the Perron eigenvalue
-  is a multiple of the positive eigenvector.
+* `Matrix.mulVec_linearMap_comp`: real and imaginary parts pass through a real matrix.
 
 ## References
 
@@ -50,24 +47,6 @@ theorem mulVec_linearMap_comp {K L : Type*} [CommSemiring K] [Semiring L] [Algeb
     M *ᵥ (f ∘ v) = f ∘ (M.map (algebraMap K L) *ᵥ v) := by
   funext j
   simp [mulVec, dotProduct, ← Algebra.smul_def]
-
-/-- **The Perron eigenvector is simple over `ℂ`**: a complex eigenvector of a positive real matrix
-for the Perron eigenvalue is a multiple of the positive one. This is the complex form of Tau
-Ceti's `Matrix.exists_eq_smul_of_mulVec_eq_smul`. -/
-theorem exists_eq_smul_of_map_mulVec_eq_smul {A : Matrix n n ℝ} {r : ℝ} {u : n → ℝ}
-    {w : n → ℂ} (hA : ∀ i j, 0 < A i j) (hu : ∀ i, 0 < u i) (hAu : A *ᵥ u = r • u)
-    (hAw : A.map Complex.ofReal *ᵥ w = (r : ℂ) • w) :
-    ∃ c : ℂ, w = c • (Complex.ofReal ∘ u) := by
-  have key (f : ℂ →ₗ[ℝ] ℝ) : ∃ a : ℝ, f ∘ w = a • u := by
-    refine exists_eq_smul_of_mulVec_eq_smul hA hu hAu ?_
-    rw [mulVec_linearMap_comp, Complex.coe_algebraMap, hAw]
-    funext i
-    exact (congrArg f Complex.real_smul.symm).trans (map_smul f r (w i))
-  obtain ⟨a, ha⟩ := key Complex.reLm
-  obtain ⟨b, hb⟩ := key Complex.imLm
-  refine ⟨⟨a, b⟩, funext fun i ↦ Complex.ext ?_ ?_⟩
-  · simpa [Complex.mul_re] using congrFun ha i
-  · simpa [Complex.mul_im] using congrFun hb i
 
 /-- **The Perron eigenvalue from the growth of a matrix element.** A matrix with positive entries
 has a positive eigenvalue `r` with a positive eigenvector such that

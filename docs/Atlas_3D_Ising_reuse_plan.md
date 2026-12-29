@@ -104,7 +104,8 @@ Ordered by value for the effort, after dependencies. The numbers are fixed names
     - [x] `σ_0 σ_N` in the row as a product of `2 N` linear combinations of modes (`Matrix.dotProduct_prod_fermionBond_mulVec`, 29 Dec).
     - [x] Wick's theorem on any quasi-free state over a field of characteristic not two (`Matrix.fermion_wick_det`), and the annihilators of a pair state
       (`Matrix.fermionPairState_annihilator`).
-    - [ ] The row state is quasi-free: apply `Matrix.fermion_wick_det` over `ℂ` to the pair state `D(K₁/2) H Ψ`.
+    - [x] The row state is quasi-free, and `⟨σ₀σ_N⟩` in it is a determinant of nearest Majorana two-point
+  functions (`Ising.exists_row_correlation_eq_det`).
     - [ ] The contractions `⟨A_j B_k⟩` as sums over the momenta.
     - [ ] The two-point functions as Riemann sums, and their limit as the width grows: a Toeplitz matrix
       with the symbol of McCoy and Wu, which factorizes as `exp (f(e^{iθ}) + g(e^{-iθ}))` below the critical
