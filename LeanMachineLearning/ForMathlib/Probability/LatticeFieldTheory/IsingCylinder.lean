@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Algebra.FermionPair
+public import LeanMachineLearning.ForMathlib.Data.Finset.NoncommProdSmul
 public import LeanMachineLearning.ForMathlib.Analysis.Matrix.ExpInvolution
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.FermionPairState
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.FermionRow
@@ -587,19 +588,15 @@ private lemma transfer_apply_empty (hq : q ≠ 0) (K₁ K₂ : ℝ) (m : ℕ) :
 /-- Scaling the coefficients of every pair factor scales the pair state by the product. -/
 private lemma state_smul (z : ℂ) (μ : Fin q → ℂ) (c : Fin q → Fin 2 → ℂ) :
     Ψ[z] (fun p ↦ μ p • c p) = (∏ p, μ p) • Ψ[z] c := by
-  have h (s : Finset (Fin q)) :
-      s.noncommProd (fun p ↦ (μ p • c p) 0 • (1 : Mat) +
-          (μ p • c p) 1 • (C† (𝐮 z p) * C† (𝐯 z p)))
-        (pairwise_commute_fermionPairFactor (𝐮 z) (𝐯 z) (fun p ↦ μ p • c p) s) =
-      (∏ p ∈ s, μ p) • s.noncommProd (fun p ↦ c p 0 • (1 : Mat) +
-          c p 1 • (C† (𝐮 z p) * C† (𝐯 z p)))
-        (pairwise_commute_fermionPairFactor (𝐮 z) (𝐯 z) c s) := by
-    induction s using Finset.cons_induction with
-    | empty => rw [prod_empty, one_smul, Finset.noncommProd_empty, Finset.noncommProd_empty]
-    | cons a s ha ih =>
-      rw [Finset.noncommProd_cons, Finset.noncommProd_cons, prod_cons, ih]
-      simp only [Pi.smul_apply, smul_eq_mul, mul_smul, ← smul_add, smul_mul_smul_comm]
-  rw [h, smul_mulVec]
+  have h (p : Fin q) : (μ p • c p) 0 • (1 : Mat) + (μ p • c p) 1 • (C† (𝐮 z p) * C† (𝐯 z p)) =
+      μ p • (c p 0 • (1 : Mat) + c p 1 • (C† (𝐮 z p) * C† (𝐯 z p))) := by
+    simp only [Pi.smul_apply, smul_eq_mul, mul_smul, ← smul_add]
+  have hp := pairwise_commute_fermionPairFactor (𝐮 z) (𝐯 z) c Finset.univ
+  have hp' : (↑(Finset.univ : Finset (Fin q)) : Set (Fin q)).Pairwise (Function.onFun Commute
+      fun p ↦ μ p • (c p 0 • (1 : Mat) + c p 1 • (C† (𝐮 z p) * C† (𝐯 z p)))) :=
+    fun a ha b hb hab ↦ ((hp ha hb hab).smul_left (μ a)).smul_right (μ b)
+  rw [Finset.noncommProd_congr rfl (fun p _ ↦ h p), Finset.noncommProd_smul _ μ _ hp hp',
+    smul_mulVec]
 
 /-- The antiperiodic momenta of the first half lie in `(0, π)`. -/
 private lemma momentum_angle_mem (p : Fin q) :

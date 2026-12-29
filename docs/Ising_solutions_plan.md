@@ -722,3 +722,23 @@ Checked numerically on 27 December for a free `3 × 4` box and five values of `�
   if a second caller appears.
 - [ ] The box bonds and walks for rows and columns are two mirrored proofs; a transposition of the box
   would give one from the other.
+
+## To-dos from the duplicate searches of 2026-12-29
+
+Searched with Octo (`repo:anhhuyalex/LML` and Mathlib), LeanExplore and `grep`. No duplicate of the new
+declarations was found.
+
+- [ ] `exists_transfer_eigenvector` belongs to the largest eigenvalue: use Tau Ceti's Perron–Frobenius,
+  `Matrix.spectralRadius_eq_of_mulVec_eq_smul` (`LinearAlgebra/Matrix/PerronFrobenius/Positive.lean`).
+  Do not reprove it.
+- [ ] `exists_transfer_eigenvector` needs `K₁, K₂ > 0`. At `K₂ = 0` the vector used vanishes; another
+  eigenvector of the block has a nonzero vacuum component. No caller.
+- [ ] Generalize: the rows of the cylinder are cycles. For layers that are discrete tori (3D) the pair
+  states do not diagonalize the transfer operator, so this route is kept two-dimensional.
+- [ ] Compare `GasRecursion` with the belief propagation recursion on trees,
+  `SimpleGraph.IsTree.lintegral_pairWeight` (`GraphicalModel/PairwiseTree.lean`): a lattice gas is a
+  pairwise model, so the tree recursion for finite balls may follow from it.
+- [ ] Generalize: `SimpleGraph.clusterWeight` needs a group only for translation invariance; a vertex
+  transitive locally finite graph would do.
+- [ ] Publish `subst_injective_of_ne_zero` (`InversionTranscendence.lean`) if a second caller appears.
+

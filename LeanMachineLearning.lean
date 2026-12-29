@@ -412,6 +412,7 @@ public import LeanMachineLearning.ForMathlib.Data.Fin.SuccAbovePerm
 public import LeanMachineLearning.ForMathlib.Data.Finset.EraseParity
 public import LeanMachineLearning.ForMathlib.Data.Finset.MapSwap
 public import LeanMachineLearning.ForMathlib.Data.Finset.MaximalPairwise
+public import LeanMachineLearning.ForMathlib.Data.Finset.NoncommProdSmul
 public import LeanMachineLearning.ForMathlib.Data.Finset.PairwiseDisjointPigeonhole
 public import LeanMachineLearning.ForMathlib.Data.Finset.PowersetCardInter
 public import LeanMachineLearning.ForMathlib.Data.Finset.RelationEnumeration
