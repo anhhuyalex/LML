@@ -501,24 +501,21 @@ $u\cdot Wc=\sum_{i,k}u_ic_kW_{ik}$ is a centred Gaussian with variance $\sum_{i,
 \subsection{Transfer from sections to the joint law}
 
 \begin{lemma}[Section bound transfers to the joint probability]\label{lem:ntkcond:sectionTransfer}
-  \uses{thm:ntkcond:lemma226}
-  \lean{NTK.gaussianInit_measure_le_lintegral_of_section}
+  \lean{ProbabilityTheory.IndepFun.measure_prodMk_mem_le_lintegral, ProbabilityTheory.IndepFun.measure_prodMk_mem_eq_lintegral,
+    ProbabilityTheory.IndepFun.measure_prodMk_mem_le}
   \leanok
-\litsource{No source found for this form; it follows from the independence in Li, Lemma~2.26, and Fubini's theorem}
-Let $P\in\mathbb R^{p\times p}$ be an orthogonal projection matrix, $W\sim\mathcal N(0,1)^{\otimes n\times p}$, and $E$ a measurable subset of pairs of $n\times p$ matrices. Let $B:\mathbb R^{n\times p}\to[0,\infty]$ be measurable such that for every fixed $x$,
+\litsource{No source found for this form; it is Fubini's theorem for the law of a pair of independent variables}
+Let $Y$ and $Z$ be independent random variables on a probability space, with values in any measurable spaces, and let $E$ be a measurable set of pairs. Then
 \[
-  \Pr\bigl[(x,\,WP^\perp)\in E\bigr]\le B(x).
+  \Pr\bigl[(Y,Z)\in E\bigr]=\int\Pr\bigl[(Y(\omega),Z)\in E\bigr]\,d\Pr(\omega).
 \]
-Then
-\[
-  \Pr\bigl[(WP,\,WP^\perp)\in E\bigr]\le\mathbb E\bigl[B(WP)\bigr].
-\]
+So if $\Pr[(Y(\omega),Z)\in E]\le B(\omega)$ for almost every $\omega$, then $\Pr[(Y,Z)\in E]\le\int B\,d\Pr$, where $B$ need not be measurable. In particular, for an orthogonal projection matrix
+$P\in\mathbb R^{p\times p}$ and $W\sim\mathcal N(0,1)^{\otimes n\times p}$ this holds for $Y=WP$ and $Z=WP^\perp$, by Theorem~\ref{thm:ntkcond:lemma226}(2).
 \end{lemma}
 
 \begin{proof}
-  \uses{thm:ntkcond:lemma226}
   \leanok
-By Theorem~\ref{thm:ntkcond:lemma226}(2) the law of $(WP,WP^\perp)$ is the product of its marginals. By Tonelli, $\Pr[(WP,WP^\perp)\in E]=\int\Pr[(x,WP^\perp)\in E]\,d\mathcal L(WP)(x)\le\int B\,d\mathcal L(WP)=\mathbb E[B(WP)]$.
+The law of $(Y,Z)$ is the product of its marginals. By Tonelli's theorem $\Pr[(Y,Z)\in E]=\int\Pr[(y,Z)\in E]\,d\mathcal L(Y)(y)$, and this is the integral over $\omega$ by the change of variables $y=Y(\omega)$.
 \end{proof}
 
 \subsection{Sandwich and linear form on the residual}
@@ -542,7 +539,7 @@ Since $Q^\top=Q$, $(VQ)A(VQ)^\top=V(QAQ)V^\top$, so Theorem~\ref{thm:ntkcond:san
 \end{proof}
 
 \begin{theorem}[Conditional Chebyshev bounds]\label{thm:ntkcond:conditionalChebyshev}
-  \uses{lem:ntkcond:sectionTransfer, lem:ntkcond:sectionBounds, lem:ntkcond:measurability, lem:ntkcond:projectorNorms}
+  \uses{thm:ntkcond:lemma226, lem:ntkcond:sectionTransfer, lem:ntkcond:sectionBounds, lem:ntkcond:measurability, lem:ntkcond:projectorNorms}
   \lean{NTK.conditional_quadForm_chebyshev, NTK.conditional_quadForm_chebyshev_normalized,
         NTK.conditional_linearForm_chebyshev, NTK.conditional_linearForm_chebyshev_normalized,
         NTK.conditional_traceForm_chebyshev, NTK.conditional_measure_le_lintegral_of_section}

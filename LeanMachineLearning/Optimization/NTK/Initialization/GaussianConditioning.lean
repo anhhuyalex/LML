@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.Optimization.NTK.Foundations.MatrixMeasurability
 public import LeanMachineLearning.Optimization.NTK.Initialization.GaussianQuadraticVariance
+import LeanMachineLearning.ForMathlib.Probability.Independence.SectionBound
 
 /-!
 # Conditional Chebyshev Bounds for the Residual of a Gaussian Weight Matrix
@@ -18,11 +19,11 @@ depend on `V` only through `V P` (and on the *future*, also part of `a`), so, co
 `(a, V P)`, the residual contributes a centred Gaussian quadratic or linear form with explicitly
 bounded variance.
 
-* `gaussianInit_measure_le_lintegral_of_section`: the generic transfer. A bound `B x` on the
-  `Pᗮ`-section probability, for every value `x` of `V P`, bounds the joint probability by
-  `∫ B (V P)`.
-* `conditional_measure_le_lintegral_of_section`: the same with a random past `a`. All three
-  conditional Chebyshev bounds below are instances.
+* `conditional_measure_le_lintegral_of_section`: the generic transfer. A bound `b (x, a)` on the
+  `Pᗮ`-section probability, for every value `x` of `V P` and every past `a`, bounds the joint
+  probability by `∫ b (V P, a)`. For a fixed `a` this is
+  `ProbabilityTheory.IndepFun.measure_prodMk_mem_le_lintegral`. All three conditional Chebyshev
+  bounds below are instances.
 * `conditional_traceForm_chebyshev`: for a weight matrix `B = B(V P, a)`,
   `P(|∑ᵢⱼ Bᵢⱼ ((V Pᗮ) A (V Pᗮ)ᵀ)ᵢⱼ − tr B · tr(Pᗮ A Pᗮ)| ≥ ε) ≤ ∫ min 1 (2 ‖B‖_F² ‖A‖_F² / ε²)`;
 * `conditional_quadForm_chebyshev`, its rank-one case `B = u vᵀ`: for vectors `u = u(V P, a)`,
@@ -44,57 +45,6 @@ open MeasureTheory ProbabilityTheory Matrix
 open scoped ENNReal
 
 namespace NTK
-
-/-- **Conditional measure bound from sections.** Let `W` have i.i.d. standard Gaussian entries and
-`P` be an orthogonal projector, so that `W P` and `W (1 - P)` are independent. If every section
-`{V | (x, V (1 - P)) ∈ E}` of an event `E` has probability at most `B x`, then `{V | (V P, V (1
-- P)) ∈ E}` has probability at most `∫⁻ B (V P)`. -/
-theorem gaussianInit_measure_le_lintegral_of_section
-    (n p : ℕ) (P : Matrix (Fin p) (Fin p) ℝ) (hP : IsStarProjection P)
-    (E : Set (Matrix (Fin n) (Fin p) ℝ × Matrix (Fin n) (Fin p) ℝ)) (hE : MeasurableSet E)
-    (B : Matrix (Fin n) (Fin p) ℝ → ℝ≥0∞) (hB : Measurable B)
-    (hsec : ∀ x : Matrix (Fin n) (Fin p) ℝ,
-      (Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin p => gaussianReal 0 1) {V | (x, Matrix.of
-          V * (1 - P)) ∈ E} ≤ B x) :
-    (Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin p => gaussianReal 0 1) {V | (Matrix.of V *
-        P, Matrix.of V * (1 - P)) ∈ E} ≤
-      ∫⁻ V, B (Matrix.of V * P) ∂(Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin p =>
-          gaussianReal 0 1) := by
-  have hX : Measurable (fun V : Fin n → Fin p → ℝ => Matrix.of V * P) := by
-    refine Measurable.of_eval fun i => Measurable.of_eval fun j => ?_
-    simp only [Matrix.mul_apply, Matrix.of_apply]
-    exact Finset.measurable_sum _ fun k _ =>
-      ((measurable_pi_apply k).comp (measurable_pi_apply i)).mul_const _
-  have hY : Measurable (fun V : Fin n → Fin p → ℝ => Matrix.of V * (1 - P)) := by
-    refine Measurable.of_eval fun i => Measurable.of_eval fun j => ?_
-    simp only [Matrix.mul_apply, Matrix.of_apply]
-    exact Finset.measurable_sum _ fun k _ =>
-      ((measurable_pi_apply k).comp (measurable_pi_apply i)).mul_const _
-  have hind := indepFun_gaussian_orthogonal_projection (ι := Fin n) P hP
-  rw [indepFun_iff_map_prod_eq_prod_map_map hX.aemeasurable hY.aemeasurable] at hind
-  have hpair : Measurable (fun V : Fin n → Fin p → ℝ =>
-      (Matrix.of V * P, Matrix.of V * (1 - P))) := hX.prodMk hY
-  have h1 : (Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin p =>
-      gaussianReal 0 1) {V | (Matrix.of V * P, Matrix.of V * (1 - P)) ∈ E} =
-      ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin p => gaussianReal 0 1).map (fun V : Fin n
-          → Fin p → ℝ =>
-        (Matrix.of V * P, Matrix.of V * (1 - P)))) E := by
-    rw [Measure.map_apply hpair hE]; rfl
-  rw [h1, hind, Measure.prod_apply hE]
-  calc ∫⁻ x, ((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin p => gaussianReal 0 1).map (fun V
-      : Fin n → Fin p → ℝ =>
-          Matrix.of V * (1 - P))) (Prod.mk x ⁻¹' E)
-        ∂((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin p => gaussianReal 0 1).map (fun V :
-            Fin n → Fin p → ℝ => Matrix.of V * P))
-      ≤ ∫⁻ x, B x ∂((Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin p => gaussianReal 0 1).map
-          (fun V : Fin n → Fin p → ℝ => Matrix.of V * P)) := by
-        refine lintegral_mono fun x => ?_
-        have hsect : MeasurableSet (Prod.mk x ⁻¹' E) := measurable_prodMk_left hE
-        rw [Measure.map_apply hY hsect]
-        exact hsec x
-    _ = ∫⁻ V, B (Matrix.of V * P) ∂(Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin p =>
-        gaussianReal 0 1) := lintegral_map hB hX
-
 
 section linear
 
@@ -158,8 +108,11 @@ theorem conditional_measure_le_lintegral_of_section
   refine (Measure.prod_apply (((hX.prodMk hY).prodMk measurable_fst) hE)).trans_le ?_
   refine le_of_le_of_eq ?_
     (lintegral_prod _ (hb.comp (hX.prodMk measurable_fst)).aemeasurable).symm
-  exact lintegral_mono fun a => gaussianInit_measure_le_lintegral_of_section n p (P a) (hP a) _
-    (measurable_prodMk_right hE) _ (hb.comp measurable_prodMk_right) (hsec a)
+  exact lintegral_mono fun a =>
+    (indepFun_gaussian_orthogonal_projection (ι := Fin n) (P a)
+      (hP a)).measure_prodMk_mem_le_lintegral (hX.comp measurable_prodMk_left).aemeasurable
+      (hY.comp measurable_prodMk_left).aemeasurable (measurable_prodMk_right hE)
+      (.of_forall fun V => hsec a (Matrix.of V * P a))
 
 /-- Section bound for the trace form: for a fixed `B₀` and a projector `Q = Pᗮ`, the `Pᗮ`-trace form
 concentrates. -/

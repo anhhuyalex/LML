@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 public import TauCeti.Probability.CentralLimitTheorem.Lindeberg
 public import TauCeti.Probability.Distributions.Gaussian.Density
 public import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
 
 /-!
 # Weighted sums of a function of slightly shifted Gaussians
@@ -52,11 +53,6 @@ private lemma memLp_exp_mul_sub (t : ℝ) : MemLp (fun z => exp (t * z - t ^ 2 /
   congr 1
   push_cast
   ring
-
-private lemma integral_exp_mul_gaussianReal_zero_one (a : ℝ) :
-    ∫ z, exp (a * z) ∂γ = exp (a ^ 2 / 2) := by
-  have h := congrFun (mgf_id_gaussianReal (μ := 0) (v := 1)) a
-  simpa only [mgf, id, zero_mul, zero_add, NNReal.coe_one, one_mul] using h
 
 private lemma integral_sq_exp_mul_sub (t : ℝ) :
     ∫ z, exp (t * z - t ^ 2 / 2) ^ 2 ∂γ = exp (t ^ 2) := by

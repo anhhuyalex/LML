@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.MeasureTheory.Integral.Layercake
 public import Mathlib.MeasureTheory.Measure.GiryMonad
+import TauCeti.MeasureTheory.Measure.Lebesgue.IntervalEstimates
 
 /-!
 # The decreasing enumeration of the atoms of a counting measure on `ℝ`
@@ -127,23 +128,6 @@ theorem tsum_ite_add_one_le {c : ℝ≥0∞} (hc : c = ⊤ ∨ ∃ m : ℕ, c = 
       simp only [Finset.mem_range, not_lt] at hn
       simp [show ¬ ((n : ℝ≥0∞) + 1 ≤ m) by exact_mod_cast (by omega : ¬ n + 1 ≤ m)]
 
-/-- The set of `t > 0` below the `n`-th atom has Lebesgue measure equal to that atom. -/
-theorem volume_ofReal_lt_inter_Ioi (u : ℝ≥0∞) :
-    volume ({t : ℝ | ENNReal.ofReal t < u} ∩ Ioi 0) = u := by
-  by_cases hu : u = ⊤
-  · have : {t : ℝ | ENNReal.ofReal t < u} ∩ Ioi 0 = Ioi 0 := by
-      ext t; simp [hu]
-    rw [this, Real.volume_Ioi, hu]
-  · have : {t : ℝ | ENNReal.ofReal t < u} ∩ Ioi 0 = Ioo 0 u.toReal := by
-      ext t
-      simp only [mem_inter_iff, Set.mem_ofPred_eq, mem_Ioi, mem_Ioo]
-      constructor
-      · rintro ⟨h1, h2⟩
-        exact ⟨h2, (ENNReal.ofReal_lt_iff_lt_toReal h2.le hu).1 h1⟩
-      · rintro ⟨h2, h1⟩
-        exact ⟨(ENNReal.ofReal_lt_iff_lt_toReal h2.le hu).2 h1, h2⟩
-    rw [this, Real.volume_Ioo, sub_zero, ENNReal.ofReal_toReal hu]
-
 /-- **The sum of the atoms is the first moment.** If `M` is `ℕ ∪ {∞}`-valued on the half-lines
 `Ioi s`, `s > 0`, then `∑ₙ nthLargestAtom n M = ∫ x in Ioi 0, x ∂M` (in `ℝ≥0∞`), whatever the
 multiplicities of the atoms. -/
@@ -161,8 +145,8 @@ theorem tsum_nthLargestAtom {M : Measure ℝ}
   calc ∑' n, nthLargestAtom n M
       = ∑' n, ∫⁻ t in Ioi 0, (S n).indicator (fun _ => (1 : ℝ≥0∞)) t := by
         refine tsum_congr fun n => ?_
-        rw [lintegral_indicator_const (hS n), one_mul, Measure.restrict_apply (hS n),
-          volume_ofReal_lt_inter_Ioi]
+        rw [lintegral_indicator_const (hS n), one_mul,
+          ENNReal.volume_restrict_Ioi_setOf_ofReal_lt]
     _ = ∫⁻ t in Ioi 0, ∑' n, (S n).indicator (fun _ => (1 : ℝ≥0∞)) t :=
         (lintegral_tsum fun n => ((measurable_const.indicator (hS n)).aemeasurable)).symm
     _ = ∫⁻ t in Ioi 0, M (Ioi t) :=
