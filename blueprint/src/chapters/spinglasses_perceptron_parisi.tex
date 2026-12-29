@@ -8819,11 +8819,11 @@ The second term of the functional is an affine function of $\mu$. The law of $\p
 
 \section{Strict convexity and uniqueness of the minimizer}\label{sec:pp:strict-convexity}
 
-In this section the terminal function $f$ is twice differentiable with $|f'|\le D$ and $|f''|\le D_2$, and $f''$ is bounded below by a positive number on every bounded interval:
+In this section, up to Theorem~\ref{thm:pp:strict-law-convexity}, the terminal function $f$ is twice differentiable with $|f'|\le D$ and $|f''|\le D_2$, and $f''$ is bounded below by a positive number on every bounded interval:
 \begin{equation}\label{eq:pp:locally-positive}
  \text{for every }R\text{ there is }\kappa_R>0\text{ with }f''(x)\ge\kappa_R\text{ for }|x|\le R .
 \end{equation}
-If $f''$ is continuous, this means that $f''>0$ everywhere. There is no condition on the decay of $f''$ at infinity. For $f(x)=\log(2\cosh x)$ we have $f''(x)=\cosh^{-2}x>0$. Some condition is necessary: for an affine $f$ the recursion is an affine function of the weights. It is not known here whether a convex $f$ that is not affine is enough.
+If $f''$ is continuous, this means that $f''>0$ everywhere. There is no condition on the decay of $f''$ at infinity. For $f(x)=\log(2\cosh x)$ we have $f''(x)=\cosh^{-2}x>0$. Some condition is necessary: for an affine $f$ the recursion is an affine function of the weights. Theorem~\ref{thm:pp:unique-minimizer} needs no derivatives: it holds for every convex Lipschitz function $f$, because the last part of the recursion smooths $f$. It is not known here whether $\mathcal V_{f,T}$ is strictly convex on all paths with values in $[0,T]$ if $f$ is convex and not affine. The proof below needs paths with values at most $v<T$.
 
 \begin{lemma}[A lower bound of the variance for a tilted Gaussian law]\label{lem:pp:cramer-rao}
   \lean{ProbabilityTheory.integral_sub_deriv_mul_tilted_gaussianReal,
@@ -8926,23 +8926,117 @@ Let $w,w'$ be the distribution functions of $\mu_p$ and $\mu_{p'}$. They are rig
 By Lemma~\ref{lem:pp:weight-lipschitz} the recursion changes by at most $\frac12D^2Te$ if the weights $w$ are replaced by $(1-e)w+e$. Choose $e$ with $D^2Te\le G/2$, and let $N\to\infty$. By Theorem~\ref{thm:pp:path-weights}(2) the inequality of the theorem holds with the gap $G/2$.
 \end{proof}
 
-\begin{theorem}[The minimizer for the perceptron is unique]\label{thm:pp:unique-minimizer}
-  \lean{SpinGlasses.IsMonotonePath.exists_map_eq_add,
-        SpinGlasses.ae_eq_of_add_isingEntropy_le,
-        SpinGlasses.IsPathContinuous.exists_isMonotonePath_eq_and_forall_ae_eq,
-        SpinGlasses.exists_isMonotonePath_eq_perceptronParisiValue_and_forall_ae_eq}
+\begin{lemma}[The smoothing of a convex function]\label{lem:pp:convex-smoothing}
+  \lean{SpinGlasses.convexOn_log_integral_exp_comp_add_gaussianReal,
+        ConvexOn.le_log_integral_exp_comp_add,
+        SpinGlasses.le_log_integral_exp_comp_add_gaussianReal,
+        SpinGlasses.exists_eq_affine_of_deriv_deriv_log_integral_exp_eq_zero,
+        SpinGlasses.deriv_deriv_log_integral_exp_pos_of_convexOn,
+        SpinGlasses.exists_pos_le_deriv_deriv_log_integral_exp_of_convexOn}
   \leanok
-  \uses{thm:pp:strict-law-convexity, thm:pp:law-convexity, thm:pp:monotone-formula}
-\litsource{No source found for the perceptron; compare Auffinger and Chen 2014, arXiv:1402.5132, Corollary~1,
-for mixed $p$-spin models}
+  \uses{lem:pp:rough-smoothing, lem:pp:second-moment-growth}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:strict-law-below}}
+Let $f$ be convex and Lipschitz, let $s\ne0$, and let $F_s(x)=\log\mathbb E\,e^{f(x+sG)}$. Then $F_s$ is convex and $f\le F_s$. If $f$ is not affine, then $F_s''>0$ everywhere, so $F_s$ satisfies \eqref{eq:pp:locally-positive}.
+\end{lemma}
+\begin{proof}
+  \leanok
+The convexity is H\"older's inequality: a logarithm of a mean of exponentials of convex functions is convex. Jensen's inequality gives $f(x)\le\mathbb Ef(x+sG)\le F_s(x)$; this step holds for a continuous convex function on a Banach space and any integrable variable with the mean $0$, if the means exist. By Lemma~\ref{lem:pp:rough-smoothing} the function $F_s$ has two bounded derivatives, and $F_s''$ is continuous.
+
+Suppose that $F_s''=0$. Then $F_s$ is affine, and $f-F_s$ is a convex function on $\mathbb R$ that is bounded above by $0$. So it is constant, and $f$ is affine.
+
+Now let $f$ not be affine, and let $t=s/\sqrt2$ and $g=F_t$. By the last step $g''$ is not the function $0$, and $g''\ge0$. A smoothing with $s$ is two smoothings with $t$. So Lemma~\ref{lem:pp:second-moment-growth} for one level gives $F_s''(x)\ge\int g''(x+ty)\,d\nu(y)$ for a law $\nu$ with a positive density. This integral is positive, since $g''$ is continuous.
+\end{proof}
+
+\begin{theorem}[Strict convexity below the end point]\label{thm:pp:strict-law-below}
+  \lean{SpinGlasses.monotonePathRecursion_eq_of_smoothing,
+        SpinGlasses.monotonePathRecursion_lt_of_map_eq_of_convexOn}
+  \leanok
+  \uses{thm:pp:strict-law-convexity, lem:pp:convex-smoothing, lem:pp:rough-smoothing}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:unique-minimizer}}
+Let $f$ be convex and Lipschitz, and not affine. Let $q,p,p'$ be monotone paths with values in $[0,v]$ with $v<T$, and let $\mu_q=a\mu_p+b\mu_{p'}$ with $a,b>0$. If $\mu_p\ne\mu_{p'}$, then $\mathcal V_{f,T}(q)<a\,\mathcal V_{f,T}(p)+b\,\mathcal V_{f,T}(p')$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The last level of the recursion has the weight $1$. For paths with values at most $v$ it contains a smoothing with the variance $T-v$. So $\mathcal V_{f,T}(q)=\mathcal V_{F,v}(q)$ for $F(x)=\log\mathbb E\,e^{f(x+\sqrt{T-v}\,G)}$. By Lemma~\ref{lem:pp:convex-smoothing} we can use Theorem~\ref{thm:pp:strict-law-convexity} for $F$.
+\end{proof}
+
+\begin{theorem}[Minimizers stay below one]\label{thm:pp:minimizer-below-one}
+  \lean{SpinGlasses.exists_isStepPath_eq_ite_le,
+        SpinGlasses.exists_isStepPath_eq_ite_max,
+        SpinGlasses.IsOrderedStepPathVariation.le_of_forall_le,
+        SpinGlasses.IsStepPathVariation.stepPathConjugate_min_add_le,
+        SpinGlasses.fieldDerivSecondMoment_le_one_sub_exp_neg,
+        SpinGlasses.isingEntropy_min_add_le,
+        SpinGlasses.exists_lt_one_forall_ae_le_of_isMinimizer}
+  \leanok
+  \uses{thm:pp:entropy, thm:pp:field-variation, thm:pp:supermodular, thm:pp:monotone-formula}
+\litsource{No source found}
 \begin{enumerate}
-\item Let $V$ be a real function of the monotone paths with values in $[0,T]$ that is continuous for the convergence almost everywhere. Suppose that $V(q)<\frac12V(p)+\frac12V(p')$ whenever $\mu_q=\frac12\mu_p+\frac12\mu_{p'}$ and $\mu_p\ne\mu_{p'}$. If $\inf_q(V(q)+S(q))$ is finite, then it is attained, and two minimizers are equal almost everywhere.
-\item Let $\alpha>0$, and let $f$ be as in this section. Then the variational formula $\mathscr P_f(\alpha)=\inf_q(\alpha\mathcal V_{f,1}(q)+S(q))$ has exactly one minimizer, up to null sets.
+\item Let $h$ be a step path of fields, and let $h_i\le K$. Then the second moment of the derivative at the level $i$ is at most $1-e^{-K}$, whatever the fields at the later levels are.
+\item Let $q$ be a monotone path, $K\ge0$ and $v=1-e^{-K}$. Then
+\[
+ S(\min(q,v))+\frac K2\int_0^1(q-v)^+\,du\le S(q).
+\]
+\item For every $C\ge0$ there is $v<1$ with the following property. Let $V$ be a real function of the monotone paths with values in $[0,1]$ and $|V(q)-V(q')|\le C\int_0^1|q-q'|$. If $p$ is a minimizer of $V+S$, then $p\le v$ almost everywhere.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-(1) A minimizer exists by compactness of the monotone paths and lower semicontinuity of $V+S$. Let $p,p'$ be minimizers with $\mu_p\ne\mu_{p'}$, and let $q$ be the quantile function of $\frac12\mu_p+\frac12\mu_{p'}$. The entropy is convex in the law (Theorem~\ref{thm:pp:law-convexity}(3)), and $S(p),S(p')$ are finite. So $V(q)+S(q)$ is smaller than the infimum, a contradiction. Hence $\mu_p=\mu_{p'}$, and monotone paths with the same law are equal almost everywhere. (2) Use (1) for $V=\alpha\mathcal V_{f,1}$ and Theorem~\ref{thm:pp:strict-law-convexity}.
+(1) The field functional is supermodular (Theorem~\ref{thm:pp:supermodular}). So the second moment at the level $i$ does not decrease if the later fields are replaced by $h_i$. For the new fields the second moments are nondecreasing in the level, and the last one is at most $1-e^{-h_i}$. This is the bound of the second moment of $\tanh$ for a tilted Gaussian law with the total variance $h_i$ and the starting point $0$.
+
+(2) Let $h$ be any step path of fields. Let $g=\max(h,K)$ at the points with $q>v$, and $g=h$ at the other points. This is a step path, because $q$ is nondecreasing. Let $\ell$ be the field functional and $\rho_g$ the path of the second moments. Concavity gives $\ell(h)-\ell(g)\le\frac12\int(g-h)\rho_g$. Where $g\ne h$ we have $g=K$, so $\rho_g\le v$ by (1). Hence
+\[
+ \ell(h)+\frac12\int h\min(q,v)+\frac K2\int(q-v)^+\le\ell(g)+\frac12\int g\,q\le S(q),
+\]
+because the difference of the two sides is an integral of nonnegative terms. Take the supremum over $h$.
+
+(3) Let $K=2C+2$ and $v=1-e^{-K}$. The value $S(p)$ is finite, since $S(0)=0$. Compare $p$ with $\min(p,v)$. By (2) the entropy decreases by at least $(C+1)\int(p-v)^+$, and $V$ increases by at most $C\int(p-v)^+$. So $\int(p-v)^+=0$.
+\end{proof}
+
+\begin{lemma}[Affine activation functions]\label{lem:pp:affine-activation}
+  \lean{SpinGlasses.parisiRecursion_affine,
+        SpinGlasses.deriv_deriv_parisiRecursion_affine,
+        SpinGlasses.stepPathRecursion_affine,
+        SpinGlasses.monotonePathRecursion_affine}
+  \leanok
+  \uses{def:pp:functionals, thm:pp:monotone-formula}
+\litsource{A direct computation; no source found for this form}
+For $f(x)=ax+c$ and every monotone path $q$ with values in $[0,T]$, $\mathcal V_{f,T}(q)=\frac{a^2}2\big(T-\int_0^1q\big)+c$.
+\end{lemma}
+\begin{proof}
+  \leanok
+A level with the weight $\zeta$ and the variance $\delta^2$ adds the constant $\frac12a^2\zeta\delta^2$. For a step path $\sum_p\zeta_p\delta_p^2=T-\int_0^1q$. The general case follows by approximation with step paths.
+\end{proof}
+
+\begin{theorem}[The minimizer for the perceptron is unique]\label{thm:pp:unique-minimizer}
+  \lean{SpinGlasses.IsMonotonePath.exists_map_eq_add,
+        SpinGlasses.ae_eq_of_add_isingEntropy_le,
+        SpinGlasses.ae_eq_of_add_isingEntropy_le_of_forall_lt_one,
+        SpinGlasses.ae_eq_of_forall_ae_eq_const,
+        SpinGlasses.IsIntegrableActivation.abs_integral_monotonePathRecursion_sub_le,
+        SpinGlasses.IsIntegrableActivation.integral_monotonePathRecursion_lt_of_map_eq,
+        SpinGlasses.IsIntegrableActivation.ae_eq_of_add_isingEntropy_eq_randomPerceptronParisiValue,
+        SpinGlasses.ae_eq_of_add_isingEntropy_eq_perceptronParisiValue,
+        SpinGlasses.exists_isMonotonePath_eq_perceptronParisiValue_and_forall_ae_eq}
+  \leanok
+  \uses{thm:pp:strict-law-below, thm:pp:minimizer-below-one, lem:pp:affine-activation, thm:pp:curvature-minimizer, thm:pp:law-convexity, thm:pp:monotone-formula, def:pp:random-value, def:pp:random-integrable}
+\litsource{No source found for the perceptron; compare Auffinger and Chen 2014, arXiv:1402.5132, Corollary~1,
+for mixed $p$-spin models}
+Let $V$ be a real function of the monotone paths with values in $[0,1]$.
+\begin{enumerate}
+\item Let $V$ be Lipschitz in $L^1$. For every $v<1$ and all paths with values in $[0,v]$ suppose that $V(q)<\frac12V(p)+\frac12V(p')$ whenever $\mu_q=\frac12\mu_p+\frac12\mu_{p'}$ and $\mu_p\ne\mu_{p'}$. Then two minimizers of $V+S$ are equal almost everywhere.
+\item Suppose that $V(q)\le\frac12V(p)+\frac12V(p')$ whenever $\mu_q=\frac12\mu_p+\frac12\mu_{p'}$. If every minimizer of $V+S$ is constant almost everywhere, then two minimizers are equal almost everywhere.
+\item Let $\alpha\ge0$, and let the activation functions $f_\theta$ satisfy the integrability conditions of Definition~\ref{def:pp:random-integrable}. Let almost every $f_\theta$ be convex and $K_\theta$-Lipschitz with $\int K_\theta^2\,\nu(d\theta)<\infty$. Then two minimizers in the variational formula for random activation functions (Definition~\ref{def:pp:random-value}) are equal almost everywhere.
+\item For every convex Lipschitz function $f$ and every $\alpha\ge0$ the variational formula $\mathscr P_f(\alpha)=\inf_q(\alpha\mathcal V_{f,1}(q)+S(q))$ has exactly one minimizer, up to null sets.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) By Theorem~\ref{thm:pp:minimizer-below-one} all minimizers have values in $[0,v]$ for some $v<1$. Let $p,p'$ be minimizers with $\mu_p\ne\mu_{p'}$, and let $q$ be the quantile function of $\frac12\mu_p+\frac12\mu_{p'}$. The entropy is convex in the law (Theorem~\ref{thm:pp:law-convexity}(3)), and $S(p),S(p')$ are finite. So $V(q)+S(q)$ is smaller than the infimum, a contradiction. Hence $\mu_p=\mu_{p'}$, and monotone paths with the same law are equal almost everywhere.
+
+(2) The path $q$ of (1) is now a minimizer. So it is a constant $c$ almost everywhere, and $\frac12\mu_p+\frac12\mu_{p'}$ is the point mass at $c$. Hence $p=p'=c$ almost everywhere.
+
+(3) Let $V(q)=\alpha\int\mathcal V_{f_\theta,1}(q)\,\nu(d\theta)$. It is Lipschitz in $L^1$ with the constant $\frac\alpha2\int K_\theta^2\,\nu(d\theta)$. If $\alpha>0$ and it is not true that almost every $f_\theta$ is affine, then Theorem~\ref{thm:pp:strict-law-below} gives the hypothesis of (1). Otherwise Lemma~\ref{lem:pp:affine-activation} gives $V(q)=A-b\int_0^1q$ with $b\ge0$. Up to a constant this is the function of the one activation $x\mapsto\sqrt{2b}\,x$ at the density $1$. The second derivatives in its recursion are $0$, so every minimizer is constant by Theorem~\ref{thm:pp:curvature-minimizer}, and (2) applies. (4) A minimizer exists by compactness of the monotone paths and lower semicontinuity. The uniqueness is (3) for one type.
 \end{proof}
 
 \begin{theorem}[The Parisi measure is unique]\label{thm:pp:parisi-measure-unique}
@@ -9206,12 +9300,12 @@ For each $k$ choose $\varepsilon^{(k)}\in(0,1/k)$ such that the mean is at most 
 Let $g$ be a measurable function of linear growth. Let the patterns have three types with positive probabilities $\nu_0,\nu_1,\nu_2$ and the activation functions $g$, $\varepsilon v_1\sin$ and $\varepsilon v_2\cos$. Let $M_N/N\to\beta>0$ and $\alpha=\beta\nu_0$, which is the density of the patterns with the function $g$.
 \begin{enumerate}
 \item Suppose that the minimizer for $\mathscr P_g(\alpha)$ is unique almost everywhere. Then $\lim_\varepsilon\lim_N\mathbb E\langle(R_{12}-c)^2\rangle=0$ for all $v_1,v_2\in(0,1]$ if and only if $c\in[0,1]$ and the constant path $c$ is this minimizer.
-\item Let $g$ have bounded first and second derivatives, and let $g''$ satisfy \eqref{eq:pp:locally-positive}. Let $r\ge0$ and $c=\mathbb E\tanh^2(\sqrt rG)$. Then $\lim_\varepsilon\lim_N\mathbb E\langle(R_{12}-c)^2\rangle=0$ for all $v_1,v_2\in(0,1]$ if and only if for every $v\in[0,1)$ there is $t\ge0$ with \eqref{eq:pp:constant-criterion} for $f=g$.
+\item Let $g$ be convex and Lipschitz. Let $r\ge0$ and $c=\mathbb E\tanh^2(\sqrt rG)$. Then $\lim_\varepsilon\lim_N\mathbb E\langle(R_{12}-c)^2\rangle=0$ for all $v_1,v_2\in(0,1]$ if and only if for every $v\in[0,1)$ there is $t\ge0$ with \eqref{eq:pp:constant-criterion} for $f=g$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-The value of a path is $0$ for the function $0$. So $\beta\int\mathcal V_{f_\theta,1}(p)\,\nu(d\theta)=\alpha\mathcal V_{g,1}(p)$, and (1) is Theorem~\ref{thm:pp:weak-concentration}(3). In (2) the minimizer is unique by Theorem~\ref{thm:pp:unique-minimizer}, and $g$ is convex and Lipschitz. By Theorem~\ref{thm:pp:constant-criterion-necessary}(2) the criterion holds if and only if the constant path $c$ is a minimizer.
+The value of a path is $0$ for the function $0$. So $\beta\int\mathcal V_{f_\theta,1}(p)\,\nu(d\theta)=\alpha\mathcal V_{g,1}(p)$, and (1) is Theorem~\ref{thm:pp:weak-concentration}(3). In (2) the minimizer is unique by Theorem~\ref{thm:pp:unique-minimizer}. By Theorem~\ref{thm:pp:constant-criterion-necessary}(2) the criterion holds if and only if the constant path $c$ is a minimizer.
 \end{proof}
 
 \begin{remark}[What the weak patterns do not give]\label{rem:pp:weak-scope}

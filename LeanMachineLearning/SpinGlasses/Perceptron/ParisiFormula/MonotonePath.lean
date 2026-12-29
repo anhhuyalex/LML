@@ -105,6 +105,10 @@ namespace IsMonotonePath
 variable (h : IsMonotonePath T q)
 include h
 
+/-- The upper bound of the values can be increased. -/
+theorem mono {S : ℝ} (hTS : T ≤ S) : IsMonotonePath S q :=
+  ⟨h.monotoneOn, fun u hu => Icc_subset_Icc_right hTS (h.mem_Icc u hu)⟩
+
 theorem nonneg_total : 0 ≤ T :=
   have h := h.mem_Icc (1 / 2) ⟨by norm_num, by norm_num⟩
   h.1.trans h.2

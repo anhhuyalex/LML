@@ -7,7 +7,10 @@ module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ConvexCombination
 import LeanMachineLearning.ForMathlib.Probability.CDFSeparation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingOscillation
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ConvexSmoothing
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionStrictConvexity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricInstability
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathWeights
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
@@ -25,6 +28,11 @@ convex in this law, if `f` has bounded first and second derivatives and `f''` is
 positive number on every bounded interval. If `f''` is continuous, this means `f'' > 0`. There is no
 condition on the decay of `f''` at infinity.
 
+If all paths stay below a number `v < T`, then the last part of the recursion replaces `f` by the
+smoothing `x ↦ log 𝔼 exp f(x + √(T - v) G)`. If `f` is convex and Lipschitz, and not affine, this
+smoothing satisfies the conditions above. So on such paths `V` is strictly convex without any
+condition on the derivatives of `f`.
+
 The recursion with `N` levels of the variance `T / N`, whose weights are the values of the
 distribution function of the law, converges to `V(q)`. For finitely many levels the convexity has a
 gain that does not depend on `N` (`SpinGlasses.parisiRecursion_combination_add_mul_abs_sub_le`). The
@@ -34,6 +42,8 @@ interval (`ProbabilityTheory.exists_forall_mem_Ico_le_cdf_sub`).
 ## Main results
 
 * `SpinGlasses.monotonePathRecursion_lt_of_map_eq`: the strict convexity.
+* `SpinGlasses.monotonePathRecursion_lt_of_map_eq_of_convexOn`: the strict convexity on the paths
+  that stay below the total variance, for every convex Lipschitz function that is not affine.
 -/
 
 @[expose] public section
@@ -318,5 +328,40 @@ theorem monotonePathRecursion_lt_of_map_eq (hf : Differentiable ℝ f)
     exact monotonePathRecursion_lt_of_forall_mem_Ico hf hD hf' hD₂ h hb ha
       ((add_comm _ _).trans hab) hq hp' hp (fun x => (hreal _).trans (add_comm _ _)) h0
       (sub_pos.2 htu) hd (by linarith) (by simpa only [add_sub_cancel, cdf_eq_real] using hle)
+
+/-- **The activation can be replaced by its smoothing** for monotone paths with values at most
+`T ≤ S`, where `S` is the total variance. -/
+theorem monotonePathRecursion_eq_of_smoothing (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
+    {q : ℝ → ℝ} (hq : IsMonotonePath T q) {S : ℝ} (hT : T ≤ S) :
+    monotonePathRecursion f S q = monotonePathRecursion
+      (fun x => Real.log (∫ ξ, Real.exp (f (x + √(S - T) * ξ)) ∂gaussianReal 0 1)) T q :=
+  iInf_congr fun r => stepPathRecursion_eq_of_smoothing hf hO r.property.1
+    (r.property.1.value_le_of_forall_stepPath_le fun u hu =>
+      (r.property.2 u hu).trans (hq.mem_Icc u hu).2) hT
+
+/-- **The value is strictly convex below the total variance** for every convex Lipschitz function
+`f` that is not affine. There is no condition on derivatives, so `f` may be piecewise affine. The
+paths `q`, `p` and `p'` have values in `[0, T]`, and the total variance `S` is larger than `T`. If
+the law of `q` is the convex combination of the laws of `p` and `p'` with positive coefficients `a`
+and `b`, and if these two laws are different, then `V(q) < a V(p) + b V(p')`. -/
+theorem monotonePathRecursion_lt_of_map_eq_of_convexOn {K : ℝ≥0} (hf : LipschitzWith K f)
+    (hconv : ConvexOn ℝ univ f) (hne : ¬∃ a c, ∀ x, f x = a * x + c) {S : ℝ} (hTS : T < S)
+    (ha : 0 < a) (hb : 0 < b) {q p p' : ℝ → ℝ} (hq : IsMonotonePath T q) (hp : IsMonotonePath T p)
+    (hp' : IsMonotonePath T p')
+    (hlaw : 𝓛[q] = ENNReal.ofReal a • 𝓛[p] + ENNReal.ofReal b • 𝓛[p']) (hpp' : 𝓛[p] ≠ 𝓛[p']) :
+    monotonePathRecursion f S q < a * monotonePathRecursion f S p +
+      b * monotonePathRecursion f S p' := by
+  have hm := hf.continuous.measurable
+  have hO := hf.isBigO_one_add_abs
+  have hs := (Real.sqrt_pos.2 (sub_pos.2 hTS)).ne'
+  obtain ⟨h1, h2, -, D, D₂, hD, hD₂⟩ :=
+    differentiable_and_bounds_log_integral_exp_comp_add_gaussianReal hm
+      hf.abs_sub_le_mul_one_add_abs_sub hs
+  rw [monotonePathRecursion_eq_of_smoothing hm hO hq hTS.le,
+    monotonePathRecursion_eq_of_smoothing hm hO hp hTS.le,
+    monotonePathRecursion_eq_of_smoothing hm hO hp' hTS.le]
+  exact monotonePathRecursion_lt_of_map_eq h1 hD h2 hD₂
+    (exists_pos_le_deriv_deriv_log_integral_exp_of_convexOn hf hconv hs hne) ha hb hq hp hp' hlaw
+      hpp'
 
 end SpinGlasses
