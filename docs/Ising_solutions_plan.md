@@ -132,7 +132,16 @@ Mathlib) show no earlier criterion for differential transcendence. Still open:
   (`ForMathlib/Data/ZMod/Perimeter.lean`). With this the formal part of Theorem 3.1 is complete.
 - [ ] Extremal coefficients for `d ≥ 3` (expected `choose d r` for `⌊·⌋`-cuboids): needs the equality case of
   Loomis–Whitney on the torus. Not in the source, no caller.
-- [ ] Theorem 3.1, the analytic statement, and Corollary 3.2.
+- [ ] Theorem 3.1, the analytic statement, and Corollary 3.2. Route (contour gas):
+  - [x] zero-free polydisc for hard-core polymer gases (`SimpleGraph.sum_prod_isIndepSet_ne_zero`, Dobrushin);
+  - [ ] the plus-boundary partition function of a box as the independent-set polynomial of its contours (contours
+    are the connected even-plaquette bond sets of `BoxContours.lean`; at zero field a compatible family is a
+    configuration);
+  - [ ] Dobrushin's condition for small `q`, `u`, from `card_contour_le` (contours of length `k`);
+  - [ ] analytic logarithm, locally uniform limit (Vitali), and identification with the formal series on the
+    periodic lattice (compare the coefficients of free and periodic boundary conditions).
+- [ ] Dobrushin's criterion: soft-core interactions `W ∈ [0, 1]` (the full Theorem 5.1), and countably many
+  polymers with `log Z`. No caller yet.
 - [ ] Theorems 2.1 and 4.4–4.6 are not formalized. Theorem 4.1 is cited.
 - [x] The step from the periodic partition series to the cluster coefficient is now one lemma,
   `Ising.map_coeff_logDeriv_periodic` (any number of directions, coefficient ring and homomorphism to `ℝ`), used by

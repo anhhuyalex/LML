@@ -3040,6 +3040,24 @@ $\sigma \in \{-1, 1\}^\iota$.
   increments tending to infinity, so the degree growth criterion applies.
 \end{proof}
 
+\begin{theorem}[Zero-free polydiscs of the independence polynomial; Dobrushin, Scott--Sokal Theorem 5.1]
+  \label{thm:dobrushin_criterion}
+  \lean{SimpleGraph.sum_prod_isIndepSet_eq_add, SimpleGraph.norm_sum_prod_isIndepSet_sub_le,
+    SimpleGraph.sum_prod_isIndepSet_ne_zero, SimpleGraph.prod_one_sub_le_norm_sum_prod_isIndepSet,
+    SimpleGraph.norm_sum_prod_isIndepSet_le_prod_one_add}
+  \leanok
+  Let $G$ be a locally finite graph, $z_v$ weights in a normed commutative ring with $\|1\| = 1$, and
+  $Z_\Lambda = \sum \prod_{v \in S} z_v$ over the independent sets $S$ of a finite $\Lambda$. If
+  $0 \le r_v < 1$ and $\|z_v\| \le r_v \prod_{u \sim v} (1 - r_u)$, then
+  $\|Z_\Lambda - Z_{\Lambda - v}\| \le r_v \|Z_{\Lambda - v}\|$ for $v \in \Lambda$,
+  $\prod_\Lambda (1 - r_v) \le \|Z_\Lambda\| \le \prod_\Lambda (1 + r_v)$, and $Z_\Lambda \ne 0$.
+\end{theorem}
+\begin{proof}\leanok
+  $Z_\Lambda = Z_{\Lambda - v} + z_v Z_{\Lambda - N[v]}$. By induction on $\Lambda$, removing the neighbours of
+  $v$ from $\Lambda - v$ one at a time gives $\|Z_{\Lambda - N[v]}\| \prod_{u \sim v} (1 - r_u) \le
+  \|Z_{\Lambda - v}\|$.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}

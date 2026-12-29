@@ -310,6 +310,7 @@ Added 25 December 2026. Sources for the 2D and 3D Ising solutions (`docs/Ising_s
 | Baxter_2016_bulk_surface_corner_free_energies_square_Ising_1606.02029.pdf | Bulk, surface and corner free energies by Kaufman's spinor method |
 | Okuyama_Ohzeki_2026_spin_glass_phase_long_range_2612.40486.pdf | Added 26 December: spin-glass order at low temperature with long-range couplings (roadmap step 26, Phase 3d) |
 | Timar_2007_boundary_connectivity_via_graph_theory_0711.1713.pdf | Added 26 December: connected boundaries without topology; source of `EdgeBoundaryConnected.lean` (Peierls) |
+| Scott_Sokal_2005_repulsive_lattice_gas_independent_set_polynomial_cond-mat0309352.pdf | Added 29 December: Theorem 5.1 (Dobrushin) is the source of `SimpleGraph/IndependencePolynomial.lean` |
 | Clisby_Jensen_2011_enumeration_self_avoiding_polygons_square_lattice_1111.5877.pdf | Added 26 December: exact numbers of contours, and the growth rate 2.638 that limits Peierls' argument |
 | Couronne_2022_upper_bound_connective_constant_square_lattice_2211.16146.pdf | Added 26 December: numerical upper bound 2.6623 for the growth rate of self-avoiding walks, by automata |
 
