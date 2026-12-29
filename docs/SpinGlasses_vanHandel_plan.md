@@ -765,3 +765,19 @@ LML: the mean form with the empirical Rademacher complexity
 * `Lasso.isLittleO_inner_matVec` could use `ContinuousLinearMap.hasFDerivAt_inner_self_apply`.
 * `hasDerivAt_integral_comp_add_mul_gaussianReal_of_ae_bounded` (dimension one) asks for a bound almost
   everywhere, `hasFDerivAt_integral_comp_add_smul_stdGaussian` for exponential growth everywhere.
+
+## Problem 2.12(c), (d): infinitely divisible laws (2026-12-29, branch `tauceti-2026-12-29`)
+
+* Done: `Distributions/Poisson/{Poincare,CompoundPoincare}.lean`, `InfinitelyDivisible/{PoincareLimit,Poincare}.lean`, and
+  `evariance_gaussianReal_le` in `GaussianPoincare.lean`. Blueprint section `sec:vanhandel:infinitely-divisible`.
+* More general than the source: compound Poisson laws on every commutative monoid; every Lévy measure instead of `∫ (1 ∧ |y|) dν < ∞`;
+  laws with a Gaussian part; the gamma law instead of the exponential law; both sides may be infinite.
+* Kept on the real line: the infinitely divisible case, because Tau Ceti's `LevyTriplet` is one-dimensional. The limit lemma
+  `evariance_le_of_conv_eq` holds on every proper normed group and does not have to change for a vector version.
+* Not formalized: the derivation of the Gaussian case from the semigroup of Brownian motion (the library's variance identity is for
+  bounded generators). The inequality itself is proved for every mean and variance.
+* Unified: the truncation step of four variance inequalities is now `evariance_le_of_forall_truncation_le`.
+* To do: `variance_prod_poissonMeasure_log_sum_exp_add_sum_range_le` (`PoissonCloudLogPartition.lean`, constant `2 C² r`) could have the constant
+  `C² r` by the compound Poisson inequality when `g j` does not depend on `j` (perceptron files: ask the other session first).
+* `variance_poissonMeasure_le_of_abs_succ_sub_le` (`Shift.lean`) is a special case of `evariance_poissonMeasure_le`. Its present proof is
+  short; kept.

@@ -5284,6 +5284,119 @@ not diffusions. For the log-concave measures of Problem~2.13(d) the library has 
 (Theorem~\ref{thm:vanhandel:log-concave-lsi}).
 \end{remark}
 
+\section{Poincar\'e inequalities for infinitely divisible laws (van Handel, Problem~2.12)}\label{sec:vanhandel:infinitely-divisible}
+
+For a function $f$ on a commutative group write $D_yf(x)=f(x+y)-f(x)$. In this section both sides of an inequality may be infinite, and the variance of a function
+that is not square integrable is infinite.
+
+\begin{theorem}[Local Poincar\'e inequality of Brownian motion]\label{thm:vanhandel:gaussian-poincare-mean-variance}
+  \lean{ProbabilityTheory.evariance_gaussianReal_le}
+  \leanok
+\litsource{van Handel, Problem~2.12(c)}
+Let $X\sim N(m,v)$ with $v\ge0$ and let $f:\mathbb R\to\mathbb R$ be locally Lipschitz. Then $\mathrm{Var}f(X)\le v\,\mathbf E f'(X)^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Apply the inequality for $N(0,1)$ to $x\mapsto f(m+\sqrt v\,x)$.
+\end{proof}
+
+\begin{remark}
+With $m=x$ and $v=t$ this is the local Poincar\'e inequality $P_t(f^2)-(P_tf)^2\le t\,P_t(f'^2)$ for the semigroup $P_tf(x)=\mathbf Ef(x+W_t)$. The notes obtain it
+from Theorem~\ref{thm:vanhandel:local-variance} and $(P_tf)'^2=(P_tf')^2\le P_t(f'^2)$. The library proves the case of $N(0,1)$ by the Brascamp--Lieb inequality,
+and Theorem~\ref{thm:vanhandel:local-variance} is formalized for bounded generators only, so the derivation from the semigroup of Brownian motion is not formalized.
+\end{remark}
+
+\begin{theorem}[Poisson law]\label{thm:vanhandel:poisson-poincare}
+  \lean{ProbabilityTheory.evariance_poissonMeasure_le}
+  \leanok
+\litsource{van Handel, Problem~2.12(d), Poisson distribution}
+Let $\pi$ have the Poisson law with mean $r\ge0$. For every $h:\mathbb N\to\mathbb R$, $\mathrm{Var}\,h(\pi)\le r\,\mathbf E(h(\pi+1)-h(\pi))^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By truncation let $h$ be bounded, and let $H=h-\mathbf Eh(\pi)$. Let $g$ be the bounded solution of the Chen--Stein equation $r\,g(n+1)-n\,g(n)=H(n)$, and put
+$c=-\mathbf E\,g(\pi+1)(H(\pi+1)-H(\pi))$. Multiply the equation by $H(n)$ and use the Chen--Stein identity $\mathbf E\,\pi u(\pi)=r\,\mathbf Eu(\pi+1)$: this gives
+$\mathbf EH(\pi)^2=r\,c$. Subtract the equation for $n$ from the one for $n+1$, multiply by $g(n+1)$ and use the identity again: this gives $\mathbf Eg(\pi+1)^2\le c$. Hence
+$2c\le\mathbf Eg(\pi+1)^2+\mathbf E(H(\pi+1)-H(\pi))^2\le c+\mathbf E(h(\pi+1)-h(\pi))^2$, which bounds $c$.
+\end{proof}
+
+\begin{theorem}[Compound Poisson laws]\label{thm:vanhandel:compound-poisson-poincare}
+  \lean{ProbabilityTheory.evariance_convolutionPower_le, ProbabilityTheory.evariance_compoundPoissonMeasure_eq,
+    ProbabilityTheory.evariance_compoundPoissonMeasure_le, ProbabilityTheory.evariance_compoundPoissonMeasure_cond_le}
+  \leanok
+  \uses{thm:vanhandel:poisson-poincare}
+\litsource{van Handel, Problem~2.12(d), for a finite measure $\nu$, on every commutative monoid}
+Let $\nu$ be a finite measure on a commutative monoid with measurable addition, and let $X=Y_1+\dots+Y_N$, where $N$ is Poisson with mean $|\nu|$ and the $Y_i$ are independent
+with law $\nu/|\nu|$ and independent of $N$. For every measurable $f$,
+$\mathrm{Var}f(X)\le\mathbf E\int(D_yf(X))^2\,\nu(dy)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $f$ be bounded, let $\mu=\nu/|\nu|$ and $r=|\nu|$, and write $S_n=Y_1+\dots+Y_n$. By the law of total variance
+$\mathrm{Var}f(X)=\mathbf E V(N)+\mathrm{Var}\,h(N)$ with $V(n)=\mathrm{Var}f(S_n)$ and $h(n)=\mathbf Ef(S_n)$. The Efron--Stein inequality gives $V(n)\le n\,\mathbf Ev(S_{n-1})$ with
+$v(x)=\mathrm{Var}f(x+Y)$, so $\mathbf EV(N)\le r\,\mathbf Ev(X)$ by the Chen--Stein identity. Theorem~\ref{thm:vanhandel:poisson-poincare} gives
+$\mathrm{Var}\,h(N)\le r\,\mathbf E(\mathbf E[D_Yf(X)\mid X])^2$. The sum of the two bounds is $r\,\mathbf E(D_Yf(X))^2$. Truncation extends the result to all measurable $f$.
+\end{proof}
+
+\begin{lemma}[Limits of convolution factors]\label{lem:vanhandel:poincare-convolution-limit}
+  \lean{ProbabilityTheory.evariance_conv_eq, ProbabilityTheory.lintegral_sq_integral_add_sub_le,
+    ProbabilityTheory.tendsto_lintegral_evariance_add_of_conv_eq, ProbabilityTheory.evariance_le_of_conv_eq,
+    ProbabilityTheory.evariance_le_of_forall_truncation_le}
+  \leanok
+\litsource{not in the notes; used for Problem~2.12(d)}
+Let $\mu=\kappa_i*\rho_i$ be probability measures on a proper normed group, where $\rho_i\{\|x\|\ge\varepsilon\}\to0$ for every $\varepsilon>0$. Let $\theta$ be an $s$-finite
+measure such that every $\kappa_i$ satisfies $\mathrm{Var}\,g\le\iint(D_yg)^2\,\theta(dy)\,d\kappa_i$ for all bounded measurable $g$. Then $\mu$ satisfies this inequality for all measurable
+functions.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $f$ be bounded, and let $S\sim\kappa_i$ and $R\sim\rho_i$ be independent. Then
+$\mathrm{Var}_\mu f=\mathbf E\,\mathrm{Var}[f(S+R)\mid S]+\mathrm{Var}\,g(S)$ with $g(x)=\mathbf Ef(x+R)$. By assumption and Jensen's inequality the second term is at most
+$\iint(D_yf)^2\,\theta(dy)\,d\mu$. The first term is at most $2\mathbf E(f-u)^2(S+R)+2\mathbf E(u(S+R)-u(S))^2$ for every continuous $u$ with compact support. The first of these
+expectations is $\int(f-u)^2\,d\mu$, which does not depend on $i$ and is small for a suitable $u$. The second tends to zero because $u$ is uniformly continuous.
+\end{proof}
+
+\begin{theorem}[Infinitely divisible laws]\label{thm:vanhandel:infinitely-divisible-poincare}
+  \lean{ProbabilityTheory.evariance_le_of_hasLevyTriplet, ProbabilityTheory.evariance_le_of_hasLevyTriplet_of_locallyLipschitz,
+    ProbabilityTheory.evariance_le_of_charFun_eq_exp_integral}
+  \leanok
+  \uses{thm:vanhandel:compound-poisson-poincare, lem:vanhandel:poincare-convolution-limit, thm:vanhandel:gaussian-poincare-mean-variance}
+\litsource{van Handel, Problem~2.12(d); statements 1 and 2 are more general}
+Let $X$ be a real variable with an infinitely divisible law, and let $(b,\sigma^2,\nu)$ be its L\'evy--Khintchine triplet.
+\begin{enumerate}
+\item If $\sigma^2=0$, then $\mathrm{Var}f(X)\le\mathbf E\int(D_yf(X))^2\,\nu(dy)$ for every measurable $f$.
+\item In general, $\mathrm{Var}f(X)\le\sigma^2\,\mathbf Ef'(X)^2+\mathbf E\int(D_yf(X))^2\,\nu(dy)$ for every locally Lipschitz $f$.
+\item Let $\nu$ be a measure on $\mathbb R$ with $\int(1\wedge|y|)\,\nu(dy)<\infty$ and $\mathbf Ee^{iuX}=\exp\int(e^{iuy}-1)\,\nu(dy)$ for all $u$. Then the inequality of statement 1
+holds.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+1. Split $\nu$ into its restrictions to $\{|y|\ge1/(k+1)\}$ and to the complement. The first restriction is finite, and its law $\kappa_k$ is a translate of a compound Poisson law, so
+Theorem~\ref{thm:vanhandel:compound-poisson-poincare} applies. The characteristic function of the second law $\rho_k$ tends to $1$, so $\rho_k$ tends weakly to $\delta_0$. Apply
+Lemma~\ref{lem:vanhandel:poincare-convolution-limit}. 2. Write $X=G+J$ with independent $G\sim N(b,\sigma^2)$ and $J$ without a Gaussian part, and use the Efron--Stein inequality for the
+two summands. 3. Here $\nu$ restricted to $\mathbb R\setminus\{0\}$ is the L\'evy measure and $\sigma^2=0$.
+\end{proof}
+
+The proof uses neither L\'evy processes nor the variance identity of Theorem~\ref{thm:vanhandel:local-variance}, which the notes suggest. Statement 1 needs only
+$\int(1\wedge y^2)\,\nu(dy)<\infty$, the general condition for a L\'evy measure.
+
+\begin{corollary}[Gamma and exponential laws]\label{cor:vanhandel:gamma-jump-poincare}
+  \lean{ProbabilityTheory.evariance_gammaMeasure_le, ProbabilityTheory.evariance_expMeasure_le}
+  \leanok
+  \uses{thm:vanhandel:infinitely-divisible-poincare}
+\litsource{van Handel, Problem~2.12(d), one-sided exponential distribution; the gamma law is more general}
+Let $X$ have the gamma law with shape $a>0$ and rate $r>0$. For every measurable $f$,
+\[
+  \mathrm{Var}f(X)\le a\,\mathbf E\int_0^\infty(f(X+y)-f(X))^2\,\frac{e^{-ry}}y\,dy .
+\]
+The case $a=1$ is the one-sided exponential law with rate $r$.
+\end{corollary}
+\begin{proof}
+  \leanok
+The L\'evy measure of the gamma law is $a\,y^{-1}e^{-ry}\,dy$ on $(0,\infty)$, and there is no Gaussian part.
+\end{proof}
+
 \section{Generic chaining (van Handel, Theorem~6.24)}
 
 A real variable $Y$ is $\sigma^2$-subgaussian if $\mathbf Ee^{\lambda Y}\le e^{\lambda^2\sigma^2/2}$ for every
