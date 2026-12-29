@@ -151,6 +151,21 @@ Mathlib) show no earlier criterion for differential transcendence. Still open:
     lines through `0`, use the pressure limit at real weights, and recover the coefficients;
   - [ ] identification with the formal series on the periodic lattice (compare the coefficients of free and
     periodic boundary conditions).
+Contour gas and analytic part: duplicates and generalisations (searches of 29 December: Octo on LML and
+Mathlib, LeanExplore on Tau Ceti and Mathlib, grep):
+
+- [x] The covering bound in `ParityCheckGas.lean` now uses Tau Ceti's `Finset.sum_biUnion_le`.
+- [ ] The notation `∂ f` for the disagreeing edges is repeated in `Peierls.lean`, `EdgeBoundaryConnected.lean` and
+  `BoxContours.lean`. One definition with its `mem` lemma would replace the three; Tau Ceti's
+  `SimpleGraph.edgeBoundary` is the ordered-pair version for a set of vertices.
+- [ ] `exists_tendsto_of_forall_tendsto_pos_real`: the positive reals can be any sets with an accumulation point in
+  each coordinate disc, and the radii can differ. Kept: the low temperature limit needs only this form.
+- [ ] `tendstoLocallyUniformlyOn_ball_of_norm_le`: state it for any open set. No caller.
+- [ ] `pow_sum_prod_edgeBoundary_le`: allow a different graph and boundary for each piece. No caller.
+- [ ] `sum_prod_edgeBoundary_eq_sum_even` and the contour bounds: other spin alphabets (Potts). No caller.
+- [ ] `sum_add_apply_add_eq_zero` holds in any ring of characteristic two. Private, one caller.
+- [ ] The zero-free theorems on cubes: any finite region of `ℤ^d` with connected boundary. No caller.
+
 - [ ] Dobrushin's criterion: soft-core interactions `W ∈ [0, 1]` (the full Theorem 5.1), and countably many
   polymers with `log Z`. No caller yet.
 - [ ] Theorems 2.1 and 4.4–4.6 are not formalized. Theorem 4.1 is cited.

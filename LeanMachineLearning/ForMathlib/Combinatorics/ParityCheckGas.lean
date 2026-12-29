@@ -13,6 +13,7 @@ import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.ConnectedSubsets
 public import Mathlib.Analysis.Complex.Exponential
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.Order.BigOperators.Sum.Union
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
@@ -257,19 +258,13 @@ theorem sum_prod_even_eq_sum_prod_isIndepSet {R : Type*} [CommSemiring R] (z : �
 
 /-- A sum of nonnegative terms, each of which is counted by some `e ∈ N`, is at most the sum over
 `e ∈ N` of the terms counted by `e`. -/
-private lemma sum_le_sum_sum_filter {ι κ : Type*} {A P : Finset κ} {N : Finset ι} {f : κ → ℝ}
-    (R : ι → κ → Prop) [∀ e, DecidablePred (R e)] (hf : ∀ δ, 0 ≤ f δ) (hA : A ⊆ P)
+private lemma sum_le_sum_sum_filter {ι κ : Type*} [DecidableEq κ] {A P : Finset κ} {N : Finset ι}
+    {f : κ → ℝ} (R : ι → κ → Prop) [∀ e, DecidablePred (R e)] (hf : ∀ δ, 0 ≤ f δ) (hA : A ⊆ P)
     (hcov : ∀ δ ∈ A, ∃ e ∈ N, R e δ) : ∑ δ ∈ A, f δ ≤ ∑ e ∈ N, ∑ δ ∈ P with R e δ, f δ := by
-  have h1 : ∑ δ ∈ A, f δ ≤ ∑ δ ∈ P, ∑ e ∈ N, if R e δ then f δ else 0 := by
-    have hnn (δ : κ) : 0 ≤ ∑ e ∈ N, if R e δ then f δ else 0 :=
-      sum_nonneg fun _ _ ↦ by split_ifs <;> [exact hf δ; exact le_rfl]
-    refine (sum_le_sum fun δ hδ ↦ ?_).trans (sum_le_sum_of_subset_of_nonneg hA fun δ _ _ ↦ hnn δ)
-    obtain ⟨e, he, hR⟩ := hcov δ hδ
-    have h := single_le_sum (s := N) (f := fun e ↦ if R e δ then f δ else 0)
-      (fun _ _ ↦ by split_ifs <;> [exact hf δ; exact le_rfl]) he
-    rwa [ite_eq_left hR] at h
-  rw [sum_comm] at h1
-  simpa only [sum_filter] using h1
+  refine (sum_le_sum_of_subset_of_nonneg (t := N.biUnion fun e ↦ P.filter (R e)) (fun δ hδ ↦ ?_)
+    fun δ _ _ ↦ hf δ).trans (sum_biUnion_le fun δ _ ↦ hf δ)
+  obtain ⟨e, he, hR⟩ := hcov δ hδ
+  exact mem_biUnion.2 ⟨e, he, mem_filter.2 ⟨hA hδ, hR⟩⟩
 
 /-- The polymers through a point have total weight at most `4 t` at the weights `(2 t) ^ #γ`. -/
 private lemma sum_pow_card_polymers_le [DecidableRel (SimpleGraph.Adj H)] {Δ : ℕ}
