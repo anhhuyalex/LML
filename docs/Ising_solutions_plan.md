@@ -513,12 +513,10 @@ The Lean proof needs no decay: Simon–Lieb bounds the susceptibility directly, 
     Spins are `ZMod 2` there; the graph models use `ℤˣ`.
   - [x] The cylinder with free ends and its dual satisfy the hypotheses (`Ising.sum_exp_seam_cylinder_mul_sum_exp_eq`): `Z_seam(K*) / Z(K*)` is the correlation at the dual
     couplings of the two spins obtained by joining each end to one site.
-  - [ ] Griffiths comparison. Done: the inequality for any dual lattice with a symmetry fixing the origin,
-    `Ising.tanh_mul_tanh_mul_sq_correlation_le`: `tanh² K' ⟨σ_a σ_x⟩² ≤ ⟨σ_N σ_S⟩`, directly on the dual
-    cylinder, so no box inside the cylinder is needed for the reflection. It is applied to the dual cylinder with its row
-    reflection: `Ising.tanh_mul_tanh_mul_sq_correlation_dualCylinder_le`. The embedding
-    monotonicity is `Ising.correlation_le_of_embedding`. Open: (2) `⟨σ_0 σ_x⟩` on the box `[-n, n]²` is at most the
-    correlation on the cylinder (volume monotonicity), and the change from `ZMod 2` to `ℤˣ` spins.
+  - [x] Griffiths comparison: `Ising.integral_box_le_correlation_dualCylinder` puts a box correlation on the dual
+    cylinder, and `Ising.tanh_mul_tanh_mul_sq_correlation_dualCylinder_le` bounds the latter, from the middle row to
+    a pole-adjacent square, by the correlation of the poles. Still to do when the decay is known: apply the two to the
+    boundary of the box (all four sides, by the symmetry of the box) and the flux criterion.
   - [ ] Decay: `Z_seam / Z ≤ C e^{-γ m}` with `C` at most polynomial in `m` for width of order `m`, for
     `β > ½ log (1 + √2)` on the primal side. A spectral gap alone is not enough, since the overlap of the
     free end with the ground state can be exponentially small in the width. It needs a product formula over

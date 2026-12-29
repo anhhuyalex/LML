@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import TauCeti.Combinatorics.SimpleGraph.LatticeGraph
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingReflection
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.KramersWannier
 public import Mathlib.Data.ZMod.Basic
@@ -279,5 +280,105 @@ theorem tanh_mul_tanh_mul_sq_correlation_dualCylinder_le [NeZero m] [NeZero n] {
   · rintro (⟨y, k⟩ | ⟨y, k⟩)
     · exact hKh y k
     · exact hKv y k
+
+/-- Each bond of the square lattice, inside the box of radius `r`, is a bond of the dual cylinder
+with `2 r + 1` rows of squares, when the rows of the box are placed on the rows of squares. -/
+private lemma exists_dualCylinderEnds_eq {r : ℕ} (φ : (Fin 2 → ℤ) → (Fin (2 * r + 1) × ZMod n)
+    ⊕ Bool)
+    (hφ : ∀ v : Fin 2 → ℤ, (∀ i, |v i| ≤ r) → ∀ y : Fin (2 * r + 1), (y : ℤ) = v 1 + r →
+      φ v = .inl (y, (v 0 : ZMod n)))
+    {u w : Fin 2 → ℤ} (hu : ∀ i, |u i| ≤ r) (hw : ∀ i, |w i| ≤ r)
+    (h : (TauCeti.latticeGraph 2).Adj u w) :
+    ∃ e : (Fin (2 * r + 1 + 1) × ZMod n) ⊕ (Fin (2 * r + 1) × ZMod n),
+      s((dualCylinderEnds e).1, (dualCylinderEnds e).2) = s(φ u, φ w) := by
+  obtain ⟨i, hi⟩ := TauCeti.latticeGraph_adj_iff_exists.1 h
+  wlog hstep : w = u + Pi.single i 1 generalizing u w
+  · have hback : u = w + Pi.single i 1 := by
+      rw [hi.resolve_left hstep, sub_add_cancel]
+    obtain ⟨e, he⟩ := this hw hu h.symm (.inl hback) hback
+    exact ⟨e, he.trans Sym2.eq_swap⟩
+  have h0 := abs_le.1 (hu 1)
+  have h1 := abs_le.1 (hw 1)
+  obtain ⟨y, hy⟩ : ∃ y : Fin (2 * r + 1), (y : ℤ) = u 1 + r :=
+    ⟨⟨(u 1 + r).toNat, by omega⟩, by simp only; omega⟩
+  obtain rfl | rfl : i = 0 ∨ i = 1 := by omega
+  · have hw0 : w 0 = u 0 + 1 := by simp [hstep]
+    have hw1 : w 1 = u 1 := by simp [hstep]
+    refine ⟨.inr (y, (w 0 : ZMod n)), ?_⟩
+    rw [dualCylinderEnds_inr, dualCylinderColumn_succ_castSucc,
+      dualCylinderColumn_succ_castSucc, hφ u hu y hy, hφ w hw y (by rw [hw1, hy])]
+    simp [hw0]
+  · have hw0 : w 0 = u 0 := by simp [hstep]
+    have hw1 : w 1 = u 1 + 1 := by simp [hstep]
+    obtain ⟨y', hy'⟩ : ∃ y' : Fin (2 * r + 1), (y' : ℤ) = w 1 + r :=
+      ⟨⟨(w 1 + r).toNat, by omega⟩, by simp only; omega⟩
+    have hcast : y'.castSucc.castSucc = y.castSucc.succ := by
+      ext
+      simp only [Fin.val_castSucc, Fin.val_succ]
+      omega
+    refine ⟨.inl (y'.castSucc, (u 0 : ZMod n)), ?_⟩
+    rw [dualCylinderEnds_inl, hcast, dualCylinderColumn_succ_castSucc,
+      dualCylinderColumn_succ_castSucc, hφ u hu y hy, hφ w hw y' hy', hw0]
+
+/-- **A box of the square lattice inside the dual cylinder.** A correlation of the Ising model on a
+finite set of the box of radius `r`, with free boundary, is at most the correlation of the
+corresponding squares of the dual cylinder with `2 r + 1` rows of squares and width at least
+`2 r + 2`. -/
+theorem integral_box_le_correlation_dualCylinder (r : ℕ) [NeZero n] (hn : 2 * r + 2 ≤ n) {β : ℝ}
+    (hβ : 0 ≤ β) (Λ : Finset (Fin 2 → ℤ)) (hΛ : ∀ v ∈ Λ, ∀ i, |v i| ≤ r)
+    (a z : Set.Elem (SetLike.coe Λ : Set (Fin 2 → ℤ)))
+    (ya yz : Fin (2 * r + 1)) (ha : (ya : ℤ) = a.val 1 + r) (hz : (yz : ℤ) = z.val 1 + r) :
+    ∫ s, (((s a : ℤˣ) : ℤ) : ℝ) * (((s z : ℤˣ) : ℤ) : ℝ) ∂MeasureTheory.Measure.count.tilted
+        (SimpleGraph.isingEnergy
+          (SimpleGraph.induce (SetLike.coe Λ) (TauCeti.latticeGraph 2)) 0 fun _ ↦ β) ≤
+      (∑ w : (Fin (2 * r + 1) × ZMod n) ⊕ Bool → ZMod 2,
+          χ (w (.inl (ya, (a.val 0 : ZMod n))) + w (.inl (yz, (z.val 0 : ZMod n)))) *
+            exp (∑ e, β * χ δ*[w, e])) /
+        ∑ w : (Fin (2 * r + 1) × ZMod n) ⊕ Bool → ZMod 2, exp (∑ e, β * χ δ*[w, e]) := by
+  classical
+  let φ (v : Fin 2 → ℤ) : (Fin (2 * r + 1) × ZMod n) ⊕ Bool :=
+    .inl (Fin.ofNat (2 * r + 1) (v 1 + r).toNat, (v 0 : ZMod n))
+  have hφ (v : Fin 2 → ℤ) (hv : ∀ i, |v i| ≤ r) (y : Fin (2 * r + 1))
+      (hy : (y : ℤ) = v 1 + r) : φ v = .inl (y, (v 0 : ZMod n)) := by
+    have h : (v 1 + r).toNat = y.val := by omega
+    simp only [φ, h, Fin.ofNat_eq_cast, Fin.cast_val_eq_self]
+  have hinj : Function.Injective fun v : Set.Elem (SetLike.coe Λ : Set _) ↦ φ v.val := by
+    intro v v' h
+    have hv := hΛ v.val v.property
+    have hv' := hΛ v'.val v'.property
+    have b1 := abs_le.1 (hv 1)
+    have b1' := abs_le.1 (hv' 1)
+    obtain ⟨h1, h0⟩ := Prod.ext_iff.1 (Sum.inl.inj h)
+    simp only [Fin.ext_iff, Fin.val_ofNat] at h1
+    rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at h1
+    have h0' : v.val 0 = v'.val 0 := by
+      have hdvd := (ZMod.intCast_eq_intCast_iff_dvd_sub _ _ _).1 h0
+      have b0 := abs_le.1 (hv 0)
+      have b0' := abs_le.1 (hv' 0)
+      have := Int.eq_zero_of_abs_lt_dvd hdvd (abs_lt.2 ⟨by omega, by omega⟩)
+      omega
+    exact Subtype.ext (funext fun i ↦ by
+      obtain rfl | rfl : i = 0 ∨ i = 1 := by omega
+      exacts [h0', by omega])
+  rw [integral_isingEnergy_eq_correlation, ← hφ a.val (hΛ _ a.property) ya ha,
+    ← hφ z.val (hΛ _ z.property) yz hz]
+  set G := SimpleGraph.induce (SetLike.coe Λ) (TauCeti.latticeGraph 2)
+  have hex (f : G.edgeFinset) : ∃ e : (Fin (2 * r + 1 + 1) × ZMod n) ⊕ (Fin (2 * r + 1) × ZMod n),
+      s((dualCylinderEnds e).1, (dualCylinderEnds e).2) =
+        s(φ (Prod.fst (Quot.out f.val)).val, φ (Prod.snd (Quot.out f.val)).val) := by
+    have hadj : G.Adj (Prod.fst (Quot.out f.val)) (Prod.snd (Quot.out f.val)) := by
+      rw [← SimpleGraph.mem_edgeSet, Sym2.mk, Prod.mk.eta, Quot.out_eq]
+      exact SimpleGraph.mem_edgeFinset.1 f.property
+    exact exists_dualCylinderEnds_eq φ hφ (hΛ _ (Prod.fst (Quot.out f.val)).property)
+      (hΛ _ (Prod.snd (Quot.out f.val)).property) hadj
+  choose ι hι using hex
+  have hιinj : Function.Injective ι := fun f f' h ↦ by
+    have h' := (hι f).symm.trans (h ▸ hι f')
+    have hout (g : G.edgeFinset) :
+        s(Prod.fst (Quot.out g.val), Prod.snd (Quot.out g.val)) = g.val := Quot.out_eq _
+    refine Subtype.ext ((hout f).symm.trans (Eq.trans ?_ (hout f')))
+    exact Sym2.map.injective hinj (by simpa only [Sym2.map_mk] using h')
+  exact correlation_le_of_embedding _ dualCylinderEnds (KV := fun _ ↦ β) (K := fun _ ↦ β)
+    ⟨_, hinj⟩ ⟨ι, hιinj⟩ hι (fun _ ↦ hβ) (fun _ ↦ le_rfl) (fun _ ↦ hβ) a z
 
 end Ising

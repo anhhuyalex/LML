@@ -6,7 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.GriffithsInequalities
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
 public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 
 /-!
@@ -210,5 +212,39 @@ theorem tanh_mul_tanh_mul_sq_correlation_le (d : E → W × W) {K : E → ℝ} (
     _ ≤ _ := mul_le_mul (mul_le_mul_of_nonneg_right
       (mul_le_mul_of_nonneg_right h1 h0) h0) h2 (ht e₂)
       (mul_nonneg (mul_nonneg ((ht e₁).trans h1) h0) h0)
+
+/-- The correlation of the Ising model of a finite graph without field, with spins in `ℤˣ`, is the
+correlation of the system of its edges with spins in `ZMod 2`. -/
+theorem integral_isingEnergy_eq_correlation (G : SimpleGraph W) [Fintype G.edgeSet]
+    (J : Sym2 W → ℝ) (u v : W) :
+    ∫ s, (((s u : ℤˣ) : ℤ) : ℝ) * (((s v : ℤˣ) : ℤ) : ℝ) ∂Measure.count.tilted
+        (G.isingEnergy 0 J) =
+      ⟪fun e : G.edgeFinset ↦ Quot.out (e : Sym2 W), fun e : G.edgeFinset ↦ J e; u, v⟫ := by
+  -- the spin of `b : ZMod 2`
+  let ε : ZMod 2 ≃ ℤˣ := Equiv.ofBijective
+    (AddChar.zmodChar 2 (neg_one_sq (R := ℤˣ))) (by
+      rw [Fintype.bijective_iff_injective_and_card]
+      exact ⟨by decide, rfl⟩)
+  have hε (b : ZMod 2) : (((ε b : ℤˣ) : ℤ) : ℝ) = sgn b := by
+    change ((((-1 : ℤˣ) ^ b.val : ℤˣ) : ℤ) : ℝ) = (-1 : ℝ) ^ b.val
+    push_cast
+    rfl
+  have henergy (x : W → ZMod 2) : G.isingEnergy 0 J (fun w ↦ ε (x w)) =
+      ∑ e : G.edgeFinset, J e * sgn (x (Quot.out (e : Sym2 W)).1 + x (Quot.out (e : Sym2 W)).2)
+          := by
+    rw [SimpleGraph.isingEnergy_apply]
+    simp only [Pi.zero_apply, zero_mul, sum_const_zero, zero_add]
+    rw [← sum_coe_sort G.edgeFinset]
+    refine sum_congr rfl fun e _ ↦ ?_
+    have h : (e : Sym2 W) = s((Quot.out (e : Sym2 W)).1, (Quot.out (e : Sym2 W)).2) :=
+      (Quot.out_eq _).symm
+    conv_lhs => arg 2; rw [h]
+    rw [Sym2.map_mk, Sym2.mul_mk, hε, hε, ← AddChar.map_add_eq_mul]
+  have hsum (F : (W → ℤˣ) → ℝ) : ∑ s, F s = ∑ x : W → ZMod 2, F (fun w ↦ ε (x w)) :=
+    ((Equiv.arrowCongr (Equiv.refl W) ε).sum_comp F).symm
+  rw [integral_tilted, integral_count]
+  simp only [integral_count, smul_eq_mul, div_mul_eq_mul_div, ← sum_div]
+  rw [hsum, hsum fun s ↦ exp (G.isingEnergy 0 J s)]
+  simp only [henergy, hε, ← AddChar.map_add_eq_mul, mul_comm (exp _)]
 
 end Ising

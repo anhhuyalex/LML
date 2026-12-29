@@ -1825,6 +1825,21 @@ $\sigma \in \{-1, 1\}^\iota$.
   inequality raises the couplings to $K$.
 \end{proof}
 
+\begin{theorem}[A box of the square lattice inside the dual cylinder]
+  \label{thm:ising_box_dual_cylinder}
+  \lean{Ising.integral_isingEnergy_eq_correlation, Ising.integral_box_le_correlation_dualCylinder}
+  \leanok
+  \uses{thm:ising_correlation_embedding}
+  Let $\Lambda \subset \mathbb{Z}^2$ be a finite set in the box of radius $r$, and let $a, z \in \Lambda$. Their
+  correlation with free boundary and coupling $\beta \ge 0$ is at most the correlation of the corresponding
+  squares of the dual cylinder with $2 r + 1$ rows of squares and width at least $2 r + 2$, with all couplings
+  $\beta$. This is taken from no source.
+\end{theorem}
+\begin{proof}\leanok
+  Write the spins as elements of $\mathbb{F}_2$. Every bond of the box is a bond of the dual cylinder. Apply
+  Theorem~\ref{thm:ising_correlation_embedding}.
+\end{proof}
+
 \begin{theorem}[MacWilliams identity with coordinate weights]
   \label{thm:weighted_macwilliams}
   \lean{Submodule.sum_prod_sum_addChar_mul}

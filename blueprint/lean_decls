@@ -16261,3 +16261,5 @@ Ising.tanh_le_correlation
 Ising.tanh_mul_tanh_mul_sq_correlation_le
 Ising.tanh_mul_tanh_mul_sq_correlation_dualCylinder_le
 Ising.correlation_le_of_embedding
+Ising.integral_isingEnergy_eq_correlation
+Ising.integral_box_le_correlation_dualCylinder
