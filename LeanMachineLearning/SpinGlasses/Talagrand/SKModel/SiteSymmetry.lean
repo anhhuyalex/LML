@@ -6,12 +6,14 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
-public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.ReplicaAverage
-public import LeanMachineLearning.SpinGlasses.Talagrand.SpinDecorrelation.SpinDecorrelation
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.ReplicaAverage
+import LeanMachineLearning.SpinGlasses.Talagrand.SpinDecorrelation.SpinDecorrelation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FinPairs
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteSymmetry
 
 /-!
 # Symmetry between the sites of the Sherrington-Kirkpatrick model

@@ -5,12 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringExamples
+import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringExamples
 public import Mathlib.Topology.MetricSpace.CoveringNumbers
 import LeanMachineLearning.ForMathlib.Topology.Connected.FiniteClosedCover
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Algebra.Order.Floor.Abs
 import TauCeti.Analysis.Normed.Module.CoveringNumber
+public import LeanMachineLearning.ForMathlib.Combinatorics.FatShattering
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.Topology.ContinuousMap.Bounded.Basic
+import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import Mathlib.Topology.ContinuousMap.Bounded.Normed
 
 /-!
 # The metric entropy of the Lipschitz functions

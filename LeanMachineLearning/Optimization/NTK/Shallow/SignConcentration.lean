@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Shallow.Kernel
+import LeanMachineLearning.Optimization.NTK.Shallow.Kernel
 public import Mathlib.Probability.Moments.SubGaussian
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.HoeffdingLogSumExp
 import TauCeti.Probability.Distributions.Gaussian.SmallBall
+public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
 # Neurons with an uncertain sign under Gaussian initialization

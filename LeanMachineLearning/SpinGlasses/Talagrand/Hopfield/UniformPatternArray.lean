@@ -5,11 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiTranspose
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiTranspose
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.AnnealedMoments
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPressureLaw
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPressureLaw
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.Basic
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.FirstPatternLaw
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPressure
 
 /-!
 # The pivot array and the uniform array at zero field

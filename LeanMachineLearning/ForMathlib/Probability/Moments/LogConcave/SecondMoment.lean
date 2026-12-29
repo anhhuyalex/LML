@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
+public import Mathlib.MeasureTheory.Measure.Tilted
 
 /-!
 # Second moments of a tilted Gaussian weight with a nonpositive potential

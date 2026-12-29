@@ -5,13 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Global.SKOverlapCLTGlobalClassify
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Global.SKOverlapCLTGlobalCounting
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Global.SKOverlapCLTGlobalInterface
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTComparison
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Perturbation
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Global.SKOverlapCLTGlobalClassify
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Global.SKOverlapCLTGlobalCounting
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Global.SKOverlapCLTGlobalInterface
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTComparison
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Perturbation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCavityCovariance
+import LeanMachineLearning.ForMathlib.Data.Fintype.SumEquivExtend
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 
 /-!
 # The feedback term of the global recurrence (Talagrand, Eqs. (1.327)-(1.328))

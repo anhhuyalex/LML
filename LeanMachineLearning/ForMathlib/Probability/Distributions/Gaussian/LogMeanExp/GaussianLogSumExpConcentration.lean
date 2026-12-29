@@ -5,23 +5,27 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.RpowTsum
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.LogSumExp
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
+import LeanMachineLearning.ForMathlib.Analysis.RpowTsum
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
+import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.LogSumExp
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpVariance
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.LogPartition
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpVariance
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.LogPartition
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 public import TauCeti.Probability.Distributions.Gaussian.Pi
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
+public import Mathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Centering
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
 
 /-!
 # Gaussian concentration of log-partition functions

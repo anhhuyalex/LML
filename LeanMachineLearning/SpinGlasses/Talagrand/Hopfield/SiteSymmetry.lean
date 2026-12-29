@@ -6,11 +6,15 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteSymmetry
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.GaussianConvolution
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPressureLaw
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteSymmetry
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.GaussianConvolution
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPressureLaw
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPartition
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
 
 /-!
 # Symmetry among sites in the Hopfield model (Talagrand, Lemma 4.6.2)

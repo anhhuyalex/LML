@@ -7,15 +7,15 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTiltedDerivative
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTiltedDerivative
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.ParametrizedL2
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
+import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByParts
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.LogPartition
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByParts
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.LogPartition
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
@@ -26,6 +26,10 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
 
 /-!
 # Derivative of replica averages along a Gaussian interpolation

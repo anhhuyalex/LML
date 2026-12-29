@@ -10,10 +10,15 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianRowDecoupling
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ConstraintPotential
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ExponentialNormMoment
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RowSplitting
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ExponentialNormMoment
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RowSplitting
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convexity
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.FreeEnergyIncrement
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 
 /-!
 # One constraint of the Shcherbina--Tirozzi model with different potentials

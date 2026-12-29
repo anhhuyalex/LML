@@ -5,12 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSumReplicas
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.NestedReplicaPair
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSumReplicas
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.NestedReplicaPair
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.SelfAveraging
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
+import LeanMachineLearning.SpinGlasses.Basic
 
 /-!
 # Guerra's interpolation for the random field Ising model

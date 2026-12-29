@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ContactPointPerturbation
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ContactPointPerturbation
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EnrichedMeanLogPartition
+import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # The Ghirlanda–Guerra identities for the finite-leaf enriched model

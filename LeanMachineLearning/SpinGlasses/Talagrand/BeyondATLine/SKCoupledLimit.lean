@@ -6,11 +6,20 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.Convex.FunctionTopology
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.PointwiseLimitKink
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TypeRestrictedLimit
-public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKCoupledSeparation
-public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKRandomField
+import LeanMachineLearning.ForMathlib.Analysis.Convex.PointwiseLimitKink
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TypeRestrictedLimit
+import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKCoupledSeparation
+import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKRandomField
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKCoupledFreeEnergy
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExp
+import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.GuerraToninelli
+import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirstMoment
 
 /-!
 # The limit of the coupled free energy (Talagrand, Theorem 1.9.6)

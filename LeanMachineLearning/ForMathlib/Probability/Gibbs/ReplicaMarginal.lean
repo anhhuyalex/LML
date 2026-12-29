@@ -7,13 +7,15 @@ module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByParts
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteSymmetry
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByParts
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteSymmetry
 public import Mathlib.Algebra.BigOperators.Fin
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Reindexing and marginals of replica Gibbs averages
@@ -38,17 +40,6 @@ namespace MeasureTheory
 
 variable {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
 
-/-- **Two-replica marginal.** A function of two distinct replicas of an `R`-replica Gibbs average
-has the same average as under two independent replicas. -/
-theorem integral_pi_count_tilted_pair {R : Type*} [Finite α] [Nonempty α] [Fintype R]
-    {a b : R} (hab : a ≠ b)
-    (f : α → ℝ) (H : α → α → ℝ) :
-    ∫ τ : R → α, H (τ a) (τ b) ∂(Measure.pi fun _ : R => Measure.count.tilted f) =
-      ∫ σ : Fin 2 → α, H (σ 0) (σ 1) ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted f) := by
-  have hρ : Function.Injective (![a, b] : Fin 2 → R) := Matrix.injective_pair_iff_ne.2 hab
-  simpa using integral_pi_comp_injective _ hρ (fun σ : Fin 2 → α => H (σ 0) (σ 1))
-    (measurable_of_finite _).aestronglyMeasurable
-
 section Coordinates
 
 /-! ### Replica averages of coordinate differences
@@ -59,24 +50,13 @@ on `Fin M → ℤˣ`) and `φ_i : Ω → ℝ` are real coordinates (the spins `�
 variable {Ω ι : Type*} [MeasurableSpace Ω] [MeasurableSingletonClass Ω] [Finite Ω]
   (μ : Measure Ω) [IsProbabilityMeasure μ] (φ : ι → Ω → ℝ)
 
-/-- Integrating out the replicas that an observable of two distinct replicas does not use. -/
-theorem integral_pi_pair_eq_integral_integral {R : Type*} [Fintype R] {a a' : R} (haa' : a ≠ a')
-    (H : Ω → Ω → ℝ) :
-    ∫ τ : R → Ω, H (τ a) (τ a') ∂(Measure.pi fun _ : R => μ) = ∫ x, ∫ y, H x y ∂μ ∂μ := by
-  have hρ : Function.Injective (![a, a'] : Fin 2 → R) := Matrix.injective_pair_iff_ne.2 haa'
-  have h := integral_pi_comp_injective μ hρ (fun σ : Fin 2 → Ω => H (σ 0) (σ 1))
-    (measurable_of_finite _).aestronglyMeasurable
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at h
-  rw [h, integral_pi_fin_two]
-
 /-- **Two replicas and a covariance:** `⟨(φ_i(σ¹) - φ_i(σ²))(φ_j(σ¹) - φ_j(σ²))⟩ = 2 C_ij`, where
 `C_ij = ⟨φ_iφ_j⟩ - ⟨φ_i⟩⟨φ_j⟩`. -/
 theorem integral_two_replicas_coord_cov (i j : ι) :
     ∫ τ : Fin 2 → Ω, (φ i (τ 0) - φ i (τ 1)) * (φ j (τ 0) - φ j (τ 1))
         ∂(Measure.pi fun _ : Fin 2 => μ) =
       2 * ((∫ x, φ i x * φ j x ∂μ) - (∫ x, φ i x ∂μ) * ∫ x, φ j x ∂μ) := by
-  rw [integral_pi_pair_eq_integral_integral μ (show (0 : Fin 2) ≠ 1 by decide)
-    fun x y => (φ i x - φ i y) * (φ j x - φ j y)]
+  rw [integral_pi_fin_two μ fun x y => (φ i x - φ i y) * (φ j x - φ j y)]
   simp only [sub_mul, mul_sub, integral_sub Integrable.of_finite Integrable.of_finite,
     integral_const_mul, integral_mul_const, integral_const, probReal_univ, one_smul]
   ring

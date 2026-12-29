@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.OverlapComparison
-public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Decoupling
-public import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.SumSq
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.OverlapComparison
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Decoupling
+import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.SumSq
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Derivative
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Geometry
 
 /-!
 # The overlap functions of Theorem 1.12.1

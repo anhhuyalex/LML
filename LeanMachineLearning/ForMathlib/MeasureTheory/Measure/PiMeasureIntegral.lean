@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Probability.Kernel.MeasurableIntegral
 import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
-public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiSum
 
 /-!
 # Integrals against a product of random measures

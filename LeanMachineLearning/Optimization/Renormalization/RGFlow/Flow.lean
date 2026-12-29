@@ -5,7 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.RGFlow.Subleading
+import LeanMachineLearning.Optimization.Renormalization.RGFlow.Subleading
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+public import Mathlib.Basic.Real.Basic
 
 /-!
 # RG flow: vocabulary

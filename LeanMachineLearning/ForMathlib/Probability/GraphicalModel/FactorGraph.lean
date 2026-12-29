@@ -7,6 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PairwiseTree
+import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.ProdEdges
 
 /-!
 # Factor graphs as pairwise models on their incidence graph

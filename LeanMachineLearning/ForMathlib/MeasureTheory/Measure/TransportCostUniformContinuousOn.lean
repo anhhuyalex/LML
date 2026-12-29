@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostLipschitzOn
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostLipschitzOn
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
 
 /-!
 # Uniformly continuous test functions and the transport cost

@@ -5,14 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.UniqueMaximizerEnvelope
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivLimitSupremum
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.Legendre
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.UniqueMaximizerEnvelope
+import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivLimitSupremum
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Legendre
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OverlapSideChannel
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableMMSE
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikePhaseTransition
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableMMSE
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikePhaseTransition
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeModel
+public import TauCeti.Probability.Distributions.Rademacher.Basic
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSEFiniteMoment
+import Statlib.ForMathlib.MeasureTheory.Constructions.Pi
 
 /-!
 # The limit of the squared overlap in the spiked Wigner model

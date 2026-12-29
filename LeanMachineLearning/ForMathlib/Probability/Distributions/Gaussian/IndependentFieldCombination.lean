@@ -5,7 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentCoordinates
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentCoordinates
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
+public import Mathlib.Probability.ProductMeasure
 
 /-!
 # Linear combinations of independent Gaussian fields

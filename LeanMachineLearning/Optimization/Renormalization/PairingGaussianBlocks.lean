@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.Renormalization.PairingWick
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiDisjointSupports
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiDisjointSupports
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 public import Mathlib.Probability.Distributions.Gaussian.Real
 

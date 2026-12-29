@@ -6,13 +6,15 @@ Authors: LML Contributors
 module
 
 public import TauCeti.Probability.Distributions.Gaussian.Affine
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExpGrowth
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.GaussianStepAssociation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExpGrowth
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.GaussianStepAssociation
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.GaussianStepConvexity
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MomentHolder
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 
 /-!
 # Association of two convex functions of the slope in a tilted Gaussian step

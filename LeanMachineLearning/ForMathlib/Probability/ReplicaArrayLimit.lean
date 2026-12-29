@@ -5,14 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiUnique
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiUnique
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.TendstoInDistributionConst
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Portmanteau
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMeasureLimit
-public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Portmanteau
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMeasureLimit
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 public import LeanMachineLearning.ForMathlib.Probability.ExponentiallyLikely
 import TauCeti.MeasureTheory.Integral.Bind
+public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+public import Mathlib.Probability.ProductMeasure
 
 /-!
 # Limits of the laws of arrays of a sample from a random measure

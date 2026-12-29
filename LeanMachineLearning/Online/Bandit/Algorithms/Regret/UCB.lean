@@ -8,7 +8,10 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.Analysis.SumIntegralComparisons
 public import LeanMachineLearning.Online.Bandit.Algorithms.UCB
-public import LeanMachineLearning.Online.Bandit.Concentration
+import LeanMachineLearning.Online.Bandit.Concentration
+public import LeanMachineLearning.Online.Bandit.Regret
+public import Mathlib.Probability.Moments.SubGaussian
+import TauCeti.Probability.Moments.SubGaussian.Basic
 
 /-!
 # Regret bounds for the UCB algorithm

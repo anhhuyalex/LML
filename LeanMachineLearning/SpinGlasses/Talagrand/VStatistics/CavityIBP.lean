@@ -5,10 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityFieldIBP
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityFieldIBP
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldDerivative
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianCoord
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityCovariance
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityPath
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityGaussianCoordinates
 
 /-!
 # Lemma 5.3.2: the derivative of the second cavity interpolation for observables of the spins

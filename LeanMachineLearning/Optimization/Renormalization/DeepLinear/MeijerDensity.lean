@@ -5,12 +5,14 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.HomogeneousScaleMixture
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaleMixtureDensity
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaleMixtureMellin
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.GammaComplexMoments
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.HomogeneousScaleMixture
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaleMixtureDensity
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaleMixtureMellin
+import LeanMachineLearning.ForMathlib.Probability.Distributions.GammaComplexMoments
 public import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Basic
+public import Mathlib.Analysis.MellinTransform
 
 /-!
 # The Meijer `G`-function density of the prior of a deep linear network

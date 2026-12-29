@@ -6,15 +6,19 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.LipschitzSmooth
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.SecondDifference
-public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
-public import LeanMachineLearning.ForMathlib.Probability.UniformOn
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionMixture
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreeEnergyLimit
+import LeanMachineLearning.ForMathlib.Analysis.Convex.LipschitzSmooth
+import LeanMachineLearning.ForMathlib.Analysis.Convex.SecondDifference
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
+import LeanMachineLearning.ForMathlib.Probability.UniformOn
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionMixture
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreeEnergyLimit
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
+public import TauCeti.Analysis.Optimization.LipschitzSmooth
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathApproximation
+import Mathlib.Algebra.Order.Floor.Semifield
 
 /-!
 # The limiting pressure of the Ising perceptron is differentiable in the activation
@@ -83,9 +87,8 @@ theorem convexOn_perceptronFreeEnergy (x : Fin M → Fin N → ℝ) :
 /-- The free energy is nondecreasing in the activation, for fixed patterns. -/
 theorem perceptronFreeEnergy_mono (x : Fin M → Fin N → ℝ) :
     Monotone fun f : ℝ → ℝ => perceptronFreeEnergy f x := fun f g h => by
-  simp only [perceptronFreeEnergy_eq_log_integral_uniformOn]
-  exact Real.log_le_log (integral_exp_pos .of_finite) (integral_mono .of_finite .of_finite
-    fun σ => Real.exp_le_exp.2 (Finset.sum_le_sum fun a _ => h _))
+  simp only [perceptronFreeEnergy_eq_isingPatternFreeEnergy]
+  exact isingPatternFreeEnergy_mono fun _ _ => h _
 
 /-! ### The variational value as a function of the activation -/
 

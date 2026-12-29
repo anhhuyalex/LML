@@ -5182,6 +5182,31 @@ for a number $L$, which satisfies the formula for $S^m(p)$ in Theorem~\ref{thm:p
 (1) Sum over $\varepsilon$. A change of the energy from $A$ to $A+V$ puts the weight $e^V$ into every average. (2) By (1) with $V=b\,v_n\cdot t$ and $L=e+v_n\cdot t$, the assumptions on $\varepsilon$ are the conditions (3) and (4) of Theorem~\ref{thm:pp:fresh-spin}, and the difference of the free energies is $\log2+\mathbb E\log\langle\cosh(e+v_n\cdot t)e^{b\,v_n\cdot t}\rangle_{H_n}$.
 \end{proof}
 
+\begin{theorem}[One more spin needs the Ghirlanda--Guerra identities]\label{thm:pp:added-spin-counterexample}
+  \lean{SpinGlasses.exists_added_spin_formula_lt_isingEntropy}
+  \leanok
+  \uses{thm:pp:added-spin, def:pp:quantile-path}
+\litsource{No source found for this counterexample}
+In Theorem~\ref{thm:pp:added-spin}(2) the Ghirlanda--Guerra identities of the limit law of the overlaps cannot be left out. There are finite systems with $H_n=0$ that satisfy all other assumptions for $e=b=m=0$, and for which the formula for $S(p)$ is false: its right side is negative, but $S(p)\ge0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The configurations are the pairs $(\alpha,j)$ with $\alpha\in\{0,1\}$ and $0\le j\le n$. Let $t_0,t_1$ be independent standard Gaussian variables. The field on the new spin is $10\,t_\alpha$, so the product of two field vectors is $100$ for the same state $\alpha$ and $0$ otherwise. The overlap is $1$ for equal configurations, $q$ for different configurations of the same state, and $0$ for different states. Put $c_\alpha=\cosh(10t_\alpha)$, $s_\alpha=\sinh(10t_\alpha)$ and
+\[
+ U=\mathbb E\frac{s_0^2+s_1^2}{(c_0+c_1)^2},\qquad V=\mathbb E\frac{c_0^2+c_1^2}{(c_0+c_1)^2},\qquad q=\frac UV .
+\]
+Since $0<U\le V$, we have $0<q\le1$.
+
+\emph{The condition on the new spin.} By symmetry, $\mathbb E\,s_0s_1/(c_0+c_1)^2=0$. So for all functions $D$
+\[
+ \mathbb E\langle D(R_{12})\varepsilon_1\varepsilon_2\rangle-\mathbb E\langle D(R_{12})R_{12}\rangle
+ =\frac{D(1)+nD(q)}{n+1}\,U-\frac{D(1)+nqD(q)}{n+1}\,V=\frac{D(1)(U-V)}{n+1}\longrightarrow0 .
+\]
+\emph{The limit law.} The entries of the arrays have only the values $(1,100)$, $(q,100)$ and $(0,0)$. So a subsequence of the laws converges, and in the limit the product is the nondecreasing function $a(x)=\max(0,\min(100,100x/q))$ of the overlap, with $a(0)=0$ and $a(1)=100$.
+
+\emph{The formula.} Two replicas have the same state with probability $\frac12$, so $\mathbb E R_{12}a(R_{12})\le50$. Since $\cosh x\le e^{|x|}$, every limit $L$ of $\mathbb E\log\langle\cosh(10t_\alpha)\rangle$ is at most $10\,\mathbb E(|t_0|+|t_1|)\le20$. The right side of the formula is $L+\frac12(\mathbb E R_{12}a(R_{12})-a(1))\le20-25<0$.
+\end{proof}
+
 \begin{theorem}[The free energy of a new spin with a teacher]\label{thm:pp:teacher-added-spin}
   \lean{SpinGlasses.teacher_spin_energy_eq,
         SpinGlasses.exists_forall_abs_teacher_spin_increment_sub_le,
@@ -5330,9 +5355,9 @@ For $m_*=0.9$ the right side is larger than $1.67$, but the increment converges 
 
 \emph{The part of (a) for $N_i+1$ spins} follows from the part for $N_i$ spins, if $m$ is the derivative of the limiting free energy with respect to the coefficient of a linear term $tR$ in $\psi$. The mean free energies of the two systems have the same limit per spin (Theorem~\ref{thm:pp:teacher-free-energy-limit}), and Theorem~\ref{thm:sg:observable-near-derivative} gives the same $m$ for both.
 
-\emph{The Ghirlanda--Guerra identities (b).} We do not know a counterexample inside this model. The symmetry $\sigma\mapsto-\sigma$ for even functions violates the identities, but it does not seem to give one: $S^m(p)$ is nondecreasing in $p$, because the field paths are nonnegative, so the negative overlaps only make the bound smaller. For one more pattern the identities are needed, see Remark~\ref{rem:pp:teacher-pattern-conditions}.
+\emph{The Ghirlanda--Guerra identities (b).} For general finite systems they cannot be dropped, by Theorem~\ref{thm:pp:added-spin-counterexample}. The systems there are not perceptrons, and we do not know a counterexample inside this model. The symmetry $\sigma\mapsto-\sigma$ for even functions violates the identities, but it does not seem to give one: $S^m(p)$ is nondecreasing in $p$, because the field paths are nonnegative, so the negative overlaps only make the bound smaller. For one more pattern the identities are needed, see Remark~\ref{rem:pp:teacher-pattern-conditions}.
 
-The counterexample is not formalized.
+The counterexample for the concentration is not formalized.
 \end{remark}
 
 \begin{theorem}[One more pattern in the presence of a teacher]\label{thm:pp:teacher-pattern-increment}
@@ -6292,8 +6317,178 @@ For fixed $s\in[-1,1]$ and large $n$ the set $B_n$ requires that $\sqrt{1-s^2}\,
 
 \emph{What is left.} The two examples are not counterexamples to the formula, because the sum over all configurations contains other overlaps. By Theorem~\ref{thm:pp:teacher-integrable-lower-bound} the lower bound of the formula holds for these functions. By Theorem~\ref{thm:pp:teacher-integrable-upper-bound} the upper bound also holds for the configurations with an overlap in a closed subset of $(-1,1)$, if $f$ is bounded above, or if $e^{qf}$ is integrable for some $q>1$ at each of these overlaps. Theorem~\ref{thm:pp:teacher-upper-tails-formula} gives the full formula if the upper tails are uniformly small on $[-1,1]$ and $f(\theta,z,\cdot)$ is continuous at $\pm z$. The functions in the two examples satisfy these conditions: they are at most $0$, and they vanish near $y=\pm z$ for almost every $z$.
 
-The proof uses the continuity at $\pm z$ for the limit of $P_{g_J}$ at $\pm1$. We do not know whether the formula holds without it, or whether the last two numbers in the maximum are always at most $\sup_sP(s)$ under the conditions of Theorem~\ref{thm:pp:teacher-upper-tails-formula}. An exponential moment of order $q>1$ at the overlaps $\pm1$ does not replace the uniform upper tails near $\pm1$: at $s=\pm1$ it is a condition on $f(\theta,z,\pm z)$ only. A rate of convergence in $N$ is also open.
+The last two numbers in the maximum of Theorem~\ref{thm:pp:teacher-upper-tails-formula} cannot be left out, by Theorem~\ref{thm:pp:teacher-endpoint-needed}. The continuity at $\pm z$ cannot be left out either, by Theorem~\ref{thm:pp:teacher-continuity-needed}. An exponential moment of order $q>1$ at the overlaps $\pm1$ does not replace the uniform upper tails near $\pm1$: at $s=\pm1$ it is a condition on $f(\theta,z,\pm z)$ only. A rate of convergence in $N$ is open.
 \end{remark}
+
+\begin{theorem}[A bound by a higher temperature]\label{thm:pp:teacher-temperature-bound}
+  \lean{Finset.rpow_sum_exp_le_sum_exp_mul,
+        Finset.log_sum_exp_le_inv_mul_log_sum_exp_mul,
+        MeasureTheory.integral_log_sum_exp_le_inv_mul,
+        SpinGlasses.eventually_integrable_sub_and_upper_tails_of_le,
+        SpinGlasses.teacherParisiValue_le_inv_mul_sub_log_two,
+        SpinGlasses.teacherParisiValue_le_inv_mul_annealed}
+  \leanok
+  \uses{thm:pp:teacher-integrable-upper-bound, thm:pp:teacher-endpoint-value}
+\litsource{No source found for this form; the subadditivity of $x\mapsto x^t$ is standard}
+Let $\alpha>0$, $0<t\le1$ and $s\in(-1,1)$. Suppose that $f(\theta,z,y)\le a(\theta,z)$ for an integrable function $a$, and that $f$ is integrable at all overlaps near $s$. Let $P_f(s)$ be the variational value of $f$, and let $H(s)$ be the entropy in Theorem~\ref{thm:pp:teacher-endpoint-value}. Then
+\[
+ \log2+P_f(s)\le\frac1t\bigl(\log2+P_{tf}(s)\bigr)\le\frac1t\Bigl(\alpha\,\mathbb E_{\theta,z}\log\mathbb E_Ge^{t f(\theta,z,sz+\sqrt{1-s^2}\,G)}+H(s)\Bigr) .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The function $x\mapsto x^t$ is subadditive on $[0,\infty)$. So $(\sum_\sigma e^{E(\sigma)})^t\le\sum_\sigma e^{tE(\sigma)}$, and $\log\sum_\sigma e^{E(\sigma)}\le t^{-1}\log\sum_\sigma e^{tE(\sigma)}$ for every finite set of configurations. Apply this to the configurations with an overlap in $I=[s-r,s+r]$ and take the mean. By Theorem~\ref{thm:pp:teacher-integrable-upper-bound} the free energies per spin converge as $N\to\infty$, so
+\[
+ \log2+P_f(s)\le\log2+\sup_IP_f\le\frac1t\bigl(\log2+\sup_IP_{tf}\bigr) .
+\]
+The conditions of that theorem hold for $f$ and for $tf$, because $f-a\le0$. The function $P_{tf}$ is continuous at $s$, so the first inequality follows as $r\to0$. The second one is Theorem~\ref{thm:pp:teacher-endpoint-value}(3) for $tf$.
+\end{proof}
+
+\begin{lemma}[The distance of the absolute values]\label{lem:pp:correlated-absolute-values}
+  \lean{ProbabilityTheory.measureReal_abs_add_mul_lt_le,
+        ProbabilityTheory.measureReal_abs_abs_add_mul_sub_abs_lt_le,
+        abs_norm_smul_add_sub_norm_le,
+        ProbabilityTheory.measureReal_lt_abs_abs_mul_add_mul_sub_abs_le,
+        ProbabilityTheory.measureReal_prod_le_abs_abs_mul_add_mul_sub_abs_le,
+        ProbabilityTheory.ae_abs_mul_add_mul_ne_abs}
+  \leanok
+\litsource{No source found for this form; the estimates are elementary}
+Let $a$ and $b$ be real numbers with $|a|\le1$ and $b>0$, let $G$ be a standard Gaussian variable, $y=az+bG$ and $d=\bigl||y|-|z|\bigr|$. Let $r,t\ge0$.
+\begin{enumerate}
+\item For every number $z$ we have $\mathbb P(d<r)\le2r/b$.
+\item If $|z|\le1$, then $\mathbb P\bigl(d>1-|a|+bt\bigr)\le e^{-t^2/2}$.
+\item If $z$ is a random variable that is independent of $G$, then $d>0$ almost surely. If $z$ is also a standard Gaussian variable, then $\mathbb P(d\ge u)\le2e^{-t^2/2}$ for every $u>0$ with $u\ge(1-|a|+b)\,t$.
+\end{enumerate}
+For $a=s$ and $b=\sqrt{1-s^2}$ with $s^2<1$ the numbers $z$ and $y$ in (3) have the correlation $s$, and $1-|a|\le1-s^2\le b$.
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) If $d<r$, then $y$ is at a distance less than $r$ from $|z|$ or from $-|z|$. The density of $y$ is at most $1/(2b)$, so each of these two events has a probability of at most $r/b$. (2) We have $d\le\bigl||y|-|az|\bigr|+(1-|a|)|z|\le b\,|G|+(1-|a|)|z|$. (The same bound holds for the norms in every normed space.) Also $\mathbb P(|G|\ge t)\le e^{-t^2/2}$. (3) By the same bound, the event $d\ge u$ implies $|z|\ge t$ or $|G|\ge t$. For fixed $z$ only two values of $G$ give $d=0$.
+\end{proof}
+
+\begin{lemma}[A square-root bound for the entropy]\label{lem:pp:entropy-sqrt}
+  \lean{Real.negMulLog_le_two_mul_sqrt_sub,
+        Real.binEntropy_le_two_mul_sqrt,
+        Real.binEntropy_one_add_div_two_le_sqrt}
+  \leanok
+\litsource{No source found for this form; the proof is elementary}
+Let $h(p)=-p\log p-(1-p)\log(1-p)$. Then $h(p)\le2\sqrt{p(1-p)}$. For the entropy $H(s)=h(\frac{1+s}2)$ in Theorem~\ref{thm:pp:teacher-endpoint-value} this gives $H(s)\le\sqrt{1-s^2}$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The inequality $\log x\le x-1$ for $x=1/\sqrt p$ gives $-p\log p\le2(\sqrt p-p)$. Hence $h(p)\le2(\sqrt p+\sqrt{1-p}-1)$. Since $(1-\sqrt p)(1-\sqrt{1-p})\ge0$, the right-hand side is at most $2\sqrt{p(1-p)}$.
+\end{proof}
+
+\begin{theorem}[An energy on a shell]\label{thm:pp:teacher-shell-activation}
+  \lean{SpinGlasses.shellActivation,
+        SpinGlasses.integrable_shellActivation,
+        SpinGlasses.teacherParisiValue_shellActivation_le}
+  \leanok
+  \uses{thm:pp:teacher-temperature-bound, lem:pp:correlated-absolute-values, lem:pp:entropy-sqrt}
+\litsource{No source found for these functions}
+Let the type of a pattern be a number $j\in\mathbb N$ with the law $\nu$. Let $a_j\ge0$, $r_j>0$, $u_j>0$ and $L\ge0$, and put
+\[
+ f_j(z,y)=-a_j\,\mathbf 1\{r_j\le d\le u_j\}-L\,\mathbf 1\{d=0\},\qquad d=\bigl||y|-|z|\bigr| .
+\]
+\begin{enumerate}
+\item If $\sum_j\nu(\{j\})\,a_ju_j<\infty$, then $f$ is integrable at every overlap in $[-1,1]$.
+\item Suppose that $f$ is integrable at every overlap. Let $\alpha>0$, $s\in(-1,1)$ and $\sqrt{1-s^2}\le t\le1$. Suppose that some $j$ satisfies
+\[
+ \frac{r_j}{\sqrt{1-s^2}}\le\tfrac12e^{-ta_j},\qquad 1-s^2+\sqrt{1-s^2}\,\sqrt{2ta_j}\le u_j .
+\]
+Then
+\[
+ P(s)\le\frac\alpha t\,\nu(\{j\})\,\mathbb P(|z|\le1)\,(\log4-ta_j)+1-\log2 .
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) For $s=\pm1$ we have $d=0$, so $f=-L$. For $s\in(-1,1)$ the mean of $|f|$ is at most $L+\sum_j\nu(\{j\})\,a_j\cdot4u_j/\sqrt{1-s^2}$ by Lemma~\ref{lem:pp:correlated-absolute-values}(1). (2) Let $|z|\le1$. By Lemma~\ref{lem:pp:correlated-absolute-values} the event $d<r_j$ has a probability of at most $e^{-ta_j}$, and the event $d>u_j$ has a probability of at most $2e^{-ta_j}$. So $\mathbb E_Ge^{tf_j}\le4e^{-ta_j}$ for this type $j$. For all other types and all other $z$ this mean is at most $1$. By Theorem~\ref{thm:pp:teacher-temperature-bound},
+\[
+ \log2+P(s)\le\frac1t\Bigl(\alpha\,\nu(\{j\})\,\mathbb P(|z|\le1)\,(\log4-ta_j)+H(s)\Bigr),
+\]
+and $H(s)\le\sqrt{1-s^2}\le t$ by Lemma~\ref{lem:pp:entropy-sqrt}.
+\end{proof}
+
+\begin{theorem}[The values at the overlaps $\pm1$ are needed]\label{thm:pp:teacher-endpoint-needed}
+  \lean{SpinGlasses.exists_teacherParisiValue_le_and_tendsto_freeEnergy}
+  \leanok
+  \uses{thm:pp:teacher-upper-tails-formula, thm:pp:teacher-shell-activation}
+\litsource{No source found for this example}
+For all $\alpha>0$ and $K\in\mathbb R$ there are a law $\nu$ on $\mathbb N$ and a measurable function $f_j(z,y)\le0$ with these properties. The function $f$ is integrable at every overlap $s\in[-1,1]$, and $f_j(z,\cdot)$ is continuous at $z$ and at $-z$. The variational value satisfies $P(s)\le-K-\log2$ for every $s\in(-1,1)$. If $M/N\to\alpha$, then the free energy per spin converges to $-\log2$ in $L^1$, for all teachers.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $C\ge\log4$. Define numbers $\delta_j$ by $\delta_0=1$ and
+\[
+ \delta_{j+1}=\tfrac12\,w_je^{-C/w_j},\qquad w_j=\delta_j^{10} .
+\]
+So $0<\delta_{j+1}\le\delta_j/2$. Let $\nu(\{j\})=w_j/\sum_iw_i$. Since $1\le\sum_iw_i\le2$, we have $w_j/2\le\nu(\{j\})\le w_j$. Take the function $f$ of Theorem~\ref{thm:pp:teacher-shell-activation} with
+\[
+ a_j=\frac C{w_j},\qquad r_j=\tfrac12e^{-C}\delta_{j+1}^4,\qquad u_j=(1+\sqrt{2C})\,\delta_j,\qquad L=0 .
+\]
+It is integrable at every overlap, because $\sum_j\nu(\{j\})\,a_ju_j\le C(1+\sqrt{2C})\sum_j\delta_j<\infty$. Near $\pm z$ it vanishes, because $r_j>0$.
+
+\emph{The variational value.} Let $s\in(-1,1)$ and $x=\sqrt{1-s^2}\in(0,1]$. Choose $j$ with $\delta_{j+1}^4<x\le\delta_j^4$, and let $t=\max(w_j,x)$. Then $t\le\delta_j^4\le1$ and $ta_j\ge C$. We check the two conditions of Theorem~\ref{thm:pp:teacher-shell-activation}(2).
+\begin{itemize}
+\item If $x\le w_j$, then $ta_j=C$ and $r_j/x\le\frac12e^{-C}$. If $x>w_j$, then $ta_j=Cx/w_j\le C/w_j$ and $r_j\le\frac12\delta_{j+1}^4\le\frac12w_je^{-C/w_j}\le\frac12xe^{-ta_j}$.
+\item We have $x^2\le\delta_j^8\le\delta_j$ and $x\sqrt{2ta_j}\le\delta_j^4\sqrt{2\delta_j^4\cdot C\delta_j^{-10}}=\sqrt{2C}\,\delta_j$.
+\end{itemize}
+Let $p=\mathbb P(|z|\le1)$. Since $\log4-ta_j\le0$, $\nu(\{j\})\ge w_j/2$ and $w_j\le t$, the theorem gives $P(s)\le\frac{\alpha p}2(\log4-C)+1-\log2$. For $C=\log4+2(|K|+1)/(\alpha p)$ this is $-|K|-\log2$.
+
+\emph{The free energy.} By Theorem~\ref{thm:pp:teacher-upper-tails-formula} the limit is the maximum of $\sup_{s\in(-1,1)}P(s)\le-\log2$ and of the two numbers $\alpha\,\mathbb Ef(z,\pm z)-\log2=-\log2$.
+\end{proof}
+
+\begin{lemma}[Bounds from one configuration]\label{lem:pp:teacher-one-configuration}
+  \lean{SpinGlasses.sum_sub_mul_log_two_le_isingPatternFreeEnergy,
+        SpinGlasses.integrable_isingPatternFreeEnergy_teacher,
+        SpinGlasses.measureReal_exists_teacherEnergy_mem_le,
+        SpinGlasses.measureReal_freeEnergy_lt_neg_log_two_le,
+        SpinGlasses.exists_overlap_eq_one_sub_two_div}
+  \leanok
+\litsource{No source found for this form; the estimates are elementary}
+Let $F$ be the free energy for $N\ge1$ spins, $M$ patterns and a teacher $\tau$.
+\begin{enumerate}
+\item If $f$ is integrable at every overlap in $[-1,1]$, then $F$ is integrable.
+\item For every configuration $\sigma$, $F$ is at least the energy of $\sigma$ minus $N\log2$.
+\item Let $s$ be the overlap of $\sigma$ and $\tau$. Then $\mathbb P(F/N<-\log2)\le M\,\mathbb P\bigl(f(\theta,z,sz+\sqrt{1-s^2}\,G)\ne0\bigr)$.
+\item If $\sigma$ differs from $\tau$ in one spin, then $s=1-2/N$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) The logarithm of a finite sum of exponentials of integrable functions is integrable. (2) All terms of the partition function are positive. (3) The energy of $\sigma$ for one pattern has the law of $f(\theta,z,sz+\sqrt{1-s^2}\,G)$. If it is zero for all $M$ patterns, then $F\ge-N\log2$ by (2). (4) The overlap is $1-2k/N$, where $k$ is the number of different spins.
+\end{proof}
+
+\begin{theorem}[The continuity at the teacher is needed]\label{thm:pp:teacher-continuity-needed}
+  \lean{SpinGlasses.exists_teacherParisiValue_le_and_tendsto_measureReal_freeEnergy,
+        SpinGlasses.exists_not_tendsto_integral_abs_freeEnergy_sub}
+  \leanok
+  \uses{thm:pp:teacher-endpoint-needed, lem:pp:teacher-one-configuration}
+\litsource{No source found for this example}
+For all $\alpha>0$ and $K\ge0$ there are a law $\nu$ on $\mathbb N$, a measurable function $f_j(z,y)\le0$ and numbers $N_j\to\infty$ with these properties. The function $f$ is integrable at every overlap $s\in[-1,1]$. The variational value satisfies $P(s)\le-K-\log2$ for every $s\in(-1,1)$, and the two values $\alpha\,\mathbb Ef(z,\pm z)-\log2$ are equal to $-K-\log2$. If $M/N\to\alpha$, then for all teachers the free energy per spin of the system with $N_j$ spins is at least $-\log2$ with a probability that tends to $1$ as $j\to\infty$.
+
+So the conclusion of Theorem~\ref{thm:pp:teacher-upper-tails-formula} is false for this $f$ if $K>0$. All its conditions hold, except that $f_j(z,\cdot)$ is continuous at $\pm z$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Take the function in the proof of Theorem~\ref{thm:pp:teacher-endpoint-needed} for this $K$, but with $L=K/\alpha$ instead of $L=0$. The integrability and the bound for $P(s)$ hold for every $L\ge0$, and $f_j(z,\pm z)=-K/\alpha$.
+
+Write $\epsilon=\delta_{j+1}$, and let $N_j$ be the smallest integer with $N_j\ge\epsilon^{-9}$, so $N_j\le2\epsilon^{-9}$. Let $\sigma$ differ from the teacher in one spin. Its overlap is $s=1-2/N_j$, so $1-s^2\le4/N_j\le4\epsilon^9$. The energy of $\sigma$ for one pattern is zero unless one of three events occurs:
+\begin{itemize}
+\item The type is larger than $j$. This has a probability of at most $\sum_{i>j}\delta_i^{10}\le2\epsilon^{10}$.
+\item The type is $i\le j$ and $d\ge r_i$. Since $r_i\ge r_j=\frac12e^{-C}\epsilon^4$, Lemma~\ref{lem:pp:correlated-absolute-values}(3) with $t=e^{-C}/(8\sqrt\epsilon)$ shows that $d\ge r_i$ has a probability of at most $4e^{-c/\epsilon}$, where $c=e^{-2C}/128$. The lemma applies because $2\sqrt{1-s^2}\,t\le4\epsilon^{9/2}t=r_j$.
+\item We have $d=0$. This has probability zero.
+\end{itemize}
+By Lemma~\ref{lem:pp:teacher-one-configuration}(3) the free energy per spin is less than $-\log2$ with a probability of at most
+\[
+ M(2\epsilon^{10}+4e^{-c/\epsilon})\le\frac M{N_j}\,(4\epsilon+8\epsilon^{-9}e^{-c/\epsilon}) .
+\]
+This tends to $0$ as $j\to\infty$, because $M/N_j\to\alpha$ and $\epsilon\to0$.
+
+For the last claim let $K=1$. The maximum of the three numbers in Theorem~\ref{thm:pp:teacher-upper-tails-formula} is $-1-\log2$. If the free energy per spin converged to it in $L^1$, then by Markov's inequality the probability that it is at least $-\log2$ would tend to $0$.
+\end{proof}
 
 \section{Constant paths for small \texorpdfstring{$\alpha$}{alpha}}\label{sec:pp:small-load}
 
@@ -7229,7 +7424,7 @@ The lower bound of $\mathscr P_C(\alpha)$ is in the proof of Theorem~\ref{thm:pp
 
 \begin{lemma}[Curvature of the recursion]\label{lem:pp:curvature}
   \lean{SpinGlasses.le_deriv_deriv_parisiRecursion,
-        SpinGlasses.deriv_deriv_add_sq_deriv_parisiRecursion_le,
+        SpinGlasses.deriv_deriv_add_sq_deriv_sub_parisiRecursion_le,
         SpinGlasses.concaveOn_parisiRecursion,
         ProbabilityTheory.hasDerivAt_log_integral_exp_comp_add_gaussianReal_of_le,
         SpinGlasses.abs_deriv_deriv_parisiRecursion_log_integral_exp_le_of_concaveOn,
@@ -7263,7 +7458,7 @@ For the density proportional to $e^{f(x+\sqrt v\xi)}$ with respect to the law of
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:low-density-minimizer}}
 Let $q$ be a step path, $c=\int_0^1q$ and $\operatorname{Var}q=\int_0^1(q-c)^2$.
 \begin{enumerate}
-\item Let $g$ be twice differentiable with bounded $g'$ and $g''$, and let $|U''|\le L$ for all functions $U$ of the recursion of $g$ with weights in $[0,1]$. Then $V_g(q)\ge V_g(c)-\frac{L^2}4\operatorname{Var}q$. This holds for any total variance $T\ge\max q$.
+\item Let $g$ be twice differentiable with bounded $g'$ and $g''$, and let $T\ge\max q$ be the total variance. Let $|U''|\le L$ for all functions $U$ of the recursions of $g$ with weights in $[0,1]$ and a total variance of at most $T$. Then $V_g(q)\ge V_g(c)-\frac{L^2}4\operatorname{Var}q$.
 \item If $c<1$, then $S(q)\ge S(c)+\frac14\operatorname{Var}q$. Moreover $S(q)\ge\frac14c^2$.
 \item Let $\zeta_j=m>0$ be a node of $q$. Then $V_f(q)\ge m^{-1}V_f(q(m\,\cdot))$.
 \item Let $L$ bound $|U''|$ for the recursion that starts from $W_{1/2}$, let $V_f(\frac12)\ge-E$ and $c\le\frac14$. Then for $\alpha\ge0$
@@ -7432,7 +7627,7 @@ This section gives three results on the question when a constant path attains th
   \leanok
   \uses{thm:pp:path-and-mean, thm:pp:monotone-formula, thm:pp:even-instability}
 \litsource{No source found for the perceptron}
-Let $f$ be twice differentiable with bounded $f'$ and $f''$, let $|U''|\le L$ for all functions $U$ of the recursion of $f$ with weights in $[0,1]$, and let $\alpha\ge0$ and $\alpha L^2\le1$.
+Let $f$ be twice differentiable with bounded $f'$ and $f''$, let $|U''|\le L$ for all functions $U$ of the recursions of $f$ with weights in $[0,1]$ and a total variance of at most $1$, and let $\alpha\ge0$ and $\alpha L^2\le1$.
 \begin{enumerate}
 \item There is $c\in[0,1]$ with $\mathscr P_f(\alpha)=\mathcal P(c)$.
 \item Every monotone path $q:(0,1)\to[0,1]$ satisfies $\mathcal P(q)\ge\mathscr P_f(\alpha)+\frac14(1-\alpha L^2)\operatorname{Var}q$. So every minimizer is constant up to a null set if $\alpha L^2<1$.
@@ -7444,14 +7639,44 @@ Let $f$ be twice differentiable with bounded $f'$ and $f''$, let $|U''|\le L$ fo
 Let $q$ be a step path with $\max q<1$ and the mean $c$. Theorem~\ref{thm:pp:path-and-mean}(1) and (2) give $\mathcal P(q)\ge\mathcal P(c)+\frac14(1-\alpha L^2)\operatorname{Var}q$. The function $c\mapsto\mathcal P(c)$ is lower semicontinuous on $[0,1]$, so it has a minimizer. This proves (1), because paths with $\max q<1$ are sufficient for the infimum. The inequality in (2) passes to monotone paths by approximation with step paths. For even $f$, no constant path $c>0$ is a minimizer, by Theorem~\ref{thm:pp:even-instability}, and $S(0)=0$.
 \end{proof}
 
+\begin{theorem}[Bounded hidden units]\label{thm:pp:bounded-unit-minimizer}
+  \lean{ProbabilityTheory.deriv_deriv_cgf_mem_Icc_of_ae_mem_Icc,
+        SpinGlasses.deriv_deriv_add_sq_deriv_sub_parisiRecursion_le,
+        SpinGlasses.abs_deriv_deriv_parisiRecursion_le_of_sq_sub,
+        SpinGlasses.curvature_cgf_mul_add,
+        SpinGlasses.exists_const_minimizer_cgf_mul_add,
+        SpinGlasses.IsMonotonePath.ae_eq_const_cgf_mul_add}
+  \leanok
+  \uses{thm:pp:curvature-minimizer, thm:pp:recursion-derivatives}
+\litsource{No source found for this condition; compare Barra, Genovese, Sollich and Tantari 2017, arXiv:1702.05882, equations~(2.3)--(2.5), for the replica prediction}
+Let $X$ be a random variable with values in $[A,B]$, let $\beta,b\in\mathbb R$ and $\alpha\ge0$, and let $f(x)=\log\mathbb E\,e^{(\beta x+b)X}$. Put $L=\beta^2(B-A)^2/4$.
+\begin{enumerate}
+\item Every function $U$ of the recursion of $f$ with weights in $[0,1]$ satisfies $|U''|\le L$.
+\item If $\alpha L^2\le1$, then a constant path attains the infimum for $f$.
+\item If $\alpha L^2<1$, then every monotone path that attains the infimum is constant up to a null set.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $K(t)=\log\mathbb E\,e^{tX}$. Then $K'(t)=m$ is the mean of $X$ under the law with density proportional to $e^{tX}$, and $K''(t)$ is the variance under this law. A variable with values in $[A,B]$ and the mean $m$ has a variance of at most $(B-m)(m-A)=\frac{(B-A)^2}4-\bigl(m-\frac{A+B}2\bigr)^2$. For $f(x)=K(\beta x+b)$ and $a=\beta\frac{A+B}2$ this gives $f''\ge0$ and $f''+(f'-a)^2\le L$.
+
+One step of the recursion with a weight $t\in[0,1]$ preserves both inequalities. Let $\langle\cdot\rangle$ be the tilted mean, so that $V'=\langle U'\rangle$ and $V''=\langle U''\rangle+t\operatorname{Var}(U')\ge0$. With $W=U'-a$ we get
+\[
+ V''+(V'-a)^2=\langle U''\rangle+t\langle W^2\rangle+(1-t)\langle W\rangle^2\le\langle U''+W^2\rangle\le L .
+\]
+So $0\le U''\le L$ for every function of the recursion, and Theorem~\ref{thm:pp:curvature-minimizer} applies.
+\end{proof}
+
+\begin{remark}[Restricted Boltzmann machines]\label{rem:pp:bounded-unit-rbm}
+Consider $N$ visible units $\sigma_i=\pm1$, $M\approx\alpha N$ hidden units $h_a$ that are independent copies of $X$, and the weight $\exp\bigl(\sum_a(\frac\beta{\sqrt N}\sum_ig_{ai}\sigma_i+b)h_a\bigr)$ with independent standard Gaussian numbers $g_{ai}$. The mean over the hidden units is $\prod_a\exp f\bigl(\frac1{\sqrt N}\sum_ig_{ai}\sigma_i\bigr)$ with $f$ as in Theorem~\ref{thm:pp:bounded-unit-minimizer}. This is the Ising perceptron with the activation $f$. The condition $\alpha L^2\le1$ is $\alpha\beta^4\le1$ for the values $\pm1$ with any probabilities, and $\alpha\beta^4\le16$ for the values $0$ and $1$. It is sharp for $\pm1$ with equal probabilities and $b=0$, by Theorem~\ref{thm:pp:log-cosh-minimizer}(2). In general it is not necessary, because it uses the length of the interval and not the typical size of $X$. Theorem~\ref{thm:pp:symmetric-unit-minimizer} has the exact condition for a class of symmetric units.
+\end{remark}
+
 \begin{theorem}[The sharp condition for $\log\cosh(\beta x)$]\label{thm:pp:log-cosh-minimizer}
-  \lean{SpinGlasses.deriv_log_cosh_mul_add,
-        SpinGlasses.curvature_log_cosh_mul_add,
-        SpinGlasses.exists_const_minimizer_log_cosh_add,
+  \lean{SpinGlasses.exists_const_minimizer_log_cosh_add,
         SpinGlasses.perceptronParisiValue_log_cosh,
         SpinGlasses.exists_const_minimizer_log_cosh_iff}
   \leanok
-  \uses{thm:pp:curvature-minimizer, thm:pp:even-instability, thm:pp:recursion-derivatives}
+  \uses{thm:pp:bounded-unit-minimizer, thm:pp:curvature-minimizer, thm:pp:even-instability}
 \litsource{No source found for the perceptron}
 Let $\alpha\ge0$ and $\beta,b\in\mathbb R$.
 \begin{enumerate}
@@ -7461,8 +7686,180 @@ Let $\alpha\ge0$ and $\beta,b\in\mathbb R$.
 \end{theorem}
 \begin{proof}
   \leanok
-We have $f''\ge0$ and $f''+(f')^2=\beta^2$. One step of the recursion with a weight $t\in[0,1]$ preserves $U''\ge0$ and $U''+(U')^2\le\beta^2$, because $U''+t(U')^2$ is the tilted mean of the same expression one level later. So $0\le U''\le\beta^2$ and Theorem~\ref{thm:pp:curvature-minimizer} applies with $L=\beta^2$. For $b=0$ the value is $\alpha\log\mathbb E\cosh(\beta G)=\alpha\beta^2/2$. If $\alpha\beta^4>1$, then the constant path $0$ is not a minimizer and no other constant path is one, by Theorem~\ref{thm:pp:even-instability}.
+We have $\log\cosh(\beta x+b)=\log\mathbb E\,e^{(\beta x+b)X}$ for a random sign $X$, which has values in $[-1,1]$. So (1) is Theorem~\ref{thm:pp:bounded-unit-minimizer} with $A=-1$ and $B=1$, and the bound of the second derivatives in Theorem~\ref{thm:pp:curvature-minimizer} is $L=\beta^2$. For $b=0$ the value is $\alpha\log\mathbb E\cosh(\beta G)=\alpha\beta^2/2$. If $\alpha\beta^4>1$, then the constant path $0$ is not a minimizer and no other constant path is one, by Theorem~\ref{thm:pp:even-instability}.
 \end{proof}
+
+\begin{lemma}[A symmetric tilt of a Gaussian law]\label{lem:pp:even-gaussian-tilt}
+  \lean{Real.cosh_mul_cosh_le_cosh_mul_cosh,
+        MeasureTheory.antitoneOn_integral_tilted_add_mul,
+        MeasureTheory.integral_tilted_add_mul_le,
+        Function.Even.add_add_le_of_antitoneOn_deriv_deriv,
+        ProbabilityTheory.antitoneOn_variance_tilted_add_mul_gaussianReal}
+  \leanok
+\litsource{Ellis, Monroe and Newman, Communications in Mathematical Physics 46 (1976), for the inequality of Griffiths, Hurst and Sherman; no source found for this proof}
+Let $u$ be an even function with a bounded derivative, and let $u''$ exist and decrease on $[0,\infty)$. For $x\in\mathbb R$ let $\nu_x$ be the law on $\mathbb R$ with density proportional to $e^{u(z)+xz}$ with respect to the standard Gaussian law. Then the variance of $\nu_x$ decreases in $x\ge0$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $z,z'$ be independent with the law $\nu_x$, and put $p=(z+z')/\sqrt2$ and $q=(z-z')/\sqrt2$. The rotation preserves the Gaussian law, so $(p,q)$ has a density proportional to $\exp\bigl(u(\tfrac{p-q}{\sqrt2})+u(\tfrac{p+q}{\sqrt2})+\sqrt2\,xp\bigr)$, and the variance of $\nu_x$ is $\mathbb Eq^2$. The field $x$ acts only on $p$. The sum $w(p,q)$ of the two values of $u$ depends only on $|p|$ and $|q|$. Since $u''$ decreases on $[0,\infty)$, for $|p_1|\le|p_2|$ the difference $w(p_2,q)-w(p_1,q)$ decreases in $|q|$. By Chebyshev's association inequality the mean of $q^2$ for given $p$ is a decreasing function $m(|p|)$. The law of $p$ is a symmetric law tilted by $e^{\sqrt2xp}$. The law of $|p|$ has the additional factor $\cosh(\sqrt2xp)$, and $\cosh(ya)\cosh(xb)\le\cosh(xa)\cosh(yb)$ for $0\le x\le y$ and $0\le a\le b$. So the association inequality again shows that the mean of $m(|p|)$ decreases in $x\ge0$.
+\end{proof}
+
+\begin{theorem}[Curvature of the recursion for even functions]\label{thm:pp:even-curvature}
+  \lean{ProbabilityTheory.antitoneOn_deriv_deriv_logMeanExp_comp_add_mul_gaussianReal,
+        ProbabilityTheory.deriv_logMeanExp_comp_add_mul_gaussianReal_le,
+        SpinGlasses.antitoneOn_deriv_deriv_parisiRecursion,
+        SpinGlasses.deriv_parisiRecursion_le_weight_one,
+        SpinGlasses.deriv_deriv_parisiRecursion_mem_Icc_of_even,
+        SpinGlasses.abs_deriv_deriv_parisiRecursion_le_of_even}
+  \leanok
+  \uses{lem:pp:even-gaussian-tilt, thm:pp:recursion-derivatives}
+\litsource{No source found for this form; compare Ellis and Newman, Transactions of the American Mathematical Society 237 (1978), for the preservation by one step}
+Let $f$ be even and twice differentiable with bounded $f'$ and $f''$, and let $f''$ decrease on $[0,\infty)$. Let $U$ be a function of the recursion of $f$ with weights in $[0,1]$ and the total variance $v$, and let $F_v(x)=\log\mathbb E\,e^{f(x+\sqrt vG)}$.
+\begin{enumerate}
+\item $U$ is even, and $U''$ decreases on $[0,\infty)$.
+\item $U'\le F_v'$ on $[0,\infty)$. So the weight $1$ at all levels gives the largest derivative.
+\item $0\le U''\le F_v''(0)$ on $\mathbb R$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+One step with the weight $t$ and the standard deviation $s>0$ replaces $U$ by $V(x)=t^{-1}\log\mathbb E\,e^{tU(x+sG)}$. A change of variables gives
+\[
+ V(x)=t^{-1}\Bigl(-\frac{x^2}{2s^2}+\log\mathbb E\,e^{tU(sG)+(x/s)G}\Bigr),\qquad
+ V''(x)=\frac{\sigma^2(x/s)-1}{ts^2},
+\]
+where $\sigma^2(y)$ is the variance of the law with density proportional to $e^{tU(sz)+yz}$ with respect to the Gaussian law. By Lemma~\ref{lem:pp:even-gaussian-tilt} it decreases in $y\ge0$. For $t=0$, $V''(x)=\mathbb E\,U''(sG)e^{(x/s)G}/\mathbb E\,e^{(x/s)G}$, which decreases by the second half of the proof of that lemma. This proves (1) by induction.
+
+A bounded function with a decreasing derivative on $[0,\infty)$ increases there, so $U'$ increases on $[0,\infty)$, and $U'(0)=0$ because $U$ is even. For (2), let $U'\le W'$ on $[0,\infty)$ for two even functions, and let $U'$ increase there. For $x\ge0$ the derivative of the step is the mean of $U'(s|z|)\tanh(x|z|/s)$ for the density proportional to $e^{tU(sz)}\cosh(xz/s)$. The replacement of $tU$ by $W$ with $t\le1$ multiplies the density by a function that increases in $|z|$. By the association inequality the mean increases. Induction gives $U'\le F'$, where $F$ is the recursion with the weight $1$ at all levels, and $F=F_v$ because the Gaussian variables of the levels add up.
+
+For (3), $U''\ge0$ on $[0,\infty)$ since $U'$ increases there, and $U''(x)\le U''(0)$ by (1). Both $U'$ and $F_v'$ are $0$ at $0$, so (2) gives $U''(0)\le F_v''(0)$.
+\end{proof}
+
+\begin{theorem}[The exact condition for symmetric hidden units]\label{thm:pp:symmetric-unit-minimizer}
+  \lean{ProbabilityTheory.integral_exp_cgf_comp_add_mul_gaussianReal,
+        ProbabilityTheory.deriv_deriv_log_integral_exp_cgf_gaussianReal,
+        ProbabilityTheory.monotone_integral_tilted_mul_self,
+        SpinGlasses.abs_deriv_deriv_parisiRecursion_cgf_le,
+        SpinGlasses.exists_const_minimizer_cgf_iff_of_antitoneOn,
+        SpinGlasses.perceptronParisiValue_cgf_of_antitoneOn,
+        SpinGlasses.IsMonotonePath.ae_eq_zero_cgf_of_antitoneOn}
+  \leanok
+  \uses{thm:pp:even-curvature, thm:pp:curvature-minimizer, thm:pp:bounded-unit-minimizer, thm:pp:even-instability}
+\litsource{No proof found; the condition is the replica prediction in Barra, Genovese, Sollich and Tantari 2017, arXiv:1702.05882, equations~(2.3)--(2.5)}
+Let $X$ be a bounded symmetric random variable with the cumulant generating function $K(t)=\log\mathbb E\,e^{tX}$, and let $K''$ decrease on $[0,\infty)$. Let $\alpha\ge0$, $\beta\in\mathbb R$, $f(x)=K(\beta x)$ and
+\[
+ m=\frac{\mathbb E\,X^2e^{\beta^2X^2/2}}{\mathbb E\,e^{\beta^2X^2/2}} .
+\]
+\begin{enumerate}
+\item A constant path attains the infimum for $f$ if and only if $\alpha\beta^4m^2\le1$.
+\item If $\alpha\beta^4m^2\le1$, then $\mathscr P_f(\alpha)=\alpha\log\mathbb E\,e^{\beta^2X^2/2}$.
+\item If $\alpha\beta^4m^2<1$, then the constant path $0$ is the only minimizer up to a null set.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+The mean over $G$ gives $\mathbb E\,e^{f(x+\sqrt vG)}=\mathbb E\,e^{\beta xX+\beta^2vX^2/2}$. So $F_v(x)$ is a constant plus the cumulant generating function, at $\beta x$, of $X$ under the law with density proportional to $e^{\beta^2vX^2/2}$. This law is symmetric, so $F_v''(0)=\beta^2m(v)$, where $m(v)$ is the mean of $X^2$ under this law. The derivative of $m(v)$ is $\beta^2/2$ times a variance, so $m(v)\le m(1)=m$ for $v\le1$. The function $f$ is even and $f''(x)=\beta^2K''(\beta x)$ decreases on $[0,\infty)$. By Theorem~\ref{thm:pp:even-curvature} every function of the recursions with a total variance of at most $1$ satisfies $|U''|\le\beta^2m$. Theorem~\ref{thm:pp:curvature-minimizer} gives (2), (3) and one direction of (1). If $\alpha(\beta^2m)^2>1$, then no constant path is a minimizer, by Theorem~\ref{thm:pp:even-instability}.
+\end{proof}
+
+\begin{theorem}[Hidden units with the values $-1$, $0$, $1$]\label{thm:pp:three-valued-unit}
+  \lean{Real.antitoneOn_deriv_deriv_log_add_mul_cosh_iff,
+        SpinGlasses.exists_const_minimizer_log_add_mul_cosh_iff,
+        SpinGlasses.perceptronParisiValue_log_add_mul_cosh}
+  \leanok
+  \uses{thm:pp:symmetric-unit-minimizer}
+\litsource{No source found for this condition; the class of laws is in Ellis, Monroe and Newman, Communications in Mathematical Physics 46 (1976)}
+Let $p\ge0$, $q>0$ and $f(x)=\log(p+q\cosh(\beta x))$.
+\begin{enumerate}
+\item The second derivative of $\log(p+q\cosh x)$ decreases on $[0,\infty)$ if and only if $p\le2q$.
+\item Let $p\le2q$ and $\alpha\ge0$. A constant path attains the infimum for $f$ if and only if
+\[
+ \alpha\beta^4\Bigl(\frac{q\,e^{\beta^2/2}}{p+q\,e^{\beta^2/2}}\Bigr)^2\le1 ,
+\]
+and then $\mathscr P_f(\alpha)=\alpha\log\bigl(p+q\,e^{\beta^2/2}\bigr)$.
+\end{enumerate}
+For $p+q=1$ this is a hidden unit with the values $-1$, $0$, $1$ and the probabilities $\frac q2$, $p$, $\frac q2$, and the hypothesis is $p\le\frac23$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The second derivative is $q\,g(\cosh x)$ with $g(c)=(pc+q)/(p+qc)^2$. For $1\le a\le b$,
+\[
+ (pa+q)(p+qb)^2-(pb+q)(p+qa)^2=(b-a)\bigl((2q-p)(p+q)^2+q^2(p(ab-1)+q(a+b-2))\bigr).
+\]
+This is nonnegative if $p\le2q$. If $p>2q$, then it is negative for $a=1$ and $b>1$ close to $1$. Statement (2) is Theorem~\ref{thm:pp:symmetric-unit-minimizer} for the measure with the masses $\frac q2$, $p$, $\frac q2$; its proof uses only that the measure is finite and not zero.
+\end{proof}
+
+\begin{lemma}[Laws with a decreasing variance]\label{lem:pp:variance-antitone-laws}
+  \lean{ProbabilityTheory.iIndepFun.antitoneOn_deriv_deriv_cgf_sum,
+        ProbabilityTheory.antitoneOn_deriv_deriv_cgf_const_mul,
+        Real.three_mul_sinh_le,
+        Real.antitoneOn_pow_three_mul_cosh_div_sinh_pow_three,
+        Real.pow_three_mul_cosh_le_sinh_pow_three,
+        Real.antitoneOn_inv_sinh_sq_sub,
+        Real.sinh_mul_sum_exp_equally_spaced,
+        AntitoneOn.Ici_of_Ioi,
+        ProbabilityTheory.cgf_id_volume_restrict_Icc,
+        ProbabilityTheory.deriv_deriv_cgf_id_volume_restrict_Icc,
+        ProbabilityTheory.antitoneOn_deriv_deriv_cgf_id_volume_restrict_Icc,
+        ProbabilityTheory.cgf_count_equally_spaced,
+        ProbabilityTheory.deriv_deriv_cgf_count_equally_spaced,
+        ProbabilityTheory.antitoneOn_deriv_deriv_cgf_count_equally_spaced}
+  \leanok
+\litsource{Ellis, Monroe and Newman, Communications in Mathematical Physics 46 (1976), for the class of laws; no source found for this proof}
+For a random variable $X$ with finite exponential moments let $K_X(x)=\log\mathbb E\,e^{xX}$.
+\begin{enumerate}
+\item If $X_1,\dots,X_n$ are independent and every $K_{X_i}''$ decreases on $[0,\infty)$, then so does the second derivative for $X_1+\dots+X_n$. The same holds for $cX$ with $c\ge0$.
+\item $3\sinh x\le x(\cosh x+2)$ for $x\ge0$ (Cusa--Huygens). The function $g(x)=x^3\cosh x/\sinh^3x$ decreases on $(0,\infty)$, and $x^3\cosh x\le\sinh^3x$ for $x\ge0$ (Lazarevi\'c).
+\item If $X$ is uniform on $[-1,1]$, then $K_X''(x)=x^{-2}-(\sinh x)^{-2}$ for $x>0$, and $K_X''$ decreases on $[0,\infty)$.
+\item If $X$ is uniform on the $n$ points $2k+1-n$, $0\le k<n$, then $K_X''(x)=(\sinh x)^{-2}-n^2(\sinh nx)^{-2}$ for $x>0$, and $K_X''$ decreases on $[0,\infty)$.
+\end{enumerate}
+In particular the property holds for all weighted sums of independent random signs.
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) $K_{X_1+\dots+X_n}=\sum_iK_{X_i}$ and $K_{cX}''(x)=c^2K_X''(cx)$. (2) The function $x(\cosh x+2)-3\sinh x$ and its first two derivatives are $0$ at $0$, and its third derivative is $x\sinh x\ge0$. This is the first inequality. At $2x$ it says $3\sinh x\cosh x\le x(3\cosh^2x-\sinh^2x)$, and
+\[
+ g'(x)=\frac{x^2}{\sinh^4x}\bigl(3\sinh x\cosh x-x(3\cosh^2x-\sinh^2x)\bigr)\le0 .
+\]
+Since $g(x)\to1$ for $x\to0$, we have $g\le1$. (3) $K_X(x)=\log(\sinh(x)/x)$ gives the formula. The derivative of $x^{-2}-(\sinh x)^{-2}$ is $2\bigl(\cosh(x)/\sinh^3(x)-x^{-3}\bigr)$, which is at most $0$ by (2). Since $K_X''$ is continuous at $0$, it decreases on $[0,\infty)$. (4) The sum of $e^{x(2k+1-n)}$ over $k<n$ is $\sinh(nx)/\sinh x$. The derivative of $K_X''$ is $2x^{-3}(g(nx)-g(x))\le0$ by (2).
+\end{proof}
+
+\begin{theorem}[Hidden units that are uniform on an interval]\label{thm:pp:uniform-unit}
+  \lean{SpinGlasses.exists_const_minimizer_cgf_volume_restrict_Icc_iff,
+        SpinGlasses.perceptronParisiValue_cgf_volume_restrict_Icc}
+  \leanok
+  \uses{thm:pp:symmetric-unit-minimizer, lem:pp:variance-antitone-laws}
+\litsource{No source found for this condition; the class of laws is in Ellis, Monroe and Newman, Communications in Mathematical Physics 46 (1976)}
+Let $\alpha\ge0$, let $f(x)=\log\int_{-1}^1e^{\beta xy}\,dy$, which is $\log(2\sinh(\beta x)/(\beta x))$ for $\beta x\ne0$, and put
+\[
+ m=\frac{\int_{-1}^1y^2e^{\beta^2y^2/2}\,dy}{\int_{-1}^1e^{\beta^2y^2/2}\,dy} .
+\]
+A constant path attains the infimum for $f$ if and only if $\alpha\beta^4m^2\le1$, and then $\mathscr P_f(\alpha)=\alpha\log\int_{-1}^1e^{\beta^2y^2/2}\,dy$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By Lemma~\ref{lem:pp:variance-antitone-laws}(3), Theorem~\ref{thm:pp:symmetric-unit-minimizer} applies to Lebesgue measure on $[-1,1]$. The total mass $2$ only adds the constant $\log2$ to $f$.
+\end{proof}
+
+\begin{theorem}[Hidden units with equally spaced values]\label{thm:pp:equally-spaced-unit}
+  \lean{SpinGlasses.exists_const_minimizer_cgf_count_equally_spaced_iff,
+        SpinGlasses.perceptronParisiValue_cgf_count_equally_spaced}
+  \leanok
+  \uses{thm:pp:symmetric-unit-minimizer, lem:pp:variance-antitone-laws}
+\litsource{No source found for this condition; the class of laws is in Ellis, Monroe and Newman, Communications in Mathematical Physics 46 (1976)}
+Let $\alpha\ge0$ and $n\ge1$, let $E_n=\{2k+1-n:0\le k<n\}$ and $f(x)=\log\sum_{y\in E_n}e^{\beta xy}$, which is $\log(\sinh(n\beta x)/\sinh(\beta x))$ for $\beta x\ne0$, and put
+\[
+ m=\frac{\sum_{y\in E_n}y^2e^{\beta^2y^2/2}}{\sum_{y\in E_n}e^{\beta^2y^2/2}} .
+\]
+A constant path attains the infimum for $f$ if and only if $\alpha\beta^4m^2\le1$, and then $\mathscr P_f(\alpha)=\alpha\log\sum_{y\in E_n}e^{\beta^2y^2/2}$. For $n=2$ we have $m=1$, as in Theorem~\ref{thm:pp:log-cosh-minimizer}.
+\end{theorem}
+\begin{proof}
+  \leanok
+By Lemma~\ref{lem:pp:variance-antitone-laws}(4), Theorem~\ref{thm:pp:symmetric-unit-minimizer} applies to the counting measure on $E_n$, which is symmetric. Its total mass $n$ only adds the constant $\log n$ to $f$.
+\end{proof}
+
+\begin{remark}[The hypothesis on $K''$]\label{rem:pp:symmetric-unit-class}
+The hypothesis cannot be dropped. The activation of Theorem~\ref{thm:pp:almeida-thouless-counterexample} is of the form $\log(p+q\cosh(\beta x))$ with $q$ small, and there no constant path is a minimizer although $\alpha\beta^4m^2$ is small. A numerical test indicates that the hypothesis is not necessary for every $\beta$; this is not proved. For random signs $X=\pm1$ we have $m=1$, and the condition is $\alpha\beta^4\le1$, as in Theorem~\ref{thm:pp:log-cosh-minimizer}.
+\end{remark}
 
 \begin{theorem}[The overlap for even activations]\label{thm:pp:even-overlap-curvature}
   \lean{SpinGlasses.exists_sizes_forall_tendsto_integral_sq_overlap_of_even_of_curvature}

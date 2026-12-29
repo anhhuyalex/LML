@@ -5,11 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightFreeEnergyLimit
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightFreeEnergyLimit
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.HazardLipschitz
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraintCapacity
 import Mathlib.Analysis.Complex.ExponentialBounds
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightVariationalValue
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CapacityUpperBound
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreeEnergyLimit
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraint
+import Mathlib.Algebra.Order.Floor.Semifield
 
 /-!
 # The number of solutions of the Ising perceptron and its threshold

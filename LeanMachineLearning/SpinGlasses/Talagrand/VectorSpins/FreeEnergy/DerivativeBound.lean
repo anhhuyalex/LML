@@ -5,10 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.ReplicaAverage
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.ReplicaAverage
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Overlap
-public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.Disorder
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.Disorder
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Existence
+public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FreeEnergy.Basic
+import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductBound
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Geometry
 
 /-!
 # `∂p_N/∂β` is close to `(β/2) ∑ (ρ² - q²)` (proof of Theorem 1.12.3)

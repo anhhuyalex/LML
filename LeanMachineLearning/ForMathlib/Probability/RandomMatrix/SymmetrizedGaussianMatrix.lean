@@ -5,11 +5,19 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SemicircleConvergence
+import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SemicircleConvergence
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
+public import Mathlib.Analysis.Matrix.Spectrum
+public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.Probability.Distributions.Semicircle.LocationScale
+public import TauCeti.Probability.Process.EmpiricalMeasure
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
+import Mathlib.Combinatorics.Matroid.Init
+import Mathlib.Probability.Kernel.MeasurableIntegral
 
 /-!
 # The semicircle law for a symmetrized Gaussian matrix

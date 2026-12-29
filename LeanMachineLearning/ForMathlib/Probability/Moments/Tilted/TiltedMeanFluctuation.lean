@@ -5,10 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.BoundedMoments
-public import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDerivative.DerivativeFluctuationCGF
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.BoundedMoments
+import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDerivative.DerivativeFluctuationCGF
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Moments.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanLeTail
 
 /-!
 # Fluctuations of the mean of a bounded observable under a random measure

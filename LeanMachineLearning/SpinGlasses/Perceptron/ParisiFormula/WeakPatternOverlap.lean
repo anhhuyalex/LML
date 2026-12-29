@@ -5,13 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyDerivative
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraint
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFormula
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternRecursion
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyDerivative
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraint
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFormula
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternRecursion
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFreeEnergy
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+import LeanMachineLearning.SpinGlasses.Basic
 
 /-!
 # The overlap of two replicas and the derivative of the free energy in weak patterns

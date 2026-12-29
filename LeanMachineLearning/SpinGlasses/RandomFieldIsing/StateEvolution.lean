@@ -6,10 +6,11 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
-public import LeanMachineLearning.ForMathlib.Probability.StrongLawMixture
-public import LeanMachineLearning.ForMathlib.Topology.Order.MonotoneIterate
-public import LeanMachineLearning.ForMathlib.Topology.Order.MonotoneTendstoOfRat
+import LeanMachineLearning.ForMathlib.Probability.StrongLawMixture
+import LeanMachineLearning.ForMathlib.Topology.Order.MonotoneIterate
+import LeanMachineLearning.ForMathlib.Topology.Order.MonotoneTendstoOfRat
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+public import Mathlib.Probability.ProductMeasure
 
 /-!
 # State evolution of the mean-field dynamics of the random field Ising model

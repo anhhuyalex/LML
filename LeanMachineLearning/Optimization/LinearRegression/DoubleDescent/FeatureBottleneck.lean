@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.Basic
-public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.RandomFeatures
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.Basic
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.RandomFeatures
+public import LeanMachineLearning.Optimization.LinearRegression.HMRT
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LeftRightInverse
 
 /-!
 # The feature-bottleneck regime

@@ -5,13 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpProductApproximation
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DensityPerturbation
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpProductApproximation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DensityPerturbation
 public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 public import TauCeti.Algebra.BigOperators.Finset.NormalizeWeights
+public import Mathlib.Analysis.Complex.Exponential
 
 /-!
 # Derivative and stability of normalized weights

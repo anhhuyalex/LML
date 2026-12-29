@@ -6,14 +6,18 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiUnique
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedZeroTemperature
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaAverageContinuity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiUnique
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedZeroTemperature
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaAverageContinuity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
-public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PolyGrowth
+import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PolyGrowth
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedPi
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
+import Statlib.ForMathlib.MeasureTheory.Constructions.Pi
 
 /-!
 # Replica averages under a confined energy

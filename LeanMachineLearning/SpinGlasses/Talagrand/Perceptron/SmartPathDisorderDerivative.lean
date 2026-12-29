@@ -5,14 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathGibbsDerivative
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ExpectedTilted
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathGibbsDerivative
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ExpectedTilted
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Order.Interval.UnitIoo
 import Statlib.ForMathlib.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathModel
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathBounds
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDifferentiation
 
 /-!
 # The quenched-disorder derivative of the perceptron smart path

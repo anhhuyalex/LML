@@ -5,7 +5,7 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.Covariance
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.Covariance
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 
 /-!

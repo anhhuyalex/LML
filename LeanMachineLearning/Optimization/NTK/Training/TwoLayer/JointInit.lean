@@ -5,7 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.Concentration
+import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.Concentration
+public import LeanMachineLearning.Optimization.NTK.Initialization.FullNTK
+public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.Packing
+public import TauCeti.Analysis.Matrix.MeasurableSpace
+import LeanMachineLearning.ForMathlib.Probability.SlutskyTightness
+import LeanMachineLearning.Optimization.NTK.Shallow.Kernel
+import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.NeuronSum
 
 /-!
 # Two-layer network: joint law of the initial residual and the empirical NTK

@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.ProcessLaw
+import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.ProcessLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PointCloudSignedIntegral
-public import LeanMachineLearning.ForMathlib.Probability.UniformOnDirac
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PointCloudSignedIntegral
+import LeanMachineLearning.ForMathlib.Probability.UniformOnDirac
+public import Mathlib.Probability.IdentDistrib
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Thinning
 
 /-!
 # The diluted model with a single Poisson number of uniform clauses (Exercise 6.2.3)

@@ -5,14 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralAverage
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiricalLLN
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMomentCompact
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralAverage
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiricalLLN
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMomentCompact
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmbedding
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpirical
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
 import LeanMachineLearning.ForMathlib.Order.Filter.DiagonalChoice
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
+public import TauCeti.Probability.Process.EmpiricalMeasure
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
 
 /-!
 # Deterministic empirical approximations in the quadratic transport cost

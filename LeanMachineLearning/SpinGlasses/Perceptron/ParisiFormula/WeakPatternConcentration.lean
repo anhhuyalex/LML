@@ -5,10 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianTrigonometric
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternLimit
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianTrigonometric
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternLimit
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternOverlap
+import LeanMachineLearning.ForMathlib.Order.Filter.DiagonalChoice
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardPair
+import LeanMachineLearning.ForMathlib.Probability.ReplicaArrayLimit
+import LeanMachineLearning.SpinGlasses.Basic
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
 # Concentration of the overlap for activation functions of linear growth

@@ -5,8 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
-public import LeanMachineLearning.Optimization.NTK.Initialization.ConditionalConcentration
+import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
+import LeanMachineLearning.Optimization.NTK.Initialization.ConditionalConcentration
+public import LeanMachineLearning.Optimization.NTK.Initialization.CovariancePropagation
+public import LeanMachineLearning.Optimization.NTK.Initialization.DeepRecursion
+public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.CharFunMapProd
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.Optimization.NTK.Foundations.InfinitePiPrefix
+import LeanMachineLearning.Optimization.NTK.Initialization.MultilayerNNGP
+import LeanMachineLearning.Optimization.NTK.Initialization.NNGPLimit
+import Mathlib.MeasureTheory.Measure.LevyConvergence
 
 /-!
 # Theorem 2.13 (deep NNGP recursion): main theorems

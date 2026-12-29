@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.RpowTsum
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
+import LeanMachineLearning.ForMathlib.Analysis.RpowTsum
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
 public import Mathlib.Probability.Moments.SubGaussian
 
 /-!

@@ -5,17 +5,20 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSumSplit
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiUnique
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSumSplit
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiUnique
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
-public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.FreeEnergySplitting
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableIntegral
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.FreeEnergySplitting
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableIntegral
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiSum
 
 /-!
 # Splitting off independent terms of a random Gibbs energy

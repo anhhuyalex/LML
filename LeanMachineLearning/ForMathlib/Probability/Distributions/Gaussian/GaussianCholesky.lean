@@ -6,12 +6,16 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.CholeskyInfinite
-public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
-public import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 public import Mathlib.MeasureTheory.Constructions.Projective
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # Gaussian sequences with a prescribed (infinite) covariance

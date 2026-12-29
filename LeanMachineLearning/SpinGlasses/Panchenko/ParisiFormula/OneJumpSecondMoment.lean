@@ -5,7 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionDerivativeIncrement
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionDerivativeIncrement
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionFirstVariation
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 
 /-!
 # The second moments of the derivative for weights with one jump
@@ -198,9 +200,10 @@ private theorem oneJumpSecondMoment_succ_sub_mem_Icc (hf : Differentiable ℝ f)
       Icc 0 (L ^ 2 * (τ (P + 1) - τ P)) := by
   have h1 := parisiDerivSecondMoment_le_succ hf hD hP (fun p => if p < j then 0 else 1)
     (fun p => √(τ (p + 1) - τ p)) 0
-  have h2 := parisiDerivSecondMoment_succ_sub_le hf hD hf' hD₂ hL hP
+  have h2 := parisiDerivSecondMoment_succ_sub_le hf hD hf' hD₂
+    (fun r ζ δ hζ _ => hL r ζ δ hζ) hP
     (ζ := fun p => if p < j then 0 else 1)
-    (fun p _ => by split_ifs <;> simp) (fun p => √(τ (p + 1) - τ p)) 0
+    (δ := fun p => √(τ (p + 1) - τ p)) (fun p _ => by split_ifs <;> simp) le_rfl 0
   rw [parisiDerivSecondMoment_eq_oneJumpSecondMoment hf hD hτ h0 hj hP.le h,
     parisiDerivSecondMoment_eq_oneJumpSecondMoment hf hD hτ h0 hj hP h'] at h1 h2
   rw [Real.sq_sqrt (sub_nonneg.2 (hτ P hP)), mul_comm] at h2

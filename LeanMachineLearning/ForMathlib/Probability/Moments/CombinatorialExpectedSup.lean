@@ -6,12 +6,14 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Combinatorics.FatShattering
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubgaussianVectorWidth
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubgaussianVectorWidth
 import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringCovering
 import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyIntegralCoveringExponent
 import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EntropyNumbers
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+public import LeanMachineLearning.ForMathlib.Probability.Moments.ExpectedSup
+public import TauCeti.Probability.Moments.SubGaussian.Vector
 
 /-!
 # The combinatorial dimension and the expected supremum of a random sum

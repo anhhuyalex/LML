@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingExplicitSeries
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingExplicitSeries
 public import Mathlib.Analysis.MeanInequalitiesPow
 import LeanMachineLearning.ForMathlib.Combinatorics.LatticeIsoperimetry
 import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.DifferentialTranscendence
@@ -14,6 +14,12 @@ import LeanMachineLearning.ForMathlib.RingTheory.AlgebraicIndependent.ChangeOfCo
 import LeanMachineLearning.ForMathlib.RingTheory.AlgebraicIndependent.Triangular
 import Mathlib.RingTheory.Algebraic.Basic
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+public import Mathlib.RingTheory.Algebraic.Defs
+public import Mathlib.RingTheory.AlgebraicIndependent.Defs
+public import Mathlib.RingTheory.PowerSeries.Derivative
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.CayleyCluster
+import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.FilteredLogDeriv
+import Mathlib.Combinatorics.Matroid.Init
 
 /-!
 # Isoperimetry and the orders of the cluster coefficients

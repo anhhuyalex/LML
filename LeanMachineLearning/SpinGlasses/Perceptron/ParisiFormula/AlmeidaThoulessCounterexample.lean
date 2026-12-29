@@ -6,13 +6,19 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathTransition
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EvenActivationInstability
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FrozenPathBound
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathTransition
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EvenActivationInstability
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FrozenPathBound
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogAddMulCosh
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianCoshRpow
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingOscillation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
 
 /-!
 # The Almeida–Thouless condition at the best constant path does not imply replica symmetry
@@ -55,56 +61,6 @@ variable {a p β : ℝ}
 /-- The activation of the counterexample. -/
 local notation "g[" a ", " p ", " β "]" => fun x : ℝ => Real.log (a + p * Real.cosh (β * x))
 
-private theorem add_mul_cosh_pos (ha : 0 ≤ a) (hp : 0 < p) (x : ℝ) :
-    0 < a + p * Real.cosh (β * x) := by
-  have := Real.cosh_pos (β * x)
-  positivity
-
-/-- The first two derivatives of `log (a + p cosh (β x))`. -/
-private theorem deriv_log_add_mul_cosh (ha : 0 ≤ a) (hp : 0 < p) :
-    (deriv g[a, p, β]) =
-        (fun x => p * β * Real.sinh (β * x) / (a + p * Real.cosh (β * x))) ∧
-      deriv (deriv g[a, p, β]) = fun x =>
-        p * β ^ 2 * (a * Real.cosh (β * x) + p) / (a + p * Real.cosh (β * x)) ^ 2 := by
-  have hl (x : ℝ) : HasDerivAt (fun x => β * x) β x := by simpa using (hasDerivAt_id x).const_mul β
-  have h1 (x : ℝ) : HasDerivAt (fun x => a + p * Real.cosh (β * x))
-      (p * (Real.sinh (β * x) * β)) x := ((hl x).cosh.const_mul p).const_add a
-  have h2 : (deriv g[a, p, β]) =
-      fun x => p * β * Real.sinh (β * x) / (a + p * Real.cosh (β * x)) := funext fun x => by
-    rw [((h1 x).log (add_mul_cosh_pos ha hp x).ne').deriv]
-    ring_nf
-  refine ⟨h2, ?_⟩
-  rw [h2]
-  funext x
-  have h3 := ((hl x).sinh.const_mul (p * β)).fun_div (h1 x) (add_mul_cosh_pos ha hp x).ne'
-  rw [h3.deriv]
-  congr 1
-  linear_combination p ^ 2 * β ^ 2 * Real.cosh_sq_sub_sinh_sq (β * x)
-
-/-- The activation is smooth, convex and even, and its derivative is bounded by `|β|`. -/
-private theorem properties_log_add_mul_cosh (ha : 0 ≤ a) (hp : 0 < p) :
-    ContDiff ℝ ∞ g[a, p, β] ∧ ConvexOn ℝ univ g[a, p, β] ∧ ∀ x, |deriv g[a, p, β] x| ≤ |β| := by
-  have hpos := add_mul_cosh_pos (β := β) ha hp
-  obtain ⟨h1, h2⟩ := deriv_log_add_mul_cosh (β := β) ha hp
-  have hs : ContDiff ℝ ∞ g[a, p, β] := ContDiff.log
-    (contDiff_const.add (contDiff_const.mul (Real.contDiff_cosh.comp (by fun_prop))))
-      fun x => (hpos x).ne'
-  refine ⟨hs, ?_, fun x => ?_⟩
-  · refine convexOn_univ_of_deriv2_nonneg (hs.differentiable (by simp)) ?_ fun x => ?_
-    · exact (contDiff_infty_iff_deriv.1 hs).2.differentiable (by simp)
-    · simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id, h2]
-      have := Real.cosh_pos (β * x)
-      positivity
-  · rw [h1]
-    simp only
-    rw [abs_div, abs_of_pos (hpos x), div_le_iff₀ (hpos x)]
-    simp only [abs_mul, abs_of_pos hp]
-    rw [mul_comm p, mul_assoc]
-    refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg β)
-    have h3 : |Real.sinh (β * x)| ≤ Real.cosh (β * x) := abs_le.2
-      ⟨by linarith [Real.cosh_add_sinh (β * x), Real.exp_pos (β * x)], (Real.sinh_lt_cosh _).le⟩
-    linarith [mul_le_mul_of_nonneg_left h3 hp.le]
-
 /-- The smoothing of the activation with the total variance `1`. -/
 private theorem log_integral_exp_log_add_mul_cosh (ha : 0 ≤ a) (hp : 0 < p) (x : ℝ) :
     Real.log (∫ y, Real.exp (Real.log (a + p * Real.cosh (β * (x + y)))) ∂gaussianReal 0 1) =
@@ -117,7 +73,7 @@ private theorem log_integral_exp_log_add_mul_cosh (ha : 0 ≤ a) (hp : 0 < p) (x
       Real.cosh (β * x) * Real.exp (β ^ 2 / 2) := by
     rw [mul_comm, ← integral_cosh_mul_add_gaussianReal]
     exact integral_congr_ae (ae_of_all _ fun y => by ring_nf)
-  simp only [Real.exp_log (add_mul_cosh_pos ha hp _)]
+  simp only [Real.exp_log (Real.add_mul_cosh_pos ha hp _)]
   rw [integral_add (integrable_const _) (hi.const_mul _), integral_const_mul, h1]
   simp only [integral_const, probReal_univ, one_smul]
   ring_nf
@@ -146,7 +102,7 @@ private theorem integral_exp_half_mul_log_le {ρ : ℝ} (hρ : ρ ∈ Ioo (0 : �
   simp only [add_zero, ← Real.sqrt_eq_rpow] at hi h1
   have h2 (y : ℝ) : Real.exp (1 / 2 * Real.log (1 - ρ + p * Real.cosh (β * y))) ≤
       √(1 - ρ) + √p * √(Real.cosh (β * y)) := by
-    rw [mul_comm, ← Real.rpow_def_of_pos (add_mul_cosh_pos ha hp y), ← Real.sqrt_eq_rpow,
+    rw [mul_comm, ← Real.rpow_def_of_pos (Real.add_mul_cosh_pos ha hp (β * y)), ← Real.sqrt_eq_rpow,
       ← Real.sqrt_mul hp.le]
     exact Real.sqrt_add_le_add_sqrt _ _
   have h3 : √(1 - ρ) ≤ 1 - ρ / 2 := Real.sqrt_le_iff.2 ⟨by linarith [hρ.2], by
@@ -180,10 +136,11 @@ private theorem values_log_add_mul_cosh {ρ : ℝ} (hρ : ρ ∈ Ioo (0 : ℝ) 1
   rw [h'] at hF
   refine ⟨?_, ?_, ?_⟩
   · simp only [hF]
-    rw [(deriv_log_add_mul_cosh ha hρ0).2]
+    rw [funext fun x => Real.deriv_deriv_log_add_mul_cosh_mul ha hρ0 β x]
     simp
   · simpa using hF 0
-  obtain ⟨hs, -, hD⟩ := properties_log_add_mul_cosh (β := β) ha hp
+  have hs := Real.contDiff_log_add_mul_cosh_mul ha hp β (n := ∞)
+  have hD := Real.abs_deriv_log_add_mul_cosh_mul_le ha hp β
   have hO := ((hs.differentiable (by simp)).lipschitzWith_of_abs_deriv_le hD).isBigO_one_add_abs
   have h1 := perceptronParisiValue_le_div_mul_log_integral_exp_mul (m := 1 / 2) (α := 2 / ρ)
     hs.continuous.measurable hO (by positivity) ⟨by norm_num, by norm_num⟩
@@ -269,7 +226,9 @@ theorem exists_convex_almeidaThouless_le_and_lt_const {ε : ℝ} (hε : 0 < ε) 
   obtain ⟨ρ, β, p, hρ, hp0, e1, e2, hε'⟩ := exists_parameters (lt_min hε one_half_pos)
   have hρ0 := hρ.1
   obtain ⟨h1, h2, h3⟩ := values_log_add_mul_cosh hρ hp0 e1 e2
-  obtain ⟨h4, h5, h6⟩ := properties_log_add_mul_cosh (β := β) (sub_nonneg.2 hρ.2.le) hp0
+  have h4 := Real.contDiff_log_add_mul_cosh_mul (sub_nonneg.2 hρ.2.le) hp0 β (n := ∞)
+  have h5 := Real.convexOn_log_add_mul_cosh_mul (sub_nonneg.2 hρ.2.le) hp0 β
+  have h6 := Real.abs_deriv_log_add_mul_cosh_mul_le (sub_nonneg.2 hρ.2.le) hp0 β
   have heven (x : ℝ) : Real.log (1 - ρ + p * Real.cosh (β * -x)) =
       Real.log (1 - ρ + p * Real.cosh (β * x)) := by rw [mul_neg, Real.cosh_neg]
   have h7 : 2 / ρ * (ρ * β ^ 2) ^ 2 ≤ min ε (1 / 2) := by

@@ -5,7 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPoissonClauses
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPoissonClauses
+public import Mathlib.Probability.Distributions.Poisson.Basic
+public import Mathlib.Probability.ProductMeasure
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostContraction
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiProdAe
 
 /-!
 # Continuity of Poisson clause operators with local bounds

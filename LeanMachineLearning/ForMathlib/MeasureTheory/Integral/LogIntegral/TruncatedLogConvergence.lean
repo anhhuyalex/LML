@@ -5,7 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # From a truncated logarithm in the mean to a random variable in probability

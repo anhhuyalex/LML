@@ -8,11 +8,14 @@ module
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianOrthogonal
 
-public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.UnitVectorOrthogonal
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.UnitVectorOrthogonal
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintRandomOverlaps
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintRandomOverlaps
 public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 public import Mathlib.MeasureTheory.Measure.WithDensity
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalInfimum
+public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 
 /-!
 # Interpolators for a Gaussian mixture and for a logistic model

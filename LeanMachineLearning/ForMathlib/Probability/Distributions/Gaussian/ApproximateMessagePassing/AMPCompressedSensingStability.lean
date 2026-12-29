@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPCompressedSensing
-public import LeanMachineLearning.ForMathlib.Analysis.Normed.PiLpLipschitz
-public import LeanMachineLearning.ForMathlib.Probability.Moments.PseudoLipschitzAverage
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPCompressedSensing
+import LeanMachineLearning.ForMathlib.Analysis.Normed.PiLpLipschitz
+import LeanMachineLearning.ForMathlib.Probability.Moments.PseudoLipschitzAverage
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPCompressedSensingChain
 
 /-!
 # Stability of approximate message passing in compressed sensing

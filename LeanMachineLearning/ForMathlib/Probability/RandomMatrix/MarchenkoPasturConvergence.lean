@@ -5,11 +5,19 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.MarchenkoPastur
-public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventRow
-public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventTraceIntegrable
-public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SpectralConvergence
+import LeanMachineLearning.ForMathlib.Probability.Distributions.MarchenkoPastur
+import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventRow
+import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventTraceIntegrable
+import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SpectralConvergence
 import Statlib.ForMathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.Analysis.CStarAlgebra.Classes
+public import Mathlib.Analysis.Matrix.Spectrum
+public import Mathlib.MeasureTheory.Measure.ResolventTransform
+public import TauCeti.Probability.Distributions.MarchenkoPastur.Basic
+public import TauCeti.Probability.Process.EmpiricalMeasure
+import LeanMachineLearning.ForMathlib.Analysis.Normed.ReciprocalIteration
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.BorderedInverse
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventBounds
 
 /-!
 # Universality of the Marchenko–Pastur law

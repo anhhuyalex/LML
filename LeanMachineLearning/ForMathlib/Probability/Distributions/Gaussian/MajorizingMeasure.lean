@@ -5,10 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SuperSudakov
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SuperSudakov
 import LeanMachineLearning.ForMathlib.Topology.MetricSpace.AdmissiblePartitions
 import LeanMachineLearning.ForMathlib.Topology.MetricSpace.MajorizingMeasure
 import TauCeti.Probability.RandomField.GaussianField.Dudley
+public import LeanMachineLearning.ForMathlib.Probability.Moments.ExpectedSup
+public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.PackingTree
+public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
+public import TauCeti.Probability.RandomField.CanonicalDist
+import LeanMachineLearning.ForMathlib.Probability.Moments.LabelledChaining
 
 /-!
 # The majorizing measure theorem

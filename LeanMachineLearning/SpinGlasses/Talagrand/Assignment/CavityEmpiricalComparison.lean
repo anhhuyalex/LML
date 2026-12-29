@@ -5,11 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatioMonotonicity
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatioMonotonicity
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.UniformCostWeights
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpirical
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpirical
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatios
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
+public import TauCeti.Probability.Process.EmpiricalMeasure
+import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
 
 /-!
 # Column ratios of a weight matrix and of a submatrix

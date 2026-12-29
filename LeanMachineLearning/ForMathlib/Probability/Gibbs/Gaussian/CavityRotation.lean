@@ -5,16 +5,23 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedRotationBound
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedRotationBound
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import Statlib.ForMathlib.MeasureTheory.Measure.Prod
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedSteinRatio
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairBound
 
 /-!
 # Decoupling a Gaussian constraint from a Gibbs state

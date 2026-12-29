@@ -5,18 +5,24 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.PowerSeries
-public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.WeightedSquares
+import LeanMachineLearning.ForMathlib.Analysis.Convex.PowerSeries
+import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.WeightedSquares
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductTensor
+import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductTensor
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianSeries
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianSeriesLaw
-public import LeanMachineLearning.SpinGlasses.Basic
-public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.FreeEnergy
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianSeries
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianSeriesLaw
+import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.FreeEnergy
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
 public import Mathlib.Analysis.SpecificLimits.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 
 /-!
 # Pure and mixed `p`-spin models

@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ToeplitzWienerHopf
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ToeplitzWienerHopf
 public import Mathlib.Analysis.Normed.Ring.InfiniteSum
 public import TauCeti.Analysis.Normed.Lp.Shift
+public import Mathlib.RingTheory.PowerSeries.Basic
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.DetOneAdd
 
 /-!
 # The limit of the Toeplitz determinants is multiplicative in each factor

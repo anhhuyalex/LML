@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Independence.PivotMul
+import LeanMachineLearning.ForMathlib.Probability.Independence.PivotMul
 public import Mathlib.Probability.UniformOn
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import Mathlib.Probability.HasLaw
 
 /-!
 # The first pattern is deterministic after the change of signs

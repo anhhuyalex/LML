@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
+import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetization
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.SpinMeasure
-public import LeanMachineLearning.ForMathlib.Data.Fin.SuccAbovePerm
+import LeanMachineLearning.ForMathlib.Data.Fin.SuccAbovePerm
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSubtypeProd
 
 /-!
 # The magnetizations `w_ℓ` of the removed sites as a function of the cavity means

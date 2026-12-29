@@ -5,14 +5,19 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesTermsDensity
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinFixedPoints
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousRemovedSitesCoupling
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesFieldLaw
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricCavityTransport
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostFibres
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPiSumEdist
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PartitionSums
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesTermsDensity
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinFixedPoints
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousRemovedSitesCoupling
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesFieldLaw
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricCavityTransport
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostFibres
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPiSumEdist
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PartitionSums
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousRemovedSites
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.TermsDensityField
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiProdAe
+import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
 
 /-!
 # Continuous Proposition 6.4.6: the removed-site densities are close to the cavity operator

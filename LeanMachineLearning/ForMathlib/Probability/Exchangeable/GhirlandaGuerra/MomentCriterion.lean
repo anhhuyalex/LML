@@ -6,12 +6,13 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfDenseSpan
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfMomentsSeparating
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Portmanteau
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfDenseSpan
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfMomentsSeparating
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Portmanteau
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.Identities
 public import Mathlib.Topology.ContinuousMap.Polynomial
 import TauCeti.Probability.Moments.CompactDeterminacy
+public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 
 /-!
 # The Ghirlanda–Guerra identities from moments

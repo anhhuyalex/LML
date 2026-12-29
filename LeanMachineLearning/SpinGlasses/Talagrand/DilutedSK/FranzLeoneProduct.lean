@@ -8,11 +8,14 @@ module
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FranzLeoneDerivative
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreshFactorProduct
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.ExpectedLogProductAverageAbel
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreshFactorProduct
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.ExpectedLogProductAverageAbel
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedFiniteCombination
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedFiniteCombination
 import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.PoissonCloudFreshTerm
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.ExpectedLogProductAverage
+import TauCeti.Probability.Distributions.Poisson.Basic
 
 /-!
 # The product structure (6.117) in the Franz-Leone proof

@@ -5,13 +5,13 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentAverageFourthMoment
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentAverageFourthMoment
 public import Mathlib.Analysis.Convex.Integral
 public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.Probability.Moments.Covariance
 public import Mathlib.Probability.Moments.Variance
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
-public import LeanMachineLearning.ForMathlib.Analysis.Matrix.GaussianLikelihoodTaylor
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
+import LeanMachineLearning.ForMathlib.Analysis.Matrix.GaussianLikelihoodTaylor
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 
 /-!

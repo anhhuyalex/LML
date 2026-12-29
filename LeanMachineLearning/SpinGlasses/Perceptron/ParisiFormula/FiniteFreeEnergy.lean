@@ -6,18 +6,28 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ParameterSelection
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.IndependentLinearForms
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PoissonCloudLogPartition
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ParameterSelection
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.IndependentLinearForms
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.PoissonCloudLogPartition
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.OverlapLawSpace
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedIncrement
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedIndependentTerms
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathApproximation
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedIndependentTerms
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathApproximation
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.GaussianFields
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.GaussianFields
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
+public import Mathlib.Probability.Distributions.Poisson.Basic
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyTerms
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
+import LeanMachineLearning.SpinGlasses.Basic
 
 /-!
 # The free energy of the Ising perceptron with finitely many spins
@@ -112,8 +122,17 @@ theorem isingPatternFreeEnergy_mono {U V : (Fin N → ℤˣ) → 𝒳 → ℝ} {
     (h : ∀ σ a, U σ (x a) ≤ V σ (x a)) :
     isingPatternFreeEnergy U x ≤ isingPatternFreeEnergy V x := by
   simp only [isingPatternFreeEnergy_eq_log_sum_exp]
-  exact Real.log_le_log (by positivity) (Finset.sum_le_sum fun σ _ => Real.exp_le_exp.2
-    (add_le_add_right (Finset.sum_le_sum fun a _ => h σ a) _))
+  exact Finset.log_sum_exp_mono fun σ _ =>
+    add_le_add_right (Finset.sum_le_sum fun a _ => h σ a) _
+
+/-- **One configuration gives a lower bound:** the free energy is at least the energy of the
+configuration `σ` minus `N log 2`. -/
+theorem sum_sub_mul_log_two_le_isingPatternFreeEnergy (U : (Fin N → ℤˣ) → 𝒳 → ℝ) (x : Fin M → 𝒳)
+    (σ : Fin N → ℤˣ) : ∑ a, U σ (x a) - N * Real.log 2 ≤ isingPatternFreeEnergy U x := by
+  rw [isingPatternFreeEnergy_eq_log_sum_exp, ← Real.log_pow, sub_eq_neg_add]
+  exact (Real.log_exp _).symm.trans_le (Real.log_le_log (Real.exp_pos _)
+    (Finset.single_le_sum (f := fun σ => Real.exp (-Real.log (2 ^ N) + ∑ a, U σ (x a)))
+      (fun _ _ => (Real.exp_pos _).le) (Finset.mem_univ σ)))
 
 /-- The free energy is a measurable function of the patterns. -/
 @[fun_prop]

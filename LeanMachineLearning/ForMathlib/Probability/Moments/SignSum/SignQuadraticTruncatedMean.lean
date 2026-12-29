@@ -5,12 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.PowersetCard
-public import LeanMachineLearning.ForMathlib.Probability.UniformOn
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.BoundedCoordinateRows
-public import LeanMachineLearning.ForMathlib.Probability.Moments.PaleyZygmund
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignCubeChaos
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.PowersetCard
+import LeanMachineLearning.ForMathlib.Probability.UniformOn
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.BoundedCoordinateRows
+import LeanMachineLearning.ForMathlib.Probability.Moments.PaleyZygmund
+import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignCubeChaos
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.Algebra.Ring.Int.Units
 
 /-!
 # The truncated mean of a squared quadratic form of a uniform sign row

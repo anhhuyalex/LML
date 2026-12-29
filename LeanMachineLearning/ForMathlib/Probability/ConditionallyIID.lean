@@ -6,10 +6,11 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
-public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 public import Mathlib.MeasureTheory.Constructions.Cylinders
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.Probability.Kernel.CondDistrib
+public import Mathlib.Probability.ProductMeasure
 
 /-!
 # Conditionally independent sequences are mixtures of product measures

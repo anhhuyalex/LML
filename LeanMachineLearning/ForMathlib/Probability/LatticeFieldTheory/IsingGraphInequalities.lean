@@ -5,13 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.FirstExit
+import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.FirstExit
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomCurrentCorrelation
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingDifferentialInequality
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomCurrentCorrelation
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingDifferentialInequality
 public import Mathlib.Probability.Moments.Variance
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomCurrent
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCurrent
 
 /-!
 # Correlation inequalities for the Ising model on a finite graph in a field

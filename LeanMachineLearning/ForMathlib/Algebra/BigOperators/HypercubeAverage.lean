@@ -7,7 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
-public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.FieldSimp
@@ -17,6 +17,7 @@ public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Tactic.Positivity.Finset
+public import Mathlib.Algebra.GroupWithZero.Units.Fintype
 
 /-!
 # Averages over the hypercube with prescribed means

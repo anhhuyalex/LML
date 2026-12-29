@@ -5,8 +5,11 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
-public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.Transform
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
+import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.Transform
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RestrictPartition
+import Mathlib.MeasureTheory.Integral.Layercake
 
 /-!
 # The logarithm of the total mass of the ζ-Poisson process

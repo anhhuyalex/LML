@@ -12,11 +12,11 @@ public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Instances.Int
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiCountable
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiCountable
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.PiProdMarginal
-public import LeanMachineLearning.ForMathlib.Probability.UniformOn
-public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.PiProdMarginal
+import LeanMachineLearning.ForMathlib.Probability.UniformOn
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
 import Mathlib.Analysis.SpecialFunctions.Bernstein
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import Mathlib.MeasureTheory.Covering.Besicovitch

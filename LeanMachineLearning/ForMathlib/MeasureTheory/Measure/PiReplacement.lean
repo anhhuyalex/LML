@@ -9,6 +9,8 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMixture
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
+import Mathlib.Probability.Moments.Variance
+import Mathlib.Tactic.Positivity.Finset
 
 /-!
 # Replacing the factors of a product measure one at a time

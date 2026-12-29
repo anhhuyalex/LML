@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FamilyRestoredCovariance
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FamilyRestoredCovariance
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
 import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.CompactSupportBound
@@ -14,6 +14,13 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBo
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ParameterSelection
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableLogIntegralExp
+import LeanMachineLearning.ForMathlib.Probability.ReplicaArrayLimit
+import LeanMachineLearning.ForMathlib.Topology.Metrizable.PiCountable
+import LeanMachineLearning.SpinGlasses.Basic
 
 /-!
 # The increments of the free energy and the limiting overlap

@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.OverlapLawSpace
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # Laws of pairs of overlap arrays with the joint Ghirlanda–Guerra identities

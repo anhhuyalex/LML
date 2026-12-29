@@ -6,10 +6,12 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionVariancePath
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionVariancePath
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianCoord
+public import Mathlib.MeasureTheory.Measure.Tilted
 
 /-!
 # Gaussian integration by parts for a Gibbs average times a function of the free energy

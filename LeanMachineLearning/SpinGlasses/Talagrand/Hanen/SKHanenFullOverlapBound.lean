@@ -5,8 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenTaylor
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.InvolutiveProduct
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenTaylor
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.InvolutiveProduct
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenIteratedDeriv
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityInterpolation
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPathCalculus
 
 /-!
 # Spin-difference estimates for products of full overlaps

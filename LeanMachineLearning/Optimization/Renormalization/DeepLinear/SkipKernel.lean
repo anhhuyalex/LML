@@ -5,7 +5,14 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.MixedCumulants
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.MixedCumulants
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.NormalizedGram
+public import LeanMachineLearning.Optimization.Renormalization.Initialization
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedHolder
+import LeanMachineLearning.ForMathlib.Probability.Moments.ThirdMoment
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.LayerKernelMoments
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.MixedConcentration
+import Mathlib.Topology.Separation.CompletelyRegular
 
 /-!
 # Deep linear networks with arbitrary skip connections

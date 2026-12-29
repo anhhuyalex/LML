@@ -5,9 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternLawUniversality
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternLawUniversality
 public import Mathlib.NumberTheory.Real.Irrational
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
+public import TauCeti.Probability.Distributions.Rademacher.Basic
+import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
 
 /-!
 # Random signs and a discontinuous activation function

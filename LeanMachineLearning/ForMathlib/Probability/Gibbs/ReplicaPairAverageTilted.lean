@@ -5,11 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import Mathlib.Analysis.SpecialFunctions.Bernstein
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import Mathlib.MeasureTheory.Covering.Besicovitch
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # The pair average of Gibbs measures as a combination of pair terms

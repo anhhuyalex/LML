@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.FiniteExponentialPenalty
-public import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.FiniteExponentialPenalty
+import LeanMachineLearning.SpinGlasses.Basic
 import Mathlib.Tactic.Positivity.Finset
+public import Mathlib.Algebra.GroupWithZero.Units.Fintype
+public import Mathlib.Analysis.Complex.Exponential
 
 /-!
 # Exponential penalties for the violated constraints of the binary perceptron

@@ -5,8 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.ConditionalMeanIdentification
+import LeanMachineLearning.ForMathlib.Probability.ConditionalMeanIdentification
 import Mathlib.Probability.Moments.Variance
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.IntegrableOn
+public import Mathlib.Topology.ContinuousMap.Bounded.Basic
 
 /-!
 # Tail integrals of a nondecreasing function and of its conditional mean

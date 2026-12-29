@@ -6,10 +6,20 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SpinIndependenceProductForm
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SpinIndependenceProductForm
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Probability.Moments.QuenchedProductConcentration
+import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.GibbsMeanFluctuation
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityGibbsAverage
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsSiteExponentialMoment
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PureState
+import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # Asymptotic independence of the spins (Theorem 6.7.8): the two averages

@@ -6,10 +6,13 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.MeanContinuity
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.ParameterDerivative
-public import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.MeanContinuity
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.ParameterDerivative
+import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+public import Mathlib.Probability.Distributions.Poisson.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
 
 /-!
 # Shifts of a Poisson variable

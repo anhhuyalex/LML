@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivConvergence
+import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivConvergence
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus

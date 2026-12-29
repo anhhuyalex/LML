@@ -6,7 +6,7 @@ Authors: LML contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.LeafLabel
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
 public import Mathlib.MeasureTheory.Constructions.Pi
 
 /-!

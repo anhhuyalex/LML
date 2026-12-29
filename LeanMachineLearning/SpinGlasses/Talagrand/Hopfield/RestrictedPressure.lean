@@ -5,12 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Subtype
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogSumExpNormSq
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RowGramConcentration
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConvexity
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPartition
-public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Median
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Subtype
+import LeanMachineLearning.ForMathlib.Analysis.Convex.LogSumExpNormSq
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RowGramConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConvexity
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPartition
+import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Median
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.RankOne
+import TauCeti.Algebra.Ring.Int.Units
 
 /-!
 # The restricted pressure of the Hopfield model as a function of the off-pivot disorder

@@ -5,12 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.MeanRotationEnergy
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherResidualField
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.MeanRotationEnergy
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherResidualField
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.RestrictedIncrement
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplica
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingCavityIdentity
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RotationIncrement
 
 /-!
 # One more spin in a perceptron with a teacher

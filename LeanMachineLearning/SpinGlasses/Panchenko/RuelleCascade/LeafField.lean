@@ -5,12 +5,16 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentCoordinates
-public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentCoordinates
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByPartsRandomWeights
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByPartsRandomWeights
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.LeafLabel
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+public import LeanMachineLearning.ForMathlib.Data.Fin.CommonPrefix
+public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 
 /-!
 # The Gaussian field on the leaves of a tree

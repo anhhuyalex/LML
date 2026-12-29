@@ -5,10 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightComparison
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraintThreshold
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightComparison
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraintThreshold
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightVariationalValue
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightFreeEnergyLimit
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # Reflection of the weight of the Ising perceptron

@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 public import TauCeti.MeasureTheory.Integral.Pi
 

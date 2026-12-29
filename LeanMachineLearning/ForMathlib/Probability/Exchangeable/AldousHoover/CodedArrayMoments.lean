@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
-public import LeanMachineLearning.ForMathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.Probability.ProductMeasure
 public import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Probability.ProductMeasure
+public import Mathlib.Probability.ProductMeasure
 
 /-!
 # Moments of a coded separately exchangeable array

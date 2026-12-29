@@ -5,13 +5,21 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ContactPointUpperBound
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EnrichedGibbsMass
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FixedOverlapWeights
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ContactPointUpperBound
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EnrichedGibbsMass
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FixedOverlapWeights
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MagnetizationFieldFunctional
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFreshPattern
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFreshPattern
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeEnrichedModel
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldPathExtension
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLabels
+public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.RestrictedLogPartition
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldFunctionalGrowth
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ZeroTimeTruncation
 
 /-!
 # The upper bound for the free energy at a fixed overlap with a teacher

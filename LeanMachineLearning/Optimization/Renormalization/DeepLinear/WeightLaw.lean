@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianLayer
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianLayer
 import LeanMachineLearning.Optimization.Renormalization.Gaussian
+public import LeanMachineLearning.Optimization.Renormalization.ParameterizedMLP
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Basic
 
 /-!
 # The moments of a deep linear network depend on the law of the weights

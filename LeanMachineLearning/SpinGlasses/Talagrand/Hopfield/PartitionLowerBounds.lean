@@ -5,11 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.GaussianConvolution
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussianJensen
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshTaylor
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootEstimates
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.GaussianConvolution
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussianJensen
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshTaylor
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootEstimates
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhFixedPoint
 
 /-!
 # Lower bounds for the Hopfield partition function

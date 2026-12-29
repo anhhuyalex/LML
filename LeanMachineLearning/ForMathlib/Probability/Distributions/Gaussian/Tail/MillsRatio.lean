@@ -5,13 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
-public import LeanMachineLearning.ForMathlib.Probability.CDFDerivative
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAffineDerivative
+import LeanMachineLearning.ForMathlib.Probability.CDFDerivative
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAffineDerivative
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
-public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativePart
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.DensityBounds
+import LeanMachineLearning.ForMathlib.Probability.Moments.NegativePart
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.DensityBounds
 public import TauCeti.Probability.Distributions.Gaussian.MillsRatio
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ChebyshevAssociation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound

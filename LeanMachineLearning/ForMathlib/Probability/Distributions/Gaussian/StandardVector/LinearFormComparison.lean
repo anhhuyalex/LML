@@ -5,9 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ProcessComparison
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ProcessComparison
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.IndependentLinearForms
+public import LeanMachineLearning.ForMathlib.Probability.Moments.ExpectedSup
+public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.Probability.RandomField.CanonicalDist
 
 /-!
 # Comparison of linear forms of a standard Gaussian vector

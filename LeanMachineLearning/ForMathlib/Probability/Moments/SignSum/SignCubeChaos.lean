@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Algebra.Order.BigOperators.Expect
-public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 public import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 public import Mathlib.Algebra.GroupWithZero.Units.Fintype
 public import Mathlib.Analysis.SpecialFunctions.Sqrt

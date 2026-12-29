@@ -6,11 +6,12 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathExtension
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathExtension
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionHarnack
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFieldUpperBound
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 import TauCeti.Analysis.Real.Sqrt
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathRefinement
 
 /-!
 # The value of a path at two overlaps with the teacher

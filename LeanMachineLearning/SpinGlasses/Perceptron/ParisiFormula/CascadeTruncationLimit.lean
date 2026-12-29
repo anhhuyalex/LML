@@ -5,10 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedDominatedConvergence
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeEnrichedModel
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FullTreeLeafWeights
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedDominatedConvergence
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeEnrichedModel
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FullTreeLeafWeights
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FullTreeDisorder
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogTsum
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Shift
 
 /-!
 # Convergence of the finite-leaf free energy to the full cascade

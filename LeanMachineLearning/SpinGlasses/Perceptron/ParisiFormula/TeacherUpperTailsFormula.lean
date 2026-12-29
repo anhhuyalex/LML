@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherIntegrableUpperBound
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherIntegrableUpperBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanAbsoluteDeviation
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherIntegrableLowerBound
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherIntegrableFormula
 
 /-!
 # The Parisi formula with a teacher without uniform lower tails
@@ -124,9 +125,6 @@ theorem tendsto_integral_abs_freeEnergy_sub_of_uniform_upper_tails
     exact le_max_left _ _
   have hfi : ∀ s ∈ Icc (-1 : ℝ) 1, Integrable (uncurry atOverlap[f, s]) teacherLaw[ν] :=
     fun s hs => (isIntegrableActivation_atOverlap hf hm ha hh (hi s hs) (he s hs)).integrable
-  have hE (N : ℕ) (hN : N ≠ 0) (σ : Fin N → ℤˣ) := (integrable_and_integral_sum_teacherEnergy hf hN
-    (M N) (τ N) σ (hfi _ (abs_le.1 (abs_inv_mul_units_dotProduct_le_one (c := (N : ℝ)) (by simp)
-      (τ N) σ)))).1
   set e₁ := α * ∫ θ, f θ.1 θ.2 θ.2 ∂ν.prod (gaussianReal 0 1) - Real.log 2 with he₁
   set e₂ := α * ∫ θ, f θ.1 θ.2 (-θ.2) ∂ν.prod (gaussianReal 0 1) - Real.log 2 with he₂
   -- the variational values of one truncation are bounded, so those of `f` are bounded
@@ -135,8 +133,7 @@ theorem tendsto_integral_abs_freeEnergy_sub_of_uniform_upper_tails
       (he s (Ioo_subset_Icc_self hs))) (hle 0)
   refine tendsto_integral_abs_sub_of_forall_exists_le ?_ (fun ε hε => ?_) fun ε hε => ?_
   · filter_upwards [eventually_ne_atTop 0] with N hN
-    simp only [isingPatternFreeEnergy_eq_log_sum_exp]
-    exact (integrable_log_sum_exp fun σ => (integrable_const _).add (hE N hN σ)).const_mul _
+    exact (integrable_isingPatternFreeEnergy_teacher hf hfi hN (M N) (τ N)).const_mul _
   · filter_upwards [eventually_iSup_teacherParisiValue_sub_le_integral_freeEnergy hf hm ha hh hi he
       hα hM τ hε, eventually_mul_integral_sub_log_two_le hf hfi hM τ (t := 1) (one_pow 2) hε,
       eventually_mul_integral_sub_log_two_le hf hfi hM τ (t := -1) (by norm_num) hε] with N h1 h2 h3
@@ -186,16 +183,10 @@ theorem tendsto_integral_abs_freeEnergy_sub_of_le
         (max (α * ∫ θ, f θ.1 θ.2 θ.2 ∂ν.prod (gaussianReal 0 1) - Real.log 2)
           (α * ∫ θ, f θ.1 θ.2 (-θ.2) ∂ν.prod (gaussianReal 0 1) - Real.log 2))|
       ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop (𝓝 0) := by
-  have hm' (s : ℝ) : Measurable (uncurry atOverlap[fun θ z y => f θ z y - a (θ, z), s]) :=
-    measurable_uncurry_overlap (f := fun θ z y => f θ z y - a (θ, z)) (by fun_prop) s
-  refine tendsto_integral_abs_freeEnergy_sub_of_uniform_upper_tails
-    (h := fun θ z y => f θ z y - a (θ, z)) hf hm ha (fun _ _ _ => rfl)
-    (fun s hs => (hi s hs).sub (ha.comp_fst _)) (fun s _ => ?_) (fun δ hδ => ⟨0, fun s _ => ?_⟩) hc
-      hα hM τ
-  · exact .of_bound (hm' s).exp.aestronglyMeasurable 1 (.of_forall fun z => by
-      rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-      exact Real.exp_le_one_iff.2 (sub_nonpos.2 (hle _ _ _)))
-  · refine (integral_eq_zero_of_ae (.of_forall fun z => ?_)).trans_le hδ.le
-    exact sub_eq_zero.2 (congrArg Real.exp (min_eq_left (sub_nonpos.2 (hle _ _ _))).symm)
+  obtain ⟨h1, h2, h3⟩ := eventually_integrable_sub_and_upper_tails_of_le hf hm ha hle
+    (l := 𝓟 (Icc (-1) 1)) (eventually_principal.2 hi)
+  simp only [eventually_principal] at h1 h2 h3
+  exact tendsto_integral_abs_freeEnergy_sub_of_uniform_upper_tails hf hm ha (fun _ _ _ => rfl)
+    h1 h2 h3 hc hα hM τ
 
 end SpinGlasses

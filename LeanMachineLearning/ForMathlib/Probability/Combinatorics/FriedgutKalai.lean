@@ -14,6 +14,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 import LeanMachineLearning.ForMathlib.Probability.Distributions.SetBernoulli
 import LeanMachineLearning.ForMathlib.Probability.JuntaApproximation
 import LeanMachineLearning.ForMathlib.Probability.MarkovChain.L1L2Inequality
+import Mathlib.MeasureTheory.Measure.RegularityCompacts
 
 /-!
 # Influences and sharp thresholds on the biased cube

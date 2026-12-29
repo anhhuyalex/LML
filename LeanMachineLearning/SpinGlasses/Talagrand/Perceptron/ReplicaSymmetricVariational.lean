@@ -5,19 +5,25 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LipschitzAffine
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LipschitzAffine
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ReplicaSymmetricFreeEnergy
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FixedPointDeriv
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.StationaryEnvelope
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.QuenchedPressureDeriv
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionSqrtPath
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.FixedPointDeriv
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.StationaryEnvelope
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.QuenchedPressureDeriv
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionSqrtPath
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.Order.Interval.UnitIoo
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
+import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKFixedPointRS
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
+import Mathlib.Probability.Distributions.Gaussian.Fernique
 
 /-!
 # Variational stationary structure and envelope formula (Talagrand Section 2.4)
@@ -156,9 +162,11 @@ theorem integral_theta_deriv_tilted_eq_neg_half_rhat
         u (√q * z + √(1 - q) * ξ)) (i := ()) (by fun_prop)).symm
     · simp [dotProduct, div_eq_mul_inv, sub_eq_add_neg, mul_comm]
   · simp [dotProduct]
-  · have hm := hu'.comp (f := fun ξ : ℝ => √q * z + √(1 - q) * ξ) (by fun_prop)
-    exact (integral_pi_mul_of_ne _ (by decide : (some () : Option Unit) ≠ none)
-      hm.aestronglyMeasurable hm.aestronglyMeasurable).trans (sq _).symm
+  · exact (integral_pi_mul_of_ne
+      (fun _ => (gaussianReal 0 1).tilted fun ξ => u (√q * z + √(1 - q) * ξ))
+      (by decide : (some () : Option Unit) ≠ none)
+      (fun ξ => deriv u (√q * z + √(1 - q) * ξ))
+      (fun ξ => deriv u (√q * z + √(1 - q) * ξ))).trans (sq _).symm
 
 /-- **`q`-derivative of the nested Gaussian log-partition integral**
 `q' ↦ 𝔼_z log 𝔼_ξ exp u(√q' z + √(1 - q') ξ)` on `q ∈ (0, 1)`: under `SmartPathPotential₂`, its

@@ -5,8 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraintThreshold
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraintThreshold
 import Mathlib.Analysis.Complex.ExponentialBounds
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightVariationalValue
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraint
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightFreeEnergyLimit
+import Mathlib.Algebra.Order.Floor.Semifield
 
 /-!
 # The number of solutions of the Ising perceptron at a small density

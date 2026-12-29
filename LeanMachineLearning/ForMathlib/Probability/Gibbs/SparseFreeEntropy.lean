@@ -5,11 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhAddition
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingPairCorrelation
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhAddition
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingPairCorrelation
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SparseFerromagnet
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.InvNat
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
+import LeanMachineLearning.ForMathlib.Probability.Combinatorics.BinomialRandomGraph
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # The free entropy of a sparse ferromagnet

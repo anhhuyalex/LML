@@ -9,6 +9,12 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSp
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableExponentialConcentration
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedIndependentTerms
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreeEnergyParameterDerivative
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableDerivativeInterval
+import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedFreeEnergy
 
 /-!
 # The overlap with the teacher concentrates

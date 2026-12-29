@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSumSplit
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiTranspose
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSumSplit
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiTranspose
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate

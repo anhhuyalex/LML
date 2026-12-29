@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.ConvergenceInDistributionAddConst
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+import LeanMachineLearning.ForMathlib.Probability.ConvergenceInDistributionAddConst
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 public import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 public import TauCeti.Probability.CentralLimitTheorem.Lindeberg
 public import TauCeti.Probability.Distributions.Gaussian.Density

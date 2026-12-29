@@ -5,11 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Binomial
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MomentHolder
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Binomial
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MomentHolder
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Bernstein
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Derivatives of moments with respect to a parameter

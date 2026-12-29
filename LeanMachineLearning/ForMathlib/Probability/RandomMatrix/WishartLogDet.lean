@@ -5,12 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LogDet
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RandomMeasureConvergence
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LogDet
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RandomMeasureConvergence
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.ConcaveTilt
-public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.MarchenkoPasturConvergence
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.ConcaveTilt
+import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.MarchenkoPasturConvergence
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
+public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.Probability.Distributions.MarchenkoPastur.Basic
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
+import LeanMachineLearning.ForMathlib.Probability.Distributions.MarchenkoPastur
+import Mathlib.Combinatorics.Matroid.Init
 
 /-!
 # The determinant of a shifted Wishart matrix in the large dimension limit

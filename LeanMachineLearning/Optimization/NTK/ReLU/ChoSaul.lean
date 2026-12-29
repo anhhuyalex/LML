@@ -5,11 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Shallow.SignConcentration
+import LeanMachineLearning.Optimization.NTK.Shallow.SignConcentration
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
 public import Mathlib.MeasureTheory.Integral.Gamma
 public import Mathlib.Analysis.SpecialFunctions.PolarCoord
+public import LeanMachineLearning.Optimization.Renormalization.Activation
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import LeanMachineLearning.Optimization.NTK.Basic
 
 /-!
 # The Cho-Saul Kernel: Angular and Polar-Coordinate Integrals

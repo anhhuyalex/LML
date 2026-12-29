@@ -10,9 +10,10 @@ import LeanMachineLearning.ForMathlib.Probability.IidCoordinates
 import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.ExponentialLawLargeNumbers
 import LeanMachineLearning.ForMathlib.Probability.SampleMeanL1
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.EmpiricalGrowth
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.EmpiricalGrowth
 public import LeanMachineLearning.ForMathlib.Probability.ExponentiallyLikely
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.GrowthConvergence
 
 /-!
 # Convergence of empirical measures with a growth

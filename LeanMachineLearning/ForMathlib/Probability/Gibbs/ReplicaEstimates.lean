@@ -5,11 +5,12 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiCoordinates
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
+import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
@@ -83,9 +84,7 @@ theorem integral_pi_comp_eval_pair_eq_ite {α J V : Type*} [MeasurableSpace α] 
   split_ifs with h
   · subst h
     exact integral_pi_eval ν a (fun x => φ x x) hφ'
-  · exact (integral_pi_pair_eq_prod_of_aestronglyMeasurable ν h φ hφ).trans
-      (integral_pi_pair_eq_prod_of_aestronglyMeasurable ν
-        (show (0 : Fin 2) ≠ 1 by decide) φ hφ).symm
+  · exact integral_pi_pair_eq_of_aestronglyMeasurable ν h (zero_ne_one' (Fin 2)) φ hφ
 
 /-- Pointwise bound on `|replicaDiff G f g|` when `|g(x)| ≤ B * ε(x)²` under a probability
 measure `G`: `|replicaDiff G f g| ≤ 2 * |R| * B * √(⟨f²⟩) * √(⟨ε⁴⟩)`. -/

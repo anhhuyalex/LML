@@ -5,8 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.OffDiag
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.OffDiag
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Data.Finset.Card
 
 /-!
 # Triple sums with `b, c ≠ a`

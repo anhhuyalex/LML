@@ -5,11 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.RangeBlocks
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExpWeight
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OneJumpTangent
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.RangeBlocks
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExpWeight
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OneJumpTangent
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.WeightedGaussianRecursion
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.SmoothApproximation
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightTangent
 
 /-!
 # The Parisi recursion is convex in the weights and in the starting point

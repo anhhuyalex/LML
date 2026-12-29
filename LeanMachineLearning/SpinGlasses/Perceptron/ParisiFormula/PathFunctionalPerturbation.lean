@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathFunctionalSemicontinuity
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PressureDifferentiability
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathFunctionalSemicontinuity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PressureDifferentiability
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathContinuity
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
 
 /-!
 # Perturbations of the variational problem over monotone paths

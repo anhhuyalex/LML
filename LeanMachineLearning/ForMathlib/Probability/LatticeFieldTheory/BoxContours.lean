@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.ConnectedSubsetsCard
-public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.EdgeBoundaryConnected
+import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.ConnectedSubsetsCard
+import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.EdgeBoundaryConnected
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Peierls
 public import TauCeti.Combinatorics.SimpleGraph.LatticeGraph
 public import Mathlib.Analysis.SpecificLimits.Normed

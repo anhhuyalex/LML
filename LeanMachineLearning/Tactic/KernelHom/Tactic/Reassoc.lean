@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Tactic.CategoryTheory.Reassoc
 public import LeanMachineLearning.Tactic.KernelHom.Tactic.HomKernel
+public import LeanMachineLearning.Tactic.EqLift.Tactic.Kernel.KernelLift
 
 /-!
 # `kernel_reassoc`

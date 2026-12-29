@@ -5,11 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SuperSudakov
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SuperSudakov
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.UltrametricSubset
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MajorizingMeasure
 import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
 import TauCeti.Probability.RandomField.GaussianField.Basic
+public import LeanMachineLearning.ForMathlib.Probability.Moments.ExpectedSup
+public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
+public import TauCeti.Probability.RandomField.CanonicalDist
 
 /-!
 # The supremum of a Gaussian process is attained on a tree

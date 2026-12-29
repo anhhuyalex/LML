@@ -6,12 +6,13 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SpinIndependence
-public import LeanMachineLearning.ForMathlib.Combinatorics.ClauseTupleComparison
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiCoordinateMaps
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapPrecompInvariant
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
+import LeanMachineLearning.ForMathlib.Combinatorics.ClauseTupleComparison
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiCoordinateMaps
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapPrecompInvariant
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
 import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # Exchangeability of the sites of the diluted model

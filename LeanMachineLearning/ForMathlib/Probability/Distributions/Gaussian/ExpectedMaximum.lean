@@ -11,6 +11,7 @@ import LeanMachineLearning.ForMathlib.Probability.IndependentUnion
 import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Probability.Distributions.Gaussian.Maximum
 import TauCeti.Probability.HasLaw
+import Mathlib.Probability.Distributions.Gaussian.Fernique
 
 /-!
 # Lower bounds for the expected maximum of independent variables

@@ -5,14 +5,21 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.MonotoneAlongLevelCurve
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SaddleEnvelope
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionConvexityInSlope
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldFunctionalConcavity
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.MonotoneAlongLevelCurve
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.SaddleEnvelope
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionConvexityInSlope
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldFunctionalConcavity
 public import Mathlib.Analysis.SpecialFunctions.Artanh
 public import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.OrderedVariationConcavity
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathFirstVariation
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionSecondVariation
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightComparison
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldSecondMomentOrder
 
 /-!
 # The field functional of the Ising perceptron at a fixed magnetization

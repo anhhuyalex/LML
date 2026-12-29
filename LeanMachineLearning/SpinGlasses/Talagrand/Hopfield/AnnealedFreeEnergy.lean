@@ -5,11 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
-public import LeanMachineLearning.ForMathlib.Probability.Moments.ConcentrationCenter
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.UniformPatternArray
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
+import LeanMachineLearning.ForMathlib.Probability.Moments.ConcentrationCenter
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.UniformPatternArray
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.AnnealedMoments
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.Basic
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
+import LeanMachineLearning.ForMathlib.Probability.Moments.PaleyZygmund
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.AnnealedWeights
 
 /-!
 # The free energy of the Hopfield model at high temperature and zero field

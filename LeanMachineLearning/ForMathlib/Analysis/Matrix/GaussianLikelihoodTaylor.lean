@@ -5,8 +5,8 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
 public import TauCeti.Analysis.Calculus.Deriv.Matrix
 public import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 public import Mathlib.Analysis.Matrix.Normed

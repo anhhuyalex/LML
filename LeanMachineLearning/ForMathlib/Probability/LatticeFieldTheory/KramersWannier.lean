@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Combinatorics.CutCycleDuality
+import LeanMachineLearning.ForMathlib.Combinatorics.CutCycleDuality
 public import Mathlib.Analysis.Complex.Trigonometric
 import Mathlib.Algebra.Group.AddChar
 public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter

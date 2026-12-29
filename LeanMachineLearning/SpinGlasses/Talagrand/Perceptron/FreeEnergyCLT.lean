@@ -6,10 +6,13 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.FreeEnergyGronwall
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.IidSumExpansion
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.IidSumExpansion
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MomentODEInduction
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MomentODEInduction
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
+import LeanMachineLearning.ForMathlib.Data.Nat.Recurrence
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.FreeEnergyPathODE
 
 /-!
 # Central limit theorem for the free energy of the perceptron (Talagrand Theorem 2.5.3)

@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+import TauCeti.MeasureTheory.Integral.Pi
+
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 public import Mathlib.MeasureTheory.Integral.Pi
@@ -26,6 +28,7 @@ Summand types and coordinate spaces may be dependent. No model-specific assumpti
   probability measures have the product of their means as mean.
 * `MeasureTheory.integral_pi_mul_of_update_eq`: a function of one coordinate and a function that
   does not depend on this coordinate have the product of their means as mean.
+* `MeasureTheory.integral_pi_mul_of_ne`: two distinct coordinates are independent.
 -/
 
 @[expose] public section
@@ -77,6 +80,17 @@ theorem integral_pi_mul_of_update_eq {ι 𝕜 : Type*} [Fintype ι] [DecidableEq
   congr 1
   rw [Subsingleton.elim (Subtype.fintype (· = i)) (Fintype.subtypeEq i)]
   exact (measurePreserving_piUnique fun j : {j // j = i} => μ j).integral_comp' f
+
+/-- **Two distinct coordinates of a product measure are independent:** the mean of
+`f (x i) * g (x j)` is the product of the means. The coordinates may have different laws, and `f`
+and `g` need not be measurable. This is the case of probability measures of
+`TauCeti.integral_comp_eval_mul_comp_eval`, where the masses of the other factors are `1`. -/
+theorem integral_pi_mul_of_ne {ι 𝕜 : Type*} [Fintype ι] [RCLike 𝕜] {E : ι → Type*}
+    [∀ i, MeasurableSpace (E i)] (μ : ∀ i, Measure (E i)) [∀ i, IsProbabilityMeasure (μ i)]
+    {i j : ι} (hij : i ≠ j) (f : E i → 𝕜) (g : E j → 𝕜) :
+    ∫ x, f (x i) * g (x j) ∂Measure.pi μ = (∫ t, f t ∂μ i) * ∫ t, g t ∂μ j := by
+  classical
+  simp [TauCeti.integral_comp_eval_mul_comp_eval μ hij]
 
 section FiniteInner
 

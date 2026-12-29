@@ -5,10 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelLimit
+import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelLimit
 public import Mathlib.Data.Fintype.CardEmbedding
 public import Mathlib.Data.Fintype.Perm
 public import Mathlib.Logic.Equiv.Fin.Rotate
+public import LeanMachineLearning.Optimization.Renormalization.FinpartitionPairing
+public import Mathlib.Topology.MetricSpace.Pseudo.Defs
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.InvNat
+import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
 
 /-!
 # The configuration model: cycles

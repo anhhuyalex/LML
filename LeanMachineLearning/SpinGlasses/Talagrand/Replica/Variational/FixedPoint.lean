@@ -5,14 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Variational.Stationarity
-public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Variational.Limit
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivSign
+import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Variational.Stationarity
+import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Variational.Limit
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivSign
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
-public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKFixedPointRS
-public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPointResidual
-public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirstMoment
+import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKFixedPointRS
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPointResidual
+import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirstMoment
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Energy
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
+import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Moments.Hyperbolic
 
 /-!
 # Fixed point of the replica-symmetric variational problem

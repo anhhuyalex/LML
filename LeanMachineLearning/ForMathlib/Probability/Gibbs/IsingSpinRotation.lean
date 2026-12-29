@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RotationIncrement
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingCavityIdentity
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.MeanSquareEnergyComparison
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RotationIncrement
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingCavityIdentity
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.MeanSquareEnergyComparison
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplicaVariational
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
@@ -15,6 +15,9 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.FiniteSp
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ArctanBounds
 import TauCeti.MeasureTheory.Measure.Tilted
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 
 /-!
 # An Ising spin coupled to a small rotation of Gaussian fields

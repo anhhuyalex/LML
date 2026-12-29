@@ -7,10 +7,15 @@ module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import TauCeti.Analysis.Matrix.MeasurableSpace
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AverageLipschitz
-public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.CavityResolvent
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AverageLipschitz
+import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.CavityResolvent
 public import Mathlib.Data.Finset.Sym
 import TauCeti.Analysis.Matrix.Resolvent.LeaveOneOut
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.BorderedResolvent
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventBounds
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.InvSubInv
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.QuadraticFormVariance
 
 /-!
 # The diagonal entries of the resolvent of a random matrix with a variance profile

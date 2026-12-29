@@ -6,11 +6,12 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherParisiFormula
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherPathHarnack
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherPathHarnack
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyCoercivity
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MagnetizationEntropy
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFieldUpperBound
 import TauCeti.MeasureTheory.Function.Monotone
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
 
 /-!
 # Lower semicontinuity of the variational value in the overlap with the teacher

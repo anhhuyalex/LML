@@ -5,12 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogCoshPressure
-public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Moments
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPressure
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogCoshPressure
+import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Moments
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPressure
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import Mathlib.Algebra.Order.Chebyshev
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
 
 /-!
 # Lemma 4.5.1: disorder fluctuations of the restricted pressure

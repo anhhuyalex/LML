@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Initialization.ReadoutConcentration
+import LeanMachineLearning.Optimization.NTK.Initialization.ReadoutConcentration
 public import LeanMachineLearning.Optimization.NTK.Initialization.ResidualConcentration
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.PiSumChebyshev
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.PiSumChebyshev
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.ConvergenceInMeasureCalculus
 
 /-!
 # Gaussian Linear Forms in the Readout

@@ -5,11 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.PiProdMarginal
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.WeightedSumExpRatioTilt
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PoissonExtraClausesWeight
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.PiProdMarginal
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.WeightedSumExpRatioTilt
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PoissonExtraClausesWeight
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FunctionalOrderParameter
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeAverage
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostContraction
 
 /-!
 # Comparing the operators `T_γ` and `T_{γ'}`: Talagrand's Exercise 6.3.6

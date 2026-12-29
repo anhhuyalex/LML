@@ -5,11 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SmoothedPosPart
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianPoincare
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SoftThresholdStateEvolution
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SmoothedPosPart
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianPoincare
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SoftThresholdStateEvolution
 import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
+public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.Analysis.SpecialFunctions.SoftThreshold
 
 /-!
 # Increments of soft thresholding between correlated Gaussians

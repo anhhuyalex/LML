@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiMeasureSupport
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ZeroWeightSecondMoment
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiMeasureSupport
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ZeroWeightSecondMoment
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctionalOfLaw
 
 /-!
 # Without a field, zero belongs to the support of a Parisi measure

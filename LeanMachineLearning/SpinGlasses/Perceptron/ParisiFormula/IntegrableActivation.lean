@@ -5,7 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFormula
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFormula
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
 
 /-!
 # The Parisi formula of the Ising perceptron for integrable activation functions

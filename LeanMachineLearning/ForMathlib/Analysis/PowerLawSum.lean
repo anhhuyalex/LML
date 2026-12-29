@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SumIntegralHalfLine
+import LeanMachineLearning.ForMathlib.Analysis.SumIntegralHalfLine
 public import Mathlib.Analysis.Complex.ExponentialBounds
 public import Mathlib.Analysis.PSeries
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals

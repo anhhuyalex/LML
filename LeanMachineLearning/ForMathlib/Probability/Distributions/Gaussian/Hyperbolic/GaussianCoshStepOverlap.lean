@@ -5,12 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RadialAntitone
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RadialAntitone
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianCoshStep
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhLargeField
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhLargeField
 import TauCeti.MeasureTheory.Integral.Cosh
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.CoshParameter
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.GaussianTiltedAbsMonotone
 
 /-!
 # The mean of `tanh²` after a Gaussian step with the density `cosh`

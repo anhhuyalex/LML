@@ -7,12 +7,21 @@ module
 
 import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationReplacement
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherOverlapSlice
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherOverlapSlice
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherParisiFormula
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExpTruncation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogSumExpShift
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanAbsoluteDeviation
+import LeanMachineLearning.ForMathlib.Order.ConditionallyCompleteLattice.RealSupBounds
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyTerms
+import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFieldUpperBound
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherUpperBound
 
 /-!
 # The Parisi formula with a teacher for unbounded activation functions
@@ -389,15 +398,9 @@ theorem tendsto_integral_abs_freeEnergy_sub (hf : IsTeacherActivation ν f) (hα
 /-- The free energy is integrable. -/
 theorem integrable_freeEnergy (hf : IsTeacherActivation ν f) {N : ℕ} (hN : N ≠ 0)
     (τ : Fin N → ℤˣ) (M : ℕ) : Integrable (fun x => isingPatternFreeEnergy teacherEnergy[N, f, τ] x)
-      (Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) := by
-  obtain ⟨g, φ, C, -, hg, hC, hφ, hr⟩ := hf.exists_replacement 1 one_pos
-  rw [eventually_principal] at hr
-  have h1 := (memLp_two_and_variance_isingPatternFreeEnergy_le_of_abs_le
-    (ρ := typedPatternLaw[ν, N]) (measurable_teacherEnergy hg τ)
-      (fun σ y => hC _ _ _) M).1.integrable one_le_two
-  have h2 := integrable_and_integral_abs_isingPatternFreeEnergy_teacher_sub_le hf.measurable hg hφ
-    hr hN τ M
-  exact (h1.sub h2.1).congr (.of_forall fun _ => sub_sub_cancel _ _)
+      (Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) :=
+  integrable_isingPatternFreeEnergy_teacher hf.measurable
+    (fun s hs => (hf.isIntegrableActivation s hs).integrable) hN M τ
 
 /-- The variational values at the overlaps in `(-1, 1)` have a common upper bound. -/
 theorem bddAbove_range_teacherParisiValue (hf : IsTeacherActivation ν f) (hα : 0 ≤ α) :

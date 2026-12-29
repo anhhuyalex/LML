@@ -5,16 +5,21 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ConstantSum
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteValued
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhLargeMean
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RandomWeightedSum
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConvexity
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.MaxMagnetization
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ConstantSum
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteValued
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhLargeMean
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RandomWeightedSum
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConvexity
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.MaxMagnetization
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPartition
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.RankOne
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
 
 /-!
 # The free energy of the Hopfield model as a function of the field

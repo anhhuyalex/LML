@@ -5,13 +5,18 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RandomMeasureLaw
-public import LeanMachineLearning.ForMathlib.Probability.Independence.LaplaceTransform
-public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.BlockSampling
-public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Laplace
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RandomMeasureLaw
+import LeanMachineLearning.ForMathlib.Probability.Independence.LaplaceTransform
+import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.BlockSampling
+import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Laplace
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import TauCeti.Probability.RandomMeasure.Determination -- shake: keep
 import TauCeti.Probability.PointProcess.Poisson.LaplaceCharacterization
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Basic
+public import TauCeti.Probability.PointProcess.Poisson.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LaplaceTransformENNReal
+import LeanMachineLearning.ForMathlib.Probability.HasLaw
+import Mathlib.Probability.Independence.InfinitePi
 
 /-!
 # The law of a Poisson process

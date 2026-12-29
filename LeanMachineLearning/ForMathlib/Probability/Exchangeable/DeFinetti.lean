@@ -5,12 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.IdentDistrib
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.FinitePermutation
+import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.IdentDistrib
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.FinitePermutation
 public import Mathlib.MeasureTheory.Constructions.UnitInterval
 public import TauCeti.Probability.DeFinetti.Coding -- shake: keep
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.StandardBorel
 import TauCeti.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
+import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
 
 /-!
 # Exchangeable sequences and de Finetti's theorem (Panchenko §1.4)

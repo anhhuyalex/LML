@@ -5,11 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.Ising
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.Ising
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.SKAizenmanLebowitzRuelle
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Energy
+public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FreeEnergy.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedPi
+import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirstMoment
 public import
   LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.SKAizenmanLebowitzRuelle
 

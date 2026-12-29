@@ -5,7 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathConjugate
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathConjugate
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathRecursion
 
 /-!
 # Step paths with one more value

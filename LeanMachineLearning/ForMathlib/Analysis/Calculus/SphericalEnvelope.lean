@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.StationaryEnvelope
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.StationaryEnvelope
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
 /-!

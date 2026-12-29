@@ -6,12 +6,18 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Data.Nat.ChooseDifference
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityCloudOperator
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityRatioExchange
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SiteLawOrderIso
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousMarkLawCanonical
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousUnaryClauses
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityCloudOperator
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityRatioExchange
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SiteLawOrderIso
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousMarkLawCanonical
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousUnaryClauses
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinTransportLimit
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.MarkLawCanonical
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityTestFunctions
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityCloudRatio
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEvent
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SpinIndependenceTheorem
 
 /-!
 # Theorem 6.7.9: the moments of `μ_N` are asymptotically invariant under `T`

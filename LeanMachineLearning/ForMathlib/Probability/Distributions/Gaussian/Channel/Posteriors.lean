@@ -6,10 +6,11 @@ Authors: LML Contributors
 module
 
 public import TauCeti.Probability.Distributions.Gaussian.Pi
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
+import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
 public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.Kernel.Posterior
+public import TauCeti.Probability.Distributions.Rademacher.Basic
 
 /-!
 # Scalar Bayesian posteriors under i.i.d. additive Gaussian noise

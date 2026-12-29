@@ -5,8 +5,9 @@ Authors: Rémy Degenne
 -/
 module
 
-public import LeanMachineLearning.SequentialLearning.ActionIndicator
+import LeanMachineLearning.SequentialLearning.ActionIndicator
 public import LeanMachineLearning.SequentialLearning.Means
+public import LeanMachineLearning.SequentialLearning.SumRewards
 
 /-!
 # Martingale decomposition of the sum of rewards

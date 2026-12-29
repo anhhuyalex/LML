@@ -5,8 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldOverlapPath
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathContinuity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldOverlapPath
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathContinuity
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePath
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathRefinement
 
 /-!
 # The variational formula of the Ising perceptron over monotone paths

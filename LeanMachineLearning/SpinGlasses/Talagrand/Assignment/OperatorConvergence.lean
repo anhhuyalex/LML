@@ -5,8 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FixedPoint
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FixedPoint
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityOperators
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EmpiricalMeasures
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.LintegralPowJensen
+import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EmpiricalConcentration
 
 /-!
 # The auxiliary laws and the cavity operators (Talagrand, Propositions 7.6.4 and 7.6.6)

@@ -5,7 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.IntegrableActivation
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.IntegrableActivation
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFormula
+import Mathlib.Algebra.Order.Floor.Semifield
 
 /-!
 # The Parisi formula for the Ising perceptron

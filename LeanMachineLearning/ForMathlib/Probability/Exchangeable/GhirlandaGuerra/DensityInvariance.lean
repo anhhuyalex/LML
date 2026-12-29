@@ -7,9 +7,14 @@ module
 
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.RandomMeasure
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDensityDerivative
-public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiResample
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.RandomMeasure
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDensityDerivative
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiResample
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.Identities
+public import Mathlib.Probability.Moments.Basic
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import Mathlib.MeasureTheory.Covering.Besicovitch
 
 /-!
 # Invariance of the overlaps under changes of density

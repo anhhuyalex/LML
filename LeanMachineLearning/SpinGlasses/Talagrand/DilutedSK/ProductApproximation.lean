@@ -5,17 +5,24 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
+import LeanMachineLearning.ForMathlib.Analysis.RatioBound
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
-public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.L1SectionIntegral
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RelativePerturbation
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.L1SectionIntegral
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RelativePerturbation
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaGibbsRatio
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityLaw
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PureStateTheorem
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaGibbsRatio
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityLaw
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PureStateTheorem
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import TauCeti.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PropertyC
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.FinsetTelescope
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegralRatio
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PureState
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSwap
 
 /-!
 # The diluted SK model: near-independence of the spins seen by one new site (Proposition 6.2.7)

@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherGaussian
+import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherGaussian
 public import TauCeti.Probability.RandomField.MetricEntropy
 public import TauCeti.Probability.Process.EmpiricalMeasure
 
@@ -18,6 +18,9 @@ import TauCeti.Probability.Moments.SubGaussian.Maximum
 import TauCeti.Probability.RandomField.GaussianField.SudakovMinoration
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.Statistics.Learning.Risk.Basic
+import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 
 /-!
 # Signed sums and covering numbers at one scale

@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.OddDegreeReachable
-public import LeanMachineLearning.ForMathlib.Data.Finset.EraseParity
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomCurrent
+import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.OddDegreeReachable
+import LeanMachineLearning.ForMathlib.Data.Finset.EraseParity
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomCurrent
+public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 
 /-!
 # Sources and connectivity of Ising random currents

@@ -5,8 +5,20 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathConvexity
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathTruncation
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathConvexity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathTruncation
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
+import LeanMachineLearning.ForMathlib.Analysis.Convex.QuadraticPerturbation
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingOscillation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyStrongConvexity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricFormula
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricInstability
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathVariance
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 
 /-!
 # Replica symmetry at low density: a path and its mean
@@ -117,7 +129,7 @@ theorem stepPathRecursion_const_sub_le_of_oscillation {T : ℝ} (hf : Measurable
     (s := √(1 - T)) (Real.sqrt_pos.2 (by linarith)).ne'
   rw [stepPathRecursion_eq_of_smoothing hf hO h hq hT.le, stepPathRecursion_eq_of_smoothing hf hO
     (isStepPath_const hcm.1) (T := T) (by simpa using hcm.2.trans hq) hT.le]
-  exact stepPathRecursion_integral_sub_le h3 hD h5 hD₂ hL h hq hc
+  exact stepPathRecursion_integral_sub_le h3 hD h5 hD₂ (fun r ζ δ hζ _ => hL r ζ δ hζ) h hq hc
 
 /-- The value of the recursion is nonpositive if `f ≤ 0`. -/
 theorem stepPathRecursion_nonpos {T : ℝ} (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)

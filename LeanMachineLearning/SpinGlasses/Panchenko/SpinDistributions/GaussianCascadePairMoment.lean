@@ -5,8 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.RandomTreePairMoment
-public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.GaussianCascadeDensity
+import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.RandomTreePairMoment
+import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.GaussianCascadeDensity
+public import LeanMachineLearning.ForMathlib.Data.Fin.CommonPrefix
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionTiltedMean
+public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.CascadeLaw
 
 /-!
 # Averages of a Gaussian field on a tilted Ruelle cascade

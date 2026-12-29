@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.LimitingOverlapMinimizer
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryCurvature
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.LimitingOverlapMinimizer
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryCurvature
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
 
 /-!
 # Concentration of the overlap for even activations with a small curvature
@@ -58,7 +60,7 @@ theorem exists_sizes_forall_tendsto_integral_sq_overlap_of_even_of_curvature (h�
   obtain ⟨D₂, hD₂⟩ := hfc.deriv.deriv.exists_bound_of_continuous h4.continuous
   have h := exists_sizes_forall_tendsto_integral_sq_overlap_sub hα hx hxα hMx hf hfc hs hst hs4 hs2
     (q := 0) ⟨le_rfl, zero_le_one⟩ fun p hp hpP =>
-      hp.ae_eq_zero_of_even_of_curvature h1 hD h3 hD₂ (fun r ζ δ hζ x =>
+      hp.ae_eq_zero_of_even_of_curvature h1 hD h3 hD₂ (fun r ζ δ hζ _ x =>
         abs_deriv_deriv_parisiRecursion_le h1 hD h3 hD₂ hK hK' δ hζ x) heven hα hαK hpP
   simpa only [sub_zero] using h
 

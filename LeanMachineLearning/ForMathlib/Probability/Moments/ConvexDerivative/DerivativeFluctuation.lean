@@ -13,7 +13,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Moments.Variance
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanLeTail
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanLeTail
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
 
 /-!

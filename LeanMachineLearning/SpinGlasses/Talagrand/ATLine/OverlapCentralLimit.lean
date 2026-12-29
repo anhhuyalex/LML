@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.UniformReplicaSymmetry
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.OverlapCentralLimit
+import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.UniformReplicaSymmetry
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.OverlapCentralLimit
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 
 /-!
 # The central limit theorem for the overlaps up to the de Almeida–Thouless line

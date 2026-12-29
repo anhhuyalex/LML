@@ -6,8 +6,10 @@ Authors: LML Contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.HalfspaceMassLowerTail
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.HalfspaceMassLowerTail
 import LeanMachineLearning.ForMathlib.Probability.Concentration.ProductSmallBall
+public import Mathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdRealSection
 
 /-!
 # The mass of a random half-space for measures with a density with respect to a product measure

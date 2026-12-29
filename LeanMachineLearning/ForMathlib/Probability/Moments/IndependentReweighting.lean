@@ -5,11 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.ReweightedMean
+import LeanMachineLearning.ForMathlib.Probability.Moments.ReweightedMean
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Probability.Moments.Covariance
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
+public import Mathlib.Probability.Moments.Variance
 
 /-!
 # Reweighting a measure by an independent random density

@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.Finpartition
+import LeanMachineLearning.Optimization.Renormalization.Finpartition
 public import TauCeti.MeasureTheory.Integral.OddSymmetric
 public import Mathlib.Probability.Moments.Basic
 

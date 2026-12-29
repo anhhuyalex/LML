@@ -5,10 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GramApproximation.Countable
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GramApproximation.Countable
 public import TauCeti.MeasureTheory.Integral.PosSemidef
-public import LeanMachineLearning.ForMathlib.Topology.TietzeExtension
+import LeanMachineLearning.ForMathlib.Topology.TietzeExtension
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
+public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GramApproximation.LogAverageTruncation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GramApproximation.ProbabilityMeasure
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianExp
 
 /-!
 # Theorem 1.3 of Panchenko with a bounded continuous function of the Gram matrix

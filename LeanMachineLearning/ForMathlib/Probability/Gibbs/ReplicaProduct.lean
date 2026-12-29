@@ -6,21 +6,22 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.OffDiag
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.OffDiag
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 public import Mathlib.MeasureTheory.Measure.Tilted
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedPi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedPi
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedMeasurable
+public import Mathlib.Analysis.InnerProductSpace.Basic
 
 /-!
 # Replica Gibbs measures on an arbitrary base space
@@ -1005,33 +1006,6 @@ theorem integral_sum_sub_mul_sum_add_mul {β I I' : Type*} [MeasurableSpace β] 
 section Exchangeability
 
 variable {J : Type*} [Fintype J] (ν : Measure α) [IsZeroOrProbabilityMeasure ν]
-
-/-- **Two distinct replicas have the product law.** The average of a function of two distinct
-replicas of an i.i.d. family is the integral against `ν ⊗ ν`; the replica law may be zero. -/
-theorem integral_pi_pair_eq_prod {x y : J} (hxy : x ≠ y) (φ : α → α → ℝ)
-    (hφ : Measurable fun p : α × α => φ p.1 p.2) :
-    ∫ σ : J → α, φ (σ x) (σ y) ∂(Measure.pi fun _ : J => ν) =
-      ∫ p : α × α, φ p.1 p.2 ∂(ν.prod ν) := by
-  rcases eq_zero_or_isProbabilityMeasure ν with rfl | hν
-  · have : Nonempty J := ⟨x⟩
-    simp [pi_const_zero_eq_zero]
-  · exact integral_pi_pair_eq_prod_of_aestronglyMeasurable ν hxy φ hφ.aestronglyMeasurable
-
-/-- **Exchangeability of pairs of replicas**, for a function valued in a real normed space that
-is only almost everywhere strongly measurable for `ν ⊗ ν`. A function of two distinct replicas of
-an i.i.d. family has the same average for every choice of the two replicas. -/
-theorem integral_pi_pair_eq_of_aestronglyMeasurable {x y x' y' : J} (hxy : x ≠ y)
-    (hxy' : x' ≠ y') (φ : α → α → V)
-    (hφ : AEStronglyMeasurable (fun p : α × α => φ p.1 p.2) (ν.prod ν)) :
-    ∫ σ : J → α, φ (σ x) (σ y) ∂(Measure.pi fun _ : J => ν) =
-      ∫ σ : J → α, φ (σ x') (σ y') ∂(Measure.pi fun _ : J => ν) := by
-  rcases eq_zero_or_isProbabilityMeasure ν with rfl | hν
-  · have : Nonempty J := ⟨x⟩
-    simp [pi_const_zero_eq_zero]
-  · rw [(TauCeti.measurePreserving_eval_pair
-        (fun _ : J => ν) hxy).integral_comp_of_aestronglyMeasurable hφ,
-      (TauCeti.measurePreserving_eval_pair
-        (fun _ : J => ν) hxy').integral_comp_of_aestronglyMeasurable hφ]
 
 /-- **Exchangeability of single replicas**, for a function valued in a real normed space whose
 diagonal is almost everywhere strongly measurable. -/

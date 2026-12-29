@@ -5,11 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.LintegralPowJensen
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiricalApprox
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiricalLLN
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMomentCompact
-public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.OperatorScaling
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.LintegralPowJensen
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiricalApprox
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiricalLLN
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMomentCompact
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.OperatorScaling
 import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EmpiricalConcentration
 import Mathlib.Algebra.Order.Chebyshev
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
@@ -21,6 +21,14 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPartiti
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
 import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RandomWeightedSum
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.UniformCostWeights
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
+public import TauCeti.Probability.Process.EmpiricalMeasure
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
+import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FiniteSizeConcentration
 
 /-!
 # Cavity operators A and B for the assignment problem (Talagrand, Section 7.6)

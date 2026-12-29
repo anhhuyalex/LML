@@ -18,6 +18,9 @@ public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Probability.Distributions.Uniform.Ball.Basic
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialGrowthRate
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.EmpiricalGrowth
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 
 /-!
 # Hard constraints on the sphere with random independent rows

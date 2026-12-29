@@ -5,12 +5,19 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPairDelta
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolationZero
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedBlockPerturbation
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSumSplit
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPairDelta
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolationZero
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedBlockPerturbation
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSumSplit
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointDerivative
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyBase
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTwoCavity
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointContinuity
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyDensity
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyIncrement
 
 /-!
 # Section 5.5: one decoupled triple of the pair product (5.102)

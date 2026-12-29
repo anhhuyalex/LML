@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductAverageInjective
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdInfinitePiComp
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPartition
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductAverageInjective
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdInfinitePiComp
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPartition
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPoissonMean
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensityOfReal
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSiteDensity

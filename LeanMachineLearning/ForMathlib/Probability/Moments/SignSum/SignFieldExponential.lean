@@ -6,16 +6,17 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSubOneBound
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshTaylor
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteHyperbolic
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSubOneBound
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshTaylor
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteHyperbolic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianShiftVarianceTaylor
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSumGaussianComparison
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianShiftVarianceTaylor
+import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSumGaussianComparison
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
+public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
 # Exponential weights with a random sign field

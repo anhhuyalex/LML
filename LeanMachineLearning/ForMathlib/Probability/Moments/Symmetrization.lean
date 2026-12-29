@@ -6,9 +6,9 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ConvexIntegrable
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableISup
-public import LeanMachineLearning.ForMathlib.Order.ConditionallyCompleteLattice.RealSupBounds
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ConvexIntegrable
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableISup
+import LeanMachineLearning.ForMathlib.Order.ConditionallyCompleteLattice.RealSupBounds
 public import Mathlib.Analysis.Convex.Continuous
 public import Mathlib.Analysis.Convex.Integral
 public import TauCeti.MeasureTheory.Constructions.Pi.SwapCoords

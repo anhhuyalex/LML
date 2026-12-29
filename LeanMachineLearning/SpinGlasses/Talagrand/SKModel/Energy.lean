@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.SpinGlasses.Basic
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FinPairs
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Data.Matrix.Mul
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 
 /-!
 # The SK energy

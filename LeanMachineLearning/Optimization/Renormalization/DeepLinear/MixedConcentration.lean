@@ -6,9 +6,11 @@ Authors: Anh Nguyen
 module
 
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.MixedKernelMoments
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedHolder
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentAverageFourthMoment
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedHolder
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentAverageFourthMoment
 public import TauCeti.Probability.Distributions.Gaussian.Moments
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianLayer
 
 /-!
 # Fourth moment concentration of the kernels of deep linear networks

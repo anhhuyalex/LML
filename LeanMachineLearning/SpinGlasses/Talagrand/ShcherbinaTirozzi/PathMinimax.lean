@@ -5,13 +5,20 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.PathSumRule
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.PathSumRule
 
 import LeanMachineLearning.ForMathlib.Analysis.Convex.ConcaveSum
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogVarianceFunctional
 import LeanMachineLearning.ForMathlib.Order.ApproximateMinimax
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingConcavity
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.PathEndpoints
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianSmoothedPotential
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convexity
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ConfinementLowerBound
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ConfinementMonotonicity
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.FreeEnergyConcentration
 
 /-!
 # The minimax formula for the free energy, for loads less than two

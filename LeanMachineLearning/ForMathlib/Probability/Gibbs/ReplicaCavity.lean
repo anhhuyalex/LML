@@ -5,10 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CavityPath
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDifferenceComparison
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairAverageTilted
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.CavityPath
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDifferenceComparison
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairAverageTilted
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import TauCeti.MeasureTheory.Measure.Tilted
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
@@ -18,6 +18,11 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBo
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import TauCeti.MeasureTheory.Constructions.Pi
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.OffDiag
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPLinear
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartition
 
 /-!
 # The cavity derivative for a replica Gibbs average

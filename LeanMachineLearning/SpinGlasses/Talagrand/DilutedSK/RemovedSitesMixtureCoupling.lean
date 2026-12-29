@@ -5,12 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FunctionalOrderParameter
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetizationLaw
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMixture
-public import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
-public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiArraySums
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FunctionalOrderParameter
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetizationLaw
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMixture
+import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiArraySums
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetization
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
 
 /-!
 # Proposition 6.4.4: replacing the magnetizations of the smaller system by i.i.d. variables

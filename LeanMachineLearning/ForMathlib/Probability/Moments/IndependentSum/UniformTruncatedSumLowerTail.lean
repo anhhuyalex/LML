@@ -5,9 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.LowerTailBoundedSum
-public import LeanMachineLearning.ForMathlib.Probability.Moments.TruncatedSquare
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.LowerTailBoundedSum
+import LeanMachineLearning.ForMathlib.Probability.Moments.TruncatedSquare
 import TauCeti.Analysis.Normed.Module.CoveringNumber
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.Probability.Independence.Basic
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TruncatedSquare
+import Mathlib.Tactic.Positivity.Finset
 
 /-!
 # Uniform lower tail of a truncated sum over a ball

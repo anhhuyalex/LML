@@ -5,11 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.TraceNormalApproximation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.TraceNormalApproximation
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrixNormMoment
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 import LeanMachineLearning.ForMathlib.Analysis.Matrix.FrobeniusOperatorNorm
 import TauCeti.Analysis.Matrix.Frobenius
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+public import TauCeti.Analysis.Normed.Module.RademacherSum.Kahane
+public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
+import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
 # Normal approximation of eigenvalue statistics of Gaussian matrices

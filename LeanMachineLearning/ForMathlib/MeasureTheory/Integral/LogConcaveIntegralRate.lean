@@ -8,9 +8,10 @@ module
 import LeanMachineLearning.ForMathlib.Analysis.Convex.PointwiseUniform
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LogConcaveSublevel
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialGrowthRate
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialGrowthRate
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Analysis.Convex.LogConcave
+public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 
 /-!
 # The exponential rate of the integral of log-concave functions

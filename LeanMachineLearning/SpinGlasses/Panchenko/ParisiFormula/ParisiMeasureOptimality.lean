@@ -5,12 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DistributionFunctionFubini
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.FirstOrderCondition
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMixture
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DistributionFunctionFubini
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.FirstOrderCondition
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMixture
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctionalOfLaw
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.WeightFunctionTangent
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.WeightFunctionTangent
 import Mathlib.Order.Monotone.Extension
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.DerivSecondMomentOfWeight
 
 /-!
 # The first-order condition for the Parisi measure

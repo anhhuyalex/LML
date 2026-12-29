@@ -5,11 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialRate
-public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.DyadicCover
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizationRegion
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RadialMass
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialRate
+import LeanMachineLearning.ForMathlib.Topology.MetricSpace.DyadicCover
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizationRegion
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RadialMass
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.OrthogonalScaling
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.GaussianConvolution
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootEstimates
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ScaledMassBound
 
 /-!
 # Theorem 4.3.2: the smoothed Gibbs measure concentrates near the signed basis vectors

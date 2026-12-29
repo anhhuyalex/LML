@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.ConvexOpt.StationaryPoints
+import LeanMachineLearning.Optimization.ConvexOpt.StationaryPoints
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Topology.MetricSpace.Sequences
 import TauCeti.Analysis.Convex.Strong
+public import LeanMachineLearning.Optimization.ConvexOpt.Basic
 
 /-!
 # Smooth+convex convergence rates (Theorems 7.3 and 7.4)

@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.Probability.Moments.Covariance
 public import Mathlib.Probability.Moments.Variance
-public import LeanMachineLearning.Optimization.ConvexOpt.Basic
+import LeanMachineLearning.Optimization.ConvexOpt.Basic
 
 /-!
 # Linear Models, Prediction Risk, and Ridgeless Least Squares

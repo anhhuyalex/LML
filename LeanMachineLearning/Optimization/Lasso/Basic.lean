@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Lp.PiLp
 public import Mathlib.LinearAlgebra.Matrix.PosDef
-public import LeanMachineLearning.Optimization.ConvexOpt.Basic
+import LeanMachineLearning.Optimization.ConvexOpt.Basic
 
 /-!
 # Lasso and Diagonal Linear Network Objectives

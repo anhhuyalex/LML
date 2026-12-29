@@ -5,17 +5,28 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenNotation
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenTaylor
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenNotation
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenTaylor
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingBasic
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenRectEval
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenRectFull
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Pair.SKOverlapCLTPairGaussian
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCovarianceRows
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenRectEval
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenRectFull
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Pair.SKOverlapCLTPairGaussian
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCovarianceRows
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.Optimization.Renormalization.PairingWick
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenIteratedDeriv
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.BlockProducts
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
+import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
+import LeanMachineLearning.Optimization.Renormalization.PairingRestrict
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPathCalculus
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenRectComparison
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenRectLeading
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 
 /-!
 # Evaluation of rectangular overlap products (Talagrand, Propositions 1.11.10, 1.11.11)

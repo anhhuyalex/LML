@@ -5,12 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentFactorReplacement
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentFactorReplacement
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.TruncatedTailMean
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceMassNegativeMoment
 import LeanMachineLearning.ForMathlib.Probability.Moments.IntegrableExpOfTail
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponentialIndependentVariables
 import Mathlib.Analysis.Complex.ExponentialBounds
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
 
 /-!
 # Concentration of a truncated log-partition function with independent factors

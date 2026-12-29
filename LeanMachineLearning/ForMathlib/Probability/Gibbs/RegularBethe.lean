@@ -5,11 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.StationaryEnvelope
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.StationaryEnvelope
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhSigmoid
-public import LeanMachineLearning.ForMathlib.Dynamics.FixedPoints.ConcaveHalfLine
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FerromagneticCavity
+import LeanMachineLearning.ForMathlib.Dynamics.FixedPoints.ConcaveHalfLine
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FerromagneticCavity
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.SpecialFunctions.Artanh
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Artanh
 
 /-!
 # The Bethe free entropy of the ferromagnet on a regular graph

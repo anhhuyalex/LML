@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingTaylor
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingTaylor
 public import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSumGaussianComparison
+import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSumGaussianComparison
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
 
 /-!
 # Gaussian means as functions of the shift and of the variance
