@@ -165,7 +165,7 @@ private lemma eq_of_forall_cylinder [NeZero n] (x : Site → ZMod 2)
   rw [← ZMod.natCast_zmod_val j, hcol, hrow]
 
 /-- The dual cylinder is connected. -/
-private lemma eq_of_forall_dual_cylinder [NeZero n] (w : Dual → ZMod 2)
+private lemma eq_of_forall_dual_cylinder (w : Dual → ZMod 2)
     (h : ∀ e : Bond, w (dualCylinderEnds e).1 = w (dualCylinderEnds e).2)
     (a b : Dual) : w a = w b := by
   have hcol (j : ZMod n) (k : Fin (m + 2)) : w (dualCylinderColumn j k) = w (.inr false) := by
