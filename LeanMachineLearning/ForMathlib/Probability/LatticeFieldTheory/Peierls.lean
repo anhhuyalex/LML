@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Combinatorics.ParityCheckGas
 public import Mathlib.Algebra.GroupWithZero.Units.Fintype
 public import Mathlib.Algebra.Ring.Int.Units
 public import Mathlib.Analysis.Complex.Exponential
@@ -255,5 +256,103 @@ theorem injOn_edgeBoundary_contour (hG : G.Preconnected) (hne : B.Nonempty) :
   funext v
   exact G.eq_univ_of_closed hG (W := {v | f v = g v}) (a := b)
     ((hf b hb).trans (hg b hb).symm) (fun u hu w huw ↦ (key u w huw).1 hu) v
+
+/-- **Contour representation with plus boundary.** Let `G` and `B` be preconnected, and `Q` sets of
+edges which detect the edge boundaries: every boundary meets each of them evenly, and a set of edges
+doing so is a boundary. Then the edge boundaries of the configurations which are `false` on `B` are
+the sets of edges meeting every `q ∈ Q` evenly and containing no edge inside `B`, the latter
+condition written as one point checks. -/
+theorem sum_prod_edgeBoundary_eq_sum_even {R : Type*} [CommSemiring R] (hG : G.Preconnected)
+    (hne : B.Nonempty) (hB : (G.induce (B : Set V)).Preconnected) (Q : Finset (Finset (Sym2 V)))
+    (heven : ∀ q ∈ Q, ∀ g : V → Bool, Even #(q ∩ ∂ g))
+    (hexact : ∀ F ⊆ G.edgeFinset, (∀ q ∈ Q, Even #(q ∩ F)) → ∃ g : V → Bool, F = ∂ g)
+    (z : Sym2 V → R) :
+    ∑ f : V → Bool with ∀ b ∈ B, f b = false, ∏ e ∈ ∂ f, z e =
+      ∑ F : Finset (Sym2 V) with ∀ q ∈ Q ∪ ({e | ¬(e ∈ G.edgeFinset ∧ ¬∀ v ∈ e, v ∈ B)} :
+        Finset (Sym2 V)).image (fun e ↦ {e}), Even #(q ∩ F), ∏ e ∈ F, z e := by
+  have hout (f : V → Bool) (hf : ∀ b ∈ B, f b = false) (e : Sym2 V) (he : e ∈ ∂ f) :
+      e ∈ G.edgeFinset ∧ ¬∀ v ∈ e, v ∈ B := by
+    refine ⟨(mem_filter.1 he).1, fun h ↦ (mem_filter.1 he).2 ?_⟩
+    induction e using Sym2.ind with
+    | _ u w => simp [hf u (h u (Sym2.mem_mk_left _ _)), hf w (h w (Sym2.mem_mk_right _ _))]
+  refine sum_bij (fun f _ ↦ ∂ f) (fun f hf ↦ mem_filter.2 ⟨mem_univ _, fun q hq ↦ ?_⟩)
+    (fun f hf g hg h ↦ G.injOn_edgeBoundary_contour B hG hne (mem_filter.1 hf).2
+      (mem_filter.1 hg).2 h) (fun F hF ↦ ?_) fun _ _ ↦ rfl
+  · rcases mem_union.1 hq with hq | hq
+    · exact heven q hq f
+    obtain ⟨e, he, rfl⟩ := mem_image.1 hq
+    rw [singleton_inter_of_notMem fun h ↦ (mem_filter.1 he).2 (hout f (mem_filter.1 hf).2 e h),
+      card_empty]
+    exact Even.zero
+  have hF' := (mem_filter.1 hF).2
+  have hsub (e : Sym2 V) (he : e ∈ F) : e ∈ G.edgeFinset ∧ ¬∀ v ∈ e, v ∈ B := by
+    by_contra h
+    have := hF' {e} (mem_union_right _ (mem_image_of_mem _ (mem_filter.2 ⟨mem_univ _, h⟩)))
+    simp [singleton_inter_of_mem he] at this
+  obtain ⟨g, rfl⟩ := hexact F (fun e he ↦ (hsub e he).1) fun q hq ↦ hF' q (mem_union_left _ hq)
+  obtain ⟨b, hb⟩ := hne
+  have hconst (v : V) (hv : v ∈ B) : g v = g b := by
+    have h := (reachable_iff_reflTransGen _ _).1 (hB ⟨b, hb⟩ ⟨v, hv⟩)
+    suffices ∀ w : (B : Set V), ReflTransGen (G.induce (B : Set V)).Adj ⟨b, hb⟩ w →
+        g w.val = g b from this _ h
+    intro w hw
+    induction hw with
+    | @tail u w _ huw ih =>
+      refine Eq.trans ?_ ih
+      by_contra hn
+      refine (hsub s(u.val, w.val) (mem_filter.2 ⟨by simpa using huw, ?_⟩)).2 ?_
+      · simpa using Ne.symm hn
+      · simp
+    | refl => rfl
+  have hbdry : (∂ fun v ↦ g v ^^ g b) = ∂ g := by
+    refine filter_congr fun e _ ↦ not_congr ?_
+    induction e using Sym2.ind with
+    | _ u w => simp
+  exact ⟨fun v ↦ g v ^^ g b, mem_filter.2 ⟨mem_univ _, fun v hv ↦ by simp [hconst v hv]⟩, hbdry⟩
+
+/-- **No zeros at low temperature, with plus boundary**, in the setting of
+`sum_prod_edgeBoundary_eq_sum_even`. Suppose that every edge shares a set of `Q` with at most `Δ`
+others, give the edge `e` the weight `z e` if its ends disagree, and let `‖z e‖ ≤ t` with
+`16 (Δ + 1)² t ≤ 1`. Then the sum over the configurations which are `false` on `B` has norm between
+`exp (-8 t |E|)` and `exp (4 t |E|)`, where `E` is the set of edges. -/
+theorem norm_sum_prod_edgeBoundary_bounds {R : Type*} [NormedCommRing R] [NormOneClass R]
+    (hG : G.Preconnected) (hne : B.Nonempty) (hB : (G.induce (B : Set V)).Preconnected)
+    (Q : Finset (Finset (Sym2 V))) (heven : ∀ q ∈ Q, ∀ g : V → Bool, Even #(q ∩ ∂ g))
+    (hexact : ∀ F ⊆ G.edgeFinset, (∀ q ∈ Q, Even #(q ∩ F)) → ∃ g : V → Bool, F = ∂ g)
+    [DecidableRel (fromRel fun a b : Sym2 V ↦ ∃ q ∈ Q, a ∈ q ∧ b ∈ q).Adj] {Δ : ℕ}
+    (hΔ : ∀ e, (fromRel fun a b : Sym2 V ↦ ∃ q ∈ Q, a ∈ q ∧ b ∈ q).degree e ≤ Δ)
+    (z : Sym2 V → R) {t : ℝ} (ht0 : 0 ≤ t) (ht : 16 * ((Δ : ℝ) + 1) ^ 2 * t ≤ 1)
+    (hz : ∀ e, ‖z e‖ ≤ t) :
+    Real.exp (-(8 * t * #G.edgeFinset)) ≤
+        ‖∑ f : V → Bool with ∀ b ∈ B, f b = false, ∏ e ∈ ∂ f, z e‖ ∧
+      ‖∑ f : V → Bool with ∀ b ∈ B, f b = false, ∏ e ∈ ∂ f, z e‖ ≤
+        Real.exp (4 * t * #G.edgeFinset) := by
+  classical
+  set D : Finset (Sym2 V) := {e | ¬(e ∈ G.edgeFinset ∧ ¬∀ v ∈ e, v ∈ B)} with hD
+  set Q' := Q ∪ D.image fun e ↦ {e} with hQ'
+  have hrel (a b : Sym2 V) (hab : a ≠ b) (h : ∃ q ∈ Q', a ∈ q ∧ b ∈ q) :
+      ∃ q ∈ Q, a ∈ q ∧ b ∈ q := by
+    obtain ⟨q, hq, ha, hb⟩ := h
+    rcases mem_union.1 hq with hq | hq
+    · exact ⟨q, hq, ha, hb⟩
+    obtain ⟨c, -, rfl⟩ := mem_image.1 hq
+    exact absurd ((mem_singleton.1 ha).trans (mem_singleton.1 hb).symm) hab
+  have hdeg (e : Sym2 V) : (fromRel fun a b : Sym2 V ↦ ∃ q ∈ Q', a ∈ q ∧ b ∈ q).degree e ≤ Δ := by
+    refine le_trans (degree_le_of_le fun a b hab ↦ ?_) (hΔ e)
+    obtain ⟨hne, h | h⟩ := (fromRel_adj _ _ _).1 hab
+    · exact (fromRel_adj _ _ _).2 ⟨hne, .inl (hrel a b hne h)⟩
+    · exact (fromRel_adj _ _ _).2 ⟨hne, .inr (hrel b a hne.symm h)⟩
+  have hN : (#{e | {e} ∉ Q'} : ℝ) ≤ #G.edgeFinset := by
+    refine Nat.cast_le.2 (card_le_card fun e he ↦ by_contra fun h ↦ (mem_filter.1 he).2 ?_)
+    exact mem_union_right _ (mem_image_of_mem _ (mem_filter.2 ⟨mem_univ _, fun h' ↦ h h'.1⟩))
+  have h := Finset.norm_sum_prod_even_bounds (Q := Q') z hdeg ht0 ht hz
+  have htE := mul_le_mul_of_nonneg_left hN ht0
+  have hZ : (∑ f : V → Bool with ∀ b ∈ B, f b = false, ∏ e ∈ ∂ f, z e) =
+      ∑ F : Finset (Sym2 V) with ∀ q ∈ Q', Even #(q ∩ F), ∏ e ∈ F, z e :=
+    (G.sum_prod_edgeBoundary_eq_sum_even B hG hne hB Q heven hexact z).trans
+      (sum_congr (by congr) fun _ _ ↦ rfl)
+  rw [hZ]
+  exact ⟨(Real.exp_le_exp.2 (by linarith)).trans h.1,
+    h.2.trans (Real.exp_le_exp.2 (by linarith))⟩
 
 end SimpleGraph

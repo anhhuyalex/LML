@@ -16413,3 +16413,6 @@ Finset.parityPolymers
 Finset.mem_parityPolymers
 Finset.sum_prod_even_eq_sum_prod_isIndepSet
 Finset.norm_sum_prod_even_bounds
+SimpleGraph.sum_prod_edgeBoundary_eq_sum_even
+SimpleGraph.norm_sum_prod_edgeBoundary_bounds
+TauCeti.norm_sum_prod_boundary_bounds

@@ -34,7 +34,8 @@ in the theory of cluster expansions; we took them from no particular source.
 
 * `Finset.sum_prod_even_eq_sum_prod_isIndepSet`: the polymer representation.
 * `Finset.norm_sum_prod_even_bounds`: for `‖z e‖ ≤ t` with `16 (Δ + 1)² t ≤ 1`, the enumerator has
-  norm between `exp (-8 t |α|)` and `exp (4 t |α|)`, so it does not vanish.
+  norm between `exp (-8 t N)` and `exp (4 t N)` for `N` the number of unforbidden points, so it does
+  not vanish.
 -/
 
 public section
@@ -355,17 +356,20 @@ private lemma exp_neg_two_mul_sum_le_prod_one_sub {ι : Type*} {r : ι → ℝ} 
   exact prod_le_prod₀ (fun _ _ ↦ (Real.exp_pos _).le) fun i _ ↦
     exp_neg_two_mul_le (hr0 i) (hr i)
 
-/-- All polymers together have total weight at most `4 t |α|` at the weights `(2 t) ^ #γ`. -/
+/-- All polymers together have total weight at most `4 t` times the number of points which are not
+forbidden by a one point check, at the weights `(2 t) ^ #γ`. -/
 private lemma sum_pow_card_polymers_le_card [DecidableRel (SimpleGraph.Adj H)] {Δ : ℕ}
     (hΔ : ∀ e, SimpleGraph.degree H e ≤ Δ) {t : ℝ} (ht0 : 0 ≤ t) (ht : 4 * t * (Δ : ℝ) ^ 2 ≤ 1) :
-    ∑ γ ∈ 𝔓, (2 * t) ^ #γ ≤ 4 * t * Fintype.card α := by
-  have hcover : ∑ γ ∈ 𝔓, (2 * t) ^ #γ ≤ ∑ e : α, ∑ γ ∈ 𝔓 with e ∈ γ, (2 * t) ^ #γ := by
+    ∑ γ ∈ 𝔓, (2 * t) ^ #γ ≤ 4 * t * #{e | {e} ∉ Q} := by
+  have hcover : ∑ γ ∈ 𝔓, (2 * t) ^ #γ ≤
+      ∑ e ∈ {e | {e} ∉ Q}, ∑ γ ∈ 𝔓 with e ∈ γ, (2 * t) ^ #γ := by
     refine sum_le_sum_sum_filter (fun e γ ↦ e ∈ γ) (fun _ ↦ by positivity) Subset.rfl
       fun γ hγ ↦ ?_
-    obtain ⟨e, he⟩ := (mem_parityPolymers.1 hγ).1
-    exact ⟨e, mem_univ _, he⟩
+    obtain ⟨⟨e, he⟩, heven, -⟩ := mem_parityPolymers.1 hγ
+    refine ⟨e, mem_filter.2 ⟨mem_univ _, fun hq ↦ ?_⟩, he⟩
+    simpa [singleton_inter_of_mem he] using heven _ hq
   refine hcover.trans ((sum_le_sum fun e _ ↦ sum_pow_card_polymers_le hΔ ht0 ht e).trans_eq ?_)
-  rw [sum_const, card_univ, nsmul_eq_mul]
+  rw [sum_const, nsmul_eq_mul]
   ring
 
 /-- The weights of the polymers satisfy Dobrushin's condition with the radii `(2 t) ^ #γ`. -/
@@ -398,14 +402,15 @@ private lemma norm_weight_le [DecidableRel (SimpleGraph.Adj H)]
 
 /-- **Uniform bounds for the weight enumerator of low density parity checks.** If every point is
 linked to at most `Δ` others and `‖z e‖ ≤ t` with `16 (Δ + 1)² t ≤ 1`, then the sum over the closed
-sets has norm between `exp (-8 t |α|)` and `exp (4 t |α|)`. In particular it does not vanish. -/
+sets has norm between `exp (-8 t N)` and `exp (4 t N)`, where `N` is the number of points which no
+check `{e}` forbids. In particular it does not vanish. -/
 theorem norm_sum_prod_even_bounds {R : Type*} [NormedCommRing R] [NormOneClass R] (z : α → R)
     [DecidableRel (SimpleGraph.Adj H)] {Δ : ℕ} (hΔ : ∀ e, SimpleGraph.degree H e ≤ Δ) {t : ℝ}
     (ht0 : 0 ≤ t) (ht : 16 * ((Δ : ℝ) + 1) ^ 2 * t ≤ 1) (hz : ∀ e, ‖z e‖ ≤ t) :
-    Real.exp (-(8 * t * Fintype.card α)) ≤
+    Real.exp (-(8 * t * #{e | {e} ∉ Q})) ≤
         ‖∑ F : Finset α with ∀ q ∈ Q, Even #(q ∩ F), ∏ e ∈ F, z e‖ ∧
       ‖∑ F : Finset α with ∀ q ∈ Q, Even #(q ∩ F), ∏ e ∈ F, z e‖ ≤
-        Real.exp (4 * t * Fintype.card α) := by
+        Real.exp (4 * t * #{e | {e} ∉ Q}) := by
   classical
   set r : Finset α → ℝ := fun γ ↦ if γ ∈ 𝔓 then (2 * t) ^ #γ else 0 with hr
   set w : Finset α → R := fun γ ↦ if γ ∈ 𝔓 then ∏ e ∈ γ, z e else 0 with hw
@@ -427,7 +432,7 @@ theorem norm_sum_prod_even_bounds {R : Type*} [NormedCommRing R] [NormOneClass R
     · simp [hw, hr, h]
     rw [show w γ = ∏ e ∈ γ, z e from ite_eq_left h]
     exact norm_weight_le z hΔ ht0 ht hz (fun _ ↦ rfl) hr0 hr2 h
-  have htot : ∑ γ ∈ 𝔓, r γ ≤ 4 * t * Fintype.card α := by
+  have htot : ∑ γ ∈ 𝔓, r γ ≤ 4 * t * #{e | {e} ∉ Q} := by
     have ht' : 4 * t * (Δ : ℝ) ^ 2 ≤ 1 := by nlinarith [(Nat.cast_nonneg Δ : (0 : ℝ) ≤ Δ)]
     exact (sum_congr rfl fun γ hγ ↦ show r γ = (2 * t) ^ #γ from ite_eq_left hγ).trans_le
       (sum_pow_card_polymers_le_card hΔ ht0 ht')

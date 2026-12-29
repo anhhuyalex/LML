@@ -3069,7 +3069,8 @@ $\sigma \in \{-1, 1\}^\iota$.
   sets is the independence polynomial of the graph of nonempty connected closed sets, two of them being
   incompatible if they share or link a point. If every point is linked to at most $\Delta$ others,
   $\|z_e\| \le t$ and $16 (\Delta + 1)^2 t \le 1$, then
-  $e^{-8 t |\alpha|} \le \|\sum_F \prod_{e \in F} z_e\| \le e^{4 t |\alpha|}$. With bonds as points and plaquettes
+  $e^{-8 t N} \le \|\sum_F \prod_{e \in F} z_e\| \le e^{4 t N}$, where $N$ counts the points which are not
+  forbidden by a check $\{e\}$. With bonds as points and plaquettes
   as checks this is the contour representation of the Ising model. The statements are taken from no particular
   source.
 \end{theorem}
@@ -3078,6 +3079,24 @@ $\sigma \in \{-1, 1\}^\iota$.
   most $\Delta^{2(k-1)}$ connected sets of $k$ points through a given point, so the polymers through a point have
   total weight at most $4t$ at the weights $(2t)^{|\gamma|}$. These weights satisfy Dobrushin's criterion
   (Theorem~\ref{thm:dobrushin_criterion}).
+\end{proof}
+
+\begin{theorem}[No zeros at low temperature with plus boundary]
+  \label{thm:plus_boundary_zero_free}
+  \lean{SimpleGraph.sum_prod_edgeBoundary_eq_sum_even, SimpleGraph.norm_sum_prod_edgeBoundary_bounds,
+    TauCeti.norm_sum_prod_boundary_bounds}
+  \leanok
+  \uses{thm:parity_check_gas}
+  In the cube of side $n$ of $\mathbb{Z}^d$, $d \ge 2$, give the bond $e$ the weight $q_e$ if its ends disagree,
+  with $\|q_e\| \le t$ and $16 (8 d + 1)^2 t \le 1$; for the Ising model $q_e = e^{-2 \beta J_e}$, complex $\beta$
+  allowed. The partition function $Z$ with plus boundary satisfies $e^{-8 t |E|} \le \|Z\| \le e^{4 t |E|}$, where
+  $E$ is the set of bonds; in particular $Z \ne 0$. The same holds in any finite connected graph with a connected
+  boundary and a system of checks which detects edge boundaries. Standard, from no particular source.
+\end{theorem}
+\begin{proof}\leanok
+  The edge boundaries of the configurations with plus boundary are the bond sets meeting every plaquette evenly
+  and containing no bond inside the boundary of the cube, and each comes from one configuration. So $Z$ is a
+  parity check gas (Theorem~\ref{thm:parity_check_gas}); a bond shares a plaquette with at most $8 d$ others.
 \end{proof}
 
 \begin{lemma}[Minimal sets of the periodic square lattice]

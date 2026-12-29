@@ -137,10 +137,11 @@ Mathlib) show no earlier criterion for differential transcendence. Still open:
   - [x] the gas of connected even sets for any system of parity checks, with a zero-free polydisc uniform in the
     volume (`ParityCheckGas.lean`, `Finset.norm_sum_prod_even_bounds`; radius `1 / (16 (Δ + 1)²)`, not optimised).
     Kept: finitely many points (the statements concern one finite volume);
-  - [ ] the plus-boundary partition function of a box as the independent-set polynomial of its contours (contours
-    are the connected even-plaquette bond sets of `BoxContours.lean`; at zero field a compatible family is a
-    configuration);
-  - [ ] Dobrushin's condition for small `q`, `u`, from `card_contour_le` (contours of length `k`);
+  - [x] the plus-boundary partition function of a box as that gas, and Dobrushin's condition for small
+    `exp (-2 β J)`, bond dependent (`SimpleGraph.sum_prod_edgeBoundary_eq_sum_even` and
+    `norm_sum_prod_edgeBoundary_bounds` for any connected graph with cycle checks;
+    `TauCeti.norm_sum_prod_boundary_bounds` for boxes, `d ≥ 2`). This is zero field (`u = 1`) only;
+  - [ ] the field: contours weighted by the number of sites of each sign inside, needed for the variable `u`;
   - [ ] analytic logarithm, locally uniform limit (Vitali), and identification with the formal series on the
     periodic lattice (compare the coefficients of free and periodic boundary conditions).
 - [ ] Dobrushin's criterion: soft-core interactions `W ∈ [0, 1]` (the full Theorem 5.1), and countably many
