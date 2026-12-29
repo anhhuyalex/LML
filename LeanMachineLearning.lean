@@ -1886,6 +1886,7 @@ public import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.Poten
 public import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.Smoothing
 public import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.Stationary
 public import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.SteinMethod
+public import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.SteinUniversality
 public import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.VarianceRepresentation
 public import LeanMachineLearning.ForMathlib.Probability.PiHitting
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.AlmostSurePoints

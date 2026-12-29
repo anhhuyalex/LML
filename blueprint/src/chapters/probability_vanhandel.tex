@@ -9757,6 +9757,32 @@ Gaussian integration by parts gives one direction. In the other, Theorem~\ref{th
 $W_1(\mu,\gamma)=0$.
 \end{proof}
 
+\begin{theorem}[Universality by Stein's method]\label{thm:vanhandel:stein-universality}
+  \lean{ProbabilityTheory.abs_integral_ouGenerator_pi_le, ProbabilityTheory.abs_integral_pi_sub_integral_stdGaussian_le}
+  \leanok
+  \uses{thm:vanhandel:stein, thm:vanhandel:potential-derivatives}
+\litsource{van Handel, Example~9.14}
+Let $X=(X_1,\dots,X_n)$ have independent coordinates with mean zero, variance one and finite third moments, and let $G\sim\gamma$.
+\begin{enumerate}
+\item Let $g\in C^3(\mathbb R^n)$ have bounded first and second derivatives. Then
+$|\mathbf E[\Delta g(X)-\langle X,\nabla g(X)\rangle]|\le\frac32\sum_i\|\partial_i^3g\|_\infty\,\mathbf E|X_i|^3$.
+\item Let $f\in C^3(\mathbb R^n)$ have bounded derivatives of orders $1$, $2$ and $3$. Then
+$|\mathbf Ef(X)-\mathbf Ef(G)|\le\frac12\sum_i\|\partial_i^3f\|_\infty\,\mathbf E|X_i|^3$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+1. Fix $i$ and all coordinates except $X_i$. The Taylor expansion of $t\mapsto\partial_ig$ along the $i$-th axis at $t=0$, with $\mathbf EX_i=0$ and $\mathbf EX_i^2=1$, gives
+$|\mathbf EX_i\,\partial_ig(X)-\mathbf E\,\partial_i^2g(X)|\le\frac32\|\partial_i^3g\|_\infty\mathbf E|X_i|^3$. Average over the other coordinates and sum over $i$.
+2. Take $g=\mathscr Gf$ in Theorem~\ref{thm:vanhandel:stein}. Its third derivatives are at most $\frac13\|\partial_i^3f\|_\infty$ by
+Theorem~\ref{thm:vanhandel:potential-derivatives}.
+\end{proof}
+
+\begin{remark}
+The notes state this bound with an unspecified constant. For two vectors $X$ and $Y$ of this kind add the bounds for $X$ and for $Y$ (Remark~9.15). Lindeberg's method,
+Theorem~\ref{thm:sg:lindeberg}, compares two such vectors directly and allows coordinates in normed spaces.
+\end{remark}
+
 \begin{theorem}[Integration by parts characterizes every Gaussian law]\label{thm:vanhandel:stein-any-covariance}
   \lean{ProbabilityTheory.eq_gaussianReal_iff_forall_integral_stein, ProbabilityTheory.map_eq_gaussianReal_iff_forall_integral_stein,
     ProbabilityTheory.isGaussian_iff_forall_integral_stein, ProbabilityTheory.IsGaussian.eq_iff_forall_integral_stein}
