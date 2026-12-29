@@ -91,7 +91,7 @@ theorem integrable_poissonMeasure_of_norm_succ_sub_le {g : ℕ → E} {C : ℝ�
     (hg : ∀ n, ‖g (n + 1) - g n‖ ≤ C) (r : ℝ≥0) : Integrable g (poissonMeasure r) :=
   (lipschitzWith_of_norm_succ_sub_le hg).integrable_of_integrable_dist .of_discrete 0
     (by simpa only [Nat.dist_eq, Nat.cast_zero, sub_zero] using
-      (integrable_natCast_poissonMeasure r).abs)
+      (TauCeti.Probability.integrable_natCast_poissonMeasure r).abs)
 
 /-- **Poisson averages of a sequence with bounded increments are Lipschitz in the mean:**
 if `‖g (n + 1) - g n‖ ≤ C` for all `n`, then
@@ -104,7 +104,7 @@ theorem norm_integral_poissonMeasure_sub_integral_poissonMeasure_le_of_norm_succ
     (norm_integral_poissonMeasure_add_mean_sub_le_of_bound g
       (integrable_poissonMeasure_of_norm_succ_sub_le hg x)
       (integrable_poissonMeasure_of_norm_succ_sub_le hg (x + d))
-      ((integrable_natCast_poissonMeasure d).const_mul (C : ℝ))
+      ((TauCeti.Probability.integrable_natCast_poissonMeasure d).const_mul (C : ℝ))
       fun m k => by
         have := (lipschitzWith_of_norm_succ_sub_le hg).dist_le_mul (m + k) m
         rw [dist_eq_norm, Nat.dist_eq] at this

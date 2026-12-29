@@ -12,6 +12,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import TauCeti.Probability.Gibbs.Ising.PlusState
 import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingPlusBoundary
+import TauCeti.Probability.Gibbs.Ising.Magnetization
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Add
@@ -95,28 +96,18 @@ private lemma antitone_spin_val (x : Site d) :
 
 /-- The finite-volume magnetization is that of the Ising model on the induced graph with plus
 boundary field. -/
-private lemma integral_spin_isingKernel_plus {Δ : Finset (Site d)} {x : Site d} (hx : x ∈ Δ) :
+lemma integral_spin_isingKernel_plus {Δ : Finset (Site d)} {x : Site d} (hx : x ∈ Δ) :
     M[Δ, β, h, x] = ∫ σ, ((σ ⟨x, hx⟩ : ℤ) : ℝ) ∂Measure.count.tilted H⁺[Δ, β, h] := by
   classical
   rw [integral_isingKernel, plusConfig_val]
   refine (integral_gibbsDistribution_isingPotential_bot Δ fun ω ↦ spin ω x).trans
     (integral_congr_ae (Eventually.of_forall fun σ ↦ ?_))
-  change spin (updateFinset ⊥ Δ fun v ↦ decide (σ v = -1)) x = _
-  rw [spin_def, updateFinset_def]
-  beta_reduce
-  rw [dite_eq_left hx]
-  rcases Int.units_eq_one_or (σ ⟨x, hx⟩) with h | h <;> simp [h, show (1 : ℤˣ) ≠ -1 by decide]
+  exact spin_updateFinset_bot_decide σ hx
 
 private lemma continuous_integral_spin_isingKernel_plus {Δ : Finset (Site d)} {x : Site d}
     (hx : x ∈ Δ) : Continuous fun h ↦ M[Δ, β, h, x] := by
-  classical
-  simp_rw [integral_spin_isingKernel_plus hx, integral_tilted, integral_count, smul_eq_mul]
-  have hc (σ : Δ → ℤˣ) : Continuous fun h ↦ exp (H⁺[Δ, β, h] σ) := by
-    simp_rw [isingEnergy_apply]
-    fun_prop
-  refine continuous_finsetSum _ fun σ _ ↦ ((hc σ).div ?_ fun h ↦ ?_).mul continuous_const
-  · exact continuous_finsetSum _ fun τ _ ↦ hc τ
-  · exact (sum_pos (fun τ _ ↦ exp_pos _) univ_nonempty).ne'
+  simp_rw [integral_spin_isingKernel_plus hx]
+  exact continuous_integral_tilted_isingEnergy _ (by fun_prop) continuous_const _
 
 /-- **Jensen's inequality for the plus boundary condition**: the finite-volume magnetization is a
 subgradient of `log Z`. -/
@@ -138,7 +129,7 @@ private lemma mul_sum_integral_spin_le_logZ_sub (Δ : Finset (Site d)) (h h' : �
 
 /-- The free and the plus boundary conditions differ by at most the number of bonds leaving the
 volume. -/
-private lemma abs_logZ_plus_sub_free_le (Δ : Finset (Site d)) :
+lemma abs_logZ_plus_sub_free_le (Δ : Finset (Site d)) :
     |logZ[H⁺[Δ, β, h]] - logZ[H⁰[Δ, β, h]]| ≤ |β| * ∑ v ∈ Δ, (∂#[Δ, v] : ℝ) := by
   classical
   set a : (Δ → ℤˣ) → ℝ := fun σ ↦ ∑ v, β * ∂#[Δ, v.val] * ((σ v : ℤ) : ℝ) with ha
@@ -169,7 +160,7 @@ private lemma abs_logZ_plus_sub_free_le (Δ : Finset (Site d)) :
   exact abs_le.2 ⟨by linarith [m1.1], by linarith [m2.2]⟩
 
 /-- The number of bonds leaving `Δ`, counted by directions. -/
-private lemma sum_card_neighbors_sdiff_le (Δ : Finset (Site d)) :
+lemma sum_card_neighbors_sdiff_le (Δ : Finset (Site d)) :
     ∑ v ∈ Δ, ∂#[Δ, v] ≤
       ∑ a ∈ (latticeGraph d).neighborFinset 0, #{x ∈ Δ | x + a ∉ Δ} := by
   have hN (v : Site d) : (latticeGraph d).neighborFinset v =
@@ -213,7 +204,8 @@ private lemma integral_spin_eq_zero_site {μ : Measure (IsingConfig d)}
     ext ω
     simp [mem_plusOn, translate_apply]
   rw [hμ.map_translate] at hmap
-  rw [integral_spin_eq_two_mul_sub_one, integral_spin_eq_two_mul_sub_one, ← hmap]
+  rw [Measure.integral_spin_eq_two_mul_measureReal_plusOn_sub_one,
+    Measure.integral_spin_eq_two_mul_measureReal_plusOn_sub_one, ← hmap]
 
 /-- Translating the volume and the site together does not change the magnetization. -/
 private lemma integral_spin_isingKernel_plus_translate (B : Finset (Site d)) (x : Site d) :
@@ -401,8 +393,11 @@ theorem differentiableAt_isingPressure_iff_existsUnique (hβ : 0 ≤ β)
   have hl := IsMinusState.hasDerivWithinAt_pressure_Iio hβ hμm hne hF hp h
   have hiff : (∃! ν, IsIsingGibbs d β h ν) ↔
       ∫ ω, spin ω.val 0 ∂μp h = ∫ ω, spin ω.val 0 ∂μm h := by
-    rw [existsUnique_isIsingGibbs_iff hβ (hμp h) (hμm h), integral_spin_eq_two_mul_sub_one,
-      integral_spin_eq_two_mul_sub_one]
+    refine (existsUnique_isIsingGibbs_iff hβ (hμp h) (hμm h)).trans
+      (((hμp h).eq_iff_measure_plusOn_eq hβ (hμm h)).trans ?_)
+    rw [← measureReal_eq_measureReal_iff,
+      Measure.integral_spin_eq_two_mul_measureReal_plusOn_sub_one,
+      Measure.integral_spin_eq_two_mul_measureReal_plusOn_sub_one]
     constructor <;> intro h <;> linarith
   rw [hiff]
   refine ⟨fun hd ↦ ?_, fun heq ↦ ?_⟩

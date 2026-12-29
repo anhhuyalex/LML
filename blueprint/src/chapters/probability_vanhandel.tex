@@ -2728,6 +2728,217 @@ They cancel in $\delta/\varepsilon$, so no bound for them is needed. The potenti
 Theorem~\ref{thm:vanhandel:log-concave-lsi}.
 \end{remark}
 
+\section{The Gaussian $T_2$ inequality by stochastic calculus (van Handel, Problem~4.11)}\label{sec:vanhandel:girsanov-t2}
+
+Let $W$ be a Brownian motion under $P$ for a filtration $(\mathcal F_t)$, and let $H$ be a predictable process with
+$\int_0^tH_s^2\,ds<\infty$ almost surely for all $t$. The stochastic exponential of $I=\int H\,dW$ is
+$\mathcal E(H)_t=\exp\bigl(\int_0^tH\,dW-\frac12\int_0^tH_s^2\,ds\bigr)$. Tau Ceti provides the It\^o integral, It\^o's formula for a
+function of $W$, the martingale representation theorem in $L^2$, and Girsanov's theorem for bounded $H$. The notes take $T=1$; here
+$T\ge0$ is arbitrary.
+
+\begin{theorem}[It\^o's formula for a function of an It\^o integral]\label{thm:vanhandel:ito-formula}
+  \lean{TauCeti.Probability.IsItoIntegral.ito_formula_comp,
+    TauCeti.Probability.IsItoIntegral.tendstoInMeasure_sum_mul_sub_sq_of_isStronglyPredictable,
+    TauCeti.Probability.IsItoIntegral.exists_eq_mul_stochasticExponential}
+  \leanok
+\litsource{van Handel, Problem~4.11(a), where the formula is used and not proved}
+Let $J=\int H\,dW$.
+\begin{enumerate}
+\item Let $K$ be predictable with continuous paths. Along grids $0=t_0\le\dots\le t_n=t$ whose mesh tends to zero,
+$\sum_jK_{t_j}(J_{t_{j+1}}-J_{t_j})^2\to\int_0^tK_sH_s^2\,ds$ in probability.
+\item Suppose that all values of $x_0+J$ lie in an open interval on which $f$ is twice continuously differentiable. Then
+almost surely, for all $t$,
+\[
+  f(x_0+J_t)=f(x_0)+\int_0^tf'(x_0+J_s)H_s\,dW_s+\frac12\int_0^tf''(x_0+J_s)H_s^2\,ds .
+\]
+\item If $x_0+J_t>0$ for all $t$, then $x_0+J=x_0\,\mathcal E(B)$ with $B=H/(x_0+J)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The process $J^2-\int H^2ds$ is the It\^o integral of $2JH$. Hence the sum is a Riemann sum for the stochastic integral of $2KJH$,
+minus twice a Riemann sum for the integral of $KJ$ against $dJ$, plus a Riemann--Stieltjes sum for $\int KH^2ds$. The first two have the
+same limit in probability.
+(2) Add up the Taylor expansions of $f$ of second order over the grid. The terms of first order tend to the stochastic integral, those of
+second order are given by (1), and the remainder is at most the modulus of continuity of $f''$ along the path times
+$\sum_j(J_{t_{j+1}}-J_{t_j})^2$.
+(3) Apply (2) to the logarithm.
+\end{proof}
+
+\begin{lemma}[Laws under converging densities]\label{lem:vanhandel:converging-densities}
+  \lean{MeasureTheory.tendsto_integral_smul_of_tendsto_integral,
+    ProbabilityTheory.hasLaw_and_indep_withDensity_of_tendsto,
+    TauCeti.Probability.IsItoIntegral.exists_isItoIntegral_truncation}
+  \leanok
+\litsource{not in van Handel; auxiliary results for Problem~4.11(b)}
+\begin{enumerate}
+\item Let $Z_n\ge0$, $Z_n\to Z$ almost everywhere and $\int Z_n\to\int Z<\infty$. If $f_n\to f$ almost everywhere and $\|f_n\|\le C$,
+then $\int Z_nf_n\to\int Zf$.
+\item Let in addition $\int Z_n\,dP=\int Z\,dP=1$ and $Y_n\to Y$ almost surely. If under $Z_nP$ every $Y_n$ has the law $\nu$ and is
+independent of a $\sigma$-algebra $\mathcal G$, then the same holds for $Y$ under $ZP$.
+\item The It\^o integrals of $H1_{\{|H|\le n\}}$ tend to $\int H\,dW$ in probability at each time.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) is dominated convergence with the dominating functions $CZ_n$, whose integrals converge (Pratt's lemma). (2) Apply (1) to
+$f_n=1_A\,g(Y_n)$ with $A\in\mathcal G$ and $g$ bounded and continuous. (3) Along each path, $\int_0^T H^21_{\{|H|>n\}}ds\to0$ by dominated
+convergence.
+\end{proof}
+
+\begin{theorem}[Girsanov's theorem for a stochastic exponential with mean one]\label{thm:vanhandel:girsanov}
+  \lean{TauCeti.Probability.IsItoIntegral.isFilteredPreBrownianReal_sub_integral_of_integral_eq_one}
+  \leanok
+  \uses{lem:vanhandel:converging-densities}
+\litsource{van Handel, Problem~4.11(b)}
+If $E\,\mathcal E(H)_T=1$, then $Y_t=W_t-\int_0^{t\wedge T}H_s\,ds$ is an $(\mathcal F_t)$-Brownian motion under $dQ=\mathcal E(H)_T\,dP$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:converging-densities}
+For $H^n=H1_{\{|H|\le n\}}$ this is Girsanov's theorem for bounded integrands, and $E\,\mathcal E(H^n)_T=1$. By
+Lemma~\ref{lem:vanhandel:converging-densities}(3) a subsequence of $\mathcal E(H^n)_T$ and of the processes $Y^n$ at two fixed times
+$s<t$ converges almost surely. Part (2) of the lemma shows that $Y_t-Y_s$ has the law $N(0,t-s)$ under $Q$ and is independent of $\mathcal F_s$.
+\end{proof}
+
+\begin{theorem}[The entropy is the energy of the drift]\label{thm:vanhandel:drift-entropy}
+  \lean{TauCeti.Probability.IsItoIntegral.klDiv_withDensity_stochasticExponential,
+    TauCeti.Probability.IsItoIntegral.klDiv_gaussianReal_eq,
+    TauCeti.Probability.IsItoIntegral.sub_integral_mul,
+    TauCeti.Probability.IsItoIntegral.memLp_and_integral_sub_eq_zero}
+  \leanok
+  \uses{thm:vanhandel:girsanov}
+\litsource{van Handel, Problem~4.11(d)}
+If $E\,\mathcal E(H)_T=1$ and $dQ=\mathcal E(H)_T\,dP$, then $D(Q\|P)=\frac12E_Q\int_0^TH_s^2\,ds$, where both sides may be infinite. If moreover
+$\nu\ll N(0,T)$ and $\frac{d\nu}{dN(0,T)}(W_T)=\mathcal E(H)_T$ almost surely, then $D(\nu\|N(0,T))=\frac12E_Q\int_0^TH_s^2\,ds$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:girsanov}
+With respect to $Y=W-\int H\,ds$ the integral of $K$ against $W$ is $\int K\,dW=\int K\,dY+\int KH\,ds$. If $E_Q\int_0^TK^2ds<\infty$, then
+$\int_0^TK\,dY$ has mean zero under $Q$ by Theorem~\ref{thm:vanhandel:girsanov}.
+
+Suppose that $E_Q\int_0^TH^2ds<\infty$. For $K=H$ this gives $D(Q\|P)=E_Q\log\mathcal E(H)_T=\frac12E_Q\int_0^TH^2ds$. If the energy is infinite,
+let $K=H^n$ be the truncation. By the Donsker--Varadhan inequality for the function $\log\mathcal E(H^n)_T$, and since $H^nH=(H^n)^2$,
+\[
+  D(Q\|P)\ge E_Q\log\mathcal E(H^n)_T-\log E\,\mathcal E(H^n)_T=\tfrac12E_Q\int_0^T(H^n_s)^2\,ds\longrightarrow\infty .
+\]
+So no stopping times are needed. For the last claim, $D(Q\|P)=D(\nu\|N(0,T))$ since the density is a function of $W_T$.
+\end{proof}
+
+\begin{lemma}[Approximation of a positive density]\label{lem:vanhandel:density-approximation}
+  \lean{MeasureTheory.exists_seq_density,
+    TauCeti.Probability.IsItoIntegral.lintegral_enorm_sub_sq_withDensity,
+    TauCeti.Probability.IsItoIntegral.withDensity_energy_sub_ge_le,
+    TauCeti.exists_locallyBrownianIntegrable_tendsto}
+  \leanok
+  \uses{thm:vanhandel:girsanov}
+\litsource{not in van Handel; auxiliary results for Problem~4.11(a)}
+\begin{enumerate}
+\item Let $\eta>0$ and $\int\eta\,d\mu=1$ for a probability measure $\mu$. There are densities $\eta_k=\varphi_k\circ\eta$ between positive
+constants, with $\varphi_k$ continuous, such that $\eta_k\to\eta$ almost everywhere, $\int|\eta_k-\eta|\,d\mu\le16^{-k}$ and
+$\int\eta_k\log(\eta_k/\eta_{k+1})\,d\mu\le2\cdot16^{-k}$.
+\item Let $\mathcal E(H)_T$ be bounded with mean one, let $H$ and $H'$ have finite energy under $P$, and let $dQ=\mathcal E(H)_T\,dP$. Then
+$E_Q\int_0^T(H-H')^2ds=2\int\mathcal E(H)_T\log\frac{\mathcal E(H)_T}{\mathcal E(H')_T}\,dP$.
+\item If the right side of (2) is at most $4r^2$ and $\int|\mathcal E(H)_T-\eta|\,dP\le r^2$, then
+$(\eta P)\bigl(\int_0^T(H-H')^2ds\ge r\bigr)\le4r+r^2$.
+\item Let $H^k$ be predictable with square integrable paths on $(0,T]$. If the norms of $H^{k+1}-H^k$ in $L^2(0,T)$ are summable along almost every
+path, then $H^k$ converges to a predictable process in $L^2(0,T)$ along almost every path.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:girsanov}
+(1) Cut $\eta$ off at a small and at a large level and divide by the integral. (2) Under $Q$,
+$\log\frac{\mathcal E(H)_T}{\mathcal E(H')_T}=\int(H-H')\,dY+\frac12\int(H-H')^2ds$, and the first term has mean zero. (3) is Markov's inequality,
+together with the change of the measure by at most $r^2$. (4) $L^2(0,T)$ is complete. The limit is the pointwise limit of a subsequence, set to
+zero where it does not exist, so it is predictable.
+\end{proof}
+
+\begin{theorem}[Positive densities are stochastic exponentials]\label{thm:vanhandel:positive-density}
+  \lean{TauCeti.Probability.exists_eq_stochasticExponential_of_mem_Icc,
+    TauCeti.Probability.exists_eq_stochasticExponential}
+  \leanok
+  \uses{thm:vanhandel:ito-formula, lem:vanhandel:density-approximation}
+\litsource{van Handel, Problem~4.11(a), for the density $\eta=\frac{d\nu}{d\mu}(W_1)$; there $\nu\ll\mu$ is assumed only, see
+Theorem~\ref{thm:vanhandel:girsanov-representation}}
+Let $(\mathcal F_t)$ be generated by $W$, and let $\eta>0$ be $\mathcal F_T$-measurable with $E\eta=1$. Then $\eta=\mathcal E(H)_T$ almost surely for a
+predictable process $H$. If $\eta$ lies between two positive constants, then $E\int_0^TH_s^2\,ds<\infty$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:ito-formula, lem:vanhandel:density-approximation}
+Let $a\le\eta\le b$ with $a>0$. By the martingale representation theorem $E[\eta|\mathcal F_t]=1+\int_0^tK\,dW$, and this process stays in $[a,b]$. By
+Theorem~\ref{thm:vanhandel:ito-formula}(3) it is the stochastic exponential of $K/E[\eta|\mathcal F_\cdot]$, which has finite energy.
+
+In general take the densities $\eta_k=\mathcal E(H^k)_T$ of Lemma~\ref{lem:vanhandel:density-approximation}(1). Part (3) with $r=4^{-k}$ and the
+Borel--Cantelli lemma show that $\int_0^T(H^{k+1}-H^k)^2ds<4^{-k}$ for all large $k$, almost surely under $\eta P$. Since $\eta>0$, this holds
+almost surely under $P$. Let $H$ be the limit in part (4). Then $\int_0^TH^k\,dW\to\int_0^TH\,dW$ in probability, so $\mathcal E(H^k)_T\to\mathcal E(H)_T$ in
+probability, and the limit is $\eta$.
+\end{proof}
+
+\begin{theorem}[Which laws come from a drift]\label{thm:vanhandel:girsanov-representation}
+  \lean{TauCeti.Probability.exists_rnDeriv_ae_eq_stochasticExponential_iff,
+    TauCeti.Probability.not_exists_rnDeriv_cond_Ici_ae_eq_stochasticExponential}
+  \leanok
+  \uses{thm:vanhandel:positive-density}
+\litsource{van Handel, Problem~4.11(a), corrected}
+Let $\nu\ll\mu=N(0,T)$, and let $(\mathcal F_t)$ be generated by $W$. There is a predictable $H$ with $\frac{d\nu}{d\mu}(W_T)=\mathcal E(H)_T$ almost surely
+if and only if $\mu\ll\nu$. In particular, for $T>0$ there is no such $H$ for the law $\nu=\mu(\,\cdot\mid[0,\infty))$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:positive-density}
+A stochastic exponential is positive, so $\frac{d\nu}{d\mu}>0$ holds $\mu$-almost everywhere if $H$ exists, that is, $\mu\ll\nu$. The converse is
+Theorem~\ref{thm:vanhandel:positive-density}. The density of $\mu(\,\cdot\mid[0,\infty))$ vanishes on $(-\infty,0)$, which has $\mu$-measure $\frac12$.
+\end{proof}
+
+\begin{remark}
+Part~(a) of the problem assumes only $\nu\ll\mu$. For a density with zeros the martingale $E[\eta|\mathcal F_t]$ is positive before the time~$T$ and
+can reach zero at the time $T$. There the energy of the drift is infinite, and the exponential in the notes has the form
+$e^{\infty-\infty}$. The $T_2$ inequality itself holds for all $\nu\ll\mu$. It follows from the case of equivalent laws by the next lemma.
+\end{remark}
+
+\begin{lemma}[Entropy bounds for equivalent laws are enough]\label{lem:vanhandel:equivalent-laws}
+  \lean{InformationTheory.le_mul_klDiv_of_forall_equivalent}
+  \leanok
+\litsource{not in van Handel; needed because Problem~4.11(a) holds for equivalent laws only}
+Let $\mu$ be a probability measure on a topological space, and let $F$ be a lower semicontinuous function of a probability measure, for the weak
+topology, with values in $[0,\infty]$. If $F(\nu)\le c\,D(\nu\|\mu)$ for all $\nu$ with $\nu\ll\mu\ll\nu$, then this holds for all $\nu\ll\mu$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $\nu_n=(1-\frac1{n+1})\nu+\frac1{n+1}\mu$. The relative entropy is convex, so $D(\nu_n\|\mu)\le D(\nu\|\mu)$, and $\nu_n\to\nu$ weakly.
+\end{proof}
+
+\begin{theorem}[The Gaussian $T_2$ inequality]\label{thm:vanhandel:gaussian-t2}
+  \lean{TauCeti.Probability.IsItoIntegral.wassersteinEDist_sq_map_gaussianReal_le,
+    TauCeti.Probability.wassersteinEDist_two_sq_gaussianReal_le}
+  \leanok
+  \uses{thm:vanhandel:girsanov, thm:vanhandel:drift-entropy, thm:vanhandel:girsanov-representation, lem:vanhandel:equivalent-laws}
+\litsource{van Handel, Problem~4.11(c) for (1), and Problem~4.11 for (2)}
+\begin{enumerate}
+\item If $E\,\mathcal E(H)_T=1$ and $dQ=\mathcal E(H)_T\,dP$, then the law $\nu$ of $W_T$ under $Q$ satisfies
+$W_2(\nu,N(0,T))^2\le T\,E_Q\int_0^TH_s^2\,ds$.
+\item For every probability measure $\nu\ll N(0,T)$, $W_2(\nu,N(0,T))^2\le2T\,D(\nu\|N(0,T))$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:girsanov, thm:vanhandel:drift-entropy, thm:vanhandel:girsanov-representation, lem:vanhandel:equivalent-laws}
+(1) By Theorem~\ref{thm:vanhandel:girsanov} the pair $(W_T,W_T-\int_0^TH\,ds)$ is a coupling of $\nu$ and $N(0,T)$ under $Q$. By the
+Cauchy--Schwarz inequality $\bigl(\int_0^TH\,ds\bigr)^2\le T\int_0^TH^2ds$.
+(2) If also $N(0,T)\ll\nu$, take $H$ from Theorem~\ref{thm:vanhandel:girsanov-representation} and combine (1) with
+Theorem~\ref{thm:vanhandel:drift-entropy}. The squared distance $W_2(\,\cdot\,,N(0,T))^2$ is lower semicontinuous, so
+Lemma~\ref{lem:vanhandel:equivalent-laws} gives the general case.
+\end{proof}
+
+\begin{remark}
+Theorem~\ref{thm:vanhandel:log-concave-t2} contains (2) and holds in every dimension, with a proof by the Pr\'ekopa--Leindler inequality. The proof
+here shows where the entropy goes: it is the energy of the drift that moves $N(0,T)$ to $\nu$. The dimension is one, because the It\^o integral of Tau
+Ceti is defined for a real Brownian motion. Theorem~\ref{thm:vanhandel:t2-tensorization} gives the inequality for product measures.
+\end{remark}
+
 \section{$T_2$ and logarithmic Sobolev inequalities (van Handel, Problem~4.13)}
 
 \begin{theorem}[Otto and Villani]\label{thm:vanhandel:otto-villani}
@@ -5356,11 +5567,46 @@ $\iint(D_yf)^2\,\theta(dy)\,d\mu$. The first term is at most $2\mathbf E(f-u)^2(
 expectations is $\int(f-u)^2\,d\mu$, which does not depend on $i$ and is small for a suitable $u$. The second tends to zero because $u$ is uniformly continuous.
 \end{proof}
 
-\begin{remark}
-Problem~2.12(d) for a general infinitely divisible law, and its examples of the gamma and one-sided exponential laws, are not yet in the library. The proof is complete and follows from
-Theorem~\ref{thm:vanhandel:compound-poisson-poincare} and Lemma~\ref{lem:vanhandel:poincare-convolution-limit}, but it uses sums of L\'evy--Khintchine triplets, which are available only
-from the Tau Ceti version \texttt{main-2026-12-29} on. It will be added with that version.
-\end{remark}
+\begin{theorem}[Infinitely divisible laws]\label{thm:vanhandel:infinitely-divisible-poincare}
+  \lean{ProbabilityTheory.evariance_le_of_hasLevyTriplet, ProbabilityTheory.evariance_le_of_hasLevyTriplet_of_locallyLipschitz,
+    ProbabilityTheory.evariance_le_of_charFun_eq_exp_integral}
+  \leanok
+  \uses{thm:vanhandel:compound-poisson-poincare, lem:vanhandel:poincare-convolution-limit, thm:vanhandel:gaussian-poincare-mean-variance}
+\litsource{van Handel, Problem~2.12(d); statements 1 and 2 are more general}
+Let $X$ be a real variable with an infinitely divisible law, and let $(b,\sigma^2,\nu)$ be its L\'evy--Khintchine triplet.
+\begin{enumerate}
+\item If $\sigma^2=0$, then $\mathrm{Var}f(X)\le\mathbf E\int(D_yf(X))^2\,\nu(dy)$ for every measurable $f$.
+\item In general, $\mathrm{Var}f(X)\le\sigma^2\,\mathbf Ef'(X)^2+\mathbf E\int(D_yf(X))^2\,\nu(dy)$ for every locally Lipschitz $f$.
+\item Let $\nu$ be a measure on $\mathbb R$ with $\int(1\wedge|y|)\,\nu(dy)<\infty$ and $\mathbf Ee^{iuX}=\exp\int(e^{iuy}-1)\,\nu(dy)$ for all $u$. Then the inequality of statement 1
+holds.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+1. Split $\nu$ into its restrictions to $\{|y|\ge1/(k+1)\}$ and to the complement. The first restriction is finite, and its law $\kappa_k$ is a translate of a compound Poisson law, so
+Theorem~\ref{thm:vanhandel:compound-poisson-poincare} applies. The characteristic function of the second law $\rho_k$ tends to $1$, so $\rho_k$ tends weakly to $\delta_0$. Apply
+Lemma~\ref{lem:vanhandel:poincare-convolution-limit}. 2. Write $X=G+J$ with independent $G\sim N(b,\sigma^2)$ and $J$ without a Gaussian part, and use the Efron--Stein inequality for the
+two summands. 3. Here $\nu$ restricted to $\mathbb R\setminus\{0\}$ is the L\'evy measure and $\sigma^2=0$.
+\end{proof}
+
+The proof uses neither L\'evy processes nor the variance identity of Theorem~\ref{thm:vanhandel:local-variance}, which the notes suggest. Statement 1 needs only
+$\int(1\wedge y^2)\,\nu(dy)<\infty$, the general condition for a L\'evy measure.
+
+\begin{corollary}[Gamma and exponential laws]\label{cor:vanhandel:gamma-jump-poincare}
+  \lean{ProbabilityTheory.evariance_gammaMeasure_le, ProbabilityTheory.evariance_expMeasure_le}
+  \leanok
+  \uses{thm:vanhandel:infinitely-divisible-poincare}
+\litsource{van Handel, Problem~2.12(d), one-sided exponential distribution; the gamma law is more general}
+Let $X$ have the gamma law with shape $a>0$ and rate $r>0$. For every measurable $f$,
+\[
+  \mathrm{Var}f(X)\le a\,\mathbf E\int_0^\infty(f(X+y)-f(X))^2\,\frac{e^{-ry}}y\,dy .
+\]
+The case $a=1$ is the one-sided exponential law with rate $r$.
+\end{corollary}
+\begin{proof}
+  \leanok
+The L\'evy measure of the gamma law is $a\,y^{-1}e^{-ry}\,dy$ on $(0,\infty)$, and there is no Gaussian part.
+\end{proof}
 
 \section{Generic chaining (van Handel, Theorem~6.24)}
 
@@ -6844,28 +7090,34 @@ $\mathbf P[g\ge c\sqrt{\log N}]\ge N^{-a}$ for large $N$. By independence the pr
 $(1-N^{-a})^N\le\exp(-N^{1-a})$. These numbers are summable, and the second statement is the Borel--Cantelli lemma.
 \end{proof}
 
-\begin{theorem}[The order in L\'evy's theorem is optimal]\label{thm:vanhandel:levy-lower}
-  \lean{ProbabilityTheory.IsPreBrownianReal.ae_eventually_exists_mul_sqrt_le_sub}
+\begin{theorem}[L\'evy's theorem]\label{thm:vanhandel:levy-lower}
+  \lean{ProbabilityTheory.IsPreBrownianReal.ae_eventually_exists_mul_sqrt_mul_log_le_abs_sub,
+    ProbabilityTheory.IsBrownianReal.ae_eventually_forall_abs_sub_le_mul_sqrt_mul_log,
+    ProbabilityTheory.IsBrownianReal.ae_tendsto_iSup_abs_sub_div_sqrt_mul_log}
   \leanok
-\litsource{van Handel, Example~5.37 (lower bound)}
-Let $(B_t)$ have the finite-dimensional laws of Brownian motion, let $\tau>0$ and $c<\sqrt2$. Almost surely, for every large
-$N$ there is $i<N$ with
+\litsource{van Handel, Example~5.37}
+Let $w(h)=\sqrt{2h\log(1/h)}$.
+\begin{enumerate}
+\item Let $(B_t)$ have the finite-dimensional laws of Brownian motion. Almost surely, for all $c<1$ and all $a<b$, and for every small $h>0$, there are $s,t\in[a,b]$ with
+$|s-t|\le h$ and $|B_s-B_t|\ge c\,w(h)$.
+\item Let $B$ also have continuous paths. Almost surely, for all $c>1$ and $T\ge0$, and for every small $h>0$, $|B_s-B_t|\le c\,w(h)$ for all $s,t\le T$ with $|s-t|\le h$.
+\item Hence almost surely, for all $a<b$,
 \[
-B_{(i+1)\tau/N}-B_{i\tau/N}\ge c\sqrt{\frac\tau N\log N}.
+\lim_{h\to0}\ \sup_{s,t\in[a,b],\,|s-t|\le h}\frac{|B_s-B_t|}{\sqrt{2h\log(1/h)}}=1 .
 \]
+\end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{lem:vanhandel:gaussian-maximum-lower}
-The $N$ increments divided by $\sqrt{\tau/N}$ are independent standard Gaussian variables. Apply
-Lemma~\ref{lem:vanhandel:gaussian-maximum-lower}.
+The proof is in Tau Ceti (\texttt{Probability/BrownianMotion/UniformModulus.lean}). It uses the scales $\theta^n$ with $\theta<1$ close to $1$.
+1. The increments over the consecutive intervals of length $\theta^n$ in $[a,b]$ are independent, and there are of order $\theta^{-n}$ of them. The lower bound for the Gaussian tail
+shows that the probabilities that none of them reaches $c\,w(\theta^n)$ are summable. 2. Take the grid with mesh $\varepsilon\theta^n$. The reflection principle and the Gaussian tail
+bound control the increments from every grid point over times up to $(1+\varepsilon)\theta^n$, and the Borel--Cantelli lemma applies. For $s\le t\le s+\theta^n$ use the increments
+from the grid point below $s$ to $s$ and to $t$. 3. Combine the two bounds.
 \end{proof}
 
 \begin{remark}
-Theorem~\ref{thm:vanhandel:levy-lower} has the constant of L\'evy's theorem: the $\limsup$, as $\delta\to0$, of the largest
-increment at distance at most $\delta$ over $\sqrt{2\delta\log(1/\delta)}$ is at least $1$ almost surely.
-Theorem~\ref{thm:vanhandel:levy-modulus} has the right order but not this constant. That the $\limsup$ is at most $1$ is not
-formalized.
+Theorem~\ref{thm:vanhandel:levy-modulus} has the right order but a larger constant. In exchange it holds at every distance, not only at small ones, and it has a tail bound.
 \end{remark}
 
 \begin{remark}
@@ -11316,6 +11568,8 @@ This list says how the definitions of the notes are expressed here, and where st
 \begin{itemize}
 \item Problem~3.9(c): the bound $e^{-nt^2/8C^2}$ is false for $t=Cn^{-1/2}$, $n=1$ and a random sign. It holds for
   $t\ge2Cn^{-1/2}$; see Theorem~\ref{thm:vanhandel:hilbert-hoeffding-false}.
+\item Problem~4.11(a): the density $\frac{d\nu}{d\mu}(W_1)$ is a stochastic exponential only if it is positive almost surely, so $\nu\ll\mu$ is not
+  enough. It fails for $N(0,1)$ conditioned on $[0,\infty)$; see Theorem~\ref{thm:vanhandel:girsanov-representation}.
 \item Problem~5.12(e): the excess risk is $O_P(n^{-\alpha/2(\alpha-\beta)})$, but it need not be $o_P(n^{-\alpha/2(\alpha-\beta)})$; see
   Theorem~\ref{thm:vanhandel:erm-sharp}.
 \item Problem~5.15(b): the condition $b_n\gtrsim\sqrt{\log n}$ is not sufficient, since $b_n=\sqrt{\log n}$ is too small;

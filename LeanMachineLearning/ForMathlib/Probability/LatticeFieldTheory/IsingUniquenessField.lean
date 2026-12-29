@@ -12,6 +12,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.NearestNeighbour
 public import TauCeti.Probability.Gibbs.Ising.CriticalBeta
 import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniqueness
+import TauCeti.Probability.Gibbs.Ising.Magnetization
 
 /-!
 # Uniqueness of the Ising Gibbs measure in a nonzero field

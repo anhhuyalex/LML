@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 public import Mathlib.Probability.Moments.Variance
-import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
+import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 
 /-!
 # Gaussian processes on product spaces

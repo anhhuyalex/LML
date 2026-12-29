@@ -21,7 +21,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.FreeEnergyComparison
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GuerraBound
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
-import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
+import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 
 /-!
 # The enriched model without patterns

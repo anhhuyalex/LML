@@ -91,7 +91,7 @@ theorem tendsto_setBernoulli_real_tribes_of_tendsto_mul {θ : ℝ}
       (𝓝 (1 - Real.exp (-θ))) := by
   simp only [setBernoulli_real_tribes, sub_eq_add_neg (1 : ℝ) (_ ^ _)]
   rw [sub_eq_add_neg]
-  refine (Real.tendsto_one_add_pow_exp_of_tendsto_mul (by simpa using h0.neg) ?_).neg.const_add 1
+  refine (Real.tendsto_one_add_pow_exp_of_tendsto_zero (by simpa using h0.neg) ?_).neg.const_add 1
   simpa only [mul_neg] using h.neg
 
 private theorem tendsto_two_mul_sub_one {c : ℝ}
@@ -112,7 +112,7 @@ theorem tendsto_card_mul_pow_of_tendsto {r c : ℝ}
     Tendsto (fun a => (p a : ℝ) ^ Fintype.card (ν a)) l (𝓝 0) ∧
       Tendsto (fun a => Fintype.card (κ a) * (p a : ℝ) ^ Fintype.card (ν a)) l
         (𝓝 (r * Real.exp c)) := by
-  have h := Real.tendsto_one_add_pow_exp_of_tendsto_mul (tendsto_two_mul_sub_one hν hp) hp
+  have h := Real.tendsto_one_add_pow_exp_of_tendsto_zero (tendsto_two_mul_sub_one hν hp) hp
   simp only [add_sub_cancel, mul_pow] at h
   have h2 : Tendsto (fun a => (2 : ℝ) ^ Fintype.card (ν a)) l atTop :=
     (tendsto_pow_atTop_atTop_of_one_lt one_lt_two).comp hν

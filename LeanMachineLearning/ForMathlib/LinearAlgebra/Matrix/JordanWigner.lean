@@ -6,7 +6,6 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Data.Finset.Sort
-import LeanMachineLearning.ForMathlib.Data.Finset.SymmDiffSingleton
 public import Mathlib.Order.Cover
 public import Mathlib.Order.Max
 public import Mathlib.LinearAlgebra.Matrix.ToLin
@@ -39,6 +38,8 @@ Clifford algebra; the matrices here give their action on states, which transfer 
 * `Matrix.linearCombination_fermionCreation_add_transpose_mul_self`: the Clifford relation
   `(c†(u) + c(w))² = u ⬝ᵥ w` for arbitrary modes `u`, `w`.
 * `Matrix.diagonal_pow_card_mul_fermionCreation`: a weight `t ^ N` in the number of fermions.
+* `Matrix.dotProduct_prod_fermionBond_mulVec`: the flip of the two ends of a chain as a product of
+  `2 N` linear combinations of modes.
 
 ## References
 
@@ -285,6 +286,64 @@ theorem diagonal_pow_card_mul_fermionCreation (t : R) (i : ι) :
   · rw [h.2, card_insert_of_notMem h.1, pow_succ']
     ring
   · simp
+
+/-! ### Strings of bonds
+
+The product of the bonds along a chain of consecutive modes flips only its two ends. This writes the
+two-point function of spins at distance `N` as an expectation of `2 N` fermion operators. -/
+
+section String
+
+open scoped symmDiff
+
+/-- **A string of bonds** along consecutive modes `i 0 ⋖ i 1 ⋖ ⋯ ⋖ i N` flips the occupations of
+the two ends only. -/
+theorem prod_fermionBond_mulVec_single {N : ℕ} (i : Fin (N + 1) → ι)
+    (h : ∀ k : Fin N, i k.castSucc ⋖ i k.succ) (S : Finset ι) :
+    (List.ofFn fun k : Fin N ↦
+        (fermionCreation R (i k.castSucc) - (fermionCreation R (i k.castSucc))ᵀ) *
+          (fermionCreation R (i k.succ) + (fermionCreation R (i k.succ))ᵀ)).prod *ᵥ
+        Pi.single S 1 =
+      Pi.single (S ∆ ({i 0} ∆ {i (Fin.last N)})) 1 := by
+  induction N with
+  | zero =>
+    have h0 : S ∆ ({i 0} ∆ {i (Fin.last 0)}) = S := by
+      rw [Fin.last_zero, symmDiff_self, symmDiff_bot]
+    rw [h0, List.ofFn_zero, List.prod_nil, one_mulVec]
+  | succ N ih =>
+    have hstep := ih (fun k ↦ i k.succ) fun k ↦ by simpa only [Fin.succ_castSucc] using h k.succ
+    simp only [Fin.succ_castSucc, Fin.succ_last, Fin.succ_zero_eq_one] at hstep
+    have h01 : i 0 ⋖ i 1 := by simpa using h 0
+    have hpair : ({i 0, i 1} : Finset ι) = {i 0} ∆ {i 1} := by
+      rw [symmDiff_comm, symmDiff_singleton, ite_eq_right (mt mem_singleton.1 h01.lt.ne)]
+    have hset : (S ∆ ({i 1} ∆ {i (Fin.last (N + 1))})) ∆ {i 0, i 1} =
+        S ∆ ({i 0} ∆ {i (Fin.last (N + 1))}) := by
+      rw [hpair, symmDiff_assoc, symmDiff_comm ({i 1} ∆ _), symmDiff_assoc ({i 0} : Finset ι),
+        symmDiff_symmDiff_cancel_left]
+    rw [List.ofFn_succ, List.prod_cons, ← mulVec_mulVec]
+    simp only [Fin.castSucc_zero, Fin.succ_zero_eq_one]
+    rw [hstep, fermionCreation_sub_mul_add_mulVec_single h01, hset]
+
+/-- **The two-point function as a matrix element of a string**: the matrix element of the flip of
+the two ends of a chain is that of the product of its `2 N` fermion operators. -/
+theorem dotProduct_prod_fermionBond_mulVec {N : ℕ} (i : Fin (N + 1) → ι)
+    (h : ∀ k : Fin N, i k.castSucc ⋖ i k.succ) (x y : Finset ι → R) :
+    x ⬝ᵥ ((List.ofFn fun k : Fin N ↦
+        (fermionCreation R (i k.castSucc) - (fermionCreation R (i k.castSucc))ᵀ) *
+          (fermionCreation R (i k.succ) + (fermionCreation R (i k.succ))ᵀ)).prod *ᵥ y) =
+      ∑ S, x (({i 0} ∆ {i (Fin.last N)}) ∆ S) * y S := by
+  set B : Finset ι := {i 0} ∆ {i (Fin.last N)}
+  rw [dotProduct_mulVec]
+  refine Finset.sum_congr rfl fun S _ ↦ congrArg (· * y S) ?_
+  set M := (List.ofFn fun k : Fin N ↦
+    (fermionCreation R (i k.castSucc) - (fermionCreation R (i k.castSucc))ᵀ) *
+      (fermionCreation R (i k.succ) + (fermionCreation R (i k.succ))ᵀ)).prod with hM
+  have hS : M *ᵥ Pi.single S 1 = Pi.single (S ∆ B) 1 := prod_fermionBond_mulVec_single i h S
+  rw [mulVec_single_one] at hS
+  change x ⬝ᵥ M.col S = x (B ∆ S)
+  rw [hS, dotProduct_single, mul_one, symmDiff_comm]
+
+end String
 
 /-! ### Linear combinations of modes -/
 

@@ -10,6 +10,7 @@ import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCritic
 import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingPlusBoundary
 public import TauCeti.Probability.Gibbs.Ising.CriticalBeta
 public import TauCeti.Probability.Gibbs.Ising.PlusState
+import TauCeti.Probability.Gibbs.Ising.Magnetization
 
 /-!
 # The two sides of the Ising critical temperature
@@ -19,16 +20,13 @@ plus state has no magnetization, and the magnetization of the plus state is nond
 and in the field. Hence the Gibbs measure is unique at every `β` below Tau Ceti's
 `isingCriticalBeta d`, and the spontaneous magnetization is positive at every `β` above it.
 
-The criterion holds at any field: the minus and plus states bracket every Gibbs measure, and
-`∑_{i ∈ A} 1_{σ_i = 1} - 1_{σ_A = 1}` is nondecreasing in the spins, so two ordered states with
-the same one-site marginals agree. Monotonicity is Ginibre's comparison inequality, applied to the
-finite volume with plus boundary condition, which is the Ising model on the induced graph with an
-extra field `β` for each neighbour outside the volume.
+The criterion is Tau Ceti's `existsUnique_isIsingGibbs_iff_integral_spin_eq_zero`. Monotonicity is
+Ginibre's comparison inequality, applied to the finite volume with plus boundary condition, which is
+the Ising model on the induced graph with an extra field `β` for each neighbour outside the
+volume.
 
 ## Main results
 
-* `TauCeti.existsUnique_isIsingGibbs_iff`: uniqueness if and only if the plus and minus states
-  agree at one site.
 * `TauCeti.IsPlusState.integral_spin_mono`: the magnetization is monotone in `β` and `h`.
 * `TauCeti.existsUnique_isIsingGibbs_of_lt_criticalBeta`: uniqueness below `β_c(d)`.
 * `TauCeti.IsPlusState.integral_spin_pos_of_criticalBeta_lt`: positive magnetization above it.
@@ -95,14 +93,6 @@ theorem spin_eq_indicator_plusOn (ω : IsingConfig d) (i : Site d) :
     rw [Set.indicator_of_notMem h, h']
     norm_num
 
-/-- The expectation of the spin at a site is `2 P(σ_i = +1) - 1`. -/
-theorem integral_spin_eq_two_mul_sub_one (μ : Measure (IsingConfig d)) [IsProbabilityMeasure μ]
-    (i : Site d) : ∫ ω, spin ω.val i ∂μ = 2 * μ.real (plusOn {i}) - 1 := by
-  simp_rw [spin_eq_indicator_plusOn _ i]
-  rw [integral_sub (((integrable_const _).indicator (measurableSet_plusOn _)).const_mul 2)
-    (integrable_const _), integral_const_mul, integral_indicator_one (measurableSet_plusOn _),
-    integral_const, probReal_univ, one_smul]
-
 /-- The finite-volume magnetizations with plus boundary condition converge to those of the plus
 state. -/
 theorem IsPlusState.tendsto_integral_spin {μ : Measure (IsingConfig d)}
@@ -119,12 +109,40 @@ theorem IsPlusState.tendsto_integral_spin {μ : Measure (IsingConfig d)}
     (cylinder_mem_measurableCylinders (α := fun _ : Site d ↦ Bool) {i} {fun _ ↦ false}
       (Set.toFinite _).measurableSet))
   rw [← hA] at hlim
-  rw [integral_spin_eq_two_mul_sub_one]
+  rw [Measure.integral_spin_eq_two_mul_measureReal_plusOn_sub_one]
   refine ((hlim.const_mul 2).sub_const 1).congr fun n ↦ ?_
   have h1 := integral_isingKernel (β := β) (h := h) (Δ n) (plusConfig d)
     (fun ω ↦ spin ω.val i)
-  rw [plusConfig_val, integral_spin_eq_two_mul_sub_one] at h1
+  rw [plusConfig_val, Measure.integral_spin_eq_two_mul_measureReal_plusOn_sub_one] at h1
   exact h1
+
+/-- **The magnetization of the plus state is the least one**: it is at most the magnetization at
+any site of any volume with plus boundary condition. -/
+theorem IsPlusState.integral_spin_le_integral_gibbsDistribution (hβ : 0 ≤ β)
+    {μ : Measure (IsingConfig d)} (hμ : IsPlusState d β h μ) (Δ : Finset (Site d)) (x : Site d) :
+    ∫ ω, spin ω.val 0 ∂μ ≤ ∫ ω, spin ω x ∂(isingPotential d β h).gibbsDistribution Δ ⊥ := by
+  have := hμ.isProbabilityMeasure
+  have hsite : ∫ ω, spin ω.val 0 ∂μ = ∫ ω, spin ω.val x ∂μ := by
+    have hx : μ.real (plusOn {x}) = μ.real (plusOn {0}) := by
+      conv_rhs => rw [← hμ.map_translate x]
+      rw [map_measureReal_apply (measurable_translate x) (measurableSet_plusOn _)]
+      congr 1
+      ext ω
+      simp [mem_plusOn]
+    rw [integral_spin_eq_two_mul_sub_one, integral_spin_eq_two_mul_sub_one, hx]
+  have hvol (Δ' : Finset (Site d)) : ∫ ω, spin ω x ∂(isingPotential d β h).gibbsDistribution Δ' ⊥ =
+      2 * ∫ ω, (plusOn {x}).indicator 1 ω ∂isingKernel d β h Δ' (plusConfig d) - 1 := by
+    have h1 := integral_isingKernel (β := β) (h := h) Δ' (plusConfig d) fun ω ↦ spin ω.val x
+    rw [plusConfig_val, integral_spin_eq_two_mul_sub_one] at h1
+    rw [integral_indicator_one (measurableSet_plusOn _)]
+    exact h1.symm
+  obtain ⟨V, hV⟩ := exists_seq_tendsto (atTop : Filter (Finset (Site d)))
+  rw [hsite]
+  refine le_of_tendsto (hμ.tendsto_integral_spin hV x) ?_
+  filter_upwards [hV.eventually_ge_atTop Δ] with n hn
+  rw [hvol, hvol]
+  exact sub_le_sub_right (mul_le_mul_of_nonneg_left
+    (isingKernel_plus_antitone hβ h hn (antitone_indicator_plusOn {x})) zero_le_two) _
 
 /-- **The magnetization of the plus state is nondecreasing in `β` and in the field.** -/
 theorem IsPlusState.integral_spin_mono {β₁ β₂ h₁ h₂ : ℝ} (hβ : 0 ≤ β₁) (hββ : β₁ ≤ β₂)
@@ -147,120 +165,6 @@ theorem IsPlusState.integral_spin_nonneg (hβ : 0 ≤ β) (hh : 0 ≤ h)
   filter_upwards [hΔ.eventually_ge_atTop {0}] with n hn
   exact (abs_nonneg _).trans (abs_integral_spin_gibbsDistribution_le hβ le_rfl hh le_rfl
     (singleton_subset_iff.1 hn))
-
-/-- The masses of the one-site events in a translation-invariant measure are all equal. -/
-private lemma real_plusOn_singleton {μ : Measure (IsingConfig d)}
-    (hμ : ∀ a : Site d, μ.map (translate a) = μ) (i : Site d) :
-    μ.real (plusOn {i}) = μ.real (plusOn {0}) := by
-  conv_rhs => rw [← hμ i]
-  rw [map_measureReal_apply (measurable_translate i) (measurableSet_plusOn _)]
-  congr 1
-  ext ω
-  simp [mem_plusOn]
-
-/-- `∑_{i ∈ A} 1_{σ_i = 1} - 1_{σ_A = 1}`, which is nondecreasing in the spins. -/
-local notation "γ[" A "]" =>
-  (fun ω ↦ (∑ i ∈ A, Set.indicator (plusOn (Singleton.singleton i)) (1 : IsingConfig d → ℝ) ω) -
-    Set.indicator (plusOn A) (1 : IsingConfig d → ℝ) ω)
-
-private lemma antitone_sum_indicator_sub (A : Finset (Site d)) : Antitone γ[A] := fun ω ω' hω ↦ by
-  have hmono (i : Site d) : (plusOn {i}).indicator (1 : IsingConfig d → ℝ) ω' ≤
-      (plusOn {i}).indicator 1 ω := antitone_indicator_plusOn {i} hω
-  have hsum := sum_le_sum fun i (_ : i ∈ A) ↦ hmono i
-  by_cases hA : ω' ∈ plusOn A
-  · have hA' : ω ∈ plusOn A := mem_plusOn_of_le hω hA
-    simp only [Set.indicator_of_mem hA, Set.indicator_of_mem hA']
-    exact sub_le_sub_right hsum _
-  by_cases hA' : ω ∈ plusOn A
-  · obtain ⟨i, hi, hi'⟩ : ∃ i ∈ A, ω'.val i ≠ false := by
-      simpa only [mem_plusOn, not_forall, exists_prop] using hA
-    have h0 : (plusOn {i}).indicator (1 : IsingConfig d → ℝ) ω' = 0 :=
-      Set.indicator_of_notMem (fun h ↦ hi' (mem_plusOn.1 h i (mem_singleton_self i))) _
-    have h1 : (plusOn {i}).indicator (1 : IsingConfig d → ℝ) ω = 1 :=
-      Set.indicator_of_mem (mem_plusOn.2 fun j hj ↦
-        mem_singleton.1 hj ▸ mem_plusOn.1 hA' i hi) _
-    have key : (1 : ℝ) ≤ ∑ j ∈ A, ((plusOn {j}).indicator (1 : IsingConfig d → ℝ) ω -
-        (plusOn {j}).indicator 1 ω') := by
-      refine le_trans (by rw [h0, h1, sub_zero]) (single_le_sum
-        (f := fun j ↦ (plusOn {j}).indicator (1 : IsingConfig d → ℝ) ω -
-          (plusOn {j}).indicator 1 ω') (fun j _ ↦ sub_nonneg.2 (hmono j)) hi)
-    rw [sum_sub_distrib] at key
-    simp only [Set.indicator_of_notMem hA, Set.indicator_of_mem hA', Pi.one_apply]
-    linarith
-  · simp only [Set.indicator_of_notMem hA, Set.indicator_of_notMem hA']
-    exact sub_le_sub_right hsum _
-
-private lemma isLocal_sum_indicator_sub (A : Finset (Site d)) : IsLocal γ[A] :=
-  isLocal_def.2 ⟨A, fun ω ω' hω ↦ by
-    have hmem (B : Finset (Site d)) (hB : B ⊆ A) : ω ∈ plusOn B ↔ ω' ∈ plusOn B := by
-      simp only [mem_plusOn]
-      exact forall₂_congr fun i hi ↦ by rw [hω i (hB hi)]
-    have hind (B : Finset (Site d)) (hB : B ⊆ A) :
-        (plusOn B).indicator (1 : IsingConfig d → ℝ) ω = (plusOn B).indicator 1 ω' := by
-      by_cases h : ω ∈ plusOn B
-      · rw [Set.indicator_of_mem h, Set.indicator_of_mem ((hmem B hB).1 h), Pi.one_apply,
-          Pi.one_apply]
-      · rw [Set.indicator_of_notMem h, Set.indicator_of_notMem (mt (hmem B hB).2 h)]
-    exact congrArg₂ (· - ·) (sum_congr rfl fun i hi ↦ hind _ (singleton_subset_iff.2 hi))
-      (hind A subset_rfl)⟩
-
-/-- A Gibbs measure with the one-site marginals of the plus state is the plus state. -/
-private lemma eq_of_real_plusOn_singleton_eq (hβ : 0 ≤ β) {μ ν : Measure (IsingConfig d)}
-    (hμ : IsPlusState d β h μ) (hν : IsIsingGibbs d β h ν)
-    (h1 : ∀ i : Site d, ν.real (plusOn {i}) = μ.real (plusOn {i})) : ν = μ := by
-  have := hμ.isProbabilityMeasure
-  have := (isIsingGibbs_def.1 hν).1
-  refine measure_ext_of_plusOn fun A ↦ le_antisymm (hν.measure_plusOn_le hβ hμ A) ?_
-  have hint (ρ : Measure (IsingConfig d)) [IsProbabilityMeasure ρ] :
-      ∫ ω, γ[A] ω ∂ρ = (∑ i ∈ A, ρ.real (plusOn {i})) - ρ.real (plusOn A) := by
-    have hi (B : Finset (Site d)) : Integrable ((plusOn B).indicator (1 : IsingConfig d → ℝ)) ρ :=
-      (integrable_const (1 : ℝ)).indicator (measurableSet_plusOn B)
-    rw [integral_sub (integrable_finsetSum _ fun i _ ↦ hi _) (hi A),
-      integral_finsetSum _ fun i _ ↦ hi _, integral_indicator_one (measurableSet_plusOn _)]
-    simp only [integral_indicator_one (measurableSet_plusOn _)]
-  have hle := hν.integral_le_of_isPlusState hβ hμ (antitone_sum_indicator_sub A)
-    (isLocal_sum_indicator_sub A)
-  rw [hint, hint, sum_congr rfl fun i _ ↦ h1 i, sub_le_sub_iff_left] at hle
-  exact (ENNReal.toReal_le_toReal (measure_ne_top _ _) (measure_ne_top _ _)).1 hle
-
-/-- **The uniqueness criterion.** For `β ≥ 0` there is exactly one Gibbs measure if and only if
-the plus and minus states give the same probability to the spin at the origin being `+1`. -/
-theorem existsUnique_isIsingGibbs_iff (hβ : 0 ≤ β) {μp μm : Measure (IsingConfig d)}
-    (hp : IsPlusState d β h μp) (hm : IsMinusState d β h μm) :
-    (∃! ν, IsIsingGibbs d β h ν) ↔ μp.real (plusOn {0}) = μm.real (plusOn {0}) := by
-  refine ⟨fun huniq ↦ by rw [huniq.unique hp.isIsingGibbs hm.isIsingGibbs], fun heq ↦
-    ⟨μp, hp.isIsingGibbs, fun ν hν ↦ eq_of_real_plusOn_singleton_eq hβ hp hν fun i ↦ ?_⟩⟩
-  have := hp.isProbabilityMeasure
-  have := hm.isProbabilityMeasure
-  have := (isIsingGibbs_def.1 hν).1
-  have hbr := hν.integral_between hβ h hp hm (antitone_indicator_plusOn {i})
-    (isLocal_indicator_plusOn {i})
-  simp only [integral_indicator_one (measurableSet_plusOn _)] at hbr
-  have htm : ∀ a : Site d, μm.map (translate a) = μm := by
-    obtain ⟨μ', hμ', -, ht⟩ := exists_isPlusState (d := d) hβ (-h)
-    have hμm := hμ'.isMinusState_map_spinFlip
-    rw [neg_neg] at hμm
-    exact fun a ↦ hm.unique hμm ▸ hμm.map_translate a
-  have hpi := real_plusOn_singleton hp.map_translate i
-  have hmi := real_plusOn_singleton htm i
-  exact le_antisymm hbr.2 (by rw [hpi, heq, ← hmi]; exact hbr.1)
-
-/-- At zero field there is exactly one Gibbs measure if and only if the plus state has no
-magnetization. -/
-theorem existsUnique_isIsingGibbs_iff_integral_spin_eq_zero (hβ : 0 ≤ β)
-    {μ : Measure (IsingConfig d)} (hμ : IsPlusState d β 0 μ) :
-    (∃! ν, IsIsingGibbs d β 0 ν) ↔ ∫ ω, spin ω.val 0 ∂μ = 0 := by
-  have := hμ.isProbabilityMeasure
-  have hm := hμ.isMinusState_map_spinFlip
-  rw [neg_zero] at hm
-  have hflip : (μ.map spinFlip).real (plusOn {0}) = 1 - μ.real (plusOn {0}) := by
-    rw [map_measureReal_apply measurable_spinFlip (measurableSet_plusOn _),
-      ← probReal_compl_eq_one_sub (measurableSet_plusOn _)]
-    congr 1
-    ext ω
-    simp [mem_plusOn, spinFlip_apply]
-  rw [existsUnique_isIsingGibbs_iff hβ hμ hm, hflip, integral_spin_eq_two_mul_sub_one]
-  constructor <;> intro h <;> linarith
 
 /-- **Uniqueness below the critical temperature.** -/
 theorem existsUnique_isIsingGibbs_of_lt_criticalBeta (hβ : 0 ≤ β)

@@ -12,7 +12,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfDenseSpan
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Portmanteau
 import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramArrayLaw
 import LeanMachineLearning.ForMathlib.Analysis.Normed.Operator.DenseSpan
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 
 /-!
 # Convergence of overlap arrays from some of the moments

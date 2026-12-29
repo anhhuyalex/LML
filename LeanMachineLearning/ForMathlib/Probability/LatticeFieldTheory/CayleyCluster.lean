@@ -24,6 +24,8 @@ polynomial, divided by the number of sites, is an explicit sum over subsets of t
 ## Main results
 
 * `Ising.coeff_logDeriv_cayley_eq`: the formula.
+* `Ising.abs_coeff_logDeriv_sub_card_mul_le`: on any region, the coefficient is the volume times
+  the same sum, up to a surface term.
 -/
 
 public section
@@ -192,6 +194,16 @@ private lemma moebius_logDeriv_eq_zero {m : ℕ} {U : Finset V} (h0 : (0 : V) �
       cut_union g a hAC h (hS'.trans hS) (hT'.trans hT))
 
 omit [DecidableEq ι] in
+/-- The Möbius transform of the coefficient is translation invariant. -/
+private lemma moebius_logDeriv_translate {m : ℕ} (y : V) (U : Finset V) :
+    μ̂[fun W ↦ H[(fun S ↦ wV[S]), m, W], U.image (· + y)] =
+      μ̂[fun W ↦ H[(fun S ↦ wV[S]), m, W], U] := by
+  refine moebius_image (add_left_injective y).injOn fun S _ ↦ ?_
+  have h : E[(fun S ↦ wV[S]), S.image (· + y)] = E[(fun S ↦ wV[S]), S] :=
+    partition_image (add_left_injective y).injOn fun T _ ↦ cut_translate g a y T
+  rw [h]
+
+omit [DecidableEq ι] in
 /-- The coefficient on the whole group is the number of sites times the sum of the Möbius
 transforms of the sets through the origin, each divided by its size. -/
 private lemma logDeriv_univ_eq_card_mul {m : ℕ} :
@@ -199,11 +211,8 @@ private lemma logDeriv_univ_eq_card_mul {m : ℕ} :
       ∑ U with (0 : V) ∈ U, (μ̂[fun W ↦ H[(fun S ↦ wV[S]), m, W], U] : ℝ) / #U := by
   set f : Finset V → ℝ := fun U ↦ μ̂[fun W ↦ H[(fun S ↦ wV[S]), m, W], U] with hf
   have hf0 : f ∅ = 0 := by simp [hf, PowerSeries.coeff_mul]
-  have htrans (y : V) (U : Finset V) : f (U.image (· + y)) = f U := by
-    refine moebius_image (add_left_injective y).injOn fun S _ ↦ ?_
-    have h : E[(fun S ↦ wV[S]), S.image (· + y)] = E[(fun S ↦ wV[S]), S] :=
-      partition_image (add_left_injective y).injOn fun T _ ↦ cut_translate g a y T
-    rw [h]
+  have htrans (y : V) (U : Finset V) : f (U.image (· + y)) = f U :=
+    moebius_logDeriv_translate g a y U
   have hsplit (U : Finset V) : f U = ∑ x ∈ U, f U / #U := by
     rcases U.eq_empty_or_nonempty with rfl | hU
     · simp [hf0]
@@ -240,7 +249,7 @@ private lemma eq_of_sum_smul_eq {m : ℕ}
   exact sub_eq_zero.2 hn
 
 /-- The cut weight of the image of a set in the cube of radius `m - 1` is that of the set. -/
-private lemma cut_image {m : ℕ} (hm : 0 < m)
+theorem cut_image {m : ℕ} (hm : 0 < m)
     (hg : ∀ n : ι → ℤ, (∀ i, |n i| ≤ 2 * m) → ∑ i, n i • g i = 0 → n = 0)
     {S : Finset (ι → ℤ)} (hS : S ⊆ B (m - 1)) :
     wV[S.image fun n ↦ ∑ i, n i • g i] = w∞[a, m, S] := by
@@ -294,6 +303,31 @@ private lemma cut_image {m : ℕ} (hm : 0 < m)
       lia
     simp only [h2, h3]
 
+omit [Fintype V] [DecidableEq V] in
+/-- Without short relations the cube of radius `m - 1` embeds in the group. -/
+private lemma injOn_cube {m : ℕ}
+    (hg : ∀ n : ι → ℤ, (∀ i, |n i| ≤ 2 * m) → ∑ i, n i • g i = 0 → n = 0) :
+    Set.InjOn (fun n : ι → ℤ ↦ ∑ i, n i • g i) (B (m - 1) : Finset (ι → ℤ)) :=
+  fun n hn n' hn' h ↦ by
+    refine eq_of_sum_smul_eq g hg (fun i ↦ abs_le.2 ?_) h
+    have h1 := mem_Icc.1 (Fintype.mem_piFinset.1 hn i)
+    have h2 := mem_Icc.1 (Fintype.mem_piFinset.1 hn' i)
+    lia
+
+/-- The Möbius transform of the coefficient on a small set of the group is that on the lattice. -/
+private lemma moebius_logDeriv_image_cube {m : ℕ} (hm : 0 < m)
+    (hg : ∀ n : ι → ℤ, (∀ i, |n i| ≤ 2 * m) → ∑ i, n i • g i = 0 → n = 0)
+    {U : Finset (ι → ℤ)} (hU : U ⊆ B (m - 1)) :
+    μ̂[fun W ↦ H[(fun S ↦ wV[S]), m, W], U.image fun n ↦ ∑ i, n i • g i] =
+      μ̂[fun W ↦ H[(fun S ↦ w∞[a, m, S]), m, W], U] := by
+  have hinj := injOn_cube g hg
+  refine moebius_image (hinj.mono (coe_subset.2 hU)) fun S hS ↦ ?_
+  have h : E[(fun S ↦ wV[S]), S.image fun n ↦ ∑ i, n i • g i] =
+      E[(fun S ↦ w∞[a, m, S]), S] :=
+    partition_image (hinj.mono (coe_subset.2 (hS.trans hU))) fun T hT ↦
+      cut_image g a hm hg (hT.trans (hS.trans hU))
+  rw [h]
+
 /-- **The cluster coefficients are independent of the volume.** If no nonzero `n` with
 `|n i| ≤ 2 m` satisfies `∑ n i • g i = 0`, the `m`-th coefficient of the logarithmic derivative of
 the partition polynomial is the number of sites times a sum over the subsets of the cube of radius
@@ -303,11 +337,7 @@ theorem coeff_logDeriv_cayley_eq {m : ℕ} (hm : 0 < m)
     H[(fun S ↦ wV[S]), m, univ] = (Fintype.card V : ℝ) * ∑ U ∈ (B (m - 1)).powerset with 0 ∈ U,
       (μ̂[fun W ↦ H[(fun S ↦ w∞[a, m, S]), m, W], U] : ℝ) / #U := by
   set π : (ι → ℤ) → V := fun n ↦ ∑ i, n i • g i with hπ
-  have hinj : Set.InjOn π (B (m - 1) : Finset (ι → ℤ)) := fun n hn n' hn' h ↦ by
-    refine eq_of_sum_smul_eq g hg (fun i ↦ abs_le.2 ?_) h
-    have h1 := mem_Icc.1 (Fintype.mem_piFinset.1 hn i)
-    have h2 := mem_Icc.1 (Fintype.mem_piFinset.1 hn' i)
-    lia
+  have hinj : Set.InjOn π (B (m - 1) : Finset (ι → ℤ)) := injOn_cube g hg
   have h0B : (0 : ι → ℤ) ∈ B (m - 1) := Fintype.mem_piFinset.2 fun _ ↦ mem_Icc.2 (by simp)
   have h0 {U : Finset (ι → ℤ)} (hU : U ⊆ B (m - 1)) : (0 : V) ∈ U.image π ↔ 0 ∈ U := by
     refine ⟨fun h ↦ ?_, fun h ↦ mem_image.2 ⟨0, h, by simp [hπ]⟩⟩
@@ -315,12 +345,8 @@ theorem coeff_logDeriv_cayley_eq {m : ℕ} (hm : 0 < m)
     rwa [← hinj (hU hn) h0B (hn0.trans (by simp [hπ]))]
   have htransport {U : Finset (ι → ℤ)} (hU : U ⊆ B (m - 1)) :
       μ̂[fun W ↦ H[(fun S ↦ wV[S]), m, W], U.image π] =
-      μ̂[fun W ↦ H[(fun S ↦ w∞[a, m, S]), m, W], U] := by
-    refine moebius_image (hinj.mono (coe_subset.2 hU)) fun S hS ↦ ?_
-    have h : E[(fun S ↦ wV[S]), S.image π] = E[(fun S ↦ w∞[a, m, S]), S] :=
-      partition_image (hinj.mono (coe_subset.2 (hS.trans hU))) fun T hT ↦
-        cut_image g a hm hg (hT.trans (hS.trans hU))
-    rw [h]
+      μ̂[fun W ↦ H[(fun S ↦ w∞[a, m, S]), m, W], U] :=
+    moebius_logDeriv_image_cube g a hm hg hU
   rw [logDeriv_univ_eq_card_mul g a]
   congr 1
   have himg : ((B (m - 1)).image π).powerset = (B (m - 1)).powerset.image (Finset.image π) :=
@@ -339,6 +365,132 @@ theorem coeff_logDeriv_cayley_eq {m : ℕ} (hm : 0 < m)
     have h0U := (mem_filter.1 hU).2
     rw [moebius_logDeriv_eq_zero g a h0U fun h ↦ hU'
       (mem_filter.2 ⟨mem_powerset.2 h, h0U⟩), zero_div]
+
+/-- A set through `x` whose Möbius transform does not vanish is the translate of a subset of the
+cube. -/
+private lemma exists_image_cube_eq {m : ℕ} (x : V) {T : Finset V} (hxT : x ∈ T)
+    (hne : (μ̂[fun W ↦ H[(fun S ↦ wV[S]), m, W], T] : ℝ) ≠ 0) :
+    ∃ U ⊆ B (m - 1), (U.image fun n ↦ x + ∑ i, n i • g i) = T := by
+  set π : (ι → ℤ) → V := fun n ↦ ∑ i, n i • g i with hπ
+  set T₀ := T.image (· + -x) with hT₀
+  have hback : T₀.image (· + x) = T := by
+    have h : (· + x) ∘ (· + -x) = (id : V → V) := funext fun z ↦ by simp
+    rw [hT₀, image_image, h, image_id]
+  have h0T : (0 : V) ∈ T₀ := mem_image.2 ⟨x, hxT, add_neg_cancel x⟩
+  have hcube : T₀ ⊆ (B (m - 1)).image π := by
+    by_contra h
+    refine hne ?_
+    rw [← hback, moebius_logDeriv_translate, moebius_logDeriv_eq_zero g a h0T h]
+  set U := {n ∈ B (m - 1) | π n ∈ T₀} with hUdef
+  have hUT : U.image π = T₀ := by
+    refine Subset.antisymm (fun y hy ↦ ?_) fun y hy ↦ ?_
+    · obtain ⟨n, hn, rfl⟩ := mem_image.1 hy
+      exact (mem_filter.1 hn).2
+    · obtain ⟨n, hn, rfl⟩ := mem_image.1 (hcube hy)
+      exact mem_image_of_mem π (mem_filter.2 ⟨hn, hy⟩)
+  refine ⟨U, filter_subset _ _, ?_⟩
+  have h : (U.image fun n ↦ x + π n) = (U.image π).image (· + x) := by
+    rw [image_image]
+    exact image_congr fun n _ ↦ add_comm _ _
+  rw [h, hUT, hback]
+
+/-- The terms of the Möbius expansion through `x` which lie in `W` are those of the lattice whose
+translate lies in `W`. -/
+private lemma sum_moebius_through_eq {m : ℕ} (hm : 0 < m)
+    (hg : ∀ n : ι → ℤ, (∀ i, |n i| ≤ 2 * m) → ∑ i, n i • g i = 0 → n = 0)
+    (W : Finset V) (x : V) :
+    ∑ U ∈ W.powerset with x ∈ U, (μ̂[fun W ↦ H[(fun S ↦ wV[S]), m, W], U] : ℝ) / #U =
+      ∑ U ∈ (B (m - 1)).powerset with 0 ∈ U ∧ (U.image fun n ↦ x + ∑ i, n i • g i) ⊆ W,
+        (μ̂[fun W ↦ H[(fun S ↦ w∞[a, m, S]), m, W], U] : ℝ) / #U := by
+  set π : (ι → ℤ) → V := fun n ↦ ∑ i, n i • g i with hπ
+  set τ : (ι → ℤ) → V := fun n ↦ x + π n with hτ
+  have hinj : Set.InjOn τ (B (m - 1) : Finset (ι → ℤ)) := fun n hn n' hn' h ↦
+    injOn_cube g hg hn hn' (add_left_cancel h)
+  have h0B : (0 : ι → ℤ) ∈ B (m - 1) := Fintype.mem_piFinset.2 fun _ ↦ mem_Icc.2 (by simp)
+  have hτ0 : τ 0 = x := by simp [hτ, hπ]
+  have himage (U : Finset (ι → ℤ)) : U.image τ = (U.image π).image (· + x) := by
+    rw [image_image]
+    exact image_congr fun n _ ↦ add_comm _ _
+  have h0 {U : Finset (ι → ℤ)} (hU : U ⊆ B (m - 1)) : x ∈ U.image τ ↔ 0 ∈ U := by
+    refine ⟨fun h ↦ ?_, fun h ↦ mem_image.2 ⟨0, h, hτ0⟩⟩
+    obtain ⟨n, hn, hnx⟩ := mem_image.1 h
+    rwa [← hinj (hU hn) h0B (hnx.trans hτ0.symm)]
+  have hval {U : Finset (ι → ℤ)} (hU : U ⊆ B (m - 1)) :
+      (μ̂[fun W ↦ H[(fun S ↦ wV[S]), m, W], U.image τ] : ℝ) / #(U.image τ) =
+        (μ̂[fun W ↦ H[(fun S ↦ w∞[a, m, S]), m, W], U] : ℝ) / #U := by
+    rw [card_image_of_injOn (hinj.mono (coe_subset.2 hU)), himage,
+      moebius_logDeriv_translate, moebius_logDeriv_image_cube g a hm hg hU]
+  have hsub : {U ∈ (B (m - 1)).powerset | 0 ∈ U ∧ U.image τ ⊆ W}.image (Finset.image τ) ⊆
+      {U ∈ W.powerset | x ∈ U} := fun T hT ↦ by
+    obtain ⟨U, hU, rfl⟩ := mem_image.1 hT
+    obtain ⟨hU, h, hW⟩ := mem_filter.1 hU
+    exact mem_filter.2 ⟨mem_powerset.2 hW, (h0 (mem_powerset.1 hU)).2 h⟩
+  rw [← sum_subset hsub, sum_image]
+  · exact sum_congr rfl fun U hU ↦ hval (mem_powerset.1 (mem_filter.1 hU).1)
+  · intro U hU T hT h
+    simp only [coe_filter, mem_powerset, Set.mem_ofPred_eq] at hU hT
+    exact coe_injective ((hinj.image_eq_image_iff (coe_subset.2 hU.1)
+      (coe_subset.2 hT.1)).1 (by simpa only [← coe_image, coe_inj] using h))
+  · intro T hT hT'
+    obtain ⟨hTW, hxT⟩ := mem_filter.1 hT
+    by_contra hne
+    obtain ⟨U, hU, hUτ⟩ := exists_image_cube_eq g a (m := m) x hxT fun h ↦
+      hne (by rw [h, zero_div])
+    refine hT' (mem_image.2 ⟨U, mem_filter.2 ⟨mem_powerset.2 hU, ?_, ?_⟩, hUτ⟩)
+    · exact (h0 hU).1 (hUτ ▸ hxT)
+    · exact hUτ ▸ mem_powerset.1 hTW
+
+/-- **The coefficients on a region are volume terms up to a surface term.** For a region `W` of
+the group, the `m`-th coefficient of the logarithmic derivative is `#W` times the cluster
+coefficient, up to an error proportional to the number of sites of `W` within distance `m - 1` of
+the complement. The constant involves only the lattice. -/
+theorem abs_coeff_logDeriv_sub_card_mul_le {m : ℕ} (hm : 0 < m)
+    (hg : ∀ n : ι → ℤ, (∀ i, |n i| ≤ 2 * m) → ∑ i, n i • g i = 0 → n = 0) (W : Finset V) :
+    |H[(fun S ↦ wV[S]), m, W] - #W * ∑ U ∈ (B (m - 1)).powerset with 0 ∈ U,
+        (μ̂[fun W ↦ H[(fun S ↦ w∞[a, m, S]), m, W], U] : ℝ) / #U| ≤
+      2 * #{x ∈ W | ¬((B (m - 1)).image fun n ↦ x + ∑ i, n i • g i) ⊆ W} *
+        ∑ U ∈ (B (m - 1)).powerset with 0 ∈ U,
+          |(μ̂[fun W ↦ H[(fun S ↦ w∞[a, m, S]), m, W], U] : ℝ) / #U| := by
+  set f : Finset V → ℝ := fun U ↦ μ̂[fun W ↦ H[(fun S ↦ wV[S]), m, W], U] with hf
+  set c : Finset (ι → ℤ) → ℝ :=
+    fun U ↦ (μ̂[fun W ↦ H[(fun S ↦ w∞[a, m, S]), m, W], U] : ℝ) / #U with hc
+  set C := ∑ U ∈ (B (m - 1)).powerset with 0 ∈ U, c U with hC
+  set D := ∑ U ∈ (B (m - 1)).powerset with 0 ∈ U, |c U| with hD
+  set Φ : V → ℝ := fun x ↦ ∑ U ∈ W.powerset with x ∈ U, f U / #U with hΦ
+  have hf0 : f ∅ = 0 := by simp [hf, PowerSeries.coeff_mul]
+  have hsum : H[(fun S ↦ wV[S]), m, W] = ∑ x ∈ W, Φ x := by
+    have hsplit (U : Finset V) : f U = ∑ x ∈ U, f U / #U := by
+      rcases U.eq_empty_or_nonempty with rfl | hU
+      · simp [hf0]
+      · have : (#U : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hU.card_pos.ne'
+        rw [sum_const, nsmul_eq_mul]
+        field_simp
+    refine (eq_sum_moebius (fun W ↦ H[(fun S ↦ wV[S]), m, W]) W).trans ?_
+    refine (sum_congr rfl fun U _ ↦ hsplit U).trans (sum_comm' fun U x ↦ ?_)
+    simp only [mem_powerset, mem_filter]
+    exact ⟨fun h ↦ ⟨⟨h.1, h.2⟩, h.1 h.2⟩, fun h ↦ ⟨h.1.1, h.1.2⟩⟩
+  have hΦc (x : V) : Φ x = ∑ U ∈ (B (m - 1)).powerset with
+      0 ∈ U ∧ (U.image fun n ↦ x + ∑ i, n i • g i) ⊆ W, c U :=
+    sum_moebius_through_eq g a hm hg W x
+  have hCD : |C| ≤ D := abs_sum_le_sum_abs _ _
+  have hΦD (x : V) : |Φ x| ≤ D := by
+    rw [hΦc]
+    refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum_of_subset_of_nonneg (fun U hU ↦ ?_)
+      fun _ _ _ ↦ abs_nonneg _)
+    exact mem_filter.2 ⟨(mem_filter.1 hU).1, (mem_filter.1 hU).2.1⟩
+  have hint (x : V) (hx : ((B (m - 1)).image fun n ↦ x + ∑ i, n i • g i) ⊆ W) : Φ x = C := by
+    rw [hΦc]
+    refine sum_congr (filter_congr fun U hU ↦ and_iff_left ?_) fun _ _ ↦ rfl
+    exact (image_subset_image (mem_powerset.1 hU)).trans hx
+  set P := {x ∈ W | ¬((B (m - 1)).image fun n ↦ x + ∑ i, n i • g i) ⊆ W} with hP
+  have hdiff : H[(fun S ↦ wV[S]), m, W] - #W * C = ∑ x ∈ P, (Φ x - C) := by
+    rw [hsum, ← nsmul_eq_mul, ← sum_const, ← sum_sub_distrib, hP, sum_filter_of_ne]
+    exact fun x _ hne h ↦ hne (by rw [hint x h, sub_self])
+  rw [hdiff]
+  refine (abs_sum_le_sum_abs _ _).trans ((sum_le_card_nsmul P _ (2 * D) fun x _ ↦ ?_).trans_eq ?_)
+  · exact (abs_sub _ _).trans (by linarith [hΦD x])
+  · rw [nsmul_eq_mul]
+    ring
 
 end Group
 

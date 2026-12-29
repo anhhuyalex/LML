@@ -12,7 +12,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EqOffSet
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
 import LeanMachineLearning.ForMathlib.Probability.Combinatorics.LocallyTreeLike
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Binomial
-import LeanMachineLearning.ForMathlib.Probability.Distributions.SetBernoulli
+import TauCeti.Probability.Distributions.SetBernoulli
 import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
 public import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 public import Mathlib.Probability.Combinatorics.BinomialRandomGraph.Defs

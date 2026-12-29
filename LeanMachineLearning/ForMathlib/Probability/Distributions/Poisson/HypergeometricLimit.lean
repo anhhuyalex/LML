@@ -113,7 +113,7 @@ private theorem tendsto_one_sub_div_pow {K : α → ℕ} {M L D : α → ℝ} (h
     (h : Tendsto (fun x => K x * M x / L x) l (𝓝 r)) (hD : Tendsto (fun x => D x / L x) l (𝓝 1))
     (k : ℕ) : Tendsto (fun x => (1 + -((M x - k) / D x)) ^ (K x - k)) l (𝓝 (exp (-r))) := by
   have hKR : Tendsto (fun x => (K x : ℝ)) l atTop := tendsto_natCast_atTop_atTop.comp hK
-  refine tendsto_one_add_pow_exp_of_tendsto_mul ?_ ?_
+  refine tendsto_one_add_pow_exp_of_tendsto_zero ?_ ?_
   · have hlim := ((hML.sub (hL.const_div_atTop (k : ℝ))).div hD one_ne_zero).neg
     rw [sub_zero, zero_div, neg_zero] at hlim
     refine hlim.congr' ?_
