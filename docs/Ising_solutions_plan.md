@@ -152,12 +152,12 @@ Mathlib) show no earlier criterion for differential transcendence. Still open:
     bonds): Vitali in several variables, Borel-Carathéodory along complex lines, gluing of boxes at real weights;
   - [x] physical pressure with plus boundary
     (`TauCeti.exists_analyticOnNhd_tendsto_log_sum_exp_boundary_div`), for any translation invariant classes of bonds;
-  - [ ] identification with the formal series. The source defines it as the coefficientwise limit of
-    `L ^ (-3) log Ξ_L` over the same plus boundary cubes, and `Ξ_L(q, u)` is the partition function of
-    `BoxPressure.lean` for side `L + 2` (correcting an earlier entry here, no periodic lattice is needed). To do:
-    the analytic logarithm of a cube has the formal logarithm as Taylor expansion, and the Taylor coefficients of
-    holomorphic functions converging locally uniformly converge (restrict to complex lines: homogeneous parts).
-    Tau Ceti's `HolomorphicFunctions/Expansion.lean` is in one variable.
+  - [x] identification with the formal series (`TauCeti.exists_hasSum_formal_log_sum_prod_boundary`, with
+    `ForMathlib/Analysis/Complex/PolydiscTaylor.lean` on Tau Ceti's `mvTaylorCoeff`). The source's series is the
+    coefficientwise limit over the plus boundary cubes, so no periodic lattice is needed;
+  - [ ] item 4 of the source's analytic statement (no algebraic differential equation in `u`): transfer the formal
+    differential transcendence (`IsingTransverseSeries.lean`, stated for its own series) to the coefficients of this
+    one;
 Contour gas and analytic part: duplicates and generalisations (searches of 29 December: Octo on LML and
 Mathlib, LeanExplore on Tau Ceti and Mathlib, grep):
 

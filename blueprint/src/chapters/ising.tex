@@ -3197,6 +3197,36 @@ $\sigma \in \{-1, 1\}^\iota$.
   each direction.
 \end{proof}
 
+\begin{lemma}[Taylor series of holomorphic functions of several variables]
+  \label{lem:polydisc_taylor_formal}
+  \lean{TendstoLocallyUniformlyOn.tendsto_mvTaylorCoeff, TauCeti.coeff_mul_eq_mvTaylorCoeff,
+    TauCeti.coeff_pow_eq_mvTaylorCoeff, TauCeti.coeff_coe_eq_mvTaylorCoeff,
+    TauCeti.coeff_log_subst_eq_mvTaylorCoeff}
+  \leanok
+  Taylor coefficients converge under locally uniform convergence on a polydisc; the Taylor series of a product is the
+  product, that of a polynomial is the polynomial, and that of an analytic logarithm of $P$ with value $0$ at $0$ is
+  the formal logarithm of the series of $P$. These are standard facts; the coefficients are those of Tau Ceti.
+\end{lemma}
+\begin{proof}\leanok
+  Cauchy's inequality on a smaller polydisc, and uniform convergence of the logarithmic series.
+\end{proof}
+
+\begin{theorem}[The analytic free energy sums the formal one]
+  \label{thm:low_temperature_formal_series}
+  \lean{TauCeti.exists_hasSum_formal_log_sum_prod_boundary}
+  \leanok
+  \uses{thm:low_temperature_convergence_per_site, thm:low_temperature_pressure_analytic,
+    lem:polydisc_taylor_formal}
+  In the setting of Theorem~\ref{thm:low_temperature_pressure_analytic}, each coefficient of $n^{-d} \log \Xi_n$,
+  where $\Xi_n$ is the polynomial of the cube, converges; the limits form a power series which converges on the
+  polydisc to the analytic limit $g$, and $g$ gives the pressure. This is Theorem 3.1, analytic items 1 to 3, of Li,
+  Li, Qi and Sun (arXiv:2612.02396).
+\end{theorem}
+\begin{proof}\leanok
+  The preceding lemma identifies the Taylor series of $\ell_n$ with $\log \Xi_n$, and Taylor coefficients of
+  $n^{-d} \ell_n$ converge to those of $g$.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}

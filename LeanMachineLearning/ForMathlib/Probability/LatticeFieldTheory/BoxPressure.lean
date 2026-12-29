@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Complex.PolydiscTaylor
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.VitaliPolydisc
 public import LeanMachineLearning.ForMathlib.Analysis.NearlyAdditive
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.BoxContours
+import Mathlib.Analysis.Analytic.Polynomial
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Peierls
 public import TauCeti.Combinatorics.SimpleGraph.LatticeGraph
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
@@ -32,6 +34,8 @@ the partition functions are supermultiplicative.
   sum of the couplings per site plus the free energy of the contour gas.
 * `TauCeti.exists_analyticOnNhd_tendsto_log_sum_exp_boundary_div`: hence at low temperature the
   pressure is analytic in the variables `exp (-4 K)`.
+* `TauCeti.exists_hasSum_formal_log_sum_prod_boundary`: the analytic free energy sums the
+  coefficientwise limit of the formal logarithms per site.
 
 ## References
 
@@ -502,24 +506,24 @@ theorem tendsto_log_sum_exp_boundary_div {J : Sym2 (Fin d → ℤ) → ℝ}
     Real.log_mul (Real.exp_pos _).ne' hpos.ne', Real.log_exp, add_div]
 
 open scoped Classical in
-/-- **The pressure at low temperature is analytic in `exp (-4 K)`.** With one coupling `K k` for
-each translation invariant class of bonds, and `exp (-4 K k) < t ^ 2` where `16 (8d+1)² t ≤ 1`,
-the plus boundary pressure of the cubes converges to the sum of the couplings per site plus a
-function `g` of the variables `exp (-4 K k)` which is analytic on the polydisc of radius `t ^ 2`.
-This is the pressure statement of Li, Li, Qi and Sun, Theorem 3.1. -/
-theorem exists_analyticOnNhd_tendsto_log_sum_exp_boundary_div {κ : Type*} [Fintype κ]
-    (hd : 2 ≤ d) {C : Sym2 (Fin d → ℤ) → κ} (hC : ∀ e v, C (e.map (· + v)) = C e) {t : ℝ}
-    (ht0 : 0 < t) (ht : 16 * (8 * (d : ℝ) + 1) ^ 2 * t ≤ 1) :
-    ∃ g : (κ → ℂ) → ℂ, AnalyticOnNhd ℂ g (Metric.ball 0 (t ^ 2)) ∧
-      ∀ K : κ → ℝ, (∀ k, Real.exp (-4 * K k) < t ^ 2) →
-        (g fun k ↦ (Real.exp (-4 * K k) : ℂ)).im = 0 ∧
-        Tendsto (fun n : ℕ ↦ Real.log (∑ f : (Λ n) → Bool with ∀ b ∈ 𝔅 n, f b = false,
-          Real.exp (∑ e ∈ SimpleGraph.edgeFinset (𝔾 n),
-            K (C (e.map Subtype.val)) * if (e.map f).IsDiag then 1 else -1)) / (n : ℝ) ^ d) atTop
-          (𝓝 (∑ i, K (C s(0, 𝕖 i)) + (g fun k ↦ (Real.exp (-4 * K k) : ℂ)).re)) := by
-  obtain ⟨ℓ, g, hℓ, hg, h⟩ :=
-    exists_tendstoLocallyUniformlyOn_log_sum_prod_boundary hd hC ht0 ht
-  refine ⟨g, hg, fun K hK ↦ ?_⟩
+/-- The pressure at couplings `K` is the sum of the couplings per site plus the value at
+`exp (-4 K)` of any limit per site of analytic logarithms of the cubes. -/
+private lemma tendsto_log_sum_exp_boundary_of_analytic_limit {κ : Type*} [Fintype κ]
+    {C : Sym2 (Fin d → ℤ) → κ} (hC : ∀ e v, C (e.map (· + v)) = C e) {t : ℝ} (ht0 : 0 < t)
+    {ℓ : ℕ → (κ → ℂ) → ℂ} {g : (κ → ℂ) → ℂ}
+    (hℓ : ∀ n, AnalyticOnNhd ℂ (ℓ n) (Metric.ball 0 (t ^ 2)) ∧ ℓ n 0 = 0 ∧
+      ∀ x ∈ Metric.ball (0 : κ → ℂ) (t ^ 2), Complex.exp (ℓ n x) =
+        ∑ f : (Λ (n + 1)) → Bool with ∀ b ∈ 𝔅 (n + 1), f b = false,
+          ∏ k, x k ^ (#{e ∈ (SimpleGraph.edgeFinset (𝔾 (n + 1))) |
+            ¬(e.map f).IsDiag ∧ C (e.map Subtype.val) = k} / 2))
+    (h : TendstoLocallyUniformlyOn (fun n x ↦ ℓ n x / ((n + 1 : ℕ) : ℂ) ^ d) g atTop
+      (Metric.ball 0 (t ^ 2)))
+    {K : κ → ℝ} (hK : ∀ k, Real.exp (-4 * K k) < t ^ 2) :
+    (g fun k ↦ (Real.exp (-4 * K k) : ℂ)).im = 0 ∧
+      Tendsto (fun n : ℕ ↦ Real.log (∑ f : (Λ n) → Bool with ∀ b ∈ 𝔅 n, f b = false,
+        Real.exp (∑ e ∈ SimpleGraph.edgeFinset (𝔾 n),
+          K (C (e.map Subtype.val)) * if (e.map f).IsDiag then 1 else -1)) / (n : ℝ) ^ d) atTop
+        (𝓝 (∑ i, K (C s(0, 𝕖 i)) + (g fun k ↦ (Real.exp (-4 * K k) : ℂ)).re)) := by
   set y : κ → ℂ := fun k ↦ (Real.exp (-4 * K k) : ℂ) with hy
   have hx (k : κ) : 0 < Real.exp (-4 * K k) ∧ Real.exp (-4 * K k) < t ^ 2 :=
     ⟨Real.exp_pos _, hK k⟩
@@ -550,5 +554,81 @@ theorem exists_analyticOnNhd_tendsto_log_sum_exp_boundary_div {κ : Type*} [Fint
     simpa only [Function.comp_def, Complex.ofReal_re] using
       (Complex.continuous_re.tendsto _).comp hlim
   simpa only [hu] using hre
+
+open scoped Classical in
+/-- **The pressure at low temperature is analytic in `exp (-4 K)`.** With one coupling `K k` for
+each translation invariant class of bonds, and `exp (-4 K k) < t ^ 2` where `16 (8d+1)² t ≤ 1`,
+the plus boundary pressure of the cubes converges to the sum of the couplings per site plus a
+function `g` of the variables `exp (-4 K k)` which is analytic on the polydisc of radius `t ^ 2`.
+This is the pressure statement of Li, Li, Qi and Sun, Theorem 3.1. -/
+theorem exists_analyticOnNhd_tendsto_log_sum_exp_boundary_div {κ : Type*} [Fintype κ]
+    (hd : 2 ≤ d) {C : Sym2 (Fin d → ℤ) → κ} (hC : ∀ e v, C (e.map (· + v)) = C e) {t : ℝ}
+    (ht0 : 0 < t) (ht : 16 * (8 * (d : ℝ) + 1) ^ 2 * t ≤ 1) :
+    ∃ g : (κ → ℂ) → ℂ, AnalyticOnNhd ℂ g (Metric.ball 0 (t ^ 2)) ∧
+      ∀ K : κ → ℝ, (∀ k, Real.exp (-4 * K k) < t ^ 2) →
+        (g fun k ↦ (Real.exp (-4 * K k) : ℂ)).im = 0 ∧
+        Tendsto (fun n : ℕ ↦ Real.log (∑ f : (Λ n) → Bool with ∀ b ∈ 𝔅 n, f b = false,
+          Real.exp (∑ e ∈ SimpleGraph.edgeFinset (𝔾 n),
+            K (C (e.map Subtype.val)) * if (e.map f).IsDiag then 1 else -1)) / (n : ℝ) ^ d) atTop
+          (𝓝 (∑ i, K (C s(0, 𝕖 i)) + (g fun k ↦ (Real.exp (-4 * K k) : ℂ)).re)) := by
+  obtain ⟨ℓ, g, hℓ, hg, h⟩ :=
+    exists_tendstoLocallyUniformlyOn_log_sum_prod_boundary hd hC ht0 ht
+  exact ⟨g, hg, fun K hK ↦
+    tendsto_log_sum_exp_boundary_of_analytic_limit hC ht0 hℓ h hK⟩
+
+open scoped Classical in
+/-- **The analytic free energy sums the formal one.** Let `Ξ n` be the polynomial
+`∑_f ∏_k X_k ^ (|∂f ∩ C⁻¹ k| / 2)` of the cube of side `n`. Each coefficient of the formal
+logarithm of `Ξ (n + 1)`, per site, converges; the limits form a power series which converges on
+the polydisc of radius `t ^ 2` to an analytic function `g`; and `g` gives the pressure. This is the
+analytic part of Li, Li, Qi and Sun, Theorem 3.1, items 1 to 3. -/
+theorem exists_hasSum_formal_log_sum_prod_boundary {m : ℕ} (hd : 2 ≤ d)
+    {C : Sym2 (Fin d → ℤ) → Fin m} (hC : ∀ e v, C (e.map (· + v)) = C e) {t : ℝ}
+    (ht0 : 0 < t) (ht : 16 * (8 * (d : ℝ) + 1) ^ 2 * t ≤ 1) :
+    ∃ (F : MvPowerSeries (Fin m) ℂ) (g : (Fin m → ℂ) → ℂ),
+      (∀ e, Tendsto (fun n : ℕ ↦ MvPowerSeries.coeff e ((PowerSeries.log ℂ).subst
+        (((∑ f : (Λ (n + 1)) → Bool with ∀ b ∈ 𝔅 (n + 1), f b = false,
+          ∏ k, MvPolynomial.X k ^ (#{e ∈ (SimpleGraph.edgeFinset (𝔾 (n + 1))) |
+            ¬(e.map f).IsDiag ∧ C (e.map Subtype.val) = k} / 2) : MvPolynomial (Fin m) ℂ) :
+              MvPowerSeries (Fin m) ℂ) - 1)) / ((n + 1 : ℕ) : ℂ) ^ d) atTop
+        (𝓝 (MvPowerSeries.coeff e F))) ∧
+      AnalyticOnNhd ℂ g (Metric.ball 0 (t ^ 2)) ∧
+      (∀ x ∈ Metric.ball (0 : Fin m → ℂ) (t ^ 2),
+        HasSum (fun e : Fin m →₀ ℕ ↦ MvPowerSeries.coeff e F * ∏ i, x i ^ e i) (g x)) ∧
+      ∀ K : Fin m → ℝ, (∀ k, Real.exp (-4 * K k) < t ^ 2) →
+        (g fun k ↦ (Real.exp (-4 * K k) : ℂ)).im = 0 ∧
+        Tendsto (fun n : ℕ ↦ Real.log (∑ f : (Λ n) → Bool with ∀ b ∈ 𝔅 n, f b = false,
+          Real.exp (∑ e ∈ SimpleGraph.edgeFinset (𝔾 n),
+            K (C (e.map Subtype.val)) * if (e.map f).IsDiag then 1 else -1)) / (n : ℝ) ^ d) atTop
+          (𝓝 (∑ i, K (C s(0, 𝕖 i)) + (g fun k ↦ (Real.exp (-4 * K k) : ℂ)).re)) := by
+  obtain ⟨ℓ, g, hℓ, hg, h⟩ :=
+    exists_tendstoLocallyUniformlyOn_log_sum_prod_boundary hd hC ht0 ht
+  have hR : 0 < t ^ 2 := by positivity
+  have h0 : (0 : Fin m → ℂ) ∈ Metric.ball (0 : Fin m → ℂ) (t ^ 2) := Metric.mem_ball_self hR
+  refine ⟨fun e ↦ mvTaylorCoeff g 0 e, g, fun e ↦ ?_, hg, fun x hx ↦ ?_,
+    fun K hK ↦ tendsto_log_sum_exp_boundary_of_analytic_limit hC ht0 hℓ h hK⟩
+  · have hd' (n : ℕ) : DifferentiableOn ℂ (fun x ↦ ℓ n x / ((n + 1 : ℕ) : ℂ) ^ d)
+        (Metric.ball 0 (t ^ 2)) := by
+      simp only [div_eq_mul_inv]
+      exact (hℓ n).1.differentiableOn.mul_const _
+    refine (h.tendsto_mvTaylorCoeff hR (Eventually.of_forall hd') hg.differentiableOn e).congr
+      fun n ↦ ?_
+    have hsmul : (fun x ↦ ℓ n x / ((n + 1 : ℕ) : ℂ) ^ d) =
+        (((n + 1 : ℕ) : ℂ) ^ d)⁻¹ • ℓ n := funext fun x ↦ div_eq_inv_mul _ _
+    rw [hsmul, mvTaylorCoeff_const_smul, smul_eq_mul, inv_mul_eq_div]
+    congr 1
+    refine (coeff_log_subst_eq_mvTaylorCoeff ((hℓ n).1 0 h0)
+      (AnalyticOnNhd.eval_mvPolynomial _ 0 (Set.mem_univ _)) (hℓ n).2.1 ?_
+      (coeff_coe_eq_mvTaylorCoeff _) e).symm
+    filter_upwards [Metric.isOpen_ball.mem_nhds h0] with x hx
+    rw [(hℓ n).2.2 x hx]
+    simp only [map_sum, map_prod, map_pow, MvPolynomial.eval_X]
+    congr!
+  · have hsum := DifferentiableOn.hasSum_mvTaylorCoeff (z := 0) hg.differentiableOn
+      (w := x) (mem_ball_zero_iff.1 hx)
+    rw [zero_add] at hsum
+    refine (Finsupp.equivFunOnFinite.hasSum_iff.2 hsum).congr_fun fun e ↦ ?_
+    rw [Function.comp_apply, smul_eq_mul, mul_comm]
+    rfl
 
 end TauCeti

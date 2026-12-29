@@ -136,6 +136,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Complex.AnalyticIntegralLo
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.AnalyticLog
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.PasturStability
+public import LeanMachineLearning.ForMathlib.Analysis.Complex.PolydiscTaylor
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.RandomFeatureFixedPoint
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.SemicircleResolvent
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.SteepestDescent
