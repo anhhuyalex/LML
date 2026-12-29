@@ -42,7 +42,7 @@ of solutions is made at the density `α_c` itself.
   solution if `𝒫_C(α) < -log 2`.
 * `SpinGlasses.exists_threshold_patternField_mem`: the threshold.
 * `SpinGlasses.tendsto_integral_abs_log_ncard_sub_of_truncated`,
-  `SpinGlasses.exists_threshold_patternField_mem_of_tendsto`: the same for patterns of any law, if
+  `SpinGlasses.exists_threshold_patternField_mem_of_tendsto`: the same for patterns of any laws, if
   the truncated limits are known. For independent entries with a finite third moment, see
   `HardConstraintPatternLaw.lean`.
 
@@ -274,21 +274,21 @@ theorem tendsto_measureReal_exists_patternField_mem_one (hC : MeasurableSet C) (
 
 /-! ### The upper bound -/
 
-/-- **The number of solutions, with an exponential bound, for any law of a pattern.** Let the
-patterns be independent with the law `ν N`. Suppose that the mean free energy per spin of the
+/-- **The number of solutions, with an exponential bound, for any laws of the patterns.** Let the
+patterns be independent with the laws `ν N b`. Suppose that the mean free energy per spin of the
 bounded activations `log (1_C ∨ exp (-n))` has the Gaussian limit at the density `α`. If
 `a > log 2 + 𝒫_C(α)`, then the probability that `M ≥ α N` patterns have at least `exp (N a)`
 solutions is exponentially small in `N`, uniformly in `M`. -/
 theorem exists_forall_measureReal_exp_le_ncard_le_of_weight_of_tendsto {a : ℝ}
-    {ν : ∀ N : ℕ, Measure (Fin N → ℝ)} [∀ N, IsProbabilityMeasure (ν N)]
+    {ν : ∀ N : ℕ, ℕ → Measure (Fin N → ℝ)} [∀ N b, IsProbabilityMeasure (ν N b)]
     (hC : MeasurableSet C) (hCτ : Ici τ ⊆ C) (hα : 0 ≤ α)
     (hlim : ∀ n : ℕ, Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy
       (fun y => Real.log (max (C.indicator 1 y) (Real.exp (-n)))) x
-        ∂(Measure.pi fun _ : Fin ⌈α * N⌉₊ => ν N)) atTop
+        ∂(Measure.pi fun b : Fin ⌈α * N⌉₊ => ν N b)) atTop
           (𝓝 (perceptronParisiValue
             (fun y => Real.log (max (C.indicator 1 y) (Real.exp (-n)))) α)))
     (ha : perceptronWeightParisiValue (C.indicator 1) α < ((a - Real.log 2 : ℝ) : EReal)) :
-    ∃ A > 0, ∀ N M : ℕ, α * N ≤ M → (Measure.pi fun _ : Fin M => ν N).real
+    ∃ A > 0, ∀ N M : ℕ, α * N ≤ M → (Measure.pi fun b : Fin M => ν N b).real
       {x | Real.exp (N * a) ≤
         ({σ : Fin N → ℤˣ | ∀ b, patternField[N, σ, x b] ∈ C}.ncard : ℝ)} ≤
           A * Real.exp (-(N / A)) := by
@@ -296,7 +296,8 @@ theorem exists_forall_measureReal_exp_le_ncard_le_of_weight_of_tendsto {a : ℝ}
   obtain ⟨n, hn⟩ := ((tendsto_perceptronParisiValue_log_max h1 h2 h3 hα).eventually_lt_const
     ha).exists
   have hF := log_max_exp_neg_properties h1 h3 n
-  refine exists_forall_measureReal_exp_le_ncard_le_of_tendsto hF.1 hF.2.1 (fun y hy => ?_) hα
+  refine exists_forall_measureReal_exp_le_ncard_le_of_tendsto (P := ν) hF.1 hF.2.1
+    (fun y hy => ?_) hα
     (by linarith [EReal.coe_lt_coe_iff.1 hn]) (hlim n)
   rw [indicator_of_mem hy]
   exact Real.log_nonneg (le_max_left _ _)
@@ -324,7 +325,8 @@ theorem exists_forall_measureReal_exp_le_ncard_patternField_mem_le_of_weight {a 
       {x | Real.exp (N * a) ≤
         ({σ : Fin N → ℤˣ | ∀ b, patternField[N, σ, x b] ∈ C}.ncard : ℝ)} ≤
           A * Real.exp (-(N / A)) :=
-  exists_forall_measureReal_exp_le_ncard_le_of_weight_of_tendsto hC hCτ hα
+  exists_forall_measureReal_exp_le_ncard_le_of_weight_of_tendsto
+    (ν := fun N _ => Measure.pi fun _ : Fin N => gaussianReal 0 1) hC hCτ hα
     (tendsto_integral_perceptronFreeEnergy_log_max_indicator hC hα) ha
 
 /-- **No solution.** If `𝒫_C(α) < -log 2`, then the probability that `M ≥ α N` patterns have a
@@ -437,23 +439,23 @@ theorem exists_threshold_perceptronWeightParisiValue (hC : MeasurableSet C) (hC�
     have := (div_lt_one hα0).2 hβα
     nlinarith
 
-/-- **The threshold for the existence of solutions, for any law of a pattern.** Let the patterns be
-independent with the law `ν N`. Suppose that the limits of the truncated logarithm of the fraction
-of the solutions, and of the mean free energy of the bounded activations `log (1_C ∨ exp (-n))`, are
-the Gaussian ones at every density. If `C ⊇ [τ, ∞)` does not have full Gaussian measure, then the
-threshold is the Gaussian one: it is the density `α_c` where `𝒫_C` crosses `-log 2`. -/
-theorem exists_threshold_patternField_mem_of_tendsto {ν : ∀ N : ℕ, Measure (Fin N → ℝ)}
-    [∀ N, IsProbabilityMeasure (ν N)] (hC : MeasurableSet C) (hCτ : Ici τ ⊆ C)
-    (h1 : (gaussianReal 0 1).real C ≠ 1)
+/-- **The threshold for the existence of solutions, for any laws of the patterns.** Let the patterns
+be independent with the laws `ν N b`. Suppose that the limits of the truncated logarithm of the
+fraction of the solutions, and of the mean free energy of the bounded activations `log (1_C ∨ exp
+(-n))`, are the Gaussian ones at every density. If `C ⊇ [τ, ∞)` does not have full Gaussian measure,
+then the threshold is the Gaussian one: it is the density `α_c` where `𝒫_C` crosses `-log 2`. -/
+theorem exists_threshold_patternField_mem_of_tendsto
+    {ν : ∀ N : ℕ, ℕ → Measure (Fin N → ℝ)} [∀ N b, IsProbabilityMeasure (ν N b)]
+    (hC : MeasurableSet C) (hCτ : Ici τ ⊆ C) (h1 : (gaussianReal 0 1).real C ≠ 1)
     (htr : ∀ α : ℝ, 0 ≤ α → ∀ M : ℕ → ℕ, Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α) →
       ∀ κ ∈ Ico 0 (Real.log 2), Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ *
         Real.log (max (Real.exp (-(κ * N)))
           (({σ : Fin N → ℤˣ | ∀ a, patternField[N, σ, x a] ∈ C}.ncard : ℝ) / 2 ^ N)) -
             (max ((-κ : ℝ) : EReal) (perceptronWeightParisiValue (C.indicator 1) α)).toReal|
-              ∂(Measure.pi fun _ : Fin (M N) => ν N)) atTop (𝓝 0))
+              ∂(Measure.pi fun b : Fin (M N) => ν N b)) atTop (𝓝 0))
     (hlim : ∀ α : ℝ, 0 ≤ α → ∀ n : ℕ, Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy
       (fun y => Real.log (max (C.indicator 1 y) (Real.exp (-n)))) x
-        ∂(Measure.pi fun _ : Fin ⌈α * N⌉₊ => ν N)) atTop
+        ∂(Measure.pi fun b : Fin ⌈α * N⌉₊ => ν N b)) atTop
           (𝓝 (perceptronParisiValue
             (fun y => Real.log (max (C.indicator 1 y) (Real.exp (-n)))) α))) :
     ∃ αc ∈ Ioc 0 (Real.log 2 / -Real.log ((gaussianReal 0 1).real C)),
@@ -462,9 +464,9 @@ theorem exists_threshold_patternField_mem_of_tendsto {ν : ∀ N : ℕ, Measure 
         ∀ α, αc < α →
           perceptronWeightParisiValue (C.indicator 1) α < ((-Real.log 2 : ℝ) : EReal)) ∧
       (∀ α ∈ Ico 0 αc, ∀ M : ℕ → ℕ, Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α) →
-        Tendsto (fun N : ℕ => (Measure.pi fun _ : Fin (M N) => ν N).real
+        Tendsto (fun N : ℕ => (Measure.pi fun b : Fin (M N) => ν N b).real
           {x | ∃ σ : Fin N → ℤˣ, ∀ a, patternField[N, σ, x a] ∈ C}) atTop (𝓝 1)) ∧
-      ∀ α, αc < α → ∃ A > 0, ∀ N M : ℕ, α * N ≤ M → (Measure.pi fun _ : Fin M => ν N).real
+      ∀ α, αc < α → ∃ A > 0, ∀ N M : ℕ, α * N ≤ M → (Measure.pi fun b : Fin M => ν N b).real
         {x | ∃ σ : Fin N → ℤˣ, ∀ b, patternField[N, σ, x b] ∈ C} ≤ A * Real.exp (-(N / A)) := by
   obtain ⟨αc, hαc, h2, h3⟩ := exists_threshold_perceptronWeightParisiValue hC hCτ h1
   refine ⟨αc, hαc, ⟨h2, h3⟩, fun α hα M hM =>
@@ -474,7 +476,8 @@ theorem exists_threshold_patternField_mem_of_tendsto {ν : ∀ N : ℕ, Measure 
     fun α hα => ?_⟩
   have hα0 := (hαc.1.trans hα).le
   simp only [exists_patternField_mem_iff]
-  exact exists_forall_measureReal_exp_le_ncard_le_of_weight_of_tendsto hC hCτ hα0 (hlim α hα0)
+  exact exists_forall_measureReal_exp_le_ncard_le_of_weight_of_tendsto (ν := ν) hC hCτ hα0
+    (hlim α hα0)
     (by rw [zero_sub]; exact h3 α hα)
 
 /-- **The threshold for the existence of solutions.** Let `C` be a measurable set that contains a
@@ -502,7 +505,7 @@ theorem exists_threshold_patternField_mem (hC : MeasurableSet C) (hCτ : Ici τ 
       ∀ α, αc < α → ∃ A > 0, ∀ N M : ℕ, α * N ≤ M → patternLaw[M, N].real
         {x | ∃ σ : Fin N → ℤˣ, ∀ b, patternField[N, σ, x b] ∈ C} ≤ A * Real.exp (-(N / A)) :=
   exists_threshold_patternField_mem_of_tendsto
-    (ν := fun N => Measure.pi fun _ : Fin N => gaussianReal 0 1) hC hCτ h1
+    (ν := fun N _ => Measure.pi fun _ : Fin N => gaussianReal 0 1) hC hCτ h1
     (fun _ hα _ hM _ hκ => tendsto_integral_abs_log_max_ncard_sub hC hCτ hκ.1 hκ.2 hα hM)
     fun _ hα n => tendsto_integral_perceptronFreeEnergy_log_max_indicator hC hα n
 

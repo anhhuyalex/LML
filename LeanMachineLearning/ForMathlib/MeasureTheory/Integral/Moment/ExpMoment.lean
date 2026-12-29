@@ -248,21 +248,35 @@ theorem integral_integral_le_of_integral_integral_exp_le {Ω Γ : Type*} {mΩ : 
   rw [le_div_iff₀ hc₀]
   nlinarith [mul_le_mul_of_nonneg_left hc hnn]
 
-/-- **Moments from an exponential moment, factorial form.**  For `X ≥ 0` a.e. and `c > 0`,
-`∫ X ^ r ≤ r! / c ^ r * ∫ exp (c X)` as soon as `exp (c X)` is integrable; the integrability of
-`X ^ r` is not needed. -/
+/-- `x ^ r ≤ r! / c ^ r * exp (c x)` for `x ≥ 0` and `c > 0`. -/
+theorem _root_.Real.pow_le_factorial_div_pow_mul_exp {x c : ℝ} (hx : 0 ≤ x) (hc : 0 < c) (r : ℕ) :
+    x ^ r ≤ r.factorial / c ^ r * Real.exp (c * x) := by
+  rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity), mul_comm, ← mul_pow]
+  exact Real.pow_le_factorial_mul_exp (mul_nonneg hc.le hx) r
+
+/-- **All moments are finite if one exponential moment is:** for `X ≥ 0` a.e. and `c > 0`, the
+powers of `X` are integrable as soon as `exp (c X)` is. The measure may be infinite. -/
+theorem integrable_pow_of_integrable_exp_mul {Ω : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
+    {X : Ω → ℝ} (hX0 : 0 ≤ᵐ[μ] X) {c : ℝ} (hc : 0 < c)
+    (hint : Integrable (fun ω => Real.exp (c * X ω)) μ) (r : ℕ) :
+    Integrable (fun ω => X ω ^ r) μ := by
+  have hX : AEMeasurable X μ := by
+    simpa [hc.ne'] using (Real.aemeasurable_of_aemeasurable_exp hint.1.aemeasurable).const_mul c⁻¹
+  refine (hint.const_mul (r.factorial / c ^ r)).mono' (hX.pow_const r).aestronglyMeasurable
+    (hX0.mono fun ω h => ?_)
+  rw [Real.norm_of_nonneg (pow_nonneg h r)]
+  exact Real.pow_le_factorial_div_pow_mul_exp h hc r
+
+/-- **Moments from an exponential moment, factorial form.**  For `X ≥ 0` a.e. and `c > 0`, `∫ X ^ r
+≤ r! / c ^ r * ∫ exp (c X)` as soon as `exp (c X)` is integrable. The powers of `X` are then
+integrable by `integrable_pow_of_integrable_exp_mul`. -/
 theorem integral_pow_le_factorial_div_pow_mul_integral_exp {Ω : Type*} {m : MeasurableSpace Ω}
     {μ : Measure Ω} {X : Ω → ℝ} (hX0 : 0 ≤ᵐ[μ] X) {c : ℝ} (hc : 0 < c)
     (hint : Integrable (fun ω => Real.exp (c * X ω)) μ) (r : ℕ) :
     ∫ ω, X ω ^ r ∂μ ≤ r.factorial / c ^ r * ∫ ω, Real.exp (c * X ω) ∂μ := by
   rw [← integral_const_mul]
-  refine integral_mono_of_nonneg (hX0.mono fun ω h => pow_nonneg h r) (hint.const_mul _)
-    (hX0.mono fun ω h => ?_)
-  have := Real.pow_div_factorial_le_exp (c * X ω) (mul_nonneg hc.le h) r
-  rw [mul_pow, div_le_iff₀ (by positivity)] at this
-  change X ω ^ r ≤ r.factorial / c ^ r * Real.exp (c * X ω)
-  rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
-  linarith
+  exact integral_mono_of_nonneg (hX0.mono fun ω h => pow_nonneg h r) (hint.const_mul _)
+    (hX0.mono fun ω h => Real.pow_le_factorial_div_pow_mul_exp h hc r)
 
 /-- **Two-level version:** for a family of measures `μ ω` and a nonnegative `X`,
 `𝔼 ∫ X ^ r dμ ≤ r! / c ^ r * 𝔼 ∫ exp (c X) dμ` for `c > 0`.  This passes from an exponential

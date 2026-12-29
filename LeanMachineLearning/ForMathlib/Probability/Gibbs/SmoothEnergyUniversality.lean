@@ -169,26 +169,25 @@ variable {T S P I : Type*} [MeasurableSpace T] [Fintype S] [Nonempty S] [Fintype
 /-- The free energy is integrable, because `u` has linear growth and the entries have a mean. -/
 private theorem integrable_log_integral_exp_comp_linear {η : Measure T} [IsFiniteMeasure η]
     [NeZero η] {κ : P × I → Measure ℝ} [∀ k, IsProbabilityMeasure (κ k)]
-    (hκ : ∀ k, Integrable (fun x => |x| ^ 3) (κ k)) {u u₁ : ℝ → ℝ}
-    (hu : ∀ t, HasDerivAt u (u₁ t) t) {D : ℝ} (hD : ∀ t, |u₁ t| ≤ D) {h : T → ℝ}
-    (hh : Measurable h) {B : ℝ} (hB : ∀ s, |h s| ≤ B) {w : T → I → ℝ} (hwm : Measurable w) {δ : ℝ}
-    (hw : ∀ s i, |w s i| ≤ δ) :
+    (hκ : ∀ k, Integrable (fun x => |x| ^ 3) (κ k)) {u u₁ : P → ℝ → ℝ}
+    (hu : ∀ p t, HasDerivAt (u p) (u₁ p t) t) {D : ℝ} (hD : ∀ p t, |u₁ p t| ≤ D) {h : T → ℝ}
+    (hh : Measurable h) {B : ℝ} (hB : ∀ s, |h s| ≤ B) {w : T → I → ℝ} (hwm : Measurable w)
+    {δ : ℝ} (hw : ∀ s i, |w s i| ≤ δ) :
     Integrable (fun x : P × I → ℝ =>
-      Real.log (∫ s, Real.exp (h s + ∑ p, u (∑ i, w s i * x (p, i))) ∂η)) (Measure.pi κ) := by
-  have hum : Measurable u :=
-    (continuous_iff_continuousAt.2 fun t => (hu t).continuousAt).measurable
-  have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0)
-  have hgrow (t : ℝ) : |u t| ≤ |u 0| + D * |t| :=
-    norm_le_norm_zero_add_of_norm_deriv_le (fun t => (hu t).differentiableAt)
-      (fun t => by rw [(hu t).deriv]; exact hD t) t
+      Real.log (∫ s, Real.exp (h s + ∑ p, u p (∑ i, w s i * x (p, i))) ∂η)) (Measure.pi κ) := by
+  have hum (p : P) : Measurable (u p) :=
+    (continuous_iff_continuousAt.2 fun t => (hu p t).continuousAt).measurable
+  have hgrow (p : P) (t : ℝ) : |u p t| ≤ |u p 0| + D * |t| :=
+    norm_le_norm_zero_add_of_norm_deriv_le (fun t => (hu p t).differentiableAt)
+      (fun t => by rw [(hu p t).deriv]; exact hD p t) t
   have hE : Measurable fun z : (P × I → ℝ) × T =>
-      h z.2 + ∑ p, u (∑ i, w z.2 i * z.1 (p, i)) := by fun_prop
+      h z.2 + ∑ p, u p (∑ i, w z.2 i * z.1 (p, i)) := by fun_prop
   have h1 (k : P × I) : Integrable (fun x : P × I → ℝ => |x k|) (Measure.pi κ) := by
     refine integrable_comp_eval (E := ℝ) (μ := κ) (f := fun x : ℝ => |x|) ?_
     simpa using integrable_norm_pow_of_le (f := fun x : ℝ => x) aestronglyMeasurable_id
       (by norm_num : 1 ≤ 3) (hκ k)
   refine Integrable.mono' (g := fun x => |Real.log (η.real Set.univ)| +
-    (B + ∑ p, (|u 0| + D * ∑ i, δ * |x (p, i)|)))
+    (B + ∑ p, (|u p 0| + D * ∑ i, δ * |x (p, i)|)))
     ((integrable_const _).add ((integrable_const _).add
       (integrable_finsetSum _ fun p _ => (integrable_const _).add ((integrable_finsetSum _
         fun i _ => (h1 (p, i)).const_mul δ).const_mul D))))
@@ -198,7 +197,8 @@ private theorem integrable_log_integral_exp_comp_linear {η : Measure T} [IsFini
     (abs_log_integral_exp_sub_log_measureReal_le (hE.comp measurable_prodMk_left).aemeasurable
       (ae_of_all _ fun s => ?_)))
   refine (abs_add_le _ _).trans (add_le_add (hB s) ((abs_sum_le_sum_abs _ _).trans
-    (sum_le_sum fun p _ => (hgrow _).trans ?_)))
+    (sum_le_sum fun p _ => (hgrow p _).trans ?_)))
+  have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD p 0)
   gcongr
   refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ => ?_)
   rw [abs_mul]
@@ -220,32 +220,31 @@ private theorem hasDerivAt_linear_update [DecidableEq P] [DecidableEq I] (w : I 
   by_cases hq : q = p <;> simp [hq, Prod.mk.injEq]
 
 /-- **Universality of the free energy for a smooth function of linear forms,** for any finite
-measure `η` on the configurations. Let the energy of `s` be `h s + ∑ p, u (∑ i, w s i * x p i)` with
-independent entries `x p i`, where `h` is bounded, `|w s i| ≤ δ` and `u` has three bounded
-derivatives. If two laws of the entry `(p, i)` have the same first two moments, for all `p` and
-`i`, then the mean free energies differ by at most `L δ ^ 3 / 6` times the sum of all third
-absolute moments, where `L = D₃ + 6 D₁ D₂ + 6 D₁ ^ 3`. -/
+measure `η` on the configurations. Let the energy of `s` be `h s + ∑ p, u p (∑ i, w s i * x p i)`
+with independent entries `x p i`, where `h` is bounded, `|w s i| ≤ δ` and the functions `u p` have
+three derivatives with common bounds. If two laws of the entry `(p, i)` have the same first two
+moments, for all `p` and `i`, then the mean free energies differ by at most `L δ ^ 3 / 6` times the
+sum of all third absolute moments, where `L = D₃ + 6 D₁ D₂ + 6 D₁ ^ 3`. -/
 theorem abs_integral_log_integral_exp_comp_linear_sub_le {η : Measure T} [IsFiniteMeasure η]
     [NeZero η] {μ ν : P × I → Measure ℝ} [∀ k, IsProbabilityMeasure (μ k)]
     [∀ k, IsProbabilityMeasure (ν k)] (hμ : ∀ k, Integrable (fun x => |x| ^ 3) (μ k))
     (hν : ∀ k, Integrable (fun x => |x| ^ 3) (ν k)) (h1 : ∀ k, ∫ x, x ∂μ k = ∫ x, x ∂ν k)
-    (h2 : ∀ k, ∫ x, x ^ 2 ∂μ k = ∫ x, x ^ 2 ∂ν k) {u u₁ u₂ u₃ : ℝ → ℝ}
-    (hu : ∀ t, HasDerivAt u (u₁ t) t) (hu₁ : ∀ t, HasDerivAt u₁ (u₂ t) t)
-    (hu₂ : ∀ t, HasDerivAt u₂ (u₃ t) t) {D₁ D₂ D₃ : ℝ}
-    (hD₁ : ∀ t, |u₁ t| ≤ D₁) (hD₂ : ∀ t, |u₂ t| ≤ D₂) (hD₃ : ∀ t, |u₃ t| ≤ D₃) {h : T → ℝ}
-    (hh : Measurable h) {B : ℝ} (hB : ∀ s, |h s| ≤ B) {w : T → I → ℝ} (hwm : Measurable w) {δ : ℝ}
-    (hw : ∀ s i, |w s i| ≤ δ) :
-    |(∫ x, Real.log (∫ s, Real.exp (h s + ∑ p, u (∑ i, w s i * x (p, i))) ∂η) ∂Measure.pi μ) -
-      ∫ x, Real.log (∫ s, Real.exp (h s + ∑ p, u (∑ i, w s i * x (p, i))) ∂η) ∂Measure.pi ν| ≤
+    (h2 : ∀ k, ∫ x, x ^ 2 ∂μ k = ∫ x, x ^ 2 ∂ν k) {u u₁ u₂ u₃ : P → ℝ → ℝ}
+    (hu : ∀ p t, HasDerivAt (u p) (u₁ p t) t) (hu₁ : ∀ p t, HasDerivAt (u₁ p) (u₂ p t) t)
+    (hu₂ : ∀ p t, HasDerivAt (u₂ p) (u₃ p t) t) {D₁ D₂ D₃ : ℝ}
+    (hD₁ : ∀ p t, |u₁ p t| ≤ D₁) (hD₂ : ∀ p t, |u₂ p t| ≤ D₂) (hD₃ : ∀ p t, |u₃ p t| ≤ D₃)
+    {h : T → ℝ} (hh : Measurable h) {B : ℝ} (hB : ∀ s, |h s| ≤ B) {w : T → I → ℝ}
+    (hwm : Measurable w) {δ : ℝ} (hw : ∀ s i, |w s i| ≤ δ) :
+    |(∫ x, Real.log (∫ s, Real.exp (h s + ∑ p, u p (∑ i, w s i * x (p, i))) ∂η) ∂Measure.pi μ) -
+      ∫ x, Real.log (∫ s, Real.exp (h s + ∑ p, u p (∑ i, w s i * x (p, i))) ∂η) ∂Measure.pi ν| ≤
       ∑ k, (D₃ + 6 * (D₁ * D₂) + 6 * D₁ ^ 3) / 6 * δ ^ 3 *
         ((∫ x, |x| ^ 3 ∂μ k) + ∫ x, |x| ^ 3 ∂ν k) := by
   classical
-  have hD0 : 0 ≤ D₁ := (abs_nonneg _).trans (hD₁ 0)
-  have hgrow (t : ℝ) : |u t| ≤ |u 0| + D₁ * |t| :=
-    norm_le_norm_zero_add_of_norm_deriv_le (fun t => (hu t).differentiableAt)
-      (fun t => by rw [(hu t).deriv]; exact hD₁ t) t
-  have hum : Measurable u :=
-    (continuous_iff_continuousAt.2 fun t => (hu t).continuousAt).measurable
+  have hgrow (p : P) (t : ℝ) : |u p t| ≤ |u p 0| + D₁ * |t| :=
+    norm_le_norm_zero_add_of_norm_deriv_le (fun t => (hu p t).differentiableAt)
+      (fun t => by rw [(hu p t).deriv]; exact hD₁ p t) t
+  have hum (p : P) : Measurable (u p) :=
+    (continuous_iff_continuousAt.2 fun t => (hu p t).continuousAt).measurable
   have hpow (s : T) (i : I) (n : ℕ) {z D : ℝ} (hz : |z| ≤ D) : |w s i ^ n * z| ≤ δ ^ n * D := by
     have hδ : 0 ≤ δ := (abs_nonneg _).trans (hw s i)
     rw [abs_mul, abs_pow]
@@ -258,20 +257,22 @@ theorem abs_integral_log_integral_exp_comp_linear_sub_le {η : Measure T} [IsFin
     (((hv _).comp t (hasDerivAt_linear_update (w s) k x k.1 t)).const_mul _).congr_deriv (by
       rw [ite_eq_left rfl, ← hn]; ring)
   refine (abs_integral_log_integral_exp_sub_le_of_hasDerivAt (η := η) hμ hν h1 h2
-    (H := fun x s => h s + ∑ p, u (∑ i, w s i * x (p, i)))
-    (H₁ := fun k x s => w s k.2 ^ 1 * u₁ (∑ i, w s i * x (k.1, i)))
-    (H₂ := fun k x s => w s k.2 ^ 2 * u₂ (∑ i, w s i * x (k.1, i)))
-    (H₃ := fun k x s => w s k.2 ^ 3 * u₃ (∑ i, w s i * x (k.1, i)))
+    (H := fun x s => h s + ∑ p, u p (∑ i, w s i * x (p, i)))
+    (H₁ := fun k x s => w s k.2 ^ 1 * u₁ k.1 (∑ i, w s i * x (k.1, i)))
+    (H₂ := fun k x s => w s k.2 ^ 2 * u₂ k.1 (∑ i, w s i * x (k.1, i)))
+    (H₃ := fun k x s => w s k.2 ^ 3 * u₃ k.1 (∑ i, w s i * x (k.1, i)))
     (fun _ => by fun_prop) (fun k x s t => ?_)
-    (hder hu₁ one_add_one_eq_two) (hder hu₂ two_add_one_eq_three)
-    (A := fun x => B + ∑ p, (|u 0| + D₁ * ∑ i, δ * |x (p, i)|)) (fun x s => ?_)
-    (fun k x s => hpow s k.2 1 (hD₁ _)) (fun k x s => hpow s k.2 2 (hD₂ _))
-    (fun k x s => hpow s k.2 3 (hD₃ _)) (fun s => ?_)).trans_eq ?_
+    (fun k => hder (hu₁ k.1) one_add_one_eq_two k)
+    (fun k => hder (hu₂ k.1) two_add_one_eq_three k)
+    (A := fun x => B + ∑ p, (|u p 0| + D₁ * ∑ i, δ * |x (p, i)|)) (fun x s => ?_)
+    (fun k x s => hpow s k.2 1 (hD₁ _ _)) (fun k x s => hpow s k.2 2 (hD₂ _ _))
+    (fun k x s => hpow s k.2 3 (hD₃ _ _)) (fun s => ?_)).trans_eq ?_
   · refine ((HasDerivAt.fun_sum fun p _ =>
-      (hu _).comp t (hasDerivAt_linear_update (w s) k x p t)).const_add (h s)).congr_deriv ?_
+      (hu p _).comp t (hasDerivAt_linear_update (w s) k x p t)).const_add (h s)).congr_deriv ?_
     simp [mul_comm]
   · refine add_le_add ((le_abs_self _).trans (hB s)) (sum_le_sum fun p _ =>
-      (le_abs_self _).trans ((hgrow _).trans ?_))
+      (le_abs_self _).trans ((hgrow p _).trans ?_))
+    have hD0 : 0 ≤ D₁ := (abs_nonneg _).trans (hD₁ p 0)
     gcongr
     refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ => ?_)
     rw [abs_mul]
@@ -284,39 +285,42 @@ theorem abs_integral_log_integral_exp_comp_linear_sub_le {η : Measure T} [IsFin
   · exact sum_congr rfl fun k _ => by ring
 
 /-- **Universality of the free energy for a smooth function of linear forms.** Let the energy of
-`s` be `h s + ∑ p, u (∑ i, w s i * x p i)` with independent entries `x p i`, where `|w s i| ≤ δ` and
-`u` has three bounded derivatives. If two laws of the entries have the same first two moments, then
-the mean free energies differ by at most `#P * #I * L * δ ^ 3 / 6` times the sum of the third
-absolute moments, where `L = D₃ + 6 D₁ D₂ + 6 D₁ ^ 3`. -/
-theorem abs_integral_log_sum_exp_comp_linear_sub_le {μ ν : Measure ℝ} [IsProbabilityMeasure μ]
-    [IsProbabilityMeasure ν] (hμ : Integrable (fun x => |x| ^ 3) μ)
-    (hν : Integrable (fun x => |x| ^ 3) ν) (h1 : ∫ x, x ∂μ = ∫ x, x ∂ν)
-    (h2 : ∫ x, x ^ 2 ∂μ = ∫ x, x ^ 2 ∂ν) {u u₁ u₂ u₃ : ℝ → ℝ} (hu : ∀ t, HasDerivAt u (u₁ t) t)
-    (hu₁ : ∀ t, HasDerivAt u₁ (u₂ t) t) (hu₂ : ∀ t, HasDerivAt u₂ (u₃ t) t) {D₁ D₂ D₃ : ℝ}
-    (hD₁ : ∀ t, |u₁ t| ≤ D₁) (hD₂ : ∀ t, |u₂ t| ≤ D₂) (hD₃ : ∀ t, |u₃ t| ≤ D₃) (h : S → ℝ)
+`s` be `h s + ∑ p, u p (∑ i, w s i * x p i)` with independent entries `x p i`, where `|w s i| ≤ δ`
+and the functions `u p` have three derivatives with common bounds. If two laws of the entry `x p i`
+have the same first two moments, for all `p` and `i`, then the mean free energies differ by at most
+`L δ ^ 3 / 6` times the sum of all third absolute moments, where `L = D₃ + 6 D₁ D₂ + 6 D₁ ^ 3`. -/
+theorem abs_integral_log_sum_exp_comp_linear_sub_le {μ ν : P → I → Measure ℝ}
+    [∀ p i, IsProbabilityMeasure (μ p i)] [∀ p i, IsProbabilityMeasure (ν p i)]
+    (hμ : ∀ p i, Integrable (fun x => |x| ^ 3) (μ p i))
+    (hν : ∀ p i, Integrable (fun x => |x| ^ 3) (ν p i))
+    (h1 : ∀ p i, ∫ x, x ∂μ p i = ∫ x, x ∂ν p i)
+    (h2 : ∀ p i, ∫ x, x ^ 2 ∂μ p i = ∫ x, x ^ 2 ∂ν p i) {u u₁ u₂ u₃ : P → ℝ → ℝ}
+    (hu : ∀ p t, HasDerivAt (u p) (u₁ p t) t) (hu₁ : ∀ p t, HasDerivAt (u₁ p) (u₂ p t) t)
+    (hu₂ : ∀ p t, HasDerivAt (u₂ p) (u₃ p t) t) {D₁ D₂ D₃ : ℝ} (hD₁ : ∀ p t, |u₁ p t| ≤ D₁)
+    (hD₂ : ∀ p t, |u₂ p t| ≤ D₂) (hD₃ : ∀ p t, |u₃ p t| ≤ D₃) (h : S → ℝ)
     {w : S → I → ℝ} {δ : ℝ} (hw : ∀ s i, |w s i| ≤ δ) :
-    |(∫ x, Real.log (∑ s, Real.exp (h s + ∑ p, u (∑ i, w s i * x p i)))
-        ∂(Measure.pi fun _ : P => Measure.pi fun _ : I => μ)) -
-      ∫ x, Real.log (∑ s, Real.exp (h s + ∑ p, u (∑ i, w s i * x p i)))
-        ∂(Measure.pi fun _ : P => Measure.pi fun _ : I => ν)| ≤
-      Fintype.card P * Fintype.card I * ((D₃ + 6 * (D₁ * D₂) + 6 * D₁ ^ 3) / 6 * δ ^ 3 *
-        ((∫ x, |x| ^ 3 ∂μ) + ∫ x, |x| ^ 3 ∂ν)) := by
+    |(∫ x, Real.log (∑ s, Real.exp (h s + ∑ p, u p (∑ i, w s i * x p i)))
+        ∂(Measure.pi fun p => Measure.pi (μ p))) -
+      ∫ x, Real.log (∑ s, Real.exp (h s + ∑ p, u p (∑ i, w s i * x p i)))
+        ∂(Measure.pi fun p => Measure.pi (ν p))| ≤
+      ∑ p, ∑ i, (D₃ + 6 * (D₁ * D₂) + 6 * D₁ ^ 3) / 6 * δ ^ 3 *
+        ((∫ x, |x| ^ 3 ∂μ p i) + ∫ x, |x| ^ 3 ∂ν p i) := by
   let _ : MeasurableSpace S := ⊤
-  have hcurry (κ : Measure ℝ) [IsProbabilityMeasure κ] :
-      ∫ x, Real.log (∑ s, Real.exp (h s + ∑ p, u (∑ i, w s i * x p i)))
-        ∂(Measure.pi fun _ : P => Measure.pi fun _ : I => κ) =
-      ∫ x, Real.log (∑ s, Real.exp (h s + ∑ p, u (∑ i, w s i * x (p, i))))
-        ∂(Measure.pi fun _ : P × I => κ) :=
-    (measurePreserving_curry_symm (ι := P) (κ := I) fun _ _ => κ).integral_comp'
-      (g := fun x => Real.log (∑ s, Real.exp (h s + ∑ p, u (∑ i, w s i * x (p, i)))))
+  have hcurry (κ : P → I → Measure ℝ) [∀ p i, IsProbabilityMeasure (κ p i)] :
+      ∫ x, Real.log (∑ s, Real.exp (h s + ∑ p, u p (∑ i, w s i * x p i)))
+        ∂(Measure.pi fun p => Measure.pi (κ p)) =
+      ∫ x, Real.log (∑ s, Real.exp (h s + ∑ p, u p (∑ i, w s i * x (p, i))))
+        ∂(Measure.pi fun k : P × I => κ k.1 k.2) :=
+    (measurePreserving_curry_symm (ι := P) (κ := I) κ).integral_comp'
+      (g := fun x => Real.log (∑ s, Real.exp (h s + ∑ p, u p (∑ i, w s i * x (p, i)))))
   have hL := abs_integral_log_integral_exp_comp_linear_sub_le (η := (Measure.count : Measure S))
-    (μ := fun _ : P × I => μ) (ν := fun _ => ν) (fun _ => hμ) (fun _ => hν) (fun _ => h1)
-    (fun _ => h2) hu hu₁ hu₂ hD₁ hD₂ hD₃ (h := h) measurable_from_top (B := ∑ s, |h s|)
+    (μ := fun k : P × I => μ k.1 k.2) (ν := fun k => ν k.1 k.2) (fun k => hμ k.1 k.2)
+    (fun k => hν k.1 k.2) (fun k => h1 k.1 k.2) (fun k => h2 k.1 k.2) hu hu₁ hu₂ hD₁ hD₂ hD₃
+    (h := h) measurable_from_top (B := ∑ s, |h s|)
     (fun s => single_le_sum (f := fun s => |h s|) (fun _ _ => abs_nonneg _) (mem_univ s))
     (w := w) measurable_from_top hw
-  simp only [integral_count] at hL
+  simp only [integral_count, Fintype.sum_prod_type] at hL
   rw [hcurry μ, hcurry ν]
-  refine hL.trans_eq ?_
-  simp only [sum_const, card_univ, Fintype.card_prod, nsmul_eq_mul, Nat.cast_mul]
+  exact hL
 
 end ProbabilityTheory

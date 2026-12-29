@@ -167,41 +167,47 @@ theorem exists_forall_measureReal_exists_patternField_mem_le_of_hard (hC : Measu
     (abs_indicator_compl_neg_le C β) (fun y hy => by simp [hy]) hα hr hs hβ
 
 /-- **The capacity bound for a hard constraint and general patterns:** the entries are independent
-with mean `0`, variance `1` and a finite third moment, for example random signs, and the boundary of
-`C` is a Gaussian null set. The bound is the same as for Gaussian patterns. -/
-theorem exists_forall_measureReal_exists_patternField_mem_le_of_hard_of_moments {μ : Measure ℝ}
-    [IsProbabilityMeasure μ] (h3 : Integrable (fun x => |x| ^ 3) μ) (h1 : ∫ x, x ∂μ = 0)
-    (h2 : ∫ x, x ^ 2 ∂μ = 1) (hC : MeasurableSet C) (hC' : gaussianReal 0 1 (frontier C) = 0)
+with mean `0`, variance `1` and third absolute moments at most `m`, for example random signs, and
+the boundary of `C` is a Gaussian null set. The bound is the same as for Gaussian patterns. -/
+theorem exists_forall_measureReal_exists_patternField_mem_le_of_hard_of_moments {m : ℝ}
+    {μ : ∀ N : ℕ, ℕ → Fin N → Measure ℝ} [∀ N a i, IsProbabilityMeasure (μ N a i)]
+    (h3 : ∀ N a i, Integrable (fun x => |x| ^ 3) (μ N a i))
+    (hm : ∀ N a i, ∫ x, |x| ^ 3 ∂μ N a i ≤ m)
+    (h1 : ∀ N a i, ∫ x, x ∂μ N a i = 0) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂μ N a i = 1)
+    (hC : MeasurableSet C) (hC' : gaussianReal 0 1 (frontier C) = 0)
     (hα : 0 ≤ α) (hr : 0 ≤ r) (hs : s = ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1)
     (hneg : ∫ z, Real.log (2 * Real.cosh (z * √r)) ∂gaussianReal 0 1 - r * (1 - s) / 2 +
       α * ∫ z, Real.log ((gaussianReal 0 1).real {ξ | √s * z + √(1 - s) * ξ ∈ C})
         ∂gaussianReal 0 1 < 0) :
     ∃ A > 0, ∀ N M : ℕ, α * N ≤ M →
-      (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => μ).real
+      (Measure.pi fun b : Fin M => Measure.pi (μ N b)).real
         {x | ∃ σ : Fin N → ℤˣ, ∀ b, patternField[N, σ, x b] ∈ C} ≤ A * Real.exp (-(N / A)) := by
   obtain ⟨β, hβ⟩ := exists_perceptronRSFunctional_indicator_neg hC hr hs hneg
-  exact exists_forall_measureReal_exists_patternField_mem_le_of_moments h3 h1 h2
+  exact exists_forall_measureReal_exists_patternField_mem_le_of_moments h3 hm h1 h2
     (measurable_const.indicator hC.compl) (abs_indicator_compl_neg_le C β)
     (ae_continuousAt_indicator_compl hC' _) (fun y hy => by simp [hy]) hα hr hs hβ
 
 /-- **The capacity bound for the half-space `[κ, ∞)`.** The entries of the patterns are independent
-with mean `0`, variance `1` and a finite third moment. If the replica-symmetric value at the density
-`α` is negative for some field parameter `r ≥ 0` and `s = 𝔼 tanh² (z √r)`, then the probability that
-`M ≥ α N` patterns have a common solution with margin `κ` is exponentially small in `N`, uniformly
-in `M`. -/
-theorem exists_forall_measureReal_exists_le_patternField_le_of_moments {μ : Measure ℝ}
-    [IsProbabilityMeasure μ] (h3 : Integrable (fun x => |x| ^ 3) μ) (h1 : ∫ x, x ∂μ = 0)
-    (h2 : ∫ x, x ^ 2 ∂μ = 1) {κ : ℝ} (hα : 0 ≤ α)
+with mean `0`, variance `1` and third absolute moments at most `m`. If the replica-symmetric value
+at the density `α` is negative for some field parameter `r ≥ 0` and `s = 𝔼 tanh² (z √r)`, then the
+probability that `M ≥ α N` patterns have a common solution with margin `κ` is exponentially small in
+`N`, uniformly in `M`. -/
+theorem exists_forall_measureReal_exists_le_patternField_le_of_moments {m : ℝ}
+    {μ : ∀ N : ℕ, ℕ → Fin N → Measure ℝ} [∀ N a i, IsProbabilityMeasure (μ N a i)]
+    (h3 : ∀ N a i, Integrable (fun x => |x| ^ 3) (μ N a i))
+    (hm : ∀ N a i, ∫ x, |x| ^ 3 ∂μ N a i ≤ m)
+    (h1 : ∀ N a i, ∫ x, x ∂μ N a i = 0) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂μ N a i = 1)
+    {κ : ℝ} (hα : 0 ≤ α)
     (h : ∃ r s : ℝ, 0 ≤ r ∧ s = ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1 ∧
       ∫ z, Real.log (2 * Real.cosh (z * √r)) ∂gaussianReal 0 1 - r * (1 - s) / 2 +
         α * ∫ z, Real.log ((gaussianReal 0 1).real {ξ | √s * z + √(1 - s) * ξ ∈ Ici κ})
           ∂gaussianReal 0 1 < 0) :
     ∃ A > 0, ∀ N M : ℕ, α * N ≤ M →
-      (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => μ).real
+      (Measure.pi fun b : Fin M => Measure.pi (μ N b)).real
         {x | ∃ σ : Fin N → ℤˣ, ∀ b, κ ≤ patternField[N, σ, x b]} ≤ A * Real.exp (-(N / A)) := by
   obtain ⟨r, s, hr, hs, hneg⟩ := h
   have := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
-  exact exists_forall_measureReal_exists_patternField_mem_le_of_hard_of_moments h3 h1 h2
+  exact exists_forall_measureReal_exists_patternField_mem_le_of_hard_of_moments h3 hm h1 h2
     measurableSet_Ici (by rw [frontier_Ici]; exact measure_singleton _) hα hr hs hneg
 
 /-! ### The field parameter for a given overlap -/

@@ -326,8 +326,8 @@ theorem tendsto_integral_abs_teacher_of_forall_exists_replacement
     hN (τ N) (M N)
   simp only [← mul_sub, norm_mul, Real.norm_eq_abs, abs_of_pos hN0, integral_const_mul,
     abs_sub_comm (isingPatternFreeEnergy teacherEnergy[N, f, τ N] _)]
-  refine ⟨((memLp_two_and_variance_isingPatternFreeEnergy_le_of_abs_le
-    (measurable_teacherEnergy hg (τ N)) (fun σ y => hC _ _ _) (M N)).1.integrable
+  refine ⟨((memLp_two_and_variance_isingPatternFreeEnergy_le_of_abs_le _
+    (measurable_teacherEnergy hg (τ N)) fun σ y => hC _ _ _).1.integrable
       one_le_two).const_mul _, (h3.neg.congr (.of_forall fun x => neg_sub _ _)).const_mul _, ?_⟩
   calc _ ≤ (N : ℝ)⁻¹ * (M N * (ε / (α + 1))) := mul_le_mul_of_nonneg_left h4 hN0.le
     _ = M N / N * (ε / (α + 1)) := by ring

@@ -202,7 +202,7 @@ theorem tendsto_integral_abs_min_sum_sub_iInf_of_abs_le (hU : ∀ N σ, Measurab
   have hi (β : ℝ) (hβ : 0 < β) : ∀ᶠ N in atTop, Integrable
       (fun x => isingPatternFreeEnergy (fun σ y => -(β * U N σ y)) x)
         (Measure.pi fun _ : Fin (M N) => ρ N) := .of_forall fun N =>
-    (memLp_two_and_variance_isingPatternFreeEnergy_le_of_abs_le (hUβ β N) (hBβ hβ N) _).1.integrable
+    (memLp_two_and_variance_isingPatternFreeEnergy_le_of_abs_le _ (hUβ β N) (hBβ hβ N)).1.integrable
       one_le_two
   have h (β : ℝ) (hβ : 0 < β) := tendsto_integral_abs_isingPatternFreeEnergy_sub_of_abs_le
     (hUβ β) (hBβ hβ) hM (hP β hβ)

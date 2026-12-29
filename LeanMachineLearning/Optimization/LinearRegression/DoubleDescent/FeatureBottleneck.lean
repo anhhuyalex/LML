@@ -65,8 +65,8 @@ theorem trace_operator_transpose_mul_self_eq_featureBottleneck (S : Matrix n₀ 
 
 /-- **Trace cancellation against an inverse Gram matrix.** If `G` is invertible, then
 `Tr ((c • G⁻¹) G) = c · card n`, whatever the scalar `c`. -/
-theorem trace_smul_inv_mul_self (c : ℝ) (G : Matrix n n ℝ) (hG : IsUnit G.det) :
-    Matrix.trace ((c • G⁻¹) * G) = c * (Fintype.card n : ℝ) := by
+theorem trace_smul_inv_mul_self {R : Type*} [CommRing R] (c : R) (G : Matrix n n R)
+    (hG : IsUnit G.det) : Matrix.trace ((c • G⁻¹) * G) = c * (Fintype.card n : R) := by
   rw [Matrix.smul_mul, Matrix.nonsing_inv_mul _ hG, Matrix.trace_smul, Matrix.trace_one,
     smul_eq_mul]
 

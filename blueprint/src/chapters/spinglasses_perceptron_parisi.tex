@@ -44,7 +44,7 @@ This is Theorem~\ref{thm:pp:almeida-thouless-counterexample}, and it is checked 
 
 \subsection{Capacity bounds checked by the kernel}\label{sec:pp:main-capacity}
 
-Let the patterns $x_a\in\mathbb R^N$ have independent entries of a law with mean $0$, variance $1$ and a finite third absolute moment. For each of the pairs
+Let the patterns $x_a\in\mathbb R^N$ have independent entries with mean $0$, variance $1$ and bounded third absolute moments, whose laws may depend on the site. For each of the pairs
 \[
  (\kappa,\alpha)=(0,\,0.8331),\qquad(0.05,\,0.7812),\qquad(-0.45,\,1.5578)
 \]
@@ -4269,7 +4269,7 @@ The example shows a limit of the method. It does not come from a perceptron, and
 
 \section{Patterns with a general law}\label{sec:pp:universality}
 
-The entries of the patterns need not be Gaussian. In this section $\mu$ is a probability measure on $\mathbb R$ with mean $0$, variance $1$ and a finite third absolute moment, and $p_N^\mu(f)$ is the free energy per spin when all entries of the patterns are independent with law $\mu$.
+The entries of the patterns need not be Gaussian. In this section $\mu=(\mu_{N,a,i})$, with $a\ge1$ and $1\le i\le N$, is a family of probability measures on $\mathbb R$ with mean $0$, variance $1$ and third absolute moments of at most $\kappa$, where $\kappa$ does not depend on $N$, $a$ and $i$. The free energy per spin is $p_N^\mu(f)$ when all entries of the patterns are independent and the entry $i$ of the pattern $a$ has the law $\mu_{N,a,i}$. The case of one common law is included. The paper has one law, the uniform signs.
 
 \begin{theorem}[Replacement of the entries in a free energy]\label{thm:pp:smooth-energy-universality}
   \lean{ProbabilityTheory.exists_forall_abs_log_integral_exp_sub_quadratic_le,
@@ -4284,7 +4284,7 @@ Let $\eta\ne0$ be a finite measure on a measurable space $A$, and let $H(x,a)$ b
 \[
  \big|\mathbb E_\mu F-\mathbb E_\nu F\big|\le\sum_k\frac{D_{3,k}+6D_{1,k}D_{2,k}+6D_{1,k}^3}{6}\big(\mathbb E_{\mu_k}|x|^3+\mathbb E_{\nu_k}|x|^3\big).
 \]
-In particular, let the entries be $x_{p,i}$ for finitely many pairs $(p,i)$, and let $H(x,a)=h(a)+\sum_pu(\sum_iw_i(a)x_{p,i})$, where $h$ is bounded and measurable, $w$ is measurable with $|w_i(a)|\le\delta$, and $u$ has three derivatives bounded by $D_1,D_2,D_3$. Then the bound holds with $D_{j,k}=\delta^jD_j$.
+In particular, let the entries be $x_{p,i}$ for finitely many pairs $(p,i)$, and let $H(x,a)=h(a)+\sum_pu(\sum_iw_i(a)x_{p,i})$, where $h$ is bounded and measurable, $w$ is measurable with $|w_i(a)|\le\delta$, and $u$ has three derivatives bounded by $D_1,D_2,D_3$. The function $u$ may be a different one for every $p$, with the same bounds. Then the bound holds with $D_{j,k}=\delta^jD_j$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -4324,18 +4324,20 @@ for every probability measure $P$ on $S$ and every point $t$. Then $|F'-F|$ is a
   \lean{HasCompactSupport.exists_forall_hasDerivAt_abs_le,
         MeasureTheory.ProbabilityMeasure.tendsto_integral_of_ae_continuousAt,
         SpinGlasses.exists_forall_abs_integral_log_sum_exp_field_sub_gaussian_le,
-        SpinGlasses.eventually_forall_abs_integral_comp_patternField_sub_le}
+        SpinGlasses.eventually_forall_abs_integral_comp_patternField_sub_le,
+        SpinGlasses.eventually_forall_abs_integral_comp_typedField_sub_le}
   \leanok
   \uses{thm:pp:smooth-energy-universality}
 \litsource{OpenAI 2026, proof of Theorem~8.5, (8.12), for random signs}
 \begin{enumerate}
-\item For $f\in C_c^3(\mathbb R)$ there is a constant $C$ such that, for all $N$ and $M$, every finite set of configurations and every base energy, the mean log-partition functions with $M$ patterns for the law $\mu$ and for the Gaussian law differ by at most $CM/\sqrt N$.
-\item Let $f$ be bounded and measurable, and continuous at almost every point for the law of $G$. Then $\mathbb E f(N^{-1/2}\sigma\cdot x)\to\mathbb E f(G)$ for a pattern $x$ with law $\mu^{\otimes N}$, uniformly in $\sigma\in\{-1,1\}^N$.
+\item For $f\in C_c^3(\mathbb R)$ there is a constant $C$ such that, for all $N$ and $M$, every finite set of configurations and every base energy, the mean log-partition functions with $M$ patterns for the laws $\mu$ and for the Gaussian law differ by at most $CM/\sqrt N$. If every pattern has its own function from a finite family in $C_c^3(\mathbb R)$, the same holds with one constant for the family.
+\item Let $f$ be bounded and measurable, and continuous at almost every point for the law of $G$. Then $\mathbb E f(N^{-1/2}\sigma\cdot x)\to\mathbb E f(G)$ for a pattern $x$ with law $\bigotimes_{i\le N}\mu_{N,a,i}$, uniformly in $a$ and in $\sigma\in\{-1,1\}^N$.
+\item Let $\theta$ be a random variable that is independent of $x$, and let $f_\theta(y)$ be bounded and jointly measurable. If (2) applies to $f_\theta$ for almost every $\theta$, then $\mathbb E f_\theta(N^{-1/2}\sigma\cdot x)\to\mathbb E f_\theta(G)$, uniformly in $a$ and $\sigma$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-The derivatives of $f(N^{-1/2}\sigma\cdot x)$ in one entry are of order $N^{-1/2}$, $N^{-1}$ and $N^{-3/2}$, and there are $MN$ entries. So (1) follows from Theorem~\ref{thm:pp:smooth-energy-universality}. With one pattern and one configuration, (1) is the convergence of $\mathbb E f(N^{-1/2}\sigma\cdot x)$ for smooth $f$ with compact support. This gives the weak convergence of the laws of the fields, for the worst configuration $\sigma$ at every $N$, and (2) follows.
+The derivatives of $f(N^{-1/2}\sigma\cdot x)$ in one entry are of order $N^{-1/2}$, $N^{-1}$ and $N^{-3/2}$, and there are $MN$ entries. So (1) follows from Theorem~\ref{thm:pp:smooth-energy-universality}. With one pattern and one configuration, (1) is the convergence of $\mathbb E f(N^{-1/2}\sigma\cdot x)$ for smooth $f$ with compact support. This gives the weak convergence of the laws of the fields, for the worst pattern $a$ and the worst configuration $\sigma$ at every $N$, and (2) follows. For (3), take the worst $a$ and $\sigma$ at every $N$, apply (2) for fixed $\theta$, and use dominated convergence.
 \end{proof}
 
 \begin{theorem}[The limit for general patterns]\label{thm:pp:pattern-universality}
@@ -4373,7 +4375,7 @@ Let $p>1$, $J\ge0$ and $K=2J/(p-1)$. For a function $f$ let $f_J=\min(\max(f,-J)
 \[
  \Big|\log\int e^{f_J}\,d\mu-\log\int e^f\,d\mu\Big|\le2e^{-J}\int e^{p|f|}\,d\mu .
 \]
-\item Let the $m$ patterns be independent with any law $\nu$ on $\mathbb R^N$, and let $\mathbb E\,e^{p|f(N^{-1/2}\sigma\cdot x)|}\le C$ for every configuration $\sigma$. Then the free energy with the activation $f$ is integrable, and its mean distance to the free energy with the activation $f_J$ is at most $2mCe^{-J}$.
+\item Let the $m$ patterns be independent with any laws $\nu_1,\dots,\nu_m$ on $\mathbb R^N$, and let $\mathbb E\,e^{p|f(N^{-1/2}\sigma\cdot x)|}\le C$ for every pattern $x$ and every configuration $\sigma$. Then the free energy with the activation $f$ is integrable, and its mean distance to the free energy with the activation $f_J$ is at most $2mCe^{-J}$.
 \item If $\alpha\ge0$ and $e^{p|f(G)|}$ is integrable, then $|\mathscr P_{f_J}(\alpha)-\mathscr P_f(\alpha)|\le2\alpha e^{-J}\,\mathbb E\,e^{p|f(G)|}$.
 \end{enumerate}
 \end{lemma}
@@ -4387,9 +4389,9 @@ For (1), the lower truncation changes the logarithm by at most the mean of $(-J-
         SpinGlasses.tendsto_integral_abs_perceptronFreeEnergy_sub_of_integral_exp_le,
         SpinGlasses.tendsto_integral_perceptronFreeEnergy_of_integral_exp_le}
   \leanok
-  \uses{thm:pp:pattern-universality, lem:pp:truncation-any-law, thm:pp:field-clt}
+  \uses{thm:pp:pattern-universality, lem:pp:truncation-any-law, lem:pp:replacement-stability, thm:pp:field-clt}
 \litsource{No source found for this statement; it extends OpenAI 2026, Theorem~8.5, which is for bounded activations and random signs}
-The entries of the patterns are independent with the law $\mu$, with mean $0$, variance $1$ and a finite third moment. Let $f$ be measurable, and continuous at almost every point for the law of $G$. For one $p>1$ and one $C$, let $\mathbb E\,e^{p|f(N^{-1/2}\sigma\cdot x)|}\le C$ for all large $N$ and all configurations $\sigma$. If $M_N/N\to\alpha$ with $\alpha\ge0$, then $p_N^\mu(f)\to\mathscr P_f(\alpha)$ in $L^1$ and in mean.
+The entries of the patterns are independent with the laws $\mu_{N,a,i}$, with mean $0$, variance $1$ and bounded third absolute moments. Let $f$ be measurable, and continuous at almost every point for the law of $G$. For one $p>1$ and one $C$, let $\mathbb E\,e^{p|f(N^{-1/2}\sigma\cdot x)|}\le C$ for all large $N$, all patterns $x$ and all configurations $\sigma$. If $M_N/N\to\alpha$ with $\alpha\ge0$, then $p_N^\mu(f)\to\mathscr P_f(\alpha)$ in $L^1$ and in mean.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -4399,6 +4401,8 @@ By Theorem~\ref{thm:pp:field-clt}(2), applied to the bounded functions $\min(e^{
 \begin{theorem}[Patterns with an exponential moment]\label{thm:pp:pattern-exponential-moment}
   \lean{ProbabilityTheory.HasSubexponentialMGF.integral_exp_mul_abs_le,
         ProbabilityTheory.HasSubexponentialMGF.fun_sum_mul_of_iIndepFun,
+        MeasureTheory.integrable_pow_of_integrable_exp_mul,
+        Real.pow_le_factorial_div_pow_mul_exp,
         SpinGlasses.exists_eventually_forall_integral_exp_mul_abs_patternField_le,
         SpinGlasses.exists_eventually_forall_integral_exp_mul_abs_comp_patternField_le,
         SpinGlasses.tendsto_integral_abs_perceptronFreeEnergy_sub_of_exp_moment,
@@ -4406,11 +4410,11 @@ By Theorem~\ref{thm:pp:field-clt}(2), applied to the bounded functions $\min(e^{
   \leanok
   \uses{thm:pp:pattern-universality-unbounded}
 \litsource{No source found for this statement; the bound for weighted sums is the first step in Bernstein's inequality}
-Let the entries of the patterns have mean $0$, variance $1$ and $\mathbb E\,e^{\theta|x|}<\infty$ for one $\theta>0$. Let $f$ be measurable with $|f(y)|\le L(1+|y|)$, and continuous at almost every point for the law of $G$. If $M_N/N\to\alpha$ with $\alpha\ge0$, then $p_N^\mu(f)\to\mathscr P_f(\alpha)$ in $L^1$ and in mean.
+Let the entries of the patterns be independent with laws $\mu_{N,a,i}$ of mean $0$ and variance $1$, and let $\int e^{\theta|x|}\,d\mu_{N,a,i}(x)\le\kappa$ for one $\theta>0$, one $\kappa$ and all $N$, $a$ and $i$. Let $f$ be measurable with $|f(y)|\le L(1+|y|)$, and continuous at almost every point for the law of $G$. If $M_N/N\to\alpha$ with $\alpha\ge0$, then $p_N^\mu(f)\to\mathscr P_f(\alpha)$ in $L^1$ and in mean.
 \end{theorem}
 \begin{proof}
   \leanok
-There are $V$ and $b$ with $\mathbb E\,e^{tx}\le e^{Vt^2/2}$ for $|t|\le1/b$. In the field $N^{-1/2}\sum_i\sigma_ix_i$ every weight has the size $N^{-1/2}$, so the same bound holds for the field for $|t|\le\sqrt N/b$, with the same $V$. Hence $\mathbb E\,e^{t|N^{-1/2}\sigma\cdot x|}\le2e^{Vt^2/2}$ for each fixed $t\ge0$ and all large $N$. With $t=2L$ this gives the condition of Theorem~\ref{thm:pp:pattern-universality-unbounded} for $p=2$.
+The third absolute moments are at most $6\kappa/\theta^3$, because $u^3/6\le e^u$ for $u\ge0$. There are $V$ and $b$, which depend only on $\theta$ and $\kappa$, with $\mathbb E\,e^{tx}\le e^{Vt^2/2}$ for $|t|\le1/b$ and every entry $x$. In the field $N^{-1/2}\sum_i\sigma_ix_i$ every weight has the size $N^{-1/2}$, so the same bound holds for the field for $|t|\le\sqrt N/b$, with the same $V$. Hence $\mathbb E\,e^{t|N^{-1/2}\sigma\cdot x|}\le2e^{Vt^2/2}$ for each fixed $t\ge0$ and all large $N$. With $t=2L$ this gives the condition of Theorem~\ref{thm:pp:pattern-universality-unbounded} for $p=2$.
 \end{proof}
 
 \begin{lemma}[Random signs and the indicator function of $\mathbb Q$]\label{lem:pp:signs-rational}
@@ -4732,6 +4736,22 @@ The mean of the bracket is $\mathbb E|u_\theta(G)|+1+\mathbb E|\log c(\theta)|<\
 By Lemma~\ref{lem:pp:integrable-recursion}(1), $|V_{u_\theta}(q)|\le\mathbb E_G|u_\theta(G)|+|\log c(\theta)|$.
 \end{proof}
 
+\begin{lemma}[Stability of the limit under replacements]\label{lem:pp:replacement-stability}
+  \lean{MeasureTheory.tendsto_integral_norm_sub_of_forall_exists,
+        SpinGlasses.tendsto_integral_abs_isingPatternFreeEnergy_sub_of_forall_exists}
+  \leanok
+\litsource{No source found for this form; it is the common last step in the proofs of OpenAI 2026, Theorems~8.3 and~8.5}
+Let $M_N/N\to\alpha$. For every $N$ let $M_N$ patterns be independent with any laws, and let $F_N(U)$ be the free energy for the energy $U_N(\sigma,x)$ of one pattern. Let $p\in\mathbb R$. Suppose that for every $\delta>0$ there are energies $V_N$ and a number $q$ with $|q-p|\le\alpha\delta$, such that $F_N(V)/N\to q$ in $L^1$, and $\mathbb E|F_N(V)-F_N(U)|\le M_N\delta$ for all large $N$. Then $F_N(U)/N\to p$ in $L^1$.
+\end{lemma}
+\begin{proof}
+  \leanok
+By the triangle inequality,
+\[
+ \mathbb E\Big|\frac{F_N(U)}N-p\Big|\le\frac{M_N}N\delta+\mathbb E\Big|\frac{F_N(V)}N-q\Big|+\alpha\delta ,
+\]
+and the right side tends to $2\alpha\delta$.
+\end{proof}
+
 \begin{lemma}[Approximation by finitely many functions]\label{lem:pp:finite-labels}
   \lean{MeasureTheory.exists_seq_forall_exists_integral_norm_sub_lt,
         MeasureTheory.exists_measurable_label_integral_integral_norm_sub_le,
@@ -4760,7 +4780,7 @@ The space $L^1$ of the Gaussian measure is separable, so there is a sequence $(\
         SpinGlasses.variance_isingPatternFreeEnergy_le,
         SpinGlasses.tendsto_integral_sq_isingPatternFreeEnergy_sub}
   \leanok
-  \uses{thm:pp:random-lower, thm:pp:random-replacement, lem:pp:finite-labels, thm:pp:independent-terms}
+  \uses{lem:pp:replacement-stability, thm:pp:random-lower, thm:pp:random-replacement, lem:pp:finite-labels, thm:pp:independent-terms}
 \litsource{Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.1, for Ising spins and functions with a common
 Lipschitz constant; for one function OpenAI 2026, Theorem~8.3}
 Let $u$ be jointly measurable and satisfy~(\ref{eq:pp:random-conditions}). Let $\alpha\ge0$ and $M_N/N\to\alpha$. Then
@@ -4812,6 +4832,32 @@ and both bounds are integrable.
 \begin{proof}
   \leanok
 This is Theorem~\ref{thm:pp:random-limit} for the function $u_\theta=f$, which does not depend on $\theta$.
+\end{proof}
+
+\begin{theorem}[Random activation functions and patterns of a general law]\label{thm:pp:random-pattern-law}
+  \lean{SpinGlasses.abs_integral_isingPatternFreeEnergy_sub_le_of_abs_le,
+        SpinGlasses.tendsto_integral_isingPatternFreeEnergy_sub_gaussian,
+        SpinGlasses.tendsto_integral_abs_isingPatternFreeEnergy_sub_of_moments,
+        SpinGlasses.IsIntegrableActivation.abs_randomPerceptronParisiValue_sub_le,
+        SpinGlasses.tendsto_isingPatternFreeEnergy_of_exp_moment}
+  \leanok
+  \uses{thm:pp:random-limit, lem:pp:replacement-stability, lem:pp:random-linear-growth, thm:pp:field-clt, thm:pp:free-energy-l1, lem:pp:truncation-any-law, thm:pp:pattern-exponential-moment}
+\litsource{No source found for this statement; it combines OpenAI 2026, Theorem~8.5, for one bounded function and random signs, with Fu and Sohn 2026, Theorem~1.1, for random Lipschitz functions and Gaussian patterns}
+Let the entries of the patterns be independent, where the entry $i$ of the pattern $a$ has a law $\mu_{N,a,i}$ with mean $0$ and variance $1$. Let the pattern $a$ have the activation function $u_{\theta_a}$, where the types $\theta_a$ are independent of each other and of the patterns, with the law $\nu$. Let $u$ be jointly measurable, and for almost every $\theta$ let $u_\theta$ be continuous at almost every point for the law of $G$. Let $M_N/N\to\alpha\ge0$. In each of the following two cases the free energy per spin converges in $L^1$ and in mean to the same variational value as for Gaussian patterns in Theorem~\ref{thm:pp:random-limit}.
+\begin{enumerate}
+\item The function $u$ is bounded, and the third absolute moments of the laws $\mu_{N,a,i}$ are bounded.
+\item There are an integrable function $k$ and a constant $L$ with $|u_\theta(y)|\le k(\theta)+L|y|$ for almost every $\theta$ and all $y$, and for one $t>0$ the integrals $\int e^{t|x|}\,d\mu_{N,a,i}(x)$ are bounded.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) There are finitely many functions $\psi_1,\dots,\psi_n\in C_c^\infty(\mathbb R)$ and a measurable choice $j(\theta)$ such that $\mathbb E|u_\theta(G)-\psi_{j(\theta)}(G)|$ is small. By Theorem~\ref{thm:pp:field-clt}(3) this mean is also small at the fields for the law $\mu$, if $N$ is large. So by Theorem~\ref{thm:pp:free-energy-l1}(2) we may replace $u_\theta$ by $\psi_{j(\theta)}$ for both laws of the entries. For fixed types, Theorem~\ref{thm:pp:field-clt}(1) compares the two laws, and the bound does not depend on the types. This gives the convergence of the mean. Replacing one pattern changes the free energy by a bounded amount, so the variance of the free energy per spin tends to $0$, and the convergence holds in $L^1$.
+
+(2) We may assume that the bound holds for all $\theta$ and that $k$ is measurable. Let $J,K\ge0$. Replace $u_\theta$ by $0$ if $k(\theta)>J$, and otherwise truncate it at the levels $-K$ and $2K$. Consider one pattern, and let $P$ be the Gibbs measure of the other patterns. If $k(\theta)\le J$, then by Lemma~\ref{lem:pp:truncation-any-law}(1) with $p=2$ the logarithm for this pattern changes by at most the mean of $2e^{-K}e^{2|u_\theta|}\le2e^{-K+2J}e^{2L|y|}$ over $P$, where $y$ is the field. If $k(\theta)>J$, it changes by at most the mean of $2(k(\theta)+e^{L|y|})$. By Theorem~\ref{thm:pp:pattern-exponential-moment} there is a constant $C$ with $\mathbb E\,e^{2L|y|}\le C$ for all configurations and all large $N$. By Theorem~\ref{thm:pp:free-energy-l1}(1) the mean change of the free energy per spin is therefore at most
+\[
+ \frac{M_N}N\Bigl(2e^{-K+2J}C+2\,\mathbb E\,(k(\theta)+C)\mathbf 1_{\{k(\theta)>J\}}\Bigr).
+\]
+This is small if first $J$ and then $K$ is large. The same bound for Gaussian patterns shows, in the limit $N\to\infty$, that the variational value changes by at most $\alpha$ times the same bracket. For the truncated functions we use (1), and Lemma~\ref{lem:pp:replacement-stability} gives the claim.
 \end{proof}
 
 \begin{theorem}[The minimal training loss from the free energies]\label{thm:pp:min-loss-general}
@@ -6878,7 +6924,7 @@ Let $f$ be measurable with $f\ge0$ on $C$, let $\alpha\ge0$ and $a>\mathscr P_f(
 \[
  \mathbb P\big(|\Sigma_N|\ge e^{aN}\big)\le A\,e^{-N/A}.
 \]
-\item The same holds for patterns with independent entries of a law with mean $0$, variance $1$ and a finite third absolute moment, if $f$ is also continuous at almost every point.
+\item The same holds for patterns with independent entries with mean $0$, variance $1$ and bounded third absolute moments, whose laws may depend on the site, if $f$ is also continuous at almost every point.
 \item If $|f(x)|\le K(1+|x|)$, the patterns are Gaussian and $M_N\ge\alpha N$ for large $N$, then $\mathbb P(|\Sigma_N|\ge e^{aN})\to0$.
 \end{enumerate}
 \end{theorem}
@@ -6944,7 +6990,7 @@ Let $C$ be a Borel set with $m=\mathbb E\,G\mathbf 1_C(G)\ne0$, and let $\gamma=
 \[
  \mathbb P(\Sigma_N\ne\emptyset)\le A\,e^{-N/A}.
 \]
-If the boundary of $C$ is a null set, then the same $\alpha$ is possible for all patterns with independent entries of mean $0$, variance $1$ and a finite third absolute moment, with $A$ depending on their law; for example for random signs.
+If the boundary of $C$ is a null set, then the same $\alpha$ is possible for all patterns with independent entries of mean $0$, variance $1$ and bounded third absolute moments, with $A$ depending on their laws; for example for random signs.
 
 In particular this holds for $C=[\tau,\infty)$ with any $\tau$, and for $\tau=0$ there is such an $\alpha<1$.
 \end{theorem}
@@ -6999,7 +7045,7 @@ Let $C$ be a Borel set, $\alpha,r\ge0$, $q=\mathbb E\tanh^2(\sqrt rG)$ and $P(z)
 \[
  \mathbb E\log\big(2\cosh(\sqrt rG)\big)-\tfrac12r(1-q)+\alpha\,\mathbb E\log P(G)<0 .
 \]
-Then there is $A>0$ with $\mathbb P(\Sigma_N\ne\emptyset)\le Ae^{-N/A}$ for all $N$ and all $M\ge\alpha N$ Gaussian patterns. If the boundary of $C$ is a null set, the same holds for patterns with independent entries of a law with mean $0$, variance $1$ and a finite third absolute moment, with $A$ depending on the law. In particular it holds for the half-spaces $C=[\kappa,\infty)$.
+Then there is $A>0$ with $\mathbb P(\Sigma_N\ne\emptyset)\le Ae^{-N/A}$ for all $N$ and all $M\ge\alpha N$ Gaussian patterns. If the boundary of $C$ is a null set, the same holds for patterns with independent entries with mean $0$, variance $1$ and bounded third absolute moments, whose laws may depend on the site. Here $A$ depends on the laws. In particular it holds for the half-spaces $C=[\kappa,\infty)$.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -7136,7 +7182,7 @@ The second derivatives of the two functions are $4b^2w(1-w)$ with $w=e^{-2bz}/(1
   \uses{lem:pp:hard-constraint, lem:pp:three-values, lem:pp:two-averages}
 \litsource{No source found for this form; compare, for $\kappa=0$, Altschuler and Tikhomirov,
 arXiv:2401.15092, Theorem~2, and Huang, arXiv:2404.18902, Theorem~1.2, which is conditional}
-Let $(\kappa,\alpha)$ be one of the pairs $(0,\,0.8331)$, $(0.05,\,0.7812)$ and $(-0.45,\,1.5578)$. Let the patterns have independent entries of a law with mean $0$, variance $1$ and a finite third absolute moment, for example Gaussian entries or random signs. Then there is $A>0$, which depends only on the law and on the pair, such that for all $N$ and all $M\ge\alpha N$
+Let $(\kappa,\alpha)$ be one of the pairs $(0,\,0.8331)$, $(0.05,\,0.7812)$ and $(-0.45,\,1.5578)$. Let the patterns have independent entries with mean $0$, variance $1$ and bounded third absolute moments, whose laws may depend on the site, for example Gaussian entries or random signs. Then there is $A>0$, which depends only on the laws and on the pair, such that for all $N$ and all $M\ge\alpha N$
 \[
  \mathbb P\big(\text{there is }\sigma\in\{-1,1\}^N\text{ with }x_a\cdot\sigma\ge\kappa\sqrt N\text{ for all }a\le M\big)\le A\,e^{-N/A}.
 \]
@@ -7176,7 +7222,7 @@ This remark lists the results that we found up to 24 December 2026. Several of t
 \begin{itemize}
 \item \emph{A formal proof of a numerical capacity bound.} There is related formal work. OpenAI (2026) published Lean proofs that the variational value for the Ising perceptron is finite and that the variational formula holds for the spherical perceptron with bounded continuous potentials. According to its description, that work contains no capacity bound. Shmalo's papers use no proof assistant, as far as we can see.
 \item \emph{A short certificate.} Huang's theorem needs that a function of two variables is nonpositive on the whole plane, and most of Shmalo's computation is devoted to this condition. Here one constant path is enough, and only a few one-dimensional Gaussian integrals are bounded. The price is that the bound is not sharp, and that nothing is proved about the lower bound.
-\item \emph{The law of the patterns.} Theorem~\ref{thm:pp:certified-capacity} needs a finite third absolute moment. Shmalo's Theorem~1.1 is stated for Gaussian and for subgaussian entries. This extension uses the universality of the variational bound and not a new idea about the capacity.
+\item \emph{The law of the patterns.} Theorem~\ref{thm:pp:certified-capacity} needs bounded third absolute moments. Shmalo's Theorem~1.1 is stated for Gaussian and for subgaussian entries. This extension uses the universality of the variational bound and not a new idea about the capacity.
 \end{itemize}
 In short, the contribution is a formally verified evaluation of a known type of variational bound. It is not a better value of the capacity.
 \end{remark}
@@ -7932,7 +7978,8 @@ The source sums over the signs and has the couplings $b\sqrt{2/(N+M)}\,\xi_{ai}$
 \begin{lemma}[The hidden units can be integrated out]\label{lem:pp:rbm-perceptron}
   \lean{SpinGlasses.bipartiteFreeEnergy_transpose,
         SpinGlasses.bipartiteFreeEnergy_eq_log_integral_cgf,
-        SpinGlasses.bipartiteFreeEnergy_rademacherMeasure}
+        SpinGlasses.bipartiteFreeEnergy_rademacherMeasure,
+        SpinGlasses.bipartiteFreeEnergy_rademacherMeasure_eq_isingPatternFreeEnergy}
   \leanok
   \uses{def:pp:rbm-free-energy}
 \litsource{The computation is standard; compare Barra, Genovese, Sollich and Tantari 2017, arXiv:1702.05882}
@@ -7940,7 +7987,7 @@ Let $\nu=(\nu_i)$ and $\mu=(\mu_a)$ be the laws of the units, and let $K_a(y)=\l
 \begin{enumerate}
 \item If all laws are $\sigma$-finite, then $F_{\mu,\nu}(g^{\mathsf T})=F_{\nu,\mu}(g)$.
 \item Let all $\mu_a\ne0$ be $\sigma$-finite, and for $\bigotimes_i\nu_i$-almost every $s$ let $e^{(gs)_at}$ be $\mu_a$-integrable for all $a$. Then $F_{\nu,\mu}(g)=\log\int\exp\bigl(\sum_aK_a((gs)_a)\bigr)\,d\bigl(\bigotimes_i\nu_i\bigr)(s)$.
-\item Let all $\nu_i$ be the law of a uniform sign, and let all $\mu_a$ be equal to one $\sigma$-finite measure $\mu\ne0$ with $K_a=K$. Let $g=\beta N^{-1/2}x$ for a matrix $x$ with the rows $x_a$, and let $e^{\beta yt}$ be $\mu$-integrable for all real $y$. Then $F_{\nu,\mu}(g)$ is the free energy of the Ising perceptron with the patterns $x_a$ and the activation $y\mapsto K(\beta y)$.
+\item Let all $\nu_i$ be the law of a uniform sign, and let all $\mu_a$ be equal to one $\sigma$-finite measure $\mu\ne0$ with $K_a=K$. Let $g=\beta N^{-1/2}x$ for a matrix $x$ with the rows $x_a$, and let $e^{\beta yt}$ be $\mu$-integrable for all real $y$. Then $F_{\nu,\mu}(g)$ is the free energy of the Ising perceptron with the patterns $x_a$ and the activation $y\mapsto K(\beta y)$. More generally, if the laws $\mu_a$ are different, then the pattern $x_a$ has the activation $y\mapsto K_a(\beta y)$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
@@ -7952,14 +7999,19 @@ For (1), exchange the two factors of the product measure and use $t\cdot gs=s\cd
   \lean{ProbabilityTheory.integrable_exp_add_mul_mul_of_sq,
         ProbabilityTheory.integrable_exp_cgf_add_mul_gaussianReal,
         ProbabilityTheory.measurable_cgf,
-        ProbabilityTheory.integrable_cgf_add_mul_gaussianReal}
+        ProbabilityTheory.integrable_cgf_add_mul_gaussianReal,
+        ProbabilityTheory.cgf_le_integral_cgf_add_mul_gaussianReal,
+        ProbabilityTheory.integral_abs_cgf_add_mul_gaussianReal_le}
   \leanok
 \litsource{No source found for this form}
-Let $\mu\ne0$ be $s$-finite, let $X$ be an almost everywhere measurable real function with the cumulant generating function $K$, let $x,s\in\mathbb R$, and let $e^{xX+s^2X^2/2}$ be integrable. Then $e^{(x+sy)X}$ is integrable for every real $y$. The function $K$ is measurable, and $e^{K(x+sG)}$ and $K(x+sG)$ are integrable for a standard Gaussian variable $G$.
+Let $\mu\ne0$ be $s$-finite, let $X$ be an almost everywhere measurable real function with the cumulant generating function $K$, let $x,s\in\mathbb R$, and let $e^{xX+s^2X^2/2}$ be integrable. Then $e^{(x+sy)X}$ is integrable for every real $y$. The function $K$ is measurable, and $e^{K(x+sG)}$ and $K(x+sG)$ are integrable for a standard Gaussian variable $G$. Moreover $K(x)\le\mathbb E\,K(x+sG)$, and with $L=\log\int e^{xX+s^2X^2/2}\,d\mu$
+\[
+ \mathbb E\,|K(x+sG)|\le2\log2+2|L|+|K(x)|.
+\]
 \end{lemma}
 \begin{proof}
   \leanok
-The first claim follows from $syX\le s^2X^2/2+y^2/2$. For fixed $X$ the mean of $e^{(x+sG)X}$ is $e^{xX+s^2X^2/2}$, so $e^{K(x+sG)}$ is integrable by Fubini's theorem. For $K$ itself, $K\le e^K$ is an upper bound. Since $K$ is convex, $K(x+sy)\ge2K(x)-K(x-sy)\ge2K(x)-e^{K(x-sy)}$, which is an integrable lower bound.
+The first claim follows from $syX\le s^2X^2/2+y^2/2$. For fixed $X$ the mean of $e^{(x+sG)X}$ is $e^{xX+s^2X^2/2}$, so $e^{K(x+sG)}$ is integrable by Fubini's theorem. For $K$ itself, $K\le e^K$ is an upper bound. Since $K$ is convex, $K(x+sy)\ge2K(x)-K(x-sy)\ge2K(x)-e^{K(x-sy)}$, which is an integrable lower bound. The mean of $2K(x)\le K(x+sG)+K(x-sG)$ gives $K(x)\le\mathbb E\,K(x+sG)$, because $-G$ has the law of $G$. By Jensen's inequality and $e^{u^+}\le1+e^u$, the mean of the positive part of $K(x+sG)$ is at most $\log(1+e^L)\le\log2+\max(L,0)$. The last claim follows from $|u|=2u^+-u$.
 \end{proof}
 
 \begin{theorem}[The Parisi formula for random restricted Boltzmann machines]\label{thm:pp:rbm-parisi}
@@ -7976,6 +8028,35 @@ The condition on $\mu$ implies that $\mu$ is finite. By Lemma~\ref{lem:pp:rbm-pe
 \end{proof}
 
 The condition on $\mu$ holds for bounded hidden units and every $\beta$. For standard Gaussian hidden units it is $\beta^2<1$.
+
+\begin{theorem}[Restricted Boltzmann machines whose hidden units have random laws]\label{thm:pp:rbm-random-units}
+  \lean{ProbabilityTheory.integrable_uncurry_cgf_kernel_add_mul_gaussianReal,
+        SpinGlasses.isIntegrableActivation_cgf_kernel_add_mul,
+        SpinGlasses.IsIntegrableActivation.tendsto_integral_abs_bipartiteFreeEnergy_sub,
+        SpinGlasses.IsIntegrableActivation.tendsto_integral_bipartiteFreeEnergy,
+        SpinGlasses.tendsto_bipartiteFreeEnergy_kernel,
+        SpinGlasses.tendsto_bipartiteFreeEnergy_bias,
+        SpinGlasses.integrable_log_integral_exp_bias_of_abs_le}
+  \leanok
+  \uses{lem:pp:rbm-perceptron, lem:pp:cgf-gaussian-point, thm:pp:random-limit}
+\litsource{No source found for this statement; it combines Lemma~\ref{lem:pp:rbm-perceptron} with the formula for patterns with random activation functions, compare Fu and Sohn 2026, Theorem 1.1}
+Take $N$ uniform signs as visible units and $M_N$ hidden units, where $M_N/N\to\alpha\ge0$, with the couplings $\beta N^{-1/2}x_{ai}$ for independent standard Gaussian numbers $x_{ai}$. Let the hidden units have independent random types $\theta_a$ with the law $\nu$, and let the unit $a$ have the $\sigma$-finite law $\mu_{\theta_a}\ne0$, which depends measurably on the type.
+\begin{enumerate}
+\item Let $e^{\beta^2t^2/2}$ be $\mu_\theta$-integrable for almost every $\theta$, and let the logarithms of its integral and of the mass $\mu_\theta(\mathbb R)$ be integrable over $\theta$. Then the free energy divided by $N$ converges in $L^1$, and in mean, to the variational value for the random activation functions $f_\theta(y)=\log\int e^{\beta yt}\,d\mu_\theta(t)$.
+\item (Random biases.) Let $\mu\ne0$ be a $\sigma$-finite measure, and let the type be a real number $b$ with $d\mu_b(t)=e^{bt}\,d\mu(t)$. Let $e^{bt+\beta^2t^2/2}$ be $\mu$-integrable for almost every $b$, and let the logarithms of its integral and of $\int e^{bt}\,d\mu(t)$ be integrable over $b$. Then the same limit holds with $f_b(y)=\log\int e^{(b+\beta y)t}\,d\mu(t)$.
+\item If $\mu$ is finite with bounded support and $\mathbb E|b|<\infty$, then the conditions in (2) hold for every $\beta$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+By Lemma~\ref{lem:pp:rbm-perceptron}(3) the free energy is that of patterns with the random activation functions $f_\theta$. We check the integrability conditions for such functions. Let $K_\theta$ be the cumulant generating function of $\mu_\theta$, and let $h_\theta$ be the bias, which is $0$ in (1). In (2) the measure is $\mu$ for all types, and the density $e^{bt}$ translates the argument of its cumulant generating function by $h_b=b$. So $f_\theta(y)=K_\theta(h_\theta+\beta y)$ in both cases. By Lemma~\ref{lem:pp:cgf-gaussian-point}, $e^{f_\theta(G)}$ is integrable for almost every $\theta$, its mean is $\int e^{h_\theta t+\beta^2t^2/2}\,d\mu_\theta(t)$, and
+\[
+ \mathbb E\,|f_\theta(G)|\le2\log2+2\Bigl|\log\int e^{h_\theta t+\beta^2t^2/2}\,d\mu_\theta(t)\Bigr|+|K_\theta(h_\theta)|.
+\]
+The right side is integrable over $\theta$ by assumption. For (3), let $|t|\le B$ for $\mu$-almost every $t$. For every real $c\ge0$ the number $\log\int e^{bt+ct^2}\,d\mu(t)$ differs from $\log\mu(\mathbb R)$ by at most $|b|B+cB^2$.
+\end{proof}
+
+For example, let the hidden units be uniform signs with the biases $b_a$. Then $f_b(y)=\log\cosh(b+\beta y)$, and the only condition is that the biases have a finite mean absolute value.
 
 \begin{theorem}[When a random restricted Boltzmann machine has the annealed free energy]\label{thm:pp:rbm-annealed}
   \lean{SpinGlasses.exists_const_tendsto_integral_bipartiteFreeEnergy,
@@ -8009,11 +8090,32 @@ In the source the first layer has the fraction $a$ of all units, and the couplin
   \leanok
   \uses{lem:pp:rbm-perceptron, thm:pp:pattern-exponential-moment, thm:pp:rbm-annealed}
 \litsource{No source found for this statement; Barra, Genovese and Guerra 2011, arXiv:1012.1261, treat Gaussian couplings}
-Let $\mu\ne0$ be a finite measure on a bounded interval. Let the couplings be $\beta N^{-1/2}x_{ai}$, where the $x_{ai}$ are independent with a common law with mean $0$, variance $1$ and $\mathbb E\,e^{\theta|x|}<\infty$ for one $\theta>0$. Let $M_N/N\to\alpha$ with $\alpha\ge0$. Then the free energy per visible unit converges in $L^1$ and in mean to the same limit $\mathscr P_f(\alpha)$ as for Gaussian couplings in Theorem~\ref{thm:pp:rbm-parisi}. In particular, for two layers of uniform signs the limit is $\alpha\beta^2/2$ if and only if $\alpha\beta^4\le1$.
+Let $\mu\ne0$ be a finite measure on a bounded interval. Let the couplings be $\beta N^{-1/2}x_{ai}$, where the $x_{ai}$ are independent with mean $0$, variance $1$ and $\sup\mathbb E\,e^{\theta|x_{ai}|}<\infty$ for one $\theta>0$. The law of $x_{ai}$ may depend on $a$, $i$ and $N$. Let $M_N/N\to\alpha$ with $\alpha\ge0$. Then the free energy per visible unit converges in $L^1$ and in mean to the same limit $\mathscr P_f(\alpha)$ as for Gaussian couplings in Theorem~\ref{thm:pp:rbm-parisi}. In particular, for two layers of uniform signs the limit is $\alpha\beta^2/2$ if and only if $\alpha\beta^4\le1$.
 \end{theorem}
 \begin{proof}
   \leanok
 If $|t|\le B$ for $\mu$-almost every $t$, then the derivative of $K(y)=\log\int e^{yt}\,d\mu(t)$ is a mean of $t$ and is at most $B$ in absolute value. So $f(y)=K(\beta y)$ is Lipschitz, hence continuous and of linear growth. By Lemma~\ref{lem:pp:rbm-perceptron}(3) and Theorem~\ref{thm:pp:pattern-exponential-moment} the free energy converges to $\mathscr P_f(\alpha)$. The last claim is Theorem~\ref{thm:pp:rbm-annealed}(3).
+\end{proof}
+
+\begin{theorem}[Random hidden units and couplings of a general law]\label{thm:pp:rbm-random-units-general}
+  \lean{ProbabilityTheory.integrable_exp_mul_withDensity_exp_iff,
+        ProbabilityTheory.cgf_withDensity_exp,
+        SpinGlasses.ae_bipartiteFreeEnergy_eq_isingPatternFreeEnergy,
+        SpinGlasses.integrable_and_cgf_withDensity_exp_mul,
+        SpinGlasses.tendsto_bipartiteFreeEnergy_random_units_of_exp_moment,
+        SpinGlasses.tendsto_bipartiteFreeEnergy_bias_of_exp_moment}
+  \leanok
+  \uses{lem:pp:rbm-perceptron, thm:pp:random-pattern-law, thm:pp:rbm-random-units}
+\litsource{No source found for this statement; Barra, Genovese and Guerra 2011, arXiv:1012.1261, treat Gaussian couplings}
+Let the couplings be $\beta N^{-1/2}x_{ai}$, where the $x_{ai}$ are independent with mean $0$, variance $1$ and $\sup\mathbb E\,e^{t|x_{ai}|}<\infty$ for one $t>0$. The law of $x_{ai}$ may depend on $a$, $i$ and $N$. Let $M_N/N\to\alpha\ge0$, and let the hidden units have independent random types with the law $\nu$, which are independent of the couplings.
+\begin{enumerate}
+\item Let a unit of the type $\theta$ have a finite law $\mu_\theta\ne0$. For almost every $\theta$ let $\mu_\theta$ be a measure on $[-B,B]$, with $B$ independent of $\theta$. Let $f_\theta(y)=\log\int e^{\beta yt}\,d\mu_\theta(t)$ be jointly measurable, and let $\log\mu_\theta(\mathbb R)$ be integrable over $\theta$. Then the free energy per visible unit converges in $L^1$ and in mean to the variational value for the random functions $f_\theta$, as for Gaussian couplings in Theorem~\ref{thm:pp:rbm-random-units}.
+\item (Random biases.) Let the type be a real number $b$ with $\mathbb E|b|<\infty$, and let the unit have the law $e^{bt}\,d\mu(t)$ for a finite measure $\mu\ne0$ on $[-B,B]$. Then the same limit holds with $f_b(y)=\log\int e^{(b+\beta y)t}\,d\mu(t)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The function $f_\theta$ is continuous, and $|f_\theta(y)|\le|\log\mu_\theta(\mathbb R)|+|\beta|B|y|$. By Lemma~\ref{lem:pp:rbm-perceptron}(3) the free energy is that of patterns with the random activation functions $f_\theta$, so Theorem~\ref{thm:pp:random-pattern-law}(2) applies. (2) The density $e^{bt}$ translates the argument of the cumulant generating function by $b$. The logarithm of the mass of $e^{bt}\,d\mu(t)$ differs from $\log\mu(\mathbb R)$ by at most $B|b|$, so (1) applies.
 \end{proof}
 
 \begin{lemma}[Inverse temperatures that depend on $N$]\label{lem:pp:moving-temperature}
@@ -9204,10 +9306,10 @@ Theorem~\ref{thm:pp:pressure-differentiable}(6) with $f=0$, divided by $\alpha>0
   \uses{thm:pp:pressure-differentiable, thm:pp:finite-estimates}
 \litsource{Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.1 (almost sure convergence) and Section~7.2, (102),
 for Gaussian patterns}
-For every $N$ let $x_1,\dots,x_{M_N}$ be independent with a law $\nu_N$ on $\mathbb R^N$, all on one probability space, with any dependence between different $N$. Let $M_N/N\to\alpha$.
+For every $N$ let $x_1,\dots,x_{M_N}$ be independent with laws $\nu_{N,1},\dots,\nu_{N,M_N}$ on $\mathbb R^N$, all on one probability space, with any dependence between different $N$. Let $M_N/N\to\alpha$.
 \begin{enumerate}
 \item If $\mathbb E\,p_N(g)\to\mathscr P_g(\alpha)$ for every bounded continuous $g$, then almost surely $p_N(g)\to\mathscr P_g(\alpha)$ for all bounded continuous $g$. The exceptional event does not depend on $g$.
-\item Let $\alpha>0$ and let $f$ be measurable with $\mathbb E\exp f(x_1\cdot\sigma/\sqrt N)\le e^c$ for all $\sigma$ and all large $N$. Then almost surely $Np_N(f)\le(c+1)M_N$ for all large $N$.
+\item Let $\alpha>0$ and let $f$ be measurable with $\mathbb E\exp f(x_a\cdot\sigma/\sqrt N)\le e^c$ for all $a$, all $\sigma$ and all large $N$. Then almost surely $Np_N(f)\le(c+1)M_N$ for all large $N$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
@@ -9284,7 +9386,7 @@ For finitely many functions apply the theorem in $X=\mathbb R^n$ with the linear
   \leanok
   \uses{thm:pp:pressure-differentiable, thm:pp:free-energy-almost-sure, thm:pp:gartner-ellis-test-functions, thm:pp:limit, thm:pp:pattern-universality}
 \litsource{Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.5, (13), for Ising spins and Gaussian patterns}
-Let $M_N\ge1$ and $M_N/N\to\alpha>0$. Let the patterns $x_1,\dots,x_{M_N}$ have independent entries with a law of variance $1$ and $\int e^{tx}\,d\mu(x)\le e^{ct^2/2}$ for all $t$, for example standard Gaussian entries or random signs. The patterns for different $N$ are on one probability space and may be dependent. For probability measures $\nu$ on $\mathbb R$ let
+Let $M_N\ge1$ and $M_N/N\to\alpha>0$. Let the patterns $x_1,\dots,x_{M_N}$ have independent entries of variance $1$ whose laws $\mu_{N,a,i}$ satisfy $\int e^{tx}\,d\mu_{N,a,i}(x)\le e^{ct^2/2}$ for all $t$, with one constant $c$, for example standard Gaussian entries or random signs. The patterns for different $N$ are on one probability space and may be dependent. For probability measures $\nu$ on $\mathbb R$ let
 \[
  I(\nu)=\sup_{g\in C_b(\mathbb R)}\Big(\int g\,d\nu-\frac{\mathscr P_g(\alpha)}\alpha\Big)\in[0,\infty].
 \]
@@ -9297,7 +9399,7 @@ The first statement holds for all laws of the patterns with independent rows for
 \end{theorem}
 \begin{proof}
   \leanok
-A linear combination $\sum_i\sigma_iy_i/\sqrt N$ of the entries satisfies the same bound for the exponential moments, so $\mathbb E\exp|x_1\cdot\sigma/\sqrt N|\le2e^{c/2}$. The mean of $\mu$ is $0$, so $\mathbb E\,p_N(g)\to\mathscr P_g(\alpha)$ by Theorem~\ref{thm:pp:pattern-universality}. Fix patterns in the event of Theorem~\ref{thm:pp:free-energy-almost-sure}, with $f(y)=|y|$ in part (2). By \eqref{eq:pp:field-moment},
+A linear combination $\sum_i\sigma_iy_i/\sqrt N$ of the entries satisfies the same bound for the exponential moments, so $\mathbb E\exp|x_a\cdot\sigma/\sqrt N|\le2e^{c/2}$. The means of the laws $\mu_{N,a,i}$ are $0$ and their third absolute moments are bounded, so $\mathbb E\,p_N(g)\to\mathscr P_g(\alpha)$ by Theorem~\ref{thm:pp:pattern-universality}. Fix patterns in the event of Theorem~\ref{thm:pp:free-energy-almost-sure}, with $f(y)=|y|$ in part (2). By \eqref{eq:pp:field-moment},
 \[
  \frac1{M_N}\log\mathbb E_\sigma e^{M_N\int g\,dL_N}=\frac N{M_N}\,p_N(g)\longrightarrow\frac{\mathscr P_g(\alpha)}\alpha .
 \]
@@ -9781,7 +9883,7 @@ So Theorem~\ref{thm:pp:factor-replacement-rows}(3) with $R=1$, $\delta=\kappa'-\
   \uses{thm:pp:weight-comparison-general, thm:pp:pattern-universality, thm:pp:weight-value}
 \litsource{Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.7 and Proposition~8.6, for Gaussian patterns; no
 source found for general patterns}
-Let the entries of the patterns be independent with the law $\mu$, which has mean $0$, variance $1$ and a finite third absolute moment. Let $\mathbf 1_{[\tau,\infty)}\le w\le1$ be measurable, and continuous at almost every point for the law of $G$. Let $\alpha\ge0$, $M_N/N\to\alpha$ and $0\le\kappa<\log2$. Then
+Let the entries of the patterns be independent, where the entry $i$ of the pattern $a$ has a law $\mu_{N,a,i}$ with mean $0$, variance $1$ and third absolute moment at most $m$, for all $N$, $a$ and $i$. Let $\mathbf 1_{[\tau,\infty)}\le w\le1$ be measurable, and continuous at almost every point for the law of $G$. Let $\alpha\ge0$, $M_N/N\to\alpha$ and $0\le\kappa<\log2$. Then
 \[
  \frac1N\log\max\big(e^{-\kappa N},Z_N(w)\big)\to\max\big(-\kappa,\mathscr P_w(\alpha)\big)\quad\text{in }L^1,
 \]
@@ -9789,7 +9891,7 @@ as for Gaussian patterns. In particular this holds for independent uniform signs
 \end{theorem}
 \begin{proof}
   \leanok
-Let $w_n=\max(w,e^{-n})=e^{f_n}$. The function $f_n$ is bounded, and it is continuous wherever $w$ is. By Theorem~\ref{thm:pp:pattern-universality}, $\frac1N\log Z_N(w_n)\to\mathscr P_{f_n}(\alpha)$ in mean square, and therefore $\frac1N\max(-\kappa N,\log Z_N(w_n))\to\max(-\kappa,\mathscr P_{f_n}(\alpha))$ in $L^1$, for every $n$. Let $\eta>0$, and take $\varepsilon$ from Theorem~\ref{thm:pp:weight-comparison-general} with $m=\int|x|^3\,d\mu$. If $e^{-n}\le\varepsilon$, then $w\le w_n\le w+\varepsilon$. Since $Z_N(w)\le Z_N(w_n)$, for all large $N$
+Let $w_n=\max(w,e^{-n})=e^{f_n}$. The function $f_n$ is bounded, and it is continuous wherever $w$ is. By Theorem~\ref{thm:pp:pattern-universality}, $\frac1N\log Z_N(w_n)\to\mathscr P_{f_n}(\alpha)$ in mean square, and therefore $\frac1N\max(-\kappa N,\log Z_N(w_n))\to\max(-\kappa,\mathscr P_{f_n}(\alpha))$ in $L^1$, for every $n$. Let $\eta>0$, and take $\varepsilon$ from Theorem~\ref{thm:pp:weight-comparison-general} for the bound $m$ of the third absolute moments. If $e^{-n}\le\varepsilon$, then $w\le w_n\le w+\varepsilon$. Since $Z_N(w)\le Z_N(w_n)$, for all large $N$
 \[
  \mathbb E\Big|\frac1N\log\max(e^{-\kappa N},Z_N(w))-\max(-\kappa,\mathscr P_{f_n}(\alpha))\Big|\le\frac{M_N}N\eta+\eta\le(\alpha+2)\eta .
 \]
@@ -9811,7 +9913,7 @@ Let $n\to\infty$ and use $\mathscr P_{f_n}(\alpha)\to\mathscr P_w(\alpha)$ from 
   \uses{thm:pp:weight-limit-general, thm:pp:hard-count}
 \litsource{Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.7, for Gaussian patterns; compare Talagrand,
 Volume~II, Theorem~9.9.4, for random signs and small density}
-Let the entries of the patterns be independent with the law $\mu$, which has mean $0$, variance $1$ and a finite third absolute moment. Let $C\supseteq[\tau,\infty)$ be a Borel set with $\gamma(\partial C)=0$, let $\alpha\ge0$ and $M_N/N\to\alpha$. With the convention $\log0=0$,
+Let the entries of the patterns be independent, where the entry $i$ of the pattern $a$ has a law $\mu_{N,a,i}$ with mean $0$, variance $1$ and third absolute moment at most $m$, for all $N$, $a$ and $i$. Let $C\supseteq[\tau,\infty)$ be a Borel set with $\gamma(\partial C)=0$, let $\alpha\ge0$ and $M_N/N\to\alpha$. With the convention $\log0=0$,
 \[
  \frac1N\log|\Sigma_N|\to\max\big(0,\log2+\mathscr P_C(\alpha)\big)\quad\text{in }L^1,
 \]
@@ -9833,7 +9935,7 @@ The function $\mathbf 1_C$ is continuous outside $\partial C$. So Theorem~\ref{t
   \uses{thm:pp:hard-count-general, thm:pp:hard-threshold, thm:pp:pattern-universality, thm:pp:weight-reflection}
 \litsource{Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.8, for Gaussian patterns; compare Nakajima and Sun,
 arXiv:2204.03469, Theorem~1.11}
-Let $\mu$ and $C$ be as in Theorem~\ref{thm:pp:hard-count-general}, or let $C\supseteq(-\infty,\tau]$ in the place of $C\supseteq[\tau,\infty)$, and let $\gamma(C)<1$. Let $\alpha_c$ be the density where $\mathscr P_C$ crosses $-\log2$, as in Theorem~\ref{thm:pp:hard-threshold}. It does not depend on $\mu$.
+Let the laws $\mu_{N,a,i}$ and the set $C$ be as in Theorem~\ref{thm:pp:hard-count-general}, or let $C\supseteq(-\infty,\tau]$ in the place of $C\supseteq[\tau,\infty)$, and let $\gamma(C)<1$. Let $\alpha_c$ be the density where $\mathscr P_C$ crosses $-\log2$, as in Theorem~\ref{thm:pp:hard-threshold}. It does not depend on the laws $\mu_{N,a,i}$.
 \begin{enumerate}
 \item If $M_N/N\to\alpha<\alpha_c$, then $\mathbb P(\Sigma_N\ne\emptyset)\to1$.
 \item If $\alpha>\alpha_c$, there is $A>0$ with $\mathbb P(\Sigma_N\ne\emptyset)\le Ae^{-N/A}$ for all $N$ and all $M\ge\alpha N$.
@@ -10201,7 +10303,7 @@ Proposition~6.2 of the paper has $f\in C_c^\infty$ and a function $a$ defined on
 \end{remark}
 
 \begin{remark}[General patterns]\label{rem:pp:general-patterns}
-Theorem~8.5 of the paper is about uniform signs. Theorem~\ref{thm:pp:pattern-universality} has every law of the entries with mean $0$, variance $1$ and a finite third absolute moment, and any $M_N$ with $M_N/N\to\alpha\ge0$. The paper bounds the third derivative of the free energy by a constant times $N^{-5/2}$ without the value of the constant; Theorem~\ref{thm:pp:smooth-energy-universality} gives it for a general smooth energy. The third moment is used in the replacement of the entries. We did not try to remove it by truncation.
+Theorem~8.5 of the paper is about uniform signs. Theorem~\ref{thm:pp:pattern-universality} has all laws of the entries with mean $0$, variance $1$ and bounded third absolute moments, which may differ from site to site, and any $M_N$ with $M_N/N\to\alpha\ge0$. The paper bounds the third derivative of the free energy by a constant times $N^{-5/2}$ without the value of the constant; Theorem~\ref{thm:pp:smooth-energy-universality} gives it for a general smooth energy. The third moment is used in the replacement of the entries. We did not try to remove it by truncation.
 \end{remark}
 
 \begin{remark}[Integrable activation functions]\label{rem:pp:integrable}
