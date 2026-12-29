@@ -157,7 +157,8 @@ theorem tendsto_enrichedMeanLogPartition_truncatedCascadeWeight
   refine tendsto_integral_filter_of_dominated_convergence
     (fun n : ℕ => ((3 / 2 : ℝ) * N * h (Fin.last r) + 2 * K ^ 2 * ∑' p, b p ^ 2) + (C : ℝ) * n)
     (Eventually.of_forall fun _ => .of_discrete) ?_
-    ((integrable_const _).add ((integrable_natCast_poissonMeasure _).const_mul (C : ℝ)))
+    ((integrable_const _).add
+      ((TauCeti.Probability.integrable_natCast_poissonMeasure _).const_mul (C : ℝ)))
     (ae_of_all _ fun n =>
       (integrable_and_tendsto_integral_enrichedLogPartition_truncatedCascadeWeight hN hf hC hm₀
         h0 hm hb hb0 hu hpos hsum n).2)

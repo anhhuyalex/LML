@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
-public import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
+public import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Product

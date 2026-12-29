@@ -9,7 +9,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMean
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureLimit
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpConcentration
 public import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
-import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
+import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import Mathlib.Probability.Moments.SubGaussian
 import TauCeti.Probability.Concentration.SubgaussianTail

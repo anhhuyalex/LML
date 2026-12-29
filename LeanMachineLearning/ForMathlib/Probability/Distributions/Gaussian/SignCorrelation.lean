@@ -11,7 +11,7 @@ public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independ
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Bivariate.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Cdf
-public import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
+public import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 public import TauCeti.MeasureTheory.Function.Sign
 
 /-!

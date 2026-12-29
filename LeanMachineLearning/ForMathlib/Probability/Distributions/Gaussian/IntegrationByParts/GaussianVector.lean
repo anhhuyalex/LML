@@ -19,7 +19,7 @@ public import Mathlib.Probability.Moments.CovarianceBilin
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.MeasureTheory.Integral.Pi
 public import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
-public import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
+public import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!

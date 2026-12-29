@@ -12,6 +12,7 @@ public import TauCeti.Combinatorics.SetFamily.VCDimSet
 import LeanMachineLearning.ForMathlib.Combinatorics.VCDimConvexSets
 import LeanMachineLearning.ForMathlib.Combinatorics.VCDimPolygons
 import Mathlib.Data.Finset.Max
+import TauCeti.LinearAlgebra.LinearIndependent.Extend
 
 /-!
 # The VC dimension of the intersections of `k` half-spaces

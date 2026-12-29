@@ -43,7 +43,7 @@ private theorem integrable_log_sum_exp_sum_range_unary {S T : Type*} [Fintype S]
       Finset.measurable_fun_sum (range n) fun j _ =>
         (hθm fun _ => s).comp (measurable_pi_apply j)).aemeasurable)
     (integrable_and_integral_sum_range_infinitePi (ν := ν) hB
-      (integrable_natCast_poissonMeasure γ)).1
+      (TauCeti.Probability.integrable_natCast_poissonMeasure γ)).1
     (ae_of_all _ fun _ _ => (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun _ _ => hθ _ _))
 
 /-- With unary clauses, the normalized expected log partition function is its one-site value.

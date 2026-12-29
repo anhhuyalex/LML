@@ -12,6 +12,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import TauCeti.Probability.Gibbs.Ising.PlusState
 import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingPlusBoundary
+import TauCeti.Probability.Gibbs.Ising.Magnetization
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Add
@@ -203,7 +204,8 @@ private lemma integral_spin_eq_zero_site {μ : Measure (IsingConfig d)}
     ext ω
     simp [mem_plusOn, translate_apply]
   rw [hμ.map_translate] at hmap
-  rw [integral_spin_eq_two_mul_sub_one, integral_spin_eq_two_mul_sub_one, ← hmap]
+  rw [Measure.integral_spin_eq_two_mul_measureReal_plusOn_sub_one,
+    Measure.integral_spin_eq_two_mul_measureReal_plusOn_sub_one, ← hmap]
 
 /-- Translating the volume and the site together does not change the magnetization. -/
 private lemma integral_spin_isingKernel_plus_translate (B : Finset (Site d)) (x : Site d) :
@@ -391,8 +393,11 @@ theorem differentiableAt_isingPressure_iff_existsUnique (hβ : 0 ≤ β)
   have hl := IsMinusState.hasDerivWithinAt_pressure_Iio hβ hμm hne hF hp h
   have hiff : (∃! ν, IsIsingGibbs d β h ν) ↔
       ∫ ω, spin ω.val 0 ∂μp h = ∫ ω, spin ω.val 0 ∂μm h := by
-    rw [existsUnique_isIsingGibbs_iff hβ (hμp h) (hμm h), integral_spin_eq_two_mul_sub_one,
-      integral_spin_eq_two_mul_sub_one]
+    refine (existsUnique_isIsingGibbs_iff hβ (hμp h) (hμm h)).trans
+      (((hμp h).eq_iff_measure_plusOn_eq hβ (hμm h)).trans ?_)
+    rw [← measureReal_eq_measureReal_iff,
+      Measure.integral_spin_eq_two_mul_measureReal_plusOn_sub_one,
+      Measure.integral_spin_eq_two_mul_measureReal_plusOn_sub_one]
     constructor <;> intro h <;> linarith
   rw [hiff]
   refine ⟨fun hd ↦ ?_, fun heq ↦ ?_⟩

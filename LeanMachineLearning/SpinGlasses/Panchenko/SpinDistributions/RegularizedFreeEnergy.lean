@@ -210,7 +210,7 @@ theorem integral_abs_log_sum_exp_perturbedDisorder_sub_le
   have h2 := integral_norm_sub_integral_prod_poissonMeasure_le (g := m) ha hb (fun p q => by
     simp only [m, hφ]
     exact abs_integral_log_sum_exp_add_regularizing_sub_le hH hH0 hA hB hAa hBb p q) c c
-  have hn := integrable_natCast_poissonMeasure c
+  have hn := TauCeti.Probability.integrable_natCast_poissonMeasure c
   have i1 : Integrable (fun p : ℕ × ℕ => (p.1 : ℝ) * a₀) ρ := (hn.comp_fst _).mul_const a₀
   have i2 : Integrable (fun p : ℕ × ℕ => (p.2 : ℝ) * b₀) ρ := (hn.comp_snd _).mul_const b₀
   have hs : Integrable s ρ := (integrable_const V).add (i1.add i2)
@@ -266,7 +266,7 @@ theorem abs_integral_log_sum_exp_perturbedDisorder_sub_le {α Ω₀ : Type*} [Fi
   have h0 : m (0, 0) = ∫ ω, log (∑ a, exp (H ω a)) ∂P := by
     simpa [m] using integral_fun_fst (μ := P) (ν := copies(A, B))
       fun ω => log (∑ a, exp (H ω a))
-  have hn := integrable_natCast_poissonMeasure c
+  have hn := TauCeti.Probability.integrable_natCast_poissonMeasure c
   have i1 : Integrable (fun p : ℕ × ℕ => a₀ * (p.1 : ℝ) + b₀ * p.2)
       ((poissonMeasure c).prod (poissonMeasure c)) :=
     ((hn.comp_fst _).const_mul a₀).add ((hn.comp_snd _).const_mul b₀)

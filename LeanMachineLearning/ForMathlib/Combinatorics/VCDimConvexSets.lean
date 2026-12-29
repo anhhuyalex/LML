@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.Module.Basic
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import TauCeti.Combinatorics.SetFamily.VCDimSet
 import Mathlib.Analysis.Convex.Topology
+import TauCeti.LinearAlgebra.LinearIndependent.Extend
 
 /-!
 # Shattering by convex sets
@@ -59,17 +60,6 @@ theorem ConvexIndependent.mem_convexHull_iff_mem_of_subset {I u : Finset E}
     x ∈ convexHull K (u : Set E) ↔ x ∈ u :=
   ⟨fun h ↦ convexIndependent_set_iff_inter_convexHull_subset.1 hI u (coe_subset.2 hu) ⟨hx, h⟩,
     fun h ↦ subset_convexHull K _ h⟩
-
-/-- A linear map with prescribed values on a linearly independent family exists. -/
-theorem LinearIndependent.exists_linearMap_forall_apply_eq {ι k V W : Type*} [DivisionRing k]
-    [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W] {v : ι → V}
-    (hv : LinearIndependent k v) (w : ι → W) : ∃ f : V →ₗ[k] W, ∀ i, f (v i) = w i := by
-  obtain ⟨f, hf⟩ := LinearMap.exists_extend ((Finsupp.linearCombination k w).comp hv.repr)
-  refine ⟨f, fun i ↦ ?_⟩
-  have h := LinearMap.congr_fun hf ⟨v i, Submodule.subset_span ⟨i, rfl⟩⟩
-  rw [LinearMap.comp_apply, Submodule.subtype_apply] at h
-  rw [h, LinearMap.comp_apply, hv.repr_eq_single i _ rfl]
-  simp
 
 /-- **The points of a parabola are convexly independent.** For linearly independent `a` and `b`, a
 linear functional with the values `- 2 s` at `a` and `1` at `b` attains its minimum on the parabola

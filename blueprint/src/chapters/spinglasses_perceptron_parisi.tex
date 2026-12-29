@@ -9291,6 +9291,7 @@ For each $k$ choose $\varepsilon^{(k)}\in(0,1/k)$ such that the mean is at most 
 
 \begin{theorem}[One activation function and the criterion]\label{thm:pp:weak-criterion}
   \lean{SpinGlasses.integral_monotonePathRecursion_eq_mul_of_forall_ne,
+        SpinGlasses.isIntegrableActivation_of_forall_ne,
         SpinGlasses.randomPerceptronParisiValue_eq_of_forall_ne,
         SpinGlasses.tendsto_integral_sq_overlap_sub_weak_patterns_perceptron_iff,
         SpinGlasses.tendsto_integral_sq_overlap_sub_weak_patterns_iff_criterion}
@@ -9308,11 +9309,128 @@ Let $g$ be a measurable function of linear growth. Let the patterns have three t
 The value of a path is $0$ for the function $0$. So $\beta\int\mathcal V_{f_\theta,1}(p)\,\nu(d\theta)=\alpha\mathcal V_{g,1}(p)$, and (1) is Theorem~\ref{thm:pp:weak-concentration}(3). In (2) the minimizer is unique by Theorem~\ref{thm:pp:unique-minimizer}. By Theorem~\ref{thm:pp:constant-criterion-necessary}(2) the criterion holds if and only if the constant path $c$ is a minimizer.
 \end{proof}
 
+\begin{lemma}[Functions with a dense span]\label{lem:pp:dense-span-convergence}
+  \lean{ContinuousMap.dense_span_range_pow_of_injective,
+        MeasureTheory.ProbabilityMeasure.tendsto_of_dense_span,
+        ContinuousLinearMap.tendsto_apply_of_dense_span,
+        ProbabilityTheory.integral_cos_and_integral_sin_mul_add_mul_gaussianReal,
+        ProbabilityTheory.integral_sin_add_cos_mul_sin_add_cos_gaussianReal}
+  \leanok
+\litsource{Standard consequences of the Stone--Weierstrass theorem and of the characteristic function of a Gaussian variable; no source was used}
+\begin{enumerate}
+\item Let $h$ be an injective continuous real function on a compact space $X$. Then the functions $h^n$, $n\ge0$, have a dense span in $C(X)$.
+\item Let $P_i$ and $P$ be probability measures on a compact space $X$. If $\int\psi\,dP_i\to\int\psi\,dP$ for all $\psi$ in a set with a dense span in $C(X)$, then $P_i\to P$ weakly.
+\item Let $X,Y$ be standard Gaussian variables with the covariance $r\in[-1,1]$, and let $u(x)=\sin(ax)+\cos(ax)$. Then $\mathbb E\,u(X)u(Y)=e^{a^2(r-1)}$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) The span is the algebra that $h$ generates. It separates the points, so it is dense by the Stone--Weierstrass theorem. (2) The maps $\psi\mapsto\int\psi\,dP_i$ are Lipschitz with the constant $1$ for the uniform norm. So the set of the functions $\psi$ for which the integrals converge is a closed subspace. (3) We have $u(X)u(Y)=\cos(aX-aY)+\sin(aX+aY)$. The variable $a(X-Y)$ is centered with the variance $2a^2(1-r)$, so the mean of the cosine is $e^{-a^2(1-r)}$. The mean of the sine is $0$ by symmetry.
+\end{proof}
+
+\begin{theorem}[The law of the overlap]\label{thm:pp:weak-overlap-law}
+  \lean{SpinGlasses.exists_probabilityMeasure_integral_eq_overlap,
+        SpinGlasses.IsMonotonePath.exists_probabilityMeasure_integral_eq,
+        SpinGlasses.tendsto_integral_comp_overlap_weak_patterns_of_dense_span,
+        SpinGlasses.dense_span_overlapFunction_sin_add_cos,
+        SpinGlasses.tendsto_integral_comp_overlap_weak_patterns,
+        SpinGlasses.exists_isMonotonePath_forall_tendsto_integral_comp_overlap_of_convexOn,
+        SpinGlasses.tendsto_integral_comp_overlap_of_convexOn,
+        SpinGlasses.exists_seq_forall_tendsto_integral_comp_overlap,
+        SpinGlasses.IsMonotonePath.ae_eq_of_forall_integral_comp_eq,
+        SpinGlasses.isMinimizer_of_tendsto_integral_comp_overlap_weak_patterns}
+  \leanok
+  \uses{thm:pp:weak-overlap, lem:pp:correlation-continuous, lem:pp:dense-span-convergence, thm:pp:unique-minimizer, thm:pp:weak-criterion, cor:pp:weak-diagonal}
+\litsource{No source found for the perceptron}
+\begin{enumerate}
+\item Suppose that every minimizer is equal to $p_0$ almost everywhere, and that the constant $1$ and the functions $K_\theta$ with $\nu(\{\theta\})>0$ have a dense span in $C([-1,1])$. Then for every continuous function $\varphi$ on $[-1,1]$
+\begin{equation}\label{eq:pp:weak-overlap-law}
+ \lim_\varepsilon\lim_N\mathbb E\langle\varphi(R_{12})\rangle_\varepsilon=\int_0^1\varphi(p_0(r))\,dr .
+\end{equation}
+The condition on the span is true if there are types $i_1,i_2,\dots$ of positive probability with $u_{i_n}(x)=a_n(\sin(\sqrt n\,x)+\cos(\sqrt n\,x))$ and $a_n\ne0$.
+\item Let almost every $f_\theta$ be convex and Lipschitz with the constant $L_\theta$, and let $\int L_\theta^2\,\nu(d\theta)<\infty$. If there are types $i_n$ as in (1), then \eqref{eq:pp:weak-overlap-law} is true for the unique minimizer $p_0$, for every density $\alpha>0$.
+\item In particular, let $g$ be convex and Lipschitz. Let the patterns have the types $0,1,2,\dots$ with positive probabilities $\nu_0,\nu_1,\dots$, the activation function $g$ for the type $0$, and $\varepsilon(\sin(\sqrt n\,x)+\cos(\sqrt n\,x))$ for the type $n\ge1$. Let $M_N/N\to\beta>0$ and $\alpha=\beta\nu_0$. Then \eqref{eq:pp:weak-overlap-law} is true for the unique minimizer $p_0$ for $\mathscr P_g(\alpha)$.
+\item If \eqref{eq:pp:weak-overlap-law} is true for all continuous $\varphi$, then there are $\varepsilon_N>0$ with $\varepsilon_N\to0$, which do not depend on $\varphi$, such that $\mathbb E\langle\varphi(R_{12})\rangle_{\varepsilon_N}\to\int_0^1\varphi(p_0(r))\,dr$ for all continuous $\varphi$.
+\item Conversely, let the functions $K_\theta$ satisfy the condition on the span in (1), and let $p_0:(0,1)\to[0,1]$ be any nondecreasing path. Suppose that \eqref{eq:pp:weak-overlap-law} is true for all continuous $\varphi$ in the models with the activation functions $f_\theta+\varepsilon v_\theta u_\theta$, for all measurable $v:\Theta\to(0,1]$. Then $p_0$ is a minimizer. The minimizer need not be unique.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) By Theorem~\ref{thm:pp:weak-overlap}(2) the equation is true for $\varphi=K_\theta$ if $\nu(\{\theta\})>0$, and it is clear for constants. Both sides are integrals of $\varphi$ for probability measures on $[-1,1]$. So Lemma~\ref{lem:pp:dense-span-convergence}(2) gives all continuous $\varphi$. For the types $i_n$ we have $K_{i_n}(r)=a_n^2e^{-n}e^{nr}$ by Lemma~\ref{lem:pp:dense-span-convergence}(3), and the functions $e^{nr}$, $n\ge0$, have a dense span by Lemma~\ref{lem:pp:dense-span-convergence}(1) for $h(r)=e^r$.
+
+(2) and (3) follow from (1), since the minimizer is unique by Theorem~\ref{thm:pp:unique-minimizer}. In (3) the functional is the one of $g$ with the density $\alpha$, as in Theorem~\ref{thm:pp:weak-criterion}. (4) The weak topology on the probability measures on $[-1,1]$ is metrizable. So a diagonal sequence exists for the laws of the overlap, as in Corollary~\ref{cor:pp:weak-diagonal}.
+
+(5) By Theorem~\ref{thm:pp:weak-overlap}(3) there is a minimizer $p$ with $\int_0^1K_\theta(p(r))\,dr=\int_0^1K_\theta(p_0(r))\,dr$ for all $\theta$ with $\nu(\{\theta\})>0$. By the condition on the span the values of $p$ and of $p_0$ have the same law. Two nondecreasing paths with the same law are equal almost everywhere, so $p_0$ is a minimizer.
+\end{proof}
+
+\begin{lemma}[Identities from weak independent terms]\label{lem:pp:weak-identities}
+  \lean{MeasureTheory.integral_integral_sum_pi_count_tilted_eq_mul_fresh,
+        ProbabilityTheory.abs_integral_integral_pi_tilted_mul_sub_le,
+        ProbabilityTheory.integral_abs_sum_sub_le_sqrt_of_pairwise_indepFun,
+        ProbabilityTheory.integral_abs_sum_sub_le_sqrt_of_mem_Icc,
+        ProbabilityTheory.abs_integral_replica_mul_sum_weak_sub_le,
+        ProbabilityTheory.abs_integral_replica_succ_sub_mul_le,
+        ProbabilityTheory.abs_integral_replica_mul_sub_mul_le,
+        ProbabilityTheory.mul_abs_ghirlandaGuerra_defect_weak_le,
+        ProbabilityTheory.abs_ghirlandaGuerra_defect_weak_le,
+        ProbabilityTheory.tendsto_ghirlandaGuerra_defect_weak}
+  \leanok
+\litsource{No source found; the Gaussian case is the usual proof of the Ghirlanda--Guerra identities, as in Panchenko's book, Section~3.2}
+Let $S$ be a finite set and $\mu$ a probability measure on a space $X$. Let $U(s,x)$ and $w(s,x)$ be measurable in $x$, with $|w|\le B$, and let $\varepsilon\ne0$. Let $A\subseteq X$ be measurable with $\mu(A)>0$, $U=\varepsilon w$ on $A$ and $w=0$ outside $A$. Suppose that $\int w(s,x)\,\mu(dx)=0$ and
+\[
+ \int w(s,x)w(t,x)\,\mu(dx)=\kappa(s,t),\qquad\kappa(s,s)=\kappa_0 .
+\]
+Let $\langle\cdot\rangle_M$ be the Gibbs average with the energy $\sum_{a\le M}U(s,x_a)$ for independent $x_a$ with the law $\mu$. Let $\Phi$ be a function of $n$ replicas with $|\Phi|\le1$, let $j\le n$, let $c\in\mathbb R$, and put $W(s)=\sum_{a\le M+1}w(s,x_a)$ and $\eta=|\varepsilon|B$. Then
+\begin{multline*}
+ \Big|\mathbb E\Big\langle\Phi\Big(\sum_{l\le n,\,l\ne j}\kappa(s^j,s^l)-n\,\kappa(s^j,s^{n+1})\Big)\Big\rangle_M+\mathbb E\langle\Phi\rangle_M\,\mathbb E\langle\kappa(s^1,s^2)\rangle_M\Big|\\
+ \le\frac{2\,\mathbb E\langle|W-c|\rangle_{M+1}}{(M+1)|\varepsilon|}+3|\varepsilon|B^3\big(n^2e^{2n\eta}+e^{2\eta}\big)+\frac{2B^2}{\mu(A)}\Big(e^{2n\eta}-1+\frac1{\sqrt{M+1}}\Big).
+\end{multline*}
+So the left side tends to $0$ if $\varepsilon\to0$, $M\to\infty$ and $\mathbb E\langle|W-c|\rangle_{M+1}=o(M|\varepsilon|)$, for a fixed $B$ and a fixed value $\mu(A)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The points are exchangeable, so $\mathbb E\langle\Phi\,W(s^j)\rangle_{M+1}=(M+1)\,\mathbb E\langle\Phi\,w(s^j,x_{M+1})\rangle_{M+1}$. The last point changes the Gibbs measure of $M$ points by the factor $e^{\varepsilon w}$ if $x_{M+1}\in A$, and otherwise $w=0$. Expand to the first order in $\varepsilon$. By the conditions on the means of $w$ and $w\,w$, the result is $\varepsilon(M+1)$ times $\mathbb E\langle\Phi(\sum_{l\le n}\kappa(s^j,s^l)-n\kappa(s^j,s^{n+1}))\rangle_M$, with a second-order error. The same formula with one replica and $\Phi=1$ gives $\mathbb E\langle W\rangle_{M+1}$. On the other hand, $\mathbb E\langle\Phi\,W(s^j)\rangle_{M+1}$ differs from $c\,\mathbb E\langle\Phi\rangle_{M+1}$ by at most $\mathbb E\langle|W-c|\rangle_{M+1}$. The comparison gives the bound, but with $\mathbb E\langle\Phi\rangle_{M+1}$ in the place of $\mathbb E\langle\Phi\rangle_M$ in the product. The constant $\kappa_0$ cancels up to this difference.
+
+It remains to bound the difference. The number $n_A$ of points in $A$ has the mean $(M+1)\mu(A)$ and a mean absolute deviation of at most $\sqrt{M+1}/2$. So $\mathbb E\langle\Phi\rangle_{M+1}$ is close to $\mathbb E\,n_A\langle\Phi\rangle_{M+1}/((M+1)\mu(A))$. By exchangeability this is the mean of $\langle\Phi\rangle_{M+1}$ if the last point is in $A$, and then the last point changes $\langle\Phi\rangle$ by at most $e^{2n\eta}-1$.
+\end{proof}
+
+\begin{theorem}[The law of all overlaps]\label{thm:pp:weak-overlap-array}
+  \lean{SpinGlasses.tendsto_integral_integral_abs_sub_weak,
+        SpinGlasses.tendsto_ghirlandaGuerra_defect_weak_patterns_of_integral_eq_zero,
+        SpinGlasses.typedGibbs_add_type,
+        ProbabilityTheory.integral_sub_mul_sub_gaussianReal_correlated,
+        SpinGlasses.tendsto_ghirlandaGuerra_defect_overlapArray_weak,
+        SpinGlasses.tendsto_overlapArray_weak_patterns_of_dense_span,
+        SpinGlasses.exists_tendsto_overlapArray_of_convexOn}
+  \leanok
+  \uses{thm:pp:weak-overlap-law, thm:pp:weak-overlap, lem:pp:weak-identities, thm:sg:concentration-differentiability, lem:sg:gg-moment-convergence, thm:pp:unique-minimizer}
+\litsource{No source found for the perceptron; the last step follows Panchenko's book, Section~3.7}
+Suppose that every minimizer is equal to $p_0$ almost everywhere.
+\begin{enumerate}
+\item Let $|s_\theta|\le1$ be measurable, and let $W(\sigma)=\sum_as_{\theta_a}u_{\theta_a}(x_a\cdot\sigma/\sqrt N)$. Then $\lim_\varepsilon\lim_N\mathbb E\langle|W-\mathbb E\langle W\rangle|\rangle_\varepsilon/(N|\varepsilon|)=0$.
+\item Let $\nu(\{i\})>0$. Then the Ghirlanda--Guerra identities for the function $K_i$ of the overlap and all monomials of the overlaps of $n$ replicas are true in the limit $N\to\infty$, $\varepsilon\to0$.
+\item Suppose that the constant $1$ and the functions $K_\theta$ with $\nu(\{\theta\})>0$ have a dense span in $C([-1,1])$. Let $\Lambda_{N,\varepsilon}$ be the law of the array $(R(\sigma^l,\sigma^{l'}))_{l,l'\ge1}$ for replicas with the average $\langle\cdot\rangle_\varepsilon$. Let $\Gamma\in\mathcal G_1$ be the law with the Ghirlanda--Guerra identities such that $R_{1,2}$ has the law of $p_0(r)$ for uniform $r\in(0,1)$. Then
+\[
+ \lim_\varepsilon\lim_N\Lambda_{N,\varepsilon}=\Gamma\quad\text{weakly.}
+\]
+\item In particular, this is true for every $\alpha>0$ if almost every $f_\theta$ is convex and Lipschitz with the constant $L_\theta$, $\int L_\theta^2\,\nu(d\theta)<\infty$, and there are weak types as in Theorem~\ref{thm:pp:weak-overlap-law}(1).
+\end{enumerate}
+The law $\Gamma$ exists, it is unique, and it is ultrametric: $R_{1,2}\ge\min(R_{1,3},R_{2,3})$ almost surely.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Multiply $u_\theta$ by $1+(y-1)s_\theta$. This is a linear change of the energy in $y$. By the proof of Theorem~\ref{thm:pp:weak-overlap} the mean free energy, minus an affine function of $y$ and divided by $N\varepsilon^2$, converges for $y\in(0,2)$ to a polynomial in $y$. For fixed $\varepsilon$ the fluctuations of the free energy are $o(N)$, so they are also small on the scale $N\varepsilon^2$ in the iterated limit. Theorem~\ref{thm:sg:concentration-differentiability}(1) for the observable $\varepsilon W$ gives the claim.
+
+(2) If $u_i=0$, there is nothing to prove. Otherwise $f_i=0$. A constant that depends on the type can be subtracted from $u_\theta$, because this does not change the Gibbs measure. So we may assume $\mathbb Eu_\theta(G)=0$. This subtracts the constant $(\mathbb Eu_\theta(G))^2$ from $K_\theta$, and the identities do not change. Apply (1) with $M_N+1$ patterns to the indicator function $s$ of $\{i\}$, and Lemma~\ref{lem:pp:weak-identities} to the set $A$ of the patterns of the type $i$, with $\kappa=\nu(\{i\})K_i(R)$.
+
+(3) By (2) and Theorem~\ref{thm:pp:weak-overlap-law}(1) the conditions of Lemma~\ref{lem:sg:gg-moment-convergence}(3) are true for the functions $K_\theta$ with $\nu(\{\theta\})>0$. So the laws converge to a law in $\mathcal G_1$. One overlap has the law of $p_0$, and this determines the limit. (4) The minimizer is unique by Theorem~\ref{thm:pp:unique-minimizer}.
+\end{proof}
+
 \begin{remark}[What the weak patterns do not give]\label{rem:pp:weak-scope}
 \begin{enumerate}
 \item The statements are for the model with the extra patterns, not for the model with $\varepsilon=0$. A positive fraction $1-\nu_0$ of the patterns is weak. The limits for $N\to\infty$ and $\varepsilon\to0$ are not exchanged. Corollary~\ref{cor:pp:weak-diagonal} has one sequence $\varepsilon_N\to0$ without a rate, and the converse in Theorem~\ref{thm:pp:weak-concentration}(2) is not stated for such sequences.
-\item The Ghirlanda--Guerra identities are not proved for this perturbation. If the minimizer is not constant, Theorem~\ref{thm:pp:weak-overlap} gives only the limits of the means of the functions $K_\theta$ of one overlap. It does not give the law of the overlap, and it says nothing about three or more replicas.
-\item Theorem~\ref{thm:pp:limiting-overlaps} gives more for $f\in C^3(\mathbb R)$ with compact support: the laws of all overlaps, for most parameters of a perturbation of the order $o(N)$ and for sizes of density one. Theorem~\ref{thm:pp:weak-concentration} has all sizes and all $f$ with the integrability conditions, in particular all $f$ of linear growth. In particular it contains convex functions such as $\log\cosh$, for which the criterion \eqref{eq:pp:constant-criterion} is necessary and sufficient.
+\item Theorem~\ref{thm:pp:weak-overlap-array} needs a unique minimizer. If there are several minimizers, the Ghirlanda--Guerra identities are not proved for this perturbation, and Theorem~\ref{thm:pp:weak-overlap} only gives limits of means over the types.
+\item Theorem~\ref{thm:pp:limiting-overlaps} also gives the laws of all overlaps. It is for $f\in C^3(\mathbb R)$ with compact support, for most parameters of a perturbation of the order $o(N)$, and for sizes of density one. Theorems~\ref{thm:pp:weak-concentration} and~\ref{thm:pp:weak-overlap-array} have all sizes and all $f$ with the integrability conditions, in particular all $f$ of linear growth, but a positive fraction of the patterns is weak. They contain convex functions such as $\log\cosh$, for which the criterion \eqref{eq:pp:constant-criterion} is necessary and sufficient.
 \item The types can be in any probability space. Only the two types $i$ and $j$ of Theorem~\ref{thm:pp:weak-concentration} must have positive probability. For types without atoms Theorem~\ref{thm:pp:weak-overlap} gives limits of means over sets of types, or limits for almost every type if they are assumed to exist.
 \end{enumerate}
 \end{remark}

@@ -44,6 +44,14 @@ theorem exists_forall_eventually_atTop {A : ℕ → Type*} [∀ n, Nonempty (A n
   filter_upwards [h (k + 1), eventually_ge_atTop (k + 1)] with n h1 h2
   exact hx n k (Nat.le_findGreatest h2 h1)
 
+/-- The curried filter of two nontrivial filters is nontrivial. -/
+instance NeBot.curry {E D : Type*} {l : Filter E} {m : Filter D} [l.NeBot] [m.NeBot] :
+    (l.curry m).NeBot := by
+  refine ⟨fun hbot => ?_⟩
+  have h1 : ∀ᶠ _ : E × D in l.curry m, False := by rw [hbot]; exact eventually_bot
+  obtain ⟨_, h2⟩ := (eventually_curry_iff.1 h1).exists
+  exact h2.exists.elim fun _ h => h
+
 /-- **An iterated limit as a limit along the curried filter.** If `F e → 𝓝 (G e)` along `m` for
 `l`-eventually all `e`, and `G → 𝓝 x` along `l`, then `F → 𝓝 x` along `l.curry m`. -/
 theorem Tendsto.curry_nhds {E D X : Type*} [TopologicalSpace X] {l : Filter E} {m : Filter D}

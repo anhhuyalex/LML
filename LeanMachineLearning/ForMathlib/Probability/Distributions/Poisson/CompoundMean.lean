@@ -47,7 +47,7 @@ private theorem integrable_and_integral_sum_range_add (P₀ : Measure Ω) [IsPro
       ∫ z : (ℕ × (ℕ → T)) × Ω, ∑ k ∈ range z.1.1, (b (z.1.2 k) + c z.2)
         ∂((poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod P₀ =
       lam * (∫ y, b y ∂ν + ∫ ω, c ω ∂P₀) := by
-  have hN := integrable_natCast_poissonMeasure lam
+  have hN := TauCeti.Probability.integrable_natCast_poissonMeasure lam
   obtain ⟨hFi, hFe⟩ := integrable_and_integral_sum_range_infinitePi (ρ := poissonMeasure lam) hb hN
   have hn := hN.comp_fst (Measure.infinitePi fun _ : ℕ => ν)
   have hsplit (z : (ℕ × (ℕ → T)) × Ω) : ∑ k ∈ range z.1.1, (b (z.1.2 k) + c z.2) =

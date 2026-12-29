@@ -7,6 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.GaussianIntegralPosDef
 import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LogDet
+import TauCeti.Analysis.Matrix.LogDet.TraceInequality
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
@@ -75,7 +76,7 @@ theorem le_log_integral_exp_neg_mul_sq_norm_sub_sum_sq {m n : Type*} [Fintype m]
   have h2 := congrArg Real.log (det_smul_one_add_transpose_mul_mul_pow hκ.ne' X)
   rw [Real.log_mul hQ.det_pos.ne' (by positivity), Real.log_mul hP.det_pos.ne' (by positivity),
     Real.log_pow, Real.log_pow] at h2
-  have h3 := hP.log_det_le_re_trace_sub_card
+  have h3 := hP.log_re_det_le_re_trace_sub_card
   have h4 : (κ • (1 : Matrix m m ℝ) + X * Xᵀ).trace =
       κ * Fintype.card m + ∑ k, ∑ i, X k i ^ 2 := by
     simp [trace, Matrix.mul_apply, sq, Finset.sum_add_distrib, mul_comm κ]

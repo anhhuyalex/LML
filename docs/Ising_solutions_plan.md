@@ -248,9 +248,8 @@ the new lemmas found. To do:
   any continuous ring homomorphism).
 - Odd row length `n` in the cylinder formula: the momentum lemmas are stated for `n = q + q`.
 
-- [x] `symmDiff s {a}` as erase-or-insert: now `Finset.symmDiff_singleton`
-  (`ForMathlib/Data/Finset/SymmDiffSingleton.lean`); Tau Ceti keeps a private copy in
-  `RootSystem/SimplyConnectedRootDatum/D/SpinWeight.lean`.
+- [x] `symmDiff s {a}` as erase-or-insert: now Tau Ceti's `Finset.symmDiff_singleton`
+  (`TauCeti/Data/Finset/Basic.lean`); LML's copy was deleted on 2026-12-29.
 - [x] Row-link diagonalisation: no new lemma needed, it is
   `Real.sum_prod_units_mul_exp_sum_eq` (`ForMathlib/Algebra/BigOperators/HypercubeProduct.lean`).
 - [x] `ProbabilityTheory.walsh_mul_walsh` added to `SignSum/SignCubeChaos.lean`.

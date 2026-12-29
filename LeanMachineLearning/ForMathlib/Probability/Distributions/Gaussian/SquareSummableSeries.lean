@@ -16,7 +16,7 @@ import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.Distributions.Gaussian.ClosedSpan
-import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
+import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 
 /-!
 # Gaussian series with square-summable coefficients

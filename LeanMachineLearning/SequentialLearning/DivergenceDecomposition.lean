@@ -10,9 +10,10 @@ import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.MapSeque
 import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.Restrict
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
 public import LeanMachineLearning.SequentialLearning.StationaryEnv
-public import Statlib.Divergence.KullbackLeibler.CondKL
+public import Mathlib.InformationTheory.KullbackLeibler.Basic
 import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.DataProcessing
 import LeanMachineLearning.ForMathlib.Probability.HasCondDistrib
+import TauCeti.InformationTheory.KullbackLeibler.ChainRule
 
 /-!
 # The divergence decomposition
@@ -150,8 +151,8 @@ lemma IsAlgEnvSeq.klDiv_map_history_bandit [MeasurableSpace.CountablyGenerated �
       ∑ t ∈ range M, ∫⁻ ω, klDiv (κ (A t ω)) (κ' (A t ω)) ∂P := by
   rw [h.klDiv_map_history_compProd_bandit h']
   refine sum_congr rfl fun t _ ↦ ?_
-  rw [← condKL, condKL_eq_lintegral,
-    lintegral_map (measurable_klDiv κ κ') (h.measurable_action t)]
+  rw [TauCeti.klDiv_compProd_right,
+    lintegral_map (Kernel.measurable_klDiv κ κ') (h.measurable_action t)]
 
 /-- **Divergence decomposition** for trajectories of a single algorithm against two stationary
 bandit environments. -/
@@ -173,8 +174,8 @@ lemma IsAlgEnvSeq.klDiv_map_trajectory_bandit [MeasurableSpace.CountablyGenerate
       ∑' t : ℕ, ∫⁻ ω, klDiv (κ (A t ω)) (κ' (A t ω)) ∂P := by
   rw [h.klDiv_map_trajectory_compProd_bandit h']
   refine tsum_congr fun t ↦ ?_
-  rw [← condKL, condKL_eq_lintegral,
-    lintegral_map (measurable_klDiv κ κ') (h.measurable_action t)]
+  rw [TauCeti.klDiv_compProd_right,
+    lintegral_map (Kernel.measurable_klDiv κ κ') (h.measurable_action t)]
 
 end Bandit
 

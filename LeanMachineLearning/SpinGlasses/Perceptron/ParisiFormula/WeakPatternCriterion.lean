@@ -66,12 +66,10 @@ theorem integral_monotonePathRecursion_eq_mul_of_forall_ne {o : Θ} (h : ∀ θ,
         monotonePathRecursion_zero hp]
   rw [e, integral_indicator_const _ (measurableSet_singleton o), smul_eq_mul]
 
-/-- **One activation function with a random number of patterns.** If only the type `o` has an
-activation function that is not zero, and `f o` has linear growth, then the variational value is the
-one for the single function `f o` and the density `α ν {o}`. -/
-theorem randomPerceptronParisiValue_eq_of_forall_ne {o : Θ} (hf : f o ∈ measurableLinearGrowth)
-    (h : ∀ θ, θ ≠ o → f θ = 0) (hα : 0 ≤ α) :
-    randomPerceptronParisiValue ν f α = perceptronParisiValue (f o) (α * ν.real {o}) := by
+/-- If only the type `o` has an activation function that is not zero, and `f o` has linear growth,
+then the family of activation functions is integrable. -/
+theorem isIntegrableActivation_of_forall_ne {o : Θ} (hf : f o ∈ measurableLinearGrowth)
+    (h : ∀ θ, θ ≠ o → f θ = 0) : IsIntegrableActivation ν f := by
   classical
   have hm : Measurable (uncurry f) := by
     have e : uncurry f = fun z => if z.1 = o then f o z.2 else 0 := by
@@ -81,14 +79,21 @@ theorem randomPerceptronParisiValue_eq_of_forall_ne {o : Θ} (hf : f o ∈ measu
     exact .ite (measurable_fst (measurableSet_singleton o)) (hf.1.comp measurable_snd)
       measurable_const
   obtain ⟨C, hC, hfC⟩ := hf.2.exists_abs_le_one_add_abs
-  have hI : IsIntegrableActivation ν f :=
-    .of_abs_le_add_mul_abs hm (k := fun _ => C) (integrable_const C) (L := fun _ => C)
-      (memLp_const C) fun θ y => by
-      by_cases hθ : θ = o
-      · rw [hθ]
-        exact (hfC y).trans_eq (by ring)
-      · rw [h θ hθ, Pi.zero_apply, abs_zero]
-        positivity
+  refine .of_abs_le_add_mul_abs hm (k := fun _ => C) (integrable_const C) (L := fun _ => C)
+    (memLp_const C) fun θ y => ?_
+  by_cases hθ : θ = o
+  · rw [hθ]
+    exact (hfC y).trans_eq (by ring)
+  · rw [h θ hθ, Pi.zero_apply, abs_zero]
+    positivity
+
+/-- **One activation function with a random number of patterns.** If only the type `o` has an
+activation function that is not zero, and `f o` has linear growth, then the variational value is the
+one for the single function `f o` and the density `α ν {o}`. -/
+theorem randomPerceptronParisiValue_eq_of_forall_ne {o : Θ} (hf : f o ∈ measurableLinearGrowth)
+    (h : ∀ θ, θ ≠ o → f θ = 0) (hα : 0 ≤ α) :
+    randomPerceptronParisiValue ν f α = perceptronParisiValue (f o) (α * ν.real {o}) := by
+  have hI : IsIntegrableActivation ν f := isIntegrableActivation_of_forall_ne hf h
   rw [← EReal.coe_eq_coe_iff, hI.coe_randomPerceptronParisiValue_eq_iInf_isMonotonePath hα,
     coe_perceptronParisiValue hf.1 hf.2 (mul_nonneg hα measureReal_nonneg),
     ← iInf_isMonotonePath_eq hf.1 hf.2]

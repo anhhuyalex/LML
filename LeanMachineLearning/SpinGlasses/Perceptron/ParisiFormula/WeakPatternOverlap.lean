@@ -18,6 +18,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomAct
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 import LeanMachineLearning.SpinGlasses.Basic
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternValue
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # The overlap of two replicas and the derivative of the free energy in weak patterns
@@ -51,6 +52,21 @@ open scoped IsingPerturbation
 `f θ`. -/
 scoped notation "typedGibbs[" N ", " f ", " x "]" =>
   Measure.tilted (Measure.count : Measure (Fin N → ℤˣ)) fun σ => ∑ a, typedEnergy[N, f] σ (x a)
+
+/-- The Gibbs measure is a measurable function of the patterns. -/
+theorem measurable_typedGibbs_patterns {Θ : Type*} [MeasurableSpace Θ] {F : Θ → ℝ → ℝ}
+    (hF : Measurable (uncurry F)) (N m : ℕ) :
+    Measurable fun x : Fin m → Θ × (Fin N → ℝ) => typedGibbs[N, F, x] :=
+  measurable_count_tilted _ fun σ => Finset.measurable_fun_sum _ fun a _ =>
+    (measurable_typedEnergy hF σ).comp (measurable_pi_apply a)
+
+/-- The Gibbs measure does not change if a function of the type is added to the activation
+functions. -/
+theorem typedGibbs_add_type {Θ : Type*} {N m : ℕ} (F : Θ → ℝ → ℝ) (g : Θ → ℝ)
+    (x : Fin m → Θ × (Fin N → ℝ)) :
+    typedGibbs[N, fun θ x => F θ x + g θ, x] = typedGibbs[N, F, x] := by
+  rw [← Measure.tilted_add_const _ (fun σ => ∑ a, typedEnergy[N, F] σ (x a)) (∑ a, g (x a).1)]
+  simp only [Finset.sum_add_distrib]
 
 variable {N : ℕ} {B : ℝ}
 

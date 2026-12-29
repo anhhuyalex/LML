@@ -17,6 +17,7 @@ mass `∑ i ∈ s, c i * (ν i).real S` to a set `S`.
 ## Main results
 
 * `MeasureTheory.measureReal_eq_sum_of_eq_sum_smul`: the real mass of a set.
+* `MeasureTheory.measureReal_smul_add_smul`: the same for two measures and coefficients in `[0, ∞)`.
 * `MeasureTheory.sum_eq_one_of_eq_sum_smul`: the coefficients have the sum `1`, if all measures are
   probability measures.
 -/
@@ -50,5 +51,12 @@ theorem sum_eq_one_of_eq_sum_smul [IsProbabilityMeasure μ]
   refine Finset.sum_congr rfl fun i hi => ?_
   have := hν i hi
   rw [probReal_univ, mul_one]
+
+/-- The real mass of a set for a combination of two finite measures. -/
+theorem measureReal_smul_add_smul {ν ν' : Measure Ω} [IsFiniteMeasure ν] [IsFiniteMeasure ν']
+    {a b : ENNReal} (ha : a ≠ ⊤) (hb : b ≠ ⊤) (S : Set Ω) :
+    (a • ν + b • ν').real S = a.toReal * ν.real S + b.toReal * ν'.real S := by
+  rw [measureReal_add_apply (by simp [ENNReal.mul_eq_top, ha]) (by simp [ENNReal.mul_eq_top, hb]),
+    measureReal_ennreal_smul_apply, measureReal_ennreal_smul_apply]
 
 end MeasureTheory

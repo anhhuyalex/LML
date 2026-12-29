@@ -94,6 +94,14 @@ theorem monotoneFieldFunctional_le_sum_of_map_eq (hq : IsMonotonePath T q)
     hq hc hQ hlaw).trans_eq (Finset.sum_congr rfl fun i hi => ?_)
   rw [monotoneFieldFunctional_eq_monotonePathRecursion fun u hu => ((hQ i hi).mem_Icc u hu).2]
 
+/-- The field functional is convex in the law of the field path, for two paths. -/
+theorem monotoneFieldFunctional_le_add_of_map_eq_add {p p' : ℝ → ℝ} {a b : ℝ}
+    (hq : IsMonotonePath T q) (hp : IsMonotonePath T p) (hp' : IsMonotonePath T p') (ha : 0 ≤ a)
+    (hb : 0 ≤ b) (hlaw : 𝓛[q] = ENNReal.ofReal a • 𝓛[p] + ENNReal.ofReal b • 𝓛[p']) :
+    monotoneFieldFunctional q ≤ a * monotoneFieldFunctional p + b * monotoneFieldFunctional p' := by
+  simpa using monotoneFieldFunctional_le_sum_of_map_eq (s := Finset.univ) (c := ![a, b])
+    (Q := ![p, p']) hq (by simp [ha, hb]) (by simp [hp, hp']) (by simpa using hlaw)
+
 /-- **Only fields that are functions of the path matter.** Let `q` and `h` be two bounded monotone
 paths. The conditional expectation of `h` given `q` is `H ∘ q` with a nondecreasing function `H`. It
 has the same integral against `q`, and the field functional does not decrease. -/
@@ -141,7 +149,7 @@ theorem IsMonotonePath.exists_monotone_comp_field (hq : IsMonotonePath T q)
     exact setIntegral_Ioi_le_of_ae_eq_condExp hq' hq'.measurable hh' hi hHe measurableSet_Ioi
 
 /-- For a fixed function `H` the integral of `H(q) q` is linear in the law of `q`. -/
-private theorem integral_comp_mul_eq_sum_of_map_eq (hq : IsMonotonePath T q)
+theorem integral_comp_mul_eq_sum_of_map_eq (hq : IsMonotonePath T q)
     (hc : ∀ i ∈ s, 0 ≤ c i) (hQ : ∀ i ∈ s, IsMonotonePath T (Q i))
     (hlaw : 𝓛[q] = ∑ i ∈ s, ENNReal.ofReal (c i) • 𝓛[Q i]) {H : ℝ → ℝ} (hH : Monotone H)
     (hHT : ∀ v, H v ∈ Icc 0 T') : ∫ u in (0 : ℝ)..1, H (q u) * q u =
@@ -164,6 +172,15 @@ private theorem integral_comp_mul_eq_sum_of_map_eq (hq : IsMonotonePath T q)
     ENNReal.ofReal_ne_top]
   refine Finset.sum_congr rfl fun i hi => ?_
   rw [integral_smul_measure, ENNReal.toReal_ofReal (hc i hi), smul_eq_mul, h1 (hQ i hi)]
+
+/-- For a fixed function `H` the integral of `H(q) q` is linear in the law of `q`, for two paths. -/
+theorem integral_comp_mul_eq_add_of_map_eq_add {p p' H : ℝ → ℝ} {a b : ℝ}
+    (hq : IsMonotonePath T q) (hp : IsMonotonePath T p) (hp' : IsMonotonePath T p') (ha : 0 ≤ a)
+    (hb : 0 ≤ b) (hlaw : 𝓛[q] = ENNReal.ofReal a • 𝓛[p] + ENNReal.ofReal b • 𝓛[p'])
+    (hH : Monotone H) (hHT : ∀ v, H v ∈ Icc 0 T') : ∫ u in (0 : ℝ)..1, H (q u) * q u =
+      a * (∫ u in (0 : ℝ)..1, H (p u) * p u) + b * ∫ u in (0 : ℝ)..1, H (p' u) * p' u := by
+  simpa using integral_comp_mul_eq_sum_of_map_eq (s := Finset.univ) (c := ![a, b])
+    (Q := ![p, p']) hq (by simp [ha, hb]) (by simp [hp, hp']) (by simpa using hlaw) hH hHT
 
 /-- **The entropy is convex in the law of the path.** The entropy can be infinite, so the statement
 is about real upper bounds `b i` of the entropies of the paths `Q i`. -/

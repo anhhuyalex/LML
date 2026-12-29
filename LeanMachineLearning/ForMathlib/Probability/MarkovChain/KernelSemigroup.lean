@@ -14,7 +14,7 @@ public import TauCeti.Analysis.Semigroups.Generator.Basic
 import LeanMachineLearning.ForMathlib.Probability.MarkovChain.SemigroupVariance
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 import TauCeti.Analysis.Semigroups.Generator.Symmetric
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import Mathlib.Tactic.Positivity.Finset
