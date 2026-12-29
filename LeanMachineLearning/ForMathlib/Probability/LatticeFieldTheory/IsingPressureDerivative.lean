@@ -93,11 +93,7 @@ private lemma integral_spin_isingKernel_plus {Δ : Finset (Site d)} {x : Site d}
   rw [integral_isingKernel, plusConfig_val]
   refine (integral_gibbsDistribution_isingPotential_bot Δ fun ω ↦ spin ω x).trans
     (integral_congr_ae (Eventually.of_forall fun σ ↦ ?_))
-  change spin (updateFinset ⊥ Δ fun v ↦ decide (σ v = -1)) x = _
-  rw [spin_def, updateFinset_def]
-  beta_reduce
-  rw [dite_eq_left hx]
-  rcases Int.units_eq_one_or (σ ⟨x, hx⟩) with h | h <;> simp [h, show (1 : ℤˣ) ≠ -1 by decide]
+  exact spin_updateFinset_bot_decide σ hx
 
 private lemma continuous_integral_spin_isingKernel_plus {Δ : Finset (Site d)} {x : Site d}
     (hx : x ∈ Δ) : Continuous fun h ↦ M[Δ, β, h, x] := by

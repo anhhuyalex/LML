@@ -1406,6 +1406,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingPairCorrelation
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingRecursionBounds
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingSpinRotation
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingSurfaceTension
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingVolume
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.JointReplicaLaw
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LevelSetFreeEnergy
@@ -1645,6 +1646,7 @@ public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Isin
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingDecay
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingDifferentialInequality
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingDropletDegree
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingDualBox
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingExplicitSeries
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingFugacitySeries
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingGraphInequalities

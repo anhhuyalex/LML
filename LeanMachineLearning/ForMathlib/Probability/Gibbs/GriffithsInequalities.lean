@@ -30,6 +30,8 @@ All inequalities follow by writing the second copy of the system as `x * y`.
 * `MeasureTheory.abs_integral_tilted_character_le`: **Ginibre's comparison**,
   `|⟨ψ⟩_K'| ≤ ⟨ψ⟩_K` when `|K'| ≤ K`; hence correlations increase with the couplings, and any
   boundary condition is dominated by the positive one.
+* `MeasureTheory.abs_integral_tilted_character_cross_le`: Ginibre's inequality for two systems,
+  `|⟨α⟩_K ⟨β⟩_K' + s ⟨β⟩_K ⟨α⟩_K'| ≤ ⟨α β⟩_K + s ⟨α β⟩_K'` for `|K'| ≤ K` and `s = ±1`.
 * `MeasureTheory.tanh_le_integral_tilted_character`: the character of a bond has mean at least
   `tanh` of its coupling.
 * `MeasureTheory.integral_tilted_character_mul_le`: the second inequality,
@@ -119,37 +121,59 @@ theorem integral_character_mul_exp_nonneg [MeasurableMul Ω] {ψ : Ω →* ℤˣ
     (prod_nonneg fun c _ => (cosh_pos _).le)) ?_
   simpa only [mul_one] using integral_character_nonneg _
 
-/-- **The duplicated system.** For `|K'| ≤ K` and `ε = ±1`, the integral of
-`ψ x (φ x + ε φ x')` against the two systems is nonnegative: substituting `x' = x * y` turns it
-into an average over `y` of first Griffiths inequalities with couplings `K + K' χ y`. -/
-private theorem integral_duplicated_nonneg [MeasurableMul₂ Ω] {ψ φ : Ω →* ℤˣ}
-    (hψ : Measurable ψ) (hφ : Measurable φ) (hχ : ∀ c, Measurable (χ c))
-    (hK : ∀ c, |K' c| ≤ K c) {ε : ℝ} (hε : |ε| = 1) :
-    0 ≤ (∫ x, (((ψ * φ) x : ℤ) : ℝ) * exp (∑ c, K c * ((χ c x : ℤ) : ℝ)) ∂μ) *
-          (∫ x, exp (∑ c, K' c * ((χ c x : ℤ) : ℝ)) ∂μ) +
-        ε * ((∫ x, ((ψ x : ℤ) : ℝ) * exp (∑ c, K c * ((χ c x : ℤ) : ℝ)) ∂μ) *
-          ∫ x, ((φ x : ℤ) : ℝ) * exp (∑ c, K' c * ((χ c x : ℤ) : ℝ)) ∂μ) := by
+omit [μ.IsMulLeftInvariant] in
+/-- The density of the duplicated system is integrable. -/
+private theorem integrable_duplicated_mul {ψ α β : Ω →* ℤˣ} (hψ : Measurable ψ)
+    (hα : Measurable α) (hβ : Measurable β) (hχ : ∀ c, Measurable (χ c)) {ε δ : ℝ} (hε : |ε| = 1)
+    (hδ : |δ| = 1) :
+    Integrable (fun p : Ω × Ω => ((ψ p.1 : ℤ) : ℝ) * exp (∑ c, K c * ((χ c p.1 : ℤ) : ℝ)) *
+      exp (∑ c, K' c * ((χ c p.2 : ℤ) : ℝ)) *
+      ((1 + ε * (((α p.1 : ℤ) : ℝ) * ((α p.2 : ℤ) : ℝ))) *
+        (1 + δ * (((β p.1 : ℤ) : ℝ) * ((β p.2 : ℤ) : ℝ))))) (μ.prod μ) := by
+  have hwm (L : κ → ℝ) : Measurable fun x => exp (∑ c, L c * ((χ c x : ℤ) : ℝ)) :=
+    (Finset.measurable_sum _ fun c _ => (measurable_intCast_comp (hχ c)).const_mul _).exp
+  have hwb (L : κ → ℝ) (x : Ω) :
+      exp (∑ c, L c * ((χ c x : ℤ) : ℝ)) ≤ exp (∑ c, |L c|) := by
+    refine exp_le_exp.2 (sum_le_sum fun c _ => (le_abs_self _).trans_eq ?_)
+    rw [abs_mul, abs_unit_intCast, mul_one]
+  have hfac {η : Ω →* ℤˣ} {r : ℝ} (hr : |r| = 1) (x y : Ω) :
+      ‖1 + r * (((η x : ℤ) : ℝ) * ((η y : ℤ) : ℝ))‖ ≤ 2 := by
+    refine (norm_add_le _ _).trans_eq ?_
+    rw [norm_one, norm_mul, norm_mul, Real.norm_eq_abs, hr, Real.norm_eq_abs, abs_unit_intCast,
+      Real.norm_eq_abs, abs_unit_intCast]
+    norm_num
+  have h1 {η : Ω →* ℤˣ} (hη : Measurable η) :
+      Measurable fun p : Ω × Ω => ((η p.1 : ℤ) : ℝ) * ((η p.2 : ℤ) : ℝ) :=
+    (measurable_intCast_comp (hη.comp measurable_fst)).mul
+      (measurable_intCast_comp (hη.comp measurable_snd))
+  refine .of_bound ((((measurable_intCast_comp (hψ.comp measurable_fst)).mul
+      ((hwm K).comp measurable_fst)).mul ((hwm K').comp measurable_snd)).mul
+        ((((h1 hα).const_mul ε).const_add 1).mul
+          (((h1 hβ).const_mul δ).const_add 1))).aestronglyMeasurable
+    (exp (∑ c, |K c|) * exp (∑ c, |K' c|) * (2 * 2)) (.of_forall fun p => ?_)
+  rw [norm_mul, norm_mul, norm_mul, norm_mul, Real.norm_eq_abs, abs_unit_intCast, one_mul,
+    Real.norm_of_nonneg (exp_pos _).le, Real.norm_of_nonneg (exp_pos _).le]
+  exact mul_le_mul (mul_le_mul (hwb K _) (hwb K' _) (exp_pos _).le (exp_pos _).le)
+    (mul_le_mul (hfac hε _ _) (hfac hδ _ _) (norm_nonneg _) zero_le_two)
+    (by positivity) (by positivity)
+
+/-- **The duplicated system.** For `|K'| ≤ K` and `ε, δ = ±1`, the integral of
+`ψ x (1 + ε α x α x') (1 + δ β x β x')` against the two systems is nonnegative: substituting
+`x' = x * y` turns it into an average over `y` of first Griffiths inequalities with couplings
+`K + K' χ y`. -/
+private theorem integral_duplicated_mul_nonneg [MeasurableMul₂ Ω] {ψ α β : Ω →* ℤˣ}
+    (hψ : Measurable ψ) (hα : Measurable α) (hβ : Measurable β) (hχ : ∀ c, Measurable (χ c))
+    (hK : ∀ c, |K' c| ≤ K c) {ε δ : ℝ} (hε : |ε| = 1) (hδ : |δ| = 1) :
+    0 ≤ ∫ p : Ω × Ω, ((ψ p.1 : ℤ) : ℝ) * exp (∑ c, K c * ((χ c p.1 : ℤ) : ℝ)) *
+        exp (∑ c, K' c * ((χ c p.2 : ℤ) : ℝ)) *
+        ((1 + ε * (((α p.1 : ℤ) : ℝ) * ((α p.2 : ℤ) : ℝ))) *
+          (1 + δ * (((β p.1 : ℤ) : ℝ) * ((β p.2 : ℤ) : ℝ)))) ∂μ.prod μ := by
   set w : (κ → ℝ) → Ω → ℝ := fun L x => exp (∑ c, L c * ((χ c x : ℤ) : ℝ)) with hw
-  have hint : ∀ {η : Ω →* ℤˣ}, Measurable η → ∀ L : κ → ℝ,
-      Integrable (fun x => ((η x : ℤ) : ℝ) * w L x) μ := fun hη L =>
-    integrable_character_mul_exp hη hχ L
-  have hw' : Integrable (w K') μ := by
-    simpa using hint (η := 1) measurable_const K'
-  have hψφ : Measurable (ψ * φ) := hψ.mul hφ
-  set g : Ω × Ω → ℝ := fun p => (((ψ * φ) p.1 : ℤ) : ℝ) * w K p.1 * w K' p.2 +
-    ε * ((((ψ p.1 : ℤ) : ℝ) * w K p.1) * (((φ p.2 : ℤ) : ℝ) * w K' p.2)) with hg
-  have hgi : Integrable g (μ.prod μ) :=
-    ((hint hψφ K).mul_prod hw').add (((hint hψ K).mul_prod (hint hφ K')).const_mul ε)
-  have hsplit : ∫ p, g p ∂μ.prod μ =
-      (∫ x, (((ψ * φ) x : ℤ) : ℝ) * w K x ∂μ) * (∫ x, w K' x ∂μ) +
-        ε * ((∫ x, ((ψ x : ℤ) : ℝ) * w K x ∂μ) * ∫ x, ((φ x : ℤ) : ℝ) * w K' x ∂μ) := by
-    rw [hg, integral_add ((hint hψφ K).mul_prod hw')
-      (((hint hψ K).mul_prod (hint hφ K')).const_mul ε), integral_const_mul]
-    exact congrArg₂ _
-      (integral_prod_mul (fun x => (((ψ * φ) x : ℤ) : ℝ) * w K x) (w K'))
-      (congrArg _ (integral_prod_mul (fun x => ((ψ x : ℤ) : ℝ) * w K x)
-        fun x => ((φ x : ℤ) : ℝ) * w K' x))
-  rw [← hsplit]
+  set g : Ω × Ω → ℝ := fun p => ((ψ p.1 : ℤ) : ℝ) * w K p.1 * w K' p.2 *
+    ((1 + ε * (((α p.1 : ℤ) : ℝ) * ((α p.2 : ℤ) : ℝ))) *
+      (1 + δ * (((β p.1 : ℤ) : ℝ) * ((β p.2 : ℤ) : ℝ)))) with hg
+  change 0 ≤ ∫ p, g p ∂μ.prod μ
+  have hgi : Integrable g (μ.prod μ) := integrable_duplicated_mul hψ hα hβ hχ hε hδ
   have hmp := measurePreserving_prod_mul μ μ
   have hsub : ∫ p, g p ∂μ.prod μ = ∫ p, g (p.1, p.1 * p.2) ∂μ.prod μ := by
     conv_lhs => rw [← hmp.map_eq]
@@ -157,8 +181,13 @@ private theorem integral_duplicated_nonneg [MeasurableMul₂ Ω] {ψ φ : Ω →
   rw [hsub, integral_prod_symm (fun p => g (p.1, p.1 * p.2))
     (hmp.integrable_comp_of_integrable hgi)]
   refine integral_nonneg fun y => ?_
-  have hfix : ∀ x, g (x, x * y) = (1 + ε * ((φ y : ℤ) : ℝ)) *
-      ((((ψ * φ) x : ℤ) : ℝ) * w (fun c => K c + K' c * ((χ c y : ℤ) : ℝ)) x) := fun x => by
+  have hself (η : Ω →* ℤˣ) (x : Ω) :
+      ((η x : ℤ) : ℝ) * ((η (x * y) : ℤ) : ℝ) = ((η y : ℤ) : ℝ) := by
+    rw [map_mul, Units.val_mul, Int.cast_mul, ← mul_assoc]
+    rcases Int.units_cast_eq_one_or (R := ℝ) (η x) with h | h <;> rw [h] <;> ring
+  have hfix : ∀ x, g (x, x * y) =
+      ((1 + ε * ((α y : ℤ) : ℝ)) * (1 + δ * ((β y : ℤ) : ℝ))) *
+        (((ψ x : ℤ) : ℝ) * w (fun c => K c + K' c * ((χ c y : ℤ) : ℝ)) x) := fun x => by
     have hmerge : w K x * w K' (x * y) = w (fun c => K c + K' c * ((χ c y : ℤ) : ℝ)) x := by
       simp only [hw]
       rw [← exp_add, ← sum_add_distrib]
@@ -166,16 +195,92 @@ private theorem integral_duplicated_nonneg [MeasurableMul₂ Ω] {ψ φ : Ω →
       rw [map_mul, Units.val_mul, Int.cast_mul]
       ring
     rw [← hmerge]
-    simp only [hg, mul_apply, map_mul, Units.val_mul, Int.cast_mul]
+    simp only [hg, hself]
     ring
   simp only [Pi.zero_apply, hfix]
   rw [integral_const_mul]
-  refine mul_nonneg ?_ (integral_character_mul_exp_nonneg hψφ hχ fun c => ?_)
-  · have h : |ε * ((φ y : ℤ) : ℝ)| = 1 := by rw [abs_mul, hε, abs_unit_intCast, one_mul]
+  have h1 {r : ℝ} (hr : |r| = 1) (η : Ω →* ℤˣ) : 0 ≤ 1 + r * ((η y : ℤ) : ℝ) := by
+    have h : |r * ((η y : ℤ) : ℝ)| = 1 := by rw [abs_mul, hr, abs_unit_intCast, one_mul]
     linarith [(abs_le.1 h.le).1]
-  · have h : |K' c * ((χ c y : ℤ) : ℝ)| ≤ K c := by
-      rw [abs_mul, abs_unit_intCast, mul_one]; exact hK c
-    linarith [(abs_le.1 h).1]
+  refine mul_nonneg (mul_nonneg (h1 hε α) (h1 hδ β))
+    (integral_character_mul_exp_nonneg hψ hχ fun c => ?_)
+  have h : |K' c * ((χ c y : ℤ) : ℝ)| ≤ K c := by
+    rw [abs_mul, abs_unit_intCast, mul_one]; exact hK c
+  linarith [(abs_le.1 h).1]
+
+omit [μ.IsMulLeftInvariant] in
+/-- The duplicated system expanded into products of integrals over one system. -/
+private theorem integral_duplicated_mul_eq {ψ α β : Ω →* ℤˣ} (hψ : Measurable ψ)
+    (hα : Measurable α) (hβ : Measurable β) (hχ : ∀ c, Measurable (χ c)) (ε δ : ℝ) :
+    ∫ p : Ω × Ω, ((ψ p.1 : ℤ) : ℝ) * exp (∑ c, K c * ((χ c p.1 : ℤ) : ℝ)) *
+        exp (∑ c, K' c * ((χ c p.2 : ℤ) : ℝ)) *
+        ((1 + ε * (((α p.1 : ℤ) : ℝ) * ((α p.2 : ℤ) : ℝ))) *
+          (1 + δ * (((β p.1 : ℤ) : ℝ) * ((β p.2 : ℤ) : ℝ)))) ∂μ.prod μ =
+      (∫ x, ((ψ x : ℤ) : ℝ) * exp (∑ c, K c * ((χ c x : ℤ) : ℝ)) ∂μ) *
+          (∫ x, exp (∑ c, K' c * ((χ c x : ℤ) : ℝ)) ∂μ) +
+        ε * ((∫ x, (((ψ * α) x : ℤ) : ℝ) * exp (∑ c, K c * ((χ c x : ℤ) : ℝ)) ∂μ) *
+          ∫ x, ((α x : ℤ) : ℝ) * exp (∑ c, K' c * ((χ c x : ℤ) : ℝ)) ∂μ) +
+        δ * ((∫ x, (((ψ * β) x : ℤ) : ℝ) * exp (∑ c, K c * ((χ c x : ℤ) : ℝ)) ∂μ) *
+          ∫ x, ((β x : ℤ) : ℝ) * exp (∑ c, K' c * ((χ c x : ℤ) : ℝ)) ∂μ) +
+        ε * δ * ((∫ x, (((ψ * α * β) x : ℤ) : ℝ) * exp (∑ c, K c * ((χ c x : ℤ) : ℝ)) ∂μ) *
+          ∫ x, (((α * β) x : ℤ) : ℝ) * exp (∑ c, K' c * ((χ c x : ℤ) : ℝ)) ∂μ) := by
+  set w : (κ → ℝ) → Ω → ℝ := fun L x => exp (∑ c, L c * ((χ c x : ℤ) : ℝ)) with hw
+  have hint {η : Ω →* ℤˣ} (hη : Measurable η) (L : κ → ℝ) :
+      Integrable (fun x => ((η x : ℤ) : ℝ) * w L x) μ := integrable_character_mul_exp hη hχ L
+  have hw' : Integrable (w K') μ := by simpa using hint (η := 1) measurable_const K'
+  have hψα : Measurable (ψ * α) := hψ.mul hα
+  have hψβ : Measurable (ψ * β) := hψ.mul hβ
+  have hψαβ : Measurable (ψ * α * β) := hψα.mul hβ
+  have hαβ : Measurable (α * β) := hα.mul hβ
+  have h0 := (hint hψ K).mul_prod hw'
+  have h1 := ((hint hψα K).mul_prod (hint hα K')).const_mul ε
+  have h2 := ((hint hψβ K).mul_prod (hint hβ K')).const_mul δ
+  have h3 := ((hint hψαβ K).mul_prod (hint hαβ K')).const_mul (ε * δ)
+  have h01 : Integrable (fun p : Ω × Ω => ((ψ p.1 : ℤ) : ℝ) * w K p.1 * w K' p.2 +
+      ε * (((((ψ * α) p.1 : ℤ) : ℝ) * w K p.1) * (((α p.2 : ℤ) : ℝ) * w K' p.2)))
+      (μ.prod μ) := h0.add h1
+  have h012 : Integrable (fun p : Ω × Ω => ((ψ p.1 : ℤ) : ℝ) * w K p.1 * w K' p.2 +
+      ε * (((((ψ * α) p.1 : ℤ) : ℝ) * w K p.1) * (((α p.2 : ℤ) : ℝ) * w K' p.2)) +
+      δ * (((((ψ * β) p.1 : ℤ) : ℝ) * w K p.1) * (((β p.2 : ℤ) : ℝ) * w K' p.2)))
+      (μ.prod μ) := h01.add h2
+  have hpt (p : Ω × Ω) : ((ψ p.1 : ℤ) : ℝ) * w K p.1 * w K' p.2 *
+      ((1 + ε * (((α p.1 : ℤ) : ℝ) * ((α p.2 : ℤ) : ℝ))) *
+        (1 + δ * (((β p.1 : ℤ) : ℝ) * ((β p.2 : ℤ) : ℝ)))) =
+      ((ψ p.1 : ℤ) : ℝ) * w K p.1 * w K' p.2 +
+        ε * (((((ψ * α) p.1 : ℤ) : ℝ) * w K p.1) * (((α p.2 : ℤ) : ℝ) * w K' p.2)) +
+        δ * (((((ψ * β) p.1 : ℤ) : ℝ) * w K p.1) * (((β p.2 : ℤ) : ℝ) * w K' p.2)) +
+        ε * δ * (((((ψ * α * β) p.1 : ℤ) : ℝ) * w K p.1) *
+          ((((α * β) p.2 : ℤ) : ℝ) * w K' p.2)) := by
+    simp only [mul_apply, Units.val_mul, Int.cast_mul]
+    ring
+  rw [integral_congr_ae (.of_forall hpt), integral_add h012 h3, integral_add h01 h2,
+    integral_add h0 h1, integral_const_mul, integral_const_mul, integral_const_mul,
+    integral_prod_mul (fun x => ((ψ x : ℤ) : ℝ) * w K x) (w K'),
+    integral_prod_mul (fun x => (((ψ * α) x : ℤ) : ℝ) * w K x)
+      (fun x => ((α x : ℤ) : ℝ) * w K' x),
+    integral_prod_mul (fun x => (((ψ * β) x : ℤ) : ℝ) * w K x)
+      (fun x => ((β x : ℤ) : ℝ) * w K' x),
+    integral_prod_mul (fun x => (((ψ * α * β) x : ℤ) : ℝ) * w K x)
+      (fun x => (((α * β) x : ℤ) : ℝ) * w K' x)]
+
+/-- The case of one factor of the duplicated system. -/
+private theorem integral_duplicated_nonneg [MeasurableMul₂ Ω] {ψ φ : Ω →* ℤˣ}
+    (hψ : Measurable ψ) (hφ : Measurable φ) (hχ : ∀ c, Measurable (χ c))
+    (hK : ∀ c, |K' c| ≤ K c) {ε : ℝ} (hε : |ε| = 1) :
+    0 ≤ (∫ x, (((ψ * φ) x : ℤ) : ℝ) * exp (∑ c, K c * ((χ c x : ℤ) : ℝ)) ∂μ) *
+          (∫ x, exp (∑ c, K' c * ((χ c x : ℤ) : ℝ)) ∂μ) +
+        ε * ((∫ x, ((ψ x : ℤ) : ℝ) * exp (∑ c, K c * ((χ c x : ℤ) : ℝ)) ∂μ) *
+          ∫ x, ((φ x : ℤ) : ℝ) * exp (∑ c, K' c * ((χ c x : ℤ) : ℝ)) ∂μ) := by
+  have hψφ : Measurable (ψ * φ) := hψ.mul hφ
+  have h := integral_duplicated_mul_nonneg (μ := μ) (α := φ) (β := 1) hψφ hφ measurable_const hχ
+    hK hε abs_one
+  rw [integral_duplicated_mul_eq hψφ hφ (β := 1) measurable_const hχ ε 1] at h
+  have h2 : ψ * φ * φ = ψ := by
+    ext x : 1
+    simp [mul_assoc, Int.units_mul_self]
+  simp only [mul_one, h2] at h
+  simp only [one_apply, Units.val_one, Int.cast_one, one_mul] at h
+  linarith
 
 omit [IsFiniteMeasure μ] [μ.IsMulLeftInvariant] in
 /-- The mean of a character in the Gibbs measure, as a ratio of integrals. -/
@@ -215,6 +320,58 @@ theorem abs_integral_tilted_character_le [MeasurableMul₂ Ω] {ψ : Ω →* ℤ
   set Z := ∫ x, exp (∑ c, K c * ((χ c x : ℤ) : ℝ)) ∂μ
   set A' := ∫ x, ((ψ x : ℤ) : ℝ) * exp (∑ c, K' c * ((χ c x : ℤ) : ℝ)) ∂μ
   rcases abs_cases A' with ⟨hA, -⟩ | ⟨hA, -⟩ <;> rw [hA] <;> linarith
+
+/-- **Ginibre's inequality for two systems.** For `|K'| ≤ K` and `s = ±1`,
+`|⟨α⟩_K ⟨β⟩_K' + s ⟨β⟩_K ⟨α⟩_K'| ≤ ⟨α β⟩_K + s ⟨α β⟩_K'`. -/
+theorem abs_integral_tilted_character_cross_le [MeasurableMul₂ Ω] {α β : Ω →* ℤˣ}
+    (hα : Measurable α) (hβ : Measurable β) (hχ : ∀ c, Measurable (χ c))
+    (hK : ∀ c, |K' c| ≤ K c) {s : ℝ} (hs : |s| = 1) :
+    |(∫ x, ((α x : ℤ) : ℝ) ∂μ.tilted (fun x => ∑ c, K c * ((χ c x : ℤ) : ℝ))) *
+          (∫ x, ((β x : ℤ) : ℝ) ∂μ.tilted (fun x => ∑ c, K' c * ((χ c x : ℤ) : ℝ))) +
+        s * ((∫ x, ((β x : ℤ) : ℝ) ∂μ.tilted (fun x => ∑ c, K c * ((χ c x : ℤ) : ℝ))) *
+          ∫ x, ((α x : ℤ) : ℝ) ∂μ.tilted (fun x => ∑ c, K' c * ((χ c x : ℤ) : ℝ)))| ≤
+      (∫ x, (((α * β) x : ℤ) : ℝ) ∂μ.tilted (fun x => ∑ c, K c * ((χ c x : ℤ) : ℝ))) +
+        s * ∫ x, (((α * β) x : ℤ) : ℝ) ∂μ.tilted (fun x => ∑ c, K' c * ((χ c x : ℤ) : ℝ)) := by
+  rcases eq_or_ne μ 0 with rfl | hμ
+  · simp
+  have : NeZero μ := ⟨hμ⟩
+  have hpos (L : κ → ℝ) : 0 < ∫ x, exp (∑ c, L c * ((χ c x : ℤ) : ℝ)) ∂μ := integral_exp_pos (by
+    simpa using integrable_character_mul_exp (μ := μ) (ψ := 1) measurable_const hχ L)
+  have hαβ : Measurable (α * β) := hα.mul hβ
+  have hself (η : Ω →* ℤˣ) : η * η = 1 := by
+    ext x : 1
+    simp [Int.units_mul_self]
+  have h1 : α * β * β = α := by rw [mul_assoc, hself, mul_one]
+  have h2 : α * β * α = β := by rw [mul_comm α β, mul_assoc, hself, mul_one]
+  have h (e : ℝ) (he : |e| = 1) := by
+    have hd : |e * s| = 1 := by rw [abs_mul, he, hs, one_mul]
+    have h := integral_duplicated_mul_nonneg (μ := μ) hαβ hβ hα hχ hK he hd
+    rw [integral_duplicated_mul_eq hαβ hβ hα hχ e (e * s)] at h
+    have hee : e * (e * s) = s := by
+      rcases abs_eq (zero_le_one' ℝ) |>.1 he with rfl | rfl <;> ring
+    simp only [h1, h2, hself, hee, mul_comm β α] at h
+    simp only [one_apply, Units.val_one, Int.cast_one, one_mul] at h
+    exact h
+  simp only [integral_tilted_character]
+  set Z := ∫ x, exp (∑ c, K c * ((χ c x : ℤ) : ℝ)) ∂μ with hZ
+  set Z' := ∫ x, exp (∑ c, K' c * ((χ c x : ℤ) : ℝ)) ∂μ with hZ'
+  have hZ0 : Z ≠ 0 := (hpos K).ne'
+  have hZ0' : Z' ≠ 0 := (hpos K').ne'
+  generalize ∫ x, ((α x : ℤ) : ℝ) * exp (∑ c, K c * ((χ c x : ℤ) : ℝ)) ∂μ = a at h ⊢
+  generalize ∫ x, ((β x : ℤ) : ℝ) * exp (∑ c, K c * ((χ c x : ℤ) : ℝ)) ∂μ = b at h ⊢
+  generalize ∫ x, ((α x : ℤ) : ℝ) * exp (∑ c, K' c * ((χ c x : ℤ) : ℝ)) ∂μ = a' at h ⊢
+  generalize ∫ x, ((β x : ℤ) : ℝ) * exp (∑ c, K' c * ((χ c x : ℤ) : ℝ)) ∂μ = b' at h ⊢
+  generalize ∫ x, (((α * β) x : ℤ) : ℝ) * exp (∑ c, K c * ((χ c x : ℤ) : ℝ)) ∂μ = q at h ⊢
+  generalize ∫ x, (((α * β) x : ℤ) : ℝ) * exp (∑ c, K' c * ((χ c x : ℤ) : ℝ)) ∂μ = q' at h ⊢
+  have key (e : ℝ) (he : |e| = 1) :
+      0 ≤ q / Z + s * (q' / Z') + e * (a / Z * (b' / Z') + s * (b / Z * (a' / Z'))) := by
+    refine (div_nonneg (h e he) (mul_pos (hpos K) (hpos K')).le).trans_eq ?_
+    rw [← hZ, ← hZ']
+    field_simp
+    ring
+  have hp := key 1 abs_one
+  have hm := key (-1) (by simp)
+  exact abs_le.2 ⟨by linarith, by linarith⟩
 
 /-- **The second Griffiths inequality**: with nonnegative couplings, characters are positively
 correlated. -/

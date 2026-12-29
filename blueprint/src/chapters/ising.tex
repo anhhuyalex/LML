@@ -2185,6 +2185,66 @@ $\sigma \in \{-1, 1\}^\iota$.
   at $\beta_0$, a contradiction.
 \end{proof}
 
+\begin{theorem}[Ginibre's inequality for two systems]
+  \label{thm:ginibre_two_systems}
+  \lean{MeasureTheory.abs_integral_tilted_character_cross_le}
+  \leanok
+  Let $K, K'$ be couplings on the characters of a finite group of spins with $|K'_A| \le K_A$, let
+  $\alpha, \beta$ be characters and $s = \pm 1$. Then
+  \[ \bigl| \langle \alpha \rangle_K \langle \beta \rangle_{K'} + s \langle \beta \rangle_K \langle \alpha \rangle_{K'} \bigr|
+    \le \langle \alpha\beta \rangle_K + s \langle \alpha\beta \rangle_{K'} \]
+  (J. Ginibre, Commun. Math. Phys. 16 (1970), 310--328, for the method of duplicated variables).
+\end{theorem}
+\begin{proof}\leanok
+  Write both sides as integrals over two independent copies of the spins and expand the Boltzmann
+  weight in the duplicated variables: every term is a square.
+\end{proof}
+
+\begin{theorem}[The cost of a seam; after Lebowitz and Pfister]
+  \label{thm:ising_surface_tension}
+  \lean{Ising.sum_exp_seam_div_le_exp}
+  \leanok
+  \uses{thm:ginibre_two_systems}
+  Take a finite Ising model with a ghost vertex $g$, a set $P$ of bonds, and a family $I$ of closed
+  walks through $g$ without common bonds, each of which crosses $P$ an odd number of times. Let
+  $J_\beta$ equal $-\beta$ on $P$ and $\beta$ elsewhere. Suppose that
+  $\langle \sigma_v \sigma_g \rangle_t \ge \mu \ge 0$ at every vertex $v$ of the walks and every
+  coupling $t \in [\beta_1, \beta]$, where $\beta_1 \ge 0$. Then
+  \[ \frac{Z(J_\beta)}{Z(\beta)} \le \exp\bigl( -2 |I| \mu^2 (\beta - \beta_1) \bigr) . \]
+  The inequality is due to J. L. Lebowitz and C. E. Pfister (Phys. Rev. Lett. 46 (1981),
+  1031--1033); the formulation with closed walks on a finite graph is ours.
+\end{theorem}
+\begin{proof}\leanok
+  The derivative of $\log (Z(J_t) / Z(t))$ is $\sum_b (\pm \langle \sigma_b \rangle_{J_t} - \langle \sigma_b \rangle_t)$.
+  Gauge the spins along each walk and apply Theorem~\ref{thm:ginibre_two_systems} bond by bond: the
+  sum over one walk is at most $-2 \mu^2$, because the walk starts and ends at $g$ and crosses $P$
+  an odd number of times. Integrate from $\beta_1$ to $\beta$.
+\end{proof}
+
+\begin{theorem}[The critical point of the square lattice; Kramers--Wannier, Onsager]
+  \label{thm:ising_critical_two_eq}
+  \lean{TauCeti.isingCriticalBeta_two_eq, RandomCluster.integral_spin_mul_ghost_tilted_bonds}
+  \leanok
+  \uses{thm:ising_critical_two_le, thm:ising_surface_tension, thm:kramers_wannier_disorder}
+  On $\mathbb{Z}^2$, $\beta_c = \tfrac12 \log(1 + \sqrt 2)$.
+\end{theorem}
+\begin{proof}\leanok
+  The upper bound is Theorem~\ref{thm:ising_critical_two_le}. Let $\beta_{\mathrm{sd}} =
+  \tfrac12 \log(1 + \sqrt 2)$, the solution of $\tanh \beta = e^{-2\beta}$, and suppose
+  $\beta_c < \beta_1 < \beta < \beta_{\mathrm{sd}}$. The plus state at $\beta_1$ has magnetization
+  $M > 0$. Let $\beta^*$ be given by $\tanh \beta^* = e^{-2 \beta}$; then $\beta^* > \beta_{\mathrm{sd}}$.
+  The free box of plaquettes is dual to the box with wired boundary, so
+  by Theorem~\ref{thm:kramers_wannier_disorder} the correlation
+  $\langle \sigma_a \sigma_b \rangle_{\beta^*}$ of the former is the ratio $Z(J_\beta)/Z(\beta)$ of the
+  latter, with $P$ a seam from $a$ to $b$. Every column, or every row, between $a$ and $b$ closed up
+  through the ghost crosses the seam once. Theorem~\ref{thm:ising_surface_tension} gives
+  \[ \langle \sigma_a \sigma_b \rangle_{\beta^*} \le e^{-2 |a_i - b_i| M^2 (\beta - \beta_1)}
+    \qquad (i = 1, 2) . \]
+  Exponential decay implies that the Gibbs measure at $\beta^*$ is unique, so
+  $\beta^* \le \beta_c < \beta_{\mathrm{sd}}$, a contradiction. No percolation theory and no
+  asymptotics of Toeplitz determinants are used.
+\end{proof}
+
 \begin{theorem}[The error of the truncated zero-field series; Li--Li--Qi--Sun, Theorem 5.3 and \S 8.2]
   \label{thm:ising_series_truncation}
   \lean{Ising.truncated_pressure_sub_mem_Icc, Ising.abs_secondDifference_truncated_pressure_sub_le,

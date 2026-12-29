@@ -539,7 +539,7 @@ The Lean proof needs no decay: Simon–Lieb bounds the susceptibility directly, 
 - The same proof works for positive couplings `K₀ ≠ K₁`, on the line `β ↦ βK`, once sharpness is stated for them.
 - **It is sharper than every Peierls bound.** Steps 2 and 3 of the section above are then not needed in LML. Step 1 is still the short
   route for Tau Ceti, which has neither Onsager's formula nor sharpness.
-- [ ] **The other half (longer): `β_c(2) ≥ ½ log (1 + √2)`.** It needs Kramers–Wannier duality and a reason why both phases cannot
+- [x] **The other half (done 2026-12-29): `β_c(2) ≥ ½ log (1 + √2)`.** It needs Kramers–Wannier duality and a reason why both phases cannot
   percolate at one temperature, or a direct computation with Onsager's method.
   Planned route (2026-12-28), which needs no percolation:
   - [x] Exponential decay of free correlations gives `β ≤ β_c`, in every dimension:
@@ -554,11 +554,12 @@ The Lean proof needs no decay: Simon–Lieb bounds the susceptibility directly, 
     cylinder, and `Ising.tanh_mul_tanh_mul_sq_correlation_dualCylinder_le` bounds the latter, from the middle row to
     a pole-adjacent square, by the correlation of the poles. Still to do when the decay is known: apply the two to the
     boundary of the box (all four sides, by the symmetry of the box) and the flux criterion.
-  - [ ] Decay: `Z_seam / Z ≤ C e^{-γ m}` with `C` at most polynomial in `m` for width of order `m`, for
-    `β > ½ log (1 + √2)` on the primal side. A spectral gap alone is not enough, since the overlap of the
-    free end with the ground state can be exponentially small in the width. It needs a product formula over
-    periodic momenta, like `sum_exp_cylinder_eq_prod` (which covers only the case without seam), and a bound of
-    the ratio of the two products.
+  - [x] Decay, by another route (2026-12-29): the Lebowitz–Pfister surface-tension inequality
+    (`Ising.sum_exp_seam_div_le_exp`) on the box with wired boundary, whose dual is the free box of
+    plaquettes. It gives `TauCeti.isingCriticalBeta_two_eq : β_c(2) = ½ log (1 + √2)` (`IsingDualBox.lean`).
+    No seam product formula, four-side box comparison or flux criterion is needed, so those are dropped; the
+    cylinder lemmas above keep no caller.
+  - [ ] The exact correlation length (`Z_seam / Z` through a product over momenta) is still open; no caller.
 
 Checked numerically on 27 December for a free `3 × 4` box and five values of `β`: Lebowitz' inequality holds for all pairs of edges.
 
@@ -644,3 +645,31 @@ Checked numerically on 27 December for a free `3 × 4` box and five values of `�
 - [ ] Replace `convexOn_of_tendsto_inv_mul_cgf` and `convexOn_of_tendsto_log_lintegral_exp` proofs by
   `TauCeti.convexOn_of_tendsto` where it fits (done for the two pressure lemmas of the Ising files).
 - [ ] `lake lint` on many modules in one call is killed (exit 137) on a 16 GB machine; lint one module per call.
+
+## The critical point in the plane: duplicates and generalisations (2026-12-29)
+
+- [ ] `odd_column_seam` / `odd_row_seam`, `columnWalk` / `rowWalk` and the two decay lemmas in
+  `IsingDualBox.lean` are mirror images. A transpose symmetry of the box would give one from the other.
+- [ ] `primalSite`/`dualSite` are the same embedding up to a shift; a box of `ℤ²` with arbitrary corner
+  would serve both. A dual box in higher dimensions is a plaquette model, not an Ising model.
+- Reused: Tau Ceti `AddChar.map_sum_eq_prod` and `TauCeti.prod_symmDiff` for the seam product.
+- [x] Ginibre's mixed inequality is proved for any compact group and `±1` characters
+  (`MeasureTheory.abs_integral_tilted_character_cross_le`); the one-factor duplication lemma now
+  follows from the two-factor one.
+- [x] The surface-tension bound is proved on any finite graph with any disjoint closed walks
+  (`Ising.sum_exp_seam_div_le_exp`); only the choice of walks uses the box.
+- [ ] Surface tension: constant couplings `β` on the bonds. Couplings `t J_e` need the same proof with
+  `min J_e` in the bound; no caller.
+- [ ] Surface tension: state the converse bound as an infinite-volume surface tension
+  `τ ≥ 2 ∫ M²` once a surface tension is defined.
+- [ ] `hasDerivAt_log_sum_exp` (private, `IsingSurfaceTension`) is the derivative of a finite log
+  partition function; compare with `Gibbs/LogPartition.lean` and the pressure derivative lemmas.
+- [ ] `IsingDualBox.lean`: isotropic coupling. Anisotropic `K₀, K₁` need two dual couplings and sharpness
+  on the line `β ↦ βK`.
+- [ ] Planar duality is used for boxes only; `Ising.sum_exp_disorder_mul_sum_exp_eq` covers any pair of
+  dual incidences, so other planar lattices (triangular and hexagonal) need only their boxes. No caller.
+- [ ] `zmodTwoEquivUnits` and the spin change of variables `ZMod 2 ≃ ℤˣ` (private in `IsingDualBox`):
+  `KramersWannier.lean` states spins in `ZMod 2`, the graph models in `ℤˣ`; restate the former in `ℤˣ`
+  if a second caller appears.
+- [ ] The box bonds and walks for rows and columns are two mirrored proofs; a transposition of the box
+  would give one from the other.

@@ -25,6 +25,7 @@ to the ghost.
 * `RandomCluster.sum_weight_mul_div_eq_integral`: the coupling with the Ising model, for any
   function of the open bonds.
 * `RandomCluster.integral_spin_tilted_bonds`: the magnetization as a connection probability.
+* `RandomCluster.integral_spin_mul_ghost_tilted_bonds`: the ghost spin can be fixed to `+1`.
 
 ## References
 
@@ -89,6 +90,40 @@ private lemma sum_ghost [Fintype V] [DecidableEq V] (f : (Option V → ℤˣ) �
   simp only [h, hf, Fintype.sum_prod_type, sum_const, card_univ, Fintype.card_units_int,
     nsmul_eq_mul, Nat.cast_ofNat]
 
+/-- A mean under the Ising model as a ratio of sums. -/
+private lemma integral_tilted_count [Fintype V] [DecidableEq V] (E f : (V → ℤˣ) → ℝ) :
+    ∫ σ, f σ ∂Measure.count.tilted E = (∑ σ, exp (E σ) * f σ) / ∑ σ, exp (E σ) := by
+  rw [integral_tilted, integral_fintype .of_finite, integral_fintype .of_finite, sum_div]
+  refine sum_congr rfl fun σ _ ↦ ?_
+  simp only [count_real_singleton, smul_eq_mul]
+  ring
+
+omit [DecidableEq ι] in
+/-- **Gauge fixing at the ghost.** For the model on `V` and the ghost, the mean of the product of
+the spins at `x` and at the ghost is the mean of the spin at `x` with the ghost spin `+1`. -/
+theorem integral_spin_mul_ghost_tilted_bonds (x : V) :
+    ∫ τ : Option V → ℤˣ, ((τ (some x) * τ none : ℤˣ) : ℝ) ∂Measure.count.tilted
+        (fun τ ↦ ∑ i, J i * Sym2.mul (Sym2.map (fun o ↦ ((τ o : ℤˣ) : ℝ)) (ends i))) =
+      ∫ σ, (σ x : ℝ) ∂Measure.count.tilted fun σ ↦ H[ends, J, σ] := by
+  classical
+  have := Fintype.ofFinite V
+  have hsq (g : ℤˣ) (a b : ℤˣ) :
+      (((g * a : ℤˣ) : ℤ) : ℝ) * (((g * b : ℤˣ) : ℤ) : ℝ) = ((a : ℤ) : ℝ) * ((b : ℤ) : ℝ) := by
+    rcases Int.units_eq_one_or g with rfl | rfl <;> simp
+  have hE (g : ℤˣ) (τ : Option V → ℤˣ) :
+      (∑ i, J i * Sym2.mul (Sym2.map (fun o ↦ (((g * τ o : ℤˣ) : ℤ) : ℝ)) (ends i))) =
+        ∑ i, J i * Sym2.mul (Sym2.map (fun o ↦ ((τ o : ℤˣ) : ℝ)) (ends i)) := by
+    refine sum_congr rfl fun i _ ↦ congrArg (J i * ·) ?_
+    induction ends i using Sym2.ind with
+    | _ a b => simp only [Sym2.map_mk, Sym2.mul_mk, hsq]
+  have hobs (g : ℤˣ) (τ : Option V → ℤˣ) : g * τ (some x) * (g * τ none) =
+      τ (some x) * τ none := by
+    rw [mul_mul_mul_comm, Int.units_mul_self, one_mul]
+  rw [integral_tilted_count, integral_tilted_count,
+    sum_ghost _ fun g τ ↦ by rw [hE, hobs], sum_ghost _ fun g τ ↦ by rw [hE]]
+  simp only [Option.elim_some, Option.elim_none, mul_one]
+  rw [mul_div_mul_left _ _ two_ne_zero]
+
 omit [Finite V] [Fintype ι] [DecidableEq ι] in
 private lemma isDiag_map_mul (g : ℤˣ) (τ : Option V → ℤˣ) (e : Sym2 (Option V)) :
     (e.map fun o ↦ g * τ o).IsDiag ↔ (e.map τ).IsDiag := by
@@ -103,14 +138,6 @@ private lemma sum_weight_eq [Fintype V] [DecidableEq V] :
   rw [Fintype.card_units_int, Nat.cast_ofNat] at hES
   rw [← hES, sum_ghost _ fun g τ ↦ by simp only [isDiag_map_mul], mul_assoc]
   simp only [prod_bond_factor, ← mul_sum]
-
-/-- A mean under the Ising model as a ratio of sums. -/
-private lemma integral_tilted_count [Fintype V] [DecidableEq V] (E f : (V → ℤˣ) → ℝ) :
-    ∫ σ, f σ ∂Measure.count.tilted E = (∑ σ, exp (E σ) * f σ) / ∑ σ, exp (E σ) := by
-  rw [integral_tilted, integral_fintype .of_finite, integral_fintype .of_finite, sum_div]
-  refine sum_congr rfl fun σ _ ↦ ?_
-  simp only [count_real_singleton, smul_eq_mul]
-  ring
 
 /-- **The coupling of the random-cluster and Ising models**: the mean of a function of the open
 bonds is obtained by drawing the spins from the Ising model and then opening, independently, the

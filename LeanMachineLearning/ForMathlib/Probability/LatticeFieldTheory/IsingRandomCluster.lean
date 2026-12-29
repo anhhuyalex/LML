@@ -293,16 +293,9 @@ theorem integral_spin_gibbsDistribution_eq_wiredConnectionProb (β : ℝ) {Δ : 
     ∫ ω, spin ω x ∂(isingPotential d β 0).gibbsDistribution Δ ⊥ =
       wiredConnectionProb (1 - exp (-2 * β)) Δ x := by
   classical
-  have hspin (σ : Δ → ℤˣ) :
-      spin (Function.updateFinset ⊥ Δ fun v ↦ decide (σ v = -1)) x = (σ ⟨x, hx⟩ : ℤ) := by
-    rw [spin_def, Function.updateFinset_def]
-    beta_reduce
-    rw [dite_eq_left hx]
-    rcases Int.units_eq_one_or (σ ⟨x, hx⟩) with h | h <;>
-      simp [h, show (1 : ℤˣ) ≠ -1 by decide]
   rw [integral_gibbsDistribution_isingPotential_bot]
   have hH := funext fun σ : Δ → ℤˣ ↦ sum_wiredBonds_eq_isingEnergy (d := d) β σ
-  simp only [hspin]
+  simp only [spin_updateFinset_bot_decide _ hx]
   rw [← hH]
   rw [RandomCluster.integral_spin_tilted_bonds E[Δ] (fun _ ↦ β) ⟨x, hx⟩, wiredConnectionProb,
     wiredMean, ← wiredVertex_of_mem hx, sum_filter]
