@@ -844,3 +844,22 @@ Searched with Octo (`repo:anhhuyalex/LML`, Mathlib), LeanExplore (Tau Ceti, Math
 - Kept: `K₁, K₂ > 0`. The width limit uses the finite-width determinant, proved with `tanh K₂ ≠ 0`; the
   cases `K₁ = 0` or `K₂ = 0` are one-dimensional.
 - [ ] `IsingRowTransfer.lean` has about 950 lines; split the traceless-part lemmas when next extended.
+
+## Vanishing magnetization at `β_c` in `d = 3` (started 29 December)
+
+Source: Aizenman, Duminil-Copin and Sidoravicius, *Random currents and continuity of Ising model's spontaneous
+magnetization*, Comm. Math. Phys. 334 (2015). The 3D repository proves it in 205 files and 36,000 lines; LML formalizes it
+in its own generality, in steps.
+
+- [x] Cauchy–Schwarz inequality of the Gaussian kernel, any two measure spaces (`GaussianDomination.lean`).
+- [x] Gaussian domination on any finite set of bonds with enough reflections (`SimpleGraph.BondReflection`), for any
+  finite single-site measure and any vector-valued spin.
+- [x] The reflections of the torus `(ℤ/2nℤ)^ι` (`TorusGaussianDomination.lean`).
+- [ ] The infrared bound: second derivative of `t ↦ Z(t h)` at `0`, then Fourier analysis on the torus.
+- [ ] Below `β_c`, identify the torus correlations with the free ones; continuity from below then gives decay of the
+  free two-point function at `β_c` for `d ≥ 3`.
+- [ ] Random currents: if the free two-point function decays, the infinite-volume sourceless double current has at most
+  one infinite cluster and the free and plus states agree (the hard half; LML has the switching lemma).
+- Kept: the bonds carry the Gaussian weight `exp (-‖φ x - φ y‖² / 2)`; the inverse temperature is absorbed into `φ`.
+  Long-range couplings (for which reflection positivity also holds) are not treated.
+

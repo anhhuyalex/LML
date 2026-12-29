@@ -2160,6 +2160,40 @@ $\sigma \in \{-1, 1\}^\iota$.
   to $\beta_c$.
 \end{proof}
 
+\begin{lemma}[Cauchy--Schwarz inequality for a Gaussian kernel]
+  \label{lem:gaussian_kernel_reflection}
+  \lean{MeasureTheory.sq_integral_integral_mul_exp_neg_norm_sq_le}
+  \leanok
+  For integrable weights $F$, $G$ on two measure spaces, measurable maps $f$, $g$ into a finite
+  dimensional inner product space and a vector $h$,
+  \[ \Bigl(\iint F(x) G(y) e^{-\|f(x) - g(y) - h\|^2/2}\Bigr)^2 \le
+    \iint F(x) F(x') e^{-\|f(x) - f(x')\|^2/2} \iint G(y) G(y') e^{-\|g(y) - g(y')\|^2/2}. \]
+\end{lemma}
+\begin{proof}\leanok
+  Write the kernel as the Gaussian average of a complex exponential and apply the Cauchy--Schwarz
+  inequality to the two Fourier transforms.
+\end{proof}
+
+\begin{theorem}[Gaussian domination]
+  \label{thm:gaussian_domination}
+  \lean{SimpleGraph.BondReflection,
+    SimpleGraph.integral_exp_neg_sum_norm_sq_le_of_bondReflection,
+    TauCeti.integral_exp_neg_sum_norm_sq_torus_le}
+  \leanok
+  Consider spins with a finite single-site measure on a finite set of bonds, each of which is cut
+  by some reflection. Shifting the bonds does not increase the partition function
+  $\int e^{-\sum_b \|\phi(\sigma_x) - \phi(\sigma_y) - h_b\|^2/2}$. This applies to the torus
+  $(\mathbb{Z}/2n\mathbb{Z})^d$. (J.~Fr\"ohlich, B.~Simon and T.~Spencer 1976; Friedli and
+  Velenik, Chapter~10.)
+\end{theorem}
+\begin{proof}\leanok
+  \uses{lem:gaussian_kernel_reflection}
+  A reflection bounds the square of the partition function by the product of those of the two
+  doubled shifts. Among the shifts built from the values of $h$ take one with the largest
+  partition function and, among these, with the most vanishing bonds. A nonzero cut bond would
+  give a doubled shift with more vanishing bonds, so all shifts of this configuration vanish.
+\end{proof}
+
 \begin{theorem}[Decay of the two-point function gives uniqueness]
   \label{thm:ising_decay_uniqueness}
   \lean{TauCeti.existsUnique_isIsingGibbs_of_forall_integral_spin_mul_spin_le}

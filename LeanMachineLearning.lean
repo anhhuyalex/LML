@@ -1642,6 +1642,7 @@ public import LeanMachineLearning.ForMathlib.Probability.LaplacePrinciple
 public import LeanMachineLearning.ForMathlib.Probability.LargeDeviationsRandomMeasure
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.BoxContours
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.CayleyCluster
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.GaussianDomination
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingBoxFreePlus
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingChain
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingClusterSeries
@@ -1690,6 +1691,7 @@ public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.LeeY
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.NearestNeighbour
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Peierls
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.PressureLimit
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.TorusGaussianDomination
 public import LeanMachineLearning.ForMathlib.Probability.LogCoshStrongLaw
 public import LeanMachineLearning.ForMathlib.Probability.LogSobolevMoments
 public import LeanMachineLearning.ForMathlib.Probability.LogSobolevTransport
