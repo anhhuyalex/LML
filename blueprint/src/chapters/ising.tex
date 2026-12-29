@@ -1747,6 +1747,83 @@ $\sigma \in \{-1, 1\}^\iota$.
   $\beta_c(d) \le \beta$.
 \end{proof}
 
+\begin{theorem}[Decay of the two-point function gives uniqueness]
+  \label{thm:ising_decay_uniqueness}
+  \lean{TauCeti.existsUnique_isIsingGibbs_of_forall_integral_spin_mul_spin_le}
+  \leanok
+  \uses{thm:ising_flux_criterion}
+  Let $\beta \ge 0$ and $q < 1$, and suppose $\langle\sigma_0\sigma_z\rangle_{\Lambda,\beta} \le C q^{|z_i|}$ in
+  every finite volume $\Lambda \subset \mathbb{Z}^d$ with free boundary, for every coordinate $i$. Then the Gibbs
+  measure without field is unique, so $\beta \le \beta_c(d)$. This converse of sharpness is elementary; the
+  flux is that of H.~Duminil-Copin and V.~Tassion.
+\end{theorem}
+\begin{proof}\leanok
+  For the box of side $2n+1$ only boundary sites contribute to the flux, and there are at most $(3n)^d$
+  of them, so the flux is at most a constant times $n^d q^n$.
+\end{proof}
+
+\begin{theorem}[Cuts are dual cycles; Whitney]
+  \label{thm:cut_cycle_duality}
+  \lean{exists_add_eq_iff_forall_sum_mul_add_eq_zero}
+  \leanok
+  Let two connected incidences on the same finite set $E$ of bonds, with vertex sets $V$ and $W$, have orthogonal
+  coboundaries over $\mathbb{F}_2$, and let $|V| + |W| = |E| + 2$. Then a set of bonds is a cut of the first
+  exactly when it meets every cut of the second evenly, that is, when it is a cycle of the second. This is the
+  duality of a connected planar graph and its dual (H.~Whitney, Trans. Amer. Math. Soc. 34 (1932)), stated
+  without an embedding.
+\end{theorem}
+\begin{proof}\leanok
+  The cuts of the first are contained in the orthogonal complement of the cuts of the second, and both spaces
+  have dimension $|V| - 1 = |E| - (|W| - 1)$.
+\end{proof}
+
+\begin{theorem}[Kramers--Wannier duality and disorder variables]
+  \label{thm:kramers_wannier_disorder}
+  \lean{two_mul_sum_prod_add_eq_of_dual, Ising.sum_exp_disorder_mul_sum_exp_eq}
+  \leanok
+  \uses{thm:cut_cycle_duality}
+  Under the hypotheses of Theorem~\ref{thm:cut_cycle_duality}, a partition function on the first incidence with
+  bond weights $f_e$ is a multiple of the partition function on the second with the Fourier transformed
+  weights. In the Ising case let $\tanh K'_e = e^{-2 K_e}$ and let $P$ be a set of bonds. Then
+  \[ \frac{Z_p(K \text{ reversed on } P)}{Z_p(K)} = \Bigl\langle \prod_{e \in P} \sigma_{a_e} \sigma_{b_e}
+    \Bigr\rangle_{d, K'}, \]
+  where $a_e, b_e$ are the ends of $e$ in the second incidence. The duality is that of Kramers and Wannier
+  (1941); the disorder variables are those of Kadanoff and Ceva (1971).
+\end{theorem}
+\begin{proof}\leanok
+  Expand each bond weight in characters of $\mathbb{F}_2$ and sum the spins of the second incidence: only the
+  cycles survive, and they are the cuts of the first.
+\end{proof}
+
+\begin{theorem}[A seam of the cylinder is dual to the pole correlation]
+  \label{thm:cylinder_seam_duality}
+  \lean{Ising.sum_exp_seam_cylinder_mul_sum_exp_eq}
+  \leanok
+  \uses{thm:kramers_wannier_disorder}
+  Consider the cylinder with $m + 1$ periodic rows of $n$ sites and free ends, and its dual, with one site in
+  each square and a pole at each end. If $\tanh K'_e = e^{-2 K_e}$, then
+  \[ \frac{Z(K \text{ reversed on the horizontal bonds of one column})}{Z(K)} =
+    \langle \sigma_N \sigma_S \rangle_{\mathrm{dual}, K'}. \]
+  This is the duality of Kramers and Wannier with the disorder variables of Kadanoff and Ceva.
+\end{theorem}
+\begin{proof}\leanok
+  The coboundaries are orthogonal, both incidences are connected, and Euler's formula holds, so
+  Theorem~\ref{thm:kramers_wannier_disorder} applies. The product of the dual bond spins along the seam
+  telescopes to $\sigma_N \sigma_S$.
+\end{proof}
+
+\begin{lemma}[A bond is at least as correlated as if it were alone]
+  \label{lem:tanh_le_character}
+  \lean{MeasureTheory.tanh_le_integral_tilted_character}
+  \leanok
+  In a Gibbs measure for finitely many characters $\chi_c$ of a group with nonnegative couplings,
+  $\tanh K_c \le \langle \chi_c \rangle$ for every nontrivial $\chi_c$. This is Griffiths' comparison
+  applied to the model with the single coupling $K_c$.
+\end{lemma}
+\begin{proof}\leanok
+  Ginibre's comparison inequality, with all couplings but $K_c$ set to zero.
+\end{proof}
+
 \begin{theorem}[Continuity of $\det(1+A)$ in the entrywise $\ell^1$ norm]
   \label{thm:det_one_add_lipschitz}
   \lean{Finset.norm_prod_sub_prod_le, Matrix.norm_det_sub_det_le, Matrix.norm_det_one_add_sub_le,

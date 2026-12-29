@@ -264,7 +264,9 @@ public import LeanMachineLearning.ForMathlib.Analysis.RpowTsum
 public import LeanMachineLearning.ForMathlib.Analysis.Semigroups.BakryEmery
 public import LeanMachineLearning.ForMathlib.Analysis.Semigroups.CovarianceIdentity
 public import LeanMachineLearning.ForMathlib.Analysis.Semigroups.DissipativeDecay
+public import LeanMachineLearning.ForMathlib.Analysis.Semigroups.FixedSubspace
 public import LeanMachineLearning.ForMathlib.Analysis.Semigroups.InvariantMap
+public import LeanMachineLearning.ForMathlib.Analysis.Semigroups.SymmetricSmoothing
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ArcsinIteratedDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ArctanBounds
@@ -371,6 +373,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.WeightedHolder
 public import LeanMachineLearning.ForMathlib.Basic.Unique
 public import LeanMachineLearning.ForMathlib.Combinatorics.ClauseTupleComparison
 public import LeanMachineLearning.ForMathlib.Combinatorics.ClusterDecomposition
+public import LeanMachineLearning.ForMathlib.Combinatorics.CutCycleDuality
 public import LeanMachineLearning.ForMathlib.Combinatorics.DescFactorial
 public import LeanMachineLearning.ForMathlib.Combinatorics.DownCompression
 public import LeanMachineLearning.ForMathlib.Combinatorics.EltonTheorem
@@ -1625,6 +1628,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Kernel.FellerStationary
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.HypercontractiveExtension
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.IonescuTulcea.PartialTrajStep
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.IonescuTulcea.Traj
+public import LeanMachineLearning.ForMathlib.Probability.Kernel.LpOperator
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableIntegral
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableLogIntegralExp
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.PosteriorDensity
@@ -1644,6 +1648,7 @@ public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Isin
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCurrent
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCurrentCluster
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCylinder
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCylinderDuality
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCylinderLimit
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingDecay
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingDifferentialInequality
@@ -1665,6 +1670,7 @@ public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Isin
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSpontaneousMagnetization
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniqueness
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniquenessField
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.KramersWannier
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.LeeYang
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.NearestNeighbour
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Peierls
@@ -1675,10 +1681,12 @@ public import LeanMachineLearning.ForMathlib.Probability.LogSobolevTransport
 public import LeanMachineLearning.ForMathlib.Probability.MarkovChain.BakryEmery
 public import LeanMachineLearning.ForMathlib.Probability.MarkovChain.EntropyDecay
 public import LeanMachineLearning.ForMathlib.Probability.MarkovChain.Hypercontractivity
+public import LeanMachineLearning.ForMathlib.Probability.MarkovChain.KernelSemigroup
 public import LeanMachineLearning.ForMathlib.Probability.MarkovChain.L1L2Inequality
 public import LeanMachineLearning.ForMathlib.Probability.MarkovChain.LogSobolevDegeneration
 public import LeanMachineLearning.ForMathlib.Probability.MarkovChain.LogSobolevMoments
 public import LeanMachineLearning.ForMathlib.Probability.MarkovChain.RelativeEntropyDecay
+public import LeanMachineLearning.ForMathlib.Probability.MarkovChain.SemigroupVariance
 public import LeanMachineLearning.ForMathlib.Probability.Martingale.ConvexFunction
 public import LeanMachineLearning.ForMathlib.Probability.Martingale.Generator
 public import LeanMachineLearning.ForMathlib.Probability.Martingale.SubGaussianMaximal

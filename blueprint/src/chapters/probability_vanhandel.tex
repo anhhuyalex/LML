@@ -4692,40 +4692,200 @@ On a Hilbert space an operator $B$ is dissipative if and only if $\langle Bx,x\r
 this to $B=A+\alpha$ in Theorem~\ref{thm:vanhandel:decay-dissipative}.
 \end{proof}
 
-\begin{remark}
-The notes take a reversible ergodic Markov semigroup with stationary measure $\mu$. Their statement is the case
-where $X$ is the space of functions in $L^2(\mu)$ with mean zero and $\alpha=1/c$: then $\|x\|^2$ is the
-variance and $-\langle Ax,x\rangle$ is the Dirichlet form $\mathcal E(x,x)$. The construction of this
-restricted semigroup from a Markov semigroup is not formalized here.
-\end{remark}
-
-\begin{theorem}[Integral representation of the variance]\label{thm:vanhandel:energy-identity}
-  \lean{TauCeti.Semigroups.StronglyContinuousSemigroup.integral_neg_two_mul_inner_generator_eq,
-    TauCeti.Semigroups.StronglyContinuousSemigroup.integrableOn_neg_two_mul_inner_generator}
+\begin{theorem}[Fixed vectors of a contraction semigroup]\label{thm:vanhandel:fixed-subspace}
+  \lean{ContinuousLinearMap.inner_apply_eq_inner_of_apply_eq_self,
+    TauCeti.Semigroups.StronglyContinuousSemigroup.apply_mem_orthogonal,
+    TauCeti.Semigroups.StronglyContinuousSemigroup.starProjection_orthogonal_apply,
+    TauCeti.Semigroups.StronglyContinuousSemigroup.norm_starProjection_orthogonal_le_exp_iff}
   \leanok
-\litsource{van Handel, Corollary~2.30}
-Let $X$ be a real Hilbert space, $A$ dissipative, $x\in D(A)$ and suppose $\|S_tx\|^2\to L$ as
-$t\to\infty$. Then $t\mapsto-2\langle S_tAx,S_tx\rangle$ is integrable on $(0,\infty)$ and
+  \uses{thm:vanhandel:poincare-decay}
+\litsource{van Handel, Theorem~2.18, $1\Leftrightarrow2$, for a contraction semigroup on any real Hilbert space}
+Let $S_t$ be a strongly continuous contraction semigroup on a real Hilbert space $X$ with generator $A$. Let $K\subseteq X$ be a closed subspace with $S_tx=x$ for all
+$x\in K$ and $t\ge0$, let $P$ be the orthogonal projection onto $K^\perp$, and $\alpha\in\mathbb R$. Then $S_t$ maps $K^\perp$ into itself, $PS_t=S_tP$, and
 \[
-\int_0^\infty-2\langle S_tAx,S_tx\rangle\,dt=\|x\|^2-L.
+\|PS_tx\|\le e^{-\alpha t}\|Px\|\ \text{ for all }x\in X,\ t\ge0
+\quad\Longleftrightarrow\quad
+\alpha\|Px\|^2\le-\langle Ax,x\rangle\ \text{ for all }x\in D(A).
 \]
 \end{theorem}
 \begin{proof}
   \leanok
-The derivative of $t\mapsto\|S_tx\|^2$ is $2\langle AS_tx,S_tx\rangle=2\langle S_tAx,S_tx\rangle$, which is
+Let $T$ be a contraction with $Tk=k$. Then $\|T^*k-k\|^2=\|T^*k\|^2-2\langle k,Tk\rangle+\|k\|^2\le0$, so $T^*k=k$ and $\langle k,Tx\rangle=\langle k,x\rangle$ for all $x$. So
+$S_t$ preserves $K^\perp$, and it commutes with $P$ because it is the identity on $K$. For $x\in D(A)$ the vector $Px$ is in $D(A)$ with $APx=Ax\in K^\perp$, so
+$\langle Ax,x\rangle=\langle APx,Px\rangle$. Apply Theorem~\ref{thm:vanhandel:poincare-decay} to the restriction of $S_t$ to $K^\perp$.
+\end{proof}
+
+\begin{theorem}[Poincar\'e inequality for Markov semigroups]\label{thm:vanhandel:markov-poincare}
+  \lean{TauCeti.Semigroups.StronglyContinuousSemigroup.variance_apply_le_exp_iff,
+    TauCeti.Semigroups.StronglyContinuousSemigroup.integral_apply_eq_integral}
+  \leanok
+  \uses{thm:vanhandel:fixed-subspace}
+\litsource{van Handel, Theorem~2.18, $1\Leftrightarrow2$, with $\alpha=1/c$; no reversibility is needed (Remark~2.19)}
+Let $\mu$ be a probability measure and $P_t$ a strongly continuous contraction semigroup on $L^2(\mu)$ with $P_t1=1$. Let $A$ be its generator and
+$\mathcal E(f,f)=-\langle Af,f\rangle$. Then $\mu(P_tf)=\mu f$, and for $\alpha\in\mathbb R$
+\[
+\mathrm{Var}_\mu[P_tf]\le e^{-2\alpha t}\,\mathrm{Var}_\mu[f]\ \text{ for all }f\in L^2(\mu),\ t\ge0
+\quad\Longleftrightarrow\quad
+\alpha\,\mathrm{Var}_\mu[f]\le\mathcal E(f,f)\ \text{ for all }f\in D(A).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Take for $K$ the constant functions in Theorem~\ref{thm:vanhandel:fixed-subspace}. Then $K^\perp$ is the space of functions with mean zero, $Pf=f-\mu f$, and
+$\|Pf\|^2=\mathrm{Var}_\mu[f]$.
+\end{proof}
+
+\begin{definition}[The operator of a Markov kernel on $L^p$]\label{def:vanhandel:kernel-lp-operator}
+  \lean{ProbabilityTheory.Kernel.lpOperator, ProbabilityTheory.Kernel.coeFn_lpOperator,
+    ProbabilityTheory.Kernel.lpOperator_toLp, ProbabilityTheory.Kernel.memLp_integral_of_comp_eq,
+    ProbabilityTheory.Kernel.ae_integrable_of_comp_eq, ProbabilityTheory.Kernel.ae_integral_congr_of_comp_eq}
+  \leanok
+\litsource{van Handel, Lemma~2.7 and Remark~2.8, for functions with values in a normed space and a measure that need not be invariant}
+Let $\kappa$ be a Markov kernel from $\mathcal X$ to $\mathcal Y$, $\mu$ a finite measure on $\mathcal X$, $\mu\kappa=\int\mu(dx)\,\kappa(x,\cdot)$ and $1\le p\le\infty$. The operator
+$P_\kappa:L^p(\mu\kappa)\to L^p(\mu)$ is $P_\kappa f(x)=\int f(y)\,\kappa(x,dy)$. It is well defined: if $f=g$ $\mu\kappa$-almost everywhere, then $P_\kappa f=P_\kappa g$
+$\mu$-almost everywhere. If $\mu$ is invariant, $\mu\kappa=\mu$, then $P_\kappa$ is an operator on $L^p(\mu)$.
+\end{definition}
+
+\begin{lemma}[Properties of the operator of a Markov kernel]\label{lem:vanhandel:kernel-lp-operator}
+  \lean{ProbabilityTheory.Kernel.norm_lpOperator_le_one, ProbabilityTheory.Kernel.eLpNorm_integral_le_of_comp_eq, ProbabilityTheory.Kernel.lpOperator_const,
+    ProbabilityTheory.Kernel.lpOperator_comp, ProbabilityTheory.Kernel.IsReversible.inner_lpOperator_left}
+  \leanok
+  \uses{def:vanhandel:kernel-lp-operator}
+\litsource{van Handel, Lemma~2.7; (4) is the equivalence of the two forms of reversibility}
+\begin{enumerate}
+\item $\|P_\kappa f\|_{L^p(\mu)}\le\|f\|_{L^p(\mu\kappa)}$.
+\item $P_\kappa c=c$ for every constant $c$.
+\item If $\eta$ is a Markov kernel from $\mathcal Y$ to $\mathcal Z$, then the kernel $\int\kappa(x,dy)\,\eta(y,\cdot)$ has the operator $P_\kappa P_\eta$ on $L^p(\mu\kappa\eta)$.
+\item If $\kappa$ is reversible for $\mu$, then $\langle P_\kappa f,g\rangle=\langle f,P_\kappa g\rangle$ for $f,g\in L^2(\mu)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) is Jensen's inequality. (2) and (3) follow from the definition, with Fubini's theorem for kernels in (3). (4) Both sides are integrals of a product for the law
+$\mu(dx)\,\kappa(x,dy)$, which is symmetric under exchange of $x$ and $y$.
+\end{proof}
+
+\begin{theorem}[Semigroup of a Markov process]\label{thm:vanhandel:kernel-semigroup}
+  \lean{ProbabilityTheory.Kernel.lpSemigroup, ProbabilityTheory.Kernel.lpSemigroup_apply, ProbabilityTheory.Kernel.coeFn_lpSemigroup,
+    ProbabilityTheory.Kernel.norm_lpSemigroup_le_one, ProbabilityTheory.Kernel.isFormalAdjoint_generator_lpSemigroup}
+  \leanok
+  \uses{lem:vanhandel:kernel-lp-operator}
+\litsource{van Handel, Lemma~2.7 and the paragraph after it; strong continuity is implicit in the notes}
+Let $\kappa_t$, $t\ge0$, be Markov kernels on a normal topological space with $\kappa_{s+t}=\int\kappa_s(\cdot,dy)\,\kappa_t(y,\cdot)$, and let $\mu$ be a finite weakly
+regular measure that is invariant under all of them. Suppose that for every bounded continuous $g$ one has $\int g\,d\kappa_t(x,\cdot)\to g(x)$ as $t\to0$, for almost every $x$.
+Then for $1\le p<\infty$ the operators $P_t=P_{\kappa_t}$ are a strongly continuous contraction semigroup on $L^p(\mu)$. If the kernels are reversible, then the generator on
+$L^2(\mu)$ is symmetric.
+\end{theorem}
+\begin{proof}
+  \leanok
+For bounded continuous $g$, dominated convergence gives $P_tg\to g$ in $L^p(\mu)$. These functions are dense and $\|P_t\|\le1$, so $P_tf\to f$ for every $f$. Since the limit is taken at
+$t=0$ too, $P_0=1$. The semigroup law is Lemma~\ref{lem:vanhandel:kernel-lp-operator}(3).
+\end{proof}
+
+\begin{corollary}[Poincar\'e inequality for Markov processes]\label{thm:vanhandel:process-poincare}
+  \lean{ProbabilityTheory.Kernel.variance_integral_le_exp_iff}
+  \leanok
+  \uses{thm:vanhandel:kernel-semigroup, thm:vanhandel:markov-poincare}
+\litsource{van Handel, Theorem~2.18, $1\Leftrightarrow2$, with $\alpha=1/c$}
+In the setting of Theorem~\ref{thm:vanhandel:kernel-semigroup}, let $\mu$ be a probability measure and $A$ the generator on $L^2(\mu)$. Then
+$\mathrm{Var}_\mu[P_tf]\le e^{-2\alpha t}\,\mathrm{Var}_\mu[f]$ for all $t\ge0$ and all square integrable $f$ if and only if $\alpha\,\mathrm{Var}_\mu[f]\le-\langle Af,f\rangle$ for all
+$f\in D(A)$.
+\end{corollary}
+\begin{proof}
+  \leanok
+Apply Theorem~\ref{thm:vanhandel:markov-poincare} to $P_t$.
+\end{proof}
+
+\begin{remark}
+Positivity of $P_t$ is not used in Theorem~\ref{thm:vanhandel:markov-poincare}, and the invariance of $\mu$ is a conclusion there: it follows from $\|P_t\|\le1$ and $P_t1=1$.
+\end{remark}
+
+\begin{theorem}[Integral representation of the variance]\label{thm:vanhandel:energy-identity}
+  \lean{TauCeti.Semigroups.StronglyContinuousSemigroup.integral_neg_two_mul_inner_of_mem_graph,
+    TauCeti.Semigroups.StronglyContinuousSemigroup.hasDerivAt_realOperator_of_mem_graph,
+    TauCeti.Semigroups.StronglyContinuousSemigroup.inner_nonpos_of_mem_graph,
+    TauCeti.Semigroups.StronglyContinuousSemigroup.realOperator_mem_graph,
+    TauCeti.Semigroups.StronglyContinuousSemigroup.integral_neg_two_mul_inner_generator_eq,
+    TauCeti.Semigroups.StronglyContinuousSemigroup.integrableOn_neg_two_mul_inner_generator}
+  \leanok
+\litsource{van Handel, Corollary~2.30}
+Let $X$ be a real Hilbert space, $A$ dissipative, and $x\in X$ with $S_tx\in D(A)$ for every $t>0$. Suppose $\|S_tx\|^2\to L$ as
+$t\to\infty$. Then $t\mapsto-2\langle AS_tx,S_tx\rangle$ is integrable on $(0,\infty)$ and
+\[
+\int_0^\infty-2\langle AS_tx,S_tx\rangle\,dt=\|x\|^2-L.
+\]
+In particular this holds for $x\in D(A)$, where $AS_tx=S_tAx$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For $t>0$ the derivative of $t\mapsto\|S_tx\|^2$ is $2\langle AS_tx,S_tx\rangle$, since $S_sx=S_{s-t/2}(S_{t/2}x)$ with $S_{t/2}x\in D(A)$. It is
 not positive because $A$ is dissipative. Apply the fundamental theorem of calculus on $(0,\infty)$; the sign of
 the derivative gives integrability.
 \end{proof}
 
+\begin{theorem}[Smoothing by symmetric semigroups]\label{thm:vanhandel:symmetric-smoothing}
+  \lean{TauCeti.Semigroups.StronglyContinuousSemigroup.realOperator_mem_generator_domain,
+    TauCeti.Semigroups.StronglyContinuousSemigroup.exists_forall_realOperator_mem_graph,
+    TauCeti.Semigroups.StronglyContinuousSemigroup.two_mul_sq_mul_norm_sq_realOperator_generator_le,
+    TauCeti.Semigroups.StronglyContinuousSemigroup.inner_realOperator_left}
+  \leanok
+\litsource{A standard fact, not stated in van Handel's notes; it is used implicitly in Corollary~2.30, where $\mathcal E(P_tf,P_tf)$ appears for every $f$}
+Let $X$ be a real Hilbert space and $S_t$ a strongly continuous contraction semigroup with symmetric generator $A$. Then $S_tx\in D(A)$ for every $x\in X$ and
+$t>0$, and $2t^2\|S_tAx\|^2\le\|x\|^2$ for $x\in D(A)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $x\in D(A)$, $T>0$ and $e(t)=\langle S_tAx,S_tx\rangle\le0$. Every $S_t$ is self-adjoint, so $e(t)=\langle Ax,S_{2t}x\rangle$ and
+$e'(t)=2\|S_tAx\|^2$. The function
+\[
+\Phi(t)=\|S_tx\|^2-2t\,e(t)+2t^2\|S_TAx\|^2
+\]
+has the derivative $\Phi'(t)=4t\bigl(\|S_TAx\|^2-\|S_tAx\|^2\bigr)$, which is not positive on $[0,T]$ because the norm decreases along orbits. So
+$2T^2\|S_TAx\|^2\le\Phi(T)\le\Phi(0)=\|x\|^2$. For $x\in X$ choose $x_n\in D(A)$ with $x_n\to x$. By the bound $AS_Tx_n=S_TAx_n$ is a Cauchy sequence, and
+$S_Tx_n\to S_Tx$. Since $A$ is closed, $S_Tx\in D(A)$.
+\end{proof}
+
+\begin{theorem}[Integral representation of the variance for every function]\label{thm:vanhandel:energy-identity-every}
+  \lean{TauCeti.Semigroups.StronglyContinuousSemigroup.exists_integral_neg_two_mul_inner_eq}
+  \leanok
+  \uses{thm:vanhandel:energy-identity, thm:vanhandel:symmetric-smoothing}
+\litsource{van Handel, Corollary~2.30}
+Let $S_t$ be a strongly continuous contraction semigroup on a real Hilbert space $X$ with symmetric generator $A$, let $x\in X$ and suppose $\|S_tx\|^2\to L$. Then
+$t\mapsto-2\langle AS_tx,S_tx\rangle$ is integrable on $(0,\infty)$ with integral $\|x\|^2-L$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By Theorem~\ref{thm:vanhandel:symmetric-smoothing} the orbit lies in $D(A)$ for $t>0$. Apply Theorem~\ref{thm:vanhandel:energy-identity}.
+\end{proof}
+
+\begin{corollary}[Variance as an integral of the Dirichlet form]\label{thm:vanhandel:variance-dirichlet}
+  \lean{TauCeti.Semigroups.StronglyContinuousSemigroup.exists_integral_neg_two_mul_inner_eq_variance,
+    ProbabilityTheory.Kernel.exists_integral_neg_two_mul_inner_eq_variance}
+  \leanok
+  \uses{thm:vanhandel:energy-identity-every, thm:vanhandel:kernel-semigroup}
+\litsource{van Handel, Corollary~2.30}
+Let $\mu$ be a probability measure and $P_t$ a strongly continuous contraction semigroup on $L^2(\mu)$ with symmetric generator $A$. Let $f\in L^2(\mu)$ with
+$P_tf\to\mu f$ in $L^2(\mu)$. Then, with $\mathcal E(g,g)=-\langle Ag,g\rangle$,
+\[
+\mathrm{Var}_\mu[f]=2\int_0^\infty\mathcal E(P_tf,P_tf)\,dt.
+\]
+This applies to the semigroup of Theorem~\ref{thm:vanhandel:kernel-semigroup} if the kernels are reversible.
+\end{corollary}
+\begin{proof}
+  \leanok
+Here $L=(\mu f)^2$ in Theorem~\ref{thm:vanhandel:energy-identity-every}, and $\|f\|^2-(\mu f)^2=\mathrm{Var}_\mu[f]$.
+\end{proof}
+
 \begin{remark}
 For an ergodic Markov semigroup and $x=f-\mu f$ one has $L=0$, and the identity reads
-$\mathrm{Var}_\mu[f]=2\int_0^\infty\mathcal E(P_tf,P_tf)\,dt$. The notes state it for every $f$; here $x$ is in
-the domain of the generator. The extension to all $x$, where the integrand is defined only for $t>0$, is not
-formalized.
+$\mathrm{Var}_\mu[f]=2\int_0^\infty\mathcal E(P_tf,P_tf)\,dt$. The notes state it for every $f$. For a reversible
+semigroup this is Corollary~\ref{thm:vanhandel:variance-dirichlet}. Without reversibility $P_tf$ need not be in the domain of the generator, and then the integrand is
+not defined; Theorem~\ref{thm:vanhandel:energy-identity} therefore has this as a hypothesis.
 \end{remark}
 
 \begin{theorem}[Covariance identities]\label{thm:vanhandel:covariance-identities}
   \lean{TauCeti.Semigroups.StronglyContinuousSemigroup.two_mul_integral_neg_inner_generator_eq,
+    TauCeti.Semigroups.StronglyContinuousSemigroup.two_mul_integral_neg_inner_of_mem_graph,
     TauCeti.Semigroups.StronglyContinuousSemigroup.integral_neg_inner_generator_eq,
     TauCeti.Semigroups.StronglyContinuousSemigroup.integral_inner_generator_add_inner_generator,
     TauCeti.Semigroups.StronglyContinuousSemigroup.integrableOn_inner_generator_add_inner_generator,
@@ -4741,24 +4901,27 @@ Suppose that $\langle S_tx,S_ty\rangle\to L$ as $t\to\infty$. All integrands bel
 \item If $A$ is symmetric, then $\displaystyle2\int_0^\infty-\langle S_tAx,S_ty\rangle\,dt=\langle x,y\rangle-L$.
 \item If $A$ is symmetric, then $\displaystyle\int_0^\infty-\langle Ax,S_ty\rangle\,dt=\langle x,y\rangle-L$.
 \end{enumerate}
+If $A$ is symmetric, then (2) holds for all $x,y\in X$, with $AS_tx$ in place of $S_tAx$.
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:vanhandel:energy-identity, thm:vanhandel:decay-dissipative}
+  \uses{thm:vanhandel:energy-identity, thm:vanhandel:symmetric-smoothing, thm:vanhandel:decay-dissipative}
 (1) The derivative of $\langle S_tx,S_ty\rangle$ is $\langle S_tAx,S_ty\rangle+\langle S_tx,S_tAy\rangle$. By polarization it is
 $\frac12(q_{x+y}-q_x-q_y)$ with $q_z(t)=2\langle S_tAz,S_tz\rangle$. The norms $\|S_tz\|$ decrease, so they converge, and $q_z$ is
 integrable by Theorem~\ref{thm:vanhandel:energy-identity}. Apply the fundamental theorem of calculus on $(0,\infty)$.
 
 (2) and (3) If $A$ is symmetric, then every $S_t$ is self-adjoint, and
 $\langle S_tAx,S_ty\rangle=\langle Ax,S_{2t}y\rangle=\langle x,S_{2t}Ay\rangle=\langle S_tx,S_tAy\rangle$. This turns (1) into (2), and the
-substitution $t\mapsto t/2$ turns (2) into (3).
+substitution $t\mapsto t/2$ turns (2) into (3). For general $x$ and $y$ the orbits of $x$, $y$ and $x+y$ lie in $D(A)$ for $t>0$ by
+Theorem~\ref{thm:vanhandel:symmetric-smoothing}. Polarize the identity of Theorem~\ref{thm:vanhandel:energy-identity}, and use
+$\langle AS_ty,S_tx\rangle=\langle AS_tx,S_ty\rangle$.
 \end{proof}
 
 \begin{remark}
 For a reversible ergodic Markov semigroup with stationary measure $\mu$ take $X=L^2(\mu)$, $x=f$ and $y=g$. Then
 $L=\mu f\,\mu g$ by ergodicity, $-\langle Af,g\rangle=\mathcal E(f,g)$, and (2) and (3) are the formulas
-$\mathrm{Cov}_\mu(f,g)=2\int_0^\infty\mathcal E(P_tf,P_tg)\,dt=\int_0^\infty\mathcal E(f,P_tg)\,dt$ of Problem~2.11~(a) and (b), for $f$
-and $g$ in the domain of the generator. Part (c) of the problem is Theorem~\ref{thm:vanhandel:pitt}.
+$\mathrm{Cov}_\mu(f,g)=2\int_0^\infty\mathcal E(P_tf,P_tg)\,dt=\int_0^\infty\mathcal E(f,P_tg)\,dt$ of Problem~2.11~(a) and (b): the
+first for all $f$ and $g$, the second for $f$ and $g$ in the domain of the generator. Part (c) of the problem is Theorem~\ref{thm:vanhandel:pitt}.
 \end{remark}
 
 \section{Generators, exponential laws and weak dependence (van Handel, Problems~2.6 and 2.8--2.10)}\label{sec:vanhandel:exponential-poincare}
@@ -6735,19 +6898,20 @@ the second.
 \begin{lemma}[Covering numbers of balls and proper covering numbers]\label{lem:vanhandel:covering-ball}
   \lean{TauCeti.coveringNumber_le_of_subset_closedBall,
     TauCeti.div_pow_finrank_le_externalCoveringNumber_closedBall,
-    Metric.externalCoveringNumber_le_coveringNumber, Metric.coveringNumber_two_mul_le_externalCoveringNumber}
+    Metric.externalCoveringNumber_le_coveringNumber, Metric.coveringNumber_two_mul_le_externalCoveringNumber,
+    Metric.externalCoveringNumber_le_one_of_subset_closedEBall}
   \leanok
 \litsource{van Handel, Lemma~5.13 and Problems~5.5(a) and~5.6}
 \begin{enumerate}
 \item Let $B$ be a closed ball of radius $r$ in a normed space of dimension $k$. Then
 $(r/\varepsilon)^k\le N^{\mathrm{ext}}(B,\varepsilon)$, and $N(A,\varepsilon)\le(1+2r/\varepsilon)^k$ for every $A\subseteq B$. For $r=1$ and
 $\varepsilon<1$ the last number is at most $(3/\varepsilon)^k$.
-\item $N^{\mathrm{ext}}(A,\varepsilon)\le N(A,\varepsilon)$ and $N(A,2\varepsilon)\le N^{\mathrm{ext}}(A,\varepsilon)$ in every metric space.
+\item $N^{\mathrm{ext}}(A,\varepsilon)\le N(A,\varepsilon)$ and $N(A,2\varepsilon)\le N^{\mathrm{ext}}(A,\varepsilon)$ in every metric space, and $N^{\mathrm{ext}}(A,\varepsilon)\le1$ if $A$ is a subset of one closed ball of radius $\varepsilon$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
   \leanok
-See Tau~Ceti for (1) and Mathlib for (2).
+See Tau~Ceti for (1) and Mathlib for the first two bounds in (2). The last one is clear.
 \end{proof}
 
 \begin{theorem}[Covering numbers of an interval]\label{thm:vanhandel:covering-interval}
