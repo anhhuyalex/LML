@@ -22,7 +22,7 @@ chaining arguments, with the entropy integral `∫ √(log N(ε)) dε`, and choo
 
 ## Main results
 
-* `Metric.externalCoveringNumber_le_one_of_subset_closedEBall`: one ball suffices for a subset of it.
+* `Metric.externalCoveringNumber_le_one_of_subset_closedEBall`: one ball covers a subset of it.
 * `Metric.tsum_sqrt_two_pow_mul_le_lintegral_sqrt_log`: if `N ε ≥ 2 ^ 2 ^ n` for `ε < σ n`, then
   `∑ n, √(2 ^ n) σ n ≤ 5 ∫ √(log N(ε)) dε`, for any function `N`. Local versions follow by replacing
   `N` by `1` beyond a radius.

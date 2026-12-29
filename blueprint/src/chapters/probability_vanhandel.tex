@@ -4736,31 +4736,32 @@ $\|Pf\|^2=\mathrm{Var}_\mu[f]$.
 \end{proof}
 
 \begin{definition}[The operator of a Markov kernel on $L^p$]\label{def:vanhandel:kernel-lp-operator}
-  \lean{ProbabilityTheory.Kernel.Invariant.lpOperator, ProbabilityTheory.Kernel.Invariant.coeFn_lpOperator,
-    ProbabilityTheory.Kernel.Invariant.lpOperator_toLp, ProbabilityTheory.Kernel.Invariant.memLp_integral,
-    ProbabilityTheory.Kernel.Invariant.ae_integrable, ProbabilityTheory.Kernel.Invariant.integral_congr_ae}
+  \lean{ProbabilityTheory.Kernel.lpOperator, ProbabilityTheory.Kernel.coeFn_lpOperator,
+    ProbabilityTheory.Kernel.lpOperator_toLp, ProbabilityTheory.Kernel.memLp_integral_of_comp_eq,
+    ProbabilityTheory.Kernel.ae_integrable_of_comp_eq, ProbabilityTheory.Kernel.ae_integral_congr_of_comp_eq}
   \leanok
-\litsource{van Handel, Lemma~2.7 and Remark~2.8, for functions with values in a normed space}
-Let $\kappa$ be a Markov kernel with finite invariant measure $\mu$, and $1\le p\le\infty$. The operator $P_\kappa$ on $L^p(\mu)$ is
-$P_\kappa f(x)=\int f(y)\,\kappa(x,dy)$. It is well defined: if $f=g$ $\mu$-almost everywhere, then $P_\kappa f=P_\kappa g$ $\mu$-almost everywhere.
+\litsource{van Handel, Lemma~2.7 and Remark~2.8, for functions with values in a normed space and a measure that need not be invariant}
+Let $\kappa$ be a Markov kernel from $\mathcal X$ to $\mathcal Y$, $\mu$ a finite measure on $\mathcal X$, $\mu\kappa=\int\mu(dx)\,\kappa(x,\cdot)$ and $1\le p\le\infty$. The operator
+$P_\kappa:L^p(\mu\kappa)\to L^p(\mu)$ is $P_\kappa f(x)=\int f(y)\,\kappa(x,dy)$. It is well defined: if $f=g$ $\mu\kappa$-almost everywhere, then $P_\kappa f=P_\kappa g$
+$\mu$-almost everywhere. If $\mu$ is invariant, $\mu\kappa=\mu$, then $P_\kappa$ is an operator on $L^p(\mu)$.
 \end{definition}
 
 \begin{lemma}[Properties of the operator of a Markov kernel]\label{lem:vanhandel:kernel-lp-operator}
-  \lean{ProbabilityTheory.Kernel.Invariant.norm_lpOperator_le_one, ProbabilityTheory.Kernel.Invariant.lpOperator_const,
-    ProbabilityTheory.Kernel.Invariant.lpOperator_comp, ProbabilityTheory.Kernel.IsReversible.inner_lpOperator_left}
+  \lean{ProbabilityTheory.Kernel.norm_lpOperator_le_one, ProbabilityTheory.Kernel.eLpNorm_integral_le_of_comp_eq, ProbabilityTheory.Kernel.lpOperator_const,
+    ProbabilityTheory.Kernel.lpOperator_comp, ProbabilityTheory.Kernel.IsReversible.inner_lpOperator_left}
   \leanok
   \uses{def:vanhandel:kernel-lp-operator}
 \litsource{van Handel, Lemma~2.7; (4) is the equivalence of the two forms of reversibility}
 \begin{enumerate}
-\item $\|P_\kappa f\|_{L^p(\mu)}\le\|f\|_{L^p(\mu)}$.
+\item $\|P_\kappa f\|_{L^p(\mu)}\le\|f\|_{L^p(\mu\kappa)}$.
 \item $P_\kappa c=c$ for every constant $c$.
-\item If $\eta$ is another Markov kernel with invariant measure $\mu$, then the kernel $\int\kappa(x,dy)\,\eta(y,\cdot)$ has the operator $P_\kappa P_\eta$.
+\item If $\eta$ is a Markov kernel from $\mathcal Y$ to $\mathcal Z$, then the kernel $\int\kappa(x,dy)\,\eta(y,\cdot)$ has the operator $P_\kappa P_\eta$ on $L^p(\mu\kappa\eta)$.
 \item If $\kappa$ is reversible for $\mu$, then $\langle P_\kappa f,g\rangle=\langle f,P_\kappa g\rangle$ for $f,g\in L^2(\mu)$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
   \leanok
-(1) is Jensen's inequality and invariance. (2) and (3) follow from the definition, with Fubini's theorem for kernels in (3). (4) Both sides are integrals of a product for the law
+(1) is Jensen's inequality. (2) and (3) follow from the definition, with Fubini's theorem for kernels in (3). (4) Both sides are integrals of a product for the law
 $\mu(dx)\,\kappa(x,dy)$, which is symmetric under exchange of $x$ and $y$.
 \end{proof}
 

@@ -13,7 +13,7 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Poincaré inequality on the biased cube (Cor. 2.4) | `multilinearExtension_sq_sub_sq_le` | `ForMathlib/Probability/Moments/BiasedCubePoincare.lean` |
 | Lemma 2.32 and Theorem 2.18 (4 ⇒ 2, 5 ⇒ 3), for time in any commutative monoid | `LinearMap.norm_sq_apply_add_le`, `LinearMap.norm_apply_le_norm_mul_exp` | `ForMathlib/Analysis/InnerProductSpace/SymmetricSemigroup.lean` |
 | Theorem 2.18, 1 ⇔ 2: decay with constant one iff `⟪Ax,x⟫ ≤ -α‖x‖²`; on Banach spaces iff `A + α` is dissipative | `…norm_apply_le_exp_iff_inner_generator_le`, `…norm_apply_le_exp_iff_isDissipative` | `ForMathlib/Analysis/Semigroups/DissipativeDecay.lean` |
-| The operators of Markov kernels on `L^p` of an invariant measure, and their strongly continuous semigroup (Lemma 2.7) | `ProbabilityTheory.Kernel.Invariant.lpOperator`, `ProbabilityTheory.Kernel.lpSemigroup` | `ForMathlib/Probability/Kernel/LpOperator.lean`, `ForMathlib/Probability/MarkovChain/KernelSemigroup.lean` |
+| The operator of a Markov kernel from `L^p(κ ∘ₘ μ)` to `L^p(μ)`, and for an invariant measure the strongly continuous semigroup of a family of kernels (Lemma 2.7) | `ProbabilityTheory.Kernel.lpOperator`, `ProbabilityTheory.Kernel.lpSemigroup` | `ForMathlib/Probability/Kernel/LpOperator.lean`, `ForMathlib/Probability/MarkovChain/KernelSemigroup.lean` |
 | Theorem 2.18, 1 ⇔ 2, and Corollary 2.30 for transition kernels | `ProbabilityTheory.Kernel.variance_integral_le_exp_iff`, `ProbabilityTheory.Kernel.exists_integral_neg_two_mul_inner_eq_variance` | `ForMathlib/Probability/MarkovChain/KernelSemigroup.lean` |
 | Theorem 2.18, 1 ⇔ 2, for the variance along a Markov semigroup on `L²(μ)`; Corollary 2.30 for the variance | `…variance_apply_le_exp_iff`, `…exists_integral_neg_two_mul_inner_eq_variance` | `ForMathlib/Probability/MarkovChain/SemigroupVariance.lean` |
 | The same for a contraction semigroup and any subspace of fixed vectors | `…norm_starProjection_orthogonal_le_exp_iff`, `ContinuousLinearMap.inner_apply_eq_inner_of_apply_eq_self` | `ForMathlib/Analysis/Semigroups/FixedSubspace.lean` |
@@ -426,6 +426,9 @@ LML: the mean form with the empirical Rademacher complexity
   for almost every coordinate use Tau Ceti's `Measure.ae_pi_of_ae` in place of two private copies.
 * The variance form of Theorem 2.18 is the case of the constants in `Analysis/Semigroups/FixedSubspace.lean`, where `K` is any subspace of
   fixed vectors with an orthogonal projection. That `μ` is stationary is not assumed: it follows from contraction and `S t 1 = 1`.
+* `ProbabilityTheory.Kernel.lpOperator` takes two spaces and any finite measure `μ`, with a variable for the image `κ ∘ₘ μ`; invariance is the
+  case where both are `μ`. `HypercontractiveExtension.lean` uses its lemmas in place of inline proofs. Open: the adjoint is the
+  operator of the posterior kernel (needs standard Borel spaces; no caller).
 * `ProbabilityTheory.Kernel.lpSemigroup` is for functions with values in any normed space and any finite `p`. Kept: the invariant measure
   is finite (a function in `L^p` must be integrable), and convergence as `t → 0` is assumed on bounded continuous functions, almost
   everywhere. Possible next step: the Ornstein–Uhlenbeck kernels as an instance, with the identification of the generator.
@@ -701,8 +704,9 @@ LML: the mean form with the empirical Rademacher complexity
   time reversed chain and duality; no caller.
 * The fluctuation moments are stated on `Bool` coordinates; the same identity holds for any law
   with two atoms.
-* The variance decay for finite chains and `DissipativeDecay.lean` (operator semigroups) are the
-  same theorem in two settings; a statement on `L²(π)` would give both.
+* The variance decay for finite chains and `ProbabilityTheory.Kernel.variance_integral_le_exp_iff` are the same theorem. The finite one
+  is proved by differentiating a finite sum. Deriving it from the general one needs the heat semigroup as a family of kernels and its
+  generator, which is longer than the present proof; kept.
 * Interpolation between `L¹` and `L²` for `p₁ = ∞` and general endpoints of
   `sq_lpNorm_le_sq_lpNorm_two_mul_exp`; no caller.
 * Symmetrization of absolute deviations takes functions bounded by `1` and one law for all

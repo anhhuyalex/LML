@@ -64,19 +64,20 @@ variable {α E : Type*} [MeasurableSpace α] [TopologicalSpace α] [NormalSpace 
 /-- The operators of the kernels converge to the identity as `t → 0`. -/
 private lemma tendsto_lpOperator (hp : p ≠ ∞) (hinv : ∀ t, (κ t).Invariant μ)
     (hcont : ∀ g : α →ᵇ E, ∀ᵐ x ∂μ, Tendsto (fun t => ∫ y, g y ∂κ t x) (𝓝 0) (𝓝 (g x)))
-    (f : Lp E p μ) : Tendsto (fun t => (hinv t).lpOperator f) (𝓝 0) (𝓝 f) := by
+    (f : Lp E p μ) : Tendsto (fun t => lpOperator (hinv t).def f) (𝓝 0) (𝓝 f) := by
   refine ContinuousLinearMap.tendsto_apply_of_dense (g := .id ℝ (Lp E p μ)) (C := 1)
     (BoundedContinuousFunction.toLp_denseRange E μ ℝ hp)
-    (.of_forall fun t => (hinv t).norm_lpOperator_le_one) ?_ f
+    (.of_forall fun t => norm_lpOperator_le_one (hinv t).def) ?_ f
   rintro _ ⟨g, rfl⟩
   have hmem : MemLp g p μ := g.memLp_top.mono_exponent le_top
   have hLp : BoundedContinuousFunction.toLp p μ ℝ g = hmem.toLp g :=
     Lp.ext ((BoundedContinuousFunction.coeFn_toLp p μ ℝ g).trans hmem.coeFn_toLp.symm)
-  simp only [ContinuousLinearMap.id_apply, hLp, Invariant.lpOperator_toLp]
+  simp only [ContinuousLinearMap.id_apply, hLp, lpOperator_toLp]
   rw [tendsto_iff_edist_tendsto_0]
   simp only [Lp.edist_toLp_toLp]
   refine TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto_of_eNorm_le hp
-    (.of_forall fun t => ((hinv t).memLp_integral Fact.out hmem).aestronglyMeasurable)
+    (.of_forall fun t =>
+      (memLp_integral_of_comp_eq (hinv t).def Fact.out hmem).aestronglyMeasurable)
     (M := fun _ => ‖g‖ₑ) (memLp_const_eNorm eNorm_ne_top) (.of_forall fun t => ?_) (hcont g)
   refine .of_forall fun x => ?_
   rw [← ofReal_norm, ← ofReal_norm]
@@ -88,14 +89,14 @@ noncomputable def lpSemigroup (hp : p ≠ ∞) (hinv : ∀ t, (κ t).Invariant �
     (hadd : ∀ s t, κ (s + t) = κ t ∘ₖ κ s)
     (hcont : ∀ g : α →ᵇ E, ∀ᵐ x ∂μ, Tendsto (fun t => ∫ y, g y ∂κ t x) (𝓝 0) (𝓝 (g x))) :
     StronglyContinuousSemigroup (Lp E p μ) where
-  toFun t := (hinv t).lpOperator
+  toFun t := lpOperator (hinv t).def
   map_zero' := ContinuousLinearMap.ext fun f =>
-    tendsto_nhds_unique (tendsto_pure_nhds (fun t => (hinv t).lpOperator f) 0)
+    tendsto_nhds_unique (tendsto_pure_nhds (fun t => lpOperator (hinv t).def f) 0)
       ((tendsto_lpOperator hp hinv hcont f).mono_left (pure_le_nhds 0))
   map_add' s t := by
-    have h := hinv (s + t)
+    have h := (hinv (s + t)).def
     simp only [hadd] at h ⊢
-    exact (hinv s).lpOperator_comp (hinv t) h
+    exact lpOperator_comp (hinv s).def (hinv t).def h
   continuousAt_zero' f := by
     exact continuousAt_of_tendsto_nhds (tendsto_lpOperator hp hinv hcont f)
 
@@ -106,17 +107,17 @@ variable (hp : p ≠ ∞) (hinv : ∀ t, (κ t).Invariant μ) (hadd : ∀ s t, �
 
 /-- The operators of the semigroup of a Markov process. -/
 theorem lpSemigroup_apply (t : ℝ≥0) :
-    lpSemigroup hp hinv hadd hcont t = (hinv t).lpOperator :=
+    lpSemigroup hp hinv hadd hcont t = lpOperator (hinv t).def :=
   (rfl)
 
 /-- The values of the semigroup of a Markov process. -/
 theorem coeFn_lpSemigroup (t : ℝ≥0) (f : Lp E p μ) :
     lpSemigroup hp hinv hadd hcont t f =ᵐ[μ] fun x => ∫ y, f y ∂κ t x :=
-  (hinv t).coeFn_lpOperator f
+  coeFn_lpOperator (hinv t).def f
 
 /-- The semigroup of a Markov process consists of contractions. -/
 theorem norm_lpSemigroup_le_one (t : ℝ≥0) : ‖lpSemigroup hp hinv hadd hcont t‖ ≤ 1 :=
-  (hinv t).norm_lpOperator_le_one
+  norm_lpOperator_le_one (hinv t).def
 
 end
 
@@ -134,13 +135,13 @@ theorem variance_integral_le_exp_iff [SecondCountableTopologyEither α ℝ] [IsP
       a * Var[(f : Lp ℝ 2 μ); μ] ≤
         -⟪(lpSemigroup ENNReal.ofNat_ne_top hinv hadd hcont).generator f, (f : Lp ℝ 2 μ)⟫ := by
   rw [← StronglyContinuousSemigroup.variance_apply_le_exp_iff
-    (norm_lpSemigroup_le_one _ hinv hadd hcont) fun t => (hinv t).lpOperator_const 1]
+    (norm_lpSemigroup_le_one _ hinv hadd hcont) fun t => lpOperator_const (hinv t).def 1]
   refine forall_congr' fun t => ⟨fun h f => ?_, fun h f hf => ?_⟩
   · rw [variance_congr (coeFn_lpSemigroup _ hinv hadd hcont t f)]
     exact h f (Lp.memLp f)
   · have := h (hf.toLp f)
     rwa [variance_congr (coeFn_lpSemigroup _ hinv hadd hcont t _),
-      variance_congr ((hinv t).integral_congr_ae hf.coeFn_toLp),
+      variance_congr (ae_integral_congr_of_comp_eq (hinv t).def hf.coeFn_toLp),
       variance_congr hf.coeFn_toLp] at this
 
 /-- The generator of the semigroup on `L²(μ)` of a reversible Markov process is symmetric. -/
