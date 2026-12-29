@@ -54,6 +54,12 @@ in the assumption that `p` is bounded away from `1`, since all minimizers have t
 * `SpinGlasses.le_randomPerceptronParisiValue_of_lipschitzWith` and
   `SpinGlasses.randomPerceptronParisiValue_eq_of_lipschitzWith`: the condition and the minimizer for
   convex Lipschitz activations.
+
+## References
+
+* A. Jagannath and I. Tobasco, *Some properties of the phase diagram for mixed p-spin glasses*,
+  arXiv:1504.02731, Proposition 1.1 and Corollary 3.7: the condition for mixed `p`-spin models. No
+  source was found for the Ising perceptron.
 -/
 
 public section

@@ -1218,7 +1218,7 @@ If $w$ is constant between the points $pT/N$, then the last level of the recursi
         SpinGlasses.randomPerceptronParisiValue_eq_of_forall_exists_le}
   \leanok
   \uses{lem:at:second-moment-smoothing, thm:at:first-order-family, lem:pp:constant-tangent}
-\litsource{No source found for this form; for constant paths compare Theorem~\ref{thm:pp:constant-criterion}, and compare Jagannath and Tobasco 2015, arXiv:1504.02731, Proposition~1.1, for mixed $p$-spin models}
+\litsource{No source found for this form; for constant paths compare Theorem~\ref{thm:pp:constant-criterion}, and compare Jagannath and Tobasco 2015, arXiv:1504.02731, Proposition~1.1 and Corollary~3.7, for mixed $p$-spin models. For the spherical perceptron with a half-space constraint Aronow and Lopatto 2026, \emph{The negative spherical perceptron}, Part~II, Proposition~2.11, prove such conditions; there they are only known to be necessary, because the functional is not known to be convex}
 Let $f_\vartheta$ and $\kappa$ be as in Theorem~\ref{thm:at:first-order-family}, and let $\alpha\ge0$. For a path $q$ with values in $[0,1]$ let $V(q)$ be the mean over $\vartheta$ of the recursion for $f_\vartheta$ with the total variance $1$. Let $S(q)=\sup_h\big(\ell(h)+\frac12\int hq\big)$ be the entropy, with the field functional $\ell$. The variational value is $\inf_q(\alpha V(q)+S(q))$. Let $p$ be a path with values in $[0,1]$ and let $h$ be a bounded field path. Let $J(v)$ be the mean over $\vartheta$ of the integral over $[0,v]$ of the second moments for $f_\vartheta$ at the law of $p$, and let $\Gamma(t)$ be the integral over $[0,t]$ of the second moments for $\log\cosh$ at the law of $h$. Suppose that for every $v\in[0,1)$ there is $t\ge0$ with
 \begin{equation}\label{eq:at:perceptron-first-order}
  \alpha\Big(J(v)-\int_0^1J(p(u))\,du\Big)+\Gamma(t)-\int_0^1\Gamma(h(u))\,du+\int_0^1hp\le t\,v .
@@ -1262,7 +1262,7 @@ The last level of the recursion has the weight $1$. So for paths with values in 
         SpinGlasses.IsMonotonePath.exists_field_eq_isingEntropy}
   \leanok
   \uses{thm:pp:partition-invariant-variation, thm:pp:entropy}
-\litsource{No source found for this form; the first variation of the field functional is in the note on the free energy of the Ising perceptron, Lemma~3.1 and Theorem~3.5}
+\litsource{No source found for this form; the first variation of the field functional is in the note on the free energy of the Ising perceptron, Lemma~3.1 and Theorem~3.5. Compare Chen and Mourrat 2026, \emph{On Hamilton--Jacobi equations and perceptron models}, arXiv:2611.20870: there $S$ is the convex conjugate of a cascade functional, (1.26) and (1.28) contain the relation between a path and an optimal field, and Theorem~4.2 proves that the supremum over the path $q$ is attained}
 Let $q$ be a nondecreasing path with values in $[0,c]$, and let $K\ge0$ satisfy $c\le\mathbb E\tanh^2(\sqrt K\,Z)$ with $Z\sim N(0,1)$. For $c\in[0,1)$ such a $K$ exists. Then there is a nondecreasing field path $h$ with values in $[0,K]$ and
 \[
  S(q)=\ell(h)+\tfrac12\int hq .
@@ -1320,8 +1320,10 @@ By Helly's theorem $h_e\to h$ and $h_e'\to h'$ at every point, along a sequence 
         SpinGlasses.IsMonotonePath.exists_field_of_forall_le_of_lipschitzWith}
   \leanok
   \uses{lem:at:entropy-first-variation, thm:at:perceptron-first-order-lipschitz}
-\litsource{No source found for the perceptron; compare Jagannath and Tobasco 2015, arXiv:1504.02731,
-Corollary~3.7, for mixed $p$-spin models}
+\litsource{No source found for the Ising perceptron. The method, a variation of the law towards a point mass, is
+that of Jagannath and Tobasco 2015, arXiv:1504.02731, Corollary~3.7, for mixed $p$-spin models. For the
+spherical perceptron with a half-space constraint compare Aronow and Lopatto 2026, \emph{The negative spherical
+perceptron}, Part~II, Proposition~2.11(b) and~(c)}
 Let $f_\vartheta$ be as in Theorem~\ref{thm:at:perceptron-first-order-lipschitz}, let $S<1$, and let $p$ minimize $\alpha V+S(\cdot)$ over the nondecreasing paths with values in $[0,S]$. Here $\alpha$ is any real number. Then for every $v\in[0,S]$ there are an optimal field path $h$ of $p$ and a number $t\ge0$ with \eqref{eq:at:perceptron-first-order}. The same holds for convex activations with two bounded derivatives. More generally, for every path $p'$ with values in $[0,S]$ there are such an $h$ and a field path $h'$ with
 \[
  \alpha\Big(\int J(p'(u))\,du-\int J(p(u))\,du\Big)+\int\Gamma(h'(u))\,du-\int\Gamma(h(u))\,du+\int hp\le\int h'p'.

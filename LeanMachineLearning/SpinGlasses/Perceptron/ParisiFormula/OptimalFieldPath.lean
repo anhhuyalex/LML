@@ -42,6 +42,10 @@ them.
 
 * OpenAI, *The free energy of the Ising random perceptron*, 2026, Lemma 3.1 and Theorem 3.5 (the
   first variation of `ℓ` and the entropy).
+* H.-B. Chen and J.-C. Mourrat, *On Hamilton-Jacobi equations and perceptron models*,
+  arXiv:2611.20870, 2026. There the entropy is the convex conjugate of a cascade functional, and
+  (1.26) and (1.28) contain the relation between a path and an optimal field. The bound `K` and the
+  existence of an optimal field path for each path `q` below `c < 1` are not stated there.
 -/
 
 public section

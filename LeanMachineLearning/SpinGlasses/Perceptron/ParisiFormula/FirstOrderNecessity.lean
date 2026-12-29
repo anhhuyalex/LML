@@ -43,6 +43,15 @@ paths (`MinimizerBelowOne.lean`). The sign of `α` has no effect.
 * `SpinGlasses.IsMonotonePath.exists_field_of_forall_le`: the condition at a number `v`.
 * `SpinGlasses.IsMonotonePath.exists_field_of_forall_le_of_lipschitzWith`: the same for convex
   Lipschitz activations, which need not be differentiable.
+
+## References
+
+* A. Jagannath and I. Tobasco, *Some properties of the phase diagram for mixed p-spin glasses*,
+  arXiv:1504.02731, Corollary 3.7: the variation of the law towards a point mass, for mixed `p`-spin
+  models.
+* P. M. Aronow and P. Lopatto, *The negative spherical perceptron*, 2026, Part II, Proposition 2.11:
+  necessary conditions for the spherical perceptron with a half-space constraint. No source was
+  found for the Ising perceptron.
 -/
 
 public section
