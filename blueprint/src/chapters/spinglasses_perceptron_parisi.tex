@@ -8341,7 +8341,6 @@ Case (2) is the case $c=r=0$ of (1), and $\mathcal P(0)=\alpha\log\mathbb Ee^{f(
         SpinGlasses.stepPathRecursion_sub_eq_integral,
         SpinGlasses.tendsto_stepPathRecursion_two_values_sub_div_one_sub,
         SpinGlasses.tendsto_stepPathRecursion_two_values_sub_div,
-        SpinGlasses.convexOn_stepPathRecursion_two_values_weight,
         SpinGlasses.oneJumpSecondMoment_eq_of_smoothing,
         SpinGlasses.tendsto_stepPathRecursion_two_values_sub_div_of_oscillation}
   \leanok
@@ -8364,33 +8363,25 @@ where $g^{(e)}(s)$ is the second moment of the derivative, at the level of the m
 \end{proof}
 
 \begin{lemma}[The entropy when mass is moved]\label{lem:pp:entropy-mass-transfer}
-  \lean{IsCompact.exists_eq_forall_le_of_eventually_exists_add_mul_le,
-        SpinGlasses.IsStepPath.exists_field_of_lt_isingEntropy,
-        SpinGlasses.exists_forall_isingFieldFunctional_const_add_le,
-        SpinGlasses.eq_of_isingFieldFunctional_const_add_eq,
-        SpinGlasses.exists_field_of_isingEntropy_two_values_ge_of_le,
-        SpinGlasses.exists_field_of_isingEntropy_two_values_ge_of_ge}
+  \lean{SpinGlasses.exists_field_of_add_le_isingEntropy_of_map_eq_dirac}
   \leanok
-  \uses{lem:pp:mass-transfer, thm:pp:rs-upper}
+  \uses{lem:at:entropy-first-variation, thm:at:field-path-unique, thm:pp:rs-upper}
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:constant-criterion-necessary}}
-Let $r\ge0$, $c=\mathbb E\tanh^2(\sqrt rG)$ and $v\in[0,1)$, and let $q_e$ be the path of Lemma~\ref{lem:pp:mass-transfer}. Let $b(e)\to A$ for $e\downarrow0$, and suppose that $S(q_e)\ge S(c)+e\,b(e)$ for all small $e$. Then there is $t\ge0$ with
+Let $r\ge0$, $c=\mathbb E\tanh^2(\sqrt rG)$ and $v\in[0,1)$. For $0<e<1$ let $q_e$ be the nondecreasing path of Lemma~\ref{lem:pp:mass-transfer}, which has the value $v$ on a set of measure $e$ and the value $c$ on the rest. Let $b(e)\to A$ for $e\downarrow0$, and suppose that $S(q_e)\ge S(c)+e\,b(e)$ for all small $e$. Then there is $t\ge0$ with
 \[
  A\le\frac12\Big(tv-rc-\int_r^t\gamma_r(s)\,ds\Big).
 \]
 \end{lemma}
 \begin{proof}
   \leanok
-In the definition of $S(q_e)$ it is enough to take field paths that are constant where $q_e$ is constant. Such a path has the value $y\ge0$ on the set where $q_e=c$ and $z\ge0$ on the set where $q_e=v$, with the order of $c$ and $v$. Let $L_e(y,z)$ be its field functional. So for small $e$ there are $(y_e,z_e)$ with
-\begin{equation}\label{eq:pp:near-maximizer}
- S(c)+e\,(b(e)-e)\le L_e(y_e,z_e)+\tfrac12\big((1-e)\,y_ec+e\,z_ev\big).
-\end{equation}
-The function $e\mapsto L_e(y,z)$ is convex on $[0,1]$, because the recursion is a convex function of the weights for the convex function $\log\cosh$. Its values at $0$ and $1$ are $\ell(y)$ and $\ell(z)$. Hence the right side of \eqref{eq:pp:near-maximizer} is at most $(1-e)\big(\ell(y_e)+\frac12y_ec\big)+e\big(\ell(z_e)+\frac12z_ev\big)$. For a number $w<1$ there is a constant $C_w$ with $\ell(y)+\frac12yw\le C_w-\frac{1-w}4y$ for all $y\ge0$: compare with the constant path $\frac{1+w}2$, whose entropy is finite. The first bracket is also at most $S(c)$. So $y_e$ and $z_e$ are bounded.
-
-Let $\rho_e(y,z)=\big(L_e(y,z)-\ell(y)\big)/e+\frac12(zv-yc)$. By convexity $\rho_e(y,z)$ is nondecreasing in $e$, and \eqref{eq:pp:near-maximizer} is
+This is the first variation of the entropy, Lemma~\ref{lem:at:entropy-first-variation}, for the constant paths $p=c$ and $p'=v$. Choose $K>r$ with $\max(c,v)\le\mathbb E\tanh^2(\sqrt K\,G)$, which is possible because $\max(c,v)<1$. The lemma gives an optimal field path $h$ of the constant path $c$ and a field path $h'$, both with values in $[0,K]$, such that
 \[
- S(c)+e\,(b(e)-e)\le\ell(y_e)+\tfrac12y_ec+e\,\rho_e(y_e,z_e).
+ A\le\frac12\Big(\int_0^K(F_{h'}-F_h)(s)\,\gamma_h(s)\,ds+v\int h'-c\int h\Big).
 \]
-Take a limit point $(y,t)$ of $(y_e,z_e)$ for $e\to0$. The numbers $\rho_e(y_e,z_e)$ are bounded above by $\rho_1(y_e,z_e)$, so $\ell(y)+\frac12yc=S(c)$. The function $\ell(y)+\frac12yc$ is strictly concave, since its derivative is $\frac12\big(c-\mathbb E\tanh^2(\sqrt yG)\big)$. Hence $y=r$. Since $\ell(y_e)+\frac12y_ec\le S(c)$, we have $b(e)-e\le\rho_e(y_e,z_e)\le\rho_{e'}(y_e,z_e)$ for $e\le e'$. Let $e\to0$ with fixed $e'$, which gives $A\le\rho_{e'}(r,t)$. For $e'\to0$, Lemma~\ref{lem:pp:mass-transfer} for the function $\log\cosh$ gives $\rho_{e'}(r,t)\to\frac12\big(tv-rc-\int_r^t\gamma_r\big)$.
+By Theorem~\ref{thm:pp:rs-upper} the constant $r$ is an optimal field path of $c$, and by Theorem~\ref{thm:at:field-path-unique} it is the only one, up to a set of measure zero. So $h=r$ almost everywhere and $\gamma_h=\gamma_r$. The path $h'$ is constant where $p'$ is constant, so $h'=t$ on $(0,1)$ for a number $t\ge0$. Then $F_h=1_{[r,\infty)}$ and $F_{h'}=1_{[t,\infty)}$, and
+\[
+ \int_0^K(F_{h'}-F_h)\,\gamma_r=\int_t^K\gamma_r-\int_r^K\gamma_r=-\int_r^t\gamma_r .
+\]
 \end{proof}
 
 \begin{theorem}[The criterion is necessary]\label{thm:pp:constant-criterion-necessary}
