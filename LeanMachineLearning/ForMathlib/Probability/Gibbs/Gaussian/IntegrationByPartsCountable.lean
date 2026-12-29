@@ -13,7 +13,7 @@ import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByPa
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
-import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
+import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 public import Mathlib.MeasureTheory.Measure.Tilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
 

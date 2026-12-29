@@ -8,7 +8,7 @@ module
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SuperSudakov
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.UltrametricSubset
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MajorizingMeasure
-import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
+import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.RandomField.GaussianField.Basic
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ExpectedSup
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def

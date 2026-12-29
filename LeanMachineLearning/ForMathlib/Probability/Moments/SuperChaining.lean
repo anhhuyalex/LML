@@ -10,7 +10,7 @@ public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SumInvSq
 import LeanMachineLearning.ForMathlib.Probability.Moments.GenericChaining
 import Mathlib.Analysis.Real.Pi.Bounds
-import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
+import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.RandomField.GaussianField.BorellTIS
 
 /-!

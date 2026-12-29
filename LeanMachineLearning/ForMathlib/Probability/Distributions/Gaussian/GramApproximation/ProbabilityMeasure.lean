@@ -14,7 +14,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Gaussia
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
 import Statlib.ForMathlib.MeasureTheory.Constructions.Pi
-import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
+import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 
 /-!

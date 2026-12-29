@@ -1062,7 +1062,8 @@ $\sigma \in \{-1, 1\}^\iota$.
   \lean{TauCeti.existsUnique_isIsingGibbs_iff,
     TauCeti.existsUnique_isIsingGibbs_iff_integral_spin_eq_zero,
     TauCeti.IsPlusState.integral_spin_mono, TauCeti.IsPlusState.integral_spin_nonneg,
-    TauCeti.spin_eq_indicator_plusOn, TauCeti.integral_spin_eq_two_mul_sub_one,
+    TauCeti.IsPlusState.eq_iff_measure_plusOn_eq, TauCeti.spin_eq_indicator_plusOn,
+    MeasureTheory.Measure.integral_spin_eq_two_mul_measureReal_plusOn_sub_one,
     TauCeti.IsPlusState.tendsto_integral_spin}
   \leanok
   \uses{lem:plus_boundary_graph}
@@ -1075,7 +1076,8 @@ $\sigma \in \{-1, 1\}^\iota$.
   \leanok
   The minus and plus states bracket every Gibbs measure, and
   $\sum_{i \in A} 1_{\sigma_i = 1} - 1_{\sigma_A = 1}$ is nondecreasing in the spins, so a Gibbs
-  measure with the one-site marginals of the plus state is the plus state. Monotonicity is
+  measure with the one-site marginals of the plus state is the plus state. This part is in Tau Ceti
+  (\texttt{TauCeti.Probability.Gibbs.Ising.Magnetization}). Monotonicity is
   Ginibre's comparison in finite volume.
 \end{proof}
 

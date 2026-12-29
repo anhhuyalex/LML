@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Lp.Basic
 public import TauCeti.MeasureTheory.Integral.OuterIntegral.WeakConvergence
-public import TauCeti.MeasureTheory.Measure.BoundedFn
+public import TauCeti.MeasureTheory.Measure.BoundedFn.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 

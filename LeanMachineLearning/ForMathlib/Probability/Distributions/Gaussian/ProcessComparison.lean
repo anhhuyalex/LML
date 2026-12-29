@@ -9,7 +9,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.ExpectedSup
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 public import TauCeti.Probability.RandomField.CanonicalDist
 import TauCeti.Data.Finset.Lattice.Fold
-import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
+import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.Distributions.Gaussian.SudakovFernique
 import TauCeti.Probability.RandomField.GaussianField.Basic
 
