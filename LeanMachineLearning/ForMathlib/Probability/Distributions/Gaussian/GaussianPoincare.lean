@@ -89,8 +89,8 @@ theorem evariance_gaussianReal_le {f : ℝ → ℝ} (hf : LocallyLipschitz f) (m
     lintegral_map hd (by fun_prop), ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
   have hpt (x : ℝ) : (v : ℝ≥0∞) * ENNReal.ofReal (deriv f (m + √v * x) ^ 2) =
       ENNReal.ofReal (deriv g x ^ 2) := by
-    rw [hg', mul_pow, Real.sq_sqrt v.coe_nonneg, ENNReal.ofReal_mul v.coe_nonneg,
-      ENNReal.ofReal_coe_nnreal]
+    rw [hg', mul_pow, Real.sq_sqrt v.coe_nonneg]
+    rw [ENNReal.ofReal_mul v.coe_nonneg, ENNReal.ofReal_coe_nnreal]
   simp only [hpt]
   by_cases hi : Integrable (fun x ↦ deriv g x ^ 2) (gaussianReal 0 1)
   · obtain ⟨hL, hV⟩ := memLp_and_variance_le_integral_sq_deriv_gaussianReal hg hi

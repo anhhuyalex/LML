@@ -135,8 +135,8 @@ theorem evariance_le_of_hasLevyTriplet_of_locallyLipschitz (h : HasLevyTriplet �
   have hD : Measurable fun z ↦ ∫⁻ y, ENNReal.ofReal ((f (z + y) - f z) ^ 2) ∂T.levyMeasure :=
     Measurable.lintegral_prod_right'
       (f := fun p : ℝ × ℝ ↦ ENNReal.ofReal ((f (p.1 + p.2) - f p.1) ^ 2)) (by fun_prop)
-  rw [hμ, Measure.lintegral_conv hD, Measure.conv_comm, Measure.lintegral_conv hd,
-    Measure.conv_comm, Measure.conv, evariance_map (by fun_prop) (by fun_prop), add_comm]
+  rw [hμ, Measure.lintegral_conv hD, Measure.conv_comm, Measure.lintegral_conv hd]
+  rw [Measure.conv_comm, Measure.conv, evariance_map (by fun_prop) (by fun_prop), add_comm]
   refine (evariance_prod_le (hfm.comp measurable_add).aestronglyMeasurable).trans
     (add_le_add (lintegral_mono fun x ↦ ?_) ?_)
   · have h1 := evariance_le_of_hasLevyTriplet hπ (by simp) (hfm.comp (measurable_const_add x))

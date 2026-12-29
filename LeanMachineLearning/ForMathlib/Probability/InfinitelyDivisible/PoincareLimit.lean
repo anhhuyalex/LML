@@ -114,8 +114,8 @@ private theorem lintegral_evariance_add_le {κ ρ : Measure E} [IsProbabilityMea
             {r | δ ≤ ‖r‖}.indicator (fun _ ↦ ENNReal.ofReal ((C + C) ^ 2)) r)) ∂ρ := by
           refine lintegral_mono fun r ↦ ?_
           refine le_trans ?_ (add_le_add le_rfl (mul_le_mul_right (hpt x r) 2))
-          rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), Real.norm_eq_abs, sq_abs,
-            ← mul_add, ← ENNReal.ofReal_add (sq_nonneg _) (sq_nonneg _), ← ENNReal.ofReal_ofNat 2,
+          rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), Real.norm_eq_abs, sq_abs]
+          rw [← mul_add, ← ENNReal.ofReal_add (sq_nonneg _) (sq_nonneg _), ← ENNReal.ofReal_ofNat 2,
             ← ENNReal.ofReal_mul zero_le_two]
           refine ENNReal.ofReal_le_ofReal ?_
           simp only [Function.comp_apply]
@@ -123,8 +123,8 @@ private theorem lintegral_evariance_add_le {κ ρ : Measure E} [IsProbabilityMea
             sq_nonneg (f (x + r) - g (x + r) + (g (x + r) - g x))]
       _ = _ := by
           rw [lintegral_add_left (by fun_prop), lintegral_const_mul _ (by fun_prop),
-            lintegral_const_mul' _ _ ENNReal.ofNat_ne_top,
-            lintegral_add_left measurable_const, lintegral_indicator_const hs]
+            lintegral_const_mul' _ _ ENNReal.ofNat_ne_top]
+          rw [lintegral_add_left measurable_const, lintegral_indicator_const hs]
           simp
   refine (lintegral_mono hx).trans_eq ?_
   rw [lintegral_add_right _ measurable_const, lintegral_const_mul' _ _ ENNReal.ofNat_ne_top,
@@ -150,7 +150,8 @@ theorem tendsto_lintegral_evariance_add_of_conv_eq (hμ : ∀ i, κ i ∗ ρ i =
       ENNReal.ofReal_coe_nnreal] at h
     rw [TauCeti.eLpNorm_two_sq_eq_lintegral (hf.sub hg.measurable).aestronglyMeasurable] at h
     refine le_trans (le_of_eq (lintegral_congr fun z ↦ ?_)) h
-    rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), Real.norm_eq_abs, sq_abs, Pi.sub_apply]
+    rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), Real.norm_eq_abs]
+    rw [sq_abs, Pi.sub_apply]
   obtain ⟨C, hC⟩ := hgc.exists_bound_of_continuous hg
   obtain ⟨δ, hδ0, hδ⟩ := Metric.uniformContinuous_iff.1
     (hgc.uniformContinuous_of_continuous hg) _ (Real.sqrt_pos.2 hη0)
