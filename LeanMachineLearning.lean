@@ -396,6 +396,7 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.DegreeSum
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.EdgeBoundaryConnected
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.FirstExit
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.GasRecursion
+public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.InducedImage
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.Matchings
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.MayerExpansion
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.OddDegreeReachable
@@ -1684,6 +1685,7 @@ public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Isin
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSharpnessLattice
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSpontaneousMagnetization
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSquareFreePlus
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingTorusComparison
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingTreeSeries
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniqueness
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniquenessField

@@ -862,9 +862,10 @@ in its own generality, in steps.
   moment is at most `(|A|/|G|)²` times that of the total magnetization plus the nonzero Fourier modes.
 - [x] Uniformly in the side of the torus, for `d ≥ 3`: splitting the momenta at `δ`, the second moment of `∑_A σ` is at most
   `(|A|/|G|)² E(∑σ)² + |A|/(4βδ²) + d 3^(d-1) δ^(d-2) |A|² / (2^(d+1) β)` (`LatticeSum.lean`, `IsingCriticalDecay.lean`).
-- [ ] Below `β_c` the total magnetization on a large torus has second moment `O(|G|)` (sharpness), and free box
-  correlations are at most torus correlations (Griffiths). Continuity in `β` of finite-volume correlations then gives
-  decay of the free two-point function at `β_c`.
+- [x] Free box correlations are at most torus correlations, and a set with flux below `1` bounds the susceptibility of
+  large tori (`IsingTorusComparison.lean`).
+- [x] **The critical free two-point function decays on average for every `d ≥ 3`**
+  (`IsingCriticalDecay.lean`, `integral_sq_sum_spin_criticalBeta_le`), with explicit constants.
 - [ ] Random currents: if the free two-point function decays, the infinite-volume sourceless double current has at most
   one infinite cluster and the free and plus states agree (the hard half; LML has the switching lemma).
 - Kept: the bonds carry the Gaussian weight `exp (-‖φ x - φ y‖² / 2)`; the inverse temperature is absorbed into `φ`.
@@ -882,6 +883,11 @@ in its own generality, in steps.
     circulant file, is an upstream candidate. Kept here: the double sum, which is what the infrared bound controls.
   - [ ] `integral_sq_sum_spin_le_of_bondReflection` is stated for indicator weights; real weights on the sites have the
     same proof. No caller yet.
+  - [ ] `integral_tilted_isingEnergy_indicator_eq_comap` builds the induced-image isomorphism inline; it relies on the
+    definitional value of the map, which `exists_induce_image_iso` gives only propositionally. Kept.
+  - [ ] `continuous_integral_isingEnergy` (private) is a finite-volume case of continuity of tilted averages;
+    `continuous_integral_tilted_of_isFiniteMeasure` needs bounds uniform in the parameter. A locally uniform version
+    would cover both.
   - [ ] The infrared bound uses characters; a statement for any orthonormal eigenbasis of the bond Laplacian would
     cover non-abelian Cayley graphs.
 

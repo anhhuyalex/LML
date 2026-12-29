@@ -58,9 +58,10 @@ private lemma exists_induce_iso (ψ : G ≃g G) (S : Finset α) :
     ∃ e : G.induce (SetLike.coe S : Set α) ≃g
         G.induce (SetLike.coe (S.map ψ.toEquiv.toEmbedding) : Set α),
       ∀ x, (e x).val = ψ x.val := by
-  refine ⟨⟨ψ.toEquiv.subtypeEquiv fun x ↦ ?_, fun {a b} ↦ ?_⟩, fun _ ↦ rfl⟩
-  · simp
-  · exact ψ.map_adj_iff
+  have h : Set.BijOn ψ (S : Set α) (S.map ψ.toEquiv.toEmbedding : Set α) := by
+    rw [coe_map]
+    exact ψ.injective.injOn.bijOn_image
+  exact ⟨ψ.induce h, fun _ ↦ rfl⟩
 
 /-- **The flux is invariant under automorphisms** of the graph. -/
 theorem sum_flux_map_iso [G.LocallyFinite] (ψ : G ≃g G) (S : Finset α) {o : α} (ho : o ∈ S)

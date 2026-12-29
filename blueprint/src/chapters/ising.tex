@@ -2256,6 +2256,42 @@ $\sigma \in \{-1, 1\}^\iota$.
   $\sum_{|m|_\infty \le R} |m|^{-2} \le 2 d \, 3^{d-1} R^{d-2}$.
 \end{proof}
 
+\begin{theorem}[Free boxes and large tori]
+  \label{thm:ising_torus_comparison}
+  \lean{SimpleGraph.exists_induce_image_iso,
+    TauCeti.isingEnergy_torus,
+    TauCeti.integral_spin_mul_spin_box_le_torus,
+    TauCeti.integral_sq_sum_spin_torus_le_of_flux_lt_one}
+  \leanok
+  Let $\beta \ge 0$ and $G = (\mathbb{Z}/2n\mathbb{Z})^d$. If the coordinates of the sites of
+  $\Lambda \subset \mathbb{Z}^d$ differ by at most $2n - 2$, then the free correlations in $\Lambda$ are at
+  most those of $G$. If $S \ni 0$, with its neighbours of this size, has flux $q < 1$, then
+  $\mathbb{E}_G (\sum_x \sigma_x)^2 \le |G| \, |S| / (1 - q)$. (The flux is that of H.~Duminil-Copin and
+  V.~Tassion 2016.)
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:ising_flux_criterion}
+  The box is an induced subgraph of the torus, so Griffiths' inequalities apply. The flux of $S$ on the
+  torus equals the flux in $\mathbb{Z}^d$, and it is invariant under translations.
+\end{proof}
+
+\begin{theorem}[The critical two-point function decays on average]
+  \label{thm:ising_critical_decay}
+  \lean{TauCeti.integral_sq_sum_spin_criticalBeta_le}
+  \leanok
+  Let $d \ge 3$, $\delta > 0$ and $B \subset \Lambda \subset \mathbb{Z}^d$ finite. With free boundary in
+  $\Lambda$ at $\beta_c = \beta_c(d)$,
+  \[ \mathbb{E} \Bigl( \sum_{a \in B} \sigma_a \Bigr)^2 \le \frac{|B|}{4 \beta_c \delta^2}
+    + \frac{d \, 3^{d-1} \delta^{d-2} |B|^2}{2^{d+1} \beta_c}. \]
+  Hence the average of $\langle \sigma_a \sigma_b \rangle^{\mathrm{free}}_{\beta_c}$ over a large box
+  vanishes. (M.~Aizenman, H.~Duminil-Copin and V.~Sidoravicius 2015; the explicit constants are ours.)
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:ising_torus_decay, thm:ising_torus_comparison}
+  Below $\beta_c$ sharpness bounds the zero momentum of a torus by $O(1/|G|)$. Let the torus grow, then
+  let $\beta$ increase to $\beta_c$ in the finite volume $\Lambda$.
+\end{proof}
+
 \begin{theorem}[Decay of the two-point function gives uniqueness]
   \label{thm:ising_decay_uniqueness}
   \lean{TauCeti.existsUnique_isIsingGibbs_of_forall_integral_spin_mul_spin_le}
