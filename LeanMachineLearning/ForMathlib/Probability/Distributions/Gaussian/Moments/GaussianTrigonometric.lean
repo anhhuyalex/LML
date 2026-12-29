@@ -133,7 +133,7 @@ theorem integral_cos_mul_cos_and_sin_mul_sin_and_sin_mul_cos_gaussianReal (a b :
     rw [hv, mul_one]
   rw [hva, hva, hc] at h
   exact ⟨h.1, h.2, integral_eq_zero_of_odd (ae_of_all _ fun z => by
-    rw [mul_neg, mul_neg, Real.sin_neg, Real.cos_neg, neg_mul])⟩
+    simp only [mul_neg, Real.sin_neg, Real.cos_neg, neg_mul])⟩
 
 /-- **The second moment of a trigonometric sum** `p sin (a Z) + q cos (a Z) + r cos (b Z)` of a
 standard Gaussian variable `Z`. -/

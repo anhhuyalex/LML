@@ -8968,13 +8968,40 @@ Uniqueness of the Parisi measure does not say that the law of the overlap in the
 
 \section{Weak patterns and the overlap for unbounded activations}\label{sec:pp:weak-patterns}
 
-Theorem~\ref{thm:pp:limiting-overlaps} is for $f\in C^3(\mathbb R)$ with compact support, and it adds a random perturbation of the type of the Ghirlanda--Guerra identities. This section has another perturbation, which is possible for every measurable $f$ of linear growth. \emph{The perturbation is a positive fraction of extra patterns with a weak activation function.} Its strength is $\varepsilon$, and $\varepsilon\to0$ after $N\to\infty$. So for a fixed $\varepsilon$ the perturbation changes the energy by the order $\varepsilon N$.
+Theorem~\ref{thm:pp:limiting-overlaps} is for $f\in C^3(\mathbb R)$ with compact support, and it adds a random perturbation of the type of the Ghirlanda--Guerra identities. This section has another perturbation, which is possible for every measurable $f$ of linear growth, and more generally for random activation functions with the integrability conditions of Definition~\ref{def:pp:random-integrable}. \emph{The perturbation is a positive fraction of extra patterns with a weak activation function.} Its strength is $\varepsilon$, and $\varepsilon\to0$ after $N\to\infty$. So for a fixed $\varepsilon$ the perturbation changes the energy by the order $\varepsilon N$.
 
-We use the notation of Section~\ref{sec:pp:random} with a finite set $\Theta$ of types. Let $f_\theta$ be measurable functions of linear growth, let $u_\theta$ be measurable with $|u_\theta|\le B$, and let $f_\theta=0$ or $u_\theta=0$ for each $\theta$. Let $\alpha>0$ and $M_N/N\to\alpha$. The activation function of the type $\theta$ is $f_\theta+\varepsilon u_\theta$, and $\langle\cdot\rangle_\varepsilon$ is the mean for independent replicas of this model with $M_N$ patterns. For standard Gaussian variables $X,Y$ with the covariance $r\in[-1,1]$ let
+We use the notation of Section~\ref{sec:pp:random}. The types $\theta$ are in any probability space $(\Theta,\nu)$. Let $f$ satisfy the integrability conditions of Definition~\ref{def:pp:random-integrable}, let $u_\theta(x)$ be jointly measurable in $(\theta,x)$ with $|u_\theta|\le B$, and let $f_\theta=0$ or $u_\theta=0$ for each $\theta$. Let $\alpha>0$ and $M_N/N\to\alpha$. The activation function of the type $\theta$ is $f_\theta+\varepsilon u_\theta$, and $\langle\cdot\rangle_\varepsilon$ is the mean for independent replicas of this model with $M_N$ patterns. For standard Gaussian variables $X,Y$ with the covariance $r\in[-1,1]$ let
 \begin{equation}\label{eq:pp:weak-kernel}
  K_\theta(r)=\mathbb E\,u_\theta(X)u_\theta(Y),
 \end{equation}
-which we extend to a continuous function on $\mathbb R$. A \emph{minimizer} is a nondecreasing path $p:(0,1)\to[0,1]$ with $\alpha\int\mathcal V_{f_\theta,1}(p)\,\nu(d\theta)+S(p)=\mathscr P_{\nu,f}(\alpha)$. We write $\lim_{\varepsilon}\lim_N$ for the iterated limit, first $N\to\infty$ and then $\varepsilon\to0$ with $\varepsilon\ne0$. In Lean this is a limit along the curried filter of the punctured neighbourhoods of $0$ and of $N\to\infty$ (\texttt{Filter.curry}). The existence of the limit for $N\to\infty$ with a fixed $\varepsilon$ is not claimed.
+which is continuous on $[-1,1]$ by Lemma~\ref{lem:pp:correlation-continuous}, also if $u_\theta$ is discontinuous. A \emph{minimizer} is a nondecreasing path $p:(0,1)\to[0,1]$ with $\alpha\int\mathcal V_{f_\theta,1}(p)\,\nu(d\theta)+S(p)=\mathscr P_{\nu,f}(\alpha)$. We write $\lim_{\varepsilon}\lim_N$ for the iterated limit, first $N\to\infty$ and then $\varepsilon\to0$ with $\varepsilon\ne0$. In Lean this is a limit along the curried filter of the punctured neighbourhoods of $0$ and of $N\to\infty$ (\texttt{Filter.curry}). The existence of the limit for $N\to\infty$ with a fixed $\varepsilon$ is not claimed.
+
+\begin{lemma}[Continuity in the correlation]\label{lem:pp:correlation-continuous}
+  \lean{ProbabilityTheory.continuousOn_integral_mul_gaussianReal_correlated,
+        SpinGlasses.continuousOn_overlapFunction,
+        SpinGlasses.abs_overlapFunction_le,
+        SpinGlasses.measurable_overlapFunction}
+  \leanok
+\litsource{Standard consequence of the Hermite expansion (Mehler's formula); used for Theorem~\ref{thm:pp:weak-overlap}}
+Let $X,Y$ be standard Gaussian variables with the covariance $r$, and let $f,g$ be square integrable for the standard Gaussian law. Then $r\mapsto\mathbb Ef(X)g(Y)$ is continuous on $[-1,1]$. In particular $K_\theta$ is continuous on $[-1,1]$. Moreover $|K_\theta|\le B^2$ there, and $K_\theta(r)$ is jointly measurable in $(\theta,r)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $a_n$ and $b_n$ be the coefficients of $f$ and $g$ for the Hermite polynomials $H_n$. Then $\mathbb Ef(X)g(Y)=\sum_na_nb_nr^n/n!$ for $|r|\le1$, and $\sum_n|a_nb_n|/n!\le\frac12\sum_n(a_n^2+b_n^2)/n!<\infty$. So the series converges uniformly. The bound is clear, and the measurability follows from Fubini's theorem for $u_\theta(X)u_\theta(rX+\sqrt{1-r^2}Z)$.
+\end{proof}
+
+\begin{lemma}[Dominated convergence for iterated limits]\label{lem:pp:curried-dominated-convergence}
+  \lean{MeasureTheory.aemeasurable_of_tendsto_curry,
+        MeasureTheory.tendsto_lintegral_curry_zero,
+        MeasureTheory.tendsto_integral_curry_of_dominated_convergence}
+  \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:weak-overlap}}
+Let $F_{\varepsilon,N}\to k$ almost everywhere, first for $N\to\infty$ and then for $\varepsilon\to0$, where the limits for a fixed $\varepsilon$ need not exist. Let the functions $F_{\varepsilon,N}$ be measurable with $|F_{\varepsilon,N}|\le b$ almost everywhere for one integrable $b$. If the functions are real, $k$ is measurable up to a null set. The integrals of $F_{\varepsilon,N}$ converge to the integral of $k$ in the same sense.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $g_{\varepsilon,N}=|F_{\varepsilon,N}-k|\le2b$. By the reverse Fatou lemma $\limsup_N\int g_{\varepsilon,N}\le\int\limsup_Ng_{\varepsilon,N}$. The functions $\limsup_Ng_{\varepsilon,N}$ converge to $0$ for $\varepsilon\to0$, so the right side converges to $0$ by dominated convergence. For the first claim, $k=\lim_\varepsilon\limsup_NF_{\varepsilon,N}$.
+\end{proof}
 
 \begin{lemma}[Gaussian pairs and trigonometric functions]\label{lem:pp:gaussian-trigonometric}
   \lean{ProbabilityTheory.HasGaussianLaw.map_prodMk_eq_map_prodMk,
@@ -9035,10 +9062,12 @@ The minimizers form a compact set, so $p_0$ exists. The value at $p_0$ gives $P_
         SpinGlasses.abs_integral_integral_tilted_const_mul_sub_le,
         SpinGlasses.abs_monotonePathRecursion_const_mul_sub_le,
         SpinGlasses.abs_monotonePathRecursion_add_const_mul_sub_le,
+        SpinGlasses.integrable_integral_overlapFunction,
+        SpinGlasses.integrable_integral_pow,
         SpinGlasses.abs_integral_monotonePathRecursion_add_const_mul_sub_le,
         SpinGlasses.exists_isMinimizer_tendsto_randomPerceptronParisiValue_sub_div}
   \leanok
-  \uses{lem:pp:averaged-cumulants, lem:pp:gaussian-trigonometric, thm:pp:minimum-perturbation, thm:pp:fresh-pattern}
+  \uses{lem:pp:averaged-cumulants, lem:pp:gaussian-trigonometric, lem:pp:correlation-continuous, thm:pp:minimum-perturbation, thm:pp:fresh-pattern}
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:weak-overlap}}
 Let $u$ be measurable with $|u|\le B$, and let $K$ be its function \eqref{eq:pp:weak-kernel}. For every monotone path $p$ with values in $[0,1]$ and every real $\varepsilon$
 \[
@@ -9061,13 +9090,15 @@ For a step path the value $\mathcal V_{\varepsilon u,1}(p)$ is the mean of $\log
         SpinGlasses.abs_integral_integral_tilted_weak_patternField_sub_le,
         SpinGlasses.abs_integral_integral_tilted_weak_typedEnergy_sub_le,
         SpinGlasses.abs_integral_integral_integral_tilted_weak_sub_le,
+        SpinGlasses.integrable_uncurry_integral_integral_typedGibbs,
+        SpinGlasses.integral_typedGibbs_integral_eq,
         SpinGlasses.convexOn_integral_isingPatternFreeEnergy_add_mul,
         SpinGlasses.hasDerivAt_integral_isingPatternFreeEnergy_add_mul,
         SpinGlasses.exists_hasDerivAt_integral_isingPatternFreeEnergy_weak}
   \leanok
   \uses{lem:pp:averaged-cumulants, lem:pp:gaussian-trigonometric, def:pp:free-energy}
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:weak-overlap}}
-Let $N\ge1$ and $|s_\theta|\le1$. The function $t\mapsto\mathbb E F_{N,M+1}(f+\varepsilon u+t\,su)$ is convex. Its derivative at $t=0$ is $(M+1)D$ with
+Let $N\ge1$, and let $s$ be a measurable function of the type with $|s_\theta|\le1$. The function $t\mapsto\mathbb E F_{N,M+1}(f+\varepsilon u+t\,su)$ is convex. Its derivative at $t=0$ is $(M+1)D$ with
 \[
  \Big|D-\int s_\theta\,\mathbb Eu_\theta(G)\,\nu(d\theta)-\varepsilon\Big(\int s_\theta\,\mathbb E[u_\theta(G)^2]\,\nu(d\theta)-\mathbb E\Big\langle\int s_\theta K_\theta(R_{12})\,\nu(d\theta)\Big\rangle_\varepsilon\Big)\Big|\le B^3\varepsilon^2,
 \]
@@ -9082,18 +9113,19 @@ The $M+1$ patterns have the same law. So the derivative is $M+1$ times the mean 
   \lean{Filter.Tendsto.curry_nhds,
         SpinGlasses.tendsto_integral_overlap_weak_patterns,
         SpinGlasses.exists_isMinimizer_tendsto_integral_overlap_weak_patterns,
+        SpinGlasses.tendsto_setIntegral_overlap_weak_patterns_of_forall_eq,
         SpinGlasses.tendsto_integral_overlap_weak_patterns_of_forall_eq,
-        SpinGlasses.exists_isMinimizer_forall_integral_eq_of_tendsto}
+        SpinGlasses.exists_isMinimizer_ae_integral_eq_of_tendsto}
   \leanok
-  \uses{lem:pp:weak-recursion, lem:pp:weak-derivative, thm:pp:random-limit}
+  \uses{lem:pp:weak-recursion, lem:pp:weak-derivative, lem:pp:curried-dominated-convergence, thm:pp:random-limit}
 \litsource{No source found for the perceptron}
 \begin{enumerate}
 \item Among the minimizers there is a minimizer $p_0$ with the largest value of $\int\int_0^1K_\theta(p(r))\,dr\,\nu(d\theta)$, and
 \[
  \lim_\varepsilon\lim_N\mathbb E\Big\langle\int K_\theta(R_{12})\,\nu(d\theta)\Big\rangle_\varepsilon=\int\int_0^1K_\theta(p_0(r))\,dr\,\nu(d\theta).
 \]
-\item Let $\nu(i)>0$, and suppose that $\int_0^1K_i(p(r))\,dr=k$ for all minimizers $p$. Then $\lim_\varepsilon\lim_N\mathbb E\langle K_i(R_{12})\rangle_\varepsilon=k$.
-\item Suppose that $\lim_\varepsilon\lim_N\mathbb E\langle K_\theta(R_{12})\rangle=k_\theta$ for all $\theta$ in the models with the activation functions $f_\theta+\varepsilon v_\theta u_\theta$, for all $v\in(0,1]^\Theta$, where $k_\theta$ does not depend on $v$. Then there is one minimizer $p_0$ with $\int_0^1K_\theta(p_0(r))\,dr=k_\theta$ for all $\theta$ with $\nu(\theta)>0$.
+\item Let $A$ be a measurable set of types, and suppose that $\int_A\int_0^1K_\theta(p(r))\,dr\,\nu(d\theta)=k$ for all minimizers $p$. Then $\lim_\varepsilon\lim_N\mathbb E\langle\int_AK_\theta(R_{12})\,\nu(d\theta)\rangle_\varepsilon=k$. In particular, if $\nu(\{i\})>0$ and $\int_0^1K_i(p(r))\,dr=k$ for all minimizers $p$, then $\lim_\varepsilon\lim_N\mathbb E\langle K_i(R_{12})\rangle_\varepsilon=k$.
+\item Suppose that for every measurable $v:\Theta\to(0,1]$ we have $\lim_\varepsilon\lim_N\mathbb E\langle K_\theta(R_{12})\rangle=k_\theta$ for almost every $\theta$ in the model with the activation functions $f_\theta+\varepsilon v_\theta u_\theta$, where $k_\theta$ does not depend on $v$. Then there is one minimizer $p_0$ with $\int_0^1K_\theta(p_0(r))\,dr=k_\theta$ for almost every $\theta$, so for every $\theta$ with $\nu(\{\theta\})>0$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
@@ -9106,9 +9138,9 @@ These functions are convex. By Theorem~\ref{thm:pp:random-limit} and Lemma~\ref{
 \[
  \frac\alpha2\int(1+(y-1)s_\theta)^2\Big(\mathbb E[u_\theta(G)^2]-\int_0^1K_\theta(p_0(r))\,dr\Big)\nu(d\theta).
 \]
-The limit is differentiable, so the derivatives at $y=1$ converge. By Lemma~\ref{lem:pp:weak-derivative} this gives the limit of $\mathbb E\langle\int s_\theta K_\theta(R_{12})\,\nu(d\theta)\rangle_\varepsilon$. For (1) take $s=1$. The factor $y^2$ does not change the order of the minimizers. For (2) take $s_i=1$ and $s_\theta=0$ for $\theta\ne i$, and the minimizer $p_0$ of (1). The value for the type $i$ is the same for all minimizers. So the factor $y^2$ of this type adds the same number for all minimizers, and $p_0$ has the largest value for all $y$.
+The limit is differentiable, so the derivatives at $y=1$ converge. By Lemma~\ref{lem:pp:weak-derivative} this gives the limit of $\mathbb E\langle\int s_\theta K_\theta(R_{12})\,\nu(d\theta)\rangle_\varepsilon$. For (1) take $s=1$. The factor $y^2$ does not change the order of the minimizers. For (2) let $s$ be the indicator function of $A$, and take the minimizer $p_0$ of (1). The integral over $A$ is the same for all minimizers. So the factor $y^2$ of these types adds the same number for all minimizers, and $p_0$ has the largest value for all $y$.
 
-(3) Let $w_\theta(p)=\int_0^1K_\theta(p(r))\,dr-k_\theta$. Apply (1) to $vu$, whose functions are $v_\theta^2K_\theta$. It gives $\int v_\theta^2w_\theta(p)\,\nu(d\theta)\le0$ for all minimizers $p$, and equality for some minimizer. Let $p_0$ be the minimizer for $v=1$. For $v_i=1$ and $v_\theta=\frac12$ at all $\theta\ne i$ the inequality gives $\frac34\nu(i)w_i(p_0)\le0$. The sum of all terms $\nu(\theta)w_\theta(p_0)$ is $0$, so each term is $0$.
+(3) Let $w_\theta(p)=\int_0^1K_\theta(p(r))\,dr-k_\theta$. Apply (1) to $vu$, whose functions are $v_\theta^2K_\theta$, and use Lemma~\ref{lem:pp:curried-dominated-convergence} with the bound $B^2$. This gives $\int v_\theta^2w_\theta(p)\,\nu(d\theta)\le0$ for all minimizers $p$, and equality for some minimizer. Let $p_0$ be the minimizer for $v=1$. So $\int w_\theta(p_0)\,\nu(d\theta)=0$. Take $v_\theta=1$ if $w_\theta(p_0)>0$, and $v_\theta=\frac12$ otherwise. The inequality gives $\frac34\int\max(w_\theta(p_0),0)\,\nu(d\theta)\le0$. So $w(p_0)\le0$ almost everywhere, and since the integral is $0$, $w(p_0)=0$ almost everywhere.
 \end{proof}
 
 \begin{theorem}[Concentration of the overlap and constant minimizers]\label{thm:pp:weak-concentration}
@@ -9122,7 +9154,7 @@ The limit is differentiable, so the derivatives at $y=1$ converge. By Lemma~\ref
 Let $i$ and $j$ be types of positive probability with $f_i=f_j=0$. Let $u_i=\sin$, $u_j=\cos$, and $u_\theta=0$ for the other types. Let $c\in\mathbb R$.
 \begin{enumerate}
 \item Suppose that every minimizer is equal to $c$ almost everywhere. Then $\lim_\varepsilon\lim_N\mathbb E\langle(R_{12}-c)^2\rangle_\varepsilon=0$. The same is true for $u_i=a\sin$ and $u_j=b\cos$ with $a,b\ne0$.
-\item Suppose that $\lim_\varepsilon\lim_N\mathbb E\langle(R_{12}-c)^2\rangle=0$ in the models with the activation functions $f_\theta+\varepsilon v_\theta u_\theta$, for all $v\in(0,1]^\Theta$. Then $c\in[0,1]$, and the constant path $c$ is a minimizer. The minimizer need not be unique.
+\item Suppose that $\lim_\varepsilon\lim_N\mathbb E\langle(R_{12}-c)^2\rangle=0$ in the models with the activation functions $f_\theta+\varepsilon v_\theta u_\theta$, for all measurable $v:\Theta\to(0,1]$. Then $c\in[0,1]$, and the constant path $c$ is a minimizer. The minimizer need not be unique.
 \item If two minimizers are always equal almost everywhere, then the hypothesis of (2) is equivalent to: $c\in[0,1]$, and the constant path $c$ is a minimizer.
 \end{enumerate}
 \end{theorem}
@@ -9173,8 +9205,8 @@ The value of a path is $0$ for the function $0$. So $\beta\int\mathcal V_{f_\the
 \begin{enumerate}
 \item The statements are for the model with the extra patterns, not for the model with $\varepsilon=0$. A positive fraction $1-\nu_0$ of the patterns is weak. The limits for $N\to\infty$ and $\varepsilon\to0$ are not exchanged. Corollary~\ref{cor:pp:weak-diagonal} has one sequence $\varepsilon_N\to0$ without a rate, and the converse in Theorem~\ref{thm:pp:weak-concentration}(2) is not stated for such sequences.
 \item The Ghirlanda--Guerra identities are not proved for this perturbation. If the minimizer is not constant, Theorem~\ref{thm:pp:weak-overlap} gives only the limits of the means of the functions $K_\theta$ of one overlap. It does not give the law of the overlap, and it says nothing about three or more replicas.
-\item Theorem~\ref{thm:pp:limiting-overlaps} gives more for $f\in C^3(\mathbb R)$ with compact support: the laws of all overlaps, for most parameters of a perturbation of the order $o(N)$ and for sizes of density one. Theorem~\ref{thm:pp:weak-concentration} has all sizes and all $f$ of linear growth. In particular it contains convex functions such as $\log\cosh$, for which the criterion \eqref{eq:pp:constant-criterion} is necessary and sufficient.
-\item The set of types is finite. A general space of types needs dominated convergence in $\theta$, which we have not carried out.
+\item Theorem~\ref{thm:pp:limiting-overlaps} gives more for $f\in C^3(\mathbb R)$ with compact support: the laws of all overlaps, for most parameters of a perturbation of the order $o(N)$ and for sizes of density one. Theorem~\ref{thm:pp:weak-concentration} has all sizes and all $f$ with the integrability conditions, in particular all $f$ of linear growth. In particular it contains convex functions such as $\log\cosh$, for which the criterion \eqref{eq:pp:constant-criterion} is necessary and sufficient.
+\item The types can be in any probability space. Only the two types $i$ and $j$ of Theorem~\ref{thm:pp:weak-concentration} must have positive probability. For types without atoms Theorem~\ref{thm:pp:weak-overlap} gives limits of means over sets of types, or limits for almost every type if they are assumed to exist.
 \end{enumerate}
 \end{remark}
 

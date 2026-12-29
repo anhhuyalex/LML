@@ -159,6 +159,33 @@ theorem of_integrable_exp [SFinite ν] (hf : Measurable (uncurry f))
   of_log_integral_exp_le hf hi he.prod_right_ae he.integral_prod_left
     (ae_of_all _ fun _ => Real.log_le_self (integral_nonneg fun _ => (Real.exp_pos _).le))
 
+/-- The integrability conditions are preserved if a bounded function is added. -/
+theorem add_of_abs_le [IsFiniteMeasure ν] (hf : IsIntegrableActivation ν f) {g : Θ → ℝ → ℝ}
+    (hg : Measurable (uncurry g)) (hB : ∀ θ x, |g θ x| ≤ B) :
+    IsIntegrableActivation ν fun θ x => f θ x + g θ x := by
+  have hle (θ : Θ) (y : ℝ) : Real.exp (f θ y + g θ y) ≤ Real.exp (f θ y) * Real.exp B := by
+    rw [Real.exp_add]
+    exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (le_of_abs_le (hB θ y))) (Real.exp_pos _).le
+  have hm : Measurable (uncurry fun θ x => f θ x + g θ x) := hf.measurable.add hg
+  have he {θ : Θ} (h : Integrable (fun y => Real.exp (f θ y)) (gaussianReal 0 1)) :
+      Integrable (fun y => Real.exp (f θ y + g θ y)) (gaussianReal 0 1) :=
+    (h.mul_const (Real.exp B)).mono' hm.of_uncurry_left.exp.aestronglyMeasurable
+      (ae_of_all _ fun y => by rw [Real.norm_of_nonneg (Real.exp_pos _).le]; exact hle θ y)
+  refine of_log_integral_exp_le hm (hf.integrable.add (.of_bound hg.aestronglyMeasurable B
+    (ae_of_all _ fun _ => hB _ _))) (hf.ae_integrable_exp.mono fun _ => he)
+    (hf.integrable_log.add (integrable_const B)) (hf.ae_integrable_exp.mono fun θ h => ?_)
+  refine (Real.log_le_log (integral_exp_pos (he h)) ((integral_mono (he h) (h.mul_const _)
+    (hle θ)).trans_eq (integral_mul_const _ _))).trans_eq ?_
+  rw [Real.log_mul (integral_exp_pos h).ne' (Real.exp_pos _).ne', Real.log_exp]
+  rfl
+
+/-- The integrability conditions are preserved if a multiple of a bounded function is added. -/
+theorem add_const_mul [IsFiniteMeasure ν] (hf : IsIntegrableActivation ν f) {g : Θ → ℝ → ℝ}
+    (hg : Measurable (uncurry g)) (hB : ∀ θ x, |g θ x| ≤ B) (c : ℝ) :
+    IsIntegrableActivation ν fun θ x => f θ x + c * g θ x :=
+  hf.add_of_abs_le (g := fun θ x => c * g θ x) (hg.const_mul c) fun θ x =>
+    (abs_mul c _).trans_le (mul_le_mul_of_nonneg_left (hB θ x) (abs_nonneg c))
+
 /-- **The case of linear growth.** Let `|f θ y| ≤ k θ + L θ |y|`, where `k` is integrable and `L` is
 square integrable. Then the integrability conditions hold. A constant `L` is the case of a common
 Lipschitz constant and an integrable value at `0`. -/
