@@ -1777,6 +1777,24 @@ $\sigma \in \{-1, 1\}^\iota$.
   have dimension $|V| - 1 = |E| - (|W| - 1)$.
 \end{proof}
 
+\begin{theorem}[A comparison from a symmetry]
+  \label{thm:ising_reflection_comparison}
+  \lean{MeasureTheory.prod_integral_tilted_character_le, Ising.correlation_comp_equiv,
+    Ising.correlation_nonneg, Ising.tanh_le_correlation, Ising.tanh_mul_tanh_mul_sq_correlation_le}
+  \leanok
+  \uses{lem:tanh_le_character}
+  Take nonnegative couplings on any finite set of bonds, invariant under a relabelling $\sigma$ of the sites
+  which fixes $a$. If a bond $e_1$ joins $N$ to $x$ and a bond $e_2$ joins $\sigma x$ to $S$, then
+  \[ \tanh K_{e_1} \tanh K_{e_2} \langle \sigma_a \sigma_x \rangle^2 \le \langle \sigma_N \sigma_S \rangle. \]
+  This is taken from no source.
+\end{theorem}
+\begin{proof}\leanok
+  By the second Griffiths inequality, used along the path $N, x, a, \sigma x, S$,
+  \[ \langle \sigma_N \sigma_x \rangle \langle \sigma_x \sigma_a \rangle \langle \sigma_a \sigma_{\sigma x} \rangle
+    \langle \sigma_{\sigma x} \sigma_S \rangle \le \langle \sigma_N \sigma_S \rangle. \]
+  The two middle factors are equal by the symmetry. Each outer factor is at least the $\tanh$ of its bond.
+\end{proof}
+
 \begin{theorem}[MacWilliams identity with coordinate weights]
   \label{thm:weighted_macwilliams}
   \lean{Submodule.sum_prod_sum_addChar_mul}

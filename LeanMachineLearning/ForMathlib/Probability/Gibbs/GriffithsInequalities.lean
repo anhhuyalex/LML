@@ -179,7 +179,7 @@ private theorem integral_duplicated_nonneg [MeasurableMul₂ Ω] {ψ φ : Ω →
 
 omit [IsFiniteMeasure μ] [μ.IsMulLeftInvariant] in
 /-- The mean of a character in the Gibbs measure, as a ratio of integrals. -/
-private theorem integral_tilted_character (ψ : Ω →* ℤˣ) (L : κ → ℝ) :
+theorem integral_tilted_character (ψ : Ω →* ℤˣ) (L : κ → ℝ) :
     ∫ x, ((ψ x : ℤ) : ℝ) ∂μ.tilted (fun x => ∑ c, L c * ((χ c x : ℤ) : ℝ)) =
       (∫ x, ((ψ x : ℤ) : ℝ) * exp (∑ c, L c * ((χ c x : ℤ) : ℝ)) ∂μ) /
         ∫ x, exp (∑ c, L c * ((χ c x : ℤ) : ℝ)) ∂μ := by
@@ -279,5 +279,35 @@ theorem tanh_le_integral_tilted_character [MeasurableMul₂ Ω] [NeZero μ] (hχ
     h0, mul_zero, mul_zero, add_zero, add_zero, integral_const, integral_const, smul_eq_mul,
     smul_eq_mul, mul_div_mul_left _ _ measureReal_univ_ne_zero,
     tanh_eq_sinh_div_cosh]
+
+/-- The second Griffiths inequality for finitely many characters: the product of their means is at
+most the mean of their product. -/
+theorem prod_integral_tilted_character_le [MeasurableMul₂ Ω] [NeZero μ] {ι : Type*}
+    {ψ : ι → Ω →* ℤˣ} (s : Finset ι) (hψ : ∀ i, Measurable (ψ i)) (hχ : ∀ c, Measurable (χ c))
+    (hK : ∀ c, 0 ≤ K c) :
+    ∏ i ∈ s, ∫ x, ((ψ i x : ℤ) : ℝ) ∂μ.tilted (fun x => ∑ c, K c * ((χ c x : ℤ) : ℝ)) ≤
+      ∫ x, (((∏ i ∈ s, ψ i) x : ℤ) : ℝ)
+        ∂μ.tilted (fun x => ∑ c, K c * ((χ c x : ℤ) : ℝ)) := by
+  have hZ : Integrable (fun x => exp (∑ c, K c * ((χ c x : ℤ) : ℝ))) μ := by
+    simpa using integrable_character_mul_exp (μ := μ) (ψ := 1) measurable_const hχ K
+  have := isProbabilityMeasure_tilted hZ
+  have h0 (φ : Ω →* ℤˣ) (hφ : Measurable φ) :
+      0 ≤ ∫ x, ((φ x : ℤ) : ℝ) ∂μ.tilted (fun x => ∑ c, K c * ((χ c x : ℤ) : ℝ)) := by
+    rw [integral_tilted_character]
+    exact div_nonneg (integral_character_mul_exp_nonneg hφ hχ hK)
+      (integral_nonneg fun _ => (exp_pos _).le)
+  have hprod (t : Finset ι) : Measurable (∏ i ∈ t, ψ i : Ω →* ℤˣ) := by
+    have h : ⇑(∏ i ∈ t, ψ i) = fun x => ∏ i ∈ t, ψ i x := by
+      ext1 x
+      simp
+    rw [h]
+    exact Finset.measurable_prod t fun i _ => hψ i
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i t hi ih =>
+    rw [Finset.prod_insert hi, Finset.prod_insert hi]
+    exact (mul_le_mul_of_nonneg_left ih (h0 _ (hψ i))).trans
+      (integral_tilted_character_mul_le (hψ i) (hprod t) hχ hK)
 
 end MeasureTheory
