@@ -1812,6 +1812,18 @@ $\sigma \in \{-1, 1\}^\iota$.
   telescopes to $\sigma_N \sigma_S$.
 \end{proof}
 
+\begin{lemma}[A bond is at least as correlated as if it were alone]
+  \label{lem:tanh_le_character}
+  \lean{MeasureTheory.tanh_le_integral_tilted_character}
+  \leanok
+  In a Gibbs measure for finitely many characters $\chi_c$ of a group with nonnegative couplings,
+  $\tanh K_c \le \langle \chi_c \rangle$ for every nontrivial $\chi_c$. This is Griffiths' comparison
+  applied to the model with the single coupling $K_c$.
+\end{lemma}
+\begin{proof}\leanok
+  Ginibre's comparison inequality, with all couplings but $K_c$ set to zero.
+\end{proof}
+
 \begin{theorem}[Continuity of $\det(1+A)$ in the entrywise $\ell^1$ norm]
   \label{thm:det_one_add_lipschitz}
   \lean{Finset.norm_prod_sub_prod_le, Matrix.norm_det_sub_det_le, Matrix.norm_det_one_add_sub_le,
