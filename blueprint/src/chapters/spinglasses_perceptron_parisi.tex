@@ -8102,6 +8102,94 @@ The limit is $\mathscr P_f(\alpha)$ by Theorem~\ref{thm:pp:rbm-parisi}. Part (1)
 In the source the first layer has the fraction $a$ of all units, and the couplings are $b\sqrt{2/(N_1+N_2)}\,\xi_{ai}$. This is $\alpha=(1-a)/a$ and $\beta^2=2ab^2$, so $\alpha\beta^4=4a(1-a)b^4$. The condition $\alpha\beta^4\le1$ is $2b^2\sqrt{a(1-a)}\le1$, the region of Theorem 3 of the source. The source proves that the free energy is annealed in this region. Theorem~\ref{thm:pp:rbm-annealed}(3) shows also that it is not annealed outside.
 \end{remark}
 
+\begin{lemma}[The curvature in the recursion without a Lipschitz constant]\label{lem:pp:curvature-quadratic-growth}
+  \lean{SpinGlasses.abs_deriv_deriv_parisiRecursion_le_div}
+  \leanok
+\litsource{No source found for this form; it uses the Brascamp--Lieb inequality for one step}
+Let $f$ be twice differentiable with $f'$ bounded and $|f''|\le L$. Take $r$ steps of the recursion with weights in $[0,1]$ and standard deviations $\delta_p$, and let $S=\sum_p\delta_p^2$ satisfy $SL<1$. Then the function $U$ after these steps satisfies $|U''|\le L/(1-SL)$. The bound of $f'$ does not enter.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let one step with the weight $t$ and the standard deviation $s$ map $V$ to $U$, let $|V''|\le K$ and $s^2K<1$. Then $U''=\langle V''\rangle+t\,(\langle(V')^2\rangle-\langle V'\rangle^2)$, where $\langle\cdot\rangle$ is the mean for the Gaussian measure with the additional density proportional to $e^{tV(x+sy)}$. This measure is log-concave with the constant $1-s^2K$, so by the Brascamp--Lieb inequality the variance of $V'$ is at most $s^2K^2/(1-s^2K)$. Hence $U''\le K+s^2K^2/(1-s^2K)=K/(1-s^2K)$. For $K=L/(1-S'L)$ this is $L/(1-(S'+s^2)L)$, which gives the upper bound by induction. The lower bound $-L$ passes through every step because the variance is nonnegative.
+\end{proof}
+
+\begin{lemma}[Lipschitz approximation of an even convex function]\label{lem:pp:even-lipschitz-approximation}
+  \lean{Function.Even.mem_Icc_of_deriv_deriv_mem_Icc,
+        Function.Even.exists_lipschitz_approximation_of_deriv_deriv_mem_Icc}
+  \leanok
+\litsource{The argument is elementary; no source found for this form}
+Let $f$ be even and twice differentiable with $0\le f''\le L$. Then $f(0)\le f(x)\le f(0)+Lx^2/2$. Moreover $f$ is the pointwise limit of even Lipschitz functions $g_n$ with $0\le g_n''\le L$ and $f(0)\le g_n\le f$.
+\end{lemma}
+\begin{proof}
+  \leanok
+An even convex function has its minimum at $0$. The first claim is this fact for $f$ and for $Lx^2/2-f$. Let $\varphi_n(y)=n\tanh(y/n)$ and $g_n(x)=f(0)+\int_0^x\varphi_n(f'(t))\,dt$ for $n\ge1$. Then $g_n'$ is bounded by $n$, and $0\le g_n''=\varphi_n'(f')f''\le f''$. So $g_n$ and $f-g_n$ are even and convex, and $f(0)\le g_n\le f$. Since $|\varphi_n(y)|\le|y|$ and $\varphi_n(y)\to y$, dominated convergence gives $g_n(x)\to f(x)$.
+\end{proof}
+
+\begin{theorem}[Replica symmetry for even convex activations of quadratic growth]\label{thm:pp:quadratic-growth-annealed}
+  \lean{SpinGlasses.integrable_and_integrable_exp_of_even_of_deriv_deriv_mem_Icc,
+        SpinGlasses.perceptronParisiValue_mono_of_integrable,
+        SpinGlasses.perceptronParisiValue_eq_of_even_of_deriv_deriv_mem_Icc}
+  \leanok
+  \uses{lem:pp:curvature-quadratic-growth, lem:pp:even-lipschitz-approximation, thm:pp:curvature-minimizer}
+\litsource{No source found for this statement}
+Let $f$ be even and twice differentiable with $0\le f''\le L$ and $L<1$. If $\alpha\ge0$ and $\alpha\,(L/(1-L))^2\le1$, then $\mathscr P_f(\alpha)=\alpha\log\mathbb E\,e^{f(G)}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The upper bound holds for every $f$ for which $f(G)$ and $e^{f(G)}$ are integrable, and here they are by Lemma~\ref{lem:pp:even-lipschitz-approximation}. For the lower bound take $g_n$ from this lemma. By Lemma~\ref{lem:pp:curvature-quadratic-growth}, $L/(1-L)$ bounds the second derivatives in all recursions that start from $g_n$ and have a total variance of at most $1$. So the theorem for Lipschitz activations gives $\mathscr P_{g_n}(\alpha)=\alpha\log\mathbb E\,e^{g_n(G)}$. The variational value is monotone in the activation, so $\mathscr P_f(\alpha)\ge\alpha\log\mathbb E\,e^{g_n(G)}$ for all $n$, and the right side converges by dominated convergence.
+\end{proof}
+
+\begin{theorem}[The Hopfield model with Gaussian patterns]\label{thm:pp:gaussian-hopfield}
+  \lean{SpinGlasses.perceptronFreeEnergy_half_mul_sq,
+        SpinGlasses.integrable_and_integrable_exp_half_mul_sq,
+        SpinGlasses.tendsto_integral_perceptronFreeEnergy_half_mul_sq,
+        SpinGlasses.tendsto_integral_abs_perceptronFreeEnergy_half_mul_sq_sub,
+        SpinGlasses.bipartiteFreeEnergy_rademacherMeasure_gaussianReal}
+  \leanok
+  \uses{thm:pp:limit-integrable, lem:pp:rbm-perceptron}
+\litsource{Camilli, Contucci and Mingione 2026, arXiv:2610.32618, equation~(3), prove the existence of the limit for all $b>0$ with a different formula; no source found for the formula below}
+For a matrix $x$ with $M$ rows and $N$ columns let
+\[
+ F_b(x)=\log2^{-N}\sum_{\sigma\in\{-1,1\}^N}\exp\Bigl(\frac b{2N}\sum_{a=1}^M\Bigl(\sum_{i=1}^N\sigma_ix_{ai}\Bigr)^2\Bigr).
+\]
+\begin{enumerate}
+\item $F_b(x)$ is the free energy of the Ising perceptron with the patterns $x_a$ and the activation $f_b(y)=by^2/2$. For $b=\beta^2$ it is also the free energy of the restricted Boltzmann machine with uniform signs as visible units, standard Gaussian hidden units and the couplings $\beta N^{-1/2}x_{ai}$.
+\item Let the $x_{ai}$ be independent standard Gaussian variables, let $M_N/N\to\alpha\ge0$ and $b<1$. Then $F_b(x)/N$ converges in $L^1$, and in mean, to $\mathscr P_{f_b}(\alpha)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+For the machine, $\log\mathbb E\,e^{\beta yG}=\beta^2y^2/2$, and Lemma~\ref{lem:pp:rbm-perceptron}(3) applies. For (2), $f_b(G)$ is integrable, and $\mathbb E\,e^{bG^2/2}=(1-b)^{-1/2}$ is finite for $b<1$. So Theorem~\ref{thm:pp:limit-integrable} applies.
+\end{proof}
+
+\begin{theorem}[The high-temperature phase of the Hopfield model with Gaussian patterns]\label{thm:pp:gaussian-hopfield-annealed}
+  \lean{ProbabilityTheory.log_integral_exp_half_mul_sq_gaussianReal,
+        SpinGlasses.stepPathRecursion_const_half_mul_sq,
+        SpinGlasses.stepPathRecursion_const_half_mul_sq_le,
+        SpinGlasses.perceptronParisiValue_lt_of_eventually_stepPathRecursion_const_le,
+        SpinGlasses.perceptronParisiValue_half_mul_sq_eq_iff,
+        SpinGlasses.tendsto_integral_perceptronFreeEnergy_half_mul_sq_iff,
+        SpinGlasses.tendsto_integral_bipartiteFreeEnergy_gaussianReal_iff}
+  \leanok
+  \uses{thm:pp:gaussian-hopfield, thm:pp:quadratic-growth-annealed}
+\litsource{Camilli, Contucci and Mingione 2026, arXiv:2610.32618, paragraph ``Phase diagram''; for the annealed value at small $b$ also Barra and Guerra 2008, arXiv:0911.3515, Theorem 1, where the terms with equal sites are left out, which subtracts $\alpha b/2$}
+In the setting of Theorem~\ref{thm:pp:gaussian-hopfield}(2) let $0\le b<1$. The limit of the mean free energy per spin is the annealed value $-\frac\alpha2\log(1-b)$ if and only if $b\,(1+\sqrt\alpha)\le1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $L=b/(1-b)$. The condition $b(1+\sqrt\alpha)\le1$ is $\alpha L^2\le1$. The function $f_b$ is even with $f_b''=b$, so for $\alpha L^2\le1$ Theorem~\ref{thm:pp:quadratic-growth-annealed} applies.
+
+Let $\alpha L^2>1$. For the constant path $c$ and $u=Lc$, a Gaussian integral gives the pattern term
+\[
+ V(c)=\frac{bc}{2(1-b(1-c))}-\frac12\log(1-b(1-c))=-\frac12\log(1-b)+\frac u{2(1+u)}-\frac12\log(1+u).
+\]
+Since $\log(1+u)\ge2u/(2+u)$, we get $V(c)\le V(0)-\dfrac{u^2}{2(1+u)(2+u)}$, which is $V(0)-L^2c^2/4$ to the leading order. The entropy of the constant path $c$ is $c^2/4$ to the leading order. So for small $c>0$ the functional at $c$ is smaller than its value $-\frac\alpha2\log(1-b)$ at the path $0$.
+\end{proof}
+
+\begin{remark}[What is not covered]\label{rem:pp:gaussian-hopfield-scope}
+The source has a formula for every $b>0$, and its detailed proof is announced for a later paper. Theorem~\ref{thm:pp:gaussian-hopfield} is for $b<1$ only, because $e^{f_b(G)}$ is not integrable for $b\ge1$. For $b\ge1$ and $\alpha>0$ the annealed value is infinite. For patterns of random signs and $b(1+\sqrt\alpha)<1$ the annealed limit is Theorem~\ref{thm:sg-tal:hop-high-temperature}.
+\end{remark}
+
 \begin{theorem}[Restricted Boltzmann machines with couplings of a general law]\label{thm:pp:rbm-general-couplings}
   \lean{ProbabilityTheory.lipschitzWith_cgf_of_ae_abs_le,
         SpinGlasses.tendsto_integral_abs_bipartiteFreeEnergy_sub_of_exp_moment,
