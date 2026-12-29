@@ -372,4 +372,123 @@ theorem sum_prod_edgeBoundary_zero {R : Type*} [CommSemiring R] (hG : G.Preconne
       (h.trans hempty.symm)
   exact prod_eq_zero he rfl
 
+/-- The disagreeing edges of a configuration made of copies, `false` elsewhere, are the copies of
+the disagreeing edges. -/
+private lemma edgeBoundary_eq_biUnion_image {J W : Type*} [Fintype J] [Fintype W]
+    (H : SimpleGraph W) [DecidableRel H.Adj] (C : Finset W) (φ : J → W → V)
+    (hadj : ∀ j a b, G.Adj (φ j a) (φ j b) ↔ H.Adj a b)
+    (hleave : ∀ j a v, G.Adj (φ j a) v → (∀ b, φ j b ≠ v) → a ∈ C) {F : J → W → Bool}
+    {g : V → Bool} (hF : ∀ j, ∀ c ∈ C, F j c = false) (hg : ∀ j a, g (φ j a) = F j a)
+    (hout : ∀ v, (∀ j a, φ j a ≠ v) → g v = false) :
+    ∂ g = univ.biUnion fun j ↦
+      (H.edgeFinset.filter fun e ↦ ¬(e.map (F j)).IsDiag).image (Sym2.map (φ j)) := by
+  classical
+  have key (u v : V) (huv : G.Adj u v) (hu : g u = true) (hv : g v = false) :
+      ∃ j, s(u, v) ∈
+        (H.edgeFinset.filter fun e ↦ ¬(e.map (F j)).IsDiag).image (Sym2.map (φ j)) := by
+    obtain ⟨j, a, rfl⟩ : ∃ j a, φ j a = u := by
+      by_contra! h
+      exact Bool.false_ne_true ((hout u h).symm.trans hu)
+    have ha : F j a = true := (hg j a).symm.trans hu
+    obtain ⟨b, rfl⟩ : ∃ b, φ j b = v := by
+      by_contra! h
+      exact Bool.false_ne_true ((hF j a (hleave j a v huv h)).symm.trans ha)
+    refine ⟨j, mem_image.2 ⟨s(a, b), mem_filter.2 ⟨?_, ?_⟩, Sym2.map_mk ..⟩⟩
+    · exact mem_edgeFinset.2 ((hadj j a b).1 huv)
+    · simp [ha, (hg j b).symm.trans hv]
+  ext e
+  induction e using Sym2.ind with
+  | _ u v =>
+    rw [mem_biUnion, mem_filter, mem_edgeFinset, mem_edgeSet, Sym2.map_mk, Sym2.mk_isDiag_iff]
+    constructor
+    · rintro ⟨huv, hne⟩
+      cases hu : g u <;> cases hv : g v <;> simp only [hu, hv, not_true] at hne
+      · obtain ⟨j, hj⟩ := key v u huv.symm hv hu
+        exact ⟨j, mem_univ _, Sym2.eq_swap (a := v) ▸ hj⟩
+      · obtain ⟨j, hj⟩ := key u v huv hu hv
+        exact ⟨j, mem_univ _, hj⟩
+    · rintro ⟨j, -, he⟩
+      obtain ⟨e, he, h⟩ := mem_image.1 he
+      induction e using Sym2.ind with
+      | _ a b =>
+        obtain ⟨hab, hne⟩ := mem_filter.1 he
+        rw [Sym2.map_mk, Sym2.mk_isDiag_iff] at hne
+        rw [Sym2.map_mk] at h
+        have hab' := (hadj j a b).2 (mem_edgeFinset.1 hab)
+        rcases Sym2.eq_iff.1 h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+        · exact ⟨hab', by rwa [hg, hg]⟩
+        · exact ⟨hab'.symm, by rw [hg, hg]; exact Ne.symm hne⟩
+
+omit [DecidableEq V] in
+/-- The weight of a configuration made of copies, `false` elsewhere, is the product of the
+weights of the copies. -/
+private lemma prod_edgeBoundary_extend {R J W : Type*} [CommMonoid R] [Fintype J] [Fintype W]
+    (H : SimpleGraph W) [DecidableRel H.Adj] (C : Finset W) (φ : J → W → V)
+    (hφ : Function.Injective fun p : J × W ↦ φ p.1 p.2)
+    (hadj : ∀ j a b, G.Adj (φ j a) (φ j b) ↔ H.Adj a b)
+    (hleave : ∀ j a v, G.Adj (φ j a) v → (∀ b, φ j b ≠ v) → a ∈ C) {F : J → W → Bool}
+    {g : V → Bool} (hF : ∀ j, ∀ c ∈ C, F j c = false) (hg : ∀ j a, g (φ j a) = F j a)
+    (hout : ∀ v, (∀ j a, φ j a ≠ v) → g v = false) {z : Sym2 V → R} {w : Sym2 W → R}
+    (hzw : ∀ j e, z (e.map (φ j)) = w e) :
+    ∏ e ∈ ∂ g, z e = ∏ j, ∏ e ∈ H.edgeFinset with ¬(e.map (F j)).IsDiag, w e := by
+  classical
+  have hinj (j : J) : Function.Injective (φ j) := fun a b h ↦
+    (Prod.ext_iff.1 (@hφ (j, a) (j, b) h)).2
+  have hdisj : ((univ : Finset J) : Set J).PairwiseDisjoint fun j ↦
+      (H.edgeFinset.filter fun e ↦ ¬(e.map (F j)).IsDiag).image (Sym2.map (φ j)) := by
+    refine fun i _ j _ hij ↦ Finset.disjoint_left.2 fun e hi hj ↦ hij ?_
+    obtain ⟨e₁, -, rfl⟩ := mem_image.1 hi
+    obtain ⟨e₂, -, h⟩ := mem_image.1 hj
+    induction e₁ using Sym2.ind with
+    | _ a b =>
+      have ha : φ i a ∈ e₂.map (φ j) := by rw [h]; exact Sym2.mem_mk_left _ _
+      obtain ⟨c, -, hc⟩ := Sym2.mem_map.1 ha
+      exact (Prod.ext_iff.1 (@hφ (j, c) (i, a) hc)).1.symm
+  rw [G.edgeBoundary_eq_biUnion_image H C φ hadj hleave hF hg hout, prod_biUnion hdisj]
+  refine prod_congr rfl fun j _ ↦ ?_
+  rw [prod_image ((Sym2.map.injective (hinj j)).injOn)]
+  exact prod_congr rfl fun e _ ↦ hzw j e
+
+/-- **Partition functions with plus boundary are supermultiplicative.** Let `J` disjoint copies of a
+graph `H` with boundary `C` sit in `G`, so that a copy is left only from `C` and meets `B` only in
+`C`, and let the edge weights, nonnegative on `G`, agree on the copies. Then the partition function
+of `G`
+with plus boundary `B` is at least the product of those of the copies. -/
+theorem pow_sum_prod_edgeBoundary_le {R J W : Type*} [CommSemiring R] [PartialOrder R]
+    [IsOrderedRing R] [Fintype J] [Fintype W] [DecidableEq W] (H : SimpleGraph W)
+    [DecidableRel H.Adj] (C : Finset W) (φ : J → W → V)
+    (hφ : Function.Injective fun p : J × W ↦ φ p.1 p.2)
+    (hadj : ∀ j a b, G.Adj (φ j a) (φ j b) ↔ H.Adj a b)
+    (hleave : ∀ j a v, G.Adj (φ j a) v → (∀ b, φ j b ≠ v) → a ∈ C)
+    (hB : ∀ j a, φ j a ∈ B → a ∈ C) {z : Sym2 V → R} {w : Sym2 W → R} (hz : ∀ e, 0 ≤ z e)
+    (hzw : ∀ j e, z (e.map (φ j)) = w e) :
+    (∑ f : W → Bool with ∀ c ∈ C, f c = false,
+        ∏ e ∈ H.edgeFinset with ¬(e.map f).IsDiag, w e) ^ Fintype.card J ≤
+      ∑ g : V → Bool with ∀ b ∈ B, g b = false, ∏ e ∈ ∂ g, z e := by
+  classical
+  set S := univ.filter fun f : W → Bool ↦ ∀ c ∈ C, f c = false with hS
+  set ext : (J → W → Bool) → V → Bool := fun F ↦
+    Function.extend (fun p : J × W ↦ φ p.1 p.2) (fun p ↦ F p.1 p.2) fun _ ↦ false
+  have hext (F : J → W → Bool) (j : J) (a : W) : ext F (φ j a) = F j a :=
+    hφ.extend_apply _ _ (j, a)
+  have hinj : Set.InjOn ext (Fintype.piFinset fun _ : J ↦ S) := fun F _ F' _ h ↦ by
+    funext j a
+    rw [← hext F j a, ← hext F' j a, h]
+  have hmaps : (Fintype.piFinset fun _ : J ↦ S).image ext ⊆
+      univ.filter fun g ↦ ∀ b ∈ B, g b = false := by
+    refine image_subset_iff.2 fun F hF ↦ mem_filter.2 ⟨mem_univ _, fun b hb ↦ ?_⟩
+    by_cases h : ∃ p : J × W, φ p.1 p.2 = b
+    · obtain ⟨⟨j, a⟩, rfl⟩ := h
+      rw [hext]
+      exact (mem_filter.1 (Fintype.mem_piFinset.1 hF j)).2 a (hB j a hb)
+    · exact Function.extend_apply' _ _ _ h
+  rw [← card_univ, ← prod_const, prod_univ_sum]
+  refine le_trans (le_of_eq ?_) (sum_le_sum_of_subset_of_nonneg hmaps fun g _ _ ↦
+    prod_nonneg fun e _ ↦ hz e)
+  rw [sum_image hinj]
+  refine sum_congr rfl fun F hF ↦ ?_
+  have hF' (j : J) : ∀ c ∈ C, F j c = false := (mem_filter.1 (Fintype.mem_piFinset.1 hF j)).2
+  exact (G.prod_edgeBoundary_extend H C φ hφ hadj hleave (F := F) (g := ext F) hF' (hext F)
+    (fun v hv ↦ Function.extend_apply' _ _ _ fun ⟨p, hp⟩ ↦ hv p.1 p.2 hp) hzw).symm
+
 end SimpleGraph
