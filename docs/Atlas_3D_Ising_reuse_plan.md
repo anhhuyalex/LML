@@ -108,8 +108,9 @@ Ordered by value for the effort, after dependencies. The numbers are fixed names
   functions (`Ising.exists_row_correlation_eq_det`).
     - [x] For a real state with `c_a x = ∑ G_ab c†_b x`, `G` antisymmetric, the Majorana two-point
       functions are `(G - 1)(G + 1)⁻¹` (`Matrix.of_dotProduct_majorana_eq_of_annihilate`).
-    - [ ] Find `G` for the row state: an antiperiodic circulant, diagonal on the plane waves. Then the
-      entries of the determinant are sums over momenta of the unimodular numbers `(g - 1)/(g + 1)`.
+    - [x] The entries as sums over momenta, a Toeplitz determinant at finite width
+      (`Ising.exists_row_correlation_eq_det_momentum`).
+    - [ ] Width to infinity: Riemann sums give the Fourier coefficients of a unimodular symbol.
     - [ ] The contractions `⟨A_j B_k⟩` as sums over the momenta.
     - [ ] The two-point functions as Riemann sums, and their limit as the width grows: a Toeplitz matrix
       with the symbol of McCoy and Wu, which factorizes as `exp (f(e^{iθ}) + g(e^{-iθ}))` below the critical

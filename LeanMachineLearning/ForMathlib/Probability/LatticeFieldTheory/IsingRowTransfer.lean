@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.TransferMatrix
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.WalshTransfer
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCylinderLimit
+import Mathlib.RingTheory.RootsOfUnity.Complex
 
 /-!
 # The largest eigenvalue of the row transfer matrix of the square-lattice Ising model
@@ -24,6 +25,8 @@ Onsager's product over the antiperiodic momenta.
 * `Ising.exists_walsh_top_eigenvector`: that eigenvector is the fermion pair state of the Walsh
   basis, and the two-point functions of the row are matrix elements of flips in its symmetric form.
 * `Ising.exists_row_correlation_eq_det`: the two-point function of a row is a determinant.
+* `Ising.exists_row_correlation_eq_det_momentum`: its entries as sums over the momenta, a Toeplitz
+  determinant at finite width.
 
 ## References
 
@@ -40,6 +43,25 @@ open Finset Matrix Filter ProbabilityTheory
 open scoped Topology symmDiff
 
 namespace Ising
+
+/- The entries `a`, `b` of the matrix of the momentum `θ`, the difference `d` between its largest
+eigenvalue and `a`, and the ratio `𝜌` of the two coefficients of the pair of momenta `± θ` in the
+symmetric row state. -/
+local notation "𝒶[" K₁ ", " θ "]" =>
+  (Real.cosh (2 * K₁) - Real.sinh (2 * K₁) * Real.cos θ)
+local notation "𝒷[" K₁ ", " K₂ ", " θ "]" =>
+  (Real.tanh K₂ * (Real.sinh (2 * K₁) * Real.sin θ))
+local notation "𝒸[" K₁ ", " K₂ ", " θ "]" =>
+  (Real.tanh K₂ ^ 2 * (Real.cosh (2 * K₁) + Real.sinh (2 * K₁) * Real.cos θ))
+local notation "𝒹[" K₁ ", " K₂ ", " θ "]" =>
+  ((𝒶[K₁, θ] + 𝒸[K₁, K₂, θ] +
+    √((𝒶[K₁, θ] - 𝒸[K₁, K₂, θ]) ^ 2 + 4 * 𝒷[K₁, K₂, θ] ^ 2)) / 2 - 𝒶[K₁, θ])
+local notation "𝜌[" K₁ ", " K₂ ", " θ "]" =>
+  ((Real.sinh K₁ * Real.sin θ * 𝒷[K₁, K₂, θ] +
+      (Real.cosh K₁ + Real.sinh K₁ * Real.cos θ) * (Real.tanh K₂ * 𝒹[K₁, K₂, θ])) /
+    ((Real.cosh K₁ - Real.sinh K₁ * Real.cos θ) * 𝒷[K₁, K₂, θ] +
+      Real.sinh K₁ * Real.sin θ * (Real.tanh K₂ * 𝒹[K₁, K₂, θ])))
+local notation "𝛉[" q ", " p "]" => ((2 * (Fin.val (n := q) p : ℕ) + 1) * Real.pi / (q + q : ℕ))
 
 /-- **The largest eigenvalue of the row transfer matrix** (Onsager). For periodic rows of `2 q`
 spins, the symmetric transfer matrix has an eigenvector with positive entries, and its eigenvalue is
@@ -208,17 +230,17 @@ private lemma exists_eq_smul_ofReal_of_perron {m n : Type*} [Fintype m] [Fintype
   · simpa [Complex.mul_re] using congrFun ha i
   · simpa [Complex.mul_im] using congrFun hb i
 
-/-- A matrix annihilating the image of a nonzero complex multiple of a real vector annihilates the
-image of the real vector. -/
-private lemma annihilate_ofReal_of_smul {n : Type*} [Fintype n] (B : Matrix n n ℝ) {κ : ℂ}
-    {v : n → ℝ} {a : n} (hz : (κ • (Complex.ofReal ∘ v)) a ≠ 0) (Φ : Matrix n n ℂ)
-    (h : Φ *ᵥ (B.map Complex.ofReal *ᵥ (κ • (Complex.ofReal ∘ v))) = 0) :
-    Φ *ᵥ (Complex.ofRealHom ∘ (B *ᵥ v)) = 0 := by
-  have hκ : κ ≠ 0 := fun h0 ↦ hz <| by rw [h0, zero_smul, Pi.zero_apply]
+/-- A linear relation between two operators on the image of a nonzero complex multiple of a real
+vector holds on the image of the real vector. -/
+private lemma relation_ofReal_of_smul {n : Type*} [Fintype n] (B : Matrix n n ℝ) {κ : ℂ}
+    (hκ : κ ≠ 0) {v : n → ℝ} {Φ Φ' : Matrix n n ℂ} {s : ℂ}
+    (h : Φ *ᵥ (B.map Complex.ofReal *ᵥ (κ • (Complex.ofReal ∘ v))) =
+      s • (Φ' *ᵥ (B.map Complex.ofReal *ᵥ (κ • (Complex.ofReal ∘ v))))) :
+    Φ *ᵥ (Complex.ofRealHom ∘ (B *ᵥ v)) = s • (Φ' *ᵥ (Complex.ofRealHom ∘ (B *ᵥ v))) := by
   have hmap : B.map Complex.ofReal *ᵥ (Complex.ofReal ∘ v) = Complex.ofRealHom ∘ (B *ᵥ v) :=
     funext fun i ↦ (Complex.ofRealHom.map_mulVec B v i).symm
-  rw [mulVec_smul, mulVec_smul, hmap] at h
-  exact (smul_eq_zero.1 h).resolve_left hκ
+  rw [mulVec_smul, mulVec_smul, mulVec_smul, hmap, smul_comm] at h
+  exact smul_right_injective _ hκ h
 
 /-- The linear map `y ↦ √w · W (H y)` from the Walsh basis to the spin basis is injective. -/
 private lemma sqrt_mul_walshMatrix_mul_injective {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -264,22 +286,29 @@ private lemma exists_smul_sqrt_mul_walshMatrix_eq {ι : Type*} [Fintype ι] [Dec
   rw [mulVec_smul, mulVec_smul, Pi.smul_apply, smul_eq_mul, mul_left_comm, h,
     inv_mul_cancel_left₀ hc0]
 
-/-- The fermion pair state of the Walsh basis gives a positive eigenvector of the largest
-eigenvalue of the row transfer matrix, and the symmetric form of the state has `2 q`
-annihilators. -/
-private lemma exists_row_pairState {q : ℕ} (hq : q ≠ 0) {K₁ K₂ : ℝ} (hK₁ : 0 < K₁)
-    (hK₂ : 0 < K₂) :
+/-- A complex eigenvector of the Walsh-basis operator for the eigenvalue of the fermion pair state,
+with a nonzero vacuum component, is a multiple of a real vector whose image `√w · W (H v)` is the
+positive eigenvector of the row transfer matrix. -/
+private lemma exists_row_realVector {q : ℕ} (hq : q ≠ 0) {K₁ K₂ : ℝ} (hK₁ : 0 < K₁)
+    (hK₂ : 0 < K₂) {z : Finset (Fin (q + q)) → ℂ} (hz : z ∅ ≠ 0)
+    (hzv : ((diagonal fun S : Finset (Fin (q + q)) ↦ √(Real.tanh K₂) ^ #S) *
+        ((List.finRange (q + q)).map fun j ↦ Real.cosh K₁ • (1 : Matrix _ _ ℝ) +
+          Real.sinh K₁ • (Function.Involutive.toPerm _
+            (symmDiff_left_involutive ({j, finRotate _ j} :
+              Finset (Fin (q + q))))).permMatrix ℝ).prod *
+        diagonal fun S : Finset (Fin (q + q)) ↦ √(Real.tanh K₂) ^ #S).map Complex.ofReal *ᵥ z =
+      ((∏ p : Fin q,
+        let θ : ℝ := (2 * (p : ℕ) + 1) * Real.pi / (q + q : ℕ)
+        let a := Real.cosh (2 * K₁) - Real.sinh (2 * K₁) * Real.cos θ
+        let b := Real.tanh K₂ * (Real.sinh (2 * K₁) * Real.sin θ)
+        let c := Real.tanh K₂ ^ 2 * (Real.cosh (2 * K₁) + Real.sinh (2 * K₁) * Real.cos θ)
+        (a + c + √((a - c) ^ 2 + 4 * b ^ 2)) / 2 : ℝ) : ℂ) • z) :
     let w : (Fin (q + q) → ℤˣ) → ℝ := fun s ↦
       Real.exp (∑ j, K₁ * (s j : ℝ) * (s (finRotate _ j) : ℝ))
     let A : Matrix (Fin (q + q) → ℤˣ) (Fin (q + q) → ℤˣ) ℝ := .of fun s s' ↦
       √(w s) * Real.exp (∑ i, K₂ * (s i : ℝ) * (s' i : ℝ)) * √(w s')
     let t := √(Real.tanh K₂)
-    let D := ((List.finRange (q + q)).map fun j ↦
-      Real.cosh (K₁ / 2) • (1 : Matrix _ _ ℝ) + Real.sinh (K₁ / 2) •
-        (Function.Involutive.toPerm _
-          (symmDiff_left_involutive ({j, finRotate _ j} : Finset (Fin (q + q))))).permMatrix ℝ).prod
     ∃ v : Finset (Fin (q + q)) → ℝ, v ∅ ≠ 0 ∧
-      let x := D *ᵥ (diagonal (fun S ↦ t ^ #S) *ᵥ v)
       let u := fun s ↦
         √(w s) * (walshMatrix (Fin (q + q)) *ᵥ (diagonal (fun S ↦ t ^ #S) *ᵥ v)) s
       A *ᵥ u = ((2 * Real.cosh K₂) ^ (q + q) * ∏ p : Fin q,
@@ -288,18 +317,13 @@ private lemma exists_row_pairState {q : ℕ} (hq : q ≠ 0) {K₁ K₂ : ℝ} (h
           let b := Real.tanh K₂ * (Real.sinh (2 * K₁) * Real.sin θ)
           let c := Real.tanh K₂ ^ 2 * (Real.cosh (2 * K₁) + Real.sinh (2 * K₁) * Real.cos θ)
           (a + c + √((a - c) ^ 2 + 4 * b ^ 2)) / 2) • u ∧
-      (∀ s, 0 < u s) ∧ ∃ l : Fin (q + q) → (Fin (q + q) → ℂ) × (Fin (q + q) → ℂ),
-        LinearIndependent ℂ (Sum.elim l (Prod.swap ∘ l)) ∧
-          ∀ i, (Fintype.linearCombination ℂ (fermionCreation ℂ) (l i).1 +
-            (Fintype.linearCombination ℂ (fermionCreation ℂ) (l i).2)ᵀ) *ᵥ
-              (Complex.ofRealHom ∘ x) = 0 := by
-  intro w A t D'
+      (∀ s, 0 < u s) ∧ ∃ κ : ℂ, κ ≠ 0 ∧ z = κ • (Complex.ofReal ∘ v) := by
+  intro w A t
   have ht0 : 0 < Real.tanh K₂ := by
     rw [Real.tanh_eq_sinh_div_cosh]
     exact div_pos (Real.sinh_pos_iff.2 hK₂) (Real.cosh_pos _)
   have ht : 0 < t := Real.sqrt_pos.2 ht0
   have hw (s) : 0 < w s := Real.exp_pos _
-  obtain ⟨z, hz, hzv, l, hl, hann⟩ := exists_transfer_eigenvector hq hK₁ hK₂
   obtain ⟨x, hx, hxv⟩ := exists_real_eigenvector hzv hz
   obtain ⟨uP, huP, hAP⟩ := exists_pos_mulVec_rowTransfer q K₁ K₂
   rw [exp_freeEnergy_eq_prod q hK₁] at hAP
@@ -328,10 +352,69 @@ private lemma exists_row_pairState {q : ℕ} (hq : q ≠ 0) {K₁ K₂ : ℝ} (h
     rw [hG]
     have h := rowTransfer_mulVec_walsh K₂ w (fun s ↦ (hw s).le) D hD (Real.sq_sqrt ht0.le).symm hy
     rwa [Fintype.card_fin] at h
-  refine ⟨d • x, mul_ne_zero (hd) hx, hu ▸ hAP,
-    fun s ↦ (huP s).trans_eq (congrFun hu s).symm, l, hl, fun i ↦ ?_⟩
-  rw [mulVec_mulVec]
-  exact annihilate_ofReal_of_smul _ (hκ ▸ hz) _ (hκ ▸ hann i)
+  refine ⟨d • x, mul_ne_zero hd hx, hu ▸ hAP,
+    fun s ↦ (huP s).trans_eq (congrFun hu s).symm, κ, ?_, hκ⟩
+  exact fun h0 ↦ hz <| by rw [hκ, h0, zero_smul, Pi.zero_apply]
+
+/-- The top eigenvector of the row transfer matrix, with the annihilators of its symmetric form
+and the relations of its momentum modes. -/
+private lemma exists_row_fermionState {q : ℕ} (hq : q ≠ 0) {K₁ K₂ : ℝ} (hK₁ : 0 < K₁)
+    (hK₂ : 0 < K₂) :
+    let w : (Fin (q + q) → ℤˣ) → ℝ := fun s ↦
+      Real.exp (∑ j, K₁ * (s j : ℝ) * (s (finRotate _ j) : ℝ))
+    let A : Matrix (Fin (q + q) → ℤˣ) (Fin (q + q) → ℤˣ) ℝ := .of fun s s' ↦
+      √(w s) * Real.exp (∑ i, K₂ * (s i : ℝ) * (s' i : ℝ)) * √(w s')
+    let t := √(Real.tanh K₂)
+    let D := ((List.finRange (q + q)).map fun j ↦
+      Real.cosh (K₁ / 2) • (1 : Matrix _ _ ℝ) + Real.sinh (K₁ / 2) •
+        (Function.Involutive.toPerm _
+          (symmDiff_left_involutive ({j, finRotate _ j} : Finset (Fin (q + q))))).permMatrix ℝ).prod
+    ∃ v : Finset (Fin (q + q)) → ℝ, v ∅ ≠ 0 ∧
+      let x := D *ᵥ (diagonal (fun S ↦ t ^ #S) *ᵥ v)
+      let u := fun s ↦
+        √(w s) * (walshMatrix (Fin (q + q)) *ᵥ (diagonal (fun S ↦ t ^ #S) *ᵥ v)) s
+      A *ᵥ u = ((2 * Real.cosh K₂) ^ (q + q) * ∏ p : Fin q,
+          let θ : ℝ := (2 * (p : ℕ) + 1) * Real.pi / (q + q : ℕ)
+          let a := Real.cosh (2 * K₁) - Real.sinh (2 * K₁) * Real.cos θ
+          let b := Real.tanh K₂ * (Real.sinh (2 * K₁) * Real.sin θ)
+          let c := Real.tanh K₂ ^ 2 * (Real.cosh (2 * K₁) + Real.sinh (2 * K₁) * Real.cos θ)
+          (a + c + √((a - c) ^ 2 + 4 * b ^ 2)) / 2) • u ∧
+      (∀ s, 0 < u s) ∧ (∀ B : Finset (Fin (q + q)),
+        (∑ s, walsh B s * u s ^ 2) / ∑ s, u s ^ 2 = (∑ S, x (B ∆ S) * x S) / ∑ S, x S ^ 2) ∧
+      (∃ l : Fin (q + q) → (Fin (q + q) → ℂ) × (Fin (q + q) → ℂ),
+        LinearIndependent ℂ (Sum.elim l (Prod.swap ∘ l)) ∧
+          ∀ i, (Fintype.linearCombination ℂ (fermionCreation ℂ) (l i).1 +
+            (Fintype.linearCombination ℂ (fermionCreation ℂ) (l i).2)ᵀ) *ᵥ
+              (Complex.ofRealHom ∘ x) = 0) ∧
+      ∀ p : Fin q,
+        let z : ℂ := Complex.exp (2 * Real.pi * Complex.I / (2 * (q + q) : ℕ))
+        let W : Fin (q + q) → Fin (q + q) → ℂ := fun k j ↦ z ^ ((2 * (k : ℕ) + 1) * j)
+        let C := Fintype.linearCombination ℂ (fermionCreation ℂ (ι := Fin (q + q)))
+        (C (W (p.castAdd q)))ᵀ *ᵥ (Complex.ofRealHom ∘ x) =
+            (-(((𝜌[K₁, K₂, 𝛉[q, p]] : ℝ) : ℂ) * Complex.I)) •
+              (C (W (p.castAdd q)) *ᵥ (Complex.ofRealHom ∘ x)) ∧
+          (C (W (p.castAdd q).rev))ᵀ *ᵥ (Complex.ofRealHom ∘ x) =
+            (((𝜌[K₁, K₂, 𝛉[q, p]] : ℝ) : ℂ) * Complex.I) •
+              (C (W (p.castAdd q).rev) *ᵥ (Complex.ofRealHom ∘ x)) := by
+  intro w A t D'
+  obtain ⟨z, hz, hzv, ⟨l, hl, hann⟩, hrel⟩ := exists_transfer_eigenvector hq hK₁ hK₂
+  obtain ⟨v, hv, hA, hu, κ, hκ, rfl⟩ := exists_row_realVector hq hK₁ hK₂ hz hzv
+  refine ⟨v, hv, hA, hu, fun B ↦ ?_, ⟨l, hl, fun i ↦ ?_⟩, fun p ↦ ?_⟩
+  rotate_left
+  · rw [mulVec_mulVec]
+    have h := relation_ofReal_of_smul _ hκ (Φ' := 0) (s := 0) ((hann i).trans (zero_smul ℂ _).symm)
+    rwa [zero_smul] at h
+  · intro z' W C
+    simp only [mulVec_mulVec]
+    exact ⟨relation_ofReal_of_smul _ hκ (hrel p).1, relation_ofReal_of_smul _ hκ (hrel p).2⟩
+  refine sum_walsh_mul_sq_div (fun s ↦ ?_) B
+  have hsqrt : diagonal (fun s ↦ √(w s)) * walshMatrix (Fin (q + q)) =
+      walshMatrix (Fin (q + q)) * D' := by
+    refine Eq.trans (congrArg (diagonal · * _) (funext fun s ↦ ?_))
+      (rowWeight_mul_walshMatrix hq (K₁ / 2))
+    rw [← Real.exp_half, sum_div]
+    exact congrArg _ (sum_congr rfl fun j _ ↦ by ring)
+  rw [← mulVec_diagonal (fun s ↦ √(w s)), mulVec_mulVec, hsqrt, ← mulVec_mulVec]
 
 /-- **The top eigenvector of the row transfer matrix is a fermion pair state**, and the
 correlations of the spins of one row in it are matrix elements of the flips in the vector
@@ -367,16 +450,147 @@ theorem exists_walsh_top_eigenvector {q : ℕ} (hq : q ≠ 0) {K₁ K₂ : ℝ} 
             (Fintype.linearCombination ℂ (fermionCreation ℂ) (l i).2)ᵀ) *ᵥ
               (Complex.ofRealHom ∘ x) = 0 := by
   intro w A t D'
-  obtain ⟨v, hv, hA, hu, l, hl, hann⟩ := exists_row_pairState hq hK₁ hK₂
-  refine ⟨v, hv, hA, hu, fun B ↦ ?_, l, hl, hann⟩
-  refine sum_walsh_mul_sq_div (fun s ↦ ?_) B
-  have hsqrt : diagonal (fun s ↦ √(w s)) * walshMatrix (Fin (q + q)) =
-      walshMatrix (Fin (q + q)) * D' := by
-    refine Eq.trans (congrArg (diagonal · * _) (funext fun s ↦ ?_))
-      (rowWeight_mul_walshMatrix hq (K₁ / 2))
-    rw [← Real.exp_half, sum_div]
-    exact congrArg _ (sum_congr rfl fun j _ ↦ by ring)
-  rw [← mulVec_diagonal (fun s ↦ √(w s)), mulVec_mulVec, hsqrt, ← mulVec_mulVec]
+  obtain ⟨v, hv, hA, hu, hcorr, hl, -⟩ := exists_row_fermionState hq hK₁ hK₂
+  exact ⟨v, hv, hA, hu, hcorr, hl⟩
+
+/-- The plane waves at the momentum `θ` of a pair and at the reflected momentum `-θ`. -/
+private lemma planeWave_pair_apply {q : ℕ} (hq : q ≠ 0) (p : Fin q) (c : Fin (q + q)) :
+    let z : ℂ := Complex.exp (2 * Real.pi * Complex.I / (2 * (q + q) : ℕ))
+    z ^ ((2 * (p.castAdd q : ℕ) + 1) * c) =
+        Complex.exp (((2 * (p : ℕ) + 1) * Real.pi / (q + q : ℕ) * (c : ℕ) : ℝ) * Complex.I) ∧
+      z ^ ((2 * ((p.castAdd q).rev : ℕ) + 1) * c) =
+        Complex.exp (-(((2 * (p : ℕ) + 1) * Real.pi / (q + q : ℕ) * (c : ℕ) : ℝ) *
+          Complex.I)) := by
+  intro z
+  have hq0 : (q : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hq
+  have hz : z ^ (2 * (q + q)) = 1 := (Complex.isPrimitiveRoot_exp _ (by omega)).pow_eq_one
+  have hw : z ^ ((2 * (p.castAdd q : ℕ) + 1) * c) =
+      Complex.exp (((2 * (p : ℕ) + 1) * Real.pi / (q + q : ℕ) * (c : ℕ) : ℝ) * Complex.I) := by
+    rw [← Complex.exp_natCast_mul]
+    congr 1
+    simp only [Fin.val_castAdd]
+    push_cast
+    field_simp
+  refine ⟨hw, ?_⟩
+  rw [Complex.exp_neg, ← hw]
+  refine eq_inv_of_mul_eq_one_left ?_
+  rw [← pow_add, ← add_mul]
+  have : 2 * ((p.castAdd q).rev : ℕ) + 1 + (2 * (p.castAdd q : ℕ) + 1) = 2 * (q + q) := by
+    rw [Fin.val_rev]
+    simp only [Fin.val_castAdd]
+    omega
+  rw [this, pow_mul, hz, one_pow]
+
+/-- A sum over the momenta is a sum over the pairs of opposite momenta. -/
+private lemma sum_eq_sum_pairs {M : Type*} [AddCommMonoid M] {q : ℕ} (f : Fin (q + q) → M) :
+    ∑ k, f k = ∑ p : Fin q, (f (p.castAdd q) + f (p.castAdd q).rev) := by
+  rw [Fin.sum_univ_add, sum_add_distrib]
+  congr 1
+  refine (Fintype.sum_equiv Fin.revPerm (fun p ↦ f (p.castAdd q).rev) _ fun p ↦ ?_).symm
+  rw [Fin.revPerm_apply, Fin.rev_castAdd]
+  exact congrArg f (Fin.ext (by simp [add_comm]))
+
+/-- **A circulant of the antiperiodic momenta.** A matrix diagonal on the plane waves of the `2 q`
+antiperiodic momenta, with conjugate eigenvalues `α ± β i` at `± θ`, is real, with the entry
+`q⁻¹ ∑ (α cos (θ (a - b)) - β sin (θ (a - b)))` over the momenta `θ ∈ (0, π)`. -/
+private lemma planeWave_mul_diagonal_mul_apply {q : ℕ} (hq : q ≠ 0) {h : Fin (q + q) → ℂ}
+    {α β : Fin q → ℝ} (h₁ : ∀ p : Fin q, h (p.castAdd q) = α p + β p * Complex.I)
+    (h₂ : ∀ p : Fin q, h (p.castAdd q).rev = α p - β p * Complex.I) (a b : Fin (q + q)) :
+    let z : ℂ := Complex.exp (2 * Real.pi * Complex.I / (2 * (q + q) : ℕ))
+    ((of fun (a k : Fin (q + q)) ↦ z ^ ((2 * (k : ℕ) + 1) * a)) * diagonal h *
+        of fun (k a : Fin (q + q)) ↦
+          ((q + q : ℕ) : ℂ)⁻¹ * z ^ ((2 * (k.rev : ℕ) + 1) * a)) a b =
+      (((q : ℝ)⁻¹ * ∑ p : Fin q,
+        (α p * Real.cos ((2 * (p : ℕ) + 1) * Real.pi / (q + q : ℕ) * ((a : ℕ) - (b : ℕ))) -
+          β p * Real.sin ((2 * (p : ℕ) + 1) * Real.pi / (q + q : ℕ) * ((a : ℕ) - (b : ℕ)))) : ℝ) :
+            ℂ) := by
+  intro z
+  have hq0 : (q : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hq
+  have hz : z ^ (2 * (q + q)) = 1 := (Complex.isPrimitiveRoot_exp _ (by omega)).pow_eq_one
+  have hw (p : Fin q) (c : Fin (q + q)) : z ^ ((2 * (p.castAdd q : ℕ) + 1) * c) =
+      Complex.exp (((2 * (p : ℕ) + 1) * Real.pi / (q + q : ℕ) * (c : ℕ) : ℝ) * Complex.I) :=
+    (planeWave_pair_apply hq p c).1
+  have hr (p : Fin q) (c : Fin (q + q)) : z ^ ((2 * ((p.castAdd q).rev : ℕ) + 1) * c) =
+      Complex.exp (-(((2 * (p : ℕ) + 1) * Real.pi / (q + q : ℕ) * (c : ℕ) : ℝ) * Complex.I)) :=
+    (planeWave_pair_apply hq p c).2
+  rw [Matrix.mul_apply]
+  simp only [mul_diagonal, of_apply]
+  rw [sum_eq_sum_pairs, Complex.ofReal_mul, Complex.ofReal_sum, mul_sum]
+  refine sum_congr rfl fun p _ ↦ ?_
+  set x : ℝ := (2 * (p : ℕ) + 1) * Real.pi / (q + q : ℕ) * (a : ℕ) with hx
+  set y : ℝ := (2 * (p : ℕ) + 1) * Real.pi / (q + q : ℕ) * (b : ℕ) with hy
+  have hxy : (2 * (p : ℕ) + 1) * Real.pi / (q + q : ℕ) * ((a : ℕ) - (b : ℕ)) = x - y := by
+    rw [hx, hy, mul_sub]
+  have e₁ : Complex.exp ((x : ℂ) * Complex.I) * Complex.exp (-((y : ℂ) * Complex.I)) =
+      Complex.cos (x - y : ℝ) + Complex.sin (x - y : ℝ) * Complex.I := by
+    rw [← Complex.exp_add, ← Complex.exp_mul_I]
+    push_cast
+    ring_nf
+  have e₂ : Complex.exp (-((x : ℂ) * Complex.I)) * Complex.exp ((y : ℂ) * Complex.I) =
+      Complex.cos (x - y : ℝ) - Complex.sin (x - y : ℝ) * Complex.I := by
+    have h : Complex.exp (-((x : ℂ) * Complex.I)) * Complex.exp ((y : ℂ) * Complex.I) =
+        Complex.exp (((-(x - y) : ℝ) : ℂ) * Complex.I) := by
+      rw [← Complex.exp_add]
+      push_cast
+      ring_nf
+    rw [h, Complex.exp_mul_I, Complex.ofReal_neg, Complex.cos_neg, Complex.sin_neg, neg_mul,
+      ← sub_eq_add_neg]
+  have hn : ((q + q : ℕ) : ℂ) = 2 * q := by push_cast; ring
+  simp only [Fin.rev_rev, hw, hr, h₁, h₂, ← hx, ← hy, hxy, hn, Complex.ofReal_inv,
+    Complex.ofReal_natCast, Complex.ofReal_sub, Complex.ofReal_mul, Complex.ofReal_cos,
+    Complex.ofReal_sin]
+  rw [← Complex.ofReal_sub x y]
+  linear_combination ((α p + β p * Complex.I) * (2 * q : ℂ)⁻¹) * e₁ +
+    ((α p - β p * Complex.I) * (2 * q : ℂ)⁻¹) * e₂ +
+    ((β p : ℂ) * Complex.sin (x - y : ℝ) * (q : ℂ)⁻¹) * Complex.I_sq
+
+/-- A positive vector `u` whose correlations are the flip matrix elements of a real quasi-free
+state `x` has two-point functions given by determinants. -/
+private lemma row_correlation_eq_det_of_state {n : ℕ} {u : (Fin n → ℤˣ) → ℝ}
+    {x : Finset (Fin n) → ℝ} (hu : ∀ s, 0 < u s)
+    (hcorr : ∀ B : Finset (Fin n),
+      (∑ s, walsh B s * u s ^ 2) / ∑ s, u s ^ 2 = (∑ S, x (B ∆ S) * x S) / ∑ S, x S ^ 2)
+    {l : Fin n → (Fin n → ℂ) × (Fin n → ℂ)}
+    (hl : LinearIndependent ℂ (Sum.elim l (Prod.swap ∘ l)))
+    (hann : ∀ i, (Fintype.linearCombination ℂ (fermionCreation ℂ) (l i).1 +
+      (Fintype.linearCombination ℂ (fermionCreation ℂ) (l i).2)ᵀ) *ᵥ (Complex.ofRealHom ∘ x) = 0) :
+    x ⬝ᵥ x ≠ 0 ∧
+      ∀ (N : ℕ) (i : Fin (N + 1) → Fin n), (∀ k : Fin N, i k.castSucc ⋖ i k.succ) →
+        (∑ s, (s (i 0) : ℝ) * (s (i (Fin.last N)) : ℝ) * u s ^ 2) / ∑ s, u s ^ 2 =
+          (Matrix.of fun j k : Fin N ↦ x ⬝ᵥ
+            ((fermionCreation ℝ (i j.castSucc) - (fermionCreation ℝ (i j.castSucc))ᵀ) *ᵥ
+              ((fermionCreation ℝ (i k.succ) + (fermionCreation ℝ (i k.succ))ᵀ) *ᵥ x)) /
+            (x ⬝ᵥ x)).det := by
+  have hsq : ∑ S, x S ^ 2 = x ⬝ᵥ x := sum_congr rfl fun S _ ↦ sq _
+  have hx0 : x ⬝ᵥ x ≠ 0 := fun h0 ↦ by
+    have h1 := hcorr ∅
+    have he (S : Finset (Fin n)) : ∅ ∆ S = S := by rw [← bot_eq_empty, bot_symmDiff]
+    simp only [walsh, prod_empty, one_mul, he] at h1
+    have hpos : 0 < ∑ s, u s ^ 2 :=
+      sum_pos (fun s _ ↦ pow_pos (hu s) 2) univ_nonempty
+    rw [div_self hpos.ne'] at h1
+    simp only [← sq] at h1
+    rw [hsq, h0, div_zero] at h1
+    exact one_ne_zero h1
+  refine ⟨hx0, fun N i hi ↦ ?_⟩
+  have hmono : StrictMono i := Fin.strictMono_iff_lt_succ.2 fun k ↦ (hi k).lt
+  rcases N.eq_zero_or_pos with rfl | hN
+  · have h1 (s : Fin n → ℤˣ) : (s (i 0) : ℝ) * (s (i (Fin.last 0)) : ℝ) = 1 := by
+      rw [Fin.last_zero, ← sq, ← Int.cast_pow, ← Units.val_pow_eq_pow_val, Int.units_sq]
+      simp
+    rw [det_isEmpty]
+    simp only [h1, one_mul]
+    exact div_self (sum_pos (fun s _ ↦ pow_pos (hu s) 2) univ_nonempty).ne'
+  have hne : i 0 ≠ i (Fin.last N) := (hmono (Fin.pos_iff_ne_zero.2 fun h ↦ hN.ne'
+    (congrArg Fin.val h))).ne
+  have hwalsh (s : Fin n → ℤˣ) : (s (i 0) : ℝ) * (s (i (Fin.last N)) : ℝ) =
+      walsh ({i 0} ∆ {i (Fin.last N)}) s := by
+    have h : ({i 0} : Finset (Fin n)) ∆ {i (Fin.last N)} = {i 0, i (Fin.last N)} := by
+      rw [(disjoint_singleton.2 hne).symmDiff_eq_sup, ← insert_eq]
+    rw [h, walsh, prod_pair hne]
+  simp only [hwalsh]
+  rw [hcorr, hsq]
+  exact sum_symmDiff_mul_div_eq_det hx0 hl hann i hi
 
 /-- **The two-point function of a row as a determinant.** For periodic rows of `2 q` spins, the
 largest eigenvalue of the transfer matrix has a positive eigenvector `u`, and there is a real vector
@@ -400,41 +614,173 @@ theorem exists_row_correlation_eq_det {q : ℕ} (hq : q ≠ 0) {K₁ K₂ : ℝ}
             (x ⬝ᵥ x)).det := by
   intro w A
   obtain ⟨v, -, hA, hu, hcorr, l, hl, hann⟩ := exists_walsh_top_eigenvector hq hK₁ hK₂
-  set x := ((List.finRange (q + q)).map fun j ↦
-    Real.cosh (K₁ / 2) • (1 : Matrix _ _ ℝ) + Real.sinh (K₁ / 2) •
-      (Function.Involutive.toPerm _
-        (symmDiff_left_involutive ({j, finRotate _ j} : Finset (Fin (q + q))))).permMatrix ℝ).prod
-    *ᵥ (diagonal (fun S ↦ √(Real.tanh K₂) ^ #S) *ᵥ v) with hx
-  have hsq : ∑ S, x S ^ 2 = x ⬝ᵥ x := sum_congr rfl fun S _ ↦ sq _
-  have hx0 : x ⬝ᵥ x ≠ 0 := fun h0 ↦ by
-    have h1 := hcorr ∅
-    have he (S : Finset (Fin (q + q))) : ∅ ∆ S = S := by rw [← bot_eq_empty, bot_symmDiff]
-    simp only [walsh, prod_empty, one_mul, he] at h1
-    have hpos : 0 < ∑ s, (√(w s) * (walshMatrix (Fin (q + q)) *ᵥ
-        (diagonal (fun S ↦ √(Real.tanh K₂) ^ #S) *ᵥ v)) s) ^ 2 :=
-      sum_pos (fun s _ ↦ pow_pos (hu s) 2) univ_nonempty
-    rw [div_self hpos.ne'] at h1
-    simp only [← sq] at h1
-    rw [hsq, h0, div_zero] at h1
-    exact one_ne_zero h1
-  refine ⟨_, _, x, hu, hA, hx0, fun N i hi ↦ ?_⟩
-  have hmono : StrictMono i := Fin.strictMono_iff_lt_succ.2 fun k ↦ (hi k).lt
-  rcases N.eq_zero_or_pos with rfl | hN
-  · have h1 (s : Fin (q + q) → ℤˣ) : (s (i 0) : ℝ) * (s (i (Fin.last 0)) : ℝ) = 1 := by
-      rw [Fin.last_zero, ← sq, ← Int.cast_pow, ← Units.val_pow_eq_pow_val, Int.units_sq]
-      simp
-    rw [det_isEmpty]
-    simp only [h1, one_mul]
-    exact div_self (sum_pos (fun s _ ↦ pow_pos (hu s) 2) univ_nonempty).ne'
-  have hne : i 0 ≠ i (Fin.last N) := (hmono (Fin.pos_iff_ne_zero.2 fun h ↦ hN.ne'
-    (congrArg Fin.val h))).ne
-  have hwalsh (s : Fin (q + q) → ℤˣ) : (s (i 0) : ℝ) * (s (i (Fin.last N)) : ℝ) =
-      walsh ({i 0} ∆ {i (Fin.last N)}) s := by
-    have h : ({i 0} : Finset (Fin (q + q))) ∆ {i (Fin.last N)} = {i 0, i (Fin.last N)} := by
-      rw [(disjoint_singleton.2 hne).symmDiff_eq_sup, ← insert_eq]
-    rw [h, walsh, prod_pair hne]
-  simp only [hwalsh]
-  rw [hcorr, hsq]
-  exact sum_symmDiff_mul_div_eq_det hx0 hl hann i hi
+  obtain ⟨hx0, h⟩ := row_correlation_eq_det_of_state hu hcorr hl hann
+  exact ⟨_, _, _, hu, hA, hx0, h⟩
+
+/-- The Cayley transform of the imaginary number `-ρ i`. -/
+private lemma cayley_neg_mul_I (ρ : ℝ) :
+    -(1 + -((ρ : ℂ) * Complex.I)) / (1 - -((ρ : ℂ) * Complex.I)) =
+      (((ρ ^ 2 - 1) / (1 + ρ ^ 2) : ℝ) : ℂ) + ((2 * ρ / (1 + ρ ^ 2) : ℝ) : ℂ) * Complex.I := by
+  have h : (1 : ℂ) + ρ ^ 2 ≠ 0 := by exact_mod_cast (by positivity : (1 : ℝ) + ρ ^ 2 ≠ 0)
+  have h' : (1 : ℂ) + ρ * Complex.I ≠ 0 := fun h0 ↦ by
+    simpa using congrArg Complex.re h0
+  rw [sub_neg_eq_add]
+  push_cast
+  field_simp
+  linear_combination (-2 * (ρ : ℂ) ^ 2) * Complex.I_sq
+
+/-- The plane waves of the antiperiodic momenta and their reflections are inverse bases. -/
+private lemma inv_planeWave_mul_planeWave {q : ℕ} (hq : q ≠ 0) :
+    let z : ℂ := Complex.exp (2 * Real.pi * Complex.I / (2 * (q + q) : ℕ))
+    (of fun (k a : Fin (q + q)) ↦
+        ((q + q : ℕ) : ℂ)⁻¹ * z ^ ((2 * (k.rev : ℕ) + 1) * a)) *
+      (of fun (a k : Fin (q + q)) ↦ z ^ ((2 * (k : ℕ) + 1) * a)) = 1 := by
+  intro z
+  have hz : IsPrimitiveRoot z (2 * (q + q)) := Complex.isPrimitiveRoot_exp _ (by omega)
+  have hn : ((q + q : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
+  ext k m
+  simp only [Matrix.mul_apply, of_apply, mul_assoc, ← mul_sum]
+  rw [hz.sum_pow_odd_mul_pow_odd, Matrix.one_apply]
+  by_cases h : k = m
+  · subst h
+    rw [ite_eq_left (by rw [Fin.rev_rev]), ite_eq_left rfl, inv_mul_cancel₀ hn]
+  · rw [ite_eq_right, ite_eq_right h, mul_zero]
+    exact fun h' ↦ h (by simpa using (congrArg Fin.rev h').symm)
+
+/-- The momentum relations of a state, mode by mode: the annihilation of the plane wave `k` is
+`g k` times its creation, with `g = ∓ρ i` at the two momenta of a pair. -/
+private lemma exists_mode_ratios {q : ℕ} {y : Finset (Fin (q + q)) → ℂ} {ρ : Fin q → ℝ}
+    {W : Fin (q + q) → Fin (q + q) → ℂ}
+    (hrel : ∀ p : Fin q,
+      let C := Fintype.linearCombination ℂ (fermionCreation ℂ (ι := Fin (q + q)))
+      (C (W (p.castAdd q)))ᵀ *ᵥ y = (-((ρ p : ℂ) * Complex.I)) • (C (W (p.castAdd q)) *ᵥ y) ∧
+        (C (W (p.castAdd q).rev))ᵀ *ᵥ y =
+          ((ρ p : ℂ) * Complex.I) • (C (W (p.castAdd q).rev) *ᵥ y)) :
+    ∃ g : Fin (q + q) → ℂ, (∀ p : Fin q, g (p.castAdd q) = -((ρ p : ℂ) * Complex.I)) ∧
+      (∀ p : Fin q, g (p.castAdd q).rev = (ρ p : ℂ) * Complex.I) ∧ (∀ k, g k ≠ 1) ∧
+      ∀ k, (Fintype.linearCombination ℂ (fermionCreation ℂ) (W k))ᵀ *ᵥ y =
+        g k • (Fintype.linearCombination ℂ (fermionCreation ℂ) (W k) *ᵥ y) := by
+  set g : Fin (q + q) → ℂ :=
+    Fin.append (fun p ↦ -((ρ p : ℂ) * Complex.I)) (fun p ↦ (ρ p.rev : ℂ) * Complex.I) with hg
+  have hrev (p : Fin q) : (p.castAdd q).rev = Fin.natAdd q p.rev := by
+    rw [Fin.rev_castAdd]
+    exact Fin.ext (by simp [add_comm])
+  have g₁ (p : Fin q) : g (p.castAdd q) = -((ρ p : ℂ) * Complex.I) := Fin.append_left ..
+  have g₂ (p : Fin q) : g (p.castAdd q).rev = (ρ p : ℂ) * Complex.I := by
+    rw [hrev, hg, Fin.append_right, Fin.rev_rev]
+  have hpair (k : Fin (q + q)) : ∃ p : Fin q, k = p.castAdd q ∨ k = (p.castAdd q).rev := by
+    refine Fin.addCases (motive := fun k ↦
+      ∃ p : Fin q, k = p.castAdd q ∨ k = (p.castAdd q).rev) (fun p ↦ ⟨p, .inl rfl⟩)
+      (fun p ↦ ⟨p.rev, .inr ?_⟩) k
+    rw [hrev, Fin.rev_rev]
+  refine ⟨g, g₁, g₂, fun k h ↦ ?_, fun k ↦ ?_⟩
+  · have hre : (g k).re = 0 := by
+      obtain ⟨p, rfl | rfl⟩ := hpair k
+      · simp [g₁]
+      · simp [g₂]
+    rw [h, Complex.one_re] at hre
+    exact one_ne_zero hre
+  · obtain ⟨p, rfl | rfl⟩ := hpair k
+    · rw [g₁]
+      exact (hrel p).1
+    · rw [g₂]
+      exact (hrel p).2
+
+/-- **The Majorana two-point functions of a real state with prescribed momentum relations.** -/
+private lemma majorana_div_eq_sum {q : ℕ} (hq : q ≠ 0) {x : Finset (Fin (q + q)) → ℝ}
+    {ρ : Fin q → ℝ} (hx : x ⬝ᵥ x ≠ 0)
+    (hrel : ∀ p : Fin q,
+      let z : ℂ := Complex.exp (2 * Real.pi * Complex.I / (2 * (q + q) : ℕ))
+      let W : Fin (q + q) → Fin (q + q) → ℂ := fun k j ↦ z ^ ((2 * (k : ℕ) + 1) * j)
+      let C := Fintype.linearCombination ℂ (fermionCreation ℂ (ι := Fin (q + q)))
+      (C (W (p.castAdd q)))ᵀ *ᵥ (Complex.ofRealHom ∘ x) =
+          (-((ρ p : ℂ) * Complex.I)) • (C (W (p.castAdd q)) *ᵥ (Complex.ofRealHom ∘ x)) ∧
+        (C (W (p.castAdd q).rev))ᵀ *ᵥ (Complex.ofRealHom ∘ x) =
+          ((ρ p : ℂ) * Complex.I) • (C (W (p.castAdd q).rev) *ᵥ (Complex.ofRealHom ∘ x)))
+    (a b : Fin (q + q)) :
+    x ⬝ᵥ ((fermionCreation ℝ a - (fermionCreation ℝ a)ᵀ) *ᵥ
+        ((fermionCreation ℝ b + (fermionCreation ℝ b)ᵀ) *ᵥ x)) / (x ⬝ᵥ x) =
+      (q : ℝ)⁻¹ * ∑ p : Fin q,
+        let θ : ℝ := (2 * (p : ℕ) + 1) * Real.pi / (q + q : ℕ)
+        let d : ℝ := ((a : ℕ) : ℝ) - ((b : ℕ) : ℝ)
+        ((ρ p ^ 2 - 1) * Real.cos (θ * d) - 2 * ρ p * Real.sin (θ * d)) / (1 + ρ p ^ 2) := by
+  set z : ℂ := Complex.exp (2 * Real.pi * Complex.I / (2 * (q + q) : ℕ)) with hz
+  set P : Matrix (Fin (q + q)) (Fin (q + q)) ℂ :=
+    of fun (a k : Fin (q + q)) ↦ z ^ ((2 * (k : ℕ) + 1) * a) with hP
+  set Q : Matrix (Fin (q + q)) (Fin (q + q)) ℂ := of fun (k a : Fin (q + q)) ↦
+    ((q + q : ℕ) : ℂ)⁻¹ * z ^ ((2 * (k.rev : ℕ) + 1) * a) with hQ
+  have hQP : Q * P = 1 := inv_planeWave_mul_planeWave hq
+  have hP' (k : Fin (q + q)) : (fun a ↦ P a k) = fun j : Fin (q + q) ↦
+      z ^ ((2 * (k : ℕ) + 1) * j) := rfl
+  obtain ⟨g, g₁, g₂, hg1, hann'⟩ :=
+    exists_mode_ratios (W := fun (k j : Fin (q + q)) ↦ z ^ ((2 * (k : ℕ) + 1) * j)) hrel
+  have hann (k : Fin (q + q)) :
+      (Fintype.linearCombination ℂ (fermionCreation ℂ) fun a ↦ P a k)ᵀ *ᵥ
+          (Complex.ofRealHom ∘ x) = g k •
+        ((Fintype.linearCombination ℂ (fermionCreation ℂ) fun a ↦ P a k) *ᵥ
+          (Complex.ofRealHom ∘ x)) := by
+    rw [hP']
+    exact hann' k
+  set G : Matrix (Fin (q + q)) (Fin (q + q)) ℝ := of fun a b ↦ -((q : ℝ)⁻¹ * ∑ p : Fin q,
+    ρ p * Real.sin ((2 * (p : ℕ) + 1) * Real.pi / (q + q : ℕ) * ((a : ℕ) - (b : ℕ)))) with hG
+  have hGt : Gᵀ = -G := by
+    ext a b
+    simp only [hG, transpose_apply, of_apply, Matrix.neg_apply, neg_neg]
+    rw [← mul_neg, ← sum_neg_distrib]
+    refine congrArg _ (sum_congr rfl fun p _ ↦ ?_)
+    rw [← mul_neg, ← Real.sin_neg, ← mul_neg, neg_sub]
+  have hGc : G.map Complex.ofRealHom = -(P * diagonal g * Q) := by
+    ext a b
+    have h := planeWave_mul_diagonal_mul_apply hq (h := g) (α := 0) (β := fun p ↦ -ρ p)
+      (fun p ↦ by simp [g₁]) (fun p ↦ by simp [g₂]) a b
+    rw [Matrix.neg_apply, h, map_apply, hG, of_apply, map_neg]
+    refine congrArg _ (congrArg Complex.ofReal (congrArg _ (sum_congr rfl fun p _ ↦ ?_)))
+    rw [Pi.zero_apply]
+    ring
+  have h := congrFun (congrFun (map_of_dotProduct_majorana_eq_of_mode_annihilate
+    (mul_eq_one_comm.1 hQP) hQP hg1 hann hGt hGc) a) b
+  have hm := planeWave_mul_diagonal_mul_apply hq (h := fun k ↦ -(1 + g k) / (1 - g k))
+    (α := fun p ↦ (ρ p ^ 2 - 1) / (1 + ρ p ^ 2)) (β := fun p ↦ 2 * ρ p / (1 + ρ p ^ 2))
+    (fun p ↦ by rw [g₁]; exact cayley_neg_mul_I (ρ p))
+    (fun p ↦ by
+      rw [g₂]
+      have := cayley_neg_mul_I (-ρ p)
+      simp only [Complex.ofReal_neg, neg_mul, neg_neg, neg_sq, mul_neg, neg_div] at this ⊢
+      rw [this, ← sub_eq_add_neg]) a b
+  rw [map_apply, Matrix.smul_apply, hm, smul_eq_mul, of_apply] at h
+  rw [div_eq_iff hx, mul_comm _ (x ⬝ᵥ x)]
+  refine Complex.ofReal_injective (h.trans ?_)
+  rw [← Complex.ofReal_mul]
+  refine congrArg Complex.ofReal (congrArg _ (congrArg _ (sum_congr rfl fun p _ ↦ ?_)))
+  ring
+
+/-- **The two-point function of a row of the Ising cylinder as a determinant over the momenta.**
+For periodic rows of `2 q` spins the correlation, in the largest eigenvector, of the spins at the
+ends of the consecutive sites `i 0 ⋖ ⋯ ⋖ i N` is the determinant of the matrix whose entry at
+distance `d = i j - i (k + 1)` is
+`q⁻¹ ∑ ((ρ² - 1) cos (θ d) - 2 ρ sin (θ d)) / (1 + ρ²)` over the momenta `θ ∈ (0, π)`. It depends
+only on `d`: a Toeplitz determinant at finite width. (B. M. McCoy, T. T. Wu, *The two-dimensional
+Ising model*, Harvard University Press, 1973, Chapter VIII, in the infinite volume.) -/
+theorem exists_row_correlation_eq_det_momentum {q : ℕ} (hq : q ≠ 0) {K₁ K₂ : ℝ} (hK₁ : 0 < K₁)
+    (hK₂ : 0 < K₂) :
+    let w : (Fin (q + q) → ℤˣ) → ℝ := fun s ↦
+      Real.exp (∑ j, K₁ * (s j : ℝ) * (s (finRotate _ j) : ℝ))
+    let A : Matrix (Fin (q + q) → ℤˣ) (Fin (q + q) → ℤˣ) ℝ := .of fun s s' ↦
+      √(w s) * Real.exp (∑ i, K₂ * (s i : ℝ) * (s' i : ℝ)) * √(w s')
+    ∃ (r : ℝ) (u : (Fin (q + q) → ℤˣ) → ℝ), (∀ s, 0 < u s) ∧ A *ᵥ u = r • u ∧
+      ∀ (N : ℕ) (i : Fin (N + 1) → Fin (q + q)), (∀ k : Fin N, i k.castSucc ⋖ i k.succ) →
+        (∑ s, (s (i 0) : ℝ) * (s (i (Fin.last N)) : ℝ) * u s ^ 2) / ∑ s, u s ^ 2 =
+          (Matrix.of fun j k : Fin N ↦ (q : ℝ)⁻¹ * ∑ p : Fin q,
+            let θ : ℝ := (2 * (p : ℕ) + 1) * Real.pi / (q + q : ℕ)
+            let ρ : ℝ := 𝜌[K₁, K₂, θ]
+            let d : ℝ := ((i j.castSucc : ℕ) : ℝ) - ((i k.succ : ℕ) : ℝ)
+            ((ρ ^ 2 - 1) * Real.cos (θ * d) - 2 * ρ * Real.sin (θ * d)) / (1 + ρ ^ 2)).det := by
+  intro w A
+  obtain ⟨v, -, hA, hu, hcorr, ⟨l, hl, hann⟩, hrel⟩ := exists_row_fermionState hq hK₁ hK₂
+  obtain ⟨hx0, h⟩ := row_correlation_eq_det_of_state hu hcorr hl hann
+  refine ⟨_, _, hu, hA, fun N i hi ↦ ?_⟩
+  rw [h N i hi]
+  refine congrArg det (Matrix.ext fun j k ↦ ?_)
+  exact majorana_div_eq_sum hq (ρ := fun p ↦ 𝜌[K₁, K₂, 𝛉[q, p]]) hx0 hrel _ _
 
 end Ising

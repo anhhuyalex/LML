@@ -722,6 +722,24 @@ $\sigma \in \{-1, 1\}^\iota$.
   the $2q$ annihilators of the pair state. Apply Theorem~\ref{thm:fermion_chain_determinant}.
 \end{proof}
 
+\begin{theorem}[The two-point function of a row as a determinant over the momenta]
+  \label{thm:ising_row_determinant_momentum}
+  \lean{Ising.exists_row_correlation_eq_det_momentum}
+  \leanok
+  \uses{thm:ising_row_determinant, thm:fermion_mode_cayley, thm:ising_top_eigenvector}
+  In the setting of Theorem~\ref{thm:ising_row_determinant}, the correlation is the determinant of
+  the matrix whose entry $(j, k)$ is
+  \[ \frac1q \sum_{p < q} \frac{(\rho_p^2 - 1) \cos (\theta_p d) - 2 \rho_p \sin (\theta_p d)}
+     {1 + \rho_p^2}, \qquad d = i_j - i_{k+1}, \quad \theta_p = \frac{(2p+1)\pi}{2q}, \]
+  where $\rho_p$ is the ratio of the two coefficients of the pair of momenta $\pm\theta_p$ in the
+  symmetric row state. So it is a Toeplitz determinant already at finite width.
+\end{theorem}
+\begin{proof}\leanok
+  At the momentum $\pm\theta_p$ the annihilation of the plane wave is $\mp i \rho_p$ times its
+  creation. Apply Theorem~\ref{thm:fermion_mode_cayley} with the plane waves as modes: the
+  eigenvalues $-(1 + g)/(1 - g)$ at $\pm\theta_p$ are conjugate numbers of modulus one.
+\end{proof}
+
 \begin{lemma}[The angular integral]
   \label{lem:ising_integral_log_sub_cos}
   \lean{Real.ae_sub_mul_cos_ne_zero, Real.integral_log_sub_mul_cos}
