@@ -192,6 +192,8 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.Thickening
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.TranslationSubmodular
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.TwoZeros
 public import LeanMachineLearning.ForMathlib.Analysis.DensityOneConvergence
+public import LeanMachineLearning.ForMathlib.Analysis.Fourier.StrongSzego
+public import LeanMachineLearning.ForMathlib.Analysis.Fourier.ToeplitzHolomorphicSymbol
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.AdjointDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDrift
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.GramIsometry
@@ -379,6 +381,7 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringSupNorm
 public import LeanMachineLearning.ForMathlib.Combinatorics.InjectiveTupleAverage
 public import LeanMachineLearning.ForMathlib.Combinatorics.IntL1Ball
 public import LeanMachineLearning.ForMathlib.Combinatorics.IntegerVectorCount
+public import LeanMachineLearning.ForMathlib.Combinatorics.LatticeIsoperimetry
 public import LeanMachineLearning.ForMathlib.Combinatorics.Pseudodimension
 public import LeanMachineLearning.ForMathlib.Combinatorics.SetFamily.LogSupermodularCopies
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.BallCard
@@ -457,6 +460,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ChainProduct
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.CholeskyInfinite
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.CoResolvent
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.DampedStability
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.DetOneAdd
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.DiagonalSums
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Elliptope
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.EquicorrelationLimit
@@ -483,7 +487,10 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventDeriv
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.SymmetrizedQuadraticForm
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ToeplitzMultiplicative
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ToeplitzWienerHopf
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.TransferMatrix
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Wick
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.WishartContraction
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.PiSingle
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.SignPatternCount
@@ -1619,6 +1626,8 @@ public import LeanMachineLearning.ForMathlib.Probability.LargeDeviationsRandomMe
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.BoxContours
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.CayleyCluster
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalBeta
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalPointPlane
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalSeries
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticality
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCurrent
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCurrentCluster
@@ -1626,7 +1635,9 @@ public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Isin
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCylinderLimit
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingDecay
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingDifferentialInequality
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingDropletDegree
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingExplicitSeries
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingFugacitySeries
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingGraphInequalities
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingHighFieldSeries
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingHighTemperature
@@ -1929,6 +1940,11 @@ public import LeanMachineLearning.ForMathlib.Probability.WassersteinEntropyInequ
 public import LeanMachineLearning.ForMathlib.Probability.WeakTransportCost
 public import LeanMachineLearning.ForMathlib.Probability.WeakTransportTensorization
 public import LeanMachineLearning.ForMathlib.Probability.WeightedFieldCoefficients
+public import LeanMachineLearning.ForMathlib.RingTheory.AlgebraicIndependent.ChangeOfConstants
+public import LeanMachineLearning.ForMathlib.RingTheory.AlgebraicIndependent.Triangular
+public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.DifferentialTranscendence
+public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.FilteredLogDeriv
+public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.Transpose
 public import LeanMachineLearning.ForMathlib.Statistics.LassoAMPFixedPoint
 public import LeanMachineLearning.ForMathlib.Statistics.LassoMessagePassing
 public import LeanMachineLearning.ForMathlib.Statistics.LassoStability

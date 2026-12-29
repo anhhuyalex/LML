@@ -120,6 +120,26 @@ theorem integral_spin_le_div_of_flux_lt_one [G.LocallyFinite] {o : α}
     Subtype.ext (hψ b).symm
   rw [h2]
 
+/-- **Finite susceptibility below the threshold.** If one finite set around `o` has flux below
+`1`, then in every finite volume of a vertex-transitive graph the correlations of a site with all
+sites add up to at most `|S| / (1 - φ_β(S))`. -/
+theorem sum_integral_spin_mul_spin_le_div_of_flux_lt_one [G.LocallyFinite] {o : α}
+    (htr : ∀ a, ∃ ψ : G ≃g G, ψ o = a) {β : ℝ} (hβ : 0 ≤ β) (S : Finset α) (ho : o ∈ S)
+    (hflux : φ[β] S o ho < 1) (Λ : Finset α) (a : (SetLike.coe Λ : Set α)) :
+    ∑ z, ∫ x, (((x a : ℤˣ) : ℤ) : ℝ) * (((x z : ℤˣ) : ℤ) : ℝ) ∂Measure.count.tilted
+        (SimpleGraph.isingEnergy (SimpleGraph.induce (SetLike.coe Λ) G) 0 fun _ ↦ β) ≤
+      #S / (1 - φ[β] S o ho) := by
+  choose ψ hψ using htr
+  have hmem (b : α) : b ∈ S.map (ψ b).toEquiv.toEmbedding := mem_map.2 ⟨o, ho, hψ b⟩
+  refine G.sum_integral_spin_mul_spin_le_div_induce Λ (J := fun _ ↦ β) (fun _ _ ↦ hβ) hflux
+    (fun b ↦ S.map (ψ b).toEquiv.toEmbedding) hmem (fun _ ↦ (card_map _).le) (fun b ↦ ?_) a
+  have h1 := sum_flux_map_iso G (ψ b) S ho β
+  refine le_of_eq (Eq.trans ?_ h1)
+  have h2 : (⟨b, mem_coe.2 (hmem b)⟩ : Set.Elem (SetLike.coe (S.map (ψ b).toEquiv.toEmbedding) :
+      Set α)) = ⟨ψ b o, mem_coe.2 (mem_map_of_mem (ψ b).toEquiv.toEmbedding ho)⟩ :=
+    Subtype.ext (hψ b).symm
+  rw [h2]
+
 /-- **Exponential decay below the threshold.** On a connected vertex-transitive graph, if one
 finite set around `o` has flux below `1`, then the pair correlations of every finite volume decay
 exponentially in the graph distance. -/

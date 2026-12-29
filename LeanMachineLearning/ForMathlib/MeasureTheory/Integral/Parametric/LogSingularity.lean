@@ -24,6 +24,7 @@ This is the form of the singularity of Onsager's free energy at the critical tem
 
 ## Main results
 
+* `MeasureTheory.tendsto_deriv_deriv_integral_integral_log_atTop`: the divergence.
 * `MeasureTheory.not_contDiffAt_two_integral_log`: `F` is not `C²` at `β₀`, since its second
   derivative tends to `+∞` there.
 -/
@@ -485,21 +486,19 @@ private lemma tendsto_deriv_deriv_integral_log_atTop (hu : Continuous u) (hr : 0
     (fun x hx ↦ ⟨hx.2, (hsub hx.1).2.1.1, (hsub hx.1).2.1.2.1⟩) (hsub hβs).2.1.2.2.1
     (hsub hβs).2.1.2.2.2 (hsub hβs).2.2.1 h.2 (hsub hβs).2.2.2 htr
 
-/-- **A logarithmic singularity is not twice differentiable.** Let `t ≥ 0` have a nondegenerate
-zero at `β₀`, let `B, C > 0`, and let `u x` be comparable to `x²` on `[-r, r]`. Then
-`β ↦ ∫∫ log (t β + B β * u x + C β * u y)` is not `C²` at `β₀`. -/
-theorem not_contDiffAt_two_integral_log (hu : Continuous u) (hr : 0 < r) (hκ : 0 < κ)
-    (hlow : ∀ x ∈ Icc (-r) r, κ * x ^ 2 ≤ u x) (hup : ∀ x ∈ Icc (-r) r, u x ≤ M * x ^ 2)
+/-- **The second derivative of a logarithmic singularity diverges.** Let `t ≥ 0` have a
+nondegenerate zero at `β₀`, let `B, C > 0`, and let `u x` be comparable to `x²` on `[-r, r]`. Then
+the second derivative of `β ↦ ∫∫ log (t β + B β * u x + C β * u y)` tends to `+∞` at `β₀`. -/
+theorem tendsto_deriv_deriv_integral_integral_log_atTop (hu : Continuous u) (hr : 0 < r)
+    (hκ : 0 < κ) (hlow : ∀ x ∈ Icc (-r) r, κ * x ^ 2 ≤ u x)
+    (hup : ∀ x ∈ Icc (-r) r, u x ≤ M * x ^ 2)
     {β₀ : ℝ} (ht : ContDiffAt ℝ 2 t β₀) (hB : ContDiffAt ℝ 2 B β₀) (hC : ContDiffAt ℝ 2 C β₀)
     (ht0 : t β₀ = 0) (ht1 : deriv t β₀ = 0) (ht2 : 0 < deriv (deriv t) β₀) (hB0 : 0 < B β₀)
     (hC0 : 0 < C β₀) :
-    ¬ContDiffAt ℝ 2 (fun β ↦ ∫ x in -r..r, ∫ y in -r..r,
-      log (t β + B β * u x + C β * u y)) β₀ := by
-  intro h
-  refine not_tendsto_atTop_of_tendsto_nhds
-    ((eventually_hasDerivAt_two h).self_of_nhds.2.2.tendsto.mono_left nhdsWithin_le_nhds)
-    ((tendsto_deriv_deriv_integral_log_atTop (t := t) (B := B) (C := C) hu hr hκ hlow hup ht hB hC
-      ht0 ht1 ht2 hB0 hC0).congr' ?_)
+    Tendsto (deriv (deriv fun β ↦ ∫ x in -r..r, ∫ y in -r..r,
+      log (t β + B β * u x + C β * u y))) (𝓝[≠] β₀) atTop := by
+  refine (tendsto_deriv_deriv_integral_log_atTop (t := t) (B := B) (C := C) hu hr hκ hlow hup ht
+    hB hC ht0 ht1 ht2 hB0 hC0).congr' ?_
   obtain ⟨K, hK⟩ := eventually_sq_deriv_le ht ht0 ht1 ht2
   have hgood : ∀ᶠ β in 𝓝[≠] β₀, 0 < t β ∧ 0 < B β ∧ 0 < C β :=
     (hK.mono fun _ h ↦ h.1).and (nhdsWithin_le_nhds
@@ -518,6 +517,21 @@ theorem not_contDiffAt_two_integral_log (hu : Continuous u) (hr : 0 < r) (hκ : 
   filter_upwards [eventually_eventually_nhdsWithin.2 heq, self_mem_nhdsWithin] with β h hne
   rw [isOpen_compl_singleton.nhdsWithin_eq hne] at h
   exact (EventuallyEq.deriv h).deriv_eq
+
+
+/-- **A logarithmic singularity is not twice differentiable.** Under the hypotheses of
+`tendsto_deriv_deriv_integral_integral_log_atTop`, the integral is not `C²` at `β₀`. -/
+theorem not_contDiffAt_two_integral_log (hu : Continuous u) (hr : 0 < r) (hκ : 0 < κ)
+    (hlow : ∀ x ∈ Icc (-r) r, κ * x ^ 2 ≤ u x) (hup : ∀ x ∈ Icc (-r) r, u x ≤ M * x ^ 2)
+    {β₀ : ℝ} (ht : ContDiffAt ℝ 2 t β₀) (hB : ContDiffAt ℝ 2 B β₀) (hC : ContDiffAt ℝ 2 C β₀)
+    (ht0 : t β₀ = 0) (ht1 : deriv t β₀ = 0) (ht2 : 0 < deriv (deriv t) β₀) (hB0 : 0 < B β₀)
+    (hC0 : 0 < C β₀) :
+    ¬ContDiffAt ℝ 2 (fun β ↦ ∫ x in -r..r, ∫ y in -r..r,
+      log (t β + B β * u x + C β * u y)) β₀ := fun h ↦
+  not_tendsto_atTop_of_tendsto_nhds
+    ((eventually_hasDerivAt_two h).self_of_nhds.2.2.tendsto.mono_left nhdsWithin_le_nhds)
+    (tendsto_deriv_deriv_integral_integral_log_atTop (t := t) (B := B) (C := C) hu hr hκ hlow hup
+      ht hB hC ht0 ht1 ht2 hB0 hC0)
 
 end Square
 

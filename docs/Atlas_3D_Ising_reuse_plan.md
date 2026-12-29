@@ -31,6 +31,78 @@ Ordered by value for the effort, after dependencies. The numbers are fixed names
 - [x] **4. Cross-check Onsager’s formula (S).** Done 26 December: `Ising.tendsto_log_sum_exp_square_div_isotropic` states LML’s result at K₀ = K₁ = β in the form of Atlas’s `main_free_energy` (commit `59c15124`), and the right-hand sides agree. This compares the statements; Atlas’s proof was not built or audited.
 - [ ] **5. Propose a planar Ising roadmap in Tau Ceti (S–M).** Onsager’s formula, the critical point, then Yang’s magnetization. No Tau Ceti roadmap covers them. With one accepted, LML’s proof can be offered; the lemmas are listed in `docs/TauCeti_improvement_candidates.md`.
 - [ ] **6. Audit Yang’s magnetization in the Atlas fork (M).** It is the next classical result after the phase transition.
+  - **Source read on 27 December** (not built), fork `ChironTheCentaur/atlas-lean` at `241a235c`, now under
+    `PhyslibExt/CondensedMatter/IsingModel`. `ising2D_magnetization_eq_yang_of_nonneg`
+    (`Onsager/YangCriticalPoint.lean`) states `magnetization 2 β = yangMagnetization β` for `β ≥ 0`, with the
+    mean spin at the origin in the plus state, which is LML's notion. A text scan of its 428-file, 163,000-line
+    import closure finds no `sorry`, axiom declaration, `native_decide`, `implemented_by` or `#eval`. This is a
+    scan, not `#print axioms`.
+  - [ ] **6a. Port the strong Szegő theorem (M).** `strongSzego_geomLog` (`Onsager/StrongSzegoFredholm.lean`):
+    `D_N(e^{∑ c_k e^{ikθ}}) / e^{N c₀} → exp (∑_{k ≥ 1} k c_k c_{-k})` for geometrically decaying `c`.
+    With `StrongSzegoKreinAlgebra.lean` it is 3,200 lines of analysis that takes only the definitions of the
+    Toeplitz determinant and of the symbol from the Ising files. Destination `ForMathlib/Analysis/Toeplitz`.
+    Ten declarations are over 50 lines. Compare the Fredholm determinant with Tau Ceti's trace-class ideal and
+    finite sections.
+    - [x] `LinearAlgebra/Matrix/DetOneAdd.lean`: the `ℓ¹` continuity of `det (1 + A)` and the determinant of a
+      summable infinite matrix, over normed fields and any index set (the fork: `ℂ`, initial segments of `ℕ`).
+    - [x] `LinearAlgebra/Matrix/ToeplitzWienerHopf.lean`: the finite Wiener–Hopf identity and convergence, for
+      power series over complete normed commutative rings (the fork: sequences in `ℂ` on `ℤ`).
+    - [x] `Analysis/Fourier/ToeplitzHolomorphicSymbol.lean`: the determinants converge for every symbol
+      `F(e^{iθ}) G(e^{-iθ})` with `F`, `G` holomorphic and nonvanishing on a disc of radius `> 1` and
+      `F 0 = G 0 = 1` (the fork: only exponentials of a geometrically decaying series). `F 0 = G 0 = 1` loses
+      nothing: constants scale the determinant by `(F 0 · G 0)^(n+1)`.
+    - [x] Identify the limit (the Szegő constant `exp (∑ k c_k c_{-k})`). Yang's formula needs it. Steps:
+      - [x] the infinite determinant is multiplicative (`Matrix.tendsto_det_one_add_mul`);
+      - [x] `det (1 + X Y) = det (1 + Y X)` (`Matrix.tendsto_det_one_add_tsum_mul_comm`), hence conjugation
+        invariance for any invertible `T` with summable rows and columns (the fork: unit triangular only);
+      - [x] the limit is multiplicative in the factor `ψ` (`PowerSeries.tendsto_det_toeplitz_factorized_mul`);
+        the matrices are series in the shifts on `ℓ¹(ℕ)` (Tau Ceti `lp.rightShift`, `lp.leftShift`), so no
+        ring of infinite matrices is needed. Kept: `𝕜` a complete nontrivially normed field (operator
+        norms), while the Wiener–Hopf identity holds over normed commutative rings;
+      - Generalizations and upstreaming to do (searches of 2026-12-27):
+        - the matrix of a composition of operators on `ℓ^p` (`p ≠ ∞`) is the matrix product, for any index type
+          (`hasSum_entry_mul`, now private and on `ℓ¹(ℕ)`); "`ℓ¹` times row-bounded is `ℓ¹`" likewise
+          (`summable_norm_entry_mul`);
+        - `rightShift ^ n` on a single and `leftShift ^ n` entrywise belong in Tau Ceti's `Lp/Shift`;
+        - `entry_kernel`, `det_toeplitz_factorized` and the multiplicativity could take weighted `ℓ¹` series
+          (Krein algebra) instead of geometric bounds; no caller;
+        - `ToeplitzMultiplicative` needs `𝕜` a field only for operator norms; a normed commutative ring version
+          would need the algebra of row-bounded matrices; no caller.
+      - [x] the same in `φ` by transposition (`det_toeplitz_factorized_comm`, `tendsto_det_toeplitz_factorized_pow`);
+      - [x] **the strong limit theorem** (`Complex.tendsto_det_toeplitz_fourierCoeffOn_exp`,
+        `Analysis/Fourier/StrongSzego.lean`), for `exp (f(e^{iθ}) + g(e^{-iθ}))` with `f`, `g` holomorphic on a disc
+        of radius `> 1` and `f 0 = g 0 = 0`. The `N`-th root replaces the fork's analytic continuation in two
+        parameters: the limit is `E_N ^ (N ^ 2)` and only the second-order term of `E_N` is needed.
+    - [ ] Matrix form of a symbol given by its Laurent coefficients `c_k` with geometric decay
+      (`f z = ∑_{k ≥ 1} c_k z^k`, `g z = ∑_{k ≥ 1} c_{-k} z^k`, factor `exp c₀`), if 6b produces the symbol
+      in that form. No caller yet.
+    - Generalizations to do: (i) block Toeplitz matrices (matrix coefficients, Widom's case):
+      `coeffToeplitzRingHom` already takes any semiring, so only the determinant identity needs a block form;
+      (ii) replace the geometric bounds by weighted `ℓ¹` conditions (Krein algebra), no caller yet;
+      (iii) `norm_det_one_add_sub_one_sub_trace_le` is stated over `ℂ` (it uses the maximum principle): a
+      Leibniz-formula proof would give it over normed commutative rings; no caller;
+      (iv) `tsum_prod_add_eq_tsum_mul` (`∑_{i,r} h (i+r+1) = ∑_k k h k`) is private in `StrongSzego`; make it
+      public over Banach spaces when a second caller appears;
+      (v) `Real.tendsto_one_add_pow_exp_of_tendsto_mul` (LML `OneAddPow`) and Tau Ceti's
+      `Complex.tendsto_one_add_pow_exp_of_tendsto_mul` have overlapping statements: derive or delete the real one.
+    - Note: the triangular Toeplitz matrices are Tau Ceti's `coeffToeplitzRingHom`. Tau Ceti also has Widom's
+      formula for Hardy-space finite sections (`zeroExtendedFiniteSection_toeplitz_mul`), over `ℂ`, without a
+      determinant statement.
+    The fork defines about 70 objects, many by one expression. They are not copied: each file is rewritten
+    on Mathlib's notions as it comes in.
+  - [ ] **6b. The row correlation as a Toeplitz determinant**, through LML's fermion route where possible.
+    Route through fermions (Schultz, Mattis, Lieb 1964), which does not use the fork's Pfaffians of the torus:
+    - [x] Wick's theorem in Pfaffian form (`Module.End.wick`, `LinearAlgebra/Matrix/Wick.lean`), over any
+      commutative ring and any module, on Tau Ceti's `Matrix.pfaffian`.
+    - [x] Its determinant form for two alternating families, through Tau Ceti's `bipartiteSkew`: `Module.End.wick_det`.
+    - [ ] The largest eigenvector of the symmetric transfer operator of the periodic row as a fermion
+      vacuum: a Bogoliubov rotation of the Jordan–Wigner modes (`FermionPairState` has the pair states).
+    - [ ] `σ_0 σ_N` in the row as a product of `2 N` linear combinations of modes.
+    - [ ] The two-point functions as Riemann sums, and their limit as the width grows: a Toeplitz matrix
+      with the symbol of McCoy and Wu, which factorizes as `exp (f(e^{iθ}) + g(e^{-iθ}))` below the critical
+      temperature. Then `Complex.tendsto_det_toeplitz_fourierCoeffOn_exp` gives Yang's value.
+  - [ ] **6c. Identify the limit with the square of the magnetization.** In the fork this uses random-cluster
+    theory (40,000 lines); look first for a route through LML's uniqueness and sharpness results.
 - [x] **7. Onsager’s formula with two couplings.** Done 26 December in LML, see Stage 3.
 - [x] **9. Uniqueness criterion and Peierls (M).** Done 26 December in LML, for every d ≥ 2 (`IsingUniqueness.lean`, `IsingCriticalBeta.lean`).
 

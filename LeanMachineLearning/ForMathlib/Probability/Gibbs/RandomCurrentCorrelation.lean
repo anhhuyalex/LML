@@ -21,6 +21,7 @@ proof of their differential inequality, for arbitrary characters.
 
 ## Main results
 
+* `MeasureTheory.integral_tilted_count_pin`: an invariant model is the model with one spin pinned.
 * `MeasureTheory.Current.integral_tilted_count_character`: a correlation as a ratio of sums over
   currents.
 * `MeasureTheory.Current.hasDerivAt_integral_tilted_character`: the derivative of a correlation
@@ -249,3 +250,39 @@ theorem integral_tilted_count_character_le_sum_boundary [MeasurableSpace X]
   field_simp
 
 end MeasureTheory.Current
+
+namespace MeasureTheory
+
+/-- **Pinning one site.** For spins in a finite group `M` and functions `f` and `H` that are
+invariant under multiplying every spin by the same element, the Gibbs average of `f` is that of
+the model in which the spin at `w` equals `1`. -/
+theorem integral_tilted_count_pin {V M : Type*} [Finite V] [DecidableEq V] [Group M] [Finite M]
+    [MeasurableSpace M] [MeasurableSingletonClass M] (w : V) (f H : (V → M) → ℝ)
+    (hf : ∀ x s, f (fun a ↦ x a * s) = f x) (hH : ∀ x s, H (fun a ↦ x a * s) = H x) :
+    ∫ x, f x ∂Measure.count.tilted H =
+      ∫ y : {a // a ≠ w} → M, f (fun a ↦ if h : a = w then 1 else y ⟨a, h⟩)
+        ∂Measure.count.tilted (fun y ↦ H fun a ↦ if h : a = w then 1 else y ⟨a, h⟩) := by
+  have := Fintype.ofFinite V
+  have := Fintype.ofFinite M
+  set ext : ({a // a ≠ w} → M) → V → M := fun y a ↦ if h : a = w then 1 else y ⟨a, h⟩ with hext
+  set e : M × ({a // a ≠ w} → M) ≃ (V → M) :=
+    { toFun := fun p a ↦ ext p.2 a * p.1
+      invFun := fun x ↦ (x w, fun a ↦ x a * (x w)⁻¹)
+      left_inv := fun p ↦ Prod.ext (by simp [hext]) <| funext fun a ↦ by simp [hext, a.property]
+      right_inv := fun x ↦ funext fun a ↦ by
+        by_cases h : a = w
+        · simp [hext, h]
+        · simp [hext, h] } with he
+  have key (g : (V → M) → ℝ) (hg : ∀ x s, g (fun a ↦ x a * s) = g x) :
+      ∑ x, g x = Fintype.card M * ∑ y, g (ext y) := by
+    rw [← e.sum_comp, Fintype.sum_prod_type]
+    simp [he, hg]
+  have hc : (Fintype.card M : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+  have hZ : ∑ x, exp (H x) = Fintype.card M * ∑ y, exp (H (ext y)) :=
+    key (fun x ↦ exp (H x)) fun x s ↦ by rw [hH]
+  have hN : ∑ x, exp (H x) * f x = Fintype.card M * ∑ y, exp (H (ext y)) * f (ext y) :=
+    key (fun x ↦ exp (H x) * f x) fun x s ↦ by rw [hH, hf]
+  simp only [integral_tilted, integral_count, smul_eq_mul, div_mul_eq_mul_div, ← sum_div]
+  rw [hN, hZ, mul_div_mul_left _ _ hc]
+
+end MeasureTheory
