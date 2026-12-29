@@ -9,8 +9,10 @@ public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Isin
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalBeta
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingDualBox
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSquareFreePlus
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingPressureDerivative
 import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniqueness
 import Mathlib.Analysis.SpecialFunctions.Arsinh
+import TauCeti.Data.Pi.Interval
 import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PerronGrowth
 import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.TransferMatrix
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
@@ -73,53 +75,28 @@ private lemma integral_spin_plus_eq_lattice_box (S : Finset V) (β : ℝ) (e : V
     ∫ x, s[x, a] ∂Measure.count.tilted (G.isingEnergy h[S, β] J[S, β]) =
       ∫ σ, TauCeti.spin σ (e a)
         ∂(TauCeti.isingPotential d β 0).gibbsDistribution (S.map e) ⊥ := by
-  have hφ : ∀ v : (S : Set V), e v ∈ S.map e := fun v ↦ mem_map_of_mem e v.property
-  let φ : G.induce (S : Set V) ≃g
-      (TauCeti.latticeGraph d).comap (Subtype.val : ↥(S.map e) → TauCeti.Site d) :=
-    { toEquiv := Equiv.ofBijective (fun v ↦ ⟨e v, hφ v⟩)
-        ⟨fun v w h ↦ Subtype.ext (e.injective (congrArg Subtype.val h)), fun ⟨y, hy⟩ ↦ by
-          obtain ⟨v, hv, rfl⟩ := mem_map.1 hy
-          exact ⟨⟨v, hv⟩, rfl⟩⟩
-      map_rel_iff' := fun {v w} ↦ by
-        change (TauCeti.latticeGraph d).Adj (e v) (e w) ↔ G.Adj v w
-        rw [← mem_neighborFinset, ← he v v.property, mem_map' e, mem_neighborFinset] }
   have hbdry (v : V) (hv : v ∈ S) :
       (TauCeti.latticeGraph d).neighborFinset (e v) \ S.map e =
         ((G.neighborFinset v).filter (· ∉ S)).map e := by
     rw [← he v hv, sdiff_eq_filter, filter_map]
     simp only [Function.comp_def, mem_map' e]
-  have hJ : J[S, β] = fun f ↦ if f ∈ S.sym2 then (fun _ ↦ β) f else 0 := by
-    funext f
-    simp only [Set.indicator_apply, mem_coe]
-  rw [hJ, G.integral_tilted_isingEnergy_induce S (fun _ ↦ β)
-    (fun v hv ↦ Set.indicator_of_notMem (mt mem_coe.1 hv) _)
-    (fun y ↦ (((y ⟨a, ha⟩ : ℤˣ) : ℤ) : ℝ)),
-    TauCeti.integral_gibbsDistribution_isingPotential_bot,
-    (G.induce (S : Set V)).integral_tilted_isingEnergy_iso φ.symm]
-  have hfield : (fun w ↦ (fun i : (S : Set V) ↦ h[S, β] i) (φ.symm w)) =
-      fun w : ↥(S.map e) ↦
-        0 + β * ((TauCeti.latticeGraph d).neighborFinset w.val \ S.map e).card := by
-    funext w
-    obtain ⟨v, rfl⟩ := φ.surjective w
-    rw [φ.symm_apply_apply, zero_add]
-    dsimp only
-    rw [Set.indicator_of_mem (mem_coe.2 v.property)]
-    change _ = β * (((TauCeti.latticeGraph d).neighborFinset (e v) \ S.map e).card : ℝ)
-    rw [hbdry v v.property, card_map, sum_const, nsmul_eq_mul, mul_comm]
-  have hcoup : (fun f : Sym2 ↥(S.map e) ↦ β) = fun f ↦ β := rfl
-  rw [hfield]
-  refine integral_congr_ae (.of_forall fun y ↦ ?_)
-  have hspin : TauCeti.spin (Function.updateFinset ⊥ (S.map e) fun v ↦ decide (y v = -1)) (e a) =
-      (((y (φ ⟨a, ha⟩) : ℤˣ) : ℤ) : ℝ) := by
-    have h : Function.updateFinset (⊥ : TauCeti.Site d → Bool) (S.map e)
-        (fun v ↦ decide (y v = -1)) (e a) = decide (y (φ ⟨a, ha⟩) = -1) := by
-      rw [Function.updateFinset_def]
-      exact dite_eq_left (mem_map_of_mem e ha)
-    rcases Int.units_eq_one_or (y (φ ⟨a, ha⟩)) with h' | h' <;>
-      simp [h, h']
-  dsimp only
-  rw [hspin]
-  rfl
+  have hadj : ∀ v ∈ S, ∀ w ∈ S,
+      ((TauCeti.latticeGraph d).Adj (e v) (e w) ↔ G.Adj v w) := fun v hv w _ ↦ by
+    rw [← mem_neighborFinset, ← he v hv, mem_map' e, mem_neighborFinset]
+  rw [TauCeti.integral_gibbsDistribution_isingPotential_bot]
+  refine G.integral_tilted_isingEnergy_indicator_eq_comap S (TauCeti.latticeGraph d) e hadj
+    (T := S.map e) rfl (J := fun _ ↦ β)
+    (h' := fun w ↦ 0 + β * ((TauCeti.latticeGraph d).neighborFinset w \ S.map e).card)
+    (J' := fun _ ↦ β) (fun v hv ↦ ?_) (fun _ _ ↦ rfl) _ _ fun x y hxy ↦ ?_
+  · rw [hbdry v hv, card_map, sum_const, nsmul_eq_mul, mul_comm, zero_add]
+  · have hspin : TauCeti.spin (Function.updateFinset ⊥ (S.map e) fun v ↦ decide (y v = -1))
+        (e a) = (((y ⟨e a, mem_map_of_mem e ha⟩ : ℤˣ) : ℤ) : ℝ) := by
+      have h : Function.updateFinset (⊥ : TauCeti.Site d → Bool) (S.map e)
+          (fun v ↦ decide (y v = -1)) (e a) = decide (y ⟨e a, mem_map_of_mem e ha⟩ = -1) := by
+        rw [Function.updateFinset_def]
+        exact dite_eq_left (mem_map_of_mem e ha)
+      rcases Int.units_eq_one_or (y ⟨e a, mem_map_of_mem e ha⟩) with h' | h' <;> simp [h, h']
+    rw [hspin, hxy a ha (mem_map_of_mem e ha)]
 
 omit [DecidableEq V] in
 /-- **The correlation of two separated boxes.** In a ferromagnetic Ising model without field, let
@@ -547,11 +524,7 @@ private lemma tendsto_integral_spin_box {d : ℕ} {β h : ℝ} {μ : Measure (Is
     Tendsto (fun r : ℕ ↦ ∫ σ, spin σ 0 ∂(isingPotential d β h).gibbsDistribution
         (Fintype.piFinset fun _ ↦ Finset.Icc (-(r : ℤ)) (r : ℤ)) ⊥) atTop
       (𝓝 (∫ ω, spin ω.val 0 ∂μ)) := by
-  refine hμ.tendsto_integral_spin (tendsto_atTop_finset_of_monotone (fun r s h ↦ ?_)
-    fun x ↦ ⟨∑ i, (x i).natAbs, Fintype.mem_piFinset.2 fun i ↦ ?_⟩) 0
-  · exact Fintype.piFinset_subset _ _ fun _ ↦ Finset.Icc_subset_Icc (by omega) (by omega)
-  · have := single_le_sum (fun j _ ↦ Nat.zero_le (x j).natAbs) (mem_univ i)
-    exact Finset.mem_Icc.2 (by omega)
+  exact hμ.tendsto_integral_spin Pi.tendsto_Icc_neg_natCast_atTop 0
 
 /-- Above the critical inverse temperature `sinh 2β > 1`. -/
 private lemma one_lt_sinh_two_mul {β : ℝ} (hβ : Real.log (1 + √2) / 2 < β) :
@@ -588,32 +561,20 @@ private lemma sq_integral_spin_le_plus_correlation {β : ℝ} (hβ : 0 ≤ β)
   classical
   have h0 : 0 ≤ ∫ ω, spin ω.val 0 ∂μ := by
     refine ge_of_tendsto (tendsto_integral_spin_box hμ) (.of_forall fun r ↦ ?_)
-    rw [integral_gibbsDistribution_isingPotential_bot]
     have hz : (0 : Site 2) ∈ Λ[r] := Fintype.mem_piFinset.2 fun _ ↦ Finset.mem_Icc.2 (by simp)
-    have hspin (σ : Λ[r] → ℤˣ) : spin (Function.updateFinset (⊥ : Site 2 → Bool) Λ[r]
-        fun v ↦ decide (σ v = -1)) 0 = (σ ⟨0, hz⟩ : ℤ) := by
-      rw [spin_def, Function.updateFinset_def]
-      beta_reduce
-      rw [dite_eq_left hz]
-      rcases Int.units_eq_one_or (σ ⟨0, hz⟩) with h | h <;>
-        simp [h, show (1 : ℤˣ) ≠ -1 by decide]
-    simp only [hspin]
-    refine (abs_nonneg _).trans (abs_integral_tilted_isingEnergy_le (h' := fun _ ↦ 0)
-      (J' := fun _ ↦ β) le_rfl (fun v ↦ ?_) (fun _ _ ↦ hβ) (fun _ _ ↦ (abs_of_nonneg hβ).le)
-      (Pi.evalMonoidHom (fun _ : Λ[r] ↦ ℤˣ) ⟨0, hz⟩))
-    simpa using mul_nonneg hβ (Nat.cast_nonneg _)
+    have h := integral_spin_isingKernel_plus (β := β) (h := 0) hz
+    rw [integral_isingKernel, plusConfig_val] at h
+    rw [h]
+    exact integral_tilted_isingEnergy_nonneg _
+      (fun _ ↦ by simpa using mul_nonneg hβ (Nat.cast_nonneg _)) (fun _ _ ↦ hβ)
+      (Pi.evalMonoidHom (fun _ : Λ[r] ↦ ℤˣ) ⟨0, hz⟩)
   have hz (z : Δ) : ∫ ω, spin ω.val 0 ∂μ ≤ ∫ σ, (((σ z : ℤˣ) : ℤ) : ℝ)
       ∂Measure.count.tilted (((latticeGraph 2).comap (Subtype.val : Δ → Site 2)).isingEnergy
         (fun v ↦ β * #((latticeGraph 2).neighborFinset v.val \ Δ)) fun _ ↦ β) := by
     refine (hμ.integral_spin_le_integral_gibbsDistribution hβ Δ z.val).trans_eq ?_
-    rw [integral_gibbsDistribution_isingPotential_bot]
-    simp only [zero_add]
-    refine integral_congr_ae (.of_forall fun σ ↦ ?_)
-    dsimp only
-    rw [spin_def, Function.updateFinset_def]
-    beta_reduce
-    rw [dite_eq_left z.property]
-    rcases Int.units_eq_one_or (σ z) with h | h <;> simp [h, show (1 : ℤˣ) ≠ -1 by decide]
+    have h := integral_spin_isingKernel_plus (β := β) (h := 0) z.property
+    rw [integral_isingKernel, plusConfig_val] at h
+    simpa only [zero_add] using h
   rw [sq]
   exact (mul_le_mul (hz x) (hz y) h0 (h0.trans (hz x))).trans
     (integral_spin_mul_integral_spin_le _ (fun _ ↦ mul_nonneg hβ (Nat.cast_nonneg _))

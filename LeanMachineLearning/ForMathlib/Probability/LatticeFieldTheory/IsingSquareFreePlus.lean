@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Isin
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingOnsager
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniquenessField
 import Mathlib.Analysis.Calculus.ParametricIntegral
+import TauCeti.Data.Pi.Interval
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
@@ -56,13 +57,9 @@ theorem integral_exp_isingEnergy_map_addRight {d : ℕ} (Δ : Finset (Site d)) (
       map_rel_iff' := fun {v w} ↦ by
         change (latticeGraph d).Adj (v.val + u) (w.val + u) ↔ (latticeGraph d).Adj v.val w.val
         simp [latticeGraph_adj] }
-  rw [integral_count, integral_count]
-  refine (Fintype.sum_equiv (φ.toEquiv.arrowCongr (Equiv.refl ℤˣ)) _ _ fun σ ↦ ?_)
-  refine congrArg exp ?_
-  rw [isingEnergy_iso _ φ]
-  have h1 : (fun w ↦ (φ.toEquiv.arrowCongr (Equiv.refl ℤˣ)) σ (φ w)) = σ :=
-    funext fun w ↦ congrArg σ (φ.symm_apply_apply w)
-  rw [h1]
+  exact (((latticeGraph d).comap
+    (Subtype.val : Δ.map (addRightEmbedding u) → Site d)).integral_exp_isingEnergy_iso φ
+    (fun _ ↦ h) fun _ ↦ β).symm
 
 /-- The box of radius `n` around the origin of the plane. -/
 local notation "Λ[" n "]" =>
@@ -178,11 +175,7 @@ theorem tendsto_sub_integral_spin_mul_spin_square {β : ℝ} (hβ : 0 < β)
             (Subtype.val : Λ[n] → Site 2)).isingEnergy (fun _ ↦ 0) fun _ ↦ β) < ε := by
   refine tendsto_sub_integral_spin_mul_spin_of_differentiableAt (p := 𝔭) hβ ?_ (fun a ↦ ?_)
     tendsto_pressure_box (differentiableAt_pressure hs) x y
-  · refine tendsto_atTop_finset_of_monotone (fun r s h ↦ ?_)
-      fun x ↦ ⟨∑ i, (x i).natAbs, Fintype.mem_piFinset.2 fun i ↦ ?_⟩
-    · exact Fintype.piFinset_subset _ _ fun _ ↦ Finset.Icc_subset_Icc (by omega) (by omega)
-    · have := single_le_sum (fun j _ ↦ Nat.zero_le (x j).natAbs) (mem_univ i)
-      exact Finset.mem_Icc.2 (by omega)
+  · exact Pi.tendsto_Icc_neg_natCast_atTop
   · have h2 : Tendsto (fun n : ℕ ↦ 2 * n + 1) atTop atTop :=
       tendsto_atTop_mono (fun n ↦ show n ≤ 2 * n + 1 by omega) tendsto_id
     refine ((tendsto_card_filter_add_notMem_div a).comp h2).congr fun n ↦ ?_

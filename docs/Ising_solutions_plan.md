@@ -808,6 +808,19 @@ Searched with Octo (`repo:anhhuyalex/LML`, Mathlib), LeanExplore (Tau Ceti, Math
   - [ ] In dimension `d ≥ 3` it gives free = plus pair correlations at all but countably many `β`, by convexity of the
     pressure; no Lean statement of this yet.
   - [ ] The square-lattice statements have `K₁ = K₂`.
+- Refactors after the proof (29 December): the box identification in `IsingYang.lean` is now a case of
+  `SimpleGraph.integral_tilted_isingEnergy_indicator_eq_comap`; Griffiths' first inequality is
+  `SimpleGraph.integral_tilted_isingEnergy_nonneg`; the partition function under graph isomorphisms is
+  `SimpleGraph.integral_exp_isingEnergy_iso`; the exhaustion by cubes is Tau Ceti's `Pi.tendsto_Icc_neg_natCast_atTop`.
+- Left to generalise:
+  - [ ] `tendsto_sub_integral_spin_mul_spin_of_differentiableAt` takes one coupling `β` for all directions. With one
+    coupling per direction the walk inequality already applies (it allows any `J ≥ 0`); only the pressure argument needs
+    the parameter `t ↦ t • K`.
+  - [ ] It takes the volumes to be finite subsets of `ℤ^d`. The argument uses a graph with a free-of-boundary vertex
+    set, translations and bounded degree: state it for a Cayley graph of an amenable group when a second lattice is needed.
+  - [ ] `IsingRandomClusterInfinite.lean` has its own `monotone_box`; compare with Tau Ceti's box lemmas.
+  - [ ] The graph isomorphism `Δ ≃g Δ + u` of the lattice is written where it is used; name it if a third user appears.
+  - [ ] `IsingEnergy.lean` is near 850 lines: split the comparison inequalities from the relabelling lemmas when next extended.
 - To generalise (searches of 29 December with Octo and LeanExplore found no duplicate of the new lemmas):
   - [ ] Unequal couplings `K₁ ≠ K₂`: the transfer-matrix side allows them already; the lower bound needs a plus state and a
     critical line for anisotropic lattice couplings. Kept isotropic: `IsPlusState` takes one `β`.

@@ -257,10 +257,9 @@ private lemma sum_gap_le (hβ : 0 ≤ β) (Δ : Finset (Site d)) (i : Fin d) :
     rw [integral_finsetSum _ fun _ _ ↦ .of_finite]
     refine sum_nonneg fun v _ ↦ ?_
     rw [integral_const_mul]
-    refine mul_nonneg (Nat.cast_nonneg _) ((abs_nonneg _).trans
-      (𝔾[Δ].abs_integral_tilted_isingEnergy_le (G' := 𝔾[Δ]) (h' := fun _ ↦ 0) (J' := fun _ ↦ β)
-        le_rfl (fun v ↦ by simpa using mul_nonneg hβ (Nat.cast_nonneg _)) (fun _ _ ↦ hβ)
-        (fun _ _ ↦ (abs_of_nonneg hβ).le) (Pi.evalMonoidHom (fun _ : Δ ↦ ℤˣ) v)))
+    exact mul_nonneg (Nat.cast_nonneg _) (𝔾[Δ].integral_tilted_isingEnergy_nonneg
+      (fun _ ↦ mul_nonneg hβ (Nat.cast_nonneg _)) (fun _ _ ↦ hβ)
+      (Pi.evalMonoidHom (fun _ : Δ ↦ ℤˣ) v))
   have hsum : ∑ f ∈ 𝔾[Δ].edgeFinset, T f =
       (∫ σ, A[Δ] σ ∂Measure.count.tilted H⁺[Δ, β]) -
         ∫ σ, A[Δ] σ ∂Measure.count.tilted H⁰[Δ, β] := by

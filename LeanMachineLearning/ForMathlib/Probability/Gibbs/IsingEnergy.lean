@@ -146,6 +146,14 @@ theorem tanh_le_integral_spin_mul_spin {h : V → ℝ} {J : Sym2 V → ℝ} (hh 
       split_ifs with he
       exacts [hJ e he, le_rfl]
 
+/-- **Griffiths' first inequality** for the Ising model: in a ferromagnet with nonnegative fields,
+every correlation function is nonnegative. -/
+theorem integral_tilted_isingEnergy_nonneg {h : V → ℝ} {J : Sym2 V → ℝ} (hh : ∀ v, 0 ≤ h v)
+    (hJ : ∀ e ∈ G.edgeSet, 0 ≤ J e) (ψ : (V → ℤˣ) →* ℤˣ) :
+    0 ≤ ∫ x, ((ψ x : ℤ) : ℝ) ∂Measure.count.tilted (G.isingEnergy h J) :=
+  (abs_nonneg _).trans (G.abs_integral_tilted_isingEnergy_le (G' := G) (h' := h) (J' := J) le_rfl
+    (fun v ↦ (abs_of_nonneg (hh v)).le) hJ (fun e he ↦ (abs_of_nonneg (hJ e he)).le) ψ)
+
 /-- **Griffiths' second inequality** for the Ising model: in a ferromagnet with nonnegative fields,
 spin products are positively correlated. -/
 theorem integral_tilted_isingEnergy_mul_integral_le {h : V → ℝ} {J : Sym2 V → ℝ}
@@ -467,6 +475,18 @@ theorem isingEnergy_iso {W : Type*} [Fintype W] {H : SimpleGraph W} [Fintype H.e
     exact mem_edgeFinset.1 he
   · rw [Sym2.map_map]
     rfl
+
+/-- **The partition function is invariant under isomorphisms of graphs.** -/
+theorem integral_exp_isingEnergy_iso {W : Type*} [Fintype W] {H : SimpleGraph W}
+    [Fintype H.edgeSet] (φ : H ≃g G) (h : V → ℝ) (J : Sym2 V → ℝ) :
+    ∫ x, exp (G.isingEnergy h J x) ∂Measure.count =
+      ∫ y, exp (H.isingEnergy (fun w => h (φ w)) (fun e => J (e.map φ)) y) ∂Measure.count := by
+  classical
+  rw [integral_count, integral_count]
+  refine (Fintype.sum_equiv (φ.toEquiv.arrowCongr (Equiv.refl ℤˣ)) _ _ fun y => ?_).symm
+  have hy : (fun w => (φ.toEquiv.arrowCongr (Equiv.refl ℤˣ)) y (φ w)) = y :=
+    funext fun w => congrArg y (φ.symm_apply_apply w)
+  rw [G.isingEnergy_iso φ, hy]
 
 /-- **Relabelling the sites along an isomorphism of graphs** relabels the Gibbs averages. -/
 theorem integral_tilted_isingEnergy_iso {W E : Type*} [Fintype W] {H : SimpleGraph W}

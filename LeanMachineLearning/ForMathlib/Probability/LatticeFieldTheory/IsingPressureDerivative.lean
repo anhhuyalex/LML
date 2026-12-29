@@ -87,7 +87,7 @@ private lemma antitone_spin_val (x : Site d) :
 
 /-- The finite-volume magnetization is that of the Ising model on the induced graph with plus
 boundary field. -/
-private lemma integral_spin_isingKernel_plus {Δ : Finset (Site d)} {x : Site d} (hx : x ∈ Δ) :
+lemma integral_spin_isingKernel_plus {Δ : Finset (Site d)} {x : Site d} (hx : x ∈ Δ) :
     M[Δ, β, h, x] = ∫ σ, ((σ ⟨x, hx⟩ : ℤ) : ℝ) ∂Measure.count.tilted H⁺[Δ, β, h] := by
   classical
   rw [integral_isingKernel, plusConfig_val]

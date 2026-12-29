@@ -66,14 +66,11 @@ private lemma sub_mul_le_add (hh : ∀ v, 0 ≤ h v) (hJ : ∀ e ∈ G.edgeSet, 
   rw [hmul] at key
   simp only [mul_apply, Pi.evalMonoidHom_apply, Units.val_mul, Int.cast_mul,
     neg_one_mul, ← sub_eq_add_neg] at key
+  have hP : IsProbabilityMeasure (Measure.count.tilted (G.isingEnergy 0 J)) :=
+    isProbabilityMeasure_tilted .of_finite
   have h1 : |⟪x, z⟫[0, J]| ≤ 1 := by
-    have hP : IsProbabilityMeasure (Measure.count.tilted (G.isingEnergy 0 J)) :=
-      isProbabilityMeasure_tilted .of_finite
-    have := norm_integral_le_of_norm_le_const (μ := Measure.count.tilted (G.isingEnergy 0 J))
-      (f := fun σ ↦ ((σ x : ℤˣ) : ℝ) * ((σ z : ℤˣ) : ℝ)) (C := 1) (.of_forall fun σ ↦ by
-        rcases Int.units_eq_one_or (σ x) with hx | hx <;>
-          rcases Int.units_eq_one_or (σ z) with hz | hz <;> simp [hx, hz])
-    simpa using this
+    simpa using abs_integral_units_cast_le (Measure.count.tilted (G.isingEnergy 0 J))
+      fun σ ↦ σ x * σ z
   have hD := sub_nonneg.2 ((le_abs_self _).trans (G.integral_spin_mul_spin_zero_le hh hJ x y))
   have h2 := mul_le_of_le_one_left hD (abs_le.1 h1).2
   linarith [(abs_le.1 key).2]
@@ -102,13 +99,11 @@ theorem sub_integral_spin_mul_spin_mul_prod_le_sum (hh : ∀ v, 0 ≤ h v)
     have hD (p q : V) : 0 ≤ ⟪p, q⟫[h, J] - ⟪p, q⟫[0, J] :=
       sub_nonneg.2 ((le_abs_self _).trans (G.integral_spin_mul_spin_zero_le hh hJ p q))
     have hF1 : ⟪x, y⟫[0, J] ≤ 1 := by
-      have hP : IsProbabilityMeasure (Measure.count.tilted (G.isingEnergy 0 J)) :=
+      have : IsProbabilityMeasure (Measure.count.tilted (G.isingEnergy 0 J)) :=
         isProbabilityMeasure_tilted .of_finite
-      have := norm_integral_le_of_norm_le_const (μ := Measure.count.tilted (G.isingEnergy 0 J))
-        (f := fun σ ↦ ((σ x : ℤˣ) : ℝ) * ((σ y : ℤˣ) : ℝ)) (C := 1) (.of_forall fun σ ↦ by
-          rcases Int.units_eq_one_or (σ x) with hx | hx <;>
-            rcases Int.units_eq_one_or (σ y) with hy | hy <;> simp [hx, hy])
-      exact (le_abs_self _).trans (by simpa using this)
+      refine (le_abs_self _).trans ?_
+      simpa using abs_integral_units_cast_le (Measure.count.tilted (G.isingEnergy 0 J))
+        fun σ ↦ σ x * σ y
     have hcx := hc x y hxy
     have step : (⟪x, z⟫[h, J] - ⟪x, z⟫[0, J]) * c s(x, y) ≤
         (⟪y, z⟫[h, J] - ⟪y, z⟫[0, J]) + δ s(x, y) :=
