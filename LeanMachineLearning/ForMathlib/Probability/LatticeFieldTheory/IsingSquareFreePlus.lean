@@ -5,12 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingFreePlus
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingBoxFreePlus
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingOnsager
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniquenessField
 import Mathlib.Analysis.Calculus.ParametricIntegral
-import TauCeti.Data.Pi.Interval
-import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
 # Free and plus correlations of the square lattice agree below the critical temperature
@@ -37,72 +34,29 @@ open scoped Topology
 
 namespace TauCeti
 
-/-- **Translating the volume does not change the partition function.** -/
-theorem integral_exp_isingEnergy_map_addRight {d : ℕ} (Δ : Finset (Site d)) (u : Site d)
-    (h β : ℝ) :
-    ∫ σ, exp (((latticeGraph d).comap (Subtype.val : Δ → Site d)).isingEnergy
-        (fun _ ↦ h) (fun _ ↦ β) σ) ∂Measure.count =
-      ∫ σ, exp (((latticeGraph d).comap
-          (Subtype.val : Δ.map (addRightEmbedding u) → Site d)).isingEnergy
-        (fun _ ↦ h) (fun _ ↦ β) σ) ∂Measure.count := by
-  classical
-  have hmem (v : Δ) : v.val + u ∈ Δ.map (addRightEmbedding u) :=
-    mem_map_of_mem (addRightEmbedding u) v.property
-  let φ : (latticeGraph d).comap (Subtype.val : Δ → Site d) ≃g
-      (latticeGraph d).comap (Subtype.val : Δ.map (addRightEmbedding u) → Site d) :=
-    { toEquiv := Equiv.ofBijective (fun v ↦ ⟨v.val + u, hmem v⟩)
-        ⟨fun v w h ↦ Subtype.ext (add_right_cancel (congrArg Subtype.val h)), fun ⟨y, hy⟩ ↦ by
-          obtain ⟨v, hv, rfl⟩ := Finset.mem_map.1 hy
-          exact ⟨⟨v, hv⟩, rfl⟩⟩
-      map_rel_iff' := fun {v w} ↦ by
-        change (latticeGraph d).Adj (v.val + u) (w.val + u) ↔ (latticeGraph d).Adj v.val w.val
-        simp [latticeGraph_adj] }
-  exact (((latticeGraph d).comap
-    (Subtype.val : Δ.map (addRightEmbedding u) → Site d)).integral_exp_isingEnergy_iso φ
-    (fun _ ↦ h) fun _ ↦ β).symm
-
 /-- The box of radius `n` around the origin of the plane. -/
 local notation "Λ[" n "]" =>
   (Fintype.piFinset fun _ : Fin 2 ↦ Finset.Icc (-((n : ℕ) : ℤ)) ((n : ℕ) : ℤ))
 
-/-- The square of side `2 n + 1` with a corner at the origin. -/
+/-- The square of side `n` with a corner at the origin. -/
 local notation "C[" n "]" =>
-  (Fintype.piFinset fun _ : Fin 2 ↦ Finset.Ico (0 : ℤ) ((2 * (n : ℕ) + 1 : ℕ) : ℤ))
-
-private lemma box_eq_map (n : ℕ) : Λ[n] = C[n].map (addRightEmbedding fun _ ↦ -(n : ℤ)) := by
-  ext y
-  simp only [Fintype.mem_piFinset, Finset.mem_Icc, Finset.mem_map, Finset.mem_Ico,
-    addRightEmbedding_apply]
-  refine ⟨fun h ↦ ⟨fun i ↦ y i + n, fun i ↦ ?_, funext fun i ↦ by simp⟩, fun ⟨x, hx, hxy⟩ i ↦ ?_⟩
-  · have := h i
-    push_cast
-    omega
-  · have := hx i
-    push_cast at this
-    rw [← hxy, Pi.add_apply]
-    omega
+  (Fintype.piFinset fun _ : Fin 2 ↦ Finset.Ico (0 : ℤ) ((n : ℕ) : ℤ))
 
 /-- Onsager's pressure of the square lattice. -/
 local notation "𝔭" =>
   (fun b : ℝ ↦ log 2 + (∫ k₁ in -π..π, ∫ k₂ in -π..π,
     log (cosh (2 * b) ^ 2 - sinh (2 * b) * (cos k₁ + cos k₂))) / (8 * π ^ 2))
 
-private lemma tendsto_pressure_box (b : ℝ) :
+private lemma tendsto_pressure_cube (b : ℝ) :
     Tendsto (fun n : ℕ ↦ log (∫ σ, exp (((latticeGraph 2).comap
-        (Subtype.val : Λ[n] → Site 2)).isingEnergy (fun _ ↦ 0) (fun _ ↦ b) σ) ∂Measure.count) /
-      #(Λ[n])) atTop (𝓝 (𝔭 b)) := by
-  have hlim : Tendsto (fun n : ℕ ↦ fun _ : Fin 2 ↦ 2 * n + 1) atTop atTop :=
-    tendsto_atTop_atTop.2 fun c ↦ ⟨univ.sup c, fun n hn i ↦ by
-      have := (le_sup (f := c) (mem_univ i)).trans hn
-      change c i ≤ 2 * n + 1
-      omega⟩
+        (Subtype.val : C[n] → Site 2)).isingEnergy (fun _ ↦ 0) (fun _ ↦ b) σ) ∂Measure.count) /
+      #(C[n])) atTop (𝓝 (𝔭 b)) := by
+  have hlim : Tendsto (fun n : ℕ ↦ fun _ : Fin 2 ↦ n) atTop atTop :=
+    tendsto_atTop_atTop.2 fun c ↦ ⟨univ.sup c, fun n hn i ↦ (le_sup (mem_univ i)).trans hn⟩
   refine ((Ising.tendsto_log_sum_exp_square_div_isotropic b).comp hlim).congr fun n ↦ ?_
-  have hcard : (#(C[n]) : ℝ) = ∏ _i : Fin 2, ((2 * n + 1 : ℕ) : ℝ) := by
-    simp [Fintype.card_piFinset, show (2 * (n : ℤ) + 1).toNat = 2 * n + 1 by omega]
-  have hZ := sum_exp_nearestNeighbour_eq (C[n]) b 0
-  rw [integral_exp_isingEnergy_map_addRight (C[n]) (fun _ ↦ -(n : ℤ)), ← box_eq_map] at hZ
-  have hc : #(Λ[n]) = #(C[n]) := by rw [box_eq_map, card_map]
-  rw [Function.comp_apply, hc, hcard, ← hZ]
+  have hcard : (#(C[n]) : ℝ) = ∏ _i : Fin 2, (n : ℝ) := by
+    simp [Fintype.card_piFinset]
+  rw [Function.comp_apply, hcard, ← sum_exp_nearestNeighbour_eq (C[n]) b 0]
   congr 2
   refine sum_congr rfl fun s _ ↦ congrArg exp ?_
   rw [zero_mul, add_zero, hamiltonian_def, neg_neg]
@@ -173,19 +127,7 @@ theorem tendsto_sub_integral_spin_mul_spin_square {β : ℝ} (hβ : 0 < β)
         ∫ σ, (((σ ⟨x, hx⟩ : ℤˣ) : ℤ) : ℝ) * (((σ ⟨y, hy⟩ : ℤˣ) : ℤ) : ℝ)
           ∂Measure.count.tilted (((latticeGraph 2).comap
             (Subtype.val : Λ[n] → Site 2)).isingEnergy (fun _ ↦ 0) fun _ ↦ β) < ε := by
-  refine tendsto_sub_integral_spin_mul_spin_of_differentiableAt (p := 𝔭) hβ ?_ (fun a ↦ ?_)
-    tendsto_pressure_box (differentiableAt_pressure hs) x y
-  · exact Pi.tendsto_Icc_neg_natCast_atTop
-  · have h2 : Tendsto (fun n : ℕ ↦ 2 * n + 1) atTop atTop :=
-      tendsto_atTop_mono (fun n ↦ show n ≤ 2 * n + 1 by omega) tendsto_id
-    refine ((tendsto_card_filter_add_notMem_div a).comp h2).congr fun n ↦ ?_
-    have hcount : #{x ∈ Λ[n] | x + a ∉ Λ[n]} = #{x ∈ C[n] | x + a ∉ C[n]} := by
-      rw [box_eq_map, filter_map, card_map]
-      refine congrArg card (filter_congr fun x _ ↦ ?_)
-      simp only [Function.comp_apply, addRightEmbedding_apply]
-      rw [add_right_comm, ← addRightEmbedding_apply (fun _ : Fin 2 ↦ -(n : ℤ)) (x + a),
-        Finset.mem_map']
-    have hc : #(Λ[n]) = #(C[n]) := by rw [box_eq_map, card_map]
-    rw [Function.comp_apply, hcount, hc]
+  exact tendsto_sub_integral_spin_mul_spin_box_of_differentiableAt (p := 𝔭) hβ
+    (fun b _ ↦ tendsto_pressure_cube b) (differentiableAt_pressure hs) x y
 
 end TauCeti

@@ -805,8 +805,10 @@ Searched with Octo (`repo:anhhuyalex/LML`, Mathlib), LeanExplore (Tau Ceti, Math
   differentiable in `β` (`IsingFreePlus.lean`, every dimension), and Onsager's formula gives differentiability
   (`IsingSquareFreePlus.lean`).
   - [ ] Generalise `tendsto_sub_integral_spin_mul_spin_of_differentiableAt` from pairs to all even sets of spins.
-  - [ ] In dimension `d ≥ 3` it gives free = plus pair correlations at all but countably many `β`, by convexity of the
-    pressure; no Lean statement of this yet.
+  - [x] In every dimension it gives free = plus pair correlations at all but countably many `β > 0`, by convexity of
+    the pressure (29 December, `IsingBoxFreePlus.lean`). The square-lattice theorem is now a case of the box theorem,
+    and the pressure hypothesis is only asked for at `β > 0`. Left: that the exceptional set is at most `{β_c}`
+    (Aizenman, Duminil-Copin and Sidoravicius for `d = 3`), not formalized.
   - [ ] The square-lattice statements have `K₁ = K₂`.
 - Refactors after the proof (29 December): the box identification in `IsingYang.lean` is now a case of
   `SimpleGraph.integral_tilted_isingEnergy_indicator_eq_comap`; Griffiths' first inequality is

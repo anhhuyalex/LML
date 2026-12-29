@@ -820,6 +820,23 @@ $\sigma \in \{-1, 1\}^\iota$.
   \[ d(\{x,y\}) \prod_{e \in w} \tanh \beta \le \sum_{e \in w} d(e). \]
 \end{proof}
 
+\begin{theorem}[Free and plus correlations agree at all but countably many temperatures]
+  \label{thm:ising_free_eq_plus_countable}
+  \lean{TauCeti.tendsto_sub_integral_spin_mul_spin_box_of_differentiableAt,
+    TauCeti.exists_countable_tendsto_sub_integral_spin_mul_spin_box}
+  \leanok
+  \uses{thm:ising_free_eq_plus}
+  In every dimension $d$ there is a countable set $S$ such that for every $\beta > 0$ outside $S$
+  the plus and the free boundary conditions in the box of radius $n$ give, without field, pair
+  correlations whose difference tends to $0$ as $n \to \infty$. (Lebowitz 1977; see also
+  Friedli and Velenik, Section 3.7.)
+\end{theorem}
+\begin{proof}\leanok
+  The free pressure along cubes exists and is a limit of convex functions of $\beta$, hence
+  convex, so it is differentiable outside a countable set. Translate the cubes to centred boxes
+  and apply Theorem~\ref{thm:ising_free_eq_plus}.
+\end{proof}
+
 \begin{theorem}[Yang's spontaneous magnetization of the square lattice]
   \label{thm:ising_yang_magnetization}
   \lean{TauCeti.sq_integral_spin_isPlusState_eq}

@@ -295,18 +295,20 @@ variable {ι : Type*} {l : Filter ι} {Λ : ι → Finset (Site d)} {p : ℝ →
 /-- The plus and the free pressure have the same derivative where the free pressure is
 differentiable: the integral of the boundary and bond terms, minus that of the free bond term, is
 small compared with the volume. -/
-private lemma tendsto_sub_bond_integral_div (hF : ∀ a : Site d, Tendsto (fun n ↦ (#{x ∈ Λ n | x +
+private lemma tendsto_sub_bond_integral_div (hβ : 0 < β) (hF : ∀ a : Site d, Tendsto (fun n ↦
+  (#{x ∈ Λ n | x +
       a ∉ Λ n} : ℝ) / #(Λ n)) l (𝓝 0))
-    (hp : ∀ b, Tendsto (fun n ↦ Real.log (∫ σ, Real.exp (H⁰[Λ n, b] σ) ∂Measure.count) /
+    (hp : ∀ b > 0, Tendsto (fun n ↦ Real.log (∫ σ, Real.exp (H⁰[Λ n, b] σ) ∂Measure.count) /
       #(Λ n)) l (𝓝 (p b))) (hd : DifferentiableAt ℝ p β) :
     Tendsto (fun n ↦ ((∫ σ, (A[Λ n] σ + B[Λ n] σ) ∂Measure.count.tilted H⁺[Λ n, β]) -
       ∫ σ, A[Λ n] σ ∂Measure.count.tilted H⁰[Λ n, β]) / #(Λ n)) l (𝓝 0) := by
   classical
-  have hfree (b : ℝ) : Tendsto (fun n ↦ Real.log (∑ σ, Real.exp (b * A[Λ n] σ)) / #(Λ n)) l
+  have hfree (b : ℝ) (hb : 0 < b) : Tendsto (fun n ↦ Real.log (∑ σ, Real.exp (b * A[Λ n] σ)) /
+    #(Λ n)) l
       (𝓝 (p b)) := by
-    refine (hp b).congr fun n ↦ ?_
+    refine (hp b hb).congr fun n ↦ ?_
     rw [integral_count, isingEnergy_free_eq]
-  have hplus (b : ℝ) : Tendsto
+  have hplus (b : ℝ) (hb : 0 < b) : Tendsto
       (fun n ↦ Real.log (∑ σ, Real.exp (b * (A[Λ n] σ + B[Λ n] σ))) / #(Λ n)) l (𝓝 (p b)) := by
     have hbd : Tendsto (fun n ↦ |b| * ∑ a ∈ (latticeGraph d).neighborFinset 0,
         (#{x ∈ Λ n | x + a ∉ Λ n} : ℝ) / #(Λ n)) l (𝓝 0) := by
@@ -321,17 +323,18 @@ private lemma tendsto_sub_bond_integral_div (hF : ∀ a : Site d, Tendsto (fun n
       rw [Real.norm_eq_abs, ← sub_div, abs_div, Nat.abs_cast, ← sum_div, ← mul_div_assoc]
       refine div_le_div_of_nonneg_right (h1.trans ?_) (Nat.cast_nonneg _)
       exact mul_le_mul_of_nonneg_left (mod_cast sum_card_neighbors_sdiff_le (Λ n)) (abs_nonneg _)
-    simpa using h0.add (hfree b)
-  have hmem : β ∈ Set.Ioo (β - 1) (β + 1) := ⟨by linarith, by linarith⟩
-  have hderiv {a : (n : ι) → (Λ n → ℤˣ) → ℝ} (ha : ∀ b,
+    simpa using h0.add (hfree b hb)
+  have hmem : β ∈ Set.Ioo 0 (β + 1) := ⟨hβ, by linarith⟩
+  have hderiv {a : (n : ι) → (Λ n → ℤˣ) → ℝ} (ha : ∀ b > 0,
       Tendsto (fun n ↦ Real.log (∑ σ, Real.exp (b * a n σ)) / #(Λ n)) l (𝓝 (p b))) :
       Tendsto (fun n ↦ (∫ σ, a n σ ∂Measure.count.tilted fun σ ↦ β * a n σ) / #(Λ n)) l
         (𝓝 (deriv p β)) := by
     refine tendsto_deriv_of_convexOn_tendsto_of_mem_Ioo hmem
       (f := fun n b ↦ Real.log (∑ σ, Real.exp (b * a n σ)) / #(Λ n)) (.of_forall fun n ↦ ?_)
-      (.of_forall fun n ↦ (hasDerivAt_log_sum_exp_mul (a n) β).div_const _) (fun b _ ↦ ha b) hd
+      (.of_forall fun n ↦ (hasDerivAt_log_sum_exp_mul (a n) β).div_const _) (fun b hb ↦ ha b
+        hb.1) hd
     have h := (convexOn_log_sum_exp_add_mul (fun _ ↦ 0) (a n)).subset (Set.subset_univ
-      (Set.Ioo (β - 1) (β + 1))) (convex_Ioo _ _)
+      (Set.Ioo 0 (β + 1))) (convex_Ioo _ _)
     simp only [zero_add] at h
     simpa only [div_eq_inv_mul, smul_eq_mul] using
       h.smul (inv_nonneg.2 (Nat.cast_nonneg (α := ℝ) #(Λ n)))
@@ -341,9 +344,9 @@ private lemma tendsto_sub_bond_integral_div (hF : ∀ a : Site d, Tendsto (fun n
   rw [isingEnergy_plus_eq, isingEnergy_free_eq, sub_div]
 
 /-- **A bond in every direction has arbitrarily small gap** in a suitable volume. -/
-private lemma exists_gap_lt [l.NeBot] (hβ : 0 ≤ β) (hΛ : ∀ᶠ n in l, (Λ n).Nonempty)
+private lemma exists_gap_lt [l.NeBot] (hβ : 0 < β) (hΛ : ∀ᶠ n in l, (Λ n).Nonempty)
     (hF : ∀ a : Site d, Tendsto (fun n ↦ (#{x ∈ Λ n | x + a ∉ Λ n} : ℝ) / #(Λ n)) l (𝓝 0))
-    (hp : ∀ b, Tendsto (fun n ↦ Real.log (∫ σ, Real.exp (H⁰[Λ n, b] σ) ∂Measure.count) /
+    (hp : ∀ b > 0, Tendsto (fun n ↦ Real.log (∫ σ, Real.exp (H⁰[Λ n, b] σ) ∂Measure.count) /
       #(Λ n)) l (𝓝 (p b))) (hd : DifferentiableAt ℝ p β) (i : Fin d) {ε : ℝ} (hε : 0 < ε) :
     ∃ Δ : Finset (Site d), 0 ∈ Δ ∧ Pi.single i 1 ∈ Δ ∧ gap β Δ 0 (Pi.single i 1) < ε := by
   classical
@@ -358,10 +361,10 @@ private lemma exists_gap_lt [l.NeBot] (hβ : 0 ≤ β) (hΛ : ∀ᶠ n in l, (Λ
     exact mod_cast card_filter_add_card_filter_not (s := Λ n) fun v ↦ v + e ∈ Λ n
   have key : ε * 1 ≤ 0 := by
     refine le_of_tendsto_of_tendsto' (hcount.const_mul ε)
-      (tendsto_sub_bond_integral_div hF hp hd) fun n ↦ ?_
+      (tendsto_sub_bond_integral_div hβ hF hp hd) fun n ↦ ?_
     rw [← mul_div_assoc]
     refine div_le_div_of_nonneg_right ?_ (Nat.cast_nonneg _)
-    refine le_trans ?_ (sum_gap_le hβ (Λ n) i)
+    refine le_trans ?_ (sum_gap_le hβ.le (Λ n) i)
     rw [mul_comm, ← nsmul_eq_mul, ← sum_const]
     refine sum_le_sum fun v hv ↦ ?_
     obtain ⟨hv1, hv2⟩ := mem_filter.1 hv
@@ -373,9 +376,9 @@ private lemma exists_gap_lt [l.NeBot] (hβ : 0 ≤ β) (hΛ : ∀ᶠ n in l, (Λ
     exact (hcon Δ h0 h1).trans_eq h
   linarith
 
-private lemma tendsto_gap_bond [l.NeBot] (hβ : 0 ≤ β) (hΛ : Tendsto Λ l atTop)
+private lemma tendsto_gap_bond [l.NeBot] (hβ : 0 < β) (hΛ : Tendsto Λ l atTop)
     (hF : ∀ a : Site d, Tendsto (fun n ↦ (#{x ∈ Λ n | x + a ∉ Λ n} : ℝ) / #(Λ n)) l (𝓝 0))
-    (hp : ∀ b, Tendsto (fun n ↦ Real.log (∫ σ, Real.exp (H⁰[Λ n, b] σ) ∂Measure.count) /
+    (hp : ∀ b > 0, Tendsto (fun n ↦ Real.log (∫ σ, Real.exp (H⁰[Λ n, b] σ) ∂Measure.count) /
       #(Λ n)) l (𝓝 (p b))) (hd : DifferentiableAt ℝ p β) {x y : Site d}
     (hxy : (latticeGraph d).Adj x y) : Tendsto (fun n ↦ gap β (Λ n) x y) l (𝓝 0) := by
   classical
@@ -383,13 +386,13 @@ private lemma tendsto_gap_bond [l.NeBot] (hβ : 0 ≤ β) (hΛ : Tendsto Λ l at
     (hΛ.eventually_ge_atTop {0}).mono fun n hn ↦ ⟨0, hn (mem_singleton_self _)⟩
   have key (x : Site d) (i : Fin d) :
       Tendsto (fun n ↦ gap β (Λ n) x (x + Pi.single i 1)) l (𝓝 0) := by
-    refine tendsto_order.2 ⟨fun a ha ↦ .of_forall fun n ↦ ha.trans_le (gap_nonneg hβ _ _ _),
+    refine tendsto_order.2 ⟨fun a ha ↦ .of_forall fun n ↦ ha.trans_le (gap_nonneg hβ.le _ _ _),
       fun ε hε ↦ ?_⟩
     obtain ⟨Δ, h0, h1, hlt⟩ := exists_gap_lt hβ hne hF hp hd i hε
     have h := gap_translate (β := β) x h0 h1
     rw [zero_add, add_comm (Pi.single i 1) x] at h
     filter_upwards [hΛ.eventually_ge_atTop (Δ.map (addRightEmbedding x))] with n hn
-    refine (gap_anti hβ hn ?_ ?_).trans_lt (h.trans_lt hlt)
+    refine (gap_anti hβ.le hn ?_ ?_).trans_lt (h.trans_lt hlt)
     · exact Finset.mem_map.2 ⟨0, h0, zero_add x⟩
     · exact Finset.mem_map.2 ⟨_, h1, add_comm _ _⟩
   obtain ⟨i, rfl | rfl⟩ := latticeGraph_adj_iff_exists.1 hxy
@@ -405,7 +408,7 @@ the same limit: their difference tends to `0`. -/
 theorem tendsto_sub_integral_spin_mul_spin_of_differentiableAt [l.NeBot] (hβ : 0 < β)
     (hΛ : Tendsto Λ l atTop)
     (hF : ∀ a : Site d, Tendsto (fun n ↦ (#{x ∈ Λ n | x + a ∉ Λ n} : ℝ) / #(Λ n)) l (𝓝 0))
-    (hp : ∀ b, Tendsto (fun n ↦ Real.log (∫ σ, Real.exp (H⁰[Λ n, b] σ) ∂Measure.count) /
+    (hp : ∀ b > 0, Tendsto (fun n ↦ Real.log (∫ σ, Real.exp (H⁰[Λ n, b] σ) ∂Measure.count) /
       #(Λ n)) l (𝓝 (p b))) (hd : DifferentiableAt ℝ p β) (x y : Site d) :
     ∀ ε > 0, ∀ᶠ n in l, ∀ (hx : x ∈ Λ n) (hy : y ∈ Λ n),
       P[Λ n, β, ⟨x, hx⟩, ⟨y, hy⟩] - F[Λ n, β, ⟨x, hx⟩, ⟨y, hy⟩] < ε := by
@@ -417,7 +420,7 @@ theorem tendsto_sub_integral_spin_mul_spin_of_differentiableAt [l.NeBot] (hβ : 
     have h := tendsto_list_sum (f := fun f n ↦ δ n f) (x := l) (a := fun _ ↦ 0) w.edges
       fun f hf ↦ by
         induction f using Sym2.ind with
-        | _ a b => exact tendsto_gap_bond hβ.le hΛ hF hp hd (w.adj_of_mem_edges hf)
+        | _ a b => exact tendsto_gap_bond hβ hΛ hF hp hd (w.adj_of_mem_edges hf)
     simpa using h
   have htanh : 0 < tanh β := by
     rw [Real.tanh_eq_sinh_div_cosh]
