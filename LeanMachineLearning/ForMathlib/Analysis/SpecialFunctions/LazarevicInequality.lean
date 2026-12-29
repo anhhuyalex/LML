@@ -6,19 +6,31 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.Complex.Trigonometric
-import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+public import Mathlib.Order.Interval.Set.Defs
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 
 /-!
-# Lazarević's inequality
+# The inequalities of Cusa–Huygens and Lazarević
 
-For `x ≥ 0` this file proves `x ^ 3 * cosh x ≤ sinh x ^ 3`, in other words
-`(cosh x) ^ (1 / 3) ≤ sinh x / x`. The function `sinh x / (cosh x) ^ (1 / 3) - x` is `0` at `0`.
-With `a = (cosh x) ^ (1 / 3)` its derivative is `(a ^ 2 - 1) ^ 2 (2 a ^ 2 + 1) / (3 a ^ 4) ≥ 0`.
+For `x ≥ 0` this file proves `3 sinh x ≤ x (cosh x + 2)`, by three integrations of
+`0 ≤ x sinh x`. At `2 x` this inequality says that the derivative of `x ^ 3 cosh x / sinh x ^ 3` is
+at most `0`. So this quotient decreases on `(0, ∞)`. Its limit at `0` is `1`, and this gives
+Lazarević's inequality `x ^ 3 cosh x ≤ sinh x ^ 3`.
+
+The monotonicity compares the quotient at `x` and at `c x`, so the function
+`(sinh x)⁻² - c² (sinh (c x))⁻²` decreases for `c ≥ 1`. For an integer `c = n` this is the variance
+of the uniform law on `n` equally spaced points in the field `x`.
 
 ## Main results
 
-* `Real.pow_three_mul_cosh_le_sinh_pow_three`: the inequality.
+* `Real.three_mul_sinh_le`: the hyperbolic inequality of Cusa and Huygens.
+* `Real.antitoneOn_pow_three_mul_cosh_div_sinh_pow_three`: the quotient decreases.
+* `Real.pow_three_mul_cosh_le_sinh_pow_three`: Lazarević's inequality.
+* `Real.antitoneOn_inv_sinh_sq_sub`: the difference of two inverse squares decreases.
+* `Real.sinh_mul_sum_exp_equally_spaced`: the sum of `exp` over equally spaced points.
 
 ## References
 
@@ -27,51 +39,118 @@ With `a = (cosh x) ^ (1 / 3)` its derivative is `(a ^ 2 - 1) ^ 2 (2 a ^ 2 + 1) /
 
 public section
 
+open Filter Set Topology
+
 namespace Real
 
-/-- The derivative of `sinh x / (cosh x) ^ (1 / 3)` is at least `1`. -/
-private theorem exists_hasDerivAt_sinh_mul_rpow_cosh (x : ℝ) :
-    ∃ d, 1 ≤ d ∧ HasDerivAt (fun x => sinh x * cosh x ^ (-(1 / 3) : ℝ)) d x := by
-  have hc := cosh_pos x
-  refine ⟨_, ?_, (hasDerivAt_sinh x).fun_mul
-    ((hasDerivAt_cosh x).rpow_const (p := -(1 / 3)) (.inl hc.ne'))⟩
-  obtain ⟨a, ha, hac⟩ : ∃ a : ℝ, 0 < a ∧ a ^ 3 = cosh x := ⟨cosh x ^ (1 / 3 : ℝ), by positivity, by
-    rw [← rpow_natCast, ← rpow_mul hc.le]; norm_num⟩
-  have h1 : cosh x ^ (-(1 / 3) : ℝ) = a⁻¹ := by
-    rw [← hac, ← rpow_natCast, ← rpow_mul ha.le, ← rpow_neg_one]; norm_num
-  have h2 : cosh x ^ (-(1 / 3) - 1 : ℝ) = (a ^ 4)⁻¹ := by
-    rw [rpow_sub_one hc.ne', h1, ← hac]; field_simp
-  have hs : sinh x * sinh x = a ^ 6 - 1 := by
-    linear_combination sinh_sq x - (cosh x + a ^ 3) * hac
-  rw [h1, h2, ← hac]
-  have e : a ^ 3 * a⁻¹ + sinh x * (sinh x * -(1 / 3) * (a ^ 4)⁻¹) - 1 =
-      (a ^ 2 - 1) ^ 2 * (2 * a ^ 2 + 1) / (3 * a ^ 4) := by
-    field_simp
-    linear_combination -hs
-  linarith [show 0 ≤ (a ^ 2 - 1) ^ 2 * (2 * a ^ 2 + 1) / (3 * a ^ 4) by positivity]
+/-- A function with the value `0` at `0` and a nonnegative derivative is nonnegative. -/
+private theorem nonneg_of_hasDerivAt {f f' : ℝ → ℝ} (hf : ∀ x, HasDerivAt f (f' x) x)
+    (h0 : f 0 = 0) (h : ∀ x, 0 ≤ x → 0 ≤ f' x) {x : ℝ} (hx : 0 ≤ x) : 0 ≤ f x := by
+  rw [← h0]
+  refine monotoneOn_of_deriv_nonneg (convex_Ici 0)
+    (fun y _ => (hf y).continuousAt.continuousWithinAt)
+    (fun y _ => (hf y).differentiableAt.differentiableWithinAt) (fun y hy => ?_)
+    self_mem_Ici hx hx
+  rw [interior_Ici] at hy
+  rw [(hf y).deriv]
+  exact h y (le_of_lt hy)
+
+/-- **The hyperbolic Cusa–Huygens inequality:** `3 sinh x ≤ x (cosh x + 2)` for `x ≥ 0`. -/
+theorem three_mul_sinh_le {x : ℝ} (hx : 0 ≤ x) : 3 * sinh x ≤ x * (cosh x + 2) := by
+  have h1 (x : ℝ) (hx : 0 ≤ x) : 0 ≤ x * cosh x - sinh x :=
+    nonneg_of_hasDerivAt (f' := fun x => 1 * cosh x + x * sinh x - cosh x)
+      (fun x => ((hasDerivAt_id' x).fun_mul (hasDerivAt_cosh x)).fun_sub (hasDerivAt_sinh x))
+      (by simp) (fun x hx => by linarith [mul_nonneg hx (sinh_nonneg_iff.2 hx)]) hx
+  have h2 (x : ℝ) (hx : 0 ≤ x) : 0 ≤ x * sinh x + 2 - 2 * cosh x :=
+    nonneg_of_hasDerivAt (f' := fun x => 1 * sinh x + x * cosh x - 2 * sinh x)
+      (fun x => (((hasDerivAt_id' x).fun_mul (hasDerivAt_sinh x)).add_const 2).fun_sub
+        ((hasDerivAt_cosh x).const_mul 2))
+      (by simp) (fun x hx => by linarith [h1 x hx]) hx
+  have h3 := nonneg_of_hasDerivAt (f := fun x => x * (cosh x + 2) - 3 * sinh x)
+    (f' := fun x => 1 * (cosh x + 2) + x * sinh x - 3 * cosh x)
+    (fun x => ((hasDerivAt_id' x).fun_mul ((hasDerivAt_cosh x).add_const 2)).fun_sub
+      ((hasDerivAt_sinh x).const_mul 3))
+    (by simp) (fun x hx => by linarith [h2 x hx]) hx
+  linarith
+
+/-- **The quotient in Lazarević's inequality decreases:** the function `x³ cosh x / sinh³ x` is
+nonincreasing on `(0, ∞)`. -/
+theorem antitoneOn_pow_three_mul_cosh_div_sinh_pow_three :
+    AntitoneOn (fun x => x ^ 3 * cosh x / sinh x ^ 3) (Ioi 0) := by
+  have hd (x : ℝ) (hx : 0 < x) := ((hasDerivAt_pow 3 x).fun_mul (hasDerivAt_cosh x)).fun_div
+    ((hasDerivAt_sinh x).fun_pow 3) (pow_pos (sinh_pos_iff.2 hx) 3).ne'
+  refine antitoneOn_of_deriv_nonpos (convex_Ioi 0)
+    (fun x hx => (hd x hx).continuousAt.continuousWithinAt)
+    (fun x hx => (hd x (interior_subset hx)).differentiableAt.differentiableWithinAt)
+    fun x hx => ?_
+  have hx : 0 < x := interior_subset hx
+  have h := three_mul_sinh_le (x := 2 * x) (by positivity)
+  rw [sinh_two_mul, cosh_two_mul] at h
+  have hs := sinh_pos_iff.2 hx
+  rw [(hd x hx).deriv]
+  refine div_nonpos_of_nonpos_of_nonneg ?_ (by positivity)
+  have e : (((3 : ℕ) : ℝ) * x ^ (3 - 1) * cosh x + x ^ 3 * sinh x) * sinh x ^ 3 -
+      x ^ 3 * cosh x * (((3 : ℕ) : ℝ) * sinh x ^ (3 - 1) * cosh x) =
+      x ^ 2 * sinh x ^ 2 * (3 * sinh x * cosh x - x * (cosh x ^ 2 + sinh x ^ 2 + 2)) := by
+    simp only [Nat.add_one_sub_one, Nat.cast_ofNat]
+    linear_combination -2 * x ^ 3 * sinh x ^ 2 * cosh_sq x
+  rw [e]
+  exact mul_nonpos_of_nonneg_of_nonpos (by positivity) (by linarith)
 
 /-- **Lazarević's inequality:** `x ^ 3 * cosh x ≤ sinh x ^ 3` for `x ≥ 0`. -/
 theorem pow_three_mul_cosh_le_sinh_pow_three {x : ℝ} (hx : 0 ≤ x) :
     x ^ 3 * cosh x ≤ sinh x ^ 3 := by
-  have hm : Monotone fun x => sinh x * cosh x ^ (-(1 / 3) : ℝ) - x := by
-    have hd (x : ℝ) : ∃ d, 0 ≤ d ∧
-        HasDerivAt (fun x => sinh x * cosh x ^ (-(1 / 3) : ℝ) - x) d x := by
-      obtain ⟨d, hd, h⟩ := exists_hasDerivAt_sinh_mul_rpow_cosh x
-      exact ⟨d - 1, sub_nonneg.2 hd, h.sub (hasDerivAt_id x)⟩
-    refine monotone_of_deriv_nonneg (fun x => ?_) fun x => ?_
-    · obtain ⟨d, -, h⟩ := hd x
-      exact h.differentiableAt
-    · obtain ⟨d, hd, h⟩ := hd x
-      rwa [h.deriv]
-  have h : x ≤ sinh x * cosh x ^ (-(1 / 3) : ℝ) := by
-    have h := hm hx
-    simp only [sinh_zero, zero_mul, sub_zero] at h
-    linarith
-  have hc := cosh_pos x
-  have e : (cosh x ^ (-(1 / 3) : ℝ)) ^ 3 = (cosh x)⁻¹ := by
-    rw [← rpow_natCast, ← rpow_mul hc.le, ← rpow_neg_one]; norm_num
-  calc x ^ 3 * cosh x ≤ (sinh x * cosh x ^ (-(1 / 3) : ℝ)) ^ 3 * cosh x :=
-        mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hx h 3) hc.le
-    _ = sinh x ^ 3 := by rw [mul_pow, e, inv_mul_cancel_right₀ hc.ne']
+  obtain rfl | hx := hx.eq_or_lt
+  · simp
+  have hs := sinh_pos_iff.2 hx
+  have h1 : Tendsto (fun y => sinh y / y) (𝓝[>] 0) (𝓝 1) := by
+    have h := (hasDerivAt_sinh 0).tendsto_slope_zero_right
+    simpa [div_eq_inv_mul] using h
+  have h2 : Tendsto (fun y => cosh y / (sinh y / y) ^ 3) (𝓝[>] 0) (𝓝 1) := by
+    have h : Tendsto (fun y => cosh y / (sinh y / y) ^ 3) (𝓝[>] 0) (𝓝 (cosh 0 / 1 ^ 3)) :=
+      ((continuous_cosh.tendsto 0).mono_left nhdsWithin_le_nhds).div (h1.pow 3) (by norm_num)
+    rwa [cosh_zero, one_pow, div_one] at h
+  have h3 : x ^ 3 * cosh x / sinh x ^ 3 ≤ 1 := by
+    refine ge_of_tendsto h2 ?_
+    filter_upwards [Ioo_mem_nhdsGT hx] with y hy
+    refine (antitoneOn_pow_three_mul_cosh_div_sinh_pow_three hy.1 hx hy.2.le).trans_eq ?_
+    rw [div_pow, div_div_eq_mul_div, mul_comm]
+  exact (div_le_one (pow_pos hs 3)).1 h3
+
+/-- For `c ≥ 1` the function `(sinh x)⁻² - c² (sinh (c x))⁻²` is nonincreasing on `(0, ∞)`. -/
+theorem antitoneOn_inv_sinh_sq_sub {c : ℝ} (hc : 1 ≤ c) :
+    AntitoneOn (fun x => (sinh x ^ 2)⁻¹ - c ^ 2 * (sinh (c * x) ^ 2)⁻¹) (Ioi 0) := by
+  have hc0 := one_pos.trans_le hc
+  have hd (x : ℝ) (hx : 0 < x) := (((hasDerivAt_sinh x).fun_pow 2).fun_inv
+    (pow_pos (sinh_pos_iff.2 hx) 2).ne').fun_sub ((((((hasDerivAt_id' x).const_mul c).sinh).fun_pow
+      2).fun_inv (pow_pos (sinh_pos_iff.2 (mul_pos hc0 hx)) 2).ne').const_mul (c ^ 2))
+  refine antitoneOn_of_deriv_nonpos (convex_Ioi 0)
+    (fun x hx => (hd x hx).continuousAt.continuousWithinAt)
+    (fun x hx => (hd x (interior_subset hx)).differentiableAt.differentiableWithinAt)
+    fun x hx => ?_
+  have hx : 0 < x := interior_subset hx
+  have h := antitoneOn_pow_three_mul_cosh_div_sinh_pow_three hx (mul_pos hc0 hx)
+    (le_mul_of_one_le_left hx.le hc)
+  have hs := sinh_pos_iff.2 hx
+  have hs' := sinh_pos_iff.2 (mul_pos hc0 hx)
+  rw [(hd x hx).deriv]
+  calc _ = 2 / x ^ 3 * ((c * x) ^ 3 * cosh (c * x) / sinh (c * x) ^ 3 -
+        x ^ 3 * cosh x / sinh x ^ 3) := by
+        field_simp
+        ring
+    _ ≤ 0 := mul_nonpos_of_nonneg_of_nonpos (by positivity) (sub_nonpos.2 h)
+
+/-- `∑ k < n, exp (x (2 k + 1 - n)) = sinh (n x) / sinh x`, without a division. -/
+theorem sinh_mul_sum_exp_equally_spaced (n : ℕ) (x : ℝ) :
+    sinh x * ∑ k ∈ Finset.range n, exp (x * (2 * k + 1 - n)) = sinh (n * x) := by
+  have h (k : ℕ) : sinh x * exp (x * (2 * k + 1 - n)) =
+      exp (x * (2 * (k + 1 : ℕ) - n)) / 2 - exp (x * (2 * k - n)) / 2 := by
+    simp only [sinh_eq, ← sub_div, div_mul_eq_mul_div, sub_mul, ← exp_add]
+    push_cast
+    ring_nf
+  rw [Finset.mul_sum, Finset.sum_congr rfl fun k _ => h k,
+    Finset.sum_range_sub fun k : ℕ => exp (x * (2 * k - n)) / 2, sinh_eq]
+  push_cast
+  ring_nf
 
 end Real

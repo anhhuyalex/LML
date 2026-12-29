@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Probability.Moments.Basic
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LazarevicInequality
+import LeanMachineLearning.ForMathlib.Topology.Order.MonotoneOnHalfLine
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.Probability.Moments.MGFAnalytic
@@ -21,19 +22,21 @@ Let `X` be a random variable with finite exponential moments. The second derivat
 generating function at `x` is the variance of `X` for the law tilted by `exp (x X)`. For a symmetric
 `X`, the inequality of Griffiths, Hurst and Sherman says that this variance decreases for `x ≥ 0`.
 This file proves that the property passes to sums of independent variables and to nonnegative
-multiples, and that the uniform law on `[-1, 1]` has it. The sums include all weighted sums of
-independent random signs. For example `∑ k < n, 2 ^ k ε k` is uniform on `2 ^ n` equally spaced
-points.
+multiples, and that the uniform laws on `[-1, 1]` and on `n` equally spaced points have it. The sums
+include all weighted sums of independent random signs.
 
-For the uniform law the second derivative is `1 / x ^ 2 - 1 / sinh x ^ 2`, and it decreases by
-Lazarević's inequality.
+For the uniform law on `[-1, 1]` the second derivative is `1 / x ^ 2 - 1 / sinh x ^ 2`, and it
+decreases by Lazarević's inequality. For the points `2 k + 1 - n`, `k < n`, it is `1 / sinh x ^ 2 -
+n ^ 2 / sinh (n x) ^ 2`, and it decreases because `x ^ 3 cosh x / sinh x ^ 3` does.
 
 ## Main results
 
 * `ProbabilityTheory.iIndepFun.antitoneOn_deriv_deriv_cgf_sum`: sums of independent variables.
 * `ProbabilityTheory.antitoneOn_deriv_deriv_cgf_const_mul`: nonnegative multiples.
 * `ProbabilityTheory.cgf_id_volume_restrict_Icc`: the cumulant generating function for `[-1, 1]`.
-* `ProbabilityTheory.antitoneOn_deriv_deriv_cgf_id_volume_restrict_Icc`: the uniform law.
+* `ProbabilityTheory.antitoneOn_deriv_deriv_cgf_id_volume_restrict_Icc`: the uniform law on
+  `[-1, 1]`.
+* `ProbabilityTheory.antitoneOn_deriv_deriv_cgf_count_equally_spaced`: equally spaced points.
 
 ## References
 
@@ -161,5 +164,57 @@ theorem antitoneOn_deriv_deriv_cgf_id_volume_restrict_Icc :
         field_simp
         ring
     _ ≤ 0 := by linarith
+
+/-! ### The uniform law on equally spaced points -/
+
+/-- The points `2 k + 1 - n`, `k < n`. -/
+local notation "𝔵[" n "]" => fun k : Fin n => (2 * (k : ℕ) + 1 - n : ℝ)
+
+/-- **Equally spaced points.** The cumulant generating function of the counting measure on the
+points `2 k + 1 - n`, `k < n`, is `log (sinh (n x) / sinh x)`. -/
+theorem cgf_count_equally_spaced (n : ℕ) {x : ℝ} (hx : x ≠ 0) :
+    cgf 𝔵[n] Measure.count x = Real.log (Real.sinh (n * x) / Real.sinh x) := by
+  have h := Fin.sum_univ_eq_sum_range (fun k : ℕ => Real.exp (x * (2 * k + 1 - n))) n
+  rw [cgf, mgf, integral_count, h, ← Real.sinh_mul_sum_exp_equally_spaced,
+    mul_div_cancel_left₀ _ (Real.sinh_ne_zero.2 hx)]
+
+/-- The second derivative of `log (sinh (n x) / sinh x)` for `x > 0`. -/
+theorem deriv_deriv_cgf_count_equally_spaced (n : ℕ) [NeZero n] {x : ℝ} (hx : 0 < x) :
+    deriv (deriv (cgf 𝔵[n] Measure.count)) x =
+      (Real.sinh x ^ 2)⁻¹ - (n : ℝ) ^ 2 * (Real.sinh (n * x) ^ 2)⁻¹ := by
+  have hn : 0 < (n : ℝ) := Nat.cast_pos.2 (NeZero.pos n)
+  have hl (x : ℝ) : HasDerivAt (fun x : ℝ => n * x) n x := by
+    simpa using (hasDerivAt_id' x).const_mul (n : ℝ)
+  have h1 {x : ℝ} (hx : 0 < x) : deriv (cgf 𝔵[n] Measure.count) x =
+      Real.cosh (n * x) * n / Real.sinh (n * x) - Real.cosh x / Real.sinh x := by
+    have hs := Real.sinh_pos_iff.2 hx
+    have hs' := Real.sinh_pos_iff.2 (mul_pos hn hx)
+    have e : cgf 𝔵[n] Measure.count =ᶠ[nhds x]
+        fun x => Real.log (Real.sinh (n * x)) - Real.log (Real.sinh x) := by
+      filter_upwards [lt_mem_nhds hx] with y hy
+      rw [cgf_count_equally_spaced n hy.ne', Real.log_div
+        (Real.sinh_pos_iff.2 (mul_pos hn hy)).ne' (Real.sinh_pos_iff.2 hy).ne']
+    rw [e.deriv_eq]
+    exact (((hl x).sinh.log hs'.ne').fun_sub ((Real.hasDerivAt_sinh x).log hs.ne')).deriv
+  have e : deriv (cgf 𝔵[n] Measure.count) =ᶠ[nhds x]
+      fun x => Real.cosh (n * x) * n / Real.sinh (n * x) - Real.cosh x / Real.sinh x := by
+    filter_upwards [lt_mem_nhds hx] with y hy using h1 hy
+  have hs := (Real.sinh_pos_iff.2 hx).ne'
+  have hs' := (Real.sinh_pos_iff.2 (mul_pos hn hx)).ne'
+  rw [e.deriv_eq, ((((hl x).cosh.mul_const (n : ℝ)).fun_div (hl x).sinh hs').fun_sub
+    ((Real.hasDerivAt_cosh x).fun_div (Real.hasDerivAt_sinh x) hs)).deriv]
+  field_simp
+  linear_combination Real.sinh (n * x) ^ 2 * Real.cosh_sq x -
+    n ^ 2 * Real.sinh x ^ 2 * Real.cosh_sq (n * x)
+
+/-- **The uniform law on equally spaced points.** The second derivative of the cumulant generating
+function of the counting measure on the points `2 k + 1 - n`, `k < n`, decreases on `[0, ∞)`. -/
+theorem antitoneOn_deriv_deriv_cgf_count_equally_spaced (n : ℕ) [NeZero n] :
+    AntitoneOn (deriv (deriv (cgf 𝔵[n] Measure.count))) (Ici 0) := by
+  have h : AntitoneOn (deriv (deriv (cgf 𝔵[n] Measure.count))) (Ioi 0) :=
+    (Real.antitoneOn_inv_sinh_sq_sub (c := n) (Nat.one_le_cast.2 (NeZero.pos n))).congr
+      fun x hx => (deriv_deriv_cgf_count_equally_spaced n hx).symm
+  exact h.Ici_of_Ioi (analyticAt_cgf_of_forall (fun _ => .of_finite)
+    0).deriv.deriv.continuousAt.continuousWithinAt
 
 end ProbabilityTheory
