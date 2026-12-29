@@ -577,6 +577,25 @@ $\sigma \in \{-1, 1\}^\iota$.
   a positive matrix is a line. The correlations follow from the orthogonality of the characters.
 \end{proof}
 
+\begin{theorem}[The two-point function as a string of fermions]
+  \label{thm:fermion_string}
+  \lean{Matrix.prod_fermionBond_mulVec_single, Matrix.dotProduct_prod_fermionBond_mulVec}
+  \leanok
+  Let $i_0 \lessdot i_1 \lessdot \cdots \lessdot i_N$ be consecutive modes, $B = \{i_0\} \triangle
+  \{i_N\}$, $t \neq 0$ and $H = \mathrm{diag}(t^{|S|})$. Then, with $c^\dagger_i$ and $c_i$ the
+  Jordan--Wigner operators, for every vector $v$,
+  \[ \sum_S t^{|B \triangle S|} v_{B \triangle S}\, t^{-|S|} v_S =
+     v^{\top} \prod_{k<N} (t^{-1} c^\dagger_{i_k} - t c_{i_k})
+       (t^{-1} c^\dagger_{i_{k+1}} + t c_{i_{k+1}}) \, v. \]
+  So the correlation of two spins of a row in Theorem~\ref{thm:ising_top_eigenvector} is the
+  expectation of $2N$ linear combinations of fermion operators.
+  (T. D. Schultz, D. C. Mattis, E. H. Lieb, Rev. Mod. Phys. 36, 1964, 856--871.)
+\end{theorem}
+\begin{proof}\leanok
+  The bond $(c^\dagger_i - c_i)(c^\dagger_j + c_j)$ with $i \lessdot j$ flips the occupations of
+  $i$ and $j$, so along the chain only the two ends are flipped, and the weights telescope.
+\end{proof}
+
 \begin{lemma}[The angular integral]
   \label{lem:ising_integral_log_sub_cos}
   \lean{Real.ae_sub_mul_cos_ne_zero, Real.integral_log_sub_mul_cos}
