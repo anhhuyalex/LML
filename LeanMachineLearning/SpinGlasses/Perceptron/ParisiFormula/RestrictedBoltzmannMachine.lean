@@ -11,7 +11,6 @@ import LeanMachineLearning.ForMathlib.Probability.Moments.CGFGaussianPoint
 import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSumTail
 import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.GaussianField
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PressureDifferentiability
-import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryCurvature
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetrySymmetricUnit
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 import TauCeti.MeasureTheory.Integral.Pi
@@ -288,7 +287,8 @@ theorem tendsto_integral_bipartiteFreeEnergy_annealed_of_variance_tilted_le [NeZ
       ((β / √N) • Matrix.of x) ∂patternLaw[M N, N]) atTop
         (𝓝 (α * Real.log (∫ t, Real.exp (β ^ 2 / 2 * t ^ 2) ∂μ))) := by
   have h := tendsto_integral_bipartiteFreeEnergy
-    (integrable_exp_sq_of_variance_tilted_le aemeasurable_id hset hsymm hv hβ) hM
+    (by simpa only [zero_mul, zero_add, id] using
+      integrable_exp_mul_add_sq_of_variance_tilted_le aemeasurable_id hset hv hβ 0) hM
   rwa [perceptronParisiValue_cgf_of_variance_tilted_le aemeasurable_id hset hsymm hv hβ
     (nonneg_of_tendsto_natCast_div hM) hαβ] at h
 

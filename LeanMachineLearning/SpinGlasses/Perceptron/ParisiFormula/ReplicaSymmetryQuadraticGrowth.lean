@@ -5,37 +5,34 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePath
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
-import LeanMachineLearning.ForMathlib.Analysis.Convex.EvenLipschitzApproximation
-import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryCurvature
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.LipschitzApproximation
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionDominatedConvergence
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionQuadraticCurvature
-import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricMinimizer
-import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryCurvature
+import Mathlib.Analysis.Convex.Deriv
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 
 /-!
-# Replica symmetry for even convex activations of quadratic growth
+# Curvature bounds for activations of quadratic growth
 
-Let the activation `f` of the Ising perceptron be even with `0 ≤ f'' ≤ L` and `L < 1`. All functions
-in the recursions that start from `f` and have a total variance of at most `1` have second
-derivatives in `[0, L / (1 - L)]`. So the variational functional at a path `q` exceeds the annealed
-value `α log 𝔼 exp f(G)` by at least `(1 - α (L / (1 - L))²) / 4 · ∫ q²`. For
-`α (L / (1 - L))² ≤ 1` the constant path `0` is a minimizer, and it is the only one if the
-inequality is strict.
+Let `f` be twice differentiable. There are two cases in which `f` has a curvature bound in the sense
+of `HasCurvatureBound` without a bound of `f'`.
 
-The theorem `IsStepPath.mul_log_add_integral_sq_le_of_even_of_curvature` has this estimate for
-activations with a bounded derivative. Here `f` may have quadratic growth. It is the limit of
-Lipschitz functions `g n ≤ f` with the same bounds of the second derivative, and the recursion is
-monotone in the activation. So no continuity theorem for the variational value is needed.
+* If `|f''| ≤ L` and `L < 1`, then `L / (1 - L)` is a curvature bound. The condition `L < 1` ensures
+  that `exp f(G)` is integrable, and the function `f x = L x² / 2` shows that the bound is sharp.
+* If `f` is concave with `-L ≤ f'' ≤ 0`, then `L` is a curvature bound, for every `L`.
+
+So the theorems on replica symmetry in `ReplicaSymmetryCurvature` hold for these activations: a
+constant path is a minimizer if `α` times the square of the curvature bound is at most `1`, and the
+variational value is annealed if `f` is also even. The proof approximates `f` by Lipschitz functions
+with the same bounds of the second derivative.
 
 ## Main results
 
-* `SpinGlasses.IsMonotonePath.mul_log_add_integral_sq_le_of_even_of_deriv_deriv_mem_Icc`: the growth
-  of the functional.
-* `SpinGlasses.perceptronParisiValue_eq_of_even_of_deriv_deriv_mem_Icc`: the annealed value.
-* `SpinGlasses.IsMonotonePath.ae_eq_zero_of_even_of_deriv_deriv_mem_Icc`: uniqueness.
+* `SpinGlasses.HasCurvatureBound.of_abs_deriv_deriv_le`: the bound `L / (1 - L)`.
+* `SpinGlasses.HasCurvatureBound.of_deriv_deriv_mem_Icc_neg`: concave functions.
 -/
 
 @[expose] public section
@@ -44,113 +41,91 @@ open MeasureTheory ProbabilityTheory Filter Topology Set
 
 namespace SpinGlasses
 
-variable {f : ℝ → ℝ} {α L : ℝ} {k : ℕ} {ζ q : ℕ → ℝ}
+variable {f : ℝ → ℝ} {A B L : ℝ}
 
-/-- An even function with `0 ≤ f'' ≤ L < 1` and its exponential are integrable for the Gaussian
-law. -/
-theorem integrable_and_integrable_exp_of_even_of_deriv_deriv_mem_Icc (hf : Differentiable ℝ f)
-    (hf' : Differentiable ℝ (deriv f)) (hL : ∀ x, deriv (deriv f) x ∈ Icc 0 L) (hL1 : L < 1)
-    (heven : f.Even) : Integrable f (gaussianReal 0 1) ∧
-      Integrable (fun y => Real.exp (f y)) (gaussianReal 0 1) := by
-  have h := heven.mem_Icc_of_deriv_deriv_mem_Icc hf hf' hL
+/-- A function between `-(a + b |x| + A x² / 2)` and `a + b |x| + B x² / 2` with `B < 1` and its
+exponential are integrable for the Gaussian law. The two bounds have the same property. -/
+private theorem integrable_quadratic_envelope (a b : ℝ) (hB : B < 1) :
+    Integrable (fun x => a + b * |x| + A / 2 * x ^ 2) (gaussianReal 0 1) ∧
+      Integrable (fun x => Real.exp (a + b * |x| + B / 2 * x ^ 2)) (gaussianReal 0 1) := by
+  have h1 := (TauCeti.integrable_pow_gaussianReal 0 1 1).abs
+  have h2 := TauCeti.integrable_pow_gaussianReal 0 1 2
+  simp only [pow_one] at h1
+  refine ⟨((integrable_const a).add (h1.const_mul b)).add (h2.const_mul _), ?_⟩
+  -- `b |x| ≤ b² / (1 - B) + (1 - B) x² / 4`
+  have hB' : 0 < 1 - B := sub_pos.2 hB
+  refine ((integrable_exp_mul_sq_gaussianReal (l := (1 + B) / 4) (by linarith)).const_mul
+    (Real.exp (a + b ^ 2 / (1 - B)))).mono' (by fun_prop) (ae_of_all _ fun x => ?_)
+  rw [Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_add]
+  refine Real.exp_le_exp.2 ?_
+  have h3 : b * |x| ≤ b ^ 2 / (1 - B) + (1 - B) / 4 * x ^ 2 := by
+    have h4 : 0 ≤ (b - (1 - B) / 2 * |x|) ^ 2 / (1 - B) := by positivity
+    have h5 : (b - (1 - B) / 2 * |x|) ^ 2 / (1 - B) =
+        b ^ 2 / (1 - B) + (1 - B) / 4 * x ^ 2 - b * |x| := by
+      rw [← sq_abs x]
+      field_simp
+      ring
+    linarith
+  linarith
+
+/-- **Curvature bounds pass to functions of quadratic growth.** Let `-A ≤ f'' ≤ B` with `0 ≤ A` and
+`0 ≤ B < 1`. If `L` is a curvature bound for all smooth Lipschitz functions whose second derivatives
+have the same bounds `-A` and `B`, then `L` is a curvature bound for `f`. -/
+theorem HasCurvatureBound.of_forall_lipschitz (hf : Differentiable ℝ f)
+    (hf' : Differentiable ℝ (deriv f)) (hA : 0 ≤ A) (hB : 0 ≤ B) (hB1 : B < 1)
+    (hAB : ∀ x, deriv (deriv f) x ∈ Icc (-A) B)
+    (h : ∀ (g : ℝ → ℝ) (D : ℝ), Differentiable ℝ g → (∀ x, |deriv g x| ≤ D) →
+      Differentiable ℝ (deriv g) → (∀ x, deriv (deriv g) x ∈ Icc (-A) B) →
+        ∀ (r : ℕ) (ζ δ : ℕ → ℝ), (∀ p < r, ζ p ∈ Icc (0 : ℝ) 1) →
+          ∑ p ∈ Finset.range r, δ p ^ 2 ≤ 1 → ∀ x,
+            |deriv (deriv (parisiRecursion g r ζ δ)) x| ≤ L) :
+    HasCurvatureBound f L := by
+  have hfb := mem_Icc_of_deriv_deriv_mem_Icc hf hf' hAB le_rfl le_rfl
+  obtain ⟨g, hg, hlim⟩ := exists_lipschitz_approximation_of_deriv_deriv_mem_Icc hf hf' hA hB hAB
   have hm := hf.continuous.measurable
-  constructor
-  · refine integrable_of_le_of_le hm.aestronglyMeasurable (ae_of_all _ fun x => (h x).1)
-      (ae_of_all _ fun x => (h x).2) (integrable_const _)
-      ((integrable_const _).add ((TauCeti.integrable_pow_gaussianReal 0 1 2).const_mul _))
-  · refine ((integrable_exp_mul_sq_gaussianReal (l := L / 2) (by linarith)).const_mul
-      (Real.exp (f 0))).mono' hm.exp.aestronglyMeasurable (ae_of_all _ fun x => ?_)
-    rw [Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_add]
-    exact Real.exp_le_exp.2 (h x).2
+  have hl := (integrable_quadratic_envelope (A := A) |f 0| |deriv f 0| hB1).1.neg
+  obtain ⟨hu, hue⟩ := integrable_quadratic_envelope (A := B) |f 0| |deriv f 0| hB1
+  refine ⟨hm, integrable_of_le_of_le hm.aestronglyMeasurable (ae_of_all _ fun x => (hfb x).1)
+    (ae_of_all _ fun x => (hfb x).2) hl hu, hue.mono' hm.exp.aestronglyMeasurable
+      (ae_of_all _ fun x => ?_), g, fun n => ?_, fun k ζ q hq hq1 => ?_⟩
+  · rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+    exact Real.exp_le_exp.2 (hfb x).2
+  · obtain ⟨h1, h2, h3, h4, h5, -⟩ := hg n
+    exact ⟨h1, h2, ⟨_, h3⟩, h4, h _ _ h2 h3 h4 h5⟩
+  · simp only [stepPathRecursion_def]
+    have hs : ∑ p ∈ Finset.range (k + 1), √(Function.update q (k + 1) 1 (p + 1) - q p) ^ 2 = 1 :=
+      (Finset.sum_congr rfl fun p hp => Real.sq_sqrt (hq.increment_nonneg hq1
+        (Finset.mem_range.1 hp))).trans hq.sum_increment
+    exact tendsto_parisiRecursion_of_dominated (fun n => (hg n).2.1.continuous.measurable) hm
+      (by fun_prop) (by fun_prop) (fun n x => ((hg n).2.2.2.2.2 x).1)
+      (fun n x => ((hg n).2.2.2.2.2 x).2) hlim _ hq.weight_mem_Icc
+      (by simpa only [hs, Real.sqrt_one, one_mul, zero_add, Pi.neg_def] using hl)
+      (by simpa only [hs, Real.sqrt_one, one_mul, zero_add] using hu)
+      (by simpa only [hs, Real.sqrt_one, one_mul, zero_add] using hue)
 
-/-- **Growth of the variational functional, at step paths.** Let `f` be even with `0 ≤ f'' ≤ L` and
-`L < 1`. The functional at the path `q` exceeds the annealed value `α log 𝔼 exp f(G)` by at least
-`(1 - α (L / (1 - L))²) / 4 · ∫ q²`. -/
-theorem IsStepPath.mul_log_add_integral_sq_le_of_even_of_deriv_deriv_mem_Icc
-    (hf : Differentiable ℝ f)
-    (hf' : Differentiable ℝ (deriv f)) (hL : ∀ x, deriv (deriv f) x ∈ Icc 0 L) (hL1 : L < 1)
-    (heven : f.Even) (hα : 0 ≤ α) (h : IsStepPath k ζ q) (hq : q k ≤ 1) :
-    ((α * Real.log (∫ y, Real.exp (f y) ∂gaussianReal 0 1) + (1 - α * (L / (1 - L)) ^ 2) / 4 *
-        ∫ u in (0 : ℝ)..1, stepPath k ζ q u ^ 2 : ℝ) : EReal) ≤
-      ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q) := by
-  have hL0 : 0 ≤ L := (hL 0).1.trans (hL 0).2
-  have hm := hf.continuous.measurable
-  obtain ⟨hi, he⟩ :=
-    integrable_and_integrable_exp_of_even_of_deriv_deriv_mem_Icc hf hf' hL hL1 heven
-  obtain ⟨g, hg, hlim⟩ :=
-    heven.exists_lipschitz_approximation_of_deriv_deriv_mem_Icc hf hf' hL
-  have hexp : Tendsto (fun n => ∫ y, Real.exp (g n y) ∂gaussianReal 0 1) atTop
-      (𝓝 (∫ y, Real.exp (f y) ∂gaussianReal 0 1)) :=
-    tendsto_integral_of_dominated_convergence (fun y => Real.exp (f y))
-      (fun n => (hg n).2.1.continuous.measurable.exp.aestronglyMeasurable) he
-      (fun n => ae_of_all _ fun y => by
-        rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-        exact Real.exp_le_exp.2 ((hg n).2.2.2.2.2 y).2)
-      (ae_of_all _ fun y => (Real.continuous_exp.tendsto _).comp (hlim y))
-  refine le_of_tendsto' ((continuous_coe_real_ereal.tendsto _).comp
-    (((hexp.log (integral_exp_pos he).ne').const_mul α).add_const _)) fun n => ?_
-  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := hg n
-  have h5' (x : ℝ) : |deriv (deriv (g n)) x| ≤ L := by
-    rw [abs_of_nonneg (h5 x).1]
-    exact (h5 x).2
-  have hcurv (r : ℕ) (ζ δ : ℕ → ℝ) (hζ : ∀ p < r, ζ p ∈ Icc (0 : ℝ) 1)
-      (hδ : ∑ p ∈ Finset.range r, δ p ^ 2 ≤ 1) (x : ℝ) :
-      |deriv (deriv (parisiRecursion (g n) r ζ δ)) x| ≤ L / (1 - L) := by
-    have h7 := mul_le_of_le_one_left hL0 hδ
-    exact (abs_deriv_deriv_parisiRecursion_le_div h2 h3 h4 h5' δ hζ (h7.trans_lt hL1) x).trans
-      (div_le_div_of_nonneg_left hL0 (sub_pos.2 hL1) (by linarith))
-  obtain ⟨h7, -⟩ := integrable_and_integrable_exp_of_isBigO h2.continuous.measurable
-    (h2.lipschitzWith_of_abs_deriv_le h3).isBigO_one_add_abs
-  refine (h.mul_log_add_integral_sq_le_of_even_of_curvature h2 h3 h4 h5' hcurv h1 hα hq).trans
-    (add_le_add_left (EReal.coe_le_coe_iff.2 (mul_le_mul_of_nonneg_left ?_ hα)) _)
-  exact stepPathRecursion_le_stepPathRecursion_of_integrable h2.continuous.measurable hm
-    (fun x => (h6 x).2) (by simpa using h7) (by simpa using hi) (by simpa using he) h hq
+/-- **The curvature bound for `|f''| ≤ L < 1`** is `L / (1 - L)`. The function `f` need not be even
+or convex, and it may have quadratic growth. -/
+theorem HasCurvatureBound.of_abs_deriv_deriv_le (hf : Differentiable ℝ f)
+    (hf' : Differentiable ℝ (deriv f)) (hL : ∀ x, |deriv (deriv f) x| ≤ L) (hL1 : L < 1) :
+    HasCurvatureBound f (L / (1 - L)) := by
+  have hL0 : 0 ≤ L := (abs_nonneg _).trans (hL 0)
+  refine .of_forall_lipschitz hf hf' hL0 hL0 hL1 (fun x => abs_le.1 (hL x))
+    fun g D h1 h2 h3 h4 r ζ δ hζ hδ x => ?_
+  have h5 := mul_le_of_le_one_left hL0 hδ
+  exact (abs_deriv_deriv_parisiRecursion_le_div h1 h2 h3 (fun x => abs_le.2 (h4 x)) δ hζ
+    (h5.trans_lt hL1) x).trans (div_le_div_of_nonneg_left hL0 (sub_pos.2 hL1) (by linarith))
 
-/-- **Growth of the variational functional, at monotone paths.** Let `f` be even with
-`0 ≤ f'' ≤ L` and `L < 1`. The functional at the path `q` exceeds the annealed value
-`α log 𝔼 exp f(G)` by at least `(1 - α (L / (1 - L))²) / 4 · ∫ q²`. -/
-theorem IsMonotonePath.mul_log_add_integral_sq_le_of_even_of_deriv_deriv_mem_Icc
-    (hf : Differentiable ℝ f)
-    (hf' : Differentiable ℝ (deriv f)) (hL : ∀ x, deriv (deriv f) x ∈ Icc 0 L) (hL1 : L < 1)
-    (heven : f.Even) (hα : 0 ≤ α) {q : ℝ → ℝ} (hq : IsMonotonePath 1 q) :
-    ((α * Real.log (∫ y, Real.exp (f y) ∂gaussianReal 0 1) + (1 - α * (L / (1 - L)) ^ 2) / 4 *
-        ∫ u in (0 : ℝ)..1, q u ^ 2 : ℝ) : EReal) ≤
-      ((α * monotonePathRecursion f 1 q : ℝ) : EReal) + isingEntropy q := by
-  obtain ⟨hi, he⟩ :=
-    integrable_and_integrable_exp_of_even_of_deriv_deriv_mem_Icc hf hf' hL hL1 heven
-  simpa only [sub_zero] using hq.coe_add_mul_integral_sq_sub_le_of_forall_isStepPath
-    hf.continuous.measurable hi he (F := fun _ => 0) continuous_const fun k ζ p hp hp1 => by
-      simpa only [sub_zero] using
-        hp.mul_log_add_integral_sq_le_of_even_of_deriv_deriv_mem_Icc hf hf' hL hL1 heven hα hp1
-
-/-- **Replica symmetry for even convex activations of quadratic growth.** Let `f` be even with
-`0 ≤ f'' ≤ L` and `L < 1`, and let `α (L / (1 - L))² ≤ 1`. Then the variational value of the Ising
-perceptron is the annealed value `α log 𝔼 exp f(G)`. -/
-theorem perceptronParisiValue_eq_of_even_of_deriv_deriv_mem_Icc (hf : Differentiable ℝ f)
-    (hf' : Differentiable ℝ (deriv f)) (hL : ∀ x, deriv (deriv f) x ∈ Icc 0 L) (hL1 : L < 1)
-    (heven : f.Even) (hα : 0 ≤ α) (hαL : α * (L / (1 - L)) ^ 2 ≤ 1) :
-    perceptronParisiValue f α = α * Real.log (∫ y, Real.exp (f y) ∂gaussianReal 0 1) := by
-  obtain ⟨hi, he⟩ :=
-    integrable_and_integrable_exp_of_even_of_deriv_deriv_mem_Icc hf hf' hL hL1 heven
-  refine perceptronParisiValue_eq_of_forall_isStepPath hf.continuous.measurable hi he hα
-    fun k ζ q hq hq1 => (EReal.coe_le_coe_iff.2 ?_).trans
-      (hq.mul_log_add_integral_sq_le_of_even_of_deriv_deriv_mem_Icc hf hf' hL hL1 heven hα hq1)
-  exact le_add_of_nonneg_right (mul_nonneg (by linarith)
-    (intervalIntegral.integral_nonneg zero_le_one fun _ _ => sq_nonneg _))
-
-/-- **Uniqueness of the minimizer.** Let `f` be even with `0 ≤ f'' ≤ L` and `L < 1`, and let
-`α (L / (1 - L))² < 1`. Then the constant path `0` is the only minimizer of the variational
-formula, up to null sets. -/
-theorem IsMonotonePath.ae_eq_zero_of_even_of_deriv_deriv_mem_Icc (hf : Differentiable ℝ f)
-    (hf' : Differentiable ℝ (deriv f)) (hL : ∀ x, deriv (deriv f) x ∈ Icc 0 L) (hL1 : L < 1)
-    (heven : f.Even) (hα : 0 ≤ α) (hαL : α * (L / (1 - L)) ^ 2 < 1) {q : ℝ → ℝ}
-    (hq : IsMonotonePath 1 q) (hqP : ((α * monotonePathRecursion f 1 q : ℝ) : EReal) +
-      isingEntropy q = perceptronParisiValue f α) :
-    ∀ᵐ u ∂volume.restrict (Ioo 0 1), q u = 0 := by
-  refine hq.ae_eq_const_of_add_mul_integral_sq_sub_le
-    (κ := (1 - α * (L / (1 - L)) ^ 2) / 4) (by linarith) ?_ hqP
-  rw [perceptronParisiValue_eq_of_even_of_deriv_deriv_mem_Icc hf hf' hL hL1 heven hα hαL.le]
-  simpa only [sub_zero] using
-    hq.mul_log_add_integral_sq_le_of_even_of_deriv_deriv_mem_Icc hf hf' hL hL1 heven hα
+/-- **The curvature bound for a concave function** with `-L ≤ f'' ≤ 0` is `L`. The number `L` may be
+larger than `1`. -/
+theorem HasCurvatureBound.of_deriv_deriv_mem_Icc_neg (hf : Differentiable ℝ f)
+    (hf' : Differentiable ℝ (deriv f)) (hL : ∀ x, deriv (deriv f) x ∈ Icc (-L) 0) :
+    HasCurvatureBound f L := by
+  have hL0 : 0 ≤ L := by linarith [(hL 0).1, (hL 0).2]
+  refine .of_forall_lipschitz hf hf' hL0 le_rfl one_pos hL
+    fun g D h1 h2 h3 h4 r ζ δ hζ _ x => ?_
+  exact abs_deriv_deriv_parisiRecursion_le_of_concaveOn h1 h2 h3
+    (fun x => abs_le.2 ⟨(h4 x).1, (h4 x).2.trans hL0⟩)
+    (concaveOn_univ_of_deriv2_nonpos h1 h3 fun x => (h4 x).2) (fun x => (h4 x).1) δ
+    (fun p hp => (hζ p hp).1) x
 
 end SpinGlasses

@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryCurvature
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryCurvature
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryQuadraticGrowth
 import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.GaussianField
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionEvenCurvature
@@ -41,6 +41,8 @@ so `v = 1` gives the bound.
 * `SpinGlasses.perceptronParisiValue_cgf_of_antitoneOn`: the annealed value.
 * `SpinGlasses.exists_const_minimizer_cgf_iff_of_antitoneOn`: the exact condition.
 * `SpinGlasses.IsMonotonePath.ae_eq_zero_cgf_of_antitoneOn`: uniqueness of the minimizer.
+* `SpinGlasses.hasCurvatureBound_cgf_mul_add_of_variance_tilted_le`: a curvature bound from a bound
+  of the tilted variances, for units that need not be symmetric.
 * `SpinGlasses.perceptronParisiValue_cgf_of_variance_tilted_le`: the annealed value for symmetric
   units that may be unbounded, from a bound `v` of the variances for all exponential tilts.
 * `SpinGlasses.IsMonotonePath.ae_eq_zero_cgf_of_variance_tilted_le`: uniqueness for these units.
@@ -130,8 +132,9 @@ theorem perceptronParisiValue_cgf_of_antitoneOn (hX : AEMeasurable X μ)
   have hb' : ∀ᵐ ω ∂μ, X ω ∈ Icc (-B) B := hb.mono fun _ h => abs_le.1 h
   obtain ⟨h1, h2, h3, h4, -⟩ := curvature_cgf_mul_add hX hb' β 0
   simp only [add_zero] at h1 h2 h3 h4
-  rw [perceptronParisiValue_eq_of_even_of_curvature h1 h2 h3 h4 (fun r ζ δ hζ hδ x =>
-    abs_deriv_deriv_parisiRecursion_cgf_le hX hb hsymm hanti hζ hδ x) (even_cgf_mul hsymm β) hα hαβ]
+  rw [(HasCurvatureBound.of_abs_deriv_le h1 h2 h3 fun r ζ δ hζ hδ x =>
+    abs_deriv_deriv_parisiRecursion_cgf_le hX hb hsymm hanti hζ hδ x).perceptronParisiValue_eq
+      (even_cgf_mul hsymm β) hα hαβ]
   have h := integral_exp_cgf_add_mul_gaussianReal hX
     (integrable_exp_mul_add_mul_sq_of_mem_Icc hX hb' 0 (β ^ 2 / 2))
   simp only [zero_add, zero_mul] at h
@@ -151,8 +154,9 @@ theorem exists_const_minimizer_cgf_iff_of_antitoneOn (hX : AEMeasurable X μ)
   have hb' : ∀ᵐ ω ∂μ, X ω ∈ Icc (-B) B := hb.mono fun _ h => abs_le.1 h
   obtain ⟨h1, h2, h3, h4, -⟩ := curvature_cgf_mul_add hX hb' β 0
   simp only [add_zero] at h1 h2 h3 h4
-  refine ⟨fun ⟨c, hc, h⟩ => ?_, fun h => exists_const_minimizer_of_curvature h1 h2 h3 h4
-    (fun r ζ δ hζ hδ x => abs_deriv_deriv_parisiRecursion_cgf_le hX hb hsymm hanti hζ hδ x) hα h⟩
+  refine ⟨fun ⟨c, hc, h⟩ => ?_, fun h => (HasCurvatureBound.of_abs_deriv_le h1 h2
+    h3 fun r ζ δ hζ hδ x => abs_deriv_deriv_parisiRecursion_cgf_le hX hb hsymm hanti hζ hδ
+      x).exists_const_minimizer hα h⟩
   by_contra! hlt
   refine (perceptronParisiValue_lt_const_of_even h1.continuous.measurable
     (h1.lipschitzWith_of_abs_deriv_le h2).abs_sub_le_mul_one_add_abs_sub (even_cgf_mul hsymm β) hα
@@ -194,54 +198,55 @@ theorem IsMonotonePath.ae_eq_zero_cgf_of_antitoneOn (hX : AEMeasurable X μ)
     ∀ᵐ u ∂volume.restrict (Ioo 0 1), q u = 0 := by
   obtain ⟨h1, h2, h3, h4, -⟩ := curvature_cgf_mul_add hX (hb.mono fun _ h => abs_le.1 h) β 0
   simp only [add_zero] at h1 h2 h3 h4
-  exact hq.ae_eq_zero_of_even_of_curvature h1 h2 h3 h4 (fun r ζ δ hζ hδ x =>
-    abs_deriv_deriv_parisiRecursion_cgf_le hX hb hsymm hanti hζ hδ x) (even_cgf_mul hsymm β) hα hαβ
-      hqP
+  exact (HasCurvatureBound.of_abs_deriv_le h1 h2 h3 fun r ζ δ hζ hδ x =>
+    abs_deriv_deriv_parisiRecursion_cgf_le hX hb hsymm hanti hζ hδ x).ae_eq_zero
+      (even_cgf_mul hsymm β) hα hαβ hq hqP
 
 /-! ### Units with bounded tilted variances -/
 
 omit [IsFiniteMeasure μ] [NeZero μ] in
-/-- The activation of a symmetric unit whose tilted variances are at most `v` is even and twice
-differentiable, and its second derivative is between `0` and `β² v`. -/
-private theorem even_and_deriv_deriv_cgf_mul_mem_Icc {v : ℝ}
-    (hset : integrableExpSet X μ = univ) (hsymm : IdentDistrib X (fun ω => -X ω) μ μ)
-    (hv : ∀ t, Var[X; μ.tilted fun ω => t * X ω] ≤ v) :
-    (fun x => cgf X μ (β * x)).Even ∧ Differentiable ℝ (fun x => cgf X μ (β * x)) ∧
-      Differentiable ℝ (deriv fun x => cgf X μ (β * x)) ∧
-        ∀ x, deriv (deriv fun x => cgf X μ (β * x)) x ∈ Icc 0 (β ^ 2 * v) := by
+/-- **The curvature bound from the tilted variances.** Let `X` have all exponential moments, and let
+its variance be at most `v` for all exponential tilts. If `β² v < 1`, then `β² v / (1 - β² v)` is a
+curvature bound for the activation `x ↦ log 𝔼 exp ((β x + b) X)`. The variable `X` may be unbounded,
+and it need not be symmetric. By `HasCurvatureBound.exists_const_minimizer`, a constant path attains
+the infimum in the variational formula if `α (β² v / (1 - β² v))² ≤ 1`. -/
+theorem hasCurvatureBound_cgf_mul_add_of_variance_tilted_le {v : ℝ}
+    (hset : integrableExpSet X μ = univ) (hv : ∀ t, Var[X; μ.tilted fun ω => t * X ω] ≤ v)
+    (hβ : β ^ 2 * v < 1) (b : ℝ) :
+    HasCurvatureBound (fun x => cgf X μ (β * x + b)) (β ^ 2 * v / (1 - β ^ 2 * v)) := by
   have ht (t : ℝ) : t ∈ interior (integrableExpSet X μ) := by simp [hset]
   have hK (t : ℝ) := analyticAt_cgf (ht t)
-  have e1 : (deriv fun x => cgf X μ (β * x)) = fun x => β * deriv (cgf X μ) (β * x) :=
-    funext fun x => deriv_comp_mul_left β (cgf X μ) x
-  have e2 (x : ℝ) : deriv (deriv fun x => cgf X μ (β * x)) x =
-      β ^ 2 * Var[X; μ.tilted fun ω => β * x * X ω] := by
-    have hvar := variance_tilted_mul (ht (β * x))
-    rw [iteratedDeriv_succ, iteratedDeriv_one] at hvar
-    rw [hvar, e1, deriv_const_mul_field, deriv_comp_mul_left β (deriv (cgf X μ))]
-    simp only [smul_eq_mul]
-    ring
-  refine ⟨even_cgf_mul hsymm β, fun x => ?_, fun x => ?_, fun x => ?_⟩
-  · exact (hK _).differentiableAt.comp x (differentiableAt_id.const_mul β)
-  · rw [e1]
-    exact ((hK _).deriv.differentiableAt.comp x (differentiableAt_id.const_mul β)).const_mul β
-  · rw [e2]
-    exact ⟨mul_nonneg (sq_nonneg β) (variance_nonneg _ _),
-      mul_le_mul_of_nonneg_left (hv _) (sq_nonneg β)⟩
+  have h (x : ℝ) : HasDerivAt (fun x => β * x + b) β x := by
+    simpa using ((hasDerivAt_id x).const_mul β).add_const b
+  have h1 (x : ℝ) : HasDerivAt (fun x => cgf X μ (β * x + b)) (deriv (cgf X μ) (β * x + b) * β) x :=
+    (hK _).differentiableAt.hasDerivAt.comp x (h x)
+  have e1 : (deriv fun x => cgf X μ (β * x + b)) = fun x => deriv (cgf X μ) (β * x + b) * β :=
+    funext fun x => (h1 x).deriv
+  have h2 (x : ℝ) : HasDerivAt (fun x => deriv (cgf X μ) (β * x + b) * β)
+      (deriv (deriv (cgf X μ)) (β * x + b) * β * β) x :=
+    ((hK _).deriv.differentiableAt.hasDerivAt.comp x (h x)).mul_const β
+  refine .of_abs_deriv_deriv_le (fun x => (h1 x).differentiableAt)
+    (e1 ▸ fun x => (h2 x).differentiableAt) (fun x => ?_) hβ
+  have hvar := variance_tilted_mul (ht (β * x + b))
+  rw [iteratedDeriv_succ, iteratedDeriv_one] at hvar
+  have e2 : deriv (deriv (cgf X μ)) (β * x + b) * β * β =
+      β ^ 2 * deriv (deriv (cgf X μ)) (β * x + b) := by ring
+  rw [e1, (h2 x).deriv, e2, ← hvar]
+  rw [abs_of_nonneg (mul_nonneg (sq_nonneg β) (variance_nonneg _ _))]
+  exact mul_le_mul_of_nonneg_left (hv _) (sq_nonneg β)
 
 omit [IsFiniteMeasure μ] in
-/-- **A Gaussian exponential moment from the tilted variances.** Let `X` be symmetric with all
-exponential moments, and let its variance be at most `v` for all exponential tilts. If `β² v < 1`,
-then `exp (β² X² / 2)` is integrable. -/
-theorem integrable_exp_sq_of_variance_tilted_le [SFinite μ] {v : ℝ} (hX : AEMeasurable X μ)
-    (hset : integrableExpSet X μ = univ) (hsymm : IdentDistrib X (fun ω => -X ω) μ μ)
-    (hv : ∀ t, Var[X; μ.tilted fun ω => t * X ω] ≤ v) (hβ : β ^ 2 * v < 1) :
-    Integrable (fun ω => Real.exp (β ^ 2 / 2 * X ω ^ 2)) μ := by
-  obtain ⟨h1, h2, h3, h4⟩ := even_and_deriv_deriv_cgf_mul_mem_Icc (β := β) hset hsymm hv
-  have h := integrable_exp_add_mul_sq_of_integrable_exp_cgf (x := 0) (s := β) hX
-    (fun y => (hset.symm ▸ mem_univ _ : 0 + β * y ∈ integrableExpSet X μ)) (by
-      simpa only [zero_add] using
-        (integrable_and_integrable_exp_of_even_of_deriv_deriv_mem_Icc h2 h3 h4 hβ h1).2)
-  simpa only [zero_mul, zero_add] using h
+/-- **A Gaussian exponential moment from the tilted variances.** Let `X` have all exponential
+moments, and let its variance be at most `v` for all exponential tilts. If `β² v < 1`, then
+`exp (b X + β² X² / 2)` is integrable for every `b`. -/
+theorem integrable_exp_mul_add_sq_of_variance_tilted_le [SFinite μ] {v : ℝ} (hX : AEMeasurable X μ)
+    (hset : integrableExpSet X μ = univ) (hv : ∀ t, Var[X; μ.tilted fun ω => t * X ω] ≤ v)
+    (hβ : β ^ 2 * v < 1) (b : ℝ) :
+    Integrable (fun ω => Real.exp (b * X ω + β ^ 2 / 2 * X ω ^ 2)) μ := by
+  refine integrable_exp_add_mul_sq_of_integrable_exp_cgf hX
+    (fun y => (hset.symm ▸ mem_univ _ : b + β * y ∈ integrableExpSet X μ)) ?_
+  simpa only [add_comm b] using
+    (hasCurvatureBound_cgf_mul_add_of_variance_tilted_le hset hv hβ b).integrable_exp
 
 omit [IsFiniteMeasure μ] in
 /-- **The annealed value for a symmetric unit with bounded tilted variances.** Let `X` be symmetric
@@ -255,11 +260,11 @@ theorem perceptronParisiValue_cgf_of_variance_tilted_le [SFinite μ] {v : ℝ} (
     (hαβ : α * (β ^ 2 * v / (1 - β ^ 2 * v)) ^ 2 ≤ 1) :
     perceptronParisiValue (fun x => cgf X μ (β * x)) α =
       α * Real.log (∫ ω, Real.exp (β ^ 2 / 2 * X ω ^ 2) ∂μ) := by
-  obtain ⟨h1, h2, h3, h4⟩ := even_and_deriv_deriv_cgf_mul_mem_Icc (β := β) hset hsymm hv
-  rw [perceptronParisiValue_eq_of_even_of_deriv_deriv_mem_Icc h2 h3 h4 hβ h1 hα hαβ]
-  have h := integral_exp_cgf_add_mul_gaussianReal (x := 0) (s := β) hX (by
-    simpa only [zero_mul, zero_add] using
-      integrable_exp_sq_of_variance_tilted_le hX hset hsymm hv hβ)
+  have hf := hasCurvatureBound_cgf_mul_add_of_variance_tilted_le hset hv hβ 0
+  simp only [add_zero] at hf
+  rw [hf.perceptronParisiValue_eq (even_cgf_mul hsymm β) hα hαβ]
+  have h := integral_exp_cgf_add_mul_gaussianReal (x := 0) (s := β) hX
+    (integrable_exp_mul_add_sq_of_variance_tilted_le hX hset hv hβ 0)
   simp only [zero_mul, zero_add] at h
   rw [h]
 
@@ -274,7 +279,8 @@ theorem IsMonotonePath.ae_eq_zero_cgf_of_variance_tilted_le {v : ℝ}
     (hqP : ((α * monotonePathRecursion (fun x => cgf X μ (β * x)) 1 q : ℝ) : EReal) +
       isingEntropy q = perceptronParisiValue (fun x => cgf X μ (β * x)) α) :
     ∀ᵐ u ∂volume.restrict (Ioo 0 1), q u = 0 := by
-  obtain ⟨h1, h2, h3, h4⟩ := even_and_deriv_deriv_cgf_mul_mem_Icc (β := β) hset hsymm hv
-  exact hq.ae_eq_zero_of_even_of_deriv_deriv_mem_Icc h2 h3 h4 hβ h1 hα hαβ hqP
+  have hf := hasCurvatureBound_cgf_mul_add_of_variance_tilted_le hset hv hβ 0
+  simp only [add_zero] at hf
+  exact hf.ae_eq_zero (even_cgf_mul hsymm β) hα hαβ hq hqP
 
 end SpinGlasses

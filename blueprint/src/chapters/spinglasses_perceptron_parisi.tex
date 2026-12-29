@@ -7739,21 +7739,26 @@ Theorem~\ref{thm:pp:cube-gardner} is a version of Theorem~9.6.1 in the second vo
 This section gives three results on the question when a constant path attains the infimum in the variational formula. The first uses a bound of the curvature and has the sharp constant for one family of activations. The second is a criterion with one variable for convex activations. The third is an example, in which the Almeida--Thouless number is small and no constant path is a minimizer. We write $\mathcal P(q)=\alpha V_f(q)+S(q)$ for the variational functional, so that $\mathscr P_f(\alpha)=\inf_q\mathcal P(q)$.
 
 \begin{theorem}[Constant minimizers from the curvature]\label{thm:pp:curvature-minimizer}
-  \lean{SpinGlasses.stepPathRecursion_const_add_variance_le_of_curvature,
-        SpinGlasses.exists_isMinOn_const_of_lipschitzWith,
-        SpinGlasses.exists_const_minimizer_of_curvature,
+  \lean{SpinGlasses.HasCurvatureBound,
+        SpinGlasses.HasCurvatureBound.of_abs_deriv_le,
+        SpinGlasses.HasCurvatureBound.stepPathRecursion_const_sub_le,
+        SpinGlasses.HasCurvatureBound.stepPathRecursion_zero_sub_le,
+        SpinGlasses.HasCurvatureBound.const_add_variance_le,
+        SpinGlasses.exists_isMinOn_const_of_integrable,
+        SpinGlasses.HasCurvatureBound.exists_const_minimizer,
         SpinGlasses.IsMonotonePath.coe_add_mul_integral_sq_sub_le_of_forall_isStepPath,
-        SpinGlasses.IsStepPath.mul_log_add_integral_sq_le_of_even_of_curvature,
-        SpinGlasses.IsMonotonePath.mul_log_add_integral_sq_le_of_even_of_curvature,
-        SpinGlasses.perceptronParisiValue_eq_of_forall_isStepPath,
-        SpinGlasses.perceptronParisiValue_eq_of_even_of_curvature,
-        SpinGlasses.IsMonotonePath.coe_add_variance_le_of_curvature,
-        SpinGlasses.IsMonotonePath.ae_eq_const_of_curvature,
-        SpinGlasses.IsMonotonePath.ae_eq_zero_of_even_of_curvature}
+        SpinGlasses.HasCurvatureBound.coe_add_variance_le,
+        SpinGlasses.HasCurvatureBound.ae_eq_const,
+        SpinGlasses.HasCurvatureBound.mul_log_add_integral_sq_le_stepPath,
+        SpinGlasses.HasCurvatureBound.mul_log_add_integral_sq_le,
+        SpinGlasses.HasCurvatureBound.perceptronParisiValue_eq,
+        SpinGlasses.HasCurvatureBound.ae_eq_zero}
   \leanok
   \uses{thm:pp:path-and-mean, thm:pp:monotone-formula, thm:pp:path-variation}
 \litsource{No source found for the perceptron}
-Let $f$ be twice differentiable with bounded $f'$ and $f''$, let $|U''|\le L$ for all functions $U$ of the recursions of $f$ with weights in $[0,1]$ and a total variance of at most $1$, and let $\alpha\ge0$ and $\alpha L^2\le1$.
+Let $g$ be twice differentiable with a bounded derivative, and let $|U''|\le L$ for all functions $U$ of the recursions of $g$ with weights in $[0,1]$ and a total variance of at most $1$. We call $L$ a \emph{curvature bound} of $g$. More generally, $L$ is a curvature bound of a function $f$ if $f(G)$ and $e^{f(G)}$ are integrable, and if there are such functions $g_n$ with the same $L$ and with $V_{g_n}(q)\to V_f(q)$ for all step paths $q\le1$. If $f$ is even, then the $g_n$ have to be even.
+
+Let $L$ be a curvature bound of $f$, let $\alpha\ge0$ and $\alpha L^2\le1$.
 \begin{enumerate}
 \item There is $c\in[0,1]$ with $\mathscr P_f(\alpha)=\mathcal P(c)$.
 \item Every monotone path $q:(0,1)\to[0,1]$ satisfies $\mathcal P(q)\ge\mathscr P_f(\alpha)+\frac14(1-\alpha L^2)\operatorname{Var}q$. So every minimizer is constant up to a null set if $\alpha L^2<1$.
@@ -7762,7 +7767,7 @@ Let $f$ be twice differentiable with bounded $f'$ and $f''$, let $|U''|\le L$ fo
 \end{theorem}
 \begin{proof}
   \leanok
-Let $q$ be a step path with $\max q<1$ and the mean $c$. Theorem~\ref{thm:pp:path-and-mean}(1) and (2) give $\mathcal P(q)\ge\mathcal P(c)+\frac14(1-\alpha L^2)\operatorname{Var}q$. The function $c\mapsto\mathcal P(c)$ is lower semicontinuous on $[0,1]$, so it has a minimizer. This proves (1), because paths with $\max q<1$ are sufficient for the infimum. The inequality in (2) passes to monotone paths by approximation with step paths. 
+The inequalities for $V_f$ below hold for $g_n$, and they pass to the limit $n\to\infty$. Let $q$ be a step path with the mean $c<1$. Theorem~\ref{thm:pp:path-and-mean}(1) and (2) give $\mathcal P(q)\ge\mathcal P(c)+\frac14(1-\alpha L^2)\operatorname{Var}q$. For $c=1$ this is also true: then $q=1$ almost everywhere, and $S(q)=\infty$. The function $c\mapsto\mathcal P(c)$ is lower semicontinuous on $[0,1]$, so it has a minimizer. This proves (1). The inequality in (2) passes to monotone paths by approximation with step paths. 
 
 Let $f$ be even. By Theorem~\ref{thm:pp:path-variation}, $\frac d{dt}V_f(t)=-\frac12\rho(t)$ for the constant paths $t$, where $\rho(t)$ is the second moment of the derivative of a function of the recursion. As in the proof of Theorem~\ref{thm:pp:path-and-mean}(1), $\rho(t)\le U'(0)^2+L^2t$, where $U$ is the last function of the recursion. It is even, so $U'(0)=0$ and $V_f(c)\ge V_f(0)-\frac14L^2c^2$. With Theorem~\ref{thm:pp:path-and-mean}(1) this gives $V_f(q)\ge V_f(0)-\frac14L^2\int q^2$ for a step path $q$, and $S(q)\ge\frac14\int q^2$ by Theorem~\ref{thm:pp:path-and-mean}(2). Since $V_f(0)=\log\mathbb E e^{f(G)}$ and $S(0)=0$, (3) follows, again by approximation for monotone paths.
 \end{proof}
@@ -8121,38 +8126,39 @@ Let $f$ be twice differentiable with $f'$ bounded and $|f''|\le L$. Take $r$ ste
 Let one step with the weight $t$ and the standard deviation $s$ map $V$ to $U$, let $|V''|\le K$ and $s^2K<1$. Then $U''=\langle V''\rangle+t\,(\langle(V')^2\rangle-\langle V'\rangle^2)$, where $\langle\cdot\rangle$ is the mean for the Gaussian measure with the additional density proportional to $e^{tV(x+sy)}$. This measure is log-concave with the constant $1-s^2K$, so by the Brascamp--Lieb inequality the variance of $V'$ is at most $s^2K^2/(1-s^2K)$. Hence $U''\le K+s^2K^2/(1-s^2K)=K/(1-s^2K)$. For $K=L/(1-S'L)$ this is $L/(1-(S'+s^2)L)$, which gives the upper bound by induction. The lower bound $-L$ passes through every step because the variance is nonnegative.
 \end{proof}
 
-\begin{lemma}[Lipschitz approximation of an even convex function]\label{lem:pp:even-lipschitz-approximation}
-  \lean{Function.Even.mem_Icc_of_deriv_deriv_mem_Icc,
-        Function.Even.exists_lipschitz_approximation_of_deriv_deriv_mem_Icc}
+\begin{lemma}[Approximation by Lipschitz functions]\label{lem:pp:lipschitz-approximation}
+  \lean{mem_Icc_of_deriv_deriv_mem_Icc,
+        exists_lipschitz_approximation_of_deriv_deriv_mem_Icc}
   \leanok
 \litsource{The argument is elementary; no source found for this form}
-Let $f$ be even and twice differentiable with $0\le f''\le L$. Then $f(0)\le f(x)\le f(0)+Lx^2/2$. Moreover $f$ is the pointwise limit of even Lipschitz functions $g_n$ with $0\le g_n''\le L$ and $f(0)\le g_n\le f$.
+Let $f$ be twice differentiable with $-A\le f''\le B$, where $A,B\ge0$. Let $a=|f(0)|$ and $b=|f'(0)|$. Then
+\[
+ -\bigl(a+b|x|+\tfrac A2x^2\bigr)\le f(x)\le a+b|x|+\tfrac B2x^2.
+\]
+Moreover $f$ is the pointwise limit of functions $g_n$ with bounded derivatives, with $-A\le g_n''\le B$ and with the same two bounds. If $f$ is even, then the $g_n$ are even.
 \end{lemma}
 \begin{proof}
   \leanok
-An even convex function has its minimum at $0$. The first claim is this fact for $f$ and for $Lx^2/2-f$. Let $\varphi_n(y)=n\tanh(y/n)$ and $g_n(x)=f(0)+\int_0^x\varphi_n(f'(t))\,dt$ for $n\ge1$. Then $g_n'$ is bounded by $n$, and $0\le g_n''=\varphi_n'(f')f''\le f''$. So $g_n$ and $f-g_n$ are even and convex, and $f(0)\le g_n\le f$. Since $|\varphi_n(y)|\le|y|$ and $\varphi_n(y)\to y$, dominated convergence gives $g_n(x)\to f(x)$.
+The bounds are Taylor's formula. Let $\varphi_n(y)=n\tanh(y/n)$ and $g_n(x)=f(0)+\int_0^x\varphi_n(f'(t))\,dt$ for $n\ge1$. Then $|g_n'|\le n$ and $g_n''=\varphi_n'(f')f''$ with $0\le\varphi_n'\le1$, so $-A\le g_n''\le B$. Since $|\varphi_n(y)|\le|y|$, we have $|g_n'(0)|\le b$, and Taylor's formula for $g_n$ gives the bounds. Since also $\varphi_n(y)\to y$, dominated convergence gives $g_n(x)\to f(x)$. If $f$ is even, then $f'$ and $\varphi_n(f')$ are odd.
 \end{proof}
 
-\begin{theorem}[Replica symmetry for even convex activations of quadratic growth]\label{thm:pp:quadratic-growth-annealed}
-  \lean{SpinGlasses.integrable_and_integrable_exp_of_even_of_deriv_deriv_mem_Icc,
-        SpinGlasses.perceptronParisiValue_mono_of_integrable,
-        SpinGlasses.IsStepPath.mul_log_add_integral_sq_le_of_even_of_deriv_deriv_mem_Icc,
-        SpinGlasses.IsMonotonePath.mul_log_add_integral_sq_le_of_even_of_deriv_deriv_mem_Icc,
-        SpinGlasses.perceptronParisiValue_eq_of_even_of_deriv_deriv_mem_Icc,
-        SpinGlasses.IsMonotonePath.ae_eq_zero_of_even_of_deriv_deriv_mem_Icc}
+\begin{theorem}[Curvature bounds for activations of quadratic growth]\label{thm:pp:quadratic-growth-annealed}
+  \lean{SpinGlasses.HasCurvatureBound.of_forall_lipschitz,
+        SpinGlasses.HasCurvatureBound.of_abs_deriv_deriv_le,
+        SpinGlasses.HasCurvatureBound.of_deriv_deriv_mem_Icc_neg}
   \leanok
-  \uses{lem:pp:curvature-quadratic-growth, lem:pp:even-lipschitz-approximation, thm:pp:curvature-minimizer}
+  \uses{lem:pp:curvature-quadratic-growth, lem:pp:lipschitz-approximation, thm:pp:curvature-minimizer, lem:pp:curvature}
 \litsource{No source found for this statement}
-Let $f$ be even and twice differentiable with $0\le f''\le L$ and $L<1$, let $\alpha\ge0$ and $\kappa=\frac14\bigl(1-\alpha\,(L/(1-L))^2\bigr)$.
+Let $f$ be twice differentiable.
 \begin{enumerate}
-\item Every monotone path $q:(0,1)\to[0,1]$ satisfies $\mathcal P(q)\ge\alpha\log\mathbb E\,e^{f(G)}+\kappa\int_0^1q^2$.
-\item If $\kappa\ge0$, then $\mathscr P_f(\alpha)=\alpha\log\mathbb E\,e^{f(G)}$.
-\item If $\kappa>0$, then the constant path $0$ is the only minimizer up to a null set.
+\item If $|f''|\le L$ and $L<1$, then $L/(1-L)$ is a curvature bound of $f$.
+\item If $-L\le f''\le0$, then $L$ is a curvature bound of $f$, also for $L\ge1$.
 \end{enumerate}
+So the conclusions of Theorem~\ref{thm:pp:curvature-minimizer} hold for $f$: a constant path attains the infimum if $\alpha$ times the square of the curvature bound is at most $1$, and for even $f$ the value is then $\alpha\log\mathbb E\,e^{f(G)}$. No bound of $f'$ is needed.
 \end{theorem}
 \begin{proof}
   \leanok
-The numbers $f(G)$ and $e^{f(G)}$ are integrable by Lemma~\ref{lem:pp:even-lipschitz-approximation}. Take $g_n$ from this lemma. By Lemma~\ref{lem:pp:curvature-quadratic-growth}, $L/(1-L)$ bounds the second derivatives in all recursions that start from $g_n$ and have a total variance of at most $1$. So Theorem~\ref{thm:pp:curvature-minimizer}(3) gives (1) for $g_n$. The recursion is monotone in the activation and $g_n\le f$, so $\mathcal P_f(q)\ge\alpha\log\mathbb E\,e^{g_n(G)}+\kappa\int q^2$ for all $n$. The right side converges by dominated convergence. This proves (1) for step paths, and the general case follows by approximation. The value at the path $0$ is $\alpha\log\mathbb E\,e^{f(G)}$, so (1) implies (2) and (3).
+Take $g_n$ from Lemma~\ref{lem:pp:lipschitz-approximation}, with $A=B=L$ in (1), and with $A=L$ and $B=0$ in (2). The common upper bound of the $g_n$ has an integrable exponential under the Gaussian law, because $B<1$. So $V_{g_n}(q)\to V_f(q)$ by dominated convergence in every step of the recursion. In (1), Lemma~\ref{lem:pp:curvature-quadratic-growth} shows that $L/(1-L)$ is a curvature bound of $g_n$. In (2), $g_n$ is concave, and the recursion preserves concavity and the lower bound $-L$ of the second derivative, as in the proof of Lemma~\ref{lem:pp:curvature}.
 \end{proof}
 
 \begin{theorem}[The Hopfield model with Gaussian patterns]\label{thm:pp:gaussian-hopfield}
@@ -8183,6 +8189,9 @@ For the machine, $\log\mathbb E\,e^{\beta yG}=\beta^2y^2/2$, and Lemma~\ref{lem:
         SpinGlasses.stepPathRecursion_const_half_mul_sq,
         SpinGlasses.stepPathRecursion_const_half_mul_sq_le,
         SpinGlasses.perceptronParisiValue_lt_of_eventually_stepPathRecursion_const_le,
+        SpinGlasses.hasCurvatureBound_half_mul_sq,
+        SpinGlasses.hasCurvatureBound_half_mul_sq_of_nonpos,
+        SpinGlasses.perceptronParisiValue_half_mul_sq_of_nonpos,
         SpinGlasses.perceptronParisiValue_half_mul_sq_eq_iff,
         SpinGlasses.IsMonotonePath.ae_eq_zero_half_mul_sq,
         SpinGlasses.tendsto_integral_perceptronFreeEnergy_half_mul_sq_iff,
@@ -8190,11 +8199,11 @@ For the machine, $\log\mathbb E\,e^{\beta yG}=\beta^2y^2/2$, and Lemma~\ref{lem:
   \leanok
   \uses{thm:pp:gaussian-hopfield, thm:pp:quadratic-growth-annealed}
 \litsource{Camilli, Contucci and Mingione 2026, arXiv:2610.32618, paragraph ``Phase diagram''; for the annealed value at small $b$ also Barra and Guerra 2008, arXiv:0911.3515, Theorem 1, where the terms with equal sites are left out, which subtracts $\alpha b/2$}
-In the setting of Theorem~\ref{thm:pp:gaussian-hopfield}(2) let $0\le b<1$. The limit of the mean free energy per spin is the annealed value $-\frac\alpha2\log(1-b)$ if and only if $b\,(1+\sqrt\alpha)\le1$. If $b\,(1+\sqrt\alpha)<1$, then the constant path $0$ is the only minimizer in the variational formula, up to a null set.
+In the setting of Theorem~\ref{thm:pp:gaussian-hopfield}(2) let $0\le b<1$. The limit of the mean free energy per spin is the annealed value $-\frac\alpha2\log(1-b)$ if and only if $b\,(1+\sqrt\alpha)\le1$. If $b\,(1+\sqrt\alpha)<1$, then the constant path $0$ is the only minimizer in the variational formula, up to a null set. For $b\le0$ and $\alpha b^2\le1$ the variational value is also $-\frac\alpha2\log(1-b)$; here we do not claim that the condition is necessary.
 \end{theorem}
 \begin{proof}
   \leanok
-Let $L=b/(1-b)$. The condition $b(1+\sqrt\alpha)\le1$ is $\alpha L^2\le1$. The function $f_b$ is even with $f_b''=b$, so for $\alpha L^2\le1$ Theorem~\ref{thm:pp:quadratic-growth-annealed} applies.
+Let $L=b/(1-b)$. The condition $b(1+\sqrt\alpha)\le1$ is $\alpha L^2\le1$. The function $f_b$ is even with $f_b''=b$, so for $\alpha L^2\le1$ Theorem~\ref{thm:pp:quadratic-growth-annealed}(1) applies. For $b\le0$ use Theorem~\ref{thm:pp:quadratic-growth-annealed}(2) with $L=-b$.
 
 Let $\alpha L^2>1$. For the constant path $c$ and $u=Lc$, a Gaussian integral gives the pattern term
 \[
@@ -8203,25 +8212,27 @@ Let $\alpha L^2>1$. For the constant path $c$ and $u=Lc$, a Gaussian integral gi
 Since $\log(1+u)\ge2u/(2+u)$, we get $V(c)\le V(0)-\dfrac{u^2}{2(1+u)(2+u)}$, which is $V(0)-L^2c^2/4$ to the leading order. The entropy of the constant path $c$ is $c^2/4$ to the leading order. So for small $c>0$ the functional at $c$ is smaller than its value $-\frac\alpha2\log(1-b)$ at the path $0$.
 \end{proof}
 
-\begin{theorem}[Symmetric hidden units with bounded tilted variances]\label{thm:pp:tilted-variance-annealed}
+\begin{theorem}[Hidden units with bounded tilted variances]\label{thm:pp:tilted-variance-annealed}
   \lean{ProbabilityTheory.integrable_exp_add_mul_sq_of_integrable_exp_cgf,
-        SpinGlasses.integrable_exp_sq_of_variance_tilted_le,
+        SpinGlasses.hasCurvatureBound_cgf_mul_add_of_variance_tilted_le,
+        SpinGlasses.integrable_exp_mul_add_sq_of_variance_tilted_le,
         SpinGlasses.perceptronParisiValue_cgf_of_variance_tilted_le,
         SpinGlasses.IsMonotonePath.ae_eq_zero_cgf_of_variance_tilted_le,
         SpinGlasses.tendsto_integral_bipartiteFreeEnergy_annealed_of_variance_tilted_le}
   \leanok
-  \uses{thm:pp:quadratic-growth-annealed, thm:pp:symmetric-unit-minimizer, thm:pp:rbm-parisi}
-\litsource{No source found for this statement; for Gaussian hidden units it is the high-temperature part of Theorem~\ref{thm:pp:gaussian-hopfield-annealed}}
-Let $\mu\ne0$ be a symmetric measure on $\mathbb R$ with $\int e^{yt}\,d\mu(t)<\infty$ for all $y$. For every $y$ let the variance of the probability measure proportional to $e^{yt}\,d\mu(t)$ be at most $v$, and let $\beta^2v<1$.
+  \uses{thm:pp:quadratic-growth-annealed, thm:pp:curvature-minimizer, thm:pp:symmetric-unit-minimizer, thm:pp:rbm-parisi}
+\litsource{No source found for this statement; for Gaussian hidden units part (3) is the high-temperature part of Theorem~\ref{thm:pp:gaussian-hopfield-annealed}}
+Let $\mu\ne0$ be a measure on $\mathbb R$ with $\int e^{yt}\,d\mu(t)<\infty$ for all $y$. For every $y$ let the variance of the probability measure proportional to $e^{yt}\,d\mu(t)$ be at most $v$, and let $\beta^2v<1$. Put $L=\beta^2v/(1-\beta^2v)$.
 \begin{enumerate}
-\item The function $e^{\beta^2t^2/2}$ is $\mu$-integrable.
-\item Let $M_N/N\to\alpha$ and $\alpha\,\bigl(\beta^2v/(1-\beta^2v)\bigr)^2\le1$. Then the mean free energy per visible unit of the restricted Boltzmann machine with uniform signs as visible units, hidden units with the law $\mu$ and the couplings $\beta N^{-1/2}g_{ai}$ converges to the annealed value $\alpha\log\int e^{\beta^2t^2/2}\,d\mu(t)$. Here the $g_{ai}$ are independent standard Gaussian variables. If the last inequality is strict, then the constant path $0$ is the only minimizer in the variational formula, up to a null set.
+\item For every $b\in\mathbb R$, $L$ is a curvature bound of $f_b(x)=\log\int e^{(\beta x+b)t}\,d\mu(t)$. So for $\alpha L^2\le1$ a constant path attains the infimum for $f_b$.
+\item For every $b\in\mathbb R$, the function $e^{bt+\beta^2t^2/2}$ is $\mu$-integrable.
+\item Let $\mu$ be symmetric, let $M_N/N\to\alpha$ and $\alpha L^2\le1$. Then the mean free energy per visible unit of the restricted Boltzmann machine with uniform signs as visible units, hidden units with the law $\mu$ and the couplings $\beta N^{-1/2}g_{ai}$ converges to the annealed value $\alpha\log\int e^{\beta^2t^2/2}\,d\mu(t)$. Here the $g_{ai}$ are independent standard Gaussian variables. If $\alpha L^2<1$, then the constant path $0$ is the only minimizer in the variational formula, up to a null set.
 \end{enumerate}
 The hidden units may be unbounded. For the standard Gaussian law, $v=1$.
 \end{theorem}
 \begin{proof}
   \leanok
-Let $K(y)=\log\int e^{yt}\,d\mu(t)$ and $f(y)=K(\beta y)$. The function $f$ is even, because $\mu$ is symmetric, and $f''(y)=\beta^2K''(\beta y)$, where $K''(y)$ is the variance of the measure tilted by $y$. So $0\le f''\le L=\beta^2v<1$, and $\mathbb E\,e^{f(G)}<\infty$ by Lemma~\ref{lem:pp:even-lipschitz-approximation}. By Tonelli's theorem, $\mathbb E\,e^{f(G)}=\int\mathbb E\,e^{\beta Gt}\,d\mu(t)=\int e^{\beta^2t^2/2}\,d\mu(t)$, which gives (1). For (2), the limit is $\mathscr P_f(\alpha)$ by Theorem~\ref{thm:pp:rbm-parisi}, and Theorem~\ref{thm:pp:quadratic-growth-annealed} gives its value and the uniqueness.
+Let $K(y)=\log\int e^{yt}\,d\mu(t)$, so that $f_b(x)=K(\beta x+b)$ and $f_b''(x)=\beta^2K''(\beta x+b)$, where $K''(y)$ is the variance of the measure tilted by $y$. So $0\le f_b''\le\beta^2v<1$, and Theorem~\ref{thm:pp:quadratic-growth-annealed}(1) gives (1). In particular $\mathbb E\,e^{f_b(G)}<\infty$. By Tonelli's theorem, $\mathbb E\,e^{f_b(G)}=\int\mathbb E\,e^{(\beta G+b)t}\,d\mu(t)=\int e^{bt+\beta^2t^2/2}\,d\mu(t)$, which gives (2). For (3), the limit is $\mathscr P_{f_0}(\alpha)$ by Theorem~\ref{thm:pp:rbm-parisi}. The function $f_0$ is even, because $\mu$ is symmetric, and Theorem~\ref{thm:pp:curvature-minimizer}(3) gives the value and the uniqueness.
 \end{proof}
 
 \begin{remark}[What is not covered]\label{rem:pp:gaussian-hopfield-scope}
@@ -9647,6 +9658,7 @@ The last claim: put $D=\varphi'(x)-\varphi'(y)$. The tangent at $y$ is below the
 \begin{theorem}[The variational value is differentiable in the activation]\label{thm:pp:pressure-differentiable}
   \lean{SpinGlasses.convexOn_perceptronParisiValue,
         SpinGlasses.perceptronParisiValue_mono,
+        SpinGlasses.perceptronParisiValue_mono_of_integrable,
         SpinGlasses.tendsto_perceptronParisiValue,
         SpinGlasses.perceptronParisiValue_add_add_sub_le,
         SpinGlasses.perceptronParisiValue_add_add_sub_sub_le,

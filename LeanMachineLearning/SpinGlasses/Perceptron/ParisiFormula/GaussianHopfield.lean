@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePath
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryCurvature
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RestrictedBoltzmannMachine
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
@@ -36,6 +37,8 @@ The case `b ≥ 1` and patterns of random signs are not covered. For random sign
 
 * `SpinGlasses.tendsto_integral_perceptronFreeEnergy_half_mul_sq`,
   `SpinGlasses.tendsto_integral_abs_perceptronFreeEnergy_half_mul_sq_sub`: the limit for `b < 1`.
+* `SpinGlasses.perceptronParisiValue_half_mul_sq_of_nonpos`: the annealed value for `b ≤ 0` and
+  `α b² ≤ 1`.
 * `SpinGlasses.IsMonotonePath.ae_eq_zero_half_mul_sq`: uniqueness of the minimizer for
   `b (1 + √α) < 1`.
 * `SpinGlasses.perceptronParisiValue_half_mul_sq_eq_iff`: when the variational value is annealed.
@@ -175,9 +178,9 @@ private theorem mul_div_sq_le_one_iff (hα : 0 ≤ α) (hb0 : 0 ≤ b) (hb : b <
   constructor <;> intro h <;> linarith
 
 /-- The function `b y² / 2` is twice differentiable with the second derivative `b`. -/
-private theorem differentiable_and_deriv_deriv_half_mul_sq_mem_Icc (hb0 : 0 ≤ b) :
+private theorem differentiable_and_deriv_deriv_half_mul_sq (b : ℝ) :
     Differentiable ℝ (fun y => b / 2 * y ^ 2) ∧ Differentiable ℝ (deriv fun y => b / 2 * y ^ 2) ∧
-      ∀ x, deriv (deriv fun y => b / 2 * y ^ 2) x ∈ Icc 0 b := by
+      ∀ x, deriv (deriv fun y => b / 2 * y ^ 2) x = b := by
   have h1 (x : ℝ) : HasDerivAt (fun y => b / 2 * y ^ 2) (b * x) x :=
     (((hasDerivAt_id x).pow 2).const_mul (b / 2)).congr_deriv (by
       simp only [id, Nat.cast_ofNat, Nat.add_one_sub_one, pow_one, mul_one]
@@ -186,7 +189,29 @@ private theorem differentiable_and_deriv_deriv_half_mul_sq_mem_Icc (hb0 : 0 ≤ 
   have h2 (x : ℝ) : HasDerivAt (fun x => b * x) b x := by
     simpa using (hasDerivAt_id x).const_mul b
   exact ⟨fun x => (h1 x).differentiableAt, e1 ▸ fun x => (h2 x).differentiableAt,
-    fun x => by rw [e1, (h2 x).deriv]; exact ⟨hb0, le_rfl⟩⟩
+    fun x => by rw [e1, (h2 x).deriv]⟩
+
+/-- The curvature bound `b / (1 - b)` for `b y² / 2` with `0 ≤ b < 1`. -/
+theorem hasCurvatureBound_half_mul_sq (hb0 : 0 ≤ b) (hb : b < 1) :
+    HasCurvatureBound (fun y => b / 2 * y ^ 2) (b / (1 - b)) :=
+  have ⟨h1, h2, h3⟩ := differentiable_and_deriv_deriv_half_mul_sq b
+  .of_abs_deriv_deriv_le h1 h2 (fun x => by rw [h3, abs_of_nonneg hb0]) hb
+
+/-- The curvature bound `-b` for `b y² / 2` with `b ≤ 0`. -/
+theorem hasCurvatureBound_half_mul_sq_of_nonpos (hb : b ≤ 0) :
+    HasCurvatureBound (fun y => b / 2 * y ^ 2) (-b) :=
+  have ⟨h1, h2, h3⟩ := differentiable_and_deriv_deriv_half_mul_sq b
+  .of_deriv_deriv_mem_Icc_neg h1 h2 fun x => by rw [h3, neg_neg]; exact ⟨le_rfl, hb⟩
+
+/-- **The annealed value for a negative parameter.** Let `b ≤ 0` and `α b² ≤ 1`. The variational
+value for `f y = b y² / 2` is `-(α / 2) log (1 - b)`. The condition is sufficient, and no claim is
+made that it is necessary. -/
+theorem perceptronParisiValue_half_mul_sq_of_nonpos (hα : 0 ≤ α) (hb : b ≤ 0)
+    (hαb : α * b ^ 2 ≤ 1) :
+    perceptronParisiValue (fun y => b / 2 * y ^ 2) α = -(α / 2 * Real.log (1 - b)) := by
+  rw [(hasCurvatureBound_half_mul_sq_of_nonpos hb).perceptronParisiValue_eq (fun x => by simp) hα
+    (by rwa [neg_sq]), log_integral_exp_half_mul_sq (hb.trans_lt one_pos)]
+  ring
 
 /-- **When the variational value of a quadratic activation is annealed.** Let `α ≥ 0` and
 `0 ≤ b < 1`. The variational value for `f y = b y² / 2` is `α log 𝔼 exp f(G) = -(α / 2) log (1 - b)`
@@ -215,8 +240,7 @@ theorem perceptronParisiValue_half_mul_sq_eq_iff (hα : 0 ≤ α) (hb0 : 0 ≤ b
       eventually_lt_nhds (one_pos (α := ℝ))] with s hs hs1 hs0
     refine (stepPathRecursion_const_half_mul_sq_le hb0 hb hs0 hs1.le).trans ?_
     gcongr
-  · obtain ⟨h1, h2, h3⟩ := differentiable_and_deriv_deriv_half_mul_sq_mem_Icc hb0
-    exact perceptronParisiValue_eq_of_even_of_deriv_deriv_mem_Icc h1 h2 h3 hb (fun x => by simp) hα
+  · exact (hasCurvatureBound_half_mul_sq hb0 hb).perceptronParisiValue_eq (fun x => by simp) hα
 
 /-- **Uniqueness of the minimizer in the high-temperature phase.** Let `α ≥ 0`, `0 ≤ b` and
 `b (1 + √α) < 1`. Then the constant path `0` is the only minimizer of the variational formula for
@@ -234,9 +258,8 @@ theorem IsMonotonePath.ae_eq_zero_half_mul_sq (hα : 0 ≤ α) (hb0 : 0 ≤ b) (
       linarith
     rw [← Real.sq_sqrt hα, ← mul_pow]
     exact pow_lt_one₀ (by positivity) h1 two_ne_zero
-  obtain ⟨h1, h2, h3⟩ := differentiable_and_deriv_deriv_half_mul_sq_mem_Icc hb0
-  exact hq.ae_eq_zero_of_even_of_deriv_deriv_mem_Icc h1 h2 h3 (sub_pos.1 hb1) (fun x => by simp) hα
-    hαb hqP
+  exact (hasCurvatureBound_half_mul_sq hb0 (sub_pos.1 hb1)).ae_eq_zero (fun x => by simp) hα hαb hq
+    hqP
 
 /-- **The high-temperature phase of the Hopfield model with Gaussian patterns** (Camilli, Contucci
 and Mingione). Let `0 ≤ b < 1` and `M N / N → α`. The mean free energy per spin converges to the
