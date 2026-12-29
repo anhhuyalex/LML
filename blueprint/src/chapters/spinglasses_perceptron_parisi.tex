@@ -8221,7 +8221,10 @@ Since $\log(1+u)\ge2u/(2+u)$, we get $V(c)\le V(0)-\dfrac{u^2}{2(1+u)(2+u)}$, wh
         SpinGlasses.integrable_exp_mul_add_sq_of_variance_tilted_le,
         SpinGlasses.perceptronParisiValue_cgf_of_variance_tilted_le,
         SpinGlasses.IsMonotonePath.ae_eq_zero_cgf_of_variance_tilted_le,
-        SpinGlasses.tendsto_integral_bipartiteFreeEnergy_annealed_of_variance_tilted_le}
+        SpinGlasses.tendsto_integral_bipartiteFreeEnergy_annealed_of_variance_tilted_le,
+        integrableExpSet_eq_univ_of_strongConvexOn,
+        variance_tilted_mul_le_of_strongConvexOn,
+        SpinGlasses.tendsto_integral_bipartiteFreeEnergy_annealed_of_strongConvexOn}
   \leanok
   \uses{thm:pp:quadratic-growth-annealed, thm:pp:curvature-minimizer, thm:pp:symmetric-unit-minimizer, thm:pp:rbm-parisi}
 \litsource{No source found for this statement; for Gaussian hidden units part (3) is the high-temperature part of Theorem~\ref{thm:pp:gaussian-hopfield-annealed}}
@@ -8230,12 +8233,13 @@ Let $\mu\ne0$ be a measure on $\mathbb R$ with $\int e^{yt}\,d\mu(t)<\infty$ for
 \item For every $b\in\mathbb R$, $L$ is a curvature bound of $f_b(x)=\log\int e^{(\beta x+b)t}\,d\mu(t)$. So for $\alpha L^2\le1$ a constant path attains the infimum for $f_b$.
 \item For every $b\in\mathbb R$, the function $e^{bt+\beta^2t^2/2}$ is $\mu$-integrable.
 \item Let $\mu$ be symmetric, let $M_N/N\to\alpha$ and $\alpha L^2\le1$. Then the mean free energy per visible unit of the restricted Boltzmann machine with uniform signs as visible units, hidden units with the law $\mu$ and the couplings $\beta N^{-1/2}g_{ai}$ converges to the annealed value $\alpha\log\int e^{\beta^2t^2/2}\,d\mu(t)$. Here the $g_{ai}$ are independent standard Gaussian variables. The constant path $0$ is the only minimizer in the variational formula, up to a null set.
+\item Let the density of $\mu$ be proportional to $e^{-H}$ on a symmetric convex set $C\subset\mathbb R$, where $H$ is even and $H(t)-mt^2/2$ is convex on $C$, with $m>0$. Then all assumptions on $\mu$ hold with $v=1/m$. So (3) holds if $\beta^2<m$ and $\alpha\bigl(\beta^2/(m-\beta^2)\bigr)^2\le1$.
 \end{enumerate}
 The hidden units may be unbounded. For the standard Gaussian law, $v=1$.
 \end{theorem}
 \begin{proof}
   \leanok
-Let $K(y)=\log\int e^{yt}\,d\mu(t)$, so that $f_b(x)=K(\beta x+b)$ and $f_b''(x)=\beta^2K''(\beta x+b)$, where $K''(y)$ is the variance of the measure tilted by $y$. So $0\le f_b''\le\beta^2v<1$, and Theorem~\ref{thm:pp:quadratic-growth-annealed}(1) gives (1). In particular $\mathbb E\,e^{f_b(G)}<\infty$. By Tonelli's theorem, $\mathbb E\,e^{f_b(G)}=\int\mathbb E\,e^{(\beta G+b)t}\,d\mu(t)=\int e^{bt+\beta^2t^2/2}\,d\mu(t)$, which gives (2). For (3), the limit is $\mathscr P_{f_0}(\alpha)$ by Theorem~\ref{thm:pp:rbm-parisi}. The function $f_0$ is even, because $\mu$ is symmetric, and Theorem~\ref{thm:pp:curvature-minimizer}(3) gives the value and the uniqueness.
+Let $K(y)=\log\int e^{yt}\,d\mu(t)$, so that $f_b(x)=K(\beta x+b)$ and $f_b''(x)=\beta^2K''(\beta x+b)$, where $K''(y)$ is the variance of the measure tilted by $y$. So $0\le f_b''\le\beta^2v<1$, and Theorem~\ref{thm:pp:quadratic-growth-annealed}(1) gives (1). In particular $\mathbb E\,e^{f_b(G)}<\infty$. By Tonelli's theorem, $\mathbb E\,e^{f_b(G)}=\int\mathbb E\,e^{(\beta G+b)t}\,d\mu(t)=\int e^{bt+\beta^2t^2/2}\,d\mu(t)$, which gives (2). For (3), the limit is $\mathscr P_{f_0}(\alpha)$ by Theorem~\ref{thm:pp:rbm-parisi}. The function $f_0$ is even, because $\mu$ is symmetric, and Theorem~\ref{thm:pp:curvature-minimizer}(3) gives the value and the uniqueness. For (4), the tilt of $\mu$ by $e^{yt}$ has the potential $H(t)-yt$, and $H(t)-yt-mt^2/2$ is also convex. By the Brascamp--Lieb inequality the variance of the tilted measure is at most $1/m$ for every $y$, and the exponential moments are finite. The measure is symmetric, because $C$ is symmetric and $H$ is even.
 \end{proof}
 
 \begin{remark}[What is not covered]\label{rem:pp:gaussian-hopfield-scope}

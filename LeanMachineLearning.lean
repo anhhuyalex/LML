@@ -1836,6 +1836,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Conc
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.GaussianConcaveTilt
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Herbst
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.LinearTilt
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.LogSobolev
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Poincare
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.PoincareApproximation

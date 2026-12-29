@@ -7,7 +7,11 @@ module
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.IntegrableActivation
+import TauCeti.MeasureTheory.Group.Measure
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
 import LeanMachineLearning.ForMathlib.Probability.Moments.CGFGaussianPoint
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.LinearTilt
+public import Mathlib.Analysis.Convex.Strong.Basic
 import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSumTail
 import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.GaussianField
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PressureDifferentiability
@@ -47,7 +51,9 @@ limit.
   limit is the annealed value, for symmetric bounded hidden units whose cumulant generating function
   has a decreasing second derivative on `[0, ∞)`.
 * `SpinGlasses.tendsto_integral_bipartiteFreeEnergy_annealed_of_variance_tilted_le`: a sufficient
-  condition for symmetric hidden units that may be unbounded.
+  condition for symmetric hidden units that may be unbounded, and
+  `SpinGlasses.tendsto_integral_bipartiteFreeEnergy_annealed_of_strongConvexOn`: hidden units with a
+  uniformly log-concave law.
 * `SpinGlasses.tendsto_integral_bipartiteFreeEnergy_rademacherMeasure_iff`: for two layers of signs
   this region is `α β⁴ ≤ 1`.
 
@@ -64,7 +70,7 @@ limit.
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
 open TauCeti.Probability (rademacherMeasure)
-open scoped Matrix
+open scoped Matrix NNReal Pointwise
 
 namespace SpinGlasses
 
@@ -291,6 +297,33 @@ theorem tendsto_integral_bipartiteFreeEnergy_annealed_of_variance_tilted_le [NeZ
       integrable_exp_mul_add_sq_of_variance_tilted_le aemeasurable_id hset hv hβ 0) hM
   rwa [perceptronParisiValue_cgf_of_variance_tilted_le aemeasurable_id hset hsymm hv hβ
     (nonneg_of_tendsto_natCast_div hM) hαβ] at h
+
+/-- **The annealed value for uniformly log-concave hidden units.** Let the hidden units have a
+density proportional to `exp (-H)` on a symmetric set `C`, where `H` is even and `m`-strongly convex
+on `C`. If `β² < m`, `M N / N → α` and `α (β² / (m - β²))² ≤ 1`, then the mean free energy per
+visible unit converges to the annealed value `α log ∫ exp (β² t² / 2) dμ(t)`. For the standard
+Gaussian law `H t = t² / 2` and `m = 1`. -/
+theorem tendsto_integral_bipartiteFreeEnergy_annealed_of_strongConvexOn {M : ℕ → ℕ} {C : Set ℝ}
+    {H : ℝ → ℝ} {m : ℝ≥0} (hH : StrongConvexOn C m H) (hC : -C = C) (heven : H.Even)
+    (hμ : μ = (volume.restrict C).tilted fun t => -H t) [NeZero μ] (hβ : β ^ 2 < m)
+    (hαβ : α * (β ^ 2 / (m - β ^ 2)) ^ 2 ≤ 1)
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
+    Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, bipartiteFreeEnergy
+      (fun _ => rademacherMeasure) (fun _ => μ)
+      ((β / √N) • Matrix.of x) ∂patternLaw[M N, N]) atTop
+        (𝓝 (α * Real.log (∫ t, Real.exp (β ^ 2 / 2 * t ^ 2) ∂μ))) := by
+  have hm : (0 : ℝ) < m := (sq_nonneg β).trans_lt hβ
+  have hm0 : m ≠ 0 := (NNReal.coe_pos.1 hm).ne'
+  have : (volume.restrict C).IsNegInvariant := Measure.isNegInvariant_restrict hC
+  have : μ.IsNegInvariant := hμ ▸ isNegInvariant_tilted _ fun t => congrArg _ (heven t)
+  have : SFinite μ := by rw [hμ]; infer_instance
+  refine tendsto_integral_bipartiteFreeEnergy_annealed_of_variance_tilted_le (v := (m : ℝ)⁻¹)
+    (hμ ▸ integrableExpSet_eq_univ_of_strongConvexOn hH hm0 (.id ℝ ℝ))
+    ⟨aemeasurable_id, measurable_neg.aemeasurable, by
+      rw [Measure.map_id]; exact (Measure.map_neg_eq_self μ).symm⟩ (fun x => ?_) ?_ ?_ hM
+  · simpa [hμ] using variance_tilted_mul_le_of_strongConvexOn hH hm0 (.id ℝ ℝ) x
+  · rwa [← div_eq_mul_inv, div_lt_one hm]
+  · rwa [← div_eq_mul_inv, one_sub_div hm.ne', div_div_div_cancel_right₀ hm.ne']
 
 /-- **The exact annealed region for two layers of signs.** Let `M N / N → α` with `α ≥ 0`. The mean
 free energy per visible unit of two layers of uniform signs converges to the annealed value
