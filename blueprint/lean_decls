@@ -16443,3 +16443,4 @@ TauCeti.coeff_coe_eq_mvTaylorCoeff
 TauCeti.coeff_log_subst_eq_mvTaylorCoeff
 TauCeti.exists_hasSum_formal_log_sum_prod_boundary
 Ising.abs_coeff_logDeriv_sub_card_mul_le
+Ising.tendsto_coeff_logDeriv_box_div

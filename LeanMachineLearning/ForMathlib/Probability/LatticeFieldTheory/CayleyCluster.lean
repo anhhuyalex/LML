@@ -248,7 +248,7 @@ private lemma eq_of_sum_smul_eq {m : ℕ}
   exact sub_eq_zero.2 hn
 
 /-- The cut weight of the image of a set in the cube of radius `m - 1` is that of the set. -/
-private lemma cut_image {m : ℕ} (hm : 0 < m)
+theorem cut_image {m : ℕ} (hm : 0 < m)
     (hg : ∀ n : ι → ℤ, (∀ i, |n i| ≤ 2 * m) → ∑ i, n i • g i = 0 → n = 0)
     {S : Finset (ι → ℤ)} (hS : S ⊆ B (m - 1)) :
     wV[S.image fun n ↦ ∑ i, n i • g i] = w∞[a, m, S] := by

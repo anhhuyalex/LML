@@ -3240,6 +3240,20 @@ $\sigma \in \{-1, 1\}^\iota$.
   Expand over subsets by M\"obius inversion. Only sets close to one of their points contribute.
 \end{proof}
 
+\begin{lemma}[Cluster coefficients of a large box]
+  \label{lem:box_cluster_coefficient}
+  \lean{Ising.tendsto_coeff_logDeriv_box_div}
+  \leanok
+  \uses{lem:cluster_coefficient_region}
+  The $m$-th coefficient of the logarithmic derivative of the partition polynomial of the cube of side $n$ with
+  plus boundary condition, divided by $n^{d}$, converges to the cluster coefficient $c_m$. This is in no
+  particular source.
+\end{lemma}
+\begin{proof}\leanok
+  Place the cube in a periodic lattice of side $2n + 2m + 3$. The sites of the cube within distance $m - 1$ of the
+  complement are $O(n^{d-1})$.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}
