@@ -175,8 +175,8 @@ points `2 k + 1 - n`, `k < n`, is `log (sinh (n x) / sinh x)`. -/
 theorem cgf_count_equally_spaced (n : ℕ) {x : ℝ} (hx : x ≠ 0) :
     cgf 𝔵[n] Measure.count x = Real.log (Real.sinh (n * x) / Real.sinh x) := by
   have h := Fin.sum_univ_eq_sum_range (fun k : ℕ => Real.exp (x * (2 * k + 1 - n))) n
-  rw [cgf, mgf, integral_count, h, ← Real.sinh_mul_sum_exp_equally_spaced,
-    mul_div_cancel_left₀ _ (Real.sinh_ne_zero.2 hx)]
+  rw [← Real.sinh_mul_sum_exp_equally_spaced, mul_div_cancel_left₀ _ (Real.sinh_ne_zero.2 hx)]
+  rw [cgf, mgf, integral_count, h]
 
 /-- The second derivative of `log (sinh (n x) / sinh x)` for `x > 0`. -/
 theorem deriv_deriv_cgf_count_equally_spaced (n : ℕ) [NeZero n] {x : ℝ} (hx : 0 < x) :
