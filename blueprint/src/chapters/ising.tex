@@ -483,9 +483,7 @@ $\sigma \in \{-1, 1\}^\iota$.
   of $\mathrm{diag}(1, t)\, d_p\, \mathrm{diag}(1, t)$, where $t = \tanh K_2$ and $d_p$ is the
   $2 \times 2$ matrix of the row weight at momentum $\theta_p$. It is a state of fermion pairs.
   (T. D. Schultz, D. C. Mattis, E. H. Lieb, Rev. Mod. Phys. 36, 1964, 856--871. That this is the
-  eigenvector of the \emph{largest} eigenvalue is not yet formalized: the eigenvalue, times
-  $(2 \cosh K_2)^{2q}$, is the one of Theorem~\ref{thm:ising_largest_eigenvalue}, but the passage
-  from the Walsh basis to the spin basis is not.)
+  eigenvector of the largest eigenvalue is Theorem~\ref{thm:ising_top_eigenvector}.)
 \end{theorem}
 \begin{proof}\leanok
   Each factor of the transfer operator changes the coefficients of a pair state one momentum at a
@@ -555,6 +553,28 @@ $\sigma \in \{-1, 1\}^\iota$.
   comparing it with a positive vector $x$ gives $\frac1{m+1}\log(x^{\top} A^m x) \to \log r$. For
   $x = \sqrt w$ the matrix element is the partition function of the cylinder, whose limit is
   Theorem~\ref{thm:ising_cylinder_long}.
+\end{proof}
+
+\begin{theorem}[The top eigenvector is a state of fermion pairs]
+  \label{thm:ising_top_eigenvector}
+  \lean{Ising.exists_walsh_top_eigenvector, ProbabilityTheory.sum_walsh_mul_walshMatrix_mulVec,
+    ProbabilityTheory.walshMatrix_mulVec_injective, Ising.rowWeight_mul_walshMatrix}
+  \leanok
+  \uses{thm:ising_transfer_eigenvector, thm:ising_largest_eigenvalue}
+  Let $q > 0$, $K_1, K_2 > 0$, $t = \sqrt{\tanh K_2}$, $H = \mathrm{diag}(t^{|S|})$, and $W$ the
+  matrix of the Walsh characters $\chi_S(s) = \prod_{i \in S} s_i$. There is a real vector $v$ with
+  $v_\emptyset \neq 0$ such that $u = \sqrt w \cdot W H v$ is a positive eigenvector of the largest
+  eigenvalue of the matrix of Theorem~\ref{thm:ising_largest_eigenvalue}, and for every set $B$
+  of sites of the row
+  \[ \frac{\sum_s \chi_B(s)\, u_s^2}{\sum_s u_s^2}
+     = \frac{\sum_S t^{|B \triangle S|} v_{B \triangle S}\, t^{-|S|} v_S}{\sum_S v_S^2}. \]
+  (T. D. Schultz, D. C. Mattis, E. H. Lieb, Rev. Mod. Phys. 36, 1964, 856--871, in spinor form.)
+\end{theorem}
+\begin{proof}\leanok
+  The row weight is $W D = \mathrm{diag}(w) W$ and the coupling between rows is
+  $E W = (2\cosh K_2)^{2q} W H^2$. So an eigenvector $v$ of $H D H$ gives the eigenvector $u$. The
+  eigenvalue equals that of Theorem~\ref{thm:ising_largest_eigenvalue}, and the Perron eigenspace of
+  a positive matrix is a line. The correlations follow from the orthogonality of the characters.
 \end{proof}
 
 \begin{lemma}[The angular integral]

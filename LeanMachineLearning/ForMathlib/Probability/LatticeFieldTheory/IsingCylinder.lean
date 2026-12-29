@@ -684,6 +684,18 @@ theorem exists_transfer_eigenvector (hq : q ≠ 0) {K₁ K₂ : ℝ} (hK₁ : 0 
     linear_combination h / 4
   exact eigenvector_two_by_two _ _ _ _ _ hquad
 
+/-- **The row weight in the Walsh basis** is the product of the one-bond matrices. -/
+theorem rowWeight_mul_walshMatrix (_hq : q ≠ 0) (K₁ : ℝ) :
+    diagonal (fun σ : Fin (q + q) → ℤˣ ↦
+        Real.exp (∑ j, K₁ * (σ j : ℝ) * (σ (finRotate _ j) : ℝ))) * walshMatrix (Fin (q + q)) =
+      walshMatrix (Fin (q + q)) *
+        ((List.finRange (q + q)).map fun j ↦ Real.cosh K₁ • (1 : Matrix _ _ ℝ) +
+          Real.sinh K₁ • (σ_[j]).permMatrix ℝ).prod := by
+  have h := diagonal_exp_sum_mul_walshMatrix (ι := Fin (q + q)) (fun _ ↦ K₁) (fun j ↦ bnd j)
+    (List.finRange (q + q))
+  simp only [← Fin.sum_univ_def, walsh, prod_pair (ne_finRotate _), ← mul_assoc] at h
+  exact h
+
 /-- **The partition function of the Ising cylinder** with `m + 1` periodic rows of `q + q` spins:
 a product over the pairs of antiperiodic momenta. It holds for every size and all real
 couplings. -/
@@ -703,16 +715,7 @@ theorem sum_exp_cylinder_eq_prod (K₁ K₂ : ℝ) (m : ℕ) :
   rcases eq_or_ne q 0 with hq | hq
   · subst hq
     simp
-  have hweight : diagonal (fun σ : Fin (q + q) → ℤˣ ↦
-        Real.exp (∑ j, K₁ * (σ j : ℝ) * (σ (finRotate _ j) : ℝ))) * walshMatrix (Fin (q + q)) =
-      walshMatrix (Fin (q + q)) *
-        ((List.finRange (q + q)).map fun j ↦ Real.cosh K₁ • (1 : Matrix _ _ ℝ) +
-          Real.sinh K₁ • (σ_[j]).permMatrix ℝ).prod := by
-    have h := diagonal_exp_sum_mul_walshMatrix (ι := Fin (q + q)) (fun _ ↦ K₁) (fun j ↦ bnd j)
-      (List.finRange (q + q))
-    simp only [← Fin.sum_univ_def, walsh, prod_pair (ne_finRotate _), ← mul_assoc] at h
-    exact h
-  rw [sum_prod_exp_uniform_layered_eq K₂ _ _ hweight m, Fintype.card_fin]
+  rw [sum_prod_exp_uniform_layered_eq K₂ _ _ (rowWeight_mul_walshMatrix hq K₁) m, Fintype.card_fin]
   exact congrArg _ (transfer_apply_empty hq K₁ K₂ m)
 
 end Ising

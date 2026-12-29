@@ -99,7 +99,8 @@ Ordered by value for the effort, after dependencies. The numbers are fixed names
       vacuum component (`Ising.exists_transfer_eigenvector`, 2026-12-29). No Bogoliubov rotation is needed.
     - [x] The largest eigenvalue is the product over the momenta (`Ising.exists_pos_mulVec_rowTransfer`, 29 Dec),
       from Perron–Frobenius and the free energy of the long cylinder.
-    - [ ] The spin-basis transfer matrix is similar to the Walsh-basis operator, so the fermion state is its top eigenvector.
+    - [x] The fermion state is the top eigenvector of the spin-basis transfer matrix, and each correlation of one row
+      is a matrix element of its Walsh coefficients (`Ising.exists_walsh_top_eigenvector`, 29 Dec).
     - [ ] `σ_0 σ_N` in the row as a product of `2 N` linear combinations of modes.
     - [ ] The two-point functions as Riemann sums, and their limit as the width grows: a Toeplitz matrix
       with the symbol of McCoy and Wu, which factorizes as `exp (f(e^{iθ}) + g(e^{-iθ}))` below the critical

@@ -67,6 +67,32 @@ theorem walshMatrix_transpose_mul_self :
   simp only [Matrix.transpose_apply, walshMatrix_apply, h]
   simp [mul_comm]
 
+omit [DecidableEq ι] in
+/-- A Walsh expansion determines its coefficients. -/
+theorem walshMatrix_mulVec_injective : Function.Injective (walshMatrix ι).mulVec := by
+  classical
+  intro f g h
+  have h' := congrArg ((walshMatrix ι)ᵀ *ᵥ ·) h
+  simp only [mulVec_mulVec _ (walshMatrix ι)ᵀ, walshMatrix_transpose_mul_self, smul_mulVec,
+    one_mulVec] at h'
+  exact smul_right_injective _ (pow_ne_zero _ two_ne_zero) h'
+
+/-- **A spin product between two Walsh expansions** shifts the coefficients of one of them by the
+symmetric difference. -/
+theorem sum_walsh_mul_walshMatrix_mulVec (B : Finset ι) (f g : Finset ι → ℝ) :
+    ∑ σ, walsh B σ * (walshMatrix ι *ᵥ f) σ * (walshMatrix ι *ᵥ g) σ =
+      (2 : ℝ) ^ Fintype.card ι * ∑ S, f (symmDiff B S) * g S := by
+  have h (σ : ι → ℤˣ) : walsh B σ * (walshMatrix ι *ᵥ f) σ =
+      (walshMatrix ι *ᵥ fun S ↦ f (symmDiff B S)) σ := by
+    simp only [mulVec, dotProduct, walshMatrix_apply, mul_sum]
+    refine Fintype.sum_equiv ((symmDiff_right_involutive B).toPerm _) _ _ fun S ↦ ?_
+    simp [Function.Involutive.toPerm, ← walsh_mul_walsh, mul_assoc]
+  simp_rw [h]
+  change (walshMatrix ι *ᵥ fun S ↦ f (symmDiff B S)) ⬝ᵥ (walshMatrix ι *ᵥ g) = _
+  rw [dotProduct_mulVec, ← mulVec_transpose, mulVec_mulVec, walshMatrix_transpose_mul_self,
+    smul_mulVec, one_mulVec, smul_dotProduct, smul_eq_mul]
+  rfl
+
 omit [Fintype ι] [DecidableEq ι] in
 private lemma exp_mul_walsh (K : ℝ) (A : Finset ι) (σ : ι → ℤˣ) :
     Real.exp (K * walsh A σ) = Real.cosh K + Real.sinh K * walsh A σ := by
