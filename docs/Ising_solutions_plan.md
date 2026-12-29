@@ -85,8 +85,147 @@ Source: `PaperII/Results/Pressure/FieldSeriesAndRemainder.lean`, `pressure_in_ma
 really uses (as was done for Stage 1, where the file closure of 298,000 lines shrank to the planar
 folder plus one limit theorem). Stage 0 already covers existence of the pressure in a field.
 
+## β_c = random-cluster critical point (q = 2, d ≥ 2)
+
+- [x] Edwards-Sokal for any finite family of bonds and any number of colours
+  (`RandomCluster/EdwardsSokal.lean`).
+- [x] Ghost vertex: magnetization = connection probability (`RandomCluster/Ising.lean`).
+- [x] `β_c = -log (1 - p_c) / 2` with `θ(p)` the limit of the box connection probabilities
+  (`LatticeFieldTheory/IsingRandomCluster.lean`).
+- [x] FKG and monotonicity in the bond weights for `q ≥ 1` (`RandomCluster/FKG.lean`).
+- [x] Infinite volume: the wired measure as the plus state percolated, and `θ(p)` = probability that
+  the origin lies in an infinite cluster (`LatticeFieldTheory/IsingRandomClusterInfinite.lean`;
+  Grimmett, Proposition 5.11, for `q = 2`). The Atlas states `p_c` this way.
+- [ ] Comparison of volumes and the limit are for `ℤ^d` and `q = 2` in the limit. The comparison
+  `wiredMean_inter_wiredBonds_le` already holds for every `q ≥ 1`; the existence of the wired limit
+  for general `q ≥ 1` follows from it and is not stated (no caller).
+- [ ] Potts: `β_c` for `q` colours needs the wired random-cluster limit without spins (no caller).
+
+## Random cluster: duplicates and generalisations
+
+Searches (Octo on LML and Mathlib, LeanExplore on Tau Ceti and Mathlib):
+
+- [ ] Tau Ceti `Finset.bernoulliPi` / `bernoulliPi_real_setOf` gives the finite marginals of the coins.
+  It would replace `coins_real_filter_eq` and `integral_coins_filter` if the coupling
+  `RandomCluster.sum_weight_mul` were stated as "toss all coins, keep the open bonds with equal ends".
+- [ ] `wiredBonds_eq_union` repeats the private bond splitting of `IsingPlusBoundary.lean`. Derive
+  `integral_gibbsDistribution_isingPotential_bot` from the wired bonds, or share the lemmas.
+- [ ] `card_clusters_add_le` also follows from the rank of Tau Ceti's graphic matroid
+  (`eRk_add_numComponents`) and Mathlib's `card_connectedComponent_eq_finrank_ker_toLin'_lapMatrix`
+  gives the dimension count; our statement is for bond families with loops and parallel bonds. Kept.
+- [ ] The wired volumes use only the neighbours in `latticeGraph d`; any locally finite graph would
+  do. Kept on `ℤ^d`: Tau Ceti's Gibbs measures are stated there.
+- [x] The cluster weight of the wired volumes is a parameter `q` (monotonicity in the volume for
+  `q ≥ 1`); only the Ising identities need `q = 2`.
+
 ## To do: duplicates and generalisations
 
+Paper I (arXiv 2612.02396). Theorem 3.1: the formal statement with `u ∂_u` and with `∂_u` is proved on
+`ℤ × ℤ^d` for every `d ≥ 2` (`IsingTransverseSeries.lean`). Octo (LML, Mathlib) and LeanExplore (Tau Ceti,
+Mathlib) show no earlier criterion for differential transcendence. Still open:
+
+- [x] Theorem 3.1 with the ordinary derivative `∂_u`
+  (`PowerSeries.aeval_iterate_derivative_self_ne_zero_of_natDegree_growth`).
+- [ ] Algebraic independence form of the transverse theorem, through `PowerSeries.Transpose`.
+- [x] The support bounds of Theorem 3.1: no terms below `u ^ d`, degree in `q` at most `(b / d) ^ (d / (d - 1))`.
+- [x] The extremal coefficients of Theorem 3.1 for `d = 2`, through `ZMod.card_filter_card_eq_sq_div_four`
+  (`ForMathlib/Data/ZMod/Perimeter.lean`). With this the formal part of Theorem 3.1 is complete.
+- [ ] Extremal coefficients for `d ≥ 3` (expected `choose d r` for `⌊·⌋`-cuboids): needs the equality case of
+  Loomis–Whitney on the torus. Not in the source, no caller.
+- [ ] Corollary 3.2 (Theorem 3.1 is done). Route of Theorem 3.1 (contour gas):
+  - [x] zero-free polydisc for hard-core polymer gases (`SimpleGraph.sum_prod_isIndepSet_ne_zero`, Dobrushin);
+  - [x] the gas of connected even sets for any system of parity checks, with a zero-free polydisc uniform in the
+    volume (`ParityCheckGas.lean`, `Finset.norm_sum_prod_even_bounds`; radius `1 / (16 (Δ + 1)²)`, not optimised).
+    Kept: finitely many points (the statements concern one finite volume);
+  - [x] the plus-boundary partition function of a box as that gas, and Dobrushin's condition for small
+    `exp (-2 β J)`, bond dependent (`SimpleGraph.sum_prod_edgeBoundary_eq_sum_even` and
+    `norm_sum_prod_edgeBoundary_bounds` for any connected graph with cycle checks;
+    `TauCeti.norm_sum_prod_boundary_bounds` for boxes, `d ≥ 2`). This is zero field (`u = 1`) only;
+  - [x] analytic logarithm of each box, vanishing at zero, with `|Re ℓ| ≤ 8 t |E|`, for any classes of bonds
+    (`TauCeti.exists_analytic_log_sum_prod_boundary`). `q`, `u` are the two couplings, not a field (an earlier
+    entry here was wrong), and are covered in the variables `exp (-2 K)`;
+  - [x] the variables `q = exp (-4 Kx)`, `u`, on a polydisc containing that of radius `exp (-24)`
+    (`TauCeti.exists_analytic_log_sum_prod_boundary_sq`). Item 1 of the source's analytic statement is done,
+    except that it is not yet stated that the logarithm has the formal series as its Taylor expansion;
+  - [x] convergence per site, locally uniform on the whole polydisc
+    (`TauCeti.exists_tendstoLocallyUniformlyOn_log_sum_prod_boundary`, `d ≥ 2`, any translation invariant classes of
+    bonds): Vitali in several variables, Borel-Carathéodory along complex lines, gluing of boxes at real weights;
+  - [x] physical pressure with plus boundary
+    (`TauCeti.exists_analyticOnNhd_tendsto_log_sum_exp_boundary_div`), for any translation invariant classes of bonds;
+  - [x] identification with the formal series (`TauCeti.exists_hasSum_formal_log_sum_prod_boundary`, with
+    `ForMathlib/Analysis/Complex/PolydiscTaylor.lean` on Tau Ceti's `mvTaylorCoeff`). The source's series is the
+    coefficientwise limit over the plus boundary cubes, so no periodic lattice is needed;
+  - [x] item 4 of the source's analytic statement (no algebraic differential equation in `u`), 29 December:
+    `Ising.exists_tendsto_coeff_log_box_transverse` (`IsingTransversePressure.lean`), for `ℤ^(r+1)` with `r ≥ 2`. It
+    is about the same coefficient sequence as `TauCeti.exists_hasSum_formal_log_sum_prod_boundary`, so the analytic
+    function of items 1 to 3 has these Taylor coefficients. Theorem 3.1 is complete. Kept: two classes of bonds, the
+    first direction and the rest (the source's anisotropy).
+    Generalised on the way: `MvPowerSeries.coeff_log_subst_sum_sub_one` (logarithm of any sum over subsets from its
+    grading by size), `Polynomial.tendsto_coeff_of_tendsto_eval_of_infinite`,
+    `TauCeti.sum_edgeFinset_cube_eq_sum_bonds` (no invariance of the summand), `Ising.injOn_box_periodic` (one proof
+    in place of three). Left: `Ising.tendsto_coeff_logDeriv_box_div` is for nearest-neighbour bonds in the unit
+    directions; a finite-range version needs `cut_image` for general generators.
+
+After `IsingTransversePressure.lean` (Octo on LML and Mathlib, LeanExplore on Tau Ceti and Mathlib): no copy of the
+new general lemmas. To do:
+- [ ] `sum_boundary_config` (private): configurations with a fixed boundary value are subsets of the interior. State it
+  for any finite type `α` and set of pinned sites, from `Fintype.sum_pi_bool` (`BoolPi.lean`), with no box or lattice.
+- [ ] `prod_edgeFinset_box` and `card_bonds_box` (private) are for plus boundary boxes with two classes of bonds. The
+  product identity holds for any finite set of reversed spins inside a region whose bonds all lie in the region, in
+  any graph with a translation structure. No second caller.
+- [ ] `exists_tendsto_coeff_log_box_transverse` uses two classes (first direction against the rest). Any translation
+  invariant classes give convergence of the box coefficients; only differential transcendence needs the anisotropy.
+  Split the convergence from the transcendence when a second anisotropy needs it.
+- [ ] `tendsto_coeff_logDeriv_box_div` is for unit-vector bonds. Finite range needs `cut_image` for general generators.
+
+Contour gas and analytic part: duplicates and generalisations (searches of 29 December: Octo on LML and
+Mathlib, LeanExplore on Tau Ceti and Mathlib, grep):
+
+- [x] The covering bound in `ParityCheckGas.lean` now uses Tau Ceti's `Finset.sum_biUnion_le`.
+- [ ] The notation `∂ f` for the disagreeing edges is repeated in `Peierls.lean`, `EdgeBoundaryConnected.lean` and
+  `BoxContours.lean`. One definition with its `mem` lemma would replace the three; Tau Ceti's
+  `SimpleGraph.edgeBoundary` is the ordered-pair version for a set of vertices.
+- [x] Convergence of `log Z_n / n^d` at nonnegative weights (`BoxPressure.lean`) needs no low temperature, no bound
+  on the weights and no `d ≥ 2`: translation invariant weights take `d` values on the bonds.
+- [ ] `exists_tendsto_div_pow_of_pow_mul_le` and `exists_tendsto_inv_prod_smul_of_norm_update_add_sub_le` are both
+  Fekete lemmas for boxes. A statement for supermultiplicative functions of boxes with unequal sides would cover the
+  first; no caller needs it.
+Searches after the formal series theorem (Octo on LML and Mathlib, LeanExplore on Tau Ceti and Mathlib): no copy of
+the new lemmas found. To do:
+- [ ] `TauCeti.LatticeFieldTheory.exists_tendsto_log_partitionFunction_box_div` (`PressureLimit.lean`, free boundary,
+  any translation invariant couplings) and `exists_tendsto_log_sum_prod_boundary_div` (plus boundary) are two
+  pressure limits. Show they agree and derive one from the other by the surface bound.
+- [ ] `Complex.norm_le_of_re_le_on_ball` extends Tau Ceti's one variable Borel-Carathéodory bounds; offer it there.
+- [ ] The boxes of `BoxPressure.lean` could be any finite index of translation invariant bonds (finite range
+  interactions) in place of nearest neighbours; the gluing argument only uses finite range. No caller.
+- [ ] `exists_hasSum_formal_log_sum_prod_boundary` takes `Fin m` classes because Tau Ceti's Taylor expansion is
+  stated for `Fin n`; reindex when a caller needs another index type.
+- [ ] `exists_tendsto_of_forall_tendsto_pos_real`: the positive reals can be any sets with an accumulation point in
+  each coordinate disc, and the radii can differ. Kept: the low temperature limit needs only this form.
+- [ ] `tendstoLocallyUniformlyOn_ball_of_norm_le`: state it for any open set. No caller.
+- [ ] `pow_sum_prod_edgeBoundary_le`: allow a different graph and boundary for each piece. No caller.
+- [ ] `sum_prod_edgeBoundary_eq_sum_even` and the contour bounds: other spin alphabets (Potts). No caller.
+- [ ] `sum_add_apply_add_eq_zero` holds in any ring of characteristic two. Private, one caller.
+- [ ] The zero-free theorems on cubes: any finite region of `ℤ^d` with connected boundary. No caller.
+
+- [ ] Dobrushin's criterion: soft-core interactions `W ∈ [0, 1]` (the full Theorem 5.1), and countably many
+  polymers with `log Z`. No caller yet.
+- [ ] Theorems 2.1 and 4.4–4.6 are not formalized. Theorem 4.1 is cited.
+- [x] The step from the periodic partition series to the cluster coefficient is now one lemma,
+  `Ising.map_coeff_logDeriv_periodic` (any number of directions, coefficient ring and homomorphism to `ℝ`), used by
+  `IsingDropletDegree.lean` and `IsingTransverseSeries.lean`.
+- [ ] The two polynomial cluster coefficients stay separate: the isotropic one has integer coefficients (from
+  `exists_intPolynomial_cluster`), the anisotropic one only rational coefficients (from division by the volume).
+  Integer coefficients in the anisotropic case would let the isotropic theorem follow by setting `Kx = Kp`.
+- [ ] The transverse theorem with several longitudinal directions, and with the fugacity kept: the slice bound
+  should hold on any product of an index set with a graph which has an isoperimetric inequality.
+
+- [x] `two_mul_sum_prod_add_eq_of_dual` (Kramers–Wannier) now follows from the MacWilliams identity with coordinate
+  weights (`Submodule.sum_prod_sum_addChar_mul`), a corollary of Tau Ceti's Poisson summation. Tau Ceti's weight
+  enumerator identity is the case of equal monomial weights and stays where it is.
+- `AlgebraicIndependent.iterate_of_iterate_succ` keeps `[CharZero B]`: in characteristic `p` it fails already for
+  `r = 1` (`A = 𝔽_p(x^p)`, `B = 𝔽_p(x, y)`, `D x = y`, `D y = 0`: `x` is algebraic over `A`, `D x` is not).
+  `[IsDomain B]` is kept because the proof divides by the derivative of a minimal relation.
 - Power method (`Matrix.PosSemidef.tendsto_log_dotProduct_pow_mulVec_div`): now for every vector not
   orthogonal to a top eigenvector. Kept for real matrices: a self-adjoint positive operator on a
   Hilbert space would give the same statement (no second caller, and the Loewner bound would need a
@@ -149,9 +288,14 @@ folder plus one limit theorem). Stage 0 already covers existence of the pressure
 - [ ] `Matrix.mulVec_fermionPairState_of_commute` uses only that the pair factors commute and that
   `H` commutes with the other ones; it could be stated for `Finset.noncommProd` in any ring acting
   on a module. No second caller yet.
-- [ ] Periodic form of the transfer-matrix identity (`trace (M ^ (m+1))`), for tori and rings; no
-  caller yet. Restate the one-dimensional Ising computations of
-  `TauCeti/Analysis/Matrix/Z2Transfer` through the identity.
+- [x] Periodic form of the transfer-matrix identity: it is Tau Ceti `Matrix.trace_list_ofFn_prod`
+  (site-dependent matrices). `IsingChain.lean` solves the periodic chain with it.
+- [ ] Restate the one-dimensional Ising computations of `TauCeti/Analysis/Matrix/Z2Transfer` with
+  `Matrix.trace_list_ofFn_prod`.
+- [x] Chain: the correlation between any sites `i`, `j` (29 December,
+  `Ising.sum_spin_mul_spin_exp_chain_div_sub`).
+- [ ] Chain: the spins are `Fin 2` with values `![1, -1]`, as transfer matrices need matrix indices,
+  whereas the graph Ising model uses `ℤˣ`. No caller needs either change yet.
 - [ ] Compare `exists_tendsto_inv_prod_smul_of_norm_update_add_sub_le` with the one-dimensional
   lemmas of `ForMathlib/Analysis/Subadditive.lean`; those assume one-sided inequalities and are not
   special cases. A one-sided multidimensional version (superadditive, bounded above) has no caller.
@@ -203,7 +347,7 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
 | C67 (§8.2) | error of second differences of the pressure | Done, every dimension and anisotropic couplings: `Ising.abs_secondDifference_truncated_pressure_sub_le` |
 | C106 (eq. 8.13) | three-term formula from finite rows | Done, under (8.10) as a hypothesis, with `α < 1` proved: `Ising.exists_tendsto_threeTerm_truncated_pressure` |
 | C110 (eq. 8.12) | critical exponent from differences | Done, under (8.10) as a hypothesis: `Ising.exists_tendsto_logb_secondDifference_truncated_pressure` |
-| C69 (Thm 6.6) | differential transcendence, block supports | Theorem 6.6 for the formal and actual pressure in the fugacity is done for every `d ≥ 2`: `Ising.exists_algebraicIndependent_iterate_derivative_lowTemperature`, `Ising.hasSum_fugacity_series_pressure`. The density `t f′(t)` is done: `Ising.exists_algebraicIndependent_iterate_derivative_density`. Open: `F(ξ,y)`, `B(ξ,y)` and the tree difference; block supports have not been checked against the source |
+| C69 (Thm 6.6) | differential transcendence, block supports | Theorem 6.6 for the formal and actual pressure in the fugacity is done for every `d ≥ 2`: `Ising.exists_algebraicIndependent_iterate_derivative_lowTemperature`, `Ising.hasSum_fugacity_series_pressure`. The density `t f′(t)` is done: `Ising.exists_algebraicIndependent_iterate_derivative_density`. `B(ξ,y) = ξ ∂_ξ F` is done: `Ising.exists_algebraicIndependent_iterate_derivative_galoisVariable`. `F(ξ,y)` itself is done with the same theorem, by `AlgebraicIndependent.iterate_of_iterate_succ`. The difference with the tree of degree six is done: `Ising.algebraicIndependent_iterate_derivative_virialSeries_sub_tree`. The finite support of the rooted block sums is `SimpleGraph.finite_inter_support_finprod_edgeSet`, for any connected graph. The statements with `y` indeterminate are the theorems for a general field at `L = ℂ((y))`. Checked against `magnetic_transcendence_and_block_support` of the source repository (29 December) |
 
 - [x] The Tauberian and monotone density theorems (`Analysis/Asymptotics/PowerSeriesTauberian.lean`).
 - [ ] Tauberian: a version for measures and Laplace transforms, and slowly varying factors; kept to
@@ -324,6 +468,11 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
     coupling and field (the flux and the differential inequality are stated for them), and vertex-transitivity
     (quasi-transitive graphs need a flux at each orbit; no caller). `DecidableEq` on the sites is used for the
     finite sets.
+  - [x] **Mean-field lower bound at `β_c` of `ℤ^d`** (29 December): `m⁺(β) ≥ √(L/(1+L))`, `L = log(β/β_c)`
+    (`IsPlusState.sqrt_le_integral_spin_of_criticalBeta_lt`). The private pressure bound `p h - p 0 ≥ c h / 2` became
+    `p h - p 0 ≥ c h`.
+  - [ ] Duminil-Copin and Tassion's constant is `√(1 - (β_c/β)²)`; ours is smaller (about half the square near `β_c`).
+    It needs the factor `2/β` in the differential inequality of `IsingSharpness.lean`.
   - [x] **Sharpness on `ℤ^d`** for Tau Ceti's `isingCriticalBeta` (`IsingSharpnessLattice.lean`): below the
     critical point some flux is below `1` and the correlations decay exponentially, in every finite volume.
     No plus state and no susceptibility: the pressure's differentiability does the identification. Kept:
@@ -392,8 +541,58 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
   - [x] Specialized to every `y` transcendental over `ℚ`
     (`Ising.exists_algebraicIndependent_iterate_derivative_lowTemperature`), the source's statement on
     the pressure at all but countably many temperatures.
-  - [ ] The source's consequences for the density and for `F(ξ,y)`, `B(ξ,y)`, and its Theorem 6.6 part
-    on the difference with the regular tree of degree six.
+  - [x] The source's consequences for the density and for `F(ξ,y)`, `B(ξ,y)`.
+  - [x] Its Theorem 6.6 part
+    on the difference with the regular tree of degree six. The difference is `I_y = Φ_{ℤ³} − Φ_{T₆}`, where
+    `Φ` is the series of two-connected Mayer sums (arXiv:2612.31314, (6.21)–(6.22)). Design (2026-12-29):
+    - [x] Husimi–Mayer (2026-12-29): `SimpleGraph.egf_connected_sum_eq_X_mul_exp`
+      (`Combinatorics/SimpleGraph/BlockMultiplicative.lean`), for any weight with
+      `SimpleGraph.IsBlockMultiplicative`. No block theory was missing in Tau Ceti.
+      - [ ] Generalize: vertex types are in `Type 0`; the weight could be universe polymorphic (no caller).
+      - [ ] Generalize: `Petal`-type data gives the dissymmetry theorem for unrooted sums (no caller).
+      - [ ] `TauCeti.ComponentClosedGraphClass` counts graphs by components; a weighted version of it
+        would contain `sum_connected_option`.
+      - [ ] `reachable_comap_some`, `exists_reachable_deleteEdges_sym2` and
+        `IsBlock.not_reachable_deleteEdges_sym2` are general graph lemmas, candidates for Tau Ceti.
+    - [x] Instantiate (2026-12-29): `SimpleGraph.clusterWeight` and
+      `SimpleGraph.isBlockMultiplicative_clusterWeight` (`Combinatorics/SimpleGraph/CayleyCluster.lean`),
+      for a left-invariant weight of pairs on any group, finitely supported at `1`. This covers `ℤ^d`,
+      the regular trees (free groups or free products of `ℤ/2`) and tori, so no torus limit is needed.
+      - [ ] Generalize: a locally finite vertex-transitive graph instead of a Cayley graph; summable
+        weights on infinite support, in a normed ring (long-range interactions). No caller.
+    - [x] Mayer expansion (2026-12-29): `SimpleGraph.egf_mayer_eq_exp`, with vertex activities, and
+      `SimpleGraph.sum_prod_edgeSet_eq_prod_one_add` (`Combinatorics/SimpleGraph/MayerExpansion.lean`).
+    - [x] Identify `R` for `Γ = ℤ^ι` with the fugacity series (2026-12-29):
+      `Ising.clusterCoefficient_eq_coeff_clusterWeight` (`IsingClusterSeries.lean`), for anisotropic
+      couplings. No torus was needed: the coefficient is a Möbius sum over finite sets of `ℤ^ι`, and
+      each term counts the placements with a given image.
+      - [ ] Generalize: an arbitrary finite-range translation invariant pair interaction has the same
+        Möbius form; only `cut_weight_eq` is specific to nearest neighbours (no caller).
+    - [x] The virial series of `ℤ^ι`, `card ι ≥ 2`, is differentially transcendental (2026-12-29):
+      `Ising.algebraicIndependent_iterate_derivative_virialSeries` (`IsingVirialSeries.lean`), from
+      `PowerSeries.algebraicIndependent_iterate_derivative_of_eq_X_mul_exp`
+      (`InversionTranscendence.lean`). Kept: isotropic couplings (the density theorem it uses is
+      isotropic).
+      - [ ] Generalize: anisotropic couplings with algebraically independent `q_i`, once the density
+        theorem covers them.
+      - [ ] Generalize: the transfer through `F = X exp (Φ F)` to any `F = G (X, Φ (F))` with `G`
+        differentially algebraic (Ritt's closure under composition and inversion). No caller.
+      - [ ] Unify: the pair weights `φ[a]` (`IsingClusterSeries.lean`) and `ψ[q]`
+        (`IsingVirialSeries.lean`) are both local notations for a nearest neighbour weight on `ℤ^ι`.
+    - [x] Tree: the density series of the tree of degree `2 card α` is algebraic, and Theorem 6.6
+      for `ℤ^ι`, `card ι ≥ 2`, against any such tree (2026-12-29):
+      `Ising.isAlgebraic_treeDensity`,
+      `Ising.algebraicIndependent_iterate_derivative_virialSeries_sub_tree`
+      (`IsingTreeSeries.lean`, `GasRecursion.lean`). Kept: even degree, because the tree is the
+      Cayley graph of a free group.
+      - [ ] Generalize: trees of odd degree, by the free product of copies of `ℤ/2`.
+      - [ ] Unify: the weights `ψ[q]` on `ℤ^ι` and `χ[q]` on the free group are the nearest
+        neighbour weight of a Cayley graph. State invariance, finite support and the locality of the
+        ball (`exists_ball_density`) once, for any group with a finite generating set.
+      - [ ] Generalize: the `X`-adic contraction argument of `exists_fixed_step` to a fixed point
+        theorem for power series, if Mathlib has none.
+    - Do not take `Φ := log (φ (τ r) / a)` (the source's (6.26)) as the definition: the content of the
+      theorem is that `Φ` is the two-connected series.
 
 To do:
 - [x] Locality: `Ising.sum_pow_zeros_cayley` (the moment is independent of the side above `2k`).
@@ -412,7 +611,12 @@ derivative tends to `+∞`, for any `C²` coefficients. No proof for unequal cou
 the sources consulted.
 
 To do:
-- [ ] Analyticity of the free energy away from the critical point.
+- [x] Analyticity of the free energy away from the critical surface (29 December):
+  `Ising.analyticAt_of_tendsto_pressure`, for `|sinh (2 β K₀) sinh (2 β K₁)| ≠ 1` and couplings of
+  either sign, from `MeasureTheory.analyticAt_integral_log`
+  (`ForMathlib/Analysis/Complex/AnalyticIntegralLog.lean`).
+  - [ ] Generalize: a vector parameter (joint analyticity in `(K₀, K₁)`) needs the same lemma over a
+    finite-dimensional space; Tau Ceti's holomorphy theorem already allows it. No caller.
 - [ ] The rate `p'' ~ c log (1 / |β - β₀|)`; only the divergence is proved.
 - [ ] Dimension one and three: `∫ (t + |x|²)⁻¹` behaves like `t^(-1/2)` and stays bounded, so
   the order of the singularity changes; no caller.
@@ -429,6 +633,10 @@ Friedli and Velenik, (3.40) and Exercise 3.21. LML has `β_c(d) ≤ ½ log (512 
 `card_contour_le` (`BoxContours.lean`) counts sets of edges that are connected through plaquettes, at most `k 256^(k-1)` for
 `d = 2`. In the plane a contour is a closed loop, with at most three choices per step. The argument below is on paper;
 nothing of it is in Lean yet.
+
+Note (29 December): LML has the exact value `β_c(2) = ½ log (1 + √2) ≈ 0.4407`
+(`TauCeti.isingCriticalBeta_two_eq`), which implies the bounds of steps 1 to 3. The steps are only needed to offer
+Peierls' argument, with its own proof, to Tau Ceti.
 
 - [ ] **Step 1 (S): the count, and `β_c(2) ≤ ½ log (9/2) ≈ 0.752`.**
   1. Let `R` be the region inside a contour around `x`. Move `x` to the origin and extend `R` to `ℤ²`. Let `G` be the
@@ -494,7 +702,7 @@ The Lean proof needs no decay: Simon–Lieb bounds the susceptibility directly, 
 - The same proof works for positive couplings `K₀ ≠ K₁`, on the line `β ↦ βK`, once sharpness is stated for them.
 - **It is sharper than every Peierls bound.** Steps 2 and 3 of the section above are then not needed in LML. Step 1 is still the short
   route for Tau Ceti, which has neither Onsager's formula nor sharpness.
-- [ ] **The other half (longer): `β_c(2) ≥ ½ log (1 + √2)`.** It needs Kramers–Wannier duality and a reason why both phases cannot
+- [x] **The other half (done 2026-12-29): `β_c(2) ≥ ½ log (1 + √2)`.** It needs Kramers–Wannier duality and a reason why both phases cannot
   percolate at one temperature, or a direct computation with Onsager's method.
   Planned route (2026-12-28), which needs no percolation:
   - [x] Exponential decay of free correlations gives `β ≤ β_c`, in every dimension:
@@ -505,16 +713,16 @@ The Lean proof needs no decay: Simon–Lieb bounds the susceptibility directly, 
     Spins are `ZMod 2` there; the graph models use `ℤˣ`.
   - [x] The cylinder with free ends and its dual satisfy the hypotheses (`Ising.sum_exp_seam_cylinder_mul_sum_exp_eq`): `Z_seam(K*) / Z(K*)` is the correlation at the dual
     couplings of the two spins obtained by joining each end to one site.
-  - [ ] Griffiths comparison (the one-bond bound `MeasureTheory.tanh_le_integral_tilted_character` is done).
-    The flux criterion needs only boxes `S = [-n, n]²` around the origin. For `x` on the top row of `S` and `x'`
-    its reflection in the middle row, `⟨σ_0 σ_x⟩² ≤ ⟨σ_x σ_x'⟩_S` by symmetry and Griffiths. Both `x` and `x'`
-    are next to a pole of the dual cylinder with `2n + 1` rows of squares, so
-    `⟨σ_0 σ_x⟩² ≤ ⟨σ_N σ_S⟩ / tanh² K'`. Embed `S` into that cylinder with width larger than `2n + 1`.
-  - [ ] Decay: `Z_seam / Z ≤ C e^{-γ m}` with `C` at most polynomial in `m` for width of order `m`, for
-    `β > ½ log (1 + √2)` on the primal side. A spectral gap alone is not enough, since the overlap of the
-    free end with the ground state can be exponentially small in the width. It needs a product formula over
-    periodic momenta, like `sum_exp_cylinder_eq_prod` (which covers only the case without seam), and a bound of
-    the ratio of the two products.
+  - [x] Griffiths comparison: `Ising.integral_box_le_correlation_dualCylinder` puts a box correlation on the dual
+    cylinder, and `Ising.tanh_mul_tanh_mul_sq_correlation_dualCylinder_le` bounds the latter, from the middle row to
+    a pole-adjacent square, by the correlation of the poles. Still to do when the decay is known: apply the two to the
+    boundary of the box (all four sides, by the symmetry of the box) and the flux criterion.
+  - [x] Decay, by another route (2026-12-29): the Lebowitz–Pfister surface-tension inequality
+    (`Ising.sum_exp_seam_div_le_exp`) on the box with wired boundary, whose dual is the free box of
+    plaquettes. It gives `TauCeti.isingCriticalBeta_two_eq : β_c(2) = ½ log (1 + √2)` (`IsingDualBox.lean`).
+    No seam product formula, four-side box comparison or flux criterion is needed, so those are dropped; the
+    cylinder lemmas above keep no caller.
+  - [ ] The exact correlation length (`Z_seam / Z` through a product over momenta) is still open; no caller.
 
 Checked numerically on 27 December for a free `3 × 4` box and five values of `β`: Lebowitz' inequality holds for all pairs of edges.
 
@@ -600,3 +808,264 @@ Checked numerically on 27 December for a free `3 × 4` box and five values of `�
 - [ ] Replace `convexOn_of_tendsto_inv_mul_cgf` and `convexOn_of_tendsto_log_lintegral_exp` proofs by
   `TauCeti.convexOn_of_tendsto` where it fits (done for the two pressure lemmas of the Ising files).
 - [ ] `lake lint` on many modules in one call is killed (exit 137) on a 16 GB machine; lint one module per call.
+
+## The critical point in the plane: duplicates and generalisations (2026-12-29)
+
+- [ ] `odd_column_seam` / `odd_row_seam`, `columnWalk` / `rowWalk` and the two decay lemmas in
+  `IsingDualBox.lean` are mirror images. A transpose symmetry of the box would give one from the other.
+- [ ] `primalSite`/`dualSite` are the same embedding up to a shift; a box of `ℤ²` with arbitrary corner
+  would serve both. A dual box in higher dimensions is a plaquette model, not an Ising model.
+- Reused: Tau Ceti `AddChar.map_sum_eq_prod` and `TauCeti.prod_symmDiff` for the seam product.
+- [x] Ginibre's mixed inequality is proved for any compact group and `±1` characters
+  (`MeasureTheory.abs_integral_tilted_character_cross_le`); the one-factor duplication lemma now
+  follows from the two-factor one.
+- [x] The surface-tension bound is proved on any finite graph with any disjoint closed walks
+  (`Ising.sum_exp_seam_div_le_exp`); only the choice of walks uses the box.
+- [ ] Surface tension: constant couplings `β` on the bonds. Couplings `t J_e` need the same proof with
+  `min J_e` in the bound; no caller.
+- [ ] Surface tension: state the converse bound as an infinite-volume surface tension
+  `τ ≥ 2 ∫ M²` once a surface tension is defined.
+- [ ] `hasDerivAt_log_sum_exp` (private, `IsingSurfaceTension`) is the derivative of a finite log
+  partition function; compare with `Gibbs/LogPartition.lean` and the pressure derivative lemmas.
+- [ ] `IsingDualBox.lean`: isotropic coupling. Anisotropic `K₀, K₁` need two dual couplings and sharpness
+  on the line `β ↦ βK`.
+- [ ] Planar duality is used for boxes only; `Ising.sum_exp_disorder_mul_sum_exp_eq` covers any pair of
+  dual incidences, so other planar lattices (triangular and hexagonal) need only their boxes. No caller.
+- [ ] `zmodTwoEquivUnits` and the spin change of variables `ZMod 2 ≃ ℤˣ` (private in `IsingDualBox`):
+  `KramersWannier.lean` states spins in `ZMod 2`, the graph models in `ℤˣ`; restate the former in `ℤˣ`
+  if a second caller appears.
+- [ ] The box bonds and walks for rows and columns are two mirrored proofs; a transposition of the box
+  would give one from the other.
+
+## The largest eigenvalue of the row transfer matrix (2026-12-29)
+
+`Ising.exists_pos_mulVec_rowTransfer`: done, and shorter than planned. No diagonalization is needed: Perron–Frobenius (Tau Ceti)
+and the limit of `(1/m) log Z` (`Ising.tendsto_log_sum_exp_cylinder_div`) identify the eigenvalue
+(`Matrix.exists_pos_mulVec_eq_smul_tendsto_log`, for any matrix with positive entries). `Ising.exists_walsh_top_eigenvector` then identifies the Perron eigenvector with the fermion pair state of
+`Ising.exists_transfer_eigenvector` and writes every correlation `⟨σ_B⟩` of one row as `⟨x, P_B x⟩ / ⟨x, x⟩`, with the symmetric form `x = D(K₁/2) H v`.
+The first version used `H⁻¹ P_B H` and a weighted string; the symmetric split removes both and gives `⟨x, A_j A_k x⟩ = -δ_jk`
+for free in Wick's theorem. `Matrix.fermionPairState_annihilator` gives the annihilators of the pair state.
+
+## To-dos from the duplicate searches of 2026-12-29
+
+Searched with Octo (`repo:anhhuyalex/LML` and Mathlib), LeanExplore and `grep`. No duplicate of the new
+declarations was found.
+
+- [ ] `exists_transfer_eigenvector` belongs to the largest eigenvalue: use Tau Ceti's Perron–Frobenius,
+  `Matrix.spectralRadius_eq_of_mulVec_eq_smul` (`LinearAlgebra/Matrix/PerronFrobenius/Positive.lean`).
+  Do not reprove it.
+- [ ] `exists_transfer_eigenvector` needs `K₁, K₂ > 0`. At `K₂ = 0` the vector used vanishes; another
+  eigenvector of the block has a nonzero vacuum component. No caller.
+- [ ] Generalize: the rows of the cylinder are cycles. For layers that are discrete tori (3D) the pair
+  states do not diagonalize the transfer operator, so this route is kept two-dimensional.
+- [ ] Compare `GasRecursion` with the belief propagation recursion on trees,
+  `SimpleGraph.IsTree.lintegral_pairWeight` (`GraphicalModel/PairwiseTree.lean`): a lattice gas is a
+  pairwise model, so the tree recursion for finite balls may follow from it.
+- [ ] Generalize: `SimpleGraph.clusterWeight` needs a group only for translation invariance; a vertex
+  transitive locally finite graph would do.
+- [ ] Publish `subst_injective_of_ne_zero` (`InversionTranscendence.lean`) if a second caller appears.
+- [x] Generalized `LinearIndependent.sum_elim_smul_swap` to any invertible `2 × 2` change of basis per
+  index, over a domain (`LinearIndependent.sum_elim_smul_add_smul`).
+- [x] `PerronGrowth.lean` now uses Tau Ceti's `Matrix.IsPrimitive.tendsto_inv_pow_smul_pow` in place of
+  two private comparison lemmas. Tau Ceti's `PerronFrobenius/Growth.lean` gives only the upper and lower
+  exponential growth of the entry sums, so the limit for any positive vector is not a duplicate.
+- [ ] Generalize the growth lemma from positive to primitive matrices once Tau Ceti has a positive
+  eigenvector for them; the convergence theorem used already holds for primitive matrices.
+- [ ] Generalize: `Matrix.dotProduct_symmetric_pow_mulVec` with
+  `Matrix.exists_pos_mulVec_eq_smul_tendsto_log` holds for any finite set of layer states, also for the
+  layers of a 3D model. State it as one theorem when a 3D caller exists.
+- [ ] `linearIndependent_planeWave` (`IsingCylinder.lean`, private) is close to Mathlib's
+  `AddChar.linearIndependent`; try to derive it.
+- [ ] `momentum_vector_sq_add_sq_ne_zero` (private) is an instance of: an invertible real matrix keeps
+  the sum of the squares of a nonzero real vector nonzero over `ℂ`.
+- [ ] `Matrix.sum_symmDiff_mul_div_eq_det` takes a real state with complex annihilators; any field
+  embedding in place of `ℝ → ℂ` would do.
+
+## Duplicate and generalization pass, momentum determinant (2026-12-29)
+
+Searched with Octo (`repo:anhhuyalex/LML`, Mathlib), LeanExplore (Tau Ceti, Mathlib) and `grep`.
+
+- [x] The inverse plane-wave basis partly repeated `AntiperiodicMomenta.lean`, which already has the
+  completeness relation. The inverse, the linear independence and the sum over pairs of momenta are
+  now there, over any field; two private proofs in the Ising files are gone.
+- [ ] `Matrix.of_dotProduct_majorana_eq_of_annihilate`: the matrix is `-cayley (i G)` for Tau Ceti's
+  `Matrix.cayley` (`Analysis/Matrix/Cayley.lean`). Its unitarity gives that the two-point matrix is
+  orthogonal. Not rewritten: Tau Ceti's transform is over `ℂ` and this statement is real.
+- [ ] Mathlib's `skewAdjoint.isUnit_one_add_of_mem` needs `IsSymmetricStarRing`, which has no instance
+  for real matrices. Offer that instance upstream and drop the private `det_one_add_ne_zero`.
+- [ ] `planeWave_mul_diagonal_mul_apply` (an antiperiodic circulant with conjugate eigenvalues) is
+  general; move it to `AntiperiodicMomenta.lean` when a second caller appears.
+- [ ] `IsingCylinder.lean` has 1050 lines. Split the transfer-operator eigenvector from the
+  partition function.
+- [ ] `IsingCylinder.lean` and `IsingRowTransfer.lean` repeat the entries `a`, `b`, `c` of the momentum
+  matrix in `let` chains. Share one notation or a structure for the pair coefficients.
+- [ ] Higher dimensions: the determinant rests on the Jordan-Wigner transform of a one-dimensional
+  row. For layers that are tori there is no quadratic form in fermions; kept two-dimensional.
+
+
+## The 2D magnetization by transfer matrix (29 December)
+
+- [x] McCoy and Wu's symbol from the row state, the limit of infinite width at every temperature, and
+  Yang's value below `T_c` by the strong Szegő theorem (`IsingRowTransfer.lean`, `IsingWidthLimit.lean`).
+- [x] (Equal couplings.) Identify `(1 - (sinh 2K₁ sinh 2K₂)⁻²) ^ (1/4)` with the square of the spontaneous magnetization
+  `⟨σ₀⟩₊²` of the infinite-volume plus state (step 6c of the Atlas plan). Two facts are needed: the
+  cylinder correlations converge to the free infinite-volume correlations as the width grows, and these
+  tend to `⟨σ₀⟩₊²` as the distance grows.
+- [x] The lower half, `(1 - sinh⁻⁴ 2β) ^ (1/4) ≤ ⟨σ₀⟩₊²` for `β > ½ log (1 + √2)`, by Griffiths' inequalities for two
+  disjoint regions (`IsingYang.lean`, `TauCeti.rpow_le_sq_integral_spin_isPlusState`, 29 December).
+- [x] The upper half, and so `⟨σ₀⟩₊² = (1 - sinh⁻⁴ 2β) ^ (1/4)` (`TauCeti.sq_integral_spin_isPlusState_eq`, 29 December).
+  It did not need random-cluster duality. Lebowitz (1977): Ginibre's inequality for the plus and the free box controls the
+  difference of any pair correlation by the differences on the bonds of a walk; these vanish where the pressure is
+  differentiable in `β` (`IsingFreePlus.lean`, every dimension), and Onsager's formula gives differentiability
+  (`IsingSquareFreePlus.lean`).
+  - [ ] Generalise `tendsto_sub_integral_spin_mul_spin_of_differentiableAt` from pairs to all even sets of spins.
+  - [x] In every dimension it gives free = plus pair correlations at all but countably many `β > 0`, by convexity of
+    the pressure (29 December, `IsingBoxFreePlus.lean`). The square-lattice theorem is now a case of the box theorem,
+    and the pressure hypothesis is only asked for at `β > 0`. Left: that the exceptional set is at most `{β_c}`
+    (Aizenman, Duminil-Copin and Sidoravicius for `d = 3`), not formalized.
+  - [ ] The square-lattice statements have `K₁ = K₂`.
+- Refactors after the proof (29 December): the box identification in `IsingYang.lean` is now a case of
+  `SimpleGraph.integral_tilted_isingEnergy_indicator_eq_comap`; Griffiths' first inequality is
+  `SimpleGraph.integral_tilted_isingEnergy_nonneg`; the partition function under graph isomorphisms is
+  `SimpleGraph.integral_exp_isingEnergy_iso`; the exhaustion by cubes is Tau Ceti's `Pi.tendsto_Icc_neg_natCast_atTop`.
+- Left to generalise:
+  - [ ] `tendsto_sub_integral_spin_mul_spin_of_differentiableAt` takes one coupling `β` for all directions. With one
+    coupling per direction the walk inequality already applies (it allows any `J ≥ 0`); only the pressure argument needs
+    the parameter `t ↦ t • K`.
+  - [ ] It takes the volumes to be finite subsets of `ℤ^d`. The argument uses a graph with a free-of-boundary vertex
+    set, translations and bounded degree: state it for a Cayley graph of an amenable group when a second lattice is needed.
+  - [ ] `IsingRandomClusterInfinite.lean` has its own `monotone_box`; compare with Tau Ceti's box lemmas.
+  - [ ] The graph isomorphism `Δ ≃g Δ + u` of the lattice is written where it is used; name it if a third user appears.
+  - [ ] `IsingEnergy.lean` is near 850 lines: split the comparison inequalities from the relabelling lemmas when next extended.
+- To generalise (searches of 29 December with Octo and LeanExplore found no duplicate of the new lemmas):
+  - [ ] Unequal couplings `K₁ ≠ K₂`: the transfer-matrix side allows them already; the lower bound needs a plus state and a
+    critical line for anisotropic lattice couplings. Kept isotropic: `IsPlusState` takes one `β`.
+  - [ ] The identification of a box inside a finite graph with the lattice box (`integral_spin_plus_eq_lattice_box`) holds
+    for every `d`; make it public when a second caller appears.
+  - [ ] The cylinder graph is given by its set of bonds; it is the box product of a cycle and a path. Restate with
+    `SimpleGraph.boxProd` if a second user of the cylinder appears, or in higher dimension (torus × path).
+  - [ ] `IsingEnergy.lean` has `SimpleGraph.integral_spin_mul_spin_le_mul_plus` for two spins; the same proof should give
+    two correlation functions supported in the two regions.
+- Kept: `K₁, K₂ > 0`. The width limit uses the finite-width determinant, proved with `tanh K₂ ≠ 0`; the
+  cases `K₁ = 0` or `K₂ = 0` are one-dimensional.
+- [ ] `IsingRowTransfer.lean` has about 950 lines; split the traceless-part lemmas when next extended.
+
+## Vanishing magnetization at `β_c` in `d = 3` (started 29 December)
+
+Source: Aizenman, Duminil-Copin and Sidoravicius, *Random currents and continuity of Ising model's spontaneous
+magnetization*, Comm. Math. Phys. 334 (2015). The 3D repository proves it in 205 files and 36,000 lines; LML formalizes it
+in its own generality, in steps.
+
+- [x] Cauchy–Schwarz inequality of the Gaussian kernel, any two measure spaces (`GaussianDomination.lean`).
+- [x] Gaussian domination on any finite set of bonds with enough reflections (`SimpleGraph.BondReflection`), for any
+  finite single-site measure and any vector-valued spin.
+- [x] The reflections of the torus `(ℤ/2nℤ)^ι` (`TorusGaussianDomination.lean`).
+- [x] The infrared bound (`InfraredBound.lean`): Gaussian domination is the sub-Gaussianity of `∑_b ⟪∇_b φ, g b⟫`, for any
+  reflective bond set; then the bound for eigenfunctions of the Laplacian, for characters of a finite abelian group, and
+  on the torus: `E |φ̂(χ)|² ≤ |G| ‖v‖² / λ(χ)`.
+- [x] The magnetization of a set of sites on a Cayley graph with enough reflections (`IsingInfrared.lean`): its second
+  moment is at most `(|A|/|G|)²` times that of the total magnetization plus the nonzero Fourier modes.
+- [x] Uniformly in the side of the torus, for `d ≥ 3`: splitting the momenta at `δ`, the second moment of `∑_A σ` is at most
+  `(|A|/|G|)² E(∑σ)² + |A|/(4βδ²) + d 3^(d-1) δ^(d-2) |A|² / (2^(d+1) β)` (`LatticeSum.lean`, `IsingCriticalDecay.lean`).
+- [x] Free box correlations are at most torus correlations, and a set with flux below `1` bounds the susceptibility of
+  large tori (`IsingTorusComparison.lean`).
+- [x] **The critical free two-point function decays on average for every `d ≥ 3`**
+  (`IsingCriticalDecay.lean`, `integral_sq_sum_spin_criticalBeta_le`), with explicit constants.
+- [x] **The spontaneous magnetization vanishes and the Gibbs measure is unique at `β_c` for every `d ≥ 3`**
+  (`IsingContinuity.lean`, 29 December). Parts:
+  - [x] Trifurcation points of a finite graph are at most its boundary points (`Trifurcation.lean`).
+  - [x] No three infinite clusters for a translation-invariant, insertion-tolerant bond percolation on `ℤ^d`, without
+    ergodicity (`BurtonKeane.lean`).
+  - [x] At most one infinite cluster under ergodicity (`measure_two_infinite_clusters_eq_zero`).
+  - [x] The double current of a finite graph with fields (`Gibbs/IsingDoubleCurrent.lean`).
+  - [x] No percolation from vanishing average connections, for a sequence of percolations
+    (`Percolation/NoPercolation.lean`).
+  - [x] Application (`IsingContinuity.lean`): average the double currents of the boxes of radius `2k` over the
+    translations by the box of radius `k`.
+  - This route replaces the two steps planned before (infinite-volume sourceless currents with their existence and
+    ergodicity, and the limit of the switching identity). Averaging over translations gives invariance in the limit,
+    Burton–Keane needs no ergodicity to exclude three clusters, and two clusters are harmless for the second moment.
+    Not proved, because not needed: existence and ergodicity of the infinite-volume currents, and uniqueness of the
+    infinite cluster for them.
+- Kept: the bonds carry the Gaussian weight `exp (-‖φ x - φ y‖² / 2)`; the inverse temperature is absorbed into `φ`.
+  Long-range couplings (for which reflection positivity also holds) are not treated.
+- Duplicates and generalizations found (29 December):
+  - [ ] Tau Ceti's `adjMatrix_addCayley_mulVec_addChar_eq` is the eigenvector identity for a symmetric step set without
+    double edges; `InfraredBound.lean` needs a family of steps, with multiplicity (the torus of side 2 has double
+    bonds), and coefficients in a vector space. A common lemma for the Laplacian of a multiset of steps would serve both.
+  - [ ] Tau Ceti's `integral_exp_neg_mul_sq_norm_sub_prod` is the Fourier identity of the Gaussian kernel for two
+    measures; ours allows signed weights, two different spaces and a shift. Offer the general form upstream.
+  - [ ] The Cauchy–Schwarz inequality is stated for real weights and the Gaussian kernel; it holds for every
+    positive-definite translation-invariant kernel (Bochner), with `stdGaussian` replaced by the spectral measure.
+  - [ ] In `AddChar.sum_sum_sub_eq_sum_norm_sq_mul` the inner double sum is `|G|` times a Fourier coefficient of the
+    kernel (Tau Ceti `AddChar.star_dotProduct_circulant_mulVec`); a statement with that coefficient, next to Tau Ceti's
+    circulant file, is an upstream candidate. Kept here: the double sum, which is what the infrared bound controls.
+  - [ ] `integral_sq_sum_spin_le_of_bondReflection` is stated for indicator weights; real weights on the sites have the
+    same proof. No caller yet.
+  - [ ] `integral_tilted_isingEnergy_indicator_eq_comap` builds the induced-image isomorphism inline; it relies on the
+    definitional value of the map, which `exists_induce_image_iso` gives only propositionally. Kept.
+  - [ ] `continuous_integral_isingEnergy` (private) is a finite-volume case of continuity of tilted averages;
+    `continuous_integral_tilted_of_isFiniteMeasure` needs bounds uniform in the parameter. A locally uniform version
+    would cover both.
+  - [ ] `measure_three_infinite_clusters_eq_zero` uses `ℤ^d` only through the cube and shell counts; it holds on any
+    amenable transitive graph with a Følner sequence. No caller yet, so kept on `ℤ^d`.
+  - [ ] `NoPercolation.lean` and `IsingContinuity.lean` use `ℤ^d` through boxes: translation almost preserves a
+    box, a finite set sits in a box, and the box is connected. The natural generality is an amenable transitive graph
+    with a Følner sequence (Tau Ceti `HasFoelnerSets`, Mathlib `IsFoelner`). No caller yet, so kept on `ℤ^d`.
+  - [ ] `BurtonKeane.lean` has private `measurable_adj`, `measurable_reachable`, `measurable_infinite`; Mathlib's
+    `SimpleGraph.measurable_adj` and Tau Ceti's `measurableSet_setOf_reachable`,
+    `measurableSet_setOf_supp_infinite` cover them.
+  - [ ] `sq_sum_measureReal_le` and `limit_map_le` (private, `NoPercolation.lean`) are model-independent; make them
+    public when a second caller appears.
+  - [ ] The free two-point function is nonnegative (`integral_spin_mul_spin_nonneg`, private in
+    `IsingContinuity.lean`); make it a public lemma of `IsingEnergy.lean` for any field `h ≥ 0`.
+  - [ ] The infrared bound uses characters; a statement for any orthonormal eigenbasis of the bond Laplacian would
+    cover non-abelian Cayley graphs.
+
+## Checklist against `Atlas_3D_Ising_reuse_plan.md` (29 December)
+
+Every result of the two indexes and of "New work" in that plan. Tau Ceti roadmap items (to-dos 1–3, 5, 10) are out
+of scope.
+
+| Result of the source | In LML |
+| --- | --- |
+| Onsager, equal couplings; `K₁, K₂ ≥ 0` | `Ising.tendsto_log_partitionFunction_square_div` (all real couplings) |
+| Limit exists, not analytic at `β_c` | `Ising.not_contDiffAt_two_of_tendsto_pressure` |
+| Peierls bound on `ℤ²` | `IsingCriticalBeta.lean`, every `d ≥ 2`; sharp value `isingCriticalBeta_two_eq` |
+| Sharpness: exponential decay, mean-field lower bound | `IsingSharpnessLattice.lean`; the constant of the lower bound is smaller than the source's |
+| `β_c` = random-cluster critical point | `IsingRandomCluster.lean` |
+| Lee–Yang on finite graphs; Lee–Yang measure of the pressure | `LeeYang.lean`, `Ising.exists_leeYang_measure` |
+| GHS; Griffiths I and II | `IsingDifferentialInequality.lean`, `IsingEnergy.lean` |
+| DLR states; uniqueness when plus = minus | `existsUnique_isIsingGibbs_iff_integral_spin_eq_zero` (`IsingUniqueness.lean`) |
+| 1D chain by transfer matrix | `IsingChain.lean`, `TransferMatrix.lean` |
+| Yang's magnetization, `β ≥ 0` (Atlas fork) | `TauCeti.IsPlusState.sq_integral_spin_two` (equal couplings, plus state) |
+| Critical magnetization zero and continuous, `d ≥ 3` | `TauCeti.continuousAt_integral_spin_criticalBeta` (also `d = 2`) |
+| 3D pressure series in a field | `Ising.explicit_highField_series_nearestNeighbour` |
+| Bounds converging to `K_c` | `Ising.tendsto_sInf_explicit_partialSum` |
+| Differential transcendence (paper I; C69) | the table of Stage 2 above |
+| Interval arithmetic | skipped: LML has its own |
+| 4D triviality, conformal invariance | open mathematics or not in any source repository; not attempted |
+
+Items 6, 6a and 6b of that plan are closed (29 December): Yang's formula is proved independently of the fork
+(`TauCeti.IsPlusState.integral_spin_two`). The two "sharper Peierls bound" steps above are
+superseded by `β_c(2) = ½ log (1 + √2)`.
+
+Duplicates and generalizations (29 December, after the continuity results):
+
+- [x] Three proofs that a finite-volume Ising expectation is continuous in its parameters are now one lemma,
+  `SimpleGraph.continuous_integral_tilted_isingEnergy` (`Gibbs/IsingEnergy.lean`), for any continuous family of
+  fields and couplings.
+- [ ] Tau Ceti newer than the pin (`Probability/Gibbs/Ising/Magnetization.lean`, seen through LeanExplore at
+  `5913d8b6`) has `existsUnique_isIsingGibbs_iff_integral_spin_eq_zero` under the same name as LML's, and
+  right-continuity of the plus magnetization in the **field**. When the pin moves, delete LML's copy of the criterion.
+  Ours in `β` (`continuousWithinAt_integral_spin_Ici`) is the complementary statement.
+- [ ] Right-continuity in `β` is stated for `σ₀`. It holds for every increasing local event, by the same proof
+  (compare Tau Ceti's `IsPlusState.continuousWithinAt_integral_field`). No caller yet.
+- [ ] Right-continuity jointly in `(β, h)`: same proof. No caller yet.
+- [ ] Continuity at `β_c` and Yang's formula have equal couplings. Anisotropic ones need sharpness and the
+  infrared bound for them.
+- [ ] The double current and `NoPercolation` take any couplings `J ≥ 0`; the application takes nearest neighbours.
+  Finite-range and summable reflection-positive couplings need the infrared bound for them.
+- [ ] `IsingContinuity.lean` is near 900 lines: split the general theorem (decay implies no magnetization) from the
+  results at `β_c` when next extended.
+

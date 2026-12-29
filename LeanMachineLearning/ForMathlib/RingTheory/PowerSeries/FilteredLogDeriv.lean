@@ -27,6 +27,7 @@ with strict inequality for the products is attained by `G n`.
 * `PowerSeries.coeff_sub_natCast_mul_mem_of_mul_eq_X_mul_derivative`: the leading part.
 * `PowerSeries.pow_dvd_coeff_of_mul_eq_X_mul_derivative`,
   `PowerSeries.coeff_coeff_eq_of_mul_eq_X_mul_derivative`: orders of coefficients.
+* `PowerSeries.natDegree_coeff_coeff_le_of_mul_eq_X_mul_derivative`: degrees of coefficients.
 * `PowerSeries.map_eq_logDeriv_of_mul_eq_X_mul_derivative`: under a homomorphism into a field, `G`
   is the logarithmic derivative.
 -/
@@ -38,6 +39,13 @@ open Finset
 namespace PowerSeries
 
 variable {A σ : Type*} [CommRing A] [SetLike σ A] [AddSubgroupClass σ A] {F G : A⟦X⟧}
+
+/-- A power series with constant coefficient one has a logarithmic derivative `t F' / F` over any
+commutative ring. -/
+theorem exists_mul_eq_X_mul_derivative {R : Type*} [CommRing R] {F : R⟦X⟧}
+    (hF0 : constantCoeff F = 1) : ∃ G : R⟦X⟧, G * F = X * d⁄dX F :=
+  ⟨X * d⁄dX F * invOfUnit F 1, by
+    rw [mul_assoc, mul_comm (invOfUnit F 1), mul_invOfUnit F 1 hF0, mul_one]⟩
 
 /-- If `G F = X F'` with `F 0 = 1`, then `n F n = ∑_{k < n} G k F (n - k) + G n`. -/
 private lemma natCast_mul_coeff_eq_of_mul_eq (hF0 : constantCoeff F = 1)
@@ -134,5 +142,25 @@ theorem coeff_coeff_eq_of_mul_eq_X_mul_derivative {R : Type*} [CommRing R]
   have h0 := Polynomial.X_pow_dvd_iff.1 (Ideal.mem_span_singleton.1 h1) Φ (Nat.lt_succ_self _)
   rwa [Polynomial.coeff_sub, sub_eq_zero, ← map_natCast Polynomial.C,
     Polynomial.coeff_C_mul] at h0
+
+/-- If the coefficients of the `n`-th coefficient of `F` have degree at most `φ n`, with `φ`
+superadditive, then so do those of the logarithmic derivative. -/
+theorem natDegree_coeff_coeff_le_of_mul_eq_X_mul_derivative {R : Type*} [CommRing R]
+    {F G : (Polynomial (Polynomial R))⟦X⟧} (hF0 : constantCoeff F = 1) (h : G * F = X * d⁄dX F)
+    (φ : ℕ → ℕ) (hφ : ∀ a b, φ a + φ b ≤ φ (a + b))
+    (hF : ∀ n b, ((coeff n F).coeff b).natDegree ≤ φ n) (n b : ℕ) :
+    ((coeff n G).coeff b).natDegree ≤ φ n := by
+  let I (n : ℕ) : AddSubgroup (Polynomial (Polynomial R)) :=
+    { carrier := {f | ∀ b, (f.coeff b).natDegree ≤ φ n}
+      zero_mem' := fun b ↦ by simp
+      add_mem' := fun hf hg b ↦ by
+        rw [Polynomial.coeff_add]
+        exact (Polynomial.natDegree_add_le _ _).trans (max_le (hf b) (hg b))
+      neg_mem' := fun hf b ↦ by simpa using hf b }
+  have hmul (a a' : ℕ) : ∀ f ∈ I a, ∀ g ∈ I a', f * g ∈ I (a + a') := fun f hf g hg b ↦ by
+    rw [Polynomial.coeff_mul]
+    exact Polynomial.natDegree_sum_le_of_forall_le _ _ fun q _ ↦
+      Polynomial.natDegree_mul_le.trans ((add_le_add (hf _) (hg _)).trans (hφ a a'))
+  exact coeff_mem_of_mul_eq_X_mul_derivative hF0 h I hmul hF n b
 
 end PowerSeries

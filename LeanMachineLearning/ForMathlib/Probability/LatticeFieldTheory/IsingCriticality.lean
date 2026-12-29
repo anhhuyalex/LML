@@ -5,7 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingOnsager
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingOnsager
+public import LeanMachineLearning.ForMathlib.Analysis.Complex.AnalyticIntegralLog
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.LogSingularity
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.NearestNeighbour
@@ -27,6 +28,8 @@ at that point.
   to `+∞` at the critical point.
 * `Ising.exists_sinh_mul_sinh_eq_one`: the critical point exists.
 * `Ising.not_contDiffAt_two_of_tendsto_pressure`: the free energy is not `C²` there.
+* `Ising.analyticAt_of_tendsto_pressure`: the free energy is analytic wherever
+  `|sinh (2 β K₀) * sinh (2 β K₁)| ≠ 1`, for couplings of either sign.
 
 ## References
 
@@ -219,5 +222,72 @@ theorem not_contDiffAt_two_of_tendsto_pressure (hK : ∀ i, 0 < K i) (hβ : 0 < 
   not_contDiffAt_two_onsager_integral hK hβ hc <| h.congr_of_eventuallyEq <|
     Eventually.of_forall fun β ↦ tendsto_nhds_unique
       (tendsto_log_partitionFunction_square_div fun i ↦ β * K i) (hp β)
+
+/-- The argument of the logarithm in Onsager's formula is positive away from the critical
+surface `|sinh (2 β K₀) sinh (2 β K₁)| = 1`, for couplings of either sign. -/
+private lemma onsager_argument_pos {a b x y : ℝ} (h : |sinh a * sinh b| ≠ 1) (hx : |x| ≤ 1)
+    (hy : |y| ≤ 1) : 0 < cosh a * cosh b - sinh b * x - sinh a * y := by
+  have hbound {c z : ℝ} (hz : |z| ≤ 1) : sinh c * z ≤ |sinh c| :=
+    (le_abs_self _).trans <| by
+      rw [abs_mul]
+      exact mul_le_of_le_one_right (abs_nonneg _) hz
+  have hsq : (cosh a * cosh b) ^ 2 - (|sinh a| + |sinh b|) ^ 2 = (1 - |sinh a * sinh b|) ^ 2 := by
+    rw [mul_pow, cosh_sq, cosh_sq, abs_mul, ← sq_abs (sinh a), ← sq_abs (sinh b)]
+    ring
+  have hlt : |sinh a| + |sinh b| < cosh a * cosh b := by
+    refine lt_of_pow_lt_pow_left₀ 2 (mul_pos (cosh_pos a) (cosh_pos b)).le ?_
+    have := sq_pos_of_ne_zero (sub_ne_zero.2 h.symm)
+    linarith
+  linarith [hbound (c := b) hx, hbound (c := a) hy]
+
+/-- **Onsager's integral is analytic away from the critical surface**
+`|sinh (2 β K₀) sinh (2 β K₁)| = 1`, for couplings and inverse temperatures of either sign. -/
+theorem analyticAt_onsager_integral (hc : |sinh (2 * (β₀ * K 0)) * sinh (2 * (β₀ * K 1))| ≠ 1) :
+    AnalyticAt ℝ (fun β ↦ (∫ θ in (0 : ℝ)..2 * π, ∫ φ in (0 : ℝ)..2 * π,
+      log (cosh (2 * (β * K 0)) * cosh (2 * (β * K 1)) - sinh (2 * (β * K 1)) * cos θ -
+        sinh (2 * (β * K 0)) * cos φ)) / (8 * π ^ 2)) β₀ := by
+  set ν := volume.restrict (Ioc (0 : ℝ) (2 * π))
+  set f : ℝ → ℝ × ℝ → ℝ := fun β a ↦ cosh (2 * (β * K 0)) * cosh (2 * (β * K 1)) -
+    sinh (2 * (β * K 1)) * cos a.1 - sinh (2 * (β * K 0)) * cos a.2 with hf
+  set s : Set (ℝ × ℝ) := Icc 0 (2 * π) ×ˢ Icc 0 (2 * π)
+  have hs : IsCompact s := isCompact_Icc.prod isCompact_Icc
+  have hμ : ∀ᵐ a ∂ν.prod ν, a ∈ s := by
+    rw [show ν.prod ν = volume.restrict (Ioc 0 (2 * π) ×ˢ Ioc 0 (2 * π)) from
+      Measure.prod_restrict _ _]
+    filter_upwards [ae_restrict_mem (measurableSet_Ioc.prod measurableSet_Ioc)] with a ha
+    exact ⟨Ioc_subset_Icc_self ha.1, Ioc_subset_Icc_self ha.2⟩
+  have hpos {β : ℝ} (hβ : |sinh (2 * (β * K 0)) * sinh (2 * (β * K 1))| ≠ 1) (a : ℝ × ℝ) :
+      0 < f β a := onsager_argument_pos hβ (abs_cos_le_one _) (abs_cos_le_one _)
+  have han : AnalyticAt ℝ (fun β ↦ ∫ a, log (f β a) ∂ν.prod ν) β₀ :=
+    analyticAt_integral_log hs hμ (F := fun z a ↦
+      Complex.cosh (2 * (z * K 0)) * Complex.cosh (2 * (z * K 1)) -
+        Complex.sinh (2 * (z * K 1)) * Complex.cos a.1 -
+        Complex.sinh (2 * (z * K 0)) * Complex.cos a.2)
+      (by fun_prop) (fun a ↦ by fun_prop) (fun x a ↦ by simp [hf]) (fun a _ ↦ hpos hc a)
+  refine (han.div_const (c := 8 * π ^ 2)).congr ?_
+  have hev : ∀ᶠ β in 𝓝 β₀, |sinh (2 * (β * K 0)) * sinh (2 * (β * K 1))| ≠ 1 :=
+    (Continuous.continuousAt (by fun_prop)).eventually_ne hc
+  filter_upwards [hev] with β hβ
+  have hint : Integrable (fun a ↦ log (f β a)) (ν.prod ν) := by
+    rw [← Measure.restrict_eq_self_of_ae_mem hμ]
+    exact (ContinuousOn.log (by fun_prop) fun a _ ↦ (hpos hβ a).ne').integrableOn_compact hs
+  have h2π : (0 : ℝ) ≤ 2 * π := by positivity
+  rw [integral_prod _ hint]
+  simp only [intervalIntegral.integral_of_le h2π, hf, ν]
+
+/-- **The free energy of the square-lattice Ising model is analytic away from the critical
+surface**: the limit of the free energies of free boxes, as a function of the inverse
+temperature. -/
+theorem analyticAt_of_tendsto_pressure
+    (hc : |sinh (2 * (β₀ * K 0)) * sinh (2 * (β₀ * K 1))| ≠ 1) {p : ℝ → ℝ}
+    (hp : ∀ β, Tendsto (fun n : Fin 2 → ℕ ↦
+      log (TauCeti.LatticeFieldTheory.partitionFunction
+        (TauCeti.LatticeFieldTheory.nearestNeighbourCoupling (fun i ↦ β * K i) ∘ Sym2.map
+          ((↑) : Fintype.piFinset (fun i ↦ Finset.Ico (0 : ℤ) (n i)) → Fin 2 → ℤ))
+        (TauCeti.Probability.rademacherMeasure)).toReal / ∏ i, (n i : ℝ)) atTop
+      (𝓝 (p β))) :
+    AnalyticAt ℝ p β₀ :=
+  (analyticAt_onsager_integral hc).congr <| Eventually.of_forall fun β ↦
+    tendsto_nhds_unique (tendsto_log_partitionFunction_square_div fun i ↦ β * K i) (hp β)
 
 end Ising

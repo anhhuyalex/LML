@@ -121,6 +121,68 @@ function $Z_J(\rho)$ integrates $e^{-H_J}$ against the product of a single-site 
   Induction on $m$: summing over $s_0$ replaces $u$ by $M^{\mathsf T} u$.
 \end{proof}
 
+\section{The one-dimensional chain}
+
+Ising solved the open chain in 1925; the treatment of the periodic chain by the transfer matrix is
+due to Kramers and Wannier (1941). The chain with $N$ sites, spins $s_i \in \{1, -1\}$,
+$s_N = s_0$, has the weight $\exp \sum_{i < N} (K s_i s_{i+1} + H s_i)$, the partition function
+$Z_N$ and the transfer matrix
+$T(s, s') = \exp (K s s' + H (s + s') / 2)$. Its eigenvalues are
+\[
+  \lambda_\pm = e^K \cosh H \pm \sqrt{e^{2K} \sinh^2 H + e^{-2K}} .
+\]
+Atlas states the partition function, the free energy and its analyticity as
+\texttt{ising\_chain\_transfer\_matrix\_solution}; the proofs below are independent of it.
+
+\begin{theorem}[Solution of the periodic chain]
+  \label{thm:ising_chain}
+  \lean{Ising.abs_chainEigenvalue_lt, Ising.trace_transferMatrix_chain_pow, Ising.sum_exp_chain,
+    Ising.tendsto_log_sum_exp_chain_div, Ising.analyticOn_log_chainEigenvalue,
+    Ising.hasDerivAt_log_chainEigenvalue, Matrix.trace_pow_fin_two_of_add_of_mul}
+  \leanok
+  For all real $K, H$ one has $|\lambda_-| < \lambda_+$ and, for $N \ge 1$,
+  $Z_N = \lambda_+^N + \lambda_-^N$. Hence $N^{-1} \log Z_N \to \log \lambda_+$. The limit is
+  real-analytic in $(K, H)$ on all of $\bbR^2$, and
+  $\partial_H \log \lambda_+ = \sinh H / \sqrt{\sinh^2 H + e^{-4K}}$, which vanishes at $H = 0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \begin{align*}
+    Z_N &= \sum_{s} \prod_{i < N} T(s_i, s_{i+1})
+      && \text{the field term is shared between the two bonds at a site} \\
+    &= \operatorname{tr} T^N && \text{matrix multiplication on a cycle} \\
+    &= \lambda_+^N + \lambda_-^N
+      && \lambda_+ + \lambda_- = \operatorname{tr} T,\ \lambda_+ \lambda_- = \det T .
+  \end{align*}
+  The limit follows from $|\lambda_- / \lambda_+| < 1$. The square root and $\lambda_+$ are
+  positive, so the logarithm of $\lambda_+$ is analytic.
+\end{proof}
+
+\begin{theorem}[Correlations of the periodic chain at zero field]
+  \label{thm:ising_chain_correlation}
+  \lean{Ising.sum_spin_mul_spin_exp_chain_div,
+    Ising.sum_spin_mul_spin_exp_chain_div_sub}
+  \leanok
+  \uses{thm:ising_chain}
+  Let $H = 0$, $t = \tanh K$ and $0 \le r < N$. Then
+  $\langle s_0 s_r \rangle = (t^r + t^{N - r}) / (1 + t^N)$.
+  By translation invariance the same value is $\langle s_i s_j \rangle$ for $r = j - i$ modulo
+  $N$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Put $p_m = (2 \cosh K)^m$, $q_m = (2 \sinh K)^m$ and $S = \mathrm{diag} (1, -1)$. Induction on $m$
+  shows that $T^m$ has diagonal entries $(p_m + q_m) / 2$ and other entries $(p_m - q_m) / 2$. For
+  $0 < r < N$,
+  \begin{align*}
+    \sum_s s_0 s_r \prod_{i < N} T(s_i, s_{i+1}) &= \operatorname{tr} (S T^r S T^{N - r})
+      && \text{the spins are inserted at sites $0$ and $r$} \\
+    &= p_r q_{N - r} + q_r p_{N - r} && \text{entries of $T^m$.}
+  \end{align*}
+  Divide by $Z_N = p_N + q_N$. The case $r = 0$ is $s_0^2 = 1$. For the sites $i$, $j$, shift the
+  summation variable by $i$: the weight of the periodic chain is unchanged.
+\end{proof}
+
 \section{Fermions on occupation states}
 
 \begin{definition}[Jordan--Wigner creation operators]
@@ -415,6 +477,23 @@ $\sigma \in \{-1, 1\}^\iota$.
   entry of a pair state is $\prod_p c_{p0}$.
 \end{proof}
 
+\begin{theorem}[A product eigenvector of the row transfer operator]
+  \label{thm:ising_transfer_eigenvector}
+  \lean{Ising.exists_transfer_eigenvector}
+  \leanok
+  For a periodic row of $2q > 0$ spins and couplings $K_1, K_2 > 0$, the symmetrized transfer
+  operator, in the Walsh basis, has an eigenvector with nonzero vacuum component, whose eigenvalue
+  is the product over the momenta $\theta_p = (2p+1)\pi/2q$, $p < q$, of the largest eigenvalues
+  of $\mathrm{diag}(1, t)\, d_p\, \mathrm{diag}(1, t)$, where $t = \tanh K_2$ and $d_p$ is the
+  $2 \times 2$ matrix of the row weight at momentum $\theta_p$. It is a state of fermion pairs.
+  (T. D. Schultz, D. C. Mattis, E. H. Lieb, Rev. Mod. Phys. 36, 1964, 856--871. That this is the
+  eigenvector of the largest eigenvalue is Theorem~\ref{thm:ising_top_eigenvector}.)
+\end{theorem}
+\begin{proof}\leanok
+  Each factor of the transfer operator changes the coefficients of a pair state one momentum at a
+  time, and a pair state is linear in the coefficients of each momentum.
+\end{proof}
+
 \begin{lemma}[Growth of a diagonal entry of matrix powers]
   \label{lem:ising_pow_diag_growth}
   \lean{Matrix.PosSemidef.posSemidef_pow_smul_one_sub_pow,
@@ -459,6 +538,325 @@ $\sigma \in \{-1, 1\}^\iota$.
   $\big(d (\tau d)^m\big)_{00} = \big((D d D)^{m+1}\big)_{00}$. The matrix $D d D$ is positive
   semidefinite with determinant $t^2$ and trace $T$. Apply
   Lemma~\ref{lem:ising_pow_diag_growth} to each momentum.
+\end{proof}
+
+\begin{theorem}[The largest eigenvalue of the row transfer matrix]
+  \label{thm:ising_largest_eigenvalue}
+  \lean{Ising.exists_pos_mulVec_rowTransfer, Matrix.exists_pos_mulVec_eq_smul_tendsto_log,
+    Matrix.dotProduct_symmetric_pow_mulVec}
+  \leanok
+  \uses{thm:ising_cylinder_long}
+  [Onsager 1944] For periodic rows of $2q$ spins, the matrix with entries
+  $\sqrt{w(s)}\, e^{K_2 \sum_i s_i s'_i} \sqrt{w(s')}$, where
+  $w(s) = e^{K_1 \sum_j s_j s_{j+1}}$, has an eigenvector with positive entries whose eigenvalue is
+  $(2 \cosh K_2)^{2q} \prod_{p<q} \frac12\big(T_p + \sqrt{T_p^2 - 4 \tanh^2 K_2}\big)$, with
+  $T_p = (1 + \tanh^2 K_2) \cosh 2K_1 - (1 - \tanh^2 K_2) \sinh 2K_1 \cos\theta_p$.
+\end{theorem}
+\begin{proof}\leanok
+  A matrix with positive entries has a positive eigenvector (Perron--Frobenius, from Tau Ceti), and
+  comparing it with a positive vector $x$ gives $\frac1{m+1}\log(x^{\top} A^m x) \to \log r$. For
+  $x = \sqrt w$ the matrix element is the partition function of the cylinder, whose limit is
+  Theorem~\ref{thm:ising_cylinder_long}.
+\end{proof}
+
+\begin{theorem}[The top eigenvector is a state of fermion pairs]
+  \label{thm:ising_top_eigenvector}
+  \lean{Ising.exists_walsh_top_eigenvector, ProbabilityTheory.sum_walsh_mul_walshMatrix_mulVec,
+    ProbabilityTheory.walshMatrix_mulVec_injective, Ising.rowWeight_mul_walshMatrix}
+  \leanok
+  \uses{thm:ising_transfer_eigenvector, thm:ising_largest_eigenvalue}
+  Let $q > 0$, $K_1, K_2 > 0$, $t = \sqrt{\tanh K_2}$, $H = \mathrm{diag}(t^{|S|})$, and $W$ the
+  matrix of the Walsh characters $\chi_S(s) = \prod_{i \in S} s_i$. There is a real vector $v$ with
+  $v_\emptyset \neq 0$ such that $u = \sqrt w \cdot W H v$ is a positive eigenvector of the largest
+  eigenvalue of the matrix of Theorem~\ref{thm:ising_largest_eigenvalue}. Let $D$ be the square
+  root of the row weight in the Walsh basis and $x = D H v$. Then for every set $B$ of sites of the
+  row
+  \[ \frac{\sum_s \chi_B(s)\, u_s^2}{\sum_s u_s^2}
+     = \frac{\sum_S x_{B \triangle S}\, x_S}{\sum_S x_S^2}. \]
+  (T. D. Schultz, D. C. Mattis, E. H. Lieb, Rev. Mod. Phys. 36, 1964, 856--871, in spinor form.)
+\end{theorem}
+\begin{proof}\leanok
+  The row weight is $W D = \mathrm{diag}(w) W$ and the coupling between rows is
+  $E W = (2\cosh K_2)^{2q} W H^2$. So an eigenvector $v$ of $H D H$ gives the eigenvector $u$. The
+  eigenvalue equals that of Theorem~\ref{thm:ising_largest_eigenvalue}, and the Perron eigenspace of
+  a positive matrix is a line. The correlations follow from the orthogonality of the characters.
+\end{proof}
+
+\begin{theorem}[The two-point function as a string of fermions]
+  \label{thm:fermion_string}
+  \lean{Matrix.prod_fermionBond_mulVec_single, Matrix.dotProduct_prod_fermionBond_mulVec}
+  \leanok
+  Let $i_0 \lessdot i_1 \lessdot \cdots \lessdot i_N$ be consecutive modes and $B = \{i_0\}
+  \triangle \{i_N\}$. Then, with $c^\dagger_i$ and $c_i$ the Jordan--Wigner operators, for all
+  vectors $x, y$,
+  \[ \sum_S x_{B \triangle S}\, y_S =
+     x^{\top} \prod_{k<N} (c^\dagger_{i_k} - c_{i_k})
+       (c^\dagger_{i_{k+1}} + c_{i_{k+1}}) \, y. \]
+  So the correlation of two spins of a row in Theorem~\ref{thm:ising_top_eigenvector} is the
+  expectation of $2N$ linear combinations of fermion operators.
+  (T. D. Schultz, D. C. Mattis, E. H. Lieb, Rev. Mod. Phys. 36, 1964, 856--871.)
+\end{theorem}
+\begin{proof}\leanok
+  The bond $(c^\dagger_i - c_i)(c^\dagger_j + c_j)$ with $i \lessdot j$ flips the occupations of
+  $i$ and $j$, so along the chain only the two ends are flipped.
+\end{proof}
+
+\begin{theorem}[The annihilators of a state of fermion pairs]
+  \label{thm:fermion_annihilator}
+  \lean{Matrix.fermionPairState_annihilator}
+  \leanok
+  Let $\Psi = \prod_p \big(c_{p0} + c_{p1}\, c^\dagger(u_p) c^\dagger(v_p)\big) \Omega$, over any
+  commutative ring, and let the mode $w$ satisfy $w \cdot u_p = \delta_{pq}$ and $w \cdot v_p = 0$.
+  Then $\big(c_{q0}\, c(w) - c_{q1}\, c^\dagger(v_q)\big) \Psi = 0$.
+  (N. N. Bogoliubov 1958; J. G. Valatin 1958.)
+\end{theorem}
+\begin{proof}\leanok
+  $c(w)$ and $c^\dagger(v_q)$ commute with the factors $p \neq q$. On the factor $F_q$,
+  $c(w) F_q = F_q c(w) + c_{q1} c^\dagger(v_q)$ and $c^\dagger(v_q) F_q = c_{q0} c^\dagger(v_q)$, and
+  $c(w)$ kills the vacuum.
+\end{proof}
+
+\begin{theorem}[Wick's theorem on a quasi-free state]
+  \label{thm:fermion_wick_quasifree}
+  \lean{Matrix.fermion_wick_det}
+  \leanok
+  Over a field of characteristic not two, write $\Phi_m = c^\dagger(\alpha) + c(\beta)$ for $m = (\alpha, \beta)$.
+  Let $x^{\top} x \neq 0$, and let $\Phi_{l_i} x = 0$ for modes $l_i$, one for each site, which are
+  linearly independent together with their swaps $(\beta_i, \alpha_i)$. Let
+  $\Phi_{m_i}$ be antisymmetric and $\Phi_{n_i}$ symmetric, with the $m$'s anticommuting with each
+  other and with the $n$'s, and the $n$'s with each other. Then
+  \[ \frac{x^{\top} \prod_{j} \Phi_{m_j} \Phi_{n_j} \, x}{x^{\top} x} =
+     \det\Big( \frac{x^{\top} \Phi_{m_i} \Phi_{n_j} x}{x^{\top} x} \Big)_{ij}. \]
+  (G. C. Wick, Phys. Rev. 80, 1950; E. Lieb, T. Schultz, D. Mattis, Ann. Physics 16, 1961.)
+\end{theorem}
+\begin{proof}\leanok
+  The anticommutator of two annihilators of $x$ is a scalar that kills $x$, so it vanishes. The
+  annihilators and their transposes span all modes. Each $\Phi$ therefore splits
+  into an annihilating and a creating part, and the determinant form of Wick's theorem applies. The
+  two-point functions inside one family vanish by the symmetry of the operators.
+\end{proof}
+
+\begin{theorem}[The momentum annihilators of a pair state]
+  \label{thm:ising_pair_quasifree}
+  \lean{Ising.exists_annihilators_pairState, LinearIndependent.sum_elim_smul_add_smul,
+    Matrix.fermionPairState_annihilator_right}
+  \leanok
+  \uses{thm:fermion_annihilator}
+  Let $z$ be a primitive $4q$-th root of unity and $c_{p0}^2 + c_{p1}^2 \neq 0$ for all $p < q$.
+  Then the pair state of the antiperiodic momenta with these coefficients has $2q$ annihilators
+  which are, together with their swaps, linearly independent. So it satisfies the hypothesis of
+  Theorem~\ref{thm:fermion_wick_quasifree}.
+\end{theorem}
+\begin{proof}\leanok
+  For each pair of momenta there is one annihilator built on the plane wave at the momentum and one
+  on the plane wave at the reflected momentum. The plane waves are independent, and on each the
+  annihilator and its swap have determinant proportional to $c_{p0}^2 + c_{p1}^2$, as $z^{2q} = -1$.
+\end{proof}
+
+\begin{theorem}[The two-point function of a chain as a determinant]
+  \label{thm:fermion_chain_determinant}
+  \lean{Matrix.sum_symmDiff_mul_div_eq_det}
+  \leanok
+  \uses{thm:fermion_wick_quasifree, thm:fermion_string}
+  Let the real state $x$, with $x^{\top} x \neq 0$, have complex annihilators as in
+  Theorem~\ref{thm:fermion_wick_quasifree}, and let $i_0 \lessdot i_1 \lessdot \dots \lessdot i_N$ be
+  consecutive sites. Then
+  \[ \frac{\sum_S x_{\{i_0\} \triangle \{i_N\} \triangle S}\, x_S}{x^{\top} x}
+     = \det\Big( \frac{x^{\top} (c^{\dagger}_{i_j} - c_{i_j})(c^{\dagger}_{i_{k+1}} + c_{i_{k+1}})\, x}
+       {x^{\top} x} \Big)_{j,k < N}. \]
+\end{theorem}
+\begin{proof}\leanok
+  The flip of the two end sites is the product of the bonds
+  $(c^{\dagger}_{i_k} - c_{i_k})(c^{\dagger}_{i_{k+1}} + c_{i_{k+1}})$
+  (Theorem~\ref{thm:fermion_string}). Apply Theorem~\ref{thm:fermion_wick_quasifree}.
+\end{proof}
+
+\begin{theorem}[The Majorana two-point functions are a Cayley transform]
+  \label{thm:fermion_cayley}
+  \lean{Matrix.of_dotProduct_majorana_eq_of_annihilate}
+  \leanok
+  Let $x$ be a real vector of the Fock space and $G$ a real antisymmetric matrix with
+  $c_a x = \sum_b G_{ab}\, c^{\dagger}_b x$ for all $a$. Then
+  \[ \Big( x^{\top} (c^{\dagger}_a - c_a)(c^{\dagger}_b + c_b)\, x \Big)_{ab}
+     = (x^{\top} x)\, (G - 1)(G + 1)^{-1}. \]
+\end{theorem}
+\begin{proof}\leanok
+  Let $N_{ab} = (c^{\dagger}_a x)^{\top} (c^{\dagger}_b x)$. The relation
+  $c_a c^{\dagger}_b + c^{\dagger}_b c_a = \delta_{ab}$ gives $N - G N G = (x^{\top} x)\, 1$, and
+  $c^{\dagger}_a c^{\dagger}_b + c^{\dagger}_b c^{\dagger}_a = 0$ gives $N G = G N$. Hence
+  $N (1 - G)(1 + G) = (x^{\top} x)\, 1$, while the matrix of two-point functions is
+  $-(1 - G)\, N\, (1 - G)$.
+\end{proof}
+
+\begin{theorem}[The Majorana two-point functions in a basis of modes]
+  \label{thm:fermion_mode_cayley}
+  \lean{Matrix.map_of_dotProduct_majorana_eq_of_mode_annihilate}
+  \leanok
+  \uses{thm:fermion_cayley}
+  Let $P$ be a complex change of basis of the modes with inverse $Q$, let $x$ be a real vector of the
+  Fock space with $c(P_{\cdot k})\, x = g_k\, c^{\dagger}(P_{\cdot k})\, x$ and $g_k \neq 1$, and let
+  $G = -P\, \mathrm{diag}(g)\, Q$ be real and antisymmetric. Then
+  \[ \Big( x^{\top} (c^{\dagger}_a - c_a)(c^{\dagger}_b + c_b)\, x \Big)_{ab}
+     = (x^{\top} x)\; P\, \mathrm{diag}\Big( -\frac{1 + g_k}{1 - g_k} \Big)\, Q . \]
+\end{theorem}
+\begin{proof}\leanok
+  The columns of $Q$ express each site mode through the modes $k$, so
+  $c_a x = \sum_b G_{ab}\, c^{\dagger}_b x$. Apply Theorem~\ref{thm:fermion_cayley} and compute
+  $(G - 1)(G + 1)^{-1}$ in the basis of modes.
+\end{proof}
+
+\begin{theorem}[The two-point function of a row of the Ising model as a determinant]
+  \label{thm:ising_row_determinant}
+  \lean{Ising.exists_row_correlation_eq_det}
+  \leanok
+  \uses{thm:ising_top_eigenvector, thm:ising_pair_quasifree, thm:fermion_chain_determinant}
+  Let $q > 0$ and $K_1, K_2 > 0$. The transfer matrix of periodic rows of $2q$ spins has a positive
+  eigenvector $u$ with eigenvalue the one of Theorem~\ref{thm:ising_largest_eigenvalue}, and there is
+  a real vector $x$ of the Fock space such that for all consecutive sites
+  $i_0 \lessdot \dots \lessdot i_N$ of the row
+  \[ \frac{\sum_s s_{i_0} s_{i_N}\, u_s^2}{\sum_s u_s^2}
+     = \det\Big( \frac{x^{\top} (c^{\dagger}_{i_j} - c_{i_j})(c^{\dagger}_{i_{k+1}} + c_{i_{k+1}})\, x}
+       {x^{\top} x} \Big)_{j,k < N}. \]
+  (E. W. Montroll, R. B. Potts, J. C. Ward, J. Math. Phys. 4, 1963, 308--322, by Pfaffians.)
+\end{theorem}
+\begin{proof}\leanok
+  The correlation is a matrix element in $x = DHv$
+  (Theorem~\ref{thm:ising_top_eigenvector}). The complex eigenvector of the Walsh-basis operator
+  which is a state of fermion pairs is a multiple of $v$, since both give the Perron line. So $x$ has
+  the $2q$ annihilators of the pair state. Apply Theorem~\ref{thm:fermion_chain_determinant}.
+\end{proof}
+
+\begin{theorem}[The two-point function of a row as a determinant over the momenta]
+  \label{thm:ising_row_determinant_momentum}
+  \lean{Ising.exists_row_correlation_eq_det_momentum}
+  \leanok
+  \uses{thm:ising_row_determinant, thm:fermion_mode_cayley, thm:ising_top_eigenvector}
+  In the setting of Theorem~\ref{thm:ising_row_determinant}, let
+  \[ P(\theta) = (1 - \alpha_1 e^{i\theta})(1 - \alpha_2 e^{-i\theta}), \quad
+     \alpha_1 = \tanh K_1 \, e^{-2K_2}, \quad \alpha_2 = e^{-2K_2} / \tanh K_1 \]
+  (B.~M.~McCoy and T.~T.~Wu, 1973, Chapter VIII). Then the correlation of consecutive sites is the
+  determinant of the matrix whose entry $(j, k)$ is
+  \[ \frac1q \sum_{p < q} \operatorname{Re} \Big( \frac{P(\theta_p)}{|P(\theta_p)|}
+     e^{i \theta_p (j - k)} \Big), \qquad \theta_p = \frac{(2p+1)\pi}{2q}. \]
+  So it is a Toeplitz determinant already at finite width.
+\end{theorem}
+\begin{proof}\leanok
+  At the momentum $\pm\theta_p$ the annihilation of the plane wave is $\mp i \rho_p$ times its
+  creation, where $\rho_p = r_1 / r_0$ is the ratio of the two coefficients of the pair of momenta
+  in the symmetric row state. Apply Theorem~\ref{thm:fermion_mode_cayley} with the plane waves as
+  modes. The vector $(r_0, r_1)$ is the top eigenvector of $M \operatorname{diag}(1, t^2) M$, with
+  $t = \tanh K_2$ and $M = e^{K_1 (\sin\theta \, \sigma_x - \cos\theta \, \sigma_z)}$, and the
+  traceless part of this matrix factorizes into $P$. Hence
+  $-(1 - i\rho_p)/(1 + i\rho_p) = e^{i\theta_p} P(\theta_p)/|P(\theta_p)|$.
+\end{proof}
+
+\begin{theorem}[The row correlations at infinite width]
+  \label{thm:ising_row_width_limit}
+  \lean{Ising.tendsto_row_correlation}
+  \leanok
+  \uses{thm:ising_row_determinant_momentum, lem:ising_tagged_riemann_sums}
+  For all $K_1, K_2 > 0$, as the width grows, the correlation of two spins of a row at distance $N$
+  tends to the determinant of the $N \times N$ Toeplitz matrix with entries
+  \[ \frac1\pi \int_0^\pi \operatorname{Re} \Big( \frac{P(\theta)}{|P(\theta)|}
+     e^{i \theta (j - k)} \Big) d\theta. \]
+\end{theorem}
+\begin{proof}\leanok
+  The entries at finite width are midpoint Riemann sums. The symbol agrees on $(0, \pi]$ with a
+  continuous function, also at the critical point $\alpha_2 = 1$.
+\end{proof}
+
+\begin{theorem}[Yang's spontaneous magnetization]
+  \label{thm:ising_yang_row}
+  \lean{Ising.tendsto_det_mcCoyWu_symbol}
+  \leanok
+  \uses{thm:ising_row_width_limit, thm:strong_szego}
+  If $\sinh 2K_1 \sinh 2K_2 > 1$, then as $N \to \infty$ the determinants of
+  Theorem~\ref{thm:ising_row_width_limit} tend to
+  \[ \big(1 - (\sinh 2K_1 \sinh 2K_2)^{-2}\big)^{1/4} \]
+  (C.~N.~Yang 1952; C.~H.~Chang 1952 for two couplings). The route by Toeplitz determinants is that
+  of McCoy and Wu, Chapter X.
+\end{theorem}
+\begin{proof}\leanok
+  Here $\alpha_2 < 1$, and $P/|P| = \exp(f(e^{i\theta}) - f(e^{-i\theta}))$ with
+  $f(z) = \tfrac12 \big(\log(1 - \alpha_1 z) - \log(1 - \alpha_2 z)\big)$, holomorphic on a disc of
+  radius larger than one. The strong Szeg\H{o} limit theorem gives
+  $\exp\big(-\sum_k k f_k^2\big)$ with $f_k = (\alpha_2^k - \alpha_1^k)/(2k)$.
+\end{proof}
+
+\begin{theorem}[Yang's value bounds the spontaneous magnetization from below]
+  \label{thm:ising_yang_lower_bound}
+  \lean{TauCeti.rpow_le_sq_integral_spin_isPlusState,
+    SimpleGraph.integral_spin_mul_spin_le_mul_plus}
+  \leanok
+  \uses{thm:ising_yang_row, thm:ising_row_width_limit}
+  Let $\mu$ be the plus state of the Ising model on $\mathbb{Z}^2$ without field at
+  $\beta > \tfrac12 \log(1 + \sqrt 2)$. Then
+  \[ \big(1 - \sinh^{-4} 2\beta\big)^{1/4} \le \langle \sigma_0 \rangle_\mu^2 . \]
+  The value on the left is Yang's (1952). The inequality from two disjoint regions is
+  R.~B.~Griffiths' (1967).
+\end{theorem}
+\begin{proof}\leanok
+  Take two spins of the middle row of a finite cylinder at distance $N \ge 2r + 2$. The boxes of
+  side $2r + 1$ around them are disjoint and joined by no bond. In a ferromagnet Griffiths'
+  inequalities give $\langle \sigma_a \sigma_b \rangle \le
+  \langle \sigma_a \rangle^+_A \langle \sigma_b \rangle^+_B$ for two such regions $A \ni a$ and
+  $B \ni b$, so the correlation is at most the square of the plus magnetization of the box. Let the
+  height of the cylinder tend to infinity, then its width, then $N$, then $r$.
+\end{proof}
+
+\begin{theorem}[Free and plus correlations agree where the pressure is differentiable]
+  \label{thm:ising_free_eq_plus}
+  \lean{SimpleGraph.sub_integral_spin_mul_spin_mul_prod_le_sum,
+    TauCeti.tendsto_sub_integral_spin_mul_spin_of_differentiableAt,
+    TauCeti.tendsto_sub_integral_spin_mul_spin_square}
+  \leanok
+  \uses{thm:ising_onsager_isotropic}
+  Let $p$ be the free pressure of the Ising model on $\mathbb{Z}^d$ without field. If $p$ is
+  differentiable at $\beta > 0$, then for any two sites the plus and the free boundary conditions
+  give pair correlations with the same limit. On $\mathbb{Z}^2$ this holds whenever
+  $\sinh 2\beta > 1$. (J.~L.~Lebowitz 1977.)
+\end{theorem}
+\begin{proof}\leanok
+  Write $d(A) = \langle \sigma_A \rangle^+ - \langle \sigma_A \rangle^f \ge 0$. The derivative of
+  the pressure is the average bond correlation, for both boundary conditions, so $d$ vanishes on
+  bonds in the limit. Ginibre's inequality for the two models gives, for every walk $w$ from $x$
+  to $y$,
+  \[ d(\{x,y\}) \prod_{e \in w} \tanh \beta \le \sum_{e \in w} d(e). \]
+\end{proof}
+
+\begin{theorem}[Free and plus correlations agree at all but countably many temperatures]
+  \label{thm:ising_free_eq_plus_countable}
+  \lean{TauCeti.tendsto_sub_integral_spin_mul_spin_box_of_differentiableAt,
+    TauCeti.exists_countable_tendsto_sub_integral_spin_mul_spin_box}
+  \leanok
+  \uses{thm:ising_free_eq_plus}
+  In every dimension $d$ there is a countable set $S$ such that for every $\beta > 0$ outside $S$
+  the plus and the free boundary conditions in the box of radius $n$ give, without field, pair
+  correlations whose difference tends to $0$ as $n \to \infty$. (Lebowitz 1977; see also
+  Friedli and Velenik, Section 3.7.)
+\end{theorem}
+\begin{proof}\leanok
+  The free pressure along cubes exists and is a limit of convex functions of $\beta$, hence
+  convex, so it is differentiable outside a countable set. Translate the cubes to centred boxes
+  and apply Theorem~\ref{thm:ising_free_eq_plus}.
+\end{proof}
+
+\begin{theorem}[Yang's spontaneous magnetization of the square lattice]
+  \label{thm:ising_yang_magnetization}
+  \lean{TauCeti.sq_integral_spin_isPlusState_eq}
+  \leanok
+  \uses{thm:ising_yang_lower_bound, thm:ising_free_eq_plus}
+  Let $\mu$ be the plus state of the Ising model on $\mathbb{Z}^2$ without field at
+  $\beta > \tfrac12 \log(1 + \sqrt 2)$. Then
+  \[ \langle \sigma_0 \rangle_\mu^2 = \big(1 - \sinh^{-4} 2\beta\big)^{1/4} \]
+  (C.~N.~Yang 1952).
+\end{theorem}
+\begin{proof}\leanok
+  The lower bound on the right side is Theorem~\ref{thm:ising_yang_lower_bound}. For the upper
+  bound, the correlation of two spins of a wide cylinder is at least their free correlation in a box
+  inside the cylinder. This is close to their plus correlation by
+  Theorem~\ref{thm:ising_free_eq_plus}, which by Griffiths' inequality is at least
+  $\langle \sigma_0 \rangle_\mu^2$.
 \end{proof}
 
 \begin{lemma}[The angular integral]
@@ -1728,7 +2126,7 @@ $\sigma \in \{-1, 1\}^\iota$.
   The pressure is differentiable at $h = 0$ exactly when the Gibbs measure is unique, and it is even.
   By the gradient inequality, small flux gives $|p(h) - p(0)| \le C h^2$. Large flux gives, by
   translation invariance and monotonicity in the volume, a magnetization at least $c > 0$ at all but
-  a vanishing fraction of the sites of a large cube, so $p(h) - p(0) \ge c h / 2$. The flux is
+  a vanishing fraction of the sites of a large cube, so $p(h) - p(0) \ge c h$. The flux is
   nondecreasing in $\beta$.
 \end{proof}
 
@@ -1747,6 +2145,305 @@ $\sigma \in \{-1, 1\}^\iota$.
   \uses{thm:ising_flux_criterion, thm:ising_transitive_decay}
   Otherwise every flux is at least $1$, and then the Gibbs measure is not unique above $\beta$, so
   $\beta_c(d) \le \beta$.
+\end{proof}
+
+\begin{theorem}[Mean-field lower bound on the spontaneous magnetization]
+  \label{thm:ising_mean_field_lower}
+  \lean{TauCeti.sqrt_div_one_add_le_integral_spin,
+    TauCeti.IsPlusState.sqrt_le_integral_spin_of_criticalBeta_lt}
+  \leanok
+  Let $\beta > \beta_c(d)$ and $L = \log(\beta/\beta_c(d))$. The zero-field plus state has
+  magnetization at least $\sqrt{L/(1+L)}$. (Aizenman, Barsky and Fern\'andez; the argument by the
+  flux is that of H.~Duminil-Copin and V.~Tassion, whose constant $\sqrt{1-(\beta_c/\beta)^2}$ is
+  larger.)
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:ising_flux_criterion, thm:ising_transitive_large_flux}
+  For $\beta_c < \beta_1 < \beta$ every flux at $\beta_1$ is at least $1$, since otherwise the
+  Gibbs measure at $\beta_1$ is unique. Then $p(h) - p(0) \ge c h$ whenever $c^2(1+L_1) < L_1$,
+  where $L_1 = \log(\beta/\beta_1)$, and the right derivative of the pressure at $0$ is the
+  magnetization of the plus state. Let $c$ increase to $\sqrt{L_1/(1+L_1)}$ and $\beta_1$ decrease
+  to $\beta_c$.
+\end{proof}
+
+\begin{lemma}[Cauchy--Schwarz inequality for a Gaussian kernel]
+  \label{lem:gaussian_kernel_reflection}
+  \lean{MeasureTheory.sq_integral_integral_mul_exp_neg_norm_sq_le}
+  \leanok
+  For integrable weights $F$, $G$ on two measure spaces, measurable maps $f$, $g$ into a finite
+  dimensional inner product space and a vector $h$,
+  \[ \Bigl(\iint F(x) G(y) e^{-\|f(x) - g(y) - h\|^2/2}\Bigr)^2 \le
+    \iint F(x) F(x') e^{-\|f(x) - f(x')\|^2/2} \iint G(y) G(y') e^{-\|g(y) - g(y')\|^2/2}. \]
+\end{lemma}
+\begin{proof}\leanok
+  Write the kernel as the Gaussian average of a complex exponential and apply the Cauchy--Schwarz
+  inequality to the two Fourier transforms.
+\end{proof}
+
+\begin{theorem}[Gaussian domination]
+  \label{thm:gaussian_domination}
+  \lean{SimpleGraph.BondReflection,
+    SimpleGraph.integral_exp_neg_sum_norm_sq_le_of_bondReflection,
+    TauCeti.exists_bondReflection_torus,
+    TauCeti.integral_exp_neg_sum_norm_sq_torus_le}
+  \leanok
+  Consider spins with a finite single-site measure on a finite set of bonds, each of which is cut
+  by some reflection. Shifting the bonds does not increase the partition function
+  $\int e^{-\sum_b \|\phi(\sigma_x) - \phi(\sigma_y) - h_b\|^2/2}$. This applies to the torus
+  $(\mathbb{Z}/2n\mathbb{Z})^d$. (J.~Fr\"ohlich, B.~Simon and T.~Spencer 1976; Friedli and
+  Velenik, Chapter~10.)
+\end{theorem}
+\begin{proof}\leanok
+  \uses{lem:gaussian_kernel_reflection}
+  A reflection bounds the square of the partition function by the product of those of the two
+  doubled shifts. Among the shifts built from the values of $h$ take one with the largest
+  partition function and, among these, with the most vanishing bonds. A nonzero cut bond would
+  give a doubled shift with more vanishing bonds, so all shifts of this configuration vanish.
+\end{proof}
+
+\begin{theorem}[Infrared bound]
+  \label{thm:ising_infrared_bound}
+  \lean{SimpleGraph.hasSubgaussianMGF_sum_inner_of_bondReflection,
+    SimpleGraph.integral_sq_sum_inner_le_of_bondReflection,
+    SimpleGraph.integral_sq_add_sq_le_of_addChar,
+    TauCeti.integral_sq_add_sq_le_torus}
+  \leanok
+  Under the hypotheses of Theorem~\ref{thm:gaussian_domination}, the statistic
+  $\sum_b (\nabla_b \phi, g_b)$ is sub-Gaussian with variance proxy $\sum_b \|g_b\|^2$. Hence for a
+  Cayley graph of a finite abelian group $G$, a character $\chi$ with
+  $\lambda = \sum_i (2 - 2 \operatorname{Re} \chi(s_i)) > 0$ and a vector $v$,
+  \[ \mathbb{E} \Bigl| \sum_x \chi(x) (\phi(\sigma_x), v) \Bigr|^2 \le \frac{|G| \, \|v\|^2}{\lambda}. \]
+  (J.~Fr\"ohlich, B.~Simon and T.~Spencer 1976.)
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:gaussian_domination}
+  Gaussian domination for the shifts $t g$ is the bound on the exponential moment. Test with
+  $g = \nabla f$ for an eigenfunction $f$ of the Laplacian; the real and imaginary parts of a
+  character are eigenfunctions.
+\end{proof}
+
+\begin{theorem}[The magnetization of a set of sites on a torus]
+  \label{thm:ising_torus_magnetization}
+  \lean{AddChar.sum_sum_sub_eq_sum_norm_sq_mul,
+    TauCeti.integral_sq_sum_spin_le_of_bondReflection}
+  \leanok
+  Let the Cayley graph of a finite abelian group $G$ with steps $s_i$ have enough reflections, and let
+  $\lambda(\chi) = \sum_i (2 - 2 \operatorname{Re} \chi(s_i)) > 0$ for every character $\chi \ne 1$. For
+  the Ising model at $\beta > 0$ and every set $A$ of sites,
+  \[ \mathbb{E} \Bigl( \sum_{a \in A} \sigma_a \Bigr)^2 \le
+    \Bigl( \frac{|A|}{|G|} \Bigr)^2 \mathbb{E} \Bigl( \sum_{x \in G} \sigma_x \Bigr)^2
+    + \sum_{\chi \ne 1} \frac{|\sum_{a \in A} \chi(a)|^2}{|G| \, \beta \, \lambda(\chi)}. \]
+  (The method of J.~Fr\"ohlich, B.~Simon and T.~Spencer 1976.)
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:ising_infrared_bound}
+  A translation-invariant quadratic form is diagonal in the characters. The trivial character gives the
+  first term; the infrared bound controls every other one.
+\end{proof}
+
+\begin{theorem}[The magnetization of a set of sites, uniformly in the torus]
+  \label{thm:ising_torus_decay}
+  \lean{AddChar.sum_norm_sq_sum_apply,
+    TauCeti.integral_sq_sum_spin_le_split,
+    sum_piFinset_Icc_inv_sum_sq_le,
+    sum_inv_le_of_injOn_momenta,
+    TauCeti.integral_sq_sum_spin_torus_le}
+  \leanok
+  Let $d \ge 3$, $\beta > 0$, $\delta > 0$ and $G = (\mathbb{Z}/2n\mathbb{Z})^d$. For every $A \subset G$,
+  \[ \mathbb{E} \Bigl( \sum_{a \in A} \sigma_a \Bigr)^2 \le
+    \Bigl( \frac{|A|}{|G|} \Bigr)^2 \mathbb{E} \Bigl( \sum_{x \in G} \sigma_x \Bigr)^2
+    + \frac{|A|}{4 \beta \delta^2} + \frac{d \, 3^{d-1} \delta^{d-2} |A|^2}{2^{d+1} \beta}. \]
+  (After M.~Aizenman, H.~Duminil-Copin and V.~Sidoravicius 2015; the explicit constants are ours.)
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:ising_torus_magnetization}
+  Split the momenta at $\max_i |k_i| \le \delta \pi$. Above it $\lambda \ge 4 \delta^2$ and Parseval applies.
+  Below it $\lambda$ is at least $4 |m|^2 / n^2$ for the integer momentum $m$, and
+  $\sum_{|m|_\infty \le R} |m|^{-2} \le 2 d \, 3^{d-1} R^{d-2}$.
+\end{proof}
+
+\begin{theorem}[Free boxes and large tori]
+  \label{thm:ising_torus_comparison}
+  \lean{SimpleGraph.exists_induce_image_iso,
+    TauCeti.isingEnergy_torus,
+    TauCeti.integral_spin_mul_spin_box_le_torus,
+    TauCeti.integral_sq_sum_spin_torus_le_of_flux_lt_one}
+  \leanok
+  Let $\beta \ge 0$ and $G = (\mathbb{Z}/2n\mathbb{Z})^d$. If the coordinates of the sites of
+  $\Lambda \subset \mathbb{Z}^d$ differ by at most $2n - 2$, then the free correlations in $\Lambda$ are at
+  most those of $G$. If $S \ni 0$, with its neighbours of this size, has flux $q < 1$, then
+  $\mathbb{E}_G (\sum_x \sigma_x)^2 \le |G| \, |S| / (1 - q)$. (The flux is that of H.~Duminil-Copin and
+  V.~Tassion 2016.)
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:ising_flux_criterion}
+  The box is an induced subgraph of the torus, so Griffiths' inequalities apply. The flux of $S$ on the
+  torus equals the flux in $\mathbb{Z}^d$, and it is invariant under translations.
+\end{proof}
+
+\begin{theorem}[The critical two-point function decays on average]
+  \label{thm:ising_critical_decay}
+  \lean{TauCeti.integral_sq_sum_spin_criticalBeta_le}
+  \leanok
+  Let $d \ge 3$, $\delta > 0$ and $B \subset \Lambda \subset \mathbb{Z}^d$ finite. With free boundary in
+  $\Lambda$ at $\beta_c = \beta_c(d)$,
+  \[ \mathbb{E} \Bigl( \sum_{a \in B} \sigma_a \Bigr)^2 \le \frac{|B|}{4 \beta_c \delta^2}
+    + \frac{d \, 3^{d-1} \delta^{d-2} |B|^2}{2^{d+1} \beta_c}. \]
+  Hence the average of $\langle \sigma_a \sigma_b \rangle^{\mathrm{free}}_{\beta_c}$ over a large box
+  vanishes. (M.~Aizenman, H.~Duminil-Copin and V.~Sidoravicius 2015; the explicit constants are ours.)
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:ising_torus_decay, thm:ising_torus_comparison}
+  Below $\beta_c$ sharpness bounds the zero momentum of a torus by $O(1/|G|)$. Let the torus grow, then
+  let $\beta$ increase to $\beta_c$ in the finite volume $\Lambda$.
+\end{proof}
+
+\begin{theorem}[Trifurcation points; Burton--Keane]
+  \label{thm:trifurcation_bound}
+  \lean{SimpleGraph.IsAcyclic.card_three_le_degree_le,
+    SimpleGraph.Walk.IsPath.exists_two_edges_of_mem_support,
+    SimpleGraph.card_trifurcation_le,
+    SimpleGraph.card_trifurcation_blocks_le}
+  \leanok
+  In a finite graph let every $t \in T$ be joined to three vertices of $B$ that are pairwise not joined once
+  the edges at $t$ are removed. Then $|T| \le |B|$. The same holds when the vertices are grouped into connected
+  blocks and each $t$ is such a block. (R.~M.~Burton and M.~Keane 1989.)
+\end{theorem}
+\begin{proof}\leanok
+  Take a spanning forest and keep the edges on its paths between points of $B$. Each $t \in T$ has degree at
+  least $3$ in this forest and each leaf lies in $B$; a finite forest has no more vertices of degree at least
+  $3$ than leaves.
+\end{proof}
+
+\begin{theorem}[No three infinite clusters; Burton--Keane]
+  \label{thm:burton_keane_three}
+  \lean{card_piFinset_Icc_neg_self, card_piFinset_Icc_sdiff_le,
+    TauCeti.measure_three_infinite_clusters_eq_zero}
+  \leanok
+  Let $\mu$ be a bond percolation on $\mathbb{Z}^d$, invariant under translations and such that opening
+  finitely many bonds maps $\mu$-null events to $\mu$-null events. Then $\mu$-almost surely there are no
+  three distinct infinite clusters. Ergodicity is not used. (R.~M.~Burton and M.~Keane 1989.)
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:trifurcation_bound}
+  Otherwise a cube meets three of them with positive probability, and opening its bonds makes it a
+  trifurcation block. By invariance, a cube of side $n$ then contains of order $n^d$ such blocks on
+  average, but there are at most as many as points on its boundary.
+\end{proof}
+
+\begin{theorem}[Uniqueness of the infinite cluster; Burton--Keane]
+  \label{thm:burton_keane_unique}
+  \lean{TauCeti.measure_two_infinite_clusters_eq_zero}
+  \leanok
+  Under the hypotheses of Theorem~\ref{thm:burton_keane_three}, if moreover $\mu$ is ergodic under
+  translations, then $\mu$-almost surely any two sites in infinite clusters are connected.
+  (R.~M.~Burton and M.~Keane 1989.)
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:burton_keane_three}
+  The event that there are two distinct infinite clusters is invariant under translations, so it has
+  probability zero or full probability. In the second case some cube meets two of them with positive
+  probability. Opening its bonds merges them and maps this event into the event that every infinite
+  cluster contains a given site, where there are not two distinct ones. By insertion tolerance this
+  image has positive probability, a contradiction.
+\end{proof}
+
+\begin{theorem}[The percolation of a double current]
+  \label{thm:double_current_percolation}
+  \lean{SimpleGraph.doubleCurrentPercolation,
+    SimpleGraph.real_reachable_doubleCurrentPercolation,
+    SimpleGraph.integral_spin_mul_spin_sub_le_sqrt,
+    SimpleGraph.real_sup_doubleCurrentPercolation_le}
+  \leanok
+  Let $G$ be a finite graph with couplings $J \ge 0$ and fields $h \ge 0$, and let $\mathsf P$ be the
+  law of the graph of positive edges of a sum of two independent currents, one with fields $h$ and
+  one without, both without sources. Then
+  \[ \mathsf P(x \leftrightarrow y) = \langle \sigma_x \sigma_y \rangle_h
+    \langle \sigma_x \sigma_y \rangle_0. \]
+  If $p$ is a path from $x$ to $y$ with positive couplings, then
+  \[ \langle \sigma_x \sigma_y \rangle_h - \langle \sigma_x \sigma_y \rangle_0 \le
+    \Bigl( \prod_{e \in p} (1 + J_e^{-1}) \Bigr)^{1/2}
+    \mathsf P(x \leftrightarrow \{h \ne 0\})^{1/2}, \]
+  and opening a finite set $S$ of edges with $J_e > 0$ satisfies
+  $\mathsf P(\omega \cup S \in A) \le \prod_{e \in S} (1 + 2 J_e^{-2}) \, \mathsf P(A)$.
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:random_current_switching}
+  The fields are treated as further current variables. The first identity is the switching lemma.
+  For the inequality one compares the currents after removing a path, and for the last one adds two
+  units to the current on each edge of $S$.
+\end{proof}
+
+\begin{theorem}[No percolation from vanishing average connections]
+  \label{thm:no_percolation_average}
+  \lean{TauCeti.eventually_real_reachable_outside_le}
+  \leanok
+  Let $\mu_k$ be bond percolations on $\mathbb Z^d$ which are insertion tolerant uniformly in $k$
+  and asymptotically translation invariant, and suppose that for every $\varepsilon > 0$ there is a
+  finite $Q \ne \emptyset$ with $\sum_{x, y \in Q} \mu_k(x \leftrightarrow y) \le
+  \varepsilon |Q|^2$ for all large $k$. Then for every $\varepsilon > 0$ there is $n$ with
+  $\mu_k(0 \leftrightarrow \Lambda_n^c) \le \varepsilon$ for all large $k$.
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:burton_keane_three}
+  A subsequence converges weakly to a translation-invariant, insertion-tolerant percolation, which
+  has no three infinite clusters by Burton--Keane. With at most two infinite clusters, the square of
+  the number of points of $Q$ in infinite clusters is at most twice the number of connected pairs.
+  Hence the limit does not percolate, and connection to the boundary of a box is a clopen event.
+\end{proof}
+
+\begin{theorem}[Decay of the free two-point function kills the magnetization]
+  \label{thm:ising_continuity_decay}
+  \lean{TauCeti.IsPlusState.integral_spin_eq_zero_of_free_decay}
+  \leanok
+  Let $\beta > 0$, $d \ge 0$. Suppose that for every $\varepsilon > 0$ there is a box $B$ with
+  $\mathbb E_{\Delta}^{\mathrm{free}} (\sum_{x \in B + a} \sigma_x)^2 \le \varepsilon |B|^2$ for all
+  $a$ and all finite $\Delta \supset B + a$. Then the plus state at zero field has
+  $\langle \sigma_0 \rangle^+ = 0$.
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:double_current_percolation, thm:no_percolation_average}
+  Take the double current percolations of the boxes of radius $2k$, with plus and free boundary
+  conditions, averaged over the translations by the box of radius $k$. They satisfy the hypotheses of
+  Theorem~\ref{thm:no_percolation_average}, so a site of $B + a$ is rarely connected to the boundary.
+  By Griffiths' second inequality $(\langle \sigma_0 \rangle^+)^2$ is at most the plus two-point
+  function of two such sites, which is close to the free one. Average over the sites and the
+  translations.
+\end{proof}
+
+\begin{theorem}[Continuity of the spontaneous magnetization]
+  \label{thm:ising_continuity}
+  \lean{TauCeti.IsPlusState.integral_spin_criticalBeta_eq_zero,
+    TauCeti.existsUnique_isIsingGibbs_criticalBeta,
+    TauCeti.continuousWithinAt_integral_spin_Ici,
+    TauCeti.continuousAt_integral_spin_criticalBeta}
+  \leanok
+  For $d \ge 2$ the spontaneous magnetization vanishes and is continuous at $\beta_c(d)$, and there
+  the Gibbs measure at zero field is unique. (C.~N.~Yang 1952 for $d = 2$; M.~Aizenman,
+  H.~Duminil-Copin and V.~Sidoravicius 2015 for $d \ge 3$. The average over translations replaces
+  their infinite-volume currents.)
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:ising_continuity_decay, thm:ising_critical_decay, thm:ising_critical_two_eq}
+  For $d \ge 3$ combine the decay at $\beta_c$ with the previous theorem. For $d = 2$ the
+  magnetization at $\beta_c$ is at most its value above $\beta_c$, which Yang's formula sends to
+  zero. In every dimension the magnetization is right-continuous, being the infimum of the
+  finite-volume magnetizations, and it vanishes to the left of $\beta_c$.
+\end{proof}
+
+\begin{theorem}[Yang's formula at every temperature]
+  \label{thm:ising_yang_all}
+  \lean{TauCeti.IsPlusState.sq_integral_spin_two,
+    TauCeti.IsPlusState.integral_spin_two}
+  \leanok
+  On $\mathbb Z^2$ and for $\beta \ge 0$, $(\langle \sigma_0 \rangle^+_\beta)^2$ is $0$ if
+  $\beta \le \beta_c = \tfrac12 \log(1 + \sqrt 2)$ and $(1 - \sinh^{-4} 2 \beta)^{1/4}$ otherwise, and
+  $\langle \sigma_0 \rangle^+_\beta$ itself is $0$ and $(1 - \sinh^{-4} 2 \beta)^{1/8}$ respectively.
+  (C.~N.~Yang 1952.)
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:ising_continuity}
+  Below $\beta_c$ use monotonicity and the value at $\beta_c$.
 \end{proof}
 
 \begin{theorem}[Decay of the two-point function gives uniqueness]
@@ -1779,11 +2476,88 @@ $\sigma \in \{-1, 1\}^\iota$.
   have dimension $|V| - 1 = |E| - (|W| - 1)$.
 \end{proof}
 
+\begin{theorem}[A comparison from a symmetry]
+  \label{thm:ising_reflection_comparison}
+  \lean{MeasureTheory.prod_integral_tilted_character_le, Ising.correlation_comp_equiv,
+    Ising.correlation_nonneg, Ising.tanh_le_correlation, Ising.tanh_mul_tanh_mul_sq_correlation_le}
+  \leanok
+  \uses{lem:tanh_le_character}
+  Take nonnegative couplings on any finite set of bonds, invariant under a relabelling $\sigma$ of the sites
+  which fixes $a$. If a bond $e_1$ joins $N$ to $x$ and a bond $e_2$ joins $\sigma x$ to $S$, then
+  \[ \tanh K_{e_1} \tanh K_{e_2} \langle \sigma_a \sigma_x \rangle^2 \le \langle \sigma_N \sigma_S \rangle. \]
+  This is taken from no source.
+\end{theorem}
+\begin{proof}\leanok
+  By the second Griffiths inequality, used along the path $N, x, a, \sigma x, S$,
+  \[ \langle \sigma_N \sigma_x \rangle \langle \sigma_x \sigma_a \rangle \langle \sigma_a \sigma_{\sigma x} \rangle
+    \langle \sigma_{\sigma x} \sigma_S \rangle \le \langle \sigma_N \sigma_S \rangle. \]
+  The two middle factors are equal by the symmetry. Each outer factor is at least the $\tanh$ of its bond.
+\end{proof}
+
+\begin{theorem}[Bulk correlations of the dual cylinder and the correlation of its poles]
+  \label{thm:ising_dual_cylinder_comparison}
+  \lean{Ising.tanh_mul_tanh_mul_sq_correlation_dualCylinder_le}
+  \leanok
+  \uses{thm:ising_reflection_comparison}
+  Take couplings $K \ge 0$ on the dual cylinder, invariant under the reversal of its rows. Let $a$ be a square
+  on the middle row and $x = (0, j)$ a square next to a pole. Then
+  \[ \tanh K_{(0,j)} \tanh K_{(m,j)} \langle \sigma_a \sigma_x \rangle^2 \le \langle \sigma_N \sigma_S \rangle, \]
+  where $N$ and $S$ are the poles. This is taken from no source.
+\end{theorem}
+\begin{proof}\leanok
+  The reversal of the rows which exchanges the poles is a symmetry fixing $a$. Apply
+  Theorem~\ref{thm:ising_reflection_comparison}.
+\end{proof}
+
+\begin{theorem}[Correlations increase with the volume and the couplings]
+  \label{thm:ising_correlation_embedding}
+  \lean{Ising.correlation_le_of_embedding}
+  \leanok
+  \uses{thm:ising_reflection_comparison}
+  Let a system of sites and bonds with couplings $K^0 \ge 0$ embed, by injections of sites and of bonds, into
+  one with couplings $K \ge 0$ at least as large on the image. Then
+  $\langle \sigma_u \sigma_v \rangle_{K^0} \le \langle \sigma_{\varphi u} \sigma_{\varphi v} \rangle_K$.
+  This is the usual volume monotonicity which follows from Ginibre's inequality.
+\end{theorem}
+\begin{proof}\leanok
+  Extend $K^0$ by zero. The spins outside the image are then free and cancel in the ratio. Ginibre's comparison
+  inequality raises the couplings to $K$.
+\end{proof}
+
+\begin{theorem}[A box of the square lattice inside the dual cylinder]
+  \label{thm:ising_box_dual_cylinder}
+  \lean{Ising.integral_isingEnergy_eq_correlation, Ising.integral_box_le_correlation_dualCylinder}
+  \leanok
+  \uses{thm:ising_correlation_embedding}
+  Let $\Lambda \subset \mathbb{Z}^2$ be a finite set in the box of radius $r$, and let $a, z \in \Lambda$. Their
+  correlation with free boundary and coupling $\beta \ge 0$ is at most the correlation of the corresponding
+  squares of the dual cylinder with $2 r + 1$ rows of squares and width at least $2 r + 2$, with all couplings
+  $\beta$. This is taken from no source.
+\end{theorem}
+\begin{proof}\leanok
+  Write the spins as elements of $\mathbb{F}_2$. Every bond of the box is a bond of the dual cylinder. Apply
+  Theorem~\ref{thm:ising_correlation_embedding}.
+\end{proof}
+
+\begin{theorem}[MacWilliams identity with coordinate weights]
+  \label{thm:weighted_macwilliams}
+  \lean{Submodule.sum_prod_sum_addChar_mul}
+  \leanok
+  Let $\psi$ be a primitive additive character of a finite ring $R$, let $C \subseteq R^n$ be a linear code and
+  let $g_1, \dots, g_n$ be functions on $R$. With $\hat g_i(a) = \sum_b \psi(a b) g_i(b)$,
+  \[ \sum_{c \in C} \prod_i \hat g_i(c_i) = |C| \sum_{y \in C^\perp} \prod_i g_i(y_i). \]
+  This is the Poisson summation formula (MacWilliams and Sloane, The Theory of Error-Correcting Codes, 1977,
+  Chapter 5; formalized in Tau Ceti) applied to a product.
+\end{theorem}
+\begin{proof}\leanok
+  Expand the product of the sums and use Poisson summation.
+\end{proof}
+
 \begin{theorem}[Kramers--Wannier duality and disorder variables]
   \label{thm:kramers_wannier_disorder}
   \lean{two_mul_sum_prod_add_eq_of_dual, Ising.sum_exp_disorder_mul_sum_exp_eq}
   \leanok
-  \uses{thm:cut_cycle_duality}
+  \uses{thm:cut_cycle_duality, thm:weighted_macwilliams}
   Under the hypotheses of Theorem~\ref{thm:cut_cycle_duality}, a partition function on the first incidence with
   bond weights $f_e$ is a multiple of the partition function on the second with the Fourier transformed
   weights. In the Ising case let $\tanh K'_e = e^{-2 K_e}$ and let $P$ be a set of bonds. Then
@@ -1793,8 +2567,8 @@ $\sigma \in \{-1, 1\}^\iota$.
   (1941); the disorder variables are those of Kadanoff and Ceva (1971).
 \end{theorem}
 \begin{proof}\leanok
-  Expand each bond weight in characters of $\mathbb{F}_2$ and sum the spins of the second incidence: only the
-  cycles survive, and they are the cuts of the first.
+  Apply Theorem~\ref{thm:weighted_macwilliams} to the code of cuts of the second incidence. Its dual is the
+  code of cuts of the first.
 \end{proof}
 
 \begin{theorem}[A seam of the cylinder is dual to the pole correlation]
@@ -2052,6 +2826,66 @@ $\sigma \in \{-1, 1\}^\iota$.
   at $\beta_0$, a contradiction.
 \end{proof}
 
+\begin{theorem}[Ginibre's inequality for two systems]
+  \label{thm:ginibre_two_systems}
+  \lean{MeasureTheory.abs_integral_tilted_character_cross_le}
+  \leanok
+  Let $K, K'$ be couplings on the characters of a finite group of spins with $|K'_A| \le K_A$, let
+  $\alpha, \beta$ be characters and $s = \pm 1$. Then
+  \[ \bigl| \langle \alpha \rangle_K \langle \beta \rangle_{K'} + s \langle \beta \rangle_K \langle \alpha \rangle_{K'} \bigr|
+    \le \langle \alpha\beta \rangle_K + s \langle \alpha\beta \rangle_{K'} \]
+  (J. Ginibre, Commun. Math. Phys. 16 (1970), 310--328, for the method of duplicated variables).
+\end{theorem}
+\begin{proof}\leanok
+  Write both sides as integrals over two independent copies of the spins and expand the Boltzmann
+  weight in the duplicated variables: every term is a square.
+\end{proof}
+
+\begin{theorem}[The cost of a seam; after Lebowitz and Pfister]
+  \label{thm:ising_surface_tension}
+  \lean{Ising.sum_exp_seam_div_le_exp}
+  \leanok
+  \uses{thm:ginibre_two_systems}
+  Take a finite Ising model with a ghost vertex $g$, a set $P$ of bonds, and a family $I$ of closed
+  walks through $g$ without common bonds, each of which crosses $P$ an odd number of times. Let
+  $J_\beta$ equal $-\beta$ on $P$ and $\beta$ elsewhere. Suppose that
+  $\langle \sigma_v \sigma_g \rangle_t \ge \mu \ge 0$ at every vertex $v$ of the walks and every
+  coupling $t \in [\beta_1, \beta]$, where $\beta_1 \ge 0$. Then
+  \[ \frac{Z(J_\beta)}{Z(\beta)} \le \exp\bigl( -2 |I| \mu^2 (\beta - \beta_1) \bigr) . \]
+  The inequality is due to J. L. Lebowitz and C. E. Pfister (Phys. Rev. Lett. 46 (1981),
+  1031--1033); the formulation with closed walks on a finite graph is ours.
+\end{theorem}
+\begin{proof}\leanok
+  The derivative of $\log (Z(J_t) / Z(t))$ is $\sum_b (\pm \langle \sigma_b \rangle_{J_t} - \langle \sigma_b \rangle_t)$.
+  Gauge the spins along each walk and apply Theorem~\ref{thm:ginibre_two_systems} bond by bond: the
+  sum over one walk is at most $-2 \mu^2$, because the walk starts and ends at $g$ and crosses $P$
+  an odd number of times. Integrate from $\beta_1$ to $\beta$.
+\end{proof}
+
+\begin{theorem}[The critical point of the square lattice; Kramers--Wannier, Onsager]
+  \label{thm:ising_critical_two_eq}
+  \lean{TauCeti.isingCriticalBeta_two_eq, RandomCluster.integral_spin_mul_ghost_tilted_bonds}
+  \leanok
+  \uses{thm:ising_critical_two_le, thm:ising_surface_tension, thm:kramers_wannier_disorder}
+  On $\mathbb{Z}^2$, $\beta_c = \tfrac12 \log(1 + \sqrt 2)$.
+\end{theorem}
+\begin{proof}\leanok
+  The upper bound is Theorem~\ref{thm:ising_critical_two_le}. Let $\beta_{\mathrm{sd}} =
+  \tfrac12 \log(1 + \sqrt 2)$, the solution of $\tanh \beta = e^{-2\beta}$, and suppose
+  $\beta_c < \beta_1 < \beta < \beta_{\mathrm{sd}}$. The plus state at $\beta_1$ has magnetization
+  $M > 0$. Let $\beta^*$ be given by $\tanh \beta^* = e^{-2 \beta}$; then $\beta^* > \beta_{\mathrm{sd}}$.
+  The free box of plaquettes is dual to the box with wired boundary, so
+  by Theorem~\ref{thm:kramers_wannier_disorder} the correlation
+  $\langle \sigma_a \sigma_b \rangle_{\beta^*}$ of the former is the ratio $Z(J_\beta)/Z(\beta)$ of the
+  latter, with $P$ a seam from $a$ to $b$. Every column, or every row, between $a$ and $b$ closed up
+  through the ghost crosses the seam once. Theorem~\ref{thm:ising_surface_tension} gives
+  \[ \langle \sigma_a \sigma_b \rangle_{\beta^*} \le e^{-2 |a_i - b_i| M^2 (\beta - \beta_1)}
+    \qquad (i = 1, 2) . \]
+  Exponential decay implies that the Gibbs measure at $\beta^*$ is unique, so
+  $\beta^* \le \beta_c < \beta_{\mathrm{sd}}$, a contradiction. No percolation theory and no
+  asymptotics of Toeplitz determinants are used.
+\end{proof}
+
 \begin{theorem}[The error of the truncated zero-field series; Li--Li--Qi--Sun, Theorem 5.3 and \S 8.2]
   \label{thm:ising_series_truncation}
   \lean{Ising.truncated_pressure_sub_mem_Icc, Ising.abs_secondDifference_truncated_pressure_sub_le,
@@ -2116,12 +2950,21 @@ $\sigma \in \{-1, 1\}^\iota$.
 \begin{theorem}[Differential transcendence from degree growth; Li--Li--Qi--Sun, Lemma G.2]
   \label{thm:differential_transcendence_growth}
   \lean{PowerSeries.aeval_iterate_derivative_ne_zero_of_natDegree_growth, MvPolynomial.aeval_add_sub_sum_pderiv_mem,
-    Polynomial.exists_forall_le_natDegree_sum_mul_iterate_derivative}
+    Polynomial.exists_forall_le_natDegree_sum_mul_iterate_derivative,
+    PowerSeries.aeval_mk_coeff_ne_zero_of_natDegree_growth,
+    PowerSeries.aeval_iterate_X_mul_derivative_ne_zero_of_natDegree_growth,
+    PowerSeries.aeval_iterate_derivative_self_ne_zero_of_natDegree_growth,
+    PowerSeries.aeval_mk_eval_mul_coeff_ne_zero_of_natDegree_growth, MvPolynomial.exists_aeval_pow_mul_eq}
   \leanok
   Let $R$ be a domain of characteristic zero and $g = \sum_s C_s(t) y^s$ with $C_s \in R[t]$ and
   $\deg C_s \le \varphi(s)$, where $\varphi(0) = 0$, the increments of $\varphi$ are nondecreasing and tend to
   infinity, and $\deg C_s = \varphi(s)$ for infinitely many $s$. Then no nonzero polynomial in
   $g, \partial_t g, \dots, \partial_t^r g$, with coefficients in $R[t][[y]]$ of bounded degree in $t$, vanishes.
+  The same holds with the Euler derivative $\delta = y \partial_y$, or with $\partial_y$, in place of $\partial_t$,
+  and, more generally, for coefficientwise additive operators which do not raise degrees and whose linear
+  combinations lower degrees by a bounded amount, such as multiplication of the coefficient of $y^s$ by
+  $p_j(s)$ with monic $p_j$ of distinct degrees. These extensions are in no source, apart from the obstructions
+  for $u \partial_u$ and $\partial_u$ in the first paper.
 \end{theorem}
 \begin{proof}\leanok
   Take such a relation $P(Jg) = 0$ of minimal total degree, so that some $S_j = \partial_{Y_j} P(Jg)$ is nonzero,
@@ -2153,7 +2996,9 @@ $\sigma \in \{-1, 1\}^\iota$.
     PowerSeries.coeff_sub_natCast_mul_mem_of_mul_eq_X_mul_derivative,
     PowerSeries.pow_dvd_coeff_of_mul_eq_X_mul_derivative,
     PowerSeries.coeff_coeff_eq_of_mul_eq_X_mul_derivative,
-    PowerSeries.map_eq_logDeriv_of_mul_eq_X_mul_derivative}
+    PowerSeries.map_eq_logDeriv_of_mul_eq_X_mul_derivative,
+    PowerSeries.natDegree_coeff_coeff_le_of_mul_eq_X_mul_derivative,
+    PowerSeries.exists_mul_eq_X_mul_derivative}
   \leanok
   Let $G F = X F'$ with $F_0 = 1$, and let $I_n$ be additive subgroups with $I_a I_b \subset I_{a+b}$. If
   $F_n \in I_n$ for all $n$, then $G_n \in I_n$, and $G_n - n F_n$ lies in every subgroup containing the $I_a I_b$
@@ -2165,7 +3010,7 @@ $\sigma \in \{-1, 1\}^\iota$.
 
 \begin{theorem}[Orders of the cluster coefficients; Li--Li--Qi--Sun, Lemma G.1]
   \label{thm:cluster_isoperimetry}
-  \lean{Ising.exists_intPolynomial_cluster_isoperimetric}
+  \lean{Ising.exists_intPolynomial_cluster_isoperimetric, Ising.coeff_logDeriv_isoperimetric}
   \leanok
   \uses{thm:lattice_isoperimetry, lem:filtered_log_derivative, thm:ising_cayley_cluster}
   For isotropic coupling on $\mathbb{Z}^d$ and $y = e^{-4K}$, the $m$-th coefficient per site of the logarithmic
@@ -2195,6 +3040,306 @@ $\sigma \in \{-1, 1\}^\iota$.
   By Theorem~\ref{thm:cluster_isoperimetry} the coefficient of $y^s$ has degree at most $\varphi(s) =
   (s/d)^{d/(d-1)}$ in $t$, with equality at $s = d \ell^{d-1}$. For $d \ge 2$ the function $\varphi$ is convex with
   increments tending to infinity, so the degree growth criterion applies.
+\end{proof}
+
+\begin{theorem}[Zero-free polydiscs of the independence polynomial; Dobrushin, Scott--Sokal Theorem 5.1]
+  \label{thm:dobrushin_criterion}
+  \lean{SimpleGraph.sum_prod_isIndepSet_eq_add, SimpleGraph.norm_sum_prod_isIndepSet_sub_le,
+    SimpleGraph.sum_prod_isIndepSet_ne_zero, SimpleGraph.prod_one_sub_le_norm_sum_prod_isIndepSet,
+    SimpleGraph.norm_sum_prod_isIndepSet_le_prod_one_add}
+  \leanok
+  Let $G$ be a locally finite graph, $z_v$ weights in a normed commutative ring with $\|1\| = 1$, and
+  $Z_\Lambda = \sum \prod_{v \in S} z_v$ over the independent sets $S$ of a finite $\Lambda$. If
+  $0 \le r_v < 1$ and $\|z_v\| \le r_v \prod_{u \sim v} (1 - r_u)$, then
+  $\|Z_\Lambda - Z_{\Lambda - v}\| \le r_v \|Z_{\Lambda - v}\|$ for $v \in \Lambda$,
+  $\prod_\Lambda (1 - r_v) \le \|Z_\Lambda\| \le \prod_\Lambda (1 + r_v)$, and $Z_\Lambda \ne 0$.
+\end{theorem}
+\begin{proof}\leanok
+  $Z_\Lambda = Z_{\Lambda - v} + z_v Z_{\Lambda - N[v]}$. By induction on $\Lambda$, removing the neighbours of
+  $v$ from $\Lambda - v$ one at a time gives $\|Z_{\Lambda - N[v]}\| \prod_{u \sim v} (1 - r_u) \le
+  \|Z_{\Lambda - v}\|$.
+\end{proof}
+
+\begin{theorem}[The polymer gas of parity checks]
+  \label{thm:parity_check_gas}
+  \lean{Finset.parityPolymers, Finset.mem_parityPolymers, Finset.sum_prod_even_eq_sum_prod_isIndepSet,
+    Finset.norm_sum_prod_even_bounds}
+  \leanok
+  \uses{thm:dobrushin_criterion}
+  Let $Q$ be a family of checks $q \subseteq \alpha$ on a finite set, call $F \subseteq \alpha$ closed if every
+  $|q \cap F|$ is even, and link two points which share a check. The sum of $\prod_{e \in F} z_e$ over the closed
+  sets is the independence polynomial of the graph of nonempty connected closed sets, two of them being
+  incompatible if they share or link a point. If every point is linked to at most $\Delta$ others,
+  $\|z_e\| \le t$ and $16 (\Delta + 1)^2 t \le 1$, then
+  $e^{-8 t N} \le \|\sum_F \prod_{e \in F} z_e\| \le e^{4 t N}$, where $N$ counts the points which are not
+  forbidden by a check $\{e\}$. With bonds as points and plaquettes
+  as checks this is the contour representation of the Ising model. The statements are taken from no particular
+  source.
+\end{theorem}
+\begin{proof}\leanok
+  A closed set is the disjoint union of its connected components, which are closed and do not touch. There are at
+  most $\Delta^{2(k-1)}$ connected sets of $k$ points through a given point, so the polymers through a point have
+  total weight at most $4t$ at the weights $(2t)^{|\gamma|}$. These weights satisfy Dobrushin's criterion
+  (Theorem~\ref{thm:dobrushin_criterion}).
+\end{proof}
+
+\begin{theorem}[No zeros at low temperature with plus boundary]
+  \label{thm:plus_boundary_zero_free}
+  \lean{SimpleGraph.sum_prod_edgeBoundary_eq_sum_even, SimpleGraph.norm_sum_prod_edgeBoundary_bounds,
+    TauCeti.norm_sum_prod_boundary_bounds}
+  \leanok
+  \uses{thm:parity_check_gas}
+  In the cube of side $n$ of $\mathbb{Z}^d$, $d \ge 2$, give the bond $e$ the weight $q_e$ if its ends disagree,
+  with $\|q_e\| \le t$ and $16 (8 d + 1)^2 t \le 1$; for the Ising model $q_e = e^{-2 \beta J_e}$, complex $\beta$
+  allowed. The partition function $Z$ with plus boundary satisfies $e^{-8 t |E|} \le \|Z\| \le e^{4 t |E|}$, where
+  $E$ is the set of bonds; in particular $Z \ne 0$. The same holds in any finite connected graph with a connected
+  boundary and a system of checks which detects edge boundaries. Standard, from no particular source.
+\end{theorem}
+\begin{proof}\leanok
+  The edge boundaries of the configurations with plus boundary are the bond sets meeting every plaquette evenly
+  and containing no bond inside the boundary of the cube, and each comes from one configuration. So $Z$ is a
+  parity check gas (Theorem~\ref{thm:parity_check_gas}); a bond shares a plaquette with at most $8 d$ others.
+\end{proof}
+
+\begin{theorem}[Analytic logarithm of the low temperature partition function]
+  \label{thm:low_temperature_analytic_log}
+  \lean{Complex.analyticAt_of_exp_comp_eventuallyEq, Complex.exists_analyticOnNhd_eqOn_exp_comp,
+    TauCeti.exists_analytic_log_sum_prod_boundary, TauCeti.exists_analytic_log_sum_prod_boundary_sq,
+    Complex.exists_analyticOnNhd_log_of_eq_one, SimpleGraph.sum_prod_edgeBoundary_zero}
+  \leanok
+  \uses{thm:plus_boundary_zero_free}
+  Sort the bonds of the cube into classes, for instance by their direction, and give a bond of class $k$ the
+  weight $x_k$. On the polydisc $|x_k| < t$, with $16 (8 d + 1)^2 t \le 1$, the partition function $Z(x)$ with
+  plus boundary has an analytic logarithm $\ell$ with $\ell(0) = 0$ and $|\operatorname{Re} \ell| \le 8 t |E|$.
+  With two classes this is the finite volume part of the analytic statement of Li, Li, Qi and Sun (arXiv:2612.02396), Theorem 3.1,
+  in the variables $e^{-2 K_x}$, $e^{-2 K_\perp}$. If the classes are unions of coordinate directions, every class
+  has an even number of broken bonds, so $Z$ is a polynomial in the squares, and the same holds in the variables
+  $q_k = x_k^2$ on $|q_k| < t^2$. For $d = 3$, $q = e^{-4 K_x}$, $u = e^{-4 K_\perp}$ this polydisc contains the one of
+  radius $e^{-24}$ in the source.
+\end{theorem}
+\begin{proof}\leanok
+  $Z$ is a polynomial without zeros on the polydisc, which is convex, and $Z(0) = 1$. A continuous logarithm
+  there is analytic, since near each point it is a branch of $\log$ composed with $Z$. For the parity, every line
+  in a coordinate direction starts and ends on the boundary, so it crosses an even number of broken bonds.
+\end{proof}
+
+\begin{theorem}[Vitali's theorem on a polydisc]
+  \label{thm:vitali_polydisc}
+  \lean{Complex.dist_le_of_norm_le_on_ball, Complex.tendstoLocallyUniformlyOn_ball_of_norm_le,
+    Complex.exists_tendsto_of_forall_tendsto_pos_real,
+    Complex.exists_analyticOnNhd_tendstoLocallyUniformlyOn_polydisc}
+  \leanok
+  Let $f_n$ be holomorphic and uniformly bounded on a polydisc of radius $R$ in $\mathbb{C}^\kappa$, and converge at
+  every point whose coordinates lie in $(0, R)$. Then $f_n$ converges locally uniformly on the polydisc to an
+  analytic function. The one variable theorem is \texttt{TauCeti.vitali}.
+\end{theorem}
+\begin{proof}\leanok
+  Apply the one variable theorem in one coordinate after the other. The Schwarz lemma gives equicontinuity, and
+  Osgood's lemma the analyticity of the limit.
+\end{proof}
+
+\begin{lemma}[Plus boundary partition functions are supermultiplicative]
+  \label{lem:plus_boundary_supermultiplicative}
+  \lean{SimpleGraph.pow_sum_prod_edgeBoundary_le, exists_tendsto_div_pow_of_pow_mul_le}
+  \leanok
+  If $J$ disjoint copies of a graph sit in $G$, each left only from its boundary, then the partition function of $G$
+  with plus boundary and nonnegative bond weights is at least the product of those of the copies. With
+  $k^d a_n \le a_N$ for $N \ge kn$, $a_n \ge 0$ and $a_n / n^d$ bounded, $a_n / n^d$ converges. This is the standard
+  gluing argument (Friedli and Velenik, Section 3.2), with the one sided Fekete lemma for cubes.
+\end{lemma}
+\begin{proof}\leanok
+  Restrict the sum over configurations of $G$ to those which are $+1$ outside the copies.
+\end{proof}
+
+\begin{theorem}[Free energy per site of a cube with plus boundary]
+  \label{thm:plus_boundary_pressure}
+  \lean{TauCeti.exists_tendsto_log_sum_prod_boundary_div}
+  \leanok
+  \uses{lem:plus_boundary_supermultiplicative}
+  Let $W \ge 0$ be translation invariant bond weights on $\mathbb{Z}^d$ and $Z_n$ the sum, over the configurations of
+  the cube of side $n$ which are $+1$ on its boundary, of the product of $W$ over the disagreeing bonds. Then
+  $n^{-d} \log Z_n$ converges, in every dimension and at every temperature.
+\end{theorem}
+\begin{proof}\leanok
+  The cube of side $N \ge kn$ contains $k^d$ disjoint translates of the cube of side $n$, and
+  $\log Z_n \le n^d \log(2 (1 + \sum_i W(0, e_i))^d)$.
+\end{proof}
+
+\begin{theorem}[Convergence per site of the analytic free energy]
+  \label{thm:low_temperature_convergence_per_site}
+  \lean{Complex.norm_le_of_re_le_on_ball, Complex.exists_analyticOnNhd_tendstoLocallyUniformlyOn_of_re_le,
+    Complex.im_eq_zero_of_exp_eq_ofReal, TauCeti.even_card_boundary_class,
+    TauCeti.exists_tendstoLocallyUniformlyOn_log_sum_prod_boundary}
+  \leanok
+  \uses{thm:low_temperature_analytic_log, thm:vitali_polydisc, thm:plus_boundary_pressure}
+  Let $d \ge 2$, $16 (8d+1)^2 t \le 1$, and divide the bonds of $\mathbb{Z}^d$ into translation invariant classes with
+  one variable $x_k$ each. The analytic logarithms $\ell_n$ of the plus boundary partition functions of the cubes,
+  in the variables $x_k = e^{-4K_k}$, satisfy: $n^{-d} \ell_n$ converges locally uniformly on the polydisc of radius
+  $t^2$ to an analytic function. This is the convergence statement of Li, Li, Qi and Sun (arXiv:2612.02396,
+  Theorem 3.1); the identification of the limit with their formal series is not yet formalized.
+\end{theorem}
+\begin{proof}\leanok
+  $\Re \ell_n \le 8 t d n^d$, so Borel--Carath\'eodory along complex lines bounds $n^{-d} \ell_n$ on every smaller
+  polydisc. At positive $x_k$, continuity shows that $\ell_n$ is real, so it is the logarithm of the partition
+  function with bond weights $\sqrt{x_k}$, which converges per site. Then apply Vitali's theorem.
+\end{proof}
+
+\begin{theorem}[The pressure at low temperature is analytic]
+  \label{thm:low_temperature_pressure_analytic}
+  \lean{TauCeti.tendsto_log_sum_exp_boundary_div, TauCeti.exists_analyticOnNhd_tendsto_log_sum_exp_boundary_div}
+  \leanok
+  \uses{thm:low_temperature_convergence_per_site, thm:plus_boundary_pressure}
+  For translation invariant couplings $J$, the plus boundary pressure of the cubes is $\sum_i J(0, e_i)$ plus the
+  free energy per site with bond weights $e^{-2J}$. Hence, for $d \ge 2$, with one coupling $K_k$ for each class of
+  bonds and $e^{-4K_k} < t^2$ where $16 (8d+1)^2 t \le 1$, it is $\sum_i K_{(i)}$ plus an analytic function of the
+  variables $e^{-4K_k}$. This is the pressure statement of Li, Li, Qi and Sun (arXiv:2612.02396, Theorem 3.1).
+\end{theorem}
+\begin{proof}\leanok
+  $\sum_e J_e \sigma \sigma' = \sum_e J_e - 2 \sum_{e \text{ disagreeing}} J_e$, and there are $(n-1) n^{d-1}$ bonds in
+  each direction.
+\end{proof}
+
+\begin{lemma}[Taylor series of holomorphic functions of several variables]
+  \label{lem:polydisc_taylor_formal}
+  \lean{TendstoLocallyUniformlyOn.tendsto_mvTaylorCoeff, TauCeti.coeff_mul_eq_mvTaylorCoeff,
+    TauCeti.coeff_pow_eq_mvTaylorCoeff, TauCeti.coeff_coe_eq_mvTaylorCoeff,
+    TauCeti.coeff_log_subst_eq_mvTaylorCoeff}
+  \leanok
+  Taylor coefficients converge under locally uniform convergence on a polydisc; the Taylor series of a product is the
+  product, that of a polynomial is the polynomial, and that of an analytic logarithm of $P$ with value $0$ at $0$ is
+  the formal logarithm of the series of $P$. These are standard facts; the coefficients are those of Tau Ceti.
+\end{lemma}
+\begin{proof}\leanok
+  Cauchy's inequality on a smaller polydisc, and uniform convergence of the logarithmic series.
+\end{proof}
+
+\begin{theorem}[The analytic free energy sums the formal one]
+  \label{thm:low_temperature_formal_series}
+  \lean{TauCeti.exists_hasSum_formal_log_sum_prod_boundary}
+  \leanok
+  \uses{thm:low_temperature_convergence_per_site, thm:low_temperature_pressure_analytic,
+    lem:polydisc_taylor_formal}
+  In the setting of Theorem~\ref{thm:low_temperature_pressure_analytic}, each coefficient of $n^{-d} \log \Xi_n$,
+  where $\Xi_n$ is the polynomial of the cube, converges; the limits form a power series which converges on the
+  polydisc to the analytic limit $g$, and $g$ gives the pressure. This is Theorem 3.1, analytic items 1 to 3, of Li,
+  Li, Qi and Sun (arXiv:2612.02396).
+\end{theorem}
+\begin{proof}\leanok
+  The preceding lemma identifies the Taylor series of $\ell_n$ with $\log \Xi_n$, and Taylor coefficients of
+  $n^{-d} \ell_n$ converge to those of $g$.
+\end{proof}
+
+\begin{lemma}[Cluster coefficients on a region]
+  \label{lem:cluster_coefficient_region}
+  \lean{Ising.abs_coeff_logDeriv_sub_card_mul_le}
+  \leanok
+  Let the generators of a finite abelian group satisfy no short relation. On any set $W$ of sites, the $m$-th
+  coefficient of the logarithmic derivative of the partition polynomial is $|W| c_m$ up to an error at most a
+  constant, depending only on the lattice, times the number of sites of $W$ within distance $m - 1$ of the
+  complement. This is the standard cluster expansion estimate, in no particular source.
+\end{lemma}
+\begin{proof}\leanok
+  Expand over subsets by M\"obius inversion. Only sets close to one of their points contribute.
+\end{proof}
+
+\begin{lemma}[Cluster coefficients of a large box]
+  \label{lem:box_cluster_coefficient}
+  \lean{Ising.tendsto_coeff_logDeriv_box_div}
+  \leanok
+  \uses{lem:cluster_coefficient_region}
+  The $m$-th coefficient of the logarithmic derivative of the partition polynomial of the cube of side $n$ with
+  plus boundary condition, divided by $n^{d}$, converges to the cluster coefficient $c_m$. This is in no
+  particular source.
+\end{lemma}
+\begin{proof}\leanok
+  Place the cube in a periodic lattice of side $2n + 2m + 3$. The sites of the cube within distance $m - 1$ of the
+  complement are $O(n^{d-1})$.
+\end{proof}
+
+\begin{lemma}[The grading of a logarithm can be summed coefficientwise]
+  \label{lem:log_eval_one}
+  \lean{MvPowerSeries.coeff_log_subst_eval_one}
+  \leanok
+  Let $P(t)$ be a polynomial over a multivariate power series ring with $P(0) = 0$, whose coefficients have no
+  constant term. For every monomial $x^e$ and every $M \ge |e| \deg P$,
+  $[x^e] \log(1 + P(1)) = \sum_{m \le M} [x^e t^m] \log(1 + P(t))$. This is in no particular source.
+\end{lemma}
+\begin{proof}\leanok
+  Only the powers $P^k$ with $k \le |e|$ contribute, and these have degree at most $M$.
+\end{proof}
+
+\begin{lemma}[Coefficients of polynomials converging on an infinite set]
+  \label{lem:tendsto_coeff_infinite}
+  \lean{Polynomial.tendsto_coeff_of_tendsto_eval_of_infinite, Polynomial.tendsto_coeff_coeff_of_tendsto_eval_of_infinite}
+  \leanok
+  Polynomials of bounded degree which converge at the points of an infinite set have convergent coefficients, and
+  likewise in two variables on a product of infinite sets. This extends Tau Ceti's
+  \texttt{tendsto\_coeff\_of\_tendsto\_eval}, which assumes convergence at every point.
+\end{lemma}
+\begin{proof}\leanok
+  Lagrange interpolation at finitely many of the points.
+\end{proof}
+
+\begin{theorem}[The formal free energy of the boxes is differentially transcendental]
+  \label{thm:box_transverse}
+  \lean{Ising.exists_tendsto_coeff_log_box_transverse}
+  \leanok
+  \uses{lem:box_cluster_coefficient, lem:log_eval_one, lem:tendsto_coeff_infinite}
+  On $\mathbb{Z}^{r+1}$ with $r \ge 2$ let $q$ count the unsatisfied bonds along the first direction and $u$ the
+  others. The coefficients per site of the formal logarithm of the plus boundary partition polynomial of a large
+  cube converge to those of a series which satisfies no algebraic differential equation in $u$, for
+  $u \partial_u$ or for $\partial_u$ (Li, Li, Qi and Sun, arXiv:2612.02396, Theorem 3.1, for $r = 2$). The proof
+  is independent of theirs.
+\end{theorem}
+\begin{proof}\leanok
+  The logarithm of the partition polynomial is a finite sum of cluster terms in each degree of $u$. Each term per
+  site converges to the cluster coefficient of the periodic lattices, and convergence of values of polynomials of
+  bounded degree gives convergence of their coefficients.
+\end{proof}
+
+\begin{lemma}[Minimal sets of the periodic square lattice]
+  \label{lem:periodic_minimal_sets}
+  \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}
+  \leanok
+  Count the bonds leaving $T \subset (\mathbb{Z}/n)^2$ in the two positive directions, $p(T)$. If $|T| < n$ then
+  $4 |T| \le p(T)^2$. For $b \ge 2$ and $\lfloor b^2/4 \rfloor < n$, the number of sets with
+  $|T| = \lfloor b^2/4 \rfloor$ and $p(T) = b$ is $n^2$ for even $b$ and $2 n^2$ for odd $b$. These are the standard
+  facts on minimal polyominoes, proved on the torus and taken from no source.
+\end{lemma}
+\begin{proof}\leanok
+  Every line which meets $T$ has a point whose successor is outside $T$, so $p(T)$ is at least the sum of the
+  sizes $a, c$ of the two projections, while $|T| \le a c$. At the extremal area $\{a, c\} = \{\lfloor b/2 \rfloor,
+  \lceil b/2 \rceil\}$ and $T$ is the product of its projections, each a cyclic interval since it has one exit.
+  $\mathbb{Z}/n$ has $n$ intervals of each length in $(0, n)$.
+\end{proof}
+
+\begin{theorem}[Differential transcendence of the transverse series; Li--Li--Qi--Sun, first paper, Theorem 3.1]
+  \label{thm:ising_transverse_transcendence}
+  \lean{Ising.exists_differentiallyTranscendental_transverse}
+  \leanok
+  \uses{thm:differential_transcendence_growth, thm:lattice_isoperimetry, lem:filtered_log_derivative,
+    thm:ising_cayley_cluster, lem:periodic_minimal_sets}
+  On $\mathbb{Z} \times \mathbb{Z}^d$, $d \ge 2$, take the coupling $K_x$ along the first direction and $K_\perp$
+  along the others, and put $q = e^{-4K_x}$, $u = e^{-4K_\perp}$. The cluster coefficients $c_m(q, u)$ are
+  polynomials with rational coefficients, and $g = \sum_{m \ge 1} c_m / m$, the low temperature series of the free
+  energy at zero field, is a series in $u$ with coefficients polynomial in $q$. With $\delta = u \partial_u$, no
+  nonzero polynomial in $g, \delta g, \dots, \delta^r g$, or in $g, \partial_u g, \dots, \partial_u^r g$, with
+  coefficients in $L[q][[u]]$ of bounded degree in $q$ for a field $L$ of characteristic zero, vanishes.
+
+  Moreover $g$ has no terms below $u^d$, and the coefficient of $u^b$ has degree at most $(b/d)^{d/(d-1)}$ in
+  $q$. For $d = 2$ the coefficient of $q^{\lfloor b^2/4 \rfloor} u^b$, $b \ge 2$, is $1$ for even $b$ and $2$ for
+  odd $b$. The source treats $d = 2$. This is its formal statement; the analytic statement and Corollary 3.2 are
+  not proved here.
+\end{theorem}
+\begin{proof}\leanok
+  A set $S$ of reversed spins has weight $q^{A} u^{B}$. Its slices along the first direction satisfy
+  isoperimetry in $\mathbb{Z}^d$, so $A \le |S| \le (B/d)^{d/(d-1)}$. Hence the coefficient of $u^b$ has degree at
+  most $(b/d)^{d/(d-1)}$ in $q$, and slabs of one layer with cubic cross section attain it. Apply the degree
+  growth criterion with $\delta$. For $\partial_u$, note that $u^j \partial_u^j$ multiplies the coefficient of $u^s$
+  by $s (s-1) \cdots (s-j+1)$, and multiply a relation between the $\partial_u^j g$ by a power of $u$. For the
+  extremal coefficient, isoperimetry is strict for a set split into parts, so only the sets of
+  $m = \lfloor b^2/4 \rfloor$ reversed spins with $B = b$ and $A = m$ contribute. Two nonempty slices would give
+  $b^2 \ge 4 m + 8$, so such a set lies in one layer, and Lemma~\ref{lem:periodic_minimal_sets} counts them.
 \end{proof}
 
 \begin{theorem}[The fugacity series of the pressure]
@@ -2271,7 +3416,7 @@ $\sigma \in \{-1, 1\}^\iota$.
   \leanok
   Let $A$ be a domain, $(x_i)$ algebraically independent over $A$, $a_i \ne 0$, and $g_i$ polynomials in the
   variables preceding $i$ in a well-founded order. Then $(a_i x_i + g_i(x))_i$ is algebraically independent
-  over $A$. Consequently, if $f, f', \dots, f^{(r)}$ are algebraically independent over $R[x]$, $R$ a domain,
+  over $A$. Consequently, if $f', \dots, f^{(r)}$ are algebraically independent over $R[x]$, $R$ a domain,
   then so are the derivatives of order less than $r$ of $x f'$. For units $a_i$ the first statement is in
   Tau Ceti; the rest is elementary and taken from no source.
 \end{lemma}
@@ -2293,6 +3438,58 @@ $\sigma \in \{-1, 1\}^\iota$.
 \begin{proof}\leanok
   Apply Lemma~\ref{lem:triangular_independence} to Theorem~\ref{thm:ising_transcendental_temperature} with
   $r + 1$.
+\end{proof}
+
+\begin{theorem}[Differential transcendence under a change of variable]
+  \label{thm:differential_transcendence_subst}
+  \lean{AlgebraicIndependent.of_forall_mem_adjoin,
+    PowerSeries.algebraicIndependent_iterate_derivative_of_subst}
+  \leanok
+  Let $R$ be a domain and $\varphi \ne 0$ a power series without constant term whose derivatives are algebraic
+  over $R[x]$. If the derivatives of orders $1, \dots, r$ of $F \circ \varphi$ are algebraically independent over
+  $R[x]$, then so are those of $F$. The source uses the chain rule with a triangular change of the derivatives;
+  the proof here counts transcendence degrees.
+\end{theorem}
+\begin{proof}\leanok
+  The derivatives of $F \circ \varphi$ lie in the algebra generated by the $F^{(j)} \circ \varphi$, $1 \le j \le r$,
+  over the derivatives of $\varphi$, which are algebraic over $R[x]$. So these $r$ series are independent over
+  that algebra, and substituting $\varphi$ is injective.
+\end{proof}
+
+\begin{theorem}[Independence of derivatives descends one order]
+  \label{thm:iterate_of_iterate_succ}
+  \lean{AlgebraicIndependent.iterate_of_iterate_succ}
+  \leanok
+  Let $A$ be a ring, $B$ a domain of characteristic zero which is an $A$-algebra, and $D$ a derivation of $B$
+  which maps $A$ into $A$. If $Dx, D^2x, \dots, D^rx$ are algebraically independent over $A$, then so are
+  $x, Dx, \dots, D^{r-1}x$. This is a standard fact of differential algebra (compare Ritt, Differential
+  Algebra, 1950); the proof given here is not taken from a source.
+\end{theorem}
+\begin{proof}\leanok
+  Suppose that $x, \dots, D^{r-1}x$ are dependent over $A$, and take the least $n$ with $D^nx$ algebraic over
+  the algebra $C$ generated over $A$ by $x, \dots, D^{n-1}x$. A derivation preserves algebraicity over $C$
+  when the derivatives of the elements of $C$ are algebraic: differentiate a minimal relation $P(D^nx) = 0$
+  and divide by $P'(D^nx) \ne 0$. So every $D^jx$ with $j \ge n$ is algebraic over $C$. Then $r$ elements
+  are algebraic over an algebra with $n < r$ generators, so they are dependent.
+\end{proof}
+
+\begin{theorem}[The series $F$ and $\xi F'(\xi)$; Li--Li--Qi--Sun, Theorem 6.6]
+  \label{thm:ising_galois_variable_transcendence}
+  \lean{Ising.exists_algebraicIndependent_iterate_derivative_galoisVariable}
+  \leanok
+  \uses{thm:ising_transcendental_temperature, thm:differential_transcendence_subst,
+    thm:iterate_of_iterate_succ, lem:triangular_independence}
+  Under the hypotheses of Theorem~\ref{thm:ising_transcendental_temperature}, define $F_y$ by
+  $f_y(t) = \log(1 + t) - F_y(\xi)$, where $\xi = (1 - y) t / (1 + t)^2$, and let $B_y(\xi) = \xi F_y'(\xi)$.
+  Then $F_y, F_y', \dots, F_y^{(r)}$ are algebraically independent over the polynomials in $\xi$, for every $r$,
+  and so are $B_y, B_y', \dots, B_y^{(r)}$.
+\end{theorem}
+\begin{proof}\leanok
+  $\xi(t)$ has a compositional inverse since $y \ne 1$. The derivatives of $\log(1 + t)$ are rational, so those of
+  $F_y \circ \xi = \log(1 + t) - f_y$ are independent. Apply
+  Theorem~\ref{thm:differential_transcendence_subst} to get the independence of $F_y', \dots, F_y^{(r)}$.
+  Then Theorem~\ref{thm:iterate_of_iterate_succ} gives $F_y$, and Lemma~\ref{lem:triangular_independence}
+  gives $B_y$.
 \end{proof}
 
 \begin{lemma}[A finite set from its parity]
@@ -2369,3 +3566,381 @@ $\sigma \in \{-1, 1\}^\iota$.
   $t = (1 - B C)^2 / (\cosh 2 \beta K_0 \cosh 2 \beta K_1 + B + C)$.
   Apply Theorem~\ref{thm:ising_log_singularity}.
 \end{proof}
+
+\begin{theorem}[Analyticity of an integral of a logarithm]
+  \label{thm:analytic_integral_log}
+  \lean{MeasureTheory.analyticAt_integral_log}
+  \leanok
+  Let $\mu$ be a finite measure carried by a compact set $s$, and let $f(x, a)$ be a real function
+  that is the restriction to real $x$ of a jointly continuous function $F(z, a)$, holomorphic in
+  $z$. If $f(x_0, a) > 0$ for every $a \in s$, then $x \mapsto \int \log f(x, a) \, d\mu(a)$ is
+  real analytic at $x_0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  On a small complex ball around $x_0$ the real part of $F$ stays positive on $s$, so $\log F$ is
+  holomorphic in $z$ and bounded. Tau Ceti's holomorphy under the integral sign applies.
+\end{proof}
+
+\begin{theorem}[Analyticity away from the critical surface]
+  \label{thm:ising_analytic}
+  \lean{Ising.analyticAt_onsager_integral, Ising.analyticAt_of_tendsto_pressure}
+  \leanok
+  \uses{thm:analytic_integral_log, thm:ising_onsager}
+  For couplings $K_0, K_1$ and an inverse temperature $\beta_0$ of either sign with
+  $\lvert \sinh (2 \beta_0 K_0) \sinh (2 \beta_0 K_1) \rvert \ne 1$, the free energy of the square
+  lattice is real analytic at $\beta_0$. This statement and its proof are not taken from a
+  particular source.
+\end{theorem}
+\begin{proof}
+  \leanok
+  With $a = 2 \beta K_0$ and $b = 2 \beta K_1$ one has
+  $(\cosh a \cosh b)^2 - (\lvert\sinh a\rvert + \lvert\sinh b\rvert)^2
+  = (1 - \lvert\sinh a \sinh b\rvert)^2$, so the argument of the logarithm in Onsager's formula is
+  positive for all momenta. Apply Theorem~\ref{thm:analytic_integral_log}.
+\end{proof}
+
+\section{The random-cluster critical point}
+
+A finite family of bonds joins the vertices of a finite set $V$. For a set $A$ of open bonds let
+$k(A)$ be the number of clusters, and give $A$ the random-cluster weight
+$w(A) = \prod_{i \in A} p_i \prod_{i \notin A} (1 - p_i) \, Q^{k(A)}$ (Fortuin and Kasteleyn 1972).
+
+\begin{theorem}[Edwards--Sokal]
+  \label{thm:edwards_sokal}
+  \lean{RandomCluster.sum_mul_prod_bond, RandomCluster.sum_prod_bond,
+    RandomCluster.sum_two_point_mul_prod_bond}
+  \leanok
+  Let $Q = q \in \bbN$, and for a colouring $\sigma : V \to \{1, \dots, q\}$ let
+  $b(\sigma) = \prod_i \big( 1 - p_i + p_i \mathbf 1[\sigma \text{ constant on bond } i] \big)$.
+  Then $\sum_\sigma b(\sigma) = \sum_A w(A)$, and
+  \[
+    \sum_\sigma \big( q \, \mathbf 1[\sigma_x = \sigma_y] - 1 \big) b(\sigma)
+      = (q - 1) \sum_{A : x \leftrightarrow y} w(A) .
+  \]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \begin{align*}
+    \sum_\sigma f(\sigma) b(\sigma)
+      &= \sum_A \prod_{i \in A} p_i \prod_{i \notin A} (1 - p_i)
+          \sum_{\sigma \text{ constant on clusters of } A} f(\sigma)
+      && \text{expand the product and exchange the sums.}
+  \end{align*}
+  Such $\sigma$ are the colourings of the clusters. For $f = 1$ there are $q^{k(A)}$ of them. For
+  $f = q \mathbf 1[\sigma_x = \sigma_y] - 1$ the sum is $(q - 1) q^{k(A)}$ if $x, y$ lie in one
+  cluster; otherwise the two colours are independent and uniform, and the sum vanishes.
+\end{proof}
+
+\begin{theorem}[Magnetization as a connection probability]
+  \label{thm:ising_ghost}
+  \lean{RandomCluster.sum_weight_mul, RandomCluster.sum_weight_mul_div_eq_integral,
+    RandomCluster.integral_spin_tilted_bonds}
+  \leanok
+  \uses{thm:edwards_sokal}
+  Let the bonds $i$ join points of $V \cup \{g\}$, with couplings $J_i$, and consider the Ising model
+  on $V$ with energy $\sum_i J_i \sigma \sigma'$ over the ends of the bonds, where
+  $\sigma_g = 1$. With $Q = 2$ and $p_i = 1 - e^{-2 J_i}$ one has
+  $\langle \sigma_x \rangle = \phi (x \leftrightarrow g)$. For every function $F$ of the open bonds,
+  $\phi (F)$ is the mean of $F$ when $\sigma$ is drawn from the Ising model and then each bond with
+  equal ends is opened independently with probability $p_i$ (Edwards and Sokal 1988).
+\end{theorem}
+\begin{proof}
+  \leanok
+  Extend the colourings to $g$ and use invariance under a global change of sign. Each bond factor
+  is $1 - p_i + p_i \mathbf 1[\sigma = \sigma'] = e^{-J_i} e^{J_i \sigma \sigma'}$. The identities
+  follow from Theorem~\ref{thm:edwards_sokal} and from
+  \[
+    \prod_{i \in A} p_i \prod_{i \notin A} (1 - p_i) \mathbf 1[\sigma \text{ constant on } A]
+      = \prod_i (1 - p_i + p_i \delta_i) \prod_{i \in A} p_i \delta_i
+        \prod_{i \notin A} (1 - p_i \delta_i) ,
+  \]
+  with $\delta_i = \mathbf 1[\sigma \text{ constant on bond } i]$.
+\end{proof}
+
+\begin{theorem}[The two critical points]
+  \label{thm:ising_fk_critical_point}
+  \lean{TauCeti.integral_spin_gibbsDistribution_eq_wiredConnectionProb,
+    TauCeti.reachable_wiredVertex_none_iff,
+    TauCeti.IsPlusState.tendsto_wiredConnectionProb,
+    TauCeti.existsUnique_isIsingGibbs_iff_wiredPercolationDensity_eq_zero,
+    TauCeti.isingCriticalBeta_eq_neg_log_one_sub_randomClusterCriticalPoint}
+  \leanok
+  \uses{thm:ising_ghost}
+  For a finite $\Delta \subseteq \bbZ^d$ take the bonds of $\bbZ^d$ with an end in $\Delta$, open
+  with weight $p$, and identify the ends outside $\Delta$ to one vertex (wired boundary). Let
+  $\theta(p)$ be the limit over $\Delta$ of
+  $\phi_\Delta (0 \leftrightarrow \Delta^c)$, with $Q = 2$, and
+  $p_c = \sup \{p \in [0, 1) : \theta(p) = 0\}$. Then $\beta_c = - \frac12 \log (1 - p_c)$ for
+  $d \ge 2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \begin{align*}
+    \theta (1 - e^{-2 \beta}) &= \lim_\Delta \langle \sigma_0 \rangle^+_{\Delta, \beta}
+      && \text{Theorem~\ref{thm:ising_ghost}, the plus boundary is the ghost} \\
+    &= \langle \sigma_0 \rangle^+_\beta && \text{the plus state is the limit.}
+  \end{align*}
+  Hence there is one Gibbs measure at $\beta$ if and only if $\theta (1 - e^{-2\beta}) = 0$. The map
+  $\beta \mapsto 1 - e^{-2 \beta}$ is continuous and increasing from $[0, \infty)$ onto $[0, 1)$,
+  and $\beta_c < \infty$ for $d \ge 2$, so it sends the supremum defining $\beta_c$ to $p_c$.
+\end{proof}
+
+\begin{theorem}[Positive association]
+  \label{thm:random_cluster_fkg}
+  \lean{RandomCluster.card_clusters_add_le, RandomCluster.weight_mul_weight_le,
+    RandomCluster.fkg, RandomCluster.sum_weight_mul_div_le_of_le}
+  \leanok
+  \uses{thm:edwards_sokal}
+  The number of clusters satisfies
+  $k(A) + k(B) \le k(A \cup B) + k(A \cap B)$. Hence for $Q \ge 1$ increasing functions of the open
+  bonds are positively correlated (Fortuin, Kasteleyn and Ginibre 1971), and their means are
+  nondecreasing in the bond weights $p_i \in [0, 1]$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  Let $K(A)$ be the space of functions $V \to \mathbb{Q}$ that are constant on the clusters of $A$,
+  so $\dim K(A) = k(A)$. Then
+  \begin{align*}
+    k(A) + k(B) &= \dim (K(A) + K(B)) + \dim (K(A) \cap K(B)) && \text{dimension formula} \\
+    &\le k(A \cap B) + k(A \cup B)
+      && K(A) + K(B) \subseteq K(A \cap B),\ K(A) \cap K(B) = K(A \cup B) .
+  \end{align*}
+  With the bondwise inequality for $p \le p'$ this gives
+  $w_p(A) w_{p'}(B) \le w_p(A \cap B) w_{p'}(A \cup B)$. Apply the four functions theorem.
+\end{proof}
+
+\begin{theorem}[Percolation in the infinite wired model]
+  \label{thm:random_cluster_infinite}
+  \lean{TauCeti.wiredMean_inter_wiredBonds_le, TauCeti.tendsto_wiredMean,
+    TauCeti.measureReal_infinite_cluster_eq_wiredPercolationDensity,
+    SimpleGraph.natCard_connectedComponent_eq_of_surjective}
+  \leanok
+  \uses{thm:random_cluster_fkg, thm:ising_fk_critical_point}
+  Let $\beta \ge 0$, $p = 1 - e^{-2 \beta}$ and $Q = 2$. Draw the spins from the plus state and then
+  open each bond of $\bbZ^d$ with equal spins independently with probability $p$; call this law
+  $\nu$. On every event that depends on finitely many bonds, the wired measures of the finite
+  volumes converge to $\nu$, and
+  \[
+    \theta (p) = \nu (\text{the cluster of the origin is infinite})
+  \]
+  (Grimmett, \emph{The Random-Cluster Model}, Proposition 5.11).
+\end{theorem}
+\begin{proof}
+  \leanok
+  In a finite volume the wired measure is the Ising model with plus boundary percolated
+  (Theorem~\ref{thm:ising_ghost}), and the plus boundary conditions converge to the plus state.
+  Let $\Lambda_n = [-n, n]^d$ and let $F_n$ be the event that $0$ is connected to the outside of
+  $\Lambda_n$ by bonds with an end in $\Lambda_n$. For $m \ge n$,
+  \begin{align*}
+    \phi_{\Lambda_m} (0 \leftrightarrow \Lambda_m^c)
+      &\le \phi_{\Lambda_m} (F_n) && \text{a path to } \Lambda_m^c \text{ leaves } \Lambda_n \\
+      &\le \phi_{\Lambda_n} (F_n) && \text{comparison of volumes} \\
+      &= \phi_{\Lambda_n} (0 \leftrightarrow \Lambda_n^c) .
+  \end{align*}
+  For the comparison of volumes, raise to $1$ the weights of the bonds of $\Lambda_m$ without an
+  end in $\Lambda_n$: this increases the probability of $F_n$
+  (Theorem~\ref{thm:random_cluster_fkg}), and since every site outside $\Lambda_n$ is then joined
+  to the wired vertex, the clusters are those of $\Lambda_n$. Let $m \to \infty$ to get
+  $\theta (p) \le \nu (F_n) \le \phi_{\Lambda_n} (0 \leftrightarrow \Lambda_n^c)$. The events $F_n$
+  decrease to the event that the cluster of $0$ is infinite.
+\end{proof}
+
+\begin{theorem}[Connected and two-connected graph sums; Husimi, Mayer]
+  \label{thm:husimi_mayer}
+  \lean{SimpleGraph.IsBlockMultiplicative, SimpleGraph.egf_connected_sum_eq_X_mul_exp}
+  \leanok
+  Let $w$ be a weight of finite graphs, with values in a commutative $\mathbb{Q}$-algebra, that is
+  invariant under isomorphism, equals $1$ on a point and is multiplicative over one-point joins. Let
+  $C_n$ be the sum of $w$ over the connected graphs on $n$ labelled vertices and $S_n$ the sum over
+  those without a cut vertex. Then the rooted series $R = \sum_{n \ge 1} C_n z^n / (n-1)!$ satisfies
+  \[ R = z \exp \Bigl( \sum_{k \ge 1} S_{k+1} \frac{R^k}{k!} \Bigr) \]
+  (J. E. Mayer, M. G. Mayer, \emph{Statistical Mechanics}, 1940, Chapter 13; K. Husimi, J. Chem.
+  Phys. 18 (1950), 682--684; G. E. Uhlenbeck, G. W. Ford, \emph{Lectures in Statistical Mechanics},
+  1963).
+\end{theorem}
+\begin{proof}\leanok
+  Deleting the root splits a rooted connected graph into its branches, so by the exponential formula
+  it is enough to treat graphs that stay connected without the root. There the root lies in exactly
+  one block. Deleting the edges inside this block leaves one branch at each of its other vertices,
+  because two vertices of a block are joined by no walk that avoids the edges inside it. So such a
+  graph is a two-connected graph on the block with a rooted connected graph hanging at each vertex,
+  and its weight is the product. The compositional formula gives the sum.
+\end{proof}
+
+\begin{theorem}[Cluster sums on a Cayley graph]
+  \label{thm:cayley_cluster_sums}
+  \lean{SimpleGraph.clusterWeight, SimpleGraph.isBlockMultiplicative_clusterWeight}
+  \leanok
+  \uses{thm:husimi_mayer}
+  Let $f$ be a weight of unordered pairs of elements of a group $\Gamma$, with values in a commutative
+  semiring, invariant under left translation and with $f(1, h) \ne 0$ for finitely many $h$. For a
+  connected finite graph $G$ with vertex set $V$ and any $r \in V$ put
+  \[ w(G) = \sum_{x : V \to \Gamma,\ x_r = 1}\ \prod_{\{a, b\} \in G} f(x_a, x_b). \]
+  The sum does not depend on $r$, and $w$ is multiplicative over one-point joins. Hence
+  Theorem~\ref{thm:husimi_mayer} applies to the lattice gases on $\mathbb{Z}^d$, on discrete tori and
+  on regular trees, directly in infinite volume (cluster integrals: J. E. Mayer, M. G. Mayer,
+  \emph{Statistical Mechanics}, 1940, Chapter 13).
+\end{theorem}
+\begin{proof}\leanok
+  Translating $x$ by $x_r^{-1}$ moves the root from one vertex to another and keeps the product. In a
+  one-point join rooted at the join point, a placement is a pair of placements of the two sides, and
+  the edges are the disjoint union of the edges of the sides.
+\end{proof}
+
+\begin{theorem}[The Mayer expansion of a finite gas]
+  \label{thm:mayer_expansion_gas}
+  \lean{SimpleGraph.sum_eq_sum_finpartition, SimpleGraph.sum_prod_edgeSet_eq_prod_one_add, SimpleGraph.egf_mayer_eq_exp}
+  \leanok
+  Let $\Lambda$ be a finite set, $u : \Lambda \to R$ activities and $f$ a weight of unordered pairs,
+  in a commutative $\mathbb{Q}$-algebra $R$, and put
+  $W(G) = \sum_{x : V \to \Lambda} \prod_{v \in V} u(x_v) \prod_{\{a, b\} \in G} f(x_a, x_b)$. Then
+  \[ \sum_{n \ge 0} \frac{z^n}{n!} \sum_{G \text{ on } [n]} W(G)
+     = \exp \Bigl( \sum_{n \ge 1} \frac{z^n}{n!} \sum_{G \text{ connected on } [n]} W(G) \Bigr), \]
+  and $\sum_{G \text{ on } V} \prod_{e \in G} f_e = \prod_{e \subset V, |e| = 2} (1 + f_e)$
+  (J. E. Mayer, M. G. Mayer, \emph{Statistical Mechanics}, 1940, Chapter 13).
+\end{theorem}
+\begin{proof}\leanok
+  A graph is a partition of its vertices, its components, with a connected graph on each part, and
+  $W$ is multiplicative over the parts. This is the exponential formula for set partitions.
+\end{proof}
+
+\begin{theorem}[Cluster expansion of a lattice gas]
+  \label{thm:mayer_log_derivative}
+  \lean{SimpleGraph.sum_prod_one_add_eq_factorial_smul, SimpleGraph.X_mul_derivative_gas,
+    SimpleGraph.sum_marked_gas_eq}
+  \leanok
+  \uses{thm:mayer_expansion_gas}
+  Let $f$ be a weight of pairs of points of a finite set $\Lambda$ with $f(x, x) = -1$, and
+  $Z(z) = \sum_{S \subseteq \Lambda} z^{|S|} \prod_{\{x, y\} \subseteq S, x \ne y} (1 + f(x, y))$.
+  Then $z Z'(z) / Z(z) = \sum_{n \ge 1} n C_n z^n / n!$, where $C_n$ is the sum over the connected
+  graphs $G$ on $n$ labelled vertices of $\sum_{x : [n] \to \Lambda} \prod_{e \in G} f(x_e)$
+  (J. E. Mayer, M. G. Mayer, \emph{Statistical Mechanics}, 1940, Chapter 13).
+  More generally, for a mark $m$ on the points, the partition polynomial weighted by
+  $\sum_{v \in S} m(v)$ equals the partition polynomial times the series of the connected sums
+  weighted by $\sum_i m(x_i)$.
+\end{theorem}
+\begin{proof}\leanok
+  A word of length $n$ with a repeated letter has weight zero, so $Z$ is the sum over all graphs of
+  their weights. Apply Theorem~\ref{thm:mayer_expansion_gas} and differentiate.
+\end{proof}
+
+\begin{theorem}[The fugacity coefficients are cluster integrals]
+  \label{thm:fugacity_cluster_integrals}
+  \lean{Ising.clusterCoefficient_eq_coeff_clusterWeight}
+  \leanok
+  \uses{thm:mayer_log_derivative, thm:cayley_cluster_sums}
+  Let $a_i \ne 0$, $A = \prod_i a_i^2$ and let $f$ be the pair weight on $\mathbb{Z}^\iota$ equal to
+  $-1$ on equal points, to $a_i^{-2} - 1$ on neighbours in the direction $i$ and to $0$ otherwise.
+  For $m \ge 1$ the coefficient $c_m$ of the low temperature series with bond weights $a_i$ is $A^m$
+  times the coefficient of $z^m$ in $\sum_n n C_n z^n / n!$, where $C_n$ is the sum of the cluster
+  sums of the connected graphs on $n$ vertices (J. Li, Y. Li, Y. Qi, H.-Y. Sun, arXiv:2612.31314,
+  2026, equations (6.21)--(6.23), for the cubic lattice with isotropic coupling).
+\end{theorem}
+\begin{proof}\leanok
+  The coefficient is a sum over finite sets $U$ through the origin of the Möbius transform of the
+  logarithmic derivative, divided by $|U|$. By Theorem~\ref{thm:mayer_log_derivative} the transform
+  counts the placements with image $U$. Grouping the placements through the origin by translation
+  leaves those with the first vertex at the origin.
+\end{proof}
+
+\begin{theorem}[Differential transcendence through $F = X e^{\Phi(F)}$]
+  \label{thm:inversion_transcendence}
+  \lean{PowerSeries.algebraicIndependent_iterate_derivative_of_eq_X_mul_exp, PowerSeries.algebraicIndependent_iterate_derivative_rescale}
+  \leanok
+  Let $L$ be a field of characteristic zero and $F, \Phi \in L[[X]]$ with $\Phi(0) = 0$ and
+  $F = X \exp(\Phi(F))$. If $F, F', \dots, F^{(r-1)}$ are algebraically independent over $L[X]$ for
+  every $r$, then the same holds for $\Phi$. The property is preserved by $F(X) \mapsto F(cX)$ for
+  $c \ne 0$ (J. F. Ritt, \emph{Differential Algebra}, 1950, for the closure properties of
+  differentially algebraic functions).
+\end{theorem}
+\begin{proof}\leanok
+  If the derivatives of $\Phi$ are dependent, then all of them are algebraic over finitely many. The
+  derivatives of $F$, $e^{\Phi(F)}$, $(1 - F \Phi'(F))^{-1}$ and these $\Phi^{(j)}(F)$ are then
+  algebraic over the algebra that they generate, so this algebra contains a transcendence basis for
+  all derivatives of $F$.
+\end{proof}
+
+\begin{theorem}[Branching recursion for a gas]
+  \label{thm:gas_branching}
+  \lean{GasRecursion.sum_powerset_biUnion, GasRecursion.sum_powerset_biUnion_root}
+  \leanok
+  Give a finite set of points $S$ the weight $\prod (1 + f(e))$ over the pairs of distinct points
+  of $S$. Suppose the points split into disjoint branches $A_i$ that do not interact with each
+  other. Then the partition polynomial $\sum_{S} z^{|S|} w(S)$ of the union is the product of those
+  of the branches. If a further point $r$ interacts in each branch only with a point $c_i$, with
+  weight $q = 1 + f(r, c_i)$, then the sum over the sets containing $r$ is $z$ times the product of
+  the partition polynomials of the branches, in which the sets containing $c_i$ carry an extra
+  factor $q$. (The recursion on the Bethe lattice; R. J. Baxter, \emph{Exactly Solved Models in
+  Statistical Mechanics}, 1982, Chapter 4.)
+\end{theorem}
+\begin{proof}\leanok
+  The weight of a union of two sets that do not interact is the product of their weights, and the
+  weight of $S \cup \{r\}$ is $w(S) \prod_{u \in S} (1 + f(r, u))$.
+\end{proof}
+
+\begin{theorem}[Algebraic series and differential transcendence]
+  \label{thm:inversion_algebraic}
+  \lean{PowerSeries.isAlgebraic_derivative_of_eq_X_mul_exp,
+    PowerSeries.algebraicIndependent_iterate_derivative_sub}
+  \leanok
+  Let $L$ be a field of characteristic zero. If $F = z e^{\Phi(F)}$ with $\Phi(0) = 0$ and $F$ is
+  algebraic over $L[z]$, then $\Phi'$ is algebraic over $L[z]$. If $\Psi'$ is algebraic over $L[z]$
+  and $\Phi$ and all its derivatives are algebraically independent over $L[z]$, then so are
+  $\Phi - \Psi$ and all its derivatives. (Closure properties in the sense of J. F. Ritt,
+  \emph{Differential Algebra}, 1950; these statements are not quoted from a source.)
+\end{theorem}
+\begin{proof}\leanok
+  Differentiation gives $F F' \, \Phi'(F) = F' - F/z$, so $\Phi'(F)$ is algebraic over $L[z]$. Since
+  $F$ is algebraic and transcendental over $L$, $z$ is algebraic over $L[F]$. Hence $\Phi'(F)$ is
+  algebraic over $L[F]$, and substitution of $F$ is injective. For the second claim, a first
+  algebraic relation among the derivatives of $\Phi - \Psi$ would put all derivatives of $\Phi$ in
+  the algebraic closure of finitely many series.
+\end{proof}
+
+\begin{theorem}[The virial series of the Ising lattice gas is differentially transcendental]
+  \label{thm:ising_virial_transcendence}
+  \lean{Ising.algebraicIndependent_iterate_derivative_virialSeries}
+  \leanok
+  \uses{thm:husimi_mayer, thm:cayley_cluster_sums, thm:fugacity_cluster_integrals,
+    thm:inversion_transcendence}
+  Let $d \ge 2$, let $L$ be a field of characteristic zero and $q \in L$ transcendental over
+  $\mathbb{Q}$. Take the pair weight on $\mathbb{Z}^d$ equal to $-1$ on equal points, to $q - 1$ on
+  neighbours and to $0$ otherwise, and let $S_k$ be the sum of the cluster sums of the two-connected
+  graphs on $k + 1$ vertices. Then $\Phi = \sum_{k \ge 1} S_k z^k / k!$ and all its derivatives are
+  algebraically independent over $L[z]$. This is deduced from the differential transcendence of the
+  density (J. Li, Y. Li, Y. Qi, H.-Y. Sun, arXiv:2612.31314, 2026, Theorem 6.6); the source states
+  its result for the difference of $\Phi$ on $\mathbb{Z}^3$ and on the tree of degree six.
+\end{theorem}
+\begin{proof}\leanok
+  By Theorem~\ref{thm:husimi_mayer} the rooted series $R$ satisfies $R = z e^{\Phi(R)}$.
+  Theorem~\ref{thm:fugacity_cluster_integrals} identifies its coefficients with the fugacity
+  coefficients for real $q > 0$, and both sides are polynomial in $q$ up to a power of $q$, so the
+  identity holds in $L$. Hence $R(y^d z)$, $y = q^{-1}$, is the density series, which is
+  differentially transcendental. Apply Theorem~\ref{thm:inversion_transcendence}.
+\end{proof}
+
+\begin{theorem}[The difference between a lattice and a tree]
+  \label{thm:ising_tree_difference}
+  \lean{Ising.isAlgebraic_treeDensity, Ising.isAlgebraic_derivative_treeVirialSeries,
+    Ising.algebraicIndependent_iterate_derivative_virialSeries_sub_tree}
+  \leanok
+  \uses{thm:ising_virial_transcendence, thm:gas_branching, thm:inversion_algebraic,
+    thm:husimi_mayer, thm:cayley_cluster_sums}
+  Let $T$ be the regular tree of degree $2k$, the Cayley graph of the free group on $k$ letters,
+  with the pair weight of Theorem~\ref{thm:ising_virial_transcendence}. Its density series $R_T$ is
+  algebraic over $L[z]$, and so is the derivative of its virial series $\Phi_T$. Consequently, for
+  $d \ge 2$ and transcendental $q$, the difference $\Phi_{\mathbb{Z}^d} - \Phi_T$ and all its
+  derivatives are algebraically independent over $L[z]$. (J. Li, Y. Li, Y. Qi, H.-Y. Sun,
+  arXiv:2612.31314, 2026, Theorem 6.6, which states $d = 3$ and $k = 3$.)
+\end{theorem}
+\begin{proof}\leanok
+  Let $g(y) = (1 + q y)/(1 + y)$. On the branch of depth $n$ the ratio of the partition functions
+  with occupied and with vacant root is, by Theorem~\ref{thm:gas_branching}, the $n + 1$-st iterate
+  of $y \mapsto z\, g(y)^{2k - 1}$ at $0$. This map contracts for the $z$-adic topology, so the
+  iterates converge to the solution of $S = z\, g(S)^{2k-1}$. The cluster expansion marked at the
+  root shows that the root density of the ball of radius $n$ agrees with $R_T$ up to order $n$.
+  Hence $R_T (1 + T_0) = T_0$ with $T_0 = z\, g(S)^{2k}$, which is algebraic. Theorems
+  \ref{thm:husimi_mayer} and~\ref{thm:inversion_algebraic} give the rest.
+\end{proof}
+

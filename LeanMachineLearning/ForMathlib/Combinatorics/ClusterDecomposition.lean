@@ -48,7 +48,7 @@ theorem eq_sum_moebius (f : Finset V → R) (W : Finset V) :
   (sum_subset_eq_iff (fun U ↦ μ̂[f, U]) f).2 (fun _ ↦ rfl) W
 
 /-- The Möbius transform of a sum over subsets recovers the summand. -/
-private lemma moebius_sum (c : Finset V → R) (U : Finset V) :
+theorem moebius_sum (c : Finset V → R) (U : Finset V) :
     μ̂[fun W ↦ ∑ S ∈ W.powerset, c S, U] = c U :=
   ((sum_subset_eq_iff c fun W ↦ ∑ S ∈ W.powerset, c S).1 (fun _ ↦ rfl) U).symm
 
@@ -287,9 +287,7 @@ theorem exists_intPolynomial_coeff_logDeriv {V : Type*} (e : Finset V → ℕ) {
         rw [← coeff_zero_eq_constantCoeff_apply, coeff_monomial, ite_eq_right]
         exact fun h ↦ hS (card_eq_zero.1 h.symm)
     · exact fun h ↦ absurd (empty_mem_powerset W) h
-  set G := X * d⁄dX F * invOfUnit F 1 with hG
-  have hGF : G * F = X * d⁄dX F := by
-    rw [hG, mul_assoc, mul_comm (invOfUnit F 1), mul_invOfUnit F 1 hF0, mul_one]
+  obtain ⟨G, hGF⟩ := PowerSeries.exists_mul_eq_X_mul_derivative hF0
   have hdF (k : ℕ) : (coeff k F).natDegree ≤ d * k := by
     rw [hF, map_sum]
     refine Polynomial.natDegree_sum_le_of_forall_le _ _ fun S _ ↦ ?_

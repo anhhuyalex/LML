@@ -193,6 +193,46 @@ theorem hasSum_current [Fintype X] [DecidableEq (X →* ℤˣ)] (ψ : X →* ℤ
     rw [sum_hom_units_eq_zero ρ h1, mul_zero]
 
 omit [DecidableEq E] in
+/-- The weight of a current times the falling factorials of the part which was added to it. -/
+theorem current_weight_mul_descFactorial (m k : E → ℕ) :
+    (w (m + k)) * ∏ e, (((m + k) e).descFactorial (k e) : ℝ) = (∏ e, J e ^ k e) * w m := by
+  rw [← prod_mul_distrib, ← prod_mul_distrib]
+  refine prod_congr rfl fun e _ ↦ ?_
+  have h := Nat.factorial_mul_descFactorial (Nat.le_add_left (k e) (m e))
+  rw [Nat.add_sub_cancel] at h
+  have h0 : (((m e + k e).descFactorial (k e) : ℕ) : ℝ) ≠ 0 :=
+    Nat.cast_ne_zero.2 (mt Nat.descFactorial_eq_zero_iff_lt.1 (by omega))
+  have hm : ((m e)! : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)
+  rw [Pi.add_apply, ← h, Nat.cast_mul, pow_add]
+  field_simp
+
+omit [DecidableEq E] in
+/-- **Factorial moments of a current**: inserting the falling factorials `(n e)_(k e)` into the sum
+over the currents with source `ψ` multiplies it by `∏ e, J e ^ k e` and moves the source to
+`ψ * ∂ k`. -/
+theorem tsum_current_mul_descFactorial [DecidableEq (X →* ℤˣ)] (ψ : X →* ℤˣ) (k : E → ℕ) :
+    ∑' n : E → ℕ, (if (∂ n) = ψ then (w n) * ∏ e, ((n e).descFactorial (k e) : ℝ) else 0) =
+      (∏ e, J e ^ k e) * ∑' n : E → ℕ, if (∂ n) = ψ * ∂ k then w n else 0 := by
+  rw [← tsum_mul_left, ← (add_left_injective k).tsum_eq]
+  · refine tsum_congr fun m ↦ ?_
+    have hsource : (∂ (m + k)) = ψ ↔ (∂ m) = ψ * ∂ k := by
+      simp only [Pi.add_apply, pow_add, prod_mul_distrib]
+      constructor
+      · intro h
+        rw [← h, mul_assoc, character_mul_self, mul_one]
+      · intro h
+        rw [h, mul_assoc, character_mul_self, mul_one]
+    by_cases hm : (∂ m) = ψ * ∂ k
+    · rw [ite_eq_left (hsource.2 hm), ite_eq_left hm, current_weight_mul_descFactorial]
+    · rw [ite_eq_right (mt hsource.1 hm), ite_eq_right hm, mul_zero]
+  · intro n hn
+    rw [Function.mem_support] at hn
+    refine ⟨n - k, funext fun e ↦ Nat.sub_add_cancel (not_lt.1 fun he ↦ hn ?_)⟩
+    have h0 : ∏ e, (((n e).descFactorial (k e) : ℕ) : ℝ) = 0 :=
+      prod_eq_zero (mem_univ e) (by rw [Nat.descFactorial_eq_zero_iff_lt.2 he, Nat.cast_zero])
+    rw [h0, mul_zero, ite_self]
+
+omit [DecidableEq E] in
 /-- With nonnegative couplings, the weight of a current is nonnegative. -/
 theorem current_weight_nonneg (hJ : ∀ e, 0 ≤ J e) (n : E → ℕ) : 0 ≤ w n :=
   prod_nonneg fun e _ ↦ div_nonneg (pow_nonneg (hJ e) _) (Nat.cast_nonneg _)
