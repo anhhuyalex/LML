@@ -401,6 +401,12 @@ LML: the mean form with the empirical Rademacher complexity
   `Probability/Kernel/MaximalCoupling.lean`, as kernels in the past of the processes; the proof of (c) does not use them. The state space `E` does not depend on the time, as in `chainPath`; the
   martingale method (`hasSubgaussianMGF_sub_integral_partialTraj`) allows a different space for every time. The
   hypothesis `α ≤ 1` is needed for `T = 0` only, where there are no transitions.
+* `forall_hasSubgaussianMGF_iff_forall_transportCost_le` is for a finite product: a function with bounded differences on an
+  infinite product need not be bounded or measurable for a finite set of coordinates. The spaces may depend on the coordinate,
+  so it also applies to the martingale method for processes with a general past; there is no caller for that case. The spaces
+  are standard Borel because the duality needs a Polish topology. The coupling of two kernels needs a countably generated space
+  with a measurable diagonal only, the coupling of three kernels a standard Borel space for the conditional laws.
+* Integrability from a bounded oscillation is one lemma, `MeasureTheory.integrable_of_ae_forall_sub_le`, for every finite measure.
 * Problem 4.8 is for points with arbitrary, different laws. The length of a tour is Tau Ceti's `List.tourLength`. The comparison of two
   shortest tours holds in every pseudometric space and for every map `π` that leads all indices to the common points, not only for the
   predecessor in a tour. The lower bound of the mean is for pairwise independent points of any metric space. Kept: the triangle has
