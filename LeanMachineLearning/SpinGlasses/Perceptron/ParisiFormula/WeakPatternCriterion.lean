@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathMinimizerUniqueness
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ActivationMinimizerUniqueness
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryNecessity
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternConcentration
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
@@ -15,7 +15,8 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatte
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExpGrowth
-import Mathlib.Analysis.Convex.Deriv
+public import Mathlib.Analysis.Convex.Function
+public import Mathlib.Topology.EMetricSpace.Lipschitz
 
 /-!
 # Weak patterns and the criterion for replica symmetry
@@ -25,9 +26,8 @@ activation function `g` of linear growth. The model contains two more types of p
 weak activation functions `ε v₁ sin` and `ε v₂ cos`. Their number is a positive fraction of the
 number of spins, and `ε → 0` after `N → ∞`.
 
-If `g` has bounded derivatives and `g''(x) ≥ κ / cosh (k x)`, then the minimizer of the variational
-problem is unique. So the criterion for replica symmetry with one variable is equivalent to the
-concentration of the overlap. Such functions are convex and not constant, so they are not bounded.
+If `g` is convex and Lipschitz, then the minimizer of the variational problem is unique. So the
+criterion for replica symmetry with one variable is equivalent to the concentration of the overlap.
 
 ## Main results
 
@@ -42,6 +42,7 @@ concentration of the overlap. Such functions are convex and not constant, so the
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Filter Topology Set Function
+open scoped NNReal
 
 namespace SpinGlasses
 
@@ -145,16 +146,13 @@ theorem tendsto_integral_sq_overlap_sub_weak_patterns_perceptron_iff {ν : Measu
   rfl
 
 /-- **For convex activation functions the criterion for replica symmetry is equivalent to the
-concentration of the overlap.** Let `g` have bounded first and second derivatives with
-`g''(x) ≥ κ / cosh (k x)` and `κ > 0`. So `g` is convex and not bounded. Let
-`c = 𝔼 tanh² (√r Z)` with `r ≥ 0`. In the model with two types of weak patterns of
+concentration of the overlap.** Let `g` be convex and Lipschitz, and let `c = 𝔼 tanh² (√r Z)` with
+`r ≥ 0`. In the model with two types of weak patterns of
 `tendsto_integral_sq_overlap_sub_weak_patterns_perceptron_iff` the overlap concentrates at `c` if
 and only if the criterion for replica symmetry with one variable holds. -/
 theorem tendsto_integral_sq_overlap_sub_weak_patterns_iff_criterion {ν : Measure (Fin 3)}
-    [IsProbabilityMeasure ν] (hν : ∀ θ, ν.real {θ} ≠ 0) {g : ℝ → ℝ} {D D₂ κ k r : ℝ}
-    (hg : Differentiable ℝ g) (hD : ∀ x, |deriv g x| ≤ D) (hg' : Differentiable ℝ (deriv g))
-    (hD₂ : ∀ x, |deriv (deriv g) x| ≤ D₂) (hκ : 0 < κ)
-    (hgκ : ∀ x, κ * (Real.cosh (k * x))⁻¹ ≤ deriv (deriv g) x) {β : ℝ} (hβ : 0 < β)
+    [IsProbabilityMeasure ν] (hν : ∀ θ, ν.real {θ} ≠ 0) {g : ℝ → ℝ} {K : ℝ≥0} {r : ℝ}
+    (hL : LipschitzWith K g) (hconv : ConvexOn ℝ univ g) {β : ℝ} (hβ : 0 < β)
     (hα : α = β * ν.real {0}) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 β))
     (hr : 0 ≤ r) (hc : c = ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1) :
     (∀ v : Fin 3 → ℝ, (∀ θ, v θ ∈ Ioc 0 1) →
@@ -167,22 +165,17 @@ theorem tendsto_integral_sq_overlap_sub_weak_patterns_iff_criterion {ν : Measur
       (𝓝 0)) ↔
     ∀ v ∈ Ico (0 : ℝ) 1, ∃ t, 0 ≤ t ∧ α * (∫ s in c..v, oneJumpSecondMoment g 1 c s) + r * c +
       (∫ s in r..t, fieldSecondMoment r s) ≤ t * v := by
-  have hα0 : 0 < α := hα ▸ mul_pos hβ (measureReal_nonneg.lt_of_ne' (hν 0))
-  have hL := hg.lipschitzWith_of_abs_deriv_le hD
-  have hm := hg.continuous.measurable
+  have hα0 : 0 ≤ α := hα ▸ mul_nonneg hβ.le measureReal_nonneg
+  have hm := hL.continuous.measurable
   have hO := hL.isBigO_one_add_abs
-  have hconv : ConvexOn ℝ univ g := convexOn_univ_of_deriv2_nonneg hg hg' fun x => by
-    simpa using (mul_nonneg hκ.le (inv_nonneg.2 (Real.cosh_pos _).le)).trans (hgκ x)
   have hc1 : c ∈ Icc (0 : ℝ) 1 := hc ▸ integral_tanh_sq_mem_Icc _
-  obtain ⟨p₀, -, -, huniq⟩ := exists_isMonotonePath_eq_perceptronParisiValue_and_forall_ae_eq hg hD
-    hg' hD₂ hκ hgκ hα0
   refine (tendsto_integral_sq_overlap_sub_weak_patterns_perceptron_iff hν ⟨hm, hO⟩ hβ hα hM
-    fun p p' hp hp' h h' => (huniq p hp h).trans (huniq p' hp' h').symm).trans ?_
+    fun _ _ => ae_eq_of_add_isingEntropy_eq_perceptronParisiValue hL hconv hα0).trans ?_
   have hp := isStepPath_const hc1.1
   have hp1 : κ[c] 1 ≤ 1 := by simpa using hc1.2
   have hae : stepPath 1 (fun p => p) κ[c] =ᵐ[volume.restrict (Ioo 0 1)] fun _ => c :=
     (ae_restrict_mem measurableSet_Ioo).mono fun u hu => stepPath_const c hu.1.le
-  rw [and_iff_right hc1, ← perceptronParisiValue_eq_const_iff hL hconv hα0.le hr hc, eq_comm,
+  rw [and_iff_right hc1, ← perceptronParisiValue_eq_const_iff hL hconv hα0 hr hc, eq_comm,
     ← monotonePathRecursion_stepPath hm hO hp hp1]
   rw [isingEntropy_congr_ae hae,
     (isPathContinuous_monotonePathRecursion hm hO 1).congr_ae (hp.isMonotonePath hp1)
