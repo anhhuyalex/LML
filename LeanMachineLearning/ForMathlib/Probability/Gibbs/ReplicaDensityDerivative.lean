@@ -59,7 +59,7 @@ theorem exp_mul_sub_mul_cgf_le_of_abs_le {μ : Measure X} [IsProbabilityMeasure 
   refine Real.exp_le_exp.2 ((le_abs_self _).trans ((abs_sub _ _).trans ?_))
   rw [abs_mul, abs_mul, mul_add, mul_left_comm |t|]
   exact add_le_add (mul_le_mul_of_nonneg_left hs (abs_nonneg t))
-    (mul_le_mul_of_nonneg_left (abs_cgf_le_mul_of_abs_le hY hB t) (abs_nonneg c))
+    (mul_le_mul_of_nonneg_left (abs_cgf_le_mul_of_abs_le hY (ae_of_all _ hB) t) (abs_nonneg c))
 
 /-- The exponential weight of a sum `s` of size at most `m * B`, divided by the `m`-th power of the
 partition function, is at most `exp (2 m B |t|)`. -/

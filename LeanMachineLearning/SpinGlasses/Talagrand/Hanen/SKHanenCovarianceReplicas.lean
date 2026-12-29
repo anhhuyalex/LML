@@ -74,7 +74,9 @@ theorem integral_sk_covariance_pow_eq_skCavityPathMean (N k : ℕ) (β q h : ℝ
   simp only [h0, h1] at hsym
   simp only [skGibbsEnergy_succ_eq (N + 1)]
   rw [hsym]
-  simp_rw [cov_pow_eq_two_inv_pow_mul_integral _ fun i (x : Fin (N + 2) → ℤˣ) => (x i : ℝ)]
+  simp_rw [fun i j (E : (Fin (N + 2) → ℤˣ) → ℝ) => cov_pow_eq_two_inv_pow_mul_integral
+    (Measure.count.tilted E) (a := fun x => (x i : ℝ))
+    (b := fun x => (x j : ℝ)) .of_discrete .of_discrete]
   rw [integral_const_mul, skCavityPathMean_one]
   simp_rw [Finset.prod_mul_distrib]
   rfl

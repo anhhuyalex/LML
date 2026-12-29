@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiCoordinates
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiFinMul
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
-import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.TwoReplicaCovariance
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
@@ -41,9 +41,9 @@ coordinates: both `⟨T_{12}²⟩` and the six-replica average
 
 ## Implementation notes
 
-Apart from `integral_dev_mul_dev`, the state space is finite, so every integral is a finite sum
-and integrability is free.  The identities hold for any probability measure under fourth-moment
-hypotheses, but the only users are Gibbs measures on `{±1}^M`, so the finite statements are kept.
+The identities for one pair of coordinates hold for any probability measure and square-integrable
+coordinates. In the identities for sums over the sites the state space is finite, so that the
+products over several replicas are integrable. The only users are Gibbs measures on `{±1}^M`.
 
 ## References
 
@@ -71,24 +71,17 @@ theorem integral_dev_mul_dev {i j : ι} (hi : MemLp (φ i) 2 μ) (hj : MemLp (φ
   rw [hb i, hb j]
   exact covariance_eq_sub hi hj
 
+omit [MeasurableSingletonClass Ω] [Finite Ω] in
 include hb in
 /-- **Two replicas deviating from the mean:**
 `⟨(φ_i(σ¹) - b_i)(φ_i(σ²) - b_i)(φ_j(σ¹) - b_j)(φ_j(σ²) - b_j)⟩ = C_ij²`. -/
-theorem integral_dev_pair_sq (i j : ι) :
+theorem integral_dev_pair_sq {i j : ι} (hi : MemLp (φ i) 2 μ) (hj : MemLp (φ j) 2 μ) :
     ∫ τ : Fin 2 → Ω, ((φ i (τ 0) - b i) * (φ i (τ 1) - b i)) *
         ((φ j (τ 0) - b j) * (φ j (τ 1) - b j)) ∂(Measure.pi fun _ : Fin 2 => μ) =
       ((∫ x, φ i x * φ j x ∂μ) - b i * b j) ^ 2 := by
-  set K := ∫ x, (φ i x - b i) * (φ j x - b j) ∂μ with hK
-  rw [← integral_dev_mul_dev μ φ b hb .of_discrete .of_discrete, ← hK]
-  rw [integral_pi_fin_two μ (fun x y => ((φ i x - b i) * (φ i y - b i)) *
-    ((φ j x - b j) * (φ j y - b j)))]
-  have e : ∀ x, ∫ y, ((φ i x - b i) * (φ i y - b i)) * ((φ j x - b j) * (φ j y - b j)) ∂μ =
-      ((φ i x - b i) * (φ j x - b j)) * K := fun x => by
-    rw [hK, ← integral_const_mul]
-    exact integral_congr_ae (ae_of_all _ fun y => by ring)
-  simp_rw [e]
-  rw [integral_mul_const, ← hK]
-  ring
+  simp_rw [mul_mul_mul_comm (φ i _ - b i)]
+  rw [integral_pi_fin_two_mul_fun μ (fun x => (φ i x - b i) * (φ j x - b j))
+    (fun x => (φ i x - b i) * (φ j x - b j)), integral_dev_mul_dev μ φ b hb hi hj, sq]
 
 include hb in
 /-- **The second moment of `T_{12}`:** with `C_ij = ⟨φ_iφ_j⟩ - b_i b_j`, the average of
@@ -99,7 +92,8 @@ theorem integral_dev_dot_dev_sq_eq [Fintype ι] (c : ℝ) :
       c ^ 2 * ∑ i, ∑ j, ((∫ x, φ i x * φ j x ∂μ) - b i * b j) ^ 2 := by
   simp_rw [mul_pow, sq (∑ i, _), Finset.sum_mul_sum]
   rw [integral_const_mul, integral_finsetSum _ fun i _ => Integrable.of_finite]
-  simp_rw [integral_finsetSum _ fun _ _ => Integrable.of_finite, integral_dev_pair_sq μ φ b hb]
+  simp_rw [integral_finsetSum _ fun _ _ => Integrable.of_finite,
+    integral_dev_pair_sq μ φ b hb .of_discrete .of_discrete]
 
 include hb in
 /-- **The second moment of `T_1`:** with `C_ij = ⟨φ_iφ_j⟩ - b_i b_j`, the average of
@@ -115,44 +109,28 @@ theorem integral_dev_dot_mean_sq_eq [Fintype ι] {R : Type*} [Fintype R] (r : R)
   simp_rw [integral_finsetSum _ fun _ _ => Integrable.of_finite, integral_mul_const,
     integral_dev_mul_dev μ φ b hb .of_discrete .of_discrete]
 
+omit [MeasurableSingletonClass Ω] [Finite Ω] in
 include hb in
 /-- **Three replicas and a covariance:**
 `⟨(φ_i(σ¹) - φ_i(σ²))(φ_j(σ¹) - φ_j(σ³))⟩ = ⟨φ_iφ_j⟩ - b_i b_j`. -/
-theorem integral_three_replicas_cov (i j : ι) :
+theorem integral_three_replicas_cov {i j : ι} (hi : MemLp (φ i) 2 μ) (hj : MemLp (φ j) 2 μ) :
     ∫ τ : Fin 3 → Ω, (φ i (τ 0) - φ i (τ 1)) * (φ j (τ 0) - φ j (τ 2))
         ∂(Measure.pi fun _ : Fin 3 => μ) = (∫ x, φ i x * φ j x ∂μ) - b i * b j := by
-  have e : ∀ τ : Fin 3 → Ω, (φ i (τ 0) - φ i (τ 1)) * (φ j (τ 0) - φ j (τ 2)) =
-      φ i (τ 0) * φ j (τ 0) - φ i (τ 0) * φ j (τ 2) - φ i (τ 1) * φ j (τ 0) +
-        φ i (τ 1) * φ j (τ 2) := fun τ => by ring
-  simp_rw [e]
-  rw [integral_add Integrable.of_finite Integrable.of_finite,
-    integral_sub Integrable.of_finite Integrable.of_finite,
-    integral_sub Integrable.of_finite Integrable.of_finite]
-  have hprod : ∀ (u v : Ω → ℝ), ∫ x, ∫ y, u x * v y ∂μ ∂μ = (∫ x, u x ∂μ) * ∫ y, v y ∂μ :=
-    fun u v => by
-      simp_rw [integral_const_mul]
-      rw [integral_mul_const]
-  rw [integral_pi_two_coordinates (fun _ => μ) (show (0 : Fin 3) ≠ 1 by decide)
-      (g := fun x _ => φ i x * φ j x) .of_finite,
-    integral_pi_two_coordinates (fun _ => μ) (show (0 : Fin 3) ≠ 2 by decide)
-      (g := fun x y => φ i x * φ j y) .of_finite,
-    integral_pi_two_coordinates (fun _ => μ) (show (1 : Fin 3) ≠ 0 by decide)
-      (g := fun x y => φ i x * φ j y) .of_finite,
-    integral_pi_two_coordinates (fun _ => μ) (show (1 : Fin 3) ≠ 2 by decide)
-      (g := fun x y => φ i x * φ j y) .of_finite]
-  simp only [hprod, ← hb, integral_const, probReal_univ, one_smul]
-  ring
+  rw [integral_pi_sub_mul_sub_eq_covariance (by decide) (by decide) (by decide) μ hi hj,
+    covariance_eq_sub hi hj, hb i, hb j]
+  rfl
 
+omit [MeasurableSingletonClass Ω] [Finite Ω] in
 include hb in
 /-- **Six replicas and a covariance:** two independent blocks of three replicas give
 `⟨(φ_i(σ¹)-φ_i(σ²))(φ_j(σ¹)-φ_j(σ³))(φ_i(σ⁴)-φ_i(σ⁵))(φ_j(σ⁴)-φ_j(σ⁶))⟩ = C_ij²`. -/
-theorem integral_six_replicas_cov_sq (i j : ι) :
+theorem integral_six_replicas_cov_sq {i j : ι} (hi : MemLp (φ i) 2 μ) (hj : MemLp (φ j) 2 μ) :
     ∫ τ : Fin 6 → Ω, ((φ i (τ 0) - φ i (τ 1)) * (φ j (τ 0) - φ j (τ 2))) *
         ((φ i (τ 3) - φ i (τ 4)) * (φ j (τ 3) - φ j (τ 5))) ∂(Measure.pi fun _ : Fin 6 => μ) =
       ((∫ x, φ i x * φ j x ∂μ) - b i * b j) ^ 2 := by
   let F : (Fin 3 → Ω) → ℝ := fun ρ => (φ i (ρ 0) - φ i (ρ 1)) * (φ j (ρ 0) - φ j (ρ 2))
   have h6 := integral_pi_fin_add_mul μ 3 3 F F
-  rw [integral_three_replicas_cov μ φ b hb i j] at h6
+  rw [integral_three_replicas_cov μ φ b hb hi hj] at h6
   exact h6.trans (sq _).symm
 
 include hb in
@@ -174,7 +152,7 @@ theorem integral_dev_dot_sq_eq_six_replicas [Fintype ι] (c : ℝ) :
   simp_rw [integral_dev_dot_dev_sq_eq μ φ b hb, hR]
   rw [integral_const_mul, integral_finsetSum _ fun i _ => Integrable.of_finite]
   simp_rw [integral_finsetSum _ fun _ _ => Integrable.of_finite,
-    integral_six_replicas_cov_sq μ φ b hb]
+    integral_six_replicas_cov_sq μ φ b hb .of_discrete .of_discrete]
 
 omit [Finite Ω] [MeasurableSingletonClass Ω] [IsProbabilityMeasure μ] in
 /-- **The Gibbs-mean trick, averaged over a disorder.**  For a family of probability measures
@@ -209,8 +187,8 @@ theorem integral_rect_sq_eq_four_mul_dev_dot_sq [Fintype ι] (c : ℝ) :
     simp_rw [mul_pow, sq (∑ i, _), Finset.sum_mul_sum, mul_mul_mul_comm (φ _ (τ 0) - _)]
   simp_rw [integral_dev_dot_dev_sq_eq μ φ b hb, hL]
   rw [integral_const_mul, integral_finsetSum _ fun i _ => Integrable.of_finite]
-  simp_rw [integral_finsetSum _ fun _ _ => Integrable.of_finite, integral_four_replicas_cov_sq,
-    ← hb, ← Finset.mul_sum]
+  simp_rw [integral_finsetSum _ fun _ _ => Integrable.of_finite, integral_four_replicas_cov_sq μ
+    .of_discrete .of_discrete, ← hb, ← Finset.mul_sum]
   ring
 
 end SpinGlasses

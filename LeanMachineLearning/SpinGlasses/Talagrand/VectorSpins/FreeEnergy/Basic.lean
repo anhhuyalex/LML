@@ -9,6 +9,7 @@ import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.Disorder
 import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Bounds
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.TemperatureDerivative
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.TwoReplicaCovariance
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiFinMul
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
@@ -147,26 +148,6 @@ theorem sum_skVectorPairFeature_mul {d : ℕ} (ξ : α → Fin d → ℝ) (N : �
   simp only [div_eq_mul_inv, ← Finset.sum_mul]
   ring
 
-/-- **Gibbs variance as a two-replica average.**  For a probability measure `ν` and a
-square-integrable feature `X`, `⟨X²⟩ - ⟨X⟩² = ∫ (X(σ¹)² - X(σ¹) X(σ²)) d(ν ⊗ ν)`. -/
-theorem variance_eq_integral_pi_two {β : Type*} [MeasurableSpace β] (ν : Measure β)
-    [IsProbabilityMeasure ν] {X : β → ℝ} (hX : MemLp X 2 ν) :
-    ∫ a, X a ^ 2 ∂ν - (∫ a, X a ∂ν) ^ 2 =
-      ∫ σ : Fin 2 → β, (X (σ 0) ^ 2 - X (σ 0) * X (σ 1)) ∂(Measure.pi fun _ : Fin 2 => ν) := by
-  have hev : ∀ i : Fin 2, MemLp (fun σ : Fin 2 → β => X (σ i)) 2
-      (Measure.pi fun _ : Fin 2 => ν) := fun i =>
-    hX.comp_measurePreserving (measurePreserving_eval (fun _ : Fin 2 => ν) i)
-  have h0 : ∫ σ : Fin 2 → β, X (σ 0) ^ 2 ∂(Measure.pi fun _ : Fin 2 => ν) = ∫ a, X a ^ 2 ∂ν :=
-    integral_pi_eval ν 0 (fun a => X a ^ 2) (hX.aestronglyMeasurable.pow 2)
-  have h1 : ∫ σ : Fin 2 → β, X (σ 0) * X (σ 1) ∂(Measure.pi fun _ : Fin 2 => ν) =
-      (∫ a, X a ∂ν) ^ 2 := by
-    rw [integral_pi_fin_two_mul_fun ν X X, sq]
-  have hi0 : Integrable (fun σ : Fin 2 → β => X (σ 0) ^ 2) (Measure.pi fun _ : Fin 2 => ν) :=
-    (hev 0).integrable_sq
-  have hi1 : Integrable (fun σ : Fin 2 → β => X (σ 0) * X (σ 1))
-      (Measure.pi fun _ : Fin 2 => ν) := (hev 0).integrable_mul (hev 1)
-  rw [integral_sub hi0 hi1, h0, h1]
-
 section GibbsVariance
 
 variable {d : ℕ} (μ : Measure α) [IsProbabilityMeasure μ] (ξ : α → Fin d → ℝ)
@@ -203,9 +184,14 @@ private theorem gibbsVariance_skVectorPairFeature_eq (β : ℝ) (g : FinPairs (N
         ∂(Measure.pi fun _ : Fin 2 => (Measure.pi fun _ : Fin (N + 1) => μ).tilted
           (fun σ => skVectorEnergy (N + 1) β g (fun i => ξ (σ i)))) := by
   have := isProbabilityMeasure_tilted_skVectorEnergy μ ξ hξ hbound N β g
-  exact variance_eq_integral_pi_two _ (MemLp.of_bound
+  have hX := MemLp.of_bound (p := 2)
+    (μ := (Measure.pi fun _ : Fin (N + 1) => μ).tilted
+      fun σ => skVectorEnergy (N + 1) β g fun i => ξ (σ i))
     (measurable_skVectorPairFeature ξ hξ _ p).aestronglyMeasurable _
-      (ae_of_all _ (abs_skVectorPairFeature_le ξ hbound _ p)))
+      (ae_of_all _ (abs_skVectorPairFeature_le ξ hbound _ p))
+  have h := (integral_pi_fin_two_mul_sub_eq_covariance _ hX hX).trans (covariance_eq_sub hX hX)
+  simp only [mul_sub, Pi.mul_apply, ← sq] at h
+  exact h.symm
 
 /-- The Gibbs-covariance sum over pairs, written through the squared overlaps of two replicas
 (`∑_p (⟨X_p²⟩ - ⟨X_p⟩²) = ⟨(2M)⁻¹ ∑ᵤᵥ (S₀₀² - D₀₀ - S₀₁² + D₀₁)⟩`). -/
