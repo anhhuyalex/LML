@@ -451,6 +451,7 @@ public import LeanMachineLearning.ForMathlib.InformationTheory.HammingCovering
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.CompProd
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.DataProcessing
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.Entropy
+public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.EquivalentLaws
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.GibbsVariational
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.MapSequence
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.Restrict
@@ -561,6 +562,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductAve
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductAverageMeasurable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpSectionMeasurable
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpSummableIncrements
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MeasurableExpect
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MemLpZero
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MonotoneCoupling
@@ -583,6 +585,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CompleteReci
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ConvexIntegrable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CountWithDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CovarianceDecoupling
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DensityApproximation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DensityIntegrationByParts
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DensityPerturbation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DistributionFunctionFubini
@@ -906,6 +909,13 @@ public import LeanMachineLearning.ForMathlib.Probability.Bayes.Estimation
 public import LeanMachineLearning.ForMathlib.Probability.Bayes.FinitePosterior
 public import LeanMachineLearning.ForMathlib.Probability.BoundedPerturbation
 public import LeanMachineLearning.ForMathlib.Probability.BracketingStrongLaw
+public import LeanMachineLearning.ForMathlib.Probability.BrownianMotion.Ito.Drift
+public import LeanMachineLearning.ForMathlib.Probability.BrownianMotion.Ito.Formula
+public import LeanMachineLearning.ForMathlib.Probability.BrownianMotion.Ito.GaussianTransport
+public import LeanMachineLearning.ForMathlib.Probability.BrownianMotion.Ito.Girsanov
+public import LeanMachineLearning.ForMathlib.Probability.BrownianMotion.Ito.IntegrandLimit
+public import LeanMachineLearning.ForMathlib.Probability.BrownianMotion.Ito.PositiveDensity
+public import LeanMachineLearning.ForMathlib.Probability.BrownianMotion.Ito.RelativeEntropy
 public import LeanMachineLearning.ForMathlib.Probability.BrownianMotion.LevyModulus
 public import LeanMachineLearning.ForMathlib.Probability.BrownianMotion.LinearLangevin
 public import LeanMachineLearning.ForMathlib.Probability.BrownianMotion.LinearLangevinLaw
@@ -961,6 +971,7 @@ public import LeanMachineLearning.ForMathlib.Probability.ConditionalProbability
 public import LeanMachineLearning.ForMathlib.Probability.ConditionalRounding
 public import LeanMachineLearning.ForMathlib.Probability.ConditionallyIID
 public import LeanMachineLearning.ForMathlib.Probability.ConvergenceInDistributionAddConst
+public import LeanMachineLearning.ForMathlib.Probability.ConvergingDensities
 public import LeanMachineLearning.ForMathlib.Probability.ConvexPoincare
 public import LeanMachineLearning.ForMathlib.Probability.DimensionFreeConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Binomial
