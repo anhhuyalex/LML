@@ -1386,6 +1386,7 @@ Let $x\ge0$. The function $W'$ is odd and nondecreasing, so $\langle W'(z)\rangl
 \begin{theorem}[The optimal field path is unique]\label{thm:at:field-path-unique}
   \lean{SpinGlasses.exists_pos_fieldDerivSecondMoment_add_mul_le,
         SpinGlasses.exists_pos_monotoneFieldFunctional_concave_add_integral_sq,
+        SpinGlasses.exists_pos_add_mul_integral_sq_le_of_isingEntropy_eq,
         SpinGlasses.IsMonotonePath.field_ae_eq_of_isingEntropy_eq}
   \leanok
   \uses{lem:at:second-moment-increase, lem:at:optimal-field-path, thm:pp:partition-invariant-variation, thm:pp:monotone-field}
@@ -1394,13 +1395,17 @@ For every $T$ there is $\kappa>0$ such that for all nondecreasing field paths $h
 \[
  (1-a)\ell(h)+a\,\ell(h')+\kappa\,a(1-a)\int_0^1(h'-h)^2\le\ell((1-a)h+ah').
 \]
-Consequently a bounded nondecreasing path $q$ has at most one bounded optimal field path: if $S(q)=\ell(h)+\frac12\int hq=\ell(h')+\frac12\int h'q$, then $h=h'$ almost everywhere.
+Let $h$ be an optimal field path of a bounded nondecreasing path $q$, so $S(q)=\ell(h)+\frac12\int hq$. Then
+\[
+ \ell(h')+\tfrac12\int h'q+\kappa\int_0^1(h'-h)^2\le S(q)
+\]
+for every $h'$. So a nearly optimal field path is close to $h$ in $L^2$. In particular $q$ has at most one bounded optimal field path: if $S(q)=\ell(h)+\frac12\int hq=\ell(h')+\frac12\int h'q$, then $h=h'$ almost everywhere.
 \end{theorem}
 \begin{proof}
   \leanok
 The second derivative of $\log\cosh x$ is $\cosh^{-2}x\ge e^{-x^2}$. If all values of a step field path increase by $a$, then only the variance of the first level changes, by $a$, and this level has the weight $0$. So Lemma~\ref{lem:at:second-moment-increase}(2) shows that the coefficients in the first variation of $\ell$ increase by at least $\kappa'a$, for paths with values at most $2T$. Theorem~\ref{thm:pp:partition-invariant-variation}(4) gives the inequality for step paths with $\kappa=\kappa'/4$. Both sides are continuous along step paths that converge in $L^1$, because the paths are bounded.
 
-For two optimal field paths take $a=\frac12$. The value of $\ell(g)+\frac12\int gq$ at $g=\frac12(h+h')$ is at most $S(q)$. So $\frac\kappa4\int(h'-h)^2\le0$.
+For the second inequality use that the value of $\ell(g)+\frac12\int gq$ at $g=(1-a)h+ah'$ is at most $S(q)$. Subtract $(1-a)S(q)$, divide by $a$, and let $a\to0$. If $h'$ is also optimal, then $\kappa\int(h'-h)^2\le0$.
 \end{proof}
 
 \begin{theorem}[The first-order condition characterizes the minimizers]\label{thm:at:perceptron-first-order-iff}

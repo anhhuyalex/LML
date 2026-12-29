@@ -33,6 +33,8 @@ through all the levels of the recursion.
 * `SpinGlasses.exists_pos_fieldDerivSecondMoment_add_mul_le`: the coefficients increase at least by
   `κ a`.
 * `SpinGlasses.exists_pos_monotoneFieldFunctional_concave_add_integral_sq`: strong concavity.
+* `SpinGlasses.exists_pos_add_mul_integral_sq_le_of_isingEntropy_eq`: a nearly optimal field path is
+  close to the optimal one.
 * `SpinGlasses.IsMonotonePath.field_ae_eq_of_isingEntropy_eq`: uniqueness of the optimal field path.
 
 ## References
@@ -101,6 +103,49 @@ theorem exists_pos_monotoneFieldFunctional_concave_add_integral_sq (hT : 0 ≤ T
     monotoneFieldFunctional_concave_add_of_isStepPath hh hh' ha fun hp hp' hpT hpT' hg hgr =>
       isStepPathVariation_isingFieldFunctional.concave_add_integral_sq H hp hp' hpT hpT' hg ha hgr⟩
 
+/-- **Stability of the optimal field path.** For every `T` there is a number `κ > 0` as follows. Let
+`h` attain the supremum in the Ising entropy of a bounded monotone path `q`. Then the value of every
+other field path `h'` is smaller by at least `κ ∫ (h' - h) ^ 2`. Here `h` and `h'` have values in
+`[0, T]`. So a field path that is nearly optimal is close to `h` in `L²(0, 1)`. -/
+theorem exists_pos_add_mul_integral_sq_le_of_isingEntropy_eq (hT : 0 ≤ T) :
+    ∃ κ > 0, ∀ {c : ℝ} {q h h' : ℝ → ℝ}, IsMonotonePath c q → IsMonotonePath T h →
+      IsMonotonePath T h' → isingEntropy q =
+        ((monotoneFieldFunctional h + (∫ u in (0 : ℝ)..1, h u * q u) / 2 : ℝ) : EReal) →
+      monotoneFieldFunctional h' + (∫ u in (0 : ℝ)..1, h' u * q u) / 2 +
+          κ * ∫ u in (0 : ℝ)..1, (h' u - h u) ^ 2 ≤
+        monotoneFieldFunctional h + (∫ u in (0 : ℝ)..1, h u * q u) / 2 := by
+  obtain ⟨κ, hκ, H⟩ := exists_pos_monotoneFieldFunctional_concave_add_integral_sq hT
+  refine ⟨κ, hκ, fun {c q h h'} hq hh hh' hS => ?_⟩
+  have hi {g : ℝ → ℝ} (hg : IsMonotonePath T g) :
+      IntervalIntegrable (fun u => g u * q u) volume 0 1 := by
+    rw [intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one]
+    exact hg.integrableOn_Ioo.mul_bdd (c := c) hq.aemeasurable.aestronglyMeasurable
+      ((ae_restrict_mem measurableSet_Ioo).mono fun u hu =>
+        (abs_of_nonneg (hq.mem_Icc u hu).1).trans_le (hq.mem_Icc u hu).2)
+  -- compare with the point `(1 - a) h + a h'` of the segment, divide by `a`, and let `a → 0`
+  have key (a : ℝ) (ha : a ∈ Ioo (0 : ℝ) 1) :
+      monotoneFieldFunctional h' + (∫ u in (0 : ℝ)..1, h' u * q u) / 2 +
+          κ * (1 - a) * ∫ u in (0 : ℝ)..1, (h' u - h u) ^ 2 ≤
+        monotoneFieldFunctional h + (∫ u in (0 : ℝ)..1, h u * q u) / 2 := by
+    have ha' := Ioo_subset_Icc_self ha
+    have h1 := H hh hh' ha'
+    have h2 := hq.le_isingEntropy (hh.convexCombination hh' ha')
+    rw [hS, EReal.coe_le_coe_iff] at h2
+    have h3 : ∫ u in (0 : ℝ)..1, ((1 - a) * h u + a * h' u) * q u =
+        (1 - a) * (∫ u in (0 : ℝ)..1, h u * q u) + a * ∫ u in (0 : ℝ)..1, h' u * q u := by
+      rw [← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_const_mul,
+        ← intervalIntegral.integral_add ((hi hh).const_mul _) ((hi hh').const_mul _)]
+      exact intervalIntegral.integral_congr fun u _ => by ring
+    refine le_of_mul_le_mul_left ?_ ha.1
+    linarith
+  have hlim : Tendsto (fun a : ℝ => monotoneFieldFunctional h' +
+      (∫ u in (0 : ℝ)..1, h' u * q u) / 2 + κ * (1 - a) * ∫ u in (0 : ℝ)..1, (h' u - h u) ^ 2)
+        (𝓝[>] 0) (𝓝 (monotoneFieldFunctional h' + (∫ u in (0 : ℝ)..1, h' u * q u) / 2 +
+          κ * (1 - 0) * ∫ u in (0 : ℝ)..1, (h' u - h u) ^ 2)) :=
+    (Continuous.tendsto (by fun_prop) 0).mono_left nhdsWithin_le_nhds
+  rw [sub_zero, mul_one] at hlim
+  exact le_of_tendsto hlim (Filter.mem_of_superset (Ioo_mem_nhdsGT zero_lt_one) key)
+
 /-- **The optimal field path is unique.** If two bounded monotone field paths `h` and `h'` attain
 the supremum in the Ising entropy of a bounded monotone path `q`, then `h = h'` almost everywhere on
 `(0, 1)`. By `SpinGlasses.IsMonotonePath.exists_field_eq_isingEntropy` an optimal field path exists
@@ -114,27 +159,12 @@ theorem IsMonotonePath.field_ae_eq_of_isingEntropy_eq (hq : IsMonotonePath c q)
     h =ᵐ[volume.restrict (Ioo 0 1)] h' := by
   replace hh := hh.mono (le_max_left T T')
   replace hh' := hh'.mono (le_max_right T T')
-  obtain ⟨κ, hκ, H⟩ := exists_pos_monotoneFieldFunctional_concave_add_integral_sq hh.nonneg_total
-  have ha : (1 / 2 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨by norm_num, by norm_num⟩
-  have h1 := H hh hh' ha
-  have h2 := hq.le_isingEntropy (hh.convexCombination hh' ha)
-  rw [hS, EReal.coe_le_coe_iff] at h2
-  have h3 := EReal.coe_eq_coe_iff.1 (hS.symm.trans hS')
-  have hi {g : ℝ → ℝ} (hg : IsMonotonePath (max T T') g) :
-      IntervalIntegrable (fun u => g u * q u) volume 0 1 := by
-    rw [intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one]
-    exact hg.integrableOn_Ioo.mul_bdd (c := c) hq.aemeasurable.aestronglyMeasurable
-      ((ae_restrict_mem measurableSet_Ioo).mono fun u hu =>
-        (abs_of_nonneg (hq.mem_Icc u hu).1).trans_le (hq.mem_Icc u hu).2)
-  have h4 : ∫ u in (0 : ℝ)..1, ((1 - 1 / 2) * h u + 1 / 2 * h' u) * q u =
-      (1 - 1 / 2) * (∫ u in (0 : ℝ)..1, h u * q u) + 1 / 2 * ∫ u in (0 : ℝ)..1, h' u * q u := by
-    rw [← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_const_mul,
-      ← intervalIntegral.integral_add ((hi hh).const_mul _) ((hi hh').const_mul _)]
-    exact intervalIntegral.integral_congr fun u _ => by ring
-  have h5 : ∫ u in Ioo (0 : ℝ) 1, (h' u - h u) ^ 2 ≤ 0 := by
+  obtain ⟨κ, hκ, H⟩ := exists_pos_add_mul_integral_sq_le_of_isingEntropy_eq hh.nonneg_total
+  have h1 := H hq hh hh' hS
+  rw [EReal.coe_eq_coe_iff.1 (hS.symm.trans hS')] at h1
+  have h2 : ∫ u in Ioo (0 : ℝ) 1, (h' u - h u) ^ 2 ≤ 0 := by
     rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le zero_le_one]
-    refine nonpos_of_mul_nonpos_right (a := κ * (1 / 2 * (1 - 1 / 2))) ?_ (by positivity)
-    linarith
+    exact nonpos_of_mul_nonpos_right (by linarith) hκ
   have hsq : Integrable (fun u => (h' u - h u) ^ 2) (volume.restrict (Ioo (0 : ℝ) 1)) := by
     have hd := hh'.integrableOn_Ioo.sub hh.integrableOn_Ioo
     simp only [sq]
@@ -144,7 +174,7 @@ theorem IsMonotonePath.field_ae_eq_of_isingEntropy_eq (hq : IsMonotonePath c q)
     have h7 := hh'.mem_Icc u hu
     exact abs_le.2 ⟨by linarith [h6.2, h7.1], by linarith [h6.1, h7.2]⟩
   filter_upwards [(integral_eq_zero_iff_of_nonneg (fun _ => sq_nonneg _) hsq).1
-    (h5.antisymm (integral_nonneg fun _ => sq_nonneg _))] with u hu
+    (h2.antisymm (integral_nonneg fun _ => sq_nonneg _))] with u hu
   exact (sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 hu)).symm
 
 end SpinGlasses
