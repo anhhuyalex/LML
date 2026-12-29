@@ -62,35 +62,6 @@ theorem HasGaussianLaw.integral_comp_eq_integral_gaussianReal {Z : Ω → ℝ}
   · ext
     simp [sq_nonneg]
 
-/-- The partial derivatives of `(y₀, y₁) ↦ f y₀ f y₁` are bounded by `M₁ M₀`. -/
-private theorem abs_fderiv_pair_mul_le {f : ℝ → ℝ} (hf : Differentiable ℝ f) {M0 M1 : ℝ}
-    (h0 : ∀ x, |f x| ≤ M0) (h1 : ∀ x, |deriv f x| ≤ M1) (l : Fin 2) (y : Fin 2 → ℝ) :
-    |fderiv ℝ (fun y : Fin 2 → ℝ => f (y 0) * f (y 1)) y (Pi.single l 1)| ≤ M1 * M0 := by
-  rw [fderiv_pair_mul hf hf]
-  split_ifs
-  · exact abs_mul_le_mul_of_abs_le (h1 _) (h0 _)
-  · rw [mul_comm]; exact abs_mul_le_mul_of_abs_le (h1 _) (h0 _)
-
-/-- The second partial derivatives of `(y₀, y₁) ↦ f y₀ f y₁` are bounded by `M₂ M₀ + M₁²`. -/
-private theorem abs_fderiv_fderiv_pair_mul_le {f : ℝ → ℝ} (hf : ContDiff ℝ 2 f) {M0 M1 M2 : ℝ}
-    (h0 : ∀ x, |f x| ≤ M0) (h1 : ∀ x, |deriv f x| ≤ M1) (h2 : ∀ x, |deriv (deriv f) x| ≤ M2)
-    (k l : Fin 2) (y : Fin 2 → ℝ) :
-    |fderiv ℝ (fun y => fderiv ℝ (fun y : Fin 2 → ℝ => f (y 0) * f (y 1)) y (Pi.single l 1)) y
-      (Pi.single k 1)| ≤ M2 * M0 + M1 * M1 := by
-  have hM0 : 0 ≤ M0 := (abs_nonneg _).trans (h0 0)
-  have hM2 : 0 ≤ M2 := (abs_nonneg _).trans (h2 0)
-  have e1 (x y : ℝ) : |deriv (deriv f) x * f y| ≤ M2 * M0 + M1 * M1 :=
-    (abs_mul_le_mul_of_abs_le (h2 _) (h0 _)).trans
-      (le_add_of_nonneg_right (mul_self_nonneg M1))
-  have e2 (x y : ℝ) : |deriv f x * deriv f y| ≤ M2 * M0 + M1 * M1 :=
-    (abs_mul_le_mul_of_abs_le (h1 _) (h1 _)).trans (le_add_of_nonneg_left (by positivity))
-  rw [fderiv_fderiv_pair_mul hf hf]
-  split_ifs
-  · exact e1 _ _
-  · exact e2 _ _
-  · exact e2 _ _
-  · rw [mul_comm]; exact e1 _ _
-
 /-- **The covariance of a function of two correlated Gaussian variables.** Let `(X 0, X 1)` and
 `(Y 0, Y 1)` be independent centered Gaussian pairs, and let all four variables have the variance
 `w²`. Then the means of `f (X 0) f (X 1)` and `f (Y 0) f (Y 1)` differ at most by the difference of
@@ -111,7 +82,7 @@ theorem abs_integral_comp_mul_comp_sub_le_of_variance_eq
       simpa using abs_mul_le_mul_of_abs_le (h0' (y 0)) (h0' (y 1)))
     (D := fun _ => M1 * M0) (c₁ := 0) (fun l y => by
       simpa using abs_fderiv_pair_mul_le (hf.differentiable (by norm_num)) h0' h1 l y)
-    (D2 := fun k l => M2 * M0 + M1 * M1) (c₂ := 0) (fun k l y => by
+    (D2 := fun k l => if k = l then M2 * M0 else M1 * M1) (c₂ := 0) (fun k l y => by
       simpa using abs_fderiv_fderiv_pair_mul_le hf h0' h1 h2 k l y) s
   set E := ∫ z, deriv f (w * z) ^ 2 ∂gaussianReal 0 1 with hE
   have hsymm (Z : Fin 2 → Ω → ℝ) : ∫ ω, Z 1 ω * Z 0 ω ∂P = ∫ ω, Z 0 ω * Z 1 ω ∂P := by
