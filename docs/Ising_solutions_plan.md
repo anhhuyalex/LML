@@ -917,3 +917,50 @@ in its own generality, in steps.
   - [ ] The infrared bound uses characters; a statement for any orthonormal eigenbasis of the bond Laplacian would
     cover non-abelian Cayley graphs.
 
+## Checklist against `Atlas_3D_Ising_reuse_plan.md` (29 December)
+
+Every result of the two indexes and of "New work" in that plan. Tau Ceti roadmap items (to-dos 1–3, 5, 10) are out
+of scope.
+
+| Result of the source | In LML |
+| --- | --- |
+| Onsager, equal couplings; `K₁, K₂ ≥ 0` | `Ising.tendsto_log_partitionFunction_square_div` (all real couplings) |
+| Limit exists, not analytic at `β_c` | `Ising.not_contDiffAt_two_of_tendsto_pressure` |
+| Peierls bound on `ℤ²` | `IsingCriticalBeta.lean`, every `d ≥ 2`; sharp value `isingCriticalBeta_two_eq` |
+| Sharpness: exponential decay, mean-field lower bound | `IsingSharpnessLattice.lean`; the constant of the lower bound is smaller than the source's |
+| `β_c` = random-cluster critical point | `IsingRandomCluster.lean` |
+| Lee–Yang on finite graphs; Lee–Yang measure of the pressure | `LeeYang.lean`, `Ising.exists_leeYang_measure` |
+| GHS; Griffiths I and II | `IsingDifferentialInequality.lean`, `IsingEnergy.lean` |
+| DLR states; uniqueness when plus = minus | `existsUnique_isIsingGibbs_iff_integral_spin_eq_zero` (`IsingUniqueness.lean`) |
+| 1D chain by transfer matrix | `IsingChain.lean`, `TransferMatrix.lean` |
+| Yang's magnetization, `β ≥ 0` (Atlas fork) | `TauCeti.IsPlusState.sq_integral_spin_two` (equal couplings, plus state) |
+| Critical magnetization zero and continuous, `d ≥ 3` | `TauCeti.continuousAt_integral_spin_criticalBeta` (also `d = 2`) |
+| 3D pressure series in a field | `Ising.explicit_highField_series_nearestNeighbour` |
+| Bounds converging to `K_c` | `Ising.tendsto_sInf_explicit_partialSum` |
+| Differential transcendence (paper I; C69) | the table of Stage 2 above; block supports not checked against the source |
+| Interval arithmetic | skipped: LML has its own |
+| 4D triviality, conformal invariance | open mathematics or not in any source repository; not attempted |
+
+Items 6a and 6b of that plan are still unticked there although Yang's formula is proved: 6a's only open sub-item (a
+matrix form for symbols given by Laurent coefficients) has no caller. The two "sharper Peierls bound" steps above are
+superseded by `β_c(2) = ½ log (1 + √2)`.
+
+Duplicates and generalizations (29 December, after the continuity results):
+
+- [x] Three proofs that a finite-volume Ising expectation is continuous in its parameters are now one lemma,
+  `SimpleGraph.continuous_integral_tilted_isingEnergy` (`Gibbs/IsingEnergy.lean`), for any continuous family of
+  fields and couplings.
+- [ ] Tau Ceti newer than the pin (`Probability/Gibbs/Ising/Magnetization.lean`, seen through LeanExplore at
+  `5913d8b6`) has `existsUnique_isIsingGibbs_iff_integral_spin_eq_zero` under the same name as LML's, and
+  right-continuity of the plus magnetization in the **field**. When the pin moves, delete LML's copy of the criterion.
+  Ours in `β` (`continuousWithinAt_integral_spin_Ici`) is the complementary statement.
+- [ ] Right-continuity in `β` is stated for `σ₀`. It holds for every increasing local event, by the same proof
+  (compare Tau Ceti's `IsPlusState.continuousWithinAt_integral_field`). No caller yet.
+- [ ] Right-continuity jointly in `(β, h)`: same proof. No caller yet.
+- [ ] Continuity at `β_c` and Yang's formula have equal couplings. Anisotropic ones need sharpness and the
+  infrared bound for them.
+- [ ] The double current and `NoPercolation` take any couplings `J ≥ 0`; the application takes nearest neighbours.
+  Finite-range and summable reflection-positive couplings need the infrared bound for them.
+- [ ] `IsingContinuity.lean` is near 900 lines: split the general theorem (decay implies no magnetization) from the
+  results at `β_c` when next extended.
+

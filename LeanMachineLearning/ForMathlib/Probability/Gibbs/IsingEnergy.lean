@@ -51,6 +51,20 @@ theorem isingEnergy_apply (h : V → ℝ) (J : Sym2 V → ℝ) (x : V → ℤˣ)
     G.isingEnergy h J x = (∑ v, h v * (x v : ℝ)) +
       ∑ e ∈ G.edgeFinset, J e * (e.map fun v => (x v : ℝ)).mul := rfl
 
+/-- The average of an observable in a finite Ising model is continuous in any continuous family of
+fields and couplings. -/
+theorem continuous_integral_tilted_isingEnergy {X : Type*} [TopologicalSpace X] {h : X → V → ℝ}
+    {J : X → Sym2 V → ℝ} (hh : Continuous h) (hJ : Continuous J) (f : (V → ℤˣ) → ℝ) :
+    Continuous fun t ↦ ∫ x, f x ∂Measure.count.tilted (G.isingEnergy (h t) (J t)) := by
+  classical
+  have hE (x : V → ℤˣ) : Continuous fun t ↦ exp (G.isingEnergy (h t) (J t) x) := by
+    simp only [isingEnergy_apply]
+    fun_prop
+  simp only [integral_tilted, integral_count, smul_eq_mul]
+  refine continuous_finsetSum _ fun x _ ↦
+    ((hE x).div (continuous_finsetSum _ fun y _ ↦ hE y) fun t ↦ ?_).mul continuous_const
+  exact (sum_pos (fun _ _ ↦ exp_pos _) univ_nonempty).ne'
+
 /-- Equal graphs have the same energy, whatever the instances for the edges (they are arguments,
 so that the lemma rewrites every instance). -/
 theorem isingEnergy_congr {A B : SimpleGraph V} {_ : Fintype A.edgeSet} {_ : Fintype B.edgeSet}

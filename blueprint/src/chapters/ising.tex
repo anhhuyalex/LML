@@ -2408,15 +2408,34 @@ $\sigma \in \{-1, 1\}^\iota$.
 \begin{theorem}[Continuity of the spontaneous magnetization]
   \label{thm:ising_continuity}
   \lean{TauCeti.IsPlusState.integral_spin_criticalBeta_eq_zero,
-    TauCeti.existsUnique_isIsingGibbs_criticalBeta}
+    TauCeti.existsUnique_isIsingGibbs_criticalBeta,
+    TauCeti.continuousWithinAt_integral_spin_Ici,
+    TauCeti.continuousAt_integral_spin_criticalBeta}
   \leanok
-  For $d \ge 3$ the spontaneous magnetization vanishes at $\beta_c(d)$, and there the Gibbs measure
-  at zero field is unique. (M.~Aizenman, H.~Duminil-Copin and V.~Sidoravicius 2015. The average over
-  translations replaces their infinite-volume currents.)
+  For $d \ge 2$ the spontaneous magnetization vanishes and is continuous at $\beta_c(d)$, and there
+  the Gibbs measure at zero field is unique. (C.~N.~Yang 1952 for $d = 2$; M.~Aizenman,
+  H.~Duminil-Copin and V.~Sidoravicius 2015 for $d \ge 3$. The average over translations replaces
+  their infinite-volume currents.)
 \end{theorem}
 \begin{proof}\leanok
-  \uses{thm:ising_continuity_decay, thm:ising_critical_decay}
-  Combine the decay at $\beta_c$ with the previous theorem.
+  \uses{thm:ising_continuity_decay, thm:ising_critical_decay, thm:ising_critical_two_eq}
+  For $d \ge 3$ combine the decay at $\beta_c$ with the previous theorem. For $d = 2$ the
+  magnetization at $\beta_c$ is at most its value above $\beta_c$, which Yang's formula sends to
+  zero. In every dimension the magnetization is right-continuous, being the infimum of the
+  finite-volume magnetizations, and it vanishes to the left of $\beta_c$.
+\end{proof}
+
+\begin{theorem}[Yang's formula at every temperature]
+  \label{thm:ising_yang_all}
+  \lean{TauCeti.IsPlusState.sq_integral_spin_two}
+  \leanok
+  On $\mathbb Z^2$ and for $\beta \ge 0$, $(\langle \sigma_0 \rangle^+_\beta)^2$ is $0$ if
+  $\beta \le \beta_c = \tfrac12 \log(1 + \sqrt 2)$ and $(1 - \sinh^{-4} 2 \beta)^{1/4}$ otherwise.
+  (C.~N.~Yang 1952.)
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:ising_continuity}
+  Below $\beta_c$ use monotonicity and the value at $\beta_c$.
 \end{proof}
 
 \begin{theorem}[Decay of the two-point function gives uniqueness]

@@ -260,17 +260,6 @@ private lemma integral_sq_sum_spin_le_of_torus {d : ℕ} (hd : 3 ≤ d) {β : �
   refine (mul_le_mul_of_nonneg_left hsus (sq_nonneg _)).trans_eq ?_
   field_simp
 
-/-- The average of an observable in the free Ising model on a finite graph is continuous in the
-coupling. -/
-private lemma continuous_integral_isingEnergy {V : Type*} [Fintype V] (G : SimpleGraph V)
-    [Fintype G.edgeSet] (f : (V → ℤˣ) → ℝ) :
-    Continuous fun β : ℝ ↦ ∫ x, f x ∂Measure.count.tilted (G.isingEnergy 0 fun _ ↦ β) := by
-  classical
-  simp only [integral_tilted, integral_count, smul_eq_mul, isingEnergy_apply]
-  refine continuous_finsetSum _ fun x _ ↦ (Continuous.div (by fun_prop) (by fun_prop)
-    fun β ↦ ?_).mul continuous_const
-  exact (sum_pos (fun _ _ ↦ exp_pos _) univ_nonempty).ne'
-
 variable {d : ℕ}
 
 /-- The free model on the vertices of `Λ ⊆ ℤ^d` at the coupling `β`. -/
@@ -336,7 +325,8 @@ theorem integral_sq_sum_spin_criticalBeta_le (hd : 3 ≤ d) {δ : ℝ} (hδ : 0 
   have hb0 : 0 < b := ENNReal.toReal_pos (isingCriticalBeta_pos d).ne' htop
   have hnhds : nhdsWithin b (Set.Iio b) ≤ nhds b := nhdsWithin_le_nhds
   refine le_of_tendsto_of_tendsto
-    (((continuous_integral_isingEnergy _ _).tendsto b).mono_left hnhds)
+    (((continuous_integral_tilted_isingEnergy _ (h := fun _ ↦ 0) continuous_const
+      (J := fun β _ ↦ β) (by fun_prop) _).tendsto b).mono_left hnhds)
     (f := fun β ↦ ∫ z, (∑ a ∈ B.attach, σ[z, ⟨a.val, hBΛ a.property⟩]) ^ 2 ∂ν[Λ, β])
     (g := fun β : ℝ ↦ #B / (β * (4 * δ ^ 2)) +
       d * 3 ^ (d - 1) * δ ^ (d - 2) * #B ^ 2 / (2 ^ (d + 1) * β)) ?_ ?_

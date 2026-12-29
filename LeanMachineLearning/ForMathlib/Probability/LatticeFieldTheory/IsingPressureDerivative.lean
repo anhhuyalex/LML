@@ -97,14 +97,8 @@ lemma integral_spin_isingKernel_plus {Δ : Finset (Site d)} {x : Site d} (hx : x
 
 private lemma continuous_integral_spin_isingKernel_plus {Δ : Finset (Site d)} {x : Site d}
     (hx : x ∈ Δ) : Continuous fun h ↦ M[Δ, β, h, x] := by
-  classical
-  simp_rw [integral_spin_isingKernel_plus hx, integral_tilted, integral_count, smul_eq_mul]
-  have hc (σ : Δ → ℤˣ) : Continuous fun h ↦ exp (H⁺[Δ, β, h] σ) := by
-    simp_rw [isingEnergy_apply]
-    fun_prop
-  refine continuous_finsetSum _ fun σ _ ↦ ((hc σ).div ?_ fun h ↦ ?_).mul continuous_const
-  · exact continuous_finsetSum _ fun τ _ ↦ hc τ
-  · exact (sum_pos (fun τ _ ↦ exp_pos _) univ_nonempty).ne'
+  simp_rw [integral_spin_isingKernel_plus hx]
+  exact continuous_integral_tilted_isingEnergy _ (by fun_prop) continuous_const _
 
 /-- **Jensen's inequality for the plus boundary condition**: the finite-volume magnetization is a
 subgradient of `log Z`. -/

@@ -9,6 +9,8 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.InducedIm
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingDoubleCurrent
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalDecay
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniqueness
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingDualBox
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingYang
 public import LeanMachineLearning.ForMathlib.Probability.Percolation.NoPercolation
 import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.BoxContours
 import Mathlib.Algebra.Order.Chebyshev
@@ -18,8 +20,10 @@ import Mathlib.Algebra.Order.Chebyshev
 
 If the second moments of the magnetization of large boxes are small in every finite volume with
 free boundary condition, then the plus state at zero field has zero magnetization. The infrared
-bound gives this at `β_c` in dimension at least three, so there the magnetization vanishes and the
-Gibbs measure is unique.
+bound gives this at `β_c` in dimension at least three, and Yang's formula gives it in the plane. So
+  for
+`d ≥ 2` the magnetization is continuous and vanishes at `β_c`, and the Gibbs measure is unique
+there.
 
 The proof compares, on the box of side `4 k + 1`, the plus and the free two-point functions through
 the double random current: their difference is small when a site is unlikely to be connected to
@@ -32,20 +36,27 @@ percolate. No infinite-volume current is constructed.
 * `TauCeti.IsPlusState.integral_spin_eq_zero_of_free_decay`: **decay of the free two-point
   function on average implies that the spontaneous magnetization vanishes**, in every dimension.
 * `TauCeti.IsPlusState.integral_spin_criticalBeta_eq_zero`: **the spontaneous magnetization
-  vanishes at `β_c`** in dimension at least three.
+  vanishes at `β_c`** in dimension at least two.
 * `TauCeti.existsUnique_isIsingGibbs_criticalBeta`: the Gibbs measure is unique at `β_c` in
-  dimension at least three.
+  dimension at least two.
+* `TauCeti.continuousWithinAt_integral_spin_Ici`: the magnetization of the plus state is
+  right-continuous in `β`, in every dimension and nonnegative field.
+* `TauCeti.continuousAt_integral_spin_criticalBeta`: **the spontaneous magnetization is continuous
+  at `β_c`** in dimension at least two.
+* `TauCeti.IsPlusState.sq_integral_spin_two`: **Yang's formula at every `β ≥ 0`**.
 
 ## References
 
 * M. Aizenman, H. Duminil-Copin, V. Sidoravicius, *Random currents and continuity of Ising model's
   spontaneous magnetization*, Comm. Math. Phys. 334 (2015), 719-742: the theorem and the method of
   double random currents. The averaging over translations replaces their infinite-volume currents.
+* C. N. Yang, *The spontaneous magnetization of a two-dimensional Ising model*, Phys. Rev. 85
+  (1952), 808-816: the plane.
 -/
 
 public section
 
-open MeasureTheory Filter Finset SimpleGraph Function TauCeti.LatticeFieldTheory
+open MeasureTheory Filter Real Finset SimpleGraph Function TauCeti.LatticeFieldTheory
 open scoped Topology ENNReal
 
 namespace TauCeti
@@ -747,21 +758,113 @@ private lemma free_decay_criticalBeta (hd : 3 ≤ d) (ε : ℝ) (hε : 0 < ε) :
     ring
   linarith
 
-/-- **Continuity of the spontaneous magnetization** (Aizenman, Duminil-Copin and Sidoravicius): in
-dimension at least three the spontaneous magnetization vanishes at `β_c`. -/
-theorem IsPlusState.integral_spin_criticalBeta_eq_zero (hd : 3 ≤ d)
+/-- In the plane the spontaneous magnetization vanishes at `β_c`: it is at most its value above
+`β_c`, which Yang's formula sends to zero. -/
+private lemma integral_spin_eq_zero_two {μ : Measure (IsingConfig 2)}
+    (hμ : IsPlusState 2 (log (1 + √2) / 2) 0 μ) : ∫ ω, spin ω.val 0 ∂μ = 0 := by
+  set b := log (1 + √2) / 2 with hb
+  have h2 : (0 : ℝ) < √2 := Real.sqrt_pos.2 two_pos
+  have hb0 : 0 ≤ b := div_nonneg (log_nonneg (by linarith)) zero_le_two
+  have hsinh : sinh (2 * b) = 1 := by
+    have hinv : (1 + √2)⁻¹ = √2 - 1 := inv_eq_of_mul_eq_one_right (by
+      linear_combination Real.sq_sqrt (zero_le_two (α := ℝ)))
+    rw [hb, mul_div_cancel₀ _ two_ne_zero, sinh_log (by linarith), hinv]
+    ring
+  set f : ℝ → ℝ := fun β ↦ (1 - (sinh (2 * β) ^ 4)⁻¹) ^ (1 / 4 : ℝ) with hf
+  have hfb : f b = 0 := by
+    simp only [hf, hsinh, one_pow, inv_one, sub_self]
+    exact zero_rpow (by norm_num)
+  have hcont : ContinuousAt f b := by
+    refine ContinuousAt.rpow_const (continuousAt_const.sub (ContinuousAt.inv₀ (by fun_prop) ?_))
+      (.inr (by norm_num))
+    rw [hsinh, one_pow]
+    exact one_ne_zero
+  have hm0 := hμ.integral_spin_nonneg hb0 le_rfl
+  have hle : (∫ ω, spin ω.val 0 ∂μ) ^ 2 ≤ f b := by
+    refine ge_of_tendsto (hcont.mono_left (nhdsWithin_le_nhds (s := Set.Ioi b))) ?_
+    filter_upwards [self_mem_nhdsWithin] with β hβ
+    have hβ0 : 0 ≤ β := hb0.trans (le_of_lt hβ)
+    obtain ⟨ν, hν, -⟩ := exists_isPlusState (d := 2) hβ0 0
+    rw [hf]
+    dsimp only
+    rw [← sq_integral_spin_isPlusState_eq hβ hν]
+    exact pow_le_pow_left₀ hm0 (hμ.integral_spin_mono hb0 (le_of_lt hβ) le_rfl le_rfl hν) 2
+  rw [hfb] at hle
+  exact pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm hle (sq_nonneg _))
+
+/-- **Continuity of the spontaneous magnetization**: in dimension at least two the spontaneous
+magnetization vanishes at `β_c` (Yang in the plane; Aizenman, Duminil-Copin and Sidoravicius in
+dimension at least three). -/
+theorem IsPlusState.integral_spin_criticalBeta_eq_zero (hd : 2 ≤ d)
     {μ : Measure (IsingConfig d)}
     (hμ : IsPlusState d (isingCriticalBeta d).toReal 0 μ) :
-    ∫ ω, spin ω.val 0 ∂μ = 0 :=
-  hμ.integral_spin_eq_zero_of_free_decay (ENNReal.toReal_pos (isingCriticalBeta_pos d).ne'
-    (isingCriticalBeta_lt_top (by omega)).ne) (free_decay_criticalBeta hd)
+    ∫ ω, spin ω.val 0 ∂μ = 0 := by
+  rcases hd.eq_or_lt with rfl | hd
+  · have h : (isingCriticalBeta 2).toReal = log (1 + √2) / 2 := by
+      rw [isingCriticalBeta_two_eq, ENNReal.toReal_ofReal]
+      exact div_nonneg (log_nonneg (le_add_of_nonneg_right (Real.sqrt_nonneg _))) zero_le_two
+    rw [h] at hμ
+    exact integral_spin_eq_zero_two hμ
+  · exact hμ.integral_spin_eq_zero_of_free_decay (ENNReal.toReal_pos
+      (isingCriticalBeta_pos d).ne' (isingCriticalBeta_lt_top (by omega)).ne)
+      (free_decay_criticalBeta hd)
 
-/-- **The Gibbs measure of the Ising model is unique at `β_c`** in dimension at least three. -/
-theorem existsUnique_isIsingGibbs_criticalBeta (hd : 3 ≤ d) :
+/-- **The Gibbs measure of the Ising model is unique at `β_c`** in dimension at least two. -/
+theorem existsUnique_isIsingGibbs_criticalBeta (hd : 2 ≤ d) :
     ∃! ν, IsIsingGibbs d (isingCriticalBeta d).toReal 0 ν := by
   have hβ : 0 ≤ (isingCriticalBeta d).toReal := ENNReal.toReal_nonneg
   obtain ⟨μ, hμ, -⟩ := exists_isPlusState (d := d) hβ 0
   exact (existsUnique_isIsingGibbs_iff_integral_spin_eq_zero hβ hμ).2
     (hμ.integral_spin_criticalBeta_eq_zero hd)
+
+/-- The magnetization of the plus state is right-continuous in `β`: it is nondecreasing and the
+infimum of the finite-volume magnetizations, which are continuous. -/
+theorem continuousWithinAt_integral_spin_Ici {h β₀ : ℝ} (hh : 0 ≤ h) (hβ₀ : 0 ≤ β₀)
+    {μ : ℝ → Measure (IsingConfig d)} (hμ : ∀ β, 0 ≤ β → IsPlusState d β h (μ β)) :
+    ContinuousWithinAt (fun β ↦ ∫ ω, spin ω.val 0 ∂μ β) (Set.Ici β₀) β₀ := by
+  refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun a ha ↦ ?_⟩
+  · filter_upwards [self_mem_nhdsWithin] with β hβ
+    exact ha.trans_le ((hμ β₀ hβ₀).integral_spin_mono hβ₀ hβ hh le_rfl (hμ β (hβ₀.trans hβ)))
+  · obtain ⟨Δ, hΔ⟩ := exists_seq_tendsto (atTop : Filter (Finset (Site d)))
+    obtain ⟨n, hn⟩ := (((hμ β₀ hβ₀).tendsto_integral_spin hΔ 0).eventually
+      (gt_mem_nhds ha)).exists
+    have hc : Continuous fun β : ℝ ↦
+        ∫ ω, spin ω 0 ∂(isingPotential d β h).gibbsDistribution (Δ n) ⊥ := by
+      simp only [integral_gibbsDistribution_isingPotential_bot]
+      exact continuous_integral_tilted_isingEnergy _ (by fun_prop) (by fun_prop) _
+    filter_upwards [self_mem_nhdsWithin,
+      nhdsWithin_le_nhds (hc.continuousAt.eventually (gt_mem_nhds hn))] with β hβ hlt
+    exact ((hμ β (hβ₀.trans hβ)).integral_spin_le_integral_gibbsDistribution (hβ₀.trans hβ)
+      (Δ n) 0).trans_lt hlt
+
+/-- **The spontaneous magnetization is continuous at `β_c`** in dimension at least two. -/
+theorem continuousAt_integral_spin_criticalBeta (hd : 2 ≤ d)
+    {μ : ℝ → Measure (IsingConfig d)} (hμ : ∀ β, 0 ≤ β → IsPlusState d β 0 (μ β)) :
+    ContinuousAt (fun β ↦ ∫ ω, spin ω.val 0 ∂μ β) (isingCriticalBeta d).toReal := by
+  set b := (isingCriticalBeta d).toReal with hb
+  have hb0 : 0 < b := ENNReal.toReal_pos (isingCriticalBeta_pos d).ne'
+    (isingCriticalBeta_lt_top hd).ne
+  have hzero : ∫ ω, spin ω.val 0 ∂μ b = 0 := (hμ b hb0.le).integral_spin_criticalBeta_eq_zero hd
+  refine continuousAt_iff_continuous_left_right.2
+    ⟨?_, continuousWithinAt_integral_spin_Ici le_rfl hb0.le hμ⟩
+  refine (continuousWithinAt_const (b := (0 : ℝ))).congr_of_eventuallyEq ?_ hzero
+  filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (Ioi_mem_nhds hb0)] with β hβ hβ0
+  have hβ' : 0 ≤ β := le_of_lt hβ0
+  exact le_antisymm (((hμ β hβ').integral_spin_mono hβ' hβ le_rfl le_rfl (hμ b hb0.le)).trans_eq
+    hzero) ((hμ β hβ').integral_spin_nonneg hβ' le_rfl)
+
+/-- **Yang's formula at every temperature**: the square of the spontaneous magnetization of the
+square lattice is zero up to `β_c` and `(1 - sinh⁻⁴ 2β) ^ (1 / 4)` above it. -/
+theorem IsPlusState.sq_integral_spin_two {β : ℝ} (hβ : 0 ≤ β) {μ : Measure (IsingConfig 2)}
+    (hμ : IsPlusState 2 β 0 μ) :
+    (∫ ω, spin ω.val 0 ∂μ) ^ 2 =
+      if β ≤ log (1 + √2) / 2 then 0 else (1 - (sinh (2 * β) ^ 4)⁻¹) ^ (1 / 4 : ℝ) := by
+  split_ifs with h
+  · have hb : 0 ≤ log (1 + √2) / 2 := hβ.trans h
+    obtain ⟨ν, hν, -⟩ := exists_isPlusState (d := 2) hb 0
+    have hle := (hμ.integral_spin_mono hβ h le_rfl le_rfl hν).trans_eq
+      (integral_spin_eq_zero_two hν)
+    rw [le_antisymm hle (hμ.integral_spin_nonneg hβ le_rfl), zero_pow two_ne_zero]
+  · exact sq_integral_spin_isPlusState_eq (not_le.1 h) hμ
 
 end TauCeti
