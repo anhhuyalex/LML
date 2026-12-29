@@ -17,6 +17,7 @@ not increase the partition function, for every single-site measure.
 
 ## Main results
 
+* `TauCeti.exists_bondReflection_torus`: every bond of the torus is cut by a reflection.
 * `TauCeti.integral_exp_neg_sum_norm_sq_torus_le`: Gaussian domination on the torus.
 
 ## References
@@ -377,6 +378,17 @@ private lemma exists_bondReflection [NeZero n] (i : ι) (a : ZMod (2 * n)) :
     refine ⟨.inl ⟨⟨x, hxn⟩, hx⟩, ?_⟩
     exact (Equiv.ofBijective _ hbb).symm_apply_eq.2 rfl
 
+/-- **Every bond of the torus is cut by a reflection.** -/
+theorem exists_bondReflection_torus [NeZero n] :
+    ∃ r : ι × ZMod (2 * n) → BondReflection.{_, _, u, u, u} (β[n]),
+      ∀ k : (ι → ZMod (2 * n)) × ι, ∃ j m, (r j).bond k = .inr m := by
+  choose r hr using fun j : ι × ZMod (2 * n) ↦ exists_bondReflection (n := n) j.1 j.2
+  refine ⟨r, fun k ↦ ?_⟩
+  refine ⟨(k.2, k.1 k.2 - ((n - 1 : ℕ) : ZMod (2 * n))), hr _ k.1 ?_⟩
+  have hn : 0 < n := Nat.pos_of_ne_zero (NeZero.ne n)
+  dsimp only
+  rw [sub_sub_cancel, ZMod.val_natCast_of_lt (by omega)]
+
 /-- **Gaussian domination on the torus** (Fröhlich–Simon–Spencer): for every finite single-site
 measure, shifting the nearest-neighbour bonds of `(ℤ / 2 n ℤ)^ι` does not increase the partition
 function. -/
@@ -392,12 +404,7 @@ theorem integral_exp_neg_sum_norm_sq_torus_le [NeZero n] [Fintype ι] {S E : Typ
         exp (-(∑ k : (ι → ZMod (2 * n)) × ι,
           ‖φ (σ k.1) - φ (σ (k.1 + Pi.single k.2 1))‖ ^ 2) / 2)
         ∂Measure.pi (fun _ ↦ ν) := by
-  choose r hr using fun j : ι × ZMod (2 * n) ↦ exists_bondReflection (n := n) j.1 j.2
-  have hcut (k : (ι → ZMod (2 * n)) × ι) : ∃ j m, (r j).bond k = .inr m := by
-    refine ⟨(k.2, k.1 k.2 - ((n - 1 : ℕ) : ZMod (2 * n))), hr _ k.1 ?_⟩
-    have hn : 0 < n := Nat.pos_of_ne_zero (NeZero.ne n)
-    dsimp only
-    rw [sub_sub_cancel, ZMod.val_natCast_of_lt (by omega)]
+  obtain ⟨r, hcut⟩ := exists_bondReflection_torus (ι := ι) (n := n)
   have h0 := integral_exp_neg_sum_norm_sq_le_of_bondReflection ν hφ r hcut h
   simpa only [Pi.zero_apply, sub_zero] using h0
 

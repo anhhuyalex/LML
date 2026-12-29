@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
-public import Mathlib.MeasureTheory.Integral.MeanInequalities
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
 /-!
 # Reflection positivity of the Gaussian kernel and Gaussian domination
@@ -135,14 +135,10 @@ theorem sq_integral_integral_mul_exp_neg_norm_sq_le {F : α → ℝ} {G : α' �
     refine (norm_integral_le_integral_norm _).trans_eq (integral_congr_ae (.of_forall fun t ↦ ?_))
     simp only [ha, hb, norm_mul, RCLike.norm_conj, ← neg_mul, ← Complex.ofReal_neg,
       Complex.norm_exp_ofReal_mul_I, mul_one]
-  have hcs := integral_mul_le_Lp_mul_Lq_of_nonneg (μ := stdGaussian E)
-    Real.HolderConjugate.two_two (.of_forall fun t ↦ norm_nonneg _)
-    (.of_forall fun t ↦ norm_nonneg _) (memLp_norm_fourier hF hf _) (memLp_norm_fourier hG hg _)
-  simp only [rpow_two, ← sqrt_eq_rpow] at hcs
+  have hcs := TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq (μ := stdGaussian E)
+    (memLp_norm_fourier hF hf 2) (memLp_norm_fourier hG hg 2)
   rw [integral_integral_mul_exp_self hF hf, integral_integral_mul_exp_self hG hg, ← sq_abs]
-  refine (pow_le_pow_left₀ (abs_nonneg _) (hle.trans hcs) 2).trans_eq ?_
-  rw [mul_pow, sq_sqrt (integral_nonneg fun _ ↦ sq_nonneg _),
-    sq_sqrt (integral_nonneg fun _ ↦ sq_nonneg _)]
+  exact (pow_le_pow_left₀ (abs_nonneg _) hle 2).trans hcs
 
 end MeasureTheory
 

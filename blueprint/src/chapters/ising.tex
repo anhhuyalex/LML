@@ -2178,6 +2178,7 @@ $\sigma \in \{-1, 1\}^\iota$.
   \label{thm:gaussian_domination}
   \lean{SimpleGraph.BondReflection,
     SimpleGraph.integral_exp_neg_sum_norm_sq_le_of_bondReflection,
+    TauCeti.exists_bondReflection_torus,
     TauCeti.integral_exp_neg_sum_norm_sq_torus_le}
   \leanok
   Consider spins with a finite single-site measure on a finite set of bonds, each of which is cut
@@ -2192,6 +2193,27 @@ $\sigma \in \{-1, 1\}^\iota$.
   doubled shifts. Among the shifts built from the values of $h$ take one with the largest
   partition function and, among these, with the most vanishing bonds. A nonzero cut bond would
   give a doubled shift with more vanishing bonds, so all shifts of this configuration vanish.
+\end{proof}
+
+\begin{theorem}[Infrared bound]
+  \label{thm:ising_infrared_bound}
+  \lean{SimpleGraph.hasSubgaussianMGF_sum_inner_of_bondReflection,
+    SimpleGraph.integral_sq_sum_inner_le_of_bondReflection,
+    SimpleGraph.integral_sq_add_sq_le_of_addChar,
+    TauCeti.integral_sq_add_sq_le_torus}
+  \leanok
+  Under the hypotheses of Theorem~\ref{thm:gaussian_domination}, the statistic
+  $\sum_b (\nabla_b \phi, g_b)$ is sub-Gaussian with variance proxy $\sum_b \|g_b\|^2$. Hence for a
+  Cayley graph of a finite abelian group $G$, a character $\chi$ with
+  $\lambda = \sum_i (2 - 2 \operatorname{Re} \chi(s_i)) > 0$ and a vector $v$,
+  \[ \mathbb{E} \Bigl| \sum_x \chi(x) (\phi(\sigma_x), v) \Bigr|^2 \le \frac{|G| \, \|v\|^2}{\lambda}. \]
+  (J.~Fr\"ohlich, B.~Simon and T.~Spencer 1976.)
+\end{theorem}
+\begin{proof}\leanok
+  \uses{thm:gaussian_domination}
+  Gaussian domination for the shifts $t g$ is the bound on the exponential moment. Test with
+  $g = \nabla f$ for an eigenfunction $f$ of the Laplacian; the real and imaginary parts of a
+  character are eigenfunctions.
 \end{proof}
 
 \begin{theorem}[Decay of the two-point function gives uniqueness]

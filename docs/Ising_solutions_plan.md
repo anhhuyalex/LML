@@ -855,11 +855,23 @@ in its own generality, in steps.
 - [x] Gaussian domination on any finite set of bonds with enough reflections (`SimpleGraph.BondReflection`), for any
   finite single-site measure and any vector-valued spin.
 - [x] The reflections of the torus `(ℤ/2nℤ)^ι` (`TorusGaussianDomination.lean`).
-- [ ] The infrared bound: second derivative of `t ↦ Z(t h)` at `0`, then Fourier analysis on the torus.
+- [x] The infrared bound (`InfraredBound.lean`): Gaussian domination is the sub-Gaussianity of `∑_b ⟪∇_b φ, g b⟫`, for any
+  reflective bond set; then the bound for eigenfunctions of the Laplacian, for characters of a finite abelian group, and
+  on the torus: `E |φ̂(χ)|² ≤ |G| ‖v‖² / λ(χ)`.
 - [ ] Below `β_c`, identify the torus correlations with the free ones; continuity from below then gives decay of the
   free two-point function at `β_c` for `d ≥ 3`.
 - [ ] Random currents: if the free two-point function decays, the infinite-volume sourceless double current has at most
   one infinite cluster and the free and plus states agree (the hard half; LML has the switching lemma).
 - Kept: the bonds carry the Gaussian weight `exp (-‖φ x - φ y‖² / 2)`; the inverse temperature is absorbed into `φ`.
   Long-range couplings (for which reflection positivity also holds) are not treated.
+- Duplicates and generalizations found (29 December):
+  - [ ] Tau Ceti's `adjMatrix_addCayley_mulVec_addChar_eq` is the eigenvector identity for a symmetric step set without
+    double edges; `InfraredBound.lean` needs a family of steps, with multiplicity (the torus of side 2 has double
+    bonds), and coefficients in a vector space. A common lemma for the Laplacian of a multiset of steps would serve both.
+  - [ ] Tau Ceti's `integral_exp_neg_mul_sq_norm_sub_prod` is the Fourier identity of the Gaussian kernel for two
+    measures; ours allows signed weights, two different spaces and a shift. Offer the general form upstream.
+  - [ ] The Cauchy–Schwarz inequality is stated for real weights and the Gaussian kernel; it holds for every
+    positive-definite translation-invariant kernel (Bochner), with `stdGaussian` replaced by the spectral measure.
+  - [ ] The infrared bound uses characters; a statement for any orthonormal eigenbasis of the bond Laplacian would
+    cover non-abelian Cayley graphs.
 
