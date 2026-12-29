@@ -1253,6 +1253,89 @@ The bound $p\le S<1$ is no restriction, because every minimizer is bounded away 
 The last level of the recursion has the weight $1$. So for paths with values in $[0,S]$ the value of the recursion for $f_\vartheta$ and the total variance $1$ is the value for $f_{\vartheta,S}$ and the total variance $S$. The smoothing with the variance $1-S'$ followed by the smoothing with the variance $S'-S$ is the smoothing with the variance $1-S$. With Lemma~\ref{lem:at:second-moment-smoothing} this shows that $J$ does not depend on $S$. The first derivative of $f_{\vartheta,S}$ is at most $K$. The second derivative has a bound that depends only on $K$ and $S$, and $f_{\vartheta,S}$ is convex. Now let $q$ be a step path with $\max q<1$. Choose one $S<1$ that is at least all values of $p$ and of $q$. The proof of Theorem~\ref{thm:at:perceptron-first-order} for $f_{\vartheta,S}$ and the total variance $S$ gives the bound for $q$.
 \end{proof}
 
+\begin{lemma}[A bounded optimal field path]\label{lem:at:optimal-field-path}
+  \lean{SpinGlasses.IsStepPath.exists_last_level,
+        SpinGlasses.IsStepPathVariation.add_integral_le_min,
+        SpinGlasses.integral_tanh_sq_le_fieldDerivSecondMoment,
+        SpinGlasses.isingFieldFunctional_add_integral_le_min,
+        SpinGlasses.IsMonotonePath.integral_mul_le,
+        SpinGlasses.IsMonotonePath.exists_field_eq_isingEntropy}
+  \leanok
+  \uses{thm:pp:partition-invariant-variation, thm:pp:entropy}
+\litsource{No source found for this form; the first variation of the field functional is in the note on the free energy of the Ising perceptron, Lemma~3.1 and Theorem~3.5}
+Let $q$ be a nondecreasing path with values in $[0,c]$, and let $K\ge0$ satisfy $c\le\mathbb E\tanh^2(\sqrt K\,Z)$ with $Z\sim N(0,1)$. For $c\in[0,1)$ such a $K$ exists. Then there is a nondecreasing field path $h$ with values in $[0,K]$ and
+\[
+ S(q)=\ell(h)+\tfrac12\int hq .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $g$ be a step field and $\bar g=\min(g,K)$. The functional $\ell$ is concave, and its first variation at $\bar g$ is $-\frac12\int(\cdot)\rho$, where $\rho$ is the path of second moments of $\bar g$. So
+\[
+ \ell(g)-\ell(\bar g)+\tfrac12\int(g-\bar g)q\le\tfrac12\int(g-\bar g)(q-\rho).
+\]
+Where $g>\bar g$, the path $\bar g$ has its last value $K$. There $\rho$ is at least $\mathbb E\tanh^2(\sqrt K\,Z)$, the second moment for weights $0$, because the second moment is nondecreasing in the weights. Hence $\rho\ge c\ge q$ at these points, and the right side is at most $0$. So only step fields with values in $[0,K]$ matter. For these the supremum is finite. A maximizing sequence has a subsequence that converges at every point by Helly's theorem, and $\ell(h)+\frac12\int hq$ is continuous along it.
+\end{proof}
+
+\begin{lemma}[The entropy when mass is moved in any direction]\label{lem:at:entropy-first-variation}
+  \lean{MeasureTheory.lintegral_ofReal_abs_sub_le_of_map_eq_add,
+        SpinGlasses.IsMonotonePath.integral_abs_sub_le_of_map_eq_add,
+        SpinGlasses.tendsto_integral_abs_sub_of_map_eq_add,
+        SpinGlasses.tendsto_monotoneFieldFunctional_of_tendsto_integral,
+        SpinGlasses.tendsto_integral_mul_path,
+        SpinGlasses.integral_comp_mul_eq_sum_of_map_eq,
+        SpinGlasses.integral_comp_mul_eq_add_of_map_eq_add,
+        SpinGlasses.monotoneFieldFunctional_le_add_of_map_eq_add,
+        MeasureTheory.measureReal_smul_add_smul,
+        SpinGlasses.IsMonotonePath.le_isingEntropy,
+        SpinGlasses.IsMonotonePath.exists_monotone_comp_field_eq_isingEntropy,
+        SpinGlasses.IsMonotonePath.tendsto_monotoneFieldFunctional_sub_div,
+        SpinGlasses.monotoneFieldFunctional_comp_add_le,
+        SpinGlasses.IsMonotonePath.exists_fields_of_add_le_isingEntropy}
+  \leanok
+  \uses{lem:at:optimal-field-path}
+\litsource{No source found for this form; an extension of Lemma~\ref{lem:pp:entropy-mass-transfer} from constant paths to all paths}
+Let $p,p'$ be nondecreasing paths with values in $[0,c]$, and let $c\le\mathbb E\tanh^2(\sqrt K\,Z)$ with $K\ge0$. For $0<e<1$ let $q_e$ be a nondecreasing path with the law $(1-e)\,\mathrm{law}(p)+e\,\mathrm{law}(p')$. Suppose that $S(q_e)\ge S(p)+e\,b(e)$ for all small $e$ and that $b(e)\to A$ for $e\downarrow0$. Then there are field paths $h,h'$ with values in $[0,K]$ such that $S(p)=\ell(h)+\frac12\int hp$ and
+\[
+ A\le\frac12\Big(\int_0^K(F_{h'}-F_h)(s)\,\gamma_h(s)\,ds+\int h'p'-\int hp\Big).
+\]
+Here $F_h$ is the distribution function of the law of $h$, and $\gamma_h$ is the second moment of the derivative along the recursion of $h$. The path $h'$ is constant where $p'$ is constant.
+\end{lemma}
+\begin{proof}
+  \leanok
+By Lemma~\ref{lem:at:optimal-field-path} the path $q_e$ has an optimal field path with values in $[0,K]$. It can be replaced by a conditional expectation given $q_e$, so it is $H_e(q_e)$ with a nondecreasing function $H_e$. Let $h_e=H_e(p)$ and $h_e'=H_e(p')$. For $0<x<1$ let $m_{e,x}$ be the path with the law $(1-x)\,\mathrm{law}(h_e)+x\,\mathrm{law}(h_e')$. The functional $\ell$ is convex in the law, and the law of $H_e(q_e)=m_{e,e}$ is a convex combination of the laws of $h_e$ and $m_{e,x}$ for $e\le x$. Therefore
+\[
+ S(p)+e\,b(e)\le\ell(h_e)+\tfrac12\int h_ep+e\,\rho_{e,x},\qquad
+ \rho_{e,x}=\frac{\ell(m_{e,x})-\ell(h_e)}x+\tfrac12\int h'_ep'-\tfrac12\int h_ep .
+\]
+By Helly's theorem $h_e\to h$ and $h_e'\to h'$ at every point, along a sequence $e\to0$. The $L^1$ distance of two nondecreasing paths is the $L^1$ distance of their distribution functions. So $m_{e,x}\to m_x$ in $L^1$, where $m_x$ has the law $(1-x)\,\mathrm{law}(h)+x\,\mathrm{law}(h')$. Since $\ell$ is Lipschitz in $L^1$, the numbers $\rho_{e,x}$ converge to the same expression $\rho_x$ for $h$, $h'$ and $m_x$. The limit of the displayed inequality for $x=\frac12$ is $S(p)\le\ell(h)+\frac12\int hp$, so $h$ is optimal. Since also $\ell(h_e)+\frac12\int h_ep\le S(p)$, we have $b(e)\le\rho_{e,x}$, and hence $A\le\rho_x$ for every $x$. For $x\to0$ the difference quotient of $\ell$ converges to $\frac12\int(F_{h'}-F_h)\gamma_h$.
+\end{proof}
+
+\begin{theorem}[The first-order condition is necessary]\label{thm:at:perceptron-first-order-necessary}
+  \lean{SpinGlasses.IsMonotonePath.integral_measureReal_Iic_sub_mul,
+        SpinGlasses.IsMonotonePath.tendsto_integral_monotonePathRecursion_sub_div,
+        SpinGlasses.IsMonotonePath.exists_fields_of_forall_le,
+        SpinGlasses.IsMonotonePath.exists_field_of_forall_le,
+        SpinGlasses.exists_bounds_smoothing_of_lipschitzWith,
+        SpinGlasses.IsMonotonePath.exists_field_of_forall_le_of_lipschitzWith}
+  \leanok
+  \uses{lem:at:entropy-first-variation, thm:at:perceptron-first-order-lipschitz}
+\litsource{No source found for the perceptron; compare Jagannath and Tobasco 2015, arXiv:1504.02731,
+Corollary~3.7, for mixed $p$-spin models}
+Let $f_\vartheta$ be as in Theorem~\ref{thm:at:perceptron-first-order-lipschitz}, let $S<1$, and let $p$ minimize $\alpha V+S(\cdot)$ over the nondecreasing paths with values in $[0,S]$. Here $\alpha$ is any real number. Then for every $v\in[0,S]$ there are an optimal field path $h$ of $p$ and a number $t\ge0$ with \eqref{eq:at:perceptron-first-order}. The same holds for convex activations with two bounded derivatives. More generally, for every path $p'$ with values in $[0,S]$ there are such an $h$ and a field path $h'$ with
+\[
+ \alpha\Big(\int J(p'(u))\,du-\int J(p(u))\,du\Big)+\int\Gamma(h'(u))\,du-\int\Gamma(h(u))\,du+\int hp\le\int h'p'.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $q_e$ be as in Lemma~\ref{lem:at:entropy-first-variation}. Since $p$ is a minimizer, $S(q_e)\ge S(p)+e\,b(e)$ with $b(e)=-\alpha\,(V(q_e)-V(p))/e$. The first variation of the recursion and Fubini's theorem give $b(e)\to\frac\alpha2\big(\int J(p')-\int J(p)\big)$ for every $\vartheta$. The difference quotients are bounded by $\frac12K^2\int|p'-p|$, so the mean over $\vartheta$ also converges. Lemma~\ref{lem:at:entropy-first-variation} and Fubini's theorem for $\Gamma$ give the second inequality. If $p'=v$ is constant, then $h'$ is constant, and its value is $t$. For Lipschitz activations apply this to the smoothings $f_{\vartheta,S}$ with the total variance $S$.
+\end{proof}
+
+\begin{remark}[What is missing for an equivalence]\label{rem:at:first-order-gap}
+In Theorem~\ref{thm:at:perceptron-first-order-lipschitz} one field path $h$ serves for all $v$. In Theorem~\ref{thm:at:perceptron-first-order-necessary} the field path may depend on $v$. The two theorems give an equivalence if the optimal field path of $p$ is unique. For constant paths it is unique, and the result is Theorem~\ref{thm:pp:constant-criterion-necessary}. The uniqueness for other paths is not formalized here.
+\end{remark}
+
 \begin{theorem}[Moments of the overlap in a pure $p$-spin model]\label{thm:sg:parisi-overlap-moments}
   \lean{SpinGlasses.monotonePathRecursion_eq_add_mul_sub,
         SpinGlasses.exists_parisiFunctionalOfLaw_scaled_eq,

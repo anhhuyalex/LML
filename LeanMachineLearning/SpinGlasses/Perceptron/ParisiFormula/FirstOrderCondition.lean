@@ -226,6 +226,30 @@ theorem IsMonotonePath.integral_secondMoment_smoothing_eq {g : ℝ → ℝ} (hp 
 
 variable {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ} [IsProbabilityMeasure ν] {f : Θ → ℝ → ℝ}
 
+/-- **The smoothings of a family of convex Lipschitz activations** with the variance `1 - S`,
+`S < 1`. They are measurable in the type and the argument, integrable at `0`, and convex. They have
+two bounded derivatives, with bounds that do not depend on the type. -/
+theorem exists_bounds_smoothing_of_lipschitzWith
+    (hm : Measurable (Function.uncurry f)) (hL : ∀ θ, LipschitzWith K (f θ))
+    (h0 : Integrable (fun θ => f θ 0) ν) (hconv : ∀ θ, ConvexOn ℝ univ (f θ)) (hS : S < 1) :
+    ∃ D₂ : ℝ, Measurable (Function.uncurry fun θ => 𝔰[f θ, S]) ∧
+      Integrable (fun θ => 𝔰[f θ, S] 0) ν ∧ ∀ θ, Differentiable ℝ 𝔰[f θ, S] ∧
+        (∀ x, |deriv 𝔰[f θ, S] x| ≤ K) ∧ Differentiable ℝ (deriv 𝔰[f θ, S]) ∧
+          (∀ x, |deriv (deriv 𝔰[f θ, S]) x| ≤ D₂) ∧ ConvexOn ℝ univ 𝔰[f θ, S] := by
+  obtain ⟨D₂, h⟩ := exists_bounds_log_integral_exp_comp_add_of_lipschitzWith K
+    (Real.sqrt_pos.2 (sub_pos.2 hS)).ne'
+  have hI : IsIntegrableActivation ν fun θ y => f θ (0 + √(1 - S) * y) := by
+    refine .of_lipschitzWith (K := K * ‖√(1 - S)‖₊)
+      (hm.comp (measurable_fst.prodMk ((measurable_snd.const_mul _).const_add _))) (fun θ => ?_)
+      (by simpa using h0)
+    refine (hL θ).comp (.of_dist_le_mul fun x y => ?_)
+    rw [dist_add_left, Real.dist_eq, ← mul_sub, abs_mul]
+    rfl
+  refine ⟨D₂, ?_, hI.integrable_log, fun θ => ⟨(h (hL θ)).1, (h (hL θ)).2.1, (h (hL θ)).2.2.1,
+    (h (hL θ)).2.2.2, convexOn_log_integral_exp_comp_add_gaussianReal (hL θ) (hconv θ) _⟩⟩
+  simpa only [parisiRecursion_one_weight_one] using
+    measurable_uncurry_parisiRecursion hm 1 (fun _ => 1) fun _ => √(1 - S)
+
 /-- **The tangent of the mean value for convex Lipschitz activations.** The path `p` and the step
 path `q` have values in `[0, S]` with `S < 1`. The second moments are those of the smoothings of the
 activations with the variance `1 - S`. -/
@@ -238,25 +262,13 @@ theorem IsMonotonePath.integral_sub_sum_mul_integral_smoothing_le
       ∫ θ, (∫ u in (0 : ℝ)..1, ∫ t in 0..p u,
         parisiDerivSecondMomentOfWeight 𝔰[f θ, S] S 𝔽[p] t) ∂ν) / 2 ≤
           ∫ θ, stepPathRecursion (f θ) 1 k ζ q ∂ν := by
-  obtain ⟨D₂, h⟩ := exists_bounds_log_integral_exp_comp_add_of_lipschitzWith K
-    (Real.sqrt_pos.2 (sub_pos.2 hS)).ne'
-  have hm1 : Measurable (Function.uncurry fun θ => 𝔰[f θ, S]) := by
-    simpa only [parisiRecursion_one_weight_one] using
-      measurable_uncurry_parisiRecursion hm 1 (fun _ => 1) fun _ => √(1 - S)
-  have hI : IsIntegrableActivation ν fun θ y => f θ (0 + √(1 - S) * y) := by
-    refine .of_lipschitzWith (K := K * ‖√(1 - S)‖₊)
-      (hm.comp (measurable_fst.prodMk ((measurable_snd.const_mul _).const_add _))) (fun θ => ?_)
-      (by simpa using h0)
-    refine (hL θ).comp (.of_dist_le_mul fun x y => ?_)
-    rw [dist_add_left, Real.dist_eq, ← mul_sub, abs_mul]
-    rfl
+  obtain ⟨D₂, hm1, hi1, h⟩ := exists_bounds_smoothing_of_lipschitzWith hm hL h0 hconv hS
   have hO (θ : Θ) := (hL θ).isBigO_one_add_abs
   have hm' (θ : Θ) := (hL θ).continuous.measurable
   simp only [monotonePathRecursion_eq_of_smoothing (hm' _) (hO _) hp hS.le,
     stepPathRecursion_eq_of_smoothing (hm' _) (hO _) hq hqS hS.le]
-  exact hp.integral_sub_sum_mul_integral_le hm1 (fun θ => (h (hL θ)).1)
-    (fun θ => (h (hL θ)).2.1) (fun θ => (h (hL θ)).2.2.1) (fun θ => (h (hL θ)).2.2.2) hq hqS
-    hI.integrable_log fun θ => convexOn_log_integral_exp_comp_add_gaussianReal (hL θ) (hconv θ) _
+  exact hp.integral_sub_sum_mul_integral_le hm1 (fun θ => (h θ).1) (fun θ => (h θ).2.1)
+    (fun θ => (h θ).2.2.1) (fun θ => (h θ).2.2.2.1) hq hqS hi1 fun θ => (h θ).2.2.2.2
 
 variable {α : ℝ} (hm : Measurable (Function.uncurry f)) (hL : ∀ θ, LipschitzWith K (f θ))
   (h0 : Integrable (fun θ => f θ 0) ν) (hconv : ∀ θ, ConvexOn ℝ univ (f θ)) (hα : 0 ≤ α)

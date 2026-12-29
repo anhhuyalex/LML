@@ -102,6 +102,15 @@ theorem abs_monotoneFieldFunctional_sub_le (hh : IsMonotonePath T h) (hh' : IsMo
   rw [NNReal.coe_one]
   ring
 
+/-- The field functional is continuous along bounded monotone paths that converge in `L¹`. -/
+theorem tendsto_monotoneFieldFunctional_of_tendsto_integral {h : ℕ → ℝ → ℝ} {g : ℝ → ℝ}
+    (hh : ∀ n, IsMonotonePath T (h n)) (hg : IsMonotonePath T g)
+    (hlim : Tendsto (fun n => ∫ u in (0 : ℝ)..1, |h n u - g u|) atTop (𝓝 0)) :
+    Tendsto (fun n => monotoneFieldFunctional (h n)) atTop (𝓝 (monotoneFieldFunctional g)) := by
+  refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ => norm_nonneg _)
+    (fun n => abs_monotoneFieldFunctional_sub_le hg (hh n)) ?_)
+  simpa using hlim.div_const 2
+
 /-- **The field functional decreases in the order of the tail integrals,** as in Eq. (3.9). -/
 theorem monotoneFieldFunctional_le_of_forall_integral_le (hh : IsMonotonePath T h)
     (hh' : IsMonotonePath T h')
@@ -270,5 +279,13 @@ theorem perceptronParisiValue_le_add_isingEntropy {f : ℝ → ℝ} (hf : Measur
       ((α * monotonePathRecursion f 1 p : ℝ) : EReal) + isingEntropy p := by
   rw [coe_perceptronParisiValue hf hO hα, ← iInf_isMonotonePath_eq hf hO α]
   exact iInf₂_le p hp
+
+/-- Every bounded field path `h` gives a lower bound for the entropy of a bounded path `q`. -/
+theorem IsMonotonePath.le_isingEntropy {c : ℝ} (hq : IsMonotonePath c q)
+    (hh : IsMonotonePath T h) : ((monotoneFieldFunctional h +
+      (∫ u in (0 : ℝ)..1, h u * q u) / 2 : ℝ) : EReal) ≤ isingEntropy q := by
+  rw [isingEntropy_eq_iSup_isMonotonePath hq.intervalIntegrable (C := c) fun u hu =>
+    (abs_of_nonneg (hq.mem_Icc u hu).1).trans_le (hq.mem_Icc u hu).2]
+  exact le_iSup₂_of_le T h (le_iSup_of_le hh le_rfl)
 
 end SpinGlasses
