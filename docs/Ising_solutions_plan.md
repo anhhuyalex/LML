@@ -506,9 +506,16 @@ The Lean proof needs no decay: Simon–Lieb bounds the susceptibility directly, 
     Spins are `ZMod 2` there; the graph models use `ℤˣ`.
   - [x] The cylinder with free ends and its dual satisfy the hypotheses (`Ising.sum_exp_seam_cylinder_mul_sum_exp_eq`): `Z_seam(K*) / Z(K*)` is the correlation at the dual
     couplings of the two spins obtained by joining each end to one site.
-  - [ ] Griffiths: a free-box correlation `⟨σ_x σ_y⟩` is at most that end-to-end correlation divided by two bond factors.
-  - [ ] The transfer matrix of the cylinder with a seam (periodic momenta): `Z_seam / Z ≤ C e^{-γ m}`, with `γ > 0`
-    uniform in the width for `β < ½ log (1 + √2)`. `sum_exp_cylinder_eq_prod` covers only the case without seam.
+  - [ ] Griffiths comparison (the one-bond bound `MeasureTheory.tanh_le_integral_tilted_character` is done).
+    The flux criterion needs only boxes `S = [-n, n]²` around the origin. For `x` on the top row of `S` and `x'`
+    its reflection in the middle row, `⟨σ_0 σ_x⟩² ≤ ⟨σ_x σ_x'⟩_S` by symmetry and Griffiths. Both `x` and `x'`
+    are next to a pole of the dual cylinder with `2n + 1` rows of squares, so
+    `⟨σ_0 σ_x⟩² ≤ ⟨σ_N σ_S⟩ / tanh² K'`. Embed `S` into that cylinder with width larger than `2n + 1`.
+  - [ ] Decay: `Z_seam / Z ≤ C e^{-γ m}` with `C` at most polynomial in `m` for width of order `m`, for
+    `β > ½ log (1 + √2)` on the primal side. A spectral gap alone is not enough, since the overlap of the
+    free end with the ground state can be exponentially small in the width. It needs a product formula over
+    periodic momenta, like `sum_exp_cylinder_eq_prod` (which covers only the case without seam), and a bound of
+    the ratio of the two products.
 
 Checked numerically on 27 December for a free `3 × 4` box and five values of `β`: Lebowitz' inequality holds for all pairs of edges.
 

@@ -30,6 +30,8 @@ All inequalities follow by writing the second copy of the system as `x * y`.
 * `MeasureTheory.abs_integral_tilted_character_le`: **Ginibre's comparison**,
   `|⟨ψ⟩_K'| ≤ ⟨ψ⟩_K` when `|K'| ≤ K`; hence correlations increase with the couplings, and any
   boundary condition is dominated by the positive one.
+* `MeasureTheory.tanh_le_integral_tilted_character`: the character of a bond has mean at least
+  `tanh` of its coupling.
 * `MeasureTheory.integral_tilted_character_mul_le`: the second inequality,
   `⟨ψ⟩_K * ⟨φ⟩_K ≤ ⟨ψ * φ⟩_K` for `K ≥ 0`.
 
@@ -235,5 +237,47 @@ theorem integral_tilted_character_mul_le [MeasurableMul₂ Ω] {ψ φ : Ω →* 
       (∫ x, ((φ x : ℤ) : ℝ) * exp (∑ c, K c * ((χ c x : ℤ) : ℝ)) ∂μ) ≤
     (∫ x, (((ψ * φ) x : ℤ) : ℝ) * exp (∑ c, K c * ((χ c x : ℤ) : ℝ)) ∂μ) *
       ∫ x, exp (∑ c, K c * ((χ c x : ℤ) : ℝ)) ∂μ by linarith) hZ.le]
+
+/-- **A bond is at least as correlated as if it were alone**: with nonnegative couplings, the mean
+of the character `χ c` of a bond is at least `tanh (K c)`, unless that character is trivial. -/
+theorem tanh_le_integral_tilted_character [MeasurableMul₂ Ω] [NeZero μ] (hχ : ∀ c, Measurable (χ c))
+    (hK : ∀ c, 0 ≤ K c) {c : κ} (hc : χ c ≠ 1) :
+    tanh (K c) ≤ ∫ x, ((χ c x : ℤ) : ℝ) ∂μ.tilted (fun x => ∑ c, K c * ((χ c x : ℤ) : ℝ)) := by
+  classical
+  have h := (le_abs_self _).trans <| abs_integral_tilted_character_le (μ := μ) (χ := χ)
+    (K := K) (K' := Pi.single c (K c)) (hχ c) hχ fun d => by
+      rcases eq_or_ne d c with rfl | hd
+      · rw [Pi.single_eq_same, abs_of_nonneg (hK d)]
+      · rw [Pi.single_eq_of_ne hd, abs_zero]; exact hK d
+  refine le_trans (le_of_eq ?_) h
+  have hsum : ∀ x, ∑ d, (Pi.single c (K c) : κ → ℝ) d * ((χ d x : ℤ) : ℝ) =
+      K c * ((χ c x : ℤ) : ℝ) := fun x => by
+    rw [Fintype.sum_eq_single c fun d hd => by rw [Pi.single_eq_of_ne hd, zero_mul],
+      Pi.single_eq_same]
+  have h0 : ∫ x, ((χ c x : ℤ) : ℝ) ∂μ = 0 := by
+    obtain ⟨g, hg⟩ := not_forall.1 fun h => hc (MonoidHom.ext h)
+    exact integral_eq_zero_of_mul_left_eq_neg (g := g) fun x => by
+      simp [map_mul, (Int.units_eq_one_or (χ c g)).resolve_left hg]
+  have hint : Integrable (fun x => ((χ c x : ℤ) : ℝ)) μ :=
+    .of_bound (measurable_intCast_comp (hχ c)).aestronglyMeasurable 1 (.of_forall fun x => by
+      rw [Real.norm_eq_abs, abs_unit_intCast])
+  have hexp : ∀ x, exp (K c * ((χ c x : ℤ) : ℝ)) =
+      cosh (K c) + sinh (K c) * ((χ c x : ℤ) : ℝ) ∧
+      ((χ c x : ℤ) : ℝ) * exp (K c * ((χ c x : ℤ) : ℝ)) =
+        sinh (K c) + cosh (K c) * ((χ c x : ℤ) : ℝ) := fun x => by
+    rcases Int.units_cast_eq_one_or (R := ℝ) (χ c x) with h | h <;> rw [h]
+    · simp [cosh_add_sinh, sinh_add_cosh]
+    · constructor
+      · rw [mul_neg_one, mul_neg_one, ← sub_eq_add_neg, cosh_sub_sinh]
+      · rw [mul_neg_one, mul_neg_one, neg_one_mul, ← sub_eq_add_neg, sinh_sub_cosh]
+  rw [integral_tilted_character]
+  simp only [hsum]
+  rw [integral_congr_ae (.of_forall fun x => (hexp x).2),
+    integral_congr_ae (.of_forall fun x => (hexp x).1),
+    integral_add (integrable_const _) (hint.const_mul _),
+    integral_add (integrable_const _) (hint.const_mul _), integral_const_mul, integral_const_mul,
+    h0, mul_zero, mul_zero, add_zero, add_zero, integral_const, integral_const, smul_eq_mul,
+    smul_eq_mul, mul_div_mul_left _ _ measureReal_univ_ne_zero,
+    tanh_eq_sinh_div_cosh]
 
 end MeasureTheory
