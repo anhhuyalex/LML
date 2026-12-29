@@ -296,7 +296,7 @@ private lemma ends_of_sign (i : ι) (a : ZMod (2 * n)) (k : (ι → ZMod (2 * n)
     rw [ite_eq_left h0, ite_eq_right h1, Prod.swap_prod_mk]
 
 /-- A bond inside the first half. -/
-private lemma ends_left [NeZero n] (i : ι) (a : ZMod (2 * n)) (m : M[i, a]) :
+private lemma ends_left (i : ι) (a : ZMod (2 * n)) (m : M[i, a]) :
     (if ε[i, a] (ℬ[i, a] (.inl (.inl m))) = 1 then β[n] (ℬ[i, a] (.inl (.inl m)))
       else (β[n] (ℬ[i, a] (.inl (.inl m)))).swap) =
       (m.val.1.val, m.val.1.val + Pi.single m.val.2 1) :=
