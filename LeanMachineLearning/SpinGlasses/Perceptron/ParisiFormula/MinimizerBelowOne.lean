@@ -234,12 +234,10 @@ theorem exists_lt_one_forall_ae_le_of_isMinimizer {C : ℝ} (hC : 0 ≤ C) : ∃
   have hK0 : 0 < K := by positivity
   have hv0 : 0 ≤ 1 - Real.exp (-K) := sub_nonneg.2 (Real.exp_le_one_iff.2 (neg_nonpos.2 hK0.le))
   refine ⟨1 - Real.exp (-K), ⟨hv0, sub_lt_self _ (Real.exp_pos _)⟩, fun {V p} hV hp hmin => ?_⟩
-  have hm : IsMonotonePath 1 fun u => min (p u) (1 - Real.exp (-K)) :=
-    ⟨fun u hu w hw huw => min_le_min_right _ (hp.monotoneOn hu hw huw), fun u hu =>
-      ⟨le_min (hp.mem_Icc u hu).1 hv0, (min_le_left _ _).trans (hp.mem_Icc u hu).2⟩⟩
+  have hm := (hp.min_const hv0).mono (sub_le_self 1 (Real.exp_pos (-K)).le)
   have hS := isingEntropy_min_add_le hK0.le hp
   have hSp : isingEntropy p ≠ ⊤ := fun htop => by
-    have h0 := hmin (fun _ => 0) ⟨monotoneOn_const, fun _ _ => ⟨le_rfl, zero_le_one⟩⟩
+    have h0 := hmin (fun _ => 0) (.const ⟨le_rfl, zero_le_one⟩)
     rw [htop, isingEntropy_zero, add_zero, EReal.coe_add_top] at h0
     exact EReal.coe_ne_top _ (top_le_iff.1 h0)
   have h1 := hmin _ hm

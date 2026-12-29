@@ -170,8 +170,8 @@ theorem ae_eq_of_add_isingEntropy_eq_randomPerceptronParisiValue (h : IsIntegrab
       hpP'.le
   by_cases hne : ∀ᵐ θ ∂ν, ∃ a c, ∀ x, f θ x = a * x + c
   · -- all activation functions are affine: compare with the constant paths `0` and `1`
-    have h0 : IsMonotonePath 1 fun _ => 0 := ⟨monotoneOn_const, fun _ _ => ⟨le_rfl, zero_le_one⟩⟩
-    have h1 : IsMonotonePath 1 fun _ => 1 := ⟨monotoneOn_const, fun _ _ => ⟨zero_le_one, le_rfl⟩⟩
+    have h0 : IsMonotonePath 1 fun _ => 0 := .const ⟨le_rfl, zero_le_one⟩
+    have h1 : IsMonotonePath 1 fun _ => 1 := .const ⟨zero_le_one, le_rfl⟩
     have hi := h.integrable_monotonePathRecursion h0
     have hi' : Integrable (fun θ => monotonePathRecursion (f θ) 1 (fun _ => 0) -
         monotonePathRecursion (f θ) 1 fun _ => 1) ν :=

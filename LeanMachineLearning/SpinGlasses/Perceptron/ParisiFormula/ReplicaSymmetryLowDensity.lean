@@ -216,7 +216,8 @@ theorem mul_stepPathRecursion_const_add_variance_le (hf : Measurable f)
       ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q) := by
   have h1 := mul_le_mul_of_nonneg_left
     (stepPathRecursion_const_sub_mul_variance_le hf hC hf0 hL hE h hq hc hc1) hα
-  have h2 := isingEntropy_const_add_variance_le h hc (by linarith)
+  have h2 := (h.isMonotonePath hq).isingEntropy_const_add_variance_le hc
+  rw [← isingEntropy_stepPath_const] at h2
   generalize ∫ u in (0 : ℝ)..1, (stepPath k ζ q u - c) ^ 2 = W at h1 h2 ⊢
   refine le_trans ?_ (add_le_add (EReal.coe_le_coe_iff.2 h1) h2)
   rw [add_comm (isingEntropy _), ← add_assoc, ← EReal.coe_add]
@@ -292,7 +293,8 @@ theorem convexOn_toReal_isingEntropy_const_sub_sq {T : ℝ} (hT : T < 1) : Conve
   have hS (c : ℝ) (hc : c ∈ Icc 0 T) := coe_toReal_isingEntropy_const ⟨hc.1, hc.2.trans_lt hT⟩
   rcases hm.1.eq_or_lt with rfl | hm0
   · refine ⟨0, fun c hc => ?_⟩
-    have h1 := sq_integral_div_four_le_isingEntropy (isStepPath_const hc.1) rfl
+    have h1 := ((isStepPath_const hc.1).isMonotonePath
+      le_rfl).sq_integral_div_four_le_isingEntropy rfl
     rw [integral_congr_of_eqOn_Ico (g' := fun _ => c) (fun u hu => stepPath_const c hu.1)
       (left_mem_Icc.2 zero_le_one), intervalIntegral.integral_const, ← hS c hc,
       EReal.coe_le_coe_iff] at h1
@@ -361,7 +363,7 @@ theorem sub_le_stepPathRecursion_add_isingEntropy_of_lt {α₁ Λ : ℝ} (hf : M
       ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q) := by
   have h1 := (EReal.coe_le_coe_iff.2 hΛ).trans
     (perceptronParisiValue_le_stepPathRecursion_add_isingEntropy hf hO hα₁.le h hq)
-  have h2 := sq_integral_div_four_le_isingEntropy h rfl
+  have h2 := (h.isMonotonePath le_rfl).sq_integral_div_four_le_isingEntropy rfl
   rcases eq_top_or_lt_top (isingEntropy (stepPath k ζ q)) with ht | ht
   · rw [ht, EReal.coe_add_top]
     exact le_top

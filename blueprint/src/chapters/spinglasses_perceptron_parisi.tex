@@ -7620,23 +7620,27 @@ For the density proportional to $e^{f(x+\sqrt v\xi)}$ with respect to the law of
         SpinGlasses.parisiDerivSecondMoment_succ_sub_le,
         SpinGlasses.stepPathDerivSecondMoment_succ_sub_le,
         SpinGlasses.stepPathRecursion_integral_sub_le,
-        SpinGlasses.isingEntropy_const_add_variance_le,
+        SpinGlasses.IsMonotonePath.integral_sub_mean_sq,
+        SpinGlasses.isingEntropy_eq_top_of_one_le_integral,
+        SpinGlasses.IsMonotonePath.monotoneFieldFunctional_integral_sub_le,
+        SpinGlasses.IsMonotonePath.field_const_add_variance_le_isingEntropy,
+        SpinGlasses.IsMonotonePath.isingEntropy_const_add_variance_le,
         Real.sq_half_sub_pow_four_lt_log_cosh,
         MeasureTheory.integral_sq_half_sub_pow_four_lt_integral_log_cosh,
         ProbabilityTheory.half_sub_sq_div_four_lt_integral_log_cosh_sqrt,
-        SpinGlasses.integral_sq_div_four_add_le_isingEntropy,
-        SpinGlasses.integral_sq_div_four_le_isingEntropy,
-        SpinGlasses.sq_integral_div_four_le_isingEntropy,
+        SpinGlasses.IsMonotonePath.integral_sq_div_four_add_le_isingEntropy,
+        SpinGlasses.IsMonotonePath.integral_sq_div_four_le_isingEntropy,
+        SpinGlasses.IsMonotonePath.sq_integral_div_four_le_isingEntropy,
         SpinGlasses.inv_mul_stepPathRecursion_div_weight_le,
         SpinGlasses.stepPathRecursion_const_sub_mul_variance_le,
         SpinGlasses.mul_stepPathRecursion_const_add_variance_le}
   \leanok
-  \uses{lem:pp:curvature, thm:pp:path-variation, thm:pp:weight-comparison, thm:pp:rs-upper}
+  \uses{lem:pp:curvature, thm:pp:path-variation, thm:pp:weight-comparison, thm:pp:rs-upper, thm:pp:monotone-formula}
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:low-density-minimizer}}
 Let $q$ be a step path, $c=\int_0^1q$ and $\operatorname{Var}q=\int_0^1(q-c)^2$.
 \begin{enumerate}
 \item Let $g$ be twice differentiable with bounded $g'$ and $g''$, and let $T\ge\max q$ be the total variance. Let $|U''|\le L$ for all functions $U$ of the recursions of $g$ with weights in $[0,1]$ and a total variance of at most $T$. Then $V_g(q)\ge V_g(c)-\frac{L^2}4\operatorname{Var}q$.
-\item If $c<1$, then $S(q)\ge S(c)+\frac14\operatorname{Var}q$. Moreover $S(q)\ge\frac14\int_0^1q^2+\gamma(c)$, also for $c=1$, where $\gamma(c)=\mathbb E\log\cosh(\sqrt c\,G)-\frac c2+\frac{c^2}4$. Here $\gamma(0)=0$ and $\gamma(c)>0$ for $c>0$. In particular $S(q)\ge\frac14\int_0^1q^2\ge\frac14c^2$.
+\item This item holds for every bounded nondecreasing path $q\ge0$. We have $S(q)\ge S(c)+\frac14\operatorname{Var}q$, and $S(q)=\infty$ if $c\ge1$. Moreover $S(q)\ge\frac14\int_0^1q^2+\gamma(c)$, where $\gamma(c)=\mathbb E\log\cosh(\sqrt c\,G)-\frac c2+\frac{c^2}4$. Here $\gamma(0)=0$ and $\gamma(c)>0$ for $c>0$. In particular $S(q)\ge\frac14\int_0^1q^2\ge\frac14c^2$.
 \item Let $\zeta_j=m>0$ be a node of $q$. Then $V_f(q)\ge m^{-1}V_f(q(m\,\cdot))$.
 \item Let $L$ bound $|U''|$ for the recursion that starts from $W_{1/2}$, let $V_f(\frac12)\ge-E$ and $c\le\frac14$. Then for $\alpha\ge0$
 \[
@@ -7648,7 +7652,7 @@ Let $q$ be a step path, $c=\int_0^1q$ and $\operatorname{Var}q=\int_0^1(q-c)^2$.
   \leanok
 (1) Let $q_a=c+a(q-c)$. By Theorem~\ref{thm:pp:path-variation}, $\frac d{da}V_g(q_a)=-\frac12\int(q-c)\rho_a$, where $\rho_a$ is the path of the second moments of the derivatives. The increment of $\rho_a$ over one level is the mean of the variance of $U'$ for a tilted Gaussian law, where $U$ is a function of the recursion. If the level has the variance $s^2$ with $s^2L<1$, the tilted law has the log-concavity constant $s^{-2}-L$, and the Brascamp--Lieb inequality bounds the variance by $s^2L^2/(1-s^2L)$. A subdivision of the level into $n$ levels with the same weight does not change the recursion, and $n\to\infty$ gives the bound $s^2L^2$. So $\rho_a$ increases at most $L^2$ times as fast as $q_a$, and by Chebyshev's inequality $\int(q-c)\rho_a\le L^2a\operatorname{Var}q$. Integrate over $a\in[0,1]$.
 
-(2) Let $c=\mathbb E\tanh^2(\sqrt rG)$. Then $c\le r$, so $h=r-c+q$ is a field path. The functions of the recursion of $\log\cosh$ have $|U''|\le1$, so (1) gives $\ell(h)\ge\ell(r)-\frac14\operatorname{Var}q$. In the definition of $S(q)$ the field $h$ gives
+(2) If $c\ge1$, then a constant field $r$ gives $S(q)\ge\ell(r)+\frac r2=\mathbb E\log\cosh(\sqrt r\,G)$, and this tends to infinity with $r$. Now let $c<1$ and $c=\mathbb E\tanh^2(\sqrt rG)$. Then $c\le r$, so $h=r-c+q$ is a field path. The functions of the recursion of $\log\cosh$ have $|U''|\le1$, so (1) gives $\ell(h)\ge\ell(r)-\frac14\operatorname{Var}q$ for a step path $q$. Both sides are continuous in $L^1$ along bounded paths, so this holds for every bounded nondecreasing path. In the definition of $S(q)$ the field $h$ gives
 \[
  S(q)\ge\ell(h)+\tfrac12\int hq\ge\ell(r)-\tfrac14\operatorname{Var}q+\tfrac12rc+\tfrac12\operatorname{Var}q=S(c)+\tfrac14\operatorname{Var}q,
 \]
@@ -7803,26 +7807,27 @@ This section gives three results on the question when a constant path attains th
         SpinGlasses.HasCurvatureBound.exists_const_minimizer,
         SpinGlasses.IsMonotonePath.coe_add_mul_integral_sq_sub_le_of_forall_isStepPath,
         SpinGlasses.HasCurvatureBound.coe_add_variance_le,
+        SpinGlasses.HasCurvatureBound.monotonePathRecursion_const_sub_le,
         SpinGlasses.HasCurvatureBound.ae_eq_const,
         SpinGlasses.HasCurvatureBound.mul_log_add_integral_sq_add_le_stepPath,
         SpinGlasses.HasCurvatureBound.mul_log_add_integral_sq_add_le,
         SpinGlasses.HasCurvatureBound.perceptronParisiValue_eq,
         SpinGlasses.HasCurvatureBound.ae_eq_zero}
   \leanok
-  \uses{thm:pp:path-and-mean, thm:pp:monotone-formula, thm:pp:path-variation}
+  \uses{thm:pp:path-and-mean, thm:pp:monotone-formula, thm:pp:path-variation, thm:pp:strict-entropy-variance}
 \litsource{No source found for the perceptron}
 Let $g$ be twice differentiable with a bounded derivative, and let $|U''|\le L$ for all functions $U$ of the recursions of $g$ with weights in $[0,1]$ and a total variance of at most $1$. We call $L$ a \emph{curvature bound} of $g$. More generally, $L$ is a curvature bound of a function $f$ if $f(G)$ and $e^{f(G)}$ are integrable, and if there are such functions $g_n$ with the same $L$ and with $V_{g_n}(q)\to V_f(q)$ for all step paths $q\le1$. If $f$ is even, then the $g_n$ have to be even.
 
 Let $L$ be a curvature bound of $f$, let $\alpha\ge0$ and $\alpha L^2\le1$.
 \begin{enumerate}
 \item There is $c\in[0,1]$ with $\mathscr P_f(\alpha)=\mathcal P(c)$.
-\item Every monotone path $q:(0,1)\to[0,1]$ satisfies $\mathcal P(q)\ge\mathscr P_f(\alpha)+\frac14(1-\alpha L^2)\operatorname{Var}q$. So every minimizer is constant up to a null set if $\alpha L^2<1$.
+\item Every monotone path $q:(0,1)\to[0,1]$ satisfies $\mathcal P(q)\ge\mathscr P_f(\alpha)+\frac14(1-\alpha L^2)\operatorname{Var}q$. Every minimizer is constant up to a null set, also for $\alpha L^2=1$.
 \item If $f$ is even, then $\mathcal P(q)\ge\alpha\log\mathbb E e^{f(G)}+\gamma(c)+\frac14(1-\alpha L^2)\int_0^1q^2$ for every monotone path $q$ with the mean $c$, where $\gamma$ is the function from Theorem~\ref{thm:pp:path-and-mean}(2). This also holds for $\alpha L^2>1$. So $\mathscr P_f(\alpha)=\alpha\log\mathbb E e^{f(G)}$, which is the value of the constant path $0$, and $0$ is the only minimizer up to a null set.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-The inequalities for $V_f$ below hold for $g_n$, and they pass to the limit $n\to\infty$. Let $q$ be a step path with the mean $c<1$. Theorem~\ref{thm:pp:path-and-mean}(1) and (2) give $\mathcal P(q)\ge\mathcal P(c)+\frac14(1-\alpha L^2)\operatorname{Var}q$. For $c=1$ this is also true: then $q=1$ almost everywhere, and $S(q)=\infty$. The function $c\mapsto\mathcal P(c)$ is lower semicontinuous on $[0,1]$, so it has a minimizer. This proves (1). The inequality in (2) passes to monotone paths by approximation with step paths. 
+The inequalities for $V_f$ below hold for $g_n$, and they pass to the limit $n\to\infty$. Let $q$ be a step path with the mean $c$. Theorem~\ref{thm:pp:path-and-mean}(1) and (2) give $\mathcal P(q)\ge\mathcal P(c)+\frac14(1-\alpha L^2)\operatorname{Var}q$. The function $c\mapsto\mathcal P(c)$ is lower semicontinuous on $[0,1]$, so it has a minimizer. This proves (1). The inequality in (2) passes to monotone paths by approximation with step paths. For $\alpha L^2<1$ it shows that a minimizer has the variance $0$. For $\alpha L^2=1$ let $q$ be a monotone path that is not constant. Then $\alpha V_f(q)\ge\alpha V_f(c)-\frac14\operatorname{Var}q$ and, by Theorem~\ref{thm:pp:strict-entropy-variance}, $S(q)>S(c)+\frac14\operatorname{Var}q$. So $\mathcal P(q)>\mathcal P(c)$, and $q$ is not a minimizer.
 
 Let $f$ be even. By Theorem~\ref{thm:pp:path-variation}, $\frac d{dt}V_f(t)=-\frac12\rho(t)$ for the constant paths $t$, where $\rho(t)$ is the second moment of the derivative of a function of the recursion. As in the proof of Theorem~\ref{thm:pp:path-and-mean}(1), $\rho(t)\le U'(0)^2+L^2t$, where $U$ is the last function of the recursion. It is even, so $U'(0)=0$ and $V_f(c)\ge V_f(0)-\frac14L^2c^2$. With Theorem~\ref{thm:pp:path-and-mean}(1) this gives $V_f(q)\ge V_f(0)-\frac14L^2\int q^2$ for a step path $q$, and $S(q)\ge\frac14\int q^2+\gamma(c)$ by Theorem~\ref{thm:pp:path-and-mean}(2). The function $\gamma$ is continuous, so the inequality in (3) follows for monotone paths, again by approximation. Since $V_f(0)=\log\mathbb E e^{f(G)}$ and $S(0)=0$, the value at the path $0$ is the lower bound for $\alpha L^2\le1$. A minimizer $q$ has $\gamma(c)\le0$, so its mean is $0$, and $q\ge0$ is zero almost everywhere.
 \end{proof}
@@ -7841,7 +7846,7 @@ Let $X$ be a random variable with values in $[A,B]$, let $\beta,b\in\mathbb R$ a
 \begin{enumerate}
 \item Every function $U$ of the recursion of $f$ with weights in $[0,1]$ satisfies $|U''|\le L$.
 \item If $\alpha L^2\le1$, then a constant path attains the infimum for $f$.
-\item If $\alpha L^2<1$, then every monotone path that attains the infimum is constant up to a null set.
+\item If $\alpha L^2\le1$, then every monotone path that attains the infimum is constant up to a null set.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
@@ -9230,6 +9235,33 @@ The last level of the recursion has the weight $1$. For paths with values at mos
 because the difference of the two sides is an integral of nonnegative terms. Take the supremum over $h$.
 
 (3) Let $K=2C+2$ and $v=1-e^{-K}$. The value $S(p)$ is finite, since $S(0)=0$. Compare $p$ with $\min(p,v)$. By (2) the entropy decreases by at least $(C+1)\int(p-v)^+$, and $V$ increases by at most $C\int(p-v)^+$. So $\int(p-v)^+=0$.
+\end{proof}
+
+\begin{theorem}[A strict inequality for the entropy of a path and its mean]\label{thm:pp:strict-entropy-variance}
+  \lean{SpinGlasses.monotoneFieldFunctional_lt_half_add,
+        SpinGlasses.IsMonotonePath.isingEntropy_const_add_variance_lt}
+  \leanok
+  \uses{thm:pp:path-and-mean, thm:pp:strict-law-below, thm:pp:law-convexity, thm:pp:minimizer-below-one, lem:at:entropy-first-variation}
+\litsource{No source found}
+Let $q:(0,1)\to[0,1]$ be a nondecreasing path with the mean $c$. If $q$ is not constant up to a null set, then
+\[
+ S(q)>S(c)+\tfrac14\operatorname{Var}q .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+A path with values in $[0,1]$ and the mean $1$ is constant, so $c<1$. Let $c=\mathbb E\tanh^2(\sqrt r\,G)$ with $r\ge c$. Then $S(c)=\ell(r)+\frac12rc$. Suppose that $S(q)\le S(c)+\frac14\operatorname{Var}q$.
+
+\emph{The path stays below a number less than one.} Let $K=r+2$, $v=1-e^{-K}$, $q'=\min(q,v)$, and let $c'$ be the mean of $q'$. Theorem~\ref{thm:pp:minimizer-below-one}(2) gives $S(q)\ge S(q')+\frac K2(c-c')$. The field $q'+(r-c')$ gives $S(q')\ge\ell(r)+\frac12rc'+\frac14\operatorname{Var}q'$, as in the proof of Theorem~\ref{thm:pp:path-and-mean}(2). Since $0\le q'\le q\le1$, $\operatorname{Var}q-\operatorname{Var}q'\le\int(q^2-q'^2)\le2(c-c')$. Together $\frac{K-r}2(c-c')\le\frac12(c-c')$, and $K-r=2$. So $c=c'$, and $q\le v$ almost everywhere.
+
+\emph{A mixture with the constant path.} Let $m$ be the nondecreasing path with the law $\frac12\mu_q+\frac12\delta_c$. Its mean is $c$ and its variance is $\frac12\operatorname{Var}q$. By Lemma~\ref{lem:at:entropy-first-variation} there is a nondecreasing function $H$ such that $H(m)$ is an optimal field for $m$. The fields $H(q)$ and $H(c)$ are trial fields for $q$ and for the constant path $c$. The integrals of functions of the path are affine in the law, so
+\[
+ S(m)=\ell(H(m))+\tfrac12\int H(m)m\le\tfrac12S(q)+\tfrac12S(c)-\Delta,\qquad
+ \Delta=\tfrac12\ell(H(q))+\tfrac12\ell(H(c))-\ell(H(m)).
+\]
+The right side is at most $S(c)+\frac18\operatorname{Var}q-\Delta$, and Theorem~\ref{thm:pp:path-and-mean}(2) gives $S(m)\ge S(c)+\frac18\operatorname{Var}q$. So $\Delta\le0$. The functional $\ell$ is the recursion of $\log\cosh$ up to a constant. This function is convex and not affine, so $\ell$ is strictly convex in the law of the field, by Theorem~\ref{thm:pp:strict-law-below}. Hence $H(q)$ and the constant $H(c)$ have the same law, and $H(q)=H(c)$ almost everywhere.
+
+All inequalities above are equalities, so $H(q)$ is an optimal field for $q$. It is constant, and therefore $S(q)=\ell(H(c))+\frac12H(c)c\le S(c)$. With $S(q)\ge S(c)+\frac14\operatorname{Var}q$ this gives $\operatorname{Var}q=0$, and $q$ is constant.
 \end{proof}
 
 \begin{lemma}[Affine activation functions]\label{lem:pp:affine-activation}

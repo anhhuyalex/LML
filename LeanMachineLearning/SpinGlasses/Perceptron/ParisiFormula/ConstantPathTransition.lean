@@ -147,7 +147,7 @@ private theorem const_zero_eq (α : ℝ) : 𝒫[α, 0] =
 /-- The entropy of the constant path `c` is at least `c² / 4`. -/
 private theorem sq_div_four_le_isingEntropy_const {c : ℝ} (hc : 0 ≤ c) :
     ((c ^ 2 / 4 : ℝ) : EReal) ≤ isingEntropy (stepPath 1 (fun p => p) κ[c]) := by
-  refine sq_integral_div_four_le_isingEntropy (isStepPath_const hc) ?_
+  refine ((isStepPath_const hc).isMonotonePath le_rfl).sq_integral_div_four_le_isingEntropy ?_
   rw [integral_congr_of_eqOn_Ico (fun u hu => stepPath_const c hu.1) (left_mem_Icc.2 zero_le_one)]
   simp
 

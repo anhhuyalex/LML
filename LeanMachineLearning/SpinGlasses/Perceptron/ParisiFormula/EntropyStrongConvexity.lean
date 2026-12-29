@@ -8,14 +8,15 @@ module
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.LogCoshFourthMoment
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyCoercivity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MagnetizationEntropy
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricFormula
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathVariance
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TanhSqSqrt
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhAverage
-import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
 import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
 
 /-!
@@ -34,11 +35,13 @@ second derivatives in the recursion of `log cosh` are in `[0, 1]`. So `S(q) ≥ 
 * `SpinGlasses.isingFieldFunctional_integral_sub_le`: `ℓ(h) ≥ ℓ(mean h) - ¼ Var h`.
 * `SpinGlasses.exists_integral_tanh_sq_sqrt_eq`: every `c ∈ [0, 1)` is `𝔼 tanh² (z √r)` for one
   `r ≥ c`.
-* `SpinGlasses.isingEntropy_const_add_variance_le`: `S(q) ≥ S(mean q) + ¼ Var q`.
-* `SpinGlasses.integral_sq_div_four_add_le_isingEntropy`,
-  `SpinGlasses.integral_sq_div_four_le_isingEntropy`: `S(q) ≥ ¼ ∫ q²`, with a positive gap for
-  `q ≠ 0`.
-* `SpinGlasses.sq_integral_div_four_le_isingEntropy`: `S(q) ≥ ¼ (mean q)²`.
+* `SpinGlasses.isingEntropy_eq_top_of_one_le_integral`: the entropy is infinite if the mean of the
+  path is at least `1`.
+* `SpinGlasses.IsMonotonePath.isingEntropy_const_add_variance_le`: `S(q) ≥ S(mean q) + ¼ Var q`.
+* `SpinGlasses.IsMonotonePath.integral_sq_div_four_add_le_isingEntropy`,
+  `SpinGlasses.IsMonotonePath.integral_sq_div_four_le_isingEntropy`: `S(q) ≥ ¼ ∫ q²`, with a
+  positive gap for `q ≠ 0`.
+* `SpinGlasses.IsMonotonePath.sq_integral_div_four_le_isingEntropy`: `S(q) ≥ ¼ (mean q)²`.
 -/
 
 @[expose] public section
@@ -104,72 +107,123 @@ theorem integral_tanh_sq_sqrt_lt_one {r : ℝ} (hr : 0 ≤ r) :
   (strictMonoOn_integral_tanh_sq_sqrt (mem_Ici.2 hr) (mem_Ici.2 (by linarith))
     (lt_add_one r)).trans_le (integral_tanh_sq_sqrt_mem_Icc _).2
 
-/-- **The entropy of a path and of its mean:** `S(c) + ¼ ∫ (q - c)² ≤ S(q)`, where `c < 1` is the
-mean of the step path `q`. -/
-theorem isingEntropy_const_add_variance_le (hq : IsStepPath k ζ q)
-    (hc : c = ∫ u in (0 : ℝ)..1, stepPath k ζ q u) (hc1 : c < 1) :
-    isingEntropy (stepPath 1 (fun p => p) κ[c]) +
-        (((∫ u in (0 : ℝ)..1, (stepPath k ζ q u - c) ^ 2) / 4 : ℝ) : EReal) ≤
-      isingEntropy (stepPath k ζ q) := by
-  have hc0 : 0 ≤ c := hc ▸ hq.integral_mem_Icc.1
-  obtain ⟨r, hcr, hr⟩ := exists_integral_tanh_sq_sqrt_eq ⟨hc0, hc1⟩
-  have hr0 := hc0.trans hcr
-  -- the trial field
-  have hh := hq.add_const (sub_nonneg.2 hcr)
-  have e (g : ℝ → ℝ → ℝ) : ∫ u in (0 : ℝ)..1, g (stepPath k ζ (fun p => if p = 0 then 0 else
-      q p + (r - c)) u) u = ∫ u in (0 : ℝ)..1, g (stepPath k ζ q u + (r - c)) u :=
-    integral_congr_of_eqOn_Ico (fun u hu => by rw [hq.stepPath_add_const _ hu.1])
-      (left_mem_Icc.2 zero_le_one)
-  have h1 : r = ∫ u in (0 : ℝ)..1, stepPath k ζ (fun p => if p = 0 then 0 else
-      q p + (r - c)) u := by
-    have h := hq.integral_quadratic 0 1 (r - c)
-    simp only [zero_mul, zero_add, one_mul, ← hc, add_sub_cancel] at h
-    rw [e fun x _ => x, h]
-  have h2 := isingFieldFunctional_integral_sub_le hh h1
-  rw [e fun x _ => (x - r) ^ 2] at h2
-  simp only [show ∀ x : ℝ, x + (r - c) - r = x - c from fun x => by ring] at h2
-  refine le_trans ?_ (le_isingEntropy _ hh)
-  have h3 := hq.integral_quadratic 1 (r - c) 0
-  have hmul : (fun u => (stepPath k ζ q u + (r - c)) * stepPath k ζ q u) =
-      fun u => 1 * stepPath k ζ q u ^ 2 + (r - c) * stepPath k ζ q u + 0 := funext fun u => by ring
-  rw [e fun x u => x * stepPath k ζ q u, isingEntropy_const hr0 hr.symm, ← EReal.coe_add,
-    EReal.coe_le_coe_iff]
-  rw [hmul, h3, ← hc]
-  have h4 := hq.integral_sub_sq hc
+/-! ### Monotone paths -/
+
+section MonotonePath
+
+variable {T : ℝ} {q h : ℝ → ℝ}
+
+/-- The entropy of the step path with the constant value `c`. -/
+theorem isingEntropy_stepPath_const (c : ℝ) :
+    isingEntropy (stepPath 1 (fun p => p) κ[c]) = isingEntropy fun _ => c :=
+  isingEntropy_congr_ae ((ae_restrict_mem measurableSet_Ioo).mono fun _ hu =>
+    stepPath_const c hu.1.le)
+
+/-- **The entropy is infinite if the integral of the path is at least** `1`. -/
+theorem isingEntropy_eq_top_of_one_le_integral {q : ℝ → ℝ} (hq : 1 ≤ ∫ u in (0 : ℝ)..1, q u) :
+    isingEntropy q = ⊤ := by
+  rw [← stepPathConjugate_magnetizationFieldFunctional_zero]
+  exact stepPathConjugate_magnetization_eq_top (by simp) hq
+
+/-- The entropy of a constant path `c = 𝔼 tanh² (z √r)`, with the constant field `r`. -/
+theorem isingEntropy_const_eq {r : ℝ} (hr : 0 ≤ r)
+    (hc : ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1 = c) :
+    isingEntropy (fun _ => c) =
+      ((monotoneFieldFunctional (fun _ => r) + r * c / 2 : ℝ) : EReal) := by
+  rw [← isingFieldFunctional_const_eq hr, ← isingEntropy_const hr hc.symm,
+    isingEntropy_stepPath_const]
+
+/-- **The field functional of a monotone path and of its mean:** `ℓ(h) ≥ ℓ(m) - ¼ ∫ (h - m)²`, where
+`m` is the mean of the path `h`. -/
+theorem IsMonotonePath.monotoneFieldFunctional_integral_sub_le (hh : IsMonotonePath T h) :
+    monotoneFieldFunctional (fun _ => ∫ v in (0 : ℝ)..1, h v) -
+      (∫ u in (0 : ℝ)..1, (h u - ∫ v in (0 : ℝ)..1, h v) ^ 2) / 4 ≤ monotoneFieldFunctional h := by
+  obtain ⟨ξ, p, -, hp, -, hlim, -⟩ := hh.exists_seq_isStepPath
+  have hpm := fun n => (hp n).1.isMonotonePath (hp n).2.1
+  have ha := hh.tendsto_integral hpm hlim
+  have hac := (ha.sub_const (∫ v in (0 : ℝ)..1, h v)).abs
+  rw [sub_self, abs_zero] at hac
+  refine le_of_tendsto_of_tendsto' ((tendsto_monotoneFieldFunctional_of_tendsto_integral
+    (fun n => .const (hpm n).integral_mem_Icc)
+      (.const hh.integral_mem_Icc) (by simpa using hac)).sub
+        ((hh.tendsto_integral_sq_sub hpm ha hlim).div_const 4))
+    (tendsto_isingFieldFunctional_monotoneFieldFunctional hh (fun n => (hp n).1)
+      (fun n => (hp n).2.1) hlim) fun n => ?_
+  rw [← isingFieldFunctional_const_eq (hpm n).integral_mem_Icc.1]
+  exact isingFieldFunctional_integral_sub_le (hp n).1 rfl
+
+/-- **A lower bound of the entropy by a constant field.** For a monotone path `q` with the mean `c`
+and every `r ≥ c`, `ℓ(r) + ½ r c + ¼ Var q ≤ S(q)`. The trial field is `q + (r - c)`. -/
+theorem IsMonotonePath.field_const_add_variance_le_isingEntropy (hq : IsMonotonePath T q)
+    (hc : c = ∫ u in (0 : ℝ)..1, q u) {r : ℝ} (hcr : c ≤ r) :
+    ((monotoneFieldFunctional (fun _ => r) + r * c / 2 +
+      (∫ u in (0 : ℝ)..1, (q u - c) ^ 2) / 4 : ℝ) : EReal) ≤ isingEntropy q := by
+  have hh : IsMonotonePath (T + (r - c)) fun u => q u + (r - c) :=
+    ⟨fun u hu w hw huw => add_le_add_left (hq.monotoneOn hu hw huw) _, fun u hu =>
+      ⟨add_nonneg (hq.mem_Icc u hu).1 (sub_nonneg.2 hcr), add_le_add_left (hq.mem_Icc u hu).2 _⟩⟩
+  have hm : ∫ u in (0 : ℝ)..1, (q u + (r - c)) = r := by
+    rw [intervalIntegral.integral_add hq.intervalIntegrable intervalIntegrable_const, ← hc]
+    simp
+  have h1 := hh.monotoneFieldFunctional_integral_sub_le
+  simp only [hm, show ∀ x : ℝ, x + (r - c) - r = x - c from fun x => by ring] at h1
+  refine le_trans (EReal.coe_le_coe_iff.2 ?_) (hq.le_isingEntropy hh)
+  have h2 := hq.intervalIntegrable_sq_sub 0
+  simp only [sub_zero] at h2
+  have h3 : ∫ u in (0 : ℝ)..1, (q u + (r - c)) * q u =
+      (∫ u in (0 : ℝ)..1, q u ^ 2) + (r - c) * c := by
+    rw [hc, ← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_add h2
+      (hq.intervalIntegrable.const_mul _)]
+    exact intervalIntegral.integral_congr fun u _ => by ring
+  rw [h3]
+  have h4 := hq.integral_sub_mean_sq hc
   linarith
 
-/-- **The entropy exceeds a quarter of the second moment of the path:** for a step path `q` with the
-mean `c`, `¼ ∫ q² + (𝔼 log cosh (√c G) - (c / 2 - c² / 4)) ≤ S(q)`. The second term is positive for
-`c > 0`. The trial field is the path itself. -/
-theorem integral_sq_div_four_add_le_isingEntropy (hq : IsStepPath k ζ q)
-    (hc : c = ∫ u in (0 : ℝ)..1, stepPath k ζ q u) :
-    (((∫ u in (0 : ℝ)..1, stepPath k ζ q u ^ 2) / 4 +
+/-- **The entropy of a path and of its mean:** `S(c) + ¼ ∫ (q - c)² ≤ S(q)`, where `c` is the mean
+of the monotone path `q`. For `c ≥ 1` the right side is infinite. -/
+theorem IsMonotonePath.isingEntropy_const_add_variance_le (hq : IsMonotonePath T q)
+    (hc : c = ∫ u in (0 : ℝ)..1, q u) :
+    isingEntropy (fun _ => c) + (((∫ u in (0 : ℝ)..1, (q u - c) ^ 2) / 4 : ℝ) : EReal) ≤
+      isingEntropy q := by
+  rcases le_or_gt 1 c with hc1 | hc1
+  · exact le_top.trans_eq (isingEntropy_eq_top_of_one_le_integral (hc1.trans_eq hc)).symm
+  have hc0 : 0 ≤ c := hc ▸ hq.integral_mem_Icc.1
+  obtain ⟨r, hcr, hr⟩ := exists_integral_tanh_sq_sqrt_eq ⟨hc0, hc1⟩
+  rw [isingEntropy_const_eq (hc0.trans hcr) hr, ← EReal.coe_add]
+  exact hq.field_const_add_variance_le_isingEntropy hc hcr
+
+/-- **The entropy exceeds a quarter of the second moment of the path:** for a monotone path `q` with
+the mean `c`, `¼ ∫ q² + (𝔼 log cosh (√c G) - (c / 2 - c² / 4)) ≤ S(q)`. The second term is positive
+for `c > 0`. The trial field is the path itself. -/
+theorem IsMonotonePath.integral_sq_div_four_add_le_isingEntropy (hq : IsMonotonePath T q)
+    (hc : c = ∫ u in (0 : ℝ)..1, q u) :
+    (((∫ u in (0 : ℝ)..1, q u ^ 2) / 4 +
       (∫ x, Real.log (Real.cosh (√c * x)) ∂gaussianReal 0 1 - (c / 2 - c ^ 2 / 4)) : ℝ) : EReal) ≤
-        isingEntropy (stepPath k ζ q) := by
-  refine le_trans (EReal.coe_le_coe_iff.2 ?_) (le_isingEntropy _ hq)
-  have h1 := isingFieldFunctional_integral_sub_le hq hc
-  rw [hq.integral_sub_sq hc, isingFieldFunctional_of_one_interval
-    (isStepPath_const (hc ▸ hq.integral_mem_Icc.1))] at h1
+        isingEntropy q := by
+  refine le_trans (EReal.coe_le_coe_iff.2 ?_) (hq.le_isingEntropy hq)
+  have h1 := hq.monotoneFieldFunctional_integral_sub_le
+  have hc0 : 0 ≤ c := hc ▸ hq.integral_mem_Icc.1
+  rw [← hc, hq.integral_sub_mean_sq hc, ← isingFieldFunctional_const_eq hc0,
+    isingFieldFunctional_of_one_interval (isStepPath_const hc0)] at h1
   simp only [one_ne_zero, ite_false] at h1
   simp only [← sq]
   linarith
 
 /-- **A lower bound of the entropy by the second moment of the path:** `¼ ∫ q² ≤ S(q)`. -/
-theorem integral_sq_div_four_le_isingEntropy (hq : IsStepPath k ζ q) :
-    (((∫ u in (0 : ℝ)..1, stepPath k ζ q u ^ 2) / 4 : ℝ) : EReal) ≤
-      isingEntropy (stepPath k ζ q) := by
-  exact le_trans (EReal.coe_le_coe_iff.2 (le_add_of_nonneg_right (sub_nonneg.2
+theorem IsMonotonePath.integral_sq_div_four_le_isingEntropy (hq : IsMonotonePath T q) :
+    (((∫ u in (0 : ℝ)..1, q u ^ 2) / 4 : ℝ) : EReal) ≤ isingEntropy q :=
+  le_trans (EReal.coe_le_coe_iff.2 (le_add_of_nonneg_right (sub_nonneg.2
     (half_sub_sq_div_four_le_integral_log_cosh_sqrt hq.integral_mem_Icc.1))))
-      (integral_sq_div_four_add_le_isingEntropy hq rfl)
+      (hq.integral_sq_div_four_add_le_isingEntropy rfl)
 
 /-- **A lower bound of the entropy by the mean of the path:** `c² / 4 ≤ S(q)`. -/
-theorem sq_integral_div_four_le_isingEntropy (hq : IsStepPath k ζ q)
-    (hc : c = ∫ u in (0 : ℝ)..1, stepPath k ζ q u) :
-    ((c ^ 2 / 4 : ℝ) : EReal) ≤ isingEntropy (stepPath k ζ q) := by
-  refine le_trans (EReal.coe_le_coe_iff.2 ?_) (integral_sq_div_four_le_isingEntropy hq)
-  have h1 := hq.integral_sub_sq hc
-  have h2 : 0 ≤ ∫ u in (0 : ℝ)..1, (stepPath k ζ q u - c) ^ 2 :=
+theorem IsMonotonePath.sq_integral_div_four_le_isingEntropy (hq : IsMonotonePath T q)
+    (hc : c = ∫ u in (0 : ℝ)..1, q u) : ((c ^ 2 / 4 : ℝ) : EReal) ≤ isingEntropy q := by
+  refine le_trans (EReal.coe_le_coe_iff.2 ?_) hq.integral_sq_div_four_le_isingEntropy
+  have h1 := hq.integral_sub_mean_sq hc
+  have h2 : 0 ≤ ∫ u in (0 : ℝ)..1, (q u - c) ^ 2 :=
     intervalIntegral.integral_nonneg zero_le_one fun _ _ => sq_nonneg _
   linarith
+
+end MonotonePath
 
 end SpinGlasses

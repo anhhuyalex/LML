@@ -207,7 +207,7 @@ theorem IsMonotonePath.exists_field_of_forall_le
     ⟨by linarith [hp.nonneg_total], by linarith⟩
   have hR0 : 0 < R := by linarith [hp.nonneg_total]
   obtain ⟨h, h', hh, hh', heq, hS, hle⟩ := hp.exists_fields_of_forall_le (p' := fun _ => v) hm hf hD
-    hf' hD₂ h0 hconv hR0.le (by rw [hR]; linarith) hcT ⟨monotoneOn_const, fun _ _ => hv⟩ hmin
+    hf' hD₂ h0 hconv hR0.le (by rw [hR]; linarith) hcT (.const hv) hmin
   have h2 : (1 / 2 : ℝ) ∈ Ioo (0 : ℝ) 1 := ⟨by norm_num, by norm_num⟩
   refine ⟨R, hR0, h, hh, hS, h' (1 / 2), hh'.mem_Icc _ h2, ?_⟩
   have e (g : ℝ → ℝ) : ∫ u in (0 : ℝ)..1, g (h' u) = g (h' (1 / 2)) := by

@@ -125,9 +125,7 @@ theorem ae_eq_of_add_isingEntropy_le_of_forall_lt_one {C : ℝ} (hC : 0 ≤ C)
         (V fun u => min (p u) v : EReal) + isingEntropy (fun u => min (p u) v) ≤ P := by
     have hae : p =ᵐ[volume.restrict (Ioo 0 1)] fun u => min (p u) v :=
       (hmin hlip hp fun q hq => h.trans (hP q hq)).mono fun u hu => (min_eq_left hu).symm
-    have hm : IsMonotonePath v fun u => min (p u) v :=
-      ⟨fun u hu w hw huw => min_le_min_right _ (hp.monotoneOn hu hw huw), fun u hu =>
-        ⟨le_min (hp.mem_Icc u hu).1 hv.1, min_le_right _ _⟩⟩
+    have hm := hp.min_const hv.1
     have hVe : V (fun u => min (p u) v) = V p := by
       refine sub_eq_zero.1 (abs_nonpos_iff.1 ((hlip _ _ hp (hm.mono hv.2.le)).trans_eq
         (mul_eq_zero_of_right C ?_)))

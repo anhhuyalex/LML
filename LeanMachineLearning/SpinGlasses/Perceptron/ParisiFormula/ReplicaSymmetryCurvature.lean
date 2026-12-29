@@ -27,6 +27,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMean
 import LeanMachineLearning.ForMathlib.Topology.Semicontinuity.ERealAdd
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyStrongConvexity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyVarianceStrict
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryLowDensity
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathVariance
 
@@ -57,7 +58,7 @@ minimizer, by `SpinGlasses.perceptronParisiValue_lt_const_log_cosh`.
 * `SpinGlasses.HasCurvatureBound.exists_const_minimizer`: a constant minimizer exists if
   `α L² ≤ 1`.
 * `SpinGlasses.HasCurvatureBound.coe_add_variance_le`: the growth of the functional.
-* `SpinGlasses.HasCurvatureBound.ae_eq_const`: for `α L² < 1` all minimizers are constant.
+* `SpinGlasses.HasCurvatureBound.ae_eq_const`: for `α L² ≤ 1` all minimizers are constant.
 * `SpinGlasses.HasCurvatureBound.mul_log_add_integral_sq_add_le`: for an even activation the
   functional exceeds the annealed value by a multiple of `∫ q²` plus a positive gap for `q ≠ 0`.
 * `SpinGlasses.HasCurvatureBound.perceptronParisiValue_eq`,
@@ -176,7 +177,7 @@ theorem HasCurvatureBound.stepPathRecursion_zero_sub_le (hf : HasCurvatureBound 
       L ^ 2 / 4 * ∫ u in (0 : ℝ)..1, stepPath k ζ q u ^ 2 ≤ stepPathRecursion f 1 k ζ q := by
   have hm := h.integral_mem_Icc
   have h1 := hf.stepPathRecursion_const_sub_le h hq rfl
-  rw [h.integral_sub_sq rfl] at h1
+  rw [(h.isMonotonePath le_rfl).integral_sub_mean_sq rfl] at h1
   obtain ⟨g, hg, hlim⟩ := hf.exists_approximation
   have h2 := le_of_tendsto_of_tendsto'
     ((hlim _ _ _ (isStepPath_const le_rfl) (by simp)).sub_const _)
@@ -197,28 +198,13 @@ theorem HasCurvatureBound.const_add_variance_le (hf : HasCurvatureBound f L)
         ∫ u in (0 : ℝ)..1, (stepPath k ζ q u - c) ^ 2 : ℝ) : EReal) +
           isingEntropy (stepPath 1 (fun p => p) κ[c]) ≤
       ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q) := by
-  have hm : c ∈ Icc 0 (q k) := hc ▸ h.integral_mem_Icc
-  rcases (hm.2.trans hq).lt_or_eq with hc1 | rfl
-  · have h1 := mul_le_mul_of_nonneg_left (hf.stepPathRecursion_const_sub_le h hq hc) hα
-    have h2 := isingEntropy_const_add_variance_le h hc hc1
-    generalize ∫ u in (0 : ℝ)..1, (stepPath k ζ q u - c) ^ 2 = W at h1 h2 ⊢
-    refine le_trans ?_ (add_le_add (EReal.coe_le_coe_iff.2 h1) h2)
-    rw [add_comm (isingEntropy _), ← add_assoc, ← EReal.coe_add]
-    exact add_le_add_left (EReal.coe_le_coe_iff.2 (by linarith)) _
-  · -- a path with values in `[0, 1]` and the mean `1` is constant, and its entropy is infinite
-    have hp := h.isMonotonePath hq
-    have h1 : ∀ᵐ u ∂volume.restrict (Ioo 0 1), stepPath k ζ q u = 1 := by
-      refine ae_eq_of_integral_sq_sub_nonpos hp ?_
-      rw [h.integral_sub_sq hc, sub_nonpos, one_pow]
-      exact (intervalIntegral.integral_mono_on zero_le_one (by
-          simpa only [sub_zero] using hp.intervalIntegrable_sq_sub 0) hp.intervalIntegrable
-        fun u _ => pow_le_of_le_one (h.stepPath_nonneg u) ((h.stepPath_le u).trans hq)
-          two_ne_zero).trans_eq hc.symm
-    have h2 : isingEntropy (stepPath k ζ q) = ⊤ := by
-      rw [(hp.mem_Icc_and_eq_const_of_ae_eq measurable_zero (isBigO_zero _ _) h1).2.2,
-        isingEntropy_const_one]
-    rw [h2, EReal.coe_add_top]
-    exact le_top
+  have h1 := mul_le_mul_of_nonneg_left (hf.stepPathRecursion_const_sub_le h hq hc) hα
+  have h2 := (h.isMonotonePath hq).isingEntropy_const_add_variance_le hc
+  rw [← isingEntropy_stepPath_const] at h2
+  generalize ∫ u in (0 : ℝ)..1, (stepPath k ζ q u - c) ^ 2 = W at h1 h2 ⊢
+  refine le_trans ?_ (add_le_add (EReal.coe_le_coe_iff.2 h1) h2)
+  rw [add_comm (isingEntropy _), ← add_assoc, ← EReal.coe_add]
+  exact add_le_add_left (EReal.coe_le_coe_iff.2 (by linarith)) _
 
 /-- The variational functional has a minimum over the constant paths `c ∈ [0, 1]`, if `f(G)` and
 `exp f(G)` are integrable. -/
@@ -282,14 +268,57 @@ theorem HasCurvatureBound.coe_add_variance_le (hf : HasCurvatureBound f L) (hα 
     hf.measurable hf.integrable hf.integrable_exp hα (isStepPath_const hm.1)
       (by simpa using hm.2.trans hp1)) _
 
-/-- **All minimizers are constant if `α L² < 1`:** a monotone path that attains the infimum in the
-variational formula is almost everywhere equal to its mean. -/
+/-- **The value at a monotone path and at its mean:** `V(q) ≥ V(c) - L² / 4 · Var q`. -/
+theorem HasCurvatureBound.monotonePathRecursion_const_sub_le (hf : HasCurvatureBound f L)
+    {q : ℝ → ℝ} (hq : IsMonotonePath 1 q) (hc : c = ∫ u in (0 : ℝ)..1, q u) :
+    monotonePathRecursion f 1 (fun _ => c) - L ^ 2 / 4 * ∫ u in (0 : ℝ)..1, (q u - c) ^ 2 ≤
+      monotonePathRecursion f 1 q := by
+  subst hc
+  have hi : Integrable (fun y => f (√1 * y)) (gaussianReal 0 1) := by simpa using hf.integrable
+  have he : Integrable (fun y => Real.exp (f (√1 * y))) (gaussianReal 0 1) := by
+    simpa using hf.integrable_exp
+  obtain ⟨ξ, p, -, hp, -, hlim, -⟩ := hq.exists_seq_isStepPath
+  have hpm := fun n => (hp n).1.isMonotonePath (hp n).2.1
+  have ha := hq.tendsto_integral hpm hlim
+  have hac := (ha.sub_const (∫ v in (0 : ℝ)..1, q v)).abs
+  rw [sub_self, abs_zero] at hac
+  have hκ (x y : ℝ) : ∫ u in (0 : ℝ)..1,
+      |stepPath 1 (fun p => p) (fun p => if p = 0 then 0 else x) u - y| = |x - y| := by
+    rw [intervalIntegral.integral_congr (g := fun _ => |x - y|) fun u hu => ?_]
+    · simp
+    · rw [uIcc_of_le zero_le_one] at hu
+      simp only [stepPath_const x hu.1]
+  refine le_of_tendsto_of_tendsto'
+    ((tendsto_stepPathRecursion_monotonePathRecursion_of_integrable hf.measurable hi he
+      (.const hq.integral_mem_Icc)
+      (fun n => isStepPath_const (hpm n).integral_mem_Icc.1)
+      (fun n => by simpa using (hpm n).integral_mem_Icc.2) (by simpa only [hκ] using hac)).sub
+        ((hq.tendsto_integral_sq_sub hpm ha hlim).const_mul (L ^ 2 / 4)))
+    (tendsto_stepPathRecursion_monotonePathRecursion_of_integrable hf.measurable hi he hq
+      (fun n => (hp n).1) (fun n => (hp n).2.1) hlim) fun n => ?_
+  exact hf.stepPathRecursion_const_sub_le (hp n).1 (hp n).2.1 rfl
+
+/-- **All minimizers are constant if `α L² ≤ 1`:** a monotone path that attains the infimum in the
+variational formula is almost everywhere equal to its mean. For `α L² = 1` this follows from the
+strict inequality for the entropy, `S(q) > S(c) + ¼ Var q`. -/
 theorem HasCurvatureBound.ae_eq_const (hf : HasCurvatureBound f L) (hα : 0 ≤ α)
-    (hαL : α * L ^ 2 < 1) {q : ℝ → ℝ} (hq : IsMonotonePath 1 q)
+    (hαL : α * L ^ 2 ≤ 1) {q : ℝ → ℝ} (hq : IsMonotonePath 1 q)
     (hqP : ((α * monotonePathRecursion f 1 q : ℝ) : EReal) + isingEntropy q =
       perceptronParisiValue f α) :
-    ∀ᵐ u ∂volume.restrict (Ioo 0 1), q u = ∫ v in (0 : ℝ)..1, q v :=
-  hq.ae_eq_const_of_add_mul_integral_sq_sub_le (by linarith) (hf.coe_add_variance_le hα hq) hqP
+    ∀ᵐ u ∂volume.restrict (Ioo 0 1), q u = ∫ v in (0 : ℝ)..1, q v := by
+  by_contra hne
+  have h1 := hq.isingEntropy_const_add_variance_lt rfl hne
+  have h2 := mul_le_mul_of_nonneg_left (hf.monotonePathRecursion_const_sub_le hq rfl) hα
+  have h3 := hf.coe_add_variance_le hα (IsMonotonePath.const hq.integral_mem_Icc)
+  simp only [intervalIntegral.integral_const, sub_zero, one_smul, sub_self, ne_eq,
+    OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero, add_zero] at h3
+  have h4 : 0 ≤ ∫ u in (0 : ℝ)..1, (q u - ∫ v in (0 : ℝ)..1, q v) ^ 2 :=
+    intervalIntegral.integral_nonneg zero_le_one fun _ _ => sq_nonneg _
+  refine (h3.trans_lt ?_).ne hqP.symm
+  refine lt_of_le_of_lt ?_ (EReal.add_lt_add_left_coe h1 _)
+  rw [add_comm (isingEntropy _), ← add_assoc, ← EReal.coe_add]
+  exact add_le_add_left (EReal.coe_le_coe_iff.2 (by
+    linarith [mul_le_mul_of_nonneg_right hαL h4])) _
 
 /-! ### Even activations -/
 
@@ -304,7 +333,8 @@ theorem HasCurvatureBound.mul_log_add_integral_sq_add_le_stepPath (hf : HasCurva
       (∫ x, Real.log (Real.cosh (√c * x)) ∂gaussianReal 0 1 - (c / 2 - c ^ 2 / 4)) +
         (1 - α * L ^ 2) / 4 * ∫ u in (0 : ℝ)..1, stepPath k ζ q u ^ 2 : ℝ) : EReal) ≤
       ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q) := by
-  refine le_trans ?_ (add_le_add_right (integral_sq_div_four_add_le_isingEntropy h hc) _)
+  refine le_trans ?_ (add_le_add_right
+    ((h.isMonotonePath hq).integral_sq_div_four_add_le_isingEntropy hc) _)
   rw [← EReal.coe_add, EReal.coe_le_coe_iff]
   linarith [mul_le_mul_of_nonneg_left (hf.stepPathRecursion_zero_sub_le heven h hq) hα]
 
@@ -437,10 +467,10 @@ theorem exists_const_minimizer_cgf_mul_add (hX : AEMeasurable X μ) (hb : ∀ᵐ
     h5 r ζ δ hζ).exists_const_minimizer hα (by rwa [← pow_mul])
 
 /-- **All minimizers are constant for a bounded unit:** let `X` have values in `[A, B]`, and let
-`α (β (B - A) / 2)⁴ < 1`. A monotone path that attains the infimum in the variational formula for
+`α (β (B - A) / 2)⁴ ≤ 1`. A monotone path that attains the infimum in the variational formula for
 the activation `x ↦ log 𝔼 exp ((β x + b) X)` is almost everywhere equal to its mean. -/
 theorem IsMonotonePath.ae_eq_const_cgf_mul_add (hX : AEMeasurable X μ)
-    (hb : ∀ᵐ ω ∂μ, X ω ∈ Icc A B) (hα : 0 ≤ α) (hαβ : α * (β * (B - A) / 2) ^ 4 < 1) {q : ℝ → ℝ}
+    (hb : ∀ᵐ ω ∂μ, X ω ∈ Icc A B) (hα : 0 ≤ α) (hαβ : α * (β * (B - A) / 2) ^ 4 ≤ 1) {q : ℝ → ℝ}
     (hq : IsMonotonePath 1 q)
     (hqP : ((α * monotonePathRecursion (fun x => cgf X μ (β * x + b)) 1 q : ℝ) : EReal) +
       isingEntropy q = perceptronParisiValue (fun x => cgf X μ (β * x + b)) α) :

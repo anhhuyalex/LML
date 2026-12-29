@@ -103,6 +103,26 @@ theorem abs_monotoneFieldFunctional_sub_le (hh : IsMonotonePath T h) (hh' : IsMo
   rw [NNReal.coe_one]
   ring
 
+/-- The field functional does not change if the path changes on a null set. -/
+theorem monotoneFieldFunctional_congr_ae (hh : IsMonotonePath T h)
+    (hh' : IsMonotonePath T h') (he : h =ᵐ[volume.restrict (Ioo 0 1)] h') :
+    monotoneFieldFunctional h = monotoneFieldFunctional h' := by
+  have h1 := abs_monotoneFieldFunctional_sub_le hh hh'
+  have h2 : ∫ u in (0 : ℝ)..1, |h' u - h u| = 0 := by
+    rw [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo]
+    exact integral_eq_zero_of_ae (he.mono fun u hu => by simp [hu])
+  rw [h2, zero_div] at h1
+  exact (sub_eq_zero.1 (abs_nonpos_iff.1 h1)).symm
+
+/-- The field functional at a constant path. -/
+theorem isingFieldFunctional_const_eq {r : ℝ} (hr : 0 ≤ r) :
+    isingFieldFunctional 1 (fun p => p) (fun p => if p = 0 then 0 else r) =
+      monotoneFieldFunctional fun _ => r := by
+  rw [← monotoneFieldFunctional_stepPath (isStepPath_const hr)]
+  refine monotoneFieldFunctional_congr_ae (T := r) ((isStepPath_const hr).isMonotonePath (by simp))
+    (.const ⟨hr, le_rfl⟩) ((ae_restrict_mem measurableSet_Ioo).mono fun u hu => ?_)
+  exact stepPath_const r hu.1.le
+
 /-- The field functional is continuous along bounded monotone paths that converge in `L¹`. -/
 theorem tendsto_monotoneFieldFunctional_of_tendsto_integral {h : ℕ → ℝ → ℝ} {g : ℝ → ℝ}
     (hh : ∀ n, IsMonotonePath T (h n)) (hg : IsMonotonePath T g)
@@ -229,6 +249,22 @@ theorem tendsto_integral_sub_sq_of_isMonotonePath {r r' : ℕ → ℝ → ℝ} (
     (fun n => (hi (hr n) (hr' n)).sub (hi hh hh'))
     (fun n => (hi (hr n) (hr' n)).sub (hi hh hh'))
     (by simpa only [sq] using hh'.integrable_sub_sq hh) hlim hlim
+
+/-- **Convergence of the second moments:** if monotone paths `p n` converge in mean to `q`, and
+numbers `m n` converge to `c`, then `∫ (p n - m n)²` converges to `∫ (q - c)²`. -/
+theorem IsMonotonePath.tendsto_integral_sq_sub {T : ℝ} {q : ℝ → ℝ} (hq : IsMonotonePath T q)
+    {p : ℕ → ℝ → ℝ} (hp : ∀ n, IsMonotonePath T (p n)) {m : ℕ → ℝ} {c : ℝ}
+    (hmc : Tendsto m atTop (𝓝 c))
+    (h : Tendsto (fun n => ∫ u in (0 : ℝ)..1, |p n u - q u|) atTop (𝓝 0)) :
+    Tendsto (fun n => ∫ u in (0 : ℝ)..1, (p n u - m n) ^ 2) atTop
+      (𝓝 (∫ u in (0 : ℝ)..1, (q u - c) ^ 2)) := by
+  have h0 : IsMonotonePath T fun _ => (0 : ℝ) :=
+    .const ⟨le_rfl, hq.nonneg_total⟩
+  have h1 := tendsto_integral_sub_sq_of_isMonotonePath h0 hq (fun _ => h0) hp (by simp) h
+  simp only [sub_zero] at h1
+  rw [hq.integral_sq_sub_eq]
+  exact ((h1.sub ((hmc.const_mul 2).mul (hq.tendsto_integral hp h))).add (hmc.pow 2)).congr
+    fun n => ((hp n).integral_sq_sub_eq _).symm
 
 /-- **Concavity passes from step paths to monotone paths,** with a multiple `c` of the integral of
 the squared difference. -/
