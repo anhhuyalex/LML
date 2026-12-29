@@ -449,10 +449,13 @@ theorem abs_ghirlandaGuerra_defect_weak_le [DecidableEq R] (hU : ∀ s, Measurab
   have h1 := mul_abs_ghirlandaGuerra_defect_weak_le (μ := μ) (A := A) hU hw hB hUw hwA h0 hκ hκ₀
     hΦ1 r₀ M c
   have h2 := abs_integral_replica_succ_sub_mul_le (μ := μ) (A := A) hU hB hUw hA hΦ1 M
-  have h3 := integral_abs_sum_sub_le_sqrt_of_mem_Icc (μ := μ) (ι := Fin (M + 1)) (a := 0) (b := 1)
-    ((measurable_const (a := (1 : ℝ))).indicator hA).aemeasurable (ae_of_all _ fun x => by
-      by_cases hx : x ∈ A <;> simp [hx])
-  rw [integral_indicator_const _ hA, smul_eq_mul, mul_one, Fintype.card_fin] at h3
+  have h3 := integral_abs_sum_sub_le_sqrt_of_mem_Icc (μ := fun _ : Fin (M + 1) => μ)
+    (a := fun _ => 0) (b := fun _ => 1)
+    (fun _ => ((measurable_const (a := (1 : ℝ))).indicator hA).aemeasurable)
+    fun _ => ae_of_all _ fun x => by by_cases hx : x ∈ A <;> simp [hx]
+  simp only [integral_indicator_const _ hA, smul_eq_mul, mul_one, Finset.sum_const,
+    Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, Real.sqrt_mul (Nat.cast_nonneg _),
+    Real.sqrt_sq_eq_abs, sub_zero, abs_of_pos (one_half_pos (α := ℝ))] at h3
   push_cast at h3
   set D := |∫ x, ∫ τ, Φ τ ∂(Measure.pi fun _ : R => gibbs[x])
       ∂(Measure.pi fun _ : Fin (M + 1) => μ) -
@@ -463,7 +466,7 @@ theorem abs_ghirlandaGuerra_defect_weak_le [DecidableEq R] (hU : ∀ s, Measurab
     refine le_of_mul_le_mul_left ?_ hM
     calc (M + 1 : ℝ) * (D * μ.real A) = D * ((M + 1) * μ.real A) := by ring
       _ ≤ (M + 1 : ℝ) * (Real.exp (2 * (Fintype.card R * (|ε| * B))) - 1) +
-          √(M + 1) * ((1 - 0) / 2) := h2.trans (add_le_add le_rfl h3)
+          √(M + 1) * (1 / 2) := h2.trans (add_le_add le_rfl h3)
       _ ≤ (M + 1 : ℝ) * (Real.exp (2 * (Fintype.card R * (|ε| * B))) - 1) + √(M + 1) :=
         add_le_add le_rfl (mul_le_of_le_one_right (Real.sqrt_nonneg _) (by norm_num))
       _ = _ := by

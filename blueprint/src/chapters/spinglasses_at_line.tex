@@ -1230,6 +1230,29 @@ Then the variational value is at least $\alpha V(p)+\ell(h)+\frac12\int hp$. If 
 By the tangent inequality and Fubini's theorem $V(q)\ge V(p)-\frac12\big(\int J(q(u))\,du-\int J(p(u))\,du\big)$, and $\ell(h')\ge\ell(h)-\frac12\big(\int\Gamma(h'(u))\,du-\int\Gamma(h(u))\,du\big)$. The function $\Gamma$ does not depend on the total variance by Lemma~\ref{lem:at:second-moment-smoothing}. Let $q$ be a step path with $\max q<1$; these paths have the same infimum. For its finitely many values $v$ take $t_v$ from the condition, and let $R$ be larger than all $t_v$. Let $H(v)$ be a maximizer of $tv-\Gamma(t)$ over $[0,R]$ that is nondecreasing in $v$. The trial field $h'=H(q)$ in $S(q)$ satisfies \eqref{eq:at:perceptron-first-order} with $t=h'(u)$ and $v=q(u)$. The mean over $u$ gives the claim.
 \end{proof}
 
+\begin{theorem}[The first-order condition for convex Lipschitz activations]\label{thm:at:perceptron-first-order-lipschitz}
+  \lean{ProbabilityTheory.log_integral_exp_log_integral_exp_sqrt_gaussianReal,
+        ProbabilityTheory.exists_bounds_log_integral_exp_comp_add_of_lipschitzWith,
+        SpinGlasses.IsMonotonePath.integral_secondMoment_smoothing_eq,
+        SpinGlasses.IsMonotonePath.integral_sub_sum_mul_integral_smoothing_le,
+        SpinGlasses.le_randomPerceptronParisiValue_of_lipschitzWith,
+        SpinGlasses.randomPerceptronParisiValue_eq_of_lipschitzWith}
+  \leanok
+  \uses{thm:at:perceptron-first-order, lem:at:second-moment-smoothing}
+\litsource{No source found for this form; an extension of Theorem~\ref{thm:at:perceptron-first-order} to activations without derivatives}
+Let $f_\vartheta$ be convex functions with a common Lipschitz constant $K$, measurable in $(\vartheta,x)$ and with $f_\vartheta(0)$ integrable over $\vartheta$. They need not be differentiable. Let $p$ be a path with values in $[0,S]$ for some $S<1$. For such $S$ put
+\[
+ f_{\vartheta,S}(x)=\log\mathbb E\exp f_\vartheta(x+\sqrt{1-S}\,G),\qquad G\sim N(0,1).
+\]
+This function has two bounded derivatives, with bounds that do not depend on $\vartheta$. For $v\in[0,S]$ let $J(v)$ be the mean over $\vartheta$ of the integral over $[0,v]$ of the second moments for $f_{\vartheta,S}$ and the total variance $S$ at the law of $p$. The number $J(v)$ does not depend on $S$. Let $h$ be a bounded field path, and let $V$, $S(p)$, $\ell$ and $\Gamma$ be as in Theorem~\ref{thm:at:perceptron-first-order}. If for every $v\in[0,1)$ there is $t\ge0$ with \eqref{eq:at:perceptron-first-order}, then the variational value is at least $\alpha V(p)+\ell(h)+\frac12\int hp$. If also the entropy of $p$ is $\ell(h)+\frac12\int hp$, then $p$ attains the infimum.
+
+The bound $p\le S<1$ is no restriction, because every minimizer is bounded away from $1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The last level of the recursion has the weight $1$. So for paths with values in $[0,S]$ the value of the recursion for $f_\vartheta$ and the total variance $1$ is the value for $f_{\vartheta,S}$ and the total variance $S$. The smoothing with the variance $1-S'$ followed by the smoothing with the variance $S'-S$ is the smoothing with the variance $1-S$. With Lemma~\ref{lem:at:second-moment-smoothing} this shows that $J$ does not depend on $S$. The first derivative of $f_{\vartheta,S}$ is at most $K$. The second derivative has a bound that depends only on $K$ and $S$, and $f_{\vartheta,S}$ is convex. Now let $q$ be a step path with $\max q<1$. Choose one $S<1$ that is at least all values of $p$ and of $q$. The proof of Theorem~\ref{thm:at:perceptron-first-order} for $f_{\vartheta,S}$ and the total variance $S$ gives the bound for $q$.
+\end{proof}
+
 \begin{theorem}[Moments of the overlap in a pure $p$-spin model]\label{thm:sg:parisi-overlap-moments}
   \lean{SpinGlasses.monotonePathRecursion_eq_add_mul_sub,
         SpinGlasses.exists_parisiFunctionalOfLaw_scaled_eq,
