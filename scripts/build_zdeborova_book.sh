@@ -53,6 +53,10 @@ build() {  # build FORMAT ENTRY...
 echo "== Building the HTML sections (extracts Lean signatures on the first run)"
 sections=$(cd "$book" && ls generated/s??.typ)
 build html $sections
+# A restored cache can hold pages of sections that no longer exist.
+for page in "$book"/build/s??.html; do
+  [[ ! -e "$page" || -e "$book/generated/$(basename "$page" .html).typ" ]] || rm -- "$page"
+done
 echo "== Checking that every cited Lean declaration has a signature"
 python3 "$shared/verify_signatures.py" "$book/generated/lean-names.json" "$viewer/typst/lean.json"
 echo "== Checking that every cross-reference reaches an anchor"
