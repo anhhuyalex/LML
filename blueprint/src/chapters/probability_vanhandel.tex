@@ -5549,6 +5549,26 @@ $v(x)=\mathrm{Var}f(x+Y)$, so $\mathbf EV(N)\le r\,\mathbf Ev(X)$ by the Chen--S
 $\mathrm{Var}\,h(N)\le r\,\mathbf E(\mathbf E[D_Yf(X)\mid X])^2$. The sum of the two bounds is $r\,\mathbf E(D_Yf(X))^2$. Truncation extends the result to all measurable $f$.
 \end{proof}
 
+\begin{corollary}[Poisson sums with bounded increments]\label{cor:vanhandel:poisson-sum-bounded-increments}
+  \lean{ProbabilityTheory.variance_compoundPoissonMeasure_le_of_abs_sub_le,
+    ProbabilityTheory.hasLaw_sum_range_comp_compoundPoissonMeasure,
+    ProbabilityTheory.variance_prod_poissonMeasure_comp_sum_range_le}
+  \leanok
+  \uses{thm:vanhandel:compound-poisson-poincare}
+\litsource{not in the notes; a consequence of van Handel, Problem~2.12(d)}
+Let $N$ be Poisson with mean $r$, let $X_1,X_2,\dots$ be independent with the same law and independent of $N$, and let $g$ be a measurable map into a commutative monoid.
+Let $f$ be measurable with $|f(x+g(X_1))-f(x)|\le C$ almost surely, for every $x$. Then $\mathrm{Var}\,f\big(\sum_{j\le N}g(X_j)\big)\le C^2r$.
+\end{corollary}
+\begin{proof}
+  \leanok
+The sum has the compound Poisson law whose jumps have the law of $g(X_1)$, and every squared increment in Theorem~\ref{thm:vanhandel:compound-poisson-poincare} is at most $C^2$.
+\end{proof}
+\begin{remark}
+The terms must have the same law. For independent terms $Y_j$ with different laws and $|Y_j|\le1$, the bound is $\mathrm{Var}\sum_{j\le N}Y_j\le2r$, and the factor $2$ is optimal
+as $r\to\infty$. For example, let $Y_j=1$ for $|j-r|\le r^{3/5}$, and let $Y_j=\pm1$ with probability $\frac12$ each for all other $j$. The random signs contribute
+$r-O(r^{3/5})$ to the variance. The other terms contribute the variance of the number of $j\le N$ with $|j-r|\le r^{3/5}$, which is $r(1+o(1))$. This example is not formalized.
+\end{remark}
+
 \begin{lemma}[Limits of convolution factors]\label{lem:vanhandel:poincare-convolution-limit}
   \lean{ProbabilityTheory.evariance_conv_eq, ProbabilityTheory.lintegral_sq_integral_add_sub_le,
     ProbabilityTheory.tendsto_lintegral_evariance_add_of_conv_eq, ProbabilityTheory.evariance_le_of_conv_eq,

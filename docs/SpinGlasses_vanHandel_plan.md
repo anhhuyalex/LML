@@ -782,8 +782,10 @@ LML: the mean form with the empirical Rademacher complexity
 * Not formalized: the derivation of the Gaussian case from the semigroup of Brownian motion (the library's variance identity is for
   bounded generators). The inequality itself is proved for every mean and variance.
 * Unified: the truncation step of four variance inequalities is now `evariance_le_of_forall_truncation_le`.
-* To do: `variance_prod_poissonMeasure_log_sum_exp_add_sum_range_le` (`PoissonCloudLogPartition.lean`, constant `2 C² r`) could have the constant
-  `C² r` by the compound Poisson inequality when `g j` does not depend on `j` (perceptron files: ask the other session first).
+* `variance_prod_poissonMeasure_log_sum_exp_add_sum_range_le` (`PoissonCloudLogPartition.lean`) has the constant `2 C² r`. For terms `g j`
+  that depend on `j` this is optimal (remark in the blueprint after `cor:vanhandel:poisson-sum-bounded-increments`), so it stays. For i.i.d.
+  terms the constant is `C² r`: `variance_prod_poissonMeasure_comp_sum_range_le` (`CompoundPoincare.lean`), for any commutative monoid.
+  To do, after "Merge huy" agrees: use it in the perceptron files, whose patterns are i.i.d.
 * `variance_poissonMeasure_le_of_abs_succ_sub_le` (`Shift.lean`) is a special case of `evariance_poissonMeasure_le`. Its present proof is
   short; kept.
 
