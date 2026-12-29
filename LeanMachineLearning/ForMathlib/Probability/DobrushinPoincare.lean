@@ -14,6 +14,7 @@ import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.DoublingSequence
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TotalVariationOscillation
 import LeanMachineLearning.ForMathlib.Topology.MetricSpace.PiCoordinatewiseLipschitz
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
+import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
 import Mathlib.Analysis.Matrix.Spectrum
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.NeumannSeries
 import TauCeti.Probability.Moments.Variance
@@ -408,28 +409,6 @@ private lemma one_sub_mul_variance_le_of_abs_le (hκ : ∀ i x s, κ i (update x
   simp only [hvar, sum_sub_distrib, ← hsum, hvarg, sum_const, card_univ, nsmul_eq_mul]
   linarith
 
-/-- Cutting off a square-integrable function at height `n` does not change its variance in the
-limit. -/
-private lemma tendsto_variance_clamp {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [IsProbabilityMeasure P] {X : Ω → ℝ} (hX : MemLp X 2 P) :
-    Tendsto (fun n : ℕ => Var[fun ω => max (-(n : ℝ)) (min n (X ω)); P]) atTop (𝓝 Var[X; P]) := by
-  have hm (n : ℕ) : AEStronglyMeasurable (fun ω => max (-(n : ℝ)) (min n (X ω))) P :=
-    (continuous_const.max (continuous_const.min continuous_id)).comp_aestronglyMeasurable
-      hX.aestronglyMeasurable
-  have hle (n : ℕ) (ω : Ω) : |max (-(n : ℝ)) (min n (X ω))| ≤ |X ω| :=
-    TauCeti.abs_max_min_le_abs n.cast_nonneg _
-  have hlim (ω : Ω) : Tendsto (fun n : ℕ => max (-(n : ℝ)) (min n (X ω))) atTop (𝓝 (X ω)) :=
-    tendsto_max_neg_min_natCast (X ω)
-  have hL (n : ℕ) : MemLp (fun ω => max (-(n : ℝ)) (min n (X ω))) 2 P :=
-    hX.mono (hm n) (.of_forall (hle n))
-  rw [variance_eq_sub hX]
-  simp_rw [fun n => variance_eq_sub (hL n)]
-  refine (tendsto_integral_of_dominated_convergence _ (fun n => (hm n).pow 2) hX.integrable_sq
-    (fun n => .of_forall fun ω => ?_) (.of_forall fun ω => (hlim ω).pow 2)).sub
-    ((tendsto_integral_of_dominated_convergence _ hm (hX.integrable one_le_two).abs
-      (fun n => .of_forall (hle n)) (.of_forall hlim)).pow 2)
-  simpa [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) (hle n ω) 2
-
 /-- **The Poincaré inequality for weakly dependent random variables**, with weights. Let `κ i x` be
 the conditional law of the coordinate `i` given the other coordinates of `x`, for the probability
 measure `μ` on a finite product. If a change of the coordinate `j` changes `κ i` by at most `C i j`
@@ -444,7 +423,15 @@ theorem one_sub_mul_variance_le_sum_integral_variance
     (1 - r) * Var[f; μ] ≤ ∑ i, ∫ x, Var[fun s => f (update x i s); κ i x] ∂μ := by
   have hφ (n : ℕ) : LipschitzWith 1 fun t : ℝ => max (-(n : ℝ)) (min n t) :=
     (LipschitzWith.id.const_min _).const_max _
-  refine le_of_tendsto ((tendsto_variance_clamp hL).const_mul (1 - r)) (.of_forall fun n => ?_)
+  rcases le_or_gt (1 - r) 0 with h1 | h1
+  · exact (mul_nonpos_of_nonpos_of_nonneg h1 (variance_nonneg _ _)).trans
+      (sum_nonneg fun i _ => integral_nonneg fun x => variance_nonneg _ _)
+  -- The bound for the function cut off at height `n` passes to the limit.
+  rw [mul_comm, ← le_div_iff₀ h1]
+  refine (memLp_two_and_variance_le_of_ae_tendsto (l := atTop) (.of_forall fun n : ℕ =>
+    ⟨(hφ n).comp_memLp (by simp) hL, ?_⟩)
+    (.of_forall fun x => tendsto_max_neg_min_natCast (f x))).2
+  rw [le_div_iff₀ h1, mul_comm]
   have hbound (x : ∀ j, S j) : |max (-(n : ℝ)) (min n (f x))| ≤ n :=
     abs_max_neg_min_left_le n.cast_nonneg _
   refine (one_sub_mul_variance_le_of_abs_le hκ hμ hC hv hr

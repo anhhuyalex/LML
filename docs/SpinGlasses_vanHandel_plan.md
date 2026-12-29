@@ -159,6 +159,7 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Tours with a bounded sum of squared steps in triangles and rectangles (Problem 4.8(c)-(e)) | `exists_perm_sum_dist_sq_le_of_triangle`, `exists_perm_sum_dist_sq_le_of_rectangle` | `ForMathlib/Analysis/InnerProductSpace/SquaredTour.lean` |
 | Convexity is needed for dimension-free concentration of random signs: the distance to a half cube has variance at least `3/64 √n` (Problem 4.9) | `ProbabilityTheory.le_variance_infDist_halfCube`, `ProbabilityTheory.not_exists_forall_lipschitzWith_hasSubgaussianMGF` | `ForMathlib/Probability/Concentration/DistanceToHalfCube.lean` |
 | Sub-Gaussian variables under a mixture; Azuma's inequality and the martingale method along a trajectory; bounded differences for Markov chains, with time-dependent weights and contraction rates (Problem 4.5) | `ProbabilityTheory.HasSubgaussianMGF.comp_of_ae`, `ProbabilityTheory.hasSubgaussianMGF_sub_integral_partialTraj`, `ProbabilityTheory.hasSubgaussianMGF_sub_integral_chainPath`, `…_of_doeblin` | `ForMathlib/Probability/Moments/SubGaussian/Mixture.lean`, `ForMathlib/Probability/Kernel/IonescuTulcea/PartialTrajStep.lean`, `ForMathlib/Probability/Concentration/MarkovChainBoundedDifferences.lean` |
+| Kantorovich duality and the Bobkov–Götze theorem for the weighted Hamming cost; the transportation inequality for Markov chains (Problem 4.5(c)) | `MeasureTheory.isLUB_ofReal_integral_sub_integral_of_bounded_differences`, `ProbabilityTheory.forall_hasSubgaussianMGF_iff_forall_transportCost_le`, `ProbabilityTheory.iInf_sum_measure_ne_chainPath_le_of_doeblin` | `ForMathlib/Probability/Concentration/BoundedDifferencesTransport.lean`, `ForMathlib/Probability/Concentration/MarkovChainBoundedDifferences.lean` |
 | The dual logarithmic Sobolev inequality characterizes sub-Gaussian variables, with the optimal constant (Problem 4.1) | `ProbabilityTheory.hasSubgaussianMGF_sub_iff_sq_integral_sub_mul_exp_le` | `ForMathlib/Probability/Moments/EntropyExpBounds.lean` |
 | Dual Sudakov inequality for bounded sets, covering by translates of a convex body, mean width; Sudakov's inequality from it with the constant 27 (Problem 6.3); norms of Gaussian matrices from below (6.1 (a)) | `ProbabilityTheory.exists_finset_subset_add_smul_log_card_le`, `ProbabilityTheory.exists_finset_forall_norm_sub_le_log_card_le`, `TauCeti.Probability.sqrt_card_add_card_div_pi_le_integral_l2_opNorm_toMatrix` | `ForMathlib/Probability/Distributions/Gaussian/DualSudakov.lean`, `ForMathlib/MeasureTheory/Measure/MaximalDisjointFamily.lean`, `ForMathlib/Probability/RandomMatrix/GaussianSingularValues.lean` |
 | `L^q` Poincaré inequalities from the logarithmic Sobolev inequality, for measures on normed spaces, reversible chains, products and the cube (Problem 8.5); concentration of functions with a bounded higher derivative (8.6) | `MeasureTheory.Measure.LogSobolevInequality.memLp_and_lpNorm_sub_integral_sq_le`, `ProbabilityTheory.lpNorm_sub_integral_pi_bool_sq_le`, `ProbabilityTheory.measureReal_le_abs_sub_integral_le_exp_of_iteratedDeriv` | `ForMathlib/Probability/LogSobolevMoments.lean`, `ForMathlib/Probability/MarkovChain/LogSobolevMoments.lean`, `ForMathlib/Probability/HigherOrderConcentration.lean` |
@@ -393,8 +394,9 @@ LML: the mean form with the empirical Rademacher complexity
   variables have values in the same space, since values of different variables are compared.
 * `iInf_moment_le_exp_mul_mgf` is for `s > 0` and exponents `p > 0`; for `s = 0` the Chernoff bound is trivial.
 * Problem 4.5: the martingale method replaces the coupling of the notes, with the same constant. The transportation
-  inequality of part (c) is not formalized. It follows from Tau Ceti's `satisfiesT1_iff` for a countable state space only,
-  because that theorem needs a separable metric. The state space `E` does not depend on the time, as in `chainPath`; the
+  inequality of part (c) follows from it by duality, for standard Borel state spaces: `BoundedDifferencesTransport.lean`
+  proves the Bobkov–Götze theorem for the weighted Hamming cost on a finite product of standard Borel spaces, where Tau
+  Ceti's `satisfiesT1_iff` needs a separable metric. The couplings of parts (a) and (b) are not formalized; nothing uses them. The state space `E` does not depend on the time, as in `chainPath`; the
   martingale method (`hasSubgaussianMGF_sub_integral_partialTraj`) allows a different space for every time. The
   hypothesis `α ≤ 1` is needed for `T = 0` only, where there are no transitions.
 * Problem 4.8 is for points with arbitrary, different laws. The length of a tour is Tau Ceti's `List.tourLength`. The comparison of two
@@ -409,9 +411,15 @@ LML: the mean form with the empirical Rademacher complexity
   continuity assumption on the rate.
 * `Real.le_sqrt_two_mul_log_of_le_mul_exp` inverts a Gaussian tail bound; the quantiles in Problems 3.18 (b) and
   4.2 (d) are both derived from it.
-* To do: the number of distinct values is one example of a function with a certificate (`f x - f y` is at most the
-  number of coordinates in a set `S x` in which `x` and `y` differ). Longest increasing subsequences are another one.
-  Extract the general form when there is a second caller.
+* Done on 2026-12-29: the number of distinct values and the longest increasing subsequence are the size of a largest configuration
+  (`Concentration/LargestConfiguration.lean`, Talagrand's configuration functions). Such functions are self-bounding, so the variance is
+  at most the mean, and both tails depend on the mean. The lower tail no longer needs a standard Borel space. Only the variance proxy
+  `sup N` (Talagrand's inequality) needs it. Subsequences are for any measurable relation and a partial order on the indices.
+* Done on 2026-12-29: configurations of items that use several coordinates (`Concentration/LargestPacking.lean`), by the same lemma
+  on the largest configuration without a coordinate. They are weakly self-bounding. Example: the longest common subsequence of two random
+  words (`Combinatorics/LongestCommonSubsequence.lean`; Talagrand 1995, Theorem 7.2.1), with `Var L ≤ 2 E L`.
+* Kept: the lower tail for packings needs standard Borel spaces, because it uses Talagrand's inequality; Tau Ceti has only the upper tail
+  for weakly self-bounding functions. For one coordinate per item (`LargestConfiguration.lean`) the entropy method gives both tails.
 * `IsPositivelyAssociated` asks for measurable functions; almost everywhere strongly measurable increasing functions
   would be slightly more general. The
   inequality for smooth functions keeps the class `BoundedC2` (bounded functions); Kahane's comparison only needs
@@ -652,7 +660,7 @@ LML: the mean form with the empirical Rademacher complexity
   convergence in `L²`).
 * The definitions, and the statements made in remarks and examples, are listed in the blueprint section "Definitions and remarks of
   the notes".
-* Problem 4.11 (the Gaussian T2 inequality by stochastic calculus) is done on the branch `tauceti-2026-12-29`
+* Problem 4.11 (the Gaussian T2 inequality by stochastic calculus) is done
   (`ForMathlib/Probability/BrownianMotion/Ito/`). It needs Tau Ceti `main-2026-12-29`, so it reaches `main` with the new pin. The proof uses
   approximation by bounded densities, the entropy identity and the Borel-Cantelli lemma; no stopping times and no maximal inequality.
   Part (a) as printed is false for densities with zeros: the density is a stochastic exponential if and only if `N(0, T) ≪ ν`.
@@ -663,7 +671,7 @@ LML: the mean form with the empirical Rademacher complexity
   - Generalized: `le_mul_klDiv_of_forall_equivalent` holds for every lower semicontinuous functional on every topological space, not only
     for the Wasserstein distance; `tendsto_sum_smul_integral_timeMeasure_sub` is vector-valued.
   - Kept: the rate `1 / 16` in `exists_seq_density` (no other caller); real-valued Brownian motion (Tau Ceti has only this).
-* Done on `tauceti-2026-12-29`: Tau Ceti's exact modulus of Brownian motion replaces the lower half in `LevyModulus.lean`; the blueprint
+* Done: Tau Ceti's exact modulus of Brownian motion replaces the lower half in `LevyModulus.lean`; the blueprint
   states Lévy's theorem with the sharp constant.
 * `ProbabilityTheory.IndepFun.measure_prodMk_mem_le_lintegral` (`Probability/Independence/SectionBound.lean`): an event of two
   independent variables is bounded by its sections. It replaces the Gaussian case `gaussianInit_measure_le_lintegral_of_section` of
@@ -692,8 +700,9 @@ LML: the mean form with the empirical Rademacher complexity
 
 ## Duplicates and generalizations still open
 
-* `tendsto_variance_clamp` (private, `DobrushinPoincare.lean`) overlaps `MeasureTheory.tendsto_integral_sq_sub_truncation` and a
-  private lemma of `AMPCompressedSensingTruncation.lean` (the last file belongs to another project).
+* `tendsto_variance_clamp` is deleted (2026-12-29): the weak dependence Poincaré inequality needs only that a variance bound passes to
+  an almost everywhere limit, which is `memLp_two_and_variance_le_of_ae_tendsto`. A dominated convergence theorem for variances has no
+  other caller.
 
 * The chaining tail inequality (done) is stated for `x ≥ 1`; the range `0 ≤ x < 1` needs only a
   constant in front of the exponential. Its constants `60` and `15` are not optimized.
@@ -729,8 +738,8 @@ LML: the mean form with the empirical Rademacher complexity
   `sq_lpNorm_le_sq_lpNorm_two_mul_exp`; no caller.
 * Symmetrization of absolute deviations takes functions bounded by `1` and one law for all
   coordinates; the one-sided lemma already allows envelopes and separate laws. No caller.
-* `ForMathlib/Data/Finset/SumBound.lean` states its bounds over ordered rings; norm versions in a
-  seminormed group would cover both.
+* Kept: `ForMathlib/Data/Finset/SumBound.lean` states its bounds over ordered rings, for example `ℚ`. Versions with norms would not cover
+  them, since such a ring need not be normed. For vectors there is `norm_inv_natCast_smul_sum_le`; the other bounds have no vector caller.
 * Corollary 7.52 (`card_rpow_le_of_separated_of_sum_abs_le`) is for the uniform counting measure
   on a finite `X`; a general probability on a finite `X` is the same argument, no caller.
 * Theorem 7.45 and its corollaries are for real-valued functions: shattering uses the order.
@@ -766,11 +775,10 @@ LML: the mean form with the empirical Rademacher complexity
 * Done on 2026-12-29: the derivative bounds `abs_fderiv_pair_mul_le`, `abs_fderiv_fderiv_pair_mul_le` are shared by the two
   covariance inequalities; `isGaussianProcess_mul_inner_stdGaussian` was a case of `isGaussianProcess_strongDual`.
 * Kept: the means are zero in the new theorems; no caller has other means, and Tau Ceti's affine map theorem gives that case.
-* `Lasso.isLittleO_inner_matVec` could use `ContinuousLinearMap.hasFDerivAt_inner_self_apply`.
 * `hasDerivAt_integral_comp_add_mul_gaussianReal_of_ae_bounded` (dimension one) asks for a bound almost
   everywhere, `hasFDerivAt_integral_comp_add_smul_stdGaussian` for exponential growth everywhere.
 
-## Problem 2.12(c), (d): infinitely divisible laws (2026-12-29, branch `tauceti-2026-12-29`)
+## Problem 2.12(c), (d): infinitely divisible laws (2026-12-29)
 
 * Done: `Distributions/Poisson/{Poincare,CompoundPoincare}.lean`, `InfinitelyDivisible/{PoincareLimit,Poincare}.lean`, and
   `evariance_gaussianReal_le` in `GaussianPoincare.lean`. Blueprint section `sec:vanhandel:infinitely-divisible`.
@@ -781,8 +789,13 @@ LML: the mean form with the empirical Rademacher complexity
 * Not formalized: the derivation of the Gaussian case from the semigroup of Brownian motion (the library's variance identity is for
   bounded generators). The inequality itself is proved for every mean and variance.
 * Unified: the truncation step of four variance inequalities is now `evariance_le_of_forall_truncation_le`.
-* To do: `variance_prod_poissonMeasure_log_sum_exp_add_sum_range_le` (`PoissonCloudLogPartition.lean`, constant `2 C² r`) could have the constant
-  `C² r` by the compound Poisson inequality when `g j` does not depend on `j` (perceptron files: ask the other session first).
+* `variance_prod_poissonMeasure_log_sum_exp_add_sum_range_le` (`PoissonCloudLogPartition.lean`) has the constant `2 C² r`. For terms `g j`
+  that depend on `j` this is optimal (remark in the blueprint after `cor:vanhandel:poisson-sum-bounded-increments`), so it stays. For i.i.d.
+  terms the constant is `C² r`: `variance_prod_poissonMeasure_comp_sum_range_le` (`CompoundPoincare.lean`), for any commutative monoid.
+  Done on 2026-12-29: the perceptron files, whose patterns are i.i.d., use it (`…_le_of_iid`), so their variance bounds have `C² r`.
+* `GaussianSeries.lean` and `GaussianSeriesLaw.lean` stay two files (moments; law). Their hypothesis `∑ ‖a p‖ < ∞` cannot be weakened to
+  `∑ ‖a p‖² < ∞`: `∑' p, a p ⬝ᵥ g p` is an unordered sum, so it needs absolute convergence, which for independent Gaussian terms
+  holds almost surely exactly when `∑ ‖a p‖ < ∞`.
 * `variance_poissonMeasure_le_of_abs_succ_sub_le` (`Shift.lean`) is a special case of `evariance_poissonMeasure_le`. Its present proof is
   short; kept.
 
@@ -792,9 +805,9 @@ LML: the mean form with the empirical Rademacher complexity
   `LindebergReplacement.lean`, `norm_integral_pi_sub_le_of_update` and the bound `1/3` for the third derivatives of the potential.
 * Kept: variance one for all coordinates (another variance needs another generator; rescale the coordinates), and scalar
   coordinates (Lindeberg's method in `LindebergReplacement.lean` has the form for normed spaces).
-* Done on `tauceti-2026-12-29`: LML's two integrability lemmas for the powers of a Poisson variable are replaced by
+* Done: LML's two integrability lemmas for the powers of a Poisson variable are replaced by
   `TauCeti.Probability.integrable_natCast_poissonMeasure` and `…integrable_natCast_pow_poissonMeasure` in 15 files.
-* Done on `tauceti-2026-12-29`: `log det A ≤ tr A - n` is Tau Ceti's `Matrix.PosDef.log_re_det_le_re_trace_sub_card`. The tangent form
+* Done: `log det A ≤ tr A - n` is Tau Ceti's `Matrix.PosDef.log_re_det_le_re_trace_sub_card`. The tangent form
   `Matrix.PosDef.log_det_sub_log_det_le` is kept with a proof of six lines, because three proofs use the form `tr (A⁻¹ (B - A))`.
 * `PolygonDiagonals.lean` keeps `LinearMap.exists_extend`: it extends an isomorphism of a kernel, not values on a family of vectors.
 * Triangles keep their own proof of the lower bound (128 cases): three half-planes need not bound a triangle, so
