@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
-import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
+import TauCeti.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelEndpoints
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeGuerra
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
@@ -192,7 +192,7 @@ theorem scalarChannelFreeEntropy_sub_le_integral_log_spikeWignerZ [Nonempty ι]
   set v : (ι → ℝ) → ι → ℝ := fun x i => max (-R) (min R (x i)) with hv
   have hvm : ∀ i, Measurable fun x : ι → ℝ => v x i := measurable_clamp_coord R
   have hvb : ∀ x i, |v x i| ≤ R := fun x i => abs_max_neg_min_left_le hR0 _
-  have hae : ∀ᵐ x ∂ν, ∀ i, |x i| ≤ R := Measure.ae_forall_pi_of_ae μ hμ
+  have hae : ∀ᵐ x ∂ν, ∀ i, |x i| ≤ R := Measure.ae_pi_of_ae fun _ => hμ
   have hv_ae : ∀ᵐ x ∂ν, ∀ k, spikeFeature v k x = spikeFeature (fun y (i : ι) => y i) k x := by
     filter_upwards [hae] with x hx k
     exact spikeFeature_congr (funext fun i => TauCeti.max_neg_min_eq_self_of_abs_le (hx i)) k

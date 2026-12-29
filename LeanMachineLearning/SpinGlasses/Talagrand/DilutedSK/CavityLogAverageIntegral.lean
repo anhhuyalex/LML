@@ -9,7 +9,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityLogAverageComparison
 import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDisorderSplit
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundExponentialMoment
-import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
+import TauCeti.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityObservable
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PropertyC
@@ -383,8 +383,8 @@ theorem abs_cavityLogMean_le (hθ : ∀ t x, |θ t x| ≤ Sθ t) (μ : Measure �
     |cavityLogMean (q + 1) θ a μ ω| ≤
       cavityBound (q + 1) Sθ a (fun I => (ω I).1) (fun I => (ω I).2) := by
   have hbox : ∀ᵐ y ∂(Measure.pi fun _ : {j // j ∉ ({a} : Finset ι)} => μ), ∀ i, |y i| ≤ 1 :=
-    Measure.ae_forall_pi_of_ae (P := fun x : ℝ => |x| ≤ 1) μ
-      (Filter.mem_of_superset ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ) fun _ => abs_le.2)
+    Measure.ae_pi_of_ae (p := fun _ (x : ℝ) => |x| ≤ 1) fun _ =>
+      Filter.mem_of_superset ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ) fun _ => abs_le.2
   have h := norm_integral_le_of_ae_norm_le (hbox.mono fun y hy =>
     (Real.norm_eq_abs _).trans_le (abs_log_average_cavityObservable_le hθ a (fun I => (ω I).1)
       (fun I => (ω I).2) hy))

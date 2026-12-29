@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 import TauCeti.MeasureTheory.Measure.LowerSemicontinuousLintegral
 import TauCeti.Probability.Moments.Variance
 import TauCeti.Probability.Moments.Variance.SecondMoment
+import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensity
 
@@ -22,7 +23,8 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensity
 The extended variance is half the integral of the squared difference of two independent copies.
 Fatou's lemma for that integral gives lower semicontinuity under convergence in distribution
 (`MeasureTheory.TendstoInDistribution.evariance_le_liminf`), and hence under almost everywhere
-convergence, without assuming convergence of means.
+convergence, without assuming convergence of means. A bound for all truncations of a variable is
+therefore a bound for the variable (`evariance_le_of_forall_truncation_le`).
 The same identity shows that a function `f` with `|f x - f y| ≤ K |h x - h y|` has variance at
 most `K² Var h` (`evariance_le_mul_evariance_of_abs_sub_le`).
 -/
@@ -152,6 +154,16 @@ theorem evariance_le_liminf_of_ae_tendsto
     evariance X μ ≤ liminf (fun i => evariance (Y i) μ) l :=
   (tendstoInDistribution_of_ae_tendsto hm (aemeasurable_of_tendsto_metrizable_ae l hm hlim)
     hlim).evariance_le_liminf
+
+/-- **Reduction to bounded variables.** A bound on the variances of all truncations of `X` is a
+bound on the variance of `X`. -/
+theorem evariance_le_of_forall_truncation_le
+    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ] {X : Ω → ℝ}
+    (hX : AEMeasurable X μ) {B : ℝ≥0∞}
+    (h : ∀ k : ℕ, evariance (fun ω => max (-k) (min k (X ω))) μ ≤ B) : evariance X μ ≤ B :=
+  (evariance_le_liminf_of_ae_tendsto (Y := fun (k : ℕ) ω => max (-k) (min k (X ω)))
+    (fun k => by fun_prop) (ae_of_all _ fun ω => tendsto_max_neg_min_natCast (X ω))).trans
+    (liminf_le_of_frequently_le' (.of_forall h))
 
 /-- **A variance bound passes to an almost everywhere limit.** If `X i → Y` almost everywhere along
 a countably generated filter and eventually `X i ∈ L²` with `Var (X i) ≤ V`, then `Y ∈ L²` and

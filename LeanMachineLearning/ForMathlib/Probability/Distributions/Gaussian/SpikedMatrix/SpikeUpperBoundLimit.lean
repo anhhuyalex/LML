@@ -14,7 +14,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.Parametr
 import TauCeti.MeasureTheory.Function.EssSup.Basic
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeModel
 import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
-import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
+import TauCeti.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeEndpoints
 import Statlib.ForMathlib.MeasureTheory.Constructions.Pi
 
@@ -279,7 +279,7 @@ private theorem integral_separableLogZ_spike_clamp_eq {ι : Type*} [Fintype ι] 
         ∂Measure.pi (fun _ : ι => μ) := by
   set ν := Measure.pi fun _ : ι => μ
   set v : (ι → ℝ) → ι → ℝ := fun x i => max (-R) (min R (x i))
-  have hae : ∀ᵐ x ∂ν, ∀ i, |x i| ≤ R := Measure.ae_forall_pi_of_ae μ hμ
+  have hae : ∀ᵐ x ∂ν, ∀ i, |x i| ≤ R := Measure.ae_pi_of_ae fun _ => hμ
   have hv_ae : ∀ᵐ x ∂ν, ∀ k, spikeFeature v k x = spikeFeature (fun y (i : ι) => y i) k x := by
     filter_upwards [hae] with x hx k
     exact spikeFeature_congr (funext fun i => TauCeti.max_neg_min_eq_self_of_abs_le (hx i)) k
@@ -355,7 +355,7 @@ private theorem integral_separableLogZ_spike_clamp_le_log_sum_exp {ι : Type*} [
   have hvb : ∀ x i, |v x i| ≤ R := fun x i => abs_max_neg_min_left_le hR _
   have hvid : ∀ x i, |x i| ≤ R → v x i = x i := fun x i => TauCeti.max_neg_min_eq_self_of_abs_le
   have hae : ∀ᵐ x ∂Measure.pi (fun _ : ι => μ), ∀ i, |x i| ≤ R :=
-    Measure.ae_forall_pi_of_ae μ hμ
+    Measure.ae_pi_of_ae fun _ => hμ
   have hB (b : Fin K) (_ : Measure.pi (fun _ : ι => μ)
       {x | (∀ i, |x i| ≤ R) ∧ (∑ i, x₀ i * x i) / Fintype.card ι ∈ P b} ≠ 0) :
       (∑ i : ι, ∫ ω, log (Z[μ, (lam * (σ b * m b)),
@@ -405,7 +405,7 @@ theorem exists_card_integral_log_spikeWignerZ_le (μ : Measure ℝ) [IsProbabili
   set N : ℝ := (Fintype.card ι : ℝ)
   have hNpos : 0 < N := Nat.cast_pos.2 Fintype.card_pos
   set ν := Measure.pi fun _ : ι => μ
-  have hae : ∀ᵐ x ∂ν, ∀ i, |x i| ≤ R := Measure.ae_forall_pi_of_ae μ hμ
+  have hae : ∀ᵐ x ∂ν, ∀ i, |x i| ≤ R := Measure.ae_pi_of_ae fun _ => hμ
   -- Per-bin scalar functions and shifts.
   let s_b : Fin K → ℝ := fun b => lam * (σ b * m b)
   let ψ : Fin K → ℝ → ℝ := fun b a =>

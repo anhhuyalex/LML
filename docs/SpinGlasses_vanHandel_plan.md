@@ -544,7 +544,7 @@ LML: the mean form with the empirical Rademacher complexity
 * Random Fourier series are a case of the general `L²` series of independent Gaussian variables. Only convergence in
   `L²` for each `t` is claimed; Tau Ceti's `IsGaussianProcess.tsum_mul` is for series which converge almost surely.
 * Problem 7.5(d): the upper bound `2 k + 1` holds for intersections of `k` convex sets with convex complements. The
-  matching lower bound is proved only for triangles (`k = 3`); for general `k` it is not formalized. The polygon lemmas
+  matching lower bound for every `k ≥ 1` is `Set.vcDimSet_setOf_iInter_halfSpace` (done 2026-12-29, points on a parabola). The polygon lemmas
   are over `ℝ`, because one corner is separated from the others with the Hahn–Banach theorem.
 * `IsGaussianProcess.hasSubgaussianMGF_fun_sub_nnDist` (increments of a Gaussian process in its canonical distance are
   sub-Gaussian) replaces three copies of the same argument.
@@ -642,18 +642,32 @@ LML: the mean form with the empirical Rademacher complexity
 * Kept: the Hardy inequality from a hazard rate only for the exponent `2` and real functions (no caller for `L^p`); the integration by
   parts `integral_Ioi_mul_deriv_mul_add_of_abs_le` only for bounded real functions (no caller); the weighted Poincaré inequality only for
   the variance, not as a covariance identity.
+* `Measure.ae_forall_pi_of_ae` (`PiAeMem.lean`, 30 uses) was a special case of Tau Ceti's `Measure.ae_pi_of_ae` and is deleted. The
+  strict inequality `sq_integral_tanh_lt_integral_tanh_sq_gaussianReal` follows from `variance_pos_of_continuous`.
+* Scheffé's lemma was proved twice in the library (`Integral/Pratt.lean`, `SpecificLimits/Scheffe.lean`). Both files now use Tau Ceti's
+  versions. New: `tendsto_integral_smul_of_tendsto_integral` (bounded functions against converging densities), used for Girsanov's
+  theorem in Problem 4.11.
+* Kept: Itô's formula in the draft for Problem 4.11 has no drift and no time dependence (no caller; the vector formula is open in Tau
+  Ceti #58513). `tendsto_variance_clamp` and `tendsto_integral_sq_sub_truncation` are different statements (a limit of variances, and
+  convergence in `L²`).
 * The definitions, and the statements made in remarks and examples, are listed in the blueprint section "Definitions and remarks of
   the notes".
-* Not formalized yet: Problem 4.11 (the Gaussian T2 inequality by stochastic calculus). It waits for a Tau Ceti tag after
-  main-2026-12-27, which will contain the martingale representation theorem (Tau Ceti #72266) and Girsanov's theorem for bounded
-  integrands (#71976); do not write local copies. Route on top of them, with `Z = exp (I_1 - 1/2 ∫ H^2)`:
-  (b) Girsanov whenever `E Z = 1`: truncate `H` where its energy passes `n`; the densities converge in probability and all have
-  mean one, so by Scheffé's lemma they converge in `L^1`, and the laws of the increments pass to the limit.
-  (c) `W_2(law of W_1 under Q, N(0,1))^2 ≤ E_Q ∫ H^2` by the coupling `(W_1, W_1 - ∫ H)` and Cauchy-Schwarz.
-  (d) `D(Q | P) = 1/2 E_Q ∫ H^2` in `[0, ∞]`, by stopping at finite energy and the data-processing inequality.
-  (a) the density of a positive martingale as such a `Z`: needs Itô's formula for the logarithm of an Itô process (vector Itô formula:
-  open Tau Ceti #58513). For a density that vanishes on a set of positive measure (a) as printed fails, since `Z > 0` whenever
-  `∫ H^2 < ∞`; the statement needs `ν` equivalent to `μ`, or the energy may be infinite where the density vanishes.
+* Problem 4.11 (the Gaussian T2 inequality by stochastic calculus) is in progress. It uses Tau Ceti `main-2026-12-29` (Itô integrals,
+  their quadratic variation, Girsanov's theorem for bounded integrands, martingale representation), so it can be merged only after the
+  pin is moved. Steps, each a general theorem:
+  1. Itô's formula for a `C²` function of an Itô integral `J` of `H`: `f(J) = f(0) + ∫ f'(J) H dW + 1/2 ∫ f''(J) H²`. The weighted
+     sums of `(ΔJ)²` follow from `J² = 2 ∫ J H dW + ∫ H²`. (Vector Itô formula: open Tau Ceti #58513.)
+  2. Girsanov's theorem whenever `E Z = 1`: cut `H` off where `|H| > n`; the densities converge in probability and have mean one, so
+     they converge in `L¹` (Scheffé), and the characteristic functions of the increments pass to the limit.
+  3. `D(Q | P) = 1/2 E_Q ∫ H²` in `[0, ∞]`. The lower bound is the Donsker-Varadhan inequality for the logarithm of the density of the
+     cut-off integrand; no stopping times are needed. The upper bound is trivial if the energy is infinite.
+  4. `W_2(law of W_1 under Q, N(0,1))² ≤ E_Q ∫ H²` by the coupling `(W_1, W_1 - ∫ H)`.
+  5. A positive density is such a `Z`: representation `M = 1 + ∫ H dW` and step 1 for the logarithm. `M` stays away from `0`, since
+     `E[M_1; inf M ≤ ε] ≤ ε`. For `L¹` densities the representation must first be extended from `L²`.
+  For a density that vanishes on a set of positive measure (a) as printed fails, since `Z > 0` whenever `∫ H² < ∞`: `ν` must be
+  equivalent to `μ`.
+* Tau Ceti `main-2026-12-29` proves Lévy's exact modulus of Brownian motion (`BrownianMotion/UniformModulus.lean`). When the pin moves,
+  the lower half in `LevyModulus.lean` is deleted and the blueprint cites Tau Ceti.
 * `ProbabilityTheory.IndepFun.measure_prodMk_mem_le_lintegral` (`Probability/Independence/SectionBound.lean`): an event of two
   independent variables is bounded by its sections. It replaces the Gaussian case `gaussianInit_measure_le_lintegral_of_section` of
   the NTK chapter (50 lines), and gives the lower bound for the mean tour.
@@ -678,9 +692,6 @@ LML: the mean form with the empirical Rademacher complexity
    Wigner matrices with general weights the coefficients of `p` are nonnegative, because the limit variance is not available.
    `evariance_le_ofReal_of_ae_tendsto` (`PoincareApproximation.lean`) stays: its bounds vary with the index, those of
    `memLp_two_and_variance_le_of_ae_tendsto` do not.
-4. `ForMathlib/MeasureTheory/Constructions/PiAeMem.lean` (`Measure.ae_forall_pi`, σ-finite factors) is
-   contained in Tau Ceti's `Measure.ae_pi_of_ae`, which needs no σ-finiteness. It has about 30 callers in
-   several areas and one blueprint entry, so it is replaced in a separate change on `main`.
 
 ## Duplicates and generalizations still open
 
@@ -754,3 +765,41 @@ LML: the mean form with the empirical Rademacher complexity
 * `Lasso.isLittleO_inner_matVec` could use `ContinuousLinearMap.hasFDerivAt_inner_self_apply`.
 * `hasDerivAt_integral_comp_add_mul_gaussianReal_of_ae_bounded` (dimension one) asks for a bound almost
   everywhere, `hasFDerivAt_integral_comp_add_smul_stdGaussian` for exponential growth everywhere.
+
+## Problem 2.12(c), (d): infinitely divisible laws (2026-12-29, branch `tauceti-2026-12-29`)
+
+* Done: `Distributions/Poisson/{Poincare,CompoundPoincare}.lean`, `InfinitelyDivisible/{PoincareLimit,Poincare}.lean`, and
+  `evariance_gaussianReal_le` in `GaussianPoincare.lean`. Blueprint section `sec:vanhandel:infinitely-divisible`.
+* More general than the source: compound Poisson laws on every commutative monoid; every Lévy measure instead of `∫ (1 ∧ |y|) dν < ∞`;
+  laws with a Gaussian part; the gamma law instead of the exponential law; both sides may be infinite.
+* Kept on the real line: the infinitely divisible case, because Tau Ceti's `LevyTriplet` is one-dimensional. The limit lemma
+  `evariance_le_of_conv_eq` holds on every proper normed group and does not have to change for a vector version.
+* Not formalized: the derivation of the Gaussian case from the semigroup of Brownian motion (the library's variance identity is for
+  bounded generators). The inequality itself is proved for every mean and variance.
+* Unified: the truncation step of four variance inequalities is now `evariance_le_of_forall_truncation_le`.
+* To do: `variance_prod_poissonMeasure_log_sum_exp_add_sum_range_le` (`PoissonCloudLogPartition.lean`, constant `2 C² r`) could have the constant
+  `C² r` by the compound Poisson inequality when `g j` does not depend on `j` (perceptron files: ask the other session first).
+* `variance_poissonMeasure_le_of_abs_succ_sub_le` (`Shift.lean`) is a special case of `evariance_poissonMeasure_le`. Its present proof is
+  short; kept.
+
+## Example 9.14: universality by Stein's method (2026-12-29)
+
+* Done: `OrnsteinUhlenbeck/SteinUniversality.lean`, constant `1/2`; it reuses the approximate integration by parts of
+  `LindebergReplacement.lean`, `norm_integral_pi_sub_le_of_update` and the bound `1/3` for the third derivatives of the potential.
+* Kept: variance one for all coordinates (another variance needs another generator; rescale the coordinates), and scalar
+  coordinates (Lindeberg's method in `LindebergReplacement.lean` has the form for normed spaces).
+* To do after the version bump: `ProbabilityTheory.integrable_natCast_poissonMeasure` and `integrable_pow_natCast_poissonMeasure`
+  (`Distributions/Poisson/Moments.lean`) are now duplicates of `TauCeti.Probability.integrable_natCast_poissonMeasure` and
+  `integrable_natCast_pow_poissonMeasure`. About 20 files use them, some of them perceptron files.
+* Triangles keep their own proof of the lower bound (128 cases): three half-planes need not bound a triangle, so
+  `Set.le_vcDimSet_setOf_iInter_halfSpace` does not give it directly.
+* Problem 5.8(b) is not formalized: it asks for the rate `n^{-1/(d+2)}` of the one-scale method, which is weaker than the proved rates.
+* Duplicate search of 2026-12-29 (Poincaré inequalities, Stein universality, half-spaces): no new duplicates. The bound of
+  Example 9.14 stays next to `norm_integral_pi_sub_integral_pi_le_of_hasFDerivAt` (Lindeberg): the proofs are different, and
+  Lindeberg's theorem compares any two product laws with equal first and second moments, not only with the Gaussian law.
+* The general case of Problem 2.12(d) (`InfinitelyDivisible/Poincare.lean`, with the gamma and exponential laws) is only on the branch
+  `tauceti-2026-12-29`: it uses `LevyTriplet.jumpPart` and sums of triplets, which are not in Tau Ceti `main-2026-12-26`. When `main` is
+  merged into that branch, keep the branch's versions of this file, of its root import and of the two blueprint entries.
+* The other results for Problem 2.12, Problem 7.5(d) and Example 9.14 are on `main` with the pin `main-2026-12-26`. The version bump to `main-2026-12-29` (branch
+  `tauceti-2026-12-29`) deletes `LinearIndependent.exists_linearMap_forall_apply_eq` from `VCDimConvexSets.lean`, because Tau Ceti has it
+  in `LinearAlgebra/LinearIndependent/Extend.lean`; the proof here is Tau Ceti's.

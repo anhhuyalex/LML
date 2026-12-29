@@ -14,7 +14,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeModel
 import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 import LeanMachineLearning.ForMathlib.Analysis.Convex.MonotoneFamilySupInf
-import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
+import TauCeti.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelProduct
 
 /-!
@@ -376,9 +376,9 @@ private theorem memLp_two_spikeWishartSignal {ι₁ ι₂ : Type*} [Fintype ι�
     MemLp (fun x => spikeWishartSignal 1 x p) 2
       ((Measure.pi fun _ : ι₁ => μ₁).prod (Measure.pi fun _ : ι₂ => μ₂)) := by
   have h₁ := (Measure.quasiMeasurePreserving_fst (ν := Measure.pi fun _ : ι₂ => μ₂)).ae
-    (Measure.ae_forall_pi_of_ae (ι := ι₁) μ₁ hμ₁)
+    (Measure.ae_pi_of_ae (ι := ι₁) fun _ => hμ₁)
   have h₂ := (Measure.quasiMeasurePreserving_snd (μ := Measure.pi fun _ : ι₁ => μ₁)).ae
-    (Measure.ae_forall_pi_of_ae (ι := ι₂) μ₂ hμ₂)
+    (Measure.ae_pi_of_ae (ι := ι₂) fun _ => hμ₂)
   refine .of_bound (by simp only [spikeWishartSignal_def]; fun_prop)
     (√(1 / Fintype.card ι₂) * R * R) ((h₁.and h₂).mono fun x hx => ?_)
   have hR : 0 ≤ R := (abs_nonneg _).trans (hx.1 p.1)

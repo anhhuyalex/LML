@@ -10,7 +10,7 @@ import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesField
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.TermsCavityAverage
 import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesFieldLaw
 import LeanMachineLearning.ForMathlib.Data.Fin.SigmaValInjective
-import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
+import TauCeti.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetization
 import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.EnergyDecomposition
@@ -212,8 +212,8 @@ theorem integral_integral_log_cavity_eq_integral_log_termsCavityAverage (q : ℕ
   rw [← integral_integral_log_termsCavityAverage_marks_means hθf hθ ν hSint hperm μ hμ
     (sigma_fin_val_injective _) hβ σ]
   have hbox : ∀ᵐ y ∂(Measure.pi fun _ : {j // j ∉ ({a} : Finset ι)} => μ), ∀ i, |y i| ≤ 1 :=
-    Measure.ae_forall_pi_of_ae (P := fun x : ℝ => |x| ≤ 1) μ
-      (Filter.mem_of_superset ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ) fun _ => abs_le.2)
+    Measure.ae_pi_of_ae (p := fun _ (x : ℝ) => |x| ≤ 1) fun _ =>
+      Filter.mem_of_superset ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ) fun _ => abs_le.2
   refine integral_congr_ae (ae_of_all _ fun τ => integral_congr_ae (hbox.mono fun y hy => ?_))
   have hcl (i) : max (-1) (min 1 (y i)) = y i := TauCeti.max_neg_min_eq_self_of_abs_le (hy i)
   have ht (j : Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val ({a} : Finset ι)},
