@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.LogCoshFourthMoment
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.IntegrableStepPath
@@ -56,10 +57,11 @@ minimizer, by `SpinGlasses.perceptronParisiValue_lt_const_log_cosh`.
   `α L² ≤ 1`.
 * `SpinGlasses.HasCurvatureBound.coe_add_variance_le`: the growth of the functional.
 * `SpinGlasses.HasCurvatureBound.ae_eq_const`: for `α L² < 1` all minimizers are constant.
-* `SpinGlasses.HasCurvatureBound.mul_log_add_integral_sq_le`: for an even activation the functional
-  exceeds the annealed value by a multiple of `∫ q²`.
+* `SpinGlasses.HasCurvatureBound.mul_log_add_integral_sq_add_le`: for an even activation the
+  functional exceeds the annealed value by a multiple of `∫ q²` plus a positive gap for `q ≠ 0`.
 * `SpinGlasses.HasCurvatureBound.perceptronParisiValue_eq`,
-  `SpinGlasses.HasCurvatureBound.ae_eq_zero`: the value for even activations, and uniqueness.
+  `SpinGlasses.HasCurvatureBound.ae_eq_zero`: the value for even activations, and uniqueness, both
+  for `α L² ≤ 1`.
 * `SpinGlasses.exists_const_minimizer_cgf_mul_add`,
   `SpinGlasses.IsMonotonePath.ae_eq_const_cgf_mul_add`: the activations `log 𝔼 exp ((β x + b) X)`
   for a variable `X` with values in an interval.
@@ -270,7 +272,8 @@ theorem HasCurvatureBound.coe_add_variance_le (hf : HasCurvatureBound f L) (hα 
         ∫ u in (0 : ℝ)..1, (q u - ∫ v in (0 : ℝ)..1, q v) ^ 2 : ℝ) : EReal) ≤
       ((α * monotonePathRecursion f 1 q : ℝ) : EReal) + isingEntropy q := by
   refine hq.coe_add_mul_integral_sq_sub_le_of_forall_isStepPath hf.measurable hf.integrable
-    hf.integrable_exp (F := fun c => c) continuous_id fun k ζ p hp hp1 => ?_
+    hf.integrable_exp (A := fun _ => perceptronParisiValue f α) (F := fun c => c) continuous_const
+    continuous_id fun k ζ p hp hp1 => ?_
   have hm := hp.integral_mem_Icc
   refine le_trans ?_ (hf.const_add_variance_le hα hp hp1 rfl)
   rw [EReal.coe_add, EReal.coe_add, add_right_comm]
@@ -289,29 +292,40 @@ theorem HasCurvatureBound.ae_eq_const (hf : HasCurvatureBound f L) (hα : 0 ≤ 
 
 /-! ### Even activations -/
 
-/-- **Growth of the variational functional for an even activation, at step paths.** The functional
-at the path `q` exceeds the annealed value `α log 𝔼 exp f(G)` by at least `(1 - α L²) / 4 · ∫ q²`.
-This holds for every `α ≥ 0`. -/
-theorem HasCurvatureBound.mul_log_add_integral_sq_le_stepPath (hf : HasCurvatureBound f L)
-    (heven : f.Even) (hα : 0 ≤ α) (h : IsStepPath k ζ q) (hq : q k ≤ 1) :
-    ((α * Real.log (∫ y, Real.exp (f y) ∂gaussianReal 0 1) + (1 - α * L ^ 2) / 4 *
-        ∫ u in (0 : ℝ)..1, stepPath k ζ q u ^ 2 : ℝ) : EReal) ≤
+/-- **Growth of the variational functional for an even activation, at step paths.** Let `c` be the
+mean of the path `q`. The functional at `q` exceeds the annealed value `α log 𝔼 exp f(G)` by at
+least `(1 - α L²) / 4 · ∫ q² + (𝔼 log cosh (√c G) - (c / 2 - c² / 4))`. The last term is positive
+for `c > 0`. This holds for every `α ≥ 0`. -/
+theorem HasCurvatureBound.mul_log_add_integral_sq_add_le_stepPath (hf : HasCurvatureBound f L)
+    (heven : f.Even) (hα : 0 ≤ α) (h : IsStepPath k ζ q) (hq : q k ≤ 1)
+    (hc : c = ∫ u in (0 : ℝ)..1, stepPath k ζ q u) :
+    ((α * Real.log (∫ y, Real.exp (f y) ∂gaussianReal 0 1) +
+      (∫ x, Real.log (Real.cosh (√c * x)) ∂gaussianReal 0 1 - (c / 2 - c ^ 2 / 4)) +
+        (1 - α * L ^ 2) / 4 * ∫ u in (0 : ℝ)..1, stepPath k ζ q u ^ 2 : ℝ) : EReal) ≤
       ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q) := by
-  refine le_trans ?_ (add_le_add_right (integral_sq_div_four_le_isingEntropy h) _)
+  refine le_trans ?_ (add_le_add_right (integral_sq_div_four_add_le_isingEntropy h hc) _)
   rw [← EReal.coe_add, EReal.coe_le_coe_iff]
   linarith [mul_le_mul_of_nonneg_left (hf.stepPathRecursion_zero_sub_le heven h hq) hα]
 
-/-- **Growth of the variational functional for an even activation, at monotone paths:** the
-functional at `q` exceeds the annealed value by at least `(1 - α L²) / 4 · ∫ q²`. -/
-theorem HasCurvatureBound.mul_log_add_integral_sq_le (hf : HasCurvatureBound f L)
-    (heven : f.Even) (hα : 0 ≤ α) {q : ℝ → ℝ} (hq : IsMonotonePath 1 q) :
-    ((α * Real.log (∫ y, Real.exp (f y) ∂gaussianReal 0 1) + (1 - α * L ^ 2) / 4 *
-        ∫ u in (0 : ℝ)..1, q u ^ 2 : ℝ) : EReal) ≤
+/-- **Growth of the variational functional for an even activation, at monotone paths.** The
+functional at a path `q` with the mean `c` exceeds the annealed value by at least
+`(1 - α L²) / 4 · ∫ q² + (𝔼 log cosh (√c G) - (c / 2 - c² / 4))`. -/
+theorem HasCurvatureBound.mul_log_add_integral_sq_add_le (hf : HasCurvatureBound f L)
+    (heven : f.Even) (hα : 0 ≤ α) {q : ℝ → ℝ} (hq : IsMonotonePath 1 q)
+    (hc : c = ∫ u in (0 : ℝ)..1, q u) :
+    ((α * Real.log (∫ y, Real.exp (f y) ∂gaussianReal 0 1) +
+      (∫ x, Real.log (Real.cosh (√c * x)) ∂gaussianReal 0 1 - (c / 2 - c ^ 2 / 4)) +
+        (1 - α * L ^ 2) / 4 * ∫ u in (0 : ℝ)..1, q u ^ 2 : ℝ) : EReal) ≤
       ((α * monotonePathRecursion f 1 q : ℝ) : EReal) + isingEntropy q := by
+  subst hc
   simpa only [sub_zero] using hq.coe_add_mul_integral_sq_sub_le_of_forall_isStepPath
-    hf.measurable hf.integrable hf.integrable_exp (F := fun _ => 0) continuous_const
-      fun k ζ p hp hp1 => by
-        simpa only [sub_zero] using hf.mul_log_add_integral_sq_le_stepPath heven hα hp hp1
+    hf.measurable hf.integrable hf.integrable_exp
+      (A := fun c => α * Real.log (∫ y, Real.exp (f y) ∂gaussianReal 0 1) +
+        (∫ x, Real.log (Real.cosh (√c * x)) ∂gaussianReal 0 1 - (c / 2 - c ^ 2 / 4)))
+      (F := fun _ => 0) (continuous_const.add (continuous_integral_log_cosh_sqrt.sub (by fun_prop)))
+      continuous_const fun k ζ p hp hp1 => by
+        simpa only [sub_zero] using
+          hf.mul_log_add_integral_sq_add_le_stepPath heven hα hp hp1 rfl
 
 /-- **Even activations:** if `f` is even and `α L² ≤ 1`, then the constant path `0` attains the
 infimum, and the variational value is the annealed value `α log 𝔼 exp f(G)`. -/
@@ -323,20 +337,34 @@ theorem HasCurvatureBound.perceptronParisiValue_eq (hf : HasCurvatureBound f L) 
   rw [← EReal.coe_le_coe_iff, coe_perceptronParisiValue_of_integrable hf.measurable hf.integrable
     hf.integrable_exp hα]
   refine le_iInf₂ fun k ζ => le_iInf₂ fun q hq => le_iInf fun hq1 =>
-    (EReal.coe_le_coe_iff.2 ?_).trans (hf.mul_log_add_integral_sq_le_stepPath heven hα hq hq1)
-  exact le_add_of_nonneg_right (mul_nonneg (by linarith)
-    (intervalIntegral.integral_nonneg zero_le_one fun _ _ => sq_nonneg _))
+    (EReal.coe_le_coe_iff.2 ?_).trans
+      (hf.mul_log_add_integral_sq_add_le_stepPath heven hα hq hq1 rfl)
+  rw [add_assoc]
+  exact le_add_of_nonneg_right (add_nonneg (sub_nonneg.2
+    (half_sub_sq_div_four_le_integral_log_cosh_sqrt hq.integral_mem_Icc.1)) <|
+      mul_nonneg (by linarith)
+        (intervalIntegral.integral_nonneg zero_le_one fun _ _ => sq_nonneg _))
 
-/-- **Uniqueness for even activations:** if `f` is even and `α L² < 1`, then the constant path `0`
-is the only minimizer of the variational formula, up to null sets. -/
+/-- **Uniqueness for even activations:** if `f` is even and `α L² ≤ 1`, then the constant path `0`
+is the only minimizer of the variational formula, up to null sets. For `α L² = 1` the entropy alone
+separates the other paths. -/
 theorem HasCurvatureBound.ae_eq_zero (hf : HasCurvatureBound f L) (heven : f.Even)
-    (hα : 0 ≤ α) (hαL : α * L ^ 2 < 1) {q : ℝ → ℝ} (hq : IsMonotonePath 1 q)
+    (hα : 0 ≤ α) (hαL : α * L ^ 2 ≤ 1) {q : ℝ → ℝ} (hq : IsMonotonePath 1 q)
     (hqP : ((α * monotonePathRecursion f 1 q : ℝ) : EReal) + isingEntropy q =
       perceptronParisiValue f α) : ∀ᵐ u ∂volume.restrict (Ioo 0 1), q u = 0 := by
-  refine hq.ae_eq_const_of_add_mul_integral_sq_sub_le (κ := (1 - α * L ^ 2) / 4) (by linarith)
-    ?_ hqP
-  rw [hf.perceptronParisiValue_eq heven hα hαL.le]
-  simpa only [sub_zero] using hf.mul_log_add_integral_sq_le heven hα hq
+  have h := hf.mul_log_add_integral_sq_add_le heven hα hq rfl
+  rw [hqP, hf.perceptronParisiValue_eq heven hα hαL, EReal.coe_le_coe_iff] at h
+  have h0 : 0 ≤ (1 - α * L ^ 2) / 4 * ∫ u in (0 : ℝ)..1, q u ^ 2 := mul_nonneg (by linarith)
+    (intervalIntegral.integral_nonneg zero_le_one fun _ _ => sq_nonneg _)
+  -- the mean of the path is `0`
+  have h1 : ∫ u in (0 : ℝ)..1, q u ≤ 0 := by
+    by_contra! hc
+    linarith [half_sub_sq_div_four_lt_integral_log_cosh_sqrt hc]
+  refine ae_eq_of_integral_sq_sub_nonpos hq (le_trans ?_ h1)
+  refine intervalIntegral.integral_mono_on_of_le_Ioo zero_le_one (hq.intervalIntegrable_sq_sub 0)
+    hq.intervalIntegrable fun u hu => ?_
+  rw [sub_zero]
+  exact pow_le_of_le_one (hq.mem_Icc u hu).1 (hq.mem_Icc u hu).2 two_ne_zero
 
 /-! ### Cumulant generating functions of bounded variables -/
 

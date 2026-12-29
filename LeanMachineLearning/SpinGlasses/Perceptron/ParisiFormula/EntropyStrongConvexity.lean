@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshLowerBound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.LogCoshFourthMoment
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricFormula
@@ -15,11 +15,8 @@ import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TanhSqSqrt
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhAverage
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
 import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
-import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 
 /-!
 # The Ising entropy of a path and of its mean
@@ -38,7 +35,9 @@ second derivatives in the recursion of `log cosh` are in `[0, 1]`. So `S(q) ≥ 
 * `SpinGlasses.exists_integral_tanh_sq_sqrt_eq`: every `c ∈ [0, 1)` is `𝔼 tanh² (z √r)` for one
   `r ≥ c`.
 * `SpinGlasses.isingEntropy_const_add_variance_le`: `S(q) ≥ S(mean q) + ¼ Var q`.
-* `SpinGlasses.integral_sq_div_four_le_isingEntropy`: `S(q) ≥ ¼ ∫ q²`.
+* `SpinGlasses.integral_sq_div_four_add_le_isingEntropy`,
+  `SpinGlasses.integral_sq_div_four_le_isingEntropy`: `S(q) ≥ ¼ ∫ q²`, with a positive gap for
+  `q ≠ 0`.
 * `SpinGlasses.sq_integral_div_four_le_isingEntropy`: `S(q) ≥ ¼ (mean q)²`.
 -/
 
@@ -139,39 +138,29 @@ theorem isingEntropy_const_add_variance_le (hq : IsStepPath k ζ q)
   have h4 := hq.integral_sub_sq hc
   linarith
 
-/-- The field functional at a constant field `c ≥ 0` is at least `-c² / 4`. -/
-theorem neg_sq_div_four_le_isingFieldFunctional_const (hc0 : 0 ≤ c) :
-    -(c ^ 2 / 4) ≤ isingFieldFunctional 1 (fun p => p) κ[c] := by
-  rw [isingFieldFunctional_of_one_interval (isStepPath_const hc0)]
-  simp only [one_ne_zero, ite_false]
-  have h2 := TauCeti.integrable_pow_gaussianReal 0 1 2
-  have h4 := TauCeti.integrable_pow_gaussianReal 0 1 4
-  have h5 : c / 2 - c ^ 2 / 4 ≤ ∫ x, Real.log (Real.cosh (√c * x)) ∂gaussianReal 0 1 := by
-    calc c / 2 - c ^ 2 / 4 = ∫ x, (c / 2 * x ^ 2 - c ^ 2 / 12 * x ^ 4) ∂gaussianReal 0 1 := by
-          rw [integral_sub (h2.const_mul _) (h4.const_mul _), integral_const_mul,
-            integral_const_mul]
-          rw [integral_sq_gaussianReal_zero_one, integral_pow_four_gaussianReal_zero_one]
-          ring
-      _ ≤ _ := by
-          refine integral_mono ((h2.const_mul _).sub (h4.const_mul _))
-            (by simpa using integrable_log_cosh_affine_gaussianReal √c 0) fun x => ?_
-          refine le_trans (le_of_eq ?_) (Real.sq_half_sub_pow_four_le_log_cosh (√c * x))
-          have e : √c ^ 4 = c ^ 2 := by rw [show 4 = 2 * 2 from rfl, pow_mul, Real.sq_sqrt hc0]
-          rw [mul_pow, mul_pow, Real.sq_sqrt hc0, e]
-          ring
+/-- **The entropy exceeds a quarter of the second moment of the path:** for a step path `q` with the
+mean `c`, `¼ ∫ q² + (𝔼 log cosh (√c G) - (c / 2 - c² / 4)) ≤ S(q)`. The second term is positive for
+`c > 0`. The trial field is the path itself. -/
+theorem integral_sq_div_four_add_le_isingEntropy (hq : IsStepPath k ζ q)
+    (hc : c = ∫ u in (0 : ℝ)..1, stepPath k ζ q u) :
+    (((∫ u in (0 : ℝ)..1, stepPath k ζ q u ^ 2) / 4 +
+      (∫ x, Real.log (Real.cosh (√c * x)) ∂gaussianReal 0 1 - (c / 2 - c ^ 2 / 4)) : ℝ) : EReal) ≤
+        isingEntropy (stepPath k ζ q) := by
+  refine le_trans (EReal.coe_le_coe_iff.2 ?_) (le_isingEntropy _ hq)
+  have h1 := isingFieldFunctional_integral_sub_le hq hc
+  rw [hq.integral_sub_sq hc, isingFieldFunctional_of_one_interval
+    (isStepPath_const (hc ▸ hq.integral_mem_Icc.1))] at h1
+  simp only [one_ne_zero, ite_false] at h1
+  simp only [← sq]
   linarith
 
-/-- **A lower bound of the entropy by the second moment of the path:** `¼ ∫ q² ≤ S(q)`. The trial
-field is the path itself. -/
+/-- **A lower bound of the entropy by the second moment of the path:** `¼ ∫ q² ≤ S(q)`. -/
 theorem integral_sq_div_four_le_isingEntropy (hq : IsStepPath k ζ q) :
     (((∫ u in (0 : ℝ)..1, stepPath k ζ q u ^ 2) / 4 : ℝ) : EReal) ≤
       isingEntropy (stepPath k ζ q) := by
-  refine le_trans (EReal.coe_le_coe_iff.2 ?_) (le_isingEntropy _ hq)
-  have h1 := isingFieldFunctional_integral_sub_le hq rfl
-  have h2 := neg_sq_div_four_le_isingFieldFunctional_const hq.integral_mem_Icc.1
-  rw [hq.integral_sub_sq rfl] at h1
-  simp only [← sq]
-  linarith
+  exact le_trans (EReal.coe_le_coe_iff.2 (le_add_of_nonneg_right (sub_nonneg.2
+    (half_sub_sq_div_four_le_integral_log_cosh_sqrt hq.integral_mem_Icc.1))))
+      (integral_sq_div_four_add_le_isingEntropy hq rfl)
 
 /-- **A lower bound of the entropy by the mean of the path:** `c² / 4 ≤ S(q)`. -/
 theorem sq_integral_div_four_le_isingEntropy (hq : IsStepPath k ζ q)

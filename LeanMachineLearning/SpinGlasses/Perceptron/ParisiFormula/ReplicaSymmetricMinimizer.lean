@@ -246,19 +246,21 @@ theorem IsMonotonePath.tendsto_integral_sq_sub {T : ℝ} {q : ℝ → ℝ} (hq :
   exact (((h1.sub ((hmc.const_mul 2).mul h2)).add (hmc.pow 2)).congr fun n => (e (hp n) _).symm)
 
 /-- **Growth of the variational functional: from step paths to monotone paths.** Let `f(G)` and
-`exp f(G)` be integrable, and let `F` be continuous. If the functional at every step path `p` is at
-least `A + κ ∫ (p - F m)²`, where `m` is the mean of `p`, then the same bound holds at every
-monotone path. The function `F` is constant for the distance to a fixed constant path, and it is the
-identity for the variance of the path. -/
+`exp f(G)` be integrable, and let `F` and `A` be continuous. If the functional at every step path
+`p` is at least `A m + κ ∫ (p - F m)²`, where `m` is the mean of `p`, then the same bound
+holds at every monotone path. The function `F` is constant for the distance to a fixed constant
+path, and it is the identity for the variance of the path. -/
 theorem IsMonotonePath.coe_add_mul_integral_sq_sub_le_of_forall_isStepPath (hf : Measurable f)
     (hfi : Integrable f (gaussianReal 0 1))
-    (hfe : Integrable (fun y => Real.exp (f y)) (gaussianReal 0 1)) {F : ℝ → ℝ} (hF : Continuous F)
-    {A κ : ℝ} (h : ∀ (k : ℕ) (ζ p : ℕ → ℝ), IsStepPath k ζ p → p k ≤ 1 →
-      ((A + κ * ∫ u in (0 : ℝ)..1,
+    (hfe : Integrable (fun y => Real.exp (f y)) (gaussianReal 0 1)) {A F : ℝ → ℝ}
+    (hA : Continuous A) (hF : Continuous F) {κ : ℝ}
+    (h : ∀ (k : ℕ) (ζ p : ℕ → ℝ), IsStepPath k ζ p → p k ≤ 1 →
+      ((A (∫ v in (0 : ℝ)..1, stepPath k ζ p v) + κ * ∫ u in (0 : ℝ)..1,
         (stepPath k ζ p u - F (∫ v in (0 : ℝ)..1, stepPath k ζ p v)) ^ 2 : ℝ) : EReal) ≤
           ((α * stepPathRecursion f 1 k ζ p : ℝ) : EReal) + isingEntropy (stepPath k ζ p))
     {q : ℝ → ℝ} (hq : IsMonotonePath 1 q) :
-    ((A + κ * ∫ u in (0 : ℝ)..1, (q u - F (∫ v in (0 : ℝ)..1, q v)) ^ 2 : ℝ) : EReal) ≤
+    ((A (∫ v in (0 : ℝ)..1, q v) +
+      κ * ∫ u in (0 : ℝ)..1, (q u - F (∫ v in (0 : ℝ)..1, q v)) ^ 2 : ℝ) : EReal) ≤
       ((α * monotonePathRecursion f 1 q : ℝ) : EReal) + isingEntropy q := by
   rcases eq_top_or_lt_top (isingEntropy q) with ht | ht
   · rw [ht, EReal.coe_add_top]
@@ -267,10 +269,10 @@ theorem IsMonotonePath.coe_add_mul_integral_sq_sub_le_of_forall_isStepPath (hf :
     ⟨ht.ne, (EReal.bot_lt_zero.trans_le (isingEntropy_nonneg _)).ne'⟩ with s hs
   obtain ⟨ξ, r, -, hr, -, hlr, -⟩ := hq.exists_seq_isStepPath
   have hp := fun n => (hr n).1.isMonotonePath (hr n).2.1
-  have hsq := hq.tendsto_integral_sq_sub hp
-    ((hF.tendsto _).comp (hq.tendsto_integral hp hlr)) hlr
+  have hm := hq.tendsto_integral hp hlr
+  have hsq := hq.tendsto_integral_sq_sub hp ((hF.tendsto _).comp hm) hlr
   rw [← EReal.coe_add, EReal.coe_le_coe_iff]
-  refine le_of_tendsto_of_tendsto' ((hsq.const_mul _).const_add _)
+  refine le_of_tendsto_of_tendsto' (((hA.tendsto _).comp hm).add (hsq.const_mul _))
     (((tendsto_stepPathRecursion_monotonePathRecursion_of_integrable hf (by simpa using hfi)
       (by simpa using hfe) hq (fun n => (hr n).1) (fun n => (hr n).2.1) hlr).const_mul
         α).add_const s) fun n => ?_
@@ -332,7 +334,7 @@ theorem exists_const_forall_add_mul_integral_sq_sub_le (hf : Measurable f)
     hα hαL
   have hi := integrable_and_integrable_exp_of_isBigO hf (isBigO_of_oscillation hC)
   exact ⟨c, hc, hP, fun q hq => hq.coe_add_mul_integral_sq_sub_le_of_forall_isStepPath hf hi.1 hi.2
-    (F := fun _ => c) continuous_const h⟩
+    (A := fun _ => perceptronParisiValue f α) (F := fun _ => c) continuous_const continuous_const h⟩
 
 /-- **Quadratic growth implies uniqueness:** if the functional at every monotone path `q` exceeds
 the variational value by at least `κ ∫ (q - c)²`, with `κ > 0`, then every monotone path that

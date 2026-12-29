@@ -187,12 +187,12 @@ theorem perceptronParisiValue_cgf_eq_iff_of_antitoneOn (hX : AEMeasurable X μ)
   rw [h, h1]
 
 /-- **Uniqueness for a symmetric unit.** In the setting of
-`SpinGlasses.exists_const_minimizer_cgf_iff_of_antitoneOn`, let `α (β² m)² < 1`. The constant path
+`SpinGlasses.exists_const_minimizer_cgf_iff_of_antitoneOn`, let `α (β² m)² ≤ 1`. The constant path
 `0` is the only monotone path that attains the infimum in the variational formula. -/
 theorem IsMonotonePath.ae_eq_zero_cgf_of_antitoneOn (hX : AEMeasurable X μ)
     (hb : ∀ᵐ ω ∂μ, |X ω| ≤ B) (hsymm : IdentDistrib X (fun ω => -X ω) μ μ)
     (hanti : AntitoneOn (deriv (deriv (cgf X μ))) (Ici 0)) (hα : 0 ≤ α)
-    (hαβ : α * (β ^ 2 * 𝔪[X, μ, β]) ^ 2 < 1) {q : ℝ → ℝ} (hq : IsMonotonePath 1 q)
+    (hαβ : α * (β ^ 2 * 𝔪[X, μ, β]) ^ 2 ≤ 1) {q : ℝ → ℝ} (hq : IsMonotonePath 1 q)
     (hqP : ((α * monotonePathRecursion (fun x => cgf X μ (β * x)) 1 q : ℝ) : EReal) +
       isingEntropy q = perceptronParisiValue (fun x => cgf X μ (β * x)) α) :
     ∀ᵐ u ∂volume.restrict (Ioo 0 1), q u = 0 := by
@@ -270,12 +270,12 @@ theorem perceptronParisiValue_cgf_of_variance_tilted_le [SFinite μ] {v : ℝ} (
 
 omit [IsFiniteMeasure μ] [NeZero μ] in
 /-- **Uniqueness of the minimizer for a symmetric unit with bounded tilted variances.** In the
-setting of `perceptronParisiValue_cgf_of_variance_tilted_le` let `α (β² v / (1 - β² v))² < 1`. Then
+setting of `perceptronParisiValue_cgf_of_variance_tilted_le` let `α (β² v / (1 - β² v))² ≤ 1`. Then
 the constant path `0` is the only minimizer of the variational formula, up to null sets. -/
 theorem IsMonotonePath.ae_eq_zero_cgf_of_variance_tilted_le {v : ℝ}
     (hset : integrableExpSet X μ = univ) (hsymm : IdentDistrib X (fun ω => -X ω) μ μ)
     (hv : ∀ t, Var[X; μ.tilted fun ω => t * X ω] ≤ v) (hβ : β ^ 2 * v < 1) (hα : 0 ≤ α)
-    (hαβ : α * (β ^ 2 * v / (1 - β ^ 2 * v)) ^ 2 < 1) {q : ℝ → ℝ} (hq : IsMonotonePath 1 q)
+    (hαβ : α * (β ^ 2 * v / (1 - β ^ 2 * v)) ^ 2 ≤ 1) {q : ℝ → ℝ} (hq : IsMonotonePath 1 q)
     (hqP : ((α * monotonePathRecursion (fun x => cgf X μ (β * x)) 1 q : ℝ) : EReal) +
       isingEntropy q = perceptronParisiValue (fun x => cgf X μ (β * x)) α) :
     ∀ᵐ u ∂volume.restrict (Ioo 0 1), q u = 0 := by

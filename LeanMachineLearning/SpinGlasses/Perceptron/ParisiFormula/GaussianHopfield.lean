@@ -40,7 +40,7 @@ The case `b ≥ 1` and patterns of random signs are not covered. For random sign
 * `SpinGlasses.perceptronParisiValue_half_mul_sq_of_nonpos`: the annealed value for `b ≤ 0` and
   `α b² ≤ 1`.
 * `SpinGlasses.IsMonotonePath.ae_eq_zero_half_mul_sq`: uniqueness of the minimizer for
-  `b (1 + √α) < 1`.
+  `b < 1` and `b (1 + √α) ≤ 1`.
 * `SpinGlasses.perceptronParisiValue_half_mul_sq_eq_iff`: when the variational value is annealed.
 * `SpinGlasses.tendsto_integral_perceptronFreeEnergy_half_mul_sq_iff`: **the high-temperature phase
   is exactly `b (1 + √α) ≤ 1`**.
@@ -242,24 +242,16 @@ theorem perceptronParisiValue_half_mul_sq_eq_iff (hα : 0 ≤ α) (hb0 : 0 ≤ b
     gcongr
   · exact (hasCurvatureBound_half_mul_sq hb0 hb).perceptronParisiValue_eq (fun x => by simp) hα
 
-/-- **Uniqueness of the minimizer in the high-temperature phase.** Let `α ≥ 0`, `0 ≤ b` and
-`b (1 + √α) < 1`. Then the constant path `0` is the only minimizer of the variational formula for
+/-- **Uniqueness of the minimizer in the high-temperature phase.** Let `α ≥ 0`, `0 ≤ b < 1` and
+`b (1 + √α) ≤ 1`. Then the constant path `0` is the only minimizer of the variational formula for
 `f y = b y² / 2`, up to null sets. -/
-theorem IsMonotonePath.ae_eq_zero_half_mul_sq (hα : 0 ≤ α) (hb0 : 0 ≤ b) (hb : b * (1 + √α) < 1)
-    {q : ℝ → ℝ} (hq : IsMonotonePath 1 q)
+theorem IsMonotonePath.ae_eq_zero_half_mul_sq (hα : 0 ≤ α) (hb0 : 0 ≤ b) (hb : b < 1)
+    (hαb : b * (1 + √α) ≤ 1) {q : ℝ → ℝ} (hq : IsMonotonePath 1 q)
     (hqP : ((α * monotonePathRecursion (fun y => b / 2 * y ^ 2) 1 q : ℝ) : EReal) +
       isingEntropy q = perceptronParisiValue (fun y => b / 2 * y ^ 2) α) :
     ∀ᵐ u ∂volume.restrict (Ioo 0 1), q u = 0 := by
-  have h0 := mul_nonneg hb0 α.sqrt_nonneg
-  have hb1 : 0 < 1 - b := by linarith
-  have hαb : α * (b / (1 - b)) ^ 2 < 1 := by
-    have h1 : √α * (b / (1 - b)) < 1 := by
-      rw [mul_div_assoc', div_lt_one hb1]
-      linarith
-    rw [← Real.sq_sqrt hα, ← mul_pow]
-    exact pow_lt_one₀ (by positivity) h1 two_ne_zero
-  exact (hasCurvatureBound_half_mul_sq hb0 (sub_pos.1 hb1)).ae_eq_zero (fun x => by simp) hα hαb hq
-    hqP
+  exact (hasCurvatureBound_half_mul_sq hb0 hb).ae_eq_zero (fun x => by simp) hα
+    ((mul_div_sq_le_one_iff hα hb0 hb).2 hαb) hq hqP
 
 /-- **The high-temperature phase of the Hopfield model with Gaussian patterns** (Camilli, Contucci
 and Mingione). Let `0 ≤ b < 1` and `M N / N → α`. The mean free energy per spin converges to the
