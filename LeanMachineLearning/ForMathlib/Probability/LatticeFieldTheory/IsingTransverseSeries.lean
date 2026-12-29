@@ -376,7 +376,8 @@ private lemma exists_series_of_cluster {n : ℕ} (hn : 2 ≤ n) (c : ℕ → ℚ
 /-- **The transverse low temperature series is differentially transcendental** (Li, Li, Qi and Sun,
 Theorem 3.1, formal part, for `d = 2`). On `ℤ × ℤ^ι` with `d = card ι ≥ 2`, let `c m` be the
 cluster coefficients, so that `∑ m, c m (q, u) / m` is the free energy per site at zero field, and
-let `g` be the same series in `u`, whose coefficient of `u ^ b` is a polynomial in `q`. Then over
+let `g` be the same series in `u`, whose coefficient of `u ^ b` is a polynomial in `q`. It has no
+terms below `u ^ d`, and the degree in `q` is at most `(b / d) ^ (d / (d - 1))`. Over
 every field of characteristic zero, no nonzero polynomial in `g, δ g, …`, with `δ = u ∂/∂u` and
 coefficients of bounded degree in `q`, vanishes, and likewise for `g, ∂g/∂u, …`. -/
 theorem exists_differentiallyTranscendental_transverse (hd : 2 ≤ Fintype.card ι) :
@@ -388,6 +389,9 @@ theorem exists_differentiallyTranscendental_transverse (hd : 2 ≤ Fintype.card 
       (∀ b N : ℕ, ((b : ℝ) / Fintype.card ι) ^
           ((Fintype.card ι : ℝ) / (Fintype.card ι - 1)) ≤ N →
         coeff b g = ∑ m ∈ Icc 1 N, Polynomial.C (m : ℚ)⁻¹ * (c m).coeff b) ∧
+      (∀ b < Fintype.card ι, coeff b g = 0) ∧
+      (∀ b, ((coeff b g).natDegree : ℝ) ≤ ((b : ℝ) / Fintype.card ι) ^
+        ((Fintype.card ι : ℝ) / (Fintype.card ι - 1))) ∧
       ∀ (L : Type*) [Field L] [CharZero L] (r : ℕ) (P : MvPolynomial (Fin r) L[X]⟦X⟧), P ≠ 0 →
         (∃ D, ∀ e n, (coeff n (P.coeff e)).natDegree ≤ D) →
         MvPolynomial.aeval (fun j : Fin r ↦
@@ -403,7 +407,17 @@ theorem exists_differentiallyTranscendental_transverse (hd : 2 ≤ Fintype.card 
   have hd0 : 0 < d := by linarith
   have hd1 : 0 < d - 1 := by linarith
   set p : ℝ := d / (d - 1) with hp
-  refine ⟨c, g, hc, hsum, fun L _ _ r P hP hPdeg ↦ ?_⟩
+  have hzero (b : ℕ) (hb : b < Fintype.card ι) : coeff b g = 0 := by
+    obtain ⟨N, hN⟩ := exists_nat_ge (((b : ℝ) / d) ^ p)
+    rw [hsum b N hN]
+    refine sum_eq_zero fun m hm ↦ ?_
+    have hm1 := (mem_Icc.1 hm).1
+    rw [hlow m hm1 b, mul_zero]
+    have h1 : (1 : ℝ) ≤ (m : ℝ) ^ ((d - 1) / d) :=
+      Real.one_le_rpow (by exact_mod_cast hm1) (div_nonneg hd1.le hd0.le)
+    exact (show (b : ℝ) < d by rw [hd']; exact_mod_cast hb).trans_le
+      (le_mul_of_one_le_right hd0.le h1)
+  refine ⟨c, g, hc, hsum, hzero, hle, fun L _ _ r P hP hPdeg ↦ ?_⟩
   have hnd (b : ℕ) : (coeff b
       (PowerSeries.map (Polynomial.mapRingHom (algebraMap ℚ L)) g)).natDegree
       = (coeff b g).natDegree := by

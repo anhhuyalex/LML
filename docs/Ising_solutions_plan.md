@@ -127,8 +127,12 @@ Mathlib) show no earlier criterion for differential transcendence. Still open:
 - [x] Theorem 3.1 with the ordinary derivative `∂_u`
   (`PowerSeries.aeval_iterate_derivative_self_ne_zero_of_natDegree_growth`).
 - [ ] Algebraic independence form of the transverse theorem, through `PowerSeries.Transpose`.
-- [ ] The support and extremal coefficients of Theorem 3.1 (for `d = 2`, `a ≤ ⌊m²/4⌋` with top coefficient 1 or 2),
-  its analytic statement, and Corollary 3.2.
+- [x] The support bounds of Theorem 3.1: no terms below `u ^ d`, degree in `q` at most `(b / d) ^ (d / (d - 1))`.
+- [ ] The extremal coefficients of Theorem 3.1 (for `d = 2`, the coefficient of `q ^ ⌊b² / 4⌋ u ^ b` is 1 for even
+  `b` and 2 for odd `b`). Route: generalise `coeff_logDeriv_isoperimetric` from `Φ = d ℓ^(d-1)` to every `Φ` with
+  `Φ < φ a + φ b` on splittings; only single layers with `|S| = m = ⌊b² / 4⌋` count, and their cross section is a
+  product of cyclic intervals of sides `⌊b / 2⌋`, `⌈b / 2⌉`.
+- [ ] Theorem 3.1, the analytic statement, and Corollary 3.2.
 - [ ] Theorems 2.1 and 4.4–4.6 are not formalized. Theorem 4.1 is cited.
 - [x] The step from the periodic partition series to the cluster coefficient is now one lemma,
   `Ising.map_coeff_logDeriv_periodic` (any number of directions, coefficient ring and homomorphism to `ℝ`), used by
