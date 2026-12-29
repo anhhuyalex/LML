@@ -167,8 +167,8 @@ Interchange the sums in $\sum_\alpha c_\alpha\frac1{\sqrt n}\sum_ia_i\varphi(W_i
 
 \begin{theorem}[Exact conditional normality, Theorem~1]\label{thm:ntkdeep:conditionalNormality}
   \uses{lem:ntkdeep:projectionIdentities, lem:ntkdeep:independence}
-  \lean{NTK.map_gaussianReadoutMeasure_inner, NTK.map_readout_projection_eq_gaussianReal,
-        NTK.map_readout_inner_evalVector, NTK.charFun_readout_evalVector, NTK.exact_conditional_normality,
+  \lean{NTK.map_readout_projection_eq_gaussianReal,
+        NTK.map_readout_inner_evalVector, NTK.exact_conditional_normality, NTK.charFun_readout_evalVector,
         NTK.isGaussian_conditional_output, NTK.isGaussianProcess_exact_conditional_output}
   \leanok
 \litsource{Li, (2.3)}
@@ -183,7 +183,7 @@ Equivalently, each scalar projection $\sum_\alpha c_\alpha f(x^\alpha;W,a)$ is $
   \uses{lem:ntkdeep:projectionIdentities, lem:ntkdeep:independence}
   \leanok
 \emph{Step 3.} The readout weights are independent standard Gaussians, so $\sum_ia_i\psi_i$ with deterministic coefficients $\psi_i$ is a linear combination of independent centred Gaussians, hence $\mathcal N(0,\sum_i\psi_i^2)$. \emph{Step 4.} By Lemma~\ref{lem:ntkdeep:projectionIdentities} its variance is $c^\top\Phi^{(n)}c$.
-\emph{Step 5.} Every one-dimensional marginal of $f_m(W,\cdot)$ is the marginal of $\mathcal N(0,\Phi^{(n)})$; by the Cram\'er--Wold device (a finite measure on $\mathbb R^m$ is determined by its one-dimensional projections, equivalently by its characteristic function) the laws coincide. The Gaussian-process statement is that all finite-dimensional marginals are Gaussian.
+\emph{Step 5.} The outputs are $f(x^\alpha;W,a)=v_\alpha\cdot a$ with $v_{\alpha,i}=\frac1{\sqrt n}\varphi(W_i\cdot x^\alpha)$. So the output vector is a linear image of the standard Gaussian vector $a$, hence a centred Gaussian vector, and its covariance is the Gram matrix $v_\alpha\cdot v_\beta=\Phi^{(n)}_{\alpha\beta}$. This gives the joint law, and with it the characteristic function. The Gaussian-process statement is that all finite-dimensional marginals are Gaussian.
 \end{proof}
 
 \begin{lemma}[Conditional mean and covariance]\label{lem:ntkdeep:conditionalMoments}
@@ -353,7 +353,8 @@ The recursive limiting kernel started from a base kernel $\Phi_0$ is $\Phi_{\ell
 
 \begin{theorem}[One-layer conditional normality and the SLLN recurrence]\label{thm:ntkdeep:sequential}
   \uses{def:ntkdeep:layerCovariance, thm:ntkf:slln}
-  \lean{NTK.empirical_layer_covariance_posSemidef_multivariate,
+  \lean{ProbabilityTheory.map_toLp_dotProduct_add_mul_prod_gaussianReal,
+        NTK.empirical_layer_covariance_posSemidef_multivariate,
         NTK.empirical_layer_covariance_nonneg_multivariate, NTK.exact_conditional_normality_general_multivariate,
         NTK.charFun_conditional_preactivation_multivariate,
         NTK.empiricalCovariance_tendsto_limitingRecurrence_ae_multivariate,

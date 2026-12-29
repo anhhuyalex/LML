@@ -6,7 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.Renormalization.MLPInitialization
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdFiberLaw
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
@@ -244,118 +246,27 @@ theorem measurable_comp_batch {σ : ℝ → ℝ} (hσ : Measurable σ) :
 def layerCovariance (p : InitHyperparams) (s : A → ι → ℝ) [Fintype ι] : Matrix A A ℝ :=
   fun a a' => p.biasVariance + scaledWeightVariance p ι * ∑ i, s a i * s a' i
 
-/-- The layer covariance is positive semidefinite.
-
-Informal proof: for a coefficient vector `v`, expand its quadratic form as
-`C_b (∑ a, v a)^2 + (C_W / |ι|) ∑ i, (∑ a, v a * s a i)^2`.  Both coefficients are nonnegative
-and every square is nonnegative.  The covariance is symmetric by commutativity.  This is the Gram
-matrix argument described at
-<https://en.wikipedia.org/wiki/Gram_matrix#Positive-semidefiniteness>. -/
+/-- The layer covariance is positive semidefinite: it is a nonnegative constant plus a nonnegative
+multiple of a Gram matrix. -/
 theorem layerCovariance_posSemidef [Fintype ι]
-    (p : InitHyperparams) (s : A → ι → ℝ) : (layerCovariance p s).PosSemidef := by
-  -- The covariance matrix is the all-ones matrix scaled by the bias variance plus the Gram
-  -- matrix `S * Sᴴ` of the input vectors scaled by the fan-in-normalized weight variance.
-  let _ : StarOrderedRing ℝ := RCLike.toStarOrderedRing (K := ℝ)
-  let S : Matrix A ι ℝ := fun a i => s a i
-  let J : Matrix A A ℝ := fun _ _ => (1 : ℝ)
-  let G : Matrix A A ℝ := fun a a' => ∑ i, s a i * s a' i
-  have hS : layerCovariance p s =
-      (p.biasVariance : ℝ) • J + (scaledWeightVariance p ι : ℝ) • G := by
-    ext a a'
-    simp only [layerCovariance, Matrix.add_apply, Matrix.smul_apply]
-    simp [J, G]
-  have hJ : J.PosSemidef := by
-    have hJ' : J = Matrix.vecMulVec (fun _ : A => (1 : ℝ)) (star (fun _ : A => (1 : ℝ))) := by
-      ext a a'
-      simp [J, Matrix.vecMulVec]
-    rw [hJ']
-    exact Matrix.posSemidef_vecMulVec_self_star (fun _ : A => (1 : ℝ))
-  have hG : G.PosSemidef := by
-    have hG' : G = S * Matrix.conjTranspose S := by
-      ext a a'
-      exact rfl
-    rw [hG']
-    exact Matrix.posSemidef_self_mul_conjTranspose S
-  rw [hS]
-  exact (Matrix.PosSemidef.smul hJ
-      (show 0 ≤ (p.biasVariance : ℝ) from (p.biasVariance : ℝ≥0).val_nonneg)).add
-    (Matrix.PosSemidef.smul hG
-      (show 0 ≤ (scaledWeightVariance p ι : ℝ) from (scaledWeightVariance p ι : ℝ≥0).val_nonneg))
-
-/-- The quadratic form of the layer covariance is a sum of squares. -/
-private lemma dotProduct_layerCovariance_mulVec [Fintype ι] [Fintype A] (p : InitHyperparams)
-    (s : A → ι → ℝ) (t : A → ℝ) :
-    t ⬝ᵥ (layerCovariance p s).mulVec t =
-      p.biasVariance * (∑ a, t a) ^ 2 +
-        scaledWeightVariance p ι * ∑ i, (∑ a, t a * s a i) ^ 2 := by
-  simp only [dotProduct, Matrix.mulVec, layerCovariance, sq, add_mul, mul_add,
-    Finset.sum_add_distrib, Finset.mul_sum, Finset.sum_mul]
-  congr 1
-  · exact Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => by ring
-  · rw [Finset.sum_comm' (t' := Finset.univ) (s' := fun _ => Finset.univ) (by simp)]
-    simp_rw [Finset.sum_comm (s := (Finset.univ : Finset ι))]
-    rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ =>
-      Finset.sum_congr rfl fun i _ => by ring
-
-/-- The characteristic function of the parameters `(w, b)` of one output neuron, with
-independent centred Gaussian weights and bias. -/
-private lemma integral_exp_row_params [Fintype ι] (v c : ℝ≥0) (u : ι → ℝ) (x : ℝ) :
-    ∫ q : (ι → ℝ) × ℝ, Complex.exp (((q.2 * x + ∑ i, q.1 i * u i : ℝ) : ℂ) * Complex.I)
-        ∂((Measure.pi fun _ : ι => gaussianReal 0 v).prod (gaussianReal 0 c)) =
-      Complex.exp (((-(c * x ^ 2 + v * ∑ i, u i ^ 2) / 2 : ℝ) : ℂ)) := by
-  have hchar (w : ℝ≥0) (y : ℝ) : ∫ x : ℝ, Complex.exp (((x * y : ℝ) : ℂ) * Complex.I)
-      ∂gaussianReal 0 w = Complex.exp ((-(w * y ^ 2) / 2 : ℝ) : ℂ) := by
-    have h := charFun_gaussianReal (μ := 0) (v := w) y
-    rw [charFun_apply_real] at h
-    push_cast
-    simpa [mul_comm, neg_div] using h
-  have hsplit (q : (ι → ℝ) × ℝ) :
-      Complex.exp (((q.2 * x + ∑ i, q.1 i * u i : ℝ) : ℂ) * Complex.I) =
-        (∏ i, Complex.exp (((q.1 i * u i : ℝ) : ℂ) * Complex.I)) *
-          Complex.exp (((q.2 * x : ℝ) : ℂ) * Complex.I) := by
-    rw [← Complex.exp_sum, ← Complex.exp_add, ← Finset.sum_mul]
-    push_cast
-    ring_nf
-  simp_rw [hsplit]
-  rw [integral_prod_mul (fun w : ι → ℝ => ∏ i, Complex.exp (((w i * u i : ℝ) : ℂ) * Complex.I))
-      (fun b : ℝ => Complex.exp (((b * x : ℝ) : ℂ) * Complex.I)),
-    integral_fintype_prod_eq_prod (fun i (y : ℝ) =>
-      Complex.exp (((y * u i : ℝ) : ℂ) * Complex.I))]
-  simp_rw [hchar]
-  rw [← Complex.exp_sum, ← Complex.exp_add]
-  congr 1
-  norm_cast
-  rw [Finset.mul_sum, ← Finset.sum_div, Finset.sum_neg_distrib]
-  ring
+    (p : InitHyperparams) (s : A → ι → ℝ) : (layerCovariance p s).PosSemidef :=
+  Matrix.posSemidef_of_const_add_const_mul_dotProduct s p.biasVariance.coe_nonneg
+    (scaledWeightVariance p ι).coe_nonneg
 
 /-- One initialized output neuron's batched preactivation has the multivariate Gaussian law with
-covariance `layerCovariance p s`: the two characteristic functions agree. -/
+covariance `layerCovariance p s`. -/
 private theorem map_row_preactivation [Fintype ι] [Fintype A] [DecidableEq A]
     (p : InitHyperparams) (s : A → ι → ℝ) :
     ((Measure.pi (fun _ : ι => gaussianReal 0 (scaledWeightVariance p ι))).prod
         (gaussianReal 0 p.biasVariance)).map
       (fun q : (ι → ℝ) × ℝ => WithLp.toLp 2 fun a => q.2 + ∑ i, q.1 i * s a i) =
       multivariateGaussian 0 (layerCovariance p s) := by
-  have hmeas : Measurable fun q : (ι → ℝ) × ℝ =>
-      WithLp.toLp 2 fun a => q.2 + ∑ i, q.1 i * s a i := by fun_prop
-  refine Measure.ext_of_charFun (funext fun t => ?_)
-  have hinner (q : (ι → ℝ) × ℝ) :
-      inner ℝ (WithLp.toLp 2 fun a => q.2 + ∑ i, q.1 i * s a i) t =
-        q.2 * ∑ a, t a + ∑ i, q.1 i * ∑ a, t a * s a i := by
-    simp only [PiLp.inner_apply, RCLike.inner_apply,
-      conj_trivial, mul_add, Finset.sum_add_distrib, Finset.mul_sum]
-    rw [Finset.sum_comm (s := (Finset.univ : Finset ι))]
-    congr 1
-    · exact Finset.sum_congr rfl fun a _ => mul_comm _ _
-    · exact Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun i _ => by ring
-  rw [charFun_apply, integral_map hmeas.aemeasurable (by fun_prop),
-    charFun_multivariateGaussian (layerCovariance_posSemidef p s)]
-  simp_rw [hinner]
-  rw [integral_exp_row_params, dotProduct_layerCovariance_mulVec, inner_zero_right]
-  congr 1
-  push_cast
-  ring
+  convert map_toLp_dotProduct_add_mul_prod_gaussianReal (fun _ : ι => scaledWeightVariance p ι)
+    p.biasVariance s (fun _ => 1) using 2
+  · funext q
+    simp only [dotProduct, one_mul, mul_comm (s _ _), add_comm q.2]
+  · ext a b
+    simp only [layerCovariance, Matrix.of_apply, mul_one, Finset.mul_sum]
 
 /-- Exact joint law of all batched preactivations in one initialized layer.
 

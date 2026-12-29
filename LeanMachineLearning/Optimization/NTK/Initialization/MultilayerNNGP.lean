@@ -9,7 +9,7 @@ import LeanMachineLearning.Optimization.NTK.Initialization.NNGPLimit
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.ProductMeasure
-import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiFinConsSnoc
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.CharFunMapProd
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 import LeanMachineLearning.ForMathlib.Probability.StrongLawMixture
@@ -72,28 +72,12 @@ section MultilayerSequentialNNGP
 
 /-! ### Multivariate sequential preactivation convergence -/
 
-/-- The empirical layer covariance is the Gram matrix of the coefficients of the weights and of the
-bias in the preactivations. -/
-private lemma empirical_layer_covariance_eq (σw σb : ℝ) (n m : ℕ) (H : Fin n → Fin m → ℝ) :
-    (Matrix.of fun α β : Fin m => σb ^ 2 + (σw ^ 2 * (n : ℝ)⁻¹) * ∑ j : Fin n, H j α * H j β) =
-      Matrix.of fun α β : Fin m =>
-        (Fin.snoc (fun j => σw * (n : ℝ)⁻¹.sqrt * H j α) σb : Fin (n + 1) → ℝ) ⬝ᵥ
-          Fin.snoc (fun j => σw * (n : ℝ)⁻¹.sqrt * H j β) σb := by
-  ext α β
-  have hroot : σw ^ 2 * (n : ℝ)⁻¹ = (σw * (n : ℝ)⁻¹.sqrt) ^ 2 := by
-    rw [mul_pow, Real.sq_sqrt (by positivity)]
-  simp only [of_apply, dotProduct, Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last]
-  rw [hroot, Finset.mul_sum, add_comm, sq σb]
-  exact congrArg (· + σb * σb) (Finset.sum_congr rfl fun j _ => by ring)
-
 /-- The empirical layer covariance `σb² + σw² n⁻¹ ∑ⱼ Hⱼα Hⱼβ` is positive semidefinite. -/
 lemma empirical_layer_covariance_posSemidef_multivariate (σw σb : ℝ) (n m : ℕ)
     (H : Fin n → Fin m → ℝ) :
     (show Matrix (Fin m) (Fin m) ℝ from fun α β => σb ^ 2 + (σw ^ 2 * (n : ℝ)⁻¹) *
-      ∑ j : Fin n, H j α * H j β).PosSemidef := by
-  have h := posSemidef_self_mul_conjTranspose (Matrix.of fun α : Fin m =>
-    (Fin.snoc (fun j => σw * (n : ℝ)⁻¹.sqrt * H j α) σb : Fin (n + 1) → ℝ))
-  exact (congrArg PosSemidef (empirical_layer_covariance_eq σw σb n m H)).mpr h
+      ∑ j : Fin n, H j α * H j β).PosSemidef :=
+  posSemidef_of_const_add_const_mul_dotProduct (fun α j => H j α) (sq_nonneg σb) (by positivity)
 
 /-- The quadratic form of the empirical layer covariance is nonnegative. -/
 lemma empirical_layer_covariance_nonneg_multivariate (σw σb : ℝ) (n m : ℕ)
@@ -150,19 +134,17 @@ lemma exact_conditional_normality_general_multivariate (σw σb : ℝ) (n m : �
       multivariateGaussian (0 : EuclideanSpace ℝ (Fin m))
         (fun α β : Fin m => σb ^ 2 + (σw ^ 2 * (n : ℝ)⁻¹) *
           ∑ j : Fin n, H j α * H j β) := by
-  have h := map_toLp_dotProduct_pi_gaussianReal fun α : Fin m =>
-    (Fin.snoc (fun j => σw * (n : ℝ)⁻¹.sqrt * H j α) σb : Fin (n + 1) → ℝ)
-  have hsnoc : MeasurePreserving (fun p : (Fin n → ℝ) × ℝ => (Fin.snoc p.1 p.2 : Fin (n + 1) → ℝ))
-      ((Measure.pi fun _ : Fin n => gaussianReal 0 1).prod (gaussianReal 0 1))
-      (Measure.pi fun _ : Fin (n + 1) => gaussianReal 0 1) :=
-    measurePreserving_finSnoc fun _ => gaussianReal 0 1
-  rw [← empirical_layer_covariance_eq, ← hsnoc.map_eq,
-    Measure.map_map (by fun_prop) hsnoc.measurable] at h
-  refine Eq.trans (congrArg (Measure.map · _) (funext fun p => ?_)) h
-  refine congrArg (WithLp.toLp 2) (funext fun α => ?_)
-  simp only [dotProduct, Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last]
-  rw [Finset.mul_sum, add_comm]
-  exact congrArg (· + σb * p.2) (Finset.sum_congr rfl fun j _ => by ring)
+  have hroot : (σw * (n : ℝ)⁻¹.sqrt) * (σw * (n : ℝ)⁻¹.sqrt) = σw ^ 2 * (n : ℝ)⁻¹ := by
+    rw [mul_mul_mul_comm, Real.mul_self_sqrt (by positivity), sq]
+  convert map_toLp_dotProduct_add_mul_prod_gaussianReal (fun _ : Fin n => 1) 1
+    (fun (α : Fin m) j => σw * (n : ℝ)⁻¹.sqrt * H j α) (fun _ => σb) using 2
+  · funext p
+    refine congrArg (WithLp.toLp 2) (funext fun α => ?_)
+    rw [dotProduct, add_comm, Finset.mul_sum]
+    exact congrArg (· + σb * p.2) (Finset.sum_congr rfl fun j _ => by ring)
+  · refine congrArg (multivariateGaussian 0) (Matrix.ext fun α β => ?_)
+    simp only [of_apply, NNReal.coe_one, one_mul, mul_mul_mul_comm _ (H _ _), hroot, sq σb,
+      Finset.mul_sum]
 
 /-- Characteristic function of the conditional preactivation: integrating out the readout weights
 and bias gives `exp (-(t ⬝ᵥ Σ⁽ⁿ⁾ *ᵥ t) / 2)`. -/
