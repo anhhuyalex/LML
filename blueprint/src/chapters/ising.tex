@@ -2876,6 +2876,24 @@ $w(A) = \prod_{i \in A} p_i \prod_{i \notin A} (1 - p_i) \, Q^{k(A)}$ (Fortuin a
   all derivatives of $F$.
 \end{proof}
 
+\begin{theorem}[Branching recursion for a gas]
+  \label{thm:gas_branching}
+  \lean{GasRecursion.sum_powerset_biUnion, GasRecursion.sum_powerset_biUnion_root}
+  \leanok
+  Give a finite set of points $S$ the weight $\prod (1 + f(e))$ over the pairs of distinct points
+  of $S$. Suppose the points split into disjoint branches $A_i$ that do not interact with each
+  other. Then the partition polynomial $\sum_{S} z^{|S|} w(S)$ of the union is the product of those
+  of the branches. If a further point $r$ interacts in each branch only with a point $c_i$, with
+  weight $q = 1 + f(r, c_i)$, then the sum over the sets containing $r$ is $z$ times the product of
+  the partition polynomials of the branches, in which the sets containing $c_i$ carry an extra
+  factor $q$. (The recursion on the Bethe lattice; R. J. Baxter, \emph{Exactly Solved Models in
+  Statistical Mechanics}, 1982, Chapter 4.)
+\end{theorem}
+\begin{proof}\leanok
+  The weight of a union of two sets that do not interact is the product of their weights, and the
+  weight of $S \cup \{r\}$ is $w(S) \prod_{u \in S} (1 + f(r, u))$.
+\end{proof}
+
 \begin{theorem}[Algebraic series and differential transcendence]
   \label{thm:inversion_algebraic}
   \lean{PowerSeries.isAlgebraic_derivative_of_eq_X_mul_exp,
