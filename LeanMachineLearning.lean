@@ -249,6 +249,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Normed.LocallyLipschitzAlg
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Module.DistortionLowerBound
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Module.NormSMulAdd
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Module.UniformSMul
+public import LeanMachineLearning.ForMathlib.Analysis.Normed.Operator.DenseSpan
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.PiLpLipschitz
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.ReciprocalIteration
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Ring.ShiftedResolvent
@@ -1558,6 +1559,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedUniformPi
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TreeCavity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TruncatedLogPartitionConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TwoReplicaCovariance
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.WeakIndependentEnergy
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.WeakRandomField
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.WeightedIsingSpin
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ZeroTemperatureFreeEnergy
 public import LeanMachineLearning.ForMathlib.Probability.GlivenkoCantelli
@@ -1856,6 +1859,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Squ
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Variance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubgaussianVectorWidth
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SumMeanAbsoluteDeviation
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SuperChaining
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SymmetricMultiplierRate
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SymmetricSublinear
@@ -2648,8 +2652,10 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.Variation
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakActivation
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternConcentration
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternCriterion
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternGhirlandaGuerra
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternLimit
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternOverlap
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternOverlapArray
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternOverlapLaw
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternRecursion
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternValue

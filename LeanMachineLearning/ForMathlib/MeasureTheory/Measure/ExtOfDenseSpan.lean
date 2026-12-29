@@ -9,8 +9,8 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
-import Mathlib.Topology.MetricSpace.UniformConvergence
-import TauCeti.MeasureTheory.Integral.ContinuousMap
+public import Mathlib.Analysis.Normed.Operator.Basic
+import LeanMachineLearning.ForMathlib.Analysis.Normed.Operator.DenseSpan
 
 /-!
 # Measures on a compact space and functions with a dense span
@@ -36,35 +36,40 @@ namespace MeasureTheory
 variable {K : Type*} [TopologicalSpace K] [CompactSpace K] [MeasurableSpace K]
 
 /-- The integral of `w · ψ(Y)`, for an integrable weight `w` and a random point `Y` of a compact
-space, is a continuous linear function of the continuous function `ψ`. -/
+space, is a continuous linear function of the continuous function `ψ`. Its norm is at most the
+integral of `|w|`. -/
 theorem exists_continuousLinearMap_eq_integral_mul_comp [OpensMeasurableSpace K] {Ω : Type*}
     [MeasurableSpace Ω] {μ : Measure Ω} {w : Ω → ℝ} (hw : Integrable w μ) {Y : Ω → K}
-    (hY : Measurable Y) : ∃ L : C(K, ℝ) →L[ℝ] ℝ, ∀ ψ, L ψ = ∫ ω, w ω * ψ (Y ω) ∂μ := by
+    (hY : Measurable Y) :
+    ∃ L : C(K, ℝ) →L[ℝ] ℝ, (∀ ψ, L ψ = ∫ ω, w ω * ψ (Y ω) ∂μ) ∧ ‖L‖ ≤ ∫ ω, |w ω| ∂μ := by
   have hi : ∀ ψ : C(K, ℝ), Integrable (fun ω => w ω * ψ (Y ω)) μ := fun ψ =>
     hw.mul_bdd (c := ‖ψ‖) (ψ.continuous.measurable.comp hY).aestronglyMeasurable
       (ae_of_all _ fun ω => ψ.norm_coe_le_norm _)
-  refine ⟨LinearMap.mkContinuous
+  let L : C(K, ℝ) →ₗ[ℝ] ℝ :=
     { toFun := fun ψ => ∫ ω, w ω * ψ (Y ω) ∂μ
       map_add' := fun ψ ψ' => by
         simp only [add_apply, mul_add]
         exact integral_add (hi ψ) (hi ψ')
       map_smul' := fun c ψ => by
         simp only [smul_apply, smul_eq_mul, mul_left_comm (w _), integral_const_mul,
-          RingHom.id_apply] } (∫ ω, |w ω| ∂μ) fun ψ => ?_, fun ψ => rfl⟩
-  refine (norm_integral_le_integral_norm _).trans ?_
-  rw [← integral_mul_const]
-  refine integral_mono (hi ψ).norm (hw.abs.mul_const _) fun ω => ?_
-  simp only [norm_mul, Real.norm_eq_abs]
-  exact mul_le_mul_of_nonneg_left (ψ.norm_coe_le_norm _) (abs_nonneg _)
+          RingHom.id_apply] }
+  have hL (ψ : C(K, ℝ)) : ‖L ψ‖ ≤ (∫ ω, |w ω| ∂μ) * ‖ψ‖ := by
+    refine (norm_integral_le_integral_norm _).trans ?_
+    rw [← integral_mul_const]
+    refine integral_mono (hi ψ).norm (hw.abs.mul_const _) fun ω => ?_
+    simp only [norm_mul, Real.norm_eq_abs]
+    exact mul_le_mul_of_nonneg_left (ψ.norm_coe_le_norm _) (abs_nonneg _)
+  exact ⟨L.mkContinuous _ hL, fun ψ => rfl,
+    L.mkContinuous_norm_le (integral_nonneg fun _ => abs_nonneg _) hL⟩
 
 /-- **Finite measures on a compact space are determined by the integrals of functions with a dense
 span.** -/
 theorem Measure.ext_of_integral_eq_of_dense_span [HasOuterApproxClosed K] [BorelSpace K]
     {s : Set C(K, ℝ)} (hs : Dense (Submodule.span ℝ s : Set C(K, ℝ))) {μ ν : Measure K}
     [IsFiniteMeasure μ] [IsFiniteMeasure ν] (h : ∀ ψ ∈ s, ∫ x, ψ x ∂μ = ∫ x, ψ x ∂ν) : μ = ν := by
-  obtain ⟨L, hL⟩ := exists_continuousLinearMap_eq_integral_mul_comp (integrable_const (μ := μ) 1)
+  obtain ⟨L, hL, -⟩ := exists_continuousLinearMap_eq_integral_mul_comp (integrable_const (μ := μ) 1)
     (measurable_id (α := K))
-  obtain ⟨L', hL'⟩ := exists_continuousLinearMap_eq_integral_mul_comp
+  obtain ⟨L', hL', -⟩ := exists_continuousLinearMap_eq_integral_mul_comp
     (integrable_const (μ := ν) 1) (measurable_id (α := K))
   simp only [one_mul, id] at hL hL'
   have key : L = L' := ContinuousLinearMap.ext_on hs fun ψ hψ => by rw [hL, hL', h ψ hψ]
@@ -79,24 +84,13 @@ theorem ProbabilityMeasure.tendsto_of_dense_span [OpensMeasurableSpace K] {ι : 
     (hs : Dense (Submodule.span ℝ s : Set C(K, ℝ)))
     (h : ∀ ψ ∈ s, Tendsto (fun i => ∫ x, ψ x ∂(P i).toMeasure) l (𝓝 (∫ x, ψ x ∂Q.toMeasure))) :
     Tendsto P l (𝓝 Q) := by
-  -- the integrals are Lipschitz functions of `ψ` with the constant `1`, so they are equicontinuous
-  have hL (P : ProbabilityMeasure K) :
-      LipschitzWith 1 fun ψ : C(K, ℝ) => ∫ x, ψ x ∂P.toMeasure := .of_dist_le_mul fun ψ ψ' => by
-    simp only [NNReal.coe_one, one_mul, dist_eq_norm]
-    rw [← integral_sub (ψ.integrable _) (ψ'.integrable _)]
-    simpa using norm_integral_le_of_norm_le_const (μ := P.toMeasure)
-      (ae_of_all _ (ψ - ψ').norm_coe_le_norm)
-  have hc := (LipschitzWith.uniformEquicontinuous _ 1 fun i =>
-    hL (P i)).equicontinuous.isClosed_setOfPred_tendsto (l := l) (hL Q).continuous
-  refine tendsto_iff_forall_integral_tendsto.2 fun f =>
-    hc.closure_subset_iff.2 (fun φ hφ => ?_) (hs f.toContinuousMap)
-  rw [mem_ofPred_eq]
-  induction hφ using Submodule.span_induction with
-  | mem φ hφ => exact h φ hφ
-  | zero => simp [tendsto_const_nhds]
-  | add φ φ' _ _ h1 h2 =>
-    simpa only [add_apply, integral_add (φ.integrable _) (φ'.integrable _)] using h1.add h2
-  | smul c φ _ h1 =>
-    simpa only [smul_apply, smul_eq_mul, integral_const_mul] using h1.const_mul c
+  choose L hL hLn using fun P : ProbabilityMeasure K =>
+    exists_continuousLinearMap_eq_integral_mul_comp (integrable_const (μ := P.toMeasure) 1)
+      (measurable_id (α := K))
+  simp only [one_mul, id, abs_one, integral_const, probReal_univ, one_smul] at hL hLn
+  refine tendsto_iff_forall_integral_tendsto.2 fun f => ?_
+  exact (ContinuousLinearMap.tendsto_apply_of_dense_span hs (f := fun i => L (P i)) (g := L Q)
+    (.of_forall fun i => hLn _) (by simpa only [hL] using h) f.toContinuousMap).congr'
+      (.of_forall fun i => hL _ _) |>.trans_eq (congrArg 𝓝 (hL _ _))
 
 end MeasureTheory
