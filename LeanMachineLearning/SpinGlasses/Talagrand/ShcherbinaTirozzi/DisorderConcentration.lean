@@ -25,6 +25,7 @@ import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Moments
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapConcentration
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 import TauCeti.MeasureTheory.Measure.Tilted
+import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # The Shcherbina--Tirozzi model: the overlaps are nearly constant
@@ -69,7 +70,7 @@ theorem measurePreserving_stdGaussian_shcherbinaTirozziDisorder (N M : ℕ) :
       (fun ω : EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N) => ω.ofLp)
       (stdGaussian (EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N)))
       (Measure.pi fun _ : (Fin M × Fin N) ⊕ Fin N => gaussianReal 0 1) :=
-    ⟨WithLp.measurable_ofLp 2 _, pi_gaussianReal_eq_map_stdGaussian.symm⟩
+    TauCeti.Probability.measurePreserving_ofLp_stdGaussian
   have h2 := measurePreserving_sumPiEquivProdPi (X := fun _ : (Fin M × Fin N) ⊕ Fin N => ℝ)
     fun _ => gaussianReal 0 1
   have h3 := (measurePreserving_curry_symm (X := ℝ)

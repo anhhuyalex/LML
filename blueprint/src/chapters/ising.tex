@@ -142,7 +142,7 @@ Atlas states the partition function, the free energy and its analyticity as
   \leanok
   For all real $K, H$ one has $|\lambda_-| < \lambda_+$ and, for $N \ge 1$,
   $Z_N = \lambda_+^N + \lambda_-^N$. Hence $N^{-1} \log Z_N \to \log \lambda_+$. The limit is
-  real-analytic in $(K, H)$ on all of $\bbR^2$, and
+  real-analytic in $(K, H)$ on all of $\mathbb{R}^2$, and
   $\partial_H \log \lambda_+ = \sinh H / \sqrt{\sinh^2 H + e^{-4K}}$, which vanishes at $H = 0$.
 \end{theorem}
 \begin{proof}
@@ -3611,7 +3611,7 @@ $w(A) = \prod_{i \in A} p_i \prod_{i \notin A} (1 - p_i) \, Q^{k(A)}$ (Fortuin a
   \lean{RandomCluster.sum_mul_prod_bond, RandomCluster.sum_prod_bond,
     RandomCluster.sum_two_point_mul_prod_bond}
   \leanok
-  Let $Q = q \in \bbN$, and for a colouring $\sigma : V \to \{1, \dots, q\}$ let
+  Let $Q = q \in \mathbb{N}$, and for a colouring $\sigma : V \to \{1, \dots, q\}$ let
   $b(\sigma) = \prod_i \big( 1 - p_i + p_i \mathbf 1[\sigma \text{ constant on bond } i] \big)$.
   Then $\sum_\sigma b(\sigma) = \sum_A w(A)$, and
   \[
@@ -3667,7 +3667,7 @@ $w(A) = \prod_{i \in A} p_i \prod_{i \notin A} (1 - p_i) \, Q^{k(A)}$ (Fortuin a
     TauCeti.isingCriticalBeta_eq_neg_log_one_sub_randomClusterCriticalPoint}
   \leanok
   \uses{thm:ising_ghost}
-  For a finite $\Delta \subseteq \bbZ^d$ take the bonds of $\bbZ^d$ with an end in $\Delta$, open
+  For a finite $\Delta \subseteq \mathbb{Z}^d$ take the bonds of $\mathbb{Z}^d$ with an end in $\Delta$, open
   with weight $p$, and identify the ends outside $\Delta$ to one vertex (wired boundary). Let
   $\theta(p)$ be the limit over $\Delta$ of
   $\phi_\Delta (0 \leftrightarrow \Delta^c)$, with $Q = 2$, and
@@ -3718,7 +3718,7 @@ $w(A) = \prod_{i \in A} p_i \prod_{i \notin A} (1 - p_i) \, Q^{k(A)}$ (Fortuin a
   \leanok
   \uses{thm:random_cluster_fkg, thm:ising_fk_critical_point}
   Let $\beta \ge 0$, $p = 1 - e^{-2 \beta}$ and $Q = 2$. Draw the spins from the plus state and then
-  open each bond of $\bbZ^d$ with equal spins independently with probability $p$; call this law
+  open each bond of $\mathbb{Z}^d$ with equal spins independently with probability $p$; call this law
   $\nu$. On every event that depends on finitely many bonds, the wired measures of the finite
   volumes converge to $\nu$, and
   \[

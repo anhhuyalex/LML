@@ -16,6 +16,7 @@ public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.ProductMeasure
 import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # Gaussian sequences with a prescribed (infinite) covariance
@@ -41,6 +42,7 @@ is measurable in `A` (`Matrix.measurable_cholInf`).
 @[expose] public section
 
 open MeasureTheory Matrix Finset
+open TauCeti.Probability (measurePreserving_ofLp_stdGaussian)
 open scoped Matrix
 
 namespace ProbabilityTheory
@@ -78,7 +80,7 @@ private lemma map_dotProduct_eq_map_inner_stdGaussian {L : Type*} [Fintype L] (c
       (stdGaussian (EuclideanSpace ℝ L)).map fun x p => inner ℝ (WithLp.toLp 2 (c p)) x := by
   have hm : Measurable fun (ζ : L → ℝ) (p : I) => c p ⬝ᵥ ζ :=
     measurable_pi_iff.2 fun p => by simp only [dotProduct]; fun_prop
-  rw [pi_gaussianReal_eq_map_stdGaussian, Measure.map_map hm (by fun_prop)]
+  rw [← measurePreserving_ofLp_stdGaussian.map_eq, Measure.map_map hm (by fun_prop)]
   congr 1
   funext x p
   simp [dotProduct, PiLp.inner_apply, mul_comm]

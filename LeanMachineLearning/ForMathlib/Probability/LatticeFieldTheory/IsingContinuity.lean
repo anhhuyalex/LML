@@ -14,6 +14,7 @@ import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingYang
 public import LeanMachineLearning.ForMathlib.Probability.Percolation.NoPercolation
 import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.BoxContours
 import Mathlib.Algebra.Order.Chebyshev
+import TauCeti.Probability.Gibbs.Ising.Magnetization
 
 /-!
 # Continuity of the spontaneous magnetization of the Ising model

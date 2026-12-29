@@ -116,28 +116,29 @@ theorem IsPlusState.tendsto_integral_spin {μ : Measure (IsingConfig d)}
   rw [plusConfig_val, Measure.integral_spin_eq_two_mul_measureReal_plusOn_sub_one] at h1
   exact h1
 
+/-- If a translation preserves a measure on the configurations, then the magnetization at the image
+of the origin is the magnetization at the origin. -/
+theorem integral_spin_eq_integral_spin_zero {μ : Measure (IsingConfig d)} {x : Site d}
+    (hμ : μ.map (translate x) = μ) : ∫ ω, spin ω.val x ∂μ = ∫ ω, spin ω.val 0 ∂μ := by
+  conv_rhs => rw [← hμ]
+  rw [integral_map (measurable_translate x).aemeasurable
+    (by simp only [spin_eq_indicator_plusOn]; fun_prop (disch := exact measurableSet_plusOn _))]
+  simp [spin_def, translate_apply]
+
 /-- **The magnetization of the plus state is the least one**: it is at most the magnetization at
 any site of any volume with plus boundary condition. -/
 theorem IsPlusState.integral_spin_le_integral_gibbsDistribution (hβ : 0 ≤ β)
     {μ : Measure (IsingConfig d)} (hμ : IsPlusState d β h μ) (Δ : Finset (Site d)) (x : Site d) :
     ∫ ω, spin ω.val 0 ∂μ ≤ ∫ ω, spin ω x ∂(isingPotential d β h).gibbsDistribution Δ ⊥ := by
   have := hμ.isProbabilityMeasure
-  have hsite : ∫ ω, spin ω.val 0 ∂μ = ∫ ω, spin ω.val x ∂μ := by
-    have hx : μ.real (plusOn {x}) = μ.real (plusOn {0}) := by
-      conv_rhs => rw [← hμ.map_translate x]
-      rw [map_measureReal_apply (measurable_translate x) (measurableSet_plusOn _)]
-      congr 1
-      ext ω
-      simp [mem_plusOn]
-    rw [integral_spin_eq_two_mul_sub_one, integral_spin_eq_two_mul_sub_one, hx]
   have hvol (Δ' : Finset (Site d)) : ∫ ω, spin ω x ∂(isingPotential d β h).gibbsDistribution Δ' ⊥ =
       2 * ∫ ω, (plusOn {x}).indicator 1 ω ∂isingKernel d β h Δ' (plusConfig d) - 1 := by
     have h1 := integral_isingKernel (β := β) (h := h) Δ' (plusConfig d) fun ω ↦ spin ω.val x
-    rw [plusConfig_val, integral_spin_eq_two_mul_sub_one] at h1
+    rw [plusConfig_val, Measure.integral_spin_eq_two_mul_measureReal_plusOn_sub_one] at h1
     rw [integral_indicator_one (measurableSet_plusOn _)]
     exact h1.symm
   obtain ⟨V, hV⟩ := exists_seq_tendsto (atTop : Filter (Finset (Site d)))
-  rw [hsite]
+  rw [← integral_spin_eq_integral_spin_zero (hμ.map_translate x)]
   refine le_of_tendsto (hμ.tendsto_integral_spin hV x) ?_
   filter_upwards [hV.eventually_ge_atTop Δ] with n hn
   rw [hvol, hvol]
