@@ -26,6 +26,8 @@ Hamiltonian acts one pair at a time.
 * `Matrix.fermionPairState_apply_empty`: the vacuum component is `∏ p, c p 0`.
 * `Matrix.mulVec_fermionPairState_of_commute`: an operator that commutes with all factors but one
   acts on that factor alone.
+* `Matrix.fermionPairState_annihilator`: the Bogoliubov operators `c p 0 · a(w) - c p 1 · c†(v p)`,
+  with `w` dual to `u p`, kill the pair state.
 
 ## References
 
@@ -168,5 +170,67 @@ theorem mulVec_fermionPairState_of_commute (s : Finset κ) (c : κ → Fin 2 →
   refine Eq.trans ?_ (congrArg (fun M ↦ (M * _) *ᵥ _) h3).symm
   rw [Function.update_self, ← mulVec_mulVec, mulVec_mulVec _ H, hH', ← mulVec_mulVec, hd,
     mulVec_mulVec]
+
+omit [DecidableEq κ] in
+/-- An annihilator of modes orthogonal to both modes of a pair commutes with its factor. -/
+private lemma commute_transpose_fermionPairFactor (w : ι → R) (c : κ → Fin 2 → R) (p : κ)
+    (hu : w ⬝ᵥ u p = 0) (hv : w ⬝ᵥ v p = 0) :
+    Commute (C† w)ᵀ (c p 0 • 1 + c p 1 • (C† (u p) * C† (v p))) := by
+  have h (x : ι → R) (hx : w ⬝ᵥ x = 0) : (C† w)ᵀ * C† x = -(C† x * (C† w)ᵀ) :=
+    eq_neg_of_add_eq_zero_left <| by
+      rw [linearCombination_fermionCreation_transpose_mul_add_mul_swap, hx, zero_smul]
+  have h2 : Commute (C† w)ᵀ (C† (u p) * C† (v p)) := by
+    change (C† w)ᵀ * (C† (u p) * C† (v p)) = C† (u p) * C† (v p) * (C† w)ᵀ
+    rw [← mul_assoc, h _ hu, neg_mul, mul_assoc, h _ hv, mul_neg, neg_neg, ← mul_assoc]
+  exact ((Commute.one_right _).smul_right _).add_right (h2.smul_right _)
+
+/-- **The annihilators of a pair state** (the Bogoliubov operators). If the mode `w` is dual to
+`u q` and orthogonal to all other modes of the pairs, then `c q 0 · a(w) - c q 1 · c†(v q)` kills
+the pair state. Exchanging `u` with `v` and changing the sign of `c q 1` gives the other family. -/
+theorem fermionPairState_annihilator (s : Finset κ) (c : κ → Fin 2 → R) {q : κ} (hq : q ∈ s)
+    (w : ι → R) (hu : ∀ p ∈ s, w ⬝ᵥ u p = if p = q then 1 else 0) (hv : ∀ p ∈ s, w ⬝ᵥ v p = 0) :
+    (c q 0 • (C† w)ᵀ - c q 1 • C† (v q)) *ᵥ
+      (s.noncommProd (fun p ↦ c p 0 • 1 + c p 1 • (C† (u p) * C† (v p)))
+        (pairwise_commute_fermionPairFactor u v c _) *ᵥ Pi.single ∅ 1) = 0 := by
+  set F : κ → Matrix (Finset ι) (Finset ι) R :=
+    fun p ↦ c p 0 • 1 + c p 1 • (C† (u p) * C† (v p)) with hF
+  have hcomm : (s : Set κ).Pairwise (Function.onFun Commute F) :=
+    pairwise_commute_fermionPairFactor u v c s
+  set G := (s.erase q).noncommProd F (hcomm.mono (erase_subset q s))
+  set X := G *ᵥ (Pi.single ∅ 1 : Finset ι → R) with hX
+  have hΨ : s.noncommProd F hcomm *ᵥ Pi.single ∅ 1 = F q *ᵥ X := by
+    rw [hX, mulVec_mulVec]
+    exact congrArg (· *ᵥ _) (Finset.mul_noncommProd_erase s hq F hcomm).symm
+  have hvac : (C† w)ᵀ *ᵥ (Pi.single ∅ 1 : Finset ι → R) = 0 := by
+    simp [Fintype.linearCombination_apply, transpose_sum, sum_mulVec, smul_mulVec,
+      -mulVec_single, fermionCreation_transpose_mulVec_single]
+  have haX : (C† w)ᵀ *ᵥ X = 0 := by
+    have h : Commute (C† w)ᵀ G := Finset.noncommProd_commute _ _ _ _ fun p hp ↦ by
+      refine commute_transpose_fermionPairFactor u v w c p ?_ (hv p (mem_of_mem_erase hp))
+      rw [hu p (mem_of_mem_erase hp), ite_eq_right (ne_of_mem_erase hp)]
+    rw [hX, mulVec_mulVec, h.eq, ← mulVec_mulVec, hvac, mulVec_zero]
+  have haF : (C† w)ᵀ * F q = F q * (C† w)ᵀ + c q 1 • C† (v q) := by
+    have h1 := linearCombination_fermionCreation_transpose_mul_add_mul_swap w (u q)
+    have h2 := linearCombination_fermionCreation_transpose_mul_add_mul_swap w (v q)
+    rw [hu q hq, ite_eq_left rfl, one_smul, ← eq_sub_iff_add_eq] at h1
+    rw [hv q hq, zero_smul] at h2
+    have h3 : (C† w)ᵀ * (C† (u q) * C† (v q)) =
+        C† (u q) * C† (v q) * (C† w)ᵀ + C† (v q) := by
+      rw [← mul_assoc, h1, sub_mul, one_mul, mul_assoc, eq_neg_of_add_eq_zero_left h2, mul_neg,
+        sub_neg_eq_add, add_comm, ← mul_assoc]
+    simp only [hF, mul_add, add_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one,
+      Matrix.one_mul, h3, smul_add, add_assoc]
+  have hvF : C† (v q) * F q = c q 0 • C† (v q) := by
+    have h : C† (v q) * (C† (u q) * C† (v q)) = 0 := by
+      rw [← mul_assoc, eq_neg_of_add_eq_zero_left
+        (linearCombination_fermionCreation_mul_add_mul_swap (v q) (u q)), neg_mul, mul_assoc,
+        linearCombination_fermionCreation_mul_self, mul_zero, neg_zero]
+    rw [hF, mul_add, Matrix.mul_smul, Matrix.mul_smul, h, smul_zero, add_zero, Matrix.mul_one]
+  have h1 : (C† w)ᵀ *ᵥ (F q *ᵥ X) = c q 1 • (C† (v q) *ᵥ X) := by
+    rw [mulVec_mulVec, haF, add_mulVec, ← mulVec_mulVec, haX, mulVec_zero, zero_add, smul_mulVec]
+  have h2 : C† (v q) *ᵥ (F q *ᵥ X) = c q 0 • (C† (v q) *ᵥ X) := by
+    rw [mulVec_mulVec, hvF, smul_mulVec]
+  change _ *ᵥ (s.noncommProd F hcomm *ᵥ _) = 0
+  rw [hΨ, sub_mulVec, smul_mulVec, smul_mulVec, h1, h2, smul_comm, sub_self]
 
 end Matrix

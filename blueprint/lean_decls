@@ -16325,3 +16325,4 @@ ProbabilityTheory.walshMatrix_mulVec_injective
 Ising.rowWeight_mul_walshMatrix
 Matrix.prod_fermionBond_mulVec_single
 Matrix.dotProduct_prod_fermionBond_mulVec
+Matrix.fermionPairState_annihilator

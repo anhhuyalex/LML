@@ -596,6 +596,21 @@ $\sigma \in \{-1, 1\}^\iota$.
   $i$ and $j$, so along the chain only the two ends are flipped, and the weights telescope.
 \end{proof}
 
+\begin{theorem}[The annihilators of a state of fermion pairs]
+  \label{thm:fermion_annihilator}
+  \lean{Matrix.fermionPairState_annihilator}
+  \leanok
+  Let $\Psi = \prod_p \big(c_{p0} + c_{p1}\, c^\dagger(u_p) c^\dagger(v_p)\big) \Omega$, over any
+  commutative ring, and let the mode $w$ satisfy $w \cdot u_p = \delta_{pq}$ and $w \cdot v_p = 0$.
+  Then $\big(c_{q0}\, c(w) - c_{q1}\, c^\dagger(v_q)\big) \Psi = 0$.
+  (N. N. Bogoliubov 1958; J. G. Valatin 1958.)
+\end{theorem}
+\begin{proof}\leanok
+  $c(w)$ and $c^\dagger(v_q)$ commute with the factors $p \neq q$. On the factor $F_q$,
+  $c(w) F_q = F_q c(w) + c_{q1} c^\dagger(v_q)$ and $c^\dagger(v_q) F_q = c_{q0} c^\dagger(v_q)$, and
+  $c(w)$ kills the vacuum.
+\end{proof}
+
 \begin{lemma}[The angular integral]
   \label{lem:ising_integral_log_sub_cos}
   \lean{Real.ae_sub_mul_cos_ne_zero, Real.integral_log_sub_mul_cos}
