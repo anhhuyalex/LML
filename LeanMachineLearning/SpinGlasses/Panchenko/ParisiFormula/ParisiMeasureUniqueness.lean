@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Measure.DiracProba
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctionalOfLaw
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.WeightedSetInterpolation
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import Mathlib.MeasureTheory.Measure.Prokhorov
 
 /-!
@@ -57,12 +58,12 @@ variable {f Cz Cy : ℝ → ℝ}
 
 /-- **The minimizer of the Parisi functional is unique.** Let `Cz` be continuous and strictly
 increasing on `[0, 1]`, and let the terminal function `f` have bounded first and second derivatives
-with `f''(x) ≥ κ / cosh (k x)` and `κ > 0`. Then exactly one law on `[0, 1]` minimizes the
-functional. -/
-theorem existsUnique_forall_parisiFunctionalOfLaw_le {D D₂ κ k : ℝ} (hf : Differentiable ℝ f)
+such that `f''` is bounded below by a positive number on every bounded interval. Then exactly one
+law on `[0, 1]` minimizes the functional. -/
+theorem existsUnique_forall_parisiFunctionalOfLaw_le {D D₂ : ℝ} (hf : Differentiable ℝ f)
     (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
-    (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂) (hκ : 0 < κ)
-    (h : ∀ x, κ * (Real.cosh (k * x))⁻¹ ≤ deriv (deriv f) x) (hCz : ContinuousOn Cz (Icc 0 1))
+    (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂)
+    (h : ∀ R, ∃ κ > 0, ∀ x, |x| ≤ R → κ ≤ deriv (deriv f) x) (hCz : ContinuousOn Cz (Icc 0 1))
     (hzm : StrictMonoOn Cz (Icc 0 1)) (hz0 : 0 ≤ Cz 0) (hCy : ContinuousOn Cy (Icc 0 1)) :
     ∃! μ : ProbabilityMeasure (Icc (0 : ℝ) 1), ∀ ν : ProbabilityMeasure (Icc (0 : ℝ) 1),
       parisiFunctionalOfLaw f Cz Cy μ ≤ parisiFunctionalOfLaw f Cz Cy ν := by
@@ -74,7 +75,7 @@ theorem existsUnique_forall_parisiFunctionalOfLaw_le {D D₂ κ k : ℝ} (hf : D
   have : IsProbabilityMeasure (ENNReal.ofReal (1 / 2) • (ν : Measure (Icc (0 : ℝ) 1)) +
       ENNReal.ofReal (1 / 2) • (μ : Measure (Icc (0 : ℝ) 1))) :=
     isProbabilityMeasure_ofReal_smul_add one_half_pos.le one_half_pos.le (add_halves 1)
-  have h1 := parisiFunctionalOfLaw_lt_of_eq_add hf hD hf' hD₂ hκ h hzm hz0 hCy one_half_pos
+  have h1 := parisiFunctionalOfLaw_lt_of_eq_add hf hD hf' hD₂ h hzm hz0 hCy one_half_pos
     one_half_pos rfl fun heq => hne (ProbabilityMeasure.toMeasure_injective heq)
   have h2 := hν ⟨_, this⟩
   have h3 : parisiFunctionalOfLaw f Cz Cy μ ≤ parisiFunctionalOfLaw f Cz Cy ν := hμ (mem_univ ν)
@@ -91,10 +92,12 @@ theorem existsUnique_forall_parisiFunctionalOfLaw_log_cosh_add_le (h : ℝ)
       parisiFunctionalOfLaw (fun x => Real.log (2 * Real.cosh (x + h))) Cz Cy μ ≤
         parisiFunctionalOfLaw (fun x => Real.log (2 * Real.cosh (x + h))) Cz Cy ν := by
   obtain ⟨h1, h2, h3, h4, -⟩ := Real.log_two_mul_cosh_add_derivative_bounds h
-  refine existsUnique_forall_parisiFunctionalOfLaw_le (k := 2) h1 h2 h3 h4
-    (Real.exp_pos (-(2 * |h|))) (fun x => ?_) hCz hzm hz0 hCy
+  refine existsUnique_forall_parisiFunctionalOfLaw_le h1 h2 h3 h4 (fun R => ?_) hCz hzm hz0 hCy
   rw [Real.deriv_deriv_log_two_mul_cosh_comp_add]
-  exact Real.exp_neg_mul_inv_cosh_le_one_sub_tanh_sq h x
+  obtain ⟨κ, hκ, hR⟩ := (isCompact_Icc (a := -R) (b := R)).exists_forall_le' (a := 0)
+    (f := fun x => 1 - Real.tanh (x + h) ^ 2)
+    (by have := Real.continuous_tanh; fun_prop) fun x _ => sub_pos.2 (Real.tanh_sq_lt_one _)
+  exact ⟨κ, hκ, fun x hx => hR x (abs_le.1 hx)⟩
 
 /-- **The Parisi measure is unique,** if `Cz` is strictly increasing on `[0, 1]`: the infimum of the
 Parisi functional over the discrete order parameters is the value at exactly one law on `[0, 1]`. -/

@@ -145,16 +145,16 @@ theorem tendsto_integral_sq_overlap_sub_weak_patterns_perceptron_iff {ν : Measu
   rfl
 
 /-- **For convex activation functions the criterion for replica symmetry is equivalent to the
-concentration of the overlap.** Let `g` have bounded first and second derivatives with
-`g''(x) ≥ κ / cosh (k x)` and `κ > 0`. So `g` is convex and not bounded. Let
-`c = 𝔼 tanh² (√r Z)` with `r ≥ 0`. In the model with two types of weak patterns of
+concentration of the overlap.** Let `g` have bounded first and second derivatives with such that
+`g''` is bounded below by a positive number on every bounded interval. So `g` is convex. Let `c = 𝔼
+tanh² (√r Z)` with `r ≥ 0`. In the model with two types of weak patterns of
 `tendsto_integral_sq_overlap_sub_weak_patterns_perceptron_iff` the overlap concentrates at `c` if
 and only if the criterion for replica symmetry with one variable holds. -/
 theorem tendsto_integral_sq_overlap_sub_weak_patterns_iff_criterion {ν : Measure (Fin 3)}
-    [IsProbabilityMeasure ν] (hν : ∀ θ, ν.real {θ} ≠ 0) {g : ℝ → ℝ} {D D₂ κ k r : ℝ}
+    [IsProbabilityMeasure ν] (hν : ∀ θ, ν.real {θ} ≠ 0) {g : ℝ → ℝ} {D D₂ r : ℝ}
     (hg : Differentiable ℝ g) (hD : ∀ x, |deriv g x| ≤ D) (hg' : Differentiable ℝ (deriv g))
-    (hD₂ : ∀ x, |deriv (deriv g) x| ≤ D₂) (hκ : 0 < κ)
-    (hgκ : ∀ x, κ * (Real.cosh (k * x))⁻¹ ≤ deriv (deriv g) x) {β : ℝ} (hβ : 0 < β)
+    (hD₂ : ∀ x, |deriv (deriv g) x| ≤ D₂)
+    (hgκ : ∀ R, ∃ κ > 0, ∀ x, |x| ≤ R → κ ≤ deriv (deriv g) x) {β : ℝ} (hβ : 0 < β)
     (hα : α = β * ν.real {0}) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 β))
     (hr : 0 ≤ r) (hc : c = ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1) :
     (∀ v : Fin 3 → ℝ, (∀ θ, v θ ∈ Ioc 0 1) →
@@ -172,10 +172,11 @@ theorem tendsto_integral_sq_overlap_sub_weak_patterns_iff_criterion {ν : Measur
   have hm := hg.continuous.measurable
   have hO := hL.isBigO_one_add_abs
   have hconv : ConvexOn ℝ univ g := convexOn_univ_of_deriv2_nonneg hg hg' fun x => by
-    simpa using (mul_nonneg hκ.le (inv_nonneg.2 (Real.cosh_pos _).le)).trans (hgκ x)
+    obtain ⟨κ, hκ, hx⟩ := hgκ |x|
+    exact hκ.le.trans (hx x le_rfl)
   have hc1 : c ∈ Icc (0 : ℝ) 1 := hc ▸ integral_tanh_sq_mem_Icc _
   obtain ⟨p₀, -, -, huniq⟩ := exists_isMonotonePath_eq_perceptronParisiValue_and_forall_ae_eq hg hD
-    hg' hD₂ hκ hgκ hα0
+    hg' hD₂ hgκ hα0
   refine (tendsto_integral_sq_overlap_sub_weak_patterns_perceptron_iff hν ⟨hm, hO⟩ hβ hα hM
     fun p p' hp hp' h h' => (huniq p hp h).trans (huniq p' hp' h').symm).trans ?_
   have hp := isStepPath_const hc1.1

@@ -107,12 +107,12 @@ theorem IsPathContinuous.exists_isMonotonePath_eq_and_forall_ae_eq (hc : IsPathC
     (fun q hq => hP.symm.trans_le (iInf₂_le q hq)) hp' hp h'.le h.le⟩
 
 /-- **The variational problem of the Ising perceptron has exactly one minimizer** for `α > 0`, if
-the terminal function `f` has bounded first and second derivatives and `f''(x) ≥ κ / cosh (k x)`
-with `κ > 0`. For `α = 0` the functional is the entropy. -/
+the terminal function `f` has bounded first and second derivatives and if `f''` is bounded below by
+a positive number on every bounded interval. For `α = 0` the functional is the entropy. -/
 theorem exists_isMonotonePath_eq_perceptronParisiValue_and_forall_ae_eq {f : ℝ → ℝ}
-    {D D₂ κ k α : ℝ} (hf : Differentiable ℝ f) (hD : ∀ x, |deriv f x| ≤ D)
-    (hf' : Differentiable ℝ (deriv f)) (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂) (hκ : 0 < κ)
-    (h : ∀ x, κ * (Real.cosh (k * x))⁻¹ ≤ deriv (deriv f) x) (hα : 0 < α) :
+    {D D₂ α : ℝ} (hf : Differentiable ℝ f) (hD : ∀ x, |deriv f x| ≤ D)
+    (hf' : Differentiable ℝ (deriv f)) (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂)
+    (h : ∀ R, ∃ κ > 0, ∀ x, |x| ≤ R → κ ≤ deriv (deriv f) x) (hα : 0 < α) :
     ∃ p, IsMonotonePath 1 p ∧ ((α * monotonePathRecursion f 1 p : ℝ) : EReal) + isingEntropy p =
         perceptronParisiValue f α ∧
       ∀ p', IsMonotonePath 1 p' → ((α * monotonePathRecursion f 1 p' : ℝ) : EReal) +
@@ -122,7 +122,7 @@ theorem exists_isMonotonePath_eq_perceptronParisiValue_and_forall_ae_eq {f : ℝ
   refine ((isPathContinuous_monotonePathRecursion hm hO 1).const_mul
     α).exists_isMonotonePath_eq_and_forall_ae_eq (fun q p p' hq hp hp' hlaw hne => ?_)
     ((iInf_isMonotonePath_eq hm hO α).trans (coe_perceptronParisiValue hm hO hα.le).symm)
-  have h1 := mul_lt_mul_of_pos_left (monotonePathRecursion_lt_of_map_eq hf hD hf' hD₂ hκ h
+  have h1 := mul_lt_mul_of_pos_left (monotonePathRecursion_lt_of_map_eq hf hD hf' hD₂ h
     one_half_pos one_half_pos hq hp hp' hlaw hne) hα
   linarith
 
