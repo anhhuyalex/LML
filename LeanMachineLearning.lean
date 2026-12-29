@@ -407,6 +407,7 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.SmallSetsCovering
 public import LeanMachineLearning.ForMathlib.Combinatorics.VCDimBoxes
 public import LeanMachineLearning.ForMathlib.Combinatorics.VCDimConvexSets
 public import LeanMachineLearning.ForMathlib.Combinatorics.VCDimCovering
+public import LeanMachineLearning.ForMathlib.Combinatorics.VCDimHalfPlaneIntersections
 public import LeanMachineLearning.ForMathlib.Combinatorics.VCDimLevelSets
 public import LeanMachineLearning.ForMathlib.Combinatorics.VCDimPolygons
 public import LeanMachineLearning.ForMathlib.Data.Fin.CommonPrefix
