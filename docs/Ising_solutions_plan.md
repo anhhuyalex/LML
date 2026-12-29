@@ -529,6 +529,10 @@ Friedli and Velenik, (3.40) and Exercise 3.21. LML has `β_c(d) ≤ ½ log (512 
 `d = 2`. In the plane a contour is a closed loop, with at most three choices per step. The argument below is on paper;
 nothing of it is in Lean yet.
 
+Note (29 December): LML has the exact value `β_c(2) = ½ log (1 + √2) ≈ 0.4407`
+(`TauCeti.isingCriticalBeta_two_eq`), which implies the bounds of steps 1 to 3. The steps are only needed to offer
+Peierls' argument, with its own proof, to Tau Ceti.
+
 - [ ] **Step 1 (S): the count, and `β_c(2) ≤ ½ log (9/2) ≈ 0.752`.**
   1. Let `R` be the region inside a contour around `x`. Move `x` to the origin and extend `R` to `ℤ²`. Let `G` be the
      lattice without the edges that leave `R`. The component of the origin in `G` is `R`, which is finite. So
