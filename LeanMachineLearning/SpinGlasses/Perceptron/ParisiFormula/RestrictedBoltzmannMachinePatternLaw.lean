@@ -52,7 +52,8 @@ open TauCeti.Probability (rademacherMeasure)
 
 namespace SpinGlasses
 
-variable {μ : Measure ℝ} {ρ : ∀ N : ℕ, Fin N → Measure ℝ} [∀ N i, IsProbabilityMeasure (ρ N i)]
+variable {μ : Measure ℝ} {ρ : ∀ N : ℕ, ℕ → Fin N → Measure ℝ}
+    [∀ N a i, IsProbabilityMeasure (ρ N a i)]
   {α β B θ κ : ℝ} {M : ℕ → ℕ}
 
 /-- For hidden units in `[-B, B]`, the function `exp (β y t)` is integrable in `t` for all `y`, and
@@ -72,19 +73,19 @@ private theorem activation_of_ae_abs_le [NeZero μ] [IsFiniteMeasure μ] (hb : �
 /-- **The Parisi formula for restricted Boltzmann machines with couplings of a general law.** The
 visible units are `N` uniform signs, the `M N` hidden units have the finite law `μ ≠ 0` on `[-B,
 B]`, and the couplings are `β N^{-1/2} x a i`. The `x a i` are independent, and `x a i` has the law
-`ρ N i` with mean `0`, variance `1` and `𝔼 exp (θ |x|) ≤ κ` for one `θ > 0`. If `M N / N → α` with
+`ρ N a i` with mean `0`, variance `1` and `𝔼 exp (θ |x|) ≤ κ` for one `θ > 0`. If `M N / N → α` with
 `α ≥ 0`, then the free energy per visible unit converges in `L¹` to the same value as for Gaussian
 couplings. -/
 theorem tendsto_integral_abs_bipartiteFreeEnergy_sub_of_exp_moment [NeZero μ] [IsFiniteMeasure μ]
     (hb : ∀ᵐ t ∂μ, |t| ≤ B) (hθ : 0 < θ)
-    (he : ∀ N i, Integrable (fun x => Real.exp (θ * |x|)) (ρ N i))
-    (hκ : ∀ N i, ∫ x, Real.exp (θ * |x|) ∂ρ N i ≤ κ)
-    (h1 : ∀ N i, ∫ x, x ∂ρ N i = 0) (h2 : ∀ N i, ∫ x, x ^ 2 ∂ρ N i = 1) (hα : 0 ≤ α)
+    (he : ∀ N a i, Integrable (fun x => Real.exp (θ * |x|)) (ρ N a i))
+    (hκ : ∀ N a i, ∫ x, Real.exp (θ * |x|) ∂ρ N a i ≤ κ)
+    (h1 : ∀ N a i, ∫ x, x ∂ρ N a i = 0) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂ρ N a i = 1) (hα : 0 ≤ α)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * bipartiteFreeEnergy
       (fun _ => rademacherMeasure) (fun _ => μ)
       ((β / √N) • Matrix.of x) - perceptronParisiValue (fun y => cgf id μ (β * y)) α|
-        ∂(Measure.pi fun _ : Fin (M N) => Measure.pi (ρ N))) atTop (𝓝 0) := by
+        ∂(Measure.pi fun a : Fin (M N) => Measure.pi (ρ N a))) atTop (𝓝 0) := by
   obtain ⟨hi, hc, hO⟩ := activation_of_ae_abs_le hb β
   simp only [bipartiteFreeEnergy_rademacherMeasure hi]
   exact tendsto_integral_abs_perceptronFreeEnergy_sub_of_exp_moment hθ he hκ h1 h2 hc.measurable hO
@@ -94,13 +95,13 @@ theorem tendsto_integral_abs_bipartiteFreeEnergy_sub_of_exp_moment [NeZero μ] [
 under the conditions of `tendsto_integral_abs_bipartiteFreeEnergy_sub_of_exp_moment`. -/
 theorem tendsto_integral_bipartiteFreeEnergy_of_exp_moment [NeZero μ] [IsFiniteMeasure μ]
     (hb : ∀ᵐ t ∂μ, |t| ≤ B) (hθ : 0 < θ)
-    (he : ∀ N i, Integrable (fun x => Real.exp (θ * |x|)) (ρ N i))
-    (hκ : ∀ N i, ∫ x, Real.exp (θ * |x|) ∂ρ N i ≤ κ)
-    (h1 : ∀ N i, ∫ x, x ∂ρ N i = 0) (h2 : ∀ N i, ∫ x, x ^ 2 ∂ρ N i = 1) (hα : 0 ≤ α)
+    (he : ∀ N a i, Integrable (fun x => Real.exp (θ * |x|)) (ρ N a i))
+    (hκ : ∀ N a i, ∫ x, Real.exp (θ * |x|) ∂ρ N a i ≤ κ)
+    (h1 : ∀ N a i, ∫ x, x ∂ρ N a i = 0) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂ρ N a i = 1) (hα : 0 ≤ α)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, bipartiteFreeEnergy
       (fun _ => rademacherMeasure) (fun _ => μ) ((β / √N) • Matrix.of x)
-        ∂(Measure.pi fun _ : Fin (M N) => Measure.pi (ρ N))) atTop
+        ∂(Measure.pi fun a : Fin (M N) => Measure.pi (ρ N a))) atTop
           (𝓝 (perceptronParisiValue (fun y => cgf id μ (β * y)) α)) := by
   obtain ⟨hi, hc, hO⟩ := activation_of_ae_abs_le hb β
   simp only [bipartiteFreeEnergy_rademacherMeasure hi]
@@ -110,16 +111,16 @@ theorem tendsto_integral_bipartiteFreeEnergy_of_exp_moment [NeZero μ] [IsFinite
 /-- **Universality of the limit.** Under the conditions of
 `tendsto_integral_abs_bipartiteFreeEnergy_sub_of_exp_moment`, the mean free energy per visible unit
 converges to `v` if and only if it converges to `v` for Gaussian couplings. So each statement that
-identifies the limit for Gaussian couplings holds for the laws `ρ N i`. -/
+identifies the limit for Gaussian couplings holds for the laws `ρ N a i`. -/
 theorem tendsto_integral_bipartiteFreeEnergy_iff_gaussian [NeZero μ] [IsFiniteMeasure μ]
     (hb : ∀ᵐ t ∂μ, |t| ≤ B) (hθ : 0 < θ)
-    (he : ∀ N i, Integrable (fun x => Real.exp (θ * |x|)) (ρ N i))
-    (hκ : ∀ N i, ∫ x, Real.exp (θ * |x|) ∂ρ N i ≤ κ)
-    (h1 : ∀ N i, ∫ x, x ∂ρ N i = 0) (h2 : ∀ N i, ∫ x, x ^ 2 ∂ρ N i = 1) (hα : 0 ≤ α)
+    (he : ∀ N a i, Integrable (fun x => Real.exp (θ * |x|)) (ρ N a i))
+    (hκ : ∀ N a i, ∫ x, Real.exp (θ * |x|) ∂ρ N a i ≤ κ)
+    (h1 : ∀ N a i, ∫ x, x ∂ρ N a i = 0) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂ρ N a i = 1) (hα : 0 ≤ α)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) (v : ℝ) :
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, bipartiteFreeEnergy
       (fun _ => rademacherMeasure) (fun _ => μ) ((β / √N) • Matrix.of x)
-        ∂(Measure.pi fun _ : Fin (M N) => Measure.pi (ρ N))) atTop (𝓝 v) ↔
+        ∂(Measure.pi fun a : Fin (M N) => Measure.pi (ρ N a))) atTop (𝓝 v) ↔
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, bipartiteFreeEnergy
       (fun _ => rademacherMeasure) (fun _ => μ) ((β / √N) • Matrix.of x)
         ∂patternLaw[M N, N]) atTop (𝓝 v) := by
@@ -130,17 +131,17 @@ theorem tendsto_integral_bipartiteFreeEnergy_iff_gaussian [NeZero μ] [IsFiniteM
   exact ⟨fun h' => tendsto_nhds_unique h h' ▸ hG, fun h' => tendsto_nhds_unique hG h' ▸ h⟩
 
 /-- **The annealed region of two layers of signs does not depend on the law of the couplings.** The
-`x a i` are independent, and `x a i` has the law `ρ N i` with mean `0`, variance `1` and `𝔼 exp (θ
+`x a i` are independent, and `x a i` has the law `ρ N a i` with mean `0`, variance `1` and `𝔼 exp (θ
 |x|) ≤ κ` for one `θ > 0`, and `M N / N → α` with `α ≥ 0`. The mean free energy per visible unit of
 two layers of uniform signs converges to `α β² / 2` if and only if `α β⁴ ≤ 1`. -/
 theorem tendsto_integral_bipartiteFreeEnergy_rademacherMeasure_iff_of_exp_moment (hθ : 0 < θ)
-    (he : ∀ N i, Integrable (fun x => Real.exp (θ * |x|)) (ρ N i))
-    (hκ : ∀ N i, ∫ x, Real.exp (θ * |x|) ∂ρ N i ≤ κ) (h1 : ∀ N i, ∫ x, x ∂ρ N i = 0)
-    (h2 : ∀ N i, ∫ x, x ^ 2 ∂ρ N i = 1) (hα : 0 ≤ α)
+    (he : ∀ N a i, Integrable (fun x => Real.exp (θ * |x|)) (ρ N a i))
+    (hκ : ∀ N a i, ∫ x, Real.exp (θ * |x|) ∂ρ N a i ≤ κ) (h1 : ∀ N a i, ∫ x, x ∂ρ N a i = 0)
+    (h2 : ∀ N a i, ∫ x, x ^ 2 ∂ρ N a i = 1) (hα : 0 ≤ α)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, bipartiteFreeEnergy
       (fun _ => rademacherMeasure) (fun _ => rademacherMeasure) ((β / √N) • Matrix.of x)
-        ∂(Measure.pi fun _ : Fin (M N) => Measure.pi (ρ N))) atTop
+        ∂(Measure.pi fun a : Fin (M N) => Measure.pi (ρ N a))) atTop
           (𝓝 (α * (β ^ 2 / 2))) ↔ α * β ^ 4 ≤ 1 := by
   have hb : ∀ᵐ t ∂rademacherMeasure, |t| ≤ 1 :=
     ae_rademacherMeasure_mem_Icc.mono fun _ h => abs_le.2 h
@@ -152,9 +153,9 @@ theorem tendsto_integral_bipartiteFreeEnergy_rademacherMeasure_iff_of_exp_moment
 /-- **Hidden units with random laws and couplings of a general law.** The visible units are `N`
 uniform signs. The hidden units have independent types `θ` with the law `ν`, and the law of a unit
 of the type `θ` is a finite measure `μ θ ≠ 0`, which lies on `[-B, B]` for almost every `θ`. The
-couplings are `β N^{-1/2} x a i`, where the `x a i` are independent, and `x a i` has the law `ρ N i`
-with mean `0`, variance `1` and `𝔼 exp (t |x|) ≤ κ` for one `t > 0`. The activation `log ∫ exp (β y
-h) dμ θ (h)` is jointly measurable, and the logarithm of the mass of `μ θ` is integrable over `θ`.
+couplings are `β N^{-1/2} x a i`, where the `x a i` are independent, and `x a i` has the law `ρ N a
+i` with mean `0`, variance `1` and `𝔼 exp (t |x|) ≤ κ` for one `t > 0`. The activation `log ∫ exp (β
+y h) dμ θ (h)` is jointly measurable, and the logarithm of the mass of `μ θ` is integrable over `θ`.
 If `M N / N → α` with `α ≥ 0`, then the free energy per visible unit converges, in `L¹` and in mean,
 to the same value as for Gaussian couplings. -/
 theorem tendsto_bipartiteFreeEnergy_random_units_of_exp_moment {Θ : Type*} [MeasurableSpace Θ]
@@ -162,17 +163,17 @@ theorem tendsto_bipartiteFreeEnergy_random_units_of_exp_moment {Θ : Type*} [Mea
     [∀ θ, NeZero (μ θ)] (hb : ∀ᵐ θ ∂ν, ∀ᵐ h ∂μ θ, |h| ≤ B)
     (hμ : Measurable (uncurry fun θ y => cgf id (μ θ) (β * y)))
     (hm : Integrable (fun θ => Real.log ((μ θ).real Set.univ)) ν) {t : ℝ} (ht : 0 < t)
-    (he : ∀ N i, Integrable (fun x => Real.exp (t * |x|)) (ρ N i))
-    (hκ : ∀ N i, ∫ x, Real.exp (t * |x|) ∂ρ N i ≤ κ) (h1 : ∀ N i, ∫ x, x ∂ρ N i = 0)
-    (h2 : ∀ N i, ∫ x, x ^ 2 ∂ρ N i = 1) (hα : 0 ≤ α)
+    (he : ∀ N a i, Integrable (fun x => Real.exp (t * |x|)) (ρ N a i))
+    (hκ : ∀ N a i, ∫ x, Real.exp (t * |x|) ∂ρ N a i ≤ κ) (h1 : ∀ N a i, ∫ x, x ∂ρ N a i = 0)
+    (h2 : ∀ N a i, ∫ x, x ^ 2 ∂ρ N a i = 1) (hα : 0 ≤ α)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * bipartiteFreeEnergy (fun _ => rademacherMeasure)
         (fun a => μ (x a).1) ((β / √N) • Matrix.of fun a => (x a).2) -
           randomPerceptronParisiValue ν (fun θ y => cgf id (μ θ) (β * y)) α|
-      ∂(Measure.pi fun _ : Fin (M N) => ν.prod (Measure.pi (ρ N)))) atTop (𝓝 0) ∧
+      ∂(Measure.pi fun a : Fin (M N) => ν.prod (Measure.pi (ρ N a)))) atTop (𝓝 0) ∧
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, bipartiteFreeEnergy (fun _ => rademacherMeasure)
         (fun a => μ (x a).1) ((β / √N) • Matrix.of fun a => (x a).2)
-      ∂(Measure.pi fun _ : Fin (M N) => ν.prod (Measure.pi (ρ N)))) atTop
+      ∂(Measure.pi fun a : Fin (M N) => ν.prod (Measure.pi (ρ N a)))) atTop
         (𝓝 (randomPerceptronParisiValue ν (fun θ y => cgf id (μ θ) (β * y)) α)) := by
   have hlin : ∀ᵐ θ ∂ν, ∀ y, |cgf id (μ θ) (β * y)| ≤
       |Real.log ((μ θ).real Set.univ)| + |β| * B * |y| := hb.mono fun θ hθ y => by
@@ -188,7 +189,8 @@ theorem tendsto_bipartiteFreeEnergy_random_units_of_exp_moment {Θ : Type*} [Mea
     (hb.mono fun θ hθ => .of_forall fun y =>
       (activation_of_ae_abs_le hθ β).2.1.continuousAt) hα hM
   have e (N : ℕ) := ae_bipartiteFreeEnergy_eq_isingPatternFreeEnergy (ν := ν) (μ := μ) (β := β)
-    (hb.mono fun θ hθ => (activation_of_ae_abs_le hθ β).1) (Measure.pi (ρ N)) (M N)
+    (hb.mono fun θ hθ => (activation_of_ae_abs_le hθ β).1) fun a : Fin (M N) =>
+      Measure.pi (ρ N a)
   exact ⟨h.1.congr fun N => integral_congr_ae ((e N).mono fun x hx => by simp only [hx]),
     h.2.congr fun N => congrArg _ (integral_congr_ae ((e N).mono fun _ hx => hx.symm))⟩
 
@@ -199,19 +201,19 @@ with respect to a finite measure `μ ≠ 0` on `[-B, B]`. The only condition on 
 `𝔼 |b| < ∞`. For uniform signs `h` the activation is `log cosh (b + β y)`. -/
 theorem tendsto_bipartiteFreeEnergy_bias_of_exp_moment {ν : Measure ℝ} [IsProbabilityMeasure ν]
     [NeZero μ] [IsFiniteMeasure μ] (hb : ∀ᵐ h ∂μ, |h| ≤ B) (hν : Integrable id ν) {t : ℝ}
-    (ht : 0 < t) (he : ∀ N i, Integrable (fun x => Real.exp (t * |x|)) (ρ N i))
-    (hκ : ∀ N i, ∫ x, Real.exp (t * |x|) ∂ρ N i ≤ κ) (h1 : ∀ N i, ∫ x, x ∂ρ N i = 0)
-    (h2 : ∀ N i, ∫ x, x ^ 2 ∂ρ N i = 1) (hα : 0 ≤ α)
+    (ht : 0 < t) (he : ∀ N a i, Integrable (fun x => Real.exp (t * |x|)) (ρ N a i))
+    (hκ : ∀ N a i, ∫ x, Real.exp (t * |x|) ∂ρ N a i ≤ κ) (h1 : ∀ N a i, ∫ x, x ∂ρ N a i = 0)
+    (h2 : ∀ N a i, ∫ x, x ^ 2 ∂ρ N a i = 1) (hα : 0 ≤ α)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * bipartiteFreeEnergy (fun _ => rademacherMeasure)
         (fun a => μ.withDensity fun h => ENNReal.ofReal (Real.exp ((x a).1 * h)))
           ((β / √N) • Matrix.of fun a => (x a).2) -
           randomPerceptronParisiValue ν (fun b y => cgf id μ (b + β * y)) α|
-      ∂(Measure.pi fun _ : Fin (M N) => ν.prod (Measure.pi (ρ N)))) atTop (𝓝 0) ∧
+      ∂(Measure.pi fun a : Fin (M N) => ν.prod (Measure.pi (ρ N a)))) atTop (𝓝 0) ∧
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, bipartiteFreeEnergy (fun _ => rademacherMeasure)
         (fun a => μ.withDensity fun h => ENNReal.ofReal (Real.exp ((x a).1 * h)))
           ((β / √N) • Matrix.of fun a => (x a).2)
-      ∂(Measure.pi fun _ : Fin (M N) => ν.prod (Measure.pi (ρ N)))) atTop
+      ∂(Measure.pi fun a : Fin (M N) => ν.prod (Measure.pi (ρ N a)))) atTop
         (𝓝 (randomPerceptronParisiValue ν (fun b y => cgf id μ (b + β * y)) α)) := by
   have hall := integrable_log_integral_exp_bias_of_abs_le hb hν 0
   have hexp (b : ℝ) : Integrable (fun h => Real.exp (b * h)) μ := by simpa using hall.1 b

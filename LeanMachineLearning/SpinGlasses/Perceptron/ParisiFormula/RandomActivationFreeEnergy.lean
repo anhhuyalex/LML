@@ -71,33 +71,33 @@ theorem measurable_typedEnergy (hf : Measurable (uncurry f)) {N : ℕ} (σ : Fin
     Measurable (typedEnergy[N, f] σ) :=
   hf.comp (by fun_prop : Measurable fun y : Θ × (Fin N → ℝ) => (y.1, patternField[N, σ, y.2]))
 
-/-- If the types are forgotten, then the patterns are independent with the same law. -/
+/-- If the types are forgotten, then the patterns are independent with the same laws. -/
 theorem measurePreserving_snd_pi_prod [IsProbabilityMeasure ν] {X : Type*} [MeasurableSpace X]
-    (ρ : Measure X) [SigmaFinite ρ] (M : ℕ) :
+    {M : ℕ} (ρ : Fin M → Measure X) [∀ a, SigmaFinite (ρ a)] :
     MeasurePreserving (fun (x : Fin M → Θ × X) a => (x a).2)
-      (Measure.pi fun _ : Fin M => ν.prod ρ) (Measure.pi fun _ : Fin M => ρ) :=
-  measurePreserving_pi _ (fun _ : Fin M => ρ) fun _ => measurePreserving_snd (μ := ν)
+      (Measure.pi fun a => ν.prod (ρ a)) (Measure.pi ρ) :=
+  measurePreserving_pi _ ρ fun _ => measurePreserving_snd (μ := ν)
 
 /-- **One activation function is the case of a constant family:** the types have no effect on the
-free energy, so the mean of every function `F` of it is the same, for any law `ρ` of the
-patterns. -/
+free energy, so the mean of every function `F` of it is the same, for any laws `ρ a` of
+the patterns. -/
 theorem integral_comp_isingPatternFreeEnergy_const_eq [IsProbabilityMeasure ν] {f : ℝ → ℝ}
-    (hf : Measurable f) {N : ℕ} (ρ : Measure (Fin N → ℝ)) [SigmaFinite ρ] (M : ℕ) {F : ℝ → ℝ}
-    (hF : Measurable F) :
+    (hf : Measurable f) {N M : ℕ} (ρ : Fin M → Measure (Fin N → ℝ)) [∀ a, SigmaFinite (ρ a)]
+    {F : ℝ → ℝ} (hF : Measurable F) :
     ∫ x, F (isingPatternFreeEnergy typedEnergy[N, fun _ : Θ => f] x)
-        ∂(Measure.pi fun _ : Fin M => ν.prod ρ) =
-      ∫ x, F (perceptronFreeEnergy f x) ∂(Measure.pi fun _ : Fin M => ρ) :=
-  (measurePreserving_snd_pi_prod ρ M).integral_comp_of_aestronglyMeasurable
+        ∂(Measure.pi fun a => ν.prod (ρ a)) =
+      ∫ x, F (perceptronFreeEnergy f x) ∂(Measure.pi ρ) :=
+  (measurePreserving_snd_pi_prod ρ).integral_comp_of_aestronglyMeasurable
     (g := fun x => F (perceptronFreeEnergy f x))
     (hF.comp (measurable_perceptronFreeEnergy hf)).aestronglyMeasurable
 
 /-- The mean free energy for a constant family is the one of the perceptron. -/
 theorem integral_isingPatternFreeEnergy_const_eq [IsProbabilityMeasure ν] {f : ℝ → ℝ}
-    (hf : Measurable f) {N : ℕ} (ρ : Measure (Fin N → ℝ)) [SigmaFinite ρ] (M : ℕ) :
+    (hf : Measurable f) {N M : ℕ} (ρ : Fin M → Measure (Fin N → ℝ)) [∀ a, SigmaFinite (ρ a)] :
     ∫ x, isingPatternFreeEnergy typedEnergy[N, fun _ : Θ => f] x
-        ∂(Measure.pi fun _ : Fin M => ν.prod ρ) =
-      ∫ x, perceptronFreeEnergy f x ∂(Measure.pi fun _ : Fin M => ρ) :=
-  integral_comp_isingPatternFreeEnergy_const_eq hf ρ M measurable_id
+        ∂(Measure.pi fun a => ν.prod (ρ a)) =
+      ∫ x, perceptronFreeEnergy f x ∂(Measure.pi ρ) :=
+  integral_comp_isingPatternFreeEnergy_const_eq hf ρ measurable_id
 
 /-- **The mean free energy of a fresh pattern with a random type.** In the situation of
 `tendsto_integral_log_integral_exp_patternField_comp`, with a uniformly bounded family `F` of

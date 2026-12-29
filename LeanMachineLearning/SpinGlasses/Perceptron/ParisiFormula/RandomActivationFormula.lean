@@ -77,8 +77,8 @@ theorem memLp_two_and_variance_typed_isingPatternFreeEnergy_le (hf : Measurable 
           m * ∫ z, Real.exp |uncurry f z| ∂(ν.prod (gaussianReal 0 1)) := by
   have hmp (σ : Fin N → ℤˣ) := (MeasurePreserving.id ν).prod (measurePreserving_patternField hN σ)
   exact variance_isingPatternFreeEnergy_le (fun σ => measurable_typedEnergy hf σ)
-    (fun σ => (hmp σ).integrable_comp_of_integrable he)
-    (fun σ => ((hmp σ).integral_comp_of_aestronglyMeasurable he.1).le) m
+    (fun _ σ => (hmp σ).integrable_comp_of_integrable he)
+    (fun _ σ => ((hmp σ).integral_comp_of_aestronglyMeasurable he.1).le)
 
 /-- The exponential of the absolute value of a bounded random activation function is integrable. -/
 theorem integrable_exp_abs_uncurry_of_abs_le (hf : Measurable (uncurry f))
@@ -139,7 +139,7 @@ theorem tendsto_integral_abs_isingPatternFreeEnergy_sub_of_label {T : Type*} [Fi
     measurable_from_prod_countable_right fun t => (hψ t).continuous.measurable
   obtain ⟨B, hB⟩ := HasCompactSupport.exists_forall_norm_le hψc fun t => (hψ t).continuous
   have h := tendsto_integral_abs_isingPatternFreeEnergy_sub_of_abs_le
-    (ρ := fun N => typedPatternLaw[ν.map τ, N]) (U := fun N => typedEnergy[N, ψ])
+    (ρ := fun N _ => typedPatternLaw[ν.map τ, N]) (U := fun N => typedEnergy[N, ψ])
     (fun N σ => measurable_typedEnergy hψm σ) (fun N σ y => hB _ _) hM
     (tendsto_integral_isingPatternFreeEnergy_of_contDiff hψ hψc hα hM)
   rw [randomPerceptronParisiValue_map hτ hψm] at h
@@ -279,12 +279,12 @@ theorem abs_randomPerceptronParisiValue_sub_le {g φ : Θ → ℝ → ℝ}
     (hf.tendsto_integral_isingPatternFreeEnergy hα hM)).abs (hM.mul_const _) ?_
   filter_upwards [eventually_ne_atTop 0] with N hN
   have hmp (σ : Fin N → ℤˣ) := (MeasurePreserving.id ν).prod (measurePreserving_patternField hN σ)
-  have hle := (integrable_and_integral_abs_isingPatternFreeEnergy_sub_le
+  have hle := (integrable_and_integral_abs_isingPatternFreeEnergy_sub_le (M := M N)
     (measurable_typedEnergy hf.measurable) (measurable_typedEnergy hg.measurable)
     (φ := typedEnergy[N, φ]) (fun _ _ => hφ0 _ _)
-    (fun σ => (hmp σ).integrable_comp_of_integrable hφ)
-    (fun σ => ((hmp σ).integral_comp_of_aestronglyMeasurable hφ.1).le)
-    (fun x P _ => h x.1 (fun σ => patternField[N, σ, x.2]) P) (M N)).2
+    (fun _ σ => (hmp σ).integrable_comp_of_integrable hφ)
+    (fun _ σ => ((hmp σ).integral_comp_of_aestronglyMeasurable hφ.1).le)
+    (fun x P _ => h x.1 (fun σ => patternField[N, σ, x.2]) P)).2
   rw [← mul_sub, abs_mul, abs_of_nonneg (by positivity)]
   rw [← integral_sub (hg.integrable_isingPatternFreeEnergy hN _)
     (hf.integrable_isingPatternFreeEnergy hN _), div_mul_eq_mul_div,

@@ -60,50 +60,52 @@ open scoped IsingPerturbation
 
 variable {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ} {f g φ : Θ → ℝ → ℝ} {α B δ : ℝ}
 
-/-- **Replacement of the energies of the patterns.** Let the patterns be independent with the law
-`ρ`, and let the energies `U` be replaced by `U'`. If the error for one pattern is at most the
+/-- **Replacement of the energies of the patterns.** Let the patterns be independent with the laws
+`ρ a`, and let the energies `U` be replaced by `U'`. If the error for one pattern is at most the
 average of `φ` over the configurations, for every law of the configurations, and `𝔼 φ σ ≤ δ` for
-every `σ`, then the free energies of `M` patterns differ in mean by at most `M δ`. -/
+every pattern and every `σ`, then the free energies of `M` patterns differ in mean by at most
+`M δ`. -/
 theorem integrable_and_integral_abs_isingPatternFreeEnergy_sub_le {𝒳 : Type*} [MeasurableSpace 𝒳]
-    {ρ : Measure 𝒳} [IsProbabilityMeasure ρ] {N : ℕ} {U U' φ : (Fin N → ℤˣ) → 𝒳 → ℝ}
+    {M : ℕ} {ρ : Fin M → Measure 𝒳} [∀ a, IsProbabilityMeasure (ρ a)] {N : ℕ}
+    {U U' φ : (Fin N → ℤˣ) → 𝒳 → ℝ}
     (hU : ∀ σ, Measurable (U σ)) (hU' : ∀ σ, Measurable (U' σ)) (hφ0 : ∀ σ x, 0 ≤ φ σ x)
-    (hφ : ∀ σ, Integrable (φ σ) ρ) (hδ : ∀ σ, ∫ x, φ σ x ∂ρ ≤ δ)
+    (hφ : ∀ a σ, Integrable (φ σ) (ρ a)) (hδ : ∀ a σ, ∫ x, φ σ x ∂ρ a ≤ δ)
     (h : ∀ x (P : Measure (Fin N → ℤˣ)) [IsProbabilityMeasure P],
       |Real.log (∫ σ, Real.exp (U' σ x) ∂P) - Real.log (∫ σ, Real.exp (U σ x) ∂P)| ≤
-        ∫ σ, φ σ x ∂P) (M : ℕ) :
+        ∫ σ, φ σ x ∂P) :
     Integrable (fun x => isingPatternFreeEnergy U' x - isingPatternFreeEnergy U x)
-        (Measure.pi fun _ : Fin M => ρ) ∧
+        (Measure.pi ρ) ∧
       ∫ x, |isingPatternFreeEnergy U' x - isingPatternFreeEnergy U x|
-        ∂(Measure.pi fun _ : Fin M => ρ) ≤ M * δ := by
+        ∂(Measure.pi ρ) ≤ M * δ := by
   simp only [isingPatternFreeEnergy_eq_log_sum_exp]
   simpa only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] using
-    integrable_and_integral_abs_log_sum_exp_sub_le (μ := fun _ : Fin M => ρ) (g := fun _ => U)
+    integrable_and_integral_abs_log_sum_exp_sub_le (μ := ρ) (g := fun _ => U)
       (g' := fun _ => U') (fun _ => hU) (fun _ => hU') (φ := fun _ => φ) (fun _ => hφ0)
-      (fun _ => hφ) (δ := fun _ => δ) (fun _ => hδ) (fun _ => h) fun _ => -Real.log (2 ^ N)
+      hφ (δ := fun _ => δ) hδ (fun _ => h) fun _ => -Real.log (2 ^ N)
 
 /-- **The convergence of the free energy is stable under replacements with a small error.** For
-every `N` let `M N` patterns be independent with the law `ρ N` and the energies `U N`, where
+every `N` let `M N` patterns be independent with the laws `ρ N a` and the energies `U N`, where
 `M N / N → α`. Suppose that for every `δ > 0` there are energies `V N` whose free energy per spin
 converges in `L¹` to a number `q` with `|q - p| ≤ α δ`, and that the replacement of `U N` by `V N`
 changes the free energy in mean by at most `M N δ` for all large `N`. Then the free energy per spin
 for `U N` converges in `L¹` to `p`. -/
 theorem tendsto_integral_abs_isingPatternFreeEnergy_sub_of_forall_exists {𝒳 : ℕ → Type*}
-    [∀ N, MeasurableSpace (𝒳 N)] {ρ : ∀ N, Measure (𝒳 N)} [∀ N, IsProbabilityMeasure (ρ N)]
-    {U : ∀ N, (Fin N → ℤˣ) → 𝒳 N → ℝ} {M : ℕ → ℕ} {p : ℝ}
+    [∀ N, MeasurableSpace (𝒳 N)] {M : ℕ → ℕ} {ρ : ∀ N, Fin (M N) → Measure (𝒳 N)}
+    [∀ N a, IsProbabilityMeasure (ρ N a)] {U : ∀ N, (Fin N → ℤˣ) → 𝒳 N → ℝ} {p : ℝ}
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α))
     (h : ∀ δ > 0, ∃ (V : ∀ N, (Fin N → ℤˣ) → 𝒳 N → ℝ) (q : ℝ), |q - p| ≤ α * δ ∧
       Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * isingPatternFreeEnergy (V N) x - q|
-        ∂(Measure.pi fun _ : Fin (M N) => ρ N)) atTop (𝓝 0) ∧
+        ∂(Measure.pi (ρ N))) atTop (𝓝 0) ∧
       ∀ᶠ N : ℕ in atTop, Integrable (fun x => isingPatternFreeEnergy (V N) x)
-          (Measure.pi fun _ : Fin (M N) => ρ N) ∧
+          (Measure.pi (ρ N)) ∧
         Integrable (fun x => isingPatternFreeEnergy (V N) x - isingPatternFreeEnergy (U N) x)
-          (Measure.pi fun _ : Fin (M N) => ρ N) ∧
+          (Measure.pi (ρ N)) ∧
         ∫ x, |isingPatternFreeEnergy (V N) x - isingPatternFreeEnergy (U N) x|
-          ∂(Measure.pi fun _ : Fin (M N) => ρ N) ≤ M N * δ) :
+          ∂(Measure.pi (ρ N)) ≤ M N * δ) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * isingPatternFreeEnergy (U N) x - p|
-      ∂(Measure.pi fun _ : Fin (M N) => ρ N)) atTop (𝓝 0) := by
+      ∂(Measure.pi (ρ N))) atTop (𝓝 0) := by
   refine tendsto_integral_norm_sub_of_forall_exists (E := ℝ)
-    (P := fun N : ℕ => Measure.pi fun _ : Fin (M N) => ρ N) fun ε hε => ?_
+    (P := fun N : ℕ => Measure.pi (ρ N)) fun ε hε => ?_
   have hα : 0 ≤ α := ge_of_tendsto' hM fun N => by positivity
   have hα1 : 0 < α + 1 := by positivity
   obtain ⟨V, q, hq, hlim, hV⟩ := h (ε / (α + 1)) (by positivity)
@@ -231,9 +233,9 @@ theorem integrable_and_integral_abs_isingPatternFreeEnergy_sub_le [IsProbability
   exact SpinGlasses.integrable_and_integral_abs_isingPatternFreeEnergy_sub_le
     (fun σ => measurable_typedEnergy hf σ) (fun σ => measurable_typedEnergy hg σ)
     (φ := typedEnergy[N, φ]) (fun _ _ => h.nonneg _ _)
-    (fun σ => (hmp σ).integrable_comp_of_integrable h.integrable)
-    (fun σ => ((hmp σ).integral_comp_of_aestronglyMeasurable h.integrable.1).le)
-    (fun x P _ => h.abs_log_integral_exp_sub_le x.1 (fun σ => patternField[N, σ, x.2]) P) M
+    (fun _ σ => (hmp σ).integrable_comp_of_integrable h.integrable)
+    (fun _ σ => ((hmp σ).integral_comp_of_aestronglyMeasurable h.integrable.1).le)
+    (fun x P _ => h.abs_log_integral_exp_sub_le x.1 (fun σ => patternField[N, σ, x.2]) P)
 
 end IsActivationReplacement
 

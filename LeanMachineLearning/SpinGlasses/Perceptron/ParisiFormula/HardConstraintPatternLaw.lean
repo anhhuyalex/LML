@@ -60,8 +60,8 @@ open scoped Pointwise
 
 namespace SpinGlasses
 
-variable {C : Set ℝ} {α τ m : ℝ} {μ : ∀ N : ℕ, Fin N → Measure ℝ}
-  [∀ N i, IsProbabilityMeasure (μ N i)] {M : ℕ → ℕ}
+variable {C : Set ℝ} {α τ m : ℝ} {μ : ∀ N : ℕ, ℕ → Fin N → Measure ℝ}
+  [∀ N a i, IsProbabilityMeasure (μ N a i)] {M : ℕ → ℕ}
 
 /-- The indicator function of `C` is continuous at almost every point, if the boundary is a null
 set. -/
@@ -73,15 +73,16 @@ private theorem ae_continuousAt_indicator_one (hC0 : gaussianReal 0 1 (frontier 
 /-- **The truncated fraction of the solutions for general patterns** has the same limit as for
 Gaussian patterns. -/
 theorem tendsto_integral_abs_log_max_ncard_sub_of_moments {κ : ℝ}
-    (h3 : ∀ N i, Integrable (fun x => |x| ^ 3) (μ N i)) (hm : ∀ N i, ∫ x, |x| ^ 3 ∂μ N i ≤ m)
-    (h1 : ∀ N i, ∫ x, x ∂μ N i = 0) (h2 : ∀ N i, ∫ x, x ^ 2 ∂μ N i = 1)
+    (h3 : ∀ N a i, Integrable (fun x => |x| ^ 3) (μ N a i))
+    (hm : ∀ N a i, ∫ x, |x| ^ 3 ∂μ N a i ≤ m)
+    (h1 : ∀ N a i, ∫ x, x ∂μ N a i = 0) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂μ N a i = 1)
     (hC : MeasurableSet C) (hCτ : Ici τ ⊆ C) (hC0 : gaussianReal 0 1 (frontier C) = 0)
     (hκ0 : 0 ≤ κ) (hκ : κ < Real.log 2) (hα : 0 ≤ α)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Real.log (max (Real.exp (-(κ * N)))
         (({σ : Fin N → ℤˣ | ∀ a, patternField[N, σ, x a] ∈ C}.ncard : ℝ) / 2 ^ N)) -
       (max ((-κ : ℝ) : EReal) (perceptronWeightParisiValue (C.indicator 1) α)).toReal|
-        ∂(Measure.pi fun _ : Fin (M N) => Measure.pi (μ N))) atTop (𝓝 0) := by
+        ∂(Measure.pi fun a : Fin (M N) => Measure.pi (μ N a))) atTop (𝓝 0) := by
   obtain ⟨hv, hvτ, hv1⟩ := indicator_weight_properties hC hCτ
   simpa only [ncard_patternField_mem_div_eq_integral] using
     tendsto_integral_abs_log_max_weight_sub_of_moments h3 hm h1 h2 hv hvτ hv1
@@ -93,14 +94,15 @@ most `m`. Their laws may differ. Let `C ⊇ [τ, ∞)` be measurable, let its bo
 the Gaussian law, and let `M N / N → α ≥ 0`. Then `N⁻¹ log |solutions|` converges in mean to `max 0
 (log 2 + 𝒫_C(α))`, as for Gaussian patterns. Here `log 0 = 0`. -/
 theorem tendsto_integral_abs_log_ncard_sub_of_moments
-    (h3 : ∀ N i, Integrable (fun x => |x| ^ 3) (μ N i)) (hm : ∀ N i, ∫ x, |x| ^ 3 ∂μ N i ≤ m)
-    (h1 : ∀ N i, ∫ x, x ∂μ N i = 0) (h2 : ∀ N i, ∫ x, x ^ 2 ∂μ N i = 1)
+    (h3 : ∀ N a i, Integrable (fun x => |x| ^ 3) (μ N a i))
+    (hm : ∀ N a i, ∫ x, |x| ^ 3 ∂μ N a i ≤ m)
+    (h1 : ∀ N a i, ∫ x, x ∂μ N a i = 0) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂μ N a i = 1)
     (hC : MeasurableSet C) (hCτ : Ici τ ⊆ C) (hC0 : gaussianReal 0 1 (frontier C) = 0)
     (hα : 0 ≤ α) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Real.log
         ({σ : Fin N → ℤˣ | ∀ a, patternField[N, σ, x a] ∈ C}.ncard : ℝ) -
       (max 0 ((Real.log 2 : ℝ) + perceptronWeightParisiValue (C.indicator 1) α)).toReal|
-        ∂(Measure.pi fun _ : Fin (M N) => Measure.pi (μ N))) atTop (𝓝 0) :=
+        ∂(Measure.pi fun a : Fin (M N) => Measure.pi (μ N a))) atTop (𝓝 0) :=
   tendsto_integral_abs_log_ncard_sub_of_truncated hC (perceptronWeightParisiValue_nonpos
     (indicator_nonneg fun _ _ => zero_le_one) (indicator_le_self' fun _ _ => zero_le_one) hα)
     fun _ hκ => tendsto_integral_abs_log_max_ncard_sub_of_moments h3 hm h1 h2 hC hCτ hC0
@@ -113,8 +115,9 @@ full Gaussian measure. The density `α_c` where `𝒫_C` crosses `-log 2` is the
 existence of solutions. It does not depend on the laws of the entries, which may differ from site to
 site. -/
 theorem exists_threshold_patternField_mem_of_moments
-    (h3 : ∀ N i, Integrable (fun x => |x| ^ 3) (μ N i)) (hm : ∀ N i, ∫ x, |x| ^ 3 ∂μ N i ≤ m)
-    (h1 : ∀ N i, ∫ x, x ∂μ N i = 0) (h2 : ∀ N i, ∫ x, x ^ 2 ∂μ N i = 1)
+    (h3 : ∀ N a i, Integrable (fun x => |x| ^ 3) (μ N a i))
+    (hm : ∀ N a i, ∫ x, |x| ^ 3 ∂μ N a i ≤ m)
+    (h1 : ∀ N a i, ∫ x, x ∂μ N a i = 0) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂μ N a i = 1)
     (hC : MeasurableSet C) (hCτ : Ici τ ⊆ C) (hC0 : gaussianReal 0 1 (frontier C) = 0)
     (hC1 : (gaussianReal 0 1).real C ≠ 1) :
     ∃ αc ∈ Ioc 0 (Real.log 2 / -Real.log ((gaussianReal 0 1).real C)),
@@ -123,12 +126,12 @@ theorem exists_threshold_patternField_mem_of_moments
         ∀ α, αc < α →
           perceptronWeightParisiValue (C.indicator 1) α < ((-Real.log 2 : ℝ) : EReal)) ∧
       (∀ α ∈ Ico 0 αc, ∀ M : ℕ → ℕ, Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α) →
-        Tendsto (fun N : ℕ => (Measure.pi fun _ : Fin (M N) => Measure.pi (μ N)).real
+        Tendsto (fun N : ℕ => (Measure.pi fun a : Fin (M N) => Measure.pi (μ N a)).real
           {x | ∃ σ : Fin N → ℤˣ, ∀ a, patternField[N, σ, x a] ∈ C}) atTop (𝓝 1)) ∧
       ∀ α, αc < α → ∃ A > 0, ∀ N M : ℕ, α * N ≤ M →
-        (Measure.pi fun _ : Fin M => Measure.pi (μ N)).real
+        (Measure.pi fun a : Fin M => Measure.pi (μ N a)).real
           {x | ∃ σ : Fin N → ℤˣ, ∀ b, patternField[N, σ, x b] ∈ C} ≤ A * Real.exp (-(N / A)) :=
-  exists_threshold_patternField_mem_of_tendsto hC hCτ hC1
+  exists_threshold_patternField_mem_of_tendsto (ν := fun N a => Measure.pi (μ N a)) hC hCτ hC1
     (fun _ hα _ hM _ hκ =>
       tendsto_integral_abs_log_max_ncard_sub_of_moments h3 hm h1 h2 hC hCτ hC0 hκ.1 hκ.2 hα hM)
     fun _ hα n => by
@@ -141,8 +144,9 @@ theorem exists_threshold_patternField_mem_of_moments
 /-- **The capacity threshold for general patterns,** if the constraint set contains a half-line
 `(-∞, τ]`. -/
 theorem exists_threshold_patternField_mem_of_Iic_of_moments
-    (h3 : ∀ N i, Integrable (fun x => |x| ^ 3) (μ N i)) (hm : ∀ N i, ∫ x, |x| ^ 3 ∂μ N i ≤ m)
-    (h1 : ∀ N i, ∫ x, x ∂μ N i = 0) (h2 : ∀ N i, ∫ x, x ^ 2 ∂μ N i = 1)
+    (h3 : ∀ N a i, Integrable (fun x => |x| ^ 3) (μ N a i))
+    (hm : ∀ N a i, ∫ x, |x| ^ 3 ∂μ N a i ≤ m)
+    (h1 : ∀ N a i, ∫ x, x ∂μ N a i = 0) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂μ N a i = 1)
     (hC : MeasurableSet C) (hCτ : Iic τ ⊆ C) (hC0 : gaussianReal 0 1 (frontier C) = 0)
     (hC1 : (gaussianReal 0 1).real C ≠ 1) :
     ∃ αc ∈ Ioc 0 (Real.log 2 / -Real.log ((gaussianReal 0 1).real C)),
@@ -151,10 +155,10 @@ theorem exists_threshold_patternField_mem_of_Iic_of_moments
         ∀ α, αc < α →
           perceptronWeightParisiValue (C.indicator 1) α < ((-Real.log 2 : ℝ) : EReal)) ∧
       (∀ α ∈ Ico 0 αc, ∀ M : ℕ → ℕ, Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α) →
-        Tendsto (fun N : ℕ => (Measure.pi fun _ : Fin (M N) => Measure.pi (μ N)).real
+        Tendsto (fun N : ℕ => (Measure.pi fun a : Fin (M N) => Measure.pi (μ N a)).real
           {x | ∃ σ : Fin N → ℤˣ, ∀ a, patternField[N, σ, x a] ∈ C}) atTop (𝓝 1)) ∧
       ∀ α, αc < α → ∃ A > 0, ∀ N M : ℕ, α * N ≤ M →
-        (Measure.pi fun _ : Fin M => Measure.pi (μ N)).real
+        (Measure.pi fun a : Fin M => Measure.pi (μ N a)).real
           {x | ∃ σ : Fin N → ℤˣ, ∀ b, patternField[N, σ, x b] ∈ C} ≤ A * Real.exp (-(N / A)) := by
   have e (S : Set ℝ) : gaussianReal 0 1 (-S) = gaussianReal 0 1 S := Measure.measure_neg _ S
   have e' : (gaussianReal 0 1).real (-C) = (gaussianReal 0 1).real C := by
@@ -181,10 +185,10 @@ theorem exists_threshold_patternField_mem_rademacher (hC : MeasurableSet C) (hC�
       ∀ α, αc < α → ∃ A > 0, ∀ N M : ℕ, α * N ≤ M →
         (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => rademacherMeasure).real
             {x | ∃ σ : Fin N → ℤˣ, ∀ b, patternField[N, σ, x b] ∈ C} ≤ A * Real.exp (-(N / A)) :=
-  exists_threshold_patternField_mem_of_moments (μ := fun _ _ => rademacherMeasure)
-    (fun _ _ => moments_rademacherMeasure.1) (fun _ _ => le_rfl)
-    (fun _ _ => moments_rademacherMeasure.2.1)
-    (fun _ _ => moments_rademacherMeasure.2.2) hC hCτ hC0 hC1
+  exists_threshold_patternField_mem_of_moments (μ := fun _ _ _ => rademacherMeasure)
+    (fun _ _ _ => moments_rademacherMeasure.1) (fun _ _ _ => le_rfl)
+    (fun _ _ _ => moments_rademacherMeasure.2.1)
+    (fun _ _ _ => moments_rademacherMeasure.2.2) hC hCτ hC0 hC1
 
 /-! ### The condition on the boundary is needed -/
 
@@ -257,8 +261,8 @@ theorem exists_perceptronWeightParisiValue_eq_zero_and_not_tendsto_rademacher (�
     exact sub_lt_self _ (TauCeti.Probability.cdf_gaussianReal_pos 0 one_ne_zero τ)
   obtain ⟨h3, h1, h2⟩ := moments_rademacherMeasure
   refine ⟨C, hC, hCτ, hP, fun α hα M hM hlim => ?_, ?_⟩
-  · have hH := tendsto_integral_abs_log_ncard_sub_of_moments (μ := fun _ _ => rademacherMeasure)
-      (fun _ _ => h3) (fun _ _ => le_rfl) (fun _ _ => h1) (fun _ _ => h2) measurableSet_Ici
+  · have hH := tendsto_integral_abs_log_ncard_sub_of_moments (μ := fun _ _ _ => rademacherMeasure)
+      (fun _ _ _ => h3) (fun _ _ _ => le_rfl) (fun _ _ _ => h1) (fun _ _ _ => h2) measurableSet_Ici
       (Subset.refl (Ici τ)) hτ0 hα.le hM
     have he : (max 0 ((Real.log 2 : ℝ) + perceptronWeightParisiValue (C.indicator 1) α)).toReal =
         (max 0 ((Real.log 2 : ℝ) +

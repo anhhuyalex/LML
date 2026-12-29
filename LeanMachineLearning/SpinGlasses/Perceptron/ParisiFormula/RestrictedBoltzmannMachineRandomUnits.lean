@@ -66,16 +66,16 @@ section General
 
 variable {μ : Θ → Measure ℝ} [∀ θ, SigmaFinite (μ θ)] [∀ θ, NeZero (μ θ)]
 
-/-- For almost all types and any law `ρ` of the rows of the couplings, the free energy of the
+/-- For almost all types and any laws `ρ a` of the rows of the couplings, the free energy of the
 restricted Boltzmann machine is that of patterns with random activation functions. -/
 theorem ae_bipartiteFreeEnergy_eq_isingPatternFreeEnergy
-    (hμ : ∀ᵐ θ ∂ν, ∀ y, Integrable (fun t => Real.exp (β * y * t)) (μ θ)) {N : ℕ}
-    (ρ : Measure (Fin N → ℝ)) [IsProbabilityMeasure ρ] (m : ℕ) :
-    ∀ᵐ x ∂Measure.pi fun _ : Fin m => ν.prod ρ,
+    (hμ : ∀ᵐ θ ∂ν, ∀ y, Integrable (fun t => Real.exp (β * y * t)) (μ θ)) {N m : ℕ}
+    (ρ : Fin m → Measure (Fin N → ℝ)) [∀ a, IsProbabilityMeasure (ρ a)] :
+    ∀ᵐ x ∂Measure.pi fun a => ν.prod (ρ a),
       bipartiteFreeEnergy (fun _ => rademacherMeasure) (fun a => μ (x a).1)
         ((β / √N) • Matrix.of fun a => (x a).2) =
       isingPatternFreeEnergy typedEnergy[N, fun θ y => cgf id (μ θ) (β * y)] x := by
-  have h : ∀ᵐ x ∂Measure.pi fun _ : Fin m => ν.prod ρ, ∀ a,
+  have h : ∀ᵐ x ∂Measure.pi fun a => ν.prod (ρ a), ∀ a,
       ∀ y, Integrable (fun t => Real.exp (β * y * t)) (μ (x a).1) :=
     ae_all_iff.2 fun a => (Measure.quasiMeasurePreserving_fst.comp
       (Measure.quasiMeasurePreserving_eval _ a)).ae hμ
@@ -100,7 +100,7 @@ theorem tendsto_integral_abs_bipartiteFreeEnergy_sub
           randomPerceptronParisiValue ν (fun θ y => cgf id (μ θ) (β * y)) α|
       ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop (𝓝 0) :=
   (hf.tendsto_integral_abs_isingPatternFreeEnergy_sub hα hM).congr fun N =>
-    integral_congr_ae ((ae_bipartiteFreeEnergy_eq_isingPatternFreeEnergy hμ _ (M N)).mono
+    integral_congr_ae ((ae_bipartiteFreeEnergy_eq_isingPatternFreeEnergy hμ _).mono
       fun x hx => by simp only [hx])
 
 /-- **The mean free energy of a random restricted Boltzmann machine whose hidden units have random
@@ -114,8 +114,8 @@ theorem tendsto_integral_bipartiteFreeEnergy
         (fun a => μ (x a).1) ((β / √N) • Matrix.of fun a => (x a).2)
       ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop
         (𝓝 (randomPerceptronParisiValue ν (fun θ y => cgf id (μ θ) (β * y)) α)) :=
-  (hf.tendsto_integral_isingPatternFreeEnergy hα hM).congr fun N => congrArg _
-    (integral_congr_ae ((ae_bipartiteFreeEnergy_eq_isingPatternFreeEnergy hμ _ (M N)).mono
+  (hf.tendsto_integral_isingPatternFreeEnergy hα hM).congr fun _ => congrArg _
+    (integral_congr_ae ((ae_bipartiteFreeEnergy_eq_isingPatternFreeEnergy hμ _).mono
       fun _ hx => hx.symm))
 
 end IsIntegrableActivation

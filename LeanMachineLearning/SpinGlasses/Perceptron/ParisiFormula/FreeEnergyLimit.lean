@@ -78,7 +78,7 @@ theorem tendsto_integral_sq_perceptronFreeEnergy_sub (hf : Measurable f)
   have h := tendsto_integral_sq_isingPatternFreeEnergy_sub (ν := Measure.dirac ())
     (isIntegrableActivation_const hf hi he) ((integrable_exp_abs_of_isBigO hf hfO).comp_snd _) hα hM
   rw [randomPerceptronParisiValue_const] at h
-  exact h.congr fun N => integral_comp_isingPatternFreeEnergy_const_eq hf _ (M N)
+  exact h.congr fun N => integral_comp_isingPatternFreeEnergy_const_eq hf _
     (F := fun t => ((N : ℝ)⁻¹ * t - perceptronParisiValue f α) ^ 2) (by fun_prop)
 
 /-- **The free energy per spin converges in probability** to the variational value. -/

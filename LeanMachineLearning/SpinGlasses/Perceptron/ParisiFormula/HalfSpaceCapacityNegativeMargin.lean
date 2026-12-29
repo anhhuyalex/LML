@@ -85,11 +85,12 @@ or random signs. For `M ≥ 1.5578 N` patterns, the probability that some point 
 satisfies `σ · x_b ≥ -9 / 20` for all patterns is at most `A exp (-N / A)`, with a constant `A` that
 does not depend on `N` and `M`. -/
 theorem exists_forall_measureReal_exists_patternField_neg_nine_div_twenty_le {m : ℝ}
-    {μ : ∀ N : ℕ, Fin N → Measure ℝ} [∀ N i, IsProbabilityMeasure (μ N i)]
-    (h3 : ∀ N i, Integrable (fun x => |x| ^ 3) (μ N i)) (hm : ∀ N i, ∫ x, |x| ^ 3 ∂μ N i ≤ m)
-    (h1 : ∀ N i, ∫ x, x ∂μ N i = 0) (h2 : ∀ N i, ∫ x, x ^ 2 ∂μ N i = 1) :
+    {μ : ∀ N : ℕ, ℕ → Fin N → Measure ℝ} [∀ N a i, IsProbabilityMeasure (μ N a i)]
+    (h3 : ∀ N a i, Integrable (fun x => |x| ^ 3) (μ N a i))
+    (hm : ∀ N a i, ∫ x, |x| ^ 3 ∂μ N a i ≤ m)
+    (h1 : ∀ N a i, ∫ x, x ∂μ N a i = 0) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂μ N a i = 1) :
     ∃ A > 0, ∀ N M : ℕ, 1.5578 * (N : ℝ) ≤ M →
-      (Measure.pi fun _ : Fin M => Measure.pi (μ N)).real
+      (Measure.pi fun b : Fin M => Measure.pi (μ N b)).real
         {x | ∃ σ : Fin N → ℤˣ, ∀ b, -(9 / 20) ≤ patternField[N, σ, x b]} ≤
           A * Real.exp (-(N / A)) :=
   exists_forall_measureReal_exists_le_patternField_le_of_moments h3 hm h1 h2 (by norm_num)

@@ -55,28 +55,29 @@ namespace SpinGlasses
 open scoped IsingPerturbation
 
 variable {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ} [IsProbabilityMeasure ν]
-  {μ : ∀ N : ℕ, Fin N → Measure ℝ} [∀ N i, IsProbabilityMeasure (μ N i)] {f : Θ → ℝ → ℝ}
+  {μ : ∀ N : ℕ, ℕ → Fin N → Measure ℝ} [∀ N a i, IsProbabilityMeasure (μ N a i)] {f : Θ → ℝ → ℝ}
   {α K κ : ℝ} {M : ℕ → ℕ}
 
 /-- **The Parisi formula for bounded random activation functions and patterns of a general law.**
-The entries of the patterns are independent, and the entry `i` has the law `μ N i` with mean `0`,
-variance `1` and third absolute moment at most `κ`. Every pattern has an independent type `θ` with
-the law `ν` and the activation function `f θ`. The family `f` is bounded and jointly measurable, and
-for almost every `θ` the function `f θ` is continuous at almost every point for the Gaussian law. If
-`M N / N → α` with `α ≥ 0`, then the free energy per spin converges in `L¹` to the variational
-value, which is the one for Gaussian patterns. -/
+The entries of the patterns are independent, and the entry `i` of the pattern `a` has the law `μ N a
+i` with mean `0`, variance `1` and third absolute moment at most `κ`. Every pattern has an
+independent type `θ` with the law `ν` and the activation function `f θ`. The family `f` is bounded
+and jointly measurable, and for almost every `θ` the function `f θ` is continuous at almost every
+point for the Gaussian law. If `M N / N → α` with `α ≥ 0`, then the free energy per spin converges
+in `L¹` to the variational value, which is the one for Gaussian patterns. -/
 theorem tendsto_integral_abs_isingPatternFreeEnergy_sub_of_moments
-    (h3 : ∀ N i, Integrable (fun x => |x| ^ 3) (μ N i)) (hκ : ∀ N i, ∫ x, |x| ^ 3 ∂μ N i ≤ κ)
-    (h1 : ∀ N i, ∫ x, x ∂μ N i = 0) (h2 : ∀ N i, ∫ x, x ^ 2 ∂μ N i = 1)
+    (h3 : ∀ N a i, Integrable (fun x => |x| ^ 3) (μ N a i))
+    (hκ : ∀ N a i, ∫ x, |x| ^ 3 ∂μ N a i ≤ κ)
+    (h1 : ∀ N a i, ∫ x, x ∂μ N a i = 0) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂μ N a i = 1)
     (hf : Measurable (uncurry f)) (hK : ∀ θ x, |f θ x| ≤ K)
     (hc : ∀ᵐ θ ∂ν, ∀ᵐ x ∂gaussianReal 0 1, ContinuousAt (f θ) x) (hα : 0 ≤ α)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * isingPatternFreeEnergy typedEnergy[N, f] x -
       randomPerceptronParisiValue ν f α|
-        ∂(Measure.pi fun _ : Fin (M N) => ν.prod (Measure.pi (μ N)))) atTop
+        ∂(Measure.pi fun a : Fin (M N) => ν.prod (Measure.pi (μ N a)))) atTop
           (𝓝 0) :=
   tendsto_integral_abs_isingPatternFreeEnergy_sub_of_abs_le
-    (ρ := fun N => ν.prod (Measure.pi (μ N))) (U := fun N => typedEnergy[N, f])
+    (ρ := fun N a => ν.prod (Measure.pi (μ N a))) (U := fun N => typedEnergy[N, f])
     (fun N σ => measurable_typedEnergy hf σ) (fun N σ y => hK _ _) hM (by
       simpa using (tendsto_integral_isingPatternFreeEnergy_sub_gaussian (ν := ν) h3 hκ h1 h2 hf hK
         hc (hM.eventually_le_const (lt_add_one α))).add
@@ -242,49 +243,53 @@ private theorem exists_cut_levels (hkm : Measurable k) (hk : Integrable k ν) (C
 of every configuration. -/
 private theorem integrable_and_integral_abs_cutActivation_sub_le (hf : Measurable (uncurry f))
     (hkm : Measurable k) (hk : Integrable k ν) (hL : 0 ≤ L) (hfk : ∀ θ y, |f θ y| ≤ k θ + L * |y|)
-    (hK : 0 ≤ K) {N : ℕ} {ρ : Measure (Fin N → ℝ)} [IsProbabilityMeasure ρ]
-    (hC : ∀ σ : Fin N → ℤˣ, Integrable (fun x => Real.exp (2 * L * |patternField[N, σ, x]|)) ρ ∧
-      ∫ x, Real.exp (2 * L * |patternField[N, σ, x]|) ∂ρ ≤ C) {η : ℝ}
+    (hK : 0 ≤ K) {N m : ℕ} {ρ : Fin m → Measure (Fin N → ℝ)} [∀ a, IsProbabilityMeasure (ρ a)]
+    (hC : ∀ a (σ : Fin N → ℤˣ),
+      Integrable (fun x => Real.exp (2 * L * |patternField[N, σ, x]|)) (ρ a) ∧
+        ∫ x, Real.exp (2 * L * |patternField[N, σ, x]|) ∂ρ a ≤ C) {η : ℝ}
     (hη : 2 * Real.exp (-K) * Real.exp (2 * J) * C +
-      2 * ∫ θ, {θ | J < k θ}.indicator (fun θ => k θ + C) θ ∂ν ≤ η) (m : ℕ) :
+      2 * ∫ θ, {θ | J < k θ}.indicator (fun θ => k θ + C) θ ∂ν ≤ η) :
     Integrable (fun x => isingPatternFreeEnergy typedEnergy[N, cutActivation f k J K] x)
-        (Measure.pi fun _ : Fin m => ν.prod ρ) ∧
+        (Measure.pi fun a => ν.prod (ρ a)) ∧
       Integrable (fun x => isingPatternFreeEnergy typedEnergy[N, f] x)
-        (Measure.pi fun _ : Fin m => ν.prod ρ) ∧
+        (Measure.pi fun a => ν.prod (ρ a)) ∧
       ∫ x, |isingPatternFreeEnergy typedEnergy[N, cutActivation f k J K] x -
-        isingPatternFreeEnergy typedEnergy[N, f] x| ∂(Measure.pi fun _ : Fin m => ν.prod ρ) ≤
+        isingPatternFreeEnergy typedEnergy[N, f] x| ∂(Measure.pi fun a => ν.prod (ρ a)) ≤
           m * η := by
   have hk0 (θ : Θ) : 0 ≤ k θ := by simpa using (abs_nonneg _).trans (hfk θ 0)
   have hgm : Measurable (uncurry (cutActivation f k J K)) := measurable_cutActivation hf hkm
-  have hb (σ : Fin N → ℤˣ) := integrable_and_integral_cutError_le (J := J) (K := K) hf hkm hk hL
-    hfk (by fun_prop : Measurable fun x : Fin N → ℝ => patternField[N, σ, x]) (hC σ).1 (hC σ).2
+  have hb (a : Fin m) (σ : Fin N → ℤˣ) := integrable_and_integral_cutError_le (J := J)
+    (K := K) hf hkm hk hL hfk (by fun_prop : Measurable fun x : Fin N → ℝ => patternField[N, σ, x])
+    (hC a σ).1 (hC a σ).2
   have hle (x : Θ × (Fin N → ℝ)) (P : Measure (Fin N → ℤˣ)) [IsProbabilityMeasure P] :=
     abs_log_integral_exp_cutActivation_sub_le (J := J) hK hfk x.1
       (fun σ => patternField[N, σ, x.2]) P
-  obtain ⟨h3, h4⟩ := integrable_and_integral_abs_isingPatternFreeEnergy_sub_le (ρ := ν.prod ρ)
-    (U := typedEnergy[N, f]) (U' := typedEnergy[N, cutActivation f k J K])
+  obtain ⟨h3, h4⟩ := integrable_and_integral_abs_isingPatternFreeEnergy_sub_le
+    (ρ := fun a => ν.prod (ρ a)) (U := typedEnergy[N, f])
+    (U' := typedEnergy[N, cutActivation f k J K])
     (φ := typedEnergy[N, cutError f k L J K]) (measurable_typedEnergy hf)
     (measurable_typedEnergy hgm) (fun _ _ => cutError_nonneg hk0 _ _)
-    (fun σ => (hb σ).1) (fun σ => (hb σ).2.trans hη) hle m
-  have h5 := (memLp_two_and_variance_isingPatternFreeEnergy_le_of_abs_le (ρ := ν.prod ρ)
+    (fun a σ => (hb a σ).1) (fun a σ => (hb a σ).2.trans hη) hle
+  have h5 := (memLp_two_and_variance_isingPatternFreeEnergy_le_of_abs_le
+    (fun a => ν.prod (ρ a))
     (U := typedEnergy[N, cutActivation f k J K]) (measurable_typedEnergy hgm)
-    (fun _ _ => abs_cutActivation_le _ _) m).1.integrable one_le_two
+    fun _ _ => abs_cutActivation_le _ _).1.integrable one_le_two
   refine ⟨h5, (h5.sub h3).congr (.of_forall fun x => ?_), h4⟩
   simp only [Pi.sub_apply, sub_sub_cancel]
 
 /-- The theorem for a measurable bound `k` and `0 ≤ L`. -/
 private theorem tendsto_of_forall_abs_le {t : ℝ} (ht : 0 < t)
-    (he : ∀ N i, Integrable (fun x => Real.exp (t * |x|)) (μ N i))
-    (hκ : ∀ N i, ∫ x, Real.exp (t * |x|) ∂μ N i ≤ κ) (h1 : ∀ N i, ∫ x, x ∂μ N i = 0)
-    (h2 : ∀ N i, ∫ x, x ^ 2 ∂μ N i = 1) (hf : Measurable (uncurry f)) (hkm : Measurable k)
+    (he : ∀ N a i, Integrable (fun x => Real.exp (t * |x|)) (μ N a i))
+    (hκ : ∀ N a i, ∫ x, Real.exp (t * |x|) ∂μ N a i ≤ κ) (h1 : ∀ N a i, ∫ x, x ∂μ N a i = 0)
+    (h2 : ∀ N a i, ∫ x, x ^ 2 ∂μ N a i = 1) (hf : Measurable (uncurry f)) (hkm : Measurable k)
     (hk : Integrable k ν) (hL : 0 ≤ L) (hfk : ∀ θ y, |f θ y| ≤ k θ + L * |y|)
     (hc : ∀ᵐ θ ∂ν, ∀ᵐ x ∂gaussianReal 0 1, ContinuousAt (f θ) x) (hα : 0 ≤ α)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     (∀ᶠ N : ℕ in atTop, Integrable (fun x => isingPatternFreeEnergy typedEnergy[N, f] x)
-      (Measure.pi fun _ : Fin (M N) => ν.prod (Measure.pi (μ N)))) ∧
+      (Measure.pi fun a : Fin (M N) => ν.prod (Measure.pi (μ N a)))) ∧
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * isingPatternFreeEnergy typedEnergy[N, f] x -
       randomPerceptronParisiValue ν f α|
-        ∂(Measure.pi fun _ : Fin (M N) => ν.prod (Measure.pi (μ N)))) atTop
+        ∂(Measure.pi fun a : Fin (M N) => ν.prod (Measure.pi (μ N a)))) atTop
           (𝓝 0) := by
   have hk0 (θ : Θ) : 0 ≤ k θ := by simpa using (abs_nonneg _).trans (hfk θ 0)
   have hfI := IsIntegrableActivation.of_abs_le_add_mul_abs (ν := ν) hf hk (memLp_const L) hfk
@@ -292,17 +297,18 @@ private theorem tendsto_of_forall_abs_le {t : ℝ} (ht : 0 < t)
     (t := 2 * L) (by positivity)
   have hG := integrable_exp_mul_abs_gaussianReal (m := 0) (v := 1) (2 * L)
   set C := max C₁ (∫ y, Real.exp (2 * L * |y|) ∂gaussianReal 0 1)
-  have hCN : ∀ᶠ N : ℕ in atTop, ∀ σ : Fin N → ℤˣ,
+  have hCN : ∀ᶠ N : ℕ in atTop, ∀ (a : ℕ) (σ : Fin N → ℤˣ),
       Integrable (fun x => Real.exp (2 * L * |patternField[N, σ, x]|))
-        (Measure.pi (μ N)) ∧ ∫ x, Real.exp (2 * L * |patternField[N, σ, x]|)
-          ∂(Measure.pi (μ N)) ≤ C :=
-    hC₁.mono fun N h σ => (h σ).imp_right fun h => h.trans (le_max_left C₁ _)
+        (Measure.pi (μ N a)) ∧ ∫ x, Real.exp (2 * L * |patternField[N, σ, x]|)
+          ∂(Measure.pi (μ N a)) ≤ C :=
+    hC₁.mono fun N h a σ => (h a σ).imp_right fun h => h.trans (le_max_left C₁ _)
   constructor
   · obtain ⟨J, K, hK, hJK⟩ := exists_cut_levels hkm hk C one_pos
     exact hCN.mono fun N h =>
-      (integrable_and_integral_abs_cutActivation_sub_le hf hkm hk hL hfk hK h hJK (M N)).2.1
+      (integrable_and_integral_abs_cutActivation_sub_le hf hkm hk hL hfk hK (m := M N)
+        (fun a => h a) hJK).2.1
   refine tendsto_integral_abs_isingPatternFreeEnergy_sub_of_forall_exists
-    (ρ := fun N => ν.prod (Measure.pi (μ N))) (U := fun N => typedEnergy[N, f]) hM
+    (ρ := fun N a => ν.prod (Measure.pi (μ N a))) (U := fun N => typedEnergy[N, f]) hM
       fun δ hδ => ?_
   obtain ⟨J, K, hK, hJK⟩ := exists_cut_levels hkm hk C hδ
   have hgm : Measurable (uncurry (cutActivation f k J K)) := measurable_cutActivation hf hkm
@@ -311,10 +317,10 @@ private theorem tendsto_of_forall_abs_le {t : ℝ} (ht : 0 < t)
   refine ⟨fun N => typedEnergy[N, cutActivation f k J K],
     randomPerceptronParisiValue ν (cutActivation f k J K) α, ?_,
     tendsto_integral_abs_isingPatternFreeEnergy_sub_of_moments
-      (fun N i => integrable_pow_of_integrable_exp_mul (ae_of_all _ abs_nonneg) ht (he N i) 3)
-      (fun N i => (integral_pow_le_factorial_div_pow_mul_integral_exp (ae_of_all _ abs_nonneg) ht
-        (he N i) 3).trans
-        (mul_le_mul_of_nonneg_left (hκ N i) (by positivity))) h1 h2 hgm abs_cutActivation_le
+      (fun N a i => integrable_pow_of_integrable_exp_mul (ae_of_all _ abs_nonneg) ht (he N a i) 3)
+      (fun N a i => (integral_pow_le_factorial_div_pow_mul_integral_exp (ae_of_all _ abs_nonneg) ht
+        (he N a i) 3).trans
+        (mul_le_mul_of_nonneg_left (hκ N a i) (by positivity))) h1 h2 hgm abs_cutActivation_le
       (hc.mono fun θ hθ => hθ.mono fun x hx =>
         continuousAt_cutActivation hx) hα hM, hCN.mono fun N h => ?_⟩
   · exact (hfI.abs_randomPerceptronParisiValue_sub_le (.of_abs_le hgm abs_cutActivation_le)
@@ -322,30 +328,31 @@ private theorem tendsto_of_forall_abs_le {t : ℝ} (ht : 0 < t)
       (fun θ u P _ => abs_log_integral_exp_cutActivation_sub_le hK hfk θ u P) hα).trans
         (mul_le_mul_of_nonneg_left (hφ.2.trans hJK) hα)
   · obtain ⟨h3, h4, h5⟩ :=
-      integrable_and_integral_abs_cutActivation_sub_le hf hkm hk hL hfk hK h hJK (M N)
+      integrable_and_integral_abs_cutActivation_sub_le hf hkm hk hL hfk hK (m := M N)
+      (fun a => h a) hJK
     exact ⟨h3, h3.sub h4, h5⟩
 
 /-- **The Parisi formula for random activation functions of linear growth and patterns of a general
-law.** The entries of the patterns are independent, and the entry `i` has the law `μ N i` with mean
-`0`, variance `1` and `𝔼 exp (t |x|) ≤ κ` for one `t > 0`. Every pattern has an independent type `θ`
-with the law `ν` and the activation function `f θ`. The family `f` is jointly measurable, and for
-almost every `θ` the function `f θ` is continuous at almost every point for the Gaussian law, and
-`|f θ y| ≤ k θ + L |y|` for all `y`, where `k` is integrable. If `M N / N → α` with `α ≥ 0`, then
-the free energy per spin converges, in `L¹` and in mean, to the variational value, which is the one
-for Gaussian patterns. -/
+law.** The entries of the patterns are independent, and the entry `i` of the pattern `a` has the law
+`μ N a i` with mean `0`, variance `1` and `𝔼 exp (t |x|) ≤ κ` for one `t > 0`. Every pattern has an
+independent type `θ` with the law `ν` and the activation function `f θ`. The family `f` is jointly
+measurable, and for almost every `θ` the function `f θ` is continuous at almost every point for the
+Gaussian law, and `|f θ y| ≤ k θ + L |y|` for all `y`, where `k` is integrable. If `M N / N → α`
+with `α ≥ 0`, then the free energy per spin converges, in `L¹` and in mean, to the variational
+value, which is the one for Gaussian patterns. -/
 theorem tendsto_isingPatternFreeEnergy_of_exp_moment {t : ℝ} (ht : 0 < t)
-    (he : ∀ N i, Integrable (fun x => Real.exp (t * |x|)) (μ N i))
-    (hκ : ∀ N i, ∫ x, Real.exp (t * |x|) ∂μ N i ≤ κ) (h1 : ∀ N i, ∫ x, x ∂μ N i = 0)
-    (h2 : ∀ N i, ∫ x, x ^ 2 ∂μ N i = 1) (hf : Measurable (uncurry f)) (hk : Integrable k ν)
+    (he : ∀ N a i, Integrable (fun x => Real.exp (t * |x|)) (μ N a i))
+    (hκ : ∀ N a i, ∫ x, Real.exp (t * |x|) ∂μ N a i ≤ κ) (h1 : ∀ N a i, ∫ x, x ∂μ N a i = 0)
+    (h2 : ∀ N a i, ∫ x, x ^ 2 ∂μ N a i = 1) (hf : Measurable (uncurry f)) (hk : Integrable k ν)
     (hfk : ∀ᵐ θ ∂ν, ∀ y, |f θ y| ≤ k θ + L * |y|)
     (hc : ∀ᵐ θ ∂ν, ∀ᵐ x ∂gaussianReal 0 1, ContinuousAt (f θ) x) (hα : 0 ≤ α)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * isingPatternFreeEnergy typedEnergy[N, f] x -
       randomPerceptronParisiValue ν f α|
-        ∂(Measure.pi fun _ : Fin (M N) => ν.prod (Measure.pi (μ N)))) atTop
+        ∂(Measure.pi fun a : Fin (M N) => ν.prod (Measure.pi (μ N a)))) atTop
           (𝓝 0) ∧
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, isingPatternFreeEnergy typedEnergy[N, f] x
-      ∂(Measure.pi fun _ : Fin (M N) => ν.prod (Measure.pi (μ N)))) atTop
+      ∂(Measure.pi fun a : Fin (M N) => ν.prod (Measure.pi (μ N a)))) atTop
         (𝓝 (randomPerceptronParisiValue ν f α)) := by
   -- a measurable set of types of full measure on which the bound holds with a measurable `k₀`
   let k₀ := hk.aestronglyMeasurable.mk k
@@ -377,9 +384,9 @@ theorem tendsto_isingPatternFreeEnergy_of_exp_moment {t : ℝ} (ht : 0 < t)
     exact integral_congr_ae (hgf.mono fun θ h => by simp only [h])
   rw [e] at hlim
   clear_value g
-  have h (N : ℕ) : ∀ᵐ x ∂Measure.pi fun _ : Fin (M N) => ν.prod (Measure.pi (μ N)),
+  have h (N : ℕ) : ∀ᵐ x ∂Measure.pi fun a : Fin (M N) => ν.prod (Measure.pi (μ N a)),
       isingPatternFreeEnergy typedEnergy[N, g] x = isingPatternFreeEnergy typedEnergy[N, f] x := by
-    have h : ∀ᵐ x ∂Measure.pi fun _ : Fin (M N) => ν.prod (Measure.pi (μ N)), ∀ a,
+    have h : ∀ᵐ x ∂Measure.pi fun a : Fin (M N) => ν.prod (Measure.pi (μ N a)), ∀ a,
         g (x a).1 = f (x a).1 := ae_all_iff.2 fun a => (Measure.quasiMeasurePreserving_fst.comp
           (Measure.quasiMeasurePreserving_eval _ a)).ae hgf
     exact h.mono fun x hx => by simp only [isingPatternFreeEnergy_def, hx]

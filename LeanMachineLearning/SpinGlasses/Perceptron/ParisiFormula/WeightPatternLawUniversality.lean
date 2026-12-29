@@ -115,23 +115,25 @@ theorem ae_continuousAt_log_max_exp_neg {ρ : Measure ℝ} (hc : ∀ᵐ x ∂ρ,
   hc.mono fun _ hx =>
     (hx.max continuousAt_const).log (lt_max_of_lt_right (Real.exp_pos _)).ne'
 
-variable {m : ℝ} {μ : ∀ N : ℕ, Fin N → Measure ℝ} [∀ N i, IsProbabilityMeasure (μ N i)] {M : ℕ → ℕ}
+variable {m : ℝ} {μ : ∀ N : ℕ, ℕ → Fin N → Measure ℝ} [∀ N a i, IsProbabilityMeasure (μ N a i)]
+    {M : ℕ → ℕ}
 
 /-- **The free energy of the Ising perceptron for a weight with zeros and general patterns, at every
-density.** Let the entries of the patterns be independent. The entry `i` has the law `μ N i`, with
-mean `0`, variance `1` and a third absolute moment at most `m`. Let `1_[τ, ∞) ≤ v ≤ 1` be measurable
-and continuous at almost every point for the Gaussian law, let `α ≥ 0` and `0 ≤ κ < log 2`. If `M N
-/ N → α`, then the logarithm of the partition function, truncated at `-κ N` and divided by `N`,
-converges in mean to `max (-κ) 𝒫_v(α)`, as for Gaussian patterns. -/
+density.** Let the entries of the patterns be independent. The entry `i` of the pattern `a` has the
+law `μ N a i`, with mean `0`, variance `1` and a third absolute moment at most `m`. Let `1_[τ, ∞) ≤
+v ≤ 1` be measurable and continuous at almost every point for the Gaussian law, let `α ≥ 0` and `0 ≤
+κ < log 2`. If `M N / N → α`, then the logarithm of the partition function, truncated at `-κ N` and
+divided by `N`, converges in mean to `max (-κ) 𝒫_v(α)`, as for Gaussian patterns. -/
 theorem tendsto_integral_abs_log_max_weight_sub_of_moments
-    (h3 : ∀ N i, Integrable (fun x => |x| ^ 3) (μ N i)) (hm : ∀ N i, ∫ x, |x| ^ 3 ∂μ N i ≤ m)
-    (h1 : ∀ N i, ∫ x, x ∂μ N i = 0) (h2 : ∀ N i, ∫ x, x ^ 2 ∂μ N i = 1)
+    (h3 : ∀ N a i, Integrable (fun x => |x| ^ 3) (μ N a i))
+    (hm : ∀ N a i, ∫ x, |x| ^ 3 ∂μ N a i ≤ m)
+    (h1 : ∀ N a i, ∫ x, x ∂μ N a i = 0) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂μ N a i = 1)
     (hv : Measurable v) (hvτ : (Ici τ).indicator 1 ≤ v) (hv1 : v ≤ 1)
     (hc : ∀ᵐ x ∂gaussianReal 0 1, ContinuousAt v x) (hκ0 : 0 ≤ κ) (hκ : κ < Real.log 2)
     (hα : 0 ≤ α) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Real.log (max (Real.exp (-(κ * N))) Z[v, N, x]) -
         (max ((-κ : ℝ) : EReal) (perceptronWeightParisiValue v α)).toReal|
-          ∂(Measure.pi fun _ : Fin (M N) => Measure.pi (μ N))) atTop (𝓝 0) := by
+          ∂(Measure.pi fun a : Fin (M N) => Measure.pi (μ N a))) atTop (𝓝 0) := by
   have hv0 : 0 ≤ v := fun y => (indicator_nonneg (fun _ _ => zero_le_one) y).trans (hvτ y)
   have hF := log_max_exp_neg_properties hv hv1
   refine tendsto_integral_abs_log_max_weight_sub_of_eventually hv hvτ hv1 hκ0 hα fun a ha => ?_
@@ -142,16 +144,17 @@ theorem tendsto_integral_abs_log_max_weight_sub_of_moments
     (tendsto_natCast_atTop_atTop (R := ℝ))).eventually_le_const hε] with n hn
   have hlim := tendsto_integral_abs_max_perceptronFreeEnergy_sub_of_sq (b := fun N => -(κ * N))
     (κ := -κ) (fun N hN => by field_simp)
-    (fun N _ => memLp_two_perceptronFreeEnergy_of_abs_le (Measure.pi (μ N))
-      (hF n).1 (hF n).2.1 (M N))
+    (fun N _ => memLp_two_perceptronFreeEnergy_of_abs_le
+      (fun a : Fin (M N) => Measure.pi (μ N a)) (hF n).1 (hF n).2.1)
     (tendsto_integral_sq_perceptronFreeEnergy_sub_of_moments h3 hm h1 h2
       (hF n).1 (hF n).2.1
       (ae_continuousAt_log_max_exp_neg hc n) hα hM)
   filter_upwards [hcomp, hlim.eventually_le_const (half_pos ha),
     hM.eventually_le_const (lt_add_one α)] with N hN hN1 hN2
   have hle (y : ℝ) := (hF n).2.2.2 y
-  have h4 := hN (M := M N) (μ := fun _ => μ N) (fun _ => h3 N) (fun _ => h1 N) (fun _ => h2 N)
-    (fun _ => hm N) hv hvτ (hF n).1.exp (fun y => (le_max_left _ _).trans_eq (hle y).symm)
+  have h4 := hN (M := M N) (μ := fun a => μ N a) (fun a => h3 N a) (fun a => h1 N a)
+    (fun a => h2 N a)
+    (fun a => hm N a) hv hvτ (hF n).1.exp (fun y => (le_max_left _ _).trans_eq (hle y).symm)
     (fun y => Real.exp_le_one_iff.2 ((hF n).2.2.1 y)) fun y => (hle y).trans_le
       (max_le (le_add_of_nonneg_right hε.le) (hn.trans (le_add_of_nonneg_left (hv0 y))))
   refine (integral_abs_log_max_weight_sub_le _ hκ0 hv hv0 (hF n).1
@@ -173,9 +176,9 @@ theorem tendsto_integral_abs_log_max_weight_sub_rademacher
         (max ((-κ : ℝ) : EReal) (perceptronWeightParisiValue v α)).toReal|
           ∂(Measure.pi fun _ : Fin (M N) => Measure.pi fun _ : Fin N =>
             rademacherMeasure)) atTop (𝓝 0) :=
-  tendsto_integral_abs_log_max_weight_sub_of_moments (μ := fun _ _ => rademacherMeasure)
-    (fun _ _ => moments_rademacherMeasure.1) (fun _ _ => le_rfl)
-    (fun _ _ => moments_rademacherMeasure.2.1)
-    (fun _ _ => moments_rademacherMeasure.2.2) hv hvτ hv1 hc hκ0 hκ hα hM
+  tendsto_integral_abs_log_max_weight_sub_of_moments (μ := fun _ _ _ => rademacherMeasure)
+    (fun _ _ _ => moments_rademacherMeasure.1) (fun _ _ _ => le_rfl)
+    (fun _ _ _ => moments_rademacherMeasure.2.1)
+    (fun _ _ _ => moments_rademacherMeasure.2.2) hv hvτ hv1 hc hκ0 hκ hα hM
 
 end SpinGlasses
