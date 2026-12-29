@@ -866,8 +866,12 @@ in its own generality, in steps.
   large tori (`IsingTorusComparison.lean`).
 - [x] **The critical free two-point function decays on average for every `d ≥ 3`**
   (`IsingCriticalDecay.lean`, `integral_sq_sum_spin_criticalBeta_le`), with explicit constants.
-- [ ] Random currents: if the free two-point function decays, the infinite-volume sourceless double current has at most
-  one infinite cluster and the free and plus states agree (the hard half; LML has the switching lemma).
+- [ ] Free and plus states agree at `β_c` given that decay (random currents). Parts:
+  - [x] Trifurcation points of a finite graph are at most its boundary points (`Trifurcation.lean`).
+  - [ ] Burton–Keane: a translation-invariant, insertion-tolerant, ergodic bond percolation on `ℤ^d` has at most one
+    infinite cluster.
+  - [ ] Infinite-volume sourceless currents with free and with plus boundary: existence, invariance, ergodicity.
+  - [ ] Switching identity for the difference of the plus and free two-point functions, and its limit.
 - Kept: the bonds carry the Gaussian weight `exp (-‖φ x - φ y‖² / 2)`; the inverse temperature is absorbed into `φ`.
   Long-range couplings (for which reflection positivity also holds) are not treated.
 - Duplicates and generalizations found (29 December):
