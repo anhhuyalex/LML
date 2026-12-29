@@ -61,8 +61,11 @@ limit.
 
 ## References
 
-* [D. Panchenko, *The Sherrington-Kirkpatrick Model*, Springer, 2013], Sections 2.4, 3.6 and 3.7,
-  for the corresponding argument with a Gaussian perturbation.
+* [D. Panchenko, *The Sherrington-Kirkpatrick Model*, Springer, 2013], Section 3.7, has the
+  corresponding result for mixed `p`-spin models. It is formalized in `GenericModels.lean`, theorem
+  `exists_overlap_law_tendsto_and_parisiFunctionalOfLaw_eq_parisiInfimum`. The book does not treat
+  the perceptron. The abstract results of the book on the Ghirlanda–Guerra identities (Sections 2.4
+  and 3.6) are imported here from their formalization and not proved again.
 -/
 
 @[expose] public section
