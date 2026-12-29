@@ -238,7 +238,7 @@ theorem neg_inv_mul_randomPerceptronParisiValue_sub_iInf_mem_Icc
     (P := fun β => randomPerceptronParisiValue ν (fun θ y => -(β * ℓ θ y)) α)
     (fun β hβ => (eventually_ne_atTop 0).mono fun _ hN =>
       (hℓ β hβ).integrable_isingPatternFreeEnergy hN _)
-    (fun β hβ => (hℓ β hβ).tendsto_integral_abs_isingPatternFreeEnergy_sub hα
+    (fun β hβ => (hℓ β hβ).tendsto_integral_abs_isingPatternFreeEnergy_sub
       (tendsto_natCeil_mul_natCast_div hα)) hβ
 
 /-- **The minimal training loss with random labels.** Let `M / N → α`. The minimum over the weights
@@ -246,7 +246,7 @@ theorem neg_inv_mul_randomPerceptronParisiValue_sub_iInf_mem_Icc
 `⨅ β > 0, -β⁻¹ P(β)`, where `P(β)` is the Parisi value of the activation functions `-β ℓ θ`. The
 loss need not be convex. -/
 theorem tendsto_integral_abs_min_loss_sub
-    (hℓ : ∀ β > 0, IsIntegrableActivation ν fun θ y => -(β * ℓ θ y)) (hα : 0 ≤ α)
+    (hℓ : ∀ β > 0, IsIntegrableActivation ν fun θ y => -(β * ℓ θ y))
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * (fun σ => ∑ a, typedEnergy[N, ℓ] σ (x a)).min -
       ⨅ γ : Ioi (0 : ℝ), -((γ : ℝ)⁻¹ * randomPerceptronParisiValue ν (fun θ y => -(γ * ℓ θ y)) α)|
@@ -255,11 +255,11 @@ theorem tendsto_integral_abs_min_loss_sub
     (P := fun β => randomPerceptronParisiValue ν (fun θ y => -(β * ℓ θ y)) α)
     (fun β hβ => (eventually_ne_atTop 0).mono fun _ hN =>
       (hℓ β hβ).integrable_isingPatternFreeEnergy hN _)
-    fun β hβ => (hℓ β hβ).tendsto_integral_abs_isingPatternFreeEnergy_sub hα hM
+    fun β hβ => (hℓ β hβ).tendsto_integral_abs_isingPatternFreeEnergy_sub hM
 
 /-- **The minimal training loss with random labels converges in probability.** -/
 theorem tendsto_measureReal_min_loss_sub
-    (hℓ : ∀ β > 0, IsIntegrableActivation ν fun θ y => -(β * ℓ θ y)) (hα : 0 ≤ α)
+    (hℓ : ∀ β > 0, IsIntegrableActivation ν fun θ y => -(β * ℓ θ y))
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) (hε : 0 < ε) :
     Tendsto (fun N : ℕ => (Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N]).real
       {x | ε ≤ |(N : ℝ)⁻¹ * (fun σ => ∑ a, typedEnergy[N, ℓ] σ (x a)).min - ⨅ γ : Ioi (0 : ℝ),
@@ -271,7 +271,7 @@ theorem tendsto_measureReal_min_loss_sub
       simp [uncurry_def]
     exact h ▸ (hℓ 1 one_pos).measurable.neg
   refine tendsto_measureReal_le_abs_of_tendsto_integral_abs ((eventually_ne_atTop 0).mono
-    fun N hN => ?_) (tendsto_integral_abs_min_loss_sub hℓ hα hM) hε
+    fun N hN => ?_) (tendsto_integral_abs_min_loss_sub hℓ hM) hε
   have hH (σ : Fin N → ℤˣ) : Measurable fun x : Fin (M N) → Θ × (Fin N → ℝ) =>
       -∑ a, typedEnergy[N, ℓ] σ (x a) :=
     (Finset.measurable_sum _ fun a _ => (measurable_typedEnergy hm σ).comp

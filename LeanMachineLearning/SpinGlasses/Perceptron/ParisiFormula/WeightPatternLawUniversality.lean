@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.HalfspaceFactorReplacementTail
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternLawUniversality
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightFreeEnergyLimit
@@ -130,10 +131,11 @@ theorem tendsto_integral_abs_log_max_weight_sub_of_moments
     (h1 : ∀ N a i, ∫ x, x ∂μ N a i = 0) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂μ N a i = 1)
     (hv : Measurable v) (hvτ : (Ici τ).indicator 1 ≤ v) (hv1 : v ≤ 1)
     (hc : ∀ᵐ x ∂gaussianReal 0 1, ContinuousAt v x) (hκ0 : 0 ≤ κ) (hκ : κ < Real.log 2)
-    (hα : 0 ≤ α) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Real.log (max (Real.exp (-(κ * N))) Z[v, N, x]) -
         (max ((-κ : ℝ) : EReal) (perceptronWeightParisiValue v α)).toReal|
           ∂(Measure.pi fun a : Fin (M N) => Measure.pi (μ N a))) atTop (𝓝 0) := by
+  have hα := nonneg_of_tendsto_natCast_div hM
   have hv0 : 0 ≤ v := fun y => (indicator_nonneg (fun _ _ => zero_le_one) y).trans (hvτ y)
   have hF := log_max_exp_neg_properties hv hv1
   refine tendsto_integral_abs_log_max_weight_sub_of_eventually hv hvτ hv1 hκ0 hα fun a ha => ?_
@@ -148,7 +150,7 @@ theorem tendsto_integral_abs_log_max_weight_sub_of_moments
       (fun a : Fin (M N) => Measure.pi (μ N a)) (hF n).1 (hF n).2.1)
     (tendsto_integral_sq_perceptronFreeEnergy_sub_of_moments h3 hm h1 h2
       (hF n).1 (hF n).2.1
-      (ae_continuousAt_log_max_exp_neg hc n) hα hM)
+      (ae_continuousAt_log_max_exp_neg hc n) hM)
   filter_upwards [hcomp, hlim.eventually_le_const (half_pos ha),
     hM.eventually_le_const (lt_add_one α)] with N hN hN1 hN2
   have hle (y : ℝ) := (hF n).2.2.2 y
@@ -171,7 +173,7 @@ with zeros has the same limit as for Gaussian patterns, at every density. -/
 theorem tendsto_integral_abs_log_max_weight_sub_rademacher
     (hv : Measurable v) (hvτ : (Ici τ).indicator 1 ≤ v) (hv1 : v ≤ 1)
     (hc : ∀ᵐ x ∂gaussianReal 0 1, ContinuousAt v x) (hκ0 : 0 ≤ κ) (hκ : κ < Real.log 2)
-    (hα : 0 ≤ α) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Real.log (max (Real.exp (-(κ * N))) Z[v, N, x]) -
         (max ((-κ : ℝ) : EReal) (perceptronWeightParisiValue v α)).toReal|
           ∂(Measure.pi fun _ : Fin (M N) => Measure.pi fun _ : Fin N =>
@@ -179,6 +181,6 @@ theorem tendsto_integral_abs_log_max_weight_sub_rademacher
   tendsto_integral_abs_log_max_weight_sub_of_moments (μ := fun _ _ _ => rademacherMeasure)
     (fun _ _ _ => moments_rademacherMeasure.1) (fun _ _ _ => le_rfl)
     (fun _ _ _ => moments_rademacherMeasure.2.1)
-    (fun _ _ _ => moments_rademacherMeasure.2.2) hv hvτ hv1 hc hκ0 hκ hα hM
+    (fun _ _ _ => moments_rademacherMeasure.2.2) hv hvτ hv1 hc hκ0 hκ hM
 
 end SpinGlasses

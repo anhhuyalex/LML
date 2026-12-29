@@ -93,13 +93,13 @@ couplings are `β N^{-1/2}` times independent standard Gaussian variables. For a
 perceptron with the random activation functions `f θ`. -/
 theorem tendsto_integral_abs_bipartiteFreeEnergy_sub
     (hf : IsIntegrableActivation ν fun θ y => cgf id (μ θ) (β * y))
-    (hμ : ∀ᵐ θ ∂ν, ∀ y, Integrable (fun t => Real.exp (β * y * t)) (μ θ)) (hα : 0 ≤ α)
+    (hμ : ∀ᵐ θ ∂ν, ∀ y, Integrable (fun t => Real.exp (β * y * t)) (μ θ))
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * bipartiteFreeEnergy (fun _ => rademacherMeasure)
         (fun a => μ (x a).1) ((β / √N) • Matrix.of fun a => (x a).2) -
           randomPerceptronParisiValue ν (fun θ y => cgf id (μ θ) (β * y)) α|
       ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop (𝓝 0) :=
-  (hf.tendsto_integral_abs_isingPatternFreeEnergy_sub hα hM).congr fun N =>
+  (hf.tendsto_integral_abs_isingPatternFreeEnergy_sub hM).congr fun N =>
     integral_congr_ae ((ae_bipartiteFreeEnergy_eq_isingPatternFreeEnergy hμ _).mono
       fun x hx => by simp only [hx])
 
@@ -108,13 +108,13 @@ laws converges** to the variational value, under the conditions of
 `IsIntegrableActivation.tendsto_integral_abs_bipartiteFreeEnergy_sub`. -/
 theorem tendsto_integral_bipartiteFreeEnergy
     (hf : IsIntegrableActivation ν fun θ y => cgf id (μ θ) (β * y))
-    (hμ : ∀ᵐ θ ∂ν, ∀ y, Integrable (fun t => Real.exp (β * y * t)) (μ θ)) (hα : 0 ≤ α)
+    (hμ : ∀ᵐ θ ∂ν, ∀ y, Integrable (fun t => Real.exp (β * y * t)) (μ θ))
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, bipartiteFreeEnergy (fun _ => rademacherMeasure)
         (fun a => μ (x a).1) ((β / √N) • Matrix.of fun a => (x a).2)
       ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop
         (𝓝 (randomPerceptronParisiValue ν (fun θ y => cgf id (μ θ) (β * y)) α)) :=
-  (hf.tendsto_integral_isingPatternFreeEnergy hα hM).congr fun _ => congrArg _
+  (hf.tendsto_integral_isingPatternFreeEnergy hM).congr fun _ => congrArg _
     (integral_congr_ae ((ae_bipartiteFreeEnergy_eq_isingPatternFreeEnergy hμ _).mono
       fun _ hx => hx.symm))
 
@@ -157,7 +157,7 @@ theorem tendsto_bipartiteFreeEnergy_kernel {κ : Kernel Θ ℝ} [IsSFiniteKernel
     [∀ θ, SigmaFinite (κ θ)] [∀ θ, NeZero (κ θ)]
     (hi : ∀ᵐ θ ∂ν, Integrable (fun t => Real.exp (β ^ 2 / 2 * t ^ 2)) (κ θ))
     (hl : Integrable (fun θ => Real.log (∫ t, Real.exp (β ^ 2 / 2 * t ^ 2) ∂κ θ)) ν)
-    (hm : Integrable (fun θ => Real.log ((κ θ).real univ)) ν) (hα : 0 ≤ α)
+    (hm : Integrable (fun θ => Real.log ((κ θ).real univ)) ν)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * bipartiteFreeEnergy (fun _ => rademacherMeasure)
         (fun a => κ (x a).1) ((β / √N) • Matrix.of fun a => (x a).2) -
@@ -173,8 +173,8 @@ theorem tendsto_bipartiteFreeEnergy_kernel {κ : Kernel Θ ℝ} [IsSFiniteKernel
   have hμ : ∀ᵐ θ ∂ν, ∀ y, Integrable (fun t => Real.exp (β * y * t)) (κ θ) :=
     hi.mono fun θ h y => by
       simpa using integrable_exp_add_mul_mul_of_sq (x := 0) aemeasurable_id (by simpa using h) y
-  exact ⟨hf.tendsto_integral_abs_bipartiteFreeEnergy_sub hμ hα hM,
-    hf.tendsto_integral_bipartiteFreeEnergy hμ hα hM⟩
+  exact ⟨hf.tendsto_integral_abs_bipartiteFreeEnergy_sub hμ hM,
+    hf.tendsto_integral_bipartiteFreeEnergy hμ hM⟩
 
 /-! ### Random biases -/
 
@@ -205,7 +205,7 @@ value for the random activation functions `y ↦ log ∫ exp ((b + β y) t) dμ(
 theorem tendsto_bipartiteFreeEnergy_bias [SigmaFinite μ] [NeZero μ]
     (hi : ∀ᵐ b ∂ρ, Integrable (fun t => Real.exp (b * t + β ^ 2 / 2 * t ^ 2)) μ)
     (hl : Integrable (fun b => Real.log (∫ t, Real.exp (b * t + β ^ 2 / 2 * t ^ 2) ∂μ)) ρ)
-    (hc : Integrable (cgf id μ) ρ) (hα : 0 ≤ α)
+    (hc : Integrable (cgf id μ) ρ)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * bipartiteFreeEnergy (fun _ => rademacherMeasure)
         (fun a => μ.withDensity fun t => ENNReal.ofReal (Real.exp ((x a).1 * t)))
@@ -228,8 +228,8 @@ theorem tendsto_bipartiteFreeEnergy_bias [SigmaFinite μ] [NeZero μ]
     (integrable_and_cgf_withDensity_exp_mul b _).1.2
       (integrable_exp_add_mul_mul_of_sq aemeasurable_id h y)
   simp only [← e] at hf ⊢
-  exact ⟨hf.tendsto_integral_abs_bipartiteFreeEnergy_sub hμ hα hM,
-    hf.tendsto_integral_bipartiteFreeEnergy hμ hα hM⟩
+  exact ⟨hf.tendsto_integral_abs_bipartiteFreeEnergy_sub hμ hM,
+    hf.tendsto_integral_bipartiteFreeEnergy hμ hM⟩
 
 /-- **Bounded hidden units.** If `μ ≠ 0` is a finite measure on `[-B, B]` and the bias has a finite
 mean absolute value, then the conditions of `tendsto_bipartiteFreeEnergy_bias` hold for every

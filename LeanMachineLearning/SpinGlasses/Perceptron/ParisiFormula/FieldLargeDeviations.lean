@@ -331,7 +331,7 @@ theorem ae_hasLDP_patternFieldEmpiricalLaw_of_hasSubgaussianMGF {μ : ∀ N : �
       (fun N a i => by simpa using ((hμ N a i).integral_pow_abs_le 3 1).2)
       (fun N a i => (hμ N a i).integral_eq_zero) h2
       g.continuous.measurable g.norm_coe_le_norm (ae_of_all _ fun _ => g.continuous.continuousAt)
-      hα.le hM)
+      hM)
     ((eventually_ne_atTop 0).mono fun N hN a => lintegral_exp_abs_patternField_le (hμ N a) hN)
 
 /-- **Large deviations of the fields for Gaussian patterns** (Fu and Sohn, Theorem 1.5, for the
@@ -383,7 +383,7 @@ private theorem exists_patterns_forall_tendsto_perceptronFreeEnergy (hα : 0 < �
   obtain ⟨Ω, _, P, X, -, hX, -, hP⟩ := exists_hasLaw_indepFun
     (fun N : ℕ => Fin (⌈α * N⌉₊ + 1) → Fin N → ℝ) fun N => patternLaw[⌈α * N⌉₊ + 1, N]
   have hmean (g : ℝ →ᵇ ℝ) := tendsto_integral_perceptronFreeEnergy g.continuous.measurable
-    (isBigO_one_add_abs_of_forall_abs_le g.norm_coe_le_norm) hα.le hM
+    (isBigO_one_add_abs_of_forall_abs_le g.norm_coe_le_norm) hM
   obtain ⟨ω, h1, h2⟩ := ((ae_forall_tendsto_perceptronFreeEnergy hX hM hmean).and
     (ae_eventually_perceptronFreeEnergy_le (f := fun y => |y|) hX (by fun_prop) hα hM
       ((eventually_ne_atTop 0).mono fun N hN _ =>

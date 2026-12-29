@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternLawUniversality
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExpTruncation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
@@ -180,9 +181,10 @@ theorem tendsto_integral_abs_perceptronFreeEnergy_sub_of_integral_exp_le
       Integrable (fun x => Real.exp (p * |f patternField[N, σ, x]|))
         (Measure.pi (μ N a)) ∧
       ∫ x, Real.exp (p * |f patternField[N, σ, x]|) ∂(Measure.pi (μ N a)) ≤ C)
-    (hα : 0 ≤ α) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * perceptronFreeEnergy f x - perceptronParisiValue f α|
       ∂(Measure.pi fun a : Fin (M N) => Measure.pi (μ N a))) atTop (𝓝 0) := by
+  have hα := nonneg_of_tendsto_natCast_div hM
   -- the same bound for the Gaussian law
   obtain ⟨hGi, hGC⟩ := integrable_and_integral_le_of_frequently_integral_comp_patternField_le h3 hκ
     h1 h2 (f := fun y => Real.exp (p * |f y|)) (by fun_prop)
@@ -209,7 +211,7 @@ theorem tendsto_integral_abs_perceptronFreeEnergy_sub_of_integral_exp_le
     exact tendsto_integral_abs_of_tendsto_integral_sq (.of_forall fun N =>
       ((hL N).const_mul (N : ℝ)⁻¹).sub (memLp_const _))
       (tendsto_integral_sq_perceptronFreeEnergy_sub_of_moments h3 hκ h1 h2 hgm hgK
-        (hc.mono fun x hx => (hx.max continuousAt_const).min continuousAt_const) hα hM)
+        (hc.mono fun x hx => (hx.max continuousAt_const).min continuousAt_const) hM)
   · filter_upwards [hC] with N hCN
     obtain ⟨hFi, hF⟩ := integrable_and_integral_abs_perceptronFreeEnergy_truncation_sub_le
       (fun a : Fin (M N) => Measure.pi (μ N a)) hf hp hJ0 fun a => hCN a
@@ -227,14 +229,14 @@ theorem tendsto_integral_perceptronFreeEnergy_of_integral_exp_le
       Integrable (fun x => Real.exp (p * |f patternField[N, σ, x]|))
         (Measure.pi (μ N a)) ∧
       ∫ x, Real.exp (p * |f patternField[N, σ, x]|) ∂(Measure.pi (μ N a)) ≤ C)
-    (hα : 0 ≤ α) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy f x
       ∂(Measure.pi fun a : Fin (M N) => Measure.pi (μ N a))) atTop
         (𝓝 (perceptronParisiValue f α)) := by
   simpa only [integral_const_mul] using tendsto_integral_of_tendsto_integral_norm_sub
     (hC.mono fun N hN => (integrable_and_integral_abs_perceptronFreeEnergy_truncation_sub_le
       (fun a : Fin (M N) => Measure.pi (μ N a)) hf hp le_rfl fun a => hN a).1.const_mul (N : ℝ)⁻¹)
-    (tendsto_integral_abs_perceptronFreeEnergy_sub_of_integral_exp_le h3 hκ h1 h2 hf hc hp hC hα hM)
+    (tendsto_integral_abs_perceptronFreeEnergy_sub_of_integral_exp_le h3 hκ h1 h2 hf hc hp hC hM)
 
 /-- **Exponential moments of the field of one pattern.** Let the entries have mean `0` and `𝔼 exp (θ
 |x|) ≤ κ` for one `θ > 0`. Then for every `t ≥ 0` there is a `C` that bounds `𝔼 exp (t |u|)` for the
@@ -316,7 +318,7 @@ theorem tendsto_integral_abs_perceptronFreeEnergy_sub_of_exp_moment {θ : ℝ} (
     (he : ∀ N a i, Integrable (fun x => Real.exp (θ * |x|)) (μ N a i))
     (hκ : ∀ N a i, ∫ x, Real.exp (θ * |x|) ∂μ N a i ≤ κ) (h1 : ∀ N a i, ∫ x, x ∂μ N a i = 0)
     (h2 : ∀ N a i, ∫ x, x ^ 2 ∂μ N a i = 1) (hf : Measurable f) (hfO : f =O[⊤] fun x => 1 + |x|)
-    (hc : ∀ᵐ x ∂gaussianReal 0 1, ContinuousAt f x) (hα : 0 ≤ α)
+    (hc : ∀ᵐ x ∂gaussianReal 0 1, ContinuousAt f x)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * perceptronFreeEnergy f x - perceptronParisiValue f α|
       ∂(Measure.pi fun a : Fin (M N) => Measure.pi (μ N a))) atTop (𝓝 0) := by
@@ -326,7 +328,7 @@ theorem tendsto_integral_abs_perceptronFreeEnergy_sub_of_exp_moment {θ : ℝ} (
     (fun N a i => integrable_pow_of_integrable_exp_mul (ae_of_all _ abs_nonneg) hθ (he N a i) 3)
     (fun N a i => (integral_pow_le_factorial_div_pow_mul_integral_exp (ae_of_all _ abs_nonneg) hθ
       (he N a i) 3).trans
-      (mul_le_mul_of_nonneg_left (hκ N a i) (by positivity))) h1 h2 hf hc one_lt_two hC hα hM
+      (mul_le_mul_of_nonneg_left (hκ N a i) (by positivity))) h1 h2 hf hc one_lt_two hC hM
 
 /-- **The mean free energy for patterns with an exponential moment**, under the conditions of
 `tendsto_integral_abs_perceptronFreeEnergy_sub_of_exp_moment`. -/
@@ -334,7 +336,7 @@ theorem tendsto_integral_perceptronFreeEnergy_of_exp_moment {θ : ℝ} (hθ : 0 
     (he : ∀ N a i, Integrable (fun x => Real.exp (θ * |x|)) (μ N a i))
     (hκ : ∀ N a i, ∫ x, Real.exp (θ * |x|) ∂μ N a i ≤ κ) (h1 : ∀ N a i, ∫ x, x ∂μ N a i = 0)
     (h2 : ∀ N a i, ∫ x, x ^ 2 ∂μ N a i = 1) (hf : Measurable f) (hfO : f =O[⊤] fun x => 1 + |x|)
-    (hc : ∀ᵐ x ∂gaussianReal 0 1, ContinuousAt f x) (hα : 0 ≤ α)
+    (hc : ∀ᵐ x ∂gaussianReal 0 1, ContinuousAt f x)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy f x
       ∂(Measure.pi fun a : Fin (M N) => Measure.pi (μ N a))) atTop
@@ -345,6 +347,6 @@ theorem tendsto_integral_perceptronFreeEnergy_of_exp_moment {θ : ℝ} (hθ : 0 
     (fun N a i => integrable_pow_of_integrable_exp_mul (ae_of_all _ abs_nonneg) hθ (he N a i) 3)
     (fun N a i => (integral_pow_le_factorial_div_pow_mul_integral_exp (ae_of_all _ abs_nonneg) hθ
       (he N a i) 3).trans
-      (mul_le_mul_of_nonneg_left (hκ N a i) (by positivity))) h1 h2 hf hc one_lt_two hC hα hM
+      (mul_le_mul_of_nonneg_left (hκ N a i) (by positivity))) h1 h2 hf hc one_lt_two hC hM
 
 end SpinGlasses

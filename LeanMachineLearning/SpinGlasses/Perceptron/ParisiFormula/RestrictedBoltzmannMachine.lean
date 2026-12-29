@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.IntegrableActivation
 import LeanMachineLearning.ForMathlib.Probability.Moments.CGFGaussianPoint
 import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSumTail
@@ -196,7 +197,7 @@ with `α ≥ 0`, then the mean free energy per visible unit converges to the var
 Ising perceptron with the activation `y ↦ log ∫ exp (β y t) dμ(t)`. The condition on `μ` holds for
 bounded hidden units and every `β`, and for standard Gaussian hidden units if `β² < 1`. -/
 theorem tendsto_integral_bipartiteFreeEnergy [NeZero μ] {M : ℕ → ℕ}
-    (hμ : Integrable (fun h => Real.exp (β ^ 2 / 2 * h ^ 2)) μ) (hα : 0 ≤ α)
+    (hμ : Integrable (fun h => Real.exp (β ^ 2 / 2 * h ^ 2)) μ)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, bipartiteFreeEnergy
       (fun _ => rademacherMeasure) (fun _ => μ)
@@ -205,13 +206,13 @@ theorem tendsto_integral_bipartiteFreeEnergy [NeZero μ] {M : ℕ → ℕ}
   obtain ⟨_, h1, h2, h3⟩ := integrable_activation_of_integrable_exp_sq hμ
   simp only [bipartiteFreeEnergy_rademacherMeasure h1]
   exact tendsto_integral_perceptronFreeEnergy_of_integrable
-    ((measurable_cgf aemeasurable_id).comp (by fun_prop)) h2 h3 hα hM
+    ((measurable_cgf aemeasurable_id).comp (by fun_prop)) h2 h3 hM
 
 /-- **The free energy of a random restricted Boltzmann machine converges in `L¹`**, under the
 conditions of `tendsto_integral_bipartiteFreeEnergy`: `μ ≠ 0`, `exp (β² t² / 2)` is `μ`-integrable,
 and `M N / N → α` with `α ≥ 0`. So it is self-averaging. -/
 theorem tendsto_integral_abs_bipartiteFreeEnergy_sub [NeZero μ] {M : ℕ → ℕ}
-    (hμ : Integrable (fun t => Real.exp (β ^ 2 / 2 * t ^ 2)) μ) (hα : 0 ≤ α)
+    (hμ : Integrable (fun t => Real.exp (β ^ 2 / 2 * t ^ 2)) μ)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * bipartiteFreeEnergy
       (fun _ => rademacherMeasure) (fun _ => μ)
@@ -220,7 +221,7 @@ theorem tendsto_integral_abs_bipartiteFreeEnergy_sub [NeZero μ] {M : ℕ → �
   obtain ⟨_, h1, h2, h3⟩ := integrable_activation_of_integrable_exp_sq hμ
   simp only [bipartiteFreeEnergy_rademacherMeasure h1]
   exact tendsto_integral_abs_perceptronFreeEnergy_sub_of_integrable
-    ((measurable_cgf aemeasurable_id).comp (by fun_prop)) h2 h3 hα hM
+    ((measurable_cgf aemeasurable_id).comp (by fun_prop)) h2 h3 hM
 
 /-- For bounded hidden units, `exp (β² t² / 2)` is integrable. -/
 private theorem integrable_exp_sq_of_mem_Icc [IsFiniteMeasure μ] (hb : ∀ᵐ t ∂μ, t ∈ Icc A B)
@@ -235,17 +236,18 @@ finite measure on an interval `[A, B]`, let `α ≥ 0`, and let `α (β (B - A) 
 interval of length `2 ℓ` this is `α β⁴ ℓ⁴ ≤ 1`. Then the limit of the mean free energy per visible
 unit is the value of the variational functional at a constant path. No symmetry of `μ` is needed. -/
 theorem exists_const_tendsto_integral_bipartiteFreeEnergy [NeZero μ] [IsFiniteMeasure μ]
-    {M : ℕ → ℕ} (hb : ∀ᵐ t ∂μ, t ∈ Icc A B) (hα : 0 ≤ α) (hαβ : α * (β * (B - A) / 2) ^ 4 ≤ 1)
+    {M : ℕ → ℕ} (hb : ∀ᵐ t ∂μ, t ∈ Icc A B) (hαβ : α * (β * (B - A) / 2) ^ 4 ≤ 1)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     ∃ c ∈ Icc (0 : ℝ) 1, Tendsto (fun N : ℕ => (((N : ℝ)⁻¹ * ∫ x, bipartiteFreeEnergy
       (fun _ => rademacherMeasure) (fun _ => μ) ((β / √N) • Matrix.of x)
         ∂patternLaw[M N, N] : ℝ) : EReal)) atTop
         (𝓝 (((α * stepPathRecursion (fun y => cgf id μ (β * y)) 1 1 (fun p => p) κ[c] : ℝ) :
           EReal) + isingEntropy (stepPath 1 (fun p => p) κ[c]))) := by
+  have hα := nonneg_of_tendsto_natCast_div hM
   obtain ⟨c, hc, h⟩ := exists_const_minimizer_cgf_mul_add (X := id) aemeasurable_id hb hα hαβ 0
   simp only [add_zero] at h
   refine ⟨c, hc, h ▸ (continuous_coe_real_ereal.tendsto _).comp ?_⟩
-  exact tendsto_integral_bipartiteFreeEnergy (integrable_exp_sq_of_mem_Icc hb β) hα hM
+  exact tendsto_integral_bipartiteFreeEnergy (integrable_exp_sq_of_mem_Icc hb β) hM
 
 /-- **The exact annealed region for symmetric hidden units.** Let the law `μ ≠ 0` of the hidden
 units be a finite symmetric measure on `[-B, B]`, let the second derivative of its cumulant
@@ -255,15 +257,16 @@ generating function decrease on `[0, ∞)` (this is the property in the GHS ineq
 hidden unit for the density proportional to `exp (β² t² / 2)`. -/
 theorem tendsto_integral_bipartiteFreeEnergy_annealed_iff [NeZero μ] [IsFiniteMeasure μ]
     {M : ℕ → ℕ} (hb : ∀ᵐ t ∂μ, |t| ≤ B) (hsymm : IdentDistrib id (fun t => -t) μ μ)
-    (hanti : AntitoneOn (deriv (deriv (cgf id μ))) (Ici 0)) (hα : 0 ≤ α)
+    (hanti : AntitoneOn (deriv (deriv (cgf id μ))) (Ici 0))
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, bipartiteFreeEnergy
       (fun _ => rademacherMeasure) (fun _ => μ)
       ((β / √N) • Matrix.of x) ∂patternLaw[M N, N]) atTop
         (𝓝 (α * Real.log (∫ t, Real.exp (β ^ 2 / 2 * t ^ 2) ∂μ))) ↔
       α * (β ^ 2 * ∫ t, t ^ 2 ∂μ.tilted fun t => β ^ 2 / 2 * t ^ 2) ^ 2 ≤ 1 := by
+  have hα := nonneg_of_tendsto_natCast_div hM
   have h := tendsto_integral_bipartiteFreeEnergy
-    (integrable_exp_sq_of_mem_Icc (hb.mono fun _ h => abs_le.1 h) β) hα hM
+    (integrable_exp_sq_of_mem_Icc (hb.mono fun _ h => abs_le.1 h) β) hM
   refine Iff.trans ⟨fun h' => tendsto_nhds_unique h h', fun e => e ▸ h⟩ ?_
   exact perceptronParisiValue_cgf_eq_iff_of_antitoneOn (X := id) aemeasurable_id hb hsymm hanti hα
 
@@ -272,14 +275,15 @@ free energy per visible unit of two layers of uniform signs converges to the ann
 `α β² / 2` if and only if `α β⁴ ≤ 1`. With `N₁` visible and `N₂` hidden units, `a = N₁ / (N₁ + N₂)`
 and the couplings `b √(2 / (N₁ + N₂))`, one has `α = (1 - a) / a` and `β² = 2 a b²`, and the
 condition is `2 b² √(a (1 - a)) ≤ 1`. -/
-theorem tendsto_integral_bipartiteFreeEnergy_rademacherMeasure_iff {M : ℕ → ℕ} (hα : 0 ≤ α)
+theorem tendsto_integral_bipartiteFreeEnergy_rademacherMeasure_iff {M : ℕ → ℕ}
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, bipartiteFreeEnergy
       (fun _ => rademacherMeasure) (fun _ => rademacherMeasure)
       ((β / √N) • Matrix.of x) ∂patternLaw[M N, N]) atTop (𝓝 (α * (β ^ 2 / 2))) ↔
         α * β ^ 4 ≤ 1 := by
+  have hα := nonneg_of_tendsto_natCast_div hM
   have h := tendsto_integral_bipartiteFreeEnergy (μ := rademacherMeasure) (β := β)
-    (TauCeti.Probability.integrable_rademacherMeasure _) hα hM
+    (TauCeti.Probability.integrable_rademacherMeasure _) hM
   simp only [TauCeti.Probability.cgf_id_rademacherMeasure] at h
   exact Iff.trans ⟨fun h' => tendsto_nhds_unique h h', fun e => e ▸ h⟩
     (perceptronParisiValue_log_cosh_eq_iff hα)

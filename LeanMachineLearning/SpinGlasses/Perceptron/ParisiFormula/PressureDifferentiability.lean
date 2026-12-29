@@ -106,7 +106,7 @@ theorem convexOn_perceptronParisiValue (hα : 0 ≤ α) :
   have hM : Tendsto (fun N : ℕ => (⌊α * N⌋₊ : ℝ) / N) atTop (𝓝 α) :=
     tendsto_natFloor_mul_natCast_div hα
   have hlim := fun f (hf : f ∈ measurableLinearGrowth) =>
-    tendsto_integral_perceptronFreeEnergy hf.1 hf.2 hα hM
+    tendsto_integral_perceptronFreeEnergy hf.1 hf.2 hM
   refine ⟨Submodule.convex _, fun f hf g hg a b ha hb hab => ?_⟩
   refine le_of_tendsto_of_tendsto (hlim _ (Submodule.convex _ hf hg ha hb hab))
     (((hlim f hf).const_smul a).add ((hlim g hg).const_smul b))

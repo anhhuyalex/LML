@@ -184,7 +184,7 @@ private theorem tendsto_randomPerceptronParisiValue_rescaled
 /-- The rescaled mean free energy converges pointwise, first for `N → ∞` and then for `ε → 0`. -/
 private theorem tendsto_rescaled_isingPatternFreeEnergy
     (hf : IsIntegrableActivation ν f) (hu : Measurable (uncurry u)) (hB : ∀ θ x, |u θ x| ≤ B)
-    (hsm : Measurable s) (hs : ∀ θ, |s θ| ≤ 1) (hα : 0 < α) {M : ℕ → ℕ}
+    (hsm : Measurable s) (hs : ∀ θ, |s θ| ≤ 1) {M : ℕ → ℕ}
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {y L : ℝ}
     (hL : Tendsto (fun ε => (randomPerceptronParisiValue ν
         (fun θ x => f θ x + ε * ((1 + (y - 1) * s θ) * u θ x)) α -
@@ -203,7 +203,7 @@ private theorem tendsto_rescaled_isingPatternFreeEnergy
       ((abs_add_le _ _).trans (by
         rw [abs_one, abs_mul]
         exact add_le_add_right (mul_le_of_le_one_right (abs_nonneg _) (hs θ)) 1))
-      (hB θ x) (abs_nonneg _) (by positivity))) ε).tendsto_integral_isingPatternFreeEnergy hα.le hM
+      (hB θ x) (abs_nonneg _) (by positivity))) ε).tendsto_integral_isingPatternFreeEnergy hM
   have h2 : α * ∫ θ, (1 + (y - 1) * s θ) * ∫ x, u θ x ∂gaussianReal 0 1 ∂ν =
       α * (∫ θ, ∫ x, u θ x ∂gaussianReal 0 1 ∂ν) +
         (y - 1) * (α * ∫ θ, s θ * ∫ x, u θ x ∂gaussianReal 0 1 ∂ν) := by
@@ -273,7 +273,7 @@ theorem tendsto_integral_overlap_weak_patterns
         (hf.add_const_mul hu hB q.1).integrable hsi (M q.2 + 1)) (inv_nonneg.2 q.2.cast_nonneg)
           q.1 _ _ _ (convex_Ioo 0 2))
     (hN0.mono fun q hq => hasDerivAt_rescaled (hD q hq) _ _ _ _ _)
-    (fun y hy => tendsto_rescaled_isingPatternFreeEnergy hf hu hB hsm hs hα hM'
+    (fun y hy => tendsto_rescaled_isingPatternFreeEnergy hf hu hB hsm hs hM'
       (tendsto_randomPerceptronParisiValue_rescaled hf hfu hu hB hsm hs hK hα hp₀ hmin hy
         (hmax y hy))) hg.differentiableAt
   rw [hg.deriv, show α / 2 * (2 * ∫ θ, s θ * A θ ∂ν) = α * ∫ θ, s θ * A θ ∂ν by ring] at h1

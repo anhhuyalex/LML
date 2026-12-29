@@ -71,7 +71,7 @@ theorem indicator_weight_properties (hC : MeasurableSet C) (hCτ : Ici τ ⊆ C)
 of the fraction of the solutions, truncated at `-κ N` and divided by `N`, converges in mean to
 `max (-κ) 𝒫_C(α)`. -/
 theorem tendsto_integral_abs_log_max_ncard_sub (hC : MeasurableSet C) (hCτ : Ici τ ⊆ C)
-    (hκ0 : 0 ≤ κ) (hκ : κ < Real.log 2) (hα : 0 ≤ α)
+    (hκ0 : 0 ≤ κ) (hκ : κ < Real.log 2)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Real.log (max (Real.exp (-(κ * N)))
         (({σ : Fin N → ℤˣ | ∀ a, patternField[N, σ, x a] ∈ C}.ncard : ℝ) / 2 ^ N)) -
@@ -79,7 +79,7 @@ theorem tendsto_integral_abs_log_max_ncard_sub (hC : MeasurableSet C) (hCτ : Ic
         ∂patternLaw[M N, N]) atTop (𝓝 0) := by
   obtain ⟨h1, h2, h3⟩ := indicator_weight_properties hC hCτ
   simpa only [ncard_patternField_mem_div_eq_integral] using
-    tendsto_integral_abs_log_max_weight_sub h1 h2 h3 hκ0 hκ hα hM
+    tendsto_integral_abs_log_max_weight_sub h1 h2 h3 hκ0 hκ hM
 
 /-- The effect of the truncation level on the logarithm of a number. -/
 private theorem abs_log_max_exp_sub_le {b b' p : ℝ} (hb : b' ≤ b) :
@@ -238,39 +238,41 @@ end TruncatedLimit
 set that contains a half-line `[τ, ∞)`, and let `M N / N → α ≥ 0`. Then `N⁻¹ log |solutions|`
 converges in mean to `max 0 (log 2 + 𝒫_C(α))`. Here `log 0 = 0`, so that `log |solutions|` is the
 logarithm of `max 1 |solutions|`, and no other truncation is needed. -/
-theorem tendsto_integral_abs_log_ncard_sub (hC : MeasurableSet C) (hCτ : Ici τ ⊆ C) (hα : 0 ≤ α)
+theorem tendsto_integral_abs_log_ncard_sub (hC : MeasurableSet C) (hCτ : Ici τ ⊆ C)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Real.log
         ({σ : Fin N → ℤˣ | ∀ a, patternField[N, σ, x a] ∈ C}.ncard : ℝ) -
       (max 0 ((Real.log 2 : ℝ) + perceptronWeightParisiValue (C.indicator 1) α)).toReal|
         ∂patternLaw[M N, N]) atTop (𝓝 0) :=
   tendsto_integral_abs_log_ncard_sub_of_truncated hC (perceptronWeightParisiValue_nonpos
-    (indicator_nonneg fun _ _ => zero_le_one) (indicator_le_self' fun _ _ => zero_le_one) hα)
-    fun _ hκ => tendsto_integral_abs_log_max_ncard_sub hC hCτ hκ.1 hκ.2 hα hM
+    (indicator_nonneg fun _ _ => zero_le_one) (indicator_le_self' fun _ _ => zero_le_one)
+      (nonneg_of_tendsto_natCast_div hM))
+    fun _ hκ => tendsto_integral_abs_log_max_ncard_sub hC hCτ hκ.1 hκ.2 hM
 
 /-- **The number of solutions, in probability.** The probability that `N⁻¹ log |solutions|` differs
 from `max 0 (log 2 + 𝒫_C(α))` by at least `ε` tends to zero. -/
 theorem tendsto_measureReal_le_abs_log_ncard_sub (hC : MeasurableSet C) (hCτ : Ici τ ⊆ C)
-    (hα : 0 ≤ α) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {ε : ℝ} (hε : 0 < ε) :
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {ε : ℝ} (hε : 0 < ε) :
     Tendsto (fun N : ℕ => patternLaw[M N, N].real {x | ε ≤ |(N : ℝ)⁻¹ * Real.log
         ({σ : Fin N → ℤˣ | ∀ a, patternField[N, σ, x a] ∈ C}.ncard : ℝ) -
       (max 0 ((Real.log 2 : ℝ) + perceptronWeightParisiValue (C.indicator 1) α)).toReal|})
         atTop (𝓝 0) :=
   tendsto_measureReal_le_abs_of_tendsto_integral_abs (.of_forall fun N =>
     ((integrable_log_ncard_patternField_mem hC patternLaw[M N, N]).const_mul (N : ℝ)⁻¹).sub
-      (integrable_const _)) (tendsto_integral_abs_log_ncard_sub hC hCτ hα hM) hε
+      (integrable_const _)) (tendsto_integral_abs_log_ncard_sub hC hCτ hM) hε
 
 /-- **Existence of solutions.** If `𝒫_C(α) > -log 2` and `M N / N → α`, then the probability that
 there is a solution tends to one. -/
 theorem tendsto_measureReal_exists_patternField_mem_one (hC : MeasurableSet C) (hCτ : Ici τ ⊆ C)
-    (hα : 0 ≤ α) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α))
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α))
     (hlt : ((-Real.log 2 : ℝ) : EReal) < perceptronWeightParisiValue (C.indicator 1) α) :
     Tendsto (fun N : ℕ => patternLaw[M N, N].real
       {x | ∃ σ : Fin N → ℤˣ, ∀ a, patternField[N, σ, x a] ∈ C}) atTop (𝓝 1) :=
   tendsto_measureReal_exists_patternField_mem_one_of_truncated hC
     (perceptronWeightParisiValue_nonpos (indicator_nonneg fun _ _ => zero_le_one)
-      (indicator_le_self' fun _ _ => zero_le_one) hα) hlt
-    fun _ hκ => tendsto_integral_abs_log_max_ncard_sub hC hCτ hκ.1 hκ.2 hα hM
+      (indicator_le_self' fun _ _ => zero_le_one)
+      (nonneg_of_tendsto_natCast_div hM)) hlt
+    fun _ hκ => tendsto_integral_abs_log_max_ncard_sub hC hCτ hκ.1 hκ.2 hM
 
 /-! ### The upper bound -/
 
@@ -312,7 +314,7 @@ private theorem tendsto_integral_perceptronFreeEnergy_log_max_indicator (hC : Me
           (fun y => Real.log (max (C.indicator 1 y) (Real.exp (-n)))) α)) :=
   have hF := log_max_exp_neg_properties (measurable_one.indicator hC)
     (indicator_le_self' fun _ _ => zero_le_one) n
-  tendsto_integral_perceptronFreeEnergy hF.1 (isBigO_one_add_abs_of_forall_abs_le hF.2.1) hα
+  tendsto_integral_perceptronFreeEnergy hF.1 (isBigO_one_add_abs_of_forall_abs_le hF.2.1)
     (tendsto_natCeil_mul_natCast_div hα)
 
 /-- **The number of solutions, with an exponential bound.** If `a > log 2 + 𝒫_C(α)`, then the
@@ -506,7 +508,7 @@ theorem exists_threshold_patternField_mem (hC : MeasurableSet C) (hCτ : Ici τ 
         {x | ∃ σ : Fin N → ℤˣ, ∀ b, patternField[N, σ, x b] ∈ C} ≤ A * Real.exp (-(N / A)) :=
   exists_threshold_patternField_mem_of_tendsto
     (ν := fun N _ => Measure.pi fun _ : Fin N => gaussianReal 0 1) hC hCτ h1
-    (fun _ hα _ hM _ hκ => tendsto_integral_abs_log_max_ncard_sub hC hCτ hκ.1 hκ.2 hα hM)
+    (fun _ _ _ hM _ hκ => tendsto_integral_abs_log_max_ncard_sub hC hCτ hκ.1 hκ.2 hM)
     fun _ hα n => tendsto_integral_perceptronFreeEnergy_log_max_indicator hC hα n
 
 end SpinGlasses
