@@ -16259,3 +16259,4 @@ Ising.correlation_comp_equiv
 Ising.correlation_nonneg
 Ising.tanh_le_correlation
 Ising.tanh_mul_tanh_mul_sq_correlation_le
+Ising.tanh_mul_tanh_mul_sq_correlation_dualCylinder_le

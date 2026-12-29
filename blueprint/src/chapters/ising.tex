@@ -1795,6 +1795,21 @@ $\sigma \in \{-1, 1\}^\iota$.
   The two middle factors are equal by the symmetry. Each outer factor is at least the $\tanh$ of its bond.
 \end{proof}
 
+\begin{theorem}[Bulk correlations of the dual cylinder and the correlation of its poles]
+  \label{thm:ising_dual_cylinder_comparison}
+  \lean{Ising.tanh_mul_tanh_mul_sq_correlation_dualCylinder_le}
+  \leanok
+  \uses{thm:ising_reflection_comparison}
+  Take couplings $K \ge 0$ on the dual cylinder, invariant under the reversal of its rows. Let $a$ be a square
+  on the middle row and $x = (0, j)$ a square next to a pole. Then
+  \[ \tanh K_{(0,j)} \tanh K_{(m,j)} \langle \sigma_a \sigma_x \rangle^2 \le \langle \sigma_N \sigma_S \rangle, \]
+  where $N$ and $S$ are the poles. This is taken from no source.
+\end{theorem}
+\begin{proof}\leanok
+  The reversal of the rows which exchanges the poles is a symmetry fixing $a$. Apply
+  Theorem~\ref{thm:ising_reflection_comparison}.
+\end{proof}
+
 \begin{theorem}[MacWilliams identity with coordinate weights]
   \label{thm:weighted_macwilliams}
   \lean{Submodule.sum_prod_sum_addChar_mul}

@@ -12,7 +12,8 @@ import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 /-!
 # A two-point comparison from a symmetry and the Griffiths inequalities
 
-A ferromagnetic Ising model on any finite set of bonds, invariant under a relabelling `σ` of the
+A ferromagnetic Ising model on any finite set of bonds, invariant (bonds taken without
+orientation) under a relabelling `σ` of the
 sites which fixes `a`: the square of the correlation of `a` and `x` is controlled by the correlation
 of two sites `N` and `S` joined to `x` and to `σ x`. On the dual cylinder of the planar model, with
 `N` and `S` the two poles, this compares a correlation in the bulk with the one which the duality of
@@ -39,13 +40,18 @@ local notation "⟪" d ", " K "; " u ", " v "⟫" =>
 
 /-- A symmetry of the bonds and their couplings preserves correlations. -/
 theorem correlation_comp_equiv (d : E → W × W) (K : E → ℝ) (σ : W ≃ W) (τ : E ≃ E)
-    (hd : ∀ e, d (τ e) = (σ (d e).1, σ (d e).2)) (hK : ∀ e, K (τ e) = K e) (u v : W) :
+   
+    (hd : ∀ e, s((d (τ e)).1, (d (τ e)).2) = s(σ (d e).1, σ (d e).2)) (hK : ∀ e, K (τ e) = K e)
+    (u v : W) :
     ⟪d, K; σ u, σ v⟫ = ⟪d, K; u, v⟫ := by
   have henergy (w : W → ZMod 2) :
       ∑ e, K e * sgn (w (σ (d e).1) + w (σ (d e).2)) =
         ∑ e, K e * sgn (w (d e).1 + w (d e).2) := by
     conv_rhs => rw [← τ.sum_comp]
-    exact sum_congr rfl fun e _ ↦ by rw [hd, hK]
+    refine sum_congr rfl fun e _ ↦ ?_
+    obtain ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ := Sym2.eq_iff.1 (hd e)
+    · rw [hK, h₁, h₂]
+    · rw [hK, h₁, h₂, add_comm (w (σ (d e).2))]
   have hsum (F : (W → ZMod 2) → ℝ) : ∑ w : W → ZMod 2, F (w ∘ σ) = ∑ w, F w :=
     (Equiv.arrowCongr σ.symm (Equiv.refl (ZMod 2))).sum_comp F
   congr 1
@@ -125,7 +131,7 @@ private lemma prod_correlation_path_le (d : E → W × W) {K : E → ℝ} (hK0 :
 and the bond `e₂` joins `σ x` to `S`, then
 `tanh (K e₁) * tanh (K e₂) * ⟨σ_a σ_x⟩² ≤ ⟨σ_N σ_S⟩`. -/
 theorem tanh_mul_tanh_mul_sq_correlation_le (d : E → W × W) {K : E → ℝ} (hK0 : ∀ e, 0 ≤ K e)
-    (σ : W ≃ W) (τ : E ≃ E) (hd : ∀ e, d (τ e) = (σ (d e).1, σ (d e).2))
+    (σ : W ≃ W) (τ : E ≃ E) (hd : ∀ e, s((d (τ e)).1, (d (τ e)).2) = s(σ (d e).1, σ (d e).2))
     (hK : ∀ e, K (τ e) = K e) {a x N S : W} (ha : σ a = a) {e₁ e₂ : E} (h₁ : d e₁ = (N, x))
     (h₂ : d e₂ = (σ x, S)) (hN : N ≠ x) (hS : σ x ≠ S) :
     tanh (K e₁) * tanh (K e₂) * ⟪d, K; a, x⟫ ^ 2 ≤ ⟪d, K; N, S⟫ := by

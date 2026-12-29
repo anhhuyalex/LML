@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingReflection
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.KramersWannier
 public import Mathlib.Data.ZMod.Basic
 
@@ -213,5 +214,70 @@ theorem sum_exp_seam_cylinder_mul_sum_exp_eq [NeZero n] {K K' : Bond → ℝ}
     eq_of_forall_cylinder eq_of_forall_dual_cylinder hcard hK
     (univ.image fun y ↦ Sum.inl (y, j₀))
   simpa only [htel] using h
+
+/-- The reflection of the dual cylinder which reverses its rows and exchanges the poles reverses
+its columns. -/
+private lemma dualCylinderColumn_rev (j : ZMod n) (k : Fin (m + 2)) :
+    Equiv.sumCongr (Fin.revPerm.prodCongr (Equiv.refl (ZMod n))) (Function.Involutive.toPerm _
+      Bool.not_not)
+      (dualCylinderColumn j k) = dualCylinderColumn j k.rev := by
+  induction k using Fin.cases with
+  | zero => simp; rfl
+  | succ k =>
+    induction k using Fin.lastCases with
+    | last => simp [Fin.succ_last]; rfl
+    | cast y =>
+      rw [Fin.rev_succ, Fin.rev_castSucc, ← Fin.succ_castSucc, dualCylinderColumn_succ_castSucc,
+        dualCylinderColumn_succ_castSucc]
+      rfl
+
+/-- The correlation of the spins at `u` and `v` of the dual cylinder with couplings `K`. -/
+local notation "⟪" K "; " u ", " v "⟫" =>
+  (∑ w : Dual → ZMod 2, χ (w u + w v) * exp (∑ e : Bond, K e * χ δ*[w, e])) /
+    ∑ w : Dual → ZMod 2, exp (∑ e : Bond, K e * χ δ*[w, e])
+
+/-- **The bulk correlation of the dual cylinder is controlled by the correlation of its poles.** For
+couplings `K ≥ 0` invariant under the reversal of the rows, and a square `(y₀, i)` on the middle
+row, `tanh · tanh · ⟨σ_(y₀,i) σ_(0,j)⟩² ≤ ⟨σ_N σ_S⟩`. With
+`sum_exp_seam_cylinder_mul_sum_exp_eq` the right hand side is the cost of a seam. -/
+theorem tanh_mul_tanh_mul_sq_correlation_dualCylinder_le [NeZero m] [NeZero n] {K : Bond → ℝ}
+    (hK0 : ∀ e, 0 ≤ K e) (hKh : ∀ y j, K (.inl (y.rev, j)) = K (.inl (y, j)))
+    (hKv : ∀ y j, K (.inr (y.rev, j)) = K (.inr (y, j))) {y₀ : Fin m} (hy₀ : y₀.rev = y₀)
+    (i j : ZMod n) :
+    tanh (K (.inl (0, j))) * tanh (K (.inl (Fin.last m, j))) *
+        ⟪K; .inl (y₀, i), .inl (0, j)⟫ ^ 2 ≤ ⟪K; .inr false, .inr true⟫ := by
+  have h0 : dualCylinderColumn j (0 : Fin (m + 1)).succ = .inl (0, j) := by
+    have h := dualCylinderColumn_succ_castSucc j (0 : Fin m)
+    rwa [Fin.castSucc_zero] at h
+  have hlast : dualCylinderColumn j (Fin.last m).castSucc = .inl ((0 : Fin m).rev, j) := by
+    have h : (Fin.last m).castSucc = (0 : Fin m).rev.castSucc.succ := by
+      ext
+      have := NeZero.pos m
+      simp only [Fin.val_castSucc, Fin.val_last, Fin.val_succ, Fin.val_rev, Fin.val_zero]
+      omega
+    rw [h, dualCylinderColumn_succ_castSucc]
+  refine tanh_mul_tanh_mul_sq_correlation_le dualCylinderEnds hK0
+    (Equiv.sumCongr (Fin.revPerm.prodCongr (Equiv.refl (ZMod n))) (Function.Involutive.toPerm _
+      Bool.not_not))
+    (Equiv.sumCongr (Fin.revPerm.prodCongr (Equiv.refl (ZMod n)))
+      (Fin.revPerm.prodCongr (Equiv.refl (ZMod n))))
+    ?_ ?_ (by simp [hy₀]) (e₁ := .inl (0, j)) (e₂ := .inl (Fin.last m, j))
+    (by rw [dualCylinderEnds_inl, Fin.castSucc_zero, dualCylinderColumn_zero, h0])
+    (by rw [dualCylinderEnds_inl, hlast, Fin.succ_last, dualCylinderColumn_last]; rfl)
+    (by simp) (by simp)
+  · rintro (⟨y, k⟩ | ⟨y, k⟩)
+    · change s((dualCylinderEnds (.inl (y.rev, k) : Bond)).1,
+        (dualCylinderEnds (.inl (y.rev, k) : Bond)).2) = _
+      simp only [dualCylinderEnds_inl]
+      rw [dualCylinderColumn_rev, dualCylinderColumn_rev, Fin.rev_castSucc, Fin.rev_succ]
+      exact Sym2.eq_swap
+    · change s((dualCylinderEnds (.inr (y.rev, k) : Bond)).1,
+        (dualCylinderEnds (.inr (y.rev, k) : Bond)).2) = _
+      simp only [dualCylinderEnds_inr]
+      rw [dualCylinderColumn_rev, dualCylinderColumn_rev, Fin.rev_succ, Fin.rev_castSucc,
+        Fin.succ_castSucc]
+  · rintro (⟨y, k⟩ | ⟨y, k⟩)
+    · exact hKh y k
+    · exact hKv y k
 
 end Ising
