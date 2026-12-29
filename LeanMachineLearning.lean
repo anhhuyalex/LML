@@ -1284,6 +1284,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.B
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundExponentialMoment
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundMean
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundPoincare
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundProduct
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundSecondMoment
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CountableSumLaw
@@ -1297,6 +1298,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.P
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PartitionSums
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PiGeneratingFunction
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PiSubsetSum
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Poincare
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.RareEventTotalCount
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Shift
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SteinLipschitz
@@ -1624,6 +1626,8 @@ public import LeanMachineLearning.ForMathlib.Probability.IndependentSampleMeasur
 public import LeanMachineLearning.ForMathlib.Probability.IndependentUnion
 public import LeanMachineLearning.ForMathlib.Probability.InfConvolutionInequality
 public import LeanMachineLearning.ForMathlib.Probability.InfinitePiZip
+public import LeanMachineLearning.ForMathlib.Probability.InfinitelyDivisible.Poincare
+public import LeanMachineLearning.ForMathlib.Probability.InfinitelyDivisible.PoincareLimit
 public import LeanMachineLearning.ForMathlib.Probability.IteratedLogarithm
 public import LeanMachineLearning.ForMathlib.Probability.JuntaApproximation
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.Basic

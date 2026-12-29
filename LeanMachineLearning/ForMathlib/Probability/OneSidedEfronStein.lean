@@ -101,17 +101,13 @@ is replaced by an independent copy. Both sides may be infinite. -/
 theorem evariance_pi_le_sum_lintegral_sq_max (hf : Measurable f) :
     evariance f (Measure.pi P) ≤ ∑ i, ∫⁻ x, ∫⁻ y,
       ENNReal.ofReal (max (f x - f (update x i y)) 0 ^ 2) ∂(P i) ∂(Measure.pi P) := by
-  let g (n : ℕ) (x : ∀ i, α i) : ℝ := max (-n) (min n (f x))
-  have hg (n : ℕ) : Measurable (g n) := by fun_prop
-  refine (evariance_le_liminf_of_ae_tendsto (fun n ↦ (hg n).aemeasurable)
-    (ae_of_all _ fun x ↦ tendsto_max_neg_min_natCast (f x))).trans
-    (liminf_le_of_frequently_le' (Frequently.of_forall fun n ↦ ?_))
-  refine (evariance_pi_le_sum_lintegral_of_memLp (hg n) ?_).trans
+  refine evariance_le_of_forall_truncation_le hf.aemeasurable fun n ↦ ?_
+  have hg : Measurable fun x ↦ max (-(n : ℝ)) (min n (f x)) := by fun_prop
+  refine (evariance_pi_le_sum_lintegral_of_memLp hg ?_).trans
     (Finset.sum_le_sum fun i _ ↦ lintegral_mono fun x ↦ lintegral_mono fun y ↦ ?_)
-  · exact MemLp.of_bound (hg n).aestronglyMeasurable n
+  · exact MemLp.of_bound hg.aestronglyMeasurable n
       (ae_of_all _ fun x ↦ abs_max_neg_min_left_le n.cast_nonneg _)
   · refine ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (le_max_right _ _) ?_ 2)
-    simp only [g]
     grind
 
 omit [DecidableEq ι] in

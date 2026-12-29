@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 public import Mathlib.Analysis.Calculus.Rademacher
+import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.PoincareApproximation
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
@@ -62,6 +63,44 @@ theorem memLp_and_variance_le_integral_sq_deriv_gaussianReal {f : ℝ → ℝ} (
   simp only [TauCeti.Probability.stdGaussian_real, ← norm_deriv_eq_norm_fderiv, Real.norm_eq_abs,
     sq_abs] at h
   exact h hi
+
+/-- **Gaussian Poincaré inequality on the real line, for every mean and variance.** If `f` is
+locally Lipschitz, then `Var f(X) ≤ v 𝔼 f'(X)²` for `X ∼ N(m, v)`. The right-hand side may be
+infinite, and `v` may be zero. -/
+theorem evariance_gaussianReal_le {f : ℝ → ℝ} (hf : LocallyLipschitz f) (m : ℝ) (v : ℝ≥0) :
+    evariance f (gaussianReal m v) ≤
+      v * ∫⁻ x, ENNReal.ofReal (deriv f x ^ 2) ∂gaussianReal m v := by
+  have hd : Measurable fun x ↦ ENNReal.ofReal (deriv f x ^ 2) := by fun_prop
+  let g (x : ℝ) : ℝ := f (m + √v * x)
+  have hg : LocallyLipschitz g :=
+    hf.comp (((LipschitzWith.const m).add (lipschitzWith_smul √(v : ℝ))).locallyLipschitz)
+  have hg' (x : ℝ) : deriv g x = √v * deriv f (m + √v * x) := by
+    simp only [g]
+    rw [deriv_comp_mul_left (√(v : ℝ)) (fun y ↦ f (m + y)) x, deriv_comp_const_add, smul_eq_mul]
+  have hlaw : gaussianReal m v = (gaussianReal 0 1).map fun x ↦ m + √v * x := by
+    change _ = (gaussianReal 0 1).map ((m + ·) ∘ (√(v : ℝ) * ·))
+    rw [← Measure.map_map (by fun_prop) (by fun_prop), gaussianReal_map_const_mul,
+      gaussianReal_map_const_add]
+    congr 1
+    · simp
+    · ext
+      simp
+  rw [hlaw, evariance_map hf.continuous.aemeasurable (by fun_prop),
+    lintegral_map hd (by fun_prop), ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
+  have hpt (x : ℝ) : (v : ℝ≥0∞) * ENNReal.ofReal (deriv f (m + √v * x) ^ 2) =
+      ENNReal.ofReal (deriv g x ^ 2) := by
+    rw [hg', mul_pow, Real.sq_sqrt v.coe_nonneg, ENNReal.ofReal_mul v.coe_nonneg,
+      ENNReal.ofReal_coe_nnreal]
+  simp only [hpt]
+  by_cases hi : Integrable (fun x ↦ deriv g x ^ 2) (gaussianReal 0 1)
+  · obtain ⟨hL, hV⟩ := memLp_and_variance_le_integral_sq_deriv_gaussianReal hg hi
+    rw [← ofReal_integral_eq_lintegral_ofReal hi (ae_of_all _ fun x ↦ sq_nonneg _)]
+    change evariance g _ ≤ _
+    rw [← ofReal_variance hL]
+    exact ENNReal.ofReal_le_ofReal hV
+  · refine le_top.trans_eq (not_ne_iff.1 fun h ↦ hi ?_).symm
+    exact (lintegral_ofReal_ne_top_iff_integrable (by fun_prop)
+      (ae_of_all _ fun x ↦ sq_nonneg _)).1 h
 
 /-- The Poincaré bound for an affine image of a standard Gaussian. The target may be an
 arbitrary real normed space. Almost-everywhere differentiability is measured under the image
