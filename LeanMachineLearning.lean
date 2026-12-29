@@ -368,6 +368,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.WeightedHolder
 public import LeanMachineLearning.ForMathlib.Basic.Unique
 public import LeanMachineLearning.ForMathlib.Combinatorics.ClauseTupleComparison
 public import LeanMachineLearning.ForMathlib.Combinatorics.ClusterDecomposition
+public import LeanMachineLearning.ForMathlib.Combinatorics.CutCycleDuality
 public import LeanMachineLearning.ForMathlib.Combinatorics.DescFactorial
 public import LeanMachineLearning.ForMathlib.Combinatorics.DownCompression
 public import LeanMachineLearning.ForMathlib.Combinatorics.EltonTheorem
@@ -1659,6 +1660,7 @@ public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Isin
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSpontaneousMagnetization
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniqueness
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniquenessField
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.KramersWannier
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.LeeYang
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.NearestNeighbour
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Peierls
