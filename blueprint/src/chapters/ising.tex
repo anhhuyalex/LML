@@ -2948,12 +2948,17 @@ $\sigma \in \{-1, 1\}^\iota$.
 \begin{theorem}[Differential transcendence from degree growth; Li--Li--Qi--Sun, Lemma G.2]
   \label{thm:differential_transcendence_growth}
   \lean{PowerSeries.aeval_iterate_derivative_ne_zero_of_natDegree_growth, MvPolynomial.aeval_add_sub_sum_pderiv_mem,
-    Polynomial.exists_forall_le_natDegree_sum_mul_iterate_derivative}
+    Polynomial.exists_forall_le_natDegree_sum_mul_iterate_derivative,
+    PowerSeries.aeval_mk_coeff_ne_zero_of_natDegree_growth,
+    PowerSeries.aeval_iterate_X_mul_derivative_ne_zero_of_natDegree_growth}
   \leanok
   Let $R$ be a domain of characteristic zero and $g = \sum_s C_s(t) y^s$ with $C_s \in R[t]$ and
   $\deg C_s \le \varphi(s)$, where $\varphi(0) = 0$, the increments of $\varphi$ are nondecreasing and tend to
   infinity, and $\deg C_s = \varphi(s)$ for infinitely many $s$. Then no nonzero polynomial in
   $g, \partial_t g, \dots, \partial_t^r g$, with coefficients in $R[t][[y]]$ of bounded degree in $t$, vanishes.
+  The same holds with the Euler derivative $\delta = y \partial_y$ in place of $\partial_t$, and, more generally,
+  for coefficientwise additive operators which do not raise degrees and whose linear combinations lower
+  degrees by a bounded amount; these two extensions are in no source.
 \end{theorem}
 \begin{proof}\leanok
   Take such a relation $P(Jg) = 0$ of minimal total degree, so that some $S_j = \partial_{Y_j} P(Jg)$ is nonzero,
@@ -2985,7 +2990,9 @@ $\sigma \in \{-1, 1\}^\iota$.
     PowerSeries.coeff_sub_natCast_mul_mem_of_mul_eq_X_mul_derivative,
     PowerSeries.pow_dvd_coeff_of_mul_eq_X_mul_derivative,
     PowerSeries.coeff_coeff_eq_of_mul_eq_X_mul_derivative,
-    PowerSeries.map_eq_logDeriv_of_mul_eq_X_mul_derivative}
+    PowerSeries.map_eq_logDeriv_of_mul_eq_X_mul_derivative,
+    PowerSeries.natDegree_coeff_coeff_le_of_mul_eq_X_mul_derivative,
+    PowerSeries.exists_mul_eq_X_mul_derivative}
   \leanok
   Let $G F = X F'$ with $F_0 = 1$, and let $I_n$ be additive subgroups with $I_a I_b \subset I_{a+b}$. If
   $F_n \in I_n$ for all $n$, then $G_n \in I_n$, and $G_n - n F_n$ lies in every subgroup containing the $I_a I_b$
@@ -2997,7 +3004,7 @@ $\sigma \in \{-1, 1\}^\iota$.
 
 \begin{theorem}[Orders of the cluster coefficients; Li--Li--Qi--Sun, Lemma G.1]
   \label{thm:cluster_isoperimetry}
-  \lean{Ising.exists_intPolynomial_cluster_isoperimetric}
+  \lean{Ising.exists_intPolynomial_cluster_isoperimetric, Ising.coeff_logDeriv_isoperimetric}
   \leanok
   \uses{thm:lattice_isoperimetry, lem:filtered_log_derivative, thm:ising_cayley_cluster}
   For isotropic coupling on $\mathbb{Z}^d$ and $y = e^{-4K}$, the $m$-th coefficient per site of the logarithmic
@@ -3027,6 +3034,29 @@ $\sigma \in \{-1, 1\}^\iota$.
   By Theorem~\ref{thm:cluster_isoperimetry} the coefficient of $y^s$ has degree at most $\varphi(s) =
   (s/d)^{d/(d-1)}$ in $t$, with equality at $s = d \ell^{d-1}$. For $d \ge 2$ the function $\varphi$ is convex with
   increments tending to infinity, so the degree growth criterion applies.
+\end{proof}
+
+\begin{theorem}[Differential transcendence of the transverse series; Li--Li--Qi--Sun, first paper, Theorem 3.1]
+  \label{thm:ising_transverse_transcendence}
+  \lean{Ising.exists_differentiallyTranscendental_transverse}
+  \leanok
+  \uses{thm:differential_transcendence_growth, thm:lattice_isoperimetry, lem:filtered_log_derivative,
+    thm:ising_cayley_cluster}
+  On $\mathbb{Z} \times \mathbb{Z}^d$, $d \ge 2$, take the coupling $K_x$ along the first direction and $K_\perp$
+  along the others, and put $q = e^{-4K_x}$, $u = e^{-4K_\perp}$. The cluster coefficients $c_m(q, u)$ are
+  polynomials with rational coefficients, and $g = \sum_{m \ge 1} c_m / m$, the low temperature series of the free
+  energy at zero field, is a series in $u$ with coefficients polynomial in $q$. With $\delta = u \partial_u$, no
+  nonzero polynomial in $g, \delta g, \dots, \delta^r g$, with coefficients in $L[q][[u]]$ of bounded degree in
+  $q$ for a field $L$ of characteristic zero, vanishes.
+
+  The source treats $d = 2$. This is the statement about the formal series, with $\delta$; the ordinary
+  derivative $\partial_u$, the analytic statement and its Corollary 3.2 are not proved here.
+\end{theorem}
+\begin{proof}\leanok
+  A set $S$ of reversed spins has weight $q^{A} u^{B}$. Its slices along the first direction satisfy
+  isoperimetry in $\mathbb{Z}^d$, so $A \le |S| \le (B/d)^{d/(d-1)}$. Hence the coefficient of $u^b$ has degree at
+  most $(b/d)^{d/(d-1)}$ in $q$, and slabs of one layer with cubic cross section attain it. Apply the degree
+  growth criterion with $\delta$.
 \end{proof}
 
 \begin{theorem}[The fugacity series of the pressure]

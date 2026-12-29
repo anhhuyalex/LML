@@ -95,6 +95,19 @@ is half the number of bonds which leave `S`. -/
 local notation "p[" k ", " S "]" => ∑ i : ι,
   Finset.card (Finset.filter (fun x ↦ x ∈ S ∧ x + e[k] i ∉ S) Finset.univ)
 
+/-- The constant coefficient of a partition series over finite sets is the weight of the empty
+set. -/
+lemma constantCoeff_sum_monomial_card {R V : Type*} [CommSemiring R] [Fintype V]
+    (w : Finset V → R) :
+    constantCoeff (∑ S : Finset V, monomial #S (w S)) = w ∅ := by
+  classical
+  rw [← coeff_zero_eq_constantCoeff_apply, map_sum, sum_eq_single ∅]
+  · simp
+  · exact fun S _ hS ↦ by
+      rw [coeff_monomial, ite_eq_right]
+      exact fun h ↦ hS (card_eq_zero.1 h.symm)
+  · exact fun h ↦ absurd (mem_univ _) h
+
 /-- On a finite group, a finite set is left by the step `h` as often as by the step `-h`. -/
 private lemma card_filter_sub_notMem {G : Type*} [AddGroup G] [DecidableEq G] (S : Finset G)
     (h : G) : #{x ∈ S | x - h ∉ S} = #{x ∈ S | x + h ∉ S} := by
@@ -116,7 +129,7 @@ private lemma card_filter_sub_notMem {G : Type*} [AddGroup G] [DecidableEq G] (S
   rw [e1, e2, card_sdiff_comm (card_map _).symm]
 
 /-- The isoperimetric inequality on a large periodic lattice. -/
-private lemma card_mul_rpow_le_exit [Nonempty ι] {k : ℕ} {S : Finset (𝕋 k)} (hS : S.Nonempty)
+lemma card_mul_rpow_le_exit [Nonempty ι] {k : ℕ} {S : Finset (𝕋 k)} (hS : S.Nonempty)
     (hk : #S < k + 3) :
     (Fintype.card ι : ℝ) * (#S : ℝ) ^ (((Fintype.card ι : ℝ) - 1) / Fintype.card ι) ≤
       p[k, S] := by
@@ -173,7 +186,7 @@ private lemma mem_interval_and_add_one_notMem_iff {n ℓ : ℕ} (hℓ : 0 < ℓ)
 
 /-- A cube of side `ℓ < k + 3` on the periodic lattice is left `d ℓ^(d-1)` times in the positive
 directions. -/
-private lemma exists_cube (k : ℕ) {ℓ : ℕ} (hℓ : 0 < ℓ) (hk : ℓ < k + 3) :
+lemma exists_cube (k : ℕ) {ℓ : ℕ} (hℓ : 0 < ℓ) (hk : ℓ < k + 3) :
     ∃ S : Finset (𝕋 k), #S = ℓ ^ Fintype.card ι ∧
       p[k, S] = Fintype.card ι * ℓ ^ (Fintype.card ι - 1) := by
   set I : Finset (ZMod (k + 3)) := (range ℓ).image Nat.cast with hI
@@ -264,17 +277,22 @@ private lemma mul_pow_rpow_eq {d : ℕ} (hd : d ≠ 0) (ℓ : ℕ) :
   push_cast
   ring
 
-/-- Orders in `y` pass from the droplets to the logarithmic derivative: there are no terms below
-the isoperimetric bound, and the term at the bound comes from the droplets of volume `m` alone. -/
-private lemma coeff_logDeriv_isoperimetric [Nonempty ι] {k m : ℕ} (hm : 1 ≤ m) (hk : m < k + 3)
-    {F G : (ℤ[X])⟦X⟧} (hF : F = ∑ S : Finset (𝕋 k), monomial #S (Polynomial.X ^ p[k, S]))
+/-- **Orders pass from the droplets to the logarithmic derivative.** Let the partition series
+`F = ∑_S t^|S| w S y^(p S)` run over the finite sets of a finite type, with weights `w S` in any
+commutative ring, and let `p S ≥ d |S|^((d-1)/d)` whenever `0 < |S| ≤ m`. Then the coefficient of
+`t^m` in `t F' / F` has no terms below `y^(d m^((d-1)/d))`, and for `m = ℓ^d` its term in
+`y^(d ℓ^(d-1))` comes from the sets of size `m` alone. -/
+theorem coeff_logDeriv_isoperimetric {R V : Type*} [CommRing R] [Fintype V] {d m : ℕ}
+    (hd0 : d ≠ 0) (hm : 1 ≤ m) (w : Finset V → R) (p : Finset V → ℕ)
+    (hp : ∀ S : Finset V, S.Nonempty → #S ≤ m →
+      (d : ℝ) * (#S : ℝ) ^ (((d : ℝ) - 1) / d) ≤ p S)
+    {F G : (R[X])⟦X⟧}
+    (hF : F = ∑ S : Finset V, monomial #S (Polynomial.C (w S) * Polynomial.X ^ p S))
     (hF0 : constantCoeff F = 1) (hGF : G * F = X * d⁄dX F) :
-    (∀ j : ℕ, (j : ℝ) < Fintype.card ι *
-        (m : ℝ) ^ (((Fintype.card ι : ℝ) - 1) / Fintype.card ι) → (coeff m G).coeff j = 0) ∧
-      ∀ ℓ, m = ℓ ^ Fintype.card ι →
-        0 < (coeff m G).coeff (Fintype.card ι * ℓ ^ (Fintype.card ι - 1)) := by
-  set d := Fintype.card ι with hd
-  have hd0 : d ≠ 0 := Fintype.card_ne_zero
+    (∀ j : ℕ, (j : ℝ) < d * (m : ℝ) ^ (((d : ℝ) - 1) / d) → (coeff m G).coeff j = 0) ∧
+      ∀ ℓ, m = ℓ ^ d → (coeff m G).coeff (d * ℓ ^ (d - 1)) =
+        m * ∑ S : Finset V with #S = m ∧ p S = d * ℓ ^ (d - 1), w S := by
+  classical
   set r : ℝ := ((d : ℝ) - 1) / d with hr
   have hd1 : (1 : ℝ) ≤ d := Nat.one_le_cast.2 (Nat.pos_of_ne_zero hd0)
   have hr0 : 0 ≤ r := div_nonneg (sub_nonneg.2 hd1) (Nat.cast_nonneg _)
@@ -283,24 +301,22 @@ private lemma coeff_logDeriv_isoperimetric [Nonempty ι] {k m : ℕ} (hm : 1 ≤
   have hsub (a b : ℕ) : φ (a + b) ≤ φ a + φ b :=
     ite_add_le (fun n ↦ ⌈(d : ℝ) * (n : ℝ) ^ r⌉₊)
       (ceil_mul_rpow_add_le (Nat.cast_nonneg d) hr0 hr1.le) m a b
-  have hcoeff (n : ℕ) : coeff n F = ∑ S : Finset (𝕋 k) with #S = n, Polynomial.X ^ p[k, S] := by
+  have hcoeff (n : ℕ) : coeff n F =
+      ∑ S : Finset V with #S = n, Polynomial.C (w S) * Polynomial.X ^ p S := by
     rw [hF, map_sum, sum_filter]
     exact sum_congr rfl fun S _ ↦ by simp only [coeff_monomial, eq_comm]
   have hdvd (n : ℕ) : Polynomial.X ^ φ n ∣ coeff n F := by
     rw [hcoeff]
-    refine dvd_sum fun S hS ↦ pow_dvd_pow _ ?_
+    refine dvd_sum fun S hS ↦ (pow_dvd_pow _ ?_).mul_left _
     obtain rfl := (mem_filter.1 hS).2
     by_cases h : 0 < #S ∧ #S ≤ m
     · simp only [hφ, h, and_self, ite_true]
-      exact Nat.ceil_le.2 (card_mul_rpow_le_exit (card_pos.1 h.1) (by omega))
+      exact Nat.ceil_le.2 (hp S (card_pos.1 h.1) h.2)
     · simp only [hφ, h, ite_false, Nat.zero_le]
   have hφm : φ m = ⌈(d : ℝ) * (m : ℝ) ^ r⌉₊ := by
     simp [hφ, show 0 < m by omega]
   have hG := PowerSeries.pow_dvd_coeff_of_mul_eq_X_mul_derivative hF0 hGF _ φ hsub hdvd m
   refine ⟨fun j hj ↦ Polynomial.X_pow_dvd_iff.1 hG j (hφm ▸ Nat.lt_ceil.2 hj), fun ℓ hℓ ↦ ?_⟩
-  have hℓ0 : 0 < ℓ := Nat.pos_of_ne_zero fun h ↦ by
-    rw [h, zero_pow hd0] at hℓ
-    omega
   set Φ := d * ℓ ^ (d - 1) with hΦ
   have hroot : (d : ℝ) * (m : ℝ) ^ r = Φ := by rw [hℓ]; exact mul_pow_rpow_eq hd0 ℓ
   have hstrict (a b : ℕ) (ha : 0 < a) (hb : 0 < b) (hab : a + b = m) : Φ < φ a + φ b := by
@@ -312,17 +328,22 @@ private lemma coeff_logDeriv_isoperimetric [Nonempty ι] {k m : ℕ} (hm : 1 ≤
       simp only [hφ, ha, hb, show a ≤ m by omega, show b ≤ m by omega, and_self, ite_true]
       exact add_le_add (Nat.le_ceil _) (Nat.le_ceil _)
     exact_mod_cast h'
-  rw [PowerSeries.coeff_coeff_eq_of_mul_eq_X_mul_derivative hF0 hGF φ hsub hdvd hstrict]
-  refine mul_pos (by exact_mod_cast (show 0 < m by omega)) ?_
+  rw [PowerSeries.coeff_coeff_eq_of_mul_eq_X_mul_derivative hF0 hGF φ hsub hdvd hstrict, hcoeff,
+    Polynomial.finsetSum_coeff, ← filter_filter, sum_filter (fun S ↦ p S = Φ)]
+  simp only [Polynomial.coeff_C_mul_X_pow, eq_comm]
+
+/-- There is a set of size `m = ℓ ^ d` with the boundary of a cube of side `ℓ`. -/
+private lemma sum_cube_pos [Nonempty ι] {k m ℓ : ℕ} (hm : 1 ≤ m) (hk : m < k + 3)
+    (hℓ : m = ℓ ^ Fintype.card ι) :
+    (0 : ℤ) < ∑ _S : Finset (𝕋 k) with #_S = m ∧
+      p[k, _S] = Fintype.card ι * ℓ ^ (Fintype.card ι - 1), 1 := by
+  have hℓ0 : 0 < ℓ := Nat.pos_of_ne_zero fun h ↦ by
+    rw [h, zero_pow Fintype.card_ne_zero] at hℓ
+    omega
   obtain ⟨S, hS, hpS⟩ := exists_cube (ι := ι) k hℓ0 (by
-    have := Nat.le_self_pow hd0 ℓ
+    have := Nat.le_self_pow (Fintype.card_ne_zero (α := ι)) ℓ
     omega)
-  rw [hcoeff, Polynomial.finsetSum_coeff]
-  refine sum_pos' (fun T _ ↦ ?_) ⟨S, mem_filter.2 ⟨mem_univ _, hS.trans hℓ.symm⟩, ?_⟩
-  · rw [Polynomial.coeff_X_pow]
-    split_ifs <;> norm_num
-  · rw [Polynomial.coeff_X_pow, ite_eq_left hpS.symm]
-    exact one_pos
+  exact sum_pos (fun _ _ ↦ one_pos) ⟨S, mem_filter.2 ⟨mem_univ _, hS.trans hℓ.symm, hpS⟩⟩
 
 /-- **The isoperimetric bound for the cluster coefficients** (Li, Li, Qi and Sun, Lemma G.1, for
 `d = 3`). For isotropic coupling the `m`-th cluster coefficient is an integer polynomial `R` in
@@ -340,15 +361,9 @@ theorem exists_intPolynomial_cluster_isoperimetric [Nonempty ι] {m : ℕ} (hm :
   set k := 2 * m with hk
   set F : (ℤ[X])⟦X⟧ := ∑ S : Finset (𝕋 k), monomial #S (Polynomial.X ^ p[k, S]) with hF
   have hF0 : constantCoeff F = 1 := by
-    rw [← coeff_zero_eq_constantCoeff_apply, hF, map_sum, sum_eq_single ∅]
-    · simp
-    · exact fun S _ hS ↦ by
-        rw [coeff_monomial, ite_eq_right]
-        exact fun h ↦ hS (card_eq_zero.1 h.symm)
-    · exact fun h ↦ absurd (mem_univ _) h
-  set G := X * d⁄dX F * invOfUnit F 1 with hG
-  have hGF : G * F = X * d⁄dX F := by
-    rw [hG, mul_assoc, mul_comm (invOfUnit F 1), mul_invOfUnit F 1 hF0, mul_one]
+    rw [hF, constantCoeff_sum_monomial_card]
+    simp
+  obtain ⟨G, hGF⟩ := exists_mul_eq_X_mul_derivative hF0
   set V := Fintype.card (𝕋 k) with hV
   have hGR : coeff m G = (V : ℤ[X]) * R := by
     refine Polynomial.map_injective (Int.castRingHom ℝ) Int.cast_injective <|
@@ -376,17 +391,24 @@ theorem exists_intPolynomial_cluster_isoperimetric [Nonempty ι] {m : ℕ} (hm :
   have hVpos : (0 : ℤ) < V := by exact_mod_cast Fintype.card_pos
   have hcoeff (j : ℕ) : (coeff m G).coeff j = V * R.coeff j := by
     rw [hGR, ← map_natCast Polynomial.C, Polynomial.coeff_C_mul]
-  obtain ⟨hlow, hcube⟩ := coeff_logDeriv_isoperimetric (ι := ι) (k := k) hm (by omega) hF hF0 hGF
+  have hF' : F = ∑ S : Finset (𝕋 k),
+      monomial #S (Polynomial.C (1 : ℤ) * Polynomial.X ^ p[k, S]) := by
+    simpa only [map_one, one_mul] using hF
+  obtain ⟨hlow, hcube⟩ := coeff_logDeriv_isoperimetric Fintype.card_ne_zero hm (fun _ ↦ 1)
+    (fun S : Finset (𝕋 k) ↦ p[k, S])
+    (fun S hS hSm ↦ card_mul_rpow_le_exit hS (by omega)) hF' hF0 hGF
   refine ⟨R, hdeg, hR, fun j hj ↦ ?_, fun ℓ hℓ ↦ ?_⟩
   · have h := hlow j hj
     rw [hcoeff] at h
     exact (mul_eq_zero.1 h).resolve_left hVpos.ne'
-  · have h := hcube ℓ hℓ
-    rw [hcoeff] at h
+  · have h : (0 : ℤ) < V * R.coeff (Fintype.card ι * ℓ ^ (Fintype.card ι - 1)) := by
+      rw [← hcoeff, hcube ℓ hℓ]
+      exact mul_pos (by exact_mod_cast (show 0 < m by omega))
+        (sum_cube_pos (by omega) (by omega) hℓ)
     exact pos_of_mul_pos_right h hVpos.le
 
 /-- `s ↦ (s/d)^p` has nondecreasing increments which tend to infinity, for `p > 1`. -/
-private lemma monotone_and_tendsto_increments_rpow {d p : ℝ} (hd : 0 < d) (hp : 1 < p) :
+lemma monotone_and_tendsto_increments_rpow {d p : ℝ} (hd : 0 < d) (hp : 1 < p) :
     (Monotone fun n : ℕ ↦ (((n + 1 : ℕ) : ℝ) / d) ^ p - ((n : ℝ) / d) ^ p) ∧
       Filter.Tendsto (fun n : ℕ ↦ (((n + 1 : ℕ) : ℝ) / d) ^ p - ((n : ℝ) / d) ^ p)
         Filter.atTop Filter.atTop := by

@@ -120,6 +120,22 @@ Searches (Octo on LML and Mathlib, LeanExplore on Tau Ceti and Mathlib):
 
 ## To do: duplicates and generalisations
 
+Paper I (arXiv 2612.02396). Theorem 3.1: the formal statement with the Euler derivative `u ∂_u` is proved on
+`ℤ × ℤ^d` for every `d ≥ 2` (`IsingTransverseSeries.lean`). Octo (LML, Mathlib) and LeanExplore (Tau Ceti,
+Mathlib) show no earlier criterion for differential transcendence. Still open:
+
+- [ ] Theorem 3.1 with the ordinary derivative `∂_u`: needs the operator `X^j D^j` (coefficient `n.descFactorial j`)
+  in `aeval_mk_coeff_ne_zero_of_natDegree_growth` and a homogenisation of the relation.
+- [ ] Algebraic independence form of the transverse theorem, through `PowerSeries.Transpose`.
+- [ ] The support and extremal coefficients of Theorem 3.1 (for `d = 2`, `a ≤ ⌊m²/4⌋` with top coefficient 1 or 2),
+  its analytic statement, and Corollary 3.2.
+- [ ] Theorems 2.1 and 4.4–4.6 are not formalized. Theorem 4.1 is cited.
+- [ ] `IsingDropletDegree.lean` and `IsingTransverseSeries.lean` repeat the setup on periodic lattices (cut weights
+  as powers of exponentials, the cluster coefficient as an evaluated polynomial): share it, with one coupling per
+  direction, so that the isotropic case is an instance.
+- [ ] The transverse theorem with several longitudinal directions, and with the fugacity kept: the slice bound
+  should hold on any product of an index set with a graph which has an isoperimetric inequality.
+
 - [x] `two_mul_sum_prod_add_eq_of_dual` (Kramers–Wannier) now follows from the MacWilliams identity with coordinate
   weights (`Submodule.sum_prod_sum_addChar_mul`), a corollary of Tau Ceti's Poisson summation. Tau Ceti's weight
   enumerator identity is the case of equal monomial weights and stays where it is.
