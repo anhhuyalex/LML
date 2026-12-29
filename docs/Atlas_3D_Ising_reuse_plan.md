@@ -30,14 +30,17 @@ Ordered by value for the effort, after dependencies. The numbers are fixed names
 - [x] **3. Contribute Lee–Yang.** Closed 26 December. The pin was updated on 27 December. LML keeps its circle theorem, which allows weights in `[-1, 1]`, and proves it with Tau Ceti’s Asano contraction.
 - [x] **4. Cross-check Onsager’s formula (S).** Done 26 December: `Ising.tendsto_log_sum_exp_square_div_isotropic` states LML’s result at K₀ = K₁ = β in the form of Atlas’s `main_free_energy` (commit `59c15124`), and the right-hand sides agree. This compares the statements; Atlas’s proof was not built or audited.
 - [ ] **5. Propose a planar Ising roadmap in Tau Ceti (S–M).** Onsager’s formula, the critical point, then Yang’s magnetization. No Tau Ceti roadmap covers them. With one accepted, LML’s proof can be offered; the lemmas are listed in `docs/TauCeti_improvement_candidates.md`.
-- [ ] **6. Audit Yang’s magnetization in the Atlas fork (M).** It is the next classical result after the phase transition.
+- [x] **6. Audit Yang’s magnetization in the Atlas fork (M).** It is the next classical result after the phase transition.
+  - **Outcome (29 December):** LML proves Yang’s formula independently (`TauCeti.IsPlusState.integral_spin_two`,
+    for `β ≥ 0`, the statement of the fork’s `ising2D_magnetization_eq_yang_of_nonneg`), so nothing is ported from
+    the fork, and its axioms were not checked beyond the source scan below.
   - **Source read on 27 December** (not built), fork `ChironTheCentaur/atlas-lean` at `241a235c`, now under
     `PhyslibExt/CondensedMatter/IsingModel`. `ising2D_magnetization_eq_yang_of_nonneg`
     (`Onsager/YangCriticalPoint.lean`) states `magnetization 2 β = yangMagnetization β` for `β ≥ 0`, with the
     mean spin at the origin in the plus state, which is LML's notion. A text scan of its 428-file, 163,000-line
     import closure finds no `sorry`, axiom declaration, `native_decide`, `implemented_by` or `#eval`. This is a
     scan, not `#print axioms`.
-  - [ ] **6a. Port the strong Szegő theorem (M).** `strongSzego_geomLog` (`Onsager/StrongSzegoFredholm.lean`):
+  - [x] **6a. Port the strong Szegő theorem (M).** `strongSzego_geomLog` (`Onsager/StrongSzegoFredholm.lean`):
     `D_N(e^{∑ c_k e^{ikθ}}) / e^{N c₀} → exp (∑_{k ≥ 1} k c_k c_{-k})` for geometrically decaying `c`.
     With `StrongSzegoKreinAlgebra.lean` it is 3,200 lines of analysis that takes only the definitions of the
     Toeplitz determinant and of the symbol from the Ising files. Destination `ForMathlib/Analysis/Toeplitz`.
@@ -73,9 +76,9 @@ Ordered by value for the effort, after dependencies. The numbers are fixed names
         `Analysis/Fourier/StrongSzego.lean`), for `exp (f(e^{iθ}) + g(e^{-iθ}))` with `f`, `g` holomorphic on a disc
         of radius `> 1` and `f 0 = g 0 = 0`. The `N`-th root replaces the fork's analytic continuation in two
         parameters: the limit is `E_N ^ (N ^ 2)` and only the second-order term of `E_N` is needed.
-    - [ ] Matrix form of a symbol given by its Laurent coefficients `c_k` with geometric decay
+    - Not needed, as `IsingWidthLimit.lean` applies the holomorphic form directly: a matrix form of a symbol given by its Laurent coefficients `c_k` with geometric decay
       (`f z = ∑_{k ≥ 1} c_k z^k`, `g z = ∑_{k ≥ 1} c_{-k} z^k`, factor `exp c₀`), if 6b produces the symbol
-      in that form. No caller yet.
+      in that form. It did not.
     - Generalizations to do: (i) block Toeplitz matrices (matrix coefficients, Widom's case):
       `coeffToeplitzRingHom` already takes any semiring, so only the determinant identity needs a block form;
       (ii) replace the geometric bounds by weighted `ℓ¹` conditions (Krein algebra), no caller yet;
@@ -90,7 +93,7 @@ Ordered by value for the effort, after dependencies. The numbers are fixed names
       determinant statement.
     The fork defines about 70 objects, many by one expression. They are not copied: each file is rewritten
     on Mathlib's notions as it comes in.
-  - [ ] **6b. The row correlation as a Toeplitz determinant**, through LML's fermion route where possible.
+  - [x] **6b. The row correlation as a Toeplitz determinant**, through LML's fermion route where possible.
     Route through fermions (Schultz, Mattis, Lieb 1964), which does not use the fork's Pfaffians of the torus:
     - [x] Wick's theorem in Pfaffian form (`Module.End.wick`, `LinearAlgebra/Matrix/Wick.lean`), over any
       commutative ring and any module, on Tau Ceti's `Matrix.pfaffian`.

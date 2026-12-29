@@ -947,8 +947,8 @@ of scope.
 | Interval arithmetic | skipped: LML has its own |
 | 4D triviality, conformal invariance | open mathematics or not in any source repository; not attempted |
 
-Items 6a and 6b of that plan are still unticked there although Yang's formula is proved: 6a's only open sub-item (a
-matrix form for symbols given by Laurent coefficients) has no caller. The two "sharper Peierls bound" steps above are
+Items 6, 6a and 6b of that plan are closed (29 December): Yang's formula is proved independently of the fork
+(`TauCeti.IsPlusState.integral_spin_two`). The two "sharper Peierls bound" steps above are
 superseded by `β_c(2) = ½ log (1 + √2)`.
 
 Duplicates and generalizations (29 December, after the continuity results):

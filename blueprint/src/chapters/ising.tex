@@ -2431,10 +2431,12 @@ $\sigma \in \{-1, 1\}^\iota$.
 
 \begin{theorem}[Yang's formula at every temperature]
   \label{thm:ising_yang_all}
-  \lean{TauCeti.IsPlusState.sq_integral_spin_two}
+  \lean{TauCeti.IsPlusState.sq_integral_spin_two,
+    TauCeti.IsPlusState.integral_spin_two}
   \leanok
   On $\mathbb Z^2$ and for $\beta \ge 0$, $(\langle \sigma_0 \rangle^+_\beta)^2$ is $0$ if
-  $\beta \le \beta_c = \tfrac12 \log(1 + \sqrt 2)$ and $(1 - \sinh^{-4} 2 \beta)^{1/4}$ otherwise.
+  $\beta \le \beta_c = \tfrac12 \log(1 + \sqrt 2)$ and $(1 - \sinh^{-4} 2 \beta)^{1/4}$ otherwise, and
+  $\langle \sigma_0 \rangle^+_\beta$ itself is $0$ and $(1 - \sinh^{-4} 2 \beta)^{1/8}$ respectively.
   (C.~N.~Yang 1952.)
 \end{theorem}
 \begin{proof}\leanok

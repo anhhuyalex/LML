@@ -867,4 +867,20 @@ theorem IsPlusState.sq_integral_spin_two {β : ℝ} (hβ : 0 ≤ β) {μ : Measu
     rw [le_antisymm hle (hμ.integral_spin_nonneg hβ le_rfl), zero_pow two_ne_zero]
   · exact sq_integral_spin_isPlusState_eq (not_le.1 h) hμ
 
+/-- **Yang's formula for the spontaneous magnetization** of the square lattice at every
+temperature (Yang, Phys. Rev. 85 (1952), 808), from `sq_integral_spin_two` and Griffiths'
+inequality. This is the statement of `ising2D_magnetization_eq_yang_of_nonneg` in the Atlas fork
+of ChironTheCentaur, with an independent proof. -/
+theorem IsPlusState.integral_spin_two {β : ℝ} (hβ : 0 ≤ β) {μ : Measure (IsingConfig 2)}
+    (hμ : IsPlusState 2 β 0 μ) :
+    ∫ ω, spin ω.val 0 ∂μ =
+      if β ≤ log (1 + √2) / 2 then 0 else (1 - (sinh (2 * β) ^ 4)⁻¹) ^ (1 / 8 : ℝ) := by
+  rw [← sqrt_sq (hμ.integral_spin_nonneg hβ le_rfl), hμ.sq_integral_spin_two hβ]
+  split_ifs with h
+  · exact sqrt_zero
+  have h1 : 1 ≤ sinh (2 * β) := (one_lt_sinh_two_mul (not_le.1 h)).le
+  have h0 : 0 ≤ 1 - (sinh (2 * β) ^ 4)⁻¹ := sub_nonneg.2 (inv_le_one_of_one_le₀ (one_le_pow₀ h1))
+  rw [sqrt_eq_rpow, ← rpow_mul h0]
+  norm_num
+
 end TauCeti

@@ -16391,3 +16391,4 @@ MeasureTheory.analyticAt_integral_log
 Ising.analyticAt_onsager_integral
 Ising.analyticAt_of_tendsto_pressure
 Ising.sum_spin_mul_spin_exp_chain_div_sub
+TauCeti.IsPlusState.integral_spin_two

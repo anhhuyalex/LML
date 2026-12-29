@@ -526,8 +526,9 @@ private lemma tendsto_integral_spin_box {d : ℕ} {β h : ℝ} {μ : Measure (Is
       (𝓝 (∫ ω, spin ω.val 0 ∂μ)) := by
   exact hμ.tendsto_integral_spin Pi.tendsto_Icc_neg_natCast_atTop 0
 
-/-- Above the critical inverse temperature `sinh 2β > 1`. -/
-private lemma one_lt_sinh_two_mul {β : ℝ} (hβ : Real.log (1 + √2) / 2 < β) :
+/-- Above the critical inverse temperature `log (1 + √2) / 2` of the square lattice,
+`1 < sinh (2 β)`. -/
+lemma one_lt_sinh_two_mul {β : ℝ} (hβ : Real.log (1 + √2) / 2 < β) :
     1 < Real.sinh (2 * β) := by
   have h : Real.sinh (Real.log (1 + √2)) = 1 := by
     have := Real.sinh_arsinh 1
