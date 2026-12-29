@@ -3163,6 +3163,25 @@ $\sigma \in \{-1, 1\}^\iota$.
   $\log Z_n \le n^d \log(2 (1 + \sum_i W(0, e_i))^d)$.
 \end{proof}
 
+\begin{theorem}[Convergence per site of the analytic free energy]
+  \label{thm:low_temperature_convergence_per_site}
+  \lean{Complex.norm_le_of_re_le_on_ball, Complex.exists_analyticOnNhd_tendstoLocallyUniformlyOn_of_re_le,
+    Complex.im_eq_zero_of_exp_eq_ofReal, TauCeti.even_card_boundary_class,
+    TauCeti.exists_tendstoLocallyUniformlyOn_log_sum_prod_boundary}
+  \leanok
+  \uses{thm:low_temperature_analytic_log, thm:vitali_polydisc, thm:plus_boundary_pressure}
+  Let $d \ge 2$, $16 (8d+1)^2 t \le 1$, and divide the bonds of $\mathbb{Z}^d$ into translation invariant classes with
+  one variable $x_k$ each. The analytic logarithms $\ell_n$ of the plus boundary partition functions of the cubes,
+  in the variables $x_k = e^{-4K_k}$, satisfy: $n^{-d} \ell_n$ converges locally uniformly on the polydisc of radius
+  $t^2$ to an analytic function. This is the convergence statement of Li, Li, Qi and Sun (arXiv:2612.02396,
+  Theorem 3.1); the identification of the limit with their formal series is not yet formalized.
+\end{theorem}
+\begin{proof}\leanok
+  $\Re \ell_n \le 8 t d n^d$, so Borel--Carath\'eodory along complex lines bounds $n^{-d} \ell_n$ on every smaller
+  polydisc. At positive $x_k$, continuity shows that $\ell_n$ is real, so it is the logarithm of the partition
+  function with bond weights $\sqrt{x_k}$, which converges per site. Then apply Vitali's theorem.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}

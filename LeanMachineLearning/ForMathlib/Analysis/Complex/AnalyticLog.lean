@@ -78,4 +78,36 @@ theorem exists_analyticOnNhd_log_of_eq_one {U : Set E} (hUc : IsSimplyConnected 
     rw [exp_sub, show exp (L x) = g x from hL hx, show exp (L x₀) = g x₀ from hL hx₀, h1, div_one]
   exact ⟨hexp, by rw [← hexp, norm_exp, Real.log_exp]⟩
 
+/-- A continuous logarithm of a positive function on a preconnected set which is real at one point
+is real everywhere. -/
+theorem im_eq_zero_of_exp_eq_ofReal {X : Type*} [TopologicalSpace X] {s : Set X}
+    (hs : IsPreconnected s) {f : X → ℂ} (hf : ContinuousOn f s)
+    (h : ∀ x ∈ s, ∃ r : ℝ, 0 < r ∧ exp (f x) = r) {a : X} (ha : a ∈ s) (h0 : (f a).im = 0)
+    {x : X} (hx : x ∈ s) : (f x).im = 0 := by
+  have hcos (y : X) (hy : y ∈ s) : 0 < Real.cos (f y).im ∧ Real.sin (f y).im = 0 := by
+    obtain ⟨r, hr, hfy⟩ := h y hy
+    have hre := congrArg re hfy
+    have him := congrArg im hfy
+    rw [exp_re, ofReal_re] at hre
+    rw [exp_im, ofReal_im] at him
+    exact ⟨pos_of_mul_pos_right (hr.trans_eq hre.symm) (Real.exp_pos _).le,
+      (mul_eq_zero.1 him).resolve_left (Real.exp_pos _).ne'⟩
+  have hcont : ContinuousOn (fun y ↦ (f y).im) s := continuous_im.comp_continuousOn hf
+  have hπ := Real.pi_pos
+  have hlt : |(f x).im| < Real.pi := by
+    by_contra! hle
+    obtain ⟨y, hy, hfy⟩ : ∃ y ∈ s, |(f y).im| = Real.pi := by
+      rcases le_total 0 (f x).im with hx0 | hx0
+      · rw [abs_of_nonneg hx0] at hle
+        obtain ⟨y, hy, hfy⟩ := hs.intermediate_value ha hx hcont ⟨h0.trans_le hπ.le, hle⟩
+        exact ⟨y, hy, by simp only at hfy; rw [hfy, abs_of_pos Real.pi_pos]⟩
+      · rw [abs_of_nonpos hx0] at hle
+        obtain ⟨y, hy, hfy⟩ := hs.intermediate_value hx ha hcont
+          (show -Real.pi ∈ Set.Icc (f x).im (f a).im from ⟨by linarith, by rw [h0]; linarith⟩)
+        exact ⟨y, hy, by simp only at hfy; rw [hfy, abs_neg, abs_of_pos Real.pi_pos]⟩
+    have := (hcos y hy).1
+    rw [← Real.cos_abs, hfy, Real.cos_pi] at this
+    linarith
+  exact (Real.sin_eq_zero_iff_of_lt_of_lt (abs_lt.1 hlt).1 (abs_lt.1 hlt).2).1 (hcos x hx).2
+
 end Complex

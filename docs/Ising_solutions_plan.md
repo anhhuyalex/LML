@@ -147,8 +147,9 @@ Mathlib) show no earlier criterion for differential transcendence. Still open:
   - [x] the variables `q = exp (-4 Kx)`, `u`, on a polydisc containing that of radius `exp (-24)`
     (`TauCeti.exists_analytic_log_sum_prod_boundary_sq`). Item 1 of the source's analytic statement is done,
     except that it is not yet stated that the logarithm has the formal series as its Taylor expansion;
-  - [ ] convergence per site, locally uniform: Tau Ceti's `vitali` is in one variable, so restrict to complex
-    lines through `0`, use the pressure limit at real weights, and recover the coefficients;
+  - [x] convergence per site, locally uniform on the whole polydisc
+    (`TauCeti.exists_tendstoLocallyUniformlyOn_log_sum_prod_boundary`, `d ≥ 2`, any translation invariant classes of
+    bonds): Vitali in several variables, Borel-Carathéodory along complex lines, gluing of boxes at real weights;
   - [ ] identification with the formal series on the periodic lattice (compare the coefficients of free and
     periodic boundary conditions).
 Contour gas and analytic part: duplicates and generalisations (searches of 29 December: Octo on LML and

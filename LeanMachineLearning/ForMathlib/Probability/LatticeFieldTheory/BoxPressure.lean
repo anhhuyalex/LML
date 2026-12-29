@@ -5,7 +5,9 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Complex.VitaliPolydisc
 public import LeanMachineLearning.ForMathlib.Analysis.NearlyAdditive
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.BoxContours
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Peierls
 public import TauCeti.Combinatorics.SimpleGraph.LatticeGraph
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
@@ -22,12 +24,17 @@ the partition functions are supermultiplicative.
 
 ## Main results
 
-* `TauCeti.exists_tendsto_log_sum_prod_boundary_div`.
+* `TauCeti.exists_tendsto_log_sum_prod_boundary_div`: convergence at nonnegative weights.
+* `TauCeti.exists_tendstoLocallyUniformlyOn_log_sum_prod_boundary`: for `d ≥ 2`, the analytic
+  logarithms of the boxes, per site, converge locally uniformly on a polydisc of complex low
+  temperature weights.
 
 ## References
 
 * S. Friedli, Y. Velenik, *Statistical Mechanics of Lattice Systems*, Cambridge University Press
   (2017), Section 3.2.
+* Zhiyuan Li, Peijun Li, Kuo Qi, Wenli Sun, *Geometry and formal convergence of the
+  three-dimensional Ising free-energy*, arXiv:2612.02396, Theorem 3.1.
 -/
 
 public section
@@ -225,5 +232,137 @@ theorem exists_tendsto_log_sum_prod_boundary_div {W : Sym2 (Fin d → ℤ) → �
   · have h := Real.log_le_log (pow_pos (hZ0 n) _) (pow_sum_prod_cube_le hn hkN hW hW0)
     rw [Real.log_pow] at h
     exact_mod_cast h
+
+open scoped Classical in
+/-- Since each class contains an even number of broken bonds, the sum in the variables `x k` is the
+plus boundary partition function with bond weights `√(x k)`. -/
+private lemma sum_prod_class_eq_sum_prod_sqrt {κ : Type*} [Fintype κ] {n : ℕ}
+    {C : Sym2 (Fin d → ℤ) → κ} (hC : ∀ e v, C (e.map (· + v)) = C e) {x : κ → ℝ}
+    (hx : ∀ k, 0 ≤ x k) :
+    ∑ f : (Λ (n + 1)) → Bool with ∀ b ∈ 𝔅 (n + 1), f b = false,
+        ∏ k, (x k : ℂ) ^ (#{e ∈ (SimpleGraph.edgeFinset (𝔾 (n + 1))) |
+          ¬(e.map f).IsDiag ∧ C (e.map Subtype.val) = k} / 2) =
+      (∑ f : (Λ (n + 1)) → Bool with ∀ b ∈ 𝔅 (n + 1), f b = false,
+        ∏ e ∈ (SimpleGraph.edgeFinset (𝔾 (n + 1))) with ¬(e.map f).IsDiag,
+          √(x (C (e.map Subtype.val))) : ℝ) := by
+  rw [Complex.ofReal_sum]
+  refine sum_congr rfl fun f hf ↦ ?_
+  rw [Complex.ofReal_prod]
+  refine Eq.trans ?_ (prod_fiberwise' _ (fun e : Sym2 (Λ (n + 1)) ↦ C (e.map Subtype.val))
+    fun k ↦ ((√(x k) : ℝ) : ℂ))
+  refine prod_congr rfl fun k _ ↦ ?_
+  have heven := even_card_boundary_class (fun i ↦ C s(0, 𝕖 i))
+    (fun e : Sym2 (Λ (n + 1)) ↦ C (e.map Subtype.val)) (fun i a b h ↦ by
+      rw [Sym2.map_mk, h, ← hC s(0, 𝕖 i) a.val, Sym2.map_mk, zero_add, add_comm (𝕖 i)])
+    (mem_filter.1 hf).2 k
+  rw [filter_filter] at heven
+  rw [prod_const, filter_filter, ← Complex.ofReal_pow, ← Complex.ofReal_pow]
+  congr 1
+  conv_lhs => rw [← Real.sq_sqrt (hx k)]
+  rw [← pow_mul, Nat.two_mul_div_two_of_even heven]
+
+open scoped Classical in
+/-- At positive real weights the analytic logarithm of a cube is the logarithm of the plus boundary
+partition function with bond weights `√(x k)`. -/
+private lemma eq_ofReal_log_sum_prod {κ : Type*} [Fintype κ] {n : ℕ}
+    {C : Sym2 (Fin d → ℤ) → κ} (hC : ∀ e v, C (e.map (· + v)) = C e) {t : ℝ} (ht0 : 0 < t)
+    {ℓ : (κ → ℂ) → ℂ} (hℓa : AnalyticOnNhd ℂ ℓ (Metric.ball 0 (t ^ 2))) (hℓ0 : ℓ 0 = 0)
+    (hℓ : ∀ x ∈ Metric.ball (0 : κ → ℂ) (t ^ 2), Complex.exp (ℓ x) =
+      ∑ f : (Λ (n + 1)) → Bool with ∀ b ∈ 𝔅 (n + 1), f b = false,
+        ∏ k, x k ^ (#{e ∈ (SimpleGraph.edgeFinset (𝔾 (n + 1))) |
+          ¬(e.map f).IsDiag ∧ C (e.map Subtype.val) = k} / 2))
+    {x : κ → ℝ} (hx : ∀ k, 0 < x k ∧ x k < t ^ 2) :
+    ℓ (fun k ↦ (x k : ℂ)) = Real.log (∑ f : (Λ (n + 1)) → Bool with ∀ b ∈ 𝔅 (n + 1), f b = false,
+      ∏ e ∈ (SimpleGraph.edgeFinset (𝔾 (n + 1))) with ¬(e.map f).IsDiag,
+        √(x (C (e.map Subtype.val)))) := by
+  set y : κ → ℂ := fun k ↦ (x k : ℂ) with hy
+  have hmem (s : ℝ) (hs : s ∈ Set.Icc (0 : ℝ) 1) : s • y ∈ Metric.ball (0 : κ → ℂ) (t ^ 2) := by
+    rw [mem_ball_zero_iff, pi_norm_lt_iff (by positivity)]
+    intro k
+    rw [Pi.smul_apply, norm_smul, hy, Real.norm_of_nonneg hs.1, Complex.norm_of_nonneg (hx k).1.le]
+    exact (mul_le_of_le_one_left (hx k).1.le hs.2).trans_lt (hx k).2
+  have hpos (s : ℝ) (hs : s ∈ Set.Icc (0 : ℝ) 1) :
+      ∃ r : ℝ, 0 < r ∧ Complex.exp (ℓ (s • y)) = r := by
+    refine ⟨∑ f : (Λ (n + 1)) → Bool with ∀ b ∈ 𝔅 (n + 1), f b = false,
+      ∏ k, (s * x k) ^ (#{e ∈ (SimpleGraph.edgeFinset (𝔾 (n + 1))) |
+        ¬(e.map f).IsDiag ∧ C (e.map Subtype.val) = k} / 2), ?_, ?_⟩
+    · refine sum_pos' (fun f _ ↦ prod_nonneg fun k _ ↦
+        pow_nonneg (mul_nonneg hs.1 (hx k).1.le) _)
+        ⟨fun _ ↦ false, mem_filter.2 ⟨mem_univ _, fun _ _ ↦ rfl⟩, ?_⟩
+      refine prod_pos fun k _ ↦ ?_
+      rw [filter_false_of_mem, card_empty, Nat.zero_div, pow_zero]
+      · exact one_pos
+      intro e _ h
+      induction e using Sym2.ind with
+      | _ a b => exact h.1 (Sym2.mk_isDiag_iff.2 rfl)
+    · rw [hℓ _ (hmem s hs)]
+      push_cast
+      rfl
+  have h1 : (1 : ℝ) ∈ Set.Icc (0 : ℝ) 1 := ⟨zero_le_one, le_rfl⟩
+  have him : (ℓ y).im = 0 := by
+    have h := Complex.im_eq_zero_of_exp_eq_ofReal (f := fun s : ℝ ↦ ℓ (s • y)) isPreconnected_Icc
+      (hℓa.continuousOn.comp (by fun_prop) hmem) hpos (Set.left_mem_Icc.2 zero_le_one)
+      (by rw [zero_smul, hℓ0, Complex.zero_im]) h1
+    rwa [one_smul] at h
+  have hsqrt : Complex.exp (ℓ y) =
+      (∑ f : (Λ (n + 1)) → Bool with ∀ b ∈ 𝔅 (n + 1), f b = false,
+        ∏ e ∈ (SimpleGraph.edgeFinset (𝔾 (n + 1))) with ¬(e.map f).IsDiag,
+          √(x (C (e.map Subtype.val))) : ℝ) := by
+    have hmemy : y ∈ Metric.ball (0 : κ → ℂ) (t ^ 2) := by simpa using hmem 1 h1
+    rw [hℓ y hmemy]
+    exact sum_prod_class_eq_sum_prod_sqrt hC fun k ↦ (hx k).1.le
+  have hre := congrArg Complex.re hsqrt
+  rw [Complex.exp_re, him, Real.cos_zero, mul_one, Complex.ofReal_re] at hre
+  rw [← hre, Real.log_exp]
+  exact Complex.ext rfl him
+
+open scoped Classical in
+/-- **Convergence per site of the analytic free energy.** Let the bonds of `ℤ^d`, `d ≥ 2`, be
+divided into translation invariant classes `C`, with one complex variable `x k` for each class. On
+the polydisc of radius `t ^ 2`, where `16 (8d+1)² t ≤ 1`, the plus boundary partition function
+`∑_f ∏_k x_k ^ (|∂f ∩ C⁻¹ k| / 2)` of the cube of side `n + 1` has an analytic logarithm `ℓ n`
+vanishing at zero, and `ℓ n / (n + 1) ^ d` converges locally uniformly to an analytic function.
+This is the convergence statement of Li, Li, Qi and Sun, Theorem 3.1. -/
+theorem exists_tendstoLocallyUniformlyOn_log_sum_prod_boundary {κ : Type*} [Fintype κ]
+    (hd : 2 ≤ d) {C : Sym2 (Fin d → ℤ) → κ} (hC : ∀ e v, C (e.map (· + v)) = C e) {t : ℝ}
+    (ht0 : 0 < t) (ht : 16 * (8 * (d : ℝ) + 1) ^ 2 * t ≤ 1) :
+    ∃ (ℓ : ℕ → (κ → ℂ) → ℂ) (g : (κ → ℂ) → ℂ),
+      (∀ n, AnalyticOnNhd ℂ (ℓ n) (Metric.ball 0 (t ^ 2)) ∧ ℓ n 0 = 0 ∧
+        ∀ x ∈ Metric.ball (0 : κ → ℂ) (t ^ 2), Complex.exp (ℓ n x) =
+          ∑ f : (Λ (n + 1)) → Bool with ∀ b ∈ 𝔅 (n + 1), f b = false,
+            ∏ k, x k ^ (#{e ∈ (SimpleGraph.edgeFinset (𝔾 (n + 1))) |
+              ¬(e.map f).IsDiag ∧ C (e.map Subtype.val) = k} / 2)) ∧
+      AnalyticOnNhd ℂ g (Metric.ball 0 (t ^ 2)) ∧
+      TendstoLocallyUniformlyOn (fun n x ↦ ℓ n x / ((n + 1 : ℕ) : ℂ) ^ d) g atTop
+        (Metric.ball 0 (t ^ 2)) := by
+  have hbox (n : ℕ) := exists_analytic_log_sum_prod_boundary_sq (n := n + 1) n.succ_pos hd
+    (fun i ↦ C s(0, 𝕖 i)) (fun e ↦ C (e.map Subtype.val)) (fun i a b h ↦ by
+      rw [Sym2.map_mk, h, ← hC s(0, 𝕖 i) a.val, Sym2.map_mk, zero_add, add_comm (𝕖 i)]) ht0 ht
+  choose ℓ hℓa hℓ0 hℓ using hbox
+  simp_rw [filter_filter] at hℓ
+  have hcast (n : ℕ) : ((n + 1 : ℕ) : ℂ) ^ d = (((n + 1 : ℕ) : ℝ) ^ d : ℝ) := by push_cast; rfl
+  have hn0 (n : ℕ) : (0 : ℝ) < ((n + 1 : ℕ) : ℝ) ^ d := by positivity
+  have hre (n : ℕ) (x : κ → ℂ) (hx : x ∈ Metric.ball (0 : κ → ℂ) (t ^ 2)) :
+      (ℓ n x / ((n + 1 : ℕ) : ℂ) ^ d).re ≤ 8 * t * d := by
+    rw [hcast, Complex.div_ofReal_re, div_le_iff₀ (hn0 n), mul_assoc _ (d : ℝ)]
+    refine (le_abs_self _).trans ((hℓ n x hx).2.trans (mul_le_mul_of_nonneg_left ?_
+      (by positivity)))
+    exact_mod_cast card_edgeFinset_cube_le (n + 1)
+  have hreal (x : κ → ℝ) (hx : ∀ k, 0 < x k ∧ x k < t ^ 2) :
+      ∃ a, Tendsto (fun n ↦ ℓ n (fun k ↦ (x k : ℂ)) / ((n + 1 : ℕ) : ℂ) ^ d) atTop (𝓝 a) := by
+    set W : Sym2 (Fin d → ℤ) → ℝ := fun e ↦ √(x (C e)) with hW
+    obtain ⟨L, hL⟩ := exists_tendsto_log_sum_prod_boundary_div (W := W)
+      (fun e v ↦ by simp only [hW, hC]) fun e ↦ Real.sqrt_nonneg _
+    refine ⟨L, ((Complex.continuous_ofReal.tendsto L).comp
+      (hL.comp (tendsto_add_atTop_nat 1))).congr fun n ↦ ?_⟩
+    rw [Function.comp_apply, Function.comp_apply, hcast, Complex.ofReal_div]
+    congr 1
+    exact (eq_ofReal_log_sum_prod hC ht0 (hℓa n) (hℓ0 n) (fun y hy ↦ (hℓ n y hy).1) hx).symm
+  obtain ⟨g, hg, h⟩ := Complex.exists_analyticOnNhd_tendstoLocallyUniformlyOn_of_re_le
+    (f := fun n x ↦ ℓ n x / ((n + 1 : ℕ) : ℂ) ^ d) (R := t ^ 2)
+    (fun n ↦ by
+      simp only [div_eq_mul_inv]
+      exact (hℓa n).differentiableOn.mul_const _) (fun n ↦ by rw [hℓ0, zero_div]) hre hreal
+  exact ⟨ℓ, g, fun n ↦ ⟨hℓa n, hℓ0 n, fun x hx ↦ (hℓ n x hx).1⟩, hg, h⟩
 
 end TauCeti

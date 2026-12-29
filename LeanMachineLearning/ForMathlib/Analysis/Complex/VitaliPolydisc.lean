@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 public import TauCeti.Analysis.Complex.Conformal.Vitali
 public import Mathlib.Analysis.Complex.Schwarz
 import Mathlib.Analysis.Calculus.FDeriv.Pi
+import Mathlib.Analysis.Complex.BorelCaratheodory
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 
 /-!
@@ -89,7 +90,7 @@ theorem tendstoLocallyUniformlyOn_ball_of_norm_le {ι : Type*} {l : Filter ι} [
   linarith
 
 /-- Vitali's theorem along one coordinate of a polydisc. -/
-private lemma exists_tendsto_of_slice {κ : Type*} [Fintype κ] [DecidableEq κ] 
+private lemma exists_tendsto_of_slice {κ : Type*} [Fintype κ] [DecidableEq κ]
     [ProperSpace F] {f : ℕ → (κ → ℂ) → F} {R M : ℝ} (hR : 0 < R)
     (hf : ∀ n, DifferentiableOn ℂ (f n) (ball 0 R)) (hM : ∀ n, ∀ w ∈ ball 0 R, ‖f n w‖ ≤ M)
     {y : κ → ℂ} {i : κ} (hupd : ∀ z ∈ ball (0 : ℂ) R, Function.update y i z ∈ ball (0 : κ → ℂ) R)
@@ -122,7 +123,7 @@ private lemma exists_tendsto_of_slice {κ : Type*} [Fintype κ] [DecidableEq κ]
 /-- **From positive real points to the polydisc.** A uniformly bounded sequence of holomorphic
 functions on a polydisc which converges at every point with positive real coordinates converges at
 every point. The proof applies Vitali's theorem in one coordinate after the other. -/
-theorem exists_tendsto_of_forall_tendsto_pos_real {κ : Type*} [Fintype κ] 
+theorem exists_tendsto_of_forall_tendsto_pos_real {κ : Type*} [Fintype κ]
     [ProperSpace F] {f : ℕ → (κ → ℂ) → F} {R M : ℝ}
     (hf : ∀ n, DifferentiableOn ℂ (f n) (ball 0 R)) (hM : ∀ n, ∀ w ∈ ball 0 R, ‖f n w‖ ≤ M)
     (hreal : ∀ x : κ → ℝ, (∀ k, 0 < x k ∧ x k < R) →
@@ -195,5 +196,71 @@ theorem exists_analyticOnNhd_tendstoLocallyUniformlyOn_polydisc {κ : Type*} [Fi
     (fun z _ ↦ (hasFDerivAt_update y z).differentiableAt.differentiableWithinAt) hmaps)
     hU).differentiableAt (hU.mem_nhds ?_)
   rwa [mem_preimage, Function.update_eq_self]
+
+/-- **Borel-Carathéodory in several variables**, along complex lines through the origin. -/
+theorem norm_le_of_re_le_on_ball {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {f : E → ℂ} {M R : ℝ} (hM : 0 < M) (hf : DifferentiableOn ℂ f (ball 0 R))
+    (hre : ∀ w ∈ ball (0 : E) R, (f w).re ≤ M) (h0 : f 0 = 0) {w : E} (hw : w ∈ ball (0 : E) R) :
+    ‖f w‖ ≤ 2 * M * ‖w‖ / (R - ‖w‖) := by
+  rcases eq_or_ne w 0 with rfl | hw0
+  · simp [h0]
+  have hw' : 0 < ‖w‖ := norm_pos_iff.2 hw0
+  have hwR : ‖w‖ < R := mem_ball_zero_iff.1 hw
+  have hmaps : MapsTo (fun z : ℂ ↦ z • w) (ball 0 (R / ‖w‖)) (ball 0 R) := fun z hz ↦ by
+    rw [mem_ball_zero_iff, norm_smul]
+    exact (lt_div_iff₀ hw').1 (mem_ball_zero_iff.1 hz)
+  have h1 : (1 : ℂ) ∈ ball (0 : ℂ) (R / ‖w‖) := by
+    rw [mem_ball_zero_iff, norm_one, one_lt_div hw']
+    exact hwR
+  have h := borelCaratheodory_zero (f := fun z : ℂ ↦ f (z • w)) hM
+    (hf.comp (by fun_prop) hmaps) (fun z hz ↦ hre _ (hmaps hz))
+    (div_pos (hw'.trans hwR) hw') h1 (by simpa using h0)
+  have hne : R - ‖w‖ ≠ 0 := (sub_pos.2 hwR).ne'
+  rw [one_smul, norm_one] at h
+  refine h.trans_eq ?_
+  rw [div_sub_one hw'.ne']
+  field_simp
+
+/-- **Convergence of holomorphic logarithms.** Holomorphic functions on a polydisc which vanish at
+the origin, have real parts bounded above and converge at the points with positive real coordinates
+converge locally uniformly to an analytic function. -/
+theorem exists_analyticOnNhd_tendstoLocallyUniformlyOn_of_re_le {κ : Type*} [Fintype κ]
+    {f : ℕ → (κ → ℂ) → ℂ} {R M : ℝ} (hf : ∀ n, DifferentiableOn ℂ (f n) (ball 0 R))
+    (h0 : ∀ n, f n 0 = 0) (hre : ∀ n, ∀ w ∈ ball 0 R, (f n w).re ≤ M)
+    (hreal : ∀ x : κ → ℝ, (∀ k, 0 < x k ∧ x k < R) →
+      ∃ a, Tendsto (fun n ↦ f n fun k ↦ (x k : ℂ)) atTop (𝓝 a)) :
+    ∃ g : (κ → ℂ) → ℂ, AnalyticOnNhd ℂ g (ball 0 R) ∧
+      TendstoLocallyUniformlyOn f g atTop (ball 0 R) := by
+  set g : (κ → ℂ) → ℂ := fun w ↦ limUnder atTop fun n ↦ f n w with hg
+  have key (r : ℝ) (hr0 : 0 < r) (hr : r < R) :
+      AnalyticOnNhd ℂ g (ball 0 r) ∧ TendstoLocallyUniformlyOn f g atTop (ball 0 r) := by
+    have hsub : ball (0 : κ → ℂ) r ⊆ ball 0 R := ball_subset_ball hr.le
+    have hbd (n : ℕ) (w : κ → ℂ) (hw : w ∈ ball (0 : κ → ℂ) r) :
+        ‖f n w‖ ≤ 2 * max M 1 * r / (R - r) := by
+      have hwr := mem_ball_zero_iff.1 hw
+      refine (norm_le_of_re_le_on_ball (lt_max_of_lt_right one_pos) (hf n)
+        (fun w hw ↦ (hre n w hw).trans (le_max_left ..)) (h0 n) (hsub hw)).trans ?_
+      exact div_le_div₀ (by positivity) (by gcongr) (sub_pos.2 hr) (by linarith)
+    obtain ⟨g', hg', h⟩ := exists_analyticOnNhd_tendstoLocallyUniformlyOn_polydisc
+      (fun n ↦ (hf n).mono hsub) hbd
+      (fun x hx ↦ hreal x fun k ↦ ⟨(hx k).1, (hx k).2.trans hr⟩)
+    have heq : EqOn g' g (ball 0 r) := fun w hw ↦ (h.tendsto_at hw).limUnder_eq.symm
+    exact ⟨hg'.congr isOpen_ball heq, h.congr_right heq⟩
+  have hex (w : κ → ℂ) (hw : w ∈ ball (0 : κ → ℂ) R) :
+      ∃ r, 0 < r ∧ r < R ∧ w ∈ ball (0 : κ → ℂ) r := by
+    have hwR := mem_ball_zero_iff.1 hw
+    refine ⟨(‖w‖ + R) / 2, ?_, by linarith, mem_ball_zero_iff.2 (by linarith)⟩
+    linarith [norm_nonneg w]
+  refine ⟨g, fun w hw ↦ ?_, (tendstoLocallyUniformlyOn_iff_forall_isCompact isOpen_ball).2
+    fun K hK hKc ↦ ?_⟩
+  · obtain ⟨r, hr0, hr, h⟩ := hex w hw
+    exact (key r hr0 hr).1 w h
+  · rcases K.eq_empty_or_nonempty with rfl | hne
+    · exact tendstoUniformlyOn_empty
+    obtain ⟨w, hwK, hmax⟩ := hKc.exists_isMaxOn hne continuous_norm.continuousOn
+    obtain ⟨r, hr0, hr, h⟩ := hex w (hK hwK)
+    have hKr : K ⊆ ball 0 r := fun v hv ↦
+      mem_ball_zero_iff.2 ((isMaxOn_iff.1 hmax v hv).trans_lt (mem_ball_zero_iff.1 h))
+    exact (tendstoLocallyUniformlyOn_iff_forall_isCompact isOpen_ball).1 (key r hr0 hr).2 K hKr hKc
 
 end Complex

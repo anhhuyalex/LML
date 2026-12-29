@@ -831,7 +831,7 @@ private lemma even_card_boundary_direction (i : Fin d) {f : Λ → Bool}
 open scoped Classical in
 /-- If the bond classes are unions of coordinate directions, then every class contains an even
 number of broken bonds. -/
-private lemma even_card_boundary_class {κ : Type*} (δ : Fin d → κ) (c : Sym2 Λ → κ)
+theorem even_card_boundary_class {κ : Type*} (δ : Fin d → κ) (c : Sym2 Λ → κ)
     (hc : ∀ (i : Fin d) (a b : Λ), b.val = a.val + 𝕖 i → c s(a, b) = δ i) {f : Λ → Bool}
     (hf : ∀ b ∈ 𝔅, f b = false) (k : κ) : Even #{e ∈ ∂ f | c e = k} := by
   set D : Fin d → Finset (Sym2 Λ) := fun i ↦
