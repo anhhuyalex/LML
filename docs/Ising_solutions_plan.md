@@ -728,7 +728,9 @@ Checked numerically on 27 December for a free `3 × 4` box and five values of `�
 `Ising.exists_pos_mulVec_rowTransfer`: done, and shorter than planned. No diagonalization is needed: Perron–Frobenius (Tau Ceti)
 and the limit of `(1/m) log Z` (`Ising.tendsto_log_sum_exp_cylinder_div`) identify the eigenvalue
 (`Matrix.exists_pos_mulVec_eq_smul_tendsto_log`, for any matrix with positive entries). `Ising.exists_walsh_top_eigenvector` then identifies the Perron eigenvector with the fermion pair state of
-`Ising.exists_transfer_eigenvector` and writes every correlation `⟨σ_B⟩` of one row as `⟨v, H P_B H⁻¹ v⟩ / ⟨v, v⟩`.
+`Ising.exists_transfer_eigenvector` and writes every correlation `⟨σ_B⟩` of one row as `⟨x, P_B x⟩ / ⟨x, x⟩`, with the symmetric form `x = D(K₁/2) H v`.
+The first version used `H⁻¹ P_B H` and a weighted string; the symmetric split removes both and gives `⟨x, A_j A_k x⟩ = -δ_jk`
+for free in Wick's theorem. `Matrix.fermionPairState_annihilator` gives the annihilators of the pair state.
 
 ## To-dos from the duplicate searches of 2026-12-29
 

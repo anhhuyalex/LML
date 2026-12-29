@@ -564,10 +564,11 @@ $\sigma \in \{-1, 1\}^\iota$.
   Let $q > 0$, $K_1, K_2 > 0$, $t = \sqrt{\tanh K_2}$, $H = \mathrm{diag}(t^{|S|})$, and $W$ the
   matrix of the Walsh characters $\chi_S(s) = \prod_{i \in S} s_i$. There is a real vector $v$ with
   $v_\emptyset \neq 0$ such that $u = \sqrt w \cdot W H v$ is a positive eigenvector of the largest
-  eigenvalue of the matrix of Theorem~\ref{thm:ising_largest_eigenvalue}, and for every set $B$
-  of sites of the row
+  eigenvalue of the matrix of Theorem~\ref{thm:ising_largest_eigenvalue}. Let $D$ be the square
+  root of the row weight in the Walsh basis and $x = D H v$. Then for every set $B$ of sites of the
+  row
   \[ \frac{\sum_s \chi_B(s)\, u_s^2}{\sum_s u_s^2}
-     = \frac{\sum_S t^{|B \triangle S|} v_{B \triangle S}\, t^{-|S|} v_S}{\sum_S v_S^2}. \]
+     = \frac{\sum_S x_{B \triangle S}\, x_S}{\sum_S x_S^2}. \]
   (T. D. Schultz, D. C. Mattis, E. H. Lieb, Rev. Mod. Phys. 36, 1964, 856--871, in spinor form.)
 \end{theorem}
 \begin{proof}\leanok
@@ -581,19 +582,19 @@ $\sigma \in \{-1, 1\}^\iota$.
   \label{thm:fermion_string}
   \lean{Matrix.prod_fermionBond_mulVec_single, Matrix.dotProduct_prod_fermionBond_mulVec}
   \leanok
-  Let $i_0 \lessdot i_1 \lessdot \cdots \lessdot i_N$ be consecutive modes, $B = \{i_0\} \triangle
-  \{i_N\}$, $t \neq 0$ and $H = \mathrm{diag}(t^{|S|})$. Then, with $c^\dagger_i$ and $c_i$ the
-  Jordan--Wigner operators, for every vector $v$,
-  \[ \sum_S t^{|B \triangle S|} v_{B \triangle S}\, t^{-|S|} v_S =
-     v^{\top} \prod_{k<N} (t^{-1} c^\dagger_{i_k} - t c_{i_k})
-       (t^{-1} c^\dagger_{i_{k+1}} + t c_{i_{k+1}}) \, v. \]
+  Let $i_0 \lessdot i_1 \lessdot \cdots \lessdot i_N$ be consecutive modes and $B = \{i_0\}
+  \triangle \{i_N\}$. Then, with $c^\dagger_i$ and $c_i$ the Jordan--Wigner operators, for all
+  vectors $x, y$,
+  \[ \sum_S x_{B \triangle S}\, y_S =
+     x^{\top} \prod_{k<N} (c^\dagger_{i_k} - c_{i_k})
+       (c^\dagger_{i_{k+1}} + c_{i_{k+1}}) \, y. \]
   So the correlation of two spins of a row in Theorem~\ref{thm:ising_top_eigenvector} is the
   expectation of $2N$ linear combinations of fermion operators.
   (T. D. Schultz, D. C. Mattis, E. H. Lieb, Rev. Mod. Phys. 36, 1964, 856--871.)
 \end{theorem}
 \begin{proof}\leanok
   The bond $(c^\dagger_i - c_i)(c^\dagger_j + c_j)$ with $i \lessdot j$ flips the occupations of
-  $i$ and $j$, so along the chain only the two ends are flipped, and the weights telescope.
+  $i$ and $j$, so along the chain only the two ends are flipped.
 \end{proof}
 
 \begin{theorem}[The annihilators of a state of fermion pairs]

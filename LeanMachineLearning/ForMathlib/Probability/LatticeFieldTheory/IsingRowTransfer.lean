@@ -22,7 +22,7 @@ Onsager's product over the antiperiodic momenta.
 
 * `Ising.exists_pos_mulVec_rowTransfer`: the largest eigenvalue and its positive eigenvector.
 * `Ising.exists_walsh_top_eigenvector`: that eigenvector is the fermion pair state of the Walsh
-  basis, and the two-point functions of the row are matrix elements of its coefficients.
+  basis, and the two-point functions of the row are matrix elements of flips in its symmetric form.
 
 ## References
 
@@ -166,53 +166,27 @@ private lemma rowTransfer_mulVec_walsh {ι : Type*} [Fintype ι] [DecidableEq ι
   simp only [u, Pi.smul_apply, smul_eq_mul]
   ring
 
-/-- The two-point functions of an eigenvector `√w · W (H v)`, in terms of the coefficients `v`. -/
+/-- The two-point functions of the square of a Walsh expansion. -/
 private lemma sum_walsh_mul_sq_div {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (w : (ι → ℤˣ) → ℝ) (hw : ∀ s, 0 ≤ w s) (D : Matrix (Finset ι) (Finset ι) ℝ)
-    (hD : diagonal w * walshMatrix ι = walshMatrix ι * D) {t : ℝ} (ht : 0 < t)
-    {v : Finset ι → ℝ} {μ : ℝ} (hμ : μ ≠ 0)
-    (hv : (diagonal (fun S ↦ t ^ #S) * D * diagonal fun S ↦ t ^ #S) *ᵥ v = μ • v)
+    {u : (ι → ℤˣ) → ℝ} {x : Finset ι → ℝ} (h : ∀ s, u s = (walshMatrix ι *ᵥ x) s)
     (B : Finset ι) :
-    let u := fun s ↦ √(w s) * (walshMatrix ι *ᵥ (diagonal (fun S ↦ t ^ #S) *ᵥ v)) s
-    (∑ s, walsh B s * u s ^ 2) / ∑ s, u s ^ 2 =
-      (∑ S, t ^ #(B ∆ S) * v (B ∆ S) * ((t ^ #S)⁻¹ * v S)) / ∑ S, v S ^ 2 := by
-  intro u
-  set g : Finset ι → ℝ := diagonal (fun S ↦ t ^ #S) *ᵥ v with hg
-  set g' : Finset ι → ℝ := fun S ↦ (t ^ #S)⁻¹ * v S with hg'
-  have hgS (S : Finset ι) : g S = t ^ #S * v S := mulVec_diagonal _ _ _
-  have hDg : D *ᵥ g = μ • g' := by
-    funext S
-    have h := congrFun hv S
-    rw [← mulVec_mulVec, ← mulVec_mulVec, mulVec_diagonal, ← hg] at h
-    simp only [hg', Pi.smul_apply, smul_eq_mul] at h ⊢
-    rw [← mul_assoc, mul_comm μ, mul_assoc, ← h, inv_mul_cancel_left₀ (pow_pos ht _).ne']
-  have husq (s : ι → ℤˣ) : u s ^ 2 = (walshMatrix ι *ᵥ g) s * (μ * (walshMatrix ι *ᵥ g') s) := by
-    have h : w s * (walshMatrix ι *ᵥ g) s = (walshMatrix ι *ᵥ (D *ᵥ g)) s := by
-      rw [← mulVec_diagonal w, mulVec_mulVec, hD, ← mulVec_mulVec]
-    rw [hDg, mulVec_smul, Pi.smul_apply, smul_eq_mul] at h
-    simp only [u, ← hg]
-    rw [mul_pow, Real.sq_sqrt (hw s), ← h]
-    ring
-  have hsum (B : Finset ι) : ∑ s, walsh B s * u s ^ 2 =
-      (μ * 2 ^ Fintype.card ι) * ∑ S, g (B ∆ S) * g' S := by
-    rw [mul_assoc, ← sum_walsh_mul_walshMatrix_mulVec, mul_sum]
-    exact sum_congr rfl fun s _ ↦ by rw [husq]; ring
-  have h0 : ∑ s, u s ^ 2 = (μ * 2 ^ Fintype.card ι) * ∑ S, v S ^ 2 := by
-    have h := hsum ∅
+    (∑ s, walsh B s * u s ^ 2) / ∑ s, u s ^ 2 = (∑ S, x (B ∆ S) * x S) / ∑ S, x S ^ 2 := by
+  have hsum (B : Finset ι) :
+      ∑ s, walsh B s * u s ^ 2 = 2 ^ Fintype.card ι * ∑ S, x (B ∆ S) * x S := by
+    rw [← sum_walsh_mul_walshMatrix_mulVec]
+    exact sum_congr rfl fun s _ ↦ by rw [h, sq, mul_assoc]
+  have h0 : ∑ s, u s ^ 2 = 2 ^ Fintype.card ι * ∑ S, x S ^ 2 := by
     have he (S : Finset ι) : ∅ ∆ S = S := by rw [← bot_eq_empty, bot_symmDiff]
+    have h := hsum ∅
     simp only [walsh, prod_empty, one_mul, he] at h
-    rw [h]
-    refine congrArg _ (sum_congr rfl fun S _ ↦ ?_)
-    rw [hgS]
-    simp only [hg']
-    field_simp
-  rw [hsum, h0, mul_div_mul_left _ _ (mul_ne_zero hμ (pow_ne_zero _ two_ne_zero))]
-  simp only [hgS, hg']
+    simpa only [sq] using h
+  rw [hsum, h0, mul_div_mul_left _ _ (pow_ne_zero _ two_ne_zero)]
 
 /-- **The top eigenvector of the row transfer matrix is a fermion pair state**, and the
-correlations of the spins of one row in it are matrix elements of its Walsh coefficients `v`.
-Here `v` is the eigenvector of the Walsh-basis operator `H D H` with a nonzero vacuum component, and
-`t = tanh K₂`. -/
+correlations of the spins of one row in it are matrix elements of the flips in the vector
+`x = D H v`. Here `v` is the eigenvector of the Walsh-basis operator with a nonzero vacuum
+component, `H = diag (√(tanh K₂) ^ #S)`, and `D` is the square root of the row weight in the Walsh
+basis, so `x` is the symmetric form of the eigenvector. -/
 theorem exists_walsh_top_eigenvector {q : ℕ} (hq : q ≠ 0) {K₁ K₂ : ℝ} (hK₁ : 0 < K₁)
     (hK₂ : 0 < K₂) :
     let w : (Fin (q + q) → ℤˣ) → ℝ := fun s ↦
@@ -220,7 +194,12 @@ theorem exists_walsh_top_eigenvector {q : ℕ} (hq : q ≠ 0) {K₁ K₂ : ℝ} 
     let A : Matrix (Fin (q + q) → ℤˣ) (Fin (q + q) → ℤˣ) ℝ := .of fun s s' ↦
       √(w s) * Real.exp (∑ i, K₂ * (s i : ℝ) * (s' i : ℝ)) * √(w s')
     let t := √(Real.tanh K₂)
+    let D := ((List.finRange (q + q)).map fun j ↦
+      Real.cosh (K₁ / 2) • (1 : Matrix _ _ ℝ) + Real.sinh (K₁ / 2) •
+        (Function.Involutive.toPerm _
+          (symmDiff_left_involutive ({j, finRotate _ j} : Finset (Fin (q + q))))).permMatrix ℝ).prod
     ∃ v : Finset (Fin (q + q)) → ℝ, v ∅ ≠ 0 ∧
+      let x := D *ᵥ (diagonal (fun S ↦ t ^ #S) *ᵥ v)
       let u := fun s ↦
         √(w s) * (walshMatrix (Fin (q + q)) *ᵥ (diagonal (fun S ↦ t ^ #S) *ᵥ v)) s
       A *ᵥ u = ((2 * Real.cosh K₂) ^ (q + q) * ∏ p : Fin q,
@@ -230,9 +209,8 @@ theorem exists_walsh_top_eigenvector {q : ℕ} (hq : q ≠ 0) {K₁ K₂ : ℝ} 
           let c := Real.tanh K₂ ^ 2 * (Real.cosh (2 * K₁) + Real.sinh (2 * K₁) * Real.cos θ)
           (a + c + √((a - c) ^ 2 + 4 * b ^ 2)) / 2) • u ∧
       (∀ s, 0 < u s) ∧ ∀ B : Finset (Fin (q + q)),
-        (∑ s, walsh B s * u s ^ 2) / ∑ s, u s ^ 2 =
-          (∑ S, t ^ #(B ∆ S) * v (B ∆ S) * ((t ^ #S)⁻¹ * v S)) / ∑ S, v S ^ 2 := by
-  intro w A t
+        (∑ s, walsh B s * u s ^ 2) / ∑ s, u s ^ 2 = (∑ S, x (B ∆ S) * x S) / ∑ S, x S ^ 2 := by
+  intro w A t D'
   have ht0 : 0 < Real.tanh K₂ := by
     rw [Real.tanh_eq_sinh_div_cosh]
     exact div_pos (Real.sinh_pos_iff.2 hK₂) (Real.cosh_pos _)
@@ -270,11 +248,15 @@ theorem exists_walsh_top_eigenvector {q : ℕ} (hq : q ≠ 0) {K₁ K₂ : ℝ} 
     rw [mulVec_smul, mulVec_smul, Pi.smul_apply, smul_eq_mul, mul_left_comm]
     change c⁻¹ * u₀ s = uP s
     rw [congrFun hc s, Pi.smul_apply, smul_eq_mul, inv_mul_cancel_left₀ hc0]
-  have hxv' := congrArg (c⁻¹ • ·) hxv
-  simp only [← mulVec_smul, smul_comm c⁻¹] at hxv'
   refine ⟨c⁻¹ • x, mul_ne_zero (inv_ne_zero hc0) hx, ?_⟩
   refine ⟨hu ▸ hAP, fun s ↦ (huP s).trans_eq (congrFun hu s).symm, fun B ↦ ?_⟩
-  exact sum_walsh_mul_sq_div w (fun s ↦ (hw s).le) D hD ht
-    (right_ne_zero_of_mul (exp_freeEnergy_eq_prod q hK₁ ▸ Real.exp_ne_zero _)) hxv' B
+  refine sum_walsh_mul_sq_div (fun s ↦ ?_) B
+  have hsqrt : diagonal (fun s ↦ √(w s)) * walshMatrix (Fin (q + q)) =
+      walshMatrix (Fin (q + q)) * D' := by
+    refine Eq.trans (congrArg (diagonal · * _) (funext fun s ↦ ?_))
+      (rowWeight_mul_walshMatrix hq (K₁ / 2))
+    rw [← Real.exp_half, sum_div]
+    exact congrArg _ (sum_congr rfl fun j _ ↦ by ring)
+  rw [← mulVec_diagonal (fun s ↦ √(w s)), mulVec_mulVec, hsqrt, ← mulVec_mulVec]
 
 end Ising

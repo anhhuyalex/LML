@@ -10,7 +10,6 @@ public import LeanMachineLearning.ForMathlib.Data.Finset.SymmDiffSingleton
 public import Mathlib.Order.Cover
 public import Mathlib.Order.Max
 public import Mathlib.LinearAlgebra.Matrix.ToLin
-import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import TauCeti.Data.Finset.Basic
@@ -40,8 +39,8 @@ Clifford algebra; the matrices here give their action on states, which transfer 
 * `Matrix.linearCombination_fermionCreation_add_transpose_mul_self`: the Clifford relation
   `(c†(u) + c(w))² = u ⬝ᵥ w` for arbitrary modes `u`, `w`.
 * `Matrix.diagonal_pow_card_mul_fermionCreation`: a weight `t ^ N` in the number of fermions.
-* `Matrix.dotProduct_prod_fermionBond_mulVec`: the flip of the two ends of a chain, conjugated by
-  such a weight, as a product of `2 N` linear combinations of modes.
+* `Matrix.dotProduct_prod_fermionBond_mulVec`: the flip of the two ends of a chain as a product of
+  `2 N` linear combinations of modes.
 
 ## References
 
@@ -298,69 +297,23 @@ section String
 
 open scoped symmDiff
 
-variable {K : Type*} [Field K] {t : K}
-
-/-- A bond conjugated by the weight `t ^ N` in the number of fermions flips the two occupations,
-with the ratio of the weights. -/
-private lemma weighted_bond_mulVec_single (ht : t ≠ 0) {i j : ι} (h : i ⋖ j) (S : Finset ι) :
-    ((t⁻¹ • fermionCreation K i - t • (fermionCreation K i)ᵀ) *
-        (t⁻¹ • fermionCreation K j + t • (fermionCreation K j)ᵀ)) *ᵥ Pi.single S 1 =
-      (t ^ #S / t ^ #(S ∆ {i, j})) • Pi.single (S ∆ {i, j}) 1 := by
-  set H : Matrix (Finset ι) (Finset ι) K := diagonal fun S ↦ t ^ #S with hH
-  set G : Matrix (Finset ι) (Finset ι) K := diagonal fun S ↦ (t ^ #S)⁻¹ with hG
-  have hHG : H * G = 1 := by
-    rw [hH, hG, diagonal_mul_diagonal, ← diagonal_one]
-    exact congrArg _ (funext fun S ↦ mul_inv_cancel₀ (pow_ne_zero _ ht))
-  have hc (k : ι) : G * fermionCreation K k * H = t⁻¹ • fermionCreation K k := by
-    rw [mul_assoc, hH, hG]
-    ext T U
-    simp only [diagonal_mul, mul_diagonal, Matrix.smul_apply, fermionCreation_apply, smul_eq_mul]
-    split_ifs with hU
-    · rw [hU.2, card_insert_of_notMem hU.1, pow_succ]
-      field_simp
-    · simp
-  have ha (k : ι) : G * (fermionCreation K k)ᵀ * H = t • (fermionCreation K k)ᵀ := by
-    rw [mul_assoc, hH, hG]
-    ext T U
-    simp only [diagonal_mul, mul_diagonal, Matrix.smul_apply, transpose_apply,
-      fermionCreation_apply, smul_eq_mul]
-    split_ifs with hT
-    · rw [hT.2, card_insert_of_notMem hT.1, pow_succ]
-      field_simp
-    · simp
-  have hfac : (t⁻¹ • fermionCreation K i - t • (fermionCreation K i)ᵀ) *
-        (t⁻¹ • fermionCreation K j + t • (fermionCreation K j)ᵀ) =
-      G * ((fermionCreation K i - (fermionCreation K i)ᵀ) *
-        (fermionCreation K j + (fermionCreation K j)ᵀ)) * H := by
-    rw [← hc, ← ha, ← hc, ← ha, ← sub_mul, ← mul_sub, ← add_mul, ← mul_add]
-    simp only [mul_assoc]
-    rw [← mul_assoc H G, hHG, one_mul]
-  have hHS : H *ᵥ Pi.single S 1 = t ^ #S • Pi.single S 1 := by
-    rw [hH, diagonal_mulVec_single, mul_one, ← Pi.single_smul, smul_eq_mul, mul_one]
-  rw [hfac, ← mulVec_mulVec, ← mulVec_mulVec, hHS, mulVec_smul,
-    fermionCreation_sub_mul_add_mulVec_single h, mulVec_smul, hG, diagonal_mulVec_single, mul_one]
-  funext T
-  simp only [Pi.smul_apply, Pi.single_apply, smul_eq_mul, div_eq_mul_inv]
-  split_ifs <;> ring
-
-/-- **A string of bonds** along consecutive modes `i 0 ⋖ i 1 ⋖ ⋯ ⋖ i N`, conjugated by the weight
-`t ^ #S`, flips the occupations of the two ends only. -/
-theorem prod_fermionBond_mulVec_single (ht : t ≠ 0) {N : ℕ} (i : Fin (N + 1) → ι)
+/-- **A string of bonds** along consecutive modes `i 0 ⋖ i 1 ⋖ ⋯ ⋖ i N` flips the occupations of
+the two ends only. -/
+theorem prod_fermionBond_mulVec_single {N : ℕ} (i : Fin (N + 1) → ι)
     (h : ∀ k : Fin N, i k.castSucc ⋖ i k.succ) (S : Finset ι) :
     (List.ofFn fun k : Fin N ↦
-        (t⁻¹ • fermionCreation K (i k.castSucc) - t • (fermionCreation K (i k.castSucc))ᵀ) *
-          (t⁻¹ • fermionCreation K (i k.succ) + t • (fermionCreation K (i k.succ))ᵀ)).prod *ᵥ
+        (fermionCreation R (i k.castSucc) - (fermionCreation R (i k.castSucc))ᵀ) *
+          (fermionCreation R (i k.succ) + (fermionCreation R (i k.succ))ᵀ)).prod *ᵥ
         Pi.single S 1 =
-      (t ^ #S / t ^ #(S ∆ ({i 0} ∆ {i (Fin.last N)}))) •
-        Pi.single (S ∆ ({i 0} ∆ {i (Fin.last N)})) 1 := by
+      Pi.single (S ∆ ({i 0} ∆ {i (Fin.last N)})) 1 := by
   induction N with
   | zero =>
     have h0 : S ∆ ({i 0} ∆ {i (Fin.last 0)}) = S := by
       rw [Fin.last_zero, symmDiff_self, symmDiff_bot]
-    rw [h0, div_self (pow_ne_zero _ ht), one_smul, List.ofFn_zero, List.prod_nil, one_mulVec]
+    rw [h0, List.ofFn_zero, List.prod_nil, one_mulVec]
   | succ N ih =>
     have hstep := ih (fun k ↦ i k.succ) fun k ↦ by simpa only [Fin.succ_castSucc] using h k.succ
-    simp only [Fin.succ_castSucc, Fin.succ_last] at hstep
+    simp only [Fin.succ_castSucc, Fin.succ_last, Fin.succ_zero_eq_one] at hstep
     have h01 : i 0 ⋖ i 1 := by simpa using h 0
     have hpair : ({i 0, i 1} : Finset ι) = {i 0} ∆ {i 1} := by
       rw [symmDiff_comm, symmDiff_singleton, ite_eq_right (mt mem_singleton.1 h01.lt.ne)]
@@ -370,38 +323,26 @@ theorem prod_fermionBond_mulVec_single (ht : t ≠ 0) {N : ℕ} (i : Fin (N + 1)
         symmDiff_symmDiff_cancel_left]
     rw [List.ofFn_succ, List.prod_cons, ← mulVec_mulVec]
     simp only [Fin.castSucc_zero, Fin.succ_zero_eq_one]
-    simp only [Fin.succ_zero_eq_one] at hstep
-    rw [hstep, mulVec_smul, weighted_bond_mulVec_single ht h01, smul_smul, hset,
-      div_mul_div_cancel₀ (pow_ne_zero _ ht)]
+    rw [hstep, fermionCreation_sub_mul_add_mulVec_single h01, hset]
 
-/-- **The two-point function as a matrix element of a string**: the flip of the two ends of a chain,
-conjugated by the weight `t ^ #S`, is the product of its `2 N` fermion operators. -/
-theorem dotProduct_prod_fermionBond_mulVec (ht : t ≠ 0) {N : ℕ} (i : Fin (N + 1) → ι)
-    (h : ∀ k : Fin N, i k.castSucc ⋖ i k.succ) (v : Finset ι → K) :
-    let B : Finset ι := {i 0} ∆ {i (Fin.last N)}
-    v ⬝ᵥ ((List.ofFn fun k : Fin N ↦
-        (t⁻¹ • fermionCreation K (i k.castSucc) - t • (fermionCreation K (i k.castSucc))ᵀ) *
-          (t⁻¹ • fermionCreation K (i k.succ) + t • (fermionCreation K (i k.succ))ᵀ)).prod *ᵥ v) =
-      ∑ S, t ^ #(B ∆ S) * v (B ∆ S) * ((t ^ #S)⁻¹ * v S) := by
-  intro B
+/-- **The two-point function as a matrix element of a string**: the matrix element of the flip of
+the two ends of a chain is that of the product of its `2 N` fermion operators. -/
+theorem dotProduct_prod_fermionBond_mulVec {N : ℕ} (i : Fin (N + 1) → ι)
+    (h : ∀ k : Fin N, i k.castSucc ⋖ i k.succ) (x y : Finset ι → R) :
+    x ⬝ᵥ ((List.ofFn fun k : Fin N ↦
+        (fermionCreation R (i k.castSucc) - (fermionCreation R (i k.castSucc))ᵀ) *
+          (fermionCreation R (i k.succ) + (fermionCreation R (i k.succ))ᵀ)).prod *ᵥ y) =
+      ∑ S, x (({i 0} ∆ {i (Fin.last N)}) ∆ S) * y S := by
+  set B : Finset ι := {i 0} ∆ {i (Fin.last N)}
+  rw [dotProduct_mulVec]
+  refine Finset.sum_congr rfl fun S _ ↦ congrArg (· * y S) ?_
   set M := (List.ofFn fun k : Fin N ↦
-    (t⁻¹ • fermionCreation K (i k.castSucc) - t • (fermionCreation K (i k.castSucc))ᵀ) *
-      (t⁻¹ • fermionCreation K (i k.succ) + t • (fermionCreation K (i k.succ))ᵀ)).prod
-  have hM (S T : Finset ι) : M T S = if T = S ∆ B then t ^ #S / t ^ #(S ∆ B) else 0 := by
-    have hS : M *ᵥ Pi.single S 1 = (t ^ #S / t ^ #(S ∆ B)) • Pi.single (S ∆ B) 1 :=
-      prod_fermionBond_mulVec_single ht i h S
-    replace hS := congrFun hS T
-    rw [mulVec_single_one, col_apply] at hS
-    rw [hS, Pi.smul_apply, Pi.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
-  have hiff (S T : Finset ι) : T = S ∆ B ↔ S = B ∆ T := by
-    constructor <;> rintro rfl
-    · rw [symmDiff_comm S, symmDiff_symmDiff_cancel_left]
-    · rw [symmDiff_comm B, symmDiff_symmDiff_cancel_right]
-  refine sum_congr rfl fun T _ ↦ ?_
-  have hBT : (B ∆ T) ∆ B = T := by rw [symmDiff_comm B, symmDiff_symmDiff_cancel_right]
-  simp only [mulVec, dotProduct, hM, hiff, ite_mul, zero_mul, sum_ite_eq', mem_univ, ite_true,
-    hBT, div_eq_mul_inv]
-  ring
+    (fermionCreation R (i k.castSucc) - (fermionCreation R (i k.castSucc))ᵀ) *
+      (fermionCreation R (i k.succ) + (fermionCreation R (i k.succ))ᵀ)).prod with hM
+  have hS : M *ᵥ Pi.single S 1 = Pi.single (S ∆ B) 1 := prod_fermionBond_mulVec_single i h S
+  rw [mulVec_single_one] at hS
+  change x ⬝ᵥ M.col S = x (B ∆ S)
+  rw [hS, dotProduct_single, mul_one, symmDiff_comm]
 
 end String
 
