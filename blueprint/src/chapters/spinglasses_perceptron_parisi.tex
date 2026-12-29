@@ -5182,6 +5182,31 @@ for a number $L$, which satisfies the formula for $S^m(p)$ in Theorem~\ref{thm:p
 (1) Sum over $\varepsilon$. A change of the energy from $A$ to $A+V$ puts the weight $e^V$ into every average. (2) By (1) with $V=b\,v_n\cdot t$ and $L=e+v_n\cdot t$, the assumptions on $\varepsilon$ are the conditions (3) and (4) of Theorem~\ref{thm:pp:fresh-spin}, and the difference of the free energies is $\log2+\mathbb E\log\langle\cosh(e+v_n\cdot t)e^{b\,v_n\cdot t}\rangle_{H_n}$.
 \end{proof}
 
+\begin{theorem}[One more spin needs the Ghirlanda--Guerra identities]\label{thm:pp:added-spin-counterexample}
+  \lean{SpinGlasses.exists_added_spin_formula_lt_isingEntropy}
+  \leanok
+  \uses{thm:pp:added-spin, def:pp:quantile-path}
+\litsource{No source found for this counterexample}
+In Theorem~\ref{thm:pp:added-spin}(2) the Ghirlanda--Guerra identities of the limit law of the overlaps cannot be left out. There are finite systems with $H_n=0$ that satisfy all other assumptions for $e=b=m=0$, and for which the formula for $S(p)$ is false: its right side is negative, but $S(p)\ge0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The configurations are the pairs $(\alpha,j)$ with $\alpha\in\{0,1\}$ and $0\le j\le n$. Let $t_0,t_1$ be independent standard Gaussian variables. The field on the new spin is $10\,t_\alpha$, so the product of two field vectors is $100$ for the same state $\alpha$ and $0$ otherwise. The overlap is $1$ for equal configurations, $q$ for different configurations of the same state, and $0$ for different states. Put $c_\alpha=\cosh(10t_\alpha)$, $s_\alpha=\sinh(10t_\alpha)$ and
+\[
+ U=\mathbb E\frac{s_0^2+s_1^2}{(c_0+c_1)^2},\qquad V=\mathbb E\frac{c_0^2+c_1^2}{(c_0+c_1)^2},\qquad q=\frac UV .
+\]
+Since $0<U\le V$, we have $0<q\le1$.
+
+\emph{The condition on the new spin.} By symmetry, $\mathbb E\,s_0s_1/(c_0+c_1)^2=0$. So for all functions $D$
+\[
+ \mathbb E\langle D(R_{12})\varepsilon_1\varepsilon_2\rangle-\mathbb E\langle D(R_{12})R_{12}\rangle
+ =\frac{D(1)+nD(q)}{n+1}\,U-\frac{D(1)+nqD(q)}{n+1}\,V=\frac{D(1)(U-V)}{n+1}\longrightarrow0 .
+\]
+\emph{The limit law.} The entries of the arrays have only the values $(1,100)$, $(q,100)$ and $(0,0)$. So a subsequence of the laws converges, and in the limit the product is the nondecreasing function $a(x)=\max(0,\min(100,100x/q))$ of the overlap, with $a(0)=0$ and $a(1)=100$.
+
+\emph{The formula.} Two replicas have the same state with probability $\frac12$, so $\mathbb E R_{12}a(R_{12})\le50$. Since $\cosh x\le e^{|x|}$, every limit $L$ of $\mathbb E\log\langle\cosh(10t_\alpha)\rangle$ is at most $10\,\mathbb E(|t_0|+|t_1|)\le20$. The right side of the formula is $L+\frac12(\mathbb E R_{12}a(R_{12})-a(1))\le20-25<0$.
+\end{proof}
+
 \begin{theorem}[The free energy of a new spin with a teacher]\label{thm:pp:teacher-added-spin}
   \lean{SpinGlasses.teacher_spin_energy_eq,
         SpinGlasses.exists_forall_abs_teacher_spin_increment_sub_le,
@@ -5330,9 +5355,9 @@ For $m_*=0.9$ the right side is larger than $1.67$, but the increment converges 
 
 \emph{The part of (a) for $N_i+1$ spins} follows from the part for $N_i$ spins, if $m$ is the derivative of the limiting free energy with respect to the coefficient of a linear term $tR$ in $\psi$. The mean free energies of the two systems have the same limit per spin (Theorem~\ref{thm:pp:teacher-free-energy-limit}), and Theorem~\ref{thm:sg:observable-near-derivative} gives the same $m$ for both.
 
-\emph{The Ghirlanda--Guerra identities (b).} We do not know a counterexample inside this model. The symmetry $\sigma\mapsto-\sigma$ for even functions violates the identities, but it does not seem to give one: $S^m(p)$ is nondecreasing in $p$, because the field paths are nonnegative, so the negative overlaps only make the bound smaller. For one more pattern the identities are needed, see Remark~\ref{rem:pp:teacher-pattern-conditions}.
+\emph{The Ghirlanda--Guerra identities (b).} For general finite systems they cannot be dropped, by Theorem~\ref{thm:pp:added-spin-counterexample}. The systems there are not perceptrons, and we do not know a counterexample inside this model. The symmetry $\sigma\mapsto-\sigma$ for even functions violates the identities, but it does not seem to give one: $S^m(p)$ is nondecreasing in $p$, because the field paths are nonnegative, so the negative overlaps only make the bound smaller. For one more pattern the identities are needed, see Remark~\ref{rem:pp:teacher-pattern-conditions}.
 
-The counterexample is not formalized.
+The counterexample for the concentration is not formalized.
 \end{remark}
 
 \begin{theorem}[One more pattern in the presence of a teacher]\label{thm:pp:teacher-pattern-increment}
