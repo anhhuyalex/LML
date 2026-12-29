@@ -140,6 +140,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Complex.RandomFeatureFixed
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.SemicircleResolvent
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.SteepestDescent
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.TracelessEigenvector
+public import LeanMachineLearning.ForMathlib.Analysis.Complex.VitaliPolydisc
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.AdmissiblePartitionsConvexHull
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.BoundedAbove
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.BoundedSupportingSlope
