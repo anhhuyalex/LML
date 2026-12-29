@@ -1314,30 +1314,91 @@ deviation $Z_n$ of the empirical frequencies.
 $c_i=w/n$.
 \end{proof}
 
-\begin{theorem}[The number of distinct values]\label{thm:vanhandel:distinct-values}
-  \lean{Finset.exists_card_eq_card_image_and_forall_le, ProbabilityTheory.hasSubgaussianMGF_card_image,
-    ProbabilityTheory.hasSubgaussianMGF_card_image_div_four, ProbabilityTheory.measureReal_card_image_le_sub_le}
+\begin{lemma}[Self-bounding functions]\label{lem:vanhandel:self-bounding}
+  \lean{TauCeti.IsSelfBounding.variance_le_integral, TauCeti.IsSelfBounding.measureReal_integral_add_le,
+    TauCeti.IsSelfBounding.measureReal_le_integral_sub}
   \leanok
-  \uses{thm:vanhandel:talagrand}
-\litsource{van Handel, Problem~4.7(b) and (c), for balls that are thrown uniformly into bins}
-Let $X_1,\dots,X_m$ be independent random variables with values in a standard Borel space, not necessarily with the same law, and let
-$N$ be the number of their distinct values.
+\litsource{not in the notes; the moment generating function is Tau Ceti's \texttt{IsSelfBounding.cgf\_le}}
+Let $X=(X_i)_{i\in I}$ be independent, with $I$ finite, and let $f$ be self-bounding: there are measurable functions $g_i$ that do not
+depend on $x_i$, with $0\le f-g_i\le1$ and $\sum_i(f-g_i)\le f$. Put $m=\mathbf Ef(X)$. Then $\mathrm{Var}f(X)\le m$, and for $t\ge0$
+\[
+  \mathbf P[f(X)\ge m+t]\le e^{-t^2/2(m+t/3)},\qquad \mathbf P[f(X)\le m-t]\le e^{-t^2/2m}.
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+The Efron--Stein inequality gives $\mathrm{Var}f\le\sum_i\mathbf E(f-g_i)^2\le\sum_i\mathbf E(f-g_i)\le m$. Tau Ceti has both tails with
+Bennett's function $h(u)=(1+u)\log(1+u)-u$, that is, with the exponents $-mh(\pm t/m)$. Use $h(u)\ge u^2/2(1+u/3)$ for $u\ge-1$. If $t>m$, the
+lower event is empty, since $f\ge0$. If $m=0$, then $f=0$ almost surely.
+\end{proof}
+
+\begin{theorem}[The largest configuration]\label{thm:vanhandel:largest-configuration}
+  \lean{ProbabilityTheory.exists_card_eq_and_forall_le_of_isGreatest, ProbabilityTheory.measurable_of_isGreatest,
+    ProbabilityTheory.exists_isSelfBounding_of_isGreatest, ProbabilityTheory.variance_le_integral_of_isGreatest,
+    ProbabilityTheory.measureReal_integral_add_le_of_isGreatest, ProbabilityTheory.measureReal_le_integral_sub_of_isGreatest,
+    ProbabilityTheory.hasSubgaussianMGF_div_four_of_isGreatest, ProbabilityTheory.hasSubgaussianMGF_of_isGreatest,
+    ProbabilityTheory.antitone_setOf_pairwise, ProbabilityTheory.dependsOn_setOf_pairwise,
+    ProbabilityTheory.measurableSet_setOf_pairwise}
+  \leanok
+  \uses{thm:vanhandel:talagrand, lem:vanhandel:self-bounding}
+\litsource{Talagrand 1995, Theorem~7.1.3, for the deviation from the median and with other constants}
+Let $X=(X_i)_{i\in I}$ be independent, with $I$ finite, not necessarily with the same law. For every $S\subseteq I$ let $Q_S$ be a measurable set of points
+$x$ which depends on the coordinates $x_i$, $i\in S$, only, and let $Q_S\subseteq Q_T$ for $T\subseteq S$. Let $N(x)$ be the
+largest size of a set $S$ with $x\in Q_S$, and assume that there always is such a set. Put $m=\mathbf EN(X)$.
 \begin{enumerate}
-\item $N$ is sub-Gaussian about its mean with the variance proxy $\frac m4$.
-\item If $N\le v$ almost surely, then $N$ is sub-Gaussian about its mean with the variance proxy $v$.
-\item $\mathbf P[N\le\mathbf EN-t]\le e^{-t^2/2\mathbf EN}$ for $t\ge0$.
+\item $\mathrm{Var}N(X)\le m$.
+\item $\mathbf P[N(X)\ge m+t]\le e^{-t^2/2(m+t/3)}$ and $\mathbf P[N(X)\le m-t]\le e^{-t^2/2m}$ for $t\ge0$.
+\item $N(X)$ is sub-Gaussian about its mean with the variance proxy $\frac{|I|}4$.
+\item If the variables have values in standard Borel spaces and $N(X)\le v$ almost surely, then $N(X)$ is sub-Gaussian about its mean with the variance proxy $v$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-For a point $x$ with $N(x)$ distinct values choose a set $S(x)$ of $N(x)$ indices that has one index for each value. Every value of $x$
-that is not a value of $y$ belongs to an index $i\in S(x)$ with $x_i\ne y_i$. Therefore
+Choose $S(x)$ with $x\in Q_{S(x)}$ and $|S(x)|=N(x)$. Let $T=\{i\in S(x):x_i=y_i\}$. Then $x\in Q_T$, so $y\in Q_T$ and
 \[
-  N(x)-N(y)\le\sum_{i\in S(x)}\mathbf 1_{x_i\ne y_i}.
+  N(x)-N(y)\le|S(x)|-|T|=\sum_{i\in S(x)}\mathbf 1_{x_i\ne y_i}.
 \]
-(1) If $x$ and $y$ differ in one coordinate only, then the sum is at most $1$. Apply McDiarmid's inequality. (2), (3) The squares of
-the weights $\mathbf 1_{i\in S(x)}$ sum to $N(x)$. Apply both parts of Theorem~\ref{thm:vanhandel:talagrand}. The choice of $S(x)$ need not
-be measurable.
+(1), (2) Let $g_i(x)$ be the largest size of a set $S$ with $i\notin S$ and $x\in Q_S$. It does not depend on $x_i$, and $S(x)\setminus\{i\}$ is
+such a set. So $N(x)-g_i(x)$ is at most $1$ for $i\in S(x)$ and zero for all other $i$, and these numbers have a sum of at most $|S(x)|=N(x)$. Apply
+Lemma~\ref{lem:vanhandel:self-bounding}. (3) If $x$ and $y$ differ in one coordinate only, then the sum above is at most $1$. Apply
+McDiarmid's inequality. (4) The squares of the weights $\mathbf 1_{i\in S(x)}$ sum to $N(x)$. Apply
+Theorem~\ref{thm:vanhandel:talagrand}. The choice of $S(x)$ need not be measurable.
+\end{proof}
+
+\begin{remark}
+Talagrand calls $N$ a configuration function if every $x$ has a set $S(x)$ of $N(x)$ indices with $N(y)\ge|\{i\in S(x):y_i=x_i\}|$ for all $y$. This
+is the same notion, apart from measurability: for such an $N$ let $Q_S$ be the set of points $x$ such that $N(y)\ge|T|$ for all $T\subseteq S$ and
+all $y$ that agree with $x$ on $T$.
+\end{remark}
+
+\begin{corollary}[The number of distinct values]\label{thm:vanhandel:distinct-values}
+  \lean{Finset.isGreatest_card_image_univ, ProbabilityTheory.hasSubgaussianMGF_card_image,
+    ProbabilityTheory.hasSubgaussianMGF_card_image_div_four, ProbabilityTheory.variance_card_image_le,
+    ProbabilityTheory.measureReal_integral_card_image_add_le, ProbabilityTheory.measureReal_card_image_le_sub_le}
+  \leanok
+  \uses{thm:vanhandel:largest-configuration}
+\litsource{van Handel, Problem~4.7(b) and (c), for balls that are thrown uniformly into bins}
+Let $X_1,\dots,X_m$ be independent random variables, not necessarily with the same law, with values in a space with a measurable diagonal. All
+statements of Theorem~\ref{thm:vanhandel:largest-configuration} hold for the number $N$ of their distinct values.
+\end{corollary}
+\begin{proof}
+  \leanok
+$N$ is the largest size of a set of indices with pairwise different values.
+\end{proof}
+
+\begin{corollary}[The longest increasing subsequence]\label{cor:vanhandel:longest-increasing-subsequence}
+  \lean{ProbabilityTheory.variance_longestSubsequence_le, ProbabilityTheory.measureReal_integral_longestSubsequence_add_le,
+    ProbabilityTheory.measureReal_longestSubsequence_le_sub_le}
+  \leanok
+  \uses{thm:vanhandel:largest-configuration}
+\litsource{Talagrand 1995, Theorem~7.1.2, for the deviation from the median and with other constants; mentioned in van Handel, Section~1.1}
+Let $X_1,\dots,X_n$ be independent random variables, not necessarily with the same law, and let $L$ be the length of their longest increasing
+subsequence, strictly or weakly. Then $\mathrm{Var}L\le\mathbf EL$, $\mathbf P[L\ge\mathbf EL+t]\le e^{-t^2/2(\mathbf EL+t/3)}$ and
+$\mathbf P[L\le\mathbf EL-t]\le e^{-t^2/2\mathbf EL}$ for $t\ge0$. The same is true for every measurable relation in the place of the order of the values.
+\end{corollary}
+\begin{proof}
+  \leanok
+$L$ is the largest size of a set of indices $i$ in which $i<j$ implies $X_i<X_j$, or $X_i\le X_j$.
 \end{proof}
 
 \begin{theorem}[Balls and bins]\label{thm:vanhandel:balls-bins}
@@ -1353,7 +1414,7 @@ its mean with the variance proxy $\min\{\frac m4,n\}$.
 \begin{proof}
   \leanok
 The bin $b$ is empty with probability $\prod_i(1-p_{i,b})$. For the second claim $Z=n-N$, where $N\le n$ is the number of occupied
-bins. Apply Theorem~\ref{thm:vanhandel:distinct-values}(1) and~(2).
+bins. Apply Theorem~\ref{thm:vanhandel:largest-configuration}(3) and~(4) to $N$ (Corollary~\ref{thm:vanhandel:distinct-values}).
 \end{proof}
 
 \begin{remark}\label{rem:vanhandel:occupancy}

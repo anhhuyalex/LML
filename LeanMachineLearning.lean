@@ -968,6 +968,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.FriedgutK
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.GraphPropertyThreshold
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.IndependentEdgeMeasure
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.LocallyTreeLike
+public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.LongestIncreasingSubsequence
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.MajorityTransition
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.MargulisRusso
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.SparseLocalLimit
@@ -985,6 +986,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDis
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexLipschitz
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.DistanceToHalfCube
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.Isoperimetry
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.LargestConfiguration
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ManyRareEvents
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.MarkovChainBoundedDifferences
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.OneSidedLipschitz

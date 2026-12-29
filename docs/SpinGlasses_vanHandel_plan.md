@@ -409,9 +409,12 @@ LML: the mean form with the empirical Rademacher complexity
   continuity assumption on the rate.
 * `Real.le_sqrt_two_mul_log_of_le_mul_exp` inverts a Gaussian tail bound; the quantiles in Problems 3.18 (b) and
   4.2 (d) are both derived from it.
-* To do: the number of distinct values is one example of a function with a certificate (`f x - f y` is at most the
-  number of coordinates in a set `S x` in which `x` and `y` differ). Longest increasing subsequences are another one.
-  Extract the general form when there is a second caller.
+* Done on 2026-12-29: the number of distinct values and the longest increasing subsequence are the size of a largest configuration
+  (`Concentration/LargestConfiguration.lean`, Talagrand's configuration functions). Such functions are self-bounding, so the variance is
+  at most the mean, and both tails depend on the mean. The lower tail no longer needs a standard Borel space. Only the variance proxy
+  `sup N` (Talagrand's inequality) needs it. Subsequences are for any measurable relation and a partial order on the indices.
+* Not done: the longest common subsequence of two random words (Talagrand 1995, Theorem 7.2.1). Each matched pair needs two
+  coordinates, so it is self-bounding only after division by `2`; no caller.
 * `IsPositivelyAssociated` asks for measurable functions; almost everywhere strongly measurable increasing functions
   would be slightly more general. The
   inequality for smooth functions keeps the class `BoundedC2` (bounded functions); Kahane's comparison only needs
