@@ -1261,6 +1261,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.GaussianTiltedAbsMonotone
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.GaussianTiltedCramerRao
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.GaussianTiltedEntropy
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.GaussianTiltedGrowth
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.GaussianTiltedVariance
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.LogLipschitzDensity
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticReweighting
@@ -2414,6 +2415,7 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionF
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionHarnack
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionMixture
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionSecondMomentGrowth
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionSecondMomentIncrement
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionSecondVariation
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionStrictConvexity
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionTerminalVariation
@@ -2509,6 +2511,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldLarg
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldOverlapPath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldPathExtension
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldSecondMomentOrder
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldStrongConcavity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FirstOrderCondition
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FirstOrderNecessity

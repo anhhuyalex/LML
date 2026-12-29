@@ -88,18 +88,6 @@ theorem IsStepPath.isMonotonePath (h : IsStepPath k ζ p) (hT : p k ≤ T) :
     IsMonotonePath T (stepPath k ζ p) :=
   ⟨h.monotone_stepPath.monotoneOn _, fun u _ => ⟨h.stepPath_nonneg u, (h.stepPath_le u).trans hT⟩⟩
 
-/-- The largest value of a step path is a bound that holds on `(0, 1)`. -/
-theorem IsStepPath.value_le_of_forall_stepPath_le (h : IsStepPath k ζ p)
-    (hT : ∀ u ∈ Ioo (0 : ℝ) 1, stepPath k ζ p u ≤ T) : p k ≤ T := by
-  obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by have := h.one_le; omega⟩
-  have hlt : ζ j < 1 := h.weight_last ▸ h.strictMonoOn_weight (mem_Iic.2 j.le_succ) self_mem_Iic
-    j.lt_succ_self
-  have h0 := h.weight_nonneg j.le_succ
-  have hm : (ζ j + 1) / 2 ∈ Ico (ζ j) (ζ (j + 1)) := by
-    rw [h.weight_last]; constructor <;> linarith
-  rw [← h.stepPath_of_mem_Ico j.lt_succ_self hm]
-  exact hT _ ⟨by linarith, by linarith⟩
-
 namespace IsMonotonePath
 
 variable (h : IsMonotonePath T q)

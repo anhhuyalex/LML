@@ -10,6 +10,7 @@ import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathContinuity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathRefinement
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TendstoMul
 
 /-!
 # The variational formula of the Ising perceptron over monotone paths
@@ -151,48 +152,112 @@ theorem exists_isStepPath_convexCombination {k' : ℕ} {ζ' p' : ℕ → ℝ} (h
   refine Finset.sum_congr rfl fun i _ => ?_
   split_ifs <;> ring
 
+/-- If two sequences of monotone paths converge in `L¹(0, 1)`, then their convex combinations
+converge too. The combinations are given up to equality on `[0, 1)`. -/
+private theorem tendsto_integral_abs_convexCombination_sub (hh : IsMonotonePath T h)
+    (hh' : IsMonotonePath T h') {a : ℝ} (ha : a ∈ Icc (0 : ℝ) 1) {r r' g : ℕ → ℝ → ℝ}
+    (hr : ∀ n, IsMonotonePath T (r n)) (hr' : ∀ n, IsMonotonePath T (r' n))
+    (hg : ∀ n, ∀ u ∈ Ico (0 : ℝ) 1, g n u = (1 - a) * r n u + a * r' n u)
+    (hlr : Tendsto (fun n => ∫ u in (0 : ℝ)..1, |r n u - h u|) atTop (𝓝 0))
+    (hlr' : Tendsto (fun n => ∫ u in (0 : ℝ)..1, |r' n u - h' u|) atTop (𝓝 0)) :
+    Tendsto (fun n => ∫ u in (0 : ℝ)..1, |g n u - ((1 - a) * h u + a * h' u)|) atTop (𝓝 0) := by
+  have ha' := sub_nonneg.2 ha.2
+  have hb := (hlr.const_mul (1 - a)).add (hlr'.const_mul a)
+  rw [mul_zero, mul_zero, add_zero] at hb
+  refine squeeze_zero (fun n => intervalIntegral.integral_nonneg zero_le_one fun _ _ =>
+    abs_nonneg _) (fun n => ?_) hb
+  have h1 := ((hr n).intervalIntegrable.sub hh.intervalIntegrable).abs
+  have h2 := ((hr' n).intervalIntegrable.sub hh'.intervalIntegrable).abs
+  have hgi : IntervalIntegrable (g n) volume 0 1 :=
+    ((hr n).convexCombination (hr' n) ha).intervalIntegrable.congr_ae (by
+      rw [uIoc_of_le zero_le_one, ← Measure.restrict_congr_set Ioo_ae_eq_Ioc]
+      exact (ae_restrict_mem measurableSet_Ioo).mono fun u hu => (hg n u ⟨hu.1.le, hu.2⟩).symm)
+  rw [← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_const_mul,
+    ← intervalIntegral.integral_add (h1.const_mul _) (h2.const_mul _)]
+  refine intervalIntegral.integral_mono_on_of_le_Ioo zero_le_one
+    (hgi.sub (hh.convexCombination hh' ha).intervalIntegrable).abs
+    ((h1.const_mul _).add (h2.const_mul _)) fun u hu => ?_
+  calc _ = |(1 - a) * (r n u - h u) + a * (r' n u - h' u)| := by
+        rw [hg n u ⟨hu.1.le, hu.2⟩]; exact congrArg _ (by ring)
+    _ ≤ _ := (abs_add_le _ _).trans_eq (by
+        rw [abs_mul, abs_mul, abs_of_nonneg ha', abs_of_nonneg ha.1])
+
+/-- If two sequences of monotone paths converge in `L¹(0, 1)`, then the integrals of the squares of
+their differences converge. -/
+theorem tendsto_integral_sub_sq_of_isMonotonePath {r r' : ℕ → ℝ → ℝ} (hh : IsMonotonePath T h)
+    (hh' : IsMonotonePath T h') (hr : ∀ n, IsMonotonePath T (r n))
+    (hr' : ∀ n, IsMonotonePath T (r' n))
+    (hlr : Tendsto (fun n => ∫ u in (0 : ℝ)..1, |r n u - h u|) atTop (𝓝 0))
+    (hlr' : Tendsto (fun n => ∫ u in (0 : ℝ)..1, |r' n u - h' u|) atTop (𝓝 0)) :
+    Tendsto (fun n => ∫ u in (0 : ℝ)..1, (r' n u - r n u) ^ 2) atTop
+      (𝓝 (∫ u in (0 : ℝ)..1, (h' u - h u) ^ 2)) := by
+  have hbd {p p' : ℝ → ℝ} (hp : IsMonotonePath T p) (hp' : IsMonotonePath T p') :
+      ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1), ‖p' u - p u‖ ≤ T :=
+    (ae_restrict_mem measurableSet_Ioo).mono fun u hu => by
+      have h1 := hp.mem_Icc u hu
+      have h2 := hp'.mem_Icc u hu
+      exact abs_le.2 ⟨by linarith [h1.2, h2.1], by linarith [h1.1, h2.2]⟩
+  have hi {p p' : ℝ → ℝ} (hp : IsMonotonePath T p) (hp' : IsMonotonePath T p') :
+      Integrable (fun u => p' u - p u) (volume.restrict (Ioo (0 : ℝ) 1)) :=
+    hp'.integrableOn_Ioo.sub hp.integrableOn_Ioo
+  have hlim : Tendsto (fun n => ∫ u in Ioo (0 : ℝ) 1, ‖(r' n u - r n u) - (h' u - h u)‖) atTop
+      (𝓝 0) := by
+    simp only [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo]
+      at hlr hlr'
+    refine squeeze_zero (fun n => integral_nonneg fun _ => norm_nonneg _) (fun n => ?_)
+      (by simpa using hlr'.add hlr)
+    have h1 := hi hh (hr n)
+    have h2 := hi hh' (hr' n)
+    rw [← integral_add h2.abs h1.abs]
+    refine integral_mono ((hi (hr n) (hr' n)).sub (hi hh hh')).norm (h2.abs.add h1.abs) fun u => ?_
+    calc _ = |(r' n u - h' u) - (r n u - h u)| := congrArg _ (by ring)
+      _ ≤ _ := abs_sub _ _
+  simp only [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo, sq]
+  exact tendsto_integral_mul_of_tendsto_integral_norm_sub
+    (fun n => (hi (hr n) (hr' n)).aestronglyMeasurable) (hi hh hh').aestronglyMeasurable
+    (fun n => hbd (hr n) (hr' n)) (hbd hh hh') (fun n => (hi (hr n) (hr' n)).sub (hi hh hh'))
+    (fun n => (hi (hr n) (hr' n)).sub (hi hh hh'))
+    ((hi hh hh').mul_bdd (hi hh hh').aestronglyMeasurable (hbd hh hh')) hlim hlim
+
+/-- **Concavity passes from step paths to monotone paths,** with a multiple `c` of the integral of
+the squared difference. -/
+theorem monotoneFieldFunctional_concave_add_of_isStepPath (hh : IsMonotonePath T h)
+    (hh' : IsMonotonePath T h') {a c : ℝ} (ha : a ∈ Icc (0 : ℝ) 1)
+    (H : ∀ {k k' K : ℕ} {ζ p ζ' p' ξ g : ℕ → ℝ}, IsStepPath k ζ p → IsStepPath k' ζ' p' →
+      p k ≤ T → p' k' ≤ T → IsStepPath K ξ g → (∀ u ∈ Ico (0 : ℝ) 1,
+        stepPath K ξ g u = (1 - a) * stepPath k ζ p u + a * stepPath k' ζ' p' u) →
+      (1 - a) * isingFieldFunctional k ζ p + a * isingFieldFunctional k' ζ' p' +
+          c * ∫ u in (0 : ℝ)..1, (stepPath k' ζ' p' u - stepPath k ζ p u) ^ 2 ≤
+        isingFieldFunctional K ξ g) :
+    (1 - a) * monotoneFieldFunctional h + a * monotoneFieldFunctional h' +
+        c * ∫ u in (0 : ℝ)..1, (h' u - h u) ^ 2 ≤
+      monotoneFieldFunctional fun u => (1 - a) * h u + a * h' u := by
+  obtain ⟨ξ, r, -, hr, -, hlr, -⟩ := hh.exists_seq_isStepPath
+  obtain ⟨ξ', r', -, hr', -, hlr', -⟩ := hh'.exists_seq_isStepPath
+  have hrm := fun n => (hr n).1.isMonotonePath (hr n).2.1
+  have hrm' := fun n => (hr' n).1.isMonotonePath (hr' n).2.1
+  choose K η g hg hgr using fun n =>
+    exists_isStepPath_convexCombination (hr n).1 (hr' n).1 ha
+  have hgT : ∀ n, g n (K n) ≤ T := fun n => (hg n).value_le_of_forall_stepPath_le fun u hu => by
+    rw [hgr n u ⟨hu.1.le, hu.2⟩]
+    exact (((hrm n).convexCombination (hrm' n) ha).mem_Icc u hu).2
+  exact le_of_tendsto_of_tendsto'
+    ((((tendsto_isingFieldFunctional_monotoneFieldFunctional hh (fun n => (hr n).1)
+      (fun n => (hr n).2.1) hlr).const_mul (1 - a)).add
+      ((tendsto_isingFieldFunctional_monotoneFieldFunctional hh' (fun n => (hr' n).1)
+        (fun n => (hr' n).2.1) hlr').const_mul a)).add
+      ((tendsto_integral_sub_sq_of_isMonotonePath hh hh' hrm hrm' hlr hlr').const_mul c))
+    (tendsto_isingFieldFunctional_monotoneFieldFunctional (hh.convexCombination hh' ha) hg hgT
+      (tendsto_integral_abs_convexCombination_sub hh hh' ha hrm hrm' hgr hlr hlr'))
+    fun n => H (hr n).1 (hr' n).1 (hr n).2.1 (hr' n).2.1 (hg n) (hgr n)
+
 /-- **The field functional is concave** (Theorem 3.5) on bounded monotone paths. -/
 theorem monotoneFieldFunctional_concave (hh : IsMonotonePath T h) (hh' : IsMonotonePath T h')
     {a : ℝ} (ha : a ∈ Icc (0 : ℝ) 1) :
     (1 - a) * monotoneFieldFunctional h + a * monotoneFieldFunctional h' ≤
       monotoneFieldFunctional fun u => (1 - a) * h u + a * h' u := by
-  obtain ⟨ξ, r, -, hr, -, hlr, -⟩ := hh.exists_seq_isStepPath
-  obtain ⟨ξ', r', -, hr', -, hlr', -⟩ := hh'.exists_seq_isStepPath
-  choose K η g hg hgr using fun n =>
-    exists_isStepPath_convexCombination (hr n).1 (hr' n).1 ha
-  have ha' := sub_nonneg.2 ha.2
-  have hgT : ∀ n, g n (K n) ≤ T := fun n => (hg n).value_le_of_forall_stepPath_le fun u hu => by
-    rw [hgr n u ⟨hu.1.le, hu.2⟩]
-    have h1 := mul_le_mul_of_nonneg_left (((hr n).1.stepPath_le u).trans (hr n).2.1) ha'
-    have h2 := mul_le_mul_of_nonneg_left (((hr' n).1.stepPath_le u).trans (hr' n).2.1) ha.1
-    linarith
-  have hi := fun {k ζ p} (h : IsStepPath k ζ p) =>
-    h.monotone_stepPath.intervalIntegrable (μ := volume) (a := 0) (b := 1)
-  have hlim : Tendsto (fun n => ∫ u in (0 : ℝ)..1,
-      |stepPath (K n) (η n) (g n) u - ((1 - a) * h u + a * h' u)|) atTop (𝓝 0) := by
-    have hb := (hlr.const_mul (1 - a)).add (hlr'.const_mul a)
-    rw [mul_zero, mul_zero, add_zero] at hb
-    refine squeeze_zero (fun n => intervalIntegral.integral_nonneg zero_le_one fun _ _ =>
-      abs_nonneg _) (fun n => ?_) hb
-    have h1 := ((hi (hr n).1).sub hh.intervalIntegrable).abs
-    have h2 := ((hi (hr' n).1).sub hh'.intervalIntegrable).abs
-    rw [← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_const_mul,
-      ← intervalIntegral.integral_add (h1.const_mul _) (h2.const_mul _)]
-    refine intervalIntegral.integral_mono_on_of_le_Ioo zero_le_one
-      ((hi (hg n)).sub (hh.convexCombination hh' ha).intervalIntegrable).abs
-      ((h1.const_mul _).add (h2.const_mul _)) fun u hu => ?_
-    calc _ = |(1 - a) * (stepPath (n + 1) (ξ n) (r n) u - h u) +
-          a * (stepPath (n + 1) (ξ' n) (r' n) u - h' u)| := by
-          rw [hgr n u ⟨hu.1.le, hu.2⟩]; exact congrArg _ (by ring)
-      _ ≤ _ := (abs_add_le _ _).trans_eq (by
-          rw [abs_mul, abs_mul, abs_of_nonneg ha', abs_of_nonneg ha.1])
-  exact le_of_tendsto_of_tendsto'
-    (((tendsto_isingFieldFunctional_monotoneFieldFunctional hh (fun n => (hr n).1)
-      (fun n => (hr n).2.1) hlr).const_mul (1 - a)).add
-      ((tendsto_isingFieldFunctional_monotoneFieldFunctional hh' (fun n => (hr' n).1)
-        (fun n => (hr' n).2.1) hlr').const_mul a))
-    (tendsto_isingFieldFunctional_monotoneFieldFunctional (hh.convexCombination hh' ha) hg hgT hlim)
-    fun n => isingFieldFunctional_concave (hr n).1 (hr' n).1 (hg n) ha (hgr n)
+  simpa using monotoneFieldFunctional_concave_add_of_isStepPath hh hh' ha (c := 0)
+    fun hp hp' _ _ hg hgr => by simpa using isingFieldFunctional_concave hp hp' hg ha hgr
 
 /-! ### The entropy -/
 

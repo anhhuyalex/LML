@@ -51,7 +51,8 @@ variable {L : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ} {ρ : ℕ → (�
 /-- **The coefficient of a level decreases if the later values of the path increase.** The paths `h`
 and `h'` are equal up to the level `p + 1`, and `h ≤ h'` at the later levels. -/
 theorem IsOrderedStepPathVariation.le_of_forall_le {L : (ℕ → ℝ) → ℝ} {ρ : (ℕ → ℝ) → ℕ → ℝ}
-    (H : IsOrderedStepPathVariation k ζ L ρ) (hh : IsStepPath k ζ h) (hh' : IsStepPath k ζ h')
+    (H : IsOrderedStepPathVariation k ζ K L ρ) (hh : IsStepPath k ζ h) (hh' : IsStepPath k ζ h')
+    (hK : h' k ≤ K)
     {p : ℕ} (hp : p < k) (heq : ∀ i, i ∉ Ioc (p + 1) k → h' i = h i) (hle : ∀ i, h i ≤ h' i) :
     ρ h' (p + 1) ≤ ρ h (p + 1) := by
   -- the values at the levels larger than `n` are replaced
@@ -66,6 +67,9 @@ theorem IsOrderedStepPathVariation.le_of_forall_le {L : (ℕ → ℝ) → ℝ} {
         dsimp only
         split_ifs
         exacts [h1, h1.trans (hle j), by omega, h2] }
+  have hgK (n : ℕ) : (if k ≤ n then h k else h' k) ≤ K := by
+    split_ifs
+    exacts [(hle k).trans hK, hK]
   have hstep (n : ℕ) (hn : p + 1 + n ≤ k) : ρ h' (p + 1) ≤
       ρ (fun i => if i ≤ p + 1 + n then h i else h' i) (p + 1) := by
     induction n with
@@ -74,7 +78,8 @@ theorem IsOrderedStepPathVariation.le_of_forall_le {L : (ℕ → ℝ) → ℝ} {
       split_ifs with hi
       exacts [heq i fun h => absurd h.1 (not_lt.2 hi), rfl]
     | succ n ih =>
-      refine (ih (by omega)).trans (H.le_of_eq_off (hg _) (hg _) hn (fun i hi => ?_) ?_ (by omega))
+      refine (ih (by omega)).trans (H.le_of_eq_off (hg _) (hg _) (hgK _) hn
+        (fun i hi => ?_) ?_ (by omega))
       · simp only [show i ≤ p + 1 + n ↔ i ≤ p + 1 + (n + 1) by omega]
       · simp only [le_refl, ite_true, show ¬p + 1 + (n + 1) ≤ p + 1 + n by omega, ite_false, hle]
   refine (hstep (k - (p + 1)) (by omega)).trans_eq (congrArg (ρ · (p + 1)) (funext fun i => ?_))
@@ -191,8 +196,8 @@ theorem fieldDerivSecondMoment_le_one_sub_exp_neg (hh : IsStepPath k ζ h) {p : 
         exact min_le_min_right _ (hh.monotoneOn_value hi hj hij) }
   have hgT : g k = h (p + 1) :=
     (hgk k le_rfl).trans (min_eq_right (hh.monotoneOn_value hp1 self_mem_Iic hp))
-  have h1 := (isOrderedStepPathVariation_isingFieldFunctional k ζ).le_of_forall_le hg hh hp
-    (fun i hi => ?_) fun i => ?_
+  have h1 := (isOrderedStepPathVariation_isingFieldFunctional k ζ (h k)).le_of_forall_le hg hh
+    le_rfl hp (fun i hi => ?_) fun i => ?_
   · have h2 := (isStepPathVariation_isingFieldFunctional.isStepPath hg).monotoneOn_value hp1
       self_mem_Iic hp
     simp only [p.succ_ne_zero, (Nat.zero_lt_of_lt hp).ne', ite_false] at h2
