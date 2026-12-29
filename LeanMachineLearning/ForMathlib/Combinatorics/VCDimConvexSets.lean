@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.Module.Basic
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import TauCeti.Combinatorics.SetFamily.VCDimSet
 import Mathlib.Analysis.Convex.Topology
+import TauCeti.LinearAlgebra.LinearIndependent.Extend
 
 /-!
 # Shattering by convex sets
@@ -68,11 +69,8 @@ theorem convexIndependent_smul_add_sq_smul [IsStrictOrderedRing K] {a b : E}
     ConvexIndependent K fun t : K ↦ t • a + t ^ 2 • b := by
   intro T s hs
   by_contra hsT
-  obtain ⟨φ, hφ⟩ : ∃ φ : E →ₗ[K] K, ∀ i, φ (![a, b] i) = ![-2 * s, 1] i := by
-    obtain ⟨φ, hφ⟩ := ((Module.Basis.span h).constr K ![-2 * s, 1]).exists_extend
-    refine ⟨φ, fun i ↦ ?_⟩
-    have h1 := (Module.Basis.span h).constr_basis K ![-2 * s, 1] i
-    rwa [← hφ, LinearMap.comp_apply, Submodule.subtype_apply, Module.Basis.span_apply] at h1
+  obtain ⟨φ, hφ⟩ : ∃ φ : E →ₗ[K] K, ∀ i, φ (![a, b] i) = ![-2 * s, 1] i :=
+    h.exists_linearMap_forall_apply_eq _
   have ha : φ a = -2 * s := hφ 0
   have hb : φ b = 1 := hφ 1
   have hsub : (fun t : K ↦ t • a + t ^ 2 • b) '' T ⊆ {y | -s ^ 2 < φ y} := by

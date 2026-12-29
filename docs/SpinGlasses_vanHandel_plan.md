@@ -544,7 +544,7 @@ LML: the mean form with the empirical Rademacher complexity
 * Random Fourier series are a case of the general `L²` series of independent Gaussian variables. Only convergence in
   `L²` for each `t` is claimed; Tau Ceti's `IsGaussianProcess.tsum_mul` is for series which converge almost surely.
 * Problem 7.5(d): the upper bound `2 k + 1` holds for intersections of `k` convex sets with convex complements. The
-  matching lower bound is proved only for triangles (`k = 3`); for general `k` it is not formalized. The polygon lemmas
+  matching lower bound for every `k ≥ 1` is `Set.vcDimSet_setOf_iInter_halfSpace` (done 2026-12-29, points on a parabola). The polygon lemmas
   are over `ℝ`, because one corner is separated from the others with the Hahn–Banach theorem.
 * `IsGaussianProcess.hasSubgaussianMGF_fun_sub_nnDist` (increments of a Gaussian process in its canonical distance are
   sub-Gaussian) replaces three copies of the same argument.
@@ -791,3 +791,6 @@ LML: the mean form with the empirical Rademacher complexity
 * To do after the version bump: `ProbabilityTheory.integrable_natCast_poissonMeasure` and `integrable_pow_natCast_poissonMeasure`
   (`Distributions/Poisson/Moments.lean`) are now duplicates of `TauCeti.Probability.integrable_natCast_poissonMeasure` and
   `integrable_natCast_pow_poissonMeasure`. About 20 files use them, some of them perceptron files.
+* Triangles keep their own proof of the lower bound (128 cases): three half-planes need not bound a triangle, so
+  `Set.le_vcDimSet_setOf_iInter_halfSpace` does not give it directly.
+* Problem 5.8(b) is not formalized: it asks for the rate `n^{-1/(d+2)}` of the one-scale method, which is weaker than the proved rates.

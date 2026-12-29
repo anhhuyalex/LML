@@ -8782,6 +8782,28 @@ coordinates which contains exactly the points of the subset. The triangles were 
 checks them with the signs of the oriented areas.
 \end{proof}
 
+\begin{theorem}[Intersections of $k$ half-spaces]\label{thm:vanhandel:vc-half-space-intersections}
+  \lean{Finset.exists_forall_mem_iff_forall_notMem_Ioo, Set.le_vcDimSet_setOf_iInter_halfSpace, Set.vcDimSet_setOf_iInter_halfSpace}
+  \leanok
+  \uses{thm:vanhandel:vc-triangles}
+\litsource{a generalization of van Handel, Problem~7.5(d); not stated in the notes}
+Let $k\ge1$.
+\begin{enumerate}
+\item In a vector space of dimension at least $2$ over a linearly ordered field, the intersections of $k$ closed half-spaces shatter a set of $2k+1$ points.
+\item In a real vector space of dimension $2$ the class of these intersections has VC dimension $2k+1$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+1. Let $a,b$ be linearly independent and take the points $ta+t^2b$ for $2k+1$ values of $t$. The inequality $(t-c)(t-d)\ge0$ with $c\le d$ is linear in $(t,t^2)$, so some
+half-space contains exactly the points with $t\notin(c,d)$. In the same way some half-space contains exactly the points with $t\in[c,d]$. Let $S$ be a subset of the values of $t$.
+First, every subset of at most $2k$ values is obtained by removing $k$ open intervals: remove the first block of values outside of $S$; if values remain after the block, it and the next
+value of $S$ account for at least two values, and induction applies. If the smallest of the $2k+1$ values is in $S$, apply this to the other $2k$ values. If it is not, and
+$S\neq\varnothing$, keep the interval $[\min S,\max S]$ with one half-space. At most $2k-2$ values are strictly inside of it, and $k-1$ open intervals suffice for these. If $S=\varnothing$,
+one open interval removes all values.
+2. The upper bound is Theorem~\ref{thm:vanhandel:vc-triangles}(1), since half-planes and their complements are convex.
+\end{proof}
+
 \begin{theorem}[Convex sets]\label{thm:vanhandel:vc-convex}
   \lean{ConvexIndependent.of_forall_exists_convex, ConvexIndependent.mem_convexHull_iff_mem_of_subset, convexIndependent_smul_add_sq_smul,
     Set.vcDimSet_setOf_isCompact_convex_eq_top}
