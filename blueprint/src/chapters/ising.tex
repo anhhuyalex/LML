@@ -2950,15 +2950,19 @@ $\sigma \in \{-1, 1\}^\iota$.
   \lean{PowerSeries.aeval_iterate_derivative_ne_zero_of_natDegree_growth, MvPolynomial.aeval_add_sub_sum_pderiv_mem,
     Polynomial.exists_forall_le_natDegree_sum_mul_iterate_derivative,
     PowerSeries.aeval_mk_coeff_ne_zero_of_natDegree_growth,
-    PowerSeries.aeval_iterate_X_mul_derivative_ne_zero_of_natDegree_growth}
+    PowerSeries.aeval_iterate_X_mul_derivative_ne_zero_of_natDegree_growth,
+    PowerSeries.aeval_iterate_derivative_self_ne_zero_of_natDegree_growth,
+    PowerSeries.aeval_mk_eval_mul_coeff_ne_zero_of_natDegree_growth, MvPolynomial.exists_aeval_pow_mul_eq}
   \leanok
   Let $R$ be a domain of characteristic zero and $g = \sum_s C_s(t) y^s$ with $C_s \in R[t]$ and
   $\deg C_s \le \varphi(s)$, where $\varphi(0) = 0$, the increments of $\varphi$ are nondecreasing and tend to
   infinity, and $\deg C_s = \varphi(s)$ for infinitely many $s$. Then no nonzero polynomial in
   $g, \partial_t g, \dots, \partial_t^r g$, with coefficients in $R[t][[y]]$ of bounded degree in $t$, vanishes.
-  The same holds with the Euler derivative $\delta = y \partial_y$ in place of $\partial_t$, and, more generally,
-  for coefficientwise additive operators which do not raise degrees and whose linear combinations lower
-  degrees by a bounded amount; these two extensions are in no source.
+  The same holds with the Euler derivative $\delta = y \partial_y$, or with $\partial_y$, in place of $\partial_t$,
+  and, more generally, for coefficientwise additive operators which do not raise degrees and whose linear
+  combinations lower degrees by a bounded amount, such as multiplication of the coefficient of $y^s$ by
+  $p_j(s)$ with monic $p_j$ of distinct degrees. These extensions are in no source, apart from the obstructions
+  for $u \partial_u$ and $\partial_u$ in the first paper.
 \end{theorem}
 \begin{proof}\leanok
   Take such a relation $P(Jg) = 0$ of minimal total degree, so that some $S_j = \partial_{Y_j} P(Jg)$ is nonzero,
@@ -3046,17 +3050,18 @@ $\sigma \in \{-1, 1\}^\iota$.
   along the others, and put $q = e^{-4K_x}$, $u = e^{-4K_\perp}$. The cluster coefficients $c_m(q, u)$ are
   polynomials with rational coefficients, and $g = \sum_{m \ge 1} c_m / m$, the low temperature series of the free
   energy at zero field, is a series in $u$ with coefficients polynomial in $q$. With $\delta = u \partial_u$, no
-  nonzero polynomial in $g, \delta g, \dots, \delta^r g$, with coefficients in $L[q][[u]]$ of bounded degree in
-  $q$ for a field $L$ of characteristic zero, vanishes.
+  nonzero polynomial in $g, \delta g, \dots, \delta^r g$, or in $g, \partial_u g, \dots, \partial_u^r g$, with
+  coefficients in $L[q][[u]]$ of bounded degree in $q$ for a field $L$ of characteristic zero, vanishes.
 
-  The source treats $d = 2$. This is the statement about the formal series, with $\delta$; the ordinary
-  derivative $\partial_u$, the analytic statement and its Corollary 3.2 are not proved here.
+  The source treats $d = 2$. These are its two differential obstructions for the formal series; its support and
+  extremal coefficients, the analytic statement and Corollary 3.2 are not proved here.
 \end{theorem}
 \begin{proof}\leanok
   A set $S$ of reversed spins has weight $q^{A} u^{B}$. Its slices along the first direction satisfy
   isoperimetry in $\mathbb{Z}^d$, so $A \le |S| \le (B/d)^{d/(d-1)}$. Hence the coefficient of $u^b$ has degree at
   most $(b/d)^{d/(d-1)}$ in $q$, and slabs of one layer with cubic cross section attain it. Apply the degree
-  growth criterion with $\delta$.
+  growth criterion with $\delta$. For $\partial_u$, note that $u^j \partial_u^j$ multiplies the coefficient of $u^s$
+  by $s (s-1) \cdots (s-j+1)$, and multiply a relation between the $\partial_u^j g$ by a power of $u$.
 \end{proof}
 
 \begin{theorem}[The fugacity series of the pressure]

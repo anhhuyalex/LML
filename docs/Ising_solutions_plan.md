@@ -120,12 +120,12 @@ Searches (Octo on LML and Mathlib, LeanExplore on Tau Ceti and Mathlib):
 
 ## To do: duplicates and generalisations
 
-Paper I (arXiv 2612.02396). Theorem 3.1: the formal statement with the Euler derivative `u ∂_u` is proved on
+Paper I (arXiv 2612.02396). Theorem 3.1: the formal statement with `u ∂_u` and with `∂_u` is proved on
 `ℤ × ℤ^d` for every `d ≥ 2` (`IsingTransverseSeries.lean`). Octo (LML, Mathlib) and LeanExplore (Tau Ceti,
 Mathlib) show no earlier criterion for differential transcendence. Still open:
 
-- [ ] Theorem 3.1 with the ordinary derivative `∂_u`: needs the operator `X^j D^j` (coefficient `n.descFactorial j`)
-  in `aeval_mk_coeff_ne_zero_of_natDegree_growth` and a homogenisation of the relation.
+- [x] Theorem 3.1 with the ordinary derivative `∂_u`
+  (`PowerSeries.aeval_iterate_derivative_self_ne_zero_of_natDegree_growth`).
 - [ ] Algebraic independence form of the transverse theorem, through `PowerSeries.Transpose`.
 - [ ] The support and extremal coefficients of Theorem 3.1 (for `d = 2`, `a ≤ ⌊m²/4⌋` with top coefficient 1 or 2),
   its analytic statement, and Corollary 3.2.

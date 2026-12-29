@@ -19,7 +19,8 @@ longitudinal and of transverse bonds which leave it. Slicing `S` along the first
 applying the isoperimetric inequality in each slice gives `A S ≤ |S| ≤ (B S / d) ^ (d / (d - 1))`.
 Hence the free energy at zero field, as a series in `u`, has polynomial coefficients in `q`, of
 degree at most `(b / d) ^ (d / (d - 1))` at `u ^ b`. Slabs of one layer with cubic cross section
-attain the bound, so for `d ≥ 2` the series satisfies no algebraic differential equation in `u`.
+attain the bound, so for `d ≥ 2` the series satisfies no algebraic differential equation in `u`,
+for `u ∂/∂u` or for `∂/∂u`.
 
 For `d = 2` the bound is `⌊b² / 4⌋`. The statement is about the formal series: the convergence of
 the expansion to the free energy is not proved here.
@@ -377,7 +378,7 @@ Theorem 3.1, formal part, for `d = 2`). On `ℤ × ℤ^ι` with `d = card ι ≥
 cluster coefficients, so that `∑ m, c m (q, u) / m` is the free energy per site at zero field, and
 let `g` be the same series in `u`, whose coefficient of `u ^ b` is a polynomial in `q`. Then over
 every field of characteristic zero, no nonzero polynomial in `g, δ g, …`, with `δ = u ∂/∂u` and
-coefficients of bounded degree in `q`, vanishes. -/
+coefficients of bounded degree in `q`, vanishes, and likewise for `g, ∂g/∂u, …`. -/
 theorem exists_differentiallyTranscendental_transverse (hd : 2 ≤ Fintype.card ι) :
     ∃ (c : ℕ → ℚ[X][X]) (g : ℚ[X]⟦X⟧),
       (∀ m, 1 ≤ m → ∀ Kx Kp : ℝ,
@@ -391,7 +392,9 @@ theorem exists_differentiallyTranscendental_transverse (hd : 2 ≤ Fintype.card 
         (∃ D, ∀ e n, (coeff n (P.coeff e)).natDegree ≤ D) →
         MvPolynomial.aeval (fun j : Fin r ↦
           (fun f : L[X]⟦X⟧ ↦ X * derivative (R := L[X]) f)^[(j : ℕ)]
-            (PowerSeries.map (Polynomial.mapRingHom (algebraMap ℚ L)) g)) P ≠ 0 := by
+            (PowerSeries.map (Polynomial.mapRingHom (algebraMap ℚ L)) g)) P ≠ 0 ∧
+        MvPolynomial.aeval (fun j : Fin r ↦ (derivative (R := L[X]))^[(j : ℕ)]
+          (PowerSeries.map (Polynomial.mapRingHom (algebraMap ℚ L)) g)) P ≠ 0 := by
   choose! c hc hlow hdeg htop using fun m (hm : 1 ≤ m) ↦
     exists_polynomial_transverse_cluster (ι := ι) hd hm
   obtain ⟨g, hsum, hle, heq⟩ := exists_series_of_cluster hd c hlow hdeg htop
@@ -408,12 +411,19 @@ theorem exists_differentiallyTranscendental_transverse (hd : 2 ≤ Fintype.card 
       Polynomial.natDegree_map_eq_of_injective (algebraMap ℚ L).injective]
   obtain ⟨hmono, hinc⟩ := monotone_and_tendsto_increments_rpow (p := p) hd0
     ((one_lt_div hd1).2 (by linarith))
-  refine PowerSeries.aeval_iterate_X_mul_derivative_ne_zero_of_natDegree_growth
-    (φ := fun b ↦ ((b : ℝ) / d) ^ p) ?_ hmono hinc (fun b ↦ ?_) ?_ P hP hPdeg
-  · simp only [Nat.cast_zero, zero_div]
+  set φ : ℕ → ℝ := fun b ↦ ((b : ℝ) / d) ^ p with hφ
+  have hφ0 : φ 0 = 0 := by
+    simp only [hφ, Nat.cast_zero, zero_div]
     exact Real.zero_rpow (div_pos hd0 hd1).ne'
-  · rw [hnd]
+  have hle' (b : ℕ) : ((coeff b
+      (PowerSeries.map (Polynomial.mapRingHom (algebraMap ℚ L)) g)).natDegree : ℝ) ≤ φ b := by
+    rw [hnd]
     exact hle b
-  · simpa only [hnd] using heq
+  have heq' : ∃ᶠ b in Filter.atTop, ((coeff b
+      (PowerSeries.map (Polynomial.mapRingHom (algebraMap ℚ L)) g)).natDegree : ℝ) = φ b := by
+    simpa only [hnd] using heq
+  exact ⟨PowerSeries.aeval_iterate_X_mul_derivative_ne_zero_of_natDegree_growth hφ0 hmono hinc
+    hle' heq' P hP hPdeg, PowerSeries.aeval_iterate_derivative_self_ne_zero_of_natDegree_growth hφ0
+    hmono hinc hle' heq' P hP hPdeg⟩
 
 end Ising
