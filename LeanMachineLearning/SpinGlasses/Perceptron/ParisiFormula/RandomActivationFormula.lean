@@ -7,7 +7,6 @@ module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.FiniteLabelApproximation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanAbsoluteDeviation
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ContactPointUpperBound
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationLowerBound
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationReplacement
@@ -166,28 +165,15 @@ theorem IsIntegrableActivation.tendsto_integral_abs_of_forall_exists_replacement
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * isingPatternFreeEnergy typedEnergy[N, f] x -
       randomPerceptronParisiValue ν f α|
         ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop (𝓝 0) := by
-  refine tendsto_integral_norm_sub_of_forall_exists (E := ℝ)
-    (P := fun N : ℕ => Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N]) fun ε hε => ?_
-  have hα1 : 0 < α + 1 := by positivity
-  obtain ⟨g, φ, hg, hφ, hφδ, hgi, hlim⟩ := h (ε / (α + 1)) (by positivity)
-  refine ⟨_, _, ?_, hlim, ?_⟩
-  · refine (hφ.abs_randomPerceptronParisiValue_sub_le hf hg hα).trans
-      ((mul_le_mul_of_nonneg_left hφδ hα).trans ?_)
-    rw [← mul_div_assoc, div_le_iff₀ hα1, mul_comm]
-    exact mul_le_mul_of_nonneg_left (lt_add_one α).le hε.le
-  · filter_upwards [eventually_ne_atTop 0, hM.eventually_le_const (lt_add_one α), hgi]
-      with N hN h1 h2
-    have hN0 : (0 : ℝ) < (N : ℝ)⁻¹ := inv_pos.2 (Nat.cast_pos.2 (Nat.pos_of_ne_zero hN))
-    obtain ⟨h3, h4⟩ := hφ.integrable_and_integral_abs_isingPatternFreeEnergy_sub_le hf.measurable
-      hg.measurable hN (M N)
-    simp only [← mul_sub, norm_mul, Real.norm_eq_abs, abs_of_pos hN0, integral_const_mul,
-      abs_sub_comm (isingPatternFreeEnergy typedEnergy[N, f] _)]
-    refine ⟨h2.const_mul _, (h3.neg.congr (.of_forall fun x => neg_sub _ _)).const_mul _, ?_⟩
-    calc _ ≤ (N : ℝ)⁻¹ * (M N * (ε / (α + 1))) := mul_le_mul_of_nonneg_left
-          (h4.trans (mul_le_mul_of_nonneg_left hφδ (Nat.cast_nonneg _))) hN0.le
-      _ = M N / N * (ε / (α + 1)) := by ring
-      _ ≤ (α + 1) * (ε / (α + 1)) := mul_le_mul_of_nonneg_right h1 (by positivity)
-      _ = ε := mul_div_cancel₀ ε hα1.ne'
+  refine tendsto_integral_abs_isingPatternFreeEnergy_sub_of_forall_exists
+    (U := fun N => typedEnergy[N, f]) hM fun δ hδ => ?_
+  obtain ⟨g, φ, hg, hφ, hφδ, hgi, hlim⟩ := h δ hδ
+  refine ⟨fun N => typedEnergy[N, g], _, (hφ.abs_randomPerceptronParisiValue_sub_le hf hg hα).trans
+    (mul_le_mul_of_nonneg_left hφδ hα), hlim, ?_⟩
+  filter_upwards [eventually_ne_atTop 0, hgi] with N hN h2
+  obtain ⟨h3, h4⟩ := hφ.integrable_and_integral_abs_isingPatternFreeEnergy_sub_le hf.measurable
+    hg.measurable hN (M N)
+  exact ⟨h2, h3, h4.trans (mul_le_mul_of_nonneg_left hφδ (Nat.cast_nonneg _))⟩
 
 /-- **The convergence in `L¹` for bounded activation functions.** -/
 theorem tendsto_integral_abs_isingPatternFreeEnergy_sub_of_bounded (hf : Measurable (uncurry f))
@@ -270,6 +256,40 @@ theorem tendsto_integral_isingPatternFreeEnergy (hf : IsIntegrableActivation ν 
     ((eventually_ne_atTop 0).mono fun N hN =>
       (hf.integrable_isingPatternFreeEnergy hN (M N)).const_mul _)
     (hf.tendsto_integral_abs_isingPatternFreeEnergy_sub hα hM)
+
+/-- **The error of the variational value.** Let `f` and `g` satisfy the integrability conditions,
+and let `φ ≥ 0` be integrable over the type and the field. If the free energies of one pattern
+differ by at most the average of `φ`, for every law of the configurations, then the variational
+values at `α` differ by at most `α 𝔼 φ`. This follows from the limit of the free energies. In
+contrast to `IsActivationReplacement.abs_randomPerceptronParisiValue_sub_le` no error bound for the
+path recursion is needed. -/
+theorem abs_randomPerceptronParisiValue_sub_le {g φ : Θ → ℝ → ℝ}
+    (hf : IsIntegrableActivation ν f) (hg : IsIntegrableActivation ν g) (hφ0 : ∀ θ y, 0 ≤ φ θ y)
+    (hφ : Integrable (uncurry φ) (ν.prod (gaussianReal 0 1)))
+    (h : ∀ {N : ℕ} (θ : Θ) (u : (Fin N → ℤˣ) → ℝ) (P : Measure (Fin N → ℤˣ))
+      [IsProbabilityMeasure P],
+      |Real.log (∫ σ, Real.exp (g θ (u σ)) ∂P) - Real.log (∫ σ, Real.exp (f θ (u σ)) ∂P)| ≤
+        ∫ σ, φ θ (u σ) ∂P) (hα : 0 ≤ α) :
+    |randomPerceptronParisiValue ν g α - randomPerceptronParisiValue ν f α| ≤
+      α * ∫ z, uncurry φ z ∂(ν.prod (gaussianReal 0 1)) := by
+  obtain ⟨M, hM⟩ : ∃ M : ℕ → ℕ, Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α) :=
+    ⟨fun N => ⌊α * N⌋₊,
+      (tendsto_nat_floor_mul_div_atTop hα).comp (tendsto_natCast_atTop_atTop (R := ℝ))⟩
+  refine le_of_tendsto_of_tendsto ((hg.tendsto_integral_isingPatternFreeEnergy hα hM).sub
+    (hf.tendsto_integral_isingPatternFreeEnergy hα hM)).abs (hM.mul_const _) ?_
+  filter_upwards [eventually_ne_atTop 0] with N hN
+  have hmp (σ : Fin N → ℤˣ) := (MeasurePreserving.id ν).prod (measurePreserving_patternField hN σ)
+  have hle := (integrable_and_integral_abs_isingPatternFreeEnergy_sub_le
+    (measurable_typedEnergy hf.measurable) (measurable_typedEnergy hg.measurable)
+    (φ := typedEnergy[N, φ]) (fun _ _ => hφ0 _ _)
+    (fun σ => (hmp σ).integrable_comp_of_integrable hφ)
+    (fun σ => ((hmp σ).integral_comp_of_aestronglyMeasurable hφ.1).le)
+    (fun x P _ => h x.1 (fun σ => patternField[N, σ, x.2]) P) (M N)).2
+  rw [← mul_sub, abs_mul, abs_of_nonneg (by positivity)]
+  rw [← integral_sub (hg.integrable_isingPatternFreeEnergy hN _)
+    (hf.integrable_isingPatternFreeEnergy hN _), div_mul_eq_mul_div,
+    div_eq_inv_mul]
+  exact mul_le_mul_of_nonneg_left (abs_integral_le_integral_abs.trans hle) (by positivity)
 
 /-- **The free energy per spin converges in probability** to the variational value under the
 integrability conditions. -/

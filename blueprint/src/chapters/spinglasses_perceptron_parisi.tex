@@ -4389,7 +4389,7 @@ For (1), the lower truncation changes the logarithm by at most the mean of $(-J-
         SpinGlasses.tendsto_integral_abs_perceptronFreeEnergy_sub_of_integral_exp_le,
         SpinGlasses.tendsto_integral_perceptronFreeEnergy_of_integral_exp_le}
   \leanok
-  \uses{thm:pp:pattern-universality, lem:pp:truncation-any-law, thm:pp:field-clt}
+  \uses{thm:pp:pattern-universality, lem:pp:truncation-any-law, lem:pp:replacement-stability, thm:pp:field-clt}
 \litsource{No source found for this statement; it extends OpenAI 2026, Theorem~8.5, which is for bounded activations and random signs}
 The entries of the patterns are independent with the law $\mu$, with mean $0$, variance $1$ and a finite third moment. Let $f$ be measurable, and continuous at almost every point for the law of $G$. For one $p>1$ and one $C$, let $\mathbb E\,e^{p|f(N^{-1/2}\sigma\cdot x)|}\le C$ for all large $N$ and all configurations $\sigma$. If $M_N/N\to\alpha$ with $\alpha\ge0$, then $p_N^\mu(f)\to\mathscr P_f(\alpha)$ in $L^1$ and in mean.
 \end{theorem}
@@ -4734,6 +4734,22 @@ The mean of the bracket is $\mathbb E|u_\theta(G)|+1+\mathbb E|\log c(\theta)|<\
 By Lemma~\ref{lem:pp:integrable-recursion}(1), $|V_{u_\theta}(q)|\le\mathbb E_G|u_\theta(G)|+|\log c(\theta)|$.
 \end{proof}
 
+\begin{lemma}[Stability of the limit under replacements]\label{lem:pp:replacement-stability}
+  \lean{MeasureTheory.tendsto_integral_norm_sub_of_forall_exists,
+        SpinGlasses.tendsto_integral_abs_isingPatternFreeEnergy_sub_of_forall_exists}
+  \leanok
+\litsource{No source found for this form; it is the common last step in the proofs of OpenAI 2026, Theorems~8.3 and~8.5}
+Let $M_N/N\to\alpha$. For every $N$ let $M_N$ patterns be independent with a common law, and let $F_N(U)$ be the free energy for the energy $U_N(\sigma,x)$ of one pattern. Let $p\in\mathbb R$. Suppose that for every $\delta>0$ there are energies $V_N$ and a number $q$ with $|q-p|\le\alpha\delta$, such that $F_N(V)/N\to q$ in $L^1$, and $\mathbb E|F_N(V)-F_N(U)|\le M_N\delta$ for all large $N$. Then $F_N(U)/N\to p$ in $L^1$.
+\end{lemma}
+\begin{proof}
+  \leanok
+By the triangle inequality,
+\[
+ \mathbb E\Big|\frac{F_N(U)}N-p\Big|\le\frac{M_N}N\delta+\mathbb E\Big|\frac{F_N(V)}N-q\Big|+\alpha\delta ,
+\]
+and the right side tends to $2\alpha\delta$.
+\end{proof}
+
 \begin{lemma}[Approximation by finitely many functions]\label{lem:pp:finite-labels}
   \lean{MeasureTheory.exists_seq_forall_exists_integral_norm_sub_lt,
         MeasureTheory.exists_measurable_label_integral_integral_norm_sub_le,
@@ -4762,7 +4778,7 @@ The space $L^1$ of the Gaussian measure is separable, so there is a sequence $(\
         SpinGlasses.variance_isingPatternFreeEnergy_le,
         SpinGlasses.tendsto_integral_sq_isingPatternFreeEnergy_sub}
   \leanok
-  \uses{thm:pp:random-lower, thm:pp:random-replacement, lem:pp:finite-labels, thm:pp:independent-terms}
+  \uses{lem:pp:replacement-stability, thm:pp:random-lower, thm:pp:random-replacement, lem:pp:finite-labels, thm:pp:independent-terms}
 \litsource{Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.1, for Ising spins and functions with a common
 Lipschitz constant; for one function OpenAI 2026, Theorem~8.3}
 Let $u$ be jointly measurable and satisfy~(\ref{eq:pp:random-conditions}). Let $\alpha\ge0$ and $M_N/N\to\alpha$. Then
@@ -4823,7 +4839,7 @@ This is Theorem~\ref{thm:pp:random-limit} for the function $u_\theta=f$, which d
         SpinGlasses.IsIntegrableActivation.abs_randomPerceptronParisiValue_sub_le,
         SpinGlasses.tendsto_isingPatternFreeEnergy_of_exp_moment}
   \leanok
-  \uses{thm:pp:random-limit, lem:pp:random-linear-growth, thm:pp:field-clt, thm:pp:free-energy-l1, lem:pp:truncation-any-law, thm:pp:pattern-exponential-moment}
+  \uses{thm:pp:random-limit, lem:pp:replacement-stability, lem:pp:random-linear-growth, thm:pp:field-clt, thm:pp:free-energy-l1, lem:pp:truncation-any-law, thm:pp:pattern-exponential-moment}
 \litsource{No source found for this statement; it combines OpenAI 2026, Theorem~8.5, for one bounded function and random signs, with Fu and Sohn 2026, Theorem~1.1, for random Lipschitz functions and Gaussian patterns}
 Let the entries of the patterns be independent with a common law $\mu$ with mean $0$ and variance $1$. Let the pattern $a$ have the activation function $u_{\theta_a}$, where the types $\theta_a$ are independent of each other and of the patterns, with the law $\nu$. Let $u$ be jointly measurable, and for almost every $\theta$ let $u_\theta$ be continuous at almost every point for the law of $G$. Let $M_N/N\to\alpha\ge0$. In each of the following two cases the free energy per spin converges in $L^1$ and in mean to the same variational value as for Gaussian patterns in Theorem~\ref{thm:pp:random-limit}.
 \begin{enumerate}
@@ -4839,7 +4855,7 @@ Let the entries of the patterns be independent with a common law $\mu$ with mean
 \[
  \frac{M_N}N\Bigl(2e^{-K+2J}C+2\,\mathbb E\,(k(\theta)+C)\mathbf 1_{\{k(\theta)>J\}}\Bigr).
 \]
-This is small if first $J$ and then $K$ is large. The same bound for Gaussian patterns shows, in the limit $N\to\infty$, that the variational value changes by at most $\alpha$ times the same bracket. For the truncated functions we use (1).
+This is small if first $J$ and then $K$ is large. The same bound for Gaussian patterns shows, in the limit $N\to\infty$, that the variational value changes by at most $\alpha$ times the same bracket. For the truncated functions we use (1), and Lemma~\ref{lem:pp:replacement-stability} gives the claim.
 \end{proof}
 
 \begin{theorem}[The minimal training loss from the free energies]\label{thm:pp:min-loss-general}

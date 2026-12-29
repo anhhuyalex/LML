@@ -13,6 +13,7 @@ import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.Exponen
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponentialWeightedSum
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreeEnergyLimit
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.IntegrableActivation
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFormula
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationReplacement
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import TauCeti.Probability.Moments.IntegrableExpMul
@@ -50,7 +51,7 @@ does not contain the number of configurations.
 
 @[expose] public section
 
-open MeasureTheory ProbabilityTheory Filter Topology Asymptotics
+open MeasureTheory ProbabilityTheory Filter Topology Asymptotics Function
 
 namespace SpinGlasses
 
@@ -142,48 +143,22 @@ theorem abs_perceptronParisiValue_truncation_sub_le (hf : Measurable f) {p J : �
     he.mono' hf.exp.aestronglyMeasurable (ae_of_all _ fun y => by
       rw [Real.norm_of_nonneg (Real.exp_pos _).le]
       exact Real.exp_le_exp.2 ((le_abs_self _).trans (hfle y)))
-  set g : ℝ → ℝ := fun y => min (max (f y) (-J)) (2 * J / (p - 1)) with hg
-  have hgm : Measurable g := by fun_prop
-  have hgK (x : ℝ) : |g x| ≤ max |J| |2 * J / (p - 1)| := abs_min_max_neg_le _ _ _
-  obtain ⟨M, hM⟩ : ∃ M : ℕ → ℕ, Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α) :=
-    ⟨fun N => ⌊α * N⌋₊,
-      (tendsto_nat_floor_mul_div_atTop hα).comp (tendsto_natCast_atTop_atTop (R := ℝ))⟩
-  have l1 := tendsto_integral_perceptronFreeEnergy hgm (isBigO_one_add_abs_of_forall_abs_le hgK)
-    hα hM
-  have l2 := tendsto_integral_perceptronFreeEnergy_of_integrable hf hfi hfe hα hM
-  refine le_of_tendsto_of_tendsto (l1.sub l2).abs (hM.mul_const _) ?_
-  filter_upwards [eventually_ne_atTop 0] with N hN
-  have hN0 : (0 : ℝ) < N := by positivity
-  obtain ⟨hFi, hF⟩ := integrable_and_integral_abs_perceptronFreeEnergy_truncation_sub_le
-    (Measure.pi fun _ : Fin N => gaussianReal 0 1) hf hp hJ (fun σ =>
-      ⟨(measurePreserving_patternField hN σ).integrable_comp_of_integrable he,
-        (integral_comp_patternField hN he.aestronglyMeasurable σ).le⟩) (M N)
-  rw [← hg] at hF
-  have hGi := (memLp_two_perceptronFreeEnergy_of_abs_le
-    (Measure.pi fun _ : Fin N => gaussianReal 0 1) hgm hgK (M N)).integrable one_le_two
-  rw [← mul_sub, ← integral_sub hGi hFi, abs_mul, abs_of_pos (inv_pos.2 hN0)]
-  rw [div_mul_eq_mul_div, div_eq_inv_mul]
-  exact mul_le_mul_of_nonneg_left (abs_integral_le_integral_abs.trans hF) (by positivity)
-
-/-- The triangle inequality for `c F - v`, `c G - w` and the means of the absolute values. -/
-private theorem integral_abs_mul_sub_le {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [IsProbabilityMeasure P] {F G : Ω → ℝ} (hF : Integrable F P) (hG : Integrable G P) {c : ℝ}
-    (hc : 0 ≤ c) (v w : ℝ) :
-    ∫ x, |c * F x - v| ∂P ≤ c * (∫ x, |G x - F x| ∂P) + (∫ x, |c * G x - w| ∂P) + |w - v| := by
-  have hi1 : Integrable (fun x => c * |G x - F x|) P := (hG.sub hF).abs.const_mul _
-  have hi2 : Integrable (fun x => |c * G x - w|) P :=
-    ((hG.const_mul _).sub (integrable_const _)).abs
-  have h : ∫ x, (c * |G x - F x| + |c * G x - w| + |w - v|) ∂P =
-      c * (∫ x, |G x - F x| ∂P) + (∫ x, |c * G x - w| ∂P) + |w - v| := by
-    rw [integral_add (hi1.fun_add hi2) (integrable_const _), integral_add hi1 hi2]
-    simp only [integral_const_mul, integral_const, probReal_univ, one_smul]
-  refine (integral_mono ((hF.const_mul _).sub (integrable_const _)).abs
-    ((hi1.add hi2).add (integrable_const _)) fun x => ?_).trans_eq h
-  have h1 : c * F x - v = -(c * (G x - F x)) + (c * G x - w) + (w - v) := by ring
-  simp only [Pi.add_apply, Pi.sub_apply]
-  rw [h1]
-  refine (abs_add_three _ _ _).trans_eq ?_
-  rw [abs_neg, abs_mul, abs_of_nonneg hc]
+  have hf' : Measurable (uncurry fun _ : Unit => f) := hf.comp measurable_snd
+  have hg' : Measurable (uncurry fun _ : Unit => fun y => min (max (f y) (-J)) (2 * J / (p - 1))) :=
+    (hf'.max measurable_const).min measurable_const
+  have h := IsIntegrableActivation.abs_randomPerceptronParisiValue_sub_le
+    (ν := Measure.dirac ()) (φ := fun _ y => 2 * Real.exp (-J) * Real.exp (p * |f y|))
+    ⟨hf', hfi.comp_snd _, ae_of_all _ fun _ => hfe, integrable_const _⟩
+    (.of_abs_le hg' fun _ y => abs_min_max_neg_le (f y) J (2 * J / (p - 1)))
+    (fun _ _ => by positivity) ((he.const_mul _).comp_snd _) (fun _ u P _ =>
+      abs_log_integral_exp_truncation_sub_le (f := fun σ => f (u σ))
+        Measurable.of_discrete.aemeasurable hp hJ .of_finite) hα
+  have e : ∫ z, uncurry (fun (_ : Unit) y => 2 * Real.exp (-J) * Real.exp (p * |f y|)) z
+      ∂((Measure.dirac ()).prod (gaussianReal 0 1)) =
+        2 * Real.exp (-J) * ∫ y, Real.exp (p * |f y|) ∂gaussianReal 0 1 :=
+    (integral_fun_snd fun y => 2 * Real.exp (-J) * Real.exp (p * |f y|)).trans (by
+      rw [probReal_univ, one_smul, integral_const_mul])
+  rwa [randomPerceptronParisiValue_const, randomPerceptronParisiValue_const, e] at h
 
 /-- **The Parisi formula for general patterns and unbounded activations.** The entries of the
 patterns are independent with the law `μ`, with mean `0`, variance `1` and a finite third moment.
@@ -207,38 +182,32 @@ theorem tendsto_integral_abs_perceptronFreeEnergy_sub_of_integral_exp_le
     (hc.mono fun x hx => (hx.abs.const_mul p).rexp) (fun _ => (Real.exp_pos _).le)
     (hC.mono fun N h => ⟨1, h 1⟩).frequently
   have hC0 : 0 ≤ C := (integral_nonneg fun _ => (Real.exp_pos _).le).trans hGC
-  refine Metric.tendsto_nhds.2 fun ε hε => ?_
-  obtain ⟨J, hJ0, hJ⟩ : ∃ J : ℝ, 0 ≤ J ∧ (2 * α + 1) * (2 * Real.exp (-J) * C) < ε / 2 := by
-    have : Tendsto (fun J : ℝ => (2 * α + 1) * (2 * Real.exp (-J) * C)) atTop (𝓝 0) := by
-      simpa using ((Real.tendsto_exp_neg_atTop_nhds_zero.const_mul 2).mul_const C).const_mul
-        (2 * α + 1)
-    exact ((eventually_ge_atTop 0).and (this.eventually (gt_mem_nhds (half_pos hε)))).exists
+  refine tendsto_integral_abs_isingPatternFreeEnergy_sub_of_forall_exists
+    (ρ := fun N => Measure.pi fun _ : Fin N => μ) (U := fun N σ x => f patternField[N, σ, x]) hM
+      fun δ hδ => ?_
+  obtain ⟨J, hJ0, hJ⟩ : ∃ J : ℝ, 0 ≤ J ∧ 2 * Real.exp (-J) * C ≤ δ := by
+    have : Tendsto (fun J : ℝ => 2 * Real.exp (-J) * C) atTop (𝓝 0) := by
+      simpa using (Real.tendsto_exp_neg_atTop_nhds_zero.const_mul 2).mul_const C
+    exact ((eventually_ge_atTop 0).and (this.eventually_le_const hδ)).exists
   set g : ℝ → ℝ := fun y => min (max (f y) (-J)) (2 * J / (p - 1)) with hg
   have hgm : Measurable g := by fun_prop
   have hgK (x : ℝ) : |g x| ≤ max |J| |2 * J / (p - 1)| := abs_min_max_neg_le _ _ _
   have hL (N : ℕ) := memLp_two_perceptronFreeEnergy_of_abs_le (Measure.pi fun _ : Fin N => μ)
     hgm hgK (M N)
-  -- the theorem for the bounded function `g`
-  have hbdd := tendsto_integral_abs_of_tendsto_integral_sq (.of_forall fun N =>
-    ((hL N).const_mul (N : ℝ)⁻¹).sub (memLp_const _))
-    (tendsto_integral_sq_perceptronFreeEnergy_sub_of_moments h3 h1 h2 hgm hgK
-      (hc.mono fun x hx => (hx.max continuousAt_const).min continuousAt_const) hα hM)
-  simp only [Pi.sub_apply] at hbdd
-  filter_upwards [hC, hbdd.eventually (gt_mem_nhds (half_pos hε)),
-    hM.eventually_lt_const (lt_add_one α)] with N hCN hbN hMN
-  obtain ⟨hFi, hF⟩ := integrable_and_integral_abs_perceptronFreeEnergy_truncation_sub_le
-    (Measure.pi fun _ : Fin N => μ) hf hp hJ0 hCN (M N)
-  rw [← hg] at hF
-  have h4 := integral_abs_mul_sub_le hFi ((hL N).integrable one_le_two)
-    (inv_nonneg.2 N.cast_nonneg) (perceptronParisiValue f α) (perceptronParisiValue g α)
-  have h5 : |perceptronParisiValue g α - perceptronParisiValue f α| ≤
-      α * (2 * Real.exp (-J) * C) :=
-    (abs_perceptronParisiValue_truncation_sub_le hf hp hJ0 hGi hα).trans (by gcongr)
-  have h6 := mul_le_mul_of_nonneg_left hF (inv_nonneg.2 (N.cast_nonneg (α := ℝ)))
-  rw [← mul_assoc, ← div_eq_inv_mul (M N : ℝ)] at h6
-  have h7 := mul_le_mul_of_nonneg_right hMN.le (by positivity : 0 ≤ 2 * Real.exp (-J) * C)
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg (integral_nonneg fun _ => abs_nonneg _)]
-  linarith
+  refine ⟨fun N σ x => g patternField[N, σ, x], perceptronParisiValue g α, ?_, ?_, ?_⟩
+  · refine (abs_perceptronParisiValue_truncation_sub_le hf hp hJ0 hGi hα).trans
+      (mul_le_mul_of_nonneg_left (le_trans ?_ hJ) hα)
+    gcongr
+  · -- the theorem for the bounded function `g`
+    exact tendsto_integral_abs_of_tendsto_integral_sq (.of_forall fun N =>
+      ((hL N).const_mul (N : ℝ)⁻¹).sub (memLp_const _))
+      (tendsto_integral_sq_perceptronFreeEnergy_sub_of_moments h3 h1 h2 hgm hgK
+        (hc.mono fun x hx => (hx.max continuousAt_const).min continuousAt_const) hα hM)
+  · filter_upwards [hC] with N hCN
+    obtain ⟨hFi, hF⟩ := integrable_and_integral_abs_perceptronFreeEnergy_truncation_sub_le
+      (Measure.pi fun _ : Fin N => μ) hf hp hJ0 hCN (M N)
+    have hGi := (hL N).integrable one_le_two
+    exact ⟨hGi, hGi.sub hFi, hF.trans (mul_le_mul_of_nonneg_left hJ (Nat.cast_nonneg _))⟩
 
 /-- **The mean free energy for general patterns and unbounded activations**, under the conditions of
 `tendsto_integral_abs_perceptronFreeEnergy_sub_of_integral_exp_le`. -/
@@ -253,15 +222,10 @@ theorem tendsto_integral_perceptronFreeEnergy_of_integral_exp_le
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy f x
       ∂(Measure.pi fun _ : Fin (M N) => Measure.pi fun _ : Fin N => μ)) atTop
         (𝓝 (perceptronParisiValue f α)) := by
-  refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero' (.of_forall fun _ => norm_nonneg _) ?_
-    (tendsto_integral_abs_perceptronFreeEnergy_sub_of_integral_exp_le h3 h1 h2 hf hc hp hC hα hM))
-  filter_upwards [hC] with N hN
-  have hF := (integrable_and_integral_abs_perceptronFreeEnergy_truncation_sub_le
-    (Measure.pi fun _ : Fin N => μ) hf hp le_rfl hN (M N)).1.const_mul (N : ℝ)⁻¹
-  have h := integral_sub hF (integrable_const (perceptronParisiValue f α))
-  rw [integral_const_mul, integral_const, probReal_univ, one_smul] at h
-  rw [← h]
-  exact abs_integral_le_integral_abs
+  simpa only [integral_const_mul] using tendsto_integral_of_tendsto_integral_norm_sub
+    (hC.mono fun N hN => (integrable_and_integral_abs_perceptronFreeEnergy_truncation_sub_le
+      (Measure.pi fun _ : Fin N => μ) hf hp le_rfl hN (M N)).1.const_mul (N : ℝ)⁻¹)
+    (tendsto_integral_abs_perceptronFreeEnergy_sub_of_integral_exp_le h3 h1 h2 hf hc hp hC hα hM)
 
 omit [IsProbabilityMeasure μ] in
 /-- The third absolute moment is finite if `exp (θ |x|)` is integrable for one `θ > 0`. -/
