@@ -450,18 +450,18 @@ theorem magnetizationField_secondMoment_le_of_add_const (hh : IsStepPath k ζ h)
 
 /-- **The field functional at a given magnetization** has ordered second moments. -/
 theorem isOrderedStepPathVariation_magnetizationFieldFunctional (k : ℕ) (ζ : ℕ → ℝ)
-    (hm : m ∈ Ioo (-1) 1) :
-    IsOrderedStepPathVariation k ζ (fun h => magnetizationFieldFunctional k ζ h m)
+    (K : ℝ) (hm : m ∈ Ioo (-1) 1) :
+    IsOrderedStepPathVariation k ζ K (fun h => magnetizationFieldFunctional k ζ h m)
       fun h p => ρ[k, ζ, h, p, (magnetizationField k ζ h m)] where
-  hasDerivWithinAt_segment hh hh' _ ha :=
+  hasDerivWithinAt_segment hh hh' _ _ _ ha :=
     hasDerivWithinAt_magnetizationFieldFunctional_segment hh hh' hm ha
-  exists_bound := ⟨1, fun h _ p _ => by
+  exists_bound := ⟨1, fun h _ _ p _ => by
     obtain ⟨h1, h2, -⟩ := log_cosh_bounds
     rw [abs_of_nonneg (parisiDerivSecondMoment_nonneg _ _ _ _ _ _)]
     exact (parisiDerivSecondMoment_le h1 h2 _ _ _ _ _).trans_eq (one_pow 2)⟩
-  le_of_eq_off hh hh' _ _ hjk heq hle hp :=
+  le_of_eq_off hh hh' _ _ _ hjk heq hle hp :=
     magnetizationField_secondMoment_le_of_eq_off hh hh' hm hjk heq hle hp
-  le_of_add_const hh hh' _ ha heq _ hp :=
+  le_of_add_const hh hh' _ _ ha heq _ hp :=
     magnetizationField_secondMoment_le_of_add_const hh hh' hm ha heq hp
 
 /-- **The field functional at a given magnetization is concave** along the segment between two step
@@ -470,7 +470,9 @@ theorem magnetizationFieldFunctional_concave_segment (hh : IsStepPath k ζ h)
     (hh' : IsStepPath k ζ h') (hm : m ∈ Ioo (-1) 1) {a : ℝ} (ha : a ∈ Icc (0 : ℝ) 1) :
     (1 - a) * magnetizationFieldFunctional k ζ h m + a * magnetizationFieldFunctional k ζ h' m ≤
       magnetizationFieldFunctional k ζ (fun p => h p + a * (h' p - h p)) m :=
-  (isOrderedStepPathVariation_magnetizationFieldFunctional k ζ hm).concave_segment hh hh' ha
+  (isOrderedStepPathVariation_magnetizationFieldFunctional k ζ (2 * max (h k) (h' k)) hm
+    ).concave_segment hh hh' (by gcongr; exact le_max_left _ _)
+      (by gcongr; exact le_max_right _ _) ha
 
 /-- **The supporting inequality at a given magnetization.** -/
 theorem magnetizationFieldFunctional_le_sub_sum (hh : IsStepPath k ζ h) (hh' : IsStepPath k ζ h')
@@ -478,6 +480,7 @@ theorem magnetizationFieldFunctional_le_sub_sum (hh : IsStepPath k ζ h) (hh' : 
     magnetizationFieldFunctional k ζ h' m ≤ magnetizationFieldFunctional k ζ h m -
       (∑ p ∈ Finset.range k, (ζ (p + 1) - ζ p) * (h' (p + 1) - h (p + 1)) *
         ρ[k, ζ, h, (p + 1), (magnetizationField k ζ h m)]) / 2 :=
-  (isOrderedStepPathVariation_magnetizationFieldFunctional k ζ hm).le_sub_sum hh hh'
+  (isOrderedStepPathVariation_magnetizationFieldFunctional k ζ (2 * max (h k) (h' k)) hm
+    ).le_sub_sum hh hh' (by gcongr; exact le_max_left _ _) (by gcongr; exact le_max_right _ _)
 
 end SpinGlasses

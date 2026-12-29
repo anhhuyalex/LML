@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.VanishingSecondMoment
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
@@ -111,12 +112,7 @@ theorem condExp_ae_eq_of_integral_sq_condExp_eq (hm₁₂ : m₁ ≤ m₂) (hm�
   have h2 : MemLp (μ[f | m₂]) 2 μ := hf.condExp (by norm_num)
   have h0 : ∫ ω, (μ[f | m₂] ω - μ[f | m₁] ω) ^ 2 ∂μ = 0 := by
     rw [integral_sq_condExp_sub_condExp_of_le hm₁₂ hm₂ hf, hnorm, sub_self]
-  have hint : Integrable (fun ω => (μ[f | m₂] ω - μ[f | m₁] ω) ^ 2) μ :=
-    (h2.sub h1).integrable_sq
-  have := (integral_eq_zero_iff_of_nonneg (fun ω => sq_nonneg _) hint).1 h0
-  filter_upwards [this] with ω hω
-  have : μ[f | m₂] ω - μ[f | m₁] ω = 0 := by simpa using hω
-  linarith
+  exact ((integral_sub_sq_nonpos_iff (h2.sub h1).integrable_sq).1 h0.le).symm
 
 /-- **Equality of conditional expectations passes to dominated limits.** If `f n → f` almost
 everywhere, with an integrable bound, and the conditional expectations of every `f n` given `m₁` and

@@ -83,8 +83,9 @@ local notation "𝔤[" T ", " h "]" =>
 
 variable {h p : ℝ → ℝ}
 
-/-- The second moments for the field functional do not depend on the total variance. -/
-private theorem IsMonotonePath.integral_fieldSecondMoment_eq (hh : IsMonotonePath R h) {S T t : ℝ}
+/-- The integrals of the second moments for the field functional do not depend on the total
+variance `T`, which is any number that is at least the bound `R` of the field path. -/
+theorem IsMonotonePath.integral_fieldSecondMoment_eq (hh : IsMonotonePath R h) {S T t : ℝ}
     (hT : 0 < T) (hRT : R ≤ T) (hTS : T ≤ S) (ht : t ∈ Icc 0 T) :
     ∫ s in 0..t, 𝔤[S, h] s = ∫ s in 0..t, 𝔤[T, h] s := by
   have hw := hh.weight_measureReal_Iic S

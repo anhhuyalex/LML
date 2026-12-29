@@ -1483,13 +1483,15 @@ $|p^{(n)}_i-q^{(n)}_i|\le2^{-n}M$ and with $F(p^{(n)})+F(q^{(n)})\le F(p)+F(q)$.
         SpinGlasses.IsOrderedStepPathVariation.add_le_add_max_min,
         SpinGlasses.IsOrderedStepPathVariation.le_sub_sum,
         SpinGlasses.IsOrderedStepPathVariation.concave_segment,
+        SpinGlasses.IsOrderedStepPathVariation.add_sum_sq,
+        SpinGlasses.IsOrderedStepPathVariation.le_sub_sum_sub_sum_sq,
         SpinGlasses.IsStepPath.max,
         SpinGlasses.IsStepPath.min}
   \leanok
   \uses{thm:pp:translation-submodular, def:pp:step-path}
 \litsource{No source found for this form; it isolates the properties used in OpenAI 2026, Theorem~3.5}
-Fix a partition. Let $L$ be a function of the values of the step paths with this partition, and let $\rho_p(h)$
-be numbers with the following properties.
+Fix a partition and a number $K$. Let $L$ be a function of the values of the step paths with this partition, and let $\rho_p(h)$
+be numbers. Suppose that they have the following properties for all step paths with values at most $K$.
 \begin{enumerate}
 \item Along the segment between two step paths $h,h'$ the derivative of $L$ is
 $-\frac12\sum_{p<k}(\zeta_{p+1}-\zeta_p)(h'_{p+1}-h_{p+1})\,\rho_{p+1}$, with $\rho$ taken at the point of the segment.
@@ -1497,11 +1499,14 @@ $-\frac12\sum_{p<k}(\zeta_{p+1}-\zeta_p)(h'_{p+1}-h_{p+1})\,\rho_{p+1}$, with $\
 \item If $h'$ is $h$ with a larger value at $j$, then $\rho_p(h')\le\rho_p(h)$ for $1\le p<j$.
 \item If $h'_p=h_p+a$ for $1\le p\le k$, where $a\ge0$, then $\rho_p(h)\le\rho_p(h')$ for $1\le p\le k$.
 \end{enumerate}
-Then $L$ depends only on $h_0,\dots,h_k$, it is Lipschitz, $L(P)+L(Q)\le L(\max(P,Q))+L(\min(P,Q))$, and
+Then on these paths $L$ depends only on $h_0,\dots,h_k$, it is Lipschitz, and $L(P)+L(Q)\le L(\max(P,Q))+L(\min(P,Q))$. If the values of $h$ and $h'$ are at most $K/2$, then
 \[
  L(h')\le L(h)-\frac12\sum_{p<k}(\zeta_{p+1}-\zeta_p)(h'_{p+1}-h_{p+1})\,\rho_{p+1}(h).
 \]
 Consequently $(1-a)L(h)+a\,L(h')\le L((1-a)h+ah')$ for $a\in[0,1]$.
+
+Suppose also that $\rho_p(h)+\kappa a\le\rho_p(h')$ in (4), for a real number $\kappa$. Then the right side of the supporting inequality can be made smaller by the term
+$\frac\kappa4\sum_{p<k}(\zeta_{p+1}-\zeta_p)(h'_{p+1}-h_{p+1})^2$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -1541,6 +1546,10 @@ paths with the given partition gives $L(h)+L(h')\le2L(\frac12(h+h'))$.
 
 \emph{Step 7 (concavity).} Let $h^a=(1-a)h+ah'$. Use the supporting inequality at $h^a$ for the paths $h$ and $h'$, with the factors $1-a$ and $a$, and add. The sums cancel, because
 $(1-a)(h-h^a)+a(h'-h^a)=0$.
+
+\emph{Step 8 (the quadratic term).} The functional $L(h)+\frac\kappa4\sum_{p<k}(\zeta_{p+1}-\zeta_p)h_{p+1}^2$ has the coefficients $\rho_p(h)-\kappa h_p$. They satisfy (1) and (2). They satisfy (3), because $h'_p=h_p$ for $p<j$, and (4), because of the lower bound of the growth. Apply the supporting inequality to this functional and expand the square.
+
+The bound $K$ is used only in the last statement, where $\kappa$ may depend on it. The factor $2$ between $K$ and the values of $h$ comes from Step~4, where the values $Q_p+a$ occur.
 \end{proof}
 
 \begin{theorem}[The field functional is supermodular]\label{thm:pp:supermodular}
@@ -1720,6 +1729,8 @@ terminal function and $A=(U_{i+1}')^2$.
         SpinGlasses.IsStepPathVariation.le_sub_integral,
         SpinGlasses.IsStepPathVariation.intervalIntegrable_mul,
         SpinGlasses.IsStepPathVariation.concave,
+        SpinGlasses.IsStepPathVariation.le_sub_integral_sub_integral_sq,
+        SpinGlasses.IsStepPathVariation.concave_add_integral_sq,
         SpinGlasses.IsStepPathVariation.stepPathConjugate_eq}
   \leanok
   \uses{thm:pp:ordered-variation, lem:pp:refinement, def:pp:functionals}
@@ -1734,6 +1745,10 @@ $[\zeta_i,\zeta_{i+1})$. For step paths $h,h'$ with any two partitions:
 \item $L(h')\le L(h)-\frac12\int_0^1(h'(u)-h(u))\,\rho_h(u)\,du$.
 \item If $g$ is a step path with $g=(1-a)h+ah'$ on $[0,1)$ and $a\in[0,1]$, then $(1-a)L(h)+a\,L(h')\le L(g)$.
 \item The conjugate of $L$ at $\rho_h$ is $L(h)+\frac12\int_0^1h(u)\rho_h(u)\,du$.
+\item Let the values of $h$ and $h'$ be at most $T$. Suppose that the coefficients increase at least by $\kappa a$ if all values of a path increase by $a\ge0$ and the new values are at most $2T$. Then the bound in (1) also holds with the additional term $-\frac\kappa4\int_0^1(h'-h)^2$ on the right side, and for $g$ as in (2)
+\[
+ (1-a)L(h)+a\,L(h')+\frac\kappa4\,a(1-a)\int_0^1(h'-h)^2\le L(g).
+\]
 \end{enumerate}
 \end{theorem}
 \begin{proof}
@@ -1741,7 +1756,7 @@ $[\zeta_i,\zeta_{i+1})$. For step paths $h,h'$ with any two partitions:
 (1) Take a common refinement (Lemma~\ref{lem:pp:refinement}). None of the terms changes, and the integral is the sum
 in the supporting inequality of Theorem~\ref{thm:pp:ordered-variation}. (2) Use (1) at $g$ for the paths $h$ and $h'$,
 with the factors $1-a$ and $a$, and add. (3) By (1), $L(h')+\frac12\int h'\rho_h\le L(h)+\frac12\int h\rho_h$ for
-every $h'$, with equality for $h'=h$.
+every $h'$, with equality for $h'=h$. (4) is the same argument with the quadratic term of Theorem~\ref{thm:pp:ordered-variation}. The factor in the last display is $(1-a)a^2+a(1-a)^2=a(1-a)$.
 \end{proof}
 
 \begin{theorem}[Concavity and entropy for arbitrary partitions]\label{thm:pp:overlap-entropy}
@@ -1901,6 +1916,8 @@ $\mathcal V_{f,T}(p'_n)\le\mathcal V_{f,T}(p_n)$. Let $n\to\infty$. Two paths th
         SpinGlasses.monotoneFieldFunctional_nonpos,
         SpinGlasses.IsMonotonePath.convexCombination,
         SpinGlasses.exists_isStepPath_convexCombination,
+        SpinGlasses.tendsto_integral_sub_sq_of_isMonotonePath,
+        SpinGlasses.monotoneFieldFunctional_concave_add_of_isStepPath,
         SpinGlasses.monotoneFieldFunctional_concave}
   \leanok
   \uses{thm:pp:monotone-recursion, thm:pp:field-functional, thm:pp:overlap-entropy}
@@ -7527,7 +7544,8 @@ The lower bound of $\mathscr P_C(\alpha)$ is in the proof of Theorem~\ref{thm:pp
 \end{proof}
 
 \begin{lemma}[Curvature of the recursion]\label{lem:pp:curvature}
-  \lean{SpinGlasses.le_deriv_deriv_parisiRecursion,
+  \lean{SpinGlasses.parisiRecursionMean_deriv_deriv_le,
+        SpinGlasses.le_deriv_deriv_parisiRecursion,
         SpinGlasses.deriv_deriv_add_sq_deriv_sub_parisiRecursion_le,
         SpinGlasses.concaveOn_parisiRecursion,
         ProbabilityTheory.hasDerivAt_log_integral_exp_comp_add_gaussianReal_of_le,
@@ -7544,7 +7562,7 @@ Let $U$ be any function of the recursion with weights in $[0,1]$ that starts fro
 \end{lemma}
 \begin{proof}
   \leanok
-For the density proportional to $e^{f(x+\sqrt v\xi)}$ with respect to the law of $\xi$, two integrations by parts give $W_v''=(\operatorname{Var}\xi-1)/v\ge-1/v$. If $|f|\le B$, then $W_v''+(W_v')^2=(\mathbb E\xi^2e^f/\mathbb Ee^f-1)/v\le(e^{2B}-1)/v$. One step with the weight $t$ satisfies $U'=\langle V'\rangle$ and $U''+t(U')^2=\langle V''+t(V')^2\rangle$ for a tilted mean. Since $\langle V'\rangle^2\le\langle(V')^2\rangle$, a lower bound of $V''$ passes to $U''$ for $t\ge0$, and an upper bound of $V''+(V')^2$ passes to $U''+(U')^2$ for $t\le1$. This proves (2). For (1), the step preserves concavity by the Pr\'ekopa--Leindler inequality, so $-1/v\le U''\le0$.
+For the density proportional to $e^{f(x+\sqrt v\xi)}$ with respect to the law of $\xi$, two integrations by parts give $W_v''=(\operatorname{Var}\xi-1)/v\ge-1/v$. If $|f|\le B$, then $W_v''+(W_v')^2=(\mathbb E\xi^2e^f/\mathbb Ee^f-1)/v\le(e^{2B}-1)/v$. One step with the weight $t$ satisfies $U'=\langle V'\rangle$ and $U''+t(U')^2=\langle V''+t(V')^2\rangle$ for a tilted mean. Since $\langle V'\rangle^2\le\langle(V')^2\rangle$, $U''\ge\langle V''\rangle$ for $t\ge0$. Hence for nonnegative weights $U''$ is at least the mean of $f''$ along the chain, and every lower bound of $f''$ passes to $U''$. Similarly, an upper bound of $V''+(V')^2$ passes to $U''+(U')^2$ for $t\le1$. This proves (2). For (1), the step preserves concavity by the Pr\'ekopa--Leindler inequality, so $-1/v\le U''\le0$.
 \end{proof}
 
 \begin{theorem}[A path and its mean]\label{thm:pp:path-and-mean}
@@ -8325,7 +8343,6 @@ Case (2) is the case $c=r=0$ of (1), and $\mathcal P(0)=\alpha\log\mathbb Ee^{f(
         SpinGlasses.stepPathRecursion_sub_eq_integral,
         SpinGlasses.tendsto_stepPathRecursion_two_values_sub_div_one_sub,
         SpinGlasses.tendsto_stepPathRecursion_two_values_sub_div,
-        SpinGlasses.convexOn_stepPathRecursion_two_values_weight,
         SpinGlasses.oneJumpSecondMoment_eq_of_smoothing,
         SpinGlasses.tendsto_stepPathRecursion_two_values_sub_div_of_oscillation}
   \leanok
@@ -8348,33 +8365,25 @@ where $g^{(e)}(s)$ is the second moment of the derivative, at the level of the m
 \end{proof}
 
 \begin{lemma}[The entropy when mass is moved]\label{lem:pp:entropy-mass-transfer}
-  \lean{IsCompact.exists_eq_forall_le_of_eventually_exists_add_mul_le,
-        SpinGlasses.IsStepPath.exists_field_of_lt_isingEntropy,
-        SpinGlasses.exists_forall_isingFieldFunctional_const_add_le,
-        SpinGlasses.eq_of_isingFieldFunctional_const_add_eq,
-        SpinGlasses.exists_field_of_isingEntropy_two_values_ge_of_le,
-        SpinGlasses.exists_field_of_isingEntropy_two_values_ge_of_ge}
+  \lean{SpinGlasses.exists_field_of_add_le_isingEntropy_of_map_eq_dirac}
   \leanok
-  \uses{lem:pp:mass-transfer, thm:pp:rs-upper}
+  \uses{lem:at:entropy-first-variation, thm:at:field-path-unique, thm:pp:rs-upper}
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:constant-criterion-necessary}}
-Let $r\ge0$, $c=\mathbb E\tanh^2(\sqrt rG)$ and $v\in[0,1)$, and let $q_e$ be the path of Lemma~\ref{lem:pp:mass-transfer}. Let $b(e)\to A$ for $e\downarrow0$, and suppose that $S(q_e)\ge S(c)+e\,b(e)$ for all small $e$. Then there is $t\ge0$ with
+Let $r\ge0$, $c=\mathbb E\tanh^2(\sqrt rG)$ and $v\in[0,1)$. For $0<e<1$ let $q_e$ be the nondecreasing path of Lemma~\ref{lem:pp:mass-transfer}, which has the value $v$ on a set of measure $e$ and the value $c$ on the rest. Let $b(e)\to A$ for $e\downarrow0$, and suppose that $S(q_e)\ge S(c)+e\,b(e)$ for all small $e$. Then there is $t\ge0$ with
 \[
  A\le\frac12\Big(tv-rc-\int_r^t\gamma_r(s)\,ds\Big).
 \]
 \end{lemma}
 \begin{proof}
   \leanok
-In the definition of $S(q_e)$ it is enough to take field paths that are constant where $q_e$ is constant. Such a path has the value $y\ge0$ on the set where $q_e=c$ and $z\ge0$ on the set where $q_e=v$, with the order of $c$ and $v$. Let $L_e(y,z)$ be its field functional. So for small $e$ there are $(y_e,z_e)$ with
-\begin{equation}\label{eq:pp:near-maximizer}
- S(c)+e\,(b(e)-e)\le L_e(y_e,z_e)+\tfrac12\big((1-e)\,y_ec+e\,z_ev\big).
-\end{equation}
-The function $e\mapsto L_e(y,z)$ is convex on $[0,1]$, because the recursion is a convex function of the weights for the convex function $\log\cosh$. Its values at $0$ and $1$ are $\ell(y)$ and $\ell(z)$. Hence the right side of \eqref{eq:pp:near-maximizer} is at most $(1-e)\big(\ell(y_e)+\frac12y_ec\big)+e\big(\ell(z_e)+\frac12z_ev\big)$. For a number $w<1$ there is a constant $C_w$ with $\ell(y)+\frac12yw\le C_w-\frac{1-w}4y$ for all $y\ge0$: compare with the constant path $\frac{1+w}2$, whose entropy is finite. The first bracket is also at most $S(c)$. So $y_e$ and $z_e$ are bounded.
-
-Let $\rho_e(y,z)=\big(L_e(y,z)-\ell(y)\big)/e+\frac12(zv-yc)$. By convexity $\rho_e(y,z)$ is nondecreasing in $e$, and \eqref{eq:pp:near-maximizer} is
+This is the first variation of the entropy, Lemma~\ref{lem:at:entropy-first-variation}, for the constant paths $p=c$ and $p'=v$. Choose $K>r$ with $\max(c,v)\le\mathbb E\tanh^2(\sqrt K\,G)$, which is possible because $\max(c,v)<1$. The lemma gives an optimal field path $h$ of the constant path $c$ and a field path $h'$, both with values in $[0,K]$, such that
 \[
- S(c)+e\,(b(e)-e)\le\ell(y_e)+\tfrac12y_ec+e\,\rho_e(y_e,z_e).
+ A\le\frac12\Big(\int_0^K(F_{h'}-F_h)(s)\,\gamma_h(s)\,ds+v\int h'-c\int h\Big).
 \]
-Take a limit point $(y,t)$ of $(y_e,z_e)$ for $e\to0$. The numbers $\rho_e(y_e,z_e)$ are bounded above by $\rho_1(y_e,z_e)$, so $\ell(y)+\frac12yc=S(c)$. The function $\ell(y)+\frac12yc$ is strictly concave, since its derivative is $\frac12\big(c-\mathbb E\tanh^2(\sqrt yG)\big)$. Hence $y=r$. Since $\ell(y_e)+\frac12y_ec\le S(c)$, we have $b(e)-e\le\rho_e(y_e,z_e)\le\rho_{e'}(y_e,z_e)$ for $e\le e'$. Let $e\to0$ with fixed $e'$, which gives $A\le\rho_{e'}(r,t)$. For $e'\to0$, Lemma~\ref{lem:pp:mass-transfer} for the function $\log\cosh$ gives $\rho_{e'}(r,t)\to\frac12\big(tv-rc-\int_r^t\gamma_r\big)$.
+By Theorem~\ref{thm:pp:rs-upper} the constant $r$ is an optimal field path of $c$, and by Theorem~\ref{thm:at:field-path-unique} it is the only one, up to a set of measure zero. So $h=r$ almost everywhere and $\gamma_h=\gamma_r$. The path $h'$ is constant where $p'$ is constant, so $h'=t$ on $(0,1)$ for a number $t\ge0$. Then $F_h=1_{[r,\infty)}$ and $F_{h'}=1_{[t,\infty)}$, and
+\[
+ \int_0^K(F_{h'}-F_h)\,\gamma_r=\int_t^K\gamma_r-\int_r^K\gamma_r=-\int_r^t\gamma_r .
+\]
 \end{proof}
 
 \begin{theorem}[The criterion is necessary]\label{thm:pp:constant-criterion-necessary}
@@ -8849,6 +8858,7 @@ Let $F$ be differentiable with $|F'|\le D$, and let $\nu$ be the law on $\mathbb
 \begin{lemma}[The second moments of the derivative grow]\label{lem:pp:second-moment-growth}
   \lean{SpinGlasses.integral_deriv_deriv_le_deriv_deriv_parisiRecursion_succ,
         SpinGlasses.exists_max_sub_mul_cosh_le,
+        SpinGlasses.max_sub_mul_cosh_le_parisiRecursionMean,
         SpinGlasses.max_sub_mul_cosh_le_deriv_deriv_parisiRecursion,
         SpinGlasses.mul_sq_le_parisiDerivSecondMoment_succ_sub}
   \leanok

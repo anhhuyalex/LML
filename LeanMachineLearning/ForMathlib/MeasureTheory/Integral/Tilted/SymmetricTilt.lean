@@ -13,6 +13,7 @@ import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedAssociation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ChebyshevAssociation
 
 /-!
 # Symmetric measures in a field
@@ -32,6 +33,8 @@ fields `x ≥ 0` to monotonicity in `|z|`, and the association inequality for ti
   `[0, ∞)` decreases with the absolute value of the field.
 * `MeasureTheory.integral_tilted_add_mul_le`: the comparison of the means of two odd functions under
   two tilts.
+* `MeasureTheory.integral_mul_integral_le_integral_mul_tilted_add_mul`: a function that is
+  nondecreasing in `|z|` and an odd nondecreasing function are positively correlated for `x ≥ 0`.
 -/
 
 public section
@@ -237,5 +240,58 @@ theorem integral_tilted_add_mul_le (hφ : ∀ z, φ (-z) = -φ z) (hψ : ∀ z, 
   · dsimp only
     rw [← e hφ z, ← e hψ z]
     exact mul_le_mul_of_nonneg_right (hφψ _ (abs_nonneg z)) (htm (abs_nonneg z) le_rfl).1
+
+/-- **Chebyshev's inequality for a symmetric measure in a field `x ≥ 0`.** Let `φ` be nondecreasing
+in `|z|` and let `ψ` be odd and nondecreasing. For the probability measure with the density
+proportional to `exp (g z + x z)`, where `g` is even, the product of the means of `φ` and `ψ` is at
+most the mean of the product. The function `φ` need not be monotone in `z`. The field makes the
+positive values of `z` more likely, and there both functions increase. -/
+theorem integral_mul_integral_le_integral_mul_tilted_add_mul
+    (hφ : ∀ z w, |z| ≤ |w| → φ z ≤ φ w) (hψ : ∀ z, ψ (-z) = -ψ z) (hψm : Monotone ψ)
+    (hg : ∀ z, g (-z) = g z) (hx : 0 ≤ x)
+    (he : Integrable (fun z => Real.exp (g z + x * z)) ν)
+    (h1 : Integrable (fun z => φ z * Real.exp (g z + x * z)) ν)
+    (h2 : Integrable (fun z => ψ z * Real.exp (g z + x * z)) ν)
+    (h3 : Integrable (fun z => φ z * ψ z * Real.exp (g z + x * z)) ν) :
+    (∫ z, φ z ∂ν.tilted fun z => g z + x * z) * ∫ z, ψ z ∂ν.tilted (fun z => g z + x * z) ≤
+      ∫ z, φ z * ψ z ∂ν.tilted fun z => g z + x * z := by
+  have hφe : ∀ z, φ (-z) = φ z := fun z =>
+    le_antisymm (hφ _ _ (abs_neg z).le) (hφ _ _ (abs_neg z).ge)
+  rw [integral_tilted_add_mul_of_even hφe hg he h1, integral_tilted_add_mul_of_odd hψ hg he h2,
+    integral_tilted_add_mul_of_odd (fun z => by rw [hφe, hψ, mul_neg]) hg he h3]
+  rcases eq_or_ne ν 0 with rfl | hν
+  · simp
+  have : NeZero ν := ⟨hν⟩
+  have he' := integrable_mul_exp_add_log_cosh (φ := fun _ => 1) (x := x) hg
+    (by simpa only [one_mul] using he) (by simpa only [one_mul] using he)
+  simp only [one_mul] at he'
+  have := isProbabilityMeasure_tilted he'
+  have hint : ∀ {F : ℝ → ℝ}, Integrable (fun z => F z * Real.exp (g z + x * z)) ν →
+      Integrable (fun z => F (-z) * Real.exp (g z + x * z)) ν →
+        Integrable F (ν.tilted fun z => g z + Real.log (Real.cosh (x * z))) := fun h h' =>
+    (integrable_tilted_iff he' _).2 (by
+      simpa only [smul_eq_mul, mul_comm] using integrable_mul_exp_add_log_cosh hg h h')
+  have ht : ∀ {F : ℝ → ℝ}, Integrable F (ν.tilted fun z => g z + Real.log (Real.cosh (x * z))) →
+      Integrable (fun z => F z * Real.tanh (x * z))
+        (ν.tilted fun z => g z + Real.log (Real.cosh (x * z))) := fun h =>
+    h.mul_bdd (c := 1) (Real.continuous_tanh.comp (by fun_prop)).aestronglyMeasurable
+      (ae_of_all _ fun z => (Real.abs_tanh_lt_one _).le)
+  have hb (z : ℝ) : ψ z * Real.tanh (x * z) = ψ |z| * Real.tanh (x * |z|) := by
+    rcases abs_choice z with h | h <;> rw [h]
+    rw [hψ, mul_neg, Real.tanh_neg, neg_mul_neg]
+  have hψ0 : ψ 0 = 0 := by linarith [neg_zero (G := ℝ) ▸ hψ 0]
+  have hmono (z w : ℝ) (h : |z| ≤ |w|) :
+      ψ z * Real.tanh (x * z) ≤ ψ w * Real.tanh (x * w) := by
+    rw [hb z, hb w]
+    exact mul_le_mul (hψm h) (Real.tanh_strictMono.monotone (mul_le_mul_of_nonneg_left h hx))
+      (Real.tanh_nonneg_iff.2 (mul_nonneg hx (abs_nonneg z))) (hψ0 ▸ hψm (abs_nonneg w))
+  have h1' := hint h1 (by simpa only [hφe] using h1)
+  have h2' := ht (hint h2 (by simpa only [hψ, neg_mul, Pi.neg_def] using h2.neg))
+  have h3' := ht (hint h3 (by simpa only [hφe, hψ, mul_neg, neg_mul, Pi.neg_def] using h3.neg))
+  simp only [mul_assoc] at h3' ⊢
+  refine integral_mul_integral_le_integral_mul h1' h2' h3' fun z w => ?_
+  rcases le_total |z| |w| with h | h
+  · exact mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.2 (hφ _ _ h)) (sub_nonpos.2 (hmono _ _ h))
+  · exact mul_nonneg (sub_nonneg.2 (hφ _ _ h)) (sub_nonneg.2 (hmono _ _ h))
 
 end MeasureTheory

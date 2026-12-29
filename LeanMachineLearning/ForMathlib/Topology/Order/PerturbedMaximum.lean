@@ -19,13 +19,9 @@ number that bounds the slopes near this point for small `e` is at least `A`. Thi
 Danskin's envelope theorem that gives a maximizer with a large slope. The envelope theorem itself is
 derived from it in `Analysis/Calculus/UniqueMaximizerEnvelope`.
 
-If the slopes are nondecreasing in `e`, then all the slopes at this point are at least `A`, and they
-only have to be upper semicontinuous for each fixed `e`.
-
 ## Main results
 
 * `IsCompact.exists_eq_forall_le_of_eventually_le`
-* `IsCompact.exists_eq_forall_le_of_eventually_exists_add_mul_le`
 -/
 
 @[expose] public section
@@ -67,23 +63,3 @@ theorem IsCompact.exists_eq_forall_le_of_eventually_le {X : Type*} [TopologicalS
   · refine le_of_tendsto (hb.mono_left hU) ?_
     filter_upwards [hq.eventually hB, hU hp, hpos] with e h1 h2 h3
     exact (le_of_mul_le_mul_left (by linarith [h2.2, hφm _ h2.1]) h3).trans h1
-
-/-- **A maximizer with a large slope.** Let `K` be compact and let `φ ≤ m` on `K`. Let the slopes
-`ρ e` be upper semicontinuous on `K` and nondecreasing in `e ∈ (0, 1]`. If for all small `e > 0`
-there is a point `p` of `K` with `m + e b(e) ≤ φ p + e ρ e p`, and `b(e)` tends to `A` as `e` tends
-to `0`, then there is a point `p` of `K` with `φ p = m` and `A ≤ ρ e p` for all `e ∈ (0, 1]`. -/
-theorem IsCompact.exists_eq_forall_le_of_eventually_exists_add_mul_le {X : Type*}
-    [TopologicalSpace X] {K : Set X} (hK : IsCompact K) {φ : X → ℝ} {ρ : ℝ → X → ℝ} {b : ℝ → ℝ}
-    {m A : ℝ} (hφ : UpperSemicontinuousOn φ K) (hφm : ∀ p ∈ K, φ p ≤ m)
-    (hρ : ∀ e ∈ Ioc (0 : ℝ) 1, UpperSemicontinuousOn (ρ e) K)
-    (hmono : ∀ p ∈ K, MonotoneOn (ρ · p) (Ioc 0 1)) (hb : Tendsto b (𝓝[>] 0) (𝓝 A))
-    (h : ∀ᶠ e in 𝓝[>] 0, ∃ p ∈ K, m + e * b e ≤ φ p + e * ρ e p) :
-    ∃ p ∈ K, φ p = m ∧ ∀ e ∈ Ioc (0 : ℝ) 1, A ≤ ρ e p := by
-  have hbd {e : ℝ} (he : e ∈ Ioc (0 : ℝ) 1) {p : X} (hp : p ∈ K) {B : ℝ} (hB : ρ e p < B) :
-      ∀ᶠ q in 𝓝[>] (0 : ℝ) ×ˢ 𝓝[K] p, ρ q.1 q.2 ≤ B := by
-    filter_upwards [prod_mem_prod (Ioo_mem_nhdsGT he.1)
-      (inter_mem (hρ e he p hp B hB) self_mem_nhdsWithin)] with q ⟨h1, h2, h3⟩
-    exact (hmono _ h3 ⟨h1.1, h1.2.le.trans he.2⟩ he h1.2.le).trans (le_of_lt h2)
-  obtain ⟨p, hp, hpm, hA⟩ := hK.exists_eq_forall_le_of_eventually_le le_rfl hφ hφm
-    (fun p hp => ⟨_, hbd ⟨one_pos, le_rfl⟩ hp (lt_add_one _)⟩) hb h
-  exact ⟨p, hp, hpm, fun e he => le_of_forall_gt_imp_ge_of_dense fun B hB => hA B (hbd he hp hB)⟩

@@ -47,23 +47,6 @@ namespace SpinGlasses
 
 variable {f A B : ℝ → ℝ} {C : ℝ}
 
-/-- The tilted mean of a constant. -/
-@[simp]
-theorem parisiRecursionMean_const (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|) (c : ℝ) :
-    ∀ (r : ℕ) (ζ δ : ℕ → ℝ) (x : ℝ), parisiRecursionMean f (fun _ => c) r ζ δ x = c
-  | 0, _, _, _ => rfl
-  | r + 1, ζ, δ, x => by
-    have := isProbabilityMeasure_tilted_parisiRecursion hf hO r (fun p => ζ (p + 1))
-      (fun p => δ (p + 1)) (ζ 0) x (δ 0)
-    simp [parisiRecursionMean_succ, parisiRecursionMean_const hf hO c r]
-
-/-- A lower bound of a bounded function is a lower bound of its tilted mean. -/
-theorem le_parisiRecursionMean {c : ℝ} (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
-    (hA : Measurable A) (hC : ∀ x, |A x| ≤ C) (hc : ∀ x, c ≤ A x) (r : ℕ) (ζ δ : ℕ → ℝ) (x : ℝ) :
-    c ≤ parisiRecursionMean f A r ζ δ x :=
-  (parisiRecursionMean_const hf hO c r ζ δ x).symm.trans_le
-    (parisiRecursionMean_mono hf hO measurable_const (fun _ => le_rfl) hA hC hc r ζ δ x)
-
 /-- The tilted mean of `exp B` is at least `exp (-C)` if `|B| ≤ C`. -/
 theorem exp_neg_le_parisiRecursionMean_exp (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
     (hB : Measurable B) (hC : ∀ x, |B x| ≤ C) (r : ℕ) (ζ δ : ℕ → ℝ) (x : ℝ) :

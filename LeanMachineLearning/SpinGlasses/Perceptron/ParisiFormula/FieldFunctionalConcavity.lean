@@ -36,7 +36,8 @@ derivatives, and it includes paths with equal values and with the value `0`.
 
 @[expose] public section
 
-open MeasureTheory ProbabilityTheory Set
+open MeasureTheory ProbabilityTheory Set Filter
+open scoped Topology
 
 namespace SpinGlasses
 
@@ -60,20 +61,27 @@ theorem isingFieldFunctional_congr (hh : IsStepPath k ζ h) (hh' : IsStepPath k 
 
 /-- **The second moments of a field path give the first variation of `ℓ`, and they are ordered.**
 -/
-theorem isOrderedStepPathVariation_isingFieldFunctional (k : ℕ) (ζ : ℕ → ℝ) :
-    IsOrderedStepPathVariation k ζ (isingFieldFunctional k ζ) (fieldDerivSecondMoment k ζ) where
-  hasDerivWithinAt_segment hh hh' _ ha := hasDerivWithinAt_isingFieldFunctional_segment hh hh' ha
-  exists_bound := ⟨1, fun h _ p _ => by
+theorem isOrderedStepPathVariation_isingFieldFunctional (k : ℕ) (ζ : ℕ → ℝ) (K : ℝ) :
+    IsOrderedStepPathVariation k ζ K (isingFieldFunctional k ζ) (fieldDerivSecondMoment k ζ) where
+  hasDerivWithinAt_segment hh hh' _ _ _ ha :=
+    hasDerivWithinAt_isingFieldFunctional_segment hh hh' ha
+  exists_bound := ⟨1, fun h _ _ p _ => by
     obtain ⟨h1, h2⟩ := fieldDerivSecondMoment_mem_Icc k ζ h (p + 1)
     rwa [abs_of_nonneg h1]⟩
-  le_of_eq_off hh hh' _ _ hjk heq hle hp :=
+  le_of_eq_off hh hh' _ _ _ hjk heq hle hp :=
     fieldDerivSecondMoment_le_of_eq_off hh hh' hjk heq hle hp
-  le_of_add_const hh hh' _ ha heq _ hp := fieldDerivSecondMoment_le_of_add_const hh hh' ha heq hp
+  le_of_add_const hh hh' _ _ ha heq _ hp := fieldDerivSecondMoment_le_of_add_const hh hh' ha heq hp
 
 /-- The field functional is continuous in the values of the path. -/
 theorem continuousOn_isingFieldFunctional (k : ℕ) (ζ : ℕ → ℝ) :
     ContinuousOn (isingFieldFunctional k ζ) {h | IsStepPath k ζ h} :=
-  (isOrderedStepPathVariation_isingFieldFunctional k ζ).continuousOn
+  fun h hh => by
+    have hk : ∀ᶠ g : ℕ → ℝ in 𝓝 h, g k < h k + 1 :=
+      (continuous_apply k).tendsto h |>.eventually_lt_const (lt_add_one _)
+    refine ((isOrderedStepPathVariation_isingFieldFunctional k ζ (h k + 1)).continuousOn h
+      ⟨hh, (lt_add_one _).le⟩).mono_of_mem_nhdsWithin ?_
+    filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds hk] with g hg hgk
+    exact ⟨hg, hgk.le⟩
 
 /-- **The field functional is supermodular:** `ℓ P + ℓ Q ≤ ℓ (max P Q) + ℓ (min P Q)`, where the
 maximum and the minimum of the two paths are taken at each value. -/
@@ -81,7 +89,8 @@ theorem isingFieldFunctional_add_le_add_max_min (hP : IsStepPath k ζ P) (hQ : I
     isingFieldFunctional k ζ P + isingFieldFunctional k ζ Q ≤
       isingFieldFunctional k ζ (fun p => max (P p) (Q p)) +
         isingFieldFunctional k ζ fun p => min (P p) (Q p) :=
-  (isOrderedStepPathVariation_isingFieldFunctional k ζ).add_le_add_max_min hP hQ
+  (isOrderedStepPathVariation_isingFieldFunctional k ζ _).add_le_add_max_min hP hQ
+    (le_max_left (P k) (Q k)) (le_max_right _ _)
 
 /-- **The supporting inequality for the field functional** (Theorem 3.5, Eq. (3.12)): for two step
 paths `h` and `h'` with the same partition,
@@ -91,7 +100,8 @@ theorem isingFieldFunctional_le_sub_sum (hh : IsStepPath k ζ h) (hh' : IsStepPa
     isingFieldFunctional k ζ h' ≤ isingFieldFunctional k ζ h -
       (∑ p ∈ Finset.range k, (ζ (p + 1) - ζ p) * (h' (p + 1) - h (p + 1)) *
         fieldDerivSecondMoment k ζ h (p + 1)) / 2 :=
-  (isOrderedStepPathVariation_isingFieldFunctional k ζ).le_sub_sum hh hh'
+  (isOrderedStepPathVariation_isingFieldFunctional k ζ (2 * max (h k) (h' k))).le_sub_sum hh hh'
+    (by gcongr; exact le_max_left _ _) (by gcongr; exact le_max_right _ _)
 
 /-- **The field functional is concave along the segment between two step paths** with the same
 partition (Theorem 3.5). -/
@@ -99,6 +109,7 @@ theorem isingFieldFunctional_concave_segment (hh : IsStepPath k ζ h) (hh' : IsS
     {a : ℝ} (ha : a ∈ Icc (0 : ℝ) 1) :
     (1 - a) * isingFieldFunctional k ζ h + a * isingFieldFunctional k ζ h' ≤
       isingFieldFunctional k ζ fun p => h p + a * (h' p - h p) :=
-  (isOrderedStepPathVariation_isingFieldFunctional k ζ).concave_segment hh hh' ha
+  (isOrderedStepPathVariation_isingFieldFunctional k ζ (2 * max (h k) (h' k))).concave_segment
+    hh hh' (by gcongr; exact le_max_left _ _) (by gcongr; exact le_max_right _ _) ha
 
 end SpinGlasses
