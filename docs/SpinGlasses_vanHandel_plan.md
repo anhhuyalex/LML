@@ -794,3 +794,6 @@ LML: the mean form with the empirical Rademacher complexity
 * Triangles keep their own proof of the lower bound (128 cases): three half-planes need not bound a triangle, so
   `Set.le_vcDimSet_setOf_iInter_halfSpace` does not give it directly.
 * Problem 5.8(b) is not formalized: it asks for the rate `n^{-1/(d+2)}` of the one-scale method, which is weaker than the proved rates.
+* Duplicate search of 2026-12-29 (Poincaré inequalities, Stein universality, half-spaces): no new duplicates. The bound of
+  Example 9.14 stays next to `norm_integral_pi_sub_integral_pi_le_of_hasFDerivAt` (Lindeberg): the proofs are different, and
+  Lindeberg's theorem compares any two product laws with equal first and second moments, not only with the Gaussian law.

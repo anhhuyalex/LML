@@ -126,7 +126,8 @@ private lemma exists_halfSpace_notMem_Ioo {a b : E} (h : LinearIndependent K ![a
   have e : φ (t • a + t ^ 2 • b) - -(c * d) = (t - c) * (t - d) := by
     simp [ha, hb]
     ring
-  rw [← sub_nonneg, e, mem_Ioo, not_and_or, not_lt, not_lt]
+  rw [← sub_nonneg, e, mem_Ioo]
+  rw [not_and_or, not_lt, not_lt]
   constructor
   · intro h
     by_contra! h'
@@ -234,7 +235,6 @@ theorem Set.le_vcDimSet_setOf_iInter_halfSpace (hE : 1 < Module.rank K E) (ι : 
     [Nonempty ι] :
     (2 * Fintype.card ι + 1 : ℕ) ≤
       {A : Set E | ∃ p : ι → Dual K E × K, A = ⋂ i, {x | (p i).2 ≤ (p i).1 x}}.vcDimSet := by
-  classical
   obtain ⟨v, hv⟩ : ∃ v : Fin 2 → E, LinearIndependent K v :=
     Module.le_rank_iff.1 (by exact_mod_cast Order.succ_le_of_lt hE)
   have hab : LinearIndependent K ![v 0, v 1] := by
