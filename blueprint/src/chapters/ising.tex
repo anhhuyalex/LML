@@ -632,6 +632,23 @@ $\sigma \in \{-1, 1\}^\iota$.
   two-point functions inside one family vanish by the symmetry of the operators.
 \end{proof}
 
+\begin{theorem}[The momentum annihilators of a pair state]
+  \label{thm:ising_pair_quasifree}
+  \lean{Ising.exists_annihilators_pairState, LinearIndependent.sum_elim_smul_swap,
+    Matrix.fermionPairState_annihilator_right}
+  \leanok
+  \uses{thm:fermion_annihilator}
+  Let $z$ be a primitive $4q$-th root of unity and $c_{p0}^2 + c_{p1}^2 \neq 0$ for all $p < q$.
+  Then the pair state of the antiperiodic momenta with these coefficients has $2q$ annihilators
+  which are, together with their swaps, linearly independent. So it satisfies the hypothesis of
+  Theorem~\ref{thm:fermion_wick}.
+\end{theorem}
+\begin{proof}\leanok
+  For each pair of momenta there is one annihilator built on the plane wave at the momentum and one
+  on the plane wave at the reflected momentum. The plane waves are independent, and on each the
+  annihilator and its swap have determinant proportional to $c_{p0}^2 + c_{p1}^2$, as $z^{2q} = -1$.
+\end{proof}
+
 \begin{lemma}[The angular integral]
   \label{lem:ising_integral_log_sub_cos}
   \lean{Real.ae_sub_mul_cos_ne_zero, Real.integral_log_sub_mul_cos}

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.FermionWick
 public import LeanMachineLearning.ForMathlib.Algebra.FermionPair
 public import LeanMachineLearning.ForMathlib.Data.Finset.NoncommProdSmul
 public import LeanMachineLearning.ForMathlib.Analysis.Matrix.ExpInvolution
@@ -683,6 +684,123 @@ theorem exists_transfer_eigenvector (hq : q ≠ 0) {K₁ K₂ : ℝ} (hK₁ : 0 
     simp only [hev]
     linear_combination h / 4
   exact eigenvector_two_by_two _ _ _ _ _ hquad
+
+/-- The plane waves of the momenta are dual to each other up to reflection. -/
+private lemma dotProduct_planeWave {z : ℂ} (hz : IsPrimitiveRoot z (2 * (q + q)))
+    (k l : Fin (q + q)) : W z k ⬝ᵥ W z l = if k = l.rev then ((q + q : ℕ) : ℂ) else 0 :=
+  (hz.sum_pow_odd_mul_pow_odd k l).trans
+    (if_congr ⟨fun h ↦ by rw [h, Fin.rev_rev], fun h ↦ by rw [h, Fin.rev_rev]⟩ rfl rfl)
+
+/-- The plane waves of the momenta are linearly independent. -/
+private lemma linearIndependent_planeWave {z : ℂ} (hz : IsPrimitiveRoot z (2 * (q + q))) :
+    LinearIndependent ℂ fun k : Fin (q + q) ↦ W z k := by
+  refine Fintype.linearIndependent_iff.2 fun g hg k ↦ ?_
+  have h : (∑ i, g i • W z i) ⬝ᵥ W z k.rev = 0 := by rw [hg, zero_dotProduct]
+  simp only [sum_dotProduct, smul_dotProduct, dotProduct_planeWave hz, Fin.rev_rev, smul_eq_mul,
+    mul_ite, mul_zero, sum_ite_eq', mem_univ, ite_true] at h
+  have := k.pos
+  exact (mul_eq_zero.1 h).resolve_right (Nat.cast_ne_zero.2 (by omega))
+
+/-- The annihilator of the pair state at the reflected momentum of a pair. -/
+private lemma annihilator_reflected_momentum {z : ℂ} (hz : IsPrimitiveRoot z (2 * (q + q)))
+    (c : Fin q → Fin 2 → ℂ) (p : Fin q) :
+    ((-c p 1) • C† (W z (p.castAdd q).rev) +
+      c p 0 • -(z ^ q) • (C† (W z (p.castAdd q).rev))ᵀ) *ᵥ Ψ[z] c = 0 := by
+  have := p.pos
+  have hn : ((q + q : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
+  have hzq : (z ^ q) ^ 2 = -1 := by
+    have h2 : IsPrimitiveRoot (z ^ (q + q)) 2 := hz.pow (by omega) (by ring)
+    rw [← pow_mul, mul_two]
+    exact h2.eq_neg_one_of_two_right
+  have hne (r : Fin q) : (p.castAdd q).rev ≠ r.castAdd q := fun h ↦ by
+    have := congrArg Fin.val h
+    simp only [Fin.val_rev, Fin.val_castAdd] at this
+    omega
+  have h := fermionPairState_annihilator (𝐮 z) (𝐯 z) Finset.univ c (Finset.mem_univ p)
+    (-(z ^ q) • W z (p.castAdd q).rev) (fun r _ ↦ ?_) fun r _ ↦ ?_
+  · simp only [map_smul, transpose_smul, sub_eq_neg_add, ← neg_smul] at h ⊢
+    exact h
+  · rw [smul_dotProduct, dotProduct_smul, dotProduct_planeWave hz]
+    simp only [Fin.rev_inj, Fin.castAdd_inj, eq_comm (a := p), smul_eq_mul, mul_ite, mul_zero]
+    refine if_congr Iff.rfl ?_ rfl
+    field_simp
+    linear_combination -hzq
+  · rw [smul_dotProduct, dotProduct_planeWave hz, Fin.rev_rev, ite_eq_right (hne r), smul_zero]
+
+/-- The annihilator of the pair state at the momentum of a pair. -/
+private lemma annihilator_momentum {z : ℂ} (hz : IsPrimitiveRoot z (2 * (q + q)))
+    (c : Fin q → Fin 2 → ℂ) (p : Fin q) :
+    ((c p 1 * (z ^ q / (q + q : ℕ))) • C† (W z (p.castAdd q)) +
+      c p 0 • ((q + q : ℕ) : ℂ)⁻¹ • (C† (W z (p.castAdd q)))ᵀ) *ᵥ Ψ[z] c = 0 := by
+  have := p.pos
+  have hn : ((q + q : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
+  have hne (r : Fin q) : p.castAdd q ≠ (r.castAdd q).rev := fun h ↦ by
+    have := congrArg Fin.val h
+    simp only [Fin.val_rev, Fin.val_castAdd] at this
+    omega
+  have h := fermionPairState_annihilator_right (𝐮 z) (𝐯 z) Finset.univ c (Finset.mem_univ p)
+    (((q + q : ℕ) : ℂ)⁻¹ • W z (p.castAdd q)) (fun r _ ↦ ?_) fun r _ ↦ ?_
+  · simp only [map_smul, transpose_smul] at h
+    simp only [mul_smul, map_smul]
+    rw [add_comm (c p 1 • _)]
+    exact h
+  · rw [smul_dotProduct, dotProduct_smul, dotProduct_planeWave hz, ite_eq_right (hne r),
+      smul_zero, smul_zero]
+  · rw [smul_dotProduct, dotProduct_planeWave hz, Fin.rev_rev]
+    simp only [Fin.castAdd_inj, eq_comm (a := p), smul_eq_mul, mul_ite, mul_zero,
+      inv_mul_cancel₀ hn]
+
+/-- **A fermion pair state of the antiperiodic momenta is quasi-free**: there is one annihilator for
+each site, and together with their swaps the annihilators are linearly independent. This holds for
+all coefficients with `c p 0 ² + c p 1 ² ≠ 0`. -/
+theorem exists_annihilators_pairState {z : ℂ} (hz : IsPrimitiveRoot z (2 * (q + q)))
+    (c : Fin q → Fin 2 → ℂ) (hc : ∀ p, c p 0 ^ 2 + c p 1 ^ 2 ≠ 0) :
+    ∃ l : Fin (q + q) → (Fin (q + q) → ℂ) × (Fin (q + q) → ℂ),
+      LinearIndependent ℂ (Sum.elim l (Prod.swap ∘ l)) ∧
+        ∀ i, (C† (l i).1 + (C† (l i).2)ᵀ) *ᵥ Ψ[z] c = 0 := by
+  -- the two momenta of each pair, the coefficients of the annihilator and of its partner
+  set e : Fin q ⊕ Fin q ≃ Fin (q + q) := finSumFinEquiv.trans
+    (Equiv.refl _) with he
+  set k : Fin q ⊕ Fin q → Fin (q + q) :=
+    Sum.elim (fun p ↦ (p.castAdd q).rev) (fun p ↦ p.castAdd q) with hk
+  set α : Fin q ⊕ Fin q → ℂ :=
+    Sum.elim (fun p ↦ -c p 1) (fun p ↦ c p 1 * (z ^ q / (q + q : ℕ))) with hα
+  set β : Fin q ⊕ Fin q → ℂ :=
+    Sum.elim (fun p ↦ c p 0 * -(z ^ q)) (fun p ↦ c p 0 * ((q + q : ℕ) : ℂ)⁻¹) with hβ
+  set l : Fin q ⊕ Fin q → (Fin (q + q) → ℂ) × (Fin (q + q) → ℂ) :=
+    fun i ↦ (α i • W z (k i), β i • W z (k i)) with hl
+  have hzq (p : Fin q) : (z ^ q) ^ 2 = -1 := by
+    have := p.pos
+    have h2 : IsPrimitiveRoot (z ^ (q + q)) 2 := hz.pow (by omega) (by ring)
+    rw [← pow_mul, mul_two]
+    exact h2.eq_neg_one_of_two_right
+  have hkinj : Function.Injective k := by
+    rintro (p | p) (r | r) h <;> have := congrArg Fin.val h <;>
+      simp only [hk, Sum.elim_inl, Sum.elim_inr, Fin.val_rev, Fin.val_castAdd] at this <;>
+      have := p.isLt <;> have := r.isLt
+    all_goals first | (exact congrArg _ (Fin.ext (by omega))) | (exfalso; omega)
+  have hdet (i) : α i ^ 2 ≠ β i ^ 2 := by
+    rcases i with p | p <;> simp only [hα, hβ, Sum.elim_inl, Sum.elim_inr] <;> intro h
+    · exact hc p (by linear_combination h + c p 0 ^ 2 * hzq p)
+    have := p.pos
+    have hn : ((q + q : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
+    rw [mul_pow, mul_pow, div_pow, inv_pow, hzq p] at h
+    field_simp at h
+    exact hc p (by linear_combination -h)
+  have hind := ((linearIndependent_planeWave hz).comp k hkinj).sum_elim_smul_swap hdet
+  refine ⟨l ∘ e.symm, ?_, fun i ↦ ?_⟩
+  · convert hind.comp (Sum.map e.symm e.symm) (e.symm.injective.sumMap e.symm.injective) using 1
+    exact funext fun i ↦ by rcases i with i | i <;> rfl
+  change (C† (l (e.symm i)).1 + (C† (l (e.symm i)).2)ᵀ) *ᵥ Ψ[z] c = 0
+  rcases e.symm i with p | p
+  · have h := annihilator_reflected_momentum hz c p
+    simp only [hl, hk, hα, hβ, Sum.elim_inl, mul_smul, map_smul,
+      transpose_smul] at h ⊢
+    exact h
+  · have h := annihilator_momentum hz c p
+    simp only [hl, hk, hα, hβ, Sum.elim_inr, mul_smul, map_smul,
+      transpose_smul] at h ⊢
+    exact h
 
 /-- **The row weight in the Walsh basis** is the product of the one-bond matrices. -/
 theorem rowWeight_mul_walshMatrix (_hq : q ≠ 0) (K₁ : ℝ) :

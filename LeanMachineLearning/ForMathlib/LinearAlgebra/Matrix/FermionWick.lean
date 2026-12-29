@@ -38,6 +38,32 @@ public section
 
 open Finset
 
+/-- A linearly independent family, taken with the coefficients `(α, β)` and with the swapped
+coefficients `(β, α)`, stays linearly independent when `α ² ≠ β ²`. -/
+theorem LinearIndependent.sum_elim_smul_swap {R M κ : Type*} [Field R] [AddCommGroup M]
+    [Module R M] [Finite κ] {w : κ → M} (hw : LinearIndependent R w) {α β : κ → R}
+    (h : ∀ k, α k ^ 2 ≠ β k ^ 2) :
+    LinearIndependent R (Sum.elim (fun k ↦ (α k • w k, β k • w k))
+      fun k ↦ (β k • w k, α k • w k)) := by
+  cases nonempty_fintype κ
+  refine Fintype.linearIndependent_iff.2 fun g hg ↦ ?_
+  rw [Fintype.sum_sum_type] at hg
+  simp only [Sum.elim_inl, Sum.elim_inr, Prod.smul_mk, smul_smul] at hg
+  have h1 := congrArg Prod.fst hg
+  have h2 := congrArg Prod.snd hg
+  simp only [Prod.fst_add, Prod.fst_sum, Prod.fst_zero, ← sum_add_distrib, ← add_smul] at h1
+  simp only [Prod.snd_add, Prod.snd_sum, Prod.snd_zero, ← sum_add_distrib, ← add_smul] at h2
+  have key (k : κ) : g (.inl k) = 0 ∧ g (.inr k) = 0 := by
+    have e1 := Fintype.linearIndependent_iff.1 hw _ h1 k
+    have e2 := Fintype.linearIndependent_iff.1 hw _ h2 k
+    have hd : α k ^ 2 - β k ^ 2 ≠ 0 := sub_ne_zero.2 (h k)
+    exact ⟨(mul_eq_zero.1 (show g (.inl k) * (α k ^ 2 - β k ^ 2) = 0 by
+        linear_combination α k * e1 - β k * e2)).resolve_right hd,
+      (mul_eq_zero.1 (show g (.inr k) * (α k ^ 2 - β k ^ 2) = 0 by
+        linear_combination α k * e2 - β k * e1)).resolve_right hd⟩
+  rintro (k | k)
+  exacts [(key k).1, (key k).2]
+
 namespace Matrix
 
 variable {ι K : Type*} [Fintype ι] [LinearOrder ι] [Field K]

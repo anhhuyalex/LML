@@ -28,6 +28,8 @@ Hamiltonian acts one pair at a time.
   acts on that factor alone.
 * `Matrix.fermionPairState_annihilator`: the Bogoliubov operators `c p 0 · a(w) - c p 1 · c†(v p)`,
   with `w` dual to `u p`, kill the pair state.
+* `Matrix.fermionPairState_annihilator_right`: the same for `c p 0 · a(w) + c p 1 · c†(u p)`, with
+  `w` dual to `v p`.
 
 ## References
 
@@ -232,5 +234,24 @@ theorem fermionPairState_annihilator (s : Finset κ) (c : κ → Fin 2 → R) {q
     rw [mulVec_mulVec, hvF, smul_mulVec]
   change _ *ᵥ (s.noncommProd F hcomm *ᵥ _) = 0
   rw [hΨ, sub_mulVec, smul_mulVec, smul_mulVec, h1, h2, smul_comm, sub_self]
+
+/-- **The second family of annihilators of a pair state**: if `w` is dual to `v q` and orthogonal to
+all other modes of the pairs, then `c q 0 · a(w) + c q 1 · c†(u q)` kills the pair state. -/
+theorem fermionPairState_annihilator_right (s : Finset κ) (c : κ → Fin 2 → R) {q : κ} (hq : q ∈ s)
+    (w : ι → R) (hu : ∀ p ∈ s, w ⬝ᵥ u p = 0) (hv : ∀ p ∈ s, w ⬝ᵥ v p = if p = q then 1 else 0) :
+    (c q 0 • (C† w)ᵀ + c q 1 • C† (u q)) *ᵥ
+      (s.noncommProd (fun p ↦ c p 0 • 1 + c p 1 • (C† (u p) * C† (v p)))
+        (pairwise_commute_fermionPairFactor u v c _) *ᵥ Pi.single ∅ 1) = 0 := by
+  have h := fermionPairState_annihilator v u s (fun p ↦ ![c p 0, -c p 1]) hq w hv hu
+  have hfac : s.noncommProd (fun p ↦ c p 0 • 1 + -c p 1 • (C† (v p) * C† (u p)))
+        (pairwise_commute_fermionPairFactor v u (fun p ↦ ![c p 0, -c p 1]) s) =
+      s.noncommProd (fun p ↦ c p 0 • (1 : Matrix (Finset ι) (Finset ι) R) +
+        c p 1 • (C† (u p) * C† (v p))) (pairwise_commute_fermionPairFactor u v c s) :=
+    Finset.noncommProd_congr rfl (fun p _ ↦ by
+      rw [eq_neg_of_add_eq_zero_left
+        (linearCombination_fermionCreation_mul_add_mul_swap (v p) (u p)), smul_neg, neg_smul,
+        neg_neg]) _
+  simp only [cons_val_zero, cons_val_one, cons_val_fin_one, neg_smul (c q 1), sub_neg_eq_add] at h
+  rwa [hfac] at h
 
 end Matrix
