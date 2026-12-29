@@ -440,11 +440,17 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
   - [ ] Its Theorem 6.6 part
     on the difference with the regular tree of degree six. The difference is `I_y = Φ_{ℤ³} − Φ_{T₆}`, where
     `Φ` is the series of two-connected Mayer sums (arXiv:2612.31314, (6.21)–(6.22)). Design (2026-12-29):
-    - [ ] Husimi–Mayer: for a graph weight that is invariant under isomorphism and multiplicative over
-      one-point joins, the rooted connected sums `R` and the two-connected sums `S_j` satisfy
-      `R = z exp (∑ S_{k+1} R^k / k!)`. Reuse Tau Ceti `SimpleGraph.IsBlock`, `IsCutVertex`, the block–cut
-      forest, and `TauCeti.egf_blockProductSum` with the compositional formula
-      `egf_sum_finpartition_eq_subst`. No block theory is missing; the work is the two bijections.
+    - [x] Husimi–Mayer (2026-12-29): `SimpleGraph.egf_connected_sum_eq_X_mul_exp`
+      (`Combinatorics/SimpleGraph/BlockMultiplicative.lean`), for any weight with
+      `SimpleGraph.IsBlockMultiplicative`. No block theory was missing in Tau Ceti.
+      - [ ] Generalize: vertex types are in `Type 0`; the weight could be universe polymorphic (no caller).
+      - [ ] Generalize: `Petal`-type data gives the dissymmetry theorem for unrooted sums (no caller).
+      - [ ] `TauCeti.ComponentClosedGraphClass` counts graphs by components; a weighted version of it
+        would contain `sum_connected_option`.
+      - [ ] `reachable_comap_some`, `exists_reachable_deleteEdges_sym2` and
+        `IsBlock.not_reachable_deleteEdges_sym2` are general graph lemmas, candidates for Tau Ceti.
+    - [ ] Instantiate: `w G = |Λ|⁻¹ ∑_{x : V → Λ} ∏_{e ∈ G} f (x e)` on a finite abelian group `Λ` with `f`
+      a function of the difference is block multiplicative.
     - [ ] Identify `R` for the lattice-gas weight with the density `t f′(t)` of the fugacity series.
     - [ ] Differential algebraicity under compositional inverse and `exp`: from `ρ' = 1 / σ'(ρ)` and
       `X = σ(ρ)`, and `AlgebraicIndependent.of_forall_mem_adjoin` as in `SubstTranscendence.lean`.

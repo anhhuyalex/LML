@@ -2760,3 +2760,26 @@ $w(A) = \prod_{i \in A} p_i \prod_{i \notin A} (1 - p_i) \, Q^{k(A)}$ (Fortuin a
   $\theta (p) \le \nu (F_n) \le \phi_{\Lambda_n} (0 \leftrightarrow \Lambda_n^c)$. The events $F_n$
   decrease to the event that the cluster of $0$ is infinite.
 \end{proof}
+
+\begin{theorem}[Connected and two-connected graph sums; Husimi, Mayer]
+  \label{thm:husimi_mayer}
+  \lean{SimpleGraph.IsBlockMultiplicative, SimpleGraph.egf_connected_sum_eq_X_mul_exp}
+  \leanok
+  Let $w$ be a weight of finite graphs, with values in a commutative $\mathbb{Q}$-algebra, that is
+  invariant under isomorphism, equals $1$ on a point and is multiplicative over one-point joins. Let
+  $C_n$ be the sum of $w$ over the connected graphs on $n$ labelled vertices and $S_n$ the sum over
+  those without a cut vertex. Then the rooted series $R = \sum_{n \ge 1} C_n z^n / (n-1)!$ satisfies
+  \[ R = z \exp \Bigl( \sum_{k \ge 1} S_{k+1} \frac{R^k}{k!} \Bigr) \]
+  (J. E. Mayer, M. G. Mayer, \emph{Statistical Mechanics}, 1940, Chapter 13; K. Husimi, J. Chem.
+  Phys. 18 (1950), 682--684; G. E. Uhlenbeck, G. W. Ford, \emph{Lectures in Statistical Mechanics},
+  1963).
+\end{theorem}
+\begin{proof}\leanok
+  Deleting the root splits a rooted connected graph into its branches, so by the exponential formula
+  it is enough to treat graphs that stay connected without the root. There the root lies in exactly
+  one block. Deleting the edges inside this block leaves one branch at each of its other vertices,
+  because two vertices of a block are joined by no walk that avoids the edges inside it. So such a
+  graph is a two-connected graph on the block with a rooted connected graph hanging at each vertex,
+  and its weight is the product. The compositional formula gives the sum.
+\end{proof}
+

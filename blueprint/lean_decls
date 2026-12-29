@@ -16294,3 +16294,5 @@ MeasureTheory.abs_integral_tilted_character_cross_le
 Ising.sum_exp_seam_div_le_exp
 TauCeti.isingCriticalBeta_two_eq
 RandomCluster.integral_spin_mul_ghost_tilted_bonds
+SimpleGraph.IsBlockMultiplicative
+SimpleGraph.egf_connected_sum_eq_X_mul_exp
