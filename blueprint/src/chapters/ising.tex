@@ -2872,6 +2872,25 @@ $w(A) = \prod_{i \in A} p_i \prod_{i \notin A} (1 - p_i) \, Q^{k(A)}$ (Fortuin a
   all derivatives of $F$.
 \end{proof}
 
+\begin{theorem}[Algebraic series and differential transcendence]
+  \label{thm:inversion_algebraic}
+  \lean{PowerSeries.isAlgebraic_derivative_of_eq_X_mul_exp,
+    PowerSeries.algebraicIndependent_iterate_derivative_sub}
+  \leanok
+  Let $L$ be a field of characteristic zero. If $F = z e^{\Phi(F)}$ with $\Phi(0) = 0$ and $F$ is
+  algebraic over $L[z]$, then $\Phi'$ is algebraic over $L[z]$. If $\Psi'$ is algebraic over $L[z]$
+  and $\Phi$ and all its derivatives are algebraically independent over $L[z]$, then so are
+  $\Phi - \Psi$ and all its derivatives. (Closure properties in the sense of J. F. Ritt,
+  \emph{Differential Algebra}, 1950; these statements are not quoted from a source.)
+\end{theorem}
+\begin{proof}\leanok
+  Differentiation gives $F F' \, \Phi'(F) = F' - F/z$, so $\Phi'(F)$ is algebraic over $L[z]$. Since
+  $F$ is algebraic and transcendental over $L$, $z$ is algebraic over $L[F]$. Hence $\Phi'(F)$ is
+  algebraic over $L[F]$, and substitution of $F$ is injective. For the second claim, a first
+  algebraic relation among the derivatives of $\Phi - \Psi$ would put all derivatives of $\Phi$ in
+  the algebraic closure of finitely many series.
+\end{proof}
+
 \begin{theorem}[The virial series of the Ising lattice gas is differentially transcendental]
   \label{thm:ising_virial_transcendence}
   \lean{Ising.algebraicIndependent_iterate_derivative_virialSeries}
