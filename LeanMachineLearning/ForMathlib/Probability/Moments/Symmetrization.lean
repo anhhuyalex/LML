@@ -13,6 +13,7 @@ public import Mathlib.Analysis.Convex.Continuous
 public import Mathlib.Analysis.Convex.Integral
 public import TauCeti.MeasureTheory.Constructions.Pi.SwapCoords
 public import TauCeti.Statistics.Learning.Rademacher.Basic
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Symmetrization of the supremum of an empirical process
@@ -104,11 +105,6 @@ private lemma iSup_swapCoords_sub_le [Nonempty T] {p : (ι → Z) × (ι → Z)}
 
 variable [MeasurableSpace Z] (μ : ι → Measure Z) [∀ i, IsProbabilityMeasure (μ i)]
 
-/-- Almost surely every function of the class is bounded by its envelope at every sample. -/
-private lemma ae_forall_abs_le (hf : ∀ i, ∀ᵐ x ∂μ i, ∀ t, |f t i x| ≤ F i x) :
-    ∀ᵐ z ∂Measure.pi μ, ∀ i t, |f t i (z i)| ≤ F i (z i) :=
-  Filter.eventually_all.2 fun i => (Measure.tendsto_eval_ae_ae (i := i)).eventually (hf i)
-
 private lemma integrable_sum_envelope (hF : ∀ i, Integrable (F i) (μ i)) :
     Integrable (fun z : ι → Z => ∑ i, F i (z i)) (Measure.pi μ) :=
   integrable_finsetSum _ fun i _ => integrable_comp_eval (hF i)
@@ -122,14 +118,14 @@ theorem integrable_iSup_sum_labelSign_mul (hfm : ∀ t i, Measurable (f t i))
     Integrable (fun z : ι → Z => ⨆ t, ∑ i, labelSign (σ i) * f t i (z i)) (Measure.pi μ) :=
   integrable_iSup_of_abs_le (fun t => Measurable.aemeasurable (by have := hfm t; fun_prop))
     (integrable_sum_envelope μ hF)
-    ((ae_forall_abs_le μ hf).mono fun _ hz t => abs_sum_labelSign_mul_le hz σ t)
+    ((Measure.ae_pi_of_ae hf).mono fun _ hz t => abs_sum_labelSign_mul_le hz σ t)
 
 /-- The supremum of the differences between two independent samples is integrable. -/
 private lemma integrable_iSup_ghost (hfm : ∀ t i, Measurable (f t i))
     (hF : ∀ i, Integrable (F i) (μ i)) (hf : ∀ i, ∀ᵐ x ∂μ i, ∀ t, |f t i x| ≤ F i x) :
     Integrable (fun p : (ι → Z) × (ι → Z) => ⨆ t, ∑ i, (f t i (p.1 i) - f t i (p.2 i)))
       ((Measure.pi μ).prod (Measure.pi μ)) := by
-  have h := ae_forall_abs_le μ hf
+  have h := Measure.ae_pi_of_ae hf
   refine integrable_iSup_of_abs_le (fun t => Measurable.aemeasurable (by have := hfm t; fun_prop))
     (((integrable_sum_envelope μ hF).comp_fst _).add ((integrable_sum_envelope μ hF).comp_snd _)) ?_
   filter_upwards [Measure.quasiMeasurePreserving_fst.ae h,
@@ -161,7 +157,7 @@ private lemma integral_comp_iSup_ghost_le (hfm : ∀ t i, Measurable (f t i))
   have hswap := measurePreserving_swapCoordsEquiv μ σ
   have h1 := ((hΦi σ).div_const 2).comp_fst (Measure.pi μ)
   have h2 := ((hΦi fun i => !σ i).div_const 2).comp_snd (Measure.pi μ)
-  have h := ae_forall_abs_le μ hf
+  have h := Measure.ae_pi_of_ae hf
   have hle : ∀ᵐ p ∂(Measure.pi μ).prod (Measure.pi μ), Φ (g (swapCoordsEquiv σ p)) ≤
       Φ (2 * S σ p.1) / 2 + Φ (2 * S (fun i => !σ i) p.2) / 2 := by
     filter_upwards [Measure.quasiMeasurePreserving_fst.ae h,
@@ -191,7 +187,7 @@ private lemma iSup_sum_sub_integral_le_integral_ghost (hfm : ∀ t i, Measurable
     {z : ι → Z} (hz : ∀ i t, |f t i (z i)| ≤ F i (z i)) :
     (⨆ t, ∑ i, (f t i (z i) - ∫ x, f t i x ∂μ i)) ≤
       ∫ w, (⨆ t, ∑ i, (f t i (z i) - f t i (w i))) ∂Measure.pi μ := by
-  have h := ae_forall_abs_le μ hf
+  have h := Measure.ae_pi_of_ae hf
   have hint (t : T) (i : ι) : Integrable (fun w : ι → Z => f t i (w i)) (Measure.pi μ) :=
     integrable_comp_eval (μ := μ) (i := i) (f := f t i) <|
       (hF i).mono' (hfm t i).aestronglyMeasurable
@@ -228,7 +224,7 @@ private lemma integral_comp_iSup_sum_sub_integral_le_ghost (hfm : ∀ t i, Measu
         ∫ p, Φ (⨆ t, ∑ i, (f t i (p.1 i) - f t i (p.2 i)))
           ∂(Measure.pi μ).prod (Measure.pi μ) := by
   have hΦ : Continuous Φ := continuousOn_univ.1 (hΦc.continuousOn isOpen_univ)
-  have h := ae_forall_abs_le μ hf
+  have h := Measure.ae_pi_of_ae hf
   have hX : Integrable (fun z : ι → Z => ⨆ t, ∑ i, (f t i (z i) - ∫ x, f t i x ∂μ i))
       (Measure.pi μ) := by
     refine integrable_iSup_of_abs_le
@@ -364,7 +360,7 @@ theorem integral_iSup_abs_sum_sub_integral_le_two_mul [DecidableEq ι] {f : T �
   have hsym := integral_comp_iSup_sum_sub_integral_le μ hgm hF hgF (Φ := fun x => x)
     (convexOn_id convex_univ) monotone_id fun σ =>
       (integrable_iSup_sum_labelSign_mul μ hgm hF hgF σ).const_mul 2
-  have hall := ae_forall_abs_le μ hf
+  have hall := Measure.ae_pi_of_ae hf
   have hmean (t : T) (i : ι) : |∫ x, f t i x ∂μ i| ≤ ∫ x, F i x ∂μ i :=
     (Real.norm_eq_abs _).symm.trans_le <| norm_integral_le_of_norm_le (hF i) <|
       (hf i).mono fun x hx => (Real.norm_eq_abs _).trans_le (hx t)

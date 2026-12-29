@@ -107,6 +107,12 @@ theorem integral_inner_generator_add_inner_generator (h : IsDissipative S.genera
       (Ici_mem_nhds ht)) (integrableOn_inner_generator_add_inner_generator x y h) hL,
     S.realOperator_zero_apply, S.realOperator_zero_apply]
 
+/-- The operators of a semigroup with a symmetric generator are symmetric. -/
+theorem inner_realOperator_left (hS : S.generator.IsFormalAdjoint S.generator) (t : ℝ) (u v : X) :
+    ⟪S.realOperator t u, v⟫ = ⟪u, S.realOperator t v⟫ := by
+  rw [S.realOperator_def]
+  exact S.inner_apply_eq_inner_apply hS _ u v
+
 /-- For a self-adjoint semigroup the energy is a function of the sum of the two times. -/
 private theorem inner_realOperator_generator (hS : S.generator.IsFormalAdjoint S.generator) {t : ℝ}
     (ht : 0 ≤ t) :
@@ -114,19 +120,16 @@ private theorem inner_realOperator_generator (hS : S.generator.IsFormalAdjoint S
       ⟪S.generator x, S.realOperator (2 * t) y⟫ ∧
     ⟪S.realOperator t (S.generator x), S.realOperator t y⟫ =
       ⟪S.generator x, S.realOperator (2 * t) y⟫ := by
-  have hsymm (u v : X) : ⟪S.realOperator t u, v⟫ = ⟪u, S.realOperator t v⟫ := by
-    rw [S.realOperator_def]
-    exact S.inner_apply_eq_inner_apply hS _ u v
   have hy : (y : X) ∈ S.domain := by
     rw [← S.generator_domain]
     exact y.property
   have hy' := S.realOperator_mem_domain (s := 2 * t) hy
   rw [← S.generator_domain] at hy'
   constructor
-  · rw [hsymm, ← S.realOperator_add_apply t t ht ht, ← two_mul,
+  · rw [inner_realOperator_left hS, ← S.realOperator_add_apply t t ht ht, ← two_mul,
       ← S.realOperator_generator_map ⟨y, hy⟩]
     exact (hS x ⟨_, hy'⟩).symm
-  · rw [hsymm, ← S.realOperator_add_apply t t ht ht, ← two_mul]
+  · rw [inner_realOperator_left hS, ← S.realOperator_add_apply t t ht ht, ← two_mul]
 
 /-- **First covariance identity.** For a self-adjoint contraction semigroup with
 `⟪S t x, S t y⟫ → L`, twice the integral of the energy `-⟪A S t x, S t y⟫` is `⟪x, y⟫ - L`. -/

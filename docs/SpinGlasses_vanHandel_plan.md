@@ -13,6 +13,11 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Poincaré inequality on the biased cube (Cor. 2.4) | `multilinearExtension_sq_sub_sq_le` | `ForMathlib/Probability/Moments/BiasedCubePoincare.lean` |
 | Lemma 2.32 and Theorem 2.18 (4 ⇒ 2, 5 ⇒ 3), for time in any commutative monoid | `LinearMap.norm_sq_apply_add_le`, `LinearMap.norm_apply_le_norm_mul_exp` | `ForMathlib/Analysis/InnerProductSpace/SymmetricSemigroup.lean` |
 | Theorem 2.18, 1 ⇔ 2: decay with constant one iff `⟪Ax,x⟫ ≤ -α‖x‖²`; on Banach spaces iff `A + α` is dissipative | `…norm_apply_le_exp_iff_inner_generator_le`, `…norm_apply_le_exp_iff_isDissipative` | `ForMathlib/Analysis/Semigroups/DissipativeDecay.lean` |
+| The operators of Markov kernels on `L^p` of an invariant measure, and their strongly continuous semigroup (Lemma 2.7) | `ProbabilityTheory.Kernel.Invariant.lpOperator`, `ProbabilityTheory.Kernel.lpSemigroup` | `ForMathlib/Probability/Kernel/LpOperator.lean`, `ForMathlib/Probability/MarkovChain/KernelSemigroup.lean` |
+| Theorem 2.18, 1 ⇔ 2, and Corollary 2.30 for transition kernels | `ProbabilityTheory.Kernel.variance_integral_le_exp_iff`, `ProbabilityTheory.Kernel.exists_integral_neg_two_mul_inner_eq_variance` | `ForMathlib/Probability/MarkovChain/KernelSemigroup.lean` |
+| Theorem 2.18, 1 ⇔ 2, for the variance along a Markov semigroup on `L²(μ)`; Corollary 2.30 for the variance | `…variance_apply_le_exp_iff`, `…exists_integral_neg_two_mul_inner_eq_variance` | `ForMathlib/Probability/MarkovChain/SemigroupVariance.lean` |
+| The same for a contraction semigroup and any subspace of fixed vectors | `…norm_starProjection_orthogonal_le_exp_iff`, `ContinuousLinearMap.inner_apply_eq_inner_of_apply_eq_self` | `ForMathlib/Analysis/Semigroups/FixedSubspace.lean` |
+| Corollary 2.30, for every `x` and a symmetric generator | `…exists_integral_neg_two_mul_inner_eq`, `…realOperator_mem_generator_domain` | `ForMathlib/Analysis/Semigroups/SymmetricSmoothing.lean` |
 | Corollary 2.30, for `x` in the domain and any limit of `‖S t x‖²` | `…integral_neg_two_mul_inner_generator_eq` | same |
 | Entropy number form of Dudley's bound on any pseudometric space (§6.4) | `ProbabilityTheory.lintegral_iSup_ofReal_sub_le_tsum_radius` | `ForMathlib/Probability/Moments/GenericChaining.lean` |
 | Dudley's entropy integral on any pseudometric space, constant 9 (Corollary 5.25) | `ProbabilityTheory.lintegral_iSup_ofReal_sub_le_lintegral_coveringNumber` | `ForMathlib/Probability/Moments/EntropyChaining.lean` |
@@ -411,8 +416,19 @@ LML: the mean form with the empirical Rademacher complexity
   two coordinate projections of `iteratedFDeriv_two_mul_apply` with `iteratedFDeriv_two_comp_continuousLinearMap_apply`.
 * `IsPositivelyAssociated.infinitePi` is kept next to `IsPositivelyAssociated.of_forall_map_restrict`: the first needs no
   topology; the second needs no independence but needs ordered Polish factors, because its proof uses compact sets.
-* The covariance identities (Problem 2.11 (a), (b)) are for `x` and `y` in the domain of the generator. For general `x` the
-  second one needs integrability of `⟪x, S t A y⟫` near `0`, hence the spectral theorem.
+* Corollary 2.30 and the first covariance identity of Problem 2.11 hold for every vector when the generator is symmetric
+  (`Analysis/Semigroups/SymmetricSmoothing.lean`): such a semigroup maps every vector into the domain at positive times. The energy
+  identity itself needs only that the orbit is in the domain for `t > 0`. The smoothing statement is proved here for contractions, with
+  the constant `1/√2`; open Tau Ceti #69711 has it for every symmetric semigroup, with the constant `1`. When it is merged and LML is bumped,
+  delete `realOperator_mem_generator_domain` and `two_mul_sq_mul_norm_sq_realOperator_generator_le`. Kept: the second identity
+  (`∫ -⟪A x, S t y⟫`) and the identity without symmetry are for vectors in the domain, since `A x` and `A S t x` occur in them.
+* One ball covers a subset of it: `Metric.externalCoveringNumber_le_one_of_subset_closedEBall` replaces two private copies. Bounds that hold
+  for almost every coordinate use Tau Ceti's `Measure.ae_pi_of_ae` in place of two private copies.
+* The variance form of Theorem 2.18 is the case of the constants in `Analysis/Semigroups/FixedSubspace.lean`, where `K` is any subspace of
+  fixed vectors with an orthogonal projection. That `μ` is stationary is not assumed: it follows from contraction and `S t 1 = 1`.
+* `ProbabilityTheory.Kernel.lpSemigroup` is for functions with values in any normed space and any finite `p`. Kept: the invariant measure
+  is finite (a function in `L^p` must be integrable), and convergence as `t → 0` is assumed on bounded continuous functions, almost
+  everywhere. Possible next step: the Ornstein–Uhlenbeck kernels as an instance, with the identification of the generator.
 * The Ornstein–Uhlenbeck results are on `EuclideanSpace ℝ ι`, where Tau Ceti defines the semigroup.
   The derivative of a Gaussian average in its location is on any finite-dimensional inner product space.
 * Higher derivatives of the potential: the derivatives of lower order are assumed bounded. They serve
@@ -641,9 +657,7 @@ LML: the mean form with the empirical Rademacher complexity
 
 ## To do
 
-1. Chapter 2, semigroups: the mean-zero restriction of a Markov semigroup on `L²(μ)`, so that the
-   two results above read as statements about variance and Dirichlet form; Corollary 2.30 for
-   every `x`, not only in the domain.
+1. Chapter 2, semigroups: done (Theorem 2.18, 1 ⇔ 2, and Corollary 2.30 for the variance, from transition kernels).
 2. Section 8.3 is done: Theorem 8.17 for finite reversible chains, for products and for the Gaussian
    law, and the lower bound of Example 8.20. Example 8.21 (first passage
    percolation) is done too.

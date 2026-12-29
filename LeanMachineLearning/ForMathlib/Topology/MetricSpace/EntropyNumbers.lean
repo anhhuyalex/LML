@@ -22,6 +22,7 @@ chaining arguments, with the entropy integral `∫ √(log N(ε)) dε`, and choo
 
 ## Main results
 
+* `Metric.externalCoveringNumber_le_one_of_subset_closedEBall`: one ball suffices for a subset of it.
 * `Metric.tsum_sqrt_two_pow_mul_le_lintegral_sqrt_log`: if `N ε ≥ 2 ^ 2 ^ n` for `ε < σ n`, then
   `∑ n, √(2 ^ n) σ n ≤ 5 ∫ √(log N(ε)) dε`, for any function `N`. Local versions follow by replacing
   `N` by `1` beyond a radius.
@@ -44,6 +45,14 @@ open scoped ENNReal NNReal
 namespace Metric
 
 variable {T : Type*} [PseudoMetricSpace T] {s : Set T}
+
+/-- A set in a ball of radius `ε` has external covering number at most one at the scale `ε`: the
+centre of the ball is a net. With the diameter in place of the radius this is
+`Metric.externalCoveringNumber_le_one_of_ediam_le`. -/
+theorem externalCoveringNumber_le_one_of_subset_closedEBall {T : Type*} [PseudoEMetricSpace T]
+    {s : Set T} {x : T} {ε : ℝ≥0} (h : s ⊆ closedEBall x ε) : externalCoveringNumber ε s ≤ 1 :=
+  (IsCover.externalCoveringNumber_le_encard fun _ hy => ⟨x, rfl, h hy⟩).trans_eq
+    (Set.encard_singleton x)
 
 /-- The entropy term `√(log N)` of a covering number `N ≤ m` with `log m ≤ L` is at most `√L`. -/
 theorem log_rpow_le_ofReal_sqrt {N : ℕ∞} {m : ℕ} {L : ℝ} (hN : N ≤ m) (hm : 0 < m)
