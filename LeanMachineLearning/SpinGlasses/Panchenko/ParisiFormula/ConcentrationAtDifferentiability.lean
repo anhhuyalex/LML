@@ -5,12 +5,14 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogSumExpShift
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpVariance
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CovarianceDependence
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableDerivativeInterval
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GaussianPerturbation
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+import TauCeti.MeasureTheory.Measure.Tilted
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
@@ -34,6 +36,8 @@ They do not need the convexity of the free energy.
 
 * `ProbabilityTheory.tendsto_div_integral_integral_abs_sub_count_tilted`: Theorem 3.8 for a general
   energy.
+* `ProbabilityTheory.tendsto_div_integral_integral_abs_sub_count_tilted_of_affine`: the same if an
+  affine function of the coefficient is subtracted from the free energy.
 * `ProbabilityTheory.tendsto_div_sqrt_integral_integral_abs_sub_gaussian`: Theorem 3.8 for a
   Gaussian term.
 * `SpinGlasses.tendsto_gibbs_replica_defect_of_differentiableAt`: Corollary 3.2.
@@ -95,6 +99,65 @@ theorem tendsto_div_integral_integral_abs_sub_count_tilted
     field_simp
   simp only [hscale, integral_const_mul]
   rw [mul_left_comm, mul_comm (n i)]
+
+/-- **The energy of one term is concentrated, after the subtraction of an affine function.** This is
+`tendsto_div_integral_integral_abs_sub_count_tilted` if only the difference of the mean free energy
+and an affine function `c i + x d i` has the order `n i`. The means `c i` and `d i` of the energies
+may be of larger order: they change neither the Gibbs measure nor the fluctuations. -/
+theorem tendsto_div_integral_integral_abs_sub_count_tilted_of_affine [∀ i, Nonempty (α i)]
+    {X b : ∀ i, Ω₀ i → α i → ℝ} (c d : ι → ℝ)
+    (hX : ∀ᶠ i in l, ∀ a, AEMeasurable (fun ω => X i ω a) (P₀ i))
+    (hb : ∀ᶠ i in l, ∀ a, Integrable (fun ω => b i ω a) (P₀ i))
+    {φ : ∀ i, ℝ → Ω₀ i → ℝ}
+    (hφ : ∀ i x ω, φ i x ω = Real.log (∑ a, Real.exp (X i ω a + x * b i ω a)))
+    (hφi : ∀ᶠ i in l, ∀ x, Integrable (φ i x) (P₀ i)) {n : ι → ℝ}
+    (hn : Tendsto n l atTop) {p : ℝ → ℝ} {t : ℝ}
+    (hp : ∀ᶠ x in 𝓝 t, Tendsto (fun i => (∫ ω, φ i x ω ∂P₀ i - (c i + x * d i)) / n i) l (𝓝 (p x)))
+    (hv : ∀ᶠ x in 𝓝 t, Tendsto (fun i =>
+      (∫ ω, |φ i x ω - ∫ ω', φ i x ω' ∂P₀ i| ∂P₀ i) / n i) l (𝓝 0))
+    (hd : DifferentiableAt ℝ p t) {m : ι → ℝ}
+    (hm : ∀ i, m i = ∫ ω, ∫ a, b i ω a
+      ∂(Measure.count.tilted fun c => X i ω c + t * b i ω c) ∂P₀ i) :
+    Tendsto (fun i => (∫ ω, ∫ a, |b i ω a - m i|
+      ∂(Measure.count.tilted fun c => X i ω c + t * b i ω c) ∂P₀ i) / n i) l (𝓝 0) := by
+  have e (i x ω a) : X i ω a - c i + x * (b i ω a - d i) =
+      X i ω a + x * b i ω a + -(c i + x * d i) := by ring
+  have hG (i ω) : (Measure.count.tilted fun a => X i ω a - c i + t * (b i ω a - d i)) =
+      Measure.count.tilted fun a => X i ω a + t * b i ω a := by
+    simp only [e]
+    exact Measure.tilted_add_const _ _ _
+  have hφ' (i x ω) : φ i x ω - (c i + x * d i) =
+      Real.log (∑ a, Real.exp (X i ω a - c i + x * (b i ω a - d i))) := by
+    simp only [e]
+    rw [Finset.log_sum_exp_add_const _ univ_nonempty, hφ, sub_eq_add_neg]
+  have hφm : ∀ᶠ i in l, ∀ x, ∫ ω, (φ i x ω - (c i + x * d i)) ∂P₀ i =
+      ∫ ω, φ i x ω ∂P₀ i - (c i + x * d i) := hφi.mono fun i hi x => by
+    rw [integral_sub (hi x) (integrable_const _), integral_const, probReal_univ, one_smul]
+  have key := tendsto_div_integral_integral_abs_sub_count_tilted (P₀ := P₀) (t := t) (p := p)
+    (X := fun i ω a => X i ω a - c i) (b := fun i ω a => b i ω a - d i)
+    (hX.mono fun i hi a => (hi a).sub_const _)
+    (hb.mono fun i hi a => (hi a).sub (integrable_const _))
+    (hφi.mono fun i hi => ((hi 0).sub (integrable_const (c i + 0 * d i))).congr
+      (ae_of_all _ fun ω => (hφ' i 0 ω).trans (by simp only [zero_mul, add_zero])))
+    (φ := fun i x ω => φ i x ω - (c i + x * d i)) hφ' hn
+    (hp.mono fun x hx => hx.congr' (hφm.mono fun i hi => congrArg (· / n i) (hi x).symm))
+    (hv.mono fun x hx => hx.congr' (hφm.mono fun i hi => by
+      simp only [hi, sub_sub_sub_cancel_right])) hd (m := fun i => ∫ ω, ∫ a, (b i ω a - d i)
+        ∂(Measure.count.tilted fun a => X i ω a - c i + t * (b i ω a - d i)) ∂P₀ i) fun _ => rfl
+  refine key.congr' ?_
+  filter_upwards [hX, hb] with i hX hb
+  have hp (ω) : IsProbabilityMeasure (Measure.count.tilted fun a => X i ω a + t * b i ω a) :=
+    isProbabilityMeasure_tilted .of_finite
+  have hi := integrable_integral_count_tilted_of_integrable
+    (E := fun ω a => X i ω a + t * b i ω a)
+    (fun a => (hX a).add ((hb a).aemeasurable.const_mul t)) hb
+  have h (ω) : ∫ a, (b i ω a - d i) ∂(Measure.count.tilted fun a => X i ω a + t * b i ω a) =
+      ∫ a, b i ω a ∂(Measure.count.tilted fun a => X i ω a + t * b i ω a) - d i := by
+    rw [integral_sub .of_finite .of_finite, integral_const, probReal_univ, one_smul]
+  simp only [hG, h]
+  rw [integral_sub hi (integrable_const _), ← hm]
+  simp only [integral_const, probReal_univ, one_smul]
+  simp only [sub_sub_sub_cancel_right]
 
 /-- **A Gaussian term of the energy is concentrated at a point of differentiability of the limiting
 free energy** (Panchenko, Theorem 3.8). For every `i` let `X i` be a Gaussian field on a finite set

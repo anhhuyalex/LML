@@ -5,7 +5,11 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Topology.ContinuousMap.DenseSpanPow
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.MonomialBound
+import Mathlib.Analysis.Normed.Operator.NormedSpace
+public import Mathlib.Analysis.Normed.Operator.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfDenseSpan
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfMomentsSeparating
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Portmanteau
@@ -30,6 +34,9 @@ where they first hold up to an error that vanishes in the limit.
 * `ProbabilityTheory.ghirlandaGuerra_of_integral_prod_pow_mul_pow`,
   `ProbabilityTheory.ghirlandaGuerra_of_tendsto`: the scalar case (`ℝ`), derived from the `ι → ℝ`
   version with `ι = Unit`.
+* `ProbabilityTheory.exists_continuousLinearMap_eq_ghirlandaGuerra_defect`: for a monomial in the
+  other entries, the difference of the two sides of the identity is a bounded linear function of the
+  continuous function of the last entry.
 * `ProbabilityTheory.ghirlandaGuerra_of_dense_span_pow`: for the last entry it is enough to take
   powers `x ^ p` with a dense span, as in the condition (G) of the book.
 * `ProbabilityTheory.ghirlandaGuerra_prod_of_integral_prod_pow_mul_pow`,
@@ -295,23 +302,104 @@ dense in `C([a, b], ℝ)`. -/
 theorem _root_.Polynomial.dense_span_range_toContinuousMapOn_X_pow (a b : ℝ) :
     Dense (Submodule.span ℝ (Set.range fun p : ℕ =>
       Polynomial.toContinuousMapOn (Polynomial.X ^ p) (Icc a b)) : Set C(Icc a b, ℝ)) := by
-  refine Dense.mono (s₁ := (polynomialFunctions (Icc a b) : Set C(Icc a b, ℝ))) ?_
-    (dense_iff_closure_eq.2 ?_)
-  · rw [polynomialFunctions_coe]
-    rintro _ ⟨P, rfl⟩
-    have e : Polynomial.toContinuousMapOnAlgHom (Icc a b) P = ∑ p ∈ P.support,
-        P.coeff p • Polynomial.toContinuousMapOn (Polynomial.X ^ p) (Icc a b) := by
-      ext x
-      simp [Polynomial.eval_eq_sum, Polynomial.sum]
-    rw [e]
-    exact Submodule.sum_mem _ fun p _ =>
-      Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_range_self p))
-  · rw [← Subalgebra.topologicalClosure_coe, polynomialFunctions_closure_eq_top]
-    rfl
+  have h := ContinuousMap.dense_span_range_pow_of_injective
+    (f := Polynomial.toContinuousMapOn (Polynomial.X : Polynomial ℝ) (Icc a b)) fun x y hxy =>
+      Subtype.ext (by simpa using hxy)
+  convert h using 5 with p
+  ext x
+  simp
 
 /-- The monomials `x ^ p` with `p` in the set `T`, as functions on `[-1, 1]`. -/
 scoped notation "monomials[" T "]" =>
   (fun p : ℕ => Polynomial.toContinuousMapOn (Polynomial.X ^ p) (Icc (-1 : ℝ) 1)) '' T
+
+/-- The norm of a combination of functionals of norm at most `1`, as it occurs in the
+Ghirlanda–Guerra identities. -/
+private theorem norm_smul_sub_smul_add_sum_le {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] {n : ℕ} {L : ℕ → E →L[ℝ] ℝ} {L₀ : E →L[ℝ] ℝ} {w : ℝ} (hw : |w| ≤ 1)
+    (h₀ : ‖L₀‖ ≤ 1) (hL : ∀ k, ‖L k‖ ≤ 1) (j : Fin n) :
+    ‖(n : ℝ) • L n - (w • L₀ + ∑ k ∈ univ.erase j, L k)‖ ≤ 2 * n + 1 := by
+  have hn : ‖(n : ℝ)‖ = n := Real.norm_natCast n
+  have h1 : ‖(n : ℝ) • L n‖ ≤ n := by
+    refine (ContinuousLinearMap.opNorm_smul_le (n : ℝ) (L n)).trans ?_
+    rw [hn]
+    exact mul_le_of_le_one_right n.cast_nonneg (hL n)
+  have h2 : ‖w • L₀‖ ≤ 1 := (ContinuousLinearMap.opNorm_smul_le _ _).trans <|
+    (mul_le_mul hw h₀ L₀.opNorm_nonneg zero_le_one).trans_eq (one_mul 1)
+  have h3 : ‖∑ k ∈ univ.erase j, L k‖ ≤ n := by
+    refine (norm_sum_le_of_le (E := E →L[ℝ] ℝ) _ fun (k : Fin n) _ => hL k).trans ?_
+    rw [sum_const, nsmul_one]
+    exact_mod_cast (card_le_univ _).trans_eq (Fintype.card_fin n)
+  linarith [norm_sub_le ((n : ℝ) • L n) (w • L₀ + ∑ k ∈ univ.erase j, L k),
+    norm_add_le (w • L₀) (∑ k ∈ univ.erase j, L k)]
+
+/-- The value of a function on `[-1, 1]` at an entry of an array, after the projection to the
+interval. -/
+scoped notation "entry[" ψ ", " x "]" => ψ (projIcc (-1 : ℝ) 1 (by norm_num) x)
+
+/-- For `ψ = x ^ p` the entries in the Ghirlanda–Guerra identities need not be projected to the
+interval. -/
+private theorem ghirlandaGuerra_defect_X_pow_eq {μ : Measure (ℕ → ℕ → ℝ)}
+    (hK : ∀ k k', k ≠ k' → ∀ᵐ R ∂μ, |R k k'| ≤ 1) {n : ℕ} (j : Fin n)
+    (w : (ℕ → ℕ → ℝ) → ℝ) (p : ℕ) {ψ : C(Icc (-1 : ℝ) 1, ℝ)}
+    (hψ : ψ = Polynomial.toContinuousMapOn (Polynomial.X ^ p) (Icc (-1 : ℝ) 1)) :
+    (n : ℝ) * ∫ R, w R * entry[ψ, R j n] ∂μ - ((∫ R, w R ∂μ) * (∫ R, entry[ψ, R 0 1] ∂μ) +
+        ∑ k ∈ univ.erase j, ∫ R, w R * entry[ψ, R j k] ∂μ) =
+      (n : ℝ) * ∫ R, w R * R j n ^ p ∂μ - ((∫ R, w R ∂μ) * (∫ R, R 0 1 ^ p ∂μ) +
+        ∑ k ∈ univ.erase j, ∫ R, w R * R j k ^ p ∂μ) := by
+  have hpow {k k' : ℕ} (hk : k ≠ k') : ∀ᵐ R ∂μ, entry[ψ, R k k'] = R k k' ^ p :=
+    (hK k k' hk).mono fun R hR => by simp [hψ, projIcc_of_mem _ (abs_le.1 hR)]
+  have e (k : ℕ) (hk : (j : ℕ) ≠ k) : ∫ R, w R * entry[ψ, R j k] ∂μ = ∫ R, w R * R j k ^ p ∂μ :=
+    integral_congr_ae ((hpow hk).mono fun R hR => congrArg (w R * ·) hR)
+  rw [e n j.isLt.ne, integral_congr_ae (hpow zero_ne_one)]
+  exact congrArg _ (congrArg _ (sum_congr rfl fun k hk => e k fun hjk =>
+    ne_of_mem_erase hk (Fin.ext hjk.symm)))
+
+/-- **The defect in the Ghirlanda–Guerra identities is a bounded linear function.** Let the entries
+off the diagonal be almost surely in `[-1, 1]`, and let `f` be a monomial in the entries `R l l'`,
+`l ≠ l' < n`. The difference `D ψ` of the two sides of the identity for `f` and a continuous
+function `ψ` on `[-1, 1]` is linear in `ψ` and has the norm at most `2 n + 1`. It vanishes for `ψ =
+1`. For `ψ = x ^ p` the entries need not be projected to the interval. -/
+theorem exists_continuousLinearMap_eq_ghirlandaGuerra_defect {μ : Measure (ℕ → ℕ → ℝ)}
+    [IsProbabilityMeasure μ] (hK : ∀ k k', k ≠ k' → ∀ᵐ R ∂μ, |R k k'| ≤ 1) {n : ℕ} (j : Fin n)
+    (m : {p : Fin n × Fin n // p.1 ≠ p.2} → ℕ) :
+    ∃ D : C(Icc (-1 : ℝ) 1, ℝ) →L[ℝ] ℝ, (∀ ψ, D ψ =
+      (n : ℝ) * ∫ R, (∏ q, offDiag[n, R] q ^ m q) * entry[ψ, R j n] ∂μ -
+        ((∫ R, ∏ q, offDiag[n, R] q ^ m q ∂μ) * (∫ R, entry[ψ, R 0 1] ∂μ) +
+          ∑ k ∈ univ.erase j, ∫ R, (∏ q, offDiag[n, R] q ^ m q) * entry[ψ, R j k] ∂μ)) ∧
+      D 1 = 0 ∧ ‖D‖ ≤ 2 * n + 1 ∧
+      ∀ p : ℕ, D (Polynomial.toContinuousMapOn (Polynomial.X ^ p) (Icc (-1 : ℝ) 1)) =
+        (n : ℝ) * ∫ R, (∏ q, offDiag[n, R] q ^ m q) * R j n ^ p ∂μ -
+          ((∫ R, ∏ q, offDiag[n, R] q ^ m q ∂μ) * (∫ R, R 0 1 ^ p ∂μ) +
+            ∑ k ∈ univ.erase j, ∫ R, (∏ q, offDiag[n, R] q ^ m q) * R j k ^ p ∂μ) := by
+  have hw1 : ∀ᵐ R ∂μ, |∏ q, offDiag[n, R] q ^ m q| ≤ 1 := by
+    filter_upwards [ae_all_iff.2 fun q : {p : Fin n × Fin n // p.1 ≠ p.2} =>
+      hK q.val.1 q.val.2 fun hq => q.property (Fin.ext hq)] with R hR
+    exact Finset.abs_prod_pow_le_one _ (fun q _ => hR q) _
+  have hw : Integrable (fun R => ∏ q, offDiag[n, R] q ^ m q) μ :=
+    .of_bound (Measurable.aestronglyMeasurable (by fun_prop)) 1 hw1
+  have hY (k k' : ℕ) : Measurable fun R : ℕ → ℕ → ℝ =>
+      projIcc (-1 : ℝ) 1 (by norm_num) (R k k') := continuous_projIcc.measurable.comp (by fun_prop)
+  choose L hL hLn using fun k k' => exists_continuousLinearMap_eq_integral_mul_comp hw (hY k k')
+  obtain ⟨L₀, hL₀, hL₀n⟩ :=
+    exists_continuousLinearMap_eq_integral_mul_comp (integrable_const (μ := μ) 1) (hY 0 1)
+  simp only [one_mul, abs_one, integral_const, probReal_univ, one_smul] at hL₀ hL₀n
+  have hw2 : ∫ R, |∏ q, offDiag[n, R] q ^ m q| ∂μ ≤ 1 :=
+    (integral_mono_ae hw.abs (integrable_const 1) hw1).trans_eq (by simp)
+  have hw3 := abs_integral_le_integral_abs.trans hw2
+  have hn := norm_smul_sub_smul_add_sum_le hw3 hL₀n (fun k => (hLn j k).trans hw2) j
+  have hD (ψ) : ((n : ℝ) • L j n - ((∫ R, ∏ q, offDiag[n, R] q ^ m q ∂μ) • L₀ +
+      ∑ k ∈ univ.erase j, L j k)) ψ = (n : ℝ) * ∫ R, (∏ q, offDiag[n, R] q ^ m q) *
+        entry[ψ, R j n] ∂μ - ((∫ R, ∏ q, offDiag[n, R] q ^ m q ∂μ) * (∫ R, entry[ψ, R 0 1] ∂μ) +
+          ∑ k ∈ univ.erase j, ∫ R, (∏ q, offDiag[n, R] q ^ m q) * entry[ψ, R j k] ∂μ) := by
+    simp only [_root_.sub_apply, _root_.smul_apply, _root_.add_apply, _root_.sum_apply,
+      smul_eq_mul, hL, hL₀]
+  refine ⟨_, hD, (hD 1).trans ?_, hn, fun p => (hD _).trans
+    (ghirlandaGuerra_defect_X_pow_eq hK j _ p rfl)⟩
+  simp only [_root_.one_apply, mul_one, integral_const, probReal_univ, smul_eq_mul, sum_const,
+    card_erase_of_mem (mem_univ j), card_univ, Fintype.card_fin, nsmul_eq_mul,
+    Nat.cast_sub (Nat.one_le_of_lt j.isLt), Nat.cast_one]
+  ring
 
 /-- **The Ghirlanda–Guerra identities for monomials with a dense span suffice** (the condition (G)
 of Panchenko, Section 3.7). If the entries off the diagonal are almost surely in `[-1, 1]`, it is
@@ -327,48 +415,16 @@ theorem ghirlandaGuerra_of_dense_span_pow {μ : Measure (ℕ → ℕ → ℝ)} [
           ∑ l ∈ univ.erase j, ∫ R, (∏ q, offDiag[n, R] q ^ m q) * R j l ^ p ∂μ) :
     GhirlandaGuerra μ := by
   refine ghirlandaGuerra_of_integral_prod_pow_mul_pow hK fun n j m p _ => ?_
-  have hw : Integrable (fun R => ∏ q, offDiag[n, R] q ^ m q) μ := by
-    refine .of_bound (Measurable.aestronglyMeasurable (by fun_prop)) 1 ?_
-    filter_upwards [ae_all_iff.2 fun q : {p : Fin n × Fin n // p.1 ≠ p.2} =>
-      hK q.val.1 q.val.2 fun hq => q.property (Fin.ext hq)] with R hR
-    rw [Real.norm_eq_abs, abs_prod]
-    exact prod_le_one₀ (fun _ _ => abs_nonneg _) fun q _ => by
-      rw [abs_pow]
-      exact pow_le_one₀ (abs_nonneg _) (hR q)
-  have hY : ∀ k k' : ℕ, Measurable fun R : ℕ → ℕ → ℝ =>
-      projIcc (-1 : ℝ) 1 (by norm_num) (R k k') := fun k k' =>
-    continuous_projIcc.measurable.comp (by fun_prop)
-  choose L hL using fun k k' => exists_continuousLinearMap_eq_integral_mul_comp hw (hY k k')
-  obtain ⟨L₀, hL₀⟩ := exists_continuousLinearMap_eq_integral_mul_comp
-    (integrable_const (μ := μ) 1) (hY 0 1)
-  have hpow : ∀ k k' : ℕ, k ≠ k' → ∀ p : ℕ, ∀ᵐ R ∂μ, Polynomial.toContinuousMapOn (Polynomial.X ^ p)
-      (Icc (-1 : ℝ) 1) (projIcc (-1 : ℝ) 1 (by norm_num) (R k k')) = R k k' ^ p :=
-    fun k k' hk p => (hK k k' hk).mono fun R hR => by
-      simp [projIcc_of_mem _ (abs_le.1 hR)]
-  have e : ∀ k k' : ℕ, k ≠ k' → ∀ p : ℕ, L k k' (Polynomial.toContinuousMapOn (Polynomial.X ^ p)
-      (Icc (-1 : ℝ) 1)) = ∫ R, (∏ q, offDiag[n, R] q ^ m q) * R k k' ^ p ∂μ := fun k k' hk p =>
-    (hL k k' _).trans (integral_congr_ae ((hpow k k' hk p).mono fun R hR => by simp only [hR]))
-  have e₀ : ∀ p : ℕ, L₀ (Polynomial.toContinuousMapOn (Polynomial.X ^ p)
-      (Icc (-1 : ℝ) 1)) = ∫ R, R 0 1 ^ p ∂μ := fun p =>
-    (hL₀ _).trans (integral_congr_ae ((hpow 0 1 zero_ne_one p).mono fun R hR => by
-      simp only [hR, one_mul]))
-  have hj : ∀ k ∈ univ.erase j, (j : ℕ) ≠ k := fun k hk hjk =>
-    ne_of_mem_erase hk (Fin.ext hjk.symm)
-  have key : (n : ℝ) • L j n = (∫ R, ∏ q, offDiag[n, R] q ^ m q ∂μ) • L₀ +
-      ∑ k ∈ univ.erase j, L j k := by
+  obtain ⟨D, -, hD1, -, hD⟩ := exists_continuousLinearMap_eq_ghirlandaGuerra_defect hK j m
+  have key : D = 0 := by
     refine ContinuousLinearMap.ext_on hT ?_
     rintro _ ⟨p, hp, rfl⟩
-    simp only [_root_.smul_apply, _root_.add_apply, _root_.sum_apply, smul_eq_mul]
-    rw [e _ _ j.isLt.ne, e₀, sum_congr rfl fun k hk => e _ _ (hj k hk) p]
     rcases eq_or_ne p 0 with rfl | hp0
-    · simp only [pow_zero, mul_one, integral_const, probReal_univ, smul_eq_mul, sum_const,
-        card_erase_of_mem (mem_univ j), card_univ, Fintype.card_fin, nsmul_eq_mul,
-        Nat.cast_sub (Nat.one_le_of_lt j.isLt), Nat.cast_one]
-      ring
-    · exact h n j m p hp hp0
-  have := congrArg (· (Polynomial.toContinuousMapOn (Polynomial.X ^ p) (Icc (-1 : ℝ) 1))) key
-  simp only [_root_.smul_apply, _root_.add_apply, _root_.sum_apply, smul_eq_mul] at this
-  rwa [e _ _ j.isLt.ne, e₀, sum_congr rfl fun k hk => e _ _ (hj k hk) p] at this
+    · convert hD1
+      ext x
+      simp
+    · exact (hD p).trans (sub_eq_zero.2 (h n j m p hp hp0))
+  exact sub_eq_zero.1 ((hD p).symm.trans (by rw [key, _root_.zero_apply]))
 
 /-- **An asymptotic identity for one monomial is exact in the limit.** Let `μ i → ν` weakly, with
 entries off the diagonal bounded by `K`. If the two sides of the Ghirlanda–Guerra identity for a

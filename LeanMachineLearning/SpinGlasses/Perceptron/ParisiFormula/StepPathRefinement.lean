@@ -19,6 +19,8 @@ on the intervals of a partition are finite sums.
 * `SpinGlasses.exists_common_refinement`: two step paths with the same partition.
 * `SpinGlasses.IsStepPath.integral_eq_sum`: the integral over `[ζ j, 1]` of a function that is
   constant on the intervals.
+* `SpinGlasses.IsStepPath.exists_last_level`: levels above the first one with the last value can be
+  left out.
 -/
 
 @[expose] public section
@@ -188,5 +190,38 @@ theorem IsStepPath.integral_eq_sum (h : IsStepPath k ζ q) {g : ℝ → ℝ} {c 
   refine Finset.sum_congr rfl fun i hi => ?_
   rw [intervalIntegral.integral_congr_ae (hae i (Finset.mem_Ico.1 hi)),
     intervalIntegral.integral_const, smul_eq_mul]
+
+/-- **The last level of a step path.** If a step path has its last value from the level `i + 1` on,
+then it is also a step path whose last level is `i + 1`, with the same weights up to the level `i`.
+-/
+theorem IsStepPath.exists_last_level (h : IsStepPath k ζ q) {i : ℕ} (hi : i < k)
+    (he : q (i + 1) = q k) : ∃ ξ : ℕ → ℝ, IsStepPath (i + 1) ξ q ∧ ξ i = ζ i ∧
+      stepPath (i + 1) ξ q = stepPath k ζ q := by
+  have hi' : i ∈ Iic k := hi.le
+  have h1 : ζ i < 1 := h.weight_last ▸ h.strictMonoOn_weight hi' self_mem_Iic hi
+  refine ⟨fun j => if j ≤ i then ζ j else 1, ⟨by simp [h.weight_zero], by simp, ?_, h.value_zero,
+    h.monotoneOn_value.mono (Iic_subset_Iic.2 hi)⟩, by simp, funext fun u => ?_⟩
+  · intro a ha b hb hab
+    dsimp only
+    rw [mem_Iic] at ha hb
+    rw [ite_eq_left (by omega : a ≤ i)]
+    split_ifs with hbi
+    · exact h.strictMonoOn_weight (mem_Iic.2 (by omega)) (mem_Iic.2 (by omega)) hab
+    · exact (h.strictMonoOn_weight.monotoneOn (mem_Iic.2 (by omega)) hi' (by omega)).trans_lt h1
+  · obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le (Nat.succ_le_of_lt hi)
+    rw [stepPath_def, stepPath_def, Finset.sum_range_add _ (i + 1) n]
+    have h0 : ∑ x ∈ Finset.range n, (if ζ (i + 1 + x) ≤ u then
+        q (i + 1 + x + 1) - q (i + 1 + x) else 0) = 0 := by
+      refine Finset.sum_eq_zero fun x hx => ?_
+      rw [Finset.mem_range] at hx
+      have hc (y : ℕ) (hy : y ≤ n) : q (i + 1 + y) = q (i + 1) := le_antisymm
+        (he ▸ h.monotoneOn_value (mem_Iic.2 (by omega)) self_mem_Iic (by omega))
+        (h.monotoneOn_value (mem_Iic.2 (by omega)) (mem_Iic.2 (by omega)) (by omega))
+      simp only [show i + 1 + x + 1 = i + 1 + (x + 1) by omega, hc _ hx, hc _ hx.le, sub_self,
+        ite_self]
+    rw [h0, add_zero]
+    refine Finset.sum_congr rfl fun x hx => ?_
+    rw [Finset.mem_range] at hx
+    simp only [show x ≤ i by omega, ite_true]
 
 end SpinGlasses

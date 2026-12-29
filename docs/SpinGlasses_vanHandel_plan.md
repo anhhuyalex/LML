@@ -803,6 +803,9 @@ LML: the mean form with the empirical Rademacher complexity
 * Duplicate search of 2026-12-29 (Poincaré inequalities, Stein universality, half-spaces): no new duplicates. The bound of
   Example 9.14 stays next to `norm_integral_pi_sub_integral_pi_le_of_hasFDerivAt` (Lindeberg): the proofs are different, and
   Lindeberg's theorem compares any two product laws with equal first and second moments, not only with the Gaussian law.
+* Suprema over countable dense sets, compared on 2026-12-29: the reductions in `ContinuousProcessChaining.lean`, `GordonProcess.lean`,
+  `LevyModulus.lean` and `NormConcentration.lean` are different (dense indices, one index of two, pairs of times, the dual of a normed
+  space), and their common part is Mathlib's `Dense.ciSup'` or `Dense.exists_mem_open`. No shared lemma is missing.
 * Tau Ceti pull request 75006 (open, 2026-12-29) proves the bounds `20 √(d/n)` for the Rademacher complexity of a family of sets of VC
   dimension at most `d`, and `40 √(d/n)` for the expected uniform deviation of countable families. When it is merged and in the pinned
   version, compare it with `ShatteringCoveringNumber.lean` and `CombinatorialUniformLaw.lean`, and drop what it covers.
