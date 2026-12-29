@@ -3136,6 +3136,33 @@ $\sigma \in \{-1, 1\}^\iota$.
   Osgood's lemma the analyticity of the limit.
 \end{proof}
 
+\begin{lemma}[Plus boundary partition functions are supermultiplicative]
+  \label{lem:plus_boundary_supermultiplicative}
+  \lean{SimpleGraph.pow_sum_prod_edgeBoundary_le, TauCeti.exists_tendsto_div_pow_of_pow_mul_le}
+  \leanok
+  If $J$ disjoint copies of a graph sit in $G$, each left only from its boundary, then the partition function of $G$
+  with plus boundary and nonnegative bond weights is at least the product of those of the copies. With
+  $k^d a_n \le a_N$ for $N \ge kn$, $a_n \ge 0$ and $a_n / n^d$ bounded, $a_n / n^d$ converges. This is the standard
+  gluing argument (Friedli and Velenik, Section 3.2), with the one sided Fekete lemma for cubes.
+\end{lemma}
+\begin{proof}\leanok
+  Restrict the sum over configurations of $G$ to those which are $+1$ outside the copies.
+\end{proof}
+
+\begin{theorem}[Free energy per site of a cube with plus boundary]
+  \label{thm:plus_boundary_pressure}
+  \lean{TauCeti.exists_tendsto_log_sum_prod_boundary_div}
+  \leanok
+  \uses{lem:plus_boundary_supermultiplicative}
+  Let $W \ge 0$ be translation invariant bond weights on $\mathbb{Z}^d$ and $Z_n$ the sum, over the configurations of
+  the cube of side $n$ which are $+1$ on its boundary, of the product of $W$ over the disagreeing bonds. Then
+  $n^{-d} \log Z_n$ converges, in every dimension and at every temperature.
+\end{theorem}
+\begin{proof}\leanok
+  The cube of side $N \ge kn$ contains $k^d$ disjoint translates of the cube of side $n$, and
+  $\log Z_n \le n^d \log(2 (1 + \sum_i W(0, e_i))^d)$.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}

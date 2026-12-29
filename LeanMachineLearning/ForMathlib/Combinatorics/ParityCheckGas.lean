@@ -258,9 +258,10 @@ theorem sum_prod_even_eq_sum_prod_isIndepSet {R : Type*} [CommSemiring R] (z : �
 
 /-- A sum of nonnegative terms, each of which is counted by some `e ∈ N`, is at most the sum over
 `e ∈ N` of the terms counted by `e`. -/
-private lemma sum_le_sum_sum_filter {ι κ : Type*} [DecidableEq κ] {A P : Finset κ} {N : Finset ι}
+private lemma sum_le_sum_sum_filter {ι κ : Type*} {A P : Finset κ} {N : Finset ι}
     {f : κ → ℝ} (R : ι → κ → Prop) [∀ e, DecidablePred (R e)] (hf : ∀ δ, 0 ≤ f δ) (hA : A ⊆ P)
     (hcov : ∀ δ ∈ A, ∃ e ∈ N, R e δ) : ∑ δ ∈ A, f δ ≤ ∑ e ∈ N, ∑ δ ∈ P with R e δ, f δ := by
+  classical
   refine (sum_le_sum_of_subset_of_nonneg (t := N.biUnion fun e ↦ P.filter (R e)) (fun δ hδ ↦ ?_)
     fun δ _ _ ↦ hf δ).trans (sum_biUnion_le fun δ _ ↦ hf δ)
   obtain ⟨e, he, hR⟩ := hcov δ hδ

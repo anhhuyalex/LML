@@ -1651,6 +1651,7 @@ public import LeanMachineLearning.ForMathlib.Probability.LaplaceLogLimit
 public import LeanMachineLearning.ForMathlib.Probability.LaplacePrinciple
 public import LeanMachineLearning.ForMathlib.Probability.LargeDeviationsRandomMeasure
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.BoxContours
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.BoxPressure
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.CayleyCluster
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.GaussianDomination
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.InfraredBound

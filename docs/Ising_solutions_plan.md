@@ -158,6 +158,11 @@ Mathlib, LeanExplore on Tau Ceti and Mathlib, grep):
 - [ ] The notation `∂ f` for the disagreeing edges is repeated in `Peierls.lean`, `EdgeBoundaryConnected.lean` and
   `BoxContours.lean`. One definition with its `mem` lemma would replace the three; Tau Ceti's
   `SimpleGraph.edgeBoundary` is the ordered-pair version for a set of vertices.
+- [x] Convergence of `log Z_n / n^d` at nonnegative weights (`BoxPressure.lean`) needs no low temperature, no bound
+  on the weights and no `d ≥ 2`: translation invariant weights take `d` values on the bonds.
+- [ ] `exists_tendsto_div_pow_of_pow_mul_le` and `exists_tendsto_inv_prod_smul_of_norm_update_add_sub_le` are both
+  Fekete lemmas for boxes. A statement for supermultiplicative functions of boxes with unequal sides would cover the
+  first; no caller needs it.
 - [ ] `exists_tendsto_of_forall_tendsto_pos_real`: the positive reals can be any sets with an accumulation point in
   each coordinate disc, and the radii can differ. Kept: the low temperature limit needs only this form.
 - [ ] `tendstoLocallyUniformlyOn_ball_of_norm_le`: state it for any open set. No caller.
