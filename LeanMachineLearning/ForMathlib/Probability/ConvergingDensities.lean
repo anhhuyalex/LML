@@ -124,7 +124,8 @@ theorem hasLaw_and_indep_withDensity_of_tendsto {Ω E : Type*} {m mΩ : Measurab
     refine tendsto_nhds_unique (h1.congr fun n ↦ ?_) (h2.mul_const (∫ x, g x ∂ν))
     have h := Indep.hasLaw_restrict (hind n) (hlaw n) hA
     rw [← integral_map h.aemeasurable g.continuous.aestronglyMeasurable, h.map_eq,
-      integral_smul_measure, measureReal_def, smul_eq_mul]
+      integral_smul_measure]
+    rw [measureReal_def, smul_eq_mul]
   exact ⟨by simpa using key univ .univ, indep_comap_of_forall_hasLaw_restrict key⟩
 
 end ProbabilityTheory

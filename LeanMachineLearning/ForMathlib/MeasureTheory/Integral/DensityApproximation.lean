@@ -65,7 +65,8 @@ theorem integral_abs_div_integral_sub_le {θ η : α → ℝ} (hθ : Integrable 
       ring
     rw [h3]
     refine (abs_add_le _ _).trans_eq ?_
-    rw [abs_mul, abs_of_nonneg (h0 x), abs_div, abs_of_pos hc, abs_sub_comm 1]
+    rw [abs_mul, abs_of_nonneg (h0 x), abs_div]
+    rw [abs_of_pos hc, abs_sub_comm 1]
   have hi : Integrable (fun x ↦ |θ x - η x|) μ := (hθ.sub hη).abs
   refine (integral_mono_of_nonneg (.of_forall fun x ↦ abs_nonneg _)
     (hi.add (hθ.mul_const _)) (.of_forall h2)).trans_eq ?_
@@ -100,8 +101,9 @@ theorem integral_div_mul_log_sub_log_le [IsProbabilityMeasure μ] {θ θ' : α �
           (mul_le_mul_of_nonneg_left h3 (div_pos (h0 x) hc).le)
       _ = _ := by ring
   refine (integral_mono hint ((integrable_const _).add (hθ.mul_const _)) h2).trans_eq ?_
-  rw [integral_add' (integrable_const _) (hθ.mul_const _), integral_mul_const, ← hcdef,
-    mul_div_cancel₀ _ hc.ne', integral_const, probReal_univ, one_smul, ← add_div, add_sub_assoc]
+  rw [integral_add' (integrable_const _) (hθ.mul_const _), integral_mul_const, ← hcdef]
+  rw [mul_div_cancel₀ _ hc.ne', integral_const, probReal_univ]
+  rw [one_smul, ← add_div, add_sub_assoc]
 
 /-- Lowering the lower cut-off level of `y` from `a ≤ r a'` to `a'`, and raising the upper one,
 changes the logarithm by little on average: only the values below `a` count. -/

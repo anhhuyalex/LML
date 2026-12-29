@@ -142,7 +142,8 @@ private theorem lintegral_enorm_sq_div_two_le_klDiv (hI : IsItoIntegral ℱ P W 
     rw [show stochasticExponential (J n) _ T = _ from funext fun ω ↦
       stochasticExponential_def (J n) (G n) T ω] at h4 h5
     have h := ofReal_integral_sub_log_integral_exp_le_klDiv h2 h5
-    rwa [h3, h4, Real.log_one, sub_zero, ofReal_integral_sq_div_two (hG2 n)] at h
+    rw [h3, h4, Real.log_one, sub_zero] at h
+    rwa [ofReal_integral_sq_div_two (hG2 n)] at h
   refine le_of_tendsto' (ENNReal.Tendsto.div_const (lintegral_tendsto_of_tendsto_of_monotone
     (fun n ↦ ((hGm n).eNorm.pow_const 2).aemeasurable) (.of_forall fun p m n hmn ↦ ?_)
     (.of_forall fun p ↦ ?_)) (.inr two_ne_zero)) hle
@@ -216,8 +217,8 @@ theorem lintegral_enorm_sub_sq_withDensity (hW : IsFilteredPreBrownianReal ℱ W
     have h7 : Integrable (fun ω ↦ (∫ s, (H s ω - H' s ω) ^ 2 ∂timeMeasure T) / 2) Q :=
       hd.integrable_sq.integral_prod_right.div_const 2
     have h8 := integral_add ((h2.integrable one_le_two).sub (h4.integrable one_le_two)) h7
-    rw [integral_sub' (h2.integrable one_le_two) (h4.integrable one_le_two), h3, h5, sub_self,
-      zero_add] at h8
+    rw [integral_sub' (h2.integrable one_le_two) (h4.integrable one_le_two), h3, h5] at h8
+    rw [sub_self, zero_add] at h8
     rw [← h8]
     refine integral_congr_ae ?_
     filter_upwards [hHQ.ae_memLp_timeMeasure,

@@ -150,7 +150,8 @@ theorem not_exists_rnDeriv_cond_Ici_ae_eq_stochasticExponential (hW : IsPreBrown
   rw [exists_rnDeriv_ae_eq_stochasticExponential_iff hW hmeas cond_absolutelyContinuous]
   intro h
   have h1 : (gaussianReal 0 T)[|Ici 0] (Iio 0) = 0 := by
-    rw [cond_apply measurableSet_Ici, Ici_inter_Iio, Ico_self, measure_empty, mul_zero]
+    rw [cond_apply measurableSet_Ici, Ici_inter_Iio, Ico_self]
+    rw [measure_empty, mul_zero]
   simpa using hac (h h1)
 namespace IsItoIntegral
 
@@ -213,8 +214,8 @@ theorem wassersteinEDist_two_sq_gaussianReal_le (T : ℝ≥0) (hν : ν ≪ gaus
   have hWf := hW.isFilteredPreBrownianReal_natural hm
   obtain ⟨h1, hQ⟩ := IsItoIntegral.withDensity_stochasticExponential_eq hWf (hm T).measurable hν h
   have hc := hI.wassersteinEDist_sq_map_gaussianReal_le hWf h1
-  rw [hI.klDiv_gaussianReal_eq hWf (hm T).measurable hν h, mul_right_comm, mul_comm (2 : ℝ≥0∞),
-    ENNReal.div_mul_cancel two_ne_zero ENNReal.ofNat_ne_top, mul_comm]
+  rw [hI.klDiv_gaussianReal_eq hWf (hm T).measurable hν h, mul_right_comm, mul_comm (2 : ℝ≥0∞)]
+  rw [ENNReal.div_mul_cancel two_ne_zero ENNReal.ofNat_ne_top, mul_comm]
   rw [hQ, (map_withDensity_rnDeriv_comp hW (hm T).measurable hν).1] at hc
   rwa [hQ]
 

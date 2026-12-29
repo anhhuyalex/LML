@@ -61,8 +61,9 @@ theorem le_mul_klDiv_of_forall_equivalent {X : Type*} [TopologicalSpace X] [Meas
     have he (n : ℕ) : ∫ x, f x ∂(ρ n : Measure X) =
         (1 - (b n : ℝ)) * ∫ x, f x ∂(ν : Measure X) + b n * ∫ x, f x ∂μ := by
       rw [hρ, integral_add_measure ((f.integrable _).smul_measure_nnreal)
-        ((f.integrable μ).smul_measure_nnreal), integral_smul_nnreal_measure,
-        integral_smul_nnreal_measure, NNReal.smul_def, NNReal.smul_def, NNReal.coe_sub (hb1 n)]
+          ((f.integrable μ).smul_measure_nnreal),
+        integral_smul_nnreal_measure, integral_smul_nnreal_measure]
+      rw [NNReal.smul_def, NNReal.smul_def, NNReal.coe_sub (hb1 n)]
       rfl
     simp only [he]
     simpa using ((hb0.const_sub 1).mul_const (∫ x, f x ∂(ν : Measure X))).add

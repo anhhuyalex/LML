@@ -162,8 +162,8 @@ theorem brownianIntegrable_ite_le [SFinite P] (hK : IsStronglyPredictable ℱ K)
       ext p
       by_cases hp : p.1 ≤ T <;> simp [Function.uncurry, hp]
     rw [h1, memLp_indicator_iff_restrict (measurableSet_Iic.prod .univ).nullMeasurableSet,
-      ← Measure.prod_restrict,
-      timeMeasure_restrict_Iic, Measure.restrict_univ]
+      ← Measure.prod_restrict]
+    rw [timeMeasure_restrict_Iic, Measure.restrict_univ]
     exact h.mono_measure (Measure.prod_mono (timeMeasure_mono (min_le_left _ _)) le_rfl)
 
 namespace IsItoIntegral
@@ -209,8 +209,8 @@ theorem integrable_and_integral_sub_half [IsFiniteMeasure P] (hJ : IsItoIntegral
     ext ω; ring
   rw [e]
   refine ⟨(h1.integrable one_le_two).add h3, ?_⟩
-  rw [integral_add (h1.integrable one_le_two) h3, h2, zero_add, integral_div,
-    integral_prod_symm _ hK.integrable_sq]
+  rw [integral_add (h1.integrable one_le_two) h3, h2, zero_add]
+  rw [integral_div, integral_prod_symm _ hK.integrable_sq]
 
 end IsItoIntegral
 

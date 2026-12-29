@@ -99,8 +99,9 @@ theorem exists_eq_stochasticExponential_of_mem_Icc (hW : IsPreBrownianReal W P)
       (hI.isStronglyPredictable.mono (Filtration.predictable_le_prod _)).aestronglyMeasurable ?_
     filter_upwards [Measure.quasiMeasurePreserving_snd.ae hH,
       Measure.quasiMeasurePreserving_snd.ae hpos, ae_mem_Ioc_timeMeasure_prod P T] with p h2 h3 h4
-    rw [h2, ite_eq_left h4.2, norm_div, norm_mul, Real.norm_of_nonneg (inv_nonneg.2 ha.le),
-      Real.norm_of_nonneg (ha.le.trans (h3 p.1)), div_eq_inv_mul]
+    rw [h2, ite_eq_left h4.2, norm_div, norm_mul]
+    rw [Real.norm_of_nonneg (inv_nonneg.2 ha.le), Real.norm_of_nonneg (ha.le.trans (h3 p.1)),
+      div_eq_inv_mul]
     exact mul_le_mul_of_nonneg_right (inv_anti₀ ha (h3 p.1)) (norm_nonneg _)
   · filter_upwards [hηJ, hexp] with ω h2 h3
     rw [h2, ← one_mul (stochasticExponential I H T ω), ← h3 T, min_self]
