@@ -385,6 +385,30 @@ theorem fderiv_fderiv_pair_mul {f g : ℝ → ℝ} (hf : ContDiff ℝ 2 f) (hg :
 
 variable {K K' : Type*} [Fintype K] [Fintype K']
 
+/-- The partial derivatives of `(y₀, y₁) ↦ f y₀ f y₁` are bounded by `M₁ M₀`. -/
+theorem abs_fderiv_pair_mul_le {f : ℝ → ℝ} (hf : Differentiable ℝ f) {M0 M1 : ℝ}
+    (h0 : ∀ x, |f x| ≤ M0) (h1 : ∀ x, |deriv f x| ≤ M1) (l : Fin 2) (y : Fin 2 → ℝ) :
+    |fderiv ℝ (fun y : Fin 2 → ℝ => f (y 0) * f (y 1)) y (Pi.single l 1)| ≤ M1 * M0 := by
+  rw [fderiv_pair_mul hf hf]
+  split_ifs
+  · exact abs_mul_le_mul_of_abs_le (h1 _) (h0 _)
+  · rw [mul_comm]; exact abs_mul_le_mul_of_abs_le (h1 _) (h0 _)
+
+/-- The second partial derivatives of `(y₀, y₁) ↦ f y₀ f y₁` are bounded by `M₂ M₀` on the diagonal
+and by `M₁²` off the diagonal. -/
+theorem abs_fderiv_fderiv_pair_mul_le {f : ℝ → ℝ} (hf : ContDiff ℝ 2 f) {M0 M1 M2 : ℝ}
+    (h0 : ∀ x, |f x| ≤ M0) (h1 : ∀ x, |deriv f x| ≤ M1) (h2 : ∀ x, |deriv (deriv f) x| ≤ M2)
+    (k l : Fin 2) (y : Fin 2 → ℝ) :
+    |fderiv ℝ (fun y => fderiv ℝ (fun y : Fin 2 → ℝ => f (y 0) * f (y 1)) y (Pi.single l 1)) y
+      (Pi.single k 1)| ≤ if k = l then M2 * M0 else M1 * M1 := by
+  rw [fderiv_fderiv_pair_mul hf hf]
+  fin_cases l <;> fin_cases k <;> simp only [Fin.zero_eta, Fin.mk_one, one_ne_zero, ite_true,
+    ite_false, zero_ne_one, Fin.isValue]
+  · exact abs_mul_le_mul_of_abs_le (h2 _) (h0 _)
+  · exact abs_mul_le_mul_of_abs_le (h1 _) (h1 _)
+  · exact abs_mul_le_mul_of_abs_le (h1 _) (h1 _)
+  · rw [mul_comm]; exact abs_mul_le_mul_of_abs_le (h2 _) (h0 _)
+
 /-- **Two linear forms of a Gaussian vector (Talagrand, §1.5).**  For `f ∈ C²` with bounds
 `|f| ≤ M₀`, `|f'| ≤ M₁`, `|f''| ≤ M₂` and standard Gaussian vectors `ξ`, `ξ'`,
 `|𝔼 f (u' ⬝ᵥ ξ') f (v' ⬝ᵥ ξ') - 𝔼 f (u ⬝ᵥ ξ) f (v ⬝ᵥ ξ)| ≤
@@ -397,27 +421,13 @@ theorem abs_integral_comp_mul_comp_sub_le (u v : K → ℝ) (u' v' : K' → ℝ)
         ∫ ξ, f (u ⬝ᵥ ξ) * f (v ⬝ᵥ ξ) ∂(Measure.pi fun _ : K => gaussianReal 0 1)| ≤
       M1 ^ 2 * |u' ⬝ᵥ v' - u ⬝ᵥ v| +
         M0 * M2 / 2 * (|u' ⬝ᵥ u' - u ⬝ᵥ u| + |v' ⬝ᵥ v' - v ⬝ᵥ v|) := by
-  have hf1 : Differentiable ℝ f := hf.differentiable (by norm_num)
-  have hM0 : 0 ≤ M0 := (abs_nonneg _).trans (h0 0)
-  have hM1 : 0 ≤ M1 := (abs_nonneg _).trans (h1 0)
-  have hM2 : 0 ≤ M2 := (abs_nonneg _).trans (h2 0)
   have key := abs_integral_dotProduct_sub_le (κ := Fin 2) ![u, v] ![u', v']
     (F := fun y : Fin 2 → ℝ => f (y 0) * f (y 1)) (contDiff_pair_mul hf hf)
     (B := M0 * M0) (fun y =>
       abs_mul_le_mul_of_abs_le (h0 _) (h0 _))
-    (D := fun l => M1 * M0) (fun l y => by
-      rw [fderiv_pair_mul hf1 hf1]
-      split_ifs
-      · exact abs_mul_le_mul_of_abs_le (h1 _) (h0 _)
-      · rw [abs_mul, mul_comm]; exact mul_le_mul (h1 _) (h0 _) (abs_nonneg _) hM1)
-    (D2 := fun k l => if k = l then M2 * M0 else M1 * M1) (fun k l y => by
-      rw [fderiv_fderiv_pair_mul hf hf]
-      fin_cases l <;> fin_cases k <;> simp only [Fin.zero_eta, Fin.mk_one, one_ne_zero, ite_true,
-        ite_false, abs_mul, zero_ne_one, Fin.isValue]
-      · exact mul_le_mul (h2 _) (h0 _) (abs_nonneg _) hM2
-      · exact mul_le_mul (h1 _) (h1 _) (abs_nonneg _) hM1
-      · exact mul_le_mul (h1 _) (h1 _) (abs_nonneg _) hM1
-      · rw [mul_comm]; exact mul_le_mul (h2 _) (h0 _) (abs_nonneg _) hM2)
+    (D := fun _ => M1 * M0) (abs_fderiv_pair_mul_le (hf.differentiable (by norm_num)) h0 h1)
+    (D2 := fun k l => if k = l then M2 * M0 else M1 * M1)
+    (abs_fderiv_fderiv_pair_mul_le hf h0 h1 h2)
   simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, ite_true, ite_false,
     one_ne_zero, zero_ne_one, dotProduct_comm v u, dotProduct_comm v' u', Fin.isValue] at key
   refine key.trans (le_of_eq ?_)

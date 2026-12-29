@@ -416,8 +416,8 @@ LML: the mean form with the empirical Rademacher complexity
   would be slightly more general. The
   inequality for smooth functions keeps the class `BoundedC2` (bounded functions); Kahane's comparison only needs
   bounded second derivatives, but no caller needs unbounded functions.
-* To do (small duplicate): `ProbabilityTheory.fderiv_fderiv_pair_mul` (`Gaussian/Interpolation/Covariance.lean`) is the case of
-  two coordinate projections of `iteratedFDeriv_two_mul_apply` with `iteratedFDeriv_two_comp_continuousLinearMap_apply`.
+* Kept: `ProbabilityTheory.fderiv_fderiv_pair_mul` (`Gaussian/Interpolation/Covariance.lean`) is the case of two coordinate
+  projections of `iteratedFDeriv_two_mul_apply`, but a proof from the general lemma is longer than the present one.
 * `IsPositivelyAssociated.infinitePi` is kept next to `IsPositivelyAssociated.of_forall_map_restrict`: the first needs no
   topology; the second needs no independence but needs ordered Polish factors, because its proof uses compact sets.
 * Corollary 2.30 and the first covariance identity of Problem 2.11 hold for every vector when the generator is symmetric
@@ -757,8 +757,15 @@ LML: the mean form with the empirical Rademacher complexity
 * The finite chain version of Gross's theorem differentiates norms with Tau Ceti's lemma for finite
   spaces, `MeasureTheory.hasDerivAt_lpNorm_ofReal`; `hasDerivWithinAt_lpNorm_ofReal` contains it for
   functions bounded away from `0`, as they are there.
-* `Talagrand/Gardner/ZeroThreshold.lean` proves again that the standard Gaussian law is absolutely
-  continuous; Tau Ceti has `stdGaussian_absolutelyContinuous_volume`.
+* Done on 2026-12-29: `Talagrand/Gardner/ZeroThreshold.lean` uses `stdGaussian_submodule_eq_zero`.
+* Done on 2026-12-29: the law of the preactivations of one neuron was computed twice with characteristic functions
+  (`NTK/Initialization/MultilayerNNGP.lean`, `Renormalization/InducedLaw.lean`). Both proofs now use
+  `map_toLp_dotProduct_add_mul_prod_gaussianReal` (`GaussianGram.lean`): the law of `r ↦ a r ⬝ᵥ ξ + d r * b` for independent
+  centered Gaussian variables with arbitrary variances. Both covariances are positive semidefinite by
+  `Matrix.posSemidef_of_const_add_const_mul_dotProduct`. Theorem 1 of the NTK chapter also uses the Gram matrix form.
+* Done on 2026-12-29: the derivative bounds `abs_fderiv_pair_mul_le`, `abs_fderiv_fderiv_pair_mul_le` are shared by the two
+  covariance inequalities; `isGaussianProcess_mul_inner_stdGaussian` was a case of `isGaussianProcess_strongDual`.
+* Kept: the means are zero in the new theorems; no caller has other means, and Tau Ceti's affine map theorem gives that case.
 * `Lasso.isLittleO_inner_matVec` could use `ContinuousLinearMap.hasFDerivAt_inner_self_apply`.
 * `hasDerivAt_integral_comp_add_mul_gaussianReal_of_ae_bounded` (dimension one) asks for a bound almost
   everywhere, `hasFDerivAt_integral_comp_add_smul_stdGaussian` for exponential growth everywhere.

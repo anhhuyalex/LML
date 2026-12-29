@@ -5,7 +5,6 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.GaussianTiltedEntropy
@@ -26,8 +25,7 @@ proves the lower bound `(∫ A' dν)² ≤ (1 - ∫ F'' dν) * Var A` for the va
 is the inequality of Cramér and Rao for the translations of `ν`: the score is `y - F' y`, and its
 second moment is `1 - ∫ F'' dν` by an integration by parts.
 
-It also proves that the means of `cosh (a + b y)` and of its inverse for the measure `ν` are
-comparable to `cosh a` and `(cosh a)⁻¹`.
+It also bounds the mean of `cosh (a + b y)` for the measure `ν` by a multiple of `cosh a`.
 
 ## Main results
 
@@ -36,12 +34,9 @@ comparable to `cosh a` and `(cosh a)⁻¹`.
 * `ProbabilityTheory.integral_sub_deriv_mul_tilted_gaussianReal`: the integration by parts for `ν`.
 * `ProbabilityTheory.sq_integral_deriv_tilted_gaussianReal_le_mul_variance`: the lower bound of the
   variance.
-* `ProbabilityTheory.integral_cosh_tilted_gaussianReal_le`,
-  `ProbabilityTheory.mul_inv_cosh_le_integral_tilted_gaussianReal`: the means of `cosh` and of its
-  inverse.
-* `ProbabilityTheory.integral_cosh_comp_affine_tilted_gaussianReal_le`,
-  `ProbabilityTheory.mul_inv_cosh_le_integral_comp_affine_tilted_gaussianReal`: the same bounds for
-  the tilted measure of one Gaussian step.
+* `ProbabilityTheory.integral_cosh_tilted_gaussianReal_le`: the mean of `cosh`.
+* `ProbabilityTheory.integral_cosh_comp_affine_tilted_gaussianReal_le`: the same bound for the
+  tilted measure of one Gaussian step.
 -/
 
 @[expose] public section
@@ -190,25 +185,6 @@ theorem integral_cosh_tilted_gaussianReal_le (hF : Differentiable ℝ F)
         Real.exp (-a) / 2 * Real.exp (b ^ 2 / 2 + |b| * D) := by gcongr
     _ = _ := by ring
 
-/-- **The mean of `(cosh)⁻¹` under a tilted Gaussian measure** is at least a constant times the
-value at the centre. -/
-theorem mul_inv_cosh_le_integral_tilted_gaussianReal (hF : Differentiable ℝ F)
-    (hD : ∀ x, |deriv F x| ≤ D) (a b : ℝ) :
-    Real.exp (-(b ^ 2 / 2 + |b| * D)) * (Real.cosh a)⁻¹ ≤
-      ∫ y, (Real.cosh (a + b * y))⁻¹ ∂(gaussianReal 0 1).tilted F := by
-  have := isProbabilityMeasure_tilted (integrable_exp_gaussianReal_of_abs_deriv_le hF hD)
-  obtain ⟨h1, h2⟩ := integral_cosh_tilted_gaussianReal_le hF hD a b
-  have hpos : 0 < ∫ y, Real.cosh (a + b * y) ∂(gaussianReal 0 1).tilted F :=
-    one_pos.trans_le (by
-      simpa using integral_mono (integrable_const (1 : ℝ)) h1 fun y => Real.one_le_cosh _)
-  rw [Real.exp_neg, ← mul_inv]
-  refine (inv_anti₀ hpos h2).trans (inv_integral_le_integral_inv (ae_of_all _ fun y =>
-    Real.cosh_pos _) (.of_bound (Measurable.aestronglyMeasurable (by
-      have := Real.measurable_cosh
-      fun_prop)) 1 (ae_of_all _ fun y => ?_)))
-  rw [Real.norm_of_nonneg (inv_nonneg.2 (Real.cosh_pos _).le)]
-  exact inv_le_one_of_one_le₀ (Real.one_le_cosh _)
-
 /-- The function `z ↦ t U(x + s z)` in the exponent of a tilted measure and its derivative. -/
 theorem differentiable_and_deriv_const_mul_comp_affine {U : ℝ → ℝ} (hU : Differentiable ℝ U)
     (t x s : ℝ) : Differentiable ℝ (fun z => t * U (x + s * z)) ∧
@@ -241,22 +217,6 @@ theorem integral_cosh_comp_affine_tilted_gaussianReal_le {U : ℝ → ℝ} (hU :
     exact mul_le_mul_of_nonneg_left (hD _) (abs_nonneg _)) (k * x) (k * s)
   simp only [mul_add, ← mul_assoc]
   refine ⟨h.1, h.2.trans (mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 ?_) (Real.cosh_pos _).le)⟩
-  simpa only [mul_assoc] using sq_div_two_add_abs_mul_le ((abs_nonneg _).trans (hD 0)) ht s k
-
-/-- **The mean of `(cosh (k ·))⁻¹` for one Gaussian step** with a weight `t`, `|t| ≤ 1`, and a
-function `U` with `|U'| ≤ D`. -/
-theorem mul_inv_cosh_le_integral_comp_affine_tilted_gaussianReal {U : ℝ → ℝ}
-    (hU : Differentiable ℝ U) (hD : ∀ x, |deriv U x| ≤ D) {t : ℝ} (ht : |t| ≤ 1) (x s k : ℝ) :
-    Real.exp (-((k ^ 2 / 2 + |k| * D) * s ^ 2)) * (Real.cosh (k * x))⁻¹ ≤
-      ∫ z, (Real.cosh (k * (x + s * z)))⁻¹
-        ∂(gaussianReal 0 1).tilted fun z => t * U (x + s * z) := by
-  obtain ⟨h1, h2⟩ := differentiable_and_deriv_const_mul_comp_affine hU t x s
-  have h := mul_inv_cosh_le_integral_tilted_gaussianReal h1 (D := |t * s| * D) (fun z => by
-    rw [h2, abs_mul]
-    exact mul_le_mul_of_nonneg_left (hD _) (abs_nonneg _)) (k * x) (k * s)
-  simp only [mul_add, ← mul_assoc]
-  refine (mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 (neg_le_neg ?_))
-    (inv_nonneg.2 (Real.cosh_pos _).le)).trans h
   simpa only [mul_assoc] using sq_div_two_add_abs_mul_le ((abs_nonneg _).trans (hD 0)) ht s k
 
 end ProbabilityTheory

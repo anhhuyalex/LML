@@ -90,8 +90,7 @@ private theorem IsStepPath.le_add_isingEntropy_of_isMonotonePath (hq : IsStepPat
       (Finset.mem_range.2 hi)
     linarith
   have hS : 0 < S := by linarith
-  have hhS : IsMonotonePath S h :=
-    ⟨hh.monotoneOn, fun u hu => ⟨(hh.mem_Icc u hu).1, (hh.mem_Icc u hu).2.trans (by linarith)⟩⟩
+  have hhS : IsMonotonePath S h := hh.mono (by linarith)
   have hw := hhS.weight_measureReal_Iic S
   obtain ⟨h1, h2, h3, h4⟩ := log_cosh_sub_const_derivative_bounds 0
   simp only [sub_zero] at h1 h2 h3 h4

@@ -46,18 +46,13 @@ variable {L : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ} {ρ : ℕ → (�
 theorem IsStepPath.exists_eq_ite_le (hh : IsStepPath k ζ h) (x : ℝ) :
     ∃ (K : ℕ) (ξ g : ℕ → ℝ), IsStepPath K ξ g ∧
       ∀ u ∈ Ico (0 : ℝ) 1, stepPath K ξ g u = if x ≤ u then stepPath k ζ h u else 0 := by
-  rcases le_or_gt x 0 with h0 | h0
-  · exact ⟨k, ζ, h, hh, fun u hu => by rw [ite_eq_left (h0.trans hu.1)]⟩
-  rcases le_or_gt 1 x with h1 | h1
-  · exact ⟨1, _, _, isStepPath_zero, fun u hu => by
-      rw [ite_eq_right (not_le.2 (hu.2.trans_le h1)), stepPath_const_zero]⟩
-  obtain ⟨K, ξ, a, b, ha, hb, -, -, he, he'⟩ := exists_common_refinement hh
-    (isStepPath_twoValues_weight ⟨h0, h1⟩ le_rfl zero_le_one)
+  obtain ⟨k', ζ', b', hb', hbu⟩ := exists_isStepPath_eq_ite_le zero_le_one x
+  obtain ⟨K, ξ, a, b, ha, hb, -, -, he, he'⟩ := exists_common_refinement hh hb'
   refine ⟨K, ξ, _, ha.mul hb, fun u hu => ?_⟩
   obtain ⟨i, hi, hui⟩ := ha.exists_mem_Ico hu
   have h1 := (ha.stepPath_of_mem_Ico hi hui).symm.trans (he u hu)
   have h2 := (hb.stepPath_of_mem_Ico hi hui).symm.trans
-    ((he' u hu).trans (stepPath_twoValues_weight _ _ _ hu.1))
+    ((he' u hu).trans (hbu u hu))
   simp only [(ha.mul hb).stepPath_of_mem_Ico hi hui, h1, h2, mul_ite, mul_one, mul_zero]
 
 /-- **The conjugate does not see the values of a path below a lower bound of the first variation.**
