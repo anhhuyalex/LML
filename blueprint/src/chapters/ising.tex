@@ -2935,3 +2935,27 @@ $w(A) = \prod_{i \in A} p_i \prod_{i \notin A} (1 - p_i) \, Q^{k(A)}$ (Fortuin a
   differentially transcendental. Apply Theorem~\ref{thm:inversion_transcendence}.
 \end{proof}
 
+\begin{theorem}[The difference between a lattice and a tree]
+  \label{thm:ising_tree_difference}
+  \lean{Ising.isAlgebraic_treeDensity, Ising.isAlgebraic_derivative_treeVirialSeries,
+    Ising.algebraicIndependent_iterate_derivative_virialSeries_sub_tree}
+  \leanok
+  \uses{thm:ising_virial_transcendence, thm:gas_branching, thm:inversion_algebraic,
+    thm:husimi_mayer, thm:cayley_cluster_sums}
+  Let $T$ be the regular tree of degree $2k$, the Cayley graph of the free group on $k$ letters,
+  with the pair weight of Theorem~\ref{thm:ising_virial_transcendence}. Its density series $R_T$ is
+  algebraic over $L[z]$, and so is the derivative of its virial series $\Phi_T$. Consequently, for
+  $d \ge 2$ and transcendental $q$, the difference $\Phi_{\mathbb{Z}^d} - \Phi_T$ and all its
+  derivatives are algebraically independent over $L[z]$. (J. Li, Y. Li, Y. Qi, H.-Y. Sun,
+  arXiv:2612.31314, 2026, Theorem 6.6, which states $d = 3$ and $k = 3$.)
+\end{theorem}
+\begin{proof}\leanok
+  Let $g(y) = (1 + q y)/(1 + y)$. On the branch of depth $n$ the ratio of the partition functions
+  with occupied and with vacant root is, by Theorem~\ref{thm:gas_branching}, the $n + 1$-st iterate
+  of $y \mapsto z\, g(y)^{2k - 1}$ at $0$. This map contracts for the $z$-adic topology, so the
+  iterates converge to the solution of $S = z\, g(S)^{2k-1}$. The cluster expansion marked at the
+  root shows that the root density of the ball of radius $n$ agrees with $R_T$ up to order $n$.
+  Hence $R_T (1 + T_0) = T_0$ with $T_0 = z\, g(S)^{2k}$, which is algebraic. Theorems
+  \ref{thm:husimi_mayer} and~\ref{thm:inversion_algebraic} give the rest.
+\end{proof}
+

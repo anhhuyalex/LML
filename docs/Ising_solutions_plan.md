@@ -474,9 +474,18 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
         differentially algebraic (Ritt's closure under composition and inversion). No caller.
       - [ ] Unify: the pair weights `φ[a]` (`IsingClusterSeries.lean`) and `ψ[q]`
         (`IsingVirialSeries.lean`) are both local notations for a nearest neighbour weight on `ℤ^ι`.
-    - [ ] Tree: `R_T` is algebraic over `z`. Rooted densities on finite trees satisfy
-      `u_n = z B(u_{n-1})^5`; by locality the cluster series of the regular tree is their limit. Then
-      `Φ_T(r) = log (r / z(r))` is differentially algebraic and `I = Φ_ℤ - Φ_T` is not.
+    - [x] Tree: the density series of the tree of degree `2 card α` is algebraic, and Theorem 6.6
+      for `ℤ^ι`, `card ι ≥ 2`, against any such tree (2026-12-29):
+      `Ising.isAlgebraic_treeDensity`,
+      `Ising.algebraicIndependent_iterate_derivative_virialSeries_sub_tree`
+      (`IsingTreeSeries.lean`, `GasRecursion.lean`). Kept: even degree, because the tree is the
+      Cayley graph of a free group.
+      - [ ] Generalize: trees of odd degree, by the free product of copies of `ℤ/2`.
+      - [ ] Unify: the weights `ψ[q]` on `ℤ^ι` and `χ[q]` on the free group are the nearest
+        neighbour weight of a Cayley graph. State invariance, finite support and the locality of the
+        ball (`exists_ball_density`) once, for any group with a finite generating set.
+      - [ ] Generalize: the `X`-adic contraction argument of `exists_fixed_step` to a fixed point
+        theorem for power series, if Mathlib has none.
     - Do not take `Φ := log (φ (τ r) / a)` (the source's (6.26)) as the definition: the content of the
       theorem is that `Φ` is the two-connected series.
 
