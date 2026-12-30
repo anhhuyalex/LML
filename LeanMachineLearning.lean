@@ -427,6 +427,7 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.OddTreeAmplitude
 public import LeanMachineLearning.ForMathlib.Combinatorics.ParityCheckGas
 public import LeanMachineLearning.ForMathlib.Combinatorics.Pseudodimension
 public import LeanMachineLearning.ForMathlib.Combinatorics.SetFamily.LogSupermodularCopies
+public import LeanMachineLearning.ForMathlib.Combinatorics.SetFamily.WeightedVertexIsoperimetry
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.BallCard
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.BallTree
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.BlockMultiplicative
@@ -1039,6 +1040,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.FixedCard
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.FriedgutJunta
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.FriedgutKalai
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.GraphPropertyThreshold
+public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.HypercubeVertexIsoperimetry
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.IndependentEdgeMeasure
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.LocallyTreeLike
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.LongestCommonSubsequence

@@ -58,7 +58,8 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Example 6.32 | done, corrected: `ForMathlib/Probability/Combinatorics/CliqueCount.lean`, for cliques of all sizes. Kept: only cliques, because general subgraph counts have no user yet |
 | 7.1, 7.2, 7.4 | LML: `Concentration/Isoperimetry.lean` |
 | 7.5 | Tau Ceti: `BrunnMinkowski/Isoperimetric.lean` |
-| 7.6–7.8 (Harper, monotone sets) | **missing** |
+| 7.7, 7.8 and 7.6 for the size of a ball | done, 7.8 corrected (false for increasing sets): `Combinatorics/SetFamily/WeightedVertexIsoperimetry.lean` for any nonnegative weights over an ordered field, `Probability/Combinatorics/HypercubeVertexIsoperimetry.lean` for unequal success probabilities |
+| 7.6 for every cardinality (simplicial order, Exercises 7.11–7.13) | open |
 | 7.9–7.12 | LML: `Concentration/ConvexDistance/`; Tau Ceti: `Concentration/Talagrand.lean` |
 | 7.13 | to check |
 | 8.1, 8.2, 8.10–8.13 | Tau Ceti: `EntropyMethod/Marton.lean`; LML: `TransportTensorization.lean`, `GaussianT2` |

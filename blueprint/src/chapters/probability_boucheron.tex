@@ -1556,6 +1556,76 @@ For a set $T$ of unit vectors $N(T,x)=1$ for $x\ge1$, so the integral in Lemma~\
 $d\ge\kappa\varepsilon^{-2}\big(\gamma(T)^2+\log\frac2\delta\big)$ with a universal constant $\kappa$, which is Theorem~13.15 for Gaussian entries. The bound by the width is stronger, because the entropy integral can be much larger than the width. The proof in the book splits $T$ at the scale where the entropy is $d$ and uses chaining twice. It also covers random signs in place of Gaussian variables. That case is not formalized here.
 \end{remark}
 
+\section{Vertex isoperimetry in the hypercube (Section~7.3)}\label{sec:boucheron:harper}
+
+Let $S$ be a finite set with $n$ elements. Points of the hypercube are subsets $t\subseteq S$, and the Hamming distance is $|t\mathbin\triangle u|$. For a family $\mathcal A$ of subsets of $S$ let $\mathcal A^{(r)}$ be the family of the sets at distance at most $r$ from $\mathcal A$, and let $\partial_V\mathcal A=\mathcal A^{(1)}\setminus\mathcal A$ be the vertex boundary. The book proves none of the statements in this section. It refers to Harper and to Bollob\'as and Leader. The proof here is a direct induction. It gives the inequality for the sizes of balls, with linear interpolation between them, but not the optimal value for every cardinality that Theorem~7.6 of the book states with the simplicial order.
+
+Let $p_i,q_i\ge0$ for $i\in S$. The weight of $t$ is $w(t)=\prod_{i\in t}p_i\prod_{i\in S\setminus t}q_i$. Let $M_k$ be the total weight of the sets with $k$ elements, and $F_k=M_0+\dots+M_{k-1}$. For $q_i=1-p_i$ this is a product measure and $M_k=\mathbb P(N=k)$ for the number $N$ of successes. For $p_i=q_i=1$ it is the counting measure and $M_k=\binom nk$.
+
+\begin{lemma}[The levels are log-concave]\label{lem:boucheron:levels-log-concave}
+  \lean{Finset.sum_powersetCard_mul_le_sum_powersetCard_mul, ProbabilityTheory.poissonBinomialMeasure_real_singleton_mul_le}
+  \leanok
+\litsource{Not stated in Boucheron--Lugosi--Massart; a classical fact}
+For $i\le j$, $M_iM_{j+2}\le M_{i+1}M_{j+1}$. In particular, the number of successes in independent trials with any success probabilities has a log-concave law.
+\end{lemma}
+\begin{proof}
+  \leanok
+Adding an element with the weights $p,q$ changes $M_k$ to $qM_k+pM_{k-1}$. Expand the product. The terms with $q^2$ and $p^2$ are cases of the induction hypothesis, and the mixed terms need $M_{i-1}M_{j+2}\le M_{i+1}M_j$, which follows from two of its cases.
+\end{proof}
+
+\begin{theorem}[Vertex isoperimetry in the weighted cube]\label{thm:boucheron:weighted-harper}
+  \lean{Finset.sum_range_add_mul_le_sum_filter_symmDiff_le_one, Finset.sum_range_add_mul_le_sum_filter_symmDiff_le, Finset.sum_powersetCard_le_sum_filter_symmDiff_eq_one}
+  \leanok
+\litsource{Not in this generality in Boucheron--Lugosi--Massart; for the counting measure and for a product of equal measures see Corollary~7.7 and Theorem~7.8 there}
+Let $w(\mathcal A)>0$, and suppose that $\mathcal A$ is decreasing, or that $p_i=q_i$ for all $i$. Let $\varphi\in[0,1]$. If $w(\mathcal A)\ge F_k+\varphi M_k$, then for all $r\ge0$
+\[
+w\big(\mathcal A^{(r)}\big)\ge F_{k+r}+\varphi M_{k+r}.
+\]
+If $w(\mathcal A)=F_k$, then $w(\partial_V\mathcal A)\ge M_k$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:boucheron:levels-log-concave}
+It is enough to take $r=1$, because $(\mathcal A^{(r)})^{(1)}\subseteq\mathcal A^{(r+1)}$ and neighbourhoods of decreasing families are decreasing. Use induction on $S$. Let $g$ be the function that is linear between the points $F_k$ and satisfies $g(F_k)=F_{k+1}$. By Lemma~\ref{lem:boucheron:levels-log-concave} its slopes $M_{k+1}/M_k$ are nonincreasing, so $g$ is concave.
+
+Add an element with the weights $p,q$. Let $\mathcal A_0$ and $\mathcal A_1$ be the parts of $\mathcal A$ without and with this element, and let $a,b$ be their weights. If $\mathcal A$ is decreasing, then $\mathcal A_1\subseteq\mathcal A_0$ and $b\le a$. If $p=q$ we may assume $b\le a$. The neighbourhood of $\mathcal A$ contains $\mathcal A_0^{(1)}$ in the first half and $\mathcal A_1^{(1)}\cup\mathcal A_0$ in the second half. So its weight is at least $q\,g(a)+p\max(g(b),a)$. For a fixed value of $qa+pb$ this decreases in $a$ as long as $g(b)\ge a$, because $g$ is concave, and it increases afterwards. The minimum is at $a=g(b)$. For $b=F_{k-1}+\varphi M_{k-1}$ and $a=F_k+\varphi M_k$ the value $qa+pb$ is the number $F_k+\varphi M_k$ for the larger set, and $q\,g(a)+pa$ is $F_{k+1}+\varphi M_{k+1}$ for the larger set.
+\end{proof}
+
+\begin{corollary}[Harper's theorem for the size of a ball]\label{cor:boucheron:harper-ball}
+  \lean{Finset.sum_range_choose_le_card_filter_symmDiff_le, Finset.choose_le_card_filter_symmDiff_eq_one}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Corollary~7.7; the statement on the boundary is Theorem~7.6 for the cardinality of a ball}
+Let $\mathcal A$ be a nonempty family of subsets of $S$. If $|\mathcal A|\ge\sum_{j<k}\binom nj$, then $|\mathcal A^{(r)}|\ge\sum_{j<k+r}\binom nj$ for all $r\ge0$. If $|\mathcal A|=\sum_{j<k}\binom nj$, then $|\partial_V\mathcal A|\ge\binom nk$.
+\end{corollary}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:weighted-harper}
+Take $p_i=q_i=1$ and $\varphi=0$. The book writes $A_t$ for the points at distance less than $t$, so $r=t-1$, and its $k$ is $k-1$ here.
+\end{proof}
+
+\begin{theorem}[Decreasing families under a product measure]\label{thm:boucheron:decreasing-isoperimetry}
+  \lean{ProbabilityTheory.poissonBinomialMeasure_real_Iio_le_sum_filter_symmDiff_le, ProbabilityTheory.poissonBinomialMeasure_real_singleton_le_sum_boundary}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~7.8 (Bollob\'as and Leader, 1991), corrected and extended to unequal probabilities}
+Let the random set $t$ contain the elements $i\in S$ independently with probabilities $p_i$, and let $N=|t|$. Let $\mathcal A$ be a decreasing family with $\mathbb P(\mathcal A)>0$. If $\mathbb P(\mathcal A)\ge\mathbb P(N<k)+\varphi\,\mathbb P(N=k)$ with $\varphi\in[0,1]$, then $\mathbb P(\mathcal A^{(r)})\ge\mathbb P(N<k+r)+\varphi\,\mathbb P(N=k+r)$. If $\mathbb P(\mathcal A)=\mathbb P(N<k)$, then $\mathbb P(\partial_V\mathcal A)\ge\mathbb P(N=k)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:weighted-harper}
+Take $q_i=1-p_i$ in Theorem~\ref{thm:boucheron:weighted-harper}.
+\end{proof}
+
+\begin{remark}[Theorem~7.8 of the book is false as printed]\label{rem:boucheron:harper-counterexample}
+  \lean{ProbabilityTheory.exists_isUpperSet_boundary_lt}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~7.8}
+The book considers the ball $S_k=\{|t|\le k\}$ and a \emph{monotone} set $A$, which by its definition is increasing, and claims that $\mathbb P(A)\ge\mathbb P(S_k)$ implies $\mathbb P(\partial_VA)\ge\mathbb P(\partial_VS_k)$. There are two errors.
+\begin{itemize}
+\item With an inequality in the hypothesis the claim is false for trivial reasons. The whole cube has an empty boundary.
+\item With equality it is false for increasing sets. Let $n=2$, $p=1/\sqrt2$, $k=1$, and let $A$ contain only the full set. Then $\mathbb P(A)=\frac12=\mathbb P(S_1)$, but $\mathbb P(\partial_VA)=2p(1-p)=\sqrt2-1<\frac12=\mathbb P(\partial_VS_1)$. The formalized example has $p=\frac34$, where $\mathbb P(A)=\frac9{16}>\frac7{16}=\mathbb P(S_1)$ and $\mathbb P(\partial_VA)=\frac6{16}<\frac9{16}=\mathbb P(\partial_VS_1)$.
+\end{itemize}
+\end{remark}
+
 \section{Entropies of a convex function (Chapter~14)}
 
 The entropy method rests on two functionals: the variance, for $\Phi(x)=x^2$, and the entropy, for $\Phi(x)=x\log x$. Both are the gap in
@@ -2223,6 +2293,7 @@ $F=\{0,-x\}$. Then $M=0$ and $Z=X$, but $(Z-\mathbb EZ)_+$ is not zero.
 \item Theorem~6.28: the range $\lambda<1/K$ of the first bound must be $\lambda\le K$ for $K<1$; see Remark~\ref{rem:boucheron:variance-proxy-conditions}.
 \item Theorem~6.29: the condition $W\ge0$ is missing; see Remark~\ref{rem:boucheron:variance-proxy-conditions}.
 \item Theorem~5.10: ``$A\subset\mathbb R^d$'' must be ``$A\subset\mathbb R^D$'', because $W$ is defined on $\mathbb R^D$.
+\item Theorem~7.8 is false for increasing sets, and with an inequality between the probabilities. It holds for decreasing sets, see Remark~\ref{rem:boucheron:harper-counterexample}.
 \item Example~6.32: in the last bound of the probability that there is no triangle, $p^2$ in the numerator must be $p^3$; see Remark~\ref{rem:boucheron:triangle-free}.
 \item Proof of Lemma~10.9: in the formula for $F'(x)$, the factor $\gamma(c+cx)-q\gamma(c)$ must be $\gamma(c+px)-q\gamma(c)$. The case $c=0$ needs a separate argument, because $\gamma'(0)=+\infty$ and $F'(0)=0$ then has no meaning. The statement follows for $c=0$ by continuity; see Theorem~\ref{thm:boucheron:two-point}.
 \item Before Corollary~10.7: $\mathbb E\|\nabla\mathbf 1_A\|^2=|\partial_E(A)|2^{-(n+1)}$ is $I(A)/4$, not $I(A)/2$, because $I(A)=2|\partial_E(A)|2^{-n}$. For $A=\{x_1=1\}$ the two sides are $\frac14$ and $I(A)=1$. The corollary is true as stated, and it holds with the constant $4$ in place of $2$; see Theorem~\ref{thm:boucheron:pivotal-isoperimetry}.
