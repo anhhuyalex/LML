@@ -7,9 +7,9 @@ module
 
 import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingFibers
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.SortedPairs
-public import LeanMachineLearning.Optimization.Renormalization.PairingWick
+public import LeanMachineLearning.ForMathlib.Order.Partition.WickSum
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FinPairs
-import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
+import LeanMachineLearning.ForMathlib.Order.Partition.PairingCardinality
 
 /-!
 # Rectangular regrouping of a pairing class
@@ -41,7 +41,7 @@ theorem skCavityPairing_signed_fiber_sum {m n : ℕ}
         (∏ v ∈ (Pe.2 i).val,
           if (pairMap v).1 ∈ ({(p i).val.1, (p i).val.2} : Finset (Fin n)) then
             (1 : ℝ) else -1) * K (p i).val.1 (p i).val.2) =
-      Pe.1.val.blockProduct (Renormalization.pairWeight fun u v =>
+      Pe.1.val.blockProduct (Finpartition.pairWeight fun u v =>
         K (pairMap u).1 (pairMap v).1 - K (pairMap u).2 (pairMap v).1 -
           K (pairMap u).1 (pairMap v).2 + K (pairMap u).2 (pairMap v).2) := by
   obtain ⟨u, v, hB, hh⟩ := skCavityPairing_fiber_eq_piFinset pairMap hxy hdisj Pe
@@ -75,10 +75,10 @@ theorem skCavityPairing_signed_fiber_sum {m n : ℕ}
   simp_rw [hsum]
   calc
     (∏ i : Fin m, C (u i) (v i)) =
-        ∏ i : Fin m, Renormalization.pairWeight C (Pe.2 i).val := by
+        ∏ i : Fin m, Finpartition.pairWeight C (Pe.2 i).val := by
       apply prod_congr rfl
       intro i _
-      rw [(hB i).2, Renormalization.pairWeight_pair C hC (hB i).1]
-    _ = _ := Pe.1.prod_equiv_eq_blockProduct Pe.2 (Renormalization.pairWeight C)
+      rw [(hB i).2, Finpartition.pairWeight_pair C hC (hB i).1]
+    _ = _ := Pe.1.prod_equiv_eq_blockProduct Pe.2 (Finpartition.pairWeight C)
 
 end SpinGlasses

@@ -32,7 +32,8 @@ deep learning theory notes:
 ## Main results
 
 * `exists_twoHiddenLayer_lintegral_eNorm_sub_le` : error at most `ε + η` for every `η > 0`
-* `folkloreBound` : the approximation theorem of the notes, with error at most `2 * ε`
+* `exists_twoHiddenLayer_integral_abs_sub_le` : the approximation theorem of the notes, with error
+  at most `2 * ε`
 
 -/
 
@@ -519,7 +520,7 @@ layers, of widths `4 * d * n ^ d` and `n ^ d`, has L¹-error at most `2 * ε` on
 The notes assume that `g` is continuous and that the bound on the variation holds on all of ℝᵈ, and
 they state only that the number of nodes is `Ω(1/δᵈ)`. If `g` is not measurable, the integral can be
 `0` by convention; `exists_twoHiddenLayer_lintegral_eNorm_sub_le` also covers that case. -/
-theorem folkloreBound {δ ε : ℝ} (hδ : 0 < δ) (hε : 0 < ε)
+theorem exists_twoHiddenLayer_integral_abs_sub_le {δ ε : ℝ} (hδ : 0 < δ) (hε : 0 < ε)
     (g : (EuclideanSpace ℝ (Fin d)) → ℝ)
     (hω : ∀ x ∈ unitCube d, ∀ y ∈ unitCube d, (∀ j, |x j - y j| ≤ δ) → |g x - g y| ≤ ε) :
     ∃ f ∈ TwoHiddenLayer.FunctionClass NeuralNetwork.relu (EuclideanSpace ℝ (Fin d))

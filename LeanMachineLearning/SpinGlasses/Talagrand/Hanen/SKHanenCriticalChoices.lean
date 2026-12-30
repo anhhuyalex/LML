@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenOldChoices
 import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingSurvival
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.RelationFibers
-public import LeanMachineLearning.Optimization.Renormalization.FinpartitionPairing
+public import LeanMachineLearning.ForMathlib.Order.Partition.Pairing
 import LeanMachineLearning.ForMathlib.Data.Finset.PairwiseDisjointPigeonhole
 import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPathCalculus
 

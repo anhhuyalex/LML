@@ -7,10 +7,10 @@ module
 
 import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenCriticalChoices
 import LeanMachineLearning.ForMathlib.Data.Sym.Sym2
-public import LeanMachineLearning.Optimization.Renormalization.FinpartitionPairing
+public import LeanMachineLearning.ForMathlib.Order.Partition.Pairing
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FinPairs
 import LeanMachineLearning.ForMathlib.Data.Fintype.DisjointTransversal
-import LeanMachineLearning.Optimization.Renormalization.PairingBlocks
+import LeanMachineLearning.ForMathlib.Order.Partition.PairingBlocks
 
 /-!
 # Endpoint choices inside an ordered-pairing class

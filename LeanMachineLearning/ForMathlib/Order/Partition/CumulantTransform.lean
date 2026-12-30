@@ -9,7 +9,6 @@ public import Mathlib.Data.Fintype.Sigma
 public import Mathlib.Data.Fintype.Prod
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
-
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import Mathlib.Order.Partition.Finpartition
 public import Mathlib.Data.Fintype.Perm
@@ -17,10 +16,10 @@ public import TauCeti.Order.Partition.Finpartition
 import TauCeti.Order.Partition.Equiv
 
 /-!
-# Finite-partition algebra for renormalization
+# Partition sums and the cumulant transform
 
-This file defines the combinatorial transforms used for moments, cumulants, and Wick expansions.
-It has no probability or measure-theory imports.
+This file defines the combinatorial transforms used for moments, cumulants, and Wick expansions, and
+proves Möbius inversion for them. It has no probability or measure-theory imports.
 
 ## Main definitions
 
@@ -28,8 +27,8 @@ It has no probability or measure-theory imports.
 * `Finpartition.partitionTransform`: sum of block products over all partitions.
 * `Finpartition.cumulantTransform`: the signed Möbius transform on set partitions.
 
-Pairings are in `Renormalization/FinpartitionPairing.lean`, and the partitions of a disjoint union
-in `Renormalization/FinpartitionMatching.lean`.
+Pairings are in `Order/Partition/Pairing.lean`, and the partitions of a disjoint union in
+`Order/Partition/BlockMatching.lean`.
 
 ## Implementation notes
 

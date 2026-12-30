@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.Optimization.Renormalization.Gaussian
-import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
-public import LeanMachineLearning.Optimization.Renormalization.FinpartitionPairing
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.WickFormula
+import LeanMachineLearning.ForMathlib.Order.Partition.PairingCardinality
+public import LeanMachineLearning.ForMathlib.Order.Partition.Pairing
 public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
@@ -37,12 +37,12 @@ theorem Pairing.integral_pow_card_gaussianReal {α : Type*} [DecidableEq α] (v 
       (v : ℝ) ^ (s.card / 2) * Fintype.card (Pairing s) := by
   rcases Nat.even_or_odd' s.card with ⟨m, hm | hm⟩
   · have h := Pairing.card_mul_two_pow_mul_factorial m s hm
-    rw [hm, Renormalization.integral_pow_gaussianReal_even, Nat.mul_div_cancel_left m two_pos]
+    rw [hm, integral_pow_gaussianReal_even, Nat.mul_div_cancel_left m two_pos]
     rw [mul_comm, ← h]
     push_cast
     field_simp
   · have := Pairing.isEmpty_of_odd_card (s := s) ⟨m, hm⟩
-    rw [hm, Renormalization.integral_pow_gaussianReal_odd, Fintype.card_eq_zero]
+    rw [hm, integral_pow_gaussianReal_odd, Fintype.card_eq_zero]
     simp
 
 end Finpartition

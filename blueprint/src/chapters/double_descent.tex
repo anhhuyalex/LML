@@ -1319,7 +1319,7 @@ $\|x\|=\|y\|$ gives $2w^\top x=\|w\|^2$.
 
 \begin{lemma}[Projected Gaussian norms are chi-squared]\label{lem:dd:projectedChi}
   \uses{thm:dd:chiTail, cor:ntkf:chiSquare, lem:ntkcond:gramProjectorProps}
-  \lean{Matrix.orthogonalDecomposition,
+  \lean{Matrix.eq_mul_add_mul_one_sub,
         Matrix.exists_orthonormal_rows_of_isStarProjection,
         LinearRegression.DoubleDescent.map_dotProduct_projector_mulVec,
         LinearRegression.DoubleDescent.measure_projector_norm_sq_dev_le}

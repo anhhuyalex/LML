@@ -17,9 +17,10 @@ order `1 / k`.
 
 ## Main results
 
-* `univariateSamplingBound`: Example 3.1, item 1, of Telgarsky's notes, for functions of one
-  variable.
-* `barronSamplingBound`: Example 3.1, item 2 (Theorem 3.1 with Lemma 3.2). A function with Barron
+* `exists_threshold_integral_sub_sq_le`: Example 3.1, item 1, of Telgarsky's notes, for functions
+  of one  variable.
+* `exists_threshold_integral_sub_sq_le_of_mem_barronClass`: Example 3.1, item 2 (Theorem 3.1 with
+  Lemma 3.2). A function with Barron
   norm at most `C` is approximated on the unit ball up to the `L₂(P)` error `ε` by a threshold
   network with at most `⌈4C²/ε²⌉` nodes.
 
@@ -182,7 +183,7 @@ satisfies the L₂(P) error bound
   ‖f - f̂‖²_{L₂(P)} ≤ 4C² / k.
 
 In particular, to achieve error ε, it suffices to take k ≥ 4C²/ε². -/
-theorem barronSamplingBound
+theorem exists_threshold_integral_sub_sq_le_of_mem_barronClass
     {d : ℕ}
     {f : (EuclideanSpace ℝ (Fin d)) → ℝ}
     {C : ℝ} (hC : 0 < C)
@@ -201,9 +202,8 @@ theorem barronSamplingBound
   obtain ⟨net, h_mass, h_eval⟩ := BarronNorm.barronTheorem hf_cont hf.1 hf.2.1
   have hmass : net.measure.toJordanDecomposition.posPart.real Set.univ +
       net.measure.toJordanDecomposition.negPart.real Set.univ ≤ 2 * C := by
-    have h := h_mass.trans (mul_le_mul_of_nonneg_left hf.2.2 zero_le_two)
+    exact h_mass.trans (mul_le_mul_of_nonneg_left hf.2.2 zero_le_two)
     rw [InfiniteWidthNetwork.mass] at h
-    exact h
   obtain ⟨w, s, hs, h⟩ := exists_signs_integral_sq_le P _ _ (by positivity) hmass
     (fun wb ω => NeuralNetwork.threshold (inner ℝ (extractWeights wb) (x_embed ω) - extractBias wb))
     (barronSamplingBound_measurability x_embed hx_meas) (barronSamplingBound_L2 x_embed hx_meas P)
@@ -222,7 +222,8 @@ theorem barronSamplingBound
 derivative `g'` on `(0, 1)`, `g 0 = 0`, and let `V = ∫₀¹ |g'|`. For a probability measure on
 `[0, 1]` there are `k` threshold nodes with signs `±1` such that the network
 `(V / k) ∑ᵢ sᵢ 1[x ≥ bᵢ]` has the squared `L²` error at most `V² / k`. -/
-theorem univariateSamplingBound {g g' : ℝ → ℝ} (hg_cont : ContinuousOn g (Set.Icc (0 : ℝ) 1))
+theorem exists_threshold_integral_sub_sq_le {g g' : ℝ → ℝ}
+    (hg_cont : ContinuousOn g (Set.Icc (0 : ℝ) 1))
     (hg_deriv : ∀ x ∈ Set.Ioo (0 : ℝ) 1, HasDerivAt g (g' x) x) (hg0 : g 0 = 0)
     (hg'_int : IntervalIntegrable g' MeasureTheory.volume 0 1)
     {Ω_x : Type*} {mΩ_x : MeasurableSpace Ω_x} (P : Measure Ω_x) [IsProbabilityMeasure P]

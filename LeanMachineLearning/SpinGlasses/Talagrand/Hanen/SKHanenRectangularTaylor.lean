@@ -8,8 +8,8 @@ module
 import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenTaylor
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingBasic
-import LeanMachineLearning.Optimization.Renormalization.PairingBlocks
-public import LeanMachineLearning.Optimization.Renormalization.PairingWick
+import LeanMachineLearning.ForMathlib.Order.Partition.PairingBlocks
+public import LeanMachineLearning.ForMathlib.Order.Partition.WickSum
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenIteratedDeriv
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
 import LeanMachineLearning.ForMathlib.Data.Fintype.DisjointTransversal
@@ -73,16 +73,17 @@ theorem sk_hanen_pairing_rect_prod_sq_le {Θ : Set (ℝ × ℝ × ℝ)}
         (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2) →
       ∀ W : (Fin n → Fin (N + 1) → ℤˣ) → ℝ, (∀ σ, |W σ| ≤ M) →
       skCavityPathMean N n β q h 1 (fun σ => (W σ * P.val.blockProduct
-        (Renormalization.pairWeight fun u v =>
+        (Finpartition.pairWeight fun u v =>
           skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc))) ^ 2) ≤
         C / ((N : ℝ) + 1) ^ m := by
   obtain ⟨C, hC, hCb⟩ := sk_hanen_rect_prod_sq_le hΘ m M
   refine ⟨C, hC, ?_⟩
   intro β h q hx N n P pairMap hdisj W hW
-  obtain ⟨u, v, huv, hlabels⟩ := Renormalization.exists_labels_prod_pairWeight (m := m) P (by simp)
+  obtain ⟨u, v, huv, hlabels⟩ :=
+    Finpartition.exists_labels_prod_pairWeight (K := ℝ) (m := m) P (by simp)
   have hprod (ρ : Fin n → Fin N → ℤˣ) :
       (∏ j : Fin m, skCavityRectTrunc N n m q pairMap (u j) (v j) ρ) =
-        P.val.blockProduct (Renormalization.pairWeight fun u v =>
+        P.val.blockProduct (Finpartition.pairWeight fun u v =>
           skCavityRectTrunc N n m q pairMap u v ρ) :=
     hlabels _ fun a b => skCavityRectTrunc_comm N n m q pairMap a b ρ
   simpa only [hprod] using hCb β h q hx N n m pairMap hdisj u v huv W hW
@@ -106,12 +107,12 @@ theorem sk_hanen_rect_product_taylor {Θ : Set (ℝ × ℝ × ℝ)}
       |skCavityPathMean N n β q h 1 (fun σ =>
           (∏ w : Fin (2 * m), ((σ (pairMap w).1 (Fin.last N) : ℝ) -
             (σ (pairMap w).2 (Fin.last N) : ℝ))) * fhat (fun r => σ r (Fin.last N)) *
-          P.val.blockProduct (Renormalization.pairWeight fun u v =>
+          P.val.blockProduct (Finpartition.pairWeight fun u v =>
             skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc))) -
         (m.factorial : ℝ)⁻¹ * iteratedDerivWithin m (fun t => skCavityPathMean N n β q h t (fun σ =>
             (∏ w : Fin (2 * m), ((σ (pairMap w).1 (Fin.last N) : ℝ) -
               (σ (pairMap w).2 (Fin.last N) : ℝ))) * fhat (fun r => σ r (Fin.last N)) *
-            P.val.blockProduct (Renormalization.pairWeight fun u v =>
+            P.val.blockProduct (Finpartition.pairWeight fun u v =>
               skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc))))
           (Set.Icc 0 1) 0| ≤
         K * M / ((N : ℝ) + 1) ^ (((2 * m + 1 : ℕ) : ℝ) / 2) := by
@@ -121,7 +122,7 @@ theorem sk_hanen_rect_product_taylor {Θ : Set (ℝ × ℝ × ℝ)}
   intro β h q hx N P pairMap hdisj fhat M hfbound hfhat
   have hM : 0 ≤ M := (abs_nonneg (fhat fun _ => 1)).trans (hfbound _)
   set F := fun ρ : Fin n → Fin N → ℤˣ => P.val.blockProduct
-    (Renormalization.pairWeight fun u v => skCavityRectTrunc N n m q pairMap u v ρ)
+    (Finpartition.pairWeight fun u v => skCavityRectTrunc N n m q pairMap u v ρ)
   set η := fun σ : Fin n → Fin (N + 1) → ℤˣ => ∏ w : Fin (2 * m),
     ((σ (pairMap w).1 (Fin.last N) : ℝ) - (σ (pairMap w).2 (Fin.last N) : ℝ))
   have hη (σ : Fin n → Fin (N + 1) → ℤˣ) : |η σ| ≤ 2 ^ (2 * m) := by

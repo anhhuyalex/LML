@@ -217,7 +217,7 @@ To do:
   Maurey's lemma now uses Mathlib's product `L²` lemmas. `maureySamplingExistence_of_iid` is kept: it is the
   statement of the source for a Bochner mean.
 - To do: `Sampling.lean` still has more than 1000 lines and two proofs over 50 lines
-  (`maureySamplingSignedMeasure`, `barronSamplingBound`); split off the signed-measure part.
+  (`maureySamplingSignedMeasure`, `exists_threshold_integral_sub_sq_le_of_mem_barronClass`); split off the signed-measure part.
 - `SampleMeanPi.lean` could be stated for pairwise independent variables on one space, which would absorb the
   body of `maureySampling`; kept because Tau Ceti's lemma already states that case.
 - The block recursion keeps one denoiser family for all blocks, real matrices and no spike: no caller needs more.

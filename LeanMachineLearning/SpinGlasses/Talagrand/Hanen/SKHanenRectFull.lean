@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingBasic
-import LeanMachineLearning.Optimization.Renormalization.PairingRestrict
+import LeanMachineLearning.ForMathlib.Order.Partition.PairingRestrict
 import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenSpinContraction
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiDisjointSupports
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.BlockProducts

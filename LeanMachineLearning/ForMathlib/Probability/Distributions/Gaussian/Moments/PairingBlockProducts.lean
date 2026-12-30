@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.PairingWick
+public import LeanMachineLearning.ForMathlib.Order.Partition.WickSum
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiDisjointSupports
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 public import Mathlib.Probability.Distributions.Gaussian.Real
@@ -26,7 +26,7 @@ appears to the first power and is independent of everything else.
 open MeasureTheory ProbabilityTheory Finset
 open scoped BigOperators Matrix
 
-namespace Renormalization
+namespace ProbabilityTheory
 
 variable {D L : Type*} [Fintype D] [DecidableEq L]
 
@@ -37,13 +37,13 @@ theorem integral_pi_gaussian_two_pairings_eq_prod [Fintype L] (V : L → L → D
       ∀ k, V a b k = 0 ∨ V a' b' k = 0)
     (s : ℝ) (hnorm : ∀ a b : L, a ≠ b → V a b ⬝ᵥ V a b = s)
     (P₀ P : Finpartition.Pairing (Finset.univ : Finset L)) :
-    ∫ z : D → ℝ, P₀.val.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z) *
-        P.val.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z)
+    ∫ z : D → ℝ, P₀.val.blockProduct (Finpartition.pairWeight fun a b => V a b ⬝ᵥ z) *
+        P.val.blockProduct (Finpartition.pairWeight fun a b => V a b ⬝ᵥ z)
       ∂(Measure.pi fun _ : D => gaussianReal 0 1) =
       ∏ B ∈ P₀.val.parts ∪ P.val.parts, if B ∈ P₀.val.parts ∧ B ∈ P.val.parts then s else 0 := by
-  let w (z : D → ℝ) : Finset L → ℝ := pairWeight fun a b => V a b ⬝ᵥ z
+  let w (z : D → ℝ) : Finset L → ℝ := Finpartition.pairWeight fun a b => V a b ⬝ᵥ z
   have hw (z : D → ℝ) {a b : L} (hab : a ≠ b) : w z {a, b} = V a b ⬝ᵥ z :=
-    pairWeight_pair (fun a b => V a b ⬝ᵥ z) (fun a b => by simp only [hVs a b]) hab
+    Finpartition.pairWeight_pair (fun a b => V a b ⬝ᵥ z) (fun a b => by simp only [hVs a b]) hab
   have hblock {B : Finset L} (hB : B ∈ P₀.val.parts ∪ P.val.parts) : ∃ a b, a ≠ b ∧ B = {a, b} :=
     Finset.card_eq_two.1 ((Finset.mem_union.1 hB).elim (P₀.property B) (P.property B))
   -- the factor of a block: its linear form, squared if the block belongs to both pairings
@@ -93,8 +93,8 @@ theorem integral_pi_gaussian_pairing_sq [Fintype L] (V : L → L → D → ℝ)
       ∀ k, V a b k = 0 ∨ V a' b' k = 0)
     (s : ℝ) (hnorm : ∀ a b : L, a ≠ b → V a b ⬝ᵥ V a b = s)
     (P : Finpartition.Pairing (Finset.univ : Finset L)) :
-    ∫ z : D → ℝ, P.val.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z) *
-        P.val.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z)
+    ∫ z : D → ℝ, P.val.blockProduct (Finpartition.pairWeight fun a b => V a b ⬝ᵥ z) *
+        P.val.blockProduct (Finpartition.pairWeight fun a b => V a b ⬝ᵥ z)
       ∂(Measure.pi fun _ : D => gaussianReal 0 1) = s ^ P.val.parts.card := by
   rw [integral_pi_gaussian_two_pairings_eq_prod V hVs hdisj s hnorm P P, Finset.union_self]
   rw [Finset.prod_congr rfl (g := fun _ => s) (fun B hB => by simp [hB]), Finset.prod_const]
@@ -107,8 +107,8 @@ theorem integral_pi_gaussian_two_pairings_of_ne [Fintype L] (V : L → L → D �
       ∀ k, V a b k = 0 ∨ V a' b' k = 0)
     (s : ℝ) (hnorm : ∀ a b : L, a ≠ b → V a b ⬝ᵥ V a b = s)
     (P₀ P : Finpartition.Pairing (Finset.univ : Finset L)) (hne : P ≠ P₀) :
-    ∫ z : D → ℝ, P₀.val.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z) *
-        P.val.blockProduct (pairWeight fun a b => V a b ⬝ᵥ z)
+    ∫ z : D → ℝ, P₀.val.blockProduct (Finpartition.pairWeight fun a b => V a b ⬝ᵥ z) *
+        P.val.blockProduct (Finpartition.pairWeight fun a b => V a b ⬝ᵥ z)
       ∂(Measure.pi fun _ : D => gaussianReal 0 1) = 0 := by
   rw [integral_pi_gaussian_two_pairings_eq_prod V hVs hdisj s hnorm P₀ P]
   have hne' : P.val.parts ≠ P₀.val.parts := fun h => hne (Subtype.ext (Finpartition.ext h))
@@ -120,4 +120,4 @@ theorem integral_pi_gaussian_two_pairings_of_ne [Fintype L] (V : L → L → D �
       fun hB => (hcon B (Finset.mem_union_left _ hB)).2⟩)
   exact Finset.prod_eq_zero hBW (by simp [hB])
 
-end Renormalization
+end ProbabilityTheory

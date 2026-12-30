@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.Optimization.Renormalization.Finpartition
+import LeanMachineLearning.ForMathlib.Order.Partition.CumulantTransform
 public import TauCeti.MeasureTheory.Integral.OddSymmetric
 public import Mathlib.Probability.Moments.Basic
 
@@ -25,7 +25,7 @@ noncomputable section
 open MeasureTheory
 open scoped BigOperators ENNReal NNReal
 
-namespace Renormalization
+namespace ProbabilityTheory
 
 variable {Ω ι κ : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
 
@@ -118,7 +118,7 @@ theorem jointMoment_eq_zero_of_odd [Fintype ι] {E : Type*} [MeasurableSpace E] 
     jointMoment ν X = 0 :=
   blockMoment_eq_zero_of_odd ν hX (by simpa using hι)
 
-end Renormalization
+end ProbabilityTheory
 
 end
 

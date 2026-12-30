@@ -8,8 +8,8 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPathVanishing
 import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenSpinContraction
 import LeanMachineLearning.ForMathlib.Data.Fintype.DisjointTransversal
-import LeanMachineLearning.Optimization.Renormalization.PairingBlocks
-public import LeanMachineLearning.Optimization.Renormalization.FinpartitionPairing
+import LeanMachineLearning.ForMathlib.Order.Partition.PairingBlocks
+public import LeanMachineLearning.ForMathlib.Order.Partition.Pairing
 
 /-!
 # Exact support of the surviving critical cavity terms

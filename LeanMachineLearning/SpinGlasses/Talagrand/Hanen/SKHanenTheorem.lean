@@ -18,7 +18,7 @@ public import Aesop.BuiltinRules
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Energy
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
-import LeanMachineLearning.Optimization.Renormalization.Gaussian
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.WickFormula
 import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKLastSpinGaussian
 import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenProductTaylor
 import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenReducedSystem
@@ -187,7 +187,7 @@ theorem sk_spin_covariance_moment_approx_of_reduced_mem {Θ : Set (ℝ × ℝ ×
   rcases Nat.even_or_odd' k with ⟨p, rfl | rfl⟩
   · rw [Nat.mul_div_cancel_left p two_pos, ← mul_assoc]
     exact sk_spin_covariance_even_moment_approx hΘ L p
-  · simp_rw [Renormalization.integral_pow_gaussianReal_odd, zero_mul, sub_zero,
+  · simp_rw [integral_pow_gaussianReal_odd, zero_mul, sub_zero,
       show ((2 * p + 1 + 1 : ℕ) : ℝ) / 2 = (p + 1 : ℕ) by push_cast; ring, Real.rpow_natCast]
     exact sk_spin_covariance_odd_moment_le hΘ L p
 

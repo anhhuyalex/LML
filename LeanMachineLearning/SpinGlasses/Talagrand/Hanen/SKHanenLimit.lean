@@ -11,7 +11,7 @@ import TauCeti.Analysis.Real.Sqrt
 public import Aesop.BuiltinRules
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Energy
-import LeanMachineLearning.Optimization.Renormalization.Gaussian
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.WickFormula
 import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
@@ -75,7 +75,7 @@ theorem tendsto_sqrt_pow_mul_integral_sk_covariance_pow
       rw [hsq hM.le, hsq hv0, show k / 2 = p by omega, div_pow]
       field_simp
     · have ha : ∫ x : ℝ, x ^ k ∂gaussianReal 0 1 = 0 := by
-        rw [hp, Renormalization.integral_pow_gaussianReal_odd]
+        rw [hp, integral_pow_gaussianReal_odd]
       simp [ha]
   rw [tendsto_iff_norm_sub_tendsto_zero]
   refine squeeze_zero (fun n => norm_nonneg _) (fun n => ?_)

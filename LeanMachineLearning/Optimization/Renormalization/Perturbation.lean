@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.Optimization.Renormalization.Cumulant
+import LeanMachineLearning.ForMathlib.Probability.Moments.JointCumulant
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Analysis.Calculus.Deriv.Basic

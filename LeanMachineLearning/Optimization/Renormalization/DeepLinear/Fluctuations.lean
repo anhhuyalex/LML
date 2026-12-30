@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.Cumulant
+public import LeanMachineLearning.ForMathlib.Probability.Moments.JointCumulant
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Moments
 import LeanMachineLearning.Optimization.Renormalization.DeepLinear.OutputSymmetry
 import LeanMachineLearning.ForMathlib.Probability.Distributions.ChiSquaredMean
@@ -131,14 +131,14 @@ theorem integral_mul_mul_mul_eval_linear (a : Fin 4 → Fin n) :
 /-- **The joint fourth cumulant of the output** is the pairing tensor times the variance of the
 random variance `V`. -/
 theorem jointCumulant_four_eval_linear (a : Fin 4 → Fin n) :
-    Renormalization.jointCumulant (S.gaussianInit (S.layerwiseHyperparams p))
+    jointCumulant (S.gaussianInit (S.layerwiseHyperparams p))
         (fun r θ => S.eval id θ x (a r)) =
       pairingTensor (m := 2) a * Var[fun r => layerVariance p ((∑ i, x i ^ 2) / m) r
         S.hiddenWidths.length; layerFactorLaw w] := by
   have hcenter (i : Fin 4) :
       ∫ θ, S.eval id θ x (a i) ∂S.gaussianInit (S.layerwiseHyperparams p) = 0 := by
     simpa using S.integral_prod_eval_linear_odd p x odd_one fun _ => a i
-  rw [Renormalization.jointCumulant_four_of_centered _ hcenter,
+  rw [jointCumulant_four_of_centered _ hcenter,
     S.integral_mul_mul_mul_eval_linear p x w hw a,
     variance_eq_sub (memLp_two_layerVariance w p _ _)]
   simp only [S.integral_mul_eval_linear p x w hw, Pi.pow_apply]
@@ -268,7 +268,7 @@ theorem variance_layerVariance_hiddenWidths (q : ℝ) :
 
 /-- **The joint fourth cumulant of the output without biases.** -/
 theorem jointCumulant_four_eval_linear_of_biasVariance_eq_zero (a : Fin 4 → Fin n) :
-    Renormalization.jointCumulant (S.gaussianInit (S.layerwiseHyperparams p))
+    jointCumulant (S.gaussianInit (S.layerwiseHyperparams p))
         (fun r θ => S.eval id θ x (a r)) =
       pairingTensor (m := 2) a * (((S.hiddenWidths.map fun n : ℕ => 1 + 2 / (n : ℝ)).prod - 1) *
         ((∏ l ∈ Finset.range S.depth, ((p l).weightVariance : ℝ)) *

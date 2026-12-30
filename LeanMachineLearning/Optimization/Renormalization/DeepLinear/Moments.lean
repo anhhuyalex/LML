@@ -8,9 +8,9 @@ module
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
 import LeanMachineLearning.ForMathlib.Probability.ProductMeasure
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.ScaleMixture
-import LeanMachineLearning.Optimization.Renormalization.Gaussian
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.WickFormula
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
-public import LeanMachineLearning.Optimization.Renormalization.PairingWick
+public import LeanMachineLearning.ForMathlib.Order.Partition.WickSum
 import LeanMachineLearning.ForMathlib.Probability.Distributions.ChiSquaredMean
 
 /-!
@@ -206,16 +206,16 @@ variable {κ : Type*}
 
 /-- Wick's sum over pairings for the Kronecker covariance on a list of output indices. -/
 def pairingTensor [DecidableEq κ] {m : ℕ} (a : Fin (2 * m) → κ) : ℝ :=
-  Renormalization.wick (fun r s => if a r = a s then 1 else 0) Finset.univ
+  Finpartition.wick (fun r s => if a r = a s then 1 else 0) Finset.univ
 
 theorem pairingTensor_def [DecidableEq κ] {m : ℕ} (a : Fin (2 * m) → κ) :
     pairingTensor a =
-      Renormalization.wick (fun r s => if a r = a s then 1 else 0) Finset.univ := rfl
+      Finpartition.wick (fun r s => if a r = a s then 1 else 0) Finset.univ := rfl
 
 /-- The pairing tensor of two indices is their Kronecker delta. -/
 theorem pairingTensor_fin_two [DecidableEq κ] (a : Fin 2 → κ) :
     pairingTensor (m := 1) a = if a 0 = a 1 then 1 else 0 :=
-  Renormalization.wick_pair (fun r s : Fin 2 => if a r = a s then (1 : ℝ) else 0)
+  Finpartition.wick_pair (fun r s : Fin 2 => if a r = a s then (1 : ℝ) else 0)
     (fun i j => by simp only [eq_comm]) (a := 0) (b := 1) (by decide)
 
 /-- The pairing tensor of four indices is the sum over the three pairings. -/
@@ -224,7 +224,7 @@ theorem pairingTensor_fin_four [DecidableEq κ] (a : Fin 4 → κ) :
       (if a 0 = a 1 then 1 else 0) * (if a 2 = a 3 then 1 else 0) +
         (if a 0 = a 2 then 1 else 0) * (if a 1 = a 3 then 1 else 0) +
           (if a 0 = a 3 then 1 else 0) * (if a 1 = a 2 then 1 else 0) :=
-  Renormalization.wick_four (fun r s : Fin 4 => if a r = a s then (1 : ℝ) else 0)
+  Finpartition.wick_four (fun r s : Fin 4 => if a r = a s then (1 : ℝ) else 0)
     (fun i j => by simp only [eq_comm]) (a := 0) (b := 1) (c := 2) (d := 3)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
 
@@ -234,14 +234,14 @@ variable [Fintype κ]
 theorem integral_prod_pi_gaussianReal_eq_pairingTensor [DecidableEq κ] {m : ℕ}
     (a : Fin (2 * m) → κ) :
     ∫ g, ∏ r, g (a r) ∂Measure.pi (fun _ : κ => gaussianReal 0 1) = pairingTensor a := by
-  have hw := Renormalization.integral_prod_multivariateGaussian_centered_eq_wick
+  have hw := integral_prod_multivariateGaussian_centered_eq_wick
     (0 : EuclideanSpace ℝ κ) (1 : Matrix κ κ ℝ) Matrix.PosSemidef.one a
   have hmap := integral_map (μ := Measure.pi fun _ : κ => gaussianReal 0 1)
     (φ := WithLp.toLp 2) (by fun_prop) (f := fun x : EuclideanSpace ℝ κ => ∏ r, x (a r))
     (Continuous.aestronglyMeasurable (by fun_prop))
   rw [map_pi_eq_stdGaussian, ← multivariateGaussian_zero_one] at hmap
   refine hmap.symm.trans ?_
-  simpa [Renormalization.jointMoment, Renormalization.blockMoment, Matrix.one_apply,
+  simpa [jointMoment, blockMoment, Matrix.one_apply,
     pairingTensor_def] using hw
 
 omit [Fintype κ] in
@@ -251,7 +251,7 @@ theorem pairingTensor_const [DecidableEq κ] (m : ℕ) (j : κ) :
   have h := integral_prod_pi_gaussianReal_eq_pairingTensor (κ := Unit) fun _ : Fin (2 * m) => ()
   have h1 := (measurePreserving_eval (fun _ : Unit => gaussianReal 0 1) ()).hasLaw.integral_comp
     (f := fun x => x ^ (2 * m)) (by fun_prop)
-  have h2 := Renormalization.integral_pow_gaussianReal_even 1 m
+  have h2 := integral_pow_gaussianReal_even 1 m
   have h3 : ((2 * m).factorial : ℝ) =
       (2 * m - 1).doubleFactorial * ((2 : ℝ) ^ m * m.factorial) := by
     rcases m with _ | m

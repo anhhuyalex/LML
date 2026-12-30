@@ -6,9 +6,9 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingFibers
-public import LeanMachineLearning.Optimization.Renormalization.FinpartitionPairing
+public import LeanMachineLearning.ForMathlib.Order.Partition.Pairing
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPathVanishing
-import LeanMachineLearning.Optimization.Renormalization.PairingBlocks
+import LeanMachineLearning.ForMathlib.Order.Partition.PairingBlocks
 import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingSurvival
 
 /-!

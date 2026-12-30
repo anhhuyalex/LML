@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Order.Partition.CumulantTransformLinear
 import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
 public import LeanMachineLearning.Optimization.Renormalization.Action
-import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
+import LeanMachineLearning.ForMathlib.Order.Partition.PairingCardinality
 public import LeanMachineLearning.Optimization.Renormalization.Quartic
 import LeanMachineLearning.Optimization.Renormalization.EvenCoupling
 public import TauCeti.Probability.Distributions.Gaussian.Affine
@@ -34,6 +35,8 @@ that arbitrary small non-Gaussian couplings automatically obey the hierarchy.
 
 noncomputable section
 
+open Finpartition (cumulantTransform_pair_of_singleton_vanish
+  partitionTransform_cumulantTransform_univ)
 open MeasureTheory ProbabilityTheory Filter Matrix
 open scoped BigOperators ENNReal NNReal Topology
 
