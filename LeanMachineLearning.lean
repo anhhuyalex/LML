@@ -1589,6 +1589,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionCavit
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionConfined
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionConvexity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionExpansion
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionIntegrable
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionSqrtPath
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionStein
