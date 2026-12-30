@@ -54,9 +54,8 @@ lemma pow_apply_mem_pow {I : Ideal R} {M : Matrix ι ι R} (hM : ∀ a b, M a b 
 /-- In a Henselian ring at `I`, an element which is one modulo `I` is a unit. -/
 private lemma isUnit_of_mk_eq_one {I : Ideal R} [HenselianRing R I] {x : R}
     (hx : Ideal.Quotient.mk I x = 1) : IsUnit x := by
-  refine Ideal.isUnit_of_sub_one_mem_jacobson_bot x ?_
-  rw [Ideal.jacobson_bot]
-  exact HenselianRing.jac (I := I) (Ideal.Quotient.eq.1 (hx.trans (map_one _).symm))
+  exact Ideal.isUnit_of_sub_one_mem_jacobson x
+    (HenselianRing.jac (I := I) (Ideal.Quotient.eq.1 (hx.trans (map_one _).symm)))
 
 /-- If `T` is the projector on `i` modulo `I`, its characteristic polynomial has a simple root
 `1` modulo `I`. -/
