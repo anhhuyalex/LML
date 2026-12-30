@@ -11,6 +11,7 @@ import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.FilteredLogDeriv
 import Mathlib.RingTheory.Polynomial.DegreeLT
 public import Mathlib.Tactic.LinearCombination
 public import TauCeti.Combinatorics.Enumerative.Inversion
+import TauCeti.Algebra.BigOperators.Finset.Powerset
 
 /-!
 # Cluster decomposition of the logarithmic derivative of a set partition function
@@ -165,25 +166,19 @@ theorem partition_image {α : Type*} {φ : α → V} {U : Finset α}
   have hS' := mem_powerset.1 hS
   rw [h S hS', card_image_of_injOn (hφ.mono (coe_subset.2 hS'))]
 
+/-- A sum over the subsets of a disjoint union of a multiplicative set function factorizes. -/
+theorem sum_powerset_union_eq_mul {f : Finset V → R} {A B : Finset V} (hAB : Disjoint A B)
+    (hf : ∀ S ⊆ A, ∀ T ⊆ B, f (S ∪ T) = f S * f T) :
+    ∑ S ∈ (A ∪ B).powerset, f S = (∑ S ∈ A.powerset, f S) * ∑ S ∈ B.powerset, f S := by
+  rw [sum_powerset_union hAB, sum_mul_sum]
+  exact sum_congr rfl fun S hS ↦ sum_congr rfl fun T hT ↦
+    hf S (mem_powerset.1 hS) T (mem_powerset.1 hT)
+
 /-- The partition function of two sets without bonds between them is the product. -/
 private lemma partition_union {w : Finset V → R} {A B : Finset V} (hAB : Disjoint A B)
-    (hw : ∀ S ⊆ A, ∀ T ⊆ B, w (S ∪ T) = w S * w T) : E[w, A ∪ B] = E[w, A] * E[w, B] := by
-  rw [sum_mul_sum, ← sum_product']
-  refine (sum_nbij' (fun p ↦ p.1 ∪ p.2) (fun S ↦ (S ∩ A, S ∩ B)) (fun p hp ↦ ?_)
-    (fun S _ ↦ ?_) (fun p hp ↦ ?_) (fun S hS ↦ ?_) fun p hp ↦ ?_).symm
-  · simp only [mem_product, mem_powerset] at hp
-    exact mem_powerset.2 (union_subset_union hp.1 hp.2)
-  · exact mem_product.2 ⟨mem_powerset.2 inter_subset_right, mem_powerset.2 inter_subset_right⟩
-  · simp only [mem_product, mem_powerset] at hp
-    have h1 : p.2 ∩ A = ∅ := disjoint_iff_inter_eq_empty.1 (hAB.symm.mono_left hp.2)
-    have h2 : p.1 ∩ B = ∅ := disjoint_iff_inter_eq_empty.1 (hAB.mono_left hp.1)
-    refine Prod.ext ?_ ?_
-    · simp only [union_inter_distrib_right, h1, union_empty, inter_eq_left.2 hp.1]
-    · simp only [union_inter_distrib_right, h2, empty_union, inter_eq_left.2 hp.2]
-  · rw [← inter_union_distrib_left, inter_eq_left.2 (mem_powerset.1 hS)]
-  · simp only [mem_product, mem_powerset] at hp
-    rw [hw _ hp.1 _ hp.2, card_union_of_disjoint (hAB.mono hp.1 hp.2),
-      monomial_mul_monomial]
+    (hw : ∀ S ⊆ A, ∀ T ⊆ B, w (S ∪ T) = w S * w T) : E[w, A ∪ B] = E[w, A] * E[w, B] :=
+  sum_powerset_union_eq_mul hAB fun S hS T hT ↦ by
+    rw [hw S hS T hT, card_union_of_disjoint (hAB.mono hS hT), monomial_mul_monomial]
 
 /-- **The logarithmic derivative is additive** over sets without bonds between them. -/
 theorem coeff_logDeriv_union {w : Finset V → R} (hw0 : w ∅ = 1) {H : Finset V → R⟦X⟧}

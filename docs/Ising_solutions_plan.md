@@ -108,8 +108,9 @@ Searches (Octo on LML and Mathlib, LeanExplore on Tau Ceti and Mathlib):
 - [ ] Tau Ceti `Finset.bernoulliPi` / `bernoulliPi_real_setOf` gives the finite marginals of the coins.
   It would replace `coins_real_filter_eq` and `integral_coins_filter` if the coupling
   `RandomCluster.sum_weight_mul` were stated as "toss all coins, keep the open bonds with equal ends".
-- [ ] `wiredBonds_eq_union` repeats the private bond splitting of `IsingPlusBoundary.lean`. Derive
-  `integral_gibbsDistribution_isingPotential_bot` from the wired bonds, or share the lemmas.
+- [x] `wiredBonds_eq_union` repeated the private bond splitting of `IsingPlusBoundary.lean`. Done 29 December:
+  `wiredBonds` is defined there, and `sum_mul_add_sum_wiredBonds_eq_isingEnergy` serves both the plus boundary
+  Hamiltonian and the random-cluster model.
 - [ ] `card_clusters_add_le` also follows from the rank of Tau Ceti's graphic matroid
   (`eRk_add_numComponents`) and Mathlib's `card_connectedComponent_eq_finrank_ker_toLin'_lapMatrix`
   gives the dimension count; our statement is for bond families with loops and parallel bonds. Kept.
@@ -132,7 +133,13 @@ Mathlib) show no earlier criterion for differential transcendence. Still open:
   (`ForMathlib/Data/ZMod/Perimeter.lean`). With this the formal part of Theorem 3.1 is complete.
 - [ ] Extremal coefficients for `d ≥ 3` (expected `choose d r` for `⌊·⌋`-cuboids): needs the equality case of
   Loomis–Whitney on the torus. Not in the source, no caller.
-- [ ] Corollary 3.2 (Theorem 3.1 is done). Route of Theorem 3.1 (contour gas):
+- [x] Corollaries 3.2 and 3.3 (29 December): `Ising.exists_differentiallyTranscendental_log_box_transverse`, for
+  `F`, `(u d/du)^k F` and any `G' = G F'`, at every `q = y` transcendental over `ℚ` (`y = q` in `ℂ(q)` is Corollary
+  3.2). Generalised on the way: `PowerSeries.algebraicIndependent_iterate_derivative_of_isAlgebraic_derivative` (from `F`
+  to any `H` with `F'` algebraic over derivatives of `H`; the subtraction lemma
+  `algebraicIndependent_iterate_derivative_sub` is now a case of it). Kept: the source's full partition function carries the factor `q^(-1/4) u^(-1/2)`,
+  which is not a power series in `u`, so only the partition function per site `exp F` is stated. The route of
+  Theorem 3.1 (contour gas) was:
   - [x] zero-free polydisc for hard-core polymer gases (`SimpleGraph.sum_prod_isIndepSet_ne_zero`, Dobrushin);
   - [x] the gas of connected even sets for any system of parity checks, with a zero-free polydisc uniform in the
     volume (`ParityCheckGas.lean`, `Finset.norm_sum_prod_even_bounds`; radius `1 / (16 (Δ + 1)²)`, not optimised).
@@ -290,12 +297,13 @@ the new lemmas found. To do:
   on a module. No second caller yet.
 - [x] Periodic form of the transfer-matrix identity: it is Tau Ceti `Matrix.trace_list_ofFn_prod`
   (site-dependent matrices). `IsingChain.lean` solves the periodic chain with it.
-- [ ] Restate the one-dimensional Ising computations of `TauCeti/Analysis/Matrix/Z2Transfer` with
-  `Matrix.trace_list_ofFn_prod`.
+- [x] Restating the one-dimensional computations of `TauCeti/Analysis/Matrix/Z2Transfer` with
+  `Matrix.trace_list_ofFn_prod` is a change to Tau Ceti, not to LML: recorded in
+  `TauCeti_improvement_candidates.md`. `IsingChain.lean` does not reuse `z2Transfer`: its matrix has a field.
 - [x] Chain: the correlation between any sites `i`, `j` (29 December,
   `Ising.sum_spin_mul_spin_exp_chain_div_sub`).
-- [ ] Chain: the spins are `Fin 2` with values `![1, -1]`, as transfer matrices need matrix indices,
-  whereas the graph Ising model uses `ℤˣ`. No caller needs either change yet.
+- [x] Chain: the public theorems of `IsingChain.lean` have spins in `ℤˣ`, as the graph Ising model
+  (29 December). The `2 × 2` matrix stays indexed by `Fin 2`.
 - [ ] Compare `exists_tendsto_inv_prod_smul_of_norm_update_add_sub_le` with the one-dimensional
   lemmas of `ForMathlib/Analysis/Subadditive.lean`; those assume one-sided inequalities and are not
   special cases. A one-sided multidimensional version (superadditive, bounded above) has no caller.
@@ -334,7 +342,7 @@ Against the statements of the 3D repository:
 
 ### The ten target theorems of Paper II
 
-The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 2612.02396).
+The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 2612.31314).
 
 | Target | Content | Status in LML |
 | --- | --- | --- |
@@ -484,9 +492,9 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
     `abs_integral_tilted_character_le`; no caller.
   - [ ] Generalize concavity from a half-line of fields to the whole cone of nonnegative fields (segments with
     directions of mixed sign need the second derivative as a quadratic form; no caller).
-  - [ ] Duplicate: `MeasureTheory.summable_prod_pi` and `tsum_prod_pi` (`PiProd.lean`, real-valued) are cases of
-    Tau Ceti's product of finitely many absolutely convergent series (complete normed commutative ring), found
-    with LeanExplore. Check that the pinned Tau Ceti has it, then replace.
+  - [x] `MeasureTheory.summable_prod_pi` and `tsum_prod_pi` (`PiProd.lean`): no duplicate to remove (checked 29
+    December). Both already apply Tau Ceti's `summable_norm_prod_of_summable_norm` and `prod_tsum_of_summable_norm`,
+    and only drop the absolute value from the hypothesis for real series.
   - [ ] Generalize: the differential inequality holds on any finite graph. Many-body interactions are not covered,
     because the cluster argument needs edges between two sites.
   - [ ] The local notations for the edge characters are repeated in `IsingCurrent.lean`,
@@ -895,7 +903,8 @@ Searched with Octo (`repo:anhhuyalex/LML`, Mathlib), LeanExplore (Tau Ceti, Math
   for real matrices. Offer that instance upstream and drop the private `det_one_add_ne_zero`.
 - [ ] `planeWave_mul_diagonal_mul_apply` (an antiperiodic circulant with conjugate eigenvalues) is
   general; move it to `AntiperiodicMomenta.lean` when a second caller appears.
-- [ ] `IsingCylinder.lean` has 1050 lines. Split the transfer-operator eigenvector from the
+- [x] Kept (29 December): no convention limits file length, and a split would make some twenty private helpers
+  public. The item was: `IsingCylinder.lean` has 1050 lines. Split the transfer-operator eigenvector from the
   partition function.
 - [ ] `IsingCylinder.lean` and `IsingRowTransfer.lean` repeat the entries `a`, `b`, `c` of the momentum
   matrix in `let` chains. Share one notation or a structure for the pair coefficients.
@@ -1069,3 +1078,194 @@ Duplicates and generalizations (29 December, after the continuity results):
 - [ ] `IsingContinuity.lean` is near 900 lines: split the general theorem (decay implies no magnetization) from the
   results at `β_c` when next extended.
 
+
+### Theorem 2.1 of paper I (arXiv:2612.02396), 2026-12-29
+
+- [x] The transcendence criterion of Section 2.4, without the Ising model: `PoleTranscendence.lean`. It reuses
+  `TauCeti.RationalSpecialization.regularSubring` and shares `coeff_aeval_eq_neg_sum` and the minimal degree
+  lemmas with `DifferentialTranscendence.lean`.
+- [ ] The pole analysis (Proposition A.1, Lemmas A.2–A.6), in this order. In Lean: Lemma A.6 and the spectral step of Lemma A.2.
+  1. [x] Lemma A.6, the product formula (29 December): `TreeWeakOrder.lean` (tree posets, in `ℝ≥0∞` and any
+     commutative ring) and `OddTreeAmplitude.lean` (`SimpleGraph.IsTree.treeAmplitude_eq_prod`). The variables live
+     on the arcs, not on the events. The duplicate search found `SimpleGraph.branch` already in LML, so the size
+     lemmas went to `SimpleGraph/Branch.lean`, with `disjoint_branch` and `branch_union_branch` moved there from
+     `PairwiseTree.lean`. Kept: degrees one or three (the six order identity at a vertex needs it), a field for
+     `ζ` (the formula has inverses). Tau Ceti has Stanley's P-partition theory (`pPartitionMvGenFun`, a sum over
+     linear extensions) but no product formula for trees.
+  2. Lemma A.2 (stabilization). The spectral step is done without analysis (29 December):
+     `DominantEigenvalue.lean`, `LogPowApply.lean` (affine dependence of the logarithm on the length, any matrix),
+     `ConvolutionPow.lean` and `IsingHighTemperatureTransfer.lean` (the transfer matrix for any flips in a finite
+     abelian group). Placement count: `BoxTranslates.lean`, any finite number of directions. The layer sum
+     is the even subgraph sum of the box (`sum_longitudinal_eq_sum_cylinder`). The box difference is done in
+     `LatticeBondCluster.lean`: for any translation invariant weight which factorizes over sets of bonds with no
+     common site, the alternating sum over the boxes of sides `n_i` and `n_i - 1` of a coefficient of `log Z` does
+     not depend on `n`. **Lemma A.2 is done** (`IsingBulkCoefficients.lean`,
+     `Ising.exists_transverse_stabilization`, any number of transverse directions, one variable per direction).
+     Not yet proved: that the constant of the box difference is the limit per site of the coefficient of `log Z`;
+     Theorem 2.1 only uses the box difference.
+     Pass on the Lemma A.2 files (29 December, Octo, LeanExplore, grep): `Finset.sum_powerset_union` of Tau Ceti
+     replaces a proof by hand. Kept: the parity of a set of lattice bonds and the box bonds are written as local
+     notation in both `LatticeBondCluster.lean` and `IsingBulkCoefficients.lean` (no one line definitions). To do:
+     the even subgraphs of `IsingBulkCoefficients.lean` and of the graph high temperature expansion use two
+     encodings of parity; no caller needs them to agree yet. The cluster file is specific to `Z^iota`; any
+     lattice with a free translation action would do, but there is no second caller.
+     Lemma A.3, algebraic core done (`BlockDiagonalization.lean`): `existsUnique_exp_conj_mem`, the conjugator
+     `exp S` with `S` off block diagonal exists and is unique in any nilpotently filtered `Q`-algebra. No
+     Baker-Campbell-Hausdorff series: uniqueness will give `S(A disjoint union B) = S_A tensor 1 + 1 tensor S_B`,
+     hence additivity of the logarithm and, by Moebius inversion, connected supports. Still to do: the instance
+     (matrices over power series modulo degree `> 2m`, blocks = states with charge in `rZ`, coefficients regular at
+     the root of unity), that tensor step, and the degree bound `m` for a resonant transition.
+     Done since (`MatrixBlockDiagonalization.lean`): the matrix instance over a nilpotent ideal and the tensor step
+     (`Matrix.existsUnique_exp_conj_charge`, `Matrix.exp_conj_charge_kronecker`). Left: the Ising instance, the
+     Moebius step to connected supports, and the degree bound.
+     The graph theoretic core of the degree bound is done (`ConnectedDegree.lean`); it still needs the
+     charge inequality `2 r |h| <= |boundary|` and the connected supports.
+     Naturality and the gauge action are done (`exp_conj_charge_map`, `map_eq_of_exp_conj_charge`): killing
+     variables and the boundary multigrading are the two instances, with Tau Ceti's `Units.conjRingEquiv`.
+     The transfer matrix instance is done (`ConvolutionBlockDiagonalization.lean`): the existing high
+     temperature matrix is `diagonal d * M` with `M` a convolution matrix, so no `artanh` change of variables is
+     needed. Left for Lemma A.3: the coefficient ring (polynomials modulo degree `> 2m` over the functions regular
+     at the root of unity), the reading of the grading on coefficients, connected supports, and the degree bound.
+     Grading on coefficients done (`ConvolutionBoundaryGrading.lean`), for any ring presented as the truncated
+     polynomials and any abelian state group, by comparing two maps into its group algebra. Lean note: state such
+     results over an abstract presentation `pi`; with the quotient ring itself inside `AddMonoidAlgebra` the
+     elaborator times out.
+     Connected support done (`ConvolutionIndependence.lean`), in the form: for states `H1 x H2` no monomial mixes
+     the two bond families. Left for Lemma A.3: apply it to a disconnected edge set of a finite graph (kill the
+     variables outside the support and split the sites), then the degree bound from grading and
+     `ConnectedDegree.lean`. Cleanup done: `M - 1` in `I` and the nilpotence of the truncation ideal are one lemma each
+     (`convolution_sub_one_mem`, `Ideal.map_pow_eq_bot_of_le_ker`).
+     The degree bound concerns the paper's generator `W' = log (d^-1 N)`, not `S`: `N` of a product is a tensor
+     product and does mix the families. Done in `NormalFormGenerator.lean`: `W'` is additive over tensor products,
+     natural and gauge covariant. Left: the monomial statements for `W'` (grading and no mixing), then the bound.
+     Both monomial statements are done for `W'`. Left for the bound: apply the no mixing statement to a
+     disconnected edge set of a graph, and add the charge inequality to `ConnectedDegree.lean`.
+     Transport to arbitrary states and bonds done (`ConvolutionConnectedSupport.lean`). Left: instantiate on a
+     graph (states `V -> ZMod 2`, `d = p ^ |s|` with `p ^ 2 = q`, charge `|s|` mod `2 r`, which is additive over a
+     splitting of the sites, unlike `|s| / 2`), then the charge inequality.
+     Duplicate and generalization pass (29 December, Octo, LeanExplore, grep), on the resonant normal form:
+     - Done: Tau Ceti's `Matrix.kroneckerOneAlgHom`, `Matrix.oneKroneckerAlgHom` and `Units.conjRingEquiv`
+       replace four hand built homomorphisms; one lemma for the nilpotence of `d^-1 N - 1` (five copies); one
+       lift between truncated polynomial rings (`MvPolynomial.exists_truncation_hom`, three copies); the charge
+       needs only a cancellative addition and the splitting theorem only finite, not enumerated, factors.
+     - Kept: states a finite abelian group and `d` scalar on a commutative ring (no other caller); `Q`-algebra,
+       used by `exp` and `log`. Mathlib's `Ideal.Quotient.lift` needs the quotient ring itself; the abstract
+       presentation is what keeps elaboration fast.
+     - Open: the hypotheses "unit differences of `d` after a homomorphism" are reproved in four places in three
+       lines each; a general block structure (`S` preserving any idempotent splitting) would give the tensor and
+       transport statements at once (no second caller).
+     Pass on this file (29 December): the degree by degree solving is stated for filtered abelian groups. Kept:
+     `Ideal.exp_sub_one_mem` of Tau Ceti is for ideals, the private lemma here for a filtration step;
+     `TauCeti.existsUnique_formalBlockSplitting` is the differential equation analogue, with Sylvester equations.
+     Open: derive `Matrix.exists_isIdempotentElem_of_map_eq_single` (projector of the dominant eigenvalue) from
+     the block diagonalization; replace the `Q`-algebra and `exp` by a Cayley transform (no caller).
+     Duplicate and generalization pass (29 December, Octo, LeanExplore, grep):
+     - Done: the walk formula holds for any finite type of one step configurations with a flip map
+       (`pow_convolution_fiber_apply`), and the reduction to a projector is a fact about convolution matrices
+       (`map_convolution_eq_single`). `mem_span_range_X_iff` of Tau Ceti replaces a private lemma.
+     - Related, kept: `Matrix.pow_succ_apply_eq_sum_prod` of Tau Ceti sums over interior vertices, not steps;
+       `MvPowerSeries.coeff_subst_sub_subst_mem` would also give `coeff_logOf_eq_of_sub_mem_pow`, not shorter.
+     - Open, no caller: several eigenvalues near one (a block projector) in `DominantEigenvalue.lean`; walk
+       formulas over noncommutative groups; `BoxTranslates.lean` over products of other discrete orders.
+     - Degree bound of Lemma A.3 (29 December): `IsingResonantDegree.lean`, for every finite set of sites and
+       bonds and every modulus `m`; the graph part is `Finsupp.hammingNorm_weight_boundary_le_degree_add_one`.
+       Searched Octo, Tau Ceti and LML for the boundary bound and for the splitting of the Hamming norm: none.
+       (LeanExplore returned 502.) The splitting of the Hamming norm stays private: one caller.
+     - To do: `IsingCylinder.lean` has the spin transfer matrix, the Fourier conjugate of the high temperature one.
+       Prove the conjugacy instead of keeping the two unrelated.
+     - To do: `IsingChain.lean` is the one site layer; a chain with any finite spin space is `trace_list_ofFn_prod`
+       plus `DominantEigenvalue.lean`.
+  3. Lemma A.3 (resonant normal form). The paper uses the Baker–Campbell–Hausdorff series for connected support.
+     Possibly avoidable: set the variables outside a disconnected support to zero, so that the operators factor as a
+     tensor product and the logarithm has no mixed term. To be checked on paper first.
+  4. Lemmas A.4, A.5 and Proposition A.1 (witness tree `W_r`).
+     - Lemma A.4, algebraic core done (29 December): `Matrix.apply_eq_weakOrderSum_of_mul_eq_mul`, with a shorter
+       proof than the source (one column of `T V = V N` instead of two Schur complements).
+     - Lemma A.4 in the normal form done (29 December): `Matrix.exists_exp_conj_apply_eq_weakOrderSum`
+       (`ConvolutionTreeNormalForm.lean`), over `R[x] / (x_e^2)`. Searched Octo, Tau Ceti and LML for the
+       square zero quotient: none; its helpers stay private, one caller.
+     - Lemma A.4 on a tree done (29 December): `IsingMinimalTransition.lean`, for every all odd tree and every
+       primitive root; `treeAmplitude_eq_prod` then gives (A.5) when the degrees are 1 or 3. The vertex set is
+       that of the tree; A.5 needs the transport to the sites of a grid (the other spins stay empty), and
+       uniqueness of `S` to compare with the normal form of the whole grid.
+     - Lemma A.5, the resolvent step done (29 December): `Matrix.eigenvalue_sub_second_order_mem_pow`, any
+       ideal, replacing the formal resolvent series. Searched Octo and LML: only Hensel existence
+       (`DominantEigenvalue.lean`). Left for A.5: the normal form of the grid over the functions regular at
+       the root of unity; `N s 0 in I ^ m` for resonant `s` (degree bound); zero couplings to the other
+       states; then apply the lemma over the fraction field and read the residue.
+     - Degree of the entries of `N` done (29 December): `Matrix.conj_apply_mem_pow_of_resonant`, through the
+       new `Matrix.subalgebraOfSubmodules` (generic; not in Mathlib, Tau Ceti or LML). Left for A.5: the residue
+       identity over the fraction field, the eigenvector of the grid from Lemma A.2, and the tree transport.
+     - The residue identity done (29 December): `Matrix.mul_eigenvalue_sub_sum_hammingNorm_mem_pow`
+       (`IsingFirstResidue.lean`), for any bond set, over any ring `B` with an eigenvector. Left for A.5: the
+       instance over the rational functions, that is the ring `R` of functions regular at the root of unity, the
+       eigenvector of the grid over the fraction field from Lemma A.2, and the tree transport.
+     - The eigenvector (29 December): `Matrix.exists_mulVec_eq_smul_of_isUnit_sub` from the block
+       diagonalization, and `Matrix.eigenvalue_sub_mem_pow_of_isUnit`. The stabilization theorem now exports
+       the eigenvector of its `μ`, and `MvPowerSeries.eq_of_mulVec_eq_smul_of_map_eq_single` shows that any
+       other eigenpair near the vacuum has the same eigenvalue. So the eigenvalue of the rational normal form is
+       the `μ` of A.2 once its expansion at `q = 0` is an eigenvalue of the power series transfer matrix.
+     - The first residue done (29 December): `Matrix.exists_eigenvalue_first_residue`, for any ring `R`, field
+       `K` and residue ring `k`. Left for A.5: the instance `R` = `RationalSpecialization.regularSubring ζ`
+       (Tau Ceti), `p` = `RatFunc.X`; then the couplings `N 0 s` at `ζ` as tree amplitudes on the grid.
+     - Duplicate pass (29 December, after step (2)): `Matrix.log_apply_mem` moved next to
+       `Matrix.exp_apply_sub_one_apply_mem`. To do: the proofs of these two and of
+       `diagonal_inv_mul_exp_conj_sub_one_mem` all map the matrix to the quotient by `I`; one lemma on
+       `IsNilpotent.exp`, `log` and `RingHom.mapMatrix` modulo an ideal would serve the three. The boundary
+       lemmas of `ConnectedDegree.lean` are for edges with two ends; hyperedges are kept out, no caller.
+     - Step (2) below done (29 December): `Matrix.tree_of_coeff_coupling_ne_zero`
+       (`IsingResonantCoupling.lean`), over the ring `R`, so it applies before evaluating at the root. Steps (3)
+       and (4) remain.
+     - The couplings at the root of unity. (1) `g N` over `k` is the normal form
+       with weight `ζ`, a primitive root of order `m + 1 = 2 r`, by uniqueness. (2) In degree `m` a monomial of
+       `N 0 s`, `|s| = 2 r`, must be the edge set of an all odd spanning tree of `s`. (3) Its coefficient is that
+       of the normal form of the tree alone (set the other variables to zero, the other spins stay empty).
+       (4) Lemma A.4 there gives the tree amplitude; its `ζ` of order `r` is the square of the one here.
+     - Step (3) done (29 December): `Matrix.coeff_coupling_eq_weakOrderSum`, for a bond set `F` whose
+       subsets have distinct boundaries. Next: that hypothesis holds for a connected set with one site
+       more than bonds; then the sum over trees in `N 0 t` and the first residue over `k(p)`.
+     - Done (29 December): distinct boundaries of trees (`Finsupp.injOn_sum_boundary_powerset`), the sum
+       over trees (`Matrix.coupling_sub_sum_trees_mem`, for `N t 0`), and `N 0 t = N t 0` at resonance
+       (`Matrix.weight_mul_normalForm_symm`), so the first residue is a sum of squares. Next: the
+       instance over `k(p)`, then nonvanishing of that sum.
+     - Done (29 December): equation (A.6), `SimpleGraph.IsTree.exists_pos_treeAmplitude_exp`. Next for
+       nonvanishing: the sum of weak orders of a bond set `F` is `treeAmplitude` of the graph of `F`.
+     - Done (29 December): that bridge and the sign for bond sets
+       (`Finset.exists_pos_weakOrderSum_boundary_exp`). Next: the instance over `k(p)`, then the bulk
+       coefficient of grade `(r, r - 1)` from translation classes of the zigzag trees.
+     - Done (29 December): the instance over `k(p)`, Lemma A.5 (A.7)
+       (`Matrix.exists_eigenvalue_first_residue_sum_trees`).
+     - Done (29 December): the sum of squares stays nonzero with one variable per direction
+       (`Matrix.coeff_aeval_sum_sq_trees_ne_zero`, any lattice with at most four bonds per site). Next:
+       (a) a zigzag tree in the grid for each `r`; (b) match the eigenvalue with bond variables to the
+       transverse series `μ m` of `exists_transverse_stabilization`; (c) the box difference counts each
+       translation class once; (d) apply the criterion.
+     - Done (29 December): caterpillars are all-odd trees (`Finset.exists_allOdd_tree_of_caterpillar`),
+       the combinatorial half of (a). Left of (a): place the caterpillar in the grid.
+     - Duplicate pass (29 December): the matrix algebra cut out entry by entry had three versions (a charge
+       grading in `MatrixBlockDiagonalization.lean`, a monomial boundary grading in
+       `ConvolutionTreeNormalForm.lean`, a family of ideals). All three are now `Matrix.subalgebraOfSubmodules`
+       (`SubmoduleFamily.lean`). The sum over the edge sets of a given boundary now reuses
+       `Finset.map_sum_filter_prod_eq_ite`.
+- [ ] Unify the three encodings of a bond step: `Pi.single a + Pi.single b` (`IsingResonantDegree.lean`), the
+  edge incidence indicator (`IsingMinimalTransition.lean`), `δ[V, A]` (`IsingHighTemperatureTransfer.lean`).
+- [ ] Private helpers with one caller, made public at the second: `map_mem_map_idealOfVars_pow`,
+  `mk_mem_span_prod`, `hammingNorm_subtype_add_subtype`.
+- [ ] Apply the criterion to the Ising series; `d/dq` on `RatFunc ℚ` extends from polynomials by
+  `TauCeti.Derivation.extendOfIsLocalization`. Then the transfer to the other series (Lemma 2.3).
+- [ ] Generalizations kept for now, no caller: infinitely many series (apply the criterion to finite subfamilies);
+  several commuting derivations (several transverse variables). Characteristic zero is needed
+  (`MvPolynomial.exists_pderiv_ne_zero`).
+- [ ] Possible unification: `aeval_mk_coeff_ne_zero_of_natDegree_growth` runs the same minimal degree induction
+  with degree bounds in place of the subring argument. Check whether it follows from
+  `algebraicIndependent_of_sum_coeff_notMem_closure`; degrees are not preserved by subring closure, so a common
+  lemma would take a filtration as parameter.
+- [x] Duplicate pass (29 December, after the sum over trees): the no-loop argument is
+  `Finsupp.ne_of_injOn_sum_boundary`; symmetry of convolution matrices is `Matrix.transpose_convolution`;
+  the tree predicate and the bond boundary are local notations in `IsingResonantCoupling.lean`.
+- [ ] `IsingResonantCoupling.lean` has 880 lines: split the statements at a root of unity (tree coefficients,
+  first residue, nonvanishing) from the combinatorial ones over a general ring before adding more.
+- [ ] Generalizations kept for now: bonds with more than two ends (the tree and degree arguments use two,
+  no caller); an arbitrary lattice is already allowed in `coeff_aeval_sum_sq_trees_ne_zero` up to four
+  bonds per site (more bonds give degree five and no product formula); spins in `ZMod 2` only (the
+  boundary arguments use characteristic two).

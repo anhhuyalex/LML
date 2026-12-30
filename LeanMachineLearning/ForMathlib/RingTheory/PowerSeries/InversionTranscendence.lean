@@ -27,9 +27,9 @@ differential transcendence.
 
 * `PowerSeries.algebraicIndependent_iterate_derivative_of_eq_X_mul_exp`: from `F` to `Φ`.
 * `PowerSeries.algebraicIndependent_iterate_derivative_rescale`: rescaling.
-* `PowerSeries.isAlgebraic_derivative_of_eq_X_mul_exp`: an algebraic `F` gives an algebraic `Φ'`.
-* `PowerSeries.algebraicIndependent_iterate_derivative_sub`: subtracting a series with algebraic
-  derivative.
+* `PowerSeries.algebraicIndependent_iterate_derivative_of_isAlgebraic_derivative`: from `F` to any
+  `H` such that `F'` is algebraic over finitely many derivatives of `H`, for instance
+  `H = exp F`.
 
 ## References
 
@@ -364,45 +364,48 @@ theorem algebraicIndependent_iterate_derivative_of_eq_X_mul_exp [Algebra ℚ L] 
   exact not_algebraicIndependent_of_isAlgebraic_adjoin_range z B (by rw [hB, hrange])
     (fun j ↦ isAlgebraic_iterate_derivative hgen (halg hFB) j) (h (n + 3 + 1))
 
+/-- **Transfer of differential transcendence.** If `F'` is algebraic over finitely many derivatives
+of `H`, and `F` satisfies no algebraic differential equation, then neither does `H`. -/
+theorem algebraicIndependent_iterate_derivative_of_isAlgebraic_derivative {F H : L⟦X⟧} {m : ℕ}
+    (hF : IsAlgebraic (adjoin L[X] (range fun j : Fin m ↦ (⇑(derivative (R := L)))^[j] H))
+      (d⁄dX F))
+    (h : ∀ r, AlgebraicIndependent L[X] fun j : Fin r ↦ (⇑(derivative (R := L)))^[j] F)
+    (n : ℕ) : AlgebraicIndependent L[X] fun j : Fin n ↦ (⇑(derivative (R := L)))^[j] H := by
+  have : CharZero L⟦X⟧ := charZero_of_injective_algebraMap (R := L) C_injective
+  set D := ⇑(derivative (R := L)) with hD
+  induction n with
+  | zero => exact algebraicIndependent_empty_type_iff.2 algebraMap_polynomial_injective
+  | succ n ih =>
+    by_contra hn
+    set s := range fun j : Fin m ↦ D^[j] H with hs
+    set C := adjoin L[X] (range fun j : Fin n ↦ D^[j] H) with hC
+    have hH := isAlgebraic_iterate_derivative_of_not_algebraicIndependent ih hn
+    rw [← hD, ← hC] at hH
+    have hF'C : IsAlgebraic C (d⁄dX F) := hF.adjoin_of_forall_isAlgebraic fun x hx ↦ by
+      obtain ⟨j, rfl⟩ := hx.1
+      exact hH j
+    have hgen (x : L⟦X⟧) (hx : x ∈ range fun j : Fin n ↦ D^[j] H) : IsAlgebraic C (d⁄dX x) := by
+      obtain ⟨k, rfl⟩ := hx
+      rw [show d⁄dX (D^[k] H) = D^[k + 1] H from (Function.iterate_succ_apply' D _ _).symm]
+      exact hH _
+    have hy : AlgebraicIndependent L[X] fun j : Fin (n + 1) ↦ D^[j] (d⁄dX F) := by
+      have := (h (n + 2)).comp (Fin.succ (n := n + 1)) (Fin.succ_injective _)
+      simpa only [Function.comp_def, Fin.val_succ, Function.iterate_succ_apply] using this
+    exact not_algebraicIndependent_of_isAlgebraic_adjoin_range (fun j : Fin n ↦ D^[j] H) C hC
+      (fun j ↦ isAlgebraic_iterate_derivative hgen hF'C j) hy
+
 /-- Differential transcendence survives the subtraction of a series with algebraic derivative. -/
 theorem algebraicIndependent_iterate_derivative_sub {Φ Ψ : L⟦X⟧} (hΨ : IsAlgebraic L[X] (d⁄dX Ψ))
     (h : ∀ r, AlgebraicIndependent L[X] fun j : Fin r ↦ (⇑(derivative (R := L)))^[j] Φ)
     (n : ℕ) :
     AlgebraicIndependent L[X] fun j : Fin n ↦ (⇑(derivative (R := L)))^[j] (Φ - Ψ) := by
-  have : CharZero L⟦X⟧ := charZero_of_injective_algebraMap (R := L) C_injective
-  induction n with
-  | zero => exact algebraicIndependent_empty_type_iff.2 algebraMap_polynomial_injective
-  | succ n ih =>
-    by_contra hn
-    set z : Fin (n + 1) → L⟦X⟧ :=
-      Fin.cons Ψ fun j : Fin n ↦ (⇑(derivative (R := L)))^[j] (Φ - Ψ) with hz
-    have hsub : adjoin L[X] (range fun j : Fin n ↦ (⇑(derivative (R := L)))^[j] (Φ - Ψ)) ≤
-        adjoin L[X] (range z) :=
-      adjoin_mono (by rw [hz, Fin.range_cons]; exact subset_insert _ _)
-    have hΨj (j : ℕ) : IsAlgebraic (adjoin L[X] (range z))
-        ((⇑(derivative (R := L)))^[j] Ψ) := by
-      cases j with
-      | zero => exact isAlgebraic_algebraMap (⟨Ψ, subset_adjoin ⟨0, rfl⟩⟩ : adjoin L[X] (range z))
-      | succ j =>
-        have h0 : IsAlgebraic (adjoin L[X] (∅ : Set L⟦X⟧)) (d⁄dX Ψ) :=
-          hΨ.extendScalars fun _ _ e ↦
-            algebraMap_polynomial_injective (congrArg Subtype.val e)
-        rw [Function.iterate_succ_apply]
-        exact (isAlgebraic_iterate_derivative (s := ∅) (by simp) h0 j).adjoin_of_forall_isAlgebraic
-          (t := range z) fun x hx ↦ absurd hx.1 (notMem_empty x)
-    refine not_algebraicIndependent_of_isAlgebraic_adjoin_range z _ rfl (fun j ↦ ?_) (h (n + 2))
-    have hg := (isAlgebraic_iterate_derivative_of_not_algebraicIndependent ih hn
-      j).adjoin_of_forall_isAlgebraic (t := range z) fun x hx ↦
-        absurd (subset_adjoin (R := L[X]) hx.1) fun hx' ↦ hx.2 (by
-          obtain ⟨i, rfl⟩ := hx.1
-          rw [hz, Fin.range_cons]
-          exact mem_insert_of_mem _ (mem_range_self i))
-    have e : (⇑(derivative (R := L)))^[j] Φ =
-        (⇑(derivative (R := L)))^[j] (Φ - Ψ) + (⇑(derivative (R := L)))^[j] Ψ := by
-      conv_lhs => rw [← sub_add_cancel Φ Ψ]
-      exact iterate_map_add (derivative (R := L)).toLinearMap.toAddMonoidHom _ _ _
-    rw [e]
-    exact hg.add (hΨj j)
+  refine algebraicIndependent_iterate_derivative_of_isAlgebraic_derivative (m := 2) ?_ h n
+  set C := adjoin L[X] (range fun j : Fin 2 ↦ (⇑(derivative (R := L)))^[j] (Φ - Ψ))
+  have h1 : d⁄dX (Φ - Ψ) ∈ C := subset_adjoin ⟨1, rfl⟩
+  have h2 : IsAlgebraic C (d⁄dX Ψ) :=
+    hΨ.extendScalars fun _ _ e ↦ algebraMap_polynomial_injective (congrArg Subtype.val e)
+  have e : d⁄dX Φ = d⁄dX (Φ - Ψ) + d⁄dX Ψ := by rw [map_sub, sub_add_cancel]
+  exact e ▸ (isAlgebraic_algebraMap (⟨_, h1⟩ : C)).add h2
 
 /-- **Inverting an algebraic series.** If `F = X exp (Φ (F))` is algebraic over the polynomials,
 then so is the derivative of `Φ`. -/

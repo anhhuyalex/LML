@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.AlgebraicIndependent.Basic
 public import Mathlib.RingTheory.PowerSeries.Derivative
 import Mathlib.RingTheory.Localization.Module
+import Mathlib.RingTheory.MvPolynomial.Tower
 import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.Algebra.Polynomial.Basis
@@ -162,5 +163,32 @@ theorem algebraicIndependent_iterate_derivative_map {R S : Type*} [CommRing R]
     simp [coeff_derivative]
   convert hg.powerSeries_map hf using 2 with j
   exact (hcomm.iterate_right j g).symm
+
+/-- A series `g` with polynomial coefficients, and its derivatives, are algebraically independent
+over `R[y][t]` if no nonzero polynomial in them with coefficients of bounded degree in `y`
+vanishes. -/
+theorem algebraicIndependent_iterate_derivative_of_forall_aeval_ne_zero {R : Type*} [CommRing R]
+    {g : (R[X])⟦X⟧} {r : ℕ}
+    (h : ∀ P : MvPolynomial (Fin r) (R[X])⟦X⟧, P ≠ 0 →
+      (∃ D, ∀ e n, (coeff n (P.coeff e)).natDegree ≤ D) →
+      MvPolynomial.aeval (fun j : Fin r ↦ (⇑(derivative (R := R[X])))^[j] g) P ≠ 0) :
+    AlgebraicIndependent R[X][X] fun j : Fin r ↦ (⇑(derivative (R := R[X])))^[j] g := by
+  refine algebraicIndependent_iff.2 fun p hp ↦ by_contra fun hp0 ↦ ?_
+  refine h (MvPolynomial.map (algebraMap R[X][X] (R[X])⟦X⟧) p) ?_ ?_
+    (by rwa [MvPolynomial.aeval_map_algebraMap (R := R[X][X]) (A := (R[X])⟦X⟧)])
+  · have hinj : Function.Injective (algebraMap R[X][X] (R[X])⟦X⟧) := fun a b hab ↦
+      Polynomial.coe_injective R[X] <| by
+        simpa only [algebraMap_apply', Algebra.algebraMap_self, map_id, id_eq] using hab
+    exact fun h0 ↦ hp0 (MvPolynomial.map_injective _ hinj (h0.trans (map_zero _).symm))
+  · refine ⟨p.support.sup fun e ↦ (p.coeff e).support.sup fun n ↦ ((p.coeff e).coeff n).natDegree,
+      fun e n ↦ ?_⟩
+    rw [MvPolynomial.coeff_map, algebraMap_apply', Algebra.algebraMap_self, map_id, id_eq,
+      Polynomial.coeff_coe]
+    by_cases hn : (p.coeff e).coeff n = 0
+    · simp [hn]
+    have he : e ∈ p.support := MvPolynomial.mem_support_iff.2 fun h0 ↦ hn (by simp [h0])
+    exact le_trans (Finset.le_sup (f := fun n ↦ ((p.coeff e).coeff n).natDegree)
+      (Polynomial.mem_support_iff.2 hn)) (Finset.le_sup (f := fun e ↦
+        (p.coeff e).support.sup fun n ↦ ((p.coeff e).coeff n).natDegree) he)
 
 end PowerSeries
