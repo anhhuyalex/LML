@@ -297,10 +297,10 @@ private theorem integral_posterior_mul_term (hub : ∀ k x, |u k x| ≤ B) (ξ :
   simp_rw [hsplit]
   refine ⟨((i1.div_const 2).sub (i2.const_mul _)).sub (i3.const_mul _), ?_⟩
   rw [integral_sub (by exact (i1.div_const 2).sub (i2.const_mul _)) (i3.const_mul _),
-    integral_sub (i1.div_const 2) (i2.const_mul _), integral_div, integral_const_mul,
-    integral_const_mul, integral_eval_mul_posterior hu hub ξ j hfu hfub,
-    integral_sub (by exact i4.div_const 2) (i2.const_mul _), integral_div, integral_const_mul,
-    integral_sub i1 i4]
+    integral_sub (i1.div_const 2) (i2.const_mul _),
+    integral_sub (by exact i4.div_const 2) (i2.const_mul _)]
+  simp only [integral_div, integral_const_mul]
+  rw [integral_eval_mul_posterior hu hub ξ j hfu hfub, integral_sub i1 i4]
   field_simp
   ring
 
