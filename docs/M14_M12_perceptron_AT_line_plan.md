@@ -1139,14 +1139,14 @@ Done:
 - [x] Checked and left as it is: the fourth power of a square root (eight one-line calculations in unrelated proofs).
 
 To do:
-- [ ] The law of one overlap from a dense span is derived in `WeakPatternOverlapLaw.lean` and in `WeakPatternMixedOverlap.lean` by the same last step (`ProbabilityMeasure.tendsto_of_dense_span`).
+- [x] The law of one overlap from a dense span: `tendsto_of_dense_span_of_exists_probabilityMeasure` and `ProbabilityMeasure.tendsto_integral_of_continuousOn` (`ExtOfDenseSpan.lean`), for any compact set. Three proofs use them.
 - [ ] About forty proofs bound the integral for a probability measure by `simpa using norm_integral_le_of_norm_le_const …`. Use `norm_integral_le_of_ae_norm_le` when these files are edited.
 - [ ] The vanishing of a second moment is proved in four files; use `integral_sub_sq_nonpos_iff` where it applies.
 - [ ] Shifts of Gaussian integrals: compare `integral_exp_comp_add_gaussianReal_shift` with `integral_comp_add_mul_gaussianReal`.
 - [ ] The extension of a function on `Fin K` by zero is written out in several files; Mathlib has `Function.extend`.
-- [ ] `EntropySemicontinuity.lean` proves by hand that a constant path is monotone; use `IsMonotonePath.const`.
+- [x] `EntropySemicontinuity.lean` uses `IsMonotonePath.const`.
 - [ ] `TeacherParisiFormula.lean` has theorems for bounded f that are cases of the `IsTeacherActivation` versions in `TeacherIntegrableFormula.lean` (`mul_integral_sub_log_two_le_iSup_teacherParisiValue`, `bddAbove_range_teacherParisiValue_add`). The proofs for unbounded f use the bounded case, so check which statements can be made private.
-- [ ] `HardConstraintSphereArea.lean`, `InitializationEvents.lean` and `SiteFieldReplicaSymmetry.lean` derive limits of log N / N by hand; use `LogSumLimit.lean`.
+- [x] `HardConstraintSphereArea.lean`, `InitializationEvents.lean` and `SiteFieldReplicaSymmetry.lean` use `LogSumLimit.lean` for the limits of log N / N.
 
 ## How the code should be written
 
@@ -2120,7 +2120,7 @@ Statement to prove: for random signs, b > 0 and α > 0, the upper limit of the m
 - **General lemmas from U7:** `SubExponentialMatrixImage.lean` (mean and tail of max\_t ‖A v(t)‖² for any finite family of vectors), `SubExponentialCriterion.lean` (a centered variable with E X² e^{K|X|} ≤ V is sub-exponential; the older theorem for one exponential moment now follows from it), `SubExponentialTruncation.lean`, `Finset.aestronglyMeasurable_sup'`, `iIndepFun_uncurry_pi` (independent entries of a matrix; it shortened the proof for the weights in `Renormalization/Initialization.lean`), and `ae_tendsto_iff_forall_ae_eventually_dist_lt` (almost sure convergence, one ε at a time; used also in `BorelCantelli.lean`).
 - *Kept, and why:* the moments E exp(K|x|) must be bounded for every K. The proof takes K large to make the error small, and with one fixed K the entropy log 2 + α log 5 of the net does not become small. Variance 1 is needed for the limit. The comparison of two families is for Ising spins, because the count 2^N of the configurations enters; the general statement is the lemma for a finite family of vectors.
 - [ ] `expectedSup_comp_measurePreserving` (`ExpectedSup.lean`, van Handel) may use `Finset.aestronglyMeasurable_sup'`.
-- [ ] `memLp_and_variance_perceptronFreeEnergy_half_mul_sq_le` passes to the index set of pairs and back; `iIndepFun_uncurry_pi` may make the independence step shorter.
+- *Kept, and why:* `memLp_and_variance_perceptronFreeEnergy_half_mul_sq_le` works with the index set of pairs, because the variance bound for quadratic energies does; `iIndepFun_uncurry_pi` would save nothing there.
 - [ ] The same comparison may extend the theorems for bounded entries in `HopfieldCondensedPattern.lean` and `HopfieldRetainedPatterns.lean`.
 
 **Duplicates and generalizations found on 30 December (searches for steps U1–U4).**

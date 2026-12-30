@@ -441,26 +441,19 @@ theorem tendsto_integral_comp_overlap_add_smul_measure_of_dense_span [IsFiniteMe
         ∂typedGibbs[q.2, fun θ x => f θ x + q.1 * u θ x, x]
         ∂(Measure.pi fun _ : Fin (M q.1 q.2) => typedPatternLaw[ρ q.1, q.2]))
       ((𝓝[≠] 0).curry atTop) (𝓝 (∫ r in (0 : ℝ)..1, φ (p₀ r))) := by
-  choose Λ hΛ using fun q : ℝ × ℕ => exists_probabilityMeasure_integral_eq_overlap (ν := ρ q.1)
-    (F := fun θ x => f θ x + q.1 * u θ x) (hf.measurable.add (hu.const_mul q.1)) q.2 (M q.1 q.2)
-  obtain ⟨Λ₀, hΛ₀⟩ := hp₀.exists_probabilityMeasure_integral_eq
-  have key : Tendsto Λ ((𝓝[≠] 0).curry atTop) (𝓝 Λ₀) := by
-    refine ProbabilityMeasure.tendsto_of_dense_span hd ?_
-    rintro ψ (rfl | ⟨s, hsm, hs, h⟩)
-    · simp
-    have hψ : ContinuousOn (fun r => ∫ θ, s θ * K θ r ∂ν') (Icc (-1) 1) :=
-      continuousOn_iff_continuous_domRestrict.2 (ψ.continuous.congr h)
-    simp only [h, hΛ _ _ hψ, hΛ₀ _ hψ]
-    rw [← integral_mul_integral_overlapFunction_comm hu hB hK
-      (.of_bound hsm.aestronglyMeasurable 1 (ae_of_all _ hs)) hp₀]
-    refine tendsto_integral_overlap_add_smul_measure hf hu hB hsm hs hK hν hν' hβ hρ hM
-      fun p hp hpP => integral_congr_ae (ae_of_all _ fun θ => congrArg (s θ * ·) ?_)
-    simp only [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo]
-    exact integral_congr_ae ((huniq p hp hpP).mono fun r hr => congrArg (K θ) hr)
-  let Φ : C(Icc (-1 : ℝ) 1, ℝ) := ⟨fun r => φ r, continuousOn_iff_continuous_domRestrict.1 hφ⟩
-  have h := ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 key
-    (BoundedContinuousFunction.mkOfCompact Φ)
-  exact ((hΛ₀ φ hφ) ▸ h).congr fun q => hΛ q φ hφ
+  refine tendsto_of_dense_span_of_exists_probabilityMeasure hd
+    (fun q : ℝ × ℕ => exists_probabilityMeasure_integral_eq_overlap (ν := ρ q.1)
+      (F := fun θ x => f θ x + q.1 * u θ x) (hf.measurable.add (hu.const_mul q.1)) q.2 (M q.1 q.2))
+    hp₀.exists_probabilityMeasure_integral_eq ?_ hφ
+  rintro ψ ⟨s, hsm, hs, h⟩
+  refine ⟨fun r => ∫ θ, s θ * K θ r ∂ν',
+    continuousOn_iff_continuous_domRestrict.2 (ψ.continuous.congr h), h, ?_⟩
+  rw [← integral_mul_integral_overlapFunction_comm hu hB hK
+    (.of_bound hsm.aestronglyMeasurable 1 (ae_of_all _ hs)) hp₀]
+  refine tendsto_integral_overlap_add_smul_measure hf hu hB hsm hs hK hν hν' hβ hρ hM
+    fun p hp hpP => integral_congr_ae (ae_of_all _ fun θ => congrArg (s θ * ·) ?_)
+  simp only [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo]
+  exact integral_congr_ae ((huniq p hp hpP).mono fun r hr => congrArg (K θ) hr)
 
 /-- If the overlap functions of the types of positive mass have a dense span with the constant `1`,
 then so have the weighted means of the overlap functions. -/

@@ -25,6 +25,10 @@ the weak convergence of probability measures on `K`.
 * `MeasureTheory.exists_continuousLinearMap_eq_integral_mul_comp`: the continuous linear function.
 * `MeasureTheory.Measure.ext_of_integral_eq_of_dense_span`: the uniqueness theorem.
 * `MeasureTheory.ProbabilityMeasure.tendsto_of_dense_span`: the criterion for weak convergence.
+* `MeasureTheory.ProbabilityMeasure.tendsto_integral_of_continuousOn`: weak convergence on a compact
+  set `s` gives the convergence of the integrals of functions that are continuous on `s`.
+* `MeasureTheory.tendsto_of_dense_span_of_exists_probabilityMeasure`: the criterion for averages
+  that are integrals for unknown probability measures on a compact set.
 -/
 
 @[expose] public section
@@ -92,5 +96,41 @@ theorem ProbabilityMeasure.tendsto_of_dense_span [OpensMeasurableSpace K] {ι : 
   exact (ContinuousLinearMap.tendsto_apply_of_dense_span hs (f := fun i => L (P i)) (g := L Q)
     (.of_forall fun i => hLn _) (by simpa only [hL] using h) f.toContinuousMap).congr'
       (.of_forall fun i => hL _ _) |>.trans_eq (congrArg 𝓝 (hL _ _))
+
+section Subtype
+
+variable {E ι : Type*} [TopologicalSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
+  {s : Set E} [CompactSpace s] {l : Filter ι} {φ : E → ℝ}
+
+/-- If probability measures on a compact set `s` converge weakly, then the integrals of every
+function that is continuous on `s` converge. -/
+theorem ProbabilityMeasure.tendsto_integral_of_continuousOn {P : ι → ProbabilityMeasure s}
+    {Q : ProbabilityMeasure s} (h : Tendsto P l (𝓝 Q)) (hφ : ContinuousOn φ s) :
+    Tendsto (fun i => ∫ x, φ x ∂(P i).toMeasure) l (𝓝 (∫ x, φ x ∂Q.toMeasure)) :=
+  ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 h
+    (.mkOfCompact ⟨fun x : s => φ x, continuousOn_iff_continuous_domRestrict.1 hφ⟩)
+
+/-- **Convergence of averages from functions with a dense span.** Let `A i φ` and `A₀ φ` be averages
+of the functions `φ` that are continuous on a compact set `s`: each of them is the integral for some
+probability measure on `s`. Suppose that `1` and the functions in `S` have a dense span in
+`C(s, ℝ)`, and that `A i φ → A₀ φ` for the functions in `S`. Then `A i φ → A₀ φ` for every `φ`. -/
+theorem tendsto_of_dense_span_of_exists_probabilityMeasure {S : Set C(s, ℝ)}
+    (hS : Dense (Submodule.span ℝ (insert 1 S) : Set C(s, ℝ))) {A : ι → (E → ℝ) → ℝ}
+    {A₀ : (E → ℝ) → ℝ}
+    (hA : ∀ i, ∃ P : ProbabilityMeasure s, ∀ φ, ContinuousOn φ s → ∫ x, φ x ∂P.toMeasure = A i φ)
+    (hA₀ : ∃ P : ProbabilityMeasure s, ∀ φ, ContinuousOn φ s → ∫ x, φ x ∂P.toMeasure = A₀ φ)
+    (h : ∀ ψ ∈ S, ∃ φ : E → ℝ, ContinuousOn φ s ∧ (∀ x : s, ψ x = φ x) ∧
+      Tendsto (A · φ) l (𝓝 (A₀ φ))) (hφ : ContinuousOn φ s) : Tendsto (A · φ) l (𝓝 (A₀ φ)) := by
+  choose P hP using hA
+  obtain ⟨Q, hQ⟩ := hA₀
+  have key : Tendsto P l (𝓝 Q) := by
+    refine ProbabilityMeasure.tendsto_of_dense_span hS ?_
+    rintro ψ (rfl | hψ)
+    · simp [tendsto_const_nhds]
+    obtain ⟨φ, hφ, e, ht⟩ := h ψ hψ
+    simpa only [e, hP _ _ hφ, hQ _ hφ] using ht
+  simpa only [hP _ _ hφ, hQ _ hφ] using ProbabilityMeasure.tendsto_integral_of_continuousOn key hφ
+
+end Subtype
 
 end MeasureTheory
