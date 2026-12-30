@@ -1103,6 +1103,12 @@ Duplicates and generalizations (29 December, after the continuity results):
      `Ising.exists_transverse_stabilization`, any number of transverse directions, one variable per direction).
      Not yet proved: that the constant of the box difference is the limit per site of the coefficient of `log Z`;
      Theorem 2.1 only uses the box difference.
+     Pass on the Lemma A.2 files (29 December, Octo, LeanExplore, grep): `Finset.sum_powerset_union` of Tau Ceti
+     replaces a proof by hand. Kept: the parity of a set of lattice bonds and the box bonds are written as local
+     notation in both `LatticeBondCluster.lean` and `IsingBulkCoefficients.lean` (no one line definitions). To do:
+     the even subgraphs of `IsingBulkCoefficients.lean` and of the graph high temperature expansion use two
+     encodings of parity; no caller needs them to agree yet. The cluster file is specific to `Z^iota`; any
+     lattice with a free translation action would do, but there is no second caller.
      Duplicate and generalization pass (29 December, Octo, LeanExplore, grep):
      - Done: the walk formula holds for any finite type of one step configurations with a flip map
        (`pow_convolution_fiber_apply`), and the reduction to a projector is a fact about convolution matrices
