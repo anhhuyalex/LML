@@ -17004,3 +17004,6 @@ exists_sub_eq_of_card_add_one
 Finset.compatible_iff_countP
 SimpleGraph.IsTree.sum_card_branch_add_one
 SimpleGraph.IsTree.card_branch_add_card_branch
+Matrix.exists_isIdempotentElem_of_map_eq_single
+Matrix.exists_pow_apply_sub_mem_pow
+Matrix.pow_apply_mem_pow

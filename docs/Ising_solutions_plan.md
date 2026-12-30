@@ -1084,7 +1084,7 @@ Duplicates and generalizations (29 December, after the continuity results):
 - [x] The transcendence criterion of Section 2.4, without the Ising model: `PoleTranscendence.lean`. It reuses
   `TauCeti.RationalSpecialization.regularSubring` and shares `coeff_aeval_eq_neg_sum` and the minimal degree
   lemmas with `DifferentialTranscendence.lean`.
-- [ ] The pole analysis (Proposition A.1, Lemmas A.2–A.6), in this order. Only Lemma A.6 is in Lean.
+- [ ] The pole analysis (Proposition A.1, Lemmas A.2–A.6), in this order. In Lean: Lemma A.6 and the spectral step of Lemma A.2.
   1. [x] Lemma A.6, the product formula (29 December): `TreeWeakOrder.lean` (tree posets, in `ℝ≥0∞` and any
      commutative ring) and `OddTreeAmplitude.lean` (`SimpleGraph.IsTree.treeAmplitude_eq_prod`). The variables live
      on the arcs, not on the events. The duplicate search found `SimpleGraph.branch` already in LML, so the size
@@ -1092,7 +1092,12 @@ Duplicates and generalizations (29 December, after the continuity results):
      `PairwiseTree.lean`. Kept: degrees one or three (the six order identity at a vertex needs it), a field for
      `ζ` (the formula has inverses). Tau Ceti has Stanley's P-partition theory (`pPartitionMvGenFun`, a sum over
      linear extensions) but no product formula for trees.
-  2. Lemma A.2 (stabilization): reuse the transfer matrix of `IsingCylinder.lean` and the cluster coefficients.
+  2. Lemma A.2 (stabilization). The spectral step is done without analysis (29 December,
+     `DominantEigenvalue.lean`): over a ring Henselian at `I`, `(T ^ N) i i = a * μ ^ N` modulo `I ^ N`. Still to
+     do: the transfer matrix `D ∏ (1 + w_e X_e)` of the high temperature expansion over `ℚ[[q, y₁, y₂]]`, the
+     identity with the box polynomial, the affine dependence of the coefficients of `log` on the box sides from the
+     placement count of connected supports, and the four box difference. Reuse `IsingCylinder.lean` and the cluster
+     coefficients.
   3. Lemma A.3 (resonant normal form). The paper uses the Baker–Campbell–Hausdorff series for connected support.
      Possibly avoidable: set the variables outside a disconnected support to zero, so that the operators factor as a
      tensor product and the logarithm has no mixed term. To be checked on paper first.

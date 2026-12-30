@@ -3389,6 +3389,24 @@ $\sigma \in \{-1, 1\}^\iota$.
   variables. Here the variables live on the arcs.
 \end{proof}
 
+\begin{lemma}[Dominant eigenvalue of a perturbed projector]
+  \label{lem:perturbed_projector}
+  \lean{Matrix.exists_isIdempotentElem_of_map_eq_single, Matrix.exists_pow_apply_sub_mem_pow,
+    Matrix.pow_apply_mem_pow}
+  \leanok
+  Let $R$ be Henselian at an ideal $I$, for example $I$-adically complete, and let $T$ be a square matrix over $R$
+  congruent modulo $I$ to the projector $E_{ii}$. There are $\mu \equiv 1$ and an idempotent $P \equiv E_{ii}$ with
+  $T P = \mu P = P T$, and $a \equiv 1$ with $(T^N)_{ii} \equiv a \mu^N \pmod{I^N}$ for $N \ne 0$. This is an
+  algebraic form of the spectral step in the proof of Lemma A.2 of Li, Li, Qi and Sun (arXiv:2612.02396), who take
+  the Riesz projection of a convergent transfer matrix. It is taken from no source.
+\end{lemma}
+\begin{proof}\leanok
+  The characteristic polynomial of $T$ is $(X - 1) X^{n - 1}$ modulo $I$, so it has a root $\mu \equiv 1$. Then
+  $\det(\mu - T) = 0$, and the $i$-th column and row of the adjugate of $\mu - T$ are right and left eigenvectors.
+  Modulo $I$ they are the $i$-th basis vector, so their pairing is a unit and $P = v w^\top / (w^\top v)$. Finally
+  $T^N = \mu^N P + (T (1 - P))^N$ and $T (1 - P) \equiv 0$.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}
