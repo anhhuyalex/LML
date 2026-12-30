@@ -30,9 +30,9 @@ points at which all earlier coefficients are regular.
 
 ## References
 
-* Zhiyuan Li, Peijun Li, Kuo Qi, Wenli Sun, *Geometry and formal convergence of the
-  three-dimensional Ising free-energy*, arXiv:2612.02396, Section 2.4. The statements here isolate
-  the argument of that section from the Ising model.
+* Jinzheng Li, Yuqi Li, Yidi Qi, Hao-Yu Sun, *Differential transcendence and non-holonomicity of the
+  three-dimensional Ising model*, arXiv:2612.02396, Section 2.4. The statements here isolate the
+  argument of that section from the Ising model.
 -/
 
 public section

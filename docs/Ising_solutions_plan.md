@@ -342,7 +342,7 @@ Against the statements of the 3D repository:
 
 ### The ten target theorems of Paper II
 
-The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 2612.02396).
+The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 2612.31314).
 
 | Target | Content | Status in LML |
 | --- | --- | --- |
@@ -1208,7 +1208,15 @@ Duplicates and generalizations (29 December, after the continuity results):
      - The first residue done (29 December): `Matrix.exists_eigenvalue_first_residue`, for any ring `R`, field
        `K` and residue ring `k`. Left for A.5: the instance `R` = `RationalSpecialization.regularSubring ζ`
        (Tau Ceti), `p` = `RatFunc.X`; then the couplings `N 0 s` at `ζ` as tree amplitudes on the grid.
-     - Next, the couplings at the root of unity (planned, not started). (1) `g N` over `k` is the normal form
+     - Duplicate pass (29 December, after step (2)): `Matrix.log_apply_mem` moved next to
+       `Matrix.exp_apply_sub_one_apply_mem`. To do: the proofs of these two and of
+       `diagonal_inv_mul_exp_conj_sub_one_mem` all map the matrix to the quotient by `I`; one lemma on
+       `IsNilpotent.exp`, `log` and `RingHom.mapMatrix` modulo an ideal would serve the three. The boundary
+       lemmas of `ConnectedDegree.lean` are for edges with two ends; hyperedges are kept out, no caller.
+     - Step (2) below done (29 December): `Matrix.tree_of_coeff_coupling_ne_zero`
+       (`IsingResonantCoupling.lean`), over the ring `R`, so it applies before evaluating at the root. Steps (3)
+       and (4) remain.
+     - The couplings at the root of unity. (1) `g N` over `k` is the normal form
        with weight `ζ`, a primitive root of order `m + 1 = 2 r`, by uniqueness. (2) In degree `m` a monomial of
        `N 0 s`, `|s| = 2 r`, must be the edge set of an all odd spanning tree of `s`. (3) Its coefficient is that
        of the normal form of the tree alone (set the other variables to zero, the other spins stay empty).

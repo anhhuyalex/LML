@@ -27,9 +27,9 @@ into the free energy per site.
 
 ## References
 
-* Zhiyuan Li, Peijun Li, Kuo Qi, Wenli Sun, *Geometry and formal convergence of the
-  three-dimensional Ising free-energy*, arXiv:2612.02396, the placement count in the proof of
-  Lemma A.2, there for `ℤ ^ 3`.
+* Jinzheng Li, Yuqi Li, Yidi Qi, Hao-Yu Sun, *Differential transcendence and non-holonomicity of the
+  three-dimensional Ising model*, arXiv:2612.02396, the placement count in the proof of Lemma A.2,
+  there for `ℤ ^ 3`.
 -/
 
 public section

@@ -22,12 +22,13 @@ one and the set is everything.
 * `SimpleGraph.Connected.card_finset_le_sum_add_one`
 * `SimpleGraph.Connected.card_finset_eq_sum_add_one_iff`
 * `Finsupp.hammingNorm_weight_boundary_le_degree_add_one`
+* `Finsupp.eq_one_of_hammingNorm_weight_boundary_eq`: the equality case, spanning trees.
 
 ## References
 
-* Zhiyuan Li, Peijun Li, Kuo Qi, Wenli Sun, *Geometry and formal convergence of the
-  three-dimensional Ising free-energy*, arXiv:2612.02396, end of the proof of Lemma A.3, where the
-  set is the boundary of a monomial in the edge variables.
+* Jinzheng Li, Yuqi Li, Yidi Qi, Hao-Yu Sun, *Differential transcendence and non-holonomicity of the
+  three-dimensional Ising model*, arXiv:2612.02396, end of the proof of Lemma A.3, where the set is
+  the boundary of a monomial in the edge variables.
 -/
 
 public section
@@ -111,46 +112,90 @@ private lemma connected_induce_of_unsplittable [Finite V] (a b : E → V) {F : F
       exact (hmem e he).1 (hall e he)
   exact (mem_filter.1 hvW).2.2
 
-/-- **The boundary of an unsplittable monomial** (Li, Li, Qi and Sun, end of the proof of Lemma
-A.3): if the bonds of `ν` cannot be split into two parts with no common vertex, at most
-`ν.degree + 1` vertices have odd degree. -/
-theorem hammingNorm_weight_boundary_le_degree_add_one (a b : E → V) (ν : E →₀ ℕ)
-    (hsplit : ∀ W : Finset V, (∀ e ∈ ν.support, a e ∈ W ↔ b e ∈ W) →
-      (∀ e ∈ ν.support, a e ∈ W) ∨ ∀ e ∈ ν.support, a e ∉ W) :
-    hammingNorm (Finsupp.weight (fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2)) ν) ≤
-      ν.degree + 1 := by
+local notation "∂[" a ", " b "]" =>
+  fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2)
+
+omit [Fintype V] in
+/-- An unsplittable set of bonds touches at most one vertex more than it has bonds. -/
+private lemma card_image_union_image_le [Finite V] (a b : E → V) {F : Finset E} (hF : F.Nonempty)
+    (hsplit : ∀ W : Finset V, (∀ e ∈ F, a e ∈ W ↔ b e ∈ W) →
+      (∀ e ∈ F, a e ∈ W) ∨ ∀ e ∈ F, a e ∉ W) :
+    #(F.image a ∪ F.image b) ≤ #F + 1 := by
   classical
-  obtain hF | hF := ν.support.eq_empty_or_nonempty
-  · simp [Finsupp.support_eq_empty.1 hF]
-  set T : Finset V := ν.support.image a ∪ ν.support.image b with hT
-  have hodd : hammingNorm (Finsupp.weight
-      (fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2)) ν) ≤ #T := by
-    refine card_le_card fun v hv ↦ ?_
-    by_contra h
-    refine (mem_filter.1 hv).2 ?_
-    rw [Finsupp.weight_apply, Finsupp.sum, Finset.sum_apply]
-    refine sum_eq_zero fun e he ↦ ?_
-    have h1 : v ≠ a e := fun h1 ↦ h (mem_union_left _ (h1 ▸ mem_image_of_mem a he))
-    have h2 : v ≠ b e := fun h2 ↦ h (mem_union_right _ (h2 ▸ mem_image_of_mem b he))
-    simp [h1, h2]
+  have := Fintype.ofFinite V
+  set T : Finset V := F.image a ∪ F.image b with hT
   have hconn := (connected_induce_of_unsplittable a b hF hsplit).card_vert_le_card_edgeSet_add_one
   have hedge : Nat.card ((SimpleGraph.fromEdgeSet
-      ((fun e ↦ s(a e, b e)) '' ↑ν.support)).induce ↑T).edgeSet ≤ #ν.support := by
-    refine (Nat.card_le_card_of_injective (β := (fun e ↦ s(a e, b e)) '' (ν.support : Set E))
+      ((fun e ↦ s(a e, b e)) '' ↑F)).induce ↑T).edgeSet ≤ #F := by
+    refine (Nat.card_le_card_of_injective (β := (fun e ↦ s(a e, b e)) '' (F : Set E))
       (fun x ↦ ⟨x.val.map Subtype.val, ?_⟩) fun x y h ↦ ?_).trans ?_
     · obtain ⟨x, hx⟩ := x
       induction x using Sym2.ind
       exact ((SimpleGraph.fromEdgeSet_adj _).1 hx).left
     · exact Subtype.ext (Sym2.map.injective Subtype.val_injective (Subtype.ext_iff.1 h))
     · rw [Nat.card_coe_set_eq]
-      exact (Set.ncard_image_le ν.support.finite_toSet).trans_eq (Set.ncard_coe_finset _)
-  have hdeg : #ν.support ≤ ν.degree := by
-    rw [Finsupp.degree_apply, card_eq_sum_ones]
-    exact Finset.sum_le_sum fun e he ↦ Nat.one_le_iff_ne_zero.2 (Finsupp.mem_support_iff.1 he)
+      exact (Set.ncard_image_le F.finite_toSet).trans_eq (Set.ncard_coe_finset _)
   have hcard : Nat.card ((T : Set V) : Type _) = #T := by
     rw [Nat.card_coe_set_eq, Set.ncard_coe_finset]
   have h := hconn.trans (Nat.add_le_add_right hedge 1)
-  rw [hcard] at h
-  omega
+  rwa [hcard] at h
+
+/-- The vertices of odd degree are among those touched by the bonds. -/
+private lemma filter_weight_boundary_subset (a b : E → V) (ν : E →₀ ℕ) :
+    (univ.filter fun v ↦ Finsupp.weight ∂[a, b] ν v ≠ 0) ⊆
+      ν.support.image a ∪ ν.support.image b := by
+  intro v hv
+  by_contra h
+  refine (mem_filter.1 hv).2 ?_
+  rw [Finsupp.weight_apply, Finsupp.sum, Finset.sum_apply]
+  refine sum_eq_zero fun e he ↦ ?_
+  have h1 : v ≠ a e := fun h1 ↦ h (mem_union_left _ (h1 ▸ mem_image_of_mem a he))
+  have h2 : v ≠ b e := fun h2 ↦ h (mem_union_right _ (h2 ▸ mem_image_of_mem b he))
+  simp [h1, h2]
+
+omit [Fintype V] [DecidableEq V] in
+private lemma card_support_le_degree (ν : E →₀ ℕ) : #ν.support ≤ ν.degree := by
+  rw [Finsupp.degree_apply, card_eq_sum_ones]
+  exact Finset.sum_le_sum fun e he ↦ Nat.one_le_iff_ne_zero.2 (Finsupp.mem_support_iff.1 he)
+
+/-- **The boundary of an unsplittable monomial** (Li, Li, Qi and Sun, end of the proof of Lemma
+A.3): if the bonds of `ν` cannot be split into two parts with no common vertex, at most
+`ν.degree + 1` vertices have odd degree. -/
+theorem hammingNorm_weight_boundary_le_degree_add_one (a b : E → V) (ν : E →₀ ℕ)
+    (hsplit : ∀ W : Finset V, (∀ e ∈ ν.support, a e ∈ W ↔ b e ∈ W) →
+      (∀ e ∈ ν.support, a e ∈ W) ∨ ∀ e ∈ ν.support, a e ∉ W) :
+    hammingNorm (Finsupp.weight ∂[a, b] ν) ≤ ν.degree + 1 := by
+  classical
+  obtain hF | hF := ν.support.eq_empty_or_nonempty
+  · simp [Finsupp.support_eq_empty.1 hF]
+  exact (card_le_card (filter_weight_boundary_subset a b ν)).trans
+    ((card_image_union_image_le a b hF hsplit).trans
+      (Nat.add_le_add_right (card_support_le_degree ν) 1))
+
+/-- **Equality in the boundary bound**: an unsplittable monomial with `ν.degree + 1` vertices of
+odd degree is squarefree, every vertex it touches has odd degree, and it touches one vertex more
+than it has bonds, so it is a spanning tree of these vertices. -/
+theorem eq_one_of_hammingNorm_weight_boundary_eq (a b : E → V) (ν : E →₀ ℕ)
+    (hsplit : ∀ W : Finset V, (∀ e ∈ ν.support, a e ∈ W ↔ b e ∈ W) →
+      (∀ e ∈ ν.support, a e ∈ W) ∨ ∀ e ∈ ν.support, a e ∉ W)
+    (h : hammingNorm (Finsupp.weight ∂[a, b] ν) = ν.degree + 1) :
+    (∀ e ∈ ν.support, ν e = 1) ∧
+      (univ.filter fun v ↦ Finsupp.weight ∂[a, b] ν v ≠ 0) =
+        ν.support.image a ∪ ν.support.image b ∧
+      #(ν.support.image a ∪ ν.support.image b) = #ν.support + 1 := by
+  have hF : ν.support.Nonempty := Finsupp.support_nonempty_iff.2 fun h0 ↦ by
+    subst h0
+    simp at h
+  have h₁ := card_le_card (filter_weight_boundary_subset a b ν)
+  have h₂ := card_image_union_image_le a b hF hsplit
+  have h₃ := card_support_le_degree ν
+  unfold hammingNorm at h
+  refine ⟨fun e he ↦ ?_, eq_of_subset_of_card_le (filter_weight_boundary_subset a b ν) (by omega),
+    by omega⟩
+  have hsum : ∑ e ∈ ν.support, 1 = ∑ e ∈ ν.support, ν e := by
+    rw [← card_eq_sum_ones, ← Finsupp.degree_apply]
+    omega
+  exact ((sum_eq_sum_iff_of_le fun e he ↦
+    Nat.one_le_iff_ne_zero.2 (Finsupp.mem_support_iff.1 he)).1 hsum e he).symm
 
 end Finsupp

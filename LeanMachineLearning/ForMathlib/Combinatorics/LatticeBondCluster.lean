@@ -25,9 +25,9 @@ the boxes of sides `n i` and `n i - 1` does not, in every degree smaller than al
 
 ## References
 
-* Zhiyuan Li, Peijun Li, Kuo Qi, Wenli Sun, *Geometry and formal convergence of the
-  three-dimensional Ising free-energy*, arXiv:2612.02396, Lemma A.2, the count of the placements
-  of a connected support. The statement here is for a general weight and any dimension.
+* Jinzheng Li, Yuqi Li, Yidi Qi, Hao-Yu Sun, *Differential transcendence and non-holonomicity of the
+  three-dimensional Ising model*, arXiv:2612.02396, Lemma A.2, the count of the placements of a
+  connected support. The statement here is for a general weight and any dimension.
 -/
 
 public section

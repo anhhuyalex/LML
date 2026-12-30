@@ -30,8 +30,8 @@ homomorphisms of the coefficients and changes of gauge.
 
 ## References
 
-* Zhiyuan Li, Peijun Li, Kuo Qi, Wenli Sun, *Geometry and formal convergence of the
-  three-dimensional Ising free-energy*, arXiv:2612.02396, Lemma A.3, where the generator is `W'`.
+* Jinzheng Li, Yuqi Li, Yidi Qi, Hao-Yu Sun, *Differential transcendence and non-holonomicity of the
+  three-dimensional Ising model*, arXiv:2612.02396, Lemma A.3, where the generator is `W'`.
 -/
 
 public section
@@ -143,6 +143,17 @@ theorem exp_apply_sub_one_apply_mem (hI : I ^ (N + 1) = ⊥) {S : Matrix n n A}
   rw [← Matrix.sub_apply, ← Ideal.Quotient.eq_zero_iff_mem]
   have h' : (Ideal.Quotient.mk I).mapMatrix (exp S - 1) = 0 := by rw [map_sub, h, map_one, sub_self]
   exact congrFun₂ h' i j
+
+/-- The logarithm of a matrix which is the identity modulo an ideal has its entries in the
+ideal. -/
+theorem log_apply_mem {U : Matrix n n A} (hn : IsNilpotent (U - 1)) (hU : ∀ a b, (U - 1) a b ∈ I)
+    (i j : n) : log U i j ∈ I := by
+  have h1 : (Ideal.Quotient.mk I).mapMatrix U = 1 := by
+    rw [← sub_eq_zero, ← map_one (Ideal.Quotient.mk I).mapMatrix, ← map_sub]
+    exact Matrix.ext fun a b ↦ Ideal.Quotient.eq_zero_iff_mem.2 (hU a b)
+  have h : (Ideal.Quotient.mk I).mapMatrix (log U) = 0 := by
+    rw [map_log hn, h1, log_one]
+  exact Ideal.Quotient.eq_zero_iff_mem.1 (congrFun₂ h i j)
 
 /-- **The eigenvector of a simple weight**: if the weight of the state `i` differs from all the
 others by a unit, then `diagonal d * M` has an eigenvector with `v i = 1` whose eigenvalue is

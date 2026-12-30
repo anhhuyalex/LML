@@ -26,9 +26,9 @@ Let `N` be diagonal modulo an ideal `I`, with entries `d`, and let `d i - d s` b
 
 ## References
 
-* Zhiyuan Li, Peijun Li, Kuo Qi, Wenli Sun, *Geometry and formal convergence of the
-  three-dimensional Ising free-energy*, arXiv:2612.02396, the resolvent expansion in the proof of
-  Lemma A.5.
+* Jinzheng Li, Yuqi Li, Yidi Qi, Hao-Yu Sun, *Differential transcendence and non-holonomicity of the
+  three-dimensional Ising model*, arXiv:2612.02396, the resolvent expansion in the proof of Lemma
+  A.5.
 -/
 
 public section

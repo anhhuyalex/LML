@@ -28,6 +28,7 @@ diagonality, and with `J i j` spanned by monomials it is a grading.
 
 * `Matrix.exp_mem_subalgebraOfSubmodules`
 * `Matrix.log_mem_subalgebraOfSubmodules`
+* `Matrix.exp_apply_sub_apply_mem_pow`: the exponential to first order in a row and a column.
 * `Matrix.log_apply_eq_zero_of_block`
 -/
 
@@ -138,5 +139,61 @@ theorem log_apply_eq_zero_of_block [CommRing A] [Algebra ℚ A] (c : n → κ) {
   classical
   exact (mem_subalgebraOfSubmodules_block c).1
     (log_mem_subalgebraOfSubmodules (R := ℚ) ((mem_subalgebraOfSubmodules_block c).2 h)) i j hij
+
+/-- **The exponential to first order in a row and a column**: if `W` has entries in `J` and the
+couplings of the state `i` to the other states lie in `J ^ m`, then `exp W` and `W` agree modulo
+`J ^ (m + 1)` between `i` and any other state. -/
+theorem exp_apply_sub_apply_mem_pow [CommRing A] [Algebra ℚ A] {J : Ideal A} {m : ℕ}
+    {W : Matrix n n A} (hn : IsNilpotent W) (hW : ∀ a b, W a b ∈ J) {i : n}
+    (hrow : ∀ t, t ≠ i → W i t ∈ J ^ m) (hcol : ∀ t, t ≠ i → W t i ∈ J ^ m) {j : n}
+    (hj : j ≠ i) :
+    IsNilpotent.exp W i j - W i j ∈ J ^ (m + 1) ∧
+      IsNilpotent.exp W j i - W j i ∈ J ^ (m + 1) := by
+  have hpow (k : ℕ) : ∀ a b, (W ^ (k + 1)) a b ∈ J := fun a b ↦ by
+    rw [pow_succ, Matrix.mul_apply]
+    exact sum_mem fun c _ ↦ Ideal.mul_mem_left _ _ (hW c b)
+  have hsmall (k : ℕ) : ∀ t, t ≠ i →
+      (W ^ (k + 1)) i t ∈ J ^ m ∧ (W ^ (k + 1)) t i ∈ J ^ m := by
+    induction k with
+    | zero => simpa only [zero_add, pow_one] using fun t ht ↦ ⟨hrow t ht, hcol t ht⟩
+    | succ k ih =>
+      intro t ht
+      constructor
+      · rw [pow_succ, Matrix.mul_apply]
+        refine sum_mem fun c _ ↦ ?_
+        obtain rfl | hc := eq_or_ne c i
+        · exact Ideal.mul_mem_left _ _ (hrow t ht)
+        · exact Ideal.mul_mem_right _ _ (ih c hc).1
+      · rw [pow_succ', Matrix.mul_apply]
+        refine sum_mem fun c _ ↦ ?_
+        obtain rfl | hc := eq_or_ne c i
+        · exact Ideal.mul_mem_right _ _ (hcol t ht)
+        · exact Ideal.mul_mem_left _ _ (ih c hc).2
+  have htwo (k : ℕ) : (W ^ (k + 2)) i j ∈ J ^ (m + 1) ∧ (W ^ (k + 2)) j i ∈ J ^ (m + 1) := by
+    constructor
+    · rw [pow_succ W (k + 1), Matrix.mul_apply]
+      refine sum_mem fun c _ ↦ ?_
+      obtain rfl | hc := eq_or_ne c i
+      · rw [pow_succ']
+        exact Ideal.mul_mem_mul (hpow k c c) (hrow j hj)
+      · rw [pow_succ]
+        exact Ideal.mul_mem_mul (hsmall k c hc).1 (hW c j)
+    · rw [pow_succ' W (k + 1), Matrix.mul_apply]
+      refine sum_mem fun c _ ↦ ?_
+      obtain rfl | hc := eq_or_ne c i
+      · rw [pow_succ]
+        exact Ideal.mul_mem_mul (hcol j hj) (hpow k c c)
+      · rw [pow_succ']
+        exact Ideal.mul_mem_mul (hW j c) (hsmall k c hc).2
+  obtain ⟨k, hk⟩ := hn
+  have hexp : IsNilpotent.exp W = ∑ l ∈ range (k + 2), (l.factorial : ℚ)⁻¹ • W ^ l :=
+    IsNilpotent.exp_eq_sum (pow_eq_zero_of_le (Nat.le_add_right k 2) hk)
+  have key (a b : n) (hab : a ≠ b) (h : ∀ l, (W ^ (l + 2)) a b ∈ J ^ (m + 1)) :
+      IsNilpotent.exp W a b - W a b ∈ J ^ (m + 1) := by
+    rw [hexp, Matrix.sum_apply, sum_range_succ', sum_range_succ']
+    simp only [zero_add, pow_zero, pow_one, Matrix.smul_apply, one_apply_ne hab, smul_zero,
+      add_zero, Nat.factorial_one, Nat.cast_one, inv_one, one_smul, add_sub_cancel_right]
+    exact sum_mem fun l _ ↦ Submodule.smul_of_tower_mem _ _ (h l)
+  exact ⟨key i j hj.symm fun l ↦ (htwo l).1, key j i hj fun l ↦ (htwo l).2⟩
 
 end Matrix

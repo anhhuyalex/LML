@@ -3856,6 +3856,24 @@ $\sigma \in \{-1, 1\}^\iota$.
   $1 - g(p)^{m+1} = 0$.
 \end{proof}
 
+\begin{theorem}[The couplings at the first resonance are all odd spanning trees (used in Li, Li, Qi and Sun, Lemma A.5)]
+  \label{thm:coupling_trees}
+  \lean{Matrix.tree_of_coeff_coupling_ne_zero, Matrix.exp_apply_sub_apply_mem_pow,
+    Matrix.weight_eq_and_unsplittable_of_coeff_generator_ne_zero,
+    Finsupp.eq_one_of_hammingNorm_weight_boundary_eq, Matrix.generator_apply_mem_pow_of_resonant}
+  \leanok
+  \uses{thm:normal_form_degree_bound, thm:resonant_degree_bound}
+  Let $|t| = m + 1$ and let $\nu$ be a monomial of degree at most $m$ with a nonzero coefficient in the entry
+  $N_{\emptyset t}$ or $N_{t \emptyset}$ of the normal form. Then $\deg \nu = m$, the monomial is squarefree, its
+  bonds are connected, the sites of odd degree are all the sites which they touch and form $t$, and they touch one
+  site more than there are bonds. So they are a spanning tree of $t$ with all degrees odd.
+\end{theorem}
+\begin{proof}\leanok
+  In this degree $N_{\emptyset t}$ agrees with the generator: the other terms of the exponential pass through a
+  resonant state and cost one more degree. The monomials of the generator are connected, so
+  $m + 1 = |t| \leq \deg \nu + 1$, and equality in the boundary bound forces a tree.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}

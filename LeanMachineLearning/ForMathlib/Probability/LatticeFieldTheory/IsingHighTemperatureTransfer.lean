@@ -32,8 +32,8 @@ flip of a bond is the indicator of its two ends, and `D s = x ^ hammingNorm s`.
 
 ## References
 
-* Zhiyuan Li, Peijun Li, Kuo Qi, Wenli Sun, *Geometry and formal convergence of the
-  three-dimensional Ising free-energy*, arXiv:2612.02396, equation (A.2) and Lemma A.2.
+* Jinzheng Li, Yuqi Li, Yidi Qi, Hao-Yu Sun, *Differential transcendence and non-holonomicity of the
+  three-dimensional Ising model*, arXiv:2612.02396, equation (A.2) and Lemma A.2.
 -/
 
 public section

@@ -26,9 +26,9 @@ of the weights of the even subgraphs of a box. Direction `0` is the transfer dir
 
 ## References
 
-* Zhiyuan Li, Peijun Li, Kuo Qi, Wenli Sun, *Geometry and formal convergence of the
-  three-dimensional Ising free-energy*, arXiv:2612.02396, Lemma A.2. The statement here holds for
-  every number `r` of transverse directions.
+* Jinzheng Li, Yuqi Li, Yidi Qi, Hao-Yu Sun, *Differential transcendence and non-holonomicity of the
+  three-dimensional Ising model*, arXiv:2612.02396, Lemma A.2. The statement here holds for every
+  number `r` of transverse directions.
 -/
 
 public section

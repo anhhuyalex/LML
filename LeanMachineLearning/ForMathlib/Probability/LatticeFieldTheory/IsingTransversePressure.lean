@@ -30,10 +30,9 @@ box is therefore the series which satisfies no algebraic differential equation.
 
 ## References
 
-* Zhiyuan Li, Peijun Li, Kuo Qi, Wenli Sun, *Geometry and formal convergence of the
-  three-dimensional Ising free-energy*, arXiv:2612.02396, Theorem 3.1,
-  Corollaries 3.2 and 3.3. The proof here is
-  independent and covers every dimension `r + 1 ≥ 3`.
+* Jinzheng Li, Yuqi Li, Yidi Qi, Hao-Yu Sun, *Differential transcendence and non-holonomicity of the
+  three-dimensional Ising model*, arXiv:2612.02396, Theorem 3.1, Corollaries 3.2 and 3.3. The proof
+  here is independent and covers every dimension `r + 1 ≥ 3`.
 -/
 
 public section

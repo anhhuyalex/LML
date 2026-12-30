@@ -38,9 +38,9 @@ of `u_C / (1 - u_C)`, factorizes into one factor per arc.
 
 * R. P. Stanley, *Ordered structures and partitions*, Memoirs of the AMS 119 (1972), for
   P-partitions.
-* Zhiyuan Li, Peijun Li, Kuo Qi, Wenli Sun, *Geometry and formal convergence of the
-  three-dimensional Ising free-energy*, arXiv:2612.02396, proof of Lemma A.6, equation (A.10).
-  Here the gaps along the arcs replace the variables with product one of the paper.
+* Jinzheng Li, Yuqi Li, Yidi Qi, Hao-Yu Sun, *Differential transcendence and non-holonomicity of the
+  three-dimensional Ising model*, arXiv:2612.02396, proof of Lemma A.6, equation (A.10). Here the
+  gaps along the arcs replace the variables with product one of the paper.
 -/
 
 public section

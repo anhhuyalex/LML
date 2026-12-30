@@ -28,8 +28,8 @@ commute through `V`, so one column of `T * V = V * N` determines the transition.
 
 ## References
 
-* Zhiyuan Li, Peijun Li, Kuo Qi, Wenli Sun, *Geometry and formal convergence of the
-  three-dimensional Ising free-energy*, arXiv:2612.02396, Lemma A.4 and equation (A.4).
+* Jinzheng Li, Yuqi Li, Yidi Qi, Hao-Yu Sun, *Differential transcendence and non-holonomicity of the
+  three-dimensional Ising model*, arXiv:2612.02396, Lemma A.4 and equation (A.4).
 -/
 
 public section

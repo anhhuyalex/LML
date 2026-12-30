@@ -20,15 +20,17 @@ which keeps the charge, hence is a nonzero multiple of `m`, costs degree at leas
 
 ## Main results
 
+* `Matrix.weight_eq_and_unsplittable_of_coeff_generator_ne_zero`: the monomials of the generator
+  are connected.
 * `Matrix.hammingNorm_sub_le_degree_add_one_of_coeff_generator_ne_zero`
 * `Matrix.natAbs_hammingNorm_sub_le_degree_add_one_of_coeff_generator_ne_zero`
 * `Matrix.le_degree_add_one_of_coeff_generator_ne_zero_of_resonant`
-* `Matrix.conj_apply_mem_pow_of_resonant`
+* `Matrix.generator_apply_mem_pow_of_resonant`, `Matrix.conj_apply_mem_pow_of_resonant`
 
 ## References
 
-* Zhiyuan Li, Peijun Li, Kuo Qi, Wenli Sun, *Geometry and formal convergence of the
-  three-dimensional Ising free-energy*, arXiv:2612.02396, Lemma A.3 (the degree bound).
+* Jinzheng Li, Yuqi Li, Yidi Qi, Hao-Yu Sun, *Differential transcendence and non-holonomicity of the
+  three-dimensional Ising model*, arXiv:2612.02396, Lemma A.3 (the degree bound).
 -/
 
 public section
@@ -53,9 +55,25 @@ local notation "𝕄[" δ ", " w "]" =>
 variable {R A V E : Type*} [CommRing R] [Algebra ℚ R] [CommRing A] [Algebra ℚ A] [Fintype V]
   [DecidableEq V] [Fintype E]
 
-/-- **The boundary of a monomial of the generator** (Li, Li, Qi and Sun, Lemma A.3): the states
-joined by a monomial differ at no more than its degree plus one sites. -/
-theorem hammingNorm_sub_le_degree_add_one_of_coeff_generator_ne_zero {N m : ℕ}
+omit [Fintype E] [DecidableEq V] [Algebra ℚ R] in
+/-- The weights of two states of different charge differ by a unit. -/
+private lemma isUnit_weight_sub {m : ℕ} {p : Rˣ}
+    (hp₁ : ∀ k : ℤ, ¬(m : ℤ) ∣ k → IsUnit (((p ^ k : Rˣ) : R) - 1)) (s s' : V → ZMod 2)
+    (h : (hammingNorm s : ZMod m) ≠ hammingNorm s') :
+    IsUnit (((p ^ hammingNorm s' : Rˣ) : R) - (p ^ hammingNorm s : Rˣ)) := by
+  have hk : ¬(m : ℤ) ∣ (hammingNorm s' : ℤ) - hammingNorm s := fun hk ↦ h <| by
+    have := (ZMod.intCast_eq_intCast_iff_dvd_sub (hammingNorm s) (hammingNorm s') m).2 hk
+    exact_mod_cast this
+  have hsplit : (p ^ hammingNorm s' : Rˣ) =
+      p ^ hammingNorm s * p ^ ((hammingNorm s' : ℤ) - hammingNorm s) := by
+    rw [← zpow_natCast p (hammingNorm s), ← zpow_add, add_sub_cancel, zpow_natCast]
+  rw [hsplit, Units.val_mul, ← mul_sub_one]
+  exact (Units.isUnit _).mul (hp₁ _ hk)
+
+/-- **The monomials of the generator are connected** (Li, Li, Qi and Sun, Lemma A.3): the bonds of
+a monomial cannot be split into two parts with no common site, and the states which it joins differ
+at its sites of odd degree. -/
+theorem weight_eq_and_unsplittable_of_coeff_generator_ne_zero {N m : ℕ}
     (π : MvPolynomial E R →+* A) (hπ : Function.Surjective π)
     (hker : RingHom.ker π = idealOfVars E R ^ (N + 1)) (a b : E → V) {p : Rˣ}
     (hp₁ : ∀ k : ℤ, ¬(m : ℤ) ∣ k → IsUnit (((p ^ k : Rˣ) : R) - 1))
@@ -72,20 +90,13 @@ theorem hammingNorm_sub_le_degree_add_one_of_coeff_generator_ne_zero {N m : ℕ}
         𝕄[fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2), fun e ↦ π (X e)]) *
         exp (-S))) : Matrix (V → ZMod 2) (V → ZMod 2) A) s s')
     {ν : E →₀ ℕ} (hν : ν.degree ≤ N) (hcoeff : f.coeff ν ≠ 0) :
-    hammingNorm (s' - s) ≤ ν.degree + 1 := by
+    Finsupp.weight (fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2)) ν = s' - s ∧
+      ∀ W : Finset V, (∀ e ∈ ν.support, a e ∈ W ↔ b e ∈ W) →
+        (∀ e ∈ ν.support, a e ∈ W) ∨ ∀ e ∈ ν.support, a e ∉ W := by
   classical
-  have hd (s s' : V → ZMod 2) (h : (hammingNorm s : ZMod m) ≠ hammingNorm s') :
-      IsUnit (((p ^ hammingNorm s' : Rˣ) : R) - (p ^ hammingNorm s : Rˣ)) := by
-    have hk : ¬(m : ℤ) ∣ (hammingNorm s' : ℤ) - hammingNorm s := fun hk ↦ h <| by
-      have := (ZMod.intCast_eq_intCast_iff_dvd_sub (hammingNorm s) (hammingNorm s') m).2 hk
-      exact_mod_cast this
-    have hsplit : (p ^ hammingNorm s' : Rˣ) =
-        p ^ hammingNorm s * p ^ ((hammingNorm s' : ℤ) - hammingNorm s) := by
-      rw [← zpow_natCast p (hammingNorm s), ← zpow_add, add_sub_cancel, zpow_natCast]
-    rw [hsplit, Units.val_mul, ← mul_sub_one]
-    exact (Units.isUnit _).mul (hp₁ _ hk)
-  rw [← weight_eq_of_coeff_generator_convolution_ne_zero _ π hπ hker hd hS h0 hC hf hν hcoeff]
-  refine Finsupp.hammingNorm_weight_boundary_le_degree_add_one a b ν fun W hW ↦ ?_
+  have hd := isUnit_weight_sub (V := V) hp₁
+  refine ⟨weight_eq_of_coeff_generator_convolution_ne_zero _ π hπ hker hd hS h0 hC hf hν hcoeff,
+    fun W hW ↦ ?_⟩
   -- split the states and bonds along `W`
   set eH : (V → ZMod 2) ≃+ (({v // v ∈ W} → ZMod 2) × ({v // v ∉ W} → ZMod 2)) :=
     { Equiv.piEquivPiSubtypeProd (· ∈ W) fun _ ↦ ZMod 2 with map_add' := fun _ _ ↦ rfl }
@@ -120,6 +131,30 @@ theorem hammingNorm_sub_le_degree_add_one_of_coeff_generator_ne_zero {N m : ℕ}
   refine this.imp (fun h e he ↦ by_contra fun ha ↦ ?_) fun h e he ha ↦ ?_
   · exact Finsupp.mem_support_iff.1 he (h ⟨e, ha, fun h' ↦ ha ((hW e he).2 h')⟩)
   · exact Finsupp.mem_support_iff.1 he (h ⟨e, ha, (hW e he).1 ha⟩)
+
+/-- **The boundary of a monomial of the generator** (Li, Li, Qi and Sun, Lemma A.3): the states
+joined by a monomial differ at no more than its degree plus one sites. -/
+theorem hammingNorm_sub_le_degree_add_one_of_coeff_generator_ne_zero {N m : ℕ}
+    (π : MvPolynomial E R →+* A) (hπ : Function.Surjective π)
+    (hker : RingHom.ker π = idealOfVars E R ^ (N + 1)) (a b : E → V) {p : Rˣ}
+    (hp₁ : ∀ k : ℤ, ¬(m : ℤ) ∣ k → IsUnit (((p ^ k : Rˣ) : R) - 1))
+    {S : Matrix (V → ZMod 2) (V → ZMod 2) A}
+    (hS : ∀ s s', S s s' ∈ (idealOfVars E R).map π)
+    (h0 : ∀ s s', (hammingNorm s : ZMod m) = hammingNorm s' → S s s' = 0)
+    (hC : ∀ s s', (hammingNorm s : ZMod m) ≠ hammingNorm s' →
+      (exp S * (diagonal (fun s ↦ π (C ((p ^ hammingNorm s : Rˣ) : R))) *
+        𝕄[fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2), fun e ↦ π (X e)]) *
+        exp (-S) : Matrix (V → ZMod 2) (V → ZMod 2) A) s s' = 0)
+    {s s' : V → ZMod 2} {f : MvPolynomial E R}
+    (hf : π f = (log (diagonal (fun s ↦ π (C (((p ^ hammingNorm s)⁻¹ : Rˣ) : R))) *
+      (exp S * (diagonal (fun s ↦ π (C ((p ^ hammingNorm s : Rˣ) : R))) *
+        𝕄[fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2), fun e ↦ π (X e)]) *
+        exp (-S))) : Matrix (V → ZMod 2) (V → ZMod 2) A) s s')
+    {ν : E →₀ ℕ} (hν : ν.degree ≤ N) (hcoeff : f.coeff ν ≠ 0) :
+    hammingNorm (s' - s) ≤ ν.degree + 1 := by
+  have h := weight_eq_and_unsplittable_of_coeff_generator_ne_zero π hπ hker a b hp₁ hS h0 hC
+    hf hν hcoeff
+  exact h.1 ▸ Finsupp.hammingNorm_weight_boundary_le_degree_add_one a b ν h.2
 
 /-- A monomial of the generator changes the number of flipped spins by at most its degree plus
 one. -/
@@ -209,7 +244,7 @@ private lemma natAbs_div_le_add {M x y z : ℕ} (h : (x : ZMod M) = y) :
 
 /-- A resonant entry of the generator which changes the number of flipped spins by
 `h * (m + 1)` has degree at least `m * h`. -/
-private lemma generator_apply_mem_pow_of_resonant {N m : ℕ} (π : MvPolynomial E R →+* A)
+theorem generator_apply_mem_pow_of_resonant {N m : ℕ} (π : MvPolynomial E R →+* A)
     (hπ : Function.Surjective π) (hker : RingHom.ker π = idealOfVars E R ^ (N + 1))
     (a b : E → V) {p : Rˣ}
     (hp₁ : ∀ k : ℤ, ¬((m + 1 : ℕ) : ℤ) ∣ k → IsUnit (((p ^ k : Rˣ) : R) - 1))
