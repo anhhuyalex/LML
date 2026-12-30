@@ -82,7 +82,7 @@ theorem stepPathConjugate_le_of_ae_tendsto {L : ℕ → (ℕ → ℝ) → (ℕ �
     (h : ∀ᶠ n in atTop, stepPathConjugate (Ln n) (q n) ≤ c n) : stepPathConjugate L p ≤ c' := by
   refine iSup₂_le fun k ζ => iSup₂_le fun g hg => ?_
   have h1 := tendsto_integral_mul_of_isMonotonePath (T := 1) (ρ := fun _ _ => 1) (ρ' := fun _ => 1)
-    (fun _ => ⟨monotoneOn_const, fun _ _ => ⟨zero_le_one, le_rfl⟩⟩)
+    (fun _ => .const ⟨zero_le_one, le_rfl⟩)
     (fun _ _ => tendsto_const_nhds) (F := fun n u => stepPath k ζ g u * q n u)
     (G := fun u => stepPath k ζ g u * p u) (C := g k * T)
     (fun n => (measurable_stepPath k ζ g).aestronglyMeasurable.mul

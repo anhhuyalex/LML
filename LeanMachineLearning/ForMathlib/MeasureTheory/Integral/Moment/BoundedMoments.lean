@@ -17,6 +17,8 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.PowSum
 For a probability measure `ν` and a random variable `f` with values in `[a, b]` almost everywhere:
 
 * `MeasureTheory.integral_mem_Icc_of_ae_mem_Icc`: the mean `∫ f dν` lies in `[a, b]`;
+* `MeasureTheory.integrable_and_integral_norm_pow_le_of_ae_norm_le`: if `‖f‖ ≤ R`, then
+  `∫ ‖f‖ ^ n dν ≤ R ^ n`;
 * `MeasureTheory.integral_sub_integral_pow_le_of_ae_mem_Icc` (pointwise form
   `ae_norm_sub_integral_pow_le_of_ae_mem_Icc`): the centred moment satisfies
   `∫ (f - ∫ f) ^ (2 k) dν ≤ ((b - a) ^ 2) ^ k`;
@@ -43,6 +45,16 @@ theorem integral_mem_Icc_of_ae_mem_Icc (hf : AEStronglyMeasurable f ν)
     (hab : ∀ᵐ x ∂ν, f x ∈ Icc a b) : ∫ x, f x ∂ν ∈ Icc a b :=
   Convex.integral_mem (convex_Icc a b) isClosed_Icc hab <| Integrable.of_bound hf (max |a| |b|)
     (hab.mono fun x hx => by rw [Real.norm_eq_abs]; exact abs_le_max_abs_abs hx.1 hx.2)
+
+/-- **Absolute moments of a bounded variable:** if `‖f‖ ≤ R` almost everywhere for a probability
+measure, then `‖f‖ ^ n` is integrable with a mean of at most `R ^ n`. -/
+theorem integrable_and_integral_norm_pow_le_of_ae_norm_le {E : Type*} [NormedAddCommGroup E]
+    {f : α → E} (hf : AEStronglyMeasurable f ν) {R : ℝ} (hR : ∀ᵐ x ∂ν, ‖f x‖ ≤ R) (n : ℕ) :
+    Integrable (fun x => ‖f x‖ ^ n) ν ∧ ∫ x, ‖f x‖ ^ n ∂ν ≤ R ^ n := by
+  have h : ∀ᵐ x ∂ν, ‖f x‖ ^ n ≤ R ^ n := hR.mono fun x hx => pow_le_pow_left₀ (norm_nonneg _) hx n
+  have hi : Integrable (fun x => ‖f x‖ ^ n) ν :=
+    .of_bound (hf.norm.pow n) (R ^ n) (h.mono fun x hx => by simpa using hx)
+  exact ⟨hi, (integral_mono_ae hi (integrable_const _) h).trans_eq (by simp)⟩
 
 /-- Pointwise form of the centred-moment bound: if `f ∈ [a, b]` almost everywhere then
 `‖(f - ∫ f) ^ (2 k)‖ ≤ ((b - a) ^ 2) ^ k` almost everywhere. -/

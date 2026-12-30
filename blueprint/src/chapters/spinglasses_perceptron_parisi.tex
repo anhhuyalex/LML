@@ -4887,7 +4887,8 @@ This is Theorem~\ref{thm:pp:random-limit} for the function $u_\theta=f$, which d
 \end{proof}
 
 \begin{theorem}[Random activation functions and patterns of a general law]\label{thm:pp:random-pattern-law}
-  \lean{SpinGlasses.tendsto_integral_log_sum_exp_add_sub_gaussian,
+  \lean{SpinGlasses.eventually_forall_abs_integral_log_sum_exp_add_sub_gaussian_lt,
+        SpinGlasses.eventually_forall_abs_integral_log_sum_exp_patternField_sub_gaussian_lt,
         SpinGlasses.tendsto_integral_isingPatternFreeEnergy_sub_gaussian,
         SpinGlasses.tendsto_integral_abs_isingPatternFreeEnergy_sub_of_moments,
         SpinGlasses.IsIntegrableActivation.abs_randomPerceptronParisiValue_sub_le,
@@ -4906,7 +4907,7 @@ Let the entries of the patterns be independent, where the entry $i$ of the patte
 \]
 for almost every $\theta$ and all $y$. For one $p>1$, one $r>1$ and one $C$, the means of $e^{pg}$ and of $|w|^r$ at the field $N^{-1/2}\sigma\cdot x$ are at most $C$ for all large $N$, all patterns $x$ and all configurations $\sigma$.
 \end{enumerate}
-In case (1) the comparison of the mean free energies per spin with those for Gaussian patterns also holds if an arbitrary energy $e_N(\sigma)$ is added in both models, and it only needs that $M_N/N$ is bounded.
+In case (1) the comparison of the mean free energies per spin with those for Gaussian patterns also holds if an arbitrary energy $e_N(\sigma)$ is added in both models, uniformly in this energy, and it only needs that $M_N/N$ is bounded.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -8540,6 +8541,7 @@ so $\int(y_a^4+y_b^4)\,d\nu=6\int y_a^2y_b^2\,d\nu$. The sum over all pairs $(a,
   \lean{SpinGlasses.sum_sq_patternField_le,
         SpinGlasses.integrable_and_integral_abs_log_sum_exp_add_half_mul_sq_sub_le,
         SpinGlasses.exists_forall_eventually_integral_abs_min_half_mul_sq_sub_le,
+        SpinGlasses.exists_forall_eventually_integral_log_sum_exp_half_mul_sq_le_min_add,
         SpinGlasses.integrable_perceptronFreeEnergy_half_mul_sq}
   \leanok
   \uses{lem:pp:orthogonal-fourth-moments, thm:pp:gaussian-hopfield}
@@ -8734,7 +8736,8 @@ For the second part, let $V=\sum_{a,b\in S}\bigl(x_a\cdot x_b-N\mathbf 1_{a=b}\b
         ProbabilityTheory.abs_integral_log_integral_exp_add_sum_mul_sub_integral_piecewise_le,
         ProbabilityTheory.hasSubgammaMGF_log_integral_exp_add_sum_mul_sub_integral,
         ProbabilityTheory.integrable_log_integral_exp_add_sum_piecewise_mul,
-        ProbabilityTheory.abs_log_integral_exp_add_sum_mul_le,
+        MeasureTheory.abs_log_integral_exp_le_abs_log_add,
+        MeasureTheory.integrable_log_integral_exp_of_ae_abs_le,
         ProbabilityTheory.measurable_log_integral_exp_add_sum_mul,
         ProbabilityTheory.integrable_log_integral_exp_add_sum_mul}
   \leanok
@@ -8861,6 +8864,37 @@ Let $q\ge2$ be real.
 (2) The squares of the decreases of the free energy have a sum of at most $V$, as in the proof of the variance bound. For the quadratic energy, the entries are first projected to $[-R,R]$, which changes them only on a set of measure zero.
 
 (3) This is (2) with $q=4$, and $\mathbb E\|x\|^4$ is at most a constant times $R^4(1+N+M)^2$ by Lemma~\ref{lem:pp:matrix-norm-moments}.
+\end{proof}
+
+\begin{theorem}[Finitely many patterns keep their law]\label{thm:pp:hopfield-retained-reduction}
+  \lean{SpinGlasses.exists_eventually_integral_perceptronFreeEnergy_half_mul_sq_le_of_retained,
+        SpinGlasses.eventually_forall_integral_integral_log_sum_exp_retained_le,
+        SpinGlasses.exists_eventually_abs_integral_perceptronFreeEnergy_half_mul_sq_sub_sup'_le,
+        MeasureTheory.integrable_and_integral_integral_log_sum_exp_retained_le,
+        MeasureTheory.integrable_and_integral_norm_pow_le_of_ae_norm_le}
+  \leanok
+  \uses{thm:pp:hopfield-bounded-upper, thm:pp:random-pattern-law, thm:pp:hopfield-condensed-pattern}
+\litsource{Ali, Boursier, Chen, Ho, Issa and Mourrat 2026, arXiv:2611.03306, Theorem~1.4, for random signs; no source found for other laws of the entries}
+Let $b\ge0$ and $M_N/N\to\alpha>0$. Let the entries of the patterns $x_1,\dots,x_{M_N}$ be independent with mean $0$ and variance $1$; the laws may depend on the entry and on $N$. Let $g_1,\dots,g_{M_N}$ be independent Gaussian patterns, and let
+\[
+ F_N=\frac1N\,\mathbb E\log\Bigl(2^{-N}\sum_\sigma e^{\frac b2\sum_{a\le M_N}(N^{-1/2}\sigma\cdot x_a)^2}\Bigr),\quad
+ G_N(S)=\frac1N\,\mathbb E\log\Bigl(2^{-N}\sum_\sigma e^{\frac b2\sum_{a\in S}(N^{-1/2}\sigma\cdot x_a)^2+\frac b2\sum_{a\le M_N}(N^{-1/2}\sigma\cdot g_a)^2}\Bigr).
+\]
+Let $\varepsilon>0$.
+\begin{enumerate}
+\item Let the entries be in $[-R,R]$. There is a $k$, which depends only on $b$, $\alpha$, $R$ and $\varepsilon$, such that for all large $N$, uniformly in the laws of the entries, $F_N\le\max_{|S|\le k}G_N(S)+\varepsilon$.
+\item Let the third absolute moments of the entries be bounded. For every $k$ and all large $N$, $G_N(S)\le F_N+\varepsilon$ for every $S$ with at most $k$ elements.
+\item If the entries are in $[-R,R]$, then there is a $k$ with $|F_N-\max_{|S|\le k}G_N(S)|\le\varepsilon$ for all large $N$.
+\end{enumerate}
+So the free energy depends on the law of the entries only through finitely many patterns. This does not give the limit of $F_N$ for a general law: the limit of $G_N(S)$ is known only in the cases of Theorem~\ref{thm:pp:hopfield-sign-limit}.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) In the proof of Theorem~\ref{thm:pp:hopfield-bounded-upper}, the bound for the models with retained patterns enters only as a number $P$ with $G_N(S)\le P$ for all $S$ with at most $k$ elements. The errors do not depend on $P$, and $k$ is chosen before $N$.
+
+(2) Let $K>0$ and $u_K(y)=\min(by^2/2,K)$. In $G_N(S)$ replace the activation $by^2/2$ of the Gaussian patterns by $u_K$. This costs at most $C/K$ for large $N$, for every additional energy, in particular for the energy of the patterns in $S$. By Theorem~\ref{thm:pp:random-pattern-law}, which is uniform in the additional energy, the patterns $g_a$ can be replaced by independent copies $y_a$ of the $x_a$, with an error of at most $\varepsilon/3$. The vector with the patterns $x_a$ for $a\in S$ and $y_a$ for $a\notin S$ has the same law as $x$. The terms $u_K$ for $a\in S$ are at most $K$, so they add at most $kK/N$ per spin, and the others are at most $by^2/2$.
+
+(3) This is (1) and (2).
 \end{proof}
 
 \begin{theorem}[The limit of the Hopfield model with random signs]\label{thm:pp:hopfield-sign-limit}
@@ -10652,6 +10686,8 @@ The value of a path is $0$ for the function $0$. So $\beta\int\mathcal V_{f_\the
   \lean{ContinuousMap.dense_span_range_pow_of_injective,
         ContinuousMap.dense_span_range_aeval_of_injective,
         MeasureTheory.ProbabilityMeasure.tendsto_of_dense_span,
+        MeasureTheory.ProbabilityMeasure.tendsto_integral_of_continuousOn,
+        MeasureTheory.tendsto_of_dense_span_of_exists_probabilityMeasure,
         ContinuousLinearMap.tendsto_apply_of_dense_span,
         ProbabilityTheory.integral_cos_and_integral_sin_mul_add_mul_gaussianReal,
         ProbabilityTheory.integral_sin_add_cos_mul_sin_add_cos_gaussianReal,

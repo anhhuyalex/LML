@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallBackward
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumLimit
 import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.Coercivity
 import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.OverlapLocalization
 import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKSmartPathProfile
@@ -311,14 +312,10 @@ private theorem exists_eventually_mul_log_div_add_le {L D : ℝ} (hL : 0 ≤ L) 
     ⟨min 1 (D / 2 / (L + 1)), by positivity, min_le_left _ _,
       ((le_div_iff₀' (by positivity)).1 (min_le_right _ _)).trans_lt (half_lt_self hD)⟩
   refine ⟨θ, hθ, hθ1, ?_⟩
-  have h1 := (((Real.tendsto_pow_log_div_mul_add_atTop θ (-θ) 1 hθ.ne').comp
-    (tendsto_atTop_add_const_right _ 1 (tendsto_natCast_atTop_atTop (R := ℝ)))).add_const
-      θ).const_mul L
-  rw [zero_add] at h1
-  filter_upwards [h1.eventually_le_const (by linarith : L * θ < D)] with N hN
-  refine le_of_eq_of_le ?_ hN
-  simp only [Function.comp_apply, pow_one]
-  ring_nf
+  have h1 := (((tendsto_log_mul_natCast_add_div_natCast one_pos 1).div_const θ).add_const
+    θ).const_mul L
+  simp only [zero_div, zero_add, one_mul, div_div] at h1
+  exact h1.eventually_le_const (by linarith)
 
 /-- **The replica symmetric formula and the free energy of two replicas,** uniformly in the fields.
 The hypotheses and the constant `κ` are as in `exists_forall_site_field_smart_path_gap_le`. For

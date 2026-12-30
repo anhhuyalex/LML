@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionIntegrable
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.DerivUnderIntegralPath
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
@@ -144,13 +145,9 @@ theorem hasFDerivAt_log_partition_linear [NeZero μ]
 theorem abs_log_partition_le [NeZero μ] (hD : Measurable D) (hX : ∀ k, Measurable (X k))
     (hDb : ∀ a, |D a| ≤ Eb) (hXb : ∀ k a, |X k a| ≤ B) (z : K → ℝ) :
     |Real.log (∫ a, Real.exp (D a + ∑ k, z k * X k a) ∂μ)| ≤
-      |Real.log (μ.real univ)| + (Eb + ∑ k, |z k| * B) := by
-  have hm : Measurable (fun a => D a + ∑ k, z k * X k a) :=
-    hD.add (Finset.measurable_sum _ fun k _ => (hX k).const_mul (z k))
-  have hb := abs_log_integral_exp_sub_log_measureReal_le (μ := μ) hm.aemeasurable
+      |Real.log (μ.real univ)| + (Eb + ∑ k, |z k| * B) :=
+  abs_log_integral_exp_le_abs_log_add (by fun_prop)
     (ae_of_all _ fun a => abs_add_sum_mul_le (D a) z (fun k => X k a) (hDb a) (fun k => hXb k a))
-  exact (abs_le.2 ⟨by linarith only [(abs_le.1 hb).1, neg_abs_le (Real.log (μ.real univ))],
-    by linarith only [(abs_le.1 hb).2, le_abs_self (Real.log (μ.real univ))]⟩)
 
 /-- **Derivative of the expected log-partition function along a random path of parameters.**
 If `z s ω` is differentiable in `s` near `t` with derivative `z' s ω` dominated by an integrable
