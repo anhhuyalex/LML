@@ -25,8 +25,6 @@ derivative is `β (tanh (β z + h) - z)`, so its critical points are the solutio
 For `β > 0`, `h ≥ 0` and a positive root `m` of that equation:
 
 * `log_cosh_sub_sq_lt_of_root`: `Φ z < Φ m` for `z ≥ 0`, `z ≠ m`;
-* `log_cosh_lt_add_tanh_div_mul_sq_sub_sq`: the same bound, written as a tangent of `log cosh`
-  in the variable `y²`;
 * `log_cosh_sub_sq_lt_neg`: for `h > 0`, `Φ z < Φ (-z)` if `z < 0` (reflection);
 * `exists_pos_forall_log_cosh_sub_sq_le`: the uniform bound (4.30), with the squared distance to
   the nearer of `m` and `-m` (the two maximizers when `h = 0`).
@@ -92,26 +90,6 @@ theorem log_cosh_sub_sq_lt_of_root (hβ : 0 < β) (hh : 0 ≤ h) (hm : 0 < m)
       have := Real.tanh_mul_add_sub_self_neg_of_root_lt hh hm hroot ht
       exact mul_neg_of_pos_of_neg hβ this
     exact hanti (mem_Ici.2 le_rfl) (mem_Ici.2 hzm.le) hzm
-
-/-- **The parabola in `y²` that touches `log cosh` at `s` lies above it:** for `s > 0` and
-`|y| ≠ s`, `log cosh y < log cosh s + (tanh s / (2 s)) (y² - s²)`. In other words, `log cosh √u` is
-strictly below its tangent at `u = s²`. -/
-theorem log_cosh_lt_add_tanh_div_mul_sq_sub_sq {s y : ℝ} (hs : 0 < s) (hy : |y| ≠ s) :
-    log (cosh y) < log (cosh s) + tanh s / (2 * s) * (y ^ 2 - s ^ 2) := by
-  have ht : 0 < tanh s := tanh_pos_iff.2 hs
-  have hβ : 0 < s / tanh s := div_pos hs ht
-  have hm : s / tanh s * tanh s = s := div_mul_cancel₀ s ht.ne'
-  have hz : s / tanh s * (|y| / (s / tanh s)) = |y| := mul_div_cancel₀ _ hβ.ne'
-  have h := log_cosh_sub_sq_lt_of_root (h := 0) hβ le_rfl ht (by rw [hm, add_zero])
-    (z := |y| / (s / tanh s)) (by positivity) fun e => hy (by rw [← hz, e, hm])
-  simp only [hz, hm, add_zero, cosh_abs] at h
-  have e1 : s / tanh s * (|y| / (s / tanh s)) ^ 2 / 2 = tanh s / (2 * s) * y ^ 2 := by
-    rw [div_pow, sq_abs]
-    field_simp
-  have e2 : s / tanh s * tanh s ^ 2 / 2 = tanh s / (2 * s) * s ^ 2 := by
-    field_simp
-  rw [e1, e2] at h
-  linarith
 
 /-- Quadratic tail bound for the objective. -/
 theorem log_cosh_sub_sq_sub_le_neg_mul_sq_of_le_abs (hβ : 0 < β) (M : ℝ) {z : ℝ}

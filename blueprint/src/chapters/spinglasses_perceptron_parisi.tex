@@ -8442,19 +8442,20 @@ For $b\ge1$ the function $e^{f_b(G)}$ is not integrable, and for $\alpha>0$ the 
 \end{remark}
 
 \begin{lemma}[The mean of $\log\cosh$ and the second moment]\label{lem:pp:log-cosh-second-moment}
-  \lean{Real.log_cosh_lt_add_tanh_div_mul_sq_sub_sq,
-        MeasureTheory.integral_log_cosh_lt_log_cosh_sqrt,
-        ProbabilityTheory.integral_log_cosh_sqrt_mul_lt}
+  \lean{Real.strictConcaveOn_log_cosh_mul_sqrt_add,
+        MeasureTheory.integral_log_cosh_mul_add_lt,
+        ProbabilityTheory.integral_log_cosh_mul_add_gaussianReal_lt}
   \leanok
-\litsource{No source found for this form; it is Jensen's inequality for the strictly concave function $u\mapsto\log\cosh\sqrt u$}
+\litsource{Talagrand, \emph{Mean Field Models for Spin Glasses}, equation~(4.72), for the concavity; no source found for the strict inequality of the means}
+Let $\beta>0$ and $h\ge0$.
 \begin{enumerate}
-\item For $s>0$ and $|y|\ne s$, $\log\cosh y<\log\cosh s+\frac{\tanh s}{2s}(y^2-s^2)$.
-\item Let $X$ be a random variable with a finite second moment, and let $X^2$ not be almost surely constant. Then $\mathbb E\log\cosh X<\log\cosh\sqrt{\mathbb E X^2}$. In particular, for a standard Gaussian $G$ and $c>0$, $\mathbb E\log\cosh(\sqrt c\,G)<\log\cosh\sqrt c$.
+\item The function $u\mapsto\log\cosh(\beta\sqrt u+h)$ is strictly concave on $[0,\infty)$.
+\item Let $X$ be a random variable with a finite second moment, and let $X^2$ not be almost surely constant. Then $\mathbb E\log\cosh(\beta X+h)<\log\cosh\bigl(\beta\sqrt{\mathbb E X^2}+h\bigr)$. In particular, $\mathbb E\log\cosh(\beta G+h)<\log\cosh(\beta+h)$ for a standard Gaussian $G$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
   \leanok
-(1) Let $\beta=s/\tanh s$. The function $\log\cosh(\beta z)-\beta z^2/2$ on $[0,\infty)$ has its strict maximum at the positive root $m=\tanh s$ of $z=\tanh(\beta z)$. Take $z=|y|/\beta$. (2) If $\mathbb E X^2=0$, then $X^2$ is almost surely constant. Otherwise integrate (1) with $y=X$ and $s=\sqrt{\mathbb E X^2}$. The last term has mean $0$, and the inequality is strict with positive probability.
+(1) Let $y=\beta\sqrt u+h$ with $u>0$. The second derivative is a positive multiple of $\beta\sqrt u\,(1-\tanh^2y)-\tanh y\le y(1-\tanh^2y)-\tanh y\le-\frac23\tanh^3y<0$. (2) Since $h\ge0$, $\log\cosh(\beta X+h)\le\log\cosh(\beta\sqrt{X^2}+h)$. The strict Jensen inequality for (1) and the random variable $X^2$ gives the claim. The square of a standard Gaussian variable is not almost surely constant.
 \end{proof}
 
 \begin{theorem}[Random signs at low temperature and small load]\label{thm:pp:hopfield-sign-gap}

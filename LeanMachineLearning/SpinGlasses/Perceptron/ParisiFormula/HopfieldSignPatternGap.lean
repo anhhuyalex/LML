@@ -117,7 +117,7 @@ private theorem exists_const_isingEntropy_lt (hb : 1 < b) : ∃ t c s : ℝ,
       field_simp
       ring
     rw [hrc, e]
-    exact sub_lt_sub_right (integral_log_cosh_sqrt_mul_lt hr0) _
+    simpa using integral_log_cosh_mul_add_gaussianReal_lt (Real.sqrt_pos.2 hr0) le_rfl
   obtain ⟨r', hr', hrr'⟩ := ((hΨ.tendsto r).eventually_lt_const hlt |>.filter_mono
     nhdsWithin_le_nhds |>.and (self_mem_nhdsWithin (s := Ioi r))).exists
   have hr'0 : 0 ≤ r' := hr0.le.trans (le_of_lt hrr')

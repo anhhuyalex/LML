@@ -21,7 +21,8 @@ Talagrand, Section 4.3, Lemma 4.3.5 and the scalar part of Lemma 4.3.7. Write
 
 * `Real.hasDerivAt_log_cosh_mul_sqrt_add`, `Real.hasDerivAt_deriv_log_cosh_mul_sqrt_add`: the first
   and second derivative of `φ` on `x > 0`.
-* `Real.concaveOn_log_cosh_mul_sqrt_add`: `φ` is concave on `[0, ∞)` (4.72).
+* `Real.concaveOn_log_cosh_mul_sqrt_add`, `Real.strictConcaveOn_log_cosh_mul_sqrt_add`: `φ` is
+  concave on `[0, ∞)` (4.72), and strictly concave for `β > 0`.
 * `Real.second_deriv_log_cosh_mul_sqrt_add_le`: `φ'' ≤ -β / 256` on `(0, 2]` for `β ≥ 1` (4.73).
 * `Real.log_cosh_mul_sqrt_add_le_of_root`: for a root `m = tanh (β m + h)`,
   `φ x ≤ b + β x / 2 - (β / 512) min 1 ((x - m ^ 2) ^ 2)` with
@@ -97,30 +98,29 @@ theorem continuous_log_cosh_mul_sqrt_add {β h : ℝ} :
     Continuous fun x : ℝ => Real.log (Real.cosh (β * Real.sqrt x + h)) :=
   by fun_prop
 
+/-- **(4.72), strict form:** the function `x ↦ log cosh (β √x + h)` is strictly concave on `[0, ∞)`
+for `β > 0` and `h ≥ 0`. -/
+theorem strictConcaveOn_log_cosh_mul_sqrt_add {β h : ℝ} (hβ : 0 < β) (hh : 0 ≤ h) :
+    StrictConcaveOn ℝ (Ici 0) fun x => Real.log (Real.cosh (β * Real.sqrt x + h)) := by
+  refine strictConcaveOn_of_deriv2_neg (convex_Ici 0)
+    continuous_log_cosh_mul_sqrt_add.continuousOn fun x hx => ?_
+  rw [interior_Ici] at hx
+  have hs : 0 < Real.sqrt x := Real.sqrt_pos.2 hx
+  have ht : 0 < Real.tanh (β * Real.sqrt x + h) := Real.tanh_pos_iff.2 (by positivity)
+  have e := Filter.EventuallyEq.deriv_eq (Filter.eventually_of_mem (Ioi_mem_nhds hx) fun y hy =>
+    (hasDerivAt_log_cosh_mul_sqrt_add (β := β) (h := h) hy).deriv)
+  rw [Function.iterate_succ_apply, Function.iterate_one, e,
+    (hasDerivAt_deriv_log_cosh_mul_sqrt_add hx).deriv]
+  exact div_neg_of_neg_of_pos (mul_neg_of_pos_of_neg hβ
+    ((mul_mul_sqrt_sub_tanh_le hβ.le hh hx).trans_lt (neg_neg_of_pos (by positivity))))
+    (by positivity)
+
 /-- **(4.72)** The function `x ↦ log cosh (β √x + h)` is concave on `[0, ∞)` for `β, h ≥ 0`. -/
 theorem concaveOn_log_cosh_mul_sqrt_add {β h : ℝ} (hβ : 0 ≤ β) (hh : 0 ≤ h) :
     ConcaveOn ℝ (Ici 0) fun x => Real.log (Real.cosh (β * Real.sqrt x + h)) := by
-  refine concaveOn_of_hasDerivWithinAt2_nonpos (convex_Ici 0)
-    (f' := fun x => β * Real.tanh (β * Real.sqrt x + h) / (2 * Real.sqrt x))
-    (f'' := fun x =>
-      β * (β * Real.sqrt x * (1 - Real.tanh (β * Real.sqrt x + h) ^ 2) -
-        Real.tanh (β * Real.sqrt x + h)) / (4 * Real.sqrt x ^ 3))
-    continuous_log_cosh_mul_sqrt_add.continuousOn ?_ ?_ ?_
-  · intro x hx
-    rw [interior_Ici] at hx ⊢
-    exact (hasDerivAt_log_cosh_mul_sqrt_add hx).hasDerivWithinAt
-  · intro x hx
-    rw [interior_Ici] at hx ⊢
-    exact (hasDerivAt_deriv_log_cosh_mul_sqrt_add hx).hasDerivWithinAt
-  · intro x hx
-    rw [interior_Ici] at hx
-    have hs : 0 < Real.sqrt x := Real.sqrt_pos.2 hx
-    have hy : 0 ≤ β * Real.sqrt x + h := by positivity
-    have ht : 0 ≤ Real.tanh (β * Real.sqrt x + h) := by
-      rw [← Real.tanh_zero]; exact tanh_strictMono.monotone hy
-    have := mul_mul_sqrt_sub_tanh_le hβ hh hx
-    exact div_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos hβ
-      (this.trans (by nlinarith [pow_nonneg ht 3]))) (by positivity)
+  rcases hβ.eq_or_lt with rfl | hβ
+  · simpa using concaveOn_const _ (convex_Ici 0)
+  · exact (strictConcaveOn_log_cosh_mul_sqrt_add hβ hh).concaveOn
 
 /-- **(4.73)** For `β ≥ 1`, `h ≥ 0` and `0 < x ≤ 2`, the second derivative of
 `x ↦ log cosh (β √x + h)` is at most `-β / 256`. -/
