@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.PrefixSecondMoment
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
 import LeanMachineLearning.ForMathlib.Order.MonotoneExtension
 import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
@@ -85,9 +86,7 @@ theorem integral_integral_prod_labelLaw_pi_pair_eq {A : Type*} [MeasurableSpace 
   rw [Real.norm_eq_abs, abs_mul, Finset.abs_prod]
   refine mul_le_mul (hDb _) (Finset.prod_le_prod₀ (fun _ _ => abs_nonneg _) fun i _ => ?_)
     (Finset.prod_nonneg fun _ _ => abs_nonneg _) ((abs_nonneg _).trans (hDb 0))
-  rw [abs_mul]
-  exact mul_le_mul (hM _ _) (hM _ _) (abs_nonneg _)
-    ((abs_nonneg _).trans (hM i fun p => leafLabel x (σ k) p i))
+  exact abs_mul_le_mul_of_abs_le (hM _ _) (hM _ _)
 
 /-- **Restored one-visit moments on a random tree.** In the setting of
 `integral_integral_prod_labelLaw_pi_pair_eq`, the product over a set `s` of fields of

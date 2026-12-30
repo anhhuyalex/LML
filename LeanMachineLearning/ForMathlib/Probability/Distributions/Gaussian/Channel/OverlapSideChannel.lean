@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannel
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPLinear
@@ -482,9 +483,8 @@ private theorem sum_integral_mul_integral_le {ρ : Measure α} [IsProbabilityMea
     rw [abs_mul]
     exact mul_le_mul (hmb j) (hub j x) (abs_nonneg _) hB
   have hui (j : K) : Integrable (fun x => Q x * u j x) ρ :=
-    integrable_of_measurable_bound (hQ.mul (hu j)) (M := M * B) fun x => by
-      rw [abs_mul]
-      exact mul_le_mul (hQb x) (hub j x) (abs_nonneg _) ((abs_nonneg _).trans (hQb x))
+    integrable_of_measurable_bound (hQ.mul (hu j)) (M := M * B) fun x =>
+      abs_mul_le_mul_of_abs_le (hQb x) (hub j x)
   have hQ2 : Integrable (fun x => Q x ^ 2) ρ :=
     integrable_of_measurable_bound (hQ.pow_const 2) (M := M ^ 2) fun x => by
       rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hQb x) 2
@@ -500,9 +500,8 @@ private theorem sum_integral_mul_integral_le {ρ : Measure α} [IsProbabilityMea
     exact Finset.sum_congr rfl fun j _ => by ring
   have hi2 := integrable_integral_sideOverlap_sq (ρ := ρ) J hu hB hub
   have hQP : Integrable (fun x => Q x * P x) ρ :=
-    integrable_of_measurable_bound (hQ.mul hPm) (M := M * (J.card * (B * B))) fun x => by
-      rw [abs_mul]
-      exact mul_le_mul (hQb x) (hPb x) (abs_nonneg _) ((abs_nonneg _).trans (hQb x))
+    integrable_of_measurable_bound (hQ.mul hPm) (M := M * (J.card * (B * B))) fun x =>
+      abs_mul_le_mul_of_abs_le (hQb x) (hPb x)
   rw [hsum]
   have hAM : ∫ x, Q x * P x ∂ρ ≤ ∫ x, (Q x ^ 2 + P x ^ 2) / 2 ∂ρ :=
     integral_mono hQP ((hQ2.add hP2).div_const 2) fun x => by

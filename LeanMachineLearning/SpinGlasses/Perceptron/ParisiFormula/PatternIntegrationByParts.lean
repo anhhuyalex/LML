@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Portmanteau
 import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByPartsNonlinearEnergy
@@ -70,9 +71,7 @@ private theorem abs_patternCovariance_le {I : Type*} [Fintype I] {v v' : I → �
     (hv : ∀ b, |v b| ≤ D₁) (hv' : ∀ b, |v' b| ≤ D₁) :
     |(N : ℝ)⁻¹ * ∑ b, v b * v' b| ≤ (N : ℝ)⁻¹ * Fintype.card I * (D₁ * D₁) := by
   simpa using Finset.abs_mul_sum_le_mul_card_mul_of_abs_le (c := (N : ℝ)⁻¹) (by positivity)
-    Finset.univ (fun b => v b * v' b) fun b _ => by
-      rw [abs_mul]
-      exact mul_le_mul (hv _) (hv' _) (abs_nonneg _) ((abs_nonneg _).trans (hv b))
+    Finset.univ (fun b => v b * v' b) fun b _ => abs_mul_le_mul_of_abs_le (hv _) (hv' _)
 
 /-- The one-replica observable `C_N(σ) + B_N(σ, σ)` is at most `N⁻¹ |I| (D₂ + D₃) + N⁻¹ |I| D₁²` in
 absolute value. -/

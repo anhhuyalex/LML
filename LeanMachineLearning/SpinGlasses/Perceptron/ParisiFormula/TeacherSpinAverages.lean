@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherExchangeability
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinLowerBound
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
@@ -114,8 +115,7 @@ theorem abs_add_mul_spin_sub_overlap_le {ψ ψ' : ℝ → ℝ} {b : ℝ}
   have h3 : |((ε : ℤ) : ℝ) - overlap[N, τ, σ]| ≤ 1 + 1 := (abs_sub _ _).trans
     (add_le_add (Int.abs_units_cast_le_one _) (abs_inv_mul_units_dotProduct_le_one (by simp) _ _))
   calc _ ≤ b + b * (1 + 1) := (abs_add_le _ _).trans (add_le_add h1 (by
-        rw [abs_mul]
-        exact mul_le_mul h2 h3 (abs_nonneg _) ((abs_nonneg _).trans h2)))
+        exact abs_mul_le_mul_of_abs_le h2 h3))
     _ = 3 * b := by ring
 
 /-- The derivatives of the energies of the patterns `x` at the residual fields of `σ`. -/

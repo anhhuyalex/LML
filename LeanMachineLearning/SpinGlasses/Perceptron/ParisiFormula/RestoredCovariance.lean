@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Probability.ConditionalMeanIdentification
 import LeanMachineLearning.ForMathlib.Probability.ReplicaArrayLimit
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternArrayCompactness
@@ -264,9 +265,8 @@ theorem exists_ae_empirical_covariance_eq (hu'c : ∀ t, Continuous (u' t))
   obtain ⟨i₀⟩ := l.nonempty_of_neBot
   have := (hg i₀).isProbabilityMeasure_type
   have hα0 : 0 ≤ α := ge_of_tendsto' hα fun i => by positivity
-  have hhh (t : Θ) (x y : ℝ) : |u' t x * u' t y| ≤ C * C := by
-    rw [abs_mul]
-    exact mul_le_mul (hC t x) (hC t y) (abs_nonneg _) ((abs_nonneg _).trans (hC t x))
+  have hhh (t : Θ) (x y : ℝ) : |u' t x * u' t y| ≤ C * C :=
+    abs_mul_le_mul_of_abs_le (hC t x) (hC t y)
   obtain ⟨Ψ, hΨ, hΨΓ⟩ :=
     exists_continuousMap_restoredPairMoment (ν := ν) (ι := Fin 2) hum huL huB hu'm hu'c hC
   obtain ⟨a₀, hmono, hmem, ha⟩ := hΨΓ Γ hΓ

@@ -338,16 +338,12 @@ theorem abs_separableEnergy_le {u : K → α → ℝ} {B A : ℝ} (hub : ∀ k x
     (ha : ∀ k, |a k| ≤ A) (ξ : α) (z : K → ℝ) (x : α) :
     |(∑ j, (((a j * u j ξ) + z j) * (a j * u j x) - (a j * u j x) ^ 2 / 2))| ≤
       ∑ k, ((A * B + |z k|) * (A * B) + (A * B) ^ 2 / 2) := by
-  have hg : ∀ k x, |(a k * u k x)| ≤ A * B := fun k x => by
-    rw [abs_mul]
-    exact mul_le_mul (ha k) (hub k x) (abs_nonneg _) ((abs_nonneg _).trans (ha k))
+  have hg : ∀ k x, |(a k * u k x)| ≤ A * B := fun k x => abs_mul_le_mul_of_abs_le (ha k) (hub k x)
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ => ?_)
   have h1 : |(a k * u k ξ) + z k| ≤ A * B + |z k| :=
     (abs_add_le _ _).trans (add_le_add (hg k ξ) le_rfl)
   have h2 : |((a k * u k ξ) + z k) * (a k * u k x)| ≤
-      (A * B + |z k|) * (A * B) := by
-    rw [abs_mul]
-    exact mul_le_mul h1 (hg k x) (abs_nonneg _) ((abs_nonneg _).trans h1)
+      (A * B + |z k|) * (A * B) := abs_mul_le_mul_of_abs_le h1 (hg k x)
   have h3 : |(a k * u k x) ^ 2 / 2| ≤ (A * B) ^ 2 / 2 := by
     rw [abs_div, abs_pow, abs_two]
     exact div_le_div_of_nonneg_right (pow_le_pow_left₀ (abs_nonneg _) (hg k x) 2) (by norm_num)

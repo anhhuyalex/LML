@@ -7,6 +7,7 @@ module
 
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.AdaptivePathPerturbation
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelContinuity
 public import TauCeti.Probability.Moments.Variance
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OverlapSideChannel
@@ -170,8 +171,7 @@ private theorem card_mul_integral_meanOverlap_mul {ρ : Measure (α × α)} [IsF
       ∑ p : ι₁ × ι₂, ∫ y, (v₁ p.1 y.1 * v₂ p.2 y.1) * (v₁ p.1 y.2 * v₂ p.2 y.2) ∂ρ := by
   rw [← integral_finsetSum _ fun (p : ι₁ × ι₂) _ => integrable_mul_self
     (w := fun x => v₁ p.1 x * v₂ p.2 x) ((hv₁ p.1).mul (hv₂ p.2)) (C := B * B) fun x => by
-      rw [abs_mul]
-      exact mul_le_mul (hb₁ _ x) (hb₂ _ x) (abs_nonneg _) ((abs_nonneg _).trans (hb₁ p.1 x)),
+      exact abs_mul_le_mul_of_abs_le (hb₁ _ x) (hb₂ _ x),
     ← integral_const_mul, ← integral_const_mul]
   refine integral_congr_ae (.of_forall fun y => ?_)
   simp only [meanOverlap_def, Fintype.sum_prod_type]

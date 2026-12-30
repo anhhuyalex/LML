@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Algebra.Spectrum
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.DoublingSequence
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TotalVariationOscillation
@@ -125,9 +126,7 @@ private lemma integrable_of_abs_le (hf : Measurable f) (hB : ∀ x, |f x| ≤ B)
 
 omit [DecidableEq ι] [∀ i, MeasurableSpace (S i)] in
 private lemma abs_mul_le (hA : ∀ x, |f x| ≤ A) (hB : ∀ x, |g x| ≤ B) (x : ∀ j, S j) :
-    |f x * g x| ≤ A * B := by
-  rw [abs_mul]
-  exact mul_le_mul (hA x) (hB x) (abs_nonneg _) ((abs_nonneg _).trans (hA x))
+    |f x * g x| ≤ A * B := abs_mul_le_mul_of_abs_le (hA x) (hB x)
 
 private lemma integral_mul_resample (hκ : ∀ i x s, κ i (update x i s) = κ i x)
     (hμ : ∀ i, (μ ⊗ₘ κ i).map (fun p => update p.1 i p.2) = μ)
