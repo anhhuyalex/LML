@@ -3436,6 +3436,22 @@ $\sigma \in \{-1, 1\}^\iota$.
   $\log(f g) = \log f + \log g$.
 \end{proof}
 
+\begin{lemma}[A transfer matrix element has affine logarithm]
+  \label{lem:log_transfer_affine}
+  \lean{MvPowerSeries.exists_coeff_logOf_pow_apply, MvPowerSeries.coeff_logOf_eq_of_sub_mem_pow}
+  \leanok
+  \uses{lem:perturbed_projector}
+  Let $T$ be a matrix of power series in finitely many variables $y$, congruent modulo $(y)$ to the projector
+  $E_{ii}$. There are series $\mu, a$ with constant coefficient one such that $\log (T^N)_{ii}$ and
+  $\log a + N \log \mu$ have the same coefficients in degrees less than $N$. This is the second half of the proof of
+  Lemma A.2 of Li, Li, Qi and Sun (arXiv:2612.02396), who argue with analytic functions.
+\end{lemma}
+\begin{proof}\leanok
+  Power series are complete for the ideal $(y)$, so Lemma~\ref{lem:perturbed_projector} gives
+  $(T^N)_{ii} \equiv a \mu^N \pmod{(y)^N}$, and logarithms of series which agree modulo $(y)^N$ agree in degrees
+  less than $N$.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}

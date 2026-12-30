@@ -17011,3 +17011,5 @@ Finset.image_add_subset_box_iff
 Finset.sum_neg_one_pow_card_mul_card_translates
 MvPowerSeries.killCompl_logOf
 MvPowerSeries.coeff_logOf_rename_mul_rename_eq_zero
+MvPowerSeries.exists_coeff_logOf_pow_apply
+MvPowerSeries.coeff_logOf_eq_of_sub_mem_pow
