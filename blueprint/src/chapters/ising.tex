@@ -3510,6 +3510,27 @@ $\sigma \in \{-1, 1\}^\iota$.
   of each shape exactly once.
 \end{proof}
 
+\begin{theorem}[Transverse stabilization; Li--Li--Qi--Sun, first paper, Lemma A.2]
+  \label{thm:ising_transverse_stabilization}
+  \lean{Ising.sum_box_even_eq_sum_cylinder, Ising.exists_transverse_stabilization}
+  \leanok
+  \uses{thm:ising_high_temperature_transfer, thm:lattice_bond_cluster}
+  On $\mathbb{Z}^{r+1}$ give the bonds of direction $i$ the variable $x_i$, let direction $0$ be the transfer
+  direction, and let $Z_{N, m}$ be the sum over the even subgraphs of the box of length $N$ and cross section of sides
+  $m$. Then $Z_{n + 1, m}$ is the sum over $n + 1$ layers of the transfer matrix. There are series $\mu_m$ (the
+  vacuum eigenvalue) and $a_m$ with constant coefficient one such that for every monomial $d$ with $\deg d < N$,
+  $[x^d] \log Z_{N, m} = [x^d] \log a_m + N [x^d] \log \mu_m$. Moreover, for every $d$ the alternating sum
+  $\sum_{T \subseteq \{1, \dots, r\}} (-1)^{|T|} [x^d] \log \mu_{m - 1_T}$ is the same for all $m$ with all sides
+  larger than $\deg d$. For $r = 2$ and one weight in each transverse direction this is the four box difference (A.3).
+\end{theorem}
+\begin{proof}\leanok
+  The longitudinal bonds are determined by the bonds of the layers, which gives the transfer matrix, and its
+  dominant eigenvalue gives the affine dependence on the length. The even subgraphs are a translation invariant
+  weight which factorizes over sets of bonds with no common site, so the alternating sum over the boxes of a
+  coefficient of $\log Z$ is constant. Splitting it by the transfer direction, the two boxes of lengths $N$ and
+  $N - 1$ differ by $\log \mu$.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}

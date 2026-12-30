@@ -1099,9 +1099,10 @@ Duplicates and generalizations (29 December, after the continuity results):
      is the even subgraph sum of the box (`sum_longitudinal_eq_sum_cylinder`). The box difference is done in
      `LatticeBondCluster.lean`: for any translation invariant weight which factorizes over sets of bonds with no
      common site, the alternating sum over the boxes of sides `n_i` and `n_i - 1` of a coefficient of `log Z` does
-     not depend on `n`. Still to do: apply it to the even subgraphs of `Z x Z^2`, identify the box polynomial with
-     the layer sum of the transfer matrix, and take the difference along the transfer direction, which gives the
-     bulk coefficients `R_{j,k}` as the four box difference of the logarithms of the eigenvalues.
+     not depend on `n`. **Lemma A.2 is done** (`IsingBulkCoefficients.lean`,
+     `Ising.exists_transverse_stabilization`, any number of transverse directions, one variable per direction).
+     Not yet proved: that the constant of the box difference is the limit per site of the coefficient of `log Z`;
+     Theorem 2.1 only uses the box difference.
      Duplicate and generalization pass (29 December, Octo, LeanExplore, grep):
      - Done: the walk formula holds for any finite type of one step configurations with a flip map
        (`pow_convolution_fiber_apply`), and the reduction to a projector is a fact about convolution matrices
