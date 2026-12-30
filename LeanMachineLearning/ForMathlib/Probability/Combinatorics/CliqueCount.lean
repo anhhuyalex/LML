@@ -61,7 +61,7 @@ theorem sum_powersetCard_sum_powersetCard_card_inter {M : Type*} [Semiring M] (s
   refine sum_congr rfl fun m hm ↦ ?_
   rw [sum_congr rfl fun τ' hτ' ↦ by rw [(mem_filter.1 hτ').2], sum_const, nsmul_eq_mul]
   rw [card_filter_powersetCard_card_inter _ _ (mem_range_succ_iff.1 hm), inter_eq_right.2 hτs,
-    hτr, card_sdiff_of_subset hτs, hτr]
+    card_sdiff_of_subset hτs, hτr]
 
 end Finset
 
@@ -214,8 +214,8 @@ theorem measureReal_ncard_cliqueSet_le_sub_le (r : ℕ) {s : ℝ} (hs : 0 ≤ s)
     · have : m < 2 := by simp at hm; lia
       simp [f, Nat.choose_eq_zero_of_lt this]
     · simp only [f, ite_eq_right (Nat.choose_pos (mem_Icc.1 hm).1).ne']
-  rw [hsum, Nat.card_eq_fintype_card, ← card_univ,
-    ← sum_powersetCard_sum_powersetCard_card_inter, ← sum_coe_sort]
+  rw [hsum, Nat.card_eq_fintype_card, ← card_univ]
+  rw [← sum_powersetCard_sum_powersetCard_card_inter, ← sum_coe_sort]
   refine sum_congr rfl fun τ _ ↦ ?_
   rw [sum_filter, ← sum_coe_sort]
   refine sum_congr rfl fun τ' _ ↦ ?_
@@ -240,9 +240,9 @@ theorem measureReal_cliqueFree_le (r : ℕ) :
     rw [cliqueSet_eq_empty_iff.2 hG, Set.ncard_empty, Nat.cast_zero, sub_self]
   · rcases eq_or_ne ((Nat.card V).choose r : ℝ) 0 with h | h
     · simp [h]
-    · congr 1
-      rw [mul_pow, ← pow_mul, mul_comm (r.choose 2) 2, sq, mul_assoc, ← mul_neg,
-        mul_left_comm 2, mul_div_mul_left _ _ h]
+    · have h2 : -((Nat.card V).choose r * (p : ℝ) ^ r.choose 2) ^ 2 =
+          (Nat.card V).choose r * -((Nat.card V).choose r * (p : ℝ) ^ (2 * r.choose 2)) := by ring
+      rw [h2, mul_left_comm 2, mul_div_mul_left _ _ h]
 
 /-- **The probability that `G(V, p)` has no triangle** is at most
 `exp (-C(n, 3) p³ / (2 (1 + 3 (n - 3) p²)))`. -/

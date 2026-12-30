@@ -112,8 +112,9 @@ private theorem mul_exp_mul_mgf_le (h0 : ∀ a, 0 ≤ᵐ[μ] Y a) (hY : ∀ a, M
       ∫ ω, Y a ω * exp (s * ∑ b ∈ N a, Y b ω) ∂μ := by
     have hsum : Integrable (fun ω ↦ ∑ b ∈ N a, Y a ω * Y b ω) μ :=
       integrable_finsetSum _ fun b _ ↦ hij a b
-    rw [← integral_finsetSum _ fun b _ ↦ hij a b, ← integral_const_mul, ← integral_const_mul,
-      ← integral_add ((hi a).const_mul _) (hsum.const_mul s), ← integral_const_mul]
+    rw [← integral_finsetSum _ fun b _ ↦ hij a b]
+    simp only [← integral_const_mul]
+    rw [← integral_add ((hi a).const_mul _) (hsum.const_mul s), ← integral_const_mul]
     refine integral_mono_ae ((((hi a).const_mul _).add (hsum.const_mul s)).const_mul _) (hie a)
       ((h0 a).mono fun ω hω ↦ ?_)
     have h1 := mul_le_mul_of_nonneg_left (add_one_le_exp (s * ∑ b ∈ N a, Y b ω - c)) (exp_pos c).le
@@ -122,7 +123,7 @@ private theorem mul_exp_mul_mgf_le (h0 : ∀ a, 0 ≤ᵐ[μ] Y a) (hY : ∀ a, M
     simp only [← Finset.mul_sum]
     ring
   refine le_trans (le_of_eq ?_) (Finset.sum_le_sum fun a _ ↦ ha a)
-  rw [← Finset.mul_sum, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, ← hm, ← hΔ]
+  simp only [← Finset.mul_sum, Finset.sum_add_distrib, ← hm, ← hΔ]
   have h2 : c * m = s * Δ := div_mul_cancel₀ _ hm0.ne'
   linear_combination exp c * h2
 
@@ -254,7 +255,8 @@ theorem integral_prod_mul_mul_integral_prod_mul_le [∀ i, SigmaFinite (μ i)] {
   have h := (IsPositivelyAssociated.pi fun i ↦ .of_total ((μ i).withDensity (f i))) u v hu hv
     hum hvm hub hvb
   have hp2 : 0 < p := (integral_nonneg hG0).lt_of_ne' hp0
-  rw [key, key, key, div_mul_div_comm, div_le_div_iff₀ (by positivity) hp2] at h
+  simp only [key] at h
+  rw [div_mul_div_comm, div_le_div_iff₀ (by positivity) hp2] at h
   refine le_of_mul_le_mul_right (h.trans_eq ?_) hp2
   ring
 
