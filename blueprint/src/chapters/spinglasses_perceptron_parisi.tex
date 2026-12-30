@@ -8605,6 +8605,21 @@ In particular (2) holds for independent random signs. For random signs, Corollar
 (2) The field of the first pattern $x_1$ at $\sigma$ is $\sqrt N$ times the overlap of $\sigma$ with $x_1$, so its energy is $NbR^2/2$. The energies of the other patterns are at least $\min(by^2/2,K)$. The first pattern is independent of the others. So the mean free energy is at least the smallest value, over the configurations $\tau$, of the mean free energy of the other patterns with the activation $\min(by^2/2,K)$ and the energy $NbR^2/2$ of the overlap with $\tau$. Let $\tau_N$ be a configuration with the smallest value. By Theorem~\ref{thm:pp:random-pattern-law}, with the additional energy $NbR^2/2$, the entries of the other patterns can be replaced by Gaussian variables with an error $o(1)$ per spin. By Theorem~\ref{thm:pp:uniform-field} the limit is $\sup_s(V_K(s)+bs^2/2)$ for every choice of $\tau_N$. Let $K\to\infty$.
 \end{proof}
 
+\begin{lemma}[The recursion is concave in the square of the field]\label{lem:pp:recursion-square-field}
+  \lean{SpinGlasses.concaveOn_parisiRecursion_sqrt, SpinGlasses.integral_parisiRecursion_le_of_even,
+        concaveOn_comp_sqrt_of_concaveOn_deriv, ConcaveOn.integral_comp_le_of_even}
+  \leanok
+\litsource{Ali, Boursier, Chen, Ho, Issa and Mourrat 2026, arXiv:2611.03306, Lemma~2.4, for $f=\log\cosh$; one step of the recursion is in Ellis, Monroe and Newman 1976}
+Let $f$ be even with a bounded derivative, and let $f''$ be bounded and nonincreasing on $[0,\infty)$; an example is $f=\log\cosh$. Let $U$ be the value of the Parisi recursion that starts from $f$, with nonnegative weights and any variances. Then $z\mapsto U(\sqrt z)$ is concave on $[0,\infty)$. For every square integrable random variable $H$,
+\[
+ \mathbb E\,U(H)\le U\bigl(\sqrt{\mathbb E H^2}\bigr).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+The function $U$ is even, and $U''$ is nonincreasing on $[0,\infty)$, since every step of the recursion preserves this property. So $U'$ is concave on $[0,\infty)$ with $U'(0)=0$, and $U'(x)/x$ is nonincreasing. The derivative of $z\mapsto U(\sqrt z)$ is $U'(\sqrt z)/(2\sqrt z)$, which is nonincreasing. The second statement is Jensen's inequality for $H^2$, since $U(H)=U(\sqrt{H^2})$. The source uses the maximum principle for the third derivative in the Parisi equation instead of the first step.
+\end{proof}
+
 \begin{lemma}[The recursion for a quadratic activation]\label{lem:pp:quadratic-path-value}
   \lean{SpinGlasses.quadraticPathDenom, SpinGlasses.quadraticPathValue,
         ProbabilityTheory.logMeanExp_half_mul_sq_add_gaussianReal,
