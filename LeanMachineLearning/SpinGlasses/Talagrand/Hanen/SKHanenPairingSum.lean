@@ -68,10 +68,10 @@ theorem skCavityPairing_signed_fiber_sum {m n : ℕ}
     simp_rw [(hB i).2, prod_pair (hB i).1]
     exact sum_signed_orderedPairs_product _ _ _ _ (hxy _) (hxy _) hd K hK
   rw [hh.2]
-  erw [← prod_univ_sum S (fun i p =>
+  refine (prod_univ_sum S fun i p =>
     (∏ v ∈ (Pe.2 i).val,
       if (pairMap v).1 ∈ ({p.val.1, p.val.2} : Finset (Fin n)) then
-        (1 : ℝ) else -1) * K p.val.1 p.val.2)]
+        (1 : ℝ) else -1) * K p.val.1 p.val.2).symm.trans ?_
   simp_rw [hsum]
   calc
     (∏ i : Fin m, C (u i) (v i)) =

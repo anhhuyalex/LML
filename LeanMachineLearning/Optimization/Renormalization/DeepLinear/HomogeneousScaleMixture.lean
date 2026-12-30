@@ -176,7 +176,7 @@ lemma lintegral_map_eval_gaussianInit {dIn dOut : ℕ} (S : MLPShape dIn dOut) (
     rw [MLPShape.hiddenWidths_hidden, lintegral_pi_pi_cons k tail.hiddenWidths (by fun_prop)]
     refine lintegral_congr fun g => lintegral_congr fun h => lintegral_congr fun z =>
       congrArg F (funext fun i => ?_)
-    erw [Fin.prod_univ_succ]
+    refine Eq.trans ?_ (congrArg (fun p => √(_ * p) * z i) (Fin.prod_univ_succ _).symm)
     simp only [List.length_cons, mul_pow, ← Finset.mul_expect, Real.sq_sqrt hq]
     change √((Cw : ℝ) ^ (tail.hiddenWidths.length + 1) * (Cw * (𝔼 i, x i ^ 2)
           * (𝔼 i, σ (g i) ^ 2)) * ∏ ℓ, (𝔼 i, σ (h ℓ i) ^ 2)) * z i =
