@@ -51,7 +51,8 @@ Gaussian patterns.
 * A. Ali, J. Boursier, H.-B. Chen, F.-H. Ho, V. Issa, J.-C. Mourrat, *Free energy of the Hopfield
   model*, 2026, arXiv:2611.03306, Corollary 1.5, Eq. (1.16): for random signs the limit is equal to
   the supremum over `h ∈ [0, b]`. This file proves that it is a lower bound, for more general laws
-  of the entries. The proof here is different; no source was found for it.
+  of the entries. The proof here is different; no source was found for it. The upper bound is in
+  `HopfieldBoundedPatternLimit.lean`.
 -/
 
 public section

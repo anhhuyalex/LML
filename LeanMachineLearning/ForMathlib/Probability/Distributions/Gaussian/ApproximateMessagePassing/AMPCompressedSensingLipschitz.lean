@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Order.Interval.UnitIoo
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPCompressedSensingStability
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrixNorm
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianContinuity
@@ -507,20 +508,13 @@ private theorem exists_step_tolerance {C τ ε : ℝ} (hC : 0 ≤ C) (hτ : 0 < 
 private theorem exists_average_tolerance {q a k l ε : ℝ} (hq : 0 < q) (ha : 0 < a) (hk : 0 ≤ k)
     (hl : 0 ≤ l) (hε : 0 < ε) : ∃ δ : ℝ, 0 < δ ∧ δ ≤ 1 ∧ l * (q * ((a + 1) * δ)) ≤ 1 ∧
       k * (l * (q * ((a + 1) * δ))) ≤ ε / 2 := by
-  have hqa : 0 < (l + 1) * q * (a + 1) := by positivity
-  set δ := min 1 (min (1 / ((l + 1) * q * (a + 1))) (ε / (3 * (k + 1) * ((l + 1) * q * (a + 1)))))
-    with hδ_def
-  have hδ : 0 < δ := lt_min one_pos (lt_min (by positivity) (by positivity))
-  have h0 : 0 ≤ q * ((a + 1) * δ) := by positivity
-  have h1 : δ * ((l + 1) * q * (a + 1)) ≤ 1 :=
-    (le_div_iff₀ hqa).1 ((min_le_right _ _).trans (min_le_left _ _))
-  have h2 : δ * (3 * (k + 1) * ((l + 1) * q * (a + 1))) ≤ ε :=
-    (le_div_iff₀ (by positivity)).1 ((min_le_right _ _).trans (min_le_right _ _))
-  have h3 : 0 ≤ (l + 1) * (q * ((a + 1) * δ)) := by positivity
-  refine ⟨δ, hδ, min_le_left _ _, by nlinarith, ?_⟩
-  have h4 : k * (l * (q * ((a + 1) * δ))) ≤ k * ((l + 1) * (q * ((a + 1) * δ))) :=
-    mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right (by linarith) h0) hk
-  nlinarith
+  obtain ⟨δ, hδ, hδ1, h⟩ := exists_pos_le_one_mul_le (A := (k + 1) * (l * (q * (a + 1))))
+    (by positivity) (lt_min one_pos (half_pos hε))
+  have h1 := h.trans (min_le_left _ _)
+  have h2 := h.trans (min_le_right _ _)
+  have h3 : 0 ≤ l * (q * ((a + 1) * δ)) := by positivity
+  have h4 : 0 ≤ k * (l * (q * ((a + 1) * δ))) := by positivity
+  exact ⟨δ, hδ, hδ1, by linarith, by linarith⟩
 
 /-- With at least `α / 2` unknowns per measurement, averages over the unknowns are controlled by
 the root mean square at the scale of the measurements. -/

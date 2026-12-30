@@ -61,8 +61,10 @@ theorem hasSubgaussianMGF_iSup_add_inner_sub_integral_pi
         ((w * L) ^ 2) (Measure.pi P) := by
   have hle (k : κ) (x y : EuclideanSpace ℝ ι) :
       r k + inner ℝ (t k) x ≤ r k + inner ℝ (t k) y + L * dist x y := by
-    rw [add_assoc, add_le_add_iff_left, ← sub_le_iff_le_add', ← inner_sub_right, dist_eq_norm]
-    exact (real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right (ht k) (norm_nonneg _))
+    have h1 := (real_inner_le_norm (t k) (x - y)).trans
+      (mul_le_mul_of_nonneg_right (ht k) (norm_nonneg _))
+    rw [inner_sub_right, ← dist_eq_norm] at h1
+    linarith only [h1]
   have hbdd (x y : EuclideanSpace ℝ ι) (h : BddAbove (range fun k => r k + inner ℝ (t k) y)) :
       BddAbove (range fun k => r k + inner ℝ (t k) x) := by
     obtain ⟨C, hC⟩ := h

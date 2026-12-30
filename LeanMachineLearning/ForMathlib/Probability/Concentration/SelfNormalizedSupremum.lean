@@ -68,8 +68,8 @@ private theorem hasSubgaussianMGF_iSup_add_sum_labelSign (r : T → ℝ) (b : T 
     refine (ae_map_iff hm.aemeasurable (p := fun x ↦ x ∈ Icc (-1 : ℝ) 1) measurableSet_Icc).2 ?_
     exact ae_of_all _ fun σ ↦ abs_le.1 (abs_labelSign σ).le
   have hnorm (t : T) : ‖WithLp.toLp 2 (b t)‖ ≤ (NNReal.sqrt w / 2 : ℝ≥0) := by
-    rw [EuclideanSpace.norm_eq, NNReal.coe_div, Real.coe_sqrt, NNReal.coe_ofNat,
-      le_div_iff₀ two_pos]
+    push_cast
+    rw [EuclideanSpace.norm_eq, le_div_iff₀ two_pos]
     refine le_sqrt_of_sq_le ((hb t).trans' (le_of_eq ?_))
     rw [mul_pow, sq_sqrt (by positivity), Finset.sum_mul]
     exact Finset.sum_congr rfl fun i _ ↦ by rw [norm_eq_abs, sq_abs]; ring
