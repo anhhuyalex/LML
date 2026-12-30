@@ -6,6 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingResonantCoupling
+import LeanMachineLearning.ForMathlib.InformationTheory.HammingSingle
+import Mathlib.Combinatorics.Enumerative.InclusionExclusion
 
 /-!
 # The first residue of the Ising transfer matrix in the square grid is nonzero
@@ -40,50 +42,6 @@ namespace Matrix
 
 variable {V E ι : Type*} [Fintype V] [DecidableEq V] [Fintype E] [DecidableEq E]
 
-/-- **Inclusion and exclusion**: the alternating sum over `T` of the sums over the elements with all
-the properties in `T` is the sum over the elements with none of the properties. -/
-private lemma sum_neg_one_pow_mul_sum_filter_eq {α κ R : Type*} [Fintype α] [Fintype κ]
-    [DecidableEq κ] [CommRing R] (p : α → Prop) [DecidablePred p] (Z : κ → α → Prop)
-    [∀ i, DecidablePred (Z i)] (q : α → R) :
-    ∑ T : Finset κ, (-1) ^ #T * ∑ x with p x ∧ ∀ i ∈ T, Z i x, q x =
-      ∑ x with p x ∧ ∀ i, ¬Z i x, q x := by
-  have key (x : α) : ∑ T : Finset κ, (-1 : R) ^ #T * (if ∀ i ∈ T, Z i x then 1 else 0) =
-      if ∀ i, ¬Z i x then 1 else 0 := by
-    have h := prod_add (fun i ↦ -(if Z i x then 1 else 0 : R)) (fun _ ↦ 1) univ
-    simp only [powerset_univ, prod_const_one, mul_one, prod_neg, prod_boole] at h
-    refine (sum_congr rfl fun T _ ↦ ?_).trans (h.symm.trans ?_)
-    · congr 1
-      split_ifs <;> rfl
-    rw [show (∏ i, (-(if Z i x then 1 else 0 : R) + 1)) = ∏ i, if ¬Z i x then 1 else 0 from
-      prod_congr rfl fun i _ ↦ by split_ifs <;> simp, prod_boole]
-    simp only [mem_univ, forall_true_left]
-  simp only [sum_filter, mul_sum]
-  rw [sum_comm]
-  refine sum_congr rfl fun x _ ↦ ?_
-  by_cases hx : p x
-  · have := congrArg (· * q x) (key x)
-    simp only [sum_mul, mul_assoc, ite_mul, one_mul, zero_mul] at this
-    simpa [hx, ite_and] using this
-  · simp [hx]
-
-omit [Fintype V] in
-/-- The indicator modulo two of distinct sites is nonzero exactly at these sites. -/
-private lemma sum_apply_single_ne_zero_iff {X : Type*} [Fintype X] {f : X → V}
-    (hf : Function.Injective f) {v : V} :
-    (∑ x, Pi.single (f x) 1 : V → ZMod 2) v ≠ 0 ↔ v ∈ univ.image f := by
-  rw [← sum_image (s := univ) (g := f) (f := fun u ↦ (Pi.single u 1 : V → ZMod 2)) hf.injOn,
-    Finset.sum_apply, Finset.sum_pi_single]
-  split_ifs with hv <;> simp [hv]
-
-/-- The indicator modulo two of distinct sites has as many flipped spins as there are sites. -/
-private lemma hammingNorm_sum_single {X : Type*} [Fintype X] {f : X → V}
-    (hf : Function.Injective f) :
-    hammingNorm (∑ x, Pi.single (f x) 1 : V → ZMod 2) = Fintype.card X := by
-  rw [hammingNorm, ← card_univ, ← card_image_of_injective _ hf]
-  congr 1
-  ext v
-  rw [mem_filter_univ, sum_apply_single_ne_zero_iff hf]
-
 /-- **The first residue survives equal couplings when the lattice contains a caterpillar**: take a
 path `s 0, …, s (n + 1)`, `n ≥ 1`, and a pendant site `t i` at each inner site, all different, with
 bonds `h` along the path and `w` to the pendant sites. When no site has more than four bonds and all
@@ -105,7 +63,7 @@ theorem coeff_aeval_sum_sq_trees_ne_zero_of_caterpillar (a b : E → V) (dir : E
   obtain ⟨F, ⟨hg, hF⟩, hsplit, hcard, hcard', himage, hsum⟩ :=
     exists_allOdd_tree_of_caterpillar a b s t hinj h w hh hw
   have hone (v : V) : (∑ x, Pi.single (Sum.elim s t x) 1 : V → ZMod 2) v ≠ 0 ↔
-      v ∈ univ.image (Sum.elim s t) := sum_apply_single_ne_zero_iff hinj
+      v ∈ univ.image (Sum.elim s t) := sum_pi_single_apply_ne_zero_iff hinj fun _ ↦ one_ne_zero
   have hn' : ∑ e ∈ F, Finsupp.single (dir e) 1 =
       (∑ i, Finsupp.single (dir (h i)) 1) + ∑ i, Finsupp.single (dir (w i)) 1 := by
     rw [hF, sum_map, Fintype.sum_sum_type]
@@ -143,14 +101,34 @@ theorem sum_neg_one_pow_coeff_aeval_sum_sq_trees_ne_zero (a b : E → V) (dir : 
       ∑ u ∈ S, q u := by
     rw [map_sum, AddMonoidAlgebra.coeff_sum, sum_apply]
   simp only [hcoeff]
-  rw [sum_neg_one_pow_mul_sum_filter_eq (fun u : V → ZMod 2 ↦ hammingNorm u = 2 * (n + 1))
-    (fun i u ↦ ∀ v ∈ Φ i, u v = 0) q, ← hcoeff]
+  -- inclusion and exclusion over the faces
+  set p : (V → ZMod 2) → Prop := fun u ↦ hammingNorm u = 2 * (n + 1) with hp
+  set S : κ → Finset (V → ZMod 2) := fun i ↦ {u | ∀ v ∈ Φ i, u v = 0} with hS
+  have hfilter (A : Finset (V → ZMod 2)) (Q : (V → ZMod 2) → Prop) [DecidablePred Q]
+      (hA : ∀ u, u ∈ A ↔ Q u) : ∑ u ∈ A, (if p u then q u else 0) = ∑ u with p u ∧ Q u, q u := by
+    rw [← sum_filter]
+    congr 1
+    ext u
+    simp [hA, and_comm]
+  have hincl : ∑ T : Finset κ, (-1) ^ #T * ∑ u with p u ∧ ∀ i ∈ T, ∀ v ∈ Φ i, u v = 0, q u =
+      ∑ u with p u ∧ ∀ i, ¬∀ v ∈ Φ i, u v = 0, q u := by
+    rw [← hfilter (univ.inf fun i ↦ (S i)ᶜ) _ (by simp [mem_inf, hS]),
+      inclusion_exclusion_sum_inf_compl]
+    refine sum_congr powerset_univ.symm fun T _ ↦ ?_
+    rw [hfilter (T.inf S) (fun u ↦ ∀ i ∈ T, ∀ v ∈ Φ i, u v = 0) (by simp [mem_inf, hS]),
+      zsmul_eq_mul]
+    push_cast
+    rfl
+  rw [hincl, ← hcoeff]
   refine coeff_aeval_sum_sq_trees_ne_zero_of_caterpillar a b dir hdeg hn s t hinj h w hh hw
     (fun u hu ↦ (mem_filter.1 hu).2.1) (mem_filter.2 ⟨mem_univ _, ?_, fun i hi ↦ ?_⟩)
-  · rw [hammingNorm_sum_single hinj, Fintype.card_sum, Fintype.card_fin, Fintype.card_fin]
+  · change hammingNorm _ = _
+    rw [hammingNorm_sum_pi_single hinj fun _ ↦ one_ne_zero, Fintype.card_sum, Fintype.card_fin,
+      Fintype.card_fin]
     ring
   obtain ⟨x, hx⟩ := hΦ i
-  exact (sum_apply_single_ne_zero_iff hinj).2 (mem_image_of_mem _ (mem_univ x)) (hi _ hx)
+  exact (sum_pi_single_apply_ne_zero_iff hinj fun _ ↦ one_ne_zero).2
+    (mem_image_of_mem _ (mem_univ x)) (hi _ hx)
 
 end Matrix
 
@@ -192,7 +170,7 @@ theorem coeff_aeval_sum_sq_trees_grid_ne_zero {E : Type*} [Fintype E] [Decidable
     · simpa [t, Fin.val_inj] using hij
     · simp [s, t] at hij
   have hsupp : hammingNorm (∑ x, Pi.single (Sum.elim s t x) 1 : Λ → ZMod 2) = 2 * (n + 1) := by
-    rw [Matrix.hammingNorm_sum_single hinj, Fintype.card_sum, Fintype.card_fin,
+    rw [hammingNorm_sum_pi_single hinj fun _ ↦ one_ne_zero, Fintype.card_sum, Fintype.card_fin,
       Fintype.card_fin]
     ring
   have hdeg (v : Λ) : #{e : E | a e = v ∨ b e = v} ≤ 4 := by

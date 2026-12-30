@@ -490,6 +490,7 @@ public import LeanMachineLearning.ForMathlib.Geometry.Manifold.RadialHessianCurv
 public import LeanMachineLearning.ForMathlib.Geometry.Manifold.RankOneSumCurvature
 public import LeanMachineLearning.ForMathlib.InformationTheory.HammingBall
 public import LeanMachineLearning.ForMathlib.InformationTheory.HammingCovering
+public import LeanMachineLearning.ForMathlib.InformationTheory.HammingSingle
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.CompProd
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.DataProcessing
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.Entropy
@@ -2116,6 +2117,7 @@ public import LeanMachineLearning.ForMathlib.Probability.WeightedFieldCoefficien
 public import LeanMachineLearning.ForMathlib.RingTheory.AlgebraicIndependent.ChangeOfConstants
 public import LeanMachineLearning.ForMathlib.RingTheory.AlgebraicIndependent.Derivation
 public import LeanMachineLearning.ForMathlib.RingTheory.AlgebraicIndependent.Triangular
+public import LeanMachineLearning.ForMathlib.RingTheory.MvPowerSeries.CurryLog
 public import LeanMachineLearning.ForMathlib.RingTheory.MvPowerSeries.LogPowApply
 public import LeanMachineLearning.ForMathlib.RingTheory.MvPowerSeries.LogSupport
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.DifferentialTranscendence

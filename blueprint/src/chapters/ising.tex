@@ -4021,6 +4021,21 @@ $\sigma \in \{-1, 1\}^\iota$.
   configurations; the sign makes that unnecessary for nonvanishing.
 \end{proof}
 
+\begin{lemma}[The logarithm in the lowest degree]
+  \label{lem:log_lowest_degree}
+  \lean{MvPowerSeries.curryRingHom, MvPowerSeries.coeff_coeff_logOf_curry,
+    MvPowerSeries.coeff_logOf_eq_add_coeff_sub, MvPowerSeries.exists_coeff_logOf_eq_add}
+  \leanok
+  Separating one variable of a multivariate power series commutes with the logarithm. If the coefficients of $g$
+  of degree less than $N \ge 1$ lie in a subring and $g(0) = 1$, then in degree $N$ the coefficients of
+  $\log g$ and of $g$ differ by elements of the subring. (Elementary; not stated in the sources. It is how the
+  pole of the eigenvalue passes to its logarithm.)
+\end{lemma}
+\begin{proof}\leanok
+  Write $g = h (1 + w)$, where $h$ has its coefficients in the subring and $w$ starts in degree $N$. Then
+  $\log g = \log h + \log (1 + w)$, and $\log (1 + w)$ agrees with $w$ in degree $N$.
+\end{proof}
+
 \begin{theorem}[The first residue is a sum of squares; Li--Li--Qi--Sun, first paper, Lemma A.5 (A.7)]
   \label{thm:first_residue_sum_trees}
   \lean{Matrix.exists_eigenvalue_first_residue_sum_trees}

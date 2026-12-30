@@ -1258,6 +1258,13 @@ Duplicates and generalizations (29 December, after the continuity results):
        `ConvolutionTreeNormalForm.lean`, a family of ideals). All three are now `Matrix.subalgebraOfSubmodules`
        (`SubmoduleFamily.lean`). The sum over the edge sets of a given boundary now reuses
        `Finset.map_sum_filter_prod_eq_ite`.
+- [x] Duplicate pass (30 December): a private inclusion–exclusion lemma repeated Mathlib's
+  `Finset.inclusion_exclusion_sum_inf_compl`, and the last step of the logarithm lemma repeated Tau Ceti's
+  `coeff_logOf_eq_coeff`; both replaced. The indicator lemmas moved to `InformationTheory/HammingSingle.lean`
+  with arbitrary nonzero values. The logarithm lemma is stated for arbitrary variables and any pair of series.
+- [ ] Generalize `curryRingHom` from one variable of `Fin (n + 1)` to `MvPowerSeries (σ ⊕ τ) R ≃+*
+  MvPowerSeries σ (MvPowerSeries τ R)`; `MvPowerSeries.finSuccEquiv` would be a special case. Kept for now:
+  one caller, which separates the longitudinal variable.
 - [ ] Unify the three encodings of a bond step: `Pi.single a + Pi.single b` (`IsingResonantDegree.lean`), the
   edge incidence indicator (`IsingMinimalTransition.lean`), `δ[V, A]` (`IsingHighTemperatureTransfer.lean`).
 - [ ] Private helpers with one caller, made public at the second: `map_mem_map_idealOfVars_pow`,
