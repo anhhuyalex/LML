@@ -9792,6 +9792,9 @@ A level with the weight $\zeta$ and the variance $\delta^2$ adds the constant $\
         SpinGlasses.IsIntegrableActivation.integral_monotonePathRecursion_le_of_map_eq,
         SpinGlasses.IsIntegrableActivation.integral_monotonePathRecursion_lt_of_map_eq,
         SpinGlasses.IsIntegrableActivation.ae_eq_of_add_integral_comp_add_isingEntropy_le,
+        SpinGlasses.IsPathContinuous.exists_forall_le,
+        SpinGlasses.IsPathContinuous.coe_isingParisiValue_eq_iInf,
+        SpinGlasses.IsIntegrableActivation.exists_forall_add_isingEntropy_eq_isingParisiValue_iff,
         SpinGlasses.IsIntegrableActivation.ae_eq_of_add_isingEntropy_eq_randomPerceptronParisiValue,
         SpinGlasses.ae_eq_of_add_isingEntropy_eq_perceptronParisiValue,
         SpinGlasses.exists_isMonotonePath_eq_perceptronParisiValue_and_forall_ae_eq}
@@ -9806,7 +9809,7 @@ Let $V$ be a real function of the monotone paths with values in $[0,1]$.
 \[
  q\mapsto\alpha\int\mathcal V_{f_\theta,1}(q)\,\nu(d\theta)+\int_0^1g(q(u))\,du+S(q)
 \]
-are equal almost everywhere.
+are equal almost everywhere. There is exactly one minimizer, up to null sets, and its value is the infimum over the step paths.
 \item In particular two minimizers in the variational formula for random activation functions (Definition~\ref{def:pp:random-value}) are equal almost everywhere, under the conditions of (2) on $f$.
 \item For every convex Lipschitz function $f$ and every $\alpha\ge0$ the variational formula $\mathscr P_f(\alpha)=\inf_q(\alpha\mathcal V_{f,1}(q)+S(q))$ has exactly one minimizer, up to null sets.
 \end{enumerate}
@@ -9815,7 +9818,7 @@ are equal almost everywhere.
   \leanok
 (1) By Theorem~\ref{thm:pp:minimizer-below-one} all minimizers have values in $[0,v]$ for some $v<1$. Let $p,p'$ be minimizers with $\mu_p\ne\mu_{p'}$, and let $q$ be the quantile function of $\frac12\mu_p+\frac12\mu_{p'}$. By Theorem~\ref{thm:pp:strict-entropy}(4), $S(q)<\frac12S(p)+\frac12S(p')$. So $V(q)+S(q)$ is smaller than the infimum, a contradiction. Hence $\mu_p=\mu_{p'}$, and monotone paths with the same law are equal almost everywhere.
 
-(2) The first term is Lipschitz in $L^1$ with the constant $\frac\alpha2\int K_\theta^2\,\nu(d\theta)$, and it is convex in the law by Theorem~\ref{thm:pp:law-convexity}(1). The second term is Lipschitz in $L^1$, and it is linear in the law. So (1) applies. (3) is the case $g=0$. (4) A minimizer exists by compactness of the monotone paths and lower semicontinuity. The uniqueness is (3) for one type.
+(2) The first term is Lipschitz in $L^1$ with the constant $\frac\alpha2\int K_\theta^2\,\nu(d\theta)$, and it is convex in the law by Theorem~\ref{thm:pp:law-convexity}(1). The second term is Lipschitz in $L^1$, and it is linear in the law. So (1) applies. The two terms are continuous along monotone paths that converge almost everywhere, the entropy is lower semicontinuous, and the monotone paths are compact. So a minimizer exists, and step paths are enough for the infimum. (3) is the case $g=0$. (4) A minimizer exists by compactness of the monotone paths and lower semicontinuity. The uniqueness is (3) for one type.
 \end{proof}
 
 \begin{theorem}[The Parisi measure is unique]\label{thm:pp:parisi-measure-unique}
@@ -9986,7 +9989,7 @@ For a step path the value $\mathcal V_{\varepsilon u,1}(p)$ is the mean of $\log
         SpinGlasses.abs_randomPerceptronParisiValue_add_smul_measure_sub_le,
         SpinGlasses.tendsto_integral_isingPatternFreeEnergy_add_smul_measure}
   \leanok
-  \uses{lem:pp:weak-recursion, def:pp:random-value, thm:pp:random-limit, thm:pp:unique-minimizer}
+  \uses{lem:pp:weak-recursion, def:pp:random-value, thm:pp:random-limit}
 \litsource{No source found for this statement}
 Let $\nu$ and $\nu'$ be finite measures on the types, and let $f$ satisfy the integrability conditions for $\nu$. Let $|u_\theta|\le B$, with $u=0$ almost everywhere for $\nu$ and $f=0$ almost everywhere for $\nu'$. For $\varepsilon\ne0$ take patterns with the density $\nu+\varepsilon^{-2}\nu'$ over the types and the activation functions $f_\theta+\varepsilon u_\theta$. So there are about $\varepsilon^{-2}\nu'(\Theta)N$ weak patterns. Let $P_\varepsilon$ be the variational value of this model, let $\xi(r)=\int K_\theta(r)\,\nu'(d\theta)$ with \eqref{eq:pp:weak-kernel}, and
 \[
@@ -9996,12 +9999,35 @@ Let $\nu$ and $\nu'$ be finite measures on the types, and let $f$ satisfy the in
 \item With $m=\int\mathbb Eu_\theta(G)\,\nu'(d\theta)$ we have $|P_\varepsilon-m/\varepsilon-P_0|\le\frac{B^3}3|\varepsilon|\,\nu'(\Theta)$.
 \item Let $F_{N,\varepsilon}$ be the mean free energy per spin for independent patterns with random types, where the number of patterns divided by $N$ converges to $\nu(\Theta)+\varepsilon^{-2}\nu'(\Theta)>0$. Then $\lim_\varepsilon\lim_N(F_{N,\varepsilon}-m/\varepsilon)=P_0$.
 \end{enumerate}
-The new term is the one of a Gaussian energy with the covariance $N\xi(R)$ in the formula for the mixed $p$-spin models. If $\xi$ is Lipschitz on $[0,1]$ and the functions $f_\theta$ satisfy the conditions of Theorem~\ref{thm:pp:unique-minimizer}(2), then two minimizers in the formula for $P_0$ are equal almost everywhere, by that theorem with $g=\frac12(\xi(1)-\xi)$.
+The new term is the one of a Gaussian energy with the covariance $N\xi(R)$ in the formula for the mixed $p$-spin models.
 \end{theorem}
 \begin{proof}
   \leanok
 (1) By Lemma~\ref{lem:pp:weak-recursion} a weak pattern has the value $\varepsilon\,\mathbb Eu_\theta(G)+\frac{\varepsilon^2}2(\mathbb E[u_\theta(G)^2]-\int_0^1K_\theta(q(r))\,dr)$ up to $\frac{B^3}3|\varepsilon|^3$, for every path $q$. Multiply by $\varepsilon^{-2}$ and integrate for $\nu'$. The error does not depend on $q$, so the infima differ by at most the same error. Finally $\mathbb E[u_\theta(G)^2]=K_\theta(1)$. (2) The limit for $N\to\infty$ is $P_\varepsilon-m/\varepsilon$ by Theorem~\ref{thm:pp:random-limit}. Then use (1).
 \end{proof}
+
+\begin{theorem}[Exactly one minimizer for many weak patterns]\label{thm:pp:weak-patterns-minimizer}
+  \lean{SpinGlasses.lipschitzOnWith_overlapFunction,
+        SpinGlasses.lipschitzOnWith_integral_overlapFunction,
+        SpinGlasses.integral_integral_overlapFunction_comm,
+        SpinGlasses.IsIntegrableActivation.exists_forall_add_overlapFunction_add_isingEntropy_eq_iff}
+  \leanok
+  \uses{thm:pp:weak-patterns-mixed-term, thm:pp:unique-minimizer, lem:pp:correlation-continuous, lem:zv:correlationLipschitz}
+\litsource{No source found for this statement; compare Auffinger and Chen 2014, arXiv:1402.5132, Corollary~1, for mixed $p$-spin models}
+Let $\nu,\nu',f,u$ and $\xi$ be as in Theorem~\ref{thm:pp:weak-patterns-mixed-term}.
+\begin{enumerate}
+\item If $u_\theta$ has the Lipschitz constant $L_\theta$, then $K_\theta$ has the Lipschitz constant $L_\theta^2$ on $[-1,1]$. If $\int L_\theta^2\,\nu'(d\theta)<\infty$, then $\xi$ is Lipschitz on $[-1,1]$ with this constant.
+\item Let almost every $f_\theta$ be convex and Lipschitz, with square integrable Lipschitz constants. If $\xi$ is Lipschitz on $[0,1]$, then the infimum $P_0$ of Theorem~\ref{thm:pp:weak-patterns-mixed-term} is attained by exactly one monotone path, up to null sets.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) This is Lemma~\ref{lem:zv:correlationLipschitz}: by Mehler's expansion $K_\theta'(r)=\mathbb E\,u_\theta'(X)u_\theta'(Y)$ for standard Gaussian variables $X,Y$ with the covariance $r$, and this is at most $L_\theta^2$ in absolute value. (2) Fubini's theorem gives $\int\int_0^1K_\theta(q(r))\,dr\,\nu'(d\theta)=\int_0^1\xi(q(r))\,dr$. So this is Theorem~\ref{thm:pp:unique-minimizer}(2) with $\alpha=1$ and $g=\frac12(\xi(1)-\xi)$.
+\end{proof}
+
+\begin{remark}[The Lipschitz condition]\label{rem:pp:weak-patterns-lipschitz}
+The condition on $\xi$ is not true for every bounded $u$. For the sign function $K(r)=\frac2\pi\arcsin r$, and the slope at $r=1$ is infinite. The condition is used to keep the minimizers below a number less than $1$. We do not know whether the uniqueness needs it. This remark is not formalized.
+\end{remark}
 
 \begin{lemma}[The derivative of the free energy in the weak patterns]\label{lem:pp:weak-derivative}
   \lean{ProbabilityTheory.hasDerivAt_integral_log_sum_exp_iid,

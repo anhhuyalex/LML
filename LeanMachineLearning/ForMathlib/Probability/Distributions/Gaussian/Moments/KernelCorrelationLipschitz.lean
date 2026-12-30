@@ -10,6 +10,8 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Analysis.MeanInequalities
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.HermiteCorrelation
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 
@@ -25,6 +27,7 @@ even when `h a` and `h b` are perfectly correlated.
 ## Main results
 
 * `ProbabilityTheory.abs_integral_mul_gaussianReal_correlated_sub_le`.
+* `ProbabilityTheory.lipschitzOnWith_integral_mul_gaussianReal_correlated`.
 * `ProbabilityTheory.exists_abs_integral_comp_mul_comp_multivariateGaussian_sub_le`.
 
 ## References
@@ -91,6 +94,32 @@ theorem abs_integral_mul_gaussianReal_correlated_sub_le {f g : ℝ → ℝ}
   have h1 := mul_le_mul_of_nonneg_right hpow (mul_nonneg (abs_nonneg (α n)) (abs_nonneg (β n)))
   exact (mul_le_mul_of_nonneg_right h1 hfac.le).trans_eq (by simp only [hα, hβ]; ring)
 
+/-- **Lipschitz functions of a Gaussian pair, as the correlation varies.** If `f` and `g` have the
+Lipschitz constants `L` and `M`, then `r ↦ E f(Z) g(r Z + √(1 - r²) Z')` has the Lipschitz constant
+`L M` on `[-1, 1]`. -/
+theorem lipschitzOnWith_integral_mul_gaussianReal_correlated {f g : ℝ → ℝ} {L M : ℝ≥0}
+    (hf : LipschitzWith L f) (hg : LipschitzWith M g) :
+    LipschitzOnWith (L * M) (fun r => ∫ p, f p.1 * g (r * p.1 + √(1 - r ^ 2) * p.2)
+      ∂(gaussianReal 0 1).prod (gaussianReal 0 1)) (Set.Icc (-1) 1) := by
+  have hreg {k : ℝ → ℝ} {C : ℝ≥0} (hk : LipschitzWith C k) : MemLp k 2 (gaussianReal 0 1) ∧
+      MemLp (deriv k) 2 (gaussianReal 0 1) ∧ √(∫ z, deriv k z ^ 2 ∂gaussianReal 0 1) ≤ C := by
+    have hd (z : ℝ) : ‖deriv k z‖ ≤ C := norm_deriv_le_of_lipschitz hk
+    refine ⟨hk.comp_memLp_of_isFiniteMeasure (memLp_id_gaussianReal 2),
+      .of_bound (measurable_deriv k).aestronglyMeasurable C (ae_of_all _ hd),
+      (Real.sqrt_le_left C.coe_nonneg).2 ?_⟩
+    refine (Real.le_norm_self _).trans (norm_integral_le_of_ae_norm_le (ae_of_all _ fun z => ?_))
+    rw [norm_pow]
+    exact pow_le_pow_left₀ (norm_nonneg _) (hd z) 2
+  obtain ⟨hf2, hdf, hfL⟩ := hreg hf
+  obtain ⟨hg2, hdg, hgM⟩ := hreg hg
+  have hs {r : ℝ} (hr : r ∈ Set.Icc (-1 : ℝ) 1) : r ^ 2 + √(1 - r ^ 2) ^ 2 = 1 := by
+    rw [Real.sq_sqrt (sub_nonneg.2 ((sq_le_one_iff_abs_le_one r).2 (abs_le.2 hr))), add_sub_cancel]
+  refine .of_dist_le_mul fun r hr r' hr' => ?_
+  rw [Real.dist_eq, Real.dist_eq, NNReal.coe_mul, mul_comm]
+  exact (abs_integral_mul_gaussianReal_correlated_sub_le hf.locallyLipschitz hf2 hdf
+    hg.locallyLipschitz hg2 hdg (hs hr) (hs hr')).trans (mul_le_mul_of_nonneg_left
+      (mul_le_mul hfL hgM (Real.sqrt_nonneg _) L.coe_nonneg) (abs_nonneg _))
+
 /-- The difference of two products of rescaled Lipschitz functions is at most a quadratic in the
 two points. -/
 private lemma abs_mul_comp_sub_mul_comp_le {F G : ℝ → ℝ} {L : ℝ≥0} (hF : LipschitzWith L F)
@@ -136,15 +165,6 @@ private lemma abs_mul_comp_sub_mul_comp_le {F G : ℝ → ℝ} {L : ℝ≥0} (hF
   have h6 := mul_le_mul_of_nonneg_left (key |z| |x| hz1 (by rwa [mul_comm]))
     (mul_nonneg L.coe_nonneg (abs_nonneg (b - b')))
   exact (le_of_eq (by ring)).trans ((add_le_add h5 h6).trans_eq (by ring))
-
-/-- A Lipschitz function of a square integrable variable is square integrable. -/
-private lemma memLp_two_comp_lipschitz {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    [IsFiniteMeasure μ] {F : ℝ → ℝ} {L : ℝ≥0} (hF : LipschitzWith L F) {u : α → ℝ}
-    (hu : MemLp u 2 μ) : MemLp (fun x => F (u x)) 2 μ := by
-  have h0 : LipschitzWith L (fun x => F x - F 0) := by
-    simpa using hF.sub (LipschitzWith.const (F 0))
-  have := (h0.comp_memLp (sub_self _) hu).add (memLp_const (F 0))
-  simpa [Function.comp_def, Pi.add_def] using this
 
 /-- A combination `ρ Z + σ Z'` with `ρ² + σ² = 1` has second moment `1`. -/
 private lemma integral_sq_linear_prod_gaussianReal {ρ σ : ℝ} (h : ρ ^ 2 + σ ^ 2 = 1) :
@@ -196,8 +216,8 @@ private lemma exists_abs_integral_scaled_sub_le {F G : ℝ → ℝ} {L : ℝ≥0
     (h1.const_mul ρ).add (h2.const_mul σ)
   have hint : ∀ a b : ℝ,
       Integrable (fun p : ℝ × ℝ => F (a * p.1) * G (b * (ρ * p.1 + σ * p.2))) γ := fun a b =>
-    (memLp_two_comp_lipschitz hF (h1.const_mul a)).integrable_mul
-      (memLp_two_comp_lipschitz hG (hz.const_mul b))
+    (hF.comp_memLp_of_isFiniteMeasure (h1.const_mul a)).integrable_mul
+      (hG.comp_memLp_of_isFiniteMeasure (hz.const_mul b))
   have i1 : Integrable (fun p : ℝ × ℝ => 1 + p.1 ^ 2) γ :=
     (integrable_const 1).add h1.integrable_sq
   have hbound : Integrable (fun p : ℝ × ℝ => L * (|F 0| + |G 0| + L * |M|) * (|a - a'| + |b - b'|)
@@ -222,29 +242,11 @@ private lemma abs_integral_scaled_correlation_sub_le {F G : ℝ → ℝ} {L : �
         ∂(gaussianReal 0 1).prod (gaussianReal 0 1))
       - ∫ p, F (a * p.1) * G (b * (ρ' * p.1 + √(1 - ρ' ^ 2) * p.2))
         ∂(gaussianReal 0 1).prod (gaussianReal 0 1)| ≤ |ρ - ρ'| * ((L * |a|) * (L * |b|)) := by
-  have hreg : ∀ {χ : ℝ → ℝ}, LipschitzWith L χ → ∀ c : ℝ,
-      LocallyLipschitz (fun z => χ (c * z)) ∧ MemLp (fun z => χ (c * z)) 2 (gaussianReal 0 1)
-        ∧ MemLp (deriv fun z => χ (c * z)) 2 (gaussianReal 0 1)
-        ∧ √(∫ z, deriv (fun z => χ (c * z)) z ^ 2 ∂gaussianReal 0 1) ≤ L * |c| := fun {χ} hχ c => by
-    have hlip : LipschitzWith (L * ‖c‖₊) (fun z => χ (c * z)) :=
-      hχ.comp (lipschitzWith_smul c)
-    have hd : ∀ z, ‖deriv (fun z => χ (c * z)) z‖ ≤ L * |c| := fun z => by
-      simpa [Real.norm_eq_abs] using norm_deriv_le_of_lipschitz (x₀ := z) hlip
-    have hd2 : MemLp (deriv fun z => χ (c * z)) 2 (gaussianReal 0 1) :=
-      .of_bound (measurable_deriv _).aestronglyMeasurable _ (.of_forall hd)
-    refine ⟨hlip.locallyLipschitz, memLp_two_comp_lipschitz hχ
-      ((IsGaussian.memLp_two_id (μ := gaussianReal 0 1)).const_mul c), hd2, ?_⟩
-    refine (Real.sqrt_le_left (by positivity)).2 ?_
-    refine (integral_mono hd2.integrable_sq (integrable_const ((L * |c|) ^ 2)) fun z => ?_).trans_eq
-      (by simp)
-    exact sq_le_sq' (neg_le_of_abs_le (hd z)) (le_of_abs_le (hd z))
-  obtain ⟨h1, h2, h3, h4⟩ := hreg hF a
-  obtain ⟨k1, k2, k3, k4⟩ := hreg hG b
-  have hs : ∀ r : ℝ, r ^ 2 ≤ 1 → r ^ 2 + √(1 - r ^ 2) ^ 2 = 1 := fun r hr => by
-    rw [Real.sq_sqrt (by linarith)]; ring
-  refine (abs_integral_mul_gaussianReal_correlated_sub_le h1 h2 h3 k1 k2 k3 (hs ρ hρ)
-    (hs ρ' hρ')).trans (mul_le_mul_of_nonneg_left ?_ (abs_nonneg _))
-  exact mul_le_mul h4 k4 (Real.sqrt_nonneg _) (by positivity)
+  have h := (lipschitzOnWith_integral_mul_gaussianReal_correlated
+    (hF.comp (lipschitzWith_smul a)) (hG.comp (lipschitzWith_smul b))).dist_le_mul ρ
+      (abs_le.1 ((sq_le_one_iff_abs_le_one ρ).1 hρ)) ρ'
+      (abs_le.1 ((sq_le_one_iff_abs_le_one ρ').1 hρ'))
+  simpa [Real.dist_eq, mul_comm] using h
 
 /-- A Gaussian pair written through its two standard deviations and its correlation. -/
 private lemma integral_comp_mul_comp_multivariateGaussian_eq {κ : Type*} [Fintype κ]
@@ -294,7 +296,7 @@ private lemma integral_comp_mul_comp_multivariateGaussian_eq {κ : Type*} [Finty
     simp only [zero_add, ← hR, hcoord _ a ha, hcoord _ b hb]
   have hL : ∀ {χ : ℝ → ℝ}, LipschitzWith L χ → ∀ c : ℝ,
       MemLp (fun z => χ (c * z)) 2 (gaussianReal 0 1) := fun hχ c =>
-    memLp_two_comp_lipschitz hχ ((IsGaussian.memLp_two_id (μ := gaussianReal 0 1)).const_mul c)
+    hχ.comp_memLp_of_isFiniteMeasure ((IsGaussian.memLp_two_id (μ := gaussianReal 0 1)).const_mul c)
   have h1 := hasSum_integral_mul_inner_stdGaussian (hL hF (√(S a a))) (hL hG (√(S b b)))
     (hw1 a ha) (hw1 b hb)
   rw [hwρ] at h1

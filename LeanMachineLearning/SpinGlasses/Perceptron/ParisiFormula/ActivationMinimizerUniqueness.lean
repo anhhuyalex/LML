@@ -9,6 +9,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomAct
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConvexityInLaw
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathFunctionalPerturbation
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathFunctionalSemicontinuity
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyStrictConvexity
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StrictConvexityInLaw
@@ -37,6 +38,8 @@ unless almost every `f θ` is affine.
 * `SpinGlasses.IsIntegrableActivation.ae_eq_of_add_integral_comp_add_isingEntropy_le`: two
   minimizers are equal almost everywhere, for random activation functions and a term that is linear
   in the law of the path.
+* `SpinGlasses.IsIntegrableActivation.exists_forall_add_isingEntropy_eq_isingParisiValue_iff`: this
+  problem has exactly one minimizer.
 * `SpinGlasses.IsIntegrableActivation.integral_monotonePathRecursion_lt_of_map_eq`: the mean value
   is strictly convex in the law of the path.
 * `SpinGlasses.IsIntegrableActivation.ae_eq_of_add_isingEntropy_eq_randomPerceptronParisiValue`: two
@@ -174,6 +177,32 @@ theorem ae_eq_of_add_integral_comp_add_isingEntropy_le (h : IsIntegrableActivati
       (hr.integrable_map_of_continuousOn hg.continuousOn)
       (hr'.integrable_map_of_continuousOn hg.continuousOn)]
     linarith
+
+/-- **The variational problem with a term that is linear in the law has exactly one minimizer,** for
+random convex activation functions `f θ` and a Lipschitz function `g`. The function `W` is the
+functional `α ∫ V_{f θ}(q) ∂ν + ∫ g(q(u)) du` at the step paths `q`, and `isingParisiValue W` is the
+variational value. A monotone path attains this value if and only if it is equal to `p` almost
+everywhere. -/
+theorem exists_forall_add_isingEntropy_eq_isingParisiValue_iff (h : IsIntegrableActivation ν f)
+    [SFinite ν] (hK : Integrable (fun θ => (K θ : ℝ) ^ 2) ν)
+    (hf : ∀ᵐ θ ∂ν, LipschitzWith (K θ) (f θ)) (hconv : ∀ᵐ θ ∂ν, ConvexOn ℝ univ (f θ))
+    (hα : 0 ≤ α) {g : ℝ → ℝ} {C : ℝ≥0} (hg : LipschitzOnWith C g (Icc 0 1))
+    {W : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ} (hW : ∀ k ζ q, IsStepPath k ζ q → q k ≤ 1 → W k ζ q =
+      α * (∫ θ, stepPathRecursion (f θ) 1 k ζ q ∂ν) + ∫ u in (0 : ℝ)..1, g (stepPath k ζ q u)) :
+    ∃ p, IsMonotonePath 1 p ∧ ∀ q, IsMonotonePath 1 q →
+      (((α * (∫ θ, monotonePathRecursion (f θ) 1 q ∂ν) + ∫ u in (0 : ℝ)..1, g (q u) : ℝ) : EReal) +
+        isingEntropy q = isingParisiValue W ↔ q =ᵐ[volume.restrict (Ioo 0 1)] p) := by
+  have hV : IsPathContinuous 1 fun q => α * (∫ θ, monotonePathRecursion (f θ) 1 q ∂ν) +
+      ∫ u in (0 : ℝ)..1, g (q u) := fun _ _ hq hp hlim =>
+    ((h.isPathContinuous_integral_monotonePathRecursion.const_mul α) hq hp hlim).add
+      (isPathContinuous_integral_comp hg.continuousOn hq hp hlim)
+  have e := hV.coe_isingParisiValue_eq_iInf (W := W) fun k ζ q hq hq1 => by
+    rw [h.integral_monotonePathRecursion_stepPath hq hq1, hW k ζ q hq hq1]
+  obtain ⟨p, hp, hpP⟩ := hV.exists_isMonotonePath_eq e.symm
+  refine ⟨p, hp, fun q hq => ⟨fun hqP => h.ae_eq_of_add_integral_comp_add_isingEntropy_le hK hf
+    hconv hα hg (fun q hq => e.trans_le (iInf₂_le q hq)) hq hp hqP.le hpP.le, fun hae => ?_⟩⟩
+  rw [← hpP, isingEntropy_congr_ae hae]
+  exact congrArg (fun x : ℝ => (x : EReal) + isingEntropy p) (hV.congr_ae hq hp hae)
 
 /-- **Two minimizers of the variational problem are equal almost everywhere, for random convex
 activation functions.** Let almost every activation function be convex and Lipschitz, and let the

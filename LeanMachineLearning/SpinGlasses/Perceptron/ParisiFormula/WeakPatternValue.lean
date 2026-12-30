@@ -77,22 +77,16 @@ theorem measurable_integral_overlapFunction (hu : Measurable (Function.uncurry u
       ∫ z : ℝ × ℝ, u θ z.1 * u θ (r * z.1 + √(1 - r ^ 2) * z.2)
         ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = K θ r)
     {p : ℝ → ℝ} (hp : IsMonotonePath 1 p) : Measurable fun θ => ∫ s in (0 : ℝ)..1, K θ (p s) := by
-  -- a measurable path with values in `[-1, 1]` that is equal to `p` almost everywhere on `(0, 1)`
-  let p' (s : ℝ) : ℝ := max (-1) (min (hp.aemeasurable.mk p s) 1)
-  have hp' : Measurable p' := by
-    have := hp.aemeasurable.measurable_mk
-    fun_prop
-  have hI (s : ℝ) : p' s ∈ Icc (-1 : ℝ) 1 :=
-    ⟨le_max_left _ _, max_le (by norm_num) (min_le_right _ _)⟩
+  -- a measurable path with values in `[0, 1]` that is equal to `p` almost everywhere on `(0, 1)`
+  obtain ⟨p', hp', hr, hae⟩ := hp.aemeasurable.exists_ae_eq_range_subset
+    ((ae_restrict_mem measurableSet_Ioo).mono hp.mem_Icc) (nonempty_Icc.2 zero_le_one)
   have e (θ : Θ) : ∫ s in (0 : ℝ)..1, K θ (p s) = ∫ s in Ioo (0 : ℝ) 1, K θ (p' s) := by
     rw [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo]
-    refine integral_congr_ae ?_
-    filter_upwards [hp.aemeasurable.ae_eq_mk, ae_restrict_mem measurableSet_Ioo] with s h1 h2
-    have h3 := hp.mem_Icc s h2
-    simp only [p', ← h1, min_eq_left h3.2, max_eq_right ((by norm_num : (-1 : ℝ) ≤ 0).trans h3.1)]
+    exact integral_congr_ae (hae.mono fun s hs => congrArg (K θ) hs)
   simp only [e]
-  exact (measurable_overlapFunction hu hK measurable_fst (hp'.comp measurable_snd)
-    fun z => hI z.2).stronglyMeasurable.integral_prod_right'.measurable
+  exact (measurable_overlapFunction hu hK measurable_fst (hp'.comp measurable_snd) fun z =>
+    Icc_subset_Icc_left (by norm_num) (hr (mem_range_self
+      z.2))).stronglyMeasurable.integral_prod_right'.measurable
 
 variable {ν : Measure Θ} [IsFiniteMeasure ν]
 
