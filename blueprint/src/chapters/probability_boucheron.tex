@@ -1626,6 +1626,51 @@ The book considers the ball $S_k=\{|t|\le k\}$ and a \emph{monotone} set $A$, wh
 \end{itemize}
 \end{remark}
 
+\section{Edge isoperimetry in biased cubes (Section~4.7)}\label{sec:boucheron:entropy-isoperimetry}
+
+Write $\varphi(x)=-x\log x$ with $\varphi(0)=0$.
+
+\begin{theorem}[Edge isoperimetry in product spaces]\label{thm:boucheron:entropy-isoperimetry-product}
+  \lean{MeasureTheory.negMulLog_measureReal_pi_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, proof of Theorem~4.11, there for Bernoulli factors}
+Let $P=\mu_1\otimes\dots\otimes\mu_n$ be a product of arbitrary probability spaces, let $A$ be a measurable set, and let $A_i(x)$ be the section of $A$ through $x$ in the direction $i$. Then
+\[
+\varphi(P(A))\le\sum_{i=1}^n\int\varphi\big(\mu_i(A_i(x))\big)\,dP(x).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The entropy of an indicator $\mathbf 1_B$ under a probability measure $\nu$ is $\varphi(\nu(B))$, because $\varphi$ vanishes at $0$ and $1$. The claim is the subadditivity of the entropy, which is taken from Tau~Ceti, for $\mathbf 1_A$.
+\end{proof}
+
+\begin{theorem}[Edge isoperimetry for random sets]\label{thm:boucheron:entropy-isoperimetry}
+  \lean{ProbabilityTheory.negMulLog_setBernoulli_real_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~4.11}
+Let $\mathbb P_p$ be the law of the random subset of a finite set $u$ which contains each point independently with probability $p\in[0,1]$. For a family $S$ of sets let $I_i^+$ be the probability that $s\cup\{i\}\in S$ and $s\setminus\{i\}\notin S$, and let $I_i^-$ be the probability that $s\setminus\{i\}\in S$ and $s\cup\{i\}\notin S$. Then
+\[
+\varphi(\mathbb P_p(S))\le\varphi(p)\sum_{i\in u}I_i^++\varphi(1-p)\sum_{i\in u}I_i^-.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:entropy-isoperimetry-product}
+In Theorem~\ref{thm:boucheron:entropy-isoperimetry-product} the probability of a section is $p$, $1-p$, $0$ or $1$, according to whether $s\cup\{i\}$ and $s\setminus\{i\}$ belong to $S$.
+\end{proof}
+
+\begin{corollary}[Increasing families]\label{cor:boucheron:entropy-isoperimetry-increasing}
+  \lean{IsUpperSet.negMulLog_setBernoulli_real_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Corollary~4.12}
+If $S$ is increasing and $I_i$ is the probability that $i$ is pivotal, then $\varphi(\mathbb P_p(S))\le\varphi(p)\sum_{i\in u}I_i$. For the family of the sets that contain a fixed set of $k$ points both sides are $k\,p^k\log\frac1p$ (this example is not formalized).
+\end{corollary}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:entropy-isoperimetry}
+For an increasing family $I_i^-=0$ and $I_i^+=I_i$.
+\end{proof}
+
 \section{The convex distance and bin packing (Sections~7.4 and~7.6)}\label{sec:boucheron:bin-packing}
 
 Let $A$ be a set in a finite product of sets and let $x$ be a point of the product. Talagrand's convex distance is

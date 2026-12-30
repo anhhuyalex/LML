@@ -31,7 +31,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 3.21 | done: `evariance_poissonMeasure_le` (`CompoundPoincare.lean`) |
 | 3.19, 3.22 | small lemmas, to check |
 | 4.1, 4.9, 4.10, 4.22 | Tau Ceti: `Integral/Entropy/{Han,Pi}.lean` |
-| 4.2–4.4, 4.11, 4.12 (edge isoperimetry, biased cube) | Tau Ceti: `Fourier/BooleanCube/EdgeIsoperimetric.lean` for the uniform cube; the biased forms 4.11 and 4.12 are open. Route: tensorization of the entropy (`TauCeti.entropy_pi_le_sum_integral`) for products of Bernoulli laws, next to `MonotoneInfluence.lean` |
+| 4.2–4.4, 4.11, 4.12 (edge isoperimetry, biased cube) | Tau Ceti: `Fourier/BooleanCube/EdgeIsoperimetric.lean` for the uniform cube; the biased forms 4.11 and 4.12 are done in LML: `Probability/Combinatorics/EntropyIsoperimetry.lean`, from an inequality for the sections of a set in any product of probability spaces |
 | 4.4–4.8, 6.14 (VC entropy, combinatorial entropies) | **done**, see below |
 | 4.13–4.15, 4.17, 4.18 | Tau Ceti: `Integral/Entropy/Duality.lean`, `EntropyMethod/Transportation.lean`; 4.18 for general `φ` to check |
 | 4.16 (the mean minimizes the expected Bregman divergence) | **done**, see below |

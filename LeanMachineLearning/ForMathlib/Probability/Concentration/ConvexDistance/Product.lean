@@ -208,8 +208,9 @@ theorem lintegral_exp_convexDistance_sq_mul_measure_le {ι : Type*} [Fintype ι]
       pow_ne_zero _ (Nat.cast_ne_zero.2 (by positivity))
     rw [Fintype.card_fin, Nat.add_sub_cancel (n := m + 1) (m := 1)] at h
     refine (ENNReal.mul_le_mul_iff_right hc0 (by finiteness)).1 (h.trans_eq ?_)
-    rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_pow (by positivity),
-      ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul (by positivity), ← mul_pow]
+    rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_natCast]
+    rw [← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_pow (by positivity)]
+    rw [← ENNReal.ofReal_mul (by positivity), ← mul_pow]
     congr 1
     simp only [Fintype.card_pi, Fintype.card_fin, Finset.prod_const, Finset.card_univ]
     push_cast
@@ -272,9 +273,10 @@ theorem measureReal_mul_measureReal_le {ι : Type*} [Fintype ι] {α : ι → Ty
     gcongr with x
     exact indicator_le hexp x
   have h := ENNReal.toReal_mono ENNReal.one_ne_top key
-  rw [ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_ofReal (Real.exp_pos _).le,
-    ENNReal.toReal_one, mul_assoc] at h
-  rw [neg_div, Real.exp_neg, ← one_div, le_div_iff₀' (Real.exp_pos _), mul_comm (Measure.real _ A)]
+  simp only [ENNReal.toReal_mul, ENNReal.toReal_ofReal (Real.exp_pos _).le, ENNReal.toReal_one,
+    mul_assoc] at h
+  rw [neg_div, Real.exp_neg, ← one_div]
+  rw [le_div_iff₀' (Real.exp_pos _), mul_comm (Measure.real _ A)]
   exact h
 
 /-- **Tails of a function with one-sided weights.** Let `f x ≤ f y + ∑ i with x i ≠ y i, c x i + b`
