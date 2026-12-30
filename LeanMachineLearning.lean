@@ -150,6 +150,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.BoundedAbove
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.BoundedSupportingSlope
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.BrascampLieb
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Bregman.Basic
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.CompSqrt
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.ConcaveMaxBound
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.ConcaveSum
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.ConicCaratheodory
@@ -371,6 +372,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhSigmo
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TrigSquareParam
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TruncatedSquare
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TwentyFivePowExp
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TwoPointPhiSobolev
 public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.DoublingSequence
 public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.GeometricPairing
 public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.InvNat
@@ -704,6 +706,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.M
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.ParametrizedL2
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.SecondOrderTangentBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PhiEntropy.Basic
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PhiEntropy.Bernoulli
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PhiEntropy.Necessity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PhiEntropy.Product
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PhiEntropy.Sobolev

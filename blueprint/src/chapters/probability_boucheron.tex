@@ -241,10 +241,102 @@ In Theorem~14.7 the book asks only that $\tilde Z\le\min_iZ_i$. The first bound 
 $n=1$, $\Phi(x)=x^2$, $\eta(z)=z^2$ on $(-\infty,0]$, $Z$ uniform on $\{-2,0\}$ and $Z_1=\tilde Z=0$, the right sides vanish since $\eta'(0)=0$, but $H_\Phi(\eta(Z))=\operatorname{Var}(Z^2)=4$.
 \end{remark}
 
+\section{$\Phi$-Sobolev inequalities for Bernoulli variables (Section~14.3)}
+
+For $\Phi(z)=z^{2/r}$ with $1\le r\le2$ the $\Phi$-entropy of $|f|^r$ is $\mathbb Ef^2-(\mathbb E|f|^r)^{2/r}$. For $r=1$ and $f\ge0$ this is the variance. For $r\to2$ it is
+$(2-r)\operatorname{Ent}(f^2)/2$ to first order. The inequalities of this section interpolate between those of Efron--Stein and of Gross.
+
+\begin{theorem}[Convex functions of the square]\label{thm:boucheron:comp-sqrt}
+  \lean{convexOn_comp_sqrt, Real.convexOn_one_add_sqrt_rpow_add, Real.convexOn_one_add_sqrt_rpow_add_rpow}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~14.4; the criterion is not in the book}
+Let $D\subset[0,\infty)$ be convex and $h$ continuous on $\{\sqrt z:z\in D\}$. If $h'(x)/x$ is nondecreasing on $\{\sqrt z:z\in\operatorname{int}D\}$, then $z\mapsto h(\sqrt z)$ is convex on $D$.
+For $1\le r\le2$ and $q\ge1$ the function $\bigl((1+\sqrt z)^r+(1-\sqrt z)^r\bigr)^q$ is convex on $[0,1]$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The derivative of $h(\sqrt z)$ is $h'(\sqrt z)/(2\sqrt z)$. For $h(x)=(1+x)^r+(1-x)^r$ the function $h'(x)=r\bigl((1+x)^{r-1}-(1-x)^{r-1}\bigr)$ vanishes at $0$. It is convex on $[0,1)$: its derivative is a multiple of
+$(1+x)^{r-2}+(1-x)^{r-2}$, which is nondecreasing since $w^{r-2}$ is convex. So $h'(x)/x$ is nondecreasing. Then compose with the nondecreasing convex function $w^q$.
+\end{proof}
+
+\begin{definition}[The constant on two points]\label{def:boucheron:two-point-constant}
+  \lean{Real.twoPointSobolevConstant, Real.twoPointSobolevConstant_half, Real.twoPointSobolevConstant_of_ne}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorems~14.8 and~14.9}
+Put $C_{1/2,r}=2-r$, and for $p\ne\frac12$
+\[
+ C_{p,r}=\frac{p^{1-2/r}-(1-p)^{1-2/r}}{(1-p)p^{1-2/r}-p(1-p)^{1-2/r}} .
+\]
+\end{definition}
+
+\begin{theorem}[The two-point inequality with the best constant]\label{thm:boucheron:two-point}
+  \lean{Real.twoPoint_sub_rpow_le, Real.twoPoint_sub_rpow_eq, Real.isLeast_twoPointSobolevConstant,
+        Real.twoPointSobolevConstant_nonneg, Real.twoPointSobolevConstant_one_sub}
+  \leanok
+  \uses{def:boucheron:two-point-constant}
+\litsource{Boucheron--Lugosi--Massart, Theorem~14.9 for $n=1$; for $p=\frac12$, Theorem~14.8 for $n=1$, where the optimality is not stated in the book}
+Let $0<p<1$ and $1\le r\le2$. For all real $a$ and $b$
+\[
+ pa^2+(1-p)b^2-\bigl(p|a|^r+(1-p)|b|^r\bigr)^{2/r}\le C_{p,r}\,p(1-p)(a-b)^2,
+\]
+and $C_{p,r}$ is the least constant with this property. For $p\ne\frac12$ there is equality for $a=(1-p)^{2/r}$, $b=p^{2/r}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:comp-sqrt}
+Let $a,b\ge0$ and $p\ne\frac12$. Put $P=p^{1/r}$, $Q=(1-p)^{1/r}$, $u=Pa$, $v=Qb$. The constant is chosen such that
+\[
+ pa^2+(1-p)b^2-C_{p,r}\,p(1-p)(a-b)^2=A(u^2+v^2)+2Duv
+\]
+is symmetric in $u$ and $v$. Both this form and $(u^r+v^r)^{2/r}$ have the value $1$ and the same gradient at $(P,Q)$, which is the point $a=b=1$. By homogeneity let $u+v=2$ and $z=(u-v)^2/4$. Then the form is affine in $z$, and
+$(u^r+v^r)^{2/r}=\bigl((1+\sqrt z)^r+(1-\sqrt z)^r\bigr)^{2/r}$ is convex in $z$ by Theorem~\ref{thm:boucheron:comp-sqrt}. So the affine function is its tangent at the point $z_0\ne0$ of $(P,Q)$, and lies below it. Both functions are symmetric, so there is
+also equality at the exchanged point $(Q,P)$, which gives the equality case.
+
+For $p=\frac12$ the inequality is Bonami's two-point inequality with the exponents $r$ and $2$ and the factor $\sqrt{r-1}$, applied to $\frac{a+b}2$ and $\frac{a-b}2$. This factor is optimal, hence so is $2-r$.
+Signs of $a$ and $b$ do not matter, since $C_{p,r}\ge0$ and $\bigl||a|-|b|\bigr|\le|a-b|$.
+\end{proof}
+
+\begin{theorem}[$\Phi$-Sobolev inequalities for Bernoulli variables]\label{thm:boucheron:bernoulli}
+  \lean{MeasureTheory.phiEntropy_bool_le, MeasureTheory.phiEntropy_pi_bool_le, MeasureTheory.phiEntropy_pi_bool_le_of_uniform}
+  \leanok
+  \uses{def:boucheron:phi-entropy, def:boucheron:two-point-constant}
+\litsource{Boucheron--Lugosi--Massart, Theorems~14.8 and~14.9, there for nonnegative $f$ and equal $p_i$}
+Let $X_1,\dots,X_n$ be independent with values in a set of two points and $\mathbb P(X_i=1)=p_i$. For $1\le r\le2$, $\Phi(z)=z^{2/r}$ and every real function $f$,
+\[
+ H_\Phi(|f|^r)\le\sum_iC_{p_i,r}\,\mathbb E\operatorname{Var}_i(f),\qquad \operatorname{Var}_i(f)=p_i(1-p_i)(D_if)^2,
+\]
+where $D_if$ is the difference of the values of $f$ for $X_i=1$ and $X_i=-1$. For $p_i=\frac12$ the right side is $\frac{2-r}4\,\mathbb E\sum_i(D_if)^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:subadditivity, thm:boucheron:two-point, thm:boucheron:class-examples}
+The function $z^{2/r}$ is in the class $\mathcal C([0,\infty))$, since $1\le2/r\le2$. So the $\Phi$-entropy is subadditive, and the claim follows from the two-point inequality in every coordinate. The book proves Theorem~14.8 from the
+hypercontractive inequality on the cube instead.
+\end{proof}
+
+\begin{corollary}[The logarithmic Sobolev inequality for Bernoulli variables]\label{cor:boucheron:log-sobolev}
+  \lean{MeasureTheory.entropy_sq_pi_bool_le, Real.tendsto_twoPointSobolevConstant_div}
+  \leanok
+  \uses{def:boucheron:two-point-constant}
+\litsource{Boucheron--Lugosi--Massart, Corollary~14.10 and Theorem~5.2}
+Let $c(p)=\frac1{1-2p}\log\frac{1-p}p$ for $p\ne\frac12$ and $c(\frac12)=2$. Then $C_{p,r}/(2-r)\to c(p)/2$ for $r\to2$, and with the notation of Theorem~\ref{thm:boucheron:bernoulli}
+\[
+ \operatorname{Ent}(f^2)\le\sum_ic(p_i)\,\mathbb E\operatorname{Var}_i(f).
+\]
+\end{corollary}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:subadditivity, thm:boucheron:class-examples}
+The limit is a quotient of derivatives in $r$ at $r=2$. The inequality for two points is in Tau Ceti
+(\texttt{MeasureTheory.Measure.twoPointConstant\_mul\_entropy\_sq\_le\_variance}, where the constant is $1/c(p)$); see also the sections on logarithmic Sobolev inequalities of Chapter~\ref{chap:vanhandel}. The entropy is subadditive.
+\end{proof}
+
 \section{Errata of the book}\label{sec:boucheron:errata}
 
 \begin{itemize}
 \item Remark~14.6: the function $|x|^p$ with $1<p<2$ is given as an example on the whole line. But $1/\Phi''$ is a multiple of $|x|^{2-p}$, which is not
   concave on $\mathbb R$, and the $\Phi$-entropy is not subadditive; see Theorem~\ref{thm:boucheron:abs-power}. The example is correct on $[0,\infty)$, and for $p=2$.
 \item Theorem~14.7: the condition $\tilde Z\le\min_iZ_i$ is not sufficient; see Remark~\ref{rem:boucheron:sobolev}.
+\item Proof of Theorem~14.9: the displayed value of $y_0$ has the numerator $(1-p)^{1-1/r}-p^{-1/r}$. For $r=1$ and $p=\frac14$ it gives $y_0=-3$, which is not in $(-1,1)$. The condition
+  $p^{-1/r}(1-y_0)=(1-p)^{-1/r}(1+y_0)$ gives $y_0=\bigl((1-p)^{1/r}-p^{1/r}\bigr)/\bigl((1-p)^{1/r}+p^{1/r}\bigr)$. The statement is correct.
 \end{itemize}
