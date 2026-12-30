@@ -861,8 +861,14 @@ Numbered statements of the notes that the blueprint chapter cites: all 43 theore
 problems (3.19(a)-(c) and 5.8(b) are left out for the reasons above). Lemmas 4.3, 6.10, 7.3, 9.1, 9.6, 9.7 and Proposition 9.9 were already
 available and are now cited in the list at the end of the chapter. Of the examples 30 of 50 are cited, of the remarks 15 of 60.
 
-- [ ] Read the uncited examples and remarks one by one, and formalize or cite those that make a precise claim. Examples: 1.1-1.3, 2.2, 2.5, 2.12,
-  3.4, 3.10, 3.19, 4.2, 4.4, 4.14, 7.2, 7.8, 7.9, 8.2-8.4, 8.7, 8.10.
+- [x] Read the uncited examples and remarks one by one. The precise claims (Examples 2.5, 3.10, 3.19, 4.14, 7.9, 8.7, 8.10, Remark 5.18) were
+  already covered and are now in the section on definitions and remarks. Example 7.9 has a slip for n = 1 (errata section). The rest is
+  motivation or informal discussion. Remark 2.6 (the variance of the largest eigenvalue is of order n^(-1/3)) and Remark 8.22 (a conjecture on
+  first passage percolation) quote results or conjectures from outside the notes, without a proof there; they are not formalized.
+- [ ] Generalize: state once that, for random probability measures on any space with `μ i → ρ` weakly in probability, `E ‖∫ f dμ i - ∫ f dρ‖ → 0`
+  for bounded continuous `f` with values in a normed space. This is the second half of the proof of
+  `tendsto_integral_norm_integral_sub_of_resolventTransform`; look for the same argument in `StieltjesContinuityHalfLine.lean`,
+  `VagueConvergence.lean` and `SpectralConvergence.lean`.
 - [x] Compare `StieltjesInversion.lean` and `StieltjesContinuity.lean` with Tau Ceti's `MeasureTheory/Measure/ResolventTransform/`. The
   continuity theorem for random measures now follows from Tau Ceti's `InProbability.lean` (about 100 lines of proof became 40, and the
   filter need not be countably generated). Kept: the inversion formula against bounded continuous functions and at continuity points, which

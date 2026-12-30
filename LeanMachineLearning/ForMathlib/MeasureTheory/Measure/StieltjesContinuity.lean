@@ -26,8 +26,8 @@ are read off resolvents in random matrix theory.
 
 It follows from Tau Ceti's theorem on convergence in probability
 (`ProbabilityMeasure.tendsto_measure_notMem_nhds_iff_resolventTransform`): convergence in mean
-of the transforms gives weak convergence in probability by Markov's inequality, and then the means of
-bounded continuous functions of the measure converge. No countability of the filter is needed.
+of the transforms gives weak convergence in probability by Markov's inequality, and then the means
+of bounded continuous functions of the measure converge. No countability of the filter is needed.
 
 There is also a quantitative comparison of two measures, by smoothing with the Cauchy kernel:
 
