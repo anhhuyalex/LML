@@ -17028,3 +17028,5 @@ AddSubgroup.existsUnique_of_linear_approx
 IsNilpotent.existsUnique_exp_conj_mem
 Matrix.existsUnique_exp_conj_charge
 Matrix.exp_conj_charge_kronecker
+SimpleGraph.Connected.card_finset_le_sum_add_one
+SimpleGraph.Connected.card_finset_eq_sum_add_one_iff
