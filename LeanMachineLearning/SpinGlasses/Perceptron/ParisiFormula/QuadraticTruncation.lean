@@ -167,25 +167,25 @@ private theorem half_mul_sq_sub_le_min {K : ℝ} (hK : 0 < K) (y : ℝ) :
 /-- **The error per spin of a truncation at the level** `K`. Let `M N / N → α > 0`. There is a
 constant `C`, which depends only on `b` and `α`, such that for every `K > 0` the free energies per
 spin for the activations `b y² / 2` and `min (b y² / 2) K` differ in mean by at most `C / K` for all
-large `N`. The additional energies `e N σ` are arbitrary. -/
+large `N`. The bound is uniform in the additional energies `e σ`. -/
 theorem exists_forall_eventually_integral_abs_min_half_mul_sq_sub_le {M : ℕ → ℕ} {α : ℝ}
     (hα : 0 < α) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) (b : ℝ) :
-    ∃ C, 0 ≤ C ∧ ∀ (e : ∀ N, (Fin N → ℤˣ) → ℝ) (K : ℝ), 0 < K → ∀ᶠ N : ℕ in atTop,
+    ∃ C, 0 ≤ C ∧ ∀ K : ℝ, 0 < K → ∀ᶠ N : ℕ in atTop, ∀ e : (Fin N → ℤˣ) → ℝ,
       Integrable (fun x =>
-        (N : ℝ)⁻¹ * Real.log ((2 ^ N)⁻¹ * ∑ σ, Real.exp (e N σ +
+        (N : ℝ)⁻¹ * Real.log ((2 ^ N)⁻¹ * ∑ σ, Real.exp (e σ +
           ∑ a, b / 2 * patternField[N, σ, x a] ^ 2)) -
-        (N : ℝ)⁻¹ * Real.log ((2 ^ N)⁻¹ * ∑ σ, Real.exp (e N σ +
+        (N : ℝ)⁻¹ * Real.log ((2 ^ N)⁻¹ * ∑ σ, Real.exp (e σ +
           ∑ a, min (b / 2 * patternField[N, σ, x a] ^ 2) K))) patternLaw[M N, N] ∧
-      ∫ x, |(N : ℝ)⁻¹ * Real.log ((2 ^ N)⁻¹ * ∑ σ, Real.exp (e N σ +
+      ∫ x, |(N : ℝ)⁻¹ * Real.log ((2 ^ N)⁻¹ * ∑ σ, Real.exp (e σ +
           ∑ a, b / 2 * patternField[N, σ, x a] ^ 2)) -
-        (N : ℝ)⁻¹ * Real.log ((2 ^ N)⁻¹ * ∑ σ, Real.exp (e N σ +
+        (N : ℝ)⁻¹ * Real.log ((2 ^ N)⁻¹ * ∑ σ, Real.exp (e σ +
           ∑ a, min (b / 2 * patternField[N, σ, x a] ^ 2) K))| ∂patternLaw[M N, N] ≤ C / K := by
   set R := 49152 * (4 * (1 + α) ^ 2) / α with hR
-  refine ⟨b ^ 2 / 16 * (R + 1), by positivity, fun e K hK => ?_⟩
-  filter_upwards [(tendsto_truncation_error hα hM).eventually_lt_const (lt_add_one R)] with N hN
+  refine ⟨b ^ 2 / 16 * (R + 1), by positivity, fun K hK => ?_⟩
+  filter_upwards [(tendsto_truncation_error hα hM).eventually_lt_const (lt_add_one R)] with N hN e
   obtain ⟨h1, h2⟩ := integrable_and_integral_abs_log_sum_exp_add_half_mul_sq_sub_le (N := N)
     (M := M N) (g := fun y => min (b / 2 * y ^ 2) K) (by positivity) (by fun_prop)
-    (fun y => min_le_left _ _) (half_mul_sq_sub_le_min hK) (e N)
+    (fun y => min_le_left _ _) (half_mul_sq_sub_le_min hK) e
   have hN0 : (0 : ℝ) ≤ (N : ℝ)⁻¹ := inv_nonneg.2 N.cast_nonneg
   simp only [← mul_sub, abs_mul, abs_of_nonneg hN0, integral_const_mul]
   refine ⟨h1.const_mul _, (mul_le_mul_of_nonneg_left h2 hN0).trans ?_⟩
