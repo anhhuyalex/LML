@@ -1674,7 +1674,7 @@ mean and its variance.
 
 \begin{theorem}[The mixed $p$-spin Hamiltonian is a Gaussian field]\label{thm:sg:mixedgauss}
   \lean{SpinGlasses.mixedPSpin_hasGaussianLaw, SpinGlasses.integral_mixedPSpin_eq_zero,
-        Int.abs_units_cast_le_one, Int.units_cast_sq}
+        Int.abs_units_cast_le_one, Int.cast_units_sq}
   \leanok
   \uses{lem:sg:serieslaw, thm:sg:mixedcov}
 \pansource{(1.12), (1.14), (1.15)}
@@ -9601,7 +9601,7 @@ $P_Z\otimes P_G$; use Fubini's theorem.
   \lean{MeasurableSpace.comap_pi,
         MeasurableSpace.comap_pi_subtype,
         MeasurableSpace.comap_pi_range,
-        ProbabilityTheory.iIndepFun.indepFun_set_of_disjoint,
+        ProbabilityTheory.iIndepFun.indepFun_set,
         ProbabilityTheory.Measure.prod_diagonal_eq_zero,
         TauCeti.measurePreserving_finThreeArrow,
         MeasureTheory.measurePreserving_prod_regroup,

@@ -107,7 +107,7 @@ theorem integral_exp_sum_skGibbsEnergy_replicas {N : ℕ} (hN : 0 < N) (n : ℕ)
       _ = _ := by rw [this]; field_simp
   rw [hsq]
   have h397 := sum_finPairs_sq_replicas n N (fun l i => ((σ l i : ℤ) : ℝ))
-    (fun l i => Int.units_cast_sq _)
+    (fun l i => Int.cast_units_sq _)
   rw [h397, ← Real.exp_add]
   congr 1
   field_simp

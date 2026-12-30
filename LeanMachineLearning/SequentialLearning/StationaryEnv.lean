@@ -9,7 +9,7 @@ import LeanMachineLearning.ForMathlib.Probability.Independence.Conditional
 import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.MapComap
 public import LeanMachineLearning.SequentialLearning.Algorithm
 public import Mathlib.Probability.Independence.Conditional
-import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Dirac
+import TauCeti.MeasureTheory.Measure.Dirac
 import LeanMachineLearning.ForMathlib.Probability.HasCondDistrib
 
 /-!
@@ -474,7 +474,7 @@ instance : (Environment.banditSeq ν).IsOblivious :=
 
 @[simp]
 lemma obsLaw_banditSeq (n : ℕ) : (Environment.banditSeq ν).obsLaw n = Measure.dirac () :=
-  Measure.eq_dirac_of_subsingleton' _ ()
+  Measure.eq_dirac_of_subsingleton _ ()
 
 @[simp]
 lemma feedbackCondObsAction_banditSeq (n : ℕ) :
@@ -525,7 +525,7 @@ instance : (Environment.bandit ν).IsOblivious :=
 
 @[simp]
 lemma obsLaw_bandit (n : ℕ) : (Environment.bandit ν).obsLaw n = Measure.dirac () :=
-  Measure.eq_dirac_of_subsingleton' _ ()
+  Measure.eq_dirac_of_subsingleton _ ()
 
 @[simp]
 lemma feedbackCondObsAction_bandit (n : ℕ) :

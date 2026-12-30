@@ -98,8 +98,8 @@ theorem measurePreserving_root_subtrees (𝔡 : ℕ → Measure 𝒟) [∀ p, Is
   have hind : IndepFun (fun s : (Σ p : ℕ, Fin p → V) → 𝒟 => s ⟨0, Fin.elim0⟩)
       (fun s (n : V) (v : Σ p : ℕ, Fin p → V) => s ⟨v.1 + 1, Fin.cons n v.2⟩)
       (Measure.infinitePi fun v => 𝔡 v.1) := by
-    have h := hi.indepFun_set_of_disjoint (fun _ => measurable_pi_apply _)
-      {v | v.1 = 0} {v | v.1 ≠ 0} disjoint_compl_right
+    have h := iIndepFun.indepFun_set {v | v.1 = 0} {v | v.1 ≠ 0} disjoint_compl_right hi
+      fun _ => measurable_pi_apply _
     have h0 : Measurable fun x : {v : Σ p : ℕ, Fin p → V | v.1 = 0} → 𝒟 =>
       x ⟨⟨0, Fin.elim0⟩, rfl⟩ := measurable_pi_apply _
     have h1 : Measurable fun (y : {v : Σ p : ℕ, Fin p → V | v.1 ≠ 0} → 𝒟) (n : V)

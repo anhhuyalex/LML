@@ -784,7 +784,6 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.CouplingQuadr
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Decomposition.Lebesgue
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.DensityOfLe
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Deviation
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Dirac
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.DiracIntegral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.DisjointFamily
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical

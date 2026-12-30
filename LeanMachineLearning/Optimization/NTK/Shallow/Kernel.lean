@@ -299,13 +299,11 @@ theorem ntk_convergence
         Filter.atTop
         (nhds (shallowLimitingNTK σ' x x')) := by
   obtain ⟨C, hC⟩ := hσ'_bounded
-  have hg_meas : Measurable (fun w : Fin d → ℝ => σ' (w ⬝ᵥ x) * σ' (w ⬝ᵥ x')) :=
-    measurable_ntkSummand hσ'_meas x x'
   have hg_int : Integrable (fun w : Fin d → ℝ => σ' (w ⬝ᵥ x) * σ' (w ⬝ᵥ x'))
       (Measure.pi fun _ : Fin d => gaussianReal 0 1) :=
     integrable_ntkSummand hσ'_meas hC x x'
   filter_upwards [ae_tendsto_mean_infinitePi (Measure.pi fun _ : Fin d => gaussianReal 0 1)
-    hg_meas hg_int] with rows hrows
+    hg_int] with rows hrows
   refine (hrows.const_mul (x ⬝ᵥ x')).congr fun width => ?_
   rw [← Fin.sum_univ_eq_sum_range (fun i => σ' (rows i ⬝ᵥ x) * σ' (rows i ⬝ᵥ x'))]
   rfl

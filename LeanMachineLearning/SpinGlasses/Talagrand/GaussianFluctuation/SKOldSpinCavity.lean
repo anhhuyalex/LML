@@ -130,7 +130,7 @@ theorem integrable_sk_cavity_sq (i : Fin N) :
         ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1))
       (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
   simp only [integral_gibbs_cosh_sq_centered (fun (i : Fin N) (a : Fin N → ℤˣ) => ((a i : ℤ) : ℝ))
-    fun i a => Int.units_cast_sq (a i)]
+    fun i a => Int.cast_units_sq (a i)]
   obtain ⟨hw0, hw1, hwm, -⟩ := sk_gibbsWeight_siteSymmetric b h
     (fun go a => skGibbsEnergy N b h go a) fun _ _ => rfl
   have hc (K : (Fin N → ℤˣ) → (Fin N → ℤˣ) → ℝ) : Continuous fun v : (Fin N → ℤˣ) → ℝ =>
@@ -156,7 +156,7 @@ theorem integral_sk_cavity_sq_perm (i j : Fin N) :
         ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1)
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
   simp only [integral_gibbs_cosh_sq_centered (fun (i : Fin N) (a : Fin N → ℤˣ) => ((a i : ℤ) : ℝ))
-    fun i a => Int.units_cast_sq (a i)]
+    fun i a => Int.cast_units_sq (a i)]
   obtain ⟨-, -, hwm, hsym⟩ := sk_gibbsWeight_siteSymmetric b h
     (fun go a => skGibbsEnergy N b h go a) fun _ _ => rfl
   have hact (π : Equiv.Perm (Fin N)) (k : Fin N) (a : Fin N → ℤˣ) :
@@ -202,7 +202,7 @@ theorem integral_sk_cavity_sq_le (hN : 0 < N) {β₀ : ℝ} (hB : (N : ℝ) * c 
   refine (integral_mono (integrable_finsetSum _ fun j _ => integrable_sk_cavity_sq b h c j)
     ((integrable_overlapMoment_skGibbsEnergy N b h q 1).const_mul _) fun go =>
       (sum_integral_gibbs_cosh_sq_le (fun (i : Fin N) (a : Fin N → ℤˣ) => ((a i : ℤ) : ℝ))
-        (fun i a => Int.units_cast_sq (a i)) hN (skGibbsEnergy N b h go) c h q hq)).trans ?_
+        (fun i a => Int.cast_units_sq (a i)) hN (skGibbsEnergy N b h go) c h q hq)).trans ?_
   rw [integral_const_mul]
   refine (mul_le_mul (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hΛ hN0.le)
     (by norm_num)) hOM (integral_nonneg fun go => integral_nonneg fun τ =>

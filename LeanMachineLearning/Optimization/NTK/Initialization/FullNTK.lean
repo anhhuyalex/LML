@@ -293,7 +293,7 @@ lemma integral_fullNTK_summand {d : ℕ}
 over an i.i.d. neuron sequence drawn from `𝒩(0, I_d) ⊗ 𝒩(0,1)`.
 An instance of `ProbabilityTheory.ae_tendsto_mean_infinitePi`. -/
 theorem fullNTKSummand_tendsto_integral {d : ℕ}
-    (φ : ℝ → ℝ) (hφ_meas : Measurable φ)
+    (φ : ℝ → ℝ)
     (x x' : Fin d → ℝ)
     (hφ_int : Integrable (fun w => φ (w ⬝ᵥ x) * φ (w ⬝ᵥ x')) (Measure.pi fun _ : Fin d =>
         gaussianReal 0 1))
@@ -312,12 +312,11 @@ theorem fullNTKSummand_tendsto_integral {d : ℕ}
   set g := fun p : (Fin d → ℝ) × ℝ =>
     φ (p.1 ⬝ᵥ x) * φ (p.1 ⬝ᵥ x') +
       p.2 ^ 2 * deriv φ (p.1 ⬝ᵥ x) * deriv φ (p.1 ⬝ᵥ x') * (x ⬝ᵥ x')
-  have hg_meas : Measurable g := measurable_fullNTK_summand φ hφ_meas x x'
   have hg_int : Integrable g ((Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
       (gaussianReal 0 1)) :=
     integrable_fullNTK_summand φ x x' hφ_int hdφ_int
   have h_slln := ae_tendsto_mean_infinitePi ((Measure.pi fun _ : Fin d => gaussianReal 0 1).prod
-      (gaussianReal 0 1)) hg_meas hg_int
+      (gaussianReal 0 1)) hg_int
   rw [integral_fullNTK_summand φ x x' hφ_int hdφ_int] at h_slln
   filter_upwards [h_slln] with seq h
   refine h.congr fun n => ?_
@@ -327,7 +326,7 @@ theorem fullNTKSummand_tendsto_integral {d : ℕ}
 to the deterministic limiting NTK Gram matrix. Assembles entrywise SLLN convergence
 over the finite index space `Fin m × Fin m` (`ae_tendsto_matrix_of_forall_entry`). -/
 theorem fullNTKMatrix_tendsto_integral {m d : ℕ}
-    (φ : ℝ → ℝ) (hφ_meas : Measurable φ)
+    (φ : ℝ → ℝ)
     (X : Fin m → Fin d → ℝ)
     (hφ_int : ∀ α β : Fin m,
       Integrable (fun w => φ (w ⬝ᵥ X α) * φ (w ⬝ᵥ X β)) (Measure.pi fun _ : Fin d =>
@@ -349,12 +348,12 @@ theorem fullNTKMatrix_tendsto_integral {m d : ℕ}
                 0 1)) *
               (X α ⬝ᵥ X β)) : Matrix (Fin m) (Fin m) ℝ)) := by
   exact ae_tendsto_matrix_of_forall_entry fun α β =>
-    fullNTKSummand_tendsto_integral φ hφ_meas (X α) (X β) (hφ_int α β) (hdφ_int α β)
+    fullNTKSummand_tendsto_integral φ (X α) (X β) (hφ_int α β) (hdφ_int α β)
 
 /-- Full matrix almost-sure convergence of the empirical NTK on the paper's scaled dataset
 `(1 / √d) * X`, with explicit scaling `1 / d` on the derivative covariance factor. -/
 theorem fullNTKMatrix_scaled_dataset_tendsto_integral {m d : ℕ} (hd : 0 < d)
-    (φ : ℝ → ℝ) (hφ_meas : Measurable φ)
+    (φ : ℝ → ℝ)
     (X : Fin m → Fin d → ℝ)
     (hφ_int : ∀ α β : Fin m,
       Integrable (fun w => φ (w ⬝ᵥ (fun k => (Real.sqrt (d : ℝ))⁻¹ * X α k)) *
@@ -383,7 +382,7 @@ theorem fullNTKMatrix_scaled_dataset_tendsto_integral {m d : ℕ} (hd : 0 < d)
               deriv φ (w ⬝ᵥ (fun k => (Real.sqrt (d : ℝ))⁻¹ * X β k)) ∂(Measure.pi fun _ : Fin d =>
                   gaussianReal 0 1)) *
                 ((d : ℝ)⁻¹ * (X α ⬝ᵥ X β))) : Matrix (Fin m) (Fin m) ℝ)) := by
-  have h_base := fullNTKMatrix_tendsto_integral φ hφ_meas
+  have h_base := fullNTKMatrix_tendsto_integral φ
     (fun α k => (Real.sqrt (d : ℝ))⁻¹ * X α k) hφ_int hdφ_int
   simp_rw [dotProduct_scaled_dataset d hd] at h_base
   exact h_base
@@ -391,7 +390,7 @@ theorem fullNTKMatrix_scaled_dataset_tendsto_integral {m d : ℕ} (hd : 0 < d)
 /-- Matrix norm almost-sure convergence of the empirical NTK Gram matrix on dataset `X`
 to the deterministic limiting NTK Gram matrix: `‖K_n(0) - K_∞‖ → 0` almost surely. -/
 theorem fullNTKMatrix_norm_sub_tendsto_zero {m d : ℕ}
-    (φ : ℝ → ℝ) (hφ_meas : Measurable φ)
+    (φ : ℝ → ℝ)
     (X : Fin m → Fin d → ℝ)
     (hφ_int : ∀ α β : Fin m,
       Integrable (fun w => φ (w ⬝ᵥ X α) * φ (w ⬝ᵥ X β)) (Measure.pi fun _ : Fin d =>
@@ -418,7 +417,7 @@ theorem fullNTKMatrix_norm_sub_tendsto_zero {m d : ℕ}
     (∫ w, φ (w ⬝ᵥ X α) * φ (w ⬝ᵥ X β) ∂(Measure.pi fun _ : Fin d => gaussianReal 0 1)) +
       (∫ w, deriv φ (w ⬝ᵥ X α) * deriv φ (w ⬝ᵥ X β) ∂(Measure.pi fun _ : Fin d =>
           gaussianReal 0 1)) * (X α ⬝ᵥ X β)
-  have h := fullNTKMatrix_tendsto_integral φ hφ_meas X hφ_int hdφ_int
+  have h := fullNTKMatrix_tendsto_integral φ X hφ_int hdφ_int
   filter_upwards [h] with seq hseq
   have h_sub := hseq.sub (tendsto_const_nhds (x := L))
   rw [sub_self] at h_sub
@@ -457,7 +456,7 @@ theorem fullNTKMatrix_tendstoInMeasure {m d : ℕ}
       measurable_pi_apply j.val
     have h_summand := measurable_fullNTK_summand φ hφ_meas (X α) (X β)
     exact h_summand.comp h_eval
-  · exact fullNTKMatrix_tendsto_integral φ hφ_meas X hφ_int hdφ_int
+  · exact fullNTKMatrix_tendsto_integral φ X hφ_int hdφ_int
 
 /-- Convergence in probability (`TendstoInMeasure`) of the empirical NTK Gram matrix
 on the paper's scaled dataset `(1 / √d) * X`. -/
@@ -543,7 +542,6 @@ lemma limitingFullNTKMatrix_eq_add_hadamard {m d : ℕ}
 established via Schur product theorem for the derivative covariance and input Gram matrix. -/
 theorem limitingFullNTKMatrix_posSemidef {m d : ℕ}
     (φ : ℝ → ℝ) (X : Fin m → Fin d → ℝ)
-    (hφ_meas : Measurable φ)
     (hφ_L2 : ∀ α : Fin m,
       MemLp (fun w => φ (w ⬝ᵥ (fun k => (Real.sqrt (d : ℝ))⁻¹ * X α k)))
         2 (Measure.pi fun _ : Fin d => gaussianReal 0 1))
@@ -553,9 +551,9 @@ theorem limitingFullNTKMatrix_posSemidef {m d : ℕ}
     (limitingFullNTKMatrix φ X).PosSemidef := by
   set scaledX : Matrix (Fin m) (Fin d) ℝ := fun α k => (Real.sqrt (d : ℝ))⁻¹ * X α k
   have h_cov1 : (limitingCovariance φ scaledX).PosSemidef :=
-    limitingCovariance_posSemidef φ scaledX hφ_meas hφ_L2
+    limitingCovariance_posSemidef φ scaledX hφ_L2
   have h_cov2 : (limitingCovariance (deriv φ) scaledX).PosSemidef :=
-    limitingCovariance_posSemidef (deriv φ) scaledX (measurable_deriv φ) hdφ_L2
+    limitingCovariance_posSemidef (deriv φ) scaledX hdφ_L2
   have h_gram : (scaledX * scaledX.conjTranspose).PosSemidef :=
     Matrix.posSemidef_self_mul_conjTranspose scaledX
   have h_schur : ((limitingCovariance (deriv φ) scaledX).hadamard
@@ -622,13 +620,13 @@ theorem limitingFullNTKMatrix_posDef_of_ae_independent {m d : ℕ}
   set scaledX : Matrix (Fin m) (Fin d) ℝ := fun α k => (Real.sqrt (d : ℝ))⁻¹ * X α k
   rw [limitingFullNTKMatrix_eq_add_hadamard]
   exact (limitingCovariance_posDef_of_ae_independent φ scaledX hφ_L2 hind).add_posSemidef
-    ((limitingCovariance_posSemidef (deriv φ) scaledX (measurable_deriv φ) hdφ_L2).hadamard
+    ((limitingCovariance_posSemidef (deriv φ) scaledX hdφ_L2).hadamard
       (Matrix.posSemidef_self_mul_conjTranspose scaledX))
 
 /-- Matrix almost-sure convergence of the empirical NTK neuron-average matrix to the
 deterministic `limitingFullNTKMatrix` on the paper's scaled dataset `(1 / √d) * X`. -/
 theorem fullNTKMatrix_scaled_dataset_tendsto_limitingFullNTKMatrix {m d : ℕ} (hd : 0 < d)
-    (φ : ℝ → ℝ) (hφ_meas : Measurable φ)
+    (φ : ℝ → ℝ)
     (X : Fin m → Fin d → ℝ)
     (hφ_int : ∀ α β : Fin m,
       Integrable (fun w => φ (w ⬝ᵥ (fun k => (Real.sqrt (d : ℝ))⁻¹ * X α k)) *
@@ -651,7 +649,7 @@ theorem fullNTKMatrix_scaled_dataset_tendsto_limitingFullNTKMatrix {m d : ℕ} (
                  ((d : ℝ)⁻¹ * (X α ⬝ᵥ X β)))) : Matrix (Fin m) (Fin m) ℝ))
         Filter.atTop
         (nhds (limitingFullNTKMatrix φ X)) :=
-  fullNTKMatrix_scaled_dataset_tendsto_integral hd φ hφ_meas X hφ_int hdφ_int
+  fullNTKMatrix_scaled_dataset_tendsto_integral hd φ X hφ_int hdφ_int
 
 /-! ### Quantitative Concentration for the Full NTK Initializer -/
 

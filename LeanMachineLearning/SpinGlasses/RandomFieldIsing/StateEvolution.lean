@@ -85,7 +85,7 @@ theorem ae_tendsto_iterate_inv_mul_sum (hmono : Monotone ϕ) {C : ℝ} (hb : ∀
     have hint : Integrable (fun x : ℝ => ϕ (x + q)) μ :=
       Integrable.of_bound hm.aestronglyMeasurable C (ae_of_all _ fun x => by
         simpa only [Real.norm_eq_abs] using hb _)
-    have := ae_tendsto_mean_infinitePi μ hm hint
+    have := ae_tendsto_mean_infinitePi μ hint
     filter_upwards [this] with h hh using by simpa only using hh
   induction t with
   | zero => exact Eventually.of_forall fun h => by simp

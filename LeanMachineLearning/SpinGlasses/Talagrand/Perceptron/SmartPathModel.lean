@@ -640,7 +640,7 @@ theorem smartPathPotentialKernel_eq_field {N M : ℕ} (u : ℝ → ℝ) :
 theorem lastSpinKernel_self {N M : ℕ} (x : SmartPathState N M) : lastSpinKernel x x = 1 := by
   rw [lastSpinKernel_eq]
   rw [← sq]
-  exact Int.units_cast_sq _
+  exact Int.cast_units_sq _
 
 theorem lastSpinKernel_comm {N M : ℕ} (x y : SmartPathState N M) :
     lastSpinKernel x y = lastSpinKernel y x := by

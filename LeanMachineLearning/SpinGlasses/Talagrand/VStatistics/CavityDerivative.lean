@@ -16,6 +16,7 @@ import Statlib.ForMathlib.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDifferentiation
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
 # The derivative of the second cavity interpolation
@@ -236,7 +237,7 @@ theorem integrable_exp_mul_cavityEnvelope {Pold : Measure (Fin M → Fin N → �
   set γ := Measure.pi fun _ : Fin M => gaussianReal 0 1 with hγ
   have hzabs (k : Fin M) : Integrable (fun z : Fin M → ℝ => |z k|) γ :=
     integrable_comp_eval (μ := fun _ : Fin M => gaussianReal 0 1) (i := k)
-      (f := fun x : ℝ => |x|) (integrable_abs_id_gaussianReal (m := 0) (v := 1))
+      (f := fun x : ℝ => |x|) (TauCeti.Probability.integrable_abs_gaussianReal 0 1)
   have hy : Integrable (fun y : ℝ => Real.exp (w * |y|)) (gaussianReal 0 v) :=
     integrable_exp_mul_abs_gaussianReal _
   have hy0 : Integrable (fun ω : SmartPathDisorder N M => Real.exp (w * |ω.2|))

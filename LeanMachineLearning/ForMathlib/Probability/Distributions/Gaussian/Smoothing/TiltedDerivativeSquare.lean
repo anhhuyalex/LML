@@ -13,6 +13,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Integra
 public import Mathlib.Analysis.Convex.Integral
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Distributions.Gaussian.Real
+import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
 # The Gaussian mean and the tilted mean of a squared derivative
@@ -257,7 +258,7 @@ private theorem exp_neg_le_integral_exp_sub {V : ℝ → ℝ} {D s : ℝ} (hV : 
     (he : Integrable (fun y => Real.exp (V (z + s * y) - V z)) (gaussianReal 0 1)) :
     Real.exp (-(D * s)) ≤ ∫ y, Real.exp (V (z + s * y) - V z) ∂gaussianReal 0 1 := by
   have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0)
-  have i1 := (integrable_abs_id_gaussianReal (m := 0) (v := 1)).const_mul (-(D * s))
+  have i1 := (TauCeti.Probability.integrable_abs_gaussianReal 0 1).const_mul (-(D * s))
   have i2 : Integrable (fun y => Real.exp (-(D * s) * |y|)) (gaussianReal 0 1) :=
     integrable_exp_mul_abs_gaussianReal _
   have h1 := ConvexOn.map_integral_le convexOn_exp Real.continuous_exp.continuousOn isClosed_univ
@@ -282,7 +283,7 @@ private theorem sq_deriv_le_integral_add {V R : ℝ → ℝ} {D L s z : ℝ} (hs
     deriv V z ^ 2 ≤ ∫ y, deriv V (z + s * y) ^ 2 ∂gaussianReal 0 1 +
       s * (2 * L * D + ∫ y, R y ∂gaussianReal 0 1) := by
   have hs0 := hs.1
-  have iθ := integrable_abs_id_gaussianReal (m := 0) (v := 1)
+  have iθ := TauCeti.Probability.integrable_abs_gaussianReal 0 1
   have h := norm_integral_le_of_norm_le (f := fun y => deriv V (z + s * y) ^ 2 - deriv V z ^ 2)
     (g := fun y => s * (2 * L * |deriv V z|) * |y| + s ^ 2 * R y)
     ((iθ.const_mul _).add iR) (ae_of_all _ fun y => hexp y)
@@ -313,7 +314,7 @@ theorem exists_integral_sq_deriv_sub_integral_tilted_le (D L : ℝ) :
   set R : ℝ → ℝ := fun y => 2 * (L ^ 2 + L + D ^ 2) * Real.exp ((D + 1) * |y|) with hR
   have hR0 (y : ℝ) : 0 ≤ R y := by positivity
   obtain ⟨iR, iR2, iθR⟩ := integrable_mul_exp_mul_abs_gaussianReal (2 * (L ^ 2 + L + D ^ 2)) (D + 1)
-  have iθ := integrable_abs_id_gaussianReal (m := 0) (v := 1)
+  have iθ := TauCeti.Probability.integrable_abs_gaussianReal 0 1
   set J₁ := ∫ y, R y ∂gaussianReal 0 1
   set J₂ := ∫ y, |y| * R y ∂gaussianReal 0 1
   set J₃ := ∫ y, R y ^ 2 ∂gaussianReal 0 1

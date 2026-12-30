@@ -15,6 +15,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathConti
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
 import LeanMachineLearning.ForMathlib.Algebra.Order.Group.AbsBetween
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
+import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
 # The variational value for patterns with random activation functions
@@ -200,7 +201,8 @@ theorem of_abs_le_add_mul_abs [IsProbabilityMeasure ν] (hf : Measurable (uncurr
       rw [Real.norm_of_nonneg (Real.exp_pos _).le]
       exact Real.exp_le_exp.2 (le_of_abs_le (hfL θ y)))
   have hbound : Integrable (fun z : Θ × ℝ => k z.1 + L z.1 * |z.2|) (ν.prod (gaussianReal 0 1)) :=
-    (hk.comp_fst _).add ((hL.integrable one_le_two).mul_prod integrable_abs_id_gaussianReal)
+    (hk.comp_fst _).add ((hL.integrable one_le_two).mul_prod
+      (TauCeti.Probability.integrable_abs_gaussianReal _ _))
   have hi : Integrable (uncurry f) (ν.prod (gaussianReal 0 1)) :=
     hbound.mono' hf.aestronglyMeasurable (ae_of_all _ fun z => hfL z.1 z.2)
   refine of_log_integral_exp_le hf hi (ae_of_all _ hfθ) ((hk.add (hL.integrable_sq.div_const 2)).add

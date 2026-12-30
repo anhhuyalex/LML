@@ -102,7 +102,7 @@ theorem sum_units_eq_add_and_sub_and_card (σ τ : ι → ℤˣ) :
       (Finset.univ.filter fun i => σ i ≠ τ i).card = Fintype.card ι := by
     exact_mod_cast Finset.card_filter_add_card_filter_not (s := Finset.univ) fun i => σ i = τ i
   have hover := hτ σ
-  simp only [← sq, Int.units_cast_sq, Finset.sum_const, nsmul_eq_mul, mul_one] at hover
+  simp only [← sq, Int.cast_units_sq, Finset.sum_const, nsmul_eq_mul, mul_one] at hover
   exact ⟨fun ε => (Finset.sum_filter_add_sum_filter_not _ _ _).symm, hτ, by linarith, by linarith⟩
 
 /-- **Square-exponential moment of two sums of signs with overlap `R`**, with the constant of the

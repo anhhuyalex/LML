@@ -254,7 +254,7 @@ theorem integral_smartPath_zero_last_spin_eq {N M : ℕ} {u : ℝ → ℝ} (hu :
       (((a 0).2 : ℤ) * ((a 1).2 : ℤ) - q) * (R₁₂[N, a 0, a 1] - q) =
         (T a * S a - q * T a) + (1 / (N + 1) - q / (N + 1) * S a) := by
     have h : (((a 0).2 : ℤ) : ℝ) ^ 2 * (((a 1).2 : ℤ) : ℝ) ^ 2 = 1 := by
-      rw [Int.units_cast_sq, Int.units_cast_sq, one_mul]
+      rw [Int.cast_units_sq, Int.cast_units_sq, one_mul]
     simp only [S, T]
     linear_combination (1 / ((N : ℝ) + 1)) * h
   simp only [halg]

@@ -95,7 +95,7 @@ private theorem sq_mul_prod_units_sub_mul_prod_units_mul_le {n s : ℕ}
   rw [Finset.prod_pow, Finset.card_univ, Fintype.card_fin] at hd
   have hJ : (∏ j ∈ J, (ε j : ℝ)) ^ 2 = 1 := by
     rw [← Finset.prod_pow]
-    exact Finset.prod_eq_one fun j _ => Int.units_cast_sq _
+    exact Finset.prod_eq_one fun j _ => Int.cast_units_sq _
   refine Eq.trans_le ?_ (mul_le_mul_of_nonneg_right hd (sq_nonneg _))
   simp only [mul_pow, hJ]
   ring

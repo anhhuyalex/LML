@@ -121,22 +121,12 @@ lemma iIndepFun.curry' [∀ i j, MeasurableSpace (𝓧 i j)] {X : (i : ι) → (
 
 end curry
 
-/-- Vectors indexed by disjoint index sets of an independent family are independent. -/
-lemma iIndepFun.indepFun_set_of_disjoint {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    {β : ι → Type*} [∀ i, MeasurableSpace (β i)] {f : (i : ι) → Ω → β i}
-    (hf : iIndepFun f P) (hfm : ∀ i, Measurable (f i)) (S T : Set ι) (hST : Disjoint S T) :
-    IndepFun (fun ω (i : S) => f i ω) (fun ω (i : T) => f i ω) P := by
-  have hind := indep_iSup_of_disjoint (fun i => (hfm i).comap_le)
-    (show iIndep (fun i => MeasurableSpace.comap (f i) inferInstance) P from hf) hST
-  rw [IndepFun_iff_Indep, MeasurableSpace.comap_pi_subtype, MeasurableSpace.comap_pi_subtype]
-  exact hind
-
 /-- A member of an independent family is independent of every subfamily that does not contain it. -/
 lemma iIndepFun.indepFun_of_notMem {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {β : ι → Type*} [∀ i, MeasurableSpace (β i)] {f : (i : ι) → Ω → β i}
     (hf : iIndepFun f P) (hfm : ∀ i, Measurable (f i)) {i : ι} {T : Set ι} (hi : i ∉ T) :
     IndepFun (f i) (fun ω (j : T) => f j ω) P :=
-  (hf.indepFun_set_of_disjoint hfm {i} T (Set.disjoint_singleton_left.2 hi)).comp
+  (iIndepFun.indepFun_set {i} T (Set.disjoint_singleton_left.2 hi) hf hfm).comp
     (measurable_pi_apply (⟨i, rfl⟩ : ({i} : Set ι))) measurable_id
 
 /-- Two subfamilies of an independent family are independent, if the maps `a` and `b` that choose
@@ -146,7 +136,7 @@ lemma iIndepFun.indepFun_precomp_of_disjoint_range {Ω ι α κ : Type*} [Measur
     (hf : iIndepFun f P) (hfm : ∀ i, Measurable (f i)) {a : α → ι} {b : κ → ι}
     (h : Disjoint (Set.range a) (Set.range b)) :
     IndepFun (fun ω i => f (a i) ω) (fun ω j => f (b j) ω) P :=
-  (hf.indepFun_set_of_disjoint hfm _ _ h).comp (φ := fun y i => y ⟨a i, i, rfl⟩)
+  (iIndepFun.indepFun_set _ _ h hf hfm).comp (φ := fun y i => y ⟨a i, i, rfl⟩)
     (ψ := fun y j => y ⟨b j, j, rfl⟩)
     (measurable_pi_iff.2 fun _ => measurable_pi_apply _)
     (measurable_pi_iff.2 fun _ => measurable_pi_apply _)

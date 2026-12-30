@@ -190,7 +190,7 @@ private theorem cavity_eq_dotProduct (N : ℕ) (q : (Fin N × Fin N → ℝ) × 
           (((ρ 0 : ℤ) : ℝ) * ((ρ j : ℤ) : ℝ)))
         (fun i : Fin N => (Real.sqrt ((N : ℝ) + 1))⁻¹ *
           (((ρ i.succ : ℤ) : ℝ) * ((ρ 0 : ℤ) : ℝ))) ⬝ᵥ q.2 := by
-  have h0 : ((ρ 0 : ℤ) : ℝ) ^ 2 = 1 := Int.units_cast_sq (ρ 0)
+  have h0 : ((ρ 0 : ℤ) : ℝ) ^ 2 = 1 := Int.cast_units_sq (ρ 0)
   rw [mul_dotProduct_mulVec_eq_dotProduct, add_assoc]
   congr 1
   simp only [dotProduct, Fintype.sum_sum_type, Fin.sum_univ_succ, Sum.elim_inl, Sum.elim_inr]

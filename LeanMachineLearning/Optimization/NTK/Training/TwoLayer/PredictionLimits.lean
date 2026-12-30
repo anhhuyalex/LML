@@ -103,7 +103,7 @@ theorem tendsto_measure_residual_sub_matrix_exp_finite_horizon
   have hφ := hact.differentiable
   obtain ⟨hL2, hL2mul, hdL2, hdL2mul⟩ := activation_memLp_two hact (d := d)
   have hK_inf := dotProduct_mulVec_nonneg_of_posSemidef (limitingFullNTKMatrix_posSemidef φ X
-    hφ.continuous.measurable (fun α => hL2 (Xs α)) (fun α => hdL2 (Xs α)))
+    (fun α => hL2 (Xs α)) (fun α => hdL2 (Xs α)))
   refine tendsto_measure_of_eventually_good_events hθ_flow fun c hc => ?_
   obtain ⟨R, freezeRate, N, hR, hrate, h⟩ := exists_measurableSet_finite_horizon_kernel_freeze hm φ
     hact X y t ht (δ := min 1 (c / 8)) (ε := c / 4) (lt_min one_pos (by positivity))
@@ -320,7 +320,7 @@ theorem tendsto_measure_test_prediction_finite_horizon
       (by positivity)
   obtain ⟨A, hA, hAb⟩ := exists_frozenPrediction_window_bound (ι := Fin d → ℝ) hm _
     (limitingFullNTKMatrix_snoc_castSucc φ X x) (limitingFullNTKMatrix_posSemidef φ X
-      hφ.continuous.measurable (fun α => hL2 (Xs α)) (fun α => hdL2 (Xs α))) hKinv ht hR
+      (fun α => hL2 (Xs α)) (fun α => hdL2 (Xs α))) hKinv ht hR
   obtain ⟨e, he, he1, heA⟩ := exists_pos_le_one_mul_le hA (half_pos hε₀)
   have hb := (tendsto_testLinearizationRate xs C₁ C₂ C
     (lt_min one_pos (by positivity) : 0 < min 1 (c / 8))).add ((hjr.add hfr).const_mul A)

@@ -8,6 +8,7 @@ module
 import LeanMachineLearning.ForMathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.HasLaw
+import TauCeti.Probability.Independence.Map
 
 /-! # Lemmas about independence
 
@@ -17,7 +18,6 @@ public import Mathlib.Probability.HasLaw
   the measure conditioned on an event about `Y`.
 * `iIndepFun_nat_iff_forall_indepFun`: a sequence of random variables is independent iff each
   of them is independent of the previous ones.
-* `indepFun_map_iff`: independence under an image measure.
 * `IndepFun.comp_hasLaw`: independence is preserved by composition with a random variable with
   the right law.
 * `IndepFun.of_measurable`: if `Y` and `Z` are independent, then so are any `Y'` measurable with
@@ -133,17 +133,6 @@ lemma iIndepFun_nat_iff_forall_indepFun [IsProbabilityMeasure μ] {X : ℕ → �
           ih _ (erase_ssubset (max'_mem _ hs)) fun i hi => hsets i (erase_subset _ _ hi),
           prod_insert (notMem_erase _ _)]
 
--- TODO: kernel version?
-lemma indepFun_map_iff {F : Type*} {mF : MeasurableSpace F} [IsFiniteMeasure μ] {X : Ω' → E}
-    {Y : Ω' → F} {f : Ω → Ω'}
-    (hf : AEMeasurable f μ) (hX : AEMeasurable X (μ.map f)) (hY : AEMeasurable Y (μ.map f)) :
-    X ⟂ᵢ[μ.map f] Y ↔ (X ∘ f) ⟂ᵢ[μ] (Y ∘ f) := by
-  rw [indepFun_iff_map_prod_eq_prod_map_map hX hY,
-    indepFun_iff_map_prod_eq_prod_map_map (by fun_prop) (by fun_prop)]
-  rw [AEMeasurable.map_map_of_aemeasurable hY hf, AEMeasurable.map_map_of_aemeasurable hX hf,
-    AEMeasurable.map_map_of_aemeasurable (by fun_prop) (by fun_prop)]
-  rfl
-
 /-- If `X` and `Y` are independent under `μ'` and `f` has law `μ'` under `μ`, then `X ∘ f` and
 `Y ∘ f` are independent under `μ`. -/
 lemma IndepFun.comp_hasLaw {F : Type*} {mF : MeasurableSpace F} [IsFiniteMeasure μ]
@@ -151,7 +140,7 @@ lemma IndepFun.comp_hasLaw {F : Type*} {mF : MeasurableSpace F} [IsFiniteMeasure
     (hf : HasLaw f μ' μ) (hX : AEMeasurable X μ') (hY : AEMeasurable Y μ') :
     (X ∘ f) ⟂ᵢ[μ] (Y ∘ f) := by
   rw [← hf.map_eq] at h hX hY
-  exact (indepFun_map_iff hf.aemeasurable hX hY).1 h
+  exact (indepFun_map_iff_comp hf.aemeasurable hX hY).1 h
 
 end ProbabilityTheory
 

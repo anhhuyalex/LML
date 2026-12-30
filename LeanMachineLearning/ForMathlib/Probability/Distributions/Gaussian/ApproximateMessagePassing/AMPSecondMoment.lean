@@ -201,15 +201,14 @@ private theorem ae_tendsto_signal_noise_moments (hσ : Measurable σ)
   have hsg (a : J) : MemLp (fun y : S × (Fin K → ℝ) => σ y.1) 2 ((ν a).prod γ) :=
     .of_bound (hσ.comp measurable_fst).aestronglyMeasurable R
       (Measure.quasiMeasurePreserving_fst.ae (hR a))
-  have hlln {F : S × (Fin K → ℝ) → ℝ} (hFm : Measurable F)
-      (hF : ∀ a, Integrable F ((ν a).prod γ)) :=
+  have hlln {F : S × (Fin K → ℝ) → ℝ} (hF : ∀ a, Integrable F ((ν a).prod γ)) :=
     ae_tendsto_average_blocks_of_integrable (ν := ν) (b := b) (c := c) (e := e) hcard hfib hc
-      hFm hF
-  have h1 := hlln (F := fun y => σ y.1 ^ 2) (by fun_prop) fun a => (hsg a).integrable_sq
-  have h2 := ae_all_iff.2 fun j => hlln (F := fun y => σ y.1 * y.2 j) (by fun_prop)
+      hF
+  have h1 := hlln (F := fun y => σ y.1 ^ 2) fun a => (hsg a).integrable_sq
+  have h2 := ae_all_iff.2 fun j => hlln (F := fun y => σ y.1 * y.2 j)
     fun a => (hsg a).integrable_mul (hz j a)
   have h3 := ae_all_iff.2 fun j => ae_all_iff.2 fun l => hlln (F := fun y => y.2 j * y.2 l)
-    (by fun_prop) fun a => (hz j a).integrable_mul (hz l a)
+    fun a => (hz j a).integrable_mul (hz l a)
   have e1 : ∫ y, σ y.1 ^ 2 ∂(ν̄).prod γ = ∫ s, σ s ^ 2 ∂ν̄ := by
     rw [integral_fun_fst (fun s => σ s ^ 2)]
     simp

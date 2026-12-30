@@ -88,7 +88,7 @@ lemma empirical_layer_covariance_nonneg_multivariate (σw σb : ℝ) (n m : ℕ)
 
 /-- Almost-sure convergence of every entry of the empirical covariance recurrence. -/
 theorem empiricalCovariance_tendsto_limitingRecurrence_ae_multivariate
-    (σw σb : ℝ) (m : ℕ) (φ : ℝ → ℝ) (hφ_meas : Measurable φ)
+    (σw σb : ℝ) (m : ℕ) (φ : ℝ → ℝ)
     (K : Matrix (Fin m) (Fin m) ℝ)
     (hφ_L2 : ∀ α : Fin m, MemLp (fun z : EuclideanSpace ℝ (Fin m) => φ (z.ofLp α)) 2
       (multivariateGaussian 0 K)) :
@@ -110,12 +110,9 @@ theorem empiricalCovariance_tendsto_limitingRecurrence_ae_multivariate
             φ (z.ofLp α) * φ (z.ofLp β) ∂(multivariateGaussian 0 K))) := by
     intro α β
     set g := fun z : EuclideanSpace ℝ (Fin m) => φ (z.ofLp α) * φ (z.ofLp β)
-    have hg_meas : Measurable g :=
-      (hφ_meas.comp (PiLp.continuous_apply 2 (fun _ : Fin m => ℝ) α).measurable).mul
-      (hφ_meas.comp (PiLp.continuous_apply 2 (fun _ : Fin m => ℝ) β).measurable)
     have hg_int : Integrable g (multivariateGaussian 0 K) :=
       (hφ_L2 α).integrable_mul (hφ_L2 β)
-    have hslln := ae_tendsto_mean_infinitePi (multivariateGaussian 0 K) hg_meas hg_int
+    have hslln := ae_tendsto_mean_infinitePi (multivariateGaussian 0 K) hg_int
     filter_upwards [hslln] with Z hZ
     have h_scale := hZ.const_mul (σw ^ 2)
     simp_rw [← mul_assoc] at h_scale
@@ -176,13 +173,13 @@ lemma limitingRecurrence_isHermitian_multivariate (σw σb : ℝ) (m : ℕ) (φ 
 
 /-- The limiting recurrence matrix defines a nonnegative quadratic form (for `L²` activations). -/
 lemma limitingRecurrence_nonneg_multivariate (σw σb : ℝ) (m : ℕ) (φ : ℝ → ℝ)
-    (hφ_meas : Measurable φ) (K : Matrix (Fin m) (Fin m) ℝ)
+    (K : Matrix (Fin m) (Fin m) ℝ)
     (hφ_L2 : ∀ α : Fin m, MemLp (fun z : EuclideanSpace ℝ (Fin m) => φ (z.ofLp α)) 2
       (multivariateGaussian 0 K)) (c : Fin m → ℝ) :
     0 ≤ c ⬝ᵥ (fun α β => σb ^ 2 + σw ^ 2 *
       ∫ z : EuclideanSpace ℝ (Fin m), φ (z.ofLp α) * φ (z.ofLp β) ∂(multivariateGaussian 0
           K)) *ᵥ c := by
-  have hslln := empiricalCovariance_tendsto_limitingRecurrence_ae_multivariate σw σb m φ hφ_meas K
+  have hslln := empiricalCovariance_tendsto_limitingRecurrence_ae_multivariate σw σb m φ K
       hφ_L2
   rcases hslln.exists with ⟨Z, hZ⟩
   have h_quad : Filter.Tendsto
@@ -200,7 +197,7 @@ lemma limitingRecurrence_nonneg_multivariate (σw σb : ℝ) (m : ℕ) (φ : ℝ
 /-- The limiting recurrence matrix `σb² + σw² 𝔼[φ(zα) φ(zβ)]`, `z ~ 𝒩(0, K)`, is positive
 semidefinite. -/
 lemma limitingRecurrence_posSemidef_multivariate (σw σb : ℝ) (m : ℕ) (φ : ℝ → ℝ)
-    (hφ_meas : Measurable φ) (K : Matrix (Fin m) (Fin m) ℝ)
+    (K : Matrix (Fin m) (Fin m) ℝ)
     (hφ_L2 : ∀ α : Fin m, MemLp (fun z : EuclideanSpace ℝ (Fin m) => φ (z.ofLp α)) 2
       (multivariateGaussian 0 K)) :
     (show Matrix (Fin m) (Fin m) ℝ from fun α β => σb ^ 2 + σw ^ 2 *
@@ -208,7 +205,7 @@ lemma limitingRecurrence_posSemidef_multivariate (σw σb : ℝ) (m : ℕ) (φ :
           K)).PosSemidef :=
   Matrix.PosSemidef.of_dotProduct_mulVec_nonneg
     (limitingRecurrence_isHermitian_multivariate σw σb m φ K)
-    fun x => by simpa using limitingRecurrence_nonneg_multivariate σw σb m φ hφ_meas K hφ_L2 x
+    fun x => by simpa using limitingRecurrence_nonneg_multivariate σw σb m φ K hφ_L2 x
 
 -- Measurability of the characteristic integrand for the per-layer empirical recurrence.
 private lemma measurable_exp_quadratic_layerRecurrence_multivariate
@@ -249,7 +246,7 @@ lemma tendsto_charFun_preactivation_dct_multivariate
       (nhds (Complex.exp (- Complex.ofReal (t.ofLp ⬝ᵥ
         (fun α β => σb ^ 2 + σw ^ 2 * ∫ z : EuclideanSpace ℝ (Fin m),
           φ (z.ofLp α) * φ (z.ofLp β) ∂(multivariateGaussian 0 K)) *ᵥ t.ofLp) / 2))) := by
-  have hslln := empiricalCovariance_tendsto_limitingRecurrence_ae_multivariate σw σb m φ hφ_meas K
+  have hslln := empiricalCovariance_tendsto_limitingRecurrence_ae_multivariate σw σb m φ K
       hφ_L2
   have h_cont : Continuous (fun M : Matrix (Fin m) (Fin m) ℝ =>
       Complex.exp (- Complex.ofReal (t.ofLp ⬝ᵥ M *ᵥ t.ofLp) / 2)) :=
@@ -341,7 +338,7 @@ lemma tendsto_charFun_sequential_preactivation_multivariate
   have hPos : (show Matrix (Fin m) (Fin m) ℝ from fun α β => σb ^ 2 + σw ^ 2 *
       ∫ z : EuclideanSpace ℝ (Fin m), φ (z.ofLp α) * φ (z.ofLp β) ∂(multivariateGaussian 0
           K)).PosSemidef :=
-    limitingRecurrence_posSemidef_multivariate σw σb m φ hφ_meas K hφ_L2
+    limitingRecurrence_posSemidef_multivariate σw σb m φ K hφ_L2
   have h_cf : charFun (multivariateGaussian (0 : EuclideanSpace ℝ (Fin m))
       (fun α β => σb ^ 2 + σw ^ 2 * ∫ z : EuclideanSpace ℝ (Fin m),
         φ (z.ofLp α) * φ (z.ofLp β) ∂(multivariateGaussian 0 K))) t =

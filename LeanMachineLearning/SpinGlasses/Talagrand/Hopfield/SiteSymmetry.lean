@@ -364,7 +364,7 @@ theorem integral_integral_hopfieldGibbs_offPivotSq_eq [DecidableEq ι] [Decidabl
       ∂(Measure.count.tilted fun σ => -hopfieldHamiltonian β (fun _ => h) (fun l k => a (l, k)) σ)
   have e (ω : Ω) (σ : ι → ℤˣ) :=
     spin_mul_sum_magnetization_eq k₀ (fun l k => ζ (l, k) ω) σ σ i₀
-  simp only [← sum_magnetization_mul_eq_sum_site, e, ← sq, Int.units_cast_sq, mul_one] at key
+  simp only [← sum_magnetization_mul_eq_sum_site, e, ← sq, Int.cast_units_sq, mul_one] at key
   rw [key]
   simp_rw [integral_add (integrable_const _) Integrable.of_finite, integral_const,
     probReal_univ, one_smul]
