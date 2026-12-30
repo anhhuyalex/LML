@@ -1188,6 +1188,97 @@ The book states $\Sigma^2\le\sigma^2+64\sqrt K\,\mathbb EZ+18^2K$. This is true 
 $\sup_t\sum_i\varepsilon_iX_{i,t}^2$ has the factor $2$, and Lemma~11.16 with $\lambda=16$ bounds the part with the large values by $18^2K$.
 \end{remark}
 
+\section{Suprema of empirical processes (Chapter~12)}\label{sec:boucheron:empirical-processes}
+
+Throughout, $X_1,\dots,X_n$ are independent, $T$ is countable, the $f_{t,i}$ are measurable, and $Z=\sup_{t\in T}\sum_if_{t,i}(X_i)$.
+
+\begin{lemma}[Suprema of one-sided Lipschitz functions]\label{lem:boucheron:supremum-one-sided}
+  \lean{exists_weights_iSup_sub_iSup_le, ProbabilityTheory.hasSubgaussianMGF_iSup_of_sub_le_sum_indicator}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, the step from Theorem~6.5 to the first bound of Theorem~12.1, stated there without details}
+Let $v\ge0$. For each $t$ let $F_t(x)-F_t(y)\le\sum_iw_{t,i}(x)\mathbf 1_{x_i\ne y_i}$ for all $x,y$, with $\sum_iw_{t,i}(x)^2\le v$. Then $\sup_tF_t$ satisfies a condition of the same form with the same $v$. Hence $\sup_tF_t(X)$ is sub-Gaussian about its mean with the variance proxy $v$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Fix $x$. If $t$ attains the supremum at $x$, then $\sup_sF_s(x)-\sup_sF_s(y)\le F_t(x)-F_t(y)$, and the weights $w_{t,i}(x)$ do not depend on $y$. In general take $t_k$ with $F_{t_k}(x)\to\sup_tF_t(x)$. The vectors $w_{t_k}(x)$ may be taken in the ball of radius $\sqrt v$, so a subsequence converges, and the limit is a vector of weights for every $y$. If $\sup_tF_t$ is infinite at one point, it is infinite at every point, and then the supremum is $0$ by convention. The last claim is the one-sided bounded differences inequality.
+\end{proof}
+
+\begin{theorem}[A Hoeffding inequality for suprema]\label{thm:boucheron:supremum-hoeffding}
+  \lean{ProbabilityTheory.hasSubgaussianMGF_iSup_sum_of_mem_Icc}
+  \leanok
+  \uses{lem:boucheron:supremum-one-sided}
+\litsource{Boucheron--Lugosi--Massart, Theorem~12.1, first bound}
+Let $a_{t,i}\le f_{t,i}(X_i)\le b_{t,i}$ almost surely, and let $\sum_i(b_{t,i}-a_{t,i})^2\le v$ for all $t$. Then $\log\mathbb Ee^{\lambda(Z-\mathbb EZ)}\le\frac{v\lambda^2}2$ for all real $\lambda$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Replace $f_{t,i}$ by its projection to $[a_{t,i},b_{t,i}]$, which changes nothing almost surely. Then Lemma~\ref{lem:boucheron:supremum-one-sided} applies with $w_{t,i}=b_{t,i}-a_{t,i}$.
+\end{proof}
+
+\begin{remark}[The second bound of Theorem~12.1]\label{rem:boucheron:supremum-hoeffding}
+\litsource{Boucheron--Lugosi--Massart, Theorem~12.1, second bound}
+The bound $\frac{V\lambda^2}8$ with $V=\sum_i\sup_t(b_{t,i}-a_{t,i})^2$ is McDiarmid's inequality for suprema, which is Theorem~\ref{thm:vanhandel:supremum-bounded-differences} with $c_i=\sup_t(b_{t,i}-a_{t,i})$. Here $v\le V$, but the constant of the second bound is better by the factor $4$.
+\end{remark}
+
+\begin{remark}[Bernstein's and Bousquet's inequality]\label{rem:boucheron:bousquet}
+\litsource{Boucheron--Lugosi--Massart, Theorems~12.2 and~12.5, Lemmas~12.6 and~12.8}
+These results are in Tau Ceti, for finite $T$: Theorem~12.2 is \texttt{TauCeti.hasSubgammaMGF\_maxCoord\_sum}, Theorem~12.5 is \texttt{TauCeti.bousquet\_mgf\_le} and \texttt{TauCeti.bousquet\_measureReal\_ge\_le}, Lemma~12.6 is \texttt{TauCeti.phi\_neg\_mul\_le}, and Lemma~12.8 is part of \texttt{TauCeti.cgf\_le\_of\_bousquet\_entropy\_le}. Tau Ceti's version of Theorem~12.5 needs only $\mathbb EX_{i,s}\ge0$ in place of $\mathbb EX_{i,s}=0$.
+\end{remark}
+
+\begin{lemma}[Self-normalized conditional means]\label{lem:boucheron:self-normalized-mean}
+  \lean{ProbabilityTheory.sq_integral_le_integral_mul_integral, ProbabilityTheory.measureReal_mul_sqrt_integral_le_abs_integral_le}
+  \leanok
+\litsource{In place of Boucheron--Lugosi--Massart, Lemma~12.4, which is false as stated; see Remark~\ref{rem:boucheron:self-normalized}}
+Let $D^2\le WU$ with $W,U\ge0$ and $W$ integrable, and let $D',W'$ be the conditional means of $D,W$ given a random variable $X$. For $c>0$ with $\mathbb Ee^{cU}<\infty$ and $s\ge0$,
+\[
+\mathbb P\big(D'\ne0,\ |D'|\ge s\sqrt{W'}\big)\le e^{-cs^2}\,\mathbb Ee^{cU} .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+By the Cauchy--Schwarz inequality $D'^2\le W'U'$ with the conditional mean $U'$ of $U$. On the event we have $W'>0$, so $U'\ge s^2$. By Jensen's inequality $\mathbb Ee^{cU'}\le\mathbb Ee^{cU}$, and Markov's inequality gives the claim. A bound for the exponential moment of $U$ passes to $U'$ with no loss; a tail bound does not.
+\end{proof}
+
+\begin{lemma}[Random exchange of two families]\label{lem:boucheron:random-exchange}
+  \lean{ProbabilityTheory.hasSubgaussianMGF_iSup_add_inner_sub_integral_pi, ProbabilityTheory.hasSubgaussianMGF_iSup_sum_ite_sub}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, the conditional step in the proof of Theorem~12.3, there with medians and Theorem~7.12}
+Let $u_{t,i},v_{t,i}$ be real numbers with $\sum_i(u_{t,i}-v_{t,i})^2\le w$ for all $t$. Exchange $u_{t,i}$ and $v_{t,i}$ for all $i$ in a uniformly random set, the same set for all $t$. Then the difference of $\sup_t\sum_iu_{t,i}$ and $\sup_t\sum_iv_{t,i}$ after the exchange is sub-Gaussian with the variance proxy $4w$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Each of the two suprema is a supremum of affine forms in random signs with coefficients $\pm\frac12(u_{t,i}-v_{t,i})$, so it is a convex function of the signs with Lipschitz constant $\frac12\sqrt w$. Hence it is sub-Gaussian about its mean with the variance proxy $w$. The two suprema have the same mean, because a change of all signs exchanges them. The difference of two centered variables with the proxy $w$ has the proxy $4w$.
+\end{proof}
+
+\begin{theorem}[Self-normalized deviations of a supremum]\label{thm:boucheron:self-normalized}
+  \lean{ProbabilityTheory.measureReal_mul_sqrt_le_abs_iSup_sum_sub_integral_le, ProbabilityTheory.measureReal_two_mul_sqrt_le_abs_iSup_sum_sub_integral_le}
+  \leanok
+  \uses{lem:boucheron:self-normalized-mean, lem:boucheron:random-exchange}
+\litsource{Boucheron--Lugosi--Massart, Theorem~12.3, there with the bound $4e^{-x/4}$ for each tail and without the condition $Z\ne\mathbb EZ$; the method is due to Panchenko (2003)}
+Let $|f_{t,i}|\le F_i$ with square integrable $F_i(X_i)$. Let $X'$ be an independent copy of $X$, and let
+\[
+W=\mathbb E\Big[\sup_t\sum_i\big(f_{t,i}(X_i)-f_{t,i}(X_i')\big)^2\,\Big|\,X\Big] .
+\]
+For $x\ge0$ we have $\mathbb P\big(|Z-\mathbb EZ|\ge2\sqrt{xW},\ Z\ne\mathbb EZ\big)\le\sqrt2\,e^{-x/4}$. More generally, for $0<c<\frac18$ and $s\ge0$,
+\[
+\mathbb P\big(|Z-\mathbb EZ|\ge s\sqrt W,\ Z\ne\mathbb EZ\big)\le(1-8c)^{-1/2}e^{-cs^2} .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $Z'$ be the supremum for $X'$, let $D=Z-Z'$, let $W_0$ be the supremum in the definition of $W$, and let $U=D^2/W_0$. The law of $(X,X')$ does not change if $X_i$ and $X_i'$ are exchanged for all $i$ in a random set. By Lemma~\ref{lem:boucheron:random-exchange}, given $(X,X')$, the variable $D$ after the exchange is sub-Gaussian with the variance proxy $4W_0$, and $W_0$ does not change. So $\mathbb Ee^{cU}\le(1-8c)^{-1/2}$. The conditional means of $D$ and $W_0$ given $X$ are $Z-\mathbb EZ$ and $W$, and Lemma~\ref{lem:boucheron:self-normalized-mean} gives the second bound. The first one is the case $c=\frac1{16}$, $s=2\sqrt x$.
+\end{proof}
+
+\begin{remark}[Counterexamples to Lemma~12.4 and to the case $W=0$]\label{rem:boucheron:self-normalized}
+  \lean{ProbabilityTheory.exists_measureReal_sqrt_le_le_and_sqrt_le_integral, ProbabilityTheory.measureReal_integral_add_two_mul_sqrt_le_iSup_sum_zero}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Lemma~12.4 and Theorem~12.3; the counterexamples are not in the book}
+\begin{enumerate}
+\item Lemma~12.4 says that a bound $\mathbb P(Z_1\ge Z_2+\sqrt{Z_3t})\le\kappa e^{-\gamma t}$ for all $t>0$ passes to the conditional means with the same $\kappa$ and $\gamma$. This is false. Take $Z_2=0$, $Z_3=1$, and let $Z_1$ depend only on $X'$, with the values $\sqrt{\log2}$ and $\sqrt{2\log2}$, each with probability $\frac12$. Then $\mathbb P(Z_1\ge\sqrt t)\le2e^{-t}$ for all $t>0$. The conditional mean $Z_1'=\mathbb EZ_1$ is constant and greater than $\sqrt{\log2}$. For $t=(\mathbb EZ_1)^2$ the probability is $1$, but $2e^{-t}<1$. The gap in the proof is Exercise~2.24, which loses a factor $e$; Theorem~\ref{thm:vanhandel:conditional-tail} has a correct version with this factor.
+\item If all $f_{t,i}$ vanish, then $W=0$ and $Z=\mathbb EZ$, so the event $Z\ge\mathbb EZ+2\sqrt{xW}$ has probability $1$ for every $x$. The bound $4e^{-x/4}$ of Theorem~12.3 then fails for $x>4\log4$. This is why Theorem~\ref{thm:boucheron:self-normalized} excludes $Z=\mathbb EZ$.
+\end{enumerate}
+\end{remark}
+
 \section{Entropies of a convex function (Chapter~14)}
 
 The entropy method rests on two functionals: the variance, for $\Phi(x)=x^2$, and the entropy, for $\Phi(x)=x\log x$. Both are the gap in
@@ -1863,6 +1954,7 @@ $F=\{0,-x\}$. Then $M=0$ and $Z=X$, but $(Z-\mathbb EZ)_+$ is not zero.
 \item Theorem~10.15 is stated for all $t\ge0$ with the open neighbourhoods $A_t=\{x:d(x,A)<t\}$. For $t=0$ the set $A_0$ is empty, and the inequality is false for every $A$ with $P(A)>0$. It holds for $t>0$, and for $t\ge0$ with the closed neighbourhoods; see Theorem~\ref{thm:boucheron:enlargement}.
 \item Theorem~11.8: the inequality $\Sigma^2+\sigma^2\le8\,\mathbb EZ+2\sigma^2$ is false for suprema without absolute values; see Remark~\ref{rem:boucheron:weak-wimpy}.
 \item Proof of Theorem~11.17: a factor $2$ is lost in the last step, which gives $2\cdot18^2\,\mathbb EM$ in place of $18^2\,\mathbb EM$. The statement is correct; see Remark~\ref{rem:boucheron:weak-wimpy-unbounded}.
+\item Lemma~12.4 is false: the bound does not pass to conditional means with the same constant $\kappa$. Theorem~12.3 fails if $W=0$ with positive probability, for example for a process that vanishes; otherwise it is correct, with the better constant $\sqrt2$ for both tails together. See Remark~\ref{rem:boucheron:self-normalized}.
 \item Remark~14.6: the function $|x|^p$ with $1<p<2$ is given as an example on the whole line. But $1/\Phi''$ is a multiple of $|x|^{2-p}$, which is not
   concave on $\mathbb R$, and the $\Phi$-entropy is not subadditive; see Theorem~\ref{thm:boucheron:abs-power}. The example is correct on $[0,\infty)$, and for $p=2$.
 \item Theorem~14.7: the condition $\tilde Z\le\min_iZ_i$ is not sufficient; see Remark~\ref{rem:boucheron:sobolev}.

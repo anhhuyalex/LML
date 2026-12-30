@@ -31,9 +31,9 @@ public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
   2⁻¹ • (f 1 + f (-1))` on `ℤˣ`.
 * `count_tilted_eq_uniformOn_tilted`: tilting the counting measure or the uniform law gives the same
   measure.
-* `measurePreserving_uniformOn_univ_equiv`, `measurePreserving_pi_uniformOn_univ_equiv`: every
-  bijection between finite types preserves the uniform law, in particular every bijection of
-  `J → Ω` preserves the product of uniform laws.
+* `measurePreserving_pi_uniformOn_univ_equiv`: every bijection of `J → Ω` preserves the product of
+  uniform laws. Tau Ceti has the statement for one uniform law,
+  `Equiv.measurePreserving_uniformOn_univ`.
 -/
 
 @[expose] public section
@@ -74,16 +74,6 @@ theorem count_tilted_eq_uniformOn_tilted {S : Type*} [Finite S] [Nonempty S] [Me
   · simp
   · simp
 
-/-- **Every bijection between finite types preserves the uniform law.** -/
-theorem measurePreserving_uniformOn_univ_equiv {α β : Type*} [Finite α] [MeasurableSpace α]
-    [MeasurableSingletonClass α] [Finite β] [MeasurableSpace β] [MeasurableSingletonClass β]
-    (e : α ≃ β) :
-    MeasurePreserving e (uniformOn (univ : Set α)) (uniformOn (univ : Set β)) := by
-  have := Fintype.ofFinite α
-  have := Fintype.ofFinite β
-  exact measurePreserving_of_forall_measure_singleton_eq e _ _ fun x => by
-    simp [uniformOn_univ, Fintype.card_congr e]
-
 /-- **Every bijection of `J → Ω` preserves the product of uniform laws** (`uniformOn_pi`). -/
 theorem measurePreserving_pi_uniformOn_univ_equiv {J Ω : Type*} [Fintype J] [Finite Ω]
     [MeasurableSpace Ω] [MeasurableSingletonClass Ω] (e : (J → Ω) ≃ (J → Ω)) :
@@ -92,6 +82,6 @@ theorem measurePreserving_pi_uniformOn_univ_equiv {J Ω : Type*} [Fintype J] [Fi
   classical
   have := Fintype.ofFinite Ω
   rw [← uniformOn_pi, pi_univ]
-  exact measurePreserving_uniformOn_univ_equiv e
+  exact e.measurePreserving_uniformOn_univ (measurable_of_finite _)
 
 end ProbabilityTheory

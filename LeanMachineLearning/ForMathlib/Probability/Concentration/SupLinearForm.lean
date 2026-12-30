@@ -29,6 +29,7 @@ are indexed by unordered pairs.
 
 ## Main results
 
+* `ProbabilityTheory.hasSubgaussianMGF_iSup_add_inner_sub_integral_pi`: suprema of affine forms.
 * `ProbabilityTheory.hasSubgaussianMGF_iSup_inner_sub_integral_pi`: suprema of linear forms.
 * `ProbabilityTheory.hasSubgaussianMGF_iSup_quadraticForm_sub_integral_pi`: the largest eigenvalue
   of a symmetric matrix with independent bounded entries.
@@ -48,6 +49,42 @@ namespace ProbabilityTheory
 variable {ι : Type*} [Fintype ι] {P : ι → Measure ℝ} [∀ i, IsProbabilityMeasure (P i)]
   {a b : ι → ℝ} {w : ℝ≥0}
 
+/-- **Suprema of affine forms**: for independent variables in intervals of length at most `w` and
+coefficient vectors of norm at most `L`, the supremum of the affine forms is sub-Gaussian about its
+mean with variance proxy `(w * L) ^ 2`. If the constants `r k` are unbounded, so are the affine
+forms at every point, and the supremum is `0` by convention. -/
+theorem hasSubgaussianMGF_iSup_add_inner_sub_integral_pi
+    (hP : ∀ i, ∀ᵐ t ∂P i, t ∈ Icc (a i) (b i)) (hw : ∀ i, b i - a i ≤ w) {κ : Type*} (r : κ → ℝ)
+    {t : κ → EuclideanSpace ℝ ι} {L : ℝ≥0} (ht : ∀ k, ‖t k‖ ≤ L) :
+    HasSubgaussianMGF (fun x => (⨆ k, (r k + inner ℝ (t k) (WithLp.toLp 2 x))) -
+      ∫ y, ⨆ k, (r k + inner ℝ (t k) (WithLp.toLp 2 y)) ∂Measure.pi P)
+        ((w * L) ^ 2) (Measure.pi P) := by
+  have hle (k : κ) (x y : EuclideanSpace ℝ ι) :
+      r k + inner ℝ (t k) x ≤ r k + inner ℝ (t k) y + L * dist x y := by
+    rw [add_assoc, add_le_add_iff_left, ← sub_le_iff_le_add', ← inner_sub_right, dist_eq_norm]
+    exact (real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right (ht k) (norm_nonneg _))
+  have hbdd (x y : EuclideanSpace ℝ ι) (h : BddAbove (range fun k => r k + inner ℝ (t k) y)) :
+      BddAbove (range fun k => r k + inner ℝ (t k) x) := by
+    obtain ⟨C, hC⟩ := h
+    refine ⟨C + L * dist x y, ?_⟩
+    rintro _ ⟨k, rfl⟩
+    exact (hle k x y).trans (add_le_add_left (hC ⟨k, rfl⟩) _)
+  have key : ConvexOn ℝ univ (fun x : EuclideanSpace ℝ ι => ⨆ k, (r k + inner ℝ (t k) x)) ∧
+      LipschitzWith L fun x : EuclideanSpace ℝ ι => ⨆ k, (r k + inner ℝ (t k) x) := by
+    by_cases h0 : BddAbove (range fun k => r k + inner ℝ (t k) (0 : EuclideanSpace ℝ ι))
+    · rcases isEmpty_or_nonempty κ with hκ | hκ
+      · simp only [Real.iSup_of_isEmpty]
+        exact ⟨convexOn_const 0 convex_univ, LipschitzWith.const' 0⟩
+      · refine ⟨convexOn_ciSup (fun k => ?_) fun x _ => hbdd x 0 h0,
+          LipschitzWith.of_le_add_mul L fun x y => ciSup_le fun k => (hle k x y).trans ?_⟩
+        · exact (convexOn_const (r k) convex_univ).add ((innerₗ _ (t k)).convexOn convex_univ)
+        · exact add_le_add_left (le_ciSup (hbdd y 0 h0) k) _
+    · have h1 (x : EuclideanSpace ℝ ι) : ⨆ k, (r k + inner ℝ (t k) x) = 0 :=
+        Real.iSup_of_not_bddAbove fun h => h0 (hbdd 0 x h)
+      simp only [h1]
+      exact ⟨convexOn_const 0 convex_univ, LipschitzWith.const' 0⟩
+  exact key.1.hasSubgaussianMGF_sub_integral_pi_of_lipschitzWith hP hw key.2
+
 /-- **Suprema of linear forms** (van Handel, Problem 4.6): for independent variables in intervals of
 length at most `w` and coefficient vectors of norm at most `L`, the supremum of the linear forms is
 sub-Gaussian about its mean with variance proxy `(w * L) ^ 2`. -/
@@ -56,21 +93,8 @@ theorem hasSubgaussianMGF_iSup_inner_sub_integral_pi
     {t : κ → EuclideanSpace ℝ ι} {L : ℝ≥0} (ht : ∀ k, ‖t k‖ ≤ L) :
     HasSubgaussianMGF (fun x => (⨆ k, inner ℝ (t k) (WithLp.toLp 2 x)) -
       ∫ y, ⨆ k, inner ℝ (t k) (WithLp.toLp 2 y) ∂Measure.pi P) ((w * L) ^ 2) (Measure.pi P) := by
-  have hle (k : κ) (x y : EuclideanSpace ℝ ι) :
-      inner ℝ (t k) x ≤ inner ℝ (t k) y + L * dist x y := by
-    rw [← sub_le_iff_le_add', ← inner_sub_right, dist_eq_norm]
-    exact (real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right (ht k) (norm_nonneg _))
-  have hbdd (x : EuclideanSpace ℝ ι) : BddAbove (range fun k => inner ℝ (t k) x) :=
-    ⟨L * dist x 0, by rintro _ ⟨k, rfl⟩; simpa using hle k x 0⟩
-  have key : ConvexOn ℝ univ (fun x : EuclideanSpace ℝ ι => ⨆ k, inner ℝ (t k) x) ∧
-      LipschitzWith L fun x : EuclideanSpace ℝ ι => ⨆ k, inner ℝ (t k) x := by
-    rcases isEmpty_or_nonempty κ with hκ | hκ
-    · simp only [Real.iSup_of_isEmpty]
-      exact ⟨convexOn_const 0 convex_univ, LipschitzWith.const' 0⟩
-    · refine ⟨convexOn_ciSup (fun k => (innerₗ _ (t k)).convexOn convex_univ) fun x _ => hbdd x,
-        LipschitzWith.of_le_add_mul L fun x y => ciSup_le fun k => (hle k x y).trans ?_⟩
-      exact add_le_add_left (le_ciSup (hbdd y) k) _
-  exact key.1.hasSubgaussianMGF_sub_integral_pi_of_lipschitzWith hP hw key.2
+  simpa only [zero_add] using
+    hasSubgaussianMGF_iSup_add_inner_sub_integral_pi hP hw (fun _ : κ => 0) ht
 
 /-- The quadratic form of a symmetric matrix as a linear form in the entries. -/
 private lemma quadraticForm_eq_sum_sym2 {n : Type*} [Fintype n] [DecidableEq n] (v : n → ℝ)

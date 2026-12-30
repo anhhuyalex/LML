@@ -1077,7 +1077,10 @@ public import LeanMachineLearning.ForMathlib.Probability.Concentration.Quasiconv
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ResamplingVarianceProxy
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ResamplingVarianceProxyCounterexamples
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.SelfBoundingTails
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.SelfNormalizedCounterexamples
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.SelfNormalizedSupremum
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.SupLinearForm
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.SupremumOneSidedLipschitz
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.SupremumVariance
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.SupremumVarianceCounterexample
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.WeakWimpyVariance
@@ -1776,6 +1779,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.Inte
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.Lemmas
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.MapComap
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.MeasureCompProd
+public import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.SelfNormalizedMean
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.WithDensity
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.CondDistrib
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.ConvexGenerator

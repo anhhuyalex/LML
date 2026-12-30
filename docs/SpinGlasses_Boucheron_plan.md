@@ -77,9 +77,9 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 11.5–11.7 | done: `RademacherContraction.lean`; 11.5 is the case `u = α v` |
 | 11.12–11.15 | done: `Moments/IndependentSum/HoffmannJorgensen.lean` (three separate levels, any seminormed group); 11.12 is Lévy's inequality in Tau Ceti. Kept: finitely many vectors indexed by `ℕ`, as in Tau Ceti; for a finite index set `T` use the sup norm on `T → ℝ` |
 | 11.16, 11.17 | done with better constants: `Independence/LargeValues.lean`, `Concentration/WeakWimpyVariance.lean`. Kept: one sample space for all `i`, because the symmetrization files have it; pointwise envelopes in 15.14, because the first bound uses them at every sample point |
-| 12.1 | to check (LML: `SupremumBoundedDifferences.lean`) |
+| 12.1 | done: first bound `Concentration/SupremumOneSidedLipschitz.lean` (any countable family of one-sided Lipschitz functions), second bound `SupremumBoundedDifferences.lean` |
 | 12.2, 12.5–12.8 | Tau Ceti: `EntropyMethod/{BoundedProcess,Bousquet}.lean` |
-| 12.3, 12.4 (Panchenko) | LML: 7.6 and 7.3 of van Handel; the statement itself to check |
+| 12.3, 12.4 (Panchenko) | done, 12.4 corrected, 12.3 with `√2` for both tails: `Concentration/SelfNormalizedSupremum.lean`, `Kernel/Composition/SelfNormalizedMean.lean`; counterexamples in `SelfNormalizedCounterexamples.lean`. Kept: pointwise envelopes in `L²`, because the suprema must be integrable; the spaces `Z` do not depend on `i`, because Tau Ceti's `swapCoords` has one space |
 | 12.9–12.13 (Klein–Rio, Samson, Pearson's statistic) | **missing** |
 | 13.1–13.4 | LML: `EntropyChaining.lean`, `CumulantMaximum.lean`; Tau Ceti: `Gaussian/{Slepian,SudakovFernique}.lean` |
 | 13.5, 13.7 (small sets of a VC class) | LML: `UniformLawRadius`/`vc-small-sets`, constants to compare |
