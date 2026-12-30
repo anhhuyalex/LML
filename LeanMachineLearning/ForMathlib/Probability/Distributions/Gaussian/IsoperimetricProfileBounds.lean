@@ -61,9 +61,10 @@ private theorem sq_quantile_add_le (h0 : 0 < x) (h1 : x ≤ 1 / 2) :
     by_contra! h
     have := strictMono_cdf_gaussianReal 0 one_ne_zero (neg_pos.2 h)
     linarith
+  have hI : gaussianPDFReal 0 1 t = gaussianIsoperimetricProfile x := by
+    rw [← hcdf, gaussianIsoperimetricProfile_cdf, gaussianPDFReal_zero_neg]
   have hh : gaussianHazard t = gaussianIsoperimetricProfile x / x := by
-    rw [gaussianHazard_def, ← cdf_gaussianReal_zero_one_neg, ← hcdf,
-      gaussianIsoperimetricProfile_cdf, gaussianPDFReal_zero_neg]
+    rw [gaussianHazard_def, ← cdf_gaussianReal_zero_one_neg, hcdf, hI]
   have h := strictMono_gaussianHazard_sq_sub_sq.monotone ht0
   simp only [gaussianHazard_zero, inv_pow, sq_sqrt (div_pos pi_pos two_pos).le, inv_div] at h
   rw [← hh, ← neg_sq, ← ht]
@@ -74,8 +75,11 @@ private theorem two_mul_log_one_div_eq (hx : x ∈ Ioo (0 : ℝ) 1) :
     2 * log (1 / x) = log ((gaussianIsoperimetricProfile x / x) ^ 2) +
       MeasureTheory.Measure.quantile (gaussianReal 0 1) x ^ 2 + log (2 * π) := by
   have hI := gaussianIsoperimetricProfile_pos_iff.2 hx
-  rw [sq_quantile_gaussianReal_eq_neg_two_mul_log hx, log_pow, log_div hI.ne' hx.1.ne',
-    log_mul (by positivity) hI.ne', log_sqrt (by positivity), one_div, log_inv]
+  have h1 : log (√(2 * π) * gaussianIsoperimetricProfile x) =
+      log (2 * π) / 2 + log (gaussianIsoperimetricProfile x) := by
+    rw [log_mul (by positivity) hI.ne', log_sqrt (by positivity)]
+  rw [sq_quantile_gaussianReal_eq_neg_two_mul_log hx, h1, log_pow, log_div hI.ne' hx.1.ne']
+  simp only [one_div, log_inv]
   push_cast
   ring
 
@@ -132,7 +136,9 @@ theorem tendsto_gaussianIsoperimetricProfile_div_mul_sqrt :
       have h := two_mul_log_one_div_eq hx1
       have hq := sq_quantile_add_le hx.1 hx.2.le
       have hp : 0 < 2 / π := by positivity
-      rw [mul_add, mul_add, mul_div_cancel₀ _ hy0.ne', mul_div_cancel₀ _ hy0.ne', mul_one]
+      have e : y x * (1 + log (y x) / y x + log (2 * π) / y x) =
+          y x + log (y x) + log (2 * π) := by field_simp
+      rw [e]
       linarith
     have hc : 0 < 1 + log (y x) / y x + log (2 * π) / y x :=
       pos_of_mul_pos_right (lt_of_lt_of_le (by positivity) hle) hy0.le

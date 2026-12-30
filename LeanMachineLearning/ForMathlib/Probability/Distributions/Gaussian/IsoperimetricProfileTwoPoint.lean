@@ -207,7 +207,8 @@ theorem gaussianIsoperimetricProfile_add_div_two_le (ha : a ∈ Icc 0 1) (hb : b
   dsimp only at ha hb ⊢
   wlog hba : b ≤ a generalizing a b
   · have h := this b a hb ha (le_of_not_ge hba)
-    rwa [add_comm b a, add_comm √(I b ^ 2 + _), ← neg_sub a b, neg_div, neg_sq] at h
+    have e : (b - a) / 2 = -((a - b) / 2) := by ring
+    rwa [add_comm b a, add_comm √(I b ^ 2 + _), e, neg_sq] at h
   rcases le_total (a + b) 1 with hab | hab
   · exact two_point_aux ha hb hba hab
   · have h := two_point_aux (a := 1 - b) (b := 1 - a) ⟨by linarith [hb.2], by linarith [hb.1]⟩

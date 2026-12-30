@@ -85,8 +85,8 @@ private theorem sq_integral_sqrt_ncard_le (A : ι → Set (Set ι)) (p : I) :
   refine integral_congr_ae (.of_forall fun q => ?_)
   have h (s : Set ι) : √({i | i ∈ u ∧ s ∈ A i}.ncard : ℝ) ≠ 0 ↔ ∃ i ∈ u, s ∈ A i := by
     have hfin : {i | i ∈ u ∧ s ∈ A i}.Finite := u.finite_toSet.subset fun i hi => hi.1
-    rw [Real.sqrt_ne_zero (Nat.cast_nonneg _), Nat.cast_ne_zero,
-      Ne, ncard_eq_zero hfin, ← Ne, Set.ne_empty_iff_nonempty]
+    rw [Real.sqrt_ne_zero (Nat.cast_nonneg _), Nat.cast_ne_zero, ← Nat.pos_iff_ne_zero,
+      ncard_pos hfin]
     rfl
   simp only [h]
   rfl
@@ -130,7 +130,8 @@ theorem gaussianIsoperimetricProfile_setBernoulli_real_le (u : Finset ι) (S : S
         (S.indicator 1 (Subtype.val '' {i | q i = true})) = 0 := by
       by_cases h : Subtype.val '' {i | q i = true} ∈ S <;> simp [h]
     dsimp only
-    rw [h0, ← Real.sqrt_mul hL, ncard_eq_sum_ite, mul_sum, zero_pow two_ne_zero, zero_add]
+    rw [h0, ← Real.sqrt_mul hL, ncard_eq_sum_ite]
+    simp only [mul_sum, zero_pow two_ne_zero, zero_add]
     congr 1
     refine sum_congr rfl fun i _ => ?_
     have hm : (i : ι) ∈ Subtype.val '' {j : u | q j = true} ↔ q i = true :=
@@ -194,8 +195,8 @@ theorem four_mul_sq_gaussianIsoperimetricProfile_setBernoulli_real_le (u : Finse
         by_cases h : Subtype.val '' {i | q i = true} ∈ S <;> simp [h]
       have h2 : (1 / 2 : ℝ) = √((1 / 2) ^ 2) := (Real.sqrt_sq (by norm_num)).symm
       dsimp only
-      rw [h0, h2, ← Real.sqrt_mul (by positivity), ncard_eq_sum_ite, mul_sum,
-        zero_pow two_ne_zero, zero_add]
+      rw [h0, h2, ← Real.sqrt_mul (by positivity), ncard_eq_sum_ite]
+      simp only [mul_sum, zero_pow two_ne_zero, zero_add]
       congr 1
       refine sum_congr rfl fun i _ => ?_
       have h1 := image_val_setOfPred_update_true q i
@@ -327,7 +328,7 @@ theorem _root_.IsUpperSet.sqrt_mul_sub_le_quantile_sub_quantile {S : Set (Set ι
     (fun t h => (hd t (interior_subset h)).hasDerivWithinAt) (fun t h => ?_)
     (left_mem_Icc.2 hpq) (right_mem_Icc.2 hpq) hpq
   · simp only [hF, projIcc_val] at hmono
-    rw [one_div, one_div, Real.log_inv, Real.log_inv, mul_sub]
+    simp only [one_div, Real.log_inv, mul_sub]
     linarith
   · have h01 := ht t (interior_subset h)
     have hFt : F t ∈ Ioo (0 : ℝ) 1 := by
@@ -359,7 +360,7 @@ private theorem sqrt_exp_one_div_two_mul_sub_le {p q : ℝ} (hp : 0 < p) (hpq : 
   have h := hmono (fun t h => (hd t h).continuousAt.continuousWithinAt)
     (fun t h => (hd t (interior_subset h)).hasDerivWithinAt) (fun t h => ?_)
     (left_mem_Icc.2 hpq) (right_mem_Icc.2 hpq) hpq
-  · rw [one_div, one_div, Real.log_inv, Real.log_inv, mul_sub]
+  · simp only [one_div, Real.log_inv, mul_sub]
     linarith
   · have h0 : 0 < t := hp.trans_le (interior_subset h).1
     have hL : 0 < -Real.log t := neg_pos.2 (Real.log_neg h0 ((interior_subset h).2.trans_lt hq))
@@ -378,8 +379,10 @@ private theorem sqrt_exp_one_div_two_mul_sub_le {p q : ℝ} (hp : 0 < p) (hpq : 
       rw [mul_sub, mul_inv_cancel₀ (mul_pos (Real.exp_pos 1) (pow_pos h0 2)).ne'] at h1
       push_cast at h1
       linarith
-    rw [mul_one, neg_div, neg_neg, sub_nonneg, ← one_div, div_div, le_div_iff₀ (by positivity)]
-    linarith
+    have he : -(-t⁻¹ / (2 * √(-Real.log t))) = 1 / (2 * t * √(-Real.log t)) := by
+      field_simp
+    rw [he, sub_nonneg, le_div_iff₀ (by positivity), mul_one]
+    exact hle
 
 /-- **The width of the critical window.** If each subset of `u` with a pivotal element has at least
 `k` of them, then `Φ⁻¹(ℙ_p(S))` grows between `p` and `q` at least by `√(e k) (q - p)`. So the
@@ -400,6 +403,17 @@ theorem _root_.IsUpperSet.sqrt_exp_one_mul_sub_le_quantile_sub_quantile {S : Set
   congr 2
   ring
 
+omit [Countable ι] in
+/-- For `p = 1` the random set is `u`. -/
+private theorem setBernoulli_one_real_of_mem {S : Set (Set ι)} (hu : (u : Set ι) ∈ S) :
+    setBer((u : Set ι), 1).real S = 1 := by
+  simp [measureReal_def, hu]
+
+/-- For `p = 0` the random set is empty. -/
+private theorem setBernoulli_zero_real_of_notMem {S : Set (Set ι)} (h0 : ∅ ∉ S) :
+    setBer((u : Set ι), 0).real S = 0 := by
+  simp [measureReal_def, h0]
+
 /-- An increasing event with probability `1 / 2` at some parameter is nontrivial, and the parameter
 lies strictly between `0` and `1`. -/
 private theorem mem_Ioo_of_setBernoulli_real_eq_half {S : Set (Set ι)} (hS : IsUpperSet S)
@@ -414,11 +428,9 @@ private theorem mem_Ioo_of_setBernoulli_real_eq_half {S : Set (Set ι)} (hS : Is
       probReal_univ] at hc
     norm_num at hc
   refine ⟨hu, h0, lt_of_le_of_ne c.property.1 fun h => ?_, lt_of_le_of_ne c.property.2 fun h => ?_⟩
-  · rw [show c = 0 from Subtype.ext h.symm, setBernoulli_zero, measureReal_def, Measure.dirac_apply,
-      indicator_of_notMem h0] at hc
+  · rw [show c = 0 from Subtype.ext h.symm, setBernoulli_zero_real_of_notMem h0] at hc
     norm_num at hc
-  · rw [show c = 1 from Subtype.ext h, setBernoulli_one, measureReal_def, Measure.dirac_apply,
-      indicator_of_mem hu] at hc
+  · rw [show c = 1 from Subtype.ext h, setBernoulli_one_real_of_mem hu] at hc
     norm_num at hc
 
 private theorem quantile_gaussianReal_half : (gaussianReal 0 1).quantile (1 / 2) = 0 := by
@@ -455,8 +467,7 @@ theorem _root_.IsUpperSet.cdf_le_setBernoulli_real {S : Set (Set ι)} (hS : IsUp
       setBer((u : Set ι), p).real S := by
   obtain ⟨hu, h0, hc1⟩ := mem_Ioo_of_setBernoulli_real_eq_half hS hc
   rcases p.property.2.eq_or_lt with hp | hp
-  · rw [show p = 1 from Subtype.ext hp, setBernoulli_one, measureReal_def (Measure.dirac _),
-      Measure.dirac_apply, indicator_of_mem hu]
+  · rw [show p = 1 from Subtype.ext hp, setBernoulli_one_real_of_mem hu]
     exact cdf_le_one _ _
   · have h := hS.sqrt_mul_sub_le_quantile_sub_quantile hu h0 hk hc1.1 hcp hp
     rw [hc, quantile_gaussianReal_half] at h

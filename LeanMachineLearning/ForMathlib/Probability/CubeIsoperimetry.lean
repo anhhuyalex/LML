@@ -53,11 +53,13 @@ private lemma rpow_eq_ofReal_sqrt {s : ℝ} (hs : 0 ≤ s) (T : Finset ι) (t : 
   have h (i : ι) : ‖t i‖ₑ ^ (2 : ℝ) = ENNReal.ofReal (t i ^ 2) := by
     rw [Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) zero_le_two,
       Real.rpow_two, sq_abs]
+  have h2 : ENNReal.ofReal s ^ (2 : ℝ) + ∑ i ∈ T, ENNReal.ofReal (t i ^ 2) =
+      ENNReal.ofReal (s ^ 2 + ∑ i ∈ T, t i ^ 2) := by
+    rw [← ENNReal.ofReal_sum_of_nonneg fun i _ => sq_nonneg _,
+      ENNReal.ofReal_rpow_of_nonneg hs zero_le_two, Real.rpow_two,
+      ← ENNReal.ofReal_add (sq_nonneg _) (Finset.sum_nonneg fun i _ => sq_nonneg _)]
   simp only [h]
-  rw [← ENNReal.ofReal_sum_of_nonneg fun i _ => sq_nonneg _,
-    ENNReal.ofReal_rpow_of_nonneg hs zero_le_two, Real.rpow_two,
-    ← ENNReal.ofReal_add (sq_nonneg _) (Finset.sum_nonneg fun i _ => sq_nonneg _),
-    ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num), Real.sqrt_eq_rpow]
+  rw [h2, ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num), Real.sqrt_eq_rpow]
 
 /-- **From one bit to many bits.** Let `κ i y` be the weight of the difference of the values of a
 function when the bit `i`, which has the value `y`, is flipped. If the inequality
