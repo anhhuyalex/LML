@@ -184,14 +184,6 @@ theorem _root_.MvPolynomial.map_quotientMap_idealOfVars {R K σ : Type*} [CommRi
   rw [idealOfVars, idealOfVars, Ideal.map_span, ← Set.range_comp]
   exact congrArg _ (congrArg _ (funext fun e ↦ map_X f e))
 
-/-- A change of coefficients commutes with conjugation by the exponential. -/
-private lemma map_exp_conj {A B ι : Type*} [CommRing A] [Algebra ℚ A] [CommRing B] [Algebra ℚ B]
-    [Fintype ι] [DecidableEq ι] {S M : Matrix ι ι A} (hn : IsNilpotent S) (φ : A →+* B) :
-    (exp S * M * exp (-S)).map φ = exp (S.map φ) * M.map φ * exp (-S.map φ) := by
-  change φ.mapMatrix _ = _
-  rw [map_mul, map_mul, IsNilpotent.map_exp hn, IsNilpotent.map_exp hn.neg, map_neg]
-  rfl
-
 local notation "Tr[" E ", " R ", " m "]" => MvPolynomial E R ⧸ idealOfVars E R ^ (2 * m + 1)
 
 /-- The resonant normal form of the transfer matrix over truncated polynomials. -/

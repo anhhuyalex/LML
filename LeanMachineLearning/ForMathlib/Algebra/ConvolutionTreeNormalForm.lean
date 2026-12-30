@@ -247,7 +247,7 @@ private lemma mk_mem_span_prod (δ : E → H) (p : MvPolynomial E R) (h : H)
 
 omit [Algebra ℚ R] [DecidableEq E] in
 /-- A monomial of degree greater than the number of variables vanishes when the squares do. -/
-private lemma idealOfVars_pow_le_span_sq :
+theorem _root_.MvPolynomial.idealOfVars_pow_le_span_sq :
     idealOfVars E R ^ (Fintype.card E + 1) ≤
       Ideal.span (Set.range fun e : E ↦ (X e : MvPolynomial E R) ^ 2) := by
   intro p hp
@@ -342,7 +342,8 @@ theorem exists_exp_conj_apply_eq_weakOrderSum [Nonempty E] (δ : E → H)
     (hc : ∀ B : Finset E, B.Nonempty → B ≠ univ → c (∑ e ∈ B, δ e) ≠ c 0) :
     letI x : E → Sq[E, R] := fun e ↦ Ideal.Quotient.mk _ (X e)
     letI T : Matrix H H (Sq[E, R]) := diagonal (fun s ↦ algebraMap R _ (d s : R)) * 𝕄[δ, x]
-    ∃ S : Matrix H H (Sq[E, R]), IsNilpotent S ∧ (∀ s s', c s = c s' → S s s' = 0) ∧
+    ∃ S : Matrix H H (Sq[E, R]), IsNilpotent S ∧ (∀ s s', S s s' ∈ Ideal.span (Set.range x)) ∧
+      (∀ s s', c s = c s' → S s s' = 0) ∧
       (∀ s s', c s ≠ c s' → (exp S * T * exp (-S)) s s' = 0) ∧
       (exp S * T * exp (-S)) (∑ e, δ e) 0 =
         algebraMap R _ (weakOrderSum (A := Empty) Empty.elim Empty.elim (∅ : Set Empty)
@@ -363,7 +364,7 @@ theorem exists_exp_conj_apply_eq_weakOrderSum [Nonempty E] (δ : E → H)
   have hεS (s s' : H) : ε (S s s') = 0 :=
     (Ideal.span_le (I := RingHom.ker ε.toRingHom)).2 (by rintro _ ⟨e, rfl⟩; exact hεx e)
       (hspan s s')
-  refine ⟨S, hSnil, h0, hC, ?_⟩
+  refine ⟨S, hSnil, hspan, h0, hC, ?_⟩
   refine exp_conj_apply_eq_weakOrderSum δ hδ hinj x mk_X_mul_self ε hεx (fun s ↦ (d s : R))
     (by rw [hd0, Units.val_one]) (by rw [hd1, Units.val_one]) (fun B hB hB' ↦ ?_) hSnil hgr hεS
     fun B hB hB' ↦ hC _ _ (hc B hB hB')

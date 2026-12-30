@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.RingTheory.PrimitiveRootPow
 public import LeanMachineLearning.ForMathlib.Algebra.ConvolutionTreeNormalForm
 public import LeanMachineLearning.ForMathlib.Combinatorics.OddTreeAmplitude
 public import Mathlib.InformationTheory.Hamming
@@ -109,11 +110,8 @@ theorem exists_exp_conj_apply_eq_treeAmplitude (hG : G.IsTree) (hodd : ∀ x, Od
   have hdiff (s s' : W → ZMod 2)
       (h : ((hammingNorm s / 2 : ℕ) : ZMod r) ≠ (hammingNorm s' / 2 : ℕ)) :
       IsUnit ((d s' : K) - d s) := by
-    refine isUnit_iff_ne_zero.2 (sub_ne_zero.2 fun hpow ↦ h ?_)
-    rw [hdval, hdval] at hpow
-    rw [ZMod.natCast_eq_natCast_iff, hζ.eq_orderOf, ← Units.val_mk0 hζ0, orderOf_units]
-    refine (pow_eq_pow_iff_modEq.1 (Units.ext ?_)).symm
-    simpa using hpow
+    rw [hdval, hdval]
+    exact hζ.isUnit_pow_sub_pow (by omega) h.symm
   have hproper (B : Finset G.edgeSet) (hB : B.Nonempty) (hB' : B ≠ univ) :
       ((hammingNorm (∑ e ∈ B, δ e) / 2 : ℕ) : ZMod r) ≠
         (hammingNorm (0 : W → ZMod 2) / 2 : ℕ) := by
@@ -131,7 +129,7 @@ theorem exists_exp_conj_apply_eq_treeAmplitude (hG : G.IsTree) (hodd : ∀ x, Od
       simp [hammingNorm, hcard]
     refine Units.ext ?_
     rw [hdval, huniv, this, Nat.mul_div_cancel_left r two_pos, hζ.pow_eq_one, Units.val_one]
-  obtain ⟨S, hS, h0, hC, hX⟩ := Matrix.exists_exp_conj_apply_eq_weakOrderSum δ
+  obtain ⟨S, hS, -, h0, hC, hX⟩ := Matrix.exists_exp_conj_apply_eq_weakOrderSum δ
     (fun e ↦ funext fun x ↦ CharTwo.add_self_eq_zero _) hG.injective_sum_incidence
     (fun s ↦ ((hammingNorm s / 2 : ℕ) : ZMod r)) d hdiff (by simp [hd]) hd1 hproper
   simp only [hdval] at hC hX

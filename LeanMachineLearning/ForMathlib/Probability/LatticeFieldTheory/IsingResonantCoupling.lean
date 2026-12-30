@@ -5,7 +5,10 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.ConvolutionTreeNormalForm
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingResonantDegree
+public import LeanMachineLearning.ForMathlib.RingTheory.PrimitiveRootPow
 
 /-!
 # The couplings of the vacuum at the first resonance are spanning trees
@@ -19,6 +22,8 @@ odd.
 ## Main results
 
 * `Matrix.tree_of_coeff_coupling_ne_zero`
+* `Matrix.coeff_coupling_eq_weakOrderSum`: over a field, at a primitive root of unity, the
+  coefficient of such a tree is its sum over weak orders.
 
 ## References
 
@@ -35,6 +40,9 @@ namespace Matrix
 
 local notation "𝕄[" δ ", " w "]" =>
   Matrix.of fun s s' ↦ ∑ b : Finset _ with ∑ e ∈ b, δ e = s' - s, ∏ e ∈ b, w e
+
+local notation "Sq[" σ ", " k "]" =>
+  MvPolynomial σ k ⧸ Ideal.span (Set.range fun e : σ ↦ (X e : MvPolynomial σ k) ^ 2)
 
 variable {R A V E : Type*} [CommRing R] [Algebra ℚ R] [CommRing A] [Algebra ℚ A] [Fintype V]
   [DecidableEq V] [Fintype E]
@@ -168,5 +176,235 @@ theorem tree_of_coeff_coupling_ne_zero {N m : ℕ} (hmN : m ≤ N) (π : MvPolyn
     (by rw [hw, ht]; omega)
   rw [hw] at htree
   exact ⟨by omega, htree.1, hgen.2, hw, htree.2⟩
+
+omit [Algebra ℚ R] in
+/-- A polynomial whose monomials all contain a square has no squarefree coefficient. -/
+private lemma coeff_eq_zero_of_mem_span_sq {σ : Type*} {p : MvPolynomial σ R}
+    (hp : p ∈ Ideal.span (Set.range fun e : σ ↦ (X e : MvPolynomial σ R) ^ 2)) {ν : σ →₀ ℕ}
+    (hν : ∀ e, ν e ≤ 1) : p.coeff ν = 0 := by
+  have h : (Set.range fun e : σ ↦ (X e : MvPolynomial σ R) ^ 2) =
+      (fun s ↦ monomial s (1 : R)) '' Set.range fun e : σ ↦ Finsupp.single e 2 := by
+    rw [← Set.range_comp]
+    exact congrArg _ (funext fun e ↦ X_pow_eq_monomial)
+  rw [h] at hp
+  by_contra hne
+  obtain ⟨_, ⟨e, rfl⟩, hle⟩ := mem_ideal_span_monomial_image.1 hp ν (mem_support_iff.2 hne)
+  have := (hle e).trans (hν e)
+  rw [Finsupp.single_eq_same] at this
+  omega
+
+omit [Fintype E] in
+/-- Distinct boundaries of the subsets of `F` are the same as an injective boundary on the bonds
+of `F`. -/
+private lemma injective_sum_subtype {M : Type*} [AddCommMonoid M] {δ : E → M} {F : Finset E}
+    (hinj : Set.InjOn (fun B : Finset E ↦ ∑ e ∈ B, δ e) F.powerset) :
+    Function.Injective fun D : Finset F ↦ ∑ e ∈ D, δ e.val := fun D D' h ↦ by
+  have hmem (D : Finset F) : D.map (Function.Embedding.subtype (· ∈ F)) ∈ F.powerset :=
+    mem_powerset.2 (map_subtype_subset D)
+  refine Finset.map_injective (Function.Embedding.subtype (· ∈ F)) (hinj (hmem D) (hmem D') ?_)
+  simpa only [sum_map, Function.Embedding.subtype_apply] using h
+
+omit [Fintype E] in
+/-- A proper nonempty set of bonds of `F` has a number of flipped spins which does not vanish
+modulo `m + 1`, when the subsets of `F` have distinct boundaries ending in the support of
+`t = ∂F`. -/
+private lemma hammingNorm_boundary_cast_ne_zero {m : ℕ} (a b : E → V) {F : Finset E}
+    (hinj : Set.InjOn (fun B : Finset E ↦ ∑ e ∈ B,
+      (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2)) F.powerset) {t : V → ZMod 2}
+    (hFt : ∑ e ∈ F, (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2) = t)
+    (ht : hammingNorm t = m + 1) (htouch : ∀ e ∈ F, t (a e) ≠ 0 ∧ t (b e) ≠ 0)
+    {D : Finset F} (h0 : D.Nonempty) (hD : D ≠ univ) :
+    (hammingNorm (∑ e ∈ D, (Pi.single (a e.val) 1 + Pi.single (b e.val) 1 : V → ZMod 2)) :
+      ZMod (m + 1)) ≠ 0 := by
+  classical
+  set δ := fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2) with hδ
+  set B := D.map (Function.Embedding.subtype (· ∈ F)) with hBdef
+  have hB : B ⊆ F := map_subtype_subset D
+  have hBF : B ≠ F := fun h ↦ hD <| Finset.map_injective (Function.Embedding.subtype (· ∈ F)) <|
+    h.trans (by rw [univ_eq_attach, attach_map_val])
+  set u := ∑ e ∈ B, δ e with hu
+  rw [show ∑ e ∈ D, δ e.val = u by rw [hu, hBdef, sum_map]; rfl]
+  have hsub : (univ.filter fun v ↦ u v ≠ 0) ⊆ univ.filter fun v ↦ t v ≠ 0 := fun v hv ↦ by
+    refine mem_filter.2 ⟨mem_univ v, fun htv ↦ (mem_filter.1 hv).2 ?_⟩
+    rw [hu, Finset.sum_apply]
+    refine sum_eq_zero fun e he ↦ ?_
+    have h1 : v ≠ a e := fun h ↦ (htouch e (hB he)).1 (h ▸ htv)
+    have h2 : v ≠ b e := fun h ↦ (htouch e (hB he)).2 (h ▸ htv)
+    simp [hδ, h1, h2]
+  have hu0 : u ≠ 0 := fun h ↦ (h0.map (f := Function.Embedding.subtype (· ∈ F))).ne_empty <|
+    hinj (mem_powerset.2 hB) (mem_powerset.2 (empty_subset F)) (by simpa using h)
+  have hlt : hammingNorm u < m + 1 := by
+    refine lt_of_le_of_ne (ht ▸ card_le_card hsub) fun h ↦ hBF <|
+      hinj (mem_powerset.2 hB) (mem_powerset.2 Subset.rfl) ?_
+    have heq := eq_of_subset_of_card_le hsub (show hammingNorm t ≤ hammingNorm u by omega)
+    change u = ∑ e ∈ F, δ e
+    rw [hFt]
+    funext v
+    have hiff : u v ≠ 0 ↔ t v ≠ 0 := by simpa using Finset.ext_iff.1 heq v
+    exact (show ∀ x y : ZMod 2, (x ≠ 0 ↔ y ≠ 0) → x = y by decide) _ _ hiff
+  rw [Ne, ZMod.natCast_eq_zero_iff]
+  exact fun h ↦ absurd (Nat.le_of_dvd (hammingNorm_pos_iff.2 hu0) h) (by omega)
+
+omit [Fintype E] in
+/-- Keeping only the bonds of `F`, with square-zero couplings, factors through the truncation at
+any degree at least the number of bonds of `F`. -/
+private lemma exists_ringHom_restrict_bonds [DecidableEq E] {k B : Type*} [CommRing k]
+    [CommRing B] {N : ℕ} (π : MvPolynomial E k →+* B) (hπ : Function.Surjective π)
+    (hker : RingHom.ker π = idealOfVars E k ^ (N + 1)) {F : Finset E} (hFN : #F ≤ N) :
+    ∃ ψ : B →+* Sq[F, k],
+      (∀ q, ψ (π q) = Ideal.Quotient.mk _ (killCompl (Subtype.val_injective (p := (· ∈ F))) q)) ∧
+      (∀ e : E, ψ (π (X e)) = if h : e ∈ F then Ideal.Quotient.mk _ (X ⟨e, h⟩) else 0) ∧
+      (∀ r, ψ (π (C r)) = algebraMap k _ r) ∧
+      (idealOfVars E k).map π ≤
+        (Ideal.span (Set.range fun e : F ↦ Ideal.Quotient.mk _ (X e))).comap ψ := by
+  set κ := killCompl (R := k) (Subtype.val_injective (p := (· ∈ F))) with hκ
+  have hκX (e : E) : κ (X e) = if h : e ∈ F then X ⟨e, h⟩ else 0 := by
+    split_ifs with h
+    · rw [← rename_X (R := k) Subtype.val ⟨e, h⟩]
+      exact AlgHom.congr_fun (killCompl_comp_rename _) _
+    · rw [hκ, killCompl, aeval_X, dite_eq_right (by simpa using h)]
+  have hsq : RingHom.ker π ≤ RingHom.ker ((Ideal.Quotient.mk
+      (Ideal.span (Set.range fun e : F ↦ (X e : MvPolynomial F k) ^ 2))).comp κ.toRingHom) := by
+    refine hker.le.trans fun q hq ↦ Ideal.Quotient.eq_zero_iff_mem.2 ?_
+    refine idealOfVars_pow_le_span_sq (Ideal.pow_le_pow_right (I := idealOfVars F k)
+      (show Fintype.card F + 1 ≤ N + 1 by simpa using hFN) ?_)
+    have h : (idealOfVars E k).map κ.toRingHom ≤ idealOfVars F k := by
+      refine Ideal.map_le_iff_le_comap.2 (Ideal.span_le.2 ?_)
+      rintro _ ⟨e, rfl⟩
+      rw [SetLike.mem_coe, Ideal.mem_comap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hκX]
+      split_ifs
+      exacts [Ideal.subset_span ⟨_, rfl⟩, zero_mem _]
+    refine Ideal.pow_right_mono h _ ?_
+    rw [← Ideal.map_pow]
+    exact Ideal.mem_map_of_mem _ hq
+  set ψ := π.liftOfSurjective hπ ⟨_, hsq⟩ with hψ
+  have hψπ (q : MvPolynomial E k) : ψ (π q) = Ideal.Quotient.mk _ (κ q) :=
+    π.liftOfRightInverse_comp_apply _ _ _ q
+  have hψX (e : E) : ψ (π (X e)) =
+      if h : e ∈ F then Ideal.Quotient.mk _ (X ⟨e, h⟩) else 0 := by
+    rw [hψπ, hκX]
+    split_ifs <;> simp
+  refine ⟨ψ, hψπ, hψX, fun r ↦ by rw [hψπ, hκ, killCompl_C]; rfl, ?_⟩
+  refine Ideal.map_le_iff_le_comap.2 (Ideal.span_le.2 ?_)
+  rintro _ ⟨e, rfl⟩
+  rw [SetLike.mem_coe, Ideal.mem_comap, Ideal.mem_comap, hψX]
+  split_ifs
+  exacts [Ideal.subset_span ⟨_, rfl⟩, zero_mem _]
+
+omit [Fintype E] in
+/-- A polynomial which, with only the bonds of `F` and square-zero couplings, is `w` times their
+product, has coefficient `w` at the product of the bonds of `F`. -/
+private lemma coeff_eq_of_mk_killCompl {k : Type*} [CommRing k] {F : Finset E}
+    {f : MvPolynomial E k} {w : k}
+    (h : (Ideal.Quotient.mk _ (killCompl (Subtype.val_injective (p := (· ∈ F))) f) : Sq[F, k]) =
+      algebraMap k _ w * ∏ e : F, Ideal.Quotient.mk _ (X e)) :
+    f.coeff (∑ e ∈ F, Finsupp.single e 1) = w := by
+  classical
+  rw [← map_prod, IsScalarTower.algebraMap_apply k (MvPolynomial F k),
+    Ideal.Quotient.algebraMap_eq, ← map_mul, Ideal.Quotient.eq, algebraMap_eq] at h
+  set ν : F →₀ ℕ := ∑ e : F, Finsupp.single e 1 with hν
+  have hν1 (e : F) : ν e ≤ 1 := by
+    rw [hν, sum_apply, sum_eq_single e (fun c _ hc ↦ Finsupp.single_eq_of_ne' hc)
+      (fun h ↦ absurd (mem_univ e) h), Finsupp.single_eq_same]
+  have h0 := coeff_eq_zero_of_mem_span_sq h hν1
+  have hprod : ∏ e : F, (X e : MvPolynomial F k) = monomial ν 1 := by
+    rw [hν, monomial_sum_one]
+    rfl
+  rw [AddMonoidAlgebra.coeff_sub, sub_apply, coeff_C_mul, hprod, coeff_monomial,
+    ite_eq_left rfl, mul_one, sub_eq_zero, coeff_killCompl] at h0
+  have hmd : ν.mapDomain Subtype.val = ∑ e ∈ F, Finsupp.single e 1 := by
+    rw [hν, Finsupp.mapDomain_finsetSum]
+    simp only [Finsupp.mapDomain_single]
+    exact sum_coe_sort F fun e ↦ Finsupp.single e 1
+  rwa [hmd] at h0
+
+omit [DecidableEq V] in
+/-- The convolution matrix of the bonds, with couplings vanishing outside `F`, is that of the bonds
+of `F`. -/
+private lemma convolution_map_restrict {A B : Type*} [CommRing A] [CommRing B] (ψ : A →+* B)
+    (δ : E → V → ZMod 2) (w : E → A) {F : Finset E}
+    (hw : ∀ e ∉ F, ψ (w e) = 0) :
+    (𝕄[δ, w]).map ψ = 𝕄[fun e : F ↦ δ e.val, fun e : F ↦ ψ (w e.val)] := by
+  classical
+  ext1 s s'
+  simp only [map_apply, of_apply, map_sum, map_prod]
+  exact Finset.sum_filter_prod_eq_of_injective (f := (Subtype.val : F → E))
+    Subtype.val_injective δ _ (fun e he ↦ hw e (by simpa using he)) _
+
+/-- **The coefficient of a tree** (Li, Li, Qi and Sun, Lemmas A.4 and A.5): over a field, with the
+weight a primitive root of unity of order `m + 1`, the coefficient of the bonds of `F` in the
+coupling from the empty state to `t = ∂F`, with `m + 1` flipped spins, is the sum of `F` over weak
+orders, when the subsets of `F` have distinct boundaries and end in the sites of `t`. -/
+theorem coeff_coupling_eq_weakOrderSum [DecidableEq E] {k B : Type*} [Field k] [CharZero k]
+    [CommRing B] [Algebra ℚ B] {N m : ℕ} (π : MvPolynomial E k →+* B) (hπ : Function.Surjective π)
+    (hker : RingHom.ker π = idealOfVars E k ^ (N + 1)) (a b : E → V) {ζ : k}
+    (hζ : IsPrimitiveRoot ζ (m + 1)) {S T : Matrix (V → ZMod 2) (V → ZMod 2) B}
+    (hT : T = exp S * (diagonal (fun s ↦ π (C (ζ ^ hammingNorm s))) *
+      𝕄[fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2), fun e ↦ π (X e)]) * exp (-S))
+    (hS : ∀ s s', S s s' ∈ (idealOfVars E k).map π)
+    (h0 : ∀ s s', (hammingNorm s : ZMod (m + 1)) = hammingNorm s' → S s s' = 0)
+    (hC : ∀ s s', (hammingNorm s : ZMod (m + 1)) ≠ hammingNorm s' → T s s' = 0)
+    {F : Finset E} (hFN : #F ≤ N) (hF : F.Nonempty)
+    (hinj : Set.InjOn (fun B : Finset E ↦ ∑ e ∈ B,
+      (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2)) F.powerset) {t : V → ZMod 2}
+    (hFt : ∑ e ∈ F, (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2) = t)
+    (ht : hammingNorm t = m + 1) (htouch : ∀ e ∈ F, t (a e) ≠ 0 ∧ t (b e) ≠ 0)
+    {f : MvPolynomial E k} (hf : π f = T t 0) :
+    f.coeff (∑ e ∈ F, Finsupp.single e 1) =
+      weakOrderSum (A := Empty) Empty.elim Empty.elim (∅ : Set Empty)
+        (fun D : Finset F ↦ ζ ^ hammingNorm (∑ e ∈ D,
+            (Pi.single (a e.val) 1 + Pi.single (b e.val) 1 : V → ZMod 2)) *
+          Ring.inverse (1 - ζ ^ hammingNorm (∑ e ∈ D,
+            (Pi.single (a e.val) 1 + Pi.single (b e.val) 1 : V → ZMod 2)))) univ := by
+  set δ := fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2) with hδ
+  set x : F → Sq[F, k] := fun e ↦ Ideal.Quotient.mk _ (X e) with hx
+  obtain ⟨ψ, hψπ, hψX, hψC, hψJ⟩ := exists_ringHom_restrict_bonds π hπ hker hFN
+  -- the normal form of the bonds of `F` alone
+  have : Nonempty F := hF.to_subtype
+  have huniv : ∑ e : F, δ e.val = t := by rw [← hFt, ← sum_coe_sort F]
+  set d : (V → ZMod 2) → kˣ := fun s ↦ Units.mk0 ζ (hζ.ne_zero m.succ_ne_zero) ^ hammingNorm s
+    with hd
+  have hdval (s) : (d s : k) = ζ ^ hammingNorm s := by rw [hd]; simp
+  have hgap (s s' : V → ZMod 2) (h : (hammingNorm s : ZMod (m + 1)) ≠ hammingNorm s') :
+      IsUnit ((d s' : k) - d s) := by
+    rw [hdval, hdval]
+    exact hζ.isUnit_pow_sub_pow m.succ_ne_zero h.symm
+  have hd1 : d (∑ e : F, δ e.val) = 1 :=
+    Units.ext (by rw [hdval, huniv, ht, hζ.pow_eq_one, Units.val_one])
+  obtain ⟨S', -, hS', h0', hC', hX⟩ := Matrix.exists_exp_conj_apply_eq_weakOrderSum (R := k)
+    (fun e : F ↦ δ e.val) (fun e ↦ funext fun v ↦ CharTwo.add_self_eq_zero (δ e.val v))
+    (injective_sum_subtype hinj) (fun s ↦ (hammingNorm s : ZMod (m + 1))) d hgap (by simp [hd]) hd1
+    fun D hD hD' ↦ by
+      rw [hammingNorm_zero, Nat.cast_zero]
+      exact hammingNorm_boundary_cast_ne_zero a b hinj hFt ht htouch hD hD'
+  rw [huniv] at hX
+  -- it is the image of the normal form, by uniqueness
+  have hI : (idealOfVars E k).map π ^ (N + 1) = ⊥ := by
+    rw [← Ideal.map_pow, ← hker]
+    exact (Ideal.map_eq_bot_iff_le_ker π).2 le_rfl
+  have hJ : Ideal.span (Set.range x) ^ (Fintype.card F + 1) = ⊥ := by
+    have h : Ideal.span (Set.range x) = (idealOfVars F k).map (Ideal.Quotient.mk _) := by
+      rw [idealOfVars, Ideal.map_span, ← Set.range_comp]
+      rfl
+    rw [h, ← Ideal.map_pow, Ideal.map_eq_bot_iff_le_ker, Ideal.mk_ker]
+    exact idealOfVars_pow_le_span_sq
+  have hD : ((diagonal fun s ↦ π (C (ζ ^ hammingNorm s))) * 𝕄[δ, fun e ↦ π (X e)]).map ψ =
+      diagonal (fun s ↦ algebraMap k _ (d s : k)) * 𝕄[fun e : F ↦ δ e.val, x] := by
+    rw [Matrix.map_mul, diagonal_map (map_zero ψ), convolution_map_restrict ψ δ _
+      fun e he ↦ by rw [hψX, dite_eq_right he]]
+    simp [hψC, hψX, hdval, hx]
+  have heq : S.map ψ = S' := map_conjugator_eq ψ hI hJ hψJ
+    (fun s ↦ (hammingNorm s : ZMod (m + 1)))
+    (fun s ↦ Units.map (algebraMap k Sq[F, k]).toMonoidHom (d s))
+    (fun s s' h ↦ by simpa using (hgap s s' h).map (algebraMap k Sq[F, k]))
+    (convolution_sub_one_mem _ _ fun e ↦ Ideal.subset_span ⟨e, rfl⟩) hT hD hS h0 hC hS' h0' hC'
+  have hTψ : T.map ψ = exp S' * (diagonal (fun s ↦ algebraMap k _ (d s : k)) *
+      𝕄[fun e : F ↦ δ e.val, x]) * exp (-S') := by
+    rw [hT, map_exp_conj (isNilpotent_of_forall_mem hI hS), hD, heq]
+  exact (coeff_eq_of_mk_killCompl ((hψπ f).symm.trans
+    (by
+      rw [hf]
+      exact (congrArg (fun M : Matrix (V → ZMod 2) (V → ZMod 2) _ ↦ M t 0) hTψ).trans hX))).trans
+    (by simp only [hdval, hδ])
 
 end Matrix

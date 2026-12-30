@@ -1221,6 +1221,9 @@ Duplicates and generalizations (29 December, after the continuity results):
        `N 0 s`, `|s| = 2 r`, must be the edge set of an all odd spanning tree of `s`. (3) Its coefficient is that
        of the normal form of the tree alone (set the other variables to zero, the other spins stay empty).
        (4) Lemma A.4 there gives the tree amplitude; its `ζ` of order `r` is the square of the one here.
+     - Step (3) done (29 December): `Matrix.coeff_coupling_eq_weakOrderSum`, for a bond set `F` whose
+       subsets have distinct boundaries. Next: that hypothesis holds for a connected set with one site
+       more than bonds; then the sum over trees in `N 0 t` and the first residue over `k(p)`.
      - Duplicate pass (29 December): the matrix algebra cut out entry by entry had three versions (a charge
        grading in `MatrixBlockDiagonalization.lean`, a monomial boundary grading in
        `ConvolutionTreeNormalForm.lean`, a family of ideals). All three are now `Matrix.subalgebraOfSubmodules`
@@ -1229,7 +1232,7 @@ Duplicates and generalizations (29 December, after the continuity results):
 - [ ] Unify the three encodings of a bond step: `Pi.single a + Pi.single b` (`IsingResonantDegree.lean`), the
   edge incidence indicator (`IsingMinimalTransition.lean`), `δ[V, A]` (`IsingHighTemperatureTransfer.lean`).
 - [ ] Private helpers with one caller, made public at the second: `map_mem_map_idealOfVars_pow`,
-  `mk_mem_span_prod`, `idealOfVars_pow_le_span_sq`, `hammingNorm_subtype_add_subtype`.
+  `mk_mem_span_prod`, `hammingNorm_subtype_add_subtype`.
 - [ ] Apply the criterion to the Ising series; `d/dq` on `RatFunc ℚ` extends from polynomials by
   `TauCeti.Derivation.extendOfIsLocalization`. Then the transfer to the other series (Lemma 2.3).
 - [ ] Generalizations kept for now, no caller: infinitely many series (apply the criterion to finite subfamilies);

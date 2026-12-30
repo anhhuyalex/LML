@@ -2104,6 +2104,7 @@ public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.LogEvalOne
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.PoleTranscendence
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.SubstTranscendence
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.Transpose
+public import LeanMachineLearning.ForMathlib.RingTheory.PrimitiveRootPow
 public import LeanMachineLearning.ForMathlib.Statistics.LassoAMPFixedPoint
 public import LeanMachineLearning.ForMathlib.Statistics.LassoMessagePassing
 public import LeanMachineLearning.ForMathlib.Statistics.LassoStability

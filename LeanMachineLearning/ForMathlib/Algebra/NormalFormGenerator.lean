@@ -155,6 +155,14 @@ theorem log_apply_mem {U : Matrix n n A} (hn : IsNilpotent (U - 1)) (hU : ∀ a 
     rw [map_log hn, h1, log_one]
   exact Ideal.Quotient.eq_zero_iff_mem.1 (congrFun₂ h i j)
 
+/-- A change of coefficients commutes with conjugation by the exponential. -/
+theorem map_exp_conj {B : Type*} [CommRing B] [Algebra ℚ B] {S M : Matrix n n A}
+    (hn : IsNilpotent S) (φ : A →+* B) :
+    (exp S * M * exp (-S)).map φ = exp (S.map φ) * M.map φ * exp (-S.map φ) := by
+  change φ.mapMatrix _ = _
+  rw [map_mul, map_mul, IsNilpotent.map_exp hn, IsNilpotent.map_exp hn.neg, map_neg]
+  rfl
+
 /-- **The eigenvector of a simple weight**: if the weight of the state `i` differs from all the
 others by a unit, then `diagonal d * M` has an eigenvector with `v i = 1` whose eigenvalue is
 `d i` modulo the ideal. -/
@@ -235,5 +243,29 @@ theorem exists_normalized_mulVec_exp_conj (hI : I ^ (N + 1) = ⊥) {S M : Matrix
   refine ⟨Ring.inverse (v i) • v, ?_, ?_⟩
   · rw [Pi.smul_apply, smul_eq_mul, Ring.inverse_mul_cancel _ hu]
   · rw [mulVec_smul, heig, smul_comm]
+
+/-- **The conjugator of a normal form is natural**: a ring morphism which sends the ideal into the
+ideal sends the conjugator of `diagonal d * M` to the conjugator of the image of `diagonal d * M`
+(cf. Li, Li, Qi and Sun, Lemma A.5). -/
+theorem map_conjugator_eq {n κ A B : Type*} [Fintype n] [DecidableEq n] [CommRing A]
+    [Algebra ℚ A] [CommRing B] [Algebra ℚ B] (ψ : A →+* B) {I : Ideal A} {J : Ideal B} {N N' : ℕ}
+    (hI : I ^ (N + 1) = ⊥) (hJ : J ^ (N' + 1) = ⊥) (hψ : I ≤ J.comap ψ) (c : n → κ) (d : n → Bˣ)
+    (hd : ∀ i j, c i ≠ c j → IsUnit ((d j : B) - d i)) {M : Matrix n n B}
+    (hM : ∀ i j, (M - 1) i j ∈ J) {S T : Matrix n n A} {D : Matrix n n A}
+    (hT : T = exp S * D * exp (-S)) (hD : D.map ψ = diagonal (fun i ↦ (d i : B)) * M)
+    (hS : ∀ i j, S i j ∈ I) (h0 : ∀ i j, c i = c j → S i j = 0)
+    (hC : ∀ i j, c i ≠ c j → T i j = 0) {S' : Matrix n n B} (hS' : ∀ i j, S' i j ∈ J)
+    (h0' : ∀ i j, c i = c j → S' i j = 0)
+    (hC' : ∀ i j, c i ≠ c j →
+      (exp S' * (diagonal (fun i ↦ (d i : B)) * M) * exp (-S')) i j = 0) :
+    S.map ψ = S' := by
+  have hn : IsNilpotent S := isNilpotent_of_forall_mem hI hS
+  have hmap : T.map ψ =
+      exp (S.map ψ) * (diagonal (fun i ↦ (d i : B)) * M) * exp (-S.map ψ) := by
+    rw [hT, map_exp_conj hn, hD]
+  refine (existsUnique_exp_conj_charge hJ c d hd hM).unique
+    ⟨fun i j ↦ hψ (hS i j), fun i j h ↦ ?_, fun i j h ↦ ?_⟩ ⟨hS', h0', hC'⟩
+  · rw [map_apply, h0 i j h, map_zero]
+  · rw [← hmap, map_apply, hC i j h, map_zero]
 
 end Matrix

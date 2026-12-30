@@ -3874,6 +3874,23 @@ $\sigma \in \{-1, 1\}^\iota$.
   $m + 1 = |t| \leq \deg \nu + 1$, and equality in the boundary bound forces a tree.
 \end{proof}
 
+\begin{theorem}[The coefficient of a tree; Li--Li--Qi--Sun, first paper, Lemmas A.4 and A.5]
+  \label{thm:coupling_tree_coefficient}
+  \lean{Matrix.coeff_coupling_eq_weakOrderSum, Matrix.map_conjugator_eq,
+    IsPrimitiveRoot.isUnit_pow_sub_pow}
+  \leanok
+  \uses{thm:coupling_trees}
+  Let $k$ be a field of characteristic zero and $\zeta \in k$ a primitive root of unity of order $m + 1$. Let $F$
+  be a nonempty set of at most $N$ bonds whose subsets have distinct boundaries, such that $t = \partial F$ has
+  $m + 1$ sites and every bond of $F$ joins two of them. Then the coefficient of $\prod_{e \in F} x_e$ in
+  $N_{t \emptyset}$ is the sum of $F$ over weak orders with weights
+  $\zeta^{|\partial D|} / (1 - \zeta^{|\partial D|})$, $D \subseteq F$.
+\end{theorem}
+\begin{proof}\leanok
+  Set the couplings outside $F$ to zero and truncate the squares. The conjugator of a normal form is natural, so
+  the normal form becomes that of the bonds of $F$ alone, which is computed in the square-zero ring.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}
