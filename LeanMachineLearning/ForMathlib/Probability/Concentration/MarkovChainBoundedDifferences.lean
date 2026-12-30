@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedOscillation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Mixture
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.BoundedDifferencesTransport
@@ -229,11 +230,9 @@ theorem abs_integral_partialTraj_chainStep_sub_le (hF : StronglyMeasurable F)
       chainStep_apply]
     set p := P k (pathEval k le_rfl x)
     set q := P k (pathEval k le_rfl x')
-    have hi (u : Iic k → E) (ρ : Measure E) [IsProbabilityMeasure ρ] : Integrable (G u) ρ := by
-      obtain ⟨y₀⟩ := nonempty_of_isProbabilityMeasure ρ
-      refine .of_bound (hGm u).aestronglyMeasurable (|G u y₀| + d (k + 1)) (ae_of_all _ fun y ↦ ?_)
-      rw [Real.norm_eq_abs]
-      linarith [abs_sub_abs_le_abs_sub (G u y) (G u y₀), hosc u y y₀]
+    have hi (u : Iic k → E) (ρ : Measure E) [IsProbabilityMeasure ρ] : Integrable (G u) ρ :=
+      integrable_of_ae_forall_sub_le (hGm u).aemeasurable (integrable_const (d (k + 1)))
+        (ae_of_all _ fun y y' ↦ (le_abs_self _).trans (hosc u y y'))
     have h1 : |∫ y, G x y ∂p - ∫ y, G x' y ∂p| ≤ c k := by
       rw [← integral_sub (hi x p) (hi x' p)]
       simpa using norm_integral_le_of_norm_le_const (μ := p) (f := fun y ↦ G x y - G x' y)

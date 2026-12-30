@@ -160,6 +160,7 @@ Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 201
 | Convexity is needed for dimension-free concentration of random signs: the distance to a half cube has variance at least `3/64 √n` (Problem 4.9) | `ProbabilityTheory.le_variance_infDist_halfCube`, `ProbabilityTheory.not_exists_forall_lipschitzWith_hasSubgaussianMGF` | `ForMathlib/Probability/Concentration/DistanceToHalfCube.lean` |
 | Sub-Gaussian variables under a mixture; Azuma's inequality and the martingale method along a trajectory; bounded differences for Markov chains, with time-dependent weights and contraction rates (Problem 4.5) | `ProbabilityTheory.HasSubgaussianMGF.comp_of_ae`, `ProbabilityTheory.hasSubgaussianMGF_sub_integral_partialTraj`, `ProbabilityTheory.hasSubgaussianMGF_sub_integral_chainPath`, `…_of_doeblin` | `ForMathlib/Probability/Moments/SubGaussian/Mixture.lean`, `ForMathlib/Probability/Kernel/IonescuTulcea/PartialTrajStep.lean`, `ForMathlib/Probability/Concentration/MarkovChainBoundedDifferences.lean` |
 | Kantorovich duality and the Bobkov–Götze theorem for the weighted Hamming cost; the transportation inequality for Markov chains (Problem 4.5(c)) | `MeasureTheory.isLUB_ofReal_integral_sub_integral_of_bounded_differences`, `ProbabilityTheory.forall_hasSubgaussianMGF_iff_forall_transportCost_le`, `ProbabilityTheory.iInf_sum_measure_ne_chainPath_le_of_doeblin` | `ForMathlib/Probability/Concentration/BoundedDifferencesTransport.lean`, `ForMathlib/Probability/Concentration/MarkovChainBoundedDifferences.lean` |
+| Measurable maximal couplings of kernels, the coupling of three kernels, one step of the coupling of a Markov chain with an arbitrary process (Problem 4.5(a), (b)) | `ProbabilityTheory.Kernel.exists_isCoupling_measure_ne_eq`, `ProbabilityTheory.Kernel.exists_isMarkovKernel_isCoupling_isCoupling`, `ProbabilityTheory.Kernel.exists_isMarkovKernel_measureReal_ne_le_of_doeblin` | `ForMathlib/Probability/Kernel/MaximalCoupling.lean` |
 | The dual logarithmic Sobolev inequality characterizes sub-Gaussian variables, with the optimal constant (Problem 4.1) | `ProbabilityTheory.hasSubgaussianMGF_sub_iff_sq_integral_sub_mul_exp_le` | `ForMathlib/Probability/Moments/EntropyExpBounds.lean` |
 | Dual Sudakov inequality for bounded sets, covering by translates of a convex body, mean width; Sudakov's inequality from it with the constant 27 (Problem 6.3); norms of Gaussian matrices from below (6.1 (a)) | `ProbabilityTheory.exists_finset_subset_add_smul_log_card_le`, `ProbabilityTheory.exists_finset_forall_norm_sub_le_log_card_le`, `TauCeti.Probability.sqrt_card_add_card_div_pi_le_integral_l2_opNorm_toMatrix` | `ForMathlib/Probability/Distributions/Gaussian/DualSudakov.lean`, `ForMathlib/MeasureTheory/Measure/MaximalDisjointFamily.lean`, `ForMathlib/Probability/RandomMatrix/GaussianSingularValues.lean` |
 | `L^q` Poincaré inequalities from the logarithmic Sobolev inequality, for measures on normed spaces, reversible chains, products and the cube (Problem 8.5); concentration of functions with a bounded higher derivative (8.6) | `MeasureTheory.Measure.LogSobolevInequality.memLp_and_lpNorm_sub_integral_sq_le`, `ProbabilityTheory.lpNorm_sub_integral_pi_bool_sq_le`, `ProbabilityTheory.measureReal_le_abs_sub_integral_le_exp_of_iteratedDeriv` | `ForMathlib/Probability/LogSobolevMoments.lean`, `ForMathlib/Probability/MarkovChain/LogSobolevMoments.lean`, `ForMathlib/Probability/HigherOrderConcentration.lean` |
@@ -396,9 +397,16 @@ LML: the mean form with the empirical Rademacher complexity
 * Problem 4.5: the martingale method replaces the coupling of the notes, with the same constant. The transportation
   inequality of part (c) follows from it by duality, for standard Borel state spaces: `BoundedDifferencesTransport.lean`
   proves the Bobkov–Götze theorem for the weighted Hamming cost on a finite product of standard Borel spaces, where Tau
-  Ceti's `satisfiesT1_iff` needs a separable metric. The couplings of parts (a) and (b) are not formalized; nothing uses them. The state space `E` does not depend on the time, as in `chainPath`; the
+  Ceti's `satisfiesT1_iff` needs a separable metric. The couplings of parts (a) and (b) are in
+  `Probability/Kernel/MaximalCoupling.lean`, as kernels in the past of the processes; the proof of (c) does not use them. The state space `E` does not depend on the time, as in `chainPath`; the
   martingale method (`hasSubgaussianMGF_sub_integral_partialTraj`) allows a different space for every time. The
   hypothesis `α ≤ 1` is needed for `T = 0` only, where there are no transitions.
+* `forall_hasSubgaussianMGF_iff_forall_transportCost_le` is for a finite product: a function with bounded differences on an
+  infinite product need not be bounded or measurable for a finite set of coordinates. The spaces may depend on the coordinate,
+  so it also applies to the martingale method for processes with a general past; there is no caller for that case. The spaces
+  are standard Borel because the duality needs a Polish topology. The coupling of two kernels needs a countably generated space
+  with a measurable diagonal only, the coupling of three kernels a standard Borel space for the conditional laws.
+* Integrability from a bounded oscillation is one lemma, `MeasureTheory.integrable_of_ae_forall_sub_le`, for every finite measure.
 * Problem 4.8 is for points with arbitrary, different laws. The length of a tour is Tau Ceti's `List.tourLength`. The comparison of two
   shortest tours holds in every pseudometric space and for every map `π` that leads all indices to the common points, not only for the
   predecessor in a tour. The lower bound of the mean is for pairwise independent points of any metric space. Kept: the triangle has
@@ -494,8 +502,9 @@ LML: the mean form with the empirical Rademacher complexity
   implication from the transport inequality holds on any measurable space. Parts (a) and (c) are in Tau Ceti.
 * Problem 4.14(d): `f` is Lipschitz in the metric version. For locally Lipschitz `f` one needs cutoffs, hence a
   proper space; the smooth case on `ℝ^d` is covered by Tau Ceti's `PoincareInequality`.
-* Problem 3.19(a)–(c): not formalized. For the bounded generators of `BakryEmery.lean` the chain rule forces `Γ = 0`, so an
-  abstract statement would have no examples; part (d) has a direct proof by Prékopa–Leindler.
+* Problem 3.19(a)–(c): not formalized. An operator on all bounded continuous functions whose carré du champ satisfies the chain
+  rule is zero (`BoundedContinuousFunction.eq_zero_of_carreDuChamp_mul_self`), so an abstract statement for the bounded generators of
+  `BakryEmery.lean` would have no examples; part (d) has a direct proof by Prékopa–Leindler.
 * `LogConcave/Poincare.lean` and `Herbst.lean` assume strong convexity at midpoints only, which is the hypothesis of Talagrand's Theorem 3.1.4.
   They are not corollaries of the new log-Sobolev inequality, which needs `StrongConvexOn`.
 * Problem 4.13(a) is for inner product spaces, because Tau Ceti's tensorization of the log-Sobolev inequality is. The

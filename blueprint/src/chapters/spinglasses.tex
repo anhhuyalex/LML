@@ -12588,15 +12588,14 @@ Theorem~\ref{thm:sg:cut-norm-test-functions}(1). The second statement follows fr
 \begin{theorem}[Lemma A.4: maps that match two partitions]\label{thm:sg:measure-preserving-matching}
   \lean{MeasureTheory.exists_measurePreserving_map_eq_coupling,
         MeasureTheory.exists_measurePreserving_ae_eq,
-        MeasureTheory.exists_coupling_measure_ne_lt,
-        MeasureTheory.exists_measurePreserving_measure_ne_lt}
+        MeasureTheory.exists_measurePreserving_measure_ne_eq}
   \leanok
 \pansource{Lemma~A.4}
 Let $(S,P)$ be a probability space and $(\alpha,\mu)$ a standard Borel probability space. Let $p:S\to F$ and $a:\alpha\to F$ be measurable maps to a measurable space with a measurable diagonal. Let $\lambda$ be the uniform law on $[0,1]$.
 \begin{enumerate}
 \item For every coupling $\gamma$ of the laws of $p$ and $a$ there is a measure preserving map $T$ from $(S\times[0,1],P\otimes\lambda)$ to $(\alpha,\mu)$ such that $\big(p(s),a(T(s,t))\big)$ has the law $\gamma$.
 \item If $p$ and $a$ have the same law, then there is a $T$ with $a(T(s,t))=p(s)$ almost everywhere.
-\item Let $F$ be finite, and let $\varepsilon$ be larger than $\sum_f\big(P(p=f)-\min(P(p=f),\mu(a=f))\big)$. Then there is a $T$ with $a(T(s,t))\ne p(s)$ only on a set of measure less than $\varepsilon$.
+\item There is a $T$ for which the set where $a(T(s,t))\ne p(s)$ has the least possible measure, the distance in total variation of the laws of $p$ and $a$. If $F$ is finite, this is $\sum_f\big(P(p=f)-\mu(a=f)\big)_+$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}

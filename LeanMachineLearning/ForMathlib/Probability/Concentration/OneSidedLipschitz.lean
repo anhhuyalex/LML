@@ -13,6 +13,7 @@ import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Probability.Concentration.EntropyMethod.Transportation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedOscillation
 import LeanMachineLearning.ForMathlib.Probability.AsymmetricTransport
 
 /-!
@@ -93,19 +94,6 @@ theorem sq_ofReal_integral_sub_le_mul_weakTransportCost [IsProbabilityMeasure μ
     exact key κ hκ hmarg
 
 end Duality
-
-/-- A function whose decrease from almost every point is bounded by an integrable function of this
-point is integrable. -/
-private lemma integrable_of_ae_forall_sub_le {X : Type*} [MeasurableSpace X] {μ : Measure X}
-    [IsProbabilityMeasure μ] {f g : X → ℝ} (hf : AEMeasurable f μ) (hg : Integrable g μ)
-    (h : ∀ᵐ x ∂μ, ∀ y, f x - f y ≤ g x) : Integrable f μ := by
-  obtain ⟨x₀, hx₀⟩ := h.exists
-  refine Integrable.mono' (hg.abs.add (integrable_const (|f x₀| + |g x₀|)))
-    hf.aestronglyMeasurable (h.mono fun x hx => ?_)
-  rw [Real.norm_eq_abs, Pi.add_apply, abs_le]
-  constructor <;>
-  linarith [hx x₀, hx₀ x, le_abs_self (g x), le_abs_self (g x₀), le_abs_self (f x₀),
-    neg_abs_le (f x₀), abs_nonneg (g x), abs_nonneg (g x₀)]
 
 section Pi
 

@@ -272,6 +272,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.PowerLawSum
 public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
 public import LeanMachineLearning.ForMathlib.Analysis.RpowTsum
 public import LeanMachineLearning.ForMathlib.Analysis.Semigroups.BakryEmery
+public import LeanMachineLearning.ForMathlib.Analysis.Semigroups.CarreDuChampChainRule
 public import LeanMachineLearning.ForMathlib.Analysis.Semigroups.CovarianceIdentity
 public import LeanMachineLearning.ForMathlib.Analysis.Semigroups.DissipativeDecay
 public import LeanMachineLearning.ForMathlib.Analysis.Semigroups.FixedSubspace
@@ -605,6 +606,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionSpli
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AverageLipschitz
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedContinuousComp
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedOscillation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ChebyshevAssociation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CompleteRecipe
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ConvexIntegrable
@@ -1692,6 +1694,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Kernel.Hypercontractive
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.IonescuTulcea.PartialTrajStep
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.IonescuTulcea.Traj
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.LpOperator
+public import LeanMachineLearning.ForMathlib.Probability.Kernel.MaximalCoupling
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableIntegral
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableLogIntegralExp
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.PosteriorDensity
@@ -2089,6 +2092,7 @@ public import LeanMachineLearning.ForMathlib.Topology.Baire.LocallyUniformLimit
 public import LeanMachineLearning.ForMathlib.Topology.Connected.FiniteClosedCover
 public import LeanMachineLearning.ForMathlib.Topology.ContinuousMap.BoundedOrder
 public import LeanMachineLearning.ForMathlib.Topology.ContinuousMap.DenseSpanPow
+public import LeanMachineLearning.ForMathlib.Topology.ContinuousMap.Derivation
 public import LeanMachineLearning.ForMathlib.Topology.ContinuousMap.MvPolynomialApproximation
 public import LeanMachineLearning.ForMathlib.Topology.ContinuousMap.SumProdApproximation
 public import LeanMachineLearning.ForMathlib.Topology.CountableMajorants

@@ -10,6 +10,7 @@ public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.Probability.Moments.SubGaussian
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedOscillation
 import TauCeti.Algebra.Order.BigOperators.BoundedDifferences
 import TauCeti.MeasureTheory.OptimalTransport.Duality.LowerSemicontinuous
 import TauCeti.Probability.Concentration.EntropyMethod.Transportation
@@ -89,12 +90,9 @@ theorem Measurable.integrable_of_bounded_differences {ι : Type*} [Finite ι] {X
     (hf : Measurable f) (hfw : ∀ i x y, (∀ j, j ≠ i → x j = y j) → |f x - f y| ≤ w i)
     (μ : Measure (∀ i, X i)) [IsFiniteMeasure μ] : Integrable f μ := by
   have := Fintype.ofFinite ι
-  rcases isEmpty_or_nonempty (∀ i, X i) with _ | ⟨⟨x₀⟩⟩
-  · simp [Subsingleton.elim μ 0]
-  refine .of_bound hf.aestronglyMeasurable (|f x₀| + ∑ i, w i) <| ae_of_all _ fun x ↦ ?_
-  have := TauCeti.abs_sub_le_of_bounded_differences _ f hfw x x₀
-  rw [Real.norm_eq_abs]
-  linarith [abs_sub_abs_le_abs_sub (f x) (f x₀)]
+  exact integrable_of_ae_forall_sub_le hf.aemeasurable (integrable_const (∑ i, w i))
+    (ae_of_all _ fun x y ↦ (le_abs_self _).trans
+      (TauCeti.abs_sub_le_of_bounded_differences _ f hfw x y))
 
 variable [∀ i, StandardBorelSpace (X i)]
   {μ ν : Measure (∀ i, X i)} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
