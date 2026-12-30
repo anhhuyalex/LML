@@ -942,34 +942,36 @@ Lean uses LML's existing Gaussian integral and keeps the $\sqrt{2}$ specializati
 used in the proof of (A.24).
 \end{remark}
 
-\begin{theorem}[The centered square of a sub-Gaussian variable is sub-exponential]\label{thm:sg-tal:hop-sq-subexp}
-  \lean{ProbabilityTheory.HasSubgaussianMGF.hasSubexponentialMGF_sq_sub_integral}
+\begin{theorem}[The centered square of a sub-Gaussian variable]\label{thm:sg-tal:hop-sq-subexp}
+  \lean{ProbabilityTheory.HasSubgaussianMGF.hasSubexponentialMGF_sq_sub_integral,
+        ProbabilityTheory.HasSubgaussianMGF.integrable_and_integral_pow_two_mul_le,
+        ProbabilityTheory.HasSubgaussianMGF.hasSubgammaMGF_sq_sub_integral,
+        ProbabilityTheory.HasSubgaussianMGF.hasSubgammaMGF_integral_sub_sq}
   \leanok
-  \uses{lem:sg-tal:hop-exp-taylor, lem:sg-tal:hop-sq-exp-moment}
-\talsource{Appendix~A.9, (A.52)--(A.56)}
-Let $X$ be a real random variable on a probability space with $\mathbb E e^{tX}\le e^{ct^2/2}$ for all $t$. Then $\mathbb E\,e^{X^2/(4c)}\le\sqrt2$ when $c>0$, and $Y=X^2-\mathbb EX^2$ satisfies
-$\mathbb E\,e^{tY}\le e^{400c^2t^2}$ for all $t$ with $8c|t|\le1$, in particular $Y$ has a sub-exponential mgf with parameters $(800c^2,8c)$.
+\talsource{Appendix~A.9, (A.52)--(A.56), with better constants}
+Let $X$ be a real random variable on a probability space with $\mathbb E e^{tX}\le e^{ct^2/2}$ for all $t$, and let $Y=X^2-\mathbb EX^2$. Then $\mathbb EX^{2k}\le2\,k!\,(2c)^k$ for $k\ge1$, and
+\[
+\mathbb E\,e^{tY}\le\exp\Big(\frac{16c^2t^2}{2(1-2ct)}\Big)\quad(0\le2ct<1),\qquad \mathbb E\,e^{-tY}\le e^{8c^2t^2}\quad(t\ge0).
+\]
+In particular $\mathbb E\,e^{tY}\le e^{16c^2t^2}$ for all $t$ with $4c|t|\le1$: $Y$ has a sub-exponential mgf with parameters $(32c^2,4c)$.
 \end{theorem}
 \begin{proof}
   \leanok
-\emph{Step 1 (bound the square-exponential moment).} Use the TauCeti estimate at
-$s=1/(4c)$ from Lemma~\ref{lem:sg-tal:hop-sq-exp-moment}.
-Step 2 (the pointwise bound). Write $m=\mathbb EX^2\le c$ and $u=X^2/(8c)$. For $8c|t|\le1$ one has $|tY|\le u+\frac18$ and $Y^2\le2X^4+2m^2\le258\,c^2e^u$, because $X^4=64c^2u^2\le128c^2e^u$. Lemma~\ref{lem:sg-tal:hop-exp-taylor} gives
-$e^{tY}\le1+tY+\frac{t^2}2Y^2e^{|tY|}\le1+tY+148\,t^2c^2e^{X^2/(4c)}$ (using $e^{2u}=e^{X^2/(4c)}$ and $e^{1/8}\le8/7$); also $e^{tY}\le2e^{X^2/(4c)}$, so $e^{tY}$ is integrable.
-Step 3 (integration). Since $\mathbb EY=0$, $\mathbb Ee^{tY}\le1+148\cdot\frac32\,t^2c^2\le e^{222c^2t^2}\le e^{400c^2t^2}$. The case $c=0$ forces $X=0$ a.e.
+The tail bound $\mathbb P(|X|\ge u)\le2e^{-u^2/(2c)}$ and $\int_0^\infty t^ke^{-t}dt=k!$ give the moments. Hence $W=X^2$ satisfies $\mathbb EW^2\le16c^2$ and $\mathbb EW^q\le\frac{q!}2\,16c^2\,(2c)^{q-2}$ for $q\ge3$. This is the assumption of Bernstein's inequality under moment conditions, which is in Tau~Ceti, with variance factor $16c^2$ and scale $2c$. The variable $-W$ has the same second moment and no positive part, so its scale is $0$. If $4c|t|\le1$, then $1-2c|t|\ge\frac12$, which gives the last claim.
 \end{proof}
 
 \begin{corollary}[Bernstein's inequality for a sum of centered squares]\label{cor:sg-tal:hop-sq-bernstein}
-  \lean{ProbabilityTheory.HasSubgaussianMGF.measureReal_abs_sum_sq_sub_integral_ge_le}
+  \lean{ProbabilityTheory.HasSubgaussianMGF.measureReal_abs_sum_sq_sub_integral_ge_le,
+        ProbabilityTheory.HasSubgaussianMGF.measureReal_abs_sum_sq_sub_integral_ge_le_exp}
   \leanok
   \uses{thm:sg-tal:hop-sq-subexp}
 \talsource{Appendix~A.9, the fixed-direction estimate before the nets}
 Let $Z_i$, $i\in J$, be independent with $\mathbb Ee^{tZ_i}\le e^{ct^2/2}$. For every real $s$ (for $s<0$ the right-hand side is at least $2$),
-$\mathbb P\bigl(s\le|\sum_{i\in J}(Z_i^2-\mathbb EZ_i^2)|\bigr)\le2\exp\bigl(-\min(\tfrac{s^2}{1600c^2|J|},\tfrac s{16c})\bigr)$.
+$\mathbb P\bigl(s\le|\sum_{i\in J}(Z_i^2-\mathbb EZ_i^2)|\bigr)\le2\exp\bigl(-\min(\tfrac{s^2}{1600c^2|J|},\tfrac s{16c})\bigr)$. Moreover, if $Z_i$ has the parameter $c_i\le b$ and $s\ge0$, the bound $2\exp\bigl(-s^2/(32\sum_{i\in J}c_i^2+4bs)\bigr)$ holds.
 \end{corollary}
 \begin{proof}
   \leanok
-The variables $Z_i^2-\mathbb EZ_i^2$ are independent and sub-exponential with parameters $(800c^2,8c)$ by Theorem~\ref{thm:sg-tal:hop-sq-subexp}; the sum is sub-exponential with $V=800c^2|J|$ and the same $b$, and Bernstein's two-sided tail bound applies.
+The variables $Z_i^2-\mathbb EZ_i^2$ are independent. By Theorem~\ref{thm:sg-tal:hop-sq-subexp} their sum and its negative are sub-gamma with variance factor $16\sum_ic_i^2$ and scale $2b$, which gives the second bound. The first bound has Talagrand's form, and its constants are used in the rest of the chapter: the variables are sub-exponential with parameters $(800c^2,8c)$; the sum is sub-exponential with $V=800c^2|J|$ and the same $b$, and Bernstein's two-sided tail bound applies.
 \end{proof}
 
 \begin{lemma}[Operator norm of a symmetric operator from a net]\label{lem:sg-tal:hop-symm-net}

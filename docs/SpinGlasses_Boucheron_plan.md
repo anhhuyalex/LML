@@ -25,7 +25,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 2.3 (moments and sub-gamma tails), 2.4 (generalized inverse of `ψ*`) | **done**: `Moments/SubGammaMoments.lean`, with `2c` in place of `4c` and a repaired proof of the converse; it uses `Integral/Moment/QuantileTail.lean`, which also shortens `Moments/TailMoment.lean`. 2.4: `CumulantMaximum.lean`, for any set of positive `λ` and any function |
 | 2.5, 2.6 (maxima) | Tau Ceti: `Moments/SubGaussian/Maximum.lean`, `Moments/SubGamma.lean`; LML: `CumulantMaximum.lean` |
 | 2.9, 2.10, 2.11 (Bennett, Bernstein) | Tau Ceti: `Moments/Bennett.lean`, `Moments/Bernstein/` |
-| 2.13 (Johnson–Lindenstrauss) | LML: `JohnsonLindenstrauss.lean`; sub-Gaussian entries to check |
+| 2.13 (Johnson–Lindenstrauss) | **done**: `RandomProjection/SubGaussianRows.lean`, for independent isotropic sub-Gaussian rows in any inner product space, constant 72 in place of 100. It uses new sub-gamma bounds for `X² − E X²` in `Moments/SubGaussian/Square.lean`. Kept: the constants 1600 and 16 in `RowGramConcentration.lean` and the Hopfield files, because the explicit constants 204800 and 819200 there depend on them |
 | 2.14, 2.15, 2.16 | LML: `ChebyshevAssociation.lean`, `PositiveAssociation.lean`; 2.16 (Minkowski's integral inequality): Tau Ceti `Integral/MinkowskiIntegral.lean` |
 | 3.1, 3.2, 3.7, 3.8, 3.17, 3.20 | Tau Ceti: `Concentration/EfronStein.lean`, `Poincare/`; LML: `LargestConfiguration.lean`, `ConvexPoincare.lean` |
 | 3.21 | done: `evariance_poissonMeasure_le` (`CompoundPoincare.lean`) |

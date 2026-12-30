@@ -91,6 +91,39 @@ For every point $x$ of a product space and every set $s$ of indices, let a prope
 Describe a set $s$ by the vector of the bits $\mathbf 1_{i\in s}$. The projection that forgets the bit $i$ gives the same vectors for $s$ and for $s\setminus\{i\}$, which has the property if $s$ has it. So the projection has as many elements as there are sets with the property that do not contain $i$. This does not depend on $x_i$, and Theorem~\ref{thm:boucheron:combinatorial-entropy} applies with $b=2$.
 \end{proof}
 
+\section{Random projections with sub-Gaussian entries (Theorem~2.13)}\label{sec:boucheron:johnson-lindenstrauss}
+
+\begin{theorem}[Johnson--Lindenstrauss lemma]\label{thm:boucheron:johnson-lindenstrauss}
+  \lean{ProbabilityTheory.one_sub_le_measureReal_forall_abs_average_inner_sq_sub_le, ProbabilityTheory.one_sub_le_measureReal_forall_abs_average_mulVec_sq_sub_le, ProbabilityTheory.measureReal_abs_average_inner_sq_sub_one_ge_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~2.13, there for independent identically distributed entries and with the constant $100$}
+Let $X_1,\dots,X_d$ be independent random vectors in a real inner product space. Suppose that for every unit vector $x$ the variable $\langle X_i,x\rangle$ is sub-Gaussian with parameter $v>0$ and has second moment $1$. Let $0<\varepsilon\le1$, $\delta>0$, and let $y_1,\dots,y_n$ be points of the space. If
+\[
+d\ge72\,v^2\varepsilon^{-2}\log(n/\sqrt\delta),
+\]
+then with probability at least $1-\delta$ the map $W(x)=d^{-1/2}(\langle X_i,x\rangle)_{i\le d}$ satisfies $\big|\|W(y_j-y_k)\|^2-\|y_j-y_k\|^2\big|\le\varepsilon\|y_j-y_k\|^2$ for all $j,k$. This applies to the rows of a matrix with independent entries that are sub-Gaussian with parameter $v$ and have second moment $1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{cor:sg-tal:hop-sq-bernstein, lem:boucheron:pair-union}
+Let $x$ be a unit vector. The second moment is at most the parameter, so $v\ge1\ge\varepsilon$. By Corollary~\ref{cor:sg-tal:hop-sq-bernstein} with $s=d\varepsilon$,
+\[
+\mathbb P\big(\big|\|W(x)\|^2-1\big|\ge\varepsilon\big)\le2\exp\Big(-\frac{d\varepsilon^2}{32v^2+4v\varepsilon}\Big)\le2\exp\Big(-\frac{d\varepsilon^2}{36v^2}\Big).
+\]
+By homogeneity this holds for every direction $y_j-y_k\ne0$. The union bound over the $\binom n2$ pairs gives the failure probability $n^2e^{-d\varepsilon^2/(36v^2)}\le\delta$.
+\end{proof}
+
+\begin{lemma}[Union bound over pairs]\label{lem:boucheron:pair-union}
+  \lean{MeasureTheory.measureReal_exists_exists_le_choose_two_mul}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, proof of Theorem~2.13}
+Let the events $A_{jk}=A_{kj}$, $j,k\le n$, satisfy $A_{jj}=\emptyset$ and $\mathbb P(A_{jk})\le c$. Then $\mathbb P(\bigcup_{j,k}A_{jk})\le\binom n2c$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Only the pairs with $j<k$ count.
+\end{proof}
+
 \section{Variance bounds and exponential moments (Chapter~3)}\label{sec:boucheron:variance}
 
 The Efron--Stein inequality and its consequences are in Tau~Ceti. This section adds the remaining statements of the chapter. Lemma~3.22, by which averaging out a variable does not increase the mean variance, is \texttt{ProbabilityTheory.variance\_integral\_prod\_right\_le}. Exercise~3.22, the Poincar\'e inequality $\operatorname{Var}f(X)\le4\,\mathbb E f'(X)^2$ for the density $\frac12e^{-|x|}$, is the case $c=1$, $m=0$ of Theorem~\ref{thm:vanhandel:hazard-poincare}, which holds for every law with a lower bound on the hazard rate.
