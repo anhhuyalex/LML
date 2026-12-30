@@ -41,6 +41,9 @@ above, because the values of the recursion tend to infinity at the paths with `D
 The condition `α > 0` is needed. For `α = 0` and `b > 1` the limit is not determined by `α`: it is
 `0` without patterns, and for one pattern it is positive.
 
+For patterns of random signs, `b > 1` and small `α` the limit is a different number, see
+`HopfieldSignPatternGap.lean`.
+
 ## Main results
 
 * `SpinGlasses.exists_quadraticPathValue_add_isingEntropy_eq`: the minimum is attained, at one path

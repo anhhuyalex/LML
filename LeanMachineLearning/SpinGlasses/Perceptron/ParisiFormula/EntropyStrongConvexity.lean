@@ -133,6 +133,18 @@ theorem isingEntropy_const_eq {r : ℝ} (hr : 0 ≤ r)
   rw [← isingFieldFunctional_const_eq hr, ← isingEntropy_const hr hc.symm,
     isingEntropy_stepPath_const]
 
+/-- **The entropy of a constant path as an integral:** at `c = 𝔼 tanh² (z √r)` it is
+`𝔼 log cosh (√r z) - r (1 - c) / 2`. -/
+theorem isingEntropy_const_eq_integral {r : ℝ} (hr : 0 ≤ r)
+    (hc : ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1 = c) :
+    isingEntropy (fun _ => c) = ((∫ x, Real.log (Real.cosh (√r * x)) ∂gaussianReal 0 1 -
+      r * (1 - c) / 2 : ℝ) : EReal) := by
+  rw [isingEntropy_const_eq hr hc, ← isingFieldFunctional_const_eq hr,
+    isingFieldFunctional_of_one_interval (isStepPath_const hr)]
+  simp only [one_ne_zero, ite_false]
+  congr 1
+  ring
+
 /-- **The field functional of a monotone path and of its mean:** `ℓ(h) ≥ ℓ(m) - ¼ ∫ (h - m)²`, where
 `m` is the mean of the path `h`. -/
 theorem IsMonotonePath.monotoneFieldFunctional_integral_sub_le (hh : IsMonotonePath T h) :

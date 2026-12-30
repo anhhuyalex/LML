@@ -8438,8 +8438,56 @@ These numbers are nondecreasing in $n$. By Lemma~\ref{lem:pp:quadratic-path-valu
 \end{proof}
 
 \begin{remark}[What is not covered]\label{rem:pp:gaussian-hopfield-scope}
-For $b\ge1$ the function $e^{f_b(G)}$ is not integrable, and for $\alpha>0$ the annealed value is infinite. Theorem~\ref{thm:pp:gaussian-hopfield-low-temperature} uses the invariance of the Gaussian law under orthogonal combinations of the patterns. This argument fails for random signs, so Theorem~\ref{thm:pp:subgaussian-hopfield} remains restricted to $vb<1$. The condition $\alpha>0$ is needed for $b>1$: if $M_N=0$, the free energy is $0$, and for $M_N=1$ its limit per spin is positive, although $M_N/N\to0$ in both cases. We do not compare our formula with the one of the source for $b\ge1$, except that both describe the same limit.
+For $b\ge1$ the function $e^{f_b(G)}$ is not integrable, and for $\alpha>0$ the annealed value is infinite. Theorem~\ref{thm:pp:gaussian-hopfield-low-temperature} uses the invariance of the Gaussian law under orthogonal combinations of the patterns. This argument fails for random signs, so Theorem~\ref{thm:pp:subgaussian-hopfield} remains restricted to $vb<1$. The restriction is not only a matter of the proof: for $b>1$ and a small load the limit for random signs is a different number, by Theorem~\ref{thm:pp:hopfield-sign-gap}. The limit in this range is the replica-symmetric value of Theorem~\ref{thm:sg-tal:hop-free-energy-limit}. For random signs we prove no limit for $b=1$, nor for $b>1$ at larger loads. The condition $\alpha>0$ is needed for $b>1$: if $M_N=0$, the free energy is $0$, and for $M_N=1$ its limit per spin is positive, although $M_N/N\to0$ in both cases. We do not compare our formula with the one of the source for $b\ge1$, except that both describe the same limit.
 \end{remark}
+
+\begin{lemma}[The mean of $\log\cosh$ and the second moment]\label{lem:pp:log-cosh-second-moment}
+  \lean{Real.log_cosh_lt_add_tanh_div_mul_sq_sub_sq,
+        MeasureTheory.integral_log_cosh_lt_log_cosh_sqrt,
+        ProbabilityTheory.integral_log_cosh_sqrt_mul_lt}
+  \leanok
+\litsource{No source found for this form; it is Jensen's inequality for the strictly concave function $u\mapsto\log\cosh\sqrt u$}
+\begin{enumerate}
+\item For $s>0$ and $|y|\ne s$, $\log\cosh y<\log\cosh s+\frac{\tanh s}{2s}(y^2-s^2)$.
+\item Let $X$ be a random variable with a finite second moment, and let $X^2$ not be almost surely constant. Then $\mathbb E\log\cosh X<\log\cosh\sqrt{\mathbb E X^2}$. In particular, for a standard Gaussian $G$ and $c>0$, $\mathbb E\log\cosh(\sqrt c\,G)<\log\cosh\sqrt c$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) Let $\beta=s/\tanh s$. The function $\log\cosh(\beta z)-\beta z^2/2$ on $[0,\infty)$ has its strict maximum at the positive root $m=\tanh s$ of $z=\tanh(\beta z)$. Take $z=|y|/\beta$. (2) If $\mathbb E X^2=0$, then $X^2$ is almost surely constant. Otherwise integrate (1) with $y=X$ and $s=\sqrt{\mathbb E X^2}$. The last term has mean $0$, and the inequality is strict with positive probability.
+\end{proof}
+
+\begin{theorem}[Random signs at low temperature and small load]\label{thm:pp:hopfield-sign-gap}
+  \lean{SpinGlasses.sum_log_cosh_sub_le_perceptronFreeEnergy_half_mul_sq,
+        SpinGlasses.isingEntropy_const_eq_integral,
+        SpinGlasses.exists_forall_add_le_perceptronFreeEnergy_of_abs_eq_one,
+        SpinGlasses.integrable_perceptronFreeEnergy_of_ae_abs_le,
+        SpinGlasses.exists_forall_eventually_add_le_integral_rademacher}
+  \leanok
+  \uses{thm:pp:gaussian-hopfield-low-temperature, lem:pp:log-cosh-second-moment, lem:pp:quadratic-path-value}
+\litsource{No source found for this comparison; Talagrand, \emph{Mean Field Models for Spin Glasses}, Chapters 4 and 10, treats the Hopfield model with random signs}
+Let $F_b(x)$ be the free energy of the Hopfield model with the matrix $x$ of patterns, and let $P_b(\alpha)$ be the limit for Gaussian patterns in Theorem~\ref{thm:pp:gaussian-hopfield-low-temperature}.
+\begin{enumerate}
+\item For $b>0$, every real matrix $x$, every row $a$ and every real $t$,
+\[
+ \frac1NF_b(x)\ge\frac1N\sum_{i=1}^N\log\cosh(t\,x_{ai})-\frac{t^2}{2b}.
+\]
+\item For $b>1$ there are $\alpha_0>0$ and $\delta>0$ such that $\frac1NF_b(x)\ge P_b(\alpha)+\delta$ for all $0<\alpha\le\alpha_0$, all $N\ge1$ and every matrix $x$ with a row whose entries are all $\pm1$.
+\item Let $b>1$, $0<\alpha\le\alpha_0$ and $M_N/N\to\alpha$. For independent random signs $x_{ai}$, $\frac1N\mathbb E F_b(x)\ge P_b(\alpha)+\delta$ for all large $N$. So the mean free energy per spin does not converge to $P_b(\alpha)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The energy is $\frac b{2N}\sum_{a'}(x_{a'}\cdot\sigma)^2\ge\frac b{2N}(x_a\cdot\sigma)^2\ge t\,x_a\cdot\sigma-\frac{Nt^2}{2b}$, because the difference of the last two terms is a square. Average the exponential over $\sigma$.
+
+(2) Let $c(r)=\mathbb E\tanh^2(\sqrt r\,G)$, and choose $r>0$ with $c(r)=1-1/b$. The entropy of the constant path $c(r)$ is
+\[
+ \Psi(r)=\mathbb E\log\cosh(\sqrt r\,G)-\frac r2\bigl(1-c(r)\bigr)<\log\cosh\sqrt r-\frac r{2b}=:V
+\]
+by Lemma~\ref{lem:pp:log-cosh-second-moment}. Since $\Psi$ is continuous and $c$ is strictly increasing, there is $r'>r$ with $\Psi(r')<V$ and $c(r')>1-1/b$. The constant path $c(r')$ is then admissible, so $P_b(\alpha)\le\alpha w+\Psi(r')$ with a number $w$ that does not depend on $\alpha$. For small $\alpha$ the right side is at most $V-\delta$ with $\delta=(V-\Psi(r'))/2$. By (1) with $t=\sqrt r$ and the row of signs, $V\le\frac1NF_b(x)$.
+
+(3) Since $\alpha>0$, there is at least one pattern for large $N$, and its entries are signs. The free energy is integrable, because it is a continuous function of bounded entries. Take the mean in (2).
+\end{proof}
 
 \begin{theorem}[Restricted Boltzmann machines with couplings of a general law]\label{thm:pp:rbm-general-couplings}
   \lean{ProbabilityTheory.lipschitzWith_cgf_of_ae_abs_le,
