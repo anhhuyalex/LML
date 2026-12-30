@@ -11357,7 +11357,8 @@ added one at a time such that each new set meets the earlier ones. So the varian
 \end{proof}
 
 \begin{theorem}[Mean and variance of the number of cliques]\label{thm:vanhandel:clique-variance}
-  \lean{Finset.card_filter_powersetCard_card_inter, Finset.card_filter_not_isDiag_sym2, Finset.filter_not_isDiag_sym2_inter,
+  \lean{Finset.card_filter_powersetCard_card_inter, Finset.card_sym2_filter_not_isDiag, Finset.filter_sym2_not_isDiag_inter,
+    Finset.sum_powersetCard_sum_powersetCard_card_inter,
     SimpleGraph.ncard_cliqueSet_eq_sum_prod, SimpleGraph.iIndepFun_indicator_edgeSet_binomialRandom,
     SimpleGraph.integral_indicator_edgeSet_binomialRandom, SimpleGraph.prod_integral_indicator_edgeSet_binomialRandom,
     SimpleGraph.integral_ncard_cliqueSet_binomialRandom, SimpleGraph.variance_ncard_cliqueSet_binomialRandom,

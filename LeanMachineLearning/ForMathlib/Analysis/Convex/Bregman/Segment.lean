@@ -45,7 +45,8 @@ theorem ConvexOn.bregmanDiv_add_bregmanDiv_le {K : Set F} {ψ : F → ℝ} (h : 
   have e2 : c - (x • a + y • c) = -(x • (a - c)) := by
     rw [eq_sub_of_add_eq hxy]
     module
-  rw [bregmanDiv_self, e2, map_neg, map_smul, smul_eq_mul] at h1
+  rw [bregmanDiv_self, e2] at h1
+  simp only [map_neg, map_smul, smul_eq_mul] at h1
   rw [e1, map_smul, smul_eq_mul]
   rcases hx.eq_or_lt with rfl | hx
   · have : L = 0 := by simp [L, show y = 1 by linarith]

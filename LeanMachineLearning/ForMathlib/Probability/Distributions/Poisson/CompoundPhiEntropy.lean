@@ -81,8 +81,8 @@ private theorem lintegral_compoundPoissonMeasure_le {F : E → ℝ≥0∞} (hF :
   refine (lintegral_mono hn).trans_eq ?_
   rw [lintegral_mul_poissonMeasure]
   simp only [Nat.add_sub_cancel]
-  rw [lintegral_add_left .of_discrete, lintegral_const, measure_univ, mul_one,
-    lintegral_const_mul _ .of_discrete, h1]
+  rw [lintegral_add_left .of_discrete, lintegral_const_mul _ .of_discrete, h1]
+  simp
 
 omit [MeasurableAdd₂ E] [IsProbabilityMeasure μ] in
 /-- The value at `0` is at most the mean under a compound Poisson law with a small rate `t`, up to
@@ -214,10 +214,9 @@ private theorem ofReal_phiEntropy_compoundPoissonMeasure_nsmul_le (h : HasJointl
     have h4 : ∀ y x, ∫⁻ z, ENNReal.ofReal (bregmanDiv Φ (f (x + z + y)) (f (x + y))) ∂μ =
         B (x + y) := fun y x ↦ by simp only [e2 x y, B]
     simp only [h3, h4]
-    rw [lintegral_add_right _ measurable_const, lintegral_add_right _ measurable_const,
-      lintegral_const_mul _ hB2.lintegral_prod_right',
-      lintegral_const_mul _ hB2.lintegral_prod_left', hc]
-    rw [← Measure.lintegral_conv hG]
+    rw [lintegral_add_right _ measurable_const, lintegral_add_right _ measurable_const]
+    rw [lintegral_const_mul _ hB2.lintegral_prod_right',
+      lintegral_const_mul _ hB2.lintegral_prod_left', hc, ← Measure.lintegral_conv hG]
     simp only [lintegral_const, measure_univ, mul_one, succ_nsmul, ENNReal.coe_add,
       Nat.cast_add_one]
     ring
@@ -249,9 +248,9 @@ theorem ofReal_phiEntropy_compoundPoissonMeasure_le (h : HasJointlyConvexBregman
       rw [← ENNReal.ofReal_coe_nnreal]
       push_cast
       rfl
-    rw [ht, ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_natCast (n + 1),
-      ← ENNReal.ofReal_mul zero_le_two, ← ENNReal.ofReal_mul (by positivity)]
-    rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+    rw [ht, ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_natCast (n + 1)]
+    rw [← ENNReal.ofReal_mul zero_le_two, ← ENNReal.ofReal_mul (by positivity),
+      ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
     congr 1
     push_cast
     field_simp

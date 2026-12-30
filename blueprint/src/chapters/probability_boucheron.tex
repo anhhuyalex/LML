@@ -452,6 +452,99 @@ for a Bernoulli variable $\operatorname{Cov}(g(X),h(X))=p(1-p)\,\mathbb E[\nabla
 $(\nabla f)^2=(f(1)-f(0))^2$ is constant, and $\operatorname{Var}f(X)=p(1-p)(f(1)-f(0))^2$. The book leaves (3) as an exercise.
 \end{proof}
 
+\subsection{Janson's inequality (Section~6.14)}
+
+\begin{theorem}[Janson's inequality, abstract form]\label{thm:boucheron:janson-abstract}
+  \lean{ProbabilityTheory.cgf_sum_le_of_integral_mul_exp_ge, ProbabilityTheory.measureReal_sum_le_sub_le_of_integral_mul_exp_ge}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, proof of Theorem~6.31. The book has products of independent Bernoulli variables; the abstract condition is not in the book}
+Let $(Y_a)_{a\in\mathcal I}$ be a finite family of square integrable random variables with $Y_a\ge0$, and let $N(a)\subseteq\mathcal I$ for every $a$. Let $Z=\sum_aY_a$ and $U_a=\sum_{b\in N(a)}Y_b$. Assume that, for all $a$ and all $s\le0$,
+\[
+\mathbb E\big[Y_ae^{sU_a}\big]\,\mathbb Ee^{sZ}\le\mathbb E\big[Y_ae^{sZ}\big].
+\]
+Let $m=\mathbb EZ$, $\Delta=\sum_a\mathbb E[Y_aU_a]$ and $\varphi(x)=e^x-x-1$. Then, for $\lambda\le0$ and $t\ge0$,
+\[
+\log\mathbb Ee^{\lambda(Z-m)}\le\varphi\Big(\frac{\lambda\Delta}m\Big)\frac{m^2}\Delta,\qquad \mathbb P\{Z\le m-t\}\le e^{-t^2/(2\Delta)}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $G(\lambda)=\log\mathbb Ee^{\lambda Z}$. The assumption gives $G'(\lambda)\ge\sum_a\mathbb E[Y_ae^{\lambda U_a}]$. The book now uses Jensen's inequality twice. One tangent line is enough: with
+$c=\lambda\Delta/m$ we have $e^{x}\ge e^c(1+x-c)$, and therefore
+\[
+\sum_a\mathbb E\big[Y_ae^{\lambda U_a}\big]\ge e^c\big(m+\lambda\Delta-cm\big)=m\,e^{\lambda\Delta/m}.
+\]
+The right-hand side is the derivative of $\lambda m+\varphi(\lambda\Delta/m)\,m^2/\Delta$. Both functions are $0$ at $\lambda=0$, so the first bound follows by integration from $\lambda$ to $0$. The second one follows from
+$\varphi(-x)\le x^2/2$ for $x\ge0$ and Markov's inequality with $\lambda=-t/\Delta$.
+\end{proof}
+
+\begin{lemma}[Harris' inequality with a product weight]\label{lem:boucheron:harris-weighted}
+  \lean{ProbabilityTheory.integral_prod_mul_mul_integral_prod_mul_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, proof of Theorem~6.31, where Harris' inequality is used conditionally on $Y_\alpha=1$; the statement for general weights is not in the book}
+Let $\mu=\bigotimes_i\mu_i$ be a finite product of $\sigma$-finite measures on totally ordered spaces, and let $w(x)=\prod_iw_i(x_i)$ be integrable with $w_i\ge0$. For bounded monotone functions $u$ and $v$,
+\[
+\int wu\,d\mu\int wv\,d\mu\le\int w\,d\mu\int wuv\,d\mu .
+\]
+The same holds if $u$ and $v$ are both decreasing.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:harris}
+If $\int w\,d\mu=0$, then $w=0$ almost everywhere. Otherwise $w\,d\mu/\int w\,d\mu$ is a product of probability measures, and Harris' inequality holds for it.
+\end{proof}
+
+\begin{theorem}[Janson's inequality]\label{thm:boucheron:janson}
+  \lean{ProbabilityTheory.iIndepFun.integral_prod_mul_exp_mul_mgf_le, ProbabilityTheory.iIndepFun.cgf_sum_prod_le, ProbabilityTheory.iIndepFun.measureReal_sum_prod_le_sub_le, ProbabilityTheory.iIndepFun.measureReal_forall_prod_eq_zero_le, ProbabilityTheory.iIndepFun.measureReal_sum_prod_le_sub_le_of_nonneg}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~6.31 and Remark~6.6, for products of Bernoulli variables}
+Let $(X_i)$ be independent random variables with values in totally ordered spaces. Let $(S_a)_{a\in\mathcal I}$ be a finite family of finite sets of indices, and let
+\[
+Y_a=\prod_{i\in S_a}g_{a,i}(X_i)
+\]
+be square integrable, where the functions $g_{a,i}\ge0$ are increasing. Let $Z=\sum_aY_a$, $m=\mathbb EZ$ and $\Delta=\sum_{(a,b):\,S_a\cap S_b\ne\emptyset}\mathbb E[Y_aY_b]$, where the pairs with $a=b$ are included. Then the two bounds of
+Theorem~\ref{thm:boucheron:janson-abstract} hold. In particular, $\mathbb P\{Z=0\}\le e^{-m^2/(2\Delta)}$.
+The theorem of the book is the case of Bernoulli variables $X_i$ and $g_{a,i}(x)=x$. For real variables $X_i\ge0$ and $g_{a,i}(x)=x$ the assumptions on $g_{a,i}$ hold.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:janson-abstract, lem:boucheron:harris-weighted}
+We verify the condition of Theorem~\ref{thm:boucheron:janson-abstract} with $N(a)=\{b:S_a\cap S_b\ne\emptyset\}$. Let $V_a=Z-U_a$, which is independent of $Y_a$. For $s\le0$ the functions $e^{sU_a}$ and $e^{sV_a}$
+are decreasing and have values in $[0,1]$. By Lemma~\ref{lem:boucheron:harris-weighted} with the weight $Y_a$,
+\[
+\mathbb E\big[Y_ae^{sU_a}\big]\,\mathbb E[Y_a]\,\mathbb E\big[e^{sV_a}\big]=\mathbb E\big[Y_ae^{sU_a}\big]\,\mathbb E\big[Y_ae^{sV_a}\big]\le\mathbb E[Y_a]\,\mathbb E\big[Y_ae^{sZ}\big].
+\]
+Divide by $\mathbb E[Y_a]$ and use $e^{sV_a}\ge e^{sZ}$.
+\end{proof}
+
+\begin{theorem}[Cliques in a random graph]\label{thm:boucheron:clique-free}
+  \lean{SimpleGraph.measureReal_ncard_cliqueSet_le_sub_le, SimpleGraph.measureReal_cliqueFree_le, SimpleGraph.measureReal_cliqueFree_three_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Example~6.32, for the probability that there is no triangle, with a corrected last bound}
+Let $Z_r$ be the number of cliques with $r$ vertices in the random graph $G(n,p)$, and let
+\[
+\Delta_r=\binom nr\sum_{k=2}^r\binom rk\binom{n-r}{r-k}p^{2\binom r2-\binom k2}.
+\]
+Then $\mathbb P\{Z_r\le\mathbb EZ_r-t\}\le e^{-t^2/(2\Delta_r)}$ for $t\ge0$, and $\mathbb P\{Z_r=0\}\le\exp\big(-\binom nr^2p^{2\binom r2}/(2\Delta_r)\big)$. For triangles and $n\ge3$,
+\[
+\mathbb P\{Z_3=0\}\le\exp\bigg(-\frac{\binom n3p^3}{2\big(1+3(n-3)p^2\big)}\bigg).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:janson, thm:vanhandel:clique-variance}
+Apply Theorem~\ref{thm:boucheron:janson} to the indicators of the edges; the sets $S_a$ are the sets of the $\binom r2$ edges of $r$ vertices. Two sets with $k$ common vertices have $\binom k2$ common edges, so they
+intersect if and only if $k\ge2$, and both are cliques with probability $p^{2\binom r2-\binom k2}$. For $r=3$ this gives $\Delta_3=\binom n3p^3\big(1+3(n-3)p^2\big)$.
+\end{proof}
+
+\begin{remark}[The bound in the book]\label{rem:boucheron:triangle-free}
+  \lean{SimpleGraph.exists_exp_lt_measureReal_cliqueFree_three}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Example~6.32, last display}
+The book simplifies the bound for triangles to $\exp\big(-\binom n3p^2/(2(1+2np^2))\big)$, with $p^2$ in the numerator. This is false. For $n=3$ and $p=\frac1{10}$ the probability that there is no triangle is $1-p^3=0.999$, and
+the bound is $e^{-1/212}<0.9954$. The numerator must be $\binom n3p^3$, and the exact value of $\Delta_3$ gives $3(n-3)p^2$ in place of $2np^2$ in the denominator.
+\end{remark}
+
 \section{Isoperimetry on the cube (Chapter~10)}\label{sec:boucheron:cube}
 
 Let $\varphi$ and $\Phi$ be the density and the distribution function of the standard Gaussian law. The \emph{Gaussian isoperimetric function} is $\gamma(u)=\varphi(\Phi^{-1}(u))$ for $0<u<1$ and
@@ -1475,6 +1568,7 @@ $F=\{0,-x\}$. Then $M=0$ and $Z=X$, but $(Z-\mathbb EZ)_+$ is not zero.
 \item Proof of Corollary~6.24: the equality $\sum_i(Z-Z_i)^2(Z+Z_i)^2=4Z^2\sum_i(Z-Z_i)^2$ must be an inequality, and it needs $|Z_i|\le|Z|$; see Remark~\ref{rem:boucheron:self-bounding-tails}.
 \item Theorem~6.28: the range $\lambda<1/K$ of the first bound must be $\lambda\le K$ for $K<1$; see Remark~\ref{rem:boucheron:variance-proxy-conditions}.
 \item Theorem~6.29: the condition $W\ge0$ is missing; see Remark~\ref{rem:boucheron:variance-proxy-conditions}.
+\item Example~6.32: in the last bound of the probability that there is no triangle, $p^2$ in the numerator must be $p^3$; see Remark~\ref{rem:boucheron:triangle-free}.
 \item Proof of Lemma~10.9: in the formula for $F'(x)$, the factor $\gamma(c+cx)-q\gamma(c)$ must be $\gamma(c+px)-q\gamma(c)$. The case $c=0$ needs a separate argument, because $\gamma'(0)=+\infty$ and $F'(0)=0$ then has no meaning. The statement follows for $c=0$ by continuity; see Theorem~\ref{thm:boucheron:two-point}.
 \item Before Corollary~10.7: $\mathbb E\|\nabla\mathbf 1_A\|^2=|\partial_E(A)|2^{-(n+1)}$ is $I(A)/4$, not $I(A)/2$, because $I(A)=2|\partial_E(A)|2^{-n}$. For $A=\{x_1=1\}$ the two sides are $\frac14$ and $I(A)=1$. The corollary is true as stated, and it holds with the constant $4$ in place of $2$; see Theorem~\ref{thm:boucheron:pivotal-isoperimetry}.
 \item Example~10.12: the set $A$ represents the disconnected graphs, not the connected ones. If $G$ is connected after the removal of any $k$ edges, the argument gives $h_A\ge k+1$ on the boundary; see Theorem~\ref{thm:boucheron:random-subgraph}.

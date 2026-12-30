@@ -53,7 +53,8 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 6.17 | done: `Distributions/Poisson/ModifiedLogSobolev.lean`, from the `Φ`-Sobolev inequality for compound Poisson laws (`CompoundPhiEntropy.lean`) |
 | 6.18 | done: `ForMathlib/Probability/ModifiedLogSobolev.lean` |
 | 6.10 | LML `OneSidedLipschitz.lean` |
-| 6.31 (Janson) | **missing** |
+| 6.31 (Janson), Remark 6.6 | done: `ForMathlib/Probability/Concentration/Janson.lean`, abstract form and products of monotone functions of independent variables |
+| Example 6.32 | done, corrected: `ForMathlib/Probability/Combinatorics/CliqueCount.lean`, for cliques of all sizes. Kept: only cliques, because general subgraph counts have no user yet |
 | 7.1, 7.2, 7.4 | LML: `Concentration/Isoperimetry.lean` |
 | 7.5 | Tau Ceti: `BrunnMinkowski/Isoperimetric.lean` |
 | 7.6–7.8 (Harper, monotone sets) | **missing** |
@@ -97,7 +98,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 2. Moment inequalities (Chapter 15), which need 1.
 3. Bobkov's inequality on the cube, Tillich–Zémor and Margulis (Chapter 10).
 4. Small gaps in Chapters 2–4: done (4.16, 4.21, 4.5–4.8); the rows "to check" remain.
-5. The entropy method (Chapter 6): 6.31 (the others are done).
+5. The entropy method (Chapter 6): done.
 6. Suprema of empirical processes (Chapters 11 and 12), then Chapter 13.
 7. Chapters 5, 7, 8 and 9: the remaining statements.
 
