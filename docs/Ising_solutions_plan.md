@@ -1205,6 +1205,9 @@ Duplicates and generalizations (29 December, after the continuity results):
        the eigenvector of its `μ`, and `MvPowerSeries.eq_of_mulVec_eq_smul_of_map_eq_single` shows that any
        other eigenpair near the vacuum has the same eigenvalue. So the eigenvalue of the rational normal form is
        the `μ` of A.2 once its expansion at `q = 0` is an eigenvalue of the power series transfer matrix.
+     - The first residue done (29 December): `Matrix.exists_eigenvalue_first_residue`, for any ring `R`, field
+       `K` and residue ring `k`. Left for A.5: the instance `R` = `RationalSpecialization.regularSubring ζ`
+       (Tau Ceti), `p` = `RatFunc.X`; then the couplings `N 0 s` at `ζ` as tree amplitudes on the grid.
      - Duplicate pass (29 December): the matrix algebra cut out entry by entry had three versions (a charge
        grading in `MatrixBlockDiagonalization.lean`, a monomial boundary grading in
        `ConvolutionTreeNormalForm.lean`, a family of ideals). All three are now `Matrix.subalgebraOfSubmodules`

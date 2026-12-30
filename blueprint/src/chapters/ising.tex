@@ -3835,6 +3835,27 @@ $\sigma \in \{-1, 1\}^\iota$.
   the power of $I$ in the rows of the difference of the two eigenvalue equations.
 \end{proof}
 
+\begin{theorem}[The first residue of the vacuum eigenvalue (Li, Li, Qi and Sun, Lemma A.5)]
+  \label{thm:first_residue}
+  \lean{Matrix.exists_eigenvalue_first_residue, MvPolynomial.map_quotientMap_idealOfVars,
+    Matrix.exists_normalized_mulVec_exp_conj}
+  \leanok
+  \uses{thm:first_residue_identity, lem:simple_weight_eigenvector, thm:block_diagonalization}
+  Let $m \geq 1$, let the weight $p$ be a unit of a ring $R$ with $p^n - 1$ a unit for $(m+1) \nmid n$, let
+  $f : R \to K$ be a map to a field with $f(p)^n \neq 1$ for $n \neq 0$, and $g : R \to k$ with $g(p)^{m+1} = 1$.
+  Truncate the bond variables after degree $2m$ and let $N$ be the resonant normal form over $R$. The transfer
+  matrix over $K$ has a vacuum eigenvalue $\lambda \equiv 1$, and $(1 - p^{m+1}) \lambda$ comes from an element
+  $x$ over $R$ with
+  \[
+    g(x) = \sum_{|s| = m+1} g(N_{0s} N_{s0}).
+  \]
+\end{theorem}
+\begin{proof}\leanok
+  Block diagonalize over $R$, take the eigenvector over $K$ and transport it to the normal form. The residue
+  identity of Theorem~\ref{thm:first_residue_identity} holds exactly in the truncation, and
+  $1 - g(p)^{m+1} = 0$.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}

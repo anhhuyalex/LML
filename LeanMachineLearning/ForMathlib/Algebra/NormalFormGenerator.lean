@@ -24,6 +24,8 @@ homomorphisms of the coefficients and changes of gauge.
   `Matrix.isNilpotent_diagonal_inv_mul_exp_conj_sub_one`
 * `Matrix.exists_mulVec_eq_smul_of_isUnit_sub`: the eigenvector of a simple weight, by block
   diagonalization.
+* `Matrix.exists_normalized_mulVec_exp_conj`: transport of a normalized eigenvector to the normal
+  form.
 * `Matrix.log_normalForm_kronecker`, `Matrix.map_log_normalForm`, `Matrix.log_normalForm_diagonal`
 
 ## References
@@ -132,7 +134,7 @@ theorem log_normalForm_kronecker {S₁ : Matrix m m A} {S₂ : Matrix n n A} (hn
     log_kronecker hU hV]
 
 /-- The exponential of a matrix with entries in a nilpotent ideal is the identity modulo it. -/
-private lemma exp_apply_sub_one_apply_mem (hI : I ^ (N + 1) = ⊥) {S : Matrix n n A}
+theorem exp_apply_sub_one_apply_mem (hI : I ^ (N + 1) = ⊥) {S : Matrix n n A}
     (hS : ∀ a b, S a b ∈ I) (i j : n) : exp S i j - (1 : Matrix n n A) i j ∈ I := by
   have h0 : (Ideal.Quotient.mk I).mapMatrix S = 0 :=
     Matrix.ext fun a b ↦ Ideal.Quotient.eq_zero_iff_mem.2 (hS a b)
@@ -191,6 +193,36 @@ theorem exists_mulVec_eq_smul_of_isUnit_sub (hI : I ^ (N + 1) = ⊥) {d : n → 
     rwa [mul_sub, mul_one, ← mul_assoc, Units.mul_inv, one_mul] at h'
   refine ⟨C i i, Ring.inverse (w i) • w, ?_, hCi, ?_⟩
   · rw [Pi.smul_apply, smul_eq_mul, Ring.inverse_mul_cancel _ hunit]
+  · rw [mulVec_smul, heig, smul_comm]
+
+/-- An eigenvector with `i`th component one is transported by `exp S`, for `S` with entries in a
+nilpotent ideal, to one of the conjugate matrix, again with `i`th component one. -/
+theorem exists_normalized_mulVec_exp_conj (hI : I ^ (N + 1) = ⊥) {S M : Matrix n n A}
+    (hS : ∀ a b, S a b ∈ I) {i : n} {w : n → A} {lam : A} (hwi : w i = 1)
+    (hw : M.mulVec w = lam • w) {T : Matrix n n A} (hT : T = exp S * M * exp (-S)) :
+    ∃ v : n → A, v i = 1 ∧ T.mulVec v = lam • v := by
+  have hn : IsNilpotent S := isNilpotent_of_forall_mem hI hS
+  set v := (exp S).mulVec w with hv
+  have heig : T.mulVec v = lam • v := by
+    have h : T * exp S = exp S * M := by
+      rw [hT, Matrix.mul_assoc, exp_neg_mul_exp_self hn, Matrix.mul_one]
+    rw [hv, mulVec_mulVec, h, ← mulVec_mulVec, hw, mulVec_smul]
+  have hvi : v i - 1 ∈ I := by
+    have h : v i - 1 = ∑ j, (exp S i j - (1 : Matrix n n A) i j) * w j := by
+      have h1 : ∑ j, (1 : Matrix n n A) i j * w j = 1 := by
+        rw [← hwi]
+        exact congrFun (one_mulVec w) i
+      simp only [sub_mul, Finset.sum_sub_distrib, h1]
+      rfl
+    rw [h]
+    exact sum_mem fun j _ ↦ Ideal.mul_mem_right _ _ (exp_apply_sub_one_apply_mem hI hS i j)
+  have hu : IsUnit (v i) := by
+    have hnil : IsNilpotent (v i - 1) := ⟨N + 1, by
+      have h := Ideal.pow_mem_pow hvi (N + 1)
+      rwa [hI, Ideal.mem_bot] at h⟩
+    simpa using hnil.isUnit_add_one
+  refine ⟨Ring.inverse (v i) • v, ?_, ?_⟩
+  · rw [Pi.smul_apply, smul_eq_mul, Ring.inverse_mul_cancel _ hu]
   · rw [mulVec_smul, heig, smul_comm]
 
 end Matrix
