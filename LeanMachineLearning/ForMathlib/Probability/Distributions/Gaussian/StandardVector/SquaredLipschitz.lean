@@ -75,9 +75,9 @@ theorem LipschitzWith.measureReal_integral_sq_add_lt_sq_stdGaussian_le (hf : Lip
   have hsq : 0 ≤ m := (sq_nonneg a).trans hm.1
   -- the bound is `(√m + K √(2 t))²`
   have hform : m + 2 * K * √(2 * m * t) + 2 * K ^ 2 * t = (√m + K * √(2 * t)) ^ 2 := by
-    rw [add_sq, mul_pow, Real.sq_sqrt hsq, Real.sq_sqrt (by positivity),
-      show 2 * m * t = m * (2 * t) by ring, Real.sqrt_mul hsq]
-    ring
+    have h2t : √(2 * t) ^ 2 = 2 * t := Real.sq_sqrt (by positivity)
+    rw [show 2 * m * t = m * (2 * t) by ring, Real.sqrt_mul hsq]
+    linear_combination -Real.sq_sqrt hsq - K ^ 2 * h2t
   have hsub (x : E) (hx : m + 2 * K * √(2 * m * t) + 2 * K ^ 2 * t < f x ^ 2) :
       a + K * √(2 * t) < f x := by
     rw [hform] at hx
