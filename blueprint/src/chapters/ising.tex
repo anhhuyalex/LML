@@ -3967,6 +3967,26 @@ $\sigma \in \{-1, 1\}^\iota$.
   zigzag in the grid.
 \end{proof}
 
+\begin{theorem}[The transverse coefficients are expansions of the rational ones; Li--Li--Qi--Sun, first
+    paper, Lemma A.2]
+  \label{thm:transverse_rational}
+  \lean{Ising.coe_coeff_eigenvalue_eq, Matrix.eigenvalue_sub_mem_pow_of_sub_diagonal_mem,
+    Matrix.eigenvalue_eq_of_sub_diagonal_mem}
+  \leanok
+  \uses{thm:first_residue_sum_trees}
+  Let $\mu$ be the vacuum eigenvalue of the transfer matrix as a power series in the longitudinal variable $p$
+  and one variable per transverse direction, and $\lambda$ the eigenvalue over $k(p)$ with one variable per bond,
+  truncated after degree $N - 1$. Give the bonds of a direction one variable in $\lambda$. For every transverse
+  monomial of degree less than $N$, the series in $p$ read off $\mu$ is the Laurent expansion of the rational
+  coefficient of $\lambda$.
+\end{theorem}
+\begin{proof}\leanok
+  Both are eigenvalues of the same matrix over the Laurent series in $p$ with coefficients in the truncated
+  transverse polynomials. There the matrix is diagonal modulo the nilpotent ideal of the transverse variables,
+  with diagonal entries $p^{|s|}$, and $1 - p^{|s|}$ is a unit for $s \ne 0$. So the eigenvalue with eigenvector
+  normalised at the vacuum is unique.
+\end{proof}
+
 \begin{theorem}[The first residue of the square grid is nonzero; Li--Li--Qi--Sun, first paper,
     Proposition A.1, (A.9)]
   \label{thm:first_residue_grid_nonzero}
