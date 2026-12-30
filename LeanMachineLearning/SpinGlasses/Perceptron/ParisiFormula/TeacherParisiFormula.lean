@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogSumExpShift
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinLowerBound
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConjugateAboveLevel
@@ -102,7 +103,7 @@ private theorem abs_teacherEnergyValue_le
     (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |f θ z y| ≤ C)
     (hs : s ^ 2 < 1) {q : ℝ → ℝ} (hq : IsMonotonePath 1 q) :
     |teacherEnergyValue[ν, f, s, q]| ≤ C := by
-  simpa using norm_integral_le_of_norm_le_const (μ := ν.prod (gaussianReal 0 1)) (C := (C : ℝ))
+  exact norm_integral_le_of_ae_norm_le (μ := ν.prod (gaussianReal 0 1)) (C := (C : ℝ))
     (f := fun θ => monotonePathRecursion (fun y => f θ.1 θ.2 (s * θ.2 + √(1 - s ^ 2) * y)) 1
       fun u => max ((q u - s ^ 2) / (1 - s ^ 2)) 0) (ae_of_all _ fun θ =>
         abs_monotonePathRecursion_le

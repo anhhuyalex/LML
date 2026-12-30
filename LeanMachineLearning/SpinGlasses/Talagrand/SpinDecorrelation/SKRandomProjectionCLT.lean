@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.Covariance
 import LeanMachineLearning.SpinGlasses.Talagrand.SpinDecorrelation.SKCorrelationDecay
@@ -132,7 +133,7 @@ theorem integral_sq_sum_smoothing_le {P : Type*} [Fintype P] {v : P → ℝ} (hv
     (continuous_integral_comp_add_mul hf.continuous h0 (gaussianReal 0 1) (s p)).comp
       (f := fun g => u p ⬝ᵥ g) (by simp only [dotProduct]; fun_prop)
   have hWb (p : P) (g : Fin N → ℝ) : |W p g| ≤ M0 := by
-    simpa using norm_integral_le_of_norm_le_const (μ := gaussianReal 0 1)
+    exact norm_integral_le_of_ae_norm_le (μ := gaussianReal 0 1)
       (f := fun ξ => f (u p ⬝ᵥ g + s p * ξ)) (ae_of_all _ fun ξ => h0 _)
   have hint (p p' : P) : Integrable (fun g => v p * v p' * (W p g * W p' g))
       (Measure.pi fun _ : Fin N => gaussianReal 0 1) :=

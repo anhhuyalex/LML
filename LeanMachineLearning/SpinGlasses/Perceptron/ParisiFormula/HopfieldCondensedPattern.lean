@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MemLpDotProduct
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
@@ -117,16 +118,8 @@ theorem le_integral_perceptronFreeEnergy_of_forall_overlap {N m : ℕ}
 
 variable {μ : ∀ N : ℕ, ℕ → Fin N → Measure ℝ} [∀ N a i, IsProbabilityMeasure (μ N a i)]
 
-/-- The square of the field of a pattern is integrable if the entries have the variance `1`. -/
-private theorem integrable_patternField_sq {N : ℕ} {ρ : Fin N → Measure ℝ}
-    [∀ i, IsProbabilityMeasure (ρ i)] (h2 : ∀ i, ∫ x, x ^ 2 ∂ρ i = 1) (σ : Fin N → ℤˣ) :
-    Integrable (fun y => patternField[N, σ, y] ^ 2) (Measure.pi ρ) := by
-  refine MemLp.integrable_sq (memLp_finsetSum _ fun i _ => MemLp.const_mul ?_ _)
-  exact ((memLp_two_iff_integrable_sq measurable_id.aestronglyMeasurable).2
-    (integrable_of_integral_eq_one (h2 i))).comp_measurePreserving (measurePreserving_eval ρ i)
-
 /-- The truncated quadratic function is bounded. -/
-private theorem abs_min_half_mul_sq_le (hb : 0 ≤ b) (K y : ℝ) : |min (b / 2 * y ^ 2) K| ≤ |K| := by
+theorem abs_min_half_mul_sq_le (hb : 0 ≤ b) (K y : ℝ) : |min (b / 2 * y ^ 2) K| ≤ |K| := by
   have h : 0 ≤ b / 2 * y ^ 2 := by positivity
   exact abs_le.2 ⟨le_min ((neg_nonpos.2 (abs_nonneg K)).trans h) (neg_abs_le K),
     (min_le_right _ _).trans (le_abs_self K)⟩
@@ -223,11 +216,15 @@ theorem eventually_sub_le_integral_perceptronFreeEnergy_half_mul_sq (hb : 0 ≤ 
       F k N (τ N) ≤ ∫ x, perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x
         ∂(Measure.pi fun a : Fin k => Measure.pi (μ N a)) := by
     obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
+    have hsq (a : ℕ) (σ : Fin N → ℤˣ) :
+        Integrable (fun y => patternField[N, σ, y] ^ 2) (Measure.pi (μ N a)) :=
+      (memLp_dotProduct_pi (fun i => (memLp_two_iff_integrable_sq (by fun_prop)).2
+        (integrable_of_integral_eq_one (h2 N a i))) _).integrable_sq
     refine le_integral_perceptronFreeEnergy_of_forall_overlap
       (ρ := fun a => Measure.pi (μ N a)) (g := fun y => min (b / 2 * y ^ 2) K)
       (Measure.ae_pi_of_ae (p := fun _ y => |y| = 1) (hs N)) (fun _ => min_le_left _ _)
-      (fun a σ => (integrable_patternField_sq (h2 N a) σ).const_mul _)
-      (fun a σ => ((integrable_patternField_sq (h2 N a) σ).const_mul _).inf (integrable_const K))
+      (fun a σ => (hsq a σ).const_mul _)
+      (fun a σ => ((hsq a σ).const_mul _).inf (integrable_const K))
       fun σ => (hmin σ).trans_eq ?_
     have e (r : ℝ) : N * (b / 2 * r ^ 2) = b / 2 * (√(N : ℝ) * r) ^ 2 := by
       rw [mul_pow, Real.sq_sqrt N.cast_nonneg]
@@ -244,6 +241,29 @@ private theorem bddAbove_range_add (hb : 0 ≤ b) (K : ℝ) {e : ℝ → ℝ} (h
       (fun _ _ y => min (b / 2 * y ^ 2) K) α s + e s) :=
   bddAbove_range_teacherParisiValue_add (C := Real.nnabs K) (by fun_prop)
     (fun _ _ y => abs_min_half_mul_sq_le hb K y) he.continuousOn α
+
+/-- The supremum over the overlaps of the variational value for `min (b y² / 2) K` plus a continuous
+function is nondecreasing in the level `K` of the truncation. -/
+theorem monotone_iSup_teacherParisiValue_min_half_mul_sq_add (hb : 0 ≤ b) (hα : 0 ≤ α) {e : ℝ → ℝ}
+    (he : Continuous e) :
+    Monotone fun K : ℝ => ⨆ s : Ioo (-1 : ℝ) 1, (teacherParisiValue (Measure.dirac ())
+      (fun _ _ y => min (b / 2 * y ^ 2) K) α s + e s) :=
+  fun K K' hKK' => ciSup_mono (bddAbove_range_add hb K' he)
+    fun s => add_le_add_left (teacherParisiValue_le_teacherParisiValue
+      (.of_abs_le (B := |K|) (by fun_prop) fun _ _ => abs_min_half_mul_sq_le hb K _)
+      (.of_abs_le (B := |K'|) (by fun_prop) fun _ _ => abs_min_half_mul_sq_le hb K' _)
+      (fun _ _ _ => min_le_min_left _ hKK') s.property hα) _
+
+/-- The variational value at the overlap `s` for the activation `min (b y² / 2) K` plus `e s` is at
+most the limit as `K → ∞` of the suprema over `s`. -/
+theorem teacherParisiValue_min_half_mul_sq_add_le (hb : 0 ≤ b) (hα : 0 ≤ α) {e : ℝ → ℝ}
+    (he : Continuous e) {P : ℝ}
+    (hP : Tendsto (fun K : ℝ => ⨆ s : Ioo (-1 : ℝ) 1, (teacherParisiValue (Measure.dirac ())
+      (fun _ _ y => min (b / 2 * y ^ 2) K) α s + e s)) atTop (𝓝 P)) (K : ℝ) {s : ℝ}
+    (hs : s ∈ Ioo (-1 : ℝ) 1) :
+    teacherParisiValue (Measure.dirac ()) (fun _ _ y => min (b / 2 * y ^ 2) K) α s + e s ≤ P :=
+  (le_ciSup (bddAbove_range_add hb K he) ⟨s, hs⟩).trans
+    ((monotone_iSup_teacherParisiValue_min_half_mul_sq_add hb hα he).ge_of_tendsto hP K)
 
 /-- **Every uniform field gives a lower bound:** if `P` is the limit for the energy `b s² / 2` of
 the overlap and `Q` is the limit for the energy `h s`, then `Q - h² / (2 b) ≤ P`. -/
@@ -273,24 +293,15 @@ theorem isLUB_image_sub_sq_div_iSup_teacherParisiValue (hb : 0 < b) (hα : 0 ≤
       (fun _ _ y => min (b / 2 * y ^ 2) K) α s + h * s)) atTop (𝓝 (Q h))) :
     IsLUB ((fun h => Q h - h ^ 2 / (2 * b)) '' Icc (-b) b) P := by
   have : Nonempty (Ioo (-1 : ℝ) 1) := ⟨⟨0, by norm_num⟩⟩
-  set V : ℝ → ℝ → ℝ := fun K s =>
-    teacherParisiValue (Measure.dirac ()) (fun _ _ y => min (b / 2 * y ^ 2) K) α s
   constructor
   · rintro _ ⟨h, -, rfl⟩
     exact sub_sq_div_le_of_tendsto_iSup_teacherParisiValue hb h hP (hQ h)
   · intro B hB
     refine le_of_tendsto' hP fun K => ciSup_le fun s => ?_
-    have hmono : Monotone fun K : ℝ => ⨆ s' : Ioo (-1 : ℝ) 1, (V K s' + b * (s : ℝ) * s') := by
-      refine fun K K' hKK' => ciSup_mono (bddAbove_range_add hb.le K' (by fun_prop))
-        fun s' => add_le_add_left (teacherParisiValue_le_teacherParisiValue
-          (.of_abs_le (B := |K|) (by fun_prop) fun _ _ => abs_min_half_mul_sq_le hb.le K _)
-          (.of_abs_le (B := |K'|) (by fun_prop) fun _ _ => abs_min_half_mul_sq_le hb.le K' _)
-          (fun _ _ _ => min_le_min_left _ hKK') s'.property hα) _
     have hmem : b * (s : ℝ) ∈ Icc (-b) b :=
       ⟨by nlinarith [s.property.1], by nlinarith [s.property.2]⟩
-    have h1 := le_ciSup (bddAbove_range_add (α := α) hb.le K 
-      (e := fun s' => b * (s : ℝ) * s') (by fun_prop)) s
-    have h2 := hmono.ge_of_tendsto (hQ (b * s)) K
+    have h2 := teacherParisiValue_min_half_mul_sq_add_le hb.le hα (e := fun s' => b * (s : ℝ) * s')
+      (by fun_prop) (hQ (b * s)) K s.property
     have h3 : Q (b * s) - (b * s) ^ 2 / (2 * b) ≤ B := hB (mem_image_of_mem _ hmem)
     have e : (b * (s : ℝ)) ^ 2 / (2 * b) = b / 2 * (s : ℝ) ^ 2 := by field_simp
     have e' : b * (s : ℝ) * s = 2 * (b / 2 * (s : ℝ) ^ 2) := by ring

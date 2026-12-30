@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DistributionFunctionFubini
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.FirstOrderCondition
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMixture
@@ -314,7 +315,7 @@ theorem abs_parisiFunctionalOfLaw_sub_div_le {M : ℝ}
     integrable_parisiPotential hzm hz0 hf hD hf' hD₂ hCy μ₁ μ₂
   have hb (μ₁ μ₂ : Measure (Icc (0 : ℝ) 1)) [IsProbabilityMeasure μ₁] [IsProbabilityMeasure μ₂] :
       |∫ x, parisiPotential f Cz Cy μ₁ x ∂μ₂| ≤ M + D ^ 2 * Cz 1 := by
-    simpa using norm_integral_le_of_norm_le_const (μ := μ₂)
+    exact norm_integral_le_of_ae_norm_le (μ := μ₂)
       (f := fun x : Icc (0 : ℝ) 1 => parisiPotential f Cz Cy μ₁ x) (ae_of_all _
       (abs_parisiPotential_le hzm hz0 hf hD hf' hD₂ hM μ₁))
   have hs (μ₁ : Measure (Icc (0 : ℝ) 1)) [IsProbabilityMeasure μ₁] :

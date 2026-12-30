@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherIncrementSum
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherOverlapConcentration
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTiltedComparison
@@ -185,7 +186,7 @@ theorem abs_integral_teacherMeanLogZ_add_mul_sub_le (hfm : Measurable (uncurry f
         rw [abs_mul, Nat.abs_cast]
         exact mul_le_of_le_one_right N.cast_nonneg (abs_le.2 (overlap_mem_Icc _ _))) t t'
     simpa only [Real.norm_eq_abs, mul_add, add_assoc, mul_left_comm] using h1
-  simpa using norm_integral_le_of_norm_le_const
+  exact norm_integral_le_of_ae_norm_le
     (ae_forall_abs_le_two_uniformParameters.mono fun y hy => h y hy)
 
 private theorem integral_sub_add_mul_sub {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
@@ -422,10 +423,10 @@ theorem abs_integral_integral_teacherMeanLogZ_succ_pattern_sub_le
     have hy (M) := (integrable_teacherMeanLogZ_and_integral_mem_Icc (ν := ν) hfm hK hN M τ
       (fun x => ψ x + δ * u * x) hs).1
     rw [← integral_sub (hy _) (hy _)]
-    simpa using norm_integral_le_of_norm_le_const (ae_forall_abs_le_two_uniformParameters.mono
+    exact norm_integral_le_of_ae_norm_le (ae_forall_abs_le_two_uniformParameters.mono
       fun y hy => (Real.norm_eq_abs _).trans_le (abs_teacherMeanLogZ_succ_pattern_sub_le (ν := ν)
         hfm hK hN M τ (fun x => ψ x + δ * u * x) hs hy))
-  simpa using norm_integral_le_of_norm_le_const (μ := volume.restrict (Icc (0 : ℝ) 1))
+  exact norm_integral_le_of_ae_norm_le (μ := volume.restrict (Icc (0 : ℝ) 1))
     (.of_forall h)
 
 /-- **The averaged free energy is close to the free energy.** The perturbation of the size `s` and

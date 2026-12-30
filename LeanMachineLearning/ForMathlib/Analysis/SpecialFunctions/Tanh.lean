@@ -167,6 +167,16 @@ theorem tanh_add_tanh_sub (h x : ℝ) :
 theorem deriv_tanh_eq : deriv Real.tanh = fun y => 1 - Real.tanh y ^ 2 :=
   funext fun y => (Real.hasDerivAt_tanh_one_sub_sq y).deriv
 
+/-- The second derivative `1 - tanh² x` of `log cosh` is decreasing on `[0, ∞)`. -/
+theorem antitoneOn_deriv_deriv_log_cosh :
+    AntitoneOn (deriv (deriv fun x : ℝ => Real.log (Real.cosh x))) (Ici 0) := by
+  rw [Real.deriv_log_cosh, Real.deriv_tanh_eq]
+  intro x hx y hy hxy
+  have := Real.tanh_nonneg_iff.2 hx
+  have := Real.tanh_strictMono.monotone hxy
+  dsimp only
+  gcongr
+
 /-- `tanh x ≠ 0` for `x ≠ 0`. -/
 theorem tanh_ne_zero {x : ℝ} (hx : x ≠ 0) : Real.tanh x ≠ 0 := by
   simpa using Real.tanh_strictMono.injective.ne hx

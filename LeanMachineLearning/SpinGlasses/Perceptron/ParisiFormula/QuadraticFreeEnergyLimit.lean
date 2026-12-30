@@ -223,9 +223,9 @@ private theorem exists_tendsto_integral_abs_perceptronFreeEnergy_half_mul_sq (hb
     (P := fun N : ℕ => patternLaw[M N, N]) hR0
     (fun n => tendsto_integral_abs_perceptronFreeEnergy_sub_of_integrable (hg n) (hi n) (he n) hM)
     (X := fun N x => (N : ℝ)⁻¹ * perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x) fun n =>
-      (hR (fun _ _ => 0) (n + 1) (by positivity)).mono fun N hN =>
+      (hR (n + 1) (by positivity)).mono fun N hN =>
         ⟨(integrable_perceptronFreeEnergy_of_integrable (hi n) _ _).const_mul _,
-          by simpa only [perceptronFreeEnergy_def, Real.norm_eq_abs, zero_add] using hN⟩
+          by simpa only [perceptronFreeEnergy_def, Real.norm_eq_abs, zero_add] using hN fun _ => 0⟩
   exact tendsto_nhds_unique hP hQ ▸ h
 
 /-- **The variational problem of the Hopfield model with Gaussian patterns.** Let `b ≥ 0` and

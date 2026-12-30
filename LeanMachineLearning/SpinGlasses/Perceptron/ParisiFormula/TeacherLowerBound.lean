@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFreeEnergyLowerBound
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherOverlapSlice
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherUpperBound
@@ -316,7 +317,7 @@ private theorem exists_nat_integral_abs_sub_ite_lt {F G : Θ × ℝ → ℝ → 
         Measurable.ite (measurableSet_le (by fun_prop) measurable_const) hG measurable_const
       exact (continuous_abs.measurable.comp (hF.sub hn)).stronglyMeasurable
         |>.integral_prod_right'.aestronglyMeasurable
-    · simpa using norm_integral_le_of_norm_le_const (μ := gaussianReal 0 1)
+    · exact norm_integral_le_of_ae_norm_le (μ := gaussianReal 0 1)
         (f := fun y => |F p y - if |p.2| ≤ n then G p y else 0|)
         (ae_of_all _ fun y => by rw [Real.norm_eq_abs, abs_abs]; exact hdB n p y)
     · refine tendsto_const_nhds.congr' ?_

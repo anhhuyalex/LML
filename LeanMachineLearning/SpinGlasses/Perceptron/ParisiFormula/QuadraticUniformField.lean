@@ -101,9 +101,9 @@ private theorem exists_tendsto_iSup_and_tendsto_integral_abs (b : ℝ) (hα : 0 
     (X := fun N x => (N : ℝ)⁻¹ * Real.log ((2 ^ N)⁻¹ * ∑ σ : Fin N → ℤˣ,
       Real.exp (N * e overlap[N, τ N, σ] + ∑ a, b / 2 * patternField[N, σ, x a] ^ 2)))
     fun K => by
-      filter_upwards [hC (fun N σ => N * e overlap[N, τ N, σ]) (max K 1) (by positivity),
+      filter_upwards [hC (max K 1) (by positivity),
         eventually_ne_atTop 0] with N hN hN0
-      refine ⟨Integrable.const_mul ?_ _, hN⟩
+      refine ⟨Integrable.const_mul ?_ _, hN fun σ => N * e overlap[N, τ N, σ]⟩
       simp only [log_inv_two_pow_mul_sum_exp]
       refine integrable_log_sum_exp fun σ => (integrable_const _).add ((integrable_const _).add
         (integrable_finsetSum _ fun a _ => ?_))

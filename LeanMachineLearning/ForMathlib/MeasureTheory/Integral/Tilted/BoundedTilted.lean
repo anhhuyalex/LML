@@ -6,19 +6,12 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
-import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
 public import Mathlib.Probability.Moments.Tilted
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
-import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
-import LeanMachineLearning.ForMathlib.Order.Interval.UnitIoo
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.Tactic.Linarith
-import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.ParametrizedL2
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.RatioExpTilt
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedMeasurable
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 
@@ -684,6 +677,21 @@ theorem abs_integral_tilted_le_exp_mul_integral_abs {α : Type*} [MeasurableSpac
         field_simp
         rw [pow_two, ← Real.exp_add, ← two_mul C]
         exact mul_comm _ _
+
+/-- **Gibbs averages of two energies.** If the energies `e` and `e + u` differ by at most `C`, then
+the average of a nonnegative observable for `e + u` is at most `exp (2 C)` times its average for
+`e`. The energy `e` need not be bounded. -/
+theorem integral_tilted_add_le_exp_mul_integral_tilted {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} [NeZero μ] {e u Y : α → ℝ} (he : Integrable (fun a => Real.exp (e a)) μ)
+    (hu : AEMeasurable u μ) {C : ℝ} (hC : ∀ᵐ a ∂μ, |u a| ≤ C) (hY0 : ∀ a, 0 ≤ Y a)
+    (hY : Integrable Y (μ.tilted e)) :
+    ∫ a, Y a ∂μ.tilted (fun a => e a + u a) ≤ Real.exp (2 * C) * ∫ a, Y a ∂μ.tilted e := by
+  have := isProbabilityMeasure_tilted he
+  have hac := tilted_absolutelyContinuous μ e
+  have h := abs_integral_tilted_le_exp_mul_integral_abs (hu.mono_ac hac) (hac.ae_le hC) hY
+  rw [tilted_tilted he, probReal_univ, div_one] at h
+  simp only [abs_of_nonneg (hY0 _)] at h
+  exact (le_abs_self _).trans h
 
 /-- An upper-bounded energy preserves base integrability under its normalized exponential
  tilt. The base measure is finite and may be zero. -/

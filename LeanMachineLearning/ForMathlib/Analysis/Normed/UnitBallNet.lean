@@ -29,6 +29,8 @@ value of `|⟪b, T a⟫|` over two such nets (Talagrand, *Spin Glasses*, Vol. I,
   `ContinuousLinearMap.exists_finset_opNorm_le_eight_mul_abs_inner_of_symmetric`: one finite set of
   test vectors, of size at most `5 ^ (dim V + dim W)` and `2 * 25 ^ dim E`, that bounds the norm
   of every operator. This is the form needed for union bounds over random operators.
+* `IsCompact.exists_finset_norm_sq_le_inner_sq_add`: on a compact set, the square of the norm is the
+  largest of finitely many squares `⟪y, x⟫ ^ 2` with `‖y‖ ≤ 1`, up to a small error.
 -/
 
 @[expose] public section
@@ -178,3 +180,25 @@ theorem ContinuousLinearMap.exists_finset_opNorm_le_eight_mul_abs_inner_of_symme
   · obtain ⟨x, hx, hxm⟩ := S.exists_max_image (fun x => |⟪x, T x⟫|) ⟨_, hadd ha₀ ha₀⟩
     exact ⟨x, hx, T.opNorm_le_eight_mul_of_symmetric_of_net hT hAn fun a ha b hb =>
       ⟨hxm _ (hadd ha hb), hxm _ (hsub ha hb)⟩⟩
+
+/-- **The square of the norm as a finite maximum of squares of linear forms.** For a compact set `K`
+of an inner product space and `δ > 0` there are finitely many vectors `y` of norm at most `1` such
+that every `x ∈ K` satisfies `‖x‖ ^ 2 ≤ ⟪y, x⟫ ^ 2 + δ` for one of them. The space may have infinite
+dimension. -/
+theorem IsCompact.exists_finset_norm_sq_le_inner_sq_add {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] {K : Set E} (hK : IsCompact K) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ T : Finset E, (∀ y ∈ T, ‖y‖ ≤ 1) ∧ ∀ x ∈ K, ∃ y ∈ T, ‖x‖ ^ 2 ≤ ⟪y, x⟫ ^ 2 + δ := by
+  classical
+  have hnhds (x : E) : {z | ‖z‖ ^ 2 < ⟪‖x‖⁻¹ • x, z⟫ ^ 2 + δ} ∈ nhds x := by
+    refine (isOpen_lt (by fun_prop) (by fun_prop)).mem_nhds ?_
+    have : ⟪‖x‖⁻¹ • x, x⟫ = ‖x‖ := by
+      rw [real_inner_smul_left, real_inner_self_eq_norm_sq, sq, ← mul_assoc]
+      exact inv_mul_mul_self _
+    simpa only [Set.mem_ofPred_eq, this] using lt_add_of_pos_right _ hδ
+  obtain ⟨T, -, hT⟩ := hK.elim_nhds_subcover _ fun x _ => hnhds x
+  refine ⟨T.image fun x => ‖x‖⁻¹ • x, fun y hy => ?_, fun x hx => ?_⟩
+  · obtain ⟨x, -, rfl⟩ := mem_image.1 hy
+    rw [norm_smul, norm_inv, norm_norm]
+    exact inv_mul_le_one
+  · obtain ⟨z, h0, h1⟩ := Set.mem_iUnion₂.1 (hT hx)
+    exact ⟨_, mem_image_of_mem _ h0, le_of_lt h1⟩

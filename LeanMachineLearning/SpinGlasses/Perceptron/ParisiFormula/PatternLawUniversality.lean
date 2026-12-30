@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.FiniteLabelApproximation
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.SmoothEnergyUniversality
@@ -231,7 +232,7 @@ theorem eventually_forall_abs_integral_comp_typedField_sub_le [IsProbabilityMeas
       ∫ z, uncurry g z ∂(ν.prod (gaussianReal 0 1))| ≤ ε)).1 id
   have hbd (N : ℕ) (θ : Θ) :
       ‖∫ x, g θ patternField[N, (p N).2, x] ∂(Measure.pi (μ N (p N).1))‖ ≤ K := by
-    simpa using norm_integral_le_of_norm_le_const (μ := Measure.pi (μ N (p N).1))
+    exact norm_integral_le_of_ae_norm_le (μ := Measure.pi (μ N (p N).1))
       (f := fun x => g θ patternField[N, (p N).2, x]) (ae_of_all _ fun x => hK θ _)
   have hlim : Tendsto (fun N : ℕ => ∫ θ, ∫ x, g θ patternField[N, (p N).2, x]
       ∂(Measure.pi (μ N (p N).1)) ∂ν) atTop (𝓝 (∫ θ, ∫ y, g θ y ∂gaussianReal 0 1 ∂ν)) := by

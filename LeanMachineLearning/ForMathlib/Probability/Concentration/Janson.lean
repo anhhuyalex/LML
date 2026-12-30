@@ -11,6 +11,7 @@ public import Mathlib.Probability.Moments.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiDisjointSupports
 import LeanMachineLearning.ForMathlib.Probability.PositiveAssociation
 import Mathlib.Probability.Moments.MGFAnalytic
+import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.Probability.Moments.Convex
@@ -125,16 +126,6 @@ private theorem mul_exp_mul_mgf_le (h0 : ∀ a, 0 ≤ᵐ[μ] Y a) (hY : ∀ a, M
   have h2 : c * m = s * Δ := div_mul_cancel₀ _ hm0.ne'
   linear_combination exp c * h2
 
-/-- The bound `exp x - x - 1 ≤ x² / 2` for `x ≤ 0`. -/
-private theorem exp_sub_sub_one_le_sq_div_two_of_nonpos {x : ℝ} (hx : x ≤ 0) :
-    exp x - x - 1 ≤ x ^ 2 / 2 := by
-  have h := quadratic_le_exp_of_nonneg (neg_nonneg.2 hx)
-  have h1 : exp x * (1 - x + x ^ 2 / 2) ≤ 1 := by
-    have h2 := mul_le_mul_of_nonneg_left h (exp_pos x).le
-    rw [← exp_add, add_neg_cancel, exp_zero] at h2
-    linarith
-  nlinarith [exp_pos x, sq_nonneg x, sq_nonneg (x ^ 2)]
-
 /-- **Janson's inequality** for a finite sum `Z` of nonnegative square integrable random variables
 `Y a`. Let `𝔼 (Y a * exp (s ∑ b ∈ N a, Y b)) * 𝔼 exp (s Z) ≤ 𝔼 (Y a * exp (s Z))` for all `a` and
 `s ≤ 0`. With `m = 𝔼 Z` and `Δ = ∑ a, ∑ b ∈ N a, 𝔼 (Y a * Y b)` we have
@@ -202,9 +193,10 @@ theorem measureReal_sum_le_sub_le_of_integral_mul_exp_ge (h0 : ∀ a, 0 ≤ᵐ[�
     exact mul_nonpos_of_nonpos_of_nonneg ht (Finset.sum_nonneg fun b _ ↦ hω b)
   refine (measure_le_le_exp_cgf (m - s) ht hi).trans (exp_le_exp.2 ?_)
   have h1 := cgf_sum_le_of_integral_mul_exp_ge h0 hY h hm hΔ ht
-  have h2 := mul_le_mul_of_nonneg_right (exp_sub_sub_one_le_sq_div_two_of_nonpos
-    (div_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonpos_of_nonneg ht hΔ0) hm0))
-    (div_nonneg (sq_nonneg m) hΔ0)
+  have hx := div_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonpos_of_nonneg ht hΔ0) hm0
+  have hexp : exp (-(s / Δ) * Δ / m) - -(s / Δ) * Δ / m - 1 ≤ (-(s / Δ) * Δ / m) ^ 2 / 2 := by
+    linarith [exp_le_one_add_add_sq_div_two_of_nonpos hx]
+  have h2 := mul_le_mul_of_nonneg_right hexp (div_nonneg (sq_nonneg m) hΔ0)
   have h3 : (-(s / Δ) * Δ / m) ^ 2 / 2 * (m ^ 2 / Δ) ≤ s ^ 2 / (2 * Δ) := by
     rcases hΔ0.eq_or_lt with h | h
     · simp [← h]

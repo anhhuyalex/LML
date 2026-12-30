@@ -9,6 +9,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.PowSum
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.MeasureTheory.Integral.Prod
 public import TauCeti.Probability.Moments.Variance
 import TauCeti.MeasureTheory.Integral.Prod.Basic
@@ -22,6 +23,8 @@ import TauCeti.MeasureTheory.Integral.Prod.Basic
   independent `(X, X')` and `(Y, Y')` with `Y`, `Y'` centered.
 * `MeasureTheory.integral_sq_add_prod`: `𝔼 (X + Y)² = 𝔼 X² + 𝔼 Y²` for independent `X`, `Y` with
   `𝔼 Y = 0`;
+* `MeasureTheory.memLp_and_integral_sq_sum_pi`: `𝔼 (∑ X i)² = ∑ 𝔼 (X i)²` for finitely many
+  independent centered variables;
 * `MeasureTheory.integral_integral_sq_sub_integral_sq_eq_integral_variance`, the two-replica
   identity `MeasureTheory.integral_prod_sum_mul_eq_sum_sq_integral_of_integrable` and the bounds
   `MeasureTheory.integral_prod_sum_mul_nonneg_and_le_of_memLp`;
@@ -101,6 +104,28 @@ theorem integral_sq_add_prod {Ω₁ Ω₂ : Type*} [MeasurableSpace Ω₁] [Meas
     {X : Ω₁ → ℝ} {Y : Ω₂ → ℝ} (hX : MemLp X 2 μ) (hY : MemLp Y 2 ν) (h0 : ∫ ω, Y ω ∂ν = 0) :
     ∫ z, (X z.1 + Y z.2) ^ 2 ∂(μ.prod ν) = ∫ ω, X ω ^ 2 ∂μ + ∫ ω, Y ω ^ 2 ∂ν := by
   simpa only [sq] using integral_add_mul_add_prod hX hX hY hY h0 h0
+
+/-- **The second moment of a sum of independent centered variables:** if every `X i` is square
+integrable with mean `0`, then `∑ i, X i (x i)` is square integrable for the product measure, and
+`𝔼 (∑ i, X i) ^ 2 = ∑ i, 𝔼 (X i) ^ 2`. -/
+theorem memLp_and_integral_sq_sum_pi {ι : Type*} [Fintype ι] {Ω : ι → Type*}
+    [∀ i, MeasurableSpace (Ω i)] {μ : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)]
+    {X : ∀ i, Ω i → ℝ} (hX : ∀ i, MemLp (X i) 2 (μ i)) (h0 : ∀ i, ∫ y, X i y ∂μ i = 0) :
+    MemLp (fun x => ∑ i, X i (x i)) 2 (Measure.pi μ) ∧
+      ∫ x, (∑ i, X i (x i)) ^ 2 ∂Measure.pi μ = ∑ i, ∫ y, X i y ^ 2 ∂μ i := by
+  have hL (i : ι) : MemLp (fun x : ∀ i, Ω i => X i (x i)) 2 (Measure.pi μ) :=
+    (hX i).comp_measurePreserving (measurePreserving_eval μ i)
+  have hS : MemLp (fun x : ∀ i, Ω i => ∑ i, X i (x i)) 2 (Measure.pi μ) :=
+    memLp_finsetSum _ fun i _ => hL i
+  refine ⟨hS, ?_⟩
+  have hm : ∫ x, ∑ i, X i (x i) ∂Measure.pi μ = 0 := by
+    rw [integral_finsetSum _ fun i _ => (hL i).integrable one_le_two]
+    exact Finset.sum_eq_zero fun i _ =>
+      (integral_comp_eval (hX i).aestronglyMeasurable).trans (h0 i)
+  have hv := variance_sum_pi hX
+  rw [Finset.sum_fn, variance_of_integral_eq_zero hS.aestronglyMeasurable.aemeasurable hm] at hv
+  exact hv.trans (Finset.sum_congr rfl fun i _ =>
+    variance_of_integral_eq_zero (hX i).aestronglyMeasurable.aemeasurable (h0 i))
 
 /-- The average conditional variance is the mean second moment minus the mean squared
 conditional mean. Only almost everywhere square integrability of the sections is needed. -/

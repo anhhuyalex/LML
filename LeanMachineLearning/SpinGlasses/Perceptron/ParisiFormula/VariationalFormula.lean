@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogCoshShift
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathConjugate
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ReplicaSymmetricFreeEnergy
@@ -400,7 +401,7 @@ theorem neg_mul_le_perceptronParisiValue (hf : Measurable f) (hC : ∀ x, |f x| 
     (isBigO_one_add_abs_of_forall_abs_le hC) hα)
   rw [← mul_neg]
   refine mul_le_mul_of_nonneg_left (neg_le_of_abs_le ?_) hα
-  simpa using norm_integral_le_of_norm_le_const (μ := gaussianReal 0 1) (f := f) (ae_of_all _ hC)
+  exact norm_integral_le_of_ae_norm_le (μ := gaussianReal 0 1) (f := f) (ae_of_all _ hC)
 
 /-- An additive constant in the activation is an additive constant in the value of a step path. -/
 theorem stepPathRecursion_add_const (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|) (b T : ℝ)

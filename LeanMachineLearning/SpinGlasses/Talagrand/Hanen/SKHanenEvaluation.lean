@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenNotation
 import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenTaylor
@@ -92,13 +93,13 @@ theorem abs_integral_tilted_mul_inv_cosh_pow_le {n : ℕ} {μ : Measure ℝ} [Is
   have hM0 : 0 ≤ M := (abs_nonneg (f fun _ => 1)).trans (hM _)
   have hf (z : ℝ) : ‖∫ ε, f ε ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
       fun s : ℤˣ => (s : ℝ) * u z)‖ ≤ M := by
-    simpa using norm_integral_le_of_norm_le_const (μ := Measure.pi fun _ : Fin n =>
+    exact norm_integral_le_of_ae_norm_le (μ := Measure.pi fun _ : Fin n =>
       Measure.count.tilted fun s : ℤˣ => (s : ℝ) * u z) (C := M)
       (f := f) (Filter.Eventually.of_forall hM)
   have hinv (z : ℝ) : ‖(Real.cosh (u z) ^ k)⁻¹‖ ≤ 1 := by
     rw [Real.norm_of_nonneg (inv_nonneg.2 (pow_nonneg (Real.cosh_pos _).le _))]
     exact inv_le_one_of_one_le₀ (one_le_pow₀ (Real.one_le_cosh _))
-  simpa using norm_integral_le_of_norm_le_const (μ := μ) (C := M) (Filter.Eventually.of_forall
+  exact norm_integral_le_of_ae_norm_le (μ := μ) (C := M) (Filter.Eventually.of_forall
     fun z => (norm_mul _ _).trans_le ((mul_le_mul (hf z) (hinv z) (norm_nonneg _) hM0).trans_eq
       (mul_one M)))
 

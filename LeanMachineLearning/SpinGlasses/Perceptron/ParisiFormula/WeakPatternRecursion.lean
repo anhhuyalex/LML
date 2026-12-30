@@ -222,7 +222,7 @@ private theorem abs_integral_integral_log_integral_exp_const_mul_sub_le {S A Ω 
     exact (measurePreserving_finTwoArrow (G a)).integral_comp' (fun z : S × S => K (q z.1 z.2))
   have hk : Integrable (fun a => ∫ z, K (q z.1 z.2) ∂((G ×ₖ G) a)) μ :=
     .of_bound hKq.integral_kernel.aestronglyMeasurable C (ae_of_all _ fun a => by
-      simpa using norm_integral_le_of_norm_le_const (μ := (G ×ₖ G) a) (ae_of_all _ fun z =>
+      exact norm_integral_le_of_ae_norm_le (μ := (G ×ₖ G) a) (ae_of_all _ fun z =>
         hqI z.1 z.2))
   have e : (∫ a, ∫ ω, Real.log (∫ s, Real.exp (t * u (g s ω)) ∂G a) ∂P ∂μ) -
       (t * (∫ y, u y ∂gaussianReal 0 1) + t ^ 2 / 2 * ((∫ y, u y ^ 2 ∂gaussianReal 0 1) -
