@@ -17292,3 +17292,4 @@ Ising.coeff_aeval_sum_sq_trees_grid_ne_zero
 Ising.coe_coeff_eigenvalue_eq
 Matrix.eigenvalue_sub_mem_pow_of_sub_diagonal_mem
 Matrix.eigenvalue_eq_of_sub_diagonal_mem
+Matrix.sum_neg_one_pow_coeff_aeval_sum_sq_trees_ne_zero

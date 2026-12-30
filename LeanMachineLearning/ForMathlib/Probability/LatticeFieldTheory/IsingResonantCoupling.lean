@@ -830,19 +830,20 @@ private lemma exists_nonneg_sum_trees [DecidableEq E] {ι : Type*} (a b : E → 
   rfl
 
 /-- **The first residue survives equal couplings** (Li, Li, Qi and Sun, proof of Proposition A.1):
-give the bonds of each direction one variable. When no site has more than four bonds and some
-configuration `t` of `2 r` flipped spins has an all odd spanning tree `F`, the sum of squares of the
-tree sums at `exp (π i / r)` has a nonzero coefficient at the square of the monomial of `F`. -/
+give the bonds of each direction one variable. When no site has more than four bonds and a
+configuration `t₀` of a set `𝒰` of configurations of `2 r` flipped spins has an all odd spanning
+tree `F₀`, the sum over `𝒰` of the squares of the tree sums at `exp (π i / r)` has a nonzero
+coefficient at the square of the monomial of `F₀`. -/
 theorem coeff_aeval_sum_sq_trees_ne_zero [DecidableEq E] {ι : Type*} (a b : E → V) (dir : E → ι)
-    (hdeg : ∀ v, #{e | a e = v ∨ b e = v} ≤ 4) {r : ℕ} (hr : 2 ≤ r) {t₀ : V → ZMod 2}
-    (ht₀ : hammingNorm t₀ = 2 * r) {F₀ : Finset E}
+    (hdeg : ∀ v, #{e | a e = v ∨ b e = v} ≤ 4) {r : ℕ} (hr : 2 ≤ r) {𝒰 : Finset (V → ZMod 2)}
+    (h𝒰 : ∀ t ∈ 𝒰, hammingNorm t = 2 * r) {t₀ : V → ZMod 2} (ht₀ : t₀ ∈ 𝒰) {F₀ : Finset E}
     (hFt : ∑ e ∈ F₀, (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2) = t₀)
     (htouch : ∀ e ∈ F₀, t₀ (a e) ≠ 0 ∧ t₀ (b e) ≠ 0)
     (hsplit : ∀ W : Finset V, (∀ e ∈ F₀, a e ∈ W ↔ b e ∈ W) →
       (∀ e ∈ F₀, a e ∈ W) ∨ ∀ e ∈ F₀, a e ∉ W)
     (hcard : #(F₀.image a ∪ F₀.image b) = #F₀ + 1) :
     (aeval (fun e ↦ (X (dir e) : MvPolynomial ι ℂ))
-      (∑ t : V → ZMod 2 with hammingNorm t = 2 * r,
+      (∑ t ∈ 𝒰,
         𝒫[a, b, Complex.exp (Real.pi * Complex.I / r), t] ^ 2)).coeff
       ((∑ e ∈ F₀, Finsupp.single (dir e) 1) + ∑ e ∈ F₀, Finsupp.single (dir e) 1) ≠ 0 := by
   classical
@@ -853,19 +854,19 @@ theorem coeff_aeval_sum_sq_trees_ne_zero [DecidableEq E] {ι : Type*} (a b : E �
   set 𝒯 : (V → ZMod 2) → Finset (Finset E) := fun t ↦ univ.filter fun F ↦
     𝒜[a, b, t, F] with h𝒯
   have hsq : aeval (fun e ↦ (X (dir e) : MvPolynomial ι ℂ))
-      (∑ t : V → ZMod 2 with hammingNorm t = 2 * r,
+      (∑ t ∈ 𝒰,
         𝒫[a, b, Complex.exp (Real.pi * Complex.I / r), t] ^ 2) =
-      ∑ t : V → ZMod 2 with hammingNorm t = 2 * r, ∑ F ∈ 𝒯 t, ∑ G ∈ 𝒯 t,
+      ∑ t ∈ 𝒰, ∑ F ∈ 𝒯 t, ∑ G ∈ 𝒯 t,
         monomial (n F + n G) ((c t F : ℂ) * c t G) := by
     rw [map_sum]
     refine sum_congr rfl fun t ht ↦ ?_
-    rw [map_pow, hc t (mem_filter.1 ht).2, mul_pow, ← pow_mul, mul_comm (r - 1),
+    rw [map_pow, hc t (h𝒰 t ht), mul_pow, ← pow_mul, mul_comm (r - 1),
       pow_mul, neg_one_sq, one_pow, one_mul, sq, sum_mul_sum]
     simp only [monomial_mul_monomial, h𝒯, hn]
   have hreal : (aeval (fun e ↦ (X (dir e) : MvPolynomial ι ℂ))
-      (∑ t : V → ZMod 2 with hammingNorm t = 2 * r,
+      (∑ t ∈ 𝒰,
         𝒫[a, b, Complex.exp (Real.pi * Complex.I / r), t] ^ 2)).coeff (n F₀ + n F₀) =
-      ((∑ t : V → ZMod 2 with hammingNorm t = 2 * r, ∑ F ∈ 𝒯 t, ∑ G ∈ 𝒯 t,
+      ((∑ t ∈ 𝒰, ∑ F ∈ 𝒯 t, ∑ G ∈ 𝒯 t,
         if n F + n G = n F₀ + n F₀ then c t F * c t G else 0 : ℝ) : ℂ) := by
     rw [hsq]
     simp only [AddMonoidAlgebra.coeff_sum, sum_apply, coeff_monomial, Complex.ofReal_sum,
@@ -879,10 +880,10 @@ theorem coeff_aeval_sum_sq_trees_ne_zero [DecidableEq E] {ι : Type*} (a b : E �
     split_ifs
     exacts [mul_nonneg (hc0 t ht F) (hc0 t ht G), le_rfl]
   refine (sum_pos' (fun t ht ↦ sum_nonneg fun F _ ↦ sum_nonneg fun G _ ↦
-    hterm t (mem_filter.1 ht).2 F G) ⟨t₀, mem_filter.2 ⟨mem_univ _, ht₀⟩, ?_⟩).ne'
-  have hpos := hcpos t₀ ht₀ F₀ hFt htouch hsplit hcard
-  refine sum_pos' (fun F _ ↦ sum_nonneg fun G _ ↦ hterm t₀ ht₀ F G) ⟨F₀, hF₀, ?_⟩
-  refine sum_pos' (fun G _ ↦ hterm t₀ ht₀ F₀ G) ⟨F₀, hF₀, ?_⟩
+    hterm t (h𝒰 t ht) F G) ⟨t₀, ht₀, ?_⟩).ne'
+  have hpos := hcpos t₀ (h𝒰 t₀ ht₀) F₀ hFt htouch hsplit hcard
+  refine sum_pos' (fun F _ ↦ sum_nonneg fun G _ ↦ hterm t₀ (h𝒰 t₀ ht₀) F G) ⟨F₀, hF₀, ?_⟩
+  refine sum_pos' (fun G _ ↦ hterm t₀ (h𝒰 t₀ ht₀) F₀ G) ⟨F₀, hF₀, ?_⟩
   rw [ite_eq_left rfl]
   exact mul_pos hpos hpos
 

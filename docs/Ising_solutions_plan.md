@@ -1249,6 +1249,10 @@ Duplicates and generalizations (29 December, after the continuity results):
      - Done (30 December): (b) (`Ising.coe_coeff_eigenvalue_eq`). The uniqueness of the vacuum eigenvalue now
        covers matrices which are diagonal modulo the ideal; the earlier case is derived from it. Left: the
        instance on the cross sections `E[m]` of `exists_transverse_stabilization`, (c), (d).
+     - Done (30 December): (c) on one lattice (`Matrix.sum_neg_one_pow_coeff_aeval_sum_sq_trees_ne_zero`).
+       No translation class count: all terms have the same sign. Left for the bulk residue: (i) carry the tree
+       sums of each smaller cross section into the large one; (ii) the coefficient of `log μ` differs from that
+       of `μ` by regular terms; (iii) then (d).
      - Duplicate pass (29 December): the matrix algebra cut out entry by entry had three versions (a charge
        grading in `MatrixBlockDiagonalization.lean`, a monomial boundary grading in
        `ConvolutionTreeNormalForm.lean`, a family of ideals). All three are now `Matrix.subalgebraOfSubmodules`
