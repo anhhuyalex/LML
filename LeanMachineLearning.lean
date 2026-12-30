@@ -406,6 +406,7 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.BondSetAmplitude
 public import LeanMachineLearning.ForMathlib.Combinatorics.BoxTranslates
 public import LeanMachineLearning.ForMathlib.Combinatorics.ClauseTupleComparison
 public import LeanMachineLearning.ForMathlib.Combinatorics.ClusterDecomposition
+public import LeanMachineLearning.ForMathlib.Combinatorics.CompressionInfluence
 public import LeanMachineLearning.ForMathlib.Combinatorics.CutCycleDuality
 public import LeanMachineLearning.ForMathlib.Combinatorics.DescFactorial
 public import LeanMachineLearning.ForMathlib.Combinatorics.DownCompression
@@ -1047,6 +1048,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.LongestCo
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.LongestIncreasingSubsequence
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.MajorityTransition
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.MargulisRusso
+public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.MonotoneInfluence
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.PivotalIsoperimetry
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.RandomSubgraphConnectivity
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.SparseLocalLimit
@@ -1916,6 +1918,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDerivativ
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDomination
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CountableSupremum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Covariance
+public import LeanMachineLearning.ForMathlib.Probability.Moments.CovarianceBessel
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CumulantMaximum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Desymmetrization
 public import LeanMachineLearning.ForMathlib.Probability.Moments.DudleyEntropyIntegral
@@ -2094,6 +2097,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.TiltedVa
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TiltedFirstOrder
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TruncatedSquare
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+public import LeanMachineLearning.ForMathlib.Probability.Moments.VarianceLevelSets
 public import LeanMachineLearning.ForMathlib.Probability.Moments.WeightedPoincareReal
 public import LeanMachineLearning.ForMathlib.Probability.OneSidedEfronStein
 public import LeanMachineLearning.ForMathlib.Probability.OrderStatisticVariance
@@ -2138,6 +2142,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Process.HittingTime
 public import LeanMachineLearning.ForMathlib.Probability.ProductCovering
 public import LeanMachineLearning.ForMathlib.Probability.ProductMeasure
 public import LeanMachineLearning.ForMathlib.Probability.QuadraticMeanDifferences
+public import LeanMachineLearning.ForMathlib.Probability.QuantileSpacing
 public import LeanMachineLearning.ForMathlib.Probability.RadialShell
 public import LeanMachineLearning.ForMathlib.Probability.RandomCluster.EdwardsSokal
 public import LeanMachineLearning.ForMathlib.Probability.RandomCluster.FKG

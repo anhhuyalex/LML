@@ -65,7 +65,8 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 8.1, 8.2, 8.10–8.13 | Tau Ceti: `EntropyMethod/Marton.lean`; LML: `TransportTensorization.lean`, `GaussianT2` |
 | 8.3–8.6 | LML: `AsymmetricTransport.lean`, `WeakTransport*.lean`; the symmetric form 8.3–8.5 is **missing** |
 | 9.3–9.5, 9.7, 9.9, 9.15–9.18 | LML: `L1L2Inequality.lean`, `FriedgutKalai.lean`, `FriedgutJunta.lean`, `MargulisRusso.lean`, `MartingaleLogSobolev.lean` |
-| 9.8 (spacing of quantiles), 9.10–9.12 (shifting, largest total influence) | **missing** (9.11: compare LML `MajorityTransition.lean`) |
+| 9.8 (spacing of quantiles) | done, proof of the book repaired, `√(12 v/k)` in place of `4 √(v/k)`: `Probability/QuantileSpacing.lean`, for products of finite spaces with a logarithmic Sobolev inequality. Kept: finite factors, because the improved Poincaré inequality (`MartingaleLogSobolev.lean`) is stated for them |
+| 9.10–9.12 and the bound for `∑ I_i²` | done: `Combinatorics/CompressionInfluence.lean` (each influence, not only the sum; uniform measure, because compressions do not keep other product measures), `Probability/Combinatorics/MonotoneInfluence.lean` (every `p`). Misprint: `(2/π)²` must be `2/π` |
 | 10.1, 10.3 (Gaussian isoperimetric function) | Tau Ceti: `Gaussian/IsoperimetricProfile.lean` |
 | 10.2, 10.4–10.6, 10.8, 10.9 (Bobkov and Tillich–Zémor on the cube) | **done**, see below |
 | 10.3, 10.7, 10.10, 10.11 (boundary and influence, Margulis), Remark 10.3, Example 10.12 | **done**, see below |

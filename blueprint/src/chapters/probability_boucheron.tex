@@ -1626,6 +1626,138 @@ The book considers the ball $S_k=\{|t|\le k\}$ and a \emph{monotone} set $A$, wh
 \end{itemize}
 \end{remark}
 
+\section{Influences and quantiles (Sections~9.3 and~9.5)}\label{sec:boucheron:influences}
+
+Theorem~9.4 of the book is the improved Poincar\'e inequality for the variance and the martingale increments. For products of finite probability spaces it is Theorem~\ref{thm:vanhandel:martingale-log-sobolev}. This section has its consequence for quantiles and the results on monotone sets.
+
+\begin{lemma}[The variance and two level sets]\label{lem:boucheron:variance-level-sets}
+  \lean{ProbabilityTheory.measureReal_mul_measureReal_mul_sq_sub_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, first display of the proof of Theorem~9.8, there with $\mathbb P(X\ge b)(b-a)^2/4$ for a median below $a$}
+Let $X$ be square integrable with respect to a finite measure $\mu$, let $a<b$, $p=\mu(X\le a)$ and $q=\mu(X\ge b)$. Then $pq(b-a)^2\le(p+q)\operatorname{Var}X$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $m=\mathbb EX$, $s=(m-a)_+$ and $t=(b-m)_+$. Then $(X-m)^2\ge s^2\mathbf 1_{X\le a}+t^2\mathbf 1_{X\ge b}$, so $\operatorname{Var}X\ge ps^2+qt^2$. Since $s+t\ge b-a$, the claim follows from $(p+q)(ps^2+qt^2)-pq(s+t)^2=(ps-qt)^2$.
+\end{proof}
+
+\begin{theorem}[The spacing of quantiles]\label{thm:boucheron:quantile-spacing}
+  \lean{ProbabilityTheory.mul_sq_sub_mul_log_inv_le, ProbabilityTheory.quantile_sub_quantile_le_sqrt}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, derivation of Theorem~9.8, there for independent signs}
+Let $X=(X_1,\dots,X_n)$ have independent coordinates in finite sets, and suppose that every law $\pi_i$ of a coordinate satisfies $\alpha\operatorname{Ent}(g^2)\le\operatorname{Var}g$ for all $g$, with $\alpha\le\frac12$. Let $X^{(i)}$ be $X$ with an independent copy of the coordinate $i$. Let $a<b$ and $0<q\le\frac12$ with $\mathbb P(f(X)>a)\le q$ and $\mathbb P(f(X)\ge b)\ge q/2$, and suppose that
+\[
+\sum_{i=1}^n\mathbb E\big[(f(x)-f(X^{(i)}))_+^2\mid X=x\big]\le v\qquad\text{for all $x$ with }f(x)>a.
+\]
+Then $\alpha(b-a)^2\log\frac1q\le8v$. In particular, if $\alpha>0$, the quantiles $Q$ of $f(X)$ satisfy
+\[
+Q_{1-q/2}-Q_{1-q}\le\sqrt{\frac{8v}{\alpha\log(1/q)}}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:boucheron:variance-level-sets, thm:vanhandel:martingale-log-sobolev}
+Let $g=\max(\min(f,b),a)$, $V=\operatorname{Var}g(X)$ and $P=\mathbb P(f(X)>a)$. The function $g$ drops only at points with $f>a$, and its drops are at most those of $f$. By symmetry between $X$ and $X^{(i)}$,
+\[
+\sum_i\|g-\mathbb E_ig\|_2^2=\sum_i\mathbb E(g(X)-g(X^{(i)}))_+^2\le vP,\qquad
+\|g-\mathbb E_ig\|_1\le2\,\mathbb E(g(X)-g(X^{(i)}))_+,
+\]
+where $\mathbb E_i$ is the mean over the coordinate $i$. By the Cauchy--Schwarz inequality $\sum_i\|g-\mathbb E_ig\|_1^2\le4vP^2$. Theorem~\ref{thm:vanhandel:martingale-log-sobolev} gives $\alpha V\log\frac V{4vP^2}\le vP$. By Lemma~\ref{lem:boucheron:variance-level-sets} with $\mathbb P(g\le a)\ge\frac12$, $V\ge q(b-a)^2/4$.
+
+Let $L=\log\frac1q$ and suppose that $\alpha(b-a)^2L>8v$. Then $\alpha LV>2vq$, hence $LV>4vq$ and $\frac V{4vP^2}\ge\frac1{qL}$. The logarithm of the right-hand side is $L-\log L\ge L/2$. So $\alpha V\log\frac V{4vP^2}>vq\ge vP$, a contradiction. For $v=0$ replace $v$ by $v+\varepsilon$.
+\end{proof}
+
+\begin{corollary}[Functions of independent signs]\label{cor:boucheron:quantile-spacing-signs}
+  \lean{ProbabilityTheory.quantile_sub_quantile_two_pow_le_sqrt}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~9.8, there with $4\sqrt{v/k}$}
+Let $f:\{-1,1\}^n\to\mathbb R$ satisfy $\sum_i(f(x)-f(\bar x^{(i)}))_+^2\le v$ for all $x$ with $f(x)>a_k$, where $\bar x^{(i)}$ is $x$ with the sign $i$ changed and $a_k=Q_{1-2^{-k}}$ for uniform signs. Then $a_{k+1}-a_k\le\sqrt{12v/k}$ for all $k\ge1$.
+\end{corollary}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:quantile-spacing}
+For a fair sign $\alpha=\frac12$, and resampling changes the sign with probability $\frac12$. So $v$ is replaced by $v/2$, and the bound is $\sqrt{8v/(k\log2)}$, where $8\le12\log2$.
+\end{proof}
+
+\begin{remark}[A gap in the proof of the book]\label{rem:boucheron:quantile-spacing}
+  \lean{ProbabilityTheory.exists_mul_log_le_and_lt}
+  \leanok
+The proof in the book ends with the claim that $y\log y\le2^{k-1}$ implies $y\le2^k/k$. This is false for $2\le k\le13$. For $k=2$ and $y=\frac94$, $y\log y<1.83\le2$, but $y>2$. The bound $V\ge P\,(b-a)^2/2$ of Lemma~\ref{lem:boucheron:variance-level-sets}, in place of $P\,(b-a)^2/4$, repairs the proof.
+\end{remark}
+
+\begin{theorem}[Compressions do not increase influences]\label{thm:boucheron:compression-influence}
+  \lean{Finset.card_filter_pivotal_compression_le, Finset.exists_isLowerSet_card_eq_forall_card_filter_pivotal_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~9.10, there for the sum of the influences}
+Let $\mathcal A$ be a family of subsets of a finite set $u$. There is a decreasing family $\mathcal B$ of subsets of $u$ with $|\mathcal B|=|\mathcal A|$ such that every element of $u$ is pivotal for $\mathcal B$ at no more sets than for $\mathcal A$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The compression along $a$ replaces $s\in\mathcal A$ by $s\setminus\{a\}$ if this set is not in $\mathcal A$. It keeps the number of sets. To see that it does not increase the influence of $i\ne a$, compare the four sets $s$, $s\cup\{a\}$, $s\cup\{i\}$, $s\cup\{a,i\}$ for each $s$ without $a$ and $i$: in both rows the compression sorts two values, and sorting two pairs does not increase the number of positions where they differ. The influence of $a$ does not change. Every compression that changes the family decreases $\sum_{s\in\mathcal A}|s|$, so after finitely many steps the family is decreasing. The complements of the sets give an increasing family.
+\end{proof}
+
+For the next results let $\mathbb P_p$ be the law of the random subset of $u$, $|u|=n$, that contains each point independently with probability $p$. Let $I_i(S)$ be the probability that $i$ is pivotal for the family $S$.
+
+\begin{lemma}[Influences as covariances]\label{lem:boucheron:influence-covariance}
+  \lean{IsUpperSet.setBernoulli_real_setOf_mem_inter_sub, IsUpperSet.mul_sum_setBernoulli_real_pivotalSet_eq}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, proof of Theorem~9.11, there for $p=1/2$}
+For an increasing family $S$, $p(1-p)I_i(S)=\mathbb P_p(S,\,i\in s)-p\,\mathbb P_p(S)$ and
+\[
+p(1-p)\sum_{i\in u}I_i(S)=\sum_{t\in S,\,t\subseteq u}(|t|-np)\,\mathbb P_p\{t\}.
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $S_1=\{s:s\cup\{i\}\in S\}$ and $S_0=\{s:s\setminus\{i\}\in S\}$. Both are independent of the event $i\in s$, and $I_i(S)=\mathbb P_p(S_1)-\mathbb P_p(S_0)$ because $S_0\subseteq S_1$. Moreover $\mathbb P_p(S,i\in s)=p\,\mathbb P_p(S_1)$ and $\mathbb P_p(S)=p\,\mathbb P_p(S_1)+(1-p)\mathbb P_p(S_0)$. The second identity is the sum of the first over $i$.
+\end{proof}
+
+\begin{theorem}[Threshold families have the largest total influence]\label{thm:boucheron:largest-influence}
+  \lean{IsUpperSet.sum_setBernoulli_real_pivotalSet_le, IsUpperSet.sum_setBernoulli_real_pivotalSet_le_of_eq}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~9.11, there for $p=1/2$}
+Let $0<p<1$, let $S$ be increasing and $B_k=\{s:|s|>k\}$. If $k\le np\le k+1$, then $\sum_iI_i(S)\le\sum_iI_i(B_k)$. The same holds for every $k$ with $\mathbb P_p(S)=\mathbb P_p(B_k)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:boucheron:influence-covariance}
+Let $k\le c\le k+1$. By Lemma~\ref{lem:boucheron:influence-covariance},
+\[
+p(1-p)\sum_iI_i(S)-(c-np)\,\mathbb P_p(S)=\sum_{t\in S}(|t|-c)\,\mathbb P_p\{t\}.
+\]
+The terms are nonnegative for $|t|>k$ and nonpositive for $|t|\le k$, so the right-hand side is largest for $S=B_k$. Take $c=np$ for the first claim, and $c=k$ for the second one.
+\end{proof}
+
+\begin{corollary}[Equal influences]\label{cor:boucheron:equal-influences}
+  \lean{IsUpperSet.setBernoulli_real_pivotalSet_le_of_forall_eq, IsUpperSet.setBernoulli_real_half_pivotalSet_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Corollary~9.12, there for $p=1/2$}
+If all influences of the increasing family $S$ are equal and $k\le np\le k+1$, then they are at most $\binom{n-1}kp^k(1-p)^{n-1-k}$. For $p=\frac12$ and $n\ge2$ they are at most $\sqrt{2/(\pi(n-1))}$.
+\end{corollary}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:largest-influence}
+Divide the inequality of Theorem~\ref{thm:boucheron:largest-influence} by $n$. A point is pivotal for $B_k$ if exactly $k$ other points are in the set. The last bound follows from $\binom{2j}j\sqrt{\pi j}\le4^j$.
+\end{proof}
+
+\begin{theorem}[The sum of the squared influences]\label{thm:boucheron:squared-influences}
+  \lean{IsUpperSet.mul_sum_sq_setBernoulli_real_pivotalSet_le, ProbabilityTheory.sum_sq_covariance_div_variance_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, display after Corollary~9.12, there for $p=1/2$}
+For an increasing family $S$, $p(1-p)\sum_iI_i(S)^2\le\mathbb P_p(S)(1-\mathbb P_p(S))$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:boucheron:influence-covariance}
+For pairwise uncorrelated $X_i\in L^2$, Bessel's inequality is $\sum_i\operatorname{Cov}(f,X_i)^2/\operatorname{Var}X_i\le\operatorname{Var}f$. Apply it to $f=\mathbf 1_S$ and $X_i=\mathbf 1_{i\in s}$. By Lemma~\ref{lem:boucheron:influence-covariance} the covariances are $p(1-p)I_i(S)$, and $\operatorname{Var}X_i=p(1-p)$.
+\end{proof}
+
+\begin{remark}[The simple majority]\label{rem:boucheron:majority-squared-influences}
+  \lean{ProbabilityTheory.tendsto_sum_sq_pivotalSet_majority}
+  \leanok
+For the majority of $n=2m+1$ points and $p=\frac12$, $\sum_iI_i^2=n\binom{2m}m^24^{-2m}\to\frac2\pi$. The book states the limit $(2/\pi)^2$ after Corollary~9.12. This is a misprint, since $I_i\sim\sqrt{2/(\pi n)}$ in the same corollary.
+\end{remark}
+
 \section{Entropies of a convex function (Chapter~14)}
 
 The entropy method rests on two functionals: the variance, for $\Phi(x)=x^2$, and the entropy, for $\Phi(x)=x\log x$. Both are the gap in
@@ -2294,6 +2426,8 @@ $F=\{0,-x\}$. Then $M=0$ and $Z=X$, but $(Z-\mathbb EZ)_+$ is not zero.
 \item Theorem~6.29: the condition $W\ge0$ is missing; see Remark~\ref{rem:boucheron:variance-proxy-conditions}.
 \item Theorem~5.10: ``$A\subset\mathbb R^d$'' must be ``$A\subset\mathbb R^D$'', because $W$ is defined on $\mathbb R^D$.
 \item Theorem~7.8 is false for increasing sets, and with an inequality between the probabilities. It holds for decreasing sets, see Remark~\ref{rem:boucheron:harper-counterexample}.
+\item Proof of Theorem~9.8: the claim that $y\log y\le2^{k-1}$ implies $y\le2^k/k$ is false for $2\le k\le13$. The theorem is correct, with a smaller constant; see Remark~\ref{rem:boucheron:quantile-spacing}.
+\item After Corollary~9.12: the sum of the squared influences of the simple majority tends to $2/\pi$ and not to $(2/\pi)^2$; see Remark~\ref{rem:boucheron:majority-squared-influences}.
 \item Example~6.32: in the last bound of the probability that there is no triangle, $p^2$ in the numerator must be $p^3$; see Remark~\ref{rem:boucheron:triangle-free}.
 \item Proof of Lemma~10.9: in the formula for $F'(x)$, the factor $\gamma(c+cx)-q\gamma(c)$ must be $\gamma(c+px)-q\gamma(c)$. The case $c=0$ needs a separate argument, because $\gamma'(0)=+\infty$ and $F'(0)=0$ then has no meaning. The statement follows for $c=0$ by continuity; see Theorem~\ref{thm:boucheron:two-point}.
 \item Before Corollary~10.7: $\mathbb E\|\nabla\mathbf 1_A\|^2=|\partial_E(A)|2^{-(n+1)}$ is $I(A)/4$, not $I(A)/2$, because $I(A)=2|\partial_E(A)|2^{-n}$. For $A=\{x_1=1\}$ the two sides are $\frac14$ and $I(A)=1$. The corollary is true as stated, and it holds with the constant $4$ in place of $2$; see Theorem~\ref{thm:boucheron:pivotal-isoperimetry}.
