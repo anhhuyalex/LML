@@ -17,6 +17,7 @@ import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumLimit
 import LeanMachineLearning.ForMathlib.Data.Finset.FunctionImage
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AverageLipschitz
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.BoundedMoments
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Order.Interval.UnitIoo
@@ -642,6 +643,74 @@ private theorem inv_mul_integral_perceptronFreeEnergy_half_mul_sq_le (hb : 0 ≤
     rw [← hmγ.integral_comp']
     rfl
 
+/-- **Finitely many patterns keep their law.** Let `b ≥ 0` and `M N / N → α > 0`. For every `R` and
+every `ε > 0` there is a `k` such that for all large `N` and all independent entries of the patterns
+with mean `0`, variance `1` and values in `[-R, R]` the following holds. Let `P` be a bound for the
+mean free energy per spin of the models with `M N` Gaussian patterns and the patterns of a set `S`,
+for all `S` with at most `k` elements. Then the mean free energy per spin of the model with the
+given patterns is at most `P + ε`. Neither `k` nor `N` depends on the laws of the entries or on
+`P`. -/
+theorem exists_eventually_integral_perceptronFreeEnergy_half_mul_sq_le_of_retained {α : ℝ}
+    {M : ℕ → ℕ} (hb : 0 ≤ b) (hα : 0 < α) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α))
+    (R : ℝ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ k : ℕ, ∀ᶠ N : ℕ in atTop, ∀ (ρ : Fin (M N) → Fin N → Measure ℝ)
+      [∀ a i, IsProbabilityMeasure (ρ a i)], (∀ a i, ∫ y, y ∂ρ a i = 0) →
+      (∀ a i, ∫ y, y ^ 2 ∂ρ a i = 1) → (∀ a i, ∀ᵐ y ∂ρ a i, |y| ≤ R) → ∀ P : ℝ,
+      (∀ S : Finset (Fin (M N)), S.card ≤ k → ∫ x : Fin (M N) → Fin N → ℝ, (N : ℝ)⁻¹ * ∫ g,
+        Real.log ((2 ^ N)⁻¹ * ∑ σ : Fin N → ℤˣ, Real.exp (∑ a ∈ S, b / 2 *
+          patternField[N, σ, x a] ^ 2 + ∑ a, b / 2 * patternField[N, σ, g a] ^ 2))
+          ∂patternLaw[M N, N] ∂(Measure.pi fun a => Measure.pi (ρ a)) ≤ P) →
+      (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x
+        ∂(Measure.pi fun a => Measure.pi (ρ a)) ≤ P + ε := by
+  -- the constants
+  obtain ⟨r, hrR, hr0⟩ : ∃ r, R ≤ r ∧ 0 < r := ⟨max R 1, le_max_left _ _, by positivity⟩
+  set C := (64 * r ^ 2) ^ 2 * (4 * (4 + (3 + 2 * (α + 1)) ^ 2)) with hC
+  have hC0 : 0 ≤ C := by positivity
+  obtain ⟨Λ, hΛ, hΛε⟩ : ∃ Λ : ℝ, 0 < Λ ∧ b / (2 * Λ) * C ≤ ε / 4 := by
+    refine ⟨4 * (b * C) / ε + 1, by positivity, ?_⟩
+    rw [div_mul_eq_mul_div, div_le_div_iff₀ (by positivity) (by positivity)]
+    have h : ε * (4 * (b * C) / ε) = 4 * (b * C) := mul_div_cancel₀ _ hε.ne'
+    have h2 : 0 ≤ b * C := by positivity
+    linarith
+  set L := 4 * (α + 1 + b * Λ) with hL
+  have hL0 : 0 < L := by positivity
+  set B := r ^ 3 * Real.exp (2 * √b * r) +
+    ∫ y, |y| ^ 3 * Real.exp (2 * √b * |y|) ∂gaussianReal 0 1 with hB
+  have hB0 : 0 ≤ B := add_nonneg (by positivity) (integral_nonneg fun y => by positivity)
+  obtain ⟨δ, hδ0, hδ1, hδε⟩ : ∃ δ : ℝ, 0 < δ ∧ δ ≤ 1 ∧
+      Real.exp (2 * √b) * B * (√b * (b * L)) * δ ≤ ε / 4 :=
+    exists_pos_le_one_mul_le (by positivity) (by positivity)
+  obtain ⟨t, ht0, ht1, htε⟩ : ∃ t : ℝ, 0 < t ∧ t ≤ 1 ∧ 2 * r ^ 2 * (b * L) * t ≤ ε / 4 :=
+    exists_pos_le_one_mul_le (by positivity) (by positivity)
+  obtain ⟨k, hk⟩ := exists_nat_ge (L / δ ^ 2)
+  have hk' : L ≤ (k + 1) * δ ^ 2 := by
+    rw [div_le_iff₀ (by positivity)] at hk
+    linarith [sq_nonneg δ]
+  have hlim : Tendsto (fun N : ℕ => 2 * Real.log 2 / N +
+      k / t * (Real.log ((α + 1) * N + 0) / N)) atTop (𝓝 0) := by
+    simpa using (tendsto_const_div_atTop_nhds_zero_nat (2 * Real.log 2)).add
+      ((tendsto_log_mul_natCast_add_div_natCast (by positivity : 0 < α + 1) 0).const_mul (k / t))
+  have hbδ : √b * δ ≤ √b := mul_le_of_le_one_right (Real.sqrt_nonneg _) hδ1
+  have hBδ := add_le_add (by gcongr : r ^ 3 * Real.exp (2 * (√b * δ) * r) ≤
+    r ^ 3 * Real.exp (2 * √b * r)) (integral_abs_pow_three_mul_exp_mono (by positivity) hbδ)
+  refine ⟨k, ?_⟩
+  filter_upwards [hM.eventually_le_const (lt_add_one α),
+    hlim.eventually_le_const (by positivity : 0 < ε / 4), eventually_ne_atTop 0,
+    (tendsto_id.atTop_of_tendsto_natCast_div hα hM).eventually_ge_atTop 1]
+    with N hMN hN hN0 hM1 ρ hρ h0 h1 hR P hPN
+  have hne : Nonempty (Fin (M N)) := ⟨⟨0, hM1⟩⟩
+  have hRr (a : Fin (M N)) (i : Fin N) : ∀ᵐ y ∂ρ a i, |y| ≤ r :=
+    (hR a i).mono fun y hy => hy.trans hrR
+  have h := inv_mul_integral_perceptronFreeEnergy_half_mul_sq_le (t := t) hb hN0 hr0 h0 h1 hRr
+    ((div_le_iff₀ (Nat.cast_pos.2 (Nat.pos_of_ne_zero hN0))).1 hMN) hΛ hL hδ0.le hk' hBδ
+    hPN ht0 ht1
+  have h2 : Real.exp (2 * (√b * δ)) * B * (√b * δ * (b * L)) ≤
+      Real.exp (2 * √b) * B * (√b * (b * L)) * δ := by
+    calc _ = Real.exp (2 * (√b * δ)) * (B * (√b * (b * L)) * δ) := by ring
+      _ ≤ Real.exp (2 * √b) * (B * (√b * (b * L)) * δ) := by gcongr
+      _ = _ := by ring
+  linarith
+
 /-- **The free energy of the Hopfield model with bounded entries: the upper bound.** Let `b ≥ 0`,
 let `P` be the limit as `K → ∞` of the suprema over `s ∈ (-1, 1)` of the variational value at the
 overlap `s` for the activation `min (b y² / 2) K`, plus `b s² / 2`, and let `M N / N → α > 0`. For
@@ -658,54 +727,11 @@ theorem eventually_forall_integral_perceptronFreeEnergy_half_mul_sq_le {α : ℝ
       (∀ a i, ∀ᵐ y ∂ρ a i, |y| ≤ R) →
       (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x
         ∂(Measure.pi fun a => Measure.pi (ρ a)) ≤ P + ε := by
-  -- the constants
-  obtain ⟨r, hrR, hr0⟩ : ∃ r, R ≤ r ∧ 0 < r := ⟨max R 1, le_max_left _ _, by positivity⟩
-  set C := (64 * r ^ 2) ^ 2 * (4 * (4 + (3 + 2 * (α + 1)) ^ 2)) with hC
-  have hC0 : 0 ≤ C := by positivity
-  obtain ⟨Λ, hΛ, hΛε⟩ : ∃ Λ : ℝ, 0 < Λ ∧ b / (2 * Λ) * C ≤ ε / 5 := by
-    refine ⟨5 * (b * C) / ε + 1, by positivity, ?_⟩
-    rw [div_mul_eq_mul_div, div_le_div_iff₀ (by positivity) (by positivity)]
-    have h : ε * (5 * (b * C) / ε) = 5 * (b * C) := mul_div_cancel₀ _ hε.ne'
-    have h2 : 0 ≤ b * C := by positivity
-    linarith
-  set L := 4 * (α + 1 + b * Λ) with hL
-  have hL0 : 0 < L := by positivity
-  set B := r ^ 3 * Real.exp (2 * √b * r) +
-    ∫ y, |y| ^ 3 * Real.exp (2 * √b * |y|) ∂gaussianReal 0 1 with hB
-  have hB0 : 0 ≤ B := add_nonneg (by positivity) (integral_nonneg fun y => by positivity)
-  obtain ⟨δ, hδ0, hδ1, hδε⟩ : ∃ δ : ℝ, 0 < δ ∧ δ ≤ 1 ∧
-      Real.exp (2 * √b) * B * (√b * (b * L)) * δ ≤ ε / 5 :=
-    exists_pos_le_one_mul_le (by positivity) (by positivity)
-  obtain ⟨t, ht0, ht1, htε⟩ : ∃ t : ℝ, 0 < t ∧ t ≤ 1 ∧ 2 * r ^ 2 * (b * L) * t ≤ ε / 5 :=
-    exists_pos_le_one_mul_le (by positivity) (by positivity)
-  obtain ⟨k, hk⟩ := exists_nat_ge (L / δ ^ 2)
-  have hk' : L ≤ (k + 1) * δ ^ 2 := by
-    rw [div_le_iff₀ (by positivity)] at hk
-    linarith [sq_nonneg δ]
-  have hlim : Tendsto (fun N : ℕ => 2 * Real.log 2 / N +
-      k / t * (Real.log ((α + 1) * N + 0) / N)) atTop (𝓝 0) := by
-    simpa using (tendsto_const_div_atTop_nhds_zero_nat (2 * Real.log 2)).add
-      ((tendsto_log_mul_natCast_add_div_natCast (by positivity : 0 < α + 1) 0).const_mul (k / t))
-  have hbδ : √b * δ ≤ √b := mul_le_of_le_one_right (Real.sqrt_nonneg _) hδ1
-  have hBδ := add_le_add (by gcongr : r ^ 3 * Real.exp (2 * (√b * δ) * r) ≤
-    r ^ 3 * Real.exp (2 * √b * r)) (integral_abs_pow_three_mul_exp_mono (by positivity) hbδ)
-  filter_upwards [eventually_forall_integral_integral_log_sum_exp_add_sum_sq_le hb hP hα hM k r
-    (by positivity : 0 < ε / 5), hM.eventually_le_const (lt_add_one α),
-    hlim.eventually_le_const (by positivity : 0 < ε / 5), eventually_ne_atTop 0,
-    (tendsto_id.atTop_of_tendsto_natCast_div hα hM).eventually_ge_atTop 1]
-    with N hPN hMN hN hN0 hM1 ρ hρ h0 h1 hR
-  have hne : Nonempty (Fin (M N)) := ⟨⟨0, hM1⟩⟩
-  have hRr (a : Fin (M N)) (i : Fin N) : ∀ᵐ y ∂ρ a i, |y| ≤ r :=
-    (hR a i).mono fun y hy => hy.trans hrR
-  have h := inv_mul_integral_perceptronFreeEnergy_half_mul_sq_le (t := t) hb hN0 hr0 h0 h1 hRr
-    ((div_le_iff₀ (Nat.cast_pos.2 (Nat.pos_of_ne_zero hN0))).1 hMN) hΛ hL hδ0.le hk' hBδ
-    (hPN ρ h0 h1 hRr) ht0 ht1
-  have h2 : Real.exp (2 * (√b * δ)) * B * (√b * δ * (b * L)) ≤
-      Real.exp (2 * √b) * B * (√b * (b * L)) * δ := by
-    calc _ = Real.exp (2 * (√b * δ)) * (B * (√b * (b * L)) * δ) := by ring
-      _ ≤ Real.exp (2 * √b) * (B * (√b * (b * L)) * δ) := by gcongr
-      _ = _ := by ring
-  linarith
+  obtain ⟨k, hk⟩ := exists_eventually_integral_perceptronFreeEnergy_half_mul_sq_le_of_retained hb
+    hα hM R (half_pos hε)
+  filter_upwards [hk, eventually_forall_integral_integral_log_sum_exp_add_sum_sq_le hb hP hα hM k R
+    (half_pos hε)] with N h1 h2 ρ _ h0 hv hR
+  linarith [h1 ρ h0 hv hR _ (h2 ρ h0 hv hR)]
 
 /-! ### The limit -/
 
@@ -724,15 +750,12 @@ theorem tendsto_integral_perceptronFreeEnergy_half_mul_sq_of_abs_le {α : ℝ} {
     (hs : ∀ N i, ∀ᵐ y ∂μ N 0 i, |y| = 1) :
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x
       ∂(Measure.pi fun a : Fin (M N) => Measure.pi fun i : Fin N => μ N a i)) atTop (𝓝 P) := by
-  have hR3 (N a : ℕ) (i : Fin N) : ∀ᵐ y ∂μ N a i, |y| ^ 3 ≤ R ^ 3 :=
-    (hR N a i).mono fun y hy => pow_le_pow_left₀ (abs_nonneg y) hy 3
-  have h3 (N a : ℕ) (i : Fin N) : Integrable (fun y => |y| ^ 3) (μ N a i) :=
-    .of_bound (by fun_prop) (R ^ 3) ((hR3 N a i).mono fun y hy => by simpa using hy)
-  have hκ (N a : ℕ) (i : Fin N) : ∫ y, |y| ^ 3 ∂μ N a i ≤ R ^ 3 :=
-    (integral_mono_ae (h3 N a i) (integrable_const _) (hR3 N a i)).trans_eq (by simp)
+  have hm (N a : ℕ) (i : Fin N) := integrable_and_integral_norm_pow_le_of_ae_norm_le
+    (f := fun y : ℝ => y) (ν := μ N a i) (by fun_prop) (hR N a i) 3
+  simp only [Real.norm_eq_abs] at hm
   refine tendsto_order.2 ⟨fun a ha => ?_, fun a ha => ?_⟩
-  · filter_upwards [eventually_sub_le_integral_perceptronFreeEnergy_half_mul_sq hb hP h3 hκ h0 h1 hs
-      hα hM (half_pos (sub_pos.2 ha))] with N hN
+  · filter_upwards [eventually_sub_le_integral_perceptronFreeEnergy_half_mul_sq hb hP
+      (hm · · · |>.1) (hm · · · |>.2) h0 h1 hs hα hM (half_pos (sub_pos.2 ha))] with N hN
     linarith
   · filter_upwards [eventually_forall_integral_perceptronFreeEnergy_half_mul_sq_le hb hP hα hM R
       (half_pos (sub_pos.2 ha))] with N hN
