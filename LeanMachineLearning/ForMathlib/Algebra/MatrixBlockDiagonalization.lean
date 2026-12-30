@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Algebra.BlockDiagonalization
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.SubmoduleFamily
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.Module
 public import Mathlib.RingTheory.Ideal.Operations
@@ -60,20 +61,6 @@ theorem isNilpotent_of_forall_mem (hI : I ^ (N + 1) = ⊥) {X : Matrix n n A}
       exact sum_mem fun l _ ↦ Ideal.mul_mem_mul (ih i l) (hX l j)
   exact ⟨N + 1, Matrix.ext fun i j ↦ by simpa [hI] using h (N + 1) i j⟩
 
-/-- The matrices which preserve a charge. -/
-private def chargeSubalgebra (c : n → κ) : Subalgebra ℚ (Matrix n n A) :=
-  { carrier := {X | ∀ i j, c i ≠ c j → X i j = 0}
-    mul_mem' := fun {X Y} hX hY i j hij ↦ by
-      rw [Matrix.mul_apply]
-      refine sum_eq_zero fun k _ ↦ ?_
-      rcases eq_or_ne (c i) (c k) with h | h
-      · rw [hY k j (h ▸ hij), mul_zero]
-      · rw [hX i k h, zero_mul]
-    add_mem' := fun {X Y} hX hY i j hij ↦ by
-      rw [Matrix.add_apply, hX i j hij, hY i j hij, add_zero]
-    algebraMap_mem' := fun x i j hij ↦ by
-      rw [algebraMap_matrix_apply, ite_eq_right fun h ↦ hij (congrArg c h)] }
-
 /-- The projection onto the entries between equal charges. -/
 private def chargeProj [DecidableEq κ] (c : n → κ) : Matrix n n A →ₗ[ℚ] Matrix n n A :=
   { toFun := fun X ↦ of fun i j ↦ if c i = c j then X i j else 0
@@ -107,7 +94,10 @@ theorem existsUnique_exp_conj_charge (hI : I ^ (N + 1) = ⊥) (c : n → κ) (d 
   classical
   set J : ℕ → Submodule ℚ (Matrix n n A) := fun k ↦ ((I ^ k).restrictScalars ℚ).matrix with hJ
   have hmem (k : ℕ) (X : Matrix n n A) : X ∈ J k ↔ ∀ i j, X i j ∈ I ^ k := Iff.rfl
-  set C := chargeSubalgebra (A := A) c
+  set C : Subalgebra ℚ (Matrix n n A) := subalgebraOfSubmodules (R := ℚ)
+    (fun i j ↦ if c i = c j then ⊤ else ⊥) (Submodule.one_mem_ite_top_bot c)
+    (Submodule.ite_top_bot_mul_le c) with hC
+  have hmemC (X : Matrix n n A) : X ∈ C ↔ _ := mem_subalgebraOfSubmodules_block c
   set π := chargeProj (A := A) c
   have hπ0 (X : Matrix n n A) : π X = 0 ↔ ∀ i j, c i = c j → X i j = 0 := by
     simp [π, chargeProj, ← Matrix.ext_iff]
@@ -129,17 +119,14 @@ theorem existsUnique_exp_conj_charge (hI : I ^ (N + 1) = ⊥) (c : n → κ) (d 
     (fun a b hab X hX i j ↦ Ideal.pow_le_pow_right hab (hX i j))
     (eq_bot_iff.2 fun X hX ↦ (Submodule.mem_bot ℚ).2 <| Matrix.ext fun i j ↦ by
       simpa [hI] using hX i j)
-    C π (fun X i j hij ↦ by simp [π, chargeProj, hij])
+    C π (fun X ↦ (hmemC _).2 fun i j hij ↦ by simp [π, chargeProj, hij])
     (fun X hX ↦ Matrix.ext fun i j ↦ by
-      by_cases h : c i = c j
-      · simp [π, chargeProj, h]
-      · simp [π, chargeProj, h, hX i j h])
+      by_cases h : c i = c j <;> simp [π, chargeProj, h, (hmemC X).1 hX i j])
     (fun k X hX i j ↦ by
       change (if c i = c j then X i j else 0) ∈ I ^ k
-      split_ifs
-      exacts [hX i j, zero_mem _])
-    D (fun i j hij ↦ diagonal_apply_ne _ fun h ↦ hij (congrArg c h))
-    (fun i j hij ↦ diagonal_apply_ne _ fun h ↦ hij (congrArg c h))
+      split_ifs <;> [exact hX i j; exact zero_mem _])
+    D ((hmemC _).2 fun i j hij ↦ diagonal_apply_ne _ fun h ↦ hij (congrArg c h))
+    ((hmemC _).2 fun i j hij ↦ diagonal_apply_ne _ fun h ↦ hij (congrArg c h))
     (fun S hS ↦ (hπ0 _).2 fun i j hij ↦ by rw [hL, (hπ0 _).1 hS i j hij, mul_zero])
     (fun k y hy hπy ↦ by
       obtain ⟨δ, hδ, hδ0, h⟩ := exists_mul_eq_of_charge c _ hunit (I ^ k) y hy ((hπ0 _).1 hπy)
@@ -152,7 +139,7 @@ theorem existsUnique_exp_conj_charge (hI : I ^ (N + 1) = ⊥) (c : n → κ) (d 
         rw [hL] at h'
         exact (Ideal.unit_mul_mem_iff_mem _ (hunit i j h)).1 h')
     (M := M) (by simpa only [hmem, pow_one] using hM)
-  simp only [hmem, pow_one, hπ0] at h
+  simp only [hmem, pow_one, hπ0, hmemC] at h
   exact h
 
 /-- Conjugation by the exponential of a tensor sum of nilpotent matrices acts factorwise. -/

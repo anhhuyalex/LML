@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Algebra.ConvolutionConnectedSupport
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.ConnectedDegree
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.IdealFamily
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.SubmoduleFamily
 
 /-!
 # The degree bound for the resonant normal form of the Ising transfer matrix
@@ -286,7 +286,7 @@ theorem conj_apply_mem_pow_of_resonant {N m : ℕ} (π : MvPolynomial E R →+* 
   -- the matrices with the filtration of the resonant blocks
   set J : (V → ZMod 2) → (V → ZMod 2) → Ideal A :=
     fun s t ↦ if c s = c t then I ^ ρ s t else ⊥ with hJ
-  have hrefl (s) : J s s = ⊤ := by simp [hJ, hρ]
+  have hone (s) : (1 : A) ∈ J s s := by simp [hJ, hρ]
   have hmul (s t u) : J s t * J t u ≤ J s u := by
     by_cases h₁ : c s = c t
     swap
@@ -298,14 +298,14 @@ theorem conj_apply_mem_pow_of_resonant {N m : ℕ} (π : MvPolynomial E R →+* 
     refine Ideal.pow_le_pow_right ?_
     simp only [hρ, ← mul_add]
     exact Nat.mul_le_mul_left _ (natAbs_div_le_add h₁)
-  have hW : log (D' * T) ∈ idealFamilySubalgebra J hrefl hmul := fun s t ↦ by
+  have hW : log (D' * T) ∈ subalgebraOfSubmodules J hone hmul := fun s t ↦ by
     by_cases h : c s = c t
     · rw [show J s t = I ^ ρ s t from ite_eq_left h]
       exact generator_apply_mem_pow_of_resonant π hπ hker a b hp₁ hS h0 hC h
     · rw [show J s t = ⊥ from ite_eq_right h, Ideal.mem_bot]
       refine log_apply_eq_zero_of_block c (fun s t hst ↦ ?_) h
       rw [hD', diagonal_mul, hC s t hst, mul_zero]
-  have hexp := exp_mem_idealFamilySubalgebra hW
+  have hexp := exp_mem_subalgebraOfSubmodules hW
   rw [IsNilpotent.exp_log hU] at hexp
   have h : (D' * T) s s' ∈ I ^ ρ s s' := by
     simpa only [show J s s' = I ^ ρ s s' from ite_eq_left hres] using hexp s s'

@@ -516,7 +516,6 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.FermionRow
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.FermionWick
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.GramProjector
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Householder
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.IdealFamily
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.JordanWigner
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LeftEigenProjection
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LeftRightInverse
@@ -536,6 +535,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventBound
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventDeriv
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.SubmoduleFamily
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.SymmetrizedQuadraticForm
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ToeplitzMultiplicative
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ToeplitzWienerHopf

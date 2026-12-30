@@ -21,6 +21,7 @@ Let `N` be diagonal modulo an ideal `I`, with entries `d`, and let `d i - d s` b
 
 * `Matrix.eigenvector_apply_mem_pow`
 * `Matrix.eigenvalue_sub_second_order_mem_pow`
+* `Matrix.mul_eigenvalue_sub_mem_pow`
 
 ## References
 
@@ -96,5 +97,32 @@ theorem eigenvalue_sub_second_order_mem_pow (hN : ∀ s t, (N - diagonal d) s t 
   have hs' := ne_of_mem_erase hs
   rw [mul_assoc, ← mul_sub, show 2 * m + 1 = m + (m + 1) by omega, pow_add]
   exact Ideal.mul_mem_mul (hcol s hs') (hfirst s hs')
+
+/-- **The residue form of the second order formula**: if the states of `F` share the gap `δ` and
+the other products of couplings are negligible, then multiplying by `δ` clears all denominators. -/
+theorem mul_eigenvalue_sub_mem_pow (hN : ∀ s t, (N - diagonal d) s t ∈ I)
+    (hlam : lam - d i ∈ I) (hu : ∀ s, s ≠ i → IsUnit (d i - d s)) (hv : N.mulVec v = lam • v)
+    (hvi : v i = 1) (hrow : ∀ s, s ≠ i → N s i ∈ I ^ m) (hcol : ∀ s, s ≠ i → N i s ∈ I ^ m)
+    {F : Finset n} (hiF : i ∉ F) {δ : A} (hF : ∀ s ∈ F, d i - d s = δ)
+    (hout : ∀ s, s ≠ i → s ∉ F → N i s * N s i ∈ I ^ (2 * m + 1)) :
+    δ * lam - (δ * N i i + ∑ s ∈ F, N i s * N s i) ∈ I ^ (2 * m + 1) := by
+  have h := Ideal.mul_mem_left _ δ
+    (eigenvalue_sub_second_order_mem_pow hN hlam hu hv hvi hrow hcol)
+  have hsub : F ⊆ univ.erase i := fun s hs ↦
+    mem_erase.2 ⟨fun hsi ↦ hiF (hsi ▸ hs), mem_univ s⟩
+  have hrest : δ * ∑ s ∈ univ.erase i \ F, N i s * N s i * Ring.inverse (d i - d s) ∈
+      I ^ (2 * m + 1) := by
+    refine Ideal.mul_mem_left _ _ (sum_mem fun s hs ↦ Ideal.mul_mem_right _ _ ?_)
+    exact hout s (ne_of_mem_erase (mem_sdiff.1 hs).1) (mem_sdiff.1 hs).2
+  have hFsum : δ * ∑ s ∈ F, N i s * N s i * Ring.inverse (d i - d s) =
+      ∑ s ∈ F, N i s * N s i := by
+    rw [mul_sum]
+    refine sum_congr rfl fun s hs ↦ ?_
+    have hsi : s ≠ i := ne_of_mem_erase (hsub hs)
+    rw [← hF s hs, mul_left_comm, Ring.mul_inverse_cancel _ (hu s hsi), mul_one]
+  rw [← sum_sdiff hsub] at h
+  convert add_mem h hrest using 1
+  rw [← hFsum]
+  ring
 
 end Matrix

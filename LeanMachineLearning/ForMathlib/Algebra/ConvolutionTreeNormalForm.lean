@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Algebra.ConvolutionBoundaryGrading
 public import LeanMachineLearning.ForMathlib.Algebra.ConvolutionMinimalTransition
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.SubmoduleFamily
 
 /-!
 # The minimal transition of the normal form over variables with vanishing squares
@@ -41,85 +42,70 @@ local notation "Sq[" E ", " R "]" =>
 variable {R H E A κ : Type*} [CommRing R] [Algebra ℚ R] [AddCommGroup H] [DecidableEq H]
   [Fintype H] [Fintype E] [DecidableEq E]
 
+omit [Algebra ℚ R] [DecidableEq H] [Fintype H] [Fintype E] [DecidableEq E] in
+/-- The empty set of bonds gives `1` among the monomials which keep the state. -/
+private lemma one_mem_span_prod [CommRing A] [Algebra R A] (δ : E → H) (x : E → A) (s : H) :
+    (1 : A) ∈ Submodule.span R ((fun C ↦ ∏ e ∈ C, x e) '' ((fun C ↦ ∑ e ∈ C, δ e) ⁻¹' {s - s})) :=
+  Submodule.subset_span ⟨∅, by simp, prod_empty⟩
+
+omit [Algebra ℚ R] [DecidableEq H] [Fintype H] [Fintype E] [DecidableEq E] in
+/-- Monomials of variables with vanishing squares compose along the states. -/
+private lemma span_prod_mul_le [CommRing A] [Algebra R A] (δ : E → H) (x : E → A)
+    (hx : ∀ e, x e * x e = 0) (s t u : H) :
+    Submodule.span R ((fun C ↦ ∏ e ∈ C, x e) '' ((fun C ↦ ∑ e ∈ C, δ e) ⁻¹' {t - s})) *
+        Submodule.span R ((fun C ↦ ∏ e ∈ C, x e) '' ((fun C ↦ ∑ e ∈ C, δ e) ⁻¹' {u - t})) ≤
+      Submodule.span R ((fun C ↦ ∏ e ∈ C, x e) '' ((fun C ↦ ∑ e ∈ C, δ e) ⁻¹' {u - s})) := by
+  classical
+  rw [Submodule.span_mul_span, Submodule.span_le]
+  rintro _ ⟨_, ⟨B, hB, rfl⟩, _, ⟨C, hC, rfl⟩, rfl⟩
+  change (∏ e ∈ B, x e) * ∏ e ∈ C, x e ∈ _
+  by_cases h : Disjoint B C
+  · refine Submodule.subset_span ⟨B ∪ C, ?_, prod_union h⟩
+    rw [Set.mem_preimage, Set.mem_singleton_iff] at hB hC ⊢
+    rw [sum_union h, hB, hC]
+    abel
+  · obtain ⟨e, he, he'⟩ := not_disjoint_iff.1 h
+    rw [← mul_prod_erase B x he, ← mul_prod_erase C x he', mul_mul_mul_comm, hx, zero_mul]
+    exact zero_mem _
+
 /-- The matrices which carry each state to another along monomials of sets of bonds. -/
-private def boundaryGraded [CommRing A] [Algebra R A] (δ : E → H) (x : E → A)
-    (hx : ∀ e, x e * x e = 0) : Subalgebra R (Matrix H H A) where
-  carrier := {M | ∀ s s', M s s' ∈
-    Submodule.span R ((fun C ↦ ∏ e ∈ C, x e) '' {C | ∑ e ∈ C, δ e = s' - s})}
-  zero_mem' s s' := zero_mem _
-  add_mem' hM hN s s' := add_mem (hM s s') (hN s s')
-  algebraMap_mem' r s s' := by
-    rw [algebraMap_matrix_apply]
-    split_ifs with h
-    · rw [Algebra.algebraMap_eq_smul_one]
-      exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨∅, by simp [h], prod_empty⟩)
-    · exact zero_mem _
-  one_mem' s s' := by
-    rw [Matrix.one_apply]
-    split_ifs with h
-    · exact Submodule.subset_span ⟨∅, by simp [h], prod_empty⟩
-    · exact zero_mem _
-  mul_mem' {M N} hM hN s s' := by
-    refine sum_mem fun t _ ↦ ?_
-    refine Submodule.span_induction₂ (p := fun a b _ _ ↦ a * b ∈ Submodule.span R
-      ((fun C ↦ ∏ e ∈ C, x e) '' {C | ∑ e ∈ C, δ e = s' - s})) ?_ (by simp) (by simp)
-      (fun _ _ _ _ _ _ h h' ↦ by rw [add_mul]; exact add_mem h h')
-      (fun _ _ _ _ _ _ h h' ↦ by rw [mul_add]; exact add_mem h h')
-      (fun r _ _ _ _ h ↦ by rw [smul_mul_assoc]; exact Submodule.smul_mem _ r h)
-      (fun r _ _ _ _ h ↦ by rw [mul_smul_comm]; exact Submodule.smul_mem _ r h)
-      (hM s t) (hN t s')
-    rintro _ _ ⟨B, hB, rfl⟩ ⟨C, hC, rfl⟩
-    change (∏ e ∈ B, x e) * ∏ e ∈ C, x e ∈ _
-    by_cases h : Disjoint B C
-    · refine Submodule.subset_span ⟨B ∪ C, ?_, prod_union h⟩
-      rw [Set.mem_ofPred_eq, sum_union h, hB, hC]
-      abel
-    · obtain ⟨e, he, he'⟩ := not_disjoint_iff.1 h
-      rw [← mul_prod_erase B x he, ← mul_prod_erase C x he', mul_mul_mul_comm, hx, zero_mul]
-      exact zero_mem _
+local notation "𝒢[" R ", " δ ", " x ", " hx "]" =>
+  subalgebraOfSubmodules (R := R)
+    (fun s t ↦ Submodule.span R ((fun C ↦ ∏ e ∈ C, x e) '' ((fun C ↦ ∑ e ∈ C, δ e) ⁻¹' {t - s})))
+    (one_mem_span_prod δ x) (span_prod_mul_le δ x hx)
 
-omit [Fintype E] in
-private lemma exp_mem_boundaryGraded [CommRing A] [Algebra R A] [Algebra ℚ A] (δ : E → H)
-    (x : E → A) (hx : ∀ e, x e * x e = 0) {M : Matrix H H A}
-    (hM : M ∈ boundaryGraded (R := R) δ x hx) : exp M ∈ boundaryGraded (R := R) δ x hx := by
-  refine sum_mem fun k _ ↦ ?_
-  rw [show ((k.factorial : ℚ)⁻¹) • M ^ k = algebraMap ℚ R (k.factorial : ℚ)⁻¹ • M ^ k from ?_]
-  · exact Subalgebra.smul_mem _ (pow_mem hM k) _
-  refine Matrix.ext fun s s' ↦ ?_
-  rw [Matrix.smul_apply, Matrix.smul_apply, Algebra.smul_def, Algebra.smul_def]
-  congr 1
-  exact DFunLike.congr_fun (Subsingleton.elim (algebraMap ℚ A)
-    ((algebraMap R A).comp (algebraMap ℚ R))) _
-
-omit [Algebra ℚ R] [Fintype E] in
+omit [Algebra ℚ R] [Fintype E] [DecidableEq E] in
 private lemma apply_eq_zero_of_boundaryGraded [CommRing A] [Algebra R A] (δ : E → H) (x : E → A)
-    (hx : ∀ e, x e * x e = 0) {M : Matrix H H A} (hM : M ∈ boundaryGraded (R := R) δ x hx)
+    (hx : ∀ e, x e * x e = 0) {M : Matrix H H A} (hM : M ∈ 𝒢[R, δ, x, hx])
     (s s' : H) (h : ∀ B : Finset E, ∑ e ∈ B, δ e ≠ s' - s) : M s s' = 0 := by
   have := hM s s'
-  rwa [show {C : Finset E | ∑ e ∈ C, δ e = s' - s} = ∅ from Set.eq_empty_of_forall_notMem h,
+  dsimp only at this
+  rwa [show ((fun C : Finset E ↦ ∑ e ∈ C, δ e) ⁻¹' {s' - s}) = ∅ from
+    Set.eq_empty_of_forall_notMem h,
     Set.image_empty, Submodule.span_empty, Submodule.mem_bot] at this
 
-omit [Algebra ℚ R] [Fintype E] in
+omit [Algebra ℚ R] [Fintype E] [DecidableEq E] in
 private lemma apply_eq_mul_of_boundaryGraded [CommRing A] [Algebra R A] (δ : E → H)
     (hinj : Function.Injective fun B : Finset E ↦ ∑ e ∈ B, δ e) (x : E → A)
-    (hx : ∀ e, x e * x e = 0) {M : Matrix H H A} (hM : M ∈ boundaryGraded (R := R) δ x hx)
+    (hx : ∀ e, x e * x e = 0) {M : Matrix H H A} (hM : M ∈ 𝒢[R, δ, x, hx])
     (B : Finset E) (s s' : H) (h : ∑ e ∈ B, δ e = s' - s) : ∃ c, M s s' = c * ∏ e ∈ B, x e := by
   have := hM s s'
-  rw [show {C : Finset E | ∑ e ∈ C, δ e = s' - s} = {B} from
+  dsimp only at this
+  rw [show ((fun C : Finset E ↦ ∑ e ∈ C, δ e) ⁻¹' {s' - s}) = {B} from
     Set.ext fun C ↦ ⟨fun hC ↦ hinj (hC.trans h.symm), fun hC ↦ hC ▸ h⟩, Set.image_singleton] at this
   obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.1 this
   exact ⟨algebraMap R A r, by rw [← hr, Algebra.smul_def]⟩
 
-omit [Algebra ℚ R] [Fintype E] in
+omit [Algebra ℚ R] [Fintype E] [DecidableEq E] in
 /-- The entries on the diagonal of a graded matrix are constants, read by an augmentation. -/
 private lemma apply_self_eq_of_boundaryGraded [CommRing A] [Algebra R A] (δ : E → H)
     (hinj : Function.Injective fun B : Finset E ↦ ∑ e ∈ B, δ e) (x : E → A)
     (hx : ∀ e, x e * x e = 0) (ε : A →ₐ[R] R) {M : Matrix H H A}
-    (hM : M ∈ boundaryGraded (R := R) δ x hx) (s : H) : M s s = algebraMap R A (ε (M s s)) := by
+    (hM : M ∈ 𝒢[R, δ, x, hx]) (s : H) : M s s = algebraMap R A (ε (M s s)) := by
   obtain ⟨c, hc⟩ : ∃ c : R, c • (1 : A) = M s s := by
     refine Submodule.mem_span_singleton.1 (Submodule.span_mono ?_ (hM s s))
     rintro _ ⟨C, hC, rfl⟩
-    rw [Set.mem_ofPred_eq, sub_self] at hC
+    rw [Set.mem_preimage, Set.mem_singleton_iff, sub_self] at hC
     rw [show C = ∅ from hinj (hC.trans sum_empty.symm)]
     exact prod_empty
   rw [← hc, map_smul, map_one, ← Algebra.algebraMap_eq_smul_one, smul_eq_mul, mul_one]
@@ -131,24 +117,20 @@ private lemma mapMatrix_convolution_eq_one [Fintype E] [CommRing A] [Algebra R A
     ε.toRingHom.mapMatrix 𝕄[δ, x] = 1 := by
   classical
   refine Matrix.ext fun s s' ↦ ?_
-  change ε (∑ b : Finset E with ∑ e ∈ b, δ e = s' - s, ∏ e ∈ b, x e) = (1 : Matrix H H R) s s'
-  rw [map_sum, sum_filter, sum_eq_single ∅]
-  · rw [sum_empty, prod_empty, map_one, Matrix.one_apply]
-    exact if_congr (by rw [eq_comm, sub_eq_zero, eq_comm]) rfl rfl
-  · intro b _ hb
-    obtain ⟨e, he⟩ := ne_empty_iff_nonempty.1 hb
-    rw [map_prod, prod_eq_zero he (hε e), ite_self]
-  · simp
+  refine (Finset.map_sum_filter_prod_eq_ite δ x ε.toRingHom hε (s' - s)).trans ?_
+  rw [Matrix.one_apply]
+  exact if_congr (by rw [sub_eq_zero, eq_comm]) rfl rfl
 
+omit [DecidableEq E] in
 /-- **The constant terms of a graded conjugation**: the conjugator and the conjugate are `1` on
 the diagonal where the weight is. -/
 private lemma conj_apply_self_eq_one [CommRing A] [Algebra R A] [Algebra ℚ A] (δ : E → H)
     (hinj : Function.Injective fun B : Finset E ↦ ∑ e ∈ B, δ e) (x : E → A)
     (hx : ∀ e, x e * x e = 0) (ε : A →ₐ[R] R) (hε : ∀ e, ε (x e) = 0) (d : H → R)
     {S : Matrix H H A} (hS : IsNilpotent S) (hSε : ∀ s s', ε (S s s') = 0)
-    (hVg : exp (-S) ∈ boundaryGraded (R := R) δ x hx)
+    (hVg : exp (-S) ∈ 𝒢[R, δ, x, hx])
     (hNg : exp S * (diagonal (fun s ↦ algebraMap R A (d s)) * 𝕄[δ, x]) * exp (-S) ∈
-      boundaryGraded (R := R) δ x hx) (s : H) :
+      𝒢[R, δ, x, hx]) (s : H) :
     exp (-S) s s = 1 ∧ (d s = 1 →
       (exp S * (diagonal (fun s ↦ algebraMap R A (d s)) * 𝕄[δ, x]) * exp (-S)) s s = 1) := by
   classical
@@ -179,7 +161,7 @@ private lemma exp_conj_apply_eq_weakOrderSum [Nonempty E] [CommRing A] [Algebra 
     (hx : ∀ e, x e * x e = 0) (ε : A →ₐ[R] R) (hε : ∀ e, ε (x e) = 0) (d : H → R) (hd0 : d 0 = 1)
     (hd1 : d (∑ e, δ e) = 1)
     (hd : ∀ B : Finset E, B.Nonempty → B ≠ univ → IsUnit (1 - d (∑ e ∈ B, δ e)))
-    {S : Matrix H H A} (hS : IsNilpotent S) (hSg : S ∈ boundaryGraded (R := R) δ x hx)
+    {S : Matrix H H A} (hS : IsNilpotent S) (hSg : S ∈ 𝒢[R, δ, x, hx])
     (hSε : ∀ s s', ε (S s s') = 0)
     (hN : ∀ B : Finset E, B.Nonempty → B ≠ univ →
       (exp S * (diagonal (fun s ↦ algebraMap R A (d s)) * 𝕄[δ, x]) * exp (-S))
@@ -190,12 +172,12 @@ private lemma exp_conj_apply_eq_weakOrderSum [Nonempty E] [CommRing A] [Algebra 
   set T := diagonal (fun s ↦ algebraMap R A (d s)) * 𝕄[δ, x] with hT
   have hneg (B : Finset E) : -(∑ e ∈ B, δ e) = ∑ e ∈ B, δ e := by
     simp only [← sum_neg_distrib, neg_eq_of_add_eq_zero_left (hδ _)]
-  have hTg : T ∈ boundaryGraded (R := R) δ x hx := fun s s' ↦ by
+  have hTg : T ∈ 𝒢[R, δ, x, hx] := fun s s' ↦ by
     rw [hT, diagonal_mul, of_apply, ← Algebra.smul_def]
     exact Submodule.smul_mem _ _ (sum_mem fun b hb ↦
       Submodule.subset_span ⟨b, (mem_filter.1 hb).2, rfl⟩)
-  have hVg := exp_mem_boundaryGraded (R := R) δ x hx (neg_mem hSg)
-  have hNg := mul_mem (mul_mem (exp_mem_boundaryGraded (R := R) δ x hx hSg) hTg) hVg
+  have hVg := exp_mem_subalgebraOfSubmodules (neg_mem hSg)
+  have hNg := mul_mem (mul_mem (exp_mem_subalgebraOfSubmodules hSg) hTg) hVg
   have hdiag := conj_apply_self_eq_one δ hinj x hx ε hε d hS hSε hVg hNg
   refine (apply_eq_weakOrderSum_of_mul_eq_mul δ hδ hinj x hx (fun s ↦ algebraMap R A (d s))
     (by simp [hd1]) (fun B hB hB' ↦ by simpa using (hd B hB hB').map (algebraMap R A))
@@ -288,6 +270,7 @@ private lemma mk_X_mul_self (e : E) :
   rw [← map_mul, ← sq]
   exact Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.subset_span ⟨e, rfl⟩)
 
+omit [DecidableEq E] in
 /-- **The graded resonant normal form over variables with vanishing squares** (Li, Li, Qi and Sun,
 Lemma A.3): the conjugator over the truncated polynomials, after the squares are set to zero. -/
 private lemma exists_boundaryGraded_exp_conj (δ : E → H) (c : H → κ) (d : H → Rˣ)
@@ -297,7 +280,7 @@ private lemma exists_boundaryGraded_exp_conj (δ : E → H) (c : H → κ) (d : 
     ∃ S : Matrix H H (Sq[E, R]), IsNilpotent S ∧ (∀ s s', c s = c s' → S s s' = 0) ∧
       (∀ s s', c s ≠ c s' → (exp S * T * exp (-S) : Matrix H H (Sq[E, R])) s s' = 0) ∧
       (∀ s s', S s s' ∈ Ideal.span (Set.range x)) ∧
-      S ∈ boundaryGraded (R := R) δ x mk_X_mul_self := by
+      S ∈ 𝒢[R, δ, x, mk_X_mul_self] := by
   set x : E → Sq[E, R] := fun e ↦ Ideal.Quotient.mk _ (X e) with hx
   set π := Ideal.Quotient.mk (idealOfVars E R ^ (Fintype.card E + 1)) with hπ
   have hker : RingHom.ker π = idealOfVars E R ^ (Fintype.card E + 1) := Ideal.mk_ker
@@ -334,7 +317,7 @@ private lemma exists_boundaryGraded_exp_conj (δ : E → H) (c : H → κ) (d : 
     rw [← hmap]
     change ψ _ = 0
     rw [hC s s' h, map_zero]
-  have hgr : S' ∈ boundaryGraded (R := R) δ x mk_X_mul_self := fun s s' ↦ by
+  have hgr : S' ∈ 𝒢[R, δ, x, mk_X_mul_self] := fun s s' ↦ by
     obtain ⟨p, hp⟩ := Ideal.Quotient.mk_surjective (S s s')
     change ψ (S s s') ∈ _
     rw [← hp, hψπ]
