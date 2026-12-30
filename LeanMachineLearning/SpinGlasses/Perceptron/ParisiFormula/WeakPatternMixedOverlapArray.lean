@@ -364,8 +364,9 @@ theorem tendsto_ghirlandaGuerra_defect_overlapArray_add_smul_measure
     exact (le_mul_sq_and_div_le_measureReal (hβ ε hε) hε (hρ ε hε) {i}).2 (by simpa using h1)
   have hc := tendsto_integral_integral_abs_sub_centered_weak_singleton hf hu hB hK hν hν' hβ hρ hM
     hi hℓ
-  exact tendsto_ghirlandaGuerra_defect_overlapArray_of_tendsto_weak_energy (ν := fun q => ρ q.1)
-    (ε := Prod.fst) (N := Prod.snd) (M := fun q => M q.1 q.2) hf.measurable hu hB (hK i)
+  exact tendsto_ghirlandaGuerra_defect_overlapArray_of_tendsto_weak_energy
+    (ν := fun q : ℝ × ℕ => ρ q.1) (ε := fun q => q.1) (N := fun q => q.2)
+    (M := fun q => M q.1 q.2) hf.measurable hu hB (hK i)
     (tendsto_fst.mono_left hle) ((tendsto_snd.mono_left hle).eventually (eventually_ne_atTop 0))
     hMt hpos hlow hfi hψ hc hΛ n j m
 
