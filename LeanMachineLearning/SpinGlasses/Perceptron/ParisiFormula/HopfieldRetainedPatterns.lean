@@ -211,8 +211,8 @@ overlap `s` for the activation `min (b y² / 2) K`, plus `b s² / 2`. Let `M N /
 `κ ≥ 0` and `ε > 0`, and let `ι` be a finite set. For all large `N` and all vectors `x a`, `a ∈ ι`,
 such that every combination of them with coefficients of norm at most `1` has the squared norm at
 most `(1 + κ) N`, the mean free energy per spin of the model with `M N` Gaussian patterns and the
-given patterns `x a` is at most `P + b κ / 2 + ε`. The condition says that the matrix of the overlaps
-of the given patterns is at most `1 + κ`; it holds for the zero vectors. -/
+given patterns `x a` is at most `P + b κ / 2 + ε`. The condition says that the matrix of the
+overlaps of the given patterns is at most `1 + κ`; it holds for the zero vectors. -/
 theorem eventually_forall_integral_log_sum_exp_add_sum_sq_le (hb : 0 ≤ b) {P : ℝ}
     (hP : Tendsto (fun K : ℝ => ⨆ s : Ioo (-1 : ℝ) 1, (teacherParisiValue (Measure.dirac ())
       (fun _ _ y => min (b / 2 * y ^ 2) K) α s + b / 2 * (s : ℝ) ^ 2)) atTop (𝓝 P)) (hα : 0 < α)
