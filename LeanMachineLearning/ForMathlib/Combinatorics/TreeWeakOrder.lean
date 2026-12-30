@@ -85,6 +85,14 @@ lemma weakOrderSum_eq (tail head : A → V) (S : Set A) [DecidablePred (· ∈ S
   rw [weakOrderSum]
   exact sum_attach _ fun D ↦ if D = ∅ then 1 else φ D * weakOrderSum tail head S φ D
 
+/-- Without arcs every proper subset can precede the last block. -/
+lemma weakOrderSum_eq_of_isEmpty [IsEmpty A] (tail head : A → V) (S : Set A)
+    [DecidablePred (· ∈ S)] (φ : Finset V → R) (C : Finset V) :
+    weakOrderSum tail head S φ C =
+      ∑ D ∈ C.ssubsets, if D = ∅ then 1 else φ D * weakOrderSum tail head S φ D := by
+  rw [weakOrderSum_eq]
+  exact sum_congr (by simp [lastBlocks]) fun _ _ ↦ rfl
+
 lemma map_cutProd {R' : Type*} [CommSemiring R'] (f : R →+* R') (tail head : A → V) (u : A → R)
     (C : Finset V) : f (cutProd tail head u C) = cutProd tail head (f ∘ u) C :=
   map_prod f _ _

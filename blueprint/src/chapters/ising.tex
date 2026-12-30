@@ -3709,6 +3709,24 @@ $\sigma \in \{-1, 1\}^\iota$.
   of two independent systems has no mixed monomial. Apply Lemma~\ref{lem:unsplittable_boundary}.
 \end{proof}
 
+\begin{theorem}[The minimal transition amplitude (Li, Li, Qi and Sun, Lemma A.4)]
+  \label{thm:minimal_transition_amplitude}
+  \lean{Matrix.apply_eq_weakOrderSum_of_mul_eq_mul, Finset.weakOrderSum_eq_of_isEmpty}
+  \leanok
+  Let the variables of the bonds square to zero, let distinct sets of bonds have distinct boundaries of order two,
+  and let $T = \mathrm{diag}(d) M$ be the convolution matrix, with $d(\partial E) = 1$ and $1 - d(\partial B)$
+  a unit for the other nonempty $B$. Let $T V = V N$ with $V$ and $N$ compatible with the boundary grading,
+  $V_{00} = V_{\partial E, \partial E} = N_{00} = 1$, and $N$ not coupling $\{0, \partial E\}$ to the other
+  states. Then $N_{\partial E, 0} = a \prod_{e \in E} x_e$, where $a$ is the sum over the weak orders of the bonds
+  of the products over the proper prefixes $B$ of $d(\partial B) / (1 - d(\partial B))$.
+\end{theorem}
+\begin{proof}\leanok
+  A product $x^C x^E$ with $C$ nonempty vanishes. Hence the column of the empty state of $T V = V N$ reads, at
+  $\partial B$ with $B \neq E$, $v_B x^B = d(\partial B) \sum_{C \subseteq B} v_C x^B$ where
+  $V_{\partial B, 0} = v_B x^B$, which is solved by the weak order recursion; at $\partial E$ it gives $N_{\partial E, 0}$. This
+  replaces the comparison of Schur complements of the source.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}

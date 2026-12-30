@@ -42,6 +42,7 @@ public import LeanMachineLearning.ForMathlib.Algebra.ConvolutionBlockDiagonaliza
 public import LeanMachineLearning.ForMathlib.Algebra.ConvolutionBoundaryGrading
 public import LeanMachineLearning.ForMathlib.Algebra.ConvolutionConnectedSupport
 public import LeanMachineLearning.ForMathlib.Algebra.ConvolutionIndependence
+public import LeanMachineLearning.ForMathlib.Algebra.ConvolutionMinimalTransition
 public import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
 public import LeanMachineLearning.ForMathlib.Algebra.FermionPair
 public import LeanMachineLearning.ForMathlib.Algebra.MatrixBlockDiagonalization

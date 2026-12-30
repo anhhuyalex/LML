@@ -1178,8 +1178,12 @@ Duplicates and generalizations (29 December, after the continuity results):
   3. Lemma A.3 (resonant normal form). The paper uses the Baker–Campbell–Hausdorff series for connected support.
      Possibly avoidable: set the variables outside a disconnected support to zero, so that the operators factor as a
      tensor product and the logarithm has no mixed term. To be checked on paper first.
-  4. Lemmas A.4, A.5 and Proposition A.1 (witness tree `W_r`). Lemma A.4 also instantiates Lemma A.3 at the
-     ring of functions regular at the root of unity.
+  4. Lemmas A.4, A.5 and Proposition A.1 (witness tree `W_r`).
+     - Lemma A.4, algebraic core done (29 December): `Matrix.apply_eq_weakOrderSum_of_mul_eq_mul`, with a shorter
+       proof than the source (one column of `T V = V N` instead of two Schur complements).
+     - Left for Lemma A.4: supply its hypotheses from Lemma A.3 in the ring `R[x] / (x_e^2)` (take
+       `V = exp (-S)`; read the grading of `S` through the truncated presentation; `V 0 0 = 1` by the
+       augmentation), for an all odd tree at a root of unity.
 - [ ] Apply the criterion to the Ising series; `d/dq` on `RatFunc ℚ` extends from polynomials by
   `TauCeti.Derivation.extendOfIsLocalization`. Then the transfer to the other series (Lemma 2.3).
 - [ ] Generalizations kept for now, no caller: infinitely many series (apply the criterion to finite subfamilies);
