@@ -173,6 +173,17 @@ noncomputable def treeAmplitude {K : Type*} [Field K] (q : K) : K :=
     (fun D : Finset G.edgeSet ↦
       q ^ (#(G.oddVertices D) / 2) * (1 - q ^ (#(G.oddVertices D) / 2))⁻¹) univ
 
+omit [DecidableRel G.Adj] in
+lemma mem_oddVertices (D : Finset G.edgeSet) (x : W) :
+    x ∈ G.oddVertices D ↔ Odd #{e ∈ D | x ∈ e.val} := by
+  simp [oddVertices]
+
+lemma treeAmplitude_eq_weakOrderSum {K : Type*} [Field K] (q : K) :
+    G.treeAmplitude q = weakOrderSum (A := Empty) Empty.elim Empty.elim (∅ : Set Empty)
+      (fun D : Finset G.edgeSet ↦
+        q ^ (#(G.oddVertices D) / 2) * (1 - q ^ (#(G.oddVertices D) / 2))⁻¹) univ := by
+  rw [treeAmplitude]
+
 variable {G}
 
 namespace IsTree

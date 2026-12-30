@@ -48,7 +48,7 @@ private lemma prod_symmDiff_mul_prod {E A : Type*} [DecidableEq E] [CommSemiring
     rw [← mul_prod_erase _ _ he', ← mul_prod_erase C _ he, mul_mul_mul_comm, hx, zero_mul]
 
 /-- With steps of order two, symmetric differences of bonds add the boundaries. -/
-private lemma sum_symmDiff_of_add_self {E H : Type*} [DecidableEq E] [AddCommGroup H] (δ : E → H)
+lemma Finset.sum_symmDiff_of_add_self {E H : Type*} [DecidableEq E] [AddCommGroup H] (δ : E → H)
     (hδ : ∀ e, δ e + δ e = 0) (B C : Finset E) :
     ∑ e ∈ B ∆ C, δ e = ∑ e ∈ B, δ e + ∑ e ∈ C, δ e := by
   have h₁ : (∑ e ∈ B ∆ C, δ e) + ∑ e ∈ B ∩ C, δ e = ∑ e ∈ B ∪ C, δ e := by
@@ -128,7 +128,7 @@ private lemma conv_mul_apply_boundary (δ : E → H) (hδ : ∀ e, δ e + δ e =
     have : (univ.filter fun b ↦ bd b = bd C - bd B) = {B ∆ C} := by
       ext b
       rw [mem_filter, mem_singleton, sub_eq_add_neg, hneg, add_comm,
-        ← show bd (B ∆ C) = bd B + bd C from sum_symmDiff_of_add_self δ hδ B C]
+        ← show bd (B ∆ C) = bd B + bd C from Finset.sum_symmDiff_of_add_self δ hδ B C]
       exact ⟨fun h ↦ hinj h.2, fun h ↦ ⟨mem_univ _, h ▸ rfl⟩⟩
     rw [this, sum_singleton]
   have hterm (C : Finset E) : (of fun s s' ↦ ∑ b : Finset E with bd b = s' - s, ∏ e ∈ b, x e)

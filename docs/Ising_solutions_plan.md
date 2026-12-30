@@ -1184,9 +1184,10 @@ Duplicates and generalizations (29 December, after the continuity results):
      - Lemma A.4 in the normal form done (29 December): `Matrix.exists_exp_conj_apply_eq_weakOrderSum`
        (`ConvolutionTreeNormalForm.lean`), over `R[x] / (x_e^2)`. Searched Octo, Tau Ceti and LML for the
        square zero quotient: none; its helpers stay private, one caller.
-     - Left: the instance for an all odd tree at a root of unity (`d s = zeta ^ (hammingNorm s / 2)`, the
-       boundary injectivity on a tree, and `weakOrderSum = SimpleGraph.treeAmplitude`), and uniqueness of
-       `S` if A.5 needs to compare it with the normal form of the whole grid.
+     - Lemma A.4 on a tree done (29 December): `IsingMinimalTransition.lean`, for every all odd tree and every
+       primitive root; `treeAmplitude_eq_prod` then gives (A.5) when the degrees are 1 or 3. The vertex set is
+       that of the tree; A.5 needs the transport to the sites of a grid (the other spins stay empty), and
+       uniqueness of `S` to compare with the normal form of the whole grid.
 - [ ] Apply the criterion to the Ising series; `d/dq` on `RatFunc ℚ` extends from polynomials by
   `TauCeti.Derivation.extendOfIsLocalization`. Then the transfer to the other series (Lemma 2.3).
 - [ ] Generalizations kept for now, no caller: infinitely many series (apply the criterion to finite subfamilies);

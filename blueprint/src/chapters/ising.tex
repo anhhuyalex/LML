@@ -3745,6 +3745,23 @@ $\sigma \in \{-1, 1\}^\iota$.
   entries are constants read at $x = 0$, and Theorem~\ref{thm:minimal_transition_amplitude} applies.
 \end{proof}
 
+\begin{theorem}[The minimal transition amplitude of a tree (Li, Li, Qi and Sun, Lemma A.4)]
+  \label{thm:ising_tree_transition}
+  \lean{SimpleGraph.IsTree.exists_exp_conj_apply_eq_treeAmplitude, SimpleGraph.mem_oddVertices,
+    SimpleGraph.treeAmplitude_eq_weakOrderSum, Finset.sum_symmDiff_of_add_self}
+  \leanok
+  \uses{thm:minimal_transition_normal_form}
+  Let $F$ be a tree with $2r \geq 4$ vertices, all of odd degree, and $\zeta$ a primitive $r$th root of unity in
+  a field of characteristic zero. For the spins on the vertices of $F$, with weight $\zeta^{n/2}$ for $n$ flipped
+  spins and one variable of square zero for each edge, the resonant normal form exists, and its transition from
+  the empty state to the state with all spins flipped is $a_F(\zeta) \prod_e x_e$, with $a_F$ the tree amplitude.
+\end{theorem}
+\begin{proof}\leanok
+  A nonempty set of edges of a tree has a vertex of odd degree, so distinct sets have distinct boundaries. Half
+  the number of odd vertices of a proper nonempty set lies strictly between $0$ and $r$. Apply
+  Theorem~\ref{thm:minimal_transition_normal_form}.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}
