@@ -362,6 +362,96 @@ For $0\le z'\le z$ we have $\sqrt z\,(\sqrt z-\sqrt{z'})\le z-z'$. So the sum of
 (2) Theorem~6.28 of the book has the bound with $c=(e^K-1)/K$ for $\lambda<1/K$. Its proof needs $\lambda\le K$, because it uses that $(e^u-1)/u$ is at most $c$ for $u\le\lambda$. For $K<1$ the stated range is too large. Let $\mathbb P(Z=1)=1-\mathbb P(Z=0)=\frac{999}{1000}$ and $g(z)=\frac z{1000}$, so that $V^+=g(Z)$. For $K=\frac1{20}$ and $\lambda=10$ the bound says $\log\mathbb Ee^{-10Z}\le-9.99+0.2$. But $\mathbb Ee^{-10Z}\ge\mathbb P(Z=0)=\frac1{1000}>e^{-7}$. For $K\ge1$, and so for the tail bound of the theorem, there is no problem.
 \end{remark}
 
+\subsection{Poisson and Bernoulli variables (Section~6.10)}
+
+For a convex function $\Phi$ let $D_\Phi(u,v)=\Phi(u)-\Phi(v)-\Phi'(v)(u-v)$ be its Bregman divergence. For $\Phi(u)=u\log u$ it is $u\log\frac uv-(u-v)$. The compound Poisson law with rate $r$ and jump law $\mu$ is the law of $X=Y_1+\dots+Y_N$, where $N$ is Poisson with mean $r$ and the $Y_i$ are independent with law $\mu$. The case $\mu=\delta_1$ is the Poisson law.
+
+\begin{theorem}[$\Phi$-Sobolev inequality for compound Poisson laws]\label{thm:boucheron:compound-poisson-phi}
+  \lean{HasJointlyConvexBregman.phiEntropy_conv_le, HasJointlyConvexBregman.ofReal_phiEntropy_compoundPoissonMeasure_le,
+    ProbabilityTheory.compoundPoissonMeasure_dirac_one}
+  \leanok
+  \uses{def:boucheron:class, def:boucheron:phi-entropy, thm:boucheron:subadditivity}
+\litsource{not in the book in this form; a common generalization of Boucheron--Lugosi--Massart, Exercise~3.21 and Theorem~6.17. The approximation by rare events is the hint in
+Exercise~6.10. The case $\Phi(u)=u\log u$ is due to L.~Wu, Probab.\ Theory Relat.\ Fields 118 (2000), 427--438}
+Let $\Phi\in\mathcal C(s)$, let $X$ have the compound Poisson law with rate $r$ and jump law $\mu$ on a commutative monoid, and let $Y$ have the law $\mu$ and be independent of $X$.
+Let $f$ have values in a compact subset of the interior of $s$. Then
+\[
+ H_\Phi(f(X))\le r\,\mathbb E\,D_\Phi\big(f(X+Y),f(X)\big) .
+\]
+The function $f$ may take values in a Banach space.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:subadditivity}
+First let $t$ be a small rate, and let $X_t$ have the rate $t$. The mean minimizes the expected divergence, so $H_\Phi(f(x+X_t))\le\mathbb E D_\Phi(f(x+X_t),f(x))$. There is no jump, and the divergence is $0$, or
+there is one jump with probability at most $t$, or there are more jumps, which has probability $O(t^2)$. As $D_\Phi(f(\cdot),f(\cdot))$ is bounded, the right-hand side is at most $t\,\mathbb ED_\Phi(f(x+Y),f(x))+O(t^2)$ with a constant that does not depend on $x$.
+Now write $X$ as a sum of $n$ independent variables with the rate $t=r/n$. By Theorem~\ref{thm:boucheron:subadditivity} the $\Phi$-entropy of $f(X)$ is at most the sum of the mean $\Phi$-entropies in the single
+variables. In each of them $x$ is the sum of the other $n-1$ variables, and its law differs from the law of $X$ by $O(t)$. So $H_\Phi(f(X))\le r\,\mathbb ED_\Phi(f(X+Y),f(X))+O(r^2/n)$, and $n\to\infty$ gives the claim.
+\end{proof}
+
+\begin{lemma}[Entropies of limits and of truncated functions]\label{lem:boucheron:entropy-semicontinuity}
+  \lean{MeasureTheory.Measure.integrable_and_entropy_le_of_tendsto, ConvexOn.bregmanDiv_add_bregmanDiv_le, ConvexOn.bregmanDiv_max_min_le}
+  \leanok
+\litsource{not in the book; used for unbounded functions in Theorem~\ref{thm:boucheron:poisson-log-sobolev}}
+(1) Let $F_n\ge0$ with $F_n$ and $F_n\log F_n$ integrable, let $F_n\to f$ almost surely, and let $\operatorname{Ent}F_n\le B$ for all $n$. Then $f$ and $f\log f$ are integrable, and $\operatorname{Ent}f\le B$.
+
+(2) Let $\psi$ be convex and $b$ a point of the segment from $a$ to $c$, with $\psi$ differentiable at $b$ and $c$. Then $D_\psi(a,b)+D_\psi(b,c)\le D_\psi(a,c)$.
+
+(3) If $\psi$ is convex and differentiable on an interval and $\pi$ is the projection of the interval to a smaller closed interval, then $D_\psi(\pi u,\pi v)\le D_\psi(u,v)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) Let $m_n=\mathbb EF_n$. The entropy is the mean of $D(F_n,m_n)$ for $D(u,v)=u\log\frac uv-(u-v)\ge0$. If $m_n\to\infty$ along a subsequence, then $D(F_n,m_n)\to\infty$ almost surely, and by Fatou's lemma the entropies are not bounded. So a
+subsequence of $m_n$ converges to a number $c$, and $f$ is integrable by Fatou's lemma. If $c=0$, then $f=0$ almost surely. If $c>0$, Fatou's lemma gives $\mathbb ED(f,c)\le B$, and $\operatorname{Ent}f\le\mathbb ED(f,c)$.
+
+(2) The difference of the two sides is $(\psi'(b)-\psi'(c))(a-b)$, and $a-b$ is a nonnegative multiple of $b-c$. (3) follows by at most two applications of (2), because $D_\psi\ge0$.
+\end{proof}
+
+\begin{theorem}[Modified logarithmic Sobolev inequalities for Poisson laws]\label{thm:boucheron:poisson-log-sobolev}
+  \lean{ProbabilityTheory.integrable_and_entropy_compoundPoissonMeasure_le, ProbabilityTheory.integrable_and_entropy_poissonMeasure_le,
+    ProbabilityTheory.integrable_and_entropy_poissonMeasure_le_integral_mul, ProbabilityTheory.integrable_and_entropy_poissonMeasure_le_integral_sq_div}
+  \leanok
+  \uses{thm:boucheron:compound-poisson-phi, lem:boucheron:entropy-semicontinuity}
+\litsource{Boucheron--Lugosi--Massart, Theorem~6.17, for (2) and (3). (1) is not in the book; it is due to L.~Wu, Probab.\ Theory Relat.\ Fields 118 (2000), 427--438. According to Section~6.15 of the book,
+(2) is also due to Wu, and (3) to Bobkov and Ledoux}
+Let $X$ have the compound Poisson law with rate $r$ and jump law $\mu$ on a commutative monoid, let $Y$ be an independent jump, and let $f>0$.
+\begin{enumerate}
+\item $\operatorname{Ent}f(X)\le r\,\mathbb E\Big[f(X+Y)\log\frac{f(X+Y)}{f(X)}-\big(f(X+Y)-f(X)\big)\Big]$.
+\item Let $X$ be Poisson with mean $r$, and $Df(n)=f(n+1)-f(n)$. Then $\operatorname{Ent}f(X)\le r\,\mathbb E\big[Df(X)\,D(\log f)(X)\big]$.
+\item For the same $X$, $\operatorname{Ent}f(X)\le r\,\mathbb E\big[(Df(X))^2/f(X)\big]$.
+\end{enumerate}
+In all three inequalities the integrand on the right is nonnegative. If its mean is finite, then $f(X)$ and $f(X)\log f(X)$ are integrable. This is part of the statement and not an assumption.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:compound-poisson-phi, lem:boucheron:entropy-semicontinuity}
+If $f$ has values in $[\frac1n,n]$, (1) is Theorem~\ref{thm:boucheron:compound-poisson-phi} for $\Phi(u)=u\log u$. In general let $f_n$ be the projection of $f$ to $[\frac1n,n]$. By Lemma~\ref{lem:boucheron:entropy-semicontinuity} the right-hand side for $f_n$ is at most the one for $f$,
+and the entropy of the limit is at most the bound for the entropies of $f_n$. For (2) and (3) let $\mu=\delta_1$ and write $u=f(X+1)$, $v=f(X)$. The inequality $\log x\le x-1$ gives $u\log\frac uv-(u-v)\le(u-v)\log\frac uv$ and $u\log\frac uv-(u-v)\le\frac{(u-v)^2}v$.
+\end{proof}
+
+\begin{remark}[The proof of Theorem~6.17]\label{rem:boucheron:poisson-log-sobolev}
+The book leaves the proof to the reader. It suggests the inequality for the Bernoulli law and the convergence of the binomial to the Poisson law. The proof here uses rare events in the same way, but without the Bernoulli law: it splits the Poisson variable into independent Poisson variables with small
+means. So no limit theorem is needed, and the proof covers all compound Poisson laws and gives the sharper inequality (1).
+\end{remark}
+
+\begin{lemma}[Bernoulli variables]\label{lem:boucheron:bernoulli-modified}
+  \lean{MeasureTheory.entropy_le_variance_div_integral, MeasureTheory.entropy_bool_le_integral_mul, MeasureTheory.entropy_bool_le_integral_sq_div}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Lemma~6.18, for (2) and (3). (1) is not in the book}
+\begin{enumerate}
+\item For every square integrable random variable $Z\ge0$, $\operatorname{Ent}Z\le\operatorname{Var}Z/\mathbb EZ$, where the right-hand side is $0$ for $\mathbb EZ=0$.
+\item Let $X$ be a Bernoulli variable with parameter $p\in[0,1]$, let $f:\{0,1\}\to(0,\infty)$ and $\nabla f(x)=f(1-x)-f(x)$. Then $\operatorname{Ent}f(X)\le p(1-p)\,\mathbb E\big[\nabla f(X)\,\nabla(\log f)(X)\big]$.
+\item For the same $X$ and $f$, $\operatorname{Ent}f(X)\le p(1-p)\,\mathbb E\big[(\nabla f(X))^2/f(X)\big]$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:modified-lsi}
+(1) Let $m=\mathbb EZ>0$. Then $\operatorname{Ent}Z=\mathbb E[Z\log\frac Zm-(Z-m)]\le\mathbb E(Z-m)^2/m$. (2) The inequality $\operatorname{Ent}Z\le\operatorname{Cov}(\log Z,Z)$ holds for every $Z>0$, and
+for a Bernoulli variable $\operatorname{Cov}(g(X),h(X))=p(1-p)\,\mathbb E[\nabla g(X)\nabla h(X)]$. (3) By (1) and Jensen's inequality, $\operatorname{Ent}f(X)\le\operatorname{Var}f(X)\,\mathbb E[1/f(X)]$. For a Bernoulli variable
+$(\nabla f)^2=(f(1)-f(0))^2$ is constant, and $\operatorname{Var}f(X)=p(1-p)(f(1)-f(0))^2$. The book leaves (3) as an exercise.
+\end{proof}
+
 \section{Isoperimetry on the cube (Chapter~10)}\label{sec:boucheron:cube}
 
 Let $\varphi$ and $\Phi$ be the density and the distribution function of the standard Gaussian law. The \emph{Gaussian isoperimetric function} is $\gamma(u)=\varphi(\Phi^{-1}(u))$ for $0<u<1$ and

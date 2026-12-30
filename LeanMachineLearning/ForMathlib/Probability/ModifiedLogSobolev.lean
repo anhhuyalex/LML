@@ -7,7 +7,11 @@ module
 
 public import Mathlib.Probability.Moments.Covariance
 public import TauCeti.Probability.Concentration.Poincare.LogSobolev
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Log.MulLog
+import TauCeti.MeasureTheory.Integral.Entropy.Duality
 
 /-!
 # Modified logarithmic Sobolev inequalities
@@ -24,6 +28,9 @@ Dirichlet form of `log f` and `f`. This file contains the two basic examples.
 ## Main results
 
 * `MeasureTheory.entropy_le_covariance_log`: `Ent f ≤ Cov(log f, f)`.
+* `MeasureTheory.entropy_le_variance_div_integral`: `Ent f ≤ Var f / 𝔼 f`.
+* `MeasureTheory.entropy_bool_le_integral_mul`, `MeasureTheory.entropy_bool_le_integral_sq_div`: the
+  two inequalities for a Bernoulli variable.
 * `MeasureTheory.Measure.LogSobolevInequality.entropy_le_integral_sq_norm_fderiv_div`: if `μ`
   satisfies the logarithmic Sobolev inequality with constant `C`, then
   `Ent f ≤ C / 2 * ∫ ‖∇f‖² / f`.
@@ -31,6 +38,8 @@ Dirichlet form of `log f` and `f`. This file contains the two basic examples.
 ## References
 
 * R. van Handel, *Probability in High Dimension*, version of December 2016, Examples 3.21 and 3.23.
+* S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities*, Oxford University Press
+  (2013), Lemma 6.18.
 -/
 
 public section
@@ -75,6 +84,70 @@ theorem entropy_le_covariance_log {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : 
     simp [integral_sub hmul (hlog.const_mul m), integral_const_mul,
       integral_sub hi (integrable_const m), ← hm_def]
   rw [hcov, Measure.entropy_def, ← hm_def]
+  gcongr
+
+/-- **The entropy is at most the variance divided by the mean**, under any probability measure and
+for every nonnegative square integrable function. If the mean is zero, both sides vanish. -/
+theorem entropy_le_variance_div_integral {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {f : Ω → ℝ} (h0 : 0 ≤ᵐ[μ] f) (hf : MemLp f 2 μ) :
+    μ.entropy f ≤ Var[f; μ] / ∫ x, f x ∂μ := by
+  have hi : Integrable f μ := hf.integrable one_le_two
+  have hc : 0 ≤ ∫ x, f x ∂μ := integral_nonneg_of_ae h0
+  rcases hc.eq_or_lt with hc | hc
+  · have h : f =ᵐ[μ] fun _ => 0 := (integral_eq_zero_iff_of_nonneg_ae h0 hi).1 hc.symm
+    rw [← hc, div_zero, Measure.entropy_congr_ae μ h, Measure.entropy_zero]
+  have hlog : Integrable (fun x => f x * log (f x)) μ :=
+    ((integrable_const 1).add hf.integrable_sq).mono'
+      (continuous_mul_log.comp_aestronglyMeasurable hf.aestronglyMeasurable)
+      (.of_forall fun x => abs_mul_log_le_one_add_sq (f x))
+  refine (Measure.entropy_le_integral_mul_log_sub μ hc.le hi hlog hc).trans ?_
+  rw [variance_eq_integral hf.aestronglyMeasurable.aemeasurable, ← integral_div]
+  refine integral_mono_of_nonneg (h0.mono fun x hx => ?_)
+    ((hf.sub (memLp_const _)).integrable_sq.div_const _) (h0.mono fun x hx => ?_)
+  · have := mul_log_sub_mul_log_ge hc hx
+    simp only [Pi.zero_apply]
+    linarith
+  · have := TauCeti.mul_log_sub_mul_log_sub_le_sq_div hc hx
+    dsimp only
+    linarith
+
+/-- The covariance under a probability measure with two atoms. -/
+private theorem covariance_bool (ν : Measure Bool) [IsProbabilityMeasure ν] (f g : Bool → ℝ) :
+    cov[f, g; ν] =
+      ν.real {true} * ν.real {false} * ∫ x, (f (!x) - f x) * (g (!x) - g x) ∂ν := by
+  have h : ν.real {false} = 1 - ν.real {true} := by
+    rw [← probReal_compl_eq_one_sub (.singleton true)]
+    congr
+    ext x
+    cases x <;> simp
+  simp only [covariance, integral_fintype .of_finite, Fintype.sum_bool, smul_eq_mul, Bool.not_true,
+    Bool.not_false, h]
+  ring
+
+/-- **The modified logarithmic Sobolev inequality for a Bernoulli variable** (Boucheron, Lugosi and
+Massart, Lemma 6.18, first inequality): `Ent f ≤ p (1 - p) 𝔼 [∇f ∇(log f)]` with
+`∇f x = f (1 - x) - f x`. -/
+theorem entropy_bool_le_integral_mul (ν : Measure Bool) [IsProbabilityMeasure ν] {f : Bool → ℝ}
+    (hf : ∀ x, 0 < f x) : ν.entropy f ≤ ν.real {true} * ν.real {false} *
+      ∫ x, (f (!x) - f x) * (log (f (!x)) - log (f x)) ∂ν := by
+  refine (entropy_le_covariance_log (.of_forall hf) .of_finite .of_finite .of_finite).trans_eq ?_
+  rw [covariance_comm, covariance_bool]
+
+/-- **The modified logarithmic Sobolev inequality for a Bernoulli variable** (Boucheron, Lugosi and
+Massart, Lemma 6.18, second inequality): `Ent f ≤ p (1 - p) 𝔼 [(∇f)² / f]` with
+`∇f x = f (1 - x) - f x`. -/
+theorem entropy_bool_le_integral_sq_div (ν : Measure Bool) [IsProbabilityMeasure ν] {f : Bool → ℝ}
+    (hf : ∀ x, 0 < f x) : ν.entropy f ≤ ν.real {true} * ν.real {false} *
+      ∫ x, (f (!x) - f x) ^ 2 / f x ∂ν := by
+  have h (x : Bool) : (f (!x) - f x) ^ 2 = (f true - f false) ^ 2 := by
+    cases x
+    · rfl
+    · exact sub_sq_comm _ _
+  have hJ := inv_integral_le_integral_inv (P := ν) (.of_forall hf) .of_finite
+  refine (entropy_le_variance_div_integral (.of_forall fun x => (hf x).le) .of_discrete).trans ?_
+  rw [← covariance_self .of_discrete, covariance_bool]
+  simp only [← sq, h, div_eq_mul_inv, integral_const, probReal_univ, one_smul, integral_const_mul]
+  rw [mul_assoc]
   gcongr
 
 /-- **The modified form of the logarithmic Sobolev inequality.** If `μ` satisfies the logarithmic

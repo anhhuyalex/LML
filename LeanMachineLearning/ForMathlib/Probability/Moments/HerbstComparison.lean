@@ -110,11 +110,11 @@ theorem cgf_le_of_entropy_le_mul_integral_affine_mul (hX : Integrable X μ) (ht 
     have h1 : ∫ ω, (a * X ω + b) * exp (s * X ω) ∂μ =
         (a * deriv (cgf X μ) s + b) * mgf X μ s := by
       simp only [add_mul, mul_assoc]
-      rw [integral_add (hXe.const_mul a) (he.const_mul b), integral_const_mul, integral_const_mul,
-        deriv_cgf hsi, div_mul_cancel₀ _ hM.ne', mgf]
+      rw [integral_add (hXe.const_mul a) (he.const_mul b), deriv_cgf hsi, div_mul_cancel₀ _ hM.ne']
+      simp only [integral_const_mul, mgf]
     have h := hent s hs
-    rw [h1, ← mul_assoc, ← div_le_iff₀ hM, mul_div_assoc,
-      TauCeti.entropy_exp_mul_div_mgf_eq hsi] at h
+    rw [h1, ← mul_assoc, ← div_le_iff₀ hM] at h
+    rw [mul_div_assoc, TauCeti.entropy_exp_mul_div_mgf_eq hsi] at h
     rw [(hd s hs).deriv, (hf s hs).deriv]
     linarith
 

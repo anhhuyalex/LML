@@ -85,7 +85,8 @@ theorem Real.exp_sub_sub_one_mul_sq_le {s : ℝ} (h0 : 0 ≤ s) (h6 : s ≤ 6) :
   simp only [neg_zero, exp_zero] at h
   rw [le_div_iff₀ (pow_pos (sub_pos.2 h6) 2)] at h
   have h1 := mul_le_mul_of_nonneg_left h (exp_pos s).le
-  rw [← mul_assoc, ← mul_assoc, ← exp_add, add_neg_cancel, exp_zero] at h1
+  have h2 : exp s * exp (-s) = 1 := by rw [← exp_add, add_neg_cancel, exp_zero]
+  rw [← mul_assoc, ← mul_assoc, h2] at h1
   linarith
 
 namespace TauCeti

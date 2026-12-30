@@ -28,7 +28,8 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 2.13 (Johnson–Lindenstrauss) | LML: `JohnsonLindenstrauss.lean`; sub-Gaussian entries to check |
 | 2.14, 2.15, 2.16 | LML: `ChebyshevAssociation.lean`, `PositiveAssociation.lean`; 2.16 Tau Ceti/Mathlib to check |
 | 3.1, 3.2, 3.7, 3.8, 3.17, 3.20 | Tau Ceti: `Concentration/EfronStein.lean`, `Poincare/`; LML: `LargestConfiguration.lean`, `ConvexPoincare.lean` |
-| 3.19, 3.21, 3.22 | small lemmas, to check |
+| 3.21 | done: `evariance_poissonMeasure_le` (`CompoundPoincare.lean`) |
+| 3.19, 3.22 | small lemmas, to check |
 | 4.1, 4.9, 4.10, 4.22 | Tau Ceti: `Integral/Entropy/{Han,Pi}.lean` |
 | 4.2–4.4, 4.11, 4.12 (edge isoperimetry, biased cube) | Tau Ceti: `Fourier/BooleanCube/EdgeIsoperimetric.lean`; biased form to check |
 | 4.4–4.8, 6.14 (VC entropy, combinatorial entropies) | **done**, see below |
@@ -49,7 +50,9 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 6.9 | **done**, see below |
 | 6.16 (second half), 6.27–6.29 | **done**, see below |
 | 6.20, 6.21, 6.22, 6.24, 6.26 | **done**, see below |
-| 6.17, 6.18 | **missing** (6.10: LML `OneSidedLipschitz.lean`) |
+| 6.17 | done: `Distributions/Poisson/ModifiedLogSobolev.lean`, from the `Φ`-Sobolev inequality for compound Poisson laws (`CompoundPhiEntropy.lean`) |
+| 6.18 | done: `ForMathlib/Probability/ModifiedLogSobolev.lean` |
+| 6.10 | LML `OneSidedLipschitz.lean` |
 | 6.31 (Janson) | **missing** |
 | 7.1, 7.2, 7.4 | LML: `Concentration/Isoperimetry.lean` |
 | 7.5 | Tau Ceti: `BrunnMinkowski/Isoperimetric.lean` |
@@ -94,7 +97,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 2. Moment inequalities (Chapter 15), which need 1.
 3. Bobkov's inequality on the cube, Tillich–Zémor and Margulis (Chapter 10).
 4. Small gaps in Chapters 2–4: done (4.16, 4.21, 4.5–4.8); the rows "to check" remain.
-5. The entropy method (Chapter 6): 6.17, 6.18, 6.31 (the others are done).
+5. The entropy method (Chapter 6): 6.31 (the others are done).
 6. Suprema of empirical processes (Chapters 11 and 12), then Chapter 13.
 7. Chapters 5, 7, 8 and 9: the remaining statements.
 
@@ -244,6 +247,19 @@ Kept separate, with the reason:
 
 To do: `concaveOn_log_cosh_mul_sqrt_add` (`LogCoshSqrt.lean`) and `convexOn_cosh_sqrt_mul`
 (`CoshParameter.lean`) are statements on `h (√z)`; try to derive them from `convexOn_comp_sqrt`.
+
+### Section 6.10: Poisson and Bernoulli variables (2026-12-30)
+
+- One theorem gives the Poincaré inequality and the modified logarithmic Sobolev inequality of
+  compound Poisson laws: `HasJointlyConvexBregman.ofReal_phiEntropy_compoundPoissonMeasure_le`. The
+  earlier proofs (Stein's equation for the Poisson law, the law of total variance for the compound
+  law) are deleted.
+- Kept: the function has values in a compact subset of the interior of the domain. Every caller
+  truncates a real function. For values in a Banach space there is no truncation that decreases every
+  Bregman divergence, and there is no caller.
+- `variance_poissonMeasure_le_of_abs_succ_sub_le` (`Shift.lean`) stays: it is one line from the
+  inequality for an arbitrary law on `ℕ`.
+- `entropy_le_variance_div_integral` replaces the special bound `Ent f ≤ 𝔼 (f - a)² / m` for `f ≥ m`.
 
 ## Deviations from the book, and errata
 
