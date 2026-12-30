@@ -75,7 +75,8 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 13.11, 13.13, 13.14 | LML: covering numbers of balls; Tau Ceti: `SparseRecovery/` |
 | 13.18–13.21 (peeling, risk bounds) | LML: `ExcessRisk.lean`, `EmpiricalRiskMinimization.lean`; 13.19–13.21 **missing** |
 | 14.1–14.10, Exercise 14.4 (Φ-entropies, Φ-Sobolev) | **done**, see below |
-| 15.1–15.8 (moment inequalities) | **missing** |
+| 15.1, 15.2 | **done**, see below |
+| 15.3–15.8 (moment inequalities) | **missing** |
 | 15.9–15.15 (applications) | **missing** except Khintchine and Marcinkiewicz–Zygmund with other constants |
 
 ## Order of work
@@ -109,6 +110,7 @@ All files are in `ForMathlib/MeasureTheory/Integral/PhiEntropy/` unless a path i
 | Exercise 14.4 | `Real.convexOn_one_add_sqrt_rpow_add_rpow` | `Analysis/Convex/CompSqrt.lean` |
 | Theorems 14.8, 14.9 for `n = 1`, optimality | `Real.twoPoint_sub_rpow_le`, `Real.isLeast_twoPointSobolevConstant` | `Analysis/SpecialFunctions/TwoPointPhiSobolev.lean` |
 | Theorems 14.8, 14.9 | `phiEntropy_pi_bool_le{,_of_uniform}` | `Bernoulli.lean` |
+| Lemmas 15.1, 15.2 | `ofReal_integral_posPart_rpow_sub_le{,_of_le}` | `MomentRecursion.lean` |
 | Corollary 14.10 | `entropy_sq_pi_bool_le`, `Real.tendsto_twoPointSobolevConstant_div` | `Bernoulli.lean`, `TwoPointPhiSobolev.lean` |
 
 Generality: the values are in a Banach space, the factors of the product are arbitrary probability
@@ -147,3 +149,6 @@ chapter.
   `not_hasJointlyConvexBregman_abs_rpow`.
 - **Theorem 14.7.** For a nonincreasing function the weight must be taken at a point below `Z`, not
   only below the `Z_i`: `integral_deriv_sq_lt_phiEntropy_sq`.
+- **Lemma 15.1, first inequality.** The condition `Z_i ≤ Z` is missing:
+  `integral_posPart_pow_three_counterexample`.
+- **Proof of Theorem 14.9.** The displayed `y_0` is wrong; the blueprint gives the correct value.

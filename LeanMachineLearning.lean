@@ -707,6 +707,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.P
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.SecondOrderTangentBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PhiEntropy.Basic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PhiEntropy.Bernoulli
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PhiEntropy.MomentRecursion
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PhiEntropy.Necessity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PhiEntropy.Product
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PhiEntropy.Sobolev

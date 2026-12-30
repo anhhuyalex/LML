@@ -331,6 +331,39 @@ The limit is a quotient of derivatives in $r$ at $r=2$. The inequality for two p
 (\texttt{MeasureTheory.Measure.twoPointConstant\_mul\_entropy\_sq\_le\_variance}, where the constant is $1/c(p)$); see also the sections on logarithmic Sobolev inequalities of Chapter~\ref{chap:vanhandel}. The entropy is subadditive.
 \end{proof}
 
+\section{Moment inequalities (Chapter~15)}
+
+\begin{theorem}[Generalized Efron--Stein inequalities]\label{thm:boucheron:moment-recursion}
+  \lean{MeasureTheory.ofReal_integral_posPart_rpow_sub_le, MeasureTheory.ofReal_integral_posPart_rpow_sub_le_of_le,
+        Real.abs_max_sub_rpow_sub_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Lemma~15.1 with $m=\mathbb EZ$, and Lemma~15.2 with $m=0$; a general $m$ is not in the book}
+Let $Z$ be a function of independent variables, $m\in\mathbb R$, $Y=(Z-m)_+$, $q/2\le\alpha\le q-1$ and $\mathbb EY^q<\infty$. With an independent copy in the coordinate $i$, which changes $Z$ into $Z_i'$,
+\[
+ \mathbb EY^q\le(\mathbb EY^\alpha)^{q/\alpha}+\alpha(q-\alpha)\,\mathbb E\bigl[V^+Y^{q-2}\bigr],\qquad V^+=\sum_i\mathbb E'(Z-Z_i')_+^2 .
+\]
+If $Z_i\le Z$ is measurable and does not depend on the coordinate $i$, for all $i$, then
+\[
+ \mathbb EY^q\le(\mathbb EY^\alpha)^{q/\alpha}+\frac{q(q-\alpha)}2\,\mathbb E\bigl[VY^{q-2}\bigr],\qquad V=\sum_i(Z-Z_i)^2 .
+\]
+For the negative part apply the first inequality to $-Z$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:sobolev-general, thm:boucheron:class-examples}
+Use Theorem~\ref{thm:boucheron:sobolev-general} with $\Phi(x)=x^{q/\alpha}$, where $1\le q/\alpha\le2$, and $\eta(z)=(z-m)_+^\alpha$. Then $\psi(\eta(z))=(z-m)_+^{q-\alpha}$ and $\Phi'(\eta(z))=\frac q\alpha(z-m)_+^{q-\alpha}$. A
+power $(z-m)_+^\beta$ with $\beta\ge1$ is Lipschitz on $(-\infty,Z]$ with the constant $\beta Y^{\beta-1}$. The product of the two constants is $\alpha(q-\alpha)Y^{q-2}$ or $q(q-\alpha)Y^{q-2}$.
+\end{proof}
+
+\begin{remark}[A missing condition in Lemma~15.1]\label{rem:boucheron:moment-recursion}
+  \lean{MeasureTheory.integral_posPart_pow_three_counterexample}
+  \leanok
+  \uses{thm:boucheron:moment-recursion}
+\litsource{Boucheron--Lugosi--Massart, first inequality of Lemma~15.1; the counterexample is not in the book}
+The first inequality of Lemma~15.1 is stated without the condition $Z_i\le Z$, which Theorem~14.6 and Theorem~15.6 have. It is false without it. Let $n=1$, let $Z$ be a random sign, $Z_1=1$, $q=3$ and $\alpha=2$. Then
+$(Z-Z_1)^2Z_+=0$, but $\mathbb EZ_+^3=\frac12>(\frac12)^{3/2}=(\mathbb EZ_+^2)^{3/2}$.
+\end{remark}
+
 \section{Errata of the book}\label{sec:boucheron:errata}
 
 \begin{itemize}
@@ -339,4 +372,5 @@ The limit is a quotient of derivatives in $r$ at $r=2$. The inequality for two p
 \item Theorem~14.7: the condition $\tilde Z\le\min_iZ_i$ is not sufficient; see Remark~\ref{rem:boucheron:sobolev}.
 \item Proof of Theorem~14.9: the displayed value of $y_0$ has the numerator $(1-p)^{1-1/r}-p^{-1/r}$. For $r=1$ and $p=\frac14$ it gives $y_0=-3$, which is not in $(-1,1)$. The condition
   $p^{-1/r}(1-y_0)=(1-p)^{-1/r}(1+y_0)$ gives $y_0=\bigl((1-p)^{1/r}-p^{1/r}\bigr)/\bigl((1-p)^{1/r}+p^{1/r}\bigr)$. The statement is correct.
+\item Lemma~15.1, first inequality: the condition $Z_i\le Z$ is missing; see Remark~\ref{rem:boucheron:moment-recursion}.
 \end{itemize}
