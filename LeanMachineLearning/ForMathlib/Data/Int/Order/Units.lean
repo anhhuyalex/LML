@@ -91,6 +91,26 @@ lemma abs_sum_units_cast_le {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing 
   simpa using Finset.abs_sum_le_card_mul_of_abs_le (fun i => ((ε i : ℤ) : R))
     (C := 1) fun i => abs_units_cast_le_one _
 
+/-- **The Cauchy–Schwarz inequality for a sum with signs:** `(∑ vᵢ uᵢ)² ≤ n ∑ vᵢ²`, where `n` is the
+number of terms, in any ordered field. -/
+theorem sq_sum_mul_units_cast_le {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+    (v : ι → R) (u : ι → ℤˣ) :
+    (∑ i, v i * ((u i : ℤ) : R)) ^ 2 ≤ Fintype.card ι * ∑ i, v i ^ 2 := by
+  refine (Finset.sum_mul_sq_le_sq_mul_sq _ _ _).trans_eq ?_
+  have h (i : ι) : ((u i : ℤ) : R) ^ 2 = 1 := by
+    rcases units_cast_eq_one_or (R := R) (u i) with h | h <;> simp [h]
+  simp [h, mul_comm]
+
+/-- If the number of terms and the sum of the squares `vᵢ²` are at most `c`, then a sum of the `vᵢ`
+with signs is at most `c`, in any ordered field. -/
+theorem abs_sum_mul_units_cast_le {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+    {v : ι → R} {c : R} (hc : (Fintype.card ι : R) ≤ c) (hv : ∑ i, v i ^ 2 ≤ c) (u : ι → ℤˣ) :
+    |∑ i, v i * ((u i : ℤ) : R)| ≤ c := by
+  have hc0 : 0 ≤ c := (Nat.cast_nonneg _).trans hc
+  refine abs_le_of_sq_le_sq ((sq_sum_mul_units_cast_le v u).trans ?_) hc0
+  rw [sq]
+  gcongr
+
 /-- The scalar product of two spin configurations is at most the number of spins, in any ordered
 ring. -/
 theorem abs_sum_units_mul_units_le {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R]

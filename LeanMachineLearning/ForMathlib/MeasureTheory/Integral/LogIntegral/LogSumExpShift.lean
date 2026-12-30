@@ -210,6 +210,25 @@ theorem integral_log_sum_exp_add_const {Ω ι : Type*} [MeasurableSpace Ω] {ν 
   simp only [Finset.log_sum_exp_add_const s hs]
   rw [integral_add h (integrable_const c), integral_const, probReal_univ, one_smul]
 
+/-- **Normalizing the weights of a log-partition function.** For positive weights `w s` with the sum
+`W`, the mean of `log ∑ₛ w s exp (E s)` is the mean for the weights `w s / W`, plus `log W`. -/
+theorem integral_log_sum_mul_exp_eq_add_log_sum {Ω ι : Type*} [MeasurableSpace Ω] {ν : Measure Ω}
+    [IsProbabilityMeasure ν] {s : Finset ι} (hs : s.Nonempty) {w : ι → ℝ} (hw : ∀ i ∈ s, 0 < w i)
+    {E : Ω → ι → ℝ} (hE : ∀ i ∈ s, Integrable (fun x => E x i) ν) :
+    ∫ x, Real.log (∑ i ∈ s, w i * Real.exp (E x i)) ∂ν =
+      ∫ x, Real.log (∑ i ∈ s, w i / (∑ j ∈ s, w j) * Real.exp (E x i)) ∂ν +
+        Real.log (∑ i ∈ s, w i) := by
+  have hW : 0 < ∑ i ∈ s, w i := Finset.sum_pos hw hs
+  have h := integral_log_sum_exp_add_const (ν := ν) hs
+    (H := fun x i => Real.log (w i / ∑ j ∈ s, w j) + E x i)
+    (fun i hi => (integrable_const _).add (hE i hi)) (Real.log (∑ i ∈ s, w i))
+  refine (integral_congr_ae (ae_of_all _ fun x => congrArg Real.log
+    (Finset.sum_congr rfl fun i hi => ?_))).trans (h.trans (congrArg (· + _) (integral_congr_ae
+      (ae_of_all _ fun x => congrArg Real.log (Finset.sum_congr rfl fun i hi => ?_)))))
+  · rw [Real.exp_add, Real.exp_add, Real.exp_log hW, Real.exp_log (div_pos (hw i hi) hW)]
+    field_simp
+  · rw [Real.exp_add, Real.exp_log (div_pos (hw i hi) hW)]
+
 /-- Adding a constant to the shift adds the same constant to the mean log-partition function. -/
 theorem integral_log_sum_exp_add_add_const [IsProbabilityMeasure μ] (hg : Integrable g μ)
     (y : S → ℝ) (c : ℝ) :

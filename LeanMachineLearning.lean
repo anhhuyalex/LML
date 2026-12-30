@@ -2236,6 +2236,7 @@ public import LeanMachineLearning.ForMathlib.Topology.Order.PerturbedMaximum
 public import LeanMachineLearning.ForMathlib.Topology.Order.Sandwich
 public import LeanMachineLearning.ForMathlib.Topology.Order.TendstoAtTopOfRatio
 public import LeanMachineLearning.ForMathlib.Topology.Order.TendstoISupBot
+public import LeanMachineLearning.ForMathlib.Topology.Order.UniformThresholdBound
 public import LeanMachineLearning.ForMathlib.Topology.PseudoOrbit
 public import LeanMachineLearning.ForMathlib.Topology.SelectionsOnCompact
 public import LeanMachineLearning.ForMathlib.Topology.Semicontinuity.ERealAdd

@@ -18,6 +18,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AffineCompositionInMean
 import LeanMachineLearning.SpinGlasses.Basic
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FixedOverlapWeights
+import LeanMachineLearning.ForMathlib.Topology.Order.UniformThresholdBound
 
 /-!
 # The upper bound for the free energy with labels given by a teacher
@@ -301,21 +302,6 @@ theorem mul_meanEnergy_sub_log_two_le (hf : Measurable fun x : Θ × ℝ × ℝ 
   field_simp
   ring
 
-/-- Terms `x N / t` and `c N t / 2` are small for a suitable `t`, if `x N → 0` and `c N → c`. -/
-theorem exists_eventually_div_add_mul_div_lt {x c : ℕ → ℝ} {c₀ η : ℝ}
-    (hx : Tendsto x atTop (𝓝 0)) (hc : Tendsto c atTop (𝓝 c₀)) (hη : 0 < η) :
-    ∃ t : ℝ, 0 < t ∧ t ≤ 1 ∧ ∀ᶠ N in atTop, x N / t + c N * t / 2 < η := by
-  have h : Tendsto (fun t : ℝ => c₀ * t / 2) (𝓝[>] 0) (𝓝 0) := by
-    have : Tendsto (fun t : ℝ => c₀ * t / 2) (𝓝 0) (𝓝 (c₀ * 0 / 2)) :=
-      (tendsto_id.const_mul c₀).div_const 2
-    simpa using this.mono_left nhdsWithin_le_nhds
-  obtain ⟨t, ht, ht0, ht1⟩ := ((h.eventually (gt_mem_nhds hη)).and
-    (Ioc_mem_nhdsGT zero_lt_one)).exists
-  refine ⟨t, ht0, ht1, ?_⟩
-  have h2 := (hx.div_const t).add ((hc.mul_const t).div_const 2)
-  rw [zero_div, zero_add] at h2
-  exact h2.eventually (gt_mem_nhds ht)
-
 /-- **The free energy at overlaps close to `1` or `-1`.** The number of configurations is not
 exponentially large. So the free energy per spin at the overlap `s N` is eventually at most the mean
 energy `α m(s N)` of one configuration, minus `log 2`, plus `η`. -/
@@ -331,7 +317,7 @@ theorem eventually_inv_mul_sliceMean_le_of_sq_eq_one
       #{σ : Fin N → ℤˣ | overlap[N, (1 : Fin N → ℤˣ), σ] = s N}) atTop (𝓝 0) := by
     have h := tendsto_inv_mul_log_card_filter_overlap_one hlims hs
     rcases eq_or_eq_neg_of_sq_eq_sq s₀ 1 (by rw [hs₀, one_pow]) with rfl | rfl <;> simpa using h
-  obtain ⟨t, ht0, ht1, ht⟩ := exists_eventually_div_add_mul_div_lt hE (hM.mul_const ((C : ℝ) ^ 2))
+  obtain ⟨t, ht0, ht1, ht⟩ := hE.exists_eventually_div_add_mul_div_lt (hM.mul_const ((C : ℝ) ^ 2))
     (half_pos hη)
   have hdiff : Tendsto (fun N : ℕ => |(M N : ℝ) / N - α| * C) atTop (𝓝 0) := by
     simpa using ((hM.sub_const α).abs).mul_const (C : ℝ)
@@ -415,7 +401,7 @@ theorem eventually_integral_log_sum_exp_mem_resampled_le
         linarith [show g (s N) < g a + η / 2 / 2 from h2]
   have hlog : Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * Real.log (N + 1)) atTop (𝓝 0) := by
     simpa [div_eq_inv_mul] using tendsto_log_mul_natCast_add_div_natCast one_pos 1
-  obtain ⟨t, ht0, ht1, ht⟩ := exists_eventually_div_add_mul_div_lt hlog
+  obtain ⟨t, ht0, ht1, ht⟩ := hlog.exists_eventually_div_add_mul_div_lt
     (hM.mul_const ((C : ℝ) ^ 2)) (half_pos hη)
   filter_upwards [hall, ht, eventually_ne_atTop 0] with N hN htN hN0 ⟨σ₀, hσ₀⟩
   have hN1 : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN0)

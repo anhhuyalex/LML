@@ -8,22 +8,20 @@ module
 import LeanMachineLearning.ForMathlib.Algebra.Order.Group.EvenFunction
 import LeanMachineLearning.ForMathlib.Analysis.Convex.EvenDeriv
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogSumExpShift
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.Order.Filter.DiagonalChoice
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyConcentration
+import LeanMachineLearning.ForMathlib.Topology.Order.UniformThresholdBound
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionEvenCurvature
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightComparison
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ContactPointUpperBound
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeEnrichedModel
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldFunctionalVariation
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldPathExtension
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MagnetizationFieldFunctional
-import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFreeEnergy
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFieldUpperBound
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherParisiFormula
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherPathHarnack
-import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherUpperBound
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ZeroTimeTruncation
 import TauCeti.Probability.ProductMeasure
 
@@ -89,18 +87,12 @@ theorem sum_isingFieldFunctionalWithField_mul_le {ι : Type*} [Fintype ι] (hh :
   obtain ⟨h1, h2, h3, h4⟩ := log_cosh_sub_const_derivative_bounds 0
   simp only [sub_zero] at h1 h2 h3 h4
   have heven : (fun x : ℝ => Real.log (Real.cosh x)).Even := fun x => by simp only [Real.cosh_neg]
-  have hanti : AntitoneOn (deriv (deriv fun x : ℝ => Real.log (Real.cosh x))) (Ici 0) := by
-    rw [Real.deriv_log_cosh, Real.deriv_tanh_eq]
-    intro x hx y hy hxy
-    have := Real.tanh_nonneg_iff.2 hx
-    have := Real.tanh_strictMono.monotone hxy
-    dsimp only
-    gcongr
   have hζ : ∀ p < k, 0 ≤ ζ p := fun p hp => hh.weight_nonneg hp.le
   set δ : ℕ → ℝ := fun p => √(h (p + 1) - h p) with hδ
   set U := parisiRecursion (fun x => Real.log (Real.cosh x)) k ζ δ with hU
   have hUe : U.Even := parisiRecursion_neg heven k ζ δ
-  have hc := concaveOn_parisiRecursion_sqrt h1 h2 h3 h4 heven hanti δ hζ
+  have hc := concaveOn_parisiRecursion_sqrt h1 h2 h3 h4 heven
+    Real.antitoneOn_deriv_deriv_log_cosh δ hζ
   have hconv : ConvexOn ℝ univ U :=
     (strictMono_deriv_parisiRecursion_log_cosh k ζ δ).monotone.convexOn_univ_of_deriv
       (deriv_parisiRecursion h1 h2 k ζ δ).1
@@ -178,37 +170,11 @@ theorem cascadeTruncatedMeanLogPartition_zero_le_of_le_exp_mul_dotProduct {r N :
   rw [Fintype.card_fin] at this
   gcongr
 
-/-- A bound that is known for every parameter, up to every `η > 0`, holds eventually for all
-parameters in a compact interval, if the condition is monotone in the parameter. -/
-private theorem eventually_forall_mem_Icc_le_add {P : ℕ → ℝ → Prop}
-    (hP : ∀ N S S', S ≤ S' → P N S → P N S') {x : ℕ → ℝ}
-    (h : ∀ S, ∀ η > 0, ∀ᶠ N in atTop, P N S → x N ≤ S + η) (a b : ℝ) {η : ℝ} (hη : 0 < η) :
-    ∀ᶠ N in atTop, ∀ S ∈ Icc a b, P N S → x N ≤ S + η := by
-  refine isCompact_Icc.induction_on (p := fun t => ∀ᶠ N in atTop, ∀ S ∈ t, P N S → x N ≤ S + η)
-    (by simp) (fun s t hst ht => ht.mono fun N hN S hS => hN S (hst hS))
-    (fun s t hs ht => by
-      filter_upwards [hs, ht] with N h1 h2 S hS using hS.elim (h1 S) (h2 S)) fun S₀ _ => ?_
-  refine ⟨Ioo (S₀ - η / 4) (S₀ + η / 4), mem_nhdsWithin_of_mem_nhds
-    (Ioo_mem_nhds (by linarith) (by linarith)), ?_⟩
-  filter_upwards [h (S₀ + η / 4) (η / 4) (by positivity)] with N hN S hS hPS
-  linarith [hN (hP N S _ hS.2.le hPS), hS.1]
-
 /-- The weight of a configuration in the comparison argument for the half-space
 `s (v · σ) ≥ N s²`: it is `1 + exp (-K N)` in the half-space, and `exp (-K N)` elsewhere. -/
 local notation "halfspaceWeight[" N ", " K ", " v ", " s ", " σ "]" =>
   (ite ((N : ℝ) * s ^ 2 ≤ s * ∑ i, v i * ((Units.val (σ i) : ℤ) : ℝ)) (1 : ℝ) 0 +
     Real.exp (-(K * (N : ℝ))))
-
-/-- By the Cauchy–Schwarz inequality `|v · σ| ≤ N` if `∑ i, v i ^ 2 ≤ N`. -/
-private theorem abs_sum_mul_units_le {N : ℕ} {v : Fin N → ℝ} (hv : ∑ i, v i ^ 2 ≤ N)
-    (σ : Fin N → ℤˣ) : |∑ i, v i * ((σ i : ℤ) : ℝ)| ≤ N := by
-  refine abs_le_of_sq_le_sq ?_ N.cast_nonneg
-  have hσ (i : Fin N) : ((σ i : ℤ) : ℝ) ^ 2 = 1 := by
-    rcases Int.units_eq_one_or (σ i) with h | h <;> simp [h]
-  refine (Finset.sum_mul_sq_le_sq_mul_sq _ _ _).trans ?_
-  simp only [hσ, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one, sq]
-  simp only [sq] at hv
-  gcongr
 
 /-- The weights of the half-space are bounded by an exponential of `v · σ`, for every field with
 the sign of `s` and with size at most `K / 2`. -/
@@ -217,7 +183,7 @@ private theorem halfspaceWeight_le_exp {N : ℕ} {v : Fin N → ℝ} (hv : ∑ i
     (σ : Fin N → ℤˣ) : halfspaceWeight[N, 2 * Λ, v, s, σ] ≤
       Real.exp (Real.log 2 - lam * (N * s) + lam * ∑ i, v i * ((σ i : ℤ) : ℝ)) := by
   have hΛ : 0 ≤ Λ := (abs_nonneg _).trans hlam
-  have hX := abs_sum_mul_units_le hv σ
+  have hX := Int.abs_sum_mul_units_cast_le (by simp) hv σ
   set X := ∑ i, v i * ((σ i : ℤ) : ℝ)
   have hexp : Real.exp (-(2 * Λ * N)) ≤ 1 := Real.exp_le_one_iff.2 (by
     have : 0 ≤ 2 * Λ * N := by positivity
@@ -283,22 +249,6 @@ private theorem log_sum_halfspaceWeight_mem_Icc {N : ℕ} {Λ : ℝ} (hΛ : 0 �
     refine Real.log_le_log (Finset.sum_pos (fun σ _ => by positivity) Finset.univ_nonempty)
       ((Finset.sum_le_card_nsmul _ _ 2 fun σ _ => ?_).trans_eq (by rw [nsmul_eq_mul, hcard]))
     split_ifs <;> linarith
-
-/-- **Normalization of the weights** in the mean free energy. -/
-private theorem integral_log_sum_mul_exp_eq_log_sum_add {Ω S : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} [IsProbabilityMeasure P] [Fintype S] [Nonempty S] {w : S → ℝ}
-    (hw : ∀ σ, 0 < w σ) {E : Ω → S → ℝ} (hE : ∀ σ, Integrable (fun x => E x σ) P) :
-    ∫ x, Real.log (∑ σ, w σ * Real.exp (E x σ)) ∂P =
-      ∫ x, Real.log (∑ σ, w σ / (∑ τ, w τ) * Real.exp (E x σ)) ∂P + Real.log (∑ σ, w σ) := by
-  have hW : 0 < ∑ σ, w σ := Finset.sum_pos (fun σ _ => hw σ) Finset.univ_nonempty
-  have h := integral_log_sum_exp_add_const (ν := P) (Finset.univ_nonempty (α := S))
-    (H := fun x σ => Real.log (w σ / ∑ τ, w τ) + E x σ)
-    (fun σ _ => (integrable_const _).add (hE σ)) (Real.log (∑ σ, w σ))
-  simp only [Real.exp_add, Real.exp_log hW, Real.exp_log (div_pos (hw _) hW)] at h
-  rw [← h]
-  refine integral_congr_ae (ae_of_all _ fun x => congrArg Real.log
-    (Finset.sum_congr rfl fun σ _ => ?_))
-  field_simp
 
 /-- **The model without patterns, for the weights of a half-space.** Let every path `h` have a field
 `lam` with `|lam| ≤ Λ` and `ℓ_lam(h) - lam s + ½ ∫₀¹ h q ≤ S`. For the normalized weights of the
@@ -374,7 +324,7 @@ private theorem exists_eventually_integral_log_sum_halfspace_le {f : Θ → ℝ 
   have hW N : 0 < ∑ σ : Fin N → ℤˣ, halfspaceWeight[N, 2 * Λ, v N, s, σ] :=
     Finset.sum_pos (fun σ _ => hw N σ) Finset.univ_nonempty
   -- the comparison argument, uniformly in the number that bounds the model without patterns
-  have hmain := eventually_forall_mem_Icc_le_add (fun N S₁ S₂ h12 hN L hL b hb hb0 h h0 hm =>
+  have hmain := Filter.eventually_forall_mem_Icc_le_add (fun N S₁ S₂ h12 hN L hL b hb hb0 h h0 hm =>
       (hN L hL b hb hb0 h h0 hm).trans (by gcongr))
     (fun S' η' hη' => (eventually_integral_log_sum_mul_exp_le_cascade_stepPath (ν := ν) hζ0 hζ1
       hmono ((sq_nonneg s).trans q0) hqm hql hf hC (m₀ := fun N σ =>
@@ -400,9 +350,9 @@ private theorem exists_eventually_integral_log_sum_halfspace_le {f : Θ → ℝ 
     cascadeTruncatedMeanLogPartition_zero_le_of_halfspaceWeight hN0 hζ0 hζ1 hmono
       (abs_le.2 ⟨hs1.1.le, hs1.2.le⟩) hΛ hL (fun σ => measurable_typedEnergy hf σ)
         (fun _ _ => hC _ _) (hv N) hb hb0 h0 hm
-  have hnorm := integral_log_sum_mul_exp_eq_log_sum_add
-    (P := patternSeqLaw[typedPatternLaw[ν, N]]) (hw N)
-    (E := fun x σ => ∑ a : Fin (M N), typedEnergy[N, f] σ (x a)) fun σ =>
+  have hnorm := integral_log_sum_mul_exp_eq_add_log_sum
+    (ν := patternSeqLaw[typedPatternLaw[ν, N]]) Finset.univ_nonempty (fun σ _ => hw N σ)
+    (E := fun x σ => ∑ a : Fin (M N), typedEnergy[N, f] σ (x a)) fun σ _ =>
       integrable_finsetSum _ fun a _ => .of_bound ((measurable_typedEnergy hf σ).comp
         (measurable_pi_apply _)).aestronglyMeasurable C (ae_of_all _ fun x => hC _ _)
   rw [hnorm, mul_add]
@@ -465,7 +415,7 @@ private theorem exists_le_log_halfspaceWeight_add {N : ℕ} (hN : N ≠ 0) {v : 
   have hR : (N : ℝ)⁻¹ * ∑ i, v i * ((σ i : ℤ) : ℝ) ∈ Icc (-1 : ℝ) 1 := by
     refine abs_le.1 ?_
     rw [abs_mul, abs_of_pos (inv_pos.2 hN1), inv_mul_le_iff₀ hN1, mul_one]
-    exact abs_sum_mul_units_le hv σ
+    exact Int.abs_sum_mul_units_cast_le (by simp) hv σ
   obtain ⟨s, hsT, hs, hgs⟩ := hT _ hR
   refine ⟨⟨s, hsT⟩, ?_⟩
   have hin : N * s ^ 2 ≤ s * ∑ i, v i * ((σ i : ℤ) : ℝ) := by
@@ -549,7 +499,7 @@ theorem eventually_forall_integral_log_sum_exp_add_vector_overlap_le {f : Θ →
   have hlog : Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * Real.log (Fintype.card T)) atTop (𝓝 0) := by
     simpa using (tendsto_natCast_atTop_atTop (R := ℝ)).inv_tendsto_atTop.mul_const
       (Real.log (Fintype.card T))
-  obtain ⟨t, ht0, ht1, ht⟩ := exists_eventually_div_add_mul_div_lt hlog
+  obtain ⟨t, ht0, ht1, ht⟩ := hlog.exists_eventually_div_add_mul_div_lt
     (hM.mul_const ((C : ℝ) ^ 2)) (by positivity : 0 < η / 4)
   filter_upwards [hall, ht, eventually_ne_atTop 0] with N hN htN hN0
   have hN1 : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN0)
