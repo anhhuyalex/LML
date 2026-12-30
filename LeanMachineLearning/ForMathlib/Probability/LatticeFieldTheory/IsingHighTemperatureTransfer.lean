@@ -71,23 +71,24 @@ theorem highTemperature_map_eq_single {I : Ideal R} (hw : ∀ e, w e ∈ I) (hD0
   · simp [hD0]
   · rw [ite_eq_right hs, Ideal.Quotient.eq_zero_iff_mem.2 (hD s hs)]
 
-omit [Fintype H] in
 /-- **The logarithm of the sum over `N` layers is affine in `N`** in each degree less than `N`, for
 power series weights without constant term (Li, Li, Qi and Sun, Lemma A.2). -/
-theorem exists_coeff_logOf_cylinder [Finite H] {σ K : Type*} [Finite σ] [CommRing K] [Algebra ℚ K]
+theorem exists_coeff_logOf_cylinder {σ K : Type*} [Finite σ] [CommRing K] [Algebra ℚ K]
     {w : E → MvPowerSeries σ K} {D : H → MvPowerSeries σ K}
     (hw : ∀ e, w e ∈ Ideal.span (Set.range MvPowerSeries.X)) (hD0 : D 0 = 1)
     (hD : ∀ s ≠ 0, D s ∈ Ideal.span (Set.range MvPowerSeries.X)) :
     ∃ μ a : MvPowerSeries σ K, MvPowerSeries.constantCoeff μ = 1 ∧
-      MvPowerSeries.constantCoeff a = 1 ∧ ∀ (N : ℕ) (d : σ →₀ ℕ), d.degree < N →
+      MvPowerSeries.constantCoeff a = 1 ∧
+      (∃ v : H → MvPowerSeries σ K, v 0 = 1 ∧ (Matrix.of fun s s' ↦
+        D s * ∑ A with ∑ e ∈ A, δ e = s' - s, ∏ e ∈ A, w e).mulVec v = μ • v) ∧
+      ∀ (N : ℕ) (d : σ →₀ ℕ), d.degree < N →
         MvPowerSeries.coeff d (MvPowerSeries.logOf (∑ A : Fin N → Finset E with
           ∑ t, ∑ e ∈ A t, δ e = 0, ∏ t, D (∑ u with u < t, ∑ e ∈ A u, δ e) * ∏ e ∈ A t, w e)) =
           MvPowerSeries.coeff d (MvPowerSeries.logOf a) +
             N • MvPowerSeries.coeff d (MvPowerSeries.logOf μ) := by
-  have := Fintype.ofFinite H
-  obtain ⟨μ, a, hμ, ha, h⟩ := MvPowerSeries.exists_coeff_logOf_pow_apply
+  obtain ⟨μ, a, hμ, ha, heig, h⟩ := MvPowerSeries.exists_coeff_logOf_pow_apply
     (highTemperature_map_eq_single δ w D hw hD0 hD)
-  refine ⟨μ, a, hμ, ha, fun N d hd ↦ ?_⟩
+  refine ⟨μ, a, hμ, ha, heig, fun N d hd ↦ ?_⟩
   rw [← pow_highTemperature_apply]
   exact h N d hd
 

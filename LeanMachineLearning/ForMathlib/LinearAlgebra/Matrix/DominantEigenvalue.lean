@@ -154,10 +154,10 @@ theorem exists_isIdempotentElem_of_map_eq_single {I : Ideal R} [HenselianRing R 
 
 /-- **The powers of a perturbed projector.** If `T` is the projector on the coordinate `i` modulo
 `I`, then `(T ^ N) i i` is `a * μ ^ N` up to `I ^ N`, where `μ ≡ 1` and `a ≡ 1` do not depend
-on `N`. -/
+on `N`, and `μ` is an eigenvalue of `T` with an eigenvector `v i = 1`. -/
 theorem exists_pow_apply_sub_mem_pow {I : Ideal R} [HenselianRing R I] {T : Matrix ι ι R} {i : ι}
     (hT : T.map (Ideal.Quotient.mk I) = single i i 1) :
-    ∃ μ a : R, μ - 1 ∈ I ∧ a - 1 ∈ I ∧
+    ∃ μ a : R, μ - 1 ∈ I ∧ a - 1 ∈ I ∧ (∃ v : ι → R, v i = 1 ∧ T.mulVec v = μ • v) ∧
       ∀ N ≠ 0, (T ^ N) i i - a * μ ^ N ∈ I ^ N := by
   obtain ⟨μ, P, hμ, hP, hTP, hPT, hPred⟩ := exists_isIdempotentElem_of_map_eq_single hT
   have hPii : P i i - 1 ∈ I := by
@@ -179,7 +179,14 @@ theorem exists_pow_apply_sub_mem_pow {I : Ideal R} [HenselianRing R I] {T : Matr
         rw [pow_succ, Matrix.mul_assoc, hTP, Matrix.mul_smul, ih, smul_smul, pow_succ']
     obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hN
     rw [hcomm.mul_pow, hP.one_sub.pow_succ_eq, mul_sub, mul_one, h1, add_sub_cancel]
-  refine ⟨μ, P i i, hμ, hPii, fun N hN ↦ ?_⟩
+  have heig : ∃ v : ι → R, v i = 1 ∧ T.mulVec v = μ • v := by
+    have hu : IsUnit (P i i) := by
+      simpa using Ring.mem_jacobson_iff.1 (HenselianRing.jac hPii) 1
+    refine ⟨Ring.inverse (P i i) • P.col i, Ring.inverse_mul_cancel _ hu, ?_⟩
+    have hcol : T.mulVec (P.col i) = μ • P.col i :=
+      funext fun j ↦ (congrFun₂ hTP j i).trans rfl
+    rw [mulVec_smul, hcol, smul_comm]
+  refine ⟨μ, P i i, hμ, hPii, heig, fun N hN ↦ ?_⟩
   rw [hpow N hN]
   change μ ^ N * P i i + ((T * (1 - P)) ^ N) i i - P i i * μ ^ N ∈ I ^ N
   rw [mul_comm, add_sub_cancel_left]

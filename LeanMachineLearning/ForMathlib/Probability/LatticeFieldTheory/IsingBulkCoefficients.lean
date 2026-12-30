@@ -395,10 +395,20 @@ private lemma exists_box_difference_even [Algebra ℚ K] (d : Fin (r + 1) →₀
   refine sum_congr rfl fun A _ ↦ ?_
   split_ifs <;> simp
 
+-- The transfer matrix of the cross section with sides `m`, in high temperature variables: `X 0`
+-- for the longitudinal and `X i.succ` for the transverse bonds.
+local notation "𝕋[" m "]" =>
+  Matrix.of fun s s' : V[m] → ZMod 2 ↦ (X 0 : MvPowerSeries (Fin (r + 1)) K) ^ hammingNorm s *
+    ∑ A : Finset E[m] with ∑ e ∈ A, (fun x : V[m] ↦ (Pi.single (Prod.fst (Subtype.val e)) 1 +
+        Pi.single (Prod.fst (Subtype.val e) + Pi.single (Prod.snd (Subtype.val e)) (1 : ℤ)) 1 :
+          (Fin r → ℤ) → ZMod 2) (Subtype.val x)) = s' - s,
+      ∏ e ∈ A, X (Fin.succ (Prod.snd (Subtype.val e)))
+
 open scoped Classical in
 /-- The coefficients of `log Z` are affine in the length of the box. -/
 private lemma exists_coeff_logOf_box_affine [Algebra ℚ K] (m : Fin r → ℕ) :
     ∃ μ a : MvPowerSeries (Fin (r + 1)) K, (constantCoeff μ = 1 ∧ constantCoeff a = 1) ∧
+      (∃ v : (V[m] → ZMod 2) → MvPowerSeries (Fin (r + 1)) K, v 0 = 1 ∧ 𝕋[m].mulVec v = μ • v) ∧
       ∀ (n : ℕ) (d : Fin (r + 1) →₀ ℕ), d.degree < n + 1 →
         coeff d (logOf Z[S[n + 1, m]]) = coeff d (logOf a) + (n + 1) • coeff d (logOf μ) := by
   have hX (i : Fin (r + 1)) : (X i : MvPowerSeries (Fin (r + 1)) K) ∈
@@ -409,8 +419,8 @@ private lemma exists_coeff_logOf_box_affine [Algebra ℚ K] (m : Fin r → ℕ) 
     (w := fun e ↦ (X e.val.2.succ : MvPowerSeries (Fin (r + 1)) K))
     (D := fun s : V[m] → ZMod 2 ↦ X 0 ^ hammingNorm s) (fun e ↦ hX _) (by simp)
     fun s hs ↦ Ideal.pow_mem_of_mem _ (hX 0) _ (hammingNorm_pos_iff.2 hs)
-  obtain ⟨μ, a, hμ, ha, h⟩ := h
-  refine ⟨μ, a, ⟨hμ, ha⟩, fun n d hd ↦ ?_⟩
+  obtain ⟨μ, a, hμ, ha, heig, h⟩ := h
+  refine ⟨μ, a, ⟨hμ, ha⟩, heig, fun n d hd ↦ ?_⟩
   rw [sum_box_even_eq_sum_cylinder]
   exact h (n + 1) d hd
 
@@ -424,6 +434,8 @@ not depend on `m`, once all sides are larger than the degree: it is the bulk coe
 theorem exists_transverse_stabilization [Algebra ℚ K] :
     ∃ μ a : (Fin r → ℕ) → MvPowerSeries (Fin (r + 1)) K,
       (∀ m, constantCoeff (μ m) = 1 ∧ constantCoeff (a m) = 1) ∧
+      (∀ m : Fin r → ℕ, ∃ v : (V[m] → ZMod 2) → MvPowerSeries (Fin (r + 1)) K,
+        v 0 = 1 ∧ 𝕋[m].mulVec v = μ m • v) ∧
       (∀ m (n : ℕ) (d : Fin (r + 1) →₀ ℕ), d.degree < n + 1 →
         coeff d (logOf Z[S[n + 1, m]]) =
           coeff d (logOf (a m)) + (n + 1) • coeff d (logOf (μ m))) ∧
@@ -432,8 +444,8 @@ theorem exists_transverse_stabilization [Algebra ℚ K] :
           coeff d (logOf (μ fun i ↦ m i - if i ∈ T then 1 else 0)) = c := by
   classical
   have hcyl := exists_coeff_logOf_box_affine (r := r) (K := K)
-  choose μ a h1 h2 using hcyl
-  refine ⟨μ, a, h1, h2, fun d ↦ ?_⟩
+  choose μ a h1 h3 h2 using hcyl
+  refine ⟨μ, a, h1, h3, h2, fun d ↦ ?_⟩
   obtain ⟨c, hc⟩ := exists_box_difference_even (K := K) d
   refine ⟨c, fun m hm ↦ ?_⟩
   have h0 (T : Finset (Fin r)) : (0 : Fin (r + 1)) ∉ T.map (Fin.succEmb r) := by

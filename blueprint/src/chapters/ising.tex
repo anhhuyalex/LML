@@ -3395,7 +3395,7 @@ $\sigma \in \{-1, 1\}^\iota$.
   \leanok
   Let $R$ be Henselian at an ideal $I$, for example $I$-adically complete, and let $T$ be a square matrix over $R$
   congruent modulo $I$ to the projector $E_{ii}$. There are $\mu \equiv 1$ and an idempotent $P \equiv E_{ii}$ with
-  $T P = \mu P = P T$, and $a \equiv 1$ with $(T^N)_{ii} \equiv a \mu^N \pmod{I^N}$ for $N \ne 0$. This is an
+  $T P = \mu P = P T$, an eigenvector $T v = \mu v$ with $v_i = 1$, and $a \equiv 1$ with $(T^N)_{ii} \equiv a \mu^N \pmod{I^N}$ for $N \ne 0$. This is an
   algebraic form of the spectral step in the proof of Lemma A.2 of Li, Li, Qi and Sun (arXiv:2612.02396), who take
   the Riesz projection of a convergent transfer matrix. It is taken from no source.
 \end{lemma}
@@ -3518,7 +3518,8 @@ $\sigma \in \{-1, 1\}^\iota$.
   On $\mathbb{Z}^{r+1}$ give the bonds of direction $i$ the variable $x_i$, let direction $0$ be the transfer
   direction, and let $Z_{N, m}$ be the sum over the even subgraphs of the box of length $N$ and cross section of sides
   $m$. Then $Z_{n + 1, m}$ is the sum over $n + 1$ layers of the transfer matrix. There are series $\mu_m$ (the
-  vacuum eigenvalue) and $a_m$ with constant coefficient one such that for every monomial $d$ with $\deg d < N$,
+  vacuum eigenvalue: the transfer matrix has an eigenvector $v$ with $v_\emptyset = 1$ and eigenvalue $\mu_m$) and
+  $a_m$ with constant coefficient one such that for every monomial $d$ with $\deg d < N$,
   $[x^d] \log Z_{N, m} = [x^d] \log a_m + N [x^d] \log \mu_m$. Moreover, for every $d$ the alternating sum
   $\sum_{T \subseteq \{1, \dots, r\}} (-1)^{|T|} [x^d] \log \mu_{m - 1_T}$ is the same for all $m$ with all sides
   larger than $\deg d$. For $r = 2$ and one weight in each transverse direction this is the four box difference (A.3).
@@ -3819,13 +3820,15 @@ $\sigma \in \{-1, 1\}^\iota$.
 
 \begin{lemma}[The eigenvector of a simple weight]
   \label{lem:simple_weight_eigenvector}
-  \lean{Matrix.exists_mulVec_eq_smul_of_isUnit_sub, Matrix.eigenvalue_sub_mem_pow_of_isUnit}
+  \lean{Matrix.exists_mulVec_eq_smul_of_isUnit_sub, Matrix.eigenvalue_sub_mem_pow_of_isUnit,
+    MvPowerSeries.eq_of_mulVec_eq_smul_of_map_eq_single}
   \leanok
   \uses{thm:normal_form_generator}
   Let $I$ be a nilpotent ideal, $M \equiv 1$ modulo $I$ and $d_j - d_i$ a unit for $j \neq i$. Then
   $\mathrm{diag}(d) M$ has an eigenvector with $v_i = 1$, with eigenvalue congruent to $d_i$ modulo $I$. If a
   matrix is supported on the entry $(i, i)$ modulo an ideal $I$, then two eigenvectors with $v_i = 1$ and unit
-  eigenvalues have eigenvalues which agree modulo every power of $I$.
+  eigenvalues have eigenvalues which agree modulo every power of $I$. In particular, over power series and
+  modulo the variables, such an eigenvalue is unique.
 \end{lemma}
 \begin{proof}\leanok
   Block diagonalize, separating $i$ from the other states, and transport $e_i$ back. For uniqueness, induct on
