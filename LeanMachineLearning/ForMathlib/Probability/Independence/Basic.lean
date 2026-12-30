@@ -135,7 +135,7 @@ lemma iIndepFun_nat_iff_forall_indepFun [IsProbabilityMeasure μ] {X : ℕ → �
 
 /-- If `X` and `Y` are independent under `μ'` and `f` has law `μ'` under `μ`, then `X ∘ f` and
 `Y ∘ f` are independent under `μ`. -/
-lemma IndepFun.comp_hasLaw {F : Type*} {mF : MeasurableSpace F} [IsFiniteMeasure μ]
+lemma IndepFun.comp_hasLaw {F : Type*} {mF : MeasurableSpace F}
     {μ' : Measure Ω'} {X : Ω' → E} {Y : Ω' → F} {f : Ω → Ω'} (h : X ⟂ᵢ[μ'] Y)
     (hf : HasLaw f μ' μ) (hX : AEMeasurable X μ') (hY : AEMeasurable Y μ') :
     (X ∘ f) ⟂ᵢ[μ] (Y ∘ f) := by

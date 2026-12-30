@@ -138,8 +138,8 @@ theorem covariance_sum_wienerIntegral (hB : IsPreBrownianVector B P) {S T : ℝ�
   have hS := le_max_left S T
   have hT := le_max_right S T
   rw [inner_sum, Finset.sum_eq_single k (fun l _ hl =>
-    hB.inner_wienerIntegral_of_ne hl.symm _ _ _ _) (by simp),
-    ← (hB.isPreBrownianReal k).wienerIntegral_timeMeasureExtendLp hS (f k),
+    hB.inner_wienerIntegral_of_ne hl.symm _ _ _ _) (by simp)]
+  rw [← (hB.isPreBrownianReal k).wienerIntegral_timeMeasureExtendLp hS (f k),
     ← (hB.isPreBrownianReal k).wienerIntegral_timeMeasureExtendLp hT (g k),
     LinearIsometry.inner_map_map, inner_timeMeasureExtendLp hS hT (hf k) (hg k)]
 
