@@ -302,7 +302,7 @@ theorem mul_meanEnergy_sub_log_two_le (hf : Measurable fun x : Θ × ℝ × ℝ 
   ring
 
 /-- Terms `x N / t` and `c N t / 2` are small for a suitable `t`, if `x N → 0` and `c N → c`. -/
-private theorem exists_eventually_div_add_mul_div_lt {x c : ℕ → ℝ} {c₀ η : ℝ}
+theorem exists_eventually_div_add_mul_div_lt {x c : ℕ → ℝ} {c₀ η : ℝ}
     (hx : Tendsto x atTop (𝓝 0)) (hc : Tendsto c atTop (𝓝 c₀)) (hη : 0 < η) :
     ∃ t : ℝ, 0 < t ∧ t ≤ 1 ∧ ∀ᶠ N in atTop, x N / t + c N * t / 2 < η := by
   have h : Tendsto (fun t : ℝ => c₀ * t / 2) (𝓝[>] 0) (𝓝 0) := by

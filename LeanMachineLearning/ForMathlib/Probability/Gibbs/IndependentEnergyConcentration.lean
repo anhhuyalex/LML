@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogSumExpShift
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
@@ -31,6 +32,8 @@ classes is not exponentially large.
 * `MeasureTheory.integral_log_sum_exp_add_sum_le_of_forall_fiber`: the mean free energy is at most
   the largest mean free energy of a class, up to `log n / t + v t / 2`, where `n` is the number of
   classes.
+* `MeasureTheory.integral_log_sum_exp_add_sum_le_of_cover`: the same for a finite cover instead of a
+  partition.
 * `MeasureTheory.integral_log_sum_exp_sum_le_of_forall_integral`: the case of one configuration in
   each class.
 * `MeasureTheory.integral_real_count_tilted_le_exp`: a set of configurations with a smaller mean
@@ -139,6 +142,40 @@ theorem integral_log_sum_exp_add_sum_le_of_forall_fiber [Nonempty S]
     (fun r => hB r.val r.property) ht0 ht1
   rw [Fintype.card_coe] at hmain
   simpa only [hsum] using hmain
+
+/-- **The mean free energy for a cover of the configurations.** Let `h' k s` be finitely many base
+energies such that every configuration `s` has `h s ≤ h' k s` for one of the numbers `k`. If the
+mean free energy with every base energy `h' k` is at most `B`, then the mean free energy with the
+base energy `h` is at most `B + (log n / t + v t / 2)` for every `t ∈ (0, 1]`, where `n` is the
+number of the values `k`. -/
+theorem integral_log_sum_exp_add_sum_le_of_cover [Nonempty S]
+    (hg : ∀ a s, Measurable (g a s)) (hC : ∀ a s t, |g a s t| ≤ C a) (hv : ∑ a, C a ^ 2 ≤ v)
+    {κ : Type*} [Fintype κ] {h : S → ℝ} {h' : κ → S → ℝ} (hcov : ∀ s, ∃ k, h s ≤ h' k s) {B : ℝ}
+    (hB : ∀ k, ∫ x, Real.log (∑ s, Real.exp (h' k s + ∑ a, g a s (x a))) ∂Measure.pi μ ≤ B)
+    {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) :
+    ∫ x, Real.log (∑ s, Real.exp (h s + ∑ a, g a s (x a))) ∂Measure.pi μ ≤
+      B + (Real.log (Fintype.card κ) / t + v * t / 2) := by
+  classical
+  choose j hj using hcov
+  have : Nonempty κ := ⟨j (Classical.arbitrary S)⟩
+  have hi := integrable_and_integral_add_sum_eval (μ := μ) hg hC
+  have h1 := integral_log_sum_exp_le_add_of_injective (ν := Measure.pi μ)
+    (E := fun x s => h s + ∑ a, g a s (x a))
+    (H := fun x (p : κ × S) => h' p.1 p.2 + ∑ a, g a p.2 (x a)) (fun s => (hi h s).1)
+    (fun p => (hi (h' p.1) p.2).1) (ι := fun s => (j s, s)) (fun _ _ h => (Prod.ext_iff.1 h).2)
+    (k := 0) fun x s => by linarith [hj s]
+  have h2 := integral_log_sum_exp_add_sum_le_of_forall_fiber (S := κ × S) (μ := μ)
+    (fun a p => hg a p.2) (fun a p => hC a p.2) (fun p => h' p.1 p.2) hv Prod.fst (B := B)
+    (fun k _ => by
+      have hfib (F : κ × S → ℝ) : ∑ p with p.1 = k, F p = ∑ s, F (k, s) := by
+        rw [Finset.sum_filter, Fintype.sum_prod_type,
+          Finset.sum_eq_single k (fun k' _ hk' => by simp [hk']) (by simp)]
+        simp
+      simpa only [hfib] using hB k) ht0 ht1
+  have hcard : Real.log #((univ : Finset (κ × S)).image Prod.fst) ≤ Real.log (Fintype.card κ) :=
+    Real.log_le_log (Nat.cast_pos.2 (univ_nonempty.image _).card_pos)
+      (Nat.cast_le.2 (Finset.card_le_univ _))
+  linarith [div_le_div_of_nonneg_right hcard ht0.le]
 
 /-- **The mean free energy of few configurations.** If the mean of the energy of every configuration
 is at most `B`, then the mean free energy of `n` configurations is at most

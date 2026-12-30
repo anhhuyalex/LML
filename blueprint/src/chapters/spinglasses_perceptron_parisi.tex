@@ -8620,6 +8620,30 @@ Let $f$ be even with a bounded derivative, and let $f''$ be bounded and nonincre
 The function $U$ is even, and $U''$ is nonincreasing on $[0,\infty)$, since every step of the recursion preserves this property. So $U'$ is concave on $[0,\infty)$ with $U'(0)=0$, and $U'(x)/x$ is nonincreasing. The derivative of $z\mapsto U(\sqrt z)$ is $U'(\sqrt z)/(2\sqrt z)$, which is nonincreasing. The second statement is Jensen's inequality for $H^2$, since $U(H)=U(\sqrt{H^2})$. The source uses the maximum principle for the third derivative in the Parisi equation instead of the first step.
 \end{proof}
 
+\begin{theorem}[An energy of the overlap with a vector]\label{thm:pp:vector-overlap-upper-bound}
+  \lean{SpinGlasses.eventually_forall_integral_log_sum_exp_add_vector_overlap_le,
+        SpinGlasses.cascadeTruncatedMeanLogPartition_zero_le_of_le_exp_mul_dotProduct,
+        SpinGlasses.sum_isingFieldFunctionalWithField_mul_le,
+        SpinGlasses.isingFieldFunctionalWithField_neg,
+        SpinGlasses.isingFieldFunctionalWithField_le_of_abs_le,
+        SpinGlasses.exists_isingFieldFunctionalWithField_sub_le,
+        SpinGlasses.integral_stepPathRecursion_residual,
+        MeasureTheory.integral_log_sum_exp_add_sum_le_of_cover,
+        Filter.eventually_forall_of_forall_choice}
+  \leanok
+  \uses{lem:pp:recursion-square-field, prop:pp:upper-bound, thm:pp:uniform-field}
+\litsource{No source found for this statement; the comparison of the fields is Ali, Boursier, Chen, Ho, Issa and Mourrat 2026, arXiv:2611.03306, Eq.~(2.34)}
+Let $f$ be a bounded measurable activation function, possibly with random types, let $M_N/N\to\alpha>0$, and let $g$ be continuous on $[-1,1]$. Let $V(s)$ be the variational value of $f$ at the overlap $s\in(-1,1)$ with a teacher, as in Theorem~\ref{thm:pp:uniform-field}, and let $B\ge V(s)+g(s)$ for all $s\in(-1,1)$. Then for every $\eta>0$ and all large $N$, for all vectors $v\in\mathbb R^N$ with $|v|^2\le N$,
+\[
+ \frac1N\,\mathbb E\log\Big(2^{-N}\sum_\sigma\exp\Big(Ng\big(N^{-1}v\cdot\sigma\big)+\sum_{a\le M_N}f(N^{-1/2}\sigma\cdot x_a)\Big)\Big)\le B+\eta,
+\]
+where the patterns $x_a$ are independent standard Gaussian vectors. For $v=(1,\dots,1)$ the smallest such $B$ is the limit.
+\end{theorem}
+\begin{proof}
+  \leanok
+By the continuity of $g$ and the compactness of $[-1,1]$ there are finitely many $s\in(-1,1)$ such that every $R\in[-1,1]$ satisfies $sR\ge s^2$ and $g(R)\le g(s)+\eta/4$ for one of them. So the half-spaces $\{\sigma:s\,(v\cdot\sigma)\ge Ns^2\}$ cover all configurations, and by the concentration of the free energy it is enough to bound the free energy in each of them by $V(s)+o(1)$. Give the weight $\exp(-KN)$ to the configurations outside the half-space, with a large constant $K$. The comparison argument of Proposition~\ref{prop:pp:upper-bound} allows these weights. They enter only through the model without patterns, and they are at most $2\exp(\lambda(v\cdot\sigma-Ns))$ for all bounded $\lambda$ with the sign of $s$. So the site term is the mean over $i$ of the values $U(\lambda v_i)$ of the recursion that starts from $\log\cosh$, and by Lemma~\ref{lem:pp:recursion-square-field} it is at most $U(\lambda)$, as for $v=(1,\dots,1)$. The pattern term is the value of $f$ at the path $q$ with $q\ge s^2$. It is the mean over the field $z$ of a teacher of the value of $y\mapsto f(sz+\sqrt{1-s^2}\,y)$ at the path $(q-s^2)/(1-s^2)$, since the first step of the recursion is a Gaussian mean. The bound is uniform in $v$, because it holds for every sequence of vectors.
+\end{proof}
+
 \begin{lemma}[The recursion for a quadratic activation]\label{lem:pp:quadratic-path-value}
   \lean{SpinGlasses.quadraticPathDenom, SpinGlasses.quadraticPathValue,
         ProbabilityTheory.logMeanExp_half_mul_sq_add_gaussianReal,

@@ -21,6 +21,9 @@ the property `P k` for all large `n` (`Filter.exists_forall_eventually_atTop`).
 In particular, an iterated limit, first `n → ∞` and then `e → l`, is attained along a diagonal
 sequence `e n → l` (`Filter.Tendsto.exists_seq_tendsto_of_curry`). An iterated limit in a
 topological space is a limit along the curried filter (`Filter.Tendsto.curry_nhds`).
+
+A property that holds eventually along every choice of points holds eventually for all points
+(`Filter.eventually_forall_of_forall_choice`).
 -/
 
 public section
@@ -43,6 +46,19 @@ theorem exists_forall_eventually_atTop {A : ℕ → Type*} [∀ n, Nonempty (A n
   refine ⟨x, fun k => ?_⟩
   filter_upwards [h (k + 1), eventually_ge_atTop (k + 1)] with n h1 h2
   exact hx n k (Nat.le_findGreatest h2 h1)
+
+/-- **Uniformity from choices.** If for every choice of points `x i ∈ A i` the point `x i` has the
+property `P i` eventually, then eventually all points of `A i` have the property `P i`. -/
+theorem eventually_forall_of_forall_choice {ι : Type*} {l : Filter ι} {A : ι → Type*}
+    [∀ i, Nonempty (A i)] {P : ∀ i, A i → Prop} (h : ∀ x : ∀ i, A i, ∀ᶠ i in l, P i (x i)) :
+    ∀ᶠ i in l, ∀ x, P i x := by
+  have hex (i : ι) : ∃ x : A i, P i x → ∀ y, P i y := by
+    by_cases hi : ∀ y, P i y
+    · exact ⟨Classical.arbitrary _, fun _ => hi⟩
+    · obtain ⟨y, hy⟩ := not_forall.1 hi
+      exact ⟨y, fun h => absurd h hy⟩
+  choose x hx using hex
+  exact (h x).mono hx
 
 /-- The curried filter of two nontrivial filters is nontrivial. -/
 instance NeBot.curry {E D : Type*} {l : Filter E} {m : Filter D} [l.NeBot] [m.NeBot] :
