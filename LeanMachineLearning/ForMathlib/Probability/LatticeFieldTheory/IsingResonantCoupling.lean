@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Algebra.ConvolutionTreeNormalForm
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingResonantDegree
 public import LeanMachineLearning.ForMathlib.RingTheory.PrimitiveRootPow
+public import LeanMachineLearning.ForMathlib.Combinatorics.BondSetAmplitude
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingFirstResidue
 public import TauCeti.FieldTheory.RatFunc.Specialization
 
@@ -25,6 +26,8 @@ odd.
 
 * `Matrix.exists_eigenvalue_first_residue_sum_trees`: the first residue of the vacuum eigenvalue
   over the rational functions is a sum of squares of tree sums.
+* `Matrix.coeff_aeval_sum_sq_trees_ne_zero`: the first residue stays nonzero when the bonds of each
+  direction share one variable.
 * `Matrix.coupling_sub_sum_trees_mem`: at a primitive root of unity, the coupling is the sum over
   the all odd spanning trees.
 * `Matrix.tree_of_coeff_coupling_ne_zero`
@@ -560,26 +563,36 @@ local macro "𝒫[" a:term ", " b:term ", " ζ:term ", " t:term "]" : term => `(
         Ring.inverse (1 - $ζ ^ hammingNorm (∑ e ∈ D,
           (Pi.single ($a e.val) 1 + Pi.single ($b e.val) 1 : _ → ZMod 2)))) univ) * ∏ e ∈ F, X e)
 
+omit [Fintype E] in
+/-- A set of bonds with boundary `t`, all of whose ends lie in the support of `t`, touches exactly
+the sites of `t`. -/
+private lemma image_union_image_eq_support (a b : E → V) {F : Finset E}
+    {t : V → ZMod 2} (hFt : ∑ e ∈ F, (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2) = t)
+    (htouch : ∀ e ∈ F, t (a e) ≠ 0 ∧ t (b e) ≠ 0) :
+    F.image a ∪ F.image b = univ.filter fun v ↦ t v ≠ 0 := by
+  classical
+  refine Subset.antisymm (union_subset ?_ ?_) fun v hv ↦ ?_
+  · exact image_subset_iff.2 fun e he ↦ mem_filter.2 ⟨mem_univ _, (htouch e he).1⟩
+  · exact image_subset_iff.2 fun e he ↦ mem_filter.2 ⟨mem_univ _, (htouch e he).2⟩
+  by_contra h
+  refine (mem_filter.1 hv).2 ?_
+  rw [← hFt, Finset.sum_apply]
+  refine sum_eq_zero fun e he ↦ ?_
+  rw [mem_union, not_or] at h
+  have h1 : v ≠ a e := fun hv ↦ h.1 (hv ▸ mem_image_of_mem a he)
+  have h2 : v ≠ b e := fun hv ↦ h.2 (hv ▸ mem_image_of_mem b he)
+  simp [h1, h2]
+
 /-- Every all odd spanning tree of `t`, with `m + 1` flipped spins, has `m` bonds. -/
 private lemma sum_trees_mem_pow [DecidableEq E] {k : Type*} [Field k] (a b : E → V) {m : ℕ}
     (ζ : k) {t : V → ZMod 2} (ht : hammingNorm t = m + 1) :
     𝒫[a, b, ζ, t] ∈ idealOfVars E k ^ m := by
   refine sum_mem fun F hF ↦ Ideal.mul_mem_left _ _ ?_
   obtain ⟨-, hFt, htouch, -, hcard⟩ := mem_filter.1 hF
-  have himage : F.image a ∪ F.image b = univ.filter fun v ↦ t v ≠ 0 := by
-    refine Subset.antisymm (union_subset ?_ ?_) fun v hv ↦ ?_
-    · exact image_subset_iff.2 fun e he ↦ mem_filter.2 ⟨mem_univ _, (htouch e he).1⟩
-    · exact image_subset_iff.2 fun e he ↦ mem_filter.2 ⟨mem_univ _, (htouch e he).2⟩
-    by_contra h
-    refine (mem_filter.1 hv).2 ?_
-    rw [← hFt, Finset.sum_apply]
-    refine sum_eq_zero fun e he ↦ ?_
-    rw [mem_union, not_or] at h
-    have h1 : v ≠ a e := fun hv ↦ h.1 (hv ▸ mem_image_of_mem a he)
-    have h2 : v ≠ b e := fun hv ↦ h.2 (hv ▸ mem_image_of_mem b he)
-    simp [h1, h2]
   have hF : #F = m := by
-    have : #(F.image a ∪ F.image b) = m + 1 := by rw [himage]; exact ht
+    have : #(F.image a ∪ F.image b) = m + 1 := by
+      rw [image_union_image_eq_support a b hFt htouch]
+      exact ht
     omega
   rw [← hF, ← prod_const]
   exact Ideal.prod_mem_prod fun e _ ↦ Ideal.subset_span ⟨e, rfl⟩
@@ -772,5 +785,124 @@ theorem exists_eigenvalue_first_residue_sum_trees [DecidableEq E] {k : Type*} [F
   rw [hxg]
   exact sum_map_coupling_eq_sum_sq a b hζ g
     (show g (hunit.unit : R) = ζ from hgq) hT hS h0 hC
+
+/-- At `exp (π i / r)` the tree sum of `t`, with `2 r` flipped spins, has all its coefficients of
+the same sign `(-1) ^ (r - 1)`. -/
+private lemma exists_nonneg_sum_trees [DecidableEq E] {ι : Type*} (a b : E → V) (dir : E → ι)
+    (hdeg : ∀ v, #{e | a e = v ∨ b e = v} ≤ 4) {r : ℕ} (hr : 2 ≤ r) {t : V → ZMod 2}
+    (ht : hammingNorm t = 2 * r) :
+    ∃ c : Finset E → ℝ, (∀ F, 0 ≤ c F) ∧
+      (∀ F : Finset E, (∑ e ∈ F, (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2)) = t →
+        (∀ e ∈ F, t (a e) ≠ 0 ∧ t (b e) ≠ 0) →
+        (∀ W : Finset V, (∀ e ∈ F, a e ∈ W ↔ b e ∈ W) →
+          (∀ e ∈ F, a e ∈ W) ∨ ∀ e ∈ F, a e ∉ W) →
+        #(F.image a ∪ F.image b) = #F + 1 → 0 < c F) ∧
+      aeval (fun e ↦ (X (dir e) : MvPolynomial ι ℂ))
+          𝒫[a, b, Complex.exp (Real.pi * Complex.I / r), t] =
+        (-1) ^ (r - 1) * ∑ F : Finset E with
+          (∑ e ∈ F, (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2)) = t ∧
+            (∀ e ∈ F, t (a e) ≠ 0 ∧ t (b e) ≠ 0) ∧
+            (∀ W : Finset V, (∀ e ∈ F, a e ∈ W ↔ b e ∈ W) →
+              (∀ e ∈ F, a e ∈ W) ∨ ∀ e ∈ F, a e ∉ W) ∧
+            #(F.image a ∪ F.image b) = #F + 1,
+          monomial (∑ e ∈ F, Finsupp.single (dir e) 1) (c F : ℂ) := by
+  classical
+  have key (F : Finset E) : ∃ c : ℝ, 0 ≤ c ∧
+      ((∑ e ∈ F, (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2)) = t →
+        (∀ e ∈ F, t (a e) ≠ 0 ∧ t (b e) ≠ 0) →
+        (∀ W : Finset V, (∀ e ∈ F, a e ∈ W ↔ b e ∈ W) →
+          (∀ e ∈ F, a e ∈ W) ∨ ∀ e ∈ F, a e ∉ W) →
+        #(F.image a ∪ F.image b) = #F + 1 → 0 < c ∧
+        weakOrderSum (A := Empty) Empty.elim Empty.elim (∅ : Set Empty)
+          (fun D : Finset F ↦ Complex.exp (Real.pi * Complex.I / r) ^ hammingNorm (∑ e ∈ D,
+              (Pi.single (a e.val) 1 + Pi.single (b e.val) 1 : V → ZMod 2)) *
+            Ring.inverse (1 - Complex.exp (Real.pi * Complex.I / r) ^ hammingNorm (∑ e ∈ D,
+              (Pi.single (a e.val) 1 + Pi.single (b e.val) 1 : V → ZMod 2)))) univ =
+          (-1) ^ (r - 1) * (c : ℂ)) := by
+    by_cases h : (∑ e ∈ F, (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2)) = t ∧
+        (∀ e ∈ F, t (a e) ≠ 0 ∧ t (b e) ≠ 0) ∧
+        (∀ W : Finset V, (∀ e ∈ F, a e ∈ W ↔ b e ∈ W) →
+          (∀ e ∈ F, a e ∈ W) ∨ ∀ e ∈ F, a e ∉ W) ∧ #(F.image a ∪ F.image b) = #F + 1
+    swap
+    · exact ⟨0, le_rfl, fun h1 h2 h3 h4 ↦ absurd ⟨h1, h2, h3, h4⟩ h⟩
+    obtain ⟨hFt, htouch, hsplit, hcard⟩ := h
+    have himage := image_union_image_eq_support a b hFt htouch
+    obtain ⟨c, hc, hW⟩ := Finset.exists_pos_weakOrderSum_boundary_exp a b F hsplit hcard hr
+      (by rw [himage]; exact ht) (fun v hv ↦ by
+        rw [hFt]
+        rw [himage] at hv
+        exact (mem_filter.1 hv).2)
+      (fun v ↦ (card_le_card (filter_subset_filter _ (subset_univ F))).trans (hdeg v))
+    exact ⟨c, hc.le, fun _ _ _ _ ↦ ⟨hc, hW⟩⟩
+  choose c hc0 hc using key
+  refine ⟨c, hc0, fun F h1 h2 h3 h4 ↦ (hc F h1 h2 h3 h4).1, ?_⟩
+  rw [map_sum, mul_sum]
+  refine sum_congr rfl fun F hF ↦ ?_
+  obtain ⟨-, h1, h2, h3, h4⟩ := mem_filter.1 hF
+  rw [map_mul, aeval_C, map_prod, (hc F h1 h2 h3 h4).2, monomial_sum_index]
+  simp only [aeval_X, algebraMap_eq, map_mul, map_pow, map_neg, map_one]
+  rw [mul_assoc]
+  rfl
+
+/-- **The first residue survives equal couplings** (Li, Li, Qi and Sun, proof of Proposition A.1):
+give the bonds of each direction one variable. When no site has more than four bonds and some
+configuration `t` of `2 r` flipped spins has an all odd spanning tree `F`, the sum of squares of the
+tree sums at `exp (π i / r)` has a nonzero coefficient at the square of the monomial of `F`. -/
+theorem coeff_aeval_sum_sq_trees_ne_zero [DecidableEq E] {ι : Type*} (a b : E → V) (dir : E → ι)
+    (hdeg : ∀ v, #{e | a e = v ∨ b e = v} ≤ 4) {r : ℕ} (hr : 2 ≤ r) {t₀ : V → ZMod 2}
+    (ht₀ : hammingNorm t₀ = 2 * r) {F₀ : Finset E}
+    (hFt : ∑ e ∈ F₀, (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2) = t₀)
+    (htouch : ∀ e ∈ F₀, t₀ (a e) ≠ 0 ∧ t₀ (b e) ≠ 0)
+    (hsplit : ∀ W : Finset V, (∀ e ∈ F₀, a e ∈ W ↔ b e ∈ W) →
+      (∀ e ∈ F₀, a e ∈ W) ∨ ∀ e ∈ F₀, a e ∉ W)
+    (hcard : #(F₀.image a ∪ F₀.image b) = #F₀ + 1) :
+    (aeval (fun e ↦ (X (dir e) : MvPolynomial ι ℂ))
+      (∑ t : V → ZMod 2 with hammingNorm t = 2 * r,
+        𝒫[a, b, Complex.exp (Real.pi * Complex.I / r), t] ^ 2)).coeff
+      ((∑ e ∈ F₀, Finsupp.single (dir e) 1) + ∑ e ∈ F₀, Finsupp.single (dir e) 1) ≠ 0 := by
+  classical
+  have key (t : V → ZMod 2) (ht : hammingNorm t = 2 * r) :=
+    exists_nonneg_sum_trees a b dir hdeg hr ht
+  choose! c hc0 hcpos hc using key
+  set n : Finset E → ι →₀ ℕ := fun F ↦ ∑ e ∈ F, Finsupp.single (dir e) 1 with hn
+  set 𝒯 : (V → ZMod 2) → Finset (Finset E) := fun t ↦ univ.filter fun F ↦
+    (∑ e ∈ F, (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2)) = t ∧
+      (∀ e ∈ F, t (a e) ≠ 0 ∧ t (b e) ≠ 0) ∧
+      (∀ W : Finset V, (∀ e ∈ F, a e ∈ W ↔ b e ∈ W) →
+        (∀ e ∈ F, a e ∈ W) ∨ ∀ e ∈ F, a e ∉ W) ∧
+      #(F.image a ∪ F.image b) = #F + 1 with h𝒯
+  have hsq : aeval (fun e ↦ (X (dir e) : MvPolynomial ι ℂ))
+      (∑ t : V → ZMod 2 with hammingNorm t = 2 * r,
+        𝒫[a, b, Complex.exp (Real.pi * Complex.I / r), t] ^ 2) =
+      ∑ t : V → ZMod 2 with hammingNorm t = 2 * r, ∑ F ∈ 𝒯 t, ∑ G ∈ 𝒯 t,
+        monomial (n F + n G) ((c t F : ℂ) * c t G) := by
+    rw [map_sum]
+    refine sum_congr rfl fun t ht ↦ ?_
+    rw [map_pow, hc t (mem_filter.1 ht).2, mul_pow, ← pow_mul, mul_comm (r - 1),
+      pow_mul, neg_one_sq, one_pow, one_mul, sq, sum_mul_sum]
+    simp only [monomial_mul_monomial, h𝒯, hn]
+  have hreal : (aeval (fun e ↦ (X (dir e) : MvPolynomial ι ℂ))
+      (∑ t : V → ZMod 2 with hammingNorm t = 2 * r,
+        𝒫[a, b, Complex.exp (Real.pi * Complex.I / r), t] ^ 2)).coeff (n F₀ + n F₀) =
+      ((∑ t : V → ZMod 2 with hammingNorm t = 2 * r, ∑ F ∈ 𝒯 t, ∑ G ∈ 𝒯 t,
+        if n F + n G = n F₀ + n F₀ then c t F * c t G else 0 : ℝ) : ℂ) := by
+    rw [hsq]
+    simp only [AddMonoidAlgebra.coeff_sum, sum_apply, coeff_monomial, Complex.ofReal_sum,
+      apply_ite Complex.ofReal, Complex.ofReal_mul, Complex.ofReal_zero]
+    exact sum_congr rfl fun t _ ↦ sum_congr rfl fun F _ ↦ sum_congr rfl fun G _ ↦
+      if_congr eq_comm rfl rfl
+  rw [hreal, Complex.ofReal_ne_zero]
+  have hF₀ : F₀ ∈ 𝒯 t₀ := mem_filter.2 ⟨mem_univ _, hFt, htouch, hsplit, hcard⟩
+  have hterm (t : V → ZMod 2) (ht : hammingNorm t = 2 * r) (F G : Finset E) :
+      0 ≤ if n F + n G = n F₀ + n F₀ then c t F * c t G else 0 := by
+    split_ifs
+    exacts [mul_nonneg (hc0 t ht F) (hc0 t ht G), le_rfl]
+  refine (sum_pos' (fun t ht ↦ sum_nonneg fun F _ ↦ sum_nonneg fun G _ ↦
+    hterm t (mem_filter.1 ht).2 F G) ⟨t₀, mem_filter.2 ⟨mem_univ _, ht₀⟩, ?_⟩).ne'
+  have hpos := hcpos t₀ ht₀ F₀ hFt htouch hsplit hcard
+  refine sum_pos' (fun F _ ↦ sum_nonneg fun G _ ↦ hterm t₀ ht₀ F G) ⟨F₀, hF₀, ?_⟩
+  refine sum_pos' (fun G _ ↦ hterm t₀ ht₀ F₀ G) ⟨F₀, hF₀, ?_⟩
+  rw [ite_eq_left rfl]
+  exact mul_pos hpos hpos
 
 end Matrix

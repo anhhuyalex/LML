@@ -3969,6 +3969,20 @@ $\sigma \in \{-1, 1\}^\iota$.
   $P_t$ in degree $m$.
 \end{proof}
 
+\begin{theorem}[The first residue survives equal couplings; Li--Li--Qi--Sun, first paper, proof of Proposition A.1]
+  \label{thm:first_residue_nonzero}
+  \lean{Matrix.coeff_aeval_sum_sq_trees_ne_zero}
+  \leanok
+  \uses{thm:first_residue_sum_trees, thm:bond_tree_sign}
+  Give all bonds of one direction the same variable, let no site have more than four bonds, and let $t$ with $2r$
+  sites have a spanning tree $F$ with all degrees odd. At $\zeta = e^{\pi i / r}$ the sum $\sum_{|t| = 2r} P_t^2$ has a
+  nonzero coefficient at the square of the monomial of $F$.
+\end{theorem}
+\begin{proof}\leanok
+  Every coefficient of $P_t$ has the sign $(-1)^{r-1}$, so $\sum_t P_t^2$ has nonnegative coefficients, and the
+  pair $(F, F)$ contributes a positive term.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}

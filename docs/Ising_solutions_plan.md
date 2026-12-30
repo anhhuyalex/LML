@@ -1235,6 +1235,11 @@ Duplicates and generalizations (29 December, after the continuity results):
        coefficient of grade `(r, r - 1)` from translation classes of the zigzag trees.
      - Done (29 December): the instance over `k(p)`, Lemma A.5 (A.7)
        (`Matrix.exists_eigenvalue_first_residue_sum_trees`).
+     - Done (29 December): the sum of squares stays nonzero with one variable per direction
+       (`Matrix.coeff_aeval_sum_sq_trees_ne_zero`, any lattice with at most four bonds per site). Next:
+       (a) a zigzag tree in the grid for each `r`; (b) match the eigenvalue with bond variables to the
+       transverse series `μ m` of `exists_transverse_stabilization`; (c) the box difference counts each
+       translation class once; (d) apply the criterion.
      - Duplicate pass (29 December): the matrix algebra cut out entry by entry had three versions (a charge
        grading in `MatrixBlockDiagonalization.lean`, a monomial boundary grading in
        `ConvolutionTreeNormalForm.lean`, a family of ideals). All three are now `Matrix.subalgebraOfSubmodules`
