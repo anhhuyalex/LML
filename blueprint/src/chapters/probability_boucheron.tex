@@ -91,6 +91,57 @@ For every point $x$ of a product space and every set $s$ of indices, let a prope
 Describe a set $s$ by the vector of the bits $\mathbf 1_{i\in s}$. The projection that forgets the bit $i$ gives the same vectors for $s$ and for $s\setminus\{i\}$, which has the property if $s$ has it. So the projection has as many elements as there are sets with the property that do not contain $i$. This does not depend on $x_i$, and Theorem~\ref{thm:boucheron:combinatorial-entropy} applies with $b=2$.
 \end{proof}
 
+\section{Birg\'e's inequality (Section~4.12)}\label{sec:boucheron:birge}
+
+Let $h(a,b)=a\log\frac ab+(1-a)\log\frac{1-a}{1-b}$ be the relative entropy of two Bernoulli laws, and let $D(P\|Q)$ be the relative entropy. Tau Ceti has the joint convexity of $h$ and the inequality $h(P(A),Q(A))\le D(P\|Q)$, which is Theorem~4.20 of the book.
+
+\begin{theorem}[The binary divergence of mean probabilities]\label{thm:boucheron:binary-divergence-mean}
+  \lean{TauCeti.klBin_le_klBin, InformationTheory.ofReal_klBin_le_sum_klDiv}
+  \leanok
+\litsource{not in the book, which has the case of Theorem~\ref{thm:boucheron:birge}}
+Let $P_i$ and $Q_i$ be probability measures, $A_i$ events, and $w_i\ge0$ weights with the sum $1$. If
+$\sum_iw_iQ_i(A_i)\le b\le a\le\sum_iw_iP_i(A_i)$, then
+\[
+ h(a,b)\le\sum_iw_iD(P_i\|Q_i) .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+We may assume that $D(P_i\|Q_i)<\infty$ if $w_i>0$. Let $a'$ and $b'$ be the two weighted means of the probabilities. Joint convexity and $h(P_i(A_i),Q_i(A_i))\le D(P_i\|Q_i)$ give the bound for $h(a',b')$. The two sections of the convex function $h$ are nonnegative and vanish on the diagonal. So $h(a,b)\le h(a',b)\le h(a',b')$ for $b'\le b\le a\le a'$.
+\end{proof}
+
+\begin{theorem}[Birg\'e's inequality]\label{thm:boucheron:birge}
+  \lean{InformationTheory.ofReal_klBin_le_inv_mul_sum_klDiv, TauCeti.mul_log_add_one_le_klBin,
+        InformationTheory.ofReal_mul_log_le_inv_mul_sum_klDiv}
+  \leanok
+  \uses{thm:boucheron:binary-divergence-mean}
+\litsource{Boucheron--Lugosi--Massart, second inequality of Theorem~4.21, there with $a=\min_iP_i(A_i)$; the logarithmic form is not in the book}
+Let $P_0,\dots,P_N$ be probability measures and $A_0,\dots,A_N$ disjoint events, $N\ge1$. Let $a\ge\frac1{N+1}$ satisfy $a\le P_0(A_0)$ and $a\le\frac1N\sum_{i=1}^NP_i(A_i)$. Then
+\[
+ h\Bigl(a,\frac{1-a}N\Bigr)\le\frac1N\sum_{i=1}^ND(P_i\|P_0) .
+\]
+If $a\ge\frac{2e}{2e+1}$, then also $a\log(N+1)\le\frac1N\sum_{i=1}^ND(P_i\|P_0)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:binary-divergence-mean}
+The events are disjoint, so $\frac1N\sum_{i\ge1}P_0(A_i)\le\frac{1-P_0(A_0)}N\le\frac{1-a}N$, and $\frac{1-a}N\le a$ because $a\ge\frac1{N+1}$. The first inequality is Theorem~\ref{thm:boucheron:binary-divergence-mean} with equal weights and $b=\frac{1-a}N$.
+
+For the second one let first $a<1$. Since $\log(1-\frac{1-a}N)\le0$,
+\[
+ h\Bigl(a,\frac{1-a}N\Bigr)\ge a\log N+a\log\frac a{1-a}+(1-a)\log(1-a) .
+\]
+By assumption $\log\frac a{1-a}\ge1+\log2$. Also $(1-a)\log(1-a)\ge-\frac1e\ge-a$. So the right-hand side is at least $a\log(2N)\ge a\log(N+1)$. For $a=1$ the assumptions hold for all smaller values of $a$, and the bound follows in the limit.
+\end{proof}
+
+\begin{remark}[The first inequality of Theorem~4.21]\label{rem:boucheron:birge}
+  \lean{TauCeti.klBin_inv_natCast_add_one}
+  \leanok
+  \uses{thm:boucheron:birge}
+\litsource{Boucheron--Lugosi--Massart, first inequality of Theorem~4.21; the counterexample is not in the book}
+The theorem of the book also states $a\le h(a,\frac{1-a}N)$. This is false for $a=\frac1{N+1}$, which the theorem allows: then $\frac{1-a}N=a$ and $h(a,a)=0$. This value occurs if all $P_i$ are the uniform law on $N+1$ points and the $A_i$ are the single points. The inequality $a\log(N+1)\le h(a,\frac{1-a}N)$ for $\frac{2e}{2e+1}\le a<1$ can be used in its place.
+\end{remark}
+
 \section{Isoperimetry on the cube (Chapter~10)}\label{sec:boucheron:cube}
 
 Let $\varphi$ and $\Phi$ be the density and the distribution function of the standard Gaussian law. The \emph{Gaussian isoperimetric function} is $\gamma(u)=\varphi(\Phi^{-1}(u))$ for $0<u<1$ and
@@ -1109,6 +1160,7 @@ $F=\{0,-x\}$. Then $M=0$ and $Z=X$, but $(Z-\mathbb EZ)_+$ is not zero.
 \begin{itemize}
 \item Section~4.5: the base $b$ of the logarithm is called an arbitrary positive number, but it must be greater than $1$. For $b<1$ the entropy $\log_b|T(x)|$ is negative as soon as $T(x)$ has two elements, and then $\operatorname{Var}Z\le\mathbb EZ$ is false.
 \item Corollary~4.6 is stated for an arbitrary class of sets. For an uncountable class the number of traces need not be measurable; Theorem~\ref{thm:boucheron:vc-entropy} has a countable class for the bound of the variance.
+\item Theorem~4.21: the first inequality $a\le h(a,\frac{1-a}N)$ is false for $a=\frac1{N+1}$; see Remark~\ref{rem:boucheron:birge}.
 \item Proof of Lemma~10.9: in the formula for $F'(x)$, the factor $\gamma(c+cx)-q\gamma(c)$ must be $\gamma(c+px)-q\gamma(c)$. The case $c=0$ needs a separate argument, because $\gamma'(0)=+\infty$ and $F'(0)=0$ then has no meaning. The statement follows for $c=0$ by continuity; see Theorem~\ref{thm:boucheron:two-point}.
 \item Before Corollary~10.7: $\mathbb E\|\nabla\mathbf 1_A\|^2=|\partial_E(A)|2^{-(n+1)}$ is $I(A)/4$, not $I(A)/2$, because $I(A)=2|\partial_E(A)|2^{-n}$. For $A=\{x_1=1\}$ the two sides are $\frac14$ and $I(A)=1$. The corollary is true as stated, and it holds with the constant $4$ in place of $2$; see Theorem~\ref{thm:boucheron:pivotal-isoperimetry}.
 \item Example~10.12: the set $A$ represents the disconnected graphs, not the connected ones. If $G$ is connected after the removal of any $k$ edges, the argument gives $h_A\ge k+1$ on the boundary; see Theorem~\ref{thm:boucheron:random-subgraph}.

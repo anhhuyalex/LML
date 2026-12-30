@@ -35,7 +35,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 4.13–4.15, 4.17, 4.18 | Tau Ceti: `Integral/Entropy/Duality.lean`, `EntropyMethod/Transportation.lean`; 4.18 for general `φ` to check |
 | 4.16 (the mean minimizes the expected Bregman divergence) | **done**, see below |
 | 4.19, 4.20 | Tau Ceti: `KullbackLeibler/{Pinsker,DataProcessing}.lean` |
-| 4.21 (Birgé) | **missing** |
+| 4.21 (Birgé) | **done**, see below |
 | 4.23–4.25 | Tau Ceti: `Lebesgue/BrunnMinkowski/`, `Integral/PrekopaLeindler/` |
 | 5.1–5.8 | Tau Ceti: `Poincare/Gaussian/LogSobolev/`, `Gaussian/{BorellTIS,SupLipschitz}.lean`; LML: `MarkovChain/Hypercontractivity.lean` |
 | 5.9, 5.10, 13.12, 13.15–13.17 (Johnson–Lindenstrauss for sets, Klartag–Mendelson) | **missing** |
@@ -89,7 +89,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
    whole class, so the variance and entropy cases become examples.
 2. Moment inequalities (Chapter 15), which need 1.
 3. Bobkov's inequality on the cube, Tillich–Zémor and Margulis (Chapter 10).
-4. Small gaps in Chapters 2–4: 4.21 (4.16 and 4.5–4.8 are done).
+4. Small gaps in Chapters 2–4: done (4.16, 4.21, 4.5–4.8); the rows "to check" remain.
 5. The entropy method (Chapter 6): 6.5, 6.9, 6.17–6.24, 6.27–6.31.
 6. Suprema of empirical processes (Chapters 11 and 12), then Chapter 13.
 7. Chapters 5, 7, 8 and 9: the remaining statements.
@@ -108,6 +108,7 @@ All files are in `ForMathlib/MeasureTheory/Integral/PhiEntropy/` unless a path i
 | 4.8 | `isSelfBounding_logb_ncard_setOf_mem`, `variance_logb_ncard_setOf_mem_le` | `CombinatorialEntropy.lean` |
 | 6.14 | `IsSelfBounding.logb_integral_rpow_le`, `integral_le_logb_integral_rpow`, tails | `CombinatorialEntropy.lean`, `LargestConfiguration.lean` |
 | 4.16 | `phiEntropy_le_integral_bregmanDiv`, `integral_bregmanDiv_integral` | `Basic.lean` |
+| 4.21, second inequality | `ofReal_klBin_le_inv_mul_sum_klDiv`, `ofReal_klBin_le_sum_klDiv`, `ofReal_mul_log_le_inv_mul_sum_klDiv` | `InformationTheory/KullbackLeibler/BirgeInequality.lean` |
 | Lemmas 10.4, 10.5, 10.9 | `gaussianIsoperimetricProfile_add_div_two_le`, `gaussianIsoperimetricProfile_mul_add_one_sub_mul_le` | `Probability/Distributions/Gaussian/IsoperimetricProfileTwoPoint.lean` |
 | Lemma 10.6 | `apply_lintegral_pi_le` | `MeasureTheory/Integral/Pi/GradientTensorization.lean` |
 | Theorems 10.2, 10.8 | `gaussianIsoperimetricProfile_integral_pi_bool_le{,_of_uniform}` | `Probability/CubeIsoperimetry.lean` |
@@ -168,6 +169,11 @@ assumes that `Z` is integrable. The Rademacher averages take values in a normed 
 weights are any centered variables with `|ε i| ≤ 1`. The index sets of the suprema are countable,
 because the supremum must be measurable.
 
+Generality of Theorem 4.21: `ofReal_klBin_le_sum_klDiv` has any weights, a reference law for every
+index and events that need not be measurable or disjoint. Tau Ceti's proof of Fano's inequality
+(`fano_average_of_klDiv_ne_top`) contains the case of equal weights and one reference law; it could
+use this theorem (noted in the list of candidates for Tau Ceti).
+
 Generality of Section 4.5: classes of functions with finitely many values instead of classes of
 sets, and any hereditary property instead of increasing subsequences. The class must be countable
 for the bound of the variance, because the number of traces must be measurable. The second example
@@ -219,6 +225,8 @@ the blueprint only.
 
 - **Section 4.5.** The base `b` must be greater than `1`, and an uncountable class of sets needs a
   measurability assumption.
+- **Theorem 4.21, first inequality.** `a ≤ h(a, (1 - a) / N)` is false for `a = 1 / (N + 1)`:
+  `klBin_inv_natCast_add_one`. The bound `a * log (N + 1)` for `a ≥ 2e / (2e + 1)` replaces it.
 - **Remark 14.6.** The function `|x| ^ p` with `1 < p < 2` is not in the class on the real line,
   only `x ^ p` on `[0, ∞)`: `sum_integral_phiEntropy_lt_phiEntropy_abs_rpow` and
   `not_hasJointlyConvexBregman_abs_rpow`.

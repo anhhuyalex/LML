@@ -496,6 +496,7 @@ public import LeanMachineLearning.ForMathlib.Geometry.Manifold.RadialHessianCurv
 public import LeanMachineLearning.ForMathlib.Geometry.Manifold.RankOneSumCurvature
 public import LeanMachineLearning.ForMathlib.InformationTheory.HammingBall
 public import LeanMachineLearning.ForMathlib.InformationTheory.HammingCovering
+public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.BirgeInequality
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.CompProd
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.DataProcessing
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.Entropy
