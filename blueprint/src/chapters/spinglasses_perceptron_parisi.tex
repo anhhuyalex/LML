@@ -8175,6 +8175,71 @@ The limit is $\mathscr P_f(\alpha)$ by Theorem~\ref{thm:pp:rbm-parisi}. Part (1)
 In the source the first layer has the fraction $a$ of all units, and the couplings are $b\sqrt{2/(N_1+N_2)}\,\xi_{ai}$. This is $\alpha=(1-a)/a$ and $\beta^2=2ab^2$, so $\alpha\beta^4=4a(1-a)b^4$. The condition $\alpha\beta^4\le1$ is $2b^2\sqrt{a(1-a)}\le1$, the region of Theorem 3 of the source. The source proves that the free energy is annealed in this region. Theorem~\ref{thm:pp:rbm-annealed}(3) shows also that it is not annealed outside.
 \end{remark}
 
+\begin{lemma}[The restricted second moment method for random Gibbs measures]\label{lem:pp:restricted-second-moment}
+  \lean{MeasureTheory.lintegral_tilted_prod_tilted_le}
+  \leanok
+\litsource{No source found for this form; it is the second moment method}
+Let $\mu$ and $P$ be s-finite measures, and let $E_\omega(a)$ be a jointly measurable real function. Put $Z_\omega=\int e^{E_\omega}\,d\mu$, and let $G_\omega$ be the probability measure with density $e^{E_\omega}/Z_\omega$ with respect to $\mu$ (and $G_\omega=0$ if $Z_\omega$ is not finite and positive). For every measurable set $A$ of pairs and every $z>0$,
+\[
+ \int G_\omega^{\otimes2}(A)\,dP(\omega)\le P(Z<z)+\frac1{z^2}\int_A\int e^{E_\omega(a)+E_\omega(b)}\,dP(\omega)\,d\mu^{\otimes2}(a,b).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+If $Z_\omega<z$, use $G_\omega^{\otimes2}(A)\le1$. Otherwise the density of $G_\omega^{\otimes2}$ is $e^{E_\omega(a)+E_\omega(b)}/Z_\omega^2\le e^{E_\omega(a)+E_\omega(b)}/z^2$. Integrate over $\omega$ and exchange the integrals.
+\end{proof}
+
+\begin{lemma}[Two facts about the hyperbolic cosine]\label{lem:pp:cosh-pair}
+  \lean{ProbabilityTheory.integrable_and_integral_cosh_mul_add_mul_gaussianReal_prod,
+        ProbabilityTheory.integrable_and_integral_cosh_mul_cosh_gaussianReal_prod,
+        Real.log_cosh_lt_half_sq,
+        Real.exists_lt_sq_forall_log_cosh_mul_le}
+  \leanok
+\litsource{Elementary; no source found for this form}
+\begin{enumerate}
+\item Let $U$ and $V$ be jointly Gaussian with mean $0$, variance $1$ and covariance $r$. Then $\mathbb E\cosh(\beta U)\cosh(\beta V)=e^{\beta^2}\cosh(\beta^2r)$.
+\item We have $\log\cosh x<x^2/2$ for $x\ne0$. So for $b\ne0$ and a compact set $K$ that does not contain $0$ there is $\kappa<b^2$ with $\log\cosh(br)\le\kappa r^2/2$ for all $r\in K$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) The product is the mean of $\cosh(\beta(U+V))$ and $\cosh(\beta(U-V))$, and $U\pm V$ has the variance $2\pm2r$. (2) We have $\cosh x=2\cosh^2(x/2)-1$ and $\cosh(x/2)\le e^{x^2/8}$. With $y=e^{x^2/4}>1$ this gives $\cosh x\le2y-1<y^2=e^{x^2/2}$. The continuous function $2\log\cosh(br)/r^2$ has a maximum on $K$, and it is smaller than $b^2$ at every point of $K$.
+\end{proof}
+
+\begin{theorem}[The overlap vanishes, by the second moment]\label{thm:pp:overlap-second-moment}
+  \lean{SpinGlasses.lintegral_exp_sum_add_sum_patternField,
+        SpinGlasses.setLIntegral_overlap_exp_le,
+        SpinGlasses.integral_sq_overlap_le_add_toReal,
+        SpinGlasses.lintegral_gibbs_overlap_ge_le,
+        SpinGlasses.tendsto_lintegral_gibbs_overlap_ge,
+        SpinGlasses.tendsto_integral_sq_overlap_of_pair_le}
+  \leanok
+  \uses{lem:pp:restricted-second-moment, lem:sg-tal:hop-pattern-weight}
+\litsource{No source found for this statement; Barra, Genovese and Guerra 2011, arXiv:1012.1261, use the second moment of the whole partition function for two layers of signs}
+Consider the Ising perceptron with $N$ spins, $M_N$ Gaussian patterns, $M_N/N\to\alpha$, and a measurable activation $f$ that is integrable under the Gaussian law. Let the free energy per spin converge in $L^1$ to $\alpha\ell$. Suppose that for every $\varepsilon>0$ there is a number $\kappa$ with $\alpha\kappa<1$ and
+\[
+ \mathbb E\,e^{f(U)+f(V)}\le e^{2\ell+\kappa r^2/2}\qquad(\varepsilon\le|r|\le1)
+\]
+for a standard Gaussian pair $(U,V)$ with covariance $r$. Let $R$ be the overlap of two samples from the Gibbs measure. Then $\mathbb E\langle R^2\rangle\to0$. No perturbation is added to the model.
+\end{theorem}
+\begin{proof}
+  \leanok
+For two configurations with the overlap $r$ the mean over the patterns of the product of the Gibbs weights is $(\mathbb E\,e^{f(U)+f(V)})^{M_N}$. Choose $\theta_0<\theta<1$ with $\alpha\kappa<\theta_0$ and $\theta_0>0$. For large $N$ the power is at most $e^{2M_N\ell+\theta_0Nr^2/2}$ if $|r|\ge\varepsilon$, and there $\theta_0r^2\le\theta r^2-(\theta-\theta_0)\varepsilon^2$. For independent uniform configurations $\mathbb E\,e^{\theta NR^2/2}\le(1-\theta)^{-1/2}$. So the second moment restricted to $|R|\ge\varepsilon$ is at most $(1-\theta)^{-1/2}e^{2M_N\ell-(\theta-\theta_0)N\varepsilon^2/2}$. Let $Z$ be the mean of the Gibbs weight over the uniform configurations. For every $\delta>0$ the probability of $Z<e^{N(\alpha\ell-\delta)}$ tends to $0$. By Lemma~\ref{lem:pp:restricted-second-moment} with $16\delta=(\theta-\theta_0)\varepsilon^2$ the mean Gibbs probability of $|R|\ge\varepsilon$ tends to $0$. Finally $R^2\le\varepsilon^2+\mathbf 1_{\{|R|\ge\varepsilon\}}$.
+\end{proof}
+
+\begin{theorem}[Two layers of signs: no overlap up to the critical line]\label{thm:pp:overlap-log-cosh}
+  \lean{SpinGlasses.exists_lintegral_exp_log_cosh_add_log_cosh_le,
+        SpinGlasses.tendsto_integral_sq_overlap_log_cosh_of_mul_le_one}
+  \leanok
+  \uses{thm:pp:overlap-second-moment, lem:pp:cosh-pair, thm:pp:log-cosh-minimizer, thm:pp:limit-integrable}
+\litsource{No source found for this statement; Barra, Genovese and Guerra 2011, arXiv:1012.1261, Theorem 3, has the annealed free energy in this region}
+Let $M_N/N\to\alpha$ and $\alpha\beta^4\le1$. Take $f(x)=\log\cosh(\beta x)$. The Gibbs measure of this perceptron is the law of the visible layer of a machine with two layers of signs and the couplings $\beta N^{-1/2}g_{ai}$. Its overlap satisfies $\mathbb E\langle R^2\rangle\to0$, also on the line $\alpha\beta^4=1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The free energy per spin converges in $L^1$ to $\alpha\beta^2/2$ by Theorem~\ref{thm:pp:log-cosh-minimizer}, so $\ell=\beta^2/2$. By Lemma~\ref{lem:pp:cosh-pair} the mean for a pair is $e^{\beta^2}\cosh(\beta^2r)\le e^{\beta^2+\kappa r^2/2}$ for $\varepsilon\le|r|\le1$, with $\kappa<\beta^4$ if $\beta\ne0$. So $\alpha\kappa<\alpha\beta^4\le1$ if $\alpha>0$. The cases $\beta=0$ and $\alpha=0$ are clear. Apply Theorem~\ref{thm:pp:overlap-second-moment}.
+\end{proof}
+
 \begin{lemma}[The curvature in the recursion without a Lipschitz constant]\label{lem:pp:curvature-quadratic-growth}
   \lean{SpinGlasses.abs_deriv_deriv_parisiRecursion_le_div}
   \leanok

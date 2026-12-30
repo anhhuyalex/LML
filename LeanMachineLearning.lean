@@ -1116,6 +1116,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GramApproximation.OverlapLaw
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GramApproximation.ProbabilityMeasure
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GramApproximation.TiltedReplicaAverage
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.CoshCorrelation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianCosh
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianCoshRpow
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianCoshStep
@@ -1585,6 +1586,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RestrictedIncreme
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RestrictedLogPartition
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RestrictedReplicaLimit
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RestrictedReplicas
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RestrictedSecondMoment
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RidgeDisorder
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RidgeEnergyIntegrationByParts
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SignTiltIntegrationByParts
@@ -2652,6 +2654,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.OrderedVa
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.OverlapConcentrationCriterion
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.OverlapConcentrationCurvature
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.OverlapConcentrationLowDensity
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.OverlapSecondMoment
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PartitionInvariantVariation
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathContinuity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathFunctionalPerturbation
