@@ -713,6 +713,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.Bound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ConditionalMeanTail
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpTailMean
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.LintegralPowJensen
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanAbsoluteDeviation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanLeTail
@@ -1245,6 +1246,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IsoperimetricProfileTwoPoint
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.KLDivCovariance
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.KroneckerCovariance
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LassoRisk
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LinearEstimator
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LinearImagePair
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LocalDependenceThirdMoment
@@ -1274,6 +1276,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MaximumLowerBound
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MaximumVariance
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MaximumVarianceLowerBound
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ModelSelection
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MomentMatchingCLT
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.CorrelatedMeanContinuity
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq

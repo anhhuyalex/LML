@@ -1758,6 +1758,99 @@ For pairwise uncorrelated $X_i\in L^2$, Bessel's inequality is $\sum_i\operatorn
 For the majority of $n=2m+1$ points and $p=\frac12$, $\sum_iI_i^2=n\binom{2m}m^24^{-2m}\to\frac2\pi$. The book states the limit $(2/\pi)^2$ after Corollary~9.12. This is a misprint, since $I_i\sim\sqrt{2/(\pi n)}$ in the same corollary.
 \end{remark}
 
+\section{Model selection and the Lasso (Section~5.7)}\label{sec:boucheron:model-selection}
+
+An unknown point $s$ of a real inner product space $H$ is observed through a linear functional with Gaussian noise of size $\varepsilon>0$. The estimators below minimize a penalized least squares criterion.
+
+\begin{lemma}[The mean from an exponential tail]\label{lem:boucheron:mean-exponential-tail}
+  \lean{MeasureTheory.lintegral_ofReal_le_of_measure_lt_le_exp, MeasureTheory.integral_le_of_measure_lt_le_exp}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, last step of the proof of Theorem~5.14}
+Let $a\ge0$, $b>0$, $\Sigma\ge0$, and suppose that $\mathbb P(X>a+bz)\le\Sigma e^{-z}$ for all $z\ge0$. Then $\mathbb EX_+\le a+b\Sigma$. The function $X$ need not be measurable; the mean is then the lower integral.
+\end{lemma}
+\begin{proof}
+  \leanok
+$\mathbb EX_+\le a+\int_0^\infty\mathbb P(X>a+t)\,dt\le a+b\int_0^\infty\Sigma e^{-z}\,dz$.
+\end{proof}
+
+\begin{theorem}[The risk of a penalized estimator, general loss]\label{thm:boucheron:penalized-loss}
+  \lean{ProbabilityTheory.IsGaussianProcess.lintegral_sq_loss_le_of_penalized}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, proof of Theorem~5.14, there for $D(t)=\|t-s\|$}
+Let $W=(W_t)_{t\in T}$ be a centered Gaussian process and let $D\ge0$ be a function on $T$ with $\operatorname{Var}(W_t-W_u)\le(D(t)+D(u))^2$. Let $(S_m)_{m\in M}$ be countably many separable subsets of $T$ on which $D$ is continuous and $W$ is almost surely continuous and bounded above. Let $\Delta_m=\mathbb E\sup_{t\in S_m}W_t$, let $x_m\ge0$ with $\Sigma=\sum_me^{-x_m}<\infty$, let $K>1$, and suppose that
+\[
+\operatorname{pen}(m)\ge2K\varepsilon\big(\Delta_m+\varepsilon x_m+\sqrt{\Delta_m\varepsilon x_m}\big)\qquad\text{for all }m.
+\]
+Let $t_0\in T$, $R\ge0$, and let $\hat t\in S_{\hat m}$ be random with $D(\hat t)^2-2\varepsilon W_{\hat t}+\operatorname{pen}(\hat m)\le D(t_0)^2-2\varepsilon W_{t_0}+R$ almost surely. Then
+\[
+\mathbb E\,D(\hat t)^2\le\frac{36K^3}{(K-1)^2}\Big(D(t_0)^2+R+\varepsilon^2(1+\Sigma)\Big).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:boucheron:mean-exponential-tail}
+Let $a=D(t_0)$ and fix $z\ge0$, $m$ and $y>0$. Put $w(t)=\frac12\big((a+D(t))^2+y^2\big)$ and $V=\sup_{t\in S_m}(W_t-W_{t_0})/w(t)$. Since $w(t)\ge(a+D(t))y$, the variances are at most $y^{-2}$. To bound $\mathbb EV$, let $d=\inf_{S_m}D$ and let $u\in S_m$ with $D(u)$ close to $d$. The numerator is at most $(\sup_{S_m}W-W_u)+(W_u-W_{t_0})_+$, which is nonnegative, and $w\ge\frac12((a+d)^2+y^2)$. The mean of the positive part of a centered variable is half the mean of its absolute value, so
+\[
+\mathbb EV\le\frac{2\Delta_m}{y^2}+\frac1{2y}.
+\]
+By the Borell--TIS inequality, which is taken from Tau~Ceti, $V\le\frac{2\Delta_m}{y^2}+\frac1y\big(\frac12+\sqrt{2(x_m+z)}\big)$ with probability at least $1-e^{-x_m-z}$. The union bound gives these inequalities for all $m$ together with probability at least $1-\Sigma e^{-z}$.
+
+Let $q=K^{1/4}$, $p=\frac12+\sqrt{2z}$, $b=q^2\varepsilon(\sqrt{2x_m}+p)$ and $c=q\sqrt{2\varepsilon\Delta_m}$. For $y^2=b^2+c^2+bc$ the bound of $\varepsilon V$ is at most $q^{-2}$, and
+\[
+\frac{y^2}{q^2}\le\operatorname{pen}(m)+\frac{9K^2}{4(K-1)}\varepsilon^2p^2,\qquad p^2\le\tfrac12+4z.
+\]
+With $m=\hat m$ the condition on $\hat t$ gives
+\[
+D(\hat t)^2\le a^2+\frac{(a+D(\hat t))^2}{q^2}+R+\frac{9K^2}{4(K-1)}\varepsilon^2p^2,
+\]
+and $\frac{(a+D)^2}{q^2}\le\frac{D^2}q+\frac{a^2}{q(q-1)}$. With $\frac q{q-1}\le\frac{4K}{K-1}$ this yields $D(\hat t)^2\le C\big(a^2+R+\varepsilon^2(\frac18+z)\big)$ for $C=\frac{36K^3}{(K-1)^2}$. Lemma~\ref{lem:boucheron:mean-exponential-tail} finishes the proof.
+\end{proof}
+
+\begin{theorem}[Penalized least squares]\label{thm:boucheron:model-selection}
+  \lean{ProbabilityTheory.IsGaussianProcess.integral_norm_sub_sq_le_of_penalized}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~5.14, there for $T=H$, $\varphi(t)=t$ and convex compact models, without the value of the constant}
+Let $\varphi:T\to H$ and let $W$ be a centered Gaussian process on $T$ with $\operatorname{Var}(W_t-W_u)\le\|\varphi(t)-\varphi(u)\|^2$. Let the models, the weights and the penalties be as in Theorem~\ref{thm:boucheron:penalized-loss}, with $\varphi$ continuous on every $S_m$, and let $\rho_m\ge0$. Put $\gamma(t)=\|\varphi(t)\|^2-2\big(\langle s,\varphi(t)\rangle+\varepsilon W_t\big)$. Let $\hat t\in S_{\hat m}$ satisfy $\gamma(\hat t)+\operatorname{pen}(\hat m)\le\gamma(t)+\operatorname{pen}(m)+\rho_m$ for all $m$ and all $t\in S_m$. Then for all $m$ and all $t\in S_m$
+\[
+\mathbb E\|\varphi(\hat t)-s\|^2\le\frac{36K^3}{(K-1)^2}\Big(\|\varphi(t)-s\|^2+\operatorname{pen}(m)+\rho_m+\varepsilon^2(1+\Sigma)\Big).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:penalized-loss}
+Apply Theorem~\ref{thm:boucheron:penalized-loss} with $D(t)=\|\varphi(t)-s\|$, because $\gamma(t)+\|s\|^2=D(t)^2-2\varepsilon W_t$. The condition on the variances is the triangle inequality. The book uses the projection of $s$ on $S_m$, for which it needs convex and compact models. The proof above only needs points that are almost nearest.
+\end{proof}
+
+\begin{theorem}[The risk of the Lasso]\label{thm:boucheron:lasso}
+  \lean{ProbabilityTheory.IsGaussianProcess.integral_lasso_risk_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~5.15, there without the value of the constant}
+Let $\varphi_1,\dots,\varphi_N\in H$ with $\|\varphi_i\|\le1$, and let $g_1,\dots,g_N$ be centered jointly Gaussian variables with $\operatorname{Var}\sum_i\beta_ig_i\le\big\|\sum_i\beta_i\varphi_i\big\|^2$ for all $\beta\in\mathbb R^N$; in the isonormal model this is an equality. Let $r\ge4\varepsilon(1+\sqrt{\log N})$, and let $\hat\beta$ minimize
+\[
+\Big\|\sum_i\beta_i\varphi_i\Big\|^2-2\Big(\Big\langle s,\sum_i\beta_i\varphi_i\Big\rangle+\varepsilon\sum_i\beta_ig_i\Big)+r\sum_i|\beta_i|.
+\]
+Then for all $\beta\in\mathbb R^N$
+\[
+\mathbb E\Big\|\sum_i\hat\beta_i\varphi_i-s\Big\|^2\le3100\Big(\Big\|\sum_i\beta_i\varphi_i-s\Big\|^2+r\sum_i|\beta_i|+4r\varepsilon\Big).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:model-selection, lem:boucheron:maximum-absolute-value}
+The models are the balls $S_m=\{\sum_i|\beta_i|\le m\varepsilon\}$, $m\ge1$, with $\operatorname{pen}(m)=rm\varepsilon$, $\rho_m=r\varepsilon$ and $x_m=\theta m$, where $K=\frac{4\sqrt2}5$ and $K\theta=1-\sqrt{\log2}$. By Lemma~\ref{lem:boucheron:maximum-absolute-value}, $\Delta_m\le m\varepsilon\sqrt{2\log(2N)}$. With $\sqrt{\Delta_m\varepsilon x_m}\le\frac14\Delta_m+\varepsilon x_m$ and $\sqrt{\log(2N)}\le\sqrt{\log N}+\sqrt{\log2}$ the penalties satisfy the condition of Theorem~\ref{thm:boucheron:model-selection}. If $\hat m$ is the integer with $(\hat m-1)\varepsilon\le\sum_i|\hat\beta_i|<\hat m\varepsilon$, then $\operatorname{pen}(\hat m)\le r\sum_i|\hat\beta_i|+r\varepsilon$, so $\hat\beta$ satisfies the condition on the estimator. Finally $\Sigma=\sum_{m\ge1}e^{-\theta m}\le\frac1\theta\le7$ and $\varepsilon^2\le\frac14r\varepsilon$.
+\end{proof}
+
+\begin{lemma}[The largest absolute value]\label{lem:boucheron:maximum-absolute-value}
+  \lean{ProbabilityTheory.integral_norm_le_of_hasSubgaussianMGF}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~2.5, applied to the variables and their negatives}
+Let $X_1,\dots,X_N$ be subgaussian with the variance proxy $c$, not necessarily independent. Then $\mathbb E\max_i|X_i|\le\sqrt{2c\log(2N)}$.
+\end{lemma}
+\begin{proof}
+  \leanok
+This is Theorem~2.5 for the $2N$ variables $\pm X_i$, which is taken from Tau~Ceti.
+\end{proof}
+
 \section{Entropies of a convex function (Chapter~14)}
 
 The entropy method rests on two functionals: the variance, for $\Phi(x)=x^2$, and the entropy, for $\Phi(x)=x\log x$. Both are the gap in
@@ -2422,6 +2515,7 @@ $F=\{0,-x\}$. Then $M=0$ and $Z=X$, but $(Z-\mathbb EZ)_+$ is not zero.
 \item Section~4.5: the base $b$ of the logarithm is called an arbitrary positive number, but it must be greater than $1$. For $b<1$ the entropy $\log_b|T(x)|$ is negative as soon as $T(x)$ has two elements, and then $\operatorname{Var}Z\le\mathbb EZ$ is false.
 \item Corollary~4.6 is stated for an arbitrary class of sets. For an uncountable class the number of traces need not be measurable; Theorem~\ref{thm:boucheron:vc-entropy} has a countable class for the bound of the variance.
 \item Theorem~4.21: the first inequality $a\le h(a,\frac{1-a}N)$ is false for $a=\frac1{N+1}$; see Remark~\ref{rem:boucheron:birge}.
+\item Proof of Theorem~5.15: $\sum_{m\ge1}e^{-\theta m}$ is $1/(e^\theta-1)$ and not $e^\theta/(e^\theta-1)$, which is the sum over $m\ge0$. For $\theta=\log2$ the two values are $1$ and $2$. The statement is not affected; see Theorem~\ref{thm:boucheron:lasso}.
 \item Theorem~6.21: the first bound is stated for all $\lambda\ge0$, but for $c_+>0$ it needs $c_+\lambda<1$. For $c_+\lambda>1$ its right-hand side is negative as soon as $a\,\mathbb EZ+b>0$, and the left-hand side is nonnegative by Jensen's inequality. An example is one fair bit $Z$ with $a=1$, $b=0$ and $\lambda=6$, where the bound says $\log\cosh3\le-9$. The tail bound is correct; see Theorem~\ref{thm:boucheron:self-bounding-tails}.
 \item Proof of Corollary~6.24: the equality $\sum_i(Z-Z_i)^2(Z+Z_i)^2=4Z^2\sum_i(Z-Z_i)^2$ must be an inequality, and it needs $|Z_i|\le|Z|$; see Remark~\ref{rem:boucheron:self-bounding-tails}.
 \item Theorem~6.28: the range $\lambda<1/K$ of the first bound must be $\lambda\le K$ for $K<1$; see Remark~\ref{rem:boucheron:variance-proxy-conditions}.

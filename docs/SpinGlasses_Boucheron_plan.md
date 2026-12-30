@@ -41,7 +41,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 5.1–5.8 | Tau Ceti: `Poincare/Gaussian/LogSobolev/`, `Gaussian/{BorellTIS,SupLipschitz}.lean`; LML: `MarkovChain/Hypercontractivity.lean` |
 | 5.9, 5.10, 13.15 for Gaussian entries | done: `Gaussian/StandardVector/SquaredLipschitz.lean` (any family of Lipschitz functions of a Gaussian vector), `RandomMatrix/GaussianSetEmbedding.lean` (Gaussian width in place of the entropy integral, by Gordon's theorem in Tau Ceti). Kept: `EuclideanSpace` for the matrix statements, because Tau Ceti's Gordon theorem has it |
 | 13.15–13.17 for random signs, 13.12, 13.26 | open; 13.12 and 13.17 are steps of the proof of the book, which the Gaussian case does not need |
-| 5.14, 5.15 (model selection and Lasso in the isonormal model) | **missing** |
+| 5.14, 5.15 (model selection and Lasso in the isonormal model) | **done** (2026-12-30): `Gaussian/ModelSelection.lean` (any loss `D` with `Var (W t - W u) ≤ (D t + D u)²`, then inner product spaces; constant `36 K³ / (K - 1)²`; no convexity, compactness or measurability of the estimator), `Gaussian/LassoRisk.lean` (constant 3100). Kept: a finite dictionary, because the condition on `r` depends on its size |
 | 5.16–5.19 | Tau Ceti: `Fourier/BooleanCube/Hypercontractivity.lean`; two general exponents to check |
 | 5.20 (Szarek) | Tau Ceti: `RademacherSum/` (`Sharp`, `OptimalConstant`), to check |
 | 5.21 (Gaussian polynomials) | to check |
