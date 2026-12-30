@@ -125,7 +125,8 @@ theorem isSelfBounding_logb_ncard_image_comp (hb : 1 < b) (hβ : (Fintype.card �
   have hT (x : ι → X) : (T x : Set (ι → β)) = (fun f ↦ f ∘ x) '' 𝓕 := Set.Finite.coe_toFinset _
   have h := isSelfBounding_logb_card (T := T) hb (fun i x y ↦ ?_) fun i x ↦ ?_
   · simpa only [← hT, ← coe_image, Set.ncard_coe_finset] using h
-  · rw [← coe_inj, coe_image, coe_image, hT, hT, Set.image_image, Set.image_image]
+  · refine coe_injective ?_
+    simp only [coe_image, hT, Set.image_image]
     refine Set.image_congr fun f _ ↦ funext fun j ↦ ?_
     simp [Function.update_of_ne (mem_erase.1 j.property).1]
   · refine le_trans ?_ (mul_le_mul_of_nonneg_right hβ (Nat.cast_nonneg _))
