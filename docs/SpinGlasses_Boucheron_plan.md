@@ -58,7 +58,8 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 9.8 (spacing of quantiles), 9.10–9.12 (shifting, largest total influence) | **missing** (9.11: compare LML `MajorityTransition.lean`) |
 | 10.1, 10.3 (Gaussian isoperimetric function) | Tau Ceti: `Gaussian/IsoperimetricProfile.lean` |
 | 10.2, 10.4–10.6, 10.8, 10.9 (Bobkov and Tillich–Zémor on the cube) | **done**, see below |
-| 10.7, 10.10, 10.11 (boundary and influence, Margulis), 10.12, 10.13, Exercises | **missing** |
+| 10.3, 10.7, 10.10, 10.11 (boundary and influence, Margulis), Remark 10.3, Example 10.12 | **done**, see below |
+| 10.13 (Bobkov's Gaussian inequality), Exercises | **missing** |
 | 10.14–10.17 | Tau Ceti: `BoundedVariation/Weighted/`, `Gaussian/MinkowskiContent.lean` |
 | 11.1, 11.8–11.11 (variance of suprema) | **missing** |
 | 11.2, 13.9, 13.10 (Nemirovski) | **missing** |
@@ -105,6 +106,9 @@ All files are in `ForMathlib/MeasureTheory/Integral/PhiEntropy/` unless a path i
 | Lemmas 10.4, 10.5, 10.9 | `gaussianIsoperimetricProfile_add_div_two_le`, `gaussianIsoperimetricProfile_mul_add_one_sub_mul_le` | `Probability/Distributions/Gaussian/IsoperimetricProfileTwoPoint.lean` |
 | Lemma 10.6 | `apply_lintegral_pi_le` | `MeasureTheory/Integral/Pi/GradientTensorization.lean` |
 | Theorems 10.2, 10.8 | `gaussianIsoperimetricProfile_integral_pi_bool_le{,_of_uniform}` | `Probability/CubeIsoperimetry.lean` |
+| Lemma 10.3 | `gaussianIsoperimetricProfile_le_mul_sqrt`, `mul_sqrt_le_…`, `tendsto_…_div_mul_sqrt` | `Probability/Distributions/Gaussian/IsoperimetricProfileBounds.lean` |
+| 10.7, 10.10, 10.11, Remark 10.3 | `sq_gaussianIsoperimetricProfile_setBernoulli_real_le`, `IsUpperSet.sqrt_mul_sub_le_quantile_sub_quantile`, … | `Probability/Combinatorics/PivotalIsoperimetry.lean` |
+| Example 10.12 | `SimpleGraph.IsEdgeConnected.sqrt_mul_sub_le_quantile_sub_quantile` | `Probability/Combinatorics/RandomSubgraphConnectivity.lean`, `Combinatorics/SimpleGraph/PivotalEdge.lean` |
 | Class of `Φ` in 14.1 | `HasJointlyConvexBregman`, `of_concaveOn_inv`, powers, `x log x`, `‖x‖²` | `Analysis/Convex/JointlyConvexBregman.lean` |
 | (14.1) | `integral_comp_integral_add_le` | `Product.lean` |
 | Theorem 14.1 | `phiEntropy_pi_le_sum_integral` | `Product.lean` |
@@ -133,8 +137,8 @@ Generality of Chapter 10: Lemma 10.6 holds on arbitrary probability spaces, for 
 parameter. The constants of the two-point inequalities depend on the Gaussian profile, so `I` is
 fixed there; `apply_integral_pi_bool_le` takes any function in its place.
 
-Next for Chapter 10: 10.7, 10.10 and 10.11 for `setBer(u, p)` and `pivotalSet`
-(`MargulisRusso.lean`), with an integral version of `setBernoulli_real_eq_integral_pi`; then 10.13.
+Next for Chapter 10: 10.13, from Theorem 10.2 with the central limit theorem, or from the Gaussian
+isoperimetric theorem of Tau Ceti.
 
 Generality: the values are in a Banach space, the factors of the product are arbitrary probability
 spaces, and `Φ` needs a jointly convex Bregman divergence on a closed convex set, not two

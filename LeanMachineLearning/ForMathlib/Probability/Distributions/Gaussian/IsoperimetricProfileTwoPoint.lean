@@ -17,8 +17,8 @@ import TauCeti.Probability.Distributions.Gaussian.Quantile
 Let `I = φ ∘ Φ⁻¹` be the Gaussian isoperimetric function,
 `TauCeti.Probability.gaussianIsoperimetricProfile`. It satisfies `I' = -Φ⁻¹` and `I I'' = -1`, so
 the second derivative of `I ^ 2` is `2 (I') ^ 2 - 2`, and `(I') ^ 2 = -2 log (√(2π) I)`. We prove
-the inequalities for one Bernoulli variable that give Bobkov's inequality and the inequality of Tillich
-and Zémor on the cube.
+the inequalities for one Bernoulli variable that give Bobkov's inequality and the inequality
+of Tillich and Zémor on the cube.
 
 ## Main results
 

@@ -70,6 +70,30 @@ We have $F(b)=F'(b)=0$. With $\gamma\gamma''=-1$ and the formula for $(\gamma')^
 Let $u=q\gamma(b)/\gamma(m)$. By concavity $p\gamma(t)\le\gamma(m)-q\gamma(b)$, that is, $p\gamma(t)/\gamma(m)\le1-u$. So $F''(t)/(2p^2)\ge-2\log(1-u)-u\ge u\ge0$. Hence $F\ge0$ between $b$ and $a$, on either side of $b$, and $F(a)\ge0$ gives the claim.
 \end{proof}
 
+\begin{theorem}[The Gaussian isoperimetric function near zero]\label{thm:boucheron:profile-zero}
+  \lean{TauCeti.Probability.gaussianIsoperimetricProfile_le_mul_sqrt,
+        TauCeti.Probability.mul_sqrt_le_gaussianIsoperimetricProfile,
+        TauCeti.Probability.tendsto_gaussianIsoperimetricProfile_div_mul_sqrt}
+  \leanok
+  \uses{thm:boucheron:two-point, thm:boucheron:profile}
+\litsource{Boucheron--Lugosi--Massart, Lemma~10.3, there with both bounds on $[0,\frac12]$; proof in Exercise~10.4}
+For $0\le x\le1$, $\gamma(x)\le x\sqrt{2\log(1/x)}$. For $0\le x\le\frac12$, $\gamma(x)\ge x\sqrt{\frac12\log(1/x)}$. Moreover
+\[
+ \lim_{x\downarrow0}\frac{\gamma(x)}{x\sqrt{2\log(1/x)}}=1 .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The upper bound is the second inequality of Theorem~\ref{thm:boucheron:two-point} with $p=x$, $a=1$ and $b=0$.
+
+Let $0<x\le\frac12$, $t=-\Phi^{-1}(x)\ge0$ and $y=(\gamma(x)/x)^2$. Then $\sqrt y=\varphi(t)/(1-\Phi(t))$ is the hazard function of the Gaussian law at $t$. The function $y-t^2$ is increasing in $t$, and at $t=0$ it is $\frac2\pi$. Hence $t^2\le y-\frac2\pi$. Since $t^2=-2\log(\sqrt{2\pi}\,\gamma(x))$,
+\[
+ 2\log\tfrac1x=\log y+t^2+\log(2\pi)\le(y-1)+\bigl(y-\tfrac2\pi\bigr)+\log(2\pi)\le4y .
+\]
+The last step uses $y\ge\frac2\pi$ and $\log(2\pi)\le1+\frac6\pi$. This is the lower bound. It shows $y\to\infty$ as $x\downarrow0$. By the same identity
+$2\log\frac1x\le y+\log y+\log(2\pi)$, and the upper bound is $y\le2\log\frac1x$. So $y/(2\log\frac1x)\to1$.
+\end{proof}
+
 \begin{theorem}[From one coordinate to many]\label{thm:boucheron:tensorization}
   \lean{MeasureTheory.apply_lmarginal_le, MeasureTheory.apply_lintegral_pi_le,
         ProbabilityTheory.apply_integral_pi_bool_le}
@@ -120,8 +144,94 @@ Let $X_1,\dots,X_n$ be independent with values in $\{-1,1\}$ and $\mathbb P(X_i=
 The second inequality of Theorem~\ref{thm:boucheron:two-point} is the case $n=1$. Theorem~\ref{thm:boucheron:tensorization} applies as before, with the length $N_ig(y)=\mathbf 1_{y=1}\sqrt{2\log(1/p_i)}\,|g(1)-g(-1)|$.
 \end{proof}
 
+For a finite set $U$ and $p\in[0,1]$ let $\mathbf P_p$ be the law of the random subset $s$ of $U$ that contains each element independently with probability $p$. Let $S$ be a family of sets. As in Lemma~\ref{lem:vanhandel:setbernoulli-cube}, $i$ is pivotal at $s$ if exactly one of $s\cup\{i\}$ and $s\setminus\{i\}$ belongs to $S$. Let
+\[
+ h_S(s)=\#\{i\in s:\ i\text{ is pivotal at }s\},\qquad I^p(S)=\sum_{i\in U}\mathbf P_p[i\text{ is pivotal}] .
+\]
+$I^p(S)$ is the total influence. If $S$ is increasing, $h_S(s)$ is the number of elements whose removal takes $s$ out of $S$, and it vanishes outside $S$.
+
+\begin{theorem}[Isoperimetric inequalities for families of sets]\label{thm:boucheron:pivotal-isoperimetry}
+  \lean{ProbabilityTheory.integral_setBernoulli,
+        ProbabilityTheory.sq_integral_le_measureReal_ne_zero_mul_integral_sq,
+        ProbabilityTheory.integral_ncard_mem_pivotalSet,
+        ProbabilityTheory.gaussianIsoperimetricProfile_setBernoulli_real_le,
+        ProbabilityTheory.sq_gaussianIsoperimetricProfile_setBernoulli_real_le,
+        ProbabilityTheory.four_mul_sq_gaussianIsoperimetricProfile_setBernoulli_real_le}
+  \leanok
+  \uses{thm:boucheron:bobkov, thm:boucheron:tillich-zemor, thm:vanhandel:margulis-russo}
+\litsource{Boucheron--Lugosi--Massart, Corollaries~10.7 (there with the constant $2$ in place of $4$) and~10.10 (there for increasing families)}
+For every family $S$, $\mathbf E_ph_S=p\,I^p(S)$ and
+\[
+ \gamma(\mathbf P_p[S])\le\sqrt{2\log\tfrac1p}\;\mathbf E_p\sqrt{h_S},\qquad
+ \gamma(\mathbf P_p[S])^2\le2p\log\tfrac1p\;\mathbf P_p[h_S>0]\;I^p(S) .
+\]
+For $p=\frac12$ also $4\gamma(\mathbf P[S])^2\le\mathbf P[\text{some }i\in U\text{ is pivotal}]\;I(S)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The events $\{i\in s\}$ and $\{i\text{ is pivotal}\}$ are independent, which gives $\mathbf E_ph_S=pI^p(S)$. For the indicator $f$ of $S$, $\gamma(f)=0$. In Theorem~\ref{thm:boucheron:tillich-zemor} the sum of the squared differences over the $i\in s$ is $h_S$. This is the first inequality. The second one follows from $(\mathbf E\sqrt{h_S})^2\le\mathbf P[h_S>0]\,\mathbf Eh_S$, which is the Cauchy--Schwarz inequality.
+
+For $p=\frac12$ use Theorem~\ref{thm:boucheron:bobkov}. There $\|\nabla f\|^2$ is a quarter of the number of pivotal $i\in U$, with mean $\frac14I(S)$. The Cauchy--Schwarz inequality gives the claim.
+\end{proof}
+
+\begin{theorem}[Influences and surface]\label{thm:boucheron:influence-surface}
+  \lean{ProbabilityTheory.mul_sqrt_sum_sq_pivotalSet_le}
+  \leanok
+  \uses{thm:boucheron:pivotal-isoperimetry}
+\litsource{Boucheron--Lugosi--Massart, Remark~10.3}
+For every family $S$, $\;p\,\bigl(\sum_{i\in U}\mathbf P_p[i\text{ is pivotal}]^2\bigr)^{1/2}\le\mathbf E_p\sqrt{h_S}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $Y$ be the vector of the indicators of the events that $i\in s$ and $i$ is pivotal. Then $\|Y\|=\sqrt{h_S}$, and the coordinates of $\mathbf E_pY$ are $p\,\mathbf P_p[i\text{ is pivotal}]$. Use $\|\mathbf EY\|\le\mathbf E\|Y\|$.
+\end{proof}
+
+\begin{theorem}[Margulis]\label{thm:boucheron:margulis}
+  \lean{ProbabilityTheory.sqrt_mul_gaussianIsoperimetricProfile_le_mul_sum_pivotalSet,
+        IsUpperSet.sqrt_mul_sub_le_quantile_sub_quantile,
+        IsUpperSet.sqrt_exp_one_mul_sub_le_quantile_sub_quantile,
+        IsUpperSet.setBernoulli_real_le_cdf, IsUpperSet.cdf_le_setBernoulli_real}
+  \leanok
+  \uses{thm:boucheron:pivotal-isoperimetry, thm:vanhandel:margulis-russo}
+\litsource{Boucheron--Lugosi--Massart, Theorem~10.11, which is the case $\mathbf P_p[S]=\frac12$ or $\mathbf P_q[S]=\frac12$ of the first inequality}
+Let $S$ be an increasing family with $U\in S$ and $\emptyset\notin S$. Let $k$ be a number such that $h_S(s)\ge k$ for all $s\subseteq U$ with $h_S(s)>0$. For $0<p\le q<1$,
+\[
+ \Phi^{-1}(\mathbf P_q[S])-\Phi^{-1}(\mathbf P_p[S])\ge\sqrt{2k}\Bigl(\sqrt{\log\tfrac1p}-\sqrt{\log\tfrac1q}\Bigr)\ge\sqrt{ek}\,(q-p) .
+\]
+So $\mathbf P_p[S]$ grows from $\varepsilon$ to $1-\varepsilon$ in an interval of length at most $2\Phi^{-1}(1-\varepsilon)/\sqrt{ek}$. If $\mathbf P_c[S]=\frac12$, then $\mathbf P_p[S]$ is at most $\Phi\bigl(\sqrt{2k}\,(\sqrt{\log(1/c)}-\sqrt{\log(1/p)})\bigr)$ for $0<p\le c$, and at least this number for $p\ge c$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By assumption $h_S\ge\sqrt k\sqrt{h_S}$. With Theorem~\ref{thm:boucheron:pivotal-isoperimetry},
+\[
+ p\,I^p(S)=\mathbf E_ph_S\ge\sqrt k\,\mathbf E_p\sqrt{h_S}\ge\sqrt{\frac{k}{2\log(1/p)}}\;\gamma(\mathbf P_p[S]) .
+\]
+By the Margulis--Russo formula $I^p(S)$ is the derivative of $\mathbf P_p[S]$, and $\frac1\gamma$ is the derivative of $\Phi^{-1}$. So the derivative of $\Phi^{-1}(\mathbf P_p[S])$ is at least $\frac1p\sqrt{\frac{k}{2\log(1/p)}}$, which is the derivative of $-\sqrt{2k\log(1/p)}$. This gives the first inequality.
+
+For the second one, $-\sqrt{\log(1/t)}$ has the derivative $\bigl(2t\sqrt{\log(1/t)}\bigr)^{-1}$. By $\log z\le z-1$ with $z=\frac1{et^2}$ we have $2et^2\log\frac1t\le1$, so this derivative is at least $\sqrt{e/2}$. If $\mathbf P_c[S]=\frac12$, then $S$ satisfies the two conditions, $0<c<1$ and $\Phi^{-1}(\frac12)=0$.
+\end{proof}
+
+\begin{theorem}[Connectivity of a random subgraph]\label{thm:boucheron:random-subgraph}
+  \lean{SimpleGraph.IsEdgeConnected.le_encard_setOf_preconnected_deleteEdges_sdiff,
+        SimpleGraph.isUpperSet_setOf_not_preconnected_deleteEdges,
+        SimpleGraph.IsEdgeConnected.le_ncard_mem_pivotalSet,
+        SimpleGraph.IsEdgeConnected.sqrt_mul_sub_le_quantile_sub_quantile}
+  \leanok
+  \uses{thm:boucheron:margulis}
+\litsource{Boucheron--Lugosi--Massart, Example~10.12, there without the constant}
+Let $G$ be a finite graph with at least two vertices that stays connected after the removal of any $k-1$ edges, $k\ge1$. Remove each edge independently with probability $p$, and let $P(p)$ be the probability that the remaining graph is disconnected. For $0<p\le q<1$,
+\[
+ \Phi^{-1}(P(q))-\Phi^{-1}(P(p))\ge\sqrt{ek}\,(q-p) .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $S$ be the increasing family of the sets $s$ of edges for which $G\setminus s$ is disconnected. Let the edge $\{a,b\}\in s$ be pivotal at $s\in S$. Then $G\setminus s$ is disconnected and becomes connected with the edge $\{a,b\}$. So it has exactly two components, the one of $a$ and the one of $b$. All edges of $G$ between the two components belong to $s$, and each of them makes $G\setminus s$ connected, so each is pivotal. There are at least $k$ of them, because their removal disconnects $G$. Hence $h_S(s)\ge k$, and Theorem~\ref{thm:boucheron:margulis} applies.
+\end{proof}
+
 \begin{remark}[Differences to the book]\label{rem:boucheron:cube}
 In the book, Theorem~10.8 is for increasing $f$. For such functions $\bigl(f(x)-f(\bar x^{(i)})\bigr)_+$ is zero if $x_i=-1$, so both forms of the gradient agree. The restriction is not needed: the function $F$ in the proof of Theorem~\ref{thm:boucheron:two-point} is convex on both sides of $b$. For a function that is not increasing, the squared differences at the points with $X_i=1$ appear without the positive part.
+For the same reason Theorem~\ref{thm:boucheron:pivotal-isoperimetry} holds for every family of sets.
 \end{remark}
 
 \section{Entropies of a convex function (Chapter~14)}
@@ -770,6 +880,8 @@ $F=\{0,-x\}$. Then $M=0$ and $Z=X$, but $(Z-\mathbb EZ)_+$ is not zero.
 
 \begin{itemize}
 \item Proof of Lemma~10.9: in the formula for $F'(x)$, the factor $\gamma(c+cx)-q\gamma(c)$ must be $\gamma(c+px)-q\gamma(c)$. The case $c=0$ needs a separate argument, because $\gamma'(0)=+\infty$ and $F'(0)=0$ then has no meaning. The statement follows for $c=0$ by continuity; see Theorem~\ref{thm:boucheron:two-point}.
+\item Before Corollary~10.7: $\mathbb E\|\nabla\mathbf 1_A\|^2=|\partial_E(A)|2^{-(n+1)}$ is $I(A)/4$, not $I(A)/2$, because $I(A)=2|\partial_E(A)|2^{-n}$. For $A=\{x_1=1\}$ the two sides are $\frac14$ and $I(A)=1$. The corollary is true as stated, and it holds with the constant $4$ in place of $2$; see Theorem~\ref{thm:boucheron:pivotal-isoperimetry}.
+\item Example~10.12: the set $A$ represents the disconnected graphs, not the connected ones. If $G$ is connected after the removal of any $k$ edges, the argument gives $h_A\ge k+1$ on the boundary; see Theorem~\ref{thm:boucheron:random-subgraph}.
 \item Remark~14.6: the function $|x|^p$ with $1<p<2$ is given as an example on the whole line. But $1/\Phi''$ is a multiple of $|x|^{2-p}$, which is not
   concave on $\mathbb R$, and the $\Phi$-entropy is not subadditive; see Theorem~\ref{thm:boucheron:abs-power}. The example is correct on $[0,\infty)$, and for $p=2$.
 \item Theorem~14.7: the condition $\tilde Z\le\min_iZ_i$ is not sufficient; see Remark~\ref{rem:boucheron:sobolev}.

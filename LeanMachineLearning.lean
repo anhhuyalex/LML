@@ -440,6 +440,7 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.InducedIm
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.Matchings
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.MayerExpansion
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.OddDegreeReachable
+public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.PivotalEdge
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.ProdEdges
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.SelfAvoidingRecursion
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.SumEdgeFinset
@@ -1034,6 +1035,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.LongestCo
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.LongestIncreasingSubsequence
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.MajorityTransition
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.MargulisRusso
+public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.PivotalIsoperimetry
+public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.RandomSubgraphConnectivity
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.SparseLocalLimit
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.TravellingSalesman
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.TriangleCountNormalApproximation
@@ -1201,6 +1204,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.FunctionOfLogPartition
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.LogPartition
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.Parameter
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IsoperimetricProfileBounds
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IsoperimetricProfileTwoPoint
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.KLDivCovariance
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.KroneckerCovariance
