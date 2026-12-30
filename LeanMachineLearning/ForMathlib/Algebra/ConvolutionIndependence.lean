@@ -24,6 +24,7 @@ sum of theirs, and with one variable per bond no monomial of it uses bonds of bo
 * `Matrix.convolution_sum_eq_kronecker`
 * `Matrix.eq_kronecker_of_exp_conj_convolution`
 * `Matrix.forall_inl_or_inr_eq_zero_of_coeff_exp_conj_convolution_ne_zero`
+* `Matrix.forall_inl_or_inr_eq_zero_of_coeff_generator_convolution_ne_zero`
 
 ## References
 
@@ -129,7 +130,11 @@ private lemma exists_rename_conjugator (π : MvPolynomial σ R →+* A) (hπ : F
       (∀ i j, c i = c j → S i j = 0) ∧
       (∀ i j, c i ≠ c j → (IsNilpotent.exp S * (diagonal (fun s ↦ π (C (d s : R))) *
         of fun s s' ↦ Z[δ, fun e ↦ π (X (f e)), s' - s]) * IsNilpotent.exp (-S)) i j = 0) ∧
-      ∀ i j, ∃ g : MvPolynomial τ R, π (rename f g) = S i j := by
+      (∀ i j, ∃ g : MvPolynomial τ R, π (rename f g) = S i j) ∧
+      ∀ i j, ∃ g : MvPolynomial τ R, π (rename f g) =
+        IsNilpotent.log (diagonal (fun s ↦ π (C (((d s)⁻¹ : Rˣ) : R))) *
+          (IsNilpotent.exp S * (diagonal (fun s ↦ π (C (d s : R))) *
+            of fun s s' ↦ Z[δ, fun e ↦ π (X (f e)), s' - s]) * IsNilpotent.exp (-S))) i j := by
   set I : Ideal A := (idealOfVars σ R).map π with hIdef
   have hI : I ^ (N + 1) = ⊥ := Ideal.map_pow_eq_bot_of_le_ker π hker.ge
   have hw (e : τ) : π (X (f e)) ∈ I := Ideal.mem_map_of_mem _ (Ideal.subset_span ⟨f e, rfl⟩)
@@ -163,11 +168,66 @@ private lemma exists_rename_conjugator (π : MvPolynomial σ R →+* A) (hπ : F
     simp only [map_apply, of_apply, map_sum, map_prod, hlift, hρX]
   rw [hφd, hφM] at h
   have hfix := huniq _ h
-  intro i j
-  obtain ⟨g, hg⟩ := hπ (S i j)
-  refine ⟨killCompl hf g, ?_⟩
-  rw [← hρ, ← hlift, hg]
-  exact congrFun₂ hfix i j
+  have hrep (a : A) (ha : φ a = a) : ∃ g : MvPolynomial τ R, π (rename f g) = a := by
+    obtain ⟨g, hg⟩ := hπ a
+    refine ⟨killCompl hf g, ?_⟩
+    rw [← hρ, ← hlift, hg, ha]
+  refine ⟨fun i j ↦ hrep _ (congrFun₂ hfix i j), fun i j ↦ hrep _ ?_⟩
+  set D : Matrix H H A := diagonal fun s ↦ π (C (d s : R)) with hD
+  set D' : Matrix H H A := diagonal fun s ↦ π (C (((d s)⁻¹ : Rˣ) : R)) with hD'
+  have hDφ (r : H → R) : (diagonal fun s ↦ π (C (r s))).map φ = diagonal fun s ↦ π (C (r s)) := by
+    rw [diagonal_map (map_zero φ)]
+    exact congrArg diagonal (funext fun s ↦ by simp only [hlift, hρC])
+  have hU := isNilpotent_of_forall_mem hI fun i j ↦ diagonal_inv_mul_exp_conj_sub_one_mem
+    (d := dA) hI (convolution_sub_one_mem δ (fun e ↦ π (X (f e))) hw) hS i j
+  have hW := map_log_normalForm φ D' D (of fun s s' ↦ Z[δ, fun e ↦ π (X (f e)), s' - s]) S
+    (isNilpotent_of_forall_mem hI hS) hU
+  rw [hDφ, hDφ, hφM, hfix] at hW
+  exact congrFun₂ hW i j
+
+omit [Algebra ℚ A] [Fintype E₁] [Fintype E₂] in
+/-- A sum of an element in the variables of one family and one in those of the other has no mixed
+monomial. -/
+private lemma forall_inl_or_inr_eq_zero_of_eq {π : MvPolynomial (E₁ ⊕ E₂) R →+* A}
+    (hker : RingHom.ker π = idealOfVars (E₁ ⊕ E₂) R ^ (N + 1)) {x : MvPolynomial E₁ R}
+    {y : MvPolynomial E₂ R} {a b : R} {f : MvPolynomial (E₁ ⊕ E₂) R}
+    (hf : π f = π (rename Sum.inl x) * π (C a) + π (C b) * π (rename Sum.inr y))
+    {ν : E₁ ⊕ E₂ →₀ ℕ} (hν : ν.degree ≤ N) (hcoeff : f.coeff ν ≠ 0) :
+    (∀ e, ν (.inr e) = 0) ∨ ∀ e, ν (.inl e) = 0 := by
+  set F : MvPolynomial (E₁ ⊕ E₂) R := rename Sum.inl x * C a + C b * rename Sum.inr y with hF
+  have hfF : f - F ∈ idealOfVars (E₁ ⊕ E₂) R ^ (N + 1) := by
+    rw [← hker, RingHom.mem_ker, map_sub, sub_eq_zero, hf, hF, map_add, map_mul, map_mul]
+  have hcf : f.coeff ν = F.coeff ν := by
+    have h := (mem_pow_idealOfVars_iff' _ _).1 hfF ν (by omega)
+    rwa [AddMonoidAlgebra.coeff_sub, sub_apply, sub_eq_zero] at h
+  by_contra hmix
+  simp only [not_or, not_forall] at hmix
+  obtain ⟨⟨e₂, he₂⟩, e₁, he₁⟩ := hmix
+  have h1 : (rename Sum.inl x : MvPolynomial (E₁ ⊕ E₂) R).coeff ν = 0 :=
+    coeff_rename_eq_zero _ _ _ fun u hu ↦ absurd (hu ▸ he₂ : Finsupp.mapDomain Sum.inl u
+      (.inr e₂) ≠ 0) (not_not.2 (Finsupp.mapDomain_of_notMem_range _ _ (by simp)))
+  have h2 : (rename Sum.inr y : MvPolynomial (E₁ ⊕ E₂) R).coeff ν = 0 :=
+    coeff_rename_eq_zero _ _ _ fun u hu ↦ absurd (hu ▸ he₁ : Finsupp.mapDomain Sum.inr u
+      (.inl e₁) ≠ 0) (not_not.2 (Finsupp.mapDomain_of_notMem_range _ _ (by simp)))
+  apply hcoeff
+  rw [hcf, hF, AddMonoidAlgebra.coeff_add, add_apply, mul_comm, coeff_C_mul, coeff_C_mul,
+    h1, h2, mul_zero, mul_zero, add_zero]
+
+omit [Fintype H₁] [Fintype H₂] [DecidableEq H₁] [DecidableEq H₂] in
+/-- Unit differences of the products give unit differences of each factor. -/
+private lemma isUnit_sub_factors {c₁ : H₁ → κ} {c₂ : H₂ → κ}
+    {d₁ : H₁ → Rˣ} {d₂ : H₂ → Rˣ}
+    (hd : ∀ p q : H₁ × H₂, c₁ p.1 + c₂ p.2 ≠ c₁ q.1 + c₂ q.2 →
+      IsUnit ((d₁ q.1 : R) * d₂ q.2 - d₁ p.1 * d₂ p.2)) :
+    (∀ a a', c₁ a ≠ c₁ a' → IsUnit ((d₁ a' : R) - d₁ a)) ∧
+      ∀ b b', c₂ b ≠ c₂ b' → IsUnit ((d₂ b' : R) - d₂ b) := by
+  refine ⟨fun a a' h ↦ ?_, fun b b' h ↦ ?_⟩
+  · have h' := hd (a, 0) (a', 0) (by simpa using h)
+    rw [← sub_mul] at h'
+    exact isUnit_of_mul_isUnit_left h'
+  · have h' := hd (0, b) (0, b') (by simpa using h)
+    rw [← mul_sub] at h'
+    exact isUnit_of_mul_isUnit_right h'
 
 /-- **Connected support** (Li, Li, Qi and Sun, Lemma A.3): no monomial of degree at most `N` of the
 normal form conjugator of two independent systems uses bonds of both. -/
@@ -184,17 +244,10 @@ theorem forall_inl_or_inr_eq_zero_of_coeff_exp_conj_convolution_ne_zero
     {p q : H₁ × H₂} {f : MvPolynomial (E₁ ⊕ E₂) R} (hf : π f = S p q) {ν : E₁ ⊕ E₂ →₀ ℕ}
     (hν : ν.degree ≤ N) (hcoeff : f.coeff ν ≠ 0) :
     (∀ e, ν (.inr e) = 0) ∨ ∀ e, ν (.inl e) = 0 := by
-  have hd₁ (a a' : H₁) (h : c₁ a ≠ c₁ a') : IsUnit ((d₁ a' : R) - d₁ a) := by
-    have h' := hd (a, 0) (a', 0) (by simpa using h)
-    rw [← sub_mul] at h'
-    exact isUnit_of_mul_isUnit_left h'
-  have hd₂ (b b' : H₂) (h : c₂ b ≠ c₂ b') : IsUnit ((d₂ b' : R) - d₂ b) := by
-    have h' := hd (0, b) (0, b') (by simpa using h)
-    rw [← mul_sub] at h'
-    exact isUnit_of_mul_isUnit_right h'
-  obtain ⟨S₁, hS₁, h0₁, hC₁, g₁⟩ := exists_rename_conjugator π hπ hker
+  obtain ⟨hd₁, hd₂⟩ := isUnit_sub_factors hd
+  obtain ⟨S₁, hS₁, h0₁, hC₁, g₁, -⟩ := exists_rename_conjugator π hπ hker
     (Sum.inl_injective (β := E₂)) δ₁ hd₁
-  obtain ⟨S₂, hS₂, h0₂, hC₂, g₂⟩ := exists_rename_conjugator π hπ hker
+  obtain ⟨S₂, hS₂, h0₂, hC₂, g₂, -⟩ := exists_rename_conjugator π hπ hker
     (Sum.inr_injective (α := E₁)) δ₂ hd₂
   have hI : (idealOfVars (E₁ ⊕ E₂) R).map π ^ (N + 1) = ⊥ :=
     Ideal.map_pow_eq_bot_of_le_ker π hker.ge
@@ -208,27 +261,67 @@ theorem forall_inl_or_inr_eq_zero_of_coeff_exp_conj_convolution_ne_zero
     hS₁ h0₁ hC₁ hS₂ h0₂ hC₂ hS h0 hC
   obtain ⟨x, hx⟩ := g₁ p.1 q.1
   obtain ⟨y, hy⟩ := g₂ p.2 q.2
-  set F : MvPolynomial (E₁ ⊕ E₂) R := rename Sum.inl x * C (if p.2 = q.2 then 1 else 0) +
-    C (if p.1 = q.1 then 1 else 0) * rename Sum.inr y with hF
-  have hfF : f - F ∈ idealOfVars (E₁ ⊕ E₂) R ^ (N + 1) := by
-    rw [← hker, RingHom.mem_ker, map_sub, sub_eq_zero, hf, h, hF, map_add, map_mul, map_mul,
-      hx, hy, Matrix.add_apply, kroneckerMap_apply, kroneckerMap_apply, Matrix.one_apply,
-      Matrix.one_apply]
-    simp only [apply_ite C, apply_ite π, map_one, map_zero]
-  have hcf : f.coeff ν = F.coeff ν := by
-    have h := (mem_pow_idealOfVars_iff' _ _).1 hfF ν (by omega)
-    rwa [AddMonoidAlgebra.coeff_sub, sub_apply, sub_eq_zero] at h
-  by_contra hmix
-  simp only [not_or, not_forall] at hmix
-  obtain ⟨⟨e₂, he₂⟩, e₁, he₁⟩ := hmix
-  have h1 : (rename Sum.inl x : MvPolynomial (E₁ ⊕ E₂) R).coeff ν = 0 :=
-    coeff_rename_eq_zero _ _ _ fun u hu ↦ absurd (hu ▸ he₂ : Finsupp.mapDomain Sum.inl u
-      (.inr e₂) ≠ 0) (not_not.2 (Finsupp.mapDomain_of_notMem_range _ _ (by simp)))
-  have h2 : (rename Sum.inr y : MvPolynomial (E₁ ⊕ E₂) R).coeff ν = 0 :=
-    coeff_rename_eq_zero _ _ _ fun u hu ↦ absurd (hu ▸ he₁ : Finsupp.mapDomain Sum.inr u
-      (.inl e₁) ≠ 0) (not_not.2 (Finsupp.mapDomain_of_notMem_range _ _ (by simp)))
-  apply hcoeff
-  rw [hcf, hF, AddMonoidAlgebra.coeff_add, add_apply, mul_comm, coeff_C_mul, coeff_C_mul,
-    h1, h2, mul_zero, mul_zero, add_zero]
+  refine forall_inl_or_inr_eq_zero_of_eq hker (x := x) (y := y)
+    (a := if p.2 = q.2 then 1 else 0) (b := if p.1 = q.1 then 1 else 0) ?_ hν hcoeff
+  rw [hf, h, hx, hy, Matrix.add_apply, kroneckerMap_apply, kroneckerMap_apply, Matrix.one_apply,
+    Matrix.one_apply]
+  simp only [apply_ite C, apply_ite π, map_one, map_zero]
+
+/-- **Connected support of the generator** (Li, Li, Qi and Sun, Lemma A.3): no monomial of degree
+at most `N` of the generator of two independent systems uses bonds of both. -/
+theorem forall_inl_or_inr_eq_zero_of_coeff_generator_convolution_ne_zero
+    (π : MvPolynomial (E₁ ⊕ E₂) R →+* A) (hπ : Function.Surjective π)
+    (hker : RingHom.ker π = idealOfVars (E₁ ⊕ E₂) R ^ (N + 1)) {d₁ : H₁ → Rˣ} {d₂ : H₂ → Rˣ}
+    (hd : ∀ p q : H₁ × H₂, c₁ p.1 + c₂ p.2 ≠ c₁ q.1 + c₂ q.2 →
+      IsUnit ((d₁ q.1 : R) * d₂ q.2 - d₁ p.1 * d₂ p.2))
+    {S : Matrix (H₁ × H₂) (H₁ × H₂) A} (hS : ∀ p q, S p q ∈ (idealOfVars (E₁ ⊕ E₂) R).map π)
+    (h0 : ∀ p q : H₁ × H₂, c₁ p.1 + c₂ p.2 = c₁ q.1 + c₂ q.2 → S p q = 0)
+    (hC : ∀ p q : H₁ × H₂, c₁ p.1 + c₂ p.2 ≠ c₁ q.1 + c₂ q.2 → (IsNilpotent.exp S *
+      (diagonal (fun p : H₁ × H₂ ↦ π (C (d₁ p.1 : R)) * π (C (d₂ p.2 : R))) *
+        of fun s s' ↦ Z[δ₁₂, fun e ↦ π (X e), s' - s]) * IsNilpotent.exp (-S)) p q = 0)
+    {p q : H₁ × H₂} {f : MvPolynomial (E₁ ⊕ E₂) R}
+    (hf : π f = IsNilpotent.log (diagonal (fun p : H₁ × H₂ ↦
+        π (C (((d₁ p.1)⁻¹ : Rˣ) : R)) * π (C (((d₂ p.2)⁻¹ : Rˣ) : R))) *
+      (IsNilpotent.exp S * (diagonal (fun p : H₁ × H₂ ↦
+          π (C (d₁ p.1 : R)) * π (C (d₂ p.2 : R))) *
+        of fun s s' ↦ Z[δ₁₂, fun e ↦ π (X e), s' - s]) * IsNilpotent.exp (-S))) p q)
+    {ν : E₁ ⊕ E₂ →₀ ℕ} (hν : ν.degree ≤ N) (hcoeff : f.coeff ν ≠ 0) :
+    (∀ e, ν (.inr e) = 0) ∨ ∀ e, ν (.inl e) = 0 := by
+  obtain ⟨hd₁, hd₂⟩ := isUnit_sub_factors hd
+  obtain ⟨S₁, hS₁, h0₁, hC₁, -, g₁⟩ := exists_rename_conjugator π hπ hker
+    (Sum.inl_injective (β := E₂)) δ₁ hd₁
+  obtain ⟨S₂, hS₂, h0₂, hC₂, -, g₂⟩ := exists_rename_conjugator π hπ hker
+    (Sum.inr_injective (α := E₁)) δ₂ hd₂
+  have hI : (idealOfVars (E₁ ⊕ E₂) R).map π ^ (N + 1) = ⊥ :=
+    Ideal.map_pow_eq_bot_of_le_ker π hker.ge
+  have hw (e : E₁ ⊕ E₂) : π (X e) ∈ (idealOfVars (E₁ ⊕ E₂) R).map π :=
+    Ideal.mem_map_of_mem _ (Ideal.subset_span ⟨e, rfl⟩)
+  have h := eq_kronecker_of_exp_conj_convolution δ₁ δ₂ hI hw (c₁ := c₁) (c₂ := c₂)
+    (d₁ := fun s ↦ Units.map (π.comp C).toMonoidHom (d₁ s))
+    (d₂ := fun s ↦ Units.map (π.comp C).toMonoidHom (d₂ s)) (fun p q hpq ↦ by
+      change IsUnit (π (C (d₁ q.1 : R)) * π (C (d₂ q.2 : R)) -
+        π (C (d₁ p.1 : R)) * π (C (d₂ p.2 : R)))
+      simpa only [map_sub, map_mul] using ((hd p q hpq).map C).map π)
+    hS₁ h0₁ hC₁ hS₂ h0₂ hC₂ hS h0 hC
+  obtain ⟨x, hx⟩ := g₁ p.1 q.1
+  obtain ⟨y, hy⟩ := g₂ p.2 q.2
+  have hU₁ := isNilpotent_of_forall_mem hI fun i j ↦ diagonal_inv_mul_exp_conj_sub_one_mem
+    (d := fun s ↦ Units.map (π.comp C).toMonoidHom (d₁ s)) hI
+    (convolution_sub_one_mem δ₁ _ fun e ↦ hw (.inl e)) hS₁ i j
+  have hU₂ := isNilpotent_of_forall_mem hI fun i j ↦ diagonal_inv_mul_exp_conj_sub_one_mem
+    (d := fun s ↦ Units.map (π.comp C).toMonoidHom (d₂ s)) hI
+    (convolution_sub_one_mem δ₂ _ fun e ↦ hw (.inr e)) hS₂ i j
+  have hW := log_normalForm_kronecker (isNilpotent_of_forall_mem hI hS₁)
+    (isNilpotent_of_forall_mem hI hS₂) _ _ _ _ _ _ hU₁ hU₂
+  have hM := convolution_sum_eq_kronecker δ₁ δ₂ (fun e : E₁ ⊕ E₂ ↦ π (X e))
+  beta_reduce at hM hW
+  rw [← h, ← hM] at hW
+  refine forall_inl_or_inr_eq_zero_of_eq hker (x := x) (y := y)
+    (a := if p.2 = q.2 then 1 else 0) (b := if p.1 = q.1 then 1 else 0) ?_ hν hcoeff
+  rw [hf, hx, hy]
+  refine (congrFun₂ hW p q).trans ?_
+  rw [Matrix.add_apply, kroneckerMap_apply, kroneckerMap_apply, Matrix.one_apply, Matrix.one_apply]
+  simp only [apply_ite C, apply_ite π, map_one, map_zero]
+  rfl
 
 end Matrix

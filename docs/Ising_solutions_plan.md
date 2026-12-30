@@ -1138,6 +1138,8 @@ Duplicates and generalizations (29 December, after the continuity results):
      The degree bound concerns the paper's generator `W' = log (d^-1 N)`, not `S`: `N` of a product is a tensor
      product and does mix the families. Done in `NormalFormGenerator.lean`: `W'` is additive over tensor products,
      natural and gauge covariant. Left: the monomial statements for `W'` (grading and no mixing), then the bound.
+     Both monomial statements are done for `W'`. Left for the bound: apply the no mixing statement to a
+     disconnected edge set of a graph, and add the charge inequality to `ConnectedDegree.lean`.
      Pass on this file (29 December): the degree by degree solving is stated for filtered abelian groups. Kept:
      `Ideal.exp_sub_one_mem` of Tau Ceti is for ideals, the private lemma here for a filtration step;
      `TauCeti.existsUnique_formalBlockSplitting` is the differential equation analogue, with Sylvester equations.

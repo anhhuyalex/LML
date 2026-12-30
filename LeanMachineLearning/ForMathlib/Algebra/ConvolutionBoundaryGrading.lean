@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Algebra.ConvolutionBlockDiagonalization
+public import LeanMachineLearning.ForMathlib.Algebra.NormalFormGenerator
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.RingTheory.MvPolynomial.Ideal
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
@@ -23,6 +24,8 @@ group of states, so no characters or roots of unity are needed.
 ## Main results
 
 * `Matrix.weight_eq_of_coeff_exp_conj_convolution_ne_zero`
+* `Matrix.weight_eq_of_coeff_generator_convolution_ne_zero`
+* `MvPolynomial.exists_grading_hom`, `MvPolynomial.weight_eq_of_coeff_ne_zero_of_grading`
 * `Ideal.map_pow_eq_bot_of_le_ker`
 
 ## References
@@ -77,7 +80,7 @@ private lemma coeff_eval₂_single (π : MvPolynomial E R →+* A) (p : MvPolyno
 
 /-- The substitution of `u ^ δ e * X e` for `X e` in the truncated polynomials, with values in the
 group algebra of the states. -/
-private lemma exists_grading_hom {N : ℕ} (π : MvPolynomial E R →+* A)
+theorem MvPolynomial.exists_grading_hom {N : ℕ} (π : MvPolynomial E R →+* A)
     (hπ : Function.Surjective π) (hker : RingHom.ker π = idealOfVars E R ^ (N + 1)) :
     ∃ φ : A →+* AddMonoidAlgebra A H,
       (∀ p h, (φ (π p)).coeff h = π (weightedHomogeneousComponent δ h p)) ∧
@@ -119,9 +122,166 @@ private lemma exists_grading_hom {N : ℕ} (π : MvPolynomial E R →+* A)
     rw [hlift]
     exact hI (Ideal.mem_map_of_mem _ hp)
 
+/-- A monomial of degree at most `N` of an element which the grading substitution multiplies by
+`u ^ h` has bonds whose steps add up to `h`. -/
+theorem MvPolynomial.weight_eq_of_coeff_ne_zero_of_grading {N : ℕ} {π : MvPolynomial E R →+* A}
+    (hker : RingHom.ker π = idealOfVars E R ^ (N + 1)) {φ : A →+* AddMonoidAlgebra A H}
+    (hφ : ∀ p h, (φ (π p)).coeff h = π (weightedHomogeneousComponent δ h p)) {h : H} {a : A}
+    (ha : φ a = AddMonoidAlgebra.single h a) {p : MvPolynomial E R} (hp : π p = a) {ν : E →₀ ℕ}
+    (hν : ν.degree ≤ N) (hcoeff : p.coeff ν ≠ 0) : Finsupp.weight δ ν = h := by
+  classical
+  by_contra hne
+  have h' := congrArg (fun x : AddMonoidAlgebra A H ↦ x.coeff (Finsupp.weight δ ν)) ha
+  simp only [AddMonoidAlgebra.coeff_single] at h'
+  rw [← hp, hφ, Finsupp.single_eq_of_ne hne, ← RingHom.mem_ker, hker,
+    mem_pow_idealOfVars_iff] at h'
+  refine absurd (h' ν ?_) (by omega)
+  rw [mem_support_iff, coeff_weightedHomogeneousComponent, ite_eq_left rfl]
+  exact hcoeff
+
 namespace Matrix
 
 variable {κ : Type*} [Algebra ℚ A] [DecidableEq H] [Fintype H] [Fintype E]
+
+/-- The grading substitution multiplies the entry `(s, s')` of the normal form conjugator by
+`u ^ (s' - s)`. -/
+theorem map_grading_exp_conj_convolution {N : ℕ} {π : MvPolynomial E R →+* A}
+    (hker : RingHom.ker π = idealOfVars E R ^ (N + 1)) {c : H → κ} {d : H → Rˣ}
+    (hd : ∀ s s', c s ≠ c s' → IsUnit ((d s' : R) - d s)) {S : Matrix H H A}
+    (hS : ∀ s s', S s s' ∈ (idealOfVars E R).map π)
+    (h0 : ∀ s s', c s = c s' → S s s' = 0)
+    (hC : ∀ s s', c s ≠ c s' → (IsNilpotent.exp S * (diagonal (fun s ↦ π (C (d s : R))) *
+      of fun s s' ↦ ∑ b : Finset E with ∑ e ∈ b, δ e = s' - s, ∏ e ∈ b, π (X e)) *
+      IsNilpotent.exp (-S)) s s' = 0)
+    {φ : A →+* AddMonoidAlgebra A H}
+    (hφC : ∀ r : R, φ (π (C r)) = AddMonoidAlgebra.single 0 (π (C r)))
+    (hφX : ∀ e, φ (π (X e)) = AddMonoidAlgebra.single (δ e) (π (X e)))
+    (hφI : ∀ a ∈ (idealOfVars E R).map π, φ a ∈ ((idealOfVars E R).map π).map
+      (AddMonoidAlgebra.singleZeroRingHom : A →+* AddMonoidAlgebra A H))
+    (s s' : H) : φ (S s s') = AddMonoidAlgebra.single (s' - s) (S s s') := by
+  classical
+  set ψ : A →+* AddMonoidAlgebra A H := AddMonoidAlgebra.singleZeroRingHom with hψ
+  set I : Ideal A := (idealOfVars E R).map π with hIdef
+  have hI : I ^ (N + 1) = ⊥ := Ideal.map_pow_eq_bot_of_le_ker π hker.ge
+  have hJ : I.map ψ ^ (N + 1) = ⊥ := by rw [← Ideal.map_pow, hI, Ideal.map_bot]
+  let χ : AddChar H (AddMonoidAlgebra A H) :=
+    { toFun := fun h ↦ AddMonoidAlgebra.single h 1
+      map_zero_eq_one' := rfl
+      map_add_eq_mul' := fun a b ↦ by rw [AddMonoidAlgebra.single_mul_single, one_mul] }
+  have hsingle (h : H) (a : A) : AddMonoidAlgebra.single h a = χ h * ψ a := by
+    change _ = AddMonoidAlgebra.single h 1 * AddMonoidAlgebra.single 0 a
+    rw [AddMonoidAlgebra.single_mul_single, add_zero, one_mul]
+  have hX (e : E) : π (X e) ∈ I := Ideal.mem_map_of_mem _ (Ideal.subset_span ⟨e, rfl⟩)
+  rw [hsingle]
+  refine map_exp_conj_convolution (A := A) δ (fun e ↦ π (X e))
+    (d := fun s ↦ Units.map (π.comp C).toMonoidHom (d s)) (c := c) hI hJ hX
+    (fun a b h ↦ ?_) hS h0 hC φ ψ hφI (fun a ha ↦ Ideal.mem_map_of_mem _ ha)
+    (fun a ↦ hφC _) χ (fun e ↦ (hφX e).trans (hsingle _ _)) s s'
+  change IsUnit (π (C (d b : R)) - π (C (d a : R)))
+  rw [← map_sub, ← map_sub]
+  exact ((hd a b h).map C).map π
+
+omit [Algebra ℚ A] [DecidableEq H] [Fintype H] [Fintype E] in
+private lemma single_mul_singleZero_mul_single (i j : H) (a : A) :
+    AddMonoidAlgebra.single (-i) 1 * AddMonoidAlgebra.singleZeroRingHom a *
+      AddMonoidAlgebra.single j (1 : A) = AddMonoidAlgebra.single (j - i) a := by
+  change AddMonoidAlgebra.single (-i) 1 * AddMonoidAlgebra.single 0 a *
+    AddMonoidAlgebra.single j 1 = _
+  rw [AddMonoidAlgebra.single_mul_single, AddMonoidAlgebra.single_mul_single, add_zero, one_mul,
+    mul_one, neg_add_eq_sub]
+
+omit [Algebra ℚ A] [Fintype E] in
+private lemma diagonal_single_neg_mul_diagonal_single :
+    diagonal (fun s : H ↦ AddMonoidAlgebra.single (-s) (1 : A)) *
+      diagonal (fun s ↦ AddMonoidAlgebra.single s 1) = 1 := by
+  rw [diagonal_mul_diagonal, ← diagonal_one]
+  congr 1
+  funext s
+  rw [AddMonoidAlgebra.single_mul_single, neg_add_cancel, one_mul, AddMonoidAlgebra.one_def]
+
+omit [Algebra ℚ A] in
+/-- The grading substitution conjugates the convolution matrix by the values of the character. -/
+private lemma map_convolution_grading {π : MvPolynomial E R →+* A}
+    {φ : A →+* AddMonoidAlgebra A H}
+    (hφX : ∀ e, φ (π (X e)) = AddMonoidAlgebra.single (δ e) (π (X e))) :
+    (of fun s s' ↦ ∑ b : Finset E with ∑ e ∈ b, δ e = s' - s, ∏ e ∈ b, π (X e)).map φ =
+      diagonal (fun s : H ↦ AddMonoidAlgebra.single (-s) (1 : A)) *
+        (of fun s s' ↦ ∑ b : Finset E with ∑ e ∈ b, δ e = s' - s, ∏ e ∈ b, π (X e)).map
+          (AddMonoidAlgebra.singleZeroRingHom : A →+* AddMonoidAlgebra A H) *
+        diagonal (fun s ↦ AddMonoidAlgebra.single s 1) := by
+  ext1 i j
+  rw [mul_diagonal, diagonal_mul, map_apply, map_apply, single_mul_singleZero_mul_single, of_apply,
+    map_sum]
+  refine Eq.trans ?_ (map_sum (AddMonoidAlgebra.singleAddHom (j - i)) _ _).symm
+  refine sum_congr rfl fun b hb ↦ ?_
+  rw [map_prod, prod_congr rfl fun e _ ↦ hφX e, AddMonoidAlgebra.prod_single, (mem_filter.1 hb).2]
+  rfl
+
+/-- The grading substitution multiplies the generator like the conjugator. -/
+private lemma map_log_generator_convolution {N : ℕ} {π : MvPolynomial E R →+* A}
+    (hker : RingHom.ker π = idealOfVars E R ^ (N + 1)) {d : H → Rˣ} {S : Matrix H H A}
+    (hS : ∀ s s', S s s' ∈ (idealOfVars E R).map π) {φ : A →+* AddMonoidAlgebra A H}
+    (hφS : ∀ s s', φ (S s s') = AddMonoidAlgebra.single (s' - s) (S s s'))
+    (hφC : ∀ r : R, φ (π (C r)) = AddMonoidAlgebra.single 0 (π (C r)))
+    (hφX : ∀ e, φ (π (X e)) = AddMonoidAlgebra.single (δ e) (π (X e))) (s s' : H) :
+    φ (IsNilpotent.log (diagonal (fun s ↦ π (C (((d s)⁻¹ : Rˣ) : R))) *
+        (IsNilpotent.exp S * (diagonal (fun s ↦ π (C (d s : R))) *
+          of fun s s' ↦ ∑ b : Finset E with ∑ e ∈ b, δ e = s' - s, ∏ e ∈ b, π (X e)) *
+          IsNilpotent.exp (-S))) s s') =
+      AddMonoidAlgebra.single (s' - s) (IsNilpotent.log
+        (diagonal (fun s ↦ π (C (((d s)⁻¹ : Rˣ) : R))) *
+          (IsNilpotent.exp S * (diagonal (fun s ↦ π (C (d s : R))) *
+            of fun s s' ↦ ∑ b : Finset E with ∑ e ∈ b, δ e = s' - s, ∏ e ∈ b, π (X e)) *
+            IsNilpotent.exp (-S))) s s') := by
+  classical
+  set I : Ideal A := (idealOfVars E R).map π with hIdef
+  have hI : I ^ (N + 1) = ⊥ := Ideal.map_pow_eq_bot_of_le_ker π hker.ge
+  set ψ : A →+* AddMonoidAlgebra A H := AddMonoidAlgebra.singleZeroRingHom with hψ
+  set M : Matrix H H A :=
+    of fun s s' ↦ ∑ b : Finset E with ∑ e ∈ b, δ e = s' - s, ∏ e ∈ b, π (X e) with hMdef
+  set D : Matrix H H A := diagonal fun s ↦ π (C (d s : R)) with hD
+  set D' : Matrix H H A := diagonal fun s ↦ π (C (((d s)⁻¹ : Rˣ) : R)) with hD'
+  have hn : IsNilpotent S := isNilpotent_of_forall_mem hI hS
+  have hM1 : ∀ i j, (M - 1) i j ∈ I := convolution_sub_one_mem δ (fun e ↦ π (X e))
+    fun e ↦ Ideal.mem_map_of_mem _ (Ideal.subset_span ⟨e, rfl⟩)
+  have hU : IsNilpotent (D' * (IsNilpotent.exp S * (D * M) * IsNilpotent.exp (-S)) - 1) :=
+    isNilpotent_of_forall_mem hI fun i j ↦ diagonal_inv_mul_exp_conj_sub_one_mem
+      (d := fun s ↦ Units.map (π.comp C).toMonoidHom (d s)) hI hM1 hS i j
+  -- the diagonal matrices of the values of the character
+  set U : Matrix H H (AddMonoidAlgebra A H) :=
+    diagonal fun s ↦ AddMonoidAlgebra.single (-s) 1 with hUdef
+  set V : Matrix H H (AddMonoidAlgebra A H) :=
+    diagonal fun s ↦ AddMonoidAlgebra.single s 1 with hVdef
+  have hconj (X : Matrix H H A) (i j : H) :
+      (U * X.map ψ * V) i j = AddMonoidAlgebra.single (j - i) (X i j) := by
+    rw [hUdef, hVdef, mul_diagonal, diagonal_mul, map_apply]
+    exact single_mul_singleZero_mul_single _ _ _
+  have hUV : U * V = 1 := diagonal_single_neg_mul_diagonal_single
+  have hVU : V * U = 1 := mul_eq_one_comm.1 hUV
+  have hdiag (e : H → A) : U * (diagonal e).map ψ * V = (diagonal e).map ψ := by
+    rw [diagonal_map (map_zero ψ), hUdef, (commute_diagonal _ _).eq, Matrix.mul_assoc,
+      ← hUdef, hUV, Matrix.mul_one]
+  have hDφ (r : H → R) : (diagonal fun s ↦ π (C (r s))).map φ =
+      (diagonal fun s ↦ π (C (r s))).map ψ := by
+    rw [diagonal_map (map_zero φ), diagonal_map (map_zero ψ)]
+    exact congrArg diagonal (funext fun s ↦ hφC (r s))
+  have hSφ : S.map φ = U * S.map ψ * V := by
+    ext1 i j
+    rw [hconj, map_apply, hφS]
+  have hMφ : M.map φ = U * M.map ψ * V := map_convolution_grading δ hφX
+  have hnψ : IsNilpotent (S.map ψ) := hn.map ψ.mapMatrix
+  have hUψ : IsNilpotent (D'.map ψ * (IsNilpotent.exp (S.map ψ) * (D.map ψ * M.map ψ) *
+      IsNilpotent.exp (-S.map ψ)) - 1) := by
+    have h := hU.map ψ.mapMatrix
+    simp only [map_sub, map_mul, map_one, IsNilpotent.map_exp hn, IsNilpotent.map_exp hn.neg,
+      map_neg] at h
+    exact h
+  have hWφ := map_log_normalForm φ D' D M S hn hU
+  have hWψ := map_log_normalForm ψ D' D M S hn hU
+  rw [hDφ, hDφ, hMφ, hSφ, log_normalForm_diagonal (D'.map ψ) (D.map ψ) (M.map ψ) (S.map ψ) U V
+    hUV hVU (hdiag _) (hdiag _) hnψ hUψ, ← hWψ] at hWφ
+  have h := congrFun₂ hWφ s s'
+  rwa [hconj, map_apply] at h
 
 /-- **Boundary multigrading** (Li, Li, Qi and Sun, Lemma A.3): a monomial of degree at most `N` in
 the entry `(s, s')` of the normal form conjugator has bonds whose steps add up to `s' - s`. -/
@@ -136,35 +296,30 @@ theorem weight_eq_of_coeff_exp_conj_convolution_ne_zero {N : ℕ} (π : MvPolyno
       IsNilpotent.exp (-S)) s s' = 0)
     {s s' : H} {p : MvPolynomial E R} (hp : π p = S s s') {ν : E →₀ ℕ} (hν : ν.degree ≤ N)
     (hcoeff : p.coeff ν ≠ 0) : Finsupp.weight δ ν = s' - s := by
-  classical
-  obtain ⟨φ, hφcoeff, hφC, hφX, hφI⟩ := exists_grading_hom δ π hπ hker
-  set ψ : A →+* AddMonoidAlgebra A H := AddMonoidAlgebra.singleZeroRingHom with hψ
-  set I : Ideal A := (idealOfVars E R).map π with hIdef
-  have hI : I ^ (N + 1) = ⊥ := Ideal.map_pow_eq_bot_of_le_ker π hker.ge
-  have hJ : I.map ψ ^ (N + 1) = ⊥ := by rw [← Ideal.map_pow, hI, Ideal.map_bot]
-  let χ : AddChar H (AddMonoidAlgebra A H) :=
-    { toFun := fun h ↦ AddMonoidAlgebra.single h 1
-      map_zero_eq_one' := rfl
-      map_add_eq_mul' := fun a b ↦ by rw [AddMonoidAlgebra.single_mul_single, one_mul] }
-  have hsingle (h : H) (a : A) : AddMonoidAlgebra.single h a = χ h * ψ a := by
-    change _ = AddMonoidAlgebra.single h 1 * AddMonoidAlgebra.single 0 a
-    rw [AddMonoidAlgebra.single_mul_single, add_zero, one_mul]
-  have hX (e : E) : π (X e) ∈ I := Ideal.mem_map_of_mem _ (Ideal.subset_span ⟨e, rfl⟩)
-  have hgr : φ (S s s') = χ (s' - s) * ψ (S s s') := by
-    refine map_exp_conj_convolution (A := A) δ (fun e ↦ π (X e))
-      (d := fun s ↦ Units.map (π.comp C).toMonoidHom (d s)) (c := c) hI hJ hX
-      (fun a b h ↦ ?_) hS h0 hC φ ψ hφI (fun a ha ↦ Ideal.mem_map_of_mem _ ha)
-      (fun a ↦ hφC _) χ (fun e ↦ (hφX e).trans (hsingle _ _)) s s'
-    change IsUnit (π (C (d b : R)) - π (C (d a : R)))
-    rw [← map_sub, ← map_sub]
-    exact ((hd a b h).map C).map π
-  by_contra hne
-  have h := congrArg (fun x : AddMonoidAlgebra A H ↦ x.coeff (Finsupp.weight δ ν)) hgr
-  simp only [← hsingle, AddMonoidAlgebra.coeff_single] at h
-  rw [← hp, hφcoeff, Finsupp.single_eq_of_ne hne, ← RingHom.mem_ker, hker,
-    mem_pow_idealOfVars_iff] at h
-  refine absurd (h ν ?_) (by omega)
-  rw [mem_support_iff, coeff_weightedHomogeneousComponent, ite_eq_left rfl]
-  exact hcoeff
+  obtain ⟨φ, hφcoeff, hφC, hφX, hφI⟩ := MvPolynomial.exists_grading_hom δ π hπ hker
+  exact MvPolynomial.weight_eq_of_coeff_ne_zero_of_grading δ hker hφcoeff
+    (map_grading_exp_conj_convolution δ hker hd hS h0 hC hφC hφX hφI s s') hp hν hcoeff
+
+/-- **Boundary multigrading of the generator** (Li, Li, Qi and Sun, Lemma A.3). -/
+theorem weight_eq_of_coeff_generator_convolution_ne_zero {N : ℕ} (π : MvPolynomial E R →+* A)
+    (hπ : Function.Surjective π) (hker : RingHom.ker π = idealOfVars E R ^ (N + 1))
+    {c : H → κ} {d : H → Rˣ}
+    (hd : ∀ s s', c s ≠ c s' → IsUnit ((d s' : R) - d s)) {S : Matrix H H A}
+    (hS : ∀ s s', S s s' ∈ (idealOfVars E R).map π)
+    (h0 : ∀ s s', c s = c s' → S s s' = 0)
+    (hC : ∀ s s', c s ≠ c s' → (IsNilpotent.exp S * (diagonal (fun s ↦ π (C (d s : R))) *
+      of fun s s' ↦ ∑ b : Finset E with ∑ e ∈ b, δ e = s' - s, ∏ e ∈ b, π (X e)) *
+      IsNilpotent.exp (-S)) s s' = 0)
+    {s s' : H} {p : MvPolynomial E R}
+    (hp : π p = IsNilpotent.log (diagonal (fun s ↦ π (C (((d s)⁻¹ : Rˣ) : R))) *
+      (IsNilpotent.exp S * (diagonal (fun s ↦ π (C (d s : R))) *
+        of fun s s' ↦ ∑ b : Finset E with ∑ e ∈ b, δ e = s' - s, ∏ e ∈ b, π (X e)) *
+        IsNilpotent.exp (-S))) s s')
+    {ν : E →₀ ℕ} (hν : ν.degree ≤ N) (hcoeff : p.coeff ν ≠ 0) :
+    Finsupp.weight δ ν = s' - s := by
+  obtain ⟨φ, hφcoeff, hφC, hφX, hφI⟩ := MvPolynomial.exists_grading_hom δ π hπ hker
+  refine MvPolynomial.weight_eq_of_coeff_ne_zero_of_grading δ hker hφcoeff ?_ hp hν hcoeff
+  exact map_log_generator_convolution δ hker hS
+    (map_grading_exp_conj_convolution δ hker hd hS h0 hC hφC hφX hφI) hφC hφX s s'
 
 end Matrix

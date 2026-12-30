@@ -3599,7 +3599,9 @@ $\sigma \in \{-1, 1\}^\iota$.
 
 \begin{theorem}[Boundary multigrading of the normal form (Li, Li, Qi and Sun, Lemma A.3)]
   \label{thm:boundary_multigrading}
-  \lean{Matrix.weight_eq_of_coeff_exp_conj_convolution_ne_zero}
+  \lean{Matrix.weight_eq_of_coeff_exp_conj_convolution_ne_zero,
+    MvPolynomial.exists_grading_hom, MvPolynomial.weight_eq_of_coeff_ne_zero_of_grading,
+    Matrix.map_grading_exp_conj_convolution, Matrix.weight_eq_of_coeff_generator_convolution_ne_zero}
   \leanok
   \uses{thm:convolution_block_diagonalization}
   Take one variable for each bond and truncate the polynomials above degree $N$. If a monomial $w^\nu$ of degree
@@ -3610,12 +3612,14 @@ $\sigma \in \{-1, 1\}^\iota$.
   Substitute $u^{\delta e} w_e$ for $w_e$, with values in the group algebra of $H$. This conjugates $M$ by the
   diagonal matrix of the $u^{-s}$, so by uniqueness it multiplies $S_{s s'}$ by $u^{s' - s}$.
   No characters or roots of unity are needed.
+  The same holds for the monomials of the generator $W'$, which commutes with the substitution.
 \end{proof}
 
 \begin{theorem}[Connected support of the normal form (Li, Li, Qi and Sun, Lemma A.3)]
   \label{thm:normal_form_connected_support}
   \lean{Matrix.convolution_sum_eq_kronecker, Matrix.eq_kronecker_of_exp_conj_convolution,
-    Matrix.forall_inl_or_inr_eq_zero_of_coeff_exp_conj_convolution_ne_zero}
+    Matrix.forall_inl_or_inr_eq_zero_of_coeff_exp_conj_convolution_ne_zero,
+    Matrix.forall_inl_or_inr_eq_zero_of_coeff_generator_convolution_ne_zero}
   \leanok
   \uses{thm:convolution_block_diagonalization}
   Let the states be a product $H_1 \times H_2$ and let each bond step in one factor only. The convolution matrix
@@ -3626,6 +3630,7 @@ $\sigma \in \{-1, 1\}^\iota$.
   $S_1 \otimes 1 + 1 \otimes S_2$ solves the equations of the product, so it is the solution by uniqueness.
   Setting the other variables to zero fixes the system of a family, so again by uniqueness $S_1$ and $S_2$ only
   involve their own variables. This replaces the Baker--Campbell--Hausdorff argument of the source.
+  The same holds for the generator $W'$, which is additive over the two systems.
 \end{proof}
 
 \begin{theorem}[The generator of the normal form (Li, Li, Qi and Sun, Lemma A.3)]
