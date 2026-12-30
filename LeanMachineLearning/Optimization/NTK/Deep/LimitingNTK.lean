@@ -126,7 +126,7 @@ theorem deepLimitingSensitivityKernel_transpose (d m : ℕ) (φ φ' : ℝ → �
 /-- The limiting backward covariance matrix is positive semidefinite at every layer `ℓ`,
 assuming `φ'` is measurable and has finite $L^2$ moments under the forward Gaussian layers. -/
 theorem deepLimitingSensitivityKernel_posSemidef (d m : ℕ) (φ φ' : ℝ → ℝ)
-    (hφ'_meas : Measurable φ') (Φ0 : Matrix (Fin m) (Fin m) ℝ)
+    (Φ0 : Matrix (Fin m) (Fin m) ℝ)
     (hφ'_L2 : ∀ (k : ℕ) (α : Fin m),
       MemLp (fun z : EuclideanSpace ℝ (Fin m) => φ' (z.ofLp α)) 2
         (multivariateGaussian 0 (layerCovarianceSeq 1 0 φ m Φ0 k))) (ℓ : Fin (d + 1)) :
@@ -137,7 +137,7 @@ theorem deepLimitingSensitivityKernel_posSemidef (d m : ℕ) (φ φ' : ℝ → �
     rw [hℓd, deepLimitingSensitivityKernel_terminal]
     exact posSemidef_allOnes (m := Fin m)
   | step ℓ hℓ ih =>
-    have h_rec := limitingRecurrence_posSemidef_multivariate 1 0 m φ' hφ'_meas
+    have h_rec := limitingRecurrence_posSemidef_multivariate 1 0 m φ'
       (layerCovarianceSeq 1 0 φ m Φ0 ℓ.val) (hφ'_L2 ℓ.val)
     have h_dot_psd : (Matrix.of fun α β =>
         ∫ z : EuclideanSpace ℝ (Fin m), φ' (z.ofLp α) * φ' (z.ofLp β) ∂
@@ -186,7 +186,6 @@ theorem deepLimitingNTK_transpose (d m : ℕ) (φ φ' : ℝ → ℝ)
 /-- Global positive semidefiniteness guarantee for the limiting deep NTK matrix
 (Proposition 2.27). -/
 theorem deepLimitingNTK_posSemidef (d m : ℕ) (φ φ' : ℝ → ℝ)
-    (hφ_meas : Measurable φ) (hφ'_meas : Measurable φ')
     (Φ0 : Matrix (Fin m) (Fin m) ℝ) (hΦ0 : Φ0.PosSemidef)
     (hφ_L2 : ∀ (k : ℕ) (α : Fin m),
       MemLp (fun z => φ (z.ofLp α)) 2
@@ -198,15 +197,14 @@ theorem deepLimitingNTK_posSemidef (d m : ℕ) (φ φ' : ℝ → ℝ)
   rw [deepLimitingNTK]
   apply Matrix.posSemidef_sum
   intro ℓ _
-  have hB := deepLimitingSensitivityKernel_posSemidef d m φ φ' hφ'_meas Φ0 hφ'_L2 ℓ
-  have hF := layerCovarianceSeq_posSemidef 1 0 φ hφ_meas m Φ0 hΦ0 hφ_L2 ℓ.val
+  have hB := deepLimitingSensitivityKernel_posSemidef d m φ φ' Φ0 hφ'_L2 ℓ
+  have hF := layerCovarianceSeq_posSemidef 1 0 φ m Φ0 hΦ0 hφ_L2 ℓ.val
   exact Matrix.PosSemidef.hadamard hB hF
 
 /-- Limiting Loewner order dominance over the NNGP kernel (Proposition 2.27):
 `Σ^d ≤ Θ^{(d)}`.
 The difference `Θ^{(d)} - Σ^d = ∑_{ℓ < d} Π^{ℓ+1} ⊙ Σ^ℓ` is positive semidefinite. -/
 theorem deepLimitingNTK_ge_nngp (d m : ℕ) (φ φ' : ℝ → ℝ)
-    (hφ_meas : Measurable φ) (hφ'_meas : Measurable φ')
     (Φ0 : Matrix (Fin m) (Fin m) ℝ) (hΦ0 : Φ0.PosSemidef)
     (hφ_L2 : ∀ (k : ℕ) (α : Fin m),
       MemLp (fun z => φ (z.ofLp α)) 2
@@ -241,8 +239,8 @@ theorem deepLimitingNTK_ge_nngp (d m : ℕ) (φ φ' : ℝ → ℝ)
   rw [hsplit, add_sub_cancel_right]
   apply Matrix.posSemidef_sum
   intro ℓ _
-  have hB := deepLimitingSensitivityKernel_posSemidef d m φ φ' hφ'_meas Φ0 hφ'_L2 ℓ.castSucc
-  have hF := layerCovarianceSeq_posSemidef 1 0 φ hφ_meas m Φ0 hΦ0 hφ_L2 ℓ.castSucc.val
+  have hB := deepLimitingSensitivityKernel_posSemidef d m φ φ' Φ0 hφ'_L2 ℓ.castSucc
+  have hF := layerCovarianceSeq_posSemidef 1 0 φ m Φ0 hΦ0 hφ_L2 ℓ.castSucc.val
   exact Matrix.PosSemidef.hadamard hB hF
 
 /-- Two-layer specialization: at architectural depth `d = 1`, the limiting NTK matrix

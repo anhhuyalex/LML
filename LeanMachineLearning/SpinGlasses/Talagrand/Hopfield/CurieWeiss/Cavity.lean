@@ -60,7 +60,7 @@ theorem curieWeiss_energy_snoc (c h : ℝ) (N : ℕ) (σ : Fin (N + 1) → ℤˣ
           (2 * c * (∑ i : Fin N, ((σ i.castSucc : ℤ) : ℝ)) + h) +
         c := by
   rw [Fin.sum_univ_castSucc]
-  linear_combination c * Int.units_cast_sq (R := ℝ) (σ (Fin.last N))
+  linear_combination c * Int.cast_units_sq (R := ℝ) (σ (Fin.last N))
 
 /-- The Gibbs measure of `N + 1` spins with the coefficient `β / (2 N)` is that of `N` spins with
 one more spin in the field `β S̄ + h`. -/

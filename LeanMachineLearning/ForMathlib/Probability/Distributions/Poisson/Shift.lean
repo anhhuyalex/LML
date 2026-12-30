@@ -13,6 +13,7 @@ import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 public import Mathlib.Probability.Distributions.Poisson.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+import TauCeti.Probability.Distributions.Poisson.SizeBias
 
 /-!
 # Shifts of a Poisson variable
@@ -118,7 +119,7 @@ theorem integral_norm_sub_integral_prod_poissonMeasure_le [CompleteSpace E] {g :
 /-- **A Poisson average changes little if the variable is shifted by one:**
 `‖∫ g (n + 1) dPo(r) - ∫ g n dPo(r)‖ ≤ C / √r` for `‖g‖ ≤ C`. By the Chen–Stein identity
 `r ∫ g (n + 1) dPo(r) = ∫ n g n dPo(r)`, the difference is the average of `(n / r - 1) g n`. -/
-theorem norm_integral_poissonMeasure_succ_sub_le [CompleteSpace E] {g : ℕ → E} {C : ℝ}
+theorem norm_integral_poissonMeasure_succ_sub_le {g : ℕ → E} {C : ℝ}
     (hg : ∀ n, ‖g n‖ ≤ C) {r : ℝ≥0} (hr : r ≠ 0) :
     ‖∫ n, g (n + 1) ∂poissonMeasure r - ∫ n, g n ∂poissonMeasure r‖ ≤ C / √r := by
   have hr' : (0 : ℝ) < r := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hr)
@@ -128,7 +129,7 @@ theorem norm_integral_poissonMeasure_succ_sub_le [CompleteSpace E] {g : ℕ → 
   have e : (r : ℝ) • (∫ n, g (n + 1) ∂poissonMeasure r - ∫ n, g n ∂poissonMeasure r) =
       ∫ n : ℕ, ((n : ℝ) - r) • g n ∂poissonMeasure r := by
     simp_rw [sub_smul]
-    rw [smul_sub, ← integral_smul_poissonMeasure (hi 1), integral_sub
+    rw [smul_sub, ← TauCeti.Probability.integral_natCast_smul_poissonMeasure, integral_sub
       (integrable_smul_poissonMeasure (hi 1)) (by exact hr0.smul (r : ℝ)), integral_smul]
   have hd : Integrable (fun n : ℕ => |(n : ℝ) - r| * C) (poissonMeasure r) :=
     (((TauCeti.Probability.integrable_natCast_poissonMeasure r).sub
@@ -148,7 +149,7 @@ theorem norm_integral_poissonMeasure_succ_sub_le [CompleteSpace E] {g : ℕ → 
 
 /-- The shift of a Poisson variable by `k` changes the average of `‖g‖ ≤ C` by at most
 `k C / √r`. -/
-theorem norm_integral_poissonMeasure_add_sub_le [CompleteSpace E] {g : ℕ → E} {C : ℝ}
+theorem norm_integral_poissonMeasure_add_sub_le {g : ℕ → E} {C : ℝ}
     (hg : ∀ n, ‖g n‖ ≤ C) {r : ℝ≥0} (hr : r ≠ 0) (k : ℕ) :
     ‖∫ n, g (n + k) ∂poissonMeasure r - ∫ n, g n ∂poissonMeasure r‖ ≤ k * (C / √r) := by
   induction k with
@@ -164,7 +165,7 @@ theorem norm_integral_poissonMeasure_add_sub_le [CompleteSpace E] {g : ℕ → E
 /-- **Shifts of two independent Poisson variables** (Panchenko, Lemma 4.1, for equal means). If
 `‖g‖ ≤ C`, then the average of `g` changes by at most `k C / √r + l C / √s` when the two independent
 variables with the means `r` and `s` are shifted by `k` and `l`. -/
-theorem norm_integral_prod_poissonMeasure_add_sub_le [CompleteSpace E] {g : ℕ → ℕ → E} {C : ℝ}
+theorem norm_integral_prod_poissonMeasure_add_sub_le {g : ℕ → ℕ → E} {C : ℝ}
     (hg : ∀ m n, ‖g m n‖ ≤ C) {r s : ℝ≥0} (hr : r ≠ 0) (hs : s ≠ 0) (k l : ℕ) :
     ‖∫ p, g (p.1 + k) (p.2 + l) ∂((poissonMeasure r).prod (poissonMeasure s)) -
       ∫ p, g p.1 p.2 ∂((poissonMeasure r).prod (poissonMeasure s))‖ ≤
@@ -281,7 +282,7 @@ theorem norm_integral_poissonMeasure_sub_le_of_norm_succ_sub_le [CompleteSpace E
 
 /-- **The derivative in the mean of a Poisson variable** for a sequence with bounded increments:
 `d/dt 𝔼 g (π_t) = 𝔼 (g (π_t + 1) - g π_t)` for every `t > 0`. -/
-theorem hasDerivAt_integral_poissonMeasure_of_norm_succ_sub_le [CompleteSpace E]
+theorem hasDerivAt_integral_poissonMeasure_of_norm_succ_sub_le
     [FiniteDimensional ℝ E] {g : ℕ → E} {C : ℝ≥0} (hg : ∀ n, ‖g (n + 1) - g n‖ ≤ C) {t : ℝ}
     (ht : 0 < t) :
     HasDerivAt (fun s : ℝ => ∫ n, g n ∂poissonMeasure s.toNNReal)

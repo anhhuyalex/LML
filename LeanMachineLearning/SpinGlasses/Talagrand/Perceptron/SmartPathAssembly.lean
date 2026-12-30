@@ -246,7 +246,7 @@ theorem integral_coupling_mul_replicaDiff {N M : ℕ}
       (Y := smartPathField t) (by fun_prop) (measurable_smartPathField_vec t)
       (fun ω => ⟨_, lastSpin_mul_lastField_le t ω⟩)
       (fun _ _ _ => rfl) (ε := fun x => ((x.1.2 : ℤ) : ℝ)) (by fun_prop)
-      (fun x => by rw [← sq, Int.units_cast_sq]) (ρ := √(t / (N + 1)))
+      (fun x => by rw [← sq, Int.cast_units_sq]) (ρ := √(t / (N + 1)))
       (fun ω x => ⟨_, fun τ => by rw [smartPathField_disorderUpdate_eq]⟩) hF hFb
   simp only [smartPathConstraintTerm_eq]
   rw [integral_add (integrable_replicaDiff_partial₂_add_sq hu F hF hFb k _)

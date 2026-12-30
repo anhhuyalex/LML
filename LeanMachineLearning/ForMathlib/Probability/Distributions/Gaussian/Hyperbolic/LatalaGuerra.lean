@@ -13,6 +13,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Integra
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.Calculus.Deriv.Parity
 public import Mathlib.Probability.Distributions.Gaussian.Real
+import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
 # The Latała–Guerra lemma (Talagrand, Appendix A.14, Proposition A.14.1)
@@ -293,7 +294,7 @@ private theorem integral_mul_mul_deriv_sub_self_comp_affine_neg (hc1 : ContDiff 
     rw [abs_mul, abs_of_nonneg h1.1, mul_comm |y|]
     exact add_le_add (mul_le_mul_of_nonneg_right h1.2 (abs_nonneg _)) (hB y)
   have hIf : Integrable (fun z : ℝ => f₁ (w * z + h)) (gaussianReal 0 1) := by
-    refine ((integrable_abs_id_gaussianReal.const_mul (B * D * |w|)).add
+    refine (((TauCeti.Probability.integrable_abs_gaussianReal _ _).const_mul (B * D * |w|)).add
       (integrable_const (B * (D * |h| + B)))).mono' hf₁c.aestronglyMeasurable
       (Filter.Eventually.of_forall fun z => (hf₁b _).trans ?_)
     have : |w * z + h| ≤ |w| * |z| + |h| := by
@@ -443,7 +444,7 @@ theorem strictAntiOn_integral_sq_comp_sqrt_div (hc1 : ContDiff ℝ 1 φ)
     have h2 : HasDerivAt (fun y : ℝ => s * Real.sqrt y) (s * (1 / (2 * Real.sqrt y))) y :=
       (Real.hasDerivAt_sqrt (ne_of_gt hy)).const_mul s
     have h3 := (hasDerivAt_integral_sq_comp_affine (μ := gaussianReal 0 1) hc1 hB hD
-      integrable_abs_id_gaussianReal h (s * Real.sqrt y)).comp y h2
+      (TauCeti.Probability.integrable_abs_gaussianReal _ _) h (s * Real.sqrt y)).comp y h2
     exact h3.div (hasDerivAt_id y) (ne_of_gt hy)
   refine strictAntiOn_of_deriv_neg (convex_Ioi 0)
     (fun y hy => (hd y hy).continuousAt.continuousWithinAt) fun y hy => ?_

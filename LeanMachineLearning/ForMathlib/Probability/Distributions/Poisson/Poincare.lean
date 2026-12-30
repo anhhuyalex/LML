@@ -11,6 +11,7 @@ import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SteinLipschitz
 import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
+import TauCeti.Probability.Distributions.Poisson.SizeBias
 
 /-!
 # The Poincaré inequality for the Poisson law
@@ -58,7 +59,8 @@ private theorem integrable_and_integral_natCast_mul {f : ℕ → ℝ} {C : ℝ} 
       ∫ n, (n : ℝ) * f n ∂poissonMeasure r = r * ∫ n, f (n + 1) ∂poissonMeasure r := by
   have h : Integrable (fun n ↦ f (n + 1)) (poissonMeasure r) :=
     integrable_of_abs_le fun n ↦ hf (n + 1)
-  exact ⟨integrable_smul_poissonMeasure h, by simpa using integral_smul_poissonMeasure h⟩
+  exact ⟨integrable_smul_poissonMeasure h, by
+    simpa using TauCeti.Probability.integral_natCast_smul_poissonMeasure r f⟩
 
 variable {g H : ℕ → ℝ} {C D : ℝ}
 

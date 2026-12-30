@@ -13,6 +13,7 @@ import Mathlib.Probability.Kernel.Representation
 import TauCeti.Probability.Process.Array.AldousHoover.NoiseSplit
 import TauCeti.Probability.ProductMeasure
 import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
+import TauCeti.GroupTheory.Perm.Basic
 
 /-!
 # The Aldous–Hoover representation of jointly exchangeable arrays without symmetry
@@ -201,7 +202,7 @@ theorem exists_aldousHoover_representation_jointly [IsProbabilityMeasure P]
   have ha : (range a).Infinite := infinite_range_of_injective a.injective
   obtain ⟨g, f, hg, hf, hid⟩ := exists_aldousHoover_representation_jointly_nat
     (R := fun ω l l' => R ω (a l) (a l')) (by fun_prop) fun e => by
-      obtain ⟨e', he'⟩ := a.injective.exists_perm_comp_eq e
+      obtain ⟨e', he'⟩ := TauCeti.exists_perm_apply_eq a.injective e
       have h := (identDistrib_diag_injective_of_finite_perm hR hexch e'.injective).comp
         (u := fun (x : T → T → E) (l l' : ℕ) => x (a l) (a l')) (by fun_prop)
       simpa only [Function.comp_def, he'] using h

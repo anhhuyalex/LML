@@ -39,7 +39,7 @@ Markov kernels `κ t`. If, for every bounded continuous `f` and `μ`-almost ever
 tends to `∫ f dν` along a filter, then `μ = ν`. -/
 theorem Kernel.Invariant.eq_of_forall_tendsto {X T : Type*} [TopologicalSpace X]
     [MeasurableSpace X] [HasOuterApproxClosed X] [BorelSpace X] {μ ν : Measure X}
-    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {κ : T → Kernel X X}
+    [IsProbabilityMeasure μ] [IsFiniteMeasure ν] {κ : T → Kernel X X}
     [∀ t, IsMarkovKernel (κ t)] {l : Filter T} [l.NeBot] [l.IsCountablyGenerated]
     (hκ : ∀ t, (κ t).Invariant μ)
     (h : ∀ f : X →ᵇ ℝ, ∀ᵐ x ∂μ, Tendsto (fun t ↦ ∫ y, f y ∂κ t x) l (𝓝 (∫ y, f y ∂ν))) :

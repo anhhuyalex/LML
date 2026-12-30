@@ -87,7 +87,7 @@ private theorem integral_interp_external_coord_eq {N M : ℕ} {V : (Fin M → �
   have := isProbabilityMeasure_tilted_interpEnergy_of_le N M hV hB q r s ω
   have h1 (x : InterpState N M) :
       0 + ((x.1 i : ℤ) : ℝ) * (√(1 - s) * √r * ((x.1 i : ℤ) : ℝ)) = √(1 - s) * √r := by
-    have h2 : ((x.1 i : ℤ) : ℝ) ^ 2 = 1 := Int.units_cast_sq _
+    have h2 : ((x.1 i : ℤ) : ℝ) ^ 2 = 1 := Int.cast_units_sq _
     linear_combination (√(1 - s) * √r) * h2
   simp only [h1, integral_const, probReal_univ, one_smul, integral_const_mul]
   rw [integral_pi_fin_two_mul_fun _ (fun x : InterpState N M => ((x.1 i : ℤ) : ℝ))

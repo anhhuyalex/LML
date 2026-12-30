@@ -203,7 +203,7 @@ theorem sum_interpFieldSlope_mul_interpSpeedCoef (N : ℕ) {M : ℕ} {q s : ℝ}
   have hq' : √(1 - q) * √(1 - q) = 1 - q := Real.mul_self_sqrt (sub_nonneg.2 hq.2)
   have h := sum_interpSpeedCoef_mul_interpFieldSlope N hs hq.1 x x
   have hself : ((N : ℝ) + 1)⁻¹ * ∑ i, ((x.1 i : ℤ) : ℝ) * ((x.1 i : ℤ) : ℝ) = 1 := by
-    simp only [← sq, Int.units_cast_sq, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+    simp only [← sq, Int.cast_units_sq, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
       nsmul_eq_mul, mul_one]
     push_cast
     field_simp

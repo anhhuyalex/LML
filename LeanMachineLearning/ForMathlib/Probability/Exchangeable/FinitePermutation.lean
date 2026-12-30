@@ -23,8 +23,6 @@ injection agrees on a finite set with such a permutation by Tau Ceti's
 
 ## Main statements
 
-* `Function.Injective.exists_perm_comp_eq`: a permutation of `S` extends along an injection `S → T`
-  to a permutation of `T`.
 * `Set.Infinite.exists_perm_finite_mapsTo`: a permutation moving finitely many elements maps a given
   finite set into a given infinite set.
 * `Set.Infinite.exists_injective_range_eq_of_finite_subset`: an infinite set is the range of an
@@ -56,13 +54,6 @@ injection agrees on a finite set with such a permutation by Tau Ceti's
 @[expose] public section
 
 open MeasureTheory Set Function
-
-/-- A permutation of `S` extends along an injection `a : S → T` to a permutation of `T`. -/
-theorem Function.Injective.exists_perm_comp_eq {S T : Type*} {a : S → T} (ha : Injective a)
-    (e : Equiv.Perm S) : ∃ e' : Equiv.Perm T, ∀ n, e' (a n) = a (e n) := by
-  classical
-  refine ⟨e.extendDomain (Equiv.ofInjective a ha), fun n => ?_⟩
-  simpa using Equiv.Perm.extendDomain_apply_image e (Equiv.ofInjective a ha) n
 
 /-- For a finite set `J` and an infinite set `V` there is a permutation which maps `J` into `V` and
 moves only finitely many elements. -/

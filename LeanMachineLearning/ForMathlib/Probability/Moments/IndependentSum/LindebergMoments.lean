@@ -60,8 +60,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 section OneBlock
 
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasurableSpace F] [BorelSpace F]
-  [SecondCountableTopology F]
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasurableSpace F]
+  [OpensMeasurableSpace F] [SecondCountableTopology F]
 
 /-- A homogeneous polynomial of degree `j` is integrable if the norm has a moment of order
 `m ≥ j`. -/
@@ -164,9 +164,9 @@ theorem norm_integral_pi_sub_integral_pi_le_of_norm_iteratedFDeriv_le {F : ι �
 
 /-- **Integrability from the pure partial derivatives of order `m`.** Let `f` be a function on
 `ℝ ^ ι` whose pure partial derivatives of order `m` exist, are continuous in their own coordinate
-and are bounded. Then `f` is integrable against every product of probability measures with moments
-of order `m`. -/
-theorem integrable_pi_of_norm_iteratedDeriv_le {μ : ι → Measure ℝ} [∀ k, IsProbabilityMeasure (μ k)]
+and are bounded. Then `f` is integrable against every product of finite measures with moments of
+order `m`. -/
+theorem integrable_pi_of_norm_iteratedDeriv_le {μ : ι → Measure ℝ} [∀ k, IsFiniteMeasure (μ k)]
     {m : ℕ} (hμ : ∀ k, Integrable (fun x => |x| ^ m) (μ k)) {f : (ι → ℝ) → E} {L : ι → ℝ}
     (hf : ∀ k x, ContDiff ℝ m fun y => f (update x k y))
     (hL : ∀ k x y, ‖iteratedDeriv m (fun y => f (update x k y)) y‖ ≤ L k) :

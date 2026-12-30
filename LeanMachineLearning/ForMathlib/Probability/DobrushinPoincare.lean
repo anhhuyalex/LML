@@ -108,7 +108,7 @@ end Resample
 
 section Stationary
 
-variable [∀ i, IsMarkovKernel (κ i)] {μ : Measure (∀ j, S j)} [IsProbabilityMeasure μ]
+variable [∀ i, IsMarkovKernel (κ i)] {μ : Measure (∀ j, S j)} [IsFiniteMeasure μ]
   {f g : (∀ j, S j) → ℝ} {A B : ℝ}
 
 private lemma integral_resample (hμ : ∀ i, (μ ⊗ₘ κ i).map (fun p => update p.1 i p.2) = μ)

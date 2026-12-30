@@ -44,7 +44,7 @@ open scoped ENNReal
 
 namespace MeasureTheory
 
-variable {X E : Type*} [MeasurableSpace X] [MeasurableSingletonClass X] [NormedAddCommGroup E]
+variable {X E : Type*} [MeasurableSpace X] [MeasurableSingletonClass X] [SeminormedAddCommGroup E]
   {p : ℝ≥0∞}
 
 /-- The mass of a point for the uniform probability measure. -/

@@ -83,7 +83,7 @@ theorem sk_eta_overlap_expansion_term_bound {Θ : Set (ℝ × ℝ × ℝ)}
           ((fun i : Fin N => (σ (x (e j).val) i.castSucc : ℝ)) ⬝ᵥ
             fun i : Fin N => (σ (y (e j).val) i.castSucc : ℝ)) - q') := by
     rw [hprod (fun j => (σ j (Fin.last N) : ℝ)) fun j => by
-      simpa only [pow_two] using Int.units_cast_sq (σ j (Fin.last N)), ← Finset.prod_coe_sort Iᶜ]
+      simpa only [pow_two] using Int.cast_units_sq (σ j (Fin.last N)), ← Finset.prod_coe_sort Iᶜ]
     exact congrArg _ (Fintype.prod_equiv e _ _ fun _ => rfl).symm
   simp only [hobs, ← mul_assoc (∏ w : Fin s, _)]
   have hI : I.card ≤ m := by simpa using Finset.card_le_univ I

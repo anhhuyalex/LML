@@ -78,14 +78,14 @@ theorem ae_tendsto_average_blocks_of_integrable
       ∑ i, h (e n i) = ∑ j, ∑ a ∈ range (Fintype.card {i // b n i = j}), h (j, a))
     (hc : ∀ j, Tendsto (fun n => (Fintype.card {i // b n i = j} : ℝ) / Fintype.card (ι n))
       atTop (𝓝 (c j)))
-    {F : S × (Fin K → ℝ) → ℝ} (hFm : Measurable F) (hF : ∀ j, Integrable F ((ν j).prod γK)) :
+    {F : S × (Fin K → ℝ) → ℝ} (hF : ∀ j, Integrable F ((ν j).prod γK)) :
     ∀ᵐ ω ∂𝐏, Tendsto (fun n => (Fintype.card (ι n) : ℝ)⁻¹ * ∑ i, F (ω (e n i))) atTop
       (𝓝 (∫ y, F y ∂(ν̄).prod γK)) := by
   have h : ∀ᵐ ω ∂𝐏, ∀ j, Tendsto (fun m : ℕ => (m : ℝ)⁻¹ * ∑ a ∈ range m, F (ω (j, a)))
       atTop (𝓝 (∫ y, F y ∂(ν j).prod γK)) :=
     ae_all_iff.2 fun j => ae_of_ae_map (measurePreserving_block j).aemeasurable
       ((measurePreserving_block (ν := ν) (K := K) j).map_eq.symm ▸
-        ae_tendsto_mean_infinitePi ((ν j).prod γK) hFm (hF j))
+        ae_tendsto_mean_infinitePi ((ν j).prod γK) (hF j))
   filter_upwards [h] with ω hω
   rw [integral_sum_smul_prod c ν γK (F := F) hF]
   have hsum := tendsto_finsetSum univ fun j _ => (hc j).mul ((hω j).comp (hcard j))
@@ -110,7 +110,7 @@ theorem ae_noise_sq_le
     refine ae_all_iff.2 fun j => ae_all_iff.2 fun k => ?_
     have h' := ae_of_ae_map (measurePreserving_block (ν := ν) (K := K) j).aemeasurable
       ((measurePreserving_block (ν := ν) (K := K) j).map_eq.symm ▸
-        ae_tendsto_mean_infinitePi ((ν j).prod γK) (g := fun y => y.2 k ^ 2) (by fun_prop)
+        ae_tendsto_mean_infinitePi ((ν j).prod γK) (g := fun y => y.2 k ^ 2)
           (memLp_snd_apply_prod_pi_gaussianReal k).integrable_sq)
     filter_upwards [h'] with ω hω
     have h0 : 0 ≤ ∫ y, y.2 k ^ 2 ∂(ν j).prod γK := integral_nonneg fun _ => sq_nonneg _

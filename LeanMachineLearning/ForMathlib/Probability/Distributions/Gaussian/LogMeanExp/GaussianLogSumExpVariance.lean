@@ -22,6 +22,7 @@ import TauCeti.Probability.Moments.Variance
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import TauCeti.Probability.Distributions.Gaussian.Affine
 
 /-!
 # Variance of a log-partition function under a Gaussian field
@@ -178,7 +179,7 @@ theorem variance_log_sum_exp_sum_mul_pi_gaussianReal_le {κ : Type*} [Fintype κ
   have hfm : AEMeasurable f ((Measure.pi fun _ : κ => gaussianReal 0 v).map (WithLp.toLp 2)) := by
     refine (contDiff_log_sum_exp_inner c (fun a => WithLp.toLp 2 (s a))).continuous.measurable
       |>.aemeasurable
-  rw [hfy, ← variance_map hfm hmeas, map_toLp_pi_gaussianReal]
+  rw [hfy, ← variance_map hfm hmeas, TauCeti.Probability.map_toLp_pi_gaussianReal_zero]
   have h := variance_log_sum_exp_inner_le (E := EuclideanSpace ℝ κ) c
     (fun a => WithLp.toLp 2 (s a)) hvn 0 ((Real.sqrt v : ℝ) • ContinuousLinearMap.id ℝ _)
   simp only [zero_add, smul_apply, ContinuousLinearMap.id_apply] at h

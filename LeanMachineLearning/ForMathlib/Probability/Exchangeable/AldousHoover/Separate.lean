@@ -12,6 +12,7 @@ public import TauCeti.Probability.Exchangeability.Arrays.AldousHoover.Separate.R
 import TauCeti.Probability.Process.Array.AldousHoover.NoiseSplit
 import TauCeti.Probability.ProductMeasure
 import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
+import TauCeti.GroupTheory.Perm.Basic
 
 /-!
 # Separately exchangeable arrays and the Aldous–Hoover theorem (Panchenko §1.4, Theorem 1.4)
@@ -201,8 +202,8 @@ theorem exists_aldousHoover_representation_separately [IsProbabilityMeasure P]
   obtain ⟨τ, hτ, hτρ⟩ := (separatelyExchangeable_iff_exists_map_separateArray_eq
     (μ := P) (X := fun p => s (a₁ p.1, a₂ p.2)) fun p => (hs _).aemeasurable).1
     (separatelyExchangeable_iff.2 fun e₁ e₂ => by
-      obtain ⟨e₁', h₁⟩ := a₁.injective.exists_perm_comp_eq e₁
-      obtain ⟨e₂', h₂⟩ := a₂.injective.exists_perm_comp_eq e₂
+      obtain ⟨e₁', h₁⟩ := TauCeti.exists_perm_apply_eq a₁.injective e₁
+      obtain ⟨e₂', h₂⟩ := TauCeti.exists_perm_apply_eq a₂.injective e₂
       have h := (identDistrib_prodMap_injective_of_finite_perm hs hexch e₁'.injective
         e₂'.injective).comp (u := fun (x : T₁ × T₂ → E) (p : ℕ × ℕ) => x (a₁ p.1, a₂ p.2))
           (by fun_prop)

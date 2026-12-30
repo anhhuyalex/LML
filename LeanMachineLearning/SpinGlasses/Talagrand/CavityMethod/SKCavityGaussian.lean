@@ -713,8 +713,8 @@ theorem sk_cavity_covariance_bracket_eq (N : ℕ) (hN : 0 < N) (β q : ℝ) (hq 
     -β ^ 2 * (1 - q) +
       (p.1.2 : ℝ) * (p.2.2 : ℝ) *
         (β ^ 2 * ((N : ℝ)⁻¹ * ∑ i : Fin N, (p.1.1 i : ℝ) * (p.2.1 i : ℝ) - q)) := by
-  rw [integral_mul_self_of_sq_eq_one P (p.1.2 : ℝ) (Int.units_cast_sq p.1.2) (Y p.1.1),
-    integral_mul_self_of_sq_eq_one P (p.1.2 : ℝ) (Int.units_cast_sq p.1.2) (X p.1.1)]
+  rw [integral_mul_self_of_sq_eq_one P (p.1.2 : ℝ) (Int.cast_units_sq p.1.2) (Y p.1.1),
+    integral_mul_self_of_sq_eq_one P (p.1.2 : ℝ) (Int.cast_units_sq p.1.2) (X p.1.1)]
   rw [integral_mul_mul_eq_mul_integral P (p.1.2 : ℝ) (p.2.2 : ℝ)
       (Y p.1.1) (Y p.2.1),
     integral_mul_mul_eq_mul_integral P (p.1.2 : ℝ) (p.2.2 : ℝ)

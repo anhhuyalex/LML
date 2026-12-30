@@ -14,6 +14,7 @@ import TauCeti.Probability.Kernel.Posterior
 public import TauCeti.MeasureTheory.Integral.Entropy.Basic
 public import TauCeti.Probability.MarkovChain.HeatSemigroup
 import LeanMachineLearning.ForMathlib.Probability.MarkovChain.Hypercontractivity
+import TauCeti.MeasureTheory.Integral.Entropy.Finite.Basic
 
 /-!
 # Decay of the relative entropy for finite Markov chains
@@ -54,7 +55,7 @@ variable {S : Type*} [Fintype S] [DecidableEq S] [MeasurableSpace S] [Measurable
 
 omit [Fintype S] [DecidableEq S] in
 /-- The transition probabilities of the time reversed kernel: `π {y} κ* y {x} = π {x} κ x {y}`. -/
-theorem Invariant.measureReal_mul_posterior [Finite S] [IsFiniteMeasure π] [IsMarkovKernel κ]
+theorem Invariant.measureReal_mul_posterior [Finite S] [IsFiniteMeasure π] [IsFiniteKernel κ]
     (hπ : κ.Invariant π) (x y : S) :
     π.real {y} * ((κ†π) y).real {x} = π.real {x} * (κ x).real {y} := by
   have h := congrArg (fun ρ : Measure (S × S) ↦ ρ ({y} ×ˢ {x})) hπ.compProd_posterior_eq_map_swap
@@ -193,9 +194,9 @@ private theorem Invariant.klDiv_le_of_forall_entropy_le [IsProbabilityMeasure π
   have hc : Tendsto (fun ε : ℝ ↦ fun x ↦ h x + ε) (𝓝[>] 0) (𝓝 h) := by
     refine tendsto_nhdsWithin_of_tendsto_nhds (Continuous.tendsto' (by fun_prop) _ _ ?_)
     simp
-  refine le_of_tendsto_of_tendsto ((π.continuous_entropy.comp
+  refine le_of_tendsto_of_tendsto ((π.continuous_entropy_finite.comp
     (Continuous.matrix_mulVec continuous_const continuous_id)).tendsto h |>.comp hc)
-    (((π.continuous_entropy.tendsto h).comp hc).const_mul _) ?_
+    (((π.continuous_entropy_finite.tendsto h).comp hc).const_mul _) ?_
   filter_upwards [self_mem_nhdsWithin] with ε hε
   exact H _ (fun x ↦ add_pos_of_nonneg_of_pos (h0 x) hε)
 

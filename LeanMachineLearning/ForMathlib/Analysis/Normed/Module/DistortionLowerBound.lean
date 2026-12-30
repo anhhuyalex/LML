@@ -33,7 +33,7 @@ public section
 
 open Metric Module Set
 
-variable {ι E H : Type*} [Fintype ι] [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {ι E H : Type*} [Fintype ι] [SeminormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E]
 
 /-- A normed space of dimension `k` contains at most `(1 + 2 M / m) ^ k` points whose mutual
@@ -56,7 +56,7 @@ theorem card_le_one_add_pow_finrank_of_dist_mem_Icc {f : ι → E} {m M : ℝ} (
 /-- **The dimension in the Johnson-Lindenstrauss lemma is necessary**: if a map `T` into a normed
 space of dimension `k` changes the distances of `n` orthonormal vectors by at most the factors
 `1 - δ` and `1 + δ`, then `log n ≤ k log ((3 + δ) / (1 - δ))`. -/
-theorem Orthonormal.log_card_le_finrank_mul_log [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+theorem Orthonormal.log_card_le_finrank_mul_log [SeminormedAddCommGroup H] [InnerProductSpace ℝ H]
     {v : ι → H} (hv : Orthonormal ℝ v) {T : H → E} {δ : ℝ} (hδ0 : 0 ≤ δ) (hδ1 : δ < 1)
     (hT : ∀ i j, dist (T (v i)) (T (v j)) ∈
       Icc ((1 - δ) * dist (v i) (v j)) ((1 + δ) * dist (v i) (v j))) :

@@ -205,7 +205,7 @@ A map into matrices is measurable when its entries are. Products, sums and trans
 The arguments in Chapter~\ref{chap:ntkdn} manipulate dozens of sequences that converge in probability. This section records the closure properties that are used, beyond the continuous-mapping, two-stage and measure-preserving statements of Lemma~\ref{lem:ntkdeep:probTools}. Throughout, $(\Omega,\mu)$ is a measure space and $(f_n),(g_n)$ are real-valued.
 
 \begin{lemma}[Algebra of limits in measure]\label{lem:ntkcond:mconvAlgebra}
-  \lean{MeasureTheory.tendstoInMeasure_const, MeasureTheory.tendstoInMeasure_of_tendsto, MeasureTheory.tendstoInMeasure_add,
+  \lean{MeasureTheory.tendstoInMeasure_const, Filter.Tendsto.tendstoInMeasure_const, MeasureTheory.tendstoInMeasure_add,
         MeasureTheory.tendstoInMeasure_sub, MeasureTheory.tendstoInMeasure_mul, MeasureTheory.tendstoInMeasure_sum_mul,
         MeasureTheory.tendstoInMeasure_pi, MeasureTheory.tendstoInMeasure_of_dist_le_add}
   \leanok

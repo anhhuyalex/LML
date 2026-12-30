@@ -10,6 +10,7 @@ public import TauCeti.Probability.BrownianMotion.Vector.Basic
 public import TauCeti.Probability.Distributions.Gaussian.ClosedSpan
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 public import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.Probability.Process.TimeMeasure
 
 /-!
 # Wiener integrals against a vector Brownian motion
@@ -56,23 +57,6 @@ theorem wienerIntegral_mem_of_isClosed (hB : IsPreBrownianReal B P) {S : Submodu
 end ProbabilityTheory.IsPreBrownianReal
 
 namespace TauCeti.Probability
-
-/-- The `L²` inner product of the zero extensions of two functions on horizons `S` and `T` is the
-integral of the product of any representatives over the shorter horizon. -/
-theorem inner_timeMeasureExtendLp_of_ae_eq {S T U : ℝ≥0} (hS : S ≤ U) (hT : T ≤ U)
-    {f : Lp ℝ 2 (timeMeasure S)} {g : Lp ℝ 2 (timeMeasure T)} {F G : ℝ≥0 → ℝ}
-    (hf : f =ᵐ[timeMeasure S] F) (hg : g =ᵐ[timeMeasure T] G) :
-    ⟪timeMeasureExtendLp ℝ hS f, timeMeasureExtendLp ℝ hT g⟫_ℝ =
-      ∫ s, F s * G s ∂timeMeasure (min S T) := by
-  rw [L2.inner_def, ← timeMeasure_restrict_of_le (min_le_of_left_le hS),
-    ← integral_indicator measurableSet_Ioc]
-  refine integral_congr_ae ?_
-  filter_upwards [coeFn_timeMeasureExtendLp_of_ae_eq (𝕜 := ℝ) hS hf,
-    coeFn_timeMeasureExtendLp_of_ae_eq (𝕜 := ℝ) hT hg] with s h1 h2
-  have h : Ioc (0 : ℝ≥0) (min S T) = Ioc 0 S ∩ Ioc 0 T := by
-    rw [Ioc_inter_Ioc, max_self]
-  rw [h1, h2, h, Set.inter_indicator_mul]
-  simp [mul_comm]
 
 end TauCeti.Probability
 
@@ -154,9 +138,9 @@ theorem covariance_sum_wienerIntegral (hB : IsPreBrownianVector B P) {S T : ℝ�
   have hS := le_max_left S T
   have hT := le_max_right S T
   rw [inner_sum, Finset.sum_eq_single k (fun l _ hl =>
-    hB.inner_wienerIntegral_of_ne hl.symm _ _ _ _) (by simp),
-    ← (hB.isPreBrownianReal k).wienerIntegral_timeMeasureExtendLp hS (f k),
+    hB.inner_wienerIntegral_of_ne hl.symm _ _ _ _) (by simp)]
+  rw [← (hB.isPreBrownianReal k).wienerIntegral_timeMeasureExtendLp hS (f k),
     ← (hB.isPreBrownianReal k).wienerIntegral_timeMeasureExtendLp hT (g k),
-    LinearIsometry.inner_map_map, inner_timeMeasureExtendLp_of_ae_eq hS hT (hf k) (hg k)]
+    LinearIsometry.inner_map_map, inner_timeMeasureExtendLp hS hT (hf k) (hg k)]
 
 end TauCeti.Probability.IsPreBrownianVector

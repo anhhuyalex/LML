@@ -822,6 +822,25 @@ LML: the mean form with the empirical Rademacher complexity
 * Triangles keep their own proof of the lower bound (128 cases): three half-planes need not bound a triangle, so
   `Set.le_vcDimSet_setOf_iInter_halfSpace` does not give it directly.
 * Problem 5.8(b) is not formalized: it asks for the rate `n^{-1/(d+2)}` of the one-scale method, which is weaker than the proved rates.
+* Duplicate statements between LML, Tau Ceti and Mathlib (`agent/tools/duplicate_statements`, 2026-12-29, whole library). Six LML
+  copies were deleted for Tau Ceti's versions: the Chen–Stein identity for the Poisson law (Tau Ceti's needs no integrability, so
+  `integral_sum_range_poissonMeasure_of_swap` lost a hypothesis), the extension of a permutation along an injection, the continuity
+  of the entropy on a finite space, the bound for the Ornstein–Uhlenbeck semigroup, the size of a Bernoulli random set, and the
+  scaled standard Gaussian. Ten more were replaced after the user agreed to the small edits in files of other authors:
+  `Int.units_cast_sq`, `integrable_abs_id_gaussianReal`, `inner_timeMeasureExtendLp_of_ae_eq`, `tendstoInMeasure_of_tendsto`,
+  `ae_tendsto_inv_smul_sum_infinitePi`, `iIndepFun.indepFun_set_of_disjoint`, `indepFun_map_iff`, `measurable_sigma_fst`,
+  `measurableEmbedding_sigmaMk`, `eq_dirac_of_subsingleton'`. Tau Ceti's strong law needs no measurability, so
+  `ae_tendsto_mean_infinitePi` and 20 theorems on neural tangent kernels and message passing lost that hypothesis.
+  Kept: `klDiv_compProd_comap`, which needs no countability and is more general than Tau Ceti's theorem of the same name.
+  The six pairs `MORE GENERAL A >= B` with both theorems in LML (`embeddingSum_mul_erase_erase_le`, `exists_overlap_inequality`,
+  `exists_tendsto_log_integral_skPartition_pow`, …) are no duplicates: `B` is a step in the proof of `A`.
+* Weaker assumptions, tested by machine (`agent/tools/weaken_assumptions`, 2026-12-29): in the 292 files that cite van Handel each type
+  class assumption was replaced by a weaker one (`IsProbabilityMeasure` by `IsFiniteMeasure`, `BorelSpace` by `OpensMeasurableSpace`,
+  `NormedAddCommGroup` by `SeminormedAddCommGroup`, `StandardBorelSpace`, `Countable`, `CompleteSpace`, … by less or nothing). 17 files
+  were changed. Kept: private lemmas, and `IsPositivelyAssociated.prod`, where only one of the two factors could be a finite measure.
+  The other replacements that were tried do not compile with the present proofs.
+  Explicit hypotheses were tested in the same way (587 variants, `<` against `≤`): Elton's theorem now allows `δ = 0`, and
+  `HasUltrametricDistortion.biUnion` allows `ε = 0` and distances equal to `ε`.
 * Duplicate search of 2026-12-29 (Poincaré inequalities, Stein universality, half-spaces): no new duplicates. The bound of
   Example 9.14 stays next to `norm_integral_pi_sub_integral_pi_le_of_hasFDerivAt` (Lindeberg): the proofs are different, and
   Lindeberg's theorem compares any two product laws with equal first and second moments, not only with the Gaussian law.
@@ -835,3 +854,14 @@ LML: the mean form with the empirical Rademacher complexity
 * Tau Ceti pull request 75006 (open, 2026-12-29) proves the bounds `20 √(d/n)` for the Rademacher complexity of a family of sets of VC
   dimension at most `d`, and `40 √(d/n)` for the expected uniform deviation of countable families. When it is merged and in the pinned
   version, compare it with `ShatteringCoveringNumber.lean` and `CombinatorialUniformLaw.lean`, and drop what it covers.
+
+## Coverage count (2026-12-29)
+
+Numbered statements of the notes that the blueprint chapter cites: all 43 theorems, 25 corollaries, 9 propositions, 64 lemmas and 116
+problems (3.19(a)-(c) and 5.8(b) are left out for the reasons above). Lemmas 4.3, 6.10, 7.3, 9.1, 9.6, 9.7 and Proposition 9.9 were already
+available and are now cited in the list at the end of the chapter. Of the examples 30 of 50 are cited, of the remarks 15 of 60.
+
+- [ ] Read the uncited examples and remarks one by one, and formalize or cite those that make a precise claim. Examples: 1.1-1.3, 2.2, 2.5, 2.12,
+  3.4, 3.10, 3.19, 4.2, 4.4, 4.14, 7.2, 7.8, 7.9, 8.2-8.4, 8.7, 8.10.
+- [ ] Compare `StieltjesInversion.lean` and `StieltjesContinuity.lean` with Tau Ceti's `MeasureTheory/Measure/ResolventTransform/`
+  (`Inversion.lean`, `WeakConvergence.lean`, `InProbability.lean`), and use Tau Ceti's theorems where they are at least as general.

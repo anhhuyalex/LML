@@ -24,7 +24,8 @@ Talagrand's Chapter 6 (the diluted SK model): `E r = λ`, `E r (r - 1) = λ²`, 
 
 * `ProbabilityTheory.lintegral_mul_poissonMeasure`: the Chen–Stein identity for functions with
   values in `ℝ≥0∞` (no integrability needed).
-* `ProbabilityTheory.integral_smul_poissonMeasure`: the Chen–Stein identity in a Banach space.
+* `ProbabilityTheory.integrable_smul_poissonMeasure`: the integrability in the Chen–Stein identity.
+  The identity itself is Tau Ceti's `TauCeti.Probability.integral_natCast_smul_poissonMeasure`.
 * `ProbabilityTheory.integral_descFactorial_two_poissonMeasure`, `integral_sq_poissonMeasure`,
   `integral_cube_poissonMeasure`, `integral_pow_poissonMeasure`,
   `integral_mul_pow_sub_one_poissonMeasure`, `poissonMeasure_ne_zero_le`: the moments above.
@@ -72,8 +73,8 @@ theorem lintegral_mul_poissonMeasure (r : ℝ≥0) (f : ℕ → ℝ≥0∞) :
   rw [show ((n + 1 : ℕ) : ℝ≥0∞) = ENNReal.ofReal (n + 1) by
     rw [← ENNReal.ofReal_natCast]; push_cast; rfl, ← mul_assoc, h, mul_assoc]
 
-/-- **Chen–Stein identity** in a Banach space: if `n ↦ f (n + 1)` is integrable for `Po(λ)`, then
-so is `n ↦ n • f n`, and `∫ n • f n dPo(λ) = λ • ∫ f(n + 1) dPo(λ)`. -/
+/-- If `n ↦ f (n + 1)` is integrable for `Po(λ)`, then so is `n ↦ n • f n`. These are the two
+functions in the Chen–Stein identity `∫ n • f n dPo(λ) = λ • ∫ f(n + 1) dPo(λ)`. -/
 theorem integrable_smul_poissonMeasure {r : ℝ≥0} {f : ℕ → E}
     (hf : Integrable (fun n => f (n + 1)) (poissonMeasure r)) :
     Integrable (fun n : ℕ => (n : ℝ) • f n) (poissonMeasure r) := by
@@ -85,21 +86,6 @@ theorem integrable_smul_poissonMeasure {r : ℝ≥0} {f : ℕ → E}
   have := poissonWeight_succ_mul r n
   push_cast at this ⊢
   linear_combination ‖f (n + 1)‖ * this
-
-theorem integral_smul_poissonMeasure [CompleteSpace E] {r : ℝ≥0} {f : ℕ → E}
-    (hf : Integrable (fun n => f (n + 1)) (poissonMeasure r)) :
-    ∫ n, (n : ℝ) • f n ∂poissonMeasure r = (r : ℝ) • ∫ n, f (n + 1) ∂poissonMeasure r := by
-  refine (hasSum_integral_poissonMeasure (integrable_smul_poissonMeasure hf)).unique ?_
-  rw [← hasSum_nat_add_iff' 1]
-  simp only [Finset.range_one, Finset.sum_singleton, Nat.cast_zero, zero_smul, smul_zero,
-    sub_zero]
-  convert (hasSum_integral_poissonMeasure hf).const_smul (r : ℝ) using 1
-  funext n
-  rw [smul_smul, smul_smul]
-  congr 1
-  have := poissonWeight_succ_mul r n
-  push_cast at this ⊢
-  linear_combination this
 
 /-- **The Poisson mean of a linearly bounded sequence:** if `‖g n‖ ≤ B + C n` for every `n`, then
 `‖∫ g dPo(r)‖ ≤ B + C r`. -/
@@ -113,16 +99,16 @@ theorem norm_integral_poissonMeasure_le_of_norm_le {g : ℕ → E} {B C : ℝ}
 /-- The second factorial moment (A.64): `∫ n (n - 1) dPo(λ) = λ²`. -/
 theorem integral_descFactorial_two_poissonMeasure (r : ℝ≥0) :
     ∫ n, (n : ℝ) * (n - 1) ∂poissonMeasure r = (r : ℝ) ^ 2 := by
-  have := integral_smul_poissonMeasure (r := r) (f := fun n => (n : ℝ) - 1)
-    (by simp)
+  have := TauCeti.Probability.integral_natCast_smul_poissonMeasure r
+    fun n => (n : ℝ) - 1
   simp only [smul_eq_mul, Nat.cast_add, Nat.cast_one, add_sub_cancel_right] at this
   rw [this, TauCeti.Probability.integral_natCast_poissonMeasure]; ring
 
 /-- The second moment (A.64): `∫ n² dPo(λ) = λ + λ²`. -/
 theorem integral_sq_poissonMeasure (r : ℝ≥0) :
     ∫ n, (n : ℝ) ^ 2 ∂poissonMeasure r = r + (r : ℝ) ^ 2 := by
-  have := integral_smul_poissonMeasure (r := r) (f := fun n => (n : ℝ))
-    (by simp)
+  have := TauCeti.Probability.integral_natCast_smul_poissonMeasure r
+    fun n => (n : ℝ)
   simp only [smul_eq_mul, Nat.cast_add, Nat.cast_one] at this
   rw [show (fun n : ℕ => (n : ℝ) ^ 2) = fun n : ℕ => (n : ℝ) * n by funext n; ring, this,
     integral_add (TauCeti.Probability.integrable_natCast_poissonMeasure r) (integrable_const 1),
@@ -140,12 +126,9 @@ theorem integral_cube_poissonMeasure (r : ℝ≥0) :
     ∫ n, (n : ℝ) ^ 3 ∂poissonMeasure r = r + 3 * (r : ℝ) ^ 2 + (r : ℝ) ^ 3 := by
   have h2 := TauCeti.Probability.integrable_natCast_pow_poissonMeasure r 2
   have h1 := TauCeti.Probability.integrable_natCast_poissonMeasure r
-  have hf : Integrable (fun n : ℕ => ((n + 1 : ℕ) : ℝ) ^ 2) (poissonMeasure r) := by
-    refine ((h2.add (h1.const_mul 2)).add (integrable_const 1)).congr (ae_of_all _ fun n => ?_)
-    simp only [Pi.add_apply]; push_cast; ring
   have h3 : Integrable (fun n : ℕ => (n : ℝ) ^ 2 + 2 * n) (poissonMeasure r) :=
     h2.add (h1.const_mul 2)
-  have := integral_smul_poissonMeasure (r := r) (f := fun n => (n : ℝ) ^ 2) hf
+  have := TauCeti.Probability.integral_natCast_smul_poissonMeasure r fun n => (n : ℝ) ^ 2
   simp only [smul_eq_mul] at this
   rw [show (fun n : ℕ => (n : ℝ) ^ 3) = fun n : ℕ => (n : ℝ) * n ^ 2 by funext n; ring, this,
     show (fun n : ℕ => ((n + 1 : ℕ) : ℝ) ^ 2) = fun n : ℕ => ((n : ℝ) ^ 2 + 2 * n) + 1 by
@@ -182,8 +165,7 @@ theorem integral_pow_poissonMeasure (r : ℝ≥0) (x : ℝ) :
 /-- `∫ n x^{n - 1} dPo(λ) = λ e^{λ(x - 1)}` (the derivative of the generating function). -/
 theorem integral_mul_pow_sub_one_poissonMeasure (r : ℝ≥0) (x : ℝ) :
     ∫ n, (n : ℝ) * x ^ (n - 1) ∂poissonMeasure r = r * exp (r * (x - 1)) := by
-  have := integral_smul_poissonMeasure (r := r) (f := fun n => x ^ (n - 1))
-    (by simpa using integrable_pow_poissonMeasure r x)
+  have := TauCeti.Probability.integral_natCast_smul_poissonMeasure r fun n => x ^ (n - 1)
   simp only [smul_eq_mul, Nat.add_sub_cancel] at this
   rw [this, integral_pow_poissonMeasure]
 
@@ -218,8 +200,8 @@ theorem integrable_sq_mul_pow_sub_one_poissonMeasure (r : ℝ≥0) (x : ℝ) :
 theorem integral_sq_mul_pow_sub_one_poissonMeasure (r : ℝ≥0) (x : ℝ) :
     ∫ n, (n : ℝ) ^ 2 * x ^ (n - 1) ∂poissonMeasure r =
       r * (1 + r * x) * exp (r * (x - 1)) := by
-  have := integral_smul_poissonMeasure (r := r) (f := fun n => (n : ℝ) * x ^ (n - 1))
-    (integrable_natCast_add_one_mul_pow_poissonMeasure r x)
+  have := TauCeti.Probability.integral_natCast_smul_poissonMeasure r
+    fun n => (n : ℝ) * x ^ (n - 1)
   simp only [smul_eq_mul] at this
   have hsq : ∀ n : ℕ, (n : ℝ) ^ 2 * x ^ (n - 1) = n * (n * x ^ (n - 1)) := fun n => by ring
   simp_rw [hsq]

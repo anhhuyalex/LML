@@ -82,7 +82,7 @@ theorem sk_first_moment_term_sq (N : ℕ) (β : ℝ) (σ : Fin N → ℤˣ) (p :
   calc ((Real.sqrt N)⁻¹ * β * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) ^ 2 / 2
     _ = (((Real.sqrt N)⁻¹) ^ 2 * β ^ 2 * (((σ p.val.1 : ℤ) : ℝ) ^ 2) *
           (((σ p.val.2 : ℤ) : ℝ) ^ 2)) / 2 := by ring
-    _ = ((N : ℝ)⁻¹ * β ^ 2 * 1 * 1) / 2 := by rw [hsqrt, Int.units_cast_sq, Int.units_cast_sq]
+    _ = ((N : ℝ)⁻¹ * β ^ 2 * 1 * 1) / 2 := by rw [hsqrt, Int.cast_units_sq, Int.cast_units_sq]
     _ = β ^ 2 / (2 * (N : ℝ)) := by ring
 
 theorem sum_sk_first_moment_term_sq {N : ℕ} (hN : 0 < N) (β : ℝ) (σ : Fin N → ℤˣ) :
@@ -351,7 +351,7 @@ theorem sum_sk_pair_coefficient_eq_overlap (N : ℕ) (σ τ : Fin N → ℤˣ) :
     rfl
   have hx_sq (i : Fin N) : x i ^ 2 = 1 := by
     dsimp [x]
-    rw [mul_pow, Int.units_cast_sq, Int.units_cast_sq]
+    rw [mul_pow, Int.cast_units_sq, Int.cast_units_sq]
     norm_num
   have hsquares : ∑ i, x i ^ 2 = N := by
     simp_rw [hx_sq]

@@ -56,7 +56,7 @@ variable [SecondCountableTopology E]
 at all times if and only if the integral of `A f` vanishes for every `f` in the domain of the
 generator `A`. -/
 theorem forall_invariant_iff_integral_generator_eq_zero {κ : ℝ≥0 → Kernel E E}
-    [∀ t, IsMarkovKernel (κ t)] {S : StronglyContinuousSemigroup C₀(E, ℝ)}
+    [∀ t, IsFiniteKernel (κ t)] {S : StronglyContinuousSemigroup C₀(E, ℝ)}
     (hS : ∀ t f x, S t f x = ∫ y, f y ∂κ t x) (μ : Measure E) [IsFiniteMeasure μ] :
     (∀ t, (κ t).Invariant μ) ↔ ∀ f : S.generator.domain, ∫ x, S.generator f x ∂μ = 0 := by
   have hint (ν : Measure E) [IsFiniteMeasure ν] (f : C₀(E, ℝ)) : Integrable f ν :=

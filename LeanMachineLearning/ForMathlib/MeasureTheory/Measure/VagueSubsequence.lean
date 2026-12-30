@@ -69,8 +69,8 @@ theorem hasVagueLimit_dirac_zero [T2Space X] [OpensMeasurableSpace X] {x : ι �
 Problem 9.4(b)): if `x i` leaves every compact set along a filter, then the point masses at `x i` do
 not converge weakly along this filter. -/
 theorem not_tendsto_diracProba_of_tendsto_cocompact [T2Space X] [LocallyCompactSpace X]
-    [SecondCountableTopology X] [BorelSpace X] [HasOuterApproxClosed X] [l.NeBot] {x : ι → X}
-    (hx : Tendsto x l (cocompact X)) (ν : ProbabilityMeasure X) :
+    [SecondCountableTopology X] [OpensMeasurableSpace X] [HasOuterApproxClosed X] [l.NeBot]
+    {x : ι → X} (hx : Tendsto x l (cocompact X)) (ν : ProbabilityMeasure X) :
     ¬Tendsto (fun i ↦ diracProba (x i)) l (𝓝 ν) := by
   intro h
   have h0 {K : Set X} (hK : IsCompact K) : (ν : Measure X) (interior K) = 0 := by

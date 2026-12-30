@@ -120,8 +120,8 @@ private theorem integral_magnetization_sub_entry_eq (ν : Measure (ι → ℤˣ)
           2 * ((a (i₀, k) : ℤ) : ℝ) / Fintype.card ι *
             ∫ σ, hopfieldMagnetization (fun i j => a (i, j)) σ k ∂ν +
           (Fintype.card ι : ℝ)⁻¹ ^ 2 * ∫ σ, ((σ i₀ : ℤ) : ℝ) ∂ν := by
-  have hσ : ∀ σ : ι → ℤˣ, ((σ i₀ : ℤ) : ℝ) ^ 2 = 1 := fun σ => Int.units_cast_sq _
-  have ha := Int.units_cast_sq (R := ℝ) (a (i₀, k))
+  have hσ : ∀ σ : ι → ℤˣ, ((σ i₀ : ℤ) : ℝ) ^ 2 = 1 := fun σ => Int.cast_units_sq _
+  have ha := Int.cast_units_sq (R := ℝ) (a (i₀, k))
   refine ⟨?_, ?_, ?_, ?_⟩
   · rw [← integral_sub_const_of_isProbabilityMeasure _ _ _ .of_finite]
     exact integral_congr_ae (.of_forall fun σ => by
@@ -164,7 +164,7 @@ theorem abs_integral_entry_mul_spin_mul_magnetization_sub_le (i₀ : ι) (k : κ
             ∂G a) ^ 2) ∂Q| ≤
       7 * 2 ^ 7 * |β| ^ 3 * Real.exp (4 * |β|) *
         ∫ a, ∫ σ, cavityMag[ι; a, i₀, k; σ] ^ 4 ∂G a ∂Q := by
-  have hσ : ∀ σ : ι → ℤˣ, ((σ i₀ : ℤ) : ℝ) ^ 2 = 1 := fun σ => Int.units_cast_sq _
+  have hσ : ∀ σ : ι → ℤˣ, ((σ i₀ : ℤ) : ℝ) ^ 2 = 1 := fun σ => Int.cast_units_sq _
   have H := abs_integral_entry_mul_integral_pi_sub_le (R := Unit) i₀ k hQ hG
     (Ψ := fun a τ => ((τ () i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; τ ()])
     (fun a u τ => by rw [hopfieldMagnetization_sub_entry_update]) (fun a τ => by
@@ -178,7 +178,7 @@ theorem abs_integral_entry_mul_spin_mul_magnetization_sub_le (i₀ : ι) (k : κ
     rw [integral_pi_eval _ () (fun σ => ((σ i₀ : ℤ) : ℝ) * cavityMag[ι; a, i₀, k; σ])
       (measurable_of_finite _).aestronglyMeasurable, (integral_magnetization_sub_entry_eq _ _ _
           _).1]
-    linear_combination (Fintype.card ι : ℝ)⁻¹ * Int.units_cast_sq (R := ℝ) (a (i₀, k))
+    linear_combination (Fintype.card ι : ℝ)⁻¹ * Int.cast_units_sq (R := ℝ) (a (i₀, k))
   · rw [← integral_const_mul]
     refine integral_congr_ae (.of_forall fun a => ?_)
     refine .trans ?_ (integral_pi_one_mul_centred_sum_eq _ hσ
@@ -186,7 +186,7 @@ theorem abs_integral_entry_mul_spin_mul_magnetization_sub_le (i₀ : ι) (k : κ
     obtain ⟨e1, -, e2, -⟩ := integral_magnetization_sub_entry_eq
       (G a) a i₀ k
     rw [e1, e2]
-    linear_combination (β * (Fintype.card ι : ℝ)⁻¹ ^ 2) * Int.units_cast_sq (R := ℝ) (a (i₀, k))
+    linear_combination (β * (Fintype.card ι : ℝ)⁻¹ ^ 2) * Int.cast_units_sq (R := ℝ) (a (i₀, k))
 
 /-- **A crude bound.** For a function `Ψ` as in the integration by parts,
 `|𝔼 η_{i₀,k} ⟨Ψ⟩|` is at most a constant times `𝔼 ⟨n_k²⟩`. -/
@@ -243,7 +243,7 @@ private theorem integral_entry_mul_spin_mul_magnetization_eq
   beta_reduce
   rw [← hs, ← hb] at h1
   linear_combination (-((a (i₀, k) : ℤ) : ℝ) * s a) * h1 +
-    (Fintype.card ι : ℝ)⁻¹ * s a ^ 2 * Int.units_cast_sq (R := ℝ) (a (i₀, k))
+    (Fintype.card ι : ℝ)⁻¹ * s a ^ 2 * Int.cast_units_sq (R := ℝ) (a (i₀, k))
 
 omit [DecidableEq ι] [DecidableEq κ] in
 /-- The entry `(i₀, k)` taken out of the magnetizations in the main terms. -/
@@ -272,7 +272,7 @@ private theorem integral_cavity_terms_eq
     (G a) a i₀ k
   simp only [hb, hA, h1, h2, h4, ← hs]
   linear_combination β * s a ^ 2 * (Fintype.card ι : ℝ)⁻¹ ^ 2 *
-    Int.units_cast_sq (R := ℝ) (a (i₀, k))
+    Int.cast_units_sq (R := ℝ) (a (i₀, k))
 
 omit [DecidableEq ι] in
 /-- The comparison of constants in the error of the integration by parts for two replicas. -/
@@ -323,7 +323,7 @@ theorem abs_integral_entry_mul_spin_mul_integral_magnetization_sub_le (i₀ : ι
         2 * |β| * (7 * (3 ^ 7 + 4 ^ 7) * |β| ^ 3 * Real.exp (4 * |β|) + 26 * |β|) *
           (Fintype.card ι : ℝ)⁻¹ *
           ∫ a, ∫ σ, cavityMag[ι; a, i₀, k; σ] ^ 2 ∂G a ∂Q := by
-  have hσ : ∀ σ : ι → ℤˣ, ((σ i₀ : ℤ) : ℝ) ^ 2 = 1 := fun σ => Int.units_cast_sq _
+  have hσ : ∀ σ : ι → ℤˣ, ((σ i₀ : ℤ) : ℝ) ^ 2 = 1 := fun σ => Int.cast_units_sq _
   set s : (ι × κ → ℤˣ) → ℝ := fun a => ∫ σ, ((σ i₀ : ℤ) : ℝ) ∂G a
   set b : (ι × κ → ℤˣ) → ℝ := fun a => ∫ σ, cavityMag[ι; a, i₀, k; σ]
     ∂G a

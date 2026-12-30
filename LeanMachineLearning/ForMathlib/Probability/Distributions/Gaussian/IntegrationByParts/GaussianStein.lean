@@ -16,6 +16,7 @@ public import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.SplitAt
 import TauCeti.Probability.Distributions.Gaussian.Basic
+import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
 # Stein's lemma (Gaussian integration by parts)
@@ -168,14 +169,6 @@ theorem integrable_exp_mul_abs_gaussianReal {m : ℝ} {v : ℝ≥0} (w : ℝ) :
     refine le_add_of_nonneg_of_le (Real.exp_pos _).le (le_of_eq ?_)
     ring_nf
 
-/-- `|id|` is integrable against any real Gaussian law. -/
-theorem integrable_abs_id_gaussianReal {m : ℝ} {v : ℝ≥0} :
-    Integrable (fun t : ℝ => |t|) (gaussianReal m v) := by
-  refine (integrable_exp_mul_abs_gaussianReal (m := m) (v := v) 1).mono' (by fun_prop) ?_
-  refine Eventually.of_forall fun t => ?_
-  rw [Real.norm_eq_abs, abs_abs, one_mul]
-  exact (le_add_of_nonneg_right zero_le_one).trans (Real.add_one_le_exp |t|)
-
 /-- An affine combination of absolute coordinates is integrable against a product of
 a finite measure and independent Gaussian coordinates. -/
 theorem integrable_add_sum_mul_abs_snd {A K : Type*} [MeasurableSpace A] [Fintype K]
@@ -185,7 +178,7 @@ theorem integrable_add_sum_mul_abs_snd {A K : Type*} [MeasurableSpace A] [Fintyp
   have hξ (k : K) : Integrable (fun x : A × (K → ℝ) => |x.2 k|)
       (ν.prod (Measure.pi fun k => gaussianReal (m k) (v k))) :=
     (integrable_comp_eval (μ := fun k => gaussianReal (m k) (v k)) (i := k)
-      (integrable_abs_id_gaussianReal (m := m k) (v := v k))).comp_snd ν
+      (TauCeti.Probability.integrable_abs_gaussianReal (m k) (v k))).comp_snd ν
   exact (integrable_const c).add (integrable_finsetSum Finset.univ fun k _ =>
     (hξ k).const_mul (w k))
 
@@ -288,7 +281,7 @@ theorem integral_id_smul_gaussianReal_eq_of_norm_deriv_le {E : Type*} [NormedAdd
     rw [sub_zero, Real.norm_eq_abs] at h
     linarith [norm_le_norm_add_norm_sub' (F x) (F 0), norm_sub_rev (F x) (F 0)]
   refine integral_id_smul_gaussianReal_eq v hF ?_ ?_
-  · refine (((integrable_abs_id_gaussianReal (m := 0) (v := v)).mul_const ‖F 0‖).add
+  · refine (((TauCeti.Probability.integrable_abs_gaussianReal 0 v).mul_const ‖F 0‖).add
       ((TauCeti.integrable_pow_gaussianReal 0 v 2).const_mul C')).mono'
       (continuous_id.smul hFc).aestronglyMeasurable (ae_of_all _ fun x => ?_)
     rw [norm_smul, Real.norm_eq_abs]

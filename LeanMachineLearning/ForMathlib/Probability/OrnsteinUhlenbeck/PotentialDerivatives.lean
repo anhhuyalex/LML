@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.Poten
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.DominatedFDeriv
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import TauCeti.Probability.OrnsteinUhlenbeck.Gradient
+import TauCeti.Probability.OrnsteinUhlenbeck.Basic
 
 /-!
 # Higher derivatives of the potential and the resolvent of the Ornstein–Uhlenbeck semigroup
@@ -56,12 +57,6 @@ theorem ouResolvent_def (a : ℝ) (g : EuclideanSpace ℝ ι → ℝ) (x : Eucli
     ouResolvent a g x = ∫ t in Ioi 0, exp (-a * t) * ouSemigroup t g x := by
   rw [ouResolvent]
 
-/-- The semigroup does not increase a bound. -/
-theorem abs_ouSemigroup_le_of_forall_abs_le (hB : ∀ y, |g y| ≤ B) (t : ℝ)
-    (x : EuclideanSpace ℝ ι) : |ouSemigroup t g x| ≤ B := by
-  rw [ouSemigroup_def]
-  simpa using norm_integral_le_of_norm_le_const (μ := ouKernel t x) (f := g) (.of_forall hB)
-
 private theorem integrableOn_exp_neg_mul (ha : 0 < a) (c : ℝ) :
     IntegrableOn (fun t ↦ exp (-a * t) * c) (Ioi 0) :=
   Integrable.mul_const (f := fun t ↦ exp (-a * t))
@@ -76,7 +71,7 @@ theorem abs_ouResolvent_le (ha : 0 < a) (hB : ∀ y, |g y| ≤ B) (x : Euclidean
     (.of_forall fun t ↦ ?_)).trans_eq ?_
   · rw [norm_mul, norm_of_nonneg (exp_nonneg _)]
     gcongr
-    exact abs_ouSemigroup_le_of_forall_abs_le hB t x
+    exact TauCeti.Probability.abs_ouSemigroup_le hB t x
   · rw [integral_mul_const, integral_exp_mul_Ioi (neg_neg_of_pos ha)]
     simp [div_eq_inv_mul]
 
@@ -96,7 +91,7 @@ theorem differentiable_ouResolvent_and_fderiv_apply (ha : 0 < a) (hg : Different
     refine (integrableOn_exp_neg_mul ha B).mono' (by fun_prop) (.of_forall fun t ↦ ?_)
     rw [norm_mul, norm_of_nonneg (exp_nonneg _)]
     gcongr
-    exact abs_ouSemigroup_le_of_forall_abs_le hB t x
+    exact TauCeti.Probability.abs_ouSemigroup_le hB t x
   have hd' : ∀ᵐ t ∂volume.restrict (Ioi 0),
       Differentiable ℝ fun x ↦ exp (-a * t) * ouSemigroup t g x :=
     .of_forall fun t ↦ (hd t).const_mul _
@@ -134,7 +129,7 @@ theorem continuous_ouResolvent (ha : 0 < a) (hg : Continuous g) (hB : ∀ y, |g 
     fun_prop
   · rw [norm_mul, norm_of_nonneg (exp_nonneg _)]
     gcongr
-    exact abs_ouSemigroup_le_of_forall_abs_le hB t x
+    exact TauCeti.Probability.abs_ouSemigroup_le hB t x
   · rw [funext (ouSemigroup_def t g)]
     simp_rw [integral_ouKernel_eq_integral_stdGaussian]
     exact continuous_of_dominated (fun x ↦ by fun_prop) (fun x ↦ .of_forall fun z ↦ hB _)

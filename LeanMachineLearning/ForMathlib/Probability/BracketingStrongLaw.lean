@@ -193,7 +193,7 @@ theorem exists_finset_brackets_of_monotone [IsFiniteMeasure μ] (hA : Monotone A
 /-- **The Glivenko–Cantelli theorem**: for pairwise independent samples with an arbitrary law on a
 second-countable linear order, almost surely the empirical distribution functions converge uniformly
 to the distribution function. -/
-theorem ae_tendstoUniformly_inv_mul_sum_indicator_Iic [MeasurableSpace T] [BorelSpace T]
+theorem ae_tendstoUniformly_inv_mul_sum_indicator_Iic [MeasurableSpace T] [OpensMeasurableSpace T]
     {ν : Measure T} [IsFiniteMeasure ν] {X : ℕ → Ω → T} (hX : ∀ i, HasLaw (X i) ν P)
     (hindep : Pairwise (Function.onFun (fun X X' => X ⟂ᵢ[P] X') X)) :
     ∀ᵐ ω ∂P, TendstoUniformly

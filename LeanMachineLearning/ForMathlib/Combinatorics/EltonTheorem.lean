@@ -106,7 +106,7 @@ indices satisfies `(δ / 272) ∑ |a i| ≤ ‖∑ a i • x i‖ ≤ ∑ |a i|`
 theorem exists_finset_mul_sum_abs_le_norm_sum_smul_of_isSubgaussianVector {Ω : Type*}
     {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
     {ξ : Ω → EuclideanSpace ℝ ι} (hξ : IsSubgaussianVector ξ 1 μ) {x : ι → E}
-    (hx : ∀ i, ‖x i‖ ≤ 1) {δ : ℝ} (hδ : 0 < δ)
+    (hx : ∀ i, ‖x i‖ ≤ 1) {δ : ℝ} (hδ : 0 ≤ δ)
     (h : δ * Fintype.card ι ≤ ∫ ω, ‖∑ i, ξ ω i • x i‖ ∂μ) :
     ∃ I : Finset ι, (δ / 216) ^ 2 * Fintype.card ι ≤ #I ∧
       ∀ a : ι → ℝ, δ / 272 * ∑ i ∈ I, |a i| ≤ ‖∑ i ∈ I, a i • x i‖ ∧
@@ -151,7 +151,7 @@ theorem exists_finset_mul_sum_abs_le_norm_sum_smul_of_isSubgaussianVector {Ω : 
 over the `2 ^ n` sign vectors is at least `δ n`, then some set `I` of at least `(δ / 216)² n`
 indices satisfies `(δ / 272) ∑ |a i| ≤ ‖∑ a i • x i‖ ≤ ∑ |a i|` for all coefficients. -/
 theorem exists_finset_mul_sum_abs_le_norm_sum_smul [DecidableEq ι] {x : ι → E}
-    (hx : ∀ i, ‖x i‖ ≤ 1) {δ : ℝ} (hδ : 0 < δ) (h : δ * Fintype.card ι ≤
+    (hx : ∀ i, ‖x i‖ ≤ 1) {δ : ℝ} (hδ : 0 ≤ δ) (h : δ * Fintype.card ι ≤
       ((2 : ℝ) ^ Fintype.card ι)⁻¹ * ∑ σ : ι → Bool, ‖∑ i, labelSign (σ i) • x i‖) :
     ∃ I : Finset ι, (δ / 216) ^ 2 * Fintype.card ι ≤ #I ∧
       ∀ a : ι → ℝ, δ / 272 * ∑ i ∈ I, |a i| ≤ ‖∑ i ∈ I, a i • x i‖ ∧

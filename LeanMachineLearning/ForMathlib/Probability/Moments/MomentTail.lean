@@ -34,7 +34,7 @@ namespace ProbabilityTheory
 /-- **Exponential tail from moments.** If `𝔼 X ^ (2 k) ≤ (K k / n) ^ k` for all natural numbers
 `k ≤ a n`, then `P (ε ≤ |X|) ≤ exp (1 - min a (ε² / (e K)) n)`. -/
 theorem measureReal_abs_ge_le_exp_of_integral_pow_le {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} [IsProbabilityMeasure P] {X : Ω → ℝ} {K a n ε : ℝ} (hK : 0 < K) (ha : 0 ≤ a)
+    {P : Measure Ω} [IsFiniteMeasure P] {X : Ω → ℝ} {K a n ε : ℝ} (hK : 0 < K) (ha : 0 ≤ a)
     (hn : 0 < n) (hε : 0 < ε)
     (h : ∀ k : ℕ, k ≤ a * n → Integrable (fun ω => X ω ^ (2 * k)) P ∧
       ∫ ω, X ω ^ (2 * k) ∂P ≤ (K * k / n) ^ k) :
