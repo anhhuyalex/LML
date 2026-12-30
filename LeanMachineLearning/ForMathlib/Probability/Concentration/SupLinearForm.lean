@@ -13,6 +13,7 @@ public import Mathlib.Probability.Moments.SubGaussian
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Sym2Sum
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Legendre
 import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexLipschitz
+import LeanMachineLearning.ForMathlib.Topology.MetricSpace.LipschitzSupremum
 import Mathlib.Algebra.Order.Chebyshev
 
 /-!
@@ -71,21 +72,19 @@ theorem hasSubgaussianMGF_iSup_add_inner_sub_integral_pi
     refine ⟨C + L * dist x y, ?_⟩
     rintro _ ⟨k, rfl⟩
     exact (hle k x y).trans (add_le_add_left (hC ⟨k, rfl⟩) _)
-  have key : ConvexOn ℝ univ (fun x : EuclideanSpace ℝ ι => ⨆ k, (r k + inner ℝ (t k) x)) ∧
-      LipschitzWith L fun x : EuclideanSpace ℝ ι => ⨆ k, (r k + inner ℝ (t k) x) := by
+  have hconv : ConvexOn ℝ univ fun x : EuclideanSpace ℝ ι => ⨆ k, (r k + inner ℝ (t k) x) := by
     by_cases h0 : BddAbove (range fun k => r k + inner ℝ (t k) (0 : EuclideanSpace ℝ ι))
     · rcases isEmpty_or_nonempty κ with hκ | hκ
       · simp only [Real.iSup_of_isEmpty]
-        exact ⟨convexOn_const 0 convex_univ, LipschitzWith.const' 0⟩
-      · refine ⟨convexOn_ciSup (fun k => ?_) fun x _ => hbdd x 0 h0,
-          LipschitzWith.of_le_add_mul L fun x y => ciSup_le fun k => (hle k x y).trans ?_⟩
-        · exact (convexOn_const (r k) convex_univ).add ((innerₗ _ (t k)).convexOn convex_univ)
-        · exact add_le_add_left (le_ciSup (hbdd y 0 h0) k) _
+        exact convexOn_const 0 convex_univ
+      · exact convexOn_ciSup (fun k => (convexOn_const (r k) convex_univ).add
+          ((innerₗ _ (t k)).convexOn convex_univ)) fun x _ => hbdd x 0 h0
     · have h1 (x : EuclideanSpace ℝ ι) : ⨆ k, (r k + inner ℝ (t k) x) = 0 :=
         Real.iSup_of_not_bddAbove fun h => h0 (hbdd 0 x h)
       simp only [h1]
-      exact ⟨convexOn_const 0 convex_univ, LipschitzWith.const' 0⟩
-  exact key.1.hasSubgaussianMGF_sub_integral_pi_of_lipschitzWith hP hw key.2
+      exact convexOn_const 0 convex_univ
+  exact hconv.hasSubgaussianMGF_sub_integral_pi_of_lipschitzWith hP hw
+    (.iSup_real fun k => .of_le_add_mul L (hle k))
 
 /-- **Suprema of linear forms** (van Handel, Problem 4.6): for independent variables in intervals of
 length at most `w` and coefficient vectors of norm at most `L`, the supremum of the linear forms is

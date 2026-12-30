@@ -18,8 +18,8 @@ import LeanMachineLearning.ForMathlib.Probability.MaximumDistributionFunction
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.Probability.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
-import TauCeti.Probability.Moments.SubGaussian.Maximum
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.MaximumSecondMoment
 import Mathlib.CategoryTheory.Category.Basic
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import TauCeti.MeasureTheory.Constructions.Pi
@@ -66,16 +66,8 @@ theorem integrable_norm_pi_gaussianReal (ι : Type*) [Fintype ι] :
 theorem integral_norm_pi_gaussianReal_le (ι : Type*) [Fintype ι] :
     ∫ g : ι → ℝ, ‖g‖ ∂(Measure.pi fun _ : ι => gaussianReal 0 1) ≤
       √(2 * log (2 * Fintype.card ι)) := by
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · simp [Subsingleton.elim _ (0 : ι → ℝ)]
-  have hnorm (g : ι → ℝ) : ‖g‖ = Finset.univ.sup' Finset.univ_nonempty fun i => |g i| :=
-    le_antisymm ((pi_norm_le_iff_of_nonempty g).2 fun i =>
-      Finset.le_sup' (fun i => |g i|) (Finset.mem_univ i))
-      (Finset.sup'_le _ _ fun i _ => norm_le_pi_norm g i)
-  simp only [hnorm]
-  refine (TauCeti.integral_sup'_abs_le_of_hasSubgaussianMGF (c := 1)
-    (Y := fun i (g : ι → ℝ) => g i) Finset.univ_nonempty fun i _ =>
-      hasSubgaussianMGF_eval_pi_gaussianReal i 1).trans_eq (by simp)
+  simpa using integral_norm_le_of_hasSubgaussianMGF (X := fun i (g : ι → ℝ) => g i)
+    fun i => hasSubgaussianMGF_eval_pi_gaussianReal i 1
 
 /-- **The mean of the largest absolute value of `n` independent standard Gaussians is asymptotic
 to `√(2 log n)`.** -/

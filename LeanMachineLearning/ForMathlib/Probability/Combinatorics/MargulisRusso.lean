@@ -34,6 +34,7 @@ Bollobás and Thomason on the width of the critical window follows.
 * `IsUpperSet.hasDerivWithinAt_setBernoulli_real`: the Margulis–Russo formula.
 * `ProbabilityTheory.setBernoulli_real_mem_inter_pivotalSet`: `i ∈ s` is independent of `i` being
   pivotal.
+* `IsUpperSet.setBernoulli_real_setOf_mem_inter_sub`: the influence of `i` as a covariance.
 * `ProbabilityTheory.setBernoulli_real_mul_one_sub_le_sum_pivotalSet`: the Poincaré inequality.
 * `IsUpperSet.strictMono_setBernoulli_real`, `ProbabilityTheory.exists_setBernoulli_real_eq`:
   existence and uniqueness of the parameter at which an increasing event has a given probability.
@@ -271,26 +272,25 @@ theorem _root_.IsUpperSet.monotone_setBernoulli_real {S : Set (Set ι)} (hS : Is
   simp only [hF, projIcc_val] at this
   exact this
 
-/-- Whether `i` belongs to the random set is independent of whether `i` is pivotal. With the
-Margulis–Russo formula this gives the second expression of [van Handel], Lemma 8.5. -/
-theorem setBernoulli_real_mem_inter_pivotalSet {u : Finset ι} {i : ι} (hi : i ∈ u)
-    (S : Set (Set ι)) (p : I) :
-    setBer((u : Set ι), p).real ({s | i ∈ s} ∩ pivotalSet S i) =
-      p * setBer((u : Set ι), p).real (pivotalSet S i) := by
+/-- **Independence of one point and the others**: a family `T` whose membership does not depend on
+`i` is independent of the event that `i` belongs to the random set. -/
+theorem setBernoulli_real_setOf_mem_inter {u : Finset ι} {i : ι} (hi : i ∈ u) {T : Set (Set ι)}
+    (hT₁ : ∀ s, insert i s ∈ T ↔ s ∈ T) (hT₀ : ∀ s, s \ {i} ∈ T ↔ s ∈ T) (p : I) :
+    setBer((u : Set ι), p).real ({s | i ∈ s} ∩ T) = p * setBer((u : Set ι), p).real T := by
   classical
   obtain ⟨d, hd⟩ : ∃ d : (u → Bool) → ℝ,
-      d = fun q => (pivotalSet S i).indicator 1 (Subtype.val '' {j | q j = true}) := ⟨_, rfl⟩
+      d = fun q => T.indicator 1 (Subtype.val '' {j | q j = true}) := ⟨_, rfl⟩
   set i' : u := ⟨i, hi⟩
   have hinv (q : u → Bool) (b : Bool) : d (update q i' b) = d q := by
-    have h : Subtype.val '' {j | update q i' b j = true} ∈ pivotalSet S i ↔
-        Subtype.val '' {j | q j = true} ∈ pivotalSet S i := by
+    have h : Subtype.val '' {j | update q i' b j = true} ∈ T ↔
+        Subtype.val '' {j | q j = true} ∈ T := by
       cases b
       · rw [image_val_setOfPred_update_false]
-        exact sdiff_singleton_mem_pivotalSet
+        exact hT₀ _
       · rw [image_val_setOfPred_update_true]
-        exact insert_mem_pivotalSet
+        exact hT₁ _
     simp only [hd, indicator_apply, h, Pi.one_apply]
-  have hmem : (fun q : u → Bool => ({s | i ∈ s} ∩ pivotalSet S i).indicator (1 : Set ι → ℝ)
+  have hmem : (fun q : u → Bool => ({s | i ∈ s} ∩ T).indicator (1 : Set ι → ℝ)
       (Subtype.val '' {j | q j = true})) = fun q => if q i' then d q else 0 := by
     funext q
     have h : i ∈ Subtype.val '' {j : u | q j = true} ↔ q i' = true :=
@@ -299,6 +299,39 @@ theorem setBernoulli_real_mem_inter_pivotalSet {u : Finset ι} {i : ι} (hi : i 
   rw [setBernoulli_real_eq_multilinearExtension, setBernoulli_real_eq_multilinearExtension,
     hmem, ← hd]
   exact multilinearExtension_ite_of_update_eq d i' hinv _
+
+/-- Whether `i` belongs to the random set is independent of whether `i` is pivotal. With the
+Margulis–Russo formula this gives the second expression of [van Handel], Lemma 8.5. -/
+theorem setBernoulli_real_mem_inter_pivotalSet {u : Finset ι} {i : ι} (hi : i ∈ u)
+    (S : Set (Set ι)) (p : I) :
+    setBer((u : Set ι), p).real ({s | i ∈ s} ∩ pivotalSet S i) =
+      p * setBer((u : Set ι), p).real (pivotalSet S i) :=
+  setBernoulli_real_setOf_mem_inter hi (fun _ => insert_mem_pivotalSet)
+    (fun _ => sdiff_singleton_mem_pivotalSet) p
+
+/-- **The influence as a covariance**: for an increasing family `S`, the covariance of the events
+that the random set belongs to `S` and that it contains `i` is `p (1 - p)` times the probability
+that `i` is pivotal. -/
+theorem _root_.IsUpperSet.setBernoulli_real_setOf_mem_inter_sub {S : Set (Set ι)}
+    (hS : IsUpperSet S) {u : Finset ι} {i : ι} (hi : i ∈ u) (p : I) :
+    setBer((u : Set ι), p).real ({s | i ∈ s} ∩ S) - p * setBer((u : Set ι), p).real S =
+      p * (1 - p) * setBer((u : Set ι), p).real (pivotalSet S i) := by
+  have h₁ : {s | i ∈ s} ∩ S = {s | i ∈ s} ∩ {s | insert i s ∈ S} := by
+    ext s
+    by_cases hs : i ∈ s <;> simp [hs]
+  have h₀ : S \ ({s | i ∈ s} ∩ S) =
+      {s | s \ {i} ∈ S} \ ({s | i ∈ s} ∩ {s | s \ {i} ∈ S}) := by
+    ext s
+    by_cases hs : i ∈ s <;> simp [hs]
+  have hp₁ := setBernoulli_real_setOf_mem_inter hi (T := {s | insert i s ∈ S}) (by simp) (by simp) p
+  have hp₀ := setBernoulli_real_setOf_mem_inter hi (T := {s | s \ {i} ∈ S}) (by simp) (by simp) p
+  have hd := congrArg setBer((u : Set ι), p).real h₀
+  simp only [setBernoulli_real_sdiff u Set.inter_subset_right] at hd
+  rw [hp₀, h₁, hp₁] at hd
+  have hsub : {s | s \ {i} ∈ S} ⊆ {s | insert i s ∈ S} := fun s hs =>
+    hS (sdiff_subset.trans (subset_insert i s)) hs
+  rw [hS.pivotalSet_eq i, setBernoulli_real_sdiff u hsub, h₁, hp₁]
+  linear_combination (-p : ℝ) * hd
 
 /-- The third expression of [van Handel], Lemma 8.5: `i` is pivotal and absent with probability
 `(1 - p) ℙ(i is pivotal)`. -/
