@@ -260,6 +260,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Normed.Algebra.ExpSylveste
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Algebra.MatrixPiCLM
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.CoveringExponent
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.DualNormSphere
+public import LeanMachineLearning.ForMathlib.Analysis.Normed.EvenPowENorm
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.CompactSupportBound
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.IncrementSum
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PiNormSq

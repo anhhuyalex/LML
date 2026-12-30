@@ -9,11 +9,12 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherPa
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Probability.Distributions.Rademacher.Basic
+import LeanMachineLearning.ForMathlib.Analysis.Normed.EvenPowENorm
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormPowFour
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPAverages
+import LeanMachineLearning.ForMathlib.MeasureTheory.OuterMeasure.BorelCantelli
 import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuadraticEnergyVariance
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.MatrixNormMoment
@@ -23,6 +24,7 @@ import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternLawUniver
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PressureDifferentiability
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.QuadraticTruncation
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.QuadraticUniformField
+import Mathlib.Analysis.PSeries
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
@@ -237,22 +239,22 @@ theorem ae_tendsto_perceptronFreeEnergy_half_mul_sq_of_abs_le {α : ℝ} {M : �
       have hN1 : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN
       field_simp
     · exact .of_forall fun N => mul_one _
-  have hfour (N : ℕ) : ∫⁻ ω, ENNReal.ofReal (((N : ℝ)⁻¹ * (F N (X N ω) - e N)) ^ 4) ∂ν ≤
-      Real.toNNReal (2 ^ 36 * b ^ 4 * r ^ 8) *
-        ENNReal.ofReal ((N : ℝ)⁻¹ ^ 4 * (1 + N + M N) ^ 2) := by
+  have hfour (N : ℕ) : ∫⁻ ω, ‖(N : ℝ)⁻¹ * (F N (X N ω) - e N)‖ₑ ^ (4 : ℝ) ∂ν ≤
+      ENNReal.ofReal (2 ^ 36 * b ^ 4 * r ^ 8 * ((N : ℝ)⁻¹ ^ 4 * (1 + N + M N) ^ 2)) := by
     have h := lintegral_perceptronFreeEnergy_half_mul_sq_sub_integral_pow_four_le (m := M N)
       (ρ := fun a i => μ N a i) hb hr0 (fun a i => h0 N a i)
       fun a i => (hR N a i).mono fun y hy => hy.trans hrR
     rw [← (hX N).lintegral_comp
       (((hFm N).sub_const _).pow_const 4).ennreal_ofReal.aemeasurable] at h
     have hN : (0 : ℝ) ≤ (N : ℝ)⁻¹ ^ 4 := by positivity
-    simp only [mul_pow, ENNReal.ofReal_mul hN]
+    simp only [ENNReal.rpow_ofNat, Real.eNorm_pow_of_even (show Even 4 by decide), mul_pow _ _ 4,
+      ENNReal.ofReal_mul hN]
     rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
     refine (mul_le_mul' le_rfl h).trans_eq ?_
-    rw [ENNReal.ofReal_mul (by positivity : 0 ≤ 2 ^ 36 * b ^ 4 * r ^ 8)]
-    exact mul_left_comm _ _ _
-  have hzero := ae_tendsto_zero_of_lintegral_pow_four_le
-    (fun N => (((hFm N).comp_aemeasurable (hX N).aemeasurable).sub_const _).const_mul _) hsum hfour
+    rw [← ENNReal.ofReal_mul hN, mul_left_comm]
+  have hzero := ae_tendsto_zero_of_lintegral_eNorm_rpow_le
+    (fun N => (((hFm N).comp_aemeasurable (hX N).aemeasurable).sub_const _).const_mul _ |>.eNorm)
+    four_pos (hsum.mul_left _) (.of_forall hfour)
   have hmean := tendsto_integral_perceptronFreeEnergy_half_mul_sq_of_abs_le hb hP hα hM h0 h1 hR hs
   filter_upwards [hzero] with ω hω
   have h := hω.add hmean

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import LeanMachineLearning.ForMathlib.Analysis.Normed.EvenPowENorm
 import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 
 /-!
@@ -36,16 +37,12 @@ theorem lintegral_pow_four_le_of_eLpNorm_sq_le {Ω : Type*} [MeasurableSpace Ω]
   have h4 : ∫⁻ x, ENNReal.ofReal (g x ^ 4) ∂μ = eLpNorm g 4 μ ^ 4 := by
     have h1 := eLpNorm_nnreal_pow_eq_lintegral (p := 4) (by norm_num) hg
     norm_num at h1
-    rw [h1]
-    refine lintegral_congr fun x => ?_
-    rw [Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal_pow (abs_nonneg _),
-      (show Even 4 by decide).pow_abs]
+    simp only [h1, Real.eNorm_pow_of_even (show Even 4 by decide)]
   have h2 : ENNReal.ofReal (∫ x, V x ^ 2 ∂μ) = eLpNorm V 2 μ ^ 2 := by
     have h1 := eLpNorm_nnreal_pow_eq_lintegral (p := 2) (by norm_num) hVm
     norm_num at h1
     rw [h1, ofReal_integral_eq_lintegral_ofReal hV (.of_forall fun x => sq_nonneg _)]
-    refine lintegral_congr fun x => ?_
-    rw [Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
+    simp only [Real.eNorm_pow_of_even even_two]
   rw [h4, ENNReal.ofReal_mul (sq_nonneg _), h2]
   rw [ENNReal.ofReal_pow hC, ← mul_pow]
   calc eLpNorm g 4 μ ^ 4 = (eLpNorm g 4 μ ^ 2) ^ 2 := by rw [← pow_mul]
