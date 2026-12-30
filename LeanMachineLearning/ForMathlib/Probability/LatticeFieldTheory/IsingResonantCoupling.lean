@@ -57,13 +57,29 @@ local notation "Sq[" σ ", " k "]" =>
 local macro "∂[" a:term ", " b:term "]" : term =>
   `(fun e ↦ (Pi.single ($a e) 1 + Pi.single ($b e) 1 : _ → ZMod 2))
 
--- `F` is a spanning tree of the support of `t` with all degrees odd
-local macro "𝒜[" a:term ", " b:term ", " t:term ", " F:term "]" : term => `(
+namespace TreeSum
+
+/-- `F` is a spanning tree of the support of `t` with all degrees odd. -/
+scoped macro "𝒜[" a:term ", " b:term ", " t:term ", " F:term "]" : term => `(
   (∑ e ∈ $F, (Pi.single ($a e) 1 + Pi.single ($b e) 1 : _ → ZMod 2)) = $t ∧
     (∀ e ∈ $F, $t ($a e) ≠ 0 ∧ $t ($b e) ≠ 0) ∧
     (∀ W : Finset _, (∀ e ∈ $F, $a e ∈ W ↔ $b e ∈ W) →
       (∀ e ∈ $F, $a e ∈ W) ∨ ∀ e ∈ $F, $a e ∉ W) ∧
     #(($F).image $a ∪ ($F).image $b) = #$F + 1)
+
+/-- The sum of the tree amplitudes of `t` at `ζ`, as a polynomial in the bond variables. -/
+scoped macro "𝒫[" a:term ", " b:term ", " ζ:term ", " t:term "]" : term => `(
+  ∑ F : Finset _ with
+    𝒜[$a, $b, $t, F],
+    C (weakOrderSum (A := Empty) Empty.elim Empty.elim (∅ : Set Empty)
+      (fun D : Finset F ↦ $ζ ^ hammingNorm (∑ e ∈ D,
+          (Pi.single ($a e.val) 1 + Pi.single ($b e.val) 1 : _ → ZMod 2)) *
+        Ring.inverse (1 - $ζ ^ hammingNorm (∑ e ∈ D,
+          (Pi.single ($a e.val) 1 + Pi.single ($b e.val) 1 : _ → ZMod 2)))) univ) * ∏ e ∈ F, X e)
+
+end TreeSum
+
+open scoped TreeSum
 
 variable {R A V E : Type*} [CommRing R] [Algebra ℚ R] [CommRing A] [Algebra ℚ A] [Fintype V]
   [DecidableEq V] [Fintype E]
@@ -546,15 +562,6 @@ theorem coupling_sub_sum_trees_mem [DecidableEq E] {k B : Type*} [Field k] [Char
   exact coeff_sub_sum_prod_X_eq_zero 𝒯 W hcoeff (htree ν (by omega))
 
 -- The sum over the all odd spanning trees of `t` of their tree amplitudes.
-local macro "𝒫[" a:term ", " b:term ", " ζ:term ", " t:term "]" : term => `(
-  ∑ F : Finset _ with
-    𝒜[$a, $b, $t, F],
-    C (weakOrderSum (A := Empty) Empty.elim Empty.elim (∅ : Set Empty)
-      (fun D : Finset F ↦ $ζ ^ hammingNorm (∑ e ∈ D,
-          (Pi.single ($a e.val) 1 + Pi.single ($b e.val) 1 : _ → ZMod 2)) *
-        Ring.inverse (1 - $ζ ^ hammingNorm (∑ e ∈ D,
-          (Pi.single ($a e.val) 1 + Pi.single ($b e.val) 1 : _ → ZMod 2)))) univ) * ∏ e ∈ F, X e)
-
 omit [Fintype E] in
 /-- A set of bonds with boundary `t`, all of whose ends lie in the support of `t`, touches exactly
 the sites of `t`. -/

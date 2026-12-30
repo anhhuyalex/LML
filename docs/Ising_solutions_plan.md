@@ -1242,6 +1242,10 @@ Duplicates and generalizations (29 December, after the continuity results):
        translation class once; (d) apply the criterion.
      - Done (29 December): caterpillars are all-odd trees (`Finset.exists_allOdd_tree_of_caterpillar`),
        the combinatorial half of (a). Left of (a): place the caterpillar in the grid.
+     - Done (30 December): (a), with a comb instead of the zigzag
+       (`Ising.coeff_aeval_sum_sq_trees_grid_ne_zero`, grade `(r, r - 1)`, any set of sites containing
+       `[0, r] × [0, 1]`). Left: (b), (c), (d). The bonds are an abstract finite type: stating the theorem
+       over the filtered set of pairs made elaboration time out.
      - Duplicate pass (29 December): the matrix algebra cut out entry by entry had three versions (a charge
        grading in `MatrixBlockDiagonalization.lean`, a monomial boundary grading in
        `ConvolutionTreeNormalForm.lean`, a family of ideals). All three are now `Matrix.subalgebraOfSubmodules`

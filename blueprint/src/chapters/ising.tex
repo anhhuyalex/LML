@@ -3967,6 +3967,23 @@ $\sigma \in \{-1, 1\}^\iota$.
   zigzag in the grid.
 \end{proof}
 
+\begin{theorem}[The first residue of the square grid is nonzero; Li--Li--Qi--Sun, first paper,
+    Proposition A.1, (A.9)]
+  \label{thm:first_residue_grid_nonzero}
+  \lean{Matrix.coeff_aeval_sum_sq_trees_ne_zero_of_caterpillar,
+    Ising.coeff_aeval_sum_sq_trees_grid_ne_zero}
+  \leanok
+  \uses{lem:caterpillar_all_odd, thm:first_residue_nonzero}
+  Let the finite set of sites $\Lambda \subseteq \mathbb{Z}^2$ contain the points $(x, y)$ with $x \le r$ and
+  $y \le 1$, $r \ge 2$, and give the bonds of each direction one variable $w_0$, $w_1$. At $\zeta = e^{\pi i/r}$
+  the sum $\sum_{|t| = 2r} P_t^2$ of squared tree sums has a nonzero coefficient at $w_0^{2r} w_1^{2r - 2}$.
+\end{theorem}
+\begin{proof}\leanok
+  The comb with path $(0,0), \dots, (r,0)$ and pendant sites $(1,1), \dots, (r-1,1)$ is a caterpillar with $r$
+  bonds in the first direction and $r - 1$ in the second. All tree sums of a given $t$ have the same sign, so one
+  tree suffices; the paper's zigzag is not needed for nonvanishing.
+\end{proof}
+
 \begin{theorem}[The first residue is a sum of squares; Li--Li--Qi--Sun, first paper, Lemma A.5 (A.7)]
   \label{thm:first_residue_sum_trees}
   \lean{Matrix.exists_eigenvalue_first_residue_sum_trees}
