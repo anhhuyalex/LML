@@ -73,6 +73,21 @@ theorem isingEntropy_const (hr : 0 ≤ r)
   refine isingEntropy_congr_ae ((ae_restrict_mem measurableSet_Ioo).mono fun u hu => ?_)
   rw [stepPath_const s hu.1.le, fieldOverlapPath_const hr ⟨hu.1.le, hu.2⟩, hs]
 
+/-- The slopes of the entropy at constant paths: `S(v) - S(c) ≤ ρ (v - c) / 2` for
+`v = 𝔼 tanh² (√ρ Z)`. The entropies are written with the fields `ρ` and `r`. -/
+theorem isingFieldFunctional_const_add_sub_le {c : ℝ} (hr : 0 ≤ r)
+    (hc : c = ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1) {ρ : ℝ} (hρ : 0 ≤ ρ) (v : ℝ) :
+    isingFieldFunctional 1 (fun p => p) (fun p => if p = 0 then 0 else ρ) + ρ * v / 2 -
+        (isingFieldFunctional 1 (fun p => p) (fun p => if p = 0 then 0 else r) + r * c / 2) ≤
+      ρ * (v - c) / 2 := by
+  have h := le_isingEntropy (stepPath 1 (fun p => p) fun p => if p = 0 then 0 else c)
+    (isStepPath_const hρ)
+  rw [isingEntropy_const hr hc, EReal.coe_le_coe_iff, integral_congr_of_eqOn_Ico
+    (g' := fun _ => ρ * c) (fun u hu => by rw [stepPath_const _ hu.1, stepPath_const _ hu.1])
+      (left_mem_Icc.2 zero_le_one)] at h
+  simp only [intervalIntegral.integral_const, sub_zero, one_smul] at h
+  linarith
+
 /-- **The functional at a constant path is the replica-symmetric functional,** up to `log 2`, if
 `s = 𝔼 tanh² (z √r)`. For other values of `s` it is at least the replica-symmetric functional, see
 `perceptronRSFunctional_sub_log_two_le`. -/

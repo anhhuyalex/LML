@@ -1942,6 +1942,7 @@ Theorem~\ref{thm:pp:overlap-entropy}(2) and let $n\to\infty$.
         SpinGlasses.IsPathContinuous.iInf_isStepPath_eq_iInf_isMonotonePath,
         SpinGlasses.IsPathContinuous.exists_isStepPath_lt_one_add_lt,
         SpinGlasses.iInf_isMonotonePath_eq,
+        SpinGlasses.iInf_isMonotonePath_eq_of_integrable,
         SpinGlasses.perceptronParisiValue_eq_iInf_isMonotonePath}
   \leanok
   \uses{thm:pp:monotone-recursion, thm:pp:monotone-field, thm:pp:entropy}
@@ -1949,7 +1950,7 @@ Theorem~\ref{thm:pp:overlap-entropy}(2) and let $n\to\infty$.
 \textbf{[(2.8), (2.9)]}
 \begin{enumerate}
 \item Let $q$ be integrable and bounded on $(0,1)$. Then $S(q)$ is also the supremum of $\ell(h)+\frac12\int_0^1h(u)q(u)\,du$ over all bounded monotone paths $h$.
-\item Let $f$ be measurable with linear growth and $\alpha\in\mathbb R$. The infimum of $\alpha V_f(q)+S(q)$ over all nondecreasing $q:(0,1)\to[0,1]$ is equal to the infimum over step paths. So
+\item Let $f$ be measurable with linear growth and $\alpha\in\mathbb R$. It is enough that $f(G)$ and $e^{f(G)}$ are integrable. The infimum of $\alpha V_f(q)+S(q)$ over all nondecreasing $q:(0,1)\to[0,1]$ is equal to the infimum over step paths. So
 $\mathscr P_f(\alpha)$ is the number in (2.9).
 \item The first term can be any function $W$ of the monotone paths with values in $[0,1]$ such that $W(q_n)\to W(q)$ if $q_n\to q$ almost everywhere, and $S$ can be the conjugate $\sup_h(L(h)+\frac12\int hq)$ of any functional $L$ of step paths. The infimum of $W+S$ is the same over all monotone paths, over step paths, and over step paths with values less than $1$.
 \end{enumerate}
@@ -2223,12 +2224,14 @@ weights $\zeta_i$ and the variances $q_{i+1}-q_i$. The theorem of the Parisi-for
         SpinGlasses.IsQuantilePath.ae_comp,
         SpinGlasses.IsQuantilePath.integral_comp,
         SpinGlasses.IsQuantilePath.ae_eq,
+        SpinGlasses.IsMonotonePath.mem_Icc_of_ae_eq_const,
+        SpinGlasses.IsQuantilePath.map_eq_dirac_iff,
         SpinGlasses.isQuantilePath_cascade}
   \leanok
   \uses{def:pp:monotone-path, lem:pp:monotone-laws, thm:pp:cascade-path}
 \litsource{OpenAI 2026, Lemma~4.8}
 Let $\Gamma$ be the law of a random array $(R_{k,l})_{k,l\ge1}$. A \emph{quantile path} of $\Gamma$ is a monotone path $q$ with values in $[0,1]$ such that $q(U)$ has the law of $R_{1,2}$, for a uniform $U$ in $(0,1)$. Let $\Gamma$ satisfy
-the Ghirlanda--Guerra identities, with the diagonal $1$. Then $R_{1,2}\in[0,1]$ almost surely, so by Lemma~\ref{lem:pp:monotone-laws} a quantile path exists and is unique up to null sets. For the overlaps of a cascade it is the step path of
+the Ghirlanda--Guerra identities, with the diagonal $1$. Then $R_{1,2}\in[0,1]$ almost surely, so by Lemma~\ref{lem:pp:monotone-laws} a quantile path exists and is unique up to null sets. We have $R_{1,2}=c$ almost surely if and only if the path is equal to $c$ almost everywhere. For the overlaps of a cascade it is the step path of
 Theorem~\ref{thm:pp:cascade-path}.
 \end{definition}
 
@@ -6846,6 +6849,7 @@ Let $f$ be measurable with $|f(x)-f(y)|\le C(1+|x-y|)$ for all $x,y$.
 \begin{theorem}[Instability of the replica-symmetric solution]\label{thm:pp:at-instability}
   \lean{ProbabilityTheory.strictMonoOn_integral_tanh_sq_sqrt,
         exists_pos_and_eq_of_eventually_lt,
+        SpinGlasses.exists_two_values_add_isingEntropy_lt,
         SpinGlasses.perceptronParisiValue_lt_perceptronRSFunctional_of_one_lt,
         SpinGlasses.mul_integral_mul_integral_le_one_of_const_minimizer}
   \leanok
@@ -6858,6 +6862,8 @@ Let $f$ be measurable with $|f(x)-f(y)|\le C(1+|x-y|)$ for all $x,y$; for exampl
  \mathscr P_f(\alpha)<F(\alpha,r,q)-\log2=\alpha V_f(q)+S(q).
 \]
 So if the constant path $q$ is a minimizer in the variational formula, then $\operatorname{AT}(\alpha)\le1$.
+
+For $r>0$ and $\alpha\ge0$ the argument is true for any energy term. Let $V(x,y)$ be a function of the two values of a path with the weights $\frac12,\frac12$, and let $A$ and $V_0$ be numbers. Suppose that for every $\varepsilon>0$ we have $V(x,y)\le V_0-\frac14(y-x)^2(\frac14A-\varepsilon)$ for all $0\le x\le y$ near $q$ with $\frac12(x+y)=q$. If $\alpha A\,\mathbb E(1-\tanh^2(\sqrt rG))^2>1$, then there are $0\le x\le y\le1$ with $\frac12(x+y)=q$ such that $\alpha V(x,y)+S(x,y)<\alpha V_0+S(q)$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -8358,7 +8364,7 @@ Take $g_n$ from Lemma~\ref{lem:pp:lipschitz-approximation}, with $A=B=L$ in (1),
 
 \begin{theorem}[The Hopfield model with Gaussian patterns]\label{thm:pp:gaussian-hopfield}
   \lean{SpinGlasses.perceptronFreeEnergy_half_mul_sq,
-        SpinGlasses.integrable_and_integrable_exp_half_mul_sq,
+        ProbabilityTheory.integrable_and_integrable_exp_half_mul_sq,
         SpinGlasses.tendsto_integral_perceptronFreeEnergy_half_mul_sq,
         SpinGlasses.tendsto_integral_abs_perceptronFreeEnergy_half_mul_sq_sub,
         SpinGlasses.bipartiteFreeEnergy_rademacherMeasure_gaussianReal}
@@ -8570,6 +8576,51 @@ where $D_q$ is as in Lemma~\ref{lem:pp:quadratic-path-value} and $S$ is the Isin
 Let $g_n=\min(f_b,n+1)$. Then $f_b(y)-g_n(y)\le b^2y^4/(16(n+1))$. By Lemma~\ref{lem:pp:quadratic-truncation} the mean difference of the free energies per spin is at most a constant times $1/n$ for large $N$, because $\alpha>0$. The function $g_n$ is bounded, so for each $n$ the free energy per spin converges in $L^1$ to $\mathscr P_{g_n}(\alpha)$. It remains to show that $\mathscr P_{g_n}(\alpha)\to P_b(\alpha)$.
 
 These numbers are nondecreasing in $n$. By Lemma~\ref{lem:pp:quadratic-path-value}(1) they are at most $\alpha W_b(q)+S(q)$ for every $q$ with $D_q(0)>0$. A constant path $c<1$ close to $1$ shows that they are bounded. Let $P$ be their limit, let $q_n$ be a minimizer for $g_n$, and let $q$ be the limit almost everywhere of a subsequence. For fixed $m$ and $n\ge m$ we have $\alpha V_{g_m}(q_n)+S(q_n)\le\mathscr P_{g_n}(\alpha)\le P$. Since $V_{g_m}$ is continuous and $S$ is lower semicontinuous, $\alpha V_{g_m}(q)+S(q)\le P$ for all $m$. So $V_{g_m}(q)$ is bounded in $m$, and Lemma~\ref{lem:pp:quadratic-path-value}(2) gives $D_q(0)>0$. Then $m\to\infty$ gives $\alpha W_b(q)+S(q)\le P$. The uniqueness is Lemma~\ref{lem:pp:quadratic-strict-convexity}. For $b<1$ the limit is also given by Theorem~\ref{thm:pp:gaussian-hopfield}, and so is the identity for the machine.
+\end{proof}
+
+\begin{lemma}[Paths with two values for a quadratic activation]\label{lem:pp:quadratic-two-values}
+  \lean{intervalIntegral.integral_max_const_left,
+        intervalIntegral.integral_max_add_max_div_two_sub_max,
+        SpinGlasses.quadraticPathDenom_const,
+        SpinGlasses.quadraticPathDenom_congr_ae,
+        SpinGlasses.quadraticPathValue_congr_ae,
+        SpinGlasses.hasDerivWithinAt_quadraticPathValue_const,
+        SpinGlasses.quadraticPathDenom_two_values,
+        SpinGlasses.quadraticPathValue_two_values_le}
+  \leanok
+  \uses{lem:pp:quadratic-path-value}
+\litsource{No source found for this statement}
+Let $W_b$ be as in Lemma~\ref{lem:pp:quadratic-path-value}.
+\begin{enumerate}
+\item Let $c\in[0,1]$ and $b(1-c)<1$. The derivative of $v\mapsto W_b(v)$ on the constant paths $v\in[0,1]$ is $-\frac12L^2c$ at $c$, where $L=b/(1-b(1-c))$.
+\item Let $b\ge0$ and $0\le x\le y\le1$, let $c=\frac12(x+y)$, and let $b(1-c)<1$. Let $q$ be the path with the value $x$ on $(0,\frac12)$ and the value $y$ on $(\frac12,1)$. Then
+\[
+ W_b(q)\le W_b(c)-\frac{(y-x)^2}{16}\Bigl(\frac b{1-b(1-y)}\Bigr)^2 .
+\]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) Differentiate the formula in Lemma~\ref{lem:pp:quadratic-path-value}(3). (2) Here $D_q(t)=1-b\bigl(1-\frac12\max(x,t)-\frac12\max(y,t)\bigr)$ and $D_c(t)=1-b(1-\max(c,t))$. The function $\max(\cdot,t)$ is convex, so $D_q\ge D_c>0$. For $t\ge y$ the two are equal, and for $t<y$ both are at most $K=1-b(1-y)$. So $D_q^{-1}\le D_c^{-1}-K^{-2}(D_q-D_c)$. The integral of $D_q-D_c$ over $[0,1]$ is $\frac18b(y-x)^2$.
+\end{proof}
+
+\begin{theorem}[No constant minimizer below the critical temperature]\label{thm:pp:gaussian-hopfield-instability}
+  \lean{SpinGlasses.lt_quadraticPathValue_const_add_isingEntropy,
+        SpinGlasses.not_ae_eq_const_of_quadraticPathValue_add_isingEntropy_eq}
+  \leanok
+  \uses{lem:pp:quadratic-two-values, thm:pp:at-instability, thm:pp:second-rs-equation, lem:pp:even-poincare, thm:pp:gaussian-hopfield-annealed, thm:pp:gaussian-hopfield-low-temperature}
+\litsource{Camilli, Contucci and Mingione 2026, arXiv:2610.32618, state that replica symmetry fails below the critical temperature; no source found for the proof below}
+Let $b\ge0$, $\alpha>0$ and $b(1+\sqrt\alpha)>1$. Then no constant path $c\in[0,1]$ with $b(1-c)<1$ is a minimizer in the formula for $P_b(\alpha)$ in Theorem~\ref{thm:pp:gaussian-hopfield-low-temperature}:
+\[
+ P_b(\alpha)<\alpha W_b(c)+S(c).
+\]
+So the minimizer is not equal to a constant almost everywhere.
+\end{theorem}
+\begin{proof}
+  \leanok
+For $c=1$ we have $S(1)=\infty$. The path $c=0$ is allowed only for $b<1$. Then $\alpha W_b(0)+S(0)=-\frac\alpha2\log(1-b)$ is the annealed value, and by Theorem~\ref{thm:pp:gaussian-hopfield-annealed} the limit of the free energy is smaller.
+
+Let $0<c<1$, and suppose that $c$ is a minimizer. Let $r>0$ be the number with $c=\mathbb E\tanh^2(\sqrt rG)$. By Lemma~\ref{lem:pp:quadratic-two-values}(1) and Theorem~\ref{thm:pp:second-rs-equation}(4), $r=\alpha L^2c$ with $L=b/(1-b(1-c))$. Let $B=\mathbb E(1-\tanh^2(\sqrt rG))^2$. Then $c<rB$, because $\mathbb E\tanh^2(\sqrt rG)<r\,\mathbb E(1-\tanh^2(\sqrt rG))^2$ by the Poincar\'e inequality, see Lemma~\ref{lem:pp:even-poincare}. So $c<\alpha L^2cB$, which gives $\alpha L^2B>1$. By Lemma~\ref{lem:pp:quadratic-two-values}(2) the second part of Theorem~\ref{thm:pp:at-instability} applies with $A=L^2$. It gives a path with two values and a smaller value of the functional.
 \end{proof}
 
 \begin{lemma}[Limits in mean from a small relative error]\label{lem:pp:relative-error-limit}
@@ -9997,7 +10048,7 @@ The value of a path is $0$ for the function $0$. So $\beta\int\mathcal V_{f_\the
 \end{equation}
 The condition on the span is true if there are types $i_1,i_2,\dots$ of positive probability with $u_{i_n}(x)=a_n(\sin(\sqrt n\,x)+\cos(\sqrt n\,x))$ and $a_n\ne0$.
 \item Let almost every $f_\theta$ be convex and Lipschitz with the constant $L_\theta$, and let $\int L_\theta^2\,\nu(d\theta)<\infty$. If there are types $i_n$ as in (1), then \eqref{eq:pp:weak-overlap-law} is true for the unique minimizer $p_0$, for every density $\alpha>0$.
-\item In particular, let $g$ be convex and Lipschitz. Let the patterns have the types $0,1,2,\dots$ with positive probabilities $\nu_0,\nu_1,\dots$, the activation function $g$ for the type $0$, and $\varepsilon(\sin(\sqrt n\,x)+\cos(\sqrt n\,x))$ for the type $n\ge1$. Let $M_N/N\to\beta>0$ and $\alpha=\beta\nu_0$. Then \eqref{eq:pp:weak-overlap-law} is true for the unique minimizer $p_0$ for $\mathscr P_g(\alpha)$.
+\item In particular, let $g$ be convex and Lipschitz. Let $f_o=g$ and $u_o=0$ for one type $o$, and $f_\theta=0$ for all other types, and let there be types $i_n$ as in (1). For example, the types are $0,1,2,\dots$ with positive probabilities, $o=0$, and $u_n(x)=\sin(\sqrt n\,x)+\cos(\sqrt n\,x)$ for $n\ge1$. Let $M_N/N\to\beta>0$ and $\alpha=\beta\,\nu(\{o\})$. Then \eqref{eq:pp:weak-overlap-law} is true for the unique minimizer $p_0$ for $\mathscr P_g(\alpha)$.
 \item If \eqref{eq:pp:weak-overlap-law} is true for all continuous $\varphi$, then there are $\varepsilon_N>0$ with $\varepsilon_N\to0$, which do not depend on $\varphi$, such that $\mathbb E\langle\varphi(R_{12})\rangle_{\varepsilon_N}\to\int_0^1\varphi(p_0(r))\,dr$ for all continuous $\varphi$.
 \item Conversely, let the functions $K_\theta$ satisfy the condition on the span in (1), and let $p_0:(0,1)\to[0,1]$ be any nondecreasing path. Suppose that \eqref{eq:pp:weak-overlap-law} is true for all continuous $\varphi$ in the models with the activation functions $f_\theta+\varepsilon v_\theta u_\theta$, for all measurable $v:\Theta\to(0,1]$. Then $p_0$ is a minimizer. The minimizer need not be unique.
 \end{enumerate}
@@ -10072,6 +10123,38 @@ The law $\Gamma$ exists, it is unique, and it is ultrametric: $R_{1,2}\ge\min(R_
 (2) If $u_i=0$, there is nothing to prove. Otherwise $f_i=0$. A constant that depends on the type can be subtracted from $u_\theta$, because this does not change the Gibbs measure. So we may assume $\mathbb Eu_\theta(G)=0$. This subtracts the constant $(\mathbb Eu_\theta(G))^2$ from $K_\theta$, and the identities do not change. Apply (1) with $M_N+1$ patterns to the indicator function $s$ of $\{i\}$, and Lemma~\ref{lem:pp:weak-identities} to the set $A$ of the patterns of the type $i$, with $\kappa=\nu(\{i\})K_i(R)$.
 
 (3) By (2) and Theorem~\ref{thm:pp:weak-overlap-law}(1) the conditions of Lemma~\ref{lem:sg:gg-moment-convergence}(3) are true for the functions $K_\theta$ with $\nu(\{\theta\})>0$. So the laws converge to a law in $\mathcal G_1$. One overlap has the law of $p_0$, and this determines the limit. (4) The minimizer is unique by Theorem~\ref{thm:pp:unique-minimizer}.
+\end{proof}
+
+\begin{theorem}[The overlap is random without a constant minimizer]\label{thm:pp:weak-random-overlap}
+  \lean{SpinGlasses.isIntegrableActivation_of_forall_ne,
+        SpinGlasses.randomPerceptronParisiValue_eq_of_forall_ne,
+        SpinGlasses.IsMonotonePath.monotonePathRecursion_half_mul_sq,
+        SpinGlasses.not_ae_eq_const_of_forall_lt_const,
+        SpinGlasses.exists_tendsto_overlapArray_of_forall_ne,
+        SpinGlasses.exists_tendsto_overlapArray_ne_dirac_of_convexOn,
+        SpinGlasses.exists_tendsto_overlapArray_ne_dirac_of_even,
+        SpinGlasses.exists_tendsto_overlapArray_ne_dirac_log_cosh,
+        SpinGlasses.exists_tendsto_overlapArray_ne_dirac_half_mul_sq}
+  \leanok
+  \uses{thm:pp:weak-overlap-array, def:pp:quantile-path, thm:pp:monotone-formula, thm:pp:unique-minimizer, thm:pp:even-instability, thm:pp:gaussian-hopfield-instability, lem:pp:quadratic-path-value, lem:pp:quadratic-strict-convexity}
+\litsource{No source found for this statement}
+The patterns of one type $o$ have the activation $f$, and their density is $\alpha$. The patterns of the other types $\theta$ have the weak activations $\varepsilon u_\theta$ with $|u_\theta|\le B$, and there are types $i_1,i_2,\dots$ of positive probability as in Theorem~\ref{thm:pp:weak-overlap-law}(1). Let $\Lambda_{N,\varepsilon}$ be the law of the array of all overlaps.
+\begin{enumerate}
+\item Let $f(G)$ and $e^{f(G)}$ be integrable, and let the variational problem for $f$ and $\alpha$ have the unique minimizer $p_0$. Then $\lim_\varepsilon\lim_N\Lambda_{N,\varepsilon}=\Gamma$ weakly, where $\Gamma$ satisfies the Ghirlanda--Guerra identities and has the quantile path $p_0$.
+\item Let $f$ be convex and Lipschitz, and suppose that no constant path is a minimizer. Then the limit $\Gamma$ exists, and $R_{1,2}$ is not equal to a constant almost surely under $\Gamma$.
+\end{enumerate}
+The conclusion of (2) is true in these cases:
+\begin{enumerate}
+\item[(a)] $f$ is even, convex and Lipschitz, and $\alpha F_0''(0)^2>1$ with $F_0(x)=\log\mathbb E\,e^{f(x+G)}$;
+\item[(b)] $f(x)=\log\cosh(\gamma x)$ and $\alpha\gamma^4>1$;
+\item[(c)] $f(x)=\frac12bx^2$ with $0\le b<1$ and $b(1+\sqrt\alpha)>1$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The mean of $V_{f_\theta}(q)$ over the types is $\nu(\{o\})V_f(q)$, so the variational problem for the types is the one for $f$ and $\alpha$. Theorem~\ref{thm:pp:weak-overlap-array}(3) applies, and the functions $K_n$ have a dense span as in Theorem~\ref{thm:pp:weak-overlap-law}. (2) The minimizer $p_0$ exists, and it is unique by Theorem~\ref{thm:pp:unique-minimizer}. It is not constant, so $R_{1,2}$ is not constant by Definition~\ref{def:pp:quantile-path}.
+
+For (a) and (b) use Theorem~\ref{thm:pp:even-instability}. For (c) the condition $b<1$ makes $e^{f(G)}$ integrable. Then $D_q(0)>0$ for every path $q$, and $V_f=W_b$: this is Lemma~\ref{lem:pp:quadratic-path-value}(1) with $g_n=f$ for step paths, and both sides are continuous. So the minimizer is unique by Lemma~\ref{lem:pp:quadratic-strict-convexity} and not constant by Theorem~\ref{thm:pp:gaussian-hopfield-instability}. Apply (1).
 \end{proof}
 
 \begin{remark}[What the weak patterns do not give]\label{rem:pp:weak-scope}

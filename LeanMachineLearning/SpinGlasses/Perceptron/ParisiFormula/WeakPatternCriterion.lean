@@ -66,37 +66,41 @@ theorem integral_monotonePathRecursion_eq_mul_of_forall_ne {o : Θ} (h : ∀ θ,
         monotonePathRecursion_zero hp]
   rw [e, integral_indicator_const _ (measurableSet_singleton o), smul_eq_mul]
 
-/-- If only the type `o` has an activation function that is not zero, and `f o` has linear growth,
-then the family of activation functions is integrable. -/
-theorem isIntegrableActivation_of_forall_ne {o : Θ} (hf : f o ∈ measurableLinearGrowth)
+/-- If only the type `o` has an activation function that is not zero, and if `f o (G)` and
+`exp f o (G)` are integrable for a standard Gaussian variable `G`, then the family of activation
+functions is integrable. -/
+theorem isIntegrableActivation_of_forall_ne {o : Θ} (hm : Measurable (f o))
+    (hi : Integrable (f o) (gaussianReal 0 1))
+    (he : Integrable (fun y => Real.exp (f o y)) (gaussianReal 0 1))
     (h : ∀ θ, θ ≠ o → f θ = 0) : IsIntegrableActivation ν f := by
   classical
-  have hm : Measurable (uncurry f) := by
-    have e : uncurry f = fun z => if z.1 = o then f o z.2 else 0 := by
-      funext ⟨θ, x⟩
-      by_cases hθ : θ = o <;> simp [hθ, h θ]
-    rw [e]
-    exact .ite (measurable_fst (measurableSet_singleton o)) (hf.1.comp measurable_snd)
+  have e (z : Θ × ℝ) : uncurry f z = if z.1 = o then f o z.2 else 0 := by
+    by_cases hz : z.1 = o <;> simp [uncurry_def, hz, h z.1]
+  have hF : Measurable (uncurry f) := by
+    rw [funext e]
+    exact .ite (measurable_fst (measurableSet_singleton o)) (hm.comp measurable_snd)
       measurable_const
-  obtain ⟨C, hC, hfC⟩ := hf.2.exists_abs_le_one_add_abs
-  refine .of_abs_le_add_mul_abs hm (k := fun _ => C) (integrable_const C) (L := fun _ => C)
-    (memLp_const C) fun θ y => ?_
-  by_cases hθ : θ = o
-  · rw [hθ]
-    exact (hfC y).trans_eq (by ring)
-  · rw [h θ hθ, Pi.zero_apply, abs_zero]
-    positivity
+  refine .of_integrable_exp hF ((hi.abs.comp_snd ν).mono' hF.aestronglyMeasurable
+    (ae_of_all _ fun z => ?_)) (((he.comp_snd ν).add (integrable_const 1)).mono'
+      hF.exp.aestronglyMeasurable (ae_of_all _ fun z => ?_))
+  · rw [e]
+    split_ifs <;> simp
+  · rw [Real.norm_of_nonneg (Real.exp_pos _).le, e]
+    split_ifs <;> simp [(Real.exp_pos _).le]
 
 /-- **One activation function with a random number of patterns.** If only the type `o` has an
-activation function that is not zero, and `f o` has linear growth, then the variational value is the
-one for the single function `f o` and the density `α ν {o}`. -/
-theorem randomPerceptronParisiValue_eq_of_forall_ne {o : Θ} (hf : f o ∈ measurableLinearGrowth)
+activation function that is not zero, and if `f o (G)` and `exp f o (G)` are integrable for a
+standard Gaussian variable `G`, then the variational value is the one for the single function `f o`
+and the density `α ν {o}`. -/
+theorem randomPerceptronParisiValue_eq_of_forall_ne {o : Θ} (hm : Measurable (f o))
+    (hi : Integrable (f o) (gaussianReal 0 1))
+    (he : Integrable (fun y => Real.exp (f o y)) (gaussianReal 0 1))
     (h : ∀ θ, θ ≠ o → f θ = 0) (hα : 0 ≤ α) :
     randomPerceptronParisiValue ν f α = perceptronParisiValue (f o) (α * ν.real {o}) := by
-  have hI : IsIntegrableActivation ν f := isIntegrableActivation_of_forall_ne hf h
+  have hI : IsIntegrableActivation ν f := isIntegrableActivation_of_forall_ne hm hi he h
   rw [← EReal.coe_eq_coe_iff, hI.coe_randomPerceptronParisiValue_eq_iInf_isMonotonePath hα,
-    coe_perceptronParisiValue hf.1 hf.2 (mul_nonneg hα measureReal_nonneg),
-    ← iInf_isMonotonePath_eq hf.1 hf.2]
+    coe_perceptronParisiValue_of_integrable hm hi he (mul_nonneg hα measureReal_nonneg),
+    ← iInf_isMonotonePath_eq_of_integrable hm hi he]
   exact iInf_congr fun p => iInf_congr fun hp => by
     rw [integral_monotonePathRecursion_eq_mul_of_forall_ne h hp, mul_assoc]
 
@@ -131,7 +135,8 @@ theorem tendsto_integral_sq_overlap_sub_weak_patterns_perceptron_iff {ν : Measu
   have h0 (θ : Fin 3) (hθ : θ ≠ 0) : (![g, 0, 0] : Fin 3 → ℝ → ℝ) θ = 0 := by
     fin_cases θ
     exacts [absurd rfl hθ, rfl, rfl]
-  have hP := randomPerceptronParisiValue_eq_of_forall_ne (ν := ν) hg h0 hβ.le
+  have hi := integrable_and_integrable_exp_of_isBigO hg.1 hg.2
+  have hP := randomPerceptronParisiValue_eq_of_forall_ne (ν := ν) (o := 0) hg.1 hi.1 hi.2 h0 hβ.le
   have hV (p : ℝ → ℝ) (hp : IsMonotonePath 1 p) :
       β * ∫ θ, monotonePathRecursion ((![g, 0, 0] : Fin 3 → ℝ → ℝ) θ) 1 p ∂ν =
         α * monotonePathRecursion g 1 p := by
