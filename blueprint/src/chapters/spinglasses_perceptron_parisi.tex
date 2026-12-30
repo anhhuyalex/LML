@@ -28,7 +28,7 @@ Let $|f(x)|\le C(1+|x|)$ and $M_N/N\to\alpha$. Then $\mathbb E\,p_N(f)\to\mathsc
 \]
 This is Theorem~\ref{thm:pp:constant-criterion} together with Theorem~\ref{thm:pp:constant-criterion-necessary}, and it is checked by Lean. The left side is a statement about all nondecreasing paths, and the right side is a condition on functions of one real variable. The reason for the equivalence is that the functional is convex along suitable segments of paths. So it is enough to compare the constant path with paths that have one jump, and the condition says that no such path has a smaller value. The condition also implies the second replica-symmetric equation $r=\alpha g_c(c)$ (Corollary~\ref{cor:pp:criterion-second-equation}).
 
-\emph{An example with an exact answer.} For $f(x)=\log\cosh(\beta x)$ a constant path attains the infimum if and only if $\alpha\beta^4\le1$, and then $\mathscr P_f(\alpha)=\alpha\beta^2/2$ (Theorem~\ref{thm:pp:log-cosh-minimizer}).
+\emph{An example with an exact answer.} For $f(x)=\log\cosh(\beta x)$ a constant path attains the infimum if and only if $\alpha\beta^4\le1$, and then $\mathscr P_f(\alpha)=\alpha\beta^2/2$ (Theorem~\ref{thm:pp:log-cosh-minimizer}). This is a machine with two layers of signs. For the overlap $R$ of two samples in the visible layer, $\mathbb E\langle R^2\rangle\to0$ if and only if $\alpha\beta^4\le1$, without any added perturbation (Theorem~\ref{thm:pp:two-layer-overlap-transition}).
 
 \emph{The Almeida--Thouless condition is necessary but not sufficient.} The Almeida--Thouless number $\mathrm{AT}$ of a constant path measures the stability under small perturbations. If $\mathrm{AT}>1$, the constant path is not a minimizer (Theorem~\ref{thm:pp:at-instability}). The converse is false. For every $\varepsilon>0$ there are $\alpha>0$ and a smooth, convex and even $f$ with a bounded derivative such that
 \begin{enumerate}
@@ -8238,6 +8238,76 @@ Let $M_N/N\to\alpha$ and $\alpha\beta^4\le1$. Take $f(x)=\log\cosh(\beta x)$. Th
 \begin{proof}
   \leanok
 The free energy per spin converges in $L^1$ to $\alpha\beta^2/2$ by Theorem~\ref{thm:pp:log-cosh-minimizer}, so $\ell=\beta^2/2$. By Lemma~\ref{lem:pp:cosh-pair} the mean for a pair is $e^{\beta^2}\cosh(\beta^2r)\le e^{\beta^2+\kappa r^2/2}$ for $\varepsilon\le|r|\le1$, with $\kappa<\beta^4$ if $\beta\ne0$. So $\alpha\kappa<\alpha\beta^4\le1$ if $\alpha>0$. The cases $\beta=0$ and $\alpha=0$ are clear. Apply Theorem~\ref{thm:pp:overlap-second-moment}.
+\end{proof}
+
+\begin{lemma}[Two layers of signs at two inverse temperatures]\label{lem:pp:log-cosh-temperature}
+  \lean{SpinGlasses.stepPathRecursion_log_cosh_mul,
+        SpinGlasses.isingEntropy_const_mul_le,
+        SpinGlasses.neg_integral_div_two_le_isingFieldFunctional,
+        SpinGlasses.perceptronParisiValue_log_cosh_le,
+        SpinGlasses.perceptronParisiValue_log_cosh_le_of_isStepPath,
+        SpinGlasses.perceptronParisiValue_log_cosh_le_add}
+  \leanok
+  \uses{def:pp:functionals}
+\litsource{No source found for this statement}
+Let $P(\beta)$ be the variational value $\mathscr P_f(\alpha)$ for $f(x)=\log\cosh(\beta x)$, with $\alpha>0$, and let $d=\alpha\beta^2/2-P(\beta)$. Then $d\ge0$, and for $0<\beta\le b$
+\[
+ P(b)\le P(\beta)+\frac\alpha2(b^2-\beta^2)-\Bigl(1-\frac{\beta^2}{b^2}\Bigr)\Bigl(\frac d{\alpha\beta^2}\Bigr)^2 .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+A Gaussian step with weight $1$ and variance $s$ adds $s/2$ to $\log\cosh$. So the pattern functional at a step path $q$ with values in $[0,1]$ is $V_\beta(q)=\beta^2/2+\ell(\beta^2q)$, where $\ell$ is the field functional. Let $c=\beta^2/b^2$. Then $V_b(cq)=V_\beta(q)+(b^2-\beta^2)/2$. The entropy is $S(q)=\sup_h(\ell(h)+\frac12\int hq)$ with $\ell\le0$, so $S(cq)\le cS(q)$. Hence
+\[
+ P(b)\le\alpha V_b(cq)+S(cq)\le\frac\alpha2(b^2-\beta^2)+\bigl(\alpha V_\beta(q)+S(q)\bigr)-(1-c)S(q).
+\]
+Let $m=\int q$ and $v=\alpha V_\beta(q)+S(q)$. Since $\ell(h)\ge-\frac12\int h$ and $S\ge0$, we have $v\ge\alpha\beta^2/2-\alpha\beta^2m/2$. Also $S(q)\ge m^2/4$. With $x=d/(\alpha\beta^2)$ this gives $S(q)\ge xm-x^2\ge x-2xv/(\alpha\beta^2)-x^2$. So the right side is at most an increasing affine function of $v$. The infimum over $q$ replaces $v$ by $P(\beta)$, and the bound becomes the claim.
+\end{proof}
+
+\begin{lemma}[The derivative of the free energy of two layers of signs]\label{lem:pp:two-layer-derivative}
+  \lean{MeasureTheory.integral_pi_count_tilted_add_sum_units_mul,
+        SpinGlasses.sum_mul_units_mul_units_eq,
+        SpinGlasses.log_integral_count_exp_two_layers,
+        SpinGlasses.sum_integral_sub_sq_two_layers,
+        SpinGlasses.hasDerivAt_integral_perceptronFreeEnergy_log_cosh,
+        SpinGlasses.convexOn_integral_perceptronFreeEnergy_comp_mul}
+  \leanok
+\litsource{Gaussian integration by parts; no source found for this form}
+Let $F_{N,M}(\beta)$ be the mean free energy of two layers of signs, with $N\ge1$ visible units $\sigma_i$, $M$ hidden units $\tau_a$ and the energy $\beta N^{-1/2}\sum_{a,i}g_{ai}\sigma_i\tau_a$. Let $R$ and $Q$ be the overlaps of two samples from the Gibbs measure in the visible and in the hidden layer. Then $F_{N,M}$ is convex and
+\[
+ F_{N,M}'(\beta)=\beta M\,(1-\mathbb E\langle RQ\rangle).
+\]
+The marginal law of the visible layer is the Gibbs measure of the perceptron with the activation $\log\cosh(\beta x)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Gaussian integration by parts gives $F'=\beta\sum_{a,i}\mathbb E(\langle X_{ai}^2\rangle-\langle X_{ai}\rangle^2)$ with $X_{ai}=N^{-1/2}\sigma_i\tau_a$. Here $\sum X_{ai}^2=M$, and $\sum\langle X_{ai}\rangle^2=\langle\sum X_{ai}X_{ai}'\rangle=M\langle RQ\rangle$ for two samples. The sum over the hidden signs of $\exp(\sum_a\tau_ac_a)$ is $\prod_a2\cosh c_a$, which gives the marginal law. The free energy is convex in $\beta$ because $\log\cosh$ is convex.
+\end{proof}
+
+\begin{theorem}[The sharp transition of the overlaps for two layers of signs]\label{thm:pp:two-layer-overlap-transition}
+  \lean{SpinGlasses.integral_twoLayerGibbs_sq_overlap,
+        SpinGlasses.integral_twoLayerGibbs_neg,
+        SpinGlasses.integrable_integral_twoLayerGibbs,
+        SpinGlasses.abs_integral_twoLayerGibbs_overlap_mul_overlap_le,
+        SpinGlasses.eventually_lt_integral_twoLayerGibbs_overlap_mul_overlap,
+        SpinGlasses.exists_pos_eventually_le_integral_twoLayerGibbs,
+        SpinGlasses.tendsto_integral_sq_overlap_log_cosh_iff,
+        SpinGlasses.tendsto_integral_twoLayerGibbs_overlap_mul_overlap_iff}
+  \leanok
+  \uses{thm:pp:overlap-log-cosh, lem:pp:log-cosh-temperature, lem:pp:two-layer-derivative, thm:pp:log-cosh-minimizer, thm:pp:limit-integrable}
+\litsource{No source found for this statement; Barra, Genovese and Guerra 2011, arXiv:1012.1261, Theorem 3, has the annealed free energy for $\alpha\beta^4\le1$}
+Consider two layers of signs with independent Gaussian couplings $\beta N^{-1/2}g_{ai}$ and $M_N/N\to\alpha$. Let $R$ and $Q$ be the overlaps of two samples from the Gibbs measure in the visible and in the hidden layer. No perturbation is added to the model.
+\begin{enumerate}
+\item $\mathbb E\langle R^2\rangle\to0$ if and only if $\alpha\beta^4\le1$.
+\item $\mathbb E\langle RQ\rangle\to0$ if and only if $\alpha\beta^4\le1$.
+\item If $\alpha,\beta>0$ and $d=\alpha\beta^2/2-P(\beta)$ is the distance of the limit of the free energy from the annealed value, then $\liminf\mathbb E\langle RQ\rangle\ge2d^2/(\alpha\beta^2)^3$. For $\alpha\beta^4>1$ we have $d>0$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(3) By Lemma~\ref{lem:pp:two-layer-derivative} the number $\beta\frac{M_N}N(1-\mathbb E\langle RQ\rangle)$ is the derivative of a convex function, so for $b>\beta$ it is at most the slope from $\beta$ to $b$. This slope converges to $(P(b)-P(\beta))/(b-\beta)$, and by Lemma~\ref{lem:pp:log-cosh-temperature} the limit is at most $\frac\alpha2(b+\beta)-\frac{b+\beta}{b^2}x^2$ with $x=d/(\alpha\beta^2)$. As $b\to\beta$ this gives $\alpha\beta(1-\liminf\mathbb E\langle RQ\rangle)\le\alpha\beta-2x^2/\beta$. If $\alpha\beta^4>1$, then $d>0$ by Theorem~\ref{thm:pp:log-cosh-minimizer}. The sign of $\beta$ does not matter, because the signs of the hidden layer can be reversed.
+
+(1) and (2) Since $|Q|\le1$, we have $\mathbb E\langle|RQ|\rangle\le\frac12(t+\mathbb E\langle R^2\rangle/t)$ for every $t>0$. So (3) excludes both limits for $\alpha\beta^4>1$. For $\alpha\beta^4\le1$ use Theorem~\ref{thm:pp:overlap-log-cosh}.
 \end{proof}
 
 \begin{lemma}[The curvature in the recursion without a Lipschitz constant]\label{lem:pp:curvature-quadratic-growth}

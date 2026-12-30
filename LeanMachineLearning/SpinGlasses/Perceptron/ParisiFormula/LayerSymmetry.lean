@@ -5,14 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreeEnergyLimit
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreeEnergyLimit
 import LeanMachineLearning.ForMathlib.Analysis.Convex.PointwiseMovingPoint
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiTranspose
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PressureDifferentiability
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RestrictedBoltzmannMachine
-import TauCeti.Probability.Moments.Convex
 
 /-!
 # The symmetry between the layers of a restricted Boltzmann machine
@@ -66,6 +66,25 @@ theorem convexOn_perceptronFreeEnergy_comp_mul {f : ℝ → ℝ} (hf : ConvexOn 
   simp only [smul_eq_mul] at h
   simpa only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, add_mul, mul_assoc] using h
 
+/-- For a convex function `f` of linear growth the mean free energy of the perceptron with the
+activation `y ↦ f (t y)` is a convex function of `t`. -/
+theorem convexOn_integral_perceptronFreeEnergy_comp_mul {f : ℝ → ℝ} (hf : ConvexOn ℝ univ f)
+    (hfO : f =O[⊤] fun x => 1 + |x|) :
+    ConvexOn ℝ univ fun t =>
+      ∫ x, perceptronFreeEnergy (fun y => f (t * y)) x ∂patternLaw[M, N] := by
+  have hfc : Continuous f := continuousOn_univ.1 (hf.continuousOn isOpen_univ)
+  have hint (t : ℝ) : Integrable (fun x => perceptronFreeEnergy (fun y => f (t * y)) x)
+      patternLaw[M, N] :=
+    have h := integrable_and_integrable_exp_of_isBigO (by fun_prop)
+      (isBigO_one_add_abs_comp_mul hfO t)
+    integrable_perceptronFreeEnergy_of_integrable h.1 _ _
+  refine ⟨convex_univ, fun s _ t _ a c ha hc h => ?_⟩
+  simp only [smul_eq_mul]
+  rw [← integral_const_mul, ← integral_const_mul,
+    ← integral_add ((hint s).const_mul a) ((hint t).const_mul c)]
+  exact integral_mono (hint _) (((hint s).const_mul a).add ((hint t).const_mul c)) fun x =>
+    (convexOn_perceptronFreeEnergy_comp_mul hf x).2 trivial trivial ha hc h
+
 /-- **The Parisi formula with a convergent sequence of inverse temperatures.** Let `f` be a convex
 function with `|f x| ≤ C (1 + |x|)`, let `M N / N → α` with `α ≥ 0`, and let `b N → β`. Then the
 mean free energy per spin for the activations `y ↦ f (b N * y)` converges to the variational value
@@ -76,29 +95,13 @@ theorem tendsto_integral_perceptronFreeEnergy_comp_mul {f : ℝ → ℝ} {M : �
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy (fun y => f (b N * y)) x
       ∂patternLaw[M N, N]) atTop (𝓝 (perceptronParisiValue (fun y => f (β * y)) α)) := by
   have hfc : Continuous f := continuousOn_univ.1 (hf.continuousOn isOpen_univ)
-  have hO (t : ℝ) : (fun y => f (t * y)) =O[⊤] fun x => 1 + |x| := by
-    refine (hfO.comp_tendsto (k := fun y => t * y) tendsto_top).trans ?_
-    refine Asymptotics.isBigO_top.2 ⟨max 1 |t|, fun y => ?_⟩
-    simp only [Function.comp_apply, Real.norm_eq_abs, abs_mul]
-    rw [abs_of_nonneg (by positivity : 0 ≤ 1 + |t| * |y|), abs_of_nonneg
-      (by positivity : 0 ≤ 1 + |y|), mul_add, mul_one]
-    exact add_le_add (le_max_left _ _)
-      (mul_le_mul_of_nonneg_right (le_max_right _ _) (abs_nonneg _))
+  have hO (t : ℝ) := isBigO_one_add_abs_comp_mul hfO t
   have hm (t : ℝ) : Measurable fun y => f (t * y) := by fun_prop
   refine ConvexOn.tendsto_comp (F := fun (N : ℕ) t => (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy
     (fun y => f (t * y)) x ∂patternLaw[M N, N]) isOpen_univ
     ((eventually_ne_atTop 0).mono fun N hN => ?_)
     (fun t _ => tendsto_integral_perceptronFreeEnergy (hm t) (hO t) hM) (mem_univ β) hb
-  have hint (t : ℝ) : Integrable (fun x => perceptronFreeEnergy (fun y => f (t * y)) x)
-      patternLaw[M N, N] :=
-    have h := integrable_and_integrable_exp_of_isBigO (hm t) (hO t)
-    integrable_perceptronFreeEnergy_of_integrable h.1 _ _
-  refine ConvexOn.smul (c := (N : ℝ)⁻¹) (by positivity) ⟨convex_univ, fun s _ t _ a c ha hc h => ?_⟩
-  simp only [smul_eq_mul]
-  rw [← integral_const_mul, ← integral_const_mul,
-    ← integral_add ((hint s).const_mul a) ((hint t).const_mul c)]
-  exact integral_mono (hint _) (((hint s).const_mul a).add ((hint t).const_mul c)) fun x =>
-    (convexOn_perceptronFreeEnergy_comp_mul hf x).2 trivial trivial ha hc h
+  exact (convexOn_integral_perceptronFreeEnergy_comp_mul hf hfO).smul (inv_nonneg.2 N.cast_nonneg)
 
 /-- **The symmetry between two layers of signs, for finitely many units.** The free energy for the
 matrix of patterns `x`, with `N` spins and `M` patterns, is the free energy for the transposed
@@ -124,14 +127,7 @@ private theorem perceptronParisiValue_log_cosh_eq_mul_inv_of_one_le (hα : 1 ≤
     perceptronParisiValue (fun y => Real.log (Real.cosh (β * y))) α =
       α * perceptronParisiValue (fun y => Real.log (Real.cosh (β * √α * y))) α⁻¹ := by
   have hα0 : 0 < α := one_pos.trans_le hα
-  have hconv : ConvexOn ℝ univ fun y => Real.log (Real.cosh y) := by
-    simpa only [← TauCeti.Probability.cgf_id_rademacherMeasure,
-      TauCeti.Probability.integrableExpSet_id_rademacherMeasure] using
-      TauCeti.convexOn_cgf (X := id) (μ := rademacherMeasure)
-  have hO (c : ℝ) : (fun y => Real.log (Real.cosh (c * y))) =O[⊤] fun y => 1 + |y| := by
-    refine Asymptotics.isBigO_top.2 ⟨|c|, fun y => (Real.abs_log_cosh_le_abs _).trans ?_⟩
-    rw [abs_mul, Real.norm_eq_abs, abs_of_nonneg (by positivity : 0 ≤ 1 + |y|)]
-    exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_left zero_le_one) (abs_nonneg c)
+  have hO := isBigO_one_add_abs_comp_mul Real.lipschitzWith_log_cosh.isBigO_one_add_abs
   have hK : Tendsto (fun m : ℕ => (⌊α⁻¹ * m⌋₊ : ℝ) / m) atTop (𝓝 α⁻¹) :=
     tendsto_natFloor_mul_natCast_div (inv_nonneg.2 hα0.le)
   have hM : Tendsto (fun N : ℕ => (⌈α * N⌉₊ : ℝ) / N) atTop (𝓝 α) :=
@@ -147,7 +143,7 @@ private theorem perceptronParisiValue_log_cosh_eq_mul_inv_of_one_le (hα : 1 ≤
   have hb : Tendsto (fun m : ℕ => β * √((m : ℝ) / ⌊α⁻¹ * m⌋₊)) atTop (𝓝 (β * √α)) := by
     refine ((Real.continuous_sqrt.tendsto _).comp ?_).const_mul β
     simpa only [inv_div, inv_inv] using hK.inv₀ (inv_ne_zero hα0.ne')
-  have hB := (tendsto_integral_perceptronFreeEnergy_comp_mul hconv
+  have hB := (tendsto_integral_perceptronFreeEnergy_comp_mul Real.convexOn_log_cosh
     (by simpa only [one_mul] using hO 1) hK hb).comp hMt
   refine tendsto_nhds_unique hA ((hM.mul hB).congr' ?_)
   filter_upwards [eventually_ne_atTop 0, hMt.eventually_ne_atTop 0] with N hN hN'

@@ -67,7 +67,7 @@ theorem integral_units_uniformOn_eq (f : ℤˣ → E) :
 /-- **Tilting the counting measure and the uniform law** of a finite type gives the same probability
 measure. -/
 theorem count_tilted_eq_uniformOn_tilted {S : Type*} [Finite S] [Nonempty S] [MeasurableSpace S]
-    [MeasurableSingletonClass S] (F : S → ℝ) :
+    (F : S → ℝ) :
     (Measure.count : Measure S).tilted F = (uniformOn univ).tilted F := by
   have : Fintype S := .ofFinite S
   rw [uniformOn, ProbabilityTheory.cond, Measure.restrict_univ, Measure.tilted_smul_measure]
