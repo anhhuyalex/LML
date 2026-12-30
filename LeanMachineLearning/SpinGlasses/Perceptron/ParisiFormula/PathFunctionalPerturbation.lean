@@ -39,22 +39,6 @@ namespace IsMonotonePath
 
 variable {K p : ℝ → ℝ} {T : ℝ}
 
-/-- A continuous function of a monotone path is measurable. -/
-theorem aestronglyMeasurable_comp (hp : IsMonotonePath T p) (hK : ContinuousOn K (Icc 0 T)) :
-    AEStronglyMeasurable (fun s => K (p s)) (volume.restrict (Ioo (0 : ℝ) 1)) := by
-  have hm := hK.aestronglyMeasurable (μ := (volume.restrict (Ioo (0 : ℝ) 1)).map p)
-    measurableSet_Icc
-  rw [Measure.restrict_eq_self_of_ae_mem hp.ae_map_mem_Icc] at hm
-  exact hm.comp_aemeasurable hp.aemeasurable
-
-/-- A continuous function of a monotone path is integrable. -/
-theorem intervalIntegrable_comp (hp : IsMonotonePath T p) (hK : ContinuousOn K (Icc 0 T)) :
-    IntervalIntegrable (fun s => K (p s)) volume 0 1 := by
-  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn hK
-  exact (intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).2 (.of_bound (by simp)
-    (hp.aestronglyMeasurable_comp hK) C ((ae_restrict_mem measurableSet_Ioo).mono fun s hs =>
-      hC _ (hp.mem_Icc s hs)))
-
 end IsMonotonePath
 
 /-- The integral of a function `K` of the path is continuous along monotone paths with values in

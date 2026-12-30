@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ConvexCombination
 public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
@@ -87,11 +88,9 @@ theorem gaussBernoulli_posteriorMean (m T : ℝ) {v : ℝ≥0} (hv : v ≠ 0) {S
     ((memLp_id_gaussianReal 1).integrable le_rfl).mul_bdd hmeas (ae_of_all _ hbdd)
   have hsplit (f : ℝ → ℝ) (hf : Integrable f (gaussianReal m v)) :
       ∫ x, f x ∂μ = (1 - ρ) * f 0 + ρ * ∫ x, f x ∂gaussianReal m v := by
-    have hd : Integrable f (Measure.dirac 0) := integrable_dirac eNorm_lt_top
-    rw [hμ, integral_add_measure (hd.smul_measure ENNReal.ofReal_ne_top)
-      (hf.smul_measure ENNReal.ofReal_ne_top), integral_smul_measure, integral_smul_measure,
-      integral_dirac, ENNReal.toReal_ofReal (sub_nonneg.2 hρ1), ENNReal.toReal_ofReal hρ,
-      smul_eq_mul, smul_eq_mul]
+    rw [hμ, integral_ofReal_smul_add_ofReal_smul (sub_nonneg.2 hρ1) hρ
+      (integrable_dirac eNorm_lt_top) hf, integral_dirac]
+    simp only [smul_eq_mul]
   have h1 := integral_mul_exp_neg_sq_gaussianReal m T hv hS id
   have h0 := integral_mul_exp_neg_sq_gaussianReal m T hv hS fun _ => 1
   simp only [id_eq, integral_id_gaussianReal] at h1
