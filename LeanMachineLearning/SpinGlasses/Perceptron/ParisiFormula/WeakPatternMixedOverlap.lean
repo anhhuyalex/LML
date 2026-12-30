@@ -5,7 +5,6 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivConvergence
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IndicatorConst
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
@@ -117,25 +116,6 @@ private theorem isPathContinuous_add_weak [IsFiniteMeasure ν']
   simp only [one_mul, id] at h
   exact (hV hq hp hlim).add ((h.const_sub c).const_mul _)
 
-/-- The weak functions with changed strengths are measurable, they are bounded, and their overlap
-functions are multiples of the old ones. -/
-private theorem strength_mul_properties (hu : Measurable (uncurry u)) (hB : ∀ θ x, |u θ x| ≤ B)
-    (hsm : Measurable s) (hs : ∀ θ, |s θ| ≤ 1)
-    (hK : ∀ θ, ∀ r ∈ Icc (-1 : ℝ) 1,
-      ∫ z : ℝ × ℝ, u θ z.1 * u θ (r * z.1 + √(1 - r ^ 2) * z.2)
-        ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = K θ r) (y : ℝ) :
-    Measurable (uncurry fun θ x => (1 + (y - 1) * s θ) * u θ x) ∧
-      (∀ θ x, |(1 + (y - 1) * s θ) * u θ x| ≤ (1 + |y - 1|) * B) ∧
-      ∀ θ, ∀ r ∈ Icc (-1 : ℝ) 1, ∫ z : ℝ × ℝ, (1 + (y - 1) * s θ) * u θ z.1 *
-        ((1 + (y - 1) * s θ) * u θ (r * z.1 + √(1 - r ^ 2) * z.2))
-          ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = (1 + (y - 1) * s θ) ^ 2 * K θ r := by
-  refine ⟨(((hsm.comp measurable_fst).const_mul (y - 1)).const_add 1).mul hu, fun θ x =>
-    abs_mul_le_mul_of_abs_le ((abs_add_le _ _).trans ?_) (hB θ x), fun θ r hr => ?_⟩
-  · rw [abs_one, abs_mul]
-    exact add_le_add_right (mul_le_of_le_one_right (abs_nonneg _) (hs θ)) 1
-  · rw [← hK θ r hr, ← integral_const_mul]
-    exact integral_congr_ae (ae_of_all _ fun z => by ring)
-
 /-- **The derivative of the variational value in the strengths.** Consider the variational problem
 with the term of many weak patterns, and multiply the weak functions `u θ` by `1 + (y - 1) s θ`.
 Suppose that all minimizers `p` for `y = 1` have the same value `ℓ` of
@@ -158,7 +138,8 @@ theorem hasDerivAt_isingParisiValue_overlapFunction [IsFiniteMeasure ν]
         1 / 2 * ((∫ θ, ∫ x, ((1 + (y - 1) * s θ) * u θ x) ^ 2 ∂gaussianReal 0 1 ∂ν') -
           ∫ θ, (∫ r in (0 : ℝ)..1, (1 + (y - 1) * s θ) ^ 2 * K θ (stepPath k ζ q r)) ∂ν'))
       ((∫ θ, s θ * ∫ x, u θ x ^ 2 ∂gaussianReal 0 1 ∂ν') - ℓ) 1 := by
-  have hw (y : ℝ) := strength_mul_properties hu hB hsm hs hK y
+  have hw (y : ℝ) := const_mul_weak_properties hu hB ((hsm.const_mul (y - 1)).const_add 1)
+    (fun θ => abs_one_add_sub_one_mul_le (hs θ) y) hK
   have hV (y : ℝ) := isPathContinuous_add_weak (ν' := ν')
     hf.isPathContinuous_integral_monotonePathRecursion (hw y).1 (hw y).2.1 (hw y).2.2
       (∫ θ, ∫ x, ((1 + (y - 1) * s θ) * u θ x) ^ 2 ∂gaussianReal 0 1 ∂ν')
@@ -334,7 +315,8 @@ theorem tendsto_rescaled_isingPatternFreeEnergy_add_smul_measure [IsFiniteMeasur
       (𝓝 (isingParisiValue fun k ζ q => ∫ θ, stepPathRecursion (f θ) 1 k ζ q ∂ν +
         1 / 2 * ((∫ θ, ∫ x, ((1 + (y - 1) * s θ) * u θ x) ^ 2 ∂gaussianReal 0 1 ∂ν') -
           ∫ θ, (∫ r in (0 : ℝ)..1, (1 + (y - 1) * s θ) ^ 2 * K θ (stepPath k ζ q r)) ∂ν'))) := by
-  have hw := strength_mul_properties hu hB hsm hs hK y
+  have hw := const_mul_weak_properties hu hB ((hsm.const_mul (y - 1)).const_add 1)
+    (fun θ => abs_one_add_sub_one_mul_le (hs θ) y) hK
   have h2 := tendsto_integral_isingPatternFreeEnergy_add_smul_measure hf hw.1 hw.2.1 hw.2.2
     (hν.mono fun θ h => by funext x; simp [h]) hν' hβ hρ hM
   refine h2.congr' (((tendsto_fst.mono_left curry_le_prod).eventually

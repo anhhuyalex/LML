@@ -237,31 +237,37 @@ theorem tendsto_integral_abs_isingPatternFreeEnergy_sub (hf : IsIntegrableActiva
     hgI.integrable_isingPatternFreeEnergy hN (M N),
       tendsto_integral_abs_isingPatternFreeEnergy_sub_of_bounded hg' hC hM⟩
 
-/-- **The fluctuations of the free energy around its mean** are of smaller order than `N`. A
-constant `C N` can be added to the free energy. -/
-theorem tendsto_integral_abs_isingPatternFreeEnergy_add_sub_integral
+/-- **The fluctuations of the free energy around its mean** are of smaller order than `N`. -/
+theorem tendsto_integral_abs_isingPatternFreeEnergy_sub_integral
     (hf : IsIntegrableActivation ν f)
-    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) (C : ℕ → ℝ) :
-    Tendsto (fun N : ℕ => (∫ x, |(isingPatternFreeEnergy typedEnergy[N, f] x + C N) -
-        ∫ x, (isingPatternFreeEnergy typedEnergy[N, f] x + C N)
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
+    Tendsto (fun N : ℕ => (∫ x, |isingPatternFreeEnergy typedEnergy[N, f] x -
+        ∫ x, isingPatternFreeEnergy typedEnergy[N, f] x
           ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])|
       ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) / N) atTop (𝓝 0) := by
   have h1 := (hf.tendsto_integral_abs_isingPatternFreeEnergy_sub hM).const_mul 2
   rw [mul_zero] at h1
   refine squeeze_zero' (.of_forall fun N => by positivity) ?_ h1
   filter_upwards [eventually_ne_atTop 0] with N hN
-  have hF := hf.integrable_isingPatternFreeEnergy hN (M N)
   have hN' : (0 : ℝ) < N := by positivity
   rw [div_le_iff₀ hN']
   set F := isingPatternFreeEnergy typedEnergy[N, f]
   set p := randomPerceptronParisiValue ν f α
-  refine (integral_norm_sub_integral_le_two_mul (hF.add (integrable_const _))
-    (N * p + C N)).trans_eq ?_
+  refine (integral_norm_sub_integral_le_two_mul (hf.integrable_isingPatternFreeEnergy hN (M N))
+    (N * p)).trans_eq ?_
   rw [mul_assoc, mul_comm _ (N : ℝ), ← integral_const_mul (N : ℝ)]
   refine congrArg (fun z : ℝ => 2 * z) (integral_congr_ae (ae_of_all _ fun x => ?_))
-  have e : F x + C N - (N * p + C N) = N * ((N : ℝ)⁻¹ * F x - p) := by
+  have e : F x - N * p = N * ((N : ℝ)⁻¹ * F x - p) := by
     linear_combination -mul_inv_cancel_left₀ hN'.ne' (F x)
-  simp only [Pi.add_apply, Real.norm_eq_abs, e, abs_mul, Nat.abs_cast]
+  exact (congrArg abs e).trans (by rw [abs_mul, Nat.abs_cast])
+
+/-- The energies of the patterns are integrable for every configuration. -/
+theorem integrable_sum_typedEnergy (hf : IsIntegrableActivation ν f) {N : ℕ} (hN : N ≠ 0) (m : ℕ)
+    (σ : Fin N → ℤˣ) : Integrable (fun x => ∑ a, typedEnergy[N, f] σ (x a))
+      (Measure.pi fun _ : Fin m => typedPatternLaw[ν, N]) :=
+  integrable_finsetSum _ fun a _ => (measurePreserving_eval (fun _ : Fin m => typedPatternLaw[ν, N])
+    a).integrable_comp_of_integrable (((MeasurePreserving.id ν).prod
+      (measurePreserving_patternField hN σ)).integrable_comp_of_integrable hf.integrable)
 
 /-- **The mean free energy per spin converges** to the variational value under the integrability
 conditions. -/

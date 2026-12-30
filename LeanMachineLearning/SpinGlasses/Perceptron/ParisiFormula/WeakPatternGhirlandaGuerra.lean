@@ -12,7 +12,7 @@ import LeanMachineLearning.ForMathlib.Order.Filter.DiagonalChoice
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.WeakIndependentEnergy
 import LeanMachineLearning.ForMathlib.Topology.Order.TendstoAtTopOfRatio
 import LeanMachineLearning.SpinGlasses.Basic
-import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ConcentrationAtDifferentiability
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternEnergyConcentration
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFormula
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternLimit
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternOverlap
@@ -76,79 +76,44 @@ private theorem tendsto_mul_sq_curry_atTop :
   exact (tendsto_natCast_atTop_atTop.atTop_mul_const (sq_pos_of_ne_zero hε)).eventually_ge_atTop b
 
 /-- The fluctuations of the free energy are of smaller order than `N ε²`, since they are of the
-order `o(N)` for fixed `ε`. A constant `C` can be added. -/
+order `o(N)` for fixed `ε`. -/
 private theorem tendsto_fluctuation (hf : IsIntegrableActivation ν f)
     (hu : Measurable (uncurry u)) (hB : ∀ θ x, |u θ x| ≤ B) (hsm : Measurable s)
     (hs : ∀ θ, |s θ| ≤ 1) {M : ℕ → ℕ} (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α))
-    (y : ℝ) (C : ℝ × ℕ → ℝ) :
-    Tendsto (fun q : ℝ × ℕ => (∫ x, |(isingPatternFreeEnergy typedEnergy[q.2, fun θ x =>
-          f θ x + q.1 * u θ x + q.1 * (y - 1) * (s θ * u θ x)] x + C q) -
-        ∫ x, (isingPatternFreeEnergy typedEnergy[q.2, fun θ x =>
-          f θ x + q.1 * u θ x + q.1 * (y - 1) * (s θ * u θ x)] x + C q)
+    (y : ℝ) :
+    Tendsto (fun q : ℝ × ℕ => (∫ x, |isingPatternFreeEnergy typedEnergy[q.2, fun θ x =>
+          f θ x + q.1 * u θ x + q.1 * (y - 1) * (s θ * u θ x)] x -
+        ∫ x, isingPatternFreeEnergy typedEnergy[q.2, fun θ x =>
+          f θ x + q.1 * u θ x + q.1 * (y - 1) * (s θ * u θ x)] x
             ∂(Measure.pi fun _ : Fin (M q.2) => typedPatternLaw[ν, q.2])|
         ∂(Measure.pi fun _ : Fin (M q.2) => typedPatternLaw[ν, q.2])) / (q.2 * q.1 ^ 2))
       ((𝓝[≠] 0).curry atTop) (𝓝 0) := by
   simp only [← div_div]
-  refine Tendsto.curry_nhds (F := fun ε N => (∫ x, |(isingPatternFreeEnergy typedEnergy[N,
-          fun θ x => f θ x + ε * u θ x + ε * (y - 1) * (s θ * u θ x)] x + C (ε, N)) -
-        ∫ x, (isingPatternFreeEnergy typedEnergy[N, fun θ x =>
-          f θ x + ε * u θ x + ε * (y - 1) * (s θ * u θ x)] x + C (ε, N))
+  refine Tendsto.curry_nhds (F := fun ε N => (∫ x, |isingPatternFreeEnergy typedEnergy[N,
+          fun θ x => f θ x + ε * u θ x + ε * (y - 1) * (s θ * u θ x)] x -
+        ∫ x, isingPatternFreeEnergy typedEnergy[N, fun θ x =>
+          f θ x + ε * u θ x + ε * (y - 1) * (s θ * u θ x)] x
             ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])|
         ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) / N / ε ^ 2)
     (G := fun _ => 0) (.of_forall fun ε => ?_) tendsto_const_nhds
   simpa only [zero_div] using ((isIntegrableActivation_rescaled hf hu hB hsm hs ε y
-    ).tendsto_integral_abs_isingPatternFreeEnergy_add_sub_integral hM fun N => C (ε, N)).div_const
-      (ε ^ 2)
-
-omit [MeasurableSpace Θ] in
-/-- The energy with the strengths `1 + (y - 1) s θ` is affine in `y`. -/
-theorem log_sum_exp_weak_eq {N m : ℕ} (ε y : ℝ) (x : Fin m → Θ × (Fin N → ℝ)) :
-    Real.log (∑ σ, Real.exp (∑ a, typedEnergy[N, fun θ x => f θ x + ε * u θ x] σ (x a) -
-        ε * ∑ a, typedEnergy[N, fun θ x => s θ * u θ x] σ (x a) +
-          y * (ε * ∑ a, typedEnergy[N, fun θ x => s θ * u θ x] σ (x a)))) =
-      isingPatternFreeEnergy typedEnergy[N, fun θ x =>
-        f θ x + ε * u θ x + ε * (y - 1) * (s θ * u θ x)] x + N * Real.log 2 := by
-  have e (σ : Fin N → ℤˣ) : ∑ a, typedEnergy[N, fun θ x => f θ x + ε * u θ x] σ (x a) -
-      ε * ∑ a, typedEnergy[N, fun θ x => s θ * u θ x] σ (x a) +
-        y * (ε * ∑ a, typedEnergy[N, fun θ x => s θ * u θ x] σ (x a)) =
-      ∑ a, typedEnergy[N, fun θ x => f θ x + ε * u θ x + ε * (y - 1) * (s θ * u θ x)] σ (x a) := by
-    simp only [Finset.sum_add_distrib, ← Finset.mul_sum]
-    ring
-  have h0 : 0 < ∑ σ : Fin N → ℤˣ, Real.exp (∑ a, typedEnergy[N, fun θ x =>
-      f θ x + ε * u θ x + ε * (y - 1) * (s θ * u θ x)] σ (x a)) :=
-    Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
-  simp only [e, isingPatternFreeEnergy_def]
-  rw [Real.log_mul (by positivity) h0.ne', Real.log_inv, Real.log_pow]
-  ring
+    ).tendsto_integral_abs_isingPatternFreeEnergy_sub_integral hM).div_const (ε ^ 2)
 
 /-- The mean of the free energy after the subtraction of an affine function of `y`, on the scale
 `N ε²`. -/
-private theorem tendsto_mean_sub_affine_div
-    (hf : IsIntegrableActivation ν f) (hu : Measurable (uncurry u)) (hB : ∀ θ x, |u θ x| ≤ B)
-    (hsm : Measurable s) (hs : ∀ θ, |s θ| ≤ 1) {M : ℕ → ℕ} {y V c d L : ℝ}
-    (h : Tendsto (fun q : ℝ × ℕ => ((q.2 : ℝ)⁻¹ * ∫ x, isingPatternFreeEnergy typedEnergy[q.2,
-          fun θ x => f θ x + q.1 * u θ x + q.1 * (y - 1) * (s θ * u θ x)] x
-            ∂(Measure.pi fun _ : Fin (M q.2) => typedPatternLaw[ν, q.2]) -
-        V - q.1 * (c + (y - 1) * d)) / q.1 ^ 2) ((𝓝[≠] 0).curry atTop) (𝓝 L)) :
-    Tendsto (fun q : ℝ × ℕ => (∫ x, (isingPatternFreeEnergy typedEnergy[q.2, fun θ x =>
-          f θ x + q.1 * u θ x + q.1 * (y - 1) * (s θ * u θ x)] x + q.2 * Real.log 2)
-            ∂(Measure.pi fun _ : Fin (M q.2) => typedPatternLaw[ν, q.2]) -
-        (q.2 * (Real.log 2 + V + q.1 * (c - d)) + y * (q.2 * (q.1 * d)))) / (q.2 * q.1 ^ 2))
+private theorem tendsto_mean_sub_affine_div {F : ℝ × ℕ → ℝ} {y V c d L : ℝ}
+    (h : Tendsto (fun q : ℝ × ℕ => ((q.2 : ℝ)⁻¹ * F q - V - q.1 * (c + (y - 1) * d)) / q.1 ^ 2)
+      ((𝓝[≠] 0).curry atTop) (𝓝 L)) :
+    Tendsto (fun q : ℝ × ℕ => (F q -
+        (q.2 * (V + q.1 * (c - d)) + y * (q.2 * (q.1 * d)))) / (q.2 * q.1 ^ 2))
       ((𝓝[≠] 0).curry atTop) (𝓝 L) := by
   refine h.congr' ?_
   filter_upwards [(tendsto_snd.mono_left curry_le_prod).eventually (eventually_ne_atTop 0)]
     with q hq
   have hq2 : (q.2 : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hq
-  rw [integral_add ((isIntegrableActivation_rescaled hf hu hB hsm hs q.1 y
-    ).integrable_isingPatternFreeEnergy hq (M q.2)) (integrable_const _), integral_const,
-    probReal_univ, one_smul]
-  have h (I : ℝ) : ((q.2 : ℝ)⁻¹ * I - V - q.1 * (c + (y - 1) * d)) / q.1 ^ 2 =
-      (I + q.2 * Real.log 2 - (q.2 * (Real.log 2 + V + q.1 * (c - d)) + y * (q.2 * (q.1 * d)))) /
-        (q.2 * q.1 ^ 2) := by
-    rw [← mul_div_mul_left _ _ hq2]
-    congr 1
-    linear_combination mul_inv_cancel_left₀ hq2 I
-  exact h _
+  rw [← mul_div_mul_left _ _ hq2]
+  congr 1
+  linear_combination mul_inv_cancel_left₀ hq2 (F q)
 
 /-- **The energy of the weak patterns is concentrated.** Among the minimizers of the variational
 problem for `f`, let `p₀` have the largest mean of `∫ K θ (p(r)) dr`. Suppose that every other
@@ -193,38 +158,30 @@ theorem tendsto_integral_integral_abs_sub_weak
   -- the second-order term of the free energy is a differentiable function of `y`
   obtain ⟨g, hg, hg'⟩ := exists_tendsto_randomPerceptronParisiValue_rescaled_and_hasDerivAt hf hfu
     hu hB hsm hs hK hα hp₀ hmin hmax huniq
-  have hWm (q : ℝ × ℕ) (σ : Fin q.2 → ℤˣ) : Measurable fun x : Fin (M q.2) → Θ × (Fin q.2 → ℝ) =>
-      ∑ a, typedEnergy[q.2, fun θ x => s θ * u θ x] σ (x a) := Finset.measurable_fun_sum _
-    fun a _ => (measurable_typedEnergy hsu σ).comp (measurable_pi_apply a)
-  have hXm (q : ℝ × ℕ) (σ : Fin q.2 → ℤˣ) : Measurable fun x : Fin (M q.2) → Θ × (Fin q.2 → ℝ) =>
-      ∑ a, typedEnergy[q.2, fun θ x => f θ x + q.1 * u θ x] σ (x a) := Finset.measurable_fun_sum _
-    fun a _ => (measurable_typedEnergy (hf.add_const_mul hu hB q.1).measurable σ).comp
-      (measurable_pi_apply a)
-  have key := tendsto_div_integral_integral_abs_sub_count_tilted_of_affine
-    (l := (𝓝[≠] (0 : ℝ)).curry atTop)
-    (P₀ := fun q : ℝ × ℕ => Measure.pi fun _ : Fin (M q.2) => typedPatternLaw[ν, q.2])
-    (X := fun q x σ => ∑ a, typedEnergy[q.2, fun θ x => f θ x + q.1 * u θ x] σ (x a) -
-      q.1 * ∑ a, typedEnergy[q.2, fun θ x => s θ * u θ x] σ (x a))
-    (b := fun q x σ => q.1 * ∑ a, typedEnergy[q.2, fun θ x => s θ * u θ x] σ (x a))
-    (c := fun q => q.2 * (Real.log 2 + randomPerceptronParisiValue ν f α +
-      q.1 * (α * (∫ θ, ∫ x, u θ x ∂gaussianReal 0 1 ∂ν) -
-        α * ∫ θ, s θ * ∫ x, u θ x ∂gaussianReal 0 1 ∂ν)))
-    (d := fun q => q.2 * (q.1 * (α * ∫ θ, s θ * ∫ x, u θ x ∂gaussianReal 0 1 ∂ν)))
-    (.of_forall fun q σ => ((hXm q σ).sub ((hWm q σ).const_mul _)).aemeasurable)
-    (.of_forall fun q σ => (Integrable.of_bound (hWm q σ).aestronglyMeasurable
-      (∑ _ : Fin (M q.2), B) (ae_of_all _ fun x => (Finset.abs_sum_le_sum_abs _ _).trans
-        (Finset.sum_le_sum fun a _ => (abs_mul _ _).trans_le
-          ((mul_le_of_le_one_left (abs_nonneg _) (hs _)).trans (hB _ _))))).const_mul _)
-    (fun q y x => (log_sum_exp_weak_eq q.1 y x).symm)
-    (hN0.mono fun q hq y => ((isIntegrableActivation_rescaled hf hu hB hsm hs q.1 y
-      ).integrable_isingPatternFreeEnergy hq (M q.2)).add (integrable_const _))
-    tendsto_mul_sq_curry_atTop (t := 1) (eventually_mem_nhds_iff.2 (Ioo_mem_nhds zero_lt_one
-      one_lt_two) |>.mono fun y hy => tendsto_mean_sub_affine_div hf hu hB hsm hs
-        (tendsto_rescaled_isingPatternFreeEnergy hf hu hB hsm hs hM (hg y (mem_of_mem_nhds hy))))
-    (.of_forall fun y => tendsto_fluctuation hf hu hB hsm hs hM y fun q => q.2 * Real.log 2)
-    hg'.differentiableAt fun _ => rfl
+  have hIw (ε : ℝ) : IsIntegrableActivation ν fun θ x => ε * (s θ * u θ x) :=
+    .of_abs_le (hsu.const_mul ε) (B := |ε| * B) fun θ x => abs_mul_le_mul_of_abs_le le_rfl
+      ((abs_mul _ _).trans_le ((mul_le_of_le_one_left (abs_nonneg _) (hs θ)).trans (hB θ x)))
+  -- the free energy with the strengths `1 + (y - 1) s θ`
+  let φ (q : ℝ × ℕ) (y : ℝ) : (Fin (M q.2) → Θ × (Fin q.2 → ℝ)) → ℝ :=
+    isingPatternFreeEnergy typedEnergy[q.2, fun θ x =>
+      f θ x + q.1 * u θ x + q.1 * (y - 1) * (s θ * u θ x)]
+  have hφ (q : ℝ × ℕ) (y : ℝ) (x : Fin (M q.2) → Θ × (Fin q.2 → ℝ)) : φ q y x =
+      isingPatternFreeEnergy (fun σ z => typedEnergy[q.2, fun θ x => f θ x + q.1 * u θ x] σ z +
+        (y - 1) * typedEnergy[q.2, fun θ x => q.1 * (s θ * u θ x)] σ z) x :=
+    congrArg (isingPatternFreeEnergy · x) (funext₂ fun σ z => by ring)
+  have hp (y : ℝ) := tendsto_mean_sub_affine_div
+    (tendsto_rescaled_isingPatternFreeEnergy hf hu hB hsm hs hM (hg y))
+  have key := tendsto_div_integral_integral_abs_sub_sum_pattern
+    (𝒳 := fun q : ℝ × ℕ => Θ × (Fin q.2 → ℝ)) (N := fun q => q.2) (m := fun q => M q.2)
+    (P := fun q => Measure.pi fun _ : Fin (M q.2) => typedPatternLaw[ν, q.2])
+    (U := fun q => typedEnergy[q.2, fun θ x => f θ x + q.1 * u θ x])
+    (W := fun q => typedEnergy[q.2, fun θ x => q.1 * (s θ * u θ x)])
+    (hN0.mono fun q hq => (hf.add_const_mul hu hB q.1).integrable_sum_typedEnergy hq _)
+    (hN0.mono fun q hq => (hIw q.1).integrable_sum_typedEnergy hq _) _ _ tendsto_mul_sq_curry_atTop
+    hφ (.of_forall hp) (.of_forall fun y => tendsto_fluctuation hf hu hB hsm hs hM y)
+    hg'.differentiableAt
   refine key.congr' (hε0.mono fun q hq => ?_)
-  simp only [one_mul, sub_add_cancel, integral_const_mul, ← mul_sub, abs_mul]
+  simp only [← Finset.mul_sum, integral_const_mul, ← mul_sub, abs_mul]
   rw [← sq_abs q.1]
   have h1 : |q.1| ≠ 0 := abs_ne_zero.2 hq
   field_simp

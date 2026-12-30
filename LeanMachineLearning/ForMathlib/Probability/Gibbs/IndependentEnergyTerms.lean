@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpTilt
@@ -38,6 +39,9 @@ gives to the configuration `s` of a finite set. The free energy is
 * `MeasureTheory.variance_log_sum_exp_add_sum_le_sum_sq`: if `|g a s t| ≤ C a`, the variance is at
   most `∑ a, C a ^ 2`. `MeasureTheory.variance_log_sum_exp_add_sum_le_of_abs_le` is the case of a
   constant bound `C`, with the value `C² |ι|`.
+* `MeasureTheory.tendsto_integral_sq_mul_log_sum_exp_sub_of_abs_le`,
+  `MeasureTheory.tendsto_integral_abs_mul_log_sum_exp_sub_of_abs_le`: for bounded terms, convergence
+  of the mean free energies implies convergence in mean square and in `L¹`.
 * `MeasureTheory.integral_log_sum_exp_mem_Icc`: if the mean and the exponential moment of
   `g a s (x a)` do not depend on `s`, then the mean free energy lies between the values that
   correspond to these two numbers.
@@ -277,6 +281,16 @@ theorem variance_log_sum_exp_add_sum_le_of_abs_le (hg : ∀ a s, Measurable (g a
       C ^ 2 * Fintype.card ι :=
   (variance_log_sum_exp_add_sum_le_sum_sq hg hC h).trans_eq (by simp [mul_comm])
 
+omit [Nonempty S] in
+/-- The free energy of bounded independent energy terms is square integrable. -/
+theorem memLp_two_log_sum_exp_add_sum_of_abs_le (hg : ∀ a s, Measurable (g a s)) {C : ℝ}
+    (hC : ∀ a s t, |g a s t| ≤ C) (h : S → ℝ) :
+    MemLp (fun x : ∀ a, X a => Real.log (∑ s, Real.exp (h s + ∑ a, g a s (x a)))) 2
+      (Measure.pi μ) :=
+  memLp_two_log_sum_exp fun s => (memLp_const _).add (memLp_finsetSum univ fun a _ =>
+    .of_bound ((hg a s).comp (measurable_pi_apply a)).aestronglyMeasurable C
+      (ae_of_all _ fun _ => hC a s _))
+
 /-- **The mean free energy of independent energy terms lies between the mean and the exponential
 moment of the terms.** If `𝔼 g a s (x a) = m a` and `𝔼 exp (g a s (x a)) = K a` for all `s`, then
 `Z₀ + ∑ m a ≤ 𝔼 log ∑ s, exp (h s + ∑ a, g a s (x a)) ≤ Z₀ + ∑ log (K a)`, where
@@ -459,6 +473,42 @@ theorem integral_log_sum_exp_comp_mem_Icc {S ι X : Type*} [Fintype S] [Nonempty
     (fun _ s => (hφ s).integral_comp_of_aestronglyMeasurable hu.1)
     (fun _ s => (hφ s).integral_comp_of_aestronglyMeasurable hue.1) h
   simpa only [sum_const, card_univ, nsmul_eq_mul] using key
+
+/-- **Convergence of the mean free energy implies convergence in mean square,** for bounded
+independent energy terms. The model may change with `j`: the configurations, the function `h j`, the
+number `|ι j|` of terms, their laws and the terms themselves. If `r j ^ 2 * |ι j| → 0`, the terms
+are at most `C` in absolute value, and `r j` times the mean free energies converge to `p`, then
+`r j` times the free energies converge to `p` in mean square. -/
+theorem tendsto_integral_sq_mul_log_sum_exp_sub_of_abs_le {l : Filter J} {X : ∀ j, ι j → Type*}
+    [∀ j a, MeasurableSpace (X j a)] {μ : ∀ j a, Measure (X j a)}
+    [∀ j a, IsProbabilityMeasure (μ j a)] {g : ∀ j a, S j → X j a → ℝ}
+    (hg : ∀ j a s, Measurable (g j a s)) {C : ℝ} (hC : ∀ j a s t, |g j a s t| ≤ C)
+    (h : ∀ j, S j → ℝ) {r : J → ℝ}
+    (hr : Tendsto (fun j => r j ^ 2 * Fintype.card (ι j)) l (𝓝 0)) {p : ℝ}
+    (hp : Tendsto (fun j => r j * ∫ x, Real.log (∑ s, Real.exp (h j s + ∑ a, g j a s (x a)))
+      ∂Measure.pi (μ j)) l (𝓝 p)) :
+    Tendsto (fun j => ∫ x, (r j * Real.log (∑ s, Real.exp (h j s + ∑ a, g j a s (x a))) - p) ^ 2
+      ∂Measure.pi (μ j)) l (𝓝 0) :=
+  tendsto_integral_sq_mul_sub_of_variance_le (.of_forall fun j =>
+    ⟨memLp_two_log_sum_exp_add_sum_of_abs_le (hg j) (hC j) (h j),
+      variance_log_sum_exp_add_sum_le_of_abs_le (hg j) (hC j) (h j)⟩) hp
+    (by simpa [mul_left_comm] using hr.const_mul (C ^ 2))
+
+/-- For bounded independent energy terms, convergence of the mean free energy implies convergence in
+`L¹`. The conditions are those of `tendsto_integral_sq_mul_log_sum_exp_sub_of_abs_le`. -/
+theorem tendsto_integral_abs_mul_log_sum_exp_sub_of_abs_le {l : Filter J} {X : ∀ j, ι j → Type*}
+    [∀ j a, MeasurableSpace (X j a)] {μ : ∀ j a, Measure (X j a)}
+    [∀ j a, IsProbabilityMeasure (μ j a)] {g : ∀ j a, S j → X j a → ℝ}
+    (hg : ∀ j a s, Measurable (g j a s)) {C : ℝ} (hC : ∀ j a s t, |g j a s t| ≤ C)
+    (h : ∀ j, S j → ℝ) {r : J → ℝ}
+    (hr : Tendsto (fun j => r j ^ 2 * Fintype.card (ι j)) l (𝓝 0)) {p : ℝ}
+    (hp : Tendsto (fun j => r j * ∫ x, Real.log (∑ s, Real.exp (h j s + ∑ a, g j a s (x a)))
+      ∂Measure.pi (μ j)) l (𝓝 p)) :
+    Tendsto (fun j => ∫ x, |r j * Real.log (∑ s, Real.exp (h j s + ∑ a, g j a s (x a))) - p|
+      ∂Measure.pi (μ j)) l (𝓝 0) :=
+  tendsto_integral_abs_of_tendsto_integral_sq (.of_forall fun j =>
+    ((memLp_two_log_sum_exp_add_sum_of_abs_le (hg j) (hC j) (h j)).const_mul _).sub (memLp_const _))
+    (tendsto_integral_sq_mul_log_sum_exp_sub_of_abs_le hg hC h hr hp)
 
 /-- **The mean free energy depends continuously on the energy function, uniformly in the model.**
 Let the energy of the configuration `s` be `h s + ∑ a, f (φ s (x a))` for independent points `x a`,

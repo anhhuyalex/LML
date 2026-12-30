@@ -217,7 +217,7 @@ private theorem hasDerivAt_sSup_integral_isMinimizer
 
 /-- **The second-order term of the variational value and its derivative.** Multiply the weak
 functions by the factors `1 + (y - 1) s θ`. Then the term of order `ε²` of the variational value
-converges to a function `L y` for all `y ∈ (0, 2)`. Among the minimizers for `f`, let `p₀` have the
+converges to a function `L y` for all `y`. Among the minimizers for `f`, let `p₀` have the
 largest mean of `∫ K θ (p(r)) dr`, and let every other minimizer with this mean have the same mean
 of `s θ ∫ K θ (p(r)) dr`. Then `L` is differentiable at `1`, and `p₀` determines the derivative. -/
 theorem exists_tendsto_randomPerceptronParisiValue_rescaled_and_hasDerivAt
@@ -240,7 +240,7 @@ theorem exists_tendsto_randomPerceptronParisiValue_rescaled_and_hasDerivAt
       ∫ θ, (∫ r in (0 : ℝ)..1, K θ (p r)) ∂ν = ∫ θ, (∫ r in (0 : ℝ)..1, K θ (p₀ r)) ∂ν →
         ∫ θ, s θ * (∫ r in (0 : ℝ)..1, K θ (p r)) ∂ν =
           ∫ θ, s θ * (∫ r in (0 : ℝ)..1, K θ (p₀ r)) ∂ν) :
-    ∃ L : ℝ → ℝ, (∀ y ∈ Ioo (0 : ℝ) 2, Tendsto (fun ε => (randomPerceptronParisiValue ν
+    ∃ L : ℝ → ℝ, (∀ y, Tendsto (fun ε => (randomPerceptronParisiValue ν
         (fun θ x => f θ x + ε * ((1 + (y - 1) * s θ) * u θ x)) α -
           randomPerceptronParisiValue ν f α -
             ε * (α * ∫ θ, (1 + (y - 1) * s θ) * ∫ x, u θ x ∂gaussianReal 0 1 ∂ν)) / ε ^ 2) (𝓝[≠] 0)
@@ -249,22 +249,12 @@ theorem exists_tendsto_randomPerceptronParisiValue_rescaled_and_hasDerivAt
         ∫ r in (0 : ℝ)..1, K θ (p₀ r)) ∂ν) 1 := by
   have hi1 := integrable_integral_pow (ν := ν) hu hB 2
   have hi2 := integrable_integral_overlapFunction (ν := ν) hu hB hK hp₀
-  have hc {y : ℝ} (hy : y ∈ Ioo (0 : ℝ) 2) (θ : Θ) : |1 + (y - 1) * s θ| ≤ 2 := by
-    refine (abs_add_le _ _).trans ?_
-    rw [abs_one, abs_mul]
-    have h1 : |y - 1| ≤ 1 := abs_le.2 ⟨by linarith [hy.1], by linarith [hy.2]⟩
-    linarith [mul_le_of_le_one_left (abs_nonneg (s θ)) h1, hs θ]
+  have hw (y : ℝ) := const_mul_weak_properties hu hB ((hsm.const_mul (y - 1)).const_add 1)
+    (fun θ => abs_one_add_sub_one_mul_le (hs θ) y) hK
   -- a minimizer with the largest second-order term, for each `y`
-  choose! p hp hpP hle h using fun (y : ℝ) (hy : y ∈ Ioo (0 : ℝ) 2) =>
-    exists_isMinimizer_tendsto_randomPerceptronParisiValue_sub_div
-      (ν := ν) (u := fun θ x => (1 + (y - 1) * s θ) * u θ x)
-      (K := fun θ r => (1 + (y - 1) * s θ) ^ 2 * K θ r) (B := 2 * B) hf
-      (fun θ => (hfu θ).imp_right fun h => by funext x; simp [h])
-      ((((hsm.comp measurable_fst).const_mul (y - 1)).const_add 1).mul hu)
-      (fun θ x => abs_mul_le_mul_of_abs_le (hc hy θ) (hB θ x))
-      (fun θ r hr => by
-        rw [← hK θ r hr, ← integral_const_mul]
-        exact integral_congr_ae (ae_of_all _ fun z => by ring)) hα
+  choose p hp hpP hle h using fun y : ℝ =>
+    exists_isMinimizer_tendsto_randomPerceptronParisiValue_sub_div hf
+      (fun θ => (hfu θ).imp_right fun h => by funext x; simp [h]) (hw y).1 (hw y).2.1 (hw y).2.2 hα
   simp only [intervalIntegral.integral_const_mul, mul_pow, integral_const_mul] at hle h
   refine ⟨_, h, (((hasDerivAt_integral_sq_mul hsm hs hi1).sub (hasDerivAt_sSup_integral_isMinimizer
     hf hu hB hsm hs hK hα.le hp₀ hmin hmax huniq)).const_mul (α / 2)).congr_deriv ?_
@@ -273,16 +263,16 @@ theorem exists_tendsto_randomPerceptronParisiValue_rescaled_and_hasDerivAt
     rw [integral_sub (integrable_mul_of_abs_le_one hsm hs hi1)
       (integrable_mul_of_abs_le_one hsm hs hi2)]
     ring
-  filter_upwards [Ioo_mem_nhds (zero_lt_one' ℝ) one_lt_two] with y hy
+  refine .of_forall fun y => ?_
   simp only [Pi.sub_apply]
   congr 2
   have h1 : p y ∈ {p | IsMonotonePath 1 p ∧
       ((α * ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν : ℝ) : EReal) + isingEntropy p =
-        randomPerceptronParisiValue ν f α} := ⟨hp y hy, hpP y hy⟩
+        randomPerceptronParisiValue ν f α} := ⟨hp y, hpP y⟩
   refine Eq.symm (IsGreatest.csSup_eq ?_)
   refine ⟨mem_image_of_mem _ h1, ?_⟩
   rintro _ ⟨q, ⟨hq, hqP⟩, rfl⟩
-  exact hle y hy q hq hqP
+  exact hle y q hq hqP
 
 /-- The rescaled mean free energy converges pointwise, first for `N → ∞` and then for `ε → 0`. -/
 theorem tendsto_rescaled_isingPatternFreeEnergy
@@ -302,10 +292,8 @@ theorem tendsto_rescaled_isingPatternFreeEnergy
       ((𝓝[≠] 0).curry atTop) (𝓝 L) := by
   have h1 (ε : ℝ) := (hf.add_const_mul (g := fun θ x => (1 + (y - 1) * s θ) * u θ x)
     ((((hsm.comp measurable_fst).const_mul (y - 1)).const_add 1).mul hu)
-    (B := (1 + |y - 1|) * B) (fun θ x => abs_mul_le_mul_of_abs_le ((abs_add_le _ _).trans (by
-        rw [abs_one, abs_mul]
-        exact add_le_add_right (mul_le_of_le_one_right (abs_nonneg _) (hs θ)) 1))
-      (hB θ x)) ε).tendsto_integral_isingPatternFreeEnergy hM
+    (fun θ x => abs_mul_le_mul_of_abs_le (abs_one_add_sub_one_mul_le (hs θ) y) (hB θ x))
+      ε).tendsto_integral_isingPatternFreeEnergy hM
   have h2 : α * ∫ θ, (1 + (y - 1) * s θ) * ∫ x, u θ x ∂gaussianReal 0 1 ∂ν =
       α * (∫ θ, ∫ x, u θ x ∂gaussianReal 0 1 ∂ν) +
         (y - 1) * (α * ∫ θ, s θ * ∫ x, u θ x ∂gaussianReal 0 1 ∂ν) := by
@@ -379,7 +367,7 @@ theorem tendsto_integral_overlap_weak_patterns
         (hf.add_const_mul hu hB q.1).integrable hsi (M q.2 + 1)) (inv_nonneg.2 q.2.cast_nonneg)
           q.1 _ _ _ (convex_Ioo 0 2))
     (hN0.mono fun q hq => hasDerivAt_rescaled (hD q hq) _ _ _ _ _)
-    (fun y hy => tendsto_rescaled_isingPatternFreeEnergy hf hu hB hsm hs hM' (hg y hy))
+    (fun y _ => tendsto_rescaled_isingPatternFreeEnergy hf hu hB hsm hs hM' (hg y))
       hg'.differentiableAt
   rw [hg'.deriv] at h1
   have hrε : Tendsto (fun q : ℝ × ℕ => (((M q.2 + 1 : ℕ) : ℝ) / q.2 - α) / q.1)

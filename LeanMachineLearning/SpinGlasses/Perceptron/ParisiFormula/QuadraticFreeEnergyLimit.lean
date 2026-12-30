@@ -35,7 +35,7 @@ condition `D 0 > 0` is `b (1 - ∫ q) < 1`. It holds for every path if `b < 1`. 
 attained at one path only, up to null sets.
 
 The proof replaces `f` by `min f (n + 1)`. The error per spin is `O(1 / n)`, uniformly in `N`, by
-`SpinGlasses.integrable_and_integral_abs_perceptronFreeEnergy_half_mul_sq_sub_le`. The Parisi
+`SpinGlasses.exists_forall_eventually_integral_abs_min_half_mul_sq_sub_le`. The Parisi
 formula holds for the bounded functions, and their variational values increase to the minimum
 above, because the values of the recursion tend to infinity at the paths with `D 0 ≤ 0`.
 
@@ -183,34 +183,6 @@ private theorem exists_tendsto_perceptronParisiValue_half_mul_sq (hb : 0 ≤ b) 
 
 /-! ### The free energy -/
 
-/-- The bound of the error of the truncation converges if `M N / N → α > 0`. -/
-private theorem tendsto_truncation_error {M : ℕ → ℕ} (hα : 0 < α)
-    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
-    Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * (49152 * (4 + (1 + 2 * ((N : ℝ) + M N)) ^ 2) /
-      (M N + 2))) atTop (𝓝 (49152 * (4 * (1 + α) ^ 2) / α)) := by
-  have hN : Tendsto (fun N : ℕ => (N : ℝ)⁻¹) atTop (𝓝 0) := tendsto_inv_atTop_nhds_zero_nat
-  have h3 : Tendsto (fun N : ℕ => 49152 * (4 * (N : ℝ)⁻¹ ^ 2 +
-      ((N : ℝ)⁻¹ + 2 * (1 + (M N : ℝ) / N)) ^ 2) / ((M N : ℝ) / N + 2 * (N : ℝ)⁻¹)) atTop
-        (𝓝 (49152 * (4 * 0 ^ 2 + (0 + 2 * (1 + α)) ^ 2) / (α + 2 * 0))) :=
-    ((((hN.pow 2).const_mul 4).add ((hN.add ((hM.const_add 1).const_mul 2)).pow 2)).const_mul
-      49152).div (hM.add (hN.const_mul 2)) (by simpa using hα.ne')
-  refine (h3.congr' ?_).trans_eq (by congr 1; ring)
-  filter_upwards [eventually_gt_atTop 0] with N hN0
-  have : (0 : ℝ) < N := Nat.cast_pos.2 hN0
-  field_simp
-
-/-- The function `min (b y² / 2) (n + 1)` is at least `b y² / 2 - b² y⁴ / (16 (n + 1))`. -/
-private theorem half_mul_sq_sub_le_min (n : ℕ) (y : ℝ) :
-    b / 2 * y ^ 2 - b ^ 2 / (16 * ((n : ℝ) + 1)) * y ^ 4 ≤
-      min (b / 2 * y ^ 2) ((n : ℝ) + 1) := by
-  refine le_min (sub_le_self _ (by positivity)) ?_
-  have h : 0 ≤ (b * y ^ 2 - 4 * ((n : ℝ) + 1)) ^ 2 / (16 * ((n : ℝ) + 1)) := by positivity
-  have e : (b * y ^ 2 - 4 * ((n : ℝ) + 1)) ^ 2 / (16 * ((n : ℝ) + 1)) =
-      b ^ 2 / (16 * ((n : ℝ) + 1)) * y ^ 4 - b / 2 * y ^ 2 + ((n : ℝ) + 1) := by
-    field_simp
-    ring
-  linarith
-
 /-- The minimum is attained, and the free energy per spin converges to it in `L¹`. -/
 private theorem exists_tendsto_integral_abs_perceptronFreeEnergy_half_mul_sq (hb : 0 ≤ b)
     (hα : 0 < α) :
@@ -236,41 +208,25 @@ private theorem exists_tendsto_integral_abs_perceptronFreeEnergy_half_mul_sq (hb
   obtain ⟨P, hP, h1, h2⟩ :=
     exists_tendsto_perceptronParisiValue_half_mul_sq hb hα hg hg0 hgb hgC hgt hgm
   refine ⟨P, h1, h2, fun M hM => ?_⟩
-  have hR := tendsto_truncation_error hα hM
-  set R := 49152 * (4 * (1 + α) ^ 2) / α with hRdef
-  have hR0 : 0 ≤ R := by positivity
-  refine tendsto_integral_norm_sub_of_forall_exists (E := ℝ)
-    (P := fun N : ℕ => patternLaw[M N, N]) fun ε hε => ?_
-  have hn : Tendsto (fun n : ℕ => b ^ 2 / (16 * ((n : ℝ) + 1)) * (R + 1)) atTop (𝓝 0) := by
-    have h3 := tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ) |>.const_mul (b ^ 2 / 16 * (R + 1))
-    refine (h3.congr fun n => ?_).trans_eq (by simp)
-    field_simp
-  have hP' := (hP.sub_const P).abs
-  rw [sub_self, abs_zero] at hP'
-  obtain ⟨n, hn, hPn⟩ := ((hn.eventually_le_const hε).and (hP'.eventually_le_const hε)).exists
-  have hi : Integrable (g n) (gaussianReal 0 1) :=
+  obtain ⟨R, -, hR⟩ := exists_forall_eventually_integral_abs_min_half_mul_sq_sub_le hα hM b
+  have hi (n) : Integrable (g n) (gaussianReal 0 1) :=
     .of_bound (hg n).aestronglyMeasurable (n + 1) (.of_forall fun y => by
       rw [Real.norm_of_nonneg (hg0 n y)]
       exact hgC n y)
-  have he : Integrable (fun y => Real.exp (g n y)) (gaussianReal 0 1) :=
+  have he (n) : Integrable (fun y => Real.exp (g n y)) (gaussianReal 0 1) :=
     .of_bound (hg n).exp.aestronglyMeasurable (Real.exp (n + 1)) (.of_forall fun y => by
       rw [Real.norm_of_nonneg (Real.exp_pos _).le]
       exact Real.exp_le_exp.2 (hgC n y))
-  refine ⟨_, _, hPn, tendsto_integral_abs_perceptronFreeEnergy_sub_of_integrable (hg n) hi he hM,
-    ?_⟩
-  filter_upwards [hR.eventually_lt_const (lt_add_one R), eventually_ne_atTop 0] with N h4 hN
-  obtain ⟨h5, h6⟩ := integrable_and_integral_abs_perceptronFreeEnergy_half_mul_sq_sub_le
-    (N := N) (M := M N) (by positivity) (hg n) (hgb n)
-    (half_mul_sq_sub_le_min n)
-  have hN0 : (0 : ℝ) ≤ (N : ℝ)⁻¹ := inv_nonneg.2 N.cast_nonneg
-  simp only [← mul_sub, norm_mul, Real.norm_eq_abs, abs_of_nonneg hN0, integral_const_mul]
-  refine ⟨(integrable_perceptronFreeEnergy_of_integrable hi _ _).const_mul _,
-    h5.const_mul _, ?_⟩
-  calc _ ≤ (N : ℝ)⁻¹ * (b ^ 2 / (16 * ((n : ℝ) + 1)) * _) := mul_le_mul_of_nonneg_left h6 hN0
-    _ = b ^ 2 / (16 * ((n : ℝ) + 1)) * ((N : ℝ)⁻¹ * _) := mul_left_comm _ _ _
-    _ ≤ b ^ 2 / (16 * ((n : ℝ) + 1)) * (R + 1) :=
-      mul_le_mul_of_nonneg_left h4.le (by positivity)
-    _ ≤ ε := hn
+  have hR0 : Tendsto (fun n : ℕ => R / ((n : ℝ) + 1)) atTop (𝓝 0) := by
+    simpa [div_eq_mul_inv] using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul R
+  obtain ⟨Q, hQ, h⟩ := exists_tendsto_integral_norm_sub_of_forall (E := ℝ) (l := atTop)
+    (P := fun N : ℕ => patternLaw[M N, N]) hR0
+    (fun n => tendsto_integral_abs_perceptronFreeEnergy_sub_of_integrable (hg n) (hi n) (he n) hM)
+    (X := fun N x => (N : ℝ)⁻¹ * perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x) fun n =>
+      (hR (fun _ _ => 0) (n + 1) (by positivity)).mono fun N hN =>
+        ⟨(integrable_perceptronFreeEnergy_of_integrable (hi n) _ _).const_mul _,
+          by simpa only [perceptronFreeEnergy_def, Real.norm_eq_abs, zero_add] using hN⟩
+  exact tendsto_nhds_unique hP hQ ▸ h
 
 /-- **The variational problem of the Hopfield model with Gaussian patterns.** Let `b ≥ 0` and
 `α > 0`. Over the monotone paths `q` with `quadraticPathDenom b q 0 > 0`, the sum of

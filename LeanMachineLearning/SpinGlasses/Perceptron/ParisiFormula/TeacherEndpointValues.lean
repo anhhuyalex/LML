@@ -232,7 +232,8 @@ private theorem tendsto_teacherParisiValue_of_abs_le
     (((h1.const_mul α).sub_const _).mono_left nhdsWithin_le_nhds) (h4.mono_left nhdsWithin_le_nhds)
     ?_ ?_
   · filter_upwards [self_mem_nhdsWithin] with s hs
-    exact mul_meanEnergy_sub_log_two_le_teacherParisiValue hf hC hs hα.le
+    exact mul_meanEnergy_sub_log_two_le_teacherParisiValue
+      (.of_abs_le (measurable_uncurry_overlap hf s) fun _ _ => hC _ _ _) hs hα.le
   · filter_upwards [self_mem_nhdsWithin] with s hs
     exact teacherParisiValue_le_annealed (.of_abs_le (measurable_uncurry_overlap hf s)
       fun _ _ => hC _ _ _) hα hs
