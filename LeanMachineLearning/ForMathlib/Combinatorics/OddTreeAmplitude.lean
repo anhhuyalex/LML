@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.TreeWeakOrder
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+public import Mathlib.RingTheory.RootsOfUnity.Complex
 import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Tactic.LinearCombination
 public import Mathlib.Data.Fintype.Perm
@@ -30,6 +31,7 @@ three.
 
 ## Main results
 
+* `SimpleGraph.IsTree.exists_pos_treeAmplitude_exp`: the sign of the amplitude.
 * `SimpleGraph.IsTree.treeAmplitude_eq_prod`: the product formula.
 
 ## References
@@ -792,6 +794,92 @@ theorem treeAmplitude_eq_prod (hodd : ∀ x, G.degree x = 1 ∨ G.degree x = 3) 
   refine sum_congr rfl fun π _ ↦ (hprod π).trans ?_
   rw [Fintype.prod_prod_type]
   rfl
+
+omit hG [Fintype W] [DecidableEq W] [DecidableRel G.Adj] in
+private lemma one_sub_cexp (θ : ℝ) : (1 : ℂ) - Complex.exp (2 * θ * Complex.I) =
+    -2 * Complex.I * Real.sin θ * Complex.exp (θ * Complex.I) := by
+  have h : -2 * Complex.I * Real.sin θ = Complex.exp (-θ * Complex.I) -
+      Complex.exp (θ * Complex.I) := by
+    rw [Complex.ofReal_sin, show ∀ z : ℂ, -2 * Complex.I * z = -(Complex.I * (2 * z)) by
+      intro z; ring, Complex.two_sin, show ∀ z : ℂ, -(Complex.I * (z * Complex.I)) =
+        -(Complex.I * Complex.I) * z by intro z; ring, Complex.I_mul_I, neg_neg, one_mul]
+  rw [h, sub_mul, ← Complex.exp_add, ← Complex.exp_add, neg_mul, neg_add_cancel, Complex.exp_zero,
+    two_mul, add_mul]
+
+omit [DecidableEq W] in
+/-- The factor of a vertex of degree three at `exp (2 π i / r)` is a negative real number. -/
+private lemma vertex_factor_exp (hodd : ∀ x, Odd (G.degree x)) {r : ℕ} (hr : 2 ≤ r)
+    (hcard : Fintype.card W = 2 * r) {v : W} (o : Fin 3 ≃ {e : G.edgeSet // v ∈ e.val}) :
+    ∃ c : ℝ, 0 < c ∧ -2 * (1 - Complex.exp (2 * Real.pi * Complex.I / r)) *
+      (∏ w ∈ G.neighborFinset v,
+        (1 - Complex.exp (2 * Real.pi * Complex.I / r) ^ ((#(G.branch w v) + 1) / 2)))⁻¹ =
+      -(c : ℂ) := by
+  classical
+  have hr0 : (0 : ℝ) < r := by exact_mod_cast (show 0 < r by lia)
+  have hsin (k : ℕ) (h0 : 0 < k) (hk : k < r) : 0 < Real.sin (Real.pi * k / r) := by
+    refine Real.sin_pos_of_pos_of_lt_pi (by positivity) ?_
+    rw [div_lt_iff₀ hr0]
+    exact mul_lt_mul_of_pos_left (by exact_mod_cast hk) Real.pi_pos
+  have hfac (k : ℕ) : (1 : ℂ) - Complex.exp (2 * Real.pi * Complex.I / r) ^ k =
+      -2 * Complex.I * Real.sin (Real.pi * k / r) *
+        Complex.exp ((Real.pi * k / r : ℝ) * Complex.I) := by
+    rw [← one_sub_cexp, ← Complex.exp_natCast_mul]
+    push_cast
+    ring_nf
+  set t : Fin 3 → ℕ := fun j ↦ halfBranch v (o j) with ht
+  have hden : ∏ w ∈ G.neighborFinset v,
+      (1 - Complex.exp (2 * Real.pi * Complex.I / r) ^ ((#(G.branch w v) + 1) / 2)) =
+      ∏ j, (1 - Complex.exp (2 * Real.pi * Complex.I / r) ^ t j) := by
+    rw [← map_other_eq_neighborFinset o, prod_map]
+    rfl
+  have hexp : ∏ j, Complex.exp ((Real.pi * t j / r : ℝ) * Complex.I) =
+      -Complex.exp ((Real.pi * (1 : ℕ) / r : ℝ) * Complex.I) := by
+    have hsum : (t 0 : ℂ) + t 1 + t 2 = r + 1 := by
+      have := hG.sum_halfBranch hodd hcard o
+      rw [Fin.sum_univ_three] at this
+      exact_mod_cast this
+    have hr' : (r : ℂ) ≠ 0 := by exact_mod_cast hr0.ne'
+    rw [← Complex.exp_sum, Fin.sum_univ_three, ← Complex.exp_add_pi_mul_I]
+    congr 1
+    push_cast
+    field_simp
+    linear_combination hsum
+  have ht' (j) : 0 < Real.sin (Real.pi * t j / r) :=
+    hsin _ (hG.halfBranch_pos_lt hodd hcard o j).1 (hG.halfBranch_pos_lt hodd hcard o j).2
+  have h1 := hsin 1 one_pos (by lia)
+  refine ⟨Real.sin (Real.pi * (1 : ℕ) / r) / (2 * ∏ j, Real.sin (Real.pi * t j / r)),
+    div_pos h1 (mul_pos two_pos (prod_pos fun j _ ↦ ht' j)), ?_⟩
+  have h0 : (∏ j, (Real.sin (Real.pi * t j / r) : ℂ)) ≠ 0 :=
+    prod_ne_zero_iff.2 fun j _ ↦ by exact_mod_cast (ht' j).ne'
+  have hf1 := hfac 1
+  rw [pow_one] at hf1
+  rw [hden, hf1]
+  simp only [hfac, prod_mul_distrib, prod_const, card_univ, Fintype.card_fin, hexp]
+  push_cast at h0 ⊢
+  field_simp
+  rw [Complex.I_sq]
+  ring
+
+/-- **The sign of the tree amplitudes** (Li, Li, Qi and Sun, equation (A.6)): at
+`exp (2 π i / r)` the amplitude of a tree with `2 r` vertices, all of degree one or three, is a
+nonzero real number of sign `(-1) ^ (r - 1)`. -/
+theorem exists_pos_treeAmplitude_exp (hodd : ∀ x, G.degree x = 1 ∨ G.degree x = 3) {r : ℕ}
+    (hr : 2 ≤ r) (hcard : Fintype.card W = 2 * r) :
+    ∃ c : ℝ, 0 < c ∧ G.treeAmplitude (Complex.exp (2 * Real.pi * Complex.I / r)) =
+      (-1) ^ (r - 1) * (c : ℂ) := by
+  classical
+  have hodd' (x : W) : Odd (G.degree x) := by rcases hodd x with h | h <;> rw [h] <;> decide
+  have hn : Fintype.card {v : W // G.degree v = 3} = r - 1 := by
+    have h := card_cubic (G := G) hodd
+    have h' := hG.card_edgeFinset
+    lia
+  have h3 (c : {v : W // G.degree v = 3}) : Fintype.card {e : G.edgeSet // c.val ∈ e.val} = 3 := by
+    rw [Fintype.card_subtype, card_incident, c.property]
+  choose f hf0 hf using fun c : {v : W // G.degree v = 3} ↦
+    hG.vertex_factor_exp hodd' hr hcard (Fintype.equivFinOfCardEq (h3 c)).symm
+  refine ⟨∏ c, f c, prod_pos fun c _ ↦ hf0 c, ?_⟩
+  rw [hG.treeAmplitude_eq_prod hodd hr hcard (Complex.isPrimitiveRoot_exp r (by lia))]
+  simp only [hf, prod_neg, card_univ, hn, Complex.ofReal_prod]
 
 end IsTree
 

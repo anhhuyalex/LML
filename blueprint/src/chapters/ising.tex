@@ -3929,6 +3929,18 @@ $\sigma \in \{-1, 1\}^\iota$.
   $-\mathrm{diag}(d) S^{\mathsf T} \mathrm{diag}(d)^{-1}$, so it equals $N$ by uniqueness.
 \end{proof}
 
+\begin{theorem}[The sign of the tree amplitudes; Li--Li--Qi--Sun, first paper, equation (A.6)]
+  \label{thm:tree_amplitude_sign}
+  \lean{SimpleGraph.IsTree.exists_pos_treeAmplitude_exp}
+  \leanok
+  For a tree with $2r$ vertices, $r \ge 2$, all of degree one or three, the amplitude at $e^{2 \pi i / r}$ is a
+  nonzero real number of sign $(-1)^{r-1}$.
+\end{theorem}
+\begin{proof}\leanok
+  In the product formula each of the $r - 1$ vertices of degree three contributes
+  $-\sin(\pi/r) / \big(2 \prod_{a=1}^3 \sin(\pi t_a / r)\big)$.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}

@@ -1228,6 +1228,8 @@ Duplicates and generalizations (29 December, after the continuity results):
        over trees (`Matrix.coupling_sub_sum_trees_mem`, for `N t 0`), and `N 0 t = N t 0` at resonance
        (`Matrix.weight_mul_normalForm_symm`), so the first residue is a sum of squares. Next: the
        instance over `k(p)`, then nonvanishing of that sum.
+     - Done (29 December): equation (A.6), `SimpleGraph.IsTree.exists_pos_treeAmplitude_exp`. Next for
+       nonvanishing: the sum of weak orders of a bond set `F` is `treeAmplitude` of the graph of `F`.
      - Duplicate pass (29 December): the matrix algebra cut out entry by entry had three versions (a charge
        grading in `MatrixBlockDiagonalization.lean`, a monomial boundary grading in
        `ConvolutionTreeNormalForm.lean`, a family of ideals). All three are now `Matrix.subalgebraOfSubmodules`
