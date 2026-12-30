@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AeTendstoPi
 import LeanMachineLearning.Optimization.NTK.Initialization.NNGPLimit
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
@@ -118,7 +119,7 @@ theorem empiricalCovariance_tendsto_limitingRecurrence_ae_multivariate
     simp_rw [← mul_assoc] at h_scale
     refine (h_scale.const_add (σb ^ 2)).congr fun n => ?_
     rw [← Fin.sum_univ_eq_sum_range (fun i => g (Z i))]
-  exact ae_tendsto_matrix_of_forall_entry h_entry
+  exact ae_tendsto_pi_iff.2 fun α => ae_tendsto_pi_iff.2 (h_entry α)
 
 /-- Conditional on deterministic previous-layer activations, the full `m`-vector of
 preactivations is exactly Gaussian. -/

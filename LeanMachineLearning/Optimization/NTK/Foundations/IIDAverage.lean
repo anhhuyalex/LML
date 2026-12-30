@@ -19,10 +19,8 @@ public import Mathlib.Analysis.Calculus.Deriv.Pi
 /-!
 # Empirical averages of i.i.d. samples
 
-Generic probability facts with no neural-network content: entrywise almost-sure convergence of
-matrices, and
-Chebyshev bounds for the empirical average of an `ℒ²` observable under
-a finite product probability measure.
+Chebyshev bounds for the empirical average of an `ℒ²` observable under a finite product probability
+measure. There is no neural-network content.
 -/
 @[expose] public section
 
@@ -30,15 +28,6 @@ open Real MeasureTheory ProbabilityTheory Filter ConvexOpt
 open scoped RealInnerProductSpace Matrix
 
 namespace NTK
-
-/-- Almost-sure convergence of a sequence of matrices follows from almost-sure convergence of
-each entry (the index types are finite, so the countably many null sets can be merged). -/
-lemma ae_tendsto_matrix_of_forall_entry {Ω ι κ : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    [Finite ι] [Finite κ] {F : ℕ → Ω → Matrix ι κ ℝ} {L : Matrix ι κ ℝ}
-    (h : ∀ i j, ∀ᵐ ω ∂μ, Tendsto (fun n => F n ω i j) atTop (nhds (L i j))) :
-    ∀ᵐ ω ∂μ, Tendsto (fun n => F n ω) atTop (nhds L) := by
-  filter_upwards [ae_all_iff.2 fun i => ae_all_iff.2 fun j => h i j] with ω hω
-  exact tendsto_pi_nhds.2 fun i => tendsto_pi_nhds.2 fun j => hω i j
 
 /-! ### Generic Finite-Sample Concentration for i.i.d. Averages -/
 

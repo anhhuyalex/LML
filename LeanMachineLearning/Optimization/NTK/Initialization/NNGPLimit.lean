@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AeTendstoPi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.CharFunMapProd
 import LeanMachineLearning.Optimization.NTK.Initialization.ConditionalNormality
 public import LeanMachineLearning.Optimization.NTK.Initialization.Setup
@@ -201,7 +202,7 @@ theorem empiricalCovariance_tendsto_matrix_integral
         Filter.atTop
         (nhds ((fun α β => ∫ w, φ (w ⬝ᵥ X α) * φ (w ⬝ᵥ X β) ∂(Measure.pi fun _ : Fin d =>
             gaussianReal 0 1)) : Matrix (Fin m) (Fin m) ℝ)) := by
-  exact ae_tendsto_matrix_of_forall_entry fun α β =>
+  exact ae_tendsto_pi_iff.2 fun α => ae_tendsto_pi_iff.2 fun β =>
     empiricalCovariance_tendsto_integral φ X hφ_L2 α β
 
 end Theorem2
