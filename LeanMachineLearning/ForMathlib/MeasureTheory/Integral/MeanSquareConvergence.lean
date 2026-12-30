@@ -30,6 +30,8 @@ inequality `(∫⁻ ‖D‖) ^ p ≤ ∫⁻ ‖D‖ ^ p`.
   moments of square integrable functions.
 * `MeasureTheory.tendsto_integral_of_tendsto_integral_norm_sub`: convergence in mean to a constant
   implies convergence of the means.
+* `MeasureTheory.tendsto_integral_norm_of_tendsto_integral_norm_sub`: it also implies convergence of
+  the mean norms.
 * `MeasureTheory.tendsto_measureReal_le_abs_of_tendsto_integral_sq`: convergence in mean square
   implies convergence in measure.
 * `MeasureTheory.tendsto_integral_sq_sub_of_tendsto_variance`: convergence of the means and
@@ -106,6 +108,17 @@ theorem tendsto_integral_of_tendsto_integral_norm_sub {E : Type*} [NormedAddComm
     (squeeze_zero' (.of_forall fun _ => norm_nonneg _) (hD.mono fun i hi => ?_) h)
   refine le_of_eq_of_le ?_ (norm_integral_le_integral_norm _)
   rw [integral_sub hi (integrable_const a), integral_const, probReal_univ, one_smul]
+
+/-- If `D i` converges in mean to a constant `a`, then the mean norms converge to `‖a‖`. -/
+theorem tendsto_integral_norm_of_tendsto_integral_norm_sub {E : Type*}
+    [NormedAddCommGroup E] {D : ∀ i, Ω i → E} {a : E} (hD : ∀ᶠ i in l, Integrable (D i) (P i))
+    (h : Tendsto (fun i => ∫ ω, ‖D i ω - a‖ ∂P i) l (𝓝 0)) :
+    Tendsto (fun i => ∫ ω, ‖D i ω‖ ∂P i) l (𝓝 ‖a‖) := by
+  refine tendsto_integral_of_tendsto_integral_norm_sub (hD.mono fun i hi => hi.norm)
+    (squeeze_zero' (.of_forall fun i => integral_nonneg fun _ => norm_nonneg _)
+      (hD.mono fun i hi => ?_) h)
+  exact integral_mono (hi.norm.sub (integrable_const _)).norm (hi.sub (integrable_const _)).norm
+    fun ω => abs_norm_sub_norm_le _ _
 
 omit [∀ i, IsProbabilityMeasure (P i)] in
 /-- **Markov's inequality in the limit:** if the means of `|D i|` tend to `0`, then the probability

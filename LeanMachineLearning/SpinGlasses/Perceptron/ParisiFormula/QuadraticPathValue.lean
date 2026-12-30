@@ -43,7 +43,12 @@ infinity otherwise.
 ## References
 
 * F. Camilli, P. Contucci, E. Mingione, *The solution of the Hopfield model with Gaussian patterns*,
-  2026, arXiv:2610.32618. No source was found for the formula on this page.
+  2026, arXiv:2610.32618.
+* A. Ali, J. Boursier, H.-B. Chen, F.-H. Ho, V. Issa, J.-C. Mourrat, *Free energy of the Hopfield
+  model*, 2026, arXiv:2611.03306, equation (1.15).
+
+Both give the limit of the free energy by other formulas. No source was found for the formula on
+this page.
 -/
 
 @[expose] public section

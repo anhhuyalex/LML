@@ -11,6 +11,8 @@ public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import Mathlib.MeasureTheory.Measure.Tilted
+import TauCeti.MeasureTheory.Measure.Tilted
 public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
@@ -27,6 +29,8 @@ public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
   uniform law).
 * `integral_units_uniformOn_eq`: the uniform random sign, `∫ f ∂(uniformOn univ) =
   2⁻¹ • (f 1 + f (-1))` on `ℤˣ`.
+* `count_tilted_eq_uniformOn_tilted`: tilting the counting measure or the uniform law gives the same
+  measure.
 * `measurePreserving_uniformOn_univ_equiv`, `measurePreserving_pi_uniformOn_univ_equiv`: every
   bijection between finite types preserves the uniform law, in particular every bijection of
   `J → Ω` preserves the product of uniform laws.
@@ -59,6 +63,16 @@ theorem integral_units_uniformOn_eq (f : ℤˣ → E) :
     ∫ u, f u ∂(uniformOn (univ : Set ℤˣ)) = (2 : ℝ)⁻¹ • (f 1 + f (-1)) := by
   rw [TauCeti.Probability.integral_uniformOn_univ, Fintype.card_units_int, sum_units_int]
   norm_num
+
+/-- **Tilting the counting measure and the uniform law** of a finite type gives the same probability
+measure. -/
+theorem count_tilted_eq_uniformOn_tilted {S : Type*} [Finite S] [Nonempty S] [MeasurableSpace S]
+    (F : S → ℝ) :
+    (Measure.count : Measure S).tilted F = (uniformOn univ).tilted F := by
+  have : Fintype S := .ofFinite S
+  rw [uniformOn, ProbabilityTheory.cond, Measure.restrict_univ, Measure.tilted_smul_measure]
+  · simp
+  · simp
 
 /-- **Every bijection between finite types preserves the uniform law.** -/
 theorem measurePreserving_uniformOn_univ_equiv {α β : Type*} [Finite α] [MeasurableSpace α]

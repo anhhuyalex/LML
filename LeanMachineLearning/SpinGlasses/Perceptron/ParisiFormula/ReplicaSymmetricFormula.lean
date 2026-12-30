@@ -164,8 +164,8 @@ theorem exists_unique_rs_fixed_point_and_perceptronParisiValue_eq (D : ℝ) :
     (ha.mul_const K₃).eventually_lt_const hα3] with N hN2 hN3
   have h := h2 N (M (N + 1)) hd hb hN2.le (hfix _ (ha0 N) hN3.le).1 (hfix _ (ha0 N) hN3.le).2
   simp only [log_sum_exp_eq_perceptronFreeEnergy_add] at h
-  rw [integral_add (integrable_perceptronFreeEnergy_of_integrable N.succ_ne_zero
-    hu.measurable hui hue _) (integrable_const _)] at h
+  rw [integral_add (integrable_perceptronFreeEnergy_of_integrable hui _ _)
+    (integrable_const _)] at h
   rw [dist_comm, Real.dist_eq]
   refine (le_of_eq ?_).trans h
   simp [Function.comp_apply, mul_add, N.cast_add_one_ne_zero]

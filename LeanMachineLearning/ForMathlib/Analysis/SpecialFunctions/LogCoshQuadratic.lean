@@ -28,6 +28,9 @@ For `β > 0`, `h ≥ 0` and a positive root `m` of that equation:
 * `log_cosh_sub_sq_lt_neg`: for `h > 0`, `Φ z < Φ (-z)` if `z < 0` (reflection);
 * `exists_pos_forall_log_cosh_sub_sq_le`: the uniform bound (4.30), with the squared distance to
   the nearer of `m` and `-m` (the two maximizers when `h = 0`).
+
+Without a field, `log_cosh_lt_half_sq` is the strict bound `log cosh x < x² / 2`, and
+`exists_lt_sq_forall_log_cosh_mul_le` improves its constant on compact sets that do not contain `0`.
 -/
 
 @[expose] public section
@@ -51,6 +54,45 @@ theorem hasDerivAt_log_cosh_sub_sq (β h z : ℝ) :
     · ext s; simp [pow_two]
     · simp; ring
   exact (h2.sub h3).congr_deriv (by ring)
+
+/-- `log cosh x < x² / 2` for `x ≠ 0`, the strict form of `Real.cosh_le_exp_half_sq`. -/
+theorem log_cosh_lt_half_sq {x : ℝ} (hx : x ≠ 0) : Real.log (Real.cosh x) < x ^ 2 / 2 := by
+  rw [Real.log_lt_iff_lt_exp (Real.cosh_pos _)]
+  have h1 := Real.cosh_le_exp_half_sq (x / 2)
+  have h2 : Real.cosh x = 2 * Real.cosh (x / 2) ^ 2 - 1 := by
+    have := Real.cosh_two_mul (x / 2)
+    rw [mul_div_cancel₀ x two_ne_zero, Real.sinh_sq] at this
+    linarith
+  have h3 : Real.exp (x ^ 2 / 2) = (Real.exp ((x / 2) ^ 2 / 2) ^ 2) ^ 2 := by
+    rw [← pow_mul, ← Real.exp_natCast_mul]; congr 1; push_cast; ring
+  have h4 : 1 < Real.exp ((x / 2) ^ 2 / 2) ^ 2 :=
+    one_lt_pow₀ (Real.one_lt_exp_iff.2 (by positivity)) two_ne_zero
+  have h5 := pow_le_pow_left₀ (Real.cosh_pos _).le h1 2
+  rw [h2, h3]
+  nlinarith
+
+/-- **A smaller quadratic bound for `log cosh` away from zero.** For `b ≠ 0` and a compact set `K`
+that does not contain `0` there is a constant `κ < b²` with `log cosh (b r) ≤ κ r² / 2` on `K`. -/
+theorem exists_lt_sq_forall_log_cosh_mul_le {b : ℝ} (hb : b ≠ 0) {K : Set ℝ} (hK : IsCompact K)
+    (h0 : 0 ∉ K) : ∃ κ < b ^ 2, ∀ r ∈ K, Real.log (Real.cosh (b * r)) ≤ κ * r ^ 2 / 2 := by
+  have hr0 {r : ℝ} (hr : r ∈ K) : r ≠ 0 := fun h => h0 (h ▸ hr)
+  rcases K.eq_empty_or_nonempty with rfl | hne
+  · exact ⟨b ^ 2 - 1, by linarith, by simp⟩
+  have hc : ContinuousOn (fun r => 2 * Real.log (Real.cosh (b * r)) / r ^ 2) K := by
+    have h1 : Continuous fun r => 2 * Real.log (Real.cosh (b * r)) :=
+      ((Real.continuous_cosh.comp (continuous_const_mul b)).log
+        fun r => (Real.cosh_pos _).ne').const_mul 2
+    exact h1.continuousOn.div (by fun_prop) fun r hr => pow_ne_zero 2 (hr0 hr)
+  obtain ⟨r₀, hr₀, hmax⟩ := hK.exists_isMaxOn hne hc
+  refine ⟨2 * Real.log (Real.cosh (b * r₀)) / r₀ ^ 2, ?_, fun r hr => ?_⟩
+  · have h1 := log_cosh_lt_half_sq (mul_ne_zero hb (hr0 hr₀))
+    have h2 : 0 < r₀ ^ 2 := by have := hr0 hr₀; positivity
+    rw [div_lt_iff₀ h2]
+    linarith [mul_pow b r₀ 2]
+  · have h1 := hmax hr
+    have h2 : 0 < r ^ 2 := by have := hr0 hr; positivity
+    rw [mem_ofPred_eq, div_le_iff₀ h2] at h1
+    linarith
 
 /-- Reflection: for `h > 0` and `z < 0`, `Φ z < Φ (-z)` where
 `Φ z = log cosh (β z + h) - β z² / 2`. -/

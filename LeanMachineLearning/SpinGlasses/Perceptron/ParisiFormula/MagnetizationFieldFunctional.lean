@@ -310,9 +310,8 @@ theorem magnetizationFieldFunctional_zero (hh : IsStepPath k ζ h) :
 theorem abs_sub_le_isingFieldFunctionalWithField (hh : IsStepPath k ζ h) (e : ℝ) :
     |e| - Real.log 2 - h k / 2 ≤ isingFieldFunctionalWithField k ζ h e := by
   have hL := Real.lipschitzWith_log_cosh
-  have hc : ConvexOn ℝ univ fun x : ℝ => Real.log (Real.cosh x) :=
-    log_cosh_bounds.2.2.2.2.2.2.monotone.convexOn_univ_of_deriv log_cosh_bounds.1
-  have h1 := le_parisiRecursion_of_convexOn hL.continuous.measurable hL.isBigO_one_add_abs hc
+  have h1 := le_parisiRecursion_of_convexOn hL.continuous.measurable hL.isBigO_one_add_abs
+    Real.convexOn_log_cosh
     (r := k) (ζ := ζ) dev[h] (fun p hp => hh.weight_nonneg hp.le) e
   have h2 := Real.abs_le_log_two_mul_cosh e
   rw [Real.log_mul two_ne_zero (Real.cosh_pos e).ne'] at h2
