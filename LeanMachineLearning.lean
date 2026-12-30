@@ -37,6 +37,7 @@ public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.WeightedProduct
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ZeroMargins
+public import LeanMachineLearning.ForMathlib.Algebra.BlockDiagonalization
 public import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
 public import LeanMachineLearning.ForMathlib.Algebra.FermionPair
 public import LeanMachineLearning.ForMathlib.Algebra.MvPolynomial.LinearSubstitutionLipschitz

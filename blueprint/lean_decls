@@ -17024,3 +17024,5 @@ Finset.exists_sum_neg_one_pow_card_mul_coeff_logOf_box
 Finset.sum_powerset_union_eq_mul
 Ising.sum_box_even_eq_sum_cylinder
 Ising.exists_transverse_stabilization
+AddSubgroup.existsUnique_of_linear_approx
+IsNilpotent.existsUnique_exp_conj_mem

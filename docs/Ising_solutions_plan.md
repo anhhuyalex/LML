@@ -1109,6 +1109,17 @@ Duplicates and generalizations (29 December, after the continuity results):
      the even subgraphs of `IsingBulkCoefficients.lean` and of the graph high temperature expansion use two
      encodings of parity; no caller needs them to agree yet. The cluster file is specific to `Z^iota`; any
      lattice with a free translation action would do, but there is no second caller.
+     Lemma A.3, algebraic core done (`BlockDiagonalization.lean`): `existsUnique_exp_conj_mem`, the conjugator
+     `exp S` with `S` off block diagonal exists and is unique in any nilpotently filtered `Q`-algebra. No
+     Baker-Campbell-Hausdorff series: uniqueness will give `S(A disjoint union B) = S_A tensor 1 + 1 tensor S_B`,
+     hence additivity of the logarithm and, by Moebius inversion, connected supports. Still to do: the instance
+     (matrices over power series modulo degree `> 2m`, blocks = states with charge in `rZ`, coefficients regular at
+     the root of unity), that tensor step, and the degree bound `m` for a resonant transition.
+     Pass on this file (29 December): the degree by degree solving is stated for filtered abelian groups. Kept:
+     `Ideal.exp_sub_one_mem` of Tau Ceti is for ideals, the private lemma here for a filtration step;
+     `TauCeti.existsUnique_formalBlockSplitting` is the differential equation analogue, with Sylvester equations.
+     Open: derive `Matrix.exists_isIdempotentElem_of_map_eq_single` (projector of the dominant eigenvalue) from
+     the block diagonalization; replace the `Q`-algebra and `exp` by a Cayley transform (no caller).
      Duplicate and generalization pass (29 December, Octo, LeanExplore, grep):
      - Done: the walk formula holds for any finite type of one step configurations with a flip map
        (`pow_convolution_fiber_apply`), and the reduction to a projector is a fact about convolution matrices

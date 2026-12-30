@@ -3531,6 +3531,22 @@ $\sigma \in \{-1, 1\}^\iota$.
   $N - 1$ differ by $\log \mu$.
 \end{proof}
 
+\begin{theorem}[Block diagonalization; the resonant normal form of Li--Li--Qi--Sun, first paper, Lemma A.3]
+  \label{thm:block_diagonalization}
+  \lean{AddSubgroup.existsUnique_of_linear_approx, IsNilpotent.existsUnique_exp_conj_mem}
+  \leanok
+  Let $B$ be a $\mathbb{Q}$-algebra with a filtration whose steps multiply and which vanishes after finitely many
+  steps, $C$ a subalgebra of block diagonal elements with a projection $\pi$ respecting the filtration, and
+  $D \in C$ a unit such that $S \mapsto D^{-1} S D - S$ is invertible on $\ker \pi$, respecting the filtration.
+  Then for every $M \equiv 1$ there is exactly one $S \equiv 0$ with $\pi S = 0$ such that
+  $e^S (D M) e^{-S} \in C$. This is proved without the Baker--Campbell--Hausdorff series of the source; the
+  uniqueness is from no source and is what will give the connected supports.
+\end{theorem}
+\begin{proof}\leanok
+  To first order in the filtration, changing $S$ by $\delta$ changes $D^{-1} e^S D M e^{-S}$ by
+  $D^{-1} \delta D - \delta$. So the part of it in $\ker \pi$ can be removed one degree at a time, in exactly one way.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}
