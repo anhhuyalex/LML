@@ -916,7 +916,7 @@ Let $X$ be a standard Gaussian vector in $E$ and $t>0$.
 The first part is Theorem~\ref{thm:boucheron:enlargement} with $a=0$. The second part is the first one for $f(x)=d(x,A)$, $m=0$ and $K=1$.
 \end{proof}
 
-\section{The variance of suprema (Sections~11.1 to~11.4)}\label{sec:boucheron:suprema}
+\section{The variance of suprema (Chapter~11)}\label{sec:boucheron:suprema}
 
 Let $X_1,\dots,X_n$ be independent with laws $\mu_i$ on arbitrary measurable spaces, and let $f_{t,i}$ be measurable real functions, where $t$ runs over a countable set $T$. In the notation of the book, $X_{i,t}=f_{t,i}(X_i)$. Put
 \[
@@ -1059,14 +1059,16 @@ this is $\mathbb E\sup_t\sum_i(f_{t,i}(X_i)-f_{t,i}(X_i'))$, which is at most th
 \end{proof}
 
 \begin{theorem}[Weak and wimpy variance]\label{thm:boucheron:weak-wimpy}
-  \lean{ProbabilityTheory.integral_iSup_sum_sq_le}
+  \lean{ProbabilityTheory.integral_iSup_sum_sq_le, ProbabilityTheory.integral_iSup_sum_indicator_sq_le, ProbabilityTheory.integral_iSup_sum_indicator_sq_sub_integral_le}
   \leanok
-\litsource{Boucheron--Lugosi--Massart, Theorem~11.8 and Lemma~11.9, with a correction}
+\litsource{Boucheron--Lugosi--Massart, Theorem~11.8 and Lemma~11.9, with a correction. The form with the sets $S_i$ is a step of the proof of Theorem~11.17}
 Let $T\ne\emptyset$, $|f_{t,i}(X_i)|\le M$ and $\mathbb Ef_{t,i}(X_i)=0$. Then
 \[
 \Sigma^2\le4M\Big(\mathbb E\sup_t\sum_if_{t,i}(X_i)+\mathbb E\sup_t\sum_i\big(-f_{t,i}(X_i)\big)\Big)+\sigma^2 .
 \]
 If the family contains $-f_t$ for every $f_t$, for example if $Z$ is a supremum of absolute values, then $\Sigma^2\le8M\,\mathbb EZ+\sigma^2$.
+
+More generally, let the $f_{t,i}$ have integrable envelopes, and let $|f_{t,i}|\le M$ only on measurable sets $S_i$. Then the first bound holds if $f_{t,i}(X_i)^2$ is replaced by $f_{t,i}(X_i)^2\mathbf 1_{S_i}(X_i)$ in $\Sigma^2$ and $\sigma^2$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -1082,6 +1084,108 @@ Lemma~\ref{lem:boucheron:desymmetrization}.
 For $M=1$ the book claims $\Sigma^2+\sigma^2\le8\,\mathbb EZ+2\sigma^2$ for every family. This is false. Let $n=1$, let $X$ be uniform on $T=\{1,\dots,12\}$, and let $f_t(x)=-1$ for $x=t$ and $f_t(x)=\frac1{11}$ otherwise. Then
 $\mathbb Ef_t(X)=0$, $\mathbb EZ=\sigma^2=\frac1{11}$ and $\Sigma^2=1$, so that the two sides are $\frac{12}{11}$ and $\frac{10}{11}$. The proof uses
 $\mathbb E\sup_t\sum_i\sigma_if_{t,i}(X_i)\le2\,\mathbb E\sup_t\sum_if_{t,i}(X_i)$, which Lemma~11.4 gives only for suprema of absolute values. In the example the left-hand side is $\frac6{11}$ and the right-hand side is $\frac2{11}$.
+\end{remark}
+
+\begin{theorem}[Contraction principle]\label{thm:boucheron:contraction}
+  \lean{ConvexOn.sum_comp_iSup_sum_labelSign_mul_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorems~11.5 and~11.6, first inequality, and Lemma~11.7}
+Let $\Phi:\mathbb R\to\mathbb R$ be convex and nondecreasing, let $\sup_t|v_{t,i}|<\infty$, and suppose that $|u_{s,i}-u_{t,i}|\le|v_{s,i}-v_{t,i}|$ and $|u_{t,i}|\le|v_{t,i}|$. For independent uniform signs $\sigma_i$,
+\[
+\mathbb E\,\Phi\Big(\sup_t\sum_i\sigma_iu_{t,i}\Big)\le\mathbb E\,\Phi\Big(\sup_t\sum_i\sigma_iv_{t,i}\Big) .
+\]
+Theorem~11.5 is the case $u_{t,i}=\alpha_iv_{t,i}$ with $\alpha_i\in[0,1]$ and $\Phi(x)=x$. Theorem~11.6 is the case $u_{t,i}=\varphi_i(v_{t,i})$ with $1$-Lipschitz $\varphi_i$ and $\varphi_i(0)=0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Change the coefficients for one sign at a time. This is Problem~7.4 of van Handel's notes, which this library proved before.
+\end{proof}
+
+\begin{theorem}[L\'evy's maximal inequality]\label{thm:boucheron:levy}
+  \lean{ProbabilityTheory.iIndepFun.measureReal_exists_lt_norm_partialSum_sub_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Lemma~11.12, which is the case $j=0$. The increments are used in the proof of Corollary~11.14}
+Let $X_1,\dots,X_n$ be independent symmetric random vectors in a normed space, and let $S_k=\sum_{i\le k}X_i$. For all $0\le j\le n$ and all real $t$,
+\[
+\mathbb P\Big(\max_{j\le k\le n}\|S_k-S_j\|>t\Big)\le2\,\mathbb P(\|S_n\|>t) .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The case $j=0$ is in Tau Ceti: at the first time $k$ with $\|S_k\|>t$, reflect the later vectors, and note that $2S_k$ is the sum of $S_n$ and of its reflection. For $j>0$ apply this case to the sequence $X_{j+1},\dots,X_n,X_1,\dots,X_j$. Its first partial sums are the
+increments $S_k-S_j$, and its last one is $S_n$.
+\end{proof}
+
+\begin{theorem}[Hoffmann-J\o rgensen inequality]\label{thm:boucheron:hoffmann-jorgensen}
+  \lean{ProbabilityTheory.iIndepFun.measureReal_exists_lt_norm_partialSum_and_le_mul, ProbabilityTheory.iIndepFun.measureReal_exists_lt_norm_partialSum_le_add_mul, ProbabilityTheory.iIndepFun.measureReal_exists_lt_norm_partialSum_le_add_four_mul}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Lemma~11.13 and Corollary~11.14, there with $t=u$ in the corollary}
+Let $X_1,\dots,X_n$ be independent random vectors in a normed space, $S_k=\sum_{i\le k}X_i$, $M=\max_i\|X_i\|$ and $t,u,v\ge0$.
+\begin{enumerate}
+\item $\mathbb P(\max_k\|S_k\|>t+u+v)\le\mathbb P(M>v)+\mathbb P(\max_k\|S_k\|>t)\,\mathbb P(\max_{j\le k}\|S_k-S_j\|>u)$.
+\item If the $X_i$ are symmetric, then $\mathbb P(\max_k\|S_k\|>t+u+v)\le\mathbb P(M>v)+4\,\mathbb P(\|S_n\|>t)\,\mathbb P(\|S_n\|>u)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:levy}
+Let $M\le v$ and let $j$ be the first time with $\|S_j\|>t$. If $\|S_k\|>t+u+v$, then $k\ge j$ and $\|S_k-S_j\|>u$, because $\|S_{j-1}\|\le t$ and $\|X_j\|\le v$. The first passage at time $j$ is independent of the later increments. This gives (1), also with the largest value over $j$ of
+$\mathbb P(\max_{k\ge j}\|S_k-S_j\|>u)$ in place of the last factor. By Theorem~\ref{thm:boucheron:levy} this value is at most $2\,\mathbb P(\|S_n\|>u)$, and $\mathbb P(\max_k\|S_k\|>t)\le2\,\mathbb P(\|S_n\|>t)$. This gives (2).
+\end{proof}
+
+\begin{corollary}[The mean and the quantiles]\label{cor:boucheron:mean-quantile}
+  \lean{ProbabilityTheory.iIndepFun.one_sub_mul_sqrt_integral_norm_partialSum_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Corollary~11.15}
+Let $X_1,\dots,X_n$ be independent symmetric random vectors with integrable norms, $S=\sum_iX_i$, $M=\max_i\|X_i\|$ and $t\ge0$. Then
+\[
+\Big(1-\sqrt{4\,\mathbb P(\|S\|>t)}\Big)\sqrt{\mathbb E\|S\|}\le\sqrt{4t}+\sqrt{\mathbb EM} .
+\]
+For $\mathbb P(\|S\|>t)<\frac14$ this is the bound of the book for $\mathbb E\|S\|$.
+\end{corollary}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:hoffmann-jorgensen}
+Let $\alpha+\beta+\gamma=1$ with positive weights and let $p=\mathbb P(\|S\|>t)$. Theorem~\ref{thm:boucheron:hoffmann-jorgensen} with the levels $\beta x$, $\gamma x$ and $\alpha x$, integrated over $x>0$, gives $\mathbb E\|S\|\le\frac{\mathbb EM}\alpha+\frac{4t}\beta+\frac{4p\,\mathbb E\|S\|}\gamma$: bound
+$\mathbb P(\|S\|>\beta x)$ by $1$ for $x\le t/\beta$ and by $p$ for larger $x$. The best weights are proportional to the square roots of the three numerators, and the minimum is the square of the sum of these square roots.
+\end{proof}
+
+\begin{lemma}[Large values of independent variables]\label{lem:boucheron:large-values}
+  \lean{ProbabilityTheory.iIndepFun.measure_forall_le_mul_sum_setLIntegral_le, ProbabilityTheory.iIndepFun.sub_mul_sum_setLIntegral_le, ProbabilityTheory.iIndepFun.sub_mul_sum_setIntegral_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Lemma~11.16, in a stronger form: there for the mean of $\sup_s|\sum_i\varepsilon_iX_{i,s}\mathbf 1_{G_i>t_0}|$ with $G_i=\sup_s|X_{i,s}|$ and $t_0=\lambda\,\mathbb EM$, with the constant $\big(\frac{1+2\sqrt\lambda}{1-2/\sqrt\lambda}\big)^2$ for $\lambda>4$}
+Let $G_1,\dots,G_n$ be independent with values in $[0,\infty]$ and let $M=\max_iG_i$. For every $t$,
+\[
+\mathbb P(M\le t)\sum_i\mathbb E[G_i;\,G_i>t]\le\mathbb E[M;\,M>t] .
+\]
+Hence $\sum_i\mathbb E[G_i;\,G_i>\lambda\,\mathbb EM]\le\frac\lambda{\lambda-1}\,\mathbb EM$ for $\lambda>1$, if $0<\mathbb EM<\infty$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $A_i$ be the event that $G_i>t$ and $G_j\le t$ for all $j\ne i$. These events are disjoint, and $M=G_i>t$ on $A_i$. By independence $\mathbb E[M;A_i]=\mathbb E[G_i;\,G_i>t]\prod_{j\ne i}\mathbb P(G_j\le t)\ge\mathbb E[G_i;\,G_i>t]\,\mathbb P(M\le t)$. Take the sum over $i$. For the second
+statement use $\mathbb P(M>\lambda\,\mathbb EM)\le\frac1\lambda$. The left-hand side of Lemma~11.16 is at most $\sum_i\mathbb E[G_i;\,G_i>t_0]$. This proof needs neither symmetry nor the Hoffmann-J\o rgensen inequality.
+\end{proof}
+
+\begin{theorem}[Weak and wimpy variance of an unbounded process]\label{thm:boucheron:weak-wimpy-unbounded}
+  \lean{ProbabilityTheory.integral_iSup_sum_sq_le_add_div, ProbabilityTheory.integral_iSup_sum_sq_le_of_memLp, ProbabilityTheory.integral_iSup_sum_neg_eq_of_measurePreserving}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~11.17, there for symmetric variables and with larger constants}
+Let $T\ne\emptyset$, let $\mathbb Ef_{t,i}(X_i)=0$ and $|f_{t,i}|\le F_i$ with square integrable $F_i(X_i)$, and let $K=\mathbb E\max_iF_i(X_i)^2$. Then
+\[
+\Sigma^2\le\sigma^2+8\sqrt K\Big(\mathbb E\sup_t\sum_if_{t,i}(X_i)+\mathbb E\sup_t\sum_i\big(-f_{t,i}(X_i)\big)\Big)+\tfrac43K .
+\]
+For symmetric processes the two means agree, and $\Sigma^2\le\sigma^2+16\sqrt K\,\mathbb EZ+\frac43K$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:boucheron:large-values, thm:boucheron:weak-wimpy}
+Let $s>K$. Apply Theorem~\ref{thm:boucheron:weak-wimpy} with $M=\sqrt s$ to the sets $S_i=\{F_i^2\le s\}$. The other terms contribute at most $\sum_i\mathbb E[F_i(X_i)^2;\,F_i(X_i)^2>s]\le\frac{sK}{s-K}$ by Lemma~\ref{lem:boucheron:large-values}. Take $s=4K$.
+\end{proof}
+
+\begin{remark}[Theorem~11.17 in the book]\label{rem:boucheron:weak-wimpy-unbounded}
+\litsource{Boucheron--Lugosi--Massart, Theorem~11.17}
+The book states $\Sigma^2\le\sigma^2+64\sqrt K\,\mathbb EZ+18^2K$. This is true and follows from Theorem~\ref{thm:boucheron:weak-wimpy-unbounded}. The last step of the proof in the book gives only $2\cdot18^2K$: by Lemma~11.9 the mean of
+$\sup_t\sum_i\varepsilon_iX_{i,t}^2$ has the factor $2$, and Lemma~11.16 with $\lambda=16$ bounds the part with the large values by $18^2K$.
 \end{remark}
 
 \section{Entropies of a convex function (Chapter~14)}
@@ -1690,7 +1794,21 @@ For part~(2), Theorem~\ref{thm:boucheron:moments} gives $\|(Z-\mathbb EZ)_+\|_q\
 $|X_{i,t}|(|X_{i,t}|+|X_{i,t}'|)$ divided by the norm; with the centering the mean squares sum to at most $M^2+\sup_{i,t}\mathbb EX_{i,t}^2$. A second application of Theorem~\ref{thm:boucheron:moments} bounds $\|(U-\mathbb EU)_+\|_q$.
 \end{proof}
 
-The second bound of Theorem~15.14 is not formalized yet. It follows from the first one and from the comparison of $\Sigma$ and $\sigma$ in Theorem~11.17 of the book, which the book calls Lemma~11.17.
+\begin{theorem}[Moments of the largest absolute value]\label{thm:boucheron:absolute-supremum}
+  \lean{ProbabilityTheory.eLpNorm_iSup_abs_sum_le_of_centered}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, second bound of Theorem~15.14, there with the constants $20$ and $4$ in place of $12$ and $2$}
+Let $T$ be countable, let the $X_{i,t}$ be centered with $|X_{i,t}|\le F_i$, let the families for different $i$ be independent, and let $Z=\sup_t|\sum_iX_{i,t}|$, $M=\max_iF_i$ and $\sigma^2=\sup_t\sum_i\mathbb EX_{i,t}^2$. For all real $q\ge2$ and $\kappa=1.271$,
+\[
+ \|Z\|_q\le2\,\mathbb EZ+2\sigma\sqrt{2\kappa q}+12\kappa q\,\|M\|_q+2\sqrt{\kappa q}\,\|M\|_2 .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:centered-suprema, thm:boucheron:weak-wimpy-unbounded}
+We may assume that $\|M\|_q<\infty$. Let $b=\|M\|_2$. By Theorem~\ref{thm:boucheron:weak-wimpy-unbounded} for the variables $\pm X_{i,t}$, $\Sigma^2\le\sigma^2+16b\,\mathbb EZ+\frac43b^2$, so $\Sigma\le\sigma+4\sqrt{b\,\mathbb EZ}+\frac76b$. Moreover
+$\sqrt{2\kappa q}\cdot4\sqrt{b\,\mathbb EZ}\le\mathbb EZ+8\kappa q\,b$. Insert this into Theorem~\ref{thm:boucheron:centered-suprema}, and use $\|Z\|_q\le\mathbb EZ+\|(Z-\mathbb EZ)_+\|_q$ and $\|X_{i,t}\|_2\le b\le\|M\|_q$.
+\end{proof}
 
 \begin{theorem}[Conditional Rademacher averages]\label{thm:boucheron:rademacher-average}
   \lean{ProbabilityTheory.evariance_rademacherAverage_le, ProbabilityTheory.eLpNorm_rademacherAverage_le,
@@ -1744,6 +1862,7 @@ $F=\{0,-x\}$. Then $M=0$ and $Z=X$, but $(Z-\mathbb EZ)_+$ is not zero.
 \item Theorem~10.14: ``$A\in\mathbb R^n$'' must be ``$A\subset\mathbb R^n$''.
 \item Theorem~10.15 is stated for all $t\ge0$ with the open neighbourhoods $A_t=\{x:d(x,A)<t\}$. For $t=0$ the set $A_0$ is empty, and the inequality is false for every $A$ with $P(A)>0$. It holds for $t>0$, and for $t\ge0$ with the closed neighbourhoods; see Theorem~\ref{thm:boucheron:enlargement}.
 \item Theorem~11.8: the inequality $\Sigma^2+\sigma^2\le8\,\mathbb EZ+2\sigma^2$ is false for suprema without absolute values; see Remark~\ref{rem:boucheron:weak-wimpy}.
+\item Proof of Theorem~11.17: a factor $2$ is lost in the last step, which gives $2\cdot18^2\,\mathbb EM$ in place of $18^2\,\mathbb EM$. The statement is correct; see Remark~\ref{rem:boucheron:weak-wimpy-unbounded}.
 \item Remark~14.6: the function $|x|^p$ with $1<p<2$ is given as an example on the whole line. But $1/\Phi''$ is a multiple of $|x|^{2-p}$, which is not
   concave on $\mathbb R$, and the $\Phi$-entropy is not subadditive; see Theorem~\ref{thm:boucheron:abs-power}. The example is correct on $[0,\infty)$, and for $p=2$.
 \item Theorem~14.7: the condition $\tilde Z\le\min_iZ_i$ is not sufficient; see Remark~\ref{rem:boucheron:sobolev}.

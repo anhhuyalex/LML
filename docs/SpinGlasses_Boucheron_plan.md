@@ -74,9 +74,9 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 11.4, 11.8, 11.9 | done, 11.8 corrected: `Moments/{Symmetrization,Desymmetrization,RademacherContraction}.lean`; counterexample in `SupremumVarianceCounterexample.lean` |
 | 11.2, 11.3 | done: `Concentration/Nemirovski.lean` (sign-invariant laws, also centered vectors), `Concentration/NemirovskiOptimality.lean`, `Gaussian/SupNormMean.lean`, `MaximumDistributionFunction.lean`. Kept: the lower bound in 11.3 needs an atomless law with a concave distribution function. Open: the three asymptotic regimes of `V / Σ²` for Gaussian entries |
 | 13.9, 13.10 (Nemirovski for other norms) | **missing** |
-| 11.5–11.7 | LML: `Symmetrization.lean`, `RademacherContraction.lean` |
-| 11.12–11.15 | Tau Ceti: `RademacherSum/Levy.lean`, `IndependentSeries/HoffmannJorgensen.lean`; for suprema to check |
-| 11.16, 11.17 | **missing** |
+| 11.5–11.7 | done: `RademacherContraction.lean`; 11.5 is the case `u = α v` |
+| 11.12–11.15 | done: `Moments/IndependentSum/HoffmannJorgensen.lean` (three separate levels, any seminormed group); 11.12 is Lévy's inequality in Tau Ceti. Kept: finitely many vectors indexed by `ℕ`, as in Tau Ceti; for a finite index set `T` use the sup norm on `T → ℝ` |
+| 11.16, 11.17 | done with better constants: `Independence/LargeValues.lean`, `Concentration/WeakWimpyVariance.lean`. Kept: one sample space for all `i`, because the symmetrization files have it; pointwise envelopes in 15.14, because the first bound uses them at every sample point |
 | 12.1 | to check (LML: `SupremumBoundedDifferences.lean`) |
 | 12.2, 12.5–12.8 | Tau Ceti: `EntropyMethod/{BoundedProcess,Bousquet}.lean` |
 | 12.3, 12.4 (Panchenko) | LML: 7.6 and 7.3 of van Handel; the statement itself to check |
@@ -90,7 +90,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 14.1–14.10, Exercise 14.4 (Φ-entropies, Φ-Sobolev) | **done**, see below |
 | 15.1, 15.2 | **done**, see below |
 | 15.3–15.13, 15.15, Exercises 15.1, 15.3–15.5 | **done**, see below |
-| 15.14 | first bound **done**; the second bound needs Theorem 11.17 |
+| 15.14 | **done**; second bound in `Moments/IndependentSum/AbsoluteSupremumMoments.lean` with the constants 12 and 2 |
 | Exercises 15.6–15.10 | not done |
 
 ## Order of work

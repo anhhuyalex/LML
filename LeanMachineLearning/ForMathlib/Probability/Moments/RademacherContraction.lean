@@ -30,8 +30,12 @@ For `Φ x = x` the condition on the absolute values is not needed; this is
   function of the supremum.
 * `ProbabilityTheory.integral_comp_iSup_sum_sub_integral_le_of_abs_sub_le`: symmetrization combined
   with contraction.
-* `ProbabilityTheory.integral_iSup_sum_sq_sub_integral_le`: the empirical process of the squares of
-  a bounded class.
+* `ProbabilityTheory.integral_iSup_sum_indicator_sq_sub_integral_le`,
+  `ProbabilityTheory.integral_iSup_sum_sq_sub_integral_le`: the empirical process of the squares of
+  a class that is bounded on given sets, or everywhere.
+* `ProbabilityTheory.integral_iSup_sum_indicator_sq_le`,
+  `ProbabilityTheory.integral_iSup_sum_sq_le`: the weak variance is bounded by the wimpy variance
+  and the mean of the supremum.
 
 ## References
 
@@ -229,6 +233,50 @@ theorem integral_comp_iSup_sum_sub_integral_le_of_abs_sub_le [DecidableEq ι]
   exact hΦ2.sum_comp_iSup_sum_labelSign_mul_le
     (fun _ _ hxy => hΦm (mul_le_mul_of_nonneg_left hxy zero_le_two)) h1 h2 h3
 
+/-- **The empirical process of the squares of a class that is bounded on sets `S i`**: if
+`|f t i x| ≤ M` for `x ∈ S i`, and `f` has integrable envelopes, then the mean of
+`⨆ t, ∑ i, (f t i (x i) ^ 2 1_{S i}(x i) - 𝔼 f t i (x i) ^ 2 1_{S i}(x i))` is at most
+`4 M 𝔼 ⨆ t, ∑ i, σ i * f t i (x i)` for independent samples and independent uniform signs. -/
+theorem integral_iSup_sum_indicator_sq_sub_integral_le [DecidableEq ι] {M : ℝ} {S : ι → Set Z}
+    (hS : ∀ i, MeasurableSet (S i)) (hfm : ∀ t i, Measurable (f t i))
+    (hF : ∀ i, Integrable (F i) (μ i)) (hf : ∀ i, ∀ᵐ x ∂μ i, ∀ t, |f t i x| ≤ F i x)
+    (hfS : ∀ i, ∀ᵐ x ∂μ i, x ∈ S i → ∀ t, |f t i x| ≤ M) (hM : 0 ≤ M) :
+    ∫ z, (⨆ t, ∑ i, ((S i).indicator (fun x => f t i x ^ 2) (z i) -
+        ∫ x, (S i).indicator (fun x => f t i x ^ 2) x ∂μ i)) ∂Measure.pi μ ≤
+      4 * M * (((2 : ℝ) ^ Fintype.card ι)⁻¹ * ∑ σ : ι → Bool,
+        ∫ z, (⨆ t, ∑ i, labelSign (σ i) * f t i (z i)) ∂Measure.pi μ) := by
+  have h2 (z : ι → Z) (σ : ι → Bool) : ⨆ t, ∑ i, labelSign (σ i) * (2 * M * f t i (z i)) =
+      2 * M * ⨆ t, ∑ i, labelSign (σ i) * f t i (z i) := by
+    rw [Real.mul_iSup_of_nonneg (by positivity)]
+    exact iSup_congr fun t => by simp only [Finset.mul_sum, mul_left_comm]
+  have h := integral_comp_iSup_sum_sub_integral_le_of_abs_sub_le μ
+    (f := fun t i => (S i).indicator fun x => f t i x ^ 2) (g := fun t i x => 2 * M * f t i x)
+    (F := fun i x => 2 * M * F i x) (Φ := id)
+    (fun t i => ((hfm t i).pow_const 2).indicator (hS i)) (fun i => (hF i).const_mul _)
+    (fun i => ?_) (fun i => ?_) (fun i => ?_)
+    (convexOn_id convex_univ) monotone_id fun σ => ?_
+  · refine h.trans_eq ?_
+    simp only [id_eq, h2, integral_const_mul, ← Finset.mul_sum]
+    ring
+  · filter_upwards [hf i] with x hx t
+    rw [abs_mul, abs_of_nonneg (by positivity : 0 ≤ 2 * M)]
+    exact mul_le_mul_of_nonneg_left (hx t) (by positivity)
+  · filter_upwards [hfS i] with x hx s t
+    by_cases hxS : x ∈ S i
+    · simp only [indicator_of_mem hxS, sq_sub_sq, ← mul_sub, abs_mul,
+        abs_of_nonneg (by positivity : 0 ≤ 2 * M)]
+      refine mul_le_mul_of_nonneg_right ((abs_add_le _ _).trans ?_) (abs_nonneg _)
+      linarith [hx hxS s, hx hxS t]
+    · simp [indicator_of_notMem hxS]
+  · filter_upwards [hfS i] with x hx t
+    by_cases hxS : x ∈ S i
+    · rw [indicator_of_mem hxS, sq, abs_mul, abs_mul, abs_of_nonneg (by positivity : 0 ≤ 2 * M)]
+      exact mul_le_mul_of_nonneg_right ((hx hxS t).trans (by linarith)) (abs_nonneg _)
+    · rw [indicator_of_notMem hxS, abs_zero]
+      exact abs_nonneg _
+  · simp only [id_eq, h2]
+    exact ((integrable_iSup_sum_labelSign_mul μ hfm hF hf σ).const_mul _).const_mul _
+
 /-- **The empirical process of the squares of a bounded class**: if `|f t i x| ≤ M`, then
 `𝔼 ⨆ t, ∑ i, (f t i (x i) ^ 2 - 𝔼 f t i (x i) ^ 2) ≤ 4 M 𝔼 ⨆ t, ∑ i, σ i * f t i (x i)` for
 independent samples and independent uniform signs. -/
@@ -237,32 +285,59 @@ theorem integral_iSup_sum_sq_sub_integral_le [DecidableEq ι] {M : ℝ}
     ∫ z, (⨆ t, ∑ i, (f t i (z i) ^ 2 - ∫ x, f t i x ^ 2 ∂μ i)) ∂Measure.pi μ ≤
       4 * M * (((2 : ℝ) ^ Fintype.card ι)⁻¹ * ∑ σ : ι → Bool,
         ∫ z, (⨆ t, ∑ i, labelSign (σ i) * f t i (z i)) ∂Measure.pi μ) := by
-  have h2 (z : ι → Z) (σ : ι → Bool) : ⨆ t, ∑ i, labelSign (σ i) * (2 * M * f t i (z i)) =
-      2 * M * ⨆ t, ∑ i, labelSign (σ i) * f t i (z i) := by
-    rw [Real.mul_iSup_of_nonneg (by positivity)]
-    exact iSup_congr fun t => by simp only [Finset.mul_sum, mul_left_comm]
-  have h := integral_comp_iSup_sum_sub_integral_le_of_abs_sub_le μ
-    (f := fun t i x => f t i x ^ 2) (g := fun t i x => 2 * M * f t i x)
-    (F := fun _ _ => 2 * M * M) (Φ := id)
-    (fun t i => (hfm t i).pow_const 2) (fun _ => integrable_const _) (fun i => ?_)
-    (fun i => ?_) (fun i => ?_)
-    (convexOn_id convex_univ) monotone_id fun σ => ?_
-  · refine h.trans_eq ?_
-    simp only [id_eq, h2, integral_const_mul, ← Finset.mul_sum]
-    ring
-  · filter_upwards [hf i] with x hx t
-    rw [abs_mul, abs_of_nonneg (by positivity : 0 ≤ 2 * M)]
-    exact mul_le_mul_of_nonneg_left (hx t) (by positivity)
-  · filter_upwards [hf i] with x hx s t
-    simp only [sq_sub_sq, ← mul_sub, abs_mul, abs_of_nonneg (by positivity : 0 ≤ 2 * M)]
-    refine mul_le_mul_of_nonneg_right ((abs_add_le _ _).trans ?_) (abs_nonneg _)
-    linarith [hx s, hx t]
-  · filter_upwards [hf i] with x hx t
-    rw [sq, abs_mul, abs_mul, abs_of_nonneg (by positivity : 0 ≤ 2 * M)]
-    exact mul_le_mul_of_nonneg_right ((hx t).trans (by linarith)) (abs_nonneg _)
-  · simp only [id_eq, h2]
-    exact ((integrable_iSup_sum_labelSign_mul μ hfm (fun _ => integrable_const M) hf σ).const_mul
-      _).const_mul _
+  simpa only [indicator_univ] using integral_iSup_sum_indicator_sq_sub_integral_le μ
+    (S := fun _ => univ) (fun _ => MeasurableSet.univ) hfm (fun _ => integrable_const M) hf
+    (fun i => (hf i).mono fun _ hx _ => hx) hM
+
+/-- **The weak and the wimpy variance on sets where a process is bounded**: let the `f t i` be
+centered with integrable envelopes, let `|f t i x| ≤ M` for `x ∈ S i`, and let
+`∑ i, 𝔼 f t i (x i) ^ 2 1_{S i}(x i) ≤ v` for all `t`. Then the mean of
+`⨆ t, ∑ i, f t i (x i) ^ 2 1_{S i}(x i)` is at most
+`4 M (𝔼 ⨆ t, ∑ i, f t i (x i) + 𝔼 ⨆ t, ∑ i, -f t i (x i)) + v`. -/
+theorem integral_iSup_sum_indicator_sq_le {M v : ℝ} {S : ι → Set Z}
+    (hS : ∀ i, MeasurableSet (S i)) (hfm : ∀ t i, Measurable (f t i))
+    (hF : ∀ i, Integrable (F i) (μ i)) (hf : ∀ i, ∀ᵐ x ∂μ i, ∀ t, |f t i x| ≤ F i x)
+    (hfS : ∀ i, ∀ᵐ x ∂μ i, x ∈ S i → ∀ t, |f t i x| ≤ M) (hM : 0 ≤ M)
+    (h0 : ∀ t i, ∫ x, f t i x ∂μ i = 0)
+    (hv : ∀ t, ∑ i, ∫ x, (S i).indicator (fun x => f t i x ^ 2) x ∂μ i ≤ v) :
+    ∫ z, (⨆ t, ∑ i, (S i).indicator (fun x => f t i x ^ 2) (z i)) ∂Measure.pi μ ≤
+      4 * M * (∫ z, (⨆ t, ∑ i, f t i (z i)) ∂Measure.pi μ +
+        ∫ z, (⨆ t, ∑ i, -f t i (z i)) ∂Measure.pi μ) + v := by
+  classical
+  set g : T → ι → Z → ℝ := fun t i => (S i).indicator fun x => f t i x ^ 2
+  have hgm (t : T) (i : ι) : Measurable (g t i) := ((hfm t i).pow_const 2).indicator (hS i)
+  have hg0 (t : T) (i : ι) (x : Z) : 0 ≤ g t i x := indicator_nonneg (fun _ _ => sq_nonneg _) x
+  have hsq (i : ι) : ∀ᵐ x ∂μ i, ∀ t, |g t i x| ≤ M ^ 2 := (hfS i).mono fun x hx t => by
+    rw [abs_of_nonneg (hg0 t i x)]
+    exact indicator_apply_le' (fun hxS => sq_le_sq' (abs_le.1 (hx hxS t)).1
+      (abs_le.1 (hx hxS t)).2) fun _ => sq_nonneg M
+  have hc := integrable_comp_iSup_sum_sub_integral μ hgm
+    (fun _ => integrable_const _) hsq (convexOn_id convex_univ) monotone_id fun σ =>
+      (integrable_iSup_sum_labelSign_mul μ hgm (fun _ => integrable_const _) hsq σ).const_mul 2
+  have hrad : ((2 : ℝ) ^ Fintype.card ι)⁻¹ * ∑ σ : ι → Bool,
+      ∫ z, (⨆ t, ∑ i, labelSign (σ i) * f t i (z i)) ∂Measure.pi μ ≤
+        ∫ z, (⨆ t, ∑ i, f t i (z i)) ∂Measure.pi μ +
+          ∫ z, (⨆ t, ∑ i, -f t i (z i)) ∂Measure.pi μ := by
+    rw [inv_mul_le_iff₀ (by positivity)]
+    refine (Finset.sum_le_card_nsmul _ _ _ fun σ _ => integral_iSup_sum_labelSign_mul_le μ hfm
+      hF hf h0 σ).trans_eq ?_
+    simp [mul_add]
+  refine le_trans ?_ (add_le_add_left ((integral_iSup_sum_indicator_sq_sub_integral_le μ hS hfm hF
+    hf hfS hM).trans (mul_le_mul_of_nonneg_left hrad (by positivity))) v)
+  rw [← sub_le_iff_le_add]
+  have hi := integrable_iSup_sum_labelSign_mul μ hgm (fun _ => integrable_const _) hsq fun _ => true
+  simp only [labelSign_true, one_mul] at hi
+  rw [show v = ∫ _z, v ∂Measure.pi μ by simp, ← integral_sub hi (integrable_const _)]
+  refine integral_mono_ae (hi.sub (integrable_const _)) hc ?_
+  filter_upwards [Measure.ae_pi_of_ae hsq] with z hz
+  refine sub_le_iff_le_add.2 (ciSup_le fun t => ?_)
+  have hb : BddAbove (range fun t => ∑ i, (g t i (z i) - ∫ x, g t i x ∂μ i)) :=
+    ⟨∑ _i : ι, M ^ 2, forall_mem_range.2 fun t => Finset.sum_le_sum fun i _ =>
+      (sub_le_self _ (integral_nonneg (hg0 t i))).trans ((le_abs_self _).trans (hz i t))⟩
+  have h1 := le_ciSup hb t
+  have h2 := hv t
+  simp only [Finset.sum_sub_distrib] at h1 ⊢
+  linarith
 
 /-- **The weak and the wimpy variance of a bounded process**: if `|f t i x| ≤ M`, the `f t i` are
 centered and `∑ i, 𝔼 f t i (x i) ^ 2 ≤ v` for all `t`, then `𝔼 ⨆ t, ∑ i, f t i (x i) ^ 2` is at most
@@ -273,38 +348,8 @@ theorem integral_iSup_sum_sq_le {M v : ℝ} (hfm : ∀ t i, Measurable (f t i))
     ∫ z, (⨆ t, ∑ i, f t i (z i) ^ 2) ∂Measure.pi μ ≤
       4 * M * (∫ z, (⨆ t, ∑ i, f t i (z i)) ∂Measure.pi μ +
         ∫ z, (⨆ t, ∑ i, -f t i (z i)) ∂Measure.pi μ) + v := by
-  classical
-  have hsq (i : ι) : ∀ᵐ x ∂μ i, ∀ t, |f t i x ^ 2| ≤ M ^ 2 := (hf i).mono fun x hx t => by
-    rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hx t) 2
-  have hc := integrable_comp_iSup_sum_sub_integral μ (fun t i => (hfm t i).pow_const 2)
-    (fun _ => integrable_const _) hsq (convexOn_id convex_univ) monotone_id fun σ =>
-      (integrable_iSup_sum_labelSign_mul μ (fun t i => (hfm t i).pow_const 2)
-        (fun _ => integrable_const _) hsq σ).const_mul 2
-  have hrad : ((2 : ℝ) ^ Fintype.card ι)⁻¹ * ∑ σ : ι → Bool,
-      ∫ z, (⨆ t, ∑ i, labelSign (σ i) * f t i (z i)) ∂Measure.pi μ ≤
-        ∫ z, (⨆ t, ∑ i, f t i (z i)) ∂Measure.pi μ +
-          ∫ z, (⨆ t, ∑ i, -f t i (z i)) ∂Measure.pi μ := by
-    rw [inv_mul_le_iff₀ (by positivity)]
-    refine (Finset.sum_le_card_nsmul _ _ _ fun σ _ => integral_iSup_sum_labelSign_mul_le μ hfm
-      (fun _ => integrable_const M) hf h0 σ).trans_eq ?_
-    simp [mul_add]
-  refine le_trans ?_ (add_le_add_left ((integral_iSup_sum_sq_sub_integral_le μ hfm hf hM).trans
-    (mul_le_mul_of_nonneg_left hrad (by positivity))) v)
-  rw [← sub_le_iff_le_add]
-  have hi := integrable_iSup_sum_labelSign_mul μ (fun t i => (hfm t i).pow_const 2)
-    (fun _ => integrable_const _) hsq fun _ => true
-  simp only [labelSign_true, one_mul] at hi
-  rw [show v = ∫ _z, v ∂Measure.pi μ by simp, ← integral_sub hi (integrable_const _)]
-  refine integral_mono_ae (hi.sub (integrable_const _)) hc ?_
-  filter_upwards [Measure.ae_pi_of_ae hsq] with z hz
-  refine sub_le_iff_le_add.2 (ciSup_le fun t => ?_)
-  have hb : BddAbove (range fun t => ∑ i, (f t i (z i) ^ 2 - ∫ x, f t i x ^ 2 ∂μ i)) := by
-    refine ⟨∑ _i : ι, M ^ 2, forall_mem_range.2 fun t => Finset.sum_le_sum fun i _ => ?_⟩
-    exact (sub_le_self _ (integral_nonneg fun _ => sq_nonneg _)).trans
-      ((le_abs_self _).trans (hz i t))
-  have h1 := le_ciSup hb t
-  have h2 := hv t
-  simp only [Finset.sum_sub_distrib] at h1 ⊢
-  linarith
+  simpa only [indicator_univ] using integral_iSup_sum_indicator_sq_le μ (v := v)
+    (S := fun _ => univ) (fun _ => MeasurableSet.univ) hfm (fun _ => integrable_const M) hf
+    (fun i => (hf i).mono fun _ hx _ => hx) hM h0 (by simpa only [indicator_univ] using hv)
 
 end ProbabilityTheory

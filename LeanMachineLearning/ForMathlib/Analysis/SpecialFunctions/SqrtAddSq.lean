@@ -16,52 +16,58 @@ inequality `(a + b)² ≤ (1 + θ) a² + (1 + θ⁻¹) b²`), then `x ≤ (√A 
 `L²`-triangle inequality `‖f + g‖₂ ≤ ‖f‖₂ + ‖g‖₂` in the form needed for iterated integrals, where
 Mathlib's `eLpNorm_add_le` does not apply directly.
 
-* `le_sq_sqrt_add_sqrt_of_forall_pos`: the optimisation over `θ`;
+* `le_sq_sum_sqrt_of_forall_pos`: the optimisation over the weights `w` of a bound `∑ i, A i / w i`;
+* `le_sq_sqrt_add_sqrt_of_forall_pos`: the optimisation over `θ`, the case of two terms;
 * `le_sqrt_of_forall_pos_le_half_mul_add_inv`: the same for `x ≤ (θ A + θ⁻¹) / 2`, the
   Cauchy–Schwarz bound `E|f| ≤ (E f²)^{1/2}` of a probability measure.
 -/
 
 @[expose] public section
 
+/-- **Optimising the weights of a sum.** If `x ≤ ∑ i, A i / w i` for all positive weights `w` with
+sum `1`, where `A ≥ 0`, then `x ≤ (∑ i, √(A i))²`. The best weights are proportional to
+`√(A i)`. -/
+theorem le_sq_sum_sqrt_of_forall_pos {ι : Type*} [Fintype ι] [Nonempty ι] {x : ℝ} {A : ι → ℝ}
+    (hA : ∀ i, 0 ≤ A i)
+    (h : ∀ w : ι → ℝ, (∀ i, 0 < w i) → ∑ i, w i = 1 → x ≤ ∑ i, A i / w i) :
+    x ≤ (∑ i, √(A i)) ^ 2 := by
+  -- Move the square roots away from zero by `ε`, and let `ε` tend to zero.
+  have hlim : Filter.Tendsto (fun ε : ℝ => (∑ i, (√(A i) + ε)) ^ 2) (nhdsWithin 0 (Set.Ioi 0))
+      (nhds ((∑ i, (√(A i) + 0)) ^ 2)) :=
+    ((by fun_prop : Continuous fun ε : ℝ => (∑ i, (√(A i) + ε)) ^ 2).tendsto 0).mono_left
+      nhdsWithin_le_nhds
+  simp only [add_zero] at hlim
+  refine ge_of_tendsto hlim (Filter.eventually_of_mem self_mem_nhdsWithin fun ε (hε : 0 < ε) => ?_)
+  have hc (i : ι) : 0 < √(A i) + ε := by positivity
+  have hC : 0 < ∑ i, (√(A i) + ε) := Finset.sum_pos (fun i _ => hc i) Finset.univ_nonempty
+  refine (h (fun i => (√(A i) + ε) / ∑ i, (√(A i) + ε)) (fun i => div_pos (hc i) hC)
+    (by rw [← Finset.sum_div, div_self hC.ne'])).trans ?_
+  rw [sq, Finset.sum_mul]
+  refine Finset.sum_le_sum fun i _ => ?_
+  rw [div_div_eq_mul_div, div_le_iff₀ (hc i), mul_right_comm]
+  refine mul_le_mul_of_nonneg_right ?_ hC.le
+  exact (Real.mul_self_sqrt (hA i)).symm.le.trans
+    (mul_self_le_mul_self (Real.sqrt_nonneg _) (le_add_of_nonneg_right hε.le))
+
 /-- **Optimising a weighted Young bound.** If `x ≤ (1 + θ) A + (1 + θ⁻¹) B` for all `θ > 0`, with
 `A, B ≥ 0`, then `x ≤ (√A + √B)²`. -/
 theorem le_sq_sqrt_add_sqrt_of_forall_pos {x A B : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B)
     (h : ∀ θ : ℝ, 0 < θ → x ≤ (1 + θ) * A + (1 + θ⁻¹) * B) : x ≤ (√A + √B) ^ 2 := by
-  rcases hA.eq_or_lt with rfl | hA'
-  · simp only [Real.sqrt_zero, zero_add]
-    rw [Real.sq_sqrt hB]
-    refine le_of_forall_pos_le_add fun ε hε => ?_
-    rcases hB.eq_or_lt with rfl | hB'
-    · have := h 1 one_pos
-      simp only [mul_zero, zero_add] at this ⊢
-      linarith
-    · have := h (B / ε) (by positivity)
-      rw [inv_div] at this
-      have e : (1 + ε / B) * B = B + ε := by field_simp
-      linarith
-  · rcases hB.eq_or_lt with rfl | hB'
-    · simp only [Real.sqrt_zero, add_zero]
-      rw [Real.sq_sqrt hA]
-      refine le_of_forall_pos_le_add fun ε hε => ?_
-      have := h (ε / A) (by positivity)
-      have e : (1 + ε / A) * A = A + ε := by field_simp
-      simpa [e] using this
-    · have hsA := Real.sqrt_pos.2 hA'
-      have hsB := Real.sqrt_pos.2 hB'
-      have := h (√B / √A) (by positivity)
-      have e1 : (1 + √B / √A) * A = A + √A * √B := by
-        have : A = √A * √A := (Real.mul_self_sqrt hA).symm
+  have h2 := le_sq_sum_sqrt_of_forall_pos (A := ![A, B]) (x := x)
+    (by simp [Fin.forall_fin_two, hA, hB]) fun w hw hw1 => by
+      have h0 := hw 0
+      have h1 := hw 1
+      rw [Fin.sum_univ_two] at hw1
+      refine (h (w 1 / w 0) (div_pos h1 h0)).trans_eq ?_
+      have e0 : 1 + w 1 / w 0 = (w 0)⁻¹ := by
         field_simp
-        nlinarith [this]
-      have e2 : (1 + (√B / √A)⁻¹) * B = B + √A * √B := by
-        have : B = √B * √B := (Real.mul_self_sqrt hB).symm
-        rw [inv_div]
+        linarith
+      have e1 : 1 + (w 1 / w 0)⁻¹ = (w 1)⁻¹ := by
         field_simp
-        nlinarith [this]
-      have e3 : (√A + √B) ^ 2 = A + B + 2 * (√A * √B) := by
-        nlinarith [Real.sq_sqrt hA, Real.sq_sqrt hB]
-      rw [e1, e2] at this
-      linarith
+        linarith
+      rw [e0, e1, Fin.sum_univ_two, ← div_eq_inv_mul, ← div_eq_inv_mul]
+      rfl
+  simpa [Fin.sum_univ_two] using h2
 
 /-- **Optimising a weighted AM-GM bound.** If `x ≤ (θ A + θ⁻¹) / 2` for all `θ > 0`, with
 `A ≥ 0`, then `x ≤ √A`.  Integrating the pointwise bound `|f| ≤ (θ f² + θ⁻¹) / 2` against a

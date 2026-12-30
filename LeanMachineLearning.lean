@@ -1080,6 +1080,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Concentration.SelfBound
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.SupLinearForm
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.SupremumVariance
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.SupremumVarianceCounterexample
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.WeakWimpyVariance
 public import LeanMachineLearning.ForMathlib.Probability.ConditionalMeanIdentification
 public import LeanMachineLearning.ForMathlib.Probability.ConditionalProbability
 public import LeanMachineLearning.ForMathlib.Probability.ConditionalRounding
@@ -1754,6 +1755,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Independence.IntegralIn
 public import LeanMachineLearning.ForMathlib.Probability.Independence.IntegralTsumMul
 public import LeanMachineLearning.ForMathlib.Probability.Independence.Kernel.IndepFun
 public import LeanMachineLearning.ForMathlib.Probability.Independence.LaplaceTransform
+public import LeanMachineLearning.ForMathlib.Probability.Independence.LargeValues
 public import LeanMachineLearning.ForMathlib.Probability.Independence.Nonatomic
 public import LeanMachineLearning.ForMathlib.Probability.Independence.PiGroupCoordinates
 public import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
@@ -1917,6 +1919,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.HerbstIteration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.HolderModulusOfContinuity
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentAverageFourthMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentReweighting
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.AbsoluteSupremumMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.BoundedCoordinateRows
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.CenteredSumMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.CenteredSupremumMoments
@@ -1924,6 +1927,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.ExpSumUpperTail
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.ExponentialLawLargeNumbers
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.GramDeviation
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.HoffmannJorgensen
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.IidSumExpansion
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.IidSumMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.LindebergMoments
