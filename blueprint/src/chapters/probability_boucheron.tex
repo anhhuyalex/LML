@@ -1011,7 +1011,7 @@ Let $X_1,\dots,X_n$ be random vectors in $\mathbb R^d$, let $S_n=\sum_iX_i$ and 
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{lem:boucheron:subgaussian-maximum}
+  \uses{lem:boucheron:subgaussian-maximum, lem:boucheron:sign-averaging}
 (1) $\mathbb E\|S_n\|_\infty^2$ does not change if $X_i$ is replaced by $\varepsilon_iX_i$ with independent random signs $\varepsilon_i$. For fixed $X$, the sums $\sum_i\varepsilon_iX_{i,j}$ are sub-Gaussian with variance proxy $\max_j\sum_iX_{i,j}^2$. Apply
 Lemma~\ref{lem:boucheron:subgaussian-maximum} and integrate over $X$. The book bounds the variance and the mean of $\|S_n\|_\infty$ separately and gets the same constant.
 (2) Let $X'$ be an independent copy of $X$. By Jensen's inequality $\mathbb E\|S_n\|_\infty^2\le\mathbb E\|S_n-S_n'\|_\infty^2$. The differences $X_i-X_i'$ are independent and symmetric, and their weak variance is at most $4\Sigma^2$. Apply (1).
@@ -1362,6 +1362,129 @@ Let $Z'$ be the supremum for $X'$, let $D=Z-Z'$, let $W_0$ be the supremum in th
 \item If all $f_{t,i}$ vanish, then $W=0$ and $Z=\mathbb EZ$, so the event $Z\ge\mathbb EZ+2\sqrt{xW}$ has probability $1$ for every $x$. The bound $4e^{-x/4}$ of Theorem~12.3 then fails for $x>4\log4$. This is why Theorem~\ref{thm:boucheron:self-normalized} excludes $Z=\mathbb EZ$.
 \end{enumerate}
 \end{remark}
+
+\section{Norms of random sums (Sections~13.4 and~13.5)}\label{sec:boucheron:norms-of-sums}
+
+Nemirovski's inequality (Theorem~\ref{thm:boucheron:nemirovski}) bounds the sup norm of a sum of independent random vectors. This section treats the operator norm of a random matrix and arbitrary norms on a finite-dimensional space. All matrices are complex Hermitian matrices, which include the real symmetric matrices of the book, and $\|A\|$ is the operator norm.
+
+\begin{lemma}[The matrix cumulant]\label{lem:boucheron:matrix-cumulant}
+  \lean{ProbabilityTheory.HasSubgaussianMGF.cfc_log_integral_exp_smul_le, ProbabilityTheory.HasSubgaussianMGF.integrable_exp_smul}
+  \leanok
+\litsource{The case of a standard Gaussian variable is used in the proof of Boucheron--Lugosi--Massart, Theorem~13.8. The sub-Gaussian case is not in the book}
+Let $\xi$ be sub-Gaussian with the variance proxy $c$ and let $A$ be a Hermitian matrix. Then $\log\mathbb Ee^{\xi A}\preceq\frac c2A^2$ in the Loewner order.
+\end{lemma}
+\begin{proof}
+  \leanok
+Both sides are functions of $A$, so the inequality can be checked on each eigenvalue $a$ of $A$. There it says $\log\mathbb Ee^{a\xi}\le\frac c2a^2$, which is the definition of a sub-Gaussian variable.
+\end{proof}
+
+\begin{theorem}[Rudelson's inequality, mean and tail]\label{thm:boucheron:rudelson}
+  \lean{ProbabilityTheory.integral_exp_mul_norm_sum_smul_le, ProbabilityTheory.integral_norm_sum_smul_le_sqrt, ProbabilityTheory.measureReal_le_norm_sum_smul_le, ProbabilityTheory.lintegral_norm_sum_smul_sq_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~13.8, the bound for $\mathbb EZ$, there for standard Gaussian variables, with the remark that random signs are also possible. The tail bound and the second moment are not stated in the book}
+Let $\xi_1,\dots,\xi_n$ be independent and sub-Gaussian with the variance proxies $c_1,\dots,c_n$. Let $A_1,\dots,A_n$ be fixed Hermitian $d\times d$ matrices with $d\ge1$, let $Z=\big\|\sum_i\xi_iA_i\big\|$, and let $v\ge\big\|\sum_ic_iA_i^2\big\|$. Then
+\begin{enumerate}
+\item $\mathbb Ee^{\theta Z}\le2d\,e^{\theta^2v/2}$ for all real $\theta$, and $\mathbb EZ\le\sqrt{2v\log(2d)}$;
+\item $\mathbb P(Z\ge t)\le2d\,e^{-t^2/(2v)}$ for $t\ge0$, and $\mathbb EZ^2\le2v\,(1+\log(2d))$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:boucheron:matrix-cumulant}
+The matrix $M=\sum_i\xi_iA_i$ is Hermitian, so $e^{\theta\|M\|}\le\operatorname{tr}e^{\theta M}+\operatorname{tr}e^{-\theta M}$. By Lieb's theorem the matrix cumulants of independent matrices are subadditive under the trace exponential, so Lemma~\ref{lem:boucheron:matrix-cumulant} gives
+$\mathbb E\operatorname{tr}e^{\theta M}\le\operatorname{tr}\exp\big(\frac{\theta^2}2\sum_ic_iA_i^2\big)\le d\,e^{\theta^2v/2}$. The book uses the Golden--Thompson inequality at this step. Tau Ceti has the subadditivity. The mean follows by Jensen's inequality and the choice $\theta=\sqrt{2\log(2d)/v}$, and the tail by Markov's inequality. Integrate the smaller of $1$ and the tail bound for $Z^2$ to get the second moment.
+\end{proof}
+
+\begin{theorem}[Rudelson's inequality, variance]\label{thm:boucheron:rudelson-variance}
+  \lean{CStarAlgebra.lipschitzWith_norm_sum_smul, ProbabilityTheory.variance_norm_sum_smul_le, ProbabilityTheory.measureReal_integral_add_le_norm_sum_smul_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~13.8, the bound for $\operatorname{Var}(Z)$, and the tail bound after its proof, there for symmetric matrices}
+Let $\xi_1,\dots,\xi_n$ be independent standard Gaussian variables, let $a_1,\dots,a_n$ be fixed elements of a unital $C^*$-algebra, for example arbitrary square matrices, and let $\sigma^2=\big\|\sum_ia_i^*a_i\big\|$. For $Z=\big\|\sum_i\xi_ia_i\big\|$ and $t\ge0$ we have
+$\operatorname{Var}(Z)\le\sigma^2$ and $\mathbb P(Z\ge\mathbb EZ+t)\le e^{-t^2/(2\sigma^2)}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By the Cauchy--Schwarz inequality in a $C^*$-algebra, $\big\|\sum_ix_ia_i\big\|\le|x|\,\sigma$ for $x\in\mathbb R^n$. So $x\mapsto\big\|\sum_ix_ia_i\big\|$ is $\sigma$-Lipschitz. Apply the Gaussian Poincar\'e inequality and Gaussian concentration, which are in Tau Ceti.
+\end{proof}
+
+\begin{lemma}[Averaging over signs]\label{lem:boucheron:sign-averaging}
+  \lean{MeasureTheory.lintegral_le_mul_lintegral_of_measurePreserving_zsmul, MeasureTheory.lintegral_pi_le_mul_lintegral_of_forall_rademacher, MeasureTheory.enorm_pow_le_lintegral_enorm_sub_pow}
+  \leanok
+\litsource{This lemma is not in the book. It is the common step of the proofs of Boucheron--Lugosi--Massart, Theorem~11.2 and Corollary~13.9}
+Let $F,W\ge0$ be functions of $n$ vectors, and let $\varepsilon_1,\dots,\varepsilon_n$ be independent random signs. Suppose that $\mathbb E_\varepsilon F(\varepsilon_1x_1,\dots,\varepsilon_nx_n)\le C\,W(x)$ for almost all $x$.
+\begin{enumerate}
+\item If the joint law of $X_1,\dots,X_n$ is invariant under changes of the signs of the vectors, then $\mathbb EF(X)\le C\,\mathbb EW(X)$.
+\item Let the $X_i$ be independent. Suppose that $F(x)\le\mathbb EF(x-X)$ and $W(x-y)\le2W(x)+2W(y)$. Then $\mathbb EF(X)\le4C\,\mathbb EW(X)$.
+\end{enumerate}
+The first condition in (2) holds for $F(x)=\big\|\sum_ix_i\big\|^k$ with $k\ge1$ if the $X_i$ are integrable and centered.
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) Average over the signs and exchange the integrals. (2) Let $X'$ be an independent copy of $X$. Then $\mathbb EF(X)\le\mathbb EF(X-X')$. The law of $X-X'$ is invariant under changes of signs, so (1) bounds this by $C\,\mathbb EW(X-X')\le4C\,\mathbb EW(X)$. The last claim is Jensen's inequality.
+\end{proof}
+
+\begin{theorem}[Nemirovski's inequality for the operator norm]\label{thm:boucheron:nemirovski-matrix}
+  \lean{ProbabilityTheory.lintegral_enorm_sum_matrix_sq_le_of_measurePreserving_zsmul, ProbabilityTheory.lintegral_enorm_sum_matrix_sq_pi_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Corollary~13.9, for independent symmetric laws. Part (2) is not stated in the book}
+Let $X_1,\dots,X_n$ be random Hermitian $d\times d$ matrices, let $S_n=\sum_iX_i$ and $\Sigma^2=\mathbb E\big\|\sum_iX_i^2\big\|$.
+\begin{enumerate}
+\item If the joint law of the $X_i$ is invariant under changes of the signs of the matrices, then $\mathbb E\|S_n\|^2\le2(1+\log(2d))\,\Sigma^2$.
+\item If the $X_i$ are independent and centered, then $\mathbb E\|S_n\|^2\le8(1+\log(2d))\,\Sigma^2$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:rudelson, lem:boucheron:sign-averaging}
+Random signs are sub-Gaussian with the variance proxy $1$. For fixed Hermitian matrices, Theorem~\ref{thm:boucheron:rudelson} gives $\mathbb E_\varepsilon\big\|\sum_i\varepsilon_ix_i\big\|^2\le2(1+\log(2d))\big\|\sum_ix_i^2\big\|$. Apply Lemma~\ref{lem:boucheron:sign-averaging}. The condition on $W(x)=\big\|\sum_ix_i^2\big\|$ holds because $(a-b)^2\preceq2a^2+2b^2$ for Hermitian matrices. If $\Sigma^2$ is finite, then the $X_i$ are square integrable, because $\|X_i\|^2\le\big\|\sum_jX_j^2\big\|$. If it is infinite, there is nothing to prove.
+\end{proof}
+
+\begin{lemma}[John's theorem in terms of functionals]\label{lem:boucheron:john-functionals}
+  \lean{ContinuousLinearEquiv.IsMaxVolumeEllipsoid.exists_sum_eq_finrank_and_norm_sq_le_sum, exists_sum_eq_finrank_and_norm_sq_le_sum}
+  \leanok
+\litsource{This is John's theorem, F. John (1948). It is not in the book}
+Let $F$ be a real or complex normed space of dimension $d$. There are weights $c_i>0$ with $\sum_ic_i=d$ and functionals $\varphi_i$ with $\|\varphi_i\|\le1$ such that $\|x\|^2\le\sum_ic_i|\varphi_i(x)|^2$ for all $x\in F$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Take the ellipsoid of maximal volume in the unit ball, and let $|\cdot|$ be its Euclidean norm, so that $\|x\|\le|x|$. By John's theorem, which is in Tau Ceti, there are contact points $u_i$ and weights $c_i>0$ with $\sum_ic_i=d$ and $|x|^2=\sum_ic_i|\langle u_i,x\rangle|^2$. At a contact point the functional $\langle u_i,\cdot\rangle$ has norm at most $1$ for $\|\cdot\|$.
+\end{proof}
+
+\begin{theorem}[Nemirovski's inequality in finite dimension]\label{thm:boucheron:nemirovski-finite-dimensional}
+  \lean{MeasureTheory.lintegral_enorm_sq_le_finrank_mul, ProbabilityTheory.integral_norm_sum_sq_le_finrank_mul}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~13.10, there for the $\ell_p$ norms on $\mathbb R^d$, with the constant $578$ and with the supremum inside the expectation}
+Let $F$ be a normed space of dimension $d$.
+\begin{enumerate}
+\item If $X$ is a random vector in $F$ and $\mathbb E|\varphi(X)|^2\le C$ for all functionals $\varphi$ with $\|\varphi\|\le1$, then $\mathbb E\|X\|^2\le d\,C$.
+\item If $X_1,\dots,X_n$ are pairwise independent, centered and square integrable, then
+\[
+\mathbb E\Big\|\sum_iX_i\Big\|^2\le d\,\sup_{\|\varphi\|\le1}\sum_i\mathbb E\varphi(X_i)^2 .
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:boucheron:john-functionals}
+(1) Take expectations in Lemma~\ref{lem:boucheron:john-functionals}. (2) Apply (1) to $X=\sum_iX_i$. Since the $X_i$ are pairwise independent and centered, $\mathbb E\varphi(X)^2=\sum_i\mathbb E\varphi(X_i)^2$.
+\end{proof}
+
+\begin{remark}[The constant in Theorem~13.10]\label{rem:boucheron:nemirovski-sharp}
+\litsource{This remark is not in the book}
+The book proves the bound $578\,d\,\Sigma_p^2$ with $\Sigma_p^2=\mathbb E\sup_{\|\varphi\|\le1}\sum_i\varphi(X_i)^2$ by chaining. Theorem~\ref{thm:boucheron:nemirovski-finite-dimensional} replaces $578$ by $1$, and its supremum is outside the expectation, which makes the right side smaller. It holds for every norm. The factor $d$ cannot be improved for all norms: if $X$ is a standard Gaussian vector and the norm is Euclidean, then $\mathbb E\varphi(X)^2=\|\varphi\|^2\le1$ and $\mathbb E\|X\|^2=d$. For the sup norm the factor $\log d$ of Theorem~\ref{thm:boucheron:nemirovski} is much better, but there the supremum is inside the expectation.
+\end{remark}
+
+\begin{theorem}[Sums in spaces close to a Hilbert space]\label{thm:boucheron:nemirovski-banach-mazur}
+  \lean{ProbabilityTheory.integral_norm_sum_sq_le_norm_mul_norm_symm_sq_mul, ProbabilityTheory.integral_norm_sum_sq_le_banachMazurDist_sq_mul}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.25, due to D\"umbgen, van de Geer, Veraar and Wellner (2010). The hypothesis that the $X_i$ are centered is missing in the exercise}
+Let $F$ be a Banach space that is isomorphic to a Hilbert space $H$, and let $D$ be the Banach--Mazur distance of $F$ and $H$. If $X_1,\dots,X_n$ are pairwise independent, centered and square integrable random vectors in $F$, then $\mathbb E\big\|\sum_iX_i\big\|^2\le D^2\sum_i\mathbb E\|X_i\|^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For an isomorphism $T\colon F\to H$, orthogonality in $H$ gives
+$\mathbb E\big\|\sum_iX_i\big\|^2\le\|T^{-1}\|^2\sum_i\mathbb E|TX_i|^2\le\|T^{-1}\|^2\|T\|^2\sum_i\mathbb E\|X_i\|^2$. Take the infimum over $T$.
+\end{proof}
 
 \section{Entropies of a convex function (Chapter~14)}
 
@@ -2039,6 +2162,7 @@ $F=\{0,-x\}$. Then $M=0$ and $Z=X$, but $(Z-\mathbb EZ)_+$ is not zero.
 \item Theorem~11.8: the inequality $\Sigma^2+\sigma^2\le8\,\mathbb EZ+2\sigma^2$ is false for suprema without absolute values; see Remark~\ref{rem:boucheron:weak-wimpy}.
 \item Proof of Theorem~11.17: a factor $2$ is lost in the last step, which gives $2\cdot18^2\,\mathbb EM$ in place of $18^2\,\mathbb EM$. The statement is correct; see Remark~\ref{rem:boucheron:weak-wimpy-unbounded}.
 \item Lemma~12.4 is false: the bound does not pass to conditional means with the same constant $\kappa$. Theorem~12.3 fails if $W=0$ with positive probability, for example for a process that vanishes; otherwise it is correct, with the better constant $\sqrt2$ for both tails together. See Remark~\ref{rem:boucheron:self-normalized}.
+\item Exercise~13.25: the condition $\mathbb EX_i=0$ is missing. For $\mathbb B=\mathbb H=\mathbb R$ and $X_1=X_2=1$ the left side is $4$ and the right side is $2$; see Theorem~\ref{thm:boucheron:nemirovski-banach-mazur}.
 \item Remark~14.6: the function $|x|^p$ with $1<p<2$ is given as an example on the whole line. But $1/\Phi''$ is a multiple of $|x|^{2-p}$, which is not
   concave on $\mathbb R$, and the $\Phi$-entropy is not subadditive; see Theorem~\ref{thm:boucheron:abs-power}. The example is correct on $[0,\infty)$, and for $p=2$.
 \item Theorem~14.7: the condition $\tilde Z\le\min_iZ_i$ is not sufficient; see Remark~\ref{rem:boucheron:sobolev}.

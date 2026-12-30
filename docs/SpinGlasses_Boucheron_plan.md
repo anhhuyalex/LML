@@ -73,7 +73,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 11.1, 11.10, 11.11 (variance of suprema) | done: `ForMathlib/Probability/Concentration/SupremumVariance.lean`, for countable families without attained suprema |
 | 11.4, 11.8, 11.9 | done, 11.8 corrected: `Moments/{Symmetrization,Desymmetrization,RademacherContraction}.lean`; counterexample in `SupremumVarianceCounterexample.lean` |
 | 11.2, 11.3 | done: `Concentration/Nemirovski.lean` (sign-invariant laws, also centered vectors), `Concentration/NemirovskiOptimality.lean`, `Gaussian/SupNormMean.lean`, `MaximumDistributionFunction.lean`. Kept: the lower bound in 11.3 needs an atomless law with a concave distribution function. Open: the three asymptotic regimes of `V / Σ²` for Gaussian entries |
-| 13.9, 13.10 (Nemirovski for other norms) | **missing** |
+| 13.9, 13.10, Exercise 13.25 (Nemirovski for other norms) | done: `RandomMatrix/IndependentSumSecondMoment.lean`, `Moments/IndependentSum/FiniteDimensionalNorm.lean`, with `d` in place of `578 d` by John's theorem (`Analysis/Normed/Module/JohnFunctionals.lean`). `Independence/SignAveraging.lean` has the step shared with 11.2. Kept: Hermitian matrices over `ℂ`, because Tau Ceti's trace exponential bounds are for them. Open: 13.23, 13.24 |
 | 11.5–11.7 | done: `RademacherContraction.lean`; 11.5 is the case `u = α v` |
 | 11.12–11.15 | done: `Moments/IndependentSum/HoffmannJorgensen.lean` (three separate levels, any seminormed group); 11.12 is Lévy's inequality in Tau Ceti. Kept: finitely many vectors indexed by `ℕ`, as in Tau Ceti; for a finite index set `T` use the sup norm on `T → ℝ` |
 | 11.16, 11.17 | done with better constants: `Independence/LargeValues.lean`, `Concentration/WeakWimpyVariance.lean`. Kept: one sample space for all `i`, because the symmetrization files have it; pointwise envelopes in 15.14, because the first bound uses them at every sample point |
@@ -85,7 +85,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 13.1–13.4 | LML: `EntropyChaining.lean`, `CumulantMaximum.lean`; Tau Ceti: `Gaussian/{Slepian,SudakovFernique}.lean` |
 | 13.5, 13.7 (small sets of a VC class) | LML: `UniformLawRadius`/`vc-small-sets`, constants to compare |
 | 13.6 (Haussler) | the exponent `V` is **missing** (LML has `2 + δ`; the book does not prove it) |
-| 13.8 | Tau Ceti: `RandomMatrix/Concentration/` |
+| 13.8 | done: mean and tail for sub-Gaussian coefficients in `RandomMatrix/SubGaussianSeries.lean`; variance and concentration in any unital C⋆-algebra in `Gaussian/CStarAlgebraSeries.lean`. Tau Ceti has the Laplace transform method in `RandomMatrix/Concentration/` |
 | 13.11, 13.13, 13.14 | LML: covering numbers of balls; Tau Ceti: `SparseRecovery/` |
 | 13.18–13.21 (peeling, risk bounds) | LML: `ExcessRisk.lean`, `EmpiricalRiskMinimization.lean`; 13.19–13.21 **missing** |
 | 14.1–14.10, Exercise 14.4 (Φ-entropies, Φ-Sobolev) | **done**, see below |

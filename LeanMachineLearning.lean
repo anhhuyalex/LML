@@ -271,6 +271,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzQuadratic
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.LocallyLipschitzAlgebra
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Module.DistortionLowerBound
+public import LeanMachineLearning.ForMathlib.Analysis.Normed.Module.JohnFunctionals
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Module.NormSMulAdd
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Module.UniformSMul
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Operator.DenseSpan
@@ -1144,6 +1145,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.PredictableFrame
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.BobkovInequality
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.BoundedReweighting
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CStarAlgebraSeries
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CdfAnalytic
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Centering
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
@@ -1770,6 +1772,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Independence.PiGroupCoo
 public import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
 public import LeanMachineLearning.ForMathlib.Probability.Independence.PivotMul
 public import LeanMachineLearning.ForMathlib.Probability.Independence.SectionBound
+public import LeanMachineLearning.ForMathlib.Probability.Independence.SignAveraging
 public import LeanMachineLearning.ForMathlib.Probability.IndependentSampleMeasure
 public import LeanMachineLearning.ForMathlib.Probability.IndependentUnion
 public import LeanMachineLearning.ForMathlib.Probability.InfConvolutionInequality
@@ -1937,6 +1940,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.EfronSteinLindeberg
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.ExpSumUpperTail
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.ExponentialLawLargeNumbers
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.FiniteDimensionalNorm
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.GramDeviation
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.HoffmannJorgensen
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.IidSumExpansion
@@ -2146,6 +2150,7 @@ public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianPr
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianRIP
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianSingularValues
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianTraceNormalApproximation
+public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.IndependentSumSecondMoment
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.MarchenkoPasturAlmostSure
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.MarchenkoPasturConvergence
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.RandomPopulation
@@ -2161,6 +2166,7 @@ public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.Ridge.Ridg
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.Ridge.RidgeSelfConsistentLargeLoad
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SemicircleConvergence
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SpectralConvergence
+public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SubGaussianSeries
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SymmetrizedGaussianMatrix
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.TwoResolventEquivalent
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.WignerTraceNormalApproximation
