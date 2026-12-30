@@ -863,5 +863,7 @@ available and are now cited in the list at the end of the chapter. Of the exampl
 
 - [ ] Read the uncited examples and remarks one by one, and formalize or cite those that make a precise claim. Examples: 1.1-1.3, 2.2, 2.5, 2.12,
   3.4, 3.10, 3.19, 4.2, 4.4, 4.14, 7.2, 7.8, 7.9, 8.2-8.4, 8.7, 8.10.
-- [ ] Compare `StieltjesInversion.lean` and `StieltjesContinuity.lean` with Tau Ceti's `MeasureTheory/Measure/ResolventTransform/`
-  (`Inversion.lean`, `WeakConvergence.lean`, `InProbability.lean`), and use Tau Ceti's theorems where they are at least as general.
+- [x] Compare `StieltjesInversion.lean` and `StieltjesContinuity.lean` with Tau Ceti's `MeasureTheory/Measure/ResolventTransform/`. The
+  continuity theorem for random measures now follows from Tau Ceti's `InProbability.lean` (about 100 lines of proof became 40, and the
+  filter need not be countably generated). Kept: the inversion formula against bounded continuous functions and at continuity points, which
+  Tau Ceti has only for intervals, and the quantitative comparison of two measures.
