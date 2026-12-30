@@ -1083,8 +1083,19 @@ Duplicates and generalizations (29 December, after the continuity results):
 - [x] The transcendence criterion of Section 2.4, without the Ising model: `PoleTranscendence.lean`. It reuses
   `TauCeti.RationalSpecialization.regularSubring` and shares `coeff_aeval_eq_neg_sum` and the minimal degree
   lemmas with `DifferentialTranscendence.lean`.
-- [ ] The pole analysis: Proposition A.1 and Lemmas A.2–A.6 (transfer matrix of the open `L × M` grid, resonant
-  normal form, all odd trees, the product formula, a witness tree with a simple pole).
+- [ ] The pole analysis (Proposition A.1, Lemmas A.2–A.6), in this order. None of it is in Lean yet.
+  1. Lemma A.6, the product formula. Checked numerically on 29 December for random all odd trees, `r = 2..8`, every
+     primitive root. First a model independent lemma: for arcs forming a tree on a finite set of events, with
+     strictness `ε`, the sum over compatible weak orders of `∏` over proper prefixes `U_C / (1 - U_C)` equals
+     `∏_a U_a ^ ε_a / (1 - U_a)`, where `U_C` is the product of the `U_a` leaving `C`. On paper this follows from
+     writing both sides as the sum over the gaps along the arcs, for `‖U_a‖ < 1` with the `U_a` independent. That
+     avoids the paper's variables `v_e` with `∏ v_e = 1` and the inversion of the map to the `U_a`. Define the sum
+     over weak orders by recursion on finite sets (last block), not by ordered partitions.
+  2. Lemma A.2 (stabilization): reuse the transfer matrix of `IsingCylinder.lean` and the cluster coefficients.
+  3. Lemma A.3 (resonant normal form). The paper uses the Baker–Campbell–Hausdorff series for connected support.
+     Possibly avoidable: set the variables outside a disconnected support to zero, so that the operators factor as a
+     tensor product and the logarithm has no mixed term. To be checked on paper first.
+  4. Lemmas A.4, A.5 and Proposition A.1 (witness tree `W_r`).
 - [ ] Apply the criterion to the Ising series; `d/dq` on `RatFunc ℚ` extends from polynomials by
   `TauCeti.Derivation.extendOfIsLocalization`. Then the transfer to the other series (Lemma 2.3).
 - [ ] Generalizations kept for now, no caller: infinitely many series (apply the criterion to finite subfamilies);
