@@ -33,14 +33,6 @@ open MeasureTheory ProbabilityTheory
 
 namespace SpinGlasses
 
-/-- The minimum of a function is the opposite of the maximum of its opposite. -/
-private lemma min_eq_neg_max_neg {S : Type*} [Fintype S] [Nonempty S] (f : S → ℝ) :
-    f.min = -Function.max fun σ => -f σ := by
-  refine le_antisymm (le_neg.2 (Finset.sup'_le _ _ fun σ hσ => ?_))
-    (Finset.le_inf' _ _ fun σ hσ => ?_)
-  · exact neg_le_neg (Finset.inf'_le _ hσ)
-  · exact neg_le.2 (Finset.le_sup' (fun σ => -f σ) hσ)
-
 /-- The number of pairs `i < j` is at most `n²`. -/
 private lemma card_pairs_le (n : ℕ) :
     (Fintype.card {p : Fin n × Fin n // p.1 < p.2} : ℝ) ≤ (n : ℝ) ^ 2 := by
@@ -113,10 +105,10 @@ theorem abs_integral_min_sk_sub_gaussian_le {n : ℕ} {Ω : Type*} [MeasurableSp
   have hmin : ∀ x : {p : Fin n × Fin n // p.1 < p.2} → ℝ, (fun σ : Fin n → ℤˣ =>
       (n : ℝ) ^ (-3 / 2 : ℝ) * ∑ k, x k * (σ k.val.1 * σ k.val.2 : ℤ)).min =
         -Function.max fun σ => ∑ k, x k * a k σ := fun x => by
-    rw [min_eq_neg_max_neg]
+    rw [← neg_neg fun σ : Fin n → ℤˣ => _, ← neg_max_eq_min_neg]
     congr 2
     ext σ
-    rw [Finset.mul_sum, ← Finset.sum_neg_distrib]
+    rw [Pi.neg_apply, Finset.mul_sum, ← Finset.sum_neg_distrib]
     exact Finset.sum_congr rfl fun k _ => by simp only [a]; ring
   simp only [hmin, integral_neg]
   rw [neg_sub_neg, abs_sub_comm]

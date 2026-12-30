@@ -8623,6 +8623,58 @@ For $c=1$ we have $S(1)=\infty$. The path $c=0$ is allowed only for $b<1$. Then 
 Let $0<c<1$, and suppose that $c$ is a minimizer. Let $r>0$ be the number with $c=\mathbb E\tanh^2(\sqrt rG)$. By Lemma~\ref{lem:pp:quadratic-two-values}(1) and Theorem~\ref{thm:pp:second-rs-equation}(4), $r=\alpha L^2c$ with $L=b/(1-b(1-c))$. Let $B=\mathbb E(1-\tanh^2(\sqrt rG))^2$. Then $c<rB$, because $\mathbb E\tanh^2(\sqrt rG)<r\,\mathbb E(1-\tanh^2(\sqrt rG))^2$ by the Poincar\'e inequality, see Lemma~\ref{lem:pp:even-poincare}. So $c<\alpha L^2cB$, which gives $\alpha L^2B>1$. By Lemma~\ref{lem:pp:quadratic-two-values}(2) the second part of Theorem~\ref{thm:pp:at-instability} applies with $A=L^2$. It gives a path with two values and a smaller value of the functional.
 \end{proof}
 
+\begin{lemma}[Constant paths at low temperature]\label{lem:pp:gaussian-hopfield-constant-bound}
+  \lean{Real.log_cosh_le_mul_tanh,
+        Real.abs_sub_log_two_le_mul_tanh,
+        SpinGlasses.exists_const_isingEntropy_le,
+        SpinGlasses.le_of_forall_quadraticPathValue_add_isingEntropy}
+  \leanok
+  \uses{lem:pp:quadratic-path-value, thm:pp:gaussian-hopfield-low-temperature}
+\litsource{No source found for this statement}
+Let $m=\mathbb E|G|=\sqrt{2/\pi}$.
+\begin{enumerate}
+\item For every $w>0$ there is a constant $c\in[0,1]$ with $w(1-c)\le m$ and $S(c)\le\frac12(wm+\log2)$.
+\item For all $b>0$, $\alpha\ge0$ and $t\in(0,1)$, every number $P$ that is at most $\alpha W_b(p)+S(p)$ for all allowed paths $p$ satisfies
+\[
+ P\le\alpha\Bigl(\frac b{2(1-t)}-\frac12\log(1-t)\Bigr)+\frac12\Bigl(\frac{bm^2}t+\log2\Bigr).
+\]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) Let $c=\mathbb E\tanh^2(wG)$. Gaussian integration by parts gives $w(1-c)=\mathbb E\,G\tanh(wG)\le m$. The entropy is $S(c)=\mathbb E\log\cosh(wG)-\frac12w^2(1-c)$, and $\log\cosh x\le|x|$. The function $\log\cosh$ is convex with the value $0$ at $0$, so $|x|-\log2\le\log\cosh x\le x\tanh x$. With $x=wG$ this gives $w^2(1-c)\ge wm-\log2$.
+
+(2) Take $w=bm/t$ in (1). Then $b(1-c)\le t<1$, so the constant path $c$ is allowed. Use the formula of Lemma~\ref{lem:pp:quadratic-path-value}(3) for $W_b(c)$ and the bounds $c\le1$ and $b(1-c)\le t$.
+\end{proof}
+
+\begin{theorem}[The largest energy of the Hopfield model with Gaussian patterns]\label{thm:pp:gaussian-hopfield-ground-state}
+  \lean{SpinGlasses.exists_tendsto_integral_abs_max_half_mul_sq,
+        SpinGlasses.integrable_max_half_mul_sq,
+        SpinGlasses.sqrt_two_mul_sum_patternField_sq,
+        SpinGlasses.exists_tendsto_integral_abs_max_norm,
+        MeasureTheory.tendsto_integral_abs_sqrt_sub_sqrt,
+        Monotone.apply_max_eq}
+  \leanok
+  \uses{lem:pp:gaussian-hopfield-constant-bound, thm:pp:gaussian-hopfield-low-temperature, thm:pp:min-loss-general}
+\litsource{The upper bound for the mean of the norm is Chevet's inequality with constant $1$: Vershynin, \emph{High-Dimensional Probability}, first edition, Exercise~8.7.4; no source found for the limit in this form}
+Let $X$ be a matrix with $M_N$ rows and $N$ columns and independent standard Gaussian entries, and let $M_N/N\to\alpha$ with $\alpha>0$. There is a number $E$ such that, in $L^1$,
+\[
+ \frac1N\max_{\sigma\in\{\pm1\}^N}\frac{|X\sigma|^2}{2N}\to E,
+ \qquad
+ \frac1N\max_{\sigma\in\{\pm1\}^N}|X\sigma|\to\sqrt{2E}.
+\]
+For every $b>0$ we have $0\le E-b^{-1}P_b(\alpha)\le b^{-1}\log2$, where $P_b(\alpha)$ is the minimum in Theorem~\ref{thm:pp:gaussian-hopfield-low-temperature}. So $E=\lim_{b\to\infty}b^{-1}P_b(\alpha)$. Moreover
+\[
+ \sqrt{2E}\le\sqrt\alpha+\sqrt{2/\pi}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The free energy per spin converges in $L^1$ to $P_b(\alpha)$ for every $b>0$. Apply Theorem~\ref{thm:pp:min-loss-general} to the loss $-\frac12(N^{-1/2}\sigma\cdot x)^2$. This gives the first limit and the bounds for $E-b^{-1}P_b(\alpha)$. For the second limit use $(\sqrt s-\sqrt t)^2\le|s-t|$.
+
+Let $m=\sqrt{2/\pi}$. Lemma~\ref{lem:pp:gaussian-hopfield-constant-bound}(2), divided by $b$, gives for $b\to\infty$ that $E\le\frac\alpha{2(1-t)}+\frac{m^2}{2t}$ for every $t\in(0,1)$. The choice $t=m/(\sqrt\alpha+m)$ gives $E\le\frac12(\sqrt\alpha+m)^2$.
+\end{proof}
+
 \begin{lemma}[Limits in mean from a small relative error]\label{lem:pp:relative-error-limit}
   \lean{MeasureTheory.exists_tendsto_integral_norm_sub_of_integral_norm_sub_le,
         MeasureTheory.eventually_integral_norm_sub_le_of_integral_norm_sub_le,

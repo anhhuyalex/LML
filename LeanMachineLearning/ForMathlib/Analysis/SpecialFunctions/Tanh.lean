@@ -212,6 +212,16 @@ theorem log_cosh_add_tanh_mul_sub_le_log_cosh (x y : ℝ) :
   simp only [hu] at key
   linarith
 
+/-- `log cosh x ≤ x tanh x`: the tangent line of `log cosh` at `x` is at most `0` at `0`. -/
+theorem log_cosh_le_mul_tanh (x : ℝ) : Real.log (Real.cosh x) ≤ x * Real.tanh x := by
+  have h := log_cosh_add_tanh_mul_sub_le_log_cosh x 0
+  simp only [Real.cosh_zero, Real.log_one] at h
+  linarith
+
+/-- `x tanh x` differs from `|x|` by at most `log 2`. -/
+theorem abs_sub_log_two_le_mul_tanh (x : ℝ) : |x| - Real.log 2 ≤ x * Real.tanh x :=
+  (abs_sub_log_two_le_log_cosh x).trans (log_cosh_le_mul_tanh x)
+
 /-- `|tanh|` is an increasing function of the absolute value. -/
 theorem abs_tanh_le_abs_tanh {x y : ℝ} : |Real.tanh x| ≤ |Real.tanh y| ↔ |x| ≤ |y| := by
   rw [abs_tanh, abs_tanh, tanh_strictMono.le_iff_le]

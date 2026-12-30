@@ -10,6 +10,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.LintegralPow
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Probability.Moments.Variance
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Convergence of a moment to zero gives convergence of the means
@@ -37,6 +38,8 @@ inequality `(∫⁻ ‖D‖) ^ p ≤ ∫⁻ ‖D‖ ^ p`.
 * `MeasureTheory.tendsto_integral_sq_sub_of_tendsto_variance`: convergence of the means and
   variances tending to `0` imply convergence in mean square.
 * `MeasureTheory.eq_of_tendsto_integral_norm_sub`: limits in mean are unique.
+* `MeasureTheory.tendsto_integral_abs_sqrt_sub_sqrt`: convergence in mean to a constant passes to
+  the square roots.
 -/
 
 @[expose] public section
@@ -180,5 +183,28 @@ theorem eq_of_tendsto_integral_norm_sub {E : Type*} [NormedAddCommGroup E] [l.Ne
       simpa [norm_sub_rev p] using norm_sub_le_norm_sub_add_norm_sub p (X i ω) q
   rwa [integral_const, probReal_univ, one_smul, integral_add' ((hX i).sub (integrable_const p)).norm
     ((hX i).sub (integrable_const q)).norm] at h
+
+/-- **Convergence in mean and the square root.** If `D i` tends to the constant `a` in mean, on
+probability spaces that may vary with `i`, then `√(D i)` tends to `√a` in mean, because
+`(√t - √a)² ≤ |t - a|`. -/
+theorem tendsto_integral_abs_sqrt_sub_sqrt {D : ∀ i, Ω i → ℝ} {a : ℝ}
+    (hD : ∀ᶠ i in l, Integrable (D i) (P i))
+    (h : Tendsto (fun i => ∫ ω, |D i ω - a| ∂P i) l (𝓝 0)) :
+    Tendsto (fun i => ∫ ω, |√(D i ω) - √a| ∂P i) l (𝓝 0) := by
+  have key (t : ℝ) : (√t - √a) ^ 2 ≤ |t - a| := by
+    rw [← sq_abs, ← Real.sq_sqrt (abs_nonneg (t - a))]
+    exact pow_le_pow_left₀ (abs_nonneg _) (Real.abs_sqrt_sub_sqrt_le t a) 2
+  have hm (i : ι) (hi : Integrable (D i) (P i)) :
+      AEStronglyMeasurable (fun ω => √(D i ω) - √a) (P i) :=
+    (Real.continuous_sqrt.comp_aestronglyMeasurable hi.1).sub aestronglyMeasurable_const
+  have hs (i : ι) (hi : Integrable (D i) (P i)) :
+      Integrable (fun ω => (√(D i ω) - √a) ^ 2) (P i) :=
+    (hi.sub (integrable_const a)).abs.mono' ((hm i hi).pow 2) (.of_forall fun ω => by
+      simpa only [Real.norm_eq_abs, abs_sq, Pi.sub_apply] using key (D i ω))
+  refine tendsto_integral_abs_of_tendsto_integral_sq
+    (hD.mono fun i hi => (memLp_two_iff_integrable_sq (hm i hi)).2 (hs i hi))
+    (squeeze_zero' (.of_forall fun i => integral_nonneg fun ω => sq_nonneg _)
+      (hD.mono fun i hi => integral_mono (hs i hi) (hi.sub (integrable_const a)).abs
+        fun ω => key (D i ω)) h)
 
 end MeasureTheory

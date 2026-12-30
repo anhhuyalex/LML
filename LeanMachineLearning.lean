@@ -927,6 +927,7 @@ public import LeanMachineLearning.ForMathlib.Order.Filter.Extr
 public import LeanMachineLearning.ForMathlib.Order.Filter.UltrafilterChoice
 public import LeanMachineLearning.ForMathlib.Order.FiniteCommonBound
 public import LeanMachineLearning.ForMathlib.Order.FixedPoints
+public import LeanMachineLearning.ForMathlib.Order.FunctionMax
 public import LeanMachineLearning.ForMathlib.Order.Interval.Finset.Basic
 public import LeanMachineLearning.ForMathlib.Order.Interval.Finset.FinSwap
 public import LeanMachineLearning.ForMathlib.Order.Interval.Finset.Nat
@@ -2619,6 +2620,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FullCasca
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FullTreeDisorder
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FullTreeLeafWeights
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.GaussianHopfield
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.GaussianHopfieldGroundState
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.GaussianHopfieldInstability
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.GhirlandaGuerraAtMinimizers
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HalfSpaceCapacity
