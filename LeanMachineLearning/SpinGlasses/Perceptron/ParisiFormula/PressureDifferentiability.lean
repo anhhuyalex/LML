@@ -130,10 +130,7 @@ theorem perceptronParisiValue_mono (hf : f ∈ measurableLinearGrowth)
     perceptronParisiValue f α ≤ perceptronParisiValue g α := by
   obtain ⟨h1, h2⟩ := integrable_and_integrable_exp_of_isBigO hf.1 hf.2
   obtain ⟨h3, h4⟩ := integrable_and_integrable_exp_of_isBigO hg.1 hg.2
-  simpa using perceptronParisiValue_le_add_of_integrable (ε := 0) hf.1 h1 h2 hg.1 h3 h4 hα
-    fun k ζ q hq hq1 => by
-      simpa using stepPathRecursion_le_stepPathRecursion_of_integrable (T := 1) hf.1 hg.1 h
-        (by simpa using h1) (by simpa using h3) (by simpa using h4) hq hq1
+  exact perceptronParisiValue_mono_of_integrable hf.1 h1 h2 hg.1 h3 h4 hα h
 
 /-- **The variational value is continuous for dominated convergence almost everywhere:** if the
 measurable functions `g i` converge to `f` almost everywhere and satisfy one bound of linear growth,

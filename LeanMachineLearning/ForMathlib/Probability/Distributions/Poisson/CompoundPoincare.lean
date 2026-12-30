@@ -6,7 +6,9 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Probability.ConditionalProbability
+public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Moments.Variance
+public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Probability.Distributions.CompoundPoisson.Basic
 import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
@@ -35,6 +37,10 @@ inequality of the Poisson law of `N`. The two bounds add up exactly to the right
 * `ProbabilityTheory.evariance_compoundPoissonMeasure_eq`: the law of total variance.
 * `ProbabilityTheory.evariance_compoundPoissonMeasure_le`,
   `ProbabilityTheory.evariance_compoundPoissonMeasure_cond_le`: the Poincaré inequality.
+* `ProbabilityTheory.variance_compoundPoissonMeasure_le_of_abs_sub_le`,
+  `ProbabilityTheory.variance_prod_poissonMeasure_comp_sum_range_le`: the variance is at most
+  `C² r` when one more jump changes the function by at most `C`; under the compound Poisson law, and
+  for a Poisson number of independent terms.
 
 ## References
 
@@ -173,6 +179,55 @@ theorem evariance_compoundPoissonMeasure_le (r : ℝ≥0) (hf : Measurable f) :
   refine mul_le_mul_right (lintegral_mono fun x ↦ lintegral_mono fun y ↦
     ENNReal.ofReal_le_ofReal (sq_le_sq.2 ?_)) _
   grind
+
+/-- **Variance under a compound Poisson law for bounded increments**: if one more jump changes `f`
+by at most `C`, then the variance of `f` under the compound Poisson law with the rate `r` is at
+most `C² r`. -/
+theorem variance_compoundPoissonMeasure_le_of_abs_sub_le (r : ℝ≥0) (hf : Measurable f) {C : ℝ}
+    (hC : ∀ x, ∀ᵐ y ∂μ, |f (x + y) - f x| ≤ C) :
+    Var[f; compoundPoissonMeasure r μ] ≤ C ^ 2 * r := by
+  refine ENNReal.toReal_le_of_le_ofReal (by positivity) ?_
+  refine (evariance_compoundPoissonMeasure_le r hf).trans ?_
+  have h : ∫⁻ x, ∫⁻ y, ENNReal.ofReal ((f (x + y) - f x) ^ 2) ∂μ
+      ∂compoundPoissonMeasure r μ ≤ ENNReal.ofReal (C ^ 2) := by
+    refine lintegral_le_const (ae_of_all _ fun x ↦ lintegral_le_const ?_)
+    filter_upwards [hC x] with y hy
+    exact ENNReal.ofReal_le_ofReal (sq_le_sq' (abs_le.1 hy).1 (abs_le.1 hy).2)
+  refine (mul_le_mul_right h _).trans_eq ?_
+  rw [mul_comm, ENNReal.ofReal_mul (sq_nonneg C), ENNReal.ofReal_coe_nnreal]
+
+/-- The sum of a Poisson number of terms `g (x j)`, with independent points `x j` of law `ν`, has
+the compound Poisson law whose jumps have the law of `g`. -/
+theorem hasLaw_sum_range_comp_compoundPoissonMeasure {X : Type*} [MeasurableSpace X]
+    (ν : Measure X) [IsProbabilityMeasure ν] {g : X → E} (hg : Measurable g) (r : ℝ≥0) :
+    HasLaw (fun p : ℕ × (ℕ → X) ↦ ∑ j ∈ Finset.range p.1, g (p.2 j))
+      (compoundPoissonMeasure r (ν.map g))
+      ((poissonMeasure r).prod (Measure.infinitePi fun _ : ℕ ↦ ν)) := by
+  have hS : Measurable fun p : ℕ × (ℕ → E) ↦ ∑ j ∈ Finset.range p.1, p.2 j :=
+    measurable_from_prod_countable_right fun n ↦
+      show Measurable fun x : ℕ → E ↦ ∑ j ∈ Finset.range n, x j by fun_prop
+  have hP : MeasurePreserving (Prod.map id fun (x : ℕ → X) j ↦ g (x j))
+      ((poissonMeasure r).prod (Measure.infinitePi fun _ : ℕ ↦ ν))
+      ((poissonMeasure r).prod (Measure.infinitePi fun _ : ℕ ↦ ν.map g)) :=
+    (MeasurePreserving.id _).prod
+      ⟨by fun_prop, Measure.infinitePi_map_pi (fun _ ↦ ν) fun _ ↦ hg⟩
+  refine ⟨(hS.comp hP.measurable).aemeasurable, ?_⟩
+  rw [← map_sum_range_prod_poissonMeasure, ← hP.map_eq, Measure.map_map hS hP.measurable]
+  rfl
+
+/-- **Variance of a function of a Poisson sum with bounded increments**: let `x j` be independent
+points of law `ν` and `K ~ Po(r)` independent of them. If one more term `g t` changes `f` by at
+most `C`, then `Var f(∑_{j < K} g (x j)) ≤ C² r`. This uses that all terms have the same law. -/
+theorem variance_prod_poissonMeasure_comp_sum_range_le {X : Type*} [MeasurableSpace X]
+    (ν : Measure X) [IsProbabilityMeasure ν] {g : X → E} (hg : Measurable g) (r : ℝ≥0)
+    (hf : Measurable f) {C : ℝ} (hC : ∀ x, ∀ᵐ t ∂ν, |f (x + g t) - f x| ≤ C) :
+    Var[fun p : ℕ × (ℕ → X) ↦ f (∑ j ∈ Finset.range p.1, g (p.2 j));
+      (poissonMeasure r).prod (Measure.infinitePi fun _ : ℕ ↦ ν)] ≤ C ^ 2 * r := by
+  have hX := hasLaw_sum_range_comp_compoundPoissonMeasure ν hg r
+  refine (variance_map hf.aemeasurable hX.aemeasurable).symm.trans_le ?_
+  rw [hX.map_eq]
+  exact variance_compoundPoissonMeasure_le_of_abs_sub_le r hf fun x ↦
+    (ae_map_iff hg.aemeasurable (measurableSet_le (by fun_prop) measurable_const)).2 (hC x)
 
 /-- **The Poincaré inequality for the compound Poisson law with a finite jump measure `ν`**, which
 gives the rate `ν univ` and the normalized jump law. The jump measure may be zero. -/

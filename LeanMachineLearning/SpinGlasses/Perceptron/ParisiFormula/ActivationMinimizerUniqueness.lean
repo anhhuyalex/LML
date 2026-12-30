@@ -11,7 +11,6 @@ public import Mathlib.Topology.EMetricSpace.Lipschitz
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.AffineActivation
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConvexityInLaw
-import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathFunctionalSemicontinuity
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathMinimizerUniqueness
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryCurvature
@@ -70,7 +69,7 @@ private theorem monotonePathRecursion_le_half_add {f : ℝ → ℝ} {K : ℝ≥0
 /-- The minimizer is unique if the functional is the sum of the entropy and of a nonincreasing
 affine function of the mean of the path. It is the functional of an affine activation, up to a
 constant. The second derivatives in the recursion are zero, so every minimizer is constant. -/
-private theorem ae_eq_of_affine_mean {V : (ℝ → ℝ) → ℝ} {A b P : ℝ} (hb : 0 ≤ b)
+theorem ae_eq_of_affine_mean {V : (ℝ → ℝ) → ℝ} {A b P : ℝ} (hb : 0 ≤ b)
     (hV : ∀ p, IsMonotonePath 1 p → V p = A - b * ∫ u in (0 : ℝ)..1, p u)
     (hP : ∀ q, IsMonotonePath 1 q → (P : EReal) ≤ (V q : EReal) + isingEntropy q) {p p' : ℝ → ℝ}
     (hp : IsMonotonePath 1 p) (hp' : IsMonotonePath 1 p')
@@ -91,10 +90,10 @@ private theorem ae_eq_of_affine_mean {V : (ℝ → ℝ) → ℝ} {A b P : ℝ} (
     rw [hV q hq, monotonePathRecursion_affine _ _ hq, Real.sq_sqrt (by positivity)]
     ring
   refine ae_eq_of_forall_ae_eq_const (V := V) (fun q p p' hq hp hp' hlaw => ?_)
-    (fun q hq hle => ⟨_, hq.ae_eq_const_of_curvature (α := 1) (L := 0) (D₂ := 0) h1 h2
-      (by rw [hd']; exact differentiable_const _) (fun x => by simp [hd'])
-      (fun r ζ δ _ _ x => by rw [deriv_deriv_parisiRecursion_affine, abs_zero]) zero_le_one
-      (by simp) ?_⟩) hp hp' h h'
+    (fun q hq hle => ⟨_, (HasCurvatureBound.of_abs_deriv_le (L := 0) h1 h2
+      (by rw [hd']; exact differentiable_const _) fun r ζ δ _ _ x => by
+        rw [deriv_deriv_parisiRecursion_affine, abs_zero]).ae_eq_const (α := 1) zero_le_one
+          (by simp) hq ?_⟩) hp hp' h h'
   · linarith [monotonePathRecursion_le_half_add hL hconv hq hp hp' hlaw, hVg hq, hVg hp, hVg hp']
   · have hm := hL.continuous.measurable
     have hO := hL.isBigO_one_add_abs
@@ -171,8 +170,8 @@ theorem ae_eq_of_add_isingEntropy_eq_randomPerceptronParisiValue (h : IsIntegrab
       hpP'.le
   by_cases hne : ∀ᵐ θ ∂ν, ∃ a c, ∀ x, f θ x = a * x + c
   · -- all activation functions are affine: compare with the constant paths `0` and `1`
-    have h0 : IsMonotonePath 1 fun _ => 0 := ⟨monotoneOn_const, fun _ _ => ⟨le_rfl, zero_le_one⟩⟩
-    have h1 : IsMonotonePath 1 fun _ => 1 := ⟨monotoneOn_const, fun _ _ => ⟨zero_le_one, le_rfl⟩⟩
+    have h0 : IsMonotonePath 1 fun _ => 0 := .const ⟨le_rfl, zero_le_one⟩
+    have h1 : IsMonotonePath 1 fun _ => 1 := .const ⟨zero_le_one, le_rfl⟩
     have hi := h.integrable_monotonePathRecursion h0
     have hi' : Integrable (fun θ => monotonePathRecursion (f θ) 1 (fun _ => 0) -
         monotonePathRecursion (f θ) 1 fun _ => 1) ν :=

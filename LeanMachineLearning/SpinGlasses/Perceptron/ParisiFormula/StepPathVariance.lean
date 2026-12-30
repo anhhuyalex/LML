@@ -8,6 +8,7 @@ module
 import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.WeightedChebyshev
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionDerivativeIncrement
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathFirstVariation
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePath
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathRefinement
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 
@@ -22,8 +23,7 @@ inequality bounds it by the increments of the second moments of the derivative.
 
 ## Main results
 
-* `SpinGlasses.IsStepPath.integral_comp_eq_sum`, `SpinGlasses.IsStepPath.integral_sub_sq`: the
-  integrals of functions of a step path, and its variance.
+* `SpinGlasses.IsStepPath.integral_comp_eq_sum`: the integrals of functions of a step path.
 * `SpinGlasses.stepPathDerivSecondMoment_succ_sub_le`: the second moments of the derivative increase
   at most `L²` times as fast as the path.
 * `SpinGlasses.stepPathRecursion_integral_sub_le`: the comparison of a path and its mean.
@@ -56,56 +56,16 @@ theorem IsStepPath.integral_comp_eq_sum (h : IsStepPath k ζ q) (g : ℝ → ℝ
 
 /-- The mean of a step path is between `0` and its last value. -/
 theorem IsStepPath.integral_mem_Icc (h : IsStepPath k ζ q) :
-    ∫ u in (0 : ℝ)..1, stepPath k ζ q u ∈ Icc 0 (q k) := by
-  rw [h.integral_comp_eq_sum fun x => x]
-  refine ⟨Finset.sum_nonneg fun p hp => mul_nonneg (h.weight_sub_nonneg (Finset.mem_range.1 hp))
-    (h.value_nonneg (Finset.mem_range.1 hp)), ?_⟩
-  calc _ ≤ ∑ p ∈ Finset.range k, (ζ (p + 1) - ζ p) * q k :=
-        Finset.sum_le_sum fun p hp => mul_le_mul_of_nonneg_left
-          (h.value_le_last (Finset.mem_range.1 hp)) (h.weight_sub_nonneg (Finset.mem_range.1 hp))
-    _ = q k := by rw [← Finset.sum_mul, h.sum_weight_sub, one_mul]
-
-/-- The integral of a quadratic polynomial of a step path. -/
-theorem IsStepPath.integral_quadratic (h : IsStepPath k ζ q) (a b d : ℝ) :
-    ∫ u in (0 : ℝ)..1, (a * stepPath k ζ q u ^ 2 + b * stepPath k ζ q u + d) =
-      a * (∫ u in (0 : ℝ)..1, stepPath k ζ q u ^ 2) + b * (∫ u in (0 : ℝ)..1, stepPath k ζ q u) +
-        d := by
-  rw [h.integral_comp_eq_sum fun x => a * x ^ 2 + b * x + d, h.integral_comp_eq_sum fun x => x ^ 2,
-    h.integral_comp_eq_sum fun x => x]
-  rw [Finset.mul_sum, Finset.mul_sum]
-  conv_rhs => rw [← mul_one d, ← h.sum_weight_sub, Finset.mul_sum]
-  rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun p _ => by ring
-
-/-- **The variance of a step path** is the second moment minus the square of the mean. -/
-theorem IsStepPath.integral_sub_sq (h : IsStepPath k ζ q) {c : ℝ}
-    (hc : c = ∫ u in (0 : ℝ)..1, stepPath k ζ q u) :
-    ∫ u in (0 : ℝ)..1, (stepPath k ζ q u - c) ^ 2 =
-      (∫ u in (0 : ℝ)..1, stepPath k ζ q u ^ 2) - c ^ 2 := by
-  have e := h.integral_quadratic 1 (-(2 * c)) (c ^ 2)
-  rw [← hc] at e
-  refine (intervalIntegral.integral_congr fun u _ => ?_).trans (e.trans (by ring))
-  ring
-
-/-- The second moment of the distance to a constant `d` is the variance plus the square of the
-distance of the mean to `d`. -/
-theorem IsStepPath.integral_sub_sq_eq_add (h : IsStepPath k ζ q) {c : ℝ}
-    (hc : c = ∫ u in (0 : ℝ)..1, stepPath k ζ q u) (d : ℝ) :
-    ∫ u in (0 : ℝ)..1, (stepPath k ζ q u - d) ^ 2 =
-      (∫ u in (0 : ℝ)..1, (stepPath k ζ q u - c) ^ 2) + (c - d) ^ 2 := by
-  have h1 := h.integral_quadratic 1 (-(2 * d)) (d ^ 2)
-  rw [← hc] at h1
-  have h2 : ∫ u in (0 : ℝ)..1, (stepPath k ζ q u - d) ^ 2 = _ :=
-    (intervalIntegral.integral_congr fun u _ => by ring).trans h1
-  rw [h.integral_sub_sq hc, h2]
-  ring
+    ∫ u in (0 : ℝ)..1, stepPath k ζ q u ∈ Icc 0 (q k) :=
+  (h.isMonotonePath le_rfl).integral_mem_Icc
 
 /-- The variance is the least second moment of the distance to a constant. -/
 theorem IsStepPath.integral_sub_sq_le (h : IsStepPath k ζ q) {c : ℝ}
     (hc : c = ∫ u in (0 : ℝ)..1, stepPath k ζ q u) (d : ℝ) :
     ∫ u in (0 : ℝ)..1, (stepPath k ζ q u - c) ^ 2 ≤
       ∫ u in (0 : ℝ)..1, (stepPath k ζ q u - d) ^ 2 :=
-  (le_add_of_nonneg_right (sq_nonneg _)).trans_eq (h.integral_sub_sq_eq_add hc d).symm
+  (le_add_of_nonneg_right (sq_nonneg _)).trans_eq
+    ((h.isMonotonePath le_rfl).integral_sq_sub_eq_add hc d).symm
 
 /-- **A shift of the values of a step path** by a constant. The initial value stays `0`. -/
 theorem IsStepPath.add_const (h : IsStepPath k ζ q) {a : ℝ} (ha : 0 ≤ a) :

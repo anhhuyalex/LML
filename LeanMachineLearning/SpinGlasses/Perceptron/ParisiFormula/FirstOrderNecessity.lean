@@ -8,11 +8,13 @@ module
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.DerivSecondMomentOfWeight
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathWeights
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ConvexCombination
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.WeightFunctionTangent
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyFirstVariation
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyStrongConvexity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldStrongConcavity
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FirstOrderCondition
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.OptimalFieldPath
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathMinimizerUniqueness
@@ -27,7 +29,9 @@ The file `FirstOrderCondition.lean` gives a condition at a path `p` and an optim
 with values in `[0, c]`, `c < 1`. For every `v ∈ [0, c]` there are an optimal field path `h` of `p`
 and a number `t ≥ 0` with `α (J v - ∫ J (p u) du) + (Γ t - ∫ Γ (h u) du) + ∫ h p ≤ t v`, where `J`
 and `Γ` are the integrals of the second moments for `V` at `p` and for `ℓ` at `h`. The field path
-`h` may depend on `v`. It does not if the optimal field path of `p` is unique.
+`h` may depend on `v`. But the optimal field path of `p` is unique up to a set of measure zero
+(`FieldStrongConcavity.lean`), so one `h` serves for all `v`, and the condition characterizes the
+minimizers.
 
 The proof moves a small part of the mass of the law of `p` to `v`, or more generally in the
 direction of the law of any path `p'`. It compares the first variation of `V` with the one of the
@@ -43,6 +47,8 @@ paths (`MinimizerBelowOne.lean`). The sign of `α` has no effect.
 * `SpinGlasses.IsMonotonePath.exists_field_of_forall_le`: the condition at a number `v`.
 * `SpinGlasses.IsMonotonePath.exists_field_of_forall_le_of_lipschitzWith`: the same for convex
   Lipschitz activations, which need not be differentiable.
+* `SpinGlasses.randomPerceptronParisiValue_eq_iff_of_lipschitzWith`: a path below `1` is a minimizer
+  if and only if the condition holds with its optimal field path.
 
 ## References
 
@@ -201,7 +207,7 @@ theorem IsMonotonePath.exists_field_of_forall_le
     ⟨by linarith [hp.nonneg_total], by linarith⟩
   have hR0 : 0 < R := by linarith [hp.nonneg_total]
   obtain ⟨h, h', hh, hh', heq, hS, hle⟩ := hp.exists_fields_of_forall_le (p' := fun _ => v) hm hf hD
-    hf' hD₂ h0 hconv hR0.le (by rw [hR]; linarith) hcT ⟨monotoneOn_const, fun _ _ => hv⟩ hmin
+    hf' hD₂ h0 hconv hR0.le (by rw [hR]; linarith) hcT (.const hv) hmin
   have h2 : (1 / 2 : ℝ) ∈ Ioo (0 : ℝ) 1 := ⟨by norm_num, by norm_num⟩
   refine ⟨R, hR0, h, hh, hS, h' (1 / 2), hh'.mem_Icc _ h2, ?_⟩
   have e (g : ℝ → ℝ) : ∫ u in (0 : ℝ)..1, g (h' u) = g (h' (1 / 2)) := by
@@ -242,5 +248,58 @@ theorem IsMonotonePath.exists_field_of_forall_le_of_lipschitzWith {K : ℝ≥0} 
   have e {q : ℝ → ℝ} (hq : IsMonotonePath S q) (θ : Θ) := monotonePathRecursion_eq_of_smoothing
     (hL θ).continuous.measurable (hL θ).isBigO_one_add_abs hq hS.le
   simpa only [e hp, e hq] using hmin q hq
+
+/-- **The first-order condition characterizes the minimizers.** Let the activations be convex and
+`K`-Lipschitz, let `α ≥ 0`, let `p` be a path with values in `[0, S]` for a number `S < 1`, and let
+`h` be an optimal field path of `p`. Then `p` attains the infimum in the variational formula if and
+only if for every `v ∈ [0, 1)` there is a number `t ≥ 0` with
+`α (J v - ∫ J (p u) du) + (Γ t - ∫ Γ (h u) du) + ∫ h p ≤ t v`. The same `h` serves for all `v`,
+because the optimal field path is unique up to a set of measure zero. The number `S' ≥ v` is the
+total variance in `J`, and the smoothings have the variance `1 - S'`. The number `T` is the total
+variance in `Γ`. -/
+theorem randomPerceptronParisiValue_eq_iff_of_lipschitzWith {K : ℝ≥0} {S R : ℝ} {h : ℝ → ℝ}
+    (hm : Measurable (Function.uncurry f)) (hL : ∀ θ, LipschitzWith K (f θ))
+    (h0 : Integrable (fun θ => f θ 0) ν) (hconv : ∀ θ, ConvexOn ℝ univ (f θ)) (hα : 0 ≤ α)
+    (hS : S < 1) (hp : IsMonotonePath S p) (hh : IsMonotonePath R h) (hopt : isingEntropy p =
+      ((monotoneFieldFunctional h + (∫ u in (0 : ℝ)..1, h u * p u) / 2 : ℝ) : EReal)) :
+    (randomPerceptronParisiValue ν f α : EReal) =
+        ((α * ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν : ℝ) : EReal) + isingEntropy p ↔
+      ∀ v ∈ Ico (0 : ℝ) 1, ∃ S' ∈ Ioo (0 : ℝ) 1, v ≤ S' ∧ IsMonotonePath S' p ∧
+        ∃ T, 0 < T ∧ R ≤ T ∧ ∃ t ∈ Icc 0 T,
+        α * ((∫ θ, (∫ s in 0..v, parisiDerivSecondMomentOfWeight (fun x =>
+            Real.log (∫ y, Real.exp (f θ (x + √(1 - S') * y)) ∂gaussianReal 0 1)) S' 𝔽[p] s) ∂ν) -
+          ∫ θ, (∫ u in (0 : ℝ)..1, ∫ s in 0..p u, parisiDerivSecondMomentOfWeight (fun x =>
+            Real.log (∫ y, Real.exp (f θ (x + √(1 - S') * y)) ∂gaussianReal 0 1)) S' 𝔽[p] s) ∂ν) +
+        ((∫ s in 0..t, 𝔤[T, h] s) - ∫ u in (0 : ℝ)..1, ∫ s in 0..h u, 𝔤[T, h] s) +
+        (∫ u in (0 : ℝ)..1, h u * p u) ≤ t * v := by
+  refine ⟨fun hval v hv => ?_, fun hcond =>
+    randomPerceptronParisiValue_eq_of_lipschitzWith hm hL h0 hconv hα hh hcond hopt.le⟩
+  have hS' : max (max v S) (1 / 2) < 1 := max_lt (max_lt hv.2 hS) (by norm_num)
+  have hvS : v ≤ max (max v S) (1 / 2) := (le_max_left _ _).trans (le_max_left _ _)
+  have hpS := hp.mono ((le_max_right v S).trans (le_max_left _ (1 / 2)))
+  obtain ⟨R', hR', h', hh', hopt', t, ht, hle⟩ :=
+    hpS.exists_field_of_forall_le_of_lipschitzWith (v := v) (α := α) hm hL h0 hconv hS'
+      (fun q hq => hval.symm.trans_le ((IsIntegrableActivation.of_lipschitzWith hm hL
+        h0).randomPerceptronParisiValue_le_add_isingEntropy hα (hq.mono hS'.le))) ⟨hv.1, hvS⟩
+  refine ⟨_, ⟨by positivity, hS'⟩, hvS, hpS, max R R', by positivity, le_max_left _ _, t,
+    ⟨ht.1, ht.2.trans (le_max_right _ _)⟩, ?_⟩
+  -- the optimal field path for `v` is equal to `h` almost everywhere
+  have hae := hp.field_ae_eq_of_isingEntropy_eq hh hh' hopt hopt'
+  have hae' : ∀ᵐ u, u ∈ uIoc (0 : ℝ) 1 → u ∈ Ioo (0 : ℝ) 1 ∧ h u = h' u := by
+    filter_upwards [(ae_restrict_iff' measurableSet_Ioo).1 hae, Measure.ae_ne volume (1 : ℝ)]
+      with u hu hu1 hu01
+    rw [uIoc_of_le zero_le_one] at hu01
+    exact ⟨⟨hu01.1, lt_of_le_of_ne hu01.2 hu1⟩, hu ⟨hu01.1, lt_of_le_of_ne hu01.2 hu1⟩⟩
+  have e {t : ℝ} (ht : t ∈ Icc 0 R') :
+      ∫ s in 0..t, 𝔤[max R R', h] s = ∫ s in 0..t, 𝔤[R', h'] s := by
+    rw [Measure.map_congr hae]
+    exact hh'.integral_fieldSecondMoment_eq hR' le_rfl (le_max_right _ _) ht
+  have e1 : ∫ u in (0 : ℝ)..1, ∫ s in 0..h u, 𝔤[max R R', h] s =
+      ∫ u in (0 : ℝ)..1, ∫ s in 0..h' u, 𝔤[R', h'] s :=
+    intervalIntegral.integral_congr_ae (hae'.mono fun u hu hu01 => by
+      rw [(hu hu01).2, e (hh'.mem_Icc u (hu hu01).1)])
+  have e2 : ∫ u in (0 : ℝ)..1, h u * p u = ∫ u in (0 : ℝ)..1, h' u * p u :=
+    intervalIntegral.integral_congr_ae (hae'.mono fun u hu hu01 => by rw [(hu hu01).2])
+  rwa [e ht, e1, e2]
 
 end SpinGlasses

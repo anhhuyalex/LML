@@ -8,8 +8,6 @@ module
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricEquation
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricInstability
-import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyCoercivity
-import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MagnetizationEntropy
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.TanhSecondMoment
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
 import TauCeti.Probability.Distributions.Gaussian.Poincare
@@ -118,12 +116,8 @@ theorem one_lt_mul_integral_mul_integral_of_even (hf : Measurable f)
 /-- **The entropy of the constant path** `1` is infinite. -/
 theorem isingEntropy_const_one :
     isingEntropy (stepPath 1 (fun p => p) κ[1]) = ⊤ := by
-  rw [← stepPathConjugate_magnetizationFieldFunctional_zero]
-  refine stepPathConjugate_magnetization_eq_top (by simp) (le_of_eq ?_)
-  rw [intervalIntegral.integral_congr (g := fun _ => 1) fun u hu => by
-    rw [uIcc_of_le zero_le_one] at hu
-    exact stepPath_const _ hu.1]
-  simp
+  rw [isingEntropy_stepPath_const]
+  exact isingEntropy_eq_top_of_one_le_integral (by simp)
 
 /-- **For an even activation no constant path `q > 0` is a minimizer.** Let `f` be even, measurable
 and of bounded oscillation, for example bounded or Lipschitz. The value of the variational formula

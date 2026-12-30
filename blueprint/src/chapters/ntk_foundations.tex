@@ -337,7 +337,7 @@ apply the recursion twice. The coordinate form is the transport of the first par
 
 \begin{theorem}[Proper subspaces are Gaussian-null]\label{thm:ntkf:subspaceNull}
   \uses{thm:ntkf:gaussianDensity, lem:ntkf:mathlibGaussian}
-  \lean{ProbabilityTheory.pi_gaussianReal_eq_map_stdGaussian,
+  \lean{TauCeti.Probability.measurePreserving_ofLp_stdGaussian,
         ProbabilityTheory.stdGaussian_submodule_eq_zero,
         ProbabilityTheory.pi_gaussianReal_submodule_eq_zero}
   \leanok
@@ -348,7 +348,7 @@ If $K\subsetneq E$ is a proper linear subspace then $\gamma_E(K)=0$. For $\iota$
 \begin{proof}
   \leanok
 By Theorem~\ref{thm:ntkf:gaussianDensity} $\gamma_E$ has a density with respect to Lebesgue (Haar) measure, so it is absolutely continuous; a proper subspace is Haar-null (Mathlib's \texttt{Measure.addHaar\_submodule}). The product form follows by
-transporting along the identification of $\bigotimes_i\mathcal N(0,1)$ with $\gamma$ on $\mathbb R^\iota$ (\texttt{pi\_gaussianReal\_eq\_map\_stdGaussian}). This replaces a polynomial zero-set argument, which Mathlib does not provide.
+transporting along the identification of $\bigotimes_i\mathcal N(0,1)$ with $\gamma$ on $\mathbb R^\iota$ (\texttt{measurePreserving\_ofLp\_stdGaussian} of Tau Ceti). This replaces a polynomial zero-set argument, which Mathlib does not provide.
 \end{proof}
 
 \section{Averages of i.i.d.\ samples}\label{sec:ntkf:iid}

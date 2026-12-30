@@ -554,10 +554,10 @@ private theorem defect_bound_le_of_mem_comparisonBox {N m : ℕ} {α H s P B S D
     {x : ℝ × (Fin (r + 1) → ℝ) × (Fin m → ℝ)} (hx : x ∈ comparisonBox[r, m, α, H]) (j : Fin m)
     (hs : 0 < s) (hP : 0 ≤ P) (hB : 0 < B) (hD : 0 ≤ D) :
     (Real.log 2 + 2 * N * P * s ^ 2 +
-        3 * (√(N * x.2.1 (Fin.last r) + S + 2 * C ^ 2 * (N * x.1).toNNReal) + D)) /
+        3 * (√(N * x.2.1 (Fin.last r) + S + C ^ 2 * (N * x.1).toNNReal) + D)) /
           (s * x.2.2 j * B ^ 2) ≤
       (Real.log 2 + 2 * N * P * s ^ 2 +
-        3 * (√(N * H + S + 2 * C ^ 2 * (N * α).toNNReal) + D)) / (s * B ^ 2) := by
+        3 * (√(N * H + S + C ^ 2 * (N * α).toNNReal) + D)) / (s * B ^ 2) := by
   have h1 := hx.1.2
   have h2 := hx.2.1.2.2
   have hlog := Real.log_nonneg one_le_two
@@ -597,7 +597,7 @@ theorem exists_ghirlandaGuerra_overlapArray_limit_of_isMinOn
       2 * (∑' p, b N p ^ 2) / N ≤ pen N p * (1 / 2 - s N) ^ 2)
     (hrate : ∀ p : ℕ × ℕ, 0 < p.1 + p.2 → Tendsto (fun N : ℕ =>
       (Real.log 2 + 2 * N * pen N p * s N ^ 2 +
-        3 * (√(N * H + 2 ^ 2 * ∑' p, b N p ^ 2 + 2 * (C : ℝ) ^ 2 * (N * α).toNNReal) +
+        3 * (√(N * H + 2 ^ 2 * ∑' p, b N p ^ 2 + (C : ℝ) ^ 2 * (N * α).toNNReal) +
           2 * √(Var[fun u_c => Real.log (∑' α : Fin r → ℕ, ∏ i, leafLabel u_c α i).toReal;
             cascadeLaw(ζ)]) + ε N)) / (s N * b N p ^ 2)) atTop (𝓝 0)) :
     ∃ L : ℕ → Finset (Fin r → ℕ),
@@ -707,7 +707,7 @@ theorem eventually_dyadic_perturbation_conditions {a s : ℕ → ℝ} {b : ℕ �
 
 /-- **The defect bound of Lemma 5.5 tends to `0`.** For the perturbation of
 `eventually_dyadic_perturbation_conditions`, if `N s_N / a_N² → 0` and `√N / (s_N a_N²) → 0`, then
-the bound `(log 2 + 2 N 2^{-j} s² + 3 (√(N H + 4 ∑ b² + 2 C² (N α)₊) + c₁ + c₂)) / (s b_N(p)²)`
+the bound `(log 2 + 2 N 2^{-j} s² + 3 (√(N H + 4 ∑ b² + C² (N α)₊) + c₁ + c₂)) / (s b_N(p)²)`
 tends to `0`: the numerator is `2 N 2^{-j} s² + O(√N)` and the denominator is `s a_N² 4^{-j}`. -/
 theorem tendsto_dyadic_defect_bound {a s : ℕ → ℝ} {b : ℕ → ℕ × ℕ → ℝ}
     (hb : ∀ N p, b N p =
@@ -719,11 +719,11 @@ theorem tendsto_dyadic_defect_bound {a s : ℕ → ℝ} {b : ℕ → ℕ × ℕ 
     (H α : ℝ) (C : ℝ≥0) {c₁ c₂ : ℝ} (hc₁ : 0 ≤ c₁) (hc₂ : 0 ≤ c₂) {p : ℕ × ℕ}
     (hp : 0 < p.1 + p.2) :
     Tendsto (fun N : ℕ => (Real.log 2 + 2 * N * (1 / 2) ^ Nat.pair p.1 p.2 * s N ^ 2 +
-      3 * (√(N * H + 2 ^ 2 * ∑' q, b N q ^ 2 + 2 * (C : ℝ) ^ 2 * (N * α).toNNReal) + c₁ + c₂)) /
+      3 * (√(N * H + 2 ^ 2 * ∑' q, b N q ^ 2 + (C : ℝ) ^ 2 * (N * α).toNNReal) + c₁ + c₂)) /
         (s N * b N p ^ 2)) atTop (𝓝 0) := by
   have hj1 := Nat.one_le_pair hp
   set j := Nat.pair p.1 p.2
-  set K := 3 * √(|H| + 6 + 2 * (C : ℝ) ^ 2 * |α|) + Real.log 2 + 3 * (c₁ + c₂)
+  set K := 3 * √(|H| + 6 + (C : ℝ) ^ 2 * |α|) + Real.log 2 + 3 * (c₁ + c₂)
   have hlim := ((has.const_mul (2 * (1 / 2 : ℝ) ^ j)).add (hsa.const_mul K)).const_mul
     ((4 : ℝ) ^ j)
   simp only [mul_zero, add_zero] at hlim
@@ -739,12 +739,12 @@ theorem tendsto_dyadic_defect_bound {a s : ℕ → ℝ} {b : ℕ → ℕ × ℕ 
   have haN2 : a N ^ 2 ≤ N := (div_le_one (by positivity)).1 ha2N
   have hsq := (summable_and_tsum_sq_le_of_abs_le_pow_pair
     (abs_le_of_eq_ite_pow_pair (ha0 N) (hb N))).2
-  have hroot : √(N * H + 2 ^ 2 * ∑' q, b N q ^ 2 + 2 * (C : ℝ) ^ 2 * (N * α).toNNReal) ≤
-      √N * √(|H| + 6 + 2 * (C : ℝ) ^ 2 * |α|) := by
+  have hroot : √(N * H + 2 ^ 2 * ∑' q, b N q ^ 2 + (C : ℝ) ^ 2 * (N * α).toNNReal) ≤
+      √N * √(|H| + 6 + (C : ℝ) ^ 2 * |α|) := by
     rw [← Real.sqrt_mul (by positivity)]
     refine Real.sqrt_le_sqrt ?_
     have h1 : N * H ≤ N * |H| := mul_le_mul_of_nonneg_left (le_abs_self H) (by positivity)
-    have h2 : 2 * (C : ℝ) ^ 2 * (N * α).toNNReal ≤ 2 * (C : ℝ) ^ 2 * (N * |α|) :=
+    have h2 : (C : ℝ) ^ 2 * (N * α).toNNReal ≤ (C : ℝ) ^ 2 * (N * |α|) :=
       mul_le_mul_of_nonneg_left (by
         rw [Real.coe_toNNReal']
         exact max_le (mul_le_mul_of_nonneg_left (le_abs_self _) (by positivity))
@@ -752,7 +752,7 @@ theorem tendsto_dyadic_defect_bound {a s : ℕ → ℝ} {b : ℕ → ℕ × ℕ 
     nlinarith
   have hsqrt : 1 ≤ √(N : ℝ) := Real.one_le_sqrt.2 hN1
   have hnum : Real.log 2 + 2 * N * (1 / 2) ^ j * s N ^ 2 +
-      3 * (√(N * H + 2 ^ 2 * ∑' q, b N q ^ 2 + 2 * (C : ℝ) ^ 2 * (N * α).toNNReal) + c₁ + c₂) ≤
+      3 * (√(N * H + 2 ^ 2 * ∑' q, b N q ^ 2 + (C : ℝ) ^ 2 * (N * α).toNNReal) + c₁ + c₂) ≤
       2 * N * (1 / 2) ^ j * s N ^ 2 + K * √N := by
     have := mul_le_mul_of_nonneg_left hsqrt
       (add_nonneg (Real.log_nonneg one_le_two) (by positivity : 0 ≤ 3 * (c₁ + c₂)))

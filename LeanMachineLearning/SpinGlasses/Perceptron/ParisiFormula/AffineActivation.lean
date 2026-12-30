@@ -73,12 +73,8 @@ theorem monotonePathRecursion_affine (a c : ℝ) (hq : IsMonotonePath T q) :
   have h1 := tendsto_stepPathRecursion_monotonePathRecursion (by fun_prop) hO hq
     (fun n => (hp n).1) (fun n => (hp n).2.1) hlim
   have h2 : Tendsto (fun n => ∫ u in (0 : ℝ)..1, stepPath (n + 1) (ζ n) (p n) u) atTop
-      (𝓝 (∫ u in (0 : ℝ)..1, q u)) := by
-    refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ => norm_nonneg _)
-      (fun n => ?_) hlim)
-    rw [← intervalIntegral.integral_sub (hp n).1.monotone_stepPath.intervalIntegrable
-      hq.intervalIntegrable]
-    exact intervalIntegral.norm_integral_le_integral_norm zero_le_one
+      (𝓝 (∫ u in (0 : ℝ)..1, q u)) :=
+    hq.tendsto_integral (fun n => (hp n).1.isMonotonePath (hp n).2.1) hlim
   refine tendsto_nhds_unique h1 (Tendsto.congr (fun n =>
     (stepPathRecursion_affine a c (hp n).1 (hp n).2.1).symm) ?_)
   exact (((h2.const_sub T).const_mul (a ^ 2)).div_const 2).add_const c

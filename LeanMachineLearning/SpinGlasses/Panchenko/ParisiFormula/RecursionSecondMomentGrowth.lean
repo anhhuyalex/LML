@@ -38,6 +38,7 @@ derivative.
 
 * `SpinGlasses.exists_max_sub_mul_cosh_le`: the lower bound for a function that is locally bounded
   below by positive numbers.
+* `SpinGlasses.max_sub_mul_cosh_le_parisiRecursionMean`: the lower bound passes through the chain.
 * `SpinGlasses.max_sub_mul_cosh_le_deriv_deriv_parisiRecursion`: the lower bound of the second
   derivative.
 * `SpinGlasses.mul_sq_le_parisiDerivSecondMoment_succ_sub`: the growth of the second moments.
@@ -117,32 +118,38 @@ private theorem max_sub_mul_cosh_le_integral_tilted_parisiRecursion (hf : Differ
   rw [← mul_assoc, mul_assoc (B * _)]
   exact sub_le_sub_left (mul_le_mul_of_nonneg_left h4 hB') A
 
+/-- **The lower bound `max (0, A - B cosh (k x))` passes through the chain of the recursion,** for
+weights in `[0, 1]`. The constant `B` increases exponentially in the total variance. -/
+theorem max_sub_mul_cosh_le_parisiRecursionMean {g : ℝ → ℝ} {C : ℝ} (hf : Differentiable ℝ f)
+    (hD : ∀ x, |deriv f x| ≤ D) (hg : Measurable g) (hC : ∀ x, |g x| ≤ C) (hB : 0 ≤ B)
+    (h : ∀ x, max 0 (A - B * Real.cosh (k * x)) ≤ g x) :
+    ∀ {r : ℕ} {ζ : ℕ → ℝ} (δ : ℕ → ℝ), (∀ p < r, ζ p ∈ Icc (0 : ℝ) 1) → ∀ x,
+      max 0 (A - B * Real.exp ((k ^ 2 / 2 + |k| * D) * ∑ p ∈ Finset.range r, δ p ^ 2) *
+        Real.cosh (k * x)) ≤ parisiRecursionMean f g r ζ δ x
+  | 0, _, _, _, x => by simpa [parisiRecursionMean_zero] using h x
+  | r + 1, ζ, δ, hζ, x => by
+    have hm := hf.continuous.measurable
+    have hO := (hf.lipschitzWith_of_abs_deriv_le hD).isBigO_one_add_abs
+    have := isProbabilityMeasure_tilted_parisiRecursion hm hO r (fun p => ζ (p + 1))
+      (fun p => δ (p + 1)) (ζ 0) x (δ 0)
+    rw [parisiRecursionMean_succ]
+    exact (max_sub_mul_cosh_le_integral_tilted_parisiRecursion hf hD hB r ζ δ (hζ 0 r.succ_pos)
+      x).trans (integral_mono ((memLp_max_sub_mul_cosh _ (by positivity) _ _).integrable
+        one_le_two) (integrable_parisiRecursionMean hm hO hg hC r _ _ _ _ _) fun z =>
+          max_sub_mul_cosh_le_parisiRecursionMean hf hD hg hC hB h (fun p => δ (p + 1))
+            (fun p hp => hζ _ (Nat.succ_lt_succ hp)) _)
+
 /-- **The lower bound `max (0, A - B cosh (k x))` of the second derivative passes through the
-recursion,** for weights in `[0, 1]`. The constant `B` increases exponentially in the total
-variance. -/
+recursion,** for weights in `[0, 1]`. -/
 theorem max_sub_mul_cosh_le_deriv_deriv_parisiRecursion (hf : Differentiable ℝ f)
     (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
     (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂) (hB : 0 ≤ B)
-    (h : ∀ x, max 0 (A - B * Real.cosh (k * x)) ≤ deriv (deriv f) x) :
-    ∀ {r : ℕ} {ζ : ℕ → ℝ} (δ : ℕ → ℝ), (∀ p < r, ζ p ∈ Icc (0 : ℝ) 1) → ∀ x,
-      max 0 (A - B * Real.exp ((k ^ 2 / 2 + |k| * D) * ∑ p ∈ Finset.range r, δ p ^ 2) *
-        Real.cosh (k * x)) ≤ deriv (deriv (parisiRecursion f r ζ δ)) x
-  | 0, _, _, _, x => by simpa [parisiRecursion_zero] using h x
-  | r + 1, ζ, δ, hζ, x => by
-    obtain ⟨-, -, -, h4⟩ := parisiRecursion_derivative_bounds hf hD hf' hD₂ r
-      (fun p => ζ (p + 1)) fun p => δ (p + 1)
-    have := isProbabilityMeasure_tilted_parisiRecursion hf.continuous.measurable
-      (hf.lipschitzWith_of_abs_deriv_le hD).isBigO_one_add_abs r (fun p => ζ (p + 1))
-      (fun p => δ (p + 1)) (ζ 0) x (δ 0)
-    refine (max_sub_mul_cosh_le_integral_tilted_parisiRecursion hf hD hB r ζ δ (hζ 0 r.succ_pos)
-      x).trans ((integral_mono ((memLp_max_sub_mul_cosh _ (by positivity) _ _).integrable
-        one_le_two) (.of_bound
-        (Measurable.aestronglyMeasurable (by have := measurable_deriv (deriv (parisiRecursion f r
-          (fun p => ζ (p + 1)) fun p => δ (p + 1))); fun_prop)) _ (ae_of_all _ fun z => h4 _))
-        fun z => ?_).trans (integral_deriv_deriv_le_deriv_deriv_parisiRecursion_succ hf hD hf' hD₂ r
-          (hζ 0 r.succ_pos).1 δ x))
-    exact max_sub_mul_cosh_le_deriv_deriv_parisiRecursion hf hD hf' hD₂ hB h (fun p => δ (p + 1))
-      (fun p hp => hζ _ (Nat.succ_lt_succ hp)) _
+    (h : ∀ x, max 0 (A - B * Real.cosh (k * x)) ≤ deriv (deriv f) x) {r : ℕ} {ζ : ℕ → ℝ}
+    (δ : ℕ → ℝ) (hζ : ∀ p < r, ζ p ∈ Icc (0 : ℝ) 1) (x : ℝ) :
+    max 0 (A - B * Real.exp ((k ^ 2 / 2 + |k| * D) * ∑ p ∈ Finset.range r, δ p ^ 2) *
+      Real.cosh (k * x)) ≤ deriv (deriv (parisiRecursion f r ζ δ)) x :=
+  (max_sub_mul_cosh_le_parisiRecursionMean hf hD (measurable_deriv _) hD₂ hB h δ hζ x).trans
+    (parisiRecursionMean_deriv_deriv_le hf hD hf' hD₂ δ (fun p hp => (hζ p hp).1) x)
 
 /-- The variance of `V'` for the tilted measure of one step with a weight in `[0, 1]` is at least
 the square of the tilted mean of `V''`, times the variance of the step, if `V` is convex. -/

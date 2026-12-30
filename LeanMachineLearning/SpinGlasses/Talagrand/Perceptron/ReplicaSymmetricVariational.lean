@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LipschitzAffine
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.LogCoshFourthMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ReplicaSymmetricFreeEnergy
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.FixedPointDeriv
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
@@ -15,7 +15,6 @@ import LeanMachineLearning.ForMathlib.Analysis.Calculus.StationaryEnvelope
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.QuenchedPressureDeriv
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionSqrtPath
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
-import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.Order.Interval.UnitIoo
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
@@ -96,14 +95,6 @@ theorem hasDerivAt_integral_log_two_cosh_sqrt {r : ℝ} (hr : 0 < r) :
     exact integral_congr_ae (ae_of_all _ fun z => by ring_nf)
   rw [hfun]
   exact (hd_cosh.const_add (Real.log 2)).congr_deriv (by rw [hsub]; ring)
-
-/-- Continuity of `r ↦ 𝔼 log cosh(z √r)` on all of `ℝ` (for `r ≤ 0` the integrand is `0`). -/
-theorem continuous_integral_log_cosh_sqrt :
-    Continuous
-      (fun r : ℝ => ∫ z : ℝ, Real.log (Real.cosh (z * Real.sqrt r)) ∂gaussianReal 0 1) := by
-  have h := (continuous_integral_comp_mul_add (μ := gaussianReal 0 1) IsGaussian.integrable_id
-    Real.lipschitzWith_log_cosh).comp (by fun_prop : Continuous fun r : ℝ => (√r, (0 : ℝ)))
-  simpa only [Function.comp_def, add_zero, mul_comm] using h
 
 /-- **Partial derivative `∂F / ∂r` of `perceptronRSFunctional`:**
 for `r > 0`, `r' ↦ F(α, r', q)` has derivative `(1 / 2) * (q - 𝔼 tanh²(z √r))` at `r`. -/
@@ -298,9 +289,8 @@ private lemma hasDerivWithinAt_integral_log_two_cosh_sqrt_zero :
   have h := hasDerivWithinAt_Icc_of_continuous_derivative zero_lt_one
     (fun r : ℝ => ∫ z : ℝ, Real.log (2 * Real.cosh (z * Real.sqrt r)) ∂gaussianReal 0 1)
     (fun r => (1 / 2) * (1 - ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1))
-    (((continuousOn_const (c := Real.log 2)).add
-      continuous_integral_log_cosh_sqrt.continuousOn).congr fun r _ =>
-        integral_log_two_cosh_sqrt_eq r)
+    ((continuous_integral_log_cosh_sqrt.const_add (Real.log 2)).continuousOn.congr fun r _ => by
+      simp only [integral_log_two_cosh_sqrt_eq r, mul_comm])
     (continuous_const.mul (continuous_const.sub
       lipschitzWith_one_integral_tanh_sq_sqrt.continuous)).continuousOn
     (fun r hr => hasDerivAt_integral_log_two_cosh_sqrt hr.1) 0 ⟨le_rfl, zero_le_one⟩

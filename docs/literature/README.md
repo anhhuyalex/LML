@@ -179,6 +179,7 @@ Added 24 December 2026. Sources for the convex-distance inequality.
 | Talagrand_1995_concentration_isoperimetric_inequalities_product_spaces_math_9406212.pdf | The convex-distance inequality (Theorem 4.1.1), cited in the Hopfield chapter |
 | Pollard_2006_note_on_Talagrand_convex_hull_concentration_math_0611770.pdf | A short proof of the convex-distance inequality |
 | Boissard_LeGouic_2014_empirical_measures_Wasserstein_1105.5263.pdf | Rate of the Wasserstein law of large numbers from covering numbers (Proposition 1.1, Corollary 1.2); compare with van Handel, Problem 5.11. Added 26 December 2026 |
+| vanHandel_2016_probability_in_high_dimension_APC550.pdf | R. van Handel, *Probability in High Dimension*, version of 21 December 2016 (326 pp.); the source of the van Handel chapter. The text version is `docs/SpinGlasses_vanHandel_source_text.md`. Added 29 December 2026 |
 
 ## Neural_networks
 
@@ -213,11 +214,13 @@ proofs. The rest are reviews and physics papers, read for their claims.
 | Alberici_et_al_2021_deep_Boltzmann_machine_Nishimori_line_2012.13987.pdf | The formula for deep machines on the Nishimori line (Theorem 1), by adaptive interpolation |
 | Bachtis_et_al_2024_cascade_phase_transitions_training_EBM_2405.14689.pdf | Training as a cascade of phase transitions |
 | Barra_Genovese_Guerra_2011_bipartite_spin_systems_1012.1261.pdf | The annealed phase of the bipartite SK model (Theorem 3); step 30 |
+| Barra_Guerra_2008_ergodic_regime_analogical_Hopfield_0911.3515.pdf | The annealed value for the Hopfield model with Gaussian patterns at small β (Theorem 1); step 57 |
 | Barra_et_al_2017_phase_transitions_RBM_generic_priors_1612.03132.pdf | Replica-symmetric phase diagram for general units and weights, short version |
 | Barra_et_al_2018_phase_diagram_RBM_Hopfield_arbitrary_priors_1702.05882.pdf | The same, long version, with the link to generalized Hopfield networks |
 | Boursier_Mourrat_2026_nonconvex_multispecies_Ising_external_fields_2610.18350.pdf | The formula for ±1 units of several species with external fields; preprint, unrefereed; step 36 |
 | Boursier_et_al_2026_free_energy_nonconvex_vector_spin_glasses_2610.18744.pdf | The formula for bounded units of several species (version of 23 December 2026); unrefereed; step 36 |
 | Bresler_Koehler_Moitra_Mossel_2018_learning_RBM_influence_maximization_1805.10262.pdf | Learning ferromagnetic machines from the GHS inequality; hardness in general; step 35 |
+| Camilli_Contucci_Mingione_2026_solution_Hopfield_model_Gaussian_patterns_2610.32618.pdf | The limit of the free energy for all α and β, and the annealed region T ≥ 1 + √α; a letter, with the detailed proofs announced for a later paper; unrefereed; step 57 |
 | Feng_Guo_Yang_2026_rapid_mixing_positive_RBM_2604.00963.pdf | Rapid mixing for positive weights (Theorem 1); quotes Tosh’s contraction bound |
 | Franchini_2026_constructive_cavity_RBM_DBM_2610.36505.pdf | Formal cavity derivation for random restricted and deep machines |
 | Genovese_2022_minimax_RS_free_energy_deep_RBM_2005.09424.pdf | Min–max form of the replica-symmetric formula for deep machines; Conjecture 1.3 |

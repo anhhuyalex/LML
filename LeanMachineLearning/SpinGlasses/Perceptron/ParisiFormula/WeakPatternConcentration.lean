@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.VanishingSecondMoment
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianTrigonometric
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternLimit
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
@@ -258,10 +259,8 @@ private theorem IsMonotonePath.ae_eq_of_integral_sinh_cosh {T : ℝ} {p : ℝ �
     simp only [integral_const, measureReal_restrict_apply_univ, Real.volume_real_Ioo, sub_zero,
       max_eq_left zero_le_one, one_smul]
     linarith [Real.cosh_sq c, sq (Real.cosh c), sq (Real.sinh c)]
-  have h5 := (integral_eq_zero_iff_of_nonneg (fun r => sq_nonneg (p r - c))
-    (hi (g := fun x => (x - c) ^ 2) (by fun_prop))).1
-      ((h3.trans_eq h4).antisymm (integral_nonneg fun r => sq_nonneg _))
-  exact h5.mono fun r hr => sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 hr)
+  exact (integral_sub_sq_nonpos_iff (hi (g := fun x => (x - c) ^ 2) (by fun_prop))).1
+    (h3.trans_eq h4)
 
 /-- **If the overlap concentrates at `c`, then the constant path `c` is a minimizer.** Let `i` and
 `j` be types of positive probability with `f i = f j = 0`, and let `u i = sin`, `u j = cos`. Suppose
@@ -313,7 +312,7 @@ theorem isMinimizer_const_of_tendsto_integral_sq_overlap_sub_weak_patterns
   have hc : c ∈ Icc (0 : ℝ) 1 := h4 ▸ hp.mem_Icc r h5
   refine ⟨hc, ?_⟩
   have hV := hf.isPathContinuous_integral_monotonePathRecursion.const_mul α
-  rw [← hpP, hV.congr_ae hp ⟨monotoneOn_const, fun _ _ => hc⟩ h3, isingEntropy_congr_ae h3]
+  rw [← hpP, hV.congr_ae hp (.const hc) h3, isingEntropy_congr_ae h3]
 
 /-- **The overlap concentrates at `c` if and only if the constant path `c` is a minimizer,** if the
 minimizer is unique almost everywhere. The concentration is for all strengths `v θ ∈ (0, 1]` of the
@@ -341,6 +340,6 @@ theorem tendsto_integral_sq_overlap_sub_weak_patterns_iff
   exact tendsto_integral_sq_overlap_sub_weak_patterns (u := fun θ x => v θ * u θ x) hf hfi hfj
     (by simp only [hi]) (by simp only [hj]) (fun θ h1 h2 => by funext x; simp [h0 θ h1 h2])
     (hv i).1.ne' (hv j).1.ne' hνi hνj hα hM fun p hp hpP =>
-      huniq p _ hp ⟨monotoneOn_const, fun _ _ => hc⟩ hpP hP
+      huniq p _ hp (.const hc) hpP hP
 
 end SpinGlasses

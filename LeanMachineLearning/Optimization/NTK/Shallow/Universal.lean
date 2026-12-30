@@ -14,6 +14,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import LeanMachineLearning.Optimization.NTK.ReLU.ChoSaul
 import LeanMachineLearning.Optimization.NTK.Shallow.SignConcentration
 import Mathlib.Probability.Distributions.Gaussian.Fernique
+import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # Universal approximation via the NTK RKHS
@@ -301,7 +302,7 @@ theorem eventually_exists_network_near_init_sum_ntk {n : ℕ} (α : Fin n → �
   have he : MeasurePreserving e
       (Measure.pi fun _ : Fin m => Measure.pi fun _ : Fin d => gaussianReal 0 1)
       (Measure.pi fun _ : Fin m => stdGaussian (EuclideanSpace ℝ (Fin d))) :=
-    measurePreserving_pi _ _ fun _ => ⟨by fun_prop, map_pi_eq_stdGaussian⟩
+    measurePreserving_pi _ _ fun _ => TauCeti.Probability.measurePreserving_toLp_pi_gaussianReal
   rw [measureReal_def, ← he.measure_preimage_equiv, ← measureReal_def]
   refine measureReal_mono fun W₀ ⟨W, hW, hWx⟩ => ⟨fun i => (W i).ofLp, ?_, fun x hx => ?_⟩
   · refine (le_of_eq ?_).trans hW

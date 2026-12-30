@@ -31,7 +31,7 @@ Lemma 5.2 bounds (`FullCascadeVariance.lean`).
   deviations;
 * `SpinGlasses.eventually_integral_abs_cascade_enrichedLogPartition_sub_le`: for all large `L`, the
   mean absolute deviation over all the disorder is at most
-  `√(N h_r + K² ∑ b² + 2 C² N t) + 2 √(Var log W) + ε`;
+  `√(N h_r + K² ∑ b² + C² N t) + 2 √(Var log W) + ε`;
 * `eventually_forall_comparisonBox_integral_abs_cascade_enrichedMeanLogPartition_sub_le`:
   the deviation over the cascade is small uniformly on the box of the comparison functional.
 
@@ -67,7 +67,7 @@ theorem memLp_two_cascade_enrichedLogPartition_truncatedCascadeWeight (hN : N �
   refine memLp_two_prod_of_ae_variance_le
     (measurable_enrichedLogPartition_uncurry hf (measurable_configWeight m₀ L) h b u
       ).aestronglyMeasurable
-    (V := N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2 + 2 * (C : ℝ) ^ 2 * (N * t).toNNReal)
+    (V := N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2 + (C : ℝ) ^ 2 * (N * t).toNNReal)
     (B := (C : ℝ) * N * t + (3 / 2 : ℝ) * N * h (Fin.last r) + 2 * K ^ 2 * ∑' p, b p ^ 2) ?_
   filter_upwards [ae_cascadeLaw_cascadeWeight_pos_and_hasSum hζ0 hζ1 hmono]
     with u_c ⟨hpos, _⟩
@@ -104,7 +104,7 @@ theorem integral_cascade_enrichedLogPartition_truncatedCascadeWeight (hN : N ≠
 
 /-- **Splitting the `L¹` deviation of the model with truncated cascade weights**: over all the
 disorder, the mean absolute deviation of the log-partition function is at most
-`√(N h_r + K² ∑ b² + 2 C² N t)`, which bounds the deviation at a fixed cascade realization
+`√(N h_r + K² ∑ b² + C² N t)`, which bounds the deviation at a fixed cascade realization
 (`integral_abs_enrichedLogPartition_sub_le_poisson`), plus the mean absolute deviation over the
 cascade of the mean at a fixed realization. -/
 theorem integral_abs_cascade_enrichedLogPartition_sub_le_add (hN : N ≠ 0) {ζ : ℕ → ℝ}
@@ -118,7 +118,7 @@ theorem integral_abs_cascade_enrichedLogPartition_sub_le_add (hN : N ≠ 0) {ζ 
     ∫ q, |enrichedLogPartition f configWeight[m₀, L, q.1] h b u q.2.1 q.2.2 -
         cascadeTruncatedMeanLogPartition (N := N) ρ ζ L f m₀ b t h u|
       ∂(cascadeLaw(ζ).prod ((poissonMeasure (N * t).toNNReal).prod enrichedLaw[N, L, ρ])) ≤
-      √(N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2 + 2 * (C : ℝ) ^ 2 * (N * t).toNNReal) +
+      √(N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2 + (C : ℝ) ^ 2 * (N * t).toNNReal) +
         ∫ u_c, |enrichedMeanLogPartition (N := N) ρ f configWeight[m₀, L, u_c] b t h u -
           cascadeTruncatedMeanLogPartition (N := N) ρ ζ L f m₀ b t h u| ∂cascadeLaw(ζ) := by
   have hmem := memLp_two_cascade_enrichedLogPartition_truncatedCascadeWeight (ρ := ρ) hN hζ0 hζ1
@@ -137,7 +137,7 @@ theorem integral_abs_cascade_enrichedLogPartition_sub_le_add (hN : N ≠ 0) {ζ 
   refine hsplit.trans (add_le_add_left ?_ _)
   refine (integral_mono_of_nonneg (ae_of_all _ fun _ => integral_nonneg fun _ => abs_nonneg _)
     (integrable_const √(N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2 +
-      2 * (C : ℝ) ^ 2 * (N * t).toNNReal)) (ae_of_all _ fun u_c => ?_)).trans_eq (by simp)
+      (C : ℝ) ^ 2 * (N * t).toNNReal)) (ae_of_all _ fun u_c => ?_)).trans_eq (by simp)
   have hle := integral_abs_enrichedLogPartition_sub_le_poisson (ρ := ρ) hN hf hC
     configWeight[m₀, L, u_c] h0 hm hb hb0 hu (N * t).toNNReal
   rwa [hsec] at hle
@@ -192,7 +192,7 @@ theorem eventually_integral_abs_cascade_enrichedMeanLogPartition_sub_le (hN : N 
 (the input `hv` of the Ghirlanda–Guerra step, OpenAI 2026, Lemma 5.2): for every `ε > 0`, for all
 large enough finite leaf sets `L`, the mean absolute deviation of the log-partition function over
 the cascade, the pattern count, the Gaussian disorder and the patterns is at most
-`√(N h_r + K² ∑ b² + 2 C² N t) + 2 √(Var log W) + ε`. The first term bounds the deviation at a fixed
+`√(N h_r + K² ∑ b² + C² N t) + 2 √(Var log W) + ε`. The first term bounds the deviation at a fixed
 cascade realization; the second bounds, for large `L`, the deviation over the cascade of the mean
 at a fixed realization. The two pieces are `integral_abs_cascade_enrichedLogPartition_sub_le_add`
 and `eventually_integral_abs_cascade_enrichedMeanLogPartition_sub_le`. -/
@@ -207,7 +207,7 @@ theorem eventually_integral_abs_cascade_enrichedLogPartition_sub_le (hN : N ≠ 
       ∫ q, |enrichedLogPartition f configWeight[m₀, L, q.1] h b u q.2.1 q.2.2 -
           cascadeTruncatedMeanLogPartition (N := N) ρ ζ L f m₀ b t h u|
         ∂(cascadeLaw(ζ).prod ((poissonMeasure (N * t).toNNReal).prod enrichedLaw[N, L, ρ])) ≤
-      √(N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2 + 2 * (C : ℝ) ^ 2 * (N * t).toNNReal) +
+      √(N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2 + (C : ℝ) ^ 2 * (N * t).toNNReal) +
         2 * √(Var[fun u_c => Real.log (∑' α : Fin r → ℕ, ∏ i, leafLabel u_c α i).toReal;
           cascadeLaw(ζ)]) + ε := by
   filter_upwards [eventually_finset_mem_atTop (fun _ => 0),

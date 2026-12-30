@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogSumExpShift
 import Mathlib.Analysis.SpecialFunctions.Bernstein
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
@@ -18,6 +19,9 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 For a function `H` on a finite set, the increment of `a ↦ log ∑ x, exp (a H x)` between `a` and `b`
 lies between `(b - a)` times the Gibbs averages of `H` at `a` and at `b`. This is the convexity of
 the log-partition function, with its derivative written as a Gibbs average.
+
+If `H ≥ 0`, the increment is also at most `(b - a) / a` times the log-partition function at `a`
+(`Finset.log_sum_exp_mul_sub_mem_Icc`).
 -/
 
 public section
@@ -42,3 +46,23 @@ theorem log_sum_exp_mul_sub_bounds {S : Type*} [Fintype S] [Nonempty S] (H : S �
       exact Finset.sum_congr rfl fun x _ => by ring
     linarith
   exact ⟨key a b, by linarith [key b a]⟩
+
+/-- **Increments for a nonnegative function.** Let `H ≥ 0` on the finite set `S`, and let
+`L a = log ∑ x ∈ S, exp (a H x)`. For `0 < a ≤ b` we have `0 ≤ L b - L a ≤ ((b - a) / a) L a`. So a
+bound for `L a` controls the increment, without a bound for `H`. -/
+theorem Finset.log_sum_exp_mul_sub_mem_Icc {ι : Type*} (S : Finset ι) {H : ι → ℝ}
+    (hH : ∀ x ∈ S, 0 ≤ H x) {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
+    log (∑ x ∈ S, exp (b * H x)) - log (∑ x ∈ S, exp (a * H x)) ∈
+      Set.Icc 0 ((b - a) / a * log (∑ x ∈ S, exp (a * H x))) := by
+  have hb : 0 < b := ha.trans_le hab
+  constructor
+  · rcases S.eq_empty_or_nonempty with rfl | hS
+    · simp
+    exact sub_nonneg.2 (log_le_log (Finset.sum_pos (fun _ _ => exp_pos _) hS)
+      (Finset.sum_le_sum fun x hx => exp_le_exp.2 (mul_le_mul_of_nonneg_right hab (hH x hx))))
+  · have h := S.log_sum_exp_le_inv_mul_log_sum_exp_mul (fun x => b * H x) (t := a / b)
+      (by positivity) ((div_le_one hb).2 hab)
+    have e (x : ι) : a / b * (b * H x) = a * H x := by field_simp
+    simp only [e, inv_div] at h
+    rw [sub_div, div_self ha.ne', sub_mul, one_mul]
+    exact sub_le_sub_right h _

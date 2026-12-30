@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLocalIntegrability
 import LeanMachineLearning.ForMathlib.Order.Filter.DiagonalChoice
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.RestrictedIncrement
@@ -257,11 +258,8 @@ theorem IsTeacherActivation.tendsto_integral_log_gibbs_overlap_mem {I : Set ℝ}
     (eventually_ne_atTop 0).mono fun N hN => hf.integrable_freeEnergy hN (τ N) (M N)
   have h3 : Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, isingPatternFreeEnergy teacherEnergy[N, f, τ N] x
       ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop (𝓝 L) := by
-    refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero' (.of_forall fun _ => norm_nonneg _)
-      (hF.mono fun N hN => ?_) h2)
-    refine le_trans (le_of_eq ?_) abs_integral_le_integral_abs
-    rw [integral_sub (hN.const_mul _) (integrable_const _), integral_const_mul]
-    simp
+    simp only [← integral_const_mul]
+    exact tendsto_integral_of_tendsto_integral_norm_sub (hF.mono fun N hN => hN.const_mul _) h2
   have h4 := (h1.sub h3).sub_const (Real.log 2)
   rw [add_sub_assoc, add_sub_cancel_left] at h4
   refine h4.congr' ?_

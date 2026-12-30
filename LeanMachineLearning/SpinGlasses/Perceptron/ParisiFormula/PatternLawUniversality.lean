@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
+import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.FiniteLabelApproximation
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.SmoothEnergyUniversality
-import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreeEnergyLimit
 public import TauCeti.MeasureTheory.Measure.Portmanteau
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
@@ -37,6 +37,8 @@ is continuous in `L¹` of the law of the field.
 
 ## Main results
 
+* `SpinGlasses.integrable_and_integral_le_of_frequently_integral_comp_patternField_le`: a bound for
+  the means of a function `f ≥ 0` of the field of one pattern holds also for the Gaussian law.
 * `SpinGlasses.tendsto_integral_isingPatternFreeEnergy_sub_gaussian`: the comparison with Gaussian
   patterns for random activation functions, whenever `M N / N` is bounded.
 * `SpinGlasses.tendsto_integral_perceptronFreeEnergy_sub_gaussian`: the case of one function.
@@ -168,6 +170,45 @@ theorem eventually_forall_abs_integral_comp_patternField_sub_le
   filter_upwards [Metric.tendsto_nhds.1 h ε hε] with N hN a σ
   rw [Real.dist_eq, hΛ N hf] at hN
   exact hp N hN.le (a, σ)
+
+/-- **Means for the Gaussian law as limits of means for the field of one pattern.** Let `f ≥ 0` be
+continuous at almost every point for the Gaussian law. If the mean of `f` for the field of one
+pattern is at most `C` for infinitely many `N`, each with some configuration, then the Gaussian mean
+is at most `C`. The entries have mean `0`, variance `1` and third absolute moments at most `κ`. -/
+theorem integrable_and_integral_le_of_frequently_integral_comp_patternField_le
+    (h3 : ∀ N a i, Integrable (fun x => |x| ^ 3) (μ N a i))
+    (hκ : ∀ N a i, ∫ x, |x| ^ 3 ∂μ N a i ≤ κ)
+    (h1 : ∀ N a i, ∫ x, x ∂μ N a i = 0) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂μ N a i = 1)
+    (hf : Measurable f) (hc : ∀ᵐ x ∂gaussianReal 0 1, ContinuousAt f x) (hf0 : ∀ x, 0 ≤ f x)
+    {C : ℝ} (hC : ∃ᶠ N : ℕ in atTop, ∃ (a : ℕ) (σ : Fin N → ℤˣ),
+      Integrable (fun x => f patternField[N, σ, x]) (Measure.pi (μ N a)) ∧
+        ∫ x, f patternField[N, σ, x] ∂(Measure.pi (μ N a)) ≤ C) :
+    Integrable f (gaussianReal 0 1) ∧ ∫ x, f x ∂gaussianReal 0 1 ≤ C := by
+  have hb (n : ℕ) (x : ℝ) : |min (f x) n| ≤ n := by
+    rw [abs_of_nonneg (le_min (hf0 x) n.cast_nonneg)]
+    exact min_le_right _ _
+  have hm (n : ℕ) : Measurable fun x => min (f x) n := hf.min measurable_const
+  have hi (n : ℕ) : Integrable (fun x => min (f x) n) (gaussianReal 0 1) :=
+    .of_bound (hm n).aestronglyMeasurable n (ae_of_all _ (hb n))
+  have hle (n : ℕ) : ∫ x, min (f x) n ∂gaussianReal 0 1 ≤ C := by
+    refine le_of_forall_pos_le_add fun ε hε => ?_
+    obtain ⟨N, ⟨a, σ, hσi, hσ⟩, hN⟩ := (hC.and_eventually
+      (eventually_forall_abs_integral_comp_patternField_sub_le h3 hκ h1 h2 (hm n) (hb n)
+        (hc.mono fun x hx => hx.min continuousAt_const) hε)).exists
+    have h4 : ∫ x, min (f patternField[N, σ, x]) n ∂(Measure.pi (μ N a)) ≤ C :=
+      (integral_mono_of_nonneg (ae_of_all _ fun x => le_min (hf0 _) n.cast_nonneg) hσi
+        (ae_of_all _ fun x => min_le_left _ _)).trans hσ
+    linarith [(abs_le.1 (hN a σ)).1]
+  have hlim : ∀ᵐ x ∂gaussianReal 0 1, Tendsto (fun n : ℕ => min (f x) n) atTop (𝓝 (f x)) :=
+    ae_of_all _ fun x => tendsto_const_nhds.congr' <| by
+      filter_upwards [eventually_ge_atTop ⌈f x⌉₊] with n hn
+      exact (min_eq_left (Nat.ceil_le.1 hn)).symm
+  have hp : ∀ᶠ n : ℕ in atTop, 0 ≤ᵐ[gaussianReal 0 1] fun x => min (f x) n :=
+    .of_forall fun n => ae_of_all _ fun x => le_min (hf0 x) n.cast_nonneg
+  exact ⟨TauCeti.integrable_of_tendsto_of_integral_le (.of_forall hi) hp hlim
+      (Frequently.of_forall hle),
+    TauCeti.integral_le_of_tendsto_of_integral_le (.of_forall hi) hp hlim
+      (Frequently.of_forall hle)⟩
 
 /-- **The central limit theorem for the fields and a random bounded function.** In the situation of
 `eventually_forall_abs_integral_comp_patternField_sub_le`, let the function `g θ` depend on a random

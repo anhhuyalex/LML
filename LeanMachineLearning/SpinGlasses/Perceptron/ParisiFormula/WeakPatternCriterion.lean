@@ -147,7 +147,7 @@ theorem tendsto_integral_sq_overlap_sub_weak_patterns_perceptron_iff {ν : Measu
         rw [hV p' hp', hP] at h2
         exact huniq p p' hp hp' h1 h2
   refine key.trans (and_congr_right fun hc => ?_)
-  rw [hV _ ⟨monotoneOn_const, fun _ _ => hc⟩, hP]
+  rw [hV _ (.const hc), hP]
   rfl
 
 /-- **For convex activation functions the criterion for replica symmetry is equivalent to the
@@ -184,6 +184,6 @@ theorem tendsto_integral_sq_overlap_sub_weak_patterns_iff_criterion {ν : Measur
     ← monotonePathRecursion_stepPath hm hO hp hp1]
   rw [isingEntropy_congr_ae hae,
     (isPathContinuous_monotonePathRecursion hm hO 1).congr_ae (hp.isMonotonePath hp1)
-      ⟨monotoneOn_const, fun _ _ => hc1⟩ hae]
+      (.const hc1) hae]
 
 end SpinGlasses

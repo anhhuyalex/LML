@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCriticalBeta
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniqueness
 public import LeanMachineLearning.ForMathlib.Probability.RandomCluster.Ising
+import TauCeti.Probability.Gibbs.Ising.Magnetization
 
 /-!
 # The Ising critical point is the random-cluster critical point

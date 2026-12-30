@@ -38,28 +38,10 @@ theorem le_tangent_add_of_deriv2_le (hs : s.OrdConnected) (hc : c ∈ s)
     (hg : ∀ z ∈ s, HasDerivAt g (g' z) z) (hg' : ∀ z ∈ s, HasDerivAt g' (g'' z) z)
     (hk : ∀ z ∈ s, g'' z ≤ k) {z : ℝ} (hz : z ∈ s) :
     g z ≤ g c + g' c * (z - c) + k * ((z - c) ^ 2 / 2) := by
-  have hmono : MonotoneOn (fun t => k * t - g' t) s := by
-    refine monotoneOn_of_deriv_nonneg hs.convex (fun t ht => ?_) (fun t ht => ?_) fun t ht => ?_
-    · exact ((continuousAt_const.mul continuousAt_id).sub (hg' t ht).continuousAt)
-        |>.continuousWithinAt
-    · exact (((hasDerivAt_id t).const_mul k).sub (hg' t (interior_subset ht)))
-        |>.differentiableAt.differentiableWithinAt
-    · have h : HasDerivAt (fun t => k * t - g' t) (k * 1 - g'' t) t :=
-        ((hasDerivAt_id t).const_mul k).sub (hg' t (interior_subset ht))
-      rw [h.deriv]
-      linarith [hk t (interior_subset ht)]
   have hsub : uIcc c z ⊆ s := hs.uIcc_subset hc hz
-  have key := le_sub_mul_sq_of_hasDerivAt (κ := -k) (m := c) (z := z)
-    (f := fun t => g t - g' c * (t - c)) (f' := fun t => g' t - g' c)
-    (fun t ht => ((hg t (hsub ht)).sub (((hasDerivAt_id t).sub_const c).const_mul (g' c)))
-      |>.congr_deriv (by ring))
-    fun t ht => by
-      rcases le_total c t with h | h
-      · have := hmono hc (hsub ht) h
-        nlinarith [mul_nonneg (sub_nonneg.2 h) (sub_nonneg.2 this)]
-      · have := hmono (hsub ht) hc h
-        nlinarith [mul_nonneg (sub_nonneg.2 h) (sub_nonneg.2 this)]
-  simp only [sub_self, mul_zero, sub_zero] at key
+  have h := add_mul_sub_add_mul_sq_le_of_le_deriv_deriv (f := fun t => -g t)
+    (fun t ht => (hg t (hsub ht)).neg) (fun t ht => (hg' t (hsub ht)).neg)
+    fun t ht => neg_le_neg (hk t (hsub ht))
   linarith
 
 variable {μ : Measure ℝ}

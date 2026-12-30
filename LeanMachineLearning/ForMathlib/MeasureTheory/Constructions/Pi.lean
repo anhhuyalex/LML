@@ -6,6 +6,8 @@ Authors: LML Contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
+import Mathlib.MeasureTheory.Integral.Pi
+import Mathlib.MeasureTheory.SpecificCodomains.Pi
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.Count
 public import Mathlib.Probability.Independence.InfinitePi
@@ -20,6 +22,7 @@ public import TauCeti.MeasureTheory.Measure.Prod
   that matches point masses is measure preserving
   (`Equiv.measurePreserving_count` in Tau Ceti is the case of counting measures).
 * `isProbabilityMeasure_pi_map_eval`: the product of the marginals of a probability measure is one.
+* `integral_id_pi`: the mean of a product measure is the vector of the means.
 * `measurePreserving_pi_comp_injective`: the marginal of a finite product of identical
   probability measures along an injection of the index sets (the i.i.d. case of Statlib's
   `Measure.pi_map_comp_of_injective`, re-exported here).
@@ -59,6 +62,14 @@ theorem isProbabilityMeasure_pi_map_eval {ι : Type*} [Fintype ι] {X : ι → T
   have (i : ι) : IsProbabilityMeasure (μ.map fun x => x i) :=
     (Measure.isProbabilityMeasure_map_iff (measurable_pi_apply i).aemeasurable).2 inferInstance
   infer_instance
+
+/-- **The mean of a finite product of probability measures** is the vector of the means. -/
+theorem integral_id_pi {ι : Type*} [Fintype ι] {E : ι → Type*} [∀ i, NormedAddCommGroup (E i)]
+    [∀ i, NormedSpace ℝ (E i)] [∀ i, MeasurableSpace (E i)] [∀ i, CompleteSpace (E i)]
+    {μ : ∀ i, Measure (E i)} [∀ i, IsProbabilityMeasure (μ i)] (hμ : ∀ i, Integrable id (μ i)) :
+    ∫ x, x ∂(Measure.pi μ) = fun i => ∫ x, x ∂μ i :=
+  funext fun i => (eval_integral (fun i => integrable_eval (hμ i)) i).trans
+    (integral_comp_eval (f := id) (hμ i).aestronglyMeasurable)
 
 /-- A finite product of counting measures is the counting measure on the product space. -/
 theorem Measure.pi_count {ι : Type*} [Fintype ι] {X : ι → Type*}

@@ -1294,7 +1294,7 @@ Where $g>\bar g$, the path $\bar g$ has its last value $K$. There $\rho$ is at l
         SpinGlasses.IsMonotonePath.exists_fields_of_add_le_isingEntropy}
   \leanok
   \uses{lem:at:optimal-field-path}
-\litsource{No source found for this form; an extension of Lemma~\ref{lem:pp:entropy-mass-transfer} from constant paths to all paths}
+\litsource{No source found for this form. Lemma~\ref{lem:pp:entropy-mass-transfer} is the case of two constant paths}
 Let $p,p'$ be nondecreasing paths with values in $[0,c]$, and let $c\le\mathbb E\tanh^2(\sqrt K\,Z)$ with $K\ge0$. For $0<e<1$ let $q_e$ be a nondecreasing path with the law $(1-e)\,\mathrm{law}(p)+e\,\mathrm{law}(p')$. Suppose that $S(q_e)\ge S(p)+e\,b(e)$ for all small $e$ and that $b(e)\to A$ for $e\downarrow0$. Then there are field paths $h,h'$ with values in $[0,K]$ such that $S(p)=\ell(h)+\frac12\int hp$ and
 \[
  A\le\frac12\Big(\int_0^K(F_{h'}-F_h)(s)\,\gamma_h(s)\,ds+\int h'p'-\int hp\Big).
@@ -1334,8 +1334,95 @@ Let $f_\vartheta$ be as in Theorem~\ref{thm:at:perceptron-first-order-lipschitz}
 Let $q_e$ be as in Lemma~\ref{lem:at:entropy-first-variation}. Since $p$ is a minimizer, $S(q_e)\ge S(p)+e\,b(e)$ with $b(e)=-\alpha\,(V(q_e)-V(p))/e$. The first variation of the recursion and Fubini's theorem give $b(e)\to\frac\alpha2\big(\int J(p')-\int J(p)\big)$ for every $\vartheta$. The difference quotients are bounded by $\frac12K^2\int|p'-p|$, so the mean over $\vartheta$ also converges. Lemma~\ref{lem:at:entropy-first-variation} and Fubini's theorem for $\Gamma$ give the second inequality. If $p'=v$ is constant, then $h'$ is constant, and its value is $t$. For Lipschitz activations apply this to the smoothings $f_{\vartheta,S}$ with the total variance $S$.
 \end{proof}
 
-\begin{remark}[What is missing for an equivalence]\label{rem:at:first-order-gap}
-In Theorem~\ref{thm:at:perceptron-first-order-lipschitz} one field path $h$ serves for all $v$. In Theorem~\ref{thm:at:perceptron-first-order-necessary} the field path may depend on $v$. The two theorems give an equivalence if the optimal field path of $p$ is unique. For constant paths it is unique, and the result is Theorem~\ref{thm:pp:constant-criterion-necessary}. The uniqueness for other paths is not formalized here.
+\begin{lemma}[The second moments grow with the starting point]\label{lem:at:second-moment-increase}
+  \lean{MeasureTheory.integral_mul_integral_le_integral_mul_tilted_add_mul,
+        ProbabilityTheory.integral_comp_add_mul_tilted_gaussianReal_nonneg_of_odd,
+        ProbabilityTheory.integral_mul_integral_le_integral_mul_comp_tilted_gaussianReal,
+        ProbabilityTheory.integral_sq_tilted_gaussianReal_le,
+        ProbabilityTheory.integral_sq_comp_add_mul_tilted_gaussianReal_le,
+        ProbabilityTheory.exp_neg_mul_sq_le_integral_tilted_gaussianReal,
+        ProbabilityTheory.hasDerivAt_integral_exp_neg_mul_sq_tilted_gaussianReal_le,
+        ProbabilityTheory.mul_exp_sub_exp_le_integral_tilted_gaussianReal_sub,
+        ProbabilityTheory.mul_exp_neg_mul_sq_le_integral_tilted_gaussianReal,
+        ProbabilityTheory.mul_exp_sub_exp_le_integral_tilted_gaussianReal_sub_of_growth,
+        SpinGlasses.mul_exp_sub_exp_le_parisiRecursionMean_sub,
+        SpinGlasses.mul_exp_neg_mul_sq_le_parisiRecursionMean,
+        SpinGlasses.mul_exp_sub_exp_le_sq_deriv_sub,
+        SpinGlasses.mul_exp_sub_exp_le_parisiDerivSecondMoment_sub,
+        SpinGlasses.exists_pos_parisiDerivSecondMoment_add_mul_le}
+  \leanok
+  \uses{thm:pp:recursion, lem:pp:second-moments}
+\litsource{No source found for this form; it is a lower bound with a rate for the monotonicity in OpenAI 2026, Theorem~3.5}
+Let $f$ be even with $|f'|\le L$ and bounded $f''$, and let $f''(x)\ge a\,e^{-bx^2}$ with $a\ge0$ and $b>0$. Consider the recursion with $r$ levels, weights $\zeta_q\in[0,1]$ and variances $\delta_q^2$. Let
+\[
+ \beta=2b\prod_{q<r}(1+\delta_q^2)\le B,\qquad\kappa=1+4B+BL^2 .
+\]
+\begin{enumerate}
+\item If $|x|\le|x'|$, then every second moment of the derivatives along the chain is larger for the starting point $x'$ than for $x$, by at least
+\[
+ \frac{a^2}Be^{-2\kappa\sum_q\delta_q^2}\big(e^{-\beta x^2}-e^{-\beta x'^2}\big).
+\]
+\item Let $a>0$. For every $K$ there is $\kappa_0>0$ as follows. Let $\zeta_0=0$ and let the sum of the variances be at most $K$. If the first variance increases by $t$, then every second moment after the first level increases by at least $\kappa_0t$, for the starting point $0$. The number $\kappa_0$ does not depend on the number of levels or on the weights.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+\emph{One step.} Let $W$ be even and convex with $|W'|\le L$. Let $z=x+sy$, where $y$ has the density proportional to $e^{W(x+sy)}$ for the standard Gaussian law, and write $\langle\cdot\rangle_x$ for the mean. Put $w(z)=e^{-bz^2}$ and $A(x)=\langle w(z)\rangle_x$. Integration by parts gives
+\[
+ (1+2bs^2)A'(x)=-2bx\,A(x)-2bs^2A(x)\langle W'(z)\rangle_x+\big(\langle W'(z)w(z)\rangle_x-\langle W'(z)\rangle_x\langle w(z)\rangle_x\big).
+\]
+Let $x\ge0$. The function $W'$ is odd and nondecreasing, so $\langle W'(z)\rangle_x\ge0$. The function $-w$ is nondecreasing in $|z|$, and the law of $z$ has a density proportional to $e^{g(z)+xz/s^2}$ with an even $g$. For $z>0$ the sum over $\{z,-z\}$ of the density increases if the field increases, and Chebyshev's inequality for the variable $|z|$ shows that $-w$ and $W'$ are positively correlated. So the last term is not positive, and $A'(x)\le-2bx\,e^{-2bs^2}A(x)$. By Jensen's inequality $A(x)\ge\exp(-b\langle z^2\rangle_x)$, and $\langle z^2\rangle_x\le(1+s^2)(x^2+L^2s^2)+2s^2$. Integrate from $|x|$ to $|x'|$, and use $(1+s^2)^{-1}\ge e^{-s^2}$. This gives for $|x|\le|x'|$
+\[
+ A(x)-A(x')\ge e^{-s^2(1+4b+b(1+s^2)L^2)}\big(e^{-b(1+s^2)x^2}-e^{-b(1+s^2)x'^2}\big).
+\]
+
+\emph{All steps.} The bound has the same form before and after a step, with $b(1+s^2)$ in place of $b$. Suppose that $M(z')-M(z)\ge c\,(w(z)-w(z'))$ for $|z|\le|z'|$. Then $M+cw$ is nondecreasing in $|z|$, and so is its mean as a function of $|x|$. Hence the mean of $M$ grows at least by $c\,(A(x)-A(x'))$. By induction the property passes through all levels. In the same way a bound $f''\ge a\,e^{-bx^2}$ passes to $U_p''$, because $U_p''$ is at least the mean of $U_{p+1}''$, and the mean of $w$ is bounded below by Jensen's inequality.
+
+(1) Let $U''(x)\ge a'e^{-b'x^2}$ and let $U$ be even. Then $U'(x)\ge a'xe^{-b'x^2}$ for $x\ge0$, so $U'^2$ has at $x\ge0$ a derivative of at least $2a'^2x\,e^{-2b'x^2}$. Hence $U'(x')^2-U'(x)^2\ge\frac{a'^2}{2b'}(e^{-2b'x^2}-e^{-2b'x'^2})$ for $|x|\le|x'|$. The second moment is the mean of $U_p'^2$ along the first $p$ levels. Apply the induction.
+
+(2) The first level has the weight $0$, so the second moment is the mean over a Gaussian $z$ of the second moment for the remaining levels at the starting point $\delta_0z$. Apply (1) at the starting points $\delta_0z$ and $\sqrt{\delta_0^2+t}\,z$. With $B=2be^K$ we have $e^{-\beta\delta_0^2z^2}-e^{-\beta(\delta_0^2+t)z^2}\ge2bt\,z^2e^{-BKz^2}$, and the mean of $z^2e^{-BKz^2}$ is positive.
+\end{proof}
+
+\begin{theorem}[The optimal field path is unique]\label{thm:at:field-path-unique}
+  \lean{SpinGlasses.exists_pos_fieldDerivSecondMoment_add_mul_le,
+        SpinGlasses.exists_pos_monotoneFieldFunctional_concave_add_integral_sq,
+        SpinGlasses.exists_pos_add_mul_integral_sq_le_of_isingEntropy_eq,
+        SpinGlasses.IsMonotonePath.field_ae_eq_of_isingEntropy_eq}
+  \leanok
+  \uses{lem:at:second-moment-increase, lem:at:optimal-field-path, thm:pp:partition-invariant-variation, thm:pp:monotone-field}
+\litsource{No source found for this form; the concavity without the quadratic term is OpenAI 2026, Theorem~3.5. Compare the strict convexity of Parisi functionals in the law of the path: Issa, arXiv:2407.13846, Theorem~1.3 and Proposition~6.1}
+For every $T$ there is $\kappa>0$ such that for all nondecreasing field paths $h,h'$ with values in $[0,T]$ and all $a\in[0,1]$
+\[
+ (1-a)\ell(h)+a\,\ell(h')+\kappa\,a(1-a)\int_0^1(h'-h)^2\le\ell((1-a)h+ah').
+\]
+Let $h$ be an optimal field path of a bounded nondecreasing path $q$, so $S(q)=\ell(h)+\frac12\int hq$. Then
+\[
+ \ell(h')+\tfrac12\int h'q+\kappa\int_0^1(h'-h)^2\le S(q)
+\]
+for every $h'$. So a nearly optimal field path is close to $h$ in $L^2$. In particular $q$ has at most one bounded optimal field path: if $S(q)=\ell(h)+\frac12\int hq=\ell(h')+\frac12\int h'q$, then $h=h'$ almost everywhere.
+\end{theorem}
+\begin{proof}
+  \leanok
+The second derivative of $\log\cosh x$ is $\cosh^{-2}x\ge e^{-x^2}$. If all values of a step field path increase by $a$, then only the variance of the first level changes, by $a$, and this level has the weight $0$. So Lemma~\ref{lem:at:second-moment-increase}(2) shows that the coefficients in the first variation of $\ell$ increase by at least $\kappa'a$, for paths with values at most $2T$. Theorem~\ref{thm:pp:partition-invariant-variation}(4) gives the inequality for step paths with $\kappa=\kappa'/4$. Both sides are continuous along step paths that converge in $L^1$, because the paths are bounded.
+
+For the second inequality use that the value of $\ell(g)+\frac12\int gq$ at $g=(1-a)h+ah'$ is at most $S(q)$. Subtract $(1-a)S(q)$, divide by $a$, and let $a\to0$. If $h'$ is also optimal, then $\kappa\int(h'-h)^2\le0$.
+\end{proof}
+
+\begin{theorem}[The first-order condition characterizes the minimizers]\label{thm:at:perceptron-first-order-iff}
+  \lean{SpinGlasses.randomPerceptronParisiValue_eq_iff_of_lipschitzWith,
+        SpinGlasses.IsMonotonePath.integral_fieldSecondMoment_eq}
+  \leanok
+  \uses{thm:at:field-path-unique, thm:at:perceptron-first-order-necessary, thm:at:perceptron-first-order-lipschitz}
+\litsource{No source found for this form. Compare Aronow and Lopatto 2026, \emph{The negative spherical perceptron}, Part~II, Proposition~2.11(b) and~(c), for necessary conditions in the spherical model with a hard constraint. Compare also Jagannath and Tobasco, arXiv:1504.02731, Proposition~1.1 and Corollary~3.7, for mixed $p$-spin models}
+Let $f_\vartheta$ be as in Theorem~\ref{thm:at:perceptron-first-order-lipschitz}: convex, with a common Lipschitz constant. Let $\alpha\ge0$, let $p$ be a nondecreasing path with values in $[0,S]$ for some $S<1$, and let $h$ be a bounded optimal field path of $p$. Then $p$ attains the infimum in the variational formula if and only if for every $v\in[0,1)$ there is $t\ge0$ with \eqref{eq:at:perceptron-first-order}. The same $h$ serves for all $v$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Sufficiency is Theorem~\ref{thm:at:perceptron-first-order-lipschitz}. Let $p$ be a minimizer and let $v\in[0,1)$. Theorem~\ref{thm:at:perceptron-first-order-necessary} gives an optimal field path $h_v$ and a number $t$ for a bound $S'\ge\max(v,S)$. By Theorem~\ref{thm:at:field-path-unique}, $h_v=h$ almost everywhere. All terms in \eqref{eq:at:perceptron-first-order} depend only on the class of the field path. The number $\int\Gamma(h)$ does not depend on the total variance in the definition of $\Gamma$.
+\end{proof}
+
+\begin{remark}[Scope of the characterization]\label{rem:at:first-order-gap}
+A field path $h$ as in Theorem~\ref{thm:at:perceptron-first-order-iff} exists by Lemma~\ref{lem:at:optimal-field-path}, since $p\le S<1$. Every minimizer has such a bound $S$. For constant paths the result is Theorem~\ref{thm:pp:constant-criterion-necessary}. The sufficiency uses that the activations are convex. For the half-space, where $\log\mathbf 1_{[\kappa,\infty)}$ is concave, no equivalence is claimed here.
 \end{remark}
 
 \begin{theorem}[Moments of the overlap in a pure $p$-spin model]\label{thm:sg:parisi-overlap-moments}

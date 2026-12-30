@@ -25,7 +25,7 @@ comparison functional, `Δ²` is at most `2 N pen_j s²`.
 
 * `SpinGlasses.abs_cascade_enriched_ghirlandaGuerra_defect_le`: the bound at a fixed leaf set;
 * `SpinGlasses.eventually_abs_cascade_enriched_ghirlandaGuerra_defect_le`: for all large leaf sets,
-  with `D = √(N h_r + K² ∑ b² + 2 C² N t) + 2 √(Var log W) + ε`;
+  with `D = √(N h_r + K² ∑ b² + C² N t) + 2 √(Var log W) + ε`;
 * `SpinGlasses.eventually_forall_comparisonBox_abs_cascade_enriched_ghirlandaGuerra_defect_le`:
   uniformly on the box;
 * `SpinGlasses.eventually_forall_isMinOn_abs_cascade_enriched_ghirlandaGuerra_defect_le` and
@@ -93,10 +93,10 @@ local notation "cascadeDefect[" N ", " r ", " ρ ", " ζ "; " f ", " m₀ ", " L
         (Measure.prod (poissonMeasure (Real.toNNReal (N * t))) enrichedLaw[N, L, ρ])))
 
 /-- The bound `√V + 2 √(Var log W) + ε` for the mean absolute deviation of the log-partition
-function with truncated cascade weights, where `V = N h_r + K² ∑ b² + 2 C² N t` and `W` is the total
+function with truncated cascade weights, where `V = N h_r + K² ∑ b² + C² N t` and `W` is the total
 weight of the cascade. -/
 local notation "cascadeDeviation[" N ", " r ", " ζ ", " C ", " b "; " K ", " t ", " h ", " ε "]" =>
-  (√(N * h (Fin.last r) + K ^ 2 * ∑' q, b q ^ 2 + 2 * (C : ℝ) ^ 2 * Real.toNNReal (N * t)) +
+  (√(N * h (Fin.last r) + K ^ 2 * ∑' q, b q ^ 2 + (C : ℝ) ^ 2 * Real.toNNReal (N * t)) +
     2 * √(Var[fun u_c => Real.log (ENNReal.toReal (∑' α : Fin r → ℕ, ∏ i, leafLabel u_c α i));
       cascadeLaw(ζ)]) + ε)
 
@@ -154,7 +154,7 @@ Proposition 5.1): for every `ε > 0` and all large enough finite leaf sets `L`, 
 mixed monomial `R^{p.1} T^{p.2}`, with all Gibbs averages taken over the cascade and the rest of the
 disorder jointly, is at most `(log 2 + Δ² + 3 (√V + 2 √(Var log W) + ε)) / (s u_p b_p²)`. Here `Δ²`
 is the second difference in `u p` with step `s` of `cascadeTruncatedMeanLogPartition` and
-`V = N h_r + K² ∑ b² + 2 C² N t`. -/
+`V = N h_r + K² ∑ b² + C² N t`. -/
 theorem eventually_abs_cascade_enriched_ghirlandaGuerra_defect_le (hN : N ≠ 0) {ζ : ℕ → ℝ}
     (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
     {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C)
@@ -194,7 +194,7 @@ theorem eventually_abs_cascade_enriched_ghirlandaGuerra_defect_le (hN : N ≠ 0)
 with the deviation bound of the proof of Proposition 5.1): for every `ε > 0` and all large enough
 finite leaf sets `L`, the bound of `abs_cascade_enriched_ghirlandaGuerra_defect_le` holds at every
 parameter `x = (t, h, v)` of the box and every coordinate `j` with `1 ≤ v_j - s` and
-`v_j + s ≤ 2`, with `D = √(N h_r + 4 ∑ b² + 2 C² N t) + 2 √(Var log W) + ε`. The perturbation is
+`v_j + s ≤ 2`, with `D = √(N h_r + 4 ∑ b² + C² N t) + 2 √(Var log W) + ε`. The perturbation is
 `u = extend enum v (3/2)`, and `Δ²` is the second difference along the box coordinate `j`. Since the
 threshold on `L` does not depend on `x`, the bound applies at minimizers that depend on `L`. -/
 theorem eventually_forall_comparisonBox_abs_cascade_enriched_ghirlandaGuerra_defect_le
@@ -252,7 +252,7 @@ theorem eventually_forall_comparisonBox_abs_cascade_enriched_ghirlandaGuerra_def
 every minimizer `x = (t, h, v)` of `cascadeComparisonFunctional` on the box, and every coordinate
 `j` with `1 ≤ v_j - s` and `v_j + s ≤ 2`, the defect for the mixed monomial `R^{p.1} T^{p.2}` with
 `p = enum j` is at most `(log 2 + 2 N pen_j s² + 3 D) / (s v_j b_p²)`, where
-`D = √(N h_r + 4 ∑ b² + 2 C² N t) + 2 √(Var log W) + ε`. The threshold on `L` does not depend on
+`D = √(N h_r + 4 ∑ b² + C² N t) + 2 √(Var log W) + ε`. The threshold on `L` does not depend on
 the minimizer, which may depend on `L`. -/
 theorem eventually_forall_isMinOn_abs_cascade_enriched_ghirlandaGuerra_defect_le
     (hN : N ≠ 0) {ζ : ℕ → ℝ} (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
