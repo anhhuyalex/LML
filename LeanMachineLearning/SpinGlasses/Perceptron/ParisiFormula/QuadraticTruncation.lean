@@ -14,6 +14,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.OrthogonalCombination
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Probability.Distributions.Gaussian.Pi
+import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 
 /-!
 # Truncation of a quadratic activation function
@@ -31,8 +32,9 @@ the matrix of the patterns.
 
 * `SpinGlasses.integrable_and_integral_abs_perceptronFreeEnergy_half_mul_sq_sub_le`: the error of a
   truncation, for all `N`, `M` and `b`.
-* `SpinGlasses.integrable_perceptronFreeEnergy_half_mul_sq`: the free energy is integrable for
-  every `b`.
+* `SpinGlasses.integrable_perceptronFreeEnergy_half_mul_sq_of_integrable_sq`,
+  `SpinGlasses.integrable_perceptronFreeEnergy_half_mul_sq`: the free energy is integrable for every
+  `b`, for independent entries with finite second moments and for Gaussian entries.
 
 ## References
 
@@ -131,20 +133,40 @@ theorem integrable_and_integral_abs_perceptronFreeEnergy_half_mul_sq_sub_le (hD 
   norm_num at hm
   linarith
 
+/-- **The free energy of the Hopfield model is integrable** for every real `b`, if the entries of
+the patterns are independent with finite second moments. The laws of the entries may differ. -/
+theorem integrable_perceptronFreeEnergy_half_mul_sq_of_integrable_sq {N m : ℕ}
+    {μ : Fin m → Fin N → Measure ℝ} [∀ a i, IsProbabilityMeasure (μ a i)]
+    (h2 : ∀ a i, Integrable (fun y => y ^ 2) (μ a i)) (b : ℝ) :
+    Integrable (fun x => perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x)
+      (Measure.pi fun a => Measure.pi (μ a)) := by
+  have hi : Integrable (fun x : Fin m → Fin N → ℝ => ∑ a, ∑ i, x a i ^ 2)
+      (Measure.pi fun a => Measure.pi (μ a)) :=
+    integrable_finsetSum _ fun a _ => integrable_finsetSum _ fun i _ =>
+      ((measurePreserving_eval (μ a) i).comp
+        (measurePreserving_eval _ a)).integrable_comp_of_integrable (h2 a i)
+  refine (hi.const_mul (|b| / 2)).mono'
+    (measurable_perceptronFreeEnergy (by fun_prop)).aestronglyMeasurable (.of_forall fun x => ?_)
+  have h := abs_log_inv_card_mul_sum_exp_le (M := |b| / 2 * ∑ a, ∑ i, x a i ^ 2)
+    (fun σ : Fin N → ℤˣ => ∑ a, b / 2 * patternField[N, σ, x a] ^ 2) fun σ => by
+      have h1 (a : Fin m) : patternField[N, σ, x a] ^ 2 ≤ ∑ i, x a i ^ 2 := by
+        refine (Finset.sum_mul_sq_le_sq_mul_sq _ _ _).trans
+          (mul_le_of_le_one_left (Finset.sum_nonneg fun i _ => sq_nonneg _) ?_)
+        have e (i : Fin N) : (((σ i : ℤˣ) : ℤ) : ℝ) ^ 2 = 1 := by
+          rcases Int.units_eq_one_or (σ i) with h | h <;> simp [h]
+        simp only [mul_pow, inv_pow, Real.sq_sqrt N.cast_nonneg, e, mul_one, Finset.sum_const,
+          Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+        exact mul_inv_le_one
+      have h0 : 0 ≤ ∑ a, patternField[N, σ, x a] ^ 2 := Finset.sum_nonneg fun a _ => sq_nonneg _
+      simp only [← Finset.mul_sum, abs_mul, abs_div, abs_two, abs_of_nonneg h0]
+      exact mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun a _ => h1 a) (by positivity)
+  simpa [perceptronFreeEnergy_def, Fintype.card_units_int] using h
+
 /-- **The free energy of the Hopfield model with Gaussian patterns is integrable** for every real
 `b`, also if `exp (b y² / 2)` is not integrable for the Gaussian law. -/
 theorem integrable_perceptronFreeEnergy_half_mul_sq (b : ℝ) :
-    Integrable (perceptronFreeEnergy fun y => b / 2 * y ^ 2) patternLaw[M, N] := by
-  have hi := (integral_l2_opNorm_sq_pow_gaussian_le (ι := Fin N) (κ := Fin M) 1).1
-  refine (hi.const_mul (32 * |b|)).mono'
-    (measurable_perceptronFreeEnergy (by fun_prop)).aestronglyMeasurable (.of_forall fun x => ?_)
-  have h := abs_log_inv_card_mul_sum_exp_le (M := 32 * |b| * (1 / 64 * ‖Matrix.of x‖ ^ 2) ^ 1)
-    (fun σ : Fin N → ℤˣ => ∑ a, b / 2 * patternField[N, σ, x a] ^ 2) fun σ => by
-      have h0 : 0 ≤ ∑ a, patternField[N, σ, x a] ^ 2 := Finset.sum_nonneg fun a _ => sq_nonneg _
-      have h2 : |b / 2| = |b| / 2 := by rw [abs_div, abs_two]
-      rw [← Finset.mul_sum, abs_mul, abs_of_nonneg h0, h2]
-      have := mul_le_mul_of_nonneg_left (sum_sq_patternField_le x σ) (abs_nonneg b)
-      linarith
-  simpa [perceptronFreeEnergy_def, Fintype.card_units_int] using h
+    Integrable (perceptronFreeEnergy fun y => b / 2 * y ^ 2) patternLaw[M, N] :=
+  integrable_perceptronFreeEnergy_half_mul_sq_of_integrable_sq
+    (fun _ _ => TauCeti.integrable_pow_gaussianReal 0 1 2) b
 
 end SpinGlasses

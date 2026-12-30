@@ -10,6 +10,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotoneP
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.QuadraticPathValue
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RestrictedBoltzmannMachine
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanAbsoluteDeviation
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyStrongConvexity
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.GaussianHopfield
@@ -41,7 +42,8 @@ above, because the values of the recursion tend to infinity at the paths with `D
 The condition `α > 0` is needed. For `α = 0` and `b > 1` the limit is not determined by `α`: it is
 `0` without patterns, and for one pattern it is positive.
 
-For patterns of random signs, `b > 1` and small `α` the limit is a different number, see
+For patterns of random signs the limit is the same for all `b ≤ 1`, see
+`SubGaussianHopfieldEndpoint.lean`. For `b > 1` and small `α` it is a different number, see
 `HopfieldSignPatternGap.lean`.
 
 ## Main results
@@ -316,15 +318,10 @@ theorem tendsto_integral_perceptronFreeEnergy_half_mul_sq_of_isMinimizer (hb : 0
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x
       ∂patternLaw[M N, N]) atTop (𝓝 P) := by
-  have h := tendsto_integral_abs_perceptronFreeEnergy_half_mul_sq_of_isMinimizer hb hα hq h0 hqP
-    hP hM
-  refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ => norm_nonneg _)
-    (fun N => ?_) h)
-  rw [← integral_const_mul]
-  refine (congrArg norm ?_).trans_le (norm_integral_le_integral_norm _)
-  rw [integral_sub ((integrable_perceptronFreeEnergy_half_mul_sq b).const_mul _)
-    (integrable_const P)]
-  simp
+  simp only [← integral_const_mul]
+  exact tendsto_integral_of_tendsto_integral_norm_sub
+    (.of_forall fun N => (integrable_perceptronFreeEnergy_half_mul_sq b).const_mul _)
+    (tendsto_integral_abs_perceptronFreeEnergy_half_mul_sq_of_isMinimizer hb hα hq h0 hqP hP hM)
 
 /-- **The two variational formulas agree for** `b < 1`: the minimum `P` is the variational value of
 the Ising perceptron with the activation `b y² / 2`, because both are the limit of the free energy

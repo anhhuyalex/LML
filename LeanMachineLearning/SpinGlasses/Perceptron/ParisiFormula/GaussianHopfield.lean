@@ -11,7 +11,6 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.Restricte
 public import Mathlib.Probability.Moments.SubGaussian
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
-import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Variance
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.SubGaussianPatternLaw
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
@@ -40,8 +39,9 @@ the sub-Gaussian parameter `v`. For random signs `v = 1`, so the limit and the e
 high-temperature phase are the same as for Gaussian entries, for all `b < 1`. The annealed limit for
 random signs and `b (1 + √α) < 1` is also proved with the second moment method, see
 `SpinGlasses.tendsto_hopfield_freeEnergy_zero_field`. For Gaussian patterns the file
-`QuadraticFreeEnergyLimit.lean` treats all `b ≥ 0`. For random signs and `b > 1` the
-limit is a different number at a small load, see `HopfieldSignPatternGap.lean`.
+`QuadraticFreeEnergyLimit.lean` treats all `b ≥ 0`. The case `v b = 1`, which
+includes random signs with `b = 1`, is in `SubGaussianHopfieldEndpoint.lean`. For random signs and
+`b > 1` the limit is a different number at a small load, see `HopfieldSignPatternGap.lean`.
 
 ## Main results
 
@@ -319,12 +319,7 @@ theorem tendsto_integral_perceptronFreeEnergy_half_mul_sq_iff_of_hasSubgaussianM
       ∂(Measure.pi fun a : Fin (M N) => Measure.pi (μ N a))) atTop
         (𝓝 (-(α / 2 * Real.log (1 - b)))) ↔ b * (1 + √α) ≤ 1 := by
   -- the variance is at most the sub-Gaussian parameter
-  have hv : 1 ≤ (v : ℝ) := by
-    have h := hμ 1 0 0
-    have h' := HasSubgaussianMGF.variance_le (X := id) (c := v) (P := μ 1 0 0)
-      (by simpa only [h.integral_eq_zero, sub_zero] using h)
-    rw [variance_of_integral_eq_zero h.aemeasurable h.integral_eq_zero] at h'
-    simpa only [id_eq, h2] using h'
+  have hv : 1 ≤ (v : ℝ) := h2 1 0 0 ▸ (hμ 1 0 0).integral_sq_le
   have h := (tendsto_perceptronFreeEnergy_half_mul_sq_of_hasSubgaussianMGF hμ h2 hb hM).2
   exact Iff.trans ⟨fun h' => tendsto_nhds_unique h h', fun e => e ▸ h⟩
     (perceptronParisiValue_half_mul_sq_eq_iff (nonneg_of_tendsto_natCast_div hM) hb0
