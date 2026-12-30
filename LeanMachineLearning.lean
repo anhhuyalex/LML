@@ -749,6 +749,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Coordinat
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinateDifference
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinatePair
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.GradientTensorization
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.InfinitePi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.MarginalProd
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.MixtureProd
@@ -1065,6 +1066,7 @@ public import LeanMachineLearning.ForMathlib.Probability.ConditionallyIID
 public import LeanMachineLearning.ForMathlib.Probability.ConvergenceInDistributionAddConst
 public import LeanMachineLearning.ForMathlib.Probability.ConvergingDensities
 public import LeanMachineLearning.ForMathlib.Probability.ConvexPoincare
+public import LeanMachineLearning.ForMathlib.Probability.CubeIsoperimetry
 public import LeanMachineLearning.ForMathlib.Probability.DimensionFreeConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Binomial
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.ChiSquaredLog
@@ -1199,6 +1201,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.FunctionOfLogPartition
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.LogPartition
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.Parameter
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IsoperimetricProfileTwoPoint
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.KLDivCovariance
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.KroneckerCovariance
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LinearEstimator

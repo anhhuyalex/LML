@@ -57,7 +57,8 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 9.3–9.5, 9.7, 9.9, 9.15–9.18 | LML: `L1L2Inequality.lean`, `FriedgutKalai.lean`, `FriedgutJunta.lean`, `MargulisRusso.lean`, `MartingaleLogSobolev.lean` |
 | 9.8 (spacing of quantiles), 9.10–9.12 (shifting, largest total influence) | **missing** (9.11: compare LML `MajorityTransition.lean`) |
 | 10.1, 10.3 (Gaussian isoperimetric function) | Tau Ceti: `Gaussian/IsoperimetricProfile.lean` |
-| 10.2, 10.4–10.7 (Bobkov on the cube), 10.8–10.11 (Tillich–Zémor, Margulis), 10.13 | **missing** |
+| 10.2, 10.4–10.6, 10.8, 10.9 (Bobkov and Tillich–Zémor on the cube) | **done**, see below |
+| 10.7, 10.10, 10.11 (boundary and influence, Margulis), 10.12, 10.13, Exercises | **missing** |
 | 10.14–10.17 | Tau Ceti: `BoundedVariation/Weighted/`, `Gaussian/MinkowskiContent.lean` |
 | 11.1, 11.8–11.11 (variance of suprema) | **missing** |
 | 11.2, 13.9, 13.10 (Nemirovski) | **missing** |
@@ -101,6 +102,9 @@ All files are in `ForMathlib/MeasureTheory/Integral/PhiEntropy/` unless a path i
 | Statement | Lean | File |
 | --- | --- | --- |
 | 4.16 | `phiEntropy_le_integral_bregmanDiv`, `integral_bregmanDiv_integral` | `Basic.lean` |
+| Lemmas 10.4, 10.5, 10.9 | `gaussianIsoperimetricProfile_add_div_two_le`, `gaussianIsoperimetricProfile_mul_add_one_sub_mul_le` | `Probability/Distributions/Gaussian/IsoperimetricProfileTwoPoint.lean` |
+| Lemma 10.6 | `apply_lintegral_pi_le` | `MeasureTheory/Integral/Pi/GradientTensorization.lean` |
+| Theorems 10.2, 10.8 | `gaussianIsoperimetricProfile_integral_pi_bool_le{,_of_uniform}` | `Probability/CubeIsoperimetry.lean` |
 | Class of `Φ` in 14.1 | `HasJointlyConvexBregman`, `of_concaveOn_inv`, powers, `x log x`, `‖x‖²` | `Analysis/Convex/JointlyConvexBregman.lean` |
 | (14.1) | `integral_comp_integral_add_le` | `Product.lean` |
 | Theorem 14.1 | `phiEntropy_pi_le_sum_integral` | `Product.lean` |
@@ -123,6 +127,14 @@ All files are in `ForMathlib/MeasureTheory/Integral/PhiEntropy/` unless a path i
 | Example 3.12, Theorem 15.15 | `evariance_rademacherAverage_le`, `eLpNorm_rademacherAverage_le` and others | `…/IndependentSum/RademacherAverageMoments.lean` |
 | Counterexamples to 15.4 and 15.15 as printed | `not_eLpNorm_le_integral_of_const_neg_one`, `eLpNorm_posPart_rademacherAverage_ne_zero_of_sup_eq_zero` | `Probability/Moments/MomentInequalityCounterexamples.lean` |
 | Corollary 14.10 | `entropy_sq_pi_bool_le`, `Real.tendsto_twoPointSobolevConstant_div` | `Bernoulli.lean`, `TwoPointPhiSobolev.lean` |
+
+Generality of Chapter 10: Lemma 10.6 holds on arbitrary probability spaces, for `ℓʳ` norms with
+`r ≥ 1` and any bound of the values. Theorem 10.8 needs no monotonicity, and each bit has its own
+parameter. The constants of the two-point inequalities depend on the Gaussian profile, so `I` is
+fixed there; `apply_integral_pi_bool_le` takes any function in its place.
+
+Next for Chapter 10: 10.7, 10.10 and 10.11 for `setBer(u, p)` and `pivotalSet`
+(`MargulisRusso.lean`), with an integral version of `setBernoulli_real_eq_integral_pi`; then 10.13.
 
 Generality: the values are in a Banach space, the factors of the product are arbitrary probability
 spaces, and `Φ` needs a jointly convex Bregman divergence on a closed convex set, not two
