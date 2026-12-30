@@ -17092,6 +17092,7 @@ Finsupp.ne_of_injOn_sum_boundary
 Matrix.coeff_aeval_sum_sq_trees_ne_zero
 Matrix.exists_eigenvalue_first_residue_sum_trees
 Finset.exists_pos_weakOrderSum_boundary_exp
+Finset.exists_allOdd_tree_of_caterpillar
 Finset.weakOrderSum_map_of_isEmpty
 SimpleGraph.IsTree.exists_pos_treeAmplitude_exp
 Finsupp.injOn_sum_boundary_powerset

@@ -3954,6 +3954,19 @@ $\sigma \in \{-1, 1\}^\iota$.
   The bonds are the edges of a tree on the touched sites, and $\zeta^{|\partial D|} = (\zeta^2)^{h(D)}$.
 \end{proof}
 
+\begin{lemma}[Caterpillars are all-odd trees; Li--Li--Qi--Sun, first paper, proof of Proposition A.1]
+  \label{lem:caterpillar_all_odd}
+  \lean{Finset.exists_allOdd_tree_of_caterpillar}
+  \leanok
+  Take a path $s_0, \dots, s_{n+1}$, a pendant site $t_i$ at each inner site $s_{i+1}$, all sites different, and
+  bonds joining them. These bonds are connected, touch $2n + 2$ sites, one more than their number, and every
+  touched site has odd degree: their boundary modulo two is the indicator of the touched sites.
+\end{lemma}
+\begin{proof}\leanok
+  A path site is incident to one or three of these bonds and a pendant site to one. The paper takes this shape as a
+  zigzag in the grid.
+\end{proof}
+
 \begin{theorem}[The first residue is a sum of squares; Li--Li--Qi--Sun, first paper, Lemma A.5 (A.7)]
   \label{thm:first_residue_sum_trees}
   \lean{Matrix.exists_eigenvalue_first_residue_sum_trees}

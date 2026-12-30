@@ -226,4 +226,126 @@ theorem exists_pos_weakOrderSum_boundary_exp (a b : E → V) (F : Finset E)
     Nat.two_mul_div_two_of_even (SimpleGraph.IsTree.even_card_oddVertices (G := G) _)
   rw [Function.comp_apply, hboundary, hq, ← pow_mul, heven, Ring.inverse_eq_inv']
 
+omit [Fintype V] in
+/-- The vertices touched by the bonds of a caterpillar. -/
+private lemma image_union_image_caterpillar (a b : E → V) {n : ℕ} (s : Fin (n + 2) → V)
+    (t : Fin n → V) (g : Fin (n + 1) ⊕ Fin n → E) (hends : ∀ x, s(a (g x), b (g x)) =
+      Sum.elim (fun i ↦ s(s i.castSucc, s i.succ)) (fun i ↦ s(s i.castSucc.succ, t i)) x) :
+    (univ.image g).image a ∪ (univ.image g).image b = univ.image (Sum.elim s t) := by
+  have hmem (v : V) : v ∈ (univ.image g).image a ∪ (univ.image g).image b ↔
+      ∃ x, v ∈ s(a (g x), b (g x)) := by
+    simp [image_image, Sym2.mem_iff, exists_or, eq_comm]
+  ext v
+  simp only [hmem, hends, mem_image, mem_univ, true_and]
+  constructor
+  · rintro ⟨i | i, hv⟩ <;> rcases Sym2.mem_iff.1 hv with rfl | rfl
+    exacts [⟨.inl _, rfl⟩, ⟨.inl _, rfl⟩, ⟨.inl _, rfl⟩, ⟨.inr _, rfl⟩]
+  · rintro ⟨j | i, rfl⟩
+    · induction j using Fin.lastCases with
+      | last => exact ⟨.inl (Fin.last n), Sym2.mem_iff.2 (Or.inr rfl)⟩
+      | cast j => exact ⟨.inl j, Sym2.mem_mk_left _ _⟩
+    · exact ⟨.inr i, Sym2.mem_mk_right _ _⟩
+
+omit [Fintype V] [DecidableEq V] in
+/-- A caterpillar is connected. -/
+private lemma connected_caterpillar (a b : E → V) {n : ℕ} (s : Fin (n + 2) → V)
+    (t : Fin n → V) (g : Fin (n + 1) ⊕ Fin n → E) (hends : ∀ x, s(a (g x), b (g x)) =
+      Sum.elim (fun i ↦ s(s i.castSucc, s i.succ)) (fun i ↦ s(s i.castSucc.succ, t i)) x)
+    (W : Finset V) (hW : ∀ x, a (g x) ∈ W ↔ b (g x) ∈ W) :
+    (∀ e ∈ univ.image g, a e ∈ W) ∨ ∀ e ∈ univ.image g, a e ∉ W := by
+  have key (x) (u v : V) (h : s(a (g x), b (g x)) = s(u, v)) :
+      (u ∈ W ↔ v ∈ W) ∧ (a (g x) ∈ W ↔ u ∈ W) := by
+    obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ := Sym2.eq_iff.1 h
+    exacts [⟨hW x, Iff.rfl⟩, ⟨(hW x).symm, hW x⟩]
+  have hs (j : Fin (n + 2)) : s j ∈ W ↔ s 0 ∈ W := by
+    induction j using Fin.induction with
+    | zero => rfl
+    | succ j ih => exact (key (.inl j) _ _ (hends _)).1.symm.trans ih
+  have ha (x) : a (g x) ∈ W ↔ s 0 ∈ W := by
+    rcases x with i | i
+    exacts [(key _ _ _ (hends (.inl i))).2.trans (hs _),
+      (key _ _ _ (hends (.inr i))).2.trans (hs _)]
+  by_cases h0 : s 0 ∈ W
+  · exact Or.inl (forall_mem_image.2 fun x _ ↦ (ha x).2 h0)
+  · exact Or.inr (forall_mem_image.2 fun x _ ↦ mt (ha x).1 h0)
+
+omit [Fintype V] [DecidableEq E] in
+/-- The boundary of a caterpillar modulo two is the indicator of all its vertices. -/
+private lemma sum_boundary_caterpillar (a b : E → V) {n : ℕ} (s : Fin (n + 2) → V)
+    (t : Fin n → V) (g : Fin (n + 1) ⊕ Fin n → E) (hends : ∀ x, s(a (g x), b (g x)) =
+      Sum.elim (fun i ↦ s(s i.castSucc, s i.succ)) (fun i ↦ s(s i.castSucc.succ, t i)) x) :
+    ∑ x, (Pi.single (a (g x)) 1 + Pi.single (b (g x)) 1 : V → ZMod 2) =
+      ∑ x, Pi.single (Sum.elim s t x) 1 := by
+  set δ : V → V → ZMod 2 := fun v ↦ Pi.single v 1 with hδ
+  have key (x) (u v : V) (h : s(a (g x), b (g x)) = s(u, v)) :
+      δ (a (g x)) + δ (b (g x)) = δ u + δ v := by
+    obtain ⟨rfl, rfl⟩ | ⟨h1, h2⟩ := Sym2.eq_iff.1 h
+    exacts [rfl, by rw [h1, h2, add_comm]]
+  have h2 (f : V → ZMod 2) : f + f = 0 := funext fun v ↦ CharTwo.add_self_eq_zero _
+  change ∑ x, (δ (a (g x)) + δ (b (g x))) = ∑ x, δ (Sum.elim s t x)
+  rw [Fintype.sum_sum_type, Fintype.sum_sum_type,
+    sum_congr rfl fun i _ ↦ key (.inl i) _ _ (hends _),
+    sum_congr rfl fun i _ ↦ key (.inr i) _ _ (hends _)]
+  simp only [sum_add_distrib, Sum.elim_inl, Sum.elim_inr]
+  rw [Fin.sum_univ_castSucc (f := fun i : Fin (n + 1) ↦ δ (s i.succ)),
+    Fin.sum_univ_castSucc (f := fun i : Fin (n + 2) ↦ δ (s i)), Fin.succ_last]
+  set P := ∑ i : Fin n, δ (s i.castSucc.succ)
+  set Q := ∑ i : Fin (n + 1), δ (s i.castSucc)
+  set R := ∑ i : Fin n, δ (t i)
+  set L := δ (s (Fin.last (n + 1)))
+  rw [show Q + (P + L) + (P + R) = Q + L + R + (P + P) by abel, h2, add_zero]
+
+omit [Fintype V] [DecidableEq E] in
+/-- **Caterpillars are all odd trees** (the zigzag trees of Li, Li, Qi and Sun, proof of
+Proposition A.1): take a path `s 0, …, s (n + 1)`, a pendant vertex `t i` at each inner vertex
+`s (i + 1)`, all vertices different, and bonds `h`, `w` joining them in either direction. These
+bonds form a connected set with `2 n + 2` vertices, one more than bonds, and every vertex has odd
+degree. -/
+theorem exists_allOdd_tree_of_caterpillar (a b : E → V) {n : ℕ} (s : Fin (n + 2) → V)
+    (t : Fin n → V) (hinj : Function.Injective (Sum.elim s t)) (h : Fin (n + 1) → E)
+    (w : Fin n → E) (hh : ∀ i, s(a (h i), b (h i)) = s(s i.castSucc, s i.succ))
+    (hw : ∀ i, s(a (w i), b (w i)) = s(s i.castSucc.succ, t i)) :
+    ∃ F : Finset E,
+      (∀ W : Finset V, (∀ e ∈ F, a e ∈ W ↔ b e ∈ W) →
+        (∀ e ∈ F, a e ∈ W) ∨ ∀ e ∈ F, a e ∉ W) ∧
+      #(F.image a ∪ F.image b) = #F + 1 ∧ #(F.image a ∪ F.image b) = 2 * (n + 1) ∧
+      F.image a ∪ F.image b = univ.image (Sum.elim s t) ∧
+      (∑ e ∈ F, (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2)) =
+        ∑ x, Pi.single (Sum.elim s t x) 1 := by
+  classical
+  set g : Fin (n + 1) ⊕ Fin n → E := Sum.elim h w with hg
+  have hs : Function.Injective s := hinj.comp Sum.inl_injective
+  have hst (j : Fin (n + 2)) (i : Fin n) : s j ≠ t i := fun hji ↦
+    Sum.inl_ne_inr (hinj (show Sum.elim s t (.inl j) = Sum.elim s t (.inr i) from hji))
+  have hends (x : Fin (n + 1) ⊕ Fin n) : s(a (g x), b (g x)) =
+      Sum.elim (fun i ↦ s(s i.castSucc, s i.succ)) (fun i ↦ s(s i.castSucc.succ, t i)) x := by
+    cases x
+    exacts [hh _, hw _]
+  have hginj : Function.Injective g := fun x y hxy ↦ by
+    have h' := (hends x).symm.trans (hxy ▸ hends y)
+    rcases x with i | i <;> rcases y with j | j <;>
+      simp only [Sum.elim_inl, Sum.elim_inr, Sym2.eq_iff, hs.eq_iff, hst, (hst _ _).symm,
+        and_false, false_and, or_false] at h'
+    · obtain ⟨h1, -⟩ | ⟨h1, h2⟩ := h'
+      · rw [Fin.castSucc_injective _ h1]
+      · have h3 := congrArg Fin.val h1
+        have h4 := congrArg Fin.val h2
+        simp only [Fin.val_castSucc, Fin.val_succ] at h3 h4
+        omega
+    · exact congrArg _ (hinj.comp Sum.inr_injective h'.2)
+  have himage : (univ.image g).image a ∪ (univ.image g).image b = univ.image (Sum.elim s t) :=
+    image_union_image_caterpillar a b s t g hends
+  have hcard : #(univ.image (Sum.elim s t)) = 2 * (n + 1) := by
+    rw [card_image_of_injective _ hinj, card_univ, Fintype.card_sum, Fintype.card_fin,
+      Fintype.card_fin]
+    ring
+  have hF : #(univ.image g) = 2 * n + 1 := by
+    rw [card_image_of_injective _ hginj, card_univ, Fintype.card_sum, Fintype.card_fin,
+      Fintype.card_fin]
+    ring
+  refine ⟨univ.image g, fun W hW ↦ ?_, by rw [himage, hcard, hF]; ring, himage ▸ hcard, himage, ?_⟩
+  · exact connected_caterpillar a b s t g hends W fun x ↦ hW _ (mem_image_of_mem g (mem_univ x))
+  rw [sum_image hginj.injOn]
+  exact sum_boundary_caterpillar a b s t g hends
+
 end Finset

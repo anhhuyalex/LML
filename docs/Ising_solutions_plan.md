@@ -1240,6 +1240,8 @@ Duplicates and generalizations (29 December, after the continuity results):
        (a) a zigzag tree in the grid for each `r`; (b) match the eigenvalue with bond variables to the
        transverse series `μ m` of `exists_transverse_stabilization`; (c) the box difference counts each
        translation class once; (d) apply the criterion.
+     - Done (29 December): caterpillars are all-odd trees (`Finset.exists_allOdd_tree_of_caterpillar`),
+       the combinatorial half of (a). Left of (a): place the caterpillar in the grid.
      - Duplicate pass (29 December): the matrix algebra cut out entry by entry had three versions (a charge
        grading in `MatrixBlockDiagonalization.lean`, a monomial boundary grading in
        `ConvolutionTreeNormalForm.lean`, a family of ideals). All three are now `Matrix.subalgebraOfSubmodules`
