@@ -13,6 +13,7 @@ import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 public import Mathlib.Probability.Distributions.Poisson.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+import TauCeti.Probability.Distributions.Poisson.SizeBias
 
 /-!
 # Shifts of a Poisson variable
@@ -128,7 +129,7 @@ theorem norm_integral_poissonMeasure_succ_sub_le [CompleteSpace E] {g : ℕ → 
   have e : (r : ℝ) • (∫ n, g (n + 1) ∂poissonMeasure r - ∫ n, g n ∂poissonMeasure r) =
       ∫ n : ℕ, ((n : ℝ) - r) • g n ∂poissonMeasure r := by
     simp_rw [sub_smul]
-    rw [smul_sub, ← integral_smul_poissonMeasure (hi 1), integral_sub
+    rw [smul_sub, ← TauCeti.Probability.integral_natCast_smul_poissonMeasure, integral_sub
       (integrable_smul_poissonMeasure (hi 1)) (by exact hr0.smul (r : ℝ)), integral_smul]
   have hd : Integrable (fun n : ℕ => |(n : ℝ) - r| * C) (poissonMeasure r) :=
     (((TauCeti.Probability.integrable_natCast_poissonMeasure r).sub

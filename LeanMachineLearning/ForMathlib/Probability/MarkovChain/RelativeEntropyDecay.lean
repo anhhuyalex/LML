@@ -14,6 +14,7 @@ import TauCeti.Probability.Kernel.Posterior
 public import TauCeti.MeasureTheory.Integral.Entropy.Basic
 public import TauCeti.Probability.MarkovChain.HeatSemigroup
 import LeanMachineLearning.ForMathlib.Probability.MarkovChain.Hypercontractivity
+import TauCeti.MeasureTheory.Integral.Entropy.Finite.Basic
 
 /-!
 # Decay of the relative entropy for finite Markov chains
@@ -193,9 +194,9 @@ private theorem Invariant.klDiv_le_of_forall_entropy_le [IsProbabilityMeasure π
   have hc : Tendsto (fun ε : ℝ ↦ fun x ↦ h x + ε) (𝓝[>] 0) (𝓝 h) := by
     refine tendsto_nhdsWithin_of_tendsto_nhds (Continuous.tendsto' (by fun_prop) _ _ ?_)
     simp
-  refine le_of_tendsto_of_tendsto ((π.continuous_entropy.comp
+  refine le_of_tendsto_of_tendsto ((π.continuous_entropy_finite.comp
     (Continuous.matrix_mulVec continuous_const continuous_id)).tendsto h |>.comp hc)
-    (((π.continuous_entropy.tendsto h).comp hc).const_mul _) ?_
+    (((π.continuous_entropy_finite.tendsto h).comp hc).const_mul _) ?_
   filter_upwards [self_mem_nhdsWithin] with ε hε
   exact H _ (fun x ↦ add_pos_of_nonneg_of_pos (h0 x) hε)
 

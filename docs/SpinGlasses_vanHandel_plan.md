@@ -822,6 +822,15 @@ LML: the mean form with the empirical Rademacher complexity
 * Triangles keep their own proof of the lower bound (128 cases): three half-planes need not bound a triangle, so
   `Set.le_vcDimSet_setOf_iInter_halfSpace` does not give it directly.
 * Problem 5.8(b) is not formalized: it asks for the rate `n^{-1/(d+2)}` of the one-scale method, which is weaker than the proved rates.
+* Duplicate statements between LML, Tau Ceti and Mathlib (`agent/tools/duplicate_statements`, 2026-12-29, whole library). Six LML
+  copies were deleted for Tau Ceti's versions: the Chen–Stein identity for the Poisson law (Tau Ceti's needs no integrability, so
+  `integral_sum_range_poissonMeasure_of_swap` lost a hypothesis), the extension of a permutation along an injection, the continuity
+  of the entropy on a finite space, the bound for the Ornstein–Uhlenbeck semigroup, the size of a Bernoulli random set, and the
+  scaled standard Gaussian. Left, because the file or a caller belongs to other authors or to the other machine (ask first):
+  `Int.units_cast_sq`, `integrable_abs_id_gaussianReal`, `inner_timeMeasureExtendLp_of_ae_eq`, `tendstoInMeasure_of_tendsto`,
+  `ae_tendsto_inv_smul_sum_infinitePi` (with the superfluous measurability in `ae_tendsto_mean_infinitePi`, used in
+  `AMPBlocks.lean`), `iIndepFun.indepFun_set_of_disjoint`, `klDiv_compProd_comap`, `indepFun_map_iff`, `measurable_sigma_fst`,
+  `measurableEmbedding_sigmaMk`, `eq_dirac_of_subsingleton'`.
 * Duplicate search of 2026-12-29 (Poincaré inequalities, Stein universality, half-spaces): no new duplicates. The bound of
   Example 9.14 stays next to `norm_integral_pi_sub_integral_pi_le_of_hasFDerivAt` (Lindeberg): the proofs are different, and
   Lindeberg's theorem compares any two product laws with equal first and second moments, not only with the Gaussian law.

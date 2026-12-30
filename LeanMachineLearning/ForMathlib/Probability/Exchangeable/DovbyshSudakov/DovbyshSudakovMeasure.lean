@@ -15,6 +15,7 @@ public import Mathlib.MeasureTheory.Constructions.UnitInterval
 import LeanMachineLearning.ForMathlib.Probability.Exchangeable.FinitePermutation
 import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 import Mathlib.MeasureTheory.Measure.RegularityCompacts
+import TauCeti.GroupTheory.Perm.Basic
 
 /-!
 # The Dovbysh–Sudakov theorem with a random measure (Panchenko §1.5, Theorem 1.7)
@@ -130,7 +131,7 @@ theorem exists_dovbysh_sudakov_measure (L : Lp ℝ 2 (volume : Measure I) →ₗ
       filter_upwards [hpsd (Finset.univ.image fun i : Fin k => a i)] with ω h
       exact h.submatrix fun i : Fin k => ⟨a i, Finset.mem_image_of_mem _ (Finset.mem_univ i)⟩)
     fun e _ => by
-      obtain ⟨e', he'⟩ := a.injective.exists_perm_comp_eq e
+      obtain ⟨e', he'⟩ := TauCeti.exists_perm_apply_eq a.injective e
       have h := (identDistrib_diag_injective_of_finite_perm hR hexch e'.injective).comp
         (u := fun (x : T → T → ℝ) (l l' : ℕ) => x (a l) (a l')) (by fun_prop)
       simpa only [Function.comp_def, he'] using h

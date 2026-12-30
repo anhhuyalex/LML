@@ -13,6 +13,7 @@ import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.StandardBorel
 import TauCeti.Probability.ProductMeasure
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
 import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
+import TauCeti.GroupTheory.Perm.Basic
 
 /-!
 # Exchangeable sequences and de Finetti's theorem (Panchenko §1.4)
@@ -160,7 +161,7 @@ theorem exists_de_finetti_representation [StandardBorelSpace E] [Nonempty E]
   have hsm : Measurable fun ω n => s (a n) ω := by fun_prop
   have := (Measure.isProbabilityMeasure_map_iff (μ := P) hsm.aemeasurable).2 ‹_›
   obtain ⟨π, hπ⟩ := (ExchangeableLaw.intro (ρ := P.map fun ω n => s (a n) ω) fun e => by
-    obtain ⟨e', he'⟩ := a.injective.exists_perm_comp_eq e
+    obtain ⟨e', he'⟩ := TauCeti.exists_perm_apply_eq a.injective e
     rw [show permReindex e = fun (x : ℕ → E) n => x (e n) by ext; simp,
       Measure.map_map (by fun_prop) hsm]
     simpa only [Function.comp_def, he'] using
