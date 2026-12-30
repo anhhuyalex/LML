@@ -420,6 +420,7 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.IntL1Ball
 public import LeanMachineLearning.ForMathlib.Combinatorics.IntegerVectorCount
 public import LeanMachineLearning.ForMathlib.Combinatorics.LatticeBondCluster
 public import LeanMachineLearning.ForMathlib.Combinatorics.LatticeIsoperimetry
+public import LeanMachineLearning.ForMathlib.Combinatorics.LoomisWhitney
 public import LeanMachineLearning.ForMathlib.Combinatorics.OddTreeAmplitude
 public import LeanMachineLearning.ForMathlib.Combinatorics.ParityCheckGas
 public import LeanMachineLearning.ForMathlib.Combinatorics.Pseudodimension
@@ -1047,6 +1048,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.TribesTra
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.UniformRandomGraph
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.VertexExposure
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.BoundedDifferencesTransport
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.CombinatorialEntropy
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Basic
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Median
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Moments

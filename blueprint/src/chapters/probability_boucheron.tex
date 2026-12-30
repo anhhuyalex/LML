@@ -6,6 +6,91 @@ Independence}, Oxford University Press, 2013. ``The book'' means this text, and 
 formalization is in progress; the state of every statement is in the file \texttt{docs/SpinGlasses\_Boucheron\_plan.md} of the
 repository. Section~\ref{sec:boucheron:errata} lists the errata of the book.
 
+\section{Combinatorial entropies (Sections~4.5 and~6.7)}\label{sec:boucheron:combinatorial-entropy}
+
+A function $f\ge0$ on a product space is \emph{self-bounding} if there are functions $f_i$, where $f_i$ does not depend on the coordinate $x_i$, with $0\le f-f_i\le1$ and $\sum_i(f-f_i)\le f$. For independent coordinates such a function concentrates around its mean. The examples of this section are logarithms of numbers of
+configurations.
+
+\begin{lemma}[The Loomis--Whitney inequality for finite sets]\label{lem:boucheron:loomis-whitney}
+  \lean{Finset.card_pow_pred_le_prod_card_image_restrict_erase,
+        Finset.card_le_card_mul_card_image_restrict_erase,
+        Finset.sum_log_card_sub_log_card_image_restrict_erase_le}
+  \leanok
+\litsource{L.~H. Loomis and H.~Whitney, \emph{An inequality related to the isoperimetric inequality} (1949); the logarithmic form is the main step in the proof of Lemma~4.5 of Boucheron--Lugosi--Massart}
+Let $S$ be a finite set in a product of $d$ sets, and let $S_j$ be its projection that forgets the coordinate $j$. If $S\ne\emptyset$, then
+\[
+ |S|^{d-1}\le\prod_{j=1}^d|S_j|,\qquad\text{equivalently}\qquad \sum_{j=1}^d\bigl(\log|S|-\log|S_j|\bigr)\le\log|S| .
+\]
+If the coordinate $j$ has at most $k$ values, then $|S|\le k\,|S_j|$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The first inequality is Shearer's lemma for the $d$ sets of all coordinates but one, since every coordinate belongs to $d-1$ of them. In the book it is Han's inequality for the uniform law on $S$. The second inequality is its logarithm. For the last one, a point of $S$ is determined by its projection and its coordinate $j$.
+\end{proof}
+
+\begin{theorem}[Combinatorial entropies are self-bounding]\label{thm:boucheron:combinatorial-entropy}
+  \lean{ProbabilityTheory.isSelfBounding_logb_card, TauCeti.IsSelfBounding.variance_le_integral}
+  \leanok
+  \uses{lem:boucheron:loomis-whitney}
+\litsource{Boucheron--Lugosi--Massart, Theorem~4.7, there for equal factors}
+Let $b>1$. For every point $x$ of a product space let $T(x)$ be a finite set of vectors with the same index set, such that the projection $T(x)_i$ that forgets the coordinate $i$ does not depend on $x_i$. Suppose that $|T(x)|\le b\,|T(x)_i|$ for all $i$ and $x$. Then
+$h(x)=\log_b|T(x)|$ is self-bounding. Hence $\operatorname{Var}h(X)\le\mathbb Eh(X)$ for independent coordinates $X_i$, if $h$ and the functions $x\mapsto\log_b|T(x)_i|$ are measurable.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:boucheron:loomis-whitney}
+Take $h_i(x)=\log_b|T(x)_i|$. It does not depend on $x_i$. A projection has at most as many elements as the set, so $h_i\le h$, and the assumption gives $h-h_i\le1$. The sum of the differences is at most $h$ by Lemma~\ref{lem:boucheron:loomis-whitney}. The bound for the variance is the Efron--Stein inequality, with $(h-h_i)^2\le h-h_i$.
+\end{proof}
+
+\begin{theorem}[Tails, and the logarithm of the mean]\label{thm:boucheron:annealed-entropy}
+  \lean{TauCeti.IsSelfBounding.measureReal_integral_add_le, TauCeti.IsSelfBounding.measureReal_le_integral_sub,
+        TauCeti.IsSelfBounding.integral_le_logb_integral_rpow, TauCeti.IsSelfBounding.logb_integral_rpow_le}
+  \leanok
+  \uses{lem:vanhandel:self-bounding}
+\litsource{Boucheron--Lugosi--Massart, Theorem~6.14, there for combinatorial entropies}
+Let $Z=f(X)$ for a measurable self-bounding function $f$ with measurable $f_i$ and independent $X_i$, and let $t\ge0$ and $b>1$. Then
+\[
+ \mathbb P(Z\ge\mathbb EZ+t)\le\exp\Bigl(-\frac{t^2}{2\mathbb EZ+2t/3}\Bigr),\qquad
+ \mathbb P(Z\le\mathbb EZ-t)\le\exp\Bigl(-\frac{t^2}{2\mathbb EZ}\Bigr),
+\]
+\[
+ \mathbb EZ\le\log_b\mathbb E\,b^Z\le\frac{b-1}{\log b}\,\mathbb EZ .
+\]
+For $Z=\log_b|T(X)|$ as in Theorem~\ref{thm:boucheron:combinatorial-entropy}, and $T(X)\ne\emptyset$, the middle term of the last line is $\log_b\mathbb E|T(X)|$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:self-bounding}
+The self-bounding property implies $\log\mathbb Ee^{\lambda(Z-\mathbb EZ)}\le(e^\lambda-\lambda-1)\,\mathbb EZ$ for all real $\lambda$ (Theorem~6.12 of the book, which is part of the library Tau Ceti). The two tails follow by Markov's inequality; see Lemma~\ref{lem:vanhandel:self-bounding}. For $\lambda=\log b$ the bound reads $\log\mathbb Eb^Z\le(b-1)\,\mathbb EZ$, which is the last inequality. The first inequality of the last line is Jensen's inequality.
+\end{proof}
+
+\begin{theorem}[Traces of a class of functions]\label{thm:boucheron:vc-entropy}
+  \lean{ProbabilityTheory.isSelfBounding_logb_ncard_image_comp, ProbabilityTheory.variance_logb_ncard_image_comp_le}
+  \leanok
+  \uses{thm:boucheron:combinatorial-entropy}
+\litsource{Boucheron--Lugosi--Massart, Example~4.4, Lemma~4.5 and Corollary~4.6, there for classes of sets}
+Let $F$ be a class of functions on a set $\mathcal X$ with values in a set of at most $b$ elements, $b>1$. Let $h(x)$ be the logarithm to base $b$ of the number of different vectors $(f(x_1),\dots,f(x_n))$ with $f\in F$. Then $h$ is self-bounding. If $F$ is a countable class of measurable functions, then $\operatorname{Var}h(X)\le\mathbb Eh(X)$ for independent $X_i$.
+If the functions in $F$ are indicators and $b=2$, then $h$ is the \emph{Vapnik--Chervonenkis entropy} of a class of sets.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:combinatorial-entropy}
+The projection of the set of these vectors that forgets the coordinate $i$ is the set of the vectors for the other $n-1$ points. By Lemma~\ref{lem:boucheron:loomis-whitney} it is smaller by at most the factor $b$. So Theorem~\ref{thm:boucheron:combinatorial-entropy} applies. For a countable class, the event that a given vector is a trace is a countable union of measurable sets.
+\end{proof}
+
+\begin{theorem}[Sets with a hereditary property]\label{thm:boucheron:hereditary-count}
+  \lean{ProbabilityTheory.isSelfBounding_logb_ncard_setOf_mem, ProbabilityTheory.variance_logb_ncard_setOf_mem_le}
+  \leanok
+  \uses{thm:boucheron:combinatorial-entropy}
+\litsource{Boucheron--Lugosi--Massart, Example~4.8, there for increasing subsequences}
+For every point $x$ of a product space and every set $s$ of indices, let a property of the coordinates $(x_i)_{i\in s}$ be given that is inherited by subsets of $s$. Let $N(x)$ be the number of the sets $s$ with this property. Then $\log_2N$ is self-bounding, and $\operatorname{Var}\log_2N(X)\le\mathbb E\log_2N(X)$ for independent $X_i$ and measurable properties.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:combinatorial-entropy}
+Describe a set $s$ by the vector of the bits $\mathbf 1_{i\in s}$. The projection that forgets the bit $i$ gives the same vectors for $s$ and for $s\setminus\{i\}$, which has the property if $s$ has it. So the projection has as many elements as there are sets with the property that do not contain $i$. This does not depend on $x_i$, and Theorem~\ref{thm:boucheron:combinatorial-entropy} applies with $b=2$.
+\end{proof}
+
 \section{Isoperimetry on the cube (Chapter~10)}\label{sec:boucheron:cube}
 
 Let $\varphi$ and $\Phi$ be the density and the distribution function of the standard Gaussian law. The \emph{Gaussian isoperimetric function} is $\gamma(u)=\varphi(\Phi^{-1}(u))$ for $0<u<1$ and
@@ -1022,6 +1107,8 @@ $F=\{0,-x\}$. Then $M=0$ and $Z=X$, but $(Z-\mathbb EZ)_+$ is not zero.
 \section{Errata of the book}\label{sec:boucheron:errata}
 
 \begin{itemize}
+\item Section~4.5: the base $b$ of the logarithm is called an arbitrary positive number, but it must be greater than $1$. For $b<1$ the entropy $\log_b|T(x)|$ is negative as soon as $T(x)$ has two elements, and then $\operatorname{Var}Z\le\mathbb EZ$ is false.
+\item Corollary~4.6 is stated for an arbitrary class of sets. For an uncountable class the number of traces need not be measurable; Theorem~\ref{thm:boucheron:vc-entropy} has a countable class for the bound of the variance.
 \item Proof of Lemma~10.9: in the formula for $F'(x)$, the factor $\gamma(c+cx)-q\gamma(c)$ must be $\gamma(c+px)-q\gamma(c)$. The case $c=0$ needs a separate argument, because $\gamma'(0)=+\infty$ and $F'(0)=0$ then has no meaning. The statement follows for $c=0$ by continuity; see Theorem~\ref{thm:boucheron:two-point}.
 \item Before Corollary~10.7: $\mathbb E\|\nabla\mathbf 1_A\|^2=|\partial_E(A)|2^{-(n+1)}$ is $I(A)/4$, not $I(A)/2$, because $I(A)=2|\partial_E(A)|2^{-n}$. For $A=\{x_1=1\}$ the two sides are $\frac14$ and $I(A)=1$. The corollary is true as stated, and it holds with the constant $4$ in place of $2$; see Theorem~\ref{thm:boucheron:pivotal-isoperimetry}.
 \item Example~10.12: the set $A$ represents the disconnected graphs, not the connected ones. If $G$ is connected after the removal of any $k$ edges, the argument gives $h_A\ge k+1$ on the boundary; see Theorem~\ref{thm:boucheron:random-subgraph}.

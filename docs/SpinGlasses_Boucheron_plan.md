@@ -31,7 +31,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 3.19, 3.21, 3.22 | small lemmas, to check |
 | 4.1, 4.9, 4.10, 4.22 | Tau Ceti: `Integral/Entropy/{Han,Pi}.lean` |
 | 4.2–4.4, 4.11, 4.12 (edge isoperimetry, biased cube) | Tau Ceti: `Fourier/BooleanCube/EdgeIsoperimetric.lean`; biased form to check |
-| 4.5–4.7, 6.14 (VC entropy, combinatorial entropies) | **missing** |
+| 4.4–4.8, 6.14 (VC entropy, combinatorial entropies) | **done**, see below |
 | 4.13–4.15, 4.17, 4.18 | Tau Ceti: `Integral/Entropy/Duality.lean`, `EntropyMethod/Transportation.lean`; 4.18 for general `φ` to check |
 | 4.16 (the mean minimizes the expected Bregman divergence) | **done**, see below |
 | 4.19, 4.20 | Tau Ceti: `KullbackLeibler/{Pinsker,DataProcessing}.lean` |
@@ -89,7 +89,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
    whole class, so the variance and entropy cases become examples.
 2. Moment inequalities (Chapter 15), which need 1.
 3. Bobkov's inequality on the cube, Tillich–Zémor and Margulis (Chapter 10).
-4. Small gaps in Chapters 2–4: 4.16, 4.21, 4.5–4.7.
+4. Small gaps in Chapters 2–4: 4.21 (4.16 and 4.5–4.8 are done).
 5. The entropy method (Chapter 6): 6.5, 6.9, 6.17–6.24, 6.27–6.31.
 6. Suprema of empirical processes (Chapters 11 and 12), then Chapter 13.
 7. Chapters 5, 7, 8 and 9: the remaining statements.
@@ -103,6 +103,10 @@ All files are in `ForMathlib/MeasureTheory/Integral/PhiEntropy/` unless a path i
 
 | Statement | Lean | File |
 | --- | --- | --- |
+| Theorem 4.7, general form | `isSelfBounding_logb_card` | `Probability/Concentration/CombinatorialEntropy.lean` |
+| 4.4–4.6 | `isSelfBounding_logb_ncard_image_comp`, `variance_logb_ncard_image_comp_le` | `CombinatorialEntropy.lean` |
+| 4.8 | `isSelfBounding_logb_ncard_setOf_mem`, `variance_logb_ncard_setOf_mem_le` | `CombinatorialEntropy.lean` |
+| 6.14 | `IsSelfBounding.logb_integral_rpow_le`, `integral_le_logb_integral_rpow`, tails | `CombinatorialEntropy.lean`, `LargestConfiguration.lean` |
 | 4.16 | `phiEntropy_le_integral_bregmanDiv`, `integral_bregmanDiv_integral` | `Basic.lean` |
 | Lemmas 10.4, 10.5, 10.9 | `gaussianIsoperimetricProfile_add_div_two_le`, `gaussianIsoperimetricProfile_mul_add_one_sub_mul_le` | `Probability/Distributions/Gaussian/IsoperimetricProfileTwoPoint.lean` |
 | Lemma 10.6 | `apply_lintegral_pi_le` | `MeasureTheory/Integral/Pi/GradientTensorization.lean` |
@@ -164,8 +168,16 @@ assumes that `Z` is integrable. The Rademacher averages take values in a normed 
 weights are any centered variables with `|ε i| ≤ 1`. The index sets of the suprema are countable,
 because the supremum must be measurable.
 
+Generality of Section 4.5: classes of functions with finitely many values instead of classes of
+sets, and any hereditary property instead of increasing subsequences. The class must be countable
+for the bound of the variance, because the number of traces must be measurable. The second example
+keeps the base `2`, since a set of indices is a vector of bits.
+
 Unified with older code:
 
+- The Loomis–Whitney inequality for finite sets was a step inside `LatticeIsoperimetry.lean`. It is
+  now `Finset.card_pow_pred_le_prod_card_image_restrict_erase` (`Combinatorics/LoomisWhitney.lean`),
+  used there and by the combinatorial entropies.
 - `splitIntegral_add_le` and `convexOn_splitIntegral` (`Group/ConvolutionSplit.lean`) were proved
   for `x log x` only. They now hold for every jointly convex Bregman divergence.
 - `ae_eq_integral_of_ae_integral_le` and `ae_eq_integral_of_ae_le_integral` (`AeEqIntegral.lean`)
@@ -205,6 +217,8 @@ Each erratum has an entry in the errata section of the blueprint chapter. The co
 Lean, except the one for Exercise 15.4, which is asymptotic (central limit theorem) and is proved in
 the blueprint only.
 
+- **Section 4.5.** The base `b` must be greater than `1`, and an uncountable class of sets needs a
+  measurability assumption.
 - **Remark 14.6.** The function `|x| ^ p` with `1 < p < 2` is not in the class on the real line,
   only `x ^ p` on `[0, ∞)`: `sum_integral_phiEntropy_lt_phiEntropy_abs_rpow` and
   `not_hasJointlyConvexBregman_abs_rpow`.
