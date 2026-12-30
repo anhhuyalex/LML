@@ -1096,8 +1096,8 @@ Duplicates and generalizations (29 December, after the continuity results):
      `DominantEigenvalue.lean`): over a ring Henselian at `I`, `(T ^ N) i i = a * μ ^ N` modulo `I ^ N`. The
      placement count is in `BoxTranslates.lean`, for any finite number of directions. Still to
      do: the transfer matrix `D ∏ (1 + w_e X_e)` of the high temperature expansion over `ℚ[[q, y₁, y₂]]`, the
-     identity with the box polynomial, that the coefficients of `log` with one variable per bond depend only on
-     their support and vanish on disconnected supports, and the four box difference. Reuse `IsingCylinder.lean` and the cluster
+     identity with the box polynomial, the application of `LogSupport.lean` (coefficients of `log` with one variable
+     per bond depend only on their support and vanish on disconnected supports) to it, and the four box difference. Reuse `IsingCylinder.lean` and the cluster
      coefficients.
   3. Lemma A.3 (resonant normal form). The paper uses the Baker–Campbell–Hausdorff series for connected support.
      Possibly avoidable: set the variables outside a disconnected support to zero, so that the operators factor as a

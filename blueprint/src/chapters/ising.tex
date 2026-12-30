@@ -3422,6 +3422,20 @@ $\sigma \in \{-1, 1\}^\iota$.
   $\prod_i \big((n_i - w_i) - (n_i - w_i - 1)\big) = 1$.
 \end{proof}
 
+\begin{lemma}[Support of the logarithm of a multivariate series]
+  \label{lem:log_support}
+  \lean{MvPowerSeries.killCompl_logOf, MvPowerSeries.coeff_logOf_rename_mul_rename_eq_zero}
+  \leanok
+  Let $f$ be a multivariate power series with constant coefficient one. Setting a set of variables to zero commutes
+  with $\log$. If $f$ and $g$ are series in two sets of variables, then $\log(f g)$ has no monomial which uses
+  variables not all coming from one of the two sets. These give the cluster expansion used in the proof of
+  Lemma A.2 of Li, Li, Qi and Sun (arXiv:2612.02396).
+\end{lemma}
+\begin{proof}\leanok
+  Setting variables to zero is a ring homomorphism which respects coefficients, and
+  $\log(f g) = \log f + \log g$.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}
