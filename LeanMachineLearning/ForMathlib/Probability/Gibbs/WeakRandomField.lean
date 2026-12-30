@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
@@ -159,8 +160,7 @@ private theorem integral_integral_mul_sum_sub_mul_eq {Y : S → Ω → ℝ} (hY 
   have hYω (s : S) : Measurable (Y s) := hY.comp measurable_prodMk_left
   have hYi (s t : S) : Integrable (fun ω => Y s ω * Y t ω) P :=
     .of_bound ((hYω s).mul (hYω t)).aestronglyMeasurable (B * B) (ae_of_all _ fun ω =>
-      (abs_mul _ _).trans_le (mul_le_mul (hB s ω) (hB t ω) (abs_nonneg _)
-        ((abs_nonneg _).trans (hB s ω))))
+      abs_mul_le_mul_of_abs_le (hB s ω) (hB t ω))
   refine ⟨hJi.integral_prod_left, ?_⟩
   rw [integral_integral_swap hJi]
   refine integral_congr_ae (ae_of_all _ fun τ => ?_)

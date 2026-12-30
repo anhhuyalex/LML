@@ -19,6 +19,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Integra
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
 import TauCeti.Probability.Distributions.Gaussian.Basic
+import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
 # The second derivative of the logarithm of a Gaussian smoothing
@@ -229,7 +230,7 @@ theorem concaveOn_and_bounds_log_integral_exp_comp_add_gaussianReal {u : ℝ →
     have h2 := mul_le_mul_of_nonneg_left ((abs_add_le y (c * ξ)).trans_eq (by rw [abs_mul])) hD0
     linarith
   have hbi (y : ℝ) : Integrable (fun ξ => |u 0| + D * |y| + D * |c| * |ξ|) (gaussianReal 0 1) :=
-    (integrable_const _).add (integrable_abs_id_gaussianReal.const_mul _)
+    (integrable_const _).add ((TauCeti.Probability.integrable_abs_gaussianReal _ _).const_mul _)
   have hui (y : ℝ) : Integrable (fun ξ => u (y + c * ξ)) (gaussianReal 0 1) :=
     (hbi y).mono' (hum.comp (by fun_prop)).aestronglyMeasurable (.of_forall (hub y))
   obtain ⟨hv, -, hv0, hvD, -⟩ :=
@@ -244,7 +245,8 @@ theorem concaveOn_and_bounds_log_integral_exp_comp_add_gaussianReal {u : ℝ →
     refine le_trans ?_ hjensen
     have h := (neg_le_neg (abs_integral_le_integral_abs.trans
       (integral_mono (hui y).abs (hbi y) (hub y)))).trans (neg_abs_le _)
-    rw [integral_add (integrable_const _) (integrable_abs_id_gaussianReal.const_mul _),
+    rw [integral_add (integrable_const _)
+        ((TauCeti.Probability.integrable_abs_gaussianReal _ _).const_mul _),
       integral_const_mul] at h
     simp only [integral_const, probReal_univ, one_smul] at h
     have h1 := mul_le_mul_of_nonneg_left integral_abs_gaussianReal_le_one

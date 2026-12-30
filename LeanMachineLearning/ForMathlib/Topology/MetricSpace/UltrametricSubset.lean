@@ -127,11 +127,11 @@ theorem HasUltrametricDistortion.exists_metricSpace {T : Type*} [MetricSpace T] 
   · simpa only [hm] using hdA x x.property y y.property
 
 /-- **Gluing sets which are close to ultrametric spaces.** Let the points `s ∈ N` have mutual
-distances of more than `ε`, let the sets `V s ⊆ B(s, α ε)` embed with distortion `1 / α` in
+distances of at least `ε`, let the sets `V s ⊆ B(s, α ε)` embed with distortion `1 / α` in
 ultrametric spaces, and let the union of these sets have diameter at most `2 ε / α`. Then the union
 embeds with distortion `1 / α` in an ultrametric space. -/
-theorem HasUltrametricDistortion.biUnion {α ε : ℝ} (hα0 : 0 < α) (hα : α ≤ 1 / 4) (hε : 0 < ε)
-    {N : Set T} (hN : N.Nonempty) (hsep : N.Pairwise fun s t => ε < dist s t) {V : T → Set T}
+theorem HasUltrametricDistortion.biUnion {α ε : ℝ} (hα0 : 0 < α) (hα : α ≤ 1 / 4) (hε : 0 ≤ ε)
+    {N : Set T} (hN : N.Nonempty) (hsep : N.Pairwise fun s t => ε ≤ dist s t) {V : T → Set T}
     (hV : ∀ s ∈ N, V s ⊆ closedBall s (α * ε)) (hVu : ∀ s ∈ N, HasUltrametricDistortion α⁻¹ (V s))
     (hdiam : ∀ x ∈ ⋃ s ∈ N, V s, ∀ y ∈ ⋃ s ∈ N, V s, dist x y ≤ 2 * ε / α) :
     HasUltrametricDistortion α⁻¹ (⋃ s ∈ N, V s) := by
@@ -187,7 +187,8 @@ private lemma ofReal_add_le_iSup {G : Set T → ℝ≥0∞} (hG : Monotone G) {c
     exact iUnion₂_subset fun s hs => (hVA s hs).trans inter_subset_left
   refine le_iSup₂_of_le (N.biUnion V) hUA (le_iSup_of_le ?_ ?_)
   · rw [Finset.coe_biUnion] at hUA ⊢
-    exact .biUnion hα0 hα hε hN hsep (fun s hs => (hVA s hs).trans inter_subset_right) hVu
+    exact .biUnion hα0 hα hε.le hN (hsep.mono' fun _ _ => le_of_lt)
+      (fun s hs => (hVA s hs).trans inter_subset_right) hVu
       fun x hx y hy => hA x (hUA hx) y (hUA hy)
   have hqs {s : T} (hs : s ∈ N) : dist (q s) s ≤ α * ε :=
     mem_closedBall.1 (hVA s hs (hq s hs)).2

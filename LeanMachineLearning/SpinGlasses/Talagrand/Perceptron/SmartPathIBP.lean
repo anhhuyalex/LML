@@ -137,7 +137,7 @@ theorem hasDerivAt_replicaDiff_lastSpin_lastField {N M : ℕ}
   have hbr := replicaDiffWith_replicaDiff_eq_two_mul_replicaPairAverage
     (μ.tilted (smartPathFieldEnergy V t (ω₀, y))) F hF hFb
     (fun x : SmartPathState N M => ((x.1.2 : ℤ) : ℝ)) hε hεb 1 q
-    (fun x => by rw [← sq]; exact Int.units_cast_sq _)
+    (fun x => by rw [← sq]; exact Int.cast_units_sq _)
   exact hbr ▸ hbd
 
 /-- **The `E'_Y` term of Proposition 2.2.3 (Stein in the last field).** For the last field

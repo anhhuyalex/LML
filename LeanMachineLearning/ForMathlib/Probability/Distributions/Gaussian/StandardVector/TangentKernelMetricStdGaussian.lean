@@ -188,8 +188,7 @@ theorem hasDerivAt_tangentKernelMetric_isotropic (ξ b : ℝ) {σ s : ℝ} (hσ 
         rw [pow_zero, mul_one, norm_mul, Real.norm_two]
         refine mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans (add_le_add ?_ ?_)) two_pos.le
         · rw [norm_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (bg t) 2
-        · rw [norm_mul]
-          exact mul_le_mul (bf t) (bk t) (norm_nonneg _) ((abs_nonneg _).trans (bf t))
+        · exact norm_mul_le_of_le (bf t) (bk t)
     refine ((hasDerivAt_integral_comp_sqrt_mul_add_gaussianReal hd hd' hb b hv).comp s
       ((hasDerivAt_id s).const_mul (σ ^ 2))).congr_deriv ?_
     rw [integral_const_mul, smul_eq_mul]

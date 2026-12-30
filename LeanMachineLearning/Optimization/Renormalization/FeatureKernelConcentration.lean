@@ -223,9 +223,8 @@ private lemma posSemidef_kernel (hφ : Measurable φ) {B : ℝ} (h0 : ∀ x, |φ
     set ν := multivariateGaussian 0
       (Matrix.of fun a b => (p.biasVariance : ℝ) + p.weightVariance * k ℓ a b)
     have hi : ∀ a b : A, Integrable (fun h : EuclideanSpace ℝ A => φ (h a) * φ (h b)) ν :=
-      fun a b => .of_bound (by fun_prop) (B * B) (.of_forall fun h => by
-        rw [norm_mul]
-        exact mul_le_mul (h0 _) (h0 _) (norm_nonneg _) ((abs_nonneg _).trans (h0 0)))
+      fun a b => .of_bound (by fun_prop) (B * B) (.of_forall fun h =>
+        norm_mul_le_of_le (h0 _) (h0 _))
     refine PosSemidef.of_dotProduct_mulVec_nonneg ?_ fun x => ?_
     · exact IsHermitian.ext fun a b => by
         simp only [star_trivial, hk, mul_comm]
@@ -304,8 +303,7 @@ private lemma integral_next_kernel_sub_pow_four_le (hφ : ContDiff ℝ 2 φ) {B 
     rw [norm_div, Real.norm_natCast]
     refine div_le_div_of_nonneg_right ((norm_sum_le _ _).trans ?_) (Nat.cast_nonneg _)
     refine (Finset.sum_le_card_nsmul _ _ (B * B) fun j _ => ?_).trans_eq (by simp)
-    rw [norm_mul]
-    exact mul_le_mul (h0 _) (h0 _) (norm_nonneg _) ((abs_nonneg _).trans (h0 0))
+    exact norm_mul_le_of_le (h0 _) (h0 _)
   refine (integral_mono_of_nonneg (.of_forall fun u => by positivity)
     ((hi.add (integrable_const ((F - F') ^ 4))).const_mul 8) (.of_forall fun u => ?_)).trans ?_
   · have h := add_pow_four_le_eight

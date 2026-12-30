@@ -12,6 +12,7 @@ import LeanMachineLearning.ForMathlib.Topology.Order.TendstoAtTopOfRatio
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Probability.StrongLaw
 public import Mathlib.Probability.ProductMeasure
+import TauCeti.Probability.StrongLaw
 
 /-!
 # The strong law of large numbers for conditionally i.i.d. sequences
@@ -28,7 +29,7 @@ Consequently one deterministic sequence `c` approximates `∫ Ψ a dν` for almo
 
 For an i.i.d. sequence and a fixed observable this is the classical law
 (`ProbabilityTheory.ae_tendsto_mean_infinitePi`;
-`ProbabilityTheory.ae_tendsto_inv_smul_sum_infinitePi` for observables valued in a Banach space).
+`TauCeti.Probability.strong_law_ae_infinitePi` for observables valued in a Banach space).
 For an i.i.d. family indexed by a general set
 `J`, the analogous conclusion holds for the averages of a fixed function of *blocks* `σ ∘ f i` of
 the family along pairwise disjoint blocks `f i : F → J`
@@ -51,34 +52,14 @@ namespace ProbabilityTheory
 variable {A C : Type*} [MeasurableSpace A] [MeasurableSpace C]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
 
-/-- **Strong law of large numbers for an i.i.d. sequence**, for an observable valued in a real
-Banach space.  For `σ ~ ν^{⊗ℕ}` and an integrable observable `g`, the averages
-`n⁻¹ • ∑_{i<n} g (σ i)` converge to `∫ g dν` almost surely. -/
-theorem ae_tendsto_inv_smul_sum_infinitePi [CompleteSpace E]
-    (ν : Measure C) [IsProbabilityMeasure ν] {g : C → E} (hg : Measurable g)
-    (hint : Integrable g ν) :
-    ∀ᵐ σ ∂(Measure.infinitePi fun _ : ℕ => ν),
-      Tendsto (fun n : ℕ => (n : ℝ)⁻¹ • ∑ i ∈ range n, g (σ i)) atTop (𝓝 (∫ c, g c ∂ν)) := by
-  have hlaw : ∀ i : ℕ, HasLaw (fun σ : ℕ → C => g (σ i)) (ν.map g)
-      (Measure.infinitePi fun _ : ℕ => ν) := fun i =>
-    (hasLaw_map hg.aemeasurable).comp (hasLaw_eval_infinitePi (fun _ : ℕ => ν) i)
-  have hindep := iIndepFun_infinitePi (P := fun _ : ℕ => ν) (X := fun _ c => g c) fun _ => hg
-  have hev := hasLaw_eval_infinitePi (fun _ : ℕ => ν) 0
-  have h := strong_law_ae (μ := Measure.infinitePi fun _ : ℕ => ν)
-    (fun i (σ : ℕ → C) => g (σ i)) (hev.integrable_comp hint)
-    (fun i j hij => hindep.indepFun hij) fun i => (hlaw i).identDistrib (hlaw 0)
-  have hint0 : ∫ σ : ℕ → C, g (σ 0) ∂(Measure.infinitePi fun _ : ℕ => ν) = ∫ c, g c ∂ν :=
-    hev.integral_comp hint.1
-  rwa [hint0] at h
-
 /-- **Strong law of large numbers for an i.i.d. sequence.**  For `σ ~ ν^{⊗ℕ}` and an integrable
 observable `g`, the averages `n⁻¹ ∑_{i<n} g (σ i)` converge to `∫ g dν` almost surely. See
-`ae_tendsto_inv_smul_sum_infinitePi` for observables valued in a Banach space. -/
+`TauCeti.Probability.strong_law_ae_infinitePi` for observables valued in a Banach space. -/
 theorem ae_tendsto_mean_infinitePi (ν : Measure C) [IsProbabilityMeasure ν] {g : C → ℝ}
-    (hg : Measurable g) (hint : Integrable g ν) :
+    (hint : Integrable g ν) :
     ∀ᵐ σ ∂(Measure.infinitePi fun _ : ℕ => ν),
       Tendsto (fun n : ℕ => (n : ℝ)⁻¹ * ∑ i ∈ range n, g (σ i)) atTop (𝓝 (∫ c, g c ∂ν)) := by
-  simpa only [smul_eq_mul] using ae_tendsto_inv_smul_sum_infinitePi ν hg hint
+  simpa only [smul_eq_mul] using TauCeti.Probability.strong_law_ae_infinitePi ν hint
 
 /-- **Partial sums of a proportional number of terms.** If the averages of `g` converge to `L`,
 `N → ∞` and `M / N → α`, where `α = 0` is allowed, then the sum of the first `M` terms of `g`,
@@ -111,9 +92,7 @@ theorem ae_forall_tendsto_card_filter_div [Countable C] [MeasurableSingletonClas
     ∀ᵐ σ ∂(Measure.infinitePi fun _ : ℕ => ν), ∀ t, Tendsto (fun i =>
       ((univ.filter fun b : Fin (M i) => σ b = t).card : ℝ) / N i) l (𝓝 (α * ν.real {t})) := by
   refine ae_all_iff.2 fun t => ?_
-  have hm : Measurable (Set.indicator {t} (1 : C → ℝ)) :=
-    measurable_one.indicator (measurableSet_singleton t)
-  filter_upwards [ae_tendsto_mean_infinitePi ν hm
+  filter_upwards [ae_tendsto_mean_infinitePi ν (g := Set.indicator {t} 1)
     ((integrable_const 1).indicator (measurableSet_singleton t))] with σ hσ
   rw [integral_indicator_one (measurableSet_singleton t)] at hσ
   refine (tendsto_sum_range_div_of_tendsto_div hσ hN hα).congr fun i => ?_
@@ -150,7 +129,7 @@ theorem ae_tendsto_mean_prod_infinitePi [CompleteSpace E] [SecondCountableTopolo
   refine ae_prod_tendsto_mean_of_ae_ae μ (Measure.infinitePi fun _ : ℕ => ν) ν hΨ
     (e := fun i c => c i) (fun i => measurable_pi_apply i) ?_
   filter_upwards [hint] with a ha
-  exact ae_tendsto_inv_smul_sum_infinitePi ν (hΨ.comp measurable_prodMk_left) ha
+  exact TauCeti.Probability.strong_law_ae_infinitePi ν ha
 
 /-- **Deterministic sample points for a parametric integral.**  Let `ν` be a finite nonzero measure
 and let `Ψ a` be `ν`-integrable for almost every `a`.  There is one sequence `c` such that the

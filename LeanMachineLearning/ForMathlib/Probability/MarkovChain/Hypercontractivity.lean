@@ -16,6 +16,7 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.MeasureTheory.Integral.Entropy.Finite.Basic
 
 /-!
 # Hypercontractivity and variance decay for finite Markov chains
@@ -32,7 +33,6 @@ Sobolev inequality back.
 
 ## Main results
 
-* `MeasureTheory.Measure.continuous_entropy`: continuity of the entropy on a finite space.
 * `ProbabilityTheory.Kernel.Invariant.variance_heatSemigroup_mulVec_le_of_forall_mul_variance_le`:
   decay of the variance.
 * `ProbabilityTheory.Kernel.Invariant.forall_mul_variance_le_iff_variance_heatSemigroup_mulVec_le`:
@@ -78,19 +78,6 @@ theorem variance_eq_sq_lpNorm_two_of_integral_eq_zero {Ω : Type*} {mΩ : Measur
   rw [sq_lpNorm_two_eq_integral_norm_sq hgm, variance_of_integral_eq_zero hgm.aemeasurable hg]
   simp only [Real.norm_eq_abs, sq_abs]
 
-/-- The entropy with respect to a finite measure is continuous on functions on a finite space. -/
-theorem _root_.MeasureTheory.Measure.continuous_entropy {S : Type*} [Finite S] [MeasurableSpace S]
-    [MeasurableSingletonClass S] (π : Measure S) [IsFiniteMeasure π] :
-    Continuous (π.entropy : (S → ℝ) → ℝ) := by
-  have := Fintype.ofFinite S
-  have h (g : S → ℝ) : π.entropy g = ∑ x, π.real {x} * (g x * log (g x)) -
-      (∑ x, π.real {x} * g x) * log (∑ x, π.real {x} * g x) := by
-    simp only [Measure.entropy_def, integral_fintype Integrable.of_finite, smul_eq_mul]
-  simp only [funext h]
-  exact (continuous_finsetSum _ fun x _ =>
-    (Real.continuous_mul_log.comp (continuous_apply x)).const_mul _).sub
-    (Real.continuous_mul_log.comp (by fun_prop))
-
 namespace Kernel
 
 variable {S : Type*} [Fintype S] [DecidableEq S] [MeasurableSpace S] [MeasurableSingletonClass S]
@@ -101,7 +88,7 @@ constant `lam` gives `Var (H_t f) ≤ exp (-2 lam t) Var f`. Tau Ceti's
 `ProbabilityTheory.Kernel.Invariant.variance_heatSemigroup_mulVec_le` is the case of the spectral
 gap; here `lam` is any constant, also when every function is `π`-almost surely constant. -/
 theorem Invariant.variance_heatSemigroup_mulVec_le_of_forall_mul_variance_le
-    [IsProbabilityMeasure π] (hπ : κ.Invariant π) {lam : ℝ}
+    [IsFiniteMeasure π] (hπ : κ.Invariant π) {lam : ℝ}
     (h : ∀ g : S → ℝ, lam * Var[g; π] ≤ κ.dirichletForm π g) (f : S → ℝ) {t : ℝ} (ht : 0 ≤ t) :
     Var[κ.heatSemigroup t *ᵥ f; π] ≤ exp (-(2 * lam * t)) * Var[f; π] :=
   apply_flow_le_exp_mul_of_mul_le (T := fun s g => κ.heatSemigroup s *ᵥ g) (x := f)
@@ -115,7 +102,7 @@ theorem Invariant.variance_heatSemigroup_mulVec_le_of_forall_mul_variance_le
 `a Var f ≤ 2 E f` for all `f` if and only if `Var (H_t f) ≤ exp (-a t) Var f` for all `f` and
 `t ≥ 0`. Reversibility is not needed. -/
 theorem Invariant.forall_mul_variance_le_iff_variance_heatSemigroup_mulVec_le
-    [IsProbabilityMeasure π] (hπ : κ.Invariant π) {a : ℝ} :
+    [IsFiniteMeasure π] (hπ : κ.Invariant π) {a : ℝ} :
     (∀ f : S → ℝ, a * Var[f; π] ≤ 2 * κ.dirichletForm π f) ↔
       ∀ f : S → ℝ, ∀ t, 0 ≤ t → Var[κ.heatSemigroup t *ᵥ f; π] ≤ exp (-(a * t)) * Var[f; π] := by
   have h := forall_mul_le_iff_forall_apply_flow_le_exp_mul
@@ -521,7 +508,7 @@ theorem Invariant.mul_entropy_sq_le_dirichletForm_of_forall_lpNorm_le [IsProbabi
     rw [add_sub_add_right_eq_sub]
     exact sq_le_sq.2 (abs_abs_sub_abs_le_abs_sub _ _)
   have hcont : Continuous fun ε : ℝ => c * π.entropy (fun x => (|g x| + ε) ^ 2) :=
-    (π.continuous_entropy.comp (by fun_prop)).const_mul c
+    (π.continuous_entropy_finite.comp (by fun_prop)).const_mul c
   have hlim : Tendsto (fun ε : ℝ => c * π.entropy (fun x => (|g x| + ε) ^ 2)) (𝓝[>] 0)
       (𝓝 (c * π.entropy (fun x => g x ^ 2))) := by
     have h0 := (hcont.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Ioi (0 : ℝ)))

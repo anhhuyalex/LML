@@ -13,6 +13,7 @@ public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 public import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
 public import Mathlib.MeasureTheory.Measure.GiryMonad
+import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.Resolvent.Basic
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 public import Mathlib.MeasureTheory.Measure.ResolventTransform
@@ -149,23 +150,7 @@ theorem tendsto_integral_mul_im_resolventTransform_eigenvalues
 eigenvalues. -/
 theorem trace_aeval {A : Matrix n n 𝕜} (hA : A.IsHermitian) (p : Polynomial ℝ) :
     (Polynomial.aeval A p).trace = ∑ i, ((p.eval (hA.eigenvalues i) : ℝ) : 𝕜) := by
-  have hU : star (hA.eigenvectorUnitary : Matrix n n 𝕜) *
-      (hA.eigenvectorUnitary : Matrix n n 𝕜) = 1 :=
-    Unitary.star_mul_self_of_mem hA.eigenvectorUnitary.property
-  have hpow : ∀ k : ℕ, (A ^ k).trace = ∑ i, ((hA.eigenvalues i : ℝ) : 𝕜) ^ k := fun k => by
-    have h : A ^ k = Unitary.conjStarAlgAut 𝕜 _ hA.eigenvectorUnitary
-        (diagonal (RCLike.ofReal ∘ hA.eigenvalues) ^ k) := by
-      rw [map_pow, ← hA.spectral_theorem]
-    rw [h, Unitary.conjStarAlgAut_apply, trace_mul_cycle]
-    simp only [hU, one_mul, diagonal_pow, trace_diagonal]
-    rfl
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq =>
-    simp only [map_add, trace_add, hp, hq, Polynomial.eval_add, Finset.sum_add_distrib]
-  | monomial k a =>
-    rw [Polynomial.aeval_monomial, ← Algebra.smul_def, trace_smul, hpow]
-    simp only [Polynomial.eval_monomial, map_mul, map_pow, ← Finset.mul_sum,
-      RCLike.real_smul_eq_coe_mul]
+  rw [← cfc_polynomial p A hA.isSelfAdjoint, hA.trace_cfc]
 
 section Measurability
 

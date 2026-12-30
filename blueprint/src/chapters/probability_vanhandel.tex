@@ -698,7 +698,7 @@ Lemma~\ref{lem:vanhandel:reversed-semigroup}, $H^*_th$ is the density of $\nu H_
 \end{proof}
 
 \begin{theorem}[Decay of the relative entropy]\label{thm:vanhandel:relative-entropy-decay}
-  \lean{MeasureTheory.Measure.continuous_entropy,
+  \lean{MeasureTheory.Measure.continuous_entropy_finite,
         ProbabilityTheory.Kernel.Invariant.forall_mul_entropy_le_iff_klDiv_le}
   \leanok
   \uses{thm:vanhandel:relative-entropy-time, thm:vanhandel:entropy-decay}
@@ -9488,7 +9488,7 @@ functional $\varphi_v$ of norm at most one with $\varphi_v(v)=\|v\|$. Then $\|Y\
   \leanok
   \uses{thm:vanhandel:random-sum-upper, thm:vanhandel:l1-shattering, lem:vanhandel:expected-norm}
 \litsource{van Handel, Problem~7.14, with explicit constants; the theorem is due to Elton}
-Let $x_1,\dots,x_n$ be vectors of norm at most one in a real normed space, $\delta>0$, and let $\sigma$ be a uniform sign vector with
+Let $x_1,\dots,x_n$ be vectors of norm at most one in a real normed space, $\delta\ge0$, and let $\sigma$ be a uniform sign vector with
 $\mathbf E\|\sum_i\sigma_ix_i\|\ge\delta n$. Then there is $I\subseteq\{1,\dots,n\}$ with $|I|\ge(\delta/216)^2n$ such that
 \[
 \frac\delta{272}\sum_{i\in I}|a_i|\le\Bigl\|\sum_{i\in I}a_ix_i\Bigr\|\le\sum_{i\in I}|a_i|\qquad\text{for all }a.
@@ -11778,6 +11778,20 @@ probability measure is weak convergence
 (\texttt{MeasureTheory.ProbabilityMeasure.tendsto\_of\_forall\_integral\_tendsto\_of\_hasCompactSupport}, Problem~9.4(e), on
 locally compact spaces).
 
+Some lemmas of the notes are steps towards theorems above and have no entry of their own. A function of class $C^1$ is $L$-Lipschitz if and
+only if its derivative has norm at most $L$ (Lemma~4.3; Mathlib, \texttt{lipschitzWith\_of\_nnNorm\_fderiv\_le} and
+\texttt{norm\_fderiv\_le\_of\_lipschitz}). Gaussian integration by parts for any covariance matrix (Lemma~6.10) is
+\texttt{ProbabilityTheory.HasGaussianLaw.integral\_sub\_smul\_eq\_sum\_covariance\_smul\_integral\_fderiv}. The symmetrization of Lemma~7.3, with an
+independent copy of the sample, is the first step in the proof of Theorem~\ref{thm:vanhandel:symmetrization-convex}; its second inequality is
+the triangle inequality. Lemma~9.1, the bound $\frac16\|f'''\|_\infty\mathbf E[|X|^3+|Y|^3]$ for two variables with the same mean and
+variance, is the case of one summand in Theorem~\ref{thm:sg:lindeberg}. The inversion formula for the Stieltjes transform (Lemma~9.6) is
+\texttt{MeasureTheory.tendsto\_integral\_mul\_im\_resolventTransform} in this library. For Lemma~9.7, every sequence of probability
+measures has a vaguely convergent subsequence (\texttt{MeasureTheory.exists\_strictMono\_hasVagueLimit}, Problem~9.4(c)), and probability
+measures on $\mathbb R$ converge weakly if and only if their Stieltjes transforms converge at every point of the upper half plane
+(\texttt{MeasureTheory.ProbabilityMeasure.tendsto\_iff\_tendsto\_resolventTransform}). Proposition~9.9, the convergence of the Stieltjes transform of a Gaussian Wigner matrix, is a special case of
+\texttt{TauCeti.Probability.tendsto\_integral\_norm\_resolventTransform\_wignerMatrix\_sub\_semicircleReal\_of\_lindeberg}, which gives
+convergence in mean for entries that satisfy Lindeberg's condition.
+
 \begin{theorem}[A rare state destroys the logarithmic Sobolev inequality]\label{thm:vanhandel:log-sobolev-rare}
   \lean{ProbabilityTheory.Kernel.tendsto_logSobolevConstant_const, Real.tendsto_twoPointConstant_nhdsGT_zero}
   \leanok
@@ -11801,6 +11815,8 @@ This list says how the definitions of the notes are expressed here, and where st
 \begin{itemize}
 \item Example~1.4 (a convex function is the supremum of its affine minorants): the Fenchel--Moreau theorem
   \texttt{TauCeti.fenchelConjugate\_flip\_fenchelConjugate\_eq}.
+\item Examples~2.5 and~3.19 (the largest eigenvalue of a matrix of random signs): Theorem~\ref{thm:vanhandel:largest-eigenvalue} gives the
+  variance proxy $8$. This contains the bound $16$ for the variance and the upper tail $e^{-t^2/64}$, and it also bounds the lower tail.
 \item Definition~2.14 (reversibility): \texttt{ProbabilityTheory.Kernel.IsReversible} for a Markov kernel. For semigroups, the theorems of
   Theorem~\ref{thm:vanhandel:semigroup-decay} and its section assume that each operator of the semigroup is symmetric. Example~2.15 (detailed balance):
   \texttt{Matrix.HasDetailedBalance}; a semigroup of a finite reversible chain satisfies it by
@@ -11811,11 +11827,19 @@ This list says how the definitions of the notes are expressed here, and where st
 \item Remark~2.34 (spectral gap of a finite reversible chain): \texttt{ProbabilityTheory.Kernel.spectralGap} is the best constant in the Poincar\'e inequality.
   If the chain is irreducible, then $1$ minus this constant is the largest eigenvalue of the transition matrix other than $1$, by
   \texttt{ProbabilityTheory.Kernel.IsReversible.isGreatest\_spectrum\_diff\_one}.
+\item Example~3.10 (Hoeffding's inequality for means): \texttt{ProbabilityTheory.hasSubgaussianMGF\_of\_mem\_Icc} and the sum of independent
+  sub-Gaussian variables, both in Mathlib.
+\item Example~4.14 (the total variation distance is the least probability that coupled variables differ):
+  Theorem~\ref{thm:vanhandel:maximal-coupling-kernel}(1), also for families of laws.
 \item Remark~4.11 (the relative entropy as a supremum): \texttt{MeasureTheory.Measure.isLUB\_entropy}, for the density of $\nu$.
 \item Definition~4.29 (quadratic Wasserstein metric): \texttt{TauCeti.wassersteinEDist} with the exponent $2$.
 \item Definition~5.20 (subgaussian process): the assumption that $X_t-X_s$ is $d(t,s)^2$-subgaussian for all $s,t$. The mean of $X_t$ need not vanish, since all bounds are for
   increments. Definition~5.22 (separable process): not needed for bounds on the mean, because of Definition~\ref{def:vanhandel:expected-sup}. Pointwise statements are for
   countable index sets or continuous processes.
+\item Remark~5.18 (slower rates in dimension at least two): the rate of the law of large numbers in $W_1$ in dimension $d>2$ is $n^{-1/d}$, by
+  Theorem~\ref{thm:vanhandel:wasserstein-lln-lower}.
+\item Example~7.9 (rectangles in the plane): by Theorem~\ref{thm:vanhandel:vc-boxes} their VC dimension is $4$, and by the Sauer--Shelah lemma
+  they cut out at most $\sum_{k\le4}\binom nk$ subsets of $n$ points, which is at most $n^4$ for $n\ge2$.
 \item Remark~7.20 (sharpness): in Pajor's theorem $|\mathcal C|\le|\{I:I\text{ is shattered}\}|$ for a finite class of finite sets equality holds if $\mathcal C$ contains all subsets of its members,
   since the shattered sets are then the members of $\mathcal C$ (\texttt{Finset.shatterer\_eq}). An example is the class of all sets with at most $d$ points, whose dimension is computed in
   Theorem~\ref{thm:vanhandel:vc-covering-lower}.
@@ -11823,6 +11847,9 @@ This list says how the definitions of the notes are expressed here, and where st
 \item Definitions~7.25, 7.26 and~7.31 ($\varepsilon$-shattering, combinatorial dimension, $\varepsilon$-cubes): \texttt{FunctionClass.Shatters} and
   \texttt{FunctionClass.ShattersCube}. A bound $\mathrm{vc}(\mathcal F,\varepsilon)\le d$ is written as: every $\varepsilon$-shattered set has at most $d$ points.
 \item Remark~7.39 (any power below $1$ in Theorem~7.32): Theorem~\ref{thm:vanhandel:cubes-any-power}.
+\item Example~8.7 (dictatorship): for $f(x)=x_1$ one has $\mathbf E_pf=p$, so the critical window from $\varepsilon$ to $1-\varepsilon$ has width
+  $1-2\varepsilon$ for every $n$.
+\item Example~8.10 (the Dirichlet form of a gradient): the identity is the chain rule, and it is used in the proof of Theorem~8.9 above.
 \item Definition~8.23 (transitive families of permutations): the assumption that some permutation in the family maps $i$ to $j$, for all $i,j$, in
   Theorem~\ref{thm:vanhandel:invariant}.
 \end{itemize}
@@ -11844,6 +11871,8 @@ This list says how the definitions of the notes are expressed here, and where st
 \item Remark~6.28: the upper bound for the entropy integral, and the first $\asymp$ in the display before the remark, fail if $T$ is not totally
   bounded, since the differences $e_n-e_{n+1}$ do not see the limit of $e_n$. See Theorems~\ref{thm:vanhandel:entropy-layers}
   and~\ref{thm:vanhandel:entropy-layers-false}.
+\item Example~7.9: the bound $n^4$ for the number of subsets of $n$ points cut out by rectangles fails for $n=1$, since a rectangle can contain
+  the point or miss it, which gives two subsets. It holds for $n\ge2$.
 \item Problem~7.3(a) and~(c): the inequalities fail if all variables vanish, since the event is then $0\ge0$; the
   normalization must be positive. See Theorem~\ref{thm:vanhandel:self-normalized-zero}.
 \item Corollary~7.18: the rate $\sqrt{\mathrm{vc}(C)/n}$ is false when $\mathrm{vc}(C)=0$, that is for a single

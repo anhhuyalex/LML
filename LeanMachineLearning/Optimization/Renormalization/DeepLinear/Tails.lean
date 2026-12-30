@@ -68,15 +68,8 @@ private lemma measurePreserving_eval_layers {κ : Type*} [Fintype κ] (n : κ �
 
 /-- Gaussian tail of the absolute value. -/
 private lemma measureReal_le_abs_gaussianReal_le {t : ℝ} (ht : 0 ≤ t) :
-    (gaussianReal 0 1).real {u | t ≤ |u|} ≤ 2 * Real.exp (-t ^ 2 / 2) := by
-  have hset : {u : ℝ | t ≤ |u|} = Set.Ici t ∪ Set.Iic (-t) := by
-    ext u
-    simp only [Set.mem_ofPred_eq, Set.mem_union, Set.mem_Ici, Set.mem_Iic, le_abs, le_neg]
-  have h1 := measureReal_Ici_gaussianReal_le 1 ht
-  have h2 := measureReal_Iic_gaussianReal_le 1 (neg_nonpos.2 ht)
-  rw [neg_sq] at h2
-  rw [hset, two_mul]
-  exact (measureReal_union_le _ _).trans (add_le_add (by simpa using h1) (by simpa using h2))
+    (gaussianReal 0 1).real {u | t ≤ |u|} ≤ Real.exp (-t ^ 2 / 2) := by
+  simpa using TauCeti.Probability.measureReal_gaussianReal_abs_sub_ge_le 0 1 ht
 
 /-- A standard Gaussian exceeds `t` in either direction with probability of order at least
 `exp (-t ^ 2)`. -/
@@ -167,18 +160,18 @@ private lemma measureReal_iUnion_le_abs_coord_le {κ : Type*} [Fintype κ] (n : 
     ((Measure.pi fun ℓ => γ[Fin (n ℓ)]).prod γ[Fin dOut]).real
         ((⋃ q : Σ ℓ, Fin (n ℓ), (fun p => p.1 q.1 q.2) ⁻¹' {u | t ≤ |u|}) ∪
           (fun p => p.2 j) ⁻¹' {u | t ≤ |u|}) ≤
-      2 * (∑ ℓ, (n ℓ : ℝ) + 1) * Real.exp (-t ^ 2 / 2) := by
+      (∑ ℓ, (n ℓ : ℝ) + 1) * Real.exp (-t ^ 2 / 2) := by
   have hset : MeasurableSet {u : ℝ | t ≤ |u|} :=
     measurableSet_le measurable_const (by fun_prop)
   refine (measureReal_union_le _ _).trans ?_
   have hE : ∀ q : Σ ℓ, Fin (n ℓ), ((Measure.pi fun ℓ => γ[Fin (n ℓ)]).prod γ[Fin dOut]).real
-      ((fun p => p.1 q.1 q.2) ⁻¹' {u | t ≤ |u|}) ≤ 2 * Real.exp (-t ^ 2 / 2) := fun q => by
+      ((fun p => p.1 q.1 q.2) ⁻¹' {u | t ≤ |u|}) ≤ Real.exp (-t ^ 2 / 2) := fun q => by
     have h := (measurePreserving_eval_layers n q.1 q.2).comp
       (measurePreserving_fst (μ := Measure.pi fun ℓ => γ[Fin (n ℓ)]) (ν := γ[Fin dOut]))
     exact (h.measureReal_preimage hset.nullMeasurableSet).trans_le
       (measureReal_le_abs_gaussianReal_le ht)
   have hF : ((Measure.pi fun ℓ => γ[Fin (n ℓ)]).prod γ[Fin dOut]).real
-      ((fun p => p.2 j) ⁻¹' {u | t ≤ |u|}) ≤ 2 * Real.exp (-t ^ 2 / 2) := by
+      ((fun p => p.2 j) ⁻¹' {u | t ≤ |u|}) ≤ Real.exp (-t ^ 2 / 2) := by
     have h := (measurePreserving_eval (fun _ : Fin dOut => gaussianReal 0 1) j).comp
       (measurePreserving_snd (μ := Measure.pi fun ℓ => γ[Fin (n ℓ)]) (ν := γ[Fin dOut]))
     exact (h.measureReal_preimage hset.nullMeasurableSet).trans_le
@@ -225,7 +218,7 @@ theorem measureReal_le_abs_eval_le {dIn dOut : ℕ} (S : MLPShape dIn dOut) (Cw 
     ∃ K : ℝ, 0 < K ∧ ∀ ρ, 0 ≤ ρ →
       ((S.gaussianInit (S.layerwiseHyperparams fun _ => ⟨0, Cw⟩)).map fun θ => S.eval σ θ x).real
           {y | ρ ≤ |y j|} ≤
-        2 * (∑ ℓ : Fin S.hiddenWidths.length, (S.hiddenWidths.get ℓ : ℝ) + 1) *
+        (∑ ℓ : Fin S.hiddenWidths.length, (S.hiddenWidths.get ℓ : ℝ) + 1) *
           Real.exp (-(ρ / K) ^ (2 / (S.hiddenWidths.length + 1 : ℝ)) / 2) := by
   set d := S.hiddenWidths.length with hd
   set c := (Cw : ℝ) ^ (d + 1) * (𝔼 i, x i ^ 2) with hc
@@ -343,7 +336,7 @@ theorem exists_forall_measureReal_le_abs_eval_le_iff {dIn dOut : ℕ} (S : MLPSh
   obtain ⟨K, hK, hup⟩ := measureReal_le_abs_eval_le S Cw hσ x j
   obtain ⟨A, B, hA, hlow⟩ := le_measureReal_le_abs_eval S hCw hσ hσ0 hx hw j
   rw [Real.exists_forall_le_mul_exp_neg_rpow_iff (r := r) (a := (K⁻¹) ^ r / 2) (A := A) (B := B)
-    (C₁ := 2 * (∑ ℓ : Fin S.hiddenWidths.length, (S.hiddenWidths.get ℓ : ℝ) + 1))
+    (C₁ := (∑ ℓ : Fin S.hiddenWidths.length, (S.hiddenWidths.get ℓ : ℝ) + 1))
     (by positivity) (by positivity) (by positivity) hA (fun ρ hρ => (hup ρ hρ).trans_eq ?_) hlow,
     hr, div_le_div_iff₀ hθ (by positivity), div_le_iff₀ two_pos, one_mul, mul_comm θ]
   rw [← hr, div_eq_inv_mul ρ, Real.mul_rpow (by positivity) hρ]

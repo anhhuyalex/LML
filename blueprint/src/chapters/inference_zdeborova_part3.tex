@@ -1413,23 +1413,23 @@ The first claim is Jensen's inequality in $U$. The second is the case $J(u,z)=u^
 \end{proof}
 
 \begin{lemma}[Subadditivity of the entropy and the known part]\label{lem:inference-zk:entropy-split}
-  \lean{MeasureTheory.integral_mul_log_add_integral_mul_log_le, MeasureTheory.splitIntegral_mul_log_add_le,
-        MeasureTheory.convexOn_splitIntegral_mul_log, MeasureTheory.splitIntegral_mul_log_conv_sub_le}
+  \lean{MeasureTheory.splitIntegral_add_le, MeasureTheory.convexOn_splitIntegral,
+        MeasureTheory.splitIntegral_mul_log_conv_sub_le}
   \leanok
-  \uses{lem:inference-zk:convolution-split}
+  \uses{lem:inference-zk:convolution-split, def:boucheron:class}
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:inference-zk:output-free-entropy}}
-Let $\eta(x)=x\log x$ and let $F$ take values in $[m,M]$ with $m>0$. For independent $X$ and $Y$,
-\[
- \mathbb E\,\eta(\mathbb E[F\mid X])+\mathbb E\,\eta(\mathbb E[F\mid Y])\le\mathbb E\,\eta(F)+\eta(\mathbb E F),\qquad F=F(X,Y).
-\]
+Let $\eta$ be a function with a jointly convex Bregman divergence (Definition~\ref{def:boucheron:class}), for example $\eta(x)=x\log x$ on $[0,\infty)$ or
+$\eta(x)=\|x\|^2$, and let $F$ take values in a compact convex subset of its domain. The increase of
+$\mathbb E\,\eta(\mathbb E[F\mid\text{known part}])$ when a hidden part becomes known is larger if another independent part is known already.
 Hence, for a convolution semigroup as in Lemma~\ref{lem:inference-zk:convolution-split}, the function
-$q\mapsto\mathbb E\,\eta(\mathbb E[F(V+W)\mid V])$ is convex on $[0,c]$. If $F$ is $L$-Lipschitz and a part $U$ moves from $W$ to $V$, then this value
+$q\mapsto\mathbb E\,\eta(\mathbb E[F(V+W)\mid V])$ is convex on $[0,c]$. Let now $\eta(x)=x\log x$, and let $F\ge m>0$ be bounded and $L$-Lipschitz. If a part $U$ moves from $W$ to $V$, then this value
 increases by at most $\frac{L^2}m\mathbb E|U|^2$.
 \end{lemma}
 \begin{proof}
   \leanok
-The inequality is Gibbs' inequality for the density $F$ and the product of its marginals. Apply it, for fixed $V$, to two independent parts of $W$
-of equal size: the function is midpoint convex. It is also monotone, hence convex. The last bound is $x\log x-y\log y-(x-y)(1+\log y)\le(x-y)^2/y$.
+  \uses{thm:boucheron:two-variables, thm:boucheron:class-examples}
+The first claim is Theorem~\ref{thm:boucheron:two-variables} for fixed $V$ and two independent parts of $W$. For parts
+of equal size it says that the function is midpoint convex. It is also monotone, hence convex. The last bound is $x\log x-y\log y-(x-y)(1+\log y)\le(x-y)^2/y$.
 \end{proof}
 
 \begin{theorem}[The free entropy of the output channel]\label{thm:inference-zk:output-free-entropy}

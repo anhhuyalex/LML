@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.TripleProduct
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GramApproximation.TiltedReplicaAverage
@@ -297,9 +298,9 @@ theorem exists_continuousMap_cavityMean_eq {f : ℝ → ℝ} (hf : ContinuousOn 
     hΦ S q hqm A μ G hG Ω P g hgm hg h0 (fun x => by
       rw [NNReal.coe_mul, NNReal.coe_natCast]
       simp only [sq, hc]
-      exact (le_abs_self _).trans ((abs_mul _ _).trans_le (mul_le_mul
+      exact (le_abs_self _).trans (abs_mul_le_mul_of_abs_le
         ((Int.abs_sum_units_mul_units_le _ _).trans_eq (by simp))
-        ((hM _ (hq _ _)).trans (le_coe_toNNReal M)) (abs_nonneg _) (Nat.cast_nonneg _))))
+        ((hM _ (hq _ _)).trans (le_coe_toNNReal M))))
       fun x y => by
         rw [hc]
         simp only [C, IccExtend_of_mem h1 _ (hq x.1 y.1), domRestrict_apply]

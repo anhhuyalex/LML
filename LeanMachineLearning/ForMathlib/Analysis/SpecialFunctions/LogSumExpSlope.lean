@@ -20,7 +20,8 @@ For a function `H` on a finite set, the increment of `a ↦ log ∑ x, exp (a H 
 lies between `(b - a)` times the Gibbs averages of `H` at `a` and at `b`. This is the convexity of
 the log-partition function, with its derivative written as a Gibbs average.
 
-If `H ≥ 0`, the increment is also at most `(b - a) / a` times the log-partition function at `a`
+If `H ≥ -R`, the increment is at least `-(b - a) R`, and it is at most `(b - a) / a` times the
+log-partition function at `a`
 (`Finset.log_sum_exp_mul_sub_mem_Icc`).
 -/
 
@@ -47,19 +48,23 @@ theorem log_sum_exp_mul_sub_bounds {S : Type*} [Fintype S] [Nonempty S] (H : S �
     linarith
   exact ⟨key a b, by linarith [key b a]⟩
 
-/-- **Increments for a nonnegative function.** Let `H ≥ 0` on the finite set `S`, and let
-`L a = log ∑ x ∈ S, exp (a H x)`. For `0 < a ≤ b` we have `0 ≤ L b - L a ≤ ((b - a) / a) L a`. So a
-bound for `L a` controls the increment, without a bound for `H`. -/
-theorem Finset.log_sum_exp_mul_sub_mem_Icc {ι : Type*} (S : Finset ι) {H : ι → ℝ}
-    (hH : ∀ x ∈ S, 0 ≤ H x) {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
+/-- **Increments for a function with a lower bound.** Let `H ≥ -R` on the nonempty finite set `S`,
+and let `L a = log ∑ x ∈ S, exp (a H x)`. For `0 < a ≤ b` we have `-(b - a) R ≤ L b - L a ≤ ((b - a)
+/ a) L a`. So a bound for `L a` controls the increment, without an upper bound for `H`. The second
+inequality does not use the lower bound of `H`. -/
+theorem Finset.log_sum_exp_mul_sub_mem_Icc {ι : Type*} {S : Finset ι} (hS : S.Nonempty)
+    {H : ι → ℝ} {R : ℝ} (hH : ∀ x ∈ S, -R ≤ H x) {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
     log (∑ x ∈ S, exp (b * H x)) - log (∑ x ∈ S, exp (a * H x)) ∈
-      Set.Icc 0 ((b - a) / a * log (∑ x ∈ S, exp (a * H x))) := by
+      Set.Icc (-((b - a) * R)) ((b - a) / a * log (∑ x ∈ S, exp (a * H x))) := by
   have hb : 0 < b := ha.trans_le hab
   constructor
-  · rcases S.eq_empty_or_nonempty with rfl | hS
-    · simp
-    exact sub_nonneg.2 (log_le_log (Finset.sum_pos (fun _ _ => exp_pos _) hS)
-      (Finset.sum_le_sum fun x hx => exp_le_exp.2 (mul_le_mul_of_nonneg_right hab (hH x hx))))
+  · rw [neg_le_sub_iff_le_add, ← sub_le_iff_le_add]
+    nth_rw 1 [← log_exp ((b - a) * R)]
+    rw [← log_div (Finset.sum_pos (fun _ _ => exp_pos _) hS).ne' (exp_pos _).ne', Finset.sum_div]
+    refine log_le_log (Finset.sum_pos (fun _ _ => by positivity) hS)
+      (Finset.sum_le_sum fun x hx => ?_)
+    rw [← exp_sub]
+    exact exp_le_exp.2 (by nlinarith [mul_le_mul_of_nonneg_left (hH x hx) (sub_nonneg.2 hab)])
   · have h := S.log_sum_exp_le_inv_mul_log_sum_exp_mul (fun x => b * H x) (t := a / b)
       (by positivity) ((div_le_one hb).2 hab)
     have e (x : ι) : a / b * (b * H x) = a * H x := by field_simp

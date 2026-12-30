@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.KernelDrift
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.InvNat
 public import LeanMachineLearning.Optimization.NTK.Initialization.FullNTK
@@ -170,9 +171,7 @@ private lemma memLp_two_gaussianRow_mul_comp_of_bounded {d : ℕ} (g : ℝ → �
     MemLp (fun w => g (w ⬝ᵥ x) * g (w ⬝ᵥ x')) 2 (Measure.pi fun _ : Fin d => gaussianReal 0 1) :=
   MemLp.of_bound ((hg.comp (measurable_dotProduct_left x)).mul
     (hg.comp (measurable_dotProduct_left x'))).aestronglyMeasurable (B * B)
-    (Filter.Eventually.of_forall fun w => by
-      rw [Real.norm_eq_abs, abs_mul]
-      exact mul_le_mul (hB _) (hB _) (abs_nonneg _) ((abs_nonneg _).trans (hB 0)))
+    (Filter.Eventually.of_forall fun _ => abs_mul_le_mul_of_abs_le (hB _) (hB _))
 
 open Filter Topology in
 /-- The Jacobian-Lipschitz scale at a *fixed* displacement radius `r` vanishes as the width

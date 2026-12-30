@@ -281,7 +281,7 @@ lemma sk_gaussian_fluctuation_upper_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 
         simp only [sub_integral_count_tilted_eq]
         exact hC _ hV (abs_iterate_deriv_sub_const_le hc₀ hbdU hcU) q _ hq.1 hv
           (hU.integral_sub_const_mul_gaussianReal _) N hN (Fin N → ℤˣ)
-          (fun i a => ((a i : ℤ) : ℝ)) (fun i a => Int.units_cast_sq (a i))
+          (fun i a => ((a i : ℤ) : ℝ)) (fun i a => Int.cast_units_sq (a i))
           (skGibbsEnergy N β h g) _ fun a j => rfl)
       (hB g).2
   have hJ := integrable_overlapMoment_skGibbsEnergy N β h q (2 * k)
@@ -440,11 +440,11 @@ theorem sk_cavity_field_tanh_approx (β₀ : ℝ) (hβ₀' : 4 * β₀ ^ 2 < 1) 
       (by rw [abs_mul, abs_unit_intCast, one_mul]; exact hβabs) j x
   choose Upper Bnd h_le h_int h_upper h_bnd h_bnd_le using fun s : ℤˣ =>
     h_bound β h q s _ hfix (sq_le_sq' (neg_le_of_abs_le hβabs) (le_of_abs_le hβabs))
-      (Int.units_cast_sq s) (expTame_exp ((s : ℝ) * β)) (hbd s) N hN
+      (Int.cast_units_sq s) (expTame_exp ((s : ℝ) * β)) (hbd s) N hN
   refine (double_integral_pow_two_mul_le_of_abs_le_sum _ _
     (mul_pos two_pos hcosh).le (by omega) (fun g y => ?_) h_le h_int h_upper h_bnd
     h_bnd_le).trans_eq ?_
-  · simp only [fluctuation_exp_mul_exp_eq N (Int.units_cast_sq _) (fixedPoint_mem_Icc hfix).2,
+  · simp only [fluctuation_exp_mul_exp_eq N (Int.cast_units_sq _) (fixedPoint_mem_Icc hfix).2,
       sum_units_int, Units.val_one, Units.val_neg, Int.cast_one, Int.cast_neg, one_mul, neg_mul]
     exact abs_integral_sinh_div_integral_cosh_sub_tanh_le
       (Measure.count.tilted (skGibbsEnergy N β h g)) .of_finite .of_finite _ _ h
@@ -500,7 +500,7 @@ theorem sk_cavity_field_reaction_approx (β₀ : ℝ) (hβ₀' : 4 * β₀ ^ 2 <
         (le_add_of_nonneg_left (by positivity)) (by positivity))
   choose Upper Bnd h_le h_int h_upper h_bnd h_bnd_le using fun i : ℤˣ ⊕ ℤˣ =>
     h_bound β h q ((Sum.elim id id i : ℤˣ) : ℝ) (U i) hfix
-      (sq_le_sq' (neg_le_of_abs_le hβabs) (le_of_abs_le hβabs)) (Int.units_cast_sq _) (hU i)
+      (sq_le_sq' (neg_le_of_abs_le hβabs) (le_of_abs_le hβabs)) (Int.cast_units_sq _) (hU i)
       (hbd i) N hN
   have hq := fixedPoint_mem_Icc hfix
   have hβ : 4 * β ^ 2 < 1 := by
@@ -508,8 +508,8 @@ theorem sk_cavity_field_reaction_approx (β₀ : ℝ) (hβ₀' : 4 * β₀ ^ 2 <
   refine (double_integral_pow_two_mul_le_of_abs_le_sum _ _ hcosh.le (by omega)
     (fun g y => ?_) h_le h_int h_upper h_bnd h_bnd_le).trans_eq ?_
   · simp only [Fintype.sum_sum_type, hUdef, Sum.elim_inl, Sum.elim_inr, id,
-      fluctuation_exp_mul_exp_eq N (Int.units_cast_sq _) hq.2,
-      fluctuation_id_mul_exp_mul_exp_eq N (Int.units_cast_sq _) hq.2,
+      fluctuation_exp_mul_exp_eq N (Int.cast_units_sq _) hq.2,
+      fluctuation_id_mul_exp_mul_exp_eq N (Int.cast_units_sq _) hq.2,
       sum_units_int, Units.val_one, Units.val_neg, Int.cast_one, Int.cast_neg, one_mul, neg_mul,
       sub_neg_eq_add]
     exact abs_integral_mul_cosh_div_integral_cosh_sub_le

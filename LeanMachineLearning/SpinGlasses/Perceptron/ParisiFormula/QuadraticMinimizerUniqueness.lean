@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ConvexCombination
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfIntegralMax
-import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ActivationMinimizerUniqueness
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyStrictConvexity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathWeights
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathMinimizerUniqueness
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.QuadraticPathValue
@@ -61,9 +62,8 @@ theorem quadraticPathDenom_eq_of_map_eq (b : ℝ) (hq : IsMonotonePath 1 q) (hp 
       1 / 2 * quadraticPathDenom b p t + 1 / 2 * quadraticPathDenom b p' t := by
   simp only [hq.quadraticPathDenom_eq_integral_map, hp.quadraticPathDenom_eq_integral_map,
     hp'.quadraticPathDenom_eq_integral_map]
-  rw [hlaw, integral_add_measure ((hp.integrable_max_map t).smul_measure ENNReal.ofReal_ne_top)
-    ((hp'.integrable_max_map t).smul_measure ENNReal.ofReal_ne_top)]
-  simp only [integral_smul_measure, ENNReal.toReal_ofReal (one_half_pos (α := ℝ)).le, smul_eq_mul]
+  rw [hlaw, integral_ofReal_smul_add_ofReal_smul one_half_pos.le one_half_pos.le
+    (hp.integrable_max_map t) (hp'.integrable_max_map t), smul_eq_mul, smul_eq_mul]
   ring
 
 /-- If two laws are different and `b ≠ 0`, then the denominators differ at a point of `[0, 1]`. -/
@@ -144,9 +144,12 @@ theorem ae_eq_of_quadraticPathValue_add_isingEntropy_le (hb : 0 ≤ b) (hα : 0 
     (h' : ((α * quadraticPathValue b p' : ℝ) : EReal) + isingEntropy p' ≤ P) :
     p =ᵐ[volume.restrict (Ioo 0 1)] p' := by
   rcases hb.eq_or_lt with rfl | hb
-  · exact ae_eq_of_affine_mean (V := fun q => α * quadraticPathValue 0 q) (A := 0) le_rfl
-      (fun q _ => by simp [quadraticPathValue_def])
-      (fun q hq => hP q hq (by simp [quadraticPathDenom_def])) hp hp' h h'
+  · -- the first term is zero, and the entropy is strictly convex
+    simp only [quadraticPathValue_def, zero_div, zero_mul, mul_zero, EReal.coe_zero, zero_add]
+      at h h' hP
+    exact ae_eq_of_add_isingEntropy_le_of_forall_le_half_add (V := fun _ => 0) le_rfl
+      (by simp) (by simp) (fun q hq => by simpa using hP q hq (by simp [quadraticPathDenom_def]))
+      hp hp' (by simpa using h) (by simpa using h')
   refine ae_eq_of_add_isingEntropy_le_of_forall_map_eq (V := fun q => α * quadraticPathValue b q)
     hp hp' (fun q hq hlaw hne => ⟨?_, hP q hq ?_⟩) h h'
   · linarith [mul_lt_mul_of_pos_left

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Probability.ConditionalMeanIdentification
 import LeanMachineLearning.ForMathlib.Probability.ReplicaArrayLimit
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternArrayCompactness
@@ -174,10 +175,10 @@ theorem moments_of_tendsto_patternArray
     (G := fun i ω τ => D (fun k k' => q i (τ k) (τ k')) *
       ((N i : ℝ)⁻¹ * ∑ a, A (θ i (ω.1 a)) fun k => g i (τ k) (ω.1 a)))
     (fun i ω σ => by rw [hhA]) (C := ‖D‖ * ((α + 1) * K))
-    (hαle.mono fun i hi ω τ => by
-      rw [abs_mul]
-      exact mul_le_mul (hDb _) (Finset.abs_inv_mul_sum_le_of_div_le (Finset.card_fin _).le hi hK
-        fun _ _ => hAb _ _) (abs_nonneg _) (norm_nonneg _))
+    (hαle.mono fun i hi ω τ =>
+      abs_mul_le_mul_of_abs_le (hDb _)
+        (Finset.abs_inv_mul_sum_le_of_div_le (Finset.card_fin _).le hi hK
+        fun _ _ => hAb _ _))
   have h2 := tendsto_integral_of_tendsto_patternArray hg hH hum hu'm hu''m hΛ hlim he
     (h := fun X => h X ^ 2) (by fun_prop)
     (G := fun i ω τ => ((N i : ℝ)⁻¹ * ∑ a, A (θ i (ω.1 a)) fun k => g i (τ k) (ω.1 a)) ^ 2)
@@ -264,9 +265,8 @@ theorem exists_ae_empirical_covariance_eq (hu'c : ∀ t, Continuous (u' t))
   obtain ⟨i₀⟩ := l.nonempty_of_neBot
   have := (hg i₀).isProbabilityMeasure_type
   have hα0 : 0 ≤ α := ge_of_tendsto' hα fun i => by positivity
-  have hhh (t : Θ) (x y : ℝ) : |u' t x * u' t y| ≤ C * C := by
-    rw [abs_mul]
-    exact mul_le_mul (hC t x) (hC t y) (abs_nonneg _) ((abs_nonneg _).trans (hC t x))
+  have hhh (t : Θ) (x y : ℝ) : |u' t x * u' t y| ≤ C * C :=
+    abs_mul_le_mul_of_abs_le (hC t x) (hC t y)
   obtain ⟨Ψ, hΨ, hΨΓ⟩ :=
     exists_continuousMap_restoredPairMoment (ν := ν) (ι := Fin 2) hum huL huB hu'm hu'c hC
   obtain ⟨a₀, hmono, hmem, ha⟩ := hΨΓ Γ hΓ

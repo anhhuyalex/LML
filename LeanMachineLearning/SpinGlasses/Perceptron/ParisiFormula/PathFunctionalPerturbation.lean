@@ -6,7 +6,6 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathFunctionalSemicontinuity
-import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PressureDifferentiability
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathContinuity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
 
@@ -26,6 +25,7 @@ semicontinuous and can be infinite.
 
 * `SpinGlasses.IsPathContinuous.exists_isMinimizer_tendsto_sub_div`: the first-order change of the
   minimum.
+* `SpinGlasses.IsPathContinuous.isCompact_image_isMinimizer`: the set of minimizers is compact.
 * `SpinGlasses.isPathContinuous_integral_comp`: the integral of a continuous function of the path.
 -/
 
@@ -34,6 +34,12 @@ semicontinuous and can be infinite.
 open MeasureTheory ProbabilityTheory Filter Topology Set
 
 namespace SpinGlasses
+
+namespace IsMonotonePath
+
+variable {K p : ℝ → ℝ} {T : ℝ}
+
+end IsMonotonePath
 
 /-- The integral of a function `K` of the path is continuous along monotone paths with values in
 `[0, T]`, if `K` is continuous on `[0, T]`. -/
@@ -45,40 +51,46 @@ theorem isPathContinuous_integral_comp {K : ℝ → ℝ} {T : ℝ} (hK : Continu
   have hmem {p : ℝ → ℝ} (hp : IsMonotonePath T p) :
       ∀ᵐ s ∂volume.restrict (Ioo (0 : ℝ) 1), p s ∈ Icc 0 T :=
     (ae_restrict_mem measurableSet_Ioo).mono hp.mem_Icc
-  refine tendsto_integral_of_dominated_convergence (fun _ => C) (fun n => ?_)
+  refine tendsto_integral_of_dominated_convergence (fun _ => C)
+    (fun n => (hq n).aestronglyMeasurable_comp hK)
     (integrable_const C) (fun n => (hmem (hq n)).mono fun s hs => hC _ hs) ?_
-  · have hm := hK.aestronglyMeasurable (μ := (volume.restrict (Ioo (0 : ℝ) 1)).map (q n))
-      measurableSet_Icc
-    rw [Measure.restrict_eq_self_of_ae_mem (hq n).ae_map_mem_Icc] at hm
-    exact hm.comp_aemeasurable (hq n).aemeasurable
-  · filter_upwards [hlim, hmem hp, ae_all_iff.2 fun n => hmem (hq n)] with s h1 h2 h3
-    exact (hK _ h2).tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨h1, .of_forall h3⟩)
+  filter_upwards [hlim, hmem hp, ae_all_iff.2 fun n => hmem (hq n)] with s h1 h2 h3
+  exact (hK _ h2).tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨h1, .of_forall h3⟩)
 
 namespace IsPathContinuous
 
 variable {T P₀ : ℝ} {V κ : (ℝ → ℝ) → ℝ}
+
+/-- **The set of minimizers is compact.** Let `G` be a function of the path with values in a
+metrizable space, which is continuous for convergence almost everywhere. Then the image under `G` of
+the set of all minimizers of `V + S` is compact. -/
+theorem isCompact_image_isMinimizer (hV : IsPathContinuous T V)
+    (hP : (⨅ (q : ℝ → ℝ) (_ : IsMonotonePath T q), (V q : EReal) + isingEntropy q) = P₀)
+    {X : Type*} [TopologicalSpace X] [TopologicalSpace.PseudoMetrizableSpace X] {G : (ℝ → ℝ) → X}
+    (hG : ∀ {q : ℕ → ℝ → ℝ} {p : ℝ → ℝ}, (∀ n, IsMonotonePath T (q n)) → IsMonotonePath T p →
+      (∀ᵐ s ∂volume.restrict (Ioo (0 : ℝ) 1), Tendsto (fun n => q n s) atTop (𝓝 (p s))) →
+        Tendsto (fun n => G (q n)) atTop (𝓝 (G p))) :
+    IsCompact (G '' {p | IsMonotonePath T p ∧ (V p : EReal) + isingEntropy p = P₀}) := by
+  let := TopologicalSpace.pseudoMetrizableSpacePseudoMetric X
+  refine IsSeqCompact.isCompact fun x hx => ?_
+  choose q hq hqx using hx
+  obtain ⟨φ, p, hφ, hp, hlim⟩ := exists_subseq_isMonotonePath_tendsto fun n => (hq n).1
+  have hlim := (ae_restrict_mem (μ := volume) measurableSet_Ioo).mono hlim
+  refine ⟨G p, ⟨p, ⟨hp, le_antisymm ?_ (hP ▸ iInf₂_le p hp)⟩, rfl⟩, φ, hφ, ?_⟩
+  · exact hV.add_isingEntropy_le_of_ae_tendsto (fun n => (hq (φ n)).1) hp hlim
+      (c := fun _ => P₀) tendsto_const_nhds (.of_forall fun n => (hq (φ n)).2.le)
+  · simpa only [Function.comp_def, ← hqx] using hG (fun n => (hq (φ n)).1) hp hlim
 
 /-- Among the minimizers of `V + S`, there is one with the least value of `κ`. -/
 theorem exists_isMinimizer_forall_le (hV : IsPathContinuous T V) (hκ : IsPathContinuous T κ)
     (hP : (⨅ (q : ℝ → ℝ) (_ : IsMonotonePath T q), (V q : EReal) + isingEntropy q) = P₀) :
     ∃ p, IsMonotonePath T p ∧ (V p : EReal) + isingEntropy p = P₀ ∧
       ∀ p', IsMonotonePath T p' → (V p' : EReal) + isingEntropy p' = P₀ → κ p ≤ κ p' := by
-  let A : Set EReal := (fun p => (κ p : EReal)) ''
-    {p | IsMonotonePath T p ∧ (V p : EReal) + isingEntropy p = P₀}
   obtain ⟨p₀, hp₀⟩ := hV.exists_isMonotonePath_eq hP
-  obtain ⟨u, -, hu, huA⟩ := exists_seq_tendsto_sInf (S := A) ⟨_, p₀, hp₀, rfl⟩ (OrderBot.bddBelow A)
-  choose q hq hqu using huA
-  obtain ⟨φ, p, hφ, hp, hlim⟩ := exists_subseq_isMonotonePath_tendsto fun n => (hq n).1
-  have hlim := (ae_restrict_mem (μ := volume) measurableSet_Ioo).mono hlim
-  have h1 : sInf A = κ p := by
-    refine tendsto_nhds_unique (hu.comp hφ.tendsto_atTop) ?_
-    simp only [Function.comp_def, ← hqu]
-    exact (continuous_coe_real_ereal.tendsto _).comp (hκ (fun n => (hq (φ n)).1) hp hlim)
-  refine ⟨p, hp, le_antisymm (hV.add_isingEntropy_le_of_ae_tendsto (fun n => (hq (φ n)).1) hp hlim
-    tendsto_const_nhds (.of_forall fun n => (hq (φ n)).2.le)) (hP ▸ iInf₂_le p hp),
-    fun p' hp' h' => ?_⟩
-  rw [← EReal.coe_le_coe_iff, ← h1]
-  exact sInf_le ⟨p', ⟨hp', h'⟩, rfl⟩
+  obtain ⟨_, ⟨p, hp, rfl⟩, h⟩ :=
+    (hV.isCompact_image_isMinimizer hP (G := κ) fun hq hp h => hκ hq hp h).exists_isLeast
+      ⟨_, p₀, hp₀, rfl⟩
+  exact ⟨p, hp.1, hp.2, fun p' hp' h' => h ⟨p', ⟨hp', h'⟩, rfl⟩⟩
 
 variable {ι : Type*} {l : Filter ι} {W : ι → (ℝ → ℝ) → ℝ} {P c s r : ι → ℝ}
 

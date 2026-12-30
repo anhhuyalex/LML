@@ -14,6 +14,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.Distributions.Gaussian.Basic
+import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
 # Denoising a sparse vector and exponential decay of the KL divergence
@@ -153,7 +154,8 @@ theorem integrable_log_one_add_exp_add_mul_gaussianReal (a : ℝ) {b : ℝ} (hb 
   have hcont : Continuous fun z : ℝ => log (1 + exp (a + b * z)) :=
     Continuous.log (by fun_prop) fun z => (by positivity : 0 < 1 + exp (a + b * z)).ne'
   refine ((integrable_const (log (1 + exp a))).add
-    (integrable_abs_id_gaussianReal.const_mul b)).mono' hcont.aestronglyMeasurable
+    ((TauCeti.Probability.integrable_abs_gaussianReal _ _).const_mul b)).mono'
+    hcont.aestronglyMeasurable
     (.of_forall fun z => ?_)
   rw [Real.norm_of_nonneg (log_nonneg (by linarith [exp_pos (a + b * z)]))]
   exact (by gcongr; exact le_abs_self z :
@@ -185,7 +187,7 @@ theorem integrable_log_sparseVectorPartition [Nonempty ι] (i₀ : ι) (c Δ : �
     ((integrable_const _).add (integrable_const _)).add <|
       (integrable_finsetSum Finset.univ fun i _ =>
         integrable_comp_eval (μ := fun _ : ι => gaussianReal 0 1) (i := i)
-          integrable_abs_id_gaussianReal).const_mul _
+          (TauCeti.Probability.integrable_abs_gaussianReal _ _)).const_mul _
   refine hdom.mono' ?_ (.of_forall fun z => abs_log_sparseVectorPartition_le i₀ c Δ z)
   have hc : Continuous fun z : ι → ℝ => log (sparseVectorPartition i₀ c Δ z) := by
     refine Continuous.log ?_ fun z => (sparseVectorPartition_pos i₀ c Δ z).ne'
@@ -289,7 +291,7 @@ private theorem integrable_exp_mul_mul_abs_pi_gaussianReal {κ : Type*} [Fintype
         fun k => by
           split_ifs
           · exact integrable_exp_mul_gaussianReal _
-          · exact integrable_abs_id_gaussianReal
+          · exact TauCeti.Probability.integrable_abs_gaussianReal _ _
           · exact integrable_const 1
     refine hprod.congr (.of_forall fun z => ?_)
     have : ∏ k : κ, (if k = i then exp (a * z k) else if k = j then |z k| else 1) =
@@ -596,7 +598,7 @@ private theorem integrable_log_sparseVectorPartition_update [Nonempty ι] (i₀ 
     ((integrable_const _).add (integrable_const _)).add (((integrable_const _).add
       (integrable_finsetSum Finset.univ fun j _ =>
         integrable_comp_eval (μ := fun _ : {j : ι // j ≠ i₀} => gaussianReal 0 1) (i := j)
-          integrable_abs_id_gaussianReal)).const_mul _)
+          (TauCeti.Probability.integrable_abs_gaussianReal _ _))).const_mul _)
   have hcont : Continuous fun w : {j : ι // j ≠ i₀} → ℝ =>
       log (sparseVectorPartition i₀ c Δ (fun j => if h : j = i₀ then x else w ⟨j, h⟩)) := by
     simp_rw [sparseVectorPartition_update_eq]
@@ -681,9 +683,10 @@ theorem sparseVectorFreeEntropy_le_log_one_add_exp_add [Nonempty ι] (i₀ : ι)
           log_one_add_exp_add_le a (mul_nonneg (sqrt_nonneg _) (abs_nonneg _))
   have hint_lhs := integrable_log_one_add_exp_add_mul_gaussianReal a (sqrt_nonneg (c / Δ))
   have hmono := integral_mono hint_lhs ((integrable_const _).add
-    (integrable_abs_id_gaussianReal.const_mul _)) hpt
+    ((TauCeti.Probability.integrable_abs_gaussianReal _ _).const_mul _)) hpt
   have hadd := integral_add (integrable_const (log (1 + exp a)))
-    (integrable_abs_id_gaussianReal.const_mul √(c / Δ)) (μ := gaussianReal 0 1)
+    ((TauCeti.Probability.integrable_abs_gaussianReal _ _).const_mul √(c / Δ))
+    (μ := gaussianReal 0 1)
   dsimp only [Pi.add_apply] at hadd hmono
   rw [hadd, integral_const, probReal_univ, one_smul, integral_const_mul] at hmono
   calc sparseVectorFreeEntropy i₀ c Δ

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Real
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 
@@ -18,6 +19,9 @@ mass `∑ i ∈ s, c i * (ν i).real S` to a set `S`.
 
 * `MeasureTheory.measureReal_eq_sum_of_eq_sum_smul`: the real mass of a set.
 * `MeasureTheory.measureReal_smul_add_smul`: the same for two measures and coefficients in `[0, ∞)`.
+* `MeasureTheory.integral_sum_ofReal_smul_measure`,
+  `MeasureTheory.integral_ofReal_smul_add_ofReal_smul`: the integral of a function with values in a
+  normed space, for a finite combination and for two measures.
 * `MeasureTheory.sum_eq_one_of_eq_sum_smul`: the coefficients have the sum `1`, if all measures are
   probability measures.
 -/
@@ -58,5 +62,28 @@ theorem measureReal_smul_add_smul {ν ν' : Measure Ω} [IsFiniteMeasure ν] [Is
     (a • ν + b • ν').real S = a.toReal * ν.real S + b.toReal * ν'.real S := by
   rw [measureReal_add_apply (by simp [ENNReal.mul_eq_top, ha]) (by simp [ENNReal.mul_eq_top, hb]),
     measureReal_ennreal_smul_apply, measureReal_ennreal_smul_apply]
+
+section Integral
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : Ω → E}
+
+/-- The integral for a combination of measures with nonnegative real coefficients. -/
+theorem integral_sum_ofReal_smul_measure (hc : ∀ i ∈ s, 0 ≤ c i)
+    (hf : ∀ i ∈ s, Integrable f (ν i)) :
+    ∫ x, f x ∂(∑ i ∈ s, ENNReal.ofReal (c i) • ν i) = ∑ i ∈ s, c i • ∫ x, f x ∂ν i := by
+  rw [integral_finsetSum_measure fun i hi => (hf i hi).smul_measure ENNReal.ofReal_ne_top]
+  exact Finset.sum_congr rfl fun i hi => by
+    rw [integral_smul_measure, ENNReal.toReal_ofReal (hc i hi)]
+
+/-- The integral for a combination of two measures with nonnegative real coefficients. -/
+theorem integral_ofReal_smul_add_ofReal_smul {ν ν' : Measure Ω} {a b : ℝ} (ha : 0 ≤ a)
+    (hb : 0 ≤ b) (hf : Integrable f ν) (hf' : Integrable f ν') :
+    ∫ x, f x ∂(ENNReal.ofReal a • ν + ENNReal.ofReal b • ν') =
+      a • (∫ x, f x ∂ν) + b • ∫ x, f x ∂ν' := by
+  rw [integral_add_measure (hf.smul_measure ENNReal.ofReal_ne_top)
+    (hf'.smul_measure ENNReal.ofReal_ne_top)]
+  simp only [integral_smul_measure, ENNReal.toReal_ofReal ha, ENNReal.toReal_ofReal hb]
+
+end Integral
 
 end MeasureTheory

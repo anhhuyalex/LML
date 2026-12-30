@@ -37,6 +37,8 @@ The entropy may be infinite. So its convexity is stated for real upper bounds.
 * `SpinGlasses.monotoneFieldFunctional_le_sum_of_map_eq`: the convexity of the field functional `ℓ`.
 * `SpinGlasses.IsMonotonePath.exists_monotone_comp_field`: a field path can be replaced by a
   nondecreasing function of the path `q`.
+* `SpinGlasses.integral_comp_eq_sum_of_map_eq`: the integral of a function of the path is linear in
+  the law.
 * `SpinGlasses.isingEntropy_le_sum_of_map_eq`: the convexity of the entropy.
 * `SpinGlasses.monotonePathRecursion_add_isingEntropy_le_sum_of_map_eq`: the convexity of the
   functional of the perceptron.
@@ -148,30 +150,46 @@ theorem IsMonotonePath.exists_monotone_comp_field (hq : IsMonotonePath T q)
       hcongr hhh _ measurableSet_Ioi]
     exact setIntegral_Ioi_le_of_ae_eq_condExp hq' hq'.measurable hh' hi hHe measurableSet_Ioi
 
+/-- **The integral of a function of the path is linear in the law of the path,** for every function
+`g` that is integrable for the laws of the paths `Q i`. -/
+theorem integral_comp_eq_sum_of_map_eq (hq : IsMonotonePath T q) (hc : ∀ i ∈ s, 0 ≤ c i)
+    (hQ : ∀ i ∈ s, IsMonotonePath T (Q i))
+    (hlaw : 𝓛[q] = ∑ i ∈ s, ENNReal.ofReal (c i) • 𝓛[Q i]) {g : ℝ → ℝ}
+    (hg : ∀ i ∈ s, Integrable g 𝓛[Q i]) :
+    ∫ u in (0 : ℝ)..1, g (q u) = ∑ i ∈ s, c i * ∫ u in (0 : ℝ)..1, g (Q i u) := by
+  have h1 {p : ℝ → ℝ} (hp : IsMonotonePath T p) (hgp : AEStronglyMeasurable g 𝓛[p]) :
+      ∫ u in (0 : ℝ)..1, g (p u) = ∫ v, g v ∂𝓛[p] := by
+    rw [integral_map hp.aemeasurable hgp, intervalIntegral.integral_of_le zero_le_one,
+      integral_Ioc_eq_integral_Ioo]
+  have h2 (i : ι) (hi : i ∈ s) := (hg i hi).smul_measure (c := ENNReal.ofReal (c i))
+    ENNReal.ofReal_ne_top
+  rw [h1 hq (hlaw ▸ (integrable_finsetSum_measure.2 h2).aestronglyMeasurable), hlaw,
+    integral_sum_ofReal_smul_measure hc hg]
+  exact Finset.sum_congr rfl fun i hi => by
+    rw [h1 (hQ i hi) (hg i hi).aestronglyMeasurable, smul_eq_mul]
+
+/-- The integral of a function of the path is linear in the law of the path, for two paths. -/
+theorem integral_comp_eq_add_of_map_eq_add {p p' g : ℝ → ℝ} {a b : ℝ}
+    (hq : IsMonotonePath T q) (hp : IsMonotonePath T p) (hp' : IsMonotonePath T p') (ha : 0 ≤ a)
+    (hb : 0 ≤ b) (hlaw : 𝓛[q] = ENNReal.ofReal a • 𝓛[p] + ENNReal.ofReal b • 𝓛[p'])
+    (hg : Integrable g 𝓛[p]) (hg' : Integrable g 𝓛[p']) : ∫ u in (0 : ℝ)..1, g (q u) =
+      a * (∫ u in (0 : ℝ)..1, g (p u)) + b * ∫ u in (0 : ℝ)..1, g (p' u) := by
+  simpa using integral_comp_eq_sum_of_map_eq (s := Finset.univ) (c := ![a, b])
+    (Q := ![p, p']) hq (by simp [ha, hb]) (by simp [hp, hp']) (by simpa using hlaw)
+    (by simp [hg, hg'])
+
 /-- For a fixed function `H` the integral of `H(q) q` is linear in the law of `q`. -/
 theorem integral_comp_mul_eq_sum_of_map_eq (hq : IsMonotonePath T q)
     (hc : ∀ i ∈ s, 0 ≤ c i) (hQ : ∀ i ∈ s, IsMonotonePath T (Q i))
     (hlaw : 𝓛[q] = ∑ i ∈ s, ENNReal.ofReal (c i) • 𝓛[Q i]) {H : ℝ → ℝ} (hH : Monotone H)
     (hHT : ∀ v, H v ∈ Icc 0 T') : ∫ u in (0 : ℝ)..1, H (q u) * q u =
       ∑ i ∈ s, c i * ∫ u in (0 : ℝ)..1, H (Q i u) * Q i u := by
-  have hm : Measurable fun v => H v * v := by
-    have := hH.measurable
-    fun_prop
-  have h1 {p : ℝ → ℝ} (hp : IsMonotonePath T p) :
-      ∫ u in (0 : ℝ)..1, H (p u) * p u = ∫ v, H v * v ∂𝓛[p] := by
-    rw [integral_map hp.aemeasurable hm.aestronglyMeasurable,
-      intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo]
-  have h2 (i : ι) (hi : i ∈ s) : Integrable (fun v => H v * v) 𝓛[Q i] := by
-    rw [integrable_map_measure hm.aestronglyMeasurable (hQ i hi).aemeasurable]
-    refine .of_bound (hm.comp_aemeasurable (hQ i hi).aemeasurable).aestronglyMeasurable (T' * T)
-      ((ae_restrict_mem measurableSet_Ioo).mono fun u hu => ?_)
-    have h3 := (hQ i hi).mem_Icc u hu
-    rw [Function.comp_apply, Real.norm_of_nonneg (mul_nonneg (hHT _).1 h3.1)]
-    exact mul_le_mul (hHT _).2 h3.2 h3.1 ((hHT 0).1.trans (hHT 0).2)
-  rw [h1 hq, hlaw, integral_finsetSum_measure fun i hi => (h2 i hi).smul_measure
-    ENNReal.ofReal_ne_top]
-  refine Finset.sum_congr rfl fun i hi => ?_
-  rw [integral_smul_measure, ENNReal.toReal_ofReal (hc i hi), smul_eq_mul, h1 (hQ i hi)]
+  refine integral_comp_eq_sum_of_map_eq hq hc hQ hlaw (g := fun v => H v * v) fun i hi => ?_
+  have := (hQ i hi).isProbabilityMeasure_map
+  refine .of_bound (hH.measurable.mul measurable_id).aestronglyMeasurable (T' * T)
+    ((hQ i hi).ae_map_mem_Icc.mono fun v hv => ?_)
+  rw [Real.norm_of_nonneg (mul_nonneg (hHT _).1 hv.1)]
+  exact mul_le_mul (hHT _).2 hv.2 hv.1 ((hHT 0).1.trans (hHT 0).2)
 
 /-- For a fixed function `H` the integral of `H(q) q` is linear in the law of `q`, for two paths. -/
 theorem integral_comp_mul_eq_add_of_map_eq_add {p p' H : ℝ → ℝ} {a b : ℝ}

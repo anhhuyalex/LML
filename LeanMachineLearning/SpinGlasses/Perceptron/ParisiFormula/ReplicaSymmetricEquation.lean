@@ -116,25 +116,12 @@ private theorem hasDerivWithinAt_integral_oneJumpSecondMoment (hf : Measurable f
 
 /-! ### The equation from an inequality for the slopes -/
 
-/-- The slopes of the entropy at constant paths: `S(v) - S(c) ≤ ρ (v - c) / 2` for
-`v = 𝔼 tanh² (√ρ Z)`. The entropies are written with the fields `ρ` and `r`. -/
-theorem isingFieldFunctional_const_add_sub_le (hr : 0 ≤ r)
-    (hc : c = ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1) {ρ : ℝ} (hρ : 0 ≤ ρ) (v : ℝ) :
-    isingFieldFunctional 1 (fun p => p) κ[ρ] + ρ * v / 2 -
-      (isingFieldFunctional 1 (fun p => p) κ[r] + r * c / 2) ≤ ρ * (v - c) / 2 := by
-  have h := le_isingEntropy (stepPath 1 (fun p => p) κ[c]) (isStepPath_const hρ)
-  rw [isingEntropy_const hr hc, EReal.coe_le_coe_iff, integral_congr_of_eqOn_Ico
-    (g' := fun _ => ρ * c) (fun u hu => by rw [stepPath_const _ hu.1, stepPath_const _ hu.1])
-      (left_mem_Icc.2 zero_le_one)] at h
-  simp only [intervalIntegral.integral_const, sub_zero, one_smul] at h
-  linarith
-
-/-- If `G(v) - G(c) ≤ ρ (v - c)` for all `ρ ≥ 0` and `v = 𝔼 tanh² (√ρ Z)`, then the derivative `d`
-of `G` at `c = 𝔼 tanh² (√r Z)` is at most `r`, and equal to `r` for `r > 0`. -/
+/-- If `G(v) - G(c) ≤ ρ (v - c)` for all `ρ ≥ 0` near `r` and `v = 𝔼 tanh² (√ρ Z)`, then the
+derivative `d` of `G` at `c = 𝔼 tanh² (√r Z)` is at most `r`, and equal to `r` for `r > 0`. -/
 theorem deriv_le_and_eq_of_forall_sub_le {G : ℝ → ℝ} {d : ℝ} (hr : 0 ≤ r)
     (hc : c = ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1)
     (hG : HasDerivWithinAt G d (Ici 0) c)
-    (h : ∀ ρ, 0 ≤ ρ → G (∫ z, Real.tanh (z * √ρ) ^ 2 ∂gaussianReal 0 1) - G c ≤
+    (h : ∀ᶠ ρ in 𝓝[Ici 0] r, G (∫ z, Real.tanh (z * √ρ) ^ 2 ∂gaussianReal 0 1) - G c ≤
       ρ * ((∫ z, Real.tanh (z * √ρ) ^ 2 ∂gaussianReal 0 1) - c)) : d ≤ r ∧ (0 < r → d = r) := by
   subst hc
   obtain ⟨h1, h2⟩ := hG.le_and_ge_of_strictMonoOn_of_sub_le_mul
@@ -157,18 +144,22 @@ private theorem eq_mul_of_le_and_eq {g : ℝ} (hr : 0 ≤ r) (hg : 0 ≤ g) (hα
 /-! ### The second replica-symmetric equation -/
 
 /-- **The equation for a constant minimizer, for any energy term.** Let `V` have the derivative
-`-g / 2` at `c = 𝔼 tanh² (√r Z)` within `[0, ∞)`, with `g ≥ 0`. If `c` minimizes `α V(v) + S(v)`
-over the constant paths `v ∈ [0, 1)`, and if `r > 0` or `α ≥ 0`, then `r = α g`. -/
+`-g / 2` at `c = 𝔼 tanh² (√r Z)` within `[0, ∞)`, with `g ≥ 0`. If `c` is a local minimizer of
+`α V(v) + S(v)` over the constant paths `v ≥ 0`, and if `r > 0` or `α ≥ 0`, then `r = α g`. -/
 theorem eq_mul_of_forall_mul_add_isingEntropy_const_le {V : ℝ → ℝ} {g : ℝ} (hr : 0 ≤ r)
     (hα : 0 < r ∨ 0 ≤ α) (hc : c = ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1) (hg : 0 ≤ g)
     (hV : HasDerivWithinAt V (-g / 2) (Ici 0) c)
-    (hmin : ∀ v ∈ Ico (0 : ℝ) 1,
+    (hmin : ∀ᶠ v in 𝓝[Ici 0] c,
       ((α * V c : ℝ) : EReal) + isingEntropy (stepPath 1 (fun p => p) κ[c]) ≤
         ((α * V v : ℝ) : EReal) + isingEntropy (stepPath 1 (fun p => p) κ[v])) : r = α * g := by
   have hd := hV.const_mul (-2 * α)
   rw [show -2 * α * (-g / 2) = α * g by ring] at hd
-  refine eq_mul_of_le_and_eq hr hg hα (deriv_le_and_eq_of_forall_sub_le hr hc hd fun ρ hρ => ?_)
-  have h := hmin _ ⟨(integral_tanh_sq_sqrt_mem_Icc ρ).1, integral_tanh_sq_sqrt_lt_one hρ⟩
+  refine eq_mul_of_le_and_eq hr hg hα (deriv_le_and_eq_of_forall_sub_le hr hc hd ?_)
+  have hm : Tendsto (fun ρ => ∫ z, Real.tanh (z * √ρ) ^ 2 ∂gaussianReal 0 1) (𝓝[Ici 0] r)
+      (𝓝[Ici 0] c) := tendsto_nhdsWithin_iff.2 ⟨hc ▸ ((continuous_integral_tanh_sq_sqrt
+    (gaussianReal 0 1)).tendsto r).mono_left nhdsWithin_le_nhds,
+      .of_forall fun ρ => (integral_tanh_sq_sqrt_mem_Icc ρ).1⟩
+  filter_upwards [hm.eventually hmin, self_mem_nhdsWithin] with ρ h hρ
   rw [isingEntropy_const hr hc, isingEntropy_const hρ rfl] at h
   rw [← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff] at h
   linarith [isingFieldFunctional_const_add_sub_le hr hc hρ
@@ -190,7 +181,9 @@ theorem eq_mul_oneJumpSecondMoment_of_forall_const_le (hf : Measurable f)
     r = α * oneJumpSecondMoment f 1 c c :=
   eq_mul_of_forall_mul_add_isingEntropy_const_le hr hα hc (oneJumpSecondMoment_nonneg f 1 c c)
     (hasDerivWithinAt_stepPathRecursion_const_of_oscillation hf hC
-      (hc ▸ ⟨(integral_tanh_sq_sqrt_mem_Icc r).1, integral_tanh_sq_sqrt_lt_one hr⟩)) hmin
+      (hc ▸ ⟨(integral_tanh_sq_sqrt_mem_Icc r).1, integral_tanh_sq_sqrt_lt_one hr⟩)) <|
+        eventually_of_mem (inter_mem_nhdsWithin _ (Iio_mem_nhds
+          (hc ▸ integral_tanh_sq_sqrt_lt_one hr))) hmin
 
 /-- **The second replica-symmetric equation from the criterion.** Let `f` be measurable with bounded
 oscillation, and let `c = 𝔼 tanh² (√r Z)`. If for each `v ∈ [0, 1)` there is `t ≥ 0` with
@@ -206,7 +199,7 @@ theorem eq_mul_oneJumpSecondMoment_of_forall_exists_le (hf : Measurable f)
     ⟨(integral_tanh_sq_sqrt_mem_Icc ρ).1, integral_tanh_sq_sqrt_lt_one hρ⟩
   refine eq_mul_of_le_and_eq hr (oneJumpSecondMoment_nonneg f 1 c c) hα
     (deriv_le_and_eq_of_forall_sub_le hr hc ((hasDerivWithinAt_integral_oneJumpSecondMoment hf hC
-      (hc ▸ hm hr)).const_mul α) fun ρ hρ => ?_)
+      (hc ▸ hm hr)).const_mul α) (eventually_mem_nhdsWithin.mono fun ρ hρ => ?_))
   obtain ⟨t, ht, h1⟩ := h _ (hm hρ)
   have h2 := (isStepPath_const ht).isingFieldFunctional_const_sub_le hr
   have h3 := isingFieldFunctional_const_add_sub_le hρ rfl ht

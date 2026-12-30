@@ -1,0 +1,376 @@
+\chapter{Concentration inequalities (Boucheron, Lugosi and Massart)}
+\label{chap:boucheron}
+
+This chapter follows S.~Boucheron, G.~Lugosi and P.~Massart, \emph{Concentration Inequalities: A Nonasymptotic Theory of
+Independence}, Oxford University Press, 2013. ``The book'' means this text, and the numbers of statements are those of the book. The
+formalization is in progress; the state of every statement is in the file \texttt{docs/SpinGlasses\_Boucheron\_plan.md} of the
+repository. Section~\ref{sec:boucheron:errata} lists the errata of the book.
+
+\section{Entropies of a convex function (Chapter~14)}
+
+The entropy method rests on two functionals: the variance, for $\Phi(x)=x^2$, and the entropy, for $\Phi(x)=x\log x$. Both are the gap in
+Jensen's inequality for a convex function $\Phi$, and both are subadditive on product spaces. The property of $\Phi$ behind this is
+that its Bregman divergence $D_\Phi(x,y)=\Phi(x)-\Phi(y)-\Phi'(y)(x-y)$ is convex in the \emph{pair} $(x,y)$. The book states it as
+concavity of $1/\Phi''$. The form used here needs no second derivative and makes sense in every normed space.
+
+\begin{definition}[Jointly convex Bregman divergence]\label{def:boucheron:class}
+  \lean{HasJointlyConvexBregman}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Section~14.1, the class $\mathcal C$, there for functions on $[0,\infty)$ and with the condition that
+$\Phi$ is affine or $\Phi''>0$ and $1/\Phi''$ is concave}
+Let $s$ be a closed convex set with interior points in a normed space. The function $\Phi$ belongs to the class $\mathcal C(s)$ if it
+is convex and continuous on $s$, continuously differentiable in the interior, and
+$(x,y)\mapsto D_\Phi(x,y)$ is convex on $\operatorname{int}s\times\operatorname{int}s$.
+\end{definition}
+
+\begin{theorem}[The criterion on the line, and examples]\label{thm:boucheron:class-examples}
+  \lean{HasJointlyConvexBregman.of_concaveOn_inv, convexOn_bregmanDiv_of_concaveOn_inv,
+        hasJointlyConvexBregman_norm_sq, hasJointlyConvexBregman_mul_log, hasJointlyConvexBregman_rpow}
+  \leanok
+  \uses{def:boucheron:class}
+\litsource{Boucheron--Lugosi--Massart, Section~14.1}
+Let $s$ be a closed interval with interior points, and let $\Phi$ be continuous on $s$ with $\Phi''>0$ and $1/\Phi''$ concave in the interior. Then
+$\Phi\in\mathcal C(s)$. The class contains $\|x\|^2$ on every real inner product space, and $x\log x$ and $x^p$ for $1\le p\le2$ on $[0,\infty)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+On the segment $z_t=x+t(y-x)$ the function $t\mapsto D_\Phi(x,z_t)$ has the derivative $t\,(y-x)^2\Phi''(z_t)$. It suffices that
+$(d,z)\mapsto d^2\Phi''(z)$ is convex. With $P=\Phi''(z)$ and $Q=\Phi''(w)$ this follows from
+$(ad+be)^2\le(a/P+b/Q)(ad^2P+be^2Q)$ and the concavity of $1/\Phi''$.
+\end{proof}
+
+\begin{definition}[$\Phi$-entropy]\label{def:boucheron:phi-entropy}
+  \lean{MeasureTheory.phiEntropy, MeasureTheory.phiEntropy_def, MeasureTheory.phiEntropy_sq,
+        MeasureTheory.phiEntropy_mul_log, MeasureTheory.phiEntropy_nonneg}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Section~14.1}
+Let $\mu$ be a probability measure and $f$ a function with values in a Banach space. The $\Phi$-entropy of $f$ is
+$H_\Phi(f)=\int\Phi(f)\,d\mu-\Phi\bigl(\int f\,d\mu\bigr)$. It is the variance for $\Phi(x)=x^2$ and the entropy for $\Phi(x)=x\log x$, and it is
+nonnegative if $\Phi$ is convex.
+\end{definition}
+
+\begin{theorem}[The mean minimizes the expected Bregman divergence]\label{thm:boucheron:bregman-mean}
+  \lean{MeasureTheory.phiEntropy_le_integral_bregmanDiv, MeasureTheory.integral_bregmanDiv_integral,
+        MeasureTheory.integral_bregmanDiv_eq_phiEntropy_add, MeasureTheory.phiEntropy_le_integral_sub_subgradient,
+        MeasureTheory.integral_sub_sub_apply_sub}
+  \leanok
+  \uses{def:boucheron:phi-entropy}
+\litsource{Boucheron--Lugosi--Massart, Theorem~4.16 and Lemma~14.4, first formula, there for real variables}
+Let $f$ and $\Phi(f)$ be integrable. For every $y$,
+$\int D_\Phi(f,y)\,d\mu=H_\Phi(f)+D_\Phi\bigl(\int f\,d\mu,y\bigr)$. So for a convex $\Phi$ the $\Phi$-entropy is the minimum of $\int D_\Phi(f,y)\,d\mu$ over $y$, attained
+at the mean. The inequality $H_\Phi(f)\le\int(\Phi(f)-\Phi(y)-J(f-y))\,d\mu$ holds for every subgradient $J$ of $\Phi$ at $y$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Integrate the definition of $D_\Phi$; the affine part gives $\Phi'(y)\bigl(\int f\,d\mu-y\bigr)$.
+\end{proof}
+
+\begin{theorem}[Duality formula]\label{thm:boucheron:duality}
+  \lean{HasJointlyConvexBregman.bregmanDiv_integral_le, HasJointlyConvexBregman.integral_fderiv_sub_add_phiEntropy_le}
+  \leanok
+  \uses{def:boucheron:class, def:boucheron:phi-entropy}
+\litsource{Boucheron--Lugosi--Massart, Lemma~14.2, (14.3), and Remark~14.4, there for nonnegative real variables}
+Let $\Phi\in\mathcal C(s)$, let $f$ have values in $s$ and $g$ values in $\operatorname{int}s$, both integrable. If $D_\Phi(f,g)$ is integrable, then
+\[
+ D_\Phi\Bigl(\int f\,d\mu,\int g\,d\mu\Bigr)\le\int D_\Phi(f,g)\,d\mu .
+\]
+If $\Phi(f)$, $\Phi(g)$ and $\Phi'(g)(f-g)$ are integrable, then
+$H_\Phi(f)\ge\int\bigl(\Phi'(g)-\Phi'(\int g\,d\mu)\bigr)(f-g)\,d\mu+H_\Phi(g)$. There is equality for $g=f$, so the $\Phi$-entropy is a supremum of
+affine functions of $f$ if $f$ has values in $\operatorname{int}s$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The first inequality is Jensen's inequality for the function $D_\Phi$ of two variables. It is applied to the pairs $((1-t)f+tg,g)$, which are in
+the interior, and then $t\downarrow0$. This replaces the interpolation and the truncations in the book. The second inequality is a
+rearrangement of the first.
+\end{proof}
+
+\begin{theorem}[Two independent variables]\label{thm:boucheron:two-variables}
+  \lean{HasJointlyConvexBregman.integral_comp_integral_add_le, HasJointlyConvexBregman.phiEntropy_integral_le,
+        HasJointlyConvexBregman.phiEntropy_prod_le, HasJointlyConvexBregman.integrable_comp_integral_prod_left}
+  \leanok
+  \uses{def:boucheron:class, def:boucheron:phi-entropy}
+\litsource{Boucheron--Lugosi--Massart, (14.1)}
+Let $\Phi\in\mathcal C(s)$, let $X$ and $Y$ be independent, and let $F=F(X,Y)$ have values in $s$, with $F$ and $\Phi(F)$ integrable. Then
+\[
+ \mathbb E\,\Phi(\mathbb E[F\mid X])+\mathbb E\,\Phi(\mathbb E[F\mid Y])\le\mathbb E\,\Phi(F)+\Phi(\mathbb E F).
+\]
+Equivalently, $H_\Phi$ in the variable $Y$ of the average of $F$ over $X$ is at most the average over $X$ of the $\Phi$-entropies in $Y$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:duality, thm:boucheron:bregman-mean}
+Let $F$ have values in the interior first, and put $g(Y)=\mathbb E[F\mid Y]$. For fixed $X$ the first inequality of Theorem~\ref{thm:boucheron:duality} in the
+variable $Y$ gives $D_\Phi(\mathbb E[F\mid X],\mathbb EF)\le\mathbb E[D_\Phi(F,g(Y))\mid X]$. Take the mean over $X$ and use
+Theorem~\ref{thm:boucheron:bregman-mean} on both sides. In general replace $F$ by $(1-t)F+tc$ with an interior point $c$, and let $t\downarrow0$.
+\end{proof}
+
+\begin{theorem}[Subadditivity of the $\Phi$-entropy]\label{thm:boucheron:subadditivity}
+  \lean{HasJointlyConvexBregman.phiEntropy_pi_le_sum_integral, HasJointlyConvexBregman.integrable_phiEntropy_update}
+  \leanok
+  \uses{def:boucheron:class, def:boucheron:phi-entropy}
+\litsource{Boucheron--Lugosi--Massart, Theorem~14.1. The induction over the coordinates follows the case $x\log x$ in Tau Ceti,
+\texttt{TauCeti.entropy\_pi\_le\_sum\_integral}}
+Let $\Phi\in\mathcal C(s)$, let $X_1,\dots,X_n$ be independent with values in arbitrary measurable spaces, and let $F=F(X_1,\dots,X_n)$ have values in $s$, with $F$
+and $\Phi(F)$ integrable. Then $H_\Phi(F)\le\mathbb E\sum_iH_\Phi^{(i)}(F)$, where $H_\Phi^{(i)}$ is the $\Phi$-entropy in the variable $X_i$ with the
+other variables fixed. The function $F$ may take values in a Banach space.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:two-variables}
+Theorem~\ref{thm:boucheron:two-variables} gives the case of two factors. Split off one coordinate and use induction.
+\end{proof}
+
+\begin{theorem}[The condition is necessary]\label{thm:boucheron:necessity}
+  \lean{MeasureTheory.concaveOn_inv_of_convexOn_phiEntropy, concaveOn_inv_of_convexOn_jensenGap,
+        MeasureTheory.phiEntropy_piecewise}
+  \leanok
+  \uses{def:boucheron:phi-entropy}
+\litsource{Boucheron--Lugosi--Massart, Proposition~14.3, there on $(0,\infty)$ and with convexity on all bounded nonnegative variables}
+Let $\Phi$ be strictly convex and twice differentiable on an open interval $S$, and let the probability measure $\mu$ take every value in $(0,1)$. If $H_\Phi$ is
+convex on the measurable functions with finitely many values, all in $S$, then $\Phi''>0$ and $1/\Phi''$ is concave on $S$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For functions with two values the convexity of $H_\Phi$ says that $F_\lambda(x,y)=\lambda\Phi(x)+(1-\lambda)\Phi(y)-\Phi(\lambda x+(1-\lambda)y)$ is convex. Its second derivative in the
+direction $(u,v)$ is nonnegative: with $z=\lambda x+(1-\lambda)y$,
+\[
+ \Phi''(z)\,(\lambda u+(1-\lambda)v)^2\le\lambda\Phi''(x)u^2+(1-\lambda)\Phi''(y)v^2 .
+\]
+If $\Phi''(x)=0$, the direction $(1,0)$ gives $\Phi''=0$ on an interval, which contradicts strict convexity. Otherwise take $u=1/\Phi''(x)$ and $v=1/\Phi''(y)$.
+\end{proof}
+
+\begin{theorem}[Powers of the absolute value on the line]\label{thm:boucheron:abs-power}
+  \lean{MeasureTheory.sum_integral_phiEntropy_lt_phiEntropy_abs_rpow, not_hasJointlyConvexBregman_abs_rpow}
+  \leanok
+  \uses{def:boucheron:class, def:boucheron:phi-entropy}
+\litsource{Counterexample to an example in Boucheron--Lugosi--Massart, Remark~14.6; not in the book}
+Let $1<p<2$ and $\Phi(x)=|x|^p$ on $\mathbb R$. For independent uniform signs $X$ and $Y$ and $F=X+Y$, the $\Phi$-entropy of $F$ is $2^{p-1}$, while the sum of the
+mean $\Phi$-entropies in $X$ and in $Y$ is $2^p-2<2^{p-1}$. So the $\Phi$-entropy is not subadditive, and $\Phi\notin\mathcal C(\mathbb R)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:two-variables}
+The variable $F$ takes the values $-2,0,2$ with probabilities $\frac14,\frac12,\frac14$, and for fixed $X$ it takes the values $0$ and $\pm2$ with probability $\frac12$ and has mean $\pm1$.
+\end{proof}
+
+\begin{theorem}[Symmetrized bounds]\label{thm:boucheron:symmetrization}
+  \lean{MeasureTheory.phiEntropy_le_integral_subgradient_sub, MeasureTheory.phiEntropy_le_integral_mul_sub,
+        MeasureTheory.ofReal_phiEntropy_le_lintegral_subgradient_sub, MeasureTheory.ofReal_phiEntropy_le_lintegral_mul_sub,
+        ConcaveOn.le_map_integral_of_real, ENNReal.ofReal_max_zero_mul_add}
+  \leanok
+  \uses{def:boucheron:phi-entropy}
+\litsource{Boucheron--Lugosi--Massart, Lemma~14.4, second and third inequality}
+Let $Z'$ be an independent copy of $Z$, and let $Z$ and $\Phi(Z)$ be integrable.
+\begin{enumerate}
+\item If $g(y)$ is a subgradient of $\Phi$ at every $y\in s$ and $Z\in s$, then
+$H_\Phi(Z)\le\frac12\mathbb E[(g(Z)-g(Z'))(Z-Z')]$. This holds in every Banach space.
+\item If $s\subset[0,\infty)$ is an interval, $\psi$ is concave on $s$ and $\Phi(x)=x\psi(x)+c$ on $s$, then
+$H_\Phi(Z)\le\frac12\mathbb E[(Z-Z')(\psi(Z)-\psi(Z'))]$.
+\end{enumerate}
+If $g$ and $\psi$ are nondecreasing real functions, then both right sides equal the integrals over $\{Z'<Z\}$ without the factor $\frac12$. In this form nothing is assumed about their
+finiteness. The interval $s$ need not be closed; for $\Phi(x)=x\log x$ and $\psi=\log$ it is $(0,\infty)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:bregman-mean}
+For~(1) take $y=Z'$ in Theorem~\ref{thm:boucheron:bregman-mean}, integrate and symmetrize. For~(2) the difference of the two sides is
+$\mathbb EZ\,\bigl(\psi(\mathbb EZ)-\mathbb E\psi(Z)\bigr)$, and $\psi$ is concave. If the right side is finite and $Z\ne0$, then $\psi(Z)$ is integrable. Jensen's inequality holds on every
+interval, since a variable whose mean is an endpoint is constant.
+\end{proof}
+
+\begin{theorem}[The derivative and the secant slope are concave]\label{thm:boucheron:concave-derivative}
+  \lean{HasJointlyConvexBregman.bregmanDiv_add_le, HasJointlyConvexBregman.concaveOn_deriv,
+        HasJointlyConvexBregman.concaveOn_secant, HasJointlyConvexBregman.monotoneOn_secant}
+  \leanok
+  \uses{def:boucheron:class}
+\litsource{Boucheron--Lugosi--Massart, Lemma~14.5. The monotonicity of $D_\Phi$ along a ray and the proof are not in the book}
+Let $\Phi\in\mathcal C(s)$, and let $v$ be a direction with $s+rv\subset s$ for all $r\ge0$. Then $D_\Phi(x+v,y+v)\le D_\Phi(x,y)$ for $x,y\in\operatorname{int}s$. For
+$s=[0,\infty)$ the functions $\Phi'$ and $\psi(x)=(\Phi(x)-\Phi(0))/x$ are concave on $(0,\infty)$, and $\psi$ is nondecreasing.
+\end{theorem}
+\begin{proof}
+  \leanok
+For $0<\lambda<1$ put $z=y+v/(1-\lambda)$. Then $\lambda(x,y)+(1-\lambda)(z,z)=(y+v+\lambda(x-y),\,y+v)$. Since $D_\Phi(z,z)=0$, joint convexity bounds $D_\Phi$ at this point by $\lambda D_\Phi(x,y)$; let $\lambda\uparrow1$.
+On the line $D_\Phi(x,y)+D_\Phi(y,x)=(\Phi'(x)-\Phi'(y))(x-y)$, so the increments of $\Phi'$ do not increase under a shift to the right, and $\Phi'$ is concave. Finally
+$\psi(x)=\int_0^1\Phi'(ux)\,du$ is a mean of concave functions.
+\end{proof}
+
+\begin{theorem}[Modified $\Phi$-Sobolev inequalities, general form]\label{thm:boucheron:sobolev-general}
+  \lean{HasJointlyConvexBregman.ofReal_phiEntropy_pi_le_sum_lintegral_sq,
+        HasJointlyConvexBregman.ofReal_phiEntropy_pi_le_sum_lintegral_posPart_sq,
+        HasJointlyConvexBregman.ofReal_phiEntropy_pi_le_sum_lintegral_sub_subgradient,
+        HasJointlyConvexBregman.ofReal_phiEntropy_pi_le_sum_lintegral_mul_sub,
+        HasJointlyConvexBregman.ofReal_phiEntropy_pi_le_sum_lintegral, sub_sub_subgradient_le_mul_sq}
+  \leanok
+  \uses{def:boucheron:class, def:boucheron:phi-entropy}
+\litsource{Boucheron--Lugosi--Massart, Theorems~14.6 and~14.7, in a form without derivatives and monotonicity that is not in the book}
+Let $X_1,\dots,X_n$ be independent and $Z=Z(X)$. Write $Z_i'$ for $Z$ after $X_i$ is replaced by an independent copy $X_i'$, and let $\Phi\in\mathcal C(s)$.
+\begin{enumerate}
+\item Let $Z_i$ be measurable and not depend on $X_i$, and let $g$ be a subgradient of $\Phi$. If between $Z_i$ and $Z$ the function $\eta$ is Lipschitz with constant $a(X)$ and
+$g\circ\eta$ with constant $b(X)$, for all $i$, then
+\[
+ H_\Phi(\eta(Z))\le\tfrac12\,\mathbb E\Bigl[a(X)b(X)\sum_i(Z-Z_i)^2\Bigr].
+\]
+\item Let $\Phi(x)=x\psi(x)+c$ with $\psi$ concave and nondecreasing on a set of nonnegative numbers that contains the values of $F=F(X)$. If $|F-F_i'|\le a(X)(Z-Z_i')$ and
+$|\psi(F)-\psi(F_i')|\le b(X)(Z-Z_i')$ whenever $Z_i'\le Z$, then
+\[
+ H_\Phi(F)\le\mathbb E\Bigl[a(X)b(X)\sum_i(Z-Z_i')_+^2\Bigr].
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:subadditivity, thm:boucheron:symmetrization, thm:boucheron:bregman-mean}
+By subadditivity both claims reduce to one variable. For~(1) use Theorem~\ref{thm:boucheron:bregman-mean} with $y=\eta(Z_i)$, and the bound
+$\Phi(\eta v)-\Phi(\eta u)-g(\eta u)(\eta v-\eta u)\le\frac12ab|v-u|^2$. The latter holds with a constant $C$ in place of $\frac12$ for $C=1$, by the monotonicity of $g$; bisecting $[u,v]$
+improves $C$ to $\frac C2+\frac14$, so $C=\frac12$ is admissible. For~(2) use the second part of Theorem~\ref{thm:boucheron:symmetrization}. The integrand
+$(F-F_i')(\psi(F)-\psi(F_i'))$ is symmetric and nonnegative, and it vanishes for $Z=Z_i'$, so one may integrate over $\{Z_i'<Z\}$ instead of $\{F_i'<F\}$.
+\end{proof}
+
+\begin{remark}[The two theorems in the book]\label{rem:boucheron:sobolev}
+  \lean{ConvexOn.abs_sub_le_of_monotoneOn, ConvexOn.abs_sub_le_of_antitoneOn, MeasureTheory.integral_deriv_sq_lt_phiEntropy_sq}
+  \leanok
+  \uses{thm:boucheron:sobolev-general, thm:boucheron:concave-derivative}
+\litsource{Boucheron--Lugosi--Massart, Theorems~14.6 and~14.7; the counterexample is not in the book}
+A nondecreasing convex function is Lipschitz to the left of $w$ with constant its derivative at $w$, and a nonincreasing one is Lipschitz to the right of $w$ with constant minus its derivative at $w$. So
+Theorem~\ref{thm:boucheron:sobolev-general} contains Theorem~14.6: for $\eta$ nondecreasing take $a=\eta'(Z)$, with $b=(\Phi'\circ\eta)'(Z)=\eta'(Z)\Phi''(\eta(Z))$ in~(1) and
+$b=(\psi\circ\eta)'(Z)$ in~(2). For Theorem~14.7, where $\eta$ is nonincreasing, the constants are the absolute values of the derivatives at a point $\tilde Z$ below the two values that are compared. The bound with
+$V^-$ is~(2) for $-Z$.
+
+In Theorem~14.7 the book asks only that $\tilde Z\le\min_iZ_i$. The first bound also needs $\tilde Z\le Z$, and the second one, with $V^+$, needs $\tilde Z\le Z_i'$. Otherwise both are false: for
+$n=1$, $\Phi(x)=x^2$, $\eta(z)=z^2$ on $(-\infty,0]$, $Z$ uniform on $\{-2,0\}$ and $Z_1=\tilde Z=0$, the right sides vanish since $\eta'(0)=0$, but $H_\Phi(\eta(Z))=\operatorname{Var}(Z^2)=4$.
+\end{remark}
+
+\section{Phi-Sobolev inequalities for Bernoulli variables (Section~14.3)}
+
+For $\Phi(z)=z^{2/r}$ with $1\le r\le2$ the $\Phi$-entropy of $|f|^r$ is $\mathbb Ef^2-(\mathbb E|f|^r)^{2/r}$. For $r=1$ and $f\ge0$ this is the variance. For $r\to2$ it is
+$(2-r)\operatorname{Ent}(f^2)/2$ to first order. The inequalities of this section interpolate between those of Efron--Stein and of Gross.
+
+\begin{theorem}[Convex functions of the square]\label{thm:boucheron:comp-sqrt}
+  \lean{convexOn_comp_sqrt, Real.convexOn_one_add_sqrt_rpow_add, Real.convexOn_one_add_sqrt_rpow_add_rpow}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~14.4; the criterion is not in the book}
+Let $D\subset[0,\infty)$ be convex and $h$ continuous on $\{\sqrt z:z\in D\}$. If $h'(x)/x$ is nondecreasing on $\{\sqrt z:z\in\operatorname{int}D\}$, then $z\mapsto h(\sqrt z)$ is convex on $D$.
+For $1\le r\le2$ and $q\ge1$ the function $\bigl((1+\sqrt z)^r+(1-\sqrt z)^r\bigr)^q$ is convex on $[0,1]$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The derivative of $h(\sqrt z)$ is $h'(\sqrt z)/(2\sqrt z)$. For $h(x)=(1+x)^r+(1-x)^r$ the function $h'(x)=r\bigl((1+x)^{r-1}-(1-x)^{r-1}\bigr)$ vanishes at $0$. It is convex on $[0,1)$: its derivative is a multiple of
+$(1+x)^{r-2}+(1-x)^{r-2}$, which is nondecreasing since $w^{r-2}$ is convex. So $h'(x)/x$ is nondecreasing. Then compose with the nondecreasing convex function $w^q$.
+\end{proof}
+
+\begin{definition}[The constant on two points]\label{def:boucheron:two-point-constant}
+  \lean{Real.twoPointSobolevConstant, Real.twoPointSobolevConstant_half, Real.twoPointSobolevConstant_of_ne}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorems~14.8 and~14.9}
+Put $C_{1/2,r}=2-r$, and for $p\ne\frac12$
+\[
+ C_{p,r}=\frac{p^{1-2/r}-(1-p)^{1-2/r}}{(1-p)p^{1-2/r}-p(1-p)^{1-2/r}} .
+\]
+\end{definition}
+
+\begin{theorem}[The two-point inequality with the best constant]\label{thm:boucheron:two-point}
+  \lean{Real.twoPoint_sub_rpow_le, Real.twoPoint_sub_rpow_eq, Real.isLeast_twoPointSobolevConstant,
+        Real.twoPointSobolevConstant_nonneg, Real.twoPointSobolevConstant_one_sub}
+  \leanok
+  \uses{def:boucheron:two-point-constant}
+\litsource{Boucheron--Lugosi--Massart, Theorem~14.9 for $n=1$; for $p=\frac12$, Theorem~14.8 for $n=1$, where the optimality is not stated in the book}
+Let $0<p<1$ and $1\le r\le2$. For all real $a$ and $b$
+\[
+ pa^2+(1-p)b^2-\bigl(p|a|^r+(1-p)|b|^r\bigr)^{2/r}\le C_{p,r}\,p(1-p)(a-b)^2,
+\]
+and $C_{p,r}$ is the least constant with this property. For $p\ne\frac12$ there is equality for $a=(1-p)^{2/r}$, $b=p^{2/r}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:comp-sqrt}
+Let $a,b\ge0$ and $p\ne\frac12$. Put $P=p^{1/r}$, $Q=(1-p)^{1/r}$, $u=Pa$, $v=Qb$. The constant is chosen such that
+\[
+ pa^2+(1-p)b^2-C_{p,r}\,p(1-p)(a-b)^2=A(u^2+v^2)+2Duv
+\]
+is symmetric in $u$ and $v$. Both this form and $(u^r+v^r)^{2/r}$ have the value $1$ and the same gradient at $(P,Q)$, which is the point $a=b=1$. By homogeneity let $u+v=2$ and $z=(u-v)^2/4$. Then the form is affine in $z$, and
+$(u^r+v^r)^{2/r}=\bigl((1+\sqrt z)^r+(1-\sqrt z)^r\bigr)^{2/r}$ is convex in $z$ by Theorem~\ref{thm:boucheron:comp-sqrt}. So the affine function is its tangent at the point $z_0\ne0$ of $(P,Q)$, and lies below it. Both functions are symmetric, so there is
+also equality at the exchanged point $(Q,P)$, which gives the equality case.
+
+For $p=\frac12$ the inequality is Bonami's two-point inequality with the exponents $r$ and $2$ and the factor $\sqrt{r-1}$, applied to $\frac{a+b}2$ and $\frac{a-b}2$. This factor is optimal, hence so is $2-r$.
+Signs of $a$ and $b$ do not matter, since $C_{p,r}\ge0$ and $\bigl||a|-|b|\bigr|\le|a-b|$.
+\end{proof}
+
+\begin{theorem}[$\Phi$-Sobolev inequalities for Bernoulli variables]\label{thm:boucheron:bernoulli}
+  \lean{MeasureTheory.phiEntropy_bool_le, MeasureTheory.phiEntropy_pi_bool_le, MeasureTheory.phiEntropy_pi_bool_le_of_uniform}
+  \leanok
+  \uses{def:boucheron:phi-entropy, def:boucheron:two-point-constant}
+\litsource{Boucheron--Lugosi--Massart, Theorems~14.8 and~14.9, there for nonnegative $f$ and equal $p_i$}
+Let $X_1,\dots,X_n$ be independent with values in a set of two points and $\mathbb P(X_i=1)=p_i$. For $1\le r\le2$, $\Phi(z)=z^{2/r}$ and every real function $f$,
+\[
+ H_\Phi(|f|^r)\le\sum_iC_{p_i,r}\,\mathbb E\operatorname{Var}_i(f),\qquad \operatorname{Var}_i(f)=p_i(1-p_i)(D_if)^2,
+\]
+where $D_if$ is the difference of the values of $f$ for $X_i=1$ and $X_i=-1$. For $p_i=\frac12$ the right side is $\frac{2-r}4\,\mathbb E\sum_i(D_if)^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:subadditivity, thm:boucheron:two-point, thm:boucheron:class-examples}
+The function $z^{2/r}$ is in the class $\mathcal C([0,\infty))$, since $1\le2/r\le2$. So the $\Phi$-entropy is subadditive, and the claim follows from the two-point inequality in every coordinate. The book proves Theorem~14.8 from the
+hypercontractive inequality on the cube instead.
+\end{proof}
+
+\begin{corollary}[The logarithmic Sobolev inequality for Bernoulli variables]\label{cor:boucheron:log-sobolev}
+  \lean{MeasureTheory.entropy_sq_pi_bool_le, Real.tendsto_twoPointSobolevConstant_div}
+  \leanok
+  \uses{def:boucheron:two-point-constant}
+\litsource{Boucheron--Lugosi--Massart, Corollary~14.10 and Theorem~5.2}
+Let $c(p)=\frac1{1-2p}\log\frac{1-p}p$ for $p\ne\frac12$ and $c(\frac12)=2$. Then $C_{p,r}/(2-r)\to c(p)/2$ for $r\to2$, and with the notation of Theorem~\ref{thm:boucheron:bernoulli}
+\[
+ \operatorname{Ent}(f^2)\le\sum_ic(p_i)\,\mathbb E\operatorname{Var}_i(f).
+\]
+\end{corollary}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:subadditivity, thm:boucheron:class-examples}
+The limit is a quotient of derivatives in $r$ at $r=2$. The inequality for two points is in Tau Ceti
+(\texttt{MeasureTheory.Measure.twoPointConstant\_mul\_entropy\_sq\_le\_variance}, where the constant is $1/c(p)$); see also the sections on logarithmic Sobolev inequalities of Chapter~\ref{chap:vanhandel}. The entropy is subadditive.
+\end{proof}
+
+\section{Moment inequalities (Chapter~15)}
+
+\begin{theorem}[Generalized Efron--Stein inequalities]\label{thm:boucheron:moment-recursion}
+  \lean{MeasureTheory.ofReal_integral_posPart_rpow_sub_le, MeasureTheory.ofReal_integral_posPart_rpow_sub_le_of_le,
+        Real.abs_max_sub_rpow_sub_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Lemma~15.1 with $m=\mathbb EZ$, and Lemma~15.2 with $m=0$; a general $m$ is not in the book}
+Let $Z$ be a function of independent variables, $m\in\mathbb R$, $Y=(Z-m)_+$, $q/2\le\alpha\le q-1$ and $\mathbb EY^q<\infty$. With an independent copy in the coordinate $i$, which changes $Z$ into $Z_i'$,
+\[
+ \mathbb EY^q\le(\mathbb EY^\alpha)^{q/\alpha}+\alpha(q-\alpha)\,\mathbb E\bigl[V^+Y^{q-2}\bigr],\qquad V^+=\sum_i\mathbb E'(Z-Z_i')_+^2 .
+\]
+If $Z_i\le Z$ is measurable and does not depend on the coordinate $i$, for all $i$, then
+\[
+ \mathbb EY^q\le(\mathbb EY^\alpha)^{q/\alpha}+\frac{q(q-\alpha)}2\,\mathbb E\bigl[VY^{q-2}\bigr],\qquad V=\sum_i(Z-Z_i)^2 .
+\]
+For the negative part apply the first inequality to $-Z$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:sobolev-general, thm:boucheron:class-examples}
+Use Theorem~\ref{thm:boucheron:sobolev-general} with $\Phi(x)=x^{q/\alpha}$, where $1\le q/\alpha\le2$, and $\eta(z)=(z-m)_+^\alpha$. Then $\psi(\eta(z))=(z-m)_+^{q-\alpha}$ and $\Phi'(\eta(z))=\frac q\alpha(z-m)_+^{q-\alpha}$. A
+power $(z-m)_+^\beta$ with $\beta\ge1$ is Lipschitz on $(-\infty,Z]$ with the constant $\beta Y^{\beta-1}$. The product of the two constants is $\alpha(q-\alpha)Y^{q-2}$ or $q(q-\alpha)Y^{q-2}$.
+\end{proof}
+
+\begin{remark}[A missing condition in Lemma~15.1]\label{rem:boucheron:moment-recursion}
+  \lean{MeasureTheory.integral_posPart_pow_three_counterexample}
+  \leanok
+  \uses{thm:boucheron:moment-recursion}
+\litsource{Boucheron--Lugosi--Massart, first inequality of Lemma~15.1; the counterexample is not in the book}
+The first inequality of Lemma~15.1 is stated without the condition $Z_i\le Z$, which Theorem~14.6 and Theorem~15.6 have. It is false without it. Let $n=1$, let $Z$ be a random sign, $Z_1=1$, $q=3$ and $\alpha=2$. Then
+$(Z-Z_1)^2Z_+=0$, but $\mathbb EZ_+^3=\frac12>(\frac12)^{3/2}=(\mathbb EZ_+^2)^{3/2}$.
+\end{remark}
+
+\section{Errata of the book}\label{sec:boucheron:errata}
+
+\begin{itemize}
+\item Remark~14.6: the function $|x|^p$ with $1<p<2$ is given as an example on the whole line. But $1/\Phi''$ is a multiple of $|x|^{2-p}$, which is not
+  concave on $\mathbb R$, and the $\Phi$-entropy is not subadditive; see Theorem~\ref{thm:boucheron:abs-power}. The example is correct on $[0,\infty)$, and for $p=2$.
+\item Theorem~14.7: the condition $\tilde Z\le\min_iZ_i$ is not sufficient; see Remark~\ref{rem:boucheron:sobolev}.
+\item Proof of Theorem~14.9: the displayed value of $y_0$ has the numerator $(1-p)^{1-1/r}-p^{-1/r}$. For $r=1$ and $p=\frac14$ it gives $y_0=-3$, which is not in $(-1,1)$. The condition
+  $p^{-1/r}(1-y_0)=(1-p)^{-1/r}(1+y_0)$ gives $y_0=\bigl((1-p)^{1/r}-p^{1/r}\bigr)/\bigl((1-p)^{1/r}+p^{1/r}\bigr)$. The statement is correct.
+\item Lemma~15.1, first inequality: the condition $Z_i\le Z$ is missing; see Remark~\ref{rem:boucheron:moment-recursion}.
+\end{itemize}

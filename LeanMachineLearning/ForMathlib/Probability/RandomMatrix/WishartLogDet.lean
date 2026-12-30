@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
 import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LogDet
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RandomMeasureConvergence
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
@@ -41,7 +42,7 @@ The two limits agree up to the factor `-t/2`: `log det` is `O (1)`-concentrated,
 exchange of the logarithm and the expectation costs nothing at the scale `M`. The quenched limit
 follows from the weak convergence of the spectral measures to the Marchenko–Pastur law. The
 logarithm is not bounded, but it is small compared with `|x|`, and `𝔼 tr (X Xᵀ / N) = M`. So the
-general theorem `MeasureTheory.tendsto_integral_abs_integral_sub_of_le_add_mul` applies.
+general theorem `MeasureTheory.tendsto_integral_norm_integral_sub_of_le_add_mul` applies.
 -/
 
 @[expose] public section
@@ -171,7 +172,7 @@ theorem exists_forall_abs_log_abs_add_le {c : ℝ} (hc : 0 < c) {ε : ℝ} (hε 
   exact abs_le.2 ⟨by linarith [neg_abs_le (Real.log c), abs_nonneg (Real.log ε)],
     by linarith [neg_abs_le (Real.log ε), abs_nonneg (Real.log c)]⟩
 
-variable {K : Type*} {l : Filter K} [l.IsCountablyGenerated] {m n : K → Type*}
+variable {K : Type*} {l : Filter K} {m n : K → Type*}
   [∀ k, Fintype (m k)] [∀ k, DecidableEq (m k)] [∀ k, Fintype (n k)]
 
 /-- **The quenched limit in `L¹`**: for matrices `X` with independent standardised entries with four
@@ -234,13 +235,13 @@ theorem tendsto_integral_abs_log_det_wishart_sub
   refine ⟨fun k => ?_, ?_⟩
   · simpa only [hF] using integrable_integral_of_le_add_mul hm hVm hVP hlog
       (fun ε hε => exists_forall_abs_log_abs_add_le hc hε) k
-  · have key := tendsto_integral_abs_integral_sub_of_le_add_mul hm hVm hVP hlog
+  · have key := tendsto_integral_norm_integral_sub_of_le_add_mul hm hVm hVP hlog
       (fun ε hε => exists_forall_abs_log_abs_add_le hc hε) (fun x => abs_nonneg x) hρi hC
       fun g hg B hB => tendsto_integral_norm_integral_eigenvalues_sub_marchenkoPastur h1 h2 h4 hκ
         hmom hα hN hratio hg hB
     rw [integral_congr_ae (g := fun x => Real.log (x + c))
       (hρ.mono fun x hx => by simp only [hx])] at key
-    simpa only [hF] using key
+    simpa only [hF, Real.norm_eq_abs] using key
 
 /-- **The quenched limit**: for matrices `X` with independent standardised entries with four
 moments, `N → ∞`, `M / N → α > 0` and `λ < 0`,
@@ -268,12 +269,8 @@ theorem tendsto_integral_log_det_wishart
       = ∫ x, Real.log (x + -lam) ∂marchenkoPastur α by
     rw [integral_log_add_marchenkoPastur hα (neg_pos.2 hlam) hq (by linear_combination -heq)]
     ring]
-  refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ => norm_nonneg _) (fun k => ?_) h)
-  rw [← integral_const_mul]
-  have h' := integral_sub (hi k) (integrable_const (∫ x, Real.log (x + -lam) ∂marchenkoPastur α))
-  rw [integral_const, probReal_univ, one_smul] at h'
-  rw [← h']
-  exact norm_integral_le_integral_norm _
+  simp only [← integral_const_mul]
+  exact tendsto_integral_of_tendsto_integral_norm_sub (.of_forall hi) h
 
 /-- **The annealed limit** (the replica symmetric value of Krzakala–Zdeborová, Exercise 3.1): for
 Gaussian matrices `X`, `N → ∞`, `M / N → α > 0`, `λ < 0` and every real `t`,

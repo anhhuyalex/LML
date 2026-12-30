@@ -192,7 +192,7 @@ namespace ProbabilityTheory
 
 /-- A conditionally centred increment on a random interval of width `c` adds `(c / 2) ^ 2` to the
 variance proxy of a sub-Gaussian variable that is known conditionally. -/
-theorem hasSubgaussianMGF_add_of_predictable_mem_Icc [IsProbabilityMeasure μ] (hm : m ≤ mΩ)
+theorem hasSubgaussianMGF_add_of_predictable_mem_Icc [IsFiniteMeasure μ] (hm : m ≤ mΩ)
     {S : Ω → ℝ} {v : ℝ≥0} (hS : HasSubgaussianMGF S v μ) (hSm : AEStronglyMeasurable[m] S μ)
     (hX : Integrable X μ) (hmean : μ[X | m] =ᵐ[μ] 0) (hA : StronglyMeasurable[m] A)
     (hbound : ∀ᵐ ω ∂μ, X ω ∈ Icc (A ω) (A ω + c)) :

@@ -134,7 +134,7 @@ theorem sk_cavity_covariance_diagonal (N : ℕ) (β q : ℝ)
           fun i : Fin N => (a i.castSucc : ℝ))) =
     β ^ 2 * (q - (N : ℝ) / (N + 1 : ℝ)) := by
   rw [sk_cavity_self_overlap]
-  have hs : (a (Fin.last N) : ℝ) ^ 2 = 1 := Int.units_cast_sq _
+  have hs : (a (Fin.last N) : ℝ) ^ 2 = 1 := Int.cast_units_sq _
   calc
     _ = β ^ 2 * (a (Fin.last N) : ℝ) ^ 2 *
         (q - (N : ℝ) / (N + 1 : ℝ)) := by ring
@@ -187,8 +187,8 @@ theorem sk_cavity_kernel_full_eq (N : ℕ) (β q : ℝ) (a b : Fin (N + 1) → �
       ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (a i.castSucc : ℝ)) ⬝ᵥ
         fun i : Fin N => (b i.castSucc : ℝ)) - q) + β ^ 2 / (N + 1 : ℝ) := by
   rw [sk_overlap_succ_eq_cavity]
-  have ha : (a (Fin.last N) : ℝ) ^ 2 = 1 := Int.units_cast_sq _
-  have hb : (b (Fin.last N) : ℝ) ^ 2 = 1 := Int.units_cast_sq _
+  have ha : (a (Fin.last N) : ℝ) ^ 2 = 1 := Int.cast_units_sq _
+  have hb : (b (Fin.last N) : ℝ) ^ 2 = 1 := Int.cast_units_sq _
   have : β ^ 2 * (a (Fin.last N) : ℝ) * (b (Fin.last N) : ℝ) *
       ((N + 1 : ℝ)⁻¹ * (a (Fin.last N) : ℝ) * (b (Fin.last N) : ℝ)) =
       β ^ 2 / (N + 1 : ℝ) := by

@@ -1674,7 +1674,7 @@ mean and its variance.
 
 \begin{theorem}[The mixed $p$-spin Hamiltonian is a Gaussian field]\label{thm:sg:mixedgauss}
   \lean{SpinGlasses.mixedPSpin_hasGaussianLaw, SpinGlasses.integral_mixedPSpin_eq_zero,
-        Int.abs_units_cast_le_one, Int.units_cast_sq}
+        Int.abs_units_cast_le_one, Int.cast_units_sq}
   \leanok
   \uses{lem:sg:serieslaw, thm:sg:mixedcov}
 \pansource{(1.12), (1.14), (1.15)}
@@ -3819,7 +3819,7 @@ Equality in distribution always means equality of the laws on the product space 
         ProbabilityTheory.identDistrib_of_forall_finset,
         ProbabilityTheory.identDistrib_of_identDistrib_comp,
         Set.Infinite.exists_perm_finite_mapsTo,
-        Function.Injective.exists_perm_comp_eq}
+        TauCeti.exists_perm_apply_eq}
   \leanok
 \pansource{(1.84)}
 Let $(s_l)_{l\in T}$ be an exchangeable family of random variables, where $T$ is any index set.
@@ -9601,7 +9601,7 @@ $P_Z\otimes P_G$; use Fubini's theorem.
   \lean{MeasurableSpace.comap_pi,
         MeasurableSpace.comap_pi_subtype,
         MeasurableSpace.comap_pi_range,
-        ProbabilityTheory.iIndepFun.indepFun_set_of_disjoint,
+        ProbabilityTheory.iIndepFun.indepFun_set,
         ProbabilityTheory.Measure.prod_diagonal_eq_zero,
         TauCeti.measurePreserving_finThreeArrow,
         MeasureTheory.measurePreserving_prod_regroup,

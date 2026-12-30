@@ -223,7 +223,7 @@ theorem sk_pair_perturb_bracket_eq (N : ℕ) (hN : 0 < N) (β q : ℝ) (a b : Fi
   rw [← h1, ← h2]
   have hdiag : (∑ i, (a i : ℝ) * (a i : ℝ)) = (N + 1 : ℝ) := by
     have : ∀ i, (a i : ℝ) * (a i : ℝ) = 1 := fun i => by
-      rw [← sq]; exact Int.units_cast_sq (a i)
+      rw [← sq]; exact Int.cast_units_sq (a i)
     simp [this]
   rw [hdiag]
   field_simp
@@ -244,7 +244,7 @@ theorem abs_sk_pair_perturb_Z_sub_le (N : ℕ) (hN : 0 < N) (q : ℝ)
     rw [Fin.sum_univ_castSucc, mul_inv_cancel_left₀ hNe]
   rw [hS]
   refine abs_sk_pair_perturb_overlap_sub_le N hN _ _ q ?_ ?_ hq
-  · rw [mul_pow, Int.units_cast_sq, Int.units_cast_sq, one_mul]
+  · rw [mul_pow, Int.cast_units_sq, Int.cast_units_sq, one_mul]
   · simpa only [Fintype.card_fin, dotProduct] using
       abs_card_inv_mul_dotProduct_le_one (fun i : Fin N => (a i.castSucc : ℝ))
         (fun i : Fin N => (b i.castSucc : ℝ)) (fun i => Int.abs_units_cast_le_one _)

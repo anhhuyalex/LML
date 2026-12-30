@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.OverlapLawRounding
 import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.RandomTreePairMoment
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshPattern
@@ -50,9 +51,7 @@ variable {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ} [IsProbabilityMeasu
 private theorem abs_mul_prod_mul_le {ι : Type*} {s : Finset ι} {x M C : ℝ} {v w : ι → ℝ}
     (hx : |x| ≤ M) (hv : ∀ i, |v i| ≤ C) (hw : ∀ i, |w i| ≤ C) (hC0 : 0 ≤ C) :
     |x * ∏ i ∈ s, v i * w i| ≤ M * (C ^ 2) ^ s.card := by
-  rw [abs_mul]
-  refine mul_le_mul hx (s.abs_prod_le_pow_card fun i _ => ?_) (abs_nonneg _)
-    ((abs_nonneg _).trans hx)
+  refine abs_mul_le_mul_of_abs_le hx (s.abs_prod_le_pow_card fun i _ => ?_)
   rw [abs_mul, sq]
   exact mul_le_mul (hv i) (hw i) (abs_nonneg _) hC0
 

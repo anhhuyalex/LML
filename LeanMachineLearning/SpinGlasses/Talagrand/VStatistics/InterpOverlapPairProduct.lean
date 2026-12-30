@@ -316,7 +316,7 @@ theorem exists_abs_interp_overlap_mul_triple_sub_le :
   refine ⟨c₀, L, hc₀, hL, fun {u w w₁ w₂ w₁₁ w₁₂ w₂₂ D} hu hsymm => ?_⟩
   obtain ⟨Kc, hKc, H'⟩ := H hu hsymm 2
   refine ⟨Kc, hKc, fun {N M k₀ k₁ k₂} h01 h02 h12 β hβ hc hD1 q r s hq hs γ hγ => ?_⟩
-  have hε (u : ℤˣ) := Int.units_cast_sq (R := ℝ) u
+  have hε (u : ℤˣ) := Int.cast_units_sq (R := ℝ) u
   have hε1 (u v : ℤˣ) (R W : ℝ) : ((u : ℤ) : ℝ) * ((v : ℤ) : ℝ) * R *
       (((u : ℤ) : ℝ) * ((v : ℤ) : ℝ) * W) = R * W := by
     linear_combination (R * W * ((v : ℤ) : ℝ) ^ 2) * hε u + (R * W) * hε v

@@ -123,7 +123,7 @@ theorem exists_sk_linear_data (N : ℕ) (β h : ℝ) :
         ((σ p.val.2 : ℤ) : ℝ))) = β ^ 2 / N := fun p => by
       have h1 : (((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) *
           (((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) = 1 := by
-        simp only [← sq, mul_pow, Int.units_cast_sq, one_pow]
+        simp only [← sq, mul_pow, Int.cast_units_sq, one_pow]
       calc _ = ((Real.sqrt N)⁻¹ * β) ^ 2 * ((((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) *
             (((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ))) := by ring
         _ = β ^ 2 / N := by rw [h1, hc, mul_one]

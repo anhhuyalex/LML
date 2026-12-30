@@ -263,7 +263,7 @@ theorem integral_lastField_mul_replicaDiff_interpSP {N M : ℕ} {R : Type uR} [F
     (hE.comp ((hT.measurable.comp measurable_fst).prodMk measurable_snd))
     (X := fun x => ((x.1.2 : ℤ) : ℝ)) (β := √(1 - t) * √v)
     (fun ω => ⟨_, interpSPEnergy_le hB s t q r (T ω)⟩) hε (C₀ := 1)
-    (fun x => by rw [← sq, Int.units_cast_sq]) (fun ω a τ => ?_)
+    (fun x => by rw [← sq, Int.cast_units_sq]) (fun ω a τ => ?_)
     hF hFb
   · have e1 := hT.integral_comp_of_aestronglyMeasurable
       ((show Measurable fun ω : InterpSPDisorder N M => ω.2.2.1 by fun_prop).mul
@@ -408,7 +408,7 @@ theorem integrable_and_integral_replicaDiff_interpSP_constraint {N M : ℕ} {R :
           ((σ.2 : ℤ) : ℝ) * (√(1 - t) * ω.2.2.1 + √(1 - s) * ω.2.2.2 * √r)
       exact ⟨B', fun x => le_of_abs_le (hB' x.1)⟩)
     (fun _ _ _ => rfl) (fun _ _ _ => rfl) (ε := fun x => ((x.1.2 : ℤ) : ℝ)) (by fun_prop)
-    (fun x => by rw [← sq, Int.units_cast_sq]) (interpSP_speed_mul_slope_eq N hs ht.1)
+    (fun x => by rw [← sq, Int.cast_units_sq]) (interpSP_speed_mul_slope_eq N hs ht.1)
     (interpSP_speed_mul_slope_eq N hs (sub_pos.2 ht.2))
     (fun ω x => ⟨_, interpSPField_update_coupling s t q ω x k⟩)
     (fun ω x => ⟨_, interpSPField_update_auxiliary s t q ω x k⟩)

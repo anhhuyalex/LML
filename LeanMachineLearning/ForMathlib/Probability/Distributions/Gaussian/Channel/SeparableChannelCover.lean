@@ -6,6 +6,7 @@ Authors: LML contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannel
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SignalConcentration
 
 /-!
@@ -64,9 +65,7 @@ theorem integral_separableLogZ_le_of_cover {ν : Measure α} [IsFiniteMeasure ν
     {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) :
     ∫ z, separableLogZ ν a u ξ z ∂Measure.pi (fun _ : K => gaussianReal 0 1) ≤
       B + (Real.log (Fintype.card κ) / t + (∑ _k : K, (A * C) ^ 2) * t) := by
-  have hAC (k : K) (x : α) : |(a k * u k x)| ≤ A * C := by
-    rw [abs_mul]
-    exact mul_le_mul (ha k) (hub k x) (abs_nonneg _) ((abs_nonneg _).trans (ha k))
+  have hAC (k : K) (x : α) : |(a k * u k x)| ≤ A * C := abs_mul_le_mul_of_abs_le (ha k) (hub k x)
   have hv (x : α) : ((fun k => a k * u k x)) ⬝ᵥ ((fun k => a k * u k x)) ≤ ∑ _k : K, (A * C) ^ 2
       := by
     refine Finset.sum_le_sum fun k _ => ?_

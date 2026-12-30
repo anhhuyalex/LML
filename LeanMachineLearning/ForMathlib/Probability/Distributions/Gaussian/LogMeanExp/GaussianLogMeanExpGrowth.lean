@@ -55,6 +55,17 @@ theorem isBigO_one_add_abs_of_forall_abs_le_mul {U : ℝ → ℝ} {C : ℝ}
   isBigO_top.2 ⟨C, fun x => by
     simpa only [Real.norm_eq_abs, abs_of_nonneg (by positivity : (0 : ℝ) ≤ 1 + |x|)] using hU x⟩
 
+/-- The composition of a function of linear growth with a multiple has linear growth. -/
+theorem isBigO_one_add_abs_comp_mul {f : ℝ → ℝ} (hfO : f =O[⊤] fun x => 1 + |x|) (t : ℝ) :
+    (fun y => f (t * y)) =O[⊤] fun x => 1 + |x| := by
+  refine (hfO.comp_tendsto (k := fun y => t * y) tendsto_top).trans ?_
+  refine isBigO_top.2 ⟨max 1 |t|, fun y => ?_⟩
+  simp only [Function.comp_apply, Real.norm_eq_abs, abs_mul]
+  rw [abs_of_nonneg (by positivity : 0 ≤ 1 + |t| * |y|), abs_of_nonneg
+    (by positivity : 0 ≤ 1 + |y|), mul_add, mul_one]
+  exact add_le_add (le_max_left _ _)
+    (mul_le_mul_of_nonneg_right (le_max_right _ _) (abs_nonneg _))
+
 /-- A bounded function has linear growth. -/
 theorem isBigO_one_add_abs_of_forall_abs_le {U : ℝ → ℝ} {C : ℝ} (hU : ∀ x, |U x| ≤ C) :
     U =O[⊤] fun x => 1 + |x| :=

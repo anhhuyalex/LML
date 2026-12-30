@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.ExpIteratedDeriv
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingTaylor
@@ -321,12 +322,9 @@ private theorem abs_functional_sub_le {N M : ℕ} {κ h c Q K' ε δ : ℝ} (hN 
     exact Finset.sum_congr rfl fun k _ => by ring
   rw [eS] at hS
   have hP₁ : |(v' - v) * (1 / (2 * v) - q / (2 * v ^ 2) - κ + h ^ 2 / 2 +
-      (N : ℝ)⁻¹ * ∑ k, rB k / 2)| ≤ δ * ε := by
-    rw [abs_mul]
-    exact mul_le_mul hδ₂ hG₁ (abs_nonneg _) ((abs_nonneg _).trans hδ₂)
-  have hP₂ : |(q' - q) * (1 / (2 * v) - κ + (N : ℝ)⁻¹ * ∑ k, (rB k - r k) / 2)| ≤ δ * ε := by
-    rw [abs_mul]
-    exact mul_le_mul hδ₁ hG₂ (abs_nonneg _) ((abs_nonneg _).trans hδ₁)
+      (N : ℝ)⁻¹ * ∑ k, rB k / 2)| ≤ δ * ε := abs_mul_le_mul_of_abs_le hδ₂ hG₁
+  have hP₂ : |(q' - q) * (1 / (2 * v) - κ + (N : ℝ)⁻¹ * ∑ k, (rB k - r k) / 2)| ≤ δ * ε :=
+    abs_mul_le_mul_of_abs_le hδ₁ hG₂
   have hE' := (abs_entropy_expansion_le (q' := q') hc hv hv' hq hQ).trans
     (mul_le_mul_of_nonneg_left hsq (by positivity))
   clear_value v v'

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ExchangeableDisorder
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternRestoration
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
@@ -69,9 +70,8 @@ theorem tendsto_integral_integral_mul_mean_patterns
         ((N i : ℝ)⁻¹ * ∑ a, A (θ i (ω.1 a)) fun k => g i (σ k) (ω.1 a))
         ∂Measure.pi (fun _ => typedGibbs[f, θ i, g i, H i, ω])
         ∂((Measure.pi fun _ : Fin (M i + m) => κ i).prod (Q i))) l (𝓝 (α * Ψ Γ)) := by
-  have hb (r : R → R → ℝ) (t : Θ) (y : R → ℝ) : |D r * A t y| ≤ K' * K := by
-    rw [abs_mul]
-    exact mul_le_mul (hDb _) (hAb _ _) (abs_nonneg _) ((abs_nonneg _).trans (hDb r))
+  have hb (r : R → R → ℝ) (t : Θ) (y : R → ℝ) : |D r * A t y| ≤ K' * K :=
+    abs_mul_le_mul_of_abs_le (hDb _) (hAb _ _)
   refine (hα.mul (tendsto_integral_integral_patterns_add hg hf hH hlim (.of_forall hΛ)
     (F := fun t p => D p.1 * A (t j) fun k => p.2 k j)
     ((hD.comp measurable_snd.fst).mul (hA.comp (by fun_prop : Measurable
@@ -115,9 +115,8 @@ theorem tendsto_integral_integral_mean_patterns_sq
         ((N i : ℝ)⁻¹ * ∑ a, A (θ i (ω.1 a)) fun k => g i (σ k) (ω.1 a)) ^ 2
         ∂Measure.pi (fun _ => typedGibbs[f, θ i, g i, H i, ω])
         ∂((Measure.pi fun _ : Fin (M i + m) => κ i).prod (Q i))) l (𝓝 (α ^ 2 * Ψ Γ)) := by
-  have hb (t t' : Θ) (y y' : R → ℝ) : |A t y * A t' y'| ≤ K * K := by
-    rw [abs_mul]
-    exact mul_le_mul (hAb _ _) (hAb _ _) (abs_nonneg _) ((abs_nonneg _).trans (hAb t y))
+  have hb (t t' : Θ) (y y' : R → ℝ) : |A t y * A t' y'| ≤ K * K :=
+    abs_mul_le_mul_of_abs_le (hAb _ _) (hAb _ _)
   have := fun i => (hg i).isProbabilityMeasure
   have hAj (j : Fin m) : Measurable fun x : (Fin m → Θ) × (R → R → ℝ) × (R → Fin m → ℝ) =>
       A (x.1 j) fun k => x.2.2 k j :=

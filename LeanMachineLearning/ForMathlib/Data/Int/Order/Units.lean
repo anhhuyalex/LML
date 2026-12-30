@@ -84,10 +84,6 @@ theorem units_cast_mul_mul_le {R : Type*} [CommRing R] [LinearOrder R] [IsOrdere
     {c : R} (hc : 0 ≤ c) (x : R) : ((u : ℤ) : R) * c * x ≤ c * |x| :=
   (le_abs_self _).trans_eq (by simp only [abs_mul, abs_unit_intCast, one_mul, abs_of_nonneg hc])
 
-/-- The coordinates of a hypercube configuration square to `1`, in any ring. -/
-theorem units_cast_sq {R : Type*} [Ring R] (u : ℤˣ) : ((u : ℤ) : R) ^ 2 = 1 := by
-  rcases Int.units_eq_one_or u with h | h <;> simp [h]
-
 /-- The absolute value of a sum of spin configurations is bounded by the cardinality of the
 index type, in any ordered ring. -/
 lemma abs_sum_units_cast_le {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R] (ε : ι → ℤˣ) :

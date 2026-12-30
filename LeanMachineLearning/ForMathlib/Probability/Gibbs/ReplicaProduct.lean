@@ -757,8 +757,7 @@ theorem abs_replicaDiff_le {α R : Type*} [MeasurableSpace α] [Fintype R] (ν :
     |replicaDiff ν F h| ≤ C * ((Fintype.card R : ℝ) * H + (Fintype.card R : ℝ) * H) := by
   rw [replicaDiff_eq_integral ν F hF hFb h hh hhb]
   refine abs_integral_le_of_forall_abs_le _ fun σ => ?_
-  rw [abs_mul]
-  refine mul_le_mul (hFb _) ?_ (abs_nonneg _) ((abs_nonneg _).trans (hFb fun j => σ (some j)))
+  refine abs_mul_le_mul_of_abs_le (hFb _) ?_
   refine (abs_sub _ _).trans (add_le_add ?_ ?_)
   · exact Finset.abs_sum_le_card_mul_of_abs_le _ fun i => hhb (σ (some i))
   · rw [abs_mul, Nat.abs_cast]
@@ -1082,9 +1081,7 @@ theorem exists_abs_le_mul {G : Type*} [Ring G] [LinearOrder G] [IsStrictOrderedR
     ∃ B, ∀ x, |f x * g x| ≤ B := by
   obtain ⟨B₁, h₁⟩ := hf
   obtain ⟨B₂, h₂⟩ := hg
-  exact ⟨B₁ * B₂, fun x => by
-    rw [abs_mul]
-    exact mul_le_mul (h₁ x) (h₂ x) (abs_nonneg _) ((abs_nonneg _).trans (h₁ x))⟩
+  exact ⟨B₁ * B₂, fun x => abs_mul_le_mul_of_abs_le (h₁ x) (h₂ x)⟩
 
 /-- A constant function valued in a lattice-ordered additive group is uniformly bounded. -/
 theorem exists_abs_le_const {G : Type*} [Lattice G] [AddGroup G] (c : G) :

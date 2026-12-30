@@ -226,7 +226,7 @@ theorem measureReal_exists_norm_sq_magnetization_gt_le_of_load {Ω ι κ : Type*
         (Fintype.card ι : ℝ)⁻¹ := by
       have h1 : ∀ i : ι, ((Fintype.card ι : ℝ)⁻¹ * ((σ i : ℤ) : ℝ)) ^ 2 =
           ((Fintype.card ι : ℝ)⁻¹) ^ 2 := fun i => by
-        rw [mul_pow, Int.units_cast_sq, mul_one]
+        rw [mul_pow, Int.cast_units_sq, mul_one]
       simp_rw [h1, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, sq]
       rw [mul_left_comm, mul_inv_cancel₀ hNr.ne', mul_one]
     have key := norm_sum_smul_sq_le_of_sum_sq_inner_le

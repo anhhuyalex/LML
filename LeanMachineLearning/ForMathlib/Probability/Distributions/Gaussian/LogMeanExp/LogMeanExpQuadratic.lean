@@ -19,6 +19,7 @@ again a quadratic function: `a / 2 x² + C` becomes `a' / 2 x² + C'` with `a' =
 
 ## Main results
 
+* `ProbabilityTheory.integrable_and_integrable_exp_half_mul_sq`: integrability for `b < 1`.
 * `ProbabilityTheory.logMeanExp_half_mul_sq_add_gaussianReal`: the formula for every weight `z` and
   every standard deviation `s` with `a z s² < 1`. For the weight `1` and `C = 0` this is
   `log_integral_exp_half_mul_sq_gaussianReal`.
@@ -29,6 +30,14 @@ public section
 open MeasureTheory
 
 namespace ProbabilityTheory
+
+/-- The function `y ↦ b y² / 2` and its exponential are integrable for the standard
+Gaussian law if `b < 1`. -/
+theorem integrable_and_integrable_exp_half_mul_sq {b : ℝ} (hb : b < 1) :
+    Integrable (fun y => b / 2 * y ^ 2) (gaussianReal 0 1) ∧
+      Integrable (fun y => Real.exp (b / 2 * y ^ 2)) (gaussianReal 0 1) :=
+  ⟨(TauCeti.integrable_pow_gaussianReal 0 1 2).const_mul _,
+    integrable_exp_mul_sq_gaussianReal (by linarith)⟩
 
 /-- **The log-mean-exponential of a quadratic function** of `x + s G`, where `G` is a standard
 Gaussian variable, for a weight `z` with `a z s² < 1`. The first two parts state the integrability

@@ -2036,7 +2036,7 @@ an instance.
 \begin{theorem}[Gaussian log-partition functions are almost Lipschitz]\label{thm:inference-zk:gaussian-log-partition-variance}
   \lean{hasFDerivAt_log_sum_exp_inner, norm_fderiv_log_sum_exp_inner_le,
         ProbabilityTheory.variance_log_sum_exp_inner_le,
-        ProbabilityTheory.map_toLp_pi_gaussianReal,
+        TauCeti.Probability.map_toLp_pi_gaussianReal_zero,
         ProbabilityTheory.variance_log_sum_exp_sum_mul_pi_gaussianReal_le,
         ProbabilityTheory.variance_log_sum_exp_le_of_hasGaussianLaw}
   \leanok
@@ -3336,26 +3336,33 @@ only as the size of the matrix grows; for Wigner matrices this is proved in Theo
 
 \begin{lemma}[No loss of mass]\label{lem:inference-zk:vague-convergence}
   \lean{MeasureTheory.tendsto_integral_norm_integral_sub_of_forall_hasCompactSupport,
-        MeasureTheory.ProbabilityMeasure.tendsto_of_forall_integral_tendsto_of_hasCompactSupport}
+        MeasureTheory.ProbabilityMeasure.tendsto_of_forall_integral_tendsto_of_hasCompactSupport,
+        MeasureTheory.ProbabilityMeasure.isInducing_integral_compactlySupported}
   \leanok
 \zksource{Chapter 3, Section~3.1}
-Let $X$ be a second countable locally compact Hausdorff space and $\rho$ a probability measure on it. If
-$\mathbb E\,\|\int g\,d\mu_i-\int g\,d\rho\|\to0$ for all compactly supported continuous $g$, for random probability measures
-$\mu_i$, then the same holds for all bounded continuous $g$. In particular, vague convergence of probability measures to a
-probability measure is weak convergence.
+Let $X$ be a second countable locally compact Hausdorff space and $\rho$ a probability measure on it. Vague convergence of
+probability measures to $\rho$ is weak convergence: the maps $\mu\mapsto\int g\,d\mu$, for $g:X\to\mathbb R$ continuous with
+compact support, induce the topology of the space of probability measures. If the $\mu_i$ are random probability measures and
+$\mathbb E\,|\int g\,d\mu_i-\int g\,d\rho|\to0$ for all such $g$, then
+$\mathbb E\,\|\int f\,d\mu_i-\int f\,d\rho\|\to0$ for every bounded continuous $f$ with values in a normed space.
 \end{lemma}
 \begin{proof}
   \leanok
-A cutoff $\varphi$ with compact support and $\int(1-\varphi)\,d\rho$ small has $\int(1-\varphi)\,d\mu_i$ small in mean, since both
-measures have mass one; this reduces $g$ to $g\varphi$.
+Let $\mu_i\to\rho$ vaguely. A cutoff $\varphi$ with compact support and $\int(1-\varphi)\,d\rho$ small has
+$\int(1-\varphi)\,d\mu_i$ small for large $i$, since both measures have mass one; this reduces $f$ to $f\varphi$. This holds
+along every filter, so the topology is induced by the compactly supported functions. For random measures, Markov's inequality
+gives convergence in probability for each $g$. Since a neighbourhood of $\rho$ contains one defined by finitely many $g$, the
+$\mu_i$ converge weakly in probability, and then the bounded variables $\|\int f\,d\mu_i-\int f\,d\rho\|$ converge to zero in
+mean.
 \end{proof}
 
 \begin{theorem}[The Stieltjes continuity theorem]\label{thm:inference-zk:stieltjes-continuity}
-  \uses{thm:inference-zk:stieltjes-inversion, lem:inference-zk:vague-convergence}
+  \uses{thm:inference-zk:stieltjes-inversion}
   \lean{Complex.norm_resolvent_real_le, MeasureTheory.norm_resolventTransform_le,
         MeasureTheory.integral_cauchyPDFReal_smul_swap, MeasureTheory.tendstoUniformly_integral_cauchyPDFReal,
         MeasureTheory.norm_integral_sub_integral_le_of_resolventTransform,
         MeasureTheory.tendsto_integral_norm_integral_sub_of_resolventTransform,
+        MeasureTheory.tendsto_integral_norm_integral_sub_of_tendsto_measure_notMem_nhds,
         MeasureTheory.ProbabilityMeasure.tendsto_iff_tendsto_resolventTransform,
         Matrix.IsHermitian.trace_aeval,
         Matrix.IsHermitian.measurable_eigenvalues₀, Matrix.IsHermitian.measurable_eigenvalues}
@@ -3370,16 +3377,20 @@ measurable, so its empirical spectral measure is such a measurable random measur
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:inference-zk:stieltjes-inversion, lem:inference-zk:vague-convergence}
-\emph{Step 1 (smoothing).} $\frac1\pi\operatorname{Im}S_\nu(x+i\varepsilon)$ is the convolution of $\nu$ with the Cauchy kernel of
-width $\varepsilon$, and by Fubini $\int f(x)\,\frac1\pi\operatorname{Im}S_\nu(x+i\varepsilon)\,dx=\int (P_\varepsilon f)\,d\nu$.
-\emph{Step 2 (comparison).} If $f$ is integrable and $\|P_\varepsilon f-f\|_\infty\le\eta$, then
-\[\Big\|\int f\,d\nu-\int f\,d\rho\Big\|\le2\eta+\frac1\pi\int\|f(t)\|\,|S_\nu(t+i\varepsilon)-S_\rho(t+i\varepsilon)|\,dt .\]
-\emph{Step 3 (compactly supported tests).} Such $f$ are uniformly continuous, so $\eta\to0$ with $\varepsilon$; the last integral
-is small in mean by dominated convergence, since $|S_\nu(z)|\le1/\operatorname{Im}z$.
-\emph{Step 4 (tightness).} Lemma~\ref{lem:inference-zk:vague-convergence} removes the compact support. The converse
-of the equivalence is that $x\mapsto(x-z)^{-1}$ is bounded and continuous.
-\emph{Step 5 (measurability).} By Weyl's inequality each sorted eigenvalue is a continuous function on the set of Hermitian
+  \uses{thm:inference-zk:stieltjes-inversion}
+\emph{Step 1 (convergence in probability).} By Markov's inequality $S_{\mu_i}(z)\to S_\rho(z)$ in probability for every
+$\operatorname{Im}z>0$. Tau~Ceti proves that $\nu\mapsto S_\nu$ is a homeomorphism from the probability measures with the weak
+topology onto its image with the topology of pointwise convergence, hence $\mathbb P_i(\mu_i\notin U)\to0$ for every weak
+neighbourhood $U$ of $\rho$. The case of deterministic measures is the stated equivalence.
+\emph{Step 2 (convergence in mean).} The function $\nu\mapsto\|\int f\,d\nu-\int f\,d\rho\|$ is bounded, weakly continuous, and zero
+at $\rho$, so its means at $\mu_i$ tend to $0$. This step holds on every space.
+\emph{Step 3 (a quantitative comparison).} There is also a bound for two fixed measures. $\frac1\pi\operatorname{Im}S_\nu(x+i\varepsilon)$ is
+the convolution of $\nu$ with the Cauchy kernel of width $\varepsilon$, and by Fubini
+$\int f(x)\,\frac1\pi\operatorname{Im}S_\nu(x+i\varepsilon)\,dx=\int (P_\varepsilon f)\,d\nu$. If $f$ is integrable and
+$\|P_\varepsilon f-f\|_\infty\le\eta$, then
+\[\Big\|\int f\,d\nu-\int f\,d\rho\Big\|\le2\eta+\frac1\pi\int\|f(t)\|\,|S_\nu(t+i\varepsilon)-S_\rho(t+i\varepsilon)|\,dt ,\]
+and $\eta\to0$ with $\varepsilon$ if $f$ is also bounded and uniformly continuous.
+\emph{Step 4 (measurability).} By Weyl's inequality each sorted eigenvalue is a continuous function on the set of Hermitian
 matrices, hence it is measurable, and so is its composition with a measurable random Hermitian matrix.
 \end{proof}
 
@@ -4326,23 +4337,24 @@ derivative is also $q(c)$.
 \end{proof}
 
 \begin{lemma}[Random measures and unbounded functions]\label{lem:inference-zk:random-measure-unbounded}
-  \lean{abs_sub_max_neg_min_le, MeasureTheory.integrable_integral_of_le_add_mul,
-        MeasureTheory.tendsto_integral_abs_integral_sub_of_le_add_mul,
+  \lean{TauCeti.radialRetraction, TauCeti.norm_sub_radialRetraction,
+        MeasureTheory.integrable_integral_of_le_add_mul,
+        MeasureTheory.tendsto_integral_norm_integral_sub_of_le_add_mul,
         MeasureTheory.tendsto_integral_integral_of_le_add_mul}
   \leanok
 \zksource{Chapter 3, Exercise~3.1}
 Let $\mu_k$ be random probability measures and $\rho$ a probability measure on a topological space $E$, such that
-$\mathbb E\,|\int g\,d\mu_k-\int g\,d\rho|\to0$ for every bounded continuous $g$. Let $V\ge0$ be a function with
-$\int V\,d\rho<\infty$ and $\mathbb E\int V\,d\mu_k\le C$. Let $f$ be a continuous real function such that for every
-$\varepsilon>0$ there is an $a$ with $|f|\le a+\varepsilon V$. Then
-\[\mathbb E\,\Big|\int f\,d\mu_k-\int f\,d\rho\Big|\to0,\qquad
+$\mathbb E\,\|\int g\,d\mu_k-\int g\,d\rho\|\to0$ for every bounded continuous $g$ with values in a normed space $F$. Let $V\ge0$ be a function with
+$\int V\,d\rho<\infty$ and $\mathbb E\int V\,d\mu_k\le C$. Let $f:E\to F$ be a continuous function such that for every
+$\varepsilon>0$ there is an $a$ with $\|f\|\le a+\varepsilon V$. Then
+\[\mathbb E\,\Big\|\int f\,d\mu_k-\int f\,d\rho\Big\|\to0,\qquad
 \mathbb E\int f\,d\mu_k\to\int f\,d\rho .\]
 \end{lemma}
 \begin{proof}
   \leanok
-Let $|f|\le a+\varepsilon V$ with $a\ge0$, and let $g$ be the truncation of $f$ to $[-a,a]$. Then $g$ is bounded and
-continuous, and $|f-g|\le\varepsilon V$. Hence
-\[\mathbb E\,\Big|\int f\,d\mu_k-\int f\,d\rho\Big|\le\mathbb E\,\Big|\int g\,d\mu_k-\int g\,d\rho\Big|
+Let $\|f\|\le a+\varepsilon V$ with $a\ge0$, and let $g=\min(1,a/\|f\|)\,f$ be the radial truncation of $f$. Then $g$ is bounded and
+continuous, and $\|f-g\|=(\|f\|-a)_+\le\varepsilon V$. Hence
+\[\mathbb E\,\Big\|\int f\,d\mu_k-\int f\,d\rho\Big\|\le\mathbb E\,\Big\|\int g\,d\mu_k-\int g\,d\rho\Big\|
 +\varepsilon\Big(C+\int V\,d\rho\Big),\]
 and the first term tends to $0$. Now let $\varepsilon\to0$.
 \end{proof}
@@ -5570,7 +5582,7 @@ and each term is $O(q_n)$ since $\binom{|V_n|-1}j q_n^j$ is bounded. For $G(n+1,
 \end{proof}
 
 \begin{remark}[The excess degree of a Poisson graph]\label{rem:inference-zk:excess-degree}
-  \lean{ProbabilityTheory.lintegral_mul_poissonMeasure, ProbabilityTheory.integral_smul_poissonMeasure,
+  \lean{ProbabilityTheory.lintegral_mul_poissonMeasure, TauCeti.Probability.integral_natCast_smul_poissonMeasure,
         TauCeti.Probability.withDensity_natCast_poissonMeasure}
   \leanok
 \zksource{Chapter 4, Section~4.3.2; Exercise~4.1}

@@ -227,7 +227,7 @@ theorem eventually_isingFieldFunctional_two_values {r : ℝ} (hr : 0 ≤ r) (hε
   exact hz' h9
 
 /-- The integral of a function that is constant on the two halves of the unit interval. -/
-private theorem integral_eq_of_two_values {g : ℝ → ℝ}
+theorem integral_eq_of_two_values {g : ℝ → ℝ}
     (hg : ∀ u ∈ Ico (0 : ℝ) 1, g u = if 1 / 2 ≤ u then b else a) :
     ∫ u in (0 : ℝ)..1, g u = (a + b) / 2 := by
   have h1 : ∀ᵐ u : ℝ, u ∈ uIoc (0 : ℝ) (1 / 2) → g u = a := by

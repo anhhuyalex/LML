@@ -102,9 +102,22 @@ theorem min_const {v : ℝ} (hv : 0 ≤ v) : IsMonotonePath v fun u => min (q u)
   ⟨fun _ hu _ hw huw => min_le_min_right _ (h.monotoneOn hu hw huw), fun u hu =>
     ⟨le_min (h.mem_Icc u hu).1 hv, min_le_right _ _⟩⟩
 
+/-- The powers of the values of a monotone path are a monotone path. -/
+theorem pow (d : ℕ) : IsMonotonePath (T ^ d) fun u => q u ^ d :=
+  ⟨fun u hu _ hw huw => pow_le_pow_left₀ (h.mem_Icc u hu).1 (h.monotoneOn hu hw huw) d, fun u hu =>
+    ⟨pow_nonneg (h.mem_Icc u hu).1 d, pow_le_pow_left₀ (h.mem_Icc u hu).1 (h.mem_Icc u hu).2 d⟩⟩
+
 theorem nonneg_total : 0 ≤ T :=
   have h := h.mem_Icc (1 / 2) ⟨by norm_num, by norm_num⟩
   h.1.trans h.2
+
+/-- The product of two monotone paths is a monotone path. -/
+theorem mul {T' : ℝ} {p : ℝ → ℝ} (hp : IsMonotonePath T' p) :
+    IsMonotonePath (T * T') fun u => q u * p u :=
+  ⟨fun u hu v hv huv => mul_le_mul (h.monotoneOn hu hv huv) (hp.monotoneOn hu hv huv)
+    (hp.mem_Icc u hu).1 (h.mem_Icc v hv).1, fun u hu =>
+      ⟨mul_nonneg (h.mem_Icc u hu).1 (hp.mem_Icc u hu).1, mul_le_mul (h.mem_Icc u hu).2
+        (hp.mem_Icc u hu).2 (hp.mem_Icc u hu).1 h.nonneg_total⟩⟩
 
 omit h in
 /-- A constant path is a monotone path. -/
@@ -137,6 +150,28 @@ theorem integrableOn_Ioo : IntegrableOn q (Ioo 0 1) := by
 theorem intervalIntegrable : IntervalIntegrable q volume 0 1 :=
   (intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).2 h.integrableOn_Ioo
 
+/-- A function that is continuous on `[0, T]` is integrable for the law of a monotone path with
+values in `[0, T]`. -/
+theorem integrable_map_of_continuousOn {K : ℝ → ℝ} (hK : ContinuousOn K (Icc 0 T)) :
+    Integrable K (Measure.map q (volume.restrict (Ioo (0 : ℝ) 1))) := by
+  have := h.isProbabilityMeasure_map
+  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn hK
+  have hm := hK.aestronglyMeasurable (μ := (volume.restrict (Ioo (0 : ℝ) 1)).map q)
+    measurableSet_Icc
+  rw [Measure.restrict_eq_self_of_ae_mem h.ae_map_mem_Icc] at hm
+  exact .of_bound hm C (h.ae_map_mem_Icc.mono hC)
+
+/-- A continuous function of a monotone path is integrable. -/
+theorem intervalIntegrable_comp {K : ℝ → ℝ} (hK : ContinuousOn K (Icc 0 T)) :
+    IntervalIntegrable (fun u => K (q u)) volume 0 1 :=
+  (intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).2
+    ((h.integrable_map_of_continuousOn hK).comp_aemeasurable h.aemeasurable)
+
+/-- A continuous function of a monotone path is measurable. -/
+theorem aestronglyMeasurable_comp {K : ℝ → ℝ} (hK : ContinuousOn K (Icc 0 T)) :
+    AEStronglyMeasurable (fun u => K (q u)) (volume.restrict (Ioo (0 : ℝ) 1)) :=
+  (h.integrable_map_of_continuousOn hK).aestronglyMeasurable.comp_aemeasurable h.aemeasurable
+
 /-- The mean of a monotone path with values in `[0, T]` is in `[0, T]`. -/
 theorem integral_mem_Icc : ∫ u in (0 : ℝ)..1, q u ∈ Icc 0 T := by
   constructor
@@ -144,6 +179,14 @@ theorem integral_mem_Icc : ∫ u in (0 : ℝ)..1, q u ∈ Icc 0 T := by
       (intervalIntegrable_const (c := (0 : ℝ))) h.intervalIntegrable fun u hu => (h.mem_Icc u hu).1
   · simpa using intervalIntegral.integral_mono_on_of_le_Ioo zero_le_one h.intervalIntegrable
       (intervalIntegrable_const (c := T)) fun u hu => (h.mem_Icc u hu).2
+
+/-- If a monotone path with values in `[0, T]` is almost everywhere equal to a constant `c`, then
+`c` is in `[0, T]`. -/
+theorem mem_Icc_of_ae_eq_const {c : ℝ} (hc : q =ᵐ[volume.restrict (Ioo 0 1)] fun _ => c) :
+    c ∈ Icc 0 T := by
+  have : (ae (volume.restrict (Ioo (0 : ℝ) 1))).NeBot := ae_neBot.2 (by simp)
+  obtain ⟨u, h1, h2⟩ := (hc.and (ae_restrict_mem measurableSet_Ioo)).exists
+  simpa only [h1] using h.mem_Icc u h2
 
 /-- A monotone path with values in `[0, T]` and the mean `T` is almost everywhere equal to `T`. -/
 theorem ae_eq_of_integral_eq (hT : ∫ u in (0 : ℝ)..1, q u = T) :

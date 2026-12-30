@@ -297,7 +297,7 @@ NeuralNetwork.DeepLinear.exists_forall_measureReal_le_abs_eval_le_iff}
 Let $\sigma$ be positively homogeneous, $d$ the depth and $y_j$ an output coordinate. There is $K>0$
 such that for all $\rho\ge0$
 \[
- \mathbb P(|y_j|\ge\rho)\le2\Big(\sum_{\ell<d}n_\ell+1\Big)\exp\Big(-\frac12(\rho/K)^{2/d}\Big).
+ \mathbb P(|y_j|\ge\rho)\le\Big(\sum_{\ell<d}n_\ell+1\Big)\exp\Big(-\frac12(\rho/K)^{2/d}\Big).
 \]
 If moreover $\sigma\ne0$, $x\ne0$, $C_W\ne0$ and all hidden widths are positive, there are $A>0$
 and $B$ with $\mathbb P(|y_j|\ge\rho)\ge Ae^{-B\rho^{2/d}}$. Consequently, for $\theta>0$, a bound
@@ -2317,7 +2317,7 @@ $S=0$ it is (H.104).
 \begin{lemma}[Wiener integrals against a vector Brownian motion]
 \label{lem:zv:vectorWiener}
 \lean{ProbabilityTheory.IsPreBrownianReal.wienerIntegral_mem_of_isClosed,
-  TauCeti.Probability.inner_timeMeasureExtendLp_of_ae_eq,
+  TauCeti.Probability.inner_timeMeasureExtendLp,
   TauCeti.Probability.IsPreBrownianVector.inner_wienerIntegral_of_ne,
   TauCeti.Probability.IsPreBrownianVector.isGaussianProcess_sum_wienerIntegral,
   TauCeti.Probability.IsPreBrownianVector.integral_sum_wienerIntegral,

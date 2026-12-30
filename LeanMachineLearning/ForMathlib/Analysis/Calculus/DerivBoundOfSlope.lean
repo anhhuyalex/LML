@@ -61,18 +61,18 @@ theorem HasDerivWithinAt.ge_of_tendsto_of_sub_le_mul [OrderClosedTopology 𝕜]
 
 /-- **The derivative at a value of a strictly increasing function.** Let `m` be strictly increasing
 on `t` and continuous at `r ∈ t` within `t`, with values in `s`, and suppose that
-`G (m ρ) - G (m r) ≤ ρ (m ρ - m r)` for all `ρ ∈ t`. If `t` has points on the right of `r` that
-accumulate at `r`, then the derivative of `G` at `m r` within `s` is at most `r`. If it has such
-points on the left, then the derivative is at least `r`. -/
+`G (m ρ) - G (m r) ≤ ρ (m ρ - m r)` for all `ρ ∈ t` near `r`. If `t` has points on the right of `r`
+that accumulate at `r`, then the derivative of `G` at `m r` within `s` is at most `r`. If it has
+such points on the left, then the derivative is at least `r`. -/
 theorem HasDerivWithinAt.le_and_ge_of_strictMonoOn_of_sub_le_mul [OrderClosedTopology 𝕜]
     {m : 𝕜 → 𝕜} {t : Set 𝕜} (hG : HasDerivWithinAt G d s (m r)) (hm : StrictMonoOn m t)
     (hmc : ContinuousWithinAt m t r) (hr : r ∈ t) (hs : MapsTo m t s)
-    (h : ∀ ρ ∈ t, G (m ρ) - G (m r) ≤ ρ * (m ρ - m r)) :
+    (h : ∀ᶠ ρ in 𝓝[t] r, G (m ρ) - G (m r) ≤ ρ * (m ρ - m r)) :
     ((𝓝[t ∩ Ioi r] r).NeBot → d ≤ r) ∧ ((𝓝[t ∩ Iio r] r).NeBot → r ≤ d) := by
   refine ⟨fun _ => hG.le_of_tendsto_of_sub_le_mul (l := 𝓝[t ∩ Ioi r] r)
       (hmc.mono inter_subset_left) (tendsto_nhdsWithin_of_tendsto_nhds tendsto_id) ?_,
     fun _ => hG.ge_of_tendsto_of_sub_le_mul (l := 𝓝[t ∩ Iio r] r)
       (hmc.mono inter_subset_left) (tendsto_nhdsWithin_of_tendsto_nhds tendsto_id) ?_⟩ <;>
-  filter_upwards [self_mem_nhdsWithin] with ρ hρ
-  · exact ⟨hs hρ.1, hm hr hρ.1 hρ.2, h ρ hρ.1⟩
-  · exact ⟨hs hρ.1, hm hρ.1 hr hρ.2, h ρ hρ.1⟩
+  filter_upwards [self_mem_nhdsWithin, nhdsWithin_mono r inter_subset_left h] with ρ hρ h
+  · exact ⟨hs hρ.1, hm hr hρ.1 hρ.2, h⟩
+  · exact ⟨hs hρ.1, hm hρ.1 hr hρ.2, h⟩

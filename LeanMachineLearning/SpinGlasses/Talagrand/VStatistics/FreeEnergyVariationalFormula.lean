@@ -16,6 +16,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPo
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyBase
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticBounds
 import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointContinuity
+import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
 # A direct proof of (5.93): the variational formula for `W` (Exercise 5.5.7)
@@ -158,8 +159,9 @@ theorem hasDerivAt_Wfun_q {w w₁ : ℝ → ℝ → ℝ} (hu : PairPotential u w
     (C := (8 * (α + α ^ 2 * D) * Real.exp 2 * a ^ 2 + α / 2 * (Real.exp (2 * (α * D)) * b +
       2 * a * Real.exp (4 * (α * D)) * (α * D).toNNReal)) * c₀ ^ 2) ?_
   filter_upwards with s
-  obtain ⟨hint, hΔ⟩ := integrable_dist_sqrt_path_and_integral_le integrable_abs_id_gaussianReal
-    integrable_abs_id_gaussianReal integral_abs_gaussianReal_le_one
+  obtain ⟨hint, hΔ⟩ := integrable_dist_sqrt_path_and_integral_le
+    (TauCeti.Probability.integrable_abs_gaussianReal _ _)
+    (TauCeti.Probability.integrable_abs_gaussianReal _ _) integral_abs_gaussianReal_le_one
     integral_abs_gaussianReal_le_one s hq
   obtain ⟨-, -, hγfix⟩ := fieldFixedPoint_spec hu.abs_le hum' huc hα hαD s
   have key := abs_fieldFreeEnergyFunctional_sub_sub_le (hθm s) (hθm q) hu.abs_le

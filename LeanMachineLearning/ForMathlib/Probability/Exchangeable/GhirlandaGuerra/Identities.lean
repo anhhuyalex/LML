@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 public import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
@@ -130,9 +131,7 @@ theorem ghirlandaGuerra_iff_integral_mul [IsFiniteMeasure μ] :
             ∑ l ∈ univ.erase j, ∫ R, f offDiag[n, R] * ψ (R j l) ∂μ := by
   refine ⟨fun h n j f ψ hf hψ ⟨C, hC⟩ ⟨D, hD⟩ => ?_, fun h n j => ?_⟩
   · have := h.integral_eq j (g := fun x => f x.1 * ψ x.2) (C := C * D)
-      (by fun_prop) fun x => by
-        rw [Real.norm_eq_abs, abs_mul]
-        exact mul_le_mul (hC _) (hD _) (abs_nonneg _) ((abs_nonneg _).trans (hC x.1))
+      (by fun_prop) fun x => abs_mul_le_mul_of_abs_le (hC _) (hD _)
     simpa only [smul_eq_mul, integral_const_mul, integral_mul_const] using this
   · have : IsFiniteMeasure ((n : ℝ≥0∞) • μ.map fun R => (offDiag[n, R], R j n)) :=
       Measure.smul_finite _ (ENNReal.natCast_ne_top n)

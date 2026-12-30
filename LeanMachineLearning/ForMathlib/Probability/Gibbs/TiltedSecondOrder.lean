@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSubOneBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ChebyshevAssociation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
@@ -172,8 +173,7 @@ theorem abs_integral_tilted_sub_integral_mul_le_of_integral_eq_zero {g : α → 
   calc _ ≤ (Real.exp a / 2 * b * T + b * I * (Real.exp a * I)) * Real.exp a := by
         refine mul_le_mul ((abs_sub _ _).trans (add_le_add hR ?_)) hZinv (inv_pos.2 hZpos).le
           (by positivity)
-        rw [abs_mul]
-        exact mul_le_mul hC h1Z (abs_nonneg _) (by positivity)
+        exact abs_mul_le_mul_of_abs_le hC h1Z
     _ = (T / 2 + I ^ 2) * (b * (Real.exp a * Real.exp a)) := by ring
     _ ≤ (T / 2 + T) * (b * (Real.exp a * Real.exp a)) := by gcongr
     _ = _ := by rw [← Real.exp_add, ← two_mul]; ring
@@ -338,8 +338,7 @@ private theorem abs_div_sub_cumulant_le {a b m1 m2 m3 N Z gA gAA EA : ℝ} (ha :
     refine (abs_sub _ _).trans (add_le_add ((abs_add_le _ _).trans (add_le_add hgAle ?_)) ?_)
     · rw [abs_div, abs_two]
       exact div_le_div_of_nonneg_right hgAAle two_pos.le
-    · rw [abs_mul]
-      exact mul_le_mul hgAle hEAle (abs_nonneg _) (by positivity)
+    · exact abs_mul_le_mul_of_abs_le hgAle hEAle
   have hX : |(N - gA - gAA / 2) - gAA / 2 * EA + gA * EA ^ 2 - t * (Z - 1 - EA)| ≤
       Real.exp a * b * m3 + b * m2 / 2 * m1 + b * m1 * m1 ^ 2
         + (b * m1 + b * m2 / 2 + b * m1 * m1) * (Real.exp a / 2 * m2) := by
@@ -351,8 +350,7 @@ private theorem abs_div_sub_cumulant_le {a b m1 m2 m3 N Z gA gAA EA : ℝ} (ha :
     · rw [abs_mul, abs_pow]
       exact mul_le_mul hgAle (pow_le_pow_left₀ (abs_nonneg _) hEAle 2) (by positivity)
         (by positivity)
-    · rw [abs_mul]
-      exact mul_le_mul htle hq (abs_nonneg _) (by positivity)
+    · exact abs_mul_le_mul_of_abs_le htle hq
   rw [hexpr, abs_mul, abs_of_pos (inv_pos.2 hZpos)]
   refine (mul_le_mul (hX.trans (cumulant_remainder_le ha hb h30 h12 h111 h22 h112)) hZinv
     (inv_pos.2 hZpos).le (by have := Real.exp_pos a; positivity)).trans_eq ?_

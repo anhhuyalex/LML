@@ -22,6 +22,7 @@ import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyTerms
 import LeanMachineLearning.SpinGlasses.Basic
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFieldUpperBound
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherUpperBound
+import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
 # The Parisi formula with a teacher for unbounded activation functions
@@ -758,7 +759,7 @@ theorem of_linear_growth (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.
     {L : ℝ} (hk : Integrable k ν) (hfk : ∀ θ z y, |f θ z y| ≤ k θ + L * (|z| + |y|)) :
     IsTeacherActivation ν f := by
   have hLi : Integrable (fun z : Θ × ℝ => L * |z.2|) (ν.prod (gaussianReal 0 1)) :=
-    (integrable_abs_id_gaussianReal.const_mul L).comp_snd _
+    ((TauCeti.Probability.integrable_abs_gaussianReal _ _).const_mul L).comp_snd _
   have h1 : Integrable (fun z : Θ × ℝ => k z.1 + L * |z.2|) (ν.prod (gaussianReal 0 1)) :=
     (hk.comp_fst _).add hLi
   refine .of_le_add (a := fun θ z => k θ + L * |z|) (b := fun _ y => L * |y|)

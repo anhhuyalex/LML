@@ -71,7 +71,7 @@ variable {X : ℕ → Type*} [∀ n, MeasurableSpace (X n)]
 to the time `n`. If the increment `g (n + 1) - g n` is sub-Gaussian under the law of the next
 coordinate, with the variance proxy `c (n + 1)`, for every past, then `g T - g a` is sub-Gaussian
 with the sum of the variance proxies. -/
-theorem hasSubgaussianMGF_partialTraj [∀ n, IsMarkovKernel (κ n)]
+theorem hasSubgaussianMGF_partialTraj [∀ n, IsFiniteKernel (κ n)]
     {g : (n : ℕ) → ((i : Iic n) → X i) → ℝ} (hg : ∀ n, Measurable (g n)) {c : ℕ → ℝ≥0} {a T : ℕ}
     (haT : a ≤ T)
     (h : ∀ n, a ≤ n → n < T → ∀ x, HasSubgaussianMGF

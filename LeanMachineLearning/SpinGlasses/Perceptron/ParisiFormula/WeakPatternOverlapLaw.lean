@@ -27,6 +27,7 @@ import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathFunctionalSe
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternCriterion
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternLimit
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternRecursion
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternSelection
 import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
 
 /-!
@@ -126,8 +127,8 @@ theorem IsMonotonePath.ae_eq_of_forall_integral_comp_eq {p : ℝ → ℝ} (hp : 
 /-- **The law of the overlap converges if the overlap functions have a dense span.** Let `f` be an
 integrable activation, and let `u` be bounded weak functions with `f θ = 0` or `u θ = 0` for every
 `θ`. Let `K θ` be the overlap function of `u θ`. Suppose that the constant `1` and the functions
-`K θ` of the types of positive probability have a dense span in `C([-1, 1], ℝ)`, and that every
-minimizer of the variational problem for `f` is equal to `p₀` almost everywhere. Then
+`K θ` of the types of positive probability have a dense span in `C([-1, 1], ℝ)`. Let `p₀` be the
+minimizer of the variational problem for `f` that the weak patterns select. Then
 `𝔼⟨φ(R₁₂)⟩ → ∫ φ(p₀(r)) dr` for every continuous function `φ` on `[-1, 1]`, first for `N → ∞` and
 then for `ε → 0`. -/
 theorem tendsto_integral_comp_overlap_weak_patterns_of_dense_span
@@ -138,10 +139,8 @@ theorem tendsto_integral_comp_overlap_weak_patterns_of_dense_span
         ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = K θ r)
     (hd : Dense (Submodule.span ℝ (insert 1 {ψ : C(Icc (-1 : ℝ) 1, ℝ) |
       ∃ θ, ν.real {θ} ≠ 0 ∧ ∀ r, ψ r = K θ r}) : Set C(Icc (-1 : ℝ) 1, ℝ))) (hα : 0 < α)
-    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) (hp₀ : IsMonotonePath 1 p₀)
-    (huniq : ∀ p, IsMonotonePath 1 p →
-      ((α * ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν : ℝ) : EReal) + isingEntropy p =
-        randomPerceptronParisiValue ν f α → p =ᵐ[volume.restrict (Ioo 0 1)] p₀)
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α))
+    (hp₀ : IsSelectedMinimizer ν f K α p₀)
     {φ : ℝ → ℝ} (hφ : ContinuousOn φ (Icc (-1) 1)) :
     Tendsto (fun q : ℝ × ℕ => ∫ x, ∫ σ, ∫ σ', φ overlap[q.2, σ, σ']
         ∂typedGibbs[q.2, fun θ x => f θ x + q.1 * u θ x, x]
@@ -150,18 +149,14 @@ theorem tendsto_integral_comp_overlap_weak_patterns_of_dense_span
       (𝓝 (∫ r in (0 : ℝ)..1, φ (p₀ r))) := by
   choose Λ hΛ using fun q : ℝ × ℕ => exists_probabilityMeasure_integral_eq_overlap (ν := ν)
     (hf.add_const_mul hu hB q.1).measurable q.2 (M q.2)
-  obtain ⟨Λ₀, hΛ₀⟩ := hp₀.exists_probabilityMeasure_integral_eq
+  obtain ⟨Λ₀, hΛ₀⟩ := hp₀.isMonotonePath.exists_probabilityMeasure_integral_eq
   have key : Tendsto Λ ((𝓝[≠] 0).curry atTop) (𝓝 Λ₀) := by
     refine ProbabilityMeasure.tendsto_of_dense_span hd ?_
     rintro ψ (rfl | ⟨θ, hθ, h⟩)
     · simp
     have hKc := continuousOn_overlapFunction (hu.comp measurable_prodMk_left) (hB θ) (hK θ)
     simp only [h, hΛ _ _ hKc, hΛ₀ _ hKc]
-    refine tendsto_integral_overlap_weak_patterns_of_forall_eq hf hfu hu hB hK hα hM hθ
-      fun p hp hpP => ?_
-    rw [intervalIntegral.integral_of_le zero_le_one, intervalIntegral.integral_of_le zero_le_one,
-      integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo]
-    exact integral_congr_ae ((huniq p hp hpP).mono fun r hr => congrArg (K θ) hr)
+    exact hp₀.tendsto_integral_overlap hf hfu hu hB hK hα hM hθ
   let Φ : C(Icc (-1 : ℝ) 1, ℝ) := ⟨fun r => φ r, continuousOn_iff_continuous_domRestrict.1 hφ⟩
   have h := ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 key
     (BoundedContinuousFunction.mkOfCompact Φ)
@@ -264,7 +259,8 @@ theorem tendsto_integral_comp_overlap_weak_patterns
         ∂(Measure.pi fun _ : Fin (M q.2) => typedPatternLaw[ν, q.2])) ((𝓝[≠] 0).curry atTop)
       (𝓝 (∫ r in (0 : ℝ)..1, φ (p₀ r))) :=
   tendsto_integral_comp_overlap_weak_patterns_of_dense_span hf hfu hu hB (fun _ _ _ => rfl)
-    (dense_span_overlapFunction_sin_add_cos hi ha hν) hα hM hp₀ huniq hφ
+    (dense_span_overlapFunction_sin_add_cos hi ha hν) hα hM
+    (hf.isSelectedMinimizer_of_forall_ae_eq hα.le hp₀ huniq) hφ
 
 /-- **The law of the overlap for random convex activation functions.** Let almost every `f θ` be
 convex and Lipschitz with a square integrable Lipschitz constant. In the presence of the weak
@@ -294,45 +290,36 @@ theorem exists_isMonotonePath_forall_tendsto_integral_comp_overlap_of_convexOn
       hconv hα.le hp hp₀ hpP h) hφ⟩
 
 /-- **The law of the overlap of the Ising perceptron with a convex Lipschitz activation.** The
-patterns of the type `0` have the activation function `f 0`, which is convex and Lipschitz, and
-their density is `α`. The patterns of the type `n ≥ 1` have the weak function
-`ε (sin (√n x) + cos (√n x))`. Let `p₀` be the minimizer of the variational problem for `f 0` and
-`α`. Then `𝔼⟨φ(R₁₂)⟩ → ∫ φ(p₀(r)) dr` for every continuous function `φ`, first for `N → ∞` and then
-for `ε → 0`. There is no condition on the density and no derivative of `f 0`. -/
-theorem tendsto_integral_comp_overlap_of_convexOn {ν : Measure ℕ} [IsProbabilityMeasure ν]
-    (hν : ∀ n, ν.real {n} ≠ 0) {f u : ℕ → ℝ → ℝ} {L : ℝ≥0} (hL : LipschitzWith L (f 0))
-    (hconv : ConvexOn ℝ univ (f 0)) (hf0 : ∀ n, n ≠ 0 → f n = 0) (hu0 : u 0 = 0)
-    (hu : ∀ n, n ≠ 0 → u n = fun x => Real.sin (√n * x) + Real.cos (√n * x)) {β : ℝ}
-    (hβ : 0 < β) (hα : α = β * ν.real {0})
+patterns of the type `o` have the activation function `f o`, which is convex and Lipschitz, and
+their density is `α`. The other patterns have the weak functions `ε u θ`. They are bounded, and the
+types `i n` have multiples of the functions `sin (√(n + 1) x) + cos (√(n + 1) x)`. Let `p₀` be the
+minimizer of the variational problem for `f o` and `α`. Then `𝔼⟨φ(R₁₂)⟩ → ∫ φ(p₀(r)) dr` for every
+continuous function `φ`, first for `N → ∞` and then for `ε → 0`. There is no condition on the
+density and no derivative of `f o`. -/
+theorem tendsto_integral_comp_overlap_of_convexOn {o : Θ} {L : ℝ≥0} (hL : LipschitzWith L (f o))
+    (hconv : ConvexOn ℝ univ (f o)) (hf0 : ∀ θ, θ ≠ o → f θ = 0) (hu0 : u o = 0)
+    (hu : Measurable (uncurry u)) (hB : ∀ θ x, |u θ x| ≤ B) {i : ℕ → Θ} {a : ℕ → ℝ}
+    (hi : ∀ n, u (i n) = fun x => a n * (Real.sin (√(n + 1) * x) + Real.cos (√(n + 1) * x)))
+    (ha : ∀ n, a n ≠ 0) (hν : ∀ n, ν.real {i n} ≠ 0) {β : ℝ} (hβ : 0 < β)
+    (hα : α = β * ν.real {o})
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 β)) (hp₀ : IsMonotonePath 1 p₀)
-    (h : ((α * monotonePathRecursion (f 0) 1 p₀ : ℝ) : EReal) + isingEntropy p₀ =
-      perceptronParisiValue (f 0) α) {φ : ℝ → ℝ} (hφ : ContinuousOn φ (Icc (-1) 1)) :
+    (h : ((α * monotonePathRecursion (f o) 1 p₀ : ℝ) : EReal) + isingEntropy p₀ =
+      perceptronParisiValue (f o) α) {φ : ℝ → ℝ} (hφ : ContinuousOn φ (Icc (-1) 1)) :
     Tendsto (fun q : ℝ × ℕ => ∫ x, ∫ σ, ∫ σ', φ overlap[q.2, σ, σ']
-        ∂typedGibbs[q.2, fun n x => f n x + q.1 * u n x, x]
-        ∂typedGibbs[q.2, fun n x => f n x + q.1 * u n x, x]
+        ∂typedGibbs[q.2, fun θ x => f θ x + q.1 * u θ x, x]
+        ∂typedGibbs[q.2, fun θ x => f θ x + q.1 * u θ x, x]
         ∂(Measure.pi fun _ : Fin (M q.2) => typedPatternLaw[ν, q.2])) ((𝓝[≠] 0).curry atTop)
       (𝓝 (∫ r in (0 : ℝ)..1, φ (p₀ r))) := by
-  have hg : f 0 ∈ measurableLinearGrowth := ⟨hL.continuous.measurable, hL.isBigO_one_add_abs⟩
-  refine tendsto_integral_comp_overlap_weak_patterns (i := fun n => n + 1) (a := fun _ => 1)
-    (B := 2) (isIntegrableActivation_of_forall_ne (o := 0) hg hf0) (fun n => ?_)
-    (measurable_from_prod_countable_right fun n => ?_) (fun n x => ?_) (fun n => ?_)
-    (fun _ => one_ne_zero) (fun n => hν (n + 1)) hβ hM hp₀ (fun p hp hpP => ?_) hφ
-  · exact (eq_or_ne n 0).symm.imp (hf0 n) fun hn => by rw [hn, hu0]
-  · suffices h : Measurable (u n) from h
-    rcases eq_or_ne n 0 with rfl | hn
-    · exact hu0 ▸ measurable_const
-    · rw [hu n hn]
-      fun_prop
-  · rcases eq_or_ne n 0 with rfl | hn
-    · simp [hu0]
-    · rw [hu n hn]
-      exact (abs_add_le _ _).trans (by
-        linarith [Real.abs_sin_le_one (√n * x), Real.abs_cos_le_one (√n * x)])
-  · simp [hu _ n.succ_ne_zero]
-  · rw [randomPerceptronParisiValue_eq_of_forall_ne (o := 0) hg hf0 hβ.le,
-      integral_monotonePathRecursion_eq_mul_of_forall_ne hf0 hp, ← mul_assoc, ← hα] at hpP
-    exact ae_eq_of_add_isingEntropy_eq_perceptronParisiValue hL hconv
-      (hα ▸ mul_nonneg hβ.le measureReal_nonneg) hp hp₀ hpP h
+  have hm := hL.continuous.measurable
+  have he := integrable_and_integrable_exp_of_isBigO hm hL.isBigO_one_add_abs
+  refine tendsto_integral_comp_overlap_weak_patterns
+    (isIntegrableActivation_of_forall_ne hm he.1 he.2 hf0)
+    (fun θ => (eq_or_ne θ o).symm.imp (hf0 θ) fun hθ => by rw [hθ, hu0]) hu hB hi ha hν hβ hM hp₀
+    (fun p hp hpP => ?_) hφ
+  rw [randomPerceptronParisiValue_eq_of_forall_ne hm he.1 he.2 hf0 hβ.le,
+    integral_monotonePathRecursion_eq_mul_of_forall_ne hf0 hp, ← mul_assoc, ← hα] at hpP
+  exact ae_eq_of_add_isingEntropy_eq_perceptronParisiValue hL hconv
+    (hα ▸ mul_nonneg hβ.le measureReal_nonneg) hp hp₀ hpP h
 
 omit [MeasurableSingletonClass Θ] in
 /-- **One sequence of strengths for all test functions.** Suppose that `𝔼⟨φ(R₁₂)⟩` converges to

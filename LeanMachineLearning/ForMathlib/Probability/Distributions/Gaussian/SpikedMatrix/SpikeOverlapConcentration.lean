@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SideChannelConcentrationLimit
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SideChannelVariance
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikeModel
@@ -66,8 +67,7 @@ private theorem abs_spikeKernel_sub_le {R lam t : ℝ} (hR : 0 ≤ R) (hlam : 0 
   have hN : (0 : ℝ) < Fintype.card ι := by
     exact_mod_cast Fintype.card_pos_iff.2 ⟨i⟩
   have hb (z : Icc (-R) R) : |(z : ℝ)| ≤ R := abs_le.2 z.property
-  have hmul (z z' : Icc (-R) R) : |(z : ℝ) * z'| ≤ R * R := by
-    rw [abs_mul]; exact mul_le_mul (hb z) (hb z') (abs_nonneg _) hR
+  have hmul (z z' : Icc (-R) R) : |(z : ℝ) * z'| ≤ R * R := abs_mul_le_mul_of_abs_le (hb z) (hb z')
   set ξ' := Function.update ξ i y with hξ'
   rw [Fintype.sum_sum_type]
   simp only [Sum.elim_inl, Sum.elim_inr, sq_sqrt (div_nonneg hlam hN.le), sq_sqrt ht]

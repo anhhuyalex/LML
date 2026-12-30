@@ -617,7 +617,7 @@ private theorem secondProof_rotation_dotProducts {N : ℕ} {q : ℝ} (hq : q ∈
   refine ⟨fun τ => by simp [dotProduct], by simp [dotProduct], fun τ => ?_, by rw [hy, hya]; ring,
     fun τ₁ τ₂ => by rw [hy, hx]⟩
   have hone (i : Fin (N + 1)) : ((τ i : ℤ) : ℝ) * ((τ i : ℤ) : ℝ) = 1 :=
-    (sq _).symm.trans (Int.units_cast_sq _)
+    (sq _).symm.trans (Int.cast_units_sq _)
   rw [hx, dotProduct_zero, add_zero, Finset.sum_congr rfl fun i _ => hone i]
   simpa using inv_mul_cancel₀ (show (N : ℝ) + 1 ≠ 0 by positivity)
 

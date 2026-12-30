@@ -28,7 +28,8 @@ paths as over step paths.
 * `SpinGlasses.abs_monotoneFieldFunctional_sub_le`, `SpinGlasses.monotoneFieldFunctional_concave`:
   it is Lipschitz in `L¹` and concave.
 * `SpinGlasses.isingEntropy_eq_iSup_isMonotonePath`: the entropy as a supremum over monotone paths.
-* `SpinGlasses.iInf_isMonotonePath_eq`, `SpinGlasses.perceptronParisiValue_eq_iInf_isMonotonePath`:
+* `SpinGlasses.iInf_isMonotonePath_eq`, `SpinGlasses.iInf_isMonotonePath_eq_of_integrable`,
+  `SpinGlasses.perceptronParisiValue_eq_iInf_isMonotonePath`:
   the variational value as an infimum over monotone paths.
 * `SpinGlasses.perceptronParisiValue_eq_iInf_lt_one`: the infimum over step paths with values less
   than `1`.
@@ -344,6 +345,21 @@ theorem isingEntropy_eq_iSup_isMonotonePath (hq : IntervalIntegrable q volume 0 
 
 /-! ### The variational value -/
 
+/-- **The infimum over monotone paths is the infimum over step paths,** in `[-∞, ∞]`, for every
+measurable function `f` such that `f(G)` and `exp f(G)` are integrable, and every `α`. -/
+theorem iInf_isMonotonePath_eq_of_integrable (hf : Measurable f)
+    (hi : Integrable f (gaussianReal 0 1))
+    (he : Integrable (fun y => Real.exp (f y)) (gaussianReal 0 1)) (α : ℝ) :
+    (⨅ (q : ℝ → ℝ) (_ : IsMonotonePath 1 q),
+      ((α * monotonePathRecursion f 1 q : ℝ) : EReal) + isingEntropy q) =
+    ⨅ (k : ℕ) (ζ : ℕ → ℝ) (p : ℕ → ℝ) (_ : IsStepPath k ζ p) (_ : p k ≤ 1),
+      ((α * stepPathRecursion f 1 k ζ p : ℝ) : EReal) + isingEntropy (stepPath k ζ p) := by
+  have hi' : Integrable (fun y => f (√1 * y)) (gaussianReal 0 1) := by simpa using hi
+  have he' : Integrable (fun y => Real.exp (f (√1 * y))) (gaussianReal 0 1) := by simpa using he
+  exact (((isPathContinuous_monotonePathRecursion_of_integrable hf hi' he').const_mul
+    α).iInf_isStepPath_eq_iInf_isMonotonePath isingFieldFunctional fun _ _ _ hp hp1 => by
+      rw [monotonePathRecursion_stepPath_of_integrable hf hi' he' hp hp1]).symm
+
 /-- **The infimum over monotone paths is the infimum over step paths** (Theorem 2.3, the right side
 of Eq. (2.9)), in `[-∞, ∞]`, for every measurable function of linear growth and every `α`. -/
 theorem iInf_isMonotonePath_eq (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|) (α : ℝ) :
@@ -351,9 +367,8 @@ theorem iInf_isMonotonePath_eq (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + 
       ((α * monotonePathRecursion f 1 q : ℝ) : EReal) + isingEntropy q) =
     ⨅ (k : ℕ) (ζ : ℕ → ℝ) (p : ℕ → ℝ) (_ : IsStepPath k ζ p) (_ : p k ≤ 1),
       ((α * stepPathRecursion f 1 k ζ p : ℝ) : EReal) + isingEntropy (stepPath k ζ p) :=
-  (((isPathContinuous_monotonePathRecursion hf hO 1).const_mul
-    α).iInf_isStepPath_eq_iInf_isMonotonePath isingFieldFunctional fun _ _ _ hp hp1 => by
-      rw [monotonePathRecursion_stepPath hf hO hp hp1]).symm
+  have h := integrable_and_integrable_exp_of_isBigO hf hO
+  iInf_isMonotonePath_eq_of_integrable hf h.1 h.2 α
 
 /-- **The infimum over step paths with the largest value less than `1`** (Corollary 3.3,
 Eq. (3.11)), for every measurable function `f` of linear growth and every `α`. -/

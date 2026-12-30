@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ExchangeableAverage
 public import Mathlib.MeasureTheory.Integral.Prod
@@ -294,8 +295,7 @@ theorem integral_sq_average_comp_sub_eq {Ω Λ α V : Type*} [MeasurableSpace Ω
     Integrable.of_bound (((hf.comp (hU j)).sub hBm).mul
       ((hf.comp (hU j')).sub hBm)).aestronglyMeasurable ((C + C) * (C + C))
       (Eventually.of_forall fun ω => ?_)) fun σ hσ => ?_
-  · rw [Real.norm_eq_abs, abs_mul]
-    exact mul_le_mul (hbd j ω) (hbd j' ω) (abs_nonneg _) ((abs_nonneg _).trans (hbd j ω))
+  · exact abs_mul_le_mul_of_abs_le (hbd j ω) (hbd j' ω)
   · obtain ⟨Φ, hΦ, h⟩ := hsymm σ hσ
     exact ⟨Φ, hΦ, fun ω => ⟨by rw [(h ω).1], fun j hj => by rw [(h ω).2 j hj]⟩⟩
 

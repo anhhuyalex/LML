@@ -313,10 +313,10 @@ variable {ρ : Measure ℝ} [IsProbabilityMeasure ρ]
 measures on `[0, ∞)` converge in mean at every negative real argument to those of `ρ`, then the
 measures converge to `ρ` weakly, in mean. -/
 theorem tendsto_integral_norm_integral_sub_of_inv_add (hμ : ∀ i, Measurable (μ i))
-    (hρ : ∀ᵐ x ∂ρ, 0 ≤ x) (hsupp : ∀ i ω, ∀ᵐ x ∂μ i ω, 0 ≤ x) [l.IsCountablyGenerated]
+    (hρ : ∀ᵐ x ∂ρ, 0 ≤ x) (hsupp : ∀ i ω, ∀ᵐ x ∂μ i ω, 0 ≤ x)
     (h : ∀ lam : ℝ, 0 < lam → Tendsto (fun i => ∫ ω, ‖∫ x, (x + lam)⁻¹ ∂μ i ω
       - ∫ x, (x + lam)⁻¹ ∂ρ‖ ∂P i) l (𝓝 0))
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E}
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E}
     (hf : Continuous f) {C : ℝ} (hC : ∀ x, ‖f x‖ ≤ C) :
     Tendsto (fun i => ∫ ω, ‖∫ x, f x ∂μ i ω - ∫ x, f x ∂ρ‖ ∂P i) l (𝓝 0) := by
   refine tendsto_integral_norm_integral_sub_of_resolventTransform hμ (fun z hz => ?_) hf hC

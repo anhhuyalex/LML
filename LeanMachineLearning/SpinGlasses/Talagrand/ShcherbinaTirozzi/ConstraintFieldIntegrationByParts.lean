@@ -353,11 +353,9 @@ theorem integral_integral_field_mul_prod_eq {N M : ℕ} {R : Type*} [Fintype R] 
     rw [abs_mul]
     refine mul_le_mul ((abs_add_le _ _).trans (add_le_add (hM₁ j _) ?_)) (hb _ _) (abs_nonneg _)
       (add_nonneg ((abs_nonneg _).trans (hM₁ j 0)) (mul_nonneg hM₀0 (hu k).bound_nonneg))
-    rw [abs_mul]
-    exact mul_le_mul (hM₀ j _) (hD _) (abs_nonneg _) hM₀0
-  have hb₂ (g : Fin N → ℝ) (σ : Option R → ℝ^N) : |F₂ g σ| ≤ (∏ _r : R, M₀) * D := by
-    rw [abs_mul]
-    exact mul_le_mul (hb _ _) (hD _) (abs_nonneg _) (by positivity)
+    exact abs_mul_le_mul_of_abs_le (hM₀ j _) (hD _)
+  have hb₂ (g : Fin N → ℝ) (σ : Option R → ℝ^N) : |F₂ g σ| ≤ (∏ _r : R, M₀) * D :=
+    abs_mul_le_mul_of_abs_le (hb _ _) (hD _)
   have hs : s ^ 2 = (N : ℝ)⁻¹ := by rw [inv_pow, Real.sq_sqrt (Nat.cast_nonneg N)]
   refine integral_field_mul_eq_of_row_identity hκ hum hu0 hV hVd k i₀ hF₀ hF₁ hF₂
     (fun g σ => hb Finset.univ _) hb₁ hb₂ (fun _ _ => rfl) fun d => ?_

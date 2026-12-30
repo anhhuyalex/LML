@@ -57,9 +57,8 @@ lemma Integrable.mul_indicator_mul_boundedContinuousFunction (hX : Integrable X 
       |>.aestronglyMeasurable) (.of_forall fun ω ↦ ?_)
   have h1 : ‖A.indicator (1 : 𝓨 → ℝ) (Y ω)‖ ≤ 1 := by
     by_cases h : Y ω ∈ A <;> simp [h]
-  calc ‖A.indicator (1 : 𝓨 → ℝ) (Y ω) * k (W ω)‖ ≤ 1 * ‖k‖ := by
-        rw [norm_mul]
-        exact mul_le_mul h1 (k.norm_coe_le_norm _) (norm_nonneg _) zero_le_one
+  calc ‖A.indicator (1 : 𝓨 → ℝ) (Y ω) * k (W ω)‖ ≤ 1 * ‖k‖ :=
+        norm_mul_le_of_le h1 (k.norm_coe_le_norm _)
     _ = ‖k‖ := one_mul _
 
 omit [TopologicalSpace 𝓦] [BorelSpace 𝓦] in

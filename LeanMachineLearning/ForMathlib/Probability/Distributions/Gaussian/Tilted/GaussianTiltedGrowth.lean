@@ -121,9 +121,7 @@ theorem integral_mul_integral_le_integral_mul_comp_tilted_gaussianReal {φ : ℝ
     simp
   have hφs := hφm.comp (measurable_const_mul s)
   have hψs := hψm.measurable.comp (measurable_const_mul s)
-  have hmul : ∀ y, ‖φ (s * y) * ψ (s * y)‖ ≤ C * L := fun y => by
-    rw [norm_mul]
-    exact mul_le_mul (hφC _) (hL _) (norm_nonneg _) ((abs_nonneg _).trans (hφC 0))
+  have hmul : ∀ y, ‖φ (s * y) * ψ (s * y)‖ ≤ C * L := fun y => norm_mul_le_of_le (hφC _) (hL _)
   rw [integral_tilted_comp_add_mul_gaussianReal φ W hs.ne',
     integral_tilted_comp_add_mul_gaussianReal ψ W hs.ne',
     integral_tilted_comp_add_mul_gaussianReal (fun y => φ y * ψ y) W hs.ne']

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMeasureLimit
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternIntegrationByParts
 import LeanMachineLearning.ForMathlib.Probability.ReplicaArrayLimit
@@ -59,8 +60,7 @@ theorem exists_isCompact_forall_typedArray_mem {Θ ι : Type*} {X S : ι → Typ
     ⟨fun k _ k' _ => ⟨abs_le.1 (hq i _ _),
       abs_le.1 (hsum i (mul_self_nonneg D₁) fun a => ?_)⟩,
     fun k _ => abs_le.1 (hsum i (abs_nonneg _) fun a => (hwb _ _).trans (le_abs_self _))⟩⟩
-  rw [abs_mul]
-  exact mul_le_mul (hu'b _ _) (hu'b _ _) (abs_nonneg _) ((abs_nonneg _).trans (hu'b (θ i (x a)) 0))
+  exact abs_mul_le_mul_of_abs_le (hu'b _ _) (hu'b _ _)
 
 /-- **The laws of the sampled arrays have a convergent subsequence.** Consider systems of size `N i`
 with `M i ≤ A N i` patterns, whose types may be random, and any independent additional energy `H i`.

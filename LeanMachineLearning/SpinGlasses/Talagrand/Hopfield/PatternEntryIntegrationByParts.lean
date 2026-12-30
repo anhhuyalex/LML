@@ -139,7 +139,7 @@ theorem hopfieldMagnetization_update_sq [DecidableEq ι] [DecidableEq κ] (a : �
     rw [← hn]; ring
   rw [h1]
   linear_combination (Fintype.card ι : ℝ)⁻¹ ^ 2 * (((σ i₀ : ℤ) : ℝ) ^ 2 *
-    Int.units_cast_sq (R := ℝ) u + Int.units_cast_sq (R := ℝ) (σ i₀))
+    Int.cast_units_sq (R := ℝ) u + Int.cast_units_sq (R := ℝ) (σ i₀))
 
 /-- Changing an entry of the pattern `k` does not change the magnetization along the pattern
 `j ≠ k`. -/

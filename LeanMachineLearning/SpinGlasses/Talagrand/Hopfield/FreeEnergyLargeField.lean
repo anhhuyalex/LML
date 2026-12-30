@@ -123,7 +123,7 @@ theorem norm_sq_hopfieldMagnetization_le_add (η : ι → κ → ℤˣ) (σ : ι
       2 * ((Fintype.card ι : ℝ)⁻¹) ^ 2 * ∑ i, (1 - ((σ i : ℤ) : ℝ)) := by
     rw [Finset.mul_sum]
     refine Finset.sum_le_sum fun i _ => le_of_eq ?_
-    have := Int.units_cast_sq (R := ℝ) (σ i)
+    have := Int.cast_units_sq (R := ℝ) (σ i)
     linear_combination ((Fintype.card ι : ℝ)⁻¹) ^ 2 * this
   have h1 := norm_sum_smul_sq_le_of_sum_sq_inner_le _ _ (by positivity) hc hrow
   rw [← hdiff] at h1

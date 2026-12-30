@@ -118,7 +118,7 @@ private theorem sq_mul_integral_magnetization_sub_entry_pow_le (i₀ : ι) (k : 
     set m := mag[a; σ, k]
     set e := ((a (i₀, k) : ℤ) : ℝ) * ((σ i₀ : ℤ) : ℝ) / n with he
     have h2 : e ^ 2 = 1 / n ^ 2 := by
-      simp only [he, div_pow, mul_pow, Int.units_cast_sq, one_mul]
+      simp only [he, div_pow, mul_pow, Int.cast_units_sq, one_mul]
     have h3 : 1 / n ^ 2 ≤ 1 := by
       rw [div_le_one (by positivity)]; exact one_le_pow₀ hN1
     have h1 : e ^ 4 ≤ 1 / n ^ 2 := by

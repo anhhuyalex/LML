@@ -12,6 +12,7 @@ public import Mathlib.Probability.Moments.SubGaussian
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.SubGaussianPatternLaw
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.LogMeanExpQuadratic
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricInstability
@@ -40,7 +41,7 @@ high-temperature phase are the same as for Gaussian entries, for all `b < 1`. Th
 random signs and `b (1 + √α) < 1` is also proved with the second moment method, see
 `SpinGlasses.tendsto_hopfield_freeEnergy_zero_field`. For Gaussian patterns the file
 `QuadraticFreeEnergyLimit.lean` treats all `b ≥ 0`. The case `v b = 1`, which
-includes random signs with `b = 1`, is in `SubGaussianHopfieldEndpoint.lean`. For random signs and
+includes random signs with `b = 1`, is in `SubGaussianEndpoint.lean`. For random signs and
 `b > 1` the limit is a different number at a small load, see `HopfieldSignPatternGap.lean`.
 
 ## Main results
@@ -69,6 +70,8 @@ includes random signs with `b = 1`, is in `SubGaussianHopfieldEndpoint.lean`. Fo
   2026, arXiv:2610.32618.
 * A. Barra, F. Guerra, *About the ergodic regime in the analogical Hopfield neural networks. Moments
   of the partition function*, 2008, arXiv:0911.3515.
+* A. Ali, J. Boursier, H.-B. Chen, F.-H. Ho, V. Issa, J.-C. Mourrat, *Free energy of the Hopfield
+  model*, 2026, arXiv:2611.03306, Corollary 1.5, for random signs with `0 < b ≤ 1`.
 -/
 
 @[expose] public section
@@ -150,14 +153,6 @@ theorem perceptronFreeEnergy_half_mul_sq {N M : ℕ} (b : ℝ) (x : Fin M → Fi
   simp only [dotProduct, mul_assoc, ← Finset.mul_sum]
   rw [mul_pow, inv_pow, Real.sq_sqrt N.cast_nonneg]
   ring
-
-/-- The activation `y ↦ b y² / 2` and its exponential are integrable for the Gaussian law if
-`b < 1`. -/
-theorem integrable_and_integrable_exp_half_mul_sq (hb : b < 1) :
-    Integrable (fun y => b / 2 * y ^ 2) (gaussianReal 0 1) ∧
-      Integrable (fun y => Real.exp (b / 2 * y ^ 2)) (gaussianReal 0 1) :=
-  ⟨(TauCeti.integrable_pow_gaussianReal 0 1 2).const_mul _,
-    integrable_exp_mul_sq_gaussianReal (by linarith)⟩
 
 /-- **The free energy of the Hopfield model with Gaussian patterns, at every load.** Let `b < 1` be
 the inverse temperature, and let `M N / N → α` with `α ≥ 0`. Then the mean free energy per spin

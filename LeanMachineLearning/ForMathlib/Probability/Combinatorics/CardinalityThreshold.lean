@@ -10,6 +10,7 @@ import Mathlib.MeasureTheory.MeasurableSpace.NCard
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Binomial
 import LeanMachineLearning.ForMathlib.Probability.Distributions.SetBernoulli
 import TauCeti.Probability.Distributions.Binomial.Complement
+import TauCeti.Probability.Distributions.SetBernoulli
 
 /-!
 # Among all families of sets, the sets with many elements have the sharpest transition
@@ -157,7 +158,7 @@ theorem setBernoulli_half_real_setOf_lt_encard {u : Finset ι} {m : ℕ} (hu : #
     setBer((u : Set ι), half).real {s | (m : ℕ∞) < s.encard} = 1 / 2 := by
   have hbin : setBer((u : Set ι), half).real {s | (m : ℕ∞) < s.encard} =
       Bin(2 * m + 1, half).real (Set.Iic m)ᶜ := by
-    rw [← hu, ← Set.ncard_coe_finset u, ← map_ncard_setBernoulli_eq_binomial u.finite_toSet,
+    rw [← hu, ← Set.ncard_coe_finset u, ← map_ncard_setBernoulli u.finite_toSet,
       map_measureReal_apply (measurable_ncard) .of_discrete]
     refine measureReal_congr ?_
     filter_upwards [setBernoulli_ae_subset] with s hs

@@ -5,11 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.TendstoInDistributionConst
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
-public import Mathlib.Probability.Kernel.MeasurableIntegral
+import Mathlib.Probability.Kernel.MeasurableIntegral
 public import Mathlib.Topology.Compactness.SigmaCompact
+public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import Mathlib.Topology.UrysohnsLemma
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 
 /-!
 # Vague convergence to a probability measure is weak convergence
@@ -19,15 +22,19 @@ Let `X` be a second countable locally compact Hausdorff space. If probability me
 converge against all bounded continuous functions: no mass can escape, as the limit already carries
 all of it.
 
+* `ProbabilityMeasure.tendsto_of_forall_integral_tendsto_of_hasCompactSupport`: the statement as
+  convergence in `ProbabilityMeasure X`, along any filter.
+* `ProbabilityMeasure.isInducing_integral_compactlySupported`: the integrals of compactly supported
+  functions induce the topology of `ProbabilityMeasure X`.
 * `tendsto_integral_norm_integral_sub_of_forall_hasCompactSupport`: the statement for random
-  probability measures, with convergence in mean.
-* `ProbabilityMeasure.tendsto_of_forall_integral_tendsto_of_hasCompactSupport`: the deterministic
-  statement, as convergence in `ProbabilityMeasure X`.
+  probability measures, with convergence in mean. Real test functions are enough, also for the
+  integrals of functions with values in a normed space.
 -/
 
 @[expose] public section
 
 open ProbabilityTheory Filter Topology
+open scoped CompactlySupported
 
 namespace MeasureTheory
 
@@ -94,80 +101,72 @@ theorem norm_integral_sub_integral_le_of_cutoff {E : Type*} [NormedAddCommGroup 
   have h3 := mul_le_mul_of_nonneg_left h2 hC0
   linarith [htail μ, htail ρ]
 
-/-- **No loss of mass for random probability measures.** If `E |∫ χ dμᵢ - ∫ χ dρ| → 0` and
-`E ‖∫ g dμᵢ - ∫ g dρ‖ → 0` for all compactly supported continuous `χ : X → ℝ` and `g : X → E`, where
-the limit `ρ` is a probability measure, then `E ‖∫ f dμᵢ - ∫ f dρ‖ → 0` for every bounded
-continuous `f`. -/
-theorem tendsto_integral_norm_integral_sub_of_forall_hasCompactSupport {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {ι : Type*} {l : Filter ι} {Ω : ι → Type*}
-    [∀ i, MeasurableSpace (Ω i)] {P : (i : ι) → Measure (Ω i)} [∀ i, IsProbabilityMeasure (P i)]
-    {μ : (i : ι) → Ω i → Measure X} [∀ i ω, IsProbabilityMeasure (μ i ω)] {ρ : Measure X}
-    [IsProbabilityMeasure ρ] (hμ : ∀ i, Measurable (μ i))
-    (hχ : ∀ χ : X → ℝ, Continuous χ → HasCompactSupport χ →
-      Tendsto (fun i => ∫ ω, ‖∫ x, χ x ∂μ i ω - ∫ x, χ x ∂ρ‖ ∂P i) l (𝓝 0))
-    (hg : ∀ g : X → E, Continuous g → HasCompactSupport g →
-      Tendsto (fun i => ∫ ω, ‖∫ x, g x ∂μ i ω - ∫ x, g x ∂ρ‖ ∂P i) l (𝓝 0))
-    {f : X → E} (hf : Continuous f) {C : ℝ} (hC : ∀ x, ‖f x‖ ≤ C) :
-    Tendsto (fun i => ∫ ω, ‖∫ x, f x ∂μ i ω - ∫ x, f x ∂ρ‖ ∂P i) l (𝓝 0) := by
-  have : Nonempty X := nonempty_of_isProbabilityMeasure ρ
-  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC (Classical.arbitrary X))
-  set κ : (i : ι) → Kernel (Ω i) X := fun i => ⟨μ i, hμ i⟩ with hκ
-  have : ∀ i, IsMarkovKernel (κ i) := fun i =>
-    ⟨fun ω => inferInstanceAs (IsProbabilityMeasure (μ i ω))⟩
-  refine Metric.tendsto_nhds.2 fun δ hδ => ?_
-  -- a cutoff carrying almost all the mass of the limit
-  obtain ⟨χ, hχc, hχ01, hχ1⟩ := exists_continuous_hasCompactSupport_lt_integral ρ
-    (sub_lt_self (1 : ℝ) (by positivity : 0 < δ / (2 * C + 1)))
-  have hχn : ∀ x, ‖χ x‖ ≤ 1 := fun x => (Real.norm_of_nonneg (hχ01 x).1).trans_le (hχ01 x).2
-  have hr : 2 * C * (1 - ∫ x, χ x ∂ρ) < δ := by
-    have h1 : 1 - ∫ x, χ x ∂ρ < δ / (2 * C + 1) := by linarith
-    have h2 := (lt_div_iff₀ (by positivity)).1 h1
-    have h3 : ∫ x, χ x ∂ρ ≤ 1 := by
-      simpa using integral_mono (.of_bound χ.continuous.aestronglyMeasurable 1 (ae_of_all _ hχn))
-        (integrable_const (μ := ρ) (1 : ℝ)) fun x => (hχ01 x).2
-    linarith
-  have hgc : Continuous fun x => χ x • f x := χ.continuous.smul hf
-  have hgC : ∀ x, ‖χ x • f x‖ ≤ C := fun x => by
-    rw [norm_smul]
-    exact (mul_le_of_le_one_left (norm_nonneg _) (hχn x)).trans (hC x)
-  have hlim := ((hg _ hgc hχc.smul_right).add ((hχ χ χ.continuous hχc).const_mul C)).add_const
-    (2 * C * (1 - ∫ x, χ x ∂ρ))
-  rw [mul_zero, add_zero, zero_add] at hlim
-  filter_upwards [hlim.eventually_lt_const hr] with i hi
-  rw [dist_zero_right, Real.norm_of_nonneg (integral_nonneg fun ω => norm_nonneg _)]
-  have hGi : Integrable (fun ω => ‖∫ x, χ x • f x ∂μ i ω - ∫ x, χ x • f x ∂ρ‖) (P i) :=
-    ((integrable_integral_of_bound (κ := κ i)
-      (hgc.stronglyMeasurable.integral_kernel (κ := κ i)).aestronglyMeasurable C
-      (ae_of_all _ fun _ => ae_of_all _ hgC)).sub (integrable_const _)).norm
-  have hYi : Integrable (fun ω => ‖∫ x, χ x ∂μ i ω - ∫ x, χ x ∂ρ‖) (P i) :=
-    ((integrable_integral_of_bound (κ := κ i)
-      (χ.continuous.stronglyMeasurable.integral_kernel (κ := κ i)).aestronglyMeasurable 1
-      (ae_of_all _ fun _ => ae_of_all _ hχn)).sub (integrable_const _)).norm
-  have hGYi := hGi.add (hYi.const_mul C)
-  refine (integral_mono_of_nonneg (ae_of_all _ fun ω => norm_nonneg _)
-    (hGYi.add (integrable_const _)) (ae_of_all _ fun ω =>
-      norm_integral_sub_integral_le_of_cutoff χ.continuous.stronglyMeasurable hχ01
-        hf.stronglyMeasurable hC (μ i ω) ρ)).trans_lt (hi.trans_eq' ?_)
-  simp only [Pi.add_def] at hGYi ⊢
-  rw [integral_add hGYi (integrable_const _),
-    integral_add hGi (hYi.const_mul C), integral_const_mul]
-  simp only [integral_const, probReal_univ, one_smul]
-
 /-- **Vague convergence of probability measures to a probability measure is weak convergence.** -/
 theorem ProbabilityMeasure.tendsto_of_forall_integral_tendsto_of_hasCompactSupport {ι : Type*}
     {l : Filter ι} {μs : ι → ProbabilityMeasure X} {μ : ProbabilityMeasure X}
     (h : ∀ g : X → ℝ, Continuous g → HasCompactSupport g →
       Tendsto (fun i => ∫ x, g x ∂(μs i : Measure X)) l (𝓝 (∫ x, g x ∂(μ : Measure X)))) :
     Tendsto μs l (𝓝 μ) := by
-  rw [ProbabilityMeasure.tendsto_iff_forall_integral_tendsto]
-  intro f
-  have h' : ∀ g : X → ℝ, Continuous g → HasCompactSupport g → Tendsto
-      (fun i => ∫ _ : Unit, ‖∫ x, g x ∂(μs i : Measure X) - ∫ x, g x ∂(μ : Measure X)‖
-        ∂Measure.dirac ()) l (𝓝 0) := fun g hg hgs => by
-    simpa only [integral_dirac] using tendsto_iff_norm_sub_tendsto_zero.1 (h g hg hgs)
-  have hf := tendsto_integral_norm_integral_sub_of_forall_hasCompactSupport
-    (P := fun _ : ι => Measure.dirac ()) (μ := fun i _ => (μs i : Measure X))
-    (ρ := (μ : Measure X)) (fun _ => measurable_const) h' h' f.continuous f.norm_coe_le_norm
-  exact tendsto_iff_norm_sub_tendsto_zero.2 (by simpa only [integral_dirac] using hf)
+  refine ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.2 fun f => ?_
+  refine Metric.tendsto_nhds.2 fun δ hδ => ?_
+  -- a cutoff carrying almost all the mass of the limit
+  obtain ⟨χ, hχc, hχ01, hχ1⟩ := exists_continuous_hasCompactSupport_lt_integral (μ : Measure X)
+    (sub_lt_self (1 : ℝ) (by positivity : 0 < δ / (2 * ‖f‖ + 1)))
+  have hr : 2 * ‖f‖ * (1 - ∫ x, χ x ∂(μ : Measure X)) < δ := by
+    have h1 : 1 - ∫ x, χ x ∂(μ : Measure X) < δ / (2 * ‖f‖ + 1) := by linarith
+    calc 2 * ‖f‖ * (1 - ∫ x, χ x ∂(μ : Measure X)) ≤ 2 * ‖f‖ * (δ / (2 * ‖f‖ + 1)) := by gcongr
+      _ < (2 * ‖f‖ + 1) * (δ / (2 * ‖f‖ + 1)) := by gcongr; linarith
+      _ = δ := mul_div_cancel₀ _ (by positivity)
+  have hf := tendsto_iff_norm_sub_tendsto_zero.1
+    (h _ (χ.continuous.smul f.continuous) hχc.smul_right)
+  have hlim := (hf.add ((tendsto_iff_norm_sub_tendsto_zero.1
+    (h χ χ.continuous hχc)).const_mul ‖f‖)).add_const (2 * ‖f‖ * (1 - ∫ x, χ x ∂(μ : Measure X)))
+  rw [mul_zero, add_zero, zero_add] at hlim
+  filter_upwards [hlim.eventually_lt_const hr] with i hi
+  rw [dist_eq_norm]
+  exact (norm_integral_sub_integral_le_of_cutoff χ.continuous.stronglyMeasurable hχ01
+    f.continuous.stronglyMeasurable f.norm_coe_le_norm _ _).trans_lt hi
+
+/-- **Compactly supported functions induce the weak topology of probability measures.** -/
+theorem ProbabilityMeasure.isInducing_integral_compactlySupported :
+    IsInducing fun (μ : ProbabilityMeasure X) (g : C_c(X, ℝ)) => ∫ x, g x ∂(μ : Measure X) := by
+  refine isInducing_iff_nhds.2 fun μ => le_antisymm (tendsto_iff_comap.1 ?_) ?_
+  · refine tendsto_pi_nhds.2 fun g => ?_
+    obtain ⟨C, hC⟩ := g.hasCompactSupport.exists_bound_of_continuous g.continuous
+    exact ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 tendsto_id
+      (.ofNormedAddCommGroup g g.continuous C hC)
+  · have h : Tendsto (fun (ν : ProbabilityMeasure X) (g : C_c(X, ℝ)) => ∫ x, g x ∂(ν : Measure X))
+        (comap _ (𝓝 _)) (𝓝 fun g => ∫ x, g x ∂(μ : Measure X)) := tendsto_comap
+    exact tendsto_id'.1 <| tendsto_of_forall_integral_tendsto_of_hasCompactSupport
+      fun g hg hgs => tendsto_pi_nhds.1 h ⟨⟨g, hg⟩, hgs⟩
+
+/-- **No loss of mass for random probability measures.** If `E |∫ g dμᵢ - ∫ g dρ| → 0` for all
+compactly supported continuous `g : X → ℝ`, where the limit `ρ` is a probability measure, then
+`E ‖∫ f dμᵢ - ∫ f dρ‖ → 0` for every bounded continuous `f` with values in a normed space. -/
+theorem tendsto_integral_norm_integral_sub_of_forall_hasCompactSupport {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {ι : Type*} {l : Filter ι} {Ω : ι → Type*}
+    [∀ i, MeasurableSpace (Ω i)] {P : (i : ι) → Measure (Ω i)} [∀ i, IsProbabilityMeasure (P i)]
+    {μ : (i : ι) → Ω i → Measure X} [∀ i ω, IsProbabilityMeasure (μ i ω)] {ρ : Measure X}
+    [IsProbabilityMeasure ρ] (hμ : ∀ i, Measurable (μ i))
+    (h : ∀ g : X → ℝ, Continuous g → HasCompactSupport g →
+      Tendsto (fun i => ∫ ω, ‖∫ x, g x ∂μ i ω - ∫ x, g x ∂ρ‖ ∂P i) l (𝓝 0))
+    {f : X → E} (hf : Continuous f) {C : ℝ} (hC : ∀ x, ‖f x‖ ≤ C) :
+    Tendsto (fun i => ∫ ω, ‖∫ x, f x ∂μ i ω - ∫ x, f x ∂ρ‖ ∂P i) l (𝓝 0) := by
+  let κ (i : ι) : Kernel (Ω i) X := ⟨μ i, hμ i⟩
+  let μs (i : ι) (ω : Ω i) : ProbabilityMeasure X := ⟨μ i ω, inferInstance⟩
+  have hT := ProbabilityMeasure.isInducing_integral_compactlySupported (X := X)
+  have hU := (hT.tendsto_measure_notMem_nhds_iff P μs l ⟨ρ, inferInstance⟩).2 fun g ε hε => by
+      obtain ⟨B, hB⟩ := g.hasCompactSupport.exists_bound_of_continuous g.continuous
+      have hint (i : ι) : Integrable (fun ω => ∫ x, g x ∂μ i ω - ∫ x, g x ∂ρ) (P i) :=
+        (Integrable.of_bound (g.continuous.stronglyMeasurable.integral_kernel
+          (κ := κ i)).aestronglyMeasurable B (ae_of_all _ fun ω =>
+            (norm_integral_le_of_norm_le_const (μ := μ i ω) (ae_of_all _ hB)).trans_eq
+              (by simp))).sub (integrable_const _)
+      have := ENNReal.tendsto_ofReal <| tendsto_measureReal_le_abs_of_tendsto_integral_abs
+        (.of_forall hint) (h g g.continuous g.hasCompactSupport) hε
+      simp only [ENNReal.ofReal_zero] at this
+      exact this.congr fun i => ofReal_measureReal
+  exact tendsto_integral_norm_integral_sub_of_tendsto_measure_notMem_nhds hμ hU
+    (.ofNormedAddCommGroup f hf C hC)
 
 end MeasureTheory

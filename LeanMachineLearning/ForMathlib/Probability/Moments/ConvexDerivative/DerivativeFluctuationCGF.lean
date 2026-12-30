@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDerivative.DerivativeFluctuation
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
@@ -74,9 +75,7 @@ theorem integral_tilted_mul_sub_le_of_integral_sq_le {α : Type*} [MeasurableSpa
     have hX2 : Integrable (fun a => X a * X a) (μ.tilted fun a => s * X a) :=
       Integrable.of_bound ((hX.mono_ac (tilted_absolutelyContinuous _ _)).mul
         (hX.mono_ac (tilted_absolutelyContinuous _ _))).aestronglyMeasurable (C * C)
-        (hCt.mono fun a ha => by
-          rw [Real.norm_eq_abs, abs_mul]
-          exact mul_le_mul ha ha (abs_nonneg _) ((abs_nonneg _).trans ha))
+        (hCt.mono fun a ha => abs_mul_le_mul_of_abs_le ha ha)
     have e : ∀ a, (X a - m s) ^ 2 = X a * X a - 2 * m s * X a + m s ^ 2 := fun a => by ring
     simp only [e]
     have h1 : Integrable (fun a => X a * X a - 2 * m s * X a) (μ.tilted fun a => s * X a) :=

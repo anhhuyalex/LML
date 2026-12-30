@@ -6,6 +6,7 @@ Authors: Anh Nguyen
 module
 
 public import Mathlib.MeasureTheory.Integral.Pi
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MomentHolder
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import Mathlib.Tactic.Positivity.Finset
@@ -235,9 +236,8 @@ theorem abs_integral_mul_mul_sub_integral_le {U V W : Ω → ℝ} (hU : MemLp U 
     (hW.sub (memLp_const (∫ ω, W ω ∂μ))) (h0 hU) (h0 hV) (h0 hW) (∫ ω, U ω ∂μ) (∫ ω, V ω ∂μ) 0
   simp only [Pi.sub_apply, sub_add_cancel, add_zero, zero_mul, mul_zero] at h
   rw [h]
-  have hM : ∀ {a b : ℝ}, |a| ≤ M → |b| ≤ c → |a * b| ≤ M * c := fun ha hb => by
-    rw [abs_mul]
-    exact mul_le_mul ha hb (abs_nonneg _) ((abs_nonneg _).trans ha)
+  have hM : ∀ {a b : ℝ}, |a| ≤ M → |b| ≤ c → |a * b| ≤ M * c := fun ha hb =>
+    abs_mul_le_mul_of_abs_le ha hb
   refine (abs_add_three _ _ _).trans ((add_le_add (add_le_add hUVW (hM hVM hUW))
     (hM hUM hVW)).trans_eq ?_)
   ring

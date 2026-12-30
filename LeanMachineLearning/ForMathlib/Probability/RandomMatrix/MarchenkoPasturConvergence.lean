@@ -446,7 +446,7 @@ theorem tendsto_integral_norm_trace_wishart_resolvent_sub {K : Type*} {l : Filte
 with independent standardised entries, `N → ∞` and `M / N → α > 0`, the spectral measures of
 `X Xᵀ / N` converge weakly in mean to the Marchenko–Pastur law of ratio `α`. -/
 theorem tendsto_integral_norm_integral_eigenvalues_sub_marchenkoPastur {K : Type*}
-    {l : Filter K} [l.IsCountablyGenerated] {m n : K → Type*} [∀ k, Fintype (m k)]
+    {l : Filter K} {m n : K → Type*} [∀ k, Fintype (m k)]
     [∀ k, DecidableEq (m k)] [∀ k, Fintype (n k)]
     {ν : (k : K) → m k × n k → Measure ℝ} [∀ k q, IsProbabilityMeasure (ν k q)]
     (h1 : ∀ k q, ∫ y, y ∂ν k q = 0) (h2 : ∀ k q, ∫ y, y ^ 2 ∂ν k q = 1)

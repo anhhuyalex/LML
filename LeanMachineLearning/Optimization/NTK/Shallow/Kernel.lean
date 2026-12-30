@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 public import LeanMachineLearning.Optimization.Renormalization.Activation
@@ -40,9 +41,8 @@ needs the two-dimensional Gaussian computation from `NTK.ReLU.ArcCosine`.
 
 * `NTK.shallowEmpiricalNTK` : the simplified empirical NTK when `aⱼ² = 1`.
 * `NTK.shallowLimitingNTK` : the limiting NTK `k(x, x')`.
-* `NTK.chebyshev_average_pi`,
-  `NTK.chebyshev_average_pi_le_second_moment` (in `NTK.Foundations.IIDAverage`) : variance and
-  Chebyshev bounds for empirical averages of an `ℒ²` observable under an i.i.d. product measure.
+* `NTK.chebyshev_average_pi_le_second_moment` (in `NTK.Foundations.IIDAverage`) : a Chebyshev bound
+  for empirical averages of an `ℒ²` observable under an i.i.d. product measure.
 * `NTK.ntk_convergence` : almost sure convergence `kₘ(x,x') → k(x,x')` (SLLN).
 * `NTK.reluNTK_closedForm` (in `NTK.ReLU.ClosedForm`) : closed form
   `k(x,x') = xᵀx'·(π−arccos(xᵀx'))/(2π)` for ReLU.
@@ -253,8 +253,7 @@ lemma abs_ntkSummand_le {σ' : ℝ → ℝ} {C : ℝ} (hC : ∀ z, |σ' z| ≤ C
     (x x' : Fin d → ℝ) (w : Fin d → ℝ) :
     |σ' (w ⬝ᵥ x) * σ' (w ⬝ᵥ x')| ≤ C * C := by
   have hC0 : 0 ≤ C := le_trans (abs_nonneg (σ' 0)) (hC 0)
-  rw [abs_mul]
-  exact mul_le_mul (hC _) (hC _) (abs_nonneg _) hC0
+  exact abs_mul_le_mul_of_abs_le (hC _) (hC _)
 
 /-- The product `w ↦ σ'(wᵀx) · σ'(wᵀx')` is integrable against the Gaussian
 row measure when `σ'` is measurable and bounded. -/
@@ -299,13 +298,11 @@ theorem ntk_convergence
         Filter.atTop
         (nhds (shallowLimitingNTK σ' x x')) := by
   obtain ⟨C, hC⟩ := hσ'_bounded
-  have hg_meas : Measurable (fun w : Fin d → ℝ => σ' (w ⬝ᵥ x) * σ' (w ⬝ᵥ x')) :=
-    measurable_ntkSummand hσ'_meas x x'
   have hg_int : Integrable (fun w : Fin d → ℝ => σ' (w ⬝ᵥ x) * σ' (w ⬝ᵥ x'))
       (Measure.pi fun _ : Fin d => gaussianReal 0 1) :=
     integrable_ntkSummand hσ'_meas hC x x'
   filter_upwards [ae_tendsto_mean_infinitePi (Measure.pi fun _ : Fin d => gaussianReal 0 1)
-    hg_meas hg_int] with rows hrows
+    hg_int] with rows hrows
   refine (hrows.const_mul (x ⬝ᵥ x')).congr fun width => ?_
   rw [← Fin.sum_univ_eq_sum_range (fun i => σ' (rows i ⬝ᵥ x) * σ' (rows i ⬝ᵥ x'))]
   rfl

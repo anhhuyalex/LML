@@ -9,6 +9,7 @@ public import Mathlib.Analysis.ODE.Gronwall
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.Barbalat
 import LeanMachineLearning.ForMathlib.Analysis.ODE.ForwardExistenceOfCompact
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MulLogSubMul
@@ -371,10 +372,8 @@ private lemma tendsto_affine {a : ι → E} {b gs : E} {r w us τ R : ι → ℝ
       (fun t ht => (((hu t ht i).mul (hq t ht)).const_sub (w i)).const_mul _) fun t ht => ?_
     rw [abs_mul, abs_neg]
     refine mul_le_mul_of_nonneg_left ((abs_add_le _ _).trans (add_le_add ?_ ?_)) (abs_nonneg _)
-    · rw [abs_mul]
-      exact mul_le_mul (hC t ht) (hQ t ht) (abs_nonneg _) ((abs_nonneg _).trans (hC t ht))
-    · rw [abs_mul]
-      exact mul_le_mul (hR t ht) (hG t ht) (abs_nonneg _) ((abs_nonneg _).trans (hR t ht))
+    · exact abs_mul_le_mul_of_abs_le (hC t ht) (hQ t ht)
+    · exact abs_mul_le_mul_of_abs_le (hR t ht) (hG t ht)
   have h0 : Tendsto u' atTop (𝓝 0) :=
     tendsto_zero_of_hasDerivAt_of_uniformContinuousOn (a := 0) (fun t ht => hu t ht i) huc hlim
   have hprod : Tendsto (fun t => u t i * (r i + ⟪a i, g t⟫)) atTop (𝓝 (w i)) := by
@@ -512,8 +511,7 @@ theorem exists_solution_tendsto [FiniteDimensional ℝ E] {a : ι → E} {b gs :
     intro i t ht
     rw [abs_mul]
     refine mul_le_mul_of_nonneg_left ((abs_sub _ _).trans (add_le_add le_rfl ?_)) (abs_nonneg _)
-    rw [abs_mul]
-    exact mul_le_mul (habs t ht i) (hQ i t ht) (abs_nonneg _) ((abs_nonneg _).trans (habs t ht i))
+    exact abs_mul_le_mul_of_abs_le (habs t ht i) (hQ i t ht)
   have hsol : ∀ t, 0 ≤ t → ∀ i, HasDerivAt (fun s => u s i)
       ((τ i)⁻¹ * (w i - u t i * (r i + ⟪a i, g t⟫))) t := fun t ht => (h t ht).2.2.1
   have hlim : ∀ i, Tendsto (fun t => u t i) atTop (𝓝 (us i)) := fun i =>

@@ -172,7 +172,7 @@ theorem tendsto_integral_norm_trace_resolvent_sub (hz : 0 < z.im) {p : ℂ}
 of growing size with independent standardised entries and uniform moment bounds, **with no common
 distribution**, the spectral measures converge weakly in mean to the semicircle law. -/
 theorem tendsto_integral_norm_integral_eigenvalues_sub_semicircle {K : Type*} {l : Filter K}
-    [l.IsCountablyGenerated] {n : K → Type*} [∀ k, Fintype (n k)] [∀ k, DecidableEq (n k)]
+    {n : K → Type*} [∀ k, Fintype (n k)] [∀ k, DecidableEq (n k)]
     (hN : Tendsto (fun k => Fintype.card (n k)) l atTop)
     {ν : (k : K) → Sym2 (n k) → Measure ℝ} [∀ k e, IsProbabilityMeasure (ν k e)]
     (h1 : ∀ k e, ¬e.IsDiag → ∫ y, y ∂ν k e = 0)

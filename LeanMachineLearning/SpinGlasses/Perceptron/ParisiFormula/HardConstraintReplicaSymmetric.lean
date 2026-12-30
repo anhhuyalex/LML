@@ -294,7 +294,8 @@ theorem exists_fixed_point_tendsto_integral_abs_log_max_ncard_halfspace_sub (hα
     (hasDerivWithinAt_integral_log_gaussianTail_overlap τ hc.1 hc1.2).congr_deriv
       (by rw [neg_div, neg_div, div_div, mul_comm (2 : ℝ)])
   have hfix := eq_mul_of_forall_mul_add_isingEntropy_const_le hr0 (.inr hα) hr.symm
-    (div_nonneg (integral_nonneg fun z => sq_nonneg _) (sub_nonneg.2 hc1.2.le)) hV' fun d hd => by
+    (div_nonneg (integral_nonneg fun z => sq_nonneg _) (sub_nonneg.2 hc1.2.le)) hV' <|
+    eventually_of_mem (inter_mem_nhdsWithin _ (Iio_mem_nhds hc1.2)) fun d hd => by
       rw [← coe_toReal_isingEntropy_const hc1, ← coe_toReal_isingEntropy_const hd]
       rw [← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff]
       exact (le_add_of_nonneg_right (by positivity)).trans (H d hd)
