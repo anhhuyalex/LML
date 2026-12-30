@@ -11,6 +11,8 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.Po
 import LeanMachineLearning.ForMathlib.Analysis.Convex.OrthantSeparation
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.Probability.Distributions.Chi.Gaussian
+import TauCeti.Probability.Concentration.Poincare.Gaussian.Basic
+import TauCeti.Probability.Concentration.Poincare.Lipschitz
 import TauCeti.Probability.Distributions.Gaussian.Concentration
 import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Moments.SubGaussian.Basic
@@ -44,7 +46,7 @@ the separating vector has norm one.
 
 ## Main results
 
-* `LipschitzWith.integral_sq_stdGaussian_le`: `(E f)² ≤ E f² ≤ (E f)² + 3 K²`.
+* `LipschitzWith.integral_sq_stdGaussian_le`: `(E f)² ≤ E f² ≤ (E f)² + K²`.
 * `LipschitzWith.measureReal_prod_stdGaussian_le`: comparison of two independent Lipschitz
   functions.
 * `ProbabilityTheory.IsStandardGaussianOperator.measureReal_not_forall_exists_norm_le_le_exp` and
@@ -77,24 +79,19 @@ variable {E F Ω κ : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 section Concentration
 
 /-- The second moment of a `K`-Lipschitz function of a standard Gaussian vector exceeds the square
-of its mean by at most `3 K²`. -/
+of its mean by at most `K²`. This is the Gaussian Poincaré inequality; the linear functions give
+equality. -/
 theorem _root_.LipschitzWith.integral_sq_stdGaussian_le {f : E → ℝ} {K : ℝ≥0}
     (hf : LipschitzWith K f) :
     (∫ x, f x ∂stdGaussian E) ^ 2 ≤ ∫ x, f x ^ 2 ∂stdGaussian E ∧
-      ∫ x, f x ^ 2 ∂stdGaussian E ≤ (∫ x, f x ∂stdGaussian E) ^ 2 + 3 * (K : ℝ) ^ 2 := by
-  have hfL : MemLp f 2 (stdGaussian E) :=
-    hf.comp_memLp_of_isFiniteMeasure IsGaussian.memLp_two_id
-  have hsub := hf.hasSubgaussianMGF_stdGaussian_sub_integral
-  set m := ∫ x, f x ∂stdGaussian E
-  have hv : ∫ x, (f x - m) ^ 2 ∂stdGaussian E = ∫ x, f x ^ 2 ∂stdGaussian E - m ^ 2 := by
-    rw [← variance_eq_integral hfL.aemeasurable, variance_eq_sub hfL]
-    rfl
-  have h0 : 0 ≤ ∫ x, (f x - m) ^ 2 ∂stdGaussian E := integral_nonneg fun x => sq_nonneg _
-  have h1 := hsub.integral_sq_le
-  have hpi : ((NNReal.pi ^ 2 / 4 * K ^ 2 : ℝ≥0) : ℝ) ≤ 3 * (K : ℝ) ^ 2 := by
-    push_cast [NNReal.coe_real_pi]
-    have : Real.pi ^ 2 / 4 ≤ 3 := by nlinarith [Real.pi_pos, Real.pi_lt_d4]
-    exact mul_le_mul_of_nonneg_right this (sq_nonneg _)
+      ∫ x, f x ^ 2 ∂stdGaussian E ≤ (∫ x, f x ∂stdGaussian E) ^ 2 + (K : ℝ) ^ 2 := by
+  have hv := variance_eq_sub (hf.comp_memLp_of_isFiniteMeasure IsGaussian.memLp_two_id :
+    MemLp f 2 (stdGaussian E))
+  have h0 := variance_nonneg f (stdGaussian E)
+  have hP := TauCeti.Probability.poincareInequality_stdGaussian (E := E)
+  have h1 := hP.variance_le_of_lipschitzWith zero_le_one hf
+  rw [one_mul] at h1
+  simp only [Pi.pow_apply] at hv
   exact ⟨by linarith, by linarith⟩
 
 /-- **Comparison of Lipschitz functions of independent Gaussian vectors.** If the mean of `f`
@@ -177,7 +174,7 @@ theorem integral_sqrt_sum_max_sq_stdGaussian (b : κ → ℝ) (R : ℝ) :
     ∫ x : EuclideanSpace ℝ κ, √(∑ k, max (b k + R * x k) 0 ^ 2)
         ∂stdGaussian (EuclideanSpace ℝ κ) ≤
       √(∑ k, ∫ z, max (b k + R * z) 0 ^ 2 ∂gaussianReal 0 1) ∧
-    √((∑ k, ∫ z, max (b k + R * z) 0 ^ 2 ∂gaussianReal 0 1) - 3 * R ^ 2) ≤
+    √((∑ k, ∫ z, max (b k + R * z) 0 ^ 2 ∂gaussianReal 0 1) - R ^ 2) ≤
       ∫ x : EuclideanSpace ℝ κ, √(∑ k, max (b k + R * x k) 0 ^ 2)
         ∂stdGaussian (EuclideanSpace ℝ κ) := by
   have hL := EuclideanSpace.lipschitzWith_sqrt_sum_max_add_mul_sq b R
@@ -392,13 +389,13 @@ probability that some unit vector `y` satisfies `b k ≤ (A y) k` for all `k` is
 theorem IsStandardGaussianOperator.measureReal_exists_norm_eq_one_le_exp
     {A : Ω → E →L[ℝ] EuclideanSpace ℝ κ} (hA : IsStandardGaussianOperator A P) (b : κ → ℝ) {Δ : ℝ}
     (hΔ : 0 ≤ Δ) (h : √(Module.finrank ℝ E) + Δ ≤
-      √((∑ k, ∫ z, max (b k + z) 0 ^ 2 ∂gaussianReal 0 1) - 3)) :
+      √((∑ k, ∫ z, max (b k + z) 0 ^ 2 ∂gaussianReal 0 1) - 1)) :
     P.real {ω | ∃ y, ‖y‖ = 1 ∧ ∀ k, b k ≤ A ω y k} ≤
       4 * Real.exp (-Δ ^ 2 / (2 * Real.pi ^ 2)) := by
   have hf := EuclideanSpace.lipschitzWith_sqrt_sum_max_add_mul_sq b 1
   rw [nnNorm_one] at hf
   have h1 := (integral_sqrt_sum_max_sq_stdGaussian b 1).2
-  simp only [one_mul, one_pow, mul_one] at h1
+  simp only [one_mul, one_pow] at h1
   have h2 := hf.measureReal_prod_stdGaussian_le (lipschitzWith_one_norm (E := E)) hΔ (by
     simp only [one_mul]
     linarith [TauCeti.Probability.integral_norm_stdGaussian_le E])
@@ -426,7 +423,7 @@ theorem IsStandardGaussianOperator.measureReal_exists_norm_eq_one_le_exp_finrank
     nlinarith [Real.pi_gt_three]
   · refine (hA.measureReal_exists_norm_eq_one_le_exp b (Δ := η * √N / 2)
       (by positivity) ?_).trans_eq ?_
-    · refine Real.le_sqrt_of_sq_le ((le_sub_iff_add_le.2 ?_).trans (sub_le_sub_right h 3))
+    · refine Real.le_sqrt_of_sq_le ((le_sub_iff_add_le.2 ?_).trans (sub_le_sub_right h 1))
       nlinarith [Real.sq_sqrt hN, Real.sqrt_nonneg N, mul_nonneg hη (Real.sqrt_nonneg N)]
     · congr 2
       rw [div_pow, mul_pow, Real.sq_sqrt hN]

@@ -290,13 +290,13 @@ $w\ne0$ because $K$ is not empty. Take $u=w/\|w\|$.
   \lean{LipschitzWith.integral_sq_stdGaussian_le, LipschitzWith.measureReal_prod_stdGaussian_le}
   \leanok
 Let $f$ and $f'$ be $L$-Lipschitz functions on two Euclidean spaces, and let $g,g'$ be independent standard Gaussian vectors.
-Then $\mathbb E f(g)^2-3L^2\le(\mathbb E f(g))^2\le\mathbb E f(g)^2$. If $\mathbb E f'(g')+\Delta\le\mathbb E f(g)$ with
+Then $\mathbb E f(g)^2-L^2\le(\mathbb E f(g))^2\le\mathbb E f(g)^2$. If $\mathbb E f'(g')+\Delta\le\mathbb E f(g)$ with
 $\Delta\ge0$, then $\mathbb P(f(g)\le f'(g'))\le2\exp(-\Delta^2/(2\pi^2L^2))$.
 \end{lemma}
 
 \begin{proof}\leanok
-By Gaussian concentration, $f(g)-\mathbb E f(g)$ is sub-Gaussian with variance proxy $\pi^2L^2/4\le3L^2$, and the variance is
-at most the proxy. If $f(g)\le f'(g')$, then $f(g)\le\mathbb E f(g)-\Delta/2$ or $f'(g')\ge\mathbb E f'(g')+\Delta/2$. Each
+By the Gaussian Poincar\'e inequality the variance of $f(g)$ is at most $L^2$. By Gaussian concentration,
+$f(g)-\mathbb E f(g)$ is sub-Gaussian with variance proxy $\pi^2L^2/4$. If $f(g)\le f'(g')$, then $f(g)\le\mathbb E f(g)-\Delta/2$ or $f'(g')\ge\mathbb E f'(g')+\Delta/2$. Each
 event has probability at most $\exp(-(\Delta/2)^2/(2\cdot\pi^2L^2/4))$.
 \end{proof}
 

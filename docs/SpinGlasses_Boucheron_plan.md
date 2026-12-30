@@ -70,15 +70,18 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 10.13–10.15, 10.17 (Gaussian isoperimetric theorem) | **done**, see below; Tau Ceti has only dimension one |
 | 10.16 (differentiability for unions of balls) | not needed, see the generality notes |
 | Exercises of Chapter 10 | not done |
-| 11.1, 11.8–11.11 (variance of suprema) | **missing** |
-| 11.2, 13.9, 13.10 (Nemirovski) | **missing** |
-| 11.3–11.7 | LML: `Symmetrization.lean`, `RademacherContraction.lean`, `GaussianMaximum*`; lower bound in 11.3 to check |
-| 11.12–11.15 | Tau Ceti: `RademacherSum/Levy.lean`, `IndependentSeries/HoffmannJorgensen.lean`; for suprema to check |
-| 11.16, 11.17 | **missing** |
-| 12.1 | to check (LML: `SupremumBoundedDifferences.lean`) |
-| 12.2, 12.5–12.8 | Tau Ceti: `EntropyMethod/{BoundedProcess,Bousquet}.lean` |
-| 12.3, 12.4 (Panchenko) | LML: 7.6 and 7.3 of van Handel; the statement itself to check |
-| 12.9–12.13 (Klein–Rio, Samson, Pearson's statistic) | **missing** |
+| 11.1, 11.10, 11.11 (variance of suprema) | done: `ForMathlib/Probability/Concentration/SupremumVariance.lean`, for countable families without attained suprema |
+| 11.4, 11.8, 11.9 | done, 11.8 corrected: `Moments/{Symmetrization,Desymmetrization,RademacherContraction}.lean`; counterexample in `SupremumVarianceCounterexample.lean` |
+| 11.2, 11.3 | done: `Concentration/Nemirovski.lean` (sign-invariant laws, also centered vectors), `Concentration/NemirovskiOptimality.lean`, `Gaussian/SupNormMean.lean`, `MaximumDistributionFunction.lean`. Kept: the lower bound in 11.3 needs an atomless law with a concave distribution function. Open: the three asymptotic regimes of `V / Σ²` for Gaussian entries |
+| 13.9, 13.10 (Nemirovski for other norms) | **missing** |
+| 11.5–11.7 | done: `RademacherContraction.lean`; 11.5 is the case `u = α v` |
+| 11.12–11.15 | done: `Moments/IndependentSum/HoffmannJorgensen.lean` (three separate levels, any seminormed group); 11.12 is Lévy's inequality in Tau Ceti. Kept: finitely many vectors indexed by `ℕ`, as in Tau Ceti; for a finite index set `T` use the sup norm on `T → ℝ` |
+| 11.16, 11.17 | done with better constants: `Independence/LargeValues.lean`, `Concentration/WeakWimpyVariance.lean`. Kept: one sample space for all `i`, because the symmetrization files have it; pointwise envelopes in 15.14, because the first bound uses them at every sample point |
+| 12.1 | done: first bound `Concentration/SupremumOneSidedLipschitz.lean` (any countable family of one-sided Lipschitz functions), second bound `SupremumBoundedDifferences.lean` |
+| 12.2, 12.5–12.8 | finite families in Tau Ceti: `EntropyMethod/{BoundedProcess,Bousquet}.lean`; countable families and any upper bound `b`: `Concentration/Bousquet.lean`, by `Moments/CountableSupremum.lean` |
+| 12.3, 12.4 (Panchenko) | done, 12.4 corrected, 12.3 with `√2` for both tails: `Concentration/SelfNormalizedSupremum.lean`, `Kernel/Composition/SelfNormalizedMean.lean`; counterexamples in `SelfNormalizedCounterexamples.lean`. Kept: pointwise envelopes in `L²`, because the suprema must be integrable; the spaces `Z` do not depend on `i`, because Tau Ceti's `swapCoords` has one space |
+| 12.12 (upper tail), 12.13 | done: `Moments/SubGammaQuantile.lean`, `Concentration/PearsonStatistic.lean` with half the constant of the book, from Bousquet's inequality for norms in any separable normed space (`Concentration/NormSumBousquet.lean`). Kept: `X` measurable and one sample space, as in Bousquet's inequality; the bound `n p_j ≥ b⁻²` in place of the minimum of the `p_j` |
+| 12.9–12.11 (Klein–Rio, Samson), lower tail of 12.12 | not done: the book has no proof |
 | 13.1–13.4 | LML: `EntropyChaining.lean`, `CumulantMaximum.lean`; Tau Ceti: `Gaussian/{Slepian,SudakovFernique}.lean` |
 | 13.5, 13.7 (small sets of a VC class) | LML: `UniformLawRadius`/`vc-small-sets`, constants to compare |
 | 13.6 (Haussler) | the exponent `V` is **missing** (LML has `2 + δ`; the book does not prove it) |
@@ -88,7 +91,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 14.1–14.10, Exercise 14.4 (Φ-entropies, Φ-Sobolev) | **done**, see below |
 | 15.1, 15.2 | **done**, see below |
 | 15.3–15.13, 15.15, Exercises 15.1, 15.3–15.5 | **done**, see below |
-| 15.14 | first bound **done**; the second bound needs Theorem 11.17 |
+| 15.14 | **done**; second bound in `Moments/IndependentSum/AbsoluteSupremumMoments.lean` with the constants 12 and 2 |
 | Exercises 15.6–15.10 | not done |
 
 ## Order of work
