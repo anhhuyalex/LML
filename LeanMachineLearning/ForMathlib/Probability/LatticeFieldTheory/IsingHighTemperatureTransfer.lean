@@ -1,0 +1,113 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ConvolutionPow
+public import LeanMachineLearning.ForMathlib.RingTheory.MvPowerSeries.LogPowApply
+
+/-!
+# The high-temperature transfer matrix
+
+Take bonds `e` of a layer, each with a weight `w e` and a flip `δ e` of the state of the layer, and
+a
+weight `D s` for carrying the state `s` to the next layer. The transfer matrix is
+`T s s' = D s * ∑ A, ∏ e ∈ A, w e` over the sets of bonds `A` which flip `s` to `s'`. In the Ising
+model the state is the set of bonds crossing to the next layer, as an element of `V → ZMod 2`, the
+flip of a bond is the indicator of its two ends, and `D s = x ^ hammingNorm s`.
+
+## Main results
+
+* `Ising.pow_highTemperature_apply`: `(T ^ N) 0 0` is the sum over the sets of bonds of the `N`
+  layers whose flips add up to zero.
+* `Ising.highTemperature_map_eq_single`: modulo an ideal containing the weights, `T` is the
+  projector on the zero state.
+* `Ising.exists_coeff_logOf_cylinder`: the coefficients of the logarithm of the sum over `N` layers
+  are affine in `N`.
+
+## References
+
+* Zhiyuan Li, Peijun Li, Kuo Qi, Wenli Sun, *Geometry and formal convergence of the
+  three-dimensional Ising free-energy*, arXiv:2612.02396, equation (A.2) and Lemma A.2.
+-/
+
+public section
+
+open Finset
+
+namespace Ising
+
+variable {E H R : Type*} [Fintype E] [Fintype H] [DecidableEq H] [AddCommGroup H]
+  [CommRing R] (δ : E → H) (w : E → R) (D : H → R)
+
+/-- **The transfer matrix identity**, equation (A.2) of Li, Li, Qi and Sun: the zero entry of the
+`N`-th power is the sum over the sets of bonds `A t` of the layers whose flips add up to zero, the
+`t`-th layer being left in the state given by the flips so far. -/
+theorem pow_highTemperature_apply (N : ℕ) :
+    (Matrix.of (fun s s' ↦ D s * ∑ A with ∑ e ∈ A, δ e = s' - s, ∏ e ∈ A, w e) ^ N) 0 0 =
+      ∑ A : Fin N → Finset E with ∑ t, ∑ e ∈ A t, δ e = 0,
+        ∏ t, D (∑ u with u < t, ∑ e ∈ A u, δ e) * ∏ e ∈ A t, w e := by
+  classical
+  rw [Matrix.pow_convolution_apply D fun h ↦ ∑ A with ∑ e ∈ A, δ e = h, ∏ e ∈ A, w e]
+  simp only [zero_add, prod_mul_distrib]
+  have hexp (h : Fin N → H) : (∏ t, ∑ A with ∑ e ∈ A, δ e = h t, ∏ e ∈ A, w e) =
+      ∑ A : Fin N → Finset E with (fun t ↦ ∑ e ∈ A t, δ e) = h, ∏ t, ∏ e ∈ A t, w e := by
+    rw [prod_univ_sum]
+    refine sum_congr (ext fun A ↦ ?_) fun _ _ ↦ rfl
+    simp [funext_iff]
+  simp only [hexp, mul_sum]
+  rw [← sum_fiberwise_of_maps_to (g := fun A : Fin N → Finset E ↦ fun t ↦ ∑ e ∈ A t, δ e)
+    (t := {h : Fin N → H | ∑ t, h t = 0}) (fun A hA ↦ by simpa using hA)]
+  refine sum_congr rfl fun h hh ↦ sum_congr (ext fun A ↦ ?_) fun A hA ↦ ?_
+  · simp only [mem_filter, mem_univ, true_and, iff_and_self]
+    rintro rfl
+    simpa using hh
+  · rw [mem_filter] at hA
+    simp only [← hA.2]
+
+omit [Fintype H] in
+/-- Modulo an ideal containing the bond weights and the weights of the nonzero states, the transfer
+matrix is the projector on the zero state. -/
+theorem highTemperature_map_eq_single {I : Ideal R} (hw : ∀ e, w e ∈ I) (hD0 : D 0 = 1)
+    (hD : ∀ s ≠ 0, D s ∈ I) :
+    (Matrix.of fun s s' ↦ D s * ∑ A with ∑ e ∈ A, δ e = s' - s, ∏ e ∈ A, w e).map
+      (Ideal.Quotient.mk I) = Matrix.single 0 0 1 := by
+  classical
+  have hw' (e : E) : Ideal.Quotient.mk I (w e) = 0 := Ideal.Quotient.eq_zero_iff_mem.2 (hw e)
+  have hκ (h : H) : Ideal.Quotient.mk I (∑ A with ∑ e ∈ A, δ e = h, ∏ e ∈ A, w e) =
+      if h = 0 then 1 else 0 := by
+    rw [map_sum, sum_filter, sum_eq_single ∅]
+    · simp [eq_comm]
+    · intro A _ hA
+      obtain ⟨e, he⟩ := nonempty_of_ne_empty hA
+      rw [map_prod, prod_eq_zero he (hw' e), ite_self]
+    · simp
+  ext s s'
+  rw [Matrix.map_apply, Matrix.of_apply, map_mul, hκ]
+  rcases eq_or_ne s 0 with rfl | hs
+  · simp [hD0, Matrix.single_apply, eq_comm]
+  · rw [Ideal.Quotient.eq_zero_iff_mem.2 (hD s hs), zero_mul, Matrix.single_apply_of_row_ne hs.symm]
+
+omit [Fintype H] in
+/-- **The logarithm of the sum over `N` layers is affine in `N`** in each degree less than `N`, for
+power series weights without constant term (Li, Li, Qi and Sun, Lemma A.2). -/
+theorem exists_coeff_logOf_cylinder [Finite H] {σ K : Type*} [Finite σ] [CommRing K] [Algebra ℚ K]
+    {w : E → MvPowerSeries σ K} {D : H → MvPowerSeries σ K}
+    (hw : ∀ e, w e ∈ Ideal.span (Set.range MvPowerSeries.X)) (hD0 : D 0 = 1)
+    (hD : ∀ s ≠ 0, D s ∈ Ideal.span (Set.range MvPowerSeries.X)) :
+    ∃ μ a : MvPowerSeries σ K, MvPowerSeries.constantCoeff μ = 1 ∧
+      MvPowerSeries.constantCoeff a = 1 ∧ ∀ (N : ℕ) (d : σ →₀ ℕ), d.degree < N →
+        MvPowerSeries.coeff d (MvPowerSeries.logOf (∑ A : Fin N → Finset E with
+          ∑ t, ∑ e ∈ A t, δ e = 0, ∏ t, D (∑ u with u < t, ∑ e ∈ A u, δ e) * ∏ e ∈ A t, w e)) =
+          MvPowerSeries.coeff d (MvPowerSeries.logOf a) +
+            N • MvPowerSeries.coeff d (MvPowerSeries.logOf μ) := by
+  have := Fintype.ofFinite H
+  obtain ⟨μ, a, hμ, ha, h⟩ := MvPowerSeries.exists_coeff_logOf_pow_apply
+    (highTemperature_map_eq_single δ w D hw hD0 hD)
+  refine ⟨μ, a, hμ, ha, fun N d hd ↦ ?_⟩
+  rw [← pow_highTemperature_apply]
+  exact h N d hd
+
+end Ising

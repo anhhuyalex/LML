@@ -1092,14 +1092,12 @@ Duplicates and generalizations (29 December, after the continuity results):
      `PairwiseTree.lean`. Kept: degrees one or three (the six order identity at a vertex needs it), a field for
      `ζ` (the formula has inverses). Tau Ceti has Stanley's P-partition theory (`pPartitionMvGenFun`, a sum over
      linear extensions) but no product formula for trees.
-  2. Lemma A.2 (stabilization). The spectral step is done without analysis (29 December,
-     `DominantEigenvalue.lean`): over a ring Henselian at `I`, `(T ^ N) i i = a * μ ^ N` modulo `I ^ N`. The
-     placement count is in `BoxTranslates.lean`, for any finite number of directions, and the affine dependence of
-     the logarithm on the length in `LogPowApply.lean`, for any matrix. Still to
-     do: the transfer matrix `D ∏ (1 + w_e X_e)` of the high temperature expansion over `ℚ[[q, y₁, y₂]]`, the
-     identity with the box polynomial, the application of `LogSupport.lean` (coefficients of `log` with one variable
-     per bond depend only on their support and vanish on disconnected supports) to it, and the four box difference. Reuse `IsingCylinder.lean` and the cluster
-     coefficients.
+  2. Lemma A.2 (stabilization). The spectral step is done without analysis (29 December):
+     `DominantEigenvalue.lean`, `LogPowApply.lean` (affine dependence of the logarithm on the length, any matrix),
+     `ConvolutionPow.lean` and `IsingHighTemperatureTransfer.lean` (the transfer matrix for any flips in a finite
+     abelian group). Placement count: `BoxTranslates.lean`, any finite number of directions. Still to do: identify
+     the cylinder sum with the even subgraphs of the box (the longitudinal bonds are determined by the flips), then
+     use `LogSupport.lean` with one variable per bond and the four box difference to get the bulk coefficients.
   3. Lemma A.3 (resonant normal form). The paper uses the Baker–Campbell–Hausdorff series for connected support.
      Possibly avoidable: set the variables outside a disconnected support to zero, so that the operators factor as a
      tensor product and the logarithm has no mixed term. To be checked on paper first.

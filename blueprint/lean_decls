@@ -17013,3 +17013,6 @@ MvPowerSeries.coeff_logOf_rename_mul_rename_eq_zero
 MvPowerSeries.exists_coeff_logOf_pow_apply
 MvPowerSeries.coeff_logOf_eq_of_sub_mem_pow
 Matrix.pow_convolution_apply
+Ising.pow_highTemperature_apply
+Ising.highTemperature_map_eq_single
+Ising.exists_coeff_logOf_cylinder
