@@ -17073,3 +17073,8 @@ SimpleGraph.treeAmplitude_eq_weakOrderSum
 Finset.sum_symmDiff_of_add_self
 Matrix.eigenvector_apply_mem_pow
 Matrix.eigenvalue_sub_second_order_mem_pow
+Matrix.idealFamilySubalgebra
+Matrix.exp_mem_idealFamilySubalgebra
+Matrix.log_mem_idealFamilySubalgebra
+Matrix.log_apply_eq_zero_of_block
+Matrix.conj_apply_mem_pow_of_resonant

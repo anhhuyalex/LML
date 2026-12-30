@@ -3762,6 +3762,23 @@ $\sigma \in \{-1, 1\}^\iota$.
   Theorem~\ref{thm:minimal_transition_normal_form}.
 \end{proof}
 
+\begin{theorem}[The degree bound for the normal form (Li, Li, Qi and Sun, proof of Lemma A.3)]
+  \label{thm:normal_form_degree_bound}
+  \lean{Matrix.idealFamilySubalgebra, Matrix.exp_mem_idealFamilySubalgebra,
+    Matrix.log_mem_idealFamilySubalgebra, Matrix.log_apply_eq_zero_of_block, Matrix.conj_apply_mem_pow_of_resonant}
+  \leanok
+  \uses{thm:resonant_degree_bound, thm:normal_form_generator}
+  In the setting of Theorem~\ref{thm:resonant_degree_bound} with modulus $m + 1$, the entry $(s, s')$ of the
+  normal form $N$ with equal charges lies in $I^{m h}$, where $h (m + 1)$ is the difference of the numbers of
+  flipped spins and $I$ the ideal of the bond variables.
+\end{theorem}
+\begin{proof}\leanok
+  Matrices whose entry $(s, t)$ lies in $J_{st}$, with $J_{ss} = 1$ and $J_{st} J_{tu} \subseteq J_{su}$, form a
+  subalgebra, stable under exponential and logarithm. Take $J_{st} = I^{m |n_t - n_s| / (m + 1)}$ inside a charge
+  block and $0$ across. The generator lies in it by Theorem~\ref{thm:resonant_degree_bound}, hence so does
+  $N = \mathrm{diag}(d) \, e^{W'}$. This replaces the summation along paths of the source.
+\end{proof}
+
 \begin{lemma}[Second order perturbation of an eigenvalue (used in Li, Li, Qi and Sun, Lemma A.5)]
   \label{lem:eigenvalue_second_order}
   \lean{Matrix.eigenvector_apply_mem_pow, Matrix.eigenvalue_sub_second_order_mem_pow}

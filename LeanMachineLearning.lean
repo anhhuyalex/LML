@@ -516,6 +516,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.FermionRow
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.FermionWick
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.GramProjector
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Householder
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.IdealFamily
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.JordanWigner
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LeftEigenProjection
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LeftRightInverse

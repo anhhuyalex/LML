@@ -1193,6 +1193,9 @@ Duplicates and generalizations (29 December, after the continuity results):
        (`DominantEigenvalue.lean`). Left for A.5: the normal form of the grid over the functions regular at
        the root of unity; `N s 0 in I ^ m` for resonant `s` (degree bound); zero couplings to the other
        states; then apply the lemma over the fraction field and read the residue.
+     - Degree of the entries of `N` done (29 December): `Matrix.conj_apply_mem_pow_of_resonant`, through the
+       new `Matrix.idealFamilySubalgebra` (generic; not in Mathlib, Tau Ceti or LML). Left for A.5: the residue
+       identity over the fraction field, the eigenvector of the grid from Lemma A.2, and the tree transport.
 - [ ] Apply the criterion to the Ising series; `d/dq` on `RatFunc ℚ` extends from polynomials by
   `TauCeti.Derivation.extendOfIsLocalization`. Then the transfer to the other series (Lemma 2.3).
 - [ ] Generalizations kept for now, no caller: infinitely many series (apply the criterion to finite subfamilies);

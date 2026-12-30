@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Algebra.ConvolutionConnectedSupport
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.ConnectedDegree
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.IdealFamily
 
 /-!
 # The degree bound for the resonant normal form of the Ising transfer matrix
@@ -22,6 +23,7 @@ which keeps the charge, hence is a nonzero multiple of `m`, costs degree at leas
 * `Matrix.hammingNorm_sub_le_degree_add_one_of_coeff_generator_ne_zero`
 * `Matrix.natAbs_hammingNorm_sub_le_degree_add_one_of_coeff_generator_ne_zero`
 * `Matrix.le_degree_add_one_of_coeff_generator_ne_zero_of_resonant`
+* `Matrix.conj_apply_mem_pow_of_resonant`
 
 ## References
 
@@ -175,5 +177,141 @@ theorem le_degree_add_one_of_coeff_generator_ne_zero_of_resonant {N m : ℕ}
   have hdvd := (ZMod.intCast_eq_intCast_iff_dvd_sub (hammingNorm s) (hammingNorm s') m).1
     (by exact_mod_cast hres)
   exact (Nat.le_of_dvd (by omega) (Int.natCast_dvd.1 hdvd)).trans h
+
+omit [Algebra ℚ R] [Algebra ℚ A] [Fintype E] in
+/-- A class in the truncated polynomials lies in the `k`th power of the ideal of the variables if
+all its monomials up to the truncation have degree at least `k`. -/
+private lemma map_mem_map_idealOfVars_pow {N k : ℕ} (π : MvPolynomial E R →+* A)
+    (hker : RingHom.ker π = idealOfVars E R ^ (N + 1)) (f : MvPolynomial E R)
+    (hf : ∀ ν : E →₀ ℕ, ν.degree ≤ N → f.coeff ν ≠ 0 → k ≤ ν.degree) :
+    π f ∈ (idealOfVars E R).map π ^ k := by
+  rw [← Ideal.map_pow, as_sum f, map_sum]
+  refine sum_mem fun ν hν ↦ ?_
+  by_cases h : ν.degree ≤ N
+  · refine Ideal.mem_map_of_mem _ ((mem_pow_idealOfVars_iff _ _).2 fun μ hμ ↦ ?_)
+    rw [mem_singleton.1 (support_monomial_subset hμ)]
+    exact hf ν h (mem_support_iff.1 hν)
+  · have h0 : π (monomial ν (f.coeff ν)) = 0 := by
+      rw [← RingHom.mem_ker, hker]
+      refine (mem_pow_idealOfVars_iff _ _).2 fun μ hμ ↦ ?_
+      rw [mem_singleton.1 (support_monomial_subset hμ)]
+      omega
+    rw [h0]
+    exact zero_mem _
+
+/-- The number of blocks of length `M` between two numbers which agree modulo `M` is
+subadditive. -/
+private lemma natAbs_div_le_add {M x y z : ℕ} (h : (x : ZMod M) = y) :
+    ((z : ℤ) - x).natAbs / M ≤ ((y : ℤ) - x).natAbs / M + ((z : ℤ) - y).natAbs / M := by
+  have hdvd := (ZMod.intCast_eq_intCast_iff_dvd_sub x y M).1 (by exact_mod_cast h)
+  rw [← Nat.add_div_of_dvd_right (Int.natCast_dvd.1 hdvd)]
+  exact Nat.div_le_div_right (by omega)
+
+/-- A resonant entry of the generator which changes the number of flipped spins by
+`h * (m + 1)` has degree at least `m * h`. -/
+private lemma generator_apply_mem_pow_of_resonant {N m : ℕ} (π : MvPolynomial E R →+* A)
+    (hπ : Function.Surjective π) (hker : RingHom.ker π = idealOfVars E R ^ (N + 1))
+    (a b : E → V) {p : Rˣ}
+    (hp₁ : ∀ k : ℤ, ¬((m + 1 : ℕ) : ℤ) ∣ k → IsUnit (((p ^ k : Rˣ) : R) - 1))
+    {S : Matrix (V → ZMod 2) (V → ZMod 2) A}
+    (hS : ∀ s s', S s s' ∈ (idealOfVars E R).map π)
+    (h0 : ∀ s s', (hammingNorm s : ZMod (m + 1)) = hammingNorm s' → S s s' = 0)
+    (hC : ∀ s s', (hammingNorm s : ZMod (m + 1)) ≠ hammingNorm s' →
+      (exp S * (diagonal (fun s ↦ π (C ((p ^ hammingNorm s : Rˣ) : R))) *
+        𝕄[fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2), fun e ↦ π (X e)]) *
+        exp (-S) : Matrix (V → ZMod 2) (V → ZMod 2) A) s s' = 0)
+    {s s' : V → ZMod 2} (hres : (hammingNorm s : ZMod (m + 1)) = hammingNorm s') :
+    (log (diagonal (fun s ↦ π (C (((p ^ hammingNorm s)⁻¹ : Rˣ) : R))) *
+      (exp S * (diagonal (fun s ↦ π (C ((p ^ hammingNorm s : Rˣ) : R))) *
+        𝕄[fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2), fun e ↦ π (X e)]) *
+        exp (-S))) : Matrix (V → ZMod 2) (V → ZMod 2) A) s s' ∈
+      (idealOfVars E R).map π ^
+        (m * (((hammingNorm s' : ℤ) - hammingNorm s).natAbs / (m + 1))) := by
+  obtain ⟨f, hf⟩ := hπ ((log (diagonal (fun s ↦ π (C (((p ^ hammingNorm s)⁻¹ : Rˣ) : R))) *
+    (exp S * (diagonal (fun s ↦ π (C ((p ^ hammingNorm s : Rˣ) : R))) *
+      𝕄[fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2), fun e ↦ π (X e)]) *
+      exp (-S))) : Matrix (V → ZMod 2) (V → ZMod 2) A) s s')
+  rw [← hf]
+  refine map_mem_map_idealOfVars_pow π hker f fun ν hν hcoeff ↦ ?_
+  have hbound := natAbs_hammingNorm_sub_le_degree_add_one_of_coeff_generator_ne_zero π hπ hker
+    a b hp₁ hS h0 hC hf hν hcoeff
+  have hdvd := (ZMod.intCast_eq_intCast_iff_dvd_sub (hammingNorm s) (hammingNorm s') (m + 1)).1
+    (by exact_mod_cast hres)
+  obtain ⟨q, hq⟩ := Int.natCast_dvd.1 hdvd
+  rw [hq, Nat.mul_div_cancel_left _ m.succ_pos]
+  rw [hq, add_mul, one_mul] at hbound
+  obtain rfl | hq0 := q.eq_zero_or_pos
+  · simp
+  · omega
+
+/-- **The degree bound for the normal form** (Li, Li, Qi and Sun, proof of Lemma A.3): a resonant
+entry which changes the number of flipped spins by `h * (m + 1)` has degree at least `m * h`. -/
+theorem conj_apply_mem_pow_of_resonant {N m : ℕ} (π : MvPolynomial E R →+* A)
+    (hπ : Function.Surjective π) (hker : RingHom.ker π = idealOfVars E R ^ (N + 1))
+    (a b : E → V) {p : Rˣ}
+    (hp₁ : ∀ k : ℤ, ¬((m + 1 : ℕ) : ℤ) ∣ k → IsUnit (((p ^ k : Rˣ) : R) - 1))
+    {S : Matrix (V → ZMod 2) (V → ZMod 2) A}
+    (hS : ∀ s s', S s s' ∈ (idealOfVars E R).map π)
+    (h0 : ∀ s s', (hammingNorm s : ZMod (m + 1)) = hammingNorm s' → S s s' = 0)
+    (hC : ∀ s s', (hammingNorm s : ZMod (m + 1)) ≠ hammingNorm s' →
+      (exp S * (diagonal (fun s ↦ π (C ((p ^ hammingNorm s : Rˣ) : R))) *
+        𝕄[fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2), fun e ↦ π (X e)]) *
+        exp (-S) : Matrix (V → ZMod 2) (V → ZMod 2) A) s s' = 0)
+    {s s' : V → ZMod 2} (hres : (hammingNorm s : ZMod (m + 1)) = hammingNorm s') :
+    (exp S * (diagonal (fun s ↦ π (C ((p ^ hammingNorm s : Rˣ) : R))) *
+        𝕄[fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2), fun e ↦ π (X e)]) *
+        exp (-S) : Matrix (V → ZMod 2) (V → ZMod 2) A) s s' ∈
+      (idealOfVars E R).map π ^
+        (m * (((hammingNorm s' : ℤ) - hammingNorm s).natAbs / (m + 1))) := by
+  classical
+  set I := (idealOfVars E R).map π with hI
+  set c : (V → ZMod 2) → ZMod (m + 1) := fun s ↦ (hammingNorm s : ZMod (m + 1)) with hc
+  set ρ : (V → ZMod 2) → (V → ZMod 2) → ℕ :=
+    fun s t ↦ m * (((hammingNorm t : ℤ) - hammingNorm s).natAbs / (m + 1)) with hρ
+  set D := diagonal (fun s : V → ZMod 2 ↦ π (C ((p ^ hammingNorm s : Rˣ) : R))) with hD
+  set D' := diagonal (fun s : V → ZMod 2 ↦ π (C (((p ^ hammingNorm s)⁻¹ : Rˣ) : R))) with hD'
+  set M := 𝕄[fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2), fun e ↦ π (X e)]
+    with hM
+  set T := exp S * (D * M) * exp (-S) with hT
+  have hDD : D * D' = 1 := by
+    rw [hD, hD', diagonal_mul_diagonal, ← diagonal_one]
+    refine congrArg diagonal (funext fun s ↦ ?_)
+    rw [← map_mul, ← map_mul, Units.mul_inv, map_one, map_one]
+  have hU : IsNilpotent (D' * T - 1) := by
+    have hIN := Ideal.map_pow_eq_bot_of_le_ker π hker.ge
+    refine isNilpotent_diagonal_inv_mul_exp_conj_sub_one hIN (M := M) (S := S)
+      (d := fun s ↦ Units.map (π.comp C).toMonoidHom (p ^ hammingNorm s))
+      (convolution_sub_one_mem _ _ fun e ↦
+        Ideal.mem_map_of_mem _ (Ideal.subset_span ⟨e, rfl⟩)) hS
+  -- the matrices with the filtration of the resonant blocks
+  set J : (V → ZMod 2) → (V → ZMod 2) → Ideal A :=
+    fun s t ↦ if c s = c t then I ^ ρ s t else ⊥ with hJ
+  have hrefl (s) : J s s = ⊤ := by simp [hJ, hρ]
+  have hmul (s t u) : J s t * J t u ≤ J s u := by
+    by_cases h₁ : c s = c t
+    swap
+    · simp [hJ, h₁]
+    by_cases h₂ : c t = c u
+    swap
+    · simp [hJ, h₂]
+    simp only [hJ, h₁, h₂, ite_true, ← pow_add]
+    refine Ideal.pow_le_pow_right ?_
+    simp only [hρ, ← mul_add]
+    exact Nat.mul_le_mul_left _ (natAbs_div_le_add h₁)
+  have hW : log (D' * T) ∈ idealFamilySubalgebra J hrefl hmul := fun s t ↦ by
+    by_cases h : c s = c t
+    · rw [show J s t = I ^ ρ s t from ite_eq_left h]
+      exact generator_apply_mem_pow_of_resonant π hπ hker a b hp₁ hS h0 hC h
+    · rw [show J s t = ⊥ from ite_eq_right h, Ideal.mem_bot]
+      refine log_apply_eq_zero_of_block c (fun s t hst ↦ ?_) h
+      rw [hD', diagonal_mul, hC s t hst, mul_zero]
+  have hexp := exp_mem_idealFamilySubalgebra hW
+  rw [IsNilpotent.exp_log hU] at hexp
+  have h : (D' * T) s s' ∈ I ^ ρ s s' := by
+    simpa only [show J s s' = I ^ ρ s s' from ite_eq_left hres] using hexp s s'
+  rw [show T s s' = π (C ((p ^ hammingNorm s : Rˣ) : R)) * (D' * T) s s' by
+    rw [← diagonal_mul (fun s : V → ZMod 2 ↦ π (C ((p ^ hammingNorm s : Rˣ) : R))),
+      ← Matrix.mul_assoc, ← hD, hDD, Matrix.one_mul]]
+  exact Ideal.mul_mem_left _ _ h
 
 end Matrix
