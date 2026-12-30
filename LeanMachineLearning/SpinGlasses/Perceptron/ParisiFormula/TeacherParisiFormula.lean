@@ -20,7 +20,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLa
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 import LeanMachineLearning.SpinGlasses.Basic
-import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathRefinement
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFieldUpperBound
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherUpperBound
@@ -43,6 +43,8 @@ bound of `TeacherUpperBound.lean` and the lower bound of `TeacherLowerBound.lean
 ## Main declarations
 
 * `SpinGlasses.teacherParisiValue`: the variational value at the overlap `s` with the teacher.
+* `SpinGlasses.mul_integral_sub_log_two_add_le_iSup_of_tendsto`: the two configurations `± τ` need
+  no separate term in the limit if the mean energy is continuous at the overlaps `± 1`.
 * `SpinGlasses.tendsto_integral_log_sum_exp_add_overlap`: the limit of the free energy with an
   additional energy `N g(R)`, where `g` is a continuous function of the overlap `R`.
 * `SpinGlasses.tendsto_integral_isingPatternFreeEnergy_teacher`: the limit of the free energy, for
@@ -214,26 +216,44 @@ theorem bddAbove_range_teacherParisiValue_add
   exact add_le_add (hb ⟨s, rfl⟩) (hb' ⟨s, Ioo_subset_Icc_self s.property, rfl⟩)
 
 /-- **The variational value is at least the value of one configuration** with the overlap `s`: it is
-at least `α m(s) - log 2`, where `m(s)` is the mean energy of a pattern. -/
+at least `α m(s) - log 2`, where `m(s)` is the mean energy of a pattern. The function `f` satisfies
+the integrability conditions at the overlap `s`. -/
 theorem mul_meanEnergy_sub_log_two_le_teacherParisiValue
-    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |f θ z y| ≤ C)
-    (hs : s ∈ Ioo (-1) 1) (hα : 0 ≤ α) :
+    (hf : IsIntegrableActivation (ν.prod (gaussianReal 0 1)) fun θ y =>
+      f θ.1 θ.2 (s * θ.2 + √(1 - s ^ 2) * y)) (hs : s ∈ Ioo (-1) 1) (hα : 0 ≤ α) :
     α * ∫ θ, ∫ y, f θ.1 θ.2 (s * θ.2 + √(1 - s ^ 2) * y) ∂gaussianReal 0 1
       ∂ν.prod (gaussianReal 0 1) - Real.log 2 ≤ teacherParisiValue ν f α s := by
   have hs2 : s ^ 2 < 1 := (sq_lt_one_iff_abs_lt_one s).2 (abs_lt.2 hs)
-  have hFm := measurable_uncurry_overlap hf s
-  rw [← EReal.coe_le_coe_iff, (coe_teacherParisiValue_and_mem_Icc hf hC hs).1, sub_eq_add_neg,
-    EReal.coe_add]
+  rw [← EReal.coe_le_coe_iff, (coe_teacherParisiValue_and_mem_Icc_of_forall_abs_le hs fun q hq =>
+    hf.abs_integral_monotonePathRecursion_le (hq.max_sub_div hs2)).1, sub_eq_add_neg, EReal.coe_add]
   refine le_iInf₂ fun q hq => add_le_add (EReal.coe_le_coe_iff.2 (mul_le_mul_of_nonneg_left ?_ hα))
     (neg_log_two_le_stepPathConjugate_magnetization hs q)
-  have hb (θ : Θ × ℝ) := norm_integral_le_of_ae_norm_le (μ := gaussianReal 0 1)
-    (f := fun y => f θ.1 θ.2 (s * θ.2 + √(1 - s ^ 2) * y)) (ae_of_all _ fun y => hC _ _ _)
-  refine integral_mono (.of_bound hFm.stronglyMeasurable.integral_prod_right'.aestronglyMeasurable C
-    (ae_of_all _ hb))
-    (integrable_monotonePathRecursion_left hFm (fun θ y => hC θ.1 θ.2 _) (hq.max_sub_div hs2))
-    fun θ => ?_
-  simpa using (monotonePathRecursion_mem_Icc (hFm.of_uncurry_left (x := θ))
-    (isBigO_one_add_abs_of_forall_abs_le fun y => hC θ.1 θ.2 _) (hq.max_sub_div hs2)).1
+  exact integral_mono_ae hf.integrable.integral_prod_left
+    (hf.integrable_monotonePathRecursion (hq.max_sub_div hs2))
+    (hf.ae_monotonePathRecursion_mem_Icc.mono fun θ hθ => (hθ _ (hq.max_sub_div hs2)).1)
+
+/-- **The end conditions.** Let `t = ± 1`, let `f` satisfy the integrability conditions at every
+overlap in `(-1, 1)`, and let the mean energy at the overlap `s` converge to `𝔼 f θ z (t z)` as
+`s → t`. Let `e` be continuous at `t` from the inside, and let `teacherParisiValue ν f α s + e s` be
+bounded above. Then the value `α 𝔼 f θ z (t z) - log 2 + e t` of the configuration `t τ` is at most
+the supremum of `teacherParisiValue ν f α s + e s` over `s ∈ (-1, 1)`. -/
+theorem mul_integral_sub_log_two_add_le_iSup_of_tendsto (hfi : ∀ s ∈ Ioo (-1 : ℝ) 1,
+      IsIntegrableActivation (ν.prod (gaussianReal 0 1)) fun θ y =>
+        f θ.1 θ.2 (s * θ.2 + √(1 - s ^ 2) * y)) (hα : 0 ≤ α) {e : ℝ → ℝ}
+    (hb : BddAbove (range fun s : Ioo (-1 : ℝ) 1 => teacherParisiValue ν f α s + e s)) {t : ℝ}
+    (ht : t ^ 2 = 1) (he : ContinuousWithinAt e (Ioo (-1) 1) t)
+    (hlim : Tendsto (fun s => ∫ θ, ∫ y, f θ.1 θ.2 (s * θ.2 + √(1 - s ^ 2) * y) ∂gaussianReal 0 1
+      ∂ν.prod (gaussianReal 0 1)) (𝓝[Ioo (-1) 1] t)
+        (𝓝 (∫ θ, f θ.1 θ.2 (t * θ.2) ∂ν.prod (gaussianReal 0 1)))) :
+    α * ∫ θ, f θ.1 θ.2 (t * θ.2) ∂ν.prod (gaussianReal 0 1) - Real.log 2 + e t ≤
+      ⨆ s : Ioo (-1 : ℝ) 1, (teacherParisiValue ν f α s + e s) := by
+  have ht1 : t ∈ Icc (-1 : ℝ) 1 := abs_le.1 ((sq_le_one_iff_abs_le_one t).1 ht.le)
+  have := mem_closure_iff_nhdsWithin_neBot.1 (closure_Ioo (by norm_num : (-1 : ℝ) ≠ 1) ▸ ht1)
+  refine le_of_tendsto (((hlim.const_mul α).sub_const _).add he) ?_
+  filter_upwards [self_mem_nhdsWithin] with s hs
+  exact (add_le_add_left
+    (mul_meanEnergy_sub_log_two_le_teacherParisiValue (hfi s hs) hs hα) _).trans
+      (le_ciSup hb ⟨s, hs⟩)
 
 /-- The residual path `(q - c) / (1 - c)` of a path `q` with values in `[c, 1)` on the partition of
 a cascade is a step path. If `q` is the maximum of `p` and `c`, then it is `(p - c)⁺ / (1 - c)`. -/
@@ -415,13 +435,6 @@ theorem measureReal_freeEnergy_lt_neg_log_two_le
   refine (mem_ofPred_eq ▸ hx).not_ge ?_
   calc -Real.log 2 = (N : ℝ)⁻¹ * -(N * Real.log 2) := by field_simp
     _ ≤ _ := mul_le_mul_of_nonneg_left h2 (by positivity)
-
-/-- The weight `2^{-N}` of the configurations as a part of the energy. -/
-private theorem log_inv_two_pow_mul_sum_exp {N : ℕ} (F : (Fin N → ℤˣ) → ℝ) :
-    Real.log ((2 ^ N)⁻¹ * ∑ σ, Real.exp (F σ)) =
-      Real.log (∑ σ, Real.exp (-Real.log (2 ^ N) + F σ)) := by
-  simp only [Real.exp_add, Real.exp_neg, Real.exp_log (by positivity : (0 : ℝ) < 2 ^ N),
-    Finset.mul_sum]
 
 /-- The energy of a configuration for `M` patterns is integrable if `f` is integrable at every
 overlap in `[-1, 1]`. -/
@@ -725,20 +738,10 @@ theorem mul_integral_sub_log_two_le_iSup_teacherParisiValue
     (hc : ∀ᵐ θ ∂ν.prod (gaussianReal 0 1), ContinuousAt (f θ.1 θ.2) (s₀ * θ.2)) :
     α * ∫ θ, f θ.1 θ.2 (s₀ * θ.2) ∂ν.prod (gaussianReal 0 1) - Real.log 2 ≤
       ⨆ s : Ioo (-1 : ℝ) 1, teacherParisiValue ν f α s := by
-  have hlim : Tendsto (fun n : ℕ => s₀ * (1 - 1 / ((n : ℝ) + 1))) atTop (𝓝 s₀) := by
-    simpa using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_sub 1 |>.const_mul s₀
-  refine le_of_tendsto' (((tendsto_meanEnergy_of_continuousAt hf hC hs₀ hlim hc).const_mul
-    α).sub_const _) fun n => ?_
-  have hn : s₀ * (1 - 1 / ((n : ℝ) + 1)) ∈ Ioo (-1) 1 := by
-    have h1 : (0 : ℝ) < 1 / ((n : ℝ) + 1) := Nat.one_div_pos_of_nat
-    have h2 : 1 / ((n : ℝ) + 1) ≤ 1 :=
-      (div_le_one (by positivity)).2 (by linarith [n.cast_nonneg (α := ℝ)])
-    have h0 : |s₀| = 1 := by rwa [← abs_one, ← sq_eq_sq_iff_abs_eq_abs, one_pow]
-    refine abs_lt.1 ?_
-    rw [abs_mul, h0, one_mul]
-    exact abs_lt.2 ⟨by linarith, by linarith⟩
-  exact (mul_meanEnergy_sub_log_two_le_teacherParisiValue hf hC hn hα).trans
-    (le_ciSup (bddAbove_range_teacherParisiValue hf hC α) ⟨_, hn⟩)
+  simpa using mul_integral_sub_log_two_add_le_iSup_of_tendsto (ν := ν) (e := fun _ => 0)
+    (fun s _ => .of_abs_le (measurable_uncurry_overlap hf s) fun _ _ => hC _ _ _) hα
+    (by simpa using bddAbove_range_teacherParisiValue hf hC α) hs₀ continuousWithinAt_const
+    (tendsto_meanEnergy_of_continuousAt hf hC hs₀ (tendsto_id'.2 nhdsWithin_le_nhds) hc)
 
 /-- **The Parisi formula with a teacher for continuous activation functions.** If `f θ z` is
 continuous at `z` and at `-z` for almost all `(θ, z)`, then the mean free energy per spin converges

@@ -236,12 +236,13 @@ theorem integral_isingPatternFreeEnergy_teacher_eq
   simp only [integral_const, probReal_univ, one_smul]
 
 /-- The free energy of the configurations with an overlap in a set, with an additional energy
-`h (R)` of the overlap `R`, is a measurable function of the patterns. -/
+`e σ` that does not depend on the patterns, is a measurable function of the patterns. -/
 theorem measurable_log_sum_exp_add_mem (hf : Measurable fun p : Θ × ℝ × ℝ => f p.1 p.2.1 p.2.2)
-    {N M : ℕ} (τ : Fin N → ℤˣ) (I : Set ℝ) [DecidablePred (· ∈ I)] (h : ℝ → ℝ) :
+    {N M : ℕ} (τ : Fin N → ℤˣ) (I : Set ℝ) [DecidablePred (· ∈ I)]
+    (e : (Fin N → ℤˣ) → ℝ) :
     Measurable fun x : Fin M → Θ × (Fin N → ℝ) => Real.log (
       ∑ σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I},
-        Real.exp (h overlap[N, τ, σ.val] + ∑ i, teacherEnergy[N, f, τ] σ.val (x i))) :=
+        Real.exp (e σ.val + ∑ i, teacherEnergy[N, f, τ] σ.val (x i))) :=
   Real.measurable_log.comp (Finset.measurable_sum _ fun σ _ => Real.measurable_exp.comp
     ((Finset.measurable_sum _ fun i _ => (measurable_teacherEnergy hf τ σ.val).comp
       (measurable_pi_apply i)).const_add _))
@@ -313,20 +314,20 @@ theorem integral_log_sum_exp_window_le_slice
     _ = _ := by ring
 
 /-- **The field of the teacher as an independent type,** for the free energy of the configurations
-with an overlap in a set. A function `h` of the overlap is added to the energy. -/
+with an overlap in a set. An energy `e σ` that does not depend on the patterns is added. -/
 theorem integral_log_sum_exp_add_mem_resampled_eq
     (hf : Measurable fun p : Θ × ℝ × ℝ => f p.1 p.2.1 p.2.2) {N : ℕ} (hN : N ≠ 0) (M : ℕ)
-    (τ : Fin N → ℤˣ) (I : Set ℝ) [DecidablePred (· ∈ I)] (h : ℝ → ℝ) :
+    (τ : Fin N → ℤˣ) (I : Set ℝ) [DecidablePred (· ∈ I)] (e : (Fin N → ℤˣ) → ℝ) :
     ∫ x, Real.log (∑ σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I},
-        Real.exp (h overlap[N, τ, σ.val] + ∑ i, resampledEnergy[N, f, τ] σ.val (x i)))
+        Real.exp (e σ.val + ∑ i, resampledEnergy[N, f, τ] σ.val (x i)))
           ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν.prod (gaussianReal 0 1), N]) =
       ∫ x, Real.log (∑ σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I},
-        Real.exp (h overlap[N, τ, σ.val] + ∑ i, teacherEnergy[N, f, τ] σ.val (x i)))
+        Real.exp (e σ.val + ∑ i, teacherEnergy[N, f, τ] σ.val (x i)))
           ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) := by
-  obtain ⟨T, hT, he⟩ := exists_measurePreserving_teacherEnergy_resampled ν hN τ M
+  obtain ⟨T, hT, hTr⟩ := exists_measurePreserving_teacherEnergy_resampled ν hN τ M
   rw [← hT.integral_comp_of_aestronglyMeasurable
-    (measurable_log_sum_exp_add_mem hf τ I h).aestronglyMeasurable]
-  simp only [he]
+    (measurable_log_sum_exp_add_mem hf τ I e).aestronglyMeasurable]
+  simp only [hTr]
 
 /-- The field of the teacher as an independent type, without an energy of the overlap. -/
 theorem integral_log_sum_exp_mem_resampled_eq
@@ -360,7 +361,7 @@ theorem integral_log_sum_exp_add_mem_teacher_eq
       simpa only [zsmul_eq_mul] using
         measurePreserving_units_zsmul_pi (fun _ => gaussianReal 0 1) r)
   rw [← hT.integral_comp_of_aestronglyMeasurable
-    (measurable_log_sum_exp_add_mem hf τ' I h).aestronglyMeasurable]
+    (measurable_log_sum_exp_add_mem hf τ' I fun σ => h overlap[N, τ', σ]).aestronglyMeasurable]
   refine integral_congr_ae (.of_forall fun x => congrArg Real.log ?_)
   have ho (σ : Fin N → ℤˣ) : overlap[N, r * τ', r * σ] = overlap[N, τ', σ] := by
     refine congrArg _ (Finset.sum_congr rfl fun i _ => ?_)
@@ -394,7 +395,8 @@ theorem integral_log_sum_exp_add_overlap_eq
         ∑ i, resampledEnergy[N, f, (1 : Fin N → ℤˣ)] σ (x i)))
           ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν.prod (gaussianReal 0 1), N]) := by
   have h1 := (integral_log_sum_exp_add_mem_teacher_eq (ν := ν) hf M τ 1 univ h).trans
-    (integral_log_sum_exp_add_mem_resampled_eq hf hN M 1 univ h).symm
+    (integral_log_sum_exp_add_mem_resampled_eq hf hN M 1 univ fun σ =>
+      h overlap[N, (1 : Fin N → ℤˣ), σ]).symm
   refine (integral_congr_ae (.of_forall fun x => congrArg Real.log ?_)).trans
     (h1.trans (integral_congr_ae (.of_forall fun x => congrArg Real.log ?_)))
   · exact (Fintype.sum_equiv (Equiv.subtypeUnivEquiv fun _ => mem_univ _) _ _ fun _ => rfl).symm

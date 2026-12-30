@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogSumExpShift
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ParameterSelection
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.IndependentLinearForms
@@ -109,13 +110,17 @@ theorem isingPatternFreeEnergy_def (U : (Fin N → ℤˣ) → 𝒳 → ℝ) (x :
     isingPatternFreeEnergy U x =
       Real.log ((2 ^ N)⁻¹ * ∑ σ : Fin N → ℤˣ, Real.exp (∑ a, U σ (x a))) := rfl
 
+/-- The weight `2^{-N}` of the configurations as a part of the energy. -/
+theorem log_inv_two_pow_mul_sum_exp (F : (Fin N → ℤˣ) → ℝ) :
+    Real.log ((2 ^ N)⁻¹ * ∑ σ, Real.exp (F σ)) =
+      Real.log (∑ σ, Real.exp (-Real.log (2 ^ N) + F σ)) := by
+  rw [Real.log_mul_sum_exp _ _ (by positivity), Real.log_inv]
+
 /-- The free energy with the weight `2^{-N}` as part of the energy. -/
 theorem isingPatternFreeEnergy_eq_log_sum_exp (U : (Fin N → ℤˣ) → 𝒳 → ℝ) (x : Fin M → 𝒳) :
     isingPatternFreeEnergy U x =
       Real.log (∑ σ : Fin N → ℤˣ, Real.exp (-Real.log (2 ^ N) + ∑ a, U σ (x a))) := by
-  simp only [Real.exp_add, Real.exp_neg, Real.exp_log (by positivity : (0 : ℝ) < 2 ^ N),
-    ← Finset.mul_sum]
-  exact isingPatternFreeEnergy_def U x
+  rw [isingPatternFreeEnergy_def, log_inv_two_pow_mul_sum_exp]
 
 /-- The free energy is nondecreasing in the energies of the patterns. -/
 theorem isingPatternFreeEnergy_mono {U V : (Fin N → ℤˣ) → 𝒳 → ℝ} {x : Fin M → 𝒳}
@@ -334,12 +339,8 @@ theorem memLp_two_and_variance_isingPatternFreeEnergy_le_of_abs_le [MeasurableSp
     (hU : ∀ σ, Measurable (U σ)) {K : ℝ} (hK : ∀ σ y, |U σ y| ≤ K) :
     MemLp (fun x => isingPatternFreeEnergy U x) 2 (Measure.pi ρ) ∧
       Var[fun x => isingPatternFreeEnergy U x; Measure.pi ρ] ≤ K ^ 2 * m := by
-  have hm (σ : Fin N → ℤˣ) (a : Fin m) : MemLp (fun x : Fin m → 𝒳 => U σ (x a)) 2
-      (Measure.pi ρ) :=
-    .of_bound ((hU σ).comp (measurable_pi_apply a)).aestronglyMeasurable K
-      (ae_of_all _ fun x => hK _ _)
-  have h1 := memLp_two_log_sum_exp (μ := Measure.pi ρ) fun σ : Fin N → ℤˣ =>
-    (memLp_const (-Real.log (2 ^ N))).add (memLp_finsetSum Finset.univ fun a _ => hm σ a)
+  have h1 := memLp_two_log_sum_exp_add_sum_of_abs_le (μ := ρ)
+    (g := fun _ => U) (fun _ => hU) (fun _ => hK) fun _ => -Real.log (2 ^ N)
   have h2 := variance_log_sum_exp_add_sum_le_of_abs_le (μ := ρ)
     (g := fun _ => U) (fun _ => hU) (fun _ => hK) fun _ => -Real.log (2 ^ N)
   rw [Fintype.card_fin] at h2
@@ -378,11 +379,7 @@ theorem tendsto_integral_sq_isingPatternFreeEnergy_sub_of_tendsto_integral {D : 
       ∂(Measure.pi (ρ N))) atTop (𝓝 0) := by
   have hlim := (hM.mul tendsto_inv_atTop_nhds_zero_nat).mul_const D
   rw [mul_zero, zero_mul] at hlim
-  refine tendsto_integral_sq_sub_of_tendsto_variance
-    (hV.mono fun N h => h.1.const_mul (N : ℝ)⁻¹) (by simpa only [integral_const_mul] using hP)
-    (squeeze_zero' (.of_forall fun N => variance_nonneg _ _) (hV.mono fun N h => ?_) hlim)
-  rw [variance_const_mul]
-  exact (mul_le_mul_of_nonneg_left h.2 (sq_nonneg _)).trans_eq (by ring)
+  exact tendsto_integral_sq_mul_sub_of_variance_le hV hP (hlim.congr fun N => by ring)
 
 /-- For bounded energies, convergence of the mean free energy implies convergence in mean
 square. -/

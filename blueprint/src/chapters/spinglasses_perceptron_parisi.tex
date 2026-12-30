@@ -2015,7 +2015,10 @@ The pressure in (2.1) is $p_N(f)=F_{N,M}(f)/N$. For a fixed $\sigma$ the field $
         MeasureTheory.integral_sq_log_sum_exp_sub_le,
         MeasureTheory.integral_log_sum_exp_mem_Icc,
         MeasureTheory.convexOn_integral_log_sum_exp,
-        MeasureTheory.eventually_forall_abs_integral_log_sum_exp_sub_le}
+        MeasureTheory.eventually_forall_abs_integral_log_sum_exp_sub_le,
+        MeasureTheory.memLp_two_log_sum_exp_add_sum_of_abs_le,
+        MeasureTheory.tendsto_integral_sq_mul_log_sum_exp_sub_of_abs_le,
+        MeasureTheory.tendsto_integral_abs_mul_log_sum_exp_sub_of_abs_le}
   \leanok
   \uses{thm:pp:convex-approximation}
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:finite-estimates}; compare OpenAI
@@ -2028,6 +2031,7 @@ $F=\log\sum_{s\in S}\exp\big(h(s)+\sum_ag_a(s,x_a)\big)$ and $Z_0=\log\sum_se^{h
 \item Let $g_a(s,x)=f(\varphi_s(x))$, where the $x_a$ are identically distributed and the law $\nu$ of $\varphi_s(x_a)$ does not depend on $s$. Let $f_n\to f$ almost everywhere for $\nu$, with
 $|f_n|\le B$ and $\int e^{tB}\,d\nu<\infty$ for all $t$. Then for every $\varepsilon>0$ and all large $n$ the mean free energies for $f_n$ and $f$ differ by at most $\varepsilon M$. Here $n$ does not depend on
 $S$, $h$, $M$, the law of the $x_a$, or the maps $\varphi_s$.
+\item Let $|g_a(s,x)|\le C$ for all $a,s,x$. Then $F$ is square integrable. Let such systems with $M_N$ points and the same $C$ and numbers $r_N$ be given, with $r_N^2M_N\to0$ and $r_N\,\mathbb E F_N\to p$. Then $r_NF_N\to p$ in $L^2$ and in $L^1$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
@@ -2042,6 +2046,8 @@ independence.
 
 (3) Let $M\ge1$. The functional $\Phi(f)=(\mathbb E F-Z_0)/M$ is convex in $f$, since the energy is affine in $f$. By (2), $\int f\,d\nu\le\Phi(f)\le\log\int e^f\,d\nu$. Use
 Theorem~\ref{thm:pp:convex-approximation}.
+
+(4) A change of one point changes $F$ by at most $2C$, so the inequality of Efron and Stein gives $\operatorname{Var}(r_NF_N)\le C^2r_N^2M_N\to0$ with the constant for bounded differences.
 \end{proof}
 
 \begin{theorem}[Estimates for the free energy of the perceptron]\label{thm:pp:finite-estimates}
@@ -4367,6 +4373,7 @@ The derivatives of $f(N^{-1/2}\sigma\cdot x)$ in one entry are of order $N^{-1/2
         SpinGlasses.tendsto_integral_perceptronFreeEnergy_of_moments,
         SpinGlasses.memLp_two_perceptronFreeEnergy_of_abs_le,
         MeasureTheory.tendsto_integral_sq_sub_of_tendsto_variance,
+        MeasureTheory.tendsto_integral_sq_mul_sub_of_variance_le,
         SpinGlasses.tendsto_integral_sq_perceptronFreeEnergy_sub_of_moments,
         SpinGlasses.tendsto_measureReal_perceptronFreeEnergy_sub_of_moments,
         SpinGlasses.tendsto_integral_perceptronFreeEnergy_rademacher}
@@ -5959,27 +5966,6 @@ We prove (3), and (1) is the case $g=0$.
 \emph{Part (2).} The recursion is at least the mean of the function, and $S^s\ge-\log2$ by the path $h=0$. So $P(s)\ge\alpha\,m(s)-\log2$ with the mean energy $m(s)=\mathbb Ef(\theta,z,sz+\sqrt{1-s^2}\,Y)$. If $s\to\pm1$, then $m(s)\to\mathbb Ef(\theta,z,\pm z)$ by the continuity and by dominated convergence. So the last two numbers in (1) are at most $\sup_sP(s)$.
 \end{proof}
 
-\begin{theorem}[A uniform external field]\label{thm:pp:uniform-field}
-  \lean{SpinGlasses.integral_integral_comp_mul_add_sqrt_mul_eq,
-        SpinGlasses.tendsto_integral_log_sum_exp_add_overlap_of_no_teacher,
-        SpinGlasses.tendsto_integral_log_sum_exp_add_uniform_field}
-  \leanok
-  \uses{thm:pp:teacher-formula}
-\litsource{No source found for this form; for the perceptron without a field OpenAI 2026, Theorem~2.3}
-Let $u_\theta(y)$ be measurable and bounded, let $M_N/N\to\alpha>0$, and let the pairs $(\theta_a,y_a)$ be independent, where $y_a$ is a standard Gaussian vector in $\mathbb R^N$. There is no teacher. Let $P(s)$ be the number in Theorem~\ref{thm:pp:teacher-formula} for the function $f(\theta,z,y)=u_\theta(y)$.
-\begin{enumerate}
-\item For every $h\in\mathbb R$,
-\[
- \lim_{N\to\infty}\frac1N\mathbb E\log\Big(2^{-N}\sum_\sigma\exp\Big(h\sum_{i\le N}\sigma_i+\sum_{a\le M_N}u_{\theta_a}(N^{-1/2}\sigma\cdot y_a)\Big)\Big)=\sup_{s\in(-1,1)}\big(P(s)+hs\big) .
-\]
-\item More generally, let $g$ be continuous on $[-1,1]$ and let $\tau_N\in\{-1,1\}^N$ be arbitrary. With the energy $Ng(R(\sigma))$ of the overlap of $\sigma$ with $\tau_N$ in the place of $h\sum_i\sigma_i$, the limit is $\sup_{s\in(-1,1)}(P(s)+g(s))$.
-\end{enumerate}
-\end{theorem}
-\begin{proof}
-  \leanok
-For $\tau_N=(1,\dots,1)$ the overlap is $R(\sigma)=\frac1N\sum_i\sigma_i$, so (1) is (2) for $g(s)=hs$. In (2) use Theorem~\ref{thm:pp:teacher-formula}(3) for the function $f(\theta,z,y)=u_\theta(y)$. It remains to show that the two numbers for the configurations $\pm\tau_N$ are at most the supremum. The variable $sz+\sqrt{1-s^2}\,Y$ is standard Gaussian for every $s\in[-1,1]$. So the mean energy $m=\mathbb Eu_\theta(sz+\sqrt{1-s^2}\,Y)$ does not depend on $s$. As in the proof of part~(2) of Theorem~\ref{thm:pp:teacher-formula}, $P(s)\ge\alpha m-\log2$ for $s\in(-1,1)$. Hence $\alpha m-\log2+g(\pm1)=\lim_{s\to\pm1}(\alpha m-\log2+g(s))$ is at most the supremum of $P+g$.
-\end{proof}
-
 \begin{theorem}[The free energy at one overlap with the teacher]\label{thm:pp:teacher-overlap-limit}
   \lean{SpinGlasses.eventually_integral_log_sum_exp_mem_teacher_le,
         SpinGlasses.tendsto_integral_log_sum_exp_overlap_mem_Icc,
@@ -6015,8 +6001,11 @@ So each number $P(s)$ in the formula of Theorem~\ref{thm:pp:teacher-formula} is 
         SpinGlasses.identDistrib_resampledField,
         SpinGlasses.identDistrib_resampledEnergy,
         SpinGlasses.IsIntegrableActivation.of_integrable_exp,
-        SpinGlasses.integrable_and_integral_abs_isingPatternFreeEnergy_teacher_sub_le,
-        SpinGlasses.integrable_and_integral_abs_log_sum_exp_mem_teacher_sub_le,
+        SpinGlasses.integrable_and_integral_abs_log_sum_exp_add_teacher_sub_le,
+        SpinGlasses.integrable_and_integral_abs_log_sum_exp_add_mem_teacher_sub_le,
+        SpinGlasses.abs_integral_integral_sub_le,
+        SpinGlasses.abs_max_iSup_sub_le,
+        SpinGlasses.mul_integral_sub_log_two_add_le_iSup_of_tendsto,
         SpinGlasses.abs_teacherParisiValue_sub_le_of_forall_abs_le,
         SpinGlasses.abs_teacherParisiValue_sub_le,
         SpinGlasses.tendsto_integral_abs_teacher_of_forall_exists_replacement,
@@ -6032,6 +6021,10 @@ So each number $P(s)$ in the formula of Theorem~\ref{thm:pp:teacher-formula} is 
         SpinGlasses.IsTeacherActivation.integrable_freeEnergy,
         SpinGlasses.IsTeacherActivation.mul_integral_sub_log_two_le_iSup,
         SpinGlasses.IsTeacherActivation.tendsto_integral_abs_freeEnergy_sub_iSup,
+        SpinGlasses.IsTeacherActivation.tendsto_integral_abs_log_sum_exp_add_overlap_sub,
+        SpinGlasses.IsTeacherActivation.bddAbove_range_teacherParisiValue_add,
+        SpinGlasses.IsTeacherActivation.tendsto_meanEnergy_of_continuousAt,
+        SpinGlasses.IsTeacherActivation.tendsto_integral_abs_log_sum_exp_add_overlap_sub_iSup,
         SpinGlasses.IsTeacherActivation.of_uniform_truncation,
         SpinGlasses.IsTeacherActivation.of_le_add,
         SpinGlasses.IsTeacherActivation.of_linear_growth,
@@ -6050,8 +6043,9 @@ where $a(\theta,G)$, $c(\theta,G)$, $d(\theta,G)$ and $e^{b(\theta,G)}$ are inte
 \item If $f(\theta,z,\cdot)$ is continuous at $z$ and at $-z$ for almost all $(\theta,z)$, then the limit is $\sup_{s\in(-1,1)}P(s)$.
 \item Statement (1) holds if $|f(\theta,z,y)|\le k(\theta)+L(|z|+|y|)$ and $k(\theta)$ is integrable.
 \item For $f(\theta,y)$ without the variable $z$, the conditions above follow from the conditions~(\ref{eq:pp:random-conditions}) of the theorem without a teacher: then $f(\theta,y)=k(\theta)+b(\theta,y)$ with integrable $k(\theta)$ and $e^{b(\theta,G)}$.
+\item Let $g$ be continuous on $[-1,1]$, and add the energy $Ng(R(\sigma))$ of the overlap with $\tau_N$. Then the limit in (1) is the maximum of $\sup_{s\in(-1,1)}(P(s)+g(s))$, $\alpha\,\mathbb Ef(\theta,z,z)-\log2+g(1)$ and $\alpha\,\mathbb Ef(\theta,z,-z)-\log2+g(-1)$. It is $\sup_{s\in(-1,1)}(P(s)+g(s))$ if the mean energy $m(s)=\mathbb Ef(\theta,z,sz+\sqrt{1-s^2}\,G)$ converges to $m(\pm1)$ as $s\to\pm1$, for example under the continuity condition of (2).
 \end{enumerate}
-More generally, (1) and (2) hold if $f$ satisfies the conditions~(\ref{eq:pp:random-conditions}) at every overlap $s\in[-1,1]$, and if for every $\delta>0$ one bounded measurable function $g$ replaces $f$, in the sense of Theorem~\ref{thm:pp:random-replacement}, at all these overlaps with a mean error of at most $\delta$. For (2) the function $g(\theta,z,\cdot)$ must be continuous wherever $f(\theta,z,\cdot)$ is. Such functions $g$ exist under the following condition of uniform integrability. There is an integrable function $a(\theta,z)$ such that $h=f-a$ and $e^h$ are integrable at every overlap $s\in[-1,1]$, and
+More generally, (1), (2) and (5) hold if $f$ satisfies the conditions~(\ref{eq:pp:random-conditions}) at every overlap $s\in[-1,1]$, and if for every $\delta>0$ one bounded measurable function $g$ replaces $f$, in the sense of Theorem~\ref{thm:pp:random-replacement}, at all these overlaps with a mean error of at most $\delta$. For (2) the function $g(\theta,z,\cdot)$ must be continuous wherever $f(\theta,z,\cdot)$ is. Such functions $g$ exist under the following condition of uniform integrability. There is an integrable function $a(\theta,z)$ such that $h=f-a$ and $e^h$ are integrable at every overlap $s\in[-1,1]$, and
 \begin{equation}\label{eq:pp:teacher-uniform}
  \lim_{J\to\infty}\sup_{|s|\le1}\mathbb E(-J-h_s)^+=0,\qquad
  \lim_{K\to\infty}\sup_{|s|\le1}\mathbb E\big(e^{h_s}-e^{\min(h_s,K)}\big)=0,
@@ -6081,6 +6075,32 @@ Under~(\ref{eq:pp:teacher-uniform}) choose first $J$ and then $K$, so that $\mat
 At every overlap $s$ the variable $sz+\sqrt{1-s^2}\,G$ is standard Gaussian and independent of $\theta$. So the expectations of the bounds do not depend on $s$. They tend to $0$ as $J\to\infty$ and $K\to\infty$, which is~(\ref{eq:pp:teacher-uniform}). This proves (1), and (3) is the case $a=c=k(\theta)+L|z|$, $b=d=L|y|$. For (4) let $k(\theta)=\log\mathbb E_Ge^{f(\theta,G)}$ and $b=f-k$. Then $\mathbb E_Ge^{b(\theta,G)}=1$.
 
 \emph{Step 5.} In (2) the function $g$ is continuous wherever $f$ is continuous. So the last two numbers for $g$ are at most the supremum for $g$, by Theorem~\ref{thm:pp:teacher-formula}(2). By Step~2 the same holds for $f$, up to an error of $2\alpha\delta$.
+
+\emph{Step 6.} For (5), the energy $Ng(R)$ does not depend on the patterns, so the bound of Step~1 holds with the same error. Every number in the limit changes by the same amount $g(s)$, so Step~2 also holds. For the bounded function use Theorem~\ref{thm:pp:teacher-formula}(3) and the concentration of the free energy. If $m(s)\to m(\pm1)$, then $P(s)+g(s)\ge\alpha\,m(s)-\log2+g(s)$ shows that the last two numbers are at most the supremum.
+\end{proof}
+
+\begin{theorem}[A uniform external field]\label{thm:pp:uniform-field}
+  \lean{SpinGlasses.integral_integral_comp_mul_add_sqrt_mul_eq,
+        SpinGlasses.IsTeacherActivation.of_isIntegrableActivation,
+        SpinGlasses.IsIntegrableActivation.tendsto_integral_abs_log_sum_exp_add_overlap_sub,
+        SpinGlasses.IsIntegrableActivation.tendsto_integral_abs_log_sum_exp_add_uniform_field_sub,
+        SpinGlasses.natCast_mul_mul_overlap_one,
+        SpinGlasses.tendsto_integral_abs_log_sum_exp_add_overlap_sub_of_integrable}
+  \leanok
+  \uses{thm:pp:teacher-unbounded}
+\litsource{No source found for this form; for the perceptron without a field OpenAI 2026, Theorem~2.3}
+Let $u_\theta(y)$ be measurable and satisfy the conditions~(\ref{eq:pp:random-conditions}) of the theorem without a teacher. Let $M_N/N\to\alpha>0$, and let the pairs $(\theta_a,y_a)$ be independent, where $y_a$ is a standard Gaussian vector in $\mathbb R^N$. There is no teacher. Let $P(s)$ be the number in Theorem~\ref{thm:pp:teacher-formula} for the function $f(\theta,z,y)=u_\theta(y)$.
+\begin{enumerate}
+\item For every $h\in\mathbb R$,
+\[
+ \frac1N\log\Big(2^{-N}\sum_\sigma\exp\Big(h\sum_{i\le N}\sigma_i+\sum_{a\le M_N}u_{\theta_a}(N^{-1/2}\sigma\cdot y_a)\Big)\Big)\longrightarrow\sup_{s\in(-1,1)}\big(P(s)+hs\big)\qquad\text{in }L^1 .
+\]
+\item More generally, let $g$ be continuous on $[-1,1]$ and let $\tau_N\in\{-1,1\}^N$ be arbitrary. With the energy $Ng(R(\sigma))$ of the overlap of $\sigma$ with $\tau_N$ in the place of $h\sum_i\sigma_i$, the limit is $\sup_{s\in(-1,1)}(P(s)+g(s))$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+For $\tau_N=(1,\dots,1)$ the overlap is $R(\sigma)=\frac1N\sum_i\sigma_i$, so (1) is (2) for $g(s)=hs$. In (2) use Theorem~\ref{thm:pp:teacher-unbounded}(5) for the function $f(\theta,z,y)=u_\theta(y)$. Its condition on the mean energies holds: the variable $sz+\sqrt{1-s^2}\,Y$ is standard Gaussian for every $s\in[-1,1]$, so the mean energy $\mathbb Eu_\theta(sz+\sqrt{1-s^2}\,Y)$ does not depend on $s$.
 \end{proof}
 
 \begin{theorem}[The minimal training loss with a teacher]\label{thm:pp:teacher-min-loss}
@@ -8517,7 +8537,8 @@ so $\int(y_a^4+y_b^4)\,d\nu=6\int y_a^2y_b^2\,d\nu$. The sum over all pairs $(a,
 
 \begin{lemma}[Truncation of a quadratic activation]\label{lem:pp:quadratic-truncation}
   \lean{SpinGlasses.sum_sq_patternField_le,
-        SpinGlasses.integrable_and_integral_abs_perceptronFreeEnergy_half_mul_sq_sub_le,
+        SpinGlasses.integrable_and_integral_abs_log_sum_exp_add_half_mul_sq_sub_le,
+        SpinGlasses.exists_forall_eventually_integral_abs_min_half_mul_sq_sub_le,
         SpinGlasses.integrable_perceptronFreeEnergy_half_mul_sq}
   \leanok
   \uses{lem:pp:orthogonal-fourth-moments, thm:pp:gaussian-hopfield}
@@ -8526,10 +8547,33 @@ Let the patterns $x_a$ have independent standard Gaussian entries, let $f_b(y)=b
 \[
  \mathbb E\,|F_{f_b}-F_g|\le49152\,D\,\frac{4+(1+2(N+M))^2}{M+2}.
 \]
+The same bound holds if any energy $e(\sigma)$ that does not depend on the patterns is added on both sides. Let $M_N/N\to\alpha>0$. Then there is a constant $C$ that depends only on $b$ and $\alpha$, such that for every $K>0$, all energies $e_N(\sigma)$ and all large $N$ the free energies per spin for $f_b$ and $\min(f_b,K)$ differ in mean by at most $C/K$.
 \end{lemma}
 \begin{proof}
   \leanok
-Let $h_a(\sigma)=N^{-1/2}\sum_i\sigma_ix_{ai}$. The vector $N^{-1/2}\sigma$ has norm at most $1$, so $\sum_ah_a(\sigma)^2\le\|x\|^2$ for the operator norm of $x$. This gives $|F_{f_b}|\le|b|\,\|x\|^2/2$, which is integrable. By the Gibbs variational principle $0\le F_{f_b}-F_g\le D\langle\sum_ah_a^4\rangle$, where $\langle\cdot\rangle$ is the Gibbs measure for $f_b$. The weight of $\sigma$ is a function of $\sum_ah_a(\sigma)^2$. So Lemma~\ref{lem:pp:orthogonal-fourth-moments}(3) gives $(M+2)\,\mathbb E\langle\sum_ah_a^4\rangle\le3\,\mathbb E\|x\|^4$. A bound of the moments of the operator norm finishes the proof.
+Let $h_a(\sigma)=N^{-1/2}\sum_i\sigma_ix_{ai}$. The vector $N^{-1/2}\sigma$ has norm at most $1$, so $\sum_ah_a(\sigma)^2\le\|x\|^2$ for the operator norm of $x$. This gives $|F_{f_b}|\le|b|\,\|x\|^2/2$, which is integrable. By the Gibbs variational principle $0\le F_{f_b}-F_g\le D\langle\sum_ah_a^4\rangle$, where $\langle\cdot\rangle$ is the Gibbs measure for $f_b$. The weight of $\sigma$ is a function of $\sum_ah_a(\sigma)^2$. So Lemma~\ref{lem:pp:orthogonal-fourth-moments}(3) gives $(M+2)\,\mathbb E\langle\sum_ah_a^4\rangle\le3\,\mathbb E\|x\|^4$. A bound of the moments of the operator norm finishes the proof of the first bound. The energy $e(\sigma)$ only changes the weight of $\sigma$ by a factor that does not depend on $x$, so Lemma~\ref{lem:pp:orthogonal-fourth-moments}(3) still applies. For the last statement, $f_b(y)-\min(f_b(y),K)\le b^2y^4/(16K)$, and $(4+(1+2(N+M_N))^2)/(N(M_N+2))$ converges.
+\end{proof}
+
+\begin{theorem}[The Hopfield model with Gaussian patterns in a uniform field]\label{thm:pp:quadratic-uniform-field}
+  \lean{SpinGlasses.exists_tendsto_integral_abs_log_sum_exp_add_overlap_half_mul_sq_sub,
+        SpinGlasses.exists_tendsto_integral_abs_log_sum_exp_add_uniform_field_half_mul_sq_sub,
+        MeasureTheory.exists_tendsto_integral_norm_sub_of_forall}
+  \leanok
+  \uses{lem:pp:quadratic-truncation, thm:pp:uniform-field}
+\litsource{No source found for this form of the limit; for the Hopfield model compare Ali, Boursier, Chen, Ho, Issa and Mourrat 2026, arXiv:2611.03306}
+Let $b,h\in\mathbb R$, let $\alpha>0$, and let the patterns $x_a$ have independent standard Gaussian entries. For $K>0$ let $P_K(s)$ be the number in Theorem~\ref{thm:pp:teacher-formula} for the function $f(\theta,z,y)=\min(by^2/2,K)$.
+\begin{enumerate}
+\item The limit $P=\lim_{K\to\infty}\sup_{s\in(-1,1)}(P_K(s)+hs)$ exists and is finite. If $M_N/N\to\alpha$, then
+\[
+ \frac1N\log\Big(2^{-N}\sum_\sigma\exp\Big(h\sum_{i\le N}\sigma_i+\frac b2\sum_{a\le M_N}(N^{-1/2}\sigma\cdot x_a)^2\Big)\Big)\longrightarrow P\qquad\text{in }L^1 .
+\]
+\item The same holds with the energy $Ng(R(\sigma))$ in the place of $h\sum_i\sigma_i$ and $g(s)$ in the place of $hs$, where $g$ is continuous on $[-1,1]$ and $R(\sigma)$ is the overlap with an arbitrary configuration $\tau_N$. The limit does not depend on $\tau_N$.
+\end{enumerate}
+For $b\ge1$ the function $e^{by^2/2}$ is not integrable for the Gaussian law, so Theorem~\ref{thm:pp:uniform-field} does not apply to $by^2/2$ itself.
+\end{theorem}
+\begin{proof}
+  \leanok
+Statement (1) is (2) for $g(s)=hs$ and $\tau_N=(1,\dots,1)$. For (2), Theorem~\ref{thm:pp:uniform-field}(2) applies to $\min(by^2/2,K)$, which is integrable and bounded above. By Lemma~\ref{lem:pp:quadratic-truncation} the free energies per spin with and without the truncation differ in mean by at most $C/K$ for all large $N$, where $C$ does not depend on $g$ and $\tau_N$. So the limits for the truncated functions are a Cauchy family as $K\to\infty$, and the free energy per spin converges in $L^1$ to their limit.
 \end{proof}
 
 \begin{lemma}[The recursion for a quadratic activation]\label{lem:pp:quadratic-path-value}

@@ -30,6 +30,7 @@ the random field `g`. It is the `|S|`-state analogue of
 Its derivative in a direction `v` is the mean of the Gibbs weights paired with `v`.
 
 * `Finset.log_sum_exp_add_const`: a constant can be taken out of `log ∑ₛ exp`.
+* `Real.log_mul_sum_exp`: a positive factor of `∑ₛ exp` can be moved into the exponents.
 * `log_sum_exp_add_tangent_le`: the tangent plane of `y ↦ log ∑ₛ exp (u s + y s)` lies below it.
 * `MeasureTheory.log_sum_exp_integral_le`: Jensen's inequality for `log ∑ₛ exp`.
 * `MeasureTheory.integrable_log_sum_exp_add`, `integrable_softmax`: the integrands are integrable.
@@ -56,6 +57,11 @@ theorem Finset.log_sum_exp_add_const {ι : Type*} (s : Finset ι) (hs : s.Nonemp
   simp only [Real.exp_add, ← Finset.sum_mul]
   rw [Real.log_mul (Finset.sum_pos (fun _ _ => Real.exp_pos _) hs).ne' (Real.exp_pos _).ne',
     Real.log_exp]
+
+/-- **A positive factor of the partition function is a part of the energy.** -/
+theorem Real.log_mul_sum_exp {ι : Type*} (s : Finset ι) (f : ι → ℝ) {c : ℝ} (hc : 0 < c) :
+    Real.log (c * ∑ i ∈ s, Real.exp (f i)) = Real.log (∑ i ∈ s, Real.exp (Real.log c + f i)) := by
+  simp only [Real.exp_add, Real.exp_log hc, Finset.mul_sum]
 
 /-- **Tangent plane of the log-partition function** at `y₀`: its gradient is the Gibbs weight
 vector. -/

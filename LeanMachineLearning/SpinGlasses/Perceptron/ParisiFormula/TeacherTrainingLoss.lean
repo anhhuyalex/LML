@@ -121,9 +121,9 @@ theorem tendsto_integral_abs_min_loss_teacher_sub_iSup
   refine (tendsto_integral_abs_min_loss_teacher_sub hℓ hα hM τ
     (P := fun β => ⨆ s : Ioo (-1 : ℝ) 1, teacherParisiValue ν (fun θ z y => -(β * ℓ θ z y)) α s)
       fun β hβ => (max_eq_left ?_).symm).2
-  have h1 := (hℓ β hβ).mul_integral_sub_log_two_le_iSup (t := 1) hα (one_pow 2)
+  have h1 := (hℓ β hβ).mul_integral_sub_log_two_le_iSup (t := 1) hα.le (one_pow 2)
     (hcont.mono fun θ h => by simpa using (h.1.const_mul β).neg)
-  have h2 := (hℓ β hβ).mul_integral_sub_log_two_le_iSup (t := -1) hα (by norm_num)
+  have h2 := (hℓ β hβ).mul_integral_sub_log_two_le_iSup (t := -1) hα.le (by norm_num)
     (hcont.mono fun θ h => by simpa using (h.2.const_mul β).neg)
   simp only [one_mul, neg_mul] at h1 h2
   exact max_le h1 h2
