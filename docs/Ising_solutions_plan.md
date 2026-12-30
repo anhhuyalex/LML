@@ -1265,6 +1265,10 @@ Duplicates and generalizations (29 December, after the continuity results):
 - [ ] Generalize `curryRingHom` from one variable of `Fin (n + 1)` to `MvPowerSeries (σ ⊕ τ) R ≃+*
   MvPowerSeries σ (MvPowerSeries τ R)`; `MvPowerSeries.finSuccEquiv` would be a special case. Kept for now:
   one caller, which separates the longitudinal variable.
+- [x] One cross section (30 December): `exists_coeff_logOf_eigenvalue_first_residue` gives the pole of
+  `log μ` at degree `2m`. The pole-to-logarithm step is stated for any series and any polynomial with a
+  simple root. Remaining: transport of the tree sums of smaller cross sections into the large one, the bulk
+  pole (Proposition A.1), the criterion (d), and the transfer to the other three series.
 - [ ] Unify the three encodings of a bond step: `Pi.single a + Pi.single b` (`IsingResonantDegree.lean`), the
   edge incidence indicator (`IsingMinimalTransition.lean`), `δ[V, A]` (`IsingHighTemperatureTransfer.lean`).
 - [ ] Private helpers with one caller, made public at the second: `map_mem_map_idealOfVars_pow`,

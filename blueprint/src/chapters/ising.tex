@@ -4065,6 +4065,25 @@ $\sigma \in \{-1, 1\}^\iota$.
   pair $(F, F)$ contributes a positive term.
 \end{proof}
 
+\begin{theorem}[The logarithm on one cross section has a pole; Li--Li--Qi--Sun, first paper, proof of
+  Proposition A.1]
+  \label{thm:log_eigenvalue_pole}
+  \lean{Ising.exists_coeff_logOf_eigenvalue_first_residue,
+    TauCeti.RationalSpecialization.exists_eq_mul_coeff_logOf,
+    TauCeti.RationalSpecialization.exists_mul_eq_of_regularEval_eq_zero}
+  \leanok
+  \uses{thm:transverse_rational, lem:log_lowest_degree, thm:first_residue_sum_trees}
+  Let $\mu$ be the vacuum eigenvalue of the transfer matrix of a finite cross section, $\zeta$ a primitive root
+  of unity of order $m + 1$ and $D$ a transverse monomial of degree $2m$. As a series in the longitudinal
+  variable $p$, the coefficient of $\log \mu$ at $D$ is the expansion of $f(p) / (1 - p^{m+1})$ with $f$ regular
+  at $\zeta$, and $f(\zeta)$ is the coefficient at $D$ of $\sum_{|t| = m + 1} P_t^2$. This is the statement on one
+  cross section; the passage to the bulk is not formalized.
+\end{theorem}
+\begin{proof}\leanok
+  The coefficients of $\mu$ in degrees below $2m$ are regular at $\zeta$, since $(1 - p^{m+1}) \mu$ vanishes there.
+  Hence in degree $2m$ the logarithm differs from $\mu$ by a regular function.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}

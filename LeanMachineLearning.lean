@@ -485,6 +485,7 @@ public import LeanMachineLearning.ForMathlib.Dynamics.MeanField.PropagationOfCha
 public import LeanMachineLearning.ForMathlib.Dynamics.MeanField.TimeDependent
 public import LeanMachineLearning.ForMathlib.Dynamics.SphereConsensus
 public import LeanMachineLearning.ForMathlib.Dynamics.SphereFlow
+public import LeanMachineLearning.ForMathlib.FieldTheory.RatFuncSimpleRoot
 public import LeanMachineLearning.ForMathlib.Geometry.Manifold.HessianCurvature
 public import LeanMachineLearning.ForMathlib.Geometry.Manifold.RadialHessianCurvature
 public import LeanMachineLearning.ForMathlib.Geometry.Manifold.RankOneSumCurvature

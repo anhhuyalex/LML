@@ -7,9 +7,12 @@ module
 
 public import Mathlib.RingTheory.LaurentSeries
 public import Mathlib.RingTheory.MvPowerSeries.Equiv
+public import TauCeti.RingTheory.MvPowerSeries.Log
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.EigenvaluePerturbation
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingResonantCoupling
 import LeanMachineLearning.ForMathlib.Algebra.ConvolutionBlockDiagonalization
+import LeanMachineLearning.ForMathlib.FieldTheory.RatFuncSimpleRoot
+import LeanMachineLearning.ForMathlib.RingTheory.MvPowerSeries.CurryLog
 
 /-!
 # The transverse series of the vacuum eigenvalue is the expansion of a rational function
@@ -24,6 +27,9 @@ rational in the longitudinal variable, it gives the same coefficients.
 * `Ising.coe_coeff_eigenvalue_eq`: the coefficient of a transverse monomial in the rational
   eigenvalue expands to the series in the longitudinal variable read off the power series
   eigenvalue.
+* `Ising.exists_coeff_logOf_eigenvalue_first_residue`: on one cross section the logarithm of the
+  eigenvalue has a simple pole at a root of unity in its first transverse degree, with residue the
+  sum of the squares of the tree sums.
 
 ## References
 
@@ -260,5 +266,202 @@ theorem coe_coeff_eigenvalue_eq (a b : E → V) (dir : E → Fin r)
       MvPowerSeries.coeff_coeff_finSuccEquiv] at h2
     rw [PowerSeries.coeff_mk]
     exact h2.symm
+
+open scoped Matrix.TreeSum
+
+omit [Fintype E] in
+/-- Sending bond variables to transverse variables preserves vanishing in low degrees. -/
+private lemma coeff_aeval_dir_eq_zero {R : Type*} [CommRing R] (dir : E → Fin r)
+    {p : MvPolynomial E R} (hp : p ∈ idealOfVars E R ^ N) {d : Fin r →₀ ℕ} (hd : d.degree < N) :
+    (aeval (fun e ↦ (X (dir e) : MvPolynomial (Fin r) R)) p).coeff d = 0 := by
+  set Φ := aeval (R := R) fun e ↦ (X (dir e) : MvPolynomial (Fin r) R)
+  have h : (idealOfVars E R).map Φ.toRingHom ≤ idealOfVars (Fin r) R := by
+    refine Ideal.map_le_iff_le_comap.2 (Ideal.span_le.2 ?_)
+    rintro _ ⟨e, rfl⟩
+    change Φ (X e) ∈ idealOfVars (Fin r) R
+    rw [aeval_X]
+    exact Ideal.subset_span ⟨dir e, rfl⟩
+  have hmem : Φ p ∈ idealOfVars (Fin r) R ^ N := by
+    refine Ideal.pow_right_mono h N ?_
+    rw [← Ideal.map_pow]
+    exact Ideal.mem_map_of_mem _ hp
+  exact (mem_pow_idealOfVars_iff' _ _).1 hmem d hd
+
+omit [Fintype E] in
+/-- Sending bond variables to transverse variables commutes with a change of coefficients. -/
+private lemma aeval_dir_map {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
+    (dir : E → Fin r) (p : MvPolynomial E R) :
+    aeval (fun e ↦ (X (dir e) : MvPolynomial (Fin r) S)) (MvPolynomial.map f p) =
+      MvPolynomial.map f (aeval (fun e ↦ (X (dir e) : MvPolynomial (Fin r) R)) p) := by
+  have h : (aeval (R := S) fun e ↦ (X (dir e) : MvPolynomial (Fin r) S)).toRingHom.comp
+      (MvPolynomial.map f) = (MvPolynomial.map f).comp
+      (aeval (R := R) fun e ↦ (X (dir e) : MvPolynomial (Fin r) R)).toRingHom :=
+    MvPolynomial.ringHom_ext (fun c ↦ by simp) fun e ↦ by simp
+  exact congrArg (· p) h
+
+/-- The tree sum of a configuration with `m + 1` flipped spins has order at least `m`. -/
+private lemma sum_trees_mem_idealOfVars_pow [DecidableEq E] {m : ℕ} (a b : E → V)
+    (ζ : k) {t : V → ZMod 2} (ht : hammingNorm t = m + 1) :
+    𝒫[a, b, ζ, t] ∈ idealOfVars E k ^ m := by
+  refine Ideal.sum_mem _ fun F hF ↦ Ideal.mul_mem_left _ _ ?_
+  obtain ⟨-, hFt, -, -, hcard⟩ := mem_filter.1 hF
+  have hsupp : ({v | t v ≠ 0} : Finset V) ⊆ F.image a ∪ F.image b := by
+    intro v hv
+    rw [mem_filter_univ, ← hFt, Finset.sum_apply] at hv
+    obtain ⟨e, he, hne⟩ := exists_ne_zero_of_sum_ne_zero hv
+    by_cases ha : v = a e
+    · exact mem_union_left _ (mem_image.2 ⟨e, he, ha.symm⟩)
+    by_cases hb : v = b e
+    · exact mem_union_right _ (mem_image.2 ⟨e, he, hb.symm⟩)
+    rw [Pi.add_apply, Pi.single_eq_of_ne ha, Pi.single_eq_of_ne hb, add_zero] at hne
+    exact absurd rfl hne
+  have hm : m ≤ #F := by
+    have := card_le_card hsupp
+    change hammingNorm t ≤ _ at this
+    omega
+  refine Ideal.pow_le_pow_right hm ?_
+  rw [← prod_const]
+  exact Ideal.prod_mem_prod fun e _ ↦ Ideal.subset_span ⟨e, rfl⟩
+
+/-- A rational series and a Laurent series which agree through the degree of `D` have logarithms
+with the same coefficient at `D`. -/
+private lemma coe_coeff_logOf_eq {σ : Type*} [CharZero k] {G : MvPowerSeries σ (RatFunc k)}
+    {H : MvPowerSeries σ (PowerSeries k)} (hG : MvPowerSeries.constantCoeff G = 1)
+    (hH : MvPowerSeries.constantCoeff H = 1) {D : σ →₀ ℕ} (hD : D.degree ≠ 0)
+    (h : ∀ d : σ →₀ ℕ, d.degree ≤ D.degree →
+      ((MvPowerSeries.coeff d G : RatFunc k) : k⸨X⸩) =
+        (MvPowerSeries.coeff d H : PowerSeries k)) :
+    ((MvPowerSeries.coeff D (MvPowerSeries.logOf G) : RatFunc k) : k⸨X⸩) =
+      (MvPowerSeries.coeff D (MvPowerSeries.logOf H) : PowerSeries k) := by
+  have key := MvPowerSeries.coeff_logOf_eq_add_coeff_sub
+    (g := MvPowerSeries.map (algebraMap (RatFunc k) k⸨X⸩) G)
+    (h := MvPowerSeries.map (HahnSeries.ofPowerSeries ℤ k) H)
+    (by rw [MvPowerSeries.constantCoeff_map, hH, map_one]) hD
+    (MvPowerSeries.le_order fun d hd ↦ by
+      rw [map_sub, MvPowerSeries.coeff_map, MvPowerSeries.coeff_map, sub_eq_zero]
+      exact h d (by exact_mod_cast le_of_lt hd)) rfl
+  rw [← MvPowerSeries.map_logOf _ hG, ← MvPowerSeries.map_logOf _ hH, map_sub,
+    MvPowerSeries.coeff_map, MvPowerSeries.coeff_map, MvPowerSeries.coeff_map,
+    MvPowerSeries.coeff_map] at key
+  have h0 := h D le_rfl
+  change ((MvPowerSeries.coeff D G : RatFunc k) : k⸨X⸩) =
+    HahnSeries.ofPowerSeries ℤ k (MvPowerSeries.coeff D H) at h0
+  change algebraMap (RatFunc k) k⸨X⸩ _ = _ at h0
+  rw [h0, sub_self, add_zero] at key
+  exact key
+
+/-- The vacuum eigenvalue through transverse degree `2 * m`, as a series over the rational
+functions: its coefficients expand to those of `μ`, and after multiplication by `1 - X ^ (m + 1)`
+they are regular at `ζ` with the values of the sum of the squares of the tree sums. -/
+private lemma exists_ratFunc_eigenvalue_residue [DecidableEq E] [CharZero k] {m : ℕ} (hm : 1 ≤ m)
+    (a b : E → V) (dir : E → Fin r) {ζ : k} (hζ : IsPrimitiveRoot ζ (m + 1))
+    {μ : MvPowerSeries (Fin (r + 1)) k} {v : (V → ZMod 2) → MvPowerSeries (Fin (r + 1)) k}
+    (hv0 : v 0 = 1)
+    (hv : (Matrix.of fun s s' : V → ZMod 2 ↦ MvPowerSeries.X 0 ^ hammingNorm s *
+      ∑ A : Finset E with ∑ e ∈ A, (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2) = s' - s,
+        ∏ e ∈ A, MvPowerSeries.X (dir e).succ).mulVec v = μ • v) :
+    ∃ Q : MvPowerSeries (Fin r) (RatFunc k), MvPowerSeries.constantCoeff Q = 1 ∧
+      ∀ d : Fin r →₀ ℕ, d.degree < 2 * m + 1 →
+        ((MvPowerSeries.coeff d Q : RatFunc k) : k⸨X⸩) =
+          (MvPowerSeries.coeff d (MvPowerSeries.curryRingHom k r μ) : PowerSeries k) ∧
+        ∃ y : TauCeti.RationalSpecialization.regularSubring ζ,
+          (y : RatFunc k) = algebraMap (Polynomial k) (RatFunc k)
+            (1 - Polynomial.X ^ (m + 1)) * MvPowerSeries.coeff d Q ∧
+          TauCeti.RationalSpecialization.regularEval ζ y =
+            (aeval (fun e ↦ (X (dir e) : MvPolynomial (Fin r) k))
+              (∑ t : V → ZMod 2 with hammingNorm t = m + 1, 𝒫[a, b, ζ, t] ^ 2)).coeff d := by
+  classical
+  obtain ⟨lam, w, x, hw0, hlam, hw, hx, hxg⟩ :=
+    Matrix.exists_eigenvalue_first_residue_sum_trees (E := E) (V := V) hm a b hζ
+  obtain ⟨q, rfl⟩ := Ideal.Quotient.mk_surjective lam
+  obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective x
+  rw [Ideal.quotientMap_mk, ← map_mul, Ideal.Quotient.eq] at hx
+  rw [Ideal.quotientMap_mk, Ideal.Quotient.eq] at hxg
+  have hw' : (Matrix.of fun s s' : V → ZMod 2 ↦
+      (Ideal.Quotient.mk _ (C (RatFunc.X ^ hammingNorm s)) :
+        MvPolynomial E (RatFunc k) ⧸ idealOfVars E (RatFunc k) ^ (2 * m + 1)) *
+      ∑ A : Finset E with ∑ e ∈ A, (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2) = s' - s,
+        ∏ e ∈ A, Ideal.Quotient.mk _ (X e)).mulVec w =
+      Ideal.Quotient.mk (idealOfVars E (RatFunc k) ^ (2 * m + 1)) q • w := by
+    refine (congrArg (Matrix.mulVec · w) ?_).trans hw
+    ext s s'
+    rw [Matrix.diagonal_mul]
+    rfl
+  set Q := aeval (fun e ↦ (X (dir e) : MvPolynomial (Fin r) (RatFunc k))) q with hQ
+  have hQ0 : Q.coeff 0 = 1 := by
+    rw [map_one (Ideal.Quotient.mk _) |>.symm, ← map_sub, ← Ideal.mem_comap,
+      Ideal.comap_map_of_surjective _ Ideal.Quotient.mk_surjective, ← RingHom.ker_eq_comap_bot,
+      Ideal.mk_ker, sup_eq_left.2 (Ideal.pow_le_self (by omega))] at hlam
+    have := coeff_aeval_dir_eq_zero (N := 1) dir (d := 0) (by rwa [pow_one]) (by simp)
+    rwa [map_sub, map_one, AddMonoidAlgebra.coeff_sub, sub_apply, sub_eq_zero,
+      MvPolynomial.coeff_one, ite_eq_left rfl] at this
+  refine ⟨Q, ?_, fun d hd ↦ ⟨?_, ?_⟩⟩
+  · rw [← MvPowerSeries.coeff_zero_eq_constantCoeff_apply, MvPolynomial.coeff_coe, hQ0]
+  · rw [MvPolynomial.coeff_coe, hQ, coe_coeff_eigenvalue_eq a b dir hv0 hv hw0 hw' hd]
+    exact congrArg (HahnSeries.ofPowerSeries ℤ k) (PowerSeries.ext fun n ↦ by
+      rw [PowerSeries.coeff_mk, MvPowerSeries.coeff_coeff_curryRingHom])
+  refine ⟨(aeval (fun e ↦ (X (dir e) : MvPolynomial (Fin r) _)) y).coeff d, ?_, ?_⟩
+  · have := coeff_aeval_dir_eq_zero dir hx hd
+    rw [map_sub, aeval_dir_map, map_mul, aeval_C, AddMonoidAlgebra.coeff_sub, sub_apply,
+      sub_eq_zero, algebraMap_eq, coeff_C_mul, MvPolynomial.coeff_map] at this
+    rw [MvPolynomial.coeff_coe, map_sub, map_one, map_pow, RatFunc.algebraMap_X]
+    exact this
+  · have := coeff_aeval_dir_eq_zero dir hxg hd
+    rwa [map_sub, aeval_dir_map, AddMonoidAlgebra.coeff_sub, sub_apply, sub_eq_zero,
+      MvPolynomial.coeff_map] at this
+
+/-- **The first residue of the logarithm of the vacuum eigenvalue** on one cross section (Li, Li,
+Qi and Sun, proof of Proposition A.1, before the passage to the bulk): let `D` have degree `2 * m`
+and `ζ` be a primitive root of unity of order `m + 1`. The series in the longitudinal variable of
+the coefficient of `log μ` at `D` expands `f / (1 - X ^ (m + 1))` with `f` regular at `ζ`, and
+`f` takes at `ζ` the value of the sum of the squares of the tree sums. -/
+theorem exists_coeff_logOf_eigenvalue_first_residue [DecidableEq E] [CharZero k] {m : ℕ}
+    (hm : 1 ≤ m) (a b : E → V) (dir : E → Fin r) {ζ : k} (hζ : IsPrimitiveRoot ζ (m + 1))
+    {μ : MvPowerSeries (Fin (r + 1)) k} {v : (V → ZMod 2) → MvPowerSeries (Fin (r + 1)) k}
+    (hv0 : v 0 = 1)
+    (hv : (Matrix.of fun s s' : V → ZMod 2 ↦ MvPowerSeries.X 0 ^ hammingNorm s *
+      ∑ A : Finset E with ∑ e ∈ A, (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2) = s' - s,
+        ∏ e ∈ A, MvPowerSeries.X (dir e).succ).mulVec v = μ • v)
+    {D : Fin r →₀ ℕ} (hD : D.degree = 2 * m) :
+    ∃ f : TauCeti.RationalSpecialization.regularSubring ζ,
+      (((f : RatFunc k) / (1 - RatFunc.X ^ (m + 1)) : RatFunc k) : k⸨X⸩) =
+        (PowerSeries.mk fun n ↦
+          MvPowerSeries.coeff (Finsupp.cons n D) (MvPowerSeries.logOf μ) : PowerSeries k) ∧
+      TauCeti.RationalSpecialization.regularEval ζ f =
+        (aeval (fun e ↦ (X (dir e) : MvPolynomial (Fin r) k))
+          (∑ t : V → ZMod 2 with hammingNorm t = m + 1, 𝒫[a, b, ζ, t] ^ 2)).coeff D := by
+  classical
+  obtain ⟨Q, hQ0, hQ⟩ := exists_ratFunc_eigenvalue_residue hm a b dir hζ hv0 hv
+  obtain ⟨f, hf, hfP⟩ := TauCeti.RationalSpecialization.exists_eq_mul_coeff_logOf (t := ζ)
+    (p := 1 - Polynomial.X ^ (m + 1)) (N := 2 * m) (by simp [hζ.pow_eq_one]) (by
+      simp [hζ.ne_zero m.succ_ne_zero, Nat.cast_add_one_ne_zero (R := k) m]) hQ0 (by omega)
+    (fun d hd ↦ (hQ d (by omega)).2) (fun d hd ↦ by
+      refine coeff_aeval_dir_eq_zero dir (Ideal.sum_mem _ fun t ht ↦ ?_) hd
+      have h := sum_trees_mem_idealOfVars_pow (E := E) a b ζ (mem_filter.1 ht).2
+      rw [two_mul, pow_add, pow_two]
+      exact Ideal.mul_mem_mul h h) hD
+  have h0 : (0 : Fin r →₀ ℕ).degree < 2 * m + 1 := by
+    rw [map_zero]
+    omega
+  have hcurry : MvPowerSeries.constantCoeff (MvPowerSeries.curryRingHom k r μ) = 1 := by
+    refine HahnSeries.ofPowerSeries_injective (Γ := ℤ) ?_
+    have := (hQ 0 h0).1
+    rw [MvPowerSeries.coeff_zero_eq_constantCoeff_apply,
+      MvPowerSeries.coeff_zero_eq_constantCoeff_apply, hQ0] at this
+    rw [map_one, ← this]
+    exact map_one (algebraMap (RatFunc k) k⸨X⸩)
+  have hμ : MvPowerSeries.constantCoeff μ = 1 := by
+    have := congrArg (PowerSeries.coeff 0) hcurry
+    rwa [← MvPowerSeries.coeff_zero_eq_constantCoeff_apply,
+      MvPowerSeries.coeff_coeff_curryRingHom, Finsupp.cons_zero_zero,
+      MvPowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_zero_one] at this
+  have hfQ : (f : RatFunc k) / (1 - RatFunc.X ^ (m + 1)) =
+      MvPowerSeries.coeff D (MvPowerSeries.logOf Q) := by
+    rw [hf, map_sub, map_one, map_pow, RatFunc.algebraMap_X,
+      mul_div_cancel_left₀ _ (isUnit_one_sub_X_pow m.succ_ne_zero).ne_zero]
+  refine ⟨f, ?_, hfP⟩
+  rw [hfQ, coe_coeff_logOf_eq hQ0 hcurry (by omega) fun d hd ↦ (hQ d (by omega)).1]
+  refine congrArg _ (PowerSeries.ext fun n ↦ ?_)
+  rw [MvPowerSeries.coeff_coeff_logOf_curry hμ hcurry, PowerSeries.coeff_mk]
 
 end Ising
