@@ -91,7 +91,8 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 13.6 (Haussler) | the exponent `V` is **missing** (LML has `2 + δ`; the book does not prove it) |
 | 13.8 | done: mean and tail for sub-Gaussian coefficients in `RandomMatrix/SubGaussianSeries.lean`; variance and concentration in any unital C⋆-algebra in `Gaussian/CStarAlgebraSeries.lean`. Tau Ceti has the Laplace transform method in `RandomMatrix/Concentration/` |
 | 13.11, 13.13, 13.14 | LML: covering numbers of balls; Tau Ceti: `SparseRecovery/` |
-| 13.18–13.21 (peeling, risk bounds) | LML: `ExcessRisk.lean`, `EmpiricalRiskMinimization.lean`; 13.19–13.21 **missing** |
+| 13.18, 13.19 (peeling) | `Concentration/WeightedSupremum.lean`, for functions of i.i.d. points, with one event for both signs, probability `1 - δ` and corrected constants; the constant of the book is refuted by `SumTailLowerBound.lean`. Identical laws are kept: the variance bound of Bousquet's inequality in Tau Ceti has one law. The index set is countable, because the supremum must be measurable |
+| 13.20, 13.21 (empirical metric, risk bounds) | LML: `ExcessRisk.lean`, `EmpiricalRiskMinimization.lean`; **in progress** |
 | 14.1–14.10, Exercise 14.4 (Φ-entropies, Φ-Sobolev) | **done**, see below |
 | 15.1, 15.2 | **done**, see below |
 | 15.3–15.13, 15.15, Exercises 15.1, 15.3–15.5 | **done**, see below |

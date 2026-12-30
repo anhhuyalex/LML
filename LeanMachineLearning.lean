@@ -1103,6 +1103,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Concentration.SupremumO
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.SupremumVariance
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.SupremumVarianceCounterexample
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.WeakWimpyVariance
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.WeightedSupremum
 public import LeanMachineLearning.ForMathlib.Probability.ConditionalMeanIdentification
 public import LeanMachineLearning.ForMathlib.Probability.ConditionalProbability
 public import LeanMachineLearning.ForMathlib.Probability.ConditionalRounding
@@ -2220,6 +2221,7 @@ public import LeanMachineLearning.ForMathlib.Probability.ShatteringCoveringNumbe
 public import LeanMachineLearning.ForMathlib.Probability.SlutskyTightness
 public import LeanMachineLearning.ForMathlib.Probability.StrongLawLintegral
 public import LeanMachineLearning.ForMathlib.Probability.StrongLawMixture
+public import LeanMachineLearning.ForMathlib.Probability.SumTailLowerBound
 public import LeanMachineLearning.ForMathlib.Probability.SupremumBoundedDifferences
 public import LeanMachineLearning.ForMathlib.Probability.SymmetricHalfspaces
 public import LeanMachineLearning.ForMathlib.Probability.TransportPoincare

@@ -2181,6 +2181,87 @@ It remains to show that the bracket is at most $-s^3$. As $\log y\le\sinh(\log y
 This holds for all $s\ge0$, so the restriction $t\le1$ of the book is not needed.
 \end{proof}
 
+\section{Weighted suprema of empirical processes (Section~13.7)}\label{sec:boucheron:peeling}
+
+\begin{lemma}[Slicing]\label{lem:boucheron:slicing}
+  \lean{MeasureTheory.lintegral_iSup_ofReal_div_mul_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Lemma~13.18, there for $Y_t=|Z_t-Z_{\bar t}|$ and a sub-linear function $\psi$ with $\psi(r)=a$}
+Let $(Y_t)_{t\in T}$ be a countable family of nonnegative random variables, let $L_t\ge0$, $r>0$ and $a\ge0$. If $\mathbb E\sup_{L_t\le(2^kr)^2}Y_t\le2^ka$ for all $k\ge0$, then
+\[
+\mathbb E\,\sup_t\frac{r^2}{r^2+L_t}\,Y_t\le4a.
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+If $4^jr^2\le L_t\le4^{j+1}r^2$, then the weight is at most $1/(1+4^j)$. So the mean is at most
+\[
+a+\sum_{j\ge0}\frac{2^{j+1}a}{1+4^j}\le a+a+\sum_{j\ge1}2^{1-j}a=4a .
+\]
+The proof in the book ends with $2(1+\sum_{k\ge0}2^{-k})a=6a$; its constant $4$ is correct.
+\end{proof}
+
+\begin{theorem}[Deviations of a weighted supremum]\label{thm:boucheron:weighted-supremum}
+  \lean{ProbabilityTheory.measureReal_pi_exists_lt_abs_sum_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, proof of Theorem~13.19}
+Let $f_t$, $t\in T$, be countably many functions with $\mathbb Ef_t(Y)=0$ and $|f_t(Y)|\le b$, let $L_t\ge0$ and $r>0$, and let $\mathbb Ef_t(Y)^2\le v\max(1,L_t/r^2)$. For independent copies $Y_1,\dots,Y_n$ of $Y$, let $S_t=\sum_if_t(Y_i)$, and suppose that $\mathbb E\sup_{L_t\le(2^kr)^2}|S_t|\le2^ka$ for all $k\ge0$. Then for $x\ge0$, with probability at least $1-e^{-x}$,
+\[
+|S_t|\le\Big(8a+\sqrt{2nvx}+\frac{4bx}3\Big)\Big(1+\frac{L_t}{r^2}\Big)\qquad\text{for all }t.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:boucheron:slicing}
+Let $w_t=r^2/(r^2+L_t)$, and let $Z$ be the supremum of $\pm w_tS_t$ over $t$ and both signs. Then $m=\mathbb EZ\le4a$ by Lemma~\ref{lem:boucheron:slicing}. The variances are at most $nv$, because $w_t\le1$ and $w_t\max(1,L_t/r^2)\le1$. By Bousquet's inequality, with probability at least $1-e^{-x}$,
+\[
+Z\le m+\sqrt{2(nv+2bm)x}+\frac{bx}3\le2m+\sqrt{2nvx}+\frac{4bx}3 .
+\]
+The book treats the two signs separately and loses a factor $2$ in the probability.
+\end{proof}
+
+\begin{theorem}[Uniform deviations with an error proportional to $L$]\label{thm:boucheron:relative-deviations}
+  \lean{ProbabilityTheory.one_sub_le_measureReal_pi_forall_abs_average_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~13.19, there for $b=1$, $\varphi=\psi\circ\rho$ and with other constants; see Remark~\ref{rem:boucheron:relative-deviations}}
+In the setting of Theorem~\ref{thm:boucheron:weighted-supremum} let $\mathbb Ef_t(Y)^2\le\rho(\sqrt{L_t})^2$ and
+\[
+\mathbb E\sup_{L_t\le u^2}\Big|\frac1{\sqrt n}\sum_if_t(Y_i)\Big|\le\varphi(u)\qquad(u\ge r).
+\]
+Suppose that $0\le\rho\le\rho(r)$ on $[0,r]$, that $\rho(u)/u\le\rho(r)/r$ and $\varphi(u)/u\le\varphi(r)/r$ for $u\ge r$, and that for some $\delta\in(0,1]$
+\[
+8\varphi(r)+\rho(r)\sqrt{2\log(1/\delta)}+\frac{4b\log(1/\delta)}{3\sqrt n}\le\sqrt n\,\varepsilon r^2 .
+\]
+Then with probability at least $1-\delta$ we have $\big|\frac1n\sum_if_t(Y_i)\big|\le\varepsilon(r^2+L_t)$ for all $t$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:weighted-supremum}
+Apply Theorem~\ref{thm:boucheron:weighted-supremum} with $a=\sqrt n\,\varphi(r)$, $v=\rho(r)^2$ and $x=\log(1/\delta)$.
+\end{proof}
+
+\begin{remark}[Three corrections to Theorem~13.19]\label{rem:boucheron:relative-deviations}
+The book has the condition $8\psi(\rho(r))+\rho(r)\sqrt{\log(1/\delta)}+\frac{2\log(1/\delta)}{3\sqrt n}=\sqrt n\,\varepsilon r^2$.
+\begin{enumerate}
+\item The variance term needs the factor $\sqrt2$. The proof in the book replaces $\sqrt{2(2m+\rho^2)x/n}$ by $m+\rho\sqrt{x/n}+x/n$, and this is false for $m=0$ and small $x/n$. The theorem itself is false with the constant $1$ by Lemma~\ref{lem:boucheron:sum-tail-lower}: take $T=\{0,1\}$, $L=0$, $f_0=0$, $f_1(Y)=Y$ for a random sign $Y$, and $\rho=\psi=1$. For $\delta=1/N$ the theorem would give $|n^{-1/2}\sum_iY_i|\le8+\sqrt{\log N}+\frac{2\log N}{3\sqrt n}$ with probability at least $1-2/N$.
+\item The last term of the condition is $\frac{4\log(1/\delta)}{3\sqrt n}$ in the proof and $\frac{2\log(1/\delta)}{3\sqrt n}$ in the statement.
+\item The book assumes the bound $\psi(u)$ for the parameters with $\sigma(t)\le u$ only if $\sqrt nu^2\ge\psi(u)$, and uses it for $u=\rho(r)$. If $r\le1$, then $\rho(r)\ge r$ and the condition holds. If $r>1$, it does not follow. Here the bound is assumed for the sets $\{L_t\le u^2\}$ with $u\ge r$, which are the sets in the proof.
+\end{enumerate}
+\end{remark}
+
+\begin{lemma}[A lower bound for the tail of a normalized sum]\label{lem:boucheron:sum-tail-lower}
+  \lean{ProbabilityTheory.eventually_eventually_two_div_lt_measureReal_inv_sqrt_mul_sum}
+  \leanok
+Not in the book; it shows that the constant $\sqrt2$ in Theorem~\ref{thm:boucheron:relative-deviations} is the best one. Let $X_1,X_2,\dots$ be independent with the same law, mean $0$ and variance $1$. Let $c<\sqrt2$ and $K\in\mathbb R$. For all large $N$ there is an $n_0$ such that for $n\ge n_0$
+\[
+\mathbb P\Big(\frac1{\sqrt n}\sum_{k\le n}X_k>K+c\sqrt{\log N}\Big)>\frac2N .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $\max(c,0)<d<\sqrt2$ and $d^2/2<\alpha<1$. A standard Gaussian variable exceeds $d\sqrt{\log N}\ge K+c\sqrt{\log N}$ with probability at least $N^{-\alpha}>2/N$ for large $N$. Apply the central limit theorem and the portmanteau theorem to an open half-line.
+\end{proof}
+
 \section{Model selection and the Lasso (Section~5.7)}\label{sec:boucheron:model-selection}
 
 An unknown point $s$ of a real inner product space $H$ is observed through a linear functional with Gaussian noise of size $\varepsilon>0$. The estimators below minimize a penalized least squares criterion.
@@ -2959,6 +3040,8 @@ $F=\{0,-x\}$. Then $M=0$ and $Z=X$, but $(Z-\mathbb EZ)_+$ is not zero.
 \item Proof of Theorem~11.17: a factor $2$ is lost in the last step, which gives $2\cdot18^2\,\mathbb EM$ in place of $18^2\,\mathbb EM$. The statement is correct; see Remark~\ref{rem:boucheron:weak-wimpy-unbounded}.
 \item Lemma~12.4 is false: the bound does not pass to conditional means with the same constant $\kappa$. Theorem~12.3 fails if $W=0$ with positive probability, for example for a process that vanishes; otherwise it is correct, with the better constant $\sqrt2$ for both tails together. See Remark~\ref{rem:boucheron:self-normalized}.
 \item Exercise~13.25: the condition $\mathbb EX_i=0$ is missing. For $\mathbb B=\mathbb H=\mathbb R$ and $X_1=X_2=1$ the left side is $4$ and the right side is $2$; see Theorem~\ref{thm:boucheron:nemirovski-banach-mazur}.
+\item Proof of Lemma~13.18: the last line gives the constant $6$ and not $4$. The statement is correct; see Lemma~\ref{lem:boucheron:slicing}.
+\item Theorem~13.19: the term $\rho(r)\sqrt{\log(1/\delta)}$ must be $\rho(r)\sqrt{2\log(1/\delta)}$. With the constant $1$ the theorem is false for sums of random signs. The last term of the condition must be $\frac{4\log(1/\delta)}{3\sqrt n}$, and for $r>1$ the assumption on the slices is used outside its range; see Remark~\ref{rem:boucheron:relative-deviations}.
 \item Remark~14.6: the function $|x|^p$ with $1<p<2$ is given as an example on the whole line. But $1/\Phi''$ is a multiple of $|x|^{2-p}$, which is not
   concave on $\mathbb R$, and the $\Phi$-entropy is not subadditive; see Theorem~\ref{thm:boucheron:abs-power}. The example is correct on $[0,\infty)$, and for $p=2$.
 \item Theorem~14.7: the condition $\tilde Z\le\min_iZ_i$ is not sufficient; see Remark~\ref{rem:boucheron:sobolev}.
