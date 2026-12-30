@@ -1372,6 +1372,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussianShift
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussianTail
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.SquareLinearizationBall
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.SquaredLipschitz
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianAffineCover
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianChiSqTails
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianDirection
@@ -2148,6 +2149,7 @@ public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianPr
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianProductEdge
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianProductLowerEdge
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianRIP
+public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianSetEmbedding
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianSingularValues
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianTraceNormalApproximation
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.IndependentSumSecondMoment
@@ -2252,6 +2254,7 @@ public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EventuallyUnif
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.LipschitzCutoff
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.LipschitzEntropy
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.LipschitzPi
+public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.LipschitzSupremum
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.LocalEntropyChaining
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.MajorizingMeasure
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.OrthogonalSequenceEntropy

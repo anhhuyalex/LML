@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormInterpolation
 import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.L1L2Inequality
+import LeanMachineLearning.ForMathlib.Topology.MetricSpace.LipschitzSupremum
 import TauCeti.Probability.Distributions.Gaussian.NullSets
 
 /-!
@@ -101,14 +102,10 @@ private theorem measureReal_strictMaxAt [Nonempty ι] (i : ι) :
   exact eq_inv_of_mul_eq_one_right hsum
 
 /-- The maximum of the coordinates is `1`-Lipschitz. -/
-private theorem lipschitzWith_iSup_coord [Nonempty ι] :
-    LipschitzWith 1 fun x : EuclideanSpace ℝ ι ↦ ⨆ i, x i := by
-  refine LipschitzWith.of_le_add_mul 1 fun x y ↦ ciSup_le fun i ↦ ?_
-  have h1 : x i - y i ≤ dist x y := by
-    simpa [dist_eq_norm] using (le_abs_self _).trans (PiLp.norm_apply_le (x - y) i)
-  have h2 := le_ciSup (Finite.bddAbove_range fun i ↦ y i) i
-  rw [NNReal.coe_one, one_mul]
-  linarith
+private theorem lipschitzWith_iSup_coord :
+    LipschitzWith 1 fun x : EuclideanSpace ℝ ι ↦ ⨆ i, x i :=
+  .iSup_real fun i ↦ .mk_one fun x y ↦ by
+    simpa [dist_eq_norm] using PiLp.norm_apply_le (x - y) i
 
 /-- Almost everywhere, the partial derivative of the maximum along the `i`-th coordinate is the
 indicator of the event that `i` is the maximizer. -/

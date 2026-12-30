@@ -39,7 +39,8 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 4.21 (Birgé) | **done**, see below |
 | 4.23–4.25 | Tau Ceti: `Lebesgue/BrunnMinkowski/`, `Integral/PrekopaLeindler/` |
 | 5.1–5.8 | Tau Ceti: `Poincare/Gaussian/LogSobolev/`, `Gaussian/{BorellTIS,SupLipschitz}.lean`; LML: `MarkovChain/Hypercontractivity.lean` |
-| 5.9, 5.10, 13.12, 13.15–13.17 (Johnson–Lindenstrauss for sets, Klartag–Mendelson) | **missing** |
+| 5.9, 5.10, 13.15 for Gaussian entries | done: `Gaussian/StandardVector/SquaredLipschitz.lean` (any family of Lipschitz functions of a Gaussian vector), `RandomMatrix/GaussianSetEmbedding.lean` (Gaussian width in place of the entropy integral, by Gordon's theorem in Tau Ceti). Kept: `EuclideanSpace` for the matrix statements, because Tau Ceti's Gordon theorem has it |
+| 13.15–13.17 for random signs, 13.12, 13.26 | open; 13.12 and 13.17 are steps of the proof of the book, which the Gaussian case does not need |
 | 5.14, 5.15 (model selection and Lasso in the isonormal model) | **missing** |
 | 5.16–5.19 | Tau Ceti: `Fourier/BooleanCube/Hypercontractivity.lean`; two general exponents to check |
 | 5.20 (Szarek) | Tau Ceti: `RademacherSum/` (`Sharp`, `OptimalConstant`), to check |

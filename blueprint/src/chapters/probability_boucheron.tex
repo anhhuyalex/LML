@@ -1486,6 +1486,76 @@ For an isomorphism $T\colon F\to H$, orthogonality in $H$ gives
 $\mathbb E\big\|\sum_iX_i\big\|^2\le\|T^{-1}\|^2\sum_i\mathbb E|TX_i|^2\le\|T^{-1}\|^2\|T\|^2\sum_i\mathbb E\|X_i\|^2$. Take the infimum over $T$.
 \end{proof}
 
+\section{Gaussian projections of arbitrary sets (Sections~5.6 and~13.6)}\label{sec:boucheron:set-projections}
+
+Let $G$ be a $d\times D$ matrix with independent standard Gaussian entries and let $W=d^{-1/2}G$. The Johnson--Lindenstrauss lemma says that $W$ almost preserves the distances of the points of a finite set $A\subset\mathbb R^D$ if $d$ is large compared with $\log|A|$. This section has a version for arbitrary sets. As in the book, $W$ is an $\varepsilon$-isometry on $A$ if $\big|\|W(a-a')\|^2-\|a-a'\|^2\big|\le\varepsilon\|a-a'\|^2$ for all $a,a'\in A$.
+
+\begin{theorem}[The square of a Lipschitz function]\label{thm:boucheron:squared-lipschitz}
+  \lean{LipschitzWith.measureReal_integral_sq_add_lt_sq_stdGaussian_le, LipschitzWith.measureReal_sq_lt_integral_sq_sub_stdGaussian_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~5.9, there for $f(G)=\sup_{\alpha\in T}\|G\alpha\|$ and $f(G)=\inf_{\alpha\in T}\|G\alpha\|$ with unit vectors $\alpha$ and $K=1$}
+Let $f\ge0$ be a $K$-Lipschitz function on a finite-dimensional Euclidean space, let $X$ be a standard Gaussian vector and $Z=f(X)^2$. Then
+\[
+\mathbb P\big(Z>\mathbb EZ+2K\sqrt{2t\,\mathbb EZ}+2K^2t\big)\le e^{-t}\quad(t\ge0),\qquad
+\mathbb P\big(Z<\mathbb EZ-2K\sqrt{2t\,\mathbb EZ}\big)\le e^{-t}\quad(t\ge\tfrac12).
+\]
+The inequalities for $Z$ are strict because $f$ may vanish.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $a=\mathbb Ef(X)$. By Jensen's inequality and the Gaussian Poincar\'e inequality $a^2\le\mathbb EZ\le a^2+K^2$. In the first event $f(X)>\sqrt{\mathbb EZ}+K\sqrt{2t}\ge a+K\sqrt{2t}$. Apply Gaussian concentration.
+For $t\ge\frac12$ the lower level is at most $(a-K\sqrt{2t})^2$. If $a\ge K\sqrt{2t}$, then the second event implies $f(X)<a-K\sqrt{2t}$, and Gaussian concentration applies again. If $a<K\sqrt{2t}$, then $\mathbb EZ\le a^2+K^2\le(2K\sqrt{2t})^2$, so the lower level is at most $0$ and the event is empty. The book does not mention this case.
+\end{proof}
+
+\begin{theorem}[Families of Lipschitz functions]\label{thm:boucheron:lipschitz-family}
+  \lean{LipschitzWith.measureReal_exists_lt_abs_sq_sub_one_le, ProbabilityTheory.measureReal_exists_lt_abs_norm_sq_sub_one_le_of_integral_sq_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~5.10, there for $f_\alpha(G)=\|W\alpha\|$; the general family is not in the book}
+Let $(f_i)_{i\in I}$ be nonnegative $c$-Lipschitz functions of a standard Gaussian vector $X$, with $\sup_if_i<\infty$. Suppose that
+$\mathbb E\sup_if_i(X)^2\le1+M$ and $\mathbb E\inf_if_i(X)^2\ge1-M$. If $\varepsilon\in[0,1]$, $\delta>0$ and $20\big(M^2+c^2\log\frac2\delta\big)\le\varepsilon^2$, then with probability at least $1-\delta$
+all $i\in I$ satisfy $|f_i(X)^2-1|\le\varepsilon$.
+
+In particular, let $T$ be a set of unit vectors, $M\ge\max\big(\mathbb E\sup_{\alpha\in T}\|W\alpha\|^2-1,\ 1-\mathbb E\inf_{\alpha\in T}\|W\alpha\|^2\big)$ and $\Delta=dM^2$. If $d\ge20\,\varepsilon^{-2}(\Delta+\log\frac2\delta)$, then $\big|\|W\alpha\|^2-1\big|\le\varepsilon$ for all $\alpha\in T$ with probability at least $1-\delta$. If $T$ is the set of the normalized differences of the points of a set $A$, this says that $W$ is an $\varepsilon$-isometry on $A$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:squared-lipschitz}
+Suprema and infima of $c$-Lipschitz functions are $c$-Lipschitz. Apply Theorem~\ref{thm:boucheron:squared-lipschitz} to both with $t=\log\frac2\delta>\frac12$. Outside an event of probability $\delta$, all $|f_i(X)^2-1|$ are at most $M+2\sqrt{2(1+M)c^2t}+2c^2t$, which is at most $\varepsilon$ by the condition. For the second part, $G\mapsto\|W\alpha\|$ is Lipschitz with the constant $c=d^{-1/2}$.
+\end{proof}
+
+\begin{theorem}[Johnson--Lindenstrauss for arbitrary sets]\label{thm:boucheron:klartag-mendelson}
+  \lean{ProbabilityTheory.measureReal_exists_lt_abs_norm_sq_sub_one_le, ProbabilityTheory.exists_mem_image_offDiag_lt_abs_norm_sq_sub_one, ProbabilityTheory.measureReal_exists_lt_abs_norm_sq_sub_norm_sq_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~13.15 (Klartag and Mendelson, 2005), for Gaussian entries, there with the entropy integral in place of the Gaussian width. The bound by the width is due to Gordon (1988)}
+Let $A\subset\mathbb R^D$ be any set, let $T=\big\{\frac{a-a'}{\|a-a'\|}:a\ne a'\in A\big\}$, and let $w=\mathbb E\sup_{u\in T}\langle u,g\rangle$ be the Gaussian width of $T$. Let $\varepsilon\le1$ and $\delta>0$. If
+\[
+\varepsilon\sqrt d\ge3\Big(w+1+\sqrt{2\log\tfrac2\delta}\Big),
+\]
+then $W$ is an $\varepsilon$-isometry on $A$ with probability at least $1-\delta$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By linearity it is enough that $\big|\|Wu\|^2-1\big|\le\varepsilon$ for all $u\in T$. Gordon's theorem, which is in Tau Ceti, says that for $s\ge0$, with probability at least $1-2e^{-ds^2/2}$, all $u\in T$ satisfy
+$1-\frac{w+1}{\sqrt d}-s<\|Wu\|<1+\frac w{\sqrt d}+s$. Take $s=\sqrt{2\log(2/\delta)/d}$. Then $\big|\|Wu\|-1\big|\le\frac\varepsilon3$, and so $\big|\|Wu\|^2-1\big|\le\varepsilon$.
+\end{proof}
+
+\begin{lemma}[Dudley's inequality for the Gaussian width]\label{lem:boucheron:width-entropy}
+  \lean{ProbabilityTheory.ofReal_gaussianWidth_le_lintegral_sqrt_log}
+  \leanok
+\litsource{A case of Dudley's inequality, Boucheron--Lugosi--Massart, Corollary~13.2}
+For a bounded set $T$ in a finite-dimensional Euclidean space, with the covering numbers $N(T,x)$ by balls of radius $x$ with arbitrary centres, the Gaussian width of $T$ is at most $9\int_0^\infty\sqrt{\log N(T,x)}\,dx$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The increments $\langle u-v,g\rangle$ are sub-Gaussian with the variance proxy $\|u-v\|^2$. Apply Dudley's inequality.
+\end{proof}
+
+\begin{remark}[Comparison with the book]\label{rem:boucheron:klartag-mendelson}
+\litsource{Boucheron--Lugosi--Massart, Theorem~13.15, Lemmas~13.12 and~13.16, Proposition~13.17 and Exercise~13.26}
+For a set $T$ of unit vectors $N(T,x)=1$ for $x\ge1$, so the integral in Lemma~\ref{lem:boucheron:width-entropy} runs over $(0,1)$, as in the definition of $\gamma(T)$ in the book, and $w\le9\gamma(T)$. The condition of Theorem~\ref{thm:boucheron:klartag-mendelson} therefore holds if
+$d\ge\kappa\varepsilon^{-2}\big(\gamma(T)^2+\log\frac2\delta\big)$ with a universal constant $\kappa$, which is Theorem~13.15 for Gaussian entries. The bound by the width is stronger, because the entropy integral can be much larger than the width. The proof in the book splits $T$ at the scale where the entropy is $d$ and uses chaining twice. It also covers random signs in place of Gaussian variables. That case is not formalized here.
+\end{remark}
+
 \section{Entropies of a convex function (Chapter~14)}
 
 The entropy method rests on two functionals: the variance, for $\Phi(x)=x^2$, and the entropy, for $\Phi(x)=x\log x$. Both are the gap in
@@ -2152,6 +2222,7 @@ $F=\{0,-x\}$. Then $M=0$ and $Z=X$, but $(Z-\mathbb EZ)_+$ is not zero.
 \item Proof of Corollary~6.24: the equality $\sum_i(Z-Z_i)^2(Z+Z_i)^2=4Z^2\sum_i(Z-Z_i)^2$ must be an inequality, and it needs $|Z_i|\le|Z|$; see Remark~\ref{rem:boucheron:self-bounding-tails}.
 \item Theorem~6.28: the range $\lambda<1/K$ of the first bound must be $\lambda\le K$ for $K<1$; see Remark~\ref{rem:boucheron:variance-proxy-conditions}.
 \item Theorem~6.29: the condition $W\ge0$ is missing; see Remark~\ref{rem:boucheron:variance-proxy-conditions}.
+\item Theorem~5.10: ``$A\subset\mathbb R^d$'' must be ``$A\subset\mathbb R^D$'', because $W$ is defined on $\mathbb R^D$.
 \item Example~6.32: in the last bound of the probability that there is no triangle, $p^2$ in the numerator must be $p^3$; see Remark~\ref{rem:boucheron:triangle-free}.
 \item Proof of Lemma~10.9: in the formula for $F'(x)$, the factor $\gamma(c+cx)-q\gamma(c)$ must be $\gamma(c+px)-q\gamma(c)$. The case $c=0$ needs a separate argument, because $\gamma'(0)=+\infty$ and $F'(0)=0$ then has no meaning. The statement follows for $c=0$ by continuity; see Theorem~\ref{thm:boucheron:two-point}.
 \item Before Corollary~10.7: $\mathbb E\|\nabla\mathbf 1_A\|^2=|\partial_E(A)|2^{-(n+1)}$ is $I(A)/4$, not $I(A)/2$, because $I(A)=2|\partial_E(A)|2^{-n}$. For $A=\{x_1=1\}$ the two sides are $\frac14$ and $I(A)=1$. The corollary is true as stated, and it holds with the constant $4$ in place of $2$; see Theorem~\ref{thm:boucheron:pivotal-isoperimetry}.
