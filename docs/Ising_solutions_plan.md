@@ -1269,6 +1269,9 @@ Duplicates and generalizations (29 December, after the continuity results):
   `log μ` at degree `2m`. The pole-to-logarithm step is stated for any series and any polynomial with a
   simple root. Remaining: transport of the tree sums of smaller cross sections into the large one, the bulk
   pole (Proposition A.1), the criterion (d), and the transfer to the other three series.
+- [x] Bulk coefficients (30 December): the box theorem needs side `i` larger than the exponent of the
+  variable of direction `i` only, not than the degree. So one cross section serves every longitudinal degree
+  in a fixed transverse degree, which the bulk pole needs. The paper states the degree condition.
 - [ ] Unify the three encodings of a bond step: `Pi.single a + Pi.single b` (`IsingResonantDegree.lean`), the
   edge incidence indicator (`IsingMinimalTransition.lean`), `δ[V, A]` (`IsingHighTemperatureTransfer.lean`).
 - [ ] Private helpers with one caller, made public at the second: `map_mem_map_idealOfVars_pow`,

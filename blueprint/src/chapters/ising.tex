@@ -3499,14 +3499,15 @@ $\sigma \in \{-1, 1\}^\iota$.
   and multiplicative over sets of bonds which share no site, and give the bonds of direction $i$ the variable
   $x_{t(i)}$. Let $Z_n = \sum_{A \subseteq B_n} w_A x^A$ over the bonds $B_n$ of the box of sides $n$. Then for every
   monomial $d$ the alternating sum $\sum_{T \subseteq \iota} (-1)^{|T|} [x^d] \log Z_{n - 1_T}$ is the same for all
-  $n$ with all sides larger than $\deg d$. With the even subgraphs as weight and three directions, this is the count
+  $n$ with $n_i > d_{t(i)}$ for every direction $i$. The paper asks for sides larger than $\deg d$. With the even
+  subgraphs as weight and three directions, this is the count
   of placements in Lemma A.2 of Li, Li, Qi and Sun (arXiv:2612.02396); the statement for a general weight and
   any dimension is proved here.
 \end{theorem}
 \begin{proof}\leanok
   By M\"obius inversion $\log Z_n$ is a sum over the sets of bonds of the box. A set with more bonds than $\deg d$,
-  or which splits into two sets with no common site, does not contribute. A connected set is not wider than its
-  number of bonds, so the others are translates of finitely many shapes, and the alternating sum counts the placements
+  or with more bonds of direction $i$ than $d_{t(i)}$, or which splits into two sets with no common site, does not
+  contribute. A connected set is not wider in direction $i$ than its number of bonds of that direction, so the others are translates of finitely many shapes, and the alternating sum counts the placements
   of each shape exactly once.
 \end{proof}
 
@@ -3521,8 +3522,8 @@ $\sigma \in \{-1, 1\}^\iota$.
   vacuum eigenvalue: the transfer matrix has an eigenvector $v$ with $v_\emptyset = 1$ and eigenvalue $\mu_m$) and
   $a_m$ with constant coefficient one such that for every monomial $d$ with $\deg d < N$,
   $[x^d] \log Z_{N, m} = [x^d] \log a_m + N [x^d] \log \mu_m$. Moreover, for every $d$ the alternating sum
-  $\sum_{T \subseteq \{1, \dots, r\}} (-1)^{|T|} [x^d] \log \mu_{m - 1_T}$ is the same for all $m$ with all sides
-  larger than $\deg d$. For $r = 2$ and one weight in each transverse direction this is the four box difference (A.3).
+  $\sum_{T \subseteq \{1, \dots, r\}} (-1)^{|T|} [x^d] \log \mu_{m - 1_T}$ is the same for all $m$ with $m_i > d_i$ for
+  $1 \le i \le r$, a condition free of the longitudinal exponent $d_0$. For $r = 2$ and one weight in each transverse direction this is the four box difference (A.3).
 \end{theorem}
 \begin{proof}\leanok
   The longitudinal bonds are determined by the bonds of the layers, which gives the transfer matrix, and its

@@ -16,7 +16,8 @@ A bond `(x, i)` of the lattice `ι → ℤ` joins the sites `x` and `x + Pi.sing
 `w` on finite sets of bonds which is translation invariant and factorizes over sets of bonds which
 share no site, and one variable `X (t i)` for the bonds of direction `i`. The logarithm of the
 partition function of the bonds of a box of sides `n` depends on `n`, but its alternating sum over
-the boxes of sides `n i` and `n i - 1` does not, in every degree smaller than all the sides.
+the boxes of sides `n i` and `n i - 1` does not, in every degree whose exponent of the variable of
+direction `i` is smaller than the side `n i`.
 
 ## Main results
 
@@ -82,15 +83,17 @@ private lemma conn_map (v : ι → ℤ) {C : Finset ((ι → ℤ) × ι)}
   rw [sites_map, sites_map, disjoint_image (add_right_injective v)] at hd
   simpa only [map_eq_empty] using hC A' B' hAB hd
 
-/-- A connected set of bonds is not wider than its number of bonds. -/
-private lemma sub_le_card_of_conn {C : Finset ((ι → ℤ) × ι)}
+/-- A connected set of bonds is not wider in a direction than its number of bonds of that
+direction. -/
+private lemma sub_le_card_filter_of_conn {C : Finset ((ι → ℤ) × ι)}
     (hC : ∀ A B : Finset ((ι → ℤ) × ι), C = A ∪ B → Disjoint V[A] V[B] → A = ∅ ∨ B = ∅)
     {x y : ι → ℤ}
-    (hx : x ∈ V[C]) (hy : y ∈ V[C]) (i : ι) : y i - x i ≤ #C := by
+    (hx : x ∈ V[C]) (hy : y ∈ V[C]) (i : ι) :
+    y i - x i ≤ #(C.filter (·.2 = i)) := by
   by_contra h
   obtain ⟨a, ha, haC⟩ : ∃ a ∈ Ico (x i) (y i), a ∉ (C.filter (·.2 = i)).image (·.1 i) := by
     refine not_subset.1 fun hsub ↦ ?_
-    have := (card_le_card hsub).trans (card_image_le.trans (card_filter_le _ _))
+    have := (card_le_card hsub).trans card_image_le
     rw [Int.card_Ico] at this
     lia
   rw [mem_Ico] at ha
@@ -119,6 +122,12 @@ private lemma sub_le_card_of_conn {C : Finset ((ι → ℤ) × ι)}
   · refine (h0 ▸ notMem_empty b') (mem_filter.2 ⟨hb', fun h' ↦ ?_⟩)
     have := (hside b' hb' y hyb).2 h'
     lia
+
+/-- A connected set of bonds is not wider than its number of bonds. -/
+private lemma sub_le_card_of_conn {C : Finset ((ι → ℤ) × ι)}
+    (hC : ∀ A B : Finset ((ι → ℤ) × ι), C = A ∪ B → Disjoint V[A] V[B] → A = ∅ ∨ B = ∅)
+    {x y : ι → ℤ} (hx : x ∈ V[C]) (hy : y ∈ V[C]) (i : ι) : y i - x i ≤ #C :=
+  (sub_le_card_filter_of_conn hC hx hy i).trans (by exact_mod_cast card_filter_le _ _)
 
 private lemma subset_box_iff (m : ι → ℤ) (C : Finset ((ι → ℤ) × ι)) :
     C ⊆ B[m] ↔ V[C] ⊆ Fintype.piFinset fun i ↦ Ico 0 (m i) := by
@@ -229,9 +238,10 @@ private lemma constantCoeff_sum (hw : w ∅ = 1) (C : Finset ((ι → ℤ) × ι
     rw [map_mul, map_prod, prod_eq_zero hb (constantCoeff_X _), mul_zero]
   · simp
 
-/-- A set of more bonds than the degree does not contribute. -/
-private lemma coeff_moebius_eq_zero_of_degree_lt (hw : w ∅ = 1)
-    {C : Finset ((ι → ℤ) × ι)} {d : σ →₀ ℕ} (hd : d.degree < #C) : coeff d φ[C] = 0 := by
+/-- A set of bonds does not contribute to a monomial which cannot use all of its bonds. -/
+private lemma coeff_moebius_eq_zero_of_forall (hw : w ∅ = 1) {C : Finset ((ι → ℤ) × ι)}
+    {d : σ →₀ ℕ} (hd : ∀ x : C →₀ ℕ, x.mapDomain (fun b ↦ t b.val.2) = d → ∃ b, x b = 0) :
+    coeff d φ[C] = 0 := by
   set w' : Finset C → K := fun S ↦ w (S.map (.subtype _))
   set L' : Finset C → MvPowerSeries C K :=
     fun U ↦ logOf (∑ S ∈ U.powerset, MvPowerSeries.C (w' S) * ∏ b ∈ S, X b)
@@ -259,15 +269,42 @@ private lemma coeff_moebius_eq_zero_of_degree_lt (hw : w ∅ = 1)
   rw [coeff_rename]
   refine sum_eq_zero fun x hx ↦ ?_
   rw [Set.Finite.mem_toFinset, Set.mem_preimage, Set.mem_singleton_iff] at hx
-  obtain ⟨b, hb⟩ : ∃ b, x b = 0 := by
-    by_contra! hb
-    have hsupp : x.support = univ := eq_univ_of_forall fun b ↦ Finsupp.mem_support_iff.2 (hb b)
-    have : Fintype.card C ≤ x.degree := by
-      rw [Finsupp.degree_apply, hsupp, Fintype.card_eq_sum_ones]
-      exact sum_le_sum fun b _ ↦ Nat.one_le_iff_ne_zero.2 (hb b)
-    rw [Fintype.card_coe, ← Finsupp.degree_mapDomain r, hx] at this
-    lia
+  obtain ⟨b, hb⟩ := hd x hx
   exact coeff_moebius_logOf_sum_prod_X_eq_zero (w := w') (by simp [w', hw]) (mem_attach C b) hb
+
+/-- A set of more bonds than the degree does not contribute. -/
+private lemma coeff_moebius_eq_zero_of_degree_lt (hw : w ∅ = 1)
+    {C : Finset ((ι → ℤ) × ι)} {d : σ →₀ ℕ} (hd : d.degree < #C) : coeff d φ[C] = 0 := by
+  refine coeff_moebius_eq_zero_of_forall w t hw fun x hx ↦ ?_
+  by_contra! hb
+  have hsupp : x.support = univ := eq_univ_of_forall fun b ↦ Finsupp.mem_support_iff.2 (hb b)
+  have : Fintype.card C ≤ x.degree := by
+    rw [Finsupp.degree_apply, hsupp, Fintype.card_eq_sum_ones]
+    exact sum_le_sum fun b _ ↦ Nat.one_le_iff_ne_zero.2 (hb b)
+  rw [Fintype.card_coe, ← Finsupp.degree_mapDomain fun b : C ↦ t b.val.2, hx] at this
+  lia
+
+/-- A set with more bonds of one direction than the exponent of its variable does not
+contribute. -/
+private lemma coeff_moebius_eq_zero_of_apply_lt (hw : w ∅ = 1) {C : Finset ((ι → ℤ) × ι)}
+    {d : σ →₀ ℕ} {i : ι} (hd : d (t i) < #(C.filter (·.2 = i))) : coeff d φ[C] = 0 := by
+  classical
+  refine coeff_moebius_eq_zero_of_forall w t hw fun x hx ↦ ?_
+  by_contra! hb
+  have hcard : #(C.attach.filter fun b ↦ b.val.2 = i) = #(C.filter (·.2 = i)) := by
+    rw [filter_attach (fun b : (ι → ℤ) × ι ↦ b.2 = i), card_map, card_attach]
+  have hsum : d (t i) = ∑ b : C, if t i = t b.val.2 then x b else 0 := by
+    rw [← hx, Finsupp.mapDomain, Finsupp.sum_fintype _ _ (by simp), _root_.sum_apply]
+    exact sum_congr rfl fun b _ ↦ Finsupp.single_apply
+  have : #(C.attach.filter fun b ↦ b.val.2 = i) ≤ d (t i) := by
+    rw [hsum, card_filter, univ_eq_attach]
+    refine sum_le_sum fun b _ ↦ ?_
+    by_cases h : b.val.2 = i
+    · rw [ite_eq_left h, ite_eq_left (by rw [h])]
+      exact Nat.one_le_iff_ne_zero.2 (hb b)
+    · rw [ite_eq_right h]
+      exact Nat.zero_le _
+  omega
 
 /-- A set of bonds which splits does not contribute. -/
 private lemma moebius_eq_zero_of_not_conn (hw : w ∅ = 1)
@@ -355,12 +392,13 @@ private lemma coeff_logOf_box_eq_sum (hw : w ∅ = 1)
 /-- **The alternating sum over the boxes does not depend on the box.** For a translation invariant
 weight which factorizes over sets of bonds with no site in common, the coefficient at `d` of the
 alternating sum of the logarithms of the partition functions of the boxes of sides `n i` and
-`n i - 1` is the same for all `n` with sides larger than the degree of `d`. This is how the bulk
-coefficients are obtained from finite boxes (Li, Li, Qi and Sun, Lemma A.2). -/
+`n i - 1` is the same for all `n` whose side `n i` is larger than the exponent in `d` of the
+variable of direction `i`. This is how the bulk coefficients are obtained from finite boxes (Li, Li,
+Qi and Sun, Lemma A.2, there with sides larger than the degree). -/
 theorem exists_sum_neg_one_pow_card_mul_coeff_logOf_box (hw : w ∅ = 1)
     (hfac : ∀ A B, Disjoint V[A] V[B] → w (A ∪ B) = w A * w B)
     (hshift : ∀ v A, w (A.map τ[v]) = w A) (d : σ →₀ ℕ) :
-    ∃ c : K, ∀ n : ι → ℤ, (∀ i, (d.degree : ℤ) < n i) →
+    ∃ c : K, ∀ n : ι → ℤ, (∀ i, (d (t i) : ℤ) < n i) →
       ∑ T : Finset ι, (-1) ^ #T * coeff d L[B[fun i ↦ n i - if i ∈ T then 1 else 0]] = c := by
   classical
   obtain ⟨P, hP⟩ := exists_finset_shapes (ι := ι) d.degree
@@ -368,17 +406,19 @@ theorem exists_sum_neg_one_pow_card_mul_coeff_logOf_box (hw : w ∅ = 1)
   have hne (s : P) : (W s).Nonempty := hW s ▸ sites_nonempty ((hP _).1 s.property).1
   refine ⟨∑ s : P, coeff d φ[s.val], fun n hn ↦ ?_⟩
   -- Every shape is counted once by the alternating sum.
-  have hcount (s : P) : ∑ T : Finset ι, (-1 : K) ^ #T *
+  have hcount (s : P) (hs : ∀ i, #(s.val.filter (·.2 = i)) ≤ d (t i)) :
+      ∑ T : Finset ι, (-1 : K) ^ #T *
       #(Fintype.piFinset fun i ↦ Ico (-(W s).inf' (hne s) fun x ↦ x i)
         (n i - (if i ∈ T then 1 else 0) - (W s).sup' (hne s) fun x ↦ x i)) = 1 := by
     obtain ⟨-, hc, hk, hpos, hz⟩ := (hP _).1 s.property
     have h := sum_neg_one_pow_card_mul_card_translates (hne s) n fun i ↦ by
       obtain ⟨y, hy, hyi⟩ := hz i
       have hmem (x) : x ∈ W s ↔ x ∈ V[s.val] := by rw [hW]
-      have h1 : (W s).sup' (hne s) (fun x ↦ x i) ≤ d.degree :=
+      have h1 : (W s).sup' (hne s) (fun x ↦ x i) ≤ d (t i) :=
         sup'_le _ _ fun x hx' ↦ by
           have hx := (hmem x).1 hx'
-          have := sub_le_card_of_conn hc hy hx i
+          have := sub_le_card_filter_of_conn hc hy hx i
+          have := hs i
           lia
       have h2 : (W s).inf' (hne s) (fun x ↦ x i) = 0 :=
         le_antisymm ((inf'_le _ ((hmem y).2 hy)).trans_eq hyi)
@@ -390,6 +430,10 @@ theorem exists_sum_neg_one_pow_card_mul_coeff_logOf_box (hw : w ∅ = 1)
     mul_sum, ← mul_assoc]
   rw [sum_comm]
   refine sum_congr rfl fun s _ ↦ ?_
-  rw [← sum_mul, hcount, one_mul]
+  rw [← sum_mul]
+  by_cases hs : ∀ i, #(s.val.filter (·.2 = i)) ≤ d (t i)
+  · rw [hcount s hs, one_mul]
+  obtain ⟨i, hi⟩ := not_forall.1 hs
+  rw [coeff_moebius_eq_zero_of_apply_lt w t hw (not_le.1 hi), mul_zero]
 
 end Finset
