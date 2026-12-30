@@ -9948,6 +9948,33 @@ Among the minimizers there is a minimizer $p_0$ with the largest value of $\int\
 For a step path the value $\mathcal V_{\varepsilon u,1}(p)$ is the mean of $\log\langle e^{\varepsilon u(X)}\rangle$ for a cascade with the overlap $p$, by Theorem~\ref{thm:pp:fresh-pattern}. By Lemma~\ref{lem:pp:averaged-cumulants} the second-order term is the mean variance of $u(X)$. It is $\mathbb E[u(G)^2]$ minus the mean of $K$ at the overlap of two replicas. The two sides are continuous in the path. For the second claim use Theorem~\ref{thm:pp:minimum-perturbation} with $s=\varepsilon^2$.
 \end{proof}
 
+\begin{theorem}[Many weak patterns act as a Gaussian energy]\label{thm:pp:weak-patterns-mixed-term}
+  \lean{SpinGlasses.randomPerceptronParisiValue_smul_measure,
+        SpinGlasses.abs_isingParisiValue_sub_add_le,
+        SpinGlasses.IsIntegrableActivation.congr_ae,
+        SpinGlasses.IsIntegrableActivation.add_measure,
+        SpinGlasses.IsIntegrableActivation.smul_measure,
+        SpinGlasses.isIntegrableActivation_add_smul_measure,
+        SpinGlasses.abs_randomPerceptronParisiValue_add_smul_measure_sub_le,
+        SpinGlasses.tendsto_integral_isingPatternFreeEnergy_add_smul_measure}
+  \leanok
+  \uses{lem:pp:weak-recursion, def:pp:random-value, thm:pp:random-limit}
+\litsource{No source found for this statement}
+Let $\nu$ and $\nu'$ be finite measures on the types, and let $f$ satisfy the integrability conditions for $\nu$. Let $|u_\theta|\le B$, with $u=0$ almost everywhere for $\nu$ and $f=0$ almost everywhere for $\nu'$. For $\varepsilon\ne0$ take patterns with the density $\nu+\varepsilon^{-2}\nu'$ over the types and the activation functions $f_\theta+\varepsilon u_\theta$. So there are about $\varepsilon^{-2}\nu'(\Theta)N$ weak patterns. Let $P_\varepsilon$ be the variational value of this model, let $\xi(r)=\int K_\theta(r)\,\nu'(d\theta)$ with \eqref{eq:pp:weak-kernel}, and
+\[
+ P_0=\inf_q\Big(\int\mathcal V_{f_\theta,1}(q)\,\nu(d\theta)+\frac12\Big(\xi(1)-\int_0^1\xi(q(r))\,dr\Big)+S(q)\Big).
+\]
+\begin{enumerate}
+\item With $m=\int\mathbb Eu_\theta(G)\,\nu'(d\theta)$ we have $|P_\varepsilon-m/\varepsilon-P_0|\le\frac{B^3}3|\varepsilon|\,\nu'(\Theta)$.
+\item Let $F_{N,\varepsilon}$ be the mean free energy per spin for independent patterns with random types, where the number of patterns divided by $N$ converges to $\nu(\Theta)+\varepsilon^{-2}\nu'(\Theta)>0$. Then $\lim_\varepsilon\lim_N(F_{N,\varepsilon}-m/\varepsilon)=P_0$.
+\end{enumerate}
+The new term is the one of a Gaussian energy with the covariance $N\xi(R)$ in the formula for the mixed $p$-spin models.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) By Lemma~\ref{lem:pp:weak-recursion} a weak pattern has the value $\varepsilon\,\mathbb Eu_\theta(G)+\frac{\varepsilon^2}2(\mathbb E[u_\theta(G)^2]-\int_0^1K_\theta(q(r))\,dr)$ up to $\frac{B^3}3|\varepsilon|^3$, for every path $q$. Multiply by $\varepsilon^{-2}$ and integrate for $\nu'$. The error does not depend on $q$, so the infima differ by at most the same error. Finally $\mathbb E[u_\theta(G)^2]=K_\theta(1)$. (2) The limit for $N\to\infty$ is $P_\varepsilon-m/\varepsilon$ by Theorem~\ref{thm:pp:random-limit}. Then use (1).
+\end{proof}
+
 \begin{lemma}[The derivative of the free energy in the weak patterns]\label{lem:pp:weak-derivative}
   \lean{ProbabilityTheory.hasDerivAt_integral_log_sum_exp_iid,
         ProbabilityTheory.convexOn_integral_log_sum_exp_iid,
@@ -10132,7 +10159,7 @@ The value of a path is $0$ for the function $0$. So $\beta\int\mathcal V_{f_\the
 \begin{enumerate}
 \item Let $h$ be an injective continuous real function on a compact space $X$. Then the functions $h^n$, $n\ge0$, have a dense span in $C(X)$. The same is true for the functions $P_n(h)$, $n\ge0$, if $P_n$ is a real polynomial of degree $n$.
 \item Let $P_i$ and $P$ be probability measures on a compact space $X$. If $\int\psi\,dP_i\to\int\psi\,dP$ for all $\psi$ in a set with a dense span in $C(X)$, then $P_i\to P$ weakly.
-\item Let $X,Y$ be standard Gaussian variables with the covariance $r\in[-1,1]$, and let $u(x)=\sin(ax)+\cos(ax)$. Then $\mathbb E\,u(X)u(Y)=e^{a^2(r-1)}$. Moreover $\mathbb E\cos(aX)\cos(aY)=e^{-a^2}\cosh(a^2r)$ and $\mathbb E\sin(aX)\sin(aY)=e^{-a^2}\sinh(a^2r)$.
+\item Let $X,Y$ be standard Gaussian variables with the covariance $r\in[-1,1]$, and let $u(x)=\sin(ax)+\cos(ax)$. Then $\mathbb E\,u(X)u(Y)=e^{a^2(r-1)}$. Moreover, for real $a,b$, $\mathbb E\cos(aX)\cos(bY)=e^{-(a^2+b^2)/2}\cosh(abr)$ and $\mathbb E\sin(aX)\sin(bY)=e^{-(a^2+b^2)/2}\sinh(abr)$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}

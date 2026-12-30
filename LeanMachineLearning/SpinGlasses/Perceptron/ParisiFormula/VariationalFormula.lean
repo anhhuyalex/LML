@@ -272,6 +272,21 @@ theorem isingParisiValue_le_add (hV : ∀ k ζ q, IsStepPath k ζ q → q k ≤ 
         gcongr
         linarith [h k ζ q hq hq1]
 
+/-- **Comparison of two variational values up to a constant:** if `|V(q) - (m + W(q))| ≤ ε` for all
+paths, then the same is true for the variational values. -/
+theorem abs_isingParisiValue_sub_add_le {m : ℝ}
+    (hV : ∀ k ζ q, IsStepPath k ζ q → q k ≤ 1 → c ≤ V k ζ q)
+    (h : ∀ k ζ q, IsStepPath k ζ q → q k ≤ 1 → |V k ζ q - (m + W k ζ q)| ≤ ε) :
+    |isingParisiValue V - (m + isingParisiValue W)| ≤ ε := by
+  have hW (k : ℕ) (ζ q : ℕ → ℝ) (hq : IsStepPath k ζ q) (hq1 : q k ≤ 1) :
+      c - m - ε ≤ W k ζ q := by
+    linarith [hV k ζ q hq hq1, (abs_le.1 (h k ζ q hq hq1)).2]
+  refine abs_le.2 ⟨?_, ?_⟩
+  · linarith [isingParisiValue_le_add (ε := ε - m) hW hV fun k ζ q hq hq1 => by
+      linarith [(abs_le.1 (h k ζ q hq hq1)).1]]
+  · linarith [isingParisiValue_le_add (ε := ε + m) hV hW fun k ζ q hq hq1 => by
+      linarith [(abs_le.1 (h k ζ q hq hq1)).2]]
+
 end GeneralFunctional
 
 /-- The functional of the perceptron is at least `α 𝔼 f(G)`. -/

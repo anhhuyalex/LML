@@ -79,8 +79,8 @@ private theorem exists_overlapFunction_sin_cos (hi : u i = fun x => a * Real.sin
         ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = a ^ 2 * Real.exp (-1) * Real.sinh r) ∧
       ∫ z : ℝ × ℝ, (b * Real.cos z.1) * (b * Real.cos (r * z.1 + √(1 - r ^ 2) * z.2))
         ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = b ^ 2 * Real.exp (-1) * Real.cosh r := by
-    have h := integral_cos_mul_cos_and_sin_mul_sin_gaussianReal_correlated 1 hr
-    simp only [one_mul, one_pow] at h
+    have h := integral_cos_mul_cos_and_sin_mul_sin_gaussianReal_correlated 1 1 hr
+    norm_num only [one_mul, one_pow] at h
     simp only [mul_mul_mul_comm a, mul_mul_mul_comm b, integral_const_mul, h.1, h.2]
     constructor <;> ring
   have hij : i ≠ j := fun hij => hb (by

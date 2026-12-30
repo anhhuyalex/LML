@@ -94,7 +94,7 @@ theorem measurable_integral_overlapFunction (hu : Measurable (Function.uncurry u
   exact (measurable_overlapFunction hu hK measurable_fst (hp'.comp measurable_snd)
     fun z => hI z.2).stronglyMeasurable.integral_prod_right'.measurable
 
-variable {ν : Measure Θ} [IsProbabilityMeasure ν]
+variable {ν : Measure Θ} [IsFiniteMeasure ν]
 
 /-- The mean of the overlap function along a path is an integrable function of the type. -/
 theorem integrable_integral_overlapFunction (hu : Measurable (Function.uncurry u))
@@ -107,7 +107,7 @@ theorem integrable_integral_overlapFunction (hu : Measurable (Function.uncurry u
   .of_bound (measurable_integral_overlapFunction hu hK hp).aestronglyMeasurable (B ^ 2)
     (ae_of_all _ fun θ => abs_integral_overlapFunction_le (hB θ) (hK θ) hp)
 
-omit [IsProbabilityMeasure ν] in
+omit [IsFiniteMeasure ν] in
 /-- A weighted mean over the types of a continuous function `g` of the means `∫ K θ (p(s)) ds` is
 continuous along monotone paths. -/
 theorem isPathContinuous_integral_mul_comp_integral_overlapFunction
@@ -149,7 +149,7 @@ theorem abs_integral_monotonePathRecursion_add_const_mul_sub_le (hf : IsIntegrab
     |∫ θ, monotonePathRecursion (fun x => f θ x + ε * u θ x) 1 p ∂ν -
       (∫ θ, monotonePathRecursion (f θ) 1 p ∂ν + ε * (∫ θ, ∫ y, u θ y ∂gaussianReal 0 1 ∂ν) +
         ε ^ 2 / 2 * ((∫ θ, ∫ y, u θ y ^ 2 ∂gaussianReal 0 1 ∂ν) -
-          ∫ θ, (∫ s in (0 : ℝ)..1, K θ (p s)) ∂ν))| ≤ B ^ 3 / 3 * |ε| ^ 3 := by
+          ∫ θ, (∫ s in (0 : ℝ)..1, K θ (p s)) ∂ν))| ≤ B ^ 3 / 3 * |ε| ^ 3 * ν.real univ := by
   have h1 : Integrable (fun θ => ε * ∫ y, u θ y ∂gaussianReal 0 1) ν := by
     simpa only [pow_one] using (integrable_integral_pow hu hB 1).const_mul ε
   have h2 := integrable_integral_pow (ν := ν) hu hB 2
@@ -166,14 +166,13 @@ theorem abs_integral_monotonePathRecursion_add_const_mul_sub_le (hf : IsIntegrab
   rw [← integral_add h4 h1, ← integral_add h5 h6]
   rw [← integral_sub ((hf.add_const_mul hu hB ε).integrable_monotonePathRecursion hp) h7,
     ← Real.norm_eq_abs]
-  exact (norm_integral_le_of_ae_norm_le (ae_of_all ν fun θ =>
-    abs_monotonePathRecursion_add_const_mul_sub_le (hfu θ) hu.of_uncurry_left (hB θ) (hK θ) hp
-      ε))
+  exact norm_integral_le_of_norm_le_const (ae_of_all ν fun θ =>
+    abs_monotonePathRecursion_add_const_mul_sub_le (hfu θ) hu.of_uncurry_left (hB θ) (hK θ) hp ε)
 
 /-- **The second-order expansion of the variational value for weak patterns.** Among the minimizers
 for `f` there is a minimizer `p` with the largest value of `𝔼 ∫ K θ (p(s)) ds`, and this value
 determines the term of order `ε²` of the variational value for `f + ε u`. -/
-theorem exists_isMinimizer_tendsto_randomPerceptronParisiValue_sub_div
+theorem exists_isMinimizer_tendsto_randomPerceptronParisiValue_sub_div [IsProbabilityMeasure ν]
     (hf : IsIntegrableActivation ν f) (hfu : ∀ θ, f θ = 0 ∨ u θ = 0)
     (hu : Measurable (Function.uncurry u)) (hB : ∀ θ x, |u θ x| ≤ B)
     (hK : ∀ θ, ∀ r ∈ Icc (-1 : ℝ) 1,
@@ -218,6 +217,7 @@ theorem exists_isMinimizer_tendsto_randomPerceptronParisiValue_sub_div
       (.of_forall fun ε q hq => by
         have h := mul_le_mul_of_nonneg_left (abs_integral_monotonePathRecursion_add_const_mul_sub_le
           hf hfu hu hB hK hq ε) hα.le
+        rw [probReal_univ, mul_one] at h
         rw [← abs_of_pos hα, ← abs_mul, abs_of_pos hα] at h
         refine (congrArg abs ?_).trans_le h
         ring)

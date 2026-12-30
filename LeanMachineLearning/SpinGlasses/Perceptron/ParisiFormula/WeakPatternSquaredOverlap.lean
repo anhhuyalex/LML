@@ -96,9 +96,11 @@ theorem dense_span_overlapFunction_cos (hi : ∀ n, u (i n) = fun x => a n * Rea
   have hr2 : r ^ 2 ∈ Icc (-1 : ℝ) 1 :=
     ⟨by linarith [sq_nonneg r], (sq_le_one_iff_abs_le_one r).2 (abs_le.2 hr)⟩
   simp only [hi, mul_mul_mul_comm (a n), integral_const_mul]
-  rw [(integral_cos_mul_cos_and_sin_mul_sin_gaussianReal_correlated _ hr).1,
-    Real.sq_sqrt (by positivity), projIcc_of_mem _ hr2]
-  rw [smul_apply, smul_eq_mul, mul_assoc, ← sq]
+  rw [(integral_cos_mul_cos_and_sin_mul_sin_gaussianReal_correlated _ _ hr).1,
+    projIcc_of_mem _ hr2, smul_apply, smul_eq_mul]
+  have hn : √((n : ℝ) + 1) ^ 2 = n + 1 := Real.sq_sqrt (by positivity)
+  rw [← sq, ← sq, hn, mul_assoc]
+  rw [show -((n : ℝ) + 1 + (n + 1)) / 2 = -(n + 1) by ring]
   have h := Polynomial.Chebyshev.T_real_cosh r (n + 1)
   push_cast at h
   rw [← h, ← hEr r hr2, Polynomial.aeval_continuousMap_apply]
