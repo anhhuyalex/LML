@@ -17028,6 +17028,13 @@ AddSubgroup.existsUnique_of_linear_approx
 IsNilpotent.existsUnique_exp_conj_mem
 Matrix.existsUnique_exp_conj_charge
 Matrix.exp_conj_charge_kronecker
+Matrix.isNilpotent_of_forall_mem
+Matrix.log_kronecker
+Matrix.exp_conj_kronecker_sum
+Matrix.diagonal_inv_mul_exp_conj_sub_one_mem
+Matrix.map_log_normalForm
+Matrix.log_normalForm_diagonal
+Matrix.log_normalForm_kronecker
 Matrix.exp_conj_charge_map
 Matrix.exp_conj_charge_diagonal
 Matrix.map_eq_of_exp_conj_charge

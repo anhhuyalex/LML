@@ -25,8 +25,9 @@ the coefficients and by changes of gauge.
 ## Main results
 
 * `Matrix.existsUnique_exp_conj_charge`
-* `Matrix.exp_conj_charge_kronecker`
-* `Matrix.exp_conj_charge_map`, `Matrix.map_eq_of_exp_conj_charge`
+* `Matrix.exp_conj_charge_kronecker`, `Matrix.exp_conj_kronecker_sum`
+* `Matrix.isNilpotent_of_forall_mem`,
+  `Matrix.exp_conj_charge_map`, `Matrix.map_eq_of_exp_conj_charge`
 
 ## References
 
@@ -46,7 +47,8 @@ variable {A n κ : Type*} [CommRing A] [Algebra ℚ A] [Fintype n] [DecidableEq 
   {I : Ideal A} {N : ℕ}
 
 omit [Algebra ℚ A] in
-private lemma isNilpotent_of_forall_mem (hI : I ^ (N + 1) = ⊥) {X : Matrix n n A}
+/-- A matrix with entries in a nilpotent ideal is nilpotent. -/
+theorem isNilpotent_of_forall_mem (hI : I ^ (N + 1) = ⊥) {X : Matrix n n A}
     (hX : ∀ i j, X i j ∈ I) : IsNilpotent X := by
   have h (k : ℕ) : ∀ i j, (X ^ k) i j ∈ I ^ k := by
     induction k with
@@ -152,6 +154,47 @@ theorem existsUnique_exp_conj_charge (hI : I ^ (N + 1) = ⊥) (c : n → κ) (d 
   simp only [hmem, pow_one, hπ0] at h
   exact h
 
+/-- Conjugation by the exponential of a tensor sum of nilpotent matrices acts factorwise. -/
+theorem exp_conj_kronecker_sum {m : Type*} [Fintype m] [DecidableEq m] {S₁ : Matrix m m A}
+    {S₂ : Matrix n n A} (hn₁ : IsNilpotent S₁) (hn₂ : IsNilpotent S₂) (d₁ : m → A) (d₂ : n → A)
+    (M₁ : Matrix m m A) (M₂ : Matrix n n A) :
+    IsNilpotent.exp (S₁ ⊗ₖ 1 + 1 ⊗ₖ S₂) *
+        (diagonal (fun p : m × n ↦ d₁ p.1 * d₂ p.2) * (M₁ ⊗ₖ M₂)) *
+        IsNilpotent.exp (-(S₁ ⊗ₖ 1 + 1 ⊗ₖ S₂)) =
+      (IsNilpotent.exp S₁ * (diagonal d₁ * M₁) * IsNilpotent.exp (-S₁)) ⊗ₖ
+        (IsNilpotent.exp S₂ * (diagonal d₂ * M₂) * IsNilpotent.exp (-S₂)) := by
+  set S : Matrix (m × n) (m × n) A := S₁ ⊗ₖ 1 + 1 ⊗ₖ S₂ with hSdef
+  let f : Matrix m m A →+* Matrix (m × n) (m × n) A :=
+    { toFun := fun X ↦ X ⊗ₖ 1
+      map_one' := one_kronecker_one
+      map_mul' := fun X Y ↦ by rw [← mul_kronecker_mul, one_mul]
+      map_zero' := zero_kronecker _
+      map_add' := fun X Y ↦ add_kronecker _ _ _ }
+  let g : Matrix n n A →+* Matrix (m × n) (m × n) A :=
+    { toFun := fun Y ↦ 1 ⊗ₖ Y
+      map_one' := one_kronecker_one
+      map_mul' := fun X Y ↦ by rw [← mul_kronecker_mul, one_mul]
+      map_zero' := kronecker_zero _
+      map_add' := fun X Y ↦ kronecker_add _ _ _ }
+  have hcomm (X : Matrix m m A) (Y : Matrix n n A) : Commute (f X) (g Y) := by
+    change (X ⊗ₖ 1) * (1 ⊗ₖ Y) = (1 ⊗ₖ Y) * (X ⊗ₖ 1)
+    rw [← mul_kronecker_mul, ← mul_kronecker_mul, mul_one, one_mul, mul_one, one_mul]
+  -- The exponential of the sum is the tensor product of the exponentials.
+  have hexp (X : Matrix m m A) (Y : Matrix n n A) (hX : IsNilpotent X) (hY : IsNilpotent Y) :
+      IsNilpotent.exp (X ⊗ₖ (1 : Matrix n n A) + (1 : Matrix m m A) ⊗ₖ Y) =
+        IsNilpotent.exp X ⊗ₖ IsNilpotent.exp Y := by
+    change IsNilpotent.exp (f X + g Y) = _
+    rw [IsNilpotent.exp_add_of_commute (hcomm X Y) (hX.map f) (hY.map g),
+      ← IsNilpotent.map_exp hX, ← IsNilpotent.map_exp hY]
+    change (IsNilpotent.exp X ⊗ₖ 1) * (1 ⊗ₖ IsNilpotent.exp Y) = _
+    rw [← mul_kronecker_mul, mul_one, one_mul]
+  have hneg : -S = (-S₁) ⊗ₖ (1 : Matrix n n A) + (1 : Matrix m m A) ⊗ₖ (-S₂) := by
+    have h1 : (-S₁) ⊗ₖ (1 : Matrix n n A) = -(S₁ ⊗ₖ 1) := map_neg f S₁
+    have h2 : (1 : Matrix m m A) ⊗ₖ (-S₂) = -(1 ⊗ₖ S₂) := map_neg g S₂
+    rw [h1, h2, ← neg_add]
+  rw [hneg, hexp _ _ hn₁.neg hn₂.neg, hSdef, hexp _ _ hn₁ hn₂, ← diagonal_kronecker_diagonal,
+    ← mul_kronecker_mul, ← mul_kronecker_mul, ← mul_kronecker_mul]
+
 /-- **The normal form of a tensor product.** If `S₁` and `S₂` are the normal form conjugators of
 two systems, then `S₁ ⊗ 1 + 1 ⊗ S₂` satisfies the conditions for their tensor product, with the sum
 of the charges; by uniqueness it is its conjugator. So the logarithm of the normal form is additive
@@ -186,38 +229,8 @@ theorem exp_conj_charge_kronecker {m κ : Type*} [Fintype m] [DecidableEq m] [Ad
       · rw [h0₂ _ _ (add_left_cancel (h1 ▸ h)), mul_zero]
       · rw [zero_mul]
     rw [h₁, h₂, add_zero]
-  have hn₁ : IsNilpotent S₁ := isNilpotent_of_forall_mem hI hS₁
-  have hn₂ : IsNilpotent S₂ := isNilpotent_of_forall_mem hI hS₂
-  let f : Matrix m m A →+* Matrix (m × n) (m × n) A :=
-    { toFun := fun X ↦ X ⊗ₖ 1
-      map_one' := one_kronecker_one
-      map_mul' := fun X Y ↦ by rw [← mul_kronecker_mul, one_mul]
-      map_zero' := zero_kronecker _
-      map_add' := fun X Y ↦ add_kronecker _ _ _ }
-  let g : Matrix n n A →+* Matrix (m × n) (m × n) A :=
-    { toFun := fun Y ↦ 1 ⊗ₖ Y
-      map_one' := one_kronecker_one
-      map_mul' := fun X Y ↦ by rw [← mul_kronecker_mul, one_mul]
-      map_zero' := kronecker_zero _
-      map_add' := fun X Y ↦ kronecker_add _ _ _ }
-  have hcomm (X : Matrix m m A) (Y : Matrix n n A) : Commute (f X) (g Y) := by
-    change (X ⊗ₖ 1) * (1 ⊗ₖ Y) = (1 ⊗ₖ Y) * (X ⊗ₖ 1)
-    rw [← mul_kronecker_mul, ← mul_kronecker_mul, mul_one, one_mul, mul_one, one_mul]
-  -- The exponential of the sum is the tensor product of the exponentials.
-  have hexp (X : Matrix m m A) (Y : Matrix n n A) (hX : IsNilpotent X) (hY : IsNilpotent Y) :
-      IsNilpotent.exp (X ⊗ₖ (1 : Matrix n n A) + (1 : Matrix m m A) ⊗ₖ Y) =
-        IsNilpotent.exp X ⊗ₖ IsNilpotent.exp Y := by
-    change IsNilpotent.exp (f X + g Y) = _
-    rw [IsNilpotent.exp_add_of_commute (hcomm X Y) (hX.map f) (hY.map g),
-      ← IsNilpotent.map_exp hX, ← IsNilpotent.map_exp hY]
-    change (IsNilpotent.exp X ⊗ₖ 1) * (1 ⊗ₖ IsNilpotent.exp Y) = _
-    rw [← mul_kronecker_mul, mul_one, one_mul]
-  have hneg : -S = (-S₁) ⊗ₖ (1 : Matrix n n A) + (1 : Matrix m m A) ⊗ₖ (-S₂) := by
-    have h1 : (-S₁) ⊗ₖ (1 : Matrix n n A) = -(S₁ ⊗ₖ 1) := map_neg f S₁
-    have h2 : (1 : Matrix m m A) ⊗ₖ (-S₂) = -(1 ⊗ₖ S₂) := map_neg g S₂
-    rw [h1, h2, ← neg_add]
-  rw [hneg, hexp _ _ hn₁.neg hn₂.neg, hexp _ _ hn₁ hn₂, ← diagonal_kronecker_diagonal,
-    ← mul_kronecker_mul, ← mul_kronecker_mul, ← mul_kronecker_mul, kroneckerMap_apply]
+  rw [exp_conj_kronecker_sum (isNilpotent_of_forall_mem hI hS₁)
+    (isNilpotent_of_forall_mem hI hS₂), kroneckerMap_apply]
   rcases eq_or_ne (c₁ p.1) (c₁ q.1) with h1 | h1
   · rw [hC₂ p.2 q.2 fun h2 ↦ h (by rw [h1, h2]), mul_zero]
   · rw [hC₁ _ _ h1, zero_mul]

@@ -3566,7 +3566,7 @@ $\sigma \in \{-1, 1\}^\iota$.
 
 \begin{theorem}[Naturality and multigrading of the normal form (Li, Li, Qi and Sun, proof of Lemma A.3)]
   \label{thm:normal_form_naturality}
-  \lean{Matrix.exp_conj_charge_map, Matrix.exp_conj_charge_diagonal, Matrix.map_eq_of_exp_conj_charge}
+  \lean{Matrix.isNilpotent_of_forall_mem, Matrix.exp_conj_charge_map, Matrix.exp_conj_charge_diagonal, Matrix.map_eq_of_exp_conj_charge}
   \leanok
   \uses{thm:matrix_block_diagonalization}
   A ring homomorphism $\varphi$ carrying $I$ into $J$ carries the conjugator $S$ of $(d, M)$ to one of
@@ -3626,6 +3626,22 @@ $\sigma \in \{-1, 1\}^\iota$.
   $S_1 \otimes 1 + 1 \otimes S_2$ solves the equations of the product, so it is the solution by uniqueness.
   Setting the other variables to zero fixes the system of a family, so again by uniqueness $S_1$ and $S_2$ only
   involve their own variables. This replaces the Baker--Campbell--Hausdorff argument of the source.
+\end{proof}
+
+\begin{theorem}[The generator of the normal form (Li, Li, Qi and Sun, Lemma A.3)]
+  \label{thm:normal_form_generator}
+  \lean{Matrix.log_kronecker, Matrix.exp_conj_kronecker_sum,
+    Matrix.diagonal_inv_mul_exp_conj_sub_one_mem, Matrix.map_log_normalForm, Matrix.log_normalForm_diagonal,
+    Matrix.log_normalForm_kronecker}
+  \leanok
+  \uses{thm:matrix_block_diagonalization}
+  With $N = e^S (\mathrm{diag}(d) M) e^{-S}$, the matrix $\mathrm{diag}(d)^{-1} N$ is unipotent; its logarithm
+  is the generator $W'$. It commutes with homomorphisms of the coefficients and with changes of gauge, and the
+  generator of a tensor product is $W'_1 \otimes 1 + 1 \otimes W'_2$. The logarithm is that of Tau Ceti.
+\end{theorem}
+\begin{proof}\leanok
+  $N \equiv \mathrm{diag}(d)$ since $S \equiv 0$ and $M \equiv 1$. Ring homomorphisms preserve exponentials and
+  logarithms, and the logarithm of a product of commuting unipotent matrices is the sum of the logarithms.
 \end{proof}
 
 \begin{lemma}[Degree of a connected support (Li, Li, Qi and Sun, end of the proof of Lemma A.3)]

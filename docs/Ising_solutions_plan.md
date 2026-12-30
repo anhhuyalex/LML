@@ -1135,6 +1135,9 @@ Duplicates and generalizations (29 December, after the continuity results):
      variables outside the support and split the sites), then the degree bound from grading and
      `ConnectedDegree.lean`. Cleanup done: `M - 1` in `I` and the nilpotence of the truncation ideal are one lemma each
      (`convolution_sub_one_mem`, `Ideal.map_pow_eq_bot_of_le_ker`).
+     The degree bound concerns the paper's generator `W' = log (d^-1 N)`, not `S`: `N` of a product is a tensor
+     product and does mix the families. Done in `NormalFormGenerator.lean`: `W'` is additive over tensor products,
+     natural and gauge covariant. Left: the monomial statements for `W'` (grading and no mixing), then the bound.
      Pass on this file (29 December): the degree by degree solving is stated for filtered abelian groups. Kept:
      `Ideal.exp_sub_one_mem` of Tau Ceti is for ideals, the private lemma here for a filtration step;
      `TauCeti.existsUnique_formalBlockSplitting` is the differential equation analogue, with Sylvester equations.
