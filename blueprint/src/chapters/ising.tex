@@ -3547,6 +3547,23 @@ $\sigma \in \{-1, 1\}^\iota$.
   $D^{-1} \delta D - \delta$. So the part of it in $\ker \pi$ can be removed one degree at a time, in exactly one way.
 \end{proof}
 
+\begin{theorem}[Resonant normal form of a perturbed diagonal matrix (Li, Li, Qi and Sun, Lemma A.3)]
+  \label{thm:matrix_block_diagonalization}
+  \lean{Matrix.existsUnique_exp_conj_charge, Matrix.exp_conj_charge_kronecker}
+  \leanok
+  \uses{thm:block_diagonalization}
+  Let $I$ be a nilpotent ideal of a commutative $\mathbb{Q}$-algebra $A$, $d$ a diagonal of units, $c$ a charge
+  on the indices with $d_j - d_i$ a unit when $c_i \neq c_j$, and $M \equiv 1$ modulo $I$. There is exactly one
+  $S \equiv 0$, vanishing between indices of equal charge, such that $e^S (\mathrm{diag}(d) M) e^{-S}$ preserves
+  the charge. If $S_1$, $S_2$ solve this for two systems, then $S_1 \otimes 1 + 1 \otimes S_2$ solves it for their
+  tensor product with the sum of the charges; the latter statement is from no source.
+\end{theorem}
+\begin{proof}\leanok
+  Apply Theorem~\ref{thm:block_diagonalization} to the matrices with entries filtered by the powers of $I$. For
+  the tensor product, $S_1 \otimes 1$ and $1 \otimes S_2$ commute, so the exponential of their sum is
+  $e^{S_1} \otimes e^{S_2}$.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}

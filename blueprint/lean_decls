@@ -17026,3 +17026,5 @@ Ising.sum_box_even_eq_sum_cylinder
 Ising.exists_transverse_stabilization
 AddSubgroup.existsUnique_of_linear_approx
 IsNilpotent.existsUnique_exp_conj_mem
+Matrix.existsUnique_exp_conj_charge
+Matrix.exp_conj_charge_kronecker

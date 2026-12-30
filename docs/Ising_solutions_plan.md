@@ -1115,6 +1115,9 @@ Duplicates and generalizations (29 December, after the continuity results):
      hence additivity of the logarithm and, by Moebius inversion, connected supports. Still to do: the instance
      (matrices over power series modulo degree `> 2m`, blocks = states with charge in `rZ`, coefficients regular at
      the root of unity), that tensor step, and the degree bound `m` for a resonant transition.
+     Done since (`MatrixBlockDiagonalization.lean`): the matrix instance over a nilpotent ideal and the tensor step
+     (`Matrix.existsUnique_exp_conj_charge`, `Matrix.exp_conj_charge_kronecker`). Left: the Ising instance, the
+     Moebius step to connected supports, and the degree bound.
      Pass on this file (29 December): the degree by degree solving is stated for filtered abelian groups. Kept:
      `Ideal.exp_sub_one_mem` of Tau Ceti is for ideals, the private lemma here for a filtration step;
      `TauCeti.existsUnique_formalBlockSplitting` is the differential equation analogue, with Sylvester equations.
