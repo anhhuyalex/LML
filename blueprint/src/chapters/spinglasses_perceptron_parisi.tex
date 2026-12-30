@@ -8882,6 +8882,67 @@ The free energy per spin itself converges to the same number in $L^1$, and almos
 The right side is the number $P$ in Theorem~\ref{thm:pp:hopfield-condensed-pattern}(1). The lower bound is part (2) of that theorem, and the upper bound is Theorem~\ref{thm:pp:hopfield-bounded-upper}. By Theorem~\ref{thm:pp:free-energy-variance}(3) the variance of the free energy per spin is of order $1/N$, which gives the convergence in $L^1$. By Theorem~\ref{thm:pp:free-energy-moments}(3) its fourth central moment is of order $1/N^2$, which is summable. So the lemma of Borel and Cantelli gives almost sure convergence.
 \end{proof}
 
+\begin{lemma}[The images of finitely many vectors under a random matrix]\label{lem:pp:sub-exponential-matrix-image}
+  \lean{ProbabilityTheory.integral_exp_mul_sup'_norm_le,
+        ProbabilityTheory.iIndepFun.integral_sup'_sum_sq_mul_le,
+        ProbabilityTheory.iIndepFun.measureReal_sq_le_sup'_sum_sq_mul_le}
+  \leanok
+\litsource{No source found for this statement; the method of nets is Vershynin 2018, Section~4.4}
+\begin{enumerate}
+\item Let $\xi_t$, $t\in T$, be finitely many random vectors in a Euclidean space of dimension $d$, and let $l\ge0$. If $\mathbb E\exp(l\langle y,\xi_t\rangle)\le B$ for all $t$ and all $y$ with $|y|\le1$, then $\mathbb E\exp(\tfrac l2\max_t|\xi_t|)\le|T|\,5^d B$.
+\item Let $A$ be a random matrix with $m$ rows and independent entries $X$ such that $\mathbb E\exp(uX)\le\exp(Vu^2/2)$ for $\beta|u|\le1$. Let $v_t$, $t\in T$, be finitely many vectors with $|v_t|\le1$ and coordinates in $[-r,r]$. Let $l>0$ and $lr\beta\le1$, and put $C=\log|T|+m\log5+Vl^2/2$. Then
+\[
+ \mathbb E\max_t|Av_t|^2\le\frac{16}{l^2}\,(4+C^2),\qquad
+ \mathbb P\bigl(\max_t|Av_t|^2\ge u^2\bigr)\le e^{C-lu/2}\quad(u\ge0).
+\]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) The unit ball has a finite subset $S$ with at most $5^d$ points such that $|\xi|\le2\max_{y\in S}\langle y,\xi\rangle$ for every vector $\xi$. So $\exp(\tfrac l2\max_t|\xi_t|)$ is at most the sum of $\exp(l\langle y,\xi_t\rangle)$ over $y\in S$ and $t\in T$.
+
+(2) In $\langle y,Av_t\rangle$ the coefficient of the entry $A_{ai}$ is $y_a v_{t,i}$, which is at most $r$ in absolute value, and the squares of the coefficients have a sum of at most $1$. By independence $\mathbb E\exp(l\langle y,Av_t\rangle)\le\exp(Vl^2/2)$. By (1), $\mathbb E\exp(\tfrac l2\max_t|Av_t|)\le e^C$. A bound for the second moment and Markov's inequality follow.
+\end{proof}
+
+\begin{lemma}[Truncation of a standardized variable]\label{lem:pp:sub-exponential-truncation}
+  \lean{ProbabilityTheory.hasSubexponentialMGF_of_integral_sq_mul_exp_le,
+        ProbabilityTheory.exists_forall_exists_truncation_hasSubexponentialMGF}
+  \leanok
+\litsource{No source found for this statement}
+\begin{enumerate}
+\item If $\mathbb EX=0$ and $\mathbb E X^2e^{K|X|}\le V$ with $K>0$, then $\mathbb E\exp(tX)\le\exp(Vt^2/2)$ for $|t|\le K$.
+\item Let $K,V>0$ and $D\in\mathbb R$. There is a number $R$ with the following property. Let $x$ have mean $0$, variance $1$ and $\mathbb E\exp((4K+2)|x|)\le D$. Then there is a measurable function $g$ with values in $[-R,R]$ such that $g(x)$ has mean $0$ and variance $1$ and $\mathbb E\exp(t(x-g(x)))\le\exp(Vt^2/2)$ for $|t|\le K$. If $|x|=1$ almost surely, then $g(x)=x$ almost surely.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) Use $e^u\le1+u+\tfrac{u^2}2e^{|u|}$ with $u=tX$, take the mean, and use $1+z\le e^z$.
+
+(2) Let $T$ be the projection to $[-r,r]$, let $\mu$ and $s^2$ be the mean and the variance of $T(x)$, and put $g=(T-\mu)/s$. Since $|x-T(x)|\le x^2/r$, we have $|\mu|\le1/r$ and $0\le1-s^2\le13D/r$ if $D\ge1$. So $|x-g(x)|\le78Dr^{-1}e^{|x|}$ and $|x-g(x)|\le4|x|+2$ for large $r$. Then $\mathbb E(x-g(x))^2e^{K|x-g(x)|}$ is at most a constant times $r^{-2}$, and (1) applies.
+\end{proof}
+
+\begin{theorem}[The Hopfield model with unbounded entries]\label{thm:pp:hopfield-unbounded}
+  \lean{SpinGlasses.tendsto_integral_abs_perceptronFreeEnergy_half_mul_sq_sub_of_integral_exp_le,
+        SpinGlasses.ae_tendsto_perceptronFreeEnergy_half_mul_sq_of_integral_exp_le,
+        SpinGlasses.integrable_and_integral_abs_perceptronFreeEnergy_half_mul_sq_sub_comp_le,
+        SpinGlasses.integrable_and_integral_sup'_sum_sq_patternField_le,
+        SpinGlasses.abs_perceptronFreeEnergy_half_mul_sq_sub_le,
+        ProbabilityTheory.iIndepFun_uncurry_pi,
+        MeasureTheory.ae_tendsto_iff_forall_ae_eventually_dist_lt}
+  \leanok
+  \uses{thm:pp:hopfield-sign-limit, lem:pp:sub-exponential-matrix-image, lem:pp:sub-exponential-truncation}
+\litsource{No source found for unbounded entries; for random signs the limit is Ali, Boursier, Chen, Ho, Issa and Mourrat 2026, arXiv:2611.03306, Corollary~1.5}
+Let $b\ge0$, $\alpha>0$ and $M_N/N\to\alpha$. Let the entries $x$ of the patterns be independent with mean $0$ and variance $1$. Their laws may depend on the entry and on $N$. For every $K$ let $\mathbb E\exp(K|x|)$ be bounded by a number that depends on $K$ only. Let the entries of the first pattern be $\pm1$. Then the free energy per spin of the Hopfield model converges in $L^1$ to the limit $P$ in Theorem~\ref{thm:pp:hopfield-condensed-pattern}(1). It converges almost surely if the patterns for all $N$ are defined on one probability space, with any joint law for different $N$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For a family $z$ of $M$ patterns let $S(z)$ be the maximum over $\sigma$ of $\sum_a(N^{-1/2}\sigma\cdot z_a)^2$. Since $|p^2-q^2|\le\delta p^2+(1+\delta^{-1})(p-q)^2$, the free energies for two families $x$ and $y$ differ by at most $\tfrac b2(\delta S(x)+(1+\delta^{-1})S(x-y))$, for every $\delta>0$.
+
+Let $y=g(x)$ be the entries from Lemma~\ref{lem:pp:sub-exponential-truncation} for the numbers $K$ and $V=K^{-2}$. Apply Lemma~\ref{lem:pp:sub-exponential-matrix-image}(2) to the $2^N$ vectors $N^{-1/2}\sigma$ with $r=N^{-1/2}$ and $l=K\sqrt N$. It gives $\mathbb ES(x-y)\le CK^{-2}N$ with a number $C$ that depends only on $\alpha$, and the probability of $S(x-y)\ge CK^{-2}N$ is at most $e^{-N}$. In the same way $S(x)$ is at most a constant times $N$. A bound for the operator norm of $x-y$ would not be enough, because it includes right vectors with large coordinates.
+
+Given $\varepsilon>0$, choose $\delta$ small and then $K$ large. The two free energies per spin differ in mean by at most $\varepsilon$, and by more than $\varepsilon$ with probability at most $2e^{-N}$. The entries $y$ are bounded uniformly in $N$, and the entries $\pm1$ of the first pattern do not change. So Theorem~\ref{thm:pp:hopfield-sign-limit} applies to $y$. The probabilities $2e^{-N}$ are summable, which gives almost sure convergence.
+\end{proof}
+
 \begin{lemma}[The recursion for a quadratic activation]\label{lem:pp:quadratic-path-value}
   \lean{SpinGlasses.quadraticPathDenom, SpinGlasses.quadraticPathValue,
         ProbabilityTheory.logMeanExp_half_mul_sq_add_gaussianReal,

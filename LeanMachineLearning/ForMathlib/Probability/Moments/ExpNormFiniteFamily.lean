@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import LeanMachineLearning.ForMathlib.Analysis.Normed.UnitBallNet
+import LeanMachineLearning.ForMathlib.MeasureTheory.Order.FinsetSup
 
 /-!
 # Exponential moments of the largest norm of a finite family of random vectors
@@ -77,12 +78,9 @@ theorem integral_exp_mul_sup'_norm_le (hs : s.Nonempty) (hl : 0 ≤ l)
   have hsum : Integrable (fun ω => ∑ p ∈ s ×ˢ A, Real.exp (l * ⟪p.2, ξ p.1 ω⟫)) P :=
     integrable_finsetSum _ fun p hp =>
       hi _ (Finset.mem_product.1 hp).1 _ (hA1 _ (Finset.mem_product.1 hp).2)
-  have hm : AEStronglyMeasurable (fun ω => Real.exp (l / 2 * s.sup' hs fun t => ‖ξ t ω‖)) P := by
-    have hsup : AEStronglyMeasurable (s.sup' hs fun t ω => ‖ξ t ω‖) P :=
-      Finset.sup'_induction hs _ (p := fun f => AEStronglyMeasurable f P)
-        (fun _ hf _ hg => hf.sup hg) fun t ht => (hξ t ht).norm
-    simp only [← Finset.sup'_apply hs fun t ω => ‖ξ t ω‖]
-    exact Real.continuous_exp.comp_aestronglyMeasurable (hsup.const_mul _)
+  have hm : AEStronglyMeasurable (fun ω => Real.exp (l / 2 * s.sup' hs fun t => ‖ξ t ω‖)) P :=
+    Real.continuous_exp.comp_aestronglyMeasurable
+      ((Finset.aestronglyMeasurable_fun_sup' hs fun t ht => (hξ t ht).norm).const_mul _)
   have hint := hsum.mono' hm (.of_forall fun ω => by
     rw [Real.norm_of_nonneg (Real.exp_pos _).le]
     exact hle ω)

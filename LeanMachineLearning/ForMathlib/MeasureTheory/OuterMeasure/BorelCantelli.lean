@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AeTendstoMetric
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.Subsequence
@@ -41,15 +42,11 @@ theorem ae_tendsto_zero_of_summable_measureReal {α E : Type*} [MeasurableSpace 
     (h : ∀ ε : ℝ, 0 < ε → ∃ b : ℕ → ℝ, Summable b ∧
       ∀ᶠ n in atTop, ν.real {x | ε ≤ ‖X n x‖} ≤ b n) :
     ∀ᵐ x ∂ν, Tendsto (fun n => X n x) atTop (𝓝 0) := by
-  have htail (r : ℕ) : ∀ᵐ x ∂ν, ∀ᶠ n in atTop, ‖X n x‖ < 1 / (r + 1) := by
-    obtain ⟨b, hb, hle⟩ := h (1 / (r + 1)) (by positivity)
-    filter_upwards [TauCeti.MeasureTheory.ae_eventually_notMem_of_eventually_measureReal_le
-      hb hle] with x hx
-    exact hx.mono fun n hn => not_le.1 hn
-  filter_upwards [ae_all_iff.2 htail] with x hx
-  refine NormedAddGroup.tendsto_nhds_zero.2 fun ε hε => ?_
-  obtain ⟨r, hr⟩ := exists_nat_one_div_lt hε
-  exact (hx r).mono fun n hn => hn.trans hr
+  refine ae_tendsto_iff_forall_ae_eventually_dist_lt.2 fun ε hε => ?_
+  obtain ⟨b, hb, hle⟩ := h ε hε
+  filter_upwards [TauCeti.MeasureTheory.ae_eventually_notMem_of_eventually_measureReal_le
+    hb hle] with x hx
+  exact hx.mono fun n hn => (dist_zero_right _).trans_lt (not_le.1 hn)
 
 /-- **Almost everywhere convergence from summable moments:** if the integrals of `‖X n‖ ^ p` are
 eventually bounded by a summable sequence for one exponent `p > 0`, then `X n → 0` almost
