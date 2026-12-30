@@ -1077,3 +1077,20 @@ Duplicates and generalizations (29 December, after the continuity results):
 - [ ] `IsingContinuity.lean` is near 900 lines: split the general theorem (decay implies no magnetization) from the
   results at `β_c` when next extended.
 
+
+### Theorem 2.1 of paper I (arXiv:2612.02396), 2026-12-29
+
+- [x] The transcendence criterion of Section 2.4, without the Ising model: `PoleTranscendence.lean`. It reuses
+  `TauCeti.RationalSpecialization.regularSubring` and shares `coeff_aeval_eq_neg_sum` and the minimal degree
+  lemmas with `DifferentialTranscendence.lean`.
+- [ ] The pole analysis: Proposition A.1 and Lemmas A.2–A.6 (transfer matrix of the open `L × M` grid, resonant
+  normal form, all odd trees, the product formula, a witness tree with a simple pole).
+- [ ] Apply the criterion to the Ising series; `d/dq` on `RatFunc ℚ` extends from polynomials by
+  `TauCeti.Derivation.extendOfIsLocalization`. Then the transfer to the other series (Lemma 2.3).
+- [ ] Generalizations kept for now, no caller: infinitely many series (apply the criterion to finite subfamilies);
+  several commuting derivations (several transverse variables). Characteristic zero is needed
+  (`MvPolynomial.exists_pderiv_ne_zero`).
+- [ ] Possible unification: `aeval_mk_coeff_ne_zero_of_natDegree_growth` runs the same minimal degree induction
+  with degree bounds in place of the subring argument. Check whether it follows from
+  `algebraicIndependent_of_sum_coeff_notMem_closure`; degrees are not preserved by subring closure, so a common
+  lemma would take a filtration as parameter.
