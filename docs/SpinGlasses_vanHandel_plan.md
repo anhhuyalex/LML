@@ -872,3 +872,14 @@ available and are now cited in the list at the end of the chapter. Of the exampl
   continuity theorem for random measures now follows from Tau Ceti's `InProbability.lean` (about 100 lines of proof became 40, and the
   filter need not be countably generated). Kept: the inversion formula against bounded continuous functions and at continuity points, which
   Tau Ceti has only for intervals, and the quantitative comparison of two measures.
+- [x] Vague convergence (Problem 9.4(e)): the deterministic theorem is now proved directly, along any filter. New:
+  `ProbabilityMeasure.isInducing_integral_compactlySupported` (the integrals of compactly supported functions induce the weak topology). The
+  statement for random measures follows from it by Tau Ceti's `Topology.IsInducing.tendsto_measure_notMem_nhds_iff`, and real test functions
+  are enough: the separate hypothesis for `E`-valued test functions is gone.
+- [x] `RandomMeasureConvergence.lean`: functions with values in a normed space, by Tau Ceti's radial retraction. Kept: the bounded test functions
+  have values in the same space, because the measures may be zero there (empirical measures of an empty family), so the theorem on random
+  probability measures does not apply.
+- Not changed, for the owners of the Zavatone-Veth files: in `StieltjesContinuityHalfLine.lean` the theorem
+  `tendsto_integral_norm_integral_sub_of_inv_add` no longer needs `[l.IsCountablyGenerated]` or `[CompleteSpace E]`. Its two private
+  lemmas on the span and its closure (about 80 lines) could be replaced by `ProbabilityMeasure.tendsto_of_dense_span` and the theorem on weak
+  convergence in probability, applied to the image measures on `[0, 1]`.

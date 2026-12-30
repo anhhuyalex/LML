@@ -41,7 +41,7 @@ The two limits agree up to the factor `-t/2`: `log det` is `O (1)`-concentrated,
 exchange of the logarithm and the expectation costs nothing at the scale `M`. The quenched limit
 follows from the weak convergence of the spectral measures to the Marchenko–Pastur law. The
 logarithm is not bounded, but it is small compared with `|x|`, and `𝔼 tr (X Xᵀ / N) = M`. So the
-general theorem `MeasureTheory.tendsto_integral_abs_integral_sub_of_le_add_mul` applies.
+general theorem `MeasureTheory.tendsto_integral_norm_integral_sub_of_le_add_mul` applies.
 -/
 
 @[expose] public section
@@ -234,13 +234,13 @@ theorem tendsto_integral_abs_log_det_wishart_sub
   refine ⟨fun k => ?_, ?_⟩
   · simpa only [hF] using integrable_integral_of_le_add_mul hm hVm hVP hlog
       (fun ε hε => exists_forall_abs_log_abs_add_le hc hε) k
-  · have key := tendsto_integral_abs_integral_sub_of_le_add_mul hm hVm hVP hlog
+  · have key := tendsto_integral_norm_integral_sub_of_le_add_mul hm hVm hVP hlog
       (fun ε hε => exists_forall_abs_log_abs_add_le hc hε) (fun x => abs_nonneg x) hρi hC
       fun g hg B hB => tendsto_integral_norm_integral_eigenvalues_sub_marchenkoPastur h1 h2 h4 hκ
         hmom hα hN hratio hg hB
     rw [integral_congr_ae (g := fun x => Real.log (x + c))
       (hρ.mono fun x hx => by simp only [hx])] at key
-    simpa only [hF] using key
+    simpa only [hF, Real.norm_eq_abs] using key
 
 /-- **The quenched limit**: for matrices `X` with independent standardised entries with four
 moments, `N → ∞`, `M / N → α > 0` and `λ < 0`,
