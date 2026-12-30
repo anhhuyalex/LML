@@ -73,6 +73,18 @@ theorem isIntegrableActivation_add_smul_measure [IsFiniteMeasure ν]
   exact (hf.congr_ae hm (hν.mono fun θ h => by simp [h])).add_measure
     ((hu'.congr_ae hm (hν'.mono fun θ h => by simp [h])).smul_measure ENNReal.ofReal_ne_top)
 
+/-- The integrability conditions hold for the law `ρ` of the types and the activation functions
+`f + ε u`, if `b ρ = ν + ε⁻² ν'` with a number `b > 0`. -/
+theorem isIntegrableActivation_add_of_smul_eq [IsFiniteMeasure ν] [IsFiniteMeasure ν']
+    (hf : IsIntegrableActivation ν f) (hu : Measurable (uncurry u)) (hB : ∀ θ x, |u θ x| ≤ B)
+    (hν : ∀ᵐ θ ∂ν, u θ = 0) (hν' : ∀ᵐ θ ∂ν', f θ = 0) {ρ : Measure Θ} {b ε : ℝ} (hb : 0 < b)
+    (hρ : ENNReal.ofReal b • ρ = ν + ENNReal.ofReal (ε ^ 2)⁻¹ • ν') :
+    IsIntegrableActivation ρ fun θ x => f θ x + ε * u θ x := by
+  have h := (isIntegrableActivation_add_smul_measure hf hu hB hν hν' ε).smul_measure
+    (c := (ENNReal.ofReal b)⁻¹) (by simpa using hb)
+  rwa [← hρ, smul_smul, ENNReal.inv_mul_cancel (by simpa using hb) ENNReal.ofReal_ne_top,
+    one_smul] at h
+
 /-- The expansion of the first term of the variational formula at a step path. -/
 private theorem abs_integral_stepPathRecursion_add_smul_measure_sub_le [IsFiniteMeasure ν]
     [IsFiniteMeasure ν'] (hf : IsIntegrableActivation ν f) (hu : Measurable (uncurry u))
@@ -176,11 +188,8 @@ theorem tendsto_integral_isingPatternFreeEnergy_add_smul_measure [IsFiniteMeasur
       (fun θ x => f θ x + ε * u θ x) 1 - ε⁻¹ * ∫ θ, ∫ y, u θ y ∂gaussianReal 0 1 ∂ν') ?_ ?_
   · refine eventually_mem_nhdsWithin.mono fun ε hε => ?_
     have hε : ε ≠ 0 := hε
-    have hF : IsIntegrableActivation (ρ ε) fun θ x => f θ x + ε * u θ x := by
-      have h := (isIntegrableActivation_add_smul_measure hf hu hB hν hν' ε).smul_measure
-        (c := (ENNReal.ofReal (β ε))⁻¹) (by simpa using hβ ε hε)
-      rwa [← hρ ε hε, smul_smul, ENNReal.inv_mul_cancel (by simpa using hβ ε hε)
-        ENNReal.ofReal_ne_top, one_smul] at h
+    have hF : IsIntegrableActivation (ρ ε) fun θ x => f θ x + ε * u θ x :=
+      isIntegrableActivation_add_of_smul_eq hf hu hB hν hν' (hβ ε hε) (hρ ε hε)
     rw [← hρ ε hε, randomPerceptronParisiValue_smul_measure, one_mul,
       ENNReal.toReal_ofReal (hβ ε hε).le]
     exact (hF.tendsto_integral_isingPatternFreeEnergy (hM ε hε)).sub_const _

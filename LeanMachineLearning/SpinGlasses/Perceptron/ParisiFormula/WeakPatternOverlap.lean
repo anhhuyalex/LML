@@ -24,10 +24,11 @@ import TauCeti.MeasureTheory.Measure.Tilted
 # The overlap of two replicas and the derivative of the free energy in weak patterns
 
 Consider the Ising perceptron with random activation functions `f θ + ε u θ`, where `u θ` is bounded
-and `f θ = 0` or `u θ = 0` for each type. So the patterns of some types have the weak activation
-function `ε u θ`, and the other types do not change. The derivative of the mean free energy in the
-strength of the weak patterns is given up to `O(ε²)` by the mean of a function of the overlap of two
-replicas: if `u θ` is multiplied by `1 + t s θ / ε`, then the derivative at `t = 0` is
+and `f θ = 0` or `u θ = 0` for almost every type. So the patterns of some types have the weak
+activation function `ε u θ`, and the other types do not change. The derivative of the mean free
+energy in the strength of the weak patterns is given up to `O(ε²)` by the mean of a function of the
+overlap of two replicas: if `u θ` is multiplied by `1 + t s θ / ε`, then the derivative at `t = 0`
+is
 
 `(M + 1) (c₁ + ε (c₂ - 𝔼⟨∑ θ, ν θ s θ K θ (R₁₂)⟩) + O(ε²))`
 
@@ -238,7 +239,7 @@ theorem integrable_mul_overlapFunction (hu : Measurable (uncurry u)) (hB : ∀ �
 
 /-- The mean of a weak function of the field of a fresh pattern with a random type. -/
 theorem abs_integral_integral_tilted_weak_typedEnergy_sub_le (hN : N ≠ 0)
-    (hf : Measurable (uncurry f)) (hfu : ∀ θ, f θ = 0 ∨ u θ = 0) (hu : Measurable (uncurry u))
+    (hf : Measurable (uncurry f)) (hfu : ∀ᵐ θ ∂ν, f θ = 0 ∨ u θ = 0) (hu : Measurable (uncurry u))
     (hB : ∀ θ x, |u θ x| ≤ B) (hsm : Measurable s) (hs : ∀ θ, |s θ| ≤ 1)
     (hK : ∀ θ, ∀ r ∈ Icc (-1 : ℝ) 1,
       ∫ z : ℝ × ℝ, u θ z.1 * u θ (r * z.1 + √(1 - r ^ 2) * z.2)
@@ -288,8 +289,8 @@ theorem abs_integral_integral_tilted_weak_typedEnergy_sub_le (hN : N ≠ 0)
         s θ * ∫ σ, ∫ σ', K θ overlap[N, σ, σ'] ∂G ∂G)) ν := h1.add h4
   rw [integral_prod _ hmi, hswap, ← integral_sub h2 h3, ← integral_const_mul]
   rw [← integral_add h1 h4, ← integral_sub hmi.integral_prod_left h5]
-  refine abs_integral_le_of_forall_abs_le _ fun θ => ?_
-  have h := abs_integral_integral_tilted_weak_patternField_sub_le hN (hfu θ) hu.of_uncurry_left
+  refine norm_integral_le_of_ae_norm_le (E := ℝ) (hfu.mono fun θ hθ => ?_)
+  have h := abs_integral_integral_tilted_weak_patternField_sub_le hN hθ hu.of_uncurry_left
     (hB θ) (hK θ) G ε
   have h' := (abs_mul (s θ) _).trans_le ((mul_le_of_le_one_left (abs_nonneg _) (hs θ)).trans h)
   refine (congrArg abs ?_).trans_le h'
@@ -299,7 +300,7 @@ theorem abs_integral_integral_tilted_weak_typedEnergy_sub_le (hN : N ≠ 0)
 /-- **The mean of a weak function of the field of a fresh pattern** under the Gibbs measure of `M`
 patterns with random types. -/
 theorem abs_integral_integral_integral_tilted_weak_sub_le (hN : N ≠ 0)
-    (hf : Measurable (uncurry f)) (hfu : ∀ θ, f θ = 0 ∨ u θ = 0) (hu : Measurable (uncurry u))
+    (hf : Measurable (uncurry f)) (hfu : ∀ᵐ θ ∂ν, f θ = 0 ∨ u θ = 0) (hu : Measurable (uncurry u))
     (hB : ∀ θ x, |u θ x| ≤ B) (hsm : Measurable s) (hs : ∀ θ, |s θ| ≤ 1)
     (hK : ∀ θ, ∀ r ∈ Icc (-1 : ℝ) 1,
       ∫ z : ℝ × ℝ, u θ z.1 * u θ (r * z.1 + √(1 - r ^ 2) * z.2)
@@ -406,7 +407,7 @@ at `t = 0` for `M + 1` patterns is `(M + 1) D`, where `D` is given up to `B³ ε
 function of the overlap of two replicas for `M` patterns. -/
 theorem exists_hasDerivAt_integral_isingPatternFreeEnergy_weak (hN : N ≠ 0)
     (hfm : Measurable (uncurry f)) (hf : Integrable (uncurry f) (ν.prod (gaussianReal 0 1)))
-    (hfu : ∀ θ, f θ = 0 ∨ u θ = 0) (hu : Measurable (uncurry u)) (hB : ∀ θ x, |u θ x| ≤ B)
+    (hfu : ∀ᵐ θ ∂ν, f θ = 0 ∨ u θ = 0) (hu : Measurable (uncurry u)) (hB : ∀ θ x, |u θ x| ≤ B)
     (hsm : Measurable s) (hs : ∀ θ, |s θ| ≤ 1)
     (hK : ∀ θ, ∀ r ∈ Icc (-1 : ℝ) 1,
       ∫ z : ℝ × ℝ, u θ z.1 * u θ (r * z.1 + √(1 - r ^ 2) * z.2)

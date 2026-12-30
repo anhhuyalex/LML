@@ -66,7 +66,7 @@ namespace SpinGlasses
 open scoped IsingPerturbation
 
 /-- A rescaled convex function minus an affine function is convex. -/
-private theorem convexOn_rescaled {Φ : ℝ → ℝ} (hΦ : ConvexOn ℝ univ Φ) {n : ℝ} (hn : 0 ≤ n)
+theorem convexOn_rescaled {Φ : ℝ → ℝ} (hΦ : ConvexOn ℝ univ Φ) {n : ℝ} (hn : 0 ≤ n)
     (ε b c d : ℝ) {D : Set ℝ} (hD : Convex ℝ D) :
     ConvexOn ℝ D fun y => (n * Φ (ε * (y - 1)) - b - ε * (c + (y - 1) * d)) / ε ^ 2 := by
   refine ⟨hD, fun x _ y _ a a' ha ha' haa => ?_⟩
@@ -79,7 +79,7 @@ private theorem convexOn_rescaled {Φ : ℝ → ℝ} (hΦ : ConvexOn ℝ univ Φ
   exact div_le_div_of_nonneg_right (by linarith) (sq_nonneg ε)
 
 /-- The derivative at `1` of the function of `convexOn_rescaled`. -/
-private theorem hasDerivAt_rescaled {Φ : ℝ → ℝ} {Φ' : ℝ} (hΦ : HasDerivAt Φ Φ' 0)
+theorem hasDerivAt_rescaled {Φ : ℝ → ℝ} {Φ' : ℝ} (hΦ : HasDerivAt Φ Φ' 0)
     (n ε b c d : ℝ) :
     HasDerivAt (fun y => (n * Φ (ε * (y - 1)) - b - ε * (c + (y - 1) * d)) / ε ^ 2)
       ((n * (Φ' * ε) - ε * d) / ε ^ 2) 1 := by
@@ -119,7 +119,7 @@ private theorem integrable_mul_of_abs_le_one {Θ : Type*} [MeasurableSpace Θ] {
   hA.bdd_mul (c := 1) hsm.aestronglyMeasurable (ae_of_all _ hs)
 
 /-- The mean of `(1 + (y - 1) s)² A` over the types is a polynomial in `y`. -/
-private theorem integral_one_add_mul_sq_mul {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ}
+theorem integral_one_add_mul_sq_mul {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ}
     {s A : Θ → ℝ} (hsm : Measurable s) (hs : ∀ θ, |s θ| ≤ 1) (hA : Integrable A ν) (y : ℝ) :
     ∫ θ, (1 + (y - 1) * s θ) ^ 2 * A θ ∂ν = ∫ θ, A θ ∂ν +
       (y - 1) * (2 * ∫ θ, s θ * A θ ∂ν) + (y - 1) ^ 2 * ∫ θ, s θ * (s θ * A θ) ∂ν := by
@@ -364,7 +364,7 @@ theorem tendsto_integral_overlap_weak_patterns
     simpa [add_div] using hM.add (tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ))
   choose! D hD hDX using fun (q : ℝ × ℕ) (hq : q.2 ≠ 0) =>
     exists_hasDerivAt_integral_isingPatternFreeEnergy_weak (ν := ν) hq hf.measurable hf.integrable
-      hfu hu hB hsm hs hK (M q.2) q.1
+      (ae_of_all _ hfu) hu hB hsm hs hK (M q.2) q.1
   have hle : (𝓝[≠] (0 : ℝ)).curry (atTop : Filter ℕ) ≤ 𝓝[≠] 0 ×ˢ atTop := curry_le_prod
   have hN0 : ∀ᶠ q : ℝ × ℕ in (𝓝[≠] 0).curry atTop, q.2 ≠ 0 :=
     (tendsto_snd.mono_left hle).eventually (eventually_ne_atTop 0)

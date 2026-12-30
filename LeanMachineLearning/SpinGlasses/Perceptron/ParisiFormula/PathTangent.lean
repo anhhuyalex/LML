@@ -166,29 +166,26 @@ theorem IsMonotonePath.integrable_integral_integral_secondMoment (hp : IsMonoton
   have hw := hp.weight_measureReal_Iic T
   obtain ⟨J, hJ, hJe⟩ := exists_measurable_eq_integral_parisiDerivSecondMomentOfWeight hm hf hD hf'
     hD₂ hw.1 hw.2
+  obtain ⟨q, hq, hr, hae⟩ := hp'.aemeasurable.exists_ae_eq_range_subset
+    ((ae_restrict_mem measurableSet_Ioo).mono hp'.mem_Icc) (nonempty_Icc.2 hp'.nonneg_total)
+  have hv (u : ℝ) : q u ∈ Icc 0 T := hr (mem_range_self u)
   have e (θ : Θ) : ∫ u in (0 : ℝ)..1, ∫ t in 0..p' u,
-      parisiDerivSecondMomentOfWeight (f θ) T 𝔽[p] t =
-        ∫ u in Ioo (0 : ℝ) 1, J (θ, hp'.aemeasurable.mk p' u) := by
+      parisiDerivSecondMomentOfWeight (f θ) T 𝔽[p] t = ∫ u in Ioo (0 : ℝ) 1, J (θ, q u) := by
     rw [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo]
-    refine integral_congr_ae ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioo, hp'.aemeasurable.ae_eq_mk] with u hu hu'
-    rw [← hu', hJe θ _ (hp'.mem_Icc u hu)]
+    exact integral_congr_ae (hae.mono fun u hu => by simp only [hu, hJe θ _ (hv u)])
   simp only [e]
-  refine Integrable.integral_prod_left (f := fun z => J (z.1, hp'.aemeasurable.mk p' z.2))
-    (.of_bound (C := D ^ 2 * T) (hJ.comp (measurable_fst.prodMk
-      (hp'.aemeasurable.measurable_mk.comp measurable_snd))).aestronglyMeasurable ?_)
-  filter_upwards [Measure.quasiMeasurePreserving_snd.ae ((ae_restrict_mem measurableSet_Ioo).and
-    hp'.aemeasurable.ae_eq_mk)] with z hz
-  have hv := hp'.mem_Icc _ hz.1
-  rw [← hz.2, hJe z.1 _ hv]
+  refine Integrable.integral_prod_left (f := fun z => J (z.1, q z.2)) (.of_bound (C := D ^ 2 * T)
+    (hJ.comp (measurable_fst.prodMk (hq.comp measurable_snd))).aestronglyMeasurable
+      (ae_of_all _ fun z => ?_))
+  rw [hJe z.1 _ (hv z.2)]
   refine (intervalIntegral.norm_integral_le_of_norm_le_const (C := D ^ 2) fun t ht => ?_).trans ?_
-  · rw [uIoc_of_le hv.1] at ht
+  · rw [uIoc_of_le (hv z.2).1] at ht
     have h := parisiDerivSecondMomentOfWeight_mem_Icc (hf z.1) (hD z.1) (hf' z.1) (hD₂ z.1) hw.1
-      hw.2 ⟨ht.1.le, ht.2.trans hv.2⟩
+      hw.2 ⟨ht.1.le, ht.2.trans (hv z.2).2⟩
     rw [Real.norm_of_nonneg h.1]
     exact h.2
-  · rw [sub_zero, abs_of_nonneg hv.1]
-    exact mul_le_mul_of_nonneg_left hv.2 (sq_nonneg D)
+  · rw [sub_zero, abs_of_nonneg (hv z.2).1]
+    exact mul_le_mul_of_nonneg_left (hv z.2).2 (sq_nonneg D)
 
 omit hf' hD₂ in
 /-- The value at a monotone path is an integrable function of the terminal function. -/

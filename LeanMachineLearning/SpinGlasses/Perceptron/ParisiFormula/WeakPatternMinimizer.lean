@@ -90,15 +90,16 @@ theorem lipschitzOnWith_integral_overlapFunction [IsFiniteMeasure ν'] (hu : Mea
 
 /-! ### Exactly one minimizer -/
 
-/-- The mean over the types and the integral along a path can be interchanged, for the overlap
-functions of bounded functions. -/
-theorem integral_integral_overlapFunction_comm [IsFiniteMeasure ν'] (hu : Measurable (uncurry u))
-    (hB : ∀ θ x, |u θ x| ≤ B)
+/-- The weighted mean over the types and the integral along a path can be interchanged, for the
+overlap functions of bounded functions. -/
+theorem integral_mul_integral_overlapFunction_comm [IsFiniteMeasure ν']
+    (hu : Measurable (uncurry u)) (hB : ∀ θ x, |u θ x| ≤ B)
     (hK : ∀ θ, ∀ r ∈ Icc (-1 : ℝ) 1,
       ∫ z : ℝ × ℝ, u θ z.1 * u θ (r * z.1 + √(1 - r ^ 2) * z.2)
         ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = K θ r)
-    {p : ℝ → ℝ} (hp : IsMonotonePath 1 p) :
-    ∫ θ, (∫ s in (0 : ℝ)..1, K θ (p s)) ∂ν' = ∫ s in (0 : ℝ)..1, ∫ θ, K θ (p s) ∂ν' := by
+    {w : Θ → ℝ} (hw : Integrable w ν') {p : ℝ → ℝ} (hp : IsMonotonePath 1 p) :
+    ∫ θ, w θ * (∫ s in (0 : ℝ)..1, K θ (p s)) ∂ν' =
+      ∫ s in (0 : ℝ)..1, ∫ θ, w θ * K θ (p s) ∂ν' := by
   have hsub : Icc (0 : ℝ) 1 ⊆ Icc (-1) 1 := Icc_subset_Icc_left (by norm_num)
   obtain ⟨p', hp', hr, hae⟩ := hp.aemeasurable.exists_ae_eq_range_subset
     ((ae_restrict_mem measurableSet_Ioo).mono hp.mem_Icc) (nonempty_Icc.2 zero_le_one)
@@ -106,13 +107,14 @@ theorem integral_integral_overlapFunction_comm [IsFiniteMeasure ν'] (hu : Measu
   simp only [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo]
   have e (θ : Θ) : ∫ s in Ioo (0 : ℝ) 1, K θ (p s) = ∫ s in Ioo (0 : ℝ) 1, K θ (p' s) :=
     integral_congr_ae (hae.mono fun s hs => congrArg (K θ) hs)
-  have e' : ∫ s in Ioo (0 : ℝ) 1, ∫ θ, K θ (p s) ∂ν' =
-      ∫ s in Ioo (0 : ℝ) 1, ∫ θ, K θ (p' s) ∂ν' :=
-    integral_congr_ae (hae.mono fun s hs => congrArg (fun r => ∫ θ, K θ r ∂ν') hs)
-  simp only [e, e']
-  exact integral_integral_swap (.of_bound (measurable_overlapFunction hu hK measurable_fst
-    (hp'.comp measurable_snd) fun z => hI z.2).aestronglyMeasurable (B ^ 2)
-      (ae_of_all _ fun z => abs_overlapFunction_le (hB z.1) (hK z.1) (hI z.2)))
+  have e' : ∫ s in Ioo (0 : ℝ) 1, ∫ θ, w θ * K θ (p s) ∂ν' =
+      ∫ s in Ioo (0 : ℝ) 1, ∫ θ, w θ * K θ (p' s) ∂ν' :=
+    integral_congr_ae (hae.mono fun s hs => congrArg (fun r => ∫ θ, w θ * K θ r ∂ν') hs)
+  simp only [e, e', ← integral_const_mul]
+  refine integral_integral_swap ((hw.comp_fst _).mul_bdd (c := B ^ 2) ?_ ?_)
+  · exact (measurable_overlapFunction hu hK measurable_fst (hp'.comp measurable_snd)
+      fun z => hI z.2).aestronglyMeasurable
+  · exact ae_of_all _ fun z => abs_overlapFunction_le (hB z.1) (hK z.1) (hI z.2)
 
 /-- **Exactly one minimizer for many weak patterns.** Let almost every activation function `f θ` be
 convex and Lipschitz, with square integrable Lipschitz constants. Let `u θ` be bounded functions
@@ -144,7 +146,10 @@ theorem IsIntegrableActivation.exists_forall_add_overlapFunction_add_isingEntrop
   have e {p : ℝ → ℝ} (hp : IsMonotonePath 1 p) :
       1 / 2 * (c - ∫ θ, (∫ s in (0 : ℝ)..1, K θ (p s)) ∂ν') =
         ∫ s in (0 : ℝ)..1, 1 / 2 * (c - ∫ θ, K θ (p s) ∂ν') := by
-    rw [integral_integral_overlapFunction_comm hu hB hK hp, intervalIntegral.integral_const_mul,
+    have h := integral_mul_integral_overlapFunction_comm hu hB hK
+      (integrable_const (μ := ν') (1 : ℝ)) hp
+    simp only [one_mul] at h
+    rw [h, intervalIntegral.integral_const_mul,
       intervalIntegral.integral_sub intervalIntegrable_const
         (hp.intervalIntegrable_comp hξ.continuousOn)]
     simp
