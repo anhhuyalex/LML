@@ -1130,6 +1130,11 @@ Duplicates and generalizations (29 December, after the continuity results):
      polynomials and any abelian state group, by comparing two maps into its group algebra. Lean note: state such
      results over an abstract presentation `pi`; with the quotient ring itself inside `AddMonoidAlgebra` the
      elaborator times out.
+     Connected support done (`ConvolutionIndependence.lean`), in the form: for states `H1 x H2` no monomial mixes
+     the two bond families. Left for Lemma A.3: apply it to a disconnected edge set of a finite graph (kill the
+     variables outside the support and split the sites), then the degree bound from grading and
+     `ConnectedDegree.lean`. Cleanup done: `M - 1` in `I` and the nilpotence of the truncation ideal are one lemma each
+     (`convolution_sub_one_mem`, `Ideal.map_pow_eq_bot_of_le_ker`).
      Pass on this file (29 December): the degree by degree solving is stated for filtered abelian groups. Kept:
      `Ideal.exp_sub_one_mem` of Tau Ceti is for ideals, the private lemma here for a filtration step;
      `TauCeti.existsUnique_formalBlockSplitting` is the differential equation analogue, with Sylvester equations.

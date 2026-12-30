@@ -20,7 +20,7 @@ form, and its conjugator respects the grading of the weights by their steps.
 ## Main results
 
 * `Finset.map_sum_filter_prod_eq_ite`
-* `Matrix.existsUnique_exp_conj_convolution`
+* `Matrix.convolution_sub_one_mem`, `Matrix.existsUnique_exp_conj_convolution`
 * `Matrix.map_exp_conj_convolution`
 
 ## References
@@ -57,7 +57,8 @@ variable [Algebra ℚ A] [Fintype H] {I : Ideal A} {N : ℕ} {c : H → κ}
   {d : H → Aˣ}
 
 omit [Algebra ℚ A] [Fintype H] in
-private lemma convolution_sub_one_mem (hw : ∀ e, w e ∈ I) (s s' : H) :
+/-- A convolution matrix with weights in `I` is the identity modulo `I`. -/
+theorem convolution_sub_one_mem (hw : ∀ e, w e ∈ I) (s s' : H) :
     (of (fun s s' ↦ Z[w, s' - s]) - 1 : Matrix H H A) s s' ∈ I := by
   rw [← Ideal.Quotient.eq_zero_iff_mem, Matrix.sub_apply, map_sub, of_apply,
     Finset.map_sum_filter_prod_eq_ite δ w _ fun e ↦ Ideal.Quotient.eq_zero_iff_mem.2 (hw e),

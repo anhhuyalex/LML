@@ -23,6 +23,7 @@ group of states, so no characters or roots of unity are needed.
 ## Main results
 
 * `Matrix.weight_eq_of_coeff_exp_conj_convolution_ne_zero`
+* `Ideal.map_pow_eq_bot_of_le_ker`
 
 ## References
 
@@ -33,6 +34,12 @@ group of states, so no characters or roots of unity are needed.
 public section
 
 open Finset Matrix MvPolynomial
+
+/-- The image of an ideal under a homomorphism which kills its `n`th power is nilpotent. -/
+theorem Ideal.map_pow_eq_bot_of_le_ker {P T : Type*} [CommRing P] [CommRing T] (f : P →+* T)
+    {I : Ideal P} {n : ℕ} (h : I ^ n ≤ RingHom.ker f) : I.map f ^ n = ⊥ := by
+  rw [← Ideal.map_pow, Ideal.map_eq_bot_iff_le_ker]
+  exact h
 
 /-- A homomorphism which maps an ideal into a nilpotent one vanishes on a power of it. -/
 private lemma eq_zero_of_mem_pow_of_map_le {P T : Type*} [CommRing P] [CommRing T] (f : P →+* T)
@@ -99,8 +106,7 @@ private lemma exists_grading_hom {N : ℕ} (π : MvPolynomial E R →+* A)
     exact Ideal.mul_mem_left _ _ <| Ideal.mem_map_of_mem _ <| Ideal.mem_map_of_mem _ <|
       Ideal.subset_span ⟨e, rfl⟩
   have h0 : I.map ψ ^ (N + 1) = ⊥ := by
-    have h : I ^ (N + 1) = ⊥ := by
-      rw [hIdef, ← Ideal.map_pow, ← hker, Ideal.map_eq_bot_iff_le_ker]
+    have h : I ^ (N + 1) = ⊥ := Ideal.map_pow_eq_bot_of_le_ker π hker.ge
     rw [← Ideal.map_pow, h, Ideal.map_bot]
   have hk : RingHom.ker π ≤ RingHom.ker φ₀ := fun a ha ↦
     eq_zero_of_mem_pow_of_map_le φ₀ hI h0 a (hker ▸ ha)
@@ -134,8 +140,7 @@ theorem weight_eq_of_coeff_exp_conj_convolution_ne_zero {N : ℕ} (π : MvPolyno
   obtain ⟨φ, hφcoeff, hφC, hφX, hφI⟩ := exists_grading_hom δ π hπ hker
   set ψ : A →+* AddMonoidAlgebra A H := AddMonoidAlgebra.singleZeroRingHom with hψ
   set I : Ideal A := (idealOfVars E R).map π with hIdef
-  have hI : I ^ (N + 1) = ⊥ := by
-    rw [hIdef, ← Ideal.map_pow, ← hker, Ideal.map_eq_bot_iff_le_ker]
+  have hI : I ^ (N + 1) = ⊥ := Ideal.map_pow_eq_bot_of_le_ker π hker.ge
   have hJ : I.map ψ ^ (N + 1) = ⊥ := by rw [← Ideal.map_pow, hI, Ideal.map_bot]
   let χ : AddChar H (AddMonoidAlgebra A H) :=
     { toFun := fun h ↦ AddMonoidAlgebra.single h 1

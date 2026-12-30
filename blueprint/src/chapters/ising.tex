@@ -3582,7 +3582,8 @@ $\sigma \in \{-1, 1\}^\iota$.
 \begin{theorem}[Normal form of the high temperature transfer matrix (Li, Li, Qi and Sun, Lemma A.3)]
   \label{thm:convolution_block_diagonalization}
   \lean{Finset.map_sum_filter_prod_eq_ite, Matrix.existsUnique_exp_conj_convolution,
-    Matrix.map_exp_conj_convolution}
+    Matrix.map_exp_conj_convolution,
+    Matrix.convolution_sub_one_mem, Ideal.map_pow_eq_bot_of_le_ker}
   \leanok
   \uses{thm:normal_form_naturality}
   Let the bonds $e$ of a finite set have steps $\delta e$ in a finite abelian group $H$ and weights $w_e$ in a
@@ -3609,6 +3610,22 @@ $\sigma \in \{-1, 1\}^\iota$.
   Substitute $u^{\delta e} w_e$ for $w_e$, with values in the group algebra of $H$. This conjugates $M$ by the
   diagonal matrix of the $u^{-s}$, so by uniqueness it multiplies $S_{s s'}$ by $u^{s' - s}$.
   No characters or roots of unity are needed.
+\end{proof}
+
+\begin{theorem}[Connected support of the normal form (Li, Li, Qi and Sun, Lemma A.3)]
+  \label{thm:normal_form_connected_support}
+  \lean{Matrix.convolution_sum_eq_kronecker, Matrix.eq_kronecker_of_exp_conj_convolution,
+    Matrix.forall_inl_or_inr_eq_zero_of_coeff_exp_conj_convolution_ne_zero}
+  \leanok
+  \uses{thm:convolution_block_diagonalization}
+  Let the states be a product $H_1 \times H_2$ and let each bond step in one factor only. The convolution matrix
+  is the tensor product of those of the two families of bonds, its conjugator is
+  $S_1 \otimes 1 + 1 \otimes S_2$, and no monomial of degree at most $N$ of it uses bonds of both families.
+\end{theorem}
+\begin{proof}\leanok
+  $S_1 \otimes 1 + 1 \otimes S_2$ solves the equations of the product, so it is the solution by uniqueness.
+  Setting the other variables to zero fixes the system of a family, so again by uniqueness $S_1$ and $S_2$ only
+  involve their own variables. This replaces the Baker--Campbell--Hausdorff argument of the source.
 \end{proof}
 
 \begin{lemma}[Degree of a connected support (Li, Li, Qi and Sun, end of the proof of Lemma A.3)]
