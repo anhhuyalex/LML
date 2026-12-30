@@ -108,8 +108,9 @@ Searches (Octo on LML and Mathlib, LeanExplore on Tau Ceti and Mathlib):
 - [ ] Tau Ceti `Finset.bernoulliPi` / `bernoulliPi_real_setOf` gives the finite marginals of the coins.
   It would replace `coins_real_filter_eq` and `integral_coins_filter` if the coupling
   `RandomCluster.sum_weight_mul` were stated as "toss all coins, keep the open bonds with equal ends".
-- [ ] `wiredBonds_eq_union` repeats the private bond splitting of `IsingPlusBoundary.lean`. Derive
-  `integral_gibbsDistribution_isingPotential_bot` from the wired bonds, or share the lemmas.
+- [x] `wiredBonds_eq_union` repeated the private bond splitting of `IsingPlusBoundary.lean`. Done 29 December:
+  `wiredBonds` is defined there, and `sum_mul_add_sum_wiredBonds_eq_isingEnergy` serves both the plus boundary
+  Hamiltonian and the random-cluster model.
 - [ ] `card_clusters_add_le` also follows from the rank of Tau Ceti's graphic matroid
   (`eRk_add_numComponents`) and Mathlib's `card_connectedComponent_eq_finrank_ker_toLin'_lapMatrix`
   gives the dimension count; our statement is for bond families with loops and parallel bonds. Kept.
@@ -132,7 +133,12 @@ Mathlib) show no earlier criterion for differential transcendence. Still open:
   (`ForMathlib/Data/ZMod/Perimeter.lean`). With this the formal part of Theorem 3.1 is complete.
 - [ ] Extremal coefficients for `d ≥ 3` (expected `choose d r` for `⌊·⌋`-cuboids): needs the equality case of
   Loomis–Whitney on the torus. Not in the source, no caller.
-- [ ] Corollary 3.2 (Theorem 3.1 is done). Route of Theorem 3.1 (contour gas):
+- [x] Corollaries 3.2 and 3.3 (29 December): `Ising.exists_differentiallyTranscendental_log_box_transverse`, for
+  `F`, `(u d/du)^k F` and any `G' = G F'`, at every `q = y` transcendental over `ℚ` (`y = q` in `ℂ(q)` is Corollary
+  3.2). Generalised on the way: `PowerSeries.algebraicIndependent_iterate_derivative_of_mul_derivative_eq` (from `F`
+  to any `H` with `a F' = b`). Kept: the source's full partition function carries the factor `q^(-1/4) u^(-1/2)`,
+  which is not a power series in `u`, so only the partition function per site `exp F` is stated. The route of
+  Theorem 3.1 (contour gas) was:
   - [x] zero-free polydisc for hard-core polymer gases (`SimpleGraph.sum_prod_isIndepSet_ne_zero`, Dobrushin);
   - [x] the gas of connected even sets for any system of parity checks, with a zero-free polydisc uniform in the
     volume (`ParityCheckGas.lean`, `Finset.norm_sum_prod_even_bounds`; radius `1 / (16 (Δ + 1)²)`, not optimised).
@@ -484,9 +490,9 @@ The repository's `THEOREMS.md` lists ten targets for "An exact solution" (arXiv 
     `abs_integral_tilted_character_le`; no caller.
   - [ ] Generalize concavity from a half-line of fields to the whole cone of nonnegative fields (segments with
     directions of mixed sign need the second derivative as a quadratic form; no caller).
-  - [ ] Duplicate: `MeasureTheory.summable_prod_pi` and `tsum_prod_pi` (`PiProd.lean`, real-valued) are cases of
-    Tau Ceti's product of finitely many absolutely convergent series (complete normed commutative ring), found
-    with LeanExplore. Check that the pinned Tau Ceti has it, then replace.
+  - [x] `MeasureTheory.summable_prod_pi` and `tsum_prod_pi` (`PiProd.lean`): no duplicate to remove (checked 29
+    December). Both already apply Tau Ceti's `summable_norm_prod_of_summable_norm` and `prod_tsum_of_summable_norm`,
+    and only drop the absolute value from the hypothesis for real series.
   - [ ] Generalize: the differential inequality holds on any finite graph. Many-body interactions are not covered,
     because the cluster argument needs edges between two sites.
   - [ ] The local notations for the edge characters are repeated in `IsingCurrent.lean`,

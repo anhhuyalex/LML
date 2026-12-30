@@ -3297,6 +3297,27 @@ $\sigma \in \{-1, 1\}^\iota$.
   bounded degree gives convergence of their coefficients.
 \end{proof}
 
+\begin{corollary}[Differential transcendence of the partition function]
+  \label{cor:box_transverse}
+  \lean{Ising.exists_differentiallyTranscendental_log_box_transverse,
+    PowerSeries.algebraicIndependent_iterate_derivative_of_mul_derivative_eq,
+    PowerSeries.algebraicIndependent_iterate_derivative_of_forall_aeval_ne_zero}
+  \leanok
+  \uses{thm:box_transverse}
+  Let $g \in \mathbb{Q}[q][[u]]$ be the series of Theorem~\ref{thm:box_transverse}, let $y$ be an element of a field
+  $L$ of characteristic zero which is transcendental over $\mathbb{Q}$, and let $F \in L[[u]]$ be the value of $g$ at
+  $q = y$. Then $F$, every $(u \partial_u)^k F$, and every $G \ne 0$ with $G' = G F'$ are differentially
+  transcendental over $L[u]$. With $L = \mathbb{C}(q)$ and $y = q$ this is Corollary 3.2 of Li, Li, Qi and Sun
+  (arXiv:2612.02396) for the reduced pressure, the transverse response and the partition function per site; with
+  $y \in \mathbb{C}$ it is Corollary 3.3.
+\end{corollary}
+\begin{proof}\leanok
+  If $a F' = b$ where $a \ne 0$ and $b$ are polynomials in finitely many derivatives of $H$, and $H$ satisfies a
+  differential equation, then all derivatives of $H$, and hence all derivatives of $F'$, are algebraic over finitely
+  many of them; so $F$ satisfies a differential equation as well. Take $a = G$, $b = G'$ and $H = G$. The step
+  $F \mapsto u F'$ is a triangular change of the derivatives, and independence survives the specialization $q = y$.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}

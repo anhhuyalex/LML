@@ -11,6 +11,9 @@ public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Isin
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingTransverseSeries
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.LogEvalOne
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.Polynomial.ConvergenceOn
+public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.InversionTranscendence
+public import LeanMachineLearning.ForMathlib.RingTheory.AlgebraicIndependent.ChangeOfConstants
+public import LeanMachineLearning.ForMathlib.RingTheory.AlgebraicIndependent.Triangular
 
 /-!
 # The formal free energy of the anisotropic Ising model is differentially transcendental
@@ -23,11 +26,13 @@ box is therefore the series which satisfies no algebraic differential equation.
 ## Main results
 
 * `Ising.exists_tendsto_coeff_log_box_transverse`
+* `Ising.exists_differentiallyTranscendental_log_box_transverse`
 
 ## References
 
 * Zhiyuan Li, Peijun Li, Kuo Qi, Wenli Sun, *Geometry and formal convergence of the
-  three-dimensional Ising free-energy*, arXiv:2612.02396, Theorem 3.1. The proof here is
+  three-dimensional Ising free-energy*, arXiv:2612.02396, Theorem 3.1,
+  Corollaries 3.2 and 3.3. The proof here is
   independent and covers every dimension `r + 1 ≥ 3`.
 -/
 
@@ -623,5 +628,50 @@ theorem exists_tendsto_coeff_log_box_transverse (hr : 2 ≤ r)
   push_cast at hn2 ⊢
   simp only [ht, div_pow]
   field_simp
+
+/-- **Corollaries 3.2 and 3.3 of Li, Li, Qi and Sun.** Let `g ∈ ℚ[Q]⟦V⟧` be the formal free energy
+per site of the boxes, and `F ∈ L⟦V⟧` its value at a transcendental `Q = y` in a field `L`. Then
+`F` and all its iterates under `V d/dV` (the reduced pressure and the transverse response), and
+every nonzero `G` with `G' = G F'` (the partition function per site `exp F`), are differentially
+transcendental over `L[V]`. Taking `L = ℂ(Q)` and `y = Q` gives Corollary 3.2; numbers
+`y` give Corollary 3.3. -/
+theorem exists_differentiallyTranscendental_log_box_transverse (hr : 2 ≤ r)
+    {C : Sym2 (Fin (r + 1) → ℤ) → Fin 2}
+    (hC : ∀ x i, C s(x, x + Pi.single i 1) = if i = 0 then 0 else 1) :
+    ∃ g : ℚ[X]⟦X⟧,
+      (∀ (L : Type*) [Field L] [CharZero L] (y : L), Transcendental ℚ y →
+        ∀ F : L⟦X⟧, F = PowerSeries.map (Polynomial.aeval (R := ℚ) y).toRingHom g →
+          (∀ k r, AlgebraicIndependent L[X] fun j : Fin r ↦ (⇑(derivative (R := L)))^[j]
+            ((fun f : L⟦X⟧ ↦ X * derivative (R := L) f)^[k] F)) ∧
+          ∀ G : L⟦X⟧, G ≠ 0 → derivative (R := L) G = G * derivative (R := L) F →
+            ∀ r, AlgebraicIndependent L[X] fun j : Fin r ↦ (⇑(derivative (R := L)))^[j] G) ∧
+      ∀ e : Fin 2 →₀ ℕ, Tendsto (fun n : ℕ ↦ MvPowerSeries.coeff e ((PowerSeries.log ℂ).subst
+        (((∑ f : ((Λ (n + 1) : Finset (Fin (r + 1) → ℤ))) → Bool with
+            ∀ b ∈ 𝔅 (n + 1), f b = false,
+          ∏ j, MvPolynomial.X j ^ (#{e ∈ (𝔾 (n + 1)).edgeFinset |
+            ¬(e.map f).IsDiag ∧ C (e.map Subtype.val) = j} / 2) : MvPolynomial (Fin 2) ℂ) :
+              MvPowerSeries (Fin 2) ℂ) - 1)) / ((n + 1 : ℕ) : ℂ) ^ (r + 1)) atTop
+        (𝓝 (((coeff (e 1) g).coeff (e 0) : ℚ) : ℂ)) := by
+  obtain ⟨g, hrel, hlim⟩ := exists_tendsto_coeff_log_box_transverse hr hC
+  refine ⟨g, fun L _ _ y hy F hF ↦ ?_, hlim⟩
+  have hg (r : ℕ) : AlgebraicIndependent ℚ[X][X] fun j : Fin r ↦
+      (⇑(derivative (R := ℚ[X])))^[j] g :=
+    PowerSeries.algebraicIndependent_iterate_derivative_of_forall_aeval_ne_zero fun P hP hb ↦ by
+      simpa only [Algebra.algebraMap_self, Polynomial.mapRingHom_id, PowerSeries.map_id,
+        id_eq] using (hrel ℚ r P hP hb).2
+  have hF0 (r : ℕ) : AlgebraicIndependent L[X] fun j : Fin r ↦ (⇑(derivative (R := L)))^[j] F :=
+    hF ▸ PowerSeries.algebraicIndependent_iterate_derivative_map (hg r)
+      (transcendental_iff_injective.1 hy)
+  refine ⟨fun k ↦ ?_, fun G hG0 hG r ↦ ?_⟩
+  · induction k with
+    | zero => exact hF0
+    | succ k ih =>
+      intro r
+      rw [Function.iterate_succ_apply']
+      refine PowerSeries.algebraicIndependent_iterate_derivative_X_mul_derivative ?_
+      have := (ih (r + 1)).comp (Fin.succ (n := r)) (Fin.succ_injective r)
+      simpa only [Function.comp_def, Fin.val_succ] using this
+  · exact PowerSeries.algebraicIndependent_iterate_derivative_of_mul_derivative_eq (m := 2) hG0
+      (Algebra.subset_adjoin ⟨0, rfl⟩) (Algebra.subset_adjoin ⟨1, rfl⟩) hG.symm hF0 r
 
 end Ising
