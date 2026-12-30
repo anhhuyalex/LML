@@ -10121,21 +10121,23 @@ The value of a path is $0$ for the function $0$. So $\beta\int\mathcal V_{f_\the
 
 \begin{lemma}[Functions with a dense span]\label{lem:pp:dense-span-convergence}
   \lean{ContinuousMap.dense_span_range_pow_of_injective,
+        ContinuousMap.dense_span_range_aeval_of_injective,
         MeasureTheory.ProbabilityMeasure.tendsto_of_dense_span,
         ContinuousLinearMap.tendsto_apply_of_dense_span,
         ProbabilityTheory.integral_cos_and_integral_sin_mul_add_mul_gaussianReal,
-        ProbabilityTheory.integral_sin_add_cos_mul_sin_add_cos_gaussianReal}
+        ProbabilityTheory.integral_sin_add_cos_mul_sin_add_cos_gaussianReal,
+        ProbabilityTheory.integral_cos_mul_cos_and_sin_mul_sin_gaussianReal_correlated}
   \leanok
 \litsource{Standard consequences of the Stone--Weierstrass theorem and of the characteristic function of a Gaussian variable; no source was used}
 \begin{enumerate}
-\item Let $h$ be an injective continuous real function on a compact space $X$. Then the functions $h^n$, $n\ge0$, have a dense span in $C(X)$.
+\item Let $h$ be an injective continuous real function on a compact space $X$. Then the functions $h^n$, $n\ge0$, have a dense span in $C(X)$. The same is true for the functions $P_n(h)$, $n\ge0$, if $P_n$ is a real polynomial of degree $n$.
 \item Let $P_i$ and $P$ be probability measures on a compact space $X$. If $\int\psi\,dP_i\to\int\psi\,dP$ for all $\psi$ in a set with a dense span in $C(X)$, then $P_i\to P$ weakly.
-\item Let $X,Y$ be standard Gaussian variables with the covariance $r\in[-1,1]$, and let $u(x)=\sin(ax)+\cos(ax)$. Then $\mathbb E\,u(X)u(Y)=e^{a^2(r-1)}$.
+\item Let $X,Y$ be standard Gaussian variables with the covariance $r\in[-1,1]$, and let $u(x)=\sin(ax)+\cos(ax)$. Then $\mathbb E\,u(X)u(Y)=e^{a^2(r-1)}$. Moreover $\mathbb E\cos(aX)\cos(aY)=e^{-a^2}\cosh(a^2r)$ and $\mathbb E\sin(aX)\sin(aY)=e^{-a^2}\sinh(a^2r)$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
   \leanok
-(1) The span is the algebra that $h$ generates. It separates the points, so it is dense by the Stone--Weierstrass theorem. (2) The maps $\psi\mapsto\int\psi\,dP_i$ are Lipschitz with the constant $1$ for the uniform norm. So the set of the functions $\psi$ for which the integrals converge is a closed subspace. (3) We have $u(X)u(Y)=\cos(aX-aY)+\sin(aX+aY)$. The variable $a(X-Y)$ is centered with the variance $2a^2(1-r)$, so the mean of the cosine is $e^{-a^2(1-r)}$. The mean of the sine is $0$ by symmetry.
+(1) The span is the algebra that $h$ generates. It separates the points, so it is dense by the Stone--Weierstrass theorem. The polynomials $P_n$ span all polynomials, so the functions $P_n(h)$ have the same span. (2) The maps $\psi\mapsto\int\psi\,dP_i$ are Lipschitz with the constant $1$ for the uniform norm. So the set of the functions $\psi$ for which the integrals converge is a closed subspace. (3) We have $u(X)u(Y)=\cos(aX-aY)+\sin(aX+aY)$. The variable $a(X-Y)$ is centered with the variance $2a^2(1-r)$, so the mean of the cosine is $e^{-a^2(1-r)}$. The mean of the sine is $0$ by symmetry. For the products use $2\cos x\cos y=\cos(x-y)+\cos(x+y)$ and $2\sin x\sin y=\cos(x-y)-\cos(x+y)$.
 \end{proof}
 
 \begin{theorem}[The law of the overlap]\label{thm:pp:weak-overlap-law}
@@ -10236,6 +10238,36 @@ The law $\Gamma$ exists, it is unique, and it is ultrametric: $R_{1,2}\ge\min(R_
 (2) If $u_i=0$, there is nothing to prove. Otherwise $f_i=0$. A constant that depends on the type can be subtracted from $u_\theta$, because this does not change the Gibbs measure. So we may assume $\mathbb Eu_\theta(G)=0$. This subtracts the constant $(\mathbb Eu_\theta(G))^2$ from $K_\theta$, and the identities do not change. Apply (1) with $M_N+1$ patterns to the indicator function $s$ of $\{i\}$, and Lemma~\ref{lem:pp:weak-identities} to the set $A$ of the patterns of the type $i$, with $\kappa=\nu(\{i\})K_i(R)$.
 
 (3) By (2) and Theorem~\ref{thm:pp:weak-overlap-law}(1) the conditions of Lemma~\ref{lem:sg:gg-moment-convergence}(3) are true for the functions $K_\theta$ with $\nu(\{\theta\})>0$. So the laws converge to a law in $\mathcal G_1$. One overlap has the law of $p_0$, and this determines the limit. (4) The minimizer is unique by Theorem~\ref{thm:pp:unique-minimizer}. (5) Take $v$ and $p_0$ from Lemma~\ref{lem:pp:selecting-strengths}. Since $v>0$, the functions $v_\theta^2K_\theta$ and $1$ have the same span as the functions $K_\theta$ and $1$. Apply (3).
+\end{proof}
+
+\begin{theorem}[The squares of the overlaps with even weak patterns]\label{thm:pp:weak-overlap-squares}
+  \lean{SpinGlasses.tendsto_overlapArray_pow_weak_patterns_of_dense_span,
+        SpinGlasses.exists_strength_tendsto_overlapArray_pow_of_dense_span,
+        SpinGlasses.exists_tendsto_overlapArray_pow_of_convexOn_of_dense_span,
+        SpinGlasses.IsMonotonePath.pow,
+        SpinGlasses.dense_span_overlapFunction_cos,
+        SpinGlasses.exists_strength_tendsto_overlapArray_sq,
+        SpinGlasses.exists_tendsto_overlapArray_sq_of_convexOn,
+        SpinGlasses.exists_tendsto_of_tendsto_map_sq,
+        SpinGlasses.exists_strength_tendsto_overlapArray_abs,
+        SpinGlasses.exists_tendsto_overlapArray_abs_of_convexOn}
+  \leanok
+  \uses{thm:pp:weak-overlap-array, def:pp:selected-minimizer, lem:pp:selecting-strengths, lem:pp:dense-span-convergence, lem:sg:gg-moment-convergence, thm:pp:unique-minimizer, def:pp:quantile-path}
+\litsource{No source found for the perceptron; the last step follows Panchenko's book, Section~3.7}
+\begin{enumerate}
+\item Let $d\ge0$ be an integer. Suppose that the constant $1$ and the functions $\psi\in C([-1,1])$ with $\psi(r^d)=K_\theta(r)$ on $[-1,1]$ for a $\theta$ with $\nu(\{\theta\})>0$ have a dense span in $C([-1,1])$. Then Theorem~\ref{thm:pp:weak-overlap-array}(3) and~(5) are true for the array of the powers $R(\sigma^l,\sigma^{l'})^d$ in the place of the overlaps and the path $p_0^d$ in the place of $p_0$. The same is true for Theorem~\ref{thm:pp:weak-overlap-array}(4), with this condition on the weak types.
+\item For $d=2$ the condition is true if there are types $i_1,i_2,\dots$ of positive probability with the even functions $u_{i_n}(x)=a_n\cos(\sqrt n\,x)$ and $a_n\ne0$. So the law of the array of the squares converges to the law $\Gamma\in\mathcal G_1$ with the Ghirlanda--Guerra identities and the quantile path $p_0^2$. The law $\Gamma$ is ultrametric.
+\item Under the conditions of (2) the law of the array $(|R(\sigma^l,\sigma^{l'})|)_{l,l'\ge1}$ converges to an ultrametric law with the quantile path $p_0$.
+\end{enumerate}
+In (2) and (3) the path $p_0$ is a minimizer. It is the unique minimizer if almost every $f_\theta$ is convex and Lipschitz with $\int L_\theta^2\,\nu(d\theta)<\infty$. Otherwise the strengths of the weak patterns are chosen as in Theorem~\ref{thm:pp:weak-overlap-array}(5). The functions $f_\theta$ need not be even.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The matrix of the powers $R(\sigma^l,\sigma^{l'})^d$ is positive semidefinite with the diagonal $1$, by the Schur product theorem. Theorem~\ref{thm:pp:weak-overlap-array}(2) gives the Ghirlanda--Guerra identities for the functions $\psi(R^d)=K_\theta(R)$ and all bounded functions of $n$ replicas, in particular the monomials of the entries $R^d$. By Theorem~\ref{thm:pp:weak-overlap}(2) the mean of $\psi(R_{12}^d)$ converges to $\int_0^1\psi(p_0(r)^d)\,dr$. Conclude with Lemma~\ref{lem:sg:gg-moment-convergence}(3) as in Theorem~\ref{thm:pp:weak-overlap-array}.
+
+(2) By Lemma~\ref{lem:pp:dense-span-convergence}(3), $K_{i_n}(r)=a_n^2e^{-n}\cosh(nr)=a_n^2e^{-n}T_n(\cosh r)$ with the Chebyshev polynomial $T_n$. The function $h(t)=\cosh\sqrt{\max(t,0)}+\min(t,0)$ is continuous and strictly increasing on $[-1,1]$, and $h(r^2)=\cosh r$. So Lemma~\ref{lem:pp:dense-span-convergence}(1) for $h$ and the polynomials $T_n$ gives the condition.
+
+(3) The entrywise square root is continuous and maps the array of the squares to the array of the absolute values. It is nondecreasing, so it preserves the ultrametric inequality, and it maps $p_0^2$ to $p_0\ge0$.
 \end{proof}
 
 \begin{theorem}[The overlap is random without a constant minimizer]\label{thm:pp:weak-random-overlap}

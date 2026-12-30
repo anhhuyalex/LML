@@ -13,7 +13,6 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternOverlap
 import LeanMachineLearning.ForMathlib.Order.Filter.DiagonalChoice
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardPair
 import LeanMachineLearning.ForMathlib.Probability.ReplicaArrayLimit
 import LeanMachineLearning.SpinGlasses.Basic
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
@@ -80,16 +79,9 @@ private theorem exists_overlapFunction_sin_cos (hi : u i = fun x => a * Real.sin
         ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = a ^ 2 * Real.exp (-1) * Real.sinh r) ∧
       ∫ z : ℝ × ℝ, (b * Real.cos z.1) * (b * Real.cos (r * z.1 + √(1 - r ^ 2) * z.2))
         ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = b ^ 2 * Real.exp (-1) * Real.cosh r := by
-    obtain ⟨h1, h2, h3, h4⟩ := hasGaussianLaw_prodMk_mul_add_sqrt_mul hr
-    have h5 : ∫ z : ℝ × ℝ, z.1 ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = 0 := by
-      simpa using integral_fun_fst (μ := gaussianReal 0 1) (ν := gaussianReal 0 1) fun x : ℝ => x
-    have h6 : Var[fun z : ℝ × ℝ => z.1; (gaussianReal 0 1).prod (gaussianReal 0 1)] = 1 := by
-      have h := (measurePreserving_fst (μ := gaussianReal 0 1)
-        (ν := gaussianReal 0 1)).variance_fun_comp (f := fun x : ℝ => x) (by fun_prop)
-      simpa using h
-    obtain ⟨h7, h8⟩ := h1.integral_cos_mul_cos_and_integral_sin_mul_sin h5 h2
-    rw [h6, h3, h4, show -(1 + 1 : ℝ) / 2 = -1 by norm_num] at h7 h8
-    simp only [mul_mul_mul_comm a, mul_mul_mul_comm b, integral_const_mul, h7, h8]
+    have h := integral_cos_mul_cos_and_sin_mul_sin_gaussianReal_correlated 1 hr
+    simp only [one_mul, one_pow] at h
+    simp only [mul_mul_mul_comm a, mul_mul_mul_comm b, integral_const_mul, h.1, h.2]
     constructor <;> ring
   have hij : i ≠ j := fun hij => hb (by
     have h := congrFun (hi.symm.trans (hij ▸ hj)) 0

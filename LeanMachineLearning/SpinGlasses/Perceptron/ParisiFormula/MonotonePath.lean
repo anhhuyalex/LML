@@ -102,6 +102,11 @@ theorem min_const {v : ℝ} (hv : 0 ≤ v) : IsMonotonePath v fun u => min (q u)
   ⟨fun _ hu _ hw huw => min_le_min_right _ (h.monotoneOn hu hw huw), fun u hu =>
     ⟨le_min (h.mem_Icc u hu).1 hv, min_le_right _ _⟩⟩
 
+/-- The powers of the values of a monotone path are a monotone path. -/
+theorem pow (d : ℕ) : IsMonotonePath (T ^ d) fun u => q u ^ d :=
+  ⟨fun u hu _ hw huw => pow_le_pow_left₀ (h.mem_Icc u hu).1 (h.monotoneOn hu hw huw) d, fun u hu =>
+    ⟨pow_nonneg (h.mem_Icc u hu).1 d, pow_le_pow_left₀ (h.mem_Icc u hu).1 (h.mem_Icc u hu).2 d⟩⟩
+
 theorem nonneg_total : 0 ≤ T :=
   have h := h.mem_Icc (1 / 2) ⟨by norm_num, by norm_num⟩
   h.1.trans h.2
