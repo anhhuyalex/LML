@@ -17080,3 +17080,5 @@ Matrix.mul_eigenvalue_sub_mem_pow
 Matrix.log_apply_eq_zero_of_block
 Matrix.conj_apply_mem_pow_of_resonant
 Matrix.mul_eigenvalue_sub_sum_hammingNorm_mem_pow
+Matrix.exists_mulVec_eq_smul_of_isUnit_sub
+Matrix.eigenvalue_sub_mem_pow_of_isUnit

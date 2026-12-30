@@ -22,6 +22,8 @@ homomorphisms of the coefficients and changes of gauge.
 * `Matrix.log_kronecker`
 * `Matrix.diagonal_inv_mul_exp_conj_sub_one_mem`,
   `Matrix.isNilpotent_diagonal_inv_mul_exp_conj_sub_one`
+* `Matrix.exists_mulVec_eq_smul_of_isUnit_sub`: the eigenvector of a simple weight, by block
+  diagonalization.
 * `Matrix.log_normalForm_kronecker`, `Matrix.map_log_normalForm`, `Matrix.log_normalForm_diagonal`
 
 ## References
@@ -128,5 +130,67 @@ theorem log_normalForm_kronecker {S₁ : Matrix m m A} {S₂ : Matrix n n A} (hn
         1 ⊗ₖ log (diagonal e₂ * (exp S₂ * (diagonal d₂ * M₂) * exp (-S₂))) := by
   rw [exp_conj_kronecker_sum hn₁ hn₂, ← diagonal_kronecker_diagonal, ← mul_kronecker_mul,
     log_kronecker hU hV]
+
+/-- The exponential of a matrix with entries in a nilpotent ideal is the identity modulo it. -/
+private lemma exp_apply_sub_one_apply_mem (hI : I ^ (N + 1) = ⊥) {S : Matrix n n A}
+    (hS : ∀ a b, S a b ∈ I) (i j : n) : exp S i j - (1 : Matrix n n A) i j ∈ I := by
+  have h0 : (Ideal.Quotient.mk I).mapMatrix S = 0 :=
+    Matrix.ext fun a b ↦ Ideal.Quotient.eq_zero_iff_mem.2 (hS a b)
+  have h : (Ideal.Quotient.mk I).mapMatrix (exp S) = 1 := by
+    rw [IsNilpotent.map_exp (isNilpotent_of_forall_mem hI hS), h0, exp_zero]
+  rw [← Matrix.sub_apply, ← Ideal.Quotient.eq_zero_iff_mem]
+  have h' : (Ideal.Quotient.mk I).mapMatrix (exp S - 1) = 0 := by rw [map_sub, h, map_one, sub_self]
+  exact congrFun₂ h' i j
+
+/-- **The eigenvector of a simple weight**: if the weight of the state `i` differs from all the
+others by a unit, then `diagonal d * M` has an eigenvector with `v i = 1` whose eigenvalue is
+`d i` modulo the ideal. -/
+theorem exists_mulVec_eq_smul_of_isUnit_sub (hI : I ^ (N + 1) = ⊥) {d : n → Aˣ} {i : n}
+    (hd : ∀ j, j ≠ i → IsUnit ((d j : A) - d i)) {M : Matrix n n A}
+    (hM : ∀ a b, (M - 1) a b ∈ I) :
+    ∃ (lam : A) (v : n → A), v i = 1 ∧ lam - d i ∈ I ∧
+      (diagonal (fun j ↦ (d j : A)) * M).mulVec v = lam • v := by
+  classical
+  obtain ⟨S, ⟨hS, -, hC⟩, -⟩ := existsUnique_exp_conj_charge hI (fun j ↦ decide (j = i)) d
+    (fun a b hab ↦ by
+      by_cases ha : a = i
+      · subst ha
+        exact hd b fun hb ↦ hab (by simp [hb])
+      · have hb : b = i := by
+          by_contra hb
+          exact hab (by simp [ha, hb])
+        subst hb
+        exact neg_sub (d a : A) _ ▸ (hd a ha).neg) hM
+  set T := diagonal (fun j ↦ (d j : A)) * M with hT
+  set C := exp S * T * exp (-S) with hCdef
+  have hn : IsNilpotent S := isNilpotent_of_forall_mem hI hS
+  have hcol : C.mulVec (Pi.single i 1) = C i i • Pi.single i 1 := by
+    ext j
+    rw [mulVec_single_one, Pi.smul_apply, col_apply]
+    obtain rfl | hj := eq_or_ne j i
+    · rw [Pi.single_eq_same, smul_eq_mul, mul_one]
+    · rw [Pi.single_eq_of_ne hj, smul_zero]
+      exact hC j i (by simpa using hj)
+  set w := (exp (-S)).mulVec (Pi.single i 1) with hw
+  have heig : T.mulVec w = C i i • w := by
+    have h : T * exp (-S) = exp (-S) * C := by
+      rw [hCdef, ← Matrix.mul_assoc, ← Matrix.mul_assoc, exp_neg_mul_exp_self hn, Matrix.one_mul]
+    rw [hw, mulVec_mulVec, h, ← mulVec_mulVec, hcol, mulVec_smul]
+  have hwi : w i - 1 ∈ I := by
+    rw [hw, mulVec_single_one, col_apply, ← one_apply_eq (α := A) i]
+    exact exp_apply_sub_one_apply_mem hI (fun a b ↦ neg_mem (hS a b)) i i
+  have hunit : IsUnit (w i) := by
+    have hnil : IsNilpotent (w i - 1) := ⟨N + 1, by
+      have h := Ideal.pow_mem_pow hwi (N + 1)
+      rwa [hI, Ideal.mem_bot] at h⟩
+    simpa using hnil.isUnit_add_one
+  have hCi : C i i - d i ∈ I := by
+    have h := diagonal_inv_mul_exp_conj_sub_one_mem (d := d) hI hM hS i i
+    rw [Matrix.sub_apply, diagonal_mul, one_apply_eq, ← hT, ← hCdef] at h
+    have h' := Ideal.mul_mem_left I (d i : A) h
+    rwa [mul_sub, mul_one, ← mul_assoc, Units.mul_inv, one_mul] at h'
+  refine ⟨C i i, Ring.inverse (w i) • w, ?_, hCi, ?_⟩
+  · rw [Pi.smul_apply, smul_eq_mul, Ring.inverse_mul_cancel _ hunit]
+  · rw [mulVec_smul, heig, smul_comm]
 
 end Matrix

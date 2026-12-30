@@ -1200,6 +1200,10 @@ Duplicates and generalizations (29 December, after the continuity results):
        (`IsingFirstResidue.lean`), for any bond set, over any ring `B` with an eigenvector. Left for A.5: the
        instance over the rational functions, that is the ring `R` of functions regular at the root of unity, the
        eigenvector of the grid over the fraction field from Lemma A.2, and the tree transport.
+     - The eigenvector (29 December): `Matrix.exists_mulVec_eq_smul_of_isUnit_sub` from the block
+       diagonalization, and `Matrix.eigenvalue_sub_mem_pow_of_isUnit`. To connect with the `μ` of
+       `exists_transverse_stabilization`: add the eigenvector `T v = μ v`, `v 0 = 1` to the conclusion of
+       `Matrix.exists_pow_apply_sub_mem_pow` and carry it through the cylinder theorems.
      - Duplicate pass (29 December): the matrix algebra cut out entry by entry had three versions (a charge
        grading in `MatrixBlockDiagonalization.lean`, a monomial boundary grading in
        `ConvolutionTreeNormalForm.lean`, a family of ideals). All three are now `Matrix.subalgebraOfSubmodules`

@@ -22,6 +22,7 @@ Let `N` be diagonal modulo an ideal `I`, with entries `d`, and let `d i - d s` b
 * `Matrix.eigenvector_apply_mem_pow`
 * `Matrix.eigenvalue_sub_second_order_mem_pow`
 * `Matrix.mul_eigenvalue_sub_mem_pow`
+* `Matrix.eigenvalue_sub_mem_pow_of_isUnit`: the eigenvalue near the isolated one is unique.
 
 ## References
 
@@ -124,5 +125,54 @@ theorem mul_eigenvalue_sub_mem_pow (hN : ∀ s t, (N - diagonal d) s t ∈ I)
   convert add_mem h hrest using 1
   rw [← hFsum]
   ring
+
+omit [DecidableEq n] in
+/-- **Uniqueness of the eigenvalue near an isolated state**: if `T` is supported on the entry
+`(i, i)` modulo `I`, then two eigenvectors with `i`th component one, whose eigenvalues are units,
+have eigenvalues which agree modulo every power of `I`. -/
+theorem eigenvalue_sub_mem_pow_of_isUnit {T : Matrix n n A}
+    (hT : ∀ s t, s ≠ i ∨ t ≠ i → T s t ∈ I) {w : n → A} {mu : A} (hlam : IsUnit lam)
+    (hmu : IsUnit mu) (hv : T.mulVec v = lam • v) (hvi : v i = 1) (hw : T.mulVec w = mu • w)
+    (hwi : w i = 1) (k : ℕ) : lam - mu ∈ I ^ k := by
+  classical
+  have hrow (s : n) : ∑ t, T s t * v t = lam * v s := congrFun hv s
+  have hrow' (s : n) : ∑ t, T s t * w t = mu * w s := congrFun hw s
+  have hsmall (s : n) (hs : s ≠ i) : w s ∈ I := by
+    refine (Ideal.unit_mul_mem_iff_mem _ hmu).1 ?_
+    rw [← hrow']
+    exact sum_mem fun t _ ↦ Ideal.mul_mem_right _ _ (hT s t (.inl hs))
+  have hdiff (s : n) : lam * v s - mu * w s = ∑ t, T s t * (v t - w t) := by
+    simp only [mul_sub, sum_sub_distrib, hrow, hrow']
+  suffices lam - mu ∈ I ^ k ∧ ∀ s, v s - w s ∈ I ^ k from this.1
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    obtain ⟨hδ, hd⟩ := ih
+    have hd' (s : n) : v s - w s ∈ I ^ (k + 1) := by
+      obtain rfl | hs := eq_or_ne s i
+      · rw [hvi, hwi, sub_self]
+        exact zero_mem _
+      refine (Ideal.unit_mul_mem_iff_mem _ hlam).1 ?_
+      have h : lam * (v s - w s) = (∑ t, T s t * (v t - w t)) - (lam - mu) * w s := by
+        rw [← hdiff]
+        ring
+      rw [h]
+      refine sub_mem (sum_mem fun t _ ↦ ?_) ?_
+      · rw [pow_succ']
+        exact Ideal.mul_mem_mul (hT s t (.inl hs)) (hd t)
+      · rw [pow_succ]
+        exact Ideal.mul_mem_mul hδ (hsmall s hs)
+    refine ⟨?_, hd'⟩
+    have h := hdiff i
+    rw [hvi, hwi, mul_one, mul_one] at h
+    rw [h]
+    refine sum_mem fun t _ ↦ ?_
+    obtain rfl | ht := eq_or_ne t i
+    · rw [hvi, hwi, sub_self, mul_zero]
+      exact zero_mem _
+    exact Ideal.pow_le_pow_right (show k + 1 ≤ 1 + (k + 1) by omega)
+      (by
+        rw [pow_add, pow_one]
+        exact Ideal.mul_mem_mul (hT i t (.inr ht)) (hd' t))
 
 end Matrix

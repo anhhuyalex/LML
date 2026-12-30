@@ -3817,6 +3817,21 @@ $\sigma \in \{-1, 1\}^\iota$.
   $I^{2m+1}$, and they share the gap $1 - p^{m+1}$. Apply Lemma~\ref{lem:eigenvalue_second_order}.
 \end{proof}
 
+\begin{lemma}[The eigenvector of a simple weight]
+  \label{lem:simple_weight_eigenvector}
+  \lean{Matrix.exists_mulVec_eq_smul_of_isUnit_sub, Matrix.eigenvalue_sub_mem_pow_of_isUnit}
+  \leanok
+  \uses{thm:normal_form_generator}
+  Let $I$ be a nilpotent ideal, $M \equiv 1$ modulo $I$ and $d_j - d_i$ a unit for $j \neq i$. Then
+  $\mathrm{diag}(d) M$ has an eigenvector with $v_i = 1$, with eigenvalue congruent to $d_i$ modulo $I$. If a
+  matrix is supported on the entry $(i, i)$ modulo an ideal $I$, then two eigenvectors with $v_i = 1$ and unit
+  eigenvalues have eigenvalues which agree modulo every power of $I$.
+\end{lemma}
+\begin{proof}\leanok
+  Block diagonalize, separating $i$ from the other states, and transport $e_i$ back. For uniqueness, induct on
+  the power of $I$ in the rows of the difference of the two eigenvalue equations.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}
