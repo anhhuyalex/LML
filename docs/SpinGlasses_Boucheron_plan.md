@@ -28,14 +28,15 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 2.13 (Johnson–Lindenstrauss) | LML: `JohnsonLindenstrauss.lean`; sub-Gaussian entries to check |
 | 2.14, 2.15, 2.16 | LML: `ChebyshevAssociation.lean`, `PositiveAssociation.lean`; 2.16 Tau Ceti/Mathlib to check |
 | 3.1, 3.2, 3.7, 3.8, 3.17, 3.20 | Tau Ceti: `Concentration/EfronStein.lean`, `Poincare/`; LML: `LargestConfiguration.lean`, `ConvexPoincare.lean` |
-| 3.19, 3.21, 3.22 | small lemmas, to check |
+| 3.21 | done: `evariance_poissonMeasure_le` (`CompoundPoincare.lean`) |
+| 3.19, 3.22 | small lemmas, to check |
 | 4.1, 4.9, 4.10, 4.22 | Tau Ceti: `Integral/Entropy/{Han,Pi}.lean` |
 | 4.2–4.4, 4.11, 4.12 (edge isoperimetry, biased cube) | Tau Ceti: `Fourier/BooleanCube/EdgeIsoperimetric.lean`; biased form to check |
 | 4.4–4.8, 6.14 (VC entropy, combinatorial entropies) | **done**, see below |
 | 4.13–4.15, 4.17, 4.18 | Tau Ceti: `Integral/Entropy/Duality.lean`, `EntropyMethod/Transportation.lean`; 4.18 for general `φ` to check |
 | 4.16 (the mean minimizes the expected Bregman divergence) | **done**, see below |
 | 4.19, 4.20 | Tau Ceti: `KullbackLeibler/{Pinsker,DataProcessing}.lean` |
-| 4.21 (Birgé) | **missing** |
+| 4.21 (Birgé) | **done**, see below |
 | 4.23–4.25 | Tau Ceti: `Lebesgue/BrunnMinkowski/`, `Integral/PrekopaLeindler/` |
 | 5.1–5.8 | Tau Ceti: `Poincare/Gaussian/LogSobolev/`, `Gaussian/{BorellTIS,SupLipschitz}.lean`; LML: `MarkovChain/Hypercontractivity.lean` |
 | 5.9, 5.10, 13.12, 13.15–13.17 (Johnson–Lindenstrauss for sets, Klartag–Mendelson) | **missing** |
@@ -45,8 +46,15 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 5.21 (Gaussian polynomials) | to check |
 | 5.22–5.25 (largest eigenvalue of the GUE) | Tau Ceti: `GaussianEnsemble/`; the bound 5.22 to check |
 | 6.1, 6.2, 6.6, 6.7, 6.12, 6.15, 6.16 (first half), 6.19, 6.25 | Tau Ceti: `Concentration/EntropyMethod/`, `McDiarmid/` |
-| 6.5, 6.9, 6.16 (second half), 6.17, 6.18, 6.20, 6.21, 6.22, 6.24, 6.26, 6.27–6.29 | **missing** (6.10: LML `OneSidedLipschitz.lean`) |
-| 6.31 (Janson) | **missing** |
+| 6.5 | LML: `QuadraticMeanDifferences.lean` (both tails, almost sure bounds) |
+| 6.9 | **done**, see below |
+| 6.16 (second half), 6.27–6.29 | **done**, see below |
+| 6.20, 6.21, 6.22, 6.24, 6.26 | **done**, see below |
+| 6.17 | done: `Distributions/Poisson/ModifiedLogSobolev.lean`, from the `Φ`-Sobolev inequality for compound Poisson laws (`CompoundPhiEntropy.lean`) |
+| 6.18 | done: `ForMathlib/Probability/ModifiedLogSobolev.lean` |
+| 6.10 | LML `OneSidedLipschitz.lean` |
+| 6.31 (Janson), Remark 6.6 | done: `ForMathlib/Probability/Concentration/Janson.lean`, abstract form and products of monotone functions of independent variables |
+| Example 6.32 | done, corrected: `ForMathlib/Probability/Combinatorics/CliqueCount.lean`, for cliques of all sizes. Kept: only cliques, because general subgraph counts have no user yet |
 | 7.1, 7.2, 7.4 | LML: `Concentration/Isoperimetry.lean` |
 | 7.5 | Tau Ceti: `BrunnMinkowski/Isoperimetric.lean` |
 | 7.6–7.8 (Harper, monotone sets) | **missing** |
@@ -89,8 +97,8 @@ blueprint entry is written. **Missing** means that no version was found in eithe
    whole class, so the variance and entropy cases become examples.
 2. Moment inequalities (Chapter 15), which need 1.
 3. Bobkov's inequality on the cube, Tillich–Zémor and Margulis (Chapter 10).
-4. Small gaps in Chapters 2–4: 4.21 (4.16 and 4.5–4.8 are done).
-5. The entropy method (Chapter 6): 6.5, 6.9, 6.17–6.24, 6.27–6.31.
+4. Small gaps in Chapters 2–4: done (4.16, 4.21, 4.5–4.8); the rows "to check" remain.
+5. The entropy method (Chapter 6): done.
 6. Suprema of empirical processes (Chapters 11 and 12), then Chapter 13.
 7. Chapters 5, 7, 8 and 9: the remaining statements.
 
@@ -108,6 +116,12 @@ All files are in `ForMathlib/MeasureTheory/Integral/PhiEntropy/` unless a path i
 | 4.8 | `isSelfBounding_logb_ncard_setOf_mem`, `variance_logb_ncard_setOf_mem_le` | `CombinatorialEntropy.lean` |
 | 6.14 | `IsSelfBounding.logb_integral_rpow_le`, `integral_le_logb_integral_rpow`, tails | `CombinatorialEntropy.lean`, `LargestConfiguration.lean` |
 | 4.16 | `phiEntropy_le_integral_bregmanDiv`, `integral_bregmanDiv_integral` | `Basic.lean` |
+| 4.21, second inequality | `ofReal_klBin_le_inv_mul_sum_klDiv`, `ofReal_klBin_le_sum_klDiv`, `ofReal_mul_log_le_inv_mul_sum_klDiv` | `InformationTheory/KullbackLeibler/BirgeInequality.lean` |
+| Proposition 6.1, general form | `cgf_le_of_entropy_le_mul_deriv_sub`, `cgf_le_of_entropy_le_mul_exp_sub` | `Probability/Moments/HerbstComparison.lean` |
+| Theorem 6.9 | `integrable_and_mgf_sub_integral_pi_le_of_sum_sq_sub_le`, `measureReal_integral_add_le_{bennett,bernstein}_of_sum_sq_sub_le` | `Probability/Concentration/BoundedIncrements.lean` |
+| Lemmas 6.22, 6.26 | `cgf_le_sq_div_of_entropy_le_mul_integral_affine_mul`, `cgf_le_of_entropy_le_mul_integral_affine_mul` | `Probability/Moments/HerbstComparison.lean` |
+| Theorems 6.20, 6.21, Corollary 6.24 | `IsWeaklySelfBounding.measureReal_le_sub_le`, `hasSubgammaMGF_sub_integral_pi_of_sum_sub_le`, `measureReal_le_integral_sub_le_of_sum_sq_sub_le_of_sq_sub_le` | `Probability/Concentration/SelfBoundingTails.lean` |
+| Theorems 6.16 (second half), 6.27–6.29 | `integrable_and_cgf_pi_le_of_rise_le`, `measureReal_le_integral_sub_le_of_{rise,drop}_le_monotone`, `integrable_and_cgf_sqrt_pi_le_of_drop_le_mul` | `Probability/Concentration/ResamplingVarianceProxy.lean`; counterexamples in `ResamplingVarianceProxyCounterexamples.lean` |
 | Lemmas 10.4, 10.5, 10.9 | `gaussianIsoperimetricProfile_add_div_two_le`, `gaussianIsoperimetricProfile_mul_add_one_sub_mul_le` | `Probability/Distributions/Gaussian/IsoperimetricProfileTwoPoint.lean` |
 | Lemma 10.6 | `apply_lintegral_pi_le` | `MeasureTheory/Integral/Pi/GradientTensorization.lean` |
 | Theorems 10.2, 10.8 | `gaussianIsoperimetricProfile_integral_pi_bool_le{,_of_uniform}` | `Probability/CubeIsoperimetry.lean` |
@@ -168,6 +182,26 @@ assumes that `Z` is integrable. The Rademacher averages take values in a normed 
 weights are any centered variables with `|ε i| ≤ 1`. The index sets of the suprema are countable,
 because the supremum must be measurable.
 
+Generality of Theorem 6.9: any functions `g i ≤ f + b` that do not depend on the coordinate `i`
+instead of the supremum (`f ≤ g i` is not needed), almost sure assumptions, and no integrability
+assumption. `f` is measurable, since the entropy is tensorized over the coordinates.
+
+Generality of Lemmas 6.22 and 6.26 and Theorems 6.20 and 6.21: the comparison lemma allows any real
+`a` and `b` in the weight `a X + b`. The lower tail of 6.20 holds for all
+`r ≥ 0` and for the larger range `t < 6`, `a t < 2`. Kept: the self-bounding conditions are for
+every point, because Tau Ceti's structure `IsWeaklySelfBounding` has them so. The bound `1` for the
+increments is not a restriction: divide `f` by the bound. Corollary 6.24 needs `|g i| ≤ |f|`.
+
+Generality of Theorems 6.16 and 6.27–6.29: any majorant of `V⁺` or `V⁻`, any bound `b` for the
+single changes, almost sure assumptions, and `f` need not be assumed integrable. The entropy bound
+`entropy_exp_pi_le_of_resampling` holds at every real rate and contains the Tau Ceti lemma for
+nonnegative rates. The decoupling step is the old lemma `cgf_le_of_entropy_le_integral_mul`.
+
+Generality of Theorem 4.21: `ofReal_klBin_le_sum_klDiv` has any weights, a reference law for every
+index and events that need not be measurable or disjoint. Tau Ceti's proof of Fano's inequality
+(`fano_average_of_klDiv_ne_top`) contains the case of equal weights and one reference law; it could
+use this theorem (noted in the list of candidates for Tau Ceti).
+
 Generality of Section 4.5: classes of functions with finitely many values instead of classes of
 sets, and any hereditary property instead of increasing subsequences. The class must be countable
 for the bound of the variance, because the number of traces must be measurable. The second example
@@ -175,6 +209,10 @@ keeps the base `2`, since a set of indices is a vector of bits.
 
 Unified with older code:
 
+- `integrable_and_integral_exp_le_of_ae_tendsto` (Fatou's lemma for exponential moments) no longer
+  assumes that the limit is integrable; this is now a conclusion.
+- The square integrability in `QuadraticMeanDifferences.lean` was a private lemma with two-sided
+  bounds. It is now `memLp_and_variance_pi_le_integral_of_sum_sq_sub_le` with lower bounds only.
 - The Loomis–Whitney inequality for finite sets was a step inside `LatticeIsoperimetry.lean`. It is
   now `Finset.card_pow_pred_le_prod_card_image_restrict_erase` (`Combinatorics/LoomisWhitney.lean`),
   used there and by the combinatorial entropies.
@@ -211,6 +249,19 @@ Kept separate, with the reason:
 To do: `concaveOn_log_cosh_mul_sqrt_add` (`LogCoshSqrt.lean`) and `convexOn_cosh_sqrt_mul`
 (`CoshParameter.lean`) are statements on `h (√z)`; try to derive them from `convexOn_comp_sqrt`.
 
+### Section 6.10: Poisson and Bernoulli variables (2026-12-30)
+
+- One theorem gives the Poincaré inequality and the modified logarithmic Sobolev inequality of
+  compound Poisson laws: `HasJointlyConvexBregman.ofReal_phiEntropy_compoundPoissonMeasure_le`. The
+  earlier proofs (Stein's equation for the Poisson law, the law of total variance for the compound
+  law) are deleted.
+- Kept: the function has values in a compact subset of the interior of the domain. Every caller
+  truncates a real function. For values in a Banach space there is no truncation that decreases every
+  Bregman divergence, and there is no caller.
+- `variance_poissonMeasure_le_of_abs_succ_sub_le` (`Shift.lean`) stays: it is one line from the
+  inequality for an arbitrary law on `ℕ`.
+- `entropy_le_variance_div_integral` replaces the special bound `Ent f ≤ 𝔼 (f - a)² / m` for `f ≥ m`.
+
 ## Deviations from the book, and errata
 
 Each erratum has an entry in the errata section of the blueprint chapter. The counterexamples are in
@@ -219,6 +270,8 @@ the blueprint only.
 
 - **Section 4.5.** The base `b` must be greater than `1`, and an uncountable class of sets needs a
   measurability assumption.
+- **Theorem 4.21, first inequality.** `a ≤ h(a, (1 - a) / N)` is false for `a = 1 / (N + 1)`:
+  `klBin_inv_natCast_add_one`. The bound `a * log (N + 1)` for `a ≥ 2e / (2e + 1)` replaces it.
 - **Remark 14.6.** The function `|x| ^ p` with `1 < p < 2` is not in the class on the real line,
   only `x ^ p` on `[0, ∞)`: `sum_integral_phiEntropy_lt_phiEntropy_abs_rpow` and
   `not_hasJointlyConvexBregman_abs_rpow`.

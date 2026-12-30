@@ -126,6 +126,24 @@ theorem iIndepFun.integral_prod_prod_le (hξ : iIndepFun ξ P) (hm : ∀ e, AEMe
   · filter_upwards [(Filter.eventually_all_finset (A.biUnion E)).2 fun e _ ↦ h01 e] with ω h
     exact prod_prod_le_prod_biUnion (fun e he ↦ (h e he).1) fun e he ↦ (h e he).2
 
+omit [IsProbabilityMeasure P] in
+/-- **The mean of two products over overlapping sets**, for independent variables with values `0`
+and `1`: it is the product of the means over the union of the sets. -/
+theorem iIndepFun.integral_prod_mul_prod_eq (hξ : iIndepFun ξ P) {s t : Finset ι}
+    (hm : ∀ e ∈ s ∪ t, AEMeasurable (ξ e) P)
+    (h01 : ∀ e ∈ s ∪ t, ∀ᵐ ω ∂P, ξ e ω = 0 ∨ ξ e ω = 1) :
+    ∫ ω, (∏ e ∈ s, ξ e ω) * ∏ e ∈ t, ξ e ω ∂P = ∏ e ∈ s ∪ t, P[ξ e] := by
+  rw [← hξ.integral_finsetProd _ hm]
+  refine integral_congr_ae ?_
+  filter_upwards [(Filter.eventually_all_finset (s ∪ t)).2 h01] with ω h
+  by_cases h0 : ∃ e ∈ s ∪ t, ξ e ω = 0
+  · obtain ⟨e, he, h0⟩ := h0
+    rw [prod_eq_zero he h0]
+    exact mul_eq_zero.2 ((mem_union.1 he).imp (prod_eq_zero · h0) (prod_eq_zero · h0))
+  · have h1 : ∀ e ∈ s ∪ t, ξ e ω = 1 := fun e he ↦ (h e he).resolve_left fun h ↦ h0 ⟨e, he, h⟩
+    rw [prod_eq_one h1, prod_eq_one fun e he ↦ h1 e (mem_union_left _ he),
+      prod_eq_one fun e he ↦ h1 e (mem_union_right _ he), one_mul]
+
 /-- **The covariance of two products over overlapping sets**, for independent variables with values
 `0` and `1` and means `p e`: it is `∏ e ∈ s ∪ t, p e - (∏ e ∈ s, p e) * ∏ e ∈ t, p e`. -/
 theorem iIndepFun.covariance_prod_prod_eq (hξ : iIndepFun ξ P) {s t : Finset ι}
@@ -139,18 +157,8 @@ theorem iIndepFun.covariance_prod_prod_eq (hξ : iIndepFun ξ P) {s t : Finset �
     memLp_prod_of_mem_Icc (fun e he ↦ hm e (hu he)) fun e he ↦
       (h01 e (hu he)).mono fun ω h ↦ by rcases h with h | h <;> simp [h]
   rw [covariance_eq_sub (hL subset_union_left) (hL subset_union_right),
-    hξ.integral_finsetProd s hms, hξ.integral_finsetProd t hmt, ← hξ.integral_finsetProd _ hm]
-  congr 1
-  refine integral_congr_ae ?_
-  filter_upwards [(Filter.eventually_all_finset (s ∪ t)).2 h01] with ω h
-  simp only [Pi.mul_apply]
-  by_cases h0 : ∃ e ∈ s ∪ t, ξ e ω = 0
-  · obtain ⟨e, he, h0⟩ := h0
-    rw [prod_eq_zero he h0]
-    exact mul_eq_zero.2 ((mem_union.1 he).imp (prod_eq_zero · h0) (prod_eq_zero · h0))
-  · have h1 : ∀ e ∈ s ∪ t, ξ e ω = 1 := fun e he ↦ (h e he).resolve_left fun h ↦ h0 ⟨e, he, h⟩
-    rw [prod_eq_one h1, prod_eq_one fun e he ↦ h1 e (mem_union_left _ he),
-      prod_eq_one fun e he ↦ h1 e (mem_union_right _ he), one_mul]
+    hξ.integral_finsetProd s hms, hξ.integral_finsetProd t hmt]
+  simp only [Pi.mul_apply, hξ.integral_prod_mul_prod_eq hm h01]
 
 /-- **The variance of a sum of products over overlapping sets**, for independent variables with
 values `0` and `1` and means `p e`: it is

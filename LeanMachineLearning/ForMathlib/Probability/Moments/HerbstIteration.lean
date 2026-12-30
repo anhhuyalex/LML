@@ -235,23 +235,30 @@ theorem lintegral_exp_mul_prod_lintegral_exp_neg_le_of_integral_exp_mul_sub_le {
   exact mul_le_mul h₁ h₂ (hpos _ fun x => X x - m) hB
 
 /-- **Fatou's lemma for exponential moments.** Bounds for the exponential moments pass to an almost
-everywhere limit. -/
-theorem integral_exp_le_of_ae_tendsto {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated] {X : Ω → ℝ} {Y : ι → Ω → ℝ} {B : ℝ}
-    (hX : Integrable (fun x => Real.exp (X x)) μ)
-    (hY : ∀ n, Integrable (fun x => Real.exp (Y n x)) μ)
-    (hlim : ∀ᵐ x ∂μ, Tendsto (fun n => Y n x) l (𝓝 (X x)))
-    (hB : ∀ n, ∫ x, Real.exp (Y n x) ∂μ ≤ B) : ∫ x, Real.exp (X x) ∂μ ≤ B := by
-  have h0 (Z : Ω → ℝ) : 0 ≤ᵐ[μ] fun x => Real.exp (Z x) := ae_of_all _ fun _ => (Real.exp_pos _).le
-  obtain ⟨n⟩ := l.nonempty_of_neBot
-  have hB0 : 0 ≤ B := (integral_nonneg fun _ => (Real.exp_pos _).le).trans (hB n)
-  rw [← ENNReal.ofReal_le_ofReal_iff hB0, ofReal_integral_eq_lintegral_ofReal hX (h0 X)]
-  refine lintegral_le_of_tendsto_of_lintegral_le (l := l)
-    (fun n => (hY n).aemeasurable.ennreal_ofReal) ?_ fun n => ?_
-  · exact hlim.mono fun x hx =>
-      ENNReal.tendsto_ofReal (Real.continuous_exp.continuousAt.tendsto.comp hx)
-  · rw [← ofReal_integral_eq_lintegral_ofReal (hY n) (h0 _)]
+everywhere limit, and the exponential of the limit is integrable. -/
+theorem integrable_and_integral_exp_le_of_ae_tendsto {Ω ι : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated] {X : Ω → ℝ} {Y : ι → Ω → ℝ}
+    {B : ℝ} (hY : ∀ n, Integrable (fun x ↦ Real.exp (Y n x)) μ)
+    (hlim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ Y n x) l (𝓝 (X x)))
+    (hB : ∀ n, ∫ x, Real.exp (Y n x) ∂μ ≤ B) :
+    Integrable (fun x ↦ Real.exp (X x)) μ ∧ ∫ x, Real.exp (X x) ∂μ ≤ B := by
+  have h0 (Z : Ω → ℝ) : 0 ≤ᵐ[μ] fun x ↦ Real.exp (Z x) := ae_of_all _ fun _ ↦ (Real.exp_pos _).le
+  have hlim' : ∀ᵐ x ∂μ, Tendsto (fun n ↦ Real.exp (Y n x)) l (𝓝 (Real.exp (X x))) :=
+    hlim.mono fun x hx ↦ Real.continuous_exp.continuousAt.tendsto.comp hx
+  have key : ∫⁻ x, ENNReal.ofReal (Real.exp (X x)) ∂μ ≤ ENNReal.ofReal B := by
+    refine lintegral_le_of_tendsto_of_lintegral_le (l := l)
+      (fun n ↦ (hY n).aemeasurable.ennreal_ofReal)
+      (hlim'.mono fun x hx ↦ ENNReal.tendsto_ofReal hx) fun n ↦ ?_
+    rw [← ofReal_integral_eq_lintegral_ofReal (hY n) (h0 _)]
     exact ENNReal.ofReal_le_ofReal (hB n)
+  have hX : Integrable (fun x ↦ Real.exp (X x)) μ :=
+    (lintegral_ofReal_ne_top_iff_integrable (aemeasurable_of_tendsto_metrizable_ae l
+      (fun n ↦ (hY n).aemeasurable) hlim').aestronglyMeasurable (h0 X)).1
+      (key.trans_lt ENNReal.ofReal_lt_top).ne
+  obtain ⟨n⟩ := l.nonempty_of_neBot
+  have hB0 : 0 ≤ B := (integral_nonneg fun _ ↦ (Real.exp_pos _).le).trans (hB n)
+  refine ⟨hX, ?_⟩
+  rwa [← ENNReal.ofReal_le_ofReal_iff hB0, ofReal_integral_eq_lintegral_ofReal hX (h0 X)]
 
 /-- **Herbst iteration from an exponential variance bound** (Talagrand, Vol. I, Section 3.4).
 A variance bound with coefficient `V * c ^ 2` for the exponentials of the two-sided integer
@@ -306,14 +313,7 @@ theorem integrable_and_integral_exp_mul_sub_integral_le_of_variance_exp_truncati
     tendsto_integral_of_dominated_convergence (fun x => |X x|)
       (fun n => (hTm n).aestronglyMeasurable) hXint.abs
       (fun n => ae_of_all _ (hTx n)) (ae_of_all _ hTlim)
-  have hcent_int : Integrable (fun x => Real.exp (lam * (X x - m X))) μ := by
-    have h := (hraw lam hlam).const_mul (Real.exp (-(lam * m X)))
-    convert h using 1
-    ext x
-    rw [← Real.exp_add]
-    congr 1
-    ring
-  exact ⟨hXint, hcent_int, integral_exp_le_of_ae_tendsto hcent_int (fun n => hTexp n lam (m (T n)))
+  exact ⟨hXint, integrable_and_integral_exp_le_of_ae_tendsto (fun n => hTexp n lam (m (T n)))
     (ae_of_all _ fun x => ((hTlim x).sub hmlim).const_mul lam) fun n => hcenter n lam hlam⟩
 
 /-- On any probability space, Herbst's truncation hypothesis gives a subexponential
