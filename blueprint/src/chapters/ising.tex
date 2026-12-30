@@ -3423,11 +3423,13 @@ $\sigma \in \{-1, 1\}^\iota$.
 
 \begin{lemma}[Support of the logarithm of a multivariate series]
   \label{lem:log_support}
-  \lean{MvPowerSeries.killCompl_logOf, MvPowerSeries.coeff_logOf_rename_mul_rename_eq_zero}
+  \lean{MvPowerSeries.killCompl_logOf, MvPowerSeries.coeff_logOf_rename_mul_rename_eq_zero,
+    MvPowerSeries.coeff_moebius_logOf_sum_prod_X_eq_zero}
   \leanok
   Let $f$ be a multivariate power series with constant coefficient one. Setting a set of variables to zero commutes
   with $\log$. If $f$ and $g$ are series in two sets of variables, then $\log(f g)$ has no monomial which uses
-  variables not all coming from one of the two sets. These give the cluster expansion used in the proof of
+  variables not all coming from one of the two sets. With one variable per bond, the M\"obius transform at a set of
+  bonds $C$ of $\log \sum_{A \subseteq T} w_A x^A$ has no monomial missing a bond of $C$. These give the cluster expansion used in the proof of
   Lemma A.2 of Li, Li, Qi and Sun (arXiv:2612.02396).
 \end{lemma}
 \begin{proof}\leanok
@@ -3486,6 +3488,26 @@ $\sigma \in \{-1, 1\}^\iota$.
 \begin{proof}\leanok
   The first statement is Lemma~\ref{lem:convolution_pow}. Modulo the variables $T$ is the projector on the state
   $0$, so Lemma~\ref{lem:log_transfer_affine} applies.
+\end{proof}
+
+\begin{theorem}[Cluster expansion of the bonds of a box]
+  \label{thm:lattice_bond_cluster}
+  \lean{Finset.exists_sum_neg_one_pow_card_mul_coeff_logOf_box, Finset.sum_powerset_union_eq_mul}
+  \leanok
+  \uses{lem:log_support, lem:box_translates}
+  Let $w$ be a weight on finite sets of bonds of $\mathbb{Z}^\iota$, with $w_\emptyset = 1$, translation invariant
+  and multiplicative over sets of bonds which share no site, and give the bonds of direction $i$ the variable
+  $x_{t(i)}$. Let $Z_n = \sum_{A \subseteq B_n} w_A x^A$ over the bonds $B_n$ of the box of sides $n$. Then for every
+  monomial $d$ the alternating sum $\sum_{T \subseteq \iota} (-1)^{|T|} [x^d] \log Z_{n - 1_T}$ is the same for all
+  $n$ with all sides larger than $\deg d$. With the even subgraphs as weight and three directions, this is the count
+  of placements in Lemma A.2 of Li, Li, Qi and Sun (arXiv:2612.02396); the statement for a general weight and
+  any dimension is proved here.
+\end{theorem}
+\begin{proof}\leanok
+  By M\"obius inversion $\log Z_n$ is a sum over the sets of bonds of the box. A set with more bonds than $\deg d$,
+  or which splits into two sets with no common site, does not contribute. A connected set is not wider than its
+  number of bonds, so the others are translates of finitely many shapes, and the alternating sum counts the placements
+  of each shape exactly once.
 \end{proof}
 
 \begin{lemma}[Minimal sets of the periodic square lattice]

@@ -165,9 +165,10 @@ theorem partition_image {α : Type*} {φ : α → V} {U : Finset α}
   have hS' := mem_powerset.1 hS
   rw [h S hS', card_image_of_injOn (hφ.mono (coe_subset.2 hS'))]
 
-/-- The partition function of two sets without bonds between them is the product. -/
-private lemma partition_union {w : Finset V → R} {A B : Finset V} (hAB : Disjoint A B)
-    (hw : ∀ S ⊆ A, ∀ T ⊆ B, w (S ∪ T) = w S * w T) : E[w, A ∪ B] = E[w, A] * E[w, B] := by
+/-- A sum over the subsets of a disjoint union of a multiplicative set function factorizes. -/
+theorem sum_powerset_union_eq_mul {f : Finset V → R} {A B : Finset V}
+    (hAB : Disjoint A B) (hf : ∀ S ⊆ A, ∀ T ⊆ B, f (S ∪ T) = f S * f T) :
+    ∑ S ∈ (A ∪ B).powerset, f S = (∑ S ∈ A.powerset, f S) * ∑ S ∈ B.powerset, f S := by
   rw [sum_mul_sum, ← sum_product']
   refine (sum_nbij' (fun p ↦ p.1 ∪ p.2) (fun S ↦ (S ∩ A, S ∩ B)) (fun p hp ↦ ?_)
     (fun S _ ↦ ?_) (fun p hp ↦ ?_) (fun S hS ↦ ?_) fun p hp ↦ ?_).symm
@@ -182,8 +183,13 @@ private lemma partition_union {w : Finset V → R} {A B : Finset V} (hAB : Disjo
     · simp only [union_inter_distrib_right, h2, empty_union, inter_eq_left.2 hp.2]
   · rw [← inter_union_distrib_left, inter_eq_left.2 (mem_powerset.1 hS)]
   · simp only [mem_product, mem_powerset] at hp
-    rw [hw _ hp.1 _ hp.2, card_union_of_disjoint (hAB.mono hp.1 hp.2),
-      monomial_mul_monomial]
+    exact (hf _ hp.1 _ hp.2).symm ▸ rfl
+
+/-- The partition function of two sets without bonds between them is the product. -/
+private lemma partition_union {w : Finset V → R} {A B : Finset V} (hAB : Disjoint A B)
+    (hw : ∀ S ⊆ A, ∀ T ⊆ B, w (S ∪ T) = w S * w T) : E[w, A ∪ B] = E[w, A] * E[w, B] :=
+  sum_powerset_union_eq_mul hAB fun S hS T hT ↦ by
+    rw [hw S hS T hT, card_union_of_disjoint (hAB.mono hS hT), monomial_mul_monomial]
 
 /-- **The logarithmic derivative is additive** over sets without bonds between them. -/
 theorem coeff_logDeriv_union {w : Finset V → R} (hw0 : w ∅ = 1) {H : Finset V → R⟦X⟧}

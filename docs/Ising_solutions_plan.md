@@ -1096,9 +1096,12 @@ Duplicates and generalizations (29 December, after the continuity results):
      `DominantEigenvalue.lean`, `LogPowApply.lean` (affine dependence of the logarithm on the length, any matrix),
      `ConvolutionPow.lean` and `IsingHighTemperatureTransfer.lean` (the transfer matrix for any flips in a finite
      abelian group). Placement count: `BoxTranslates.lean`, any finite number of directions. The layer sum
-     is the even subgraph sum of the box (`sum_longitudinal_eq_sum_cylinder`). Still to do: the grid instance (one
-     weight per direction), `LogSupport.lean` with one variable per bond, and the four box difference, which give
-     the bulk coefficients `R_{j,k}` as the four box difference of the logarithms of the eigenvalues.
+     is the even subgraph sum of the box (`sum_longitudinal_eq_sum_cylinder`). The box difference is done in
+     `LatticeBondCluster.lean`: for any translation invariant weight which factorizes over sets of bonds with no
+     common site, the alternating sum over the boxes of sides `n_i` and `n_i - 1` of a coefficient of `log Z` does
+     not depend on `n`. Still to do: apply it to the even subgraphs of `Z x Z^2`, identify the box polynomial with
+     the layer sum of the transfer matrix, and take the difference along the transfer direction, which gives the
+     bulk coefficients `R_{j,k}` as the four box difference of the logarithms of the eigenvalues.
      Duplicate and generalization pass (29 December, Octo, LeanExplore, grep):
      - Done: the walk formula holds for any finite type of one step configurations with a flip map
        (`pow_convolution_fiber_apply`), and the reduction to a projector is a fact about convolution matrices

@@ -17019,3 +17019,6 @@ Ising.exists_coeff_logOf_cylinder
 Matrix.pow_convolution_fiber_apply
 Matrix.map_convolution_eq_single
 Ising.sum_longitudinal_eq_sum_cylinder
+MvPowerSeries.coeff_moebius_logOf_sum_prod_X_eq_zero
+Finset.exists_sum_neg_one_pow_card_mul_coeff_logOf_box
+Finset.sum_powerset_union_eq_mul
