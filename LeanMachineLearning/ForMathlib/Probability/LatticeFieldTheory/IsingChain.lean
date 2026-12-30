@@ -18,8 +18,8 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 The one-dimensional Ising model on a periodic chain of `N` sites with coupling `K` and field `H`
 (the inverse temperature is absorbed into both): the partition function is the trace of the `N`-th
 power of a `2 × 2` matrix, and everything follows from its two eigenvalues
-`λ± = e^K cosh H ± √(e^{2K} sinh² H + e^{-2K})`. Spins are indexed by `Fin 2`, with values
-`![1, -1]`.
+`λ± = e^K cosh H ± √(e^{2K} sinh² H + e^{-2K})`. Spins take values in `ℤˣ`, as for the Ising model
+on a graph; the matrix is indexed by `Fin 2`, with values `![1, -1]`.
 
 ## Main results
 
@@ -66,6 +66,16 @@ local notation "lp[" K ", " H "]" => (exp K * cosh H + Δ[K, H])
 
 /-- The smaller eigenvalue of the transfer matrix. -/
 local notation "lm[" K ", " H "]" => (exp K * cosh H - Δ[K, H])
+
+/-- A sum over `±1` configurations is a sum over the matrix indices. -/
+private lemma sum_units_eq_sum_fin {N : ℕ} (f : (Fin N → ℝ) → ℝ) :
+    ∑ σ : Fin N → ℤˣ, f (fun i ↦ ((σ i : ℤ) : ℝ)) = ∑ σ : Fin N → Fin 2, f (fun i ↦ s (σ i)) := by
+  have h2 : Function.Bijective (![1, -1] : Fin 2 → ℤˣ) := by decide
+  refine (Fintype.sum_equiv (Equiv.piCongrRight fun _ ↦ Equiv.ofBijective _ h2) _ _ fun σ ↦ ?_).symm
+  refine congrArg f (funext fun i ↦ ?_)
+  change s (σ i) = (((![1, -1] : Fin 2 → ℤˣ) (σ i) : ℤ) : ℝ)
+  generalize σ i = a
+  fin_cases a <;> simp
 
 private lemma radicand_pos (K H : ℝ) : 0 < exp (2 * K) * sinh H ^ 2 + exp (-2 * K) := by
   positivity
@@ -118,16 +128,18 @@ private lemma exp_chain_eq_prod (K H : ℝ) (σ : Fin N → Fin 2) :
 
 /-- **The partition function of the periodic Ising chain** (Kramers and Wannier). -/
 theorem sum_exp_chain (K H : ℝ) [NeZero N] :
-    ∑ σ : Fin N → Fin 2, exp (∑ i, (K * s (σ i) * s (σ (finRotate N i)) + H * s (σ i))) =
-      lp[K, H] ^ N + lm[K, H] ^ N := by
+    ∑ σ : Fin N → ℤˣ, exp (∑ i, (K * ((σ i : ℤ) : ℝ) * ((σ (finRotate N i) : ℤ) : ℝ) +
+        H * ((σ i : ℤ) : ℝ))) = lp[K, H] ^ N + lm[K, H] ^ N := by
+  rw [sum_units_eq_sum_fin fun x ↦ exp (∑ i, (K * x i * x (finRotate N i) + H * x i))]
   simp only [exp_chain_eq_prod]
   rw [← trace_transferMatrix_chain_pow, ← List.prod_replicate, ← List.ofFn_const,
     Matrix.trace_list_ofFn_prod]
 
 /-- **The free energy per site of the Ising chain** tends to `log λ₊`. -/
 theorem tendsto_log_sum_exp_chain_div (K H : ℝ) :
-    Tendsto (fun n : ℕ ↦ log (∑ σ : Fin (n + 1) → Fin 2,
-        exp (∑ i, (K * s (σ i) * s (σ (finRotate _ i)) + H * s (σ i)))) / (n + 1 : ℕ))
+    Tendsto (fun n : ℕ ↦ log (∑ σ : Fin (n + 1) → ℤˣ,
+        exp (∑ i, (K * ((σ i : ℤ) : ℝ) * ((σ (finRotate _ i) : ℤ) : ℝ) +
+          H * ((σ i : ℤ) : ℝ)))) / (n + 1 : ℕ))
       atTop (𝓝 (log lp[K, H])) := by
   have hpos := chainEigenvalue_pos K H
   set q := lm[K, H] / lp[K, H] with hq
@@ -233,6 +245,7 @@ private lemma sum_exp_chain_zero (K : ℝ) [NeZero N] :
     ∑ σ : Fin N → Fin 2, exp (∑ i, K * s (σ i) * s (σ (finRotate N i))) =
       (2 * cosh K) ^ N + (2 * sinh K) ^ N := by
   have h := sum_exp_chain (N := N) K 0
+  rw [sum_units_eq_sum_fin fun x ↦ exp (∑ i, (K * x i * x (finRotate N i) + 0 * x i))] at h
   simp only [zero_mul, add_zero, sinh_zero, cosh_zero, mul_one, ne_eq, OfNat.ofNat_ne_zero,
     not_false_eq_true, zero_pow, mul_zero, zero_add] at h
   have hroot : √(exp (-2 * K)) = exp (-K) := by
@@ -273,8 +286,8 @@ private lemma sum_spin_mul_spin_exp_chain_zero (K : ℝ) [NeZero N] (r : Fin N) 
   simp [Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two, Matrix.diagonal_apply]
   ring
 
-/-- **The correlations of the periodic Ising chain** at zero field. -/
-theorem sum_spin_mul_spin_exp_chain_div (K : ℝ) [NeZero N] (r : Fin N) :
+/-- The correlations at zero field, on matrix indices. -/
+private lemma sum_spin_mul_spin_exp_chain_div_fin (K : ℝ) [NeZero N] (r : Fin N) :
     (∑ σ : Fin N → Fin 2, s (σ 0) * s (σ r) * exp (∑ i, K * s (σ i) * s (σ (finRotate N i)))) /
         ∑ σ : Fin N → Fin 2, exp (∑ i, K * s (σ i) * s (σ (finRotate N i))) =
       (tanh K ^ (r : ℕ) + tanh K ^ (N - r)) / (1 + tanh K ^ N) := by
@@ -294,17 +307,29 @@ theorem sum_spin_mul_spin_exp_chain_div (K : ℝ) [NeZero N] (r : Fin N) :
   simp only [mul_pow, hsplit (2 * cosh K), hsplit (tanh K)]
   ring
 
+/-- **The correlations of the periodic Ising chain** at zero field. -/
+theorem sum_spin_mul_spin_exp_chain_div (K : ℝ) [NeZero N] (r : Fin N) :
+    (∑ σ : Fin N → ℤˣ, ((σ 0 : ℤ) : ℝ) * ((σ r : ℤ) : ℝ) *
+          exp (∑ i, K * ((σ i : ℤ) : ℝ) * ((σ (finRotate N i) : ℤ) : ℝ))) /
+        ∑ σ : Fin N → ℤˣ, exp (∑ i, K * ((σ i : ℤ) : ℝ) * ((σ (finRotate N i) : ℤ) : ℝ)) =
+      (tanh K ^ (r : ℕ) + tanh K ^ (N - r)) / (1 + tanh K ^ N) := by
+  rw [sum_units_eq_sum_fin fun x ↦ x 0 * x r * exp (∑ i, K * x i * x (finRotate N i)),
+    sum_units_eq_sum_fin fun x ↦ exp (∑ i, K * x i * x (finRotate N i))]
+  exact sum_spin_mul_spin_exp_chain_div_fin K r
+
 /-- **The two-point function of the periodic Ising chain** between any two sites at zero field,
 by translation invariance from `sum_spin_mul_spin_exp_chain_div`. -/
 theorem sum_spin_mul_spin_exp_chain_div_sub (K : ℝ) [NeZero N] (i j : Fin N) :
-    (∑ σ : Fin N → Fin 2, s (σ i) * s (σ j) * exp (∑ k, K * s (σ k) * s (σ (finRotate N k)))) /
-        ∑ σ : Fin N → Fin 2, exp (∑ k, K * s (σ k) * s (σ (finRotate N k))) =
+    (∑ σ : Fin N → ℤˣ, ((σ i : ℤ) : ℝ) * ((σ j : ℤ) : ℝ) *
+          exp (∑ k, K * ((σ k : ℤ) : ℝ) * ((σ (finRotate N k) : ℤ) : ℝ))) /
+        ∑ σ : Fin N → ℤˣ, exp (∑ k, K * ((σ k : ℤ) : ℝ) * ((σ (finRotate N k) : ℤ) : ℝ)) =
       (tanh K ^ ((j - i : Fin N) : ℕ) + tanh K ^ (N - ((j - i : Fin N) : ℕ))) /
         (1 + tanh K ^ N) := by
   rw [← sum_spin_mul_spin_exp_chain_div K (j - i)]
   congr 1
-  refine Fintype.sum_equiv ((Equiv.addRight i).arrowCongr (.refl (Fin 2))).symm _ _ fun σ ↦ ?_
-  have hE : ∑ k, K * s (σ (k + i)) * s (σ (k + 1 + i)) = ∑ k, K * s (σ k) * s (σ (k + 1)) :=
+  refine Fintype.sum_equiv ((Equiv.addRight i).arrowCongr (.refl ℤˣ)).symm _ _ fun σ ↦ ?_
+  have hE : ∑ k, K * ((σ (k + i) : ℤ) : ℝ) * ((σ (k + 1 + i) : ℤ) : ℝ) =
+      ∑ k, K * ((σ k : ℤ) : ℝ) * ((σ (k + 1) : ℤ) : ℝ) :=
     Fintype.sum_equiv (Equiv.addRight i) _ _ fun k ↦ by simp [add_right_comm]
   simp [Equiv.arrowCongr, Function.comp_def, finRotate_apply, hE]
 

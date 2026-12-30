@@ -297,12 +297,13 @@ the new lemmas found. To do:
   on a module. No second caller yet.
 - [x] Periodic form of the transfer-matrix identity: it is Tau Ceti `Matrix.trace_list_ofFn_prod`
   (site-dependent matrices). `IsingChain.lean` solves the periodic chain with it.
-- [ ] Restate the one-dimensional Ising computations of `TauCeti/Analysis/Matrix/Z2Transfer` with
-  `Matrix.trace_list_ofFn_prod`.
+- [x] Restating the one-dimensional computations of `TauCeti/Analysis/Matrix/Z2Transfer` with
+  `Matrix.trace_list_ofFn_prod` is a change to Tau Ceti, not to LML: recorded in
+  `TauCeti_improvement_candidates.md`. `IsingChain.lean` does not reuse `z2Transfer`: its matrix has a field.
 - [x] Chain: the correlation between any sites `i`, `j` (29 December,
   `Ising.sum_spin_mul_spin_exp_chain_div_sub`).
-- [ ] Chain: the spins are `Fin 2` with values `![1, -1]`, as transfer matrices need matrix indices,
-  whereas the graph Ising model uses `ℤˣ`. No caller needs either change yet.
+- [x] Chain: the public theorems of `IsingChain.lean` have spins in `ℤˣ`, as the graph Ising model
+  (29 December). The `2 × 2` matrix stays indexed by `Fin 2`.
 - [ ] Compare `exists_tendsto_inv_prod_smul_of_norm_update_add_sub_le` with the one-dimensional
   lemmas of `ForMathlib/Analysis/Subadditive.lean`; those assume one-sided inequalities and are not
   special cases. A one-sided multidimensional version (superadditive, bounded above) has no caller.
