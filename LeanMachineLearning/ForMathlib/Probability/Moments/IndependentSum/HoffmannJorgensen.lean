@@ -304,20 +304,20 @@ private theorem integral_le_of_forall_measureReal_le [IsProbabilityMeasure μ] {
       gcongr
       exact measure_mono fun ω hω ↦ ((div_lt_iff₀' hβ).1 (not_le.1 hxt)).trans hω
   have hint := setLIntegral_mono' (μ := volume) measurableSet_Ioi hpt
-  rw [hlayer hY hY0 one_pos, lintegral_add_left (hanti hα), hlayer hM hM0 hα,
-    lintegral_add_left (measurable_const.indicator measurableSet_Ioc),
+  rw [hlayer hY hY0 one_pos, lintegral_add_left (hanti hα), hlayer hM hM0 hα] at hint
+  rw [lintegral_add_left (measurable_const.indicator measurableSet_Ioc),
     lintegral_const_mul _ (hanti hγ), hlayer hY hY0 hγ] at hint
   have hind : ∫⁻ x in Ioi 0, (Ioc 0 (t / β)).indicator (fun _ ↦ (4 : ℝ≥0∞)) x ≤
       ENNReal.ofReal (4 * t / β) := by
     refine (setLIntegral_le_lintegral _ _).trans_eq ?_
-    rw [lintegral_indicator measurableSet_Ioc, setLIntegral_const, Real.volume_Ioc, sub_zero,
-      mul_div_assoc, ENNReal.ofReal_mul zero_le_four, ENNReal.ofReal_ofNat]
+    rw [lintegral_indicator measurableSet_Ioc, setLIntegral_const, Real.volume_Ioc, sub_zero]
+    rw [mul_div_assoc, ENNReal.ofReal_mul zero_le_four, ENNReal.ofReal_ofNat]
   have hEY : 0 ≤ ∫ ω, Y ω ∂μ := integral_nonneg hY0
   have hEM : 0 ≤ ∫ ω, M ω ∂μ := integral_nonneg hM0
   have hp4 : 4 * p * ENNReal.ofReal ((∫ ω, Y ω ∂μ) / γ) =
       ENNReal.ofReal (4 * μ.real {ω | t < Y ω} * (∫ ω, Y ω ∂μ) / γ) := by
-    rw [mul_div_assoc, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul zero_le_four,
-      ENNReal.ofReal_ofNat, ofReal_measureReal]
+    rw [mul_div_assoc, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul zero_le_four]
+    rw [ENNReal.ofReal_ofNat, ofReal_measureReal]
   rw [hp4, div_one] at hint
   have h2 := hint.trans (add_le_add le_rfl (add_le_add hind le_rfl))
   rw [← ENNReal.ofReal_add (by positivity) (by positivity),

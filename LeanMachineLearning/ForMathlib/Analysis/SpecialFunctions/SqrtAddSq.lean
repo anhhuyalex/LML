@@ -65,7 +65,8 @@ theorem le_sq_sqrt_add_sqrt_of_forall_pos {x A B : ℝ} (hA : 0 ≤ A) (hB : 0 �
       have e1 : 1 + (w 1 / w 0)⁻¹ = (w 1)⁻¹ := by
         field_simp
         linarith
-      rw [e0, e1, Fin.sum_univ_two, ← div_eq_inv_mul, ← div_eq_inv_mul]
+      rw [e0, e1, Fin.sum_univ_two]
+      simp only [← div_eq_inv_mul]
       rfl
   simpa [Fin.sum_univ_two] using h2
 

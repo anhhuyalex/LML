@@ -270,7 +270,8 @@ theorem integral_iSup_sum_indicator_sq_sub_integral_le [DecidableEq ι] {M : ℝ
     · simp [indicator_of_notMem hxS]
   · filter_upwards [hfS i] with x hx t
     by_cases hxS : x ∈ S i
-    · rw [indicator_of_mem hxS, sq, abs_mul, abs_mul, abs_of_nonneg (by positivity : 0 ≤ 2 * M)]
+    · rw [indicator_of_mem hxS, sq]
+      simp only [abs_mul, abs_of_nonneg (by positivity : 0 ≤ 2 * M)]
       exact mul_le_mul_of_nonneg_right ((hx hxS t).trans (by linarith)) (abs_nonneg _)
     · rw [indicator_of_notMem hxS, abs_zero]
       exact abs_nonneg _

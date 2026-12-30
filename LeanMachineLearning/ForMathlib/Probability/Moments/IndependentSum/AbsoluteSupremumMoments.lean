@@ -59,7 +59,8 @@ private theorem sqrt_mul_add_le {κ E v b w S : ℝ} (hκ : 0 ≤ κ) (hE : 0 �
       mul_nonneg (Real.sqrt_nonneg (b * E)) hb, mul_nonneg (Real.sqrt_nonneg v) hb, sq_nonneg b]
   have h4 : √(2 * κ) * (4 * √(b * E)) ≤ E + 8 * κ * b := by
     have h5 := two_mul_le_add_sq (√E) (2 * √(2 * κ) * √b)
-    rw [mul_pow, mul_pow, Real.sq_sqrt hE, Real.sq_sqrt (by positivity), Real.sq_sqrt hb] at h5
+    simp only [mul_pow] at h5
+    rw [Real.sq_sqrt hE, Real.sq_sqrt (by positivity), Real.sq_sqrt hb] at h5
     rw [Real.sqrt_mul hb]
     linarith
   have h6 : √(2 * κ) * (7 / 6 * b) ≤ 2 * √κ * b := by
