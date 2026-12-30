@@ -1188,6 +1188,11 @@ Duplicates and generalizations (29 December, after the continuity results):
        primitive root; `treeAmplitude_eq_prod` then gives (A.5) when the degrees are 1 or 3. The vertex set is
        that of the tree; A.5 needs the transport to the sites of a grid (the other spins stay empty), and
        uniqueness of `S` to compare with the normal form of the whole grid.
+     - Lemma A.5, the resolvent step done (29 December): `Matrix.eigenvalue_sub_second_order_mem_pow`, any
+       ideal, replacing the formal resolvent series. Searched Octo and LML: only Hensel existence
+       (`DominantEigenvalue.lean`). Left for A.5: the normal form of the grid over the functions regular at
+       the root of unity; `N s 0 in I ^ m` for resonant `s` (degree bound); zero couplings to the other
+       states; then apply the lemma over the fraction field and read the residue.
 - [ ] Apply the criterion to the Ising series; `d/dq` on `RatFunc ℚ` extends from polynomials by
   `TauCeti.Derivation.extendOfIsLocalization`. Then the transfer to the other series (Lemma 2.3).
 - [ ] Generalizations kept for now, no caller: infinitely many series (apply the criterion to finite subfamilies);

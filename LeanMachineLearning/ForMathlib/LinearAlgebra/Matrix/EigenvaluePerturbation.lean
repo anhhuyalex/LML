@@ -1,0 +1,100 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.RingTheory.Ideal.Operations
+import Mathlib.Tactic.LinearCombination
+
+/-!
+# Second order perturbation of an eigenvalue, modulo powers of an ideal
+
+Let `N` be diagonal modulo an ideal `I`, with entries `d`, and let `d i - d s` be a unit for
+`s ≠ i`. If the couplings of the state `i` to the other states lie in `I ^ m`, then an eigenvalue
+`lam ≡ d i` with eigenvector `v i = 1` is given modulo `I ^ (2 * m + 1)` by the second order formula
+`lam = N i i + ∑ s ≠ i, N i s * N s i / (d i - d s)`. No completeness or nilpotence is needed.
+
+## Main results
+
+* `Matrix.eigenvector_apply_mem_pow`
+* `Matrix.eigenvalue_sub_second_order_mem_pow`
+
+## References
+
+* Zhiyuan Li, Peijun Li, Kuo Qi, Wenli Sun, *Geometry and formal convergence of the
+  three-dimensional Ising free-energy*, arXiv:2612.02396, the resolvent expansion in the proof of
+  Lemma A.5.
+-/
+
+public section
+
+open Finset
+
+namespace Matrix
+
+variable {n A : Type*} [Fintype n] [DecidableEq n] [CommRing A] {I : Ideal A} {N : Matrix n n A}
+  {d v : n → A} {lam : A} {i : n} {m : ℕ}
+
+/-- The rows of the eigenvalue equation away from the state `i`. -/
+private lemma mul_eigenvector_apply_eq (hv : N.mulVec v = lam • v) (hvi : v i = 1) {s : n}
+    (hs : s ≠ i) :
+    (d i - d s) * v s =
+      N s i + ∑ t ∈ univ.erase i, (N - diagonal d) s t * v t - (lam - d i) * v s := by
+  have h : ∑ t, N s t * v t = lam * v s := congrFun hv s
+  rw [← add_sum_erase _ _ (mem_univ i), hvi, mul_one] at h
+  have hD : ∑ t ∈ univ.erase i, (N - diagonal d) s t * v t =
+      (∑ t ∈ univ.erase i, N s t * v t) - d s * v s := by
+    simp only [Matrix.sub_apply, sub_mul, sum_sub_distrib, diagonal_apply, ite_mul, zero_mul,
+      sum_ite_eq, mem_erase, ne_eq, hs, not_false_eq_true, mem_univ, and_self, ite_true]
+  rw [hD]
+  linear_combination -h
+
+/-- The components of the eigenvector away from `i` are as small as the couplings to `i`. -/
+theorem eigenvector_apply_mem_pow (hN : ∀ s t, (N - diagonal d) s t ∈ I) (hlam : lam - d i ∈ I)
+    (hu : ∀ s, s ≠ i → IsUnit (d i - d s)) (hv : N.mulVec v = lam • v) (hvi : v i = 1)
+    (hrow : ∀ s, s ≠ i → N s i ∈ I ^ m) {s : n} (hs : s ≠ i) : v s ∈ I ^ m := by
+  suffices ∀ k ≤ m, ∀ s, s ≠ i → v s ∈ I ^ k from this m le_rfl s hs
+  intro k
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    intro hk s hs
+    refine (Ideal.unit_mul_mem_iff_mem _ (hu s hs)).1 ?_
+    rw [mul_eigenvector_apply_eq hv hvi hs]
+    have hsmall (t : n) (ht : t ≠ i) := ih (Nat.le_of_succ_le hk) t ht
+    refine sub_mem (add_mem (Ideal.pow_le_pow_right hk (hrow s hs))
+      (sum_mem fun t ht ↦ ?_)) ?_
+    · rw [pow_succ']
+      exact Ideal.mul_mem_mul (hN s t) (hsmall t (ne_of_mem_erase ht))
+    · rw [pow_succ']
+      exact Ideal.mul_mem_mul hlam (hsmall s hs)
+
+/-- **Second order perturbation of an eigenvalue**, modulo `I ^ (2 * m + 1)`. -/
+theorem eigenvalue_sub_second_order_mem_pow (hN : ∀ s t, (N - diagonal d) s t ∈ I)
+    (hlam : lam - d i ∈ I) (hu : ∀ s, s ≠ i → IsUnit (d i - d s)) (hv : N.mulVec v = lam • v)
+    (hvi : v i = 1) (hrow : ∀ s, s ≠ i → N s i ∈ I ^ m) (hcol : ∀ s, s ≠ i → N i s ∈ I ^ m) :
+    lam - (N i i + ∑ s ∈ univ.erase i, N i s * N s i * Ring.inverse (d i - d s)) ∈
+      I ^ (2 * m + 1) := by
+  have hsmall (s : n) (hs : s ≠ i) := eigenvector_apply_mem_pow hN hlam hu hv hvi hrow hs
+  have hfirst (s : n) (hs : s ≠ i) :
+      v s - N s i * Ring.inverse (d i - d s) ∈ I ^ (m + 1) := by
+    refine (Ideal.unit_mul_mem_iff_mem _ (hu s hs)).1 ?_
+    rw [mul_sub, mul_eigenvector_apply_eq hv hvi hs, mul_left_comm,
+      Ring.mul_inverse_cancel _ (hu s hs), mul_one, add_sub_assoc, add_sub_cancel_left]
+    refine sub_mem (sum_mem fun t ht ↦ ?_) ?_
+    · rw [pow_succ']
+      exact Ideal.mul_mem_mul (hN s t) (hsmall t (ne_of_mem_erase ht))
+    · rw [pow_succ']
+      exact Ideal.mul_mem_mul hlam (hsmall s hs)
+  have h : ∑ t, N i t * v t = lam * v i := congrFun hv i
+  rw [← add_sum_erase _ _ (mem_univ i), hvi, mul_one, mul_one] at h
+  rw [← h, add_sub_add_left_eq_sub, ← sum_sub_distrib]
+  refine sum_mem fun s hs ↦ ?_
+  have hs' := ne_of_mem_erase hs
+  rw [mul_assoc, ← mul_sub, show 2 * m + 1 = m + (m + 1) by omega, pow_add]
+  exact Ideal.mul_mem_mul (hcol s hs') (hfirst s hs')
+
+end Matrix

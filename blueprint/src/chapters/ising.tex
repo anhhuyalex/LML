@@ -3762,6 +3762,21 @@ $\sigma \in \{-1, 1\}^\iota$.
   Theorem~\ref{thm:minimal_transition_normal_form}.
 \end{proof}
 
+\begin{lemma}[Second order perturbation of an eigenvalue (used in Li, Li, Qi and Sun, Lemma A.5)]
+  \label{lem:eigenvalue_second_order}
+  \lean{Matrix.eigenvector_apply_mem_pow, Matrix.eigenvalue_sub_second_order_mem_pow}
+  \leanok
+  Let $N$ be diagonal modulo an ideal $I$, with entries $d$, and $d_i - d_s$ a unit for $s \neq i$. Let
+  $N v = \lambda v$ with $v_i = 1$ and $\lambda - d_i \in I$. If $N_{si}, N_{is} \in I^m$ for $s \neq i$, then
+  \[
+    \lambda \equiv N_{ii} + \sum_{s \neq i} \frac{N_{is} N_{si}}{d_i - d_s} \pmod{I^{2m+1}}.
+  \]
+\end{lemma}
+\begin{proof}\leanok
+  By induction on $k \leq m$, the rows $s \neq i$ of the eigenvalue equation give $v_s \in I^k$, and then
+  $v_s \equiv N_{si} / (d_i - d_s)$ modulo $I^{m+1}$. Substitute in row $i$.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}

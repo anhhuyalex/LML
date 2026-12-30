@@ -508,6 +508,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.DampedStabilit
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.DetOneAdd
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.DiagonalSums
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.DominantEigenvalue
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.EigenvaluePerturbation
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Elliptope
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.EquicorrelationLimit
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.FermionPairState

@@ -17071,3 +17071,5 @@ SimpleGraph.IsTree.exists_exp_conj_apply_eq_treeAmplitude
 SimpleGraph.mem_oddVertices
 SimpleGraph.treeAmplitude_eq_weakOrderSum
 Finset.sum_symmDiff_of_add_self
+Matrix.eigenvector_apply_mem_pow
+Matrix.eigenvalue_sub_second_order_mem_pow
