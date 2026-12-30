@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PhiEntropy.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 import LeanMachineLearning.ForMathlib.Analysis.Convex.JensenReal
 
 /-!
@@ -138,9 +139,10 @@ theorem phiEntropy_le_integral_mul_sub {Φ ψ : ℝ → ℝ} {f : Ω → ℝ} {s
     ring
   have hm := hψ.1.integral_mem_of_real hfs hf
   have hJ := mul_le_mul_of_nonneg_left (hψ.le_map_integral_of_real hfs hf hψf) (hs _ hm)
-  rw [hprod, phiEntropy_def, hΦ _ hm, integral_congr_ae (hfs.mono fun x hx => hΦ _ hx),
-    integral_add hfψ (integrable_const c)]
-  simp only [integral_const, probReal_univ, one_smul]
+  have hΦf : ∫ x, Φ (f x) ∂μ = ∫ x, f x * ψ (f x) ∂μ + c := by
+    rw [integral_congr_ae (hfs.mono fun x hx => hΦ _ hx),
+      integral_add_const_of_isProbabilityMeasure μ _ c hfψ]
+  rw [hprod, phiEntropy_def, hΦ _ hm, hΦf]
   linarith
 
 /-- The positive part of a product, split by the sign of the first factor. -/
@@ -186,8 +188,9 @@ private theorem ofReal_le_lintegral_of_le_half {H : ℝ} {f g : Ω → ℝ}
       ENNReal.mul_lt_top ENNReal.ofNat_lt_top (lt_top_iff_ne_top.2 hfin))⟩
   refine (ENNReal.ofReal_le_ofReal (h hi)).trans_eq ?_
   rw [ENNReal.ofReal_mul (by norm_num), ofReal_integral_eq_lintegral_ofReal hi h0, hsum,
-    ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat, ← mul_assoc,
-    ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
+    ENNReal.ofReal_inv_of_pos two_pos]
+  simpa only [ENNReal.ofReal_ofNat] using
+    ENNReal.inv_mul_cancel_left two_ne_zero ENNReal.ofNat_ne_top
 
 /-- `phiEntropy_le_integral_subgradient_sub` for a real function, as an integral over the pairs
 with `f y < f x`. -/

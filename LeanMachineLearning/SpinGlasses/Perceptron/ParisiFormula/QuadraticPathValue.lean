@@ -37,7 +37,10 @@ infinity otherwise.
   `D 0 > 0`.
 * `SpinGlasses.IsMonotonePath.tendsto_monotonePathRecursion_half_mul_sq_atTop`: divergence
   for `D 0 ≤ 0`.
-* `SpinGlasses.quadraticPathValue_const`: the value of a constant path.
+* `SpinGlasses.IsMonotonePath.monotonePathRecursion_half_mul_sq`: the recursion of `b y² / 2`
+  itself, for `b < 1`.
+* `SpinGlasses.quadraticPathValue_const`: the value of a constant path, and
+  `SpinGlasses.hasDerivWithinAt_quadraticPathValue_const`, its derivative.
 * `SpinGlasses.IsMonotonePath.tendsto_quadraticPathValue`: continuity of the explicit value.
 
 ## References
@@ -339,6 +342,24 @@ theorem IsMonotonePath.continuous_quadraticPathDenom (hb : 0 ≤ b) (h : IsMonot
 
 /-! ### The value of a path -/
 
+/-- The denominator depends only on the values of the path almost everywhere on `(0, 1)`. -/
+theorem quadraticPathDenom_congr_ae (b : ℝ) (h : q =ᵐ[volume.restrict (Ioo 0 1)] q') :
+    quadraticPathDenom b q = quadraticPathDenom b q' := by
+  funext t
+  simp only [quadraticPathDenom_def, intervalIntegral.integral_of_le zero_le_one,
+    integral_Ioc_eq_integral_Ioo]
+  exact congrArg (fun x => 1 - b * x) (integral_congr_ae (h.fun_comp fun x => 1 - max x t))
+
+/-- The value depends only on the values of the path almost everywhere on `(0, 1)`. -/
+theorem quadraticPathValue_congr_ae (b : ℝ) (h : q =ᵐ[volume.restrict (Ioo 0 1)] q') :
+    quadraticPathValue b q = quadraticPathValue b q' := by
+  rw [quadraticPathValue_def, quadraticPathValue_def, quadraticPathDenom_congr_ae b h]
+
+/-- The denominator of a constant path. -/
+theorem quadraticPathDenom_const (b c t : ℝ) :
+    quadraticPathDenom b (fun _ => c) t = 1 - b * (1 - max c t) := by
+  simp [quadraticPathDenom_def]
+
 /-- **The value of a constant path** `c ∈ [0, 1]` with `b (1 - c) < 1`. This is the pattern term of
 the replica-symmetric formula of Amit, Gutfreund and Sompolinsky at the overlap `c`, without the
 terms of a retrieved pattern. -/
@@ -346,8 +367,7 @@ theorem quadraticPathValue_const {c : ℝ} (hc : c ∈ Icc (0 : ℝ) 1) (hb : b 
     quadraticPathValue b (fun _ => c) =
       b * c / (2 * (1 - b * (1 - c))) - Real.log (1 - b * (1 - c)) / 2 := by
   have hpos : 0 < 1 - b * (1 - c) := sub_pos.2 hb
-  have hD (t : ℝ) : quadraticPathDenom b (fun _ => c) t = 1 - b * (1 - max c t) := by
-    simp [quadraticPathDenom_def]
+  have hD := quadraticPathDenom_const b c
   have hpos' (t : ℝ) (ht : t ∈ Icc c 1) : 0 < 1 - b * (1 - t) := by
     rcases le_total 0 b with h | h
     · nlinarith [mul_le_mul_of_nonneg_left ht.1 h]
@@ -376,6 +396,24 @@ theorem quadraticPathValue_const {c : ℝ} (hc : c ∈ Icc (0 : ℝ) 1) (hb : b 
     simp
   rw [quadraticPathValue_def, h4, mul_comm 2, ← div_div]
   linear_combination (1 / 2) * h3
+
+/-- **The derivative of the value at constant paths** `c ∈ [0, 1]` with `b (1 - c) < 1` is
+`-L² c / 2`, where `L = b / (1 - b (1 - c))`. -/
+theorem hasDerivWithinAt_quadraticPathValue_const {c : ℝ} (hc : c ∈ Icc (0 : ℝ) 1)
+    (hb : b * (1 - c) < 1) :
+    HasDerivWithinAt (fun v => quadraticPathValue b fun _ => v)
+      (-((b / (1 - b * (1 - c))) ^ 2 * c) / 2) (Icc 0 1) c := by
+  have h : 0 < 1 - b * (1 - c) := sub_pos.2 hb
+  have hd : HasDerivAt (fun v => 1 - b * (1 - v)) b c := by
+    simpa using (((hasDerivAt_id c).const_sub 1).const_mul b).const_sub 1
+  have h1 := (((hasDerivAt_id c).const_mul b).fun_div (hd.const_mul 2) (by positivity)).fun_sub
+    ((hd.log h.ne').div_const 2)
+  have h2 : ∀ᶠ v in 𝓝 c, 0 < 1 - b * (1 - v) := hd.continuousAt.eventually_const_lt h
+  refine (h1.congr_deriv ?_).hasDerivWithinAt.congr_of_eventuallyEq ?_
+    (quadraticPathValue_const hc hb)
+  · simp only [id]; field_simp; ring
+  · filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds h2] with v hv h3
+    exact quadraticPathValue_const hv (sub_pos.1 h3)
 
 /-- The explicit value is continuous for the convergence of monotone paths in mean, at every path
 with a positive denominator. -/
@@ -585,5 +623,34 @@ theorem IsMonotonePath.tendsto_monotonePathRecursion_half_mul_sq_atTop (hb : 0 �
   · exact hqp u ⟨ht.1.trans_lt hu.1, hu.2⟩
 
 end Limit
+
+/-- **The recursion for a quadratic function with an integrable exponential.** Let `0 ≤ b < 1`. The
+value of the recursion for `y ↦ b y² / 2` at a monotone path `q` is `quadraticPathValue b q`. The
+condition `b < 1` says that `exp (b G² / 2)` is integrable for a standard Gaussian variable `G`. -/
+theorem IsMonotonePath.monotonePathRecursion_half_mul_sq (hb : 0 ≤ b) (hb1 : b < 1)
+    (h : IsMonotonePath 1 q) :
+    monotonePathRecursion (fun y => b / 2 * y ^ 2) 1 q = quadraticPathValue b q := by
+  have hm : Measurable fun y : ℝ => b / 2 * y ^ 2 := by fun_prop
+  have hi := integrable_and_integrable_exp_half_mul_sq hb1
+  have hi' : Integrable (fun y => b / 2 * (√1 * y) ^ 2) (gaussianReal 0 1) := by simpa using hi.1
+  have he' : Integrable (fun y => Real.exp (b / 2 * (√1 * y) ^ 2)) (gaussianReal 0 1) := by
+    simpa using hi.2
+  have hD {p : ℝ → ℝ} (hp : IsMonotonePath 1 p) : 0 < quadraticPathDenom b p 0 := by
+    rw [hp.quadraticPathDenom_zero]
+    nlinarith [mul_nonneg hb hp.integral_mem_Icc.1]
+  obtain ⟨ζ, -, p, -, hp, -, hlim⟩ := h.exists_seq_isStepPath
+  have hpm (n : ℕ) := (hp n).1.isMonotonePath (hp n).2.1
+  obtain ⟨φ, hφ, hae⟩ := exists_subseq_ae_tendsto_of_tendsto_integral_abs_sub hpm h hlim
+  have key (n : ℕ) : monotonePathRecursion (fun y => b / 2 * y ^ 2) 1
+      (stepPath (n + 1) (ζ n) (p n)) = quadraticPathValue b (stepPath (n + 1) (ζ n) (p n)) := by
+    rw [monotonePathRecursion_stepPath_of_integrable hm hi' he' (hp n).1 (hp n).2.1]
+    exact tendsto_nhds_unique tendsto_const_nhds
+      ((hp n).1.tendsto_stepPathRecursion_half_mul_sq (l := (atTop : Filter ℕ))
+        (g := fun _ y => b / 2 * y ^ 2) hb (fun _ => hm) (fun _ y => by positivity)
+          (fun _ _ => le_rfl) (fun _ => tendsto_const_nhds) (hp n).2.1 (hD (hpm n))).2
+  exact tendsto_nhds_unique_of_eventuallyEq
+    (isPathContinuous_monotonePathRecursion_of_integrable hm hi' he' (fun n => hpm (φ n)) h hae)
+    ((h.tendsto_quadraticPathValue hb (hD h) hpm hlim).comp hφ.tendsto_atTop)
+    (.of_forall fun k => key (φ k))
 
 end SpinGlasses

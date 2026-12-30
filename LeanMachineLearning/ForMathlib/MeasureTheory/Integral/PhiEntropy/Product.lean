@@ -143,7 +143,8 @@ private theorem integral_comp_integral_add_le_of_interior (h : HasJointlyConvexB
       with a ha has haD
     have := h.bregmanDiv_integral_le ha has hg hgs haD
     rwa [hmg] at this
-  rw [← integral_prod _ hD, hDe, integral_bregmanDiv hA hΦA, hmA, sub_self, map_zero] at key
+  rw [← integral_prod _ hD, hDe, integral_bregmanDiv hA hΦA, hmA] at key
+  simp only [sub_self, map_zero] at key
   linarith
 
 private theorem integral_combo_const {g : β → E} (hg : Integrable g ν)

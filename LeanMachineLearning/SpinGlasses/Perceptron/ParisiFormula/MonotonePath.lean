@@ -145,6 +145,14 @@ theorem integral_mem_Icc : ∫ u in (0 : ℝ)..1, q u ∈ Icc 0 T := by
   · simpa using intervalIntegral.integral_mono_on_of_le_Ioo zero_le_one h.intervalIntegrable
       (intervalIntegrable_const (c := T)) fun u hu => (h.mem_Icc u hu).2
 
+/-- If a monotone path with values in `[0, T]` is almost everywhere equal to a constant `c`, then
+`c` is in `[0, T]`. -/
+theorem mem_Icc_of_ae_eq_const {c : ℝ} (hc : q =ᵐ[volume.restrict (Ioo 0 1)] fun _ => c) :
+    c ∈ Icc 0 T := by
+  have : (ae (volume.restrict (Ioo (0 : ℝ) 1))).NeBot := ae_neBot.2 (by simp)
+  obtain ⟨u, h1, h2⟩ := (hc.and (ae_restrict_mem measurableSet_Ioo)).exists
+  simpa only [h1] using h.mem_Icc u h2
+
 /-- A monotone path with values in `[0, T]` and the mean `T` is almost everywhere equal to `T`. -/
 theorem ae_eq_of_integral_eq (hT : ∫ u in (0 : ℝ)..1, q u = T) :
     ∀ᵐ u ∂volume.restrict (Ioo 0 1), q u = T := by

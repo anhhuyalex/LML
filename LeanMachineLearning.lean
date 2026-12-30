@@ -633,6 +633,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IndicatorCon
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableISup
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegralRatio
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntervalMax
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.InvSubInv
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IntegralSplitExceptional
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
@@ -935,6 +936,7 @@ public import LeanMachineLearning.ForMathlib.Order.Filter.Extr
 public import LeanMachineLearning.ForMathlib.Order.Filter.UltrafilterChoice
 public import LeanMachineLearning.ForMathlib.Order.FiniteCommonBound
 public import LeanMachineLearning.ForMathlib.Order.FixedPoints
+public import LeanMachineLearning.ForMathlib.Order.FunctionMax
 public import LeanMachineLearning.ForMathlib.Order.Interval.Finset.Basic
 public import LeanMachineLearning.ForMathlib.Order.Interval.Finset.FinSwap
 public import LeanMachineLearning.ForMathlib.Order.Interval.Finset.Nat
@@ -2627,6 +2629,8 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FullCasca
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FullTreeDisorder
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FullTreeLeafWeights
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.GaussianHopfield
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.GaussianHopfieldGroundState
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.GaussianHopfieldInstability
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.GhirlandaGuerraAtMinimizers
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HalfSpaceCapacity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HalfSpaceCapacityCriterion
@@ -2776,6 +2780,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatte
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternOverlap
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternOverlapArray
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternOverlapLaw
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternRandomOverlap
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternRecursion
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternValue
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightFreeEnergyLimit

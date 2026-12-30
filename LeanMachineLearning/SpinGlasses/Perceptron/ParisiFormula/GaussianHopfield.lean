@@ -12,6 +12,7 @@ public import Mathlib.Probability.Moments.SubGaussian
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.SubGaussianPatternLaw
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.LogMeanExpQuadratic
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricInstability
@@ -152,14 +153,6 @@ theorem perceptronFreeEnergy_half_mul_sq {N M : ℕ} (b : ℝ) (x : Fin M → Fi
   simp only [dotProduct, mul_assoc, ← Finset.mul_sum]
   rw [mul_pow, inv_pow, Real.sq_sqrt N.cast_nonneg]
   ring
-
-/-- The activation `y ↦ b y² / 2` and its exponential are integrable for the Gaussian law if
-`b < 1`. -/
-theorem integrable_and_integrable_exp_half_mul_sq (hb : b < 1) :
-    Integrable (fun y => b / 2 * y ^ 2) (gaussianReal 0 1) ∧
-      Integrable (fun y => Real.exp (b / 2 * y ^ 2)) (gaussianReal 0 1) :=
-  ⟨(TauCeti.integrable_pow_gaussianReal 0 1 2).const_mul _,
-    integrable_exp_mul_sq_gaussianReal (by linarith)⟩
 
 /-- **The free energy of the Hopfield model with Gaussian patterns, at every load.** Let `b < 1` be
 the inverse temperature, and let `M N / N → α` with `α ≥ 0`. Then the mean free energy per spin

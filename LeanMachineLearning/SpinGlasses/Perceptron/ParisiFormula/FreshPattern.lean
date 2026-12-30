@@ -125,6 +125,14 @@ theorem IsQuantilePath.ae_eq {Γ : Measure (ℕ → ℕ → ℝ)} {p p' : ℝ �
     (ae_restrict_mem measurableSet_Ioo) h.isMonotonePath.monotoneOn h'.isMonotonePath.monotoneOn
     (h.map_eq.trans h'.map_eq.symm)
 
+/-- The overlap of two replicas is equal to `c` almost surely if and only if the quantile path is
+equal to `c` almost everywhere. -/
+theorem IsQuantilePath.map_eq_dirac_iff {Γ : Measure (ℕ → ℕ → ℝ)} {p : ℝ → ℝ}
+    (h : IsQuantilePath Γ p) {c : ℝ} :
+    (Γ.map fun R => R 0 1) = Measure.dirac c ↔ p =ᵐ[volume.restrict (Ioo 0 1)] fun _ => c := by
+  rw [← h.map_eq, ← hasLaw_dirac_iff]
+  exact ⟨fun e => ⟨h.isMonotonePath.aemeasurable, e⟩, fun e => e.map_eq⟩
+
 /-- The image of a quantile path under a monotone function `θ` which maps `[0, 1]` to itself is the
 quantile path of the law of `θ` of the overlap. -/
 theorem IsQuantilePath.comp {Γ Γ' : Measure (ℕ → ℕ → ℝ)} {p θ : ℝ → ℝ} (h : IsQuantilePath Γ p)

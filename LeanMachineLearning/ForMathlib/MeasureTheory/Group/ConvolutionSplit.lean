@@ -225,8 +225,8 @@ private theorem integral_add_le_of_known (hJ : HasJointlyConvexBregman J s) (hF 
     (integrable_comp_of_continuousOn_of_isCompact hUp hK (fun p => hUK _) hc)
   rw [integral_comp_add_conv (δ := δ ∗ δ') hF hK hFK,
     integral_conv (integrable_comp_of_continuousOn_of_isCompact hUv hK (fun u => hUK _) hc),
-    integral_conv (integrable_of_mem_isCompact hUv hK fun u => hUK _),
-    ← integral_prod _ (integrable_comp_of_continuousOn_of_isCompact hUp hK (fun p => hUK _) hc),
+    integral_conv (integrable_of_mem_isCompact hUv hK fun u => hUK _)]
+  rw [← integral_prod _ (integrable_comp_of_continuousOn_of_isCompact hUp hK (fun p => hUK _) hc),
     ← integral_prod _ (integrable_of_mem_isCompact hUp hK fun p => hUK _)]
   simp only [integral_comp_add_conv hF hK hFK]
   simp only [← add_assoc] at h ⊢

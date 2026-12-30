@@ -290,9 +290,9 @@ theorem integral_fderiv_sub_add_phiEntropy_le [CompleteSpace E] (h : HasJointlyC
   have key := h.bregmanDiv_integral_le hf hfs hg hgs hD
   simp only [bregmanDiv_def] at key
   rw [integral_sub hsub hi, integral_sub hΦf hΦg] at key
-  simp only [sub_apply]
+  simp only [sub_apply, phiEntropy_def]
   rw [integral_sub hi ((fderiv ℝ Φ _).integrable_comp hfg),
-    (fderiv ℝ Φ _).integral_comp_comm hfg, integral_sub hf hg, phiEntropy_def, phiEntropy_def]
+    (fderiv ℝ Φ _).integral_comp_comm hfg, integral_sub hf hg]
   linarith
 
 end HasJointlyConvexBregman
