@@ -85,6 +85,16 @@ theorem isIntegrableActivation_add_of_smul_eq [IsFiniteMeasure ν] [IsFiniteMeas
   rwa [← hρ, smul_smul, ENNReal.inv_mul_cancel (by simpa using hb) ENNReal.ofReal_ne_top,
     one_smul] at h
 
+/-- The densities of a set of types, if `b ρ = ν + ε⁻² ν'` with a number `b ≥ 0`. -/
+theorem mul_measureReal_eq_of_smul_eq_add [IsFiniteMeasure ν] [IsFiniteMeasure ν'] {ρ : Measure Θ}
+    {b ε : ℝ} (hb : 0 ≤ b) (hρ : ENNReal.ofReal b • ρ = ν + ENNReal.ofReal (ε ^ 2)⁻¹ • ν')
+    (A : Set Θ) : b * ρ.real A = ν.real A + (ε ^ 2)⁻¹ * ν'.real A := by
+  have := ν'.smul_finite (ENNReal.ofReal_ne_top (r := (ε ^ 2)⁻¹))
+  have h := congrArg (fun μ : Measure Θ => μ.real A) hρ
+  rw [measureReal_add_apply] at h
+  simpa only [measureReal_ennreal_smul_apply, ENNReal.toReal_ofReal hb,
+    ENNReal.toReal_ofReal (inv_nonneg.2 (sq_nonneg ε))] using h
+
 /-- The expansion of the first term of the variational formula at a step path. -/
 private theorem abs_integral_stepPathRecursion_add_smul_measure_sub_le [IsFiniteMeasure ν]
     [IsFiniteMeasure ν'] (hf : IsIntegrableActivation ν f) (hu : Measurable (uncurry u))

@@ -311,9 +311,7 @@ theorem tendsto_natCast_div_sub_add_one {ι : Type*} {l : Filter ι} {pp mm : ι
     rw [Nat.cast_add, Nat.cast_sub (hmp k), Nat.cast_one]
     field_simp
   constructor
-  · refine (hratio.pos_mul_atTop hρ hpR).congr' ?_
-    filter_upwards [hpR.eventually_ne_atTop 0] with k hk
-    exact div_mul_cancel₀ _ hk
+  · exact hpR.num hρ hratio
   · refine (hr.div hratio hρ.ne').congr' ?_
     filter_upwards [hpR.eventually_ne_atTop 0] with k hk
     exact div_div_div_cancel_right₀ hk _ _

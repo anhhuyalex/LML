@@ -155,10 +155,7 @@ theorem tendsto_measureReal_pi_log_ncard_div (hA : ∀ n i, MeasurableSet (A n i
       {x | ε ≤ |log ({i | x i ∈ A n i}.ncard) / L n - σ|}) l (𝓝 0) := by
   set M : α → ℝ := fun n => ∑ i, (μ n i).real (A n i)
   have hM0 (n : α) : 0 ≤ M n := sum_nonneg fun _ _ => measureReal_nonneg
-  have hlogM : Tendsto (fun n => log (M n)) l atTop := by
-    refine (h.pos_mul_atTop hσ hL).congr' ?_
-    filter_upwards [hL.eventually_ne_atTop 0] with n hn
-    rw [div_mul_cancel₀ _ hn]
+  have hlogM : Tendsto (fun n => log (M n)) l atTop := hL.num hσ h
   have hM : Tendsto M l atTop :=
     tendsto_atTop_mono (fun n => log_le_self (hM0 n)) hlogM
   have hsmall : Tendsto (fun n => 4 / M n) l (𝓝 0) := hM.const_div_atTop 4

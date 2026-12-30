@@ -9,7 +9,6 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExposedMaximizer
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathFunctionalPerturbation
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathFunctionalSemicontinuity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
-import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternRecursion
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternValue
 
 /-!
@@ -104,17 +103,10 @@ theorem IsSelectedMinimizer.sub_const (h : IsSelectedMinimizer ν f K α p₀)
       ∫ z : ℝ × ℝ, u θ z.1 * u θ (r * z.1 + √(1 - r ^ 2) * z.2)
         ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = K θ r) {c : Θ → ℝ} (hc : Integrable c ν) :
     IsSelectedMinimizer ν f (fun θ r => K θ r - c θ) α p₀ := by
-  have h1 {p : ℝ → ℝ} (hp : IsMonotonePath 1 p) (θ : Θ) :
-      ∫ r in (0 : ℝ)..1, (K θ (p r) - c θ) = (∫ r in (0 : ℝ)..1, K θ (p r)) - c θ := by
-    rw [intervalIntegral.integral_sub (hp.intervalIntegrable_comp ((continuousOn_overlapFunction
-      hu.of_uncurry_left (hB θ) (hK θ)).mono (Icc_subset_Icc_left (by norm_num))))
-        intervalIntegrable_const]
-    simp
-  have h2 {p : ℝ → ℝ} (hp : IsMonotonePath 1 p) :
-      ∫ θ, (∫ r in (0 : ℝ)..1, (K θ (p r) - c θ)) ∂ν =
-        ∫ θ, (∫ r in (0 : ℝ)..1, K θ (p r)) ∂ν - ∫ θ, c θ ∂ν := by
-    simp only [h1 hp]
-    exact integral_sub (integrable_integral_overlapFunction hu hB hK hp) hc
+  have h1 {p : ℝ → ℝ} (hp : IsMonotonePath 1 p) (θ : Θ) :=
+    integral_overlapFunction_sub_const hu.of_uncurry_left (hB θ) (hK θ) hp (c θ)
+  have h2 {p : ℝ → ℝ} (hp : IsMonotonePath 1 p) :=
+    integral_integral_overlapFunction_sub_const hu hB hK hp hc
   refine ⟨h.isMonotonePath, h.add_isingEntropy_eq, fun p hp hpP => ?_, fun p hp hpP e => ?_⟩
   · rw [h2 hp, h2 h.isMonotonePath]
     exact sub_le_sub_right (h.integral_le p hp hpP) _

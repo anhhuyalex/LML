@@ -7,8 +7,8 @@ module
 
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivConvergence
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IndicatorConst
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
-import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfDenseSpan
 import LeanMachineLearning.ForMathlib.Order.Filter.DiagonalChoice
 import LeanMachineLearning.SpinGlasses.Basic
@@ -237,11 +237,8 @@ private theorem tendsto_mul_abs_pow_three [IsFiniteMeasure ν] [IsFiniteMeasure 
     tendsto_nhdsWithin_of_tendsto_nhds (Continuous.tendsto' (by fun_prop) _ _ (by simp))
   refine h.congr' (eventually_mem_nhdsWithin.mono fun ε hε => ?_)
   have hε : ε ≠ 0 := hε
-  have := ν'.smul_finite (ENNReal.ofReal_ne_top (r := (ε ^ 2)⁻¹))
-  have h1 := congrArg (fun μ : Measure Θ => μ.real univ) (hρ ε hε)
-  rw [measureReal_add_apply] at h1
-  simp only [measureReal_ennreal_smul_apply, probReal_univ, mul_one,
-    ENNReal.toReal_ofReal (hβ ε hε).le, ENNReal.toReal_ofReal (inv_nonneg.2 (sq_nonneg ε))] at h1
+  have h1 := mul_measureReal_eq_of_smul_eq_add (hβ ε hε).le (hρ ε hε) univ
+  rw [probReal_univ, mul_one] at h1
   simp only [h1]
   rw [← sq_abs ε]
   have := abs_pos.2 hε
@@ -302,7 +299,7 @@ private theorem exists_hasDerivAt_and_abs_mul_sub_le [IsFiniteMeasure ν] [IsFin
   exact (congrArg abs (key _ _ _)).trans_le (h'.trans_eq (by ring))
 
 /-- The number of patterns divided by its limit, first for `N → ∞` and then for `ε → 0`. -/
-private theorem tendsto_div_and_tendsto_one_sub_div {β : ℝ → ℝ} (hβ : ∀ ε ≠ 0, 0 < β ε)
+theorem tendsto_div_and_tendsto_one_sub_div {β : ℝ → ℝ} (hβ : ∀ ε ≠ 0, 0 < β ε)
     {r : ℝ → ℕ → ℝ} (hr : ∀ ε ≠ 0, Tendsto (r ε) atTop (𝓝 (β ε))) :
     Tendsto (fun q : ℝ × ℕ => β q.1 / r q.1 q.2) ((𝓝[≠] 0).curry atTop) (𝓝 1) ∧
       Tendsto (fun q : ℝ × ℕ => (1 - β q.1 / r q.1 q.2) / q.1) ((𝓝[≠] 0).curry atTop) (𝓝 0) := by
@@ -317,7 +314,7 @@ private theorem tendsto_div_and_tendsto_one_sub_div {β : ℝ → ℝ} (hβ : �
 
 /-- The rescaled mean free energy converges, first for `N → ∞` and then for `ε → 0`, if the weak
 functions have the factors `1 + (y - 1) s θ`. -/
-private theorem tendsto_rescaled_isingPatternFreeEnergy_add_smul_measure [IsFiniteMeasure ν]
+theorem tendsto_rescaled_isingPatternFreeEnergy_add_smul_measure [IsFiniteMeasure ν]
     [IsFiniteMeasure ν'] (hf : IsIntegrableActivation ν f) (hu : Measurable (uncurry u))
     (hB : ∀ θ x, |u θ x| ≤ B) (hsm : Measurable s) (hs : ∀ θ, |s θ| ≤ 1)
     (hK : ∀ θ, ∀ r ∈ Icc (-1 : ℝ) 1,
@@ -495,12 +492,8 @@ theorem dense_span_integral_mul_overlapFunction [MeasurableSingletonClass Θ]
   rintro ψ (rfl | ⟨θ, hθ, h⟩)
   · exact Submodule.subset_span (mem_insert _ _)
   refine (Submodule.smul_mem_iff _ hθ).1 (Submodule.subset_span (.inr ⟨indicator {θ} 1,
-    measurable_one.indicator (measurableSet_singleton θ), fun θ' => ?_, fun r => ?_⟩))
-  · by_cases hθ' : θ' ∈ ({θ} : Set Θ) <;> simp [hθ']
-  · have e (g : Θ → ℝ) : ∫ θ', indicator {θ} (1 : Θ → ℝ) θ' * g θ' ∂ν' = ν'.real {θ} * g θ := by
-      simp only [← indicator_mul_left, Pi.one_apply, one_mul]
-      rw [integral_indicator (measurableSet_singleton θ), integral_singleton, smul_eq_mul]
-    rw [e fun θ' => K θ' r, smul_apply, h r, smul_eq_mul]
+    measurable_one.indicator (measurableSet_singleton θ), abs_indicator_one_le_one _, fun r => ?_⟩))
+  rw [integral_indicator_singleton_mul ν' θ fun θ' => K θ' r, smul_apply, h r, smul_eq_mul]
 
 /-- **The law of the overlap with many weak patterns, for convex activation functions.** Let almost
 every activation function `f θ` be convex and Lipschitz, with square integrable Lipschitz constants.

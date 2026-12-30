@@ -101,6 +101,27 @@ theorem integrable_integral_overlapFunction (hu : Measurable (Function.uncurry u
   .of_bound (measurable_integral_overlapFunction hu hK hp).aestronglyMeasurable (B ^ 2)
     (ae_of_all _ fun θ => abs_integral_overlapFunction_le (hB θ) (hK θ) hp)
 
+/-- The mean along a path of an overlap function minus a constant. -/
+theorem integral_overlapFunction_sub_const {u K : ℝ → ℝ} (hu : Measurable u) (hB : ∀ x, |u x| ≤ B)
+    (hK : ∀ r ∈ Icc (-1 : ℝ) 1, ∫ z : ℝ × ℝ, u z.1 * u (r * z.1 + √(1 - r ^ 2) * z.2)
+      ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = K r) {p : ℝ → ℝ} (hp : IsMonotonePath 1 p)
+    (c : ℝ) : ∫ r in (0 : ℝ)..1, (K (p r) - c) = (∫ r in (0 : ℝ)..1, K (p r)) - c := by
+  rw [intervalIntegral.integral_sub (hp.intervalIntegrable_comp ((continuousOn_overlapFunction hu hB
+    hK).mono (Icc_subset_Icc_left (by norm_num)))) intervalIntegrable_const]
+  simp
+
+/-- The mean over the types and along a path of the overlap functions minus constants `c θ`. -/
+theorem integral_integral_overlapFunction_sub_const (hu : Measurable (Function.uncurry u))
+    (hB : ∀ θ x, |u θ x| ≤ B)
+    (hK : ∀ θ, ∀ r ∈ Icc (-1 : ℝ) 1,
+      ∫ z : ℝ × ℝ, u θ z.1 * u θ (r * z.1 + √(1 - r ^ 2) * z.2)
+        ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = K θ r)
+    {p : ℝ → ℝ} (hp : IsMonotonePath 1 p) {c : Θ → ℝ} (hc : Integrable c ν) :
+    ∫ θ, (∫ r in (0 : ℝ)..1, (K θ (p r) - c θ)) ∂ν =
+      ∫ θ, (∫ r in (0 : ℝ)..1, K θ (p r)) ∂ν - ∫ θ, c θ ∂ν := by
+  simp only [integral_overlapFunction_sub_const hu.of_uncurry_left (hB _) (hK _) hp]
+  exact integral_sub (integrable_integral_overlapFunction hu hB hK hp) hc
+
 omit [IsFiniteMeasure ν] in
 /-- A weighted mean over the types of a continuous function `g` of the means `∫ K θ (p(s)) ds` is
 continuous along monotone paths. -/

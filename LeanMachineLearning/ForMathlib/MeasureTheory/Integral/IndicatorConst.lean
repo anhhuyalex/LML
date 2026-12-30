@@ -11,10 +11,16 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 # The integral of a function with two values
 
 Let `f` be equal to `x` on `A` and to `y` outside `A`. Then `∫ f = μ A • x + μ Aᶜ • y`. For an
-indicator, the integral of `g ∘ A.indicator (fun _ => t)` is `μ Aᶜ • g 0 + μ A • g t`.
+indicator, the integral of `g ∘ A.indicator (fun _ => t)` is `μ Aᶜ • g 0 + μ A • g t`. The integral
+of `g` against the indicator of one point `i` is `μ {i} • g i`.
 -/
 
 public section
+
+/-- The indicator function of a set is bounded by `1`. -/
+theorem Set.abs_indicator_one_le_one {X R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
+    (A : Set X) (x : X) : |A.indicator (1 : X → R) x| ≤ 1 := by
+  by_cases hx : x ∈ A <;> simp [hx]
 
 namespace MeasureTheory
 
@@ -34,5 +40,20 @@ theorem integral_comp_indicator_const {Y : Type*} [Zero Y] (hA : MeasurableSet A
   rw [add_comm, ← integral_piecewise_const hA]
   refine integral_congr_ae (.of_forall fun x => ?_)
   by_cases hx : x ∈ A <;> simp [hx]
+
+omit [IsFiniteMeasure μ] in
+variable (μ) in
+/-- The integral of a function against the indicator of one point. -/
+theorem integral_indicator_singleton_smul [MeasurableSingletonClass X] (i : X) (g : X → E) :
+    ∫ x, ({i} : Set X).indicator (1 : X → ℝ) x • g x ∂μ = μ.real {i} • g i := by
+  simp only [← Set.indicator_smul_left, Pi.one_apply, one_smul]
+  rw [integral_indicator (measurableSet_singleton i), integral_singleton]
+
+omit [IsFiniteMeasure μ] in
+variable (μ) in
+/-- The integral of a real function against the indicator of one point. -/
+theorem integral_indicator_singleton_mul [MeasurableSingletonClass X] (i : X) (g : X → ℝ) :
+    ∫ x, ({i} : Set X).indicator (1 : X → ℝ) x * g x ∂μ = μ.real {i} * g i :=
+  integral_indicator_singleton_smul μ i g
 
 end MeasureTheory

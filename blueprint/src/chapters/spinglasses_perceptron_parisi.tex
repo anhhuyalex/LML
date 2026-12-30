@@ -10392,6 +10392,39 @@ In (2) and (3) the path $p_0$ is a minimizer. It is the unique minimizer if almo
 (3) The entrywise square root is continuous and maps the array of the squares to the array of the absolute values. It is nondecreasing, so it preserves the ultrametric inequality, and it maps $p_0^2$ to $p_0\ge0$.
 \end{proof}
 
+\begin{theorem}[The law of all overlaps with many weak patterns]\label{thm:pp:weak-patterns-overlap-array}
+  \lean{SpinGlasses.IsIntegrableActivation.tendsto_integral_abs_isingPatternFreeEnergy_add_sub_integral,
+        SpinGlasses.tendsto_integral_integral_abs_sub_weak_add_smul_measure,
+        SpinGlasses.tendsto_ghirlandaGuerra_defect_of_tendsto_weak_energy,
+        SpinGlasses.tendsto_ghirlandaGuerra_defect_overlapArray_of_tendsto_weak_energy,
+        SpinGlasses.tendsto_ghirlandaGuerra_defect_overlapArray_add_smul_measure,
+        SpinGlasses.tendsto_overlapArray_pow_of_dense_span,
+        SpinGlasses.tendsto_overlapArray_pow_add_smul_measure_of_dense_span,
+        SpinGlasses.exists_tendsto_overlapArray_pow_add_smul_measure_of_convexOn}
+  \leanok
+  \uses{thm:pp:weak-patterns-mixed-term, thm:pp:weak-patterns-overlap-law, thm:pp:weak-patterns-minimizer, thm:pp:weak-overlap-array, thm:pp:weak-overlap-squares, lem:pp:weak-identities, thm:sg:concentration-differentiability, lem:sg:gg-moment-convergence, def:pp:quantile-path}
+\litsource{No source found for the perceptron; the method is the one of Panchenko 2013, Section~3.7, for mixed $p$-spin models}
+Let $\nu,\nu',f,u$ and $\xi$ be as in Theorem~\ref{thm:pp:weak-patterns-overlap-law}, so there are of order $N/\varepsilon^2$ patterns with the weak functions $\varepsilon u_\theta$, and the minimizers are those of the problem with the term of the weak patterns.
+\begin{enumerate}
+\item Let $s$ be measurable with $|s_\theta|\le1$, and suppose that $\int s_\theta\int_0^1K_\theta(p(r))\,dr\,\nu'(d\theta)$ has the same value for all minimizers $p$. Let $W(\sigma)=\sum_as_{\theta_a}u_{\theta_a}(x_a\cdot\sigma/\sqrt N)$. Then
+\[
+ \lim_\varepsilon\lim_N\frac{|\varepsilon|}{N}\,\mathbb E\big\langle|W-\mathbb E\langle W\rangle|\big\rangle_\varepsilon=0 .
+\]
+\item Let $\nu'(\{i\})>0$, and let $\int_0^1K_i(p(r))\,dr$ have the same value for all minimizers $p$. Then the Ghirlanda--Guerra identities for the function $K_i$ of the overlap and all monomials of the overlaps of $n$ replicas are true in the limit $N\to\infty$ and then $\varepsilon\to0$.
+\item Let $d\ge0$ be an integer. Suppose that every minimizer is equal to $p_0$ almost everywhere, and that the constant $1$ and the functions $\psi\in C([-1,1])$ with $\psi(r^d)=K_\theta(r)$ on $[-1,1]$ for a $\theta$ with $\nu'(\{\theta\})>0$ have a dense span in $C([-1,1])$. Then the law of the array $(R(\sigma^l,\sigma^{l'})^d)_{l,l'\ge1}$ converges weakly, for $N\to\infty$ and then $\varepsilon\to0$, to the law $\Gamma\in\mathcal G_1$ with the Ghirlanda--Guerra identities and the quantile path $p_0^d$. The law $\Gamma$ is ultrametric.
+\item Let almost every $f_\theta$ be convex and Lipschitz, with square integrable Lipschitz constants, and let $\xi$ be Lipschitz on $[0,1]$. If the condition on the span in (3) is true, then there is a minimizer $p_0$ with the limit in (3).
+\end{enumerate}
+For $d=1$ this is the law of the overlaps. In Theorem~\ref{thm:pp:weak-overlap-array} the weak patterns do not change the limiting free energy. Here they change it, as a Gaussian energy with the covariance $N\xi(R)$ does.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Multiply $u_\theta$ by $1+(y-1)s_\theta$. This is a linear change of the energy in $y$. By the proof of Theorem~\ref{thm:pp:weak-patterns-overlap-law}(1) the mean free energy per spin, minus an affine function of $y$, converges to $P_0(y)$, which is differentiable at $y=1$. For fixed $\varepsilon$ the free energy per spin converges in $L^1$, so its fluctuations vanish. Theorem~\ref{thm:sg:concentration-differentiability}(1) for the observable $\varepsilon W$ gives $\mathbb E\langle|\varepsilon W-\mathbb E\langle\varepsilon W\rangle|\rangle_\varepsilon=o(N)$.
+
+(2) The number $M$ of all patterns is of order $N/\varepsilon^2$. So the fluctuations of $W$ in (1) are of smaller order than $M|\varepsilon|$. If $s$ is the indicator function of $\{i\}$, this is the condition of Lemma~\ref{lem:pp:weak-identities}. The probability of the type $i$ among all patterns is at least $\nu'(\{i\})/(\nu(\Theta)+\nu'(\Theta))$ if $|\varepsilon|\le1$, so it is bounded below. As in the proof of Theorem~\ref{thm:pp:weak-overlap-array}(2) we may assume $\mathbb Eu_\theta(G)=0$.
+
+(3) By (2) and Theorem~\ref{thm:pp:weak-patterns-overlap-law}(1) the conditions of Lemma~\ref{lem:sg:gg-moment-convergence}(3) are true for the functions $\psi$. Conclude as in Theorem~\ref{thm:pp:weak-overlap-squares}(1). (4) The minimizer is unique by Theorem~\ref{thm:pp:weak-patterns-minimizer}.
+\end{proof}
+
 \begin{theorem}[The overlap is random without a constant minimizer]\label{thm:pp:weak-random-overlap}
   \lean{SpinGlasses.isIntegrableActivation_of_forall_ne,
         SpinGlasses.randomPerceptronParisiValue_eq_of_forall_ne,

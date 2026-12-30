@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Topology.Order.TendstoAtTopOfRatio
 public import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 public import Mathlib.Analysis.SpecialFunctions.Stirling
 public import Mathlib.Data.Nat.Choose.Multinomial
@@ -56,11 +57,8 @@ theorem tendsto_log_factorial_sub_sum_div {β : Type*} {s : Finset β} {n : ℕ 
     Tendsto (fun M : ℕ => (log M ! - ∑ t ∈ s, log (n M t)!) / M) atTop
       (𝓝 (∑ t ∈ s, negMulLog (b t))) := by
   set err : ℕ → ℝ := fun n => log n ! - (n * log n - n) with herr
-  have hntop : ∀ t ∈ s, Tendsto (fun M => n M t) atTop atTop := fun t ht => by
-    refine tendsto_natCast_atTop_iff.1 (((h t ht).pos_mul_atTop (hb t ht)
-      tendsto_natCast_atTop_atTop).congr' ?_)
-    filter_upwards [eventually_ne_atTop 0] with M hM
-    exact div_mul_cancel₀ _ (Nat.cast_ne_zero.2 hM)
+  have hntop : ∀ t ∈ s, Tendsto (fun M => n M t) atTop atTop := fun t ht =>
+    tendsto_id.atTop_of_tendsto_natCast_div (hb t ht) (h t ht)
   have herrn : ∀ t ∈ s, Tendsto (fun M => err (n M t) / M) atTop (𝓝 0) := fun t ht => by
     have h' := (tendsto_log_factorial_sub_div.comp (hntop t ht)).mul (h t ht)
     rw [zero_mul] at h'

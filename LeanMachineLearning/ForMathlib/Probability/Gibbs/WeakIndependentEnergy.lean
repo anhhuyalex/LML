@@ -495,11 +495,11 @@ private theorem tendsto_weakTermError {ι : Type*} {l : Filter ι} (n B p : ℝ)
 
 /-- **The Ghirlanda–Guerra identities in the limit, from weak independent terms.** For every `i`
 consider the energy `∑ a, U i s (x a)` of `M i` independent points. The points in `A i`, which have
-the probability `p > 0`, have the weak energy `ε i w i s x`, where `w i` is bounded by `B` and zero
-outside `A i`, with mean zero and the covariance `κ i` with a constant diagonal. If `ε i → 0`,
-`M i → ∞`, and the fluctuations of the sum of `w i` over `M i + 1` points are of smaller order than
-`(M i + 1) |ε i|`, then the defect in the identities for `κ i` tends to `0`, uniformly over all
-functions `|Φ i| ≤ 1` of the replicas. -/
+at least the probability `p > 0`, have the weak energy `ε i w i s x`, where `w i` is bounded by `B`
+and zero outside `A i`, with mean zero and the covariance `κ i` with a constant diagonal. If
+`ε i → 0`, `M i → ∞`, and the fluctuations of the sum of `w i` over `M i + 1` points are of smaller
+order than `(M i + 1) |ε i|`, then the defect in the identities for `κ i` tends to `0`, uniformly
+over all functions `|Φ i| ≤ 1` of the replicas. -/
 theorem tendsto_ghirlandaGuerra_defect_weak {ι R : Type*} [Fintype R] [DecidableEq R]
     {l : Filter ι} {S X : ι → Type*}
     [∀ i, Finite (S i)] [∀ i, Nonempty (S i)] [∀ i, MeasurableSpace (S i)]
@@ -508,7 +508,7 @@ theorem tendsto_ghirlandaGuerra_defect_weak {ι R : Type*} [Fintype R] [Decidabl
     {ε : ι → ℝ} {κ : ∀ i, S i → S i → ℝ} {κ₀ : ι → ℝ} {Φ : ∀ i, (R → S i) → ℝ} {M : ι → ℕ}
     {c : ι → ℝ} {B p : ℝ} (hU : ∀ i s, Measurable (U i s))
     (hw : ∀ i s, Measurable (w i s)) (hB : ∀ i s x, |w i s x| ≤ B)
-    (hA : ∀ i, MeasurableSet (A i)) (hp : 0 < p) (hAp : ∀ i, (μ i).real (A i) = p)
+    (hA : ∀ i, MeasurableSet (A i)) (hp : 0 < p) (hAp : ∀ᶠ i in l, p ≤ (μ i).real (A i))
     (hUw : ∀ i, ∀ x ∈ A i, ∀ s, U i s x = ε i * w i s x) (hwA : ∀ i, ∀ x ∉ A i, ∀ s, w i s x = 0)
     (h : ∀ᶠ i in l, (∀ s, ∫ x, w i s x ∂μ i = 0) ∧
       (∀ s t, ∫ x, w i s x * w i t x ∂μ i = κ i s t) ∧ ∀ s, κ i s s = κ₀ i)
@@ -531,9 +531,14 @@ theorem tendsto_ghirlandaGuerra_defect_weak {ι R : Type*} [Fintype R] [Decidabl
     (hε.mono_right nhdsWithin_le_nhds) hM)
   rw [mul_zero, zero_add] at h1
   refine squeeze_zero_norm' ?_ h1
-  filter_upwards [h, hε.eventually eventually_mem_nhdsWithin] with i ⟨h0, hκ, hκ₀⟩ hi
+  filter_upwards [h, hAp, hε.eventually eventually_mem_nhdsWithin] with i ⟨h0, hκ, hκ₀⟩ hpi hi
   have h2 := abs_ghirlandaGuerra_defect_weak_le (μ := μ i) (A := A i) (hU i) (hw i) (hB i) (hA i)
-    (hUw i) (hwA i) h0 hκ hκ₀ (hΦ1 i) r₀ (M i) (c i) hi (hp.trans_eq (hAp i).symm)
-  rwa [hAp i] at h2
+    (hUw i) (hwA i) h0 hκ hκ₀ (hΦ1 i) r₀ (M i) (c i) hi (hp.trans_le hpi)
+  obtain ⟨x⟩ := (μ i).nonempty_of_neZero
+  have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB i (Classical.arbitrary _) x)
+  have hx : 0 ≤ Real.exp (2 * (Fintype.card R * (|ε i| * B))) - 1 + (√(M i + 1))⁻¹ :=
+    add_nonneg (sub_nonneg.2 (Real.one_le_exp (by positivity))) (by positivity)
+  refine h2.trans ?_
+  gcongr
 
 end ProbabilityTheory
