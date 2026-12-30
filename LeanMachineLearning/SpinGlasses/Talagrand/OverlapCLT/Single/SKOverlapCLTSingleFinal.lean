@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Analysis.RatioBound
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Subtype
 import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
@@ -58,8 +59,7 @@ private theorem abs_single_recurrence_sub_le {A F D' Dm II κ a₁ d w m c₂ C�
           κ * d * m * c₂ * (Dm - D')| := by ring_nf
     _ ≤ C₁ / r + A * (C₂ / r) + A ^ 2 * m * C₃ / r := by
         refine (abs_add_three _ _ _).trans (add_le_add_three h₁ ?_ ((abs_mul _ _).trans_le e₃))
-        rw [abs_mul]
-        exact mul_le_mul ht h₂ (abs_nonneg _) hA
+        exact abs_mul_le_mul_of_abs_le ht h₂
     _ = _ := by ring
 
 /-- **Eq. (1.320) for the fresh-factor products.** The recurrence of the leading single factor

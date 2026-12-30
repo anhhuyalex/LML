@@ -70,7 +70,8 @@ theorem convexOn_outputFreeEntropy (hf : ∀ y, Measurable (f y)) (hm : ∀ y, 0
       (gaussianReal 0 q.toNNReal) (gaussianReal 0 (c - q).toNNReal)) ν) :
     ConvexOn ℝ (Icc 0 c) (outputFreeEntropy ν f c) :=
   integral_convexOn_of_integrand_ae (convex_Icc 0 c) (.of_forall fun y =>
-    convexOn_splitIntegral_mul_log gaussianReal_zero_conv (hf y) (hm y) (hb y)) fun q hq => hi q hq
+    convexOn_splitIntegral gaussianReal_zero_conv hasJointlyConvexBregman_mul_log (hf y)
+      isCompact_Icc (convex_Icc _ _) (fun _ hx => (hm y).le.trans hx.1) (hb y)) fun q hq => hi q hq
 
 /-- The free entropy of the output channel is nondecreasing in the variance of the known part. -/
 theorem monotoneOn_outputFreeEntropy (hf : ∀ y, Measurable (f y)) (hm : ∀ y, 0 < m y)

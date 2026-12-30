@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.UniqueMaximizerEnvelope
 import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivLimitSupremum
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Legendre
@@ -214,8 +215,7 @@ omit [Fintype ι] in
 private theorem abs_pairFeature_le (p : SymPairs ι) (x : ι → Icc (-R) R) :
     |𝓊 p x| ≤ R * R := by
   have h (i : ι) : |(x i : ℝ)| ≤ R := abs_le.2 (x i).property
-  rw [abs_mul]
-  exact mul_le_mul (h _) (h _) (abs_nonneg _) ((abs_nonneg _).trans (h p.val.1))
+  exact abs_mul_le_mul_of_abs_le (h _) (h _)
 
 private theorem integral_log_spikeWignerZ_eq (lam : ℝ) :
     ∫ x₀, ∫ ξ, log (spikeWignerZ (μ.map Subtype.val) lam x₀ ξ)
@@ -280,8 +280,7 @@ private theorem two_mul_integral_sum_mul_mean_eq (a : SymPairs ι → ℝ) :
       measurable_pairFeature a p.1 p.2
   have hb (ξ x : ι → Icc (-R) R) (i : ι) : |(ξ i : ℝ) * x i| ≤ R * R := by
     have h (y : ι → Icc (-R) R) : |(y i : ℝ)| ≤ R := abs_le.2 (y i).property
-    rw [abs_mul]
-    exact mul_le_mul (h _) (h _) (abs_nonneg _) ((abs_nonneg _).trans (h ξ))
+    exact abs_mul_le_mul_of_abs_le (h _) (h _)
   have hsum (ξ x : ι → Icc (-R) R) : |∑ i, (ξ i : ℝ) * x i| ≤ Fintype.card ι * (R * R) := by
     refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
     rw [← nsmul_eq_mul, ← Finset.card_univ]
@@ -340,13 +339,12 @@ private theorem two_mul_integral_sum_sq_pairMean (a : SymPairs ι → ℝ) :
       (fun p => 𝓊 k p.1 * separableMean ν a 𝓊 p.1 p.2 k) P := by
     refine integrable_of_measurable_bound (m := P) (((hm k).comp measurable_fst).mul
       (measurable_separableMean hm a k)) (M := R * R * (R * R)) fun p => ?_
-    rw [abs_mul]
-    exact mul_le_mul (abs_pairFeature_le k _)
-      (abs_separableMean_le hR2 abs_pairFeature_le a p.1 p.2 k) (abs_nonneg _) hR2
+    exact abs_mul_le_mul_of_abs_le (abs_pairFeature_le k _)
+      (abs_separableMean_le hR2 abs_pairFeature_le a p.1 p.2 k)
   have hN (k : SymPairs ι) : ∫ p, separableMean ν a 𝓊 p.1 p.2 k ^ 2 ∂P =
       ∫ p, 𝓊 k p.1 * separableMean ν a 𝓊 p.1 p.2 k ∂P := by
     simp only [separableMean_def]
-    exact (integral_signal_mul_mean_eq (ν := ν) (a := a) hm hR2 abs_pairFeature_le k).symm
+    exact (integral_signal_mul_mean_eq (ν := ν) (a := a) hm abs_pairFeature_le k).symm
   have hsq (k : SymPairs ι) : Integrable (fun p => separableMean ν a 𝓊 p.1 p.2 k ^ 2) P := by
     refine integrable_of_measurable_bound (m := P) ((measurable_separableMean hm a k).pow_const 2)
       (M := (R * R) ^ 2) fun p => ?_

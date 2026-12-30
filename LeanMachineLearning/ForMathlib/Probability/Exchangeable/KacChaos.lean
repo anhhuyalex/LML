@@ -174,8 +174,7 @@ theorem integral_sq_integral_empiricalMeasure_sub_le [Nonempty κ] [IsProbabilit
     fun k _ l _ => hδ k l
   · refine .of_bound ((hm k).mul (hm l)).aestronglyMeasurable (2 * C * (2 * C))
       (ae_of_all _ fun ω => ?_)
-    rw [norm_mul]
-    exact mul_le_mul (hb _) (hb _) (norm_nonneg _) hC0
+    exact norm_mul_le_of_le (hb _) (hb _)
   · exact (integral_mono_of_nonneg (ae_of_all _ fun ω => sq_nonneg _) (integrable_const _)
       (ae_of_all _ fun ω => sq_le_sq' (abs_le.1 (hb _)).1 (abs_le.1 (hb _)).2)).trans_eq (by simp)
 

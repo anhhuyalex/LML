@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSumSplit
 import LeanMachineLearning.ForMathlib.Topology.Order.TendstoAtTopOfRatio
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RestoredCovariance
@@ -242,8 +243,7 @@ theorem ae_typeArrays_eq_zero_of_tendsto [Finite Θ] (hH : ∀ i σ, Measurable 
   refine ae_all_iff.2 fun k => .and (ae_all_iff.2 fun k' => ?_) ?_
   · refine key (g := fun X => (X.2 t).1 k k') (by fun_prop) (K := D₁ * D₁) fun i x σ =>
       abs_inv_mul_sum_ite_le fun b => ?_
-    rw [abs_mul]
-    exact mul_le_mul (hD₁ _) (hD₁ _) (abs_nonneg _) ((abs_nonneg _).trans (hD₁ 0))
+    exact abs_mul_le_mul_of_abs_le (hD₁ _) (hD₁ _)
   · exact key (g := fun X => (X.2 t).2 k) (by fun_prop) (K := D₂) fun i x σ =>
       abs_inv_mul_sum_ite_le fun b => hD₂ _
 
@@ -482,8 +482,7 @@ theorem exists_tendsto_ultrafilter_typeArrays [Finite Θ] {ι : Type*} {U : Ultr
     fun k _ => abs_le.1 ?_⟩⟩
   · refine (abs_inv_mul_sum_ite_le (K := D₁ * D₁) fun b => ?_).trans
       (mul_le_mul_of_nonneg_right (hi t) (mul_self_nonneg _))
-    rw [abs_mul]
-    exact mul_le_mul (hD₁ _ _) (hD₁ _ _) (abs_nonneg _) ((abs_nonneg _).trans (hD₁ t 0))
+    exact abs_mul_le_mul_of_abs_le (hD₁ _ _) (hD₁ _ _)
   · exact (abs_inv_mul_sum_ite_le (K := D₂) fun b => hD₂ _ _).trans
       (mul_le_mul_of_nonneg_right (hi t) hD₂0)
 

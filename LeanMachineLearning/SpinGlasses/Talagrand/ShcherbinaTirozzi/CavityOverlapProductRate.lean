@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.IndependentBlocks
@@ -258,7 +259,7 @@ private theorem exists_abs_integral_shcherbinaTirozziCavity_zero_prod_last_mul_o
   have hZ := (abs_add_le _ _).trans (add_le_add h₂ hX)
   rw [sub_add_cancel, ← add_div] at hZ
   have h := (abs_add_le _ _).trans (add_le_add h₁
-    ((abs_mul _ _).trans_le (mul_le_mul hp hZ (abs_nonneg _) (Real.sqrt_nonneg _))))
+    (abs_mul_le_mul_of_abs_le hp hZ))
   rw [sub_add_cancel] at h
   exact h.trans_eq (by ring)
 

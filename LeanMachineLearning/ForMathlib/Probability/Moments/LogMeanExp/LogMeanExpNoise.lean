@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.Basic
@@ -188,14 +189,14 @@ theorem abs_deriv_deriv_logMeanExp_comp_add_le [IsProbabilityMeasure μ] (hU : D
   have h2 : |∫ ω, deriv U (x + Z ω) ∂ρ| ≤ D :=
     abs_integral_tilted_le_of_forall_abs_le hD0 fun ω => hD _
   have h3 : |∫ ω, deriv U (x + Z ω) * deriv U (x + Z ω) ∂ρ| ≤ D * D :=
-    abs_integral_tilted_le_of_forall_abs_le (mul_nonneg hD0 hD0) fun ω => by
-      rw [abs_mul]; exact mul_le_mul (hD _) (hD _) (abs_nonneg _) hD0
+    abs_integral_tilted_le_of_forall_abs_le (mul_nonneg hD0 hD0) fun ω =>
+      abs_mul_le_mul_of_abs_le (hD _) (hD _)
   rw [(h x).deriv]
   refine (abs_add_le _ _).trans (add_le_add h1 ?_)
   rw [abs_mul]
   calc _ ≤ |t| * (D * D + D * D) := by
         refine mul_le_mul_of_nonneg_left ((abs_sub _ _).trans (add_le_add h3 ?_)) (abs_nonneg t)
-        rw [abs_mul]; exact mul_le_mul h2 h2 (abs_nonneg _) hD0
+        exact abs_mul_le_mul_of_abs_le h2 h2
     _ = 2 * |t| * D ^ 2 := by ring
 
 end Derivatives

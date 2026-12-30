@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianMomentBound
@@ -242,8 +243,7 @@ private theorem abs_sideEnergy_le (hwb : ∀ k x, |w k x| ≤ B)
     exacts [hwb k y, hvb j y]
   have hf (k : K ⊕ ι) (y : α) : |Sum.elim b (fun _ => √t) k * Sum.elim w v k y| ≤ A * B := by
     have h := abs_sum_elim_le (b := b) (ι := ι) ht k
-    rw [abs_mul]
-    exact mul_le_mul h (hub k y) (abs_nonneg _) ((abs_nonneg _).trans h)
+    exact abs_mul_le_mul_of_abs_le h (hub k y)
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ => ?_)
   refine (abs_sub _ _).trans (add_le_add ?_ ?_)
   · rw [abs_mul]

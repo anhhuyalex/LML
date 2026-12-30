@@ -861,7 +861,25 @@ Numbered statements of the notes that the blueprint chapter cites: all 43 theore
 problems (3.19(a)-(c) and 5.8(b) are left out for the reasons above). Lemmas 4.3, 6.10, 7.3, 9.1, 9.6, 9.7 and Proposition 9.9 were already
 available and are now cited in the list at the end of the chapter. Of the examples 30 of 50 are cited, of the remarks 15 of 60.
 
-- [ ] Read the uncited examples and remarks one by one, and formalize or cite those that make a precise claim. Examples: 1.1-1.3, 2.2, 2.5, 2.12,
-  3.4, 3.10, 3.19, 4.2, 4.4, 4.14, 7.2, 7.8, 7.9, 8.2-8.4, 8.7, 8.10.
-- [ ] Compare `StieltjesInversion.lean` and `StieltjesContinuity.lean` with Tau Ceti's `MeasureTheory/Measure/ResolventTransform/`
-  (`Inversion.lean`, `WeakConvergence.lean`, `InProbability.lean`), and use Tau Ceti's theorems where they are at least as general.
+- [x] Read the uncited examples and remarks one by one. The precise claims (Examples 2.5, 3.10, 3.19, 4.14, 7.9, 8.7, 8.10, Remark 5.18) were
+  already covered and are now in the section on definitions and remarks. Example 7.9 has a slip for n = 1 (errata section). The rest is
+  motivation or informal discussion. Remark 2.6 (the variance of the largest eigenvalue is of order n^(-1/3)) and Remark 8.22 (a conjecture on
+  first passage percolation) quote results or conjectures from outside the notes, without a proof there; they are not formalized.
+- [x] Stated once: for random probability measures on any space with `μ i → ρ` weakly in probability, `E ‖∫ f dμ i - ∫ f dρ‖ → 0` for bounded
+  continuous `f` with values in a normed space (`tendsto_integral_norm_integral_sub_of_tendsto_measure_notMem_nhds`). Octo search: no
+  duplicate. `RandomMeasureConvergence.lean` treats unbounded `f` and starts from this conclusion, so the two fit together.
+- [x] Compare `StieltjesInversion.lean` and `StieltjesContinuity.lean` with Tau Ceti's `MeasureTheory/Measure/ResolventTransform/`. The
+  continuity theorem for random measures now follows from Tau Ceti's `InProbability.lean` (about 100 lines of proof became 40, and the
+  filter need not be countably generated). Kept: the inversion formula against bounded continuous functions and at continuity points, which
+  Tau Ceti has only for intervals, and the quantitative comparison of two measures.
+- [x] Vague convergence (Problem 9.4(e)): the deterministic theorem is now proved directly, along any filter. New:
+  `ProbabilityMeasure.isInducing_integral_compactlySupported` (the integrals of compactly supported functions induce the weak topology). The
+  statement for random measures follows from it by Tau Ceti's `Topology.IsInducing.tendsto_measure_notMem_nhds_iff`, and real test functions
+  are enough: the separate hypothesis for `E`-valued test functions is gone.
+- [x] `RandomMeasureConvergence.lean`: functions with values in a normed space, by Tau Ceti's radial retraction. Kept: the bounded test functions
+  have values in the same space, because the measures may be zero there (empirical measures of an empty family), so the theorem on random
+  probability measures does not apply.
+- Not changed, for the owners of the Zavatone-Veth files: in `StieltjesContinuityHalfLine.lean` the theorem
+  `tendsto_integral_norm_integral_sub_of_inv_add` no longer needs `[l.IsCountablyGenerated]` or `[CompleteSpace E]`. Its two private
+  lemmas on the span and its closure (about 80 lines) could be replaced by `ProbabilityMeasure.tendsto_of_dense_span` and the theorem on weak
+  convergence in probability, applied to the image measures on `[0, 1]`.

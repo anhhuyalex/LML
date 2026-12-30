@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Probability.Moments.CGFGaussianPoint
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
@@ -64,9 +65,7 @@ theorem GhirlandaGuerra.integral_mul_sum_sub_eq_zero {μ : Measure (ℕ → ℕ 
           m * ∑ j : Fin n, f j (R j m)) ∂μ = 0 := by
   have hint : ∀ (j : Fin n) (l : ℕ), Integrable (fun R => Ψ offDiag[m, R] * f j (R j l)) μ :=
     fun j l => .of_bound (Measurable.aestronglyMeasurable (by fun_prop)) (C * L) (ae_of_all _
-      fun R => by
-      rw [Real.norm_eq_abs, abs_mul]
-      exact mul_le_mul (hC _) (hL _ _) (abs_nonneg _) ((abs_nonneg _).trans (hC offDiag[m, R])))
+      fun R => abs_mul_le_mul_of_abs_le (hC _) (hL _ _))
   have hΨi : Integrable (fun R => Ψ offDiag[m, R]) μ :=
     .of_bound (Measurable.aestronglyMeasurable (by fun_prop)) C (ae_of_all _ fun R => hC _)
   have hite : ∀ (j : Fin n) (l : ℕ), Integrable (fun R => Ψ offDiag[m, R] *

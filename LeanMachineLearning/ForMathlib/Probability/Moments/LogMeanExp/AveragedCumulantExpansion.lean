@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.QuenchedPressureDeriv
 import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.FluctuationDissipation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
@@ -47,8 +48,8 @@ theorem integrable_variance_and_integral_variance_eq (hY : Measurable (uncurry Y
       (∫ s, ∫ ω, Y s ω ^ 2 ∂P ∂G) - ∫ s, ∫ s', ∫ ω, Y s ω * Y s' ω ∂P ∂G ∂G := by
   have hB2 (s : S) (ω : Ω) : |Y s ω ^ 2| ≤ B ^ 2 := by
     rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hB s ω) 2
-  have hBB (s s' : S) (ω : Ω) : |Y s ω * Y s' ω| ≤ B * B := by
-    rw [abs_mul]; exact mul_le_mul (hB s ω) (hB s' ω) (abs_nonneg _) ((abs_nonneg _).trans (hB s ω))
+  have hBB (s s' : S) (ω : Ω) : |Y s ω * Y s' ω| ≤ B * B :=
+    abs_mul_le_mul_of_abs_le (hB s ω) (hB s' ω)
   have h1 : Integrable (uncurry fun s ω => Y s ω ^ 2) (G.prod P) :=
     .of_bound (hY.pow_const 2).aestronglyMeasurable (B ^ 2) (ae_of_all _ fun p => hB2 p.1 p.2)
   have h2 : Integrable (fun q : (S × S) × Ω => Y q.1.1 q.2 * Y q.1.2 q.2) ((G.prod G).prod P) :=

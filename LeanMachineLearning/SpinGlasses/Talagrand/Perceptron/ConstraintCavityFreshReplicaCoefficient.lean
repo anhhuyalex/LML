@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhPolynomial
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
@@ -329,9 +330,7 @@ private lemma integral_cavity_velocity_mul_add (hu : SmartPathPotential₂ u B D
     ← integral_add
     (integrable_integral_velocity_mul hum l
       (φ := fun s : Fin 2 → ℝ => deriv (deriv u) (s l) * deriv u (s m)) (C := D₂ * D)
-      (by fun_prop) fun s => by
-        rw [abs_mul]
-        exact mul_le_mul (hu.abs_deriv₂_le _) (hu.abs_deriv_le _) (abs_nonneg _) hD₂)
+      (by fun_prop) fun s => abs_mul_le_mul_of_abs_le (hu.abs_deriv₂_le _) (hu.abs_deriv_le _))
     (integrable_integral_velocity_mul hum l
       (φ := fun s : Fin 2 → ℝ => deriv u (s l) * (deriv u (s 0) * deriv u (s 1)))
       (C := D * (D * D)) (by fun_prop) fun s => by

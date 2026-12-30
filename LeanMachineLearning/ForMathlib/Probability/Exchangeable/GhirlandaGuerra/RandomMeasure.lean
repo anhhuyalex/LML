@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiCountable
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.SupportDiagonal
 import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.OverlapSupport
@@ -150,11 +151,8 @@ theorem integral_pi_option_mul_sum_sub_eq [IsFiniteMeasure P] (hG : Measurable G
         (∑ l ∈ Finset.univ.erase j, ψ (A (some j) (some l)) -
       n * ψ (A (some j) none))) (Measurable.stronglyMeasurable (by fun_prop))
       (C := C * (∑ l ∈ Finset.univ.erase j, D + n * D)) fun σ => by
-    rw [Real.norm_eq_abs, abs_mul]
-    refine mul_le_mul (hC fun l => σ (some l)) ((abs_sub _ _).trans (add_le_add
+    refine abs_mul_le_mul_of_abs_le (hC fun l => σ (some l)) ((abs_sub _ _).trans (add_le_add
       ((Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun _ _ => hD _ _)) ?_))
-      (abs_nonneg _) ((abs_nonneg _).trans
-        (hC fun l => σ (some l)))
     rw [abs_mul, Nat.abs_cast]
     exact mul_le_mul_of_nonneg_left (hD _ _) n.cast_nonneg
   rw [← key, ← hΛ]

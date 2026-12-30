@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.BoundedMoments
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
@@ -329,10 +330,8 @@ private theorem integral_pi_sum_mul_prod {R S : Type*} [Fintype R] [MeasurableSp
 
 /-- A bound for a function times a product of bounded weights. -/
 private theorem abs_mul_prod_le {R : Type*} [Fintype R] {x M C : ℝ} {a : R → ℝ} (hx : |x| ≤ M)
-    (ha : ∀ r, |a r| ≤ C) : |x * ∏ r, a r| ≤ M * C ^ Fintype.card R := by
-  rw [abs_mul]
-  exact mul_le_mul hx (Finset.univ.abs_prod_le_pow_card fun r _ => ha r) (abs_nonneg _)
-    ((abs_nonneg _).trans hx)
+    (ha : ∀ r, |a r| ≤ C) : |x * ∏ r, a r| ≤ M * C ^ Fintype.card R :=
+  abs_mul_le_mul_of_abs_le hx (Finset.univ.abs_prod_le_pow_card fun r _ => ha r)
 
 omit [TopologicalSpace.MetrizableSpace X] in
 /-- **Power-moment representation of fresh Gaussian integrals.** Let `t` be a random parameter with

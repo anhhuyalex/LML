@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.Optimization.NTK.Initialization.GaussianMatrixAlgebra
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
@@ -271,7 +272,7 @@ theorem gaussianInit_traceForm_chebyshev (n p : ℕ) (B : Matrix (Fin n) (Fin n)
   have hprod : (∑ i, ∑ j, B i j * B j i) * (∑ k, ∑ l, A k l * A l k) ≤
       (∑ i, ∑ j, B i j ^ 2) * ∑ k, ∑ l, A k l ^ 2 :=
     (le_abs_self _).trans (by
-      rw [abs_mul]; exact mul_le_mul hSB hSA (abs_nonneg _) hFB)
+      exact abs_mul_le_mul_of_abs_le hSB hSA)
   nlinarith
 
 /-! ### The bilinear quadratic form `u ⬝ᵥ (W A Wᵀ) v` -/

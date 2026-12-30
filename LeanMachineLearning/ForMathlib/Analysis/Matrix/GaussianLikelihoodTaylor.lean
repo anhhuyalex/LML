@@ -5,6 +5,7 @@ Authors: Anh Nguyen
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
 import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
 public import TauCeti.Analysis.Calculus.Deriv.Matrix
@@ -56,9 +57,7 @@ private lemma norm_mul_le_card {X Y : Matrix d d ℝ} {x y : ℝ} (hx : ‖X‖ 
   rw [Matrix.mul_apply]
   refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun k _ => ?_).trans_eq
     (by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]))
-  rw [norm_mul]
-  exact mul_le_mul ((norm_apply_le_norm X).trans hx)
-    ((norm_apply_le_norm Y).trans hy) (norm_nonneg _) hx0
+  exact norm_mul_le_of_le ((norm_apply_le_norm X).trans hx) ((norm_apply_le_norm Y).trans hy)
 
 omit [DecidableEq d] in
 private lemma abs_trace_le_card {X : Matrix d d ℝ} {x : ℝ} (hx : ‖X‖ ≤ x) :
@@ -206,8 +205,7 @@ private lemma exists_lipschitz_gaussianLikelihood_line (m : ℕ) (Q : Matrix d d
       = B * ((m / 2 * G * ‖H‖) * (m / 2 * G * ‖H‖) + m / 2 * (G' * ‖H‖ ^ 2)) by ring]
   have hg0 : 0 ≤ m / 2 * G * ‖H‖ := mul_nonneg (mul_nonneg hm hG0) (norm_nonneg _)
   refine mul_le_mul (hf t ht) ((abs_add_le _ _).trans (add_le_add ?_ ?_)) (abs_nonneg _) hB0
-  · rw [abs_mul]
-    exact mul_le_mul (hg t ht) (hg t ht) (abs_nonneg _) hg0
+  · exact abs_mul_le_mul_of_abs_le (hg t ht) (hg t ht)
   · rw [abs_mul, abs_of_nonneg hm]
     exact mul_le_mul_of_nonneg_left (hline t ht).2 hm
 

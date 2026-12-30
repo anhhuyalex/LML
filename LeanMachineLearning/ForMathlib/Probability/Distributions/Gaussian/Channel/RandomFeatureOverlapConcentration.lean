@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.BoundedMoments
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelContinuity
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SideChannelConcentration
@@ -124,7 +125,7 @@ private theorem measurable_and_abs_overlap_le (hv : ∀ j, Measurable (v j))
 /-- The mean overlap of the side channel is the sum of the second moments of the posterior means of
 the side features. -/
 theorem quenchedPosterior_sideOverlap_eq_sum (hw : ∀ k, Measurable (w k))
-    (hv : ∀ j, Measurable (v j)) (hB : 0 ≤ B) (hwb : ∀ k x, |w k x| ≤ B)
+    (hv : ∀ j, Measurable (v j)) (hwb : ∀ k x, |w k x| ≤ B)
     (hvb : ∀ j x, |v j x| ≤ B) (a : K ⊕ ι → ℝ) :
     quenchedPosterior ν a (Sum.elim w v) (fun p x => ∑ j, v j p.1 * v j x) =
       ∑ j, ∫ p, (∫ x, v j x ∂separablePosterior ν a (Sum.elim w v) p.1 p.2) ^ 2
@@ -138,16 +139,15 @@ theorem quenchedPosterior_sideOverlap_eq_sum (hw : ∀ k, Measurable (w k))
   obtain ⟨ρ, _, hρ⟩ := exists_measure_forall_quenchedPosterior_eq_integral (ν := ν) hu a
   have hm (j : ι) : Measurable (Function.uncurry fun ξ x : α => v j ξ * v j x) :=
     ((hv j).comp measurable_fst).mul ((hv j).comp measurable_snd)
-  have hb (j : ι) (ξ x : α) : |v j ξ * v j x| ≤ B * B := by
-    rw [abs_mul]
-    exact mul_le_mul (hvb j ξ) (hvb j x) (abs_nonneg _) hB
+  have hb (j : ι) (ξ x : α) : |v j ξ * v j x| ≤ B * B :=
+    abs_mul_le_mul_of_abs_le (hvb j ξ) (hvb j x)
   obtain ⟨h1, h2⟩ := measurable_and_abs_overlap_le hv hvb
   rw [hρ _ _ h1 h2, integral_finsetSum (f := fun j (y : α × α) => v j y.1 * v j y.2) _
     fun j _ => .of_bound (hm j).aestronglyMeasurable (B * B) (ae_of_all _ fun y => hb j y.1 y.2)]
   refine Finset.sum_congr rfl fun j _ => ?_
   rw [← hρ (fun ξ x => v j ξ * v j x) _ (hm j) (hb j), quenchedPosterior_def]
   simp only [integral_const_mul]
-  exact integral_signal_mul_mean_eq hu hB hub (.inr j)
+  exact integral_signal_mul_mean_eq hu hub (.inr j)
 
 /-- **The derivative of the free entropy in the signal-to-noise ratio of the side channel** is half
 of the mean overlap of the side features. -/
@@ -176,7 +176,7 @@ theorem hasDerivAt_separableFreeEntropy_sumElim_sqrt (hw : ∀ k, Measurable (w 
   refine h'.congr_deriv ?_
   have e0 := e t
   simp only [sub_self, zero_mul, add_zero] at e0
-  rw [quenchedPosterior_sideOverlap_eq_sum hw hv hB hwb hvb, Fintype.sum_sum_type, e0,
+  rw [quenchedPosterior_sideOverlap_eq_sum hw hv hwb hvb, Fintype.sum_sum_type, e0,
     Finset.sum_div]
   simp only [Sum.elim_inl, Sum.elim_inr, separableMean_def]
   simp [div_eq_inv_mul]
@@ -193,8 +193,8 @@ theorem convexOn_separableFreeEntropy_sumElim_sqrt (hw : ∀ k, Measurable (w k)
     exacts [hw k, hv j]
   refine MonotoneOn.convexOn_of_hasDerivAt (convex_Ioi 0) isOpen_Ioi (fun _ ht =>
     hasDerivAt_separableFreeEntropy_sumElim_sqrt hw hv hB hwb hvb ht) fun x _ y _ hxy => ?_
-  rw [quenchedPosterior_sideOverlap_eq_sum hw hv hB hwb hvb,
-    quenchedPosterior_sideOverlap_eq_sum hw hv hB hwb hvb]
+  rw [quenchedPosterior_sideOverlap_eq_sum hw hv hwb hvb,
+    quenchedPosterior_sideOverlap_eq_sum hw hv hwb hvb]
   refine div_le_div_of_nonneg_right (Finset.sum_le_sum fun j _ =>
     integral_sq_separableMean_mono hu ?_ (hv j) (hvb j)) zero_le_two
   rintro (k | i)
@@ -235,7 +235,7 @@ private theorem measurable_quenchedPosterior_sideChannel
 
 /-- The conditional mean of the overlap, a bounded random variable. -/
 private theorem measurable_and_quenchedPosterior_sideOverlap_mem
-    (hW : ∀ k, Measurable (Function.uncurry (W k))) (hv : ∀ j, Measurable (v j)) (hB : 0 ≤ B)
+    (hW : ∀ k, Measurable (Function.uncurry (W k))) (hv : ∀ j, Measurable (v j))
     (hWb : ∀ k ω x, |W k ω x| ≤ B) (hvb : ∀ j x, |v j x| ≤ B) (t : ℝ) :
     (Measurable fun ω => quenchedPosterior ν (Sum.elim b fun _ => √t)
       (Sum.elim (fun k => W k ω) v) (fun p x => ∑ j, v j p.1 * v j x)) ∧
@@ -248,7 +248,7 @@ private theorem measurable_and_quenchedPosterior_sideOverlap_mem
       (measurable_prodMk_left (x := t))
   simp only [Function.comp_def] at h
   refine ⟨h, fun ω => ⟨?_, ?_⟩⟩
-  · rw [quenchedPosterior_sideOverlap_eq_sum (hw ω) hv hB (fun k => hWb k ω) hvb]
+  · rw [quenchedPosterior_sideOverlap_eq_sum (hw ω) hv (fun k => hWb k ω) hvb]
     exact Finset.sum_nonneg fun j _ => integral_nonneg fun p => sq_nonneg _
   · have hu (k : K ⊕ ι) : Measurable (Sum.elim (fun k => W k ω) v k) := by
       rcases k with k | j
@@ -258,7 +258,7 @@ private theorem measurable_and_quenchedPosterior_sideOverlap_mem
 /-- The averages over the disorder of the conditional variance of the overlap, and the variance of
 its conditional mean, are integrable over the signal-to-noise ratio. -/
 private theorem intervalIntegrable_sideOverlap (hW : ∀ k, Measurable (Function.uncurry (W k)))
-    (hv : ∀ j, Measurable (v j)) (hB : 0 ≤ B) (hWb : ∀ k ω x, |W k ω x| ≤ B)
+    (hv : ∀ j, Measurable (v j)) (hWb : ∀ k ω x, |W k ω x| ≤ B)
     (hvb : ∀ j x, |v j x| ≤ B) {s : ℝ} (hs : 0 < s) {m A : ℝ → Ω → ℝ}
     (hm : ∀ t ω, m t ω = quenchedPosterior ν (Sum.elim b fun _ => √t)
       (Sum.elim (fun k => W k ω) v) (fun p x => ∑ j, v j p.1 * v j x))
@@ -271,7 +271,7 @@ private theorem intervalIntegrable_sideOverlap (hW : ∀ k, Measurable (Function
   obtain ⟨h1, h2⟩ := measurable_and_abs_overlap_le hv hvb
   have hmX (t : ℝ) (ω : Ω) : m t ω ∈ Icc 0 X := by
     rw [hm]
-    exact (measurable_and_quenchedPosterior_sideOverlap_mem hW hv hB hWb hvb t).2 ω
+    exact (measurable_and_quenchedPosterior_sideOverlap_mem hW hv hWb hvb t).2 ω
   have hmJ : Measurable (Function.uncurry m) := by
     simpa only [Function.uncurry_def, hm] using
       measurable_quenchedPosterior_sideChannel (ν := ν) (b := b) hW hv
@@ -353,7 +353,7 @@ theorem intervalIntegral_variance_quenchedPosterior_sideOverlap_le
   set X : ℝ := Fintype.card ι * B ^ 2 with hX
   have hw (ω : Ω) (k : K) : Measurable (W k ω) := (hW k).of_uncurry_left
   have hmX (t : ℝ) : Measurable (m t) ∧ ∀ ω, m t ω ∈ Icc 0 X :=
-    measurable_and_quenchedPosterior_sideOverlap_mem hW hv hB hWb hvb t
+    measurable_and_quenchedPosterior_sideOverlap_mem hW hv hWb hvb t
   have hF (t : ℝ) := memLp_and_variance_separableFreeEntropy_le (P₀ := P₀) (ν := ν) (b := b) hW hv
     hWb hvb t
   have h := intervalIntegral_integral_sq_deriv_sub_le (μ := P₀) (δ := δ) (s := s) (V := V)
@@ -402,7 +402,7 @@ theorem intervalIntegral_integral_quenchedPosterior_sq_sideOverlap_sub_mean_le
         B ^ 2 * Fintype.card ι / 2) +
       (4 * δ * (Fintype.card ι * B ^ 2) ^ 2 + 72 * V * s / δ ^ 2) := by
   have hs : 0 < s := by linarith
-  obtain ⟨hAi, hA, hD⟩ := intervalIntegrable_sideOverlap (P₀ := P₀) (ν := ν) (b := b) hW hv hB hWb
+  obtain ⟨hAi, hA, hD⟩ := intervalIntegrable_sideOverlap (P₀ := P₀) (ν := ν) (b := b) hW hv hWb
     hvb hs (fun _ _ => rfl) fun _ _ => rfl
   obtain ⟨h1, h2⟩ := measurable_and_abs_overlap_le hv hvb
   have hsum := add_le_add
@@ -412,7 +412,7 @@ theorem intervalIntegral_integral_quenchedPosterior_sq_sideOverlap_sub_mean_le
       hB hWb hvb hb hδ (by linarith) hV)
   rw [← intervalIntegral.integral_add hA hD] at hsum
   refine (le_of_eq (intervalIntegral.integral_congr fun t _ => ?_)).trans hsum
-  obtain ⟨hm, hmX⟩ := measurable_and_quenchedPosterior_sideOverlap_mem (ν := ν) (b := b) hW hv hB
+  obtain ⟨hm, hmX⟩ := measurable_and_quenchedPosterior_sideOverlap_mem (ν := ν) (b := b) hW hv
     hWb hvb t
   have hu (ω : Ω) (k : K ⊕ ι) : Measurable (Sum.elim (fun k => W k ω) v k) := by
     rcases k with k | j

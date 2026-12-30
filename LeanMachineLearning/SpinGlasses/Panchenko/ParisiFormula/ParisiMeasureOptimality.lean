@@ -12,6 +12,7 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunc
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.WeightFunctionTangent
 import Mathlib.Order.Monotone.Extension
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.DerivSecondMomentOfWeight
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AeEqIntegral
 
 /-!
 # The first-order condition for the Parisi measure
@@ -357,9 +358,9 @@ theorem ae_parisiPotential_eq_of_forall_le {μ : Measure (Icc (0 : ℝ) 1)} [IsP
       parisiFunctionalOfLaw f Cz Cy μ ≤ parisiFunctionalOfLaw f Cz Cy ν) :
     ∀ᵐ x : Icc (0 : ℝ) 1 ∂μ,
       parisiPotential f Cz Cy μ x = ∫ y, parisiPotential f Cz Cy μ y ∂μ :=
-  ae_eq_integral_of_forall_integral_le (integrable_parisiPotential hzm hz0 hf hD hf' hD₂ hCy
-    μ μ) fun x => (forall_parisiFunctionalOfLaw_le_iff hzm hz0 hf hD hf' hD₂ hconv hCy μ).1 hμ x
-      x.property
+  ae_eq_integral_of_ae_integral_le (integrable_parisiPotential hzm hz0 hf hD hf' hD₂ hCy μ μ)
+    (.of_forall fun x =>
+      (forall_parisiFunctionalOfLaw_le_iff hzm hz0 hf hD hf' hD₂ hconv hCy μ).1 hμ x x.property)
 
 /-- **The support of the minimizer consists of minimum points of its potential.** Here `Cz` is
 continuous, so the potential is continuous. -/

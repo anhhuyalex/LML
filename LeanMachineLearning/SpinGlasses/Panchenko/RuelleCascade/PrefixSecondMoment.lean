@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Data.Fin.CommonPrefix
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.InfinitePi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
@@ -530,8 +531,7 @@ theorem integral_integral_labelLaw_pi_pair_eq_prefixSecondMoment {ι S : Type*}
   simp_rw [← leafLabel_component]
   have hbound (i : ι) (σ : S) (x : (Σ p : ℕ, Fin p → ℕ) → ℕ → E) :
       |h i (leafLabel x (a σ)) * h i (leafLabel x (b σ))| ≤ M i * M i :=
-    (abs_mul _ _).trans_le (mul_le_mul (hM i (leafLabel x (a σ))) (hM i (leafLabel x (b σ)))
-      (abs_nonneg _) ((abs_nonneg _).trans (hM i (leafLabel x (a σ)))))
+    abs_mul_le_mul_of_abs_le (hM i (leafLabel x (a σ))) (hM i (leafLabel x (b σ)))
   rw [integral_integral_labelLaw_pi_prod τ μ t hD hC hg hbound]
   simp_rw [integral_leafLabel_mul_eq_prefixSecondMoment τ (hh _) (hM _)]
 

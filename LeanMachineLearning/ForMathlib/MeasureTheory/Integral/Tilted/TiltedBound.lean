@@ -51,10 +51,9 @@ theorem abs_integral_mul_sub_integral_mul_le_of_abs_le {ρ : Measure Ξ}
   have h1 : |∫ ξ, f ξ * g ξ ∂ρ| ≤ M * B :=
     norm_integral_le_of_forall_norm_le (Y := fun ξ => f ξ * g ξ) (mul_nonneg hM hB) fun ξ =>
       abs_mul_le_mul_of_abs_le (hf ξ) (hg ξ)
-  have h2 : |(∫ ξ, f ξ ∂ρ) * ∫ ξ, g ξ ∂ρ| ≤ M * B := by
-    rw [abs_mul]
-    exact mul_le_mul (norm_integral_le_of_forall_norm_le (Y := f) hM hf)
-      (norm_integral_le_of_forall_norm_le (Y := g) hB hg) (abs_nonneg _) hM
+  have h2 : |(∫ ξ, f ξ ∂ρ) * ∫ ξ, g ξ ∂ρ| ≤ M * B :=
+    abs_mul_le_mul_of_abs_le (norm_integral_le_of_forall_norm_le (Y := f) hM hf)
+      (norm_integral_le_of_forall_norm_le (Y := g) hB hg)
   exact (abs_sub _ _).trans ((add_le_add h1 h2).trans_eq (by ring))
 
 /-- **A uniform bound on a real observable bounds its tilted average in absolute value**, for every

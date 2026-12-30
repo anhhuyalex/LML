@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.UniqueMaximizerEnvelope
 import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivConvergence
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CurriedDominatedConvergence
@@ -260,7 +261,7 @@ theorem exists_tendsto_randomPerceptronParisiValue_rescaled_and_hasDerivAt
       (K := fun θ r => (1 + (y - 1) * s θ) ^ 2 * K θ r) (B := 2 * B) hf
       (fun θ => (hfu θ).imp_right fun h => by funext x; simp [h])
       ((((hsm.comp measurable_fst).const_mul (y - 1)).const_add 1).mul hu)
-      (fun θ x => (abs_mul _ _).trans_le (mul_le_mul (hc hy θ) (hB θ x) (abs_nonneg _) two_pos.le))
+      (fun θ x => abs_mul_le_mul_of_abs_le (hc hy θ) (hB θ x))
       (fun θ r hr => by
         rw [← hK θ r hr, ← integral_const_mul]
         exact integral_congr_ae (ae_of_all _ fun z => by ring)) hα
@@ -301,11 +302,10 @@ theorem tendsto_rescaled_isingPatternFreeEnergy
       ((𝓝[≠] 0).curry atTop) (𝓝 L) := by
   have h1 (ε : ℝ) := (hf.add_const_mul (g := fun θ x => (1 + (y - 1) * s θ) * u θ x)
     ((((hsm.comp measurable_fst).const_mul (y - 1)).const_add 1).mul hu)
-    (B := (1 + |y - 1|) * B) (fun θ x => (abs_mul _ _).trans_le (mul_le_mul
-      ((abs_add_le _ _).trans (by
+    (B := (1 + |y - 1|) * B) (fun θ x => abs_mul_le_mul_of_abs_le ((abs_add_le _ _).trans (by
         rw [abs_one, abs_mul]
         exact add_le_add_right (mul_le_of_le_one_right (abs_nonneg _) (hs θ)) 1))
-      (hB θ x) (abs_nonneg _) (by positivity))) ε).tendsto_integral_isingPatternFreeEnergy hM
+      (hB θ x)) ε).tendsto_integral_isingPatternFreeEnergy hM
   have h2 : α * ∫ θ, (1 + (y - 1) * s θ) * ∫ x, u θ x ∂gaussianReal 0 1 ∂ν =
       α * (∫ θ, ∫ x, u θ x ∂gaussianReal 0 1 ∂ν) +
         (y - 1) * (α * ∫ θ, s θ * ∫ x, u θ x ∂gaussianReal 0 1 ∂ν) := by

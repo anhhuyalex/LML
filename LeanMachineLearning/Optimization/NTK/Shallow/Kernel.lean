@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 public import LeanMachineLearning.Optimization.Renormalization.Activation
@@ -253,8 +254,7 @@ lemma abs_ntkSummand_le {σ' : ℝ → ℝ} {C : ℝ} (hC : ∀ z, |σ' z| ≤ C
     (x x' : Fin d → ℝ) (w : Fin d → ℝ) :
     |σ' (w ⬝ᵥ x) * σ' (w ⬝ᵥ x')| ≤ C * C := by
   have hC0 : 0 ≤ C := le_trans (abs_nonneg (σ' 0)) (hC 0)
-  rw [abs_mul]
-  exact mul_le_mul (hC _) (hC _) (abs_nonneg _) hC0
+  exact abs_mul_le_mul_of_abs_le (hC _) (hC _)
 
 /-- The product `w ↦ σ'(wᵀx) · σ'(wᵀx')` is integrable against the Gaussian
 row measure when `σ'` is measurable and bounded. -/

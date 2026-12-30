@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.MonotoneAlongLevelCurve
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.RelativeConvexity
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.GaussianStepSlopeAssociation
@@ -212,9 +213,8 @@ private theorem continuousAt_deriv_mean_one_param (hJ : IsOpen J) (hθ : θ ∈ 
     hfc ζ δ x
   have h3 := continuousAt_mean_one_param hJ hθ hf hD hd hC hGm hGC hGc ζ δ x
   have h4 := continuousAt_mean_one_param hJ hθ hf hD hd hC (G := fun θ z => deriv (f θ) z * G θ z)
-    (C' := D * C') (fun θ h => (measurable_deriv (f θ)).mul (hGm θ h)) (fun θ h z => by
-      rw [abs_mul]
-      exact mul_le_mul (hD θ h z) (hGC θ h z) (abs_nonneg _) ((abs_nonneg _).trans (hD θ h z)))
+    (C' := D * C') (fun θ h => (measurable_deriv (f θ)).mul (hGm θ h)) (fun θ h z =>
+      abs_mul_le_mul_of_abs_le (hD θ h z) (hGC θ h z))
     (fun z => (hfc z).mul (hGc z)) ζ δ x
   refine (h1.add ((h4.sub (h2.mul h3)).const_mul (ζ 0))).congr
     (eventually_of_mem (hJ.mem_nhds hθ) fun η hη => ?_)
@@ -330,9 +330,7 @@ private theorem continuous_deriv_mean_one (hg : Differentiable ℝ g) (hD : ∀ 
   have h2 := continuous_mean_one hg hD hg' hD ζ δ
   have h3 := continuous_mean_one hg hD hh.continuous hC ζ δ
   have h4 := continuous_mean_one hg hD (h := fun z => deriv g z * h z) (C := D * C)
-    (hg'.mul hh.continuous) (fun x => by
-    rw [abs_mul]
-    exact mul_le_mul (hD x) (hC x) (abs_nonneg _) ((abs_nonneg _).trans (hD x))) ζ δ
+    (hg'.mul hh.continuous) (fun x => abs_mul_le_mul_of_abs_le (hD x) (hC x)) ζ δ
   exact h1.add ((h4.sub (h2.mul h3)).const_mul (ζ 0))
 
 /-- The slope after one step has a positive derivative. -/
@@ -404,9 +402,7 @@ private theorem IncreasesAtFixedSlope.ineq_step (hA : IncreasesAtFixedSlope J D�
     have m3 := measurable_deriv (deriv (f θ))
     refine parisiRecursionMean_mono hK.continuous.measurable hK.isBigO_one_add_abs (by fun_prop)
       (C := L * D₂ * L) (fun z => ?_) (hA.measA θ hθ) (hA.absA'' θ hθ) (fun z => ?_) 1 ζ δ x
-    · rw [abs_mul]
-      exact mul_le_mul (hLb (hA.absA' θ hθ) z) (hq (hF.absH' θ hθ) z) (abs_nonneg _)
-        ((abs_nonneg _).trans (hLb (hA.absA' θ hθ) z))
+    · exact abs_mul_le_mul_of_abs_le (hLb (hA.absA' θ hθ) z) (hq (hF.absH' θ hθ) z)
     · rw [← mul_div_assoc, div_le_iff₀ (h0 z)]
       exact (hA.ineq θ hθ z).trans_eq (mul_comm _ _)
   have h5 := deriv_mean_one_pos hg hD hg' hD₂ h0 hζ δ x
@@ -497,9 +493,7 @@ private theorem IncreasesAtFixedSlope.step (hJ : IsOpen J)
   have hdA (θ) (hθ : θ ∈ J) := hasDerivAt_mean_one (hF.diff θ hθ) (hF.abs_deriv_le θ hθ)
     (hA.diffA θ hθ) (hA.absA θ hθ) (hL θ hθ) ζ δ
   have hmul {u v : ℝ → ℝ} (hu : ∀ x, |u x| ≤ C') (hv : ∀ x, |v x| ≤ C) (x : ℝ) :
-      |u x * v x| ≤ C' * C := by
-    rw [abs_mul]
-    exact mul_le_mul (hu x) (hv x) (abs_nonneg _) ((abs_nonneg _).trans (hu x))
+      |u x * v x| ≤ C' * C := abs_mul_le_mul_of_abs_le (hu x) (hv x)
   have hC₃ (θ) (hθ : θ ∈ J) : C' ≤ C' + |ζ 0| * |C' * C + C' * C| :=
     le_add_of_nonneg_right (by positivity)
   refine ⟨C' + |ζ 0| * |C' * C + C' * C|, fun θ x => parisiRecursionMean (f θ) (A' θ) 1 ζ δ x +
@@ -660,9 +654,7 @@ private theorem continuous_deriv_secondMoment_two_levels (hg : Differentiable �
       exact mul_le_mul (mul_le_mul_of_nonneg_left ((hb a).2.1 z) two_pos.le) ((hb a).2.2.2 z)
         (abs_nonneg _) (by positivity)
   have k2 := key (G := fun a z => deriv U₁(g, ζ, δ a) z * deriv U₁(g, ζ, δ a) z ^ 2)
-    (C := D * D ^ 2) (c1.mul (c1.pow 2)) fun a z => by
-      rw [abs_mul]
-      exact mul_le_mul ((hb a).2.1 z) (hp a z) (abs_nonneg _) hD0
+    (C := D * D ^ 2) (c1.mul (c1.pow 2)) fun a z => abs_mul_le_mul_of_abs_le ((hb a).2.1 z) (hp a z)
   have k3 := key (G := fun a => deriv U₁(g, ζ, δ a)) c1 fun a => (hb a).2.1
   have k4 := key (G := fun a z => deriv U₁(g, ζ, δ a) z ^ 2) (c1.pow 2) hp
   exact k1.add ((k2.sub (k3.mul k4)).const_mul (ζ 0))

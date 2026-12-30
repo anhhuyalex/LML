@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.MeasureTheory.Measure.Support
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AeEqIntegral
 
 /-!
 # The first-order condition for a functional of probability measures
@@ -22,8 +23,7 @@ almost everywhere, and on the support of `μ` if `Ψ` is continuous.
 ## Main results
 
 * `MeasureTheory.forall_le_iff_forall_integral_le_of_tangent`: the first-order condition.
-* `MeasureTheory.ae_eq_integral_of_forall_integral_le`,
-  `MeasureTheory.eq_integral_of_mem_support_of_forall_integral_le`: complementary slackness.
+* `MeasureTheory.eq_integral_of_mem_support_of_forall_integral_le`: complementary slackness.
 -/
 
 public section
@@ -55,20 +55,12 @@ theorem forall_le_iff_forall_integral_le_of_tangent (ha : 0 < a)
     rw [integral_const, probReal_univ, one_smul] at h1
     exact sub_nonneg.1 ((mul_nonneg ha.le (sub_nonneg.2 h1)).trans (htan ν))
 
-/-- A function that is at least its mean at every point is almost everywhere equal to its mean. -/
-theorem ae_eq_integral_of_forall_integral_le (hΨ : Integrable Ψ μ)
-    (h : ∀ x, ∫ y, Ψ y ∂μ ≤ Ψ x) : ∀ᵐ x ∂μ, Ψ x = ∫ y, Ψ y ∂μ := by
-  filter_upwards [(integral_eq_zero_iff_of_nonneg (f := fun x => Ψ x - ∫ y, Ψ y ∂μ)
-    (fun x => sub_nonneg.2 (h x)) (hΨ.sub (integrable_const _))).1 (by
-      simp [integral_sub hΨ (integrable_const _)])] with x hx
-  exact sub_eq_zero.1 hx
-
 /-- A continuous function that is at least its mean at every point is equal to its mean on the
 support of the measure. -/
 theorem eq_integral_of_mem_support_of_forall_integral_le [TopologicalSpace X]
     (hc : Continuous Ψ) (hΨ : Integrable Ψ μ)
     (h : ∀ x, ∫ y, Ψ y ∂μ ≤ Ψ x) {x : X} (hx : x ∈ μ.support) : Ψ x = ∫ y, Ψ y ∂μ :=
   Measure.support_subset_of_isClosed (isClosed_eq hc continuous_const)
-    (ae_eq_integral_of_forall_integral_le hΨ h) hx
+    (ae_eq_integral_of_ae_integral_le hΨ (.of_forall h)) hx
 
 end MeasureTheory
