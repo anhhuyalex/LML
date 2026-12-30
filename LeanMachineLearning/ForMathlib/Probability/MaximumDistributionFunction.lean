@@ -53,8 +53,8 @@ theorem integral_cdf_pow_of_noAtoms [NullSingletonClass ν] (n : ℕ) :
   rw [Measure.map_quantile_volume_Ioo] at h1
   rw [h1, setIntegral_congr_fun measurableSet_Ioo (g := fun u ↦ u ^ n)
       fun u hu ↦ congrArg (· ^ n) (Measure.cdf_quantile_of_noAtoms ν hu.1 hu.2),
-    ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le zero_le_one, integral_pow]
-  simp
+    ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le zero_le_one]
+  simp [integral_pow]
 
 /-- **The distribution function at the maximum of a sample**: for `n ≥ 1` independent variables with
 an atomless law `ν`, the mean of `ν (-∞, max_i x i]` is `n / (n + 1)`. -/
@@ -81,8 +81,8 @@ theorem integral_cdf_iSup_pi [Nonempty ι] [NullSingletonClass ν] :
         obtain ⟨i, hi⟩ := exists_eq_ciSup_of_finite (f := x)
         exact hi ▸ h i⟩
     have h4 : P.real {x : ι → ℝ | y ≤ ⨆ i, x i}ᶜ = cdf ν y ^ Fintype.card ι := by
-      rw [h3, measureReal_def, Measure.pi_pi, Finset.prod_const, Finset.card_univ,
-        ENNReal.toReal_pow, cdf_eq_real, ← measureReal_congr Iio_ae_eq_Iic, measureReal_def]
+      rw [h3, cdf_eq_real, ← measureReal_congr Iio_ae_eq_Iic]
+      simp [P, measureReal_def, Measure.pi_pi]
     have h5 : MeasurableSet {x : ι → ℝ | y ≤ ⨆ i, x i} := measurableSet_le measurable_const hsup
     rw [← h4, probReal_compl_eq_one_sub h5, sub_sub_cancel, ← integral_indicator_one h5]
     rfl

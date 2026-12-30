@@ -96,8 +96,9 @@ theorem lintegral_ofReal_le_mul_one_add_log {P : Measure Ω} [IsProbabilityMeasu
     (s := c * log K) (inv_pos.2 hc) fun u hu ↦
       (h _ (add_nonneg hlog hu.le)).trans_eq (by rw [neg_mul, inv_mul_eq_div, neg_div])
   have h2 : K * exp (-c⁻¹ * (c * log K)) / c⁻¹ = c := by
-    rw [neg_mul, inv_mul_cancel_left₀ hc.ne', exp_neg, exp_log (zero_lt_one.trans_le hK),
-      mul_inv_cancel₀ (zero_lt_one.trans_le hK).ne', one_div, inv_inv]
+    have hK0 := zero_lt_one.trans_le hK
+    rw [neg_mul, inv_mul_cancel_left₀ hc.ne', exp_neg, exp_log hK0]
+    rw [mul_inv_cancel₀ hK0.ne', one_div, inv_inv]
   calc ∫⁻ ω, ENNReal.ofReal (Y ω) ∂P
       ≤ ∫⁻ ω, (ENNReal.ofReal (Y ω - c * log K) + ENNReal.ofReal (c * log K)) ∂P :=
         lintegral_mono fun ω ↦ (congrArg ENNReal.ofReal (sub_add_cancel _ _).symm).trans_le

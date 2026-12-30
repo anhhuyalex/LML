@@ -200,7 +200,8 @@ theorem concaveOn_cdf_map_abs_gaussianReal :
   refine ⟨convex_Ici 0, fun x hx y hy a b ha hb hab => ?_⟩
   have h := (strictConvexOn_cdf_gaussianReal 0 one_ne_zero).convexOn.2 (neg_nonpos.2 hx)
     (neg_nonpos.2 hy) ha hb hab
-  rw [smul_neg, smul_neg, ← neg_add, hsymm, hsymm, hsymm] at h
+  rw [smul_neg, smul_neg, ← neg_add] at h
+  simp only [hsymm] at h
   rw [cdf_map_abs_gaussianReal hx, cdf_map_abs_gaussianReal hy,
     cdf_map_abs_gaussianReal (convex_Ici 0 hx hy ha hb hab)]
   simp only [smul_eq_mul] at h ⊢

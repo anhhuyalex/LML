@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Moments.SubGaussian
 import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDomination
+import LeanMachineLearning.ForMathlib.Topology.Instances.ENNReal.Lemmas
 
 /-!
 # The second moment of the maximum of sub-Gaussian variables
@@ -40,13 +41,7 @@ theorem lintegral_iSup_sq_le_of_hasSubgaussianMGF {P : Measure Ω} [IsProbabilit
     exact zero_le
   have hc0 : (0 : ℝ) < 2 * c := by positivity
   have hd : (1 : ℝ) ≤ Fintype.card κ := by exact_mod_cast Fintype.card_pos
-  have hsup (ω : Ω) : ⨆ j, ENNReal.ofReal (X j ω ^ 2) = ENNReal.ofReal (⨆ j, X j ω ^ 2) := by
-    refine le_antisymm (iSup_le fun j ↦ ENNReal.ofReal_le_ofReal
-      (le_ciSup (f := fun j ↦ X j ω ^ 2) (Set.finite_range _).bddAbove j)) ?_
-    obtain ⟨j, hj⟩ := exists_eq_ciSup_of_finite (f := fun j ↦ X j ω ^ 2)
-    rw [← hj]
-    exact le_iSup (fun j ↦ ENNReal.ofReal (X j ω ^ 2)) j
-  simp only [hsup]
+  simp only [ENNReal.iSup_ofReal_of_bddAbove (Set.finite_range _).bddAbove]
   refine lintegral_ofReal_le_mul_one_add_log (by linarith) hc0 fun s hs ↦ ?_
   have hj (j : κ) : P {ω | s < X j ω ^ 2} ≤ ENNReal.ofReal (2 * exp (-s / (2 * c))) := by
     have h1 (Y : Ω → ℝ) (hY : HasSubgaussianMGF Y c P) :
@@ -64,8 +59,8 @@ theorem lintegral_iSup_sq_le_of_hasSubgaussianMGF {P : Measure Ω} [IsProbabilit
     _ ≤ ∑ j, P {ω | s < X j ω ^ 2} := measure_iUnion_fintype_le _ _
     _ ≤ ∑ _j : κ, ENNReal.ofReal (2 * exp (-s / (2 * c))) := Finset.sum_le_sum fun j _ ↦ hj j
     _ = _ := by
-        rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← ENNReal.ofReal_natCast,
-          ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
+        rw [← ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity]
+        simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
         ring_nf
 
 end ProbabilityTheory

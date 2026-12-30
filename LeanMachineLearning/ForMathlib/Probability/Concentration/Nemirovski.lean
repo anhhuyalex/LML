@@ -12,6 +12,7 @@ import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
 import LeanMachineLearning.ForMathlib.Probability.Moments.SelfNormalizedSum
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.MaximumSecondMoment
+import LeanMachineLearning.ForMathlib.Topology.Instances.ENNReal.Lemmas
 import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
@@ -83,11 +84,7 @@ private theorem lintegral_iSup_sq_sum_rademacher_le (a : ι → κ → ℝ) :
   refine (lintegral_iSup_sq_le_of_hasSubgaussianMGF hX).trans_eq ?_
   rw [mul_right_comm, ENNReal.ofReal_mul (mul_nonneg zero_le_two one_add_log_two_mul_card_nonneg),
     hc]
-  congr 1
-  refine le_antisymm ?_ (iSup_le fun j ↦ ENNReal.ofReal_le_ofReal ((hle j).trans_eq hc))
-  obtain ⟨j, hj⟩ := exists_eq_ciSup_of_finite (f := fun j ↦ ∑ i, a i j ^ 2)
-  rw [← hj]
-  exact le_iSup (fun j ↦ ENNReal.ofReal (∑ i, a i j ^ 2)) j
+  rw [ENNReal.iSup_ofReal_of_bddAbove (Set.finite_range _).bddAbove]
 
 /-- **Nemirovski's inequality for symmetric vectors.** Let `x i` be random vectors in `ℝ^d` whose
 joint law does not change if some of the `x i` are replaced by `-x i`; for example, independent
@@ -210,7 +207,8 @@ theorem lintegral_iSup_sq_sum_pi_le (h0 : ∀ i j, ∫ y, y j ∂μ i = 0) :
     have h1 : ∫⁻ p, S p.1 ∂P.prod P = ∫⁻ x, S x ∂P := measurePreserving_fst.lintegral_comp hSm
     have h2 : ∫⁻ p, S p.2 ∂P.prod P = ∫⁻ x, S x ∂P := measurePreserving_snd.lintegral_comp hSm
     rw [lintegral_add_left (by fun_prop), lintegral_const_mul _ (by fun_prop),
-      lintegral_const_mul _ (by fun_prop), h1, h2, ← add_mul]
+      lintegral_const_mul _ (by fun_prop)]
+    rw [h1, h2, ← add_mul]
     norm_num
   calc ∫⁻ x, ⨆ j, ENNReal.ofReal ((∑ i, x i j) ^ 2) ∂P
       ≤ ∫⁻ x, ∫⁻ w, ⨆ j, ENNReal.ofReal ((∑ i, (x - w) i j) ^ 2) ∂P ∂P :=

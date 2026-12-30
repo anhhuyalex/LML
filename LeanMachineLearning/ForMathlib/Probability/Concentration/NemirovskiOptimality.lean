@@ -100,14 +100,14 @@ private theorem lintegral_iSup_sum_sq_gaussian_le (n : ℕ) :
       ≤ ∫⁻ x, (ENNReal.ofReal n + ∑ j, ENNReal.ofReal |∑ i, (x i j ^ 2 - 1)|) ∂P :=
         lintegral_mono hle
     _ = ENNReal.ofReal n + ∑ j, ∫⁻ x, ENNReal.ofReal |∑ i, (x i j ^ 2 - 1)| ∂P := by
-        rw [lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one,
-          lintegral_finsetSum _ fun j _ ↦ by fun_prop]
+        rw [lintegral_add_left measurable_const, lintegral_finsetSum _ fun j _ ↦ by fun_prop]
+        simp
     _ ≤ ENNReal.ofReal n + ∑ _j : κ, ENNReal.ofReal √(2 * n) := by
         gcongr with j; exact hdev j
     _ = _ := by
-        rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← ENNReal.ofReal_natCast,
-          ← ENNReal.ofReal_mul (Nat.cast_nonneg _), ← ENNReal.ofReal_add (Nat.cast_nonneg _)
-            (by positivity)]
+        rw [← ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ Real.sqrt_nonneg _,
+          ← ENNReal.ofReal_add (Nat.cast_nonneg _) (by positivity)]
+        simp
 
 /-- **A lower bound for the constant in Nemirovski's inequality.** If the inequality holds with the
 constant `K` for all finite families of independent standard Gaussian vectors in `ℝ^d`, then `K` is
@@ -128,8 +128,10 @@ theorem integral_norm_sq_le_of_forall_nemirovski {K : ℝ} (hK0 : 0 ≤ K)
       obtain ⟨j, hj⟩ := Finite.exists_max fun j ↦ |∑ i, (√n)⁻¹ * x i j|
       refine (ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (norm_nonneg _)
         ((pi_norm_le_iff_of_nonneg (abs_nonneg _)).2 hj) 2)).trans ?_
-      rw [sq_abs, ← Finset.mul_sum, mul_pow, inv_pow, Real.sq_sqrt hn'.le,
-        ENNReal.ofReal_mul (inv_nonneg.2 hn'.le)]
+      have hsq : |∑ i, (√n)⁻¹ * x i j| ^ 2 = (n : ℝ)⁻¹ * (∑ i, x i j) ^ 2 := by
+        rw [sq_abs, ← Finset.mul_sum, mul_pow]
+        rw [inv_pow, Real.sq_sqrt hn'.le]
+      rw [hsq, ENNReal.ofReal_mul (inv_nonneg.2 hn'.le)]
       exact mul_le_mul_right (le_iSup (fun j ↦ ENNReal.ofReal ((∑ i, x i j) ^ 2)) j) _
     have hmp := measurePreserving_sum_div_sqrt (κ := κ) hn
     have h1 : ENNReal.ofReal a ≤ ENNReal.ofReal
