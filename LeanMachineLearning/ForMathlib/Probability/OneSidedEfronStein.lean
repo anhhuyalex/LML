@@ -30,6 +30,8 @@ supremum, where a maximizer at `x` is still available at the new point.
   integrability assumption.
 * `ProbabilityTheory.memLp_and_variance_pi_le_integral_of_sum_sq_max_le`: if the sum of the squared
   drops of `f` at `x` is at most `V x`, then `Var f ≤ E V`.
+* `ProbabilityTheory.memLp_and_variance_pi_le_integral_of_sum_sq_sub_le`: the same for lower bounds
+  `a i ≤ f` that do not depend on the coordinate `i`, if `∑ i, (f - a i)² ≤ V`.
 * `ProbabilityTheory.entropy_exp_pi_le_of_sum_sq_max_le`: then also
   `Ent(exp (s f)) ≤ s² E[V exp (s f)]` for `s ≥ 0`.
 
@@ -153,6 +155,25 @@ theorem memLp_and_variance_pi_le_integral_of_sum_sq_max_le (hf : Measurable f)
   exact ⟨(evariance_lt_top_iff_memLp hf.aestronglyMeasurable).1
     (key.trans_lt ENNReal.ofReal_lt_top),
     ENNReal.toReal_le_of_le_ofReal (integral_nonneg_of_ae hV0) key⟩
+
+/-- **The variance under a bound for the distances to lower bounds.** Let `a i ≤ f`, where `a i`
+does not depend on the coordinate `i`, and let `∑ i, (f - a i)² ≤ V`. Then `f` is square integrable
+and `Var f ≤ E V`. -/
+theorem memLp_and_variance_pi_le_integral_of_sum_sq_sub_le {a : ι → (∀ i, α i) → ℝ}
+    (hf : Measurable f) (hV : Integrable V (Measure.pi P))
+    (hai : ∀ i x y, a i (update x i y) = a i x)
+    (h : ∀ᵐ x ∂Measure.pi P, ∀ i, a i x ≤ f x)
+    (hv : ∀ᵐ x ∂Measure.pi P, ∑ i, (f x - a i x) ^ 2 ≤ V x) :
+    MemLp f 2 (Measure.pi P) ∧ Var[f; Measure.pi P] ≤ ∫ x, V x ∂Measure.pi P := by
+  refine memLp_and_variance_pi_le_integral_of_sum_sq_max_le hf hV ?_
+  filter_upwards [hv, h, ae_all_iff.2 fun i ↦ TauCeti.ae_ae_pi_update P i (ae_all_iff.1 h i)]
+    with x hx h1 h2
+  filter_upwards [ae_all_iff.2 fun i ↦
+    (Measure.quasiMeasurePreserving_eval P i).ae (h2 i)] with y hy
+  refine (Finset.sum_le_sum fun i _ ↦ pow_le_pow_left₀ (le_max_right _ _) ?_ 2).trans hx
+  have h3 := hy i
+  simp only [eval, hai] at h3
+  exact max_le (sub_le_sub_left h3 _) (sub_nonneg.2 (h1 i))
 
 /-- **The entropy under a bound for the squared drops.** Under the assumptions of
 `memLp_and_variance_pi_le_integral_of_sum_sq_max_le`, `Ent(exp (s f)) ≤ s² E[V exp (s f)]` for

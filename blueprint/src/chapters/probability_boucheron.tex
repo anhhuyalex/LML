@@ -142,6 +142,58 @@ By assumption $\log\frac a{1-a}\ge1+\log2$. Also $(1-a)\log(1-a)\ge-\frac1e\ge-a
 The theorem of the book also states $a\le h(a,\frac{1-a}N)$. This is false for $a=\frac1{N+1}$, which the theorem allows: then $\frac{1-a}N=a$ and $h(a,a)=0$. This value occurs if all $P_i$ are the uniform law on $N+1$ points and the $A_i$ are the single points. The inequality $a\log(N+1)\le h(a,\frac{1-a}N)$ for $\frac{2e}{2e+1}\le a<1$ can be used in its place.
 \end{remark}
 
+\section{The entropy method (Chapter~6)}\label{sec:boucheron:entropy-method}
+
+Let $\operatorname{Ent}(Y)=\mathbb E[Y\log Y]-\mathbb EY\log\mathbb EY$. If $K(s)=\log\mathbb Ee^{sX}$, then $\operatorname{Ent}(e^{sX})=(sK'(s)-K(s))\,\mathbb Ee^{sX}$. So a bound for the entropy of $e^{sX}$ is a differential inequality for $K$, and an integration gives a bound for $K$. This is Herbst's argument.
+
+\begin{lemma}[Herbst's argument with a comparison function]\label{lem:boucheron:herbst-comparison}
+  \lean{ProbabilityTheory.cgf_le_of_entropy_le_mul_deriv_sub, ProbabilityTheory.cgf_le_of_entropy_le_mul_exp_sub}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Proposition~6.1 for $\psi(s)=vs^2/2$, and the proof of Theorem~6.9 for the second statement; the general form is not in the book}
+Let $X$ be integrable, $t>0$ and $\mathbb Ee^{tX}<\infty$. Let $\psi$ be differentiable on $(0,t)$ and continuous from the left at $t$, with $\psi(s)/s\to0$ for $s\to0$. If
+\[
+ \operatorname{Ent}(e^{sX})\le\bigl(s\psi'(s)-\psi(s)\bigr)\,\mathbb Ee^{sX}\qquad(0<s<t),
+\]
+then $\log\mathbb Ee^{tX}\le t\,\mathbb EX+\psi(t)$. In particular, if $v,b\ge0$ and
+$\operatorname{Ent}(e^{sX})\le v\,(e^{bs}-bs-1)\,\mathbb Ee^{sX}$ for $0<s<t$, then $\log\mathbb Ee^{tX}\le t\,\mathbb EX+v\,(e^{bt}-bt-1)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $G(s)=K(s)-s\,\mathbb EX-\psi(s)$. The assumption says $sG'(s)-G(s)\le0$, so $G(s)/s$ is nonincreasing. It tends to $0$ for $s\to0$, because $K(s)/s\to\mathbb EX$. Hence $G\le0$ on $(0,t)$, and at $t$ by continuity. For the second statement take $\psi(s)=v(e^{bs}-bs-1)$ and $u=bs$. Then
+$s\psi'(s)-\psi(s)=v\,(u(e^u-1)-(e^u-u-1))\ge v\,(e^u-u-1)$, since $(u-2)e^u+u+2\ge0$ for $u\ge0$.
+\end{proof}
+
+\begin{theorem}[Upper tail under a bound for the possible increments]\label{thm:boucheron:bounded-increments}
+  \lean{ProbabilityTheory.entropy_exp_pi_le_of_sum_sq_sub_le_of_le_add,
+        ProbabilityTheory.integrable_and_mgf_sub_integral_pi_le_of_sum_sq_sub_le,
+        ProbabilityTheory.measureReal_integral_add_le_bennett_of_sum_sq_sub_le,
+        ProbabilityTheory.measureReal_integral_add_le_bernstein_of_sum_sq_sub_le,
+        ProbabilityTheory.memLp_and_variance_pi_le_integral_of_sum_sq_sub_le,
+        ProbabilityTheory.integrable_and_integral_exp_le_of_ae_tendsto}
+  \leanok
+  \uses{lem:boucheron:herbst-comparison}
+\litsource{Boucheron--Lugosi--Massart, Theorem~6.9, there for $b=1$ and $Z_i=\sup_{x_i}f$; Maurer 2006}
+Let $Z=f(X)$ for independent $X_i$, let $b>0$, and let $Z_i=g_i(X)$, where $g_i$ does not depend on the coordinate $x_i$. Suppose that almost surely $Z\le Z_i\le Z+b$ for all $i$ and $\sum_i(Z_i-Z)^2\le v$. Then $\mathbb EZ^2<\infty$, and for $t\ge0$
+\[
+ \log\mathbb Ee^{t(Z-\mathbb EZ)}\le\frac v{b^2}\bigl(e^{bt}-bt-1\bigr),\qquad
+ \mathbb P(Z\ge\mathbb EZ+t)\le e^{-\frac v{b^2}h(bt/v)}\le e^{-\frac{t^2}{2(v+bt/3)}} ,
+\]
+where $h(u)=(1+u)\log(1+u)-u$. The outer inequality for the probability holds also for $v=0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:boucheron:herbst-comparison}
+Let $\varphi(u)=e^u-u-1$. The modified logarithmic Sobolev inequality (Theorem~6.6 of the book, which is part of the library Tau Ceti) gives $\operatorname{Ent}(e^{sZ})\le\sum_i\mathbb E[e^{sZ}\varphi(s(Z_i-Z))]$. The function $\varphi(u)/u^2$ is nondecreasing, so
+$\varphi(s(Z_i-Z))\le(Z_i-Z)^2\varphi(bs)/b^2$, and the sum is at most $\frac v{b^2}\varphi(bs)\,\mathbb Ee^{sZ}$. If $Z$ is bounded above, then Lemma~\ref{lem:boucheron:herbst-comparison} applies.
+
+In general, $Z$ is square integrable by the Efron--Stein inequality for $-Z$. The variables $\min(Z,n)$ satisfy the assumptions with $\min(Z_i,n)$, and $\mathbb E\min(Z,n)\le\mathbb EZ$. The bound for the exponential moments follows from Fatou's lemma for $n\to\infty$. The tails follow from Markov's inequality and from $h(u)\ge\frac{u^2}{2(1+u/3)}$. For $v=0$ use the last bound for all $w>0$ in place of $v$.
+\end{proof}
+
+\begin{remark}[Bounded differences that depend on the point]\label{rem:boucheron:x-dependent}
+\litsource{Boucheron--Lugosi--Massart, Theorem~6.5}
+Theorem~6.5 of the book bounds the upper tail if the oscillation $c_i$ of $f$ in the coordinate $x_i$ depends on the other coordinates and $\sum_ic_i^2\le4v$. This is Theorem~\ref{thm:vanhandel:two-sided-mls}, which gives both tails, for almost sure bounds.
+\end{remark}
+
 \section{Isoperimetry on the cube (Chapter~10)}\label{sec:boucheron:cube}
 
 Let $\varphi$ and $\Phi$ be the density and the distribution function of the standard Gaussian law. The \emph{Gaussian isoperimetric function} is $\gamma(u)=\varphi(\Phi^{-1}(u))$ for $0<u<1$ and

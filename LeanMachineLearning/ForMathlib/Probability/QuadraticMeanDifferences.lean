@@ -38,6 +38,8 @@ needs only the lower bounds `a i`, has the constant `1 / 2` and controls only th
 ## References
 
 * R. van Handel, *Probability in High Dimension*, Problem 3.13.
+* S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities*, Oxford University Press
+  (2013), Theorem 6.5.
 -/
 
 open MeasureTheory Function Real Set
@@ -98,22 +100,6 @@ theorem entropy_exp_pi_le_integral_of_mem_Icc (hf : Measurable f) (ha : ∀ i, M
   refine ENNReal.ofReal_le_ofReal ?_
   linarith [mul_le_mul_of_nonneg_right hx (exp_pos (f x)).le]
 
-/-- Under a bound on the sum of the squared oscillations, `f` is square integrable. -/
-private theorem memLp_two_of_sum_sq_sub_le (hf : Measurable f)
-    (hai : ∀ i x y, a i (update x i y) = a i x)
-    (h : ∀ i, ∀ᵐ x ∂Measure.pi P, f x ∈ Icc (a i x) (b i x)) {v : ℝ}
-    (hv : ∀ᵐ x ∂Measure.pi P, ∑ i, (b i x - a i x) ^ 2 ≤ v) : MemLp f 2 (Measure.pi P) := by
-  refine (memLp_and_variance_pi_le_integral_of_sum_sq_max_le (V := fun _ ↦ v) hf
-    (integrable_const _) ?_).1
-  filter_upwards [hv, ae_all_iff.2 h, ae_all_iff.2 fun i ↦ TauCeti.ae_ae_pi_update P i (h i)]
-    with x hx h1 h2
-  filter_upwards [ae_all_iff.2 fun i ↦
-    (Measure.quasiMeasurePreserving_eval P i).ae (h2 i)] with y hy
-  refine (Finset.sum_le_sum fun i _ ↦ pow_le_pow_left₀ (le_max_right _ _) ?_ 2).trans hx
-  have h3 := (hy i).1
-  simp only [eval, hai] at h3
-  exact max_le (by linarith [(h1 i).2]) (sub_nonneg.2 ((h1 i).1.trans (h1 i).2))
-
 /-- The upper half of the sub-Gaussian bound. -/
 private theorem hasSubgammaMGF_sub_integral_pi_of_mem_Icc (hf : Measurable f)
     (ha : ∀ i, Measurable (a i)) (hb : ∀ i, Measurable (b i))
@@ -121,14 +107,15 @@ private theorem hasSubgammaMGF_sub_integral_pi_of_mem_Icc (hf : Measurable f)
     (h : ∀ i, ∀ᵐ x ∂Measure.pi P, f x ∈ Icc (a i x) (b i x)) {v : ℝ≥0}
     (hv : ∀ᵐ x ∂Measure.pi P, ∑ i, (b i x - a i x) ^ 2 ≤ 4 * v) :
     TauCeti.HasSubgammaMGF (fun x ↦ f x - ∫ y, f y ∂Measure.pi P) v 0 (Measure.pi P) := by
-  have hfi := (memLp_two_of_sum_sq_sub_le hf hai h hv).integrable one_le_two
+  have hle : ∀ᵐ x ∂Measure.pi P, ∀ i, a i x ≤ f x := (ae_all_iff.2 h).mono fun x hx i ↦ (hx i).1
+  have hv' : ∀ᵐ x ∂Measure.pi P, ∑ i, (f x - a i x) ^ 2 ≤ 4 * v := by
+    filter_upwards [hv, ae_all_iff.2 h] with x hx h1
+    exact (Finset.sum_le_sum fun i _ ↦ pow_le_pow_left₀ (sub_nonneg.2 (h1 i).1)
+      (sub_le_sub_right (h1 i).2 _) 2).trans hx
+  have hfi := (memLp_and_variance_pi_le_integral_of_sum_sq_sub_le hf (integrable_const _) hai hle
+    hv').1.integrable one_le_two
   -- The one-sided theorem with a larger constant gives the exponential moments.
-  have hG := TauCeti.hasSubgammaMGF_of_sum_sq_le hfi ha hai
-    ((ae_all_iff.2 h).mono fun x hx i ↦ (hx i).1) (v := 4 * v) (by
-      filter_upwards [hv, ae_all_iff.2 h] with x hx h1
-      push_cast
-      exact (Finset.sum_le_sum fun i _ ↦ pow_le_pow_left₀ (sub_nonneg.2 (h1 i).1)
-        (sub_le_sub_right (h1 i).2 _) 2).trans hx)
+  have hG := TauCeti.hasSubgammaMGF_of_sum_sq_le hfi ha hai hle (v := 4 * v) (by simpa using hv')
   have hi (s : ℝ) (hs : 0 < s) : Integrable (fun x ↦ exp (s * f x)) (Measure.pi P) := by
     refine ((hG.integrable_exp_mul hs.le (by simp)).const_mul
       (exp (s * ∫ y, f y ∂Measure.pi P))).congr (ae_of_all _ fun x ↦ ?_)
