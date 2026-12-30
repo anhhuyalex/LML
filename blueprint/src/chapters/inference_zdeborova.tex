@@ -3356,6 +3356,7 @@ measures have mass one; this reduces $g$ to $g\varphi$.
         MeasureTheory.integral_cauchyPDFReal_smul_swap, MeasureTheory.tendstoUniformly_integral_cauchyPDFReal,
         MeasureTheory.norm_integral_sub_integral_le_of_resolventTransform,
         MeasureTheory.tendsto_integral_norm_integral_sub_of_resolventTransform,
+        MeasureTheory.tendsto_integral_norm_integral_sub_of_tendsto_measure_notMem_nhds,
         MeasureTheory.ProbabilityMeasure.tendsto_iff_tendsto_resolventTransform,
         Matrix.IsHermitian.trace_aeval,
         Matrix.IsHermitian.measurable_eigenvalues₀, Matrix.IsHermitian.measurable_eigenvalues}
@@ -3376,7 +3377,7 @@ $\operatorname{Im}z>0$. Tau~Ceti proves that $\nu\mapsto S_\nu$ is a homeomorphi
 topology onto its image with the topology of pointwise convergence, hence $\mathbb P_i(\mu_i\notin U)\to0$ for every weak
 neighbourhood $U$ of $\rho$. The case of deterministic measures is the stated equivalence.
 \emph{Step 2 (convergence in mean).} The function $\nu\mapsto\|\int f\,d\nu-\int f\,d\rho\|$ is bounded, weakly continuous, and zero
-at $\rho$, so its means at $\mu_i$ tend to $0$.
+at $\rho$, so its means at $\mu_i$ tend to $0$. This step holds on every space.
 \emph{Step 3 (a quantitative comparison).} There is also a bound for two fixed measures. $\frac1\pi\operatorname{Im}S_\nu(x+i\varepsilon)$ is
 the convolution of $\nu$ with the Cauchy kernel of width $\varepsilon$, and by Fubini
 $\int f(x)\,\frac1\pi\operatorname{Im}S_\nu(x+i\varepsilon)\,dx=\int (P_\varepsilon f)\,d\nu$. If $f$ is integrable and

@@ -214,19 +214,8 @@ theorem tendsto_integral_norm_integral_sub_of_resolventTransform (hμ : ∀ i, M
       have h1 := ENNReal.tendsto_ofReal (tendsto_measureReal_le_abs_of_tendsto_integral_abs
         (.of_forall hint) (by simpa only [abs_norm] using h z hz) hε)
       simpa [μs, ρs] using h1
-  let F : BoundedContinuousFunction ℝ E := .ofNormedAddCommGroup f hf C hC
-  have hF : Continuous fun ν : ProbabilityMeasure ℝ => ‖∫ x, F x ∂(ν : Measure ℝ) - ∫ x, F x ∂ρ‖ :=
-    ((continuous_iff_continuousAt.2 fun ν =>
-      ProbabilityMeasure.tendsto_integral F tendsto_id).sub continuous_const).norm
-  have h2 := tendsto_integral_of_tendsto_measure_notMem_nhds hU hF.continuousAt
-    (fun i => ((StronglyMeasurable.integral_kernel (κ := κ i) hf.stronglyMeasurable).sub
-      stronglyMeasurable_const).norm.aestronglyMeasurable) (C := C + C)
-    (.of_forall fun i => ae_of_all _ fun ω => ?_)
-  · simpa [μs, ρs, F] using h2
-  · rw [norm_norm]
-    exact (norm_sub_le _ _).trans (add_le_add
-      (by simpa [F, μs] using norm_integral_le_of_norm_le_const (μ := μ i ω) (ae_of_all _ hC))
-      (by simpa [F] using norm_integral_le_of_norm_le_const (μ := ρ) (ae_of_all _ hC)))
+  exact tendsto_integral_norm_integral_sub_of_tendsto_measure_notMem_nhds (μ := μs) (ρ := ρs) hμ hU
+    (.ofNormedAddCommGroup f hf C hC)
 
 end Random
 

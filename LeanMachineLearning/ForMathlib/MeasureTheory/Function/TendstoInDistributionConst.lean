@@ -9,6 +9,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergen
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TendstoOfConcentration
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Topology.Separation.CompletelyRegular
+import Mathlib.Probability.Kernel.MeasurableIntegral
 
 /-!
 # Convergence in distribution to a constant
@@ -25,12 +26,14 @@ the point mass at `ν`" is proved and used.
   topological space and for functions that are only continuous at the point.
 * `MeasureTheory.tendsto_integral_comp_of_tendsto_integral_dist`: the same conclusion from
   convergence in mean.
+* `MeasureTheory.tendsto_integral_norm_integral_sub_of_tendsto_measure_notMem_nhds`: for random
+  probability measures, weak convergence in probability gives convergence in mean of the integrals.
 * `MeasureTheory.tendstoInDistribution_const_iff_forall_nhds`: the equivalence.
 -/
 
 public section
 
-open Filter Set
+open Filter ProbabilityTheory Set
 open scoped Topology BoundedContinuousFunction ENNReal
 
 namespace MeasureTheory
@@ -73,6 +76,31 @@ theorem tendsto_integral_comp_of_tendsto_integral_dist {E F : Type*} [PseudoMetr
   rw [ofReal_measureReal]
   refine measure_mono fun ω hω => mem_ofPred_eq ▸ not_lt.1 fun hlt => hω (hεU ?_)
   exact Metric.mem_ball.2 hlt
+
+/-- **Weak convergence in probability gives convergence in mean of the integrals.** Let `μ i` be
+random probability measures, and let every weak neighbourhood of `ρ` have probability tending to one
+under the law of `μ i`. Then `E ‖∫ f dμ i - ∫ f dρ‖ → 0` for every bounded continuous `f` with
+values in a normed space. -/
+theorem tendsto_integral_norm_integral_sub_of_tendsto_measure_notMem_nhds {X F : Type*}
+    [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [SecondCountableTopologyEither X F] {μ : ∀ i, Ω i → ProbabilityMeasure X}
+    {ρ : ProbabilityMeasure X} (hμ : ∀ i, Measurable fun ω => (μ i ω : Measure X))
+    (h : ∀ U ∈ 𝓝 ρ, Tendsto (fun i => P i {ω | μ i ω ∉ U}) l (𝓝 0)) (f : X →ᵇ F) :
+    Tendsto (fun i => ∫ ω, ‖∫ x, f x ∂(μ i ω : Measure X) - ∫ x, f x ∂(ρ : Measure X)‖ ∂P i) l
+      (𝓝 0) := by
+  have hc : Continuous fun ν : ProbabilityMeasure X =>
+      ‖∫ x, f x ∂(ν : Measure X) - ∫ x, f x ∂(ρ : Measure X)‖ :=
+    ((continuous_iff_continuousAt.2 fun ν =>
+      ProbabilityMeasure.tendsto_integral f tendsto_id).sub continuous_const).norm
+  have h1 (ν : ProbabilityMeasure X) : ‖∫ x, f x ∂(ν : Measure X)‖ ≤ ‖f‖ := by
+    simpa using norm_integral_le_of_norm_le_const (μ := (ν : Measure X))
+      (ae_of_all _ f.norm_coe_le_norm)
+  have h2 := tendsto_integral_of_tendsto_measure_notMem_nhds h hc.continuousAt (C := ‖f‖ + ‖f‖)
+    (fun i => ((StronglyMeasurable.integral_kernel (κ := (⟨_, hμ i⟩ : Kernel (Ω i) X))
+      f.continuous.stronglyMeasurable).sub stronglyMeasurable_const).norm.aestronglyMeasurable)
+    (.of_forall fun i => ae_of_all _ fun ω => by
+      simpa using (norm_sub_le _ _).trans (add_le_add (h1 (μ i ω)) (h1 ρ)))
+  simpa using h2
 
 variable [MeasurableSpace E] [OpensMeasurableSpace E] {mΩ' : MeasurableSpace Ω'} {P' : Measure Ω'}
   [IsProbabilityMeasure P']

@@ -865,10 +865,9 @@ available and are now cited in the list at the end of the chapter. Of the exampl
   already covered and are now in the section on definitions and remarks. Example 7.9 has a slip for n = 1 (errata section). The rest is
   motivation or informal discussion. Remark 2.6 (the variance of the largest eigenvalue is of order n^(-1/3)) and Remark 8.22 (a conjecture on
   first passage percolation) quote results or conjectures from outside the notes, without a proof there; they are not formalized.
-- [ ] Generalize: state once that, for random probability measures on any space with `μ i → ρ` weakly in probability, `E ‖∫ f dμ i - ∫ f dρ‖ → 0`
-  for bounded continuous `f` with values in a normed space. This is the second half of the proof of
-  `tendsto_integral_norm_integral_sub_of_resolventTransform`; look for the same argument in `StieltjesContinuityHalfLine.lean`,
-  `VagueConvergence.lean` and `SpectralConvergence.lean`.
+- [x] Stated once: for random probability measures on any space with `μ i → ρ` weakly in probability, `E ‖∫ f dμ i - ∫ f dρ‖ → 0` for bounded
+  continuous `f` with values in a normed space (`tendsto_integral_norm_integral_sub_of_tendsto_measure_notMem_nhds`). Octo search: no
+  duplicate. `RandomMeasureConvergence.lean` treats unbounded `f` and starts from this conclusion, so the two fit together.
 - [x] Compare `StieltjesInversion.lean` and `StieltjesContinuity.lean` with Tau Ceti's `MeasureTheory/Measure/ResolventTransform/`. The
   continuity theorem for random measures now follows from Tau Ceti's `InProbability.lean` (about 100 lines of proof became 40, and the
   filter need not be countably generated). Kept: the inversion formula against bounded continuous functions and at continuity points, which
