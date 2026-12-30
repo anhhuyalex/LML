@@ -2017,6 +2017,77 @@ A polynomial has finitely many variables, and a Gaussian vector is an affine ima
 The book uses the inequality on the discrete cube (Theorem~5.18) and the central limit theorem instead.
 \end{proof}
 
+\section{The largest eigenvalue of the Gaussian unitary ensemble (Section~5.10)}\label{sec:boucheron:gue}
+
+Tau~Ceti normalizes the Gaussian unitary ensemble so that the eigenvalues fill $[-2,2]$ as $n\to\infty$. The matrix in the book is half of this one, with bulk $[-1,1]$. Tau~Ceti contains the eigenvalue density (Lemma~5.24), the semicircle law (Theorem~5.23) and the Tracy--Widom limit. The results below are not asymptotic. Let $\gamma$ be the standard Gaussian law on $\mathbb R$ and $\mathrm{He}_k$ the probabilists' Hermite polynomials.
+
+\begin{theorem}[Mean of a linear statistic]\label{thm:boucheron:gue-linear-statistic}
+  \lean{ProbabilityTheory.integral_sum_orderedEigenvalues_gueMeasure}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Lemma~5.25}
+Let $\lambda_1,\dots,\lambda_n$ be the eigenvalues of the Gaussian unitary ensemble of size $n$, and let $f:\mathbb R\to\mathbb R$ be measurable such that $\mathrm{He}_k(y)^2f(y/\sqrt n)$ is integrable under $\gamma$ for all $k<n$. Then
+\[
+\mathbb E\sum_{i=1}^nf(\lambda_i)=\sum_{k=0}^{n-1}\frac1{k!}\int\mathrm{He}_k(y)^2\,f(y/\sqrt n)\,\gamma(dy).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The sum does not depend on the order of the eigenvalues. In uniformly random order they form a determinantal ensemble whose kernel is built from the first $n$ Hermite functions (Tau~Ceti). The mean of a linear statistic is the integral of $f$ against the diagonal of the kernel. Substitute $y=\sqrt n\,x$.
+\end{proof}
+
+\begin{lemma}[First-moment bound]\label{lem:boucheron:first-moment}
+  \lean{ProbabilityTheory.measureReal_exists_mem_le_integral_particleCount}
+  \leanok
+\litsource{Standard; used in the proof of Boucheron--Lugosi--Massart, Theorem~5.22}
+For finitely many random points, not necessarily independent, the probability that one of them lies in a measurable set $B$ is at most the mean number of points in $B$.
+\end{lemma}
+\begin{proof}
+  \leanok
+This is Markov's inequality for the number of points in $B$.
+\end{proof}
+
+\begin{theorem}[Mean number of eigenvalues in a set]\label{thm:boucheron:gue-count}
+  \lean{ProbabilityTheory.integral_particleCount_gueMeasure_le, ProbabilityTheory.HasGaussianLaw.eLpNorm_eval_restrict_le, ProbabilityTheory.HasGaussianLaw.eLpNorm_eval_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, proof of Theorem~5.22, there for half-lines}
+For every measurable $B\subseteq\mathbb R$ and every $r>1$
+\[
+\mathbb E\,\#\{i:\lambda_i\in B\}\le\frac{(2r-1)^n}{2r-2}\;\gamma(\sqrt n\,B)^{1-1/r}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:gue-linear-statistic, thm:boucheron:gaussian-polynomials}
+Take $f=\mathbf 1_B$ in Theorem~\ref{thm:boucheron:gue-linear-statistic}. H\"older's inequality and Theorem~\ref{thm:boucheron:gaussian-polynomials} with $q=2r$ give
+\[
+\frac1{k!}\int_{\sqrt nB}\mathrm{He}_k^2\,d\gamma\le(2r-1)^k\,\gamma(\sqrt nB)^{1-1/r}.
+\]
+Sum over $k<n$.
+\end{proof}
+
+\begin{theorem}[Upper tail of the largest eigenvalue]\label{thm:boucheron:gue-tail}
+  \lean{ProbabilityTheory.measureReal_gueMeasure_exists_le_orderedEigenvalues_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~5.22, there for $0\le t\le1$; Ledoux (2003)}
+For every $n$ and every $t>0$
+\[
+\mathbb P\big(\max_i\lambda_i\ge2(1+t)\big)\le\frac1{2\sqrt t}\,e^{-nt^{3/2}} .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:boucheron:first-moment, thm:boucheron:gue-count}
+Let $s=\sqrt t$, $r=1+s$ and $B=[2(1+t),\infty)$. Since $\gamma(\sqrt nB)\le e^{-2n(1+t)^2}$, the two preceding results bound the probability by
+\[
+\frac1{2s}\exp\Big(n\Big[\log(1+2s)-2(1+s^2)^2\,\frac s{1+s}\Big]\Big).
+\]
+It remains to show that the bracket is at most $-s^3$. As $\log y\le\sinh(\log y)=\tfrac12(y-1/y)$ for $y\ge1$, we have $\log(1+2s)\le2s(1+s)/(1+2s)$, and
+\[
+\frac{2s(1+s^2)^2}{1+s}-\frac{2s(1+s)}{1+2s}-s^3=\frac{s^3(1+5s+4s^3)}{(1+s)(1+2s)}\ge0 .
+\]
+This holds for all $s\ge0$, so the restriction $t\le1$ of the book is not needed.
+\end{proof}
+
 \section{Model selection and the Lasso (Section~5.7)}\label{sec:boucheron:model-selection}
 
 An unknown point $s$ of a real inner product space $H$ is observed through a linear functional with Gaussian noise of size $\varepsilon>0$. The estimators below minimize a penalized least squares criterion.

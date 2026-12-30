@@ -2137,6 +2137,7 @@ public import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.Varia
 public import LeanMachineLearning.ForMathlib.Probability.Percolation.BurtonKeane
 public import LeanMachineLearning.ForMathlib.Probability.Percolation.NoPercolation
 public import LeanMachineLearning.ForMathlib.Probability.PiHitting
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.MeanParticleCount
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.AlmostSurePoints
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Basic
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.BlockSampling
@@ -2182,6 +2183,7 @@ public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianSe
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianSingularValues
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianTraceNormalApproximation
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.IndependentSumSecondMoment
+public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.LargestEigenvalueTail
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.MarchenkoPasturAlmostSure
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.MarchenkoPasturConvergence
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.RandomPopulation

@@ -36,11 +36,13 @@ uses the central limit theorem and the inequality on the discrete cube instead.
 * `ProbabilityTheory.eLpNorm_eval_stdGaussian_le`: polynomials of a standard Gaussian vector.
 * `ProbabilityTheory.IsGaussianProcess.eLpNorm_eval_le`: polynomials in the variables of a
   Gaussian process.
+* `ProbabilityTheory.HasGaussianLaw.eLpNorm_eval_le`: one variable.
+* `ProbabilityTheory.HasGaussianLaw.eLpNorm_eval_restrict_le`: the norm in `L²` on an event.
 
 ## References
 
 * S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities*, Oxford University Press
-  (2013), Corollary 5.21, for one variable.
+  (2013), Corollary 5.21, for one standard Gaussian variable.
 -/
 
 public section
@@ -264,5 +266,44 @@ theorem IsGaussianProcess.eLpNorm_eval_le {T Ω : Type*} {mΩ : MeasurableSpace 
   refine (eLpNorm_eval_le_of_isGaussian hq r _).trans ?_
   gcongr
   linarith
+
+/-- **Moments of a polynomial in one Gaussian variable.** For a polynomial of degree at most `k`
+and `q ≥ 2` the norm in `L^q` is at most `(q - 1)^(k / 2)` times the norm in `L²`. -/
+theorem HasGaussianLaw.eLpNorm_eval_le {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+    {X : Ω → ℝ} (hX : HasGaussianLaw X P) {q : ℝ} (hq : 2 ≤ q) {k : ℕ} (p : ℝ[X])
+    (hp : p.natDegree ≤ k) :
+    eLpNorm (fun ω ↦ p.eval (X ω)) (ENNReal.ofReal q) P ≤
+      ENNReal.ofReal ((q - 1) ^ ((k : ℝ) / 2)) * eLpNorm (fun ω ↦ p.eval (X ω)) 2 P := by
+  have hproc : IsGaussianProcess (fun (_ : Unit) ↦ X) P :=
+    ⟨fun I ↦ hX.map_fun (ContinuousLinearMap.pi fun _ : I ↦ .id ℝ ℝ)⟩
+  let p' : MvPolynomial Unit ℝ := aeval (MvPolynomial.X ()) p
+  have hdeg : p'.totalDegree ≤ k := by
+    simp only [p', aeval_eq_sum_range]
+    refine MvPolynomial.totalDegree_finsetSum_le fun j hj ↦ ?_
+    refine (MvPolynomial.totalDegree_smul_le _ _).trans ?_
+    rw [MvPolynomial.totalDegree_X_pow]
+    exact (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)).trans hp
+  have heval (ω : Ω) : MvPolynomial.eval (fun _ ↦ X ω) p' = p.eval (X ω) := by
+    simp [p', aeval_eq_sum_range, eval_eq_sum_range, MvPolynomial.smul_eval]
+  simpa only [heval] using hproc.eLpNorm_eval_le hq p' hdeg
+
+/-- **A polynomial in one Gaussian variable on an event.** On an event `B` the norm in `L²` of a
+polynomial of degree at most `k` is at most `(q - 1)^(k / 2) P(B)^(1 / 2 - 1 / q)` times its norm
+on the whole space, for all `q ≥ 2`. The event need not be measurable. -/
+theorem HasGaussianLaw.eLpNorm_eval_restrict_le {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} {X : Ω → ℝ} (hX : HasGaussianLaw X P) {q : ℝ} (hq : 2 ≤ q) {k : ℕ} (p : ℝ[X])
+    (hp : p.natDegree ≤ k) (B : Set Ω) :
+    eLpNorm (fun ω ↦ p.eval (X ω)) 2 (P.restrict B) ≤
+      ENNReal.ofReal ((q - 1) ^ ((k : ℝ) / 2)) * eLpNorm (fun ω ↦ p.eval (X ω)) 2 P *
+        P B ^ (1 / 2 - 1 / q) := by
+  have hm : AEStronglyMeasurable (fun ω ↦ p.eval (X ω)) P :=
+    p.continuous.comp_aestronglyMeasurable hX.aemeasurable.aestronglyMeasurable
+  have h2 : (2 : ℝ≥0∞) ≤ ENNReal.ofReal q := by
+    rw [← ENNReal.ofReal_ofNat]
+    exact ENNReal.ofReal_le_ofReal hq
+  refine (eLpNorm_le_eLpNorm_mul_rpow_measure_univ h2 hm.restrict).trans ?_
+  rw [Measure.restrict_apply_univ, ENNReal.toReal_ofReal (by linarith), ENNReal.toReal_ofNat]
+  gcongr
+  exact (eLpNorm_mono_measure _ Measure.restrict_le_self).trans (hX.eLpNorm_eval_le hq p hp)
 
 end ProbabilityTheory

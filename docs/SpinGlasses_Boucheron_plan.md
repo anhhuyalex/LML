@@ -45,7 +45,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 5.16–5.19 | Tau Ceti: `Fourier/BooleanCube/Hypercontractivity.lean`: `cubeNorm_noise_le` for all exponents (5.17, and 5.18 with the semigroup property), `cubeNorm_le_of_degree_le` (5.16) |
 | 5.20 (Szarek) | Tau Ceti: `rademacherSecondMoment_le_sqrt_two_mul_rademacherMoment_one` (`RademacherSum/Sharp.lean`), in every real seminormed space |
 | 5.21 (Gaussian polynomials) | **done**: `OrnsteinUhlenbeck/PolynomialMoments.lean`, for polynomials in the variables of any Gaussian process, from Nelson's theorem and the Hermite expansion. Not done, no caller: the comparison of the norms in `L²` and `L^p` for `p < 2`, and coefficients in a normed space (orthogonality is used) |
-| 5.22–5.25 (largest eigenvalue of the GUE) | Tau Ceti: `GaussianEnsemble/`; the bound 5.22 to check |
+| 5.22–5.25 (largest eigenvalue of the GUE) | **done**: 5.22 (for all `t > 0`) and 5.25 in `RandomMatrix/LargestEigenvalueTail.lean`; 5.23 and 5.24 are in Tau Ceti (`GaussianEnsemble/`). Not done, no caller: the bound for the operator norm (same proof with `|x| ≥ 2 (1 + t)`), and 5.25 for vector-valued `f` |
 | 6.1, 6.2, 6.6, 6.7, 6.12, 6.15, 6.16 (first half), 6.19, 6.25 | Tau Ceti: `Concentration/EntropyMethod/`, `McDiarmid/` |
 | 6.5 | LML: `QuadraticMeanDifferences.lean` (both tails, almost sure bounds) |
 | 6.9 | **done**, see below |
