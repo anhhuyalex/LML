@@ -147,7 +147,7 @@ theorem abs_extAvg_sub_le_of_abs_deriv_le {N M : ℕ} {R : Type*} [Fintype R] [L
       |deriv (fun t' => 𝔼ₑ⟨f (fun i => (τ i).1)⟩[τ; N, M, R, V, q, r, s, v, t']) t| ≤ C) :
     |𝔼ₑ⟨f (fun i => (τ i).1)⟩[τ; N, M, R, V, q, r, s, v, 1] -
       𝔼ₑ⟨f (fun i => (τ i).1)⟩[τ; N, M, R, V, q, r, s, v, 0]| ≤ C := by
-  obtain ⟨Cf, hCf⟩ := exists_abs_le_of_finite f
+  obtain ⟨Cf, hCf⟩ := Finite.exists_le fun x ↦ |f x|
   obtain ⟨Φ, -, hA, hint, hcont, hdiff, hK⟩ := exists_extAvg_eq_integral hV hs q r v f hCf
   rw [hA, hA]
   refine abs_integral_sub_le_of_abs_integral_deriv_le hint hcont hdiff hK fun t ht => ?_

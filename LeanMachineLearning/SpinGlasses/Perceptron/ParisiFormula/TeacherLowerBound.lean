@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathFunctionalSemicontinuity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFreeEnergyLowerBound
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherOverlapSlice
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherUpperBound
@@ -15,12 +15,10 @@ import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtRotationLips
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.FiniteLabelApproximation
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MagnetizationEntropy
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationReplacement
-import TauCeti.Probability.Distributions.Gaussian.Symmetry
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MagnetizationFieldFunctional
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathContinuity
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogSumExpShift
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RotationIncrement
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyTerms
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFieldUpperBound
@@ -53,7 +51,8 @@ from `s`, for one of finitely many large numbers `a`. Four steps are added here.
 * The mean distance of `f` and `u` is continuous in the overlap, so it is small for the overlaps in
   `[s, s + 2 / N]` if `N` is large. There `u` can be replaced by `f`.
 
-The free energy of all configurations is at least the free energy of these few overlaps.
+The free energy of all configurations is at least the free energy of these few overlaps
+(`TeacherParisiFormula.lean`).
 
 ## Main results
 
@@ -61,8 +60,6 @@ The free energy of all configurations is at least the free energy of these few o
   the overlap `s` holds up to `ε` for all overlaps near `s`.
 * `SpinGlasses.eventually_le_integral_log_sum_exp_slice`: the lower bound for the configurations
   with an overlap in `[s, s + 2 / N]`, for all teachers.
-* `SpinGlasses.eventually_le_integral_isingPatternFreeEnergy_teacher`: the lower bound for the free
-  energy, for all teachers.
 
 ## References
 
@@ -320,7 +317,7 @@ private theorem exists_nat_integral_abs_sub_ite_lt {F G : Θ × ℝ → ℝ → 
         Measurable.ite (measurableSet_le (by fun_prop) measurable_const) hG measurable_const
       exact (continuous_abs.measurable.comp (hF.sub hn)).stronglyMeasurable
         |>.integral_prod_right'.aestronglyMeasurable
-    · simpa using norm_integral_le_of_norm_le_const (μ := gaussianReal 0 1)
+    · exact norm_integral_le_of_ae_norm_le (μ := gaussianReal 0 1)
         (f := fun y => |F p y - if |p.2| ≤ n then G p y else 0|)
         (ae_of_all _ fun y => by rw [Real.norm_eq_abs, abs_abs]; exact hdB n p y)
     · refine tendsto_const_nhds.congr' ?_
@@ -571,43 +568,5 @@ theorem eventually_le_integral_log_sum_exp_slice {α : ℝ}
   · exact le_trans (by linarith only [hαδ]) h4
   · rw [inv_mul_le_iff₀ (by positivity)]
     exact (div_le_iff₀ (by positivity)).1 hNε
-
-/-- **A lower bound for the free energy with labels given by a teacher.** The number `c` is as in
-`eventually_le_integral_log_sum_exp_slice`, but without the entropy `log 2`, because the free energy
-contains the normalization `2^{-N}`. The mean free energy per spin is at least `c - ε` for large `N`
-and `M / N` close to `α`, for all teachers. -/
-theorem eventually_le_integral_isingPatternFreeEnergy_teacher {α : ℝ}
-    (hfm : Measurable fun p : Θ × ℝ × ℝ => f p.1 p.2.1 p.2.2) (hf : ∀ θ z y, |f θ z y| ≤ B)
-    (hs : |s| < 1) {c : ℝ} (hc : ∀ q, IsMonotonePath 1 q → ((c - α * ∫ p, monotonePathRecursion
-      (fun y => f p.1 p.2 (s * p.2 + √(1 - s ^ 2) * y)) 1
-        (fun u => max ((q u - s ^ 2) / (1 - s ^ 2)) 0) ∂ν.prod (gaussianReal 0 1) : ℝ) : EReal) ≤
-          stepPathConjugate (fun k ζ h => magnetizationFieldFunctional k ζ h s) q)
-    {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ q : ℕ × ℕ in comap (fun q : ℕ × ℕ => (q.1, (q.2 : ℝ) / q.1)) (atTop ×ˢ 𝓝 α),
-      ∀ τ : Fin q.1 → ℤˣ, c - ε ≤ (q.1 : ℝ)⁻¹ * ∫ x, isingPatternFreeEnergy
-        teacherEnergy[q.1, f, τ] x ∂(Measure.pi fun _ : Fin q.2 => typedPatternLaw[ν, q.1]) := by
-  obtain ⟨h1, -⟩ := tendsto_prod_iff'.1 (tendsto_comap (f := fun q : ℕ × ℕ =>
-    (q.1, (q.2 : ℝ) / q.1)) (x := atTop ×ˢ 𝓝 α))
-  filter_upwards [eventually_le_integral_log_sum_exp_slice (c := c + Real.log 2) hfm hf hs
-    (fun q hq => by simpa only [add_comm (Real.log 2), add_sub_add_right_eq_sub] using hc q hq) hε,
-      h1.eventually_ne_atTop 0] with ⟨N, M⟩ h hN τ
-  have hN' : (0 : ℝ) < N := by positivity
-  obtain ⟨σ₀, hσ₀⟩ := exists_overlap_mem_Icc hN τ ⟨(abs_lt.1 hs).1.le, (abs_lt.1 hs).2.le⟩
-  have : Nonempty overlapSlice[N, τ, s, s + 2 / N] := ⟨⟨σ₀, hσ₀⟩⟩
-  have hI (σ : Fin N → ℤˣ) := integrable_sum_teacherEnergy (ν := ν) hfm hf M τ σ
-  have h2 := integral_log_sum_exp_le_add_of_injective
-    (ν := Measure.pi fun _ : Fin M => typedPatternLaw[ν, N])
-    (E := fun x (σ : overlapSlice[N, τ, s, s + 2 / N]) =>
-      ∑ i, teacherEnergy[N, f, τ] σ.val (x i))
-    (H := fun x σ => -Real.log (2 ^ N) + ∑ i, teacherEnergy[N, f, τ] σ (x i))
-    (fun σ => hI σ.val) (fun σ => integrable_const_add_iff.2 (hI σ)) Subtype.val_injective
-    (k := N * Real.log 2) fun x σ => by
-      rw [Real.log_pow, add_right_comm, neg_add_cancel, zero_add]
-  have h3 := h τ
-  simp only [isingPatternFreeEnergy_eq_log_sum_exp] at h2 h3 ⊢
-  rw [le_inv_mul_iff₀ hN'] at h3 ⊢
-  have h4 := h3.trans h2
-  rw [← sub_le_iff_le_add] at h4
-  exact (le_of_eq (by ring)).trans h4
 
 end SpinGlasses

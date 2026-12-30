@@ -9,9 +9,9 @@ import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationMod
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.InvNat
 public import Mathlib.Data.Nat.Choose.Cast
 public import Mathlib.Topology.Algebra.Order.Field
-public import LeanMachineLearning.Optimization.Renormalization.FinpartitionPairing
+public import LeanMachineLearning.ForMathlib.Order.Partition.Pairing
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
-import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
+import LeanMachineLearning.ForMathlib.Order.Partition.PairingCardinality
 
 /-!
 # The configuration model: mean numbers of loops and double edges

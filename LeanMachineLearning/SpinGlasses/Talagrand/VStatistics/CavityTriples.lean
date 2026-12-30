@@ -78,7 +78,7 @@ theorem abs_sum_integral_replicaPairAverage_pairFieldPartial_sub_le {t : ℝ}
           (pairTripleKernel w t ω j₀ j₁ j₂) ∂smartPathDisorder Pold v| ≤
       c ^ 2 * (M : ℝ) ^ 2 * (2 * (Fintype.card R : ℝ) ^ 2 * D ^ 2 *
         𝔼ᴿ⟨|f fun r => (σ r).1|⟩[ω, σ; R, pairFieldEnergy c u, t, smartPathDisorder Pold v]) := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |f x|
   exact abs_sum_integral_replicaPairAverage_sub_le_of_perm
     (measurable_smartPathFieldEnergy (hu.toField (M := M) c).measurable t)
     (measurable_spin_only f) (fun σ => hC _)
@@ -116,7 +116,7 @@ theorem abs_inv_mul_sum_integral_replicaPairAverage_pairFieldPartial_sub_le {t :
       8 * (Fintype.card R : ℝ) ^ 2 * D ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 2 / ((N : ℝ) + 1) *
         𝔼ᴿ⟨|f fun r => (σ r).1|⟩[ω, σ; R, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, t,
           smartPathDisorder Pold v] := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |f x|
   have h := abs_mul_sum_integral_replicaPairAverage_sub_le_of_perm
     (measurable_smartPathFieldEnergy (hu.toField (M := M) (1 / ((N : ℝ) + 1))).measurable t)
     (P := smartPathDisorder Pold v) (measurable_spin_only f) (fun σ => hC _)

@@ -662,7 +662,7 @@ in the blueprint without separate declarations. (D.249)-(D.253) were already for
 
 * The induction step is stated for one Gaussian layer with random inputs over any probability
   space; the bounds on moments of mixtures and shifts are in `ForMathlib/Probability/Moments/ThirdMoment.lean`.
-* Kept: the third moment is written directly and not through `Renormalization.jointCumulant`
+* Kept: the third moment is written directly and not through `ProbabilityTheory.jointCumulant`
   (only third order is needed, where the two agree for centred variables).
 * To do: `integral_normalizedGram_layer_third` and the second moment formula are the orders three
   and two of one statement about `n` independent output units; a general order would give the

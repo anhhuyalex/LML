@@ -57,6 +57,14 @@ theorem Finset.log_sum_exp_mono {ι : Type*} {s : Finset ι} {u v : ι → ℝ}
   · exact Real.log_le_log (sum_pos (fun _ _ => Real.exp_pos _) hs)
       (sum_le_sum fun a ha => Real.exp_le_exp.2 (h a ha))
 
+/-- The average of `exp (E i)` over `s` is at least `1` if `E` is nonnegative on `s`. The number `c`
+is the number of elements of `s`, or any smaller positive number. -/
+theorem Finset.one_le_inv_mul_sum_exp {ι : Type*} {s : Finset ι} {E : ι → ℝ} {c : ℝ} (hc0 : 0 < c)
+    (hc : c ≤ s.card) (hE : ∀ i ∈ s, 0 ≤ E i) : 1 ≤ c⁻¹ * ∑ i ∈ s, Real.exp (E i) := by
+  rw [← div_eq_inv_mul, one_le_div₀ hc0]
+  refine hc.trans ?_
+  simpa using s.card_nsmul_le_sum _ (1 : ℝ) fun i hi => Real.one_le_exp (hE i hi)
+
 /-- **A power of a sum of exponentials.** For `0 < t ≤ 1` we have
 `(∑ a, exp (u a)) ^ t ≤ ∑ a, exp (t u a)`, because `x ↦ x ^ t` is subadditive. -/
 theorem Finset.rpow_sum_exp_le_sum_exp_mul {ι : Type*} (s : Finset ι) (u : ι → ℝ) {t : ℝ}

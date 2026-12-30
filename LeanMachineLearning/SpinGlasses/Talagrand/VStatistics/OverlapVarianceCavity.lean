@@ -332,7 +332,7 @@ theorem integral_integral_pi_tilted_cavityFieldEnergyBg_abs_le_sqrt {R : Type*} 
     (f : (R → PerceptronSpin N) → ℝ) :
     𝔼νBg⟨|f (fun r => (σ r).1.1)|⟩[p, σ; ρ, R, V, J, t, q, φ, ψ, P] ≤
       √(𝔼νBg⟨f (fun r => (σ r).1.1) ^ 2⟩[p, σ; ρ, R, V, J, t, q, φ, ψ, P]) := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |f x|
   have hspin : Measurable fun b : (SmartPathDisorder N M × (Fin M → ℝ)) ×
       (R → SmartPathState N M × (Fin M → ℝ)) => fun r : R => (b.2 r).1.1 :=
     measurable_pi_iff.2 fun r => by fun_prop
@@ -358,7 +358,7 @@ theorem integral_integral_pi_tilted_cavityFieldEnergyBg_pairFieldEnergy_le_exp_m
       Real.exp (2 * Fintype.card R * (2 * |c| * J.card * M * D)) *
         𝔼ρ⟨f (fun r => (σ r).1)⟩[p, σ; ρ, R,
           fun z => bgEff[M, pairFieldEnergy c u, q, φ, z], t, P] := by
-  obtain ⟨K, hK⟩ := exists_abs_le_of_finite f
+  obtain ⟨K, hK⟩ := Finite.exists_le fun x ↦ |f x|
   have hG : Measurable fun p : (SmartPathDisorder N M × (Fin M → ℝ)) ×
       (R → SmartPathState N M × (Fin M → ℝ)) => f (fun r => (p.2 r).1.1) :=
     (measurable_of_finite f).comp (by fun_prop)
@@ -472,7 +472,7 @@ theorem abs_deriv_cavityBg_replicaFieldObservable_le {ι : Type*} [Fintype ι]
   have hV := hu.toField (M := M) (1 / ((N : ℝ) + 1))
   have ha : |1 / ((N : ℝ) + 1)| * M * D ≤ 1 := by
     rwa [abs_of_pos (by positivity), one_div_mul_eq_div]
-  obtain ⟨Cg, hCg⟩ := exists_abs_le_of_finite g
+  obtain ⟨Cg, hCg⟩ := Finite.exists_le fun x ↦ |g x|
   have h := abs_deriv_integral_integral_pi_tilted_cavityFieldEnergyBg_field_le
     (R := ι) (ρ := ρ) hV J ht hq φ v hstd hint (f := fun x _ => g x)
     ((measurable_of_finite g).comp measurable_fst) (C₀ := Cg) (fun x _ => hCg x) hΦ hA hΦf hΦ'f
@@ -605,7 +605,7 @@ theorem exists_abs_sub_cavityBg_spin_le :
     ⟨24 * Real.pi * ((n : ℝ) * (2 * n + 1)) * Real.exp (6 * n), by positivity, ?_⟩⟩
   intro ι _ hn N M J hJ Pold _ hstd hint v ρ _ _ t q φ ht hq hMD g
   subst hn
-  obtain ⟨Cg, hCg⟩ := exists_abs_le_of_finite g
+  obtain ⟨Cg, hCg⟩ := Finite.exists_le fun x ↦ |g x|
   have hobs := replicaFieldObservable_of_spin (X := ι → PerceptronSpin N) (R := ι)
     (ι := Fin M) (measurable_of_finite g) hCg
   have h := abs_sub_cavityBg_replicaFieldObservable_le hu hJ hstd hint v (ρ := ρ) (t := t) (q := q)

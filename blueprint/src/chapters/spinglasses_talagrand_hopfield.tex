@@ -2941,13 +2941,13 @@ Lean takes
         SpinGlasses.integral_comp_arrayColumnEquiv_eq_of_pivot,
         SpinGlasses.hopfieldMagnetizationGibbs_map_linearIsometryEquiv,
         SpinGlasses.integral_integral_coord_magnetizationGibbs_eq_zero,
-        ProbabilityTheory.measurePreserving_uniformOn_univ_equiv}
+        Equiv.measurePreserving_uniformOn_univ}
   \leanok
   \uses{def:sg-tal:hop-pivot-sign-array}
 \talsource{Section~4.1, (4.20), and the symmetry used in the proof of Proposition~4.5.12}
 Let $\zeta$ be the pivot pattern array (column $k_0$ equal to $1$, other entries independent uniform signs).
 (1) Permuting the columns of a sign array by $e$ and multiplying column $j$ by a sign $s_j$ is a bijection, so it preserves the uniform law on arrays (every bijection between finite sets preserves the uniform law,
-\texttt{measurePreserving\_uniformOn\_univ\_equiv}). If $e$ and $s$ fix the pivot column ($e(k_0)=k_0$, $s_{k_0}=1$), the transformed pivot array has the law of $\zeta$; if they move it, the same holds for events invariant under multiplying rows by signs.
+\texttt{Equiv.measurePreserving\_uniformOn\_univ} in Tau Ceti). If $e$ and $s$ fix the pivot column ($e(k_0)=k_0$, $s_{k_0}=1$), the transformed pivot array has the law of $\zeta$; if they move it, the same holds for events invariant under multiplying rows by signs.
 (2) For a linear isometry $L$, the magnetization Gibbs measure of the rows $L\eta_i$ is the image of $G'(\eta)$ under $L$.
 (3) For any $\beta$, field $h$ and column $j\ne k_0$, $\mathbb E\langle z_j\rangle'=0$, also for the rows $S_s\eta_i$ of Lemma~\ref{lem:sg-tal:hop-scaled-rows} for every real $s$.
 \end{lemma}

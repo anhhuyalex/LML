@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogCoshShift
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathConjugate
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ReplicaSymmetricFreeEnergy
@@ -204,6 +205,14 @@ theorem isingParisiValue_def (V : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → �
     (⨅ (k : ℕ) (ζ : ℕ → ℝ) (q : ℕ → ℝ) (_ : IsStepPath k ζ q) (_ : q k ≤ 1),
       ((V k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q)).toReal := rfl
 
+/-- The variational value depends only on the values of the functional at step paths in `[0, 1]`. -/
+theorem isingParisiValue_congr {V W : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ}
+    (h : ∀ k ζ q, IsStepPath k ζ q → q k ≤ 1 → V k ζ q = W k ζ q) :
+    isingParisiValue V = isingParisiValue W := by
+  rw [isingParisiValue_def, isingParisiValue_def]
+  exact congrArg EReal.toReal (iInf_congr fun k => iInf_congr fun ζ => iInf_congr fun q =>
+    iInf_congr fun hq => iInf_congr fun hq1 => by rw [h k ζ q hq hq1])
+
 theorem perceptronParisiValue_def (f : ℝ → ℝ) (α : ℝ) :
     perceptronParisiValue f α = isingParisiValue fun k ζ q => α * stepPathRecursion f 1 k ζ q := rfl
 
@@ -392,7 +401,7 @@ theorem neg_mul_le_perceptronParisiValue (hf : Measurable f) (hC : ∀ x, |f x| 
     (isBigO_one_add_abs_of_forall_abs_le hC) hα)
   rw [← mul_neg]
   refine mul_le_mul_of_nonneg_left (neg_le_of_abs_le ?_) hα
-  simpa using norm_integral_le_of_norm_le_const (μ := gaussianReal 0 1) (f := f) (ae_of_all _ hC)
+  exact norm_integral_le_of_ae_norm_le (μ := gaussianReal 0 1) (f := f) (ae_of_all _ hC)
 
 /-- An additive constant in the activation is an additive constant in the value of a step path. -/
 theorem stepPathRecursion_add_const (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|) (b T : ℝ)

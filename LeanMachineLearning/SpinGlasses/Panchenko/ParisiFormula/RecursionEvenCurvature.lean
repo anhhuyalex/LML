@@ -14,6 +14,8 @@ import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.Convex.Monotone
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import Mathlib.Analysis.Convex.Deriv
+import LeanMachineLearning.ForMathlib.Analysis.Convex.CompSqrt
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
 # The curvature of the Parisi recursion for an even function
@@ -32,11 +34,17 @@ weight `1` the levels add up to one level, so `U''` is at most `F''(0)`, where
 * `SpinGlasses.deriv_parisiRecursion_le_weight_one`: the weight `1` gives the largest derivative.
 * `SpinGlasses.deriv_deriv_parisiRecursion_mem_Icc_of_even`,
   `SpinGlasses.abs_deriv_deriv_parisiRecursion_le_of_even`: the bounds of the second derivative.
+* `SpinGlasses.concaveOn_parisiRecursion_sqrt`, `SpinGlasses.integral_parisiRecursion_le_of_even`:
+  the recursion is concave in the square of the field, and Jensen's inequality for a random field.
 
 ## References
 
 * R. S. Ellis, J. L. Monroe, C. M. Newman, *The GHS and other correlation inequalities for a class
   of even ferromagnets*, Communications in Mathematical Physics 46 (1976), for one step.
+* A. Ali, J. Boursier, H.-B. Chen, F.-H. Ho, V. Issa, J.-C. Mourrat, *Free energy of the Hopfield
+  model*, 2026, arXiv:2611.03306, Lemma 2.4: the concavity in the square of the field for
+  `f = log cosh`, with a proof by the Parisi equation. Here it follows from the monotonicity of the
+  second derivative.
 -/
 
 public section
@@ -161,5 +169,40 @@ theorem abs_deriv_deriv_parisiRecursion_le_of_even {T L : ℝ} (hf : Differentia
   have h := deriv_deriv_parisiRecursion_mem_Icc_of_even hf hD hf' hD₂ heven hanti δ hζ x
   rw [abs_of_nonneg h.1]
   exact h.2.trans (hL _ ⟨Finset.sum_nonneg fun _ _ => sq_nonneg _, hT⟩)
+
+/-- **The recursion is concave in the square of the field.** Let `f` be even with a bounded
+derivative, and let `f''` be bounded and decrease on `[0, ∞)`. For nonnegative weights and every
+function `U` of the recursion, `z ↦ U √z` is concave on `[0, ∞)`. -/
+theorem concaveOn_parisiRecursion_sqrt (hf : Differentiable ℝ f)
+    (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
+    (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂) (heven : f.Even)
+    (hanti : AntitoneOn (deriv (deriv f)) (Ici 0)) (δ : ℕ → ℝ) (hζ : ∀ p < r, 0 ≤ ζ p) :
+    ConcaveOn ℝ (Ici 0) fun z => parisiRecursion f r ζ δ √z := by
+  obtain ⟨h1, h2, h3, h4⟩ := parisiRecursion_derivative_bounds hf hD hf' hD₂ r ζ δ
+  refine concaveOn_comp_sqrt_of_concaveOn_deriv h1 ?_
+    (AntitoneOn.concaveOn_of_deriv (convex_Ici 0) h3.continuous.continuousOn h3.differentiableOn
+      ((antitoneOn_deriv_deriv_parisiRecursion hf hD hf' hD₂ heven hanti δ hζ).mono
+        interior_subset))
+  have h := TauCeti.deriv_neg_eq_neg_of_eventually_even (x := 0)
+    (.of_forall (parisiRecursion_neg heven r ζ δ))
+  rw [neg_zero] at h
+  linarith
+
+/-- **A random field is at most as good as a deterministic one** (Ali, Boursier, Chen, Ho, Issa and
+Mourrat, Eq. (2.34)). Let `f` be even with a bounded derivative, and let `f''` be bounded and
+decrease on `[0, ∞)`. For nonnegative weights, every function `U` of the recursion and every square
+integrable random variable `H`, `𝔼 U(H) ≤ U (√(𝔼 H²))`. -/
+theorem integral_parisiRecursion_le_of_even {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsProbabilityMeasure P] (hf : Differentiable ℝ f)
+    (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
+    (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂) (heven : f.Even)
+    (hanti : AntitoneOn (deriv (deriv f)) (Ici 0)) (δ : ℕ → ℝ) (hζ : ∀ p < r, 0 ≤ ζ p)
+    {H : Ω → ℝ} (hH : MemLp H 2 P) :
+    ∫ ω, parisiRecursion f r ζ δ (H ω) ∂P ≤ parisiRecursion f r ζ δ √(∫ ω, H ω ^ 2 ∂P) := by
+  obtain ⟨h1, h2, -, -⟩ := parisiRecursion_derivative_bounds hf hD hf' hD₂ r ζ δ
+  exact (concaveOn_parisiRecursion_sqrt hf hD hf' hD₂ heven hanti δ hζ).integral_comp_le_of_even
+    h1.continuous (parisiRecursion_neg heven r ζ δ) hH.integrable_sq
+    (((h1.lipschitzWith_of_abs_deriv_le h2).comp_memLp_of_isFiniteMeasure hH).integrable
+      one_le_two)
 
 end SpinGlasses

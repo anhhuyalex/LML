@@ -98,15 +98,18 @@ or weak-convergence consequences are later milestones with their own hypotheses.
 
 \section{Proposed module structure}
 
-The dependency order should be:
+The general foundations are in the \texttt{ForMathlib} folder: partitions and pairings in
+\texttt{Order/Partition}, joint moments and cumulants in \texttt{Probability/Moments}, and Wick's
+formula in \texttt{Probability/Distributions/Gaussian/Moments}.  They do not mention
+renormalization, and other chapters use them too.  The dependency order is:
 \begin{verbatim}
-Renormalization/Finpartition
+Order/Partition/CumulantTransform
                   |
                   v
-Renormalization/Basic ---> Renormalization/Cumulant
+Moments/JointMoment ---> Moments/JointCumulant
          |                         |
          v                         v
-Renormalization/Gaussian ------> Renormalization/Quartic
+Gaussian/Moments/WickFormula --> Renormalization/Quartic
          |                         ^
          v                         |
 Renormalization/Perturbation ------+
@@ -114,18 +117,27 @@ Renormalization/Perturbation ------+
 with an umbrella module
 \texttt{LeanMachineLearning/Optimization/Renormalization.lean}.  More precisely:
 \begin{description}
-  \item[\texttt{Renormalization/Finpartition.lean}]
+  \item[\texttt{Order/Partition/CumulantTransform.lean}]
     partition products and the partition-transform/M\"obius-inversion API;
-  \item[\texttt{Renormalization/FinpartitionPairing.lean}]
+  \item[\texttt{Order/Partition/CumulantTransformLinear.lean}]
+    the cumulant transform on sets with one, two and four elements, and its linearity;
+  \item[\texttt{Order/Partition/Pairing.lean}]
     pair partitions and the recursion that removes one element with its partner;
-  \item[\texttt{Renormalization/FinpartitionMatching.lean}]
+  \item[\texttt{Order/Partition/BlockMatching.lean}]
     partitions of a disjoint union as matchings of blocks, and the resulting sum for the cumulant
     transform;
-  \item[\texttt{Renormalization/Basic.lean}]
+  \item[\texttt{Order/Partition/CumulantTransformSplit.lean}]
+    the cumulant transform of a function that factors across a cut is zero;
+  \item[\texttt{Order/Partition/OrderedFinpartition.lean}]
+    the bijection between Mathlib's ordered partitions, which occur in the Fa\`a di Bruno formula,
+    and partitions;
+  \item[\texttt{Order/Partition/WickSum.lean}]
+    the Wick sum of a symmetric kernel with values in a field;
+  \item[\texttt{Moments/JointMoment.lean}]
     joint moments, block moments, centering, and parity;
-  \item[\texttt{Renormalization/Cumulant.lean}]
+  \item[\texttt{Moments/JointCumulant.lean}]
     joint cumulants and their structural laws;
-  \item[\texttt{Renormalization/Gaussian.lean}]
+  \item[\texttt{Gaussian/Moments/WickFormula.lean}]
     scalar Gaussian moments and coordinate-free Wick formulae;
   \item[\texttt{Renormalization/Perturbation.lean}]
     exponential deformations and reusable first- and second-order estimates;
@@ -191,7 +203,7 @@ of real random variables $X_i:\Omega\to\mathbb R$ indexed by $i\in\operatorname{
 
 \begin{definition}[Joint and block moment]
 \label{def:renorm:jointMoment}
-\lean{Renormalization.jointMoment, Renormalization.blockMoment}
+\lean{ProbabilityTheory.jointMoment, ProbabilityTheory.blockMoment}
 \litsource{Roberts--Yaida, (1.47), for the coordinates of $\mathbb R^N$}
 Define
 \[
@@ -216,8 +228,8 @@ The positions $\operatorname{Fin}(n)$ remain distinct even when two $X_i$ are de
 \begin{lemma}[Basic joint-moment API]
 \label{lem:renorm:jointMomentBasic}
 \uses{def:renorm:jointMoment}
-\lean{Renormalization.jointMoment_zero, Renormalization.jointMoment_one,
-Renormalization.jointMoment_perm, Renormalization.jointMoment_congr_ae}
+\lean{ProbabilityTheory.jointMoment_zero, ProbabilityTheory.jointMoment_one,
+ProbabilityTheory.jointMoment_perm, ProbabilityTheory.jointMoment_congr_ae}
 \litsource{Auxiliary rules for the correlators of Roberts--Yaida, (1.47); not stated there}
 Joint moments satisfy the following reusable rules:
 \begin{enumerate}
@@ -251,8 +263,8 @@ Chapter ``Pretraining'', Section ``Probability, Correlation and Statistics, and 
 \begin{lemma}[Odd observables integrate to zero]
 \label{lem:renorm:oddIntegral}
 \uses{def:renorm:parity}
-\lean{MeasureTheory.integral_eq_zero_of_odd, Renormalization.blockMoment_eq_zero_of_odd,
-Renormalization.jointMoment_eq_zero_of_odd}
+\lean{MeasureTheory.integral_eq_zero_of_odd, ProbabilityTheory.blockMoment_eq_zero_of_odd,
+ProbabilityTheory.jointMoment_eq_zero_of_odd}
 \litsource{Roberts--Yaida, Section~1.2, the statement before (1.54) that parity makes odd-point correlators vanish; general form of this statement}
 Let $\mu$ be parity-invariant, and let $F:E\to\mathbb R$ be odd.  Then
 \[
@@ -372,7 +384,7 @@ must invoke them rather than enumerate dozens of terms manually.
 \begin{definition}[Joint cumulant / connected correlator]
 \label{def:renorm:jointCumulant}
 \uses{def:renorm:jointMoment, def:renorm:cumulantTransform}
-\lean{Renormalization.jointCumulant}
+\lean{ProbabilityTheory.jointCumulant}
 \litsource{Roberts--Yaida, (1.56), defined there by induction; the explicit formula is its inversion, Theorem~\ref{thm:renorm:partitionInversion}}
 For a probability measure $\mu$, define
 \[
@@ -390,7 +402,7 @@ Chapter ``Pretraining'', Section ``Probability, Correlation and Statistics, and 
 \begin{theorem}[Moment as a sum of connected pieces]
 \label{thm:renorm:momentCumulant}
 \uses{def:renorm:jointCumulant, thm:renorm:partitionInversion}
-\lean{Renormalization.jointMoment_eq_sum_partition_jointCumulant}
+\lean{ProbabilityTheory.jointMoment_eq_sum_partition_jointCumulant}
 \litsource{Roberts--Yaida, (1.56)}
 For every $n$,
 \[
@@ -408,8 +420,8 @@ decomposition \texttt{eq:cumu}.
 \begin{lemma}[Low-order cumulants]
 \label{lem:renorm:lowCumulants}
 \uses{def:renorm:jointCumulant}
-\lean{Renormalization.jointCumulant_one, Renormalization.jointCumulant_two,
-Renormalization.jointCumulant_two_eq_covariance, Renormalization.jointCumulant_four_of_centered}
+\lean{ProbabilityTheory.jointCumulant_one, ProbabilityTheory.jointCumulant_two,
+ProbabilityTheory.jointCumulant_two_eq_covariance, ProbabilityTheory.jointCumulant_four_of_centered}
 \litsource{Roberts--Yaida, (1.52), (1.53), and (1.54) with (1.59)}
 Let $\mu$ be a probability measure and let the displayed variables be square integrable.  Then
 \begin{align*}
@@ -434,9 +446,9 @@ Chapter ``Pretraining'', Section \texttt{sec:not-Gauss}, equations \texttt{eq:C1
 \begin{lemma}[Symmetry, multilinearity, and independent splitting]
 \label{lem:renorm:cumulantStructural}
 \uses{def:renorm:jointCumulant, thm:renorm:momentCumulant}
-\lean{Renormalization.jointCumulant_perm, Renormalization.jointCumulant_add,
-Renormalization.jointCumulant_smul,
-Renormalization.jointCumulant_eq_zero_of_indepFun_split}
+\lean{ProbabilityTheory.jointCumulant_perm, ProbabilityTheory.jointCumulant_add,
+ProbabilityTheory.jointCumulant_smul,
+ProbabilityTheory.jointCumulant_eq_zero_of_indepFun_split}
 \litsource{Compare Roberts--Yaida, (1.56), where the symmetry is visible, and Section~1.3, (1.79), for independence; multilinearity and the splitting property are not stated there}
 Joint cumulants are invariant under permutations and are linear in each argument when all required
 products are integrable.  If the variables split into two nonempty independent subfamilies, their
@@ -459,7 +471,7 @@ only supplies the moment factorization.
 
 \begin{definition}[Scalar cumulant]
 \label{def:renorm:scalarCumulant}
-\lean{Renormalization.cumulant}
+\lean{ProbabilityTheory.cumulant}
 \litsource{No source found for this form in Roberts--Yaida; compare the generating functions (1.17) and (1.49)}
 For $X:\Omega\to\mathbb R$, define its $n$th scalar cumulant by
 \[
@@ -480,7 +492,7 @@ the source partition functions \texttt{eq:partition-function-single-variable-def
 \begin{theorem}[Analytic and combinatorial cumulants agree]
 \label{thm:renorm:cumulant_eq_jointCumulant}
 \uses{def:renorm:jointCumulant, def:renorm:scalarCumulant}
-\lean{Renormalization.cumulant_eq_jointCumulant}
+\lean{ProbabilityTheory.cumulant_eq_jointCumulant}
 \litsource{No source found for this form in Roberts--Yaida, which defines cumulants by (1.56) only; compare (1.49)}
 Let $\mu$ be a probability measure.  If $0$ lies in the interior of
 \texttt{integrableExpSet X}~$\mu$, then
@@ -511,8 +523,8 @@ formula may be added later, but no core theorem should depend on it.
 
 \begin{definition}[Pair partition]
 \label{def:renorm:pairing}
-\lean{Finpartition.Pairing, Renormalization.wick, Renormalization.pairWeight,
-Renormalization.pairWeight_pair}
+\lean{Finpartition.Pairing, Finpartition.wick, Finpartition.pairWeight,
+Finpartition.pairWeight_pair}
 \litsource{Roberts--Yaida, (1.45), the sum over all pairings}
 A pairing of a finite set $s$ is a partition $P$ of $s$ all of whose blocks have cardinality $2$.
 For $s=\operatorname{univ}:\operatorname{Finset}(\operatorname{Fin}(n))$, define the Wick sum of a
@@ -535,7 +547,7 @@ Chapter ``Pretraining'', Section ``Gaussian Integrals'' (\texttt{sec:Gauss}), es
 \label{lem:renorm:pairingAPI}
 \uses{def:renorm:pairing}
 \lean{Finpartition.Pairing.isEmpty_of_odd_card, Finpartition.Pairing.eraseEquiv,
-Renormalization.wick_erase}
+Finpartition.wick_erase}
 \litsource{Compare Roberts--Yaida, (1.43)--(1.45); the recurrence is not stated there, auxiliary for Theorem~\ref{thm:renorm:wick}}
 There is no pairing of an odd-cardinality set.  A pairing of a set containing a distinguished
 element is obtained uniquely by choosing its partner and pairing the remaining set.  Consequently,
@@ -556,8 +568,8 @@ $(2m-1)!!=(2m)!/(2^m m!)$ are corollaries, not the representation used by Wick p
 
 \begin{theorem}[Centered scalar Gaussian moments]
 \label{thm:renorm:scalarWick}
-\lean{Renormalization.integral_pow_gaussianReal_odd,
-Renormalization.integral_pow_gaussianReal_even,
+\lean{ProbabilityTheory.integral_pow_gaussianReal_odd,
+ProbabilityTheory.integral_pow_gaussianReal_even,
 ProbabilityTheory.integral_pow_add_two_gaussianReal_zero,
 TauCeti.Probability.integral_sub_pow_two_mul_gaussianReal,
 TauCeti.Probability.integral_sub_pow_two_mul_add_one_gaussianReal,
@@ -590,7 +602,7 @@ earlier derivation from iterated derivatives of the moment generating function.
 \begin{theorem}[Coordinate-free Wick theorem]
 \label{thm:renorm:wick}
 \uses{def:renorm:pairing, lem:renorm:pairingAPI}
-\lean{Renormalization.IsGaussian.integral_prod_centered_dual_eq_wick}
+\lean{ProbabilityTheory.IsGaussian.integral_prod_centered_dual_eq_wick}
 \litsource{Roberts--Yaida, (1.45), stated there for the coordinates of a centered Gaussian on $\mathbb R^N$; see also (1.42)}
 Let $E$ be a finite-dimensional real Banach space with its Borel measurable space, let $\mu$ be a
 Gaussian measure on $E$, and let $L_i\in E^*$ for $i\in\operatorname{Fin}(n)$.  Put
@@ -625,7 +637,7 @@ finite exponents.
 \begin{corollary}[Wick theorem for multivariate Gaussian coordinates]
 \label{cor:renorm:multivariateWick}
 \uses{thm:renorm:wick}
-\lean{Renormalization.integral_prod_multivariateGaussian_centered_eq_wick}
+\lean{ProbabilityTheory.integral_prod_multivariateGaussian_centered_eq_wick}
 \litsource{Roberts--Yaida, (1.45), for zero mean}
 Let $S$ be a positive-semidefinite matrix and
 $Z\sim\texttt{multivariateGaussian}\ m\ S$.  Then the centered coordinate correlator is
@@ -1036,7 +1048,7 @@ distinct coordinates whose statistical dependence could be tested.
 
 \begin{theorem}[Parity consequences]
 \label{thm:renorm:parityConsequences}
-\lean{Renormalization.jointMoment_eq_zero_of_odd,
+\lean{ProbabilityTheory.jointMoment_eq_zero_of_odd,
 Renormalization.jointCumulant_eq_zero_of_odd}
 \litsource{Roberts--Yaida, Section~1.2, the text before (1.54) for moments and before (1.59) for cumulants}
 Let a law on a space with a measurable involution $x\mapsto-x$ be invariant under this involution.  Then the
@@ -2826,7 +2838,7 @@ the scratch file compiles and contains no guessed declaration.
 Complete.  \texttt{Optimization/Renormalization/APIAudit.lean} imports the direct target modules
 and checks every external declaration currently named by this blueprint.  It compiles with
 \texttt{lake env lean LeanMachineLearning/Optimization/Renormalization/APIAudit.lean}.  The verified combinatorial names are recorded
-in the module docstring of \texttt{Optimization/Renormalization/Finpartition.lean}.
+in the module docstring of \texttt{Order/Partition/CumulantTransform.lean}.
 
 \subsection*{Phase 1: finite-partition algebra}
 Implement pairings, partition products, the two transforms, and M\"obius inversion.  Prove
@@ -2835,10 +2847,8 @@ probability imports, and the transform is tested on sets of cardinality $0,1,2,4
 
 \paragraph{Status (2026-07-26).}
 The definition and theorem-statement skeleton is complete.  The module has no probability imports,
-and \texttt{Optimization/Renormalization/FinpartitionTest.lean} verifies the Bell counts
-$1,1,2,15$ in
-cardinalities $0,1,2,4$.  At this date the structural, pairing, bind, and M\"obius-inversion
-proofs were open.  They are now complete: \texttt{Finpartition.lean} and the two files split from it, \texttt{FinpartitionPairing.lean} and \texttt{FinpartitionMatching.lean}, contain no \texttt{sorry}.
+and a test file, since removed, verified the Bell counts $1,1,2,15$ in cardinalities $0,1,2,4$.  At this date the structural, pairing, bind, and M\"obius-inversion
+proofs were open.  They are now complete: the files of \texttt{ForMathlib/Order/Partition} contain no \texttt{sorry}.
 
 \subsection*{Phase 2: moments and cumulants}
 Implement Definitions~\ref{def:renorm:jointMoment} and \ref{def:renorm:jointCumulant}, low-order
@@ -2847,8 +2857,8 @@ Acceptance criterion: the $1$st, $2$nd, and centered $4$th cumulant theorems hav
 shown above and no hand-enumerated partition proof.
 
 \paragraph{Status (2026-07-26).}
-The definition and theorem-statement skeleton is complete in \texttt{Basic.lean} and
-\texttt{Cumulant.lean}.  It includes block and joint moments, block and joint cumulants, the general
+The definition and theorem-statement skeleton is complete in \texttt{JointMoment.lean} and
+\texttt{JointCumulant.lean}.  It includes block and joint moments, block and joint cumulants, the general
 moment--cumulant theorem, exact first, second, and centered fourth formulas, permutation symmetry,
 additivity, homogeneity, independent splitting, and the analytic CGF bridge.  The proofs were open
 at this date and are now complete: neither file contains a \texttt{sorry}.
@@ -2859,7 +2869,7 @@ corollary, and vanishing higher cumulants.  Acceptance criterion: the sixth mome
 application of the general Wick theorem, not a fifteen-term proof.
 
 \paragraph{Status (2026-07-26).}
-The definition and theorem-statement skeleton is complete in \texttt{Gaussian.lean}.  It defines a
+The definition and theorem-statement skeleton is complete in \texttt{WickFormula.lean}.  It defines a
 canonical unordered pair weight and Wick sum and states the pairing recurrence, scalar moments,
 coordinate-free Wick theorem, multivariate-coordinate corollary, and Gaussian cumulant-vanishing
 theorems.  The sixth-moment theorem is already a one-line application of the general Wick theorem.
@@ -3391,7 +3401,7 @@ For output indices $a_1,\ldots,a_{2m}$, define
  \Delta(a)=\sum_{P\text{ pairing of }\{1,\ldots,2m\}}
    \prod_{\{r,s\}\in P}\mathbf 1_{a_r=a_s}.
 \]
-It is Wick's sum \texttt{Renormalization.wick} for the Kronecker covariance.  For equal indices it is
+It is Wick's sum \texttt{Finpartition.wick} for the Kronecker covariance.  For equal indices it is
 $(2m-1)!!$.
 \end{definition}
 
@@ -4642,7 +4652,7 @@ same discipline as \texttt{DeepLinear.lean}. File responsibilities:
     layer as a random matrix built from \texttt{layerCovariance} applied to the previous layer's
     (random) activations; its mean $G^{(\ell+1)}$ and centered fluctuation $\Delta G^{(\ell+1)}$;
     and the general even-moment Wick formula from \texttt{eq:general-even-moment} for
-    $z^{(\ell+1)}$ specialized from \texttt{Renormalization.Gaussian}'s coordinate Wick theorem.
+    $z^{(\ell+1)}$ specialized from the coordinate Wick theorem of \texttt{WickFormula.lean}.
   \item[\texttt{RGFlow/FourPointVertex.lean}] the four-point vertex $V^{(\ell+1)}$ as the joint
     fourth cumulant of $\widehat G^{(\ell+1)}$'s entries (equivalently, as
     \texttt{covariance} of two entries of $\widehat G^{(\ell+1)}$); the exact two-point and connected
@@ -4825,7 +4835,7 @@ product.
   V^{(\ell+1)}_{(\alpha_1\alpha_2)(\alpha_3\alpha_4)}
   := n_\ell\cdot\mathrm{Cov}\big[\widehat G^{(\ell+1)}_{\alpha_1\alpha_2},\,
      \widehat G^{(\ell+1)}_{\alpha_3\alpha_4}\big]
-  = n_\ell\cdot\texttt{Renormalization.jointCumulant}\ \mu\
+  = n_\ell\cdot\texttt{ProbabilityTheory.jointCumulant}\ \mu\
      \big[\widehat G^{(\ell+1)}_{\alpha_1\alpha_2},\widehat G^{(\ell+1)}_{\alpha_3\alpha_4}\big].
 \]
 This uses \texttt{jointCumulant\_two\_eq\_covariance} to identify the second joint cumulant with
@@ -5291,8 +5301,8 @@ chapter's own scope.
     proof needs one genuinely new, reusable pattern: ``apply a theorem about a Gaussian law with a
     fixed covariance matrix to a covariance matrix that is itself a random variable, then integrate
     out the randomness.'' This is not specific to neural networks. Propose adding
-    \texttt{Renormalization.Gaussian.integral\_of\_conditional\_multivariateGaussian} to
-    \texttt{Gaussian.lean}, taking a measurable map into positive-semidefinite matrices and an
+    a lemma \texttt{integral\_of\_conditional\_multivariateGaussian} to
+    \texttt{WickFormula.lean}, taking a measurable map into positive-semidefinite matrices and an
     observable, concluding an unconditional even-moment formula as a mixture over the random
     covariance. \texttt{RGFlow.Metric.lean} would then be a thin specialization, and any future
     chapter with a randomized covariance (e.g.\ dropout, random features) inherits the lemma for
@@ -5341,7 +5351,7 @@ Open a scratch file importing \texttt{InducedLaw}, \texttt{NearlyGaussian}, \tex
 \texttt{NeuralNetwork.layerCovariance}, \texttt{NeuralNetwork.map\_evalBatch\_layerGaussianInit},
 \texttt{Renormalization.EvenCoupling.twoPoint\_isBigO},
 \texttt{Renormalization.EvenCoupling.fourthCumulant\_isBigO}, and
-\texttt{Renormalization.jointCumulant\_two\_eq\_covariance}). Acceptance: the scratch file compiles
+\texttt{ProbabilityTheory.jointCumulant\_two\_eq\_covariance}). Acceptance: the scratch file compiles
 with zero \texttt{sorry} and zero unknown identifiers before any file in
 \S\ref{sec:ngp:modules} is started, per Rule~8/Rule~11.
 

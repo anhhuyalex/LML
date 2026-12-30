@@ -218,9 +218,9 @@ theorem integral_gaussianReal_mul_integral_pi_count_tilted_affine (Ψ₀ Ψ₁ :
     ∫ z, z * ∫ σ, Ψ₀ σ + z * Ψ₁ σ ∂νR[z] ∂(gaussianReal 0 1) =
       ∫ z, ∫ σ, (Ψ₀ σ + z * Ψ₁ σ) * V[z, σ] + Ψ₁ σ ∂νR[z] ∂(gaussianReal 0 1) := by
   have hd := fun x => hasDerivAt_integral_pi_count_tilted_affine f₀ U Ψ₀ Ψ₁ x
-  obtain ⟨C₀, hC₀⟩ := exists_abs_le_of_finite Ψ₀
-  obtain ⟨C₁, hC₁⟩ := exists_abs_le_of_finite Ψ₁
-  obtain ⟨M, hM⟩ := exists_abs_le_of_finite U
+  obtain ⟨C₀, hC₀⟩ := Finite.exists_le fun x ↦ |Ψ₀ x|
+  obtain ⟨C₁, hC₁⟩ := Finite.exists_le fun x ↦ |Ψ₁ x|
+  obtain ⟨M, hM⟩ := Finite.exists_le fun x ↦ |U x|
   have hΨ : ∀ z σ, |Ψ₀ σ + z * Ψ₁ σ| ≤ C₀ + |z| * C₁ := fun z σ =>
     (abs_add_le _ _).trans (add_le_add (hC₀ σ) (by rw [abs_mul]; gcongr; exact hC₁ σ))
   have hm : ∀ z, |m[z]| ≤ M := fun z => abs_integral_le_of_forall_abs_le _ hM
@@ -279,8 +279,8 @@ theorem integrable_integral_pi_count_tilted_of_affine (E : ℝ → α → ℝ) (
     (hΨ : ∀ y σ, Ψ y σ = Ψ 0 σ + y * (Ψ 1 σ - Ψ 0 σ)) :
     Integrable (fun y => ∫ σ, Ψ y σ ∂(Measure.pi fun _ : R => Measure.count.tilted (E y)))
       (gaussianReal 0 1) := by
-  obtain ⟨C₀, hC₀⟩ := exists_abs_le_of_finite (Ψ 0)
-  obtain ⟨C₁, hC₁⟩ := exists_abs_le_of_finite fun σ => Ψ 1 σ - Ψ 0 σ
+  obtain ⟨C₀, hC₀⟩ := Finite.exists_le fun x ↦ |Ψ 0 x|
+  obtain ⟨C₁, hC₁⟩ := Finite.exists_le fun σ ↦ |Ψ 1 σ - Ψ 0 σ|
   have hz1 : Integrable (fun z : ℝ => |z|) (gaussianReal 0 1) :=
     ((memLp_id_gaussianReal (μ := 0) (v := 1) 1).integrable le_rfl).abs
   refine ((integrable_const C₀).add (hz1.mul_const C₁)).mono'
@@ -300,8 +300,8 @@ theorem integrable_mul_integral_pi_count_tilted_of_affine (E : ℝ → α → �
     (hΨ : ∀ y σ, Ψ y σ = Ψ 0 σ + y * (Ψ 1 σ - Ψ 0 σ)) :
     Integrable (fun y => y * ∫ σ, Ψ y σ ∂(Measure.pi fun _ : R => Measure.count.tilted (E y)))
       (gaussianReal 0 1) := by
-  obtain ⟨C₀, hC₀⟩ := exists_abs_le_of_finite (Ψ 0)
-  obtain ⟨C₁, hC₁⟩ := exists_abs_le_of_finite fun σ => Ψ 1 σ - Ψ 0 σ
+  obtain ⟨C₀, hC₀⟩ := Finite.exists_le fun x ↦ |Ψ 0 x|
+  obtain ⟨C₁, hC₁⟩ := Finite.exists_le fun σ ↦ |Ψ 1 σ - Ψ 0 σ|
   have hz1 : Integrable (fun z : ℝ => |z|) (gaussianReal 0 1) :=
     ((memLp_id_gaussianReal (μ := 0) (v := 1) 1).integrable le_rfl).abs
   have hz2 : Integrable (fun z : ℝ => z ^ 2) (gaussianReal 0 1) :=
@@ -357,8 +357,8 @@ theorem integral_pi_option_mul_replicaDiff_eq [LinearOrder R] (ν : Measure α)
         ∂(Measure.pi fun _ : Option R => ν) =
       2 * c * replicaPairAverage ν Ψ (fun a b => X a * X b) +
         c * replicaDiff ν Ψ (fun a => X a * X a) := by
-  obtain ⟨M, hM⟩ := exists_abs_le_of_finite Ψ
-  obtain ⟨B, hB⟩ := exists_abs_le_of_finite X
+  obtain ⟨M, hM⟩ := Finite.exists_le fun x ↦ |Ψ x|
+  obtain ⟨B, hB⟩ := Finite.exists_le fun x ↦ |X x|
   rw [← replicaDiffWith_replicaDiff_eq ν Ψ (measurable_of_finite Ψ) hM X (measurable_of_finite X)
     hB c, replicaDiffWith]
   simp only [replicaDiff_eq_integral_sub_card_mul ν Integrable.of_finite Integrable.of_finite

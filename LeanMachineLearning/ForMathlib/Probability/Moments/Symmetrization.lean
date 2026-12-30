@@ -295,6 +295,30 @@ section AbsoluteValue
 open Finset
 open scoped ENNReal
 
+/-- **Desymmetrization**: for a countable family of centered functions with integrable envelopes and
+independent samples, the mean of the supremum of the sums with fixed signs `σ` is at most the mean
+of the supremum of the sums plus the mean of the supremum of the negated sums. -/
+theorem integral_iSup_sum_labelSign_mul_le (hfm : ∀ t i, Measurable (f t i))
+    (hF : ∀ i, Integrable (F i) (μ i)) (hf : ∀ i, ∀ᵐ x ∂μ i, ∀ t, |f t i x| ≤ F i x)
+    (h0 : ∀ t i, ∫ x, f t i x ∂μ i = 0) (σ : ι → Bool) :
+    ∫ z, (⨆ t, ∑ i, labelSign (σ i) * f t i (z i)) ∂Measure.pi μ ≤
+      ∫ z, (⨆ t, ∑ i, f t i (z i)) ∂Measure.pi μ + ∫ z, (⨆ t, ∑ i, -f t i (z i)) ∂Measure.pi μ := by
+  have hgm (t : T) (i : ι) : Measurable fun x => labelSign (σ i) * f t i x :=
+    (hfm t i).const_mul _
+  have hg (i : ι) : ∀ᵐ x ∂μ i, ∀ t, |labelSign (σ i) * f t i x| ≤ F i x :=
+    (hf i).mono fun x hx t => by rw [abs_mul, abs_labelSign, one_mul]; exact hx t
+  have h1 := integral_comp_iSup_ghost_le μ hgm hF hg (Φ := id) (convexOn_id convex_univ)
+    monotone_id (fun τ => (integrable_iSup_sum_labelSign_mul μ hgm hF hg τ).const_mul 2) σ
+  have h2 := integral_comp_iSup_sum_sub_integral_le_ghost μ hgm hF hg (convexOn_id convex_univ)
+    monotone_id h1.1
+  have hsq (b : Bool) (u : ℝ) : labelSign b * (labelSign b * u) = u := by
+    cases b <;> simp
+  have hneg (b : Bool) (u : ℝ) : labelSign (!b) * (labelSign b * u) = -u := by
+    cases b <;> simp
+  have h := h2.2.trans h1.2
+  simp only [id_eq, integral_const_mul, h0, mul_zero, sub_zero, hsq, hneg] at h
+  linarith
+
 variable {X : Type*} {f : T → X → ℝ}
 
 omit [Countable T] in

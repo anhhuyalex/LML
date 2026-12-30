@@ -9,10 +9,10 @@ import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationMod
 public import Mathlib.Data.Fintype.CardEmbedding
 public import Mathlib.Data.Fintype.Perm
 public import Mathlib.Logic.Equiv.Fin.Rotate
-public import LeanMachineLearning.Optimization.Renormalization.FinpartitionPairing
+public import LeanMachineLearning.ForMathlib.Order.Partition.Pairing
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.InvNat
-import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
+import LeanMachineLearning.ForMathlib.Order.Partition.PairingCardinality
 
 /-!
 # The configuration model: cycles

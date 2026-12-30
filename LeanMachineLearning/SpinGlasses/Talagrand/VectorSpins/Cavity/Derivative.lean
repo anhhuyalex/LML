@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.UniformlyBounded
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.Energy
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiStdGaussian
@@ -427,9 +428,9 @@ theorem exists_abs_skVectorCavityFeature_le (N : ℕ) (β : ℝ) (k : (FinPairs 
     ∃ B, ∀ a, |skVectorCavityFeature ξ N β k a| ≤ B := by
   have h := @exists_abs_spin_eval_le _ _ _ _ _ hbound N
   rcases k with (p | i) | u
-  · exact exists_abs_le_mul (exists_abs_le_const _)
+  · exact exists_abs_le_mul ⟨_, fun _ ↦ le_rfl⟩
       (exists_abs_le_sum _ fun u _ => exists_abs_le_mul (h _ u) (h _ u))
-  · exact exists_abs_le_mul (exists_abs_le_const _)
+  · exact exists_abs_le_mul ⟨_, fun _ ↦ le_rfl⟩
       (exists_abs_le_sum _ fun u _ => exists_abs_le_mul (h _ u) (h _ u))
   · exact h _ u
 
@@ -454,19 +455,19 @@ theorem exists_abs_skVectorCavityKernel_le (N : ℕ) (β : ℝ) (q : D → D →
     ∃ B, ∀ x y : Fin (N + 1) → α, |skVectorCavityKernel ξ N β q x y| ≤ B := by
   obtain ⟨B, hB⟩ : ∃ B, ∀ p : (Fin (N + 1) → α) × (Fin (N + 1) → α),
       |skVectorCavityKernel ξ N β q p.1 p.2| ≤ B :=
-    exists_abs_le_mul (exists_abs_le_const _) (exists_abs_le_sum _ fun u _ =>
+    exists_abs_le_mul ⟨_, fun _ ↦ le_rfl⟩ (exists_abs_le_sum _ fun u _ =>
       exists_abs_le_sum _ fun v _ => exists_abs_le_mul
         ⟨r, fun p => abs_spin_mul_le ξ hbound _ _ u v⟩
         (exists_abs_le_sub ⟨r, fun p => abs_skVectorCavityOverlap_le hbound N p.1 p.2 u v⟩
-          (exists_abs_le_const _)))
+          ⟨_, fun _ ↦ le_rfl⟩))
   exact ⟨B, fun x y => hB (x, y)⟩
 
 omit [MeasurableSpace α] hξ in
 theorem exists_abs_skVectorCavityCompensation_le (N : ℕ) (β : ℝ) (ρ q : D → D → ℝ) :
     ∃ B, ∀ a, |skVectorCavityCompensation ξ N β ρ q a| ≤ B :=
-  exists_abs_le_mul (exists_abs_le_const _) (exists_abs_le_sum _ fun u _ =>
+  exists_abs_le_mul ⟨_, fun _ ↦ le_rfl⟩ (exists_abs_le_sum _ fun u _ =>
     exists_abs_le_sum _ fun v _ => exists_abs_le_mul
-      ⟨r, fun _ => abs_spin_mul_le ξ hbound _ _ u v⟩ (exists_abs_le_const _))
+      ⟨r, fun _ => abs_spin_mul_le ξ hbound _ _ u v⟩ ⟨_, fun _ ↦ le_rfl⟩)
 
 end Features
 
@@ -504,8 +505,8 @@ theorem isProbabilityMeasure_tilted_skVectorCavityEnergy (μ : Measure α) [IsPr
   obtain ⟨B, hB⟩ : ∃ B, ∀ a, |skVectorCavityEnergy ξ N β ρ q g g' Y t a| ≤ B := by
     simp only [he]
     exact exists_abs_le_add (exists_abs_le_sum _ fun k _ => exists_abs_le_mul
-      (exists_abs_le_const _) (exists_abs_skVectorCavityFeature_le hbound N β k))
-      (exists_abs_le_mul (exists_abs_le_const _)
+      ⟨_, fun _ ↦ le_rfl⟩ (exists_abs_skVectorCavityFeature_le hbound N β k))
+      (exists_abs_le_mul ⟨_, fun _ ↦ le_rfl⟩
         (exists_abs_skVectorCavityCompensation_le hbound N β ρ q))
   refine isProbabilityMeasure_tilted_of_ae_le ?_ (ae_of_all _ fun a => (le_abs_self _).trans (hB a))
   rw [funext he]
@@ -564,7 +565,7 @@ theorem skVectorCavityAverage_mul_kernel_eq {Ω R : Type*} [MeasurableSpace Ω] 
     exists_abs_le_mul (exists_abs_le_mul (exists_abs_le_mul ⟨M, fun σ => hFb _⟩
       ⟨_, fun σ => abs_spin_le ξ hbound _ u⟩) ⟨_, fun σ => abs_spin_le ξ hbound _ v⟩)
       (exists_abs_le_sub ⟨r, fun σ => abs_skVectorCavityOverlap_le hbound N _ _ u v⟩
-        (exists_abs_le_const _))
+        ⟨_, fun _ ↦ le_rfl⟩)
   simp only [skVectorCavityAverage_def]
   rw [← integral_integral_sum_sum_of_bound P _ _ hm hb fun u v =>
     integrable_integral_skVectorCavityAverage μ ξ hξ N β ρ q hgm hg'm hYm t _ (hm u v) (hb u v),

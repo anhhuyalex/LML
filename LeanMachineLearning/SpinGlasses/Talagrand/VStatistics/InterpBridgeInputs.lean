@@ -136,7 +136,7 @@ theorem extAvg_zero_gObs_eq_zero {N M : ℕ} {V : (Fin M → ℝ) → ℝ} (hV :
       (((measurable_pi_apply i).comp measurable_snd).const_mul _).mul_const _
   obtain ⟨f, hf⟩ : ∃ f : (Fin 2 → PerceptronSpin N) → ℝ, ∀ σ, f σ = gObs[N, σ, q] :=
     ⟨_, fun _ => rfl⟩
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |f x|
   suffices h : 𝔼ₑ⟨f fun l => (τ l).1⟩[τ; N, M, Fin 2, V, q, r, s, (s * r).toNNReal, 0] = 0 by
     simpa only [hf] using h
   rw [smartPathDisorder_eq]

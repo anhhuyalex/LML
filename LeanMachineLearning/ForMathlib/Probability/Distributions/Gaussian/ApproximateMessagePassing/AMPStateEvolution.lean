@@ -139,7 +139,7 @@ private theorem ae_tendsto_overlap (hσ : Measurable σ)
   have hP (n) := measurePreserving_blockSample (ν := ν) (K := K) (e n) (he n) (b n) (heb n)
   change ∀ᵐ ω ∂𝐏, Tendsto (fun n => X n (𝐲[e n, ω], 𝐳[e n, ω])) atTop (𝓝 0)
   refine ae_tendsto_zero_of_lintegral_pow_four_le (C := 3) (fun n => ?_) hN fun n => ?_
-  · exact (hXm n).comp (hP n).measurable
+  · exact ((hXm n).comp (hP n).measurable).aemeasurable
   have hm : Measurable fun p => ENNReal.ofReal (X n p ^ 4) :=
     ((hXm n).pow_const 4).ennreal_ofReal
   refine ((hP n).lintegral_comp hm).trans_le ?_

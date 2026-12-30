@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import LeanMachineLearning.ForMathlib.Analysis.Convex.SecondDifference
 import Mathlib.Analysis.Convex.Deriv
+import Mathlib.Analysis.Convex.Integral
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.SpecialFunctions.Sqrt
@@ -22,20 +24,26 @@ If `h' x / x` is nondecreasing, then `h` is a convex function of `x ^ 2`, that i
 convex. As an example, `(1 + x) ^ r + (1 - x) ^ r` is a convex function of `x ^ 2` on `[0, 1]` for
 `1 ≤ r ≤ 2`, and so is its power with an exponent at least `1`.
 
+If `u' 0 = 0` and `u'` is concave on `[0, ∞)`, then `u` is a concave function of `x ^ 2`. For an
+even function `u` this gives `𝔼 u(H) ≤ u (√(𝔼 H²))`.
+
 ## Main results
 
-* `convexOn_comp_sqrt`: the criterion.
+* `convexOn_comp_sqrt`, `concaveOn_comp_sqrt_of_concaveOn_deriv`: the criteria.
+* `ConcaveOn.integral_comp_le_of_even`: Jensen's inequality for the square of a random variable.
 * `Real.convexOn_one_add_sqrt_rpow_add`, `Real.convexOn_one_add_sqrt_rpow_add_rpow`: the example.
 
 ## References
 
 * S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities*, Oxford University Press
   (2013), Exercise 14.4.
+* A. Ali, J. Boursier, H.-B. Chen, F.-H. Ho, V. Issa, J.-C. Mourrat, *Free energy of the Hopfield
+  model*, 2026, arXiv:2611.03306, Lemma 2.4, for the concave case.
 -/
 
 public section
 
-open Set
+open MeasureTheory Set
 
 /-- **A criterion for a convex function of the square.** If `h' x / x` is nondecreasing, then
 `z ↦ h (√z)` is convex. -/
@@ -53,6 +61,34 @@ theorem convexOn_comp_sqrt {h h' : ℝ → ℝ} {D : Set ℝ} (hD : Convex ℝ D
     (fun z hz => (hder hz).differentiableAt.differentiableWithinAt) fun x hx y hy hxy => ?_
   rw [(hder hx).deriv, (hder hy).deriv]
   exact mul_le_mul_of_nonneg_left (hm hx hy hxy) (by norm_num)
+
+/-- **A criterion for a concave function of the square.** If `u' 0 = 0` and `u'` is concave on
+`[0, ∞)`, then `z ↦ u (√z)` is concave on `[0, ∞)`. -/
+theorem concaveOn_comp_sqrt_of_concaveOn_deriv {u : ℝ → ℝ} (hd : Differentiable ℝ u)
+    (h0 : deriv u 0 = 0) (h : ConcaveOn ℝ (Ici 0) (deriv u)) :
+    ConcaveOn ℝ (Ici 0) fun z => u √z := by
+  refine neg_convexOn_iff.1 (convexOn_comp_sqrt (h := fun x => -u x) (h' := fun x => -deriv u x)
+    (convex_Ici 0) subset_rfl hd.continuous.neg.continuousOn (fun z _ => (hd _).hasDerivAt.neg)
+    fun x hx y hy hxy => ?_)
+  rw [interior_Ici, mem_Ioi] at hx hy
+  have hs := h.neg.secant_mono (a := 0) self_mem_Ici (Real.sqrt_nonneg x) (Real.sqrt_nonneg y)
+    (Real.sqrt_pos.2 hx).ne' (Real.sqrt_pos.2 hy).ne' (Real.sqrt_le_sqrt hxy)
+  simpa [h0] using hs
+
+/-- **Jensen's inequality for the square of a random variable.** Let `u` be even and continuous, and
+let `z ↦ u (√z)` be concave on `[0, ∞)`. If `H²` and `u(H)` are integrable, then
+`𝔼 u(H) ≤ u (√(𝔼 H²))`. -/
+theorem ConcaveOn.integral_comp_le_of_even {u : ℝ → ℝ} {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} [IsProbabilityMeasure P] (h : ConcaveOn ℝ (Ici 0) fun z => u √z)
+    (hc : Continuous u) (hu : u.Even) {H : Ω → ℝ} (hH : Integrable (fun ω => H ω ^ 2) P)
+    (hi : Integrable (fun ω => u (H ω)) P) :
+    ∫ ω, u (H ω) ∂P ≤ u √(∫ ω, H ω ^ 2 ∂P) := by
+  have e (x : ℝ) : u √(x ^ 2) = u x := by
+    rw [Real.sqrt_sq_eq_abs]
+    rcases abs_choice x with h | h <;> simp [h, hu x]
+  simpa only [e] using h.le_map_integral (f := fun ω => H ω ^ 2)
+    (hc.comp Real.continuous_sqrt).continuousOn isClosed_Ici
+    (.of_forall fun ω => sq_nonneg (H ω)) hH (by simpa only [Function.comp_def, e] using hi)
 
 namespace Real
 

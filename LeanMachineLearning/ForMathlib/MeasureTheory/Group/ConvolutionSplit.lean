@@ -9,12 +9,13 @@ public import Mathlib.Analysis.Convex.Integral
 public import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 public import Mathlib.MeasureTheory.Group.IntegralConvolution
 import LeanMachineLearning.ForMathlib.Analysis.Convex.SquareDiv
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.BoundedMoments
+import LeanMachineLearning.ForMathlib.Probability.ModifiedLogSobolev
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.JointlyConvexBregman
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PhiEntropy.Product
 public import TauCeti.Analysis.Convex.Midpoint.Basic
-public import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 
 /-!
 # Splitting a random variable into a known and a hidden part
@@ -67,39 +68,6 @@ theorem integrable_mul_log_of_mem_Icc {μ : Measure α} [IsFiniteMeasure μ] {f 
   exact abs_le_max_abs_abs (Real.log_le_log hm (hgb x).1)
     (Real.log_le_log (hm.trans_le (hgb x).1) (hgb x).2)
 
-/-- The entropy `E η(f) - η(E f)`, `η x = x log x`, is at most `E (f - a) ^ 2 / m` for a function
-`f ≥ m > 0` and every number `a`. -/
-theorem integral_mul_log_sub_le_integral_sq_div {μ : Measure α} [IsProbabilityMeasure μ]
-    {f : α → ℝ} (hf : Measurable f) (hm : 0 < m) (hb : ∀ x, f x ∈ Icc m M) (a : ℝ) :
-    (∫ x, f x * Real.log (f x) ∂μ) - (∫ x, f x ∂μ) * Real.log (∫ x, f x ∂μ) ≤
-      (∫ x, (f x - a) ^ 2 ∂μ) / m := by
-  set c := ∫ x, f x ∂μ with hc
-  have hcb : c ∈ Icc m M := integral_mem_Icc_of_ae_mem_Icc (by fun_prop) (.of_forall hb)
-  have hc0 := hm.trans_le hcb.1
-  have hfi : Integrable f μ := .of_mem_Icc m M hf.aemeasurable (.of_forall hb)
-  have hf2 : MemLp f 2 μ := .of_bound hf.aestronglyMeasurable (max |m| |M|)
-    (.of_forall fun x => abs_le_max_abs_abs (hb x).1 (hb x).2)
-  have hlog := integrable_mul_log_of_mem_Icc (μ := μ) hf hf hm hb hb
-  have hsq (b : ℝ) : Integrable (fun x => (f x - b) ^ 2) μ :=
-    MemLp.integrable_sq (hf2.sub (memLp_const b))
-  have hvar : ∫ x, (f x - c) ^ 2 ∂μ ≤ ∫ x, (f x - a) ^ 2 ∂μ :=
-    ProbabilityTheory.integral_sub_integral_sq_le_integral_sub_const_sq hf.aestronglyMeasurable a
-  have hpt (x : α) : f x * Real.log (f x) ≤
-      f x * Real.log c + ((f x - c) + (f x - c) ^ 2 / c) := by
-    linarith [TauCeti.mul_log_sub_mul_log_sub_le_sq_div hc0 (hm.le.trans (hb x).1)]
-  have hi : Integrable (fun x => f x - c) μ := hfi.sub (integrable_const c)
-  have hi' : Integrable (fun x => (f x - c) + (f x - c) ^ 2 / c) μ := hi.add ((hsq c).div_const c)
-  have h : _ ≤ ∫ x, (f x * Real.log c + ((f x - c) + (f x - c) ^ 2 / c)) ∂μ :=
-    integral_mono hlog ((hfi.mul_const (Real.log c)).add hi') hpt
-  have h0 : ∫ x, (f x - c) ∂μ = 0 := by
-    rw [integral_sub hfi (integrable_const c), ← hc]
-    simp
-  simp only [integral_add (hfi.mul_const _) hi', integral_add hi ((hsq c).div_const c), h0,
-    integral_mul_const, integral_div, zero_add, ← hc] at h
-  have h1 : (∫ x, (f x - c) ^ 2 ∂μ) / c ≤ (∫ x, (f x - a) ^ 2 ∂μ) / m :=
-    div_le_div₀ (integral_nonneg fun _ => sq_nonneg _) hvar hm hcb.1
-  linarith
-
 end Entropy
 
 /-! ### Splittings of a convolution -/
@@ -126,23 +94,16 @@ omit [NormedSpace ℝ G] [CompleteSpace G] in
 /-- A function with values in a compact set is integrable. -/
 private theorem integrable_of_mem_isCompact {α : Type*} [MeasurableSpace α] {μ : Measure α}
     [IsFiniteMeasure μ] {f : α → G} (hf : Measurable f) (hK : IsCompact K) (hfK : ∀ x, f x ∈ K) :
-    Integrable f μ := by
-  obtain ⟨C, hC⟩ := hK.isBounded.exists_norm_le
-  exact .of_bound hf.aestronglyMeasurable C (.of_forall fun x => hC _ (hfK x))
+    Integrable f μ :=
+  integrable_comp_of_ae_mem_isCompact hK hf.aestronglyMeasurable (.of_forall hfK) continuous_id
 
-omit [NormedSpace ℝ G] [CompleteSpace G] [SecondCountableTopology G] in
+omit [NormedSpace ℝ G] [CompleteSpace G] in
 /-- `J ∘ f` is integrable if `J` is continuous on a compact set and `f` has values in it. -/
-theorem integrable_comp_of_continuousOn_of_isCompact {α : Type*} [MeasurableSpace α]
+private theorem integrable_comp_of_continuousOn_of_isCompact {α : Type*} [MeasurableSpace α]
     {μ : Measure α} [IsFiniteMeasure μ] {f : α → G} {J : G → ℝ} (hf : Measurable f)
     (hK : IsCompact K) (hfK : ∀ x, f x ∈ K) (hJ : ContinuousOn J K) :
-    Integrable (fun x => J (f x)) μ := by
-  classical
-  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn hJ
-  have hm : Measurable (K.piecewise J 0) :=
-    hJ.measurable_piecewise continuousOn_const hK.measurableSet
-  have e : (fun x => J (f x)) = K.piecewise J 0 ∘ f :=
-    funext fun x => (piecewise_eq_of_mem _ _ _ (hfK x)).symm
-  exact .of_bound (e ▸ hm.comp hf).aestronglyMeasurable C (.of_forall fun x => hC _ (hfK x))
+    Integrable (fun x => J (f x)) μ :=
+  hJ.integrable_comp_of_isCompact hK hf.aestronglyMeasurable (.of_forall hfK)
 
 omit [CompleteSpace G] in
 theorem measurable_integral_comp_add (hF : Measurable F) :
@@ -287,8 +248,15 @@ theorem splitIntegral_mul_log_conv_sub_le {E : Type*} [NormedAddCommGroup E] [Me
   simp only [Pi.sub_apply]
   rw [integral_comp_add_conv hFm hK hb]
   have hv : Measurable fun u => ∫ w, F (v + u + w) ∂ρ := hU.comp (measurable_const_add v)
-  refine (integral_mul_log_sub_le_integral_sq_div hv hm (fun u => hUK _)
-    (∫ w, F (v + w) ∂ρ)).trans ?_
+  have hmean : ∫ u, (∫ w, F (v + u + w) ∂ρ) ∂δ ∈ Icc m M :=
+    integral_mem_Icc_of_ae_mem_Icc hv.aestronglyMeasurable (.of_forall fun u => hUK _)
+  rw [← Measure.entropy_def]
+  refine (entropy_le_variance_div_integral (.of_forall fun u => hm.le.trans (hUK _).1)
+    (memLp_of_bounded (.of_forall fun u => hUK (v + u)) hv.aestronglyMeasurable 2)).trans ?_
+  refine (div_le_div₀ (integral_nonneg fun _ => sq_nonneg _)
+    ((ProbabilityTheory.variance_eq_integral hv.aemeasurable).trans_le
+      (ProbabilityTheory.integral_sub_integral_sq_le_integral_sub_const_sq hv.aestronglyMeasurable
+        (∫ w, F (v + w) ∂ρ))) hm hmean.1).trans ?_
   rw [div_mul_eq_mul_div, ← integral_const_mul]
   refine div_le_div_of_nonneg_right (integral_mono_of_nonneg (.of_forall fun _ => sq_nonneg _)
     (hδ.const_mul _) (.of_forall (hlip v))) hm.le

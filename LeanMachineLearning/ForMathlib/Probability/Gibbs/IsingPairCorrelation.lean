@@ -168,10 +168,9 @@ theorem integral_integral_log_sum_exp_isingEnergy_zero [DecidableEq V]
   have h1 : ∀ (G : SimpleGraph V) (ω : V → Ω), Real.log (∑ x, Real.exp
       (G.isingEnergy (fun w => f (ω w)) (fun _ => 0) x)) =
       ∑ v, Real.log (2 * Real.cosh (f (ω v))) := fun G ω => by
-    have := Real.sum_exp_sum_units_mul_eq_prod fun v => f (ω v)
-    simp only [isingEnergy_apply, zero_mul, sum_const_zero, add_zero]
-    simp only [mul_comm (f _)] at *
-    rw [this, Real.log_prod fun v _ => (mul_pos two_pos (Real.cosh_pos _)).ne']
+    have h := Real.sum_exp_sum_units_mul_eq_prod fun v => f (ω v)
+    simp only [isingEnergy_apply, zero_mul, sum_const_zero, add_zero, mul_comm (f _)]
+    rw [h, Real.log_prod fun v _ => (mul_pos two_pos (Real.cosh_pos _)).ne']
   have h2 : ∫ ω : V → Ω, ∑ v, Real.log (2 * Real.cosh (f (ω v))) ∂(Measure.pi fun _ => ρ) =
       Fintype.card V * ∫ ω, Real.log (2 * Real.cosh (f ω)) ∂ρ := by
     rw [integral_finsetSum _ fun v _ =>

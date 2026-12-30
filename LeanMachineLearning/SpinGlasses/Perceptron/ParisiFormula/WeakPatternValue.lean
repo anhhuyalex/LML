@@ -77,22 +77,16 @@ theorem measurable_integral_overlapFunction (hu : Measurable (Function.uncurry u
       ∫ z : ℝ × ℝ, u θ z.1 * u θ (r * z.1 + √(1 - r ^ 2) * z.2)
         ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = K θ r)
     {p : ℝ → ℝ} (hp : IsMonotonePath 1 p) : Measurable fun θ => ∫ s in (0 : ℝ)..1, K θ (p s) := by
-  -- a measurable path with values in `[-1, 1]` that is equal to `p` almost everywhere on `(0, 1)`
-  let p' (s : ℝ) : ℝ := max (-1) (min (hp.aemeasurable.mk p s) 1)
-  have hp' : Measurable p' := by
-    have := hp.aemeasurable.measurable_mk
-    fun_prop
-  have hI (s : ℝ) : p' s ∈ Icc (-1 : ℝ) 1 :=
-    ⟨le_max_left _ _, max_le (by norm_num) (min_le_right _ _)⟩
+  -- a measurable path with values in `[0, 1]` that is equal to `p` almost everywhere on `(0, 1)`
+  obtain ⟨p', hp', hr, hae⟩ := hp.aemeasurable.exists_ae_eq_range_subset
+    ((ae_restrict_mem measurableSet_Ioo).mono hp.mem_Icc) (nonempty_Icc.2 zero_le_one)
   have e (θ : Θ) : ∫ s in (0 : ℝ)..1, K θ (p s) = ∫ s in Ioo (0 : ℝ) 1, K θ (p' s) := by
     rw [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo]
-    refine integral_congr_ae ?_
-    filter_upwards [hp.aemeasurable.ae_eq_mk, ae_restrict_mem measurableSet_Ioo] with s h1 h2
-    have h3 := hp.mem_Icc s h2
-    simp only [p', ← h1, min_eq_left h3.2, max_eq_right ((by norm_num : (-1 : ℝ) ≤ 0).trans h3.1)]
+    exact integral_congr_ae (hae.mono fun s hs => congrArg (K θ) hs)
   simp only [e]
-  exact (measurable_overlapFunction hu hK measurable_fst (hp'.comp measurable_snd)
-    fun z => hI z.2).stronglyMeasurable.integral_prod_right'.measurable
+  exact (measurable_overlapFunction hu hK measurable_fst (hp'.comp measurable_snd) fun z =>
+    Icc_subset_Icc_left (by norm_num) (hr (mem_range_self
+      z.2))).stronglyMeasurable.integral_prod_right'.measurable
 
 variable {ν : Measure Θ} [IsFiniteMeasure ν]
 
@@ -106,6 +100,27 @@ theorem integrable_integral_overlapFunction (hu : Measurable (Function.uncurry u
     Integrable (fun θ => ∫ s in (0 : ℝ)..1, K θ (p s)) ν :=
   .of_bound (measurable_integral_overlapFunction hu hK hp).aestronglyMeasurable (B ^ 2)
     (ae_of_all _ fun θ => abs_integral_overlapFunction_le (hB θ) (hK θ) hp)
+
+/-- The mean along a path of an overlap function minus a constant. -/
+theorem integral_overlapFunction_sub_const {u K : ℝ → ℝ} (hu : Measurable u) (hB : ∀ x, |u x| ≤ B)
+    (hK : ∀ r ∈ Icc (-1 : ℝ) 1, ∫ z : ℝ × ℝ, u z.1 * u (r * z.1 + √(1 - r ^ 2) * z.2)
+      ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = K r) {p : ℝ → ℝ} (hp : IsMonotonePath 1 p)
+    (c : ℝ) : ∫ r in (0 : ℝ)..1, (K (p r) - c) = (∫ r in (0 : ℝ)..1, K (p r)) - c := by
+  rw [intervalIntegral.integral_sub (hp.intervalIntegrable_comp ((continuousOn_overlapFunction hu hB
+    hK).mono (Icc_subset_Icc_left (by norm_num)))) intervalIntegrable_const]
+  simp
+
+/-- The mean over the types and along a path of the overlap functions minus constants `c θ`. -/
+theorem integral_integral_overlapFunction_sub_const (hu : Measurable (Function.uncurry u))
+    (hB : ∀ θ x, |u θ x| ≤ B)
+    (hK : ∀ θ, ∀ r ∈ Icc (-1 : ℝ) 1,
+      ∫ z : ℝ × ℝ, u θ z.1 * u θ (r * z.1 + √(1 - r ^ 2) * z.2)
+        ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = K θ r)
+    {p : ℝ → ℝ} (hp : IsMonotonePath 1 p) {c : Θ → ℝ} (hc : Integrable c ν) :
+    ∫ θ, (∫ r in (0 : ℝ)..1, (K θ (p r) - c θ)) ∂ν =
+      ∫ θ, (∫ r in (0 : ℝ)..1, K θ (p r)) ∂ν - ∫ θ, c θ ∂ν := by
+  simp only [integral_overlapFunction_sub_const hu.of_uncurry_left (hB _) (hK _) hp]
+  exact integral_sub (integrable_integral_overlapFunction hu hB hK hp) hc
 
 omit [IsFiniteMeasure ν] in
 /-- A weighted mean over the types of a continuous function `g` of the means `∫ K θ (p(s)) ds` is

@@ -9,7 +9,7 @@ import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Moments
 import LeanMachineLearning.Optimization.Renormalization.DeepLinear.OutputSymmetry
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.ScaleMixture
 import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianLayer
-import LeanMachineLearning.Optimization.Renormalization.Gaussian
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.WickFormula
 
 /-!
 # The covariance of the outputs of a deep linear network on a batch
@@ -74,7 +74,7 @@ theorem memLp_two_preactivation (p : InitHyperparams) (x : ι → ℝ) (j : κ) 
 theorem integral_sq_sum_bias_add_weight (p : InitHyperparams) (β : κ → ℝ) (y : κ → ι → ℝ) :
     ∫ q, (∑ j, (β j * q.2 j + ∑ i, q.1 j i * y j i)) ^ 2 ∂layerGaussianInit p ι κ =
       ∑ j, (p.biasVariance * β j ^ 2 + p.weightVariance * ((∑ i, y j i ^ 2) / Fintype.card ι)) := by
-  have h := Renormalization.integral_pow_gaussianReal_even (∑ j, (p.biasVariance * ‖β j‖₊ ^ 2 +
+  have h := integral_pow_gaussianReal_even (∑ j, (p.biasVariance * ‖β j‖₊ ^ 2 +
     p.weightVariance * ((∑ i, ‖y j i‖₊ ^ 2) / Fintype.card ι))) 1
   rw [← map_sum_bias_add_weight_layerGaussianInit, integral_map (by fun_prop) (by fun_prop)] at h
   refine h.trans ?_

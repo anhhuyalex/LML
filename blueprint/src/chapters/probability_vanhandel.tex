@@ -5769,17 +5769,13 @@ Let $\pi$ have the Poisson law with mean $r\ge0$. For every $h:\mathbb N\to\math
 \end{theorem}
 \begin{proof}
   \leanok
-By truncation let $h$ be bounded, and let $H=h-\mathbf Eh(\pi)$. Let $g$ be the bounded solution of the Chen--Stein equation $r\,g(n+1)-n\,g(n)=H(n)$, and put
-$c=-\mathbf E\,g(\pi+1)(H(\pi+1)-H(\pi))$. Multiply the equation by $H(n)$ and use the Chen--Stein identity $\mathbf E\,\pi u(\pi)=r\,\mathbf Eu(\pi+1)$: this gives
-$\mathbf EH(\pi)^2=r\,c$. Subtract the equation for $n$ from the one for $n+1$, multiply by $g(n+1)$ and use the identity again: this gives $\mathbf Eg(\pi+1)^2\le c$. Hence
-$2c\le\mathbf Eg(\pi+1)^2+\mathbf E(H(\pi+1)-H(\pi))^2\le c+\mathbf E(h(\pi+1)-h(\pi))^2$, which bounds $c$.
+  \uses{thm:vanhandel:compound-poisson-poincare}
+This is Theorem~\ref{thm:vanhandel:compound-poisson-poincare} for the measure $\nu=r\delta_1$ on $\mathbb N$.
 \end{proof}
 
 \begin{theorem}[Compound Poisson laws]\label{thm:vanhandel:compound-poisson-poincare}
-  \lean{ProbabilityTheory.evariance_convolutionPower_le, ProbabilityTheory.evariance_compoundPoissonMeasure_eq,
-    ProbabilityTheory.evariance_compoundPoissonMeasure_le, ProbabilityTheory.evariance_compoundPoissonMeasure_cond_le}
+  \lean{ProbabilityTheory.evariance_compoundPoissonMeasure_le, ProbabilityTheory.evariance_compoundPoissonMeasure_cond_le}
   \leanok
-  \uses{thm:vanhandel:poisson-poincare}
 \litsource{van Handel, Problem~2.12(d), for a finite measure $\nu$, on every commutative monoid}
 Let $\nu$ be a finite measure on a commutative monoid with measurable addition, and let $X=Y_1+\dots+Y_N$, where $N$ is Poisson with mean $|\nu|$ and the $Y_i$ are independent
 with law $\nu/|\nu|$ and independent of $N$. For every measurable $f$,
@@ -5787,10 +5783,9 @@ $\mathrm{Var}f(X)\le\mathbf E\int(D_yf(X))^2\,\nu(dy)$.
 \end{theorem}
 \begin{proof}
   \leanok
-Let $f$ be bounded, let $\mu=\nu/|\nu|$ and $r=|\nu|$, and write $S_n=Y_1+\dots+Y_n$. By the law of total variance
-$\mathrm{Var}f(X)=\mathbf E V(N)+\mathrm{Var}\,h(N)$ with $V(n)=\mathrm{Var}f(S_n)$ and $h(n)=\mathbf Ef(S_n)$. The Efron--Stein inequality gives $V(n)\le n\,\mathbf Ev(S_{n-1})$ with
-$v(x)=\mathrm{Var}f(x+Y)$, so $\mathbf EV(N)\le r\,\mathbf Ev(X)$ by the Chen--Stein identity. Theorem~\ref{thm:vanhandel:poisson-poincare} gives
-$\mathrm{Var}\,h(N)\le r\,\mathbf E(\mathbf E[D_Yf(X)\mid X])^2$. The sum of the two bounds is $r\,\mathbf E(D_Yf(X))^2$. Truncation extends the result to all measurable $f$.
+  \uses{thm:boucheron:compound-poisson-phi}
+For bounded $f$ this is the $\Phi$-Sobolev inequality of Theorem~\ref{thm:boucheron:compound-poisson-phi} for $\Phi(u)=u^2$, whose Bregman divergence is $(u-v)^2$, with $r=|\nu|$ and $\mu=\nu/|\nu|$. Its proof splits $X$ into
+$n$ independent variables with the rate $r/n$ and uses the Efron--Stein inequality. Truncation extends the result to all measurable $f$.
 \end{proof}
 
 \begin{corollary}[Poisson sums with bounded increments]\label{cor:vanhandel:poisson-sum-bounded-increments}
@@ -11362,7 +11357,8 @@ added one at a time such that each new set meets the earlier ones. So the varian
 \end{proof}
 
 \begin{theorem}[Mean and variance of the number of cliques]\label{thm:vanhandel:clique-variance}
-  \lean{Finset.card_filter_powersetCard_card_inter, Finset.card_filter_not_isDiag_sym2, Finset.filter_not_isDiag_sym2_inter,
+  \lean{Finset.card_filter_powersetCard_card_inter, Finset.card_sym2_filter_not_isDiag, Finset.filter_sym2_not_isDiag_inter,
+    Finset.sum_powersetCard_sum_powersetCard_card_inter,
     SimpleGraph.ncard_cliqueSet_eq_sum_prod, SimpleGraph.iIndepFun_indicator_edgeSet_binomialRandom,
     SimpleGraph.integral_indicator_edgeSet_binomialRandom, SimpleGraph.prod_integral_indicator_edgeSet_binomialRandom,
     SimpleGraph.integral_ncard_cliqueSet_binomialRandom, SimpleGraph.variance_ncard_cliqueSet_binomialRandom,

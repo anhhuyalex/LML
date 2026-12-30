@@ -186,6 +186,23 @@ theorem setBernoulli_real_eq_integral_pi (u : Finset ι) (S : Set (Set ι))
   rw [integral_pi_bernoulliMeasure_eq_multilinearExtension,
     setBernoulli_real_eq_multilinearExtension]
 
+/-- For `u` finite, the expectation of any function of the random set, measurable or not, as an
+integral over the cube `u → Bool` with the product Bernoulli measure. -/
+theorem integral_setBernoulli {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (u : Finset ι)
+    (p : I) (f : Set ι → E) :
+    ∫ s, f s ∂setBer((u : Set ι), p) = ∫ q : u → Bool,
+      f (Subtype.val '' {i | q i = true}) ∂Measure.pi fun _ => Ber(true, false, p) := by
+  have hg : MeasurableEmbedding fun q : u → Bool => Subtype.val '' {i | q i = true} :=
+    ⟨fun q r h => funext fun i =>
+      Bool.eq_iff_iff.2 (Set.ext_iff.1 (image_injective.2 Subtype.val_injective h) i),
+      .of_discrete, fun _ _ => (toFinite _).measurableSet⟩
+  rw [← hg.integral_map]
+  congr 1
+  ext S hS
+  have h := setBernoulli_real_eq_integral_pi u S p
+  rw [← hg.integral_map (g := S.indicator 1), integral_indicator_one hS] at h
+  exact (measureReal_eq_measureReal_iff (by finiteness) (by finiteness)).1 h
+
 /-- **The derivative of the probability of a family of sets** in the parameter: the sum over
 `i ∈ u` of `ℙ(insert i s ∈ S) - ℙ(s \ {i} ∈ S)`. -/
 theorem hasDerivWithinAt_setBernoulli_real (u : Finset ι) (S : Set (Set ι)) (p : I) :

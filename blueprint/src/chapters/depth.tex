@@ -299,7 +299,7 @@ Let $I$ and $J$ be finite sets. A map $F:\mathbb R^I\to\mathbb R^J$ is a \emph{R
 
 \begin{theorem}[Depth separation (Theorem 5.1, Telgarsky 2015, 2016)]\label{thm:depthSeparation}
   \uses{def:deltaTentIter, def:numAffinePieces, lem:numAffinePieces_network, prop:deltaTentIter_eq, def:renorm:mlp}
-  \lean{Depth.deltaTentIter_network_size, Depth.depthSeparation}
+  \lean{Depth.deltaTentIter_network_size, Depth.one_eighth_le_integral_abs_deltaTentIter_sub_eval}
 \litsource{Telgarsky, Theorem~5.1; compare Telgarsky 2016 (arXiv:1602.04485)}
 \begin{enumerate}
   \item For every $n\ge0$ the function $\Delta^n$ is computed on $\mathbb R$ by a ReLU network with $n$ hidden layers of width~$3$. In particular $\Delta^{L^2+2}$ has a network with $3L^2+6$ nodes. The notes count $2L^2+4$ layers, two for each $\Delta$.
@@ -733,7 +733,7 @@ More generally, if $\|x-v\|_\infty\le\delta$, the error is at most $M(d\delta)^r
 
 \begin{theorem}[Sobolev ball approximation (Theorem 5.4)]\label{thm:sobolevBallApprox}
   \uses{def:sobolevBall, def:renorm:mlp}
-  \lean{Depth.sobolevBallApprox, Depth.exists_isReLUNetwork_cell, Depth.abs_sum_cellCoeff_mul_sub_le, Depth.sum_abs_cellCoeff_le}
+  \lean{Depth.exists_mlp_abs_eval_sub_le_of_mem_sobolevBall, Depth.exists_isReLUNetwork_cell, Depth.abs_sum_cellCoeff_mul_sub_le, Depth.sum_abs_cellCoeff_le}
 \litsource{Telgarsky, Theorem~5.4, with other constants and another network; see Remark~\ref{rem:depth:sobolev-source}}
 Let $g \in \mathcal{W}^r_\infty(M)$, $k\ge0$, $s \geq 1$ and $d+r\ge2$.
 Then there is a ReLU network $f:\mathbb R^d\to\mathbb R$ with $(k+1)(d+r-2)+1$ hidden layers and
@@ -811,7 +811,7 @@ For $d+r\le1$ the theorem holds with $0$ in place of $d+r-2$.
 
 \begin{corollary}[Size for a given accuracy]\label{cor:sobolevOptimal}
   \uses{def:sobolevBall, def:renorm:mlp}
-  \lean{Depth.sobolevBallApprox_optimalSize}
+  \lean{Depth.exists_mlp_optimalSize_of_mem_sobolevBall}
 \litsource{Compare Telgarsky, Theorem~5.3 (due to Yarotsky, 2016; the original was not checked); here it is a consequence of Theorem~\ref{thm:sobolevBallApprox}}
 Let $d\in\mathbb N$, $r\ge1$ and $M\in\mathbb R$. There is a constant $C=C(d,r,M)$ such that for all $0<\epsilon\le\frac12$ and all $g\in\mathcal{W}^r_\infty(M)$ there is a ReLU network $f$ with
 \[

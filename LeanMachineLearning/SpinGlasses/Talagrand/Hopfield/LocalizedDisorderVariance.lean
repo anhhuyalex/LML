@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GramKernel
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
@@ -113,7 +114,7 @@ theorem norm_integral_localizedGibbs_le {H : Type*} [NormedAddCommGroup H] [Norm
     (hB : IsCompact B) (hB0 : volume B ≠ 0) {T : E → H} {D : ℝ} (hD : ∀ z ∈ B, ‖T z‖ ≤ D)
     (s : Finset ι) (x : ι → E) : ‖∫ z, T z ∂localizedGibbs B β a h s x‖ ≤ D := by
   have := isProbabilityMeasure_localizedGibbs (β := β) (a := a) (h := h) (s := s) (x := x) hB hB0
-  simpa using norm_integral_le_of_norm_le_const
+  exact norm_integral_le_of_ae_norm_le
     ((ae_mem_localizedGibbs (β := β) (a := a) (h := h) (s := s) (x := x) hB).mono hD)
 
 omit [Fintype ι] [DecidableEq ι] in

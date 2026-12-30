@@ -21,7 +21,9 @@ constant is Lipschitz in `F`, for the norm of `L¹`, and in `c`. The mean absolu
 most twice the mean distance to any point. The mean absolute deviation is continuous under bounded
 almost-everywhere convergence. Convergence in mean to a constant is stable under approximation, also
 if the probability spaces vary, and it follows from an upper bound for the functions and a lower
-bound for their integrals. A shift of a symmetric law does not decrease the mean norm.
+bound for their integrals. If every approximation converges in mean and the errors tend to zero,
+then the limits of the approximations converge to the limit in mean. A shift of a symmetric law does
+not decrease the mean norm.
 -/
 
 @[expose] public section
@@ -192,6 +194,47 @@ theorem tendsto_integral_norm_sub_of_forall_exists {ι E : Type*} {Ω : ι → T
     (integral_mono hX.norm (hD.norm.add hYq) fun ω =>
       norm_sub_le_norm_sub_add_norm_sub _ _ _).trans_eq (integral_add hD.norm hYq)
   linarith [integral_norm_sub_le_add_norm_sub hX p]
+
+open Filter Topology in
+/-- **Existence of a limit in mean from approximations,** on probability spaces that may vary with
+`i`. For every `j` let `Y j i` converge in mean to `p j`, and let `∫ ‖X i - Y j i‖ ≤ ε j` for almost
+all `i`. If `ε j → 0`, then the points `p j` converge, and `X i` converges in mean to their limit.
+-/
+theorem exists_tendsto_integral_norm_sub_of_forall {ι J E : Type*} {Ω : ι → Type*}
+    [∀ i, MeasurableSpace (Ω i)] [NormedAddCommGroup E] [CompleteSpace E] {P : ∀ i, Measure (Ω i)}
+    [∀ i, IsProbabilityMeasure (P i)] {l : Filter ι} [l.NeBot] {k : Filter J} [k.NeBot]
+    {X : ∀ i, Ω i → E} {Y : J → ∀ i, Ω i → E} {p : J → E} {ε : J → ℝ} (hε : Tendsto ε k (𝓝 0))
+    (hY : ∀ j, Tendsto (fun i => ∫ ω, ‖Y j i ω - p j‖ ∂P i) l (𝓝 0))
+    (h : ∀ j, ∀ᶠ i in l, Integrable (Y j i) (P i) ∧ Integrable (fun ω => X i ω - Y j i ω) (P i) ∧
+      ∫ ω, ‖X i ω - Y j i ω‖ ∂P i ≤ ε j) :
+    ∃ q, Tendsto p k (𝓝 q) ∧ Tendsto (fun i => ∫ ω, ‖X i ω - q‖ ∂P i) l (𝓝 0) := by
+  -- the distance of `X i` to the constant `p j`
+  have hX (j : J) : ∀ᶠ i in l, Integrable (fun ω => X i ω - p j) (P i) ∧
+      ∫ ω, ‖X i ω - p j‖ ∂P i ≤ ε j + ∫ ω, ‖Y j i ω - p j‖ ∂P i := (h j).mono fun i hi => by
+    have hYp := hi.1.sub (integrable_const (p j))
+    refine ⟨(hi.2.1.add hYp).congr (.of_forall fun ω => sub_add_sub_cancel _ _ _), ?_⟩
+    exact (integral_mono_of_nonneg (.of_forall fun _ => norm_nonneg _) (hi.2.1.norm.add hYp.norm)
+      (.of_forall fun ω => norm_sub_le_norm_sub_add_norm_sub _ _ _)).trans
+        ((integral_add hi.2.1.norm hYp.norm).trans_le (add_le_add_left hi.2.2 _))
+  have hp (j j' : J) : ‖p j - p j'‖ ≤ ε j + ε j' := by
+    have h0 := ((hY j).const_add (ε j)).add ((hY j').const_add (ε j'))
+    rw [add_zero, add_zero] at h0
+    refine ge_of_tendsto h0 ?_
+    filter_upwards [hX j, hX j'] with i h1 h2
+    have h3 := integral_mono (μ := P i) (integrable_const ‖p j - p j'‖) (h1.1.norm.add h2.1.norm)
+      fun ω => by simpa [norm_sub_rev (p j)] using norm_sub_le_norm_sub_add_norm_sub (p j) (X i ω) _
+    rw [integral_const, probReal_univ, one_smul, integral_add' h1.1.norm h2.1.norm] at h3
+    exact h3.trans (add_le_add h1.2 h2.2)
+  have hc : Cauchy (map p k) := Metric.cauchy_iff.2 ⟨inferInstance, fun η hη =>
+    ⟨p '' {j | ε j < η / 2}, image_mem_map (hε.eventually_lt_const (half_pos hη)), by
+      rintro _ ⟨j, hj, rfl⟩ _ ⟨j', hj', rfl⟩
+      rw [dist_eq_norm]
+      linarith [hp j j', Set.mem_ofPred_eq ▸ hj, Set.mem_ofPred_eq ▸ hj']⟩⟩
+  obtain ⟨q, hq⟩ := CompleteSpace.complete hc
+  refine ⟨q, hq, tendsto_integral_norm_sub_of_forall_exists fun η hη => ?_⟩
+  obtain ⟨j, h1, h2⟩ := ((hε.eventually_le_const hη).and
+    ((tendsto_iff_norm_sub_tendsto_zero.1 hq).eventually_le_const hη)).exists
+  exact ⟨Y j, p j, h2, hY j, (h j).mono fun i hi => ⟨hi.1, hi.2.1, hi.2.2.trans h1⟩⟩
 
 open Filter Topology in
 /-- **Convergence in mean to a constant from an upper bound for the functions and a lower bound for

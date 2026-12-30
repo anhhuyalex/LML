@@ -223,7 +223,7 @@ theorem exists_isProbabilityMeasure_interpSPAvg_eq {N M : ℕ} {R : Type uR} [Fi
       (p.2 l).1 := by fun_prop
   have hG (G : (R → PerceptronSpin N) → ℝ) :
       interpSPAvg u M s q r v t G = ∫ σ, G σ ∂(Q.map fun p l => (p.2 l).1) := by
-    obtain ⟨C, hC⟩ := exists_abs_le_of_finite G
+    obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |G x|
     rw [integral_map hS.aemeasurable (measurable_of_finite G).aestronglyMeasurable]
     exact h (G := fun _ x => G fun l => (x l).1)
       ((measurable_of_finite G).comp hS).stronglyMeasurable fun _ _ => hC _
@@ -283,7 +283,7 @@ theorem continuousOn_interpSPAvg {N M : ℕ} {R : Type uR} [Fintype R]
     (s q r : ℝ) (v : ℝ≥0) (f : (R → PerceptronSpin N) → ℝ) :
     ContinuousOn (fun t => interpSPAvg u M s q r v t f)
       (Icc (0 : ℝ) 1) := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |f x|
   have hB' x : u x ≤ B := le_of_abs_le (hB x)
   have hf : Measurable fun x : R → InterpSPState N M => f fun l => (x l).1 :=
     (measurable_of_finite f).comp (by fun_prop)

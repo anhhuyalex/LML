@@ -8,8 +8,8 @@ module
 import LeanMachineLearning.ForMathlib.Data.Fintype.DisjointTransversal
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenNotation
 import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenRectangular
-import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
-import LeanMachineLearning.Optimization.Renormalization.PairingWick
+import LeanMachineLearning.ForMathlib.Order.Partition.PairingCardinality
+import LeanMachineLearning.ForMathlib.Order.Partition.WickSum
 
 /-!
 # Truncated rectangular overlaps

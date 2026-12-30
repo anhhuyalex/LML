@@ -190,7 +190,6 @@ theorem posSemidef_comp {R : Type*} [CommRing R] [PartialOrder R] [StarRing R]
   set N := (Finset.univ.sup fun l : Fin k => f l) + 1 with hN
   have hlt : ∀ l : Fin k, f l < N := fun l =>
     Nat.lt_succ_of_le (Finset.le_sup (f := fun l : Fin k => f l) (Finset.mem_univ l))
-  have h := (hA N).submatrix (fun l : Fin k => (⟨f l, hlt l⟩ : Fin N))
-  exact h
+  exact (hA N).submatrix (fun l : Fin k => (⟨f l, hlt l⟩ : Fin N))
 
 end Matrix

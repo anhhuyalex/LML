@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardPair
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.AveragedCumulantExpansion
@@ -38,6 +39,8 @@ bounded measurable `u`.
 ## Main results
 
 * `SpinGlasses.continuousOn_overlapFunction`: the overlap function is continuous.
+* `SpinGlasses.const_mul_weak_properties`: a factor `c θ` multiplies the overlap function by
+  `c θ ^ 2`.
 * `SpinGlasses.abs_integral_log_integral_exp_const_mul_sub_le`: the expansion for a fixed
   probability measure and a Gaussian field.
 * `SpinGlasses.abs_integral_integral_tilted_const_mul_sub_le`: the expansion of the tilted mean.
@@ -70,6 +73,31 @@ theorem abs_overlapFunction_le (hB : ∀ x, |u x| ≤ B)
   refine (norm_integral_le_of_ae_norm_le (C := B ^ 2) (ae_of_all _ fun z => ?_))
   rw [norm_mul, sq B]
   exact mul_le_mul (hB _) (hB _) (norm_nonneg _) ((abs_nonneg _).trans (hB 0))
+
+/-- **Weak functions with changed strengths.** Let `|u θ x| ≤ B` and `|c θ| ≤ C`. Then the functions
+`c θ * u θ` are jointly measurable and bounded by `C B`, and their overlap functions are
+`c θ ^ 2 * K θ`. -/
+theorem const_mul_weak_properties {Θ : Type*} [MeasurableSpace Θ] {u K : Θ → ℝ → ℝ} {c : Θ → ℝ}
+    {C : ℝ} (hu : Measurable (uncurry u)) (hB : ∀ θ x, |u θ x| ≤ B) (hc : Measurable c)
+    (hC : ∀ θ, |c θ| ≤ C)
+    (hK : ∀ θ, ∀ r ∈ Icc (-1 : ℝ) 1,
+      ∫ z : ℝ × ℝ, u θ z.1 * u θ (r * z.1 + √(1 - r ^ 2) * z.2)
+        ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = K θ r) :
+    Measurable (uncurry fun θ x => c θ * u θ x) ∧ (∀ θ x, |c θ * u θ x| ≤ C * B) ∧
+      ∀ θ, ∀ r ∈ Icc (-1 : ℝ) 1, ∫ z : ℝ × ℝ, c θ * u θ z.1 *
+        (c θ * u θ (r * z.1 + √(1 - r ^ 2) * z.2))
+          ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = c θ ^ 2 * K θ r := by
+  refine ⟨(hc.comp measurable_fst).mul hu, fun θ x => abs_mul_le_mul_of_abs_le (hC θ) (hB θ x),
+    fun θ r hr => ?_⟩
+  rw [← hK θ r hr, ← integral_const_mul]
+  exact integral_congr_ae (ae_of_all _ fun z => by ring)
+
+/-- The strengths `1 + (y - 1) s` with `|s| ≤ 1` are at most `1 + |y - 1|`. -/
+theorem abs_one_add_sub_one_mul_le {s : ℝ} (hs : |s| ≤ 1) (y : ℝ) :
+    |1 + (y - 1) * s| ≤ 1 + |y - 1| := by
+  refine (abs_add_le _ _).trans ?_
+  rw [abs_one, abs_mul]
+  exact add_le_add_right (mul_le_of_le_one_right (abs_nonneg _) hs) 1
 
 /-- The overlap function of `u θ` is jointly measurable in the type `θ` and in the overlap. -/
 theorem measurable_overlapFunction {Θ X : Type*} [MeasurableSpace Θ] [MeasurableSpace X]
@@ -194,7 +222,7 @@ private theorem abs_integral_integral_log_integral_exp_const_mul_sub_le {S A Ω 
     exact (measurePreserving_finTwoArrow (G a)).integral_comp' (fun z : S × S => K (q z.1 z.2))
   have hk : Integrable (fun a => ∫ z, K (q z.1 z.2) ∂((G ×ₖ G) a)) μ :=
     .of_bound hKq.integral_kernel.aestronglyMeasurable C (ae_of_all _ fun a => by
-      simpa using norm_integral_le_of_norm_le_const (μ := (G ×ₖ G) a) (ae_of_all _ fun z =>
+      exact norm_integral_le_of_ae_norm_le (μ := (G ×ₖ G) a) (ae_of_all _ fun z =>
         hqI z.1 z.2))
   have e : (∫ a, ∫ ω, Real.log (∫ s, Real.exp (t * u (g s ω)) ∂G a) ∂P ∂μ) -
       (t * (∫ y, u y ∂gaussianReal 0 1) + t ^ 2 / 2 * ((∫ y, u y ^ 2 ∂gaussianReal 0 1) -

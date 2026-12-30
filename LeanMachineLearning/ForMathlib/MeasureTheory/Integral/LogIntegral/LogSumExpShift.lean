@@ -30,6 +30,7 @@ the random field `g`. It is the `|S|`-state analogue of
 Its derivative in a direction `v` is the mean of the Gibbs weights paired with `v`.
 
 * `Finset.log_sum_exp_add_const`: a constant can be taken out of `log ∑ₛ exp`.
+* `Real.log_mul_sum_exp`: a positive factor of `∑ₛ exp` can be moved into the exponents.
 * `log_sum_exp_add_tangent_le`: the tangent plane of `y ↦ log ∑ₛ exp (u s + y s)` lies below it.
 * `MeasureTheory.log_sum_exp_integral_le`: Jensen's inequality for `log ∑ₛ exp`.
 * `MeasureTheory.integrable_log_sum_exp_add`, `integrable_softmax`: the integrands are integrable.
@@ -37,7 +38,8 @@ Its derivative in a direction `v` is the mean of the Gibbs weights paired with `
 * `MeasureTheory.hasDerivAt_integral_log_sum_exp_add_mul`: the directional derivative of `Λ`.
 * `MeasureTheory.integral_log_sum_exp_add_sub_inner_le`: a stationary point minimizes the Legendre
   functional `Λ y - ⟨y, m⟩`.
-* `MeasureTheory.integral_log_sum_exp_add_add_const`, `lipschitzWith_integral_log_sum_exp_add`:
+* `MeasureTheory.integral_log_sum_exp_add_const`, `integral_log_sum_exp_add_add_const`,
+  `lipschitzWith_integral_log_sum_exp_add`:
   behaviour of `Λ` under shifts.
 * `MeasureTheory.exists_integral_softmax_add_eq`: the gradient of `Λ` maps onto the open simplex.
 * `MeasureTheory.integral_log_sum_exp_le_add_of_injective`: fewer configurations with smaller
@@ -55,6 +57,11 @@ theorem Finset.log_sum_exp_add_const {ι : Type*} (s : Finset ι) (hs : s.Nonemp
   simp only [Real.exp_add, ← Finset.sum_mul]
   rw [Real.log_mul (Finset.sum_pos (fun _ _ => Real.exp_pos _) hs).ne' (Real.exp_pos _).ne',
     Real.log_exp]
+
+/-- **A positive factor of the partition function is a part of the energy.** -/
+theorem Real.log_mul_sum_exp {ι : Type*} (s : Finset ι) (f : ι → ℝ) {c : ℝ} (hc : 0 < c) :
+    Real.log (c * ∑ i ∈ s, Real.exp (f i)) = Real.log (∑ i ∈ s, Real.exp (Real.log c + f i)) := by
+  simp only [Real.exp_add, Real.exp_log hc, Finset.mul_sum]
 
 /-- **Tangent plane of the log-partition function** at `y₀`: its gradient is the Gibbs weight
 vector. -/
@@ -189,14 +196,46 @@ theorem integral_log_sum_exp_add_sub_inner_le (hg : Integrable g μ) {y₀ : S �
   simp only [hm, sub_mul, Finset.sum_sub_distrib] at h ⊢
   linarith
 
+omit [Fintype S] [Nonempty S] in
+/-- The mean of a log-partition function changes by `c` if the constant `c` is added to the
+energy. -/
+theorem integral_log_sum_exp_add_const {Ω ι : Type*} [MeasurableSpace Ω] {ν : Measure Ω}
+    [IsProbabilityMeasure ν] {s : Finset ι} (hs : s.Nonempty) {H : Ω → ι → ℝ}
+    (hH : ∀ i ∈ s, Integrable (fun ω => H ω i) ν) (c : ℝ) :
+    ∫ ω, Real.log (∑ i ∈ s, Real.exp (H ω i + c)) ∂ν =
+      ∫ ω, Real.log (∑ i ∈ s, Real.exp (H ω i)) ∂ν + c := by
+  have h : Integrable (fun ω => Real.log (∑ i ∈ s, Real.exp (H ω i))) ν :=
+    (integrable_log_sum_exp (H := fun ω (i : s) => H ω i) fun i => hH i i.property).congr
+      (.of_forall fun ω => congrArg Real.log (Finset.sum_coe_sort s fun i => Real.exp (H ω i)))
+  simp only [Finset.log_sum_exp_add_const s hs]
+  rw [integral_add h (integrable_const c), integral_const, probReal_univ, one_smul]
+
+/-- **Normalizing the weights of a log-partition function.** For positive weights `w s` with the sum
+`W`, the mean of `log ∑ₛ w s exp (E s)` is the mean for the weights `w s / W`, plus `log W`. -/
+theorem integral_log_sum_mul_exp_eq_add_log_sum {Ω ι : Type*} [MeasurableSpace Ω] {ν : Measure Ω}
+    [IsProbabilityMeasure ν] {s : Finset ι} (hs : s.Nonempty) {w : ι → ℝ} (hw : ∀ i ∈ s, 0 < w i)
+    {E : Ω → ι → ℝ} (hE : ∀ i ∈ s, Integrable (fun x => E x i) ν) :
+    ∫ x, Real.log (∑ i ∈ s, w i * Real.exp (E x i)) ∂ν =
+      ∫ x, Real.log (∑ i ∈ s, w i / (∑ j ∈ s, w j) * Real.exp (E x i)) ∂ν +
+        Real.log (∑ i ∈ s, w i) := by
+  have hW : 0 < ∑ i ∈ s, w i := Finset.sum_pos hw hs
+  have h := integral_log_sum_exp_add_const (ν := ν) hs
+    (H := fun x i => Real.log (w i / ∑ j ∈ s, w j) + E x i)
+    (fun i hi => (integrable_const _).add (hE i hi)) (Real.log (∑ i ∈ s, w i))
+  refine (integral_congr_ae (ae_of_all _ fun x => congrArg Real.log
+    (Finset.sum_congr rfl fun i hi => ?_))).trans (h.trans (congrArg (· + _) (integral_congr_ae
+      (ae_of_all _ fun x => congrArg Real.log (Finset.sum_congr rfl fun i hi => ?_)))))
+  · rw [Real.exp_add, Real.exp_add, Real.exp_log hW, Real.exp_log (div_pos (hw i hi) hW)]
+    field_simp
+  · rw [Real.exp_add, Real.exp_log (div_pos (hw i hi) hW)]
+
 /-- Adding a constant to the shift adds the same constant to the mean log-partition function. -/
 theorem integral_log_sum_exp_add_add_const [IsProbabilityMeasure μ] (hg : Integrable g μ)
     (y : S → ℝ) (c : ℝ) :
     ∫ a, Real.log (∑ s, Real.exp (g a s + (y s + c))) ∂μ =
       ∫ a, Real.log (∑ s, Real.exp (g a s + y s)) ∂μ + c := by
-  simp only [← add_assoc, Finset.log_sum_exp_add_const _ Finset.univ_nonempty,
-    integral_add (integrable_log_sum_exp_add hg y) (integrable_const c),
-    integral_const, probReal_univ, one_smul]
+  simpa only [add_assoc] using integral_log_sum_exp_add_const Finset.univ_nonempty
+    (H := fun a s => g a s + y s) (fun s _ => (hg.eval s).add (integrable_const (y s))) c
 
 /-- The mean log-partition function is `1`-Lipschitz in the shift, for the supremum distance. -/
 theorem lipschitzWith_integral_log_sum_exp_add [IsProbabilityMeasure μ] (hg : Integrable g μ) :

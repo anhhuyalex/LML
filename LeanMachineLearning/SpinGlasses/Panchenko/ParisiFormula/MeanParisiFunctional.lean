@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctionalOfLaw
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
@@ -82,7 +83,7 @@ theorem exists_forall_abs_parisiFunctionalOfLaw_le (K : ℝ≥0) (hzm : Monotone
   refine ⟨B + M, fun {g} hg μ => ?_⟩
   have h1 := hB hg ((isMonotonePath_quantile (μ : Measure (Icc (0 : ℝ) 1))).comp_monotoneOn hzm hz0)
   have h2 : |∫ x : Icc (0 : ℝ) 1, Cy x ∂(μ : Measure (Icc (0 : ℝ) 1))| ≤ M := by
-    simpa using norm_integral_le_of_norm_le_const (μ := (μ : Measure (Icc (0 : ℝ) 1)))
+    exact norm_integral_le_of_ae_norm_le (μ := (μ : Measure (Icc (0 : ℝ) 1)))
       (f := fun x : Icc (0 : ℝ) 1 => Cy x) (ae_of_all _ fun x => hM x x.property)
   have h3 := hM 1 (right_mem_Icc.2 zero_le_one)
   rw [Real.norm_eq_abs] at h3

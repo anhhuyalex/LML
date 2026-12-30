@@ -7223,7 +7223,8 @@ $\delta$ and $D$. Then, with $F'=F+\frac12(1+\log(2\kappa))$,
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{lem:sg-tal:gardner-half, lem:sg-tal:gardner-repair, thm:gaussian-system-solvable, lem:gaussian-system-radius}
+  \uses{lem:sg-tal:gardner-half, lem:sg-tal:gardner-repair, thm:gaussian-system-solvable, lem:gaussian-system-radius,
+        thm:boucheron:gaussian-lipschitz}
 \emph{Constants.} By $a^2\le1+a^4$, $\sum_k(\tau_k)_+^2\le(\max(\alpha_0,0)+T)N$. So Lemma~\ref{lem:gaussian-system-radius} and
 Theorem~\ref{thm:gaussian-system-solvable}, for the thresholds $(\tau_k)_+\ge\tau_k$, give $R,\delta_1,c,c'>0$, depending on
 $\alpha_0$ and $T$, such that \eqref{eq:sg-tal:gardner-room} holds with $t_k=\tau_k$ and $\delta_1$ in the place of $\delta$,
@@ -7232,8 +7233,9 @@ The number $\eta$ is chosen from $\varepsilon,\delta_1,c,R,\rho$, and $s>0$ smal
 Lemma~\ref{lem:sg-tal:gardner-half} gives $\delta$.
 
 \emph{Concentration.} Let $A$ be the set of disorders of Lemma~\ref{lem:sg-tal:gardner-half}. The distance to $A$ is a
-$1$-Lipschitz function of the Gaussian vector $(g,g_0)$ and vanishes with probability at least $\frac12$. By Gaussian
-concentration it is at least $s\sqrt N$ with probability at most $2e^{-s^2N/8}$, if $s\sqrt N\ge4$.
+$1$-Lipschitz function of the Gaussian vector $(g,g_0)$ and vanishes with probability at least $\frac12$. By the Gaussian
+isoperimetric theorem (Theorem~\ref{thm:boucheron:gaussian-lipschitz}) it is at least $s\sqrt N$ with probability at most
+$1-\Phi(s\sqrt N)\le\frac12e^{-s^2N/2}$.
 
 \emph{Transfer.} Let $(g,g_0)$ have a point $(g',g_0')\in A$ at distance at most $s\sqrt N$, and let $g$ satisfy
 \eqref{eq:sg-tal:gardner-room}. For $x$ in the set $D_x$ of Lemma~\ref{lem:sg-tal:gardner-half} for $(g',g_0')$, the point
@@ -7244,7 +7246,7 @@ $y=b(x+m')$ satisfies $\|y\|^2\le K'N$. Since $|S_k(y)-S_k'(y)|\le N^{-1/2}\|g_k
 For small $\eta$ and $s$, Lemma~\ref{lem:sg-tal:gardner-repair} with $\varepsilon/4$ gives
 $\gamma(D_x)\le e^{\varepsilon N/4}\gamma\{x:S_k(b(x+m))\ge\tau_k\ \forall k\}$. The factors $e^{h^2\|g_0\|^2/(4\kappa)}$ for $g_0$
 and $g_0'$ differ by at most $e^{\varepsilon N/4}$ for small $s$. With \eqref{eq:sg-tal:gardner-shift} this gives
-$Z_{(\tau_1,\dots,\tau_M)}(\kappa,h)\ge e^{N(F'-\varepsilon)}$, outside events of total probability $2e^{-s^2N/8}+4e^{-c'N}$.
+$Z_{(\tau_1,\dots,\tau_M)}(\kappa,h)\ge e^{N(F'-\varepsilon)}$, outside events of total probability $\frac12e^{-s^2N/2}+4e^{-c'N}$.
 \end{proof}
 
 \begin{theorem}[Hard constraints under a Gaussian confinement]\label{thm:sg-tal:gardner-gaussian}

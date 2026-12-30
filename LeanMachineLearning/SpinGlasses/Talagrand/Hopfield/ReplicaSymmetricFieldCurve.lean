@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhFixedPoint
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootField
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricFreeEnergy
@@ -125,7 +126,7 @@ theorem exists_const_hopfieldRSFreeEnergy_eq_integral :
   have hle (h : ℝ) (hh : h ∈ Ici h₁) : (x h).1 ≤ 1 := by
     rw [← (hx h hh).2.2.1.magnetization_eq]
     refine (le_abs_self _).trans ?_
-    simpa using MeasureTheory.norm_integral_le_of_norm_le_const
+    exact MeasureTheory.norm_integral_le_of_ae_norm_le
       (μ := ProbabilityTheory.gaussianReal 0 1) (C := 1)
       (f := fun z => Real.tanh (β * √(x h).2.2 * z + (β * (x h).1 + h)))
       (MeasureTheory.ae_of_all _ fun z => (Real.abs_tanh_lt_one _).le)

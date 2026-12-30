@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AeTendstoPi
 import LeanMachineLearning.Optimization.NTK.Initialization.DeepNNGPTheorems
 public import LeanMachineLearning.Optimization.NTK.Initialization.NNGPLimit
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
@@ -324,7 +325,7 @@ theorem fullNTKSummand_tendsto_integral {d : ℕ}
 
 /-- Full matrix almost-sure convergence of the empirical NTK Gram matrix on dataset `X`
 to the deterministic limiting NTK Gram matrix. Assembles entrywise SLLN convergence
-over the finite index space `Fin m × Fin m` (`ae_tendsto_matrix_of_forall_entry`). -/
+over the finite index space `Fin m × Fin m` (`MeasureTheory.ae_tendsto_pi_iff`). -/
 theorem fullNTKMatrix_tendsto_integral {m d : ℕ}
     (φ : ℝ → ℝ)
     (X : Fin m → Fin d → ℝ)
@@ -347,7 +348,7 @@ theorem fullNTKMatrix_tendsto_integral {m d : ℕ}
             (∫ w, deriv φ (w ⬝ᵥ X α) * deriv φ (w ⬝ᵥ X β) ∂(Measure.pi fun _ : Fin d => gaussianReal
                 0 1)) *
               (X α ⬝ᵥ X β)) : Matrix (Fin m) (Fin m) ℝ)) := by
-  exact ae_tendsto_matrix_of_forall_entry fun α β =>
+  exact ae_tendsto_pi_iff.2 fun α => ae_tendsto_pi_iff.2 fun β =>
     fullNTKSummand_tendsto_integral φ (X α) (X β) (hφ_int α β) (hdφ_int α β)
 
 /-- Full matrix almost-sure convergence of the empirical NTK on the paper's scaled dataset

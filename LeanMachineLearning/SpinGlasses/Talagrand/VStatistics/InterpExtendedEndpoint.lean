@@ -270,7 +270,7 @@ theorem integrable_and_integral_bgEff_one_eq_interp {R : Type*} [Fintype R]
     ∫ ω, ∫ τ : R → InterpState N M, F (fun l => (τ l).1)
       ∂(Measure.pi fun _ : R => (interpBase N M).tilted (interpEnergy N M V q r s ω))
       ∂interpDisorderLaw N M := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite F
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |F x|
   have hW := integrable_and_integral_cavityBg_one_eq_interp (R := R) hV ∅ q r s φ hc hs v
     (G := fun x => F (fun l => (x l).1))
     ((measurable_of_finite F).comp (measurable_pi_iff.2 fun l =>

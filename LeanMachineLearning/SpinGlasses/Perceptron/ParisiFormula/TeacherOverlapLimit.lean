@@ -77,12 +77,14 @@ theorem eventually_integral_log_sum_exp_mem_teacher_le
         Real.exp (∑ i, teacherEnergy[N, f, τ] σ.val (x i)))
           ∂Measure.pi (fun _ : Fin (M N) => typedPatternLaw[ν, N]) ≤ Real.log 2 + B + η := by
   have h := eventually_integral_log_sum_exp_mem_resampled_le (ν := ν) (B := B) hf hC hM hK
-    (hK1.trans Ioo_subset_Icc_self) hI (fun s₀ hs₀ s hs hlim ε hε => ?_) hη
+    (hK1.trans Ioo_subset_Icc_self) hI (g := fun _ => 0) continuousOn_const
+    (fun s₀ hs₀ s hs hlim ε hε => ?_) hη
   · filter_upwards [h, eventually_ne_atTop 0] with N hN hN0 τ ⟨σ, hσ⟩
     have hN1 : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN0)
     have : Nonempty {σ : Fin N → ℤˣ // overlap[N, (1 : Fin N → ℤˣ), σ] ∈ I N} :=
       ⟨⟨τ * σ, by simpa [dotProduct] using hσ⟩⟩
     replace hN := hN ⟨this.some.val, this.some.property⟩
+    simp only [mul_zero, add_zero] at hN
     rw [integral_log_sum_exp_mem_teacher_eq hf (M N) τ 1,
       ← integral_log_sum_exp_mem_resampled_eq hf hN0]
     have hE : Integrable (fun x : Fin (M N) → (Θ × ℝ) × (Fin N → ℝ) => Real.log (

@@ -11,6 +11,7 @@ public import Mathlib.Data.Fintype.Prod
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
 
 /-!
 # Integrability of the integral of a bounded function against random probability measures
@@ -266,6 +267,17 @@ theorem integrable_comp_of_ae_mem_isCompact {Ω E F : Type*} [MeasurableSpace Ω
     (hf : Continuous f) : Integrable (fun ω => f (X ω)) μ := by
   obtain ⟨B, hB⟩ := hS.exists_bound_of_continuousOn hf.continuousOn
   exact Integrable.of_bound (hf.comp_aestronglyMeasurable hX) B (hXS.mono fun ω hω => hB _ hω)
+
+/-- A function that is continuous on a compact set `S`, composed with a map that takes almost all
+its values in `S`, is integrable for a finite measure. If the function is continuous everywhere,
+then `MeasureTheory.integrable_comp_of_ae_mem_isCompact` applies in every topological space. -/
+theorem _root_.ContinuousOn.integrable_comp_of_isCompact {Ω E F : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsFiniteMeasure μ] [TopologicalSpace E]
+    [TopologicalSpace.PseudoMetrizableSpace E] [NormedAddCommGroup F] {S : Set E} {f : E → F}
+    (hf : ContinuousOn f S) (hS : IsCompact S) {X : Ω → E} (hX : AEStronglyMeasurable X μ)
+    (hXS : ∀ᵐ ω ∂μ, X ω ∈ S) : Integrable (fun ω => f (X ω)) μ := by
+  obtain ⟨B, hB⟩ := hS.exists_bound_of_continuousOn hf
+  exact .of_bound (hf.comp_aestronglyMeasurable hX hXS) B (hXS.mono fun ω hω => hB _ hω)
 
 /-- **Strict monotonicity of the integral**: for a nonzero measure, a function that is almost
 everywhere below another one has the smaller integral. -/

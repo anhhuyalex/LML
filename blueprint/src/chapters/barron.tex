@@ -412,7 +412,7 @@ Then for all $k\ge1$ there are $w_1,\dots,w_k\in W$ and $s_1,\dots,s_k\in\{+1,-1
 
 \begin{proposition}[Univariate sampling bound]\label{prop:barron:univariate-sampling}
   \uses{prop:univariateIntegralRep}
-  \lean{Approximation.Sampling.univariateSamplingBound}
+  \lean{Approximation.Sampling.exists_threshold_integral_sub_sq_le}
 \litsource{Telgarsky, Example~3.1, item~1}
 Let $g$ be continuous on $[0,1]$ with $g(0)=0$ and with a derivative $g'$ on $(0,1)$ that is integrable, and let $V=\int_0^1|g'(b)|\,db$. Let $P$ be a probability measure on $[0,1]$. Then for all $k\ge1$ there are $b_1,\dots,b_k\in\mathbb R$ and $s_1,\dots,s_k\in\{+1,-1\}$ with
 \[
@@ -432,7 +432,7 @@ Maurey's lemma for signed measures (Lemma~\ref{lem:maureySignedMeasure}) yields 
 main quantitative approximation result.
 
 \begin{corollary}[Barron sampling bound]\label{cor:barronSamplingBound}
-  \lean{Approximation.Sampling.barronSamplingBound}
+  \lean{Approximation.Sampling.exists_threshold_integral_sub_sq_le_of_mem_barronClass}
   \uses{thm:barronRepresentation, lem:maureySignedMeasure, def:barronClass}
 \litsource{Telgarsky, Example~3.1, item~2; compare Barron 1993, Proposition~1}
 Let $C>0$, let $f \in \mathcal{F}_C$ be continuous and let $P$ be a probability measure supported on
@@ -465,7 +465,7 @@ Lemma~\ref{lem:barron:signs} with $\alpha=\mu_+$, $\beta=\mu_-$, $A=2C$ and $B=1
 \end{proof}
 
 \begin{remark}[Lean status of this chapter]\label{rem:barron:lean-status}
-  The Lean proofs of all statements of this chapter that name a Lean declaration are complete. This includes the representation theorem, \texttt{barronTheorem} (Theorem~\ref{thm:barronRepresentation}), and \texttt{barronSamplingBound} (Corollary~\ref{cor:barronSamplingBound}).
+  The Lean proofs of all statements of this chapter that name a Lean declaration are complete. This includes the representation theorem, \texttt{barronTheorem} (Theorem~\ref{thm:barronRepresentation}), and \texttt{exists\_threshold\_integral\_sub\_sq\_le\_of\_mem\_barronClass} (Corollary~\ref{cor:barronSamplingBound}).
 \end{remark}
 
 \begin{remark}[Comparison with folklore constructions]

@@ -9,10 +9,10 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingBasi
 import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingTerm
 import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingSum
 import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenTaylor
-public import LeanMachineLearning.Optimization.Renormalization.PairingWick
+public import LeanMachineLearning.ForMathlib.Order.Partition.WickSum
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPathVanishing
-import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
-import LeanMachineLearning.Optimization.Renormalization.PairingOrderings
+import LeanMachineLearning.ForMathlib.Order.Partition.PairingCardinality
+import LeanMachineLearning.ForMathlib.Order.Partition.PairingOrderings
 import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenCriticalChoices
 
 /-!
@@ -25,7 +25,7 @@ where the sum ranges over all pairings $P$ of $V$ into 2-element blocks.
 ## Main declarations
 
 * `SpinGlasses.skCavityRectTrunc`: the truncated rectangular difference $U_J^-$.
-* `Renormalization.wick`: the existing finite-partition sum of rectangular block products.
+* `Finpartition.wick`: the existing finite-partition sum of rectangular block products.
 * `SpinGlasses.sk_hanen_pairing_derivative`: Theorem 1.11.9.
 -/
 
@@ -54,7 +54,7 @@ theorem sk_hanen_pairing_derivative_zero (N n : ℕ) (β q h : ℝ)
           (Real.cosh (β * z * Real.sqrt q + h) ^ (4 * 0))⁻¹
           ∂gaussianReal 0 1) *
         (∫ g' : FinPairs N → ℝ, ∫ ρ : Fin n → Fin N → ℤˣ,
-            F ρ * Renormalization.wick
+            F ρ * Finpartition.wick
               (fun u v => skCavityRectTrunc N n 0 q pairMap u v ρ)
               (univ : Finset (Fin 0))
           ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
@@ -64,9 +64,9 @@ theorem sk_hanen_pairing_derivative_zero (N n : ℕ) (β q h : ℝ)
   simp only [pow_zero, Nat.factorial_zero, Nat.cast_one, one_mul, mul_zero,
     inv_one, mul_one, Fin.prod_univ_zero]
   have hw (ρ : Fin n → Fin N → ℤˣ) :
-      Renormalization.wick (fun u v => skCavityRectTrunc N n 0 q pairMap u v ρ)
+      Finpartition.wick (fun u v => skCavityRectTrunc N n 0 q pairMap u v ρ)
         (univ : Finset (Fin 0)) = 1 := by
-    simp only [Finset.univ_eq_empty, Renormalization.wick, Finpartition.pairingSum_empty]
+    simp only [Finset.univ_eq_empty, Finpartition.wick, Finpartition.pairingSum_empty]
   simp_rw [hw, mul_one]
   exact skCavityPathMean_zero_mul N n β q h F fhat
 
@@ -107,7 +107,7 @@ theorem sum_skCavityPathMean_zero_fiber_eval (N m n : ℕ) (β q h : ℝ)
             fun s : ℤˣ => (s : ℝ) * (β * z * Real.sqrt q + h))) *
         ((Real.cosh (β * z * Real.sqrt q + h))⁻¹) ^ (4 * m) ∂gaussianReal 0 1) *
       (∫ g' : FinPairs N → ℝ, ∫ ρ : Fin n → Fin N → ℤˣ,
-        F ρ * Pe.1.val.blockProduct (Renormalization.pairWeight
+        F ρ * Pe.1.val.blockProduct (Finpartition.pairWeight
           fun u v => skCavityRectTrunc N n m q pairMap u v ρ)
         ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (skCavityOldEnergy N β h g'))
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) := by
@@ -152,7 +152,7 @@ theorem sk_hanen_pairing_derivative_of_old_pairs (N m n : ℕ) (β q h : ℝ)
               fun s : ℤˣ => (s : ℝ) * (β * z * Real.sqrt q + h))) *
           ((Real.cosh (β * z * Real.sqrt q + h))⁻¹) ^ (4 * m) ∂gaussianReal 0 1) *
         (∫ g' : FinPairs N → ℝ, ∫ ρ : Fin n → Fin N → ℤˣ,
-          F ρ * Renormalization.wick
+          F ρ * Finpartition.wick
             (fun u v => skCavityRectTrunc N n m q pairMap u v ρ) univ
           ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (skCavityOldEnergy N β h g'))
           ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) := by
@@ -162,11 +162,11 @@ theorem sk_hanen_pairing_derivative_of_old_pairs (N m n : ℕ) (β q h : ℝ)
   rw [← mul_sum, ← integral_skCavityOld_finset_sum]
   have hsum (ρ : Fin n → Fin N → ℤˣ) :
       ∑ Pe : (Σ P : Finpartition.Pairing (univ : Finset (Fin (2 * m))), Fin m ≃ P.val.parts),
-        F ρ * Pe.1.val.blockProduct (Renormalization.pairWeight
+        F ρ * Pe.1.val.blockProduct (Finpartition.pairWeight
           fun u v => skCavityRectTrunc N n m q pairMap u v ρ) =
-      (m.factorial : ℝ) * (F ρ * Renormalization.wick
+      (m.factorial : ℝ) * (F ρ * Finpartition.wick
         (fun u v => skCavityRectTrunc N n m q pairMap u v ρ) univ) := by
-    rw [← mul_sum, sum_ordered_pairing_blockProduct, Renormalization.wick_def]
+    rw [← mul_sum, sum_ordered_pairing_blockProduct, Finpartition.wick_def]
     ring
   simp only [hsum, integral_const_mul]
   ring
@@ -207,7 +207,7 @@ theorem sk_hanen_pairing_derivative (N m n : ℕ) (β q h : ℝ)
           (Real.cosh (β * z * Real.sqrt q + h) ^ (4 * m))⁻¹
           ∂gaussianReal 0 1) *
         (∫ g' : FinPairs N → ℝ, ∫ ρ : Fin n → Fin N → ℤˣ,
-            F ρ * Renormalization.wick
+            F ρ * Finpartition.wick
               (fun u v => skCavityRectTrunc N n m q pairMap u v ρ)
               (univ : Finset (Fin (2 * m)))
           ∂(Measure.pi fun _ : Fin n => Measure.count.tilted

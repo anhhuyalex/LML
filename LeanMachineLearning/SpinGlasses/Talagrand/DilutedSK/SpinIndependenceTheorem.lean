@@ -127,7 +127,7 @@ theorem exists_abs_coupledAverage_sub_decoupledAverage_le [Finite J] {p : ℕ} (
   obtain ⟨PV, hPV⟩ := ContinuousMap.exists_mvPolynomial_abs_sub_lt hV
     (K := Set.pi Set.univ fun _ : J => Set.Icc (-(|C| + 1)) (|C| + 1))
     (isCompact_univ_pi fun _ => isCompact_Icc) (ε := ε / 8) (by positivity)
-  obtain ⟨L, hL0, hLip⟩ := MvPolynomial.exists_abs_eval_sub_eval_le PV
+  obtain ⟨L, hL0, hLip⟩ := MvPolynomial.exists_norm_eval_sub_eval_le PV
     (by positivity : 0 ≤ |C| + 1)
   obtain ⟨Kt, hKt0, hKt⟩ := exists_integral_integral_exp_abs_le (θ := θ) (A := A) hw γ₀
   -- the accuracy `q` of the approximation of the observables by sums of products

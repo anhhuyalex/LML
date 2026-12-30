@@ -15,7 +15,6 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Integra
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExpTruncation
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogSumExpShift
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanAbsoluteDeviation
 import LeanMachineLearning.ForMathlib.Order.ConditionallyCompleteLattice.RealSupBounds
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyTerms
@@ -55,17 +54,22 @@ the limit of the free energy per spin for bounded measurable `f`. Here `f` may b
 
 ## Main results
 
-* `SpinGlasses.integrable_and_integral_abs_isingPatternFreeEnergy_teacher_sub_le`: the error of the
-  free energy. `SpinGlasses.integrable_and_integral_abs_log_sum_exp_mem_teacher_sub_le` is the
+* `SpinGlasses.integrable_and_integral_abs_log_sum_exp_add_teacher_sub_le`: the error of the free
+  energy. `SpinGlasses.integrable_and_integral_abs_log_sum_exp_add_mem_teacher_sub_le` is the
   version for the configurations with an overlap in a set.
 * `SpinGlasses.tendsto_integral_abs_teacher_of_forall_exists_replacement`: the formula for every `f`
   that can be replaced by bounded functions.
-* `SpinGlasses.IsTeacherActivation.tendsto_integral_abs_freeEnergy_sub`: the formula.
+* `SpinGlasses.IsTeacherActivation.tendsto_integral_abs_log_sum_exp_add_overlap_sub`: the formula
+  with an additional energy `N e(R)` of the overlap `R`, where `e` is continuous.
+* `SpinGlasses.IsTeacherActivation.tendsto_integral_abs_log_sum_exp_add_overlap_sub_iSup`: if the
+  mean energy is continuous at the overlaps `± 1`, the limit is a supremum over `(-1, 1)`.
+* `SpinGlasses.IsTeacherActivation.tendsto_integral_abs_freeEnergy_sub`: the formula for `e = 0`.
 * `SpinGlasses.IsTeacherActivation.tendsto_integral_abs_freeEnergy_sub_iSup`: if `f θ z` is also
   continuous at `± z`, the limit is the supremum over the overlaps in `(-1, 1)`.
 * `SpinGlasses.IsTeacherActivation.of_uniform_truncation`,
   `SpinGlasses.IsTeacherActivation.of_le_add`,
-  `SpinGlasses.IsTeacherActivation.of_linear_growth`: sufficient conditions.
+  `SpinGlasses.IsTeacherActivation.of_linear_growth`,
+  `SpinGlasses.IsTeacherActivation.of_isIntegrableActivation`: sufficient conditions.
 * `SpinGlasses.IsTeacherActivation.max_add_of_uniform_upper_tails`: a lower truncation satisfies the
   conditions if only the upper tails are uniformly small.
 
@@ -102,8 +106,9 @@ local notation "teacherLaw[" ν "]" =>
 replacement of `f` with the error function `φ` at every overlap in a set `U` that contains some
 `s₀ ∈ (-1, 1)`, and let the mean error be at most `δ`. Then the free energies of the configurations
 with an overlap in `I ∩ U` differ in mean by at most `M δ`, for `M` patterns and every teacher. The
-condition `hI` says that all overlaps in `I` are in `U`. -/
-theorem integrable_and_integral_abs_log_sum_exp_mem_teacher_sub_le
+condition `hI` says that all overlaps in `I` are in `U`. An additional energy `e σ` that does not
+depend on the patterns is allowed; it does not change the bound. -/
+theorem integrable_and_integral_abs_log_sum_exp_add_mem_teacher_sub_le
     (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2)
     (hg : Measurable fun x : Θ × ℝ × ℝ => g x.1 x.2.1 x.2.2)
     (hφ : Measurable fun x : Θ × ℝ × ℝ => φ x.1 x.2.1 x.2.2) {U : Set ℝ} {s₀ : ℝ} (hs₀ : s₀ ∈ U)
@@ -112,16 +117,17 @@ theorem integrable_and_integral_abs_log_sum_exp_mem_teacher_sub_le
       atOverlap[f, s] atOverlap[g, s] atOverlap[φ, s] ∧
         ∫ z, uncurry atOverlap[φ, s] z ∂teacherLaw[ν] ≤ δ)
     {N : ℕ} (hN : N ≠ 0) (τ : Fin N → ℤˣ) (M : ℕ) {I : Set ℝ} [DecidablePred (· ∈ I)]
-    (hI : ∀ σ : Fin N → ℤˣ, overlap[N, τ, σ] ∈ I → overlap[N, τ, σ] ∈ U) :
+    (hI : ∀ σ : Fin N → ℤˣ, overlap[N, τ, σ] ∈ I → overlap[N, τ, σ] ∈ U)
+    (e : (Fin N → ℤˣ) → ℝ) :
     Integrable (fun x => Real.log (∑ σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I},
-        Real.exp (∑ i, teacherEnergy[N, g, τ] σ.val (x i))) -
+        Real.exp (e σ.val + ∑ i, teacherEnergy[N, g, τ] σ.val (x i))) -
       Real.log (∑ σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I},
-        Real.exp (∑ i, teacherEnergy[N, f, τ] σ.val (x i))))
+        Real.exp (e σ.val + ∑ i, teacherEnergy[N, f, τ] σ.val (x i))))
           (Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) ∧
       ∫ x, |Real.log (∑ σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I},
-          Real.exp (∑ i, teacherEnergy[N, g, τ] σ.val (x i))) -
+          Real.exp (e σ.val + ∑ i, teacherEnergy[N, g, τ] σ.val (x i))) -
         Real.log (∑ σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I},
-          Real.exp (∑ i, teacherEnergy[N, f, τ] σ.val (x i)))|
+          Real.exp (e σ.val + ∑ i, teacherEnergy[N, f, τ] σ.val (x i)))|
             ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) ≤ M * δ := by
   obtain ⟨T, hT, hTr⟩ := exists_measurePreserving_teacherEnergy_resampled ν hN τ M
   have hlaw (σ : Fin N → ℤˣ) := identDistrib_resampledEnergy (ν := ν) hφ hN τ σ
@@ -160,16 +166,17 @@ theorem integrable_and_integral_abs_log_sum_exp_mem_teacher_sub_le
     (fun _ σ => (hlaw σ.val).integrable_iff.2 (h _ (hI _ σ.property)).1.integrable)
     (fun _ σ => (hlaw σ.val).integral_eq.trans_le (h _ (hI _ σ.property)).2)
     (fun _ x P _ => hrep x.1.1 x.1.2 (fun σ => overlap[N, τ, σ] * x.1.2 +
-      (patternField[N, σ, x.2] - overlap[N, τ, σ] * patternField[N, τ, x.2])) P) fun _ => 0
-  have hm := (measurable_log_sum_exp_mem (M := M) hg τ I).sub (measurable_log_sum_exp_mem hf τ I)
-  simp only [zero_add, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
+      (patternField[N, σ, x.2] - overlap[N, τ, σ] * patternField[N, τ, x.2])) P) fun σ => e σ.val
+  have hm := (measurable_log_sum_exp_add_mem (M := M) hg τ I e).sub
+    (measurable_log_sum_exp_add_mem hf τ I e)
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
     ← hTr] at key
   exact ⟨(hT.integrable_comp hm.aestronglyMeasurable).1 key.1,
     (hT.integral_comp_of_aestronglyMeasurable hm.norm.aestronglyMeasurable).symm.trans_le key.2⟩
 
 /-- **The error of the mean free energy per spin** of the configurations with an overlap in a set
 `I`, for a bounded replacement `g` of `f`: it is at most `(M / N) δ`. The conditions are those of
-`integrable_and_integral_abs_log_sum_exp_mem_teacher_sub_le`. -/
+`integrable_and_integral_abs_log_sum_exp_add_mem_teacher_sub_le`, without an additional energy. -/
 theorem abs_inv_mul_integral_log_sum_exp_mem_teacher_sub_le {C : ℝ}
     (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2)
     (hg : Measurable fun x : Θ × ℝ × ℝ => g x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |g θ z y| ≤ C)
@@ -186,8 +193,9 @@ theorem abs_inv_mul_integral_log_sum_exp_mem_teacher_sub_le {C : ℝ}
       (N : ℝ)⁻¹ * ∫ x, Real.log (∑ σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I},
         Real.exp (∑ i, teacherEnergy[N, f, τ] σ.val (x i)))
           ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N])| ≤ M / N * δ := by
-  obtain ⟨h2, h3⟩ := integrable_and_integral_abs_log_sum_exp_mem_teacher_sub_le hf hg hφ hs₀ hs₀' h
-    hN τ M hI
+  obtain ⟨h2, h3⟩ := integrable_and_integral_abs_log_sum_exp_add_mem_teacher_sub_le hf hg hφ hs₀
+    hs₀' h hN τ M hI fun _ => 0
+  simp only [zero_add] at h2 h3
   have hG : Integrable (fun x => Real.log (∑ σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ I},
       Real.exp (∑ i, teacherEnergy[N, g, τ] σ.val (x i))))
         (Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) := by
@@ -203,35 +211,35 @@ theorem abs_inv_mul_integral_log_sum_exp_mem_teacher_sub_le {C : ℝ}
 
 /-- **The error of the free energy with a teacher.** Let `g` be a replacement of `f` with the error
 function `φ` at every overlap `s ∈ [-1, 1]`, and let the mean error be at most `δ`. Then the free
-energies of `M` patterns differ in mean by at most `M δ`, for every teacher. -/
-theorem integrable_and_integral_abs_isingPatternFreeEnergy_teacher_sub_le
+energies of `M` patterns differ in mean by at most `M δ`, for every teacher and every additional
+energy `e σ` that does not depend on the patterns. -/
+theorem integrable_and_integral_abs_log_sum_exp_add_teacher_sub_le
     (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2)
     (hg : Measurable fun x : Θ × ℝ × ℝ => g x.1 x.2.1 x.2.2)
     (hφ : Measurable fun x : Θ × ℝ × ℝ => φ x.1 x.2.1 x.2.2)
     (h : ∀ s ∈ Icc (-1 : ℝ) 1, IsActivationReplacement (ν.prod (gaussianReal 0 1))
       atOverlap[f, s] atOverlap[g, s] atOverlap[φ, s] ∧
         ∫ z, uncurry atOverlap[φ, s] z ∂teacherLaw[ν] ≤ δ)
-    {N : ℕ} (hN : N ≠ 0) (τ : Fin N → ℤˣ) (M : ℕ) :
-    Integrable (fun x => isingPatternFreeEnergy teacherEnergy[N, g, τ] x -
-        isingPatternFreeEnergy teacherEnergy[N, f, τ] x)
+    {N : ℕ} (hN : N ≠ 0) (τ : Fin N → ℤˣ) (M : ℕ) (e : (Fin N → ℤˣ) → ℝ) :
+    Integrable (fun x =>
+        Real.log ((2 ^ N)⁻¹ * ∑ σ, Real.exp (e σ + ∑ i, teacherEnergy[N, g, τ] σ (x i))) -
+        Real.log ((2 ^ N)⁻¹ * ∑ σ, Real.exp (e σ + ∑ i, teacherEnergy[N, f, τ] σ (x i))))
           (Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) ∧
-      ∫ x, |isingPatternFreeEnergy teacherEnergy[N, g, τ] x -
-        isingPatternFreeEnergy teacherEnergy[N, f, τ] x|
+      ∫ x, |Real.log ((2 ^ N)⁻¹ * ∑ σ, Real.exp (e σ + ∑ i, teacherEnergy[N, g, τ] σ (x i))) -
+        Real.log ((2 ^ N)⁻¹ * ∑ σ, Real.exp (e σ + ∑ i, teacherEnergy[N, f, τ] σ (x i)))|
           ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) ≤ M * δ := by
-  have e (f : Θ → ℝ → ℝ → ℝ) (x : Fin M → Θ × (Fin N → ℝ)) :
-      isingPatternFreeEnergy teacherEnergy[N, f, τ] x = -Real.log (2 ^ N) +
+  have he (f : Θ → ℝ → ℝ → ℝ) (x : Fin M → Θ × (Fin N → ℝ)) :
+      Real.log ((2 ^ N)⁻¹ * ∑ σ, Real.exp (e σ + ∑ i, teacherEnergy[N, f, τ] σ (x i))) =
         Real.log (∑ σ : {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ (univ : Set ℝ)},
-          Real.exp (∑ i, teacherEnergy[N, f, τ] σ.val (x i))) := by
-    have : Nonempty {σ : Fin N → ℤˣ // overlap[N, τ, σ] ∈ (univ : Set ℝ)} := ⟨⟨1, mem_univ _⟩⟩
-    rw [isingPatternFreeEnergy_eq_log_sum_exp, add_comm, ← Finset.log_sum_exp_add_const _
-      Finset.univ_nonempty]
-    simp only [add_comm (-Real.log (2 ^ N))]
+          Real.exp (-Real.log (2 ^ N) + e σ.val + ∑ i, teacherEnergy[N, f, τ] σ.val (x i))) := by
+    simp only [log_inv_two_pow_mul_sum_exp, add_assoc]
     exact congrArg Real.log (Fintype.sum_equiv (Equiv.subtypeUnivEquiv fun _ => mem_univ _) _ _
       fun _ => rfl).symm
-  simp only [e, add_sub_add_left_eq_sub]
-  exact integrable_and_integral_abs_log_sum_exp_mem_teacher_sub_le hf hg hφ (s₀ := 0) (by norm_num)
-    (by norm_num) h hN τ M fun σ _ =>
-      abs_le.1 (abs_inv_mul_units_dotProduct_le_one (c := (N : ℝ)) (by simp) τ σ)
+  simp only [he]
+  exact integrable_and_integral_abs_log_sum_exp_add_mem_teacher_sub_le hf hg hφ (s₀ := 0)
+    (by norm_num) (by norm_num) h hN τ M (fun σ _ =>
+      abs_le.1 (abs_inv_mul_units_dotProduct_le_one (c := (N : ℝ)) (by simp) τ σ))
+        fun σ => -Real.log (2 ^ N) + e σ
 
 /-- **The error of the variational value** at the overlap `s ∈ (-1, 1)` is at most `α δ`, if `g` is
 a replacement of `f` at this overlap and the mean error is at most `δ`. -/
@@ -251,6 +259,25 @@ theorem abs_teacherParisiValue_sub_le
     ((h.abs_integral_monotonePathRecursion_sub_le hf hg (hq.max_sub_div hs2)).trans hδ) hα
 
 omit [IsProbabilityMeasure ν] in
+/-- **The error of the mean energy** at one overlap is at most `δ`. -/
+theorem abs_integral_integral_sub_le [SFinite ν]
+    (hf : IsIntegrableActivation (ν.prod (gaussianReal 0 1)) atOverlap[f, s])
+    (hg : IsIntegrableActivation (ν.prod (gaussianReal 0 1)) atOverlap[g, s])
+    (h : IsActivationReplacement (ν.prod (gaussianReal 0 1))
+      atOverlap[f, s] atOverlap[g, s] atOverlap[φ, s])
+    (hδ : ∫ z, uncurry atOverlap[φ, s] z ∂teacherLaw[ν] ≤ δ) :
+    |∫ θ, ∫ y, g θ.1 θ.2 (s * θ.2 + √(1 - s ^ 2) * y) ∂gaussianReal 0 1 ∂ν.prod (gaussianReal 0 1) -
+      ∫ θ, ∫ y, f θ.1 θ.2 (s * θ.2 + √(1 - s ^ 2) * y) ∂gaussianReal 0 1 ∂ν.prod (gaussianReal 0 1)|
+        ≤ δ := by
+  have e {k : Θ → ℝ → ℝ → ℝ} (hk : Integrable (uncurry atOverlap[k, s]) teacherLaw[ν]) :=
+    integral_prod _ hk
+  simp only [uncurry] at e
+  rw [← e hf.integrable, ← e hg.integrable]
+  exact (congrArg _ (integral_sub hg.integrable hf.integrable).symm).trans_le
+    (abs_integral_le_integral_abs.trans ((integral_mono (hg.integrable.sub hf.integrable).abs
+      h.integrable fun z => h.abs_sub_le z.1 z.2).trans hδ))
+
+omit [IsProbabilityMeasure ν] in
 /-- The error of the mean energy of the configurations `± τ` is at most `δ`: it is the mean energy
 at the overlap `t = ± 1`. -/
 theorem abs_integral_mul_field_sub_le [SFinite ν] {t : ℝ} (ht : t ^ 2 = 1)
@@ -261,22 +288,73 @@ theorem abs_integral_mul_field_sub_le [SFinite ν] {t : ℝ} (ht : t ^ 2 = 1)
     (hδ : ∫ z, uncurry atOverlap[φ, t] z ∂teacherLaw[ν] ≤ δ) :
     |∫ θ, g θ.1 θ.2 (t * θ.2) ∂ν.prod (gaussianReal 0 1) -
       ∫ θ, f θ.1 θ.2 (t * θ.2) ∂ν.prod (gaussianReal 0 1)| ≤ δ := by
-  have hfi := hf.integrable.integral_prod_left
-  have hgi := hg.integrable.integral_prod_left
-  have hφi := h.integrable.integral_prod_left
-  have hle := h.abs_sub_le
-  rw [integral_prod _ h.integrable] at hδ
-  simp only [uncurry, ht, sub_self, Real.sqrt_zero, zero_mul, add_zero, integral_const,
-    probReal_univ, one_smul] at hfi hgi hφi hδ hle
-  rw [← integral_sub hgi hfi]
-  exact abs_integral_le_integral_abs.trans ((integral_mono (hgi.sub hfi).abs hφi fun θ =>
-    hle θ 0).trans hδ)
+  simpa only [ht, sub_self, Real.sqrt_zero, zero_mul, add_zero, integral_const, probReal_univ,
+    one_smul] using abs_integral_integral_sub_le hf hg h hδ
+
+/-- **The error of the limit.** Let the bounded function `g` replace `f` at every overlap with a
+mean error of at most `δ`, and let `α δ ≤ ε`. Then the limits of the free energy per spin in the
+Parisi formula for `f` and for `g` differ by at most `ε`, for every energy `e` of the overlap. -/
+theorem abs_max_iSup_sub_le {C : ℝ≥0} {ε : ℝ}
+    (hfi : ∀ s ∈ Icc (-1 : ℝ) 1,
+      IsIntegrableActivation (ν.prod (gaussianReal 0 1)) atOverlap[f, s])
+    (hg : Measurable fun x : Θ × ℝ × ℝ => g x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |g θ z y| ≤ C)
+    (hr : ∀ s ∈ Icc (-1 : ℝ) 1, IsActivationReplacement (ν.prod (gaussianReal 0 1))
+      atOverlap[f, s] atOverlap[g, s] atOverlap[φ, s] ∧
+        ∫ z, uncurry atOverlap[φ, s] z ∂teacherLaw[ν] ≤ δ)
+    (hα : 0 ≤ α) (hαε : α * δ ≤ ε) (e : ℝ → ℝ) :
+    |max (⨆ s : Ioo (-1 : ℝ) 1, (teacherParisiValue ν g α s + e s))
+        (max (α * ∫ θ, g θ.1 θ.2 θ.2 ∂ν.prod (gaussianReal 0 1) - Real.log 2 + e 1)
+          (α * ∫ θ, g θ.1 θ.2 (-θ.2) ∂ν.prod (gaussianReal 0 1) - Real.log 2 + e (-1))) -
+      max (⨆ s : Ioo (-1 : ℝ) 1, (teacherParisiValue ν f α s + e s))
+        (max (α * ∫ θ, f θ.1 θ.2 θ.2 ∂ν.prod (gaussianReal 0 1) - Real.log 2 + e 1)
+          (α * ∫ θ, f θ.1 θ.2 (-θ.2) ∂ν.prod (gaussianReal 0 1) - Real.log 2 + e (-1)))| ≤ ε := by
+  have hgi (s : ℝ) : IsIntegrableActivation (ν.prod (gaussianReal 0 1)) atOverlap[g, s] :=
+    .of_abs_le (measurable_uncurry_overlap hg s) fun _ _ => hC _ _ _
+  have hend (t : ℝ) (ht : t ^ 2 = 1) (ht1 : t ∈ Icc (-1 : ℝ) 1) :
+      |(α * ∫ θ, g θ.1 θ.2 (t * θ.2) ∂ν.prod (gaussianReal 0 1) - Real.log 2 + e t) -
+        (α * ∫ θ, f θ.1 θ.2 (t * θ.2) ∂ν.prod (gaussianReal 0 1) - Real.log 2 + e t)| ≤ ε := by
+    simp only [add_sub_add_right_eq_sub, sub_sub_sub_cancel_right, ← mul_sub, abs_mul,
+      abs_of_nonneg hα]
+    exact (mul_le_mul_of_nonneg_left (abs_integral_mul_field_sub_le ht (hfi t ht1) (hgi t)
+      (hr t ht1).1 (hr t ht1).2) hα).trans hαε
+  have h1 := hend 1 (one_pow 2) (by norm_num)
+  have h2 := hend (-1) (by norm_num) (by norm_num)
+  simp only [one_mul, neg_mul] at h1 h2
+  have : Nonempty (Ioo (-1 : ℝ) 1) := ⟨⟨0, by norm_num⟩⟩
+  refine (abs_max_sub_max_le_max _ _ _ _).trans (max_le (abs_iSup_sub_iSup_le fun s => ?_)
+    ((abs_max_sub_max_le_max _ _ _ _).trans (max_le h1 h2)))
+  have hs := Ioo_subset_Icc_self s.property
+  rw [add_sub_add_right_eq_sub]
+  exact (abs_teacherParisiValue_sub_le (hfi s hs) (hgi s) (hr s hs).1 (hr s hs).2 s.property
+    hα).trans hαε
+
+/-- For bounded activation functions the free energy per spin with an additional energy of the
+overlap converges in `L¹`. -/
+private theorem tendsto_integral_abs_log_sum_exp_add_overlap_of_abs_le {C : ℝ≥0}
+    (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) (hC : ∀ θ z y, |f θ z y| ≤ C)
+    (hα : 0 < α) {M : ℕ → ℕ} (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {e : ℝ → ℝ}
+    (he : ContinuousOn e (Icc (-1) 1)) (τ : ∀ N, Fin N → ℤˣ) :
+    Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Real.log ((2 ^ N)⁻¹ * ∑ σ : Fin N → ℤˣ,
+        Real.exp (N * e overlap[N, τ N, σ] + ∑ i, teacherEnergy[N, f, τ N] σ (x i))) -
+      max (⨆ s : Ioo (-1 : ℝ) 1, (teacherParisiValue ν f α s + e s))
+        (max (α * ∫ θ, f θ.1 θ.2 θ.2 ∂ν.prod (gaussianReal 0 1) - Real.log 2 + e 1)
+          (α * ∫ θ, f θ.1 θ.2 (-θ.2) ∂ν.prod (gaussianReal 0 1) - Real.log 2 + e (-1)))|
+      ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop (𝓝 0) := by
+  have h := tendsto_integral_log_sum_exp_add_overlap (ν := ν) hf hC hα hM he τ
+  have hr := hM.mul tendsto_inv_atTop_nhds_zero_nat
+  rw [mul_zero] at hr
+  simp only [log_inv_two_pow_mul_sum_exp, ← add_assoc] at h ⊢
+  exact tendsto_integral_abs_mul_log_sum_exp_sub_of_abs_le (S := fun N => Fin N → ℤˣ)
+    (ι := fun N => Fin (M N)) (g := fun N _ => teacherEnergy[N, f, τ N])
+    (fun N _ => measurable_teacherEnergy hf (τ N)) (fun N _ σ y => hC _ _ _) _
+    (hr.congr fun N => by rw [Fintype.card_fin]; ring) h
 
 /-- **The Parisi formula with a teacher for activation functions that can be replaced by bounded
 functions.** Let `f` satisfy the integrability conditions at every overlap `s ∈ [-1, 1]`. For every
 `δ > 0` let there be a bounded measurable `g` which replaces `f` at every overlap, with a mean error
-of at most `δ`. If `M N / N → α > 0`, then the free energy per spin converges in `L¹` to the same
-value as for bounded activation functions, for all teachers `τ N`. -/
+of at most `δ`. Let `e` be continuous on `[-1, 1]`, and let `N e(R)` be an additional energy of the
+overlap `R` with the teacher. If `M N / N → α > 0`, then the free energy per spin converges in `L¹`
+to the same value as for bounded activation functions, for all teachers `τ N`. -/
 theorem tendsto_integral_abs_teacher_of_forall_exists_replacement
     (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2)
     (hfi : ∀ s ∈ Icc (-1 : ℝ) 1,
@@ -287,53 +365,38 @@ theorem tendsto_integral_abs_teacher_of_forall_exists_replacement
       ∀ s ∈ Icc (-1 : ℝ) 1, IsActivationReplacement (ν.prod (gaussianReal 0 1))
         atOverlap[f, s] atOverlap[g, s] atOverlap[φ, s] ∧
           ∫ z, uncurry atOverlap[φ, s] z ∂teacherLaw[ν] ≤ δ)
-    (hα : 0 < α) {M : ℕ → ℕ} (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α))
-    (τ : ∀ N, Fin N → ℤˣ) :
-    Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * isingPatternFreeEnergy teacherEnergy[N, f, τ N] x -
-      max (⨆ s : Ioo (-1 : ℝ) 1, teacherParisiValue ν f α s)
-        (max (α * ∫ θ, f θ.1 θ.2 θ.2 ∂ν.prod (gaussianReal 0 1) - Real.log 2)
-          (α * ∫ θ, f θ.1 θ.2 (-θ.2) ∂ν.prod (gaussianReal 0 1) - Real.log 2))|
+    (hα : 0 < α) {M : ℕ → ℕ} (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {e : ℝ → ℝ}
+    (he : ContinuousOn e (Icc (-1) 1)) (τ : ∀ N, Fin N → ℤˣ) :
+    Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Real.log ((2 ^ N)⁻¹ * ∑ σ : Fin N → ℤˣ,
+        Real.exp (N * e overlap[N, τ N, σ] + ∑ i, teacherEnergy[N, f, τ N] σ (x i))) -
+      max (⨆ s : Ioo (-1 : ℝ) 1, (teacherParisiValue ν f α s + e s))
+        (max (α * ∫ θ, f θ.1 θ.2 θ.2 ∂ν.prod (gaussianReal 0 1) - Real.log 2 + e 1)
+          (α * ∫ θ, f θ.1 θ.2 (-θ.2) ∂ν.prod (gaussianReal 0 1) - Real.log 2 + e (-1)))|
       ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop (𝓝 0) := by
   refine tendsto_integral_norm_sub_of_forall_exists (E := ℝ)
     (P := fun N : ℕ => Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N]) fun ε hε => ?_
   have hα1 : 0 < α + 1 := by positivity
   obtain ⟨g, φ, C, hg, hC, hφ, hr⟩ := h (ε / (α + 1)) (by positivity)
-  have hgi (s : ℝ) : IsIntegrableActivation (ν.prod (gaussianReal 0 1)) atOverlap[g, s] :=
-    .of_abs_le (measurable_uncurry_overlap hg s) fun _ _ => hC _ _ _
-  have hαε : α * (ε / (α + 1)) ≤ ε := by
-    rw [← mul_div_assoc, div_le_iff₀ hα1, mul_comm]
-    exact mul_le_mul_of_nonneg_left (lt_add_one α).le hε.le
-  have hend (t : ℝ) (ht : t ^ 2 = 1) (ht1 : t ∈ Icc (-1 : ℝ) 1) :
-      |(α * ∫ θ, g θ.1 θ.2 (t * θ.2) ∂ν.prod (gaussianReal 0 1) - Real.log 2) -
-        (α * ∫ θ, f θ.1 θ.2 (t * θ.2) ∂ν.prod (gaussianReal 0 1) - Real.log 2)| ≤ ε := by
-    rw [sub_sub_sub_cancel_right, ← mul_sub, abs_mul, abs_of_pos hα]
-    exact (mul_le_mul_of_nonneg_left (abs_integral_mul_field_sub_le ht (hfi t ht1) (hgi t)
-      (hr t ht1).1 (hr t ht1).2) hα.le).trans hαε
-  have h1 := hend 1 (one_pow 2) (by norm_num)
-  have h2 := hend (-1) (by norm_num) (by norm_num)
-  simp only [one_mul, neg_mul] at h1 h2
-  have : Nonempty (Ioo (-1 : ℝ) 1) := ⟨⟨0, by norm_num⟩⟩
-  refine ⟨_, _, (abs_max_sub_max_le_max _ _ _ _).trans (max_le (abs_iSup_sub_iSup_le fun s =>
-    (abs_teacherParisiValue_sub_le (hfi s (Ioo_subset_Icc_self s.property)) (hgi s)
-      (hr s (Ioo_subset_Icc_self s.property)).1 (hr s (Ioo_subset_Icc_self s.property)).2
-        s.property hα.le).trans hαε) ((abs_max_sub_max_le_max _ _ _ _).trans (max_le h1 h2))),
-    tendsto_integral_abs_isingPatternFreeEnergy_sub_of_abs_le
-      (U := fun N => teacherEnergy[N, g, τ N]) (fun N σ => measurable_teacherEnergy hg (τ N) σ)
-      (fun N σ y => hC _ _ _) hM
-        (tendsto_integral_isingPatternFreeEnergy_teacher hg hC hα hM τ), ?_⟩
+  refine ⟨_, _, abs_max_iSup_sub_le hfi hg hC hr hα.le
+    ((mul_le_mul_of_nonneg_right (lt_add_one α).le (by positivity)).trans_eq
+      (mul_div_cancel₀ ε hα1.ne')) e,
+    tendsto_integral_abs_log_sum_exp_add_overlap_of_abs_le hg hC hα hM he τ, ?_⟩
   filter_upwards [eventually_ne_atTop 0, hM.eventually_le_const (lt_add_one α)] with N hN hN1
   have hN0 : (0 : ℝ) < (N : ℝ)⁻¹ := inv_pos.2 (Nat.cast_pos.2 (Nat.pos_of_ne_zero hN))
-  obtain ⟨h3, h4⟩ := integrable_and_integral_abs_isingPatternFreeEnergy_teacher_sub_le hf hg hφ hr
-    hN (τ N) (M N)
-  simp only [← mul_sub, norm_mul, Real.norm_eq_abs, abs_of_pos hN0, integral_const_mul,
-    abs_sub_comm (isingPatternFreeEnergy teacherEnergy[N, f, τ N] _)]
-  refine ⟨((memLp_two_and_variance_isingPatternFreeEnergy_le_of_abs_le _
-    (measurable_teacherEnergy hg (τ N)) fun σ y => hC _ _ _).1.integrable
-      one_le_two).const_mul _, (h3.neg.congr (.of_forall fun x => neg_sub _ _)).const_mul _, ?_⟩
-  calc _ ≤ (N : ℝ)⁻¹ * (M N * (ε / (α + 1))) := mul_le_mul_of_nonneg_left h4 hN0.le
-    _ = M N / N * (ε / (α + 1)) := by ring
-    _ ≤ (α + 1) * (ε / (α + 1)) := mul_le_mul_of_nonneg_right hN1 (by positivity)
-    _ = ε := mul_div_cancel₀ ε hα1.ne'
+  obtain ⟨h3, h4⟩ := integrable_and_integral_abs_log_sum_exp_add_teacher_sub_le hf hg hφ hr
+    hN (τ N) (M N) fun σ => N * e overlap[N, τ N, σ]
+  refine ⟨?_, ((h3.neg.congr (.of_forall fun x => neg_sub _ _)).const_mul (N : ℝ)⁻¹).congr
+    (.of_forall fun x => mul_sub _ _ _), ?_⟩
+  · simp only [log_inv_two_pow_mul_sum_exp, ← add_assoc]
+    exact ((memLp_two_log_sum_exp_add_sum_of_abs_le (g := fun _ => teacherEnergy[N, g, τ N])
+      (fun _ => measurable_teacherEnergy hg (τ N)) (fun _ σ y => hC _ _ _) _).integrable
+        one_le_two).const_mul _
+  · simp only [← mul_sub, norm_mul, Real.norm_eq_abs, abs_of_pos hN0, integral_const_mul]
+    calc _ ≤ (N : ℝ)⁻¹ * (M N * (ε / (α + 1))) := mul_le_mul_of_nonneg_left
+          ((integral_congr_ae (.of_forall fun x => abs_sub_comm _ _)).trans_le h4) hN0.le
+      _ = M N / N * (ε / (α + 1)) := by ring
+      _ ≤ (α + 1) * (ε / (α + 1)) := mul_le_mul_of_nonneg_right hN1 (by positivity)
+      _ = ε := mul_div_cancel₀ ε hα1.ne'
 
 /-! ### Activation functions that are uniformly approximable at all overlaps -/
 
@@ -380,6 +443,26 @@ theorem isIntegrableActivation (hf : IsTeacherActivation ν f) (s : ℝ) (hs : s
     IsIntegrableActivation (ν.prod (gaussianReal 0 1)) atOverlap[f, s] :=
   eventually_principal.1 hf.eventually_isIntegrableActivation s hs
 
+/-- **The Parisi formula with a teacher and an energy of the overlap, for unbounded activation
+functions.** The energy of `σ` for the pattern `(θ, y)` is
+`f θ (N^{-1/2} τ · y) (N^{-1/2} σ · y)`, where `τ` is the teacher. The additional energy is
+`N e(R)`, where `R` is the overlap of `σ` and `τ`, and `e` is continuous on `[-1, 1]`. If
+`M N / N → α > 0`, then the free energy per spin converges in `L¹` to the largest of three numbers:
+the supremum over `s ∈ (-1, 1)` of `teacherParisiValue ν f α s + e s`, and the values
+`α 𝔼 f θ z z - log 2 + e 1` and `α 𝔼 f θ z (-z) - log 2 + e (-1)` of `τ` and `-τ`. -/
+theorem tendsto_integral_abs_log_sum_exp_add_overlap_sub (hf : IsTeacherActivation ν f)
+    (hα : 0 < α) {M : ℕ → ℕ} (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {e : ℝ → ℝ}
+    (he : ContinuousOn e (Icc (-1) 1)) (τ : ∀ N, Fin N → ℤˣ) :
+    Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Real.log ((2 ^ N)⁻¹ * ∑ σ : Fin N → ℤˣ,
+        Real.exp (N * e overlap[N, τ N, σ] + ∑ i, teacherEnergy[N, f, τ N] σ (x i))) -
+      max (⨆ s : Ioo (-1 : ℝ) 1, (teacherParisiValue ν f α s + e s))
+        (max (α * ∫ θ, f θ.1 θ.2 θ.2 ∂ν.prod (gaussianReal 0 1) - Real.log 2 + e 1)
+          (α * ∫ θ, f θ.1 θ.2 (-θ.2) ∂ν.prod (gaussianReal 0 1) - Real.log 2 + e (-1)))|
+      ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop (𝓝 0) :=
+  tendsto_integral_abs_teacher_of_forall_exists_replacement hf.measurable hf.isIntegrableActivation
+    (fun δ hδ => let ⟨g, φ, C, _, h⟩ := hf.exists_replacement δ hδ; ⟨g, φ, C, h.1, h.2.1, h.2.2.1,
+      eventually_principal.1 h.2.2.2⟩) hα hM he τ
+
 /-- **The Parisi formula with a teacher for unbounded activation functions.** The energy of `σ` for
 the pattern `(θ, y)` is `f θ (N^{-1/2} τ · y) (N^{-1/2} σ · y)`, where `τ` is the teacher. If
 `M N / N → α > 0`, then the free energy per spin converges in `L¹` to the largest of three numbers:
@@ -391,10 +474,9 @@ theorem tendsto_integral_abs_freeEnergy_sub (hf : IsTeacherActivation ν f) (hα
       max (⨆ s : Ioo (-1 : ℝ) 1, teacherParisiValue ν f α s)
         (max (α * ∫ θ, f θ.1 θ.2 θ.2 ∂ν.prod (gaussianReal 0 1) - Real.log 2)
           (α * ∫ θ, f θ.1 θ.2 (-θ.2) ∂ν.prod (gaussianReal 0 1) - Real.log 2))|
-      ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop (𝓝 0) :=
-  tendsto_integral_abs_teacher_of_forall_exists_replacement hf.measurable hf.isIntegrableActivation
-    (fun δ hδ => let ⟨g, φ, C, _, h⟩ := hf.exists_replacement δ hδ; ⟨g, φ, C, h.1, h.2.1, h.2.2.1,
-      eventually_principal.1 h.2.2.2⟩) hα hM τ
+      ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop (𝓝 0) := by
+  simpa only [isingPatternFreeEnergy_def, mul_zero, zero_add, add_zero] using
+    hf.tendsto_integral_abs_log_sum_exp_add_overlap_sub hα hM (e := fun _ => 0) continuousOn_const τ
 
 /-- The free energy is integrable. -/
 theorem integrable_freeEnergy (hf : IsTeacherActivation ν f) {N : ℕ} (hN : N ≠ 0)
@@ -415,35 +497,80 @@ theorem bddAbove_range_teacherParisiValue (hf : IsTeacherActivation ν f) (hα :
       s.property hα)).1,
     (coe_teacherParisiValue_and_mem_Icc (ν := ν) (α := α) hg hC s.property).2.2]
 
+/-- The sums of the variational values and a continuous function of the overlap have a common upper
+bound. -/
+theorem bddAbove_range_teacherParisiValue_add (hf : IsTeacherActivation ν f) (hα : 0 ≤ α)
+    {e : ℝ → ℝ} (he : ContinuousOn e (Icc (-1) 1)) :
+    BddAbove (range fun s : Ioo (-1 : ℝ) 1 => teacherParisiValue ν f α s + e s) := by
+  obtain ⟨b, hb⟩ := hf.bddAbove_range_teacherParisiValue hα
+  obtain ⟨b', hb'⟩ := (isCompact_Icc.image_of_continuousOn he).bddAbove
+  refine ⟨b + b', forall_mem_range.2 fun s => ?_⟩
+  exact add_le_add (hb ⟨s, rfl⟩) (hb' ⟨s, Ioo_subset_Icc_self s.property, rfl⟩)
+
+/-- **The mean energy at overlaps that converge to** `t = ± 1`. If `f θ z` is continuous at `t z`
+for almost all `(θ, z)`, then the mean energy at the overlap `s` converges to `𝔼 f θ z (t z)`. -/
+theorem tendsto_meanEnergy_of_continuousAt (hf : IsTeacherActivation ν f) {t : ℝ} (ht : t ^ 2 = 1)
+    (hc : ∀ᵐ θ ∂ν.prod (gaussianReal 0 1), ContinuousAt (f θ.1 θ.2) (t * θ.2)) :
+    Tendsto (fun s => ∫ θ, ∫ y, f θ.1 θ.2 (s * θ.2 + √(1 - s ^ 2) * y) ∂gaussianReal 0 1
+      ∂ν.prod (gaussianReal 0 1)) (𝓝[Icc (-1) 1] t)
+        (𝓝 (∫ θ, f θ.1 θ.2 (t * θ.2) ∂ν.prod (gaussianReal 0 1))) := by
+  have ht1 : t ∈ Icc (-1 : ℝ) 1 := abs_le.1 ((sq_le_one_iff_abs_le_one t).1 ht.le)
+  refine Metric.tendsto_nhds.2 fun ε hε => ?_
+  obtain ⟨g, φ, C, hgc, hg, hC, -, hr⟩ := hf.exists_replacement (ε / 4) (by positivity)
+  rw [eventually_principal] at hr
+  have hgi (s : ℝ) : IsIntegrableActivation (ν.prod (gaussianReal 0 1)) atOverlap[g, s] :=
+    .of_abs_le (measurable_uncurry_overlap hg s) fun _ _ => hC _ _ _
+  have h1 := abs_integral_mul_field_sub_le ht (hf.isIntegrableActivation t ht1) (hgi t)
+    (hr t ht1).1 (hr t ht1).2
+  filter_upwards [Metric.tendsto_nhds.1 (SpinGlasses.tendsto_meanEnergy_of_continuousAt hg hC ht
+    (tendsto_id'.2 nhdsWithin_le_nhds) (hc.mono fun θ h => hgc _ _ _ h)) (ε / 4) (by positivity),
+    self_mem_nhdsWithin] with s h2 hs
+  have h3 := abs_integral_integral_sub_le (hf.isIntegrableActivation s hs) (hgi s) (hr s hs).1
+    (hr s hs).2
+  rw [Real.dist_eq, abs_lt] at h2 ⊢
+  rw [abs_le] at h1 h3
+  simp only [id_eq] at h2
+  constructor <;> linarith [h1.1, h1.2, h2.1, h2.2, h3.1, h3.2]
+
+/-- **The Parisi formula with a teacher as a supremum over the overlaps in** `(-1, 1)`. Suppose that
+the mean energy is continuous at the overlaps `± 1`. This holds without a teacher, where it is
+constant, and for continuous activation functions. Then the free energy per spin with the
+additional energy `N e(R)` of the overlap `R` converges in `L¹` to the supremum of
+`teacherParisiValue ν f α s + e s` over `s ∈ (-1, 1)`. -/
+theorem tendsto_integral_abs_log_sum_exp_add_overlap_sub_iSup (hf : IsTeacherActivation ν f)
+    (hα : 0 < α) {M : ℕ → ℕ} (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {e : ℝ → ℝ}
+    (he : ContinuousOn e (Icc (-1) 1)) (τ : ∀ N, Fin N → ℤˣ)
+    (hend : ∀ t : ℝ, t ^ 2 = 1 → Tendsto (fun s => ∫ θ, ∫ y, f θ.1 θ.2 (s * θ.2 + √(1 - s ^ 2) * y)
+      ∂gaussianReal 0 1 ∂ν.prod (gaussianReal 0 1)) (𝓝[Ioo (-1) 1] t)
+        (𝓝 (∫ θ, f θ.1 θ.2 (t * θ.2) ∂ν.prod (gaussianReal 0 1)))) :
+    Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Real.log ((2 ^ N)⁻¹ * ∑ σ : Fin N → ℤˣ,
+        Real.exp (N * e overlap[N, τ N, σ] + ∑ i, teacherEnergy[N, f, τ N] σ (x i))) -
+      ⨆ s : Ioo (-1 : ℝ) 1, (teacherParisiValue ν f α s + e s)|
+        ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop (𝓝 0) := by
+  have h (t : ℝ) (ht : t ^ 2 = 1) := mul_integral_sub_log_two_add_le_iSup_of_tendsto
+    (fun s hs => hf.isIntegrableActivation s (Ioo_subset_Icc_self hs)) hα.le
+    (hf.bddAbove_range_teacherParisiValue_add hα.le he) ht ((he t (abs_le.1
+      ((sq_le_one_iff_abs_le_one t).1 ht.le))).mono Ioo_subset_Icc_self) (hend t ht)
+  have h1 := h 1 (one_pow 2)
+  have h2 := h (-1) (by norm_num)
+  simp only [one_mul, neg_mul] at h1 h2
+  simpa only [max_eq_left (max_le h1 h2)] using
+    hf.tendsto_integral_abs_log_sum_exp_add_overlap_sub hα hM he τ
+
 /-- **The end conditions for a continuous activation function.** If `f θ z` is continuous at `t z`
 for almost all `(θ, z)`, where `t = ± 1`, then the value `α 𝔼 f θ z (t z) - log 2` of the
 configuration `t τ` is at most the supremum of the variational values over the overlaps in
 `(-1, 1)`. -/
-theorem mul_integral_sub_log_two_le_iSup (hf : IsTeacherActivation ν f) (hα : 0 < α) {t : ℝ}
+theorem mul_integral_sub_log_two_le_iSup (hf : IsTeacherActivation ν f) (hα : 0 ≤ α) {t : ℝ}
     (ht : t ^ 2 = 1)
     (hcont : ∀ᵐ θ ∂ν.prod (gaussianReal 0 1), ContinuousAt (f θ.1 θ.2) (t * θ.2)) :
     α * ∫ θ, f θ.1 θ.2 (t * θ.2) ∂ν.prod (gaussianReal 0 1) - Real.log 2 ≤
       ⨆ s : Ioo (-1 : ℝ) 1, teacherParisiValue ν f α s := by
-  refine le_of_forall_pos_le_add fun ε hε => ?_
-  obtain ⟨g, φ, C, hgc, hg, hC, hφ, hr⟩ := hf.exists_replacement (ε / (2 * α)) (by positivity)
-  rw [eventually_principal] at hr
-  have hfi := hf.isIntegrableActivation
-  have hgi (s : ℝ) : IsIntegrableActivation (ν.prod (gaussianReal 0 1)) atOverlap[g, s] :=
-    .of_abs_le (measurable_uncurry_overlap hg s) fun _ _ => hC _ _ _
-  have hαε : α * (ε / (2 * α)) = ε / 2 := by field_simp
-  have ht1 : t ∈ Icc (-1 : ℝ) 1 := abs_le.1 ((sq_le_one_iff_abs_le_one t).1 ht.le)
-  have h1 := mul_le_mul_of_nonneg_left (abs_le.1 (abs_integral_mul_field_sub_le ht (hfi t ht1)
-    (hgi t) (hr t ht1).1 (hr t ht1).2)).1 hα.le
-  have h2 := mul_integral_sub_log_two_le_iSup_teacherParisiValue (ν := ν) hg hC hα.le ht
-    (hcont.mono fun θ h => hgc _ _ _ h)
-  have : Nonempty (Ioo (-1 : ℝ) 1) := ⟨⟨0, by norm_num⟩⟩
-  have h3 := abs_iSup_sub_iSup_le fun s : Ioo (-1 : ℝ) 1 =>
-    abs_teacherParisiValue_sub_le (hfi s (Ioo_subset_Icc_self s.property)) (hgi s)
-      (hr s (Ioo_subset_Icc_self s.property)).1 (hr s (Ioo_subset_Icc_self s.property)).2
-        s.property hα.le
-  rw [mul_neg, hαε, mul_sub] at h1
-  rw [hαε] at h3
-  linarith [(abs_le.1 h3).2]
+  simpa using mul_integral_sub_log_two_add_le_iSup_of_tendsto (e := fun _ => 0)
+    (fun s hs => hf.isIntegrableActivation s (Ioo_subset_Icc_self hs)) hα
+    (hf.bddAbove_range_teacherParisiValue_add hα continuousOn_const) ht continuousWithinAt_const
+    ((hf.tendsto_meanEnergy_of_continuousAt ht hcont).mono_left
+      (nhdsWithin_mono t Ioo_subset_Icc_self))
 
 /-- **The Parisi formula with a teacher for unbounded continuous activation functions.** If `f θ z`
 is continuous at `z` and at `-z` for almost all `(θ, z)`, then the limit is the supremum over the
@@ -455,12 +582,13 @@ theorem tendsto_integral_abs_freeEnergy_sub_iSup (hf : IsTeacherActivation ν f)
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * isingPatternFreeEnergy teacherEnergy[N, f, τ N] x -
       ⨆ s : Ioo (-1 : ℝ) 1, teacherParisiValue ν f α s|
         ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop (𝓝 0) := by
-  have h1 := hf.mul_integral_sub_log_two_le_iSup (t := 1) hα (one_pow 2)
-    (hcont.mono fun θ h => by simpa using h.1)
-  have h2 := hf.mul_integral_sub_log_two_le_iSup (t := -1) hα (by norm_num)
-    (hcont.mono fun θ h => by simpa using h.2)
-  simp only [one_mul, neg_mul] at h1 h2
-  simpa only [max_eq_left (max_le h1 h2)] using hf.tendsto_integral_abs_freeEnergy_sub hα hM τ
+  have h := hf.tendsto_integral_abs_log_sum_exp_add_overlap_sub_iSup hα hM (e := fun _ => 0)
+    continuousOn_const τ fun t ht => by
+      refine (hf.tendsto_meanEnergy_of_continuousAt ht (hcont.mono fun θ h => ?_)).mono_left
+        (nhdsWithin_mono t Ioo_subset_Icc_self)
+      rcases eq_or_eq_neg_of_sq_eq_sq t 1 (by rw [ht, one_pow]) with rfl | rfl <;>
+        simp [h.1, h.2]
+  simpa only [isingPatternFreeEnergy_def, mul_zero, zero_add, add_zero] using h
 
 /-! ### Uniform integrability -/
 
@@ -630,7 +758,7 @@ theorem max_add_of_uniform_upper_tails {l : Filter ℝ}
 omit [IsProbabilityMeasure ν] in
 /-- The field of a configuration is a standard Gaussian variable and independent of the type, for
 every overlap `s` with the teacher. -/
-private theorem measurePreserving_type_field [SFinite ν] (hs : s ∈ Icc (-1 : ℝ) 1) :
+theorem measurePreserving_type_field [SFinite ν] (hs : s ∈ Icc (-1 : ℝ) 1) :
     MeasurePreserving (fun z : (Θ × ℝ) × ℝ => (z.1.1, s * z.1.2 + √(1 - s ^ 2) * z.2))
       teacherLaw[ν] (ν.prod (gaussianReal 0 1)) := by
   have h1 : s ^ 2 + √(1 - s ^ 2) ^ 2 = 1 := by
@@ -753,6 +881,18 @@ theorem of_le_add (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2
     (eventually_principal.2 fun s hs => (h s hs).2) (fun _ hδ => (ht hδ).1) fun _ hδ => (ht hδ).2
 
 end SeparateBounds
+
+/-- **Activation functions without a teacher.** If `u θ y` satisfies the integrability conditions
+for random activation functions, then it is an activation function for the perceptron with a
+teacher: it is a sum `k θ + b θ y` with integrable `k` and `exp b`. -/
+theorem of_isIntegrableActivation {u : Θ → ℝ → ℝ} (hu : IsIntegrableActivation ν u) :
+    IsTeacherActivation ν fun θ _ y => u θ y := by
+  obtain ⟨k, b, hk, hb, h⟩ := hu.exists_eq_add
+  exact of_le_add (a := fun θ _ => k θ) (b := b) (c := 0) (d := fun θ y => |u θ y|)
+    (hu.measurable.comp (measurable_fst.prodMk measurable_snd.snd)) (hk.comp_fst _) hb
+    (integrable_zero _ _ _) hu.integrable.abs
+    (ae_of_all _ fun θ y => by simpa using neg_abs_le (u θ.1 y))
+    (ae_of_all _ fun θ y => (h θ.1 y).le)
 
 /-- **Linear growth is sufficient:** `|f θ z y| ≤ k θ + L (|z| + |y|)`, where `k` is integrable. -/
 theorem of_linear_growth (hf : Measurable fun x : Θ × ℝ × ℝ => f x.1 x.2.1 x.2.2) {k : Θ → ℝ}

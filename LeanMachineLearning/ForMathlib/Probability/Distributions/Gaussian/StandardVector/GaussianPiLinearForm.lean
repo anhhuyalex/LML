@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MemLpDotProduct
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiStdGaussian
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
@@ -213,11 +214,8 @@ theorem integral_dotProduct_pi_gaussianReal (a : κ → ℝ) :
 
 /-- Linear forms of i.i.d. standard Gaussians are square-integrable. -/
 theorem memLp_dotProduct_pi_gaussianReal (a : κ → ℝ) :
-    MemLp (fun g : κ → ℝ => a ⬝ᵥ g) 2 (Measure.pi fun _ : κ => gaussianReal 0 1) := by
-  rw [← measurePreserving_ofLp_stdGaussian.map_eq]
-  refine (memLp_map_measure_iff (by fun_prop) (by fun_prop)).2 ?_
-  simp only [Function.comp_def, dotProduct_eq_inner a]
-  exact IsGaussian.memLp_dual _ (innerSL ℝ (WithLp.toLp 2 a)) 2 (by simp)
+    MemLp (fun g : κ → ℝ => a ⬝ᵥ g) 2 (Measure.pi fun _ : κ => gaussianReal 0 1) :=
+  memLp_dotProduct_pi (fun _ => memLp_id_gaussianReal 2) a
 
 /-- A linear form `∑ k, g k * a k` is the dot product `a ⬝ᵥ g`. -/
 theorem sum_mul_comm_eq_dotProduct (a g : κ → ℝ) : ∑ k, g k * a k = a ⬝ᵥ g :=

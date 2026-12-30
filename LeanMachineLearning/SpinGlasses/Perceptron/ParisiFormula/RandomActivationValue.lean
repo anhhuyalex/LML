@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.IntegrableStepPath
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
 import TauCeti.Probability.Distributions.Chi.Gaussian
@@ -470,7 +471,7 @@ end IsIntegrableActivation
 theorem abs_integral_stepPathRecursion_le [IsProbabilityMeasure ν] (hf : ∀ θ, Measurable (f θ))
     (hC : ∀ θ x, |f θ x| ≤ C) (T : ℝ) (k : ℕ) (ζ q : ℕ → ℝ) :
     |∫ θ, stepPathRecursion (f θ) T k ζ q ∂ν| ≤ C := by
-  simpa using norm_integral_le_of_norm_le_const (μ := ν)
+  exact norm_integral_le_of_ae_norm_le (μ := ν)
     (f := fun θ => stepPathRecursion (f θ) T k ζ q)
     (ae_of_all _ fun θ => abs_stepPathRecursion_le (hf θ) (hC θ) T k ζ q)
 

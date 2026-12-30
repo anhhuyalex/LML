@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.SeparatedSupport
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WassersteinWeakConvergence
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+import TauCeti.Data.Finset.Sym
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Probability.Combinatorics.BinomialRandomGraph.Defs
@@ -270,7 +271,7 @@ theorem wassersteinEDist_ncard_cliqueSet_three_le {V : Type*} [Finite V] {p : I}
     prod_integral_indicator_edgeSet_binomialRandom (p := p) (F := F) fun e he ↦
       ((hE τ e).1 (hF he)).2
   have hcard (τ : T) : #(E τ) = 3 := by
-    rw [card_filter_not_isDiag_sym2, (mem_powersetCard.1 τ.property).2]
+    rw [card_sym2_filter_not_isDiag, (mem_powersetCard.1 τ.property).2]
     rfl
   have hcount (G : SimpleGraph V) : ((G.cliqueSet 3).ncard : ℝ) =
       ∑ τ : T, ∏ e ∈ E τ, G.edgeSet.indicator 1 e := by

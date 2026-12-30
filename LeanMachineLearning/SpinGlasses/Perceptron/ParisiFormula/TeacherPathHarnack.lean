@@ -9,6 +9,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomAct
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathExtension
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionHarnack
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFieldUpperBound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 import TauCeti.Analysis.Real.Sqrt
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathRefinement
@@ -26,6 +27,8 @@ the value `1` from the weight `1 - ε` on. The error is
 
 ## Main results
 
+* `SpinGlasses.integral_stepPathRecursion_residual`: for an activation without a teacher, the mean
+  value of the residual path is the value of the path.
 * `SpinGlasses.stepPathRecursion_overlap_le_add_sq`: the comparison for one pattern and one step
   path.
 * `SpinGlasses.monotonePathRecursion_antitone_of_integrable`,
@@ -105,6 +108,27 @@ theorem stepPathRecursion_residual (f : ℝ → ℝ) (k : ℕ) (ζ p : ℕ → �
         (fun i => √(update p (k + 1) 1 (i + 1) - if i = 0 then s ^ 2 else p i)) (s * z) := by
   rw [stepPathRecursion_def, parisiRecursion_comp_add_mul, mul_zero, add_zero]
   simp only [sqrt_one_sub_sq_mul_sqrt_update_residual_sub hs]
+
+/-- **The mean value of a path at an overlap, for an activation without a teacher.** Let `p` be a
+step path with `s² ≤ p 1`, and let the terminal function `f` be bounded. The mean over the field `z`
+of the teacher of the value of the residual path at the overlap `s` is the value of `p`. -/
+theorem integral_stepPathRecursion_residual (hf : Measurable f) {C : ℝ} (hC : ∀ x, |f x| ≤ C)
+    (h : IsStepPath k ζ p) (hs : s ^ 2 < 1) (hs' : s ^ 2 ≤ p 1) :
+    ∫ z, stepPathRecursion (fun y => f (s * z + √(1 - s ^ 2) * y)) 1 k ζ
+      (fun i => if i = 0 then 0 else (p i - s ^ 2) / (1 - s ^ 2)) ∂gaussianReal 0 1 =
+        stepPathRecursion f 1 k ζ p := by
+  have h1 := h.one_le
+  have hA := measurable_parisiRecursion hf k (fun i => ζ (i + 1))
+    fun i => √(update p (k + 1) 1 (i + 1 + 1) - p (i + 1))
+  have hconv := (integrable_and_integral_comp_add_mul_prod_gaussianReal hA (x := 0) (a := s)
+    (b := √(p 1 - s ^ 2)) (c := √(p 1))
+    (by rw [Real.sq_sqrt ((sq_nonneg s).trans hs'), Real.sq_sqrt (sub_nonneg.2 hs')]; ring)
+    (.of_bound (hA.comp (by fun_prop)).aestronglyMeasurable C
+      (ae_of_all _ fun y => abs_parisiRecursion_le hf hC k _ _ _))).2
+  simp only [stepPathRecursion_residual f k ζ p hs, stepPathRecursion_def, parisiRecursion_succ,
+    h.weight_zero, logMeanExp_zero, h.value_zero, Nat.succ_ne_zero, ite_true, ite_false, zero_add,
+    sub_zero, update_of_ne (by omega : 1 ≠ k + 1)] at hconv ⊢
+  exact hconv
 
 /-- **The value of one path at two overlaps with the teacher.** Let `p` be a step path with values
 at most `1` and with `s², t² ≤ p 1`, and let `0 < ε < 1`. The path `p` is compressed to `[0, 1 - ε)`

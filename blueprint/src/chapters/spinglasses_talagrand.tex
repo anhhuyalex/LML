@@ -10666,7 +10666,7 @@ $m!\sum_P\prod_{B\in P}w(B)$.
 \end{proof}
 
 \begin{lemma}[Leading Taylor term of a product of rectangles]\label{lem:sg-tal:hanen-rect-leading}
-\lean{SpinGlasses.sk_hanen_rect_leading, SpinGlasses.skCavityPathMean_zero_old, SpinGlasses.sum_pairing_skCavityPathMean_zero_eq_wick, Renormalization.exists_labels_prod_pairWeight_mul}
+\lean{SpinGlasses.sk_hanen_rect_leading, SpinGlasses.skCavityPathMean_zero_old, SpinGlasses.sum_pairing_skCavityPathMean_zero_eq_wick, Finpartition.exists_labels_prod_pairWeight_mul}
 \leanok
 \uses{lem:sg-tal:hanen-rect-product-taylor,thm:sg-tal:hanen-pairing-derivative}
 \talsource{Proof of Proposition~1.11.10, step from Eq.~(1.342) to Eq.~(1.337)}
@@ -10708,7 +10708,7 @@ $G=\prod_{\mathcal I}U^-\prod_{\mathcal I'}U^-$. Then (i) $\nu_1(G^2)\le C(N+1)^
 \end{proof}
 
 \begin{lemma}[Gaussian reference for pair partitions]\label{lem:sg-tal:hanen-gaussian-pairings}
-\lean{MeasureTheory.integral_pi_prod_of_disjoint_supports, Renormalization.integral_pi_gaussian_two_pairings_eq_prod, Renormalization.integral_pi_gaussian_pairing_sq, Renormalization.integral_pi_gaussian_two_pairings_of_ne, SpinGlasses.exists_rect_pairWeight_coeff, SpinGlasses.labels_eq_of_sorted_replicas_eq, mul_sum_ite_dotProduct, SpinGlasses.integral_pi_gaussian_rect_pairing_sq, SpinGlasses.integral_pi_gaussian_rect_pairings_of_ne}
+\lean{MeasureTheory.integral_pi_prod_of_disjoint_supports, ProbabilityTheory.integral_pi_gaussian_two_pairings_eq_prod, ProbabilityTheory.integral_pi_gaussian_pairing_sq, ProbabilityTheory.integral_pi_gaussian_two_pairings_of_ne, SpinGlasses.exists_rect_pairWeight_coeff, SpinGlasses.labels_eq_of_sorted_replicas_eq, mul_sum_ite_dotProduct, SpinGlasses.integral_pi_gaussian_rect_pairing_sq, SpinGlasses.integral_pi_gaussian_rect_pairings_of_ne}
 \leanok
 \talsource{Book, p.~5000: ``a pair $\{\ell,\ell'\}$ determines the rectangle $J$ it came from''}
 Let $(z_k)$ be i.i.d. standard Gaussians and let $V_{ab}=\sum_k V_{ab}(k)z_k$ be linear forms, symmetric in $(a,b)$,
@@ -10751,7 +10751,7 @@ and dividing by $(N+1)^m$ gives the claim, since $(N+1)^{-m}(N+1)^{-1/2}=(N+1)^{
 \end{proof}
 
 \begin{lemma}[One subset of the blocks]\label{lem:sg-tal:hanen-subset-term}
-\lean{SpinGlasses.sk_hanen_full_subset_term, Finset.prod_mul_prod_add_mul_eq_sum_powerset, SpinGlasses.full_rect_eq_skCavityRectTrunc_add_last_spin, SpinGlasses.integral_spin_diff_sq, SpinGlasses.integral_prod_spin_diff_sq, Renormalization.exists_relabel_pairing_subset, SpinGlasses.exists_relabel_rect_subset}
+\lean{SpinGlasses.sk_hanen_full_subset_term, Finset.prod_mul_prod_add_mul_eq_sum_powerset, SpinGlasses.full_rect_eq_skCavityRectTrunc_add_last_spin, SpinGlasses.integral_spin_diff_sq, SpinGlasses.integral_prod_spin_diff_sq, Finpartition.exists_relabel_pairing_subset, SpinGlasses.exists_relabel_rect_subset}
 \leanok
 \uses{prop:sg-tal:hanen-truncated-rect-eval}
 \talsource{Proof of Proposition~1.11.11, Eqs.~(1.347)--(1.348)}

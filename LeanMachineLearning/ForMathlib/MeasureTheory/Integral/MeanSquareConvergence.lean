@@ -170,6 +170,20 @@ theorem tendsto_integral_sq_sub_of_tendsto_variance {D : ∀ i, Ω i → ℝ} {c
   beta_reduce
   rw [ProbabilityTheory.integral_sub_sq_eq_variance_add hi c]
 
+/-- **Convergence of rescaled variables from a bound of the variance.** Let the variances of `D i`
+be at most `v i`, let `r i ^ 2 * v i → 0`, and let the means of `r i * D i` tend to `c`. Then
+`𝔼 (r i * D i - c) ^ 2 → 0`. For sums of `n` independent terms take `r = 1 / n` and `v = O(n)`. -/
+theorem tendsto_integral_sq_mul_sub_of_variance_le {D : ∀ i, Ω i → ℝ} {r v : ι → ℝ} {c : ℝ}
+    (hD : ∀ᶠ i in l, MemLp (D i) 2 (P i) ∧ ProbabilityTheory.variance (D i) (P i) ≤ v i)
+    (hm : Tendsto (fun i => r i * ∫ ω, D i ω ∂P i) l (𝓝 c))
+    (hv : Tendsto (fun i => r i ^ 2 * v i) l (𝓝 0)) :
+    Tendsto (fun i => ∫ ω, (r i * D i ω - c) ^ 2 ∂P i) l (𝓝 0) := by
+  refine tendsto_integral_sq_sub_of_tendsto_variance (hD.mono fun i h => h.1.const_mul (r i))
+    (by simpa only [integral_const_mul] using hm) (squeeze_zero' (.of_forall fun i =>
+      ProbabilityTheory.variance_nonneg _ _) (hD.mono fun i h => ?_) hv)
+  rw [ProbabilityTheory.variance_const_mul]
+  exact mul_le_mul_of_nonneg_left h.2 (sq_nonneg _)
+
 /-- **Limits in mean are unique,** also if the probability spaces vary: if the mean distances of
 `X i` to `p` and to `q` tend to `0`, then `p = q`. -/
 theorem eq_of_tendsto_integral_norm_sub {E : Type*} [NormedAddCommGroup E] [l.NeBot]

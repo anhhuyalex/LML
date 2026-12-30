@@ -302,7 +302,7 @@ theorem integral_integral_pi_tilted_cavity_pairFieldEnergy_le_exp_mul {R : Type*
         ∫ ω, ∫ σ, f (fun r => (σ r).1) ∂(Measure.pi fun _ : R =>
           (smartPathBase N M).tilted (smartPathFieldEnergy (pairFieldEnergy c u) t ω))
           ∂smartPathDisorder Pold v := by
-  obtain ⟨K, hK⟩ := exists_abs_le_of_finite f
+  obtain ⟨K, hK⟩ := Finite.exists_le fun x ↦ |f x|
   have hG : Measurable fun p : (SmartPathDisorder N M × (Fin M → ℝ)) ×
       (R → SmartPathState N M × (Fin M → ℝ)) => f (fun r => (p.2 r).1.1) :=
     (measurable_of_finite f).comp (by fun_prop)

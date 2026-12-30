@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import Mathlib.Probability.IdentDistrib
 public import TauCeti.Probability.Moments.PaleyZygmund
@@ -27,6 +28,27 @@ open MeasureTheory
 namespace ProbabilityTheory
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
+
+omit [IsProbabilityMeasure P] in
+/-- **The second moment method**: `(E X)² ≤ P(X ≠ 0) E X²` for `X` in `L²` of a finite measure. -/
+theorem sq_integral_le_measureReal_ne_zero_mul_integral_sq [IsFiniteMeasure P] {X : Ω → ℝ}
+    (hX : MemLp X 2 P) :
+    (∫ ω, X ω ∂P) ^ 2 ≤ P.real {ω | X ω ≠ 0} * ∫ ω, X ω ^ 2 ∂P := by
+  have hS : NullMeasurableSet {ω | X ω ≠ 0} P :=
+    (nullMeasurableSet_eq_fun hX.aestronglyMeasurable.aemeasurable aemeasurable_const).compl
+  set S := {ω | X ω ≠ 0} with hSdef
+  have h1 : MemLp (S.indicator fun _ => (1 : ℝ)) 2 P :=
+    (memLp_top_of_bound (aestronglyMeasurable_const.indicator₀ hS) 1
+      (.of_forall fun ω => by
+        by_cases h : ω ∈ S <;> simp [h])).mono_exponent le_top
+  have h := sq_integral_inner_le_integral_norm_sq_mul_integral_norm_sq h1 hX
+  have e1 (ω : Ω) : inner ℝ (S.indicator (fun _ => (1 : ℝ)) ω) (X ω) = X ω := by
+    by_cases h : X ω = 0 <;> simp [hSdef, h]
+  have e2 (ω : Ω) : ‖S.indicator (fun _ => (1 : ℝ)) ω‖ ^ 2 = S.indicator (fun _ => 1) ω := by
+    by_cases h : ω ∈ S <;> simp [h]
+  simp only [e1, e2] at h
+  rw [integral_indicator₀ hS, setIntegral_const, smul_eq_mul, mul_one] at h
+  simpa using h
 
 /-- **Paley--Zygmund inequality (Talagrand (A.80)).** For an almost everywhere nonnegative `X`
 in `L²`, `(E X)² ≤ 4 E X² P (X ≥ E X / 2)`. -/

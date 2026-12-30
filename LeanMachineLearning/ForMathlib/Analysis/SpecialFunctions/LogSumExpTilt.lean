@@ -20,7 +20,9 @@ For a finite nonempty type `α`, an energy `d : α → ℝ` and an observable `b
 * `log_sum_exp_add_sub_ge`: tilting an energy `f` by `g ≥ m` on a set `T` raises the
   log-partition function by at least `m + log (Gibbs mass of T)`;
 * `sum_exp_div_mul_le_log_sum_exp_add_sub`: tilting `f` by `g` raises the log-partition function by
-  at least the Gibbs average of `g`.
+  at least the Gibbs average of `g`;
+* `abs_log_sum_exp_sub_le_of_sub_le`: if `f - φ ≤ g ≤ f`, the log-partition functions for `f` and
+  `g` differ by at most the Gibbs average of `φ`.
 
 The derivative in the tilt is `hasDerivAt_log_sum_exp_add_mul` (`LogSumExpDeriv.lean`).
 -/
@@ -75,3 +77,21 @@ theorem sum_exp_div_mul_le_log_sum_exp_add_sub (f g : α → ℝ) :
   have h := MeasureTheory.integral_tilted_le_log_integral_exp_add_sub_log_integral_exp
     (μ := MeasureTheory.Measure.count) (e := f) (a := g) .of_finite .of_finite .of_finite
   simpa [MeasureTheory.integral_count_tilted_smul, div_mul_eq_mul_div] using h
+
+/-- **The error of the log-partition function for a smaller energy.** If `f - φ ≤ g ≤ f`, then the
+log-partition functions for `f` and `g` differ by at most the Gibbs average of `φ` with the
+energy `f`. -/
+theorem abs_log_sum_exp_sub_le_of_sub_le {f g φ : α → ℝ} (hgf : ∀ x, g x ≤ f x)
+    (hfg : ∀ x, f x - φ x ≤ g x) :
+    |Real.log (∑ x, Real.exp (f x)) - Real.log (∑ x, Real.exp (g x))| ≤
+      ∑ x, Real.exp (f x) / (∑ y, Real.exp (f y)) * φ x := by
+  have hpos (h : α → ℝ) : 0 < ∑ x, Real.exp (h x) :=
+    Finset.sum_pos (fun x _ => Real.exp_pos _) Finset.univ_nonempty
+  have hmono {h k : α → ℝ} (hhk : ∀ x, h x ≤ k x) :
+      Real.log (∑ x, Real.exp (h x)) ≤ Real.log (∑ x, Real.exp (k x)) :=
+    Real.log_le_log (hpos h) (Finset.sum_le_sum fun x _ => Real.exp_le_exp.2 (hhk x))
+  rw [abs_of_nonneg (sub_nonneg.2 (hmono hgf))]
+  have h1 := sum_exp_div_mul_le_log_sum_exp_add_sub f fun x => -φ x
+  have h2 := hmono (h := fun x => f x + -φ x) hfg
+  simp only [mul_neg, Finset.sum_neg_distrib] at h1
+  linarith

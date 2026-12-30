@@ -25,21 +25,17 @@ semicontinuous and can be infinite.
 
 * `SpinGlasses.IsPathContinuous.exists_isMinimizer_tendsto_sub_div`: the first-order change of the
   minimum.
+* `SpinGlasses.IsPathContinuous.hasDerivAt_iInf_of_forall_eq`: the minimum is differentiable in a
+  parameter, if the first-order term has the same value at all minimizers.
 * `SpinGlasses.IsPathContinuous.isCompact_image_isMinimizer`: the set of minimizers is compact.
 * `SpinGlasses.isPathContinuous_integral_comp`: the integral of a continuous function of the path.
 -/
 
 @[expose] public section
 
-open MeasureTheory ProbabilityTheory Filter Topology Set
+open MeasureTheory ProbabilityTheory Filter Topology Set Asymptotics
 
 namespace SpinGlasses
-
-namespace IsMonotonePath
-
-variable {K p : ℝ → ℝ} {T : ℝ}
-
-end IsMonotonePath
 
 /-- The integral of a function `K` of the path is continuous along monotone paths with values in
 `[0, T]`, if `K` is continuous on `[0, T]`. -/
@@ -188,6 +184,46 @@ theorem exists_isMinimizer_tendsto_sub_div [l.IsCountablyGenerated] (hV : IsPath
   rw [Real.dist_eq, abs_lt, lt_sub_iff_add_lt, sub_lt_iff_lt_add]
   rw [lt_div_iff₀ h0, div_lt_iff₀ h0]
   constructor <;> nlinarith [mul_lt_mul_of_pos_left h3 h0, mul_lt_mul_of_pos_left h4 h0]
+
+/-- **The derivative of the minimum in a parameter.** Let `W t` be functionals of the path, and let
+`P t` be the infimum of `W t + S`. Suppose that `W t = W t₀ + (t - t₀) κ` up to an error `r t`,
+uniformly in the path, with `r t = o(t - t₀)`, and that `W t₀` and `κ` are continuous along monotone
+paths. If `κ` has the same value `k` at all minimizers of `W t₀ + S`, then `P` has the derivative
+`k` at `t₀`. The minimizer need not be unique. -/
+theorem hasDerivAt_iInf_of_forall_eq {W : ℝ → (ℝ → ℝ) → ℝ} {κ : (ℝ → ℝ) → ℝ} {P r : ℝ → ℝ}
+    {t₀ k : ℝ} (hW : IsPathContinuous T (W t₀)) (hκ : IsPathContinuous T κ)
+    (hP : ∀ t, (⨅ (q : ℝ → ℝ) (_ : IsMonotonePath T q), (W t q : EReal) + isingEntropy q) = P t)
+    (hr : r =o[𝓝 t₀] fun t => t - t₀)
+    (h : ∀ᶠ t in 𝓝 t₀, ∀ p, IsMonotonePath T p → |W t p - (W t₀ p + (t - t₀) * κ p)| ≤ r t)
+    (hk : ∀ p, IsMonotonePath T p → (W t₀ p : EReal) + isingEntropy p = P t₀ → κ p = k) :
+    HasDerivAt P k t₀ := by
+  -- the derivative in one direction, for the sign `c` of `t - t₀`
+  have key {l : Filter ℝ} [l.IsCountablyGenerated] (hl : l ≤ 𝓝 t₀) {c : ℝ} (hc : c * c = 1)
+      (h0 : ∀ᶠ t in l, 0 < c * (t - t₀)) :
+      Tendsto (fun t => (P t - P t₀) / (t - t₀)) l (𝓝 k) := by
+    have hs : Tendsto (fun t => c * (t - t₀)) l (𝓝 0) :=
+      ((Continuous.tendsto' (by fun_prop) _ _ (by simp) :
+        Tendsto (fun t => c * (t - t₀)) (𝓝 t₀) (𝓝 0))).mono_left hl
+    have hr' : Tendsto (fun t => r t / (c * (t - t₀))) l (𝓝 0) := by
+      have := (hr.tendsto_div_nhds_zero.mono_left hl).const_mul c⁻¹
+      rw [mul_zero] at this
+      exact this.congr fun t => by rw [← div_div, div_right_comm, inv_mul_eq_div]
+    obtain ⟨p, hp, hpP, -, hlim⟩ := hW.exists_isMinimizer_tendsto_sub_div (hκ.const_mul c)
+      (hP t₀) hP (c := 0) h0 hs hr' ((h.filter_mono hl).mono fun t ht p hp => by
+        refine (congrArg abs ?_).trans_le (ht p hp)
+        simp only [Pi.zero_apply]
+        linear_combination (t - t₀) * κ p * (-hc))
+    have h2 := hlim.const_mul c
+    rw [hk p hp hpP, ← mul_assoc, hc, one_mul] at h2
+    refine h2.congr' (h0.mono fun t ht => ?_)
+    have hc0 : c ≠ 0 := left_ne_zero_of_mul ht.ne'
+    simp only [Pi.zero_apply, sub_zero]
+    rw [← mul_div_assoc, mul_div_mul_left _ _ hc0]
+  rw [hasDerivAt_iff_tendsto_slope, slope_fun_def_field, ← nhdsLT_sup_nhdsGT]
+  exact (key nhdsWithin_le_nhds (c := -1) (by norm_num) (eventually_mem_nhdsWithin.mono
+      fun t ht => by linarith [mem_Iio.1 ht])).sup
+    (key nhdsWithin_le_nhds (one_mul 1) (eventually_mem_nhdsWithin.mono
+      fun t ht => by linarith [mem_Ioi.1 ht]))
 
 end IsPathContinuous
 

@@ -28,14 +28,15 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 2.13 (Johnson–Lindenstrauss) | LML: `JohnsonLindenstrauss.lean`; sub-Gaussian entries to check |
 | 2.14, 2.15, 2.16 | LML: `ChebyshevAssociation.lean`, `PositiveAssociation.lean`; 2.16 Tau Ceti/Mathlib to check |
 | 3.1, 3.2, 3.7, 3.8, 3.17, 3.20 | Tau Ceti: `Concentration/EfronStein.lean`, `Poincare/`; LML: `LargestConfiguration.lean`, `ConvexPoincare.lean` |
-| 3.19, 3.21, 3.22 | small lemmas, to check |
+| 3.21 | done: `evariance_poissonMeasure_le` (`CompoundPoincare.lean`) |
+| 3.19, 3.22 | small lemmas, to check |
 | 4.1, 4.9, 4.10, 4.22 | Tau Ceti: `Integral/Entropy/{Han,Pi}.lean` |
 | 4.2–4.4, 4.11, 4.12 (edge isoperimetry, biased cube) | Tau Ceti: `Fourier/BooleanCube/EdgeIsoperimetric.lean`; biased form to check |
-| 4.5–4.7, 6.14 (VC entropy, combinatorial entropies) | **missing** |
+| 4.4–4.8, 6.14 (VC entropy, combinatorial entropies) | **done**, see below |
 | 4.13–4.15, 4.17, 4.18 | Tau Ceti: `Integral/Entropy/Duality.lean`, `EntropyMethod/Transportation.lean`; 4.18 for general `φ` to check |
 | 4.16 (the mean minimizes the expected Bregman divergence) | **done**, see below |
 | 4.19, 4.20 | Tau Ceti: `KullbackLeibler/{Pinsker,DataProcessing}.lean` |
-| 4.21 (Birgé) | **missing** |
+| 4.21 (Birgé) | **done**, see below |
 | 4.23–4.25 | Tau Ceti: `Lebesgue/BrunnMinkowski/`, `Integral/PrekopaLeindler/` |
 | 5.1–5.8 | Tau Ceti: `Poincare/Gaussian/LogSobolev/`, `Gaussian/{BorellTIS,SupLipschitz}.lean`; LML: `MarkovChain/Hypercontractivity.lean` |
 | 5.9, 5.10, 13.12, 13.15–13.17 (Johnson–Lindenstrauss for sets, Klartag–Mendelson) | **missing** |
@@ -45,8 +46,15 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 5.21 (Gaussian polynomials) | to check |
 | 5.22–5.25 (largest eigenvalue of the GUE) | Tau Ceti: `GaussianEnsemble/`; the bound 5.22 to check |
 | 6.1, 6.2, 6.6, 6.7, 6.12, 6.15, 6.16 (first half), 6.19, 6.25 | Tau Ceti: `Concentration/EntropyMethod/`, `McDiarmid/` |
-| 6.5, 6.9, 6.16 (second half), 6.17, 6.18, 6.20, 6.21, 6.22, 6.24, 6.26, 6.27–6.29 | **missing** (6.10: LML `OneSidedLipschitz.lean`) |
-| 6.31 (Janson) | **missing** |
+| 6.5 | LML: `QuadraticMeanDifferences.lean` (both tails, almost sure bounds) |
+| 6.9 | **done**, see below |
+| 6.16 (second half), 6.27–6.29 | **done**, see below |
+| 6.20, 6.21, 6.22, 6.24, 6.26 | **done**, see below |
+| 6.17 | done: `Distributions/Poisson/ModifiedLogSobolev.lean`, from the `Φ`-Sobolev inequality for compound Poisson laws (`CompoundPhiEntropy.lean`) |
+| 6.18 | done: `ForMathlib/Probability/ModifiedLogSobolev.lean` |
+| 6.10 | LML `OneSidedLipschitz.lean` |
+| 6.31 (Janson), Remark 6.6 | done: `ForMathlib/Probability/Concentration/Janson.lean`, abstract form and products of monotone functions of independent variables |
+| Example 6.32 | done, corrected: `ForMathlib/Probability/Combinatorics/CliqueCount.lean`, for cliques of all sizes. Kept: only cliques, because general subgraph counts have no user yet |
 | 7.1, 7.2, 7.4 | LML: `Concentration/Isoperimetry.lean` |
 | 7.5 | Tau Ceti: `BrunnMinkowski/Isoperimetric.lean` |
 | 7.6–7.8 (Harper, monotone sets) | **missing** |
@@ -57,17 +65,23 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 9.3–9.5, 9.7, 9.9, 9.15–9.18 | LML: `L1L2Inequality.lean`, `FriedgutKalai.lean`, `FriedgutJunta.lean`, `MargulisRusso.lean`, `MartingaleLogSobolev.lean` |
 | 9.8 (spacing of quantiles), 9.10–9.12 (shifting, largest total influence) | **missing** (9.11: compare LML `MajorityTransition.lean`) |
 | 10.1, 10.3 (Gaussian isoperimetric function) | Tau Ceti: `Gaussian/IsoperimetricProfile.lean` |
-| 10.2, 10.4–10.7 (Bobkov on the cube), 10.8–10.11 (Tillich–Zémor, Margulis), 10.13 | **missing** |
-| 10.14–10.17 | Tau Ceti: `BoundedVariation/Weighted/`, `Gaussian/MinkowskiContent.lean` |
-| 11.1, 11.8–11.11 (variance of suprema) | **missing** |
-| 11.2, 13.9, 13.10 (Nemirovski) | **missing** |
-| 11.3–11.7 | LML: `Symmetrization.lean`, `RademacherContraction.lean`, `GaussianMaximum*`; lower bound in 11.3 to check |
-| 11.12–11.15 | Tau Ceti: `RademacherSum/Levy.lean`, `IndependentSeries/HoffmannJorgensen.lean`; for suprema to check |
-| 11.16, 11.17 | **missing** |
-| 12.1 | to check (LML: `SupremumBoundedDifferences.lean`) |
-| 12.2, 12.5–12.8 | Tau Ceti: `EntropyMethod/{BoundedProcess,Bousquet}.lean` |
-| 12.3, 12.4 (Panchenko) | LML: 7.6 and 7.3 of van Handel; the statement itself to check |
-| 12.9–12.13 (Klein–Rio, Samson, Pearson's statistic) | **missing** |
+| 10.2, 10.4–10.6, 10.8, 10.9 (Bobkov and Tillich–Zémor on the cube) | **done**, see below |
+| 10.3, 10.7, 10.10, 10.11 (boundary and influence, Margulis), Remark 10.3, Example 10.12 | **done**, see below |
+| 10.13–10.15, 10.17 (Gaussian isoperimetric theorem) | **done**, see below; Tau Ceti has only dimension one |
+| 10.16 (differentiability for unions of balls) | not needed, see the generality notes |
+| Exercises of Chapter 10 | not done |
+| 11.1, 11.10, 11.11 (variance of suprema) | done: `ForMathlib/Probability/Concentration/SupremumVariance.lean`, for countable families without attained suprema |
+| 11.4, 11.8, 11.9 | done, 11.8 corrected: `Moments/{Symmetrization,Desymmetrization,RademacherContraction}.lean`; counterexample in `SupremumVarianceCounterexample.lean` |
+| 11.2, 11.3 | done: `Concentration/Nemirovski.lean` (sign-invariant laws, also centered vectors), `Concentration/NemirovskiOptimality.lean`, `Gaussian/SupNormMean.lean`, `MaximumDistributionFunction.lean`. Kept: the lower bound in 11.3 needs an atomless law with a concave distribution function. Open: the three asymptotic regimes of `V / Σ²` for Gaussian entries |
+| 13.9, 13.10 (Nemirovski for other norms) | **missing** |
+| 11.5–11.7 | done: `RademacherContraction.lean`; 11.5 is the case `u = α v` |
+| 11.12–11.15 | done: `Moments/IndependentSum/HoffmannJorgensen.lean` (three separate levels, any seminormed group); 11.12 is Lévy's inequality in Tau Ceti. Kept: finitely many vectors indexed by `ℕ`, as in Tau Ceti; for a finite index set `T` use the sup norm on `T → ℝ` |
+| 11.16, 11.17 | done with better constants: `Independence/LargeValues.lean`, `Concentration/WeakWimpyVariance.lean`. Kept: one sample space for all `i`, because the symmetrization files have it; pointwise envelopes in 15.14, because the first bound uses them at every sample point |
+| 12.1 | done: first bound `Concentration/SupremumOneSidedLipschitz.lean` (any countable family of one-sided Lipschitz functions), second bound `SupremumBoundedDifferences.lean` |
+| 12.2, 12.5–12.8 | finite families in Tau Ceti: `EntropyMethod/{BoundedProcess,Bousquet}.lean`; countable families and any upper bound `b`: `Concentration/Bousquet.lean`, by `Moments/CountableSupremum.lean` |
+| 12.3, 12.4 (Panchenko) | done, 12.4 corrected, 12.3 with `√2` for both tails: `Concentration/SelfNormalizedSupremum.lean`, `Kernel/Composition/SelfNormalizedMean.lean`; counterexamples in `SelfNormalizedCounterexamples.lean`. Kept: pointwise envelopes in `L²`, because the suprema must be integrable; the spaces `Z` do not depend on `i`, because Tau Ceti's `swapCoords` has one space |
+| 12.12 (upper tail), 12.13 | done: `Moments/SubGammaQuantile.lean`, `Concentration/PearsonStatistic.lean` with half the constant of the book, from Bousquet's inequality for norms in any separable normed space (`Concentration/NormSumBousquet.lean`). Kept: `X` measurable and one sample space, as in Bousquet's inequality; the bound `n p_j ≥ b⁻²` in place of the minimum of the `p_j` |
+| 12.9–12.11 (Klein–Rio, Samson), lower tail of 12.12 | not done: the book has no proof |
 | 13.1–13.4 | LML: `EntropyChaining.lean`, `CumulantMaximum.lean`; Tau Ceti: `Gaussian/{Slepian,SudakovFernique}.lean` |
 | 13.5, 13.7 (small sets of a VC class) | LML: `UniformLawRadius`/`vc-small-sets`, constants to compare |
 | 13.6 (Haussler) | the exponent `V` is **missing** (LML has `2 + δ`; the book does not prove it) |
@@ -76,8 +90,9 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 13.18–13.21 (peeling, risk bounds) | LML: `ExcessRisk.lean`, `EmpiricalRiskMinimization.lean`; 13.19–13.21 **missing** |
 | 14.1–14.10, Exercise 14.4 (Φ-entropies, Φ-Sobolev) | **done**, see below |
 | 15.1, 15.2 | **done**, see below |
-| 15.3–15.8 (moment inequalities) | **missing** |
-| 15.9–15.15 (applications) | **missing** except Khintchine and Marcinkiewicz–Zygmund with other constants |
+| 15.3–15.13, 15.15, Exercises 15.1, 15.3–15.5 | **done**, see below |
+| 15.14 | **done**; second bound in `Moments/IndependentSum/AbsoluteSupremumMoments.lean` with the constants 12 and 2 |
+| Exercises 15.6–15.10 | not done |
 
 ## Order of work
 
@@ -85,8 +100,8 @@ blueprint entry is written. **Missing** means that no version was found in eithe
    whole class, so the variance and entropy cases become examples.
 2. Moment inequalities (Chapter 15), which need 1.
 3. Bobkov's inequality on the cube, Tillich–Zémor and Margulis (Chapter 10).
-4. Small gaps in Chapters 2–4: 4.16, 4.21, 4.5–4.7.
-5. The entropy method (Chapter 6): 6.5, 6.9, 6.17–6.24, 6.27–6.31.
+4. Small gaps in Chapters 2–4: done (4.16, 4.21, 4.5–4.8); the rows "to check" remain.
+5. The entropy method (Chapter 6): done.
 6. Suprema of empirical processes (Chapters 11 and 12), then Chapter 13.
 7. Chapters 5, 7, 8 and 9: the remaining statements.
 
@@ -99,7 +114,26 @@ All files are in `ForMathlib/MeasureTheory/Integral/PhiEntropy/` unless a path i
 
 | Statement | Lean | File |
 | --- | --- | --- |
+| Theorem 4.7, general form | `isSelfBounding_logb_card` | `Probability/Concentration/CombinatorialEntropy.lean` |
+| 4.4–4.6 | `isSelfBounding_logb_ncard_image_comp`, `variance_logb_ncard_image_comp_le` | `CombinatorialEntropy.lean` |
+| 4.8 | `isSelfBounding_logb_ncard_setOf_mem`, `variance_logb_ncard_setOf_mem_le` | `CombinatorialEntropy.lean` |
+| 6.14 | `IsSelfBounding.logb_integral_rpow_le`, `integral_le_logb_integral_rpow`, tails | `CombinatorialEntropy.lean`, `LargestConfiguration.lean` |
 | 4.16 | `phiEntropy_le_integral_bregmanDiv`, `integral_bregmanDiv_integral` | `Basic.lean` |
+| 4.21, second inequality | `ofReal_klBin_le_inv_mul_sum_klDiv`, `ofReal_klBin_le_sum_klDiv`, `ofReal_mul_log_le_inv_mul_sum_klDiv` | `InformationTheory/KullbackLeibler/BirgeInequality.lean` |
+| Proposition 6.1, general form | `cgf_le_of_entropy_le_mul_deriv_sub`, `cgf_le_of_entropy_le_mul_exp_sub` | `Probability/Moments/HerbstComparison.lean` |
+| Theorem 6.9 | `integrable_and_mgf_sub_integral_pi_le_of_sum_sq_sub_le`, `measureReal_integral_add_le_{bennett,bernstein}_of_sum_sq_sub_le` | `Probability/Concentration/BoundedIncrements.lean` |
+| Lemmas 6.22, 6.26 | `cgf_le_sq_div_of_entropy_le_mul_integral_affine_mul`, `cgf_le_of_entropy_le_mul_integral_affine_mul` | `Probability/Moments/HerbstComparison.lean` |
+| Theorems 6.20, 6.21, Corollary 6.24 | `IsWeaklySelfBounding.measureReal_le_sub_le`, `hasSubgammaMGF_sub_integral_pi_of_sum_sub_le`, `measureReal_le_integral_sub_le_of_sum_sq_sub_le_of_sq_sub_le` | `Probability/Concentration/SelfBoundingTails.lean` |
+| Theorems 6.16 (second half), 6.27–6.29 | `integrable_and_cgf_pi_le_of_rise_le`, `measureReal_le_integral_sub_le_of_{rise,drop}_le_monotone`, `integrable_and_cgf_sqrt_pi_le_of_drop_le_mul` | `Probability/Concentration/ResamplingVarianceProxy.lean`; counterexamples in `ResamplingVarianceProxyCounterexamples.lean` |
+| Lemmas 10.4, 10.5, 10.9 | `gaussianIsoperimetricProfile_add_div_two_le`, `gaussianIsoperimetricProfile_mul_add_one_sub_mul_le` | `Probability/Distributions/Gaussian/IsoperimetricProfileTwoPoint.lean` |
+| Lemma 10.6 | `apply_lintegral_pi_le` | `MeasureTheory/Integral/Pi/GradientTensorization.lean` |
+| Theorems 10.2, 10.8 | `gaussianIsoperimetricProfile_integral_pi_bool_le{,_of_uniform}` | `Probability/CubeIsoperimetry.lean` |
+| Lemma 10.3 | `gaussianIsoperimetricProfile_le_mul_sqrt`, `mul_sqrt_le_…`, `tendsto_…_div_mul_sqrt` | `Probability/Distributions/Gaussian/IsoperimetricProfileBounds.lean` |
+| 10.7, 10.10, 10.11, Remark 10.3 | `sq_gaussianIsoperimetricProfile_setBernoulli_real_le`, `IsUpperSet.sqrt_mul_sub_le_quantile_sub_quantile`, … | `Probability/Combinatorics/PivotalIsoperimetry.lean` |
+| Example 10.12 | `SimpleGraph.IsEdgeConnected.sqrt_mul_sub_le_quantile_sub_quantile` | `Probability/Combinatorics/RandomSubgraphConnectivity.lean`, `Combinatorics/SimpleGraph/PivotalEdge.lean` |
+| Theorem 10.13 | `gaussianIsoperimetricProfile_integral_stdGaussian_le` | `Probability/Distributions/Gaussian/BobkovInequality.lean`, `MeasureTheory/Integral/Pi/DerivativeTensorization.lean` |
+| Theorems 10.14, 10.15, 10.17 for every measure with Bobkov's inequality | `cdf_gaussianReal_add_le_measureReal_thickening` and others | `Probability/GaussianIsoperimetricEnlargement.lean` |
+| Theorems 10.14, 10.15, 10.17, half-spaces | `cdf_gaussianReal_add_le_measureReal_stdGaussian_thickening` and others | `Probability/Distributions/Gaussian/StandardVector/GaussianIsoperimetry.lean` |
 | Class of `Φ` in 14.1 | `HasJointlyConvexBregman`, `of_concaveOn_inv`, powers, `x log x`, `‖x‖²` | `Analysis/Convex/JointlyConvexBregman.lean` |
 | (14.1) | `integral_comp_integral_add_le` | `Product.lean` |
 | Theorem 14.1 | `phiEntropy_pi_le_sum_integral` | `Product.lean` |
@@ -110,16 +144,81 @@ All files are in `ForMathlib/MeasureTheory/Integral/PhiEntropy/` unless a path i
 | Exercise 14.4 | `Real.convexOn_one_add_sqrt_rpow_add_rpow` | `Analysis/Convex/CompSqrt.lean` |
 | Theorems 14.8, 14.9 for `n = 1`, optimality | `Real.twoPoint_sub_rpow_le`, `Real.isLeast_twoPointSobolevConstant` | `Analysis/SpecialFunctions/TwoPointPhiSobolev.lean` |
 | Theorems 14.8, 14.9 | `phiEntropy_pi_bool_le{,_of_uniform}` | `Bernoulli.lean` |
-| Lemmas 15.1, 15.2 | `ofReal_integral_posPart_rpow_sub_le{,_of_le}` | `MomentRecursion.lean` |
+| Lemmas 15.1–15.3 | `ofReal_integral_posPart_rpow_sub_le{,_of_le}` | `MomentRecursion.lean` |
+| Theorem 15.4 | `eLpNorm_posPart_sub_integral_sq_le_const`, `eLpNorm_sub_integral_le_const` | `Probability/Moments/EfronSteinMoments.lean` |
+| Exercise 15.1 | `Real.rpow_mul_one_add_mul_rpow_le_one` | `MeasureTheory/Integral/Moment/RecursiveBoundConst.lean` |
+| Theorems 15.5–15.7, Exercise 15.3 | `eLpNorm_posPart_sub_integral_sq_le{,_of_le,_max,_max_of_sub_le}` | `Probability/Moments/EfronSteinMoments.lean` |
+| Corollary 15.8, Exercise 15.4 (corrected) | `eLpNorm_le_of_sum_sq_le_mul` and the two theorems after it | `Probability/Moments/SelfBoundingMoments.lean` |
+| Theorems 15.9, 15.11, Exercise 15.5 | `eLpNorm_sum_le_of_abs_le`, `eLpNorm_posPart_sum_le`, `eLpNorm_sum_le_eLpNorm_sum_sq` | `Probability/Moments/IndependentSum/CenteredSumMoments.lean` |
+| Theorems 15.10, 15.13 | `eLpNorm_iSup_sum_le`, `eLpNorm_sum_le_two_mul_add_mul` | `…/IndependentSum/NonnegativeSupremumMoments.lean` |
+| Exponents 1 ≤ p ≤ 2 (needed in 15.11) | `lintegral_rpow_sum_le_of_le_two` | `…/IndependentSum/NonnegativeSumMoments.lean` |
+| Theorem 15.12, first bound of 15.14 | `eLpNorm_posPart_iSup_sum_sub_integral_le_of_centered` and others | `…/IndependentSum/CenteredSupremumMoments.lean` |
+| Example 3.12, Theorem 15.15 | `evariance_rademacherAverage_le`, `eLpNorm_rademacherAverage_le` and others | `…/IndependentSum/RademacherAverageMoments.lean` |
+| Counterexamples to 15.4 and 15.15 as printed | `not_eLpNorm_le_integral_of_const_neg_one`, `eLpNorm_posPart_rademacherAverage_ne_zero_of_sup_eq_zero` | `Probability/Moments/MomentInequalityCounterexamples.lean` |
 | Corollary 14.10 | `entropy_sq_pi_bool_le`, `Real.tendsto_twoPointSobolevConstant_div` | `Bernoulli.lean`, `TwoPointPhiSobolev.lean` |
+
+Generality of Chapter 10: Lemma 10.6 holds on arbitrary probability spaces, for `ℓʳ` norms with
+`r ≥ 1` and any class of functions closed under averages. Theorem 10.8 needs no monotonicity, and each bit has its own
+parameter. The constants of the two-point inequalities depend on the Gaussian profile, so `I` is
+fixed there; `apply_integral_pi_bool_le` takes any function in its place.
+
+Theorem 10.13 is for locally Lipschitz functions on any Euclidean space. Theorems 10.14, 10.15 and
+10.17 are first proved for any probability measure on a normed space that satisfies Bobkov's
+inequality for Lipschitz functions, and for sets that need not be measurable. The hypothesis is
+written out in each theorem, because a definition for it would have no other use. The proof of 10.15
+compares two neighbourhoods at a positive distance, so Proposition 10.16 and Vitali's theorem are not
+needed. `measureReal_stdGaussian_le_infDist_le` now holds for all `t > 0` with the bound
+`exp (-t ^ 2 / 2) / 2`; before it was `2 exp (-t ^ 2 / 8)` for `t ≥ 4`.
+
+The cutoff functions `NTK.cutoff_eq_one`, `NTK.abs_cutoff_sub_le` and `NTK.norm_cutoff_smul_sub_le`
+have a small Lipschitz constant `1 / A`, which the NTK proof uses. They are kept next to
+`exists_seq_lipschitzWith_hasCompactSupport_eventuallyEq_one`.
 
 Generality: the values are in a Banach space, the factors of the product are arbitrary probability
 spaces, and `Φ` needs a jointly convex Bregman divergence on a closed convex set, not two
 derivatives. The Sobolev inequalities take a subgradient and two Lipschitz constants instead of
 derivatives of `Φ` and `η`, because Chapter 15 needs `η(z) = (z - m)_+ ^ α` with the value `0`.
 
+Generality of Chapter 15: `q` is real, except where the constant `K = 1 / (e - √e)` comes from an
+induction over integers (15.4 and its consequences 15.9, 15.12, second bound of 15.10). No bound
+assumes that `Z` is integrable. The Rademacher averages take values in a normed space, and the
+weights are any centered variables with `|ε i| ≤ 1`. The index sets of the suprema are countable,
+because the supremum must be measurable.
+
+Generality of Theorem 6.9: any functions `g i ≤ f + b` that do not depend on the coordinate `i`
+instead of the supremum (`f ≤ g i` is not needed), almost sure assumptions, and no integrability
+assumption. `f` is measurable, since the entropy is tensorized over the coordinates.
+
+Generality of Lemmas 6.22 and 6.26 and Theorems 6.20 and 6.21: the comparison lemma allows any real
+`a` and `b` in the weight `a X + b`. The lower tail of 6.20 holds for all
+`r ≥ 0` and for the larger range `t < 6`, `a t < 2`. Kept: the self-bounding conditions are for
+every point, because Tau Ceti's structure `IsWeaklySelfBounding` has them so. The bound `1` for the
+increments is not a restriction: divide `f` by the bound. Corollary 6.24 needs `|g i| ≤ |f|`.
+
+Generality of Theorems 6.16 and 6.27–6.29: any majorant of `V⁺` or `V⁻`, any bound `b` for the
+single changes, almost sure assumptions, and `f` need not be assumed integrable. The entropy bound
+`entropy_exp_pi_le_of_resampling` holds at every real rate and contains the Tau Ceti lemma for
+nonnegative rates. The decoupling step is the old lemma `cgf_le_of_entropy_le_integral_mul`.
+
+Generality of Theorem 4.21: `ofReal_klBin_le_sum_klDiv` has any weights, a reference law for every
+index and events that need not be measurable or disjoint. Tau Ceti's proof of Fano's inequality
+(`fano_average_of_klDiv_ne_top`) contains the case of equal weights and one reference law; it could
+use this theorem (noted in the list of candidates for Tau Ceti).
+
+Generality of Section 4.5: classes of functions with finitely many values instead of classes of
+sets, and any hereditary property instead of increasing subsequences. The class must be countable
+for the bound of the variance, because the number of traces must be measurable. The second example
+keeps the base `2`, since a set of indices is a vector of bits.
+
 Unified with older code:
 
+- `integrable_and_integral_exp_le_of_ae_tendsto` (Fatou's lemma for exponential moments) no longer
+  assumes that the limit is integrable; this is now a conclusion.
+- The square integrability in `QuadraticMeanDifferences.lean` was a private lemma with two-sided
+  bounds. It is now `memLp_and_variance_pi_le_integral_of_sum_sq_sub_le` with lower bounds only.
+- The Loomis–Whitney inequality for finite sets was a step inside `LatticeIsoperimetry.lean`. It is
+  now `Finset.card_pow_pred_le_prod_card_image_restrict_erase` (`Combinatorics/LoomisWhitney.lean`),
+  used there and by the combinatorial entropies.
 - `splitIntegral_add_le` and `convexOn_splitIntegral` (`Group/ConvolutionSplit.lean`) were proved
   for `x log x` only. They now hold for every jointly convex Bregman divergence.
 - `ae_eq_integral_of_ae_integral_le` and `ae_eq_integral_of_ae_le_integral` (`AeEqIntegral.lean`)
@@ -142,17 +241,40 @@ Kept separate, with the reason:
 - `phiEntropy_pi_bool_le` and `entropy_sq_pi_bool_le` are for `Bool`, because Tau Ceti's two-point
   inequalities and its formula for the variance are. The laws may differ between the coordinates.
 - Lemmas 15.1 and 15.2 are stated with lower integrals on the right side, so the increments of `Z`
-  need no integrability. The hypothesis `E (Z - m)_+ ^ q < ∞` is kept. For Theorem 15.5 it should
-  follow from `V⁺ ∈ L^(q/2)` by truncation; this is to be tried there.
+  need no integrability. The hypothesis `E (Z - m)_+ ^ q < ∞` is kept there. Theorems 15.4–15.8 do not
+  have it: it is removed by truncation of `Z`, the Efron–Stein inequality and Fatou's lemma.
+- `TauCeti.integral_norm_sum_smul_pow_le_doubleFactorial_mul` is Khintchine's inequality for random
+  signs with the best constant, for even moments. Theorem 15.9 is for all integers `q ≥ 2` and for
+  any bounded centered variables, with a larger constant. Neither implies the other.
+- `measurable_iSup_sum` is a private lemma of three lines in the two files on suprema. A public
+  lemma would only combine `Measurable.iSup` and `Finset.measurable_fun_sum`.
 
 To do: `concaveOn_log_cosh_mul_sqrt_add` (`LogCoshSqrt.lean`) and `convexOn_cosh_sqrt_mul`
 (`CoshParameter.lean`) are statements on `h (√z)`; try to derive them from `convexOn_comp_sqrt`.
 
+### Section 6.10: Poisson and Bernoulli variables (2026-12-30)
+
+- One theorem gives the Poincaré inequality and the modified logarithmic Sobolev inequality of
+  compound Poisson laws: `HasJointlyConvexBregman.ofReal_phiEntropy_compoundPoissonMeasure_le`. The
+  earlier proofs (Stein's equation for the Poisson law, the law of total variance for the compound
+  law) are deleted.
+- Kept: the function has values in a compact subset of the interior of the domain. Every caller
+  truncates a real function. For values in a Banach space there is no truncation that decreases every
+  Bregman divergence, and there is no caller.
+- `variance_poissonMeasure_le_of_abs_succ_sub_le` (`Shift.lean`) stays: it is one line from the
+  inequality for an arbitrary law on `ℕ`.
+- `entropy_le_variance_div_integral` replaces the special bound `Ent f ≤ 𝔼 (f - a)² / m` for `f ≥ m`.
+
 ## Deviations from the book, and errata
 
-Each erratum has a counterexample in Lean and an entry in the errata section of the blueprint
-chapter.
+Each erratum has an entry in the errata section of the blueprint chapter. The counterexamples are in
+Lean, except the one for Exercise 15.4, which is asymptotic (central limit theorem) and is proved in
+the blueprint only.
 
+- **Section 4.5.** The base `b` must be greater than `1`, and an uncountable class of sets needs a
+  measurability assumption.
+- **Theorem 4.21, first inequality.** `a ≤ h(a, (1 - a) / N)` is false for `a = 1 / (N + 1)`:
+  `klBin_inv_natCast_add_one`. The bound `a * log (N + 1)` for `a ≥ 2e / (2e + 1)` replaces it.
 - **Remark 14.6.** The function `|x| ^ p` with `1 < p < 2` is not in the class on the real line,
   only `x ^ p` on `[0, ∞)`: `sum_integral_phiEntropy_lt_phiEntropy_abs_rpow` and
   `not_hasJointlyConvexBregman_abs_rpow`.
@@ -161,3 +283,13 @@ chapter.
 - **Lemma 15.1, first inequality.** The condition `Z_i ≤ Z` is missing:
   `integral_posPart_pow_three_counterexample`.
 - **Proof of Theorem 14.9.** The displayed `y_0` is wrong; the blueprint gives the correct value.
+- **Theorem 15.4, second bound.** `E Z` must be `|E Z|`:
+  `not_eLpNorm_le_integral_of_const_neg_one`.
+- **Exercise 15.4.** The first term needs `‖W‖_q`, not `‖M‖_q`. Counterexample: the square of a sum
+  of random signs.
+- **Theorem 15.10** is stated for `q ≥ 1`, but its proof covers `q ≥ 2`. The last bound is proved for
+  all real `q ≥ 1`; the other two are open for `q = 1`.
+- **Proof of Theorem 15.11.** Theorem 15.10 is applied to the exponent `q / 2`, which may be below
+  `2`. The gap is closed by `lintegral_rpow_sum_le_of_le_two`.
+- **Theorem 15.15.** `M` must be the supremum of `|f (X i)|`:
+  `eLpNorm_posPart_rademacherAverage_ne_zero_of_sup_eq_zero`.

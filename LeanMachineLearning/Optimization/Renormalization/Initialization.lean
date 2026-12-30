@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.Optimization.Renormalization.Network
 import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
+import LeanMachineLearning.ForMathlib.Probability.Independence.PiPi
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Moments.Covariance
@@ -209,51 +210,20 @@ theorem iIndepFun_bias_layerGaussianInit (p : InitHyperparams) (ι : Type u) (κ
 
 /-- All flattened weight coordinates are mutually independent.
 
-Informal proof: apply `iIndepFun_pi` at the outer weight-row product and within every row, or use
-its `HasLaw` characterization to flatten the two finite products into a product indexed by
-`κ × ι`.  See
-`Mathlib.Probability.Independence.Basic`. -/
+Informal proof: the weights have a product law, so they are independent by `iIndepFun_uncurry_pi`.
+The projection to the weights preserves the measure. -/
 theorem iIndepFun_weight_layerGaussianInit (p : InitHyperparams) (ι : Type u) (κ : Type v)
     [Fintype ι] [Fintype κ] :
     iIndepFun (fun ji : κ × ι => fun q : LayerParams ι κ => q.1 ji.1 ji.2)
       (layerGaussianInit p ι κ) := by
-  -- 1. The flattened product measure, transported to the weight law by currying.
-  let G : Measure ℝ := gaussianReal 0 (scaledWeightVariance p ι)
-  let W : Measure (κ → ι → ℝ) := Measure.pi fun _ : κ => Measure.pi fun _ : ι => G
-  set μ₀ : Measure (κ × ι → ℝ) := Measure.pi fun _ : κ × ι => G with hμ₀
-  have hFlat : iIndepFun (fun ji (w : κ × ι → ℝ) => w ji) μ₀ :=
-    iIndepFun_pi (mΩ := fun _ : κ × ι => inferInstance)
-      (mX := fun _ : κ × ι => aemeasurable_id)
-  have hCurry : μ₀.map (MeasurableEquiv.curry κ ι ℝ) = W := by
-    simp only [hμ₀]
-    rw [← Measure.infinitePi_eq_pi (μ := fun _ : κ × ι => G),
-      Measure.infinitePi_map_curry (μ := fun (_ : κ) (_ : ι) => G)]
-    simp [W, Measure.infinitePi_eq_pi]
-  let e : (κ × ι → ℝ) ≃ᵐ (κ → ι → ℝ) := MeasurableEquiv.curry κ ι ℝ
-  have hCurrySymm : W.map e.symm = μ₀ := by
-    rw [← hCurry, MeasurableEquiv.map_symm_map e]
-  have hX₀ : ∀ ji, AEMeasurable (fun w : κ × ι → ℝ => w ji)
-      (W.map e.symm) := by
-    intro ji
-    simpa [hCurrySymm] using (measurable_pi_apply ji).aemeasurable
-  have hPull : iIndepFun (fun ji => (fun w : κ × ι → ℝ => w ji) ∘ e.symm) W :=
-    (ProbabilityTheory.iIndepFun_map_iff (μ := W) (f := e.symm)
-      e.symm.measurable.aemeasurable hX₀).mp (by simpa [hCurrySymm] using hFlat)
-  have hW : iIndepFun (fun ji : κ × ι => fun w : κ → ι → ℝ => w ji.1 ji.2) W := by
-    simpa [e, MeasurableEquiv.coe_curry_symm, Function.comp_def, Function.uncurry] using hPull
-  -- 2. Pull back through `Prod.fst` from the outer product law.
-  let f : LayerParams ι κ → κ → ι → ℝ := Prod.fst
-  have hf : AEMeasurable f (layerGaussianInit p ι κ) := measurable_fst.aemeasurable
-  have hmap : Measure.map f (layerGaussianInit p ι κ) = W := by
-    simp [f, layerGaussianInit, W, G]
-  let X : κ × ι → (κ → ι → ℝ) → ℝ := fun ji w => w ji.1 ji.2
-  have hX : ∀ ji, AEMeasurable (X ji) (Measure.map f (layerGaussianInit p ι κ)) := by
-    intro ji
-    rw [hmap]
-    exact ((measurable_pi_apply ji.2).comp (measurable_pi_apply ji.1)).aemeasurable
-  have hFinal : iIndepFun (fun ji => X ji ∘ f) (layerGaussianInit p ι κ) :=
-    (ProbabilityTheory.iIndepFun_map_iff hf hX).mp (by simpa [hmap, X] using hW)
-  simpa [X, f, Function.comp_def] using hFinal
+  have hmp : MeasurePreserving Prod.fst (layerGaussianInit p ι κ) (Measure.pi fun _ : κ =>
+      Measure.pi fun _ : ι => gaussianReal 0 (scaledWeightVariance p ι)) :=
+    ⟨measurable_fst, by simp [layerGaussianInit]⟩
+  have h := iIndepFun_uncurry_pi (μ := fun (_ : κ) (_ : ι) => gaussianReal 0
+    (scaledWeightVariance p ι)) (X := fun _ _ y => y) fun _ _ => measurable_id
+  rw [← hmp.map_eq] at h
+  exact (iIndepFun_map_iff hmp.measurable.aemeasurable fun ji : κ × ι =>
+    (by fun_prop : Measurable fun w : κ → ι → ℝ => w ji.1 ji.2).aemeasurable).1 h
 
 /-- The complete weight vector is independent of the complete bias vector.
 

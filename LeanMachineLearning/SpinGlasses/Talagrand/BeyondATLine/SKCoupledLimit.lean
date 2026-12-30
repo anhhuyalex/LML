@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumLimit
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 public import Mathlib.Analysis.Convex.FunctionTopology
 import LeanMachineLearning.ForMathlib.Analysis.Convex.PointwiseLimitKink
@@ -279,14 +280,7 @@ theorem tendsto_log_card_range_overlap_div :
     refine (Nat.card_mono (Finset.finite_toSet _) hsub).trans_eq ?_
     simp
     omega
-  have hlim : Tendsto (fun N : ℕ => Real.log (2 * N + 1) / N) atTop (𝓝 0) := by
-    have h := (Real.tendsto_pow_log_div_mul_add_atTop (1 / 2) (-(1 / 2)) 1 (by norm_num)).comp
-      (tendsto_atTop_add_const_right atTop (1 : ℝ)
-        (tendsto_natCast_atTop_atTop.const_mul_atTop (two_pos (α := ℝ))))
-    refine h.congr fun N => ?_
-    simp only [Function.comp_apply, pow_one]
-    congr 1
-    ring
+  have hlim := tendsto_log_mul_natCast_add_div_natCast (two_pos (α := ℝ)) 1
   refine squeeze_zero (fun N => div_nonneg (Real.log_natCast_nonneg _) (Nat.cast_nonneg N))
     (fun N => ?_) hlim
   have : 0 < Nat.card (Set.range

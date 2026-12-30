@@ -14,6 +14,7 @@ public import Mathlib.Tactic.Linarith
 A point of `(0, 1)` has a closed-off neighbourhood `(δ, 1 - δ)` inside the interval. This is
 the radius used to dominate derivatives uniformly near an interior interpolation parameter.
 `exists_Ioo_nhds_bound` gives a whole neighbourhood of `t` kept at distance `δ` from `0` and `1`.
+`exists_pos_le_one_mul_le` chooses a point of `(0, 1]` at which a linear function is small.
 -/
 
 @[expose] public section
@@ -37,3 +38,12 @@ theorem exists_Ioo_nhds_bound {t : K} (ht : t ∈ Set.Ioo (0 : K) 1) :
   have h1 : min (t / 2) ((1 - t) / 2) ≤ t / 2 := min_le_left _ _
   have h2 : min (t / 2) ((1 - t) / 2) ≤ (1 - t) / 2 := min_le_right _ _
   exact ⟨by linarith [ht'.1], by linarith [ht'.2]⟩
+
+/-- For `0 ≤ A` and `0 < η` there is `δ ∈ (0, 1]` with `A * δ ≤ η`. -/
+theorem exists_pos_le_one_mul_le {A η : K} (hA : 0 ≤ A) (hη : 0 < η) :
+    ∃ δ : K, 0 < δ ∧ δ ≤ 1 ∧ A * δ ≤ η := by
+  have hA1 : 0 < A + 1 := by linarith
+  refine ⟨min 1 (η / (A + 1)), lt_min one_pos (div_pos hη hA1), min_le_left _ _, ?_⟩
+  refine (mul_le_mul_of_nonneg_left (min_le_right _ _) hA).trans ?_
+  rw [mul_div_assoc', div_le_iff₀ hA1]
+  linarith

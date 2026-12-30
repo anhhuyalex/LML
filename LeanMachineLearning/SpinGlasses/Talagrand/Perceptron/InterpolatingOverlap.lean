@@ -177,7 +177,7 @@ private lemma integrable_spinAvg {u : ℝ → ℝ} (hu : Measurable u) (s q r : 
       (((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin L => gaussianReal 0 1).prod
         (Measure.pi fun _ : Fin M => gaussianReal 0 1)).prod
         (Measure.pi fun _ : Fin L => gaussianReal 0 1)) := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite F
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |F x|
   exact integrable_integral_pi_count_tilted_of_bound _
     (fun τ => measurable_interpSpinEnergy hu s q r τ) (fun _ τ => F τ)
     (fun _ => measurable_const) C (fun _ τ => hC τ)

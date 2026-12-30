@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianLayer
-import LeanMachineLearning.Optimization.Renormalization.Gaussian
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.WickFormula
 public import LeanMachineLearning.Optimization.Renormalization.ParameterizedMLP
 import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Basic
 
@@ -101,7 +101,7 @@ theorem integral_eval_linear_width_one_gaussian (x : Fin 1 → ℝ) :
           (Measure.pi fun _ : Fin 1 => Measure.dirac 0)).prod
             ((Measure.pi fun _ : Fin 1 => Measure.pi fun _ : Fin 1 => gaussianReal 0 1).prod
               (Measure.pi fun _ : Fin 1 => Measure.dirac 0))) = 9 * x 0 ^ 4 := by
-  have h := Renormalization.integral_pow_gaussianReal_even 1 2
+  have h := integral_pow_gaussianReal_even 1 2
   norm_num [Nat.factorial] at h
   rw [integral_eval_linear_width_one_pow_four, h]
   norm_num

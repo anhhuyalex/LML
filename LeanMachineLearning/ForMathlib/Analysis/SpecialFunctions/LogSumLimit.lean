@@ -34,6 +34,15 @@ theorem tendsto_log_natCast_div_natCast :
   exact (by simpa using this.comp tendsto_natCast_atTop_atTop :
     Tendsto ((fun x : ℝ => Real.log x / x) ∘ Nat.cast) atTop (𝓝 0))
 
+/-- `log (a N + b) / N → 0` along the natural numbers, for `a > 0` and any `b`. -/
+theorem tendsto_log_mul_natCast_add_div_natCast {a : ℝ} (ha : 0 < a) (b : ℝ) :
+    Tendsto (fun N : ℕ => Real.log (a * N + b) / N) atTop (𝓝 0) := by
+  have h := (Real.tendsto_pow_log_div_mul_add_atTop a⁻¹ (-(a⁻¹ * b)) 1 (inv_pos.2 ha).ne').comp
+    (tendsto_atTop_add_const_right atTop b (tendsto_natCast_atTop_atTop.const_mul_atTop ha))
+  refine h.congr fun N => ?_
+  simp only [Function.comp_apply, pow_one, mul_add, inv_mul_cancel_left₀ ha.ne',
+    add_neg_cancel_right]
+
 /-- `log (L √N) / N → 0` along the natural numbers, for any constant `L` (for `L = 0` the
 sequence is `0`, since `Real.log 0 = 0`; a negative `L` acts as `|L|`). -/
 theorem tendsto_log_mul_sqrt_natCast_div_natCast (L : ℝ) :
