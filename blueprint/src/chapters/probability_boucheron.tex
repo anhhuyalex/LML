@@ -335,24 +335,24 @@ The limit is a quotient of derivatives in $r$ at $r=2$. The inequality for two p
 
 \begin{theorem}[Generalized Efron--Stein inequalities]\label{thm:boucheron:moment-recursion}
   \lean{MeasureTheory.ofReal_integral_posPart_rpow_sub_le, MeasureTheory.ofReal_integral_posPart_rpow_sub_le_of_le,
-        Real.abs_max_sub_rpow_sub_le}
+        Real.abs_max_rpow_sub_le}
   \leanok
-\litsource{Boucheron--Lugosi--Massart, Lemma~15.1 with $m=\mathbb EZ$, and Lemma~15.2 with $m=0$; a general $m$ is not in the book}
-Let $Z$ be a function of independent variables, $m\in\mathbb R$, $Y=(Z-m)_+$, $q/2\le\alpha\le q-1$ and $\mathbb EY^q<\infty$. With an independent copy in the coordinate $i$, which changes $Z$ into $Z_i'$,
+\litsource{Boucheron--Lugosi--Massart, Lemmas~15.1, 15.2 and~15.3; the common form with $S$ and $w$ is not in the book}
+Let $Z$, $S$ and $w$ be functions of independent variables, $q/2\le\alpha\le q-1$, $Y=S_+$ and $\mathbb EY^q<\infty$. Let $Z_i'$ and $S_i'$ be the values after the coordinate $i$ is replaced by an independent copy. Suppose that $S\le w$, and that $S_i'\le w$ and $|S-S_i'|\le Z-Z_i'$ whenever $Z_i'\le Z$. Then
 \[
- \mathbb EY^q\le(\mathbb EY^\alpha)^{q/\alpha}+\alpha(q-\alpha)\,\mathbb E\bigl[V^+Y^{q-2}\bigr],\qquad V^+=\sum_i\mathbb E'(Z-Z_i')_+^2 .
+ \mathbb EY^q\le(\mathbb EY^\alpha)^{q/\alpha}+\alpha(q-\alpha)\,\mathbb E\bigl[V^+w_+^{q-2}\bigr],\qquad V^+=\sum_i\mathbb E'(Z-Z_i')_+^2 .
 \]
-If $Z_i\le Z$ is measurable and does not depend on the coordinate $i$, for all $i$, then
+If $S_i\le w$ is measurable and does not depend on the coordinate $i$, for all $i$, and $S\le w$, then
 \[
- \mathbb EY^q\le(\mathbb EY^\alpha)^{q/\alpha}+\frac{q(q-\alpha)}2\,\mathbb E\bigl[VY^{q-2}\bigr],\qquad V=\sum_i(Z-Z_i)^2 .
+ \mathbb EY^q\le(\mathbb EY^\alpha)^{q/\alpha}+\frac{q(q-\alpha)}2\,\mathbb E\bigl[Vw_+^{q-2}\bigr],\qquad V=\sum_i(S-S_i)^2 .
 \]
-For the negative part apply the first inequality to $-Z$.
+Let $m$ be a real number, in the book $m=\mathbb EZ$. The choice $S=w=Z-m$ gives the first two inequalities of Lemma~15.1, and Lemma~15.2 for $m=0$. The third inequality of Lemma~15.1 is the first one for $-Z$. The choice $S=m-Z$ and $w=m-Z+M$, where $M\ge0$ bounds $Z-Z_i'$ or $Z-Z_i$, gives Lemma~15.3.
 \end{theorem}
 \begin{proof}
   \leanok
   \uses{thm:boucheron:sobolev-general, thm:boucheron:class-examples}
-Use Theorem~\ref{thm:boucheron:sobolev-general} with $\Phi(x)=x^{q/\alpha}$, where $1\le q/\alpha\le2$, and $\eta(z)=(z-m)_+^\alpha$. Then $\psi(\eta(z))=(z-m)_+^{q-\alpha}$ and $\Phi'(\eta(z))=\frac q\alpha(z-m)_+^{q-\alpha}$. A
-power $(z-m)_+^\beta$ with $\beta\ge1$ is Lipschitz on $(-\infty,Z]$ with the constant $\beta Y^{\beta-1}$. The product of the two constants is $\alpha(q-\alpha)Y^{q-2}$ or $q(q-\alpha)Y^{q-2}$.
+Use Theorem~\ref{thm:boucheron:sobolev-general} with $\Phi(x)=x^{q/\alpha}$, where $1\le q/\alpha\le2$, and $\eta(z)=z_+^\alpha$. Then $\psi(\eta(z))=z_+^{q-\alpha}$ and $\Phi'(\eta(z))=\frac q\alpha z_+^{q-\alpha}$. A
+power $z_+^\beta$ with $\beta\ge1$ is Lipschitz on $(-\infty,w]$ with the constant $\beta w_+^{\beta-1}$. The product of the two constants is $\alpha(q-\alpha)w_+^{q-2}$ or $q(q-\alpha)w_+^{q-2}$.
 \end{proof}
 
 \begin{remark}[A missing condition in Lemma~15.1]\label{rem:boucheron:moment-recursion}
@@ -364,6 +364,86 @@ The first inequality of Lemma~15.1 is stated without the condition $Z_i\le Z$, w
 $(Z-Z_1)^2Z_+=0$, but $\mathbb EZ_+^3=\frac12>(\frac12)^{3/2}=(\mathbb EZ_+^2)^{3/2}$.
 \end{remark}
 
+\begin{lemma}[Solution of the recursion]\label{lem:boucheron:recursion-solution}
+  \lean{ENNReal.sq_le_of_rpow_le_add_mul_rpow, ENNReal.sq_le_of_moment_recursion,
+        MeasureTheory.lintegral_mul_rpow_sub_two_le, MeasureTheory.eLpNorm'_rpow_le_of_lintegral_rpow_le,
+        MeasureTheory.eLpNorm'_sq_le_of_moment_recursion, Real.monotoneOn_one_sub_inv_rpow,
+        Real.one_sub_inv_rpow_le_exp_neg_one}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, proofs of Theorems~15.5 and~15.7; the common statement is not in the book}
+Let $Y,V,d\ge0$ be functions on a probability space, $q\ge2$, $\|Y\|_q<\infty$ and $\mathbb EY^2\le\mathbb EV$. Suppose that, for $2<r\le q$,
+\[
+ \mathbb EY^r\le(\mathbb EY^{r-1})^{r/(r-1)}+a_r\,\mathbb E\bigl[V(Y+d)^{r-2}\bigr].
+\]
+Let $B_r$ and $\delta_r$ satisfy, for $r\in[2,q]$, the inequalities $\|d\|_r^2\le\delta_r^2B_r$ and
+\[
+ \Bigl(1-\frac1r\Bigr)^{r/2}B_r+a_r\|V\|_{r/2}(1+\delta_r)^{r-2}\le B_r,
+\]
+$\|V\|_{r/2}\le(1-\frac1r)B_r$ for $r\le3$, and $B_{r-1}\le(1-\frac1r)B_r$ for $r>3$. Then $\|Y\|_q^2\le B_q$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Write $m_r=\|Y\|_r$. The inequalities of H\"older, with the exponents $r/2$ and $r/(r-2)$, and Minkowski give
+\[
+ m_r^r\le m_{r-1}^r+a_r\|V\|_{r/2}\,(m_r+\|d\|_r)^{r-2}.
+\]
+We show $m_r^2\le B_r$ by induction on the integer part of $r$. For $r\le3$ we have $m_{r-1}^2\le m_2^2\le\mathbb EV\le\|V\|_{r/2}\le(1-\frac1r)B_r$. For $r>3$ the induction hypothesis gives $m_{r-1}^2\le B_{r-1}\le(1-\frac1r)B_r$. Suppose that $m_r^2>B_r$. Then $\|d\|_r\le\delta_rm_r$ and
+\[
+ m_{r-1}^r\le\Bigl(1-\frac1r\Bigr)^{r/2}B_r^{r/2}\le\Bigl(1-\frac1r\Bigr)^{r/2}B_r\,m_r^{r-2}.
+\]
+Hence $m_r^r\le B_r\,m_r^{r-2}$, so $m_r^2\le B_r$, a contradiction. This step replaces the concave function $f_q$ in the book. The inequality of Minkowski replaces the convexity argument with the parameter $\theta$ in the proof of Theorem~15.7, and no separate argument is needed for $q<3$.
+\end{proof}
+
+\begin{theorem}[Moment inequalities]\label{thm:boucheron:moments}
+  \lean{ProbabilityTheory.eLpNorm_posPart_sub_integral_sq_le, ProbabilityTheory.eLpNorm_posPart_sub_integral_sq_le_of_le,
+        MeasureTheory.eLpNorm'_sq_le_div_mul_of_moment_recursion, ProbabilityTheory.evariance_pi_le_sum_lintegral_sub_sq,
+        Real.one_div_one_sub_one_sub_inv_rpow_le}
+  \leanok
+  \uses{thm:boucheron:moment-recursion}
+\litsource{Boucheron--Lugosi--Massart, Theorems~15.5 and~15.6}
+Let $Z$ be a measurable function of independent variables, let $q\ge2$ be real, and let
+\[
+ \kappa_q=\frac12\Bigl(1-\Bigl(1-\frac1q\Bigr)^{q/2}\Bigr)^{-1}\le\kappa=\frac{\sqrt e}{2(\sqrt e-1)}<1.271 .
+\]
+With $V^+=\sum_i\mathbb E'(Z-Z_i')_+^2$,
+\[
+ \|(Z-\mathbb EZ)_+\|_q^2\le2\kappa_q(q-1)\,\|V^+\|_{q/2} .
+\]
+If $Z_i\le Z$ is measurable and does not depend on the coordinate $i$, for all $i$, then with $V=\sum_i(Z-Z_i)^2$
+\[
+ \|(Z-\mathbb EZ)_+\|_q^2\le\kappa_q\,q\,\|V\|_{q/2} .
+\]
+For the negative part apply the first inequality to $-Z$. Nothing is assumed about the integrability of $Z$: a finite right side implies $\mathbb EZ^2<\infty$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:boucheron:recursion-solution, thm:boucheron:moment-recursion}
+\emph{Bounded $Z$.} Theorem~\ref{thm:boucheron:moment-recursion} with $\alpha=r-1$ gives the recursion with $d=0$, and with $a_r=r-1$ or $a_r=r/2$. The Efron--Stein inequality gives $\mathbb E(Z-\mathbb EZ)_+^2\le\mathbb EV$. Apply Lemma~\ref{lem:boucheron:recursion-solution} with $\delta_r=0$ and $B_r=2\kappa_ra_r\|V\|_{r/2}$. Its conditions hold since $(1-1/r)^{r/2}$ is nondecreasing in $r$ and at least $\frac12$ for $r\ge2$, and since $a_{r-1}\le(1-\frac1r)a_r$.
+
+\emph{General $Z$.} If $\|V\|_{q/2}<\infty$, then $\operatorname{Var}Z\le\mathbb EV<\infty$ by the Efron--Stein inequality, which holds with the value $\infty$ allowed. Let $T_k=\max(-k,\min(k,Z))$. The projection to $[-k,k]$ decreases all increments, so $V$ is also a bound for $T_k$. Since $\mathbb ET_k\to\mathbb EZ$, Fatou's lemma gives the inequality for $Z$.
+\end{proof}
+
+\begin{theorem}[The other tail under bounded increments]\label{thm:boucheron:moments-bounded}
+  \lean{ProbabilityTheory.eLpNorm_posPart_sub_integral_sq_le_max, ProbabilityTheory.eLpNorm_posPart_sub_integral_sq_le_max_of_sub_le,
+        MeasureTheory.eLpNorm'_sq_le_mul_max_of_moment_recursion, Real.exp_neg_half_add_exp_div_le_one,
+        Real.exp_neg_half_add_exp_div_two_mul_le_one}
+  \leanok
+  \uses{thm:boucheron:moment-recursion}
+\litsource{Boucheron--Lugosi--Massart, Theorem~15.7 and Exercise~15.3, for $-Z$}
+Let $Z$ be a measurable function of independent variables, let $M$ be measurable, and let $q\ge2$ be real. If $Z_i'-Z\le M$ for all $i$ and all values of the variables, and $V^-=\sum_i\mathbb E'(Z_i'-Z)_+^2$, then
+\[
+ \|(Z-\mathbb EZ)_+\|_q^2\le C\,q\,\max\bigl(\|V^-\|_{q/2},\,q\,\|M\|_q^2\bigr)
+\]
+for every $C>0$ with $e^{-1/2}+C^{-1}e^{1/\sqrt C}\le1$, for example $C=4.16$. If $Z_i$ is measurable, does not depend on the coordinate $i$, and $Z_i-Z\le M$, the same bound holds with $V=\sum_i(Z-Z_i)^2$ and every $C>0$ with
+$e^{-1/2}+(2C)^{-1}e^{1/\sqrt C}\le1$, for example $C=2.42$. The book has the statements for $-Z$, and in the exercise the additional condition that the increments have one sign, which is not needed.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:boucheron:recursion-solution, thm:boucheron:moment-recursion, thm:boucheron:moments}
+As for Theorem~\ref{thm:boucheron:moments}, with $S=Z-\mathbb EZ$ and $w=S+M_+$ in Theorem~\ref{thm:boucheron:moment-recursion}. The recursion holds with $d=M_+$ and $a_r=cr$, where $c=1$ or $c=\frac12$. Let $c_r=\max(\|V\|_{r/2},r\|M_+\|_r^2)$, $B_r=Crc_r$ and $\delta_r=1/(\sqrt C\,r)$ in Lemma~\ref{lem:boucheron:recursion-solution}. Then $\|d\|_r^2\le c_r/r=\delta_r^2B_r$. Since $(1-1/r)^{r/2}\le e^{-1/2}$ and $(1+\delta_r)^{r-2}\le e^{1/\sqrt C}$, the main condition follows from
+$e^{-1/2}+cC^{-1}e^{1/\sqrt C}\le1$. This also gives $C\ge1$, which implies the other two conditions.
+\end{proof}
+
 \section{Errata of the book}\label{sec:boucheron:errata}
 
 \begin{itemize}
@@ -373,4 +453,6 @@ $(Z-Z_1)^2Z_+=0$, but $\mathbb EZ_+^3=\frac12>(\frac12)^{3/2}=(\mathbb EZ_+^2)^{
 \item Proof of Theorem~14.9: the displayed value of $y_0$ has the numerator $(1-p)^{1-1/r}-p^{-1/r}$. For $r=1$ and $p=\frac14$ it gives $y_0=-3$, which is not in $(-1,1)$. The condition
   $p^{-1/r}(1-y_0)=(1-p)^{-1/r}(1+y_0)$ gives $y_0=\bigl((1-p)^{1/r}-p^{1/r}\bigr)/\bigl((1-p)^{1/r}+p^{1/r}\bigr)$. The statement is correct.
 \item Lemma~15.1, first inequality: the condition $Z_i\le Z$ is missing; see Remark~\ref{rem:boucheron:moment-recursion}.
+\item Proof of Theorem~15.7: in the last bound of $x_q$ the summand $1$ is missing in the factor $1+\frac{\sqrt Cq}{1+\sqrt Cq}(x_q^{1-2/q}-1)$. Without it the bound would be false for $x_q=1$, where it reads $1\le e^{-1/2}$. The function $f_q$
+  below it has the correct factor. The statement is correct; see Theorem~\ref{thm:boucheron:moments-bounded}.
 \end{itemize}
