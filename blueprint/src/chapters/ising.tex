@@ -3727,6 +3727,24 @@ $\sigma \in \{-1, 1\}^\iota$.
   replaces the comparison of Schur complements of the source.
 \end{proof}
 
+\begin{theorem}[The minimal transition of the resonant normal form (Li, Li, Qi and Sun, Lemmas A.3 and A.4)]
+  \label{thm:minimal_transition_normal_form}
+  \lean{Matrix.exists_exp_conj_apply_eq_weakOrderSum}
+  \leanok
+  \uses{thm:minimal_transition_amplitude, thm:boundary_multigrading, thm:convolution_block_diagonalization}
+  Let distinct sets of the bonds $E$ have distinct boundaries of order two, give each state a unit weight $d$ and a
+  charge, with $d(s') - d(s)$ a unit when the charges differ, $d(0) = d(\partial E) = 1$, and the charge of
+  $\partial B$ different from that of $0$ for $\emptyset \neq B \neq E$. Over $R[x_e] / (x_e^2)$ there is a
+  nilpotent $S$, zero between states of equal charge, such that $N = e^S (\mathrm{diag}(d) M) e^{-S}$ is block
+  diagonal in the charge and $N_{\partial E, 0} = a_E \prod_{e \in E} x_e$, where $a_E$ is the weak order sum of
+  the bonds.
+\end{theorem}
+\begin{proof}\leanok
+  Block diagonalize over the polynomials truncated above degree $|E|$, where the multigrading is known, and set
+  the squares to zero. The graded matrices form a subalgebra, so $e^{\pm S}$ and $N$ are graded, their diagonal
+  entries are constants read at $x = 0$, and Theorem~\ref{thm:minimal_transition_amplitude} applies.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}

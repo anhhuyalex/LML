@@ -1181,9 +1181,12 @@ Duplicates and generalizations (29 December, after the continuity results):
   4. Lemmas A.4, A.5 and Proposition A.1 (witness tree `W_r`).
      - Lemma A.4, algebraic core done (29 December): `Matrix.apply_eq_weakOrderSum_of_mul_eq_mul`, with a shorter
        proof than the source (one column of `T V = V N` instead of two Schur complements).
-     - Left for Lemma A.4: supply its hypotheses from Lemma A.3 in the ring `R[x] / (x_e^2)` (take
-       `V = exp (-S)`; read the grading of `S` through the truncated presentation; `V 0 0 = 1` by the
-       augmentation), for an all odd tree at a root of unity.
+     - Lemma A.4 in the normal form done (29 December): `Matrix.exists_exp_conj_apply_eq_weakOrderSum`
+       (`ConvolutionTreeNormalForm.lean`), over `R[x] / (x_e^2)`. Searched Octo, Tau Ceti and LML for the
+       square zero quotient: none; its helpers stay private, one caller.
+     - Left: the instance for an all odd tree at a root of unity (`d s = zeta ^ (hammingNorm s / 2)`, the
+       boundary injectivity on a tree, and `weakOrderSum = SimpleGraph.treeAmplitude`), and uniqueness of
+       `S` if A.5 needs to compare it with the normal form of the whole grid.
 - [ ] Apply the criterion to the Ising series; `d/dq` on `RatFunc ℚ` extends from polynomials by
   `TauCeti.Derivation.extendOfIsLocalization`. Then the transfer to the other series (Lemma 2.3).
 - [ ] Generalizations kept for now, no caller: infinitely many series (apply the criterion to finite subfamilies);
