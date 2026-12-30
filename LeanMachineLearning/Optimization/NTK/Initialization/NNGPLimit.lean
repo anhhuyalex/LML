@@ -774,8 +774,9 @@ theorem map_projection_tendsto_gaussianReal
       Filter.atTop
       (nhds ⟨gaussianReal 0 (Real.toNNReal (u ⬝ᵥ (limitingCovariance φ X) *ᵥ u)),
         inferInstance⟩) := by
-  exact (tendstoInDistribution_projection φ X hφ_meas hφ_L2 u).tendsto
+  have h := (tendstoInDistribution_projection φ X hφ_meas hφ_L2 u).tendsto
   simp only [Measure.map_id] at h
+  exact h
 
 end Theorem3
 

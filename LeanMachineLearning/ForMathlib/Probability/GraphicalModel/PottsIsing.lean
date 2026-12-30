@@ -140,8 +140,9 @@ theorem tendsto_ising_bp_map (βMF m : ℝ) :
   have hf : HasDerivAt (fun y => Real.artanh (m * Real.tanh y)) m 0 := by
     have h1 : HasDerivAt (fun y => m * Real.tanh y) (m * (1 - Real.tanh 0 ^ 2)) 0 :=
       (Real.hasDerivAt_tanh_one_sub_sq 0).const_mul m
-    exact (Real.hasDerivAt_artanh (x := m * Real.tanh 0) (by simp)).comp (0 : ℝ) h1
+    have h2 := (Real.hasDerivAt_artanh (x := m * Real.tanh 0) (by simp)).comp (0 : ℝ) h1
     simp only [Real.tanh_zero, mul_zero, sq, sub_zero, mul_one, inv_one, one_mul] at h2
+    exact h2
   have hlim := hf.tendsto_nat_mul_div_add_one (by simp) (-βMF)
   have := (Real.continuous_tanh.tendsto _).comp hlim
   have h3 := this.neg

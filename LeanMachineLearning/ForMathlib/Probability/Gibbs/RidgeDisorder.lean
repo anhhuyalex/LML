@@ -175,8 +175,9 @@ private theorem hasDerivAt_ridge (hud : ∀ k, Differentiable ℝ (u k)) (ω v :
       rw [zero_smul, add_zero]
     have h := (hud k ((B ω x + T x + b ω) k)).hasDerivAt
     rw [← h0] at h
-    exact h.comp 0 (h1 k)
+    have h := h.comp 0 (h1 k)
     rw [h0] at h
+    exact h
   have h3 : HasDerivAt (fun t : ℝ => ⟪α (ω + t • v), x⟫) ⟪α v, x⟫ 0 := by
     have h := ((hasDerivAt_id (0 : ℝ)).mul_const ⟪α v, x⟫).const_add ⟪α ω, x⟫
     rw [one_mul] at h

@@ -89,8 +89,9 @@ theorem hasDerivAt_interpSPEnergy {N M : ℕ} {t : ℝ} (ht : t ∈ Ioo (0 : ℝ
         (ω.1.1.2 k * ((x.1.2 : ℤ) : ℝ) / Real.sqrt t - x.2 k 0 / Real.sqrt (1 - t)))) t := by
     have hf0 := hasDerivAt_perceptron_smart_path_field ht (ω.1.1.1 k) (ω.1.1.2 k)
       x.1.1 x.1.2 (x.2 k 0)
-    exact (hf0.const_mul (Real.sqrt s)).add_const
+    have hf1 := (hf0.const_mul (Real.sqrt s)).add_const
       (Real.sqrt (1 - s) * (Real.sqrt q * ω.1.2 k + Real.sqrt (1 - q) * x.2 k 1))
+    exact hf1
   have hsum : HasDerivAt (fun t' => ∑ k : Fin M, u (interpSPField s t' q ω x k))
       (∑ k : Fin M, deriv u (interpSPField s t q ω x k) *
         (Real.sqrt s * ((1 / (2 * Real.sqrt (N + 1 : ℕ))) *

@@ -321,8 +321,9 @@ theorem tendsto_shallowEmpiricalNTK_chebyshev_bound (C ε : ℝ) :
     Tendsto (fun n : ℕ => ENNReal.ofReal (C / (ε ^ 2 * (n : ℝ)))) atTop (𝓝 0) := by
   have h_real : Tendsto (fun n : ℕ => C / (ε ^ 2 * (n : ℝ))) atTop (𝓝 0) :=
     tendsto_chebyshev_bound_atTop C ε
-  exact ENNReal.tendsto_ofReal h_real
+  have h := ENNReal.tendsto_ofReal h_real
   rw [ENNReal.ofReal_zero] at h
+  exact h
 
 end NTK
 

@@ -742,8 +742,9 @@ theorem ghs_inequality [Finite V] (hF : ∀ e ∈ F, ¬e.IsDiag) (hJ : ∀ e, 0 
   have htwo (u : Option V) :
       (Z ((χ₁ u) * χ₁ o)) * (Z (1 : (V → ℤˣ) →* ℤˣ)) - (Z (χ₁ u)) * Z (χ₁ o) =
         T ((χ₁ u) * χ₁ o) 1 (fun N ↦ ¬SimpleGraph.Reachable (𝔾 N) o none) := by
-    exact sub_eq_double_ghost J hF o u none
+    have h := sub_eq_double_ghost J hF o u none
     simp only [Option.elim_none, mul_one] at h
+    exact h
   have hyx := double_orientation_le J hJ o y x
   rw [mul_comm (χ₁ y) (χ₁ x), ← htwo y] at hyx
   have hxy := double_orientation_le J hJ o x y

@@ -391,7 +391,7 @@ Counts by area at the audited revision, for the patterns that a review can chang
 | `gaussianConstant` | `sqrt_two_pi_pow_div_det_eq` |
 | `orthogonalDecomposition` | `eq_mul_add_mul_one_sub` |
 
-- **One-use facts (3.1).** Of the 94 places with `have h := t` directly followed by `exact h` outside the two folders named in 6.4, 59 now read `exact t`. The other 35 stay: either `t` elaborates only without the expected type, or a comment records that the separate `have` keeps elaboration cheap.
+- **One-use facts (3.1).** All 94 places with `have h := t` directly followed by `exact h`, or with one tactic line between the two, were examined outside the two folders named in 6.4. Five of them now give the term directly. The others stay on purpose. Either the tactic line changes the fact, or the direct term is worse: for compositions such as `hf.comp hg`, Lean must then find the functions by unification with the goal, and several proofs exceed the heartbeat limit. So this pattern is not a finding by itself; replace it only when the file still compiles at about the same cost.
 - **Rewrite chains.** Twelve chains with five or more steps are split.
 
 ### 6.3. Reviewed and kept

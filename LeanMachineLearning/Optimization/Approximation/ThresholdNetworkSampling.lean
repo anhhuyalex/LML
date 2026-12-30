@@ -18,11 +18,10 @@ order `1 / k`.
 ## Main results
 
 * `exists_threshold_integral_sub_sq_le`: Example 3.1, item 1, of Telgarsky's notes, for functions
-  of one  variable.
+  of one variable.
 * `exists_threshold_integral_sub_sq_le_of_mem_barronClass`: Example 3.1, item 2 (Theorem 3.1 with
-  Lemma 3.2). A function with Barron
-  norm at most `C` is approximated on the unit ball up to the `L₂(P)` error `ε` by a threshold
-  network with at most `⌈4C²/ε²⌉` nodes.
+  Lemma 3.2). A function with Barron norm at most `C` is approximated on the unit ball up to the
+  `L₂(P)` error `ε` by a threshold network with at most `⌈4C²/ε²⌉` nodes.
 
 ## References
 
@@ -201,9 +200,8 @@ theorem exists_threshold_integral_sub_sq_le_of_mem_barronClass
           ≤ 4 * C ^ 2 / k := by
   obtain ⟨net, h_mass, h_eval⟩ := BarronNorm.barronTheorem hf_cont hf.1 hf.2.1
   have hmass : net.measure.toJordanDecomposition.posPart.real Set.univ +
-      net.measure.toJordanDecomposition.negPart.real Set.univ ≤ 2 * C := by
-    exact h_mass.trans (mul_le_mul_of_nonneg_left hf.2.2 zero_le_two)
-    rw [InfiniteWidthNetwork.mass] at h
+      net.measure.toJordanDecomposition.negPart.real Set.univ ≤ 2 * C :=
+    h_mass.trans (mul_le_mul_of_nonneg_left hf.2.2 zero_le_two)
   obtain ⟨w, s, hs, h⟩ := exists_signs_integral_sq_le P _ _ (by positivity) hmass
     (fun wb ω => NeuralNetwork.threshold (inner ℝ (extractWeights wb) (x_embed ω) - extractBias wb))
     (measurable_threshold_inner_extractWeights_sub x_embed hx_meas)

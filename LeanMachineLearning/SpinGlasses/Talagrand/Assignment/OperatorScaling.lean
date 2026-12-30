@@ -407,14 +407,6 @@ private theorem lintegral_sq_sum_exp_sub_div_sq_mul_sq_le
   have hd_sq : (∫ t, D t ∂unifLaw) ^ 2 ≤ d ^ 2 := pow_le_pow_left₀ hED_nn hED_le 2
   gcongr
 
-/-- `1 / (x² y²)` is at most the mean of `x⁻⁴` and `y⁻⁴`. -/
-private theorem inv_sq_mul_sq_le {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
-    (x ^ 2 * y ^ 2)⁻¹ ≤ (x ^ (-4 : ℝ) + y ^ (-4 : ℝ)) / 2 := by
-  have h : ∀ {z : ℝ}, 0 < z → z ^ (-4 : ℝ) = (z ^ 2)⁻¹ ^ 2 := fun {z} hz => by
-    rw [rpow_neg hz.le, show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, rpow_natCast]; ring
-  rw [h hx, h hy, mul_inv]
-  nlinarith [sq_nonneg ((x ^ 2)⁻¹ - (y ^ 2)⁻¹)]
-
 /-- `(∑ (uₗ - u'ₗ) aₗ)² ≤ |ι|²` when all the numbers lie in `[0, 1]`. -/
 private theorem sq_sum_sub_mul_le_card_sq {ι : Type*} [Fintype ι] {u u' a : ι → ℝ} (hu0 : 0 ≤ u)
     (hu1 : u ≤ 1) (hu0' : 0 ≤ u') (hu1' : u' ≤ 1) (ha : ∀ l, a l ∈ Icc (0 : ℝ) 1) :
@@ -442,8 +434,9 @@ private theorem integrable_sq_sum_sub_mul_div {ι : Type*} [Fintype ι] {Q : Mea
     (by fun_prop : Measurable _).aestronglyMeasurable ?_
   filter_upwards [hbox, hpos, hpos'] with a ha h1 h2
   rw [Real.norm_eq_abs, abs_of_nonneg (by positivity), div_eq_mul_inv]
-  refine (mul_le_mul (sq_sum_sub_mul_le_card_sq hu0 hu1 hu0' hu1' ha) (inv_sq_mul_sq_le h1 h2)
-    (by positivity) (by positivity)).trans_eq ?_
+  refine (mul_le_mul (sq_sum_sub_mul_le_card_sq hu0 hu1 hu0' hu1' ha)
+    (inv_sq_mul_sq_le_half_add_rpow_neg_four h1 h2 le_rfl le_rfl) (by positivity)
+    (by positivity)).trans_eq ?_
   simp only [Pi.add_apply]; ring
 
 /-- **Term II of Proposition 7.6.7:** applying the three-term Proposition 7.4.5 bound

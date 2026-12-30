@@ -100,8 +100,9 @@ theorem integral_log_integral_exp_gaussianSignalEnergy_le_of_cover
         ∂Measure.pi (fun _ : K => gaussianReal 0 1) ≤
       B + (Real.log (Fintype.card κ) / t + (2 * v.toNNReal) * t / 2) := by
   have hm' (y' : K → ℝ) : Measurable ((fun x => ∑ k, (y' k * a x k - a x k ^ 2 / 2))) := by
-    exact (measurable_gaussianSignalEnergy ha).comp
+    have h := (measurable_gaussianSignalEnergy ha).comp
       ((measurable_const (a := y')).prodMk (measurable_id (α := S)))
+    exact h
   have hm (z : K → ℝ) : Measurable ((fun x => ∑ k, ((y + z) k * a x k - a x k ^ 2 / 2))) := hm' _
   have hint {μ : Measure S} [IsFiniteMeasure μ] (z : K → ℝ) :
       Integrable (fun s => Real.exp (∑ k, ((y + z) k * a s k - a s k ^ 2 / 2))) μ :=

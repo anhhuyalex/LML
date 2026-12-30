@@ -408,8 +408,9 @@ theorem deepPreactivation_succ_deviation_tendsto
     deepActivationCovariance_posSemidef d m n (L' + 1) φ X ℓ w
   have hK_tendsto : TendstoInMeasure (ν₀.prod (Measure.pi fun _ : Fin L' => ν₀))
       (fun n q => K n (e.symm q)) Filter.atTop (fun _ => Klim) := by
-    exact tendstoInMeasure_comp_measurePreserving (E := Fin m → Fin m → ℝ) (f := K) hprev hes
+    have h := tendstoInMeasure_comp_measurePreserving (E := Fin m → Fin m → ℝ) (f := K) hprev hes
       hK_meas (measurable_const : Measurable fun _ => Klim)
+    exact h
   have hK_const : ∀ n a a' b, K n (e.symm (a, b)) = K n (e.symm (a', b)) := fun n a a' b => by
     have h := deepPreactivation_congr_of_eqOn d m n φ X _ _ ℓ fun k hk =>
       extend_insertNth_of_le hℓ a a' b hk

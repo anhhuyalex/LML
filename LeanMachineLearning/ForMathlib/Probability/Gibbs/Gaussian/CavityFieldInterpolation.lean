@@ -556,8 +556,9 @@ theorem exists_hasDerivAt_integral_prod_comp_cavity_field_abs_le
   have hsin (v : ℝ) (hv : v ∈ Set.Ioo (0 : ℝ) 1) : Real.sin (Real.arccos √v) = √(1 - v) := by
     rw [Real.sin_arccos, Real.sq_sqrt hv.1.le]
   have hV : Measurable fun p : (K₁ → ℝ) × (α × (K₂ → ℝ)) => u (S[v, p.1, p.2]) := by
-    exact hu.continuous.measurable.comp (hS (Real.arccos √v))
+    have h := hu.continuous.measurable.comp (hS (Real.arccos √v))
     simp only [hcos v hv, hsin v hv] at h
+    exact h
   have hpair (i j : Option (Option R)) := (integrable_and_integral_abs_mul_label_le_exp_mul P γ[K₁]
     μ γ[K₂] hE hEi hπ hf hfi hfi₁ (V := fun w x => u (S[v, w, x])) hV (fun _ _ => hB _) i j
     fun l l' => Y l ⬝ᵥ Y l' - X l ⬝ᵥ X l').2.1

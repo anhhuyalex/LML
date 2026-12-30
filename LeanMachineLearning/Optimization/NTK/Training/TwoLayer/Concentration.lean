@@ -237,8 +237,9 @@ theorem tendsto_initMeasure_empiricalNTKMatrix_ge_eps
     rw [h_const]
     have h_inv : Filter.Tendsto (fun n : ℕ => (n : ℝ)⁻¹) Filter.atTop (nhds 0) :=
       tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop
-    exact Filter.Tendsto.const_mul (C / ε ^ 2) h_inv
+    have h_mul := Filter.Tendsto.const_mul (C / ε ^ 2) h_inv
     rw [mul_zero] at h_mul
+    exact h_mul
   have h_lim : Filter.Tendsto (fun n : ℕ => ENNReal.ofReal (C / ((n : ℝ) * ε ^ 2))) Filter.atTop
       (nhds 0) := by
     simpa using ENNReal.tendsto_ofReal h_real

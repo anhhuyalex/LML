@@ -38,8 +38,9 @@ theorem widthMomentFactor_sub_linear_isBigO (m : ℕ) :
       (fun n : ℕ => ((n : ℝ)⁻¹) ^ 2) := by
   have hsum : ∑ s ∈ Finset.range m, (2 * s : ℝ) = (m : ℝ) * (m - 1 : ℕ) := by
     rw [← Finset.mul_sum, mul_comm]
-    exact congrArg (Nat.cast (R := ℝ)) (Finset.sum_range_id_mul_two m)
+    have h := congrArg (Nat.cast (R := ℝ)) (Finset.sum_range_id_mul_two m)
     push_cast at h
+    exact h
   have hu : (fun n : ℕ => ((n : ℝ)⁻¹)) =O[atTop] fun _ => (1 : ℝ) :=
     tendsto_inv_atTop_nhds_zero_nat.isBigO_one ℝ
   have h := Asymptotics.isBigO_finset_prod_sub_one_add hu (Finset.range m) (fun s => 2 * (s : ℝ))

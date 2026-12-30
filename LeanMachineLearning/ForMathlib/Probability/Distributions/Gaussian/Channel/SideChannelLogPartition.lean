@@ -262,7 +262,8 @@ private theorem measurable_sideEnergy (hw : ∀ k, Measurable (w k)) (hv : ∀ j
 omit [Fintype K] in
 private theorem measurable_sideDrift (hv : ∀ j, Measurable (v j)) (t : ℝ)
     (p : α × (K ⊕ ι → ℝ)) : Measurable (sideDrift v t p) := by
-  exact (measurable_sideDrift_joint (K := K) hv).comp (measurable_prodMk_left (x := (t, p)))
+  have h := (measurable_sideDrift_joint (K := K) hv).comp (measurable_prodMk_left (x := (t, p)))
+  exact h
 
 /-- Integrability and domination facts used to differentiate under the posterior, on a
 neighbourhood of `t`. -/

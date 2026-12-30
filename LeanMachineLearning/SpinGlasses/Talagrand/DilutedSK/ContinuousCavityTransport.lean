@@ -207,7 +207,8 @@ theorem measurable_fieldAt_clip_counts (hθm : Measurable (Function.uncurry θ))
         ℕ × ((ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η))) :=
     (Finset.measurable_sum _ fun I _ => (measurable_pi_apply I).comp measurable_fst).prodMk
       ((measurable_pi_apply ℓ).comp measurable_snd)
-  exact hfa.comp hp
+  have h := hfa.comp hp
+  exact h
 
 omit [MeasurableSpace T] [MeasurableSpace (Lp ℝ 1 η)] [BorelSpace (Lp ℝ 1 η)]
   [SecondCountableTopology (Lp ℝ 1 η)] in
@@ -245,7 +246,8 @@ theorem measurable_fieldAt_clip_fibre (hθm : Measurable (Function.uncurry θ))
   have hp : Measurable fun rr : L → (ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η) =>
       ((r ℓ, rr ℓ) : ℕ × ((ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η))) :=
     measurable_const.prodMk (measurable_pi_apply ℓ)
-  exact hfa.comp hp
+  have h := hfa.comp hp
+  exact h
 
 /-- **The fibre coupling, bad counts.** -/
 theorem exists_coupling_fibre_removedSitesDensity_bad

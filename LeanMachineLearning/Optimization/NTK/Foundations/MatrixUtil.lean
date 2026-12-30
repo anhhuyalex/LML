@@ -103,8 +103,9 @@ theorem vecMulVec_frobenius_norm {m n : Type*} [Fintype m] [Fintype n]
   have hu_nonneg : 0 ≤ u ⬝ᵥ u := by
     simp only [dotProduct, ← sq]
     exact Finset.sum_nonneg fun i _ => sq_nonneg (u i)
-  exact congr_arg Real.sqrt hsq
+  have h := congr_arg Real.sqrt hsq
   rw [Real.sqrt_sq (norm_nonneg _), Real.sqrt_mul hu_nonneg] at h
+  exact h
 
 /-- Cauchy-Schwarz bound for the dot product of two vectors in terms of the Frobenius norm
 of their rank-one outer product: `|(u ⬝ᵥ v)| ≤ ‖vecMulVec u v‖ = √(u ⬝ᵥ u) * √(v ⬝ᵥ v)`. -/

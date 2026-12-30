@@ -141,8 +141,9 @@ theorem hasDerivAt_trainingOutputs_coord_sum
     (hθ : HasDerivAt θ_traj (θ' t) t) :
     HasDerivAt (fun s => (WithLp.toLp 2 (fun α => f (X α) (θ_traj s))) α)
       (∑ j : Fin P, tangentFeature f (X α) (θ_traj t) j * θ' t j) t := by
-  exact hasDerivAt_trainingOutputs_coord f X θ_traj θ' t α hdiff hθ
+  have h := hasDerivAt_trainingOutputs_coord f X θ_traj θ' t α hdiff hθ
   rw [real_inner_eq_dotProduct] at h
+  exact h
 
 /-- Helper: a curve into `EuclideanSpace ℝ (Fin m)` has a derivative iff each of its coordinate
 functions does, with matching coordinate derivatives. -/
@@ -487,8 +488,9 @@ theorem gradient_flow_output_vector_ode_sub_y
     HasDerivAt (fun s => WithLp.toLp 2 (fun α => f (X α) (θ_traj s)))
       (WithLp.toLp 2 (- (m : ℝ)⁻¹ • ((empiricalNTKMatrix f X (θ_traj t)) *ᵥ
         ((WithLp.toLp 2 (fun α => f (X α) (θ_traj t))) - y).ofLp))) t := by
-  exact gradient_flow_output_vector_ode f X y 1 t (by rwa [one_smul]) hdiff
+  have h := gradient_flow_output_vector_ode f X y 1 t (by rwa [one_smul]) hdiff
   rw [one_mul] at h
+  exact h
 
 /-- Step 5 (Matrix-Vector Formulation for Residual Vector):
 Function-space residual ODE under gradient flow:
@@ -578,8 +580,9 @@ theorem risk_dissipation_identity
   have hf' : ∀ α : Fin m,
       HasDerivAt (fun s => WithLp.toLp 2 (fun β => f (X β) (θ_traj s)) α) (f' α) t := by
     intro α
-    exact gradient_flow_generalizedOutput_coord_ode ℓ f X y 1 t (by rwa [one_smul]) α hf hℓ
+    have h := gradient_flow_generalizedOutput_coord_ode ℓ f X y 1 t (by rwa [one_smul]) α hf hℓ
     rw [one_mul] at h
+    exact h
   have h_step1 := hasDerivAt_generalizedEmpiricalRisk_coord_sum ℓ f X y θ_traj t f' hf' hℓ
   have h_val : (m : ℝ)⁻¹ * (r.ofLp ⬝ᵥ f') =
       -(((m : ℝ) ^ 2)⁻¹) * (r.ofLp ⬝ᵥ (K *ᵥ r.ofLp)) := by

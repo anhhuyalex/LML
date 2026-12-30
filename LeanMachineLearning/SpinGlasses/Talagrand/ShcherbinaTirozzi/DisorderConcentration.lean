@@ -76,8 +76,9 @@ theorem measurePreserving_stdGaussian_shcherbinaTirozziDisorder (N M : ℕ) :
   have h3 := (measurePreserving_curry_symm (X := ℝ)
     (fun (_ : Fin M) (_ : Fin N) => gaussianReal 0 1)).symm
     (MeasurableEquiv.curry (Fin M) (Fin N) ℝ).symm
-  exact (h3.prod (MeasurePreserving.id
+  have h4 := (h3.prod (MeasurePreserving.id
     (Measure.pi fun _ : Fin N => gaussianReal 0 1))).comp (h2.comp h1)
+  exact h4
 
 /-- Bounds on the radius `B^*` and on the operator norm of `g` define a convex set of the disorder,
 as both are convex functions of the vector of all disorder variables. -/
@@ -254,8 +255,9 @@ theorem exists_integral_sub_integral_pow_le_of_disorder_gradient (K₉ K₁₆ :
     have h3 := inv_strictAnti₀ (by norm_num : (0 : ℝ) < 3)
       (by linarith only [hexp, hN1] : 3 < Real.exp (2 * N))
     rw [← Real.exp_neg] at h3
-    exact sub_pos.2 (h.trans_lt (by linarith only [h3] : _ < (1 : ℝ)))
+    have h4 := sub_pos.2 (h.trans_lt (by linarith only [h3] : _ < (1 : ℝ)))
     rw [sub_sub_cancel] at h4
+    exact h4
   · exact fun x hx y hy => abs_sub_le_mul_norm_of_disorder_gradient hK₁₆ hN (by norm_num) hgrad
       hx hy
   · refine (hgrowth _).trans ?_

@@ -244,7 +244,8 @@ theorem measurable_cavityEnergy (hθm : Measurable (Function.uncurry θ)) (A : F
         exact measurable_fst.comp ((measurable_pi_apply I).comp hω)
     · exact measurable_pi_iff.2 fun I => measurable_snd.comp ((measurable_pi_apply I).comp hω)
     · exact (MeasurableEquiv.measurable _).comp (hρ.prodMk hε)
-  exact (measurable_dilutedEnergy_uncurry (ι := ι) p hθm).comp hg
+  have h := (measurable_dilutedEnergy_uncurry (ι := ι) p hθm).comp hg
+  exact h
 
 omit [MeasurableSpace T] in
 /-- The cavity density under the product of the marginals of `G` is the cavity density read on the

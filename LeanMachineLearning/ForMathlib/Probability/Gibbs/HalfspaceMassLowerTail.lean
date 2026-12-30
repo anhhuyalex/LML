@@ -663,8 +663,9 @@ private theorem exists_forall_measureReal_halfspace_le_exp_of_one_le {d θ δ ρ
   obtain ⟨hl0, hln, -, hln'⟩ := scale_bounds (by linarith) hl
   have hμ3 (i : ι) := (hμ i).integral_pow_abs_le 3 1
   have hμ3' (i : ι) : ∫ x, |x| ^ 3 ∂μ i ≤ 12 * Real.exp (V / 2) := by
-    exact (hμ3 i).2
+    have h := (hμ3 i).2
     norm_num [Nat.factorial] at h
+    exact h
   choose ν c hν hmp hνB hc hν1 hν2 hz1 hz2 hz3 using fun i =>
     exists_boundedPart (hμ3 i).1 (hμ i).integral_eq_zero (hμ2 i) (hμ3' i) hB
   have hκ (i : ι) : IsProbabilityMeasure ((μ i).map fun w => if |w| ≤ B then c i else w) :=

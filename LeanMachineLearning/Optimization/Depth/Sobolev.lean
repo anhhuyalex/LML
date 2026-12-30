@@ -680,8 +680,7 @@ theorem exists_mlp_abs_eval_sub_le_of_mem_sobolevBall (k : ℕ) {d r s : ℕ} (h
   exact_mod_cast hcardU
 
 /-- The choice of the parameters in `exists_mlp_optimalSize_of_mem_sobolevBall`: for given
-constants `A` and `B`
-there are `s` of order `ε ^ (-1 / r)` and `k` of order `log (1 / ε)` with
+constants `A` and `B` there are `s` of order `ε ^ (-1 / r)` and `k` of order `log (1 / ε)` with
 `A / s ^ r + B 4 ^ (-k) ≤ ε`. -/
 private lemma exists_grid_and_depth {r : ℕ} (hr : 0 < r) {A B : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B) :
     ∃ C, 0 ≤ C ∧ ∀ ε : ℝ, 0 < ε → ε ≤ 1 / 2 → ∃ s k : ℕ, 0 < s ∧

@@ -240,8 +240,9 @@ theorem mse_loss_exponential_decay_timeVarying
       ((2 * (m : ℝ))⁻¹ * ‖r 0‖ ^ 2) * Real.exp (-(2 * lambda_min / (m : ℝ)) * t) := by
   have h := residual_norm_sq_exponential_decay_timeVarying K lambda_min h_rr r hr hm t ht
   have hpos : 0 ≤ (2 * (m : ℝ))⁻¹ := inv_nonneg.mpr (by linarith)
-  exact mul_le_mul_of_nonneg_left h hpos
+  have h_mul := mul_le_mul_of_nonneg_left h hpos
   rw [← mul_assoc] at h_mul
+  exact h_mul
 
 /-- Step 3 (Grönwall Integration for Squared Residual Norm - Autonomous Specialization):
 Integrating the differential inequality yields:

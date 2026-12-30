@@ -52,8 +52,9 @@ theorem layerVariance_one (p : ℕ → InitHyperparams) (q : ℝ) (l : ℕ) :
 theorem layerVariance_one_succ (p : ℕ → InitHyperparams) (q : ℝ) (l : ℕ) :
     layerVariance p q 1 (l + 1) = layerVariance (fun i => p (i + 1))
       ((p 0).biasVariance + (p 0).weightVariance * q) 1 l := by
-  exact layerVariance_succ_eq_layerVariance p q 1 l
+  have h := layerVariance_succ_eq_layerVariance p q 1 l
   rw [layerVariance_zero, Pi.one_apply, mul_one] at h
+  exact h
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 

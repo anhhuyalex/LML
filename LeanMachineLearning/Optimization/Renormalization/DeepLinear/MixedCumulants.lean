@@ -255,8 +255,9 @@ private lemma abs_integral_layer_third_one_le {ι : Type*} [Fintype ι] (Cw : �
     refine ⟨(((memLp_normalizedGram_layer Cw D a b).sub
       (memLp_const (Cw * G a b))).integrable_norm_pow four_ne_zero).congr
         (.of_forall fun y => by simp [Even.pow_abs (show Even 4 by decide)]), ?_⟩
-    exact integral_normalizedGram_layer_pow_four_le Cw D one_pos a b
+    have h := integral_normalizedGram_layer_pow_four_le Cw D one_pos a b
     simp only [Nat.cast_one, one_pow, div_one] at h
+    exact h
   have h1 := ((integrable_const (1 : ℝ) (μ := μ)).add (h4 a b).1)
   have h2 := h1.add (h4 c d).1
   have h3 := h2.add (h4 e f).1
