@@ -8596,7 +8596,7 @@ Let $b>0$, let $\alpha>0$ and let $M_N/N\to\alpha$. For $h\in\mathbb R$ let $Q(h
  \liminf_{N\to\infty}\frac1N\,\mathbb E\log\Big(2^{-N}\sum_\sigma\exp\Big(\frac b2\sum_{a\le M_N}(N^{-1/2}\sigma\cdot x_a)^2\Big)\Big)\ge P .
 \]
 \end{enumerate}
-In particular (2) holds for independent random signs. For random signs, Corollary~1.5 of the source says that the limit exists and is equal to $P$. The upper bound is not formalized here.
+In particular (2) holds for independent random signs. For random signs, Corollary~1.5 of the source says that the limit exists and is equal to $P$. The upper bound is Theorem~\ref{thm:pp:hopfield-bounded-upper}, and the limit is Theorem~\ref{thm:pp:hopfield-sign-limit}.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -8727,6 +8727,109 @@ Let $\varepsilon>0$.
 Let $m_a=N^{-1}x_a\cdot\sigma$. The energy of the additional patterns is $Nb|m|^2/2$. By the hypothesis of the first part, $|m|^2\le1+\kappa$. By compactness there are finitely many $y$ with $|y|\le1$ such that $|m|^2\le(y\cdot m)^2+\delta$ for one of them, for every such $m$. Here $y\cdot m=N^{-1}v\cdot\sigma$ with $v=\sum_ay_ax_a$ and $|v|^2\le(1+\kappa)N$. Replace $by^2/2$ by $\min(by^2/2,L)$ for the Gaussian patterns. The error is of order $1/L$, uniformly in the additional energy. For each of the finitely many $v$, Theorem~\ref{thm:pp:vector-overlap-upper-bound} applies to the vector $v/\sqrt{1+\kappa}$ and the function $g(s)=b(1+\kappa)s^2/2$, and gives the bound $P+b\kappa/2+\varepsilon$. The free energy for the bounded activation is sub-Gaussian with a variance factor of order $N$, so the maximum over finitely many $v$ costs only $o(1)$ per spin.
 
 For the second part, let $V=\sum_{a,b\in S}\bigl(x_a\cdot x_b-N\mathbf 1_{a=b}\bigr)^2$. Then $|\sum_ay_ax_a|^2\le N+\sqrt V$ for $|y|\le1$, and $\mathbb EV\le|S|^2NR^2$, since the fourth moments of the entries are at most $R^2$. If $V\le\kappa^2N^2$, then the first part applies. In general the additional patterns increase the free energy per spin by at most $b|S|R^2/2$. So $F_N(x)\le P+b\kappa/2+\varepsilon+\frac{b|S|R^2}2\,\frac V{\kappa^2N^2}$, and the mean of the last term is of order $1/N$.
+\end{proof}
+
+\begin{theorem}[Linear energies with retained entries]\label{thm:pp:linear-energy-retained}
+  \lean{ProbabilityTheory.integral_log_sum_integral_exp_add_sum_mul_le_of_piecewise,
+        ProbabilityTheory.abs_integral_log_integral_exp_add_sum_mul_sub_integral_piecewise_le,
+        ProbabilityTheory.hasSubgammaMGF_log_integral_exp_add_sum_mul_sub_integral,
+        ProbabilityTheory.integrable_log_integral_exp_add_sum_piecewise_mul,
+        ProbabilityTheory.abs_log_integral_exp_add_sum_mul_le,
+        ProbabilityTheory.measurable_log_integral_exp_add_sum_mul,
+        ProbabilityTheory.integrable_log_integral_exp_add_sum_mul}
+  \leanok
+  \uses{thm:pp:linear-energy-universality, thm:pp:free-energy-upper-tail}
+\litsource{No source found for this statement; Ali, Boursier, Chen, Ho, Issa and Mourrat 2026, arXiv:2611.03306, Section~6, have related bounds for the Hopfield model with random signs}
+Let $\eta$ be a nonzero finite measure, and let $J$ and $\mathcal K$ be finite nonempty sets. For $j\in J$ let $w_j$ and $\varphi_{j,k}$, $k\in\mathcal K$, be measurable functions, with $w_j$ bounded and $\sum_k\varphi_{j,k}(a)^2\le s$ for all $a$. Let $A_j\subseteq\mathcal K$ with $|\varphi_{j,k}|\le c$ for $k\notin A_j$. Let $x_k$ be independent with $|x_k|\le R$, and let $y_k$ be independent of each other and of $x$, with $\mathbb Ey_k=\mathbb Ex_k$ and $\mathbb Ey_k^2=\mathbb Ex_k^2$. Let $\mathbb E|x_k|,\mathbb E|y_k|\le m$ and $\mathbb E|x_k|^3e^{2c|x_k|}+\mathbb E|y_k|^3e^{2c|y_k|}\le B$. Put
+\[
+ F_j(x)=\log\int\exp\Bigl(w_j+\sum_kx_k\varphi_{j,k}\Bigr)d\eta ,
+\]
+and let $\tilde x^{(j)}_k=x_k$ for $k\in A_j$ and $\tilde x^{(j)}_k=y_k$ for $k\notin A_j$. If $\mathbb EF_j(\tilde x^{(j)})\le D$ for all $j$, then for every $t\in(0,1]$
+\[
+ \mathbb E\log\sum_{j\in J}e^{F_j(x)}\le D+e^{2cm}B\,cs+\frac{\log|J|}t+2R^2s\,t .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Condition on the entries $x_k$, $k\in A_j$, and put their terms into $w_j$. By Theorem~\ref{thm:pp:linear-energy-universality} the replacement of the other entries changes the mean by at most $e^{2cm}B\sup_a\sum_{k\notin A_j}|\varphi_{j,k}(a)|^3\le e^{2cm}B\,cs$. So $\mathbb EF_j(x)\le D+e^{2cm}B\,cs$. If one entry $x_k$ is changed, then the energy of $a$ changes by at most $2R|\varphi_{j,k}(a)|$, and the sum of the squares of these numbers is at most $4R^2s$. Theorem~\ref{thm:pp:free-energy-upper-tail} with $v=4R^2s$ gives the statement.
+\end{proof}
+
+\begin{lemma}[Linearization of a square on a ball]\label{lem:pp:square-linearization-ball}
+  \lean{ProbabilityTheory.exp_half_norm_sq_le_two_mul_integral_indicator}
+  \leanok
+\litsource{Ali, Boursier, Chen, Ho, Issa and Mourrat 2026, arXiv:2611.03306, Section~6, restrict the Gaussian vector to a ball; no source found for this inequality}
+Let $z$ be a standard Gaussian vector in a Euclidean space of dimension $d$, and let $T\ge4(d+|a|^2)$. Then $e^{|a|^2/2}\le2\,\mathbb E\bigl[e^{z\cdot a}\mathbf 1_{|z|^2\le T}\bigr]$.
+\end{lemma}
+\begin{proof}
+  \leanok
+By the Cameron--Martin formula $\mathbb E[e^{z\cdot a-|a|^2/2}\mathbf 1_{|z|^2\le T}]=\mathbb P(|z+a|^2\le T)$. If $|z+a|^2>T$, then $2|z|^2+2|a|^2>4d+4|a|^2$, so $|z|^2>2d$. Since $\mathbb E|z|^2=d$, this has probability at most $1/2$ by Markov's inequality.
+\end{proof}
+
+\begin{lemma}[The norm of a matrix with independent sub-Gaussian entries]\label{lem:pp:matrix-norm-moments}
+  \lean{ProbabilityTheory.iIndepFun.integral_l2_opNorm_sq_div_pow_le,
+        ProbabilityTheory.iIndepFun.memLp_and_integral_l2_opNorm_le,
+        ProbabilityTheory.iIndepFun.hasSubgaussianMGF_inner_toEuclideanLin,
+        ProbabilityTheory.integral_l2_opNorm_sq_div_pow_le_of_hasSubgaussianMGF,
+        ProbabilityTheory.memLp_and_integral_l2_opNorm_le_of_hasSubgaussianMGF,
+        ProbabilityTheory.integral_opNorm_sq_div_pow_le_of_hasSubgaussianMGF}
+  \leanok
+\litsource{Vershynin 2018, \emph{High-Dimensional Probability}, Section~4.4, for the tail of the norm}
+Let $A$ be a random real matrix with $m$ rows and $n$ columns, with independent entries that satisfy $\mathbb Ee^{tA_{ij}}\le e^{ct^2/2}$ for all real $t$, where $c>0$. Then for every $k\in\mathbb N$
+\[
+ \mathbb E\Bigl(\frac{\|A\|^2}{64c}\Bigr)^k\le2^k\bigl(k^k+(1+2(n+m))^k\bigr),\qquad \mathbb E\|A\|^2\le256\,c\,(1+n+m).
+\]
+Both bounds hold for dependent entries as well, if $y\cdot Ax$ is sub-Gaussian with the variance factor $c$ for all $|x|,|y|\le1$.
+\end{lemma}
+\begin{proof}
+  \leanok
+For $|x|,|y|\le1$ the variable $y\cdot Ax=\sum_{i,j}y_ix_jA_{ij}$ is sub-Gaussian with the variance factor $c\sum_{i,j}y_i^2x_j^2\le c$. A union bound over nets of the two unit balls bounds $\mathbb E\exp(\|A\|^2/(64c))$, and this gives all moments.
+\end{proof}
+
+\begin{theorem}[The Hopfield model with bounded entries: the upper bound]\label{thm:pp:hopfield-bounded-upper}
+  \lean{SpinGlasses.eventually_forall_integral_perceptronFreeEnergy_half_mul_sq_le}
+  \leanok
+  \uses{thm:pp:linear-energy-retained, lem:pp:square-linearization-ball, lem:pp:matrix-norm-moments, thm:pp:hopfield-retained-patterns, thm:pp:hopfield-condensed-pattern}
+\litsource{Ali, Boursier, Chen, Ho, Issa and Mourrat 2026, arXiv:2611.03306, Theorem~1.4 and Corollary~1.5, for random signs; no source found for general bounded entries}
+Let $b\ge0$, $M_N/N\to\alpha>0$, and let $P$ be the number in Theorem~\ref{thm:pp:hopfield-condensed-pattern}. Let $R\in\mathbb R$ and $\varepsilon>0$. For all large $N$ and for all independent entries of the patterns $x_1,\dots,x_{M_N}$ with mean $0$ and variance $1$ and almost surely in $[-R,R]$,
+\[
+ \frac1N\,\mathbb E\log\Bigl(2^{-N}\sum_\sigma\exp\Bigl(\frac b2\sum_{a\le M_N}(N^{-1/2}\sigma\cdot x_a)^2\Bigr)\Bigr)\le P+\varepsilon .
+\]
+The threshold for $N$ does not depend on the laws of the entries, which may be different.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $M=M_N$, let $\|x\|$ be the operator norm of the matrix of the patterns, and let $z$ be a standard Gaussian vector in $\mathbb R^M$. Let $Z$ be the partition function.
+
+\emph{Linearization.} Let $\|x\|^2\le\Lambda N$ and $L=4(\alpha+1+b\Lambda)$. The vector $u_\sigma=\sqrt b\,(N^{-1/2}\sigma\cdot x_a)_a$ has $|u_\sigma|^2\le b\|x\|^2$. By Lemma~\ref{lem:pp:square-linearization-ball}, $Z\le2\cdot2^{-N}\sum_\sigma\mathbb E_z[e^{z\cdot u_\sigma}\mathbf 1_{|z|^2\le LN}]$ for large $N$.
+
+\emph{Cover.} Let $\delta\in(0,1]$ and $k\ge L/\delta^2$. If $|z|^2\le LN$, then at most $k$ coordinates satisfy $|z_a|>\delta\sqrt N$. So the ball is covered by the sets $D_S=\{|z|^2\le LN,\ |z_a|\le\delta\sqrt N\text{ for }a\notin S\}$, where $S$ is the image of one of the $M^k$ maps from $\{1,\dots,k\}$ to $\{1,\dots,M\}$. Let $Z_S$ be the average of $\exp(\mathbf 1_{D_S}(z)\,z\cdot u_\sigma)$ over $\sigma$ and $z$. Then $Z\le2\sum_SZ_S$.
+
+\emph{Comparison.} The energy in $Z_S$ is linear in the entries, with the coefficients $\varphi_{(a,i)}(\sigma,z)=\sqrt{b/N}\,z_a\sigma_i\mathbf 1_{D_S}(z)$. We have $\sum\varphi_{(a,i)}^2\le bLN$ and $|\varphi_{(a,i)}|\le\sqrt b\,\delta$ for $a\notin S$. If the patterns outside $S$ are replaced by Gaussian patterns $g_a$, then $Z_S$ is at most $1$ plus the partition function of the squares of the fields of $x_a$, $a\in S$, and $g_a$, $a\notin S$. This is at most twice the partition function in Theorem~\ref{thm:pp:hopfield-retained-patterns}(2), so the mean of its logarithm is at most $\log2+N(P+\varepsilon)$ for large $N$. By Theorem~\ref{thm:pp:linear-energy-retained},
+\[
+ \frac1N\,\mathbb E\log\sum_SZ_S\le P+\varepsilon+C\delta+\frac{k\log M}{tN}+2R^2bLt+\frac{\log2}N ,
+\]
+where $C$ depends on $b$, $L$ and $R$.
+
+\emph{Large norms.} For every $x$ we have $Z_S\ge1$, because the mean of the energy over $\sigma$ is $0$, and $\log Z\le b\|x\|^2/2$. So $\log Z\le\log2+\log\sum_SZ_S+b\|x\|^4/(2\Lambda N)$ for all $x$. The entries are sub-Gaussian with the variance factor $R^2$, so $\mathbb E\|x\|^4\le C'N^2$ by Lemma~\ref{lem:pp:matrix-norm-moments}, and the last term is at most $bC'/(2\Lambda)$ per spin.
+
+Choose $\Lambda$ large, then $\delta$ small, then $k$ and $t$, and then $N$ large.
+\end{proof}
+
+\begin{theorem}[The limit of the Hopfield model with random signs]\label{thm:pp:hopfield-sign-limit}
+  \lean{SpinGlasses.exists_tendsto_integral_rademacher_isLUB,
+        SpinGlasses.tendsto_integral_perceptronFreeEnergy_half_mul_sq_of_abs_le}
+  \leanok
+  \uses{thm:pp:hopfield-bounded-upper, thm:pp:hopfield-condensed-pattern, thm:pp:quadratic-uniform-field}
+\litsource{Ali, Boursier, Chen, Ho, Issa and Mourrat 2026, arXiv:2611.03306, Corollary~1.5, Eq.~(1.16), for random signs; no source found for the more general laws}
+Let $b>0$, $\alpha>0$ and $M_N/N\to\alpha$. Let $Q(h)$ be the limit of the free energy per spin of the Hopfield model with Gaussian patterns in the uniform field $h$. Let the entries of the patterns be independent with mean $0$, variance $1$ and values in $[-R,R]$, and let the entries of the first pattern be $\pm1$. Then
+\[
+ \lim_{N\to\infty}\frac1N\,\mathbb E\log\Bigl(2^{-N}\sum_\sigma\exp\Bigl(\frac b2\sum_{a\le M_N}(N^{-1/2}\sigma\cdot x_a)^2\Bigr)\Bigr)=\sup_{|h|\le b}\Bigl(Q(h)-\frac{h^2}{2b}\Bigr).
+\]
+In particular this holds for independent random signs, at every temperature and every load $\alpha>0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The right side is the number $P$ in Theorem~\ref{thm:pp:hopfield-condensed-pattern}(1). The lower bound is part (2) of that theorem, and the upper bound is Theorem~\ref{thm:pp:hopfield-bounded-upper}.
 \end{proof}
 
 \begin{lemma}[The recursion for a quadratic activation]\label{lem:pp:quadratic-path-value}

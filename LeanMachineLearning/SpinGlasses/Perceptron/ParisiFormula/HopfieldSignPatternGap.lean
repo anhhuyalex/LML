@@ -52,8 +52,8 @@ model, see `SpinGlasses.exists_const_tendsto_hopfield_freeEnergy`.
 * A. Ali, J. Boursier, H.-B. Chen, F.-H. Ho, V. Issa, J.-C. Mourrat, *Free energy of the Hopfield
   model*, 2026, arXiv:2611.03306, Proposition 1.6: the limit for random signs is
   larger than the one for Gaussian patterns if `α < (π - 2)² / (8 π)` and `b` is larger than an
-  explicit number that depends on `α`. Theorem 1.1 there is a formula for random signs at every
-  temperature and load, which is not formalized here.
+  explicit number that depends on `α`. Corollary 1.5 there is a formula for random signs at every
+  temperature and load, see `HopfieldBoundedPatternLimit.lean`.
 
 No source was found for the gap at every `b > 1`.
 -/

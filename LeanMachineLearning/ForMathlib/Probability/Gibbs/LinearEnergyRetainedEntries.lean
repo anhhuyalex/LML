@@ -5,8 +5,6 @@ Authors: LML Contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.Pi
-public import Mathlib.MeasureTheory.Measure.Tilted
 public import TauCeti.Probability.Moments.SubGamma
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
@@ -14,7 +12,6 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilte
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.LinearEnergyUniversality
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionUpperTail
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.LogSumExp
-import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
@@ -222,15 +219,16 @@ private theorem integrable_abs_and_pow_three_mul_exp {κ : Measure ℝ} [IsProba
   rw [Real.norm_of_nonneg (by positivity)]
   gcongr
 
-/-- **A finite family of linear energies with different retained entries.** For each member `j` of a
-finite family let `w j a + ∑ k, x k * φ j k a` be an energy with bounded `w j`, with
-`∑ k, φ j k a ^ 2 ≤ s`, and with `|φ j k a| ≤ c` for all entries `k` outside a set `A j`. The entries
-`x k` are independent with `|x k| ≤ R` and with the laws `μ k`. The laws `ν k` have the same first two
-moments. Both have first absolute moments at most `m` and
+/-- **A finite family of linear energies with different retained entries.** For each member `j` of
+a finite family let `w j a + ∑ k, x k * φ j k a` be an energy with bounded `w j`, with
+`∑ k, φ j k a ^ 2 ≤ s`, and with `|φ j k a| ≤ c` for all entries `k` outside a set `A j`. The
+entries `x k` are independent with `|x k| ≤ R` and with the laws `μ k`. The laws `ν k` have the
+same first two moments. Both have first absolute moments at most `m` and
 `𝔼 |x k| ^ 3 exp (2 c |x k|) + 𝔼 |y k| ^ 3 exp (2 c |y k|) ≤ B`. If every member has a mean free
-energy of at most `D` after the replacement of the entries outside `A j` by independent entries with
-the laws `ν k`, then for every `t ∈ (0, 1]` the mean of `log ∑ j, ∫ exp (w j + ∑ k, x k * φ j k) dη`
-is at most `D + exp (2 c m) B c s + log |J| / t + 2 R ^ 2 s t`. -/
+energy of at most `D` after the replacement of the entries outside `A j` by independent entries
+with the laws `ν k`, then for every `t ∈ (0, 1]` the mean of
+`log ∑ j, ∫ exp (w j + ∑ k, x k * φ j k) dη` is at most
+`D + exp (2 c m) B c s + log |J| / t + 2 R ^ 2 s t`. -/
 theorem integral_log_sum_integral_exp_add_sum_mul_le_of_piecewise [Nonempty K] {J : Type*}
     [Fintype J] [Nonempty J] {w : J → α → ℝ} {φ : J → K → α → ℝ} (A : J → Set K)
     [∀ j, DecidablePred (· ∈ A j)]

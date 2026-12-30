@@ -459,6 +459,7 @@ public import LeanMachineLearning.ForMathlib.Data.Fin.CommonPrefix
 public import LeanMachineLearning.ForMathlib.Data.Fin.SigmaValInjective
 public import LeanMachineLearning.ForMathlib.Data.Fin.SuccAbovePerm
 public import LeanMachineLearning.ForMathlib.Data.Finset.EraseParity
+public import LeanMachineLearning.ForMathlib.Data.Finset.FunctionImage
 public import LeanMachineLearning.ForMathlib.Data.Finset.MapSwap
 public import LeanMachineLearning.ForMathlib.Data.Finset.MaximalPairwise
 public import LeanMachineLearning.ForMathlib.Data.Finset.NoncommProdSmul
@@ -1349,6 +1350,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussianJensen
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussianShift
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussianTail
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.SquareLinearizationBall
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianAffineCover
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianChiSqTails
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianDirection
@@ -1551,6 +1553,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingSurfaceTensi
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingVolume
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.JointReplicaLaw
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LevelSetFreeEnergy
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LinearEnergyRetainedEntries
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LinearEnergyUniversality
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LinearFieldStein
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LinearFormLogPartitionGrowth
@@ -2021,8 +2024,10 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Exp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.HoeffdingLogSumExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.HoeffdingSharp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.LogSumExp
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.MatrixNormMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.MaximumTail
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Mixture
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.OperatorNormMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.PartialIntegral
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.QuadraticExponentialMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Quantile
@@ -2719,6 +2724,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConst
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraintReplicaSymmetric
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraintSmallDensity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraintThreshold
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HopfieldBoundedPatternLimit
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HopfieldCondensedPattern
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HopfieldRetainedPatterns
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HopfieldSignPatternGap

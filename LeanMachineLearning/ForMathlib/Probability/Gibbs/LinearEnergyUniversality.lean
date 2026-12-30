@@ -162,9 +162,9 @@ private theorem integrable_abs_pow_of_integrable_mul_exp (hc0 : 0 ≤ c) {κ : M
   rw [Real.norm_of_nonneg (by positivity)]
   exact le_mul_of_one_le_right (by positivity) (Real.one_le_exp (by positivity))
 
-/-- **Growth of the free energy of a linear energy.** If `|w a| ≤ A` and `|φ k a| ≤ c`, then the free
-energy `log ∫ exp (w a + ∑ k, x k * φ k a) dη(a)` is at most `|log η(univ)| + A + ∑ k, |x k| c` in
-absolute value. -/
+/-- **Growth of the free energy of a linear energy.** If `|w a| ≤ A` and `|φ k a| ≤ c`, then the
+free energy `log ∫ exp (w a + ∑ k, x k * φ k a) dη(a)` is at most
+`|log η(univ)| + A + ∑ k, |x k| c` in absolute value. -/
 theorem abs_log_integral_exp_add_sum_mul_le (hw : Measurable w) (hA : ∀ a, |w a| ≤ A)
     (hφ : ∀ k, Measurable (φ k)) (hc : ∀ k a, |φ k a| ≤ c) (x : K → ℝ) :
     |Real.log (∫ a, Real.exp (w a + ∑ k, x k * φ k a) ∂η)| ≤

@@ -79,12 +79,12 @@ theorem exp_half_norm_sq_le_two_mul_integral_indicator (a : F) {T : ℝ}
   have h2 (z : F) : Real.exp (⟪z, a⟫ - ‖a‖ ^ 2 / 2) * {z : F | ‖z‖ ^ 2 ≤ T}.indicator 1 z =
       Real.exp (-(‖a‖ ^ 2 / 2)) * {z : F | ‖z‖ ^ 2 ≤ T}.indicator (fun z => Real.exp ⟪z, a⟫) z := by
     by_cases hz : z ∈ {z : F | ‖z‖ ^ 2 ≤ T}
-    · rw [indicator_of_mem hz, indicator_of_mem hz, Pi.one_apply, mul_one, sub_eq_neg_add,
-        Real.exp_add]
+    · simp only [indicator_of_mem hz, Pi.one_apply, mul_one]
+      rw [sub_eq_neg_add, Real.exp_add]
     · rw [indicator_of_notMem hz, indicator_of_notMem hz, mul_zero, mul_zero]
   simp only [h2, integral_const_mul, h1] at hcm
   have h3 := mul_le_mul_of_nonneg_left (hhalf.trans_eq hcm.symm) (Real.exp_pos (‖a‖ ^ 2 / 2)).le
-  rw [← mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_mul] at h3
+  rw [Real.exp_neg, mul_inv_cancel_left₀ (Real.exp_pos _).ne'] at h3
   linarith
 
 end ProbabilityTheory

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 import LeanMachineLearning.ForMathlib.Analysis.Normed.UnitBallNet
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
@@ -271,10 +272,7 @@ private theorem integral_log_sum_exp_add_sum_sq_nonneg (hb : 0 ≤ b) {N m k : �
       ∑ a, b / 2 * patternField[N, σ, x a] ^ 2 +
       ∑ a, b / 2 * patternField[N, σ, g a] ^ 2)) ∂patternLaw[m, N] := by
   refine mul_nonneg (by positivity) (integral_nonneg fun g => Real.log_nonneg ?_)
-  rw [← inv_mul_cancel₀ (by positivity : (2 : ℝ) ^ N ≠ 0)]
-  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-  exact le_of_eq_of_le (by simp) (Finset.card_nsmul_le_sum _ _ (1 : ℝ) fun σ _ =>
-    Real.one_le_exp (by positivity))
+  exact Finset.one_le_inv_mul_sum_exp (by positivity) (by simp) fun σ _ => by positivity
 
 /-- The energy of one configuration, with Gaussian patterns and a base energy `h`, is integrable. -/
 private theorem integrable_energy_add_sum_sq {N m : ℕ} (hN : N ≠ 0) (h : (Fin N → ℤˣ) → ℝ)
