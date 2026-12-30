@@ -6466,26 +6466,18 @@ $\sqrt{V/2}\,|\lambda|\le1$.
 \end{theorem}
 \begin{proof}
   \leanok
+  \uses{lem:boucheron:doubling}
 The zero truncation implies $V\ge0$. For fixed $n$ set $Y=X_n-\int X_n\,d\mu$.
 Multiplication by a constant rescales both sides of the variance inequality by its square,
-so the same inequality holds for $Y$. Write $M(t)=\int e^{tY}\,d\mu$,
-$q=\lambda^2 V/4$ and $D=V/(4(1-q))$. For $|t|\le|\lambda|$, the variance inequality
-at $c=t/2$ gives
+so the same inequality holds for $Y$. Write $M(t)=\int e^{tY}\,d\mu$. For $|t|\le|\lambda|$,
+the variance inequality at $c=t/2$ gives
 \[
 (1-t^2V/4)M(t)\le M(t/2)^2.
 \]
-The bound $-\log(1-u)\le u/(1-u)$ for $0\le u<1$ yields
-$M(t)\le e^{t^2D}M(t/2)^2$.
-
-If $|Y|\le K$ almost everywhere, the quadratic bound for the exponential on $[-1,1]$
-and $\int Y\,d\mu=0$ give $M(t)\le e^{t^2K^2}$ for $|t|K\le1$. Iterating the
-previous recurrence shows
-\[
-M(t)\le\exp\bigl(t^2(2D+K^2/2^j)\bigr)
-\qquad (|t|K\le2^j,\ |t|\le|\lambda|).
-\]
-For $t=\lambda$ let $j$ tend to infinity. This gives the stated bound for every
-centered truncation, for both signs of the parameter.
+Since $\int Y\,d\mu=0$, we have $M(t)=1+o(t)$ at $0$. Lemma~\ref{lem:boucheron:doubling} gives
+$M(\lambda)\le(1-\lambda^2V/4)^{-2}$, and the bound $-\log(1-u)\le u/(1-u)$ for $0\le u<1$
+turns this into the stated bound, for every centered truncation and for both signs of the
+parameter.
 
 The means cancel in $(\int e^{tX_n})(\int e^{-tX_n})$, so that product is bounded
 uniformly in $n$ for $t^2V<4$. Write the product as one integral over two independent

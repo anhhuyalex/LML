@@ -310,6 +310,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinomialF
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ComplexProdOneAdd
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ComplexSqrtBoundary
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.CoshParameter
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.DoublingInequality
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpDominatesLinear
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpLogInvBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpMulBound

@@ -91,6 +91,51 @@ For every point $x$ of a product space and every set $s$ of indices, let a prope
 Describe a set $s$ by the vector of the bits $\mathbf 1_{i\in s}$. The projection that forgets the bit $i$ gives the same vectors for $s$ and for $s\setminus\{i\}$, which has the property if $s$ has it. So the projection has as many elements as there are sets with the property that do not contain $i$. This does not depend on $x_i$, and Theorem~\ref{thm:boucheron:combinatorial-entropy} applies with $b=2$.
 \end{proof}
 
+\section{Variance bounds and exponential moments (Chapter~3)}\label{sec:boucheron:variance}
+
+The Efron--Stein inequality and its consequences are in Tau~Ceti. This section adds the remaining statements of the chapter. Lemma~3.22, by which averaging out a variable does not increase the mean variance, is \texttt{ProbabilityTheory.variance\_integral\_prod\_right\_le}. Exercise~3.22, the Poincar\'e inequality $\operatorname{Var}f(X)\le4\,\mathbb E f'(X)^2$ for the density $\frac12e^{-|x|}$, is the case $c=1$, $m=0$ of Theorem~\ref{thm:vanhandel:hazard-poincare}, which holds for every law with a lower bound on the hazard rate.
+
+\begin{lemma}[Iterated squaring]\label{lem:boucheron:doubling}
+  \lean{Real.le_inv_sq_of_one_sub_mul_le_sq_half, Real.le_one_of_le_sq_succ}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Lemma~3.19, there for $a=1$ and $x\in(0,1)$}
+Let $a\ge0$ and $ax^2<1$. Let $g\ge0$ satisfy $(1-ay^2)\,g(y)\le g(y/2)^2$ for all $y$ between $0$ and $x$, and $g(y)=1+o(y)$ as $y\to0$. Then $g(x)\le(1-ax^2)^{-2}$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $h(y)=(1-ay^2)^2g(y)$. By Bernoulli's inequality $(1-u/4)^4\ge1-u$, so with $u=ay^2$
+\[
+h(y)\le(1-u)\,g(y/2)^2\le(1-u/4)^4g(y/2)^2=h(y/2)^2 .
+\]
+Hence $h(x)\le h(x2^{-n})^{2^n}\le\exp\big(2^n(g(x2^{-n})-1)\big)$ for every $n$, and the right side tends to $1$. The book takes logarithms and sums the resulting series instead.
+\end{proof}
+
+\begin{theorem}[Exponential moments from a variance bound]\label{thm:boucheron:exp-variance}
+  \lean{ProbabilityTheory.integrable_and_integral_exp_mul_sub_integral_le_inv_of_variance_exp_truncation_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Equation~(3.6), where exponential integrability is assumed}
+Let $X$ be a real random variable and $X_n=\max(-n,\min(n,X))$. Suppose that $\operatorname{Var}(e^{cX_n})\le Vc^2\,\mathbb E\,e^{2cX_n}$ for all $n$ and all $c$ with $c^2V<1$. Then $X$ and $e^{\lambda X}$ are integrable for $\lambda^2V<4$, and
+\[
+\mathbb E\,e^{\lambda(X-\mathbb EX)}\le\Big(1-\frac{\lambda^2V}4\Big)^{-2}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:boucheron:doubling}
+For a truncation let $g(\lambda)=\mathbb E\,e^{\lambda(X_n-\mathbb EX_n)}$. The assumption for $c=\lambda/2$ is the inequality of Lemma~\ref{lem:boucheron:doubling} with $a=V/4$, and $g(0)=1$, $g'(0)=0$. The passage to the limit $n\to\infty$, which also gives the integrability, is the one in the proof of Theorem~\ref{thm:sg-tal:st-herbst-iteration}.
+\end{proof}
+
+\begin{lemma}[Variance of the square root]\label{lem:boucheron:variance-sqrt}
+  \lean{ProbabilityTheory.integral_mul_variance_sqrt_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~3.19, there under the assumption $\operatorname{Var}X\le a\,\mathbb EX$}
+For a square-integrable $X\ge0$ we have $\mathbb EX\cdot\operatorname{Var}\sqrt X\le\operatorname{Var}X$. In particular $\operatorname{Var}\sqrt X\le a$ if $\operatorname{Var}X\le a\,\mathbb EX$ and $\mathbb EX>0$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $m=\mathbb EX$. Then $(X-m)^2=(\sqrt X-\sqrt m)^2(\sqrt X+\sqrt m)^2\ge m\,(\sqrt X-\sqrt m)^2$, and $\operatorname{Var}\sqrt X\le\mathbb E(\sqrt X-\sqrt m)^2$.
+\end{proof}
+
 \section{Birg\'e's inequality (Section~4.12)}\label{sec:boucheron:birge}
 
 Let $h(a,b)=a\log\frac ab+(1-a)\log\frac{1-a}{1-b}$ be the relative entropy of two Bernoulli laws, and let $D(P\|Q)$ be the relative entropy. Tau Ceti has the joint convexity of $h$ and the inequality $h(P(A),Q(A))\le D(P\|Q)$, which is Theorem~4.20 of the book.
