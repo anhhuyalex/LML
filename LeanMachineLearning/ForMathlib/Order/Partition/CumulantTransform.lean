@@ -190,8 +190,8 @@ theorem cumulantTransform_map [DecidableEq β] [CommRing R] (e : α ↪ β)
   split_ifs
   · rfl
   · refine Fintype.sum_equiv (comapOrderIso e e.injective.injOn rfl).toEquiv _ _ fun Q ↦ ?_
-    rw [OrderIso.coe_toEquiv, comapOrderIso_apply, copy_rfl, blockProduct_comap,
-      cumulantCoefficient_def, cumulantCoefficient_def, card_parts_comap]
+    rw [OrderIso.coe_toEquiv, comapOrderIso_apply, copy_rfl, blockProduct_comap]
+    simp only [cumulantCoefficient_def, card_parts_comap]
 
 /-- The block product of a bound partition factors over the outer partition.
 

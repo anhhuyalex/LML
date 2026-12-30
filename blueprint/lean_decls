@@ -132,7 +132,7 @@ Depth.partitionOfUnity_approx
 Depth.partitionOfUnity_network_size
 Depth.SobolevBall
 Depth.exists_mlp_abs_eval_sub_le_of_mem_sobolevBall
-Depth.sobolevBallApprox_optimalSize
+Depth.exists_mlp_optimalSize_of_mem_sobolevBall
 Learning.RoundRobin.nextAction
 Learning.Algorithm.roundRobin
 Learning.RoundRobin.pullCount_mul

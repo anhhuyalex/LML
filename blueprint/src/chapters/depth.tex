@@ -811,7 +811,7 @@ For $d+r\le1$ the theorem holds with $0$ in place of $d+r-2$.
 
 \begin{corollary}[Size for a given accuracy]\label{cor:sobolevOptimal}
   \uses{def:sobolevBall, def:renorm:mlp}
-  \lean{Depth.sobolevBallApprox_optimalSize}
+  \lean{Depth.exists_mlp_optimalSize_of_mem_sobolevBall}
 \litsource{Compare Telgarsky, Theorem~5.3 (due to Yarotsky, 2016; the original was not checked); here it is a consequence of Theorem~\ref{thm:sobolevBallApprox}}
 Let $d\in\mathbb N$, $r\ge1$ and $M\in\mathbb R$. There is a constant $C=C(d,r,M)$ such that for all $0<\epsilon\le\frac12$ and all $g\in\mathcal{W}^r_\infty(M)$ there is a ReLU network $f$ with
 \[

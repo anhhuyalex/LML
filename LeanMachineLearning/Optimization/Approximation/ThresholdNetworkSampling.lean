@@ -57,7 +57,7 @@ private lemma continuous_extractBias {d : ℕ} :
     Continuous (fun wb : Fin (d + 1) → ℝ => extractBias wb) :=
   continuous_apply _
 
-lemma barronSamplingBound_measurability
+lemma measurable_threshold_inner_extractWeights_sub
     {d : ℕ} {Ω_x : Type*} [MeasurableSpace Ω_x]
     (x_embed : Ω_x → EuclideanSpace ℝ (Fin d)) (hx_meas : Measurable x_embed) :
     Measurable (fun (p : (Fin (d + 1) → ℝ) × Ω_x) =>
@@ -84,7 +84,7 @@ lemma barronSamplingBound_measurability
   · exact hm1
   · exact continuous_extractBias.measurable.comp measurable_fst
 
-lemma barronSamplingBound_L2
+lemma memLp_threshold_inner_extractWeights_sub
     {d : ℕ} {Ω_x : Type*} [MeasurableSpace Ω_x]
     (x_embed : Ω_x → EuclideanSpace ℝ (Fin d)) (hx_meas : Measurable x_embed)
     (P : Measure Ω_x) [IsProbabilityMeasure P]
@@ -115,7 +115,7 @@ lemma barronSamplingBound_L2
       NeuralNetwork.threshold (inner ℝ (extractWeights w) (x_embed x) - extractBias w))
     (p := 2) (μ := P) (C := 1) h_ae h_bound
 
-lemma barronSamplingBound_integrability_pos
+lemma integrable_threshold_inner_extractWeights_sub
     {d : ℕ} {Ω_x : Type*}
     (x_embed : Ω_x → EuclideanSpace ℝ (Fin d))
     (x : Ω_x) (μ : Measure (Fin (d + 1) → ℝ)) [IsFiniteMeasure μ] :
@@ -150,7 +150,7 @@ lemma barronSamplingBound_integrability_pos
       (p := 1) (μ := μ) (C := 1) h_ae h_bound
   exact h_mem.integrable le_rfl
 
-lemma barronSamplingBound_hB
+lemma integral_threshold_inner_extractWeights_sub_sq_le_one
     {d : ℕ} {Ω_x : Type*} [MeasurableSpace Ω_x]
     (x_embed : Ω_x → EuclideanSpace ℝ (Fin d)) (hx_meas : Measurable x_embed)
     (P : Measure Ω_x) [IsProbabilityMeasure P]
@@ -158,7 +158,7 @@ lemma barronSamplingBound_hB
     ∫ (x : Ω_x),
         (NeuralNetwork.threshold (inner ℝ (extractWeights w) (x_embed x) - extractBias w)) ^ 2 ∂P
       ≤ 1 := by
-  have h_L2 := barronSamplingBound_L2 x_embed hx_meas P w
+  have h_L2 := memLp_threshold_inner_extractWeights_sub x_embed hx_meas P w
   have h_int_bound :
       ∫ (x : Ω_x),
           (NeuralNetwork.threshold (inner ℝ (extractWeights w) (x_embed x) - extractBias w)) ^ 2 ∂P
@@ -206,10 +206,11 @@ theorem exists_threshold_integral_sub_sq_le_of_mem_barronClass
     rw [InfiniteWidthNetwork.mass] at h
   obtain ⟨w, s, hs, h⟩ := exists_signs_integral_sq_le P _ _ (by positivity) hmass
     (fun wb ω => NeuralNetwork.threshold (inner ℝ (extractWeights wb) (x_embed ω) - extractBias wb))
-    (barronSamplingBound_measurability x_embed hx_meas) (barronSamplingBound_L2 x_embed hx_meas P)
-    (fun x => barronSamplingBound_integrability_pos x_embed x _)
-    (fun x => barronSamplingBound_integrability_pos x_embed x _)
-    (barronSamplingBound_hB x_embed hx_meas P) hk
+    (measurable_threshold_inner_extractWeights_sub x_embed hx_meas)
+    (memLp_threshold_inner_extractWeights_sub x_embed hx_meas P)
+    (fun x => integrable_threshold_inner_extractWeights_sub x_embed x _)
+    (fun x => integrable_threshold_inner_extractWeights_sub x_embed x _)
+    (integral_threshold_inner_extractWeights_sub_sq_le_one x_embed hx_meas P) hk
   refine ⟨fun i => extractWeights (w i), fun i => extractBias (w i), s, hs,
     (le_of_eq ?_).trans (h.trans_eq (by ring))⟩
   refine integral_congr_ae (.of_forall fun ω => ?_)

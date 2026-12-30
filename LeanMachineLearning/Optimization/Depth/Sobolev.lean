@@ -41,7 +41,8 @@ notes (Telgarsky 2021), following Yarotsky (2016) and Schmidt-Hieber (2017).
   notes have the degree r, see `taylor_degree_source_counterexample`.
 * `exists_mlp_abs_eval_sub_le_of_mem_sobolevBall` : Theorem 5.4 with explicit constants, which
   differ from those of the notes.
-* `sobolevBallApprox_optimalSize` : error ε with O(log(1/ε)) layers and O(ε^{−d/r} log(1/ε)) nodes.
+* `exists_mlp_optimalSize_of_mem_sobolevBall` : error ε with O(log(1/ε)) layers and
+  O(ε^{−d/r} log(1/ε)) nodes.
 
 -/
 
@@ -678,7 +679,8 @@ theorem exists_mlp_abs_eval_sub_le_of_mem_sobolevBall (k : ℕ) {d r s : ℕ} (h
   gcongr
   exact_mod_cast hcardU
 
-/-- The choice of the parameters in `sobolevBallApprox_optimalSize`: for given constants `A` and `B`
+/-- The choice of the parameters in `exists_mlp_optimalSize_of_mem_sobolevBall`: for given
+constants `A` and `B`
 there are `s` of order `ε ^ (-1 / r)` and `k` of order `log (1 / ε)` with
 `A / s ^ r + B 4 ^ (-k) ≤ ε`. -/
 private lemma exists_grid_and_depth {r : ℕ} (hr : 0 < r) {A B : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B) :
@@ -731,7 +733,7 @@ private lemma exists_grid_and_depth {r : ℕ} (hr : 0 < r) {A B : ℝ} (hA : 0 �
 There is a constant `C`, depending on `d`, `r` and `M`, such that each function of the Sobolev
 ball is approximated on `[0, 1]ᵈ` with the error `ε ≤ 1 / 2` by a ReLU network with at most
 `C log (1 / ε)` hidden layers and at most `C ε ^ (-d / r) log (1 / ε)` nodes. -/
-theorem sobolevBallApprox_optimalSize (d : ℕ) {r : ℕ} (hr : 0 < r) (M : ℝ) :
+theorem exists_mlp_optimalSize_of_mem_sobolevBall (d : ℕ) {r : ℕ} (hr : 0 < r) (M : ℝ) :
     ∃ C : ℝ, ∀ ε : ℝ, 0 < ε → ε ≤ 1 / 2 → ∀ g ∈ SobolevBall d r M,
       ∃ N : NeuralNetwork.MLP NeuralNetwork.relu d 1,
         (N.hiddenWidths.length : ℝ) ≤ C * Real.log (1 / ε) ∧

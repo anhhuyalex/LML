@@ -387,6 +387,7 @@ Counts by area at the audited revision, for the patterns that a review can chang
 | `barronSamplingBound` | `exists_threshold_integral_sub_sq_le_of_mem_barronClass` |
 | `depthSeparation` | `one_eighth_le_integral_abs_deltaTentIter_sub_eval` |
 | `sobolevBallApprox` | `exists_mlp_abs_eval_sub_le_of_mem_sobolevBall` |
+| `sobolevBallApprox_optimalSize` | `exists_mlp_optimalSize_of_mem_sobolevBall` |
 | `gaussianConstant` | `sqrt_two_pi_pow_div_det_eq` |
 | `orthogonalDecomposition` | `eq_mul_add_mul_one_sub` |
 

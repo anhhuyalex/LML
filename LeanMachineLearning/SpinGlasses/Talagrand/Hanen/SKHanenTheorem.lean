@@ -187,8 +187,8 @@ theorem sk_spin_covariance_moment_approx_of_reduced_mem {Θ : Set (ℝ × ℝ ×
   rcases Nat.even_or_odd' k with ⟨p, rfl | rfl⟩
   · rw [Nat.mul_div_cancel_left p two_pos, ← mul_assoc]
     exact sk_spin_covariance_even_moment_approx hΘ L p
-  · simp_rw [integral_pow_gaussianReal_odd, zero_mul, sub_zero,
-      show ((2 * p + 1 + 1 : ℕ) : ℝ) / 2 = (p + 1 : ℕ) by push_cast; ring, Real.rpow_natCast]
+  · have hp : ((2 * p + 1 + 1 : ℕ) : ℝ) / 2 = (p + 1 : ℕ) := by push_cast; ring
+    simp only [integral_pow_gaussianReal_odd, zero_mul, sub_zero, hp, Real.rpow_natCast]
     exact sk_spin_covariance_odd_moment_le hΘ L p
 
 /-- **Hanen's theorem for uniformly replica symmetric parameters.** Let `Θ` and `Θ'` be uniformly
