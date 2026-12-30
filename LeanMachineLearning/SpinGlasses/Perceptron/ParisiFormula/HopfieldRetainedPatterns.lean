@@ -5,13 +5,13 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.Normed.UnitBallNet
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogSumExpShift
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyConcentration
 import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.GramDeviation
-import LeanMachineLearning.ForMathlib.Topology.Order.UniformThresholdBound
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HopfieldCondensedPattern
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.QuadraticTruncation
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherParisiFormula
@@ -22,6 +22,38 @@ import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VectorOverlapUpp
 /-!
 # The Hopfield model with Gaussian patterns and finitely many given patterns
 
+The energy of a configuration `σ` is `b / 2` times the sum of the squares of the fields of `M N`
+Gaussian patterns, with `M N / N → α > 0`, plus the same expression for finitely many additional
+patterns `x a`. The limit `P` of the free energy of the Gaussian model is the limit as `K → ∞` of
+suprema over `s` of a variational value plus `b s² / 2`: one Gaussian pattern may have an overlap
+`s` of order one. This file proves that finitely many additional patterns do not increase the limit,
+if they are nearly orthogonal.
+
+* The energy of the additional patterns is `N b / 2` times the squared norm of the vector `m` of the
+  overlaps with them. If they are nearly orthogonal, then `m` is in a ball of radius about `1`, and
+  `|m|²` is, up to a small error, the largest of finitely many squares `(∑ a, y a m a)²` with
+  `|y| ≤ 1`. Each of these is the square of the overlap with the one vector `∑ a, y a x a`.
+* For one vector the bound of `VectorOverlapUpperBound.lean` holds, and the maximum over finitely
+  many vectors does not change the limit.
+* Finitely many random patterns with independent entries are nearly orthogonal: the second moment of
+  the deviation of their Gram matrix is of order `N`, which is small compared with `N²`.
+
+The threshold for `N` depends neither on the laws of the entries nor on the choice of the additional
+patterns. So the bound can be used in a comparison in which the patterns with a large overlap keep
+their law, and all others are replaced by Gaussian patterns.
+
+## Main results
+
+* `SpinGlasses.eventually_forall_integral_log_sum_exp_add_sum_sq_le`: given nearly orthogonal
+  patterns.
+* `SpinGlasses.eventually_forall_integral_integral_log_sum_exp_add_sum_sq_le`: random patterns with
+  independent bounded entries.
+
+## References
+
+* A. Ali, J. Boursier, H.-B. Chen, F.-H. Ho, V. Issa, J.-C. Mourrat, *Free energy of the Hopfield
+  model*, 2026, arXiv:2611.03306: the free energy of the Hopfield model. No source was found for
+  these two statements.
 -/
 
 public section
@@ -34,43 +66,6 @@ namespace SpinGlasses
 open scoped IsingPerturbation
 
 variable {f : ℝ → ℝ} {b α : ℝ} {M : ℕ → ℕ}
-
-/-- **Additional energies with a finite cover.** Let the activation `f` be bounded, and let
-`M N / N → α`. For every `η > 0` and for all large `N`, let the additional energy `h σ` be at most
-one of the `n` energies `h' k σ` for every configuration `σ`. If the mean free energy per spin with
-the additional energy `h' k` is at most `B` for every `k`, then it is at most `B + η` for `h`. The
-number `N` is large in terms of `f`, `n`, `η` and the sequence `M` only. -/
-theorem eventually_forall_integral_log_sum_exp_add_le_of_cover (hf : Measurable f) {C : ℝ≥0}
-    (hC : ∀ y, |f y| ≤ C) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) (κ : Type*)
-    [Finite κ] {η : ℝ} (hη : 0 < η) :
-    ∀ᶠ N : ℕ in atTop, ∀ (h : (Fin N → ℤˣ) → ℝ) (h' : κ → (Fin N → ℤˣ) → ℝ) (B : ℝ),
-      (∀ σ, ∃ k, h σ ≤ h' k σ) →
-      (∀ k, (N : ℝ)⁻¹ * ∫ x, Real.log ((2 ^ N)⁻¹ * ∑ σ : Fin N → ℤˣ, Real.exp (h' k σ +
-        ∑ a, f patternField[N, σ, x a])) ∂patternLaw[M N, N] ≤ B) →
-      (N : ℝ)⁻¹ * ∫ x, Real.log ((2 ^ N)⁻¹ * ∑ σ : Fin N → ℤˣ, Real.exp (h σ +
-        ∑ a, f patternField[N, σ, x a])) ∂patternLaw[M N, N] ≤ B + η := by
-  have := Fintype.ofFinite κ
-  have hlog : Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * Real.log (Fintype.card κ)) atTop (𝓝 0) := by
-    simpa using (tendsto_natCast_atTop_atTop (R := ℝ)).inv_tendsto_atTop.mul_const
-      (Real.log (Fintype.card κ))
-  obtain ⟨t, ht0, ht1, ht⟩ := hlog.exists_eventually_div_add_mul_div_lt
-    (hM.mul_const ((C : ℝ) ^ 2)) hη
-  filter_upwards [ht, eventually_ne_atTop 0] with N htN hN0 h h' B hcov hB
-  have hN1 : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN0)
-  simp only [log_inv_two_pow_mul_sum_exp, ← add_assoc, inv_mul_le_iff₀ hN1] at hB ⊢
-  refine (integral_log_sum_exp_add_sum_le_of_cover (S := Fin N → ℤˣ)
-    (μ := fun _ : Fin (M N) => Measure.pi fun _ : Fin N => gaussianReal 0 1)
-    (g := fun _ σ y => f patternField[N, σ, y])
-    (C := fun _ => (C : ℝ)) (v := M N * C ^ 2) (fun _ σ => by fun_prop)
-    (fun _ _ _ => hC _) (by simp) (h' := fun k σ => -Real.log (2 ^ N) + h' k σ)
-    (h := fun σ => -Real.log (2 ^ N) + h σ)
-    (fun σ => (hcov σ).imp fun _ h => add_le_add_right h (-Real.log (2 ^ N))) hB ht0 ht1).trans ?_
-  have h4 := mul_le_mul_of_nonneg_left htN.le hN1.le
-  have h5 : (N : ℝ) * ((N : ℝ)⁻¹ * Real.log (Fintype.card κ) / t + (M N : ℝ) / N * C ^ 2 * t / 2) =
-      Real.log (Fintype.card κ) / t + M N * C ^ 2 * t / 2 := by field_simp
-  rw [h5] at h4
-  push_cast
-  linarith
 
 /-- The theorem for an energy of the overlap with a vector, for one activation function and without
 the types of the patterns. -/
@@ -100,31 +95,24 @@ variable {ι : Type*} [Fintype ι]
 /-- A finite set of vectors `y` of norm at most `1` such that `∑ a, m a ^ 2` is at most
 `(∑ a, y a * m a) ^ 2 + δ` for one of them, for every vector `m` with `∑ a, m a ^ 2 ≤ R`. -/
 private theorem exists_finset_sum_sq_le_sq_sum_mul_add {R δ : ℝ} (hδ : 0 < δ) :
-    ∃ T : Finset (ι → ℝ), (∀ y ∈ T, ∑ a, y a ^ 2 ≤ 1) ∧
+    ∃ T : Finset (EuclideanSpace ℝ ι), (∀ y ∈ T, ∑ a, y a ^ 2 ≤ 1) ∧
       ∀ m : ι → ℝ, ∑ a, m a ^ 2 ≤ R → ∃ y ∈ T, ∑ a, m a ^ 2 ≤ (∑ a, y a * m a) ^ 2 + δ := by
-  have hc (r : ℝ) : IsCompact {m : ι → ℝ | ∑ a, m a ^ 2 ≤ r} := by
-    refine Metric.isCompact_of_isClosed_isBounded (isClosed_le (by fun_prop) (by fun_prop))
-      (isBounded_iff_forall_norm_le.2 ⟨√r, fun m hm => ?_⟩)
-    refine (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg r)).2 fun a => Real.abs_le_sqrt ?_
-    exact (Finset.single_le_sum (fun a _ => sq_nonneg (m a)) (Finset.mem_univ a)).trans hm
-  have hnhds (m : ι → ℝ) : {m' | ∑ a, m' a ^ 2 <
-      (∑ a, (m a / √(∑ a, m a ^ 2)) * m' a) ^ 2 + δ} ∈ 𝓝 m := by
-    refine (isOpen_lt (by fun_prop) (by fun_prop)).mem_nhds ?_
-    have : ∑ a, m a / √(∑ a, m a ^ 2) * m a = √(∑ a, m a ^ 2) := by
-      simp only [div_mul_eq_mul_div, ← sq, ← Finset.sum_div, Real.div_sqrt]
-    simp only [mem_ofPred_eq, this]
-    rw [Real.sq_sqrt (by positivity)]
-    exact lt_add_of_pos_right _ hδ
-  obtain ⟨T, -, hT⟩ := (hc R).elim_nhds_subcover _ fun m _ => hnhds m
-  classical
-  refine ⟨T.image fun m a => m a / √(∑ a, m a ^ 2), ?_, fun m hm => ?_⟩
-  · simp only [Finset.mem_image, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, div_pow,
-      ← Finset.sum_div]
-    intro m _
-    rw [Real.sq_sqrt (by positivity)]
-    exact div_self_le_one _
-  · obtain ⟨m₀, h0, h1⟩ := mem_iUnion₂.1 (hT hm)
-    exact ⟨_, Finset.mem_image_of_mem _ h0, le_of_lt h1⟩
+  obtain ⟨T, h1, hT⟩ := (isCompact_closedBall (0 : EuclideanSpace ℝ ι)
+    √R).exists_finset_norm_sq_le_inner_sq_add hδ
+  refine ⟨T, fun y hy => ?_, fun m hm => ?_⟩
+  · rw [← EuclideanSpace.real_norm_sq_eq]
+    exact pow_le_one₀ (norm_nonneg _) (h1 y hy)
+  · obtain ⟨y, hy, h⟩ := hT (WithLp.toLp 2 m) (mem_closedBall_zero_iff.2
+      (Real.le_sqrt_of_sq_le (by simpa only [EuclideanSpace.real_norm_sq_eq] using hm)))
+    refine ⟨y, hy, ?_⟩
+    simpa only [EuclideanSpace.real_norm_sq_eq, PiLp.inner_apply, RCLike.inner_apply,
+      conj_trivial, mul_comm] using h
+
+/-- The square of the field in terms of the sum `∑ i, y i σ i`. -/
+private theorem patternField_sq_eq (N : ℕ) (σ : Fin N → ℤˣ) (y : Fin N → ℝ) :
+    patternField[N, σ, y] ^ 2 = (N : ℝ)⁻¹ * (∑ i, y i * ((σ i : ℤ) : ℝ)) ^ 2 := by
+  simp only [dotProduct, mul_assoc, ← Finset.mul_sum, mul_pow, inv_pow,
+    Real.sq_sqrt N.cast_nonneg, mul_comm (y _)]
 
 /-- The overlaps of a configuration with linear combinations of the given patterns. -/
 private theorem inv_mul_sum_sum_mul_div_mul {N : ℕ} (x : ι → Fin N → ℝ) (σ : Fin N → ℤˣ) (y : ι → ℝ)
@@ -186,21 +174,26 @@ private theorem eventually_forall_integral_log_sum_exp_add_sum_sq_le_of_min (hb 
     have h2 : s ^ 2 ≤ 1 := ((sq_lt_one_iff_abs_lt_one s).2 (abs_lt.2 hs)).le
     have h3 := mul_le_mul_of_nonneg_left h2 (by positivity : 0 ≤ b * κ / 2)
     linarith
-  filter_upwards [eventually_forall_integral_log_sum_exp_add_le_of_cover hf hC hM T
-    (by positivity : 0 < ε / 4), eventually_ne_atTop 0,
+  have hcover := eventually_forall_integral_log_sum_exp_add_sum_le_of_cover (l := atTop)
+    (S := fun N => Fin N → ℤˣ) (ι := fun N => Fin (M N)) (X := fun N _ => Fin N → ℝ)
+    (μ := fun N _ => Measure.pi fun _ : Fin N => gaussianReal 0 1)
+    (g := fun N _ σ y => min (b / 2 * patternField[N, σ, y] ^ 2) K) (fun _ _ σ => by fun_prop)
+    (fun _ _ _ _ => hC _) tendsto_natCast_atTop_atTop (by simpa only [Fintype.card_fin] using hM) T
+    (by positivity : 0 < ε / 4)
+  filter_upwards [hcover, eventually_ne_atTop 0,
     eventually_forall_integral_log_sum_exp_add_vector_overlap_le_of_bounded hf hC hα hM
       (g := fun s => b / 2 * (1 + κ) * s ^ 2 + ε / 4) (by fun_prop)
       hB (by positivity : 0 < ε / 4)] with N hcov hN0 hvec x hx
   have hN1 : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN0)
-  refine (hcov _ (fun y σ => N * (b / 2 * (1 + κ) * ((N : ℝ)⁻¹ * ∑ i,
+  simp only [log_inv_two_pow_mul_sum_exp, ← add_assoc] at hvec ⊢
+  refine (hcov _ (fun y σ => -Real.log (2 ^ N) + N * (b / 2 * (1 + κ) * ((N : ℝ)⁻¹ * ∑ i,
     (∑ a, y.val a * x a i) / √(1 + κ) * ((σ i : ℤ) : ℝ)) ^ 2 + ε / 4)) (P + b * κ / 2 + ε / 4 +
       ε / 4) (fun σ => ?_) fun y => hvec _ ?_).trans (by linarith)
   · obtain ⟨y, hy, h⟩ := hT _ (sum_sq_overlap_le hN0 hr hx σ)
     refine ⟨⟨y, hy⟩, ?_⟩
     have e (a : ι) : patternField[N, σ, x a] ^ 2 =
         N * ((N : ℝ)⁻¹ * ∑ i, x a i * ((σ i : ℤ) : ℝ)) ^ 2 := by
-      simp only [dotProduct, mul_assoc, ← Finset.mul_sum, mul_pow, inv_pow,
-        Real.sq_sqrt N.cast_nonneg, mul_comm (x a _)]
+      rw [patternField_sq_eq]
       field_simp
     rw [inv_mul_sum_sum_mul_div_mul, div_pow, Real.sq_sqrt hr.le, ← Finset.mul_sum]
     simp only [e, ← Finset.mul_sum]
@@ -214,12 +207,12 @@ private theorem eventually_forall_integral_log_sum_exp_add_sum_sq_le_of_min (hb 
 
 /-- **The Hopfield model with Gaussian patterns and finitely many given patterns.** Let `b ≥ 0`, and
 let `P` be the limit as `K → ∞` of the suprema over `s ∈ (-1, 1)` of the variational value at the
-overlap `s` for the activation `min (b y² / 2) K`, plus `b s² / 2`. Let `M N / N → α > 0`, let `κ ≥ 0`
-and `ε > 0`, and let `ι` be a finite set. For all large `N` and all vectors `x a`, `a ∈ ι`, such that
-every combination of them with coefficients of norm at most `1` has the squared norm at most
-`(1 + κ) N`, the mean free energy per spin of the model with `M N` Gaussian patterns and the given
-patterns `x a` is at most `P + b κ / 2 + ε`. The condition says that the matrix of the overlaps of
-the given patterns is at most `1 + κ`; it holds for the zero vectors. -/
+overlap `s` for the activation `min (b y² / 2) K`, plus `b s² / 2`. Let `M N / N → α > 0`, let
+`κ ≥ 0` and `ε > 0`, and let `ι` be a finite set. For all large `N` and all vectors `x a`, `a ∈ ι`,
+such that every combination of them with coefficients of norm at most `1` has the squared norm at
+most `(1 + κ) N`, the mean free energy per spin of the model with `M N` Gaussian patterns and the
+given patterns `x a` is at most `P + b κ / 2 + ε`. The condition says that the matrix of the overlaps
+of the given patterns is at most `1 + κ`; it holds for the zero vectors. -/
 theorem eventually_forall_integral_log_sum_exp_add_sum_sq_le (hb : 0 ≤ b) {P : ℝ}
     (hP : Tendsto (fun K : ℝ => ⨆ s : Ioo (-1 : ℝ) 1, (teacherParisiValue (Measure.dirac ())
       (fun _ _ y => min (b / 2 * y ^ 2) K) α s + b / 2 * (s : ℝ) ^ 2)) atTop (𝓝 P)) (hα : 0 < α)
@@ -236,12 +229,12 @@ theorem eventually_forall_integral_log_sum_exp_add_sum_sq_le (hb : 0 ≤ b) {P :
   have hCK : C / (2 * (C + 1) / ε) ≤ ε / 2 := by
     rw [div_div_eq_mul_div, div_le_iff₀ (by positivity)]
     linarith
-  filter_upwards [hC _ hK, eventually_forall_integral_log_sum_exp_add_sum_sq_le_of_min (ι := ι) hb hP
-    hα hM (2 * (C + 1) / ε) hκ (half_pos hε)] with N h1 h2 x hx
+  filter_upwards [hC _ hK, eventually_forall_integral_log_sum_exp_add_sum_sq_le_of_min (ι := ι) hb
+    hP hα hM (2 * (C + 1) / ε) hκ (half_pos hε)] with N h1 h2 x hx
   obtain ⟨hi, h3⟩ := h1 fun σ => ∑ a, b / 2 * patternField[N, σ, x a] ^ 2
   have h4 := (le_abs_self _).trans ((abs_integral_le_integral_abs).trans h3)
-  have him : Integrable (fun g : Fin (M N) → Fin N → ℝ => Real.log ((2 ^ N)⁻¹ * ∑ σ : Fin N → ℤˣ, Real.exp (
-      ∑ a, b / 2 * patternField[N, σ, x a] ^ 2 +
+  have him : Integrable (fun g : Fin (M N) → Fin N → ℝ => Real.log ((2 ^ N)⁻¹ *
+      ∑ σ : Fin N → ℤˣ, Real.exp (∑ a, b / 2 * patternField[N, σ, x a] ^ 2 +
         ∑ a, min (b / 2 * patternField[N, σ, g a] ^ 2) (2 * (C + 1) / ε)))) patternLaw[M N, N] := by
     simp only [log_inv_two_pow_mul_sum_exp]
     exact integrable_log_sum_exp fun σ => (integrable_const _).add ((integrable_const _).add
@@ -258,9 +251,6 @@ private theorem sum_half_mul_patternField_sq_le (hb : 0 ≤ b) {N k : ℕ} {R : 
     ∑ a, b / 2 * patternField[N, σ, x a] ^ 2 ≤ N * (b / 2 * k * R ^ 2) := by
   refine (Finset.sum_le_card_nsmul _ _ (N * (b / 2 * R ^ 2)) fun a _ => ?_).trans_eq
     (by simp; ring)
-  have h1 : patternField[N, σ, x a] ^ 2 = (N : ℝ)⁻¹ * (∑ i, x a i * ((σ i : ℤ) : ℝ)) ^ 2 := by
-    simp only [dotProduct, mul_assoc, ← Finset.mul_sum, mul_pow, inv_pow,
-      Real.sq_sqrt N.cast_nonneg, mul_comm (x a _)]
   have h2 : ∑ i, x a i ^ 2 ≤ N * R ^ 2 :=
     (Finset.sum_le_card_nsmul _ _ (R ^ 2) fun i _ => sq_le_sq.2
       ((hx a i).trans (le_abs_self R))).trans_eq (by simp)
@@ -270,9 +260,59 @@ private theorem sum_half_mul_patternField_sq_le (hb : 0 ≤ b) {N k : ℕ} {R : 
   rcases N.eq_zero_or_pos with rfl | hN
   · simp
   have hN1 : (0 : ℝ) < N := Nat.cast_pos.2 hN
-  rw [h1]
+  rw [patternField_sq_eq]
   have h4 := (inv_mul_le_iff₀ hN1).2 h3
   linarith [mul_le_mul_of_nonneg_left h4 (by positivity : 0 ≤ b / 2)]
+
+/-- The mean free energy per spin of the model with given patterns is nonnegative. -/
+private theorem integral_log_sum_exp_add_sum_sq_nonneg (hb : 0 ≤ b) {N m k : ℕ}
+    (x : Fin k → Fin N → ℝ) :
+    0 ≤ (N : ℝ)⁻¹ * ∫ g, Real.log ((2 ^ N)⁻¹ * ∑ σ : Fin N → ℤˣ, Real.exp (
+      ∑ a, b / 2 * patternField[N, σ, x a] ^ 2 +
+      ∑ a, b / 2 * patternField[N, σ, g a] ^ 2)) ∂patternLaw[m, N] := by
+  refine mul_nonneg (by positivity) (integral_nonneg fun g => Real.log_nonneg ?_)
+  rw [← inv_mul_cancel₀ (by positivity : (2 : ℝ) ^ N ≠ 0)]
+  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+  exact le_of_eq_of_le (by simp) (Finset.card_nsmul_le_sum _ _ (1 : ℝ) fun σ _ =>
+    Real.one_le_exp (by positivity))
+
+/-- The energy of one configuration, with Gaussian patterns and a base energy `h`, is integrable. -/
+private theorem integrable_energy_add_sum_sq {N m : ℕ} (hN : N ≠ 0) (h : (Fin N → ℤˣ) → ℝ)
+    (σ : Fin N → ℤˣ) : Integrable (fun g : Fin m → Fin N → ℝ =>
+      -Real.log (2 ^ N) + (h σ + ∑ a, b / 2 * patternField[N, σ, g a] ^ 2)) patternLaw[m, N] := by
+  refine (integrable_const _).add ((integrable_const _).add (integrable_finsetSum _ fun a _ => ?_))
+  exact (measurePreserving_eval (fun _ : Fin m => Measure.pi fun _ : Fin N => gaussianReal 0 1)
+    a).integrable_comp_of_integrable (g := fun y => b / 2 * patternField[N, σ, y] ^ 2)
+      (integrable_comp_patternField hN
+        ((TauCeti.integrable_pow_gaussianReal 0 1 2).const_mul (b / 2)) σ)
+
+/-- `k` given patterns with entries in `[-R, R]` increase the mean free energy per spin by at most
+`b k R² / 2`. -/
+private theorem integral_log_sum_exp_add_sum_sq_le_add_const (hb : 0 ≤ b) {N m k : ℕ} (hN : N ≠ 0)
+    {R : ℝ} {x : Fin k → Fin N → ℝ} (hx : ∀ a i, |x a i| ≤ R) :
+    (N : ℝ)⁻¹ * ∫ g, Real.log ((2 ^ N)⁻¹ * ∑ σ : Fin N → ℤˣ, Real.exp (
+        ∑ a, b / 2 * patternField[N, σ, x a] ^ 2 +
+        ∑ a, b / 2 * patternField[N, σ, g a] ^ 2)) ∂patternLaw[m, N] ≤
+      (N : ℝ)⁻¹ * ∫ g, Real.log ((2 ^ N)⁻¹ * ∑ σ : Fin N → ℤˣ, Real.exp (
+        ∑ a, b / 2 * patternField[N, σ, (0 : Fin k → Fin N → ℝ) a] ^ 2 +
+        ∑ a, b / 2 * patternField[N, σ, g a] ^ 2)) ∂patternLaw[m, N] + b / 2 * k * R ^ 2 := by
+  have h1 := integral_log_sum_exp_le_add_of_injective
+    (E := fun (g : Fin m → Fin N → ℝ) (σ : Fin N → ℤˣ) => -Real.log (2 ^ N) +
+      (∑ a, b / 2 * patternField[N, σ, x a] ^ 2 + ∑ a, b / 2 * patternField[N, σ, g a] ^ 2))
+    (H := fun (g : Fin m → Fin N → ℝ) (σ : Fin N → ℤˣ) => -Real.log (2 ^ N) +
+      (∑ a, b / 2 * patternField[N, σ, (0 : Fin k → Fin N → ℝ) a] ^ 2 +
+        ∑ a, b / 2 * patternField[N, σ, g a] ^ 2)) (integrable_energy_add_sum_sq hN _)
+    (integrable_energy_add_sum_sq hN _) Function.injective_id
+    (k := N * (b / 2 * k * R ^ 2)) fun g σ => by
+      have h2 := sum_half_mul_patternField_sq_le hb hx σ
+      have h3 : 0 ≤ ∑ a, b / 2 * patternField[N, σ, (0 : Fin k → Fin N → ℝ) a] ^ 2 := by positivity
+      rw [id_eq]
+      linarith
+  beta_reduce at h1
+  simp only [← log_inv_two_pow_mul_sum_exp] at h1
+  have hN1 : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
+  have h2 := mul_le_mul_of_nonneg_left h1 (inv_nonneg.2 hN1.le)
+  rwa [mul_add, inv_mul_cancel_left₀ hN1.ne'] at h2
 
 /-- A bound for all given patterns with entries in `[-R, R]`, from a bound `B` for the nearly
 orthogonal ones: the error is proportional to the squared deviation of the Gram matrix. -/
@@ -299,32 +339,54 @@ private theorem integral_log_sum_exp_add_sum_sq_le_add_gram (hb : 0 ≤ b) {N m 
     linarith [(Real.sqrt_le_left (by positivity)).2 h]
   · have h0 := hB 0 fun y _ => by
       simpa using (by positivity : 0 ≤ (1 + κ) * N)
-    have hi (h : (Fin N → ℤˣ) → ℝ) (σ : Fin N → ℤˣ) : Integrable (fun g : Fin m → Fin N → ℝ =>
-        -Real.log (2 ^ N) + (h σ + ∑ a, b / 2 * patternField[N, σ, g a] ^ 2)) patternLaw[m, N] := by
-      refine (integrable_const _).add ((integrable_const _).add (integrable_finsetSum _ fun a _ => ?_))
-      exact (measurePreserving_eval (fun _ : Fin m => Measure.pi fun _ : Fin N => gaussianReal 0 1)
-        a).integrable_comp_of_integrable (g := fun y => b / 2 * patternField[N, σ, y] ^ 2)
-          (integrable_comp_patternField hN
-            ((TauCeti.integrable_pow_gaussianReal 0 1 2).const_mul (b / 2)) σ)
-    have h1 := integral_log_sum_exp_le_add_of_injective
-      (E := fun (g : Fin m → Fin N → ℝ) (σ : Fin N → ℤˣ) => -Real.log (2 ^ N) +
-        (∑ a, b / 2 * patternField[N, σ, x a] ^ 2 + ∑ a, b / 2 * patternField[N, σ, g a] ^ 2))
-      (H := fun (g : Fin m → Fin N → ℝ) (σ : Fin N → ℤˣ) => -Real.log (2 ^ N) +
-        (∑ a, b / 2 * patternField[N, σ, (0 : Fin k → Fin N → ℝ) a] ^ 2 +
-          ∑ a, b / 2 * patternField[N, σ, g a] ^ 2)) (hi _) (hi _) Function.injective_id
-      (k := N * (b / 2 * k * R ^ 2)) fun g σ => by
-        have := sum_half_mul_patternField_sq_le hb hx σ
-        simp only [Pi.zero_apply, dotProduct_zero, id_eq, ne_eq, OfNat.ofNat_ne_zero,
-          not_false_eq_true, zero_pow, mul_zero, Finset.sum_const_zero]
-        linarith
-    beta_reduce at h1
-    simp only [← log_inv_two_pow_mul_sum_exp] at h1
-    have h2 := mul_le_mul_of_nonneg_left h1 (inv_nonneg.2 hN1.le)
-    rw [mul_add, inv_mul_cancel_left₀ hN1.ne'] at h2
+    have h2 := integral_log_sum_exp_add_sum_sq_le_add_const (m := m) hb hN hx
     have h3 : b / 2 * k * R ^ 2 ≤ b / 2 * k * R ^ 2 / (κ * N) ^ 2 * V :=
       (div_mul_cancel₀ _ (by positivity)).symm.trans_le
         (mul_le_mul_of_nonneg_left h (by positivity))
     linarith
+
+/-- The mean over random patterns: a bound `B` for the nearly orthogonal given patterns gives a
+bound for the patterns of a set `S` with independent entries in `[-R, R]`, with an error of order
+`1 / N`. -/
+private theorem integral_integral_log_sum_exp_add_sum_sq_le_add (hb : 0 ≤ b) {N m : ℕ} (hN : N ≠ 0)
+    {κ B R : ℝ} (hκ : 0 < κ) {ρ : Fin m → Fin N → Measure ℝ} [∀ a i, IsProbabilityMeasure (ρ a i)]
+    (h1 : ∀ a i, ∫ y, y ∂ρ a i = 0) (h2 : ∀ a i, ∫ y, y ^ 2 ∂ρ a i = 1)
+    (hR : ∀ a i, ∀ᵐ y ∂ρ a i, |y| ≤ R) (S : Finset (Fin m))
+    (hB : ∀ x : Fin S.card → Fin N → ℝ,
+      (∀ y : Fin S.card → ℝ, ∑ a, y a ^ 2 ≤ 1 → ∑ i, (∑ a, y a * x a i) ^ 2 ≤ (1 + κ) * N) →
+      (N : ℝ)⁻¹ * ∫ g, Real.log ((2 ^ N)⁻¹ * ∑ σ : Fin N → ℤˣ, Real.exp (
+        ∑ a, b / 2 * patternField[N, σ, x a] ^ 2 +
+        ∑ a, b / 2 * patternField[N, σ, g a] ^ 2)) ∂patternLaw[m, N] ≤ B) :
+    ∫ x : Fin m → Fin N → ℝ, (N : ℝ)⁻¹ * ∫ g, Real.log ((2 ^ N)⁻¹ * ∑ σ : Fin N → ℤˣ,
+        Real.exp (∑ a ∈ S, b / 2 * patternField[N, σ, x a] ^ 2 +
+          ∑ a, b / 2 * patternField[N, σ, g a] ^ 2)) ∂patternLaw[m, N]
+        ∂(Measure.pi fun a => Measure.pi (ρ a)) ≤
+      B + b / 2 * S.card * R ^ 2 / (κ * N) ^ 2 * (S.card ^ 2 * (N * R ^ 2)) := by
+  let e : Fin S.card ↪ Fin m := S.equivFin.symm.toEmbedding.trans (.subtype _)
+  have hsum (F : Fin m → ℝ) : ∑ a ∈ S, F a = ∑ c, F (e c) := by
+    rw [← Finset.sum_coe_sort]
+    exact (S.equivFin.symm.sum_comp fun a => F a).symm
+  -- the deviation of the Gram matrix
+  let V (z : Fin S.card → Fin N → ℝ) : ℝ :=
+    ∑ c, ∑ d, (∑ i, (z c i * z d i - if c = d then 1 else 0)) ^ 2
+  have hmp := TauCeti.measurePreserving_pi_comp_embedding (fun a => Measure.pi (ρ a)) e
+  obtain ⟨hVi, hV⟩ := integral_sum_sq_gram_sub_le_of_abs_le (μ := fun c => ρ (e c))
+    (fun c => h1 (e c)) (fun c => h2 (e c)) fun c => hR (e c)
+  rw [Fintype.card_fin, Fintype.card_fin] at hV
+  have hVe : Integrable (fun x : Fin m → Fin N → ℝ => V fun c => x (e c))
+      (Measure.pi fun a => Measure.pi (ρ a)) := hmp.integrable_comp_of_integrable hVi
+  have hbound := integral_mono_of_nonneg (.of_forall fun x : Fin m → Fin N → ℝ =>
+    integral_log_sum_exp_add_sum_sq_nonneg (m := m) hb fun c => x (e c))
+    ((integrable_const B).fun_add (hVe.const_mul (b / 2 * S.card * R ^ 2 / (κ * N) ^ 2))) (by
+      filter_upwards [Measure.ae_pi_of_ae (p := fun a (y : Fin N → ℝ) => ∀ i, |y i| ≤ R) fun a =>
+        Measure.ae_pi_of_ae (p := fun i y => |y| ≤ R) (hR a)] with x hx
+      exact integral_log_sum_exp_add_sum_sq_le_add_gram hb hN hκ hB fun c => hx (e c))
+  simp only [hsum]
+  refine hbound.trans ?_
+  rw [integral_add (integrable_const _) (hVe.const_mul _), integral_const_mul]
+  simp only [integral_const, probReal_univ, one_smul,
+    hmp.integral_comp_of_aestronglyMeasurable (g := V) hVi.aestronglyMeasurable]
+  gcongr
 
 /-- **The Hopfield model with Gaussian patterns and at most** `K` **random patterns.** Let `b`, `P`,
 `M` and `α` be as in `eventually_forall_integral_log_sum_exp_add_sum_sq_le`. For `ε > 0` and all
@@ -344,7 +406,6 @@ theorem eventually_forall_integral_integral_log_sum_exp_add_sum_sq_le (hb : 0 �
         Real.exp (∑ a ∈ S, b / 2 * patternField[N, σ, x a] ^ 2 +
           ∑ a, b / 2 * patternField[N, σ, g a] ^ 2)) ∂patternLaw[M N, N]
         ∂(Measure.pi fun a => Measure.pi (ρ a)) ≤ P + ε := by
-  -- the constants
   set κ := ε / (b + 1) with hκ
   have hκ0 : 0 < κ := by positivity
   have hbκ : b * κ / 2 ≤ ε / 2 := by
@@ -354,64 +415,19 @@ theorem eventually_forall_integral_integral_log_sum_exp_add_sum_sq_le (hb : 0 �
       (by linarith : b ≤ b + 1))]
   set C := b / 2 * K * R ^ 2 with hC
   have hC0 : 0 ≤ C := by positivity
-  have hlim : Tendsto (fun N : ℕ => C / κ ^ 2 * (K ^ 2 * (R ^ 2 + 1)) * (N : ℝ)⁻¹) atTop
-      (𝓝 0) := by
-    simpa using (tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul (C / κ ^ 2 * (K ^ 2 * (R ^ 2 + 1)))
+  have hlim : Tendsto (fun N : ℕ => C / κ ^ 2 * (K ^ 2 * R ^ 2) * (N : ℝ)⁻¹) atTop (𝓝 0) := by
+    simpa using (tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul (C / κ ^ 2 * (K ^ 2 * R ^ 2))
   filter_upwards [(Finset.range (K + 1)).eventually_all.2 fun k _ =>
       eventually_forall_integral_log_sum_exp_add_sum_sq_le (ι := Fin k) hb hP hα hM hκ0.le
         (by positivity : 0 < ε / 4), hlim.eventually_lt_const (by positivity : 0 < ε / 4),
       eventually_ne_atTop 0] with N hN hNε hN0 ρ _ h1 h2 hR S hS
   have hN1 : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN0)
-  have hSK := hN S.card (Finset.mem_range.2 (Nat.lt_succ_of_le hS))
-  let e : Fin S.card ↪ Fin (M N) := S.equivFin.symm.toEmbedding.trans (.subtype _)
-  have hsum (F : Fin (M N) → ℝ) : ∑ a ∈ S, F a = ∑ c, F (e c) := by
-    rw [← Finset.sum_coe_sort]
-    exact (S.equivFin.symm.sum_comp fun a => F a).symm
-  -- the mean free energy with `k` given patterns
-  let F (z : Fin S.card → Fin N → ℝ) : ℝ := (N : ℝ)⁻¹ * ∫ g, Real.log ((2 ^ N)⁻¹ *
-    ∑ σ : Fin N → ℤˣ, Real.exp (∑ c, b / 2 * patternField[N, σ, z c] ^ 2 +
-      ∑ a, b / 2 * patternField[N, σ, g a] ^ 2)) ∂patternLaw[M N, N]
-  -- the deviation of the Gram matrix
-  let V (z : Fin S.card → Fin N → ℝ) : ℝ :=
-    ∑ c, ∑ d, (∑ i, (z c i * z d i - if c = d then 1 else 0)) ^ 2
-  have hF0 (z : Fin S.card → Fin N → ℝ) : 0 ≤ F z := by
-    refine mul_nonneg (inv_nonneg.2 hN1.le) (integral_nonneg fun g => Real.log_nonneg ?_)
-    rw [← inv_mul_cancel₀ (by positivity : (2 : ℝ) ^ N ≠ 0)]
-    refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-    refine le_of_eq_of_le (by simp) (Finset.card_nsmul_le_sum _ _ (1 : ℝ) fun σ _ =>
-      Real.one_le_exp (by positivity))
-  have hmp := TauCeti.measurePreserving_pi_comp_embedding (fun a => Measure.pi (ρ a)) e
-  have h4 (y : ℝ) (hy : |y| ≤ R) : y ^ 4 ≤ R ^ 2 * y ^ 2 := by
-    have := mul_le_mul_of_nonneg_right (sq_le_sq.2 (hy.trans (le_abs_self R))) (sq_nonneg y)
-    linarith [show y ^ 4 = y ^ 2 * y ^ 2 by ring]
-  obtain ⟨hVi, hV⟩ := integral_sum_sq_gram_sub_le (μ := fun c => ρ (e c)) (m := R ^ 2 + 1)
-    (fun c => h1 (e c)) (fun c => h2 (e c))
-    (fun c i => .of_bound (by fun_prop) R (hR (e c) i)) (fun c i => by
-      have hi : Integrable (fun y => y ^ 2) (ρ (e c) i) := integrable_of_integral_eq_one (h2 _ i)
-      refine (integral_mono_of_nonneg (.of_forall fun y => by positivity) (hi.const_mul (R ^ 2))
-        ((hR (e c) i).mono fun y hy => h4 y hy)).trans ?_
-      rw [integral_const_mul, h2, mul_one]
-      exact le_add_of_nonneg_right zero_le_one) (by linarith [sq_nonneg R])
-  have hbound : ∀ᵐ x ∂(Measure.pi fun a => Measure.pi (ρ a)), F (fun c => x (e c)) ≤
-      P + b * κ / 2 + ε / 4 + b / 2 * S.card * R ^ 2 / (κ * N) ^ 2 * V (fun c => x (e c)) := by
-    filter_upwards [Measure.ae_pi_of_ae (p := fun a (y : Fin N → ℝ) => ∀ i, |y i| ≤ R) fun a =>
-      Measure.ae_pi_of_ae (p := fun i y => |y| ≤ R) (hR a)] with x hx
-    exact integral_log_sum_exp_add_sum_sq_le_add_gram hb hN0 hκ0 hSK fun c => hx (e c)
-  simp only [hsum]
-  have hVe : Integrable (fun x : Fin (M N) → Fin N → ℝ => V fun c => x (e c))
-      (Measure.pi fun a => Measure.pi (ρ a)) := hmp.integrable_comp_of_integrable hVi
-  refine (integral_mono_of_nonneg (.of_forall fun x => hF0 _) ((integrable_const _).fun_add
-    (hVe.const_mul _)) hbound).trans ?_
-  rw [integral_add (integrable_const _) (hVe.const_mul _),
-    integral_const_mul, integral_const, probReal_univ, one_smul,
-    hmp.integral_comp_of_aestronglyMeasurable (g := V) hVi.aestronglyMeasurable]
-  have h5 : b / 2 * S.card * R ^ 2 / (κ * N) ^ 2 * ∫ z, V z ∂(Measure.pi fun c => Measure.pi
-      (ρ (e c))) ≤ C / κ ^ 2 * (K ^ 2 * (R ^ 2 + 1)) * (N : ℝ)⁻¹ := by
+  have h := integral_integral_log_sum_exp_add_sum_sq_le_add hb hN0 hκ0 h1 h2 hR S
+    (hN S.card (Finset.mem_range.2 (Nat.lt_succ_of_le hS)))
+  have h5 : b / 2 * S.card * R ^ 2 / (κ * N) ^ 2 * (S.card ^ 2 * (N * R ^ 2)) ≤
+      C / κ ^ 2 * (K ^ 2 * R ^ 2) * (N : ℝ)⁻¹ := by
     have hSK' : (S.card : ℝ) ≤ K := Nat.cast_le.2 hS
-    rw [Fintype.card_fin, Fintype.card_fin] at hV
-    calc _ ≤ C / (κ * N) ^ 2 * (K ^ 2 * (N * (R ^ 2 + 1))) := by
-          refine mul_le_mul (by rw [hC]; gcongr) (hV.trans (by gcongr)) (integral_nonneg fun z =>
-            Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _) (by positivity)
+    calc _ ≤ C / (κ * N) ^ 2 * (K ^ 2 * (N * R ^ 2)) := by rw [hC]; gcongr
       _ = _ := by field_simp
   linarith
 

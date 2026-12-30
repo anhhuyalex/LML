@@ -35,9 +35,9 @@ open scoped NNReal
 
 namespace ProbabilityTheory
 
-/-- **The expected log-sum-exp from one exponential moment.** Let `Y k`, for `k` in a finite set `κ`,
-be integrable random variables, and let `t ∈ (0, 1]` with `𝔼 exp (t Y k) ≤ exp c` for every `k`.
-Then `𝔼 log ∑ₖ exp (Y k) ≤ (log |κ| + c) / t`. The variables may be dependent. Since
+/-- **The expected log-sum-exp from one exponential moment.** Let `Y k`, for `k` in a finite set
+`κ`, be integrable random variables, and let `t ∈ (0, 1]` with `𝔼 exp (t Y k) ≤ exp c` for every
+`k`. Then `𝔼 log ∑ₖ exp (Y k) ≤ (log |κ| + c) / t`. The variables may be dependent. Since
 `(∑ₖ xₖ) ^ t ≤ ∑ₖ xₖ ^ t`, this is Jensen's inequality for `∑ₖ exp (t Y k)`. -/
 theorem integral_log_sum_exp_le_of_mgf_le {κ Ω : Type*} [Fintype κ] [Nonempty κ]
     {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P] {Y : κ → Ω → ℝ} {t c : ℝ}

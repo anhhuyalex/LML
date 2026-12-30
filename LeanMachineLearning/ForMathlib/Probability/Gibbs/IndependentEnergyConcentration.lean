@@ -13,6 +13,7 @@ import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.LogSumExp
 public import TauCeti.Probability.McDiarmid.Basic
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.ExponentialGap
+import LeanMachineLearning.ForMathlib.Topology.Order.UniformThresholdBound
 
 /-!
 # Concentration of the free energy of independent bounded energy terms
@@ -34,6 +35,8 @@ classes is not exponentially large.
   classes.
 * `MeasureTheory.integral_log_sum_exp_add_sum_le_of_cover`: the same for a finite cover instead of a
   partition.
+* `MeasureTheory.eventually_forall_integral_log_sum_exp_add_sum_le_of_cover`: in the limit of many
+  energy terms, a finite cover does not change a bound for the mean free energy per unit of volume.
 * `MeasureTheory.integral_log_sum_exp_sum_le_of_forall_integral`: the case of one configuration in
   each class.
 * `MeasureTheory.integral_real_count_tilted_le_exp`: a set of configurations with a smaller mean
@@ -46,7 +49,7 @@ classes is not exponentially large.
 
 @[expose] public section
 
-open Finset ProbabilityTheory
+open Filter Finset ProbabilityTheory Topology
 open scoped NNReal
 
 namespace MeasureTheory
@@ -176,6 +179,44 @@ theorem integral_log_sum_exp_add_sum_le_of_cover [Nonempty S]
     Real.log_le_log (Nat.cast_pos.2 (univ_nonempty.image _).card_pos)
       (Nat.cast_le.2 (Finset.card_le_univ _))
   linarith [div_le_div_of_nonneg_right hcard ht0.le]
+
+omit [Fintype S] [Fintype ι] [∀ a, MeasurableSpace (X a)] in
+/-- **A finite cover in the limit of large volumes.** For every index `i` let `g i a s (x a)`,
+`a ∈ ι i`, be independent energy terms with `|g| ≤ C`, and let `c i` be a volume with `c i → ∞` such
+that the number of terms divided by `c i` converges to `α`. For every `η > 0` and eventually in `i`,
+let every configuration `s` have a number `k ∈ κ` with `h s ≤ h' k s`. If the mean free energy per
+unit of volume with the base energy `h' k` is at most `B` for every `k`, then it is at most `B + η`
+with the base energy `h`. The threshold depends on `C`, `c`, `κ`, `η` and the numbers of terms, not
+on the base energies, `B`, or the laws of the points. -/
+theorem eventually_forall_integral_log_sum_exp_add_sum_le_of_cover {β : Type*} {l : Filter β}
+    {S : β → Type*} [∀ i, Fintype (S i)] [∀ i, Nonempty (S i)] {ι : β → Type*}
+    [∀ i, Fintype (ι i)] {X : ∀ i, ι i → Type*} [∀ i a, MeasurableSpace (X i a)]
+    {μ : ∀ i a, Measure (X i a)} [∀ i a, IsProbabilityMeasure (μ i a)]
+    {g : ∀ i a, S i → X i a → ℝ} (hg : ∀ i a s, Measurable (g i a s)) {C : ℝ≥0}
+    (hC : ∀ i a s t, |g i a s t| ≤ C) {c : β → ℝ} (hc : Tendsto c l atTop) {α : ℝ}
+    (hα : Tendsto (fun i => (Fintype.card (ι i) : ℝ) / c i) l (𝓝 α)) (κ : Type*) [Finite κ]
+    {η : ℝ} (hη : 0 < η) :
+    ∀ᶠ i in l, ∀ (h : S i → ℝ) (h' : κ → S i → ℝ) (B : ℝ), (∀ s, ∃ k, h s ≤ h' k s) →
+      (∀ k, (c i)⁻¹ * ∫ x, Real.log (∑ s, Real.exp (h' k s + ∑ a, g i a s (x a)))
+        ∂Measure.pi (μ i) ≤ B) →
+      (c i)⁻¹ * ∫ x, Real.log (∑ s, Real.exp (h s + ∑ a, g i a s (x a))) ∂Measure.pi (μ i) ≤
+        B + η := by
+  have := Fintype.ofFinite κ
+  have hlog : Tendsto (fun i => (c i)⁻¹ * Real.log (Fintype.card κ)) l (𝓝 0) := by
+    simpa using hc.inv_tendsto_atTop.mul_const (Real.log (Fintype.card κ))
+  obtain ⟨t, ht0, ht1, ht⟩ := hlog.exists_eventually_div_add_mul_div_lt
+    (hα.mul_const ((C : ℝ) ^ 2)) hη
+  filter_upwards [ht, hc.eventually_gt_atTop 0] with i hti hci h h' B hcov hB
+  simp only [inv_mul_le_iff₀ hci] at hB ⊢
+  refine (integral_log_sum_exp_add_sum_le_of_cover (μ := μ i) (g := g i) (C := fun _ => (C : ℝ))
+    (v := Fintype.card (ι i) * C ^ 2) (hg i) (hC i) (by simp) hcov hB ht0 ht1).trans ?_
+  have h4 := mul_le_mul_of_nonneg_left hti.le hci.le
+  have h5 : c i * ((c i)⁻¹ * Real.log (Fintype.card κ) / t +
+      (Fintype.card (ι i) : ℝ) / c i * C ^ 2 * t / 2) =
+        Real.log (Fintype.card κ) / t + Fintype.card (ι i) * C ^ 2 * t / 2 := by field_simp
+  rw [h5] at h4
+  push_cast
+  linarith
 
 /-- **The mean free energy of few configurations.** If the mean of the energy of every configuration
 is at most `B`, then the mean free energy of `n` configurations is at most

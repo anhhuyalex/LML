@@ -8676,6 +8676,59 @@ For $\theta\in[0,1]$ give every entry the mixture of the law of $x_k$ with the w
 If the entries are replaced one after another, as in Theorem~\ref{thm:sg:lindeberg}, then the average $\langle|\varphi_k|^3\rangle$ belongs to a different law of the entries for every $k$. The hypothesis on the sum over $k$ cannot be used, and the bound contains $\sum_k\sup_a|\varphi_k(a)|^3$ instead. For the Hopfield model $\varphi_{(p,i)}(\sigma,z)=\sqrt{b/N}\,z_p\sigma_i$ with $|z|^2\le L^2N$ and $|z_p|\le\delta\sqrt N$. Then $T=b^{3/2}\delta L^2N$ is small compared with $N$ for small $\delta$, but the second sum is $b^{3/2}\delta^3MN$ with $M$ patterns, which is of order $N^2$. The source has signs $x_k$ and Gaussian $y_k$, whose third moments also agree. It uses the interpolation $\sqrt\theta\,y+\sqrt{1-\theta}\,x$ and gets $\delta^2$ in place of $\delta$.
 \end{remark}
 
+\begin{theorem}[Upper tail of a free energy]\label{thm:pp:free-energy-upper-tail}
+  \lean{ProbabilityTheory.hasSubgammaMGF_log_integral_exp_sub_integral,
+        ProbabilityTheory.integral_log_sum_exp_le_of_mgf_le,
+        ProbabilityTheory.integral_log_sum_exp_le_of_hasSubgammaMGF_sub_integral}
+  \leanok
+  \uses{thm:vanhandel:talagrand}
+\litsource{Boucheron, Lugosi and Massart 2013, Theorem~8.6, for the inequality of Talagrand; no source found for this form of the free energy}
+Let $x_1,\dots,x_n$ be independent with values in standard Borel spaces, let $\eta$ be a nonzero $\sigma$-finite measure, and let $F(x)=\log\int e^{E(x,a)}\,d\eta(a)$ be finite for every $x$. Let
+\[
+ E(x,a)-E(y,a)\le\sum_{k:\,x_k\ne y_k}c_k(a)\quad\text{for all }x,y,a,\qquad \sum_kc_k(a)^2\le v\quad\text{for all }a .
+\]
+\begin{enumerate}
+\item $\mathbb E e^{t(F-\mathbb EF)}\le e^{vt^2/2}$ for all $t\ge0$.
+\item Let $Y_k$, for $k$ in a finite nonempty set $\mathcal K$, be integrable random variables on one probability space with $\mathbb EY_k\le B$ and $\mathbb Ee^{t(Y_k-\mathbb EY_k)}\le e^{vt^2/2}$ for one $t\in(0,1]$. Then
+\[
+ \mathbb E\log\sum_{k\in\mathcal K}e^{Y_k}\le B+\frac{\log|\mathcal K|}t+\frac{vt}2 .
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+By Jensen's inequality for the Gibbs measure $\langle\cdot\rangle_x$ with the energy $E(x,\cdot)$, $F(x)-F(y)\le\langle E(x,\cdot)-E(y,\cdot)\rangle_x\le\sum_{k:\,x_k\ne y_k}\langle c_k\rangle_x$, and $\sum_k\langle c_k\rangle_x^2\le\langle\sum_kc_k^2\rangle_x\le v$. So the first part follows from Theorem~\ref{thm:vanhandel:talagrand}. For the second part, $(\sum_ke^{Y_k})^t\le\sum_ke^{tY_k}$ for $t\le1$. Jensen's inequality for the logarithm gives $t\,\mathbb E\log\sum_ke^{Y_k}\le\log\sum_k\mathbb Ee^{tY_k}\le\log|\mathcal K|+tB+vt^2/2$.
+\end{proof}
+
+\begin{theorem}[Finitely many additional patterns]\label{thm:pp:hopfield-retained-patterns}
+  \lean{SpinGlasses.eventually_forall_integral_log_sum_exp_add_sum_sq_le,
+        SpinGlasses.eventually_forall_integral_integral_log_sum_exp_add_sum_sq_le,
+        MeasureTheory.eventually_forall_integral_log_sum_exp_add_sum_le_of_cover,
+        IsCompact.exists_finset_norm_sq_le_inner_sq_add,
+        ProbabilityTheory.integral_sum_sq_gram_sub_le,
+        ProbabilityTheory.integral_sum_sq_gram_sub_le_of_abs_le,
+        ProbabilityTheory.sum_sq_sum_mul_le,
+        MeasureTheory.memLp_and_integral_sq_sum_pi}
+  \leanok
+  \uses{thm:pp:vector-overlap-upper-bound, thm:pp:quadratic-uniform-field, thm:pp:hopfield-condensed-pattern}
+\litsource{No source found for this statement; the free energy of the model is the subject of Ali, Boursier, Chen, Ho, Issa and Mourrat 2026, arXiv:2611.03306}
+Let $b\ge0$, $M_N/N\to\alpha>0$, and let $P$ be the limit in Theorem~\ref{thm:pp:hopfield-condensed-pattern}: the limit of the free energy per spin of the Hopfield model with Gaussian patterns $g_1,\dots,g_{M_N}$ and the additional energy $NbR(\sigma)^2/2$. For vectors $x_a\in\mathbb R^N$, $a$ in a finite set $S$, let $F_N(x)$ be the mean free energy per spin with the energy
+\[
+ \frac b{2N}\sum_{a\in S}(x_a\cdot\sigma)^2+\frac b{2N}\sum_{a\le M_N}(g_a\cdot\sigma)^2 .
+\]
+Let $\varepsilon>0$.
+\begin{enumerate}
+\item Let $\kappa\ge0$ and let $S$ be fixed. For all large $N$ and all $x$ with $|\sum_{a}y_ax_a|^2\le(1+\kappa)N$ for every $y$ with $|y|\le1$, $F_N(x)\le P+b\kappa/2+\varepsilon$.
+\item Let $K\in\mathbb N$ and $R\in\mathbb R$. For all large $N$, for every set $S$ of at most $K$ indices, and for independent entries of the $x_a$ with mean $0$ and variance $1$ and almost surely in $[-R,R]$, $\mathbb EF_N(x)\le P+\varepsilon$. The threshold for $N$ does not depend on the laws of the entries.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $m_a=N^{-1}x_a\cdot\sigma$. The energy of the additional patterns is $Nb|m|^2/2$. By the hypothesis of the first part, $|m|^2\le1+\kappa$. By compactness there are finitely many $y$ with $|y|\le1$ such that $|m|^2\le(y\cdot m)^2+\delta$ for one of them, for every such $m$. Here $y\cdot m=N^{-1}v\cdot\sigma$ with $v=\sum_ay_ax_a$ and $|v|^2\le(1+\kappa)N$. Replace $by^2/2$ by $\min(by^2/2,L)$ for the Gaussian patterns. The error is of order $1/L$, uniformly in the additional energy. For each of the finitely many $v$, Theorem~\ref{thm:pp:vector-overlap-upper-bound} applies to the vector $v/\sqrt{1+\kappa}$ and the function $g(s)=b(1+\kappa)s^2/2$, and gives the bound $P+b\kappa/2+\varepsilon$. The free energy for the bounded activation is sub-Gaussian with a variance factor of order $N$, so the maximum over finitely many $v$ costs only $o(1)$ per spin.
+
+For the second part, let $V=\sum_{a,b\in S}\bigl(x_a\cdot x_b-N\mathbf 1_{a=b}\bigr)^2$. Then $|\sum_ay_ax_a|^2\le N+\sqrt V$ for $|y|\le1$, and $\mathbb EV\le|S|^2NR^2$, since the fourth moments of the entries are at most $R^2$. If $V\le\kappa^2N^2$, then the first part applies. In general the additional patterns increase the free energy per spin by at most $b|S|R^2/2$. So $F_N(x)\le P+b\kappa/2+\varepsilon+\frac{b|S|R^2}2\,\frac V{\kappa^2N^2}$, and the mean of the last term is of order $1/N$.
+\end{proof}
+
 \begin{lemma}[The recursion for a quadratic activation]\label{lem:pp:quadratic-path-value}
   \lean{SpinGlasses.quadraticPathDenom, SpinGlasses.quadraticPathValue,
         ProbabilityTheory.logMeanExp_half_mul_sq_add_gaussianReal,

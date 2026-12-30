@@ -22,8 +22,8 @@ configuration `a`. The inequality of McDiarmid needs a bound for `∑ k, (sup_a 
 be much larger.
 
 The free energy for the points `y` is at least the free energy for the points `x` plus the average
-of `E y - E x` under the Gibbs measure for `x`. So the decrease from `x` to `y` is at most the sum of
-the Gibbs averages of `c k` over the coordinates with `x k ≠ y k`, and Talagrand's inequality for
+of `E y - E x` under the Gibbs measure for `x`. So the decrease from `x` to `y` is at most the sum
+of the Gibbs averages of `c k` over the coordinates with `x k ≠ y k`, and Talagrand's inequality for
 one-sided Lipschitz functions applies. The lower tail has no such bound in general.
 
 ## Main results
@@ -45,7 +45,8 @@ open scoped NNReal
 namespace ProbabilityTheory
 
 variable {α K : Type*} [MeasurableSpace α] [Fintype K] {X : K → Type*}
-  [∀ k, MeasurableSpace (X k)] [∀ k, StandardBorelSpace (X k)] {P : ∀ k, Measure (X k)} [∀ k, IsProbabilityMeasure (P k)]
+  [∀ k, MeasurableSpace (X k)] [∀ k, StandardBorelSpace (X k)]
+  {P : ∀ k, Measure (X k)} [∀ k, IsProbabilityMeasure (P k)]
   {η : Measure α} [NeZero η] {E : (∀ k, X k) → α → ℝ} {c : K → α → ℝ} {v : ℝ≥0}
 
 /-- **The upper tail of the free energy.** Let the points `x k` be independent, and let the energies

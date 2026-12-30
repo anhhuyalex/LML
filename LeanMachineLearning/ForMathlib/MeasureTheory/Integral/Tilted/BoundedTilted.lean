@@ -6,19 +6,12 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
-import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
 public import Mathlib.Probability.Moments.Tilted
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
-import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
-import LeanMachineLearning.ForMathlib.Order.Interval.UnitIoo
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.Tactic.Linarith
-import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.ParametrizedL2
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.RatioExpTilt
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedMeasurable
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 

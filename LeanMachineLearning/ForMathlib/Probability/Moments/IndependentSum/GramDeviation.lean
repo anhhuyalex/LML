@@ -5,11 +5,12 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiTranspose
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.QuadraticFormVariance
+import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 public import Mathlib.MeasureTheory.Constructions.Pi
-import Mathlib.Probability.Moments.Variance
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
@@ -25,6 +26,7 @@ fixed and `I` is large, then the vectors are nearly orthogonal, and the squared 
 ## Main results
 
 * `ProbabilityTheory.integral_sum_sq_gram_sub_le`: the mean squared deviation of the Gram matrix.
+* `ProbabilityTheory.integral_sum_sq_gram_sub_le_of_abs_le`: the case of bounded entries.
 * `ProbabilityTheory.sum_sq_sum_mul_le`: the bound for all linear combinations in terms of this
   deviation.
 
@@ -47,14 +49,49 @@ variable {ι I : Type*} [Fintype ι] [DecidableEq ι] [Fintype I] {μ : ι → I
 /-- One term of the Gram matrix has the variance at most `m`. -/
 private theorem integral_sq_mul_sub_le {ν : ι → Measure ℝ} [∀ a, IsProbabilityMeasure (ν a)]
     (h1 : ∀ a, ∫ y, y ∂ν a = 0) (h2 : ∀ a, ∫ y, y ^ 2 ∂ν a = 1)
-    (h4 : ∀ a, MemLp (fun y => y) 4 (ν a)) (hm : ∀ a, ∫ y, y ^ 4 ∂ν a ≤ m) (hm1 : 1 ≤ m)
-    (a b : ι) :
+    (h4 : ∀ a, MemLp (fun y => y) 4 (ν a)) (hm : ∀ a, ∫ y, y ^ 4 ∂ν a ≤ m) (a b : ι) :
     ∫ x : ι → ℝ, (x a * x b - if a = b then 1 else 0) ^ 2 ∂(Measure.pi ν) ≤ m := by
+  have hm1 : 1 ≤ m := by
+    have h := sq_integral_le_integral_sq (P := ν a) (f := fun y => y ^ 2) (by
+      simpa [← pow_mul, (show Even 4 by decide).pow_abs] using
+        (h4 a).integrable_norm_pow (by decide : 4 ≠ 0))
+    rw [h2, one_pow] at h
+    simpa only [← pow_mul] using h.trans (by simpa only [← pow_mul] using hm a)
   simp only [sq]
   rw [(integral_centered_mul_centered_pi h1 h2 h4 a b a b).2]
   rcases eq_or_ne a b with rfl | hab
   · simpa using (by linarith [hm a] : 1 + 1 + ((∫ y, y ^ 4 ∂ν a) - 3) ≤ m)
   · simpa [hab, hab.symm] using hm1
+
+/-- One entry of the Gram matrix: the deviation from the mean is square integrable, with the second
+moment at most `|I| m`. -/
+private theorem memLp_and_integral_sq_gram_entry_sub_le (h1 : ∀ a i, ∫ y, y ∂μ a i = 0)
+    (h2 : ∀ a i, ∫ y, y ^ 2 ∂μ a i = 1) (h4 : ∀ a i, MemLp (fun y => y) 4 (μ a i))
+    (hm : ∀ a i, ∫ y, y ^ 4 ∂μ a i ≤ m) (a b : ι) :
+    MemLp (fun z : I → ι → ℝ => ∑ i, (z i a * z i b - if a = b then 1 else 0)) 2
+        (Measure.pi fun i => Measure.pi fun a => μ a i) ∧
+      ∫ z : I → ι → ℝ, (∑ i, (z i a * z i b - if a = b then 1 else 0)) ^ 2
+        ∂(Measure.pi fun i => Measure.pi fun a => μ a i) ≤ Fintype.card I * m := by
+  have hL (i : I) : MemLp (fun x : ι → ℝ => x a * x b - if a = b then 1 else 0) 2
+      (Measure.pi fun a => μ a i) := by
+    refine (memLp_two_iff_integrable_sq (by fun_prop)).2 ?_
+    simp only [sq]
+    exact (integral_centered_mul_centered_pi (fun a => h1 a i) (fun a => h2 a i) (fun a => h4 a i)
+      a b a b).1
+  have hmean (i : I) : ∫ x : ι → ℝ, (x a * x b - if a = b then 1 else 0)
+      ∂(Measure.pi fun a => μ a i) = 0 := by
+    have h42 (c : ι) := memLp_eval_pi (ν := fun a => μ a i) c ((h4 c i).mono_exponent
+      (by norm_num : (2 : ENNReal) ≤ 4))
+    have hi : Integrable (fun x : ι → ℝ => x a * x b) (Measure.pi fun a => μ a i) :=
+      (h42 a).integrable_mul (h42 b)
+    rw [integral_sub hi (integrable_const _), integral_mul_eval_pi (fun a => h1 a i)
+      (fun a => h2 a i)]
+    simp
+  obtain ⟨hS, he⟩ := memLp_and_integral_sq_sum_pi (μ := fun i => Measure.pi fun a => μ a i)
+    (X := fun _ x => x a * x b - if a = b then 1 else 0) hL hmean
+  refine ⟨hS, he.trans_le ((Finset.sum_le_card_nsmul _ _ m fun i _ => ?_).trans_eq (by simp))⟩
+  exact integral_sq_mul_sub_le (fun a => h1 a i) (fun a => h2 a i) (fun a => h4 a i)
+    (fun a => hm a i) a b
 
 /-- **The mean squared deviation of a Gram matrix.** Let the entries of the vectors `x a ∈ ℝ^I` be
 independent with mean `0`, variance `1` and fourth moments at most `m`. Then the sum over `a`, `b`
@@ -62,66 +99,49 @@ of the squared differences between `∑ i, x a i * x b i` and its mean is integr
 at most `|ι|² |I| m`. -/
 theorem integral_sum_sq_gram_sub_le (h1 : ∀ a i, ∫ y, y ∂μ a i = 0)
     (h2 : ∀ a i, ∫ y, y ^ 2 ∂μ a i = 1) (h4 : ∀ a i, MemLp (fun y => y) 4 (μ a i))
-    (hm : ∀ a i, ∫ y, y ^ 4 ∂μ a i ≤ m) (hm1 : 1 ≤ m) :
+    (hm : ∀ a i, ∫ y, y ^ 4 ∂μ a i ≤ m) :
     Integrable (fun x : ι → I → ℝ => ∑ a, ∑ b, (∑ i, (x a i * x b i - if a = b then 1 else 0)) ^ 2)
         (Measure.pi fun a => Measure.pi (μ a)) ∧
       ∫ x : ι → I → ℝ, ∑ a, ∑ b, (∑ i, (x a i * x b i - if a = b then 1 else 0)) ^ 2
         ∂(Measure.pi fun a => Measure.pi (μ a)) ≤
           (Fintype.card ι : ℝ) ^ 2 * (Fintype.card I * m) := by
   have hmp := measurePreserving_pi_pi_swap μ
-  have hL (a b : ι) (i : I) : MemLp (fun x : ι → ℝ => x a * x b - if a = b then 1 else 0) 2
-      (Measure.pi fun a => μ a i) := by
-    refine (memLp_two_iff_integrable_sq (by fun_prop)).2 ?_
-    simp only [sq]
-    exact (integral_centered_mul_centered_pi (fun a => h1 a i) (fun a => h2 a i) (fun a => h4 a i)
-      a b a b).1
-  have hLe (a b : ι) (i : I) : MemLp (fun z : I → ι → ℝ => z i a * z i b - if a = b then 1 else 0) 2
-      (Measure.pi fun i => Measure.pi fun a => μ a i) :=
-    (hL a b i).comp_measurePreserving (measurePreserving_eval (fun i => Measure.pi fun a => μ a i) i)
-  have hL' (a b : ι) : MemLp (fun z : I → ι → ℝ => ∑ i, (z i a * z i b - if a = b then 1 else 0)) 2
-      (Measure.pi fun i => Measure.pi fun a => μ a i) :=
-    memLp_finsetSum _ fun i _ => hLe a b i
-  have hmean (a b : ι) (i : I) : ∫ x : ι → ℝ, (x a * x b - if a = b then 1 else 0)
-      ∂(Measure.pi fun a => μ a i) = 0 := by
-    have hi : Integrable (fun x : ι → ℝ => x a * x b) (Measure.pi fun a => μ a i) :=
-      (memLp_eval_pi (ν := fun a => μ a i) a ((h4 a i).mono_exponent
-      (by norm_num : (2 : ENNReal) ≤ 4))).integrable_mul (memLp_eval_pi (ν := fun a => μ a i) b
-        ((h4 b i).mono_exponent (by norm_num : (2 : ENNReal) ≤ 4)))
-    rw [integral_sub hi (integrable_const _), integral_mul_eval_pi (fun a => h1 a i)
-      (fun a => h2 a i)]
-    simp
-  have hsq (a b : ι) : ∫ x : ι → I → ℝ, (∑ i, (x a i * x b i - if a = b then 1 else 0)) ^ 2
-      ∂(Measure.pi fun a => Measure.pi (μ a)) ≤ Fintype.card I * m := by
-    rw [hmp.integral_comp_of_aestronglyMeasurable
-      (g := fun z : I → ι → ℝ => (∑ i, (z i a * z i b - if a = b then 1 else 0)) ^ 2) (by fun_prop)]
-    have hv := variance_sum_pi (μ := fun i => Measure.pi fun a => μ a i)
-      (X := fun _ x => x a * x b - if a = b then 1 else 0) (hL a b)
-    have hs : (∑ i : I, fun z : I → ι → ℝ => z i a * z i b - if a = b then 1 else 0) =
-        fun z => ∑ i, (z i a * z i b - if a = b then 1 else 0) := by
-      ext z
-      simp
-    have h0 : ∫ z : I → ι → ℝ, ∑ i, (z i a * z i b - if a = b then 1 else 0)
-        ∂(Measure.pi fun i => Measure.pi fun a => μ a i) = 0 := by
-      rw [integral_finsetSum _ fun i _ => (hLe a b i).integrable one_le_two]
-      exact Finset.sum_eq_zero fun i _ => (integral_comp_eval
-        (μ := fun i => Measure.pi fun a => μ a i) (hL a b i).aestronglyMeasurable).trans
-          (hmean a b i)
-    rw [hs, variance_of_integral_eq_zero (hL' a b).aestronglyMeasurable.aemeasurable h0] at hv
-    rw [hv]
-    refine (Finset.sum_le_card_nsmul _ _ m fun i _ => ?_).trans_eq (by simp)
-    rw [variance_of_integral_eq_zero (hL a b i).aestronglyMeasurable.aemeasurable (hmean a b i)]
-    exact integral_sq_mul_sub_le (fun a => h1 a i) (fun a => h2 a i) (fun a => h4 a i)
-      (fun a => hm a i) hm1 a b
+  have hL := memLp_and_integral_sq_gram_entry_sub_le h1 h2 h4 hm
   have hi (a b : ι) : Integrable (fun x : ι → I → ℝ =>
       (∑ i, (x a i * x b i - if a = b then 1 else 0)) ^ 2)
         (Measure.pi fun a => Measure.pi (μ a)) :=
-    hmp.integrable_comp_of_integrable (hL' a b).integrable_sq
+    hmp.integrable_comp_of_integrable (hL a b).1.integrable_sq
+  have hsq (a b : ι) : ∫ x : ι → I → ℝ, (∑ i, (x a i * x b i - if a = b then 1 else 0)) ^ 2
+      ∂(Measure.pi fun a => Measure.pi (μ a)) ≤ Fintype.card I * m :=
+    (hmp.integral_comp_of_aestronglyMeasurable
+      (g := fun z : I → ι → ℝ => (∑ i, (z i a * z i b - if a = b then 1 else 0)) ^ 2)
+        (by fun_prop)).trans_le (hL a b).2
   refine ⟨integrable_finsetSum _ fun a _ => integrable_finsetSum _ fun b _ => hi a b, ?_⟩
   rw [integral_finsetSum _ fun a _ => integrable_finsetSum _ fun b _ => hi a b]
   simp only [integral_finsetSum _ fun b _ => hi _ b]
   refine (Finset.sum_le_sum fun a _ => Finset.sum_le_sum fun b _ => hsq a b).trans_eq ?_
   simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   ring
+
+/-- **The mean squared deviation of a Gram matrix for bounded entries:** if the entries have mean
+`0` and variance `1` and are almost surely in `[-R, R]`, then the fourth moments are at most `R²`,
+and the bound of `integral_sum_sq_gram_sub_le` is `|ι|² |I| R²`. -/
+theorem integral_sum_sq_gram_sub_le_of_abs_le (h1 : ∀ a i, ∫ y, y ∂μ a i = 0)
+    (h2 : ∀ a i, ∫ y, y ^ 2 ∂μ a i = 1) {R : ℝ} (hR : ∀ a i, ∀ᵐ y ∂μ a i, |y| ≤ R) :
+    Integrable (fun x : ι → I → ℝ => ∑ a, ∑ b, (∑ i, (x a i * x b i - if a = b then 1 else 0)) ^ 2)
+        (Measure.pi fun a => Measure.pi (μ a)) ∧
+      ∫ x : ι → I → ℝ, ∑ a, ∑ b, (∑ i, (x a i * x b i - if a = b then 1 else 0)) ^ 2
+        ∂(Measure.pi fun a => Measure.pi (μ a)) ≤
+          (Fintype.card ι : ℝ) ^ 2 * (Fintype.card I * R ^ 2) := by
+  have h4 (y : ℝ) (hy : |y| ≤ R) : y ^ 4 ≤ R ^ 2 * y ^ 2 := by
+    have := mul_le_mul_of_nonneg_right (sq_le_sq.2 (hy.trans (le_abs_self R))) (sq_nonneg y)
+    linarith [show y ^ 4 = y ^ 2 * y ^ 2 by ring]
+  refine integral_sum_sq_gram_sub_le h1 h2 (fun a i => .of_bound (by fun_prop) R (hR a i))
+    fun a i => ?_
+  have hi : Integrable (fun y => y ^ 2) (μ a i) := integrable_of_integral_eq_one (h2 a i)
+  refine (integral_mono_of_nonneg (.of_forall fun y => by positivity) (hi.const_mul (R ^ 2))
+    ((hR a i).mono h4)).trans_eq ?_
+  rw [integral_const_mul, h2, mul_one]
 
 /-- **The squared norm of a linear combination and the Gram matrix.** For vectors `x a ∈ ℝ^I` and
 coefficients `y` of norm at most `1`, the squared norm of `∑ a, y a • x a` is at most `|I|` plus the

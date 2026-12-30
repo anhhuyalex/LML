@@ -496,39 +496,22 @@ theorem eventually_forall_integral_log_sum_exp_add_vector_overlap_le {f : Θ →
   choose K hK using fun s : T => exists_eventually_integral_log_sum_exp_halfspace_le (ν := ν) hf hC
     hα hM (hT1 s.val s.property) (by positivity : 0 < η / 4)
   have hall := eventually_all.2 fun s : T => hK s v hv
-  have hlog : Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * Real.log (Fintype.card T)) atTop (𝓝 0) := by
-    simpa using (tendsto_natCast_atTop_atTop (R := ℝ)).inv_tendsto_atTop.mul_const
-      (Real.log (Fintype.card T))
-  obtain ⟨t, ht0, ht1, ht⟩ := hlog.exists_eventually_div_add_mul_div_lt
-    (hM.mul_const ((C : ℝ) ^ 2)) (by positivity : 0 < η / 4)
-  filter_upwards [hall, ht, eventually_ne_atTop 0] with N hN htN hN0
+  have hcov := eventually_forall_integral_log_sum_exp_add_sum_le_of_cover (l := atTop)
+    (S := fun N => Fin N → ℤˣ) (ι := fun N => Fin (M N)) (X := fun N _ => Θ × (Fin N → ℝ))
+    (μ := fun N _ => typedPatternLaw[ν, N]) (g := fun N _ => typedEnergy[N, f])
+    (fun _ _ σ => measurable_typedEnergy hf σ) (fun _ _ _ _ => hC _ _) tendsto_natCast_atTop_atTop
+    (by simpa only [Fintype.card_fin] using hM) T (by positivity : 0 < η / 2)
+  filter_upwards [hall, hcov, eventually_ne_atTop 0] with N hN hcovN hN0
   have hN1 : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN0)
-  have h2 := integral_log_sum_exp_add_sum_le_of_cover (S := Fin N → ℤˣ)
-    (μ := fun _ : Fin (M N) => typedPatternLaw[ν, N]) (g := fun _ => typedEnergy[N, f])
-    (C := fun _ => (C : ℝ)) (v := M N * C ^ 2) (fun _ σ => measurable_typedEnergy hf σ)
-    (fun _ _ _ => hC _ _) (by simp) (h' := fun (s : T) σ =>
-      Real.log halfspaceWeight[N, K s, v N, s.val, σ] + (N * g s.val + N * (η / 4)))
-    (fun σ => (exists_le_log_halfspaceWeight_add hN0 (hv N) hT K σ).imp fun _ h =>
-      h.trans_eq (add_assoc _ _ _)) (B := N * (Real.log 2 + B + η / 2)) (fun s => by
-        have hBs := mul_le_mul_of_nonneg_left
-          (hB s.val (abs_lt.1 ((sq_lt_one_iff_abs_lt_one _).1 (hT1 _ s.property)))) hN1.le
-        linarith [hN s (N * g s.val + N * (η / 4))]) ht0 ht1
-  have h4 := mul_le_mul_of_nonneg_left htN.le hN1.le
-  have h5 : (N : ℝ) * ((N : ℝ)⁻¹ * Real.log (Fintype.card T) / t + (M N : ℝ) / N * C ^ 2 * t / 2) =
-      Real.log (Fintype.card T) / t + M N * C ^ 2 * t / 2 := by field_simp
-  have h6 := integral_log_sum_exp_add_const
-    (ν := Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])
-    (Finset.univ_nonempty (α := Fin N → ℤˣ)) (H := fun x σ =>
-      N * g ((N : ℝ)⁻¹ * ∑ i, v N i * ((σ i : ℤ) : ℝ)) + ∑ a, typedEnergy[N, f] σ (x a))
-      (fun σ _ => (integrable_and_integral_add_sum_eval (fun _ σ => measurable_typedEnergy hf σ)
-        (C := fun _ => (C : ℝ)) (fun _ _ _ => hC _ _) (fun σ => N * g ((N : ℝ)⁻¹ *
-          ∑ i, v N i * ((σ i : ℤ) : ℝ))) σ).1) (-Real.log (2 ^ N))
-  simp only [Real.exp_add _ (-Real.log (2 ^ N)), Real.exp_neg,
-    Real.exp_log (by positivity : (0 : ℝ) < 2 ^ N), mul_comm _ ((2 : ℝ) ^ N)⁻¹,
-    ← Finset.mul_sum] at h6
-  rw [h6, inv_mul_le_iff₀ hN1, Real.log_pow]
-  rw [h5] at h4
-  push_cast at h2
-  linarith [mul_pos hN1 hη]
+  simp only [log_inv_two_pow_mul_sum_exp, ← add_assoc]
+  refine (hcovN _ (fun s σ => Real.log halfspaceWeight[N, K s, v N, s.val, σ] +
+    (N * g s.val + N * (η / 4) - Real.log (2 ^ N))) (B + η / 2) (fun σ => ?_) fun s => ?_).trans_eq
+      (by ring)
+  · exact (exists_le_log_halfspaceWeight_add hN0 (hv N) hT K σ).imp fun _ h => by linarith
+  · refine (inv_mul_le_iff₀ hN1).2 ((hN s _).trans ?_)
+    have hBs := mul_le_mul_of_nonneg_left
+      (hB s.val (abs_lt.1 ((sq_lt_one_iff_abs_lt_one _).1 (hT1 _ s.property)))) hN1.le
+    rw [Real.log_pow]
+    linarith
 
 end SpinGlasses
