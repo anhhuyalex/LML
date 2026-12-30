@@ -1220,9 +1220,93 @@ Replace $f_{t,i}$ by its projection to $[a_{t,i},b_{t,i}]$, which changes nothin
 The bound $\frac{V\lambda^2}8$ with $V=\sum_i\sup_t(b_{t,i}-a_{t,i})^2$ is McDiarmid's inequality for suprema, which is Theorem~\ref{thm:vanhandel:supremum-bounded-differences} with $c_i=\sup_t(b_{t,i}-a_{t,i})$. Here $v\le V$, but the constant of the second bound is better by the factor $4$.
 \end{remark}
 
-\begin{remark}[Bernstein's and Bousquet's inequality]\label{rem:boucheron:bousquet}
-\litsource{Boucheron--Lugosi--Massart, Theorems~12.2 and~12.5, Lemmas~12.6 and~12.8}
-These results are in Tau Ceti, for finite $T$: Theorem~12.2 is \texttt{TauCeti.hasSubgammaMGF\_maxCoord\_sum}, Theorem~12.5 is \texttt{TauCeti.bousquet\_mgf\_le} and \texttt{TauCeti.bousquet\_measureReal\_ge\_le}, Lemma~12.6 is \texttt{TauCeti.phi\_neg\_mul\_le}, and Lemma~12.8 is part of \texttt{TauCeti.cgf\_le\_of\_bousquet\_entropy\_le}. Tau Ceti's version of Theorem~12.5 needs only $\mathbb EX_{i,s}\ge0$ in place of $\mathbb EX_{i,s}=0$.
+\begin{lemma}[Countable suprema as limits of finite maxima]\label{lem:boucheron:countable-supremum}
+  \lean{tendsto_iSup_fin_succ, MeasureTheory.tendsto_integral_iSup_fin_succ, ProbabilityTheory.tendsto_mgf_iSup_fin_succ_sub_integral, MeasureTheory.integrable_iSup_of_le}
+  \leanok
+\litsource{Not a statement of the book, which assumes a finite or countable index set at the start of Chapter~11 without this step}
+Let $F_0,F_1,\dots$ be random variables with a common upper bound $C$, let $F_0$ be integrable, $M_k=\max_{j\le k}F_j$ and $M=\sup_jF_j$. Then $M$ is integrable, $\mathbb EM_k\to\mathbb EM$, and $\mathbb Ee^{\lambda(M_k-\mathbb EM_k)}\to\mathbb Ee^{\lambda(M-\mathbb EM)}$ for $\lambda\ge0$. For the means, an integrable upper bound is enough.
+\end{lemma}
+\begin{proof}
+  \leanok
+Dominated convergence: $F_0\le M_k\le C$, and $e^{\lambda M_k}\le e^{\lambda C}$.
+\end{proof}
+
+\begin{theorem}[A Bernstein-type inequality]\label{thm:boucheron:supremum-bernstein}
+  \lean{ProbabilityTheory.hasSubgammaMGF_iSup_sum_of_abs_le}
+  \leanok
+  \uses{lem:boucheron:countable-supremum}
+\litsource{Boucheron--Lugosi--Massart, Theorem~12.2; the case of finite $T$ is \texttt{TauCeti.hasSubgammaMGF\_maxCoord\_sum}}
+Let $\mathbb Ef_{t,i}(X_i)=0$ and $|f_{t,i}(X_i)|\le1$ almost surely, let $\Sigma^2=\mathbb E\sup_t\sum_if_{t,i}(X_i)^2$, and let $\sum_i\mathbb Ef_{t,i}(X_i)^2\le\sigma^2$ for all $t$. For $0\le\lambda<\frac12$,
+\[
+\log\mathbb Ee^{\lambda(Z-\mathbb EZ)}\le\frac{2(\Sigma^2+\sigma^2)\lambda^2}{2(1-2\lambda)} .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+For finite $T$ this is in Tau Ceti. The variance factor of a finite subfamily is at most that of the whole family, so Lemma~\ref{lem:boucheron:countable-supremum} gives the claim.
+\end{proof}
+
+\begin{theorem}[Bousquet's inequality]\label{thm:boucheron:bousquet}
+  \lean{ProbabilityTheory.mgf_iSup_sum_sub_integral_le, ProbabilityTheory.hasSubgammaMGF_iSup_sum_sub_integral}
+  \leanok
+  \uses{lem:boucheron:countable-supremum}
+\litsource{Boucheron--Lugosi--Massart, Theorem~12.5 and the upper bounds of Corollary~12.12; the case of finite $T$ is \texttt{TauCeti.bousquet\_mgf\_le}}
+Let the $X_i$ have the same law, let $f_{t,i}=f_t$ with $\mathbb Ef_t(X_1)\ge0$ and $f_t(X_1)$ square integrable, and let $n\,\mathbb Ef_t(X_1)^2\le\sigma^2$ for all $t$.
+\begin{enumerate}
+\item If $f_t\le1$ almost surely, then $\log\mathbb Ee^{\lambda(Z-\mathbb EZ)}\le(2\,\mathbb EZ+\sigma^2)(e^\lambda-\lambda-1)$ for $\lambda\ge0$.
+\item If $f_t\le b$ almost surely with $b>0$, then $\log\mathbb Ee^{\lambda(Z-\mathbb EZ)}\le\frac{(\sigma^2+2b\,\mathbb EZ)\lambda^2}{2(1-b\lambda/3)}$ for $0\le\lambda<\frac3b$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+For finite $T$, (1) is in Tau Ceti, with Lemmas~12.6 and~12.8 of the book as steps (\texttt{TauCeti.phi\_neg\_mul\_le} and \texttt{TauCeti.cgf\_le\_of\_bousquet\_entropy\_le}). Lemma~\ref{lem:boucheron:countable-supremum} extends it to countable $T$. For (2) apply (1) to $f_t/b$ and use $e^u-u-1\le\frac{u^2}{2(1-u/3)}$ for $0\le u<3$.
+\end{proof}
+
+\begin{lemma}[The quantile form of the tail bound]\label{lem:boucheron:sub-gamma-quantile}
+  \lean{TauCeti.HasSubgammaMGF.measureReal_ge_sqrt_add_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Section~2.4, for the event $\{X>\sqrt{2vt}+ct\}$}
+Let $\log\mathbb Ee^{\lambda X}\le\frac{v\lambda^2}{2(1-c\lambda)}$ for $0\le\lambda<\frac1c$, with $v>0$. Then $\mathbb P(X\ge\sqrt{2vt}+ct)\le e^{-t}$ for $t\ge0$. With Theorem~\ref{thm:boucheron:bousquet} this gives $\mathbb P(Z\ge\mathbb EZ+\sqrt{2vt}+\frac t3)\le e^{-t}$, the third bound of Corollary~12.12.
+\end{lemma}
+\begin{proof}
+  \leanok
+For $t'<t$ the event is contained in $\{X>\sqrt{2vt'}+ct'\}$, whose probability is at most $e^{-t'}$. Let $t'\to t$.
+\end{proof}
+
+\begin{theorem}[Bousquet's inequality for norms]\label{thm:boucheron:bousquet-norm}
+  \lean{ProbabilityTheory.hasSubgammaMGF_norm_sum_sub_integral}
+  \leanok
+  \uses{thm:boucheron:bousquet}
+\litsource{Boucheron--Lugosi--Massart, Section~12.6, there for the Euclidean norm of the vector of Pearson's statistic}
+Let $X_1,\dots,X_n$ be independent with the same law in a separable normed space, let $\|X_1\|\le b$ almost surely with $b>0$, and let $\mathbb E\varphi(X_1)=0$ for all continuous linear functionals $\varphi$. Let $n\,\mathbb E\varphi(X_1)^2\le\sigma^2$ whenever $\|\varphi\|\le1$. With $S=\sum_iX_i$, for $0\le\lambda<\frac3b$,
+\[
+\log\mathbb Ee^{\lambda(\|S\|-\mathbb E\|S\|)}\le\frac{(\sigma^2+2b\,\mathbb E\|S\|)\lambda^2}{2(1-b\lambda/3)} .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+There is a countable set $D$ of functionals of norm at most $1$ with $\|x\|=\sup_{\varphi\in D}|\varphi(x)|$ for all $x$. Apply Theorem~\ref{thm:boucheron:bousquet} to the functionals $\pm\varphi$ with $\varphi\in D$.
+\end{proof}
+
+\begin{theorem}[Pearson's chi-square statistic]\label{thm:boucheron:pearson}
+  \lean{ProbabilityTheory.integral_sqrt_pearson_le, ProbabilityTheory.hasSubgammaMGF_sqrt_pearson_sub_integral, ProbabilityTheory.measureReal_le_sqrt_pearson_le}
+  \leanok
+  \uses{thm:boucheron:bousquet-norm, lem:boucheron:sub-gamma-quantile}
+\litsource{Boucheron--Lugosi--Massart, Theorem~12.13, there with $\kappa(\varepsilon)=2(\frac13+\varepsilon^{-1})$}
+Let $Y_1,\dots,Y_n$ be independent with $\mathbb P(Y_i=j)=p_j>0$ for $j=1,\dots,m$, let $N_j$ be the number of $i$ with $Y_i=j$, and let $Z^2=\sum_j\frac{(N_j-np_j)^2}{np_j}$ with $Z\ge0$. Then $\mathbb EZ\le\sqrt{m-1}$. If $np_j\ge b^{-2}$ for all $j$, then for $\varepsilon>0$ and $t\ge0$,
+\[
+\mathbb P\Big(Z\ge(1+\varepsilon)\sqrt{m-1}+\sqrt{2t}+\big(\tfrac13+\varepsilon^{-1}\big)bt\Big)\le e^{-t} .
+\]
+The book has $b=(n\min_jp_j)^{-1/2}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+$Z$ is the norm of $\sum_iV(Y_i)$ for the vectors $V(y)$ in $\mathbb R^m$ with the coordinates $(\mathbf 1_{y=j}-p_j)/\sqrt{np_j}$. These are centered, and $\|V(y)\|^2=\frac1n(\frac1{p_y}-1)\le b^2$. By orthogonality $\mathbb EZ^2=\sum_yp_y(\frac1{p_y}-1)=m-1$. If $\|\varphi\|\le1$, then $\varphi(V(y))$ is $\varphi(e_y)/\sqrt{np_y}$ minus its mean, so $n\,\mathbb E\varphi(V(Y_1))^2\le\sum_y\varphi(e_y)^2\le1$. Theorem~\ref{thm:boucheron:bousquet-norm} applies with $\sigma^2=1$. With $\mu=\mathbb EZ$, Lemma~\ref{lem:boucheron:sub-gamma-quantile} gives the level $\mu+\sqrt{2(1+2b\mu)t}+\frac{bt}3$, and $\sqrt{2(1+2b\mu)t}\le\sqrt{2t}+2\sqrt{b\mu t}\le\sqrt{2t}+\varepsilon\mu+\varepsilon^{-1}bt$.
+\end{proof}
+
+\begin{remark}[Results that are stated without proof in the book]\label{rem:boucheron:empirical-not-formalized}
+\litsource{Boucheron--Lugosi--Massart, Theorems~12.9, 12.10 and~12.11}
+The bounds of Klein and Rio, and of Samson, for summands with different laws and for the lower tail are not formalized; the book states them without proof. The lower tails of Corollary~12.12 depend on them.
 \end{remark}
 
 \begin{lemma}[Self-normalized conditional means]\label{lem:boucheron:self-normalized-mean}
