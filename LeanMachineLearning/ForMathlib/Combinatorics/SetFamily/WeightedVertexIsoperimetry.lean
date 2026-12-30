@@ -401,7 +401,7 @@ private theorem sum_range_add_mul_le_of_halves (hp : ∀ i ∈ s, 0 ≤ p i) (hq
     sum_nonneg fun t ht ↦ prod_mul_prod_sdiff_nonneg hp hq (mem_powerset.1 (h𝒞 ht))
   have hℬ : 0 < ∑ t ∈ ℬ, (∏ i ∈ t, p i) * ∏ i ∈ s \ t, q i := by
     refine (h𝒞₀.trans hle).lt_of_ne fun h0 ↦ hpos.ne' ?_
-    rw [← h0, le_antisymm (hle.trans_eq h0.symm) h𝒞₀, mul_zero, mul_zero, add_zero]
+    simp only [← h0, le_antisymm (hle.trans_eq h0.symm) h𝒞₀, mul_zero, add_zero]
   exact sum_range_add_mul_le_of_recursion
     (M := fun k ↦ ∑ t ∈ s.powersetCard k, (∏ i ∈ t, p i) * ∏ i ∈ s \ t, q i) hc hd
     (fun k ↦ sum_nonneg fun t ht ↦ prod_mul_prod_sdiff_nonneg hp hq (mem_powersetCard.1 ht).1)
