@@ -31,7 +31,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 3.21 | done: `evariance_poissonMeasure_le` (`CompoundPoincare.lean`) |
 | 3.19, 3.22 | small lemmas, to check |
 | 4.1, 4.9, 4.10, 4.22 | Tau Ceti: `Integral/Entropy/{Han,Pi}.lean` |
-| 4.2–4.4, 4.11, 4.12 (edge isoperimetry, biased cube) | Tau Ceti: `Fourier/BooleanCube/EdgeIsoperimetric.lean`; biased form to check |
+| 4.2–4.4, 4.11, 4.12 (edge isoperimetry, biased cube) | Tau Ceti: `Fourier/BooleanCube/EdgeIsoperimetric.lean` for the uniform cube; the biased forms 4.11 and 4.12 are open. Route: tensorization of the entropy (`TauCeti.entropy_pi_le_sum_integral`) for products of Bernoulli laws, next to `MonotoneInfluence.lean` |
 | 4.4–4.8, 6.14 (VC entropy, combinatorial entropies) | **done**, see below |
 | 4.13–4.15, 4.17, 4.18 | Tau Ceti: `Integral/Entropy/Duality.lean`, `EntropyMethod/Transportation.lean`; 4.18 for general `φ` to check |
 | 4.16 (the mean minimizes the expected Bregman divergence) | **done**, see below |
@@ -42,9 +42,9 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 5.9, 5.10, 13.15 for Gaussian entries | done: `Gaussian/StandardVector/SquaredLipschitz.lean` (any family of Lipschitz functions of a Gaussian vector), `RandomMatrix/GaussianSetEmbedding.lean` (Gaussian width in place of the entropy integral, by Gordon's theorem in Tau Ceti). Kept: `EuclideanSpace` for the matrix statements, because Tau Ceti's Gordon theorem has it |
 | 13.15–13.17 for random signs, 13.12, 13.26 | open; 13.12 and 13.17 are steps of the proof of the book, which the Gaussian case does not need |
 | 5.14, 5.15 (model selection and Lasso in the isonormal model) | **done** (2026-12-30): `Gaussian/ModelSelection.lean` (any loss `D` with `Var (W t - W u) ≤ (D t + D u)²`, then inner product spaces; constant `36 K³ / (K - 1)²`; no convexity, compactness or measurability of the estimator), `Gaussian/LassoRisk.lean` (constant 3100). Kept: a finite dictionary, because the condition on `r` depends on its size |
-| 5.16–5.19 | Tau Ceti: `Fourier/BooleanCube/Hypercontractivity.lean`; two general exponents to check |
+| 5.16–5.19 | Tau Ceti: `Fourier/BooleanCube/Hypercontractivity.lean`: `cubeNorm_noise_le` for all exponents (5.17, and 5.18 with the semigroup property), `cubeNorm_le_of_degree_le` (5.16) |
 | 5.20 (Szarek) | Tau Ceti: `RademacherSum/` (`Sharp`, `OptimalConstant`), to check |
-| 5.21 (Gaussian polynomials) | to check |
+| 5.21 (Gaussian polynomials) | open; not found in LML. Route: central limit theorem from `cubeNorm_le_of_degree_le`, or Gaussian hypercontractivity |
 | 5.22–5.25 (largest eigenvalue of the GUE) | Tau Ceti: `GaussianEnsemble/`; the bound 5.22 to check |
 | 6.1, 6.2, 6.6, 6.7, 6.12, 6.15, 6.16 (first half), 6.19, 6.25 | Tau Ceti: `Concentration/EntropyMethod/`, `McDiarmid/` |
 | 6.5 | LML: `QuadraticMeanDifferences.lean` (both tails, almost sure bounds) |
@@ -61,7 +61,8 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 7.7, 7.8 and 7.6 for the size of a ball | done, 7.8 corrected (false for increasing sets): `Combinatorics/SetFamily/WeightedVertexIsoperimetry.lean` for any nonnegative weights over an ordered field, `Probability/Combinatorics/HypercubeVertexIsoperimetry.lean` for unequal success probabilities |
 | 7.6 for every cardinality (simplicial order, Exercises 7.11–7.13) | open |
 | 7.9–7.12 | LML: `Concentration/ConvexDistance/`; Tau Ceti: `Concentration/Talagrand.lean` |
-| 7.13 | to check |
+| 7.9 for arbitrary probability spaces | done: `Concentration/ConvexDistance/Product.lean`; different factors, null measurable set, no measurability of the distance |
+| 7.13 | done: `Probability/Combinatorics/BinPacking.lean`, from the general tail bound `ConvexDistance.measureReal_mul_measureReal_le_add`. Kept: sizes in `[0, 1]`, because the capacity is `1` |
 | 8.1, 8.2, 8.10–8.13 | Tau Ceti: `EntropyMethod/Marton.lean`; LML: `TransportTensorization.lean`, `GaussianT2` |
 | 8.3–8.6 | LML: `AsymmetricTransport.lean`, `WeakTransport*.lean`; the symmetric form 8.3–8.5 is **missing** |
 | 9.3–9.5, 9.7, 9.9, 9.15–9.18 | LML: `L1L2Inequality.lean`, `FriedgutKalai.lean`, `FriedgutJunta.lean`, `MargulisRusso.lean`, `MartingaleLogSobolev.lean` |

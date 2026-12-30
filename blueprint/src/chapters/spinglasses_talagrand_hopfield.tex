@@ -2030,11 +2030,11 @@ Induction on $|J|$, splitting off one coordinate $t$. Let $A_t$ be the slice of 
 \end{proof}
 
 \begin{remark}[The convex distance in Tau Ceti]\label{rem:sg-tal:hop-convex-distance-tauceti}
-Tau Ceti defines the convex distance (\texttt{TauCeti.convexDistance}) as the supremum over all weights $a_j\ge0$ with $\sum_ja_j^2\le1$ of the weighted Hamming distance $\inf_{y\in A}\sum_ja_j\mathbf 1_{x_j\ne y_j}$. Its values are in $[0,\infty]$, and it is $\infty$ for $A=\emptyset$. For $A\ne\emptyset$ it equals the distance $d(A,x)$ above (Lean: \texttt{ConvexDistance.ofReal\_convexDist}). Tau Ceti has no inequality for this distance. It has the inequality of Theorem~\ref{thm:sg-tal:hop-convex-set-distance} for the Euclidean distance to a convex set, and proves it directly by induction on the number of coordinates. So the proof of Theorem~\ref{thm:sg-tal:hop-convex-distance} is kept here. No other result of this chapter uses it.
+Tau Ceti defines the convex distance (\texttt{TauCeti.convexDistance}) as the supremum over all weights $a_j\ge0$ with $\sum_ja_j^2\le1$ of the weighted Hamming distance $\inf_{y\in A}\sum_ja_j\mathbf 1_{x_j\ne y_j}$. Its values are in $[0,\infty]$, and it is $\infty$ for $A=\emptyset$. For $A\ne\emptyset$ it equals the distance $d(A,x)$ above (Lean: \texttt{ConvexDistance.ofReal\_convexDist}). Tau Ceti has no inequality for this distance; the one for arbitrary factors is Theorem~\ref{thm:boucheron:convex-distance}. It has the inequality of Theorem~\ref{thm:sg-tal:hop-convex-set-distance} for the Euclidean distance to a convex set, and proves it directly by induction on the number of coordinates. So the proof of Theorem~\ref{thm:sg-tal:hop-convex-distance} is kept here. No other result of this chapter uses it, but the general theorem is derived from it.
 \end{remark}
 
-\begin{remark}[Theorem~\ref{thm:sg-tal:hop-convex-distance} is weaker than its source]\label{rem:sg-tal:hop-convex-distance-finite}
-Talagrand's Theorem~4.1.1 (arXiv:math/9406212) holds for the product of arbitrary probability spaces. Lean proves it only for a finite set $\Omega$; the weights $p_j$ may depend on the coordinate. The general case is open in Lean, both here and in Tau Ceti. It is not needed for the Hopfield model, where the coordinates are signs.
+\begin{remark}[Arbitrary probability spaces]\label{rem:sg-tal:hop-convex-distance-finite}
+Talagrand's Theorem~4.1.1 (arXiv:math/9406212) holds for the product of arbitrary probability spaces, while Theorem~\ref{thm:sg-tal:hop-convex-distance} is for a finite set $\Omega$. The general case is Theorem~\ref{thm:boucheron:convex-distance}, which follows from the finite one by sampling. The Hopfield model does not need it, since its coordinates are signs.
 \end{remark}
 
 \begin{theorem}[Exponential moment of the distance to a convex set]\label{thm:sg-tal:hop-convex-set-distance}

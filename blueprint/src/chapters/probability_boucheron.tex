@@ -1626,6 +1626,84 @@ The book considers the ball $S_k=\{|t|\le k\}$ and a \emph{monotone} set $A$, wh
 \end{itemize}
 \end{remark}
 
+\section{The convex distance and bin packing (Sections~7.4 and~7.6)}\label{sec:boucheron:bin-packing}
+
+Let $A$ be a set in a finite product of sets and let $x$ be a point of the product. Talagrand's convex distance is
+\[
+d_T(x,A)=\sup_{\alpha\ge0,\ \sum_i\alpha_i^2\le1}\ \inf_{y\in A}\ \sum_{i:\,x_i\ne y_i}\alpha_i.
+\]
+The definition is taken from Tau~Ceti.
+
+\begin{theorem}[Talagrand's convex distance inequality, general factors]\label{thm:boucheron:convex-distance}
+  \lean{ConvexDistance.lintegral_exp_convexDistance_sq_mul_measure_le, ConvexDistance.convexDistance_comp_le}
+  \leanok
+\litsource{M.~Talagrand, \emph{Concentration of measure and isoperimetric inequalities in product spaces} (1995), Theorem~4.1.1; Boucheron--Lugosi--Massart, Theorem~7.9 (the tail bound). The proof by sampling from the finite case is not in these sources}
+Let $P=\mu_1\otimes\dots\otimes\mu_n$ be a product of arbitrary probability spaces, and let $A$ be a null measurable set. Then
+\[
+P(A)\int e^{d_T(x,A)^2/4}\,dP(x)\le1.
+\]
+The function $d_T(\cdot,A)$ need not be measurable; the integral is the lower integral.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:hop-convex-distance}
+For the uniform distribution on $\{1,\dots,N\}^n$ the inequality is Theorem~\ref{thm:sg-tal:hop-convex-distance}, which is proved by induction on $n$. Let $g\le e^{d_T(\cdot,A)^2/4}$ be measurable with the same integral. Draw independent points $\xi_{i,k}$, $k\le N$, with the law $\mu_i$, and put $\xi_x=(\xi_{i,x_i})_i$ for $x\in\{1,\dots,N\}^n$. If $x_i=y_i$, then $\xi_{i,x_i}=\xi_{i,y_i}$, so $d_T(\xi_x,A)$ is at most the convex distance from $x$ to $\{y:\xi_y\in A\}$. The finite case gives
+\[
+\sum_xg(\xi_x)\ \sum_y\mathbf 1_A(\xi_y)\le N^{2n}.
+\]
+If $x_i\ne y_i$ for all $i$, then $\xi_x$ and $\xi_y$ are independent with the law $P$. There are $(N(N-1))^n$ such pairs. Taking means, $(N(N-1))^n\,P(A)\int g\,dP\le N^{2n}$. Now let $N\to\infty$.
+\end{proof}
+
+\begin{theorem}[Two sets, and the tails of a function]\label{thm:boucheron:convex-distance-tails}
+  \lean{ConvexDistance.measureReal_mul_measureReal_le, ConvexDistance.measureReal_mul_measureReal_le_add}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~7.9 and the proof of Corollary~7.13, there for the bin packing number}
+Let $P$ be a product of arbitrary probability spaces, $s\ge0$ and $v>0$.
+\begin{enumerate}
+\item Suppose that every $x\in B$ has real weights $c_i(x)$ with $\sum_ic_i(x)^2\le v$ and $\sum_{i:\,x_i\ne y_i}c_i(x)\ge s$ for all $y\in A$. Then $P(A)P(B)\le e^{-s^2/(4v)}$.
+\item Suppose that $f(x)\le f(y)+\sum_{i:\,x_i\ne y_i}c_i(x)+b$ for all $x,y$ in a set of full measure. Then, for every $a$,
+\[
+P(f\le a)\,P(f\ge a+b+s)\le e^{-s^2/(4v)}+P\Big(\sum_ic_i^2>v\Big).
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:convex-distance}
+For (1), the weights $c_i(x)^+/\sqrt v$ show that $d_T(x,A)\ge s/\sqrt v$ on $B$, and Markov's inequality applies. For (2), take $A=\{f\le a\}$ and $B=\{f\ge a+b+s,\ \sum_ic_i^2\le v\}$.
+\end{proof}
+
+\begin{lemma}[Bins that are half empty]\label{lem:boucheron:bin-packing}
+  \lean{binPackingNumber_le_indicator_compl_add, one_lt_sum_add_sum_of_packing,
+    binPackingNumber_le_max_two_mul_sum, binPackingNumber_le_add_two_mul_sum}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, first step of the proof of Corollary~7.13; the bound $\max(1,2S)$ is slightly stronger than the bound $\lfloor2S\rfloor+1$ given there}
+Let $f(x)$ be the least number of bins of capacity $1$ for items of the sizes $x_1,\dots,x_n\in[0,1]$. Then $f(x)\le\max(1,2\sum_ix_i)$, and for all $x,y\in[0,1]^n$
+\[
+f(x)\le f(y)+2\sum_{i:\,x_i\ne y_i}x_i+1.
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+In a packing into the least number $m$ of bins, any two bins together contain more than $1$, since they could be merged otherwise. If $m\ge2$, add this inequality for the bins $b$ and $b+1$ in cyclic order; the sum is $m\le2\sum_ix_i$. For the second bound, pack the items with $x_i=y_i$ and the other items separately. The first group needs at most $f(y)$ bins.
+\end{proof}
+
+\begin{theorem}[Concentration of the bin packing number]\label{thm:boucheron:bin-packing}
+  \lean{ProbabilityTheory.measureReal_binPackingNumber_le_mul_le,
+    ProbabilityTheory.measureReal_abs_binPackingNumber_sub_median_ge_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Corollary~7.13}
+Let $X_1,\dots,X_n$ be independent with values in $[0,1]$, let $S=\sum_i\mathbb EX_i^2$ and $Z=f(X)$. For $t>0$ and every median $M$ of $Z$,
+\[
+\mathbb P(|Z-M|\ge t+1)\le8\,e^{-t^2/(16(2S+t))}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:convex-distance-tails, lem:boucheron:bin-packing}
+Apply Theorem~\ref{thm:boucheron:convex-distance-tails} with $c_i(x)=2x_i$, $b=1$ and $v=4(2S+t)$. The variables $X_i^2$ lie in $[0,1]$, so $\mathbb P(\sum_iX_i^2\ge2S+t)\le e^{2S-(2S+t)}=e^{-t}\le e^{-t^2/(16(2S+t))}$; the book uses Bernstein's inequality here. Hence $\mathbb P(Z\le a)\,\mathbb P(Z\ge a+1+t)\le2e^{-t^2/(16(2S+t))}$ for every $a$. Take $a=M$ for the upper tail and $a=M-1-t$ for the lower tail; in each case one factor is at least $\frac12$.
+\end{proof}
+
 \section{Influences and quantiles (Sections~9.3 and~9.5)}\label{sec:boucheron:influences}
 
 Theorem~9.4 of the book is the improved Poincar\'e inequality for the variance and the martingale increments. For products of finite probability spaces it is Theorem~\ref{thm:vanhandel:martingale-log-sobolev}. This section has its consequence for quantiles and the results on monotone sets.
