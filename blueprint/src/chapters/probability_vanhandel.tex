@@ -11778,6 +11778,20 @@ probability measure is weak convergence
 (\texttt{MeasureTheory.ProbabilityMeasure.tendsto\_of\_forall\_integral\_tendsto\_of\_hasCompactSupport}, Problem~9.4(e), on
 locally compact spaces).
 
+Some lemmas of the notes are steps towards theorems above and have no entry of their own. A function of class $C^1$ is $L$-Lipschitz if and
+only if its derivative has norm at most $L$ (Lemma~4.3; Mathlib, \texttt{lipschitzWith\_of\_nnnorm\_fderiv\_le} and
+\texttt{norm\_fderiv\_le\_of\_lipschitz}). Gaussian integration by parts for any covariance matrix (Lemma~6.10) is
+\texttt{ProbabilityTheory.HasGaussianLaw.integral\_sub\_smul\_eq\_sum\_covariance\_smul\_integral\_fderiv}. The symmetrization of Lemma~7.3, with an
+independent copy of the sample, is the first step in the proof of Theorem~\ref{thm:vanhandel:symmetrization-convex}; its second inequality is
+the triangle inequality. Lemma~9.1, the bound $\frac16\|f'''\|_\infty\mathbf E[|X|^3+|Y|^3]$ for two variables with the same mean and
+variance, is the case of one summand in Theorem~\ref{thm:sg:lindeberg}. The inversion formula for the Stieltjes transform (Lemma~9.6) is
+\texttt{MeasureTheory.tendsto\_integral\_mul\_im\_resolventTransform} in this library. For Lemma~9.7, every sequence of probability
+measures has a vaguely convergent subsequence (\texttt{MeasureTheory.exists\_strictMono\_hasVagueLimit}, Problem~9.4(c)), and probability
+measures on $\mathbb R$ converge weakly if and only if their Stieltjes transforms converge at every point of the upper half plane
+(\texttt{MeasureTheory.ProbabilityMeasure.tendsto\_iff\_tendsto\_resolventTransform}). Proposition~9.9, the convergence of the Stieltjes transform of a Gaussian Wigner matrix, is a special case of
+\texttt{TauCeti.Probability.tendsto\_integral\_norm\_resolventTransform\_wignerMatrix\_sub\_semicircleReal\_of\_lindeberg}, which gives
+convergence in mean for entries that satisfy Lindeberg's condition.
+
 \begin{theorem}[A rare state destroys the logarithmic Sobolev inequality]\label{thm:vanhandel:log-sobolev-rare}
   \lean{ProbabilityTheory.Kernel.tendsto_logSobolevConstant_const, Real.tendsto_twoPointConstant_nhdsGT_zero}
   \leanok

@@ -854,3 +854,14 @@ LML: the mean form with the empirical Rademacher complexity
 * Tau Ceti pull request 75006 (open, 2026-12-29) proves the bounds `20 √(d/n)` for the Rademacher complexity of a family of sets of VC
   dimension at most `d`, and `40 √(d/n)` for the expected uniform deviation of countable families. When it is merged and in the pinned
   version, compare it with `ShatteringCoveringNumber.lean` and `CombinatorialUniformLaw.lean`, and drop what it covers.
+
+## Coverage count (2026-12-29)
+
+Numbered statements of the notes that the blueprint chapter cites: all 43 theorems, 25 corollaries, 9 propositions, 64 lemmas and 116
+problems (3.19(a)-(c) and 5.8(b) are left out for the reasons above). Lemmas 4.3, 6.10, 7.3, 9.1, 9.6, 9.7 and Proposition 9.9 were already
+available and are now cited in the list at the end of the chapter. Of the examples 30 of 50 are cited, of the remarks 15 of 60.
+
+- [ ] Read the uncited examples and remarks one by one, and formalize or cite those that make a precise claim. Examples: 1.1-1.3, 2.2, 2.5, 2.12,
+  3.4, 3.10, 3.19, 4.2, 4.4, 4.14, 7.2, 7.8, 7.9, 8.2-8.4, 8.7, 8.10.
+- [ ] Compare `StieltjesInversion.lean` and `StieltjesContinuity.lean` with Tau Ceti's `MeasureTheory/Measure/ResolventTransform/`
+  (`Inversion.lean`, `WeakConvergence.lean`, `InProbability.lean`), and use Tau Ceti's theorems where they are at least as general.
