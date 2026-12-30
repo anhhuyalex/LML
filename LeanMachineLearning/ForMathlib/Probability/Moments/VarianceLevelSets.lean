@@ -47,8 +47,8 @@ theorem measureReal_mul_measureReal_mul_sq_sub_le [IsFiniteMeasure μ] {X : Ω �
     have h1 : ∫ ω, {ω | X ω ≤ a}.indicator (fun _ ↦ s ^ 2) ω +
         {ω | b ≤ X ω}.indicator (fun _ ↦ t ^ 2) ω ∂μ = p * s ^ 2 + q * t ^ 2 := by
       rw [integral_add ((integrable_const _).indicator₀ hA) ((integrable_const _).indicator₀ hB),
-        integral_indicator₀ hA, integral_indicator₀ hB, setIntegral_const, setIntegral_const,
-        smul_eq_mul, smul_eq_mul]
+        integral_indicator₀ hA, integral_indicator₀ hB]
+      simp only [setIntegral_const, smul_eq_mul, p, q]
     rw [← h1]
     refine integral_mono (((integrable_const _).indicator₀ hA).add
       ((integrable_const _).indicator₀ hB)) hint fun ω ↦ ?_

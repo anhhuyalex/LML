@@ -161,8 +161,8 @@ theorem integral_sub_coordAverage_sq_eq_integral_sq_max (i : ι) (g : (∀ i, T 
     have h1 : 2 * (coordAverage π i g x * g x) = ∫ t, 2 * (g (update x i t) * g x) ∂π i := by
       rw [integral_const_mul, integral_mul_const, coordAverage_apply]
     have h2 : g x ^ 2 = ∫ _, g x ^ 2 ∂π i := by simp
-    rw [h1, h2, coordAverage_apply, ← integral_add Integrable.of_finite Integrable.of_finite,
-      ← integral_add Integrable.of_finite Integrable.of_finite,
+    rw [h1, h2, coordAverage_apply, ← integral_add Integrable.of_finite Integrable.of_finite]
+    rw [← integral_add Integrable.of_finite Integrable.of_finite,
       ← integral_sub Integrable.of_finite Integrable.of_finite]
     refine integral_congr_ae (.of_forall fun t => ?_)
     rcases le_total (g x) (g (update x i t)) with h | h
@@ -174,8 +174,8 @@ theorem integral_sub_coordAverage_sq_eq_integral_sq_max (i : ι) (g : (∀ i, T 
   have h4 := integral_coordAverage_mul π g (coordAverage_update π i g)
   rw [integral_add Integrable.of_finite Integrable.of_finite,
     ← integral_integral_update_comm π i fun x y => max (g x - g y) 0 ^ 2,
-    integral_sub Integrable.of_finite Integrable.of_finite,
-    integral_add Integrable.of_finite Integrable.of_finite, integral_coordAverage,
+    integral_sub Integrable.of_finite Integrable.of_finite] at h3
+  rw [integral_add Integrable.of_finite Integrable.of_finite, integral_coordAverage,
     integral_const_mul] at h3
   have h5 : ∫ x, coordAverage π i g x * g x ∂Measure.pi π =
       ∫ x, coordAverage π i g x ^ 2 ∂Measure.pi π := by

@@ -189,7 +189,7 @@ private theorem sum_lintegral_eq_lintegral_pi {h : ∀ i, α i → ℝ≥0∞} (
 
 /-- A bound for the sum of the squared drops of `f` towards a second point `y` bounds the mean drops
 under resampling. -/
-private theorem sum_lintegral_sq_max_le (hf : Measurable f) {x : ∀ i, α i} {v : ℝ}
+theorem sum_lintegral_sq_max_le (hf : Measurable f) {x : ∀ i, α i} {v : ℝ}
     (h : ∀ᵐ y ∂Measure.pi P, ∑ i, max (f x - f (update x i (y i))) 0 ^ 2 ≤ v) :
     ∑ i, ∫⁻ y, ENNReal.ofReal (max (f x - f (update x i y)) 0 ^ 2) ∂(P i) ≤ ENNReal.ofReal v := by
   have hu (i : ι) : Measurable fun y ↦ f (update x i y) := hf.comp (measurable_update x)

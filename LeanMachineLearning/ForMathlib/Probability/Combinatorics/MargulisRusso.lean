@@ -326,8 +326,8 @@ theorem _root_.IsUpperSet.setBernoulli_real_setOf_mem_inter_sub {S : Set (Set ι
   have hp₁ := setBernoulli_real_setOf_mem_inter hi (T := {s | insert i s ∈ S}) (by simp) (by simp) p
   have hp₀ := setBernoulli_real_setOf_mem_inter hi (T := {s | s \ {i} ∈ S}) (by simp) (by simp) p
   have hd := congrArg setBer((u : Set ι), p).real h₀
-  rw [setBernoulli_real_sdiff u Set.inter_subset_right,
-    setBernoulli_real_sdiff u Set.inter_subset_right, hp₀, h₁, hp₁] at hd
+  simp only [setBernoulli_real_sdiff u Set.inter_subset_right] at hd
+  rw [hp₀, h₁, hp₁] at hd
   have hsub : {s | s \ {i} ∈ S} ⊆ {s | insert i s ∈ S} := fun s hs =>
     hS (sdiff_subset.trans (subset_insert i s)) hs
   rw [hS.pivotalSet_eq i, setBernoulli_real_sdiff u hsub, h₁, hp₁]

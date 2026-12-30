@@ -6,7 +6,6 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherParisiFormula
-public import TauCeti.Probability.Distributions.Rademacher.Basic
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Algebra.Ring.Int.Units
@@ -24,16 +23,13 @@ import LeanMachineLearning.ForMathlib.Order.Interval.UnitIoo
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.SquareLinearizationBall
-import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.LinearEnergyRetainedEntries
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.LinearEnergyUniversality
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.MatrixNormMoment
 import LeanMachineLearning.ForMathlib.Topology.Order.TendstoAtTopOfRatio
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HopfieldCondensedPattern
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HopfieldRetainedPatterns
-import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternLawUniversality
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.QuadraticTruncation
-import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.QuadraticUniformField
 import TauCeti.MeasureTheory.Function.Lp.Pi
 
 /-!
@@ -43,7 +39,8 @@ The energy of the Hopfield model is `∑ₐ b (N^{-1/2} σ · xₐ)² / 2` with 
 `xₐ` and `M N / N → α > 0`. This file proves an upper bound for the free energy per spin for
 patterns with independent bounded entries, which agrees with the lower bound of
 `HopfieldCondensedPattern.lean` if one pattern has the entries `±1`. So for random signs the limit
-exists at every temperature and every load. It is the limit `P` for Gaussian patterns with the
+of the mean exists at every temperature and every load; `HopfieldFreeEnergyConcentration.lean`
+proves convergence in `L¹` and almost surely. It is the limit `P` for Gaussian patterns with the
 additional energy `N b R² / 2`, where `R` is the overlap of `σ` with one fixed vector of signs.
 
 The difficulty is that the entries cannot be replaced by Gaussian variables one at a time, because a
@@ -68,8 +65,6 @@ few patterns can have a large overlap with `σ`. The proof has four steps.
   uniformly in the laws of the entries.
 * `SpinGlasses.tendsto_integral_perceptronFreeEnergy_half_mul_sq_of_abs_le`: the limit for bounded
   entries if one pattern has the entries `±1`.
-* `SpinGlasses.exists_tendsto_integral_rademacher_isLUB`: the limit for random signs as a supremum
-  over one uniform field.
 
 ## References
 
@@ -419,36 +414,6 @@ private theorem log_inv_two_pow_mul_sum_exp_le (hb : 0 ≤ b) {J : Type*} [Finty
     rw [← Finset.mul_sum]
     exact mul_le_mul_of_nonneg_left (hV σ) (by positivity)
 
-/-- The fourth moment of the operator norm of a matrix with independent centered entries in
-`[-R, R]` is at most a constant times `R⁴ (1 + N + m)²`. -/
-private theorem integrable_and_integral_opNorm_pow_four_le {ρ : Fin m × Fin N → Measure ℝ}
-    [∀ k, IsProbabilityMeasure (ρ k)] {R : ℝ} (hR0 : 0 < R) (h0 : ∀ k, ∫ y, y ∂ρ k = 0)
-    (hR : ∀ k, ∀ᵐ y ∂ρ k, |y| ≤ R) :
-    Integrable (fun x : Fin m × Fin N → ℝ => (‖Matrix.of fun a i => x (a, i)‖ ^ 2) ^ 2)
-        (Measure.pi ρ) ∧
-      ∫ x : Fin m × Fin N → ℝ, (‖Matrix.of fun a i => x (a, i)‖ ^ 2) ^ 2 ∂Measure.pi ρ ≤
-        (64 * R ^ 2) ^ 2 * (2 ^ 2 * (2 ^ 2 + (1 + 2 * ((N : ℝ) + m)) ^ 2)) := by
-  have hc : ((((‖R - -R‖₊ / 2) ^ 2 : ℝ≥0)) : ℝ) = R ^ 2 := by
-    have h : ‖R - -R‖ = 2 * R := by
-      rw [sub_neg_eq_add, ← two_mul, Real.norm_of_nonneg (by positivity)]
-    rw [NNReal.coe_pow, NNReal.coe_div, coe_nnNorm, h]
-    simp
-  have hs (a : Fin m) (i : Fin N) : HasSubgaussianMGF (fun x : Fin m × Fin N → ℝ => x (a, i))
-      ((‖R - -R‖₊ / 2) ^ 2) (Measure.pi ρ) :=
-    .of_map (X := id) (measurable_pi_apply (a, i)).aemeasurable (by
-      rw [(measurePreserving_eval ρ (a, i)).map_eq]
-      exact hasSubgaussianMGF_of_mem_Icc_of_integral_eq_zero (X := id) aemeasurable_id
-        ((hR (a, i)).mono fun y hy => abs_le.1 hy) (h0 (a, i)))
-  obtain ⟨h1, h2⟩ := iIndepFun.integral_l2_opNorm_sq_div_pow_le
-    (A := fun x : Fin m × Fin N → ℝ => Matrix.of fun a i => x (a, i))
-    (iIndepFun_pi (μ := ρ) (X := fun _ => id) fun _ => aemeasurable_id) hs 2
-  rw [hc] at h1 h2
-  have he (y : ℝ) : (y ^ 2) ^ 2 = (64 * R ^ 2) ^ 2 * (y ^ 2 / (64 * R ^ 2)) ^ 2 := by
-    field_simp
-  simp only [he ‖_‖, integral_const_mul]
-  refine ⟨h1.const_mul _, mul_le_mul_of_nonneg_left (h2.trans_eq ?_) (by positivity)⟩
-  simp
-
 /-- `|y| ^ 3 exp (2 c |y|)` is integrable for the standard Gaussian law. -/
 private theorem integrable_abs_pow_three_mul_exp_gaussianReal {c : ℝ}
     (hc : 0 ≤ 2 * c) :
@@ -513,7 +478,8 @@ private theorem integral_log_sum_exp_sq_le_of_cover (hb : 0 ≤ b) {J : Type*} [
       Real.log 2 + Y +
       b / (2 * Q) * ((64 * R ^ 2) ^ 2 * (2 ^ 2 * (2 ^ 2 + (1 + 2 * ((N : ℝ) + m)) ^ 2))) := by
   have hT0 : 0 ≤ T := le_trans (by positivity) hT
-  have hpow := integrable_and_integral_opNorm_pow_four_le hR0 h0 hR
+  have hpow := integrable_and_integral_l2_opNorm_pow_four_le_of_abs_le hR0 h0 hR
+  rw [Fintype.card_fin, Fintype.card_fin] at hpow
   have hρ1 (l : Fin m × Fin N) : Integrable (fun y => |y|) (ρ l) :=
     .of_bound (by fun_prop) R ((hR l).mono fun y hy => by simpa using hy)
   have hi (j : J) : Integrable (fun x : Fin m × Fin N → ℝ =>
@@ -772,31 +738,5 @@ theorem tendsto_integral_perceptronFreeEnergy_half_mul_sq_of_abs_le {α : ℝ} {
       (half_pos (sub_pos.2 ha))] with N hN
     linarith [hN (fun a i => μ N a i) (fun a i => h0 N a i) (fun a i => h1 N a i)
       fun a i => hR N a i]
-
-/-- **The free energy of the Hopfield model with random signs, at every temperature and load**
-(Ali, Boursier, Chen, Ho, Issa and Mourrat, Corollary 1.5). Let `b > 0` and `α > 0`. The free energy
-per spin of the Hopfield model with Gaussian patterns in the uniform field `h` has a limit `Q h`.
-For patterns of independent random signs without a field, the mean free energy per spin converges to
-the supremum of `Q h - h² / (2 b)` over `h ∈ [-b, b]`. -/
-theorem exists_tendsto_integral_rademacher_isLUB (hb : 0 < b) {α : ℝ} (hα : 0 < α) :
-    ∃ (Q : ℝ → ℝ) (P : ℝ), IsLUB ((fun h => Q h - h ^ 2 / (2 * b)) '' Icc (-b) b) P ∧
-      ∀ M : ℕ → ℕ, Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α) →
-        (∀ h : ℝ, Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Real.log ((2 ^ N)⁻¹ *
-          ∑ σ : Fin N → ℤˣ, Real.exp (h * ∑ i, ((σ i : ℤ) : ℝ) +
-            ∑ a, b / 2 * patternField[N, σ, x a] ^ 2)) - Q h| ∂patternLaw[M N, N]) atTop (𝓝 0)) ∧
-        Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x
-          ∂(Measure.pi fun _ : Fin (M N) => Measure.pi fun _ : Fin N => rademacherMeasure))
-          atTop (𝓝 P) := by
-  choose Q hQ hlim using fun h : ℝ =>
-    exists_tendsto_integral_abs_log_sum_exp_add_uniform_field_half_mul_sq_sub b h hα
-  obtain ⟨P, hP, -⟩ := exists_tendsto_integral_abs_log_sum_exp_add_overlap_half_mul_sq_sub
-    (e := fun s => b / 2 * s ^ 2) b hα (by fun_prop)
-  obtain ⟨-, h2, h3⟩ := moments_rademacherMeasure
-  have hs : ∀ᵐ y ∂rademacherMeasure, |y| = 1 :=
-    ae_eq_one_or_eq_neg_one_rademacherMeasure.mono fun _ hy => (abs_eq zero_le_one).2 hy
-  exact ⟨Q, P, isLUB_image_sub_sq_div_iSup_teacherParisiValue hb hα.le hP hQ, fun M hM =>
-    ⟨fun h => hlim h M hM, tendsto_integral_perceptronFreeEnergy_half_mul_sq_of_abs_le hb.le hP
-      hα hM (μ := fun _ _ _ => rademacherMeasure) (fun _ _ _ => h2) (fun _ _ _ => h3)
-      (fun _ _ _ => hs.mono fun _ hy => hy.le) fun _ _ => hs⟩⟩
 
 end SpinGlasses

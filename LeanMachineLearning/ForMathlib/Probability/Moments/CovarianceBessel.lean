@@ -45,9 +45,11 @@ theorem sum_sq_covariance_div_variance_le [IsFiniteMeasure μ] {f : Ω → ℝ} 
   have hZ : Var[∑ i ∈ s, c i • X i; μ] = ∑ i ∈ s, cov[f, X i; μ] ^ 2 / Var[X i; μ] := by
     rw [variance_sum' hcX]
     refine sum_congr rfl fun i hi ↦ ?_
-    rw [sum_eq_single_of_mem i hi fun j hj hji ↦ by
-      rw [covariance_smul_left, covariance_smul_right, hcov hi hj hji.symm, mul_zero, mul_zero],
-      covariance_smul_left, covariance_smul_right, covariance_self (hX i hi).aemeasurable, hc]
+    have h0 (j) (hj : j ∈ s) (hji : j ≠ i) : cov[c i • X i, c j • X j; μ] = 0 := by
+      simp [covariance_smul_left, covariance_smul_right, hcov hi hj hji.symm]
+    rw [sum_eq_single_of_mem i hi h0]
+    simp only [covariance_smul_left, covariance_smul_right,
+      covariance_self (hX i hi).aemeasurable, hc]
     rcases eq_or_ne Var[X i; μ] 0 with h0 | h0
     · simp [h0]
     · field_simp

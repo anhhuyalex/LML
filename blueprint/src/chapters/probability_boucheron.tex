@@ -2196,6 +2196,8 @@ As for Theorem~\ref{thm:boucheron:moments}, with $S=Z-\mathbb EZ$ and $w=S+M_+$ 
 $e^{-1/2}+cC^{-1}e^{1/\sqrt C}\le1$. This also gives $C\ge1$, which implies the other two conditions.
 \end{proof}
 
+A bound for the squared decreases alone also controls both tails: if $\sum_i(Z-Z_i')_+^2\le V$ for all values of the variables, then $\|Z-\mathbb EZ\|_q^2\le11q^2\|V\|_{q/2}$. This combines Theorems~15.5 and~15.7 of the book, see Theorem~\ref{thm:pp:free-energy-moments}(1).
+
 \begin{theorem}[Moments under a constant bound]\label{thm:boucheron:moments-const}
   \lean{ProbabilityTheory.eLpNorm_posPart_sub_integral_sq_le_const, ProbabilityTheory.eLpNorm_sub_integral_le_const,
         MeasureTheory.lintegral_rpow_le_of_moment_recursion, Real.rpow_mul_one_add_mul_rpow_le_one,

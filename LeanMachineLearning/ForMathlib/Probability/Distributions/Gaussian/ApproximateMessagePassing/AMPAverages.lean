@@ -11,6 +11,8 @@ import LeanMachineLearning.ForMathlib.Probability.UniformStrongLaw
 import LeanMachineLearning.ForMathlib.Analysis.Normed.PiLpLipschitz
 public import Mathlib.Analysis.PSeries
 public import Mathlib.Probability.Independence.InfinitePi
+import LeanMachineLearning.ForMathlib.Analysis.Normed.EvenPowENorm
+import LeanMachineLearning.ForMathlib.MeasureTheory.OuterMeasure.BorelCantelli
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 
@@ -275,27 +277,13 @@ end Average
 
 /-- Summable fourth moments give almost sure convergence to zero. -/
 theorem ae_tendsto_zero_of_lintegral_pow_four_le {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} {X : ℕ → Ω → ℝ} (hX : ∀ n, Measurable (X n)) {C : ℝ≥0}
+    {P : Measure Ω} {X : ℕ → Ω → ℝ} (hX : ∀ n, AEMeasurable (X n) P) {C : ℝ≥0}
     {b : ℕ → ℝ} (hb : Summable b)
     (h : ∀ n, ∫⁻ ω, ENNReal.ofReal (X n ω ^ 4) ∂P ≤ C * ENNReal.ofReal (b n)) :
     ∀ᵐ ω ∂P, Tendsto (fun n => X n ω) atTop (𝓝 0) := by
-  have hm (n : ℕ) : Measurable fun ω => ENNReal.ofReal (X n ω ^ 4) :=
-    ((hX n).pow_const 4).ennreal_ofReal
-  have hsum : ∫⁻ ω, ∑' n, ENNReal.ofReal (X n ω ^ 4) ∂P ≠ ⊤ := by
-    rw [lintegral_tsum fun n => (hm n).aemeasurable]
-    refine ne_top_of_le_ne_top ?_ (tsum_le_tsum h)
-    rw [ENNReal.tsum_mul_left]
-    exact ENNReal.mul_ne_top ENNReal.coe_ne_top hb.tsum_ofReal_ne_top
-  filter_upwards [ae_lt_top (Measurable.tsum hm) hsum] with ω hω
-  have h1 := ENNReal.tendsto_atTop_zero_of_tsum_ne_top hω.ne
-  have h2 := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp h1
-  simp only [Function.comp_def, ENNReal.toReal_zero] at h2
-  have h3 : Tendsto (fun n => X n ω ^ 4) atTop (𝓝 0) :=
-    h2.congr fun n => ENNReal.toReal_ofReal (by positivity)
-  have h4 := h3.sqrt.sqrt
-  simp only [Real.sqrt_zero] at h4
-  refine (tendsto_zero_iff_abs_tendsto_zero _).2 (h4.congr fun n => ?_)
-  rw [Function.comp_apply, show X n ω ^ 4 = (X n ω ^ 2) ^ 2 by ring,
-    Real.sqrt_sq (sq_nonneg _), Real.sqrt_sq_eq_abs]
+  refine ae_tendsto_zero_of_lintegral_eNorm_rpow_le (fun n => (hX n).eNorm) (p := 4) four_pos
+    (hb.mul_left (C : ℝ)) (.of_forall fun n => ?_)
+  rw [ENNReal.ofReal_mul C.coe_nonneg, ENNReal.ofReal_coe_nnreal]
+  simpa only [ENNReal.rpow_ofNat, Real.eNorm_pow_of_even (show Even 4 by decide)] using h n
 
 end ProbabilityTheory

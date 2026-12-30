@@ -69,11 +69,13 @@ theorem IsUpperSet.mul_sum_setBernoulli_real_pivotalSet_eq (hS : IsUpperSet S) (
     simp only [h1]
     rw [sum_comm]
     refine sum_congr rfl fun t ht ↦ ?_
-    rw [← sum_filter, sum_const, nsmul_eq_mul,
-      filter_mem_eq_inter, inter_eq_right.2 (mem_powerset.1 (mem_filter.1 ht).1)]
+    have htu : #{i ∈ u | i ∈ t} = #t := by
+      rw [filter_mem_eq_inter, inter_eq_right.2 (mem_powerset.1 (mem_filter.1 ht).1)]
+    rw [← sum_filter, sum_const, nsmul_eq_mul, htu]
   rw [mul_sum, ← sum_congr rfl fun i hi ↦ hS.setBernoulli_real_setOf_mem_inter_sub hi p,
-    sum_sub_distrib, h, sum_const, nsmul_eq_mul, setBernoulli_real_eq_sum_powerset u S p,
-    mul_sum, mul_sum, ← sum_sub_distrib]
+    sum_sub_distrib, h]
+  simp only [sum_const, nsmul_eq_mul, setBernoulli_real_eq_sum_powerset u S p, mul_sum,
+    ← sum_sub_distrib]
   exact sum_congr rfl fun _ _ ↦ by ring
 
 namespace ProbabilityTheory
@@ -98,8 +100,8 @@ private theorem IsUpperSet.mul_sum_pivotalSet_sub_le (hS : IsUpperSet S) (u : Fi
           (c - #u * p) * setBer((u : Set ι), p).real S =
         ∑ t ∈ u.powerset, if ((t : Finset ι) : Set ι) ∈ S then
           (#t - c) * ((p : ℝ) ^ #t * (1 - p) ^ (#u - #t)) else 0 := by
-    rw [hS.mul_sum_setBernoulli_real_pivotalSet_eq u p, setBernoulli_real_eq_sum_powerset, mul_sum,
-      ← sum_sub_distrib, ← sum_filter]
+    rw [hS.mul_sum_setBernoulli_real_pivotalSet_eq u p, setBernoulli_real_eq_sum_powerset]
+    rw [mul_sum, ← sum_sub_distrib, ← sum_filter]
     refine sum_congr (by congr) fun _ _ ↦ by ring
   rw [key hS, key (isUpperSet_setOf_lt_encard k)]
   refine sum_le_sum fun t _ ↦ ?_
@@ -125,7 +127,7 @@ theorem IsUpperSet.sum_setBernoulli_real_pivotalSet_le (hS : IsUpperSet S) (u : 
     ∑ i ∈ u, setBer((u : Set ι), p).real (pivotalSet S i) ≤
       ∑ i ∈ u, setBer((u : Set ι), p).real (pivotalSet {s | (k : ℕ∞) < s.encard} i) := by
   have h := hS.mul_sum_pivotalSet_sub_le u p hk hk'
-  rw [sub_self, zero_mul, zero_mul, sub_zero, sub_zero] at h
+  simp only [sub_self, zero_mul, sub_zero] at h
   exact le_of_mul_le_mul_left h (mul_pos hp.1 (sub_pos.2 hp.2))
 
 /-- **Threshold families maximize the total influence among the increasing families with the same
@@ -151,8 +153,8 @@ theorem IsUpperSet.setBernoulli_real_pivotalSet_le_of_forall_eq (hS : IsUpperSet
       (#u - 1).choose k * p ^ k * (1 - p) ^ (#u - 1 - k) := by
   have h := hS.sum_setBernoulli_real_pivotalSet_le u hp hk hk'
   rw [sum_congr rfl heq,
-    sum_congr rfl fun j hj ↦ setBernoulli_real_pivotalSet_setOf_lt_encard hj k p, sum_const,
-    sum_const, nsmul_eq_mul, nsmul_eq_mul] at h
+    sum_congr rfl fun j hj ↦ setBernoulli_real_pivotalSet_setOf_lt_encard hj k p] at h
+  simp only [sum_const, nsmul_eq_mul] at h
   exact le_of_mul_le_mul_left h (mod_cast card_pos.2 ⟨i, hi⟩)
 
 /-- The middle binomial coefficient is at most `2 ^ m √(2 / (π m))`. -/
@@ -201,12 +203,15 @@ theorem IsUpperSet.setBernoulli_real_half_pivotalSet_le (hS : IsUpperSet S) {u :
     (k := m / 2) (by rw [hm, hhalf]; push_cast; linarith) (by rw [hm, hhalf]; push_cast; linarith)
   refine h.trans ?_
   have hm0 : (0 : ℝ) < m := mod_cast (by omega : 0 < m)
+  have hpow : (1 / 2 : ℝ) ^ (m / 2) * (1 - 1 / 2) ^ (m - m / 2) = (2 ^ m)⁻¹ := by
+    rw [sub_half, ← pow_add, Nat.add_sub_cancel' (Nat.div_le_self m 2)]
+    simp
   have hsqrt : √(2 / (Real.pi * m)) = (√(Real.pi * m / 2))⁻¹ := by
     rw [← Real.sqrt_inv, inv_div]
-  rw [hm, Nat.add_sub_cancel, hhalf, show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, mul_assoc,
-    ← pow_add, Nat.add_sub_cancel' (Nat.div_le_self m 2), hsqrt, ← one_div,
-    le_div_iff₀ (Real.sqrt_pos.2 (by positivity)), one_div, inv_pow, mul_right_comm]
-  exact mul_inv_le_one_of_le₀ (choose_half_mul_sqrt_le m) (by positivity)
+  rw [hm, Nat.add_sub_cancel, hhalf, mul_assoc]
+  rw [hpow, hsqrt, ← div_eq_mul_inv, ← one_div]
+  rw [div_le_div_iff₀ (by positivity) (Real.sqrt_pos.2 (by positivity)), one_mul]
+  exact choose_half_mul_sqrt_le m
 
 /-- **The sum of the squared influences** of an increasing family: `p (1 - p) ∑ I_i²` is at most the
 variance `ℙ_p(S) (1 - ℙ_p(S))`. There is equality for `S = {s | i ∈ s}`. -/
@@ -235,14 +240,14 @@ theorem IsUpperSet.mul_sum_sq_setBernoulli_real_pivotalSet_le (hS : IsUpperSet S
   have h := sum_sq_covariance_div_variance_le (s := u) (X := fun i ↦ X {s | i ∈ s}) (hX S)
     (fun i _ ↦ hX _) fun i hi j hj hij ↦ by
       beta_reduce
-      rw [hcov, setBernoulli_real_setOf_mem_inter hj (by simp [hij]) (by simp [hij]) p, hmem hi,
-        hmem hj, sub_self]
+      rw [hcov, setBernoulli_real_setOf_mem_inter hj (by simp [hij]) (by simp [hij]) p]
+      rw [hmem hi, hmem hj, sub_self]
   rw [hvar] at h
   refine le_of_eq_of_le ?_ h
   rw [mul_sum]
   refine sum_congr rfl fun i hi ↦ ?_
-  rw [hcov, hvar, hmem hi, mul_comm (setBer((u : Set ι), p).real S),
-    hS.setBernoulli_real_setOf_mem_inter_sub hi p]
+  rw [hcov, hvar, hmem hi, mul_comm _ (p : ℝ)]
+  rw [hS.setBernoulli_real_setOf_mem_inter_sub hi p]
   rcases eq_or_ne ((p : ℝ) * (1 - p)) 0 with h0 | h0
   · simp [h0]
   · field_simp
@@ -260,13 +265,17 @@ theorem ProbabilityTheory.tendsto_sum_sq_pivotalSet_majority :
       ((m.centralBinom : ℝ) * √(Real.pi * m) / 4 ^ m) ^ 2 = ∑ i ∈ range (2 * m + 1),
       setBer(((range (2 * m + 1) : Finset ℕ) : Set ℕ), half).real
         (pivotalSet {s | (m : ℕ∞) < s.encard} i) ^ 2 := by
-    rw [sum_congr rfl fun i hi ↦ congrArg (· ^ 2)
-      (setBernoulli_real_pivotalSet_setOf_lt_encard hi m half), sum_const, card_range,
-      Nat.add_sub_cancel, hhalf, nsmul_eq_mul, div_pow, mul_pow, Real.sq_sqrt (by positivity),
-      show 2 * m - m = m by omega, ← Nat.centralBinom_eq_two_mul_choose]
     have h4 : (4 : ℝ) ^ m = 2 ^ m * 2 ^ m := by rw [← mul_pow]; norm_num
     have hm' : (m : ℝ) ≠ 0 := mod_cast hm
-    rw [h4, show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, one_div_pow]
+    have hI (i) (hi : i ∈ range (2 * m + 1)) :
+        setBer(((range (2 * m + 1) : Finset ℕ) : Set ℕ), half).real
+          (pivotalSet {s | (m : ℕ∞) < s.encard} i) ^ 2 = (m.centralBinom / 4 ^ m) ^ 2 := by
+      rw [setBernoulli_real_pivotalSet_setOf_lt_encard hi m half, card_range, hhalf, sub_half]
+      rw [Nat.add_sub_cancel, show 2 * m - m = m by omega, ← Nat.centralBinom_eq_two_mul_choose]
+      rw [one_div_pow, h4]
+      field_simp
+    rw [sum_congr rfl hI, sum_const, card_range, nsmul_eq_mul]
+    rw [div_pow, div_pow, mul_pow, Real.sq_sqrt (by positivity)]
     push_cast
     field_simp
   have h1 : Tendsto (fun m : ℕ ↦ 2 + 1 / (m : ℝ)) atTop (nhds 2) := by
