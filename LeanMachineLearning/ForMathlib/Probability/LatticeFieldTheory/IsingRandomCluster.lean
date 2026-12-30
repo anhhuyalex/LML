@@ -59,15 +59,6 @@ local notation "𝔾[" Δ "]" =>
 local notation "∂#[" Δ ", " v "]" =>
   (Finset.card (SimpleGraph.neighborFinset (latticeGraph d) v \ Δ))
 
-/-- The bonds of `ℤ^d` with an end in `Δ`. -/
-def wiredBonds (Δ : Finset (Site d)) : Finset (Sym2 (Site d)) :=
-  Δ.biUnion fun v ↦ (latticeGraph d).incidenceFinset v
-
-theorem mem_wiredBonds {Δ : Finset (Site d)} {e : Sym2 (Site d)} :
-    e ∈ wiredBonds Δ ↔ e ∈ (latticeGraph d).edgeSet ∧ ∃ v ∈ Δ, v ∈ e := by
-  simp only [wiredBonds, mem_biUnion, mem_incidenceFinset, incidenceSet, Set.mem_ofPred_eq]
-  exact ⟨fun ⟨v, hv, he, hve⟩ ↦ ⟨he, v, hv, hve⟩, fun ⟨he, v, hv, hve⟩ ↦ ⟨v, hv, he, hve⟩⟩
-
 /-- A site as a vertex of the volume `Δ` with wired boundary: itself, or the ghost. -/
 def wiredVertex (Δ : Finset (Site d)) (v : Site d) : Option Δ :=
   if h : v ∈ Δ then some ⟨v, h⟩ else none
@@ -195,60 +186,6 @@ theorem reachable_wiredVertex_none_iff {Δ : Finset (Site d)} (A : Finset (wired
       ConnectedOutside Δ x ω[A] :=
   ⟨connectedOutside_of_reachable A x, reachable_of_connectedOutside A x⟩
 
-/-- The bonds inside `Δ`. -/
-local notation "I[" Δ "]" => (Finset.image (Sym2.map Subtype.val) (SimpleGraph.edgeFinset 𝔾[Δ]))
-
-/-- The bonds leaving `Δ`, as pairs of a site of `Δ` and a neighbour outside. -/
-local notation "L[" Δ "]" =>
-  (Finset.sigma Δ fun v ↦ SimpleGraph.neighborFinset (latticeGraph d) v \ Δ)
-
-private lemma mem_leavingBonds {Δ : Finset (Site d)} {q : Σ _ : Site d, Site d} (hq : q ∈ L[Δ]) :
-    q.fst ∈ Δ ∧ (latticeGraph d).Adj q.fst q.snd ∧ q.snd ∉ Δ := by
-  have h := mem_sdiff.1 (mem_sigma.1 hq).2
-  exact ⟨(mem_sigma.1 hq).1, (SimpleGraph.mem_neighborFinset _ _ _).1 h.1, h.2⟩
-
-private lemma mem_innerBonds {Δ : Finset (Site d)} {e : Sym2 (Site d)} :
-    e ∈ I[Δ] ↔ e ∈ (latticeGraph d).edgeSet ∧ ∀ v ∈ e, v ∈ Δ := by
-  classical
-  induction e using Sym2.ind with
-  | _ a b =>
-    simp only [mem_image, mem_edgeFinset, mem_edgeSet, Sym2.mem_iff, forall_eq_or_imp,
-      forall_eq]
-    constructor
-    · rintro ⟨e, he, heq⟩
-      induction e using Sym2.ind with
-      | _ u v =>
-        rw [mem_edgeSet, comap_adj] at he
-        rcases Sym2.eq_iff.1 heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-        exacts [⟨he, u.property, v.property⟩, ⟨he.symm, v.property, u.property⟩]
-    · exact fun ⟨h, ha, hb⟩ ↦ ⟨s(⟨a, ha⟩, ⟨b, hb⟩), h, rfl⟩
-
-private lemma wiredBonds_eq_union (Δ : Finset (Site d)) :
-    wiredBonds Δ = I[Δ] ∪ L[Δ].image fun q ↦ s(q.fst, q.snd) := by
-  classical
-  ext e
-  induction e using Sym2.ind with
-  | _ a b =>
-    rw [mem_union, mem_innerBonds]
-    simp only [mem_wiredBonds, mem_image, mem_edgeSet, Sym2.mem_iff, forall_eq_or_imp,
-      forall_eq]
-    constructor
-    · rintro ⟨hab, v, hv, rfl | rfl⟩
-      · by_cases hb : b ∈ Δ
-        · exact .inl ⟨hab, hv, hb⟩
-        exact .inr ⟨⟨v, b⟩, mem_sigma.2
-          ⟨hv, mem_sdiff.2 ⟨(SimpleGraph.mem_neighborFinset _ _ _).2 hab, hb⟩⟩, rfl⟩
-      by_cases ha : a ∈ Δ
-      · exact .inl ⟨hab, ha, hv⟩
-      exact .inr ⟨⟨v, a⟩, mem_sigma.2
-          ⟨hv, mem_sdiff.2 ⟨(SimpleGraph.mem_neighborFinset _ _ _).2 hab.symm, ha⟩⟩, Sym2.eq_swap⟩
-    · rintro (⟨hab, ha, -⟩ | ⟨q, hq, heq⟩)
-      · exact ⟨hab, a, ha, .inl rfl⟩
-      obtain ⟨h1, h2, -⟩ := mem_leavingBonds hq
-      refine ⟨?_, q.1, h1, Sym2.mem_iff.1 (heq ▸ Sym2.mem_mk_left _ _)⟩
-      rw [← mem_edgeSet, ← heq, mem_edgeSet]
-      exact h2
-
 /-- The Ising energy of the bonds with an end in `Δ`, with plus spins outside, is that of the
 graph on `Δ` with a boundary field. -/
 theorem sum_wiredBonds_eq_isingEnergy (β : ℝ) {Δ : Finset (Site d)} (σ : Δ → ℤˣ) :
@@ -257,37 +194,16 @@ theorem sum_wiredBonds_eq_isingEnergy (β : ℝ) {Δ : Finset (Site d)} (σ : Δ
       (𝔾[Δ]).isingEnergy (fun v ↦ 0 + β * ∂#[Δ, v.val]) (fun _ ↦ β) σ := by
   classical
   set s : Site d → ℝ := fun v ↦ ((Option.elim (wiredVertex Δ v) (1 : ℤˣ) σ : ℤˣ) : ℝ) with hs
-  have hin (v : Δ) : s v = σ v := by
-    simp only [hs, wiredVertex_of_mem v.property, Option.elim_some, Subtype.coe_eta]
-  have hout {v : Site d} (hv : v ∉ Δ) : s v = 1 := by simp [hs, wiredVertex_of_notMem hv]
-  have hinj : Set.InjOn (fun q : Σ _ : Site d, Site d ↦ s(q.1, q.2)) L[Δ] := by
-    rintro ⟨a, b⟩ hq ⟨a', b'⟩ hq' h
-    rcases Sym2.eq_iff.1 h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · rfl
-    exact absurd (mem_leavingBonds hq).1 (mem_leavingBonds hq').2.2
-  have hdisj : Disjoint I[Δ] (L[Δ].image fun q ↦ s(q.1, q.2)) := by
-    refine disjoint_left.2 fun e he he' ↦ ?_
-    obtain ⟨q, hq, rfl⟩ := mem_image.1 he'
-    exact (mem_leavingBonds hq).2.2 ((mem_innerBonds.1 he).2 _ (Sym2.mem_mk_right _ _))
   have hsum : ∑ e : wiredBonds Δ, β *
       (Sym2.map (fun o ↦ ((Option.elim o (1 : ℤˣ) σ : ℤˣ) : ℝ)) (E[Δ] e)).mul =
         ∑ e ∈ wiredBonds Δ, β * (e.map s).mul := by
     rw [← sum_coe_sort (wiredBonds Δ) fun e ↦ β * (e.map s).mul]
     exact sum_congr rfl fun e _ ↦ by rw [Sym2.map_map]; rfl
-  have hinner : ∑ e ∈ I[Δ], β * (e.map s).mul =
-      ∑ e ∈ (𝔾[Δ]).edgeFinset, β * (e.map fun v ↦ (σ v : ℝ)).mul := by
-    rw [sum_image (Sym2.map.injective Subtype.val_injective).injOn]
-    refine sum_congr rfl fun e _ ↦ ?_
-    rw [Sym2.map_map, show s ∘ Subtype.val = fun v ↦ (σ v : ℝ) from funext hin]
-  have hbdry : ∑ e ∈ L[Δ].image (fun q ↦ s(q.1, q.2)), β * (e.map s).mul =
-      ∑ v : Δ, (0 + β * ∂#[Δ, v.val]) * (σ v : ℝ) := by
-    rw [sum_image hinj, sum_sigma, ← sum_coe_sort Δ]
-    refine sum_congr rfl fun v _ ↦ ?_
-    rw [sum_congr rfl (g := fun _ ↦ β * (σ v : ℝ)), sum_const, nsmul_eq_mul]
-    · ring
-    intro w hw
-    rw [Sym2.map_mk, Sym2.mul_mk, hin, hout (mem_sdiff.1 hw).2, mul_one]
-  rw [hsum, wiredBonds_eq_union, sum_union hdisj, hinner, hbdry, isingEnergy_apply, add_comm]
+  have h := sum_mul_add_sum_wiredBonds_eq_isingEnergy (h := 0) β (s := s) σ
+    (fun v ↦ by simp only [hs, wiredVertex_of_mem v.property, Option.elim_some, Subtype.coe_eta])
+    fun v hv ↦ by simp [hs, wiredVertex_of_notMem hv]
+  rw [hsum, ← h]
+  simp
 
 /-- **Edwards-Sokal with wired boundary**: the magnetization with plus boundary is the probability
 of a connection to the boundary. -/
