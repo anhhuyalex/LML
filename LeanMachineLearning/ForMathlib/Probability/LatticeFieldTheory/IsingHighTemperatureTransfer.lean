@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.ConvolutionBlockDiagonalization
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ConvolutionPow
 public import LeanMachineLearning.ForMathlib.RingTheory.MvPowerSeries.LogPowApply
 
@@ -64,14 +65,7 @@ theorem highTemperature_map_eq_single {I : Ideal R} (hw : ∀ e, w e ∈ I) (hD0
       (Ideal.Quotient.mk I) = Matrix.single 0 0 1 := by
   classical
   have hw' (e : E) : Ideal.Quotient.mk I (w e) = 0 := Ideal.Quotient.eq_zero_iff_mem.2 (hw e)
-  have hκ (h : H) : Ideal.Quotient.mk I (∑ A with ∑ e ∈ A, δ e = h, ∏ e ∈ A, w e) =
-      if h = 0 then 1 else 0 := by
-    rw [map_sum, sum_filter, sum_eq_single ∅]
-    · simp [eq_comm]
-    · intro A _ hA
-      obtain ⟨e, he⟩ := nonempty_of_ne_empty hA
-      rw [map_prod, prod_eq_zero he (hw' e), ite_self]
-    · simp
+  have hκ := Finset.map_sum_filter_prod_eq_ite δ w (Ideal.Quotient.mk I) hw'
   refine Matrix.map_convolution_eq_single _ (fun s ↦ ?_) hκ
   rcases eq_or_ne s 0 with rfl | hs
   · simp [hD0]

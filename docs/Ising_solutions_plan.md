@@ -1122,6 +1122,10 @@ Duplicates and generalizations (29 December, after the continuity results):
      charge inequality `2 r |h| <= |boundary|` and the connected supports.
      Naturality and the gauge action are done (`exp_conj_charge_map`, `map_eq_of_exp_conj_charge`): killing
      variables and the boundary multigrading are the two instances, with Tau Ceti's `Units.conjRingEquiv`.
+     The transfer matrix instance is done (`ConvolutionBlockDiagonalization.lean`): the existing high
+     temperature matrix is `diagonal d * M` with `M` a convolution matrix, so no `artanh` change of variables is
+     needed. Left for Lemma A.3: the coefficient ring (polynomials modulo degree `> 2m` over the functions regular
+     at the root of unity), the reading of the grading on coefficients, connected supports, and the degree bound.
      Pass on this file (29 December): the degree by degree solving is stated for filtered abelian groups. Kept:
      `Ideal.exp_sub_one_mem` of Tau Ceti is for ideals, the private lemma here for a filtration step;
      `TauCeti.existsUnique_formalBlockSplitting` is the differential equation analogue, with Sylvester equations.

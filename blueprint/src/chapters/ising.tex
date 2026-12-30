@@ -3579,6 +3579,23 @@ $\sigma \in \{-1, 1\}^\iota$.
   Theorem~\ref{thm:matrix_block_diagonalization}.
 \end{proof}
 
+\begin{theorem}[Normal form of the high temperature transfer matrix (Li, Li, Qi and Sun, Lemma A.3)]
+  \label{thm:convolution_block_diagonalization}
+  \lean{Finset.map_sum_filter_prod_eq_ite, Matrix.existsUnique_exp_conj_convolution,
+    Matrix.map_exp_conj_convolution}
+  \leanok
+  \uses{thm:normal_form_naturality}
+  Let the bonds $e$ of a finite set have steps $\delta e$ in a finite abelian group $H$ and weights $w_e$ in a
+  nilpotent ideal, and let $M_{s s'} = \sum_{\sum_{e \in B} \delta e = s' - s} \prod_{e \in B} w_e$. Then
+  $\mathrm{diag}(d) M$ has a unique normal form conjugator $S$. If an endomorphism $\varphi$ preserves the ideal
+  and $d$ and multiplies $w_e$ by $\chi(\delta e)$ for a character $\chi$ of $H$, it multiplies $S_{s s'}$ by
+  $\chi(s' - s)$: this is the boundary multigrading of the source.
+\end{theorem}
+\begin{proof}\leanok
+  $M \equiv 1$, and $\varphi M$ is the conjugate of $M$ by the diagonal matrix of the values of $\chi$.
+  Theorem~\ref{thm:normal_form_naturality} applies.
+\end{proof}
+
 \begin{lemma}[Degree of a connected support (Li, Li, Qi and Sun, end of the proof of Lemma A.3)]
   \label{lem:connected_degree_bound}
   \lean{SimpleGraph.Connected.card_finset_le_sum_add_one,
