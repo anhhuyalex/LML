@@ -211,21 +211,10 @@ namespace IsIntegrableActivation
 /-- The free energy is integrable under the integrability conditions. -/
 theorem integrable_isingPatternFreeEnergy (hf : IsIntegrableActivation ν f) {N : ℕ} (hN : N ≠ 0)
     (m : ℕ) : Integrable (fun x => isingPatternFreeEnergy typedEnergy[N, f] x)
-      (Measure.pi fun _ : Fin m => typedPatternLaw[ν, N]) := by
-  -- a replacement changes the free energy by an integrable function
-  have key {f g φ : Θ → ℝ → ℝ} (hf : Measurable (uncurry f)) (hg : Measurable (uncurry g))
-      (h : IsActivationReplacement ν f g φ)
-      (hi : Integrable (fun x => isingPatternFreeEnergy typedEnergy[N, g] x)
-        (Measure.pi fun _ : Fin m => typedPatternLaw[ν, N])) :
-      Integrable (fun x => isingPatternFreeEnergy typedEnergy[N, f] x)
-        (Measure.pi fun _ : Fin m => typedPatternLaw[ν, N]) :=
-    (hi.sub (h.integrable_and_integral_abs_isingPatternFreeEnergy_sub_le hf hg hN m).1).congr
-      (.of_forall fun _ => sub_sub_cancel _ _)
-  obtain ⟨g, φ, hg, he, hφ, -⟩ := hf.exists_replacement_integrable_exp one_pos
-  obtain ⟨g', φ', C, hg', hC, hφ', -⟩ := exists_replacement_bounded hg he one_pos
-  exact key hf.measurable hg.measurable hφ (key hg.measurable hg' hφ'
-    ((memLp_two_and_variance_typed_isingPatternFreeEnergy_le hg'
-      (integrable_exp_abs_uncurry_of_abs_le hg' hC) hN m).1.integrable one_le_two))
+      (Measure.pi fun _ : Fin m => typedPatternLaw[ν, N]) :=
+  SpinGlasses.integrable_isingPatternFreeEnergy fun _ σ =>
+    ((MeasurePreserving.id ν).prod
+      (measurePreserving_patternField hN σ)).integrable_comp_of_integrable hf.integrable
 
 /-- **The Parisi formula for random activation functions.** Let every pattern have an independent
 random type `θ` with the law `ν` and the activation function `f θ`, and let the integrability

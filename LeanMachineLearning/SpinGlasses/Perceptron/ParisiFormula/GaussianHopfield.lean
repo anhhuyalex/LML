@@ -40,7 +40,7 @@ high-temperature phase are the same as for Gaussian entries, for all `b < 1`. Th
 random signs and `b (1 + √α) < 1` is also proved with the second moment method, see
 `SpinGlasses.tendsto_hopfield_freeEnergy_zero_field`. For Gaussian patterns the file
 `QuadraticFreeEnergyLimit.lean` treats all `b ≥ 0`. The case `v b = 1`, which
-includes random signs with `b = 1`, is in `SubGaussianHopfieldEndpoint.lean`. For random signs and
+includes random signs with `b = 1`, is in `SubGaussianEndpoint.lean`. For random signs and
 `b > 1` the limit is a different number at a small load, see `HopfieldSignPatternGap.lean`.
 
 ## Main results
@@ -69,6 +69,8 @@ includes random signs with `b = 1`, is in `SubGaussianHopfieldEndpoint.lean`. Fo
   2026, arXiv:2610.32618.
 * A. Barra, F. Guerra, *About the ergodic regime in the analogical Hopfield neural networks. Moments
   of the partition function*, 2008, arXiv:0911.3515.
+* A. Ali, J. Boursier, H.-B. Chen, F.-H. Ho, V. Issa, J.-C. Mourrat, *Free energy of the Hopfield
+  model*, 2026, arXiv:2611.03306, Corollary 1.5, for random signs with `0 < b ≤ 1`.
 -/
 
 @[expose] public section

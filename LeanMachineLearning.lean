@@ -674,6 +674,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.Neste
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ParameterSelection
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.PowDerivative
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.PowSum
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.RelativeErrorLimit
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.RemovedTermMoment
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqrtCauchySchwarz
@@ -2709,7 +2710,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathS
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathTruncation
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathVariance
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StrictConvexityInLaw
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.SubGaussianHopfieldEndpoint
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.SubGaussianEndpoint
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.SubGaussianPatternLaw
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.SynchronizedTreeOverlap
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherAddedSpinLimit

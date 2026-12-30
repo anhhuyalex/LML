@@ -43,7 +43,7 @@ The condition `α > 0` is needed. For `α = 0` and `b > 1` the limit is not dete
 `0` without patterns, and for one pattern it is positive.
 
 For patterns of random signs the limit is the same for all `b ≤ 1`, see
-`SubGaussianHopfieldEndpoint.lean`. For `b > 1` and small `α` it is a different number, see
+`SubGaussianEndpoint.lean`. For `b > 1` and small `α` it is a different number, see
 `HopfieldSignPatternGap.lean`.
 
 ## Main results
@@ -62,7 +62,11 @@ For patterns of random signs the limit is the same for all `b ≤ 1`, see
 
 * F. Camilli, P. Contucci, E. Mingione, *The solution of the Hopfield model with Gaussian patterns*,
   2026, arXiv:2610.32618. Equation (3) there is a different formula for the limit, for all `b > 0`.
-  No source was found for the formula in this file.
+* A. Ali, J. Boursier, H.-B. Chen, F.-H. Ho, V. Issa, J.-C. Mourrat, *Free energy of the Hopfield
+  model*, 2026, arXiv:2611.03306, equation (1.15): the limit for Gaussian patterns as a
+  supremum of minima over paths.
+
+No source was found for the formula in this file.
 -/
 
 public section
@@ -260,7 +264,7 @@ private theorem exists_tendsto_integral_abs_perceptronFreeEnergy_half_mul_sq (hb
     (half_mul_sq_sub_le_min n)
   have hN0 : (0 : ℝ) ≤ (N : ℝ)⁻¹ := inv_nonneg.2 N.cast_nonneg
   simp only [← mul_sub, norm_mul, Real.norm_eq_abs, abs_of_nonneg hN0, integral_const_mul]
-  refine ⟨(integrable_perceptronFreeEnergy_of_integrable hN (hg n) hi he _).const_mul _,
+  refine ⟨(integrable_perceptronFreeEnergy_of_integrable hi _ _).const_mul _,
     h5.const_mul _, ?_⟩
   calc _ ≤ (N : ℝ)⁻¹ * (b ^ 2 / (16 * ((n : ℝ) + 1)) * _) := mul_le_mul_of_nonneg_left h6 hN0
     _ = b ^ 2 / (16 * ((n : ℝ) + 1)) * ((N : ℝ)⁻¹ * _) := mul_left_comm _ _ _

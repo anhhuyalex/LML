@@ -92,7 +92,7 @@ theorem tendsto_integral_perceptronFreeEnergy_comp_mul {f : ℝ → ℝ} {M : �
   have hint (t : ℝ) : Integrable (fun x => perceptronFreeEnergy (fun y => f (t * y)) x)
       patternLaw[M N, N] :=
     have h := integrable_and_integrable_exp_of_isBigO (hm t) (hO t)
-    integrable_perceptronFreeEnergy_of_integrable hN (hm t) h.1 h.2 _
+    integrable_perceptronFreeEnergy_of_integrable h.1 _ _
   refine ConvexOn.smul (c := (N : ℝ)⁻¹) (by positivity) ⟨convex_univ, fun s _ t _ a c ha hc h => ?_⟩
   simp only [smul_eq_mul]
   rw [← integral_const_mul, ← integral_const_mul,

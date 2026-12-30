@@ -231,6 +231,25 @@ theorem measurable_perceptronFreeEnergy (hf : Measurable f) :
     Measurable fun x : Fin M → Fin N → ℝ => perceptronFreeEnergy f x :=
   measurable_isingPatternFreeEnergy (U := fun σ y => f patternField[N, σ, y]) fun _ => by fun_prop
 
+/-- **The free energy of independent patterns is integrable,** if the energy of one pattern is
+integrable for every configuration. The patterns may have different laws. -/
+theorem integrable_isingPatternFreeEnergy [MeasurableSpace 𝒳] {ρ : Fin M → Measure 𝒳}
+    [∀ a, IsProbabilityMeasure (ρ a)]
+    (hU : ∀ a σ, Integrable (U σ) (ρ a)) :
+    Integrable (fun x => isingPatternFreeEnergy U x) (Measure.pi ρ) := by
+  simp only [isingPatternFreeEnergy_eq_log_sum_exp]
+  exact integrable_log_sum_exp fun σ => (integrable_const _).add (integrable_finsetSum _
+    fun a _ => (measurePreserving_eval ρ a).integrable_comp_of_integrable (hU a σ))
+
+/-- The free energy with Gaussian patterns is integrable if `f(G)` is. -/
+theorem integrable_perceptronFreeEnergy_of_integrable (hf : Integrable f (gaussianReal 0 1))
+    (N M : ℕ) :
+    Integrable (fun x => perceptronFreeEnergy f x) patternLaw[M, N] := by
+  refine integrable_isingPatternFreeEnergy (U := fun σ y => f patternField[N, σ, y]) fun _ σ => ?_
+  rcases eq_or_ne N 0 with rfl | hN
+  · simp
+  · exact integrable_comp_patternField hN hf σ
+
 /-- The free energy of the first `M` patterns of a sequence of independent patterns has the same
 mean as the free energy of `M` independent patterns. -/
 theorem integral_isingPatternFreeEnergy_infinitePi [MeasurableSpace 𝒳] (ρ : Measure 𝒳)

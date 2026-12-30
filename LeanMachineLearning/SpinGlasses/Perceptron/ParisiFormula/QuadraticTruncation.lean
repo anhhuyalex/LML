@@ -139,28 +139,12 @@ theorem integrable_perceptronFreeEnergy_half_mul_sq_of_integrable_sq {N m : ℕ}
     {μ : Fin m → Fin N → Measure ℝ} [∀ a i, IsProbabilityMeasure (μ a i)]
     (h2 : ∀ a i, Integrable (fun y => y ^ 2) (μ a i)) (b : ℝ) :
     Integrable (fun x => perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x)
-      (Measure.pi fun a => Measure.pi (μ a)) := by
-  have hi : Integrable (fun x : Fin m → Fin N → ℝ => ∑ a, ∑ i, x a i ^ 2)
       (Measure.pi fun a => Measure.pi (μ a)) :=
-    integrable_finsetSum _ fun a _ => integrable_finsetSum _ fun i _ =>
-      ((measurePreserving_eval (μ a) i).comp
-        (measurePreserving_eval _ a)).integrable_comp_of_integrable (h2 a i)
-  refine (hi.const_mul (|b| / 2)).mono'
-    (measurable_perceptronFreeEnergy (by fun_prop)).aestronglyMeasurable (.of_forall fun x => ?_)
-  have h := abs_log_inv_card_mul_sum_exp_le (M := |b| / 2 * ∑ a, ∑ i, x a i ^ 2)
-    (fun σ : Fin N → ℤˣ => ∑ a, b / 2 * patternField[N, σ, x a] ^ 2) fun σ => by
-      have h1 (a : Fin m) : patternField[N, σ, x a] ^ 2 ≤ ∑ i, x a i ^ 2 := by
-        refine (Finset.sum_mul_sq_le_sq_mul_sq _ _ _).trans
-          (mul_le_of_le_one_left (Finset.sum_nonneg fun i _ => sq_nonneg _) ?_)
-        have e (i : Fin N) : (((σ i : ℤˣ) : ℤ) : ℝ) ^ 2 = 1 := by
-          rcases Int.units_eq_one_or (σ i) with h | h <;> simp [h]
-        simp only [mul_pow, inv_pow, Real.sq_sqrt N.cast_nonneg, e, mul_one, Finset.sum_const,
-          Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-        exact mul_inv_le_one
-      have h0 : 0 ≤ ∑ a, patternField[N, σ, x a] ^ 2 := Finset.sum_nonneg fun a _ => sq_nonneg _
-      simp only [← Finset.mul_sum, abs_mul, abs_div, abs_two, abs_of_nonneg h0]
-      exact mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun a _ => h1 a) (by positivity)
-  simpa [perceptronFreeEnergy_def, Fintype.card_units_int] using h
+  integrable_isingPatternFreeEnergy (U := fun σ y => b / 2 * patternField[N, σ, y] ^ 2)
+    fun a σ => by
+    refine (MemLp.integrable_sq (memLp_finsetSum _ fun i _ => ?_)).const_mul _
+    exact (((memLp_two_iff_integrable_sq (by fun_prop)).2 (h2 a i)).comp_measurePreserving
+      (measurePreserving_eval (μ a) i)).const_mul _
 
 /-- **The free energy of the Hopfield model with Gaussian patterns is integrable** for every real
 `b`, also if `exp (b y² / 2)` is not integrable for the Gaussian law. -/
