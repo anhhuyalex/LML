@@ -194,6 +194,89 @@ In general, $Z$ is square integrable by the Efron--Stein inequality for $-Z$. Th
 Theorem~6.5 of the book bounds the upper tail if the oscillation $c_i$ of $f$ in the coordinate $x_i$ depends on the other coordinates and $\sum_ic_i^2\le4v$. This is Theorem~\ref{thm:vanhandel:two-sided-mls}, which gives both tails, for almost sure bounds.
 \end{remark}
 
+\begin{lemma}[Bounds for the mean squared drops]\label{lem:boucheron:resampling}
+  \lean{ProbabilityTheory.memLp_and_variance_pi_le_integral_of_sum_lintegral_le,
+        ProbabilityTheory.entropy_exp_pi_le_of_resampling}
+  \leanok
+  \uses{thm:vanhandel:one-sided-efron-stein}
+\litsource{Boucheron--Lugosi--Massart, Theorems~3.1 and~6.15 and the proofs of Theorems~6.16 and~6.28}
+Let $Z=f(X)$ for independent $X_i$, let $Z_i'$ be the value after $X_i$ is replaced by an independent copy, and let $\mathbb E'$ be the mean over the copies. Put
+\[
+ V^+=\sum_i\mathbb E'(Z-Z_i')_+^2,\qquad V^-=\sum_i\mathbb E'(Z_i'-Z)_+^2 .
+\]
+Let $V\ge V^+$. (1) If $\mathbb EV<\infty$, then $\mathbb EZ^2<\infty$ and $\operatorname{Var}Z\le\mathbb EV$. (2) Let $s\in\mathbb R$ and $c\ge0$ be such that $\tau(-sd)\le c\,d^2$ for all drops $d=(Z-Z_i')_+$, where $\tau(u)=u(e^u-1)$. If $Ze^{sZ}$ and $Ve^{sZ}$ are integrable, then
+$\operatorname{Ent}(e^{sZ})\le c\,\mathbb E[Ve^{sZ}]$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:one-sided-efron-stein}
+(1) is the one-sided Efron--Stein inequality, which needs no integrability. (2) is the symmetrized modified logarithmic Sobolev inequality (Theorem~6.15 of the book, in Tau Ceti). For $s\ge0$ one can take $c=s^2$. For $s<0$ and drops of size at most $d_0$ one can take $c=|s|(e^{|s|d_0}-1)/d_0$. The bounds for $V^-$ follow for $-Z$ in place of $Z$.
+\end{proof}
+
+\begin{theorem}[The upper tail with an exponential moment of $V^-$]\label{thm:boucheron:exponential-efron-stein-rises}
+  \lean{ProbabilityTheory.integrable_and_cgf_pi_le_of_rise_le}
+  \leanok
+  \uses{lem:boucheron:resampling, thm:vanhandel:exponential-poincare}
+\litsource{Boucheron--Lugosi--Massart, Theorem~6.16, second inequality, there for $b=1$, $c=2$ and $a=\lambda<\frac12$; the first inequality is in Tau Ceti}
+Let $Z_i'\le Z+b$ almost surely, with $b>0$, and let $V\ge V^-$. Let $\lambda>0$, let $e^{\lambda b}-1\le c\,\lambda b$ and $a>c\lambda^2$, and let $\mathbb Ee^{aV}<\infty$. Then $Z$ and $e^{\lambda Z}$ are integrable, and
+\[
+ \log\mathbb Ee^{\lambda(Z-\mathbb EZ)}\le\frac{c\lambda^2}{a-c\lambda^2}\,\log\mathbb Ee^{aV} .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:boucheron:resampling, thm:vanhandel:exponential-poincare}
+By convexity $e^{sd}-1\le c\,sd$ for $0\le s\le\lambda$ and $0\le d\le b$. Lemma~\ref{lem:boucheron:resampling} for $-Z$ at the rate $-s$ gives $\operatorname{Ent}(e^{sZ})\le cs^2\,\mathbb E[Ve^{sZ}]$, first for the truncations $\min(Z,n)$. The duality formula of the entropy separates $V$ from $e^{sZ}$, and Herbst's argument gives the bound for $\min(Z,n)$. Let $n\to\infty$ with Fatou's lemma. For $b=1$ and $\lambda<\frac12$ the constant $c=2$ is admissible, and $a=\lambda$ gives the factor $\frac{2\lambda}{1-2\lambda}$ of the book.
+\end{proof}
+
+\begin{theorem}[Lower tails under a bound by a monotone function]\label{thm:boucheron:monotone-proxy}
+  \lean{ProbabilityTheory.integrable_and_mgf_neg_pi_le_of_rise_le_monotone,
+        ProbabilityTheory.measureReal_le_integral_sub_le_of_rise_le_monotone,
+        ProbabilityTheory.integrable_and_mgf_neg_pi_le_of_drop_le_monotone,
+        ProbabilityTheory.measureReal_le_integral_sub_le_of_drop_le_monotone}
+  \leanok
+  \uses{lem:boucheron:resampling}
+\litsource{Boucheron--Lugosi--Massart, Theorems~6.27 and~6.28, there with $b=1$ in the second one}
+Let $g:\mathbb R\to\mathbb R$ be nondecreasing with $g(Z)\ge0$ almost surely and $\mathbb Eg(Z)<\infty$, and let $r,\lambda\ge0$.
+\begin{enumerate}
+\item If $V^-\le g(Z)$, then $\log\mathbb Ee^{-\lambda(Z-\mathbb EZ)}\le\lambda^2\,\mathbb Eg(Z)$ and
+$\mathbb P(Z\le\mathbb EZ-r)\le e^{-r^2/(4\mathbb Eg(Z))}$.
+\item If $V^+\le g(Z)$ and $Z\le Z_i'+b$ almost surely, with $b>0$, then
+$\log\mathbb Ee^{-\lambda(Z-\mathbb EZ)}\le c\lambda^2\,\mathbb Eg(Z)$ for every $c\ge0$ with $e^{\lambda b}-1\le c\lambda b$. If $rb\le2(e-1)\,\mathbb Eg(Z)$, then
+$\mathbb P(Z\le\mathbb EZ-r)\le e^{-r^2/(4(e-1)\mathbb Eg(Z))}$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:boucheron:resampling}
+Let $T=\max(Z,-n)$. Lemma~\ref{lem:boucheron:resampling} gives $\operatorname{Ent}(e^{-sT})\le cs^2\,\mathbb E[g(Z)e^{-sT}]$ for $0<s<\lambda$, with $c=1$ in (1). Both $g(Z)$ and $-e^{-sT}$ are nondecreasing functions of $Z$, so by Chebyshev's association inequality the last mean is at most $\mathbb Eg(Z)\,\mathbb Ee^{-sT}$. Herbst's argument and $n\to\infty$ give the exponential moments. The tails follow from Markov's inequality with $\lambda=r/(2c\,\mathbb Eg(Z))$ and $c=e-1$ in (2); there $\lambda b\le1$, so $c$ is admissible. The book has the range $r\le(e-1)\,\mathbb Eg(Z)$, which is half as large.
+\end{proof}
+
+\begin{theorem}[The upper tail of a square root]\label{thm:boucheron:sqrt}
+  \lean{ProbabilityTheory.integrable_and_cgf_sqrt_pi_le_of_drop_le_mul}
+  \leanok
+  \uses{lem:boucheron:resampling}
+\litsource{Boucheron--Lugosi--Massart, Theorem~6.29, there with $a=\lambda/\theta$ and without the condition $W\ge0$}
+Let $Z\ge0$ and $V^+\le WZ$ almost surely for a random variable $W\ge0$. If $0<\lambda^2<a$ and $\mathbb Ee^{aW}<\infty$, then
+\[
+ \log\mathbb Ee^{\lambda(\sqrt Z-\mathbb E\sqrt Z)}\le\frac{\lambda^2}{a-\lambda^2}\,\log\mathbb Ee^{aW} .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:boucheron:resampling}
+For $0\le z'\le z$ we have $\sqrt z\,(\sqrt z-\sqrt{z'})\le z-z'$. So the sum of the mean squared drops of $\sqrt Z$ is at most $V^+/Z\le W$ where $Z>0$, and it is $0\le W$ where $Z=0$. Now use the first inequality of Theorem~6.16 of the book for $\sqrt Z$.
+\end{proof}
+
+\begin{remark}[Two conditions]\label{rem:boucheron:variance-proxy-conditions}
+  \lean{ProbabilityTheory.exists_lt_cgf_sqrt_of_drop_le_mul, ProbabilityTheory.exists_lt_cgf_neg_of_drop_le_monotone}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorems~6.28 and~6.29}
+(1) The condition $W\ge0$ is missing in Theorem~6.29 of the book. Where $Z=0$, the assumption $V^+\le WZ$ says nothing about $W$. Let $Z\in\{0,1\}$ be a fair coin, $W=\frac12$ for $Z=1$ and $W=-4$ for $Z=0$. Then $V^+\le WZ$. For $\lambda=\theta=\frac12$ we have $\mathbb Ee^{\lambda W/\theta}=\frac12(e^{1/2}+e^{-4})<1$, so the bound is negative. But the left-hand side is nonnegative by Jensen's inequality.
+
+(2) Theorem~6.28 of the book has the bound with $c=(e^K-1)/K$ for $\lambda<1/K$. Its proof needs $\lambda\le K$, because it uses that $(e^u-1)/u$ is at most $c$ for $u\le\lambda$. For $K<1$ the stated range is too large. Let $\mathbb P(Z=1)=1-\mathbb P(Z=0)=\frac{999}{1000}$ and $g(z)=\frac z{1000}$, so that $V^+=g(Z)$. For $K=\frac1{20}$ and $\lambda=10$ the bound says $\log\mathbb Ee^{-10Z}\le-9.99+0.2$. But $\mathbb Ee^{-10Z}\ge\mathbb P(Z=0)=\frac1{1000}>e^{-7}$. For $K\ge1$, and so for the tail bound of the theorem, there is no problem.
+\end{remark}
+
 \section{Isoperimetry on the cube (Chapter~10)}\label{sec:boucheron:cube}
 
 Let $\varphi$ and $\Phi$ be the density and the distribution function of the standard Gaussian law. The \emph{Gaussian isoperimetric function} is $\gamma(u)=\varphi(\Phi^{-1}(u))$ for $0<u<1$ and
@@ -1213,6 +1296,8 @@ $F=\{0,-x\}$. Then $M=0$ and $Z=X$, but $(Z-\mathbb EZ)_+$ is not zero.
 \item Section~4.5: the base $b$ of the logarithm is called an arbitrary positive number, but it must be greater than $1$. For $b<1$ the entropy $\log_b|T(x)|$ is negative as soon as $T(x)$ has two elements, and then $\operatorname{Var}Z\le\mathbb EZ$ is false.
 \item Corollary~4.6 is stated for an arbitrary class of sets. For an uncountable class the number of traces need not be measurable; Theorem~\ref{thm:boucheron:vc-entropy} has a countable class for the bound of the variance.
 \item Theorem~4.21: the first inequality $a\le h(a,\frac{1-a}N)$ is false for $a=\frac1{N+1}$; see Remark~\ref{rem:boucheron:birge}.
+\item Theorem~6.28: the range $\lambda<1/K$ of the first bound must be $\lambda\le K$ for $K<1$; see Remark~\ref{rem:boucheron:variance-proxy-conditions}.
+\item Theorem~6.29: the condition $W\ge0$ is missing; see Remark~\ref{rem:boucheron:variance-proxy-conditions}.
 \item Proof of Lemma~10.9: in the formula for $F'(x)$, the factor $\gamma(c+cx)-q\gamma(c)$ must be $\gamma(c+px)-q\gamma(c)$. The case $c=0$ needs a separate argument, because $\gamma'(0)=+\infty$ and $F'(0)=0$ then has no meaning. The statement follows for $c=0$ by continuity; see Theorem~\ref{thm:boucheron:two-point}.
 \item Before Corollary~10.7: $\mathbb E\|\nabla\mathbf 1_A\|^2=|\partial_E(A)|2^{-(n+1)}$ is $I(A)/4$, not $I(A)/2$, because $I(A)=2|\partial_E(A)|2^{-n}$. For $A=\{x_1=1\}$ the two sides are $\frac14$ and $I(A)=1$. The corollary is true as stated, and it holds with the constant $4$ in place of $2$; see Theorem~\ref{thm:boucheron:pivotal-isoperimetry}.
 \item Example~10.12: the set $A$ represents the disconnected graphs, not the connected ones. If $G$ is connected after the removal of any $k$ edges, the argument gives $h_A\ge k+1$ on the boundary; see Theorem~\ref{thm:boucheron:random-subgraph}.

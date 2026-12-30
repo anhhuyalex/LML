@@ -28,8 +28,10 @@ supremum, where a maximizer at `x` is still available at the new point.
 
 * `ProbabilityTheory.evariance_pi_le_sum_lintegral_sq_max`: the one-sided inequality, without an
   integrability assumption.
-* `ProbabilityTheory.memLp_and_variance_pi_le_integral_of_sum_sq_max_le`: if the sum of the squared
-  drops of `f` at `x` is at most `V x`, then `Var f ≤ E V`.
+* `ProbabilityTheory.memLp_and_variance_pi_le_integral_of_sum_lintegral_le`: if the sum of the mean
+  squared drops of `f` at `x` is at most `V x`, then `f` is square integrable and `Var f ≤ E V`.
+* `ProbabilityTheory.memLp_and_variance_pi_le_integral_of_sum_sq_max_le`: the same for a bound that
+  holds for almost every new point.
 * `ProbabilityTheory.memLp_and_variance_pi_le_integral_of_sum_sq_sub_le`: the same for lower bounds
   `a i ≤ f` that do not depend on the coordinate `i`, if `∑ i, (f - a i)² ≤ V`.
 * `ProbabilityTheory.entropy_exp_pi_le_of_sum_sq_max_le`: then also
@@ -133,6 +135,25 @@ private theorem sum_lintegral_sq_max_le (hf : Measurable f) {x : ∀ i, α i} {v
   rw [← ENNReal.ofReal_sum_of_nonneg fun i _ ↦ sq_nonneg _]
   exact ENNReal.ofReal_le_ofReal hy
 
+/-- **The variance under a bound for the mean squared drops.** Let the sum over the coordinates of
+the mean squared drop of `f` under resampling be at most `V`. Then `f` is square integrable and
+`Var f ≤ E V`. -/
+theorem memLp_and_variance_pi_le_integral_of_sum_lintegral_le (hf : Measurable f)
+    (hV : Integrable V (Measure.pi P)) (hV0 : 0 ≤ᵐ[Measure.pi P] V)
+    (h : ∀ᵐ x ∂Measure.pi P, ∑ i, ∫⁻ y,
+      ENNReal.ofReal (max (f x - f (update x i y)) 0 ^ 2) ∂(P i) ≤ ENNReal.ofReal (V x)) :
+    MemLp f 2 (Measure.pi P) ∧ Var[f; Measure.pi P] ≤ ∫ x, V x ∂Measure.pi P := by
+  have key : evariance f (Measure.pi P) ≤ ENNReal.ofReal (∫ x, V x ∂Measure.pi P) := by
+    refine (evariance_pi_le_sum_lintegral_sq_max hf).trans ?_
+    rw [← lintegral_finsetSum _ fun i _ ↦ ?_, ofReal_integral_eq_lintegral_ofReal hV hV0]
+    · exact lintegral_mono_ae h
+    · have hu : Measurable fun q : (∀ j, α j) × α i ↦ f (update q.1 i q.2) :=
+        hf.comp measurable_update'
+      exact Measurable.lintegral_prod_right (by simp only [uncurry_def]; fun_prop)
+  exact ⟨(evariance_lt_top_iff_memLp hf.aestronglyMeasurable).1
+    (key.trans_lt ENNReal.ofReal_lt_top),
+    ENNReal.toReal_le_of_le_ofReal (integral_nonneg_of_ae hV0) key⟩
+
 /-- **The variance under a bound for the squared drops.** Let the sum over the coordinates of the
 squared drops of `f`, when the coordinate `x i` is replaced by `y i`, be at most `V x` for almost
 all `x` and `y`. Then `f` is square integrable and `Var f ≤ E V`. -/
@@ -141,20 +162,11 @@ theorem memLp_and_variance_pi_le_integral_of_sum_sq_max_le (hf : Measurable f)
     (h : ∀ᵐ x ∂Measure.pi P, ∀ᵐ y ∂Measure.pi P,
       ∑ i, max (f x - f (update x i (y i))) 0 ^ 2 ≤ V x) :
     MemLp f 2 (Measure.pi P) ∧ Var[f; Measure.pi P] ≤ ∫ x, V x ∂Measure.pi P := by
-  have hV0 : 0 ≤ᵐ[Measure.pi P] V := by
-    filter_upwards [h] with x hx
-    obtain ⟨y, hy⟩ := hx.exists
-    exact (Finset.sum_nonneg fun i _ ↦ sq_nonneg _).trans hy
-  have key : evariance f (Measure.pi P) ≤ ENNReal.ofReal (∫ x, V x ∂Measure.pi P) := by
-    refine (evariance_pi_le_sum_lintegral_sq_max hf).trans ?_
-    rw [← lintegral_finsetSum _ fun i _ ↦ ?_, ofReal_integral_eq_lintegral_ofReal hV hV0]
-    · exact lintegral_mono_ae (h.mono fun x hx ↦ sum_lintegral_sq_max_le hf hx)
-    · have hu : Measurable fun q : (∀ j, α j) × α i ↦ f (update q.1 i q.2) :=
-        hf.comp measurable_update'
-      exact Measurable.lintegral_prod_right (by simp only [uncurry_def]; fun_prop)
-  exact ⟨(evariance_lt_top_iff_memLp hf.aestronglyMeasurable).1
-    (key.trans_lt ENNReal.ofReal_lt_top),
-    ENNReal.toReal_le_of_le_ofReal (integral_nonneg_of_ae hV0) key⟩
+  refine memLp_and_variance_pi_le_integral_of_sum_lintegral_le hf hV ?_
+    (h.mono fun x hx ↦ sum_lintegral_sq_max_le hf hx)
+  filter_upwards [h] with x hx
+  obtain ⟨y, hy⟩ := hx.exists
+  exact (Finset.sum_nonneg fun i _ ↦ sq_nonneg _).trans hy
 
 /-- **The variance under a bound for the distances to lower bounds.** Let `a i ≤ f`, where `a i`
 does not depend on the coordinate `i`, and let `∑ i, (f - a i)² ≤ V`. Then `f` is square integrable

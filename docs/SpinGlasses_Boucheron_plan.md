@@ -47,7 +47,8 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 6.1, 6.2, 6.6, 6.7, 6.12, 6.15, 6.16 (first half), 6.19, 6.25 | Tau Ceti: `Concentration/EntropyMethod/`, `McDiarmid/` |
 | 6.5 | LML: `QuadraticMeanDifferences.lean` (both tails, almost sure bounds) |
 | 6.9 | **done**, see below |
-| 6.16 (second half), 6.17, 6.18, 6.20, 6.21, 6.22, 6.24, 6.26, 6.27–6.29 | **missing** (6.10: LML `OneSidedLipschitz.lean`) |
+| 6.16 (second half), 6.27–6.29 | **done**, see below |
+| 6.17, 6.18, 6.20, 6.21, 6.22, 6.24, 6.26 | **missing** (6.10: LML `OneSidedLipschitz.lean`) |
 | 6.31 (Janson) | **missing** |
 | 7.1, 7.2, 7.4 | LML: `Concentration/Isoperimetry.lean` |
 | 7.5 | Tau Ceti: `BrunnMinkowski/Isoperimetric.lean` |
@@ -92,7 +93,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 2. Moment inequalities (Chapter 15), which need 1.
 3. Bobkov's inequality on the cube, Tillich–Zémor and Margulis (Chapter 10).
 4. Small gaps in Chapters 2–4: done (4.16, 4.21, 4.5–4.8); the rows "to check" remain.
-5. The entropy method (Chapter 6): 6.16 (second half), 6.17–6.24, 6.26–6.31 (6.5, 6.9 are done).
+5. The entropy method (Chapter 6): 6.17–6.24, 6.26, 6.31 (6.5, 6.9, 6.16, 6.27–6.29 are done).
 6. Suprema of empirical processes (Chapters 11 and 12), then Chapter 13.
 7. Chapters 5, 7, 8 and 9: the remaining statements.
 
@@ -113,6 +114,7 @@ All files are in `ForMathlib/MeasureTheory/Integral/PhiEntropy/` unless a path i
 | 4.21, second inequality | `ofReal_klBin_le_inv_mul_sum_klDiv`, `ofReal_klBin_le_sum_klDiv`, `ofReal_mul_log_le_inv_mul_sum_klDiv` | `InformationTheory/KullbackLeibler/BirgeInequality.lean` |
 | Proposition 6.1, general form | `cgf_le_of_entropy_le_mul_deriv_sub`, `cgf_le_of_entropy_le_mul_exp_sub` | `Probability/Moments/HerbstComparison.lean` |
 | Theorem 6.9 | `integrable_and_mgf_sub_integral_pi_le_of_sum_sq_sub_le`, `measureReal_integral_add_le_{bennett,bernstein}_of_sum_sq_sub_le` | `Probability/Concentration/BoundedIncrements.lean` |
+| Theorems 6.16 (second half), 6.27–6.29 | `integrable_and_cgf_pi_le_of_rise_le`, `measureReal_le_integral_sub_le_of_{rise,drop}_le_monotone`, `integrable_and_cgf_sqrt_pi_le_of_drop_le_mul` | `Probability/Concentration/ResamplingVarianceProxy.lean`; counterexamples in `ResamplingVarianceProxyCounterexamples.lean` |
 | Lemmas 10.4, 10.5, 10.9 | `gaussianIsoperimetricProfile_add_div_two_le`, `gaussianIsoperimetricProfile_mul_add_one_sub_mul_le` | `Probability/Distributions/Gaussian/IsoperimetricProfileTwoPoint.lean` |
 | Lemma 10.6 | `apply_lintegral_pi_le` | `MeasureTheory/Integral/Pi/GradientTensorization.lean` |
 | Theorems 10.2, 10.8 | `gaussianIsoperimetricProfile_integral_pi_bool_le{,_of_uniform}` | `Probability/CubeIsoperimetry.lean` |
@@ -176,6 +178,11 @@ because the supremum must be measurable.
 Generality of Theorem 6.9: any functions `g i ≥ f` that do not depend on the coordinate `i` instead
 of the supremum, a bound `b` for the increments instead of `1`, almost sure assumptions, and no
 integrability assumption. `f` is measurable, since the entropy is tensorized over the coordinates.
+
+Generality of Theorems 6.16 and 6.27–6.29: any majorant of `V⁺` or `V⁻`, any bound `b` for the
+single changes, almost sure assumptions, and `f` need not be assumed integrable. The entropy bound
+`entropy_exp_pi_le_of_resampling` holds at every real rate and contains the Tau Ceti lemma for
+nonnegative rates. The decoupling step is the old lemma `cgf_le_of_entropy_le_integral_mul`.
 
 Generality of Theorem 4.21: `ofReal_klBin_le_sum_klDiv` has any weights, a reference law for every
 index and events that need not be measurable or disjoint. Tau Ceti's proof of Fano's inequality
