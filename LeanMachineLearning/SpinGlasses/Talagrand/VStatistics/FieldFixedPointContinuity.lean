@@ -261,9 +261,8 @@ theorem tendstoUniformly_tiltedFieldOperator_of_tendsto [IsProbabilityMeasure μ
   have hδ : Tendsto (fun q => α * (D * (Real.exp (2 * dist (ψ q) ψ₀) - 1))) l (𝓝 0) := by
     have h0 : Tendsto (fun q => dist (ψ q) ψ₀) l (𝓝 0) := tendsto_iff_dist_tendsto_zero.1 hψ
     have hc : Continuous fun δ : ℝ => α * (D * (Real.exp (2 * δ) - 1)) := by fun_prop
-    have h := (hc.tendsto 0).comp h0
+    exact (hc.tendsto 0).comp h0
     simp only [Function.comp_def, mul_zero, Real.exp_zero, sub_self] at h
-    exact h
   rw [Metric.tendstoUniformly_iff] at hA ⊢
   intro ε hε
   filter_upwards [hθ, hA (ε / 2) (half_pos hε), (tendsto_order.1 hδ).2 (ε / 2) (half_pos hε)]

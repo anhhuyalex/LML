@@ -466,9 +466,8 @@ theorem exists_integral_integral_exp_abs_le {p : ℕ} {θ : T → (Fin p → ℝ
   refine ⟨|K₃|, abs_nonneg _, fun ι _ _ _ hθm hA hθ0 ν _ lam hlam i => ?_⟩
   obtain ⟨hi, hle⟩ := hK₃ ι p hθm hA hθ0 ν lam hlam i
   refine ⟨fun ω => ?_, ?_, ?_⟩
-  · have h := (hK₁ ι p hA hθ0 (fun I => (ω I).1) (fun I => (ω I).2) i).1
+  · exact (hK₁ ι p hA hθ0 (fun I => (ω I).1) (fun I => (ω I).2) i).1
     simp only [one_mul] at h
-    exact h
   · simp only [one_mul] at hi
     exact hi
   · simp only [one_mul] at hle

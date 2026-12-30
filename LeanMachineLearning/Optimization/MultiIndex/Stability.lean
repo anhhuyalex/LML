@@ -767,9 +767,8 @@ private lemma isLittleO_posteriorMoment_overlap {T : Matrix ι ι ℝ →L[ℝ] 
   set S := fun M : Matrix ι ι ℝ => M * (1 - M)⁻¹ with hSdef
   have hSd : HasFDerivAt S (ContinuousLinearMap.id ℝ (Matrix ι ι ℝ)) 0 := hasFDerivAt_ratio
   have hSO : S =O[𝓝[𝒮] 0] fun M => M := by
-    have h := hSd.isBigO_sub.mono (nhdsWithin_le_nhds (s := 𝒮))
+    exact hSd.isBigO_sub.mono (nhdsWithin_le_nhds (s := 𝒮))
     simp only [hSdef, zero_mul, sub_zero] at h ⊢
-    exact h
   set L : Matrix ι ι ℝ →L[ℝ] (EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι) :=
     LinearMap.toContinuousLinearMap (Matrix.toEuclideanCLM (𝕜 := ℝ)).toAlgEquiv.toLinearMap
   have hnorm : ∀ᶠ M : Matrix ι ι ℝ in 𝓝[𝒮] 0, ‖𝒜[M]‖ ^ 2 = ‖L (S M)‖ :=
@@ -894,9 +893,8 @@ private lemma exists_posSemidef_attaining_norm [Nonempty ι]
   obtain ⟨P, hP, hP1, hPT⟩ := Matrix.exists_posSemidef_norm_one_forall_norm_apply_le
     (T := T.toLinearMap) h2
   refine ⟨P, hP, hP1, le_antisymm ?_ (T.opNorm_le_bound (norm_nonneg _) hPT)⟩
-  have h := T.le_opNorm P
+  exact T.le_opNorm P
   rw [hP1, mul_one] at h
-  exact h
 
 omit h0 in
 /-- The operator `M ↦ 𝔼 [G M G]` is self-adjoint. -/

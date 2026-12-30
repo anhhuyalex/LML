@@ -168,8 +168,7 @@ private lemma exists_numbering {N : ℕ} (hN : 1 < N) :
   · intro h
     obtain ⟨h1, h2⟩ := Sigma.mk.inj_iff.1 h
     refine ⟨h1, fun m hm => ?_⟩
-    have h3 := (Fin.heq_fun_iff h1).1 h2 ⟨m, hm⟩
-    exact h3
+    exact (Fin.heq_fun_iff h1).1 h2 ⟨m, hm⟩
   · rintro ⟨h1, h2⟩
     exact Sigma.mk.inj_iff.2 ⟨h1, (Fin.heq_fun_iff h1).2 fun m => h2 m m.isLt⟩
 

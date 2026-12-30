@@ -108,8 +108,7 @@ theorem overlap_sq_le_two_div_add_interp {N M : ℕ} {V : (Fin M → ℝ) → �
       (G := fun _ τ => Θ (fun l => (τ l).1)) (M := C)
       (measurable_of_finite Θ |>.comp (hT.comp measurable_snd)).stronglyMeasurable
       fun _ τ => hC _
-  have h := integral_integral_overlap_sq_le_two_div_add κ hsym hint hq
+  exact integral_integral_overlap_sq_le_two_div_add κ hsym hint hq
   simp only [key] at h
-  exact h
 
 end SpinGlasses

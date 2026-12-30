@@ -53,9 +53,8 @@ theorem exists_seq_forall_half_le_lintegral_abs_sub_add :
     intro a b hab
     fin_cases a <;> fin_cases b <;> simp_all [eq_comm]
   have h2 : MeasurePreserving (fun w => (f w i, f w j)) volume (ρ.prod ρ) := by
-    have h := (measurePreserving_finTwoArrow ρ).comp
+    exact (measurePreserving_finTwoArrow ρ).comp
       ((Measure.measurePreserving_restrict_infinitePi ρ hinj).comp ⟨hf, hfρ⟩)
-    exact h
   have hd : Measurable fun z : I × I => ENNReal.ofReal |(z.1 : ℝ) - z.2| := by fun_prop
   calc (2⁻¹ : ℝ≥0∞) = ∫⁻ z, ENNReal.ofReal |(z.1 : ℝ) - z.2| ∂ρ.prod ρ := by
         rw [lintegral_prod _ hd.aemeasurable]

@@ -290,9 +290,8 @@ private theorem IsStdGaussianCoord.integral_pi_tilted_base_coord_mul
       (hW : ∀ S r, HasDerivAt (fun r => W (update S k r)) (W' (update S k r)) r) (a : α) :
       HasDerivAt (fun τ => W (Y ω (updb a τ))) (ρ * W' (Y ω a)) (d a) := by
     obtain ⟨A, hA⟩ := hY_updb ω a
-    have h := hasDerivAt_comp_update_const_add_mul hW (Y ω a) A ρ (d a)
+    exact hasDerivAt_comp_update_const_add_mul hW (Y ω a) A ρ (d a)
     simp only [← hA, hupdb] at h
-    exact h
   have h := hμ.integral_pi_tilted_mul_eq hd hupdb (E := fun a => e ω a + V (Y ω a))
     (E' := fun a => ρ * V' (Y ω a)) (he.of_uncurry_left.add (hVm.comp hYω))
     ((hV'm.comp hYω).const_mul ρ) (fun a => add_le_add (hB' a) (hB _))

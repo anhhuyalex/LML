@@ -282,9 +282,8 @@ theorem rareEvent_toReal_le (q : ℕ) (hq : 1 ≤ q) (A : Finset ι) (lam γ : �
           (removedSitesBad (q + 1) A)).toReal ≤
       (k : ℝ) ^ 2 * q * γ + k * (γ : ℝ) ^ 2 + (k : ℝ) ^ 2 * q ^ 2 * (γ : ℝ) ^ 2 := by
   subst hN hAk
-  have h := toReal_measure_removedSites_bad_le ν (q + 1) A lam (by omega) hpN
+  exact toReal_measure_removedSites_bad_le ν (q + 1) A lam (by omega) hpN
   simp only [Nat.add_sub_cancel, hlam, Nat.cast_succ, add_sub_cancel_right] at h
-  exact h
 
 /-- The smaller system that remains after the removal of `k` of the `N` sites: there are sites and
 terms left, its rate `γs` is at most `γ`, and it satisfies the condition (6.52). -/

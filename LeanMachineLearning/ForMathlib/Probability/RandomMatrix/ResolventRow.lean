@@ -143,9 +143,8 @@ private theorem inv_sub_smul_one_apply_self_of_sym2 (w : Sym2 ι → ℝ) {z : �
     funext fun a => conj_ofReal _
   have hW : (Matrix.of fun i j => ((w s(i, j) : ℝ) : ℂ)).IsHermitian :=
     isHermitian_of_sym2 (fun e => ((w e : ℝ) : ℂ)) fun _ => conj_ofReal _
-  have h := hW.inv_sub_smul_one_apply_self_eq hz k
+  exact hW.inv_sub_smul_one_apply_self_eq hz k
   simp only [Matrix.of_apply, Sym2.eq_swap (b := k), hstar, Matrix.minorResolvent_def] at h
-  exact h
 
 variable {ν : Sym2 ι → Measure ℝ} [∀ e, IsProbabilityMeasure (ν e)]
 

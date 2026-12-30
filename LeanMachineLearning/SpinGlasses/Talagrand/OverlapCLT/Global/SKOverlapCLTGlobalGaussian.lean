@@ -138,8 +138,7 @@ theorem sk_T_global_gaussian_moment_uniform
   subst hqhat
   obtain rfl : bmean = _ := funext₂ hb
   have h0 : ν (β, h, q) N 0 = 1 := by simp [ν]
-  have h1 := hK (β, h, q) hx N
+  exact hK (β, h, q) hx N
   rw [h0, smul_eq_mul, mul_one] at h1
-  exact h1
 
 end SpinGlasses

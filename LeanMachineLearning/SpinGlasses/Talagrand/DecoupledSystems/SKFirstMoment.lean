@@ -251,9 +251,8 @@ theorem sk_free_energy_le_first_moment {N : ℕ} (hN : 0 < N) (β h : ℝ) :
   have h_jensen := integral_log_le_log_integral hZ_pos hZ_int
     (integrable_log_partition_sk N ((Real.sqrt N)⁻¹ * β) h)
   have hN_pos : 0 < (N : ℝ)⁻¹ := inv_pos.2 (Nat.cast_pos.2 hN)
-  have h_mul := mul_le_mul_of_nonneg_left h_jensen hN_pos.le
+  exact mul_le_mul_of_nonneg_left h_jensen hN_pos.le
   rw [← integral_sk_partition_function_eq hN β h]
-  exact h_mul
 
 /-- **Derivative of the SK Log-Partition Function at Fixed Disorder:**
 For any fixed disorder `g`, the derivative of `log Z_N(b)` with respect to `b` equals

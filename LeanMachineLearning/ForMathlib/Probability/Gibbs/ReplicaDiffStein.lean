@@ -426,9 +426,8 @@ theorem IsStdGaussianCoord.replicaDiff_tilted_mul_update [DecidableEq R] {μ : M
       (hW : ∀ S r, HasDerivAt (fun r => W (update S k r)) (W' (update S k r)) r) (a : α) :
       HasDerivAt (fun τ => W (Y (upd a τ))) (b a * W' (Y a)) (c a) := by
     obtain ⟨A, hA⟩ := hY_upd a
-    have h := hasDerivAt_comp_update_const_add_mul hW (Y a) A (b a) (c a)
+    exact hasDerivAt_comp_update_const_add_mul hW (Y a) A (b a) (c a)
     simp only [← hA, hupd] at h
-    exact h
   have h := hμ.replicaDiff_tilted_mul_eq hc hupd (E := fun a => e a + V (Y a))
     (E' := fun a => b a * V' (Y a)) (he.add (hVm.comp hY)) (hb.mul (hV'm.comp hY))
     (B := B' + B) (D := Bb * D) (fun a => add_le_add (heb a) (hB _)) (fun a => ?_)

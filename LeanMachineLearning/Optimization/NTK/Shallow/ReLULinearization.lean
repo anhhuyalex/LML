@@ -71,9 +71,8 @@ lemma sign_preserved_outside_badSet
   have hB := hj_perturb (Finset.mem_univ j)
   have h_CS : |∑ k : Fin d, (W j k - W₀ j k) * x k| ≤
       Real.sqrt (∑ k : Fin d, (W j k - W₀ j k) ^ 2) * Real.sqrt (x ⬝ᵥ x) := by
-    have h := abs_dotProduct_le_vecMulVec_frobenius_norm (fun k => W j k - W₀ j k) x
+    exact abs_dotProduct_le_vecMulVec_frobenius_norm (fun k => W j k - W₀ j k) x
     rw [vecMulVec_frobenius_norm, dotProduct_self_eq_sum_sq (fun k => W j k - W₀ j k)] at h
-    exact h
   have h_diff_bound : |∑ k : Fin d, W j k * x k - ∑ k : Fin d, W₀ j k * x k| ≤
       τ * Real.sqrt (x ⬝ᵥ x) := by
     have h_eq : ∑ k : Fin d, W j k * x k - ∑ k : Fin d, W₀ j k * x k =

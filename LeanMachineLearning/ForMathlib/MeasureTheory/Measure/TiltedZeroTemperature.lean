@@ -490,8 +490,7 @@ theorem tendsto_mul_sum_exp_neg_mul_atTop {Y : Type*} [Fintype Y] (E : Y → ℝ
       have h1 : Tendsto (fun β : ℝ => -(β * (E y - e₀))) atTop atBot :=
         tendsto_neg_atTop_atBot.comp (tendsto_id.atTop_mul_const hc)
       exact Real.tendsto_exp_atBot.comp h1
-  have hsum := tendsto_finsetSum Finset.univ fun y _ => hterm y
+  exact tendsto_finsetSum Finset.univ fun y _ => hterm y
   simp only [← Finset.mul_sum, Finset.sum_boole] at hsum
-  exact hsum
 
 end MeasureTheory

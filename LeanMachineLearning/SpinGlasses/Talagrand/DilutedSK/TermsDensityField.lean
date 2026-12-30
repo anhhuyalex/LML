@@ -136,8 +136,7 @@ theorem measurable_termsDensityField (hθm : Measurable (Function.uncurry θ))
     have h := (measurable_fin_snoc_pair (α := fun _ => α)).comp
       (f := fun p : Ω × (F × Fin q → α) × α => ((fun k => p.2.1 (j, k)), p.2.2)) (by fun_prop)
     have ht' : Measurable fun p : Ω × (F × Fin q → α) × α => t p.1 j := by fun_prop
-    have h2 := hθm.comp (ht'.prodMk h)
-    exact h2
+    exact hθm.comp (ht'.prodMk h)
   have h := (measurable_normalizedProductAverage_clipDensity (η := η) (Θ := Ω)
     (W := fun z σ ε => exp (∑ j : F, θ (t z j) (Fin.snoc (fun k => σ (j, k)) ε)))
     (M := fun z => exp (∑ j : F, Sθ (t z j))) hW (fun _ _ _ => exp_pos _) fun _ _ _ =>
@@ -183,8 +182,7 @@ theorem measurable_termsDensityField_group_data (hθm : Measurable (Function.unc
   have h1 : Measurable fun (d : F → T × (Fin q → Lp ℝ 1 η))
       (j : {j : F // lab j = ℓ}) => d j.val :=
         measurable_pi_iff.2 fun j => measurable_pi_apply j.val
-  have h2 := (measurable_termsDensityField_data η (F := {j : F // lab j = ℓ}) hθm hθ).comp h1
-  exact h2
+  exact (measurable_termsDensityField_data η (F := {j : F // lab j = ℓ}) hθm hθ).comp h1
 
 /-- **The fields of the groups of i.i.d. terms are independent, and each has the law of the field
 of `Fin r` terms,** `r` the size of the group: the terms `j` are grouped by `lab j = ℓ`. -/

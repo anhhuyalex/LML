@@ -363,9 +363,8 @@ theorem integral_sq_centered_perm (hwm : ∀ a, Measurable fun ω => w ω a)
   have hc : Continuous fun v : α → ℝ => (∑ a, v a * ((ξ (u 0) a - ∑ b, v b * ξ (u 0) b) *
       ∏ l : Fin k, ξ (u l.succ) a)) ^ 2 := by fun_prop
   obtain ⟨φ, hφ, hφw⟩ := hsym π.symm
-  have h := integral_comp_weights_equiv hwm (act π.symm) hφ hφw hc.stronglyMeasurable
+  exact integral_comp_weights_equiv hwm (act π.symm) hφ hφw hc.stronglyMeasurable
   simp_rw [sq_sum_comp_equiv act hact π u] at h
-  exact h
 
 /-- Relabelling the sites by `π` in the bilinear functional
 `∑_{a,b} v_a v_b ξ̇_i(a) ξ̇_i(b) K(a, b)` of a probability vector `v`, with a kernel `K` invariant
@@ -409,9 +408,8 @@ theorem integral_sum_sum_centered_perm (hwm : ∀ a, Measurable fun ω => w ω a
   have hc : Continuous fun v : α → ℝ => ∑ a, ∑ b, v a * v b * ((ξ i a - ∑ c, v c * ξ i c) *
       (ξ i b - ∑ c, v c * ξ i c)) * K a b := by fun_prop
   obtain ⟨φ, hφ, hφw⟩ := hsym π.symm
-  have h := integral_comp_weights_equiv hwm (act π.symm) hφ hφw hc.stronglyMeasurable
+  exact integral_comp_weights_equiv hwm (act π.symm) hφ hφw hc.stronglyMeasurable
   simp_rw [sum_sum_centered_comp_equiv act hact K hK π i] at h
-  exact h
 
 end Symmetry
 

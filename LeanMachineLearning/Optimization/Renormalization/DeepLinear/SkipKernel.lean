@@ -400,9 +400,8 @@ private lemma integral_sub_pow_four_skipLinearLaw_succ_le (hv : ∀ t l, 0 ≤ v
   have hH : ∀ e, (e, e) ∈ [(a, b), (a, a), (b, b)] →
       Integrable (fun z => (Cw * H z e e) ^ 4) μ ∧ ∫ z, (Cw * H z e e) ^ 4 ∂μ ≤ P e := by
     intro e he
-    have h := integral_mix_diag_pow_four_le Cw n D hv t e (fun l => k l * G e e)
+    exact integral_mix_diag_pow_four_le Cw n D hv t e (fun l => k l * G e e)
       fun l hl => (hB _ he l hl).trans hBm
-    exact h
   set F := fun z : (l : ℕ) → A → Fin (n l) → ℝ => (normalizedGram (z (t + 1)) a b
     - k (t + 1) * G a b) ^ 4
   have hF : Measurable F := by fun_prop

@@ -172,9 +172,8 @@ theorem integral_replicaPairAverage_cavityBg_tripleKernel_perm {R : Type*} [Fint
           (((smartPathDisorderPerm π).prodCongr cz) p).2
           (((smartPathStatePerm π).prodCongr cz) x) k =
         cavityFieldVecBg ∅ t q φ φ p.1 p.2 x (π k) := fun x k => by
-      have h := cavityFieldVecBg_perm (N := N) t q φ π p.1 p.2 x.1 x.2 k
+      exact cavityFieldVecBg_perm (N := N) t q φ π p.1 p.2 x.1 x.2 k
       rw [← hczf, ← hczf] at h
-      exact h
     simp only [hy]
     rfl
 

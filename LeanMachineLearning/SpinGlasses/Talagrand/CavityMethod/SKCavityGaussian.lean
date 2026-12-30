@@ -492,9 +492,8 @@ theorem integral_cosh_sk_cavity_field_combo_le (N : ℕ) (hN : 0 < N) (β q s h 
   have h_eq := fun ω : (Fin N → ℝ) × ℝ =>
     sk_cavity_field_linear_combo_eq N β q s h 1 sign σ τ ω L hL
   simp only [one_mul] at h_eq
-  have key := integral_cosh_sk_cavity_linear_combo_le N hN β q s ((1 + sign) * h) hq σ τ sign hsign
+  exact integral_cosh_sk_cavity_linear_combo_le N hN β q s ((1 + sign) * h) hq σ τ sign hsign
   simp_rw [show ∀ ω : (Fin N → ℝ) × ℝ, L σ ω + sign * L τ ω = _ from h_eq]
-  exact key
 
 /-- `cosh (L σ + L τ)` and `cosh (L σ - L τ)` are integrable for the cavity field `L` along the
 trigonometric path. -/

@@ -167,9 +167,8 @@ theorem integral_integral_fin_snoc_cavity_le (N : ℕ) (hN : 0 < N) (β h : ℝ)
       fun a b => f (fun i => a i.castSucc) fun i => b i.castSucc
   refine (integral_mono h1 (integrable_integral_of_finite _ fun p : (Fin N → ℤˣ) × (Fin N → ℤˣ) =>
     (integrable_cosh_mul_cosh_sk_cavity N β h p.1 p.2).const_mul (f p.1 p.2)) fun w => ?_).trans hm
-  have h2 := integral_prod_count_tilted_fin_snoc_cavity_units_le N A (L w) f hf
+  exact integral_prod_count_tilted_fin_snoc_cavity_units_le N A (L w) f hf
   simp only [mul_assoc (f _ _)] at h2
-  exact h2
 
 /-- **Final cavity step of Eq. (1.182).**  The overlap average of the first `N` coordinates of
 the `(N+1)`-spin SK system at coefficient `β / √N` is at most `cosh(2h) exp(2β²)` times the

@@ -299,8 +299,7 @@ theorem aemeasurable_continuousSpinField_of_le (hθm : Measurable (Function.uncu
         (u.1, fun i => clip (u.2 i)) :=
       measurable_fst.prodMk (measurable_pi_iff.2 fun i =>
         hclip.comp ((measurable_pi_apply i).comp measurable_snd))
-    have hc := (measurable_continuousSpinField_subtype_of_le (η := η) hθm hθ r).comp hcl
-    exact hc
+    exact (measurable_continuousSpinField_subtype_of_le (η := η) hθm hθ r).comp hcl
   have hae : ∀ᵐ p ∂((poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
       (Measure.infinitePi fun _ : ℕ × ℕ => ρ))), ∀ i : ℕ × ℕ,
       p.2.2 i ∈ {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} :=

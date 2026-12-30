@@ -279,9 +279,8 @@ theorem toFieldOn {M : ℕ} (hu : PairPotential u w w₁ D) (c : ℝ) (K : Finse
 theorem toField {M : ℕ} (hu : PairPotential u w w₁ D) (c : ℝ) :
     SmartPathFieldPotential (pairFieldEnergy (M := M) c u) (pairFieldPartial c w)
       (pairFieldPartial c w₁) (|c| * M ^ 2 * D / 2) (|c| * M * D) (|c| * M * D) := by
-  have h := hu.toFieldOn (M := M) c Finset.univ
+  exact hu.toFieldOn (M := M) c Finset.univ
   simp only [Finset.mem_univ, ↓reduceIte, Finset.card_univ, Fintype.card_fin] at h
-  exact h
 
 end PairPotential
 

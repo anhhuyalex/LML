@@ -175,9 +175,8 @@ def ConcaveLipschitzMarks (p : ℕ) (A : ℝ≥0) : Set ((Fin p → ℝ) → ℝ
 theorem ConcaveLipschitzMarks.comp_perm {A : ℝ≥0} (ρ : Equiv.Perm (Fin p)) {f : (Fin p → ℝ) → ℝ}
     (hf : f ∈ ConcaveLipschitzMarks p A) : (fun s => f (s ∘ ρ)) ∈ ConcaveLipschitzMarks p A := by
   refine ⟨?_, fun s s' => ?_, fun s => hf.2.2 _⟩
-  · have h := hf.1.comp_linearMap (LinearMap.funLeft ℝ ℝ ρ)
+  · exact hf.1.comp_linearMap (LinearMap.funLeft ℝ ℝ ρ)
     rw [Set.preimage_univ] at h
-    exact h
   · refine (hf.2.1 _ _).trans (le_of_eq ?_)
     exact congrArg ((A : ℝ) * ·) (Equiv.sum_comp ρ fun j => dist (s j) (s' j))
 

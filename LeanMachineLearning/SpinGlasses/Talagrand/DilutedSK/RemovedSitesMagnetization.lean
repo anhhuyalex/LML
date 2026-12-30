@@ -298,8 +298,7 @@ theorem measurable_cavityRatio (p : ℕ) {θ : T → (Fin p → ℤˣ) → ℝ}
       (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm.measurable.comp
         (measurable_const.prodMk measurable_snd)
     have key := measurable_dilutedEnergy_uncurry (ι := ι) (T := T) (X := ℤˣ) p hθ
-    have hcomp := key.comp (hC.prodMk (hP.prodMk hG))
-    exact hcomp
+    exact key.comp (hC.prodMk (hP.prodMk hG))
   have hs : Measurable fun ε : {j // ¬ j ∉ A} → ℤˣ => (((ε ⟨ℓ, not_not.2 hℓ⟩ : ℤˣ) : ℤ) : ℝ) :=
     measurable_of_finite _
   have hnum : ∀ ρ, Measurable fun ω => ∫ ε, (((ε ⟨ℓ, not_not.2 hℓ⟩ : ℤˣ) : ℤ) : ℝ) *

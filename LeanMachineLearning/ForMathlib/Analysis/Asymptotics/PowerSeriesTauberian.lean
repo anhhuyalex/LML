@@ -162,9 +162,8 @@ private lemma abs_limit_sub_le (hρ : 0 < ρ) {f g : ℝ → ℝ} (hf : Continuo
   refine mul_le_mul_of_nonneg_left (norm_integral_le_of_norm_le (f := fun t ↦
     t ^ (ρ - 1) * exp (-t) * f (exp (-t)) - t ^ (ρ - 1) * exp (-t) * g (exp (-t)))
     ?_ ((ae_restrict_mem measurableSet_Ioi).mono fun t ht ↦ ?_)) (abs_nonneg _)
-  · have h0 := integrableOn_tested hρ (f := fun _ ↦ δ) (C := δ) (by fun_prop)
+  · exact integrableOn_tested hρ (f := fun _ ↦ δ) (C := δ) (by fun_prop)
       fun _ _ ↦ (abs_of_pos hδ0).le
-    exact h0
   · have hw : 0 ≤ t ^ (ρ - 1) * exp (-t) := mul_nonneg (rpow_nonneg (le_of_lt ht) _)
       (exp_pos _).le
     rw [← mul_sub, norm_mul, norm_of_nonneg hw, Real.norm_eq_abs, abs_sub_comm]
