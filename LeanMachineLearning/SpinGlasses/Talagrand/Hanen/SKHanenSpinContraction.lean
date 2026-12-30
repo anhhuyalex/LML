@@ -46,8 +46,8 @@ theorem integral_spin_diff_mul_left_of_invariant {ι : Type*} [Fintype ι] [Deci
       1 - Real.tanh Y * (a : ℝ) := by
     simp_rw [sub_mul, ← pow_two, Int.cast_units_sq,
       integral_sub Integrable.of_finite Integrable.of_finite]
-    simp_rw [integral_const, probReal_univ, one_smul, integral_mul_const,
-      integral_count_tilted_units_int_eq_tanh]
+    simp_rw [integral_const, probReal_univ, one_smul]
+    simp_rw [integral_mul_const, integral_count_tilted_units_int_eq_tanh]
   have hcosh : 1 - Real.tanh Y ^ 2 = ((Real.cosh Y)⁻¹) ^ 2 := by
     rw [Real.one_sub_tanh_sq, one_div, inv_pow]
   simp_rw [hin]
