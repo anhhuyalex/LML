@@ -78,7 +78,8 @@ private theorem tangent_le_rpow {r A D P Q : ℝ} (h1 : 1 ≤ r) (h2 : r ≤ 2) 
   have hsy : √(y ^ 2) = y := sqrt_sq hy0.le
   have hG : (1 + y) ^ r + (1 - y) ^ r = c ^ r := by
     rw [add_comm] at hsum
-    rw [e1, e2, mul_rpow_add_mul_rpow hc0.le hQ.le hP.le, hsum, mul_one]
+    have h := mul_rpow_add_mul_rpow hc0.le hQ.le hP.le r
+    rwa [← e1, ← e2, hsum, mul_one] at h
   have hdiv {x : ℝ} (hx : 0 < x) : (c * x) ^ (r - 1) = c ^ r * x ^ r / (c * x) := by
     rw [rpow_sub (mul_pos hc0 hx), rpow_one, mul_rpow hc0.le hx.le]
   have hsqrt : HasDerivAt (fun z : ℝ => √z) (1 / (2 * y)) (y ^ 2) := by
@@ -141,8 +142,10 @@ private theorem quadratic_le_rpow {r A D P Q : ℝ} (h1 : 1 ≤ r) (h2 : r ≤ 2
   have hX : 0 ≤ (1 + y) ^ r + (1 - y) ^ r :=
     add_nonneg (rpow_nonneg (by linarith) _) (rpow_nonneg (by linarith) _)
   have hN : (u ^ r + v ^ r) ^ (2 / r) = m ^ 2 * ((1 + y) ^ r + (1 - y) ^ r) ^ (2 / r) := by
-    rw [← rpow_rpow_two_div hm0.le hr.ne', ← mul_rpow (rpow_nonneg hm0.le _) hX,
-      ← mul_rpow_add_mul_rpow hm0.le (by linarith) (by linarith), ← eu, ← ev]
+    have h := mul_rpow_add_mul_rpow hm0.le (show 0 ≤ 1 + y by linarith)
+      (show 0 ≤ 1 - y by linarith) r
+    rw [← eu, ← ev] at h
+    rw [h, mul_rpow (rpow_nonneg hm0.le _) hX, rpow_rpow_two_div hm0.le hr.ne']
   rw [hN, eu, ev]
   exact le_trans (le_of_eq (by ring)) (mul_le_mul_of_nonneg_left h (sq_nonneg m))
 
