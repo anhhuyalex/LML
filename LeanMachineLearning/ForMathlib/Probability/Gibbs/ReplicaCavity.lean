@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.UniformlyBounded
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.CavityPath
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDifferenceComparison
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
@@ -117,9 +118,9 @@ private theorem exists_abs_replica_sums_le {h : α → ℝ} (hh : ∃ B, ∀ a, 
   have hb (i : Option (Option R)) : ∃ B, ∀ σ : Option (Option R) → α, |h (σ i)| ≤ B :=
     ⟨_, fun σ => hh.choose_spec _⟩
   exact ⟨exists_abs_le_sub (exists_abs_le_sum _ fun _ _ => hb _)
-      (exists_abs_le_mul (exists_abs_le_const _) (hb _)),
+      (exists_abs_le_mul ⟨_, fun _ ↦ le_rfl⟩ (hb _)),
     exists_abs_le_sub (exists_abs_le_sum _ fun _ _ => hb _)
-      (exists_abs_le_mul (exists_abs_le_const _) (hb _))⟩
+      (exists_abs_le_mul ⟨_, fun _ ↦ le_rfl⟩ (hb _))⟩
 
 /-- The replica difference as an average over `|R| + 2` replicas, the last of which is not used. -/
 private theorem integral_pi_option_option_eq_replicaDiff (hF : Measurable F) (hFb : ∀ σ, |F σ| ≤ M)
@@ -218,7 +219,7 @@ theorem integral_replica_pattern_eq_replicaPairAverage [LinearOrder R] (hF : Mea
   have hI₂ := hI (fun σ => ∑ a, H (σ (some (some a))) (σ (some (some a))) -
     Fintype.card R * H (σ (some none)) (σ (some none))) (by fun_prop) (exists_abs_le_sub
       (exists_abs_le_sum _ fun _ _ => ⟨B, fun _ => hHb _ _⟩)
-      (exists_abs_le_mul (exists_abs_le_const _) ⟨B, fun _ => hHb _ _⟩))
+      (exists_abs_le_mul ⟨_, fun _ ↦ le_rfl⟩ ⟨B, fun _ => hHb _ _⟩))
   have hI₃ (r : R) (i : Option (Option R)) :=
     hI (fun σ => H (σ (some (some r))) (σ i)) (hHm _ _) ⟨B, fun _ => hHb _ _⟩
   have hI₄ := hI (fun σ => ∑ r : R, (H (σ (some (some r))) (σ (some none)) -
@@ -261,7 +262,7 @@ theorem sum_sum_mul_integral_replica_pattern [LinearOrder R] (hF : Measurable F)
   have hHb : ∃ B, ∀ p : α × α, |H p.1 p.2| ≤ B := by
     simp only [hH]
     exact exists_abs_le_sum _ fun k _ => exists_abs_le_sum _ fun l _ => exists_abs_le_mul
-      (exists_abs_le_const _) (exists_abs_le_mul ⟨B, fun p => hXb k _⟩ ⟨B, fun p => hXb l _⟩)
+      ⟨_, fun _ ↦ le_rfl⟩ (exists_abs_le_mul ⟨B, fun p => hXb k _⟩ ⟨B, fun p => hXb l _⟩)
   have hI (k l : K) : Integrable (fun σ : Option (Option R) → α => w k l *
       (F (fun a => σ (some (some a))) *
           (∑ a, X k (σ (some (some a))) - Fintype.card R * X k (σ (some none))) *
@@ -324,13 +325,13 @@ theorem sum_mul_integral_replica_pattern_tilted [LinearOrder R] {Ω : Type*} [Me
   have hHb : ∃ B, ∀ p : α × α, |H p.1 p.2| ≤ B := by
     simp only [hH]
     exact exists_abs_le_sum _ fun k _ => exists_abs_le_sum _ fun l _ => exists_abs_le_mul
-      (exists_abs_le_const _) (exists_abs_le_mul ⟨B, fun p => hXb k _⟩ ⟨B, fun p => hXb l _⟩)
+      ⟨_, fun _ ↦ le_rfl⟩ (exists_abs_le_mul ⟨B, fun p => hXb k _⟩ ⟨B, fun p => hXb l _⟩)
   have hHd : Measurable fun x => H x x := hHm.comp (f := fun x => (x, x)) (by fun_prop)
   obtain rfl : H₁ = fun x => H x x + ∑ j, d j * Xs j x := funext hH₁
   have hH₁m : Measurable fun x => H x x + ∑ j, d j * Xs j x := hHd.add (by fun_prop)
   obtain ⟨B₁, hB₁⟩ : ∃ B, ∀ x, |H x x + ∑ j, d j * Xs j x| ≤ B :=
     exists_abs_le_add ⟨_, fun x => hHb.choose_spec (x, x)⟩ (exists_abs_le_sum _ fun j _ =>
-      exists_abs_le_mul (exists_abs_le_const _) ⟨B, hXsb j⟩)
+      exists_abs_le_mul ⟨_, fun _ ↦ le_rfl⟩ ⟨B, hXsb j⟩)
   have hXsi (ω : Ω) (j : Ks) : Integrable (fun x => d j * Xs j x) (μ.tilted (E ω)) :=
     (integrable_of_measurable_bound (hXs j) (hXsb j)).const_mul _
   have hint {G : (Option (Option R) → α) → ℝ} (hG : Measurable G) (hGb : ∃ B, ∀ x, |G x| ≤ B) :

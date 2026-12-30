@@ -470,7 +470,7 @@ theorem integral_smartPathFieldDeriv_mul_deriv_constraint
               deriv u (smartPathField t ω (σ (some ℓ)) k) *
               deriv u (smartPathField t ω (σ none) k)
             ∂(Measure.pi fun _ : Option J => ν[N, M, u, t, ω]) ∂ℙ[N, M, v]) := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |f x|
   have h := (integrable_and_integral_smartPathFieldDeriv_mul_partial (ρ := Measure.count)
     (Pold := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1) ht
     hu.toField v k ℓ (F := fun _ σ => f fun r => (σ r).1)
@@ -500,7 +500,7 @@ theorem smartPath_one_step_recovery
       (1 / (N + 1)) * ∫ ω, replicaPairAverage ν[N, M, u, t, ω]
         (fun σ : R → SmartPathState N M => f (fun r => (σ r).1))
         (smartPathPotentialKernel u t ω k) ∂ℙ[N, M, v] := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |f x|
   have h := sum_integral_smartPathFieldDeriv_sub_eq_replicaPairAverage
     (ρ := Measure.count)
     (Pold := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1) ht

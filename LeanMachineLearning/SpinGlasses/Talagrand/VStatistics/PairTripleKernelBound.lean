@@ -69,7 +69,7 @@ theorem integral_integral_pi_tilted_bgEff_deleted_le_exp_mul {N M : ℕ} {R : Ty
       Real.exp (2 * Fintype.card R * (|c| * ((Finset.univ \ K).card : ℝ) * M * D)) *
         𝔼ρ⟨f (fun r => (σ r).1)⟩[p, σ; ρ, R,
           fun z => bgEff[M, pairFieldEnergy c u, q, φ, z], t, P] := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |f x|
   have hVK := hu.toFieldOn (M := M) c K
   have hpair := hu.toField (M := M) c
   have hG : Measurable fun p : (SmartPathDisorder N M × (Fin M → ℝ)) ×

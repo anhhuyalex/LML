@@ -257,7 +257,7 @@ theorem replicaDiff_smartPathFieldEnergyDerivXi {N M : ℕ}
         (fun x => V'' k (smartPathField t ω x) +
           V' k (smartPathField t ω x) ^ 2) := by
   classical
-  obtain ⟨C, hfb⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hfb⟩ := Finite.exists_le fun x ↦ |f x|
   have hF : Measurable fun σ : R → SmartPathState N M => f (fun r => (σ r).1) :=
     measurable_spin_only f
   have hstep (k : Fin M) := (isStdGaussianCoord_smartPathBase_auxiliary (N := N) (ρ := ρ) k)

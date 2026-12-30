@@ -208,7 +208,7 @@ private theorem exists_forall_abs_rotation_average_le :
       |avg[ω₀, s]| ≤ K * ∫ a, |f ω₀ a| ∂(Measure.pi fun _ : R => μ₀ ω₀) ∧
       |covGroups[ω₀, s]| ≤ K * ∫ a, |f ω₀ a| ∂(Measure.pi fun _ : R => μ₀ ω₀) := by
   obtain ⟨M_cov, hM_cov, hcov⟩ : ∃ M, 0 ≤ M ∧ ∀ m m', |C[m, m']| ≤ M := by
-    obtain ⟨M, hM⟩ := exists_abs_le_of_finite fun p : L × L => C[Prod.fst p, Prod.snd p]
+    obtain ⟨M, hM⟩ := Finite.exists_le fun p : L × L ↦ |C[Prod.fst p, Prod.snd p]|
     exact ⟨|M|, abs_nonneg M, fun m m' => (hM (m, m')).trans (le_abs_self M)⟩
   have hD0 : 0 ≤ D₁ := (abs_nonneg _).trans (hD₁ 0)
   obtain ⟨hP, hprod, hprod_i, hprod_ij⟩ := abs_prod_tiltedDeriv_le hM₀ hM₁ hD₁
@@ -333,7 +333,7 @@ private theorem integrable_mul_covariance_diff {ω₀ : Ω₀}
     (he : Function.Injective e) (i j : ι) :
     Integrable (fun a : ι → α => f ω₀ (fun r => a (e r)) * C[π (a i), π (a j)])
       (Measure.pi fun _ : ι => μ₀ ω₀) := by
-  obtain ⟨K, hK⟩ := exists_abs_le_of_finite fun p : L × L => C[Prod.fst p, Prod.snd p]
+  obtain ⟨K, hK⟩ := Finite.exists_le fun p : L × L ↦ |C[Prod.fst p, Prod.snd p]|
   have hCm : Measurable fun p : L × L => C[Prod.fst p, Prod.snd p] := measurable_of_finite _
   have hπ₂ : Measurable fun a : ι → α => (π (a i), π (a j)) :=
     (hπ.comp (measurable_pi_apply i)).prodMk (hπ.comp (measurable_pi_apply j))
@@ -569,7 +569,7 @@ theorem exists_hasDerivAt_integral_integral_gaussian_tilted_rotation_abs_le
     (Option.some_injective _).comp (Option.some_injective R)
   have hp : Function.Injective (![i, j] : Fin 2 → Option (Option R)) :=
     Matrix.injective_pair_iff_ne.2 hij
-  obtain ⟨K, hK⟩ := exists_abs_le_of_finite fun p : L × L => C[Prod.fst p, Prod.snd p] ^ 2
+  obtain ⟨K, hK⟩ := Finite.exists_le fun p : L × L ↦ |C[Prod.fst p, Prod.snd p] ^ 2|
   have hCm : Measurable fun p : L × L => C[Prod.fst p, Prod.snd p] ^ 2 := measurable_of_finite _
   have hC : Integrable (fun a : Fin 2 → α => C[π (a 0), π (a 1)] ^ 2)
       (Measure.pi fun _ : Fin 2 => μ₀ ω₀) :=

@@ -50,6 +50,7 @@ public import LeanMachineLearning.ForMathlib.Algebra.Order.Group.BddAboveImageSu
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Group.EvenFunction
 public import LeanMachineLearning.ForMathlib.Algebra.Order.RateExponent
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+public import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.UniformlyBounded
 public import LeanMachineLearning.ForMathlib.Algebra.Order.SingleSignChange
 public import LeanMachineLearning.ForMathlib.Algebra.Polynomial.RootMultiplicityComp
 public import LeanMachineLearning.ForMathlib.Algebra.Polynomial.RootsOfUnityFilter

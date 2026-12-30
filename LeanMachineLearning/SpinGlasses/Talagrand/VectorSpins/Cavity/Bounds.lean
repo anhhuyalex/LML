@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.UniformlyBounded
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiCoordinates
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Derivative
@@ -237,7 +238,7 @@ theorem abs_skVectorCavityAverage_mul_kernel_le_sqrt {d N : ℕ} {Ω R : Type*} 
     (fun σ => F (fun c => σ (some (some c))) * skVectorCavityKernel ξ N β Q (σ x) (σ y))
     (fun σ => β ^ 2 / 2 * d * (|F fun c => σ (some (some c))| * √(S σ)))
     (measurable_const.mul (hFm.mul hSm))
-    (exists_abs_le_mul (exists_abs_le_const _) (exists_abs_le_mul hFab hSb)) fun σ => by
+    (exists_abs_le_mul ⟨_, fun _ ↦ le_rfl⟩ (exists_abs_le_mul hFab hSb)) fun σ => by
       have h := abs_sum_spin_overlap_error_le_sqrt ξ hbound Q (σ x) (σ y)
       rw [skVectorCavityKernel_def, abs_mul, abs_mul, abs_of_nonneg (by positivity : 0 ≤ β ^ 2 / 2)]
       calc _ ≤ |F fun c => σ (some (some c))| * (β ^ 2 / 2 * (d * √(S σ))) := by gcongr

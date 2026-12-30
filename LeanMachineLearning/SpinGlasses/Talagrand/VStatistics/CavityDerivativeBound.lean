@@ -88,7 +88,7 @@ theorem abs_deriv_integral_integral_pi_tilted_cavityFieldEnergy_le {R : Type*} [
             ∂((smartPathDisorder Pold v).prod
               (Measure.pi fun _ : Fin M => gaussianReal 0 1))) := by
   have hf : Measurable f := measurable_of_finite f
-  obtain ⟨C, hfb⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hfb⟩ := Finite.exists_le fun x ↦ |f x|
   have hFm : Measurable fun σ : R → SmartPathState N M × (Fin M → ℝ) => f fun r => (σ r).1.1 :=
     hf.comp (measurable_pi_iff.2 fun r =>
       (measurable_fst.comp measurable_fst).comp (measurable_pi_apply r))

@@ -196,7 +196,7 @@ theorem abs_integral_integral_nuBg_sub_le_of_segment {N M : ℕ} {ι : Type*} [F
     rw [cavityFieldEnergyBg_def, cavityFieldEnergyBg_def, add_sub_add_left_eq_sub]
   have hspin : Measurable fun b : (SmartPathDisorder N M × (Fin M → ℝ)) ×
       (ι → SmartPathState N M × (Fin M → ℝ)) => fun r : ι => (b.2 r).1.1 := by fun_prop
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |f x|
   have hseg := abs_integral_integral_pi_tilted_sub_le_of_segment (R := ι)
     (P := (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
     (μ := (smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))

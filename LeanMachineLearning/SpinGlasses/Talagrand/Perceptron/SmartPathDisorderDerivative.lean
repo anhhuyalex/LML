@@ -239,7 +239,7 @@ theorem integrable_spin_pi_smartPathFieldEnergy {N M : ℕ} {R : Type*} [Fintype
     (G : (R → PerceptronSpin N) → ℝ) :
     Integrable (fun σ : R → SmartPathState N M => G (fun r => (σ r).1))
       (Measure.pi fun _ : R => μ.tilted E) := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite G
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |G x|
   exact Integrable.of_bound (measurable_spin_only G).aestronglyMeasurable |C|
     (ae_of_all _ fun σ => by rw [Real.norm_eq_abs]; exact (hC _).trans (le_abs_self _))
 
@@ -264,7 +264,7 @@ theorem hasDerivAt_integral_integral_pi_smartPathFieldEnergy_three_terms_spin_on
           replicaDiff ((smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω))
             (fun σ => f (fun r => (σ r).1)) (smartPathEnergyDerivY t ω)
             ∂smartPathDisorder Pold v) t := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |f x|
   exact hasDerivAt_integral_integral_pi_smartPathFieldEnergy_three_terms
     (fun k => integrable_abs_snd_smartPathBase k) ht hV hB hD v
     (fun σ => f (fun r => (σ r).1)) (measurable_spin_only f) fun x => hC _

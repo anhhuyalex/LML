@@ -403,7 +403,7 @@ theorem integral_replicaDiff_smartPathFieldEnergyDerivXi_disorder {N M : ℕ}
         (fun σ : R → SmartPathState N M => f (fun r => (σ r).1))
         (fun x => V'' k (smartPathField t ω x) + V' k (smartPathField t ω x) ^ 2)
         ∂(smartPathDisorder Pold v) := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |f x|
   have hFm := measurable_spin_only (N := N) (M := M) f
   have hFb : ∀ σ : R → SmartPathState N M, |f (fun r => (σ r).1)| ≤ C := fun σ => hC _
   simp_rw [replicaDiff_smartPathFieldEnergyDerivXi ht hu _ f]
@@ -454,7 +454,7 @@ theorem hasDerivAt_integral_integral_pi_smartPathFieldEnergy_ibp {N M : ℕ}
           ((smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω))
           (fun σ : R → SmartPathState N M => f (fun r => (σ r).1)) lastSpinKernel
           ∂(smartPathDisorder Pold v)) t := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |f x|
   have hFm := measurable_spin_only (N := N) (M := M) f
   have hFb : ∀ σ : R → SmartPathState N M, |f (fun r => (σ r).1)| ≤ C := fun σ => hC _
   refine (hasDerivAt_integral_integral_pi_smartPathFieldEnergy_three_terms_spin_only ht
