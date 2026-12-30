@@ -17432,3 +17432,4 @@ SpinGlasses.concaveOn_parisiRecursion_sqrt
 SpinGlasses.integral_parisiRecursion_le_of_even
 concaveOn_comp_sqrt_of_concaveOn_deriv
 ConcaveOn.integral_comp_le_of_even
+MeasureTheory.memLp_dotProduct_pi

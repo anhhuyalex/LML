@@ -1115,6 +1115,15 @@ Seven hypotheses in the relevant Lean code, LML’s own and the external artifac
 
 ### Duplicates and possible generalizations found on 30 December 2026
 
+Second round (30 December, afternoon):
+
+- **Done.** The mean of a bounded function: 26 proofs in 23 files of `SpinGlasses` use `MeasureTheory.norm_integral_le_of_ae_norm_le` in the place of Mathlib's lemma and `simpa`. *Kept:* `StateEvolution.lean` (file from the other machine) and the places outside `SpinGlasses`.
+- **Done.** `MeasureTheory.memLp_dotProduct_pi`: a linear form of independent coordinates is in Lᵖ, for any finite measures as the laws of the coordinates and values in any normed ring. The Gaussian case and two proofs about pattern fields use it.
+- **Done.** The universality theorem for the law of the pattern entries allows any additional energy (`tendsto_integral_log_sum_exp_add_sub_gaussian`).
+- [ ] `tendsto_integral_log_sum_exp_add_overlap_of_moments` (`HopfieldCondensedPattern.lean`) has one activation. The proof should also work for random activations, with the formula in `UniformField.lean`. No caller at present.
+- [ ] `le_integral_perceptronFreeEnergy_of_forall_overlap` assumes that the entries of the first pattern are ±1. The same proof gives the bound for any law of the first pattern, with the energy f(N^{-1/2} σ·y) for almost every y in the place of the energy of the overlap. The limit theorems need ±1, so there is no caller for the general form.
+- *Kept.* The Hopfield lower bound is stated for f(y) = b y²/2 only. The energy of one pattern is f(√N R), and it is N times a function of R that does not depend on N only if f is quadratic.
+
 Done:
 - [x] Three lemmas `M/N → c > 0 ⇒ M → ∞` in the random-matrix files were cases of Mathlib’s `Filter.Tendsto.num`. A fourth, in `MultinomialEntropy.lean`, now uses `Filter.Tendsto.atTop_of_tendsto_natCast_div`.
 - [x] The integral of the indicator of one point times a function was computed four times: now `integral_indicator_singleton_smul` and `integral_indicator_singleton_mul`.

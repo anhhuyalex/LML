@@ -622,6 +622,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductDen
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpSectionMeasurable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpSummableIncrements
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MeasurableExpect
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MemLpDotProduct
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MemLpZero
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MonotoneCoupling
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MonotoneLawConvergence

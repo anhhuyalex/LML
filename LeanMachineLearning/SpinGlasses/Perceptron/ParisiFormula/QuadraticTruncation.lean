@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
 public import Mathlib.Analysis.CStarAlgebra.Matrix
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MemLpDotProduct
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpTilt
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrixNormMoment
@@ -200,10 +201,8 @@ theorem integrable_perceptronFreeEnergy_half_mul_sq_of_integrable_sq {N m : ℕ}
     Integrable (fun x => perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x)
       (Measure.pi fun a => Measure.pi (μ a)) :=
   integrable_isingPatternFreeEnergy (U := fun σ y => b / 2 * patternField[N, σ, y] ^ 2)
-    fun a σ => by
-    refine (MemLp.integrable_sq (memLp_finsetSum _ fun i _ => ?_)).const_mul _
-    exact (((memLp_two_iff_integrable_sq (by fun_prop)).2 (h2 a i)).comp_measurePreserving
-      (measurePreserving_eval (μ a) i)).const_mul _
+    fun a _ => (memLp_dotProduct_pi (fun i =>
+      (memLp_two_iff_integrable_sq (by fun_prop)).2 (h2 a i)) _).integrable_sq.const_mul _
 
 /-- **The free energy of the Hopfield model with Gaussian patterns is integrable** for every real
 `b`, also if `exp (b y² / 2)` is not integrable for the Gaussian law. -/

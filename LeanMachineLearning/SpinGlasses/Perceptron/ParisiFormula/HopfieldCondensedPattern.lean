@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MemLpDotProduct
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
@@ -117,14 +118,6 @@ theorem le_integral_perceptronFreeEnergy_of_forall_overlap {N m : ℕ}
 
 variable {μ : ∀ N : ℕ, ℕ → Fin N → Measure ℝ} [∀ N a i, IsProbabilityMeasure (μ N a i)]
 
-/-- The square of the field of a pattern is integrable if the entries have the variance `1`. -/
-private theorem integrable_patternField_sq {N : ℕ} {ρ : Fin N → Measure ℝ}
-    [∀ i, IsProbabilityMeasure (ρ i)] (h2 : ∀ i, ∫ x, x ^ 2 ∂ρ i = 1) (σ : Fin N → ℤˣ) :
-    Integrable (fun y => patternField[N, σ, y] ^ 2) (Measure.pi ρ) := by
-  refine MemLp.integrable_sq (memLp_finsetSum _ fun i _ => MemLp.const_mul ?_ _)
-  exact ((memLp_two_iff_integrable_sq measurable_id.aestronglyMeasurable).2
-    (integrable_of_integral_eq_one (h2 i))).comp_measurePreserving (measurePreserving_eval ρ i)
-
 /-- The truncated quadratic function is bounded. -/
 private theorem abs_min_half_mul_sq_le (hb : 0 ≤ b) (K y : ℝ) : |min (b / 2 * y ^ 2) K| ≤ |K| := by
   have h : 0 ≤ b / 2 * y ^ 2 := by positivity
@@ -223,11 +216,15 @@ theorem eventually_sub_le_integral_perceptronFreeEnergy_half_mul_sq (hb : 0 ≤ 
       F k N (τ N) ≤ ∫ x, perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x
         ∂(Measure.pi fun a : Fin k => Measure.pi (μ N a)) := by
     obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
+    have hsq (a : ℕ) (σ : Fin N → ℤˣ) :
+        Integrable (fun y => patternField[N, σ, y] ^ 2) (Measure.pi (μ N a)) :=
+      (memLp_dotProduct_pi (fun i => (memLp_two_iff_integrable_sq (by fun_prop)).2
+        (integrable_of_integral_eq_one (h2 N a i))) _).integrable_sq
     refine le_integral_perceptronFreeEnergy_of_forall_overlap
       (ρ := fun a => Measure.pi (μ N a)) (g := fun y => min (b / 2 * y ^ 2) K)
       (Measure.ae_pi_of_ae (p := fun _ y => |y| = 1) (hs N)) (fun _ => min_le_left _ _)
-      (fun a σ => (integrable_patternField_sq (h2 N a) σ).const_mul _)
-      (fun a σ => ((integrable_patternField_sq (h2 N a) σ).const_mul _).inf (integrable_const K))
+      (fun a σ => (hsq a σ).const_mul _)
+      (fun a σ => ((hsq a σ).const_mul _).inf (integrable_const K))
       fun σ => (hmin σ).trans_eq ?_
     have e (r : ℝ) : N * (b / 2 * r ^ 2) = b / 2 * (√(N : ℝ) * r) ^ 2 := by
       rw [mul_pow, Real.sq_sqrt N.cast_nonneg]
