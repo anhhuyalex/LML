@@ -39,6 +39,7 @@ public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ZeroMargins
 public import LeanMachineLearning.ForMathlib.Algebra.BlockDiagonalization
 public import LeanMachineLearning.ForMathlib.Algebra.ConvolutionBlockDiagonalization
+public import LeanMachineLearning.ForMathlib.Algebra.ConvolutionBoundaryGrading
 public import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
 public import LeanMachineLearning.ForMathlib.Algebra.FermionPair
 public import LeanMachineLearning.ForMathlib.Algebra.MatrixBlockDiagonalization

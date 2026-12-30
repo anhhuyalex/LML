@@ -3596,6 +3596,21 @@ $\sigma \in \{-1, 1\}^\iota$.
   Theorem~\ref{thm:normal_form_naturality} applies.
 \end{proof}
 
+\begin{theorem}[Boundary multigrading of the normal form (Li, Li, Qi and Sun, Lemma A.3)]
+  \label{thm:boundary_multigrading}
+  \lean{Matrix.weight_eq_of_coeff_exp_conj_convolution_ne_zero}
+  \leanok
+  \uses{thm:convolution_block_diagonalization}
+  Take one variable for each bond and truncate the polynomials above degree $N$. If a monomial $w^\nu$ of degree
+  at most $N$ occurs in the entry $S_{s s'}$ of the conjugator of
+  Theorem~\ref{thm:convolution_block_diagonalization}, then $\sum_e \nu_e \delta e = s' - s$.
+\end{theorem}
+\begin{proof}\leanok
+  Substitute $u^{\delta e} w_e$ for $w_e$, with values in the group algebra of $H$. This conjugates $M$ by the
+  diagonal matrix of the $u^{-s}$, so by uniqueness it multiplies $S_{s s'}$ by $u^{s' - s}$.
+  No characters or roots of unity are needed.
+\end{proof}
+
 \begin{lemma}[Degree of a connected support (Li, Li, Qi and Sun, end of the proof of Lemma A.3)]
   \label{lem:connected_degree_bound}
   \lean{SimpleGraph.Connected.card_finset_le_sum_add_one,

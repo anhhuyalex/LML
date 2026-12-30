@@ -275,27 +275,37 @@ theorem exp_conj_charge_diagonal (hI : I ^ (N + 1) = ⊥) {c : n → κ} {d : n 
       rw [hg, happ, hC i j h, mul_zero, zero_mul]
     rwa [map_mul, map_mul, map_mul, hexp S hn, hexp (-S) hn.neg, map_neg, hd, hg S, hg M] at h'
 
-/-- **Multigrading of the normal form** (Li, Li, Qi and Sun, proof of Lemma A.3): an endomorphism
-of the coefficients which changes the system by a gauge changes its conjugator by that gauge. -/
-theorem map_eq_of_exp_conj_charge (hI : I ^ (N + 1) = ⊥) {c : n → κ} {d : n → Aˣ}
-    (hd : ∀ i j, c i ≠ c j → IsUnit ((d j : A) - d i)) {M S : Matrix n n A}
+/-- **Multigrading of the normal form** (Li, Li, Qi and Sun, proof of Lemma A.3): if two
+homomorphisms of the coefficients give systems which differ by a gauge, then they give conjugators
+which differ by that gauge. -/
+theorem map_eq_of_exp_conj_charge {B : Type*} [CommRing B] [Algebra ℚ B] {J : Ideal B} {K : ℕ}
+    (hI : I ^ (N + 1) = ⊥) (hJ : J ^ (K + 1) = ⊥) {c : n → κ} {d : n → A}
+    (hd : ∀ i j, c i ≠ c j → IsUnit (d j - d i)) {M S : Matrix n n A}
     (hM : ∀ i j, (M - 1) i j ∈ I) (hS : ∀ i j, S i j ∈ I) (h0 : ∀ i j, c i = c j → S i j = 0)
-    (hC : ∀ i j, c i ≠ c j → (IsNilpotent.exp S * (diagonal (fun i ↦ (d i : A)) * M) *
-      IsNilpotent.exp (-S)) i j = 0)
-    (φ : A →+* A) (hφ : ∀ a ∈ I, φ a ∈ I) (hφd : ∀ i, φ (d i) = d i) (u : n → Aˣ)
-    (hφM : M.map φ =
-      diagonal (fun i ↦ (u i : A)) * M * diagonal (fun i ↦ (((u i)⁻¹ : Aˣ) : A))) :
-    S.map φ =
-      diagonal (fun i ↦ (u i : A)) * S * diagonal (fun i ↦ (((u i)⁻¹ : Aˣ) : A)) := by
-  have hN (i j : n) : (M.map φ - 1) i j ∈ I := by
+    (hC : ∀ i j, c i ≠ c j →
+      (IsNilpotent.exp S * (diagonal d * M) * IsNilpotent.exp (-S)) i j = 0)
+    (φ ψ : A →+* B) (hφ : ∀ a ∈ I, φ a ∈ J) (hψ : ∀ a ∈ I, ψ a ∈ J)
+    (hφd : ∀ i, φ (d i) = ψ (d i)) (hdu : ∀ i, IsUnit (d i)) (u : n → Bˣ)
+    (hφM : M.map φ = diagonal (fun i ↦ (u i : B)) * M.map ψ *
+      diagonal (fun i ↦ (((u i)⁻¹ : Bˣ) : B))) :
+    S.map φ = diagonal (fun i ↦ (u i : B)) * S.map ψ *
+      diagonal (fun i ↦ (((u i)⁻¹ : Bˣ) : B)) := by
+  set e : n → Bˣ := fun i ↦ ((hdu i).map ψ).unit
+  have he (i : n) : (e i : B) = ψ (d i) := rfl
+  have he' : ψ ∘ d = fun i ↦ (e i : B) := rfl
+  have heu (i j : n) (h : c i ≠ c j) : IsUnit ((e j : B) - e i) := by
+    simpa only [he, map_sub] using (hd i j h).map ψ
+  have hN (i j : n) : (M.map φ - 1) i j ∈ J := by
     have h : (M.map φ - 1) i j = φ ((M - 1) i j) := by
       simp [Matrix.sub_apply, Matrix.one_apply, apply_ite φ]
     exact h ▸ hφ _ (hM i j)
   have h1 := exp_conj_charge_map hI hS h0 hC φ hφ
-  rw [show φ ∘ (fun i ↦ (d i : A)) = fun i ↦ (d i : A) from funext hφd] at h1
-  have h2 := exp_conj_charge_diagonal hI hS h0 hC u
-  dsimp only at h2
-  rw [← hφM] at h2
-  exact (existsUnique_exp_conj_charge hI c d hd hN).unique h1 h2
+  rw [show φ ∘ d = fun i ↦ (e i : B) from funext hφd] at h1
+  have h2 := exp_conj_charge_map hI hS h0 hC ψ hψ
+  rw [he'] at h2
+  have h3 := exp_conj_charge_diagonal hJ h2.1 h2.2.1 h2.2.2 u
+  dsimp only at h3
+  rw [← hφM] at h3
+  exact (existsUnique_exp_conj_charge hJ c e heu hN).unique h1 h3
 
 end Matrix

@@ -1126,6 +1126,10 @@ Duplicates and generalizations (29 December, after the continuity results):
      temperature matrix is `diagonal d * M` with `M` a convolution matrix, so no `artanh` change of variables is
      needed. Left for Lemma A.3: the coefficient ring (polynomials modulo degree `> 2m` over the functions regular
      at the root of unity), the reading of the grading on coefficients, connected supports, and the degree bound.
+     Grading on coefficients done (`ConvolutionBoundaryGrading.lean`), for any ring presented as the truncated
+     polynomials and any abelian state group, by comparing two maps into its group algebra. Lean note: state such
+     results over an abstract presentation `pi`; with the quotient ring itself inside `AddMonoidAlgebra` the
+     elaborator times out.
      Pass on this file (29 December): the degree by degree solving is stated for filtered abelian groups. Kept:
      `Ideal.exp_sub_one_mem` of Tau Ceti is for ideals, the private lemma here for a filtration step;
      `TauCeti.existsUnique_formalBlockSplitting` is the differential equation analogue, with Sylvester equations.

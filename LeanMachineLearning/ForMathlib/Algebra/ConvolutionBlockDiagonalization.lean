@@ -74,23 +74,25 @@ theorem existsUnique_exp_conj_convolution (hI : I ^ (N + 1) = ⊥) (hw : ∀ e, 
           IsNilpotent.exp (-S)) s s' = 0 :=
   existsUnique_exp_conj_charge hI c d hd (convolution_sub_one_mem δ w hw)
 
-/-- **The conjugator respects the grading by steps**: an endomorphism of the coefficients which
-multiplies each weight by the value of a character at its step multiplies the entry `(s, s')` of the
-conjugator by the value of the character at `s' - s`. -/
-theorem map_exp_conj_convolution (hI : I ^ (N + 1) = ⊥) (hw : ∀ e, w e ∈ I)
+/-- **The conjugator respects the grading by steps**: if a homomorphism `φ` of the coefficients
+differs from `ψ` by multiplying each weight by the value of a character at its step, then on the
+conjugator they differ by the value of the character at `s' - s`. -/
+theorem map_exp_conj_convolution [Algebra ℚ B] {J : Ideal B} {K : ℕ} (hI : I ^ (N + 1) = ⊥)
+    (hJ : J ^ (K + 1) = ⊥) (hw : ∀ e, w e ∈ I)
     (hd : ∀ s s', c s ≠ c s' → IsUnit ((d s' : A) - d s)) {S : Matrix H H A}
     (hS : ∀ s s', S s s' ∈ I) (h0 : ∀ s s', c s = c s' → S s s' = 0)
     (hC : ∀ s s', c s ≠ c s' →
       (IsNilpotent.exp S * (diagonal (fun s ↦ (d s : A)) * of fun s s' ↦ Z[w, s' - s]) *
         IsNilpotent.exp (-S)) s s' = 0)
-    (φ : A →+* A) (hφ : ∀ a ∈ I, φ a ∈ I) (hφd : ∀ s, φ (d s) = d s) (χ : AddChar H A)
-    (hφw : ∀ e, φ (w e) = χ (δ e) * w e) (s s' : H) :
-    φ (S s s') = χ (s' - s) * S s s' := by
+    (φ ψ : A →+* B) (hφ : ∀ a ∈ I, φ a ∈ J) (hψ : ∀ a ∈ I, ψ a ∈ J)
+    (hφd : ∀ s, φ (d s) = ψ (d s)) (χ : AddChar H B)
+    (hφw : ∀ e, φ (w e) = χ (δ e) * ψ (w e)) (s s' : H) :
+    φ (S s s') = χ (s' - s) * ψ (S s s') := by
   have hχ (a b : H) (h : a + b = 0) : χ a * χ b = 1 := by
     rw [← χ.map_add_eq_mul, h, χ.map_zero_eq_one]
-  let u (s : H) : Aˣ := ⟨χ (-s), χ s, hχ _ _ (neg_add_cancel s), hχ _ _ (add_neg_cancel s)⟩
-  have hmul (X : Matrix H H A) (s s' : H) :
-      (diagonal (fun s ↦ (u s : A)) * X * diagonal (fun s ↦ (((u s)⁻¹ : Aˣ) : A))) s s' =
+  let u (s : H) : Bˣ := ⟨χ (-s), χ s, hχ _ _ (neg_add_cancel s), hχ _ _ (add_neg_cancel s)⟩
+  have hmul (X : Matrix H H B) (s s' : H) :
+      (diagonal (fun s ↦ (u s : B)) * X * diagonal (fun s ↦ (((u s)⁻¹ : Bˣ) : B))) s s' =
         χ (s' - s) * X s s' := by
     rw [mul_diagonal, diagonal_mul, mul_right_comm, sub_eq_neg_add, χ.map_add_eq_mul]
     rfl
@@ -100,13 +102,15 @@ theorem map_exp_conj_convolution (hI : I ^ (N + 1) = ⊥) (hw : ∀ e, w e ∈ I
     | empty => simp [χ.map_zero_eq_one]
     | insert e t he ih => rw [prod_insert he, sum_insert he, χ.map_add_eq_mul, ih]
   have hM : (of fun s s' ↦ Z[w, s' - s]).map φ =
-      diagonal (fun s ↦ (u s : A)) * (of fun s s' ↦ Z[w, s' - s]) *
-        diagonal (fun s ↦ (((u s)⁻¹ : Aˣ) : A)) := by
+      diagonal (fun s ↦ (u s : B)) * (of fun s s' ↦ Z[w, s' - s]).map ψ *
+        diagonal (fun s ↦ (((u s)⁻¹ : Bˣ) : B)) := by
     ext s s'
-    rw [hmul, map_apply, of_apply, map_sum, mul_sum]
+    rw [hmul, map_apply, map_apply, of_apply, map_sum, map_sum, mul_sum]
     refine sum_congr rfl fun b hb ↦ ?_
-    rw [map_prod, prod_congr rfl fun e _ ↦ hφw e, prod_mul_distrib, hprod b, (mem_filter.1 hb).2]
-  have h := map_eq_of_exp_conj_charge hI hd (convolution_sub_one_mem δ w hw) hS h0 hC φ hφ hφd u hM
-  rw [← map_apply (f := φ), h, hmul]
+    rw [map_prod, map_prod, prod_congr rfl fun e _ ↦ hφw e, prod_mul_distrib, hprod b,
+      (mem_filter.1 hb).2]
+  have h := map_eq_of_exp_conj_charge hI hJ hd (convolution_sub_one_mem δ w hw) hS h0 hC
+    φ ψ hφ hψ hφd (fun s ↦ (d s).isUnit) u hM
+  rw [← map_apply (f := φ), h, hmul, map_apply]
 
 end Matrix
