@@ -21,6 +21,8 @@ symmetrization.
 
 * `MeasureTheory.lintegral_ofReal_sub_le_of_exponential_tail`: the stop-loss of a variable with an
   exponential tail.
+* `MeasureTheory.lintegral_ofReal_le_mul_one_add_log`: if `P (s < Y) ≤ K e ^ (-s / c)` for `s ≥ 0`,
+  then `𝔼 Y₊ ≤ c (1 + log K)`.
 * `MeasureTheory.measure_ge_le_of_lintegral_ofReal_sub_le`: the tail bound from stop-loss
   domination.
 * `MeasureTheory.measure_ge_le_of_lintegral_ofReal_rpow_sub_le`: Panchenko's lemma.
@@ -82,6 +84,29 @@ theorem lintegral_ofReal_sub_le_of_exponential_tail (hc₂ : 0 < c₂)
           simp [div_eq_mul_inv]
         rw [← ofReal_integral_eq_lintegral_ofReal hint
           (ae_of_all _ fun u => mul_nonneg (mul_nonneg hc₁ (exp_nonneg _)) (exp_nonneg _)), hval]
+
+/-- **The mean of a variable with an exponential tail.** If `P (s < Y) ≤ K e ^ (-s / c)` for all
+`s ≥ 0`, with `K ≥ 1`, then `𝔼 Y₊ ≤ c (1 + log K)`. -/
+theorem lintegral_ofReal_le_mul_one_add_log {P : Measure Ω} [IsProbabilityMeasure P] {Y : Ω → ℝ}
+    {K c : ℝ} (hK : 1 ≤ K) (hc : 0 < c)
+    (h : ∀ s, 0 ≤ s → P {ω | s < Y ω} ≤ ENNReal.ofReal (K * exp (-s / c))) :
+    ∫⁻ ω, ENNReal.ofReal (Y ω) ∂P ≤ ENNReal.ofReal (c * (1 + log K)) := by
+  have hlog : 0 ≤ c * log K := mul_nonneg hc.le (log_nonneg hK)
+  have h1 := lintegral_ofReal_sub_le_of_exponential_tail (ν := P) (Y := Y) (c₁ := K) (c₂ := c⁻¹)
+    (s := c * log K) (inv_pos.2 hc) fun u hu ↦
+      (h _ (add_nonneg hlog hu.le)).trans_eq (by rw [neg_mul, inv_mul_eq_div, neg_div])
+  have h2 : K * exp (-c⁻¹ * (c * log K)) / c⁻¹ = c := by
+    rw [neg_mul, inv_mul_cancel_left₀ hc.ne', exp_neg, exp_log (zero_lt_one.trans_le hK),
+      mul_inv_cancel₀ (zero_lt_one.trans_le hK).ne', one_div, inv_inv]
+  calc ∫⁻ ω, ENNReal.ofReal (Y ω) ∂P
+      ≤ ∫⁻ ω, (ENNReal.ofReal (Y ω - c * log K) + ENNReal.ofReal (c * log K)) ∂P :=
+        lintegral_mono fun ω ↦ (congrArg ENNReal.ofReal (sub_add_cancel _ _).symm).trans_le
+          ENNReal.ofReal_add_le
+    _ = (∫⁻ ω, ENNReal.ofReal (Y ω - c * log K) ∂P) + ENNReal.ofReal (c * log K) := by
+        rw [lintegral_add_right _ measurable_const, lintegral_const, measure_univ, mul_one]
+    _ ≤ ENNReal.ofReal c + ENNReal.ofReal (c * log K) := by
+        gcongr; exact h1.trans_eq (by rw [h2])
+    _ = _ := by rw [← ENNReal.ofReal_add hc.le hlog, mul_add, mul_one]
 
 /-- **A tail bound from stop-loss domination**: if `𝔼 (X - t)₊ ≤ 𝔼 (Y - t)₊` for all `t ≥ 0` and
 `ℙ(Y > u) ≤ c₁ e^{-c₂ u}` with `c₁ ≥ 1`, then `ℙ(X ≥ s) ≤ c₁ e^{1 - c₂ s}`. -/

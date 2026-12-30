@@ -72,8 +72,9 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Exercises of Chapter 10 | not done |
 | 11.1, 11.10, 11.11 (variance of suprema) | done: `ForMathlib/Probability/Concentration/SupremumVariance.lean`, for countable families without attained suprema |
 | 11.4, 11.8, 11.9 | done, 11.8 corrected: `Moments/{Symmetrization,Desymmetrization,RademacherContraction}.lean`; counterexample in `SupremumVarianceCounterexample.lean` |
-| 11.2, 13.9, 13.10 (Nemirovski) | **missing** |
-| 11.3–11.7 | LML: `Symmetrization.lean`, `RademacherContraction.lean`, `GaussianMaximum*`; lower bound in 11.3 to check |
+| 11.2, 11.3 | done: `Concentration/Nemirovski.lean` (sign-invariant laws, also centered vectors), `Concentration/NemirovskiOptimality.lean`, `Gaussian/SupNormMean.lean`, `MaximumDistributionFunction.lean`. Kept: the lower bound in 11.3 needs an atomless law with a concave distribution function. Open: the three asymptotic regimes of `V / Σ²` for Gaussian entries |
+| 13.9, 13.10 (Nemirovski for other norms) | **missing** |
+| 11.5–11.7 | LML: `Symmetrization.lean`, `RademacherContraction.lean` |
 | 11.12–11.15 | Tau Ceti: `RademacherSum/Levy.lean`, `IndependentSeries/HoffmannJorgensen.lean`; for suprema to check |
 | 11.16, 11.17 | **missing** |
 | 12.1 | to check (LML: `SupremumBoundedDifferences.lean`) |

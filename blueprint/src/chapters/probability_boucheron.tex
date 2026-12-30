@@ -916,7 +916,7 @@ Let $X$ be a standard Gaussian vector in $E$ and $t>0$.
 The first part is Theorem~\ref{thm:boucheron:enlargement} with $a=0$. The second part is the first one for $f(x)=d(x,A)$, $m=0$ and $K=1$.
 \end{proof}
 
-\section{The variance of suprema (Sections~11.1, 11.3 and~11.4)}\label{sec:boucheron:suprema}
+\section{The variance of suprema (Sections~11.1 to~11.4)}\label{sec:boucheron:suprema}
 
 Let $X_1,\dots,X_n$ be independent with laws $\mu_i$ on arbitrary measurable spaces, and let $f_{t,i}$ be measurable real functions, where $t$ runs over a countable set $T$. In the notation of the book, $X_{i,t}=f_{t,i}(X_i)$. Put
 \[
@@ -969,6 +969,78 @@ For identically distributed summands we can take $\sum_iv_i=\sigma^2$.
   \uses{lem:boucheron:bounded-increment, thm:vanhandel:one-sided-efron-stein}
 Let $Z_i$ be as above and $D_i=Z-Z_i\le b$. Fix the other coordinates and $\delta>0$, and choose $t$ with $\sum_{j\ne i}f_{t,j}(x_j)\ge Z_i-\delta$. Then $f_{t,i}(X_i)\le D_i+\delta\le b+\delta$. By Lemma~\ref{lem:boucheron:bounded-increment} and
 $\delta\to0$, $\mathbb ED_i^2\le2b\,\mathbb ED_i+v_i$. A member $t$ with $\sum_if_{t,i}(x_i)\ge Z-\delta$ gives $\sum_iD_i\le Z+n\delta$, hence $\sum_iD_i\le Z$. The result follows from $\operatorname{Var}Z\le\sum_i\mathbb ED_i^2$.
+\end{proof}
+
+\begin{lemma}[Largest absolute value of independent Gaussians]\label{lem:boucheron:gaussian-maximum}
+  \lean{ProbabilityTheory.integral_norm_pi_gaussianReal_le, ProbabilityTheory.quantile_le_integral_norm_pi_gaussianReal, ProbabilityTheory.one_sub_le_cdf_integral_norm_pi_gaussianReal, ProbabilityTheory.integral_norm_sq_pi_gaussianReal_le, ProbabilityTheory.tendsto_integral_norm_pi_gaussianReal_div_sqrt, ProbabilityTheory.tendsto_integral_norm_sq_pi_gaussianReal_div, ProbabilityTheory.one_sub_le_cdf_integral_iSup_pi, ProbabilityTheory.integral_cdf_iSup_pi, ProbabilityTheory.integral_cdf_pow_of_noAtoms}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Lemma~11.3}
+Let $g_1,\dots,g_n$ be independent standard Gaussians and $M_n=\max_i|g_i|$. Then
+\[
+\Phi^{-1}\Big(1-\frac1{2(n+1)}\Big)\le\mathbb EM_n\le\sqrt{2\log(2n)},\qquad \mathbb EM_n^2\le1+2\log(2n),
+\]
+and $\mathbb EM_n/\sqrt{2\log n}\to1$, $\mathbb EM_n^2/(2\log n)\to1$ as $n\to\infty$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $F(t)=2\Phi(t)-1$ be the distribution function of $|g_1|$. For $n$ independent variables with an atomless law, the distribution function at their maximum has the mean $1-\int F^n\,dF=1-\frac1{n+1}$. Since $F$ is concave on $[0,\infty)$, Jensen's inequality gives
+$F(\mathbb EM_n)\ge1-\frac1{n+1}$, which is the lower bound. The upper bound is the maximal inequality for $2n$ sub-Gaussian variables. The norm $M_n$ is a $1$-Lipschitz function of $g$, so $\operatorname{Var}M_n\le1$ by the Gaussian Poincar\'e inequality. This gives the bound for
+$\mathbb EM_n^2$ and shows that the two limits are equivalent. The first limit was proved before by a direct tail estimate.
+\end{proof}
+
+\begin{lemma}[Second moment of a sub-Gaussian maximum]\label{lem:boucheron:subgaussian-maximum}
+  \lean{ProbabilityTheory.lintegral_iSup_sq_le_of_hasSubgaussianMGF, MeasureTheory.lintegral_ofReal_le_mul_one_add_log}
+  \leanok
+\litsource{A second-moment form of Boucheron--Lugosi--Massart, Theorem~2.5; the book does not state it}
+Let $X_1,\dots,X_d$ be sub-Gaussian with variance proxy $c$, not necessarily independent. Then $\mathbb E\max_jX_j^2\le2c\,(1+\log(2d))$.
+\end{lemma}
+\begin{proof}
+  \leanok
+By the union bound, $\mathbb P(\max_jX_j^2>s)\le2d\,e^{-s/(2c)}$. Integrate this over $s\ge2c\log(2d)$ and bound the probability by $1$ for smaller $s$.
+\end{proof}
+
+\begin{theorem}[Nemirovski's inequality]\label{thm:boucheron:nemirovski}
+  \lean{ProbabilityTheory.lintegral_iSup_sq_sum_le_of_measurePreserving_zsmul, ProbabilityTheory.lintegral_iSup_sq_sum_pi_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~11.2, the upper bound for $C(n,d)$. Part (2) is not stated in the book}
+Let $X_1,\dots,X_n$ be random vectors in $\mathbb R^d$, let $S_n=\sum_iX_i$ and $\Sigma^2=\mathbb E\max_j\sum_iX_{i,j}^2$.
+\begin{enumerate}
+\item If the joint law of the $X_i$ is invariant under changes of the signs of the vectors, for example if they are independent and symmetric, then $\mathbb E\|S_n\|_\infty^2\le2(1+\log(2d))\,\Sigma^2$.
+\item If the $X_i$ are independent and centered, then $\mathbb E\|S_n\|_\infty^2\le8(1+\log(2d))\,\Sigma^2$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:boucheron:subgaussian-maximum}
+(1) $\mathbb E\|S_n\|_\infty^2$ does not change if $X_i$ is replaced by $\varepsilon_iX_i$ with independent random signs $\varepsilon_i$. For fixed $X$, the sums $\sum_i\varepsilon_iX_{i,j}$ are sub-Gaussian with variance proxy $\max_j\sum_iX_{i,j}^2$. Apply
+Lemma~\ref{lem:boucheron:subgaussian-maximum} and integrate over $X$. The book bounds the variance and the mean of $\|S_n\|_\infty$ separately and gets the same constant.
+(2) Let $X'$ be an independent copy of $X$. By Jensen's inequality $\mathbb E\|S_n\|_\infty^2\le\mathbb E\|S_n-S_n'\|_\infty^2$. The differences $X_i-X_i'$ are independent and symmetric, and their weak variance is at most $4\Sigma^2$. Apply (1).
+\end{proof}
+
+\begin{theorem}[The optimal constant]\label{thm:boucheron:nemirovski-optimal}
+  \lean{ProbabilityTheory.integral_norm_sq_le_of_forall_nemirovski, ProbabilityTheory.tendsto_nemirovski_constant_div}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~11.2, the lower bound for $C(\infty,d)$ and the limit}
+Let $C(\infty,d)$ be the smallest constant $K$ with $\mathbb E\|S_n\|_\infty^2\le K\Sigma^2$ for all $n$ and all independent symmetric random vectors in $\mathbb R^d$. Then $C(\infty,d)\ge\mathbb EM_d^2$ with $M_d$ as in Lemma~\ref{lem:boucheron:gaussian-maximum}, and
+$C(\infty,d)/(2\log d)\to1$ as $d\to\infty$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:nemirovski, lem:boucheron:gaussian-maximum}
+Let the $X_i$ be independent standard Gaussian vectors. Then $S_n/\sqrt n$ is a standard Gaussian vector, so $\mathbb E\|S_n\|_\infty^2=n\,\mathbb EM_d^2$. Also
+$\Sigma^2\le n+\sum_j\mathbb E\big|\sum_i(X_{i,j}^2-1)\big|\le n+d\sqrt{2n}$. Divide by $n$ and let $n\to\infty$. The limit follows from Lemma~\ref{lem:boucheron:gaussian-maximum} and Theorem~\ref{thm:boucheron:nemirovski}. Since
+$\mathbb EM_d^2\ge(\mathbb EM_d)^2$, the bound implies $C(\infty,d)\ge\Phi^{-1}(1-\frac1{2(d+1)})^2$, as in the book.
+\end{proof}
+
+\begin{lemma}[Strong and weak variance]\label{lem:boucheron:strong-weak}
+  \lean{ProbabilityTheory.lintegral_iSup_sum_le_and_sum_lintegral_iSup_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Section~11.2, comparison of $V$ and $\Sigma^2$}
+For $V=\sum_{i\le n}\mathbb E\max_{j\le d}X_{i,j}^2$ and $\Sigma^2=\mathbb E\max_{j\le d}\sum_{i\le n}X_{i,j}^2$ we have $\Sigma^2\le V\le\min(n,d)\,\Sigma^2$.
+\end{lemma}
+\begin{proof}
+  \leanok
+For fixed $i$, $\max_jX_{i,j}^2\le\max_j\sum_iX_{i,j}^2$, which gives the factor $n$. A maximum over $j$ is at most the sum over $j$, which gives the factor $d$.
 \end{proof}
 
 \begin{lemma}[Desymmetrization]\label{lem:boucheron:desymmetrization}
