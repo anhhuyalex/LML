@@ -77,7 +77,8 @@ private theorem tangent_le_rpow {r A D P Q : ℝ} (h1 : 1 ≤ r) (h2 : r ≤ 2) 
   have e2 : 1 - y = c * P := by rw [hy, hc]; field_simp; ring
   have hsy : √(y ^ 2) = y := sqrt_sq hy0.le
   have hG : (1 + y) ^ r + (1 - y) ^ r = c ^ r := by
-    rw [e1, e2, mul_rpow_add_mul_rpow hc0.le hQ.le hP.le, add_comm (Q ^ r), hsum, mul_one]
+    rw [add_comm] at hsum
+    rw [e1, e2, mul_rpow_add_mul_rpow hc0.le hQ.le hP.le, hsum, mul_one]
   have hdiv {x : ℝ} (hx : 0 < x) : (c * x) ^ (r - 1) = c ^ r * x ^ r / (c * x) := by
     rw [rpow_sub (mul_pos hc0 hx), rpow_one, mul_rpow hc0.le hx.le]
   have hsqrt : HasDerivAt (fun z : ℝ => √z) (1 / (2 * y)) (y ^ 2) := by
@@ -140,8 +141,8 @@ private theorem quadratic_le_rpow {r A D P Q : ℝ} (h1 : 1 ≤ r) (h2 : r ≤ 2
   have hX : 0 ≤ (1 + y) ^ r + (1 - y) ^ r :=
     add_nonneg (rpow_nonneg (by linarith) _) (rpow_nonneg (by linarith) _)
   have hN : (u ^ r + v ^ r) ^ (2 / r) = m ^ 2 * ((1 + y) ^ r + (1 - y) ^ r) ^ (2 / r) := by
-    rw [eu, ev, mul_rpow_add_mul_rpow hm0.le (by linarith) (by linarith),
-      mul_rpow (rpow_nonneg hm0.le _) hX, rpow_rpow_two_div hm0.le hr.ne']
+    rw [← rpow_rpow_two_div hm0.le hr.ne', ← mul_rpow (rpow_nonneg hm0.le _) hX,
+      ← mul_rpow_add_mul_rpow hm0.le (by linarith) (by linarith), ← eu, ← ev]
   rw [hN, eu, ev]
   exact le_trans (le_of_eq (by ring)) (mul_le_mul_of_nonneg_left h (sq_nonneg m))
 
@@ -165,7 +166,8 @@ theorem twoPointSobolevConstant_one_sub (p r : ℝ) :
   rcases eq_or_ne p (1 / 2) with rfl | hp
   · norm_num
   · rw [twoPointSobolevConstant_of_ne hp, twoPointSobolevConstant_of_ne fun h => hp (by linarith),
-      sub_sub_cancel, ← neg_div_neg_eq, neg_sub, neg_sub]
+      sub_sub_cancel, ← neg_div_neg_eq]
+    simp only [neg_sub]
 
 /-- The constant in terms of `p ^ (2 / r)`. -/
 private theorem twoPointSobolevConstant_mul {p r : ℝ} (hp0 : 0 < p) (hp1 : p < 1)

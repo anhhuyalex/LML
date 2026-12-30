@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PhiEntropy.Sobolev
 public import TauCeti.Probability.Distributions.Rademacher.Basic
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.Analysis.Convex.TangentGap
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.Convex.SpecificFunctions.Pow
@@ -59,16 +60,13 @@ namespace MeasureTheory
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {X : ι → Type*} [∀ i, MeasurableSpace (X i)]
   {μ : ∀ i, Measure (X i)} [∀ i, IsProbabilityMeasure (μ i)] {Z : (∀ i, X i) → ℝ} {q α m : ℝ}
 
-/-- A lower moment of a nonnegative function is finite. -/
-private theorem integrable_rpow_of_le {Ω : Type*} [MeasurableSpace Ω] {ν : Measure Ω}
-    [IsFiniteMeasure ν] {Y : Ω → ℝ} (hY : ∀ x, 0 ≤ Y x) (hYm : Measurable Y) (hα : 0 ≤ α)
-    (hαq : α ≤ q) (h : Integrable (fun x => Y x ^ q) ν) : Integrable (fun x => Y x ^ α) ν := by
-  refine ((integrable_const 1).add h).mono' (hYm.pow_const α).aestronglyMeasurable
-    (.of_forall fun x => ?_)
-  rw [Real.norm_of_nonneg (Real.rpow_nonneg (hY x) α), Pi.add_apply]
-  rcases le_total (Y x) 1 with h1 | h1
-  · linarith [Real.rpow_le_one (hY x) h1 hα, Real.rpow_nonneg (hY x) q]
-  · linarith [Real.rpow_le_rpow_of_exponent_le h1 hαq]
+private theorem rpow_rpow_div {y : ℝ} (hy : 0 ≤ y) (hα : α ≠ 0) (q : ℝ) :
+    (y ^ α) ^ (q / α) = y ^ q := by
+  rw [← Real.rpow_mul hy, mul_div_cancel₀ _ hα]
+
+private theorem rpow_rpow_div_sub_one {y : ℝ} (hy : 0 ≤ y) (hα : α ≠ 0) (q : ℝ) :
+    (y ^ α) ^ (q / α - 1) = y ^ (q - α) := by
+  rw [← Real.rpow_mul hy, mul_sub_one, mul_div_cancel₀ _ hα]
 
 /-- **Generalized Efron–Stein inequality with an independent copy** (Boucheron, Lugosi and Massart,
 second inequality of Lemma 15.1). Here `m` is any real number, in the book it is the mean of `Z`.
@@ -83,12 +81,10 @@ theorem ofReal_integral_posPart_rpow_sub_le (hq : q / 2 ≤ α) (hαq : α ≤ q
   have hα0 : 0 < α := by linarith
   have hY (x : ∀ i, X i) : 0 ≤ max (Z x - m) 0 := le_max_right _ _
   have hYm : Measurable fun x => max (Z x - m) 0 := (hZ.sub_const m).max measurable_const
-  have e (x : ∀ i, X i) : (max (Z x - m) 0 ^ α) ^ (q / α) = max (Z x - m) 0 ^ q := by
-    rw [← Real.rpow_mul (hY x), mul_div_cancel₀ _ hα0.ne']
-  have e' (x : ∀ i, X i) : (max (Z x - m) 0 ^ α) ^ (q / α - 1) = max (Z x - m) 0 ^ (q - α) := by
-    rw [← Real.rpow_mul (hY x)]
-    congr 1
-    field_simp
+  have e (x : ∀ i, X i) : (max (Z x - m) 0 ^ α) ^ (q / α) = max (Z x - m) 0 ^ q :=
+    rpow_rpow_div (hY x) hα0.ne' q
+  have e' (x : ∀ i, X i) : (max (Z x - m) 0 ^ α) ^ (q / α - 1) = max (Z x - m) 0 ^ (q - α) :=
+    rpow_rpow_div_sub_one (hY x) hα0.ne' q
   have hqα1 : 1 ≤ q / α := (one_le_div hα0).2 (by linarith)
   have hqα2 : q / α ≤ 2 := (div_le_iff₀ hα0).2 (by linarith)
   have hab (x : ∀ i, X i) : α * max (Z x - m) 0 ^ (α - 1) *
@@ -96,7 +92,7 @@ theorem ofReal_integral_posPart_rpow_sub_le (hq : q / 2 ≤ α) (hαq : α ≤ q
     rw [mul_mul_mul_comm, ← Real.rpow_add_of_nonneg (hY x) (by linarith) (by linarith)]
     congr 2
     ring
-  have hα := integrable_rpow_of_le hY hYm hα0.le (by linarith) hZq
+  have hα := (integral_rpow_le_integral_rpow_rpow hα0.le (by linarith) (.of_forall hY) hZq).1
   have hΦ := hasJointlyConvexBregman_rpow hqα1 hqα2
   have h := hΦ.ofReal_phiEntropy_pi_le_sum_lintegral_posPart_sq (μ := μ)
     (t := Ici 0) (ψ := fun x => x ^ (q / α - 1)) (c := 0)
@@ -132,12 +128,10 @@ theorem ofReal_integral_posPart_rpow_sub_le_of_le (hq : q / 2 ≤ α) (hαq : α
   have hY (z : ℝ) : 0 ≤ max (z - m) 0 := le_max_right _ _
   have hYm {W : (∀ i, X i) → ℝ} (hW : Measurable W) : Measurable fun x => max (W x - m) 0 :=
     (hW.sub_const m).max measurable_const
-  have e (z : ℝ) : (max (z - m) 0 ^ α) ^ (q / α) = max (z - m) 0 ^ q := by
-    rw [← Real.rpow_mul (hY z), mul_div_cancel₀ _ hα0.ne']
-  have e' (z : ℝ) : (max (z - m) 0 ^ α) ^ (q / α - 1) = max (z - m) 0 ^ (q - α) := by
-    rw [← Real.rpow_mul (hY z)]
-    congr 1
-    field_simp
+  have e (z : ℝ) : (max (z - m) 0 ^ α) ^ (q / α) = max (z - m) 0 ^ q :=
+    rpow_rpow_div (hY z) hα0.ne' q
+  have e' (z : ℝ) : (max (z - m) 0 ^ α) ^ (q / α - 1) = max (z - m) 0 ^ (q - α) :=
+    rpow_rpow_div_sub_one (hY z) hα0.ne' q
   have hqα1 : 1 ≤ q / α := (one_le_div hα0).2 (by linarith)
   have hqα2 : q / α ≤ 2 := (div_le_iff₀ hα0).2 (by linarith)
   have hab (z : ℝ) : α * max (z - m) 0 ^ (α - 1) *
@@ -146,7 +140,8 @@ theorem ofReal_integral_posPart_rpow_sub_le_of_le (hq : q / 2 ≤ α) (hαq : α
     rw [show q - 2 = α - 1 + (q - α - 1) by ring,
       Real.rpow_add_of_nonneg (hY z) (by linarith) (by linarith)]
     field_simp
-  have hα := integrable_rpow_of_le (fun x => hY (Z x)) (hYm hZ) hα0.le (by linarith) hZq
+  have hα := (integral_rpow_le_integral_rpow_rpow hα0.le (by linarith)
+    (.of_forall fun x => hY (Z x)) hZq).1
   have hΦ := hasJointlyConvexBregman_rpow hqα1 hqα2
   have h := hΦ.ofReal_phiEntropy_pi_le_sum_lintegral_sq (μ := μ)
     (g := fun y => q / α * y ^ (q / α - 1)) (fun x hx y hy => ?_)

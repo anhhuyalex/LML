@@ -139,6 +139,15 @@ Kept separate, with the reason:
 - `ConvexOn.map_integral_le_of_real` is for the real line, where the convex set need not be closed.
   Mathlib's `ConvexOn.map_integral_le` is for Banach spaces and closed sets.
 
+- `phiEntropy_pi_bool_le` and `entropy_sq_pi_bool_le` are for `Bool`, because Tau Ceti's two-point
+  inequalities and its formula for the variance are. The laws may differ between the coordinates.
+- Lemmas 15.1 and 15.2 are stated with lower integrals on the right side, so the increments of `Z`
+  need no integrability. The hypothesis `E (Z - m)_+ ^ q < ∞` is kept. For Theorem 15.5 it should
+  follow from `V⁺ ∈ L^(q/2)` by truncation; this is to be tried there.
+
+To do: `concaveOn_log_cosh_mul_sqrt_add` (`LogCoshSqrt.lean`) and `convexOn_cosh_sqrt_mul`
+(`CoshParameter.lean`) are statements on `h (√z)`; try to derive them from `convexOn_comp_sqrt`.
+
 ## Deviations from the book, and errata
 
 Each erratum has a counterexample in Lean and an entry in the errata section of the blueprint
