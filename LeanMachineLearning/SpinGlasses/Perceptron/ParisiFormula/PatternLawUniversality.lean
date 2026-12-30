@@ -9,10 +9,10 @@ import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.FiniteLabelApproximation
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.SmoothEnergyUniversality
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreeEnergyLimit
-public import TauCeti.MeasureTheory.Measure.Portmanteau
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
+import TauCeti.MeasureTheory.Measure.Portmanteau
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFreeEnergy
 public import TauCeti.Probability.Distributions.Rademacher.Basic
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.SmoothApproximation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
@@ -39,8 +39,10 @@ is continuous in `L¹` of the law of the field.
 
 * `SpinGlasses.integrable_and_integral_le_of_frequently_integral_comp_patternField_le`: a bound for
   the means of a function `f ≥ 0` of the field of one pattern holds also for the Gaussian law.
-* `SpinGlasses.tendsto_integral_isingPatternFreeEnergy_sub_gaussian`: the comparison with Gaussian
-  patterns for random activation functions, whenever `M N / N` is bounded.
+* `SpinGlasses.tendsto_integral_log_sum_exp_add_sub_gaussian`: the comparison with Gaussian patterns
+  for random activation functions and an arbitrary additional energy, whenever `M N / N` is bounded.
+* `SpinGlasses.tendsto_integral_isingPatternFreeEnergy_sub_gaussian`: the case without an
+  additional energy.
 * `SpinGlasses.tendsto_integral_perceptronFreeEnergy_sub_gaussian`: the case of one function.
 * `SpinGlasses.tendsto_integral_perceptronFreeEnergy_of_moments`,
   `SpinGlasses.tendsto_integral_sq_perceptronFreeEnergy_sub_of_moments`,
@@ -248,71 +250,59 @@ theorem eventually_forall_abs_integral_comp_typedField_sub_le [IsProbabilityMeas
       (ae_of_all _ fun z => hK _ _))]
   exact hN.le
 
-/-- Two bounded energies whose distance for one pattern has a mean of at most `η`, uniformly in the
-configuration, have mean free energies that differ by at most `exp (2 K) m η`. -/
-theorem abs_integral_isingPatternFreeEnergy_sub_le_of_abs_le {𝒳 : Type*} [MeasurableSpace 𝒳]
-    {m : ℕ} {ρ : Fin m → Measure 𝒳} [∀ a, IsProbabilityMeasure (ρ a)] {N : ℕ}
-    {U V : (Fin N → ℤˣ) → 𝒳 → ℝ}
-    (hU : ∀ σ, Measurable (U σ)) (hV : ∀ σ, Measurable (V σ)) (hUK : ∀ σ x, |U σ x| ≤ K)
-    (hVK : ∀ σ x, |V σ x| ≤ K) {η : ℝ} (hη : ∀ a σ, ∫ x, |U σ x - V σ x| ∂ρ a ≤ η) :
-    |(∫ x, isingPatternFreeEnergy U x ∂(Measure.pi ρ)) -
-      ∫ x, isingPatternFreeEnergy V x ∂(Measure.pi ρ)| ≤
-      Real.exp (2 * K) * (m * η) := by
-  have h := abs_integral_log_sum_exp_sub_le_of_integral_abs_sub_le (μ := ρ)
-    (g := fun _ => U) (g' := fun _ => V) (fun _ => hU) (fun _ => hV) (fun _ => hUK) (fun _ => hVK)
-    hη fun _ => -Real.log (2 ^ N)
-  simpa only [← isingPatternFreeEnergy_eq_log_sum_exp, Finset.sum_const, Finset.card_univ,
-    Fintype.card_fin, nsmul_eq_mul] using h
-
 /-- **Patterns with random smooth activation functions from a finite family.** The mean free energy
 for entries with mean `0`, variance `1` and third absolute moments at most `κ` differs from the one
-for Gaussian entries by at most `C M / √N`. -/
+for Gaussian entries by at most `C M / √N`, for every additional energy `h`. -/
 private theorem exists_forall_abs_integral_typed_sub_gaussian_le [IsProbabilityMeasure ν]
     {T : Type*} [Finite T] [MeasurableSpace T] [MeasurableSingletonClass T] {τ : Θ → T}
     (hτ : Measurable τ) {ψ : T → ℝ → ℝ} (h3 : ∀ N a i, Integrable (fun x => |x| ^ 3) (μ N a i))
     (hκ : ∀ N a i, ∫ x, |x| ^ 3 ∂μ N a i ≤ κ)
     (h1 : ∀ N a i, ∫ x, x ∂μ N a i = 0) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂μ N a i = 1)
     (hψ : ∀ t, ContDiff ℝ 3 (ψ t)) (hψc : ∀ t, HasCompactSupport (ψ t)) (hψK : ∀ t x, |ψ t x| ≤ K) :
-    ∃ C, 0 ≤ C ∧ ∀ N m : ℕ,
-      |(∫ x, isingPatternFreeEnergy typedEnergy[N, fun θ => ψ (τ θ)] x
+    ∃ C, 0 ≤ C ∧ ∀ (N m : ℕ) (h : (Fin N → ℤˣ) → ℝ),
+      |(∫ x, Real.log (∑ σ, Real.exp (h σ + ∑ a, typedEnergy[N, fun θ => ψ (τ θ)] σ (x a)))
           ∂(Measure.pi fun a : Fin m => ν.prod (Measure.pi (μ N a)))) -
-        ∫ x, isingPatternFreeEnergy typedEnergy[N, fun θ => ψ (τ θ)] x
+        ∫ x, Real.log (∑ σ, Real.exp (h σ + ∑ a, typedEnergy[N, fun θ => ψ (τ θ)] σ (x a)))
           ∂(Measure.pi fun _ : Fin m => typedPatternLaw[ν, N])| ≤ C * m * (√N)⁻¹ := by
   have hm : Measurable (uncurry fun θ => ψ (τ θ)) :=
     (measurable_from_prod_countable_right fun t => (hψ t).continuous.measurable :
       Measurable (uncurry ψ)).comp (hτ.prodMap measurable_id)
   obtain ⟨C, hC0, hC⟩ := exists_forall_abs_integral_log_sum_exp_field_sub_gaussian_le h3 hκ h1 h2 hψ
     hψc
-  refine ⟨C, hC0, fun N m => ?_⟩
+  refine ⟨C, hC0, fun N m h => ?_⟩
   -- the mean over the patterns for fixed types
   have key (ρ : Fin m → Measure (Fin N → ℝ)) [∀ a, IsProbabilityMeasure (ρ a)] :
-      Integrable (fun θ : Fin m → Θ => ∫ x, isingPatternFreeEnergy typedEnergy[N, fun θ => ψ (τ θ)]
-        (fun a => (θ a, x a)) ∂(Measure.pi ρ)) (Measure.pi fun _ : Fin m => ν) ∧
-      ∫ x, isingPatternFreeEnergy typedEnergy[N, fun θ => ψ (τ θ)] x
+      Integrable (fun θ : Fin m → Θ => ∫ x, Real.log (∑ σ, Real.exp (h σ +
+        ∑ a, typedEnergy[N, fun θ => ψ (τ θ)] σ (θ a, x a))) ∂(Measure.pi ρ))
+          (Measure.pi fun _ : Fin m => ν) ∧
+      ∫ x, Real.log (∑ σ, Real.exp (h σ + ∑ a, typedEnergy[N, fun θ => ψ (τ θ)] σ (x a)))
           ∂(Measure.pi fun a => ν.prod (ρ a)) =
-        ∫ θ, ∫ x, isingPatternFreeEnergy typedEnergy[N, fun θ => ψ (τ θ)] (fun a => (θ a, x a))
+        ∫ θ, ∫ x, Real.log (∑ σ, Real.exp (h σ +
+            ∑ a, typedEnergy[N, fun θ => ψ (τ θ)] σ (θ a, x a)))
           ∂(Measure.pi ρ) ∂(Measure.pi fun _ : Fin m => ν) := by
     have hi : Integrable (fun p : (Fin m → Θ) × (Fin m → Fin N → ℝ) =>
-        isingPatternFreeEnergy typedEnergy[N, fun θ => ψ (τ θ)] fun a => (p.1 a, p.2 a))
+        Real.log (∑ σ, Real.exp (h σ +
+          ∑ a, typedEnergy[N, fun θ => ψ (τ θ)] σ (p.1 a, p.2 a))))
         ((Measure.pi fun _ : Fin m => ν).prod (Measure.pi ρ)) :=
-      .of_bound ((measurable_isingPatternFreeEnergy fun σ =>
-        measurable_typedEnergy hm σ).comp (by fun_prop)).aestronglyMeasurable (K * m)
-        (ae_of_all _ fun p => abs_isingPatternFreeEnergy_le (fun σ y => hψK _ _) _)
+      integrable_log_sum_exp fun σ => (integrable_const _).add (integrable_finsetSum _ fun a _ =>
+        .of_bound ((measurable_typedEnergy hm σ).comp (by fun_prop :
+          Measurable fun p : (Fin m → Θ) × (Fin m → Fin N → ℝ) =>
+            (p.1 a, p.2 a))).aestronglyMeasurable K (ae_of_all _ fun p => hψK _ _))
     refine ⟨hi.integral_prod_left, ?_⟩
     rw [← integral_prod _ hi]
     exact (measurePreserving_arrowProdEquivProdArrow Θ (Fin N → ℝ) (Fin m) (fun _ => ν)
-      ρ).integral_comp' (g := fun p => isingPatternFreeEnergy
-        typedEnergy[N, fun θ => ψ (τ θ)] fun a => (p.1 a, p.2 a))
+      ρ).integral_comp' (g := fun p => Real.log (∑ σ, Real.exp (h σ +
+        ∑ a, typedEnergy[N, fun θ => ψ (τ θ)] σ (p.1 a, p.2 a))))
   have k1 := key fun a => Measure.pi (μ N a)
   have k2 := key fun _ => Measure.pi fun _ : Fin N => gaussianReal 0 1
   rw [k1.2, k2.2, ← integral_sub k1.1 k2.1, ← Real.norm_eq_abs]
   refine (norm_integral_le_of_norm_le_const (C := C * m * (√N)⁻¹)
     (ae_of_all _ fun θ => ?_)).trans_eq (by simp)
-  simp only [isingPatternFreeEnergy_eq_log_sum_exp]
-  exact hC (Fin N → ℤˣ) N m (fun _ => -Real.log (2 ^ N)) id fun a => τ (θ a)
+  exact hC (Fin N → ℤˣ) N m h id fun a => τ (θ a)
 
 /-- The comparison of the two laws for one approximation level `δ`: for large `N` and every number
-`m` of patterns, the mean free energies differ by at most `m (3 exp (2 K) δ + C / √N)`. -/
+`m` of patterns, the mean free energies differ by at most `m (3 exp (2 K) δ + C / √N)`, for every
+additional energy `h`. -/
 private theorem exists_eventually_forall_abs_integral_typed_sub_gaussian_le
     [IsProbabilityMeasure ν] {f : Θ → ℝ → ℝ} (h3 : ∀ N a i, Integrable (fun x => |x| ^ 3) (μ N a i))
     (hκ : ∀ N a i, ∫ x, |x| ^ 3 ∂μ N a i ≤ κ)
@@ -320,10 +310,10 @@ private theorem exists_eventually_forall_abs_integral_typed_sub_gaussian_le
     (hf : Measurable (uncurry f))
     (hK : ∀ θ x, |f θ x| ≤ K) (hc : ∀ᵐ θ ∂ν, ∀ᵐ x ∂gaussianReal 0 1, ContinuousAt (f θ) x) {δ : ℝ}
     (hδ0 : 0 < δ) :
-    ∃ C, 0 ≤ C ∧ ∀ᶠ N : ℕ in atTop, ∀ m : ℕ,
-      |(∫ x, isingPatternFreeEnergy typedEnergy[N, f] x
+    ∃ C, 0 ≤ C ∧ ∀ᶠ N : ℕ in atTop, ∀ (m : ℕ) (h : (Fin N → ℤˣ) → ℝ),
+      |(∫ x, Real.log (∑ σ, Real.exp (h σ + ∑ a, typedEnergy[N, f] σ (x a)))
           ∂(Measure.pi fun a : Fin m => ν.prod (Measure.pi (μ N a)))) -
-        ∫ x, isingPatternFreeEnergy typedEnergy[N, f] x
+        ∫ x, Real.log (∑ σ, Real.exp (h σ + ∑ a, typedEnergy[N, f] σ (x a)))
           ∂(Measure.pi fun _ : Fin m => typedPatternLaw[ν, N])| ≤
         m * (3 * Real.exp (2 * K) * δ + C * (√(N : ℝ))⁻¹) := by
   -- finitely many smooth functions that are close to `f` for the Gaussian law
@@ -347,21 +337,22 @@ private theorem exists_eventually_forall_abs_integral_typed_sub_gaussian_le
   refine ⟨C, hC0, ?_⟩
   filter_upwards [eventually_ne_atTop 0, eventually_forall_abs_integral_comp_typedField_sub_le
     (ν := ν) h3 hκ h1 h2 hFm hFK (hc.mono fun θ hθ => hθ.mono fun x hx =>
-      (hx.sub (hψ _).continuous.continuousAt).abs) hδ0] with N hN hcN m
+      (hx.sub (hψ _).continuous.continuousAt).abs) hδ0] with N hN hcN m h
   have hrep (ρ : Fin m → Measure (Fin N → ℝ)) [∀ a, IsProbabilityMeasure (ρ a)] {η : ℝ}
       (hη : ∀ a (σ : Fin N → ℤˣ),
         ∫ z, typedEnergy[N, fun θ x => |f θ x - ψ (τ θ) x|] σ z ∂(ν.prod (ρ a)) ≤ η) :=
-    abs_integral_isingPatternFreeEnergy_sub_le_of_abs_le (ρ := fun a => ν.prod (ρ a))
-      (U := typedEnergy[N, f]) (V := typedEnergy[N, fun θ => ψ (τ θ)])
-      (measurable_typedEnergy hf) (measurable_typedEnergy hgm) (fun _ _ => hK _ _)
-      (fun _ _ => hψK _ _) hη
+    abs_integral_log_sum_exp_sub_le_of_integral_abs_sub_le (μ := fun a => ν.prod (ρ a))
+      (g := fun _ => typedEnergy[N, f]) (g' := fun _ => typedEnergy[N, fun θ => ψ (τ θ)])
+      (fun _ => measurable_typedEnergy hf) (fun _ => measurable_typedEnergy hgm)
+      (fun _ _ _ => hK _ _) (fun _ _ _ => hψK _ _) hη h
   have e1 := hrep (fun a => Measure.pi (μ N a)) (η := 2 * δ) fun a σ => by
     linarith [(abs_le.1 (hcN a σ)).2]
   have e2 := hrep (fun _ => Measure.pi fun _ : Fin N => gaussianReal 0 1) (η := δ) fun _ σ =>
     (((MeasurePreserving.id ν).prod
       (measurePreserving_patternField hN σ)).integral_comp_of_aestronglyMeasurable
         hFm.aestronglyMeasurable).trans_le hFi
-  have e3 := hC N m
+  have e3 := hC N m h
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at e1 e2
   rw [abs_le] at *
   constructor <;> linarith [e1.1, e1.2, e2.1, e2.2, e3.1, e3.2]
 
@@ -369,17 +360,19 @@ private theorem exists_eventually_forall_abs_integral_typed_sub_gaussian_le
 patterns be independent, where the entry `i` of the pattern `a` has the law `μ N a i` with mean `0`,
 variance `1` and third absolute moment at most `κ`. Let every pattern have an independent type `θ`
 with the law `ν` and the activation function `f θ`, where `f` is bounded and jointly measurable, and
-`f θ` is continuous at almost every point for the Gaussian law for almost every `θ`. If `M N / N` is
-bounded, then the mean free energy per spin differs from the one for Gaussian patterns by `o(1)`. -/
-theorem tendsto_integral_isingPatternFreeEnergy_sub_gaussian [IsProbabilityMeasure ν]
+`f θ` is continuous at almost every point for the Gaussian law for almost every `θ`. The additional
+energy `h N` is arbitrary; it can be an external field. If `M N / N` is bounded, then the mean free
+energy per spin differs from the one for Gaussian patterns by `o(1)`. -/
+theorem tendsto_integral_log_sum_exp_add_sub_gaussian [IsProbabilityMeasure ν]
     {f : Θ → ℝ → ℝ} (h3 : ∀ N a i, Integrable (fun x => |x| ^ 3) (μ N a i))
     (hκ : ∀ N a i, ∫ x, |x| ^ 3 ∂μ N a i ≤ κ) (h1 : ∀ N a i, ∫ x, x ∂μ N a i = 0)
     (h2 : ∀ N a i, ∫ x, x ^ 2 ∂μ N a i = 1) (hf : Measurable (uncurry f)) (hK : ∀ θ x, |f θ x| ≤ K)
     (hc : ∀ᵐ θ ∂ν, ∀ᵐ x ∂gaussianReal 0 1, ContinuousAt (f θ) x) {r : ℝ}
-    (hr : ∀ᶠ N : ℕ in atTop, (M N : ℝ) / N ≤ r) :
-    Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * (∫ x, isingPatternFreeEnergy typedEnergy[N, f] x
-        ∂(Measure.pi fun a : Fin (M N) => ν.prod (Measure.pi (μ N a)))) -
-      (N : ℝ)⁻¹ * ∫ x, isingPatternFreeEnergy typedEnergy[N, f] x
+    (hr : ∀ᶠ N : ℕ in atTop, (M N : ℝ) / N ≤ r) (h : ∀ N, (Fin N → ℤˣ) → ℝ) :
+    Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * (∫ x, Real.log (∑ σ, Real.exp (h N σ +
+        ∑ a, typedEnergy[N, f] σ (x a)))
+          ∂(Measure.pi fun a : Fin (M N) => ν.prod (Measure.pi (μ N a)))) -
+      (N : ℝ)⁻¹ * ∫ x, Real.log (∑ σ, Real.exp (h N σ + ∑ a, typedEnergy[N, f] σ (x a)))
         ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop (𝓝 0) := by
   have hr0 : 0 ≤ r := by
     obtain ⟨N, hN⟩ := hr.exists
@@ -397,11 +390,11 @@ theorem tendsto_integral_isingPatternFreeEnergy_sub_gaussian [IsProbabilityMeasu
   have hN0 : (0 : ℝ) < N := by positivity
   rw [Real.dist_eq, sub_zero, ← mul_sub]
   rw [abs_mul, abs_of_pos (inv_pos.2 hN0)]
-  set I₁ := ∫ x, isingPatternFreeEnergy typedEnergy[N, f] x
+  set I₁ := ∫ x, Real.log (∑ σ, Real.exp (h N σ + ∑ a, typedEnergy[N, f] σ (x a)))
     ∂(Measure.pi fun a : Fin (M N) => ν.prod (Measure.pi (μ N a)))
-  set I₂ := ∫ x, isingPatternFreeEnergy typedEnergy[N, f] x
+  set I₂ := ∫ x, Real.log (∑ σ, Real.exp (h N σ + ∑ a, typedEnergy[N, f] σ (x a)))
     ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])
-  have e4 : |I₁ - I₂| ≤ M N * (3 * Real.exp (2 * K) * δ + C * (√(N : ℝ))⁻¹) := hCN (M N)
+  have e4 : |I₁ - I₂| ≤ M N * (3 * Real.exp (2 * K) * δ + C * (√(N : ℝ))⁻¹) := hCN (M N) (h N)
   have e5 : 3 * Real.exp (2 * K) * δ * (r + 1) = 3 * ε / 4 := by
     rw [hδ]; field_simp
   calc (N : ℝ)⁻¹ * |I₁ - I₂|
@@ -411,6 +404,22 @@ theorem tendsto_integral_isingPatternFreeEnergy_sub_gaussian [IsProbabilityMeasu
     _ < ε := by
       have : 0 < 3 * Real.exp (2 * K) * δ := by positivity
       linarith
+
+/-- **Universality of the free energy for random activation functions,** without an additional
+energy. -/
+theorem tendsto_integral_isingPatternFreeEnergy_sub_gaussian [IsProbabilityMeasure ν]
+    {f : Θ → ℝ → ℝ} (h3 : ∀ N a i, Integrable (fun x => |x| ^ 3) (μ N a i))
+    (hκ : ∀ N a i, ∫ x, |x| ^ 3 ∂μ N a i ≤ κ) (h1 : ∀ N a i, ∫ x, x ∂μ N a i = 0)
+    (h2 : ∀ N a i, ∫ x, x ^ 2 ∂μ N a i = 1) (hf : Measurable (uncurry f)) (hK : ∀ θ x, |f θ x| ≤ K)
+    (hc : ∀ᵐ θ ∂ν, ∀ᵐ x ∂gaussianReal 0 1, ContinuousAt (f θ) x) {r : ℝ}
+    (hr : ∀ᶠ N : ℕ in atTop, (M N : ℝ) / N ≤ r) :
+    Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * (∫ x, isingPatternFreeEnergy typedEnergy[N, f] x
+        ∂(Measure.pi fun a : Fin (M N) => ν.prod (Measure.pi (μ N a)))) -
+      (N : ℝ)⁻¹ * ∫ x, isingPatternFreeEnergy typedEnergy[N, f] x
+        ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop (𝓝 0) := by
+  simpa only [isingPatternFreeEnergy_eq_log_sum_exp] using
+    tendsto_integral_log_sum_exp_add_sub_gaussian h3 hκ h1 h2 hf hK hc hr
+      fun N _ => -Real.log (2 ^ N)
 
 /-- **Universality of the free energy of the Ising perceptron** (OpenAI, Theorem 8.5, for general
 laws). Let the entries of the patterns be independent, where the entry `i` of the pattern `a` has

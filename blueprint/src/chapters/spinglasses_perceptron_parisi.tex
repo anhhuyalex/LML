@@ -4887,7 +4887,7 @@ This is Theorem~\ref{thm:pp:random-limit} for the function $u_\theta=f$, which d
 \end{proof}
 
 \begin{theorem}[Random activation functions and patterns of a general law]\label{thm:pp:random-pattern-law}
-  \lean{SpinGlasses.abs_integral_isingPatternFreeEnergy_sub_le_of_abs_le,
+  \lean{SpinGlasses.tendsto_integral_log_sum_exp_add_sub_gaussian,
         SpinGlasses.tendsto_integral_isingPatternFreeEnergy_sub_gaussian,
         SpinGlasses.tendsto_integral_abs_isingPatternFreeEnergy_sub_of_moments,
         SpinGlasses.IsIntegrableActivation.abs_randomPerceptronParisiValue_sub_le,
@@ -4906,6 +4906,7 @@ Let the entries of the patterns be independent, where the entry $i$ of the patte
 \]
 for almost every $\theta$ and all $y$. For one $p>1$, one $r>1$ and one $C$, the means of $e^{pg}$ and of $|w|^r$ at the field $N^{-1/2}\sigma\cdot x$ are at most $C$ for all large $N$, all patterns $x$ and all configurations $\sigma$.
 \end{enumerate}
+In case (1) the comparison of the mean free energies per spin with those for Gaussian patterns also holds if an arbitrary energy $e_N(\sigma)$ is added in both models, and it only needs that $M_N/N$ is bounded.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -8574,6 +8575,34 @@ For $b\ge1$ the function $e^{by^2/2}$ is not integrable for the Gaussian law, so
 \begin{proof}
   \leanok
 Statement (1) is (2) for $g(s)=hs$ and $\tau_N=(1,\dots,1)$. For (2), Theorem~\ref{thm:pp:uniform-field}(2) applies to $\min(by^2/2,K)$, which is integrable and bounded above. By Lemma~\ref{lem:pp:quadratic-truncation} the free energies per spin with and without the truncation differ in mean by at most $C/K$ for all large $N$, where $C$ does not depend on $g$ and $\tau_N$. So the limits for the truncated functions are a Cauchy family as $K\to\infty$, and the free energy per spin converges in $L^1$ to their limit.
+\end{proof}
+
+\begin{theorem}[One pattern of signs in the Hopfield model: a lower bound]\label{thm:pp:hopfield-condensed-pattern}
+  \lean{SpinGlasses.exists_forall_eventually_sub_le_integral_rademacher,
+        SpinGlasses.eventually_sub_le_integral_perceptronFreeEnergy_half_mul_sq,
+        SpinGlasses.isLUB_image_sub_sq_div_iSup_teacherParisiValue,
+        SpinGlasses.sub_sq_div_le_of_tendsto_iSup_teacherParisiValue,
+        SpinGlasses.tendsto_integral_log_sum_exp_add_overlap_of_moments,
+        SpinGlasses.le_integral_perceptronFreeEnergy_of_forall_overlap,
+        SpinGlasses.patternField_units_eq_sqrt_mul_overlap}
+  \leanok
+  \uses{thm:pp:quadratic-uniform-field, thm:pp:uniform-field, thm:pp:random-pattern-law}
+\litsource{Ali, Boursier, Chen, Ho, Issa and Mourrat 2026, arXiv:2611.03306, Corollary~1.5, Eq.~(1.16), the inequality ``$\ge$''; no source found for the general laws and for this proof}
+Let $b>0$, let $\alpha>0$ and let $M_N/N\to\alpha$. For $h\in\mathbb R$ let $Q(h)$ be the limit of the free energy per spin of the Hopfield model with Gaussian patterns in the uniform field $h$, and let $P$ be the limit with the energy $NbR(\sigma)^2/2$ in the place of the field, where $R(\sigma)$ is the overlap with a fixed configuration. Both limits are given by Theorem~\ref{thm:pp:quadratic-uniform-field}.
+\begin{enumerate}
+\item $P$ is the supremum of $Q(h)-h^2/(2b)$ over $h\in[-b,b]$, and $Q(h)-h^2/(2b)\le P$ for all $h\in\mathbb R$.
+\item Let the entries of the patterns be independent with mean $0$, variance $1$ and bounded third absolute moments, and let the entries of the first pattern be $\pm1$. Then
+\[
+ \liminf_{N\to\infty}\frac1N\,\mathbb E\log\Big(2^{-N}\sum_\sigma\exp\Big(\frac b2\sum_{a\le M_N}(N^{-1/2}\sigma\cdot x_a)^2\Big)\Big)\ge P .
+\]
+\end{enumerate}
+In particular (2) holds for independent random signs. For random signs, Corollary~1.5 of the source says that the limit exists and is equal to $P$. The upper bound is not formalized here.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) For $b>0$ we have $hs-h^2/(2b)\le bs^2/2$, with equality for $h=bs$. Let $V_K(s)$ be the variational value for $\min(by^2/2,K)$ at the overlap $s$. The inequality gives $\sup_s(V_K(s)+hs)-h^2/(2b)\le\sup_s(V_K(s)+bs^2/2)$, and $K\to\infty$ gives $Q(h)-h^2/(2b)\le P$. Conversely, $V_K(s)$ is nondecreasing in $K$, so $V_K(s)+bs^2/2=V_K(s)+hs-h^2/(2b)\le Q(h)-h^2/(2b)$ for $h=bs\in[-b,b]$. Take the supremum over $s$ and let $K\to\infty$.
+
+(2) The field of the first pattern $x_1$ at $\sigma$ is $\sqrt N$ times the overlap of $\sigma$ with $x_1$, so its energy is $NbR^2/2$. The energies of the other patterns are at least $\min(by^2/2,K)$. The first pattern is independent of the others. So the mean free energy is at least the smallest value, over the configurations $\tau$, of the mean free energy of the other patterns with the activation $\min(by^2/2,K)$ and the energy $NbR^2/2$ of the overlap with $\tau$. Let $\tau_N$ be a configuration with the smallest value. By Theorem~\ref{thm:pp:random-pattern-law}, with the additional energy $NbR^2/2$, the entries of the other patterns can be replaced by Gaussian variables with an error $o(1)$ per spin. By Theorem~\ref{thm:pp:uniform-field} the limit is $\sup_s(V_K(s)+bs^2/2)$ for every choice of $\tau_N$. Let $K\to\infty$.
 \end{proof}
 
 \begin{lemma}[The recursion for a quadratic activation]\label{lem:pp:quadratic-path-value}
