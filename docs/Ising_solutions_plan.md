@@ -1196,6 +1196,10 @@ Duplicates and generalizations (29 December, after the continuity results):
      - Degree of the entries of `N` done (29 December): `Matrix.conj_apply_mem_pow_of_resonant`, through the
        new `Matrix.subalgebraOfSubmodules` (generic; not in Mathlib, Tau Ceti or LML). Left for A.5: the residue
        identity over the fraction field, the eigenvector of the grid from Lemma A.2, and the tree transport.
+     - The residue identity done (29 December): `Matrix.mul_eigenvalue_sub_sum_hammingNorm_mem_pow`
+       (`IsingFirstResidue.lean`), for any bond set, over any ring `B` with an eigenvector. Left for A.5: the
+       instance over the rational functions, that is the ring `R` of functions regular at the root of unity, the
+       eigenvector of the grid over the fraction field from Lemma A.2, and the tree transport.
      - Duplicate pass (29 December): the matrix algebra cut out entry by entry had three versions (a charge
        grading in `MatrixBlockDiagonalization.lean`, a monomial boundary grading in
        `ConvolutionTreeNormalForm.lean`, a family of ideals). All three are now `Matrix.subalgebraOfSubmodules`

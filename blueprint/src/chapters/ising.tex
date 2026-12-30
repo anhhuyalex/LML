@@ -3798,6 +3798,25 @@ $\sigma \in \{-1, 1\}^\iota$.
   $v_s \equiv N_{si} / (d_i - d_s)$ modulo $I^{m+1}$. Substitute in row $i$.
 \end{proof}
 
+\begin{theorem}[The residue identity at the first resonance (Li, Li, Qi and Sun, Lemma A.5)]
+  \label{thm:first_residue_identity}
+  \lean{Matrix.mul_eigenvalue_sub_sum_hammingNorm_mem_pow}
+  \leanok
+  \uses{thm:normal_form_degree_bound, lem:eigenvalue_second_order}
+  Let $N$ be the resonant normal form of the transfer matrix of a set of bonds, with weight $p^{|s|}$ on the state
+  with $|s|$ flipped spins and charge $|s|$ modulo $m + 1$, where $m \geq 1$. Let $\lambda$ be an eigenvalue of $N$
+  in a ring where $1 - p^{|s|}$ is a unit for all $s \neq 0$, with eigenvector $v_0 = 1$ and
+  $\lambda \equiv 1$ modulo the ideal $I$ of the bond variables. Then, modulo $I^{2m+1}$,
+  \[
+    (1 - p^{m+1}) \lambda \equiv (1 - p^{m+1}) N_{00} + \sum_{|s| = m+1} N_{0s} N_{s0}.
+  \]
+\end{theorem}
+\begin{proof}\leanok
+  A resonant state $s \neq 0$ has $|s| = h (m+1)$, and by Theorem~\ref{thm:normal_form_degree_bound} its couplings
+  to the vacuum lie in $I^{m h}$. The other couplings vanish. So only the states with $h = 1$ contribute modulo
+  $I^{2m+1}$, and they share the gap $1 - p^{m+1}$. Apply Lemma~\ref{lem:eigenvalue_second_order}.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}
