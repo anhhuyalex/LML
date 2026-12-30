@@ -1626,6 +1626,109 @@ The book considers the ball $S_k=\{|t|\le k\}$ and a \emph{monotone} set $A$, wh
 \end{itemize}
 \end{remark}
 
+\section{Moments, relative entropy and exponential moments (Sections~2.4 and~4.10)}\label{sec:boucheron:exponential-moments}
+
+\begin{theorem}[Integrals from tail bounds in quantile form]\label{thm:boucheron:quantile-tail}
+  \lean{MeasureTheory.lintegral_le_mul_lintegral_mul_exp_neg, MeasureTheory.integrable_and_integral_le_mul_integral_mul_exp_neg}
+  \leanok
+\litsource{The method of Boucheron--Lugosi--Massart, proof of Theorem~2.3; the general form is not in the book}
+Let $W$ be a measurable function and let $h$ be a measurable function on $(0,\infty)$. If $\mu(W>h(t))\le A\,e^{-t}$ for all $t>0$, and $\mu(W>s)\le A$ for all $s>0$, then
+\[
+\int W^+\,d\mu\le A\int_0^\infty h(t)^+e^{-t}\,dt .
+\]
+Neither monotonicity nor continuity of $h$ is needed.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $T$ have the standard exponential law. If $\mu(W>s)=A\,e^{-r}$ with $r\ge0$, then $h(t)>s$ for all $t>r$: otherwise $\mu(W>s)\le\mu(W>h(t))\le A\,e^{-t}<A\,e^{-r}$. So $\mu(W>s)\le A\,\mathbb P(h(T)>s)$ for all $s>0$. Integrate over $s$.
+\end{proof}
+
+\begin{theorem}[Even moments from a sub-gamma tail]\label{thm:boucheron:subgamma-tail-moments}
+  \lean{ProbabilityTheory.integrable_and_integral_pow_two_mul_le_of_measureReal_gt_sqrt_add_le, ProbabilityTheory.integrable_and_integral_pow_two_mul_le_of_hasSubgammaMGF}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~2.3, (2.6) and (2.7), there with $A=2$ and $(4c)^{2q}$}
+If $\mathbb P(|X|>\sqrt{2vt}+ct)\le A\,e^{-t}$ for all $t>0$, then for every integer $q\ge1$
+\[
+\mathbb E\,X^{2q}\le\frac A2\Big(q!\,(8v)^q+(2q)!\,(2c)^{2q}\Big).
+\]
+This holds with $A=2$ if $X$ and $-X$ are sub-gamma with variance factor $v$ and scale parameter $c$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:quantile-tail}
+Use Theorem~\ref{thm:boucheron:quantile-tail} for $W=X^{2q}$ and $h(t)=(\sqrt{2vt}+ct)^{2q}\le2^{2q-1}\big((2vt)^q+(ct)^{2q}\big)$, with $\int_0^\infty t^ke^{-t}\,dt=k!$. There is no change of variables in the integral, and this is why $2c$ replaces the $4c$ of the book.
+\end{proof}
+
+\begin{theorem}[Sub-gamma variables from even moments]\label{thm:boucheron:subgamma-of-moments}
+  \lean{ProbabilityTheory.hasSubgammaMGF_of_integral_pow_two_mul_le, Real.exp_le_add_cosh_sq}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~2.3, (2.8), there for $\mathbb EX=0$}
+Let $\mathbb EX\le0$ and $\mathbb E\,X^{2q}\le q!\,A^q+(2q)!\,B^{2q}$ for all integers $q\ge1$. Then for $0\le t<1/(2B)$
+\[
+\log\mathbb E\,e^{tX}\le\frac{4(A+B^2)\,t^2}{2(1-2Bt)} .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+For all real $x$ we have $e^x\le x+\cosh^2x$, because $e^x=2\cosh x-e^{-x}\le2\cosh x+x-1$ and $(\cosh x-1)^2\ge0$. As $\cosh^2x=\frac12(1+\cosh2x)$ and $\mathbb EX\le0$,
+\[
+\mathbb E\,e^{tX}\le\frac12+\frac12\,\mathbb E\cosh(2tX)=1+\frac12\sum_{q\ge1}\frac{(2t)^{2q}\,\mathbb E\,X^{2q}}{(2q)!}.
+\]
+With $q!/(2q)!\le2^{-q}/q!$ the right side is at most $e^{2At^2}+\frac12\cdot\frac{4B^2t^2}{1-4B^2t^2}$, and $e^x+y\le e^{x+y}$ for $x,y\ge0$.
+\end{proof}
+
+\begin{remark}[A gap in the proof of the book]\label{rem:boucheron:subgamma-proof-gap}
+  \lean{ProbabilityTheory.exp_lt_exp_add_of_symmetrization_bound}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, proof of Theorem~2.3}
+The book uses an independent copy of $X$ and obtains the bound $e^{2At^2}+4B^2t^2/(1-2Bt)$. This is not at most $\exp\big(4(A+B^2)t^2/(2(1-2Bt))\big)$: for $A=B=1$ and $t=\frac1{10}$ the numbers are $e^{0.02}+0.05\approx1.0702$ and $e^{0.05}\approx1.0513$. The argument of the book gives the variance factor $4(A+2B^2)$. The factor $\frac12$ in the proof of Theorem~\ref{thm:boucheron:subgamma-of-moments} gives the constant that is stated in the book.
+\end{remark}
+
+\begin{theorem}[Exponential moments and relative entropy]\label{thm:boucheron:exp-moment-duality}
+  \lean{InformationTheory.integrable_exp_and_log_integral_exp_le_iff}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Corollary~4.14}
+Let $\mu$ be a probability measure and let $Y$ be a measurable function. Then $e^Y$ is integrable with $\log\int e^Y\,d\mu\le c$ if and only if $\int Y\,d\nu\le D(\nu\,\|\,\mu)+c$ for all probability measures $\nu$ with $D(\nu\,\|\,\mu)<\infty$ for which $Y$ is integrable.
+\end{theorem}
+\begin{proof}
+  \leanok
+One direction is the inequality of Donsker and Varadhan, which is taken from Tau~Ceti. For the other direction let $\nu_n$ have a density proportional to $e^Y\mathbf 1_{\{Y\le n\}}$. The function $|y|e^y$ is bounded for $y\le n$, so $Y$ is integrable for $\nu_n$, and $D(\nu_n\,\|\,\mu)=\int Y\,d\nu_n-\log\int_{\{Y\le n\}}e^Y\,d\mu$. So $\int_{\{Y\le n\}}e^Y\,d\mu\le e^c$ for all $n$, and the claim follows by monotone convergence.
+\end{proof}
+
+\begin{theorem}[The transportation lemma]\label{thm:boucheron:transportation}
+  \lean{InformationTheory.forall_log_integral_exp_mul_sub_le_iff}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Lemma~4.18, there for $\Lambda=(0,b)$ and a convex, continuously differentiable $\phi$ with $\phi(0)=\phi'(0)=0$}
+Let $Z$ be measurable, let $\Lambda$ be a set of positive numbers and let $\phi$ be any function on $\Lambda$. The following are equivalent.
+\begin{enumerate}
+\item For all $\lambda\in\Lambda$ the moment $\int e^{\lambda(Z-\int Z\,d\mu)}\,d\mu$ is finite and its logarithm is at most $\phi(\lambda)$.
+\item For all probability measures $\nu$ with $D(\nu\,\|\,\mu)<\infty$ for which $Z$ is integrable, and all $\lambda\in\Lambda$,
+\[
+\int Z\,d\nu-\int Z\,d\mu\le\frac{D(\nu\,\|\,\mu)+\phi(\lambda)}\lambda .
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:exp-moment-duality}
+Use Theorem~\ref{thm:boucheron:exp-moment-duality} for $Y=\lambda(Z-\int Z\,d\mu)$ and $c=\phi(\lambda)$, for one $\lambda$ at a time.
+\end{proof}
+
+\begin{lemma}[The inverse of the dual function]\label{lem:boucheron:dual-inverse}
+  \lean{ProbabilityTheory.iInf_coe_lt_iSup_sub_eq_iInf_div}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Lemma~2.4, there for $\Lambda=(0,b)$ and a convex, continuously differentiable $\phi$ with $\phi(0)=\phi'(0)=0$}
+Let $\Lambda$ be a set of positive numbers, let $\phi$ be any function, and let $\phi^*(x)=\sup_{\lambda\in\Lambda}(\lambda x-\phi(\lambda))$. For all real $u$
+\[
+\inf\{x\ge0:\phi^*(x)>u\}=\inf_{\lambda\in\Lambda}\Big(\frac{u+\phi(\lambda)}\lambda\Big)^+ .
+\]
+For $u=D(\nu\,\|\,\mu)$ this is the bound in the second part of Theorem~\ref{thm:boucheron:transportation}, in the form of the book.
+\end{lemma}
+\begin{proof}
+  \leanok
+We have $\phi^*(x)>u$ if and only if $x>(u+\phi(\lambda))/\lambda$ for some $\lambda\in\Lambda$.
+\end{proof}
+
 \section{Edge isoperimetry in biased cubes (Section~4.7)}\label{sec:boucheron:entropy-isoperimetry}
 
 Write $\varphi(x)=-x\log x$ with $\varphi(0)=0$.
@@ -2635,6 +2738,7 @@ $F=\{0,-x\}$. Then $M=0$ and $Z=X$, but $(Z-\mathbb EZ)_+$ is not zero.
 \section{Errata of the book}\label{sec:boucheron:errata}
 
 \begin{itemize}
+\item Proof of Theorem~2.3: the last step gives the variance factor $4(A+2B^2)$ and not $4(A+B^2)$. The statement is correct; see Remark~\ref{rem:boucheron:subgamma-proof-gap}.
 \item Section~4.5: the base $b$ of the logarithm is called an arbitrary positive number, but it must be greater than $1$. For $b<1$ the entropy $\log_b|T(x)|$ is negative as soon as $T(x)$ has two elements, and then $\operatorname{Var}Z\le\mathbb EZ$ is false.
 \item Corollary~4.6 is stated for an arbitrary class of sets. For an uncountable class the number of traces need not be measurable; Theorem~\ref{thm:boucheron:vc-entropy} has a countable class for the bound of the variance.
 \item Theorem~4.21: the first inequality $a\le h(a,\frac{1-a}N)$ is false for $a=\frac1{N+1}$; see Remark~\ref{rem:boucheron:birge}.

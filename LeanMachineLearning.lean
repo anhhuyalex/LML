@@ -507,6 +507,7 @@ public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.C
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.DataProcessing
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.Entropy
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.EquivalentLaws
+public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.ExponentialMoment
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.GibbsVariational
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.MapSequence
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.Restrict
@@ -723,6 +724,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.Neste
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ParameterSelection
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.PowDerivative
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.PowSum
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.QuantileTail
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.RecursiveBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.RecursiveBoundConst
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.RelativeErrorLimit
@@ -2071,6 +2073,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponentialI
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponentialMatrixImage
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponentialTruncation
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponentialWeightedSum
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGammaMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGammaQuantile
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureConvergence

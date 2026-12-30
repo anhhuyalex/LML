@@ -5,17 +5,19 @@ Authors: LML Contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Pow.Integral
-public import Mathlib.MeasureTheory.Integral.Gamma
-public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+public import Mathlib.Analysis.SpecialFunctions.Exp
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.QuantileTail
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
+import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
 # Even moments from a Gaussian tail
 
 Talagrand, *Spin Glasses*, (A.35) and (3.22). If `P (|Z| ≥ u) ≤ A exp (-u² / s)` for every `u > 0`,
-the layer cake formula and the Gamma integral `∫₀^∞ t^(2k-1) e^{-t²/s} dt = s^k (k-1)! / 2` give
-`E Z^(2k) ≤ A k! s^k`. Recentering at the mean costs `2^(2k)` (3.22).
+that is `P (Z^(2k) > (s t)^k) ≤ A exp (-t)` for all `t > 0`, then `E Z^(2k) ≤ A k! s^k` by the
+comparison with the exponential law and `∫₀^∞ t^k e^{-t} dt = k!`. Recentering at the mean costs
+`2^(2k)` (3.22).
 
 * `ProbabilityTheory.integral_pow_le_of_measureReal_abs_ge_le`: (A.35), for any finite measure.
 * `ProbabilityTheory.integral_sub_integral_pow_le_of_measureReal_abs_sub_ge_le`: a tail around any
@@ -24,8 +26,8 @@ the layer cake formula and the Gamma integral `∫₀^∞ t^(2k-1) e^{-t²/s} dt
 
 @[expose] public section
 
-open MeasureTheory Set Real
-open scoped ENNReal Nat
+open Filter MeasureTheory Set Real
+open scoped Nat Topology
 
 namespace ProbabilityTheory
 
@@ -37,55 +39,31 @@ theorem integral_pow_le_of_measureReal_abs_ge_le {Ω : Type*} [MeasurableSpace �
     (htail : ∀ u, 0 < u → P.real {ω | u ≤ |Z ω|} ≤ A * Real.exp (-(u ^ 2 / s))) {k : ℕ}
     (hk : 1 ≤ k) :
     Integrable (fun ω => Z ω ^ (2 * k)) P ∧ ∫ ω, Z ω ^ (2 * k) ∂P ≤ A * k ! * s ^ k := by
-  have hA : 0 ≤ A := nonneg_of_mul_nonneg_left (measureReal_nonneg.trans (htail 1 one_pos))
-    (Real.exp_pos _)
-  set p : ℝ := 2 * k with hp
-  have hp0 : 0 < p := by positivity
-  have hpow : ∀ ω, |Z ω| ^ p = Z ω ^ (2 * k) := fun ω => by
-    simpa [hp, (even_two_mul k).pow_abs] using rpow_natCast |Z ω| (2 * k)
-  have key := lintegral_rpow_eq_lintegral_meas_le_mul (μ := P) (f := fun ω => |Z ω|)
-    (ae_of_all _ fun ω => abs_nonneg _) (continuous_abs.measurable.comp_aemeasurable hZ) hp0
-  set g : ℝ → ℝ := fun t => A * (t ^ (p - 1) * Real.exp (-(1 / s) * t ^ (2 : ℝ))) with hg
-  have hgint : IntegrableOn g (Ioi 0) :=
-    (integrableOn_rpow_mul_exp_neg_mul_rpow (by linarith) (by norm_num) (by positivity)).const_mul A
-  have hgval : ∫ t in Ioi (0 : ℝ), g t = A * (s ^ k * (1 / 2) * ((k - 1)! : ℝ)) := by
-    rw [hg, integral_const_mul, integral_rpow_mul_exp_neg_mul_rpow (by norm_num) (by linarith)
-      (by positivity)]
-    have h1 : (p - 1 + 1) / 2 = ((k - 1 : ℕ) : ℝ) + 1 := by
-      rw [hp, Nat.cast_sub hk]; push_cast; ring
-    have h2 : (1 / s) ^ (-(p - 1 + 1) / 2) = s ^ k := by
-      rw [show -(p - 1 + 1) / 2 = -(k : ℝ) by rw [hp]; ring, rpow_neg (by positivity), one_div]
-      rw [inv_rpow hs.le, inv_inv, rpow_natCast]
-    rw [h1, h2, Gamma_nat_eq_factorial]
-  have hbound : ∫⁻ t in Ioi 0, P {a | t ≤ |Z a|} * ENNReal.ofReal (t ^ (p - 1)) ≤
-      ∫⁻ t in Ioi 0, ENNReal.ofReal (g t) := by
-    refine setLIntegral_mono' measurableSet_Ioi fun t (ht : 0 < t) => ?_
-    rw [← ofReal_measureReal (measure_ne_top _ _), ← ENNReal.ofReal_mul measureReal_nonneg]
-    refine ENNReal.ofReal_le_ofReal ?_
-    have hexp : Real.exp (-(t ^ 2 / s)) = Real.exp (-(1 / s) * t ^ (2 : ℝ)) := by
-      rw [rpow_two]; ring_nf
-    calc P.real {a | t ≤ |Z a|} * t ^ (p - 1) ≤ A * Real.exp (-(t ^ 2 / s)) * t ^ (p - 1) :=
-          mul_le_mul_of_nonneg_right (htail t ht) (rpow_nonneg ht.le _)
-      _ = g t := by rw [hg, hexp]; ring
-  have hlin : ∫⁻ ω, ENNReal.ofReal (Z ω ^ (2 * k)) ∂P ≤ ENNReal.ofReal (A * k ! * s ^ k) := by
-    simp only [hpow] at key
-    rw [← ofReal_integral_eq_lintegral_ofReal hgint ((ae_restrict_iff' measurableSet_Ioi).2
-      (ae_of_all _ fun t (ht : 0 < t) => mul_nonneg hA
-        (mul_nonneg (rpow_nonneg ht.le _) (Real.exp_pos _).le)))] at hbound
-    rw [key]
-    refine (mul_le_mul' le_rfl hbound).trans ?_
-    rw [← ENNReal.ofReal_mul hp0.le, hgval]
-    refine ENNReal.ofReal_le_ofReal (le_of_eq ?_)
-    obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-    rw [hp, Nat.add_sub_cancel, Nat.factorial_succ]; push_cast; ring
-  have hm : AEStronglyMeasurable (fun ω => Z ω ^ (2 * k)) P := (hZ.pow_const _).aestronglyMeasurable
-  have h0 : ∀ ω, 0 ≤ Z ω ^ (2 * k) := fun ω => (even_two_mul k).pow_nonneg _
-  have hfin : HasFiniteIntegral (fun ω => Z ω ^ (2 * k)) P := by
-    rw [hasFiniteIntegral_iff_ofReal (ae_of_all _ h0)]
-    exact hlin.trans_lt ENNReal.ofReal_lt_top
-  refine ⟨⟨hm, hfin⟩, ?_⟩
-  rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ h0) hm]
-  exact ENNReal.toReal_le_of_le_ofReal (by positivity) hlin
+  have hpow (t : ℝ) : (s * t) ^ k * exp (-t) = s ^ k * (t ^ k * exp (-(1 * t))) := by
+    rw [mul_pow, one_mul, mul_assoc]
+  obtain ⟨hi, hle⟩ := integrable_and_integral_le_mul_integral_mul_exp_neg (h := fun t ↦ (s * t) ^ k)
+    (hZ.pow_const (2 * k)) (ae_of_all _ fun ω ↦ (even_two_mul k).pow_nonneg _)
+    (fun t ht ↦ by positivity) (fun ε hε ↦ by
+      have hc : Continuous fun t : ℝ ↦ (s * t) ^ k := by fun_prop
+      have h0 : Tendsto (fun t : ℝ ↦ (s * t) ^ k) (𝓝[>] 0) (𝓝 0) :=
+        (hc.tendsto' 0 0 (by simp [(Nat.one_le_iff_ne_zero.1 hk)])).mono_left nhdsWithin_le_nhds
+      obtain ⟨t, ht, ht0⟩ := ((h0.eventually_lt_const hε).and self_mem_nhdsWithin).exists
+      exact ⟨t, ht0, ht.le⟩)
+    (by
+      simp only [hpow]
+      exact (TauCeti.integrableOn_pow_mul_exp_neg_mul_Ioi k one_pos).const_mul (s ^ k))
+    (A := A) fun t ht ↦ by
+      have h1 := htail √(s * t) (sqrt_pos.2 (by positivity))
+      rw [sq_sqrt (by positivity), mul_div_cancel_left₀ _ hs.ne'] at h1
+      refine (measureReal_mono (ofPred_subset_ofPred.2 fun ω hω ↦ ?_)).trans h1
+      rw [sqrt_le_left (abs_nonneg _), sq_abs]
+      rw [pow_mul] at hω
+      exact (lt_of_pow_lt_pow_left₀ k (sq_nonneg _) hω).le
+  refine ⟨hi, hle.trans_eq ?_⟩
+  simp only [hpow]
+  rw [integral_const_mul, TauCeti.integral_pow_mul_exp_neg_mul_Ioi k one_pos]
+  simp only [one_pow, div_one]
+  ring
 
 /-- **Centered moments from a tail around any number** (Talagrand (A.35) and (3.22)). On a
 probability space, if `P (|X - a| ≥ u) ≤ A exp (-u² / s)` for all `u > 0` (for instance `a` a

@@ -22,18 +22,18 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Statements | State |
 | --- | --- |
 | 2.1 (moments and sub-Gaussian tails), 2.2, 2.8 (Hoeffding) | LML: `Moments/{TailMoment,MomentChernoff}.lean`; Mathlib `HasSubgaussianMGF` |
-| 2.3 (moments and sub-gamma tails), 2.4 (generalized inverse of `ψ*`) | to check against Tau Ceti `Moments/SubGamma.lean`, LML `CumulantMaximum.lean` |
+| 2.3 (moments and sub-gamma tails), 2.4 (generalized inverse of `ψ*`) | **done**: `Moments/SubGammaMoments.lean`, with `2c` in place of `4c` and a repaired proof of the converse; it uses `Integral/Moment/QuantileTail.lean`, which also shortens `Moments/TailMoment.lean`. 2.4: `CumulantMaximum.lean`, for any set of positive `λ` and any function |
 | 2.5, 2.6 (maxima) | Tau Ceti: `Moments/SubGaussian/Maximum.lean`, `Moments/SubGamma.lean`; LML: `CumulantMaximum.lean` |
 | 2.9, 2.10, 2.11 (Bennett, Bernstein) | Tau Ceti: `Moments/Bennett.lean`, `Moments/Bernstein/` |
 | 2.13 (Johnson–Lindenstrauss) | LML: `JohnsonLindenstrauss.lean`; sub-Gaussian entries to check |
-| 2.14, 2.15, 2.16 | LML: `ChebyshevAssociation.lean`, `PositiveAssociation.lean`; 2.16 Tau Ceti/Mathlib to check |
+| 2.14, 2.15, 2.16 | LML: `ChebyshevAssociation.lean`, `PositiveAssociation.lean`; 2.16 (Minkowski's integral inequality): Tau Ceti `Integral/MinkowskiIntegral.lean` |
 | 3.1, 3.2, 3.7, 3.8, 3.17, 3.20 | Tau Ceti: `Concentration/EfronStein.lean`, `Poincare/`; LML: `LargestConfiguration.lean`, `ConvexPoincare.lean` |
 | 3.21 | done: `evariance_poissonMeasure_le` (`CompoundPoincare.lean`) |
 | 3.19, 3.22 | small lemmas, to check |
 | 4.1, 4.9, 4.10, 4.22 | Tau Ceti: `Integral/Entropy/{Han,Pi}.lean` |
 | 4.2–4.4, 4.11, 4.12 (edge isoperimetry, biased cube) | Tau Ceti: `Fourier/BooleanCube/EdgeIsoperimetric.lean` for the uniform cube; the biased forms 4.11 and 4.12 are done in LML: `Probability/Combinatorics/EntropyIsoperimetry.lean`, from an inequality for the sections of a set in any product of probability spaces |
 | 4.4–4.8, 6.14 (VC entropy, combinatorial entropies) | **done**, see below |
-| 4.13–4.15, 4.17, 4.18 | Tau Ceti: `Integral/Entropy/Duality.lean`, `EntropyMethod/Transportation.lean`; 4.18 for general `φ` to check |
+| 4.13–4.15, 4.17, 4.18 | Tau Ceti: `Integral/Entropy/Duality.lean`, `EntropyMethod/Transportation.lean` (4.18 for `φ(λ) = v λ²/2`). 4.14 for one function and 4.18 for any `φ`: **done** in LML, `KullbackLeibler/ExponentialMoment.lean` |
 | 4.16 (the mean minimizes the expected Bregman divergence) | **done**, see below |
 | 4.19, 4.20 | Tau Ceti: `KullbackLeibler/{Pinsker,DataProcessing}.lean` |
 | 4.21 (Birgé) | **done**, see below |
