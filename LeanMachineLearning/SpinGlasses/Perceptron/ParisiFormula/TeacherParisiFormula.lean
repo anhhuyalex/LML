@@ -6,7 +6,6 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogSumExpShift
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinLowerBound
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConjugateAboveLevel
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLowerBound

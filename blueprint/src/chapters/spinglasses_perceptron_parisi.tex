@@ -10171,7 +10171,7 @@ The difference of the first two integrals on the right is at least $0$. So the l
   \leanok
   \uses{lem:pp:weak-recursion, thm:pp:minimum-perturbation, lem:inference-zk:envelope-differentiable}
 \litsource{No source found for this form; the last step is Danskin's theorem on the derivative of a maximum}
-Let $s$ be a measurable function of the type with $|s_\theta|\le1$. For $y\in(0,2)$ let $L(y)$ be the coefficient of $\varepsilon^2$ in the expansion of Lemma~\ref{lem:pp:weak-recursion} for the weak functions $(1+(y-1)s_\theta)u_\theta$. Let $p_0$ be a minimizer with the largest value of $\int k_p\,d\nu$, and suppose that every other minimizer $p$ with this value has $\int s\,k_p\,d\nu=\int s\,k_{p_0}\,d\nu$. Then $L$ is differentiable at $y=1$, and
+Let $s$ be a measurable function of the type with $|s_\theta|\le1$. For $y\in\mathbb R$ let $L(y)$ be the coefficient of $\varepsilon^2$ in the expansion of Lemma~\ref{lem:pp:weak-recursion} for the weak functions $(1+(y-1)s_\theta)u_\theta$. Let $p_0$ be a minimizer with the largest value of $\int k_p\,d\nu$, and suppose that every other minimizer $p$ with this value has $\int s\,k_p\,d\nu=\int s\,k_{p_0}\,d\nu$. Then $L$ is differentiable at $y=1$, and
 \[
  L'(1)=\alpha\int s_\theta\Big(\mathbb E[u_\theta(G)^2]-\int_0^1K_\theta(p_0(r))\,dr\Big)\nu(d\theta).
 \]
@@ -10208,7 +10208,7 @@ The set of the three integrals for all minimizers $p$ is compact by Theorem~\ref
 \end{theorem}
 \begin{proof}
   \leanok
-(1) and (2). Let $|s_\theta|\le1$, and consider for $y\in(0,2)$
+(1) and (2). Let $|s_\theta|\le1$, and consider for $y\in\mathbb R$
 \[
  \phi_{\varepsilon,N}(y)=\varepsilon^{-2}\Big(\tfrac1N\mathbb EF_{N,M_N+1}\big(f+\varepsilon(1+(y-1)s)u\big)-\mathscr P_{\nu,f}(\alpha)-\varepsilon\,\alpha\!\int(1+(y-1)s_\theta)\,\mathbb Eu_\theta(G)\,\nu(d\theta)\Big).
 \]
@@ -10405,7 +10405,8 @@ It remains to bound the difference. The number $n_A$ of points in $A$ has the me
 \end{proof}
 
 \begin{theorem}[The law of all overlaps]\label{thm:pp:weak-overlap-array}
-  \lean{SpinGlasses.tendsto_integral_integral_abs_sub_weak,
+  \lean{SpinGlasses.tendsto_div_integral_integral_abs_sub_sum_pattern,
+        SpinGlasses.tendsto_integral_integral_abs_sub_weak,
         SpinGlasses.tendsto_ghirlandaGuerra_defect_weak_patterns_of_integral_eq_zero,
         SpinGlasses.typedGibbs_add_type,
         ProbabilityTheory.integral_sub_mul_sub_gaussianReal_correlated,
@@ -10431,7 +10432,7 @@ The law $\Gamma$ exists, it is unique, and it is ultrametric: $R_{1,2}\ge\min(R_
 \end{theorem}
 \begin{proof}
   \leanok
-(1) Multiply $u_\theta$ by $1+(y-1)s_\theta$. This is a linear change of the energy in $y$. By the proof of Theorem~\ref{thm:pp:weak-overlap} the mean free energy, minus an affine function of $y$ and divided by $N\varepsilon^2$, converges for $y\in(0,2)$ to the function $L(y)$ of Lemma~\ref{lem:pp:weak-second-order-derivative}, which is differentiable at $y=1$. For fixed $\varepsilon$ the fluctuations of the free energy are $o(N)$, so they are also small on the scale $N\varepsilon^2$ in the iterated limit. Theorem~\ref{thm:sg:concentration-differentiability}(1) for the observable $\varepsilon W$ gives the claim.
+(1) Multiply $u_\theta$ by $1+(y-1)s_\theta$. This is a linear change of the energy in $y$. By the proof of Theorem~\ref{thm:pp:weak-overlap} the mean free energy, minus an affine function of $y$ and divided by $N\varepsilon^2$, converges for every $y$ to the function $L(y)$ of Lemma~\ref{lem:pp:weak-second-order-derivative}, which is differentiable at $y=1$. For fixed $\varepsilon$ the fluctuations of the free energy are $o(N)$, so they are also small on the scale $N\varepsilon^2$ in the iterated limit. Theorem~\ref{thm:sg:concentration-differentiability}(1) for the observable $\varepsilon W$ gives the claim. The proof uses only these two properties of the free energy. So the energy of any part of the patterns is concentrated on a scale $n\to\infty$, if the free energy, minus an affine function of the strength $y$ of this part and divided by $n$, has a differentiable limit and if its fluctuations are $o(n)$. The law of the patterns can be arbitrary.
 
 (2) If $u_i=0$, there is nothing to prove. Otherwise $f_i=0$. A constant that depends on the type can be subtracted from $u_\theta$, because this does not change the Gibbs measure. So we may assume $\mathbb Eu_\theta(G)=0$. This subtracts the constant $(\mathbb Eu_\theta(G))^2$ from $K_\theta$, and the identities do not change. Apply (1) with $M_N+1$ patterns to the indicator function $s$ of $\{i\}$, and Lemma~\ref{lem:pp:weak-identities} to the set $A$ of the patterns of the type $i$, with $\kappa=\nu(\{i\})K_i(R)$.
 
@@ -10469,7 +10470,7 @@ In (2) and (3) the path $p_0$ is a minimizer. It is the unique minimizer if almo
 \end{proof}
 
 \begin{theorem}[The law of all overlaps with many weak patterns]\label{thm:pp:weak-patterns-overlap-array}
-  \lean{SpinGlasses.IsIntegrableActivation.tendsto_integral_abs_isingPatternFreeEnergy_add_sub_integral,
+  \lean{SpinGlasses.IsIntegrableActivation.tendsto_integral_abs_isingPatternFreeEnergy_sub_integral,
         SpinGlasses.tendsto_integral_integral_abs_sub_weak_add_smul_measure,
         SpinGlasses.tendsto_ghirlandaGuerra_defect_of_tendsto_weak_energy,
         SpinGlasses.tendsto_ghirlandaGuerra_defect_overlapArray_of_tendsto_weak_energy,

@@ -7,12 +7,12 @@ module
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
-import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanAbsoluteDeviation
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.IntegrableActivation
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.QuadraticTruncation
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.UniformField
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherParisiFormula
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.UniformField
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 
 /-!

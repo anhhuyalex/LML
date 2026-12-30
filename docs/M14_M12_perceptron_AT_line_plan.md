@@ -1125,12 +1125,12 @@ Done:
 - [x] The covariances in `SymmetrizedGaussianMatrix.lean` are computed by one lemma on the vectors e(i,j) + e(j,i), in place of a search through sixteen cases.
 - [x] The estimates of the free energy by replacement and by truncation (`TeacherIntegrableFormula.lean`, `QuadraticTruncation.lean`) now allow any additional energy that does not depend on the patterns. The versions without this energy were removed.
 - [x] “Approximations with a small mean error have convergent limits” is one lemma for Banach-space valued functions (`exists_tendsto_integral_norm_sub_of_forall`). “A small variance and a convergent mean give convergence in mean square” is one lemma with scales (`tendsto_integral_sq_mul_sub_of_variance_le`). The factor 2^{-N} enters the energy by one lemma (`Real.log_mul_sum_exp`).
+- [x] Weak functions with a factor `c θ` are treated by one lemma (`const_mul_weak_properties`), used in `WeakPatternLimit.lean` and `WeakPatternMixedOverlap.lean`. The second-order lemma now holds for all y, not only for y in (0, 2).
+- [x] The two theorems on the concentration of the energy of weak patterns follow from one theorem for any part of the energy and any law of the patterns (`PatternEnergyConcentration.lean`).
+- [x] Checked and left as it is: the fourth power of a square root (eight one-line calculations in unrelated proofs).
 
 To do:
-- [ ] The bound for the strengths `1 + (y - 1) s θ` occurs twice in `WeakPatternLimit.lean` and once in `WeakPatternMixedOverlap.lean` (`strength_mul_properties`). One public lemma is enough.
-- [ ] The two theorems on the concentration of the weak energy (`tendsto_integral_integral_abs_sub_weak` and `tendsto_integral_integral_abs_sub_weak_add_smul_measure`) have parallel proofs. Look for a common theorem in terms of a convex free energy with a differentiable limit.
 - [ ] The law of one overlap from a dense span is derived in `WeakPatternOverlapLaw.lean` and in `WeakPatternMixedOverlap.lean` by the same last step (`ProbabilityMeasure.tendsto_of_dense_span`).
-- [ ] `isIntegrableActivation_rescaled` in `WeakPatternGhirlandaGuerra.lean` and its variant for a sum of measures: check if one follows from the other.
 - [ ] About forty proofs bound the integral for a probability measure by `simpa using norm_integral_le_of_norm_le_const …`. Use `norm_integral_le_of_ae_norm_le` when these files are edited.
 - [ ] The vanishing of a second moment is proved in four files; use `integral_sub_sq_nonpos_iff` where it applies.
 - [ ] Shifts of Gaussian integrals: compare `integral_exp_comp_add_gaussianReal_shift` with `integral_comp_add_mul_gaussianReal`.
