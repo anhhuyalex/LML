@@ -1084,7 +1084,13 @@ Duplicates and generalizations (29 December, after the continuity results):
   `TauCeti.RationalSpecialization.regularSubring` and shares `coeff_aeval_eq_neg_sum` and the minimal degree
   lemmas with `DifferentialTranscendence.lean`.
 - [ ] The pole analysis (Proposition A.1, Lemmas A.2–A.6), in this order. None of it is in Lean yet.
-  1. Lemma A.6, the product formula. Checked numerically on 29 December for random all odd trees, `r = 2..8`, every
+  1. Lemma A.6, the product formula. **The general identity is proved** (29 December, `TreeWeakOrder.lean`), in
+     `ℝ≥0∞` and in any commutative ring. Still to do: the all odd trees (orders of the three edges at each trivalent
+     vertex, the specialization of the arc variables to powers of `ζ`, and the three term identity (A.11)). No
+     caller of `ENNReal.weakOrderSum_univ_eq_prod` besides the ring version. Tau Ceti has Stanley's P-partition
+     theory (`pPartitionMvGenFun`, a sum over linear extensions) but no product formula for trees; relating
+     `weakOrderSum` to it would need the P-partitions with minimum zero.
+     Original notes: Checked numerically on 29 December for random all odd trees, `r = 2..8`, every
      primitive root. First a model independent lemma: for arcs forming a tree on a finite set of events, with
      strictness `ε`, the sum over compatible weak orders of `∏` over proper prefixes `U_C / (1 - U_C)` equals
      `∏_a U_a ^ ε_a / (1 - U_a)`, where `U_C` is the product of the `U_a` leaving `C`. On paper this follows from

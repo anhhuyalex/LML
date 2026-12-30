@@ -423,6 +423,7 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.SelfAvoid
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.SumEdgeFinset
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.Trifurcation
 public import LeanMachineLearning.ForMathlib.Combinatorics.SmallSetsCovering
+public import LeanMachineLearning.ForMathlib.Combinatorics.TreeWeakOrder
 public import LeanMachineLearning.ForMathlib.Combinatorics.VCDimBoxes
 public import LeanMachineLearning.ForMathlib.Combinatorics.VCDimConvexSets
 public import LeanMachineLearning.ForMathlib.Combinatorics.VCDimCovering
