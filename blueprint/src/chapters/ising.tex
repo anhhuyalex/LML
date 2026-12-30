@@ -3391,8 +3391,7 @@ $\sigma \in \{-1, 1\}^\iota$.
 
 \begin{lemma}[Dominant eigenvalue of a perturbed projector]
   \label{lem:perturbed_projector}
-  \lean{Matrix.exists_isIdempotentElem_of_map_eq_single, Matrix.exists_pow_apply_sub_mem_pow,
-    Matrix.pow_apply_mem_pow}
+  \lean{Matrix.exists_isIdempotentElem_of_map_eq_single, Matrix.exists_pow_apply_sub_mem_pow}
   \leanok
   Let $R$ be Henselian at an ideal $I$, for example $I$-adically complete, and let $T$ be a square matrix over $R$
   congruent modulo $I$ to the projector $E_{ii}$. There are $\mu \equiv 1$ and an idempotent $P \equiv E_{ii}$ with
@@ -3450,6 +3449,19 @@ $\sigma \in \{-1, 1\}^\iota$.
   Power series are complete for the ideal $(y)$, so Lemma~\ref{lem:perturbed_projector} gives
   $(T^N)_{ii} \equiv a \mu^N \pmod{(y)^N}$, and logarithms of series which agree modulo $(y)^N$ agree in degrees
   less than $N$.
+\end{proof}
+
+\begin{lemma}[Powers of a weighted convolution matrix]
+  \label{lem:convolution_pow}
+  \lean{Matrix.pow_convolution_apply}
+  \leanok
+  Over a finite abelian group let $T_{s s'} = D(s) \kappa(s' - s)$. Then $(T^N)_{s s'}$ is the sum over the steps
+  $(h_0, \dots, h_{N - 1})$ with $s + \sum_t h_t = s'$ of $\prod_t D(s + \sum_{u < t} h_u) \kappa(h_t)$. The high
+  temperature transfer matrix of Li, Li, Qi and Sun (arXiv:2612.02396), equation (A.2), has this form. The lemma is
+  elementary and taken from no source.
+\end{lemma}
+\begin{proof}\leanok
+  By induction on $N$, separating the first step.
 \end{proof}
 
 \begin{lemma}[Minimal sets of the periodic square lattice]

@@ -163,3 +163,4 @@ upstreamed to `TauCetiProject/TauCeti`.
 | `Finset.sum_neg_one_pow_card_mul_card_translates` | `LeanMachineLearning/ForMathlib/Combinatorics/BoxTranslates.lean` | The alternating difference over shrunk boxes counts each translation class once, in `ℤ ^ ι`. |
 | `MvPowerSeries.killCompl_logOf`, `MvPowerSeries.coeff_logOf_rename_mul_rename_eq_zero` | `LeanMachineLearning/ForMathlib/RingTheory/MvPowerSeries/LogSupport.lean` | Belong next to `logOf_subst` and `logOf_mul` in `TauCeti/RingTheory/MvPowerSeries/Log.lean`. |
 | `MvPowerSeries.coeff_logOf_eq_of_sub_mem_pow` | `LeanMachineLearning/ForMathlib/RingTheory/MvPowerSeries/LogPowApply.lean` | Continuity of the logarithm for the adic topology; belongs next to `MvPowerSeries.logOf`. |
+| `Matrix.pow_convolution_apply` | `LeanMachineLearning/ForMathlib/LinearAlgebra/Matrix/ConvolutionPow.lean` | Path expansion for weighted convolution matrices; complements `Matrix.list_ofFn_prod_apply`. |

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import TauCeti.LinearAlgebra.Matrix.IdealEntries
 
 /-!
 # The dominant eigenvalue of a perturbed rank one projector
@@ -40,16 +41,6 @@ open Polynomial
 namespace Matrix
 
 variable {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
-
-/-- The entries of the `N`-th power of a matrix with entries in `I` lie in `I ^ N`. -/
-lemma pow_apply_mem_pow {I : Ideal R} {M : Matrix ι ι R} (hM : ∀ a b, M a b ∈ I) (N : ℕ)
-    (a b : ι) : (M ^ N) a b ∈ I ^ N := by
-  induction N generalizing a b with
-  | zero => simp
-  | succ N ih =>
-    rw [pow_succ I]
-    change ∑ c, (M ^ N) a c * M c b ∈ I ^ N * I
-    exact sum_mem fun c _ ↦ Ideal.mul_mem_mul (ih a c) (hM c b)
 
 /-- In a Henselian ring at `I`, an element which is one modulo `I` is a unit. -/
 private lemma isUnit_of_mk_eq_one {I : Ideal R} [HenselianRing R I] {x : R}

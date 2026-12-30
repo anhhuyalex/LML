@@ -492,6 +492,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.BorderedResolv
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ChainProduct
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.CholeskyInfinite
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.CoResolvent
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ConvolutionPow
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.DampedStability
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.DetOneAdd
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.DiagonalSums
