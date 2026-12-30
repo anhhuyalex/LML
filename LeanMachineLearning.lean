@@ -2035,6 +2035,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativePart
 public import LeanMachineLearning.ForMathlib.Probability.Moments.OneSidedDropMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.OverlappingProducts
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PaleyZygmund
+public import LeanMachineLearning.ForMathlib.Probability.Moments.PoincareExponential
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PositiveMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ProdSampleMean
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ProdSampleMeanExpansion

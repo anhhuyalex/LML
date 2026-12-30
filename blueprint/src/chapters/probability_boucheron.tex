@@ -125,6 +125,21 @@ Let $X$ be a real random variable and $X_n=\max(-n,\min(n,X))$. Suppose that $\o
 For a truncation let $g(\lambda)=\mathbb E\,e^{\lambda(X_n-\mathbb EX_n)}$. The assumption for $c=\lambda/2$ is the inequality of Lemma~\ref{lem:boucheron:doubling} with $a=V/4$, and $g(0)=1$, $g'(0)=0$. The passage to the limit $n\to\infty$, which also gives the integrability, is the one in the proof of Theorem~\ref{thm:sg-tal:st-herbst-iteration}.
 \end{proof}
 
+\begin{theorem}[Exponential moments from a Poincar\'e inequality]\label{thm:boucheron:poincare-exponential}
+  \lean{MeasureTheory.Measure.PoincareInequality.integrable_and_integral_exp_mul_sub_integral_le, MeasureTheory.Measure.PoincareInequality.variance_exp_le_of_lipschitzWith}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Section~3.6, with a Poincar\'e inequality in place of the Efron--Stein inequality}
+Let the probability measure $\mu$ on a finite-dimensional normed space satisfy $\operatorname{Var}_\mu f\le C\int\|f'\|^2d\mu$ for smooth $f$, and let $f$ be $K$-Lipschitz. Then $f$ is integrable, and for $s^2CK^2<4$
+\[
+\int e^{s(f-\int f\,d\mu)}\,d\mu\le\Big(1-\frac{s^2CK^2}4\Big)^{-2}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:exp-variance}
+Let $u$ be a bounded smooth function with Lipschitz constant $L$. The Poincar\'e inequality for $e^u$ gives $\operatorname{Var}_\mu(e^u)\le CL^2\int e^{2u}d\mu$. A bounded Lipschitz function is a uniform limit of smooth functions with the same Lipschitz constant, so smoothness is not needed. For $u=cf_n$, where $f_n$ is a truncation of $f$, this is the assumption of Theorem~\ref{thm:boucheron:exp-variance} with $V=CK^2$.
+\end{proof}
+
 \begin{lemma}[Variance of the square root]\label{lem:boucheron:variance-sqrt}
   \lean{ProbabilityTheory.integral_mul_variance_sqrt_le}
   \leanok
