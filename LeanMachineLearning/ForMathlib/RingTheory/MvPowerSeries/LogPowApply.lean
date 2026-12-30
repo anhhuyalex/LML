@@ -39,14 +39,6 @@ namespace MvPowerSeries
 
 variable {σ ι K : Type*} [Finite σ] [Fintype ι] [DecidableEq ι] [CommRing K] [Algebra ℚ K]
 
-omit [Finite σ] [Algebra ℚ K] in
-/-- A series congruent to one modulo the variables has constant coefficient one. -/
-private lemma constantCoeff_eq_one_of_sub_one_mem {f : MvPowerSeries σ K}
-    (h : f - 1 ∈ Ideal.span (Set.range X)) : constantCoeff f = 1 := by
-  have hle : Ideal.span (Set.range (X : σ → MvPowerSeries σ K)) ≤ RingHom.ker constantCoeff :=
-    Ideal.span_le.2 (Set.range_subset_iff.2 fun s ↦ constantCoeff_X s)
-  simpa [sub_eq_zero] using hle h
-
 /-- Series which agree modulo the `N`-th power of the ideal of the variables have logarithms with
 the same coefficients in degrees less than `N`. -/
 theorem coeff_logOf_eq_of_sub_mem_pow {f g : MvPowerSeries σ K} (hf : constantCoeff f = 1)
@@ -69,16 +61,14 @@ theorem exists_coeff_logOf_pow_apply {T : Matrix ι ι (MvPowerSeries σ K)} {i 
       ∀ (N : ℕ) (d : σ →₀ ℕ), d.degree < N →
         coeff d (logOf ((T ^ N) i i)) = coeff d (logOf a) + N • coeff d (logOf μ) := by
   obtain ⟨μ, a, hμ, ha, hpow⟩ := Matrix.exists_pow_apply_sub_mem_pow hT
-  have hμ1 := constantCoeff_eq_one_of_sub_one_mem hμ
-  have ha1 := constantCoeff_eq_one_of_sub_one_mem ha
+  have hμ1 : constantCoeff μ = 1 := by simpa [mem_span_range_X_iff, sub_eq_zero] using hμ
+  have ha1 : constantCoeff a = 1 := by simpa [mem_span_range_X_iff, sub_eq_zero] using ha
   refine ⟨μ, a, hμ1, ha1, fun N d hd ↦ ?_⟩
   have hN : N ≠ 0 := by lia
   have haμ : constantCoeff (a * μ ^ N) = 1 := by rw [map_mul, map_pow, ha1, hμ1, one_pow, mul_one]
   have hTN : constantCoeff ((T ^ N) i i) = 1 := by
-    have hle : Ideal.span (Set.range (X : σ → MvPowerSeries σ K)) ≤ RingHom.ker constantCoeff :=
-      Ideal.span_le.2 (Set.range_subset_iff.2 fun s ↦ constantCoeff_X s)
-    have h := hle (Ideal.pow_le_self hN (hpow N hN))
-    rwa [RingHom.mem_ker, map_sub, haμ, sub_eq_zero] at h
+    have h := mem_span_range_X_iff.1 (Ideal.pow_le_self hN (hpow N hN))
+    rwa [map_sub, haμ, sub_eq_zero] at h
   rw [coeff_logOf_eq_of_sub_mem_pow hTN haμ (hpow N hN) hd,
     logOf_mul ha1 (by rw [map_pow, hμ1, one_pow]), logOf_pow hμ1, map_add, map_nsmul]
 

@@ -1098,6 +1098,18 @@ Duplicates and generalizations (29 December, after the continuity results):
      abelian group). Placement count: `BoxTranslates.lean`, any finite number of directions. Still to do: identify
      the cylinder sum with the even subgraphs of the box (the longitudinal bonds are determined by the flips), then
      use `LogSupport.lean` with one variable per bond and the four box difference to get the bulk coefficients.
+     Duplicate and generalization pass (29 December, Octo, LeanExplore, grep):
+     - Done: the walk formula holds for any finite type of one step configurations with a flip map
+       (`pow_convolution_fiber_apply`), and the reduction to a projector is a fact about convolution matrices
+       (`map_convolution_eq_single`). `mem_span_range_X_iff` of Tau Ceti replaces a private lemma.
+     - Related, kept: `Matrix.pow_succ_apply_eq_sum_prod` of Tau Ceti sums over interior vertices, not steps;
+       `MvPowerSeries.coeff_subst_sub_subst_mem` would also give `coeff_logOf_eq_of_sub_mem_pow`, not shorter.
+     - Open, no caller: several eigenvalues near one (a block projector) in `DominantEigenvalue.lean`; walk
+       formulas over noncommutative groups; `BoxTranslates.lean` over products of other discrete orders.
+     - To do: `IsingCylinder.lean` has the spin transfer matrix, the Fourier conjugate of the high temperature one.
+       Prove the conjugacy instead of keeping the two unrelated.
+     - To do: `IsingChain.lean` is the one site layer; a chain with any finite spin space is `trace_list_ofFn_prod`
+       plus `DominantEigenvalue.lean`.
   3. Lemma A.3 (resonant normal form). The paper uses the Baker–Campbell–Hausdorff series for connected support.
      Possibly avoidable: set the variables outside a disconnected support to zero, so that the operators factor as a
      tensor product and the logarithm has no mixed term. To be checked on paper first.

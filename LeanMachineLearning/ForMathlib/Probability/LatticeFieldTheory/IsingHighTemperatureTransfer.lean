@@ -50,22 +50,8 @@ theorem pow_highTemperature_apply (N : ℕ) :
       ∑ A : Fin N → Finset E with ∑ t, ∑ e ∈ A t, δ e = 0,
         ∏ t, D (∑ u with u < t, ∑ e ∈ A u, δ e) * ∏ e ∈ A t, w e := by
   classical
-  rw [Matrix.pow_convolution_apply D fun h ↦ ∑ A with ∑ e ∈ A, δ e = h, ∏ e ∈ A, w e]
-  simp only [zero_add, prod_mul_distrib]
-  have hexp (h : Fin N → H) : (∏ t, ∑ A with ∑ e ∈ A, δ e = h t, ∏ e ∈ A, w e) =
-      ∑ A : Fin N → Finset E with (fun t ↦ ∑ e ∈ A t, δ e) = h, ∏ t, ∏ e ∈ A t, w e := by
-    rw [prod_univ_sum]
-    refine sum_congr (ext fun A ↦ ?_) fun _ _ ↦ rfl
-    simp [funext_iff]
-  simp only [hexp, mul_sum]
-  rw [← sum_fiberwise_of_maps_to (g := fun A : Fin N → Finset E ↦ fun t ↦ ∑ e ∈ A t, δ e)
-    (t := {h : Fin N → H | ∑ t, h t = 0}) (fun A hA ↦ by simpa using hA)]
-  refine sum_congr rfl fun h hh ↦ sum_congr (ext fun A ↦ ?_) fun A hA ↦ ?_
-  · simp only [mem_filter, mem_univ, true_and, iff_and_self]
-    rintro rfl
-    simpa using hh
-  · rw [mem_filter] at hA
-    simp only [← hA.2]
+  rw [Matrix.pow_convolution_fiber_apply D (fun A ↦ ∑ e ∈ A, δ e) fun A ↦ ∏ e ∈ A, w e]
+  simp only [zero_add]
 
 omit [Fintype H] in
 /-- Modulo an ideal containing the bond weights and the weights of the nonzero states, the transfer
@@ -84,11 +70,10 @@ theorem highTemperature_map_eq_single {I : Ideal R} (hw : ∀ e, w e ∈ I) (hD0
       obtain ⟨e, he⟩ := nonempty_of_ne_empty hA
       rw [map_prod, prod_eq_zero he (hw' e), ite_self]
     · simp
-  ext s s'
-  rw [Matrix.map_apply, Matrix.of_apply, map_mul, hκ]
+  refine Matrix.map_convolution_eq_single _ (fun s ↦ ?_) hκ
   rcases eq_or_ne s 0 with rfl | hs
-  · simp [hD0, Matrix.single_apply, eq_comm]
-  · rw [Ideal.Quotient.eq_zero_iff_mem.2 (hD s hs), zero_mul, Matrix.single_apply_of_row_ne hs.symm]
+  · simp [hD0]
+  · rw [ite_eq_right hs, Ideal.Quotient.eq_zero_iff_mem.2 (hD s hs)]
 
 omit [Fintype H] in
 /-- **The logarithm of the sum over `N` layers is affine in `N`** in each degree less than `N`, for

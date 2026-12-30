@@ -3453,10 +3453,13 @@ $\sigma \in \{-1, 1\}^\iota$.
 
 \begin{lemma}[Powers of a weighted convolution matrix]
   \label{lem:convolution_pow}
-  \lean{Matrix.pow_convolution_apply}
+  \lean{Matrix.pow_convolution_apply, Matrix.pow_convolution_fiber_apply, Matrix.map_convolution_eq_single}
   \leanok
   Over a finite abelian group let $T_{s s'} = D(s) \kappa(s' - s)$. Then $(T^N)_{s s'}$ is the sum over the steps
   $(h_0, \dots, h_{N - 1})$ with $s + \sum_t h_t = s'$ of $\prod_t D(s + \sum_{u < t} h_u) \kappa(h_t)$. The high
+  If $\kappa(h) = \sum_{\delta a = h} \omega(a)$ over
+  a finite type of configurations of one step, the sum runs over the configurations of all the steps, and if a
+  homomorphism sends $D$ and $\kappa$ to the indicator of $0$ it sends $T$ to the projector on $0$. The high
   temperature transfer matrix of Li, Li, Qi and Sun (arXiv:2612.02396), equation (A.2), has this form. The lemma is
   elementary and taken from no source.
 \end{lemma}

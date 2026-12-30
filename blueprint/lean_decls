@@ -17016,3 +17016,5 @@ Matrix.pow_convolution_apply
 Ising.pow_highTemperature_apply
 Ising.highTemperature_map_eq_single
 Ising.exists_coeff_logOf_cylinder
+Matrix.pow_convolution_fiber_apply
+Matrix.map_convolution_eq_single
