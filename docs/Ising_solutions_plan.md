@@ -1208,6 +1208,11 @@ Duplicates and generalizations (29 December, after the continuity results):
      - The first residue done (29 December): `Matrix.exists_eigenvalue_first_residue`, for any ring `R`, field
        `K` and residue ring `k`. Left for A.5: the instance `R` = `RationalSpecialization.regularSubring ζ`
        (Tau Ceti), `p` = `RatFunc.X`; then the couplings `N 0 s` at `ζ` as tree amplitudes on the grid.
+     - Next, the couplings at the root of unity (planned, not started). (1) `g N` over `k` is the normal form
+       with weight `ζ`, a primitive root of order `m + 1 = 2 r`, by uniqueness. (2) In degree `m` a monomial of
+       `N 0 s`, `|s| = 2 r`, must be the edge set of an all odd spanning tree of `s`. (3) Its coefficient is that
+       of the normal form of the tree alone (set the other variables to zero, the other spins stay empty).
+       (4) Lemma A.4 there gives the tree amplitude; its `ζ` of order `r` is the square of the one here.
      - Duplicate pass (29 December): the matrix algebra cut out entry by entry had three versions (a charge
        grading in `MatrixBlockDiagonalization.lean`, a monomial boundary grading in
        `ConvolutionTreeNormalForm.lean`, a family of ideals). All three are now `Matrix.subalgebraOfSubmodules`
