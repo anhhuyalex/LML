@@ -135,8 +135,9 @@ Mathlib) show no earlier criterion for differential transcendence. Still open:
   Loomis–Whitney on the torus. Not in the source, no caller.
 - [x] Corollaries 3.2 and 3.3 (29 December): `Ising.exists_differentiallyTranscendental_log_box_transverse`, for
   `F`, `(u d/du)^k F` and any `G' = G F'`, at every `q = y` transcendental over `ℚ` (`y = q` in `ℂ(q)` is Corollary
-  3.2). Generalised on the way: `PowerSeries.algebraicIndependent_iterate_derivative_of_mul_derivative_eq` (from `F`
-  to any `H` with `a F' = b`). Kept: the source's full partition function carries the factor `q^(-1/4) u^(-1/2)`,
+  3.2). Generalised on the way: `PowerSeries.algebraicIndependent_iterate_derivative_of_isAlgebraic_derivative` (from `F`
+  to any `H` with `F'` algebraic over derivatives of `H`; the subtraction lemma
+  `algebraicIndependent_iterate_derivative_sub` is now a case of it). Kept: the source's full partition function carries the factor `q^(-1/4) u^(-1/2)`,
   which is not a power series in `u`, so only the partition function per site `exp F` is stated. The route of
   Theorem 3.1 (contour gas) was:
   - [x] zero-free polydisc for hard-core polymer gases (`SimpleGraph.sum_prod_isIndepSet_ne_zero`, Dobrushin);
@@ -901,7 +902,8 @@ Searched with Octo (`repo:anhhuyalex/LML`, Mathlib), LeanExplore (Tau Ceti, Math
   for real matrices. Offer that instance upstream and drop the private `det_one_add_ne_zero`.
 - [ ] `planeWave_mul_diagonal_mul_apply` (an antiperiodic circulant with conjugate eigenvalues) is
   general; move it to `AntiperiodicMomenta.lean` when a second caller appears.
-- [ ] `IsingCylinder.lean` has 1050 lines. Split the transfer-operator eigenvector from the
+- [x] Kept (29 December): no convention limits file length, and a split would make some twenty private helpers
+  public. The item was: `IsingCylinder.lean` has 1050 lines. Split the transfer-operator eigenvector from the
   partition function.
 - [ ] `IsingCylinder.lean` and `IsingRowTransfer.lean` repeat the entries `a`, `b`, `c` of the momentum
   matrix in `let` chains. Share one notation or a structure for the pair coefficients.

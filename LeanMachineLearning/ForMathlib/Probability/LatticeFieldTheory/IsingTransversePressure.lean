@@ -671,7 +671,12 @@ theorem exists_differentiallyTranscendental_log_box_transverse (hr : 2 ≤ r)
       refine PowerSeries.algebraicIndependent_iterate_derivative_X_mul_derivative ?_
       have := (ih (r + 1)).comp (Fin.succ (n := r)) (Fin.succ_injective r)
       simpa only [Function.comp_def, Fin.val_succ] using this
-  · exact PowerSeries.algebraicIndependent_iterate_derivative_of_mul_derivative_eq (m := 2) hG0
-      (Algebra.subset_adjoin ⟨0, rfl⟩) (Algebra.subset_adjoin ⟨1, rfl⟩) hG.symm hF0 r
+  · refine PowerSeries.algebraicIndependent_iterate_derivative_of_isAlgebraic_derivative (m := 2)
+      ?_ hF0 r
+    set C := Algebra.adjoin L[X] (Set.range fun j : Fin 2 ↦ (⇑(derivative (R := L)))^[j] G)
+    have h0 : G ∈ C := Algebra.subset_adjoin ⟨0, rfl⟩
+    have h1 : derivative (R := L) G ∈ C := Algebra.subset_adjoin ⟨1, rfl⟩
+    exact .of_mul (mem_nonZeroDivisors_of_ne_zero hG0) (isAlgebraic_algebraMap (⟨G, h0⟩ : C))
+      (hG ▸ isAlgebraic_algebraMap (⟨_, h1⟩ : C))
 
 end Ising

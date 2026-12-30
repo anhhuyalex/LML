@@ -3300,7 +3300,7 @@ $\sigma \in \{-1, 1\}^\iota$.
 \begin{corollary}[Differential transcendence of the partition function]
   \label{cor:box_transverse}
   \lean{Ising.exists_differentiallyTranscendental_log_box_transverse,
-    PowerSeries.algebraicIndependent_iterate_derivative_of_mul_derivative_eq,
+    PowerSeries.algebraicIndependent_iterate_derivative_of_isAlgebraic_derivative,
     PowerSeries.algebraicIndependent_iterate_derivative_of_forall_aeval_ne_zero}
   \leanok
   \uses{thm:box_transverse}
@@ -3312,9 +3312,9 @@ $\sigma \in \{-1, 1\}^\iota$.
   $y \in \mathbb{C}$ it is Corollary 3.3.
 \end{corollary}
 \begin{proof}\leanok
-  If $a F' = b$ where $a \ne 0$ and $b$ are polynomials in finitely many derivatives of $H$, and $H$ satisfies a
-  differential equation, then all derivatives of $H$, and hence all derivatives of $F'$, are algebraic over finitely
-  many of them; so $F$ satisfies a differential equation as well. Take $a = G$, $b = G'$ and $H = G$. The step
+  If $F'$ is algebraic over finitely many derivatives of $H$, and $H$ satisfies a differential equation, then all
+  derivatives of $H$, and hence all derivatives of $F'$, are algebraic over finitely many of them; so $F$
+  satisfies a differential equation as well. Since $G F' = G'$, this applies with $H = G$. The step
   $F \mapsto u F'$ is a triangular change of the derivatives, and independence survives the specialization $q = y$.
 \end{proof}
 
