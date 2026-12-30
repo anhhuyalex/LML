@@ -1907,6 +1907,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.EfronSteinMomen
 public import LeanMachineLearning.ForMathlib.Probability.Moments.EntropyChaining
 public import LeanMachineLearning.ForMathlib.Probability.Moments.EntropyExpBounds
 public import LeanMachineLearning.ForMathlib.Probability.Moments.EntropyExpSecondOrder
+public import LeanMachineLearning.ForMathlib.Probability.Moments.ExpNormFiniteFamily
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ExpectedNorm
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ExpectedSup
 public import LeanMachineLearning.ForMathlib.Probability.Moments.FiniteRecurrence
