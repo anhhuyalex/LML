@@ -151,13 +151,13 @@ section Prod
 variable {α β γ δ : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
   {mγ : MeasurableSpace γ} {mδ : MeasurableSpace δ}
 
-lemma indepFun_fst_prod {μ : Measure α} [IsFiniteMeasure μ] {X : α → γ} {Y : α → δ}
+lemma indepFun_fst_prod {μ : Measure α} {X : α → γ} {Y : α → δ}
     (hX : AEMeasurable X μ) (hY : AEMeasurable Y μ) (h_indep : IndepFun X Y μ)
     (ν : Measure β) [IsProbabilityMeasure ν] :
     IndepFun (fun ω ↦ X ω.1) (fun ω ↦ Y ω.1) (μ.prod ν) :=
   h_indep.comp_hasLaw (hasLaw_fst_prod μ ν) hX hY
 
-lemma indepFun_snd_prod {μ : Measure α} [IsFiniteMeasure μ] {X : α → γ} {Y : α → δ}
+lemma indepFun_snd_prod {μ : Measure α} [SFinite μ] {X : α → γ} {Y : α → δ}
     (hX : AEMeasurable X μ) (hY : AEMeasurable Y μ) (h_indep : IndepFun X Y μ)
     (ν : Measure β) [IsProbabilityMeasure ν] :
     IndepFun (fun ω ↦ X ω.2) (fun ω ↦ Y ω.2) (ν.prod μ) :=
