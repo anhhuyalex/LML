@@ -1095,9 +1095,10 @@ Duplicates and generalizations (29 December, after the continuity results):
   2. Lemma A.2 (stabilization). The spectral step is done without analysis (29 December):
      `DominantEigenvalue.lean`, `LogPowApply.lean` (affine dependence of the logarithm on the length, any matrix),
      `ConvolutionPow.lean` and `IsingHighTemperatureTransfer.lean` (the transfer matrix for any flips in a finite
-     abelian group). Placement count: `BoxTranslates.lean`, any finite number of directions. Still to do: identify
-     the cylinder sum with the even subgraphs of the box (the longitudinal bonds are determined by the flips), then
-     use `LogSupport.lean` with one variable per bond and the four box difference to get the bulk coefficients.
+     abelian group). Placement count: `BoxTranslates.lean`, any finite number of directions. The layer sum
+     is the even subgraph sum of the box (`sum_longitudinal_eq_sum_cylinder`). Still to do: the grid instance (one
+     weight per direction), `LogSupport.lean` with one variable per bond, and the four box difference, which give
+     the bulk coefficients `R_{j,k}` as the four box difference of the logarithms of the eigenvalues.
      Duplicate and generalization pass (29 December, Octo, LeanExplore, grep):
      - Done: the walk formula holds for any finite type of one step configurations with a flip map
        (`pow_convolution_fiber_apply`), and the reduction to a projector is a fact about convolution matrices

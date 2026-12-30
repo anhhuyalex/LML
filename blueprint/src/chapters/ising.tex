@@ -3470,14 +3470,18 @@ $\sigma \in \{-1, 1\}^\iota$.
 \begin{theorem}[High temperature transfer matrix; Li--Li--Qi--Sun, first paper, equation (A.2) and Lemma A.2]
   \label{thm:ising_high_temperature_transfer}
   \lean{Ising.pow_highTemperature_apply, Ising.highTemperature_map_eq_single,
-    Ising.exists_coeff_logOf_cylinder}
+    Ising.exists_coeff_logOf_cylinder, Ising.sum_longitudinal_eq_sum_cylinder}
   \leanok
   \uses{lem:convolution_pow, lem:log_transfer_affine}
   Let each bond $e$ of a layer carry a weight $w_e$ and a flip $\delta_e$ in a finite abelian group of layer states,
   let $D(s)$ be a weight of the states with $D(0) = 1$, and $T_{s s'} = D(s) \sum_{\delta A = s' - s} w^A$. Then
   $(T^N)_{0 0}$ is the sum, over sets of bonds $A_0, \dots, A_{N - 1}$ with $\sum_t \delta A_t = 0$, of
   $\prod_t D(\sum_{u < t} \delta A_u) w^{A_t}$. If the $w_e$ and the $D(s)$, $s \ne 0$, are power series without
-  constant term, the coefficients of the logarithm of this sum in degrees less than $N$ are affine in $N$.
+  constant term, the coefficients of the logarithm of this sum in degrees less than $N$ are affine in $N$. Moreover, give the
+  longitudinal bonds between consecutive layers states $b_t$, none beyond the two ends, and ask that at every layer
+  the state changes by $\delta A_t$. Then $b$ is determined by $A$, and the sum of $w^A \prod_t D(b_t)$ over these
+  pairs is the sum above. Over $(\mathbb{Z}/2)^V$ the condition says that every site has even degree, so this is the
+  even subgraph sum of the box.
 \end{theorem}
 \begin{proof}\leanok
   The first statement is Lemma~\ref{lem:convolution_pow}. Modulo the variables $T$ is the projector on the state

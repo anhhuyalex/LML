@@ -24,6 +24,8 @@ flip of a bond is the indicator of its two ends, and `D s = x ^ hammingNorm s`.
   layers whose flips add up to zero.
 * `Ising.highTemperature_map_eq_single`: modulo an ideal containing the weights, `T` is the
   projector on the zero state.
+* `Ising.sum_longitudinal_eq_sum_cylinder`: the longitudinal bonds are determined by the flips, so
+  the layer sum is the even subgraph sum of the cylinder.
 * `Ising.exists_coeff_logOf_cylinder`: the coefficients of the logarithm of the sum over `N` layers
   are affine in `N`.
 
@@ -94,5 +96,59 @@ theorem exists_coeff_logOf_cylinder [Finite H] {σ K : Type*} [Finite σ] [CommR
   refine ⟨μ, a, hμ, ha, fun N d hd ↦ ?_⟩
   rw [← pow_highTemperature_apply]
   exact h N d hd
+
+omit [Fintype E] [Fintype H] [DecidableEq H] in
+/-- The states of the longitudinal bonds satisfy the conservation law at every layer exactly when
+they are the partial sums of the flips and the flips add up to zero. -/
+private lemma cons_snoc_eq_partialSum_iff {n : ℕ} (b : Fin n → H) (h : Fin (n + 1) → H) :
+    (∀ t, (Fin.cons 0 (Fin.snoc b 0) : Fin (n + 2) → H) t.succ =
+        (Fin.cons 0 (Fin.snoc b 0) : Fin (n + 2) → H) t.castSucc + h t) ↔
+      ∑ t, h t = 0 ∧ b = fun t ↦ Fin.partialSum h t.castSucc.succ := by
+  set p : Fin (n + 2) → H := Fin.cons 0 (Fin.snoc b 0) with hp
+  have hlast : Fin.partialSum h (Fin.last (n + 1)) = ∑ t, h t := by
+    rw [Fin.partialSum, List.take_of_length_le (by simp), List.sum_ofFn]
+  have hb (t : Fin n) : p t.castSucc.succ = b t := by simp [hp]
+  have hend : p (Fin.last (n + 1)) = 0 := by simp [hp, ← Fin.succ_last]
+  have hiff : (∀ t, p t.succ = p t.castSucc + h t) ↔ p = Fin.partialSum h := by
+    refine ⟨fun hc ↦ funext fun i ↦ ?_, fun hc t ↦ by rw [hc, Fin.partialSum_succ]⟩
+    induction i using Fin.induction with
+    | zero => simp [hp]
+    | succ i ih => rw [hc, ih, Fin.partialSum_succ]
+  rw [hiff]
+  refine ⟨fun hc ↦ ⟨by rw [← hlast, ← hc, hend], funext fun t ↦ by rw [← hb, hc]⟩,
+    fun ⟨h0, hbe⟩ ↦ funext fun i ↦ ?_⟩
+  cases i using Fin.cases with
+  | zero => simp [hp]
+  | succ i =>
+    cases i using Fin.lastCases with
+    | last => rw [Fin.succ_last, hend, hlast, h0]
+    | cast t => rw [hb, hbe]
+
+omit [Fintype E] in
+/-- **The layer sum is the even subgraph sum of the cylinder.** Take `n + 1` layers, the states
+`b t` of the longitudinal bonds between consecutive layers, none beyond the two ends, and ask that
+at every layer the state changes by the flip of its bonds. Then `b` is determined by the bonds of
+the layers, whose flips add up to zero. Over `V → ZMod 2` the condition says that every site has
+even degree. -/
+theorem sum_longitudinal_eq_sum_cylinder {α : Type*} [Fintype α] (δ : α → H) (ω : α → R)
+    (hD0 : D 0 = 1) (n : ℕ) :
+    ∑ p : (Fin (n + 1) → α) × (Fin n → H) with
+        ∀ t, (Fin.cons 0 (Fin.snoc p.2 0) : Fin (n + 2) → H) t.succ =
+          (Fin.cons 0 (Fin.snoc p.2 0) : Fin (n + 2) → H) t.castSucc + δ (p.1 t),
+        (∏ t, ω (p.1 t)) * ∏ t, D (p.2 t) =
+      ∑ A : Fin (n + 1) → α with ∑ t, δ (A t) = 0,
+        ∏ t, D (∑ u with u < t, δ (A u)) * ω (A t) := by
+  have hsum (h : Fin (n + 1) → H) (t : Fin (n + 1)) :
+      ∑ u with u < t, h u = Fin.partialSum h t.castSucc :=
+    (List.sum_take_ofFn h t).symm
+  rw [sum_filter, Fintype.sum_prod_type, sum_filter]
+  refine sum_congr rfl fun A _ ↦ ?_
+  simp only [cons_snoc_eq_partialSum_iff _ fun t ↦ δ (A t), ite_and]
+  split_ifs with h0
+  · rw [sum_ite_eq' univ, ite_eq_left (mem_univ _), prod_mul_distrib, mul_comm]
+    congr 1
+    rw [Fin.prod_univ_succ (fun t ↦ D (∑ u with u < t, δ (A u)))]
+    simp only [hsum, Fin.castSucc_zero, Fin.partialSum_zero, hD0, one_mul, Fin.succ_castSucc]
+  · exact sum_const_zero
 
 end Ising
