@@ -31,6 +31,7 @@ be invertible.
 
 public section
 
+open Finpartition (wick_four wick_pair)
 open MeasureTheory ProbabilityTheory Filter Matrix Renormalization
 open scoped Topology
 

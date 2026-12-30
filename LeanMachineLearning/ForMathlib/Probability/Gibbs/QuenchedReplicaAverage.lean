@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.UniformlyBounded
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
@@ -621,7 +622,7 @@ theorem _root_.ProbabilityTheory.IsStdGaussianCoord.integral_integral_pi_tilted_
   have hg'm : Measurable fun ω => deriv g L[ω] - Fintype.card ι * g L[ω] :=
     ((measurable_deriv g).comp hLm).sub (hgm.const_mul _)
   obtain ⟨B, hB⟩ : ∃ B, ∀ ω, |deriv g L[ω] - Fintype.card ι * g L[ω]| ≤ B :=
-    exists_abs_le_sub ⟨C', hgC'⟩ (exists_abs_le_mul (exists_abs_le_const _) ⟨C, hgC⟩)
+    exists_abs_le_sub ⟨C', hgC'⟩ (exists_abs_le_mul ⟨_, fun _ ↦ le_rfl⟩ ⟨C, hgC⟩)
   have hbdd {X : Ω × (ι → α) → ℝ} {N : ℕ}
       (hX : Integrable (fun p => K p.1 ^ N * X p) (P.prod (Measure.pi fun _ => μ)))
       {h : Ω → ℝ} (hh : Measurable h) {B : ℝ} (hB : ∀ ω, |h ω| ≤ B) :

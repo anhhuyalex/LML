@@ -94,7 +94,7 @@ theorem abs_cavityBg_tripleTerm_le {ι : Type*} [Fintype ι] {u w w₁ : ℝ →
         fun z => interpEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, s, z], t, P]) := by
   have hD : 0 ≤ D := (abs_nonneg _).trans (hu.abs_partial_le 0 0)
   have hV := hu.toField (M := M) (1 / ((N : ℝ) + 1))
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite F
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |F x|
   have hΦ : Measurable fun b : (SmartPathDisorder N M × (Fin M → ℝ)) ×
       (ι → SmartPathState N M × (Fin M → ℝ)) => F fun r => (b.2 r).1.1 :=
     (measurable_of_finite F).comp (measurable_pi_iff.2 fun r => by fun_prop)
@@ -133,7 +133,7 @@ theorem abs_interpEff_lastSpin_le {ι : Type*} [Fintype ι] {u w w₁ : ℝ → 
       √(𝔼ρ⟨F (fun r => (σ r).1) ^ 2⟩[p, σ; ρ, ι,
         fun z => interpEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, s, z], t, P]) := by
   have hV := hu.toField (M := M) (1 / ((N : ℝ) + 1))
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite F
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |F x|
   have hEmEff := measurable_smartPathFieldEnergy_interpEff_prod (N := N) (M := M)
     hV.measurable s q t
   have hΦ : Measurable fun b : (SmartPathDisorder N M × (Fin M → ℝ)) × (ι → SmartPathState N M) =>

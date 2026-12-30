@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.Finpartition
+public import LeanMachineLearning.ForMathlib.Order.Partition.CumulantTransform
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import TauCeti.Order.Partition.Pairing
 

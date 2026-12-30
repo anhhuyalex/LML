@@ -330,9 +330,8 @@ theorem ae_limsup_sum_gaussian_div_sqrt_log_log_eq_one (hind : iIndepFun X μ)
   have hpos : ∀ᶠ n : ℕ in atTop, 0 < √(2 * n * log (log n)) := by
     filter_upwards [(tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually_gt_atTop 1,
       eventually_gt_atTop 0] with n h1 h2
-    have := log_pos h1
-    have : (0 : ℝ) < n := by exact_mod_cast h2
-    simp only [Function.comp_apply] at *
+    have h3 : 0 < log (log n) := log_pos h1
+    have h4 : (0 : ℝ) < n := by exact_mod_cast h2
     positivity
   filter_upwards [hup, hind.ae_frequently_mul_sqrt_log_log_lt_sum_gaussian hX] with ω h1 h2
   have h3 (c : ℝ) (hc : 1 < c) : ∀ᶠ n : ℕ in atTop,

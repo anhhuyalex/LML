@@ -661,7 +661,7 @@ private theorem exists_hasDerivAt_rotation_abs_le {B D₁ D₂ D₃ : ℝ}
   have hi (φ : (Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) : Integrable (fun g₀ : Fin M → Fin (N + 1) → ℝ =>
       ∫ a, φ a ∂(Measure.pi fun _ : Fin 2 => G[g₀])) (Measure.pi fun _ : Fin M =>
         γ[Fin (N + 1)]) := by
-    obtain ⟨K, hK⟩ := exists_abs_le_of_finite φ
+    obtain ⟨K, hK⟩ := Finite.exists_le fun x ↦ |φ x|
     exact integrable_integral_pi_tilted (measurable_energy hu.measurable)
       ((measurable_of_finite φ).comp measurable_snd) fun _ => hK
   have hC (g₀ : Fin M → Fin (N + 1) → ℝ) : ∫ a : Fin 2 → Fin (N + 1) → ℤˣ,

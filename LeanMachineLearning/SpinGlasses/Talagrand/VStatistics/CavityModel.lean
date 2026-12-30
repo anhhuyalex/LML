@@ -257,7 +257,7 @@ theorem integral_integral_pi_tilted_deleted_le_exp_mul {R : Type*} [Fintype R]
       Real.exp (2 * Fintype.card R * δ) *
         ∫ ω, ∫ σ, f (fun r => (σ r).1) ∂(Measure.pi fun _ : R =>
           (smartPathBase N M).tilted (smartPathFieldEnergy V t ω)) ∂P := by
-  obtain ⟨K, hK⟩ := exists_abs_le_of_finite f
+  obtain ⟨K, hK⟩ := Finite.exists_le fun x ↦ |f x|
   have hG : Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) =>
       f fun r => (p.2 r).1 := (measurable_of_finite f).comp (by fun_prop)
   exact integral_integral_pi_tilted_le_exp_mul_of_abs_sub_le (ι := R)
@@ -668,7 +668,7 @@ theorem exists_replicaFieldObservable_pairTriple {R : Type*} [Fintype R]
         |Φ'' k r r' x Y| ≤ 16 * D ^ 2 * |f x|) := by
   classical
   have hD : 0 ≤ D := (abs_nonneg _).trans (hu.abs_le 0 0)
-  obtain ⟨Cf, hCf⟩ := exists_abs_le_of_finite f
+  obtain ⟨Cf, hCf⟩ := Finite.exists_le fun x ↦ |f x|
   have hc {g g₁ g₂ : ℝ → ℝ → ℝ} (h : ∀ x y, HasFDerivAt (uncurry g)
       (g₁ x y • ContinuousLinearMap.fst ℝ ℝ ℝ + g₂ x y • ContinuousLinearMap.snd ℝ ℝ ℝ) (x, y))
       (x : Fin 2 → ℝ) : HasFDerivAt (fun x : Fin 2 → ℝ => g (x 0) (x 1))

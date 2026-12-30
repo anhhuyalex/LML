@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.Optimization.Renormalization.PairingBlocks
-public import LeanMachineLearning.Optimization.Renormalization.PairingWick
-import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
+import LeanMachineLearning.ForMathlib.Order.Partition.PairingBlocks
+public import LeanMachineLearning.ForMathlib.Order.Partition.WickSum
+import LeanMachineLearning.ForMathlib.Order.Partition.PairingCardinality
 
 /-!
 # Restricting a pairing to a subset of its blocks
@@ -24,16 +24,17 @@ over `S`.
 
 open Finset
 open scoped BigOperators
-namespace Renormalization
 
-variable {α : Type*} [DecidableEq α]
+namespace Finpartition
+
+variable {α K : Type*} [DecidableEq α] [Field K]
 
 /-- **Relabelling a subset of the blocks of a pairing.** See the module docstring. -/
-theorem exists_relabel_pairing_subset {s : Finset α} (P : Finpartition.Pairing s)
+theorem exists_relabel_pairing_subset {s : Finset α} (P : Pairing s)
     (S : Finset (Finset α)) (hS : S ⊆ P.val.parts) :
-    ∃ (w : Fin (2 * S.card) → α) (Q : Finpartition.Pairing (univ : Finset (Fin (2 * S.card)))),
+    ∃ (w : Fin (2 * S.card) → α) (Q : Pairing (univ : Finset (Fin (2 * S.card)))),
       Function.Injective w ∧ (∀ a, a ∈ Set.range w ↔ ∃ B ∈ S, a ∈ B) ∧
-      ∀ C : α → α → ℝ,
+      ∀ C : α → α → K,
         Q.val.blockProduct (pairWeight fun a b => C (w a) (w b)) = ∏ B ∈ S, pairWeight C B := by
   have hcard : (S.biUnion id).card = 2 * S.card := by
     calc (S.biUnion id).card = ∑ B ∈ S, B.card :=
@@ -56,7 +57,7 @@ theorem exists_relabel_pairing_subset {s : Finset α} (P : Finpartition.Pairing 
     refine ⟨by rintro ⟨k, hk, rfl⟩; exact hk, fun ha => ?_⟩
     obtain ⟨k, rfl⟩ := (hw a).2 ⟨B, B.property, ha⟩
     exact ⟨k, ha, rfl⟩
-  obtain ⟨Pe, hPe, -⟩ := Finpartition.existsUnique_pairing_ordering univ b
+  obtain ⟨Pe, hPe, -⟩ := existsUnique_pairing_ordering univ b
     (fun B => by rw [← card_map w, hb, P.property B (hS B.property)])
     (fun B B' h => (disjoint_map w).1 <| by
       rw [hb, hb]
@@ -69,4 +70,4 @@ theorem exists_relabel_pairing_subset {s : Finset α} (P : Finpartition.Pairing 
   rw [← Pe.1.prod_equiv_eq_blockProduct Pe.2, ← prod_coe_sort S]
   exact prod_congr rfl fun B _ => by rw [hPe, ← pairWeight_map, hb]
 
-end Renormalization
+end Finpartition

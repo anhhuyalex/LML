@@ -401,7 +401,7 @@ theorem abs_deriv_integral_integral_pi_smartPathFieldEnergy_le_mul_integral_abs 
         ∫ ω, ∫ σ : R → SmartPathState N M, |f (fun r => (σ r).1)|
           ∂(Measure.pi fun _ : R => (smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω))
           ∂smartPathDisorder Pold v := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |f x|
   have hFm := measurable_spin_only (N := N) (M := M) f
   have hFb : ∀ σ : R → SmartPathState N M, |f (fun r => (σ r).1)| ≤ C := fun σ => hC _
   rw [(hasDerivAt_integral_integral_pi_smartPathFieldEnergy_ibp (ρ := ρ) ht hu v f).deriv]

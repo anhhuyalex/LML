@@ -7,7 +7,7 @@ module
 
 import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenRectangularTaylor
 import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairing
-public import LeanMachineLearning.Optimization.Renormalization.PairingWick
+public import LeanMachineLearning.ForMathlib.Order.Partition.WickSum
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingBasic
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPathVanishing
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
@@ -36,16 +36,16 @@ theorem sum_pairing_skCavityPathMean_zero_eq_wick (N n m : ℕ) (β q h : ℝ)
     (U : Fin (2 * m) → Fin (2 * m) → (Fin n → Fin N → ℤˣ) → ℝ) :
     ∑ P : Finpartition.Pairing (univ : Finset (Fin (2 * m))),
       skCavityPathMean N n β q h 0 (fun σ => G (fun r i => σ r i.castSucc) *
-        P.val.blockProduct (Renormalization.pairWeight fun u v =>
+        P.val.blockProduct (Finpartition.pairWeight fun u v =>
           U u v (fun r i => σ r i.castSucc))) =
       ∫ g' : FinPairs N → ℝ, ∫ ρ : Fin n → Fin N → ℤˣ,
-        G ρ * Renormalization.wick (fun u v => U u v ρ) (univ : Finset (Fin (2 * m)))
+        G ρ * Finpartition.wick (fun u v => U u v ρ) (univ : Finset (Fin (2 * m)))
         ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (skCavityOldEnergy N β h g'))
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
   refine (sum_congr rfl fun P _ => skCavityPathMean_zero_old N n β q h fun ρ =>
-    G ρ * P.val.blockProduct (Renormalization.pairWeight fun u v => U u v ρ)).trans ?_
+    G ρ * P.val.blockProduct (Finpartition.pairWeight fun u v => U u v ρ)).trans ?_
   rw [← integral_skCavityOld_finset_sum]
-  simp only [Renormalization.wick_def, Finpartition.pairingSum_def, mul_sum]
+  simp only [Finpartition.wick_def, Finpartition.pairingSum_def, mul_sum]
 
 /-- **Steps E3b of Proposition 1.11.10.** For an arbitrary pairing `P₀` the Taylor leading term of
 `η_V f̂ ∏_{J ∈ P₀} U_J⁻` is `β^{2m} 𝔼(⟨f̂⟩₀ ch^{-4m}Y) ∑_P ν₀(∏_{P₀} U⁻ ∏_P U⁻)`, where the sum
@@ -68,7 +68,7 @@ theorem sk_hanen_rect_leading {Θ : Set (ℝ × ℝ × ℝ)}
       |skCavityPathMean N n β q h 1 (fun σ =>
           (∏ w : Fin (2 * m), ((σ (pairMap w).1 (Fin.last N) : ℝ) -
             (σ (pairMap w).2 (Fin.last N) : ℝ))) * fhat (fun r => σ r (Fin.last N)) *
-          P₀.val.blockProduct (Renormalization.pairWeight fun u v =>
+          P₀.val.blockProduct (Finpartition.pairWeight fun u v =>
             skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc))) -
         β ^ (2 * m) * (∫ z : ℝ, (∫ ε : Fin n → ℤˣ, fhat ε
             ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
@@ -76,9 +76,9 @@ theorem sk_hanen_rect_leading {Θ : Set (ℝ × ℝ × ℝ)}
           (Real.cosh (β * z * Real.sqrt q + h) ^ (4 * m))⁻¹ ∂gaussianReal 0 1) *
           ∑ P : Finpartition.Pairing (univ : Finset (Fin (2 * m))),
             skCavityPathMean N n β q h 0 (fun σ =>
-              P₀.val.blockProduct (Renormalization.pairWeight fun u v =>
+              P₀.val.blockProduct (Finpartition.pairWeight fun u v =>
                 skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc)) *
-              P.val.blockProduct (Renormalization.pairWeight fun u v =>
+              P.val.blockProduct (Finpartition.pairWeight fun u v =>
                 skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc)))| ≤
       K * M / ((N : ℝ) + 1) ^ (((2 * m + 1 : ℕ) : ℝ) / 2) := by
   obtain ⟨K, hK, hKb⟩ := sk_hanen_rect_product_taylor hΘ m n
@@ -86,16 +86,16 @@ theorem sk_hanen_rect_leading {Θ : Set (ℝ × ℝ × ℝ)}
   intro β h q hx N P₀ pairMap hxy hdisj fhat M hM hfhat
   have hb := hKb β h q hx N P₀ pairMap hdisj fhat M hM hfhat
   have hder := sk_hanen_pairing_derivative N m n β q h (fixedPoint_mem_Icc (hΘ.fixedPoint hx))
-    pairMap hxy hdisj (fun ρ => P₀.val.blockProduct (Renormalization.pairWeight fun u v =>
+    pairMap hxy hdisj (fun ρ => P₀.val.blockProduct (Finpartition.pairWeight fun u v =>
       skCavityRectTrunc N n m q pairMap u v ρ)) fhat hfhat
   have hfun (σ : Fin n → Fin (N + 1) → ℤˣ) :
-      P₀.val.blockProduct (Renormalization.pairWeight fun u v =>
+      P₀.val.blockProduct (Finpartition.pairWeight fun u v =>
           skCavityRectTrunc N n m q pairMap u v (fun k i => σ k i.castSucc)) *
         (∏ w : Fin (2 * m), ((σ (pairMap w).1 (Fin.last N) : ℝ) -
           (σ (pairMap w).2 (Fin.last N) : ℝ))) * fhat (fun k => σ k (Fin.last N)) =
       (∏ w : Fin (2 * m), ((σ (pairMap w).1 (Fin.last N) : ℝ) -
           (σ (pairMap w).2 (Fin.last N) : ℝ))) * fhat (fun r => σ r (Fin.last N)) *
-        P₀.val.blockProduct (Renormalization.pairWeight fun u v =>
+        P₀.val.blockProduct (Finpartition.pairWeight fun u v =>
           skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc)) := by
     ring
   have hm : (m.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero m)
@@ -103,7 +103,7 @@ theorem sk_hanen_rect_leading {Θ : Set (ℝ × ℝ × ℝ)}
     field_simp
   simp only [hfun] at hder
   rw [sum_pairing_skCavityPathMean_zero_eq_wick N n m β q h
-    (fun ρ => P₀.val.blockProduct (Renormalization.pairWeight fun u v =>
+    (fun ρ => P₀.val.blockProduct (Finpartition.pairWeight fun u v =>
       skCavityRectTrunc N n m q pairMap u v ρ)) (skCavityRectTrunc N n m q pairMap),
     pow_mul, hfac, ← hder]
   exact hb

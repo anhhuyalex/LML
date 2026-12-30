@@ -9,7 +9,6 @@ public import Mathlib.Data.Fintype.Sigma
 public import Mathlib.Data.Fintype.Prod
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
-
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import Mathlib.Order.Partition.Finpartition
 public import Mathlib.Data.Fintype.Perm
@@ -17,10 +16,10 @@ public import TauCeti.Order.Partition.Finpartition
 import TauCeti.Order.Partition.Equiv
 
 /-!
-# Finite-partition algebra for renormalization
+# Partition sums and the cumulant transform
 
-This file defines the combinatorial transforms used for moments, cumulants, and Wick expansions.
-It has no probability or measure-theory imports.
+This file defines the combinatorial transforms used for moments, cumulants, and Wick expansions, and
+proves Möbius inversion for them. It has no probability or measure-theory imports.
 
 ## Main definitions
 
@@ -28,8 +27,8 @@ It has no probability or measure-theory imports.
 * `Finpartition.partitionTransform`: sum of block products over all partitions.
 * `Finpartition.cumulantTransform`: the signed Möbius transform on set partitions.
 
-Pairings are in `Renormalization/FinpartitionPairing.lean`, and the partitions of a disjoint union
-in `Renormalization/FinpartitionMatching.lean`.
+Pairings are in `Order/Partition/Pairing.lean`, and the partitions of a disjoint union in
+`Order/Partition/BlockMatching.lean`.
 
 ## Implementation notes
 
@@ -191,8 +190,8 @@ theorem cumulantTransform_map [DecidableEq β] [CommRing R] (e : α ↪ β)
   split_ifs
   · rfl
   · refine Fintype.sum_equiv (comapOrderIso e e.injective.injOn rfl).toEquiv _ _ fun Q ↦ ?_
-    rw [OrderIso.coe_toEquiv, comapOrderIso_apply, copy_rfl, blockProduct_comap,
-      cumulantCoefficient_def, cumulantCoefficient_def, card_parts_comap]
+    rw [OrderIso.coe_toEquiv, comapOrderIso_apply, copy_rfl, blockProduct_comap]
+    simp only [cumulantCoefficient_def, card_parts_comap]
 
 /-- The block product of a bound partition factors over the outer partition.
 

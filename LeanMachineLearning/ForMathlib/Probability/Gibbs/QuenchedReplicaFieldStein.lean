@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.UniformlyBounded
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiOptionMul
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedReplicaAverage
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDiffStein
@@ -163,7 +164,7 @@ private theorem integral_integral_pi_tilted_coord_mul_prod_comp_field
       exact Finset.sum_congr rfl fun j _ => by ring))
     (fun j => (integrable_mul_mul_of_exists_abs_le hKi (hFa j).abs
       ((continuous_abs.measurable.comp (hprm Finset.univ)).mul_const D) (exists_abs_le_mul
-        ⟨_, fun p => (abs_abs _).trans_le (hprb Finset.univ p)⟩ (exists_abs_le_const D))).congr
+        ⟨_, fun p => (abs_abs _).trans_le (hprb Finset.univ p)⟩ ⟨_, fun _ ↦ le_rfl⟩)).congr
       (ae_of_all _ fun p => by simp only [Function.comp_apply, abs_mul]; ring))
     (fun ω σ => ((hasDerivAt_prod_comp_of_sub_mul (fun r => hψ r _)
       fun r => hSd ω (σ r) (c ω)).congr_deriv (by simp only [hupd])).const_mul _) hg hgC hgC'
@@ -269,7 +270,7 @@ private theorem integral_integral_pi_tilted_sum_mul_prod_comp_field
   have hg'm := ((measurable_deriv g).comp hLm).sub (hgm.const_mul (Fintype.card R : ℝ))
   obtain ⟨CR, hCR⟩ : ∃ C, ∀ ω, |deriv g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ)) -
       Fintype.card R * g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ))| ≤ C :=
-    exists_abs_le_sub ⟨C', hgC'⟩ (exists_abs_le_mul (exists_abs_le_const _) ⟨C, hgC⟩)
+    exists_abs_le_sub ⟨C', hgC'⟩ (exists_abs_le_mul ⟨_, fun _ ↦ le_rfl⟩ ⟨C, hgC⟩)
   have hSr {R' : Type _} (r : R') : Measurable fun p : Ω × (R' → X) => S p.1 (p.2 r) :=
     hS.comp (measurable_fst.prodMk ((measurable_pi_apply r).comp measurable_snd))
   have hT k j := integrable_mul_mul_of_exists_abs_le hKi (hFa k j)

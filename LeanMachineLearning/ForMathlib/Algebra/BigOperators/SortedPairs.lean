@@ -63,7 +63,7 @@ theorem sum_signed_orderedPairs_product {α R : Type*} [Fintype α] [LinearOrder
   have hd' : (x₀ ≠ y₀ ∧ x₀ ≠ y₁) ∧ x₁ ≠ y₀ ∧ x₁ ≠ y₁ := by
     simpa only [disjoint_insert_left, disjoint_singleton_left,
       mem_insert, mem_singleton, not_or] using hd
-  erw [sum_product]
+  rw [product_eq_sprod, sum_product]
   simp only [sum_pair hx, sum_pair hy]
   simp only [mem_insert, mem_singleton, hx, hy, hd'.1.1, hd'.1.2,
     Ne.symm hd'.1.1, Ne.symm hd'.2.1, or_self,

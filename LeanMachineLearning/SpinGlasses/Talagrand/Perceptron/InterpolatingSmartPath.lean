@@ -81,7 +81,7 @@ private lemma abs_integral_replicaPairAverage_interpSP_sub_le
           (fun x : R → InterpSPState N M => f (fun l => (x l).1))
           (fun a b => ((a.1.2 : ℤ) : ℝ) * ((b.1.2 : ℤ) : ℝ)) ∂(interpSPDisorder N M v)| ≤
       2 * (Fintype.card R : ℝ) ^ 2 * b := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |f x|
   have hF : Measurable fun x : R → InterpSPState N M => f fun l => (x l).1 :=
     (measurable_of_finite f).comp (by fun_prop)
   have hε : Measurable fun a : InterpSPState N M => ((a.1.2 : ℤ) : ℝ) :=
@@ -195,7 +195,7 @@ private lemma exists_hasDerivAt_interpSP_abs_le_first_moment
   refine exists_hasDerivAt_interpSP_abs_le_of_pair_bound hs ht q r hu hv f fun i j hij => ?_
   let b (σ : Option (Option R) → PerceptronSpin N) : ℝ :=
     f (fun l => σ (some (some l))) * (((σ i).2 : ℤ) : ℝ) * (((σ j).2 : ℤ) : ℝ)
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite b
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |b x|
   have hpair := hK₂ N (interpSPDisorder N M v) (interpSPBase N M)
     (measurable_interpSPEnergy hu.measurable s t q r)
     (integrable_exp_interpSPEnergy hu.measurable (fun x => hu.le x) s t q r)
@@ -235,7 +235,7 @@ theorem exists_hasDerivAt_interpSP_abs_le_holder
   refine exists_hasDerivAt_interpSP_abs_le_of_pair_bound hs ht q r hu hv f fun i j hij => ?_
   let b (σ : Option (Option R) → PerceptronSpin N) : ℝ :=
     f (fun l => σ (some (some l))) * (((σ i).2 : ℤ) : ℝ) * (((σ j).2 : ℤ) : ℝ)
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite b
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |b x|
   have hpair := hK₂ N (interpSPDisorder N M v) (interpSPBase N M)
     (measurable_interpSPEnergy hu.measurable s t q r)
     (integrable_exp_interpSPEnergy hu.measurable (fun x => hu.le x) s t q r)

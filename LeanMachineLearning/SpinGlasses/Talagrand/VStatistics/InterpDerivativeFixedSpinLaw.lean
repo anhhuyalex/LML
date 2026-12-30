@@ -58,7 +58,7 @@ theorem integrable_replicaPairAverage_interpKernel {R : Type*} [Fintype R] [Line
       (fun σ : R → SmartPathState N M => f (fun r => (σ r).1))
       (smartPathFieldKernel interpEffPartial[M, V, V', q, s, p.2] t p.1 k)) P := by
   have hD : 0 ≤ D := (abs_nonneg _).trans (hV.abs_partial_le k (fun _ => 0))
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |f x|
   have hFm : Measurable fun σ : R → SmartPathState N M × (Fin M → ℝ) => f fun r => (σ r).1.1 :=
     (measurable_of_finite f).comp (measurable_pi_iff.2 fun r =>
       measurable_fst.comp (measurable_fst.comp (measurable_pi_apply r)))
@@ -108,7 +108,7 @@ theorem integrable_replicaPairAverage_lastSpin {R : Type*} [Fintype R] [LinearOr
     Integrable (fun p : SmartPathDisorder N M × (Fin M → ℝ) => replicaPairAverage
       ((smartBase[ρ, M]).tilted (smartPathFieldEnergy interpEff[M, V, q, s, p.2] t p.1))
       (fun σ : R → SmartPathState N M => f (fun r => (σ r).1)) lastSpinKernel) P := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |f x|
   have hEmEff := measurable_smartPathFieldEnergy_interpEff_prod (N := N) (M := M)
     hV.measurable s q t
   exact integrable_replicaPairAverage_tilted_of_bound
@@ -266,7 +266,7 @@ theorem abs_interpDerivative_le_of_pairTerms {u w w₁ : ℝ → ℝ → ℝ} {D
           fun z => interpEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, s, z], t,
           (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)]) := by
   have hV := hu.toField (M := M) (1 / ((N : ℝ) + 1))
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |f x|
   have h2 := mul_integral_replicaPairAverage_tilted_sub_mul_eq_combination
     (μ := (smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
     (P := (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))

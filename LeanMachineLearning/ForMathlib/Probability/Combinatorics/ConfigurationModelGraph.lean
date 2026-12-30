@@ -10,7 +10,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.Configura
 import LeanMachineLearning.ForMathlib.Probability.Combinatorics.LocallyTreeLike
 public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
-import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
+import LeanMachineLearning.ForMathlib.Order.Partition.PairingCardinality
 
 /-!
 # The configuration model: the graph of a pairing

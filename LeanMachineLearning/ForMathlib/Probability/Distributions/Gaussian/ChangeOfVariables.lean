@@ -73,9 +73,8 @@ theorem gaussianPDF_zero_one_mul_exp (a x : ℝ) :
   simp only [gaussianPDF, gaussianPDFReal]
   rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
   congr 1
-  have he : a * x + (-(x - 0) ^ 2 / (2 * (1 : ℝ))) =
-      a ^ 2 / 2 + (-(x - a) ^ 2 / (2 * (1 : ℝ))) := by ring
-  simp only [NNReal.coe_one, mul_one] at *
+  have he : a * x + (-(x - 0) ^ 2 / 2) = a ^ 2 / 2 + (-(x - a) ^ 2 / 2) := by ring
+  simp only [NNReal.coe_one, mul_one]
   calc
     _ = (√(2 * Real.pi))⁻¹ * Real.exp (a * x + (-(x - 0) ^ 2 / 2)) := by
         rw [Real.exp_add]; ring

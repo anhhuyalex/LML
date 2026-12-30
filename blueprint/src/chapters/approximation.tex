@@ -235,7 +235,7 @@ Moreover, for $R=\prod_j[a_j,b_j)$,
 
 \begin{theorem}[Multivariate folklore approximation]\label{thm:multivariateFolklore}
   \uses{def:rectanglePartition, lem:piecewiseConst, lem:rectIndicator, def:twoHiddenLayerClass}
-  \lean{Approximation.Multivariate.folkloreBound, Approximation.Multivariate.exists_twoHiddenLayer_lintegral_eNorm_sub_le}
+  \lean{Approximation.Multivariate.exists_twoHiddenLayer_integral_abs_sub_le, Approximation.Multivariate.exists_twoHiddenLayer_lintegral_eNorm_sub_le}
 \litsource{Telgarsky, Theorem~2.1; the explicit widths and the weaker hypotheses are not in the source, see Remark~\ref{rem:approx:widths}}
 Let $\delta,\epsilon>0$ and let $g : \mathbb{R}^d \to \mathbb{R}$ satisfy $|g(x)-g(x')|\le\epsilon$ for all $x,x'\in[0,1)^d$ with $\|x-x'\|_\infty\le\delta$. Let $n=\lceil 1/\delta\rceil$.
 Then there exists a function $f \in \mathcal{G}_{\sigma_\mathrm{ReLU}, d, 4dn^d, n^d}$, that is, a ReLU network with two hidden layers of widths $4dn^d$ and $n^d$, such that
@@ -265,7 +265,7 @@ If $g$ is not measurable, the integral is the lower Lebesgue integral.
 
   Telgarsky assumes that $g$ is continuous and that the bound on its variation holds for all pairs of points of $\mathbb R^d$. The proof uses the bound only for pairs of points of the cube, and it uses no continuity. He partitions $[0,2)^d$ in order to cover $[0,1]^d$ by half-open rectangles; a partition of $[0,1)^d$ is enough, since the rest of $[0,1]^d$ has measure zero.
 
-  In Lean, \texttt{folkloreBound} uses the Bochner integral, which is $0$ by convention when $|f-g|$ is not integrable. The statement \texttt{exists\_twoHiddenLayer\_lintegral\_eNorm\_sub\_le} uses the lower Lebesgue integral and has content for every $g$.
+  In Lean, \texttt{exists\_twoHiddenLayer\_integral\_abs\_sub\_le} uses the Bochner integral, which is $0$ by convention when $|f-g|$ is not integrable. The statement \texttt{exists\_twoHiddenLayer\_lintegral\_eNorm\_sub\_le} uses the lower Lebesgue integral and has content for every $g$.
 \end{remark}
 
 \begin{remark}[Curse of dimension]
@@ -824,7 +824,7 @@ An integrable function $f : \mathbb{R}^d \to \mathbb{R}$ belongs to the Barron c
 
 \begin{theorem}[Barron's theorem]\label{thm:barronTheorem}
   \uses{def:approx:barronClass, def:oneHiddenLayerClass}
-  \lean{Approximation.Sampling.barronSamplingBound}
+  \lean{Approximation.Sampling.exists_threshold_integral_sub_sq_le_of_mem_barronClass}
 \litsource{Barron 1993, Proposition~1; compare Telgarsky, Example~3.1, item~2; the Lean statement is a special case, see Remark~\ref{rem:approx:barron}}
 Let $f$ be a continuous function in the Barron class with constant $C$. Let $\sigma$ be bounded and measurable with the limits $0$ at $-\infty$ and $1$ at $+\infty$. Let $r>0$ and let $P$ be a probability measure on the ball $\{\|x\|\le r\}$.
 For any $m \ge 1$ there exists a single-hidden-layer network $f_m \in \mathcal{F}_{\sigma, d, m}$ such that

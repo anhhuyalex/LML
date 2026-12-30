@@ -20,7 +20,7 @@ bounded below from `f` in `L¹([0, 1])` (Telgarsky 2015, 2016).
 * `deltaTentIter_network_size` : the network of `Δ^n` has `n` hidden layers of width 3.
 * `le_integral_abs_deltaTentIter_sub` : the counting argument. A function with at most `N` affine
   pieces has `L¹` distance at least `(2^(n-1) - N + 1) / 2^(n+1)` from `Δ^n`.
-* `depthSeparation` : Theorem 5.1.
+* `one_eighth_le_integral_abs_deltaTentIter_sub_eval` : Theorem 5.1.
 -/
 
 @[expose] public section
@@ -170,7 +170,7 @@ theorem numAffinePieces_le_two_pow_sq {L : ℕ} (hL : 2 ≤ L) (N : MLP relu 1 1
 /-- **Theorem 5.1** (Telgarsky 2015, 2016). Let `L ≥ 2`. Every ReLU network with at most `2^L` nodes
 and at most `L` hidden layers has `L¹` distance at least `1 / 8` from `Δ^(L² + 2)` on `[0, 1]`. The
 notes have the constant `1 / 32`. The network of `Δ^(L² + 2)` is `deltaTentIter_network_size`. -/
-theorem depthSeparation {L : ℕ} (hL : 2 ≤ L) (N : MLP relu 1 1)
+theorem one_eighth_le_integral_abs_deltaTentIter_sub_eval {L : ℕ} (hL : 2 ≤ L) (N : MLP relu 1 1)
     (hlen : N.hiddenWidths.length ≤ L) (hsum : N.hiddenWidths.sum ≤ 2 ^ L) :
     1 / 8 ≤ ∫ x in (0 : ℝ)..1, |deltaTentIter (L ^ 2 + 2) x - N.eval (fun _ => x) 0| := by
   have hc : Continuous fun x : ℝ => N.eval (fun _ => x) 0 :=

@@ -154,8 +154,8 @@ theorem integral_perceptron_overlap_mul_eq_last_site {N M : ℕ}
   · refine integral_integral_finset_sum _ _ Finset.univ (fun i (σ : Fin 2 → Fin (N + 1) → ℤˣ) =>
       (((σ 0 i : ℤ) : ℝ) * ((σ 1 i : ℤ) : ℝ) - q) * φ (R[N, σ 0, σ 1] - q))
       (fun _ _ _ => .of_finite) fun i _ => ?_
-    obtain ⟨C, hC⟩ := exists_abs_le_of_finite fun σ : Fin 2 → Fin (N + 1) → ℤˣ =>
-      (((σ 0 i : ℤ) : ℝ) * ((σ 1 i : ℤ) : ℝ) - q) * φ (R[N, σ 0, σ 1] - q)
+    obtain ⟨C, hC⟩ := Finite.exists_le fun σ : Fin 2 → Fin (N + 1) → ℤˣ ↦
+      |(((σ 0 i : ℤ) : ℝ) * ((σ 1 i : ℤ) : ℝ) - q) * φ (R[N, σ 0, σ 1] - q)|
     exact integrable_integral_pi_count_tilted_sum_potential hu
       (fun _ (σ : Fin 2 → Fin (N + 1) → ℤˣ) =>
         (((σ 0 i : ℤ) : ℝ) * ((σ 1 i : ℤ) : ℝ) - q) * φ (R[N, σ 0, σ 1] - q))
@@ -179,7 +179,7 @@ private lemma exists_spin_law {N M : ℕ} (R : Type uR) [Fintype R] {u : ℝ →
     isProbabilityMeasure_tilted_perceptron_smart_path_energy hu hD ω t
   refine exists_isProbabilityMeasure_integral_integral_comp_eq P[N, M, v]
     (fun ω => Measure.pi fun _ : R => μ[N, M, u, t, ω]) (by fun_prop) fun F => ?_
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite F
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |F x|
   exact integrable_integral_pi_perceptron_smart_path hu t
     ((measurable_spin_only F).comp measurable_snd) fun _ _ => hC _
 
@@ -229,7 +229,7 @@ theorem integral_smartPath_zero_last_spin_eq {N M : ℕ} {u : ℝ → ℝ} (hu :
         ∫ ω, ∫ y, ∫ x : Fin 2 → SmartPathState N M, F (fun l => (x l).1)
           ∂(Measure.pi fun _ : Fin 2 => μ[N, M, u, 0, (ω, y)]) ∂gaussianReal 0 variance
           ∂(γ[M, N].prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) = ∫ a, F a ∂ν := by
-      obtain ⟨C, hC⟩ := exists_abs_le_of_finite F
+      obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |F x|
       rw [← hνF F, smartPathDisorder_eq]
       exact (integral_prod _ (integrable_integral_pi_perceptron_smart_path hu 0
         (Φ := fun _ x => F fun l => (x l).1) ((measurable_spin_only F).comp measurable_snd)

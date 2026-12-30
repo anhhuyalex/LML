@@ -31,7 +31,8 @@ isotropic Gaussian computed by `GaussianFourier`.
 * `integral_comp_toEuclideanCLM`: a matrix substitution rescales by the inverse absolute
   determinant; `map_toEuclideanCLM_volume` is the corresponding statement for the measure.
 * `half_dotProduct_mulVec_eq_half_normSq`: `½ zᵀ A z = ½ ‖√A z‖²` for `A` positive semidefinite.
-* `normSq_toEuclideanCLM`, `normSq_sqrt_inv`, `det_sqrt_sq`, `gaussianConstant`: the supporting
+* `normSq_toEuclideanCLM`, `normSq_sqrt_inv`, `det_sqrt_sq`,
+  `sqrt_two_pi_pow_div_det_eq`: the supporting
   identities for `√A` and the normalizing constant.
 -/
 
@@ -182,9 +183,9 @@ theorem det_sqrt_sq {ι : Type*} [Fintype ι] [DecidableEq ι]
       ring
     _ = A.det := by rw [CFC.sqrt_mul_sqrt_self A hA.posSemidef.nonneg]
 
--- The normalization constant of the Gaussian integral, isolated for reuse:
--- `sqrt ((2π)^n / det A) = |det (sqrt A)⁻¹| * (π / (1/2))^(n/2)`.
-theorem gaussianConstant {ι : Type*} [Fintype ι] [DecidableEq ι]
+/-- The normalization constant of the Gaussian integral of a positive definite matrix `A`:
+`√((2π)ⁿ / det A) = |(det √A)⁻¹| (π / (1/2))^(n/2)`. -/
+theorem sqrt_two_pi_pow_div_det_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
     (A : Matrix ι ι ℝ) (hA : A.PosDef) :
     Real.sqrt ((2 * Real.pi) ^ Fintype.card ι / A.det) =
       (|(CFC.sqrt A).det⁻¹| : ℝ) * (Real.pi / (1 / 2 : ℝ)) ^ (Fintype.card ι / 2 : ℝ) := by
@@ -243,7 +244,7 @@ theorem integral_exp_neg_half_dotProduct_mulVec_of_posDef {ι : Type*} [Fintype 
     _ = (|(CFC.sqrt A).det⁻¹| : ℝ) * (Real.pi / (1 / 2 : ℝ)) ^ (Fintype.card ι / 2 : ℝ) := by
           rw [hiso]
           simp
-    _ = Real.sqrt ((2 * Real.pi) ^ Fintype.card ι / A.det) := (gaussianConstant A hA).symm
+    _ = Real.sqrt ((2 * Real.pi) ^ Fintype.card ι / A.det) := (sqrt_two_pi_pow_div_det_eq A hA).symm
 
 /-- The exponential of a negative definite quadratic form is integrable for the Lebesgue measure. -/
 theorem integrable_exp_neg_half_dotProduct_mulVec_of_posDef {ι : Type*} [Fintype ι]

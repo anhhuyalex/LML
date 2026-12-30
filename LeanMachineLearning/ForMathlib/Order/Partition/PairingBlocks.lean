@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.Optimization.Renormalization.PairingOrderings
+import LeanMachineLearning.ForMathlib.Order.Partition.PairingOrderings
 import LeanMachineLearning.ForMathlib.Data.Fintype.DisjointTransversal
-public import LeanMachineLearning.Optimization.Renormalization.FinpartitionPairing
+public import LeanMachineLearning.ForMathlib.Order.Partition.Pairing
 import Mathlib.Tactic.NormNum.Inv
 import Mathlib.Tactic.NormNum.Pow
 import Mathlib.Tactic.Positivity.Finset
@@ -200,9 +200,10 @@ theorem exists_endpoint_choices_of_pairing_fiber {κ γ : Type*}
       (by simp)
     exact ⟨_, hc⟩
   have hc : Fintype.card κ = Fintype.card (ι × Bool) := by
-    have hc := (Finpartition.isPairing_iff.2 Pe.1.property).card_eq_two_mul
-    rwa [← Fintype.card_coe Pe.1.val.parts, ← Fintype.card_congr Pe.2, card_univ, mul_comm,
-      ← Fintype.card_bool, ← Fintype.card_prod] at hc
+    have hι : Fintype.card ι = #Pe.1.val.parts :=
+      (Fintype.card_congr Pe.2).trans (Fintype.card_coe _)
+    rw [Fintype.card_prod, Fintype.card_bool, hι, mul_comm]
+    exact (Finpartition.isPairing_iff.2 Pe.1.property).card_eq_two_mul
   obtain ⟨e, he, _⟩ := exists_equiv_of_pairwiseDisjoint_of_hits S endpoint hc
     (pairwise_disjoint_pair_endpoints pairMap hdisj) hhit
   have hi (i : ι) (v : κ) (hv : v ∈ (Pe.2 i).val) : (e v).1 = i := by

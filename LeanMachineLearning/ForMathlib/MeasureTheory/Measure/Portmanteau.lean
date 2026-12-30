@@ -128,8 +128,7 @@ theorem tendsto_integral_mul_comp_of_ae_mem_closed {X Y ι : Type*} [Topological
       fun y => by simpa [Real.norm_eq_abs] using hM y.val y.property
   obtain ⟨Φ, hΦn, hΦeq⟩ := BoundedContinuousFunction.exists_norm_eq_domRestrict_eq_of_closed φS hSc
   have hΦS : ∀ y ∈ S, Φ y = φ y := fun y hy => by
-    have h := congrArg (fun f : BoundedContinuousFunction S ℝ => f ⟨y, hy⟩) hΦeq
-    exact h
+    exact congrArg (fun f : BoundedContinuousFunction S ℝ => f ⟨y, hy⟩) hΦeq
   have hΦb : ∀ y : Y, |Φ y| ≤ max M 0 := fun y =>
     calc |Φ y| = ‖Φ y‖ := (Real.norm_eq_abs _).symm
       _ ≤ ‖Φ‖ := Φ.norm_coe_le_norm y

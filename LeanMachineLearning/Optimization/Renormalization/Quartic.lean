@@ -5,13 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.Optimization.Renormalization.Gaussian
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.WickFormula
 public import LeanMachineLearning.Optimization.Renormalization.EvenCoupling
 public import LeanMachineLearning.Optimization.Renormalization.Perturbation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
-public import LeanMachineLearning.Optimization.Renormalization.Cumulant
-public import LeanMachineLearning.Optimization.Renormalization.PairingWick
+public import LeanMachineLearning.ForMathlib.Probability.Moments.JointCumulant
+public import LeanMachineLearning.ForMathlib.Order.Partition.WickSum
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.PolynomialMemLp
 
@@ -39,6 +39,7 @@ multiplicities of the contractions appear as products and no list of pairings is
 
 noncomputable section
 
+open Finpartition (wick wick_four)
 open Filter MeasureTheory ProbabilityTheory
 open scoped BigOperators Topology
 

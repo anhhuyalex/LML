@@ -182,7 +182,7 @@ theorem integrable_integral_pi_extSpin {N M : ℕ} {R : Type*} [Fintype R] {Ω' 
     Integrable (fun ω => ∫ x : R → SmartPathState N M, f (fun i => (x i).1)
       ∂(Measure.pi fun _ : R => (smartBase[extSpin[N, b a], M]).tilted
         (smartPathFieldEnergy interpEff[M, V, q, s, z a] t ω))) P := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |f x|
   refine Integrable.of_bound
     ((measurable_integral_pi_extSpin hz hb hV s q t f).comp
       (measurable_const.prodMk measurable_id)).aestronglyMeasurable |C|

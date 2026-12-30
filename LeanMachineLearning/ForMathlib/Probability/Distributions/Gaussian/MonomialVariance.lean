@@ -44,11 +44,12 @@ private lemma integral_pow_sq_add_one_le (m : ℕ) :
     (∫ x, x ^ (m + 1) ∂gaussianReal 0 1) ^ 2 + 1 ≤ ∫ x, x ^ (2 * (m + 1)) ∂gaussianReal 0 1 := by
   have h0 : ∫ x : ℝ, x ^ 0 ∂gaussianReal 0 1 = 1 := by simp
   have h2 := integral_pow_add_two_gaussianReal 0
-  have h4 := integral_pow_add_two_gaussianReal 2
   induction m using Nat.twoStepInduction with
   | zero => simp_all
   | one =>
-    simp only [Nat.reduceAdd, Nat.reduceMul, zero_add] at *
+    have h4 := integral_pow_add_two_gaussianReal 2
+    simp only [Nat.reduceAdd, zero_add] at h2 h4
+    simp only [Nat.reduceAdd, Nat.reduceMul]
     rw [h4, h2, h0]
     norm_num
   | more m ih _ =>

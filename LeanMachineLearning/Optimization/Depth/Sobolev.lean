@@ -39,8 +39,10 @@ notes (Telgarsky 2021), following Yarotsky (2016) and Schmidt-Hieber (2017).
   Lemma 5.5.
 * `taylorPolynomial_error` : the Taylor bound in the proof of Theorem 5.4, for the degree r - 1. The
   notes have the degree r, see `taylor_degree_source_counterexample`.
-* `sobolevBallApprox` : Theorem 5.4 with explicit constants, which differ from those of the notes.
-* `sobolevBallApprox_optimalSize` : error ε with O(log(1/ε)) layers and O(ε^{−d/r} log(1/ε)) nodes.
+* `exists_mlp_abs_eval_sub_le_of_mem_sobolevBall` : Theorem 5.4 with explicit constants, which
+  differ from those of the notes.
+* `exists_mlp_optimalSize_of_mem_sobolevBall` : error ε with O(log(1/ε)) layers and
+  O(ε^{−d/r} log(1/ε)) nodes.
 
 -/
 
@@ -630,8 +632,8 @@ ReLU network with `(k + 1) (d + r - 2) + 1` hidden layers and
 `(s + 1) ^ d (5 d + (1 + d + ⋯ + d ^ (r - 1)) (k + 1) (d + r - 2) (d + r + 15) / 2)` nodes whose
 error on `[0, 1]ᵈ` is at most
 `M (2 d) ^ r / (r! s ^ r) + 2 ^ d M (2 d + 1) ^ r (d + r) 4 ^ (-k)`. -/
-theorem sobolevBallApprox (k : ℕ) {d r s : ℕ} (hs : 0 < s) {M : ℝ} {g : (Fin d → ℝ) → ℝ}
-    (hg : g ∈ SobolevBall d r M) :
+theorem exists_mlp_abs_eval_sub_le_of_mem_sobolevBall (k : ℕ) {d r s : ℕ} (hs : 0 < s) {M : ℝ}
+    {g : (Fin d → ℝ) → ℝ} (hg : g ∈ SobolevBall d r M) :
     ∃ N : NeuralNetwork.MLP NeuralNetwork.relu d 1,
       N.hiddenWidths.length = (k + 1) * (d + r - 2) + 1 ∧
       2 * N.hiddenWidths.sum = (s + 1) ^ d *
@@ -677,8 +679,8 @@ theorem sobolevBallApprox (k : ℕ) {d r s : ℕ} (hs : 0 < s) {M : ℝ} {g : (F
   gcongr
   exact_mod_cast hcardU
 
-/-- The choice of the parameters in `sobolevBallApprox_optimalSize`: for given constants `A` and `B`
-there are `s` of order `ε ^ (-1 / r)` and `k` of order `log (1 / ε)` with
+/-- The choice of the parameters in `exists_mlp_optimalSize_of_mem_sobolevBall`: for given
+constants `A` and `B` there are `s` of order `ε ^ (-1 / r)` and `k` of order `log (1 / ε)` with
 `A / s ^ r + B 4 ^ (-k) ≤ ε`. -/
 private lemma exists_grid_and_depth {r : ℕ} (hr : 0 < r) {A B : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B) :
     ∃ C, 0 ≤ C ∧ ∀ ε : ℝ, 0 < ε → ε ≤ 1 / 2 → ∃ s k : ℕ, 0 < s ∧
@@ -730,7 +732,7 @@ private lemma exists_grid_and_depth {r : ℕ} (hr : 0 < r) {A B : ℝ} (hA : 0 �
 There is a constant `C`, depending on `d`, `r` and `M`, such that each function of the Sobolev
 ball is approximated on `[0, 1]ᵈ` with the error `ε ≤ 1 / 2` by a ReLU network with at most
 `C log (1 / ε)` hidden layers and at most `C ε ^ (-d / r) log (1 / ε)` nodes. -/
-theorem sobolevBallApprox_optimalSize (d : ℕ) {r : ℕ} (hr : 0 < r) (M : ℝ) :
+theorem exists_mlp_optimalSize_of_mem_sobolevBall (d : ℕ) {r : ℕ} (hr : 0 < r) (M : ℝ) :
     ∃ C : ℝ, ∀ ε : ℝ, 0 < ε → ε ≤ 1 / 2 → ∀ g ∈ SobolevBall d r M,
       ∃ N : NeuralNetwork.MLP NeuralNetwork.relu d 1,
         (N.hiddenWidths.length : ℝ) ≤ C * Real.log (1 / ε) ∧
@@ -742,7 +744,7 @@ theorem sobolevBallApprox_optimalSize (d : ℕ) {r : ℕ} (hr : 0 < r) (M : ℝ)
   obtain ⟨Q, hQ⟩ : ∃ Q : ℕ, Q = (∑ n ∈ range r, d ^ n) * ((d + r - 2) * (d + r + 15)) := ⟨_, rfl⟩
   refine ⟨C * (d + r - 2 : ℕ) + 2 + C ^ d * (10 * d + Q * C), fun ε hε hε2 g hg => ?_⟩
   obtain ⟨s, k, hs, hsC, hkC, hsk⟩ := h ε hε hε2
-  obtain ⟨N, hlen, hsum, hN⟩ := sobolevBallApprox k hs hg
+  obtain ⟨N, hlen, hsum, hN⟩ := exists_mlp_abs_eval_sub_le_of_mem_sobolevBall k hs hg
   have hM : 0 ≤ M := (abs_nonneg _).trans (hg.2 0 (Nat.zero_le _) Fin.elim0 0)
   have h2 : 2 ≤ 1 / ε := (le_div_iff₀ hε).2 (by linarith)
   have hL : 1 / 2 ≤ Real.log (1 / ε) :=

@@ -320,7 +320,7 @@ theorem integral_replicaDiff_pi_count_tilted_gaussian {x y : α → Ω → ℝ}
   have hyh (a : α) : AEMeasurable (fun ω => y a ω + h a) P :=
     (hxy.eval (Sum.inr a)).aemeasurable.add_const _
   have hx' (a : α) : HasGaussianLaw (x a) P := hxy.eval (Sum.inl a)
-  obtain ⟨M, hM⟩ := exists_abs_le_of_finite Φ
+  obtain ⟨M, hM⟩ := Finite.exists_le fun x ↦ |Φ x|
   -- the averages over `|R| + 2` replicas form a linear functional of the observable
   have hdet := integrable_integral_pi_count_tilted_det (R := Option (Option R)) hyh
   let L : ((Option (Option R) → α) → ℝ) →ₗ[ℝ] ℝ :=

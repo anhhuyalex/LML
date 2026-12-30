@@ -5,12 +5,13 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Order.Partition.CumulantTransformSplit
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianCentralMoments
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.PolynomialMemLp
-public import LeanMachineLearning.Optimization.Renormalization.Cumulant
-public import LeanMachineLearning.Optimization.Renormalization.PairingWick
+public import LeanMachineLearning.ForMathlib.Probability.Moments.JointCumulant
+public import LeanMachineLearning.ForMathlib.Order.Partition.WickSum
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
@@ -21,7 +22,7 @@ public import TauCeti.Probability.Distributions.Gaussian.Symmetry
 /-!
 # Wick calculus for Gaussian measures
 
-This file uses the canonical pairing sums of `PairingWick.lean` and states scalar,
+This file uses the canonical pairing sums of `Order/Partition/WickSum.lean` and states scalar,
 coordinate-free, and coordinate Wick formulae.  The coordinate-free theorem is primary; the
 multivariate-coordinate theorem and the sixth-moment theorem are direct specializations.
 
@@ -39,10 +40,10 @@ References:
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory
+open MeasureTheory
 open scoped BigOperators ENNReal NNReal MatrixOrder
 
-namespace Renormalization
+namespace ProbabilityTheory
 
 variable {ι : Type*} [DecidableEq ι]
 
@@ -76,16 +77,17 @@ continuous linear observables of a Gaussian measure are the Wick sums of their c
 
 Informal proof: induction on the set.  Remove one position `a`.  The Gaussian integration by parts
 formula `ProbabilityTheory.IsGaussian.integral_sub_clm_mul_prod_sub_clm` of Tau Ceti pairs `a` with
-each remaining position `b`, and `wick_erase` is the same recurrence for the Wick sum. -/
+each remaining position `b`, and `Finpartition.wick_erase` is the same recurrence for the Wick
+sum. -/
 theorem blockMoment_centered_dual_eq_wick (μ : Measure E) [ProbabilityTheory.IsGaussian μ]
     (L : ι → StrongDual ℝ E) :
-    blockMoment μ (fun i x ↦ L i x - μ[L i]) = wick fun i j ↦ cov[L i, L j; μ] := by
+    blockMoment μ (fun i x ↦ L i x - μ[L i]) = Finpartition.wick fun i j ↦ cov[L i, L j; μ] := by
   funext s
   induction s using Finset.strongInduction with
   | H s ih =>
     obtain rfl | ⟨a, ha⟩ := s.eq_empty_or_nonempty
-    · rw [blockMoment_empty, wick_empty]
-    · rw [wick_erase _ (fun i j ↦ covariance_comm _ _) s ha, blockMoment_def]
+    · rw [blockMoment_empty, Finpartition.wick_empty]
+    · rw [Finpartition.wick_erase _ (fun i j ↦ covariance_comm _ _) s ha, blockMoment_def]
       simp only [← Finset.mul_prod_erase s _ ha]
       rw [ProbabilityTheory.IsGaussian.integral_sub_clm_mul_prod_sub_clm μ (s.erase a) (L a) L]
       refine Finset.sum_congr rfl fun b hb ↦ ?_
@@ -100,7 +102,7 @@ a sum over perfect matchings as
 theorem integral_prod_centered_dual_eq_wick (μ : Measure E) [ProbabilityTheory.IsGaussian μ]
     [Fintype ι] (L : ι → StrongDual ℝ E) :
     jointMoment μ (fun i x ↦ L i x - μ[L i]) =
-      wick (fun i j ↦ cov[L i, L j; μ]) Finset.univ :=
+      Finpartition.wick (fun i j ↦ cov[L i, L j; μ]) Finset.univ :=
   congrFun (blockMoment_centered_dual_eq_wick μ L) Finset.univ
 
 end IsGaussian
@@ -255,52 +257,7 @@ lemma jointCumulant_eq_zero_of_log_mgf_quadratic {Ω ι : Type*}
       exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
     exact jointCumulant_const_eq_zero_of_cgf_eq_quadratic ν X q (by simp [hset]) hcgf hcard
 
-/-! ## Cumulants of Wick sums and of translated families -/
-
-/-- The partition transform of a block weight that vanishes off two-element blocks is exactly the
-pairing sum of that weight: a partition with a block of cardinality different from two has a zero
-factor in its block product. -/
-private lemma partitionTransform_card_two_eq_pairingSum {α : Type*} [DecidableEq α]
-    (K : Finset α → ℝ) (s : Finset α) :
-    Finpartition.partitionTransform (fun B : Finset α ↦ if B.card = 2 then K B else 0) s =
-      Finpartition.pairingSum K s := by
-  rw [Finpartition.partitionTransform, Finpartition.pairingSum_eq_sum_filter, Finset.sum_filter]
-  refine Finset.sum_congr rfl fun P _ ↦ ?_
-  split_ifs with hP
-  · exact Finset.prod_congr rfl fun B hB ↦ ite_eq_left (hP B hB)
-  · push Not at hP
-    obtain ⟨B, hB, hcard⟩ := hP
-    exact Finset.prod_eq_zero hB (ite_eq_right hcard)
-
-/-- Cumulants of a Wick-moment sequence vanish in orders other than two.
-Informal proof:
-If the moments of a sequence of variables are given by `wick C s` for some covariance `C`,
-then by the moment-cumulant relation and Möbius inversion, the cumulants are the connected
-components of the moments. Since `wick C` is a sum over pairings (blocks of size 2),
-the only non-zero connected component of size `n` occurs when `n = 2` and the partition
-is just a single pair.
-For `n ≠ 2`, the cumulant must be zero.
-Formally: the Wick sum is the partition transform of the block weight that vanishes off
-two-element blocks (`partitionTransform_card_two_eq_pairingSum`).  By the Möbius inversion
-`Finpartition.cumulantTransform_partitionTransform`, the cumulant transform of this partition
-transform recovers that block weight, which vanishes at `s` because `s.card ≠ 2`.
-(Source: Cumulant, Wikipedia, https://en.wikipedia.org/wiki/Cumulant#Joint_cumulants) -/
-theorem cumulantTransform_wick_eq_zero (C : ι → ι → ℝ)
-    {s : Finset ι} (hs : s.card ≠ 2) :
-    Finpartition.cumulantTransform (wick C) s = 0 := by
-  let K : Finset ι → ℝ := pairWeight C
-  have h_wick_partition :
-      Finpartition.partitionTransform (fun B : Finset ι ↦ if B.card = 2 then K B else 0) =
-        wick C := by
-    funext t
-    simpa [K, wick] using (partitionTransform_card_two_eq_pairingSum K t)
-  have hf0 : (fun B : Finset ι ↦ if B.card = 2 then K B else 0) ∅ = 0 := by
-    simp
-  have h_inv := Finpartition.cumulantTransform_partitionTransform
-    (R := ℝ) (fun B : Finset ι ↦ if B.card = 2 then K B else 0) hf0
-  rw [h_wick_partition] at h_inv
-  rw [h_inv]
-  simp [hs]
+/-! ## Cumulants of translated families -/
 
 /-- Adding constants to all coordinates preserves finite joint moments.
 
@@ -355,7 +312,8 @@ private lemma hasFiniteJointMoments_update_const {Ω : Type*} [MeasurableSpace �
 cardinality at least two.
 
 The block-moment sequence of such a family factors over the singleton `{i}` and its complement,
-so `cumulantTransform_eq_zero_of_split` forces the cumulant transform on `univ` to vanish. -/
+so `Finpartition.cumulantTransform_eq_zero_of_split` forces the cumulant transform on `univ` to
+vanish. -/
 private lemma cumulantTransform_const_coordinate_eq_zero {Ω : Type*} [MeasurableSpace Ω]
     {μ : Measure Ω} [IsProbabilityMeasure μ] [Fintype ι]
     (hs : 1 < Fintype.card ι) (Y : ι → Ω → ℝ) (i : ι) (c : ℝ) :
@@ -363,7 +321,7 @@ private lemma cumulantTransform_const_coordinate_eq_zero {Ω : Type*} [Measurabl
       (Finset.univ : Finset ι) = 0 := by
   have : Nontrivial ι := Fintype.one_lt_card_iff_nontrivial.1 hs
   obtain ⟨j, hj⟩ := exists_ne i
-  refine cumulantTransform_eq_zero_of_split _ {i} (Finset.singleton_nonempty i)
+  refine Finpartition.cumulantTransform_eq_zero_of_split _ {i} (Finset.singleton_nonempty i)
     ⟨j, by simpa using hj⟩ fun s ↦ ?_
   by_cases hi : i ∈ s
   · simp [blockMoment_update_const, hi, blockMoment_empty, Finset.sdiff_singleton_eq_erase]
@@ -424,14 +382,14 @@ theorem jointCumulant_two_centered_dual (μ : Measure E) [ProbabilityTheory.IsGa
 
 Informal proof: by the coordinate-free Wick theorem the block moments are Wick sums, and Möbius
 inversion recovers from them the block weight, which vanishes off two-element blocks
-(`cumulantTransform_wick_eq_zero`). -/
+(`Finpartition.cumulantTransform_wick_eq_zero`). -/
 theorem jointCumulant_centered_dual_eq_zero (μ : Measure E)
     [ProbabilityTheory.IsGaussian μ] [Fintype ι] (hn : Fintype.card ι ≠ 2)
     (L : ι → StrongDual ℝ E) :
     jointCumulant μ (fun i x ↦ L i x - μ[L i]) = 0 := by
   dsimp only [jointCumulant, blockCumulant]
   rw [blockMoment_centered_dual_eq_wick]
-  exact cumulantTransform_wick_eq_zero _ (by simpa using hn)
+  exact Finpartition.cumulantTransform_wick_eq_zero _ (by simpa using hn)
 
 /-- Noncentered Gaussian linear observables have no cumulants above order two.
 
@@ -467,7 +425,7 @@ theorem integral_prod_multivariateGaussian_centered_eq_wick
     (index : α → κ) :
     jointMoment (multivariateGaussian m S)
         (fun r z ↦ z (index r) - m (index r)) =
-      wick (fun r q ↦ S (index r) (index q)) Finset.univ := by
+      Finpartition.wick (fun r q ↦ S (index r) (index q)) Finset.univ := by
   have h := IsGaussian.integral_prod_centered_dual_eq_wick (multivariateGaussian m S)
     fun r ↦ (EuclideanSpace.proj (index r) : StrongDual ℝ (EuclideanSpace ℝ κ))
   simp_rw [IsGaussian.integral_dual, integral_id_multivariateGaussian] at h
@@ -518,7 +476,7 @@ theorem sum_mul_integral_insert_multivariateGaussian {ι α κ : Type*} [Fintype
   exact congrArg (· + _) (Finset.sum_congr rfl fun s _ => Finset.sum_congr rfl fun q _ =>
     mul_left_comm _ _ _)
 
-end Renormalization
+end ProbabilityTheory
 
 end
 

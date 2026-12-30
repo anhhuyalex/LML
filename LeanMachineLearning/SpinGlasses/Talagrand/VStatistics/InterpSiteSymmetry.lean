@@ -101,7 +101,7 @@ theorem overlap_sq_le_two_div_add_interp {N M : ℕ} {V : (Fin M → ℝ) → �
   have hint (Θ : (Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) :
       Integrable (fun ω => ∫ σ, Θ σ ∂κ ω) (interpDisorderLaw N M) := by
     simp only [key]
-    obtain ⟨C, hC⟩ := exists_abs_le_of_finite Θ
+    obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |Θ x|
     exact integrable_integral_pi_tilted_of_norm_le (μ := interpBase N M)
       (E := fun ω x => interpEnergy N M V q r s ω x)
       (measurable_interpEnergy_uncurry N M hV q r s)

@@ -206,7 +206,7 @@ theorem hasDerivAt_integral_interpSP {N M : ℕ} {R : Type uR} [Fintype R]
       (∫ ω, replicaDiff ((interpSPBase N M).tilted (interpSPEnergy u s t q r ω))
         (fun x : R → InterpSPState N M => f fun l => (x l).1) (interpSPEnergyDeriv u s t q ω)
         ∂interpSPDisorder N M v) t := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |f x|
   obtain ⟨δ, hδ, hδt, hδ1⟩ := exists_pos_lt_of_mem_Ioo ht
   simp only [replicaDiff_eq]
   refine hasDerivAt_integral_integral_pi_tilted_of_dominated (s := Ioo δ (1 - δ))
@@ -388,7 +388,7 @@ theorem integrable_and_integral_replicaDiff_interpSP_constraint {N M : ℕ} {R :
           (fun a b => ((a.1.2 : ℤ) : ℝ) * ((b.1.2 : ℤ) : ℝ) *
             deriv u (interpSPField s t q ω a k) * deriv u (interpSPField s t q ω b k))
           ∂interpSPDisorder N M v := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |f x|
   have hf := hu.toField (M := M)
   have h := (isStdGaussianCoord_interpSPDisorder_coupling v k)
     |>.integrable_and_integral_replicaDiff_coord_sub_coord
@@ -403,10 +403,10 @@ theorem integrable_and_integral_replicaDiff_interpSP_constraint {N M : ℕ} {R :
     (Y := fun ω x k => interpSPField s t q ω x k) (by fun_prop)
     (measurable_pi_iff.2 (measurable_interpSPField s t q))
     (fun ω => by
-      obtain ⟨B', hB'⟩ := exists_abs_le_of_finite fun σ : PerceptronSpin N =>
+      obtain ⟨B', hB'⟩ := Finite.exists_le fun σ : PerceptronSpin N ↦
         (∑ i : Fin N, ((σ.1 i : ℤ) : ℝ) * √(1 - s) * ω.2.1 i * √r) +
           ((σ.2 : ℤ) : ℝ) * (√(1 - t) * ω.2.2.1 + √(1 - s) * ω.2.2.2 * √r)
-      exact ⟨B', fun x => le_of_abs_le (hB' x.1)⟩)
+      exact ⟨B', fun x => hB' x.1⟩)
     (fun _ _ _ => rfl) (fun _ _ _ => rfl) (ε := fun x => ((x.1.2 : ℤ) : ℝ)) (by fun_prop)
     (fun x => by rw [← sq, Int.cast_units_sq]) (interpSP_speed_mul_slope_eq N hs ht.1)
     (interpSP_speed_mul_slope_eq N hs (sub_pos.2 ht.2))
@@ -479,7 +479,7 @@ theorem hasDerivAt_integral_interpSP_sum {N M : ℕ} {R : Type uR} [Fintype R] [
         v * ∫ ω, replicaPairAverage μₜ[N, M, u, s, t, q, r](ω)
           (fun x : R → InterpSPState N M => f fun l => (x l).1)
           (fun a b => ((a.1.2 : ℤ) : ℝ) * ((b.1.2 : ℤ) : ℝ)) ∂interpSPDisorder N M v) t := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |f x|
   have hF : Measurable fun x : R → InterpSPState N M => f fun l => (x l).1 :=
     (measurable_of_finite f).comp (by fun_prop)
   refine (hasDerivAt_integral_interpSP ht hs.2 q r v hu.differentiable hu.abs_le hu.abs_deriv_le

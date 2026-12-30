@@ -52,8 +52,8 @@ private lemma exists_rows_integral_multivariateGaussian {S : Matrix A A ℝ} (hS
   refine ⟨fun l => M l,
     dotProduct_row_of_mul_self hsym (CFC.sqrt_mul_sqrt_self S hS.nonneg), fun F hF => ?_⟩
   rw [multivariateGaussian, ← map_pi_eq_stdGaussian, Measure.map_map (by fun_prop) (by fun_prop)]
-  erw [integral_map (by fun_prop)
-    (Continuous.aestronglyMeasurable (hF.comp (continuous_pi fun a => by fun_prop)))]
+  refine (integral_map (by fun_prop)
+    (Continuous.aestronglyMeasurable (hF.comp (continuous_pi fun a => by fun_prop)))).trans ?_
   refine integral_congr_ae (.of_forall fun ξ => ?_)
   simp only [Function.comp_apply, zero_add]
   rfl

@@ -5,93 +5,77 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
+import LeanMachineLearning.ForMathlib.Order.Partition.PairingCardinality
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Tactic.Ring
 public import Aesop
-public import LeanMachineLearning.Optimization.Renormalization.FinpartitionPairing
+public import LeanMachineLearning.ForMathlib.Order.Partition.Pairing
 
 /-!
 # Weighted Wick sums as finite pairing algebra
 
-These definitions, recursions, and relabelling identities are purely algebraic.
-The Gaussian moment theorems using them are in `Gaussian.lean`.
+These definitions, recursions, and relabelling identities are purely algebraic. The kernel takes
+values in a field; the recursion needs `2 ≠ 0`, because a block weight averages the two
+orientations. The Gaussian moment theorems that use them are in
+`ForMathlib/Probability/Distributions/Gaussian/Moments/WickFormula.lean`.
 -/
 
 @[expose] public section
 
 noncomputable section
 open scoped BigOperators
-namespace Renormalization
 
-variable {ι : Type*} [DecidableEq ι]
+namespace Finpartition
+
+variable {ι K : Type*} [DecidableEq ι] [Field K]
 
 /-- The canonical weight of an unordered two-element block for a covariance kernel.  Averaging the
 two orientations avoids choosing an order on the index type. -/
-def pairWeight (C : ι → ι → ℝ) (B : Finset ι) : ℝ :=
+def pairWeight (C : ι → ι → K) (B : Finset ι) : K :=
   (∑ i ∈ B, ∑ j ∈ B.erase i, C i j) / 2
 
 /-- The defining formula of `pairWeight`, for rewriting. -/
-theorem pairWeight_def (C : ι → ι → ℝ) (B : Finset ι) :
+theorem pairWeight_def (C : ι → ι → K) (B : Finset ι) :
     pairWeight C B =
       (∑ i ∈ B, ∑ j ∈ B.erase i, C i j) / 2 := rfl
 
 /-- The Wick sum of a covariance kernel over all pairings of `s`. -/
-def wick (C : ι → ι → ℝ) (s : Finset ι) : ℝ :=
-  Finpartition.pairingSum (pairWeight C) s
+def wick (C : ι → ι → K) (s : Finset ι) : K :=
+  pairingSum (pairWeight C) s
 
 /-- The defining formula of `wick`, for rewriting. -/
-theorem wick_def (C : ι → ι → ℝ) (s : Finset ι) :
+theorem wick_def (C : ι → ι → K) (s : Finset ι) :
     wick C s =
-      Finpartition.pairingSum (pairWeight C) s := rfl
+      pairingSum (pairWeight C) s := rfl
 
 /-- A Wick sum on an odd-cardinality set vanishes.
 
-Informal proof: `Finpartition.Pairing.isEmpty_of_odd_card` says the indexing type of the sum is
+Informal proof: `Pairing.isEmpty_of_odd_card` says the indexing type of the sum is
 empty, so the finite sum is zero. -/
-theorem wick_eq_zero_of_odd_card (C : ι → ι → ℝ) (s : Finset ι) (hs : Odd s.card) :
+theorem wick_eq_zero_of_odd_card (C : ι → ι → K) (s : Finset ι) (hs : Odd s.card) :
     wick C s = 0 := by
-  have h : IsEmpty (Finpartition.Pairing s) := Finpartition.Pairing.isEmpty_of_odd_card hs
-  simp only [wick_def, Finpartition.pairingSum_def]
+  have h : IsEmpty (Pairing s) := Pairing.isEmpty_of_odd_card hs
+  simp only [wick_def, pairingSum_def]
   apply Fintype.sum_empty
 
 /-- The canonical block weight of a two-element set is the covariance of its elements.
 
-Informal proof:
-By definition, `pairWeight C {a, b} = (∑ i ∈ {a, b}, ∑ j ∈ {a, b} \ {i}, C i j) / 2`.
-When `a ≠ b`, the outer sum has two terms: `i = a` and `i = b`.
-For `i = a`, the inner sum is over `{b}`, yielding `C a b`.
-For `i = b`, the inner sum is over `{a}`, yielding `C b a`.
-Summing these gives `(C a b + C b a) / 2`. Since `C` is symmetric (`hC`), this is `C a b`.
-(Source: Covariance matrix, Wikipedia, https://en.wikipedia.org/wiki/Covariance_matrix) -/
-theorem pairWeight_pair (C : ι → ι → ℝ) (hC : ∀ i j, C i j = C j i) {a b : ι} (hab : a ≠ b) :
-    pairWeight C {a, b} = C a b := by
-  simp only [pairWeight_def]
-  rw [Finset.sum_pair hab]
-  have h1 : ({a, b} : Finset ι).erase a = {b} := by
-    ext x
-    simp only [Finset.mem_erase, Finset.mem_insert, Finset.mem_singleton]
-    constructor
-    · rintro ⟨hxa, h | h⟩; exacts [False.elim (hxa h), h]
-    · rintro rfl; exact ⟨hab.symm, Or.inr rfl⟩
-  have h2 : ({a, b} : Finset ι).erase b = {a} := by
-    ext x
-    simp only [Finset.mem_erase, Finset.mem_insert, Finset.mem_singleton]
-    constructor
-    · rintro ⟨hxb, h | h⟩; exacts [h, False.elim (hxb h)]
-    · rintro rfl; exact ⟨hab, Or.inl rfl⟩
-  rw [h1, h2]
-  rw [Finset.sum_singleton, Finset.sum_singleton]
-  rw [hC b a]
-  ring
+The two orientations have the same weight because `C` is symmetric. -/
+theorem pairWeight_pair [NeZero (2 : K)] (C : ι → ι → K) (hC : ∀ i j, C i j = C j i) {a b : ι}
+    (hab : a ≠ b) : pairWeight C {a, b} = C a b := by
+  have h {c d : ι} (hcd : c ≠ d) : ({c, d} : Finset ι).erase c = {d} :=
+    Finset.erase_insert (by simpa using hcd)
+  simp only [pairWeight_def, Finset.sum_pair hab, h hab, Finset.sum_singleton]
+  rw [Finset.pair_comm, h hab.symm, Finset.sum_singleton, hC b a]
+  exact (congrArg (· / 2) (two_mul _).symm).trans (mul_div_cancel_left₀ _ two_ne_zero)
 
 /-- The blocks of a pairing of a `2m`-element set can be written as `m` labelled pairs of distinct
 elements: for every symmetric kernel `C`, the product of `C` over the labelled pairs is the product
 of the block weights `pairWeight C`. -/
-theorem exists_labels_prod_pairWeight {s : Finset ι} {m : ℕ} (P : Finpartition.Pairing s)
+theorem exists_labels_prod_pairWeight [NeZero (2 : K)] {s : Finset ι} {m : ℕ} (P : Pairing s)
     (hs : s.card = 2 * m) :
-    ∃ u v : Fin m → ι, (∀ j, u j ≠ v j) ∧ ∀ C : ι → ι → ℝ, (∀ i j, C i j = C j i) →
+    ∃ u v : Fin m → ι, (∀ j, u j ≠ v j) ∧ ∀ C : ι → ι → K, (∀ i j, C i j = C j i) →
       ∏ j : Fin m, C (u j) (v j) = P.val.blockProduct (pairWeight C) := by
   have hparts : P.val.parts.card = m := P.card_parts_of_card_eq hs
   let e : Fin m ≃ P.val.parts := Fintype.equivOfCardEq (by simp [hparts])
@@ -109,13 +93,13 @@ theorem exists_labels_prod_pairWeight {s : Finset ι} {m : ℕ} (P : Finpartitio
 distinct elements: for every symmetric kernel `C`, the product of `C` over the labelled pairs is
 the product of the block products of the two pairings. This lets a statement about one family of
 rectangles serve for any pair of pairings. -/
-theorem exists_labels_prod_pairWeight_mul {s : Finset ι} {m : ℕ} (P P' : Finpartition.Pairing s)
+theorem exists_labels_prod_pairWeight_mul [NeZero (2 : K)] {s : Finset ι} {m : ℕ} (P P' : Pairing s)
     (hs : s.card = 2 * m) :
-    ∃ u v : Fin (m + m) → ι, (∀ j, u j ≠ v j) ∧ ∀ C : ι → ι → ℝ, (∀ i j, C i j = C j i) →
+    ∃ u v : Fin (m + m) → ι, (∀ j, u j ≠ v j) ∧ ∀ C : ι → ι → K, (∀ i j, C i j = C j i) →
       ∏ j : Fin (m + m), C (u j) (v j) =
         P.val.blockProduct (pairWeight C) * P'.val.blockProduct (pairWeight C) := by
-  obtain ⟨u₁, v₁, h₁, e₁⟩ := exists_labels_prod_pairWeight P hs
-  obtain ⟨u₂, v₂, h₂, e₂⟩ := exists_labels_prod_pairWeight P' hs
+  obtain ⟨u₁, v₁, h₁, e₁⟩ := exists_labels_prod_pairWeight (K := K) P hs
+  obtain ⟨u₂, v₂, h₂, e₂⟩ := exists_labels_prod_pairWeight (K := K) P' hs
   refine ⟨Fin.append u₁ u₂, Fin.append v₁ v₂, fun j => ?_, fun C hC => ?_⟩
   · refine Fin.addCases (fun i => ?_) (fun i => ?_) j
     · rw [Fin.append_left, Fin.append_left]
@@ -137,11 +121,11 @@ of `s \ {a, b}`. Since the weight of a pairing is the product of covariances and
 This yields the recurrence relation.
 This is the standard recursive proof of Isserlis' theorem.
 (Source: Wick's Theorem, nLab) -/
-theorem wick_erase (C : ι → ι → ℝ) (hC : ∀ i j, C i j = C j i)
+theorem wick_erase [NeZero (2 : K)] (C : ι → ι → K) (hC : ∀ i j, C i j = C j i)
     (s : Finset ι) {a : ι} (ha : a ∈ s) :
     wick C s = ∑ b ∈ s.erase a, C a b * wick C ((s.erase a).erase b) := by
   simp only [wick_def]
-  rw [Finpartition.pairingSum_erase (pairWeight C) s ha]
+  rw [pairingSum_erase (pairWeight C) s ha]
   apply Finset.sum_congr rfl
   intro b hb
   rw [Finset.mem_erase] at hb
@@ -149,17 +133,17 @@ theorem wick_erase (C : ι → ι → ℝ) (hC : ∀ i j, C i j = C j i)
   rw [h_pair]
 
 /-- The Wick sum on the empty set is the empty product, hence one. -/
-theorem wick_empty (C : ι → ι → ℝ) : wick C (∅ : Finset ι) = 1 :=
-  Finpartition.pairingSum_empty _
+theorem wick_empty (C : ι → ι → K) : wick C (∅ : Finset ι) = 1 :=
+  pairingSum_empty _
 
 /-- The Wick sum on two distinct positions is their covariance. -/
-theorem wick_pair (C : ι → ι → ℝ) (hC : ∀ i j, C i j = C j i)
+theorem wick_pair [NeZero (2 : K)] (C : ι → ι → K) (hC : ∀ i j, C i j = C j i)
     {a b : ι} (hab : a ≠ b) : wick C ({a, b} : Finset ι) = C a b := by
   rw [wick_erase C hC ({a, b} : Finset ι) (Finset.mem_insert_self a {b})]
   simp [hab, wick_empty]
 
 /-- The fourth-order Wick sum is the sum of its three pairings. -/
-theorem wick_four (C : ι → ι → ℝ) (hC : ∀ i j, C i j = C j i)
+theorem wick_four [NeZero (2 : K)] (C : ι → ι → K) (hC : ∀ i j, C i j = C j i)
     {a b c d : ι} (hab : a ≠ b) (hac : a ≠ c) (had : a ≠ d)
     (hbc : b ≠ c) (hbd : b ≠ d) (hcd : c ≠ d) :
     wick C ({a, b, c, d} : Finset ι) =
@@ -190,19 +174,19 @@ theorem wick_four (C : ι → ι → ℝ) (hC : ∀ i j, C i j = C j i)
 /-- The weight of the image of a block under an injective relabelling is the weight of the block for
 the pulled-back kernel. -/
 theorem pairWeight_map {α β : Type*} [DecidableEq α] [DecidableEq β]
-    (e : α ↪ β) (C : β → β → ℝ) (B : Finset α) :
+    (e : α ↪ β) (C : β → β → K) (B : Finset α) :
     pairWeight C (B.map e) = pairWeight (fun a b : α ↦ C (e a) (e b)) B := by
   simp only [pairWeight_def, Finset.sum_map, ← Finset.map_erase]
 
 /-- Transport a Wick sum and its covariance kernel along an injective map. -/
 theorem wick_map {α β : Type*} [DecidableEq α] [DecidableEq β]
-    (e : α ↪ β) (C : β → β → ℝ) (s : Finset α) :
+    (e : α ↪ β) (C : β → β → K) (s : Finset α) :
     wick (fun a b : α ↦ C (e a) (e b)) s = wick C (s.map e) := by
-  simp only [wick_def, Finpartition.pairingSum_map, pairWeight_map]
+  simp only [wick_def, pairingSum_map, pairWeight_map]
 
 /-- Wick sums over finite universal sets are invariant under an equivalence of positions. -/
 theorem wick_univ_equiv {α β : Type*} [Fintype α] [DecidableEq α]
-    [Fintype β] [DecidableEq β] (e : α ≃ β) (C : β → β → ℝ) :
+    [Fintype β] [DecidableEq β] (e : α ≃ β) (C : β → β → K) :
     wick (fun a b : α ↦ C (e a) (e b)) (Finset.univ : Finset α) =
       wick C (Finset.univ : Finset β) := by
   rw [← Finset.map_univ_equiv e]
@@ -210,7 +194,7 @@ theorem wick_univ_equiv {α β : Type*} [Fintype α] [DecidableEq α]
 
 /-- The block weight is linear in the kernel: scaling a kernel by a constant scales every block
 weight. -/
-theorem pairWeight_const_mul (c : ℝ) (C : ι → ι → ℝ) :
+theorem pairWeight_const_mul (c : K) (C : ι → ι → K) :
     pairWeight (fun a b => c * C a b) = fun B => c * pairWeight C B := by
   funext B
   simp only [pairWeight_def]
@@ -222,7 +206,16 @@ of blocks times the block product. -/
 theorem blockProduct_const_mul {R : Type*} [CommMonoid R] {s : Finset ι} (P : Finpartition s)
     (c : R) (f : Finset ι → R) :
     P.blockProduct (fun B => c * f B) = c ^ P.parts.card * P.blockProduct f := by
-  simp only [Finpartition.blockProduct_def]
+  simp only [blockProduct_def]
   rw [Finset.prod_mul_distrib, Finset.prod_const]
 
-end Renormalization
+/-- The cumulant transform of a Wick sum vanishes in every order other than two: the Wick sum is the
+partition transform of the block weight that is zero off the two-element blocks
+(`partitionTransform_ite_card_eq_two`), and Möbius inversion recovers this weight. -/
+theorem cumulantTransform_wick_eq_zero (C : ι → ι → K) {s : Finset ι} (hs : s.card ≠ 2) :
+    cumulantTransform (wick C) s = 0 := by
+  have h : partitionTransform (fun B ↦ if B.card = 2 then pairWeight C B else 0) = wick C :=
+    funext (partitionTransform_ite_card_eq_two (pairWeight C))
+  rw [← h, cumulantTransform_partitionTransform _ (by simp), ite_eq_right hs]
+
+end Finpartition

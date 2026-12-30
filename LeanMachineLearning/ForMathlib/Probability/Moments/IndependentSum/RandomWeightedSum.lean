@@ -58,6 +58,17 @@ variable {ι Ω : Type*} [Fintype ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω
 
 /-! ### Elementary lemmas -/
 
+/-- For `0 < a ≤ a'` and `0 < b ≤ b'`, the inverse of `a'² b'²` is at most the mean of `a⁻⁴` and
+`b⁻⁴`. -/
+theorem inv_sq_mul_sq_le_half_add_rpow_neg_four {a b a' b' : ℝ} (ha : 0 < a) (hb : 0 < b)
+    (haa' : a ≤ a') (hbb' : b ≤ b') : (a' ^ 2 * b' ^ 2)⁻¹ ≤ (a ^ (-4 : ℝ) + b ^ (-4 : ℝ)) / 2 := by
+  have h4 : ∀ {c : ℝ}, 0 < c → c ^ (-4 : ℝ) = (c ^ 2)⁻¹ ^ 2 := fun {c} hc => by
+    rw [rpow_neg hc.le, show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, rpow_natCast, inv_pow]; ring
+  calc (a' ^ 2 * b' ^ 2)⁻¹ ≤ (a ^ 2 * b ^ 2)⁻¹ := by gcongr
+    _ ≤ (a ^ (-4 : ℝ) + b ^ (-4 : ℝ)) / 2 := by
+        rw [h4 ha, h4 hb, mul_inv]
+        nlinarith [sq_nonneg ((a ^ 2)⁻¹ - (b ^ 2)⁻¹)]
+
 /-- **First difference of an inverse power.** For `0 < w ≤ z` and `p > 0`,
 `|z^{-p} - w^{-p}| ≤ p w^{-p-1} (z - w)`. -/
 theorem abs_rpow_neg_sub_rpow_neg_le {p w z : ℝ} (hp : 0 < p) (hw : 0 < w) (hwz : w ≤ z) :
@@ -347,17 +358,6 @@ section IID
 
 variable {ρ : Measure ℝ} [IsProbabilityMeasure ρ]
 
-/-- For `0 < a ≤ a'` and `0 < b ≤ b'`, the inverse of `a'² b'²` is at most the mean of `a⁻⁴` and
-`b⁻⁴`. -/
-private lemma inv_sq_mul_sq_le {a b a' b' : ℝ} (ha : 0 < a) (hb : 0 < b) (haa' : a ≤ a')
-    (hbb' : b ≤ b') : (a' ^ 2 * b' ^ 2)⁻¹ ≤ (a ^ (-4 : ℝ) + b ^ (-4 : ℝ)) / 2 := by
-  have h4 : ∀ {c : ℝ}, 0 < c → c ^ (-4 : ℝ) = (c ^ 2)⁻¹ ^ 2 := fun {c} hc => by
-    rw [rpow_neg hc.le, show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, rpow_natCast, inv_pow]; ring
-  calc (a' ^ 2 * b' ^ 2)⁻¹ ≤ (a ^ 2 * b ^ 2)⁻¹ := by gcongr
-    _ ≤ (a ^ (-4 : ℝ) + b ^ (-4 : ℝ)) / 2 := by
-        rw [h4 ha, h4 hb, mul_inv]
-        nlinarith [sq_nonneg ((a ^ 2)⁻¹ - (b ^ 2)⁻¹)]
-
 /-- If the means of `A⁻⁴` and `B⁻⁴` are at most `M`, so is the mean of `(A⁻⁴ + B⁻⁴) / 2`. -/
 private lemma lintegral_half_add_rpow_neg_four_le {A B : Ω → ℝ} {M : ℝ}
     (hpos : ∀ᵐ ω ∂P, 0 < A ω ∧ 0 < B ω) (hA : Integrable (fun ω => A ω ^ (-4 : ℝ)) P)
@@ -483,7 +483,8 @@ theorem lintegral_sq_sum_div_sq_mul_sq_le_of_indep [DecidableEq ι]
       · filter_upwards [hpos] with x ⟨hA0, hAS, hB0, hBS⟩
         rw [← ENNReal.ofReal_mul (sq_nonneg _), ← sq, div_eq_mul_inv]
         exact ENNReal.ofReal_le_ofReal
-          (mul_le_mul_of_nonneg_left (inv_sq_mul_sq_le hA0 hB0 hAS hBS) (sq_nonneg _))
+          (mul_le_mul_of_nonneg_left
+            (inv_sq_mul_sq_le_half_add_rpow_neg_four hA0 hB0 hAS hBS) (sq_nonneg _))
       · simpa only [↓reduceIte] using lintegral_ofReal_comp_eval_mul_le k (hDm.pow_const 2) hD2
           (ae_of_all _ fun _ => sq_nonneg _) hWm (fun x y => by simp only [W, hAk, hBk])
           (lintegral_half_add_rpow_neg_four_le (hpos.mono fun _ h => ⟨h.1, h.2.2.1⟩) hAi hBi hAM
@@ -496,7 +497,8 @@ theorem lintegral_sq_sum_div_sq_mul_sq_le_of_indep [DecidableEq ι]
         rw [← mul_assoc, ← ENNReal.ofReal_mul (hD k),
           ← ENNReal.ofReal_mul (mul_nonneg (hD k) (hD l)), div_eq_mul_inv]
         exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left
-          (inv_sq_mul_sq_le hA0 hB0 hAS hBS) (mul_nonneg (hD k) (hD l)))
+          (inv_sq_mul_sq_le_half_add_rpow_neg_four hA0 hB0 hAS hBS)
+          (mul_nonneg (hD k) (hD l)))
       · simpa only [hkl, ↓reduceIte] using lintegral_ofReal_comp_eval_mul_le k hDm hD1 hD0
           (by fun_prop)
           (fun x y => by simp only [W, hAk, hBk, Function.update_of_ne (Ne.symm hkl)])

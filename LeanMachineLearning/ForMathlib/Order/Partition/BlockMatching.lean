@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.Finpartition
+public import LeanMachineLearning.ForMathlib.Order.Partition.CumulantTransform
 
 /-!
 # Partitions of a disjoint union and matchings of blocks

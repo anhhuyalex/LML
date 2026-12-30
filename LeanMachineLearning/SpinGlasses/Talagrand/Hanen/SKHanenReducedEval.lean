@@ -7,11 +7,11 @@ module
 
 import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenEvaluation
 import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenReducedSystem
-public import LeanMachineLearning.Optimization.Renormalization.PairingWick
+public import LeanMachineLearning.ForMathlib.Order.Partition.WickSum
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingBasic
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPathVanishing
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
-import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
+import LeanMachineLearning.ForMathlib.Order.Partition.PairingCardinality
 import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenIterBound
 import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 
@@ -45,7 +45,7 @@ theorem sk_hanen_reduced_full_rect_eval {Θ : Set (ℝ × ℝ × ℝ)}
         x u ≠ x v ∧ x u ≠ y v ∧ y u ≠ x v ∧ y u ≠ y v) →
       |(∫ g : FinPairs (N + 1) → ℝ, ∫ ρ : Fin n → Fin (N + 1) → ℤˣ,
           (∏ v : Fin (2 * p), ((ρ (x v) (Fin.last N) : ℝ) - (ρ (y v) (Fin.last N) : ℝ))) *
-          P.val.blockProduct (Renormalization.pairWeight fun u v =>
+          P.val.blockProduct (Finpartition.pairWeight fun u v =>
             skCavityRectTrunc (N + 1) n p q (fun j => (x j, y j)) u v ρ)
           ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (skCavityOldEnergy (N + 1) β h g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
@@ -81,16 +81,16 @@ theorem sk_hanen_reduced_full_rect_eval {Θ : Set (ℝ × ℝ × ℝ)}
     ring
   have hobs (ρ : Fin n → Fin (N + 1) → ℤˣ) :
       (∏ v : Fin (2 * p), ((ρ (x v) (Fin.last N) : ℝ) - (ρ (y v) (Fin.last N) : ℝ))) *
-        P.val.blockProduct (Renormalization.pairWeight fun u v =>
+        P.val.blockProduct (Finpartition.pairWeight fun u v =>
           skCavityRectTrunc (N + 1) n p q (fun j => (x j, y j)) u v ρ) =
       θ ^ p * ((∏ v : Fin (2 * p), ((ρ (x v) (Fin.last N) : ℝ) - (ρ (y v) (Fin.last N) : ℝ))) *
-        P.val.blockProduct (Renormalization.pairWeight fun u v =>
+        P.val.blockProduct (Finpartition.pairWeight fun u v =>
           ((N + 1 : ℝ)⁻¹ * (∑ i : Fin (N + 1), (ρ (x u) i : ℝ) * (ρ (x v) i : ℝ)) -
           (N + 1 : ℝ)⁻¹ * (∑ i : Fin (N + 1), (ρ (y u) i : ℝ) * (ρ (x v) i : ℝ)) -
           (N + 1 : ℝ)⁻¹ * (∑ i : Fin (N + 1), (ρ (x u) i : ℝ) * (ρ (y v) i : ℝ)) +
           (N + 1 : ℝ)⁻¹ * (∑ i : Fin (N + 1), (ρ (y u) i : ℝ) * (ρ (y v) i : ℝ))))) := by
-    simp_rw [hrect, Renormalization.pairWeight_const_mul,
-      Renormalization.blockProduct_const_mul, hparts]
+    simp_rw [hrect, Finpartition.pairWeight_const_mul,
+      Finpartition.blockProduct_const_mul, hparts]
     ring
   simp_rw [hobs, integral_const_mul]
   have e2 : (((N : ℝ) + 1) / ((N : ℝ) + 2)) ^ p *

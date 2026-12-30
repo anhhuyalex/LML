@@ -8,11 +8,11 @@ module
 import LeanMachineLearning.ForMathlib.Data.Matrix.DotProduct
 import LeanMachineLearning.ForMathlib.Data.Fintype.DisjointTransversal
 public import Mathlib.Order.Sym2
-import LeanMachineLearning.Optimization.Renormalization.PairingGaussianBlocks
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.PairingBlockProducts
 import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingBasic
-public import LeanMachineLearning.Optimization.Renormalization.PairingWick
+public import LeanMachineLearning.ForMathlib.Order.Partition.WickSum
 public import Mathlib.Probability.Distributions.Gaussian.Real
-import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
+import LeanMachineLearning.ForMathlib.Order.Partition.PairingCardinality
 
 /-!
 # The Gaussian reference for products of rectangles (Talagrand, Eq. (1.345)-(1.346))
@@ -132,13 +132,13 @@ theorem integral_pi_gaussian_rect_pairing_sq {m n : ℕ} (pairMap : Fin (2 * m) 
       (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2) (A : ℝ)
     (P : Finpartition.Pairing (Finset.univ : Finset (Fin (2 * m)))) :
     ∫ z : (Fin n × Fin n) ⊕ Fin n → ℝ,
-        P.val.blockProduct (Renormalization.pairWeight fun a b => ∑ e : Bool × Bool,
+        P.val.blockProduct (Finpartition.pairWeight fun a b => ∑ e : Bool × Bool,
           ((if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) * (A * z (Sum.inl
             (min (if e.1 then (pairMap a).2 else (pairMap a).1)
               (if e.2 then (pairMap b).2 else (pairMap b).1),
              max (if e.1 then (pairMap a).2 else (pairMap a).1)
               (if e.2 then (pairMap b).2 else (pairMap b).1))))) *
-        P.val.blockProduct (Renormalization.pairWeight fun a b => ∑ e : Bool × Bool,
+        P.val.blockProduct (Finpartition.pairWeight fun a b => ∑ e : Bool × Bool,
           ((if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) * (A * z (Sum.inl
             (min (if e.1 then (pairMap a).2 else (pairMap a).1)
               (if e.2 then (pairMap b).2 else (pairMap b).1),
@@ -147,7 +147,7 @@ theorem integral_pi_gaussian_rect_pairing_sq {m n : ℕ} (pairMap : Fin (2 * m) 
       ∂(Measure.pi fun _ : (Fin n × Fin n) ⊕ Fin n => gaussianReal 0 1) =
       (4 * A ^ 2) ^ m := by
   obtain ⟨V, hs, hd, hn, hz⟩ := exists_rect_pairWeight_coeff pairMap hxy hdisj A
-  have h := Renormalization.integral_pi_gaussian_pairing_sq _ hs hd (4 * A ^ 2) hn P
+  have h := integral_pi_gaussian_pairing_sq _ hs hd (4 * A ^ 2) hn P
   simp only [hz] at h
   rw [h, P.card_parts_of_card_eq (m := m) (by simp)]
 
@@ -160,13 +160,13 @@ theorem integral_pi_gaussian_rect_pairings_of_ne {m n : ℕ}
       (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2) (A : ℝ)
     (P₀ P : Finpartition.Pairing (Finset.univ : Finset (Fin (2 * m)))) (hne : P ≠ P₀) :
     ∫ z : (Fin n × Fin n) ⊕ Fin n → ℝ,
-        P₀.val.blockProduct (Renormalization.pairWeight fun a b => ∑ e : Bool × Bool,
+        P₀.val.blockProduct (Finpartition.pairWeight fun a b => ∑ e : Bool × Bool,
           ((if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) * (A * z (Sum.inl
             (min (if e.1 then (pairMap a).2 else (pairMap a).1)
               (if e.2 then (pairMap b).2 else (pairMap b).1),
              max (if e.1 then (pairMap a).2 else (pairMap a).1)
               (if e.2 then (pairMap b).2 else (pairMap b).1))))) *
-        P.val.blockProduct (Renormalization.pairWeight fun a b => ∑ e : Bool × Bool,
+        P.val.blockProduct (Finpartition.pairWeight fun a b => ∑ e : Bool × Bool,
           ((if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) * (A * z (Sum.inl
             (min (if e.1 then (pairMap a).2 else (pairMap a).1)
               (if e.2 then (pairMap b).2 else (pairMap b).1),
@@ -174,7 +174,7 @@ theorem integral_pi_gaussian_rect_pairings_of_ne {m n : ℕ}
               (if e.2 then (pairMap b).2 else (pairMap b).1)))))
       ∂(Measure.pi fun _ : (Fin n × Fin n) ⊕ Fin n => gaussianReal 0 1) = 0 := by
   obtain ⟨V, hs, hd, hn, hz⟩ := exists_rect_pairWeight_coeff pairMap hxy hdisj A
-  have h := Renormalization.integral_pi_gaussian_two_pairings_of_ne _ hs hd (4 * A ^ 2) hn P₀ P hne
+  have h := integral_pi_gaussian_two_pairings_of_ne _ hs hd (4 * A ^ 2) hn P₀ P hne
   simpa only [hz] using h
 
 end SpinGlasses

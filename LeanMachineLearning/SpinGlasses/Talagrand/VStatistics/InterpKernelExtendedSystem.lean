@@ -76,7 +76,7 @@ theorem replicaPairAverage_interpKernel_eq {R : Type*} [Fintype R] [LinearOrder 
         (fun σ : R → SmartPathState N M × (Fin M → ℝ) => f (fun r => (σ r).1.1))
         (fun X Y => (((X.1.1.2 : ℤ) : ℝ) * V' k (cavityFieldVecBg ∅ t q φ φ ω z X)) *
           (((Y.1.1.2 : ℤ) : ℝ) * V' k (cavityFieldVecBg ∅ t q φ φ ω z Y))) := by
-  obtain ⟨Cf, hCf⟩ := exists_abs_le_of_finite f
+  obtain ⟨Cf, hCf⟩ := Finite.exists_le fun x ↦ |f x|
   have hYm : Measurable fun x : SmartPathState N M × (Fin M → ℝ) =>
       cavityFieldVecBg ∅ t q φ φ ω z x :=
     measurable_cavityFieldVecBg_comp ∅ t q φ φ measurable_const measurable_const measurable_id
@@ -252,7 +252,7 @@ theorem abs_mul_sum_integral_replicaPairAverage_cavityBg_sub_le {R : Type*} [Fin
         𝔼νBg⟨|f (fun r => (σ r).1.1)|⟩[p, σ; ρ, R, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, ∅, t,
           q, φ, φ, (smartPathDisorder Pold v).prod
             (Measure.pi fun _ : Fin M => gaussianReal 0 1)] := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x ↦ |f x|
   have h := abs_mul_sum_integral_replicaPairAverage_sub_le_of_perm
     (μ := (smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
     (P := (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))

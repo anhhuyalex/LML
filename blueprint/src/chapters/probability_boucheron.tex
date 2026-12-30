@@ -6,6 +6,234 @@ Independence}, Oxford University Press, 2013. ``The book'' means this text, and 
 formalization is in progress; the state of every statement is in the file \texttt{docs/SpinGlasses\_Boucheron\_plan.md} of the
 repository. Section~\ref{sec:boucheron:errata} lists the errata of the book.
 
+\section{Isoperimetry on the cube (Chapter~10)}\label{sec:boucheron:cube}
+
+Let $\varphi$ and $\Phi$ be the density and the distribution function of the standard Gaussian law. The \emph{Gaussian isoperimetric function} is $\gamma(u)=\varphi(\Phi^{-1}(u))$ for $0<u<1$ and
+$\gamma(0)=\gamma(1)=0$. A half-space of Gaussian measure $u$ has the Gaussian perimeter $\gamma(u)$. The function is continuous and concave, $\gamma(1-u)=\gamma(u)$, $\gamma'=-\Phi^{-1}$ and
+$\gamma\gamma''=-1$. These facts are Lemma~10.1 of the book, and they are part of the library Tau Ceti. The inequalities of this section compare $\gamma(\mathbb Ef)$ with the mean of $\sqrt{\gamma(f)^2+\|\nabla f\|^2}$ for functions $f$ of independent bits and two discrete
+gradients. For the indicator of a set they bound the size of its boundary from below.
+
+\begin{theorem}[Two inequalities for the Gaussian isoperimetric function]\label{thm:boucheron:profile}
+  \lean{TauCeti.Probability.sq_quantile_gaussianReal_eq_neg_two_mul_log,
+        TauCeti.Probability.sq_quantile_gaussianReal_sub_sq,
+        TauCeti.Probability.two_mul_sq_quantile_mul_sq_le,
+        TauCeti.Probability.sq_gaussianIsoperimetricProfile_sub_sq_mem}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Lemma~10.5, there for $0\le x\le c\le\frac12$}
+Let $0<c-|x|$ and $c+|x|<1$. Then
+\[
+ \gamma(c+x)^2+\gamma(c-x)^2+2x^2-2\gamma(c)^2\ge2\gamma'(c)^2x^2 .
+\]
+If $x\ge0$ and $c\le\frac12$, then $0\le\gamma(c+x)^2-\gamma(c-x)^2\le4\gamma(c)\gamma'(c)x$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By definition $\gamma=\varphi\circ\Phi^{-1}$, so $\gamma'(u)^2=-2\log(\sqrt{2\pi}\,\gamma(u))$. Since $\gamma\gamma''=-1$, the second derivative of $\gamma^2$ is $2(\gamma')^2-2$. Let $D(x)$ be the left-hand side of the first inequality minus the right-hand side. Then $D(0)=D'(0)=0$ and
+\[
+ D''(x)=2\bigl(\gamma'(c+x)^2+\gamma'(c-x)^2-2\gamma'(c)^2\bigr)=4\log\frac{\gamma(c)^2}{\gamma(c+x)\gamma(c-x)} .
+\]
+Because $\gamma$ is concave, $\gamma(c)$ is at least the arithmetic mean of $\gamma(c+x)$ and $\gamma(c-x)$, hence at least their geometric mean, and $D''\ge0$.
+
+Now let $x\ge0$ and $c\le\frac12$. The point $c+x$ lies between $c-x$ and $1-(c-x)$, where $\gamma$ has the same value. By concavity $\gamma(c+x)\ge\gamma(c-x)$. The function $E(x)=\gamma(c+x)^2-\gamma(c-x)^2$ has $E(0)=0$, $E'(0)=4\gamma(c)\gamma'(c)$ and $E''(x)=2\gamma'(c+x)^2-2\gamma'(c-x)^2=4\log\frac{\gamma(c-x)}{\gamma(c+x)}\le0$. So $E$ is below its tangent at $0$.
+\end{proof}
+
+\begin{theorem}[One bit]\label{thm:boucheron:two-point}
+  \lean{TauCeti.Probability.gaussianIsoperimetricProfile_add_div_two_le,
+        TauCeti.Probability.gaussianIsoperimetricProfile_mul_add_one_sub_mul_le}
+  \leanok
+  \uses{thm:boucheron:profile}
+\litsource{Boucheron--Lugosi--Massart, Lemmas~10.4 and~10.9, the second one for $0<p<1$ and $b\le a$}
+Let $a,b\in[0,1]$. With $x=\frac{a-b}2$,
+\[
+ \gamma\Bigl(\frac{a+b}2\Bigr)\le\frac12\sqrt{\gamma(a)^2+x^2}+\frac12\sqrt{\gamma(b)^2+x^2} .
+\]
+For $0<p\le1$ and $q=1-p$,
+\[
+ \gamma(pa+qb)\le p\sqrt{\gamma(a)^2+2\log\tfrac1p\,(a-b)^2}+q\,\gamma(b) .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Both sides are continuous in $(a,b)$, so we may assume $0<a,b<1$.
+
+\emph{First inequality.} By the symmetries $a\leftrightarrow b$ and $\gamma(1-u)=\gamma(u)$ we may assume $b\le a$ and $c=\frac{a+b}2\le\frac12$. Put $A=\gamma(a)^2+x^2$ and $B=\gamma(b)^2+x^2$. The claim is $4\gamma(c)^2\le A+B+2\sqrt{AB}$. It follows from $(4\gamma(c)^2-A-B)^2\le4AB$, which is the same as
+$(A-B)^2\le8\gamma(c)^2\bigl(A+B-2\gamma(c)^2\bigr)$. By Theorem~\ref{thm:boucheron:profile} the left-hand side is at most $16\gamma(c)^2\gamma'(c)^2x^2$ and the right-hand side is at least this number.
+
+\emph{Second inequality.} Fix $b$ and let $m=pt+qb$. Consider
+\[
+ F(t)=p^2\bigl(\gamma(t)^2+2\log\tfrac1p\,(t-b)^2\bigr)-\bigl(\gamma(m)-q\gamma(b)\bigr)^2 .
+\]
+We have $F(b)=F'(b)=0$. With $\gamma\gamma''=-1$ and the formula for $(\gamma')^2$,
+\[
+ \frac{F''(t)}{2p^2}=2\log\frac{\gamma(m)}{p\,\gamma(t)}-\frac{q\gamma(b)}{\gamma(m)} .
+\]
+Let $u=q\gamma(b)/\gamma(m)$. By concavity $p\gamma(t)\le\gamma(m)-q\gamma(b)$, that is, $p\gamma(t)/\gamma(m)\le1-u$. So $F''(t)/(2p^2)\ge-2\log(1-u)-u\ge u\ge0$. Hence $F\ge0$ between $b$ and $a$, on either side of $b$, and $F(a)\ge0$ gives the claim.
+\end{proof}
+
+\begin{theorem}[The Gaussian isoperimetric function near zero]\label{thm:boucheron:profile-zero}
+  \lean{TauCeti.Probability.gaussianIsoperimetricProfile_le_mul_sqrt,
+        TauCeti.Probability.mul_sqrt_le_gaussianIsoperimetricProfile,
+        TauCeti.Probability.tendsto_gaussianIsoperimetricProfile_div_mul_sqrt}
+  \leanok
+  \uses{thm:boucheron:two-point, thm:boucheron:profile}
+\litsource{Boucheron--Lugosi--Massart, Lemma~10.3, there with both bounds on $[0,\frac12]$; proof in Exercise~10.4}
+For $0\le x\le1$, $\gamma(x)\le x\sqrt{2\log(1/x)}$. For $0\le x\le\frac12$, $\gamma(x)\ge x\sqrt{\frac12\log(1/x)}$. Moreover
+\[
+ \lim_{x\downarrow0}\frac{\gamma(x)}{x\sqrt{2\log(1/x)}}=1 .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The upper bound is the second inequality of Theorem~\ref{thm:boucheron:two-point} with $p=x$, $a=1$ and $b=0$.
+
+Let $0<x\le\frac12$, $t=-\Phi^{-1}(x)\ge0$ and $y=(\gamma(x)/x)^2$. Then $\sqrt y=\varphi(t)/(1-\Phi(t))$ is the hazard function of the Gaussian law at $t$. The function $y-t^2$ is increasing in $t$, and at $t=0$ it is $\frac2\pi$. Hence $t^2\le y-\frac2\pi$. Since $t^2=-2\log(\sqrt{2\pi}\,\gamma(x))$,
+\[
+ 2\log\tfrac1x=\log y+t^2+\log(2\pi)\le(y-1)+\bigl(y-\tfrac2\pi\bigr)+\log(2\pi)\le4y .
+\]
+The last step uses $y\ge\frac2\pi$ and $\log(2\pi)\le1+\frac6\pi$. This is the lower bound. It shows $y\to\infty$ as $x\downarrow0$. By the same identity
+$2\log\frac1x\le y+\log y+\log(2\pi)$, and the upper bound is $y\le2\log\frac1x$. So $y/(2\log\frac1x)\to1$.
+\end{proof}
+
+\begin{theorem}[From one coordinate to many]\label{thm:boucheron:tensorization}
+  \lean{MeasureTheory.apply_lmarginal_le, MeasureTheory.apply_lintegral_pi_le,
+        ProbabilityTheory.apply_integral_pi_bool_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Lemma~10.6, there for $r=2$, $M=1$ and identical spaces}
+Let $X_1,\dots,X_n$ be independent variables with values in arbitrary spaces, let $1\le r<\infty$ and $\alpha\ge0$. For a function $g$ of the variable $X_i$ let $N_ig\ge0$ be a function, the length of a gradient. Assume that $N_i\bigl(\int g_\omega\,d\nu(\omega)\bigr)\le\int N_ig_\omega\,d\nu(\omega)$ for probability measures $\nu$, and that
+\[
+ \alpha(\mathbb Eg(X_i))\le\mathbb E\bigl(\alpha(g(X_i))^r+N_ig(X_i)^r\bigr)^{1/r}
+\]
+for all $i$ and all functions $g$ with values in $[0,M]$. Then for all functions $f$ of $X=(X_1,\dots,X_n)$ with values in $[0,M]$,
+\[
+ \alpha(\mathbb Ef(X))\le\mathbb E\Bigl(\alpha(f(X))^r+\sum_iN_if(X)^r\Bigr)^{1/r},
+\]
+where $N_i$ acts on $f$ as a function of the coordinate $i$. All functions are measurable.
+\end{theorem}
+\begin{proof}
+  \leanok
+For a set $S$ of coordinates let $T_Sf$ be the average of $f$ over the coordinates in $S$. We show by induction on $S$ that $\alpha(T_Sf)\le T_S\bigl(\alpha(f)^r+\sum_{i\in S}(N_if)^r\bigr)^{1/r}$ at every point. For $S=\emptyset$ this is an equality. Let $i\notin S$, and apply the inequality for one coordinate to $T_Sf$ as a function of the coordinate $i$. Then $\alpha(T_{S\cup\{i\}}f)$ is at most the average over the coordinate $i$ of $\bigl(\alpha(T_Sf)^r+(N_iT_Sf)^r\bigr)^{1/r}$. Here $\alpha(T_Sf)$ is bounded by the induction hypothesis, and $N_iT_Sf\le T_SN_if$ by assumption. Minkowski's inequality in the form $\bigl((\int A)^r+(\int B)^r\bigr)^{1/r}\le\int(A^r+B^r)^{1/r}$ moves both averages $T_S$ outside.
+\end{proof}
+
+\begin{theorem}[Bobkov's inequality]\label{thm:boucheron:bobkov}
+  \lean{ProbabilityTheory.gaussianIsoperimetricProfile_integral_pi_bool_le_of_uniform}
+  \leanok
+  \uses{thm:boucheron:two-point, thm:boucheron:tensorization}
+\litsource{Boucheron--Lugosi--Massart, Theorem~10.2}
+Let $X$ be uniformly distributed on $\{-1,1\}^n$, let $f:\{-1,1\}^n\to[0,1]$, and let $\nabla_if(x)=\frac12\bigl(f(x)-f(\bar x^{(i)})\bigr)$, where $\bar x^{(i)}$ is $x$ with the coordinate $i$ flipped. Then
+\[
+ \gamma(\mathbb Ef(X))\le\mathbb E\sqrt{\gamma(f(X))^2+\|\nabla f(X)\|^2} .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The first inequality of Theorem~\ref{thm:boucheron:two-point} is the case $n=1$. Since $|\nabla_i\int g_\omega\,d\nu|\le\int|\nabla_ig_\omega|\,d\nu$, Theorem~\ref{thm:boucheron:tensorization} applies with $r=2$.
+\end{proof}
+
+\begin{theorem}[The inequality of Tillich and Z\'emor]\label{thm:boucheron:tillich-zemor}
+  \lean{ProbabilityTheory.gaussianIsoperimetricProfile_integral_pi_bool_le}
+  \leanok
+  \uses{thm:boucheron:two-point, thm:boucheron:tensorization}
+\litsource{Boucheron--Lugosi--Massart, Theorem~10.8, there for increasing functions and equal parameters $p_i$}
+Let $X_1,\dots,X_n$ be independent with values in $\{-1,1\}$ and $\mathbb P(X_i=1)=p_i$. For every $f:\{-1,1\}^n\to[0,1]$,
+\[
+ \gamma(\mathbb Ef(X))\le\mathbb E\Bigl(\gamma(f(X))^2+\sum_{i:\,X_i=1}2\log\tfrac1{p_i}\bigl(f(X)-f(\bar X^{(i)})\bigr)^2\Bigr)^{1/2} .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The second inequality of Theorem~\ref{thm:boucheron:two-point} is the case $n=1$. Theorem~\ref{thm:boucheron:tensorization} applies as before, with the length $N_ig(y)=\mathbf 1_{y=1}\sqrt{2\log(1/p_i)}\,|g(1)-g(-1)|$.
+\end{proof}
+
+For a finite set $U$ and $p\in[0,1]$ let $\mathbf P_p$ be the law of the random subset $s$ of $U$ that contains each element independently with probability $p$. Let $S$ be a family of sets. As in Lemma~\ref{lem:vanhandel:setbernoulli-cube}, $i$ is pivotal at $s$ if exactly one of $s\cup\{i\}$ and $s\setminus\{i\}$ belongs to $S$. Let
+\[
+ h_S(s)=\#\{i\in s:\ i\text{ is pivotal at }s\},\qquad I^p(S)=\sum_{i\in U}\mathbf P_p[i\text{ is pivotal}] .
+\]
+$I^p(S)$ is the total influence. If $S$ is increasing, $h_S(s)$ is the number of elements whose removal takes $s$ out of $S$, and it vanishes outside $S$.
+
+\begin{theorem}[Isoperimetric inequalities for families of sets]\label{thm:boucheron:pivotal-isoperimetry}
+  \lean{ProbabilityTheory.integral_setBernoulli,
+        ProbabilityTheory.sq_integral_le_measureReal_ne_zero_mul_integral_sq,
+        ProbabilityTheory.integral_ncard_mem_pivotalSet,
+        ProbabilityTheory.gaussianIsoperimetricProfile_setBernoulli_real_le,
+        ProbabilityTheory.sq_gaussianIsoperimetricProfile_setBernoulli_real_le,
+        ProbabilityTheory.four_mul_sq_gaussianIsoperimetricProfile_setBernoulli_real_le}
+  \leanok
+  \uses{thm:boucheron:bobkov, thm:boucheron:tillich-zemor, thm:vanhandel:margulis-russo}
+\litsource{Boucheron--Lugosi--Massart, Corollaries~10.7 (there with the constant $2$ in place of $4$) and~10.10 (there for increasing families)}
+For every family $S$, $\mathbf E_ph_S=p\,I^p(S)$ and
+\[
+ \gamma(\mathbf P_p[S])\le\sqrt{2\log\tfrac1p}\;\mathbf E_p\sqrt{h_S},\qquad
+ \gamma(\mathbf P_p[S])^2\le2p\log\tfrac1p\;\mathbf P_p[h_S>0]\;I^p(S) .
+\]
+For $p=\frac12$ also $4\gamma(\mathbf P[S])^2\le\mathbf P[\text{some }i\in U\text{ is pivotal}]\;I(S)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The events $\{i\in s\}$ and $\{i\text{ is pivotal}\}$ are independent, which gives $\mathbf E_ph_S=pI^p(S)$. For the indicator $f$ of $S$, $\gamma(f)=0$. In Theorem~\ref{thm:boucheron:tillich-zemor} the sum of the squared differences over the $i\in s$ is $h_S$. This is the first inequality. The second one follows from $(\mathbf E\sqrt{h_S})^2\le\mathbf P[h_S>0]\,\mathbf Eh_S$, which is the Cauchy--Schwarz inequality.
+
+For $p=\frac12$ use Theorem~\ref{thm:boucheron:bobkov}. There $\|\nabla f\|^2$ is a quarter of the number of pivotal $i\in U$, with mean $\frac14I(S)$. The Cauchy--Schwarz inequality gives the claim.
+\end{proof}
+
+\begin{theorem}[Influences and surface]\label{thm:boucheron:influence-surface}
+  \lean{ProbabilityTheory.mul_sqrt_sum_sq_pivotalSet_le}
+  \leanok
+  \uses{thm:boucheron:pivotal-isoperimetry}
+\litsource{Boucheron--Lugosi--Massart, Remark~10.3}
+For every family $S$, $\;p\,\bigl(\sum_{i\in U}\mathbf P_p[i\text{ is pivotal}]^2\bigr)^{1/2}\le\mathbf E_p\sqrt{h_S}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $Y$ be the vector of the indicators of the events that $i\in s$ and $i$ is pivotal. Then $\|Y\|=\sqrt{h_S}$, and the coordinates of $\mathbf E_pY$ are $p\,\mathbf P_p[i\text{ is pivotal}]$. Use $\|\mathbf EY\|\le\mathbf E\|Y\|$.
+\end{proof}
+
+\begin{theorem}[Margulis]\label{thm:boucheron:margulis}
+  \lean{ProbabilityTheory.sqrt_mul_gaussianIsoperimetricProfile_le_mul_sum_pivotalSet,
+        IsUpperSet.sqrt_mul_sub_le_quantile_sub_quantile,
+        IsUpperSet.sqrt_exp_one_mul_sub_le_quantile_sub_quantile,
+        IsUpperSet.setBernoulli_real_le_cdf, IsUpperSet.cdf_le_setBernoulli_real}
+  \leanok
+  \uses{thm:boucheron:pivotal-isoperimetry, thm:vanhandel:margulis-russo}
+\litsource{Boucheron--Lugosi--Massart, Theorem~10.11, which is the case $\mathbf P_p[S]=\frac12$ or $\mathbf P_q[S]=\frac12$ of the first inequality}
+Let $S$ be an increasing family with $U\in S$ and $\emptyset\notin S$. Let $k$ be a number such that $h_S(s)\ge k$ for all $s\subseteq U$ with $h_S(s)>0$. For $0<p\le q<1$,
+\[
+ \Phi^{-1}(\mathbf P_q[S])-\Phi^{-1}(\mathbf P_p[S])\ge\sqrt{2k}\Bigl(\sqrt{\log\tfrac1p}-\sqrt{\log\tfrac1q}\Bigr)\ge\sqrt{ek}\,(q-p) .
+\]
+So $\mathbf P_p[S]$ grows from $\varepsilon$ to $1-\varepsilon$ in an interval of length at most $2\Phi^{-1}(1-\varepsilon)/\sqrt{ek}$. If $\mathbf P_c[S]=\frac12$, then $\mathbf P_p[S]$ is at most $\Phi\bigl(\sqrt{2k}\,(\sqrt{\log(1/c)}-\sqrt{\log(1/p)})\bigr)$ for $0<p\le c$, and at least this number for $p\ge c$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By assumption $h_S\ge\sqrt k\sqrt{h_S}$. With Theorem~\ref{thm:boucheron:pivotal-isoperimetry},
+\[
+ p\,I^p(S)=\mathbf E_ph_S\ge\sqrt k\,\mathbf E_p\sqrt{h_S}\ge\sqrt{\frac{k}{2\log(1/p)}}\;\gamma(\mathbf P_p[S]) .
+\]
+By the Margulis--Russo formula $I^p(S)$ is the derivative of $\mathbf P_p[S]$, and $\frac1\gamma$ is the derivative of $\Phi^{-1}$. So the derivative of $\Phi^{-1}(\mathbf P_p[S])$ is at least $\frac1p\sqrt{\frac{k}{2\log(1/p)}}$, which is the derivative of $-\sqrt{2k\log(1/p)}$. This gives the first inequality.
+
+For the second one, $-\sqrt{\log(1/t)}$ has the derivative $\bigl(2t\sqrt{\log(1/t)}\bigr)^{-1}$. By $\log z\le z-1$ with $z=\frac1{et^2}$ we have $2et^2\log\frac1t\le1$, so this derivative is at least $\sqrt{e/2}$. If $\mathbf P_c[S]=\frac12$, then $S$ satisfies the two conditions, $0<c<1$ and $\Phi^{-1}(\frac12)=0$.
+\end{proof}
+
+\begin{theorem}[Connectivity of a random subgraph]\label{thm:boucheron:random-subgraph}
+  \lean{SimpleGraph.IsEdgeConnected.le_encard_setOf_preconnected_deleteEdges_sdiff,
+        SimpleGraph.isUpperSet_setOf_not_preconnected_deleteEdges,
+        SimpleGraph.IsEdgeConnected.le_ncard_mem_pivotalSet,
+        SimpleGraph.IsEdgeConnected.sqrt_mul_sub_le_quantile_sub_quantile}
+  \leanok
+  \uses{thm:boucheron:margulis}
+\litsource{Boucheron--Lugosi--Massart, Example~10.12, there without the constant}
+Let $G$ be a finite graph with at least two vertices that stays connected after the removal of any $k-1$ edges, $k\ge1$. Remove each edge independently with probability $p$, and let $P(p)$ be the probability that the remaining graph is disconnected. For $0<p\le q<1$,
+\[
+ \Phi^{-1}(P(q))-\Phi^{-1}(P(p))\ge\sqrt{ek}\,(q-p) .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $S$ be the increasing family of the sets $s$ of edges for which $G\setminus s$ is disconnected. Let the edge $\{a,b\}\in s$ be pivotal at $s\in S$. Then $G\setminus s$ is disconnected and becomes connected with the edge $\{a,b\}$. So it has exactly two components, the one of $a$ and the one of $b$. All edges of $G$ between the two components belong to $s$, and each of them makes $G\setminus s$ connected, so each is pivotal. There are at least $k$ of them, because their removal disconnects $G$. Hence $h_S(s)\ge k$, and Theorem~\ref{thm:boucheron:margulis} applies.
+\end{proof}
+
+\begin{remark}[Differences to the book]\label{rem:boucheron:cube}
+In the book, Theorem~10.8 is for increasing $f$. For such functions $\bigl(f(x)-f(\bar x^{(i)})\bigr)_+$ is zero if $x_i=-1$, so both forms of the gradient agree. The restriction is not needed: the function $F$ in the proof of Theorem~\ref{thm:boucheron:two-point} is convex on both sides of $b$. For a function that is not increasing, the squared differences at the points with $X_i=1$ appear without the positive part.
+For the same reason Theorem~\ref{thm:boucheron:pivotal-isoperimetry} holds for every family of sets.
+\end{remark}
+
 \section{Entropies of a convex function (Chapter~14)}
 
 The entropy method rests on two functionals: the variance, for $\Phi(x)=x^2$, and the entropy, for $\Phi(x)=x\log x$. Both are the gap in
@@ -335,24 +563,24 @@ The limit is a quotient of derivatives in $r$ at $r=2$. The inequality for two p
 
 \begin{theorem}[Generalized Efron--Stein inequalities]\label{thm:boucheron:moment-recursion}
   \lean{MeasureTheory.ofReal_integral_posPart_rpow_sub_le, MeasureTheory.ofReal_integral_posPart_rpow_sub_le_of_le,
-        Real.abs_max_sub_rpow_sub_le}
+        Real.abs_max_rpow_sub_le}
   \leanok
-\litsource{Boucheron--Lugosi--Massart, Lemma~15.1 with $m=\mathbb EZ$, and Lemma~15.2 with $m=0$; a general $m$ is not in the book}
-Let $Z$ be a function of independent variables, $m\in\mathbb R$, $Y=(Z-m)_+$, $q/2\le\alpha\le q-1$ and $\mathbb EY^q<\infty$. With an independent copy in the coordinate $i$, which changes $Z$ into $Z_i'$,
+\litsource{Boucheron--Lugosi--Massart, Lemmas~15.1, 15.2 and~15.3; the common form with $S$ and $w$ is not in the book}
+Let $Z$, $S$ and $w$ be functions of independent variables, $q/2\le\alpha\le q-1$, $Y=S_+$ and $\mathbb EY^q<\infty$. Let $Z_i'$ and $S_i'$ be the values after the coordinate $i$ is replaced by an independent copy. Suppose that $S\le w$, and that $S_i'\le w$ and $|S-S_i'|\le Z-Z_i'$ whenever $Z_i'\le Z$. Then
 \[
- \mathbb EY^q\le(\mathbb EY^\alpha)^{q/\alpha}+\alpha(q-\alpha)\,\mathbb E\bigl[V^+Y^{q-2}\bigr],\qquad V^+=\sum_i\mathbb E'(Z-Z_i')_+^2 .
+ \mathbb EY^q\le(\mathbb EY^\alpha)^{q/\alpha}+\alpha(q-\alpha)\,\mathbb E\bigl[V^+w_+^{q-2}\bigr],\qquad V^+=\sum_i\mathbb E'(Z-Z_i')_+^2 .
 \]
-If $Z_i\le Z$ is measurable and does not depend on the coordinate $i$, for all $i$, then
+If $S_i\le w$ is measurable and does not depend on the coordinate $i$, for all $i$, and $S\le w$, then
 \[
- \mathbb EY^q\le(\mathbb EY^\alpha)^{q/\alpha}+\frac{q(q-\alpha)}2\,\mathbb E\bigl[VY^{q-2}\bigr],\qquad V=\sum_i(Z-Z_i)^2 .
+ \mathbb EY^q\le(\mathbb EY^\alpha)^{q/\alpha}+\frac{q(q-\alpha)}2\,\mathbb E\bigl[Vw_+^{q-2}\bigr],\qquad V=\sum_i(S-S_i)^2 .
 \]
-For the negative part apply the first inequality to $-Z$.
+Let $m$ be a real number, in the book $m=\mathbb EZ$. The choice $S=w=Z-m$ gives the first two inequalities of Lemma~15.1, and Lemma~15.2 for $m=0$. The third inequality of Lemma~15.1 is the first one for $-Z$. The choice $S=m-Z$ and $w=m-Z+M$, where $M\ge0$ bounds $Z-Z_i'$ or $Z-Z_i$, gives Lemma~15.3.
 \end{theorem}
 \begin{proof}
   \leanok
   \uses{thm:boucheron:sobolev-general, thm:boucheron:class-examples}
-Use Theorem~\ref{thm:boucheron:sobolev-general} with $\Phi(x)=x^{q/\alpha}$, where $1\le q/\alpha\le2$, and $\eta(z)=(z-m)_+^\alpha$. Then $\psi(\eta(z))=(z-m)_+^{q-\alpha}$ and $\Phi'(\eta(z))=\frac q\alpha(z-m)_+^{q-\alpha}$. A
-power $(z-m)_+^\beta$ with $\beta\ge1$ is Lipschitz on $(-\infty,Z]$ with the constant $\beta Y^{\beta-1}$. The product of the two constants is $\alpha(q-\alpha)Y^{q-2}$ or $q(q-\alpha)Y^{q-2}$.
+Use Theorem~\ref{thm:boucheron:sobolev-general} with $\Phi(x)=x^{q/\alpha}$, where $1\le q/\alpha\le2$, and $\eta(z)=z_+^\alpha$. Then $\psi(\eta(z))=z_+^{q-\alpha}$ and $\Phi'(\eta(z))=\frac q\alpha z_+^{q-\alpha}$. A
+power $z_+^\beta$ with $\beta\ge1$ is Lipschitz on $(-\infty,w]$ with the constant $\beta w_+^{\beta-1}$. The product of the two constants is $\alpha(q-\alpha)w_+^{q-2}$ or $q(q-\alpha)w_+^{q-2}$.
 \end{proof}
 
 \begin{remark}[A missing condition in Lemma~15.1]\label{rem:boucheron:moment-recursion}
@@ -364,13 +592,308 @@ The first inequality of Lemma~15.1 is stated without the condition $Z_i\le Z$, w
 $(Z-Z_1)^2Z_+=0$, but $\mathbb EZ_+^3=\frac12>(\frac12)^{3/2}=(\mathbb EZ_+^2)^{3/2}$.
 \end{remark}
 
+\begin{lemma}[Solution of the recursion]\label{lem:boucheron:recursion-solution}
+  \lean{ENNReal.sq_le_of_rpow_le_add_mul_rpow, ENNReal.sq_le_of_moment_recursion,
+        MeasureTheory.lintegral_mul_rpow_sub_two_le, MeasureTheory.eLpNorm'_rpow_le_of_lintegral_rpow_le,
+        MeasureTheory.eLpNorm'_sq_le_of_moment_recursion, Real.monotoneOn_one_sub_inv_rpow,
+        Real.one_sub_inv_rpow_le_exp_neg_one}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, proofs of Theorems~15.5 and~15.7; the common statement is not in the book}
+Let $Y,V,d\ge0$ be functions on a probability space, $q\ge2$, $\|Y\|_q<\infty$ and $\mathbb EY^2\le\mathbb EV$. Suppose that, for $2<r\le q$,
+\[
+ \mathbb EY^r\le(\mathbb EY^{r-1})^{r/(r-1)}+a_r\,\mathbb E\bigl[V(Y+d)^{r-2}\bigr].
+\]
+Let $B_r$ and $\delta_r$ satisfy, for $r\in[2,q]$, the inequalities $\|d\|_r^2\le\delta_r^2B_r$ and
+\[
+ \Bigl(1-\frac1r\Bigr)^{r/2}B_r+a_r\|V\|_{r/2}(1+\delta_r)^{r-2}\le B_r,
+\]
+$\|V\|_{r/2}\le(1-\frac1r)B_r$ for $r\le3$, and $B_{r-1}\le(1-\frac1r)B_r$ for $r>3$. Then $\|Y\|_q^2\le B_q$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Write $m_r=\|Y\|_r$. The inequalities of H\"older, with the exponents $r/2$ and $r/(r-2)$, and Minkowski give
+\[
+ m_r^r\le m_{r-1}^r+a_r\|V\|_{r/2}\,(m_r+\|d\|_r)^{r-2}.
+\]
+We show $m_r^2\le B_r$ by induction on the integer part of $r$. For $r\le3$ we have $m_{r-1}^2\le m_2^2\le\mathbb EV\le\|V\|_{r/2}\le(1-\frac1r)B_r$. For $r>3$ the induction hypothesis gives $m_{r-1}^2\le B_{r-1}\le(1-\frac1r)B_r$. Suppose that $m_r^2>B_r$. Then $\|d\|_r\le\delta_rm_r$ and
+\[
+ m_{r-1}^r\le\Bigl(1-\frac1r\Bigr)^{r/2}B_r^{r/2}\le\Bigl(1-\frac1r\Bigr)^{r/2}B_r\,m_r^{r-2}.
+\]
+Hence $m_r^r\le B_r\,m_r^{r-2}$, so $m_r^2\le B_r$, a contradiction. This step replaces the concave function $f_q$ in the book. The inequality of Minkowski replaces the convexity argument with the parameter $\theta$ in the proof of Theorem~15.7, and no separate argument is needed for $q<3$.
+\end{proof}
+
+\begin{theorem}[Moment inequalities]\label{thm:boucheron:moments}
+  \lean{ProbabilityTheory.eLpNorm_posPart_sub_integral_sq_le, ProbabilityTheory.eLpNorm_posPart_sub_integral_sq_le_of_le,
+        MeasureTheory.eLpNorm'_sq_le_div_mul_of_moment_recursion, ProbabilityTheory.evariance_pi_le_sum_lintegral_sub_sq,
+        Real.one_div_one_sub_one_sub_inv_rpow_le}
+  \leanok
+  \uses{thm:boucheron:moment-recursion}
+\litsource{Boucheron--Lugosi--Massart, Theorems~15.5 and~15.6}
+Let $Z$ be a measurable function of independent variables, let $q\ge2$ be real, and let
+\[
+ \kappa_q=\frac12\Bigl(1-\Bigl(1-\frac1q\Bigr)^{q/2}\Bigr)^{-1}\le\kappa=\frac{\sqrt e}{2(\sqrt e-1)}<1.271 .
+\]
+With $V^+=\sum_i\mathbb E'(Z-Z_i')_+^2$,
+\[
+ \|(Z-\mathbb EZ)_+\|_q^2\le2\kappa_q(q-1)\,\|V^+\|_{q/2} .
+\]
+If $Z_i\le Z$ is measurable and does not depend on the coordinate $i$, for all $i$, then with $V=\sum_i(Z-Z_i)^2$
+\[
+ \|(Z-\mathbb EZ)_+\|_q^2\le\kappa_q\,q\,\|V\|_{q/2} .
+\]
+For the negative part apply the first inequality to $-Z$. Nothing is assumed about the integrability of $Z$: a finite right side implies $\mathbb EZ^2<\infty$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:boucheron:recursion-solution, thm:boucheron:moment-recursion}
+\emph{Bounded $Z$.} Theorem~\ref{thm:boucheron:moment-recursion} with $\alpha=r-1$ gives the recursion with $d=0$, and with $a_r=r-1$ or $a_r=r/2$. The Efron--Stein inequality gives $\mathbb E(Z-\mathbb EZ)_+^2\le\mathbb EV$. Apply Lemma~\ref{lem:boucheron:recursion-solution} with $\delta_r=0$ and $B_r=2\kappa_ra_r\|V\|_{r/2}$. Its conditions hold since $(1-1/r)^{r/2}$ is nondecreasing in $r$ and at least $\frac12$ for $r\ge2$, and since $a_{r-1}\le(1-\frac1r)a_r$.
+
+\emph{General $Z$.} If $\|V\|_{q/2}<\infty$, then $\operatorname{Var}Z\le\mathbb EV<\infty$ by the Efron--Stein inequality, which holds with the value $\infty$ allowed. Let $T_k=\max(-k,\min(k,Z))$. The projection to $[-k,k]$ decreases all increments, so $V$ is also a bound for $T_k$. Since $\mathbb ET_k\to\mathbb EZ$, Fatou's lemma gives the inequality for $Z$.
+\end{proof}
+
+\begin{theorem}[The other tail under bounded increments]\label{thm:boucheron:moments-bounded}
+  \lean{ProbabilityTheory.eLpNorm_posPart_sub_integral_sq_le_max, ProbabilityTheory.eLpNorm_posPart_sub_integral_sq_le_max_of_sub_le,
+        MeasureTheory.eLpNorm'_sq_le_mul_max_of_moment_recursion, Real.exp_neg_half_add_exp_div_le_one,
+        Real.exp_neg_half_add_exp_div_two_mul_le_one}
+  \leanok
+  \uses{thm:boucheron:moment-recursion}
+\litsource{Boucheron--Lugosi--Massart, Theorem~15.7 and Exercise~15.3, for $-Z$}
+Let $Z$ be a measurable function of independent variables, let $M$ be measurable, and let $q\ge2$ be real. If $Z_i'-Z\le M$ for all $i$ and all values of the variables, and $V^-=\sum_i\mathbb E'(Z_i'-Z)_+^2$, then
+\[
+ \|(Z-\mathbb EZ)_+\|_q^2\le C\,q\,\max\bigl(\|V^-\|_{q/2},\,q\,\|M\|_q^2\bigr)
+\]
+for every $C>0$ with $e^{-1/2}+C^{-1}e^{1/\sqrt C}\le1$, for example $C=4.16$. If $Z_i$ is measurable, does not depend on the coordinate $i$, and $Z_i-Z\le M$, the same bound holds with $V=\sum_i(Z-Z_i)^2$ and every $C>0$ with
+$e^{-1/2}+(2C)^{-1}e^{1/\sqrt C}\le1$, for example $C=2.42$. The book has the statements for $-Z$, and in the exercise the additional condition that the increments have one sign, which is not needed.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:boucheron:recursion-solution, thm:boucheron:moment-recursion, thm:boucheron:moments}
+As for Theorem~\ref{thm:boucheron:moments}, with $S=Z-\mathbb EZ$ and $w=S+M_+$ in Theorem~\ref{thm:boucheron:moment-recursion}. The recursion holds with $d=M_+$ and $a_r=cr$, where $c=1$ or $c=\frac12$. Let $c_r=\max(\|V\|_{r/2},r\|M_+\|_r^2)$, $B_r=Crc_r$ and $\delta_r=1/(\sqrt C\,r)$ in Lemma~\ref{lem:boucheron:recursion-solution}. Then $\|d\|_r^2\le c_r/r=\delta_r^2B_r$. Since $(1-1/r)^{r/2}\le e^{-1/2}$ and $(1+\delta_r)^{r-2}\le e^{1/\sqrt C}$, the main condition follows from
+$e^{-1/2}+cC^{-1}e^{1/\sqrt C}\le1$. This also gives $C\ge1$, which implies the other two conditions.
+\end{proof}
+
+\begin{theorem}[Moments under a constant bound]\label{thm:boucheron:moments-const}
+  \lean{ProbabilityTheory.eLpNorm_posPart_sub_integral_sq_le_const, ProbabilityTheory.eLpNorm_sub_integral_le_const,
+        MeasureTheory.lintegral_rpow_le_of_moment_recursion, Real.rpow_mul_one_add_mul_rpow_le_one,
+        MeasureTheory.eLpNorm_le_two_rpow_mul_of_posPart_le}
+  \leanok
+  \uses{thm:boucheron:moment-recursion}
+\litsource{Boucheron--Lugosi--Massart, Theorem~15.4 and Exercise~15.1}
+Let $K=1/(e-\sqrt e)$, let $c\ge0$, and let $q\ge2$ be an integer. If $V^+\le c$ almost surely, then
+\[
+ \|(Z-\mathbb EZ)_+\|_q\le\sqrt{Kqc} .
+\]
+If also $V^-\le c$ almost surely, then $\|Z-\mathbb EZ\|_q\le2^{1/q}\sqrt{Kqc}$, and hence $\|Z\|_q\le|\mathbb EZ|+2^{1/q}\sqrt{Kqc}$. The integrability of $Z$ is not assumed.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:moment-recursion, thm:boucheron:moments}
+Theorem~\ref{thm:boucheron:moment-recursion} with $\alpha=q-1$ bounds $\mathbb E(Z-\mathbb EZ)_+^q$ by the moments of orders $q-1$ and $q-2$. Induction on $q$ gives the first bound, since
+\[
+ \Bigl(\frac{q-1}q\Bigr)^{q/2}\Bigl(1+\frac1K\Bigl(\frac{q-2}{q-1}\Bigr)^{(q-2)/2}\Bigr)\le1\qquad(q\ge4),
+\]
+which holds for all real $q\ge4$. Truncation removes the integrability condition, as in Theorem~\ref{thm:boucheron:moments}. The second bound follows from $\|f\|_q^q=\|f_+\|_q^q+\|f_-\|_q^q$.
+\end{proof}
+
+\begin{theorem}[Self-bounding functions]\label{thm:boucheron:self-bounding}
+  \lean{ProbabilityTheory.eLpNorm_le_of_sum_sq_le_mul, ProbabilityTheory.eLpNorm_posPart_sub_integral_le_of_sum_sq_le_mul,
+        ProbabilityTheory.eLpNorm_posPart_integral_sub_sq_le_max_of_sum_sq_le_mul}
+  \leanok
+  \uses{thm:boucheron:moments, thm:boucheron:moments-bounded}
+\litsource{Boucheron--Lugosi--Massart, Corollary~15.8 and Exercise~15.4, the exercise with $\|W\|_q$ in place of $\|M\|_q$ in the first term}
+Let $Z\ge0$ be a measurable function of independent variables, let $Z_i\le Z$ be measurable and not depend on the coordinate $i$, and let $V=\sum_i(Z-Z_i)^2\le WZ$. Then, for all real $q\ge2$ and with $\kappa_q$ from
+Theorem~\ref{thm:boucheron:moments},
+\[
+ \|Z\|_q\le2\mathbb EZ+\kappa_qq\|W\|_q,\qquad
+ \|(Z-\mathbb EZ)_+\|_q\le\sqrt{2\kappa_qq\|W\|_q\,\mathbb EZ}+\kappa_qq\|W\|_q .
+\]
+If moreover $Z-Z_i\le M$ for all $i$, then, for $C$ as in the second part of Theorem~\ref{thm:boucheron:moments-bounded}, for example $C=2.42$,
+\[
+ \|(Z-\mathbb EZ)_-\|_q^2\le C\,q\,\max\bigl(\|W\|_q\,(2\mathbb EZ+\kappa_qq\|W\|_q),\;q\|M\|_q^2\bigr) .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:moments, thm:boucheron:moments-bounded}
+Theorem~\ref{thm:boucheron:moments} and the inequality of Cauchy and Schwarz give $\|(Z-\mathbb EZ)_+\|_q^2\le\kappa_qq\|W\|_q\|Z\|_q$. With $\|Z\|_q\le\mathbb EZ+\|(Z-\mathbb EZ)_+\|_q$ this is a quadratic inequality for
+$\|Z\|_q$, and it gives the first bound if $\|Z\|_q<\infty$. The book uses this finiteness without a comment. In general, apply the bound to $\min(Z,k)$, which satisfies the same condition with $\max(\min(Z_i,k),0)$, and let $k\to\infty$. The second bound follows from the first.
+For the third bound use Theorem~\ref{thm:boucheron:moments-bounded} for $-Z$ and the first bound.
+\end{proof}
+
+\begin{remark}[The first term in Exercise~15.4]\label{rem:boucheron:exercise-15-4}
+\litsource{Boucheron--Lugosi--Massart, Exercise~15.4; the counterexample is not in the book and is not formalized}
+The exercise states the last bound with $\|M\|_q(2\mathbb EZ+2q\|W\|_q)$ as the first term. This is false. Let $S$ be the sum of $n$ random signs, $S_i$ the sum without the sign $i$, $Z=S^2$ and $Z_i=(|S_i|-1)_+^2$. Then $Z_i\le Z$, and
+$0\le Z-Z_i\le M$ and $V\le WZ$ with $M=4|S|$ and $W=16n$, because $|S|-|S_i|+1\in[0,2]$. For $q=2$ we have $\|M\|_2=4\sqrt n$ and $\mathbb EZ=n$, so the printed bound of $\|(Z-\mathbb EZ)_-\|_2^2$ has the order $n^{3/2}$. But
+$(Z-\mathbb EZ)/n$ converges in law to $\xi^2-1$ with a standard Gaussian variable $\xi$, and the left side has the order $n^2$.
+\end{remark}
+
+\section{Moments of sums and suprema (Sections 15.4 to 15.6)}
+
+The theorems above give moment inequalities for sums of independent variables, and for suprema of such sums over a countable index set $T$. A single sum is the case where $T$ has one element. In this section $\kappa=1.271$ and $K=1/(e-\sqrt e)$.
+
+\begin{theorem}[Sums and suprema of nonnegative variables]\label{thm:boucheron:nonnegative-sums}
+  \lean{ProbabilityTheory.eLpNorm_iSup_sum_le, ProbabilityTheory.eLpNorm_posPart_iSup_sum_sub_integral_le,
+        ProbabilityTheory.eLpNorm_posPart_integral_sub_iSup_sum_sq_le, ProbabilityTheory.eLpNorm_sum_le_two_mul_add_mul}
+  \leanok
+  \uses{thm:boucheron:self-bounding, thm:boucheron:moments-const, thm:boucheron:small-exponents}
+\litsource{Boucheron--Lugosi--Massart, Theorems~15.10 and~15.13}
+Let $T$ be countable, let $X_{1},\dots,X_n$ be independent families $(X_{i,t})_{t\in T}$ of nonnegative variables, bounded in $t$, and let $Z=\sup_t\sum_iX_{i,t}$ and $M=\max_i\sup_tX_{i,t}$. For all real $q\ge2$,
+\[
+ \|Z\|_q\le2\mathbb EZ+\kappa q\|M\|_q,\qquad
+ \|(Z-\mathbb EZ)_+\|_q\le\sqrt{2\kappa q\|M\|_q\,\mathbb EZ}+\kappa q\|M\|_q .
+\]
+For all integers $q\ge2$,
+\[
+ \|(Z-\mathbb EZ)_-\|_q\le\Bigl(Kq\sum_i\mathbb E\sup_tX_{i,t}^2\Bigr)^{1/2} .
+\]
+If $T$ has one element, the first bound holds for all real $q\ge1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:self-bounding, thm:boucheron:moments-const, thm:boucheron:small-exponents}
+Let $Z_i$ be the supremum of the sums without the summand $i$. The sums with one summand left out add up to $n-1$ times the full sum, so $\sum_iZ_i\ge(n-1)Z$ and $\sum_i(Z-Z_i)\le Z$. Moreover $0\le Z-Z_i\le M$. Hence $V\le MZ$, and Theorem~\ref{thm:boucheron:self-bounding} applies.
+For the lower deviation, $V^-\le\sum_i\mathbb E\sup_tX_{i,t}^2$, and Theorem~\ref{thm:boucheron:moments-const} applies to $-Z$. For $1\le q\le2$ and one element of $T$ see Theorem~\ref{thm:boucheron:small-exponents}.
+\end{proof}
+
+\begin{theorem}[Exponents between one and two]\label{thm:boucheron:small-exponents}
+  \lean{ENNReal.rpow_sum_le_rpow_add_mul_sum, ProbabilityTheory.lintegral_rpow_sum_le_of_le_two,
+        ProbabilityTheory.eLpNorm_sum_le_of_le_two}
+  \leanok
+\litsource{Not in the book; it is needed in the proof of Theorem~15.11 of Boucheron--Lugosi--Massart for $2\le q<4$}
+Let $Z$ be a finite sum of independent variables with values in $[0,\infty]$, each at most $W$, and let $1\le p\le2$. Then
+\[
+ \mathbb EZ^p\le\mathbb EW^p+p\,(\mathbb EZ)^p,\qquad \|Z\|_p\le2\mathbb EZ+\|W\|_p .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $Z=\sum_ix_i$ and $a_i=Z-x_i$. The inequality of Bernoulli gives $Z^p\le x_i^p+p\,Z\,a_i^{p-1}$. Multiply by $x_i/Z$ and sum over $i$, using $x_i\le W$ and $x_i^{p+1}/Z\le x_iW^p/Z$. This gives
+$Z^p\le W^p+p\sum_ix_ia_i^{p-1}$. The variables $x_i$ and $a_i$ are independent, and $\mathbb Ea_i^{p-1}\le(\mathbb EZ)^{p-1}$ since $p-1\le1$.
+\end{proof}
+
+\begin{theorem}[Khintchine's inequality for bounded centered variables]\label{thm:boucheron:khintchine}
+  \lean{ProbabilityTheory.eLpNorm_posPart_sum_sq_le_of_abs_le, ProbabilityTheory.eLpNorm_sum_le_of_abs_le,
+        MeasureTheory.lintegral_ofReal_const_sub_sq_le}
+  \leanok
+  \uses{thm:boucheron:moments-const}
+\litsource{Boucheron--Lugosi--Massart, Theorem~15.9, there for $X_i=a_i\varepsilon_i$ with random signs $\varepsilon_i$}
+Let $Z=\sum_iX_i$ for independent centered variables with $|X_i|\le a_i$. For all integers $q\ge2$,
+\[
+ \|Z_+\|_q\le\sqrt{2Kq}\,\Bigl(\sum_ia_i^2\Bigr)^{1/2},\qquad \|Z\|_q\le2^{1/q}\sqrt{2Kq}\,\Bigl(\sum_ia_i^2\Bigr)^{1/2} .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:moments-const}
+The sum of the mean squared decreases is at most $\sum_iX_i^2+\sum_i\mathbb EX_i^2\le2\sum_ia_i^2$, and the same holds for $-Z$. Use Theorem~\ref{thm:boucheron:moments-const}. For random signs and even $q$, Tau Ceti has the inequality with the best constant and for vectors
+in an inner product space: \texttt{integral\_norm\_sum\_smul\_pow\_le\_doubleFactorial\_mul}.
+\end{proof}
+
+\begin{theorem}[Inequalities of Rosenthal and Marcinkiewicz]\label{thm:boucheron:rosenthal}
+  \lean{ProbabilityTheory.eLpNorm_posPart_sum_le, ProbabilityTheory.eLpNorm_sum_le_eLpNorm_sum_sq}
+  \leanok
+  \uses{thm:boucheron:moments, thm:boucheron:nonnegative-sums}
+\litsource{Boucheron--Lugosi--Massart, Theorem~15.11 and Exercise~15.5, both with smaller constants}
+Let $Z=\sum_iX_i$ for independent centered variables, $\sigma^2=\sum_i\mathbb EX_i^2$ and $Y=\max_i|X_i|$. For all real $q\ge2$,
+\[
+ \|Z_+\|_q\le\sigma\sqrt{6\kappa q}+\kappa q\|Y\|_q,\qquad
+ \|Z\|_q\le2^{1/q}\sqrt{4\kappa q}\,\Bigl\|\sum_iX_i^2\Bigr\|_{q/2}^{1/2} .
+\]
+The book has the factor $\sqrt2$ in the second term of the first bound, the constant $2\sqrt{2Kq}$ in place of $\sqrt{4\kappa q}$ in the second bound, and integers $q$ in the first bound.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:moments, thm:boucheron:nonnegative-sums}
+Here $V^+\le\sum_iX_i^2+\sigma^2$. By Theorem~\ref{thm:boucheron:moments} and the inequality of Minkowski, $\|Z_+\|_q^2\le2\kappa q\bigl(\sigma^2+\|\sum_iX_i^2\|_{q/2}\bigr)$. The second bound follows from $\sigma^2\le\|\sum_iX_i^2\|_{q/2}$, for $Z$ and $-Z$; no symmetrization is needed.
+For the first bound use $\|\sum_iX_i^2\|_{q/2}\le2\sigma^2+\kappa\frac q2\|Y\|_q^2$. This is Theorem~\ref{thm:boucheron:nonnegative-sums} for the exponent $q/2\ge1$.
+\end{proof}
+
+\begin{theorem}[Suprema of centered processes]\label{thm:boucheron:centered-suprema}
+  \lean{ProbabilityTheory.sum_lintegral_sq_max_iSup_sub_le, ProbabilityTheory.sum_lintegral_sq_max_iSup_sum_sub_le,
+        ProbabilityTheory.eLpNorm_posPart_iSup_sum_sub_integral_sq_le_of_abs_le,
+        ProbabilityTheory.eLpNorm_posPart_integral_sub_iSup_sum_sq_le_of_abs_le,
+        ProbabilityTheory.eLpNorm_posPart_iSup_sum_sub_integral_le_of_centered}
+  \leanok
+  \uses{thm:boucheron:moments, thm:boucheron:moments-bounded, thm:boucheron:moments-const}
+\litsource{Boucheron--Lugosi--Massart, Theorem~15.12, there for random signs, and the first bound of Theorem~15.14}
+Let $T$ be countable and let $Z=\sup_t\sum_iX_{i,t}$ for independent families of centered variables.
+
+(1) Suppose that $|X_{i,t}|\le a_{i,t}\le A$ and $\sum_ia_{i,t}^2\le c$ for all $t$. Then $\|(Z-\mathbb EZ)_+\|_q\le\sqrt{2Kqc}$ for all integers $q\ge2$, and
+\[
+ \|(Z-\mathbb EZ)_-\|_q\le\max\bigl(\sqrt{2Cqc},\,2\sqrt C\,qA\bigr)
+\]
+for all real $q\ge2$ and for $C$ as in the first part of Theorem~\ref{thm:boucheron:moments-bounded}, for example $C=4.16$.
+
+(2) Let $\Sigma^2=\mathbb E\sup_t\sum_iX_{i,t}^2$, $\sigma^2=\sup_t\sum_i\mathbb EX_{i,t}^2$ and $M=\max_i\sup_t|X_{i,t}|$. For all real $q\ge2$,
+\[
+ \|(Z-\mathbb EZ)_+\|_q\le\sqrt{2\kappa q}\,(\Sigma+\sigma)+2\kappa q\bigl(\|M\|_q+\sup_{i,t}\|X_{i,t}\|_2\bigr) .
+\]
+For the supremum of the absolute values of the sums, take the index set $T\times\{-1,1\}$ and the variables $\pm X_{i,t}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:moments, thm:boucheron:moments-bounded, thm:boucheron:moments-const}
+Suppose that $g_t$ decreases by at most $d_{t,i}(y)$ if the coordinate $i$ is replaced by $y$, and that $\sum_i\mathbb Ed_{t,i}^2\le B$ for each $t$. Then $V^+\le B$ for $Z=\sup_tg_t$. To see this, choose $t$ with $g_t\ge Z-\delta$, use $(d+\delta)_+^2\le(1+\eta)d^2+(1+1/\eta)\delta^2$, and let
+$\delta$ and then $\eta$ tend to $0$. For centered processes this gives $V^+\le\sup_t\sum_i(X_{i,t}^2+\mathbb EX_{i,t}^2)$. Part~(1) follows from Theorems~\ref{thm:boucheron:moments-const} and~\ref{thm:boucheron:moments-bounded}.
+
+For part~(2), Theorem~\ref{thm:boucheron:moments} gives $\|(Z-\mathbb EZ)_+\|_q\le\sqrt{2\kappa q}\,(\sigma+\|U\|_q)$ with $U=\sup_t\bigl(\sum_iX_{i,t}^2\bigr)^{1/2}$. Moreover $\mathbb EU\le\Sigma$, and the Euclidean norm of the vector $(X_{i,t})_i$ decreases by at most
+$|X_{i,t}|(|X_{i,t}|+|X_{i,t}'|)$ divided by the norm; with the centering the mean squares sum to at most $M^2+\sup_{i,t}\mathbb EX_{i,t}^2$. A second application of Theorem~\ref{thm:boucheron:moments} bounds $\|(U-\mathbb EU)_+\|_q$.
+\end{proof}
+
+The second bound of Theorem~15.14 is not formalized yet. It follows from the first one and from the comparison of $\Sigma$ and $\sigma$ in Theorem~11.17 of the book, which the book calls Lemma~11.17.
+
+\begin{theorem}[Conditional Rademacher averages]\label{thm:boucheron:rademacher-average}
+  \lean{ProbabilityTheory.evariance_rademacherAverage_le, ProbabilityTheory.eLpNorm_rademacherAverage_le,
+        ProbabilityTheory.eLpNorm_posPart_rademacherAverage_sub_integral_le,
+        ProbabilityTheory.eLpNorm_posPart_integral_sub_rademacherAverage_sq_le,
+        sum_iSup_norm_sum_sub_erase_le, iSup_norm_sum_sub_erase_le}
+  \leanok
+  \uses{thm:boucheron:self-bounding}
+\litsource{Boucheron--Lugosi--Massart, Example~3.12 and Theorem~15.15, there for real functions and random signs, the theorem with $|f(X_i)|$ in place of $f(X_i)$ in the definition of $M$}
+Let $F$ be a countable family of functions with values in a normed space, let $\varepsilon_i$ be independent centered variables with $|\varepsilon_i|\le1$, for example random signs, and let
+\[
+ Z=\mathbb E_\varepsilon\sup_{f\in F}\Bigl\|\sum_i\varepsilon_if(X_i)\Bigr\|,\qquad M=\max_i\sup_{f\in F}\|f(X_i)\| .
+\]
+Then $\operatorname{Var}Z\le\mathbb E[MZ]$, which is at most $\mathbb EZ$ if $M\le1$. For all real $q\ge2$ the three bounds of Theorem~\ref{thm:boucheron:self-bounding} hold with $W=M$. The third one implies
+\[
+ \|(Z-\mathbb EZ)_-\|_q\le\sqrt{2C}\,\bigl(\sqrt{q\|M\|_q\,\mathbb EZ}+2q\|M\|_q\bigr),\qquad C=2.42 .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:self-bounding}
+Let $Z_i$ be the average without the summand $i$. Since $\varepsilon_i$ is centered, Jensen's inequality gives $Z_i\le Z$. The $n$ sums with one summand left out
+add up to $n-1$ times the full sum. For fixed $\varepsilon$, the triangle inequality shows that the suprema of the norms of these $n$ sums add up to at least $n-1$ times the supremum for the full sum. Hence $\sum_i(Z-Z_i)\le Z$. Also $Z-Z_i\le M$, so $V\le MZ$.
+\end{proof}
+
+\begin{remark}[Two conditions that cannot be omitted]\label{rem:boucheron:moment-conditions}
+  \lean{ProbabilityTheory.not_eLpNorm_le_integral_of_const_neg_one,
+        ProbabilityTheory.eLpNorm_posPart_rademacherAverage_ne_zero_of_sup_eq_zero}
+  \leanok
+  \uses{thm:boucheron:moments-const, thm:boucheron:rademacher-average}
+\litsource{Boucheron--Lugosi--Massart, second bound of Theorem~15.4, and Theorem~15.15; the counterexamples are not in the book}
+The book states the second bound of Theorem~15.4 with $\mathbb EZ$ in place of $|\mathbb EZ|$. This is false for $Z=-1$ and $c=0$. In Theorem~15.15 the book has $M=\sup_{i,f}f(X_i)$ without an absolute value. Let $n=1$, let $X$ have the values $0$ and $1$ with positive probabilities, and let
+$F=\{0,-x\}$. Then $M=0$ and $Z=X$, but $(Z-\mathbb EZ)_+$ is not zero.
+\end{remark}
+
 \section{Errata of the book}\label{sec:boucheron:errata}
 
 \begin{itemize}
+\item Proof of Lemma~10.9: in the formula for $F'(x)$, the factor $\gamma(c+cx)-q\gamma(c)$ must be $\gamma(c+px)-q\gamma(c)$. The case $c=0$ needs a separate argument, because $\gamma'(0)=+\infty$ and $F'(0)=0$ then has no meaning. The statement follows for $c=0$ by continuity; see Theorem~\ref{thm:boucheron:two-point}.
+\item Before Corollary~10.7: $\mathbb E\|\nabla\mathbf 1_A\|^2=|\partial_E(A)|2^{-(n+1)}$ is $I(A)/4$, not $I(A)/2$, because $I(A)=2|\partial_E(A)|2^{-n}$. For $A=\{x_1=1\}$ the two sides are $\frac14$ and $I(A)=1$. The corollary is true as stated, and it holds with the constant $4$ in place of $2$; see Theorem~\ref{thm:boucheron:pivotal-isoperimetry}.
+\item Example~10.12: the set $A$ represents the disconnected graphs, not the connected ones. If $G$ is connected after the removal of any $k$ edges, the argument gives $h_A\ge k+1$ on the boundary; see Theorem~\ref{thm:boucheron:random-subgraph}.
 \item Remark~14.6: the function $|x|^p$ with $1<p<2$ is given as an example on the whole line. But $1/\Phi''$ is a multiple of $|x|^{2-p}$, which is not
   concave on $\mathbb R$, and the $\Phi$-entropy is not subadditive; see Theorem~\ref{thm:boucheron:abs-power}. The example is correct on $[0,\infty)$, and for $p=2$.
 \item Theorem~14.7: the condition $\tilde Z\le\min_iZ_i$ is not sufficient; see Remark~\ref{rem:boucheron:sobolev}.
 \item Proof of Theorem~14.9: the displayed value of $y_0$ has the numerator $(1-p)^{1-1/r}-p^{-1/r}$. For $r=1$ and $p=\frac14$ it gives $y_0=-3$, which is not in $(-1,1)$. The condition
   $p^{-1/r}(1-y_0)=(1-p)^{-1/r}(1+y_0)$ gives $y_0=\bigl((1-p)^{1/r}-p^{1/r}\bigr)/\bigl((1-p)^{1/r}+p^{1/r}\bigr)$. The statement is correct.
 \item Lemma~15.1, first inequality: the condition $Z_i\le Z$ is missing; see Remark~\ref{rem:boucheron:moment-recursion}.
+\item Proof of Theorem~15.7: in the last bound of $x_q$ the summand $1$ is missing in the factor $1+\frac{\sqrt Cq}{1+\sqrt Cq}(x_q^{1-2/q}-1)$. Without it the bound would be false for $x_q=1$, where it reads $1\le e^{-1/2}$. The function $f_q$
+  below it has the correct factor. The statement is correct; see Theorem~\ref{thm:boucheron:moments-bounded}.
+\item Theorem~15.4, second bound: $\mathbb EZ$ must be $|\mathbb EZ|$; see Remark~\ref{rem:boucheron:moment-conditions}.
+\item Corollary~15.8: the proof subtracts a multiple of $\|Z\|_q$ and so needs $\|Z\|_q<\infty$, which is not assumed. The statement is correct; see Theorem~\ref{thm:boucheron:self-bounding}.
+\item Exercise~15.4: the first term of the maximum must have the factor $\|W\|_q$ in place of $\|M\|_q$; see Remark~\ref{rem:boucheron:exercise-15-4}.
+\item Theorem~15.10 is stated for integers $q\ge1$, but its proof uses Corollary~15.8 and Theorem~15.4, which need $q\ge2$. The last bound is correct for all real $q\ge1$; see Theorems~\ref{thm:boucheron:nonnegative-sums} and~\ref{thm:boucheron:small-exponents}. The formalization has the other two bounds for $q\ge2$ only.
+\item Proof of Theorem~15.11: Theorem~15.10 is used for the exponent $q/2$, which is not an integer for odd $q$ and is less than $2$ for $q<4$. The statement is correct, with the factor $1$ in place of $\sqrt2$; see Theorem~\ref{thm:boucheron:rosenthal}.
+\item Theorem~15.15: $M$ must be the supremum of $|f(X_i)|$; see Remark~\ref{rem:boucheron:moment-conditions}.
 \end{itemize}

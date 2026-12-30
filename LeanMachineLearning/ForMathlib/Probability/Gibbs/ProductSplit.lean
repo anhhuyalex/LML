@@ -118,18 +118,10 @@ theorem integral_pi_tilted_split_smul {ι : Type*} [Fintype ι] (μ : Measure α
       (fun σ => E₁ (fun j => σ j.castSucc) + E₂ (σ (Fin.last N)))).map G =
       (Measure.pi fun _ : ι => (Measure.pi fun _ : Fin N => μ).tilted E₁).prod
         (Measure.pi fun _ : ι => μ.tilted E₂) := by
-    have h1 := Measure.pi_map_pi (ι := ι)
-      (μ := fun _ => (Measure.pi fun _ : Fin (N + 1) => μ).tilted
-        (fun σ => E₁ (fun j => σ j.castSucc) + E₂ (σ (Fin.last N)))) (f := fun _ => e)
-      (fun _ => e.measurable.aemeasurable)
-    rw [hmap] at h1
-    rw [MeasurableEquiv.coe_trans, MeasurableEquiv.coe_trans,
-      ← Measure.map_map (MeasurableEquiv.measurable _) (by fun_prop),
-      ← Measure.map_map (MeasurableEquiv.measurable _) (MeasurableEquiv.measurable _)]
-    erw [h1]
-    rw [(measurePreserving_arrowProdEquivProdArrow α (Fin N → α) ι
-      (fun _ => μ.tilted E₂) (fun _ => (Measure.pi fun _ : Fin N => μ).tilted E₁)).map_eq]
-    exact Measure.prod_swap
+    have h1 := measurePreserving_pi _ _ fun _ : ι =>
+      (⟨e.measurable, hmap⟩ : MeasurePreserving e _ _)
+    exact (Measure.measurePreserving_swap.comp ((measurePreserving_arrowProdEquivProdArrow α
+      (Fin N → α) ι _ _).comp h1)).map_eq
   have h := integral_map_equiv (μ := Measure.pi fun _ : ι =>
     (Measure.pi fun _ : Fin (N + 1) => μ).tilted
       (fun σ => E₁ (fun j => σ j.castSucc) + E₂ (σ (Fin.last N)))) G

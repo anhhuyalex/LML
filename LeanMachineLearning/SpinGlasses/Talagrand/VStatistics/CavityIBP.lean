@@ -74,7 +74,7 @@ theorem hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergy_eq {R : Type*} 
             V' k (cavityFieldVec J t q s p.1 p.2 y))
         ∂((smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))) s := by
   have hf : Measurable f := measurable_of_finite f
-  obtain ⟨C, hfb⟩ := exists_abs_le_of_finite f
+  obtain ⟨C, hfb⟩ := Finite.exists_le fun x ↦ |f x|
   have hFm : Measurable fun σ : R → SmartPathState N M × (Fin M → ℝ) => f fun r => (σ r).1.1 :=
     hf.comp (by fun_prop)
   have h := hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergy_field_eq (R := R) hV J ht hq v

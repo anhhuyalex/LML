@@ -9,7 +9,7 @@ import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ComplexProdOneAd
 import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Asymptotics
 import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BatchCovariance
 import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Fluctuations
-public import LeanMachineLearning.Optimization.Renormalization.Cumulant
+public import LeanMachineLearning.ForMathlib.Probability.Moments.JointCumulant
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Moments
 
 /-!
@@ -207,7 +207,7 @@ theorem tendsto_integral_prod_eval_linear_even {k : ℕ} (a : Fin (2 * k) → Fi
 /-- **The joint fourth cumulant in the joint limit of depth and width.** It vanishes in the limit if
 and only if `r = 0` or `v = 0` or the pairing sum is zero. -/
 theorem tendsto_jointCumulant_four_eval_linear (a : Fin 4 → Fin n) :
-    Tendsto (fun i => Renormalization.jointCumulant
+    Tendsto (fun i => jointCumulant
         ((S i).gaussianInit ((S i).layerwiseHyperparams (p i)))
         (fun s θ => (S i).eval id θ (x i) (a s))) l
       (𝓝 (pairingTensor (m := 2) a * ((Real.exp (2 * r) - 1) * v ^ 2))) := by
