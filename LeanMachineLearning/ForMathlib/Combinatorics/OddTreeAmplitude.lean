@@ -11,6 +11,9 @@ public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import Mathlib.RingTheory.RootsOfUnity.Complex
+public import Mathlib.Data.ZMod.Basic
+public import Mathlib.InformationTheory.Hamming
+public import Mathlib.Algebra.CharP.Two
 import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Tactic.LinearCombination
 public import Mathlib.Data.Fintype.Perm
@@ -185,6 +188,26 @@ lemma treeAmplitude_eq_weakOrderSum {K : Type*} [Field K] (q : K) :
       (fun D : Finset G.edgeSet ↦
         q ^ (#(G.oddVertices D) / 2) * (1 - q ^ (#(G.oddVertices D) / 2))⁻¹) univ := by
   rw [treeAmplitude]
+
+omit [DecidableRel G.Adj] in
+/-- The spins flipped by a set of edges are those at the vertices where it has odd degree. -/
+lemma sum_incidence_eq (D : Finset G.edgeSet) :
+    (∑ e ∈ D, fun x : W ↦ if x ∈ e.val then (1 : ZMod 2) else 0) =
+      fun x ↦ if x ∈ G.oddVertices D then 1 else 0 := by
+  funext x
+  rw [Finset.sum_apply, sum_boole]
+  split_ifs with h
+  · exact ZMod.natCast_eq_one_iff_odd.2 ((G.mem_oddVertices _ _).1 h)
+  · exact ZMod.natCast_eq_zero_iff_even.2
+      (Nat.not_odd_iff_even.1 (mt (G.mem_oddVertices _ _).2 h))
+
+omit [DecidableRel G.Adj] in
+/-- The number of flipped spins of a set of edges is its number of vertices of odd degree. -/
+lemma hammingNorm_sum_incidence (D : Finset G.edgeSet) :
+    hammingNorm (∑ e ∈ D, fun x : W ↦ if x ∈ e.val then (1 : ZMod 2) else 0) =
+      #(G.oddVertices D) := by
+  rw [sum_incidence_eq, hammingNorm]
+  exact congrArg card (by ext x; simp)
 
 variable {G}
 

@@ -3941,6 +3941,19 @@ $\sigma \in \{-1, 1\}^\iota$.
   $-\sin(\pi/r) / \big(2 \prod_{a=1}^3 \sin(\pi t_a / r)\big)$.
 \end{proof}
 
+\begin{theorem}[The sign of the coefficient of a tree of bonds; Li--Li--Qi--Sun, first paper, equation (A.6)]
+  \label{thm:bond_tree_sign}
+  \lean{Finset.exists_pos_weakOrderSum_boundary_exp, Finset.weakOrderSum_map_of_isEmpty}
+  \leanok
+  \uses{thm:tree_amplitude_sign, lem:tree_boundary_injective}
+  Let $F$ be a connected set of bonds touching $\# F + 1 = 2r$ sites, $r \ge 2$, all of odd degree at most four.
+  At $\zeta = e^{\pi i / r}$ the sum of $F$ over weak orders with weights
+  $\zeta^{|\partial D|} / (1 - \zeta^{|\partial D|})$ is nonzero, real and of sign $(-1)^{r-1}$.
+\end{theorem}
+\begin{proof}\leanok
+  The bonds are the edges of a tree on the touched sites, and $\zeta^{|\partial D|} = (\zeta^2)^{h(D)}$.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}

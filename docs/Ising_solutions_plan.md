@@ -1230,6 +1230,9 @@ Duplicates and generalizations (29 December, after the continuity results):
        instance over `k(p)`, then nonvanishing of that sum.
      - Done (29 December): equation (A.6), `SimpleGraph.IsTree.exists_pos_treeAmplitude_exp`. Next for
        nonvanishing: the sum of weak orders of a bond set `F` is `treeAmplitude` of the graph of `F`.
+     - Done (29 December): that bridge and the sign for bond sets
+       (`Finset.exists_pos_weakOrderSum_boundary_exp`). Next: the instance over `k(p)`, then the bulk
+       coefficient of grade `(r, r - 1)` from translation classes of the zigzag trees.
      - Duplicate pass (29 December): the matrix algebra cut out entry by entry had three versions (a charge
        grading in `MatrixBlockDiagonalization.lean`, a monomial boundary grading in
        `ConvolutionTreeNormalForm.lean`, a family of ideals). All three are now `Matrix.subalgebraOfSubmodules`

@@ -17087,6 +17087,8 @@ Matrix.exists_eigenvalue_first_residue
 MvPolynomial.map_quotientMap_idealOfVars
 Matrix.exists_normalized_mulVec_exp_conj
 Matrix.tree_of_coeff_coupling_ne_zero
+Finset.exists_pos_weakOrderSum_boundary_exp
+Finset.weakOrderSum_map_of_isEmpty
 SimpleGraph.IsTree.exists_pos_treeAmplitude_exp
 Finsupp.injOn_sum_boundary_powerset
 Matrix.coupling_sub_sum_trees_mem

@@ -93,6 +93,23 @@ lemma weakOrderSum_eq_of_isEmpty [IsEmpty A] (tail head : A → V) (S : Set A)
   rw [weakOrderSum_eq]
   exact sum_congr (by simp [lastBlocks]) fun _ _ ↦ rfl
 
+/-- Without arcs the sum over weak orders is natural in the underlying set. -/
+lemma weakOrderSum_map_of_isEmpty [IsEmpty A] {V' : Type*} [DecidableEq V'] (f : V ↪ V')
+    (tail head : A → V) (tail' head' : A → V') (S : Set A) [DecidablePred (· ∈ S)]
+    (φ : Finset V' → R) (C : Finset V) :
+    weakOrderSum tail' head' S φ (C.map f) =
+      weakOrderSum tail head S (φ ∘ Finset.map f) C := by
+  induction C using Finset.strongInduction with
+  | _ C ih =>
+    rw [weakOrderSum_eq_of_isEmpty, weakOrderSum_eq_of_isEmpty]
+    symm
+    refine sum_bij (fun D _ ↦ D.map f) (fun D hD ↦ ?_) (fun D _ D' _ h ↦ map_injective f h)
+      (fun D' hD' ↦ ?_) fun D hD ↦ ?_
+    · exact mem_ssubsets.2 (map_ssubset_map.2 (mem_ssubsets.1 hD))
+    · obtain ⟨D, hD, rfl⟩ := subset_map_iff.1 (mem_ssubsets.1 hD').subset
+      exact ⟨D, mem_ssubsets.2 (map_ssubset_map.1 (mem_ssubsets.1 hD')), rfl⟩
+    · simp only [map_eq_empty, Function.comp_apply, ih D (mem_ssubsets.1 hD)]
+
 lemma map_cutProd {R' : Type*} [CommSemiring R'] (f : R →+* R') (tail head : A → V) (u : A → R)
     (C : Finset V) : f (cutProd tail head u C) = cutProd tail head (f ∘ u) C :=
   map_prod f _ _

@@ -37,25 +37,6 @@ namespace SimpleGraph.IsTree
 
 variable {W : Type*} [Fintype W] [DecidableEq W] {G : SimpleGraph W} [DecidableRel G.Adj]
 
-omit [DecidableRel G.Adj] in
-/-- The spins flipped by a set of edges are those at the vertices where it has odd degree. -/
-private lemma sum_incidence_eq (D : Finset G.edgeSet) :
-    (∑ e ∈ D, fun x : W ↦ if x ∈ e.val then (1 : ZMod 2) else 0) =
-      fun x ↦ if x ∈ G.oddVertices D then 1 else 0 := by
-  funext x
-  rw [Finset.sum_apply, sum_boole]
-  split_ifs with h
-  · exact ZMod.natCast_eq_one_iff_odd.2 ((G.mem_oddVertices _ _).1 h)
-  · exact ZMod.natCast_eq_zero_iff_even.2
-      (Nat.not_odd_iff_even.1 (mt (G.mem_oddVertices _ _).2 h))
-
-omit [DecidableRel G.Adj] in
-private lemma hammingNorm_sum_incidence (D : Finset G.edgeSet) :
-    hammingNorm (∑ e ∈ D, fun x : W ↦ if x ∈ e.val then (1 : ZMod 2) else 0) =
-      #(G.oddVertices D) := by
-  rw [sum_incidence_eq, hammingNorm]
-  exact congrArg card (by ext x; simp)
-
 omit [DecidableRel G.Adj] [Fintype W] in
 private lemma injective_sum_incidence [Finite W] (hG : G.IsTree) :
     Function.Injective fun D : Finset G.edgeSet ↦
