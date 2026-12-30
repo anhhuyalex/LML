@@ -1974,6 +1974,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.LabelledChainin
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LaplaceTransformVariance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LipschitzConcentrationOverlap
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LipschitzProcess
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LipschitzVariance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.ConcaveTilt
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.GaussianConcaveTilt
@@ -2771,6 +2772,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HopfieldC
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HopfieldExponentialMomentLimit
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HopfieldFreeEnergyConcentration
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HopfieldPatternComparison
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HopfieldRetainedFields
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HopfieldRetainedLowerBound
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HopfieldRetainedPatterns
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HopfieldSignPatternGap
