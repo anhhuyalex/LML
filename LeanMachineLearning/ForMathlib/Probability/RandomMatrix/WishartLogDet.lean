@@ -171,7 +171,7 @@ theorem exists_forall_abs_log_abs_add_le {c : ℝ} (hc : 0 < c) {ε : ℝ} (hε 
   exact abs_le.2 ⟨by linarith [neg_abs_le (Real.log c), abs_nonneg (Real.log ε)],
     by linarith [neg_abs_le (Real.log ε), abs_nonneg (Real.log c)]⟩
 
-variable {K : Type*} {l : Filter K} [l.IsCountablyGenerated] {m n : K → Type*}
+variable {K : Type*} {l : Filter K} {m n : K → Type*}
   [∀ k, Fintype (m k)] [∀ k, DecidableEq (m k)] [∀ k, Fintype (n k)]
 
 /-- **The quenched limit in `L¹`**: for matrices `X` with independent standardised entries with four

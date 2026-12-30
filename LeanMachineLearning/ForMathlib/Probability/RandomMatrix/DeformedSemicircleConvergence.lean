@@ -309,7 +309,7 @@ private theorem integral_norm_trace_resolvent_diagonal_add_sub_le_of_solution [N
 of `D_k + W_k` converge weakly in mean to the free convolution `μ ⊞ semicircle`. The entries of
 `W_k` are independent with uniform moment bounds, **with no common distribution**. -/
 theorem tendsto_integral_norm_integral_eigenvalues_sub_freeConv {K : Type*} {l : Filter K}
-    [l.IsCountablyGenerated] {n : K → Type*} [∀ k, Fintype (n k)] [∀ k, DecidableEq (n k)]
+    {n : K → Type*} [∀ k, Fintype (n k)] [∀ k, DecidableEq (n k)]
     (hN : Tendsto (fun k => Fintype.card (n k)) l atTop) {d : (k : K) → n k → ℝ}
     {μ : FiniteMeasure ℝ} [IsProbabilityMeasure (μ : Measure ℝ)]
     (hμ : IsCompact (μ : Measure ℝ).support)
