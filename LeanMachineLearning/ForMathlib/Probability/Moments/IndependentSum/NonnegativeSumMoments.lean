@@ -84,7 +84,7 @@ private theorem add_rpow_le_rpow_add_mul (a x : ℝ≥0∞) {p : ℝ} (hp1 : 1 �
   lift x to NNReal using hx
   lift a to NNReal using ha
   have h := Real.add_rpow_le_rpow_add_mul a.coe_nonneg x.coe_nonneg hp1 hp2
-  rw [← coe_add, ← coe_rpow_of_nonneg _ hp0.le, ← coe_rpow_of_nonneg _ hp0.le,
+  simp only [← coe_add, ← coe_rpow_of_nonneg _ hp0.le,
     ← coe_rpow_of_nonneg _ (by linarith : 0 ≤ p - 1), ofReal_eq_coe_nnreal hp0.le]
   exact_mod_cast h
 

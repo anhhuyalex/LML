@@ -70,11 +70,12 @@ theorem MeasureTheory.lintegral_ofReal_const_sub_sq_le {α : Type*} [MeasurableS
     ext y
     ring
   have h4 : Integrable (fun y => (c - f y) ^ 2) μ := e ▸ h3.add h2
-  rw [← ofReal_integral_eq_lintegral_ofReal h4 (.of_forall fun y => sq_nonneg _), e,
+  have h5 : ∫ y, (c - f y) ^ 2 ∂μ = c ^ 2 + ∫ y, f y ^ 2 ∂μ := by
+    rw [e, integral_add h3 h2, integral_sub (integrable_const _) (h1.const_mul _)]
+    simp [integral_const_mul, h0]
+  rw [← ofReal_integral_eq_lintegral_ofReal h4 (.of_forall fun y => sq_nonneg _), h5,
     ← ofReal_integral_eq_lintegral_ofReal h2 (.of_forall fun y => sq_nonneg _),
-    ← ENNReal.ofReal_add (sq_nonneg c) (integral_nonneg fun y => sq_nonneg _),
-    integral_add h3 h2, integral_sub (integrable_const _) (h1.const_mul _), integral_const_mul, h0]
-  simp
+    ENNReal.ofReal_add (sq_nonneg c) (integral_nonneg fun y => sq_nonneg _)]
 
 namespace ProbabilityTheory
 
@@ -89,9 +90,8 @@ private theorem le_of_sq_le_mul {q : ℝ} (hq : 2 ≤ q) {y s v w : ℝ≥0∞}
   have h3 : (3 : ℝ≥0∞) = ENNReal.ofReal 3 := by simp
   have e1 : ((ENNReal.ofReal (6 * 1.271 * q) * s) ^ (1 / 2 : ℝ)) ^ 2 =
       ENNReal.ofReal (2 * 1.271 * q) * (3 * s) := by
-    rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul, h3, ← mul_assoc,
-      ← ENNReal.ofReal_mul (by positivity)]
-    rw [show ((1 / 2 : ℝ) * (2 : ℕ)) = 1 by norm_num, ENNReal.rpow_one]
+    rw [← ENNReal.rpow_natCast, one_div, Nat.cast_ofNat, ENNReal.rpow_inv_rpow two_ne_zero]
+    rw [h3, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
     ring_nf
   have e2 : (ENNReal.ofReal (1.271 * q) * w) ^ 2 =
       ENNReal.ofReal (2 * 1.271 * q) * (ENNReal.ofReal (1.271 * (q / 2)) * w ^ 2) := by

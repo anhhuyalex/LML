@@ -55,9 +55,9 @@ theorem eLpNorm_le_two_rpow_mul_of_posPart_le (hf : AEMeasurable f μ) (hq : 0 <
     (h1 : eLpNorm (fun x => max (f x) 0) (ENNReal.ofReal q) μ ≤ b)
     (h2 : eLpNorm (fun x => max (-f x) 0) (ENNReal.ofReal q) μ ≤ b) :
     eLpNorm f (ENNReal.ofReal q) μ ≤ 2 ^ q⁻¹ * b := by
-  rw [← ENNReal.rpow_le_rpow_iff hq, eLpNorm_rpow_eq_posPart_add_negPart hf hq,
-    ENNReal.mul_rpow_of_nonneg _ _ hq.le, ← ENNReal.rpow_mul, inv_mul_cancel₀ hq.ne',
-    ENNReal.rpow_one, two_mul]
+  have h : (2 ^ q⁻¹ * b) ^ q = b ^ q + b ^ q := by
+    rw [ENNReal.mul_rpow_of_nonneg _ _ hq.le, ENNReal.rpow_inv_rpow hq.ne', two_mul]
+  rw [← ENNReal.rpow_le_rpow_iff hq, eLpNorm_rpow_eq_posPart_add_negPart hf hq, h]
   gcongr
 
 end MeasureTheory

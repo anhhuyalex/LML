@@ -233,8 +233,8 @@ theorem lintegral_ofReal_rpow_le_of_sum_lintegral_le (hq : 2 ≤ q) (hS : Measur
         (∫⁻ y, ENNReal.ofReal (max (Z x - Z (update x i y)) 0 ^ 2) ∂μ i) *
           (ENNReal.ofReal (q - 1) * ENNReal.ofReal (w x) ^ (q - 2)) := by
     rw [← ofReal_max_rpow (w x) (by linarith), ← ENNReal.ofReal_mul (by linarith),
-      ← lintegral_mul_const' _ _ ENNReal.ofReal_ne_top, sub_sub_cancel, mul_one]
-    simp only [ENNReal.ofReal_mul (sq_nonneg _)]
+      ← lintegral_mul_const' _ _ ENNReal.ofReal_ne_top]
+    simp only [sub_sub_cancel, mul_one, ENNReal.ofReal_mul (sq_nonneg _)]
   simp only [e, ← Finset.sum_mul]
   calc _ ≤ V x * (ENNReal.ofReal (q - 1) * ENNReal.ofReal (w x) ^ (q - 2)) := by gcongr
     _ = _ := by ring
@@ -255,9 +255,9 @@ theorem lintegral_ofReal_rpow_le_of_sum_sq_le (hq : 2 ≤ q) (hS : Measurable S)
   refine (sum_lintegral_le _ _ _).trans ?_
   rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   refine lintegral_mono_ae (hV.mono fun x hx => ?_)
-  simp only [ENNReal.ofReal_mul (sq_nonneg _), ← Finset.sum_mul]
-  rw [← ENNReal.ofReal_sum_of_nonneg fun i _ => sq_nonneg _, sub_sub_cancel, mul_one,
-    ENNReal.ofReal_mul (by linarith), ofReal_max_rpow (w x) (by linarith)]
+  simp only [ENNReal.ofReal_mul (sq_nonneg _), ← Finset.sum_mul, sub_sub_cancel, mul_one]
+  rw [← ENNReal.ofReal_sum_of_nonneg fun i _ => sq_nonneg _, ENNReal.ofReal_mul (by linarith),
+    ofReal_max_rpow (w x) (by linarith)]
   calc _ ≤ V x * (ENNReal.ofReal (q / 2) * ENNReal.ofReal (w x) ^ (q - 2)) := by gcongr
     _ = _ := by ring
 

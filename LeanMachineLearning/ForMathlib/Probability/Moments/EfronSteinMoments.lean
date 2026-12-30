@@ -194,7 +194,7 @@ theorem evariance_pi_le_sum_lintegral_sub_sq (hZ : Measurable Z) {Z' : ι → (�
   refine lintegral_mono fun x ↦ (evariance_le_lintegral_eNorm_sub_sq
     (hT.comp (measurable_update x)).aestronglyMeasurable
     (max (-(k : ℝ)) (min k (Z' i x)))).trans (lintegral_mono fun y ↦ ?_)
-  rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), Real.norm_eq_abs, sq_abs, hZi]
+  rw [hZi, Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
   refine ENNReal.ofReal_le_ofReal (sq_le_sq.2 ?_)
   grind
 

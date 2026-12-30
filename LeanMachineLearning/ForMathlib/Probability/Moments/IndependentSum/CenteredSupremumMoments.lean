@@ -71,8 +71,8 @@ private theorem sqrt_sum_sq_sub_le {u v : ι → ℝ} (i : ι)
     rw [← Finset.sum_sub_distrib, Finset.sum_eq_single i (fun j _ hj => by rw [h j hj]; ring)
       (by simp)]
     ring
-  rw [div_mul_eq_mul_div, le_div_iff₀ h0, ← hs, sub_mul, Real.mul_self_sqrt hu]
-  linarith
+  rw [div_mul_eq_mul_div, le_div_iff₀ h0]
+  linarith [Real.mul_self_sqrt hu]
 
 private theorem sq_iSup_sqrt {a : T → ℝ} (h0 : ∀ t, 0 ≤ a t) (hb : BddAbove (range a)) :
     (⨆ t, √(a t)) ^ 2 = ⨆ t, a t := by
@@ -126,15 +126,15 @@ theorem sum_lintegral_sq_max_iSup_sub_le [DecidableEq ι] {g : T → (∀ i, X i
       _ = ENNReal.ofReal (1 + δ) * (∑ i, ∫⁻ y, ENNReal.ofReal (d t i y ^ 2) ∂P i +
             Fintype.card ι * ENNReal.ofReal δ) := by
           simp only [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-            lintegral_add_right _ measurable_const, lintegral_const, measure_univ, mul_one]
-          rw [← Finset.mul_sum, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
+            lintegral_add_right _ measurable_const, lintegral_const, measure_univ, mul_one,
+            ← Finset.mul_sum, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
             nsmul_eq_mul]
       _ ≤ ENNReal.ofReal (1 + δ) * (B + Fintype.card ι * ENNReal.ofReal δ) := by
           gcongr
           exact hB t
       _ = _ := by
-          rw [ENNReal.ofReal_mul hδ', ENNReal.ofReal_add ENNReal.toReal_nonneg (by positivity),
-            ENNReal.ofReal_toReal hBt, ENNReal.ofReal_mul (Nat.cast_nonneg _),
+          rw [ENNReal.ofReal_mul hδ', ENNReal.ofReal_add ENNReal.toReal_nonneg (by positivity)]
+          rw [ENNReal.ofReal_toReal hBt, ENNReal.ofReal_mul (Nat.cast_nonneg _),
             ENNReal.ofReal_natCast]
   have hlim : Tendsto (fun δ : ℝ => ENNReal.ofReal ((1 + δ) * (B.toReal + Fintype.card ι * δ)))
       (𝓝[>] 0) (𝓝 B) := by

@@ -303,8 +303,8 @@ theorem eLpNorm'_sq_le_div_mul_of_moment_recursion (hY : AEMeasurable Y P) (hV :
   · have h1 := hθ1 r hr.1.le
     have h0 := hθ2 r hr.1.le
     have ha0 := ha1 r hr.1.le
-    rw [Pi.zero_apply, add_zero, ENNReal.one_rpow, mul_one, ← mul_assoc, ← add_mul,
-      ENNReal.ofReal_rpow_of_nonneg (by linarith [hs r hr.1.le]) (by linarith [hr.1]),
+    simp only [Pi.zero_apply, add_zero, ENNReal.one_rpow, mul_one, ← mul_assoc, ← add_mul]
+    rw [ENNReal.ofReal_rpow_of_nonneg (by linarith [hs r hr.1.le]) (by linarith [hr.1]),
       ← ENNReal.ofReal_mul (by linarith), ← ENNReal.ofReal_add _ (by linarith)]
     · refine mul_le_mul_left (ENNReal.ofReal_le_ofReal (le_of_eq ?_)) _
       field_simp [show 1 - (1 - r⁻¹) ^ (r / 2) ≠ 0 by linarith]

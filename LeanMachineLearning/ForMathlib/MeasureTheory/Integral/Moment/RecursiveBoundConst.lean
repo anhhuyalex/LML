@@ -148,8 +148,9 @@ private theorem rpow_three_step {Ω : Type*} [MeasurableSpace Ω] {P : Measure �
     exact (rpow_lintegral_le_lintegral_rpow hY one_le_two).trans h2
   have h3 : (∫⁻ x, Y x ^ (2 : ℝ) ∂P) ^ (3 / 2 : ℝ) ≤ ENNReal.ofReal (√c ^ 3) := by
     refine (ENNReal.rpow_le_rpow h2 (by norm_num)).trans_eq ?_
-    rw [show (3 / 2 : ℝ) = 1 / 2 * (3 : ℕ) by norm_num, ENNReal.rpow_mul, hhalf,
-      ENNReal.rpow_natCast, ENNReal.ofReal_pow hx]
+    have e : (3 / 2 : ℝ) = 1 / 2 * (3 : ℕ) := by norm_num
+    rw [e, ENNReal.rpow_mul, hhalf, ENNReal.rpow_natCast]
+    exact (ENNReal.ofReal_pow hx 3).symm
   have hy : 1.5 * √c ≤ √(3 * c / (Real.exp 1 - Real.exp (1 / 2))) := by
     refine Real.le_sqrt_of_sq_le ?_
     rw [mul_pow, hsq, le_div_iff₀ hk0]
