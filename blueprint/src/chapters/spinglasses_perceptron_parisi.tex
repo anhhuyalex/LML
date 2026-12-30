@@ -8983,6 +8983,34 @@ The limit of $V_N(e,y)$ is not proved here.
 By Theorem~\ref{thm:pp:hopfield-retained-reduction}, $F_N$ is, up to $\varepsilon/2$, at most the largest mean free energy with at most $k$ retained patterns, and each of these is at most $F_N+\varepsilon$ for large $N$. For large $N$ we have $M_N\ge k$, so a set of at most $k$ patterns lies in a set of exactly $k$ patterns. This does not decrease the free energy, because $b\ge0$. Now apply Theorem~\ref{thm:pp:hopfield-retained-fields} to these $k$ patterns. The set $T$ given there does not depend on the laws of the entries, so the same $T$ serves for all $e$ and all $N$.
 \end{proof}
 
+\begin{theorem}[The upper bound in an external field]\label{thm:pp:external-field-upper}
+  \lean{SpinGlasses.eventually_forall_integral_log_sum_exp_field_le,
+        SpinGlasses.eventually_integral_integral_log_sum_exp_field_le,
+        SpinGlasses.cascadeTruncatedMeanLogPartition_zero_le_of_field,
+        SpinGlasses.lipschitzWith_isingFieldFunctionalWithField,
+        SpinGlasses.log_cosh_le_isingFieldFunctionalWithField,
+        MeasureTheory.integral_le_add_of_lintegral_ofReal_sub_le}
+  \leanok
+  \uses{thm:pp:random-upper, thm:pp:vector-overlap-upper-bound}
+\litsource{OpenAI 2026, \emph{The free energy of the Ising random perceptron}, Section~5, for the argument without external field; no source found for the version with a field}
+Let the patterns $g_1,\dots,g_{M_N}$ be independent and Gaussian, let $M_N/N\to\alpha>0$, and let $f_\theta$ be a bounded measurable family of activation functions with independent random types $\theta_a$. For $e\in\mathbb R^N$ let
+\[
+ \Phi_N(e)=\frac1N\,\mathbb E\log\Bigl(2^{-N}\sum_\sigma e^{e\cdot\sigma+\sum_{a\le M_N}f_{\theta_a}(N^{-1/2}\sigma\cdot g_a)}\Bigr).
+\]
+For a step path $h$ let $\ell_t(h)$ be the recursion of $\log\cosh$ along $h$, started at $t$, minus $\frac12h(1)$. Fix a partition of $[0,1]$ and a step path $q$ on it with values in $[0,1)$, let $V(q)$ be the mean over $\theta$ of the value of the recursion of $f_\theta$ along $q$, and let $\eta>0$.
+\begin{enumerate}
+\item There is $N_0$ such that for all $N\ge N_0$, all $e\in\mathbb R^N$ and all $S$: if $\frac1N\sum_i\ell_{e_i}(h)+\frac12\int_0^1hq\le S$ for every step path $h$ on the partition, then $\Phi_N(e)\le\alpha V(q)+S+\eta$.
+\item Let $\mu$ be a law on a bounded interval, and let $\int\ell_t(h)\,d\mu(t)+\frac12\int_0^1hq\le S$ for every step path $h$ on the partition. If the fields $X_1,\dots,X_N$ are pairwise independent with the law $\mu$, then $\mathbb E\Phi_N(X)\le\alpha V(q)+S+\eta$ for all large $N$.
+\end{enumerate}
+The matching lower bound is not proved here.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Divide the weights $e^{e\cdot\sigma}$ by their sum $\prod_i2\cosh e_i$. The comparison argument for weighted configurations needs only a bound for the model without patterns. There the sites are independent, and the bound is $\frac1N\sum_i(\ell_{e_i}(h)-\log\cosh e_i)$. So the argument applies with the number $S'=S-\frac1N\sum_i\log\cosh e_i$. The path $h=0$ gives $S'\ge0$. If $S'$ is larger than a constant that depends only on $\alpha$ and on the bound of the $f_\theta$, then the claim is trivial. On the remaining bounded interval of values $S'$ one $N_0$ suffices. If there were no common $N_0$ for all $e$, there would be a sequence of fields for which the claim fails infinitely often.
+
+(2) The function $t\mapsto\ell_t(h)$ has the Lipschitz constant $1$ for every $h$, because the recursion preserves Lipschitz constants. So the condition in (1) holds for $e=X$ with $S+W_1(\mu_X,\mu)$, where $\mu_X$ is the empirical law of the $X_i$. The mean of $W_1(\mu_X,\mu)$ is at most a constant times $N^{-1/2}$.
+\end{proof}
+
 \begin{theorem}[The limit of the Hopfield model with random signs]\label{thm:pp:hopfield-sign-limit}
   \lean{SpinGlasses.exists_tendsto_integral_rademacher_isLUB,
         SpinGlasses.tendsto_integral_abs_perceptronFreeEnergy_half_mul_sq_sub_of_abs_le,
