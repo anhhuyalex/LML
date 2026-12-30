@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathWeights
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MonotoneLawConvergence
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConvexityInLaw
@@ -145,10 +146,8 @@ private theorem IsMonotonePath.ae_eq_mean_of_isingEntropy_le (hT : T < 1) (hq : 
     simp only [hmap hm, hmap hq, hmap hp, hlaw, Measure.map_add _ _ hH.measurable,
       Measure.map_smul _ hH.measurable.aemeasurable]
   have hpair := integral_comp_eq_half_add hm hq hp hlaw (g := fun x => H x * x)
-    (by have := hH.measurable; fun_prop) (B := K * T) fun x hx => by
-      rw [abs_mul]
-      exact mul_le_mul ((abs_of_nonneg (hHK x).1).trans_le (hHK x).2) (habs x hx) (abs_nonneg _)
-        ((hHK x).1.trans (hHK x).2)
+    (by have := hH.measurable; fun_prop) (B := K * T) fun x hx =>
+      abs_mul_le_mul_of_abs_le ((abs_of_nonneg (hHK x).1).trans_le (hHK x).2) (habs x hx)
   have h1 := hm.field_const_add_variance_le_isingEntropy hmean hcr
   rw [hSm, EReal.coe_le_coe_iff, hvar, hpair] at h1
   have h2 := (hq.le_isingEntropy (hcomp hq)).trans hS

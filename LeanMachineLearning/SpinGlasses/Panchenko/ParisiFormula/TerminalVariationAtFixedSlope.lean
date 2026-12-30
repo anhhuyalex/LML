@@ -654,9 +654,7 @@ private theorem continuous_deriv_secondMoment_two_levels (hg : Differentiable �
       exact mul_le_mul (mul_le_mul_of_nonneg_left ((hb a).2.1 z) two_pos.le) ((hb a).2.2.2 z)
         (abs_nonneg _) (by positivity)
   have k2 := key (G := fun a z => deriv U₁(g, ζ, δ a) z * deriv U₁(g, ζ, δ a) z ^ 2)
-    (C := D * D ^ 2) (c1.mul (c1.pow 2)) fun a z => by
-      rw [abs_mul]
-      exact mul_le_mul ((hb a).2.1 z) (hp a z) (abs_nonneg _) hD0
+    (C := D * D ^ 2) (c1.mul (c1.pow 2)) fun a z => abs_mul_le_mul_of_abs_le ((hb a).2.1 z) (hp a z)
   have k3 := key (G := fun a => deriv U₁(g, ζ, δ a)) c1 fun a => (hb a).2.1
   have k4 := key (G := fun a z => deriv U₁(g, ζ, δ a) z ^ 2) (c1.pow 2) hp
   exact k1.add ((k2.sub (k3.mul k4)).const_mul (ζ 0))

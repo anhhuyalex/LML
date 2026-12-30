@@ -324,9 +324,7 @@ private theorem cavity_kernels_measurable_and_abs_le {N M : ℕ} (t : ℝ) {D : 
     fun σ => by simpa using hε σ, fun σ => by simpa using hε2 σ⟩
   · rw [abs_mul, pow_one]
     exact mul_le_mul (hD1 _) (hε σ) (abs_nonneg _) hD0
-  · rw [abs_mul]
-    exact mul_le_mul (abs_deriv_deriv_add_sq_deriv_le hD1 hD2 _) (hε2 σ) (abs_nonneg _)
-      (by positivity)
+  · exact abs_mul_le_mul_of_abs_le (abs_deriv_deriv_add_sq_deriv_le hD1 hD2 _) (hε2 σ)
 
 /-- **Proposition 3.2.1 with one constraint.** By the symmetry between the `M + 1` constraints, the
 sum over the constraints in the derivative of `ν_t(f)` is `M + 1` times the term of the last one:

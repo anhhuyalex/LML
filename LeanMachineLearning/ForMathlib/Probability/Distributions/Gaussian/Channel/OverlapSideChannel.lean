@@ -150,8 +150,7 @@ private theorem isTame_sideOverlap (J : Finset K) (hB : 0 ≤ B) (hub : ∀ k x,
     refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
     rw [← nsmul_eq_mul]
     refine Finset.sum_le_card_nsmul _ _ _ fun j _ => ?_
-    rw [abs_mul]
-    exact mul_le_mul (hub _ _) (hub _ _) (abs_nonneg _) hB
+    exact abs_mul_le_mul_of_abs_le (hub _ _) (hub _ _)
 
 include hu in
 private theorem isTame_sideDerivative (J : Finset K) (hB : 0 ≤ B) (hub : ∀ k x, |u k x| ≤ B) :
@@ -179,8 +178,7 @@ private theorem isTame_sideDerivative (J : Finset K) (hB : 0 ≤ B) (hub : ∀ k
     have h1 : |u j x ^ 2 / 2| ≤ B ^ 2 / 2 := by
       rw [abs_div, abs_pow, abs_two]
       exact div_le_div_of_nonneg_right (pow_le_pow_left₀ (abs_nonneg _) (hub _ _) 2) zero_le_two
-    have h2 : |u j x * u j p.1| ≤ B * B := by
-      rw [abs_mul]; exact mul_le_mul (hub _ _) (hub _ _) (abs_nonneg _) hB
+    have h2 : |u j x * u j p.1| ≤ B * B := abs_mul_le_mul_of_abs_le (hub _ _) (hub _ _)
     have h3 : |u j x * p.2 j / (2 * a j)| ≤ B * |(2 * a j)⁻¹| * (1 + S) := by
       rw [div_eq_mul_inv, abs_mul, abs_mul]
       exact (mul_le_mul_of_nonneg_right (mul_le_mul (hub j x) hz (abs_nonneg _) hB)
@@ -208,7 +206,7 @@ private theorem integrable_eval_mul_posterior (ξ : α) (j : K) {f : α → ℝ}
 
 include hu in
 /-- Gaussian integration by parts in one noise coordinate of the channel. -/
-private theorem integral_eval_mul_posterior (hB : 0 ≤ B) (hub : ∀ k x, |u k x| ≤ B) (ξ : α)
+private theorem integral_eval_mul_posterior (hub : ∀ k x, |u k x| ≤ B) (ξ : α)
     (j : K) {f : α → ℝ} (hf : Measurable f) {M : ℝ} (hfb : ∀ x, |f x| ≤ M) :
     ∫ z, z j * ∫ x, f x ∂separablePosterior ν a u ξ z
         ∂Measure.pi (fun _ : K => gaussianReal 0 1) =
@@ -235,7 +233,7 @@ private theorem integral_eval_mul_posterior (hB : 0 ≤ B) (hub : ∀ k x, |u k 
   have hDb (x : α) : |D x| ≤ ∑ k, a k ^ 2 * (B * B + B ^ 2 / 2) := by
     refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ => ?_)
     rw [abs_mul, abs_of_nonneg (sq_nonneg _)]
-    exact mul_le_mul_of_nonneg_left (abs_separableDet_le hB hub ξ k x) (sq_nonneg _)
+    exact mul_le_mul_of_nonneg_left (abs_separableDet_le hub ξ k x) (sq_nonneg _)
   have h := integral_mul_integral_tilted_linear_eq_sum (μ := ν) (D := D) (X := X)
     (Y := f) (P := Measure.pi fun _ : K => gaussianReal 0 1) (Z := fun k ω => ω k)
     IsGaussian.hasGaussianLaw_id (fun k => integral_pi_gaussianReal_coord k) j
@@ -256,8 +254,8 @@ private theorem integral_eval_mul_posterior (hB : 0 ≤ B) (hub : ∀ k x, |u k 
 
 include hu in
 /-- One term of `∫ ⟨f L⟩ dz`, after integration by parts. -/
-private theorem integral_posterior_mul_term (hB : 0 ≤ B) (hub : ∀ k x, |u k x| ≤ B) (ξ : α)
-    {j : K} (hj : a j ≠ 0) {f : α → ℝ} (hf : Measurable f) {M : ℝ} (hM : 0 ≤ M)
+private theorem integral_posterior_mul_term (hub : ∀ k x, |u k x| ≤ B) (ξ : α)
+    {j : K} (hj : a j ≠ 0) {f : α → ℝ} (hf : Measurable f) {M : ℝ}
     (hfb : ∀ x, |f x| ≤ M) :
     Integrable (fun z => ∫ x, f x * (u j x ^ 2 / 2 - u j x * u j ξ - u j x * z j / (2 * a j))
         ∂separablePosterior ν a u ξ z) (Measure.pi fun _ : K => gaussianReal 0 1) ∧
@@ -268,11 +266,10 @@ private theorem integral_posterior_mul_term (hB : 0 ≤ B) (hub : ∀ k x, |u k 
           u j ξ * ∫ x, f x * u j x ∂separablePosterior ν a u ξ z)
         ∂Measure.pi (fun _ : K => gaussianReal 0 1) := by
   have hfu : Measurable fun x => f x * u j x := hf.mul (hu j)
-  have hfub (x : α) : |f x * u j x| ≤ M * B := by
-    rw [abs_mul]; exact mul_le_mul (hfb x) (hub j x) (abs_nonneg _) hM
+  have hfub (x : α) : |f x * u j x| ≤ M * B := abs_mul_le_mul_of_abs_le (hfb x) (hub j x)
   have hfuu : Measurable fun x => f x * u j x * u j x := hfu.mul (hu j)
-  have hfuub (x : α) : |f x * u j x * u j x| ≤ M * B * B := by
-    rw [abs_mul]; exact mul_le_mul (hfub x) (hub j x) (abs_nonneg _) (mul_nonneg hM hB)
+  have hfuub (x : α) : |f x * u j x * u j x| ≤ M * B * B :=
+    abs_mul_le_mul_of_abs_le (hfub x) (hub j x)
   have i1 := integrable_integral_separablePosterior (ν := ν) hu a ξ hfuu hfuub
   have i2 := integrable_integral_separablePosterior (ν := ν) hu a ξ hfu hfub
   have i3 := integrable_eval_mul_posterior (ν := ν) (a := a) hu ξ j hfu hfub
@@ -301,7 +298,7 @@ private theorem integral_posterior_mul_term (hB : 0 ≤ B) (hub : ∀ k x, |u k 
   refine ⟨((i1.div_const 2).sub (i2.const_mul _)).sub (i3.const_mul _), ?_⟩
   rw [integral_sub (by exact (i1.div_const 2).sub (i2.const_mul _)) (i3.const_mul _),
     integral_sub (i1.div_const 2) (i2.const_mul _), integral_div, integral_const_mul,
-    integral_const_mul, integral_eval_mul_posterior hu hB hub ξ j hfu hfub,
+    integral_const_mul, integral_eval_mul_posterior hu hub ξ j hfu hfub,
     integral_sub (by exact i4.div_const 2) (i2.const_mul _), integral_div, integral_const_mul,
     integral_sub i1 i4]
   field_simp
@@ -309,7 +306,7 @@ private theorem integral_posterior_mul_term (hB : 0 ≤ B) (hub : ∀ k x, |u k 
 
 include hu in
 /-- `∫ ⟨f L⟩ dz` at a fixed hidden signal. -/
-private theorem integral_posterior_mul_sideDerivative (hB : 0 ≤ B) (hub : ∀ k x, |u k x| ≤ B)
+private theorem integral_posterior_mul_sideDerivative (hub : ∀ k x, |u k x| ≤ B)
     (ξ : α) (J : Finset K) (hJ : ∀ j ∈ J, a j ≠ 0) {f : α → ℝ} (hf : Measurable f) {M : ℝ}
     (hM : 0 ≤ M) (hfb : ∀ x, |f x| ≤ M) :
     ∫ z, ∫ x, f x * sideDerivative J a u ξ z x ∂separablePosterior ν a u ξ z
@@ -331,12 +328,12 @@ private theorem integral_posterior_mul_sideDerivative (hB : 0 ≤ B) (hub : ∀ 
       (add_le_add ?_ ?_)) ?_)) (abs_nonneg _) hM
     · rw [abs_div, abs_pow, abs_two]
       exact div_le_div_of_nonneg_right (pow_le_pow_left₀ (abs_nonneg _) (hub _ _) 2) zero_le_two
-    · rw [abs_mul]; exact mul_le_mul (hub _ _) (hub _ _) (abs_nonneg _) hB
+    · exact abs_mul_le_mul_of_abs_le (hub _ _) (hub _ _)
     · rw [div_eq_mul_inv, abs_mul, abs_mul]
       gcongr
       exact hub _ _
   have h := fun j (hj : j ∈ J) =>
-    integral_posterior_mul_term (ν := ν) hu hB hub ξ (hJ j hj) hf hM hfb
+    integral_posterior_mul_term (ν := ν) hu hub ξ (hJ j hj) hf hfb
   have hsum (z : K → ℝ) : ∫ x, f x * sideDerivative J a u ξ z x ∂separablePosterior ν a u ξ z =
       ∑ j ∈ J, ∫ x, f x * (u j x ^ 2 / 2 - u j x * u j ξ - u j x * z j / (2 * a j))
         ∂separablePosterior ν a u ξ z := by
@@ -346,8 +343,8 @@ private theorem integral_posterior_mul_sideDerivative (hB : 0 ≤ B) (hub : ∀ 
   rw [integral_finsetSum J fun j hj => (h j hj).1, integral_finsetSum J fun j hj => ?_]
   · exact Finset.sum_congr rfl fun j hj => (h j hj).2
   have hfu : Measurable fun x => f x * u j x := hf.mul (hu j)
-  have i2 := integrable_integral_separablePosterior (ν := ν) hu a ξ hfu (M := M * B) fun x => by
-    rw [abs_mul]; exact mul_le_mul (hfb x) (hub j x) (abs_nonneg _) hM
+  have i2 := integrable_integral_separablePosterior (ν := ν) hu a ξ hfu (M := M * B) fun x =>
+    abs_mul_le_mul_of_abs_le (hfb x) (hub j x)
   refine ((i2.mul_bdd (c := B)
     (measurable_integral_separablePosterior (ν := ν) hu a ξ (hu j)).aestronglyMeasurable
     (.of_forall fun z => ?_)).div_const 2).sub (i2.const_mul _)
@@ -365,14 +362,13 @@ private theorem measurable_sideOverlap (J : Finset K) (hu : ∀ k, Measurable (u
     ((hu j).comp measurable_fst).mul ((hu j).comp measurable_snd)
 
 omit [MeasurableSpace α] [Fintype K] in
-private theorem abs_sideOverlap_le (J : Finset K) (hB : 0 ≤ B) (hub : ∀ k x, |u k x| ≤ B)
+private theorem abs_sideOverlap_le (J : Finset K) (hub : ∀ k x, |u k x| ≤ B)
     (ξ x : α) : |sideOverlap J u ξ x| ≤ J.card * (B * B) := by
   rw [sideOverlap_def]
   refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
   rw [← nsmul_eq_mul]
   refine Finset.sum_le_card_nsmul _ _ _ fun j _ => ?_
-  rw [abs_mul]
-  exact mul_le_mul (hub j ξ) (hub j x) (abs_nonneg _) hB
+  exact abs_mul_le_mul_of_abs_le (hub j ξ) (hub j x)
 
 /-! ### Linearity of `E⟨·⟩` on tame observables -/
 
@@ -430,7 +426,7 @@ private theorem quenched_mul_add_const {F G : α × (K → ℝ) → α → ℝ} 
 omit [Fintype K] in
 /-- `(∑_j u_j(x) ⟨u_j⟩)² ≤ ⟨q(x, x')²⟩`: Jensen's inequality in the second sample. -/
 private theorem sq_sum_mean_mul_le {ρ : Measure α} [IsProbabilityMeasure ρ] (J : Finset K)
-    (hu : ∀ k, Measurable (u k)) (hB : 0 ≤ B) (hub : ∀ k x, |u k x| ≤ B) (x : α) :
+    (hu : ∀ k, Measurable (u k)) (hub : ∀ k x, |u k x| ≤ B) (x : α) :
     (∑ j ∈ J, (∫ x', u j x' ∂ρ) * u j x) ^ 2 ≤ ∫ x', sideOverlap J u x x' ^ 2 ∂ρ := by
   have hi (j : K) : Integrable (fun x' => u j x * u j x') ρ :=
     (integrable_of_measurable_bound (hu j) (hub j)).const_mul _
@@ -442,14 +438,14 @@ private theorem sq_sum_mean_mul_le {ρ : Measure α} [IsProbabilityMeasure ρ] (
     (measurable_sideOverlap J hu).comp measurable_prodMk_left
   have hmem : MemLp (fun x' => sideOverlap J u x x') 2 ρ :=
     .of_bound hq.aestronglyMeasurable _ (.of_forall fun x' => by
-      simpa only [Real.norm_eq_abs] using abs_sideOverlap_le J hB hub x x')
+      simpa only [Real.norm_eq_abs] using abs_sideOverlap_le J hub x x')
   have h := variance_nonneg (fun x' => sideOverlap J u x x') ρ
   rw [variance_eq_sub hmem, ← hPq] at h
   exact sub_nonneg.1 h
 
 omit [Fintype K] in
 private theorem integrable_integral_sideOverlap_sq {ρ : Measure α} [IsProbabilityMeasure ρ]
-    (J : Finset K) (hu : ∀ k, Measurable (u k)) (hB : 0 ≤ B) (hub : ∀ k x, |u k x| ≤ B) :
+    (J : Finset K) (hu : ∀ k, Measurable (u k)) (hub : ∀ k x, |u k x| ≤ B) :
     Integrable (fun x => ∫ x', sideOverlap J u x x' ^ 2 ∂ρ) ρ := by
   refine integrable_of_measurable_bound ?_ (M := (J.card * (B * B)) ^ 2) fun x => ?_
   · exact (StronglyMeasurable.integral_prod_right' (ν := ρ)
@@ -458,14 +454,14 @@ private theorem integrable_integral_sideOverlap_sq {ρ : Measure α} [IsProbabil
   · have h := norm_integral_le_of_ae_norm_le (μ := ρ) (C := (J.card * (B * B)) ^ 2)
       (f := fun x' => sideOverlap J u x x' ^ 2) (.of_forall fun x' => by
         rw [Real.norm_eq_abs, abs_pow]
-        exact pow_le_pow_left₀ (abs_nonneg _) (abs_sideOverlap_le J hB hub x x') 2)
+        exact pow_le_pow_left₀ (abs_nonneg _) (abs_sideOverlap_le J hub x x') 2)
     simpa only [Real.norm_eq_abs] using h
 
 omit [Fintype K] in
 /-- `⟨Q (Σ_j u_j ⟨u_j⟩)⟩ ≤ (⟨Q²⟩ + ⟨⟨q(x, x')²⟩⟩) / 2` for a probability measure `ρ` and the
 overlap `q(x, x') = Σ_j u_j(x) u_j(x')`: AM--GM, then Jensen in `x'`. -/
 private theorem sum_integral_mul_integral_le {ρ : Measure α} [IsProbabilityMeasure ρ]
-    (J : Finset K) (hu : ∀ k, Measurable (u k)) (hB : 0 ≤ B) (hub : ∀ k x, |u k x| ≤ B)
+    (J : Finset K) (hu : ∀ k, Measurable (u k)) (hub : ∀ k x, |u k x| ≤ B)
     {Q : α → ℝ} (hQ : Measurable Q) {M : ℝ} (hQb : ∀ x, |Q x| ≤ M) :
     ∑ j ∈ J, (∫ x, Q x * u j x ∂ρ) * ∫ x, u j x ∂ρ ≤
       ((∫ x, Q x ^ 2 ∂ρ) + ∫ x, ∫ x', sideOverlap J u x x' ^ 2 ∂ρ ∂ρ) / 2 := by
@@ -480,8 +476,7 @@ private theorem sum_integral_mul_integral_le {ρ : Measure α} [IsProbabilityMea
     refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
     rw [← nsmul_eq_mul]
     refine Finset.sum_le_card_nsmul _ _ _ fun j _ => ?_
-    rw [abs_mul]
-    exact mul_le_mul (hmb j) (hub j x) (abs_nonneg _) hB
+    exact abs_mul_le_mul_of_abs_le (hmb j) (hub j x)
   have hui (j : K) : Integrable (fun x => Q x * u j x) ρ :=
     integrable_of_measurable_bound (hQ.mul (hu j)) (M := M * B) fun x =>
       abs_mul_le_mul_of_abs_le (hQb x) (hub j x)
@@ -498,7 +493,7 @@ private theorem sum_integral_mul_integral_le {ρ : Measure α} [IsProbabilityMea
     refine integral_congr_ae (.of_forall fun x => ?_)
     simp only [hP, Finset.mul_sum]
     exact Finset.sum_congr rfl fun j _ => by ring
-  have hi2 := integrable_integral_sideOverlap_sq (ρ := ρ) J hu hB hub
+  have hi2 := integrable_integral_sideOverlap_sq (ρ := ρ) J hu hub
   have hQP : Integrable (fun x => Q x * P x) ρ :=
     integrable_of_measurable_bound (hQ.mul hPm) (M := M * (J.card * (B * B))) fun x =>
       abs_mul_le_mul_of_abs_le (hQb x) (hPb x)
@@ -509,13 +504,13 @@ private theorem sum_integral_mul_integral_le {ρ : Measure α} [IsProbabilityMea
       nlinarith [sq_nonneg (Q x - P x)]
   refine hAM.trans ?_
   rw [integral_div, integral_add hQ2 hP2]
-  linarith only [integral_mono hP2 hi2 (sq_sum_mean_mul_le (ρ := ρ) J hu hB hub)]
+  linarith only [integral_mono hP2 hi2 (sq_sum_mean_mul_le (ρ := ρ) J hu hub)]
 
 variable [StandardBorelSpace α] [Nonempty α]
 
 include hu in
 /-- **Nishimori identity for a feature**: `E u_j(ξ) ⟨u_j⟩ = E ⟨u_j⟩²`. -/
-theorem integral_signal_mul_mean_eq (hB : 0 ≤ B) (hub : ∀ k x, |u k x| ≤ B) (j : K) :
+theorem integral_signal_mul_mean_eq (hub : ∀ k x, |u k x| ≤ B) (j : K) :
     ∫ p, u j p.1 * ∫ x, u j x ∂separablePosterior ν a u p.1 p.2
         ∂ν.prod (Measure.pi fun _ : K => gaussianReal 0 1) =
       ∫ p, (∫ x, u j x ∂separablePosterior ν a u p.1 p.2) ^ 2
@@ -523,12 +518,12 @@ theorem integral_signal_mul_mean_eq (hB : 0 ≤ B) (hub : ∀ k x, |u k x| ≤ B
   have h := integral_tilted_gaussianSignal_pair_eq (ν := ν) (g := fun x k => a k * u k x)
     (measurable_separableSignal hu a) (f := fun x₁ x₂ => u j x₁ * u j x₂)
     (((hu j).comp measurable_fst).mul ((hu j).comp measurable_snd)) (B := B * B)
-    (fun x₁ x₂ => by rw [abs_mul]; exact mul_le_mul (hub j x₁) (hub j x₂) (abs_nonneg _) hB)
+    (fun x₁ x₂ => abs_mul_le_mul_of_abs_le (hub j x₁) (hub j x₂))
   simpa only [separablePosterior_def, integral_const_mul, integral_mul_const, sq] using h
 
 include hu in
 /-- `E ⟨Q²⟩ = E ⟨⟨q(x, x')²⟩⟩`. -/
-private theorem quenched_sq_sideOverlap_eq (J : Finset K) (hB : 0 ≤ B)
+private theorem quenched_sq_sideOverlap_eq (J : Finset K)
     (hub : ∀ k x, |u k x| ≤ B) :
     quenchedPosterior ν a u (fun p x => sideOverlap J u p.1 x ^ 2) =
       ∫ p, ∫ x, ∫ x', sideOverlap J u x x' ^ 2 ∂separablePosterior ν a u p.1 p.2
@@ -545,8 +540,7 @@ private theorem quenched_sq_sideOverlap_eq (J : Finset K) (hB : 0 ≤ B)
       refine pow_le_pow_left₀ (abs_nonneg _) ((Finset.abs_sum_le_sum_abs _ _).trans ?_) 2
       rw [← nsmul_eq_mul]
       refine Finset.sum_le_card_nsmul _ _ _ fun j _ => ?_
-      rw [abs_mul]
-      exact mul_le_mul (hub j x₁) (hub j x₂) (abs_nonneg _) hB)
+      exact abs_mul_le_mul_of_abs_le (hub j x₁) (hub j x₂))
   simpa only [quenchedPosterior_def, separablePosterior_def] using h
 
 /-! ### The inequality -/
@@ -579,8 +573,8 @@ private theorem quenched_mul_sideDerivative (hB : 0 ≤ B) (hub : ∀ k x, |u k 
   have hFu (j : K) : Measurable (Function.uncurry fun (p : α × (K → ℝ)) x => F p.1 x * u j x) :=
     (hF.comp ((measurable_fst.comp measurable_fst).prodMk measurable_snd)).mul
       ((hu j).comp measurable_snd)
-  have hFub (j : K) (p : α × (K → ℝ)) (x : α) : |F p.1 x * u j x| ≤ M * B := by
-    rw [abs_mul]; exact mul_le_mul (hFb _ _) (hub j x) (abs_nonneg _) hM
+  have hFub (j : K) (p : α × (K → ℝ)) (x : α) : |F p.1 x * u j x| ≤ M * B :=
+    abs_mul_le_mul_of_abs_le (hFb _ _) (hub j x)
   have huj (j : K) : Measurable (Function.uncurry fun (_ : α × (K → ℝ)) x => u j x) :=
     (hu j).comp measurable_snd
   have hint : Integrable (fun p : α × (K → ℝ) => ∑ j ∈ J,
@@ -600,8 +594,7 @@ private theorem quenched_mul_sideDerivative (hB : 0 ≤ B) (hub : ∀ k x, |u k 
         (((hu j).comp measurable_fst).mul
           (measurable_integral_separablePosterior_joint hu a (hFu j)))
         (M := B * (M * B)) fun p => ?_
-      rw [abs_mul]
-      exact mul_le_mul (hub _ _) (hbdd (hFu j) (hFub j) p) (abs_nonneg _) hB
+      exact abs_mul_le_mul_of_abs_le (hub _ _) (hbdd (hFu j) (hFub j) p)
   refine ⟨hint, ?_⟩
   have hFt : IsTame fun (p : α × (K → ℝ)) x => F p.1 x :=
     isTame_of_bounded (hF.comp ((measurable_fst.comp measurable_fst).prodMk measurable_snd))
@@ -610,7 +603,7 @@ private theorem quenched_mul_sideDerivative (hB : 0 ≤ B) (hub : ∀ k x, |u k 
   have hFL := integrable_quenched_mul (ν := ν) (a := a) hu hFt hL
   rw [quenchedPosterior_def, integral_prod _ hFL, integral_prod _ hint]
   refine integral_congr_ae (.of_forall fun ξ => ?_)
-  exact integral_posterior_mul_sideDerivative hu hB hub ξ J hJ
+  exact integral_posterior_mul_sideDerivative hu hub ξ J hJ
     (hF.comp measurable_prodMk_left) hM (hFb ξ)
 
 omit [StandardBorelSpace α] [Nonempty α] in
@@ -665,12 +658,12 @@ private theorem isTame_add_const {F : α × (K → ℝ) → α → ℝ} (hF : Is
 omit [Fintype K] [StandardBorelSpace α] [Nonempty α] in
 /-- `⟨⟨q(x, x')²⟩⟩` is a finite sum of squared posterior moments. -/
 private theorem integral_integral_sideOverlap_sq (J : Finset K) (hu : ∀ k, Measurable (u k))
-    (hB : 0 ≤ B) (hub : ∀ k x, |u k x| ≤ B) (ρ : Measure α) [IsProbabilityMeasure ρ] :
+    (hub : ∀ k x, |u k x| ≤ B) (ρ : Measure α) [IsProbabilityMeasure ρ] :
     ∫ x, ∫ x', sideOverlap J u x x' ^ 2 ∂ρ ∂ρ =
       ∑ i ∈ J, ∑ k ∈ J, (∫ x, u i x * u k x ∂ρ) ^ 2 := by
   have hi (i k : K) : Integrable (fun x => u i x * u k x) ρ :=
-    integrable_of_measurable_bound ((hu i).mul (hu k)) (M := B * B) fun x => by
-      rw [abs_mul]; exact mul_le_mul (hub i x) (hub k x) (abs_nonneg _) hB
+    integrable_of_measurable_bound ((hu i).mul (hu k)) (M := B * B) fun x =>
+      abs_mul_le_mul_of_abs_le (hub i x) (hub k x)
   have hin (x : α) : ∫ x', sideOverlap J u x x' ^ 2 ∂ρ =
       ∑ i ∈ J, ∑ k ∈ J, u i x * u k x * ∫ x', u i x' * u k x' ∂ρ := by
     have h (x' : α) : sideOverlap J u x x' ^ 2 =
@@ -710,20 +703,18 @@ private theorem integrable_sq_mean_mul (hB : 0 ≤ B) (hub : ∀ k x, |u k x| �
 omit [Fintype K] [StandardBorelSpace α] [Nonempty α] in
 /-- The integrated-by-parts form of `⟨Q L⟩` is at most `⟨⟨q²⟩⟩ / 4 - 3 ⟨Q²⟩ / 4`. -/
 private theorem sum_sideOverlap_term_le {ρ : Measure α} [IsProbabilityMeasure ρ] (J : Finset K)
-    (hu : ∀ k, Measurable (u k)) (hB : 0 ≤ B) (hub : ∀ k x, |u k x| ≤ B) (ξ : α) :
+    (hu : ∀ k, Measurable (u k)) (hub : ∀ k x, |u k x| ≤ B) (ξ : α) :
     ∑ j ∈ J, ((∫ x, sideOverlap J u ξ x * u j x ∂ρ) * (∫ x, u j x ∂ρ) / 2 -
         u j ξ * ∫ x, sideOverlap J u ξ x * u j x ∂ρ) ≤
       (∫ x, ∫ x', sideOverlap J u x x' ^ 2 ∂ρ ∂ρ) / 4 -
         3 / 4 * ∫ x, sideOverlap J u ξ x * sideOverlap J u ξ x ∂ρ := by
-  have hM : (0 : ℝ) ≤ J.card * (B * B) := by positivity
   have hQm : Measurable fun x => sideOverlap J u ξ x :=
     (measurable_sideOverlap J hu).comp measurable_prodMk_left
   have hsq : ∑ j ∈ J, u j ξ * ∫ x, sideOverlap J u ξ x * u j x ∂ρ =
       ∫ x, sideOverlap J u ξ x * sideOverlap J u ξ x ∂ρ := by
     have hi (j : K) : Integrable (fun x => sideOverlap J u ξ x * u j x) ρ :=
-      integrable_of_measurable_bound (hQm.mul (hu j)) (M := J.card * (B * B) * B) fun x => by
-        rw [abs_mul]
-        exact mul_le_mul (abs_sideOverlap_le J hB hub _ _) (hub j x) (abs_nonneg _) hM
+      integrable_of_measurable_bound (hQm.mul (hu j)) (M := J.card * (B * B) * B) fun x =>
+        abs_mul_le_mul_of_abs_le (abs_sideOverlap_le J hub _ _) (hub j x)
     simp_rw [← integral_const_mul]
     rw [← integral_finsetSum J fun j _ => (hi j).const_mul _]
     refine integral_congr_ae (.of_forall fun x => ?_)
@@ -732,7 +723,7 @@ private theorem sum_sideOverlap_term_le {ρ : Measure α} [IsProbabilityMeasure 
       rw [Finset.mul_sum]
       exact Finset.sum_congr rfl fun j _ => by ring
     exact e.trans (by rw [← sideOverlap_def])
-  have h := sum_integral_mul_integral_le (ρ := ρ) J hu hB hub hQm (abs_sideOverlap_le J hB hub ξ)
+  have h := sum_integral_mul_integral_le (ρ := ρ) J hu hub hQm (abs_sideOverlap_le J hub ξ)
   simp_rw [sq (sideOverlap J u ξ _)] at h
   rw [Finset.sum_sub_distrib, ← Finset.sum_div, hsq]
   linarith only [h]
@@ -747,7 +738,7 @@ private theorem quenched_sideOverlap_mul_sideDerivative_le (hB : 0 ≤ B)
   set P := ν.prod (Measure.pi fun _ : K => gaussianReal 0 1) with hP
   have hM : (0 : ℝ) ≤ J.card * (B * B) := by positivity
   obtain ⟨hint, heq⟩ := quenched_mul_sideDerivative (ν := ν) (a := a) hu hB hub J hJ
-    (measurable_sideOverlap J hu) hM (abs_sideOverlap_le J hB hub)
+    (measurable_sideOverlap J hu) hM (abs_sideOverlap_le J hub)
   have hQt := isTame_sideOverlap hu J hB hub
   have iQQ := integrable_quenched_mul (ν := ν) (a := a) hu hQt hQt
   set V : α × (K → ℝ) → ℝ := fun p => ∫ x, ∫ x', sideOverlap J u x x' ^ 2
@@ -755,17 +746,17 @@ private theorem quenched_sideOverlap_mul_sideDerivative_le (hB : 0 ≤ B)
   have hVsum (p : α × (K → ℝ)) : V p = ∑ i ∈ J, ∑ k ∈ J,
       (∫ x, u i x * u k x ∂separablePosterior ν a u p.1 p.2) ^ 2 := by
     have := isProbabilityMeasure_separablePosterior (ν := ν) hu a p.1 p.2
-    exact integral_integral_sideOverlap_sq J hu hB hub _
+    exact integral_integral_sideOverlap_sq J hu hub _
   have iV : Integrable V P := by
     rw [show V = _ from funext hVsum]
     exact integrable_finsetSum J fun i _ => integrable_finsetSum J fun k _ =>
       integrable_sq_mean_mul (ν := ν) (a := a) hu hB hub i k
   have hpt (p : α × (K → ℝ)) := by
     have := isProbabilityMeasure_separablePosterior (ν := ν) hu a p.1 p.2
-    exact sum_sideOverlap_term_le (ρ := separablePosterior ν a u p.1 p.2) J hu hB hub p.1
+    exact sum_sideOverlap_term_le (ρ := separablePosterior ν a u p.1 p.2) J hu hub p.1
   have hVQ : ∫ p, V p ∂P =
       quenchedPosterior ν a u (fun p x => sideOverlap J u p.1 x * sideOverlap J u p.1 x) := by
-    rw [hV, hP, ← quenched_sq_sideOverlap_eq hu J hB hub]
+    rw [hV, hP, ← quenched_sq_sideOverlap_eq hu J hub]
     simp_rw [sq]
   rw [heq]
   have j1 : Integrable (fun p => V p / 4) P := iV.div_const 4
@@ -796,7 +787,7 @@ private theorem quenched_sideDerivative_eq (hB : 0 ≤ B) (hub : ∀ k x, |u k x
       rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hmb j p) 2
   have i2 (j : K) : Integrable (fun p => u j p.1 * m j p) P :=
     integrable_of_measurable_bound (((hu j).comp measurable_fst).mul (hmm j)) (M := B * B)
-      fun p => by rw [abs_mul]; exact mul_le_mul (hub _ _) (hmb j p) (abs_nonneg _) hB
+      fun p => abs_mul_le_mul_of_abs_le (hub _ _) (hmb j p)
   have hL := (quenched_mul_sideDerivative (ν := ν) (a := a) hu hB hub J hJ
     (F := fun _ _ => 1) measurable_const zero_le_one (fun _ _ => by simp)).2
   simp only [one_mul] at hL
@@ -815,7 +806,7 @@ private theorem quenched_sideDerivative_eq (hB : 0 ≤ B) (hub : ∀ k x, |u k x
     Finset.sum_div, ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun j _ => ?_
   have hN : ∫ p, u j p.1 * m j p ∂P = ∫ p, m j p ^ 2 ∂P :=
-    integral_signal_mul_mean_eq hu hB hub j
+    integral_signal_mul_mean_eq hu hub j
   rw [show (∫ p, (m j p * m j p / 2 - u j p.1 * m j p) ∂P) =
       (∫ p, m j p ^ 2 ∂P) / 2 - ∫ p, u j p.1 * m j p ∂P by
     rw [integral_sub (i3 j) (i2 j), integral_div]; simp_rw [sq], hN]

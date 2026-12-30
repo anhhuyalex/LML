@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.TripleProduct
 import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.WeightedSquares
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ComparisonBox
@@ -141,8 +142,7 @@ theorem abs_enrichedCovariance_sub_le {N : ℕ} {L : Finset (Fin r → V)}
   rw [add_sub_add_comm, ← mul_sub]
   refine (abs_add_le _ _).trans (add_le_add ?_ (abs_tsum_mul_sq_mul_sub_tsum_le (hb.pow two_pos)
     (abs_dotProduct_jointMonomialVec_le_one x y) hu₁ hu₂ hδu))
-  rw [abs_mul]
-  exact mul_le_mul hdot_le (hδh _) (abs_nonneg _) (Nat.cast_nonneg N)
+  exact abs_mul_le_mul_of_abs_le hdot_le (hδh _)
 
 /-- **Lipschitz dependence of the mean log-partition function with `n` patterns on `(h, u)`:** the
 Gaussian covariance comparison, together with the change `-N (h₁_r - h₂_r) / 2` of the deterministic

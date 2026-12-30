@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.Tilted
@@ -183,8 +184,7 @@ theorem abs_integral_tilted_sub_sub_le_of_integral_sq_le {u l O : Ω → ℝ} {a
     rw [show ∫ ω, D ω * l ω ∂μ + ∫ ω, D ω * r ω ∂μ - Z * ∫ ω, D ω * l ω ∂μ =
       ∫ ω, D ω * r ω ∂μ + (∫ ω, D ω * l ω ∂μ) * (1 - Z) by ring]
     refine (abs_add_le _ _).trans (add_le_add hDr ?_)
-    rw [abs_mul]
-    exact mul_le_mul hDl h3 (abs_nonneg _) (mul_nonneg ha hlam)
+    exact abs_mul_le_mul_of_abs_le hDl h3
   have h0 : 0 ≤ a * (ρ + lam * (lam + ρ)) := by positivity
   nlinarith [mul_le_mul_of_nonneg_left hZh h0]
 

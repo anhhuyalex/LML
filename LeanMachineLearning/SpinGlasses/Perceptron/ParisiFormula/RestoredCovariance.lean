@@ -175,10 +175,10 @@ theorem moments_of_tendsto_patternArray
     (G := fun i ω τ => D (fun k k' => q i (τ k) (τ k')) *
       ((N i : ℝ)⁻¹ * ∑ a, A (θ i (ω.1 a)) fun k => g i (τ k) (ω.1 a)))
     (fun i ω σ => by rw [hhA]) (C := ‖D‖ * ((α + 1) * K))
-    (hαle.mono fun i hi ω τ => by
-      rw [abs_mul]
-      exact mul_le_mul (hDb _) (Finset.abs_inv_mul_sum_le_of_div_le (Finset.card_fin _).le hi hK
-        fun _ _ => hAb _ _) (abs_nonneg _) (norm_nonneg _))
+    (hαle.mono fun i hi ω τ =>
+      abs_mul_le_mul_of_abs_le (hDb _)
+        (Finset.abs_inv_mul_sum_le_of_div_le (Finset.card_fin _).le hi hK
+        fun _ _ => hAb _ _))
   have h2 := tendsto_integral_of_tendsto_patternArray hg hH hum hu'm hu''m hΛ hlim he
     (h := fun X => h X ^ 2) (by fun_prop)
     (G := fun i ω τ => ((N i : ℝ)⁻¹ * ∑ a, A (θ i (ω.1 a)) fun k => g i (τ k) (ω.1 a)) ^ 2)

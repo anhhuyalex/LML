@@ -465,8 +465,7 @@ theorem integral_mul_multivariateGaussian_eq_gaussianCovMap (hf : Measurable f)
       (Measure.prod γ (Measure.prod γ γ)) := by
     refine .of_bound ((hf.comp (by fun_prop)).mul
       (hf.comp (by fun_prop))).aestronglyMeasurable (M * M) (ae_of_all _ fun w => ?_)
-    rw [norm_mul]
-    exact mul_le_mul (hM _) (hM _) (norm_nonneg _) ((abs_nonneg _).trans (hM 0))
+    exact norm_mul_le_of_le (hM _) (hM _)
   rw [← e.map_eq]
   refine (integral_map e.measurable.aemeasurable (hF.comp hm).aestronglyMeasurable).trans ?_
   have heq (w : ℝ × ℝ × ℝ) : (MeasurableEquiv.sumPiEquivProdPi fun _ : Unit ⊕ Fin 2 => ℝ).symm

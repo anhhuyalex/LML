@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.InterpolationReplica
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
@@ -178,8 +179,8 @@ theorem integral_conditional_replica_trig_le
     have hnest := abs_integral_integral_integral_le P₀ P
       (fun η ω => Measure.pi fun _ : Option (Option R) => Measure.count.tilted (E s η ω))
       (H := fun _ _ => H)
-      (fun _ _ τ => (abs_mul _ _).trans_le (mul_le_mul (abs_of_nonneg (hΦ _)).le
-        (abs_replica_covariance_combination_le _ C hC τ) (abs_nonneg _) (hΦ _)))
+      (fun _ _ τ => abs_mul_le_mul_of_abs_le (abs_of_nonneg (hΦ _)).le
+        (abs_replica_covariance_combination_le _ C hC τ))
       (fun _ _ => Integrable.of_finite)
       (fun η => (memLp_integral_pi_count_tilted_of_bound 1 (E s η)
         (fun a => (hXs a).add_const _) (fun _ => H) (fun _ => aemeasurable_const) M

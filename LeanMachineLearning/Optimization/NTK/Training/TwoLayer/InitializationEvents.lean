@@ -171,7 +171,7 @@ private lemma memLp_two_gaussianRow_mul_comp_of_bounded {d : ℕ} (g : ℝ → �
     MemLp (fun w => g (w ⬝ᵥ x) * g (w ⬝ᵥ x')) 2 (Measure.pi fun _ : Fin d => gaussianReal 0 1) :=
   MemLp.of_bound ((hg.comp (measurable_dotProduct_left x)).mul
     (hg.comp (measurable_dotProduct_left x'))).aestronglyMeasurable (B * B)
-    (Filter.Eventually.of_forall fun w => abs_mul_le_mul_of_abs_le (hB _) (hB _))
+    (Filter.Eventually.of_forall fun _ => abs_mul_le_mul_of_abs_le (hB _) (hB _))
 
 open Filter Topology in
 /-- The Jacobian-Lipschitz scale at a *fixed* displacement radius `r` vanishes as the width

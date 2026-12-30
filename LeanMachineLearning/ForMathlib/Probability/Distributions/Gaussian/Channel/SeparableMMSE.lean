@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannel
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 import LeanMachineLearning.ForMathlib.Analysis.Convex.TangentGap
@@ -256,9 +257,8 @@ theorem integral_sq_sub_separablePosterior_eq (hu : ∀ k, Measurable (u k)) (a 
     have hpm := measurable_postAvg (ν := ν) hu a hg
     have h := integral_tilted_gaussianSignal_eq (ν := ν) (g := fun x k => a k * u k x)
       (measurable_separableSignal hu a) (F := fun x y => g x * postAvg ν a u g y)
-      ((hg.comp measurable_fst).mul (hpm.comp measurable_snd)) (B := Bg * Bg) fun x y => by
-        rw [abs_mul]
-        exact mul_le_mul (hgb x) (abs_postAvg_le hu a hgb y) (abs_nonneg _) hBg
+      ((hg.comp measurable_fst).mul (hpm.comp measurable_snd)) (B := Bg * Bg) fun x y =>
+        abs_mul_le_mul_of_abs_le (hgb x) (abs_postAvg_le hu a hgb y)
     simp only [hmdef, separableMean_eq_postAvg]
     refine h.trans (integral_congr_ae (ae_of_all _ fun p => ?_))
     dsimp only
@@ -271,7 +271,7 @@ theorem integral_sq_sub_separablePosterior_eq (hu : ∀ k, Measurable (u k)) (a 
   have h2 : Integrable (fun p => g p.1 * m p) P := by
     refine integrable_of_measurable_bound ((hg.comp measurable_fst).mul hmm) (M := Bg * Bg)
       fun p => ?_
-    rw [abs_mul]; exact mul_le_mul (hgb _) (hmb p) (abs_nonneg _) hBg
+    exact abs_mul_le_mul_of_abs_le (hgb _) (hmb p)
   have h3 : Integrable (fun p => m p ^ 2) P := by
     refine integrable_of_measurable_bound (hmm.pow_const 2) (M := Bg ^ 2) fun p => ?_
     rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hmb p) 2

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Global.SKOverlapCLTGlobalClassify
 import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Global.SKOverlapCLTGlobalCounting
@@ -152,9 +153,8 @@ theorem sk_global_feedback_eval_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : Is
   have key := abs_sum_mul_le_div univ (skCavityReplicaPairWeight n) _ (fun j => A₀ * C j)
     (D := ((N : ℝ) + 1) ^ (((Fintype.card V + 1 : ℕ) : ℝ) / 2)) fun j _ => by
       rw [mul_div_assoc]
-      exact (abs_mul _ _).trans_le (mul_le_mul
-        (hbc (skCavityReplicaPairCoincidences (e (.inl p)) (e (.inr p)) j)) (hj j) (abs_nonneg _)
-        hA₀0.le)
+      exact abs_mul_le_mul_of_abs_le
+        (hbc (skCavityReplicaPairCoincidences (e (.inl p)) (e (.inr p)) j)) (hj j)
   rw [← hcount, ← sum_sub_distrib]
   simp only [← mul_sub]
   exact key.trans (div_le_div_of_nonneg_right (by linarith) (by positivity))

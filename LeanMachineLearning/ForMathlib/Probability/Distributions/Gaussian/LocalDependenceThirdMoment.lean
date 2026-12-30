@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import TauCeti.Probability.Distributions.Gaussian.Stein.DependencyGraph
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.SymmetricNeighbourhoods
 import LeanMachineLearning.ForMathlib.Probability.Moments.ThirdMoment
 import TauCeti.Probability.Independence.Integration
@@ -87,9 +88,7 @@ theorem IndepFun.abs_integral_mul_comp_sub_le {E : Type*} [NormedAddCommGroup E]
         (∫ ω, y ω ∂P) * (∫ ω, g (s ω) ∂P - ∫ ω, g (s ω - t ω) ∂P)| := by congr 1; ring
     _ ≤ K * ∫ ω, |y ω| * ‖t ω‖ ∂P + (∫ ω, |y ω| ∂P) * (K * ∫ ω, ‖t ω‖ ∂P) := by
       refine (abs_sub _ _).trans (add_le_add hA ?_)
-      rw [abs_mul]
-      exact mul_le_mul abs_integral_le_integral_abs hB (abs_nonneg _)
-        (integral_nonneg fun ω ↦ abs_nonneg _)
+      exact abs_mul_le_mul_of_abs_le abs_integral_le_integral_abs hB
     _ = _ := by ring
 
 /-- **Taylor's formula in Stein's method.** If the centred variable `x` is independent of `s - d`,

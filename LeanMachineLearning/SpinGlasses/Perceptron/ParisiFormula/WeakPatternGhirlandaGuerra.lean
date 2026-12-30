@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanAbsoluteDeviation
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Order.Filter.DiagonalChoice
@@ -286,8 +287,7 @@ private theorem integral_weak_typedEnergy_moments {N : ℕ} (hN : N ≠ 0) (hu :
         σ y * typedEnergy[N, fun θ x => ({i} : Set Θ).indicator 1 θ * u θ x] τ y)
           typedPatternLaw[ν, N] :=
       .of_bound ((hm σ).mul (hm τ)).aestronglyMeasurable (B * B) (ae_of_all _ fun y =>
-        (abs_mul _ _).trans_le (mul_le_mul (hb y σ) (hb y τ) (abs_nonneg _)
-          ((abs_nonneg _).trans (hb y σ))))
+        abs_mul_le_mul_of_abs_le (hb y σ) (hb y τ))
     rw [integral_prod _ hi2]
     have e (θ : Θ) : ∫ y : Fin N → ℝ, ({i} : Set Θ).indicator 1 θ * u θ patternField[N, σ, y] *
         (({i} : Set Θ).indicator 1 θ * u θ patternField[N, τ, y])
