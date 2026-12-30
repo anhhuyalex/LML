@@ -97,9 +97,8 @@ theorem variance_norm_sum_smul_le (hind : iIndepFun ξ μ)
   have hlaw := hasLaw_toLp_stdGaussian hind hξ
   have h := (TauCeti.Probability.poincareInequality_stdGaussian
     (EuclideanSpace ℝ ι)).variance_le_of_lipschitzWith zero_le_one hL
-  rw [one_mul, Real.coe_sqrt, coe_nnNorm, Real.sq_sqrt (norm_nonneg _), ← hlaw.map_eq,
-    variance_map hL.continuous.aemeasurable hlaw.aemeasurable] at h
-  exact h
+  rw [one_mul, Real.coe_sqrt, coe_nnNorm, Real.sq_sqrt (norm_nonneg _)] at h
+  rwa [← hlaw.map_eq, variance_map hL.continuous.aemeasurable hlaw.aemeasurable] at h
 
 /-- **The upper tail of the norm of a Gaussian series.** For independent standard Gaussian variables
 `ξ i`, fixed elements `a i` of a unital C⋆-algebra and `t ≥ 0`, the norm `Z` of `∑ i, ξ i a i`
