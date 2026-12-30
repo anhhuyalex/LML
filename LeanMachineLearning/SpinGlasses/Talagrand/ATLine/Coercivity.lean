@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.EqualVariancePair
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionConvexity
@@ -337,7 +338,7 @@ private theorem integrable_integral_of_abs_le_one {F : ℝ → ℝ} (hF : Measur
 theorem integral_integral_tanh_sq_le_one (w : ℝ) :
     ∫ h, ∫ z, Real.tanh (h + w * z) ^ 2 ∂gaussianReal 0 1 ∂ν ≤ 1 := by
   have h1 (h : ℝ) : ‖∫ z, Real.tanh (h + w * z) ^ 2 ∂gaussianReal 0 1‖ ≤ 1 := by
-    simpa only [probReal_univ, mul_one] using norm_integral_le_of_norm_le_const
+    exact norm_integral_le_of_ae_norm_le
       (μ := gaussianReal 0 1) (.of_forall fun z => Real.abs_tanh_sq_le_one (h + w * z))
   have h2 := norm_integral_le_of_norm_le_const (μ := ν) (.of_forall h1)
   rw [probReal_univ, mul_one] at h2

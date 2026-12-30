@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumLimit
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyConcentration
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogSumExpShift
@@ -182,12 +183,12 @@ theorem measurable_uncurry_overlap (hf : Measurable fun x : Θ × ℝ × ℝ => 
 omit [MeasurableSpace Θ] in
 private theorem norm_integral_comp_add_mul_le (hC : ∀ θ z y, |f θ z y| ≤ C) (θ : Θ × ℝ) (s : ℝ) :
     ‖∫ y, f θ.1 θ.2 (s * θ.2 + √(1 - s ^ 2) * y) ∂gaussianReal 0 1‖ ≤ C := by
-  simpa using norm_integral_le_of_norm_le_const (μ := gaussianReal 0 1)
+  exact norm_integral_le_of_ae_norm_le (μ := gaussianReal 0 1)
     (f := fun y => f θ.1 θ.2 (s * θ.2 + √(1 - s ^ 2) * y)) (ae_of_all _ fun y => hC _ _ _)
 
 /-- The mean energy is bounded by the bound of the energy. -/
 theorem abs_meanEnergy_le (hC : ∀ θ z y, |f θ z y| ≤ C) (s : ℝ) : |meanEnergy[ν, f, s]| ≤ C := by
-  simpa using norm_integral_le_of_norm_le_const (μ := ν.prod (gaussianReal 0 1))
+  exact norm_integral_le_of_ae_norm_le (μ := ν.prod (gaussianReal 0 1))
     (ae_of_all _ fun θ => norm_integral_comp_add_mul_le hC θ s)
 
 /-- The mean energy converges if the mean over the residual field converges for almost all types. -/

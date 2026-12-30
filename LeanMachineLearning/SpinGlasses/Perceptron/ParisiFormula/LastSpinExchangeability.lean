@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.SpinExchangeability
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.SpinIncrement
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
@@ -112,7 +113,7 @@ private theorem abs_integral_two_replicas_sub_le {K S : Type*} [Finite S] [Measu
     exact .of_bound (hg.comp (f := fun σ : K → S => (σ k, σ k'))
       (by fun_prop)).aestronglyMeasurable B (ae_of_all _ fun σ => hB ⟨(σ k, σ k'), rfl⟩)
   rw [← integral_sub (hint g) (hint h)]
-  simpa using norm_integral_le_of_norm_le_const (μ := Q) (C := η)
+  exact norm_integral_le_of_ae_norm_le (μ := Q) (C := η)
     (f := fun σ => g (σ k) (σ k') - h (σ k) (σ k')) (ae_of_all _ fun σ => hgh (σ k) (σ k'))
 
 /-- **The last spin is exchangeable with the others.** Let the joint law `Q` of configurations with
