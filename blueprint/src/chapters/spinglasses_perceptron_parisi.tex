@@ -5656,8 +5656,7 @@ The field $\lambda$ may depend on $h$, if it stays bounded, because then $\lambd
         SpinGlasses.eventually_inv_mul_sliceMean_le_of_sq_eq_one,
         SpinGlasses.integral_log_sum_overlap_one_eq_sliceMean,
         SpinGlasses.eventually_integral_log_sum_exp_mem_resampled_le,
-        SpinGlasses.eventually_integral_isingPatternFreeEnergy_resampled_le,
-        SpinGlasses.eventually_integral_isingPatternFreeEnergy_teacher_le,
+        SpinGlasses.eventually_integral_log_sum_exp_add_overlap_resampled_le,
         MeasureTheory.hasSubgaussianMGF_log_sum_exp_add_sum_sub_integral,
         MeasureTheory.integrable_and_integral_add_sum_eval,
         MeasureTheory.add_sum_integral_le_integral_log_sum_exp,
@@ -5670,18 +5669,20 @@ The field $\lambda$ may depend on $h$, if it stays bounded, because then $\lambd
   \uses{thm:pp:teacher-upper-fixed, thm:pp:teacher-reduction}
 \litsource{No source found for this form; compare Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.6, for spherical
 weights}
-Let $f$, $\alpha>0$ and $M_N$ be as in Theorem~\ref{thm:pp:teacher-upper-fixed}, and let $B$ be a real number with these properties.
+Let $f$, $\alpha>0$ and $M_N$ be as in Theorem~\ref{thm:pp:teacher-upper-fixed}, let $g$ be a continuous function on $[-1,1]$, and let $B$ be a real number with these properties.
 \begin{enumerate}
 \item For every $s\in(-1,1)$, the infimum over all step paths $q$ with $q\ge s^2$ and $q_r<1$ satisfies
 \[
- \inf_{q}\Big(\alpha\,\mathbb E_{\theta,z}V_{f_{\theta,z,s}}\Big(\frac{q-s^2}{1-s^2}\Big)+S^s(q)\Big)\le B .
+ \inf_{q}\Big(\alpha\,\mathbb E_{\theta,z}V_{f_{\theta,z,s}}\Big(\frac{q-s^2}{1-s^2}\Big)+S^s(q)\Big)+g(s)\le B .
 \]
-\item $\alpha\,\mathbb E f(\theta,z,z)-\log2\le B$ and $\alpha\,\mathbb E f(\theta,z,-z)-\log2\le B$.
+\item $\alpha\,\mathbb E f(\theta,z,z)-\log2+g(1)\le B$ and $\alpha\,\mathbb E f(\theta,z,-z)-\log2+g(-1)\le B$.
 \end{enumerate}
-Then for every $\eta>0$ and all large $N$, $\frac1N\mathbb E F^\tau_{N,M_N}\le B+\eta$ for all teachers $\tau\in\{-1,1\}^N$.
+Let $F^{\tau,g}_{N,M}$ be the free energy $F^\tau_{N,M}$ with the additional energy $Ng(R(\sigma))$, where $R(\sigma)$ is the overlap with the teacher $\tau$. Then for every $\eta>0$ and all large $N$, $\frac1N\mathbb E F^{\tau,g}_{N,M_N}\le B+\eta$ for all teachers $\tau\in\{-1,1\}^N$. For $g=0$ this is a bound for $F^\tau_{N,M_N}$.
 \end{theorem}
 \begin{proof}
   \leanok
+The function $g$ adds $Ng(r)$ to the free energy of the configurations with $R(\sigma)=r$, and $g(r_N)\to g(s)$ if $r_N\to s$. So we may write the proof for $g=0$.
+
 Let $F_r$ be the free energy of the configurations with $R(\sigma)=r$. One pattern changes $F_r$ by at most $2C$, so $F_r-\mathbb EF_r$ is sub-Gaussian with the variance proxy $C^2M_N$. There are at most $N+1$ values of $r$. Hence $\mathbb E\log\sum_re^{F_r}\le\max_r\mathbb EF_r+O(\sqrt{N\log N})$. It remains to bound $\frac1N\mathbb EF_r$ uniformly in $r$. By compactness of $[-1,1]$, it is enough to do this along every sequence $r_N\to s$. For $|s|<1$ use Theorem~\ref{thm:pp:teacher-upper-fixed} and (1).
 
 Let $s=\pm1$. Then the number of configurations with $R=r_N$ is $e^{o(N)}$, and $F_{r_N}$ is $M_Nm(r_N)-N\log2+o(N)$ in mean, where $m(s)=\mathbb E f_{\theta,z,s}(Y)$, with a standard Gaussian $Y$, is the mean energy. If $|r_N|=1$, use (2). If $|r_N|<1$, Jensen's inequality and Theorem~\ref{thm:pp:teacher-upper-fixed} at the overlap $r_N$ show that $\alpha\,m(r_N)-\log2\le B$.
@@ -5831,6 +5832,10 @@ Choose $J$ large, $\delta$ small and $K_0\ge K_1$ large in Theorem~\ref{thm:pp:t
         SpinGlasses.integral_log_sum_exp_window_le_slice,
         SpinGlasses.integral_log_sum_exp_mem_resampled_eq,
         SpinGlasses.integral_log_sum_exp_mem_teacher_eq,
+        SpinGlasses.measurable_log_sum_exp_add_mem,
+        SpinGlasses.integral_log_sum_exp_add_mem_resampled_eq,
+        SpinGlasses.integral_log_sum_exp_add_mem_teacher_eq,
+        SpinGlasses.integral_log_sum_exp_add_overlap_eq,
         SpinGlasses.integral_log_sum_exp_mem_mono,
         Nat.hammingBallVolume_mul_pow_le,
         Nat.hammingBallVolume_le_exp,
@@ -5865,7 +5870,7 @@ So $F_{[s-\rho,s+\rho]}\le F_{[s,s+2/N]}+N\rho(1-\log\rho)+2L\sqrt{M\rho}\,\|Y\|
 \begin{theorem}[The lower bound at an overlap in $(-1,1)$ with the teacher]\label{thm:pp:teacher-lower}
   \lean{SpinGlasses.eventually_le_integral_log_sum_exp_slice,
         log_sum_exp_le_add_of_injective_subtype,
-        SpinGlasses.eventually_le_integral_isingPatternFreeEnergy_teacher,
+        SpinGlasses.sub_log_two_add_le_integral_log_sum_exp_add_overlap,
         SpinGlasses.exists_pos_forall_le_stepPathConjugate_magnetization,
         SpinGlasses.IsActivationReplacement.abs_integral_monotonePathRecursion_sub_le,
         exists_forall_abs_comp_correlation_sub_le,
@@ -5880,7 +5885,7 @@ Let $f(\theta,z,y)$ be measurable with $|f|\le B$. Let $|s|<1$ and $f_{\theta,z,
 Then the following holds for every $\varepsilon>0$, all large $N$, all $M$ with $M/N$ close to $\alpha$ and all teachers $\tau\in\{-1,1\}^N$.
 \begin{enumerate}
 \item \emph{Few overlaps are enough.} The sum $F_{[s,s+2/N]}$ of Theorem~\ref{thm:pp:teacher-slice} over the configurations with an overlap in $[s,s+2/N]$ satisfies $\frac1N\mathbb EF_{[s,s+2/N]}\ge\log2+c-\varepsilon$.
-\item The free energy $F^\tau_{N,M}$ of Theorem~\ref{thm:pp:teacher-reduction}, which contains the factor $2^{-N}$, satisfies $\frac1N\mathbb EF^\tau_{N,M}\ge c-\varepsilon$.
+\item The free energy $F^\tau_{N,M}$ of Theorem~\ref{thm:pp:teacher-reduction}, which contains the factor $2^{-N}$, satisfies $\frac1N\mathbb EF^\tau_{N,M}\ge c-\varepsilon$. More generally, let $g$ be a function on $[-1,1]$ with $g\ge b$ on $[s,s+2/N]$. With the additional energy $Ng(R(\sigma))$ the free energy per spin is at least $c+b-\varepsilon$ in the mean.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
@@ -5899,7 +5904,7 @@ If $|R-s|>\rho$, then the penalty is at least $Na\rho^2\ge2BM+N\log2$ for large 
 
 \emph{The overlap $s$.} The function $\tilde u(\theta,z,\cdot)$ is Lipschitz with a constant that does not depend on $\rho$. So Theorem~\ref{thm:pp:teacher-slice} bounds $F_{[s-\rho,s+\rho]}$ by $F_{[s,s+2/N]}$, with an error per spin that tends to $0$ as $\rho\to0$, uniformly in $N$. We choose first $u$, then $\rho$ and then $a$. For large $N$ the interval $[s,s+2/N]$ is inside $[s-\rho,s+\rho]$, so for these configurations the replacement of $\tilde u$ by $f$ changes the mean by at most $e^{2B}M\delta$, because each term changes by at most $\delta$ in the mean. This proves (1).
 
-\emph{All configurations.} The sum over all configurations is at least $F_{[s,s+2/N]}$, which gives (2).
+\emph{All configurations.} The sum over all configurations is at least the sum over those with an overlap in $[s,s+2/N]$, which gives (2).
 
 \emph{All teachers.} The laws of $F_I$ and $F^\tau_{N,M}$ do not depend on $\tau$: multiply the spins of the configurations and the entries of the patterns by the same signs.
 \end{proof}
@@ -5910,6 +5915,7 @@ If $|R-s|>\rho$, then the penalty is at least $Na\rho^2\ge2BM+N\log2$ for large 
         SpinGlasses.coe_teacherParisiValue_and_mem_Icc_of_forall_abs_le,
         SpinGlasses.coe_teacherParisiValue_and_mem_Icc,
         SpinGlasses.bddAbove_range_teacherParisiValue,
+        SpinGlasses.bddAbove_range_teacherParisiValue_add,
         SpinGlasses.mul_meanEnergy_sub_log_two_le_teacherParisiValue,
         SpinGlasses.IsStepPath.exists_cascadePartition,
         SpinGlasses.IsStepPath.exists_cascadePartition_max,
@@ -5918,6 +5924,8 @@ If $|R-s|>\rho$, then the penalty is at least $Na\rho^2\ge2BM+N\log2$ for large 
         SpinGlasses.teacherParisiValue_map,
         SpinGlasses.exists_eq_comp_bool_sequence,
         SpinGlasses.tendsto_integral_isingPatternFreeEnergy_teacher,
+        SpinGlasses.sub_log_two_add_apply_le_integral_log_sum_exp_add_overlap,
+        SpinGlasses.tendsto_integral_log_sum_exp_add_overlap,
         SpinGlasses.mul_integral_sub_log_two_le_iSup_teacherParisiValue,
         SpinGlasses.tendsto_integral_isingPatternFreeEnergy_teacher_of_continuousAt}
   \leanok
@@ -5934,18 +5942,42 @@ be the infimum over all nondecreasing paths $q$ with values in $[0,1]$. It is a 
  \lim_{N\to\infty}\frac1N\mathbb EF^{\tau_N}_{N,M_N}=\max\Big(\sup_{s\in(-1,1)}P(s),\;\alpha\,\mathbb Ef(\theta,z,z)-\log2,\;\alpha\,\mathbb Ef(\theta,z,-z)-\log2\Big).
 \]
 \item If $f(\theta,z,\cdot)$ is continuous at $z$ and at $-z$ for almost all $(\theta,z)$, then the limit is $\sup_{s\in(-1,1)}P(s)$.
+\item Let $g$ be continuous on $[-1,1]$, and add the energy $Ng(R(\sigma))$, where $R(\sigma)$ is the overlap of $\sigma$ with $\tau_N$. Then the limit in (1) is the maximum of $\sup_{s\in(-1,1)}(P(s)+g(s))$, $\alpha\,\mathbb Ef(\theta,z,z)-\log2+g(1)$ and $\alpha\,\mathbb Ef(\theta,z,-z)-\log2+g(-1)$.
 \end{enumerate}
 The condition in (2) holds for sign labels, that is, if $f(\theta,z,y)=g_\theta(\mathrm{sign}(z)\,y)$ with functions $g_\theta$ that are continuous away from $0$. It cannot be left out: if $f(\theta,z,y)=c$ for $y=z$ and $f=0$ otherwise, then $P(s)$ is the value for $f=0$, so $\sup_sP(s)=0$. But $\alpha\,\mathbb Ef(\theta,z,z)-\log2=\alpha c-\log2$ is positive for large $c$.
 \end{theorem}
 \begin{proof}
   \leanok
-\emph{Lower bound.} For $s\in(-1,1)$ apply Theorem~\ref{thm:pp:teacher-lower} with $c=P(s)$. The free energy is also at least the mean energy of one configuration minus $N\log2$. For the configurations $\pm\tau$ this gives the other two numbers.
+We prove (3), and (1) is the case $g=0$.
 
-\emph{Upper bound.} We show that the condition (1) of Theorem~\ref{thm:pp:teacher-upper} holds with $P(s)+\varepsilon$ for every $\varepsilon>0$. Take a path $q$ whose value is less than $P(s)+\varepsilon$. There are step paths $q_n\le q$ that converge to $q$ in $L^1$, and along a subsequence almost everywhere. Let $c_n<1$ converge to $1$. The first term of the functional is continuous along monotone paths, and $S^s(c_nq_n)\le S^s(q)$. So the value at $c_nq_n$ is less than $P(s)+\varepsilon$ for some $n$, and the values of this path are less than $1$. Replace it by its maximum with $s^2$. The first term does not change, because it contains only $(q-s^2)^+$. The second term does not change by Theorem~\ref{thm:pp:conjugate-above-level}. The new path has values in $[s^2,1)$, as Theorem~\ref{thm:pp:teacher-upper} requires.
+\emph{Lower bound.} For $s\in(-1,1)$ apply Theorem~\ref{thm:pp:teacher-lower}(2) with $c=P(s)$. For large $N$ the function $g$ is at least $g(s)-\varepsilon$ on $[s,s+2/N]$. The free energy is also at least the mean energy of one configuration minus $N\log2$, where the energy includes $Ng(R)$. For the configurations $\pm\tau$ this gives the other two numbers.
+
+\emph{Upper bound.} We show that the condition (1) of Theorem~\ref{thm:pp:teacher-upper} holds with $P(s)+g(s)+\varepsilon$ for every $\varepsilon>0$. Take a path $q$ whose value is less than $P(s)+\varepsilon$. There are step paths $q_n\le q$ that converge to $q$ in $L^1$, and along a subsequence almost everywhere. Let $c_n<1$ converge to $1$. The first term of the functional is continuous along monotone paths, and $S^s(c_nq_n)\le S^s(q)$. So the value at $c_nq_n$ is less than $P(s)+\varepsilon$ for some $n$, and the values of this path are less than $1$. Replace it by its maximum with $s^2$. The first term does not change, because it contains only $(q-s^2)^+$. The second term does not change by Theorem~\ref{thm:pp:conjugate-above-level}. The new path has values in $[s^2,1)$, as Theorem~\ref{thm:pp:teacher-upper} requires.
 
 \emph{The space of the types.} The space of the types $\theta$ is an arbitrary probability space. A measurable function $f(\theta,z,y)$ depends on $\theta$ only through a measurable sequence of bits $t(\theta)\in\{0,1\}^{\mathbb N}$ (in Tau Ceti, \texttt{Measurable.exists\_eq\_measurable\_comp\_prodMap}). The free energy and $P(s)$ depend only on the law of $t(\theta)$. So it is enough to prove the theorem for types in $\{0,1\}^{\mathbb N}$.
 
 \emph{Part (2).} The recursion is at least the mean of the function, and $S^s\ge-\log2$ by the path $h=0$. So $P(s)\ge\alpha\,m(s)-\log2$ with the mean energy $m(s)=\mathbb Ef(\theta,z,sz+\sqrt{1-s^2}\,Y)$. If $s\to\pm1$, then $m(s)\to\mathbb Ef(\theta,z,\pm z)$ by the continuity and by dominated convergence. So the last two numbers in (1) are at most $\sup_sP(s)$.
+\end{proof}
+
+\begin{theorem}[A uniform external field]\label{thm:pp:uniform-field}
+  \lean{SpinGlasses.integral_integral_comp_mul_add_sqrt_mul_eq,
+        SpinGlasses.tendsto_integral_log_sum_exp_add_overlap_of_no_teacher,
+        SpinGlasses.tendsto_integral_log_sum_exp_add_uniform_field}
+  \leanok
+  \uses{thm:pp:teacher-formula}
+\litsource{No source found for this form; for the perceptron without a field OpenAI 2026, Theorem~2.3}
+Let $u_\theta(y)$ be measurable and bounded, let $M_N/N\to\alpha>0$, and let the pairs $(\theta_a,y_a)$ be independent, where $y_a$ is a standard Gaussian vector in $\mathbb R^N$. There is no teacher. Let $P(s)$ be the number in Theorem~\ref{thm:pp:teacher-formula} for the function $f(\theta,z,y)=u_\theta(y)$.
+\begin{enumerate}
+\item For every $h\in\mathbb R$,
+\[
+ \lim_{N\to\infty}\frac1N\mathbb E\log\Big(2^{-N}\sum_\sigma\exp\Big(h\sum_{i\le N}\sigma_i+\sum_{a\le M_N}u_{\theta_a}(N^{-1/2}\sigma\cdot y_a)\Big)\Big)=\sup_{s\in(-1,1)}\big(P(s)+hs\big) .
+\]
+\item More generally, let $g$ be continuous on $[-1,1]$ and let $\tau_N\in\{-1,1\}^N$ be arbitrary. With the energy $Ng(R(\sigma))$ of the overlap of $\sigma$ with $\tau_N$ in the place of $h\sum_i\sigma_i$, the limit is $\sup_{s\in(-1,1)}(P(s)+g(s))$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+For $\tau_N=(1,\dots,1)$ the overlap is $R(\sigma)=\frac1N\sum_i\sigma_i$, so (1) is (2) for $g(s)=hs$. In (2) use Theorem~\ref{thm:pp:teacher-formula}(3) for the function $f(\theta,z,y)=u_\theta(y)$. It remains to show that the two numbers for the configurations $\pm\tau_N$ are at most the supremum. The variable $sz+\sqrt{1-s^2}\,Y$ is standard Gaussian for every $s\in[-1,1]$. So the mean energy $m=\mathbb Eu_\theta(sz+\sqrt{1-s^2}\,Y)$ does not depend on $s$. As in the proof of part~(2) of Theorem~\ref{thm:pp:teacher-formula}, $P(s)\ge\alpha m-\log2$ for $s\in(-1,1)$. Hence $\alpha m-\log2+g(\pm1)=\lim_{s\to\pm1}(\alpha m-\log2+g(s))$ is at most the supremum of $P+g$.
 \end{proof}
 
 \begin{theorem}[The free energy at one overlap with the teacher]\label{thm:pp:teacher-overlap-limit}
