@@ -49,6 +49,7 @@ arXiv identifiers are in the file names.
 | Montanari_Zhou_2026_RSB_algorithmic_thresholds_ERM_multi_index_2606.28573.pdf | Replica symmetry breaking in empirical risk minimization; for comparison with the exactness criterion for convex activations |
 | Huang_Sellke_Sun_2026_algorithmic_threshold_projection_pursuit_I_2608.29416.pdf | Algorithmic thresholds; listed in `docs/Gardner_G4_second_reading.md`, not read in full |
 | Du_Gong_Huang_Li_2026_free_energy_fluctuations_symmetric_perceptron_2610.31736.pdf | Fluctuations of the free energy for even activations; listed in `docs/Gardner_G4_second_reading.md`, not read in full |
+| Aronow_Lopatto_2026_overlap_structure_mixed_even_pspin_2609.17442.pdf | Added 29 December, preprint: the limit law of all overlaps for SK and mixed even p-spin models without a perturbation (roadmap step 62; M14/M12 plan, item K). Statements and part of Section 3 read, not the proofs |
 
 Fu & Sohn's preprint (hexagonmath.org/2610.00154v1) was added by hand on 17 December 2026; hexagonmath.org is not on the session's network allowlist.
 
@@ -79,6 +80,7 @@ For the plan `docs/Gardner_Hopfield_plan.md`.
 | File | Why it is here |
 | --- | --- |
 | Agliari_Barra_Bianco_Fachechi_Pallara_2026_Hopfield_infinite_volume_limit_RS_s00023-026-01770-4.pdf | Replica-symmetric free energy of the Hopfield model for all loads and temperatures, conditional on fourth-moment self-averaging of the overlaps; compare with stage H2 (Ann. Henri Poincaré, open access, added 23 December 2026) |
+| Ali_et_al_2026_free_energy_Hopfield_model_2611.03306.pdf | Added 29 December, preprint, unrefereed: the limit for random signs at every temperature and load; Corollary 1.5 reduces it to Gaussian patterns with a uniform field, with equality for β ≤ 1, and Proposition 1.6 separates the two limits (roadmap steps 57 and 65). Statements and outline read, not the proofs |
 | Shcherbina_Tirozzi_2003_rigorous_solution_Gardner_problem_math-ph_0112003.pdf | The original proof of the Gardner formula on the sphere |
 | Chen_ElAlaoui_2026_how_abundant_are_good_interpolators_2606.06469.pdf | Volume of good interpolators; cited in the Shcherbina-Tirozzi chapter |
 | Zhu_et_al_2026_high_dimensional_interpolators_can_be_fragile_2607.09547.pdf | Large deviations for interpolators; read for the source tags |
