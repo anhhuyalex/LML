@@ -21,6 +21,8 @@ odd.
 
 ## Main results
 
+* `Matrix.coupling_sub_sum_trees_mem`: at a primitive root of unity, the coupling is the sum over
+  the all odd spanning trees.
 * `Matrix.tree_of_coeff_coupling_ne_zero`
 * `Matrix.coeff_coupling_eq_weakOrderSum`: over a field, at a primitive root of unity, the
   coefficient of such a tree is its sum over weak orders.
@@ -406,5 +408,138 @@ theorem coeff_coupling_eq_weakOrderSum [DecidableEq E] {k B : Type*} [Field k] [
       rw [hf]
       exact (congrArg (fun M : Matrix (V → ZMod 2) (V → ZMod 2) _ ↦ M t 0) hTψ).trans hX))).trans
     (by simp only [hdval, hδ])
+
+/-- A polynomial whose coefficient at the product of the variables of `F ∈ 𝒯` is `W F`, and whose
+coefficient at `ν` vanishes unless `ν` is such a product, agrees at `ν` with `∑ W F ∏ X e`. -/
+private lemma coeff_sub_sum_prod_X_eq_zero {σ R : Type*} [CommRing R] (𝒯 : Finset (Finset σ))
+    (W : Finset σ → R) {f : MvPolynomial σ R}
+    (hcoeff : ∀ F ∈ 𝒯, f.coeff (∑ e ∈ F, Finsupp.single e 1) = W F) {ν : σ →₀ ℕ}
+    (htree : f.coeff ν ≠ 0 → ∃ F ∈ 𝒯, ∑ e ∈ F, Finsupp.single e 1 = ν) :
+    (f - ∑ F ∈ 𝒯, C (W F) * ∏ e ∈ F, X e).coeff ν = 0 := by
+  classical
+  have hsupp (F : Finset σ) : (∑ e ∈ F, Finsupp.single e 1).support = F := by
+    ext e
+    simp [sum_apply, Finsupp.single_apply]
+  have hmono (F : Finset σ) : ∏ e ∈ F, (X e : MvPolynomial σ R) =
+      monomial (∑ e ∈ F, Finsupp.single e 1) 1 := by
+    rw [monomial_sum_one]
+    rfl
+  have hsum : (∑ F ∈ 𝒯, C (W F) * ∏ e ∈ F, X e).coeff ν =
+      ∑ F ∈ 𝒯, if ∑ e ∈ F, Finsupp.single e 1 = ν then W F else 0 := by
+    rw [AddMonoidAlgebra.coeff_sum, sum_apply]
+    refine sum_congr rfl fun F _ ↦ ?_
+    rw [coeff_C_mul, hmono, coeff_monomial, mul_ite, mul_one, mul_zero]
+    exact if_congr eq_comm rfl rfl
+  rw [AddMonoidAlgebra.coeff_sub, sub_apply, hsum, sub_eq_zero]
+  by_cases h : ∃ F ∈ 𝒯, ∑ e ∈ F, Finsupp.single e 1 = ν
+  · obtain ⟨F, hF, rfl⟩ := h
+    rw [sum_eq_single F (fun G _ hG ↦ ite_eq_right fun h ↦ hG ?_) (fun h ↦ absurd hF h),
+      ite_eq_left rfl, hcoeff F hF]
+    rw [← hsupp G, h, hsupp]
+  · rw [sum_eq_zero fun F hF ↦ ite_eq_right fun hFν ↦ h ⟨F, hF, hFν⟩]
+    by_contra hne
+    exact h (htree hne)
+
+/-- A monomial of degree at most `m` of the coupling at a primitive root of unity is the product of
+the bonds of an all odd spanning tree of `t`. -/
+private lemma exists_tree_of_coeff_coupling_ne_zero [DecidableEq E] {k B : Type*} [Field k]
+    [CharZero k] [CommRing B] [Algebra ℚ B] {N m : ℕ} (hmN : m ≤ N) (π : MvPolynomial E k →+* B)
+    (hπ : Function.Surjective π) (hker : RingHom.ker π = idealOfVars E k ^ (N + 1))
+    (a b : E → V) {ζ : k} (hζ : IsPrimitiveRoot ζ (m + 1))
+    {S T : Matrix (V → ZMod 2) (V → ZMod 2) B}
+    (hT : T = exp S * (diagonal (fun s ↦ π (C (ζ ^ hammingNorm s))) *
+      𝕄[fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2), fun e ↦ π (X e)]) * exp (-S))
+    (hS : ∀ s s', S s s' ∈ (idealOfVars E k).map π)
+    (h0 : ∀ s s', (hammingNorm s : ZMod (m + 1)) = hammingNorm s' → S s s' = 0)
+    (hC : ∀ s s', (hammingNorm s : ZMod (m + 1)) ≠ hammingNorm s' → T s s' = 0)
+    {t : V → ZMod 2} (ht : hammingNorm t = m + 1) {f : MvPolynomial E k} (hf : π f = T t 0)
+    {ν : E →₀ ℕ} (hν : ν.degree ≤ m) (hcoeff : f.coeff ν ≠ 0) :
+    ∃ F ∈ univ.filter (fun F : Finset E ↦
+        (∑ e ∈ F, (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2)) = t ∧
+          (∀ e ∈ F, t (a e) ≠ 0 ∧ t (b e) ≠ 0) ∧
+          (∀ W : Finset V, (∀ e ∈ F, a e ∈ W ↔ b e ∈ W) →
+            (∀ e ∈ F, a e ∈ W) ∨ ∀ e ∈ F, a e ∉ W) ∧
+          #(F.image a ∪ F.image b) = #F + 1),
+      ∑ e ∈ F, Finsupp.single e 1 = ν := by
+  set p : kˣ := Units.mk0 ζ (hζ.ne_zero m.succ_ne_zero) with hp
+  have hp' : IsPrimitiveRoot p (m + 1) := IsPrimitiveRoot.coe_units_iff.1 hζ
+  have hp₁ (j : ℤ) (hj : ¬((m + 1 : ℕ) : ℤ) ∣ j) : IsUnit (((p ^ j : kˣ) : k) - 1) :=
+    isUnit_iff_ne_zero.2 <| sub_ne_zero.2 fun h ↦
+      hj ((hp'.zpow_eq_one_iff_dvd j).1 (Units.ext h))
+  have hT' : T = exp S * (diagonal (fun s ↦ π (C ((p ^ hammingNorm s : kˣ) : k))) *
+      𝕄[fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2), fun e ↦ π (X e)]) *
+        exp (-S) := by
+    simpa only [hp, Units.val_pow_eq_pow_val, Units.val_mk0] using hT
+  obtain ⟨-, h1, hsplit, hw, himage, hcard⟩ := tree_of_coeff_coupling_ne_zero hmN π hπ hker a b
+    hp₁ hT' hS h0 hC ht (Or.inr ⟨rfl, rfl⟩) hf hν hcoeff
+  have hind : ∑ e ∈ ν.support, Finsupp.single e 1 = ν := by
+    conv_rhs => rw [← ν.sum_single]
+    exact sum_congr rfl fun e he ↦ by rw [h1 e he]
+  have hmem (v : V) (hv : v ∈ ν.support.image a ∪ ν.support.image b) : t v ≠ 0 := by
+    rw [← himage] at hv
+    exact (mem_filter.1 hv).2
+  have htouch (e : E) (he : e ∈ ν.support) : t (a e) ≠ 0 ∧ t (b e) ≠ 0 :=
+    ⟨hmem _ (mem_union_left _ (mem_image_of_mem a he)),
+      hmem _ (mem_union_right _ (mem_image_of_mem b he))⟩
+  refine ⟨ν.support, mem_filter.2 ⟨mem_univ _, ?_, htouch, hsplit, hcard⟩, hind⟩
+  rw [← hw, Finsupp.weight_apply, Finsupp.sum]
+  exact sum_congr rfl fun e he ↦ by rw [h1 e he, one_smul]
+
+/-- **The coupling at the first resonance is the sum of the all odd spanning trees** (Li, Li, Qi
+and Sun, Lemma A.5): over a field, at a primitive root of unity of order `m + 1`, the coupling from
+the empty state to `t`, with `m + 1` flipped spins, is, modulo degree `m + 1`, the sum over the
+spanning trees `F` of `t` with all degrees odd of their tree amplitudes. -/
+theorem coupling_sub_sum_trees_mem [DecidableEq E] {k B : Type*} [Field k] [CharZero k]
+    [CommRing B] [Algebra ℚ B] {N m : ℕ} (hmN : m ≤ N) (π : MvPolynomial E k →+* B)
+    (hπ : Function.Surjective π) (hker : RingHom.ker π = idealOfVars E k ^ (N + 1))
+    (a b : E → V) {ζ : k} (hζ : IsPrimitiveRoot ζ (m + 1))
+    {S T : Matrix (V → ZMod 2) (V → ZMod 2) B}
+    (hT : T = exp S * (diagonal (fun s ↦ π (C (ζ ^ hammingNorm s))) *
+      𝕄[fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2), fun e ↦ π (X e)]) * exp (-S))
+    (hS : ∀ s s', S s s' ∈ (idealOfVars E k).map π)
+    (h0 : ∀ s s', (hammingNorm s : ZMod (m + 1)) = hammingNorm s' → S s s' = 0)
+    (hC : ∀ s s', (hammingNorm s : ZMod (m + 1)) ≠ hammingNorm s' → T s s' = 0)
+    {t : V → ZMod 2} (ht : hammingNorm t = m + 1) {f : MvPolynomial E k} (hf : π f = T t 0) :
+    f - ∑ F : Finset E with
+        (∑ e ∈ F, (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2)) = t ∧
+          (∀ e ∈ F, t (a e) ≠ 0 ∧ t (b e) ≠ 0) ∧
+          (∀ W : Finset V, (∀ e ∈ F, a e ∈ W ↔ b e ∈ W) →
+            (∀ e ∈ F, a e ∈ W) ∨ ∀ e ∈ F, a e ∉ W) ∧
+          #(F.image a ∪ F.image b) = #F + 1,
+      C (weakOrderSum (A := Empty) Empty.elim Empty.elim (∅ : Set Empty)
+        (fun D : Finset F ↦ ζ ^ hammingNorm (∑ e ∈ D,
+            (Pi.single (a e.val) 1 + Pi.single (b e.val) 1 : V → ZMod 2)) *
+          Ring.inverse (1 - ζ ^ hammingNorm (∑ e ∈ D,
+            (Pi.single (a e.val) 1 + Pi.single (b e.val) 1 : V → ZMod 2)))) univ) *
+        ∏ e ∈ F, X e ∈ idealOfVars E k ^ (m + 1) := by
+  classical
+  set 𝒯 := univ.filter fun F : Finset E ↦
+    (∑ e ∈ F, (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2)) = t ∧
+      (∀ e ∈ F, t (a e) ≠ 0 ∧ t (b e) ≠ 0) ∧
+      (∀ W : Finset V, (∀ e ∈ F, a e ∈ W ↔ b e ∈ W) →
+        (∀ e ∈ F, a e ∈ W) ∨ ∀ e ∈ F, a e ∉ W) ∧
+      #(F.image a ∪ F.image b) = #F + 1 with h𝒯
+  set W : Finset E → k := fun F ↦ weakOrderSum (A := Empty) Empty.elim Empty.elim (∅ : Set Empty)
+    (fun D : Finset F ↦ ζ ^ hammingNorm (∑ e ∈ D,
+        (Pi.single (a e.val) 1 + Pi.single (b e.val) 1 : V → ZMod 2)) *
+      Ring.inverse (1 - ζ ^ hammingNorm (∑ e ∈ D,
+        (Pi.single (a e.val) 1 + Pi.single (b e.val) 1 : V → ZMod 2)))) univ with hW
+  change f - ∑ F ∈ 𝒯, C (W F) * ∏ e ∈ F, X e ∈ _
+  have hcoeff (F : Finset E) (hF : F ∈ 𝒯) : f.coeff (∑ e ∈ F, Finsupp.single e 1) = W F := by
+    obtain ⟨-, hFt, htouch, hsplit, hcard⟩ := mem_filter.1 hF
+    have hle : #(F.image a ∪ F.image b) ≤ m + 1 := by
+      refine ht ▸ card_le_card (union_subset ?_ ?_) <;>
+        refine image_subset_iff.2 fun e he ↦ mem_filter.2 ⟨mem_univ _, ?_⟩
+      exacts [(htouch e he).1, (htouch e he).2]
+    have hne : F.Nonempty := ne_empty_iff_nonempty.1 fun h ↦ by simp [h] at hcard
+    exact coeff_coupling_eq_weakOrderSum π hπ hker a b hζ hT hS h0 hC (by omega) hne
+      (Finsupp.injOn_sum_boundary_powerset a b F hsplit hcard) hFt ht htouch hf
+  have htree (ν : E →₀ ℕ) (hν : ν.degree ≤ m) (h : f.coeff ν ≠ 0) :
+      ∃ F ∈ 𝒯, ∑ e ∈ F, Finsupp.single e 1 = ν :=
+    exists_tree_of_coeff_coupling_ne_zero hmN π hπ hker a b hζ hT hS h0 hC ht hf hν h
+  refine (mem_pow_idealOfVars_iff _ _).2 fun ν hν ↦ ?_
+  by_contra hlt
+  refine mem_support_iff.1 hν ?_
+  exact coeff_sub_sum_prod_X_eq_zero 𝒯 W hcoeff (htree ν (by omega))
 
 end Matrix

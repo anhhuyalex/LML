@@ -3891,6 +3891,44 @@ $\sigma \in \{-1, 1\}^\iota$.
   the normal form becomes that of the bonds of $F$ alone, which is computed in the square-zero ring.
 \end{proof}
 
+\begin{lemma}[Trees have distinct boundaries]
+  \label{lem:tree_boundary_injective}
+  \lean{Finsupp.injOn_sum_boundary_powerset}
+  \leanok
+  Let the bonds of $F$ be connected and touch $\# F + 1$ vertices. Then different subsets of $F$ have different
+  boundaries modulo two.
+\end{lemma}
+\begin{proof}\leanok
+  The range of the boundary map on $\mathbb{F}_2^F$ contains $\delta_v + \delta_r$ for every touched vertex $v$, so
+  it has at least $2^{\# F}$ elements, and the map is injective.
+\end{proof}
+
+\begin{theorem}[The coupling is a sum over trees; Li--Li--Qi--Sun, first paper, Lemma A.5]
+  \label{thm:coupling_sum_trees}
+  \lean{Matrix.coupling_sub_sum_trees_mem}
+  \leanok
+  \uses{thm:coupling_trees, thm:coupling_tree_coefficient, lem:tree_boundary_injective}
+  With $\zeta$ a primitive root of unity of order $m + 1$ and $|t| = m + 1$, the coupling $N_{t \emptyset}$ is, modulo
+  degree $m + 1$, the sum over the spanning trees $F$ of $t$ with all degrees odd of
+  $c_F \prod_{e \in F} x_e$, where $c_F$ is the sum of $F$ over weak orders.
+\end{theorem}
+\begin{proof}\leanok
+  A monomial of degree at most $m$ is a tree, the trees have distinct boundaries, and their coefficients are
+  computed one at a time.
+\end{proof}
+
+\begin{theorem}[Symmetry of the normal form]
+  \label{thm:normal_form_symm}
+  \lean{Matrix.weight_mul_normalForm_symm}
+  \leanok
+  Let $M$ be symmetric and $N$ the normal form of $\mathrm{diag}(d) M$. Then $d_i N_{ji} = N_{ij} d_j$, so
+  $N_{ij} = N_{ji}$ between states of the same invertible weight. This is not in the source.
+\end{theorem}
+\begin{proof}\leanok
+  $\mathrm{diag}(d) N^{\mathsf T} \mathrm{diag}(d)^{-1}$ is again a normal form, with conjugator
+  $-\mathrm{diag}(d) S^{\mathsf T} \mathrm{diag}(d)^{-1}$, so it equals $N$ by uniqueness.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}

@@ -1224,6 +1224,10 @@ Duplicates and generalizations (29 December, after the continuity results):
      - Step (3) done (29 December): `Matrix.coeff_coupling_eq_weakOrderSum`, for a bond set `F` whose
        subsets have distinct boundaries. Next: that hypothesis holds for a connected set with one site
        more than bonds; then the sum over trees in `N 0 t` and the first residue over `k(p)`.
+     - Done (29 December): distinct boundaries of trees (`Finsupp.injOn_sum_boundary_powerset`), the sum
+       over trees (`Matrix.coupling_sub_sum_trees_mem`, for `N t 0`), and `N 0 t = N t 0` at resonance
+       (`Matrix.weight_mul_normalForm_symm`), so the first residue is a sum of squares. Next: the
+       instance over `k(p)`, then nonvanishing of that sum.
      - Duplicate pass (29 December): the matrix algebra cut out entry by entry had three versions (a charge
        grading in `MatrixBlockDiagonalization.lean`, a monomial boundary grading in
        `ConvolutionTreeNormalForm.lean`, a family of ideals). All three are now `Matrix.subalgebraOfSubmodules`

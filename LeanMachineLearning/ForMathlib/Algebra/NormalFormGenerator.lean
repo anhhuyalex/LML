@@ -268,4 +268,58 @@ theorem map_conjugator_eq {n κ A B : Type*} [Fintype n] [DecidableEq n] [CommRi
   · rw [map_apply, h0 i j h, map_zero]
   · rw [← hmap, map_apply, hC i j h, map_zero]
 
+/-- **The normal form of symmetric couplings is symmetric up to the weights**:
+`d i * N j i = N i j * d j`. In particular `N i j = N j i` between states of the same weight. The
+transpose of the normal form, conjugated by `diagonal d`, is again a normal form, so it is the
+normal form by uniqueness. This is not in the source. -/
+theorem weight_mul_normalForm_symm {n κ A : Type*} [Fintype n] [DecidableEq n] [CommRing A]
+    [Algebra ℚ A] {I : Ideal A} {N : ℕ} (hI : I ^ (N + 1) = ⊥) (c : n → κ) (d : n → Aˣ)
+    (hd : ∀ i j, c i ≠ c j → IsUnit ((d j : A) - d i)) {M : Matrix n n A} (hMsymm : Mᵀ = M)
+    (hM : ∀ i j, (M - 1) i j ∈ I) {S : Matrix n n A} (hS : ∀ i j, S i j ∈ I)
+    (h0 : ∀ i j, c i = c j → S i j = 0)
+    (hC : ∀ i j, c i ≠ c j →
+      (exp S * (diagonal (fun i ↦ (d i : A)) * M) * exp (-S)) i j = 0) (i j : n) :
+    (d i : A) * (exp S * (diagonal (fun i ↦ (d i : A)) * M) * exp (-S)) j i =
+      (exp S * (diagonal (fun i ↦ (d i : A)) * M) * exp (-S)) i j * d j := by
+  set D : (Matrix n n A)ˣ := ⟨diagonal fun i ↦ (d i : A), diagonal fun i ↦ ((d i)⁻¹ : Aˣ),
+    by simp, by simp⟩ with hD
+  set Φ : Matrix n n A → Matrix n n A := fun X ↦ D * Xᵀ * (D⁻¹ : (Matrix n n A)ˣ) with hΦ
+  have hΦapply (X : Matrix n n A) (a b : n) : Φ X a b = d a * X b a * ((d b)⁻¹ : Aˣ) := by
+    simp [hΦ, hD, mul_diagonal, diagonal_mul]
+  have hexp (X : Matrix n n A) (hX : IsNilpotent X) : exp (Φ (-X)) = Φ (exp (-X)) ∧
+      exp (-Φ (-X)) = Φ (exp X) := by
+    have key (Y : Matrix n n A) (hY : IsNilpotent Y) : exp (Φ Y) = Φ (exp Y) := by
+      obtain ⟨k, hk⟩ := hY
+      have hpow (l : ℕ) : Φ Y ^ l = Φ (Y ^ l) := by
+        simp only [hΦ, Units.conj_pow, transpose_pow]
+      rw [exp_eq_sum (k := k) (by rw [hpow, hk]; simp [hΦ]), exp_eq_sum hk]
+      simp only [hΦ, Units.conj_pow, transpose_pow, transpose_sum, transpose_smul, Finset.mul_sum,
+        Finset.sum_mul, mul_smul_comm, smul_mul_assoc]
+    have hneg : -Φ (-X) = Φ X := by simp [hΦ]
+    exact ⟨key _ hX.neg, hneg ▸ key X hX⟩
+  have hn : IsNilpotent S := isNilpotent_of_forall_mem hI hS
+  set T := diagonal (fun i ↦ (d i : A)) * M with hT
+  have hΦT : Φ T = T := by
+    change (D : Matrix n n A) * ((D : Matrix n n A) * M)ᵀ * (D⁻¹ : (Matrix n n A)ˣ) =
+      (D : Matrix n n A) * M
+    have hDt : (D : Matrix n n A)ᵀ = D := diagonal_transpose _
+    rw [transpose_mul, hDt, hMsymm, ← mul_assoc, mul_assoc _ (D : Matrix n n A), Units.mul_inv,
+      mul_one]
+  have hΦmul (X Y : Matrix n n A) : Φ (X * Y) = Φ Y * Φ X := by
+    simp only [hΦ, transpose_mul, mul_assoc, Units.inv_mul_cancel_left]
+  have hconj : exp (Φ (-S)) * T * exp (-Φ (-S)) = Φ (exp S * T * exp (-S)) := by
+    rw [(hexp S hn).1, (hexp S hn).2, hΦmul, hΦmul, hΦT, mul_assoc]
+  have huniq : Φ (-S) = S := by
+    refine (existsUnique_exp_conj_charge hI c d hd hM).unique ⟨fun a b ↦ ?_, fun a b h ↦ ?_,
+      fun a b h ↦ ?_⟩ ⟨hS, h0, hC⟩
+    · rw [hΦapply, Matrix.neg_apply]
+      exact I.mul_mem_right _ (I.mul_mem_left _ (neg_mem (hS b a)))
+    · rw [hΦapply, Matrix.neg_apply, h0 b a h.symm]
+      simp
+    · rw [← hT, hconj, hΦapply, hC b a h.symm]
+      simp
+  have h := hΦapply (exp S * T * exp (-S)) i j
+  rw [← hconj, huniq] at h
+  rw [h, Units.inv_mul_cancel_right]
+
 end Matrix

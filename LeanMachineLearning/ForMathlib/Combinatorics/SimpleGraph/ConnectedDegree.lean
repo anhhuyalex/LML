@@ -158,6 +158,80 @@ private lemma card_support_le_degree (ν : E →₀ ℕ) : #ν.support ≤ ν.de
   rw [Finsupp.degree_apply, card_eq_sum_ones]
   exact Finset.sum_le_sum fun e he ↦ Nat.one_le_iff_ne_zero.2 (Finsupp.mem_support_iff.1 he)
 
+omit [Fintype V] in
+/-- A space of functions modulo two which contains `δ_v + δ_r` for all `v ∈ T` has at least
+`2 ^ (#T - 1)` elements. -/
+private lemma two_pow_card_sub_one_le_card [Finite V] (R : Submodule (ZMod 2) (V → ZMod 2))
+    {T : Finset V} {r : V} (hr : r ∈ T)
+    (hR : ∀ v ∈ T, (Pi.single v 1 + Pi.single r 1 : V → ZMod 2) ∈ R) :
+    2 ^ (#T - 1) ≤ Nat.card R := by
+  classical
+  set g : Finset V → V → ZMod 2 := fun S ↦ ∑ v ∈ S, (Pi.single v 1 + Pi.single r 1) with hg
+  have hmem (S : (T.erase r).powerset) : g S.val ∈ R :=
+    sum_mem fun v hv ↦ hR v (mem_of_mem_erase (mem_powerset.1 S.property hv))
+  have hg_apply (S : Finset V) (u : V) (hu : u ≠ r) : g S u = if u ∈ S then 1 else 0 := by
+    simp only [hg, Finset.sum_apply, Pi.add_apply, Pi.single_apply, ite_eq_right hu, add_zero]
+    exact Finset.sum_ite_eq S u fun _ ↦ 1
+  have hginj : Function.Injective fun S : (T.erase r).powerset ↦ (⟨g S.val, hmem S⟩ : R) := by
+    rintro ⟨S, hS⟩ ⟨S', hS'⟩ h
+    rw [mem_powerset] at hS hS'
+    refine Subtype.ext (Finset.ext fun u ↦ ?_)
+    obtain rfl | hu := eq_or_ne u r
+    · exact iff_of_false (fun h ↦ (mem_erase.1 (hS h)).1 rfl) fun h ↦ (mem_erase.1 (hS' h)).1 rfl
+    have := congrFun (Subtype.ext_iff.1 h) u
+    change g S u = g S' u at this
+    rw [hg_apply S u hu, hg_apply S' u hu] at this
+    by_cases h₁ : u ∈ S <;> by_cases h₂ : u ∈ S' <;> simp [h₁, h₂] at this ⊢
+  have h := Nat.card_le_card_of_injective _ hginj
+  rwa [Nat.card_eq_finsetCard, card_powerset, card_erase_of_mem hr] at h
+
+omit [Fintype V] in
+/-- The boundary map modulo two of a tree of bonds is injective: its range contains
+`δ_v + δ_r` for all the vertices `v` touched, so has at least as many elements as the domain. -/
+private lemma injective_linearCombination_boundary [Finite V] (a b : E → V) (F : Finset E)
+    (hsplit : ∀ W : Finset V, (∀ e ∈ F, a e ∈ W ↔ b e ∈ W) →
+      (∀ e ∈ F, a e ∈ W) ∨ ∀ e ∈ F, a e ∉ W)
+    (hcard : #(F.image a ∪ F.image b) = #F + 1) :
+    Function.Injective (Fintype.linearCombination (ZMod 2) fun e : F ↦
+      (Pi.single (a e.val) 1 + Pi.single (b e.val) 1 : V → ZMod 2)) := by
+  classical
+  have := Fintype.ofFinite V
+  set δv : V → V → ZMod 2 := fun v ↦ Pi.single v 1 with hδv
+  set L := Fintype.linearCombination (ZMod 2) fun e : F ↦ δv (a e.val) + δv (b e.val) with hL
+  change Function.Injective L
+  have h00 (x : V → ZMod 2) : x + x = 0 := funext fun v ↦ CharTwo.add_self_eq_zero (x v)
+  set T := F.image a ∪ F.image b with hT
+  obtain ⟨r, hr⟩ : T.Nonempty := card_pos.1 (by omega)
+  have hedge (e : E) (he : e ∈ F) : δv (a e) + δv (b e) ∈ LinearMap.range L :=
+    ⟨Pi.single ⟨e, he⟩ 1, by simp [hL, Fintype.linearCombination_apply_single]⟩
+  -- every touched vertex is joined to the root
+  set W := univ.filter fun v ↦ δv v + δv r ∈ LinearMap.range L with hW
+  have hWab (e : E) (he : e ∈ F) : a e ∈ W ↔ b e ∈ W := by
+    have h2 : δv (a e) + δv r + (δv (b e) + δv r) = δv (a e) + δv (b e) := by
+      rw [add_add_add_comm, h00, add_zero]
+    simp only [hW, mem_filter, mem_univ, true_and]
+    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+    · exact (Submodule.add_mem_iff_right _ h).1 (h2 ▸ hedge e he)
+    · exact (Submodule.add_mem_iff_left _ h).1 (h2 ▸ hedge e he)
+  have hrW : r ∈ W := mem_filter.2 ⟨mem_univ _, by rw [h00]; exact zero_mem _⟩
+  have hall (v : V) (hv : v ∈ T) : v ∈ W := by
+    have ha : ∀ e ∈ F, a e ∈ W := by
+      refine (hsplit W hWab).resolve_right fun hnone ↦ ?_
+      obtain h | h := mem_union.1 hr
+      all_goals obtain ⟨e, he, h⟩ := mem_image.1 h
+      · exact hnone e he (h ▸ hrW)
+      · exact hnone e he ((hWab e he).2 (h ▸ hrW))
+    obtain h | h := mem_union.1 hv
+    all_goals obtain ⟨e, he, rfl⟩ := mem_image.1 h
+    exacts [ha e he, (hWab e he).1 (ha e he)]
+  have hle := two_pow_card_sub_one_le_card (LinearMap.range L) hr fun v hv ↦
+    (mem_filter.1 (hall v hv)).2
+  rw [hcard, Nat.add_sub_cancel] at hle
+  have himage : #(univ.image L) = #(univ : Finset (F → ZMod 2)) := by
+    refine le_antisymm card_image_le (le_trans (by simpa using hle) ?_)
+    exact (Fintype.card_of_subtype _ fun x ↦ by simp).le
+  exact fun x y h ↦ card_image_iff.1 himage (mem_coe.2 (mem_univ x)) (mem_coe.2 (mem_univ y)) h
+
 /-- **The boundary of an unsplittable monomial** (Li, Li, Qi and Sun, end of the proof of Lemma
 A.3): if the bonds of `ν` cannot be split into two parts with no common vertex, at most
 `ν.degree + 1` vertices have odd degree. -/
@@ -197,5 +271,32 @@ theorem eq_one_of_hammingNorm_weight_boundary_eq (a b : E → V) (ν : E →₀ 
     omega
   exact ((sum_eq_sum_iff_of_le fun e he ↦
     Nat.one_le_iff_ne_zero.2 (Finsupp.mem_support_iff.1 he)).1 hsum e he).symm
+
+omit [Fintype V] in
+/-- **Distinct boundaries**: if the bonds of `F` cannot be split into two parts with no common
+vertex and touch one vertex more than there are bonds, so form a tree, then different sets of them
+have different boundaries modulo two. -/
+theorem injOn_sum_boundary_powerset [Finite V] (a b : E → V) (F : Finset E)
+    (hsplit : ∀ W : Finset V, (∀ e ∈ F, a e ∈ W ↔ b e ∈ W) →
+      (∀ e ∈ F, a e ∈ W) ∨ ∀ e ∈ F, a e ∉ W)
+    (hcard : #(F.image a ∪ F.image b) = #F + 1) :
+    Set.InjOn (fun B : Finset E ↦ ∑ e ∈ B, (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2))
+      F.powerset := by
+  classical
+  set δ := fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2) with hδ
+  set L := Fintype.linearCombination (ZMod 2) fun e : F ↦ δ e.val with hL
+  have hind (B : Finset E) (hB : B ⊆ F) :
+      L (fun e ↦ if e.val ∈ B then 1 else 0) = ∑ e ∈ B, δ e := by
+    simp only [hL, Fintype.linearCombination_apply, ite_smul, one_smul, zero_smul]
+    rw [sum_coe_sort F fun e ↦ if e ∈ B then δ e else 0, sum_ite_mem, inter_eq_right.2 hB]
+  have hinj : Function.Injective L := injective_linearCombination_boundary a b F hsplit hcard
+  intro B hB B' hB' h
+  rw [mem_coe, mem_powerset] at hB hB'
+  have h' := hinj ((hind B hB).trans (h.trans (hind B' hB').symm))
+  ext e
+  by_cases he : e ∈ F
+  · have := congrFun h' ⟨e, he⟩
+    by_cases h₁ : e ∈ B <;> by_cases h₂ : e ∈ B' <;> simp [h₁, h₂] at this ⊢
+  · exact iff_of_false (fun h ↦ he (hB h)) fun h ↦ he (hB' h)
 
 end Finsupp
