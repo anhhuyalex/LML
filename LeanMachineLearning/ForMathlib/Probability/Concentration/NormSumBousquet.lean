@@ -83,7 +83,8 @@ theorem hasSubgammaMGF_norm_sum_sub_integral {X : β → E} (hX : Measurable X)
     (v := v) fun t ↦ ?_
   · simpa only [← Finset.mul_sum, ← map_sum, hsup] using h
   · have hsq (x : β) : (labelSign t.2 * t.1.val (X x)) ^ 2 = t.1.val (X x) ^ 2 := by
-      rw [← sq_abs, abs_mul, abs_labelSign, one_mul, sq_abs]
+      rcases t with ⟨φ, σ⟩
+      cases σ <;> simp
     simp only [hsq]
     exact hv _ (hD _ t.1.property)
 
