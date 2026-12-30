@@ -5,8 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FranzLeoneBound
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductOfWeightedSums
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FranzLeoneBound
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductOfWeightedSums
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FranzLeoneDecoupledSites
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FranzLeoneProduct
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Model
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreshFactorProduct
 
 /-!
 # The pressure `p(γ, μ)` of Talagrand's (6.105) and Exercise 6.5.2

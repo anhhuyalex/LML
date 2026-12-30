@@ -6,17 +6,16 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Probability.Moments.SubGaussian
-import LeanMachineLearning.ForMathlib.Probability.Concentration.OneSidedLipschitz
-import TauCeti.Probability.McDiarmid.Basic
+import LeanMachineLearning.ForMathlib.Probability.Concentration.LargestConfiguration
 
 /-!
 # The number of distinct values of independent random variables
 
 Let `x i`, `i ∈ ι`, be independent random variables with values in `β`, not necessarily with the
-same law, and let `N` be the number of their distinct values. If a point `x` has `N x` distinct
-values, then `N x` of its coordinates certify this. Hence `N` is a one-sided Lipschitz function with
-weights whose squares sum to `N` itself, and Talagrand's inequality applies with the variance proxy
-`sup N` for both tails, and with the variance proxy `E N` for the lower tail.
+same law, and let `N` be the number of their distinct values. It is the size of the largest set of
+indices with pairwise different values, so the theorems on largest configurations
+(`LargestConfiguration.lean`) apply: the variance is at most `E N`, the upper tail has Bernstein's
+form, the lower tail has the variance proxy `E N`, and both tails have the variance proxy `sup N`.
 
 If `x i` is the bin of the ball `i`, then `N` is the number of occupied bins, and `|β| - N` is the
 number of empty bins.
@@ -26,8 +25,9 @@ number of empty bins.
 * `ProbabilityTheory.hasSubgaussianMGF_card_image`: the variance proxy `sup N`.
 * `ProbabilityTheory.hasSubgaussianMGF_card_image_div_four`: the variance proxy `|ι| / 4` from
   McDiarmid's inequality.
-* `ProbabilityTheory.measureReal_card_image_le_sub_le`: the lower tail with the variance proxy
-  `E N`.
+* `ProbabilityTheory.variance_card_image_le`: the variance is at most `E N`.
+* `ProbabilityTheory.measureReal_integral_card_image_add_le`,
+  `ProbabilityTheory.measureReal_card_image_le_sub_le`: the two tails in terms of `E N`.
 * `ProbabilityTheory.integral_card_compl_image`,
   `ProbabilityTheory.integral_card_compl_image_uniformOn`: the mean number of values that do not
   occur, and of empty bins.
@@ -39,54 +39,41 @@ number of empty bins.
 * R. van Handel, *Probability in High Dimension*, Problem 4.7.
 -/
 
-open Finset MeasureTheory
+open Finset MeasureTheory ProbabilityTheory
 open scoped NNReal
 
 public section
 
 variable {ι β : Type*} [Fintype ι] [DecidableEq β]
 
-/-- The number of distinct values of `x` is certified by as many coordinates: a point `y` that
-agrees with `x` in all but `k` of these coordinates has at least `#(univ.image x) - k` distinct
-values. -/
-theorem Finset.exists_card_eq_card_image_and_forall_le (x : ι → β) :
-    ∃ s : Finset ι, #s = #(univ.image x) ∧
-      ∀ y : ι → β, #(univ.image x) ≤ #(univ.image y) + #{i ∈ s | x i ≠ y i} := by
-  obtain ⟨s, -, hinj, himg⟩ := exists_subset_injOn_image_eq_of_surjOn (f := x) Set.univ
-    (univ.image x) (by intro b; simp)
-  refine ⟨s, by rw [← himg, card_image_of_injOn hinj], fun y ↦ ?_⟩
-  rw [← himg]
-  refine (card_le_card (t := univ.image y ∪ ({i ∈ s | x i ≠ y i} : Finset ι).image x)
-    fun b hb ↦ ?_).trans ((card_union_le _ _).trans (by gcongr; exact card_image_le))
-  obtain ⟨i, hi, rfl⟩ := mem_image.1 hb
-  by_cases h : x i = y i
-  · exact mem_union_left _ (h ▸ mem_image_of_mem y (mem_univ i))
-  · exact mem_union_right _ (mem_image_of_mem x (mem_filter.2 ⟨hi, h⟩))
-
-/-- The number of distinct values is the sum of the inverse multiplicities. -/
-theorem Finset.card_image_univ_eq_sum_inv (x : ι → β) :
-    (#(univ.image x) : ℝ) = ∑ i, (∑ j, if x j = x i then (1 : ℝ) else 0)⁻¹ := by
-  rw [← sum_fiberwise_of_maps_to (t := univ.image x) (g := x) fun i _ ↦ mem_image_of_mem x
-    (mem_univ i), card_eq_sum_ones, Nat.cast_sum]
-  refine sum_congr rfl fun b hb ↦ ?_
-  have h (i : ι) (hi : i ∈ ({i | x i = b} : Finset ι)) :
-      (∑ j, if x j = x i then (1 : ℝ) else 0)⁻¹ = (#{i | x i = b} : ℝ)⁻¹ := by
-    rw [(mem_filter.1 hi).2, sum_boole]
-  obtain ⟨i, -, rfl⟩ := mem_image.1 hb
-  rw [sum_congr rfl h, sum_const, nsmul_eq_mul]
-  rw [Nat.cast_one, mul_inv_cancel₀]
-  exact Nat.cast_ne_zero.2 (card_ne_zero_of_mem (mem_filter.2 ⟨mem_univ i, rfl⟩))
+/-- The number of distinct values of `x` is the size of the largest set of indices with pairwise
+different values. -/
+theorem Finset.isGreatest_card_image_univ (x : ι → β) :
+    IsGreatest {n | ∃ s : Finset ι, (s : Set ι).Pairwise (fun i j ↦ x i ≠ x j) ∧ #s = n}
+      #(univ.image x) := by
+  refine ⟨?_, ?_⟩
+  · obtain ⟨s, -, hinj, himg⟩ := exists_subset_injOn_image_eq_of_surjOn (f := x) Set.univ
+      (univ.image x) (by intro b; simp)
+    exact ⟨s, Set.injOn_iff_pairwise_ne.1 hinj, by rw [← himg, card_image_of_injOn hinj]⟩
+  · rintro n ⟨s, hs, rfl⟩
+    rw [← card_image_of_injOn (Set.injOn_iff_pairwise_ne.2 hs)]
+    exact card_le_card (image_subset_image (subset_univ s))
 
 variable [MeasurableSpace β]
+
+omit [Fintype ι] [DecidableEq β] in
+/-- The sets of points with pairwise different coordinates are measurable. -/
+private theorem measurableSet_setOf_pairwise_ne [MeasurableEq β] (s : Finset ι) :
+    MeasurableSet {x : ι → β | (s : Set ι).Pairwise fun i j ↦ x i ≠ x j} :=
+  measurableSet_setOf_pairwise (α := fun _ ↦ β) (R := fun _ _ a b ↦ a ≠ b)
+    (fun _ _ _ ↦ (measurableSet_eq_fun measurable_fst measurable_snd).compl) s
 
 /-- The number of distinct values is a measurable function. -/
 @[fun_prop]
 theorem measurable_card_image_univ [MeasurableEq β] :
-    Measurable fun x : ι → β ↦ (#(univ.image x) : ℝ) := by
-  simp only [Finset.card_image_univ_eq_sum_inv]
-  exact measurable_sum _ fun i _ ↦ (measurable_sum _ fun j _ ↦ Measurable.ite
-    (measurableSet_eq_fun (measurable_pi_apply j) (measurable_pi_apply i))
-    measurable_const measurable_const).inv
+    Measurable fun x : ι → β ↦ (#(univ.image x) : ℝ) :=
+  measurable_from_top.comp
+    (measurable_of_isGreatest measurableSet_setOf_pairwise_ne isGreatest_card_image_univ)
 
 namespace ProbabilityTheory
 
@@ -96,62 +83,45 @@ variable (P : ι → Measure β) [∀ i, IsProbabilityMeasure (P i)]
 the variance proxy is a quarter of the number of variables. -/
 theorem hasSubgaussianMGF_card_image_div_four [MeasurableEq β] :
     HasSubgaussianMGF (fun x ↦ (#(univ.image x) : ℝ) - ∫ y, (#(univ.image y) : ℝ) ∂Measure.pi P)
-      (Fintype.card ι / 4) (Measure.pi P) := by
-  have hle (i : ι) (x y : ι → β) (h : ∀ j, j ≠ i → x j = y j) :
-      (#(univ.image x) : ℝ) - #(univ.image y) ≤ 1 := by
-    obtain ⟨s, -, hs⟩ := exists_card_eq_card_image_and_forall_le x
-    have h1 : #{j ∈ s | x j ≠ y j} ≤ 1 := card_le_one.2 fun j hj k hk ↦ by
-      have hi (j) (hj : j ∈ ({j ∈ s | x j ≠ y j} : Finset ι)) : j = i :=
-        by_contra fun hne ↦ (mem_filter.1 hj).2 (h j hne)
-      rw [hi j hj, hi k hk]
-    rw [sub_le_iff_le_add']
-    exact_mod_cast (hs y).trans (Nat.add_le_add_left h1 _)
-  convert TauCeti.Probability.hasSubgaussianMGF_of_bounded_differences P _
-    measurable_card_image_univ (fun _ ↦ 1) fun i x y h ↦
-      abs_sub_le_iff.2 ⟨hle i x y h, hle i y x fun j hj ↦ (h j hj).symm⟩ using 1
-  simp [div_eq_mul_inv]
-
-omit [MeasurableSpace β] in
-/-- The weights in Talagrand's inequality for the number of distinct values. -/
-private theorem exists_weights_card_image : ∃ c : ι → (ι → β) → ℝ,
-    (∀ x y : ι → β, (#(univ.image x) : ℝ) - #(univ.image y) ≤
-      ∑ i, {i | x i ≠ y i}.indicator (fun i ↦ c i x) i) ∧
-    ∀ x, ∑ i, c i x ^ 2 = #(univ.image x) := by
-  classical
-  choose s hs h using exists_card_eq_card_image_and_forall_le (ι := ι) (β := β)
-  refine ⟨fun i x ↦ if i ∈ s x then 1 else 0, fun x y ↦ ?_, fun x ↦ ?_⟩
-  · rw [sub_le_iff_le_add']
-    refine (Nat.cast_le (α := ℝ).2 (h x y)).trans_eq ?_
-    simp only [Nat.cast_add, Set.indicator_apply, Set.mem_ofPred_eq, ← ite_and, sum_boole]
-    congr 3
-    ext i
-    simp [and_comm]
-  · simp [hs]
-
-variable [StandardBorelSpace β]
+      (Fintype.card ι / 4) (Measure.pi P) :=
+  hasSubgaussianMGF_div_four_of_isGreatest P measurableSet_setOf_pairwise_ne
+    (antitone_setOf_pairwise fun _ _ (a b : β) ↦ a ≠ b)
+    (dependsOn_setOf_pairwise fun _ _ (a b : β) ↦ a ≠ b) isGreatest_card_image_univ
 
 /-- **Talagrand's inequality for the number of distinct values** of independent random variables:
 the variance proxy is an upper bound of that number. -/
-theorem hasSubgaussianMGF_card_image {v : ℝ≥0}
+theorem hasSubgaussianMGF_card_image [StandardBorelSpace β] {v : ℝ≥0}
     (hv : ∀ᵐ x ∂Measure.pi P, (#(univ.image x) : ℝ) ≤ v) :
     HasSubgaussianMGF (fun x ↦ (#(univ.image x) : ℝ) - ∫ y, (#(univ.image y) : ℝ) ∂Measure.pi P)
-      v (Measure.pi P) := by
-  obtain ⟨c, hc, hc2⟩ := exists_weights_card_image (ι := ι) (β := β)
-  exact hasSubgaussianMGF_sub_integral_pi measurable_card_image_univ.aemeasurable
-    (ae_of_all _ hc) (hv.mono fun x hx ↦ (hc2 x).trans_le hx)
+      v (Measure.pi P) :=
+  hasSubgaussianMGF_of_isGreatest P measurableSet_setOf_pairwise_ne
+    (antitone_setOf_pairwise fun _ _ (a b : β) ↦ a ≠ b)
+    (dependsOn_setOf_pairwise fun _ _ (a b : β) ↦ a ≠ b) isGreatest_card_image_univ hv
+
+/-- **The variance of the number of distinct values** is at most its mean. -/
+theorem variance_card_image_le [MeasurableEq β] :
+    Var[fun x ↦ (#(univ.image x) : ℝ); Measure.pi P] ≤ ∫ x, (#(univ.image x) : ℝ) ∂Measure.pi P :=
+  variance_le_integral_of_isGreatest P measurableSet_setOf_pairwise_ne
+    (antitone_setOf_pairwise fun _ _ (a b : β) ↦ a ≠ b)
+    (dependsOn_setOf_pairwise fun _ _ (a b : β) ↦ a ≠ b) isGreatest_card_image_univ
+
+/-- **The upper tail of the number of distinct values**, in Bernstein's form. -/
+theorem measureReal_integral_card_image_add_le [MeasurableEq β] {t : ℝ} (ht : 0 ≤ t) :
+    (Measure.pi P).real {x | ∫ y, (#(univ.image y) : ℝ) ∂Measure.pi P + t ≤ #(univ.image x)} ≤
+      Real.exp (-t ^ 2 / (2 * (∫ y, (#(univ.image y) : ℝ) ∂Measure.pi P + t / 3))) :=
+  measureReal_integral_add_le_of_isGreatest P measurableSet_setOf_pairwise_ne
+    (antitone_setOf_pairwise fun _ _ (a b : β) ↦ a ≠ b)
+    (dependsOn_setOf_pairwise fun _ _ (a b : β) ↦ a ≠ b) isGreatest_card_image_univ ht
 
 /-- **The lower tail of the number of distinct values** has its mean as variance proxy. -/
-theorem measureReal_card_image_le_sub_le {t : ℝ} (ht : 0 ≤ t) :
+theorem measureReal_card_image_le_sub_le [MeasurableEq β] {t : ℝ} (ht : 0 ≤ t) :
     (Measure.pi P).real {x | (#(univ.image x) : ℝ) ≤
         ∫ y, (#(univ.image y) : ℝ) ∂Measure.pi P - t} ≤
-      Real.exp (-t ^ 2 / (2 * ∫ y, (#(univ.image y) : ℝ) ∂Measure.pi P)) := by
-  obtain ⟨c, hc, hc2⟩ := exists_weights_card_image (ι := ι) (β := β)
-  exact measureReal_le_integral_sub_pi measurable_card_image_univ.aemeasurable
-    (.of_bound measurable_card_image_univ.aestronglyMeasurable (Fintype.card ι)
-      (ae_of_all _ fun x ↦ by simpa using card_image_le (s := univ) (f := x)))
-    (ae_of_all _ hc) (ae_of_all _ fun x ↦ (hc2 x).le) ht
+      Real.exp (-t ^ 2 / (2 * ∫ y, (#(univ.image y) : ℝ) ∂Measure.pi P)) :=
+  measureReal_le_integral_sub_of_isGreatest P measurableSet_setOf_pairwise_ne
+    (antitone_setOf_pairwise fun _ _ (a b : β) ↦ a ≠ b)
+    (dependsOn_setOf_pairwise fun _ _ (a b : β) ↦ a ≠ b) isGreatest_card_image_univ ht
 
-omit [StandardBorelSpace β] in
 /-- **The mean number of values that do not occur** among independent random variables. -/
 theorem integral_card_compl_image [Fintype β] [MeasurableSingletonClass β] :
     ∫ x, (#(univ.image x)ᶜ : ℝ) ∂Measure.pi P = ∑ b, ∏ i, (1 - (P i).real {b}) := by
@@ -173,7 +143,6 @@ theorem integral_card_compl_image [Fintype β] [MeasurableSingletonClass β] :
   rw [integral_indicator_one (hS b), measureReal_def, Measure.pi_pi, ENNReal.toReal_prod]
   exact prod_congr rfl fun i _ ↦ probReal_compl_eq_one_sub (measurableSet_singleton b)
 
-omit [StandardBorelSpace β] in
 /-- **The mean number of empty bins** for `|ι|` independent balls in `|β|` bins, with the uniform
 law. -/
 theorem integral_card_compl_image_uniformOn [Fintype β] [Nonempty β]
@@ -185,7 +154,6 @@ theorem integral_card_compl_image_uniformOn [Fintype β] [Nonempty β]
   rw [integral_card_compl_image]
   simp [h]
 
-omit [StandardBorelSpace β] in
 /-- **The number of values that do not occur** among independent random variables in a finite set is
 sub-Gaussian. The variance proxy `|ι| / 4` comes from McDiarmid's inequality, and `|β|` comes from
 Talagrand's inequality. -/

@@ -20,6 +20,8 @@ existence of thermodynamic limits.
 ## Main results
 
 * `exists_tendsto_inv_prod_smul_of_norm_update_add_sub_le`: convergence of the volume average.
+* `exists_tendsto_div_pow_of_pow_mul_le`: the one sided version for cubes, when `k ^ d` copies of
+  a cube fit into every cube of `k` times the side.
 
 ## References
 
@@ -147,3 +149,44 @@ theorem exists_tendsto_inv_prod_smul_of_norm_update_add_sub_le [CompleteSpace E]
         ((∏ i, ((m * n) i : ℝ))⁻¹ • f (m * n)) _
     _ < ε / 2 + ε / 2 := add_lt_add (by rwa [norm_sub_rev]) h2
     _ = ε := add_halves ε
+
+/-- **Fekete's lemma for cubes, one sided.** Let `a n ≥ 0` belong to the cube of side `n` in
+dimension `d`, let `k ^ d * a n ≤ a N` whenever `k * n ≤ N`, and let `a n / n ^ d` be bounded.
+Then `a n / n ^ d` converges. -/
+theorem exists_tendsto_div_pow_of_pow_mul_le {a : ℕ → ℝ} {d : ℕ} {C : ℝ} (ha : ∀ n, 0 ≤ a n)
+    (hC : ∀ n, 0 < n → a n / (n : ℝ) ^ d ≤ C)
+    (hsuper : ∀ n k N : ℕ, 0 < n → k * n ≤ N → (k : ℝ) ^ d * a n ≤ a N) :
+    ∃ L, Tendsto (fun n : ℕ ↦ a n / (n : ℝ) ^ d) atTop (𝓝 L) := by
+  set S := Set.range fun n : ℕ ↦ a (n + 1) / ((n + 1 : ℕ) : ℝ) ^ d with hS
+  have hbdd : BddAbove S := ⟨C, by rintro _ ⟨n, rfl⟩; exact hC _ n.succ_pos⟩
+  have hle (n : ℕ) (hn : 0 < n) : a n / (n : ℝ) ^ d ≤ sSup S := by
+    refine le_csSup hbdd ⟨n - 1, ?_⟩
+    simp only [Nat.sub_add_cancel hn]
+  refine ⟨sSup S, tendsto_order.2 ⟨fun b hb ↦ ?_, fun b hb ↦ ?_⟩⟩
+  swap
+  · filter_upwards [eventually_gt_atTop 0] with n hn using (hle n hn).trans_lt hb
+  obtain ⟨_, ⟨m, rfl⟩, hm⟩ := exists_lt_of_lt_csSup (Set.range_nonempty _) hb
+  set n₀ := m + 1
+  have hn₀ : (0 : ℝ) < n₀ := Nat.cast_pos.2 m.succ_pos
+  have hlim : Tendsto (fun N : ℕ ↦ (1 - (n₀ : ℝ) / N) ^ d * (a n₀ / (n₀ : ℝ) ^ d)) atTop
+      (𝓝 (a n₀ / (n₀ : ℝ) ^ d)) := by
+    have h := ((tendsto_const_nhds (x := (1 : ℝ))).sub
+      ((tendsto_const_nhds (x := (n₀ : ℝ))).div_atTop tendsto_natCast_atTop_atTop)).pow d
+    simpa using h.mul_const (a n₀ / (n₀ : ℝ) ^ d)
+  filter_upwards [hlim.eventually_const_lt hm, eventually_ge_atTop n₀] with N hN hNn
+  have hN0 : (0 : ℝ) < N := hn₀.trans_le (Nat.cast_le.2 hNn)
+  refine hN.trans_le ?_
+  set k := N / n₀
+  have hk : (N : ℝ) - n₀ ≤ k * n₀ := by
+    rw [sub_le_iff_le_add]
+    exact_mod_cast (Nat.lt_div_mul_add (a := N) (b := n₀) m.succ_pos).le
+  have hfrac : 1 - (n₀ : ℝ) / N ≤ k * n₀ / N := by
+    rw [one_sub_div hN0.ne']
+    exact div_le_div_of_nonneg_right hk hN0.le
+  have h0 : 0 ≤ 1 - (n₀ : ℝ) / N := sub_nonneg.2 ((div_le_one hN0).2 (Nat.cast_le.2 hNn))
+  refine (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ h0 hfrac d)
+    (div_nonneg (ha _) (by positivity))).trans ?_
+  rw [div_pow, mul_pow, show (k : ℝ) ^ d * (n₀ : ℝ) ^ d / (N : ℝ) ^ d * (a n₀ / (n₀ : ℝ) ^ d) =
+    (k : ℝ) ^ d * a n₀ / (N : ℝ) ^ d by field_simp]
+  exact div_le_div_of_nonneg_right (hsuper n₀ k N m.succ_pos (Nat.div_mul_le_self N n₀))
+    (by positivity)

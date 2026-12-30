@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.HomogeneousScaleMixture
-public import LeanMachineLearning.ForMathlib.Probability.Moments.ProdSampleMeanExpansion
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.HomogeneousScaleMixture
+import LeanMachineLearning.ForMathlib.Probability.Moments.ProdSampleMeanExpansion
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+public import Aesop.BuiltinRules
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Basic
 public import
   LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 

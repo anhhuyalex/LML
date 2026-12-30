@@ -6,10 +6,11 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.Branch
-public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.ProdEdges
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.MarginalProd
+import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.ProdEdges
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.MarginalProd
 public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Measure.WithDensity
+public import Mathlib.MeasureTheory.Integral.Marginal
 
 /-!
 # Belief propagation on trees for pairwise models

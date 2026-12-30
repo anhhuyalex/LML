@@ -5,8 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 public import LeanMachineLearning.Optimization.NTK.Initialization.Setup
+public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import LeanMachineLearning.Optimization.NTK.Shallow.Kernel
 
 /-!
 # Theorem 1: exact finite-width conditional normality
@@ -42,9 +45,9 @@ Proof steps:
   (`NTK.sum_projectionCoeff_sq_eq_bilin`), so the one-dimensional pushforward along $\mathbf{c}$ is
   $\mathcal{N}(0, \mathbf{c}^\top \boldsymbol{\Phi}^{(n)} \mathbf{c})$
   (`NTK.map_readout_projection_eq_gaussianReal`).
-* Step 5: by the Cramér-Wold device / characteristic function uniqueness
-  (`Measure.ext_of_charFun`), the conditional joint law of $\mathbf{f}_m$ is
-  $\mathcal{N}(\mathbf{0}, \boldsymbol{\Phi}^{(n)})$.
+* Step 5: the joint law of $\mathbf{f}_m$ is $\mathcal{N}(\mathbf{0}, \boldsymbol{\Phi}^{(n)})$,
+  because the outputs are linear forms of a standard Gaussian vector with the Gram matrix
+  $\boldsymbol{\Phi}^{(n)}$ (`ProbabilityTheory.map_toLp_dotProduct_pi_gaussianReal`).
 
 The conditional mean and covariance statements `NTK.integral_conditional_output_eq_zero` and
 `NTK.cov_conditional_output_eq_covariance` are in `Initialization/Peripheral.lean`; positive
@@ -191,37 +194,6 @@ theorem empiricalCovariance_posSemidef
 
 /-! ### Step 3, 4 & 5: Conditional Distribution and Theorem 1 -/
 
-/-- Pushforward of the readout measure under standard inner product with a vector `v : Fin n → ℝ`
-is a 1D Gaussian with mean 0 and variance `∑ i, v i ^ 2`. -/
-lemma map_gaussianReadoutMeasure_inner (v : Fin n → ℝ) :
-    Measure.map (fun a : Fin n → ℝ => ∑ i : Fin n, a i * v i) (Measure.pi fun _ : Fin n =>
-        gaussianReal 0 1) =
-      gaussianReal 0 (Real.toNNReal (∑ i : Fin n, v i ^ 2)) := by
-  have h_eq : (fun a : Fin n → ℝ => ∑ i : Fin n, a i * v i) =
-      (fun (u : EuclideanSpace ℝ (Fin n)) => innerSL ℝ (WithLp.toLp 2 v) u) ∘ (WithLp.toLp 2) := by
-    ext a
-    dsimp [innerSL_apply_apply]
-    rw [EuclideanSpace.inner_toLp_toLp]
-    simp [dotProduct, mul_comm]
-  rw [h_eq, ← Measure.map_map]
-  · have h_toLp : Measure.map (WithLp.toLp 2) (Measure.pi fun _ : Fin n => gaussianReal 0 1) =
-        stdGaussian (EuclideanSpace ℝ (Fin n)) := map_pi_eq_stdGaussian
-    rw [h_toLp]
-    have h_map := IsGaussian.map_eq_gaussianReal
-      (μ := stdGaussian (EuclideanSpace ℝ (Fin n))) (innerSL ℝ (WithLp.toLp 2 v))
-    rw [h_map]
-    have h_mean : ∫ (u : EuclideanSpace ℝ (Fin n)),
-        (innerSL ℝ (WithLp.toLp 2 v)) u ∂stdGaussian (EuclideanSpace ℝ (Fin n)) = 0 := by
-      rw [(innerSL ℝ (WithLp.toLp 2 v)).integral_comp_id_comm IsGaussian.integrable_id,
-        integral_id_stdGaussian]
-      exact map_zero (innerSL ℝ (WithLp.toLp 2 v))
-    have h_var : Var[innerSL ℝ (WithLp.toLp 2 v); stdGaussian (EuclideanSpace ℝ (Fin n))] =
-        ∑ i : Fin n, v i ^ 2 := by
-      rw [variance_dual_stdGaussian, innerSL_apply_norm]
-      simp only [EuclideanSpace.real_norm_sq_eq]
-    rw [h_mean, h_var]
-  all_goals fun_prop
-
 /-- **Step 4 (Exact 1D Conditional Normality)**:
 Conditional on `W`, every scalar linear projection `∑ α, c α * f(X α; W, a)` is distributed
 as a univariate centered Gaussian with variance `c ⬝ᵥ Φ^{(n)} *ᵥ c`. -/
@@ -238,8 +210,9 @@ theorem map_readout_projection_eq_gaussianReal
       congr 1
       funext a
       exact projection_eq_sum_projectionCoeff φ W a X c
-    _ = gaussianReal 0 (Real.toNNReal (∑ i : Fin n, (projectionCoeff n φ W X c i) ^ 2)) :=
-      map_gaussianReadoutMeasure_inner (projectionCoeff n φ W X c)
+    _ = gaussianReal 0 (Real.toNNReal (∑ i : Fin n, (projectionCoeff n φ W X c i) ^ 2)) := by
+      simpa only [dotProduct, ← sq] using
+        map_gaussianRowMeasure_dotProduct (projectionCoeff n φ W X c)
     _ = gaussianReal 0 (Real.toNNReal (c ⬝ᵥ (empiricalCovariance n φ W X) *ᵥ c)) := by
       rw [sum_projectionCoeff_sq_eq_bilin]
 
@@ -261,6 +234,29 @@ lemma map_readout_inner_evalVector
         (Real.toNNReal (t.ofLp ⬝ᵥ (empiricalCovariance n φ W X) *ᵥ t.ofLp)) :=
       map_readout_projection_eq_gaussianReal φ W X t.ofLp
 
+/-- **Step 5 / Theorem 1 (Exact Conditional Normality)**:
+Conditional on the input weights `W` (the sub-$\sigma$-algebra $\mathcal{F}$), the output
+vector `f_m(W, a)` under the readout distribution is an exact centered multivariate Gaussian:
+  `f_m | ℱ ~ 𝒩(0, Φ^{(n)})`.
+
+The outputs are the linear forms `a ↦ v α ⬝ᵥ a` of the standard Gaussian vector `a`, where
+`v α i = φ (W i ⬝ᵥ X α) / √n`, and `Φ^{(n)}` is the Gram matrix of the vectors `v α`. -/
+theorem exact_conditional_normality
+    (φ : ℝ → ℝ) (W : Fin n → Fin d → ℝ) (X : Fin m → Fin d → ℝ) :
+    Measure.map (fun a => evalVector φ W a X) (Measure.pi fun _ : Fin n => gaussianReal 0 1) =
+      multivariateGaussian (0 : EuclideanSpace ℝ (Fin m)) (empiricalCovariance n φ W X) := by
+  have h := map_toLp_dotProduct_pi_gaussianReal fun (α : Fin m) (i : Fin n) =>
+    (n : ℝ)⁻¹.sqrt * φ (W i ⬝ᵥ X α)
+  have hsq : (n : ℝ)⁻¹.sqrt * (n : ℝ)⁻¹.sqrt = (n : ℝ)⁻¹ := Real.mul_self_sqrt (by positivity)
+  convert h using 2
+  · funext a
+    refine congrArg (WithLp.toLp 2) (funext fun α => ?_)
+    simp only [evalSingle_eq_normalized_sum, dotProduct, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ => by ring
+  · ext α β
+    simp only [empiricalCovariance, of_apply, dotProduct, mul_mul_mul_comm _ (φ _), hsq,
+      Finset.mul_sum]
+
 /-- The characteristic function of `evalVector` under `𝒩(0, I_n)`. -/
 lemma charFun_readout_evalVector
     (φ : ℝ → ℝ) (W : Fin n → Fin d → ℝ) (X : Fin m → Fin d → ℝ)
@@ -268,62 +264,7 @@ lemma charFun_readout_evalVector
     charFun (Measure.map (fun a => evalVector φ W a X) (Measure.pi fun _ : Fin n =>
         gaussianReal 0 1)) t =
       Complex.exp (- Complex.ofReal (t.ofLp ⬝ᵥ (empiricalCovariance n φ W X) *ᵥ t.ofLp) / 2) := by
-  set μ := Measure.map (fun a => evalVector φ W a X) (Measure.pi fun _ : Fin n => gaussianReal 0 1)
-  rw [charFun_apply]
-  rw [integral_map (evalVector_measurable φ W X).aemeasurable (by fun_prop)]
-  have h_exp : (fun a => Complex.exp (⟪evalVector φ W a X, t⟫ * Complex.I)) =
-      (fun a => Complex.exp (⟪t, evalVector φ W a X⟫ * Complex.I)) := by
-    ext a
-    congr 1
-    rw [real_inner_comm]
-  rw [h_exp]
-  have h_meas_inner : Measurable (fun a => ⟪t, evalVector φ W a X⟫) :=
-    inner_evalVector_measurable φ W X t
-  have h_int_map : (∫ a, Complex.exp (⟪t, evalVector φ W a X⟫ * Complex.I) ∂(Measure.pi fun _ : Fin
-      n => gaussianReal 0 1)) =
-      ∫ y : ℝ, Complex.exp (y * Complex.I) ∂Measure.map (fun a => ⟪t, evalVector φ W a
-          X⟫) (Measure.pi fun _ : Fin n => gaussianReal 0 1) := by
-    rw [integral_map h_meas_inner.aemeasurable (by fun_prop)]
-  rw [h_int_map, map_readout_inner_evalVector φ W X t]
-  have h_cf_1 : (∫ y : ℝ, Complex.exp (y * Complex.I) ∂(gaussianReal 0 (Real.toNNReal
-      (t.ofLp ⬝ᵥ empiricalCovariance n φ W X *ᵥ t.ofLp)))) =
-      charFun (gaussianReal 0 (Real.toNNReal (t.ofLp ⬝ᵥ empiricalCovariance n φ W X *ᵥ
-          t.ofLp))) 1 := by
-    rw [charFun_apply_real]
-    simp
-  rw [h_cf_1, charFun_gaussianReal]
-  simp only [Complex.ofReal_zero, mul_zero, zero_mul, Complex.ofReal_one, mul_one, one_pow,
-      zero_sub]
-  have h_nonneg : 0 ≤ t.ofLp ⬝ᵥ empiricalCovariance n φ W X *ᵥ t.ofLp :=
-    empiricalCovariance_nonneg n φ W X t.ofLp
-  rw [Real.coe_toNNReal _ h_nonneg]
-  congr 1
-  rw [neg_div]
-
-
-
-/-- **Step 5 / Theorem 1 (Exact Conditional Normality)**:
-Conditional on the input weights `W` (the sub-$\sigma$-algebra $\mathcal{F}$), the output
-vector `f_m(W, a)` under the readout distribution is an exact centered multivariate Gaussian:
-  `f_m | ℱ ~ 𝒩(0, Φ^{(n)})`.
-
-Informal proof:
-By the Cramér-Wold device (extensionality of characteristic functions in Mathlib),
-two finite measures are equal if their Fourier transforms (characteristic functions) coincide.
-For every projection vector `t ∈ EuclideanSpace ℝ (Fin m)`, the characteristic function of the
-pushforward measure is computed via the 1D projection theorem to be
-`exp(- (1/2) t ⬝ᵥ Φ^{(n)} *ᵥ t)`. This matches the characteristic function of Mathlib's
-`multivariateGaussian 0 Φ^{(n)}` exactly, proving Theorem 1. -/
-theorem exact_conditional_normality
-    (φ : ℝ → ℝ) (W : Fin n → Fin d → ℝ) (X : Fin m → Fin d → ℝ) :
-    Measure.map (fun a => evalVector φ W a X) (Measure.pi fun _ : Fin n => gaussianReal 0 1) =
-      multivariateGaussian (0 : EuclideanSpace ℝ (Fin m)) (empiricalCovariance n φ W X) := by
-  have hPos : (empiricalCovariance n φ W X).PosSemidef :=
-    empiricalCovariance_posSemidef n φ W X
-  apply Measure.ext_of_charFun
-  ext t
-  rw [charFun_readout_evalVector, charFun_multivariateGaussian hPos]
-  congr 1
+  rw [exact_conditional_normality, charFun_multivariateGaussian (empiricalCovariance_posSemidef ..)]
   simp only [inner_zero_right, Complex.ofReal_zero, zero_mul, zero_sub, neg_div]
 
 /-- The conditional distribution of the output vector satisfies `IsGaussian`. -/

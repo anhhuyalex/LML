@@ -10,9 +10,11 @@ public import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussian
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussian
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussianJensen
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 
 /-!
 # Densities with a quadratic confinement

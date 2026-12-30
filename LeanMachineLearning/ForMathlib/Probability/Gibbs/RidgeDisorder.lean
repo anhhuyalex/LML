@@ -5,15 +5,20 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.ConcaveSum
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.Measurable
-public import LeanMachineLearning.ForMathlib.Analysis.Normed.PiLpLipschitz
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomLogConcave
+import LeanMachineLearning.ForMathlib.Analysis.Convex.ConcaveSum
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Measurable
+import LeanMachineLearning.ForMathlib.Analysis.Normed.PiLpLipschitz
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomLogConcave
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Probability.Distributions.Chi.Gaussian
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfined
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.QuadraticObservables
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 
 /-!
 # Ridge potentials with Gaussian disorder

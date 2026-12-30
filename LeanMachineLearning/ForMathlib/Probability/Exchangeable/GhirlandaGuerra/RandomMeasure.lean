@@ -5,17 +5,22 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiCountable
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.SupportDiagonal
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.OverlapSupport
-public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.IntegralCompProd
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiCountable
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.SupportDiagonal
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.OverlapSupport
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.IntegralCompProd
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
 public import Mathlib.Algebra.Order.Star.Real
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.Identities
+public import Mathlib.MeasureTheory.Measure.Support
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.Probability.HasLaw
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
 
 /-!
 # Random measures whose overlaps satisfy the Ghirlanda–Guerra identities

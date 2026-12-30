@@ -5,15 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpDominatesLinear
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinateAverageBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnionBound
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpDominatesLinear
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinateAverageBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnionBound
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.ExpSumUpperTail
+import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.ExpSumUpperTail
 public import Mathlib.Analysis.Complex.ExponentialBounds
 public import TauCeti.Analysis.SpecialFunctions.Softmax.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.Probability.Distributions.Rademacher.Basic
+import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSumTail
 
 /-!
 # Retrieval of all patterns of a dense associative memory at the same time

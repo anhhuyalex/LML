@@ -9,15 +9,20 @@ import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ReplicaExpMomentTail
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingCurvature
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavity
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityDerivative
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ReplicaExpMomentTail
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingCurvature
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavity
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityGibbs
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityOverlapConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityOverlapConcentration
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedGaussianProduct
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.LastSpinTail
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Moments
 
 /-!
 # The Shcherbina--Tirozzi model: overlap tail bounds along `ν_{t,v}`

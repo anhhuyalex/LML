@@ -6,7 +6,7 @@ Authors: LML contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Fin
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
 public import Mathlib.MeasureTheory.Constructions.Pi
 
 /-!

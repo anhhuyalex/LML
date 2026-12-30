@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingHamiltonian
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingSmartPath
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingHamiltonian
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingSmartPath
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.RemovedTermMoment
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.JointReplicaLaw
@@ -20,6 +20,12 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilte
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 import Statlib.ForMathlib.MeasureTheory.Measure.Prod
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityEndpoint
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CavityRotation
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedSteinRatio
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
+import LeanMachineLearning.SpinGlasses.Basic
+import TauCeti.Algebra.Ring.Int.Units
 
 /-!
 # The last constraint along the `s`-interpolating path (Talagrand Section 2.4)

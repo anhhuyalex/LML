@@ -5,16 +5,24 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSiteExponentialMoment
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.EnergyDecomposition
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaOverlapFluctuation
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundSecondMoment
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSiteExponentialMoment
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.EnergyDecomposition
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaOverlapFluctuation
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundSecondMoment
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import TauCeti.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Model
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Mathlib.Probability.Distributions.Poisson.Basic
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsSiteDensity
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PureState
+import Statlib.ForMathlib.MeasureTheory.Constructions.Pi
 
 /-!
 # The free energy of the replica Gibbs measure and the effect of one clause

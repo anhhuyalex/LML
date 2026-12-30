@@ -5,12 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreeEnergyParameterDerivative
-public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirstMoment
-public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKRandomField
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCovarianceRows
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreeEnergyParameterDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirstMoment
+import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKRandomField
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCovarianceRows
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FinPairs
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.SiteSymmetry
+import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 
 /-!
 # The derivative of the SK free energy along a curve of parameters

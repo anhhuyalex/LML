@@ -7,8 +7,11 @@ module
 
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaNormalizedMarksEndpoint
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaNormalizedMarksEndpoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityMarked
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaNormalizedMarks
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaNormalizedMarksSecondDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityDerivative
 
 /-!
 # The Shcherbina--Tirozzi model: derivatives of the marked auxiliary average

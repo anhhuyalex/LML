@@ -5,12 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.TripleProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.TripleProduct
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
-public import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeTruncationLimit
+import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeTruncationLimit
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FullCascadeInvariance
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.CascadeTotalMass
+import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.ParisiRecursion
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FullTreeLeafWeights
 
 /-!
 # Variance of the full-cascade log-partition function (Lemma 5.2)
@@ -21,7 +24,7 @@ This file bounds its variance over all the disorder: the cascade, the Poisson nu
 the Gaussian fields and perturbations, and the patterns.
 
 * `SpinGlasses.memLp_two_and_variance_log_sum_mul_sum_exp_fullLeafEnergy_le`: the bound
-  `N h_r + K² ∑ b² + 2 C² r_Po` for a finite leaf set, on the full-tree disorder;
+  `N h_r + K² ∑ b² + C² r_Po` for a finite leaf set, on the full-tree disorder;
 * `SpinGlasses.memLp_two_and_variance_log_tsum_mul_sum_exp_fullLeafEnergy_le`: the same bound for
   positive summable weights on all leaves, by the lower semicontinuity of the variance, and
   `SpinGlasses.memLp_two_and_variance_log_tsum_fullLeafEnergy_le` for the weights of a cascade;
@@ -58,7 +61,7 @@ variable {r N : ℕ} {𝒳 : Type*} [MeasurableSpace 𝒳] {ρ : Measure 𝒳} [
 
 /-- **The finite-leaf variance bound on the full-tree disorder**: for positive weights `v` and a
 finite nonempty leaf set `L`, the log-partition function `log ∑_{α ∈ L} v_α ∑_σ exp (…)` is square
-integrable, with the variance bound `N h_r + K² ∑ b² + 2 C² r_Po` of the finite-leaf model
+integrable, with the variance bound `N h_r + K² ∑ b² + C² r_Po` of the finite-leaf model
 (`variance_enrichedLogPartition_poisson_le`). The restriction of the full-tree disorder to `L` has
 the law of the disorder of the finite-leaf model. -/
 theorem memLp_two_and_variance_log_sum_mul_sum_exp_fullLeafEnergy_le (hN : N ≠ 0)
@@ -74,7 +77,7 @@ theorem memLp_two_and_variance_log_sum_mul_sum_exp_fullLeafEnergy_le (hN : N ≠
     Var[fun d : ℕ × ((FullFieldDisorder r N × FullPerturbDisorder r N) × (ℕ → 𝒳)) =>
         Real.log (∑ α ∈ L, v α * ∑ σ, Real.exp (fullLeafEnergy f m₀ h b u d.1 d.2 (σ, α)));
       (poissonMeasure rPo).prod fullEnrichedLaw[r, N, ρ]] ≤
-      N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2 + 2 * (C : ℝ) ^ 2 * rPo := by
+      N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2 + (C : ℝ) ^ 2 * rPo := by
   have hmp := (MeasurePreserving.id (poissonMeasure rPo)).prod
     (measurePreserving_restrictDisorder_prod (N := N) L patternSeqLaw[ρ])
   have hmem := memLp_two_enrichedLogPartition_poisson (ρ := ρ) hN hf hC
@@ -90,7 +93,7 @@ theorem memLp_two_and_variance_log_sum_mul_sum_exp_fullLeafEnergy_le (hN : N ≠
 /-- **The variance at fixed leaf weights** (the general form of OpenAI 2026, Lemma 5.2, for a fixed
 cascade): for positive summable weights `v` on the leaves of the full tree, the log-partition
 function with a Poisson number of patterns is square integrable, with variance at most
-`N h_r + K² ∑ b² + 2 C² r_Po`. The proof passes to the limit `L → ℕ^r` in the bound for finite leaf
+`N h_r + K² ∑ b² + C² r_Po`. The proof passes to the limit `L → ℕ^r` in the bound for finite leaf
 sets, by the lower semicontinuity of the variance. -/
 theorem memLp_two_and_variance_log_tsum_mul_sum_exp_fullLeafEnergy_le (hN : N ≠ 0)
     {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C)
@@ -105,7 +108,7 @@ theorem memLp_two_and_variance_log_tsum_mul_sum_exp_fullLeafEnergy_le (hN : N �
     Var[fun d : ℕ × ((FullFieldDisorder r N × FullPerturbDisorder r N) × (ℕ → 𝒳)) =>
         Real.log (∑' α, v α * ∑ σ, Real.exp (fullLeafEnergy f m₀ h b u d.1 d.2 (σ, α)));
       (poissonMeasure rPo).prod fullEnrichedLaw[r, N, ρ]] ≤
-      N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2 + 2 * (C : ℝ) ^ 2 * rPo := by
+      N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2 + (C : ℝ) ^ 2 * rPo := by
   refine memLp_two_and_variance_le_of_ae_tendsto (l := atTop)
     (X := fun (L : Finset (Fin r → ℕ)) d =>
       Real.log (∑ α ∈ L, v α * ∑ σ, Real.exp (fullLeafEnergy f m₀ h b u d.1 d.2 (σ, α)))) ?_ ?_
@@ -132,7 +135,7 @@ theorem memLp_two_and_variance_log_tsum_mul_sum_exp_fullLeafEnergy_le (hN : N �
 /-- **Lemma 5.2 of OpenAI (2026), at a fixed cascade realization.** For cascade weights that are
 positive and sum to `1`, the full-cascade log-partition function with a Poisson number of patterns
 is square integrable, and its variance over the pattern count, the Gaussian disorder and the
-patterns is at most `N h_r + K² ∑ b² + 2 C² r_Po`, the bound of the finite-leaf model
+patterns is at most `N h_r + K² ∑ b² + C² r_Po`, the bound of the finite-leaf model
 (`variance_enrichedLogPartition_poisson_le`). The proof passes to the limit `L → ℕ^r` in that bound,
 by the lower semicontinuity of the variance under almost sure convergence; it holds for all positive
 summable leaf weights (`memLp_two_and_variance_log_tsum_mul_sum_exp_fullLeafEnergy_le`). -/
@@ -151,7 +154,7 @@ theorem memLp_two_and_variance_log_tsum_fullLeafEnergy_le (hN : N ≠ 0) {f : (F
         Real.log (∑' α : Fin r → ℕ, cascadeWeight(r, u_c; α) *
           ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f m₀ h b u d.1 d.2 (σ, α)));
       (poissonMeasure rPo).prod fullEnrichedLaw[r, N, ρ]] ≤
-      N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2 + 2 * (C : ℝ) ^ 2 * rPo :=
+      N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2 + (C : ℝ) ^ 2 * rPo :=
   memLp_two_and_variance_log_tsum_mul_sum_exp_fullLeafEnergy_le hN hf hC hm₀ h0 hm hb hb0 hu hpos
     hsum.summable rPo
 
@@ -203,7 +206,7 @@ theorem memLp_two_cascade_log_tsum_fullLeafEnergy (hN : N ≠ 0) {ζ : ℕ → �
     ((by fun_prop : Measurable fun u_c : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞ =>
       cascadeWeight(r, u_c; α)).comp measurable_fst).mul (Finset.measurable_sum _ fun σ _ =>
         Real.measurable_exp.comp ((hE α σ).comp measurable_snd)))).aestronglyMeasurable
-    (V := N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2 + 2 * (C : ℝ) ^ 2 * (N * t).toNNReal)
+    (V := N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2 + (C : ℝ) ^ 2 * (N * t).toNNReal)
     (B := (C : ℝ) * N * t + (3 / 2 : ℝ) * N * h (Fin.last r) + 2 * K ^ 2 * ∑' p, b p ^ 2)
     ((ae_cascadeLaw_cascadeWeight_pos_and_hasSum hζ0 hζ1 hmono).mono fun u_c ⟨hpos, hsum⟩ => ?_)
   obtain ⟨hmem, hvar⟩ := memLp_two_and_variance_log_tsum_fullLeafEnergy_le (ρ := ρ) hN hf hC hm₀ h0
@@ -352,7 +355,7 @@ theorem variance_integral_log_tsum_fullLeafEnergy_le (hN : N ≠ 0) {ζ : ℕ �
 /-- **Lemma 5.2 of OpenAI (2026), over all the disorder.** The full-cascade log-partition function
 with a Poisson number of patterns is square integrable over the cascade, the pattern count, the
 Gaussian disorder and the patterns, and its variance is at most the fixed-cascade bound
-`N h_r + K² ∑ b² + 2 C² N t` plus `4 Var[log ∑ α, ∏ i, u_i(α)]`, a constant of the cascade. -/
+`N h_r + K² ∑ b² + C² N t` plus `4 Var[log ∑ α, ∏ i, u_i(α)]`, a constant of the cascade. -/
 theorem memLp_two_and_variance_cascade_log_tsum_fullLeafEnergy_le (hN : N ≠ 0) {ζ : ℕ → ℝ}
     (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
     {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ≥0} (hC : ∀ σ y, |f σ y| ≤ C)
@@ -370,7 +373,7 @@ theorem memLp_two_and_variance_cascade_log_tsum_fullLeafEnergy_le (hN : N ≠ 0)
         Real.log (∑' α : Fin r → ℕ, cascadeWeight(r, q.1; α) *
           ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f m₀ h b u q.2.1 q.2.2 (σ, α)));
       cascadeLaw(ζ).prod ((poissonMeasure (N * t).toNNReal).prod fullEnrichedLaw[r, N, ρ])] ≤
-      N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2 + 2 * (C : ℝ) ^ 2 * (N * t).toNNReal +
+      N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2 + (C : ℝ) ^ 2 * (N * t).toNNReal +
         4 * Var[fun u_c => Real.log (∑' α : Fin r → ℕ, ∏ i, leafLabel u_c α i).toReal;
           cascadeLaw(ζ)] := by
   have hmem := memLp_two_cascade_log_tsum_fullLeafEnergy (ρ := ρ) hN hζ0 hζ1 hmono hf hC hm₀ h0 hm

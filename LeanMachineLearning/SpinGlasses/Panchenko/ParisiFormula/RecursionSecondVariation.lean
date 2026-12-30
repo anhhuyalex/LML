@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.GaussianTiltedVariance
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.GaussianTiltedVariance
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionFirstVariation
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 
 /-!
 # The second variation of the Parisi recursion at equal values of a path

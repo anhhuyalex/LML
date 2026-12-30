@@ -5,17 +5,21 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Artanh
-public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Artanh
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTiltedShift
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTiltedShift
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SignValued
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SignValued
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 import TauCeti.MeasureTheory.Measure.Tilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.SpecialFunctions.Artanh
+public import Mathlib.MeasureTheory.Measure.Tilted
 
 /-!
 # The cavity recursion for one Ising spin and independent neighbours
@@ -67,9 +71,9 @@ theorem log_integral_exp_mul_units (ν : Measure ℤˣ) [IsProbabilityMeasure ν
   have hsign (y : ℤˣ) : (y : ℝ) = 1 ∨ (y : ℝ) = -1 :=
     Int.units_cast_eq_one_or y
   have hm1 : |m| ≤ 1 := by
-    have h := norm_integral_le_of_norm_le_const (μ := ν) (C := 1) (f := fun y : ℤˣ => (y : ℝ))
+    have h := norm_integral_le_of_ae_norm_le (μ := ν) (C := 1) (f := fun y : ℤˣ => (y : ℝ))
       (ae_of_all _ fun y => by rcases hsign y with h | h <;> simp [h])
-    simpa only [probReal_univ, mul_one, Real.norm_eq_abs, ← hm] using h
+    simpa only [Real.norm_eq_abs, ← hm] using h
   have hx : |m * tanh J| < 1 := by
     rw [abs_mul]
     exact (mul_le_of_le_one_left (abs_nonneg _) hm1).trans_lt (abs_tanh_lt_one J)

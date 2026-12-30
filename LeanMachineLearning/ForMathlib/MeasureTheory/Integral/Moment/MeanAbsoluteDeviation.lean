@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Group.Integral
@@ -14,13 +15,13 @@ import Mathlib.MeasureTheory.Group.Integral
 
 The mean absolute deviation of a function of two independent variables is at most the mean of its
 deviation for a fixed first variable plus the deviation of the conditional mean. If a function has
-mean zero, its integral over a set is at most half of its mean absolute value. A perturbation by
-at most `c` changes the mean absolute deviation by at most `2 c`. The mean distance
-`∫ ‖F - c‖` to a constant is Lipschitz in `F`, for the norm of `L¹`, and in `c`. The mean absolute
-deviation is continuous under bounded almost-everywhere convergence. Convergence in mean to a
-constant is stable under approximation, also if the probability spaces vary, and it follows from an
-upper bound for the functions and a lower bound for their integrals. A shift of a symmetric
-law does not decrease the mean norm.
+mean zero, its integral over a set is at most half of its mean absolute value. A perturbation by at
+most `c` changes the mean absolute deviation by at most `2 c`. The mean distance `∫ ‖F - c‖` to a
+constant is Lipschitz in `F`, for the norm of `L¹`, and in `c`. The mean absolute deviation is at
+most twice the mean distance to any point. The mean absolute deviation is continuous under bounded
+almost-everywhere convergence. Convergence in mean to a constant is stable under approximation, also
+if the probability spaces vary, and it follows from an upper bound for the functions and a lower
+bound for their integrals. A shift of a symmetric law does not decrease the mean norm.
 -/
 
 @[expose] public section
@@ -103,9 +104,9 @@ theorem integral_abs_sub_integral_le_of_ae_abs_sub_le {Ω : Type*} [MeasurableSp
     (hY : Integrable Y μ) {c : ℝ} (hXY : ∀ᵐ ω ∂μ, |X ω - Y ω| ≤ c) :
     ∫ ω, |X ω - ∫ ω', X ω' ∂μ| ∂μ ≤ ∫ ω, |Y ω - ∫ ω', Y ω' ∂μ| ∂μ + 2 * c := by
   have hmean : |∫ ω, X ω ∂μ - ∫ ω, Y ω ∂μ| ≤ c := by
-    have h := norm_integral_le_of_norm_le_const (μ := μ) (f := fun ω => X ω - Y ω)
+    have h := norm_integral_le_of_ae_norm_le (μ := μ) (f := fun ω => X ω - Y ω)
       (hXY.mono fun ω h => (Real.norm_eq_abs _).trans_le h)
-    rwa [probReal_univ, mul_one, integral_sub hX hY, Real.norm_eq_abs] at h
+    rwa [integral_sub hX hY, Real.norm_eq_abs] at h
   have hdev : Integrable (fun ω => |Y ω - ∫ ω', Y ω' ∂μ|) μ :=
     (hY.sub (integrable_const _)).abs
   calc ∫ ω, |X ω - ∫ ω', X ω' ∂μ| ∂μ
@@ -151,6 +152,20 @@ theorem integral_norm_sub_le_add_norm_sub {A E : Type*} [MeasurableSpace A]
       norm_sub_le_norm_sub_add_norm_sub _ _ _)).trans_eq
         ((integral_add hX.norm (integrable_const _)).trans ?_)
   simp
+
+/-- **The mean absolute deviation from the mean** is at most twice the mean distance to any
+point. -/
+theorem integral_norm_sub_integral_le_two_mul {A E : Type*} [MeasurableSpace A]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {ρ : Measure A}
+    [IsProbabilityMeasure ρ] {X : A → E} (hX : Integrable X ρ) (p : E) :
+    ∫ ω, ‖X ω - ∫ ω', X ω' ∂ρ‖ ∂ρ ≤ 2 * ∫ ω, ‖X ω - p‖ ∂ρ := by
+  have hp : Integrable (fun ω => X ω - p) ρ := hX.sub (integrable_const p)
+  refine (integral_norm_sub_le_add_norm_sub hp _).trans ?_
+  rw [two_mul, norm_sub_rev]
+  refine add_le_add le_rfl ?_
+  have e : ∫ ω, X ω ∂ρ - p = ∫ ω, (X ω - p) ∂ρ := by
+    rw [integral_sub hX (integrable_const p), integral_const, probReal_univ, one_smul]
+  exact e ▸ norm_integral_le_integral_norm _
 
 open Filter Topology in
 /-- **Convergence in mean to a constant is stable under approximation,** on probability spaces that

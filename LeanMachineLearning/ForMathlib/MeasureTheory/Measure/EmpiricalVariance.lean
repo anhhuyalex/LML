@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
 public import Mathlib.Probability.HasLaw
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.Probability.Moments.Variance
+public import TauCeti.Probability.Process.EmpiricalMeasure
 
 /-!
 # The variance of the empirical mass of a set

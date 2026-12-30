@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.BinomialRandomGraph
+import LeanMachineLearning.ForMathlib.Probability.Combinatorics.BinomialRandomGraph
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.IndependentEdgeMeasure
-public import LeanMachineLearning.ForMathlib.Probability.Bayes.FinitePosterior
+import LeanMachineLearning.ForMathlib.Probability.Bayes.FinitePosterior
+public import Mathlib.Probability.Kernel.Posterior
+public import TauCeti.Algebra.BigOperators.Finset.NormalizeWeights
 
 /-!
 # The stochastic block model

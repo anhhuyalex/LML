@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.GibbsVariational
+import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.GibbsVariational
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 public import TauCeti.MeasureTheory.Constructions.Pi
 public import TauCeti.MeasureTheory.Measure.Prod
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 
 /-!
 # The mean field equations of the fully connected Potts model

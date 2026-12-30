@@ -6,14 +6,16 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpMarginalDensity
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDensityProduct
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityGibbsAverage
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDensityProduct
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityGibbsAverage
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinOperator
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMarginal
-import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMarginal
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostConcentration
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import TauCeti.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDensity
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PureState
 
 /-!
 # The Gibbs densities of the spins and the cost `D(N, γ, k)` of Theorem 6.6.8
@@ -265,7 +267,7 @@ theorem transportCost_siteDensityLaw_le (hθm : Measurable (Function.uncurry θ)
     (B := Set.univ.pi fun _ => {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ y, f y ∂η = 1})
     (fun x hx y hy => ?_)
     ((ae_siteDensityLaw_mem hθm hθ ν lam ι).mono fun _ h => Set.mem_univ_pi.2 h)
-    ((Measure.ae_forall_pi_of_ae μ ((mem_ae_iff_prob_eq_one hC).2 hμ)).mono
+    ((Measure.ae_pi_of_ae fun _ => (mem_ae_iff_prob_eq_one hC).2 hμ).mono
       fun _ h => Set.mem_univ_pi.2 h) ⟨_, TauCeti.isCoupling_prod _ _⟩).trans_eq (by simp)
   refine (Finset.sum_le_card_nsmul A _ 2 fun i _ => ?_).trans_eq (by rw [nsmul_eq_mul, mul_comm])
   have h1 := Set.mem_univ_pi.1 hx i

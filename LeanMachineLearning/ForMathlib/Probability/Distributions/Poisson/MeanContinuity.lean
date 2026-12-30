@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+public import Mathlib.Probability.Distributions.Poisson.Basic
 
 /-!
 # Poisson averages of functions with bounded increments are Lipschitz in the mean
@@ -89,7 +91,7 @@ theorem integrable_poissonMeasure_of_norm_succ_sub_le {g : ℕ → E} {C : ℝ�
     (hg : ∀ n, ‖g (n + 1) - g n‖ ≤ C) (r : ℝ≥0) : Integrable g (poissonMeasure r) :=
   (lipschitzWith_of_norm_succ_sub_le hg).integrable_of_integrable_dist .of_discrete 0
     (by simpa only [Nat.dist_eq, Nat.cast_zero, sub_zero] using
-      (integrable_natCast_poissonMeasure r).abs)
+      (TauCeti.Probability.integrable_natCast_poissonMeasure r).abs)
 
 /-- **Poisson averages of a sequence with bounded increments are Lipschitz in the mean:**
 if `‖g (n + 1) - g n‖ ≤ C` for all `n`, then
@@ -102,7 +104,7 @@ theorem norm_integral_poissonMeasure_sub_integral_poissonMeasure_le_of_norm_succ
     (norm_integral_poissonMeasure_add_mean_sub_le_of_bound g
       (integrable_poissonMeasure_of_norm_succ_sub_le hg x)
       (integrable_poissonMeasure_of_norm_succ_sub_le hg (x + d))
-      ((integrable_natCast_poissonMeasure d).const_mul (C : ℝ))
+      ((TauCeti.Probability.integrable_natCast_poissonMeasure d).const_mul (C : ℝ))
       fun m k => by
         have := (lipschitzWith_of_norm_succ_sub_le hg).dist_le_mul (m + k) m
         rw [dist_eq_norm, Nat.dist_eq] at this
@@ -156,15 +158,12 @@ theorem norm_integral_integral_poissonMeasure_sub_le [MeasurableSpace E] [BorelS
       ∀ a : ℝ≥0, Integrable (fun ω => ∫ n, g ω n ∂poissonMeasure a) P := fun g hg hC a =>
     .of_bound ((measurable_from_prod_countable_left (f := fun p : Ω × ℕ => g p.1 p.2) hg
       ).stronglyMeasurable.integral_prod_right'.aestronglyMeasurable) C
-      (ae_of_all _ fun ω => (norm_integral_le_of_norm_le_const (ae_of_all _ (hC ω))).trans_eq
-        (by rw [probReal_univ, mul_one]))
+      (ae_of_all _ fun ω => (norm_integral_le_of_ae_norm_le (ae_of_all _ (hC ω))))
   rw [← integral_sub (hi g₁ hg₁ hC₁ a) (hi g₂ hg₂ hC₂ b)]
-  refine (norm_integral_le_of_norm_le_const (ae_of_all _ fun ω => ?_)).trans_eq
-    (by rw [probReal_univ, mul_one])
+  refine (norm_integral_le_of_ae_norm_le (ae_of_all _ fun ω => ?_))
   refine (norm_sub_le_norm_sub_add_norm_sub _ (∫ n, g₂ ω n ∂poissonMeasure a) _).trans
     (add_le_add ?_ (norm_integral_poissonMeasure_sub_le (g₂ ω) (hC₂ ω) a b))
   rw [← integral_sub (hn g₁ ω (hC₁ ω) a) (hn g₂ ω (hC₂ ω) a)]
-  exact (norm_integral_le_of_norm_le_const (ae_of_all _ (hD ω))).trans_eq
-    (by rw [probReal_univ, mul_one])
+  exact (norm_integral_le_of_ae_norm_le (ae_of_all _ (hD ω)))
 
 end ProbabilityTheory

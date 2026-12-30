@@ -5,8 +5,14 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Transform
-public import LeanMachineLearning.ForMathlib.Probability.HasCondDistrib
+import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Transform
+import LeanMachineLearning.ForMathlib.Probability.HasCondDistrib
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Basic
+public import Mathlib.Probability.HasCondDistrib
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundProduct
+import LeanMachineLearning.ForMathlib.Probability.HasLaw
+import Mathlib.Probability.Independence.InfinitePi
+import TauCeti.Probability.Distributions.Poisson.SizeBias
 
 /-!
 # Poisson blocks: conditional sampling, Campbell's formula and counts of disjoint sets

@@ -12,8 +12,9 @@ import Mathlib.Analysis.SpecialFunctions.Exp
 # `(1 + g) ^ s → exp t` when `g → 0` and `s g → t`
 
 Mathlib has this limit when the exponent is the variable of the limit itself
-(`Real.tendsto_one_add_rpow_exp_of_tendsto`). Here the exponent is any sequence of natural numbers
-along any filter.
+(`Real.tendsto_one_add_rpow_exp_of_tendsto`), and Tau Ceti for natural numbers which tend to
+infinity (`Real.tendsto_one_add_pow_exp_of_tendsto_mul`). Here the exponents are any natural
+numbers, along any filter; they may stay bounded.
 -/
 
 @[expose] public section
@@ -24,7 +25,7 @@ open scoped Topology
 namespace Real
 
 /-- If `g → 0` and `s g → t` then `(1 + g) ^ s → exp t`. -/
-theorem tendsto_one_add_pow_exp_of_tendsto_mul {α : Type*} {l : Filter α} {g : α → ℝ}
+theorem tendsto_one_add_pow_exp_of_tendsto_zero {α : Type*} {l : Filter α} {g : α → ℝ}
     {s : α → ℕ} {t : ℝ} (hg : Tendsto g l (𝓝 0)) (hsg : Tendsto (fun x => s x * g x) l (𝓝 t)) :
     Tendsto (fun x => (1 + g x) ^ s x) l (𝓝 (exp t)) := by
   have hpos : ∀ᶠ x in l, 0 < 1 + g x := by

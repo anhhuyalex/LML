@@ -5,11 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFieldMoment
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFieldMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyBase
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionVariancePath
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldSteinFirstMoment
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionVariancePath
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldSteinFirstMoment
 import LeanMachineLearning.ForMathlib.Order.Interval.UnitIoo
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
@@ -18,6 +19,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilte
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 import TauCeti.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
 
 /-!
 # Section 5.5: the `q`-derivative of the pressure `p*_{N,M}` (5.101)
@@ -345,9 +347,10 @@ theorem integral_decoupledPairProduct (hu : PairPotential u w w₁ D) (N M : ℕ
         abs_mul_le_mul_of_abs_le (hV.abs_partial_le k _) (hV.abs_partial_le k _))
   rw [integral_finsetSum _ fun k _ => hint k]
   refine Finset.sum_congr rfl fun k _ => ?_
-  rw [integral_pi_mul_of_ne (ν := (Measure.pi fun _ : Fin M => γ).tilted fun ξ =>
-    pairFieldEnergy c u (fun j => √q * z j + √(1 - q) * ξ j)) (i := (0 : Fin 2)) (j := 1)
-    (by decide) (hPm k).aestronglyMeasurable (hPm k).aestronglyMeasurable, sq]
+  rw [integral_pi_mul_of_ne (fun _ => (Measure.pi fun _ : Fin M => γ).tilted fun ξ =>
+    pairFieldEnergy c u fun j => √q * z j + √(1 - q) * ξ j) (zero_ne_one' (Fin 2))
+    (fun ξ => pairFieldPartial c w k fun j => √q * z j + √(1 - q) * ξ j)
+    (fun ξ => pairFieldPartial c w k fun j => √q * z j + √(1 - q) * ξ j), sq]
 
 /-- **(5.101)** The `q`-derivative of the pressure `p*_{N,M}(q)` is
 `-(1/2) 𝔼⟨(1/(N+1))³ ∑_{k₁} ∑_{k₂≠k₁} ∑_{k₃≠k₁} w(θ¹_{k₁},θ¹_{k₂}) w(θ²_{k₁},θ²_{k₃})⟩`, the

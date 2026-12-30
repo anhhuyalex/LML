@@ -5,20 +5,23 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianPoincare
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Centering
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianPoincare
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Centering
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiStdGaussian
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianCholesky
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianCholesky
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Elliptope
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Elliptope
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Probability.Moments.Variance
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 
 /-!
 # Variance of a log-partition function under a Gaussian field

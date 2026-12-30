@@ -7,11 +7,14 @@ module
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAffineDerivative
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianCosh
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.GaussianTiltedAbsMonotone
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAffineDerivative
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianCosh
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.GaussianTiltedAbsMonotone
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
 # A Gaussian step tilted by `cosh`
@@ -345,10 +348,8 @@ theorem integral_tanh_tilted_log_cosh (s x : ℝ) :
     exact (Real.sinh_lt_cosh _).le
   have hi2 : Integrable (fun z => Real.tanh (s * z) * Real.sinh (s * z)) (gaussianReal 0 1) :=
     hi.bdd_mul (c := 1) (by fun_prop) (.of_forall fun z => (Real.abs_tanh_lt_one _).le)
-  have h0 : ∫ z, Real.sinh (s * z) ∂gaussianReal 0 1 = 0 := by
-    have h := integral_neg_eq_self (fun z : ℝ => Real.sinh (s * z)) (gaussianReal 0 1)
-    simp only [mul_neg, Real.sinh_neg, integral_neg] at h
-    linarith
+  have h0 : ∫ z, Real.sinh (s * z) ∂gaussianReal 0 1 = 0 :=
+    integral_eq_zero_of_odd (ae_of_all _ fun z => by rw [mul_neg, Real.sinh_neg])
   rw [integral_tilted]
   simp only [Real.exp_log (Real.cosh_pos _), h1, smul_eq_mul, div_mul_eq_mul_div, integral_div]
   have e : ∀ z, Real.cosh (x + s * z) * Real.tanh (s * z) =

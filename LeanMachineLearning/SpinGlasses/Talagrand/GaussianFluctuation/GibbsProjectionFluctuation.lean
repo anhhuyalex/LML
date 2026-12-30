@@ -6,9 +6,10 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.GaussianProjectionPath
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.CenteredReplica
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.CenteredReplica
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+public import Mathlib.MeasureTheory.Measure.Tilted
 
 /-!
 # The general Gibbs fluctuation principle (Talagrand, Theorem 1.7.11): Gibbs-side algebra

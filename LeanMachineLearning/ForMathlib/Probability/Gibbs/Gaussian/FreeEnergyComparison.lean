@@ -5,13 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.InterpolationReplica
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.InterpolationReplica
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
 
 /-!
 # Comparison of the free energies of two Gaussian fields
@@ -211,13 +216,13 @@ theorem abs_integral_log_sum_exp_sub_le_of_covariance_of_bias
   refine (abs_sub_le _ _ _).trans
     (add_le_add (abs_integral_log_sum_exp_sub_le_of_covariance hX hY hX0 hY0 hδ h') ?_)
   rw [← integral_sub (hi h') (hi h)]
-  have h1 := norm_integral_le_of_norm_le_const (μ := P₁) (C := ε)
+  have h1 := norm_integral_le_of_ae_norm_le (μ := P₁) (C := ε)
     (f := fun ω => Real.log (∑ a, Real.exp (X a ω + h' a)) - Real.log (∑ a, Real.exp (X a ω + h a)))
     (.of_forall fun ω => by
       simpa only [add_zero, Real.norm_eq_abs] using abs_log_sum_exp_sub_le_of_forall (fun _ => 0)
         (fun a => X a ω + h' a) (fun a => X a ω + h a) fun a => by
           rw [add_sub_add_left_eq_sub]; exact hε a)
-  rwa [probReal_univ, mul_one] at h1
+  exact h1
 
 /-- **Gaussian comparison for the free energy** (the smooth form of Slepian's inequality).
 Let `X` and `Y` be centered Gaussian fields on a finite set, possibly on different probability

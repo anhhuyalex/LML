@@ -7,12 +7,18 @@ module
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.GibbsGramMoments
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.MomentsUniformInVariance
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureLimit
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.MomentsUniformInVariance
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureLimit
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.GaussianProjectionPath
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.CutoffApproximation
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.GibbsProjectionBound
+import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.GibbsProjectionFluctuation
 
 /-!
 # The model-independent core of Theorem 1.7.11

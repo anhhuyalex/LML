@@ -5,9 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Householder
-public import LeanMachineLearning.ForMathlib.Topology.Instances.ENNReal.Lemmas
-public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.RandomMatrixFoundations
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Householder
+import LeanMachineLearning.ForMathlib.Topology.Instances.ENNReal.Lemmas
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.RandomMatrixFoundations
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.GramProjector
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalProjection
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixOps
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianChiSqTails
+import LeanMachineLearning.Optimization.NTK.Foundations.MatrixMeasurability
 
 /-!
 # Concentration of the omitted signal of a Gaussian random subspace
@@ -135,7 +142,7 @@ private lemma measure_resid_dev_eq (c t : ℝ) {x y : Fin n₀ → ℝ} (hxy : x
     Measurable.of_eval fun i => Measurable.of_eval fun k => by
       simp only [Matrix.mul_apply, Matrix.of_apply]
       exact Finset.measurable_sum _ fun l _ => by fun_prop
-  have hmap := map_gaussianMatrix_orthogonal_mul (κ := Fin n) U hUtU
+  have hmap := map_gaussianMatrix_orthogonal_mul (κ := Fin n) U (mul_eq_one_comm.1 hUtU)
   conv_lhs => rw [← hmap]
   rw [Measure.map_apply hL (measurableSet_resid_dev c t x)]
   congr 1

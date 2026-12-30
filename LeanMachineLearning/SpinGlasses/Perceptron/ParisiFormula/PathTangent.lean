@@ -6,15 +6,19 @@ Authors: LML Contributors
 module
 
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DistributionFunctionFubini
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.DerivSecondMomentFamily
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.DerivSecondMomentRestriction
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.MeanParisiFunctional
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.WeightFunctionTangent
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldFunctionalVariation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DistributionFunctionFubini
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.DerivSecondMomentFamily
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.DerivSecondMomentRestriction
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.MeanParisiFunctional
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.WeightFunctionTangent
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldFunctionalVariation
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathVariance
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathVariance
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.DerivSecondMomentOfWeight
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
 
 /-!
 # The tangents of the path functionals at a monotone path
@@ -88,6 +92,21 @@ theorem IsMonotonePath.integral_measureReal_Iic_mul (hp : IsMonotonePath T p) {G
     ← integral_Ioc_eq_integral_Ioo]
   simp only [integral_const, probReal_univ, one_smul]
 
+/-- **The difference of two distribution functions** against a continuous function `G`: it is the
+difference of the means of the integrals of `G` along the two paths. -/
+theorem IsMonotonePath.integral_measureReal_Iic_sub_mul (hp : IsMonotonePath T p) {p' G : ℝ → ℝ}
+    (hp' : IsMonotonePath T p') (hG : ContinuousOn G (Icc 0 T)) :
+    ∫ t in 0..T, (𝔽[p'] t - 𝔽[p] t) * G t =
+      (∫ u in (0 : ℝ)..1, ∫ t in 0..p u, G t) - ∫ u in (0 : ℝ)..1, ∫ t in 0..p' u, G t := by
+  have hT := hp.nonneg_total
+  have hG' : ContinuousOn G (uIcc 0 T) := by rwa [uIcc_of_le hT]
+  have hi {q : ℝ → ℝ} (hq : IsMonotonePath T q) := (((hq.weight_measureReal_Iic T).1.mono
+    (uIcc_of_le hT).le).intervalIntegrable (μ := volume)).mul_continuousOn hG'
+  simp only [sub_mul]
+  rw [intervalIntegral.integral_sub (hi hp') (hi hp), hp.integral_measureReal_Iic_mul hG,
+    hp'.integral_measureReal_Iic_mul hG]
+  ring
+
 /-- **The tangent of the recursion at a monotone path** `p`, for step paths `q`. Here `G` is the
 second moment of the derivative for the distribution function of `p`. -/
 theorem IsMonotonePath.sub_sum_mul_integral_le_stepPathRecursion (hp : IsMonotonePath T p)
@@ -102,14 +121,8 @@ theorem IsMonotonePath.sub_sum_mul_integral_le_stepPathRecursion (hp : IsMonoton
   have hw := hp.weight_measureReal_Iic T
   have hq' := hq.isMonotonePath hqT
   have hG := continuousOn_parisiDerivSecondMomentOfWeight hf hD hf' hD₂ hw.1 hw.2
-  have hG' : ContinuousOn (parisiDerivSecondMomentOfWeight f T 𝔽[p]) (uIcc 0 T) := by
-    rwa [uIcc_of_le hp.nonneg_total]
-  have hi {p' : ℝ → ℝ} (hp' : IsMonotonePath T p') := (((hp'.weight_measureReal_Iic T).1.mono
-    (uIcc_of_le hp.nonneg_total).le).intervalIntegrable (μ := volume)).mul_continuousOn hG'
   have h := hp.integral_measureReal_Iic_sub_mul_le hq' hf hD hf' hD₂ hconv
-  simp only [sub_mul] at h
-  rw [intervalIntegral.integral_sub (hi hq') (hi hp), hp.integral_measureReal_Iic_mul hG,
-    hq'.integral_measureReal_Iic_mul hG] at h
+  rw [hp.integral_measureReal_Iic_sub_mul hq' hG] at h
   rw [monotonePathRecursion_stepPath hL.continuous.measurable hL.isBigO_one_add_abs hq hqT,
     hq.integral_comp_eq_sum fun s =>
         ∫ t in 0..s, parisiDerivSecondMomentOfWeight f T 𝔽[p] t] at h
@@ -144,27 +157,29 @@ theorem IsMonotonePath.integrable_integral_secondMoment (hp : IsMonotonePath T p
   rw [Real.norm_of_nonneg h.1]
   exact h.2
 
-/-- The mean of the integrals along the path is an integrable function of the terminal function. -/
-theorem IsMonotonePath.integrable_integral_integral_secondMoment (hp : IsMonotonePath T p) :
-    Integrable (fun θ => ∫ u in (0 : ℝ)..1, ∫ t in 0..p u,
+/-- The mean of the integrals along a path `p'` is an integrable function of the terminal function.
+The second moments are the ones at the path `p`. -/
+theorem IsMonotonePath.integrable_integral_integral_secondMoment (hp : IsMonotonePath T p)
+    {p' : ℝ → ℝ} (hp' : IsMonotonePath T p') :
+    Integrable (fun θ => ∫ u in (0 : ℝ)..1, ∫ t in 0..p' u,
       parisiDerivSecondMomentOfWeight (f θ) T 𝔽[p] t) ν := by
   have hw := hp.weight_measureReal_Iic T
   obtain ⟨J, hJ, hJe⟩ := exists_measurable_eq_integral_parisiDerivSecondMomentOfWeight hm hf hD hf'
     hD₂ hw.1 hw.2
-  have e (θ : Θ) : ∫ u in (0 : ℝ)..1, ∫ t in 0..p u,
+  have e (θ : Θ) : ∫ u in (0 : ℝ)..1, ∫ t in 0..p' u,
       parisiDerivSecondMomentOfWeight (f θ) T 𝔽[p] t =
-        ∫ u in Ioo (0 : ℝ) 1, J (θ, hp.aemeasurable.mk p u) := by
+        ∫ u in Ioo (0 : ℝ) 1, J (θ, hp'.aemeasurable.mk p' u) := by
     rw [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo]
     refine integral_congr_ae ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioo, hp.aemeasurable.ae_eq_mk] with u hu hu'
-    rw [← hu', hJe θ _ (hp.mem_Icc u hu)]
+    filter_upwards [ae_restrict_mem measurableSet_Ioo, hp'.aemeasurable.ae_eq_mk] with u hu hu'
+    rw [← hu', hJe θ _ (hp'.mem_Icc u hu)]
   simp only [e]
-  refine Integrable.integral_prod_left (f := fun z => J (z.1, hp.aemeasurable.mk p z.2))
+  refine Integrable.integral_prod_left (f := fun z => J (z.1, hp'.aemeasurable.mk p' z.2))
     (.of_bound (C := D ^ 2 * T) (hJ.comp (measurable_fst.prodMk
-      (hp.aemeasurable.measurable_mk.comp measurable_snd))).aestronglyMeasurable ?_)
+      (hp'.aemeasurable.measurable_mk.comp measurable_snd))).aestronglyMeasurable ?_)
   filter_upwards [Measure.quasiMeasurePreserving_snd.ae ((ae_restrict_mem measurableSet_Ioo).and
-    hp.aemeasurable.ae_eq_mk)] with z hz
-  have hv := hp.mem_Icc _ hz.1
+    hp'.aemeasurable.ae_eq_mk)] with z hz
+  have hv := hp'.mem_Icc _ hz.1
   rw [← hz.2, hJe z.1 _ hv]
   refine (intervalIntegral.norm_integral_le_of_norm_le_const (C := D ^ 2) fun t ht => ?_).trans ?_
   · rw [uIoc_of_le hv.1] at ht
@@ -200,7 +215,7 @@ theorem IsMonotonePath.integral_sub_sum_mul_integral_le (hp : IsMonotonePath T p
   have hi2 := (hq.isMonotonePath hqT).integrable_monotonePathRecursion (ν := ν) hm hf hD h0
   simp only [monotonePathRecursion_stepPath (hL _).continuous.measurable (hL _).isBigO_one_add_abs
     hq hqT] at hi2
-  have hi3 := hp.integrable_integral_integral_secondMoment (ν := ν) hm hf hD hf' hD₂
+  have hi3 := hp.integrable_integral_integral_secondMoment (ν := ν) hm hf hD hf' hD₂ hp
   have hi4 (i : ℕ) (hi : i ∈ Finset.range k) :=
     (hp.integrable_integral_secondMoment (ν := ν) hm hf hD hf' hD₂ (v := q (i + 1))
       ⟨hq.value_nonneg (Finset.mem_range.1 hi), (hq.value_le_last (Finset.mem_range.1 hi)).trans

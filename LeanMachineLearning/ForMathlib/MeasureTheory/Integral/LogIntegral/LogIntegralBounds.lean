@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRatio
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRatio
 
 /-!
 # Averages of bounded positive functions and of their logarithms

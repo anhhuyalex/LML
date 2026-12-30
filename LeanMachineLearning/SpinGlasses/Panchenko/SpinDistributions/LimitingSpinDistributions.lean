@@ -5,13 +5,22 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OverlapLawFunctional
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFormula
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OverlapLawFunctional
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFormula
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.CascadeCavityCoordinates
-public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.RegularizedGhirlandaGuerra
+import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.RegularizedGhirlandaGuerra
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.SpinStability
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedIncrement
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.SeriesWithinSet
+import LeanMachineLearning.ForMathlib.Analysis.Cesaro
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Elliptope
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramArrayLaw
+import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedFreeEnergy
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.WeightedSetInterpolation
 
 /-!
 # The limits of the spin distributions of mixed `p`-spin models

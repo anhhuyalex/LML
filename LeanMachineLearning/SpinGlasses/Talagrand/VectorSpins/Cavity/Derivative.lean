@@ -6,15 +6,21 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
-public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.Energy
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.Energy
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiStdGaussian
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaCavity
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaCavity
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import TauCeti.Probability.Distributions.Gaussian.Pi
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FinPairs
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Geometry
+import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
+import Mathlib.Probability.Independence.Integration
 
 /-!
 # The cavity path for vector spins (Talagrand Eq. (1.375), Proposition 1.12.4)

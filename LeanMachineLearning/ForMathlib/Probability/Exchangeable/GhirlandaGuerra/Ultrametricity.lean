@@ -5,8 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.PointDuplication
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.PointDuplication
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.Identities
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.RandomMeasure
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 
 /-!
 # Ultrametricity

@@ -11,13 +11,17 @@ import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstrain
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintThresholdStability
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalInfimumLimit
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialGrowthRate
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.EmpiricalGrowth
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialGrowthRate
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.EmpiricalGrowth
 public import LeanMachineLearning.ForMathlib.Probability.ExponentiallyLikely
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalInfimum
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.GrowthConvergence
+public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
+import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
+import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # The exponential rate of the volume of the solutions of hard constraints
@@ -50,6 +54,7 @@ radius, and the limit is continuous in the law and in the radius.
 public section
 
 open MeasureTheory ProbabilityTheory Set Filter
+open TauCeti.Probability (measurePreserving_ofLp_stdGaussian)
 open scoped ENNReal NNReal Topology SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
@@ -432,7 +437,7 @@ theorem tendsto_log_volume_hardConstraint_ball_of_finrank_eq {F : ι → Type*}
       (fun G k => ((b i).repr (G k)).ofLp) = gaussianMatrix[M i, n i] := by
     rw [Measure.pi_map_pi (f := fun _ v => ((b i).repr v).ofLp) fun _ => (hrow i).aemeasurable]
     refine congrArg Measure.pi (funext fun _ => ?_)
-    rw [pi_gaussianReal_eq_map_stdGaussian, ← stdGaussian_map (b i).repr,
+    rw [← measurePreserving_ofLp_stdGaussian.map_eq, ← stdGaussian_map (b i).repr,
       Measure.map_map (WithLp.measurable_ofLp _ _) (b i).repr.continuous.measurable]
     rfl
   have h1 := tendsto_map_exponentiallyLikely (l := l) (n := n)

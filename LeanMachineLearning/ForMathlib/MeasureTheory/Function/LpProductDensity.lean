@@ -5,10 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityProductAverage
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProbabilityDensity
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.ProductDensityL1
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMarginal
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityProductAverage
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProbabilityDensity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.ProductDensityL1
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMarginal
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.Pi
 
 /-!
 # Products of probability densities in L¹

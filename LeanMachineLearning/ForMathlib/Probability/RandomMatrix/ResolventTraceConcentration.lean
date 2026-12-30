@@ -5,10 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RankSupport
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventBounds
-public import LeanMachineLearning.ForMathlib.MeasureTheory.OuterMeasure.BorelCantelli
-public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventTraceIntegrable
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RankSupport
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventBounds
+import LeanMachineLearning.ForMathlib.MeasureTheory.OuterMeasure.BorelCantelli
+import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventTraceIntegrable
 public import TauCeti.Analysis.Matrix.Resolvent.RankBound
 public import TauCeti.Probability.McDiarmid.RCLike
 

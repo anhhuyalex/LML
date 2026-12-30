@@ -5,17 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEventRemovedSites
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSiteRates
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEventRemovedSites
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSiteRates
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMixtureCoupling
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PoissonCostRecursion
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Monotone
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
-public import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PoissonCostRecursion
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Monotone
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PiSubsetSum
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Ring
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MulExpMoment
 
 /-!
 # The recursion (6.97) for the cost of Theorem 6.4.1
@@ -225,7 +226,8 @@ theorem lintegral_ofReal_blocks_le (q : ℕ) (A : Finset ι) (lam m : ℝ≥0) (
   refine (lintegral_poissonMeasure_mono (F := fun r => ENNReal.ofReal (Dm (q * r)))
     (fun r r' h => ENNReal.ofReal_le_ofReal (hDmmono (Nat.mul_le_mul_left _ h))) hm).trans ?_
   have hint : Integrable (fun r : ℕ => Dm (r * (q + 1 - 1))) (poissonMeasure m) := by
-    refine Integrable.mono' ((integrable_pow_natCast_poissonMeasure _ 1).const_mul (2 * q))
+    refine Integrable.mono'
+      ((TauCeti.Probability.integrable_natCast_pow_poissonMeasure _ 1).const_mul (2 * q))
       (measurable_from_nat.aestronglyMeasurable) (ae_of_all _ fun r => ?_)
     rw [Real.norm_of_nonneg (hDm0 _)]
     have := hDm2 (r * (q + 1 - 1))

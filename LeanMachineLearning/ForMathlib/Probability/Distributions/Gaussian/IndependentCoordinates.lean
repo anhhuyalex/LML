@@ -9,11 +9,11 @@ public import Mathlib.Algebra.Order.Chebyshev
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 public import Mathlib.Probability.Independence.Integration
-public import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
+public import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 public import Mathlib.Probability.Independence.InfinitePi
-public import LeanMachineLearning.ForMathlib.Probability.HasLaw
+import LeanMachineLearning.ForMathlib.Probability.HasLaw
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 
 /-!

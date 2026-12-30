@@ -5,13 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.FreeEnergyCLT.SKCenteredPathMoments
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.SKPathOverlapMoments
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.FreeEnergyCLT.SKCenteredPathMoments
+import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.SKPathOverlapMoments
+import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.FreeEnergyCLT.SKFreeEnergyMoments
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.InterpolationReplica
+import LeanMachineLearning.SpinGlasses.Basic
 
 /-!
 # The differential equation of the centered moments (Talagrand, Eq. (1.120))
@@ -52,7 +57,7 @@ theorem abs_integral_overlap_sq_le_four {N : ℕ} (q : ℝ)
     abs_inv_mul_units_dotProduct_sub_le_two (by simp) (abs_le.2 ⟨by linarith [hq.1], hq.2⟩) _ _
   have key : ∀ R : (Fin 2 → (Fin N → ℤˣ)) → ℝ, (∀ σ, |R σ| ≤ 2) → |∫ σ, R σ ^ 2 ∂ν| ≤ 4 :=
     fun R hR => by
-      simpa [probReal_univ] using norm_integral_le_of_norm_le_const (μ := ν) (C := 4)
+      simpa using norm_integral_le_of_ae_norm_le (μ := ν) (C := 4)
         (f := fun σ => R σ ^ 2) (ae_of_all _ fun σ => by
           rw [Real.norm_eq_abs, abs_pow]
           nlinarith [hR σ, abs_nonneg (R σ)])

@@ -6,14 +6,16 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.MeasurableOfContinuousParam
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.MeasurableOfContinuousParam
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplicaVariational
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplicaVariational
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import Mathlib.Topology.MetricSpace.Contracting
 import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
 
 /-!
 # The functional fixed point of the V-statistics model

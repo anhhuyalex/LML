@@ -7,14 +7,25 @@ module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianConvexConcentration
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrixNorm
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GrowthCentredMoment
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.GradientBound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianConvexConcentration
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrixNorm
+import LeanMachineLearning.ForMathlib.Probability.Moments.GrowthCentredMoment
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.GradientBound
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convexity
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Measurable
+import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableIntegral
+import LeanMachineLearning.ForMathlib.Probability.Moments.ReplicaInnerProduct
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Moments
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapConcentration
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
+import TauCeti.MeasureTheory.Measure.Tilted
+import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # The Shcherbina--Tirozzi model: the overlaps are nearly constant
@@ -59,7 +70,7 @@ theorem measurePreserving_stdGaussian_shcherbinaTirozziDisorder (N M : ℕ) :
       (fun ω : EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N) => ω.ofLp)
       (stdGaussian (EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N)))
       (Measure.pi fun _ : (Fin M × Fin N) ⊕ Fin N => gaussianReal 0 1) :=
-    ⟨WithLp.measurable_ofLp 2 _, pi_gaussianReal_eq_map_stdGaussian.symm⟩
+    TauCeti.Probability.measurePreserving_ofLp_stdGaussian
   have h2 := measurePreserving_sumPiEquivProdPi (X := fun _ : (Fin M × Fin N) ⊕ Fin N => ℝ)
     fun _ => gaussianReal 0 1
   have h3 := (measurePreserving_curry_symm (X := ℝ)

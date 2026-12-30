@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiCoordinates
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityLastSpinDerivative
@@ -12,9 +13,14 @@ import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ExponentialNo
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.PathOverlapConcentration
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSEquations
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.FreeEnergyIncrement
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.FreeEnergyIncrement
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityGibbs
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothing
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityGronwall
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityTails
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Quantitative comparison for the Shcherbina--Tirozzi free-energy increment
@@ -101,7 +107,7 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_overlap_sq_le_of_spin_path_on
     refine he.trans_le (le_of_eq_of_le (integral_congr_ae (ae_of_all _ fun d => ?_)) hm.2.2)
     have : IsProbabilityMeasure (G d) :=
       isProbabilityMeasure_shcherbinaTirozziGibbs hκpos (fun _ => hum) (fun _ => hu0) _ _
-    exact integral_pi_pair_eq_prod (G d) (show (0 : Fin 2) ≠ 1 by decide)
+    exact integral_pi_pair_eq_prod (fun _ => G d) (show (0 : Fin 2) ≠ 1 by decide)
       (fun x y => (n⁻¹ * ⟪x, y⟫ - q) ^ 2) (by fun_prop)
 
 /-- On the auxiliary path, the average of a centered overlap times a bounded function is bounded

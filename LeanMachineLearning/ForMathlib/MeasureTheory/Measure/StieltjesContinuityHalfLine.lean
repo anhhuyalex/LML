@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.CauchyIntegral
 public import TauCeti.Analysis.CompletelyMonotone.Stieltjes.Holomorphic
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesContinuity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesContinuity
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import TauCeti.MeasureTheory.Integral.Bind
 public import Mathlib.MeasureTheory.Measure.Prokhorov

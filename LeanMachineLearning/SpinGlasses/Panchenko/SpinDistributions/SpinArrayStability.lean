@@ -5,11 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFormula
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFormula
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.CavityOverlapFunctional
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.SpinArrayLimit
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.SpinStability
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.SeriesWithinSet
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMeasureLimit
+import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 
 /-!
 # The limit of the law of all spins does not change if spins are added

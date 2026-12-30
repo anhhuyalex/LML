@@ -5,12 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 public import LeanMachineLearning.Optimization.Renormalization.Activation
-public import LeanMachineLearning.Optimization.NTK.Foundations.IIDAverage
-public import LeanMachineLearning.Optimization.NTK.Shallow.DatasetNTK
+import LeanMachineLearning.Optimization.NTK.Foundations.IIDAverage
+import LeanMachineLearning.Optimization.NTK.Shallow.DatasetNTK
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.Probability.StrongLawMixture
+import LeanMachineLearning.Optimization.NTK.Foundations.MatrixUtil
 
 /-!
 # The neural tangent kernel (NTK)

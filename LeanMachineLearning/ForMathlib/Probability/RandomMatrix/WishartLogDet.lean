@@ -5,12 +5,19 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LogDet
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RandomMeasureConvergence
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LogDet
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RandomMeasureConvergence
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.ConcaveTilt
-public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.MarchenkoPasturConvergence
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.ConcaveTilt
+import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.MarchenkoPasturConvergence
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
+public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.Probability.Distributions.MarchenkoPastur.Basic
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
+import LeanMachineLearning.ForMathlib.Probability.Distributions.MarchenkoPastur
+import Mathlib.Combinatorics.Matroid.Init
+import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # The determinant of a shifted Wishart matrix in the large dimension limit
@@ -40,6 +47,7 @@ general theorem `MeasureTheory.tendsto_integral_abs_integral_sub_of_le_add_mul` 
 @[expose] public section
 
 open TauCeti.Probability
+open TauCeti.Probability (measurePreserving_ofLp_stdGaussian)
 
 open MeasureTheory Filter Matrix Set
 open scoped Topology NNReal ComplexOrder
@@ -129,7 +137,7 @@ private theorem abs_log_integral_det_rpow_sub_le (hM : (0 : ℝ) < Fintype.card 
   have hx : 0 < N⁻¹ * M / c := div_pos (mul_pos (inv_pos.2 hN) hM) hc
   have hmap (G : (m × n → ℝ) → ℝ) : ∫ y, G y ∂(Measure.pi fun _ => gaussianReal 0 1) =
       ∫ x, G x.ofLp ∂stdGaussian (EuclideanSpace ℝ (m × n)) := by
-    rw [pi_gaussianReal_eq_map_stdGaussian]
+    rw [← measurePreserving_ofLp_stdGaussian.map_eq]
     exact (MeasurableEquiv.toLp 2 (m × n → ℝ)).symm.measurableEmbedding.integral_map G
   have key := (concaveOn_const (0 : ℝ) convex_univ
     ).log_integral_exp_mul_sub_mem_Icc_tilted_stdGaussian (f := f)

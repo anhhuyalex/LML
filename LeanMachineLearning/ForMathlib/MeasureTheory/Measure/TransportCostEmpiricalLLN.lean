@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.EmpiricalVariance
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPartition
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.EmpiricalVariance
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPartition
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
+public import TauCeti.Probability.Process.EmpiricalMeasure
 
 /-!
 # A quantitative law of large numbers for empirical measures in transport cost

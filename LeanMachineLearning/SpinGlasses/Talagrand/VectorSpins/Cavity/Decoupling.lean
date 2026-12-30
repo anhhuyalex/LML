@@ -5,14 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Comparison
-public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Bounds
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ProductSplit
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiFinMul
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Comparison
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Bounds
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ProductSplit
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiFinMul
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
+public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Derivative
+public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.Energy
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Geometry
+import Mathlib.Probability.Independence.Integration
 
 /-!
 # The decoupled system at `t = 0` (Talagrand, proof of Theorem 1.12.1)

@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.SecondDifference
+import LeanMachineLearning.ForMathlib.Analysis.Convex.SecondDifference
 public import TauCeti.Analysis.Optimization.LipschitzSmooth
 import TauCeti.Analysis.Convex.Strong
 

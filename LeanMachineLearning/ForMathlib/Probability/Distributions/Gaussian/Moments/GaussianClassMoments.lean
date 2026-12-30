@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.FiniteRecurrence
+import LeanMachineLearning.ForMathlib.Probability.Moments.FiniteRecurrence
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 public import Mathlib.Probability.Distributions.Gaussian.Real
 

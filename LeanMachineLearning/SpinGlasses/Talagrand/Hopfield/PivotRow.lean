@@ -5,12 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.QuadraticFormBound
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignExpMoment
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.UniformPatternArray
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.QuadraticFormBound
+import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignExpMoment
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.UniformPatternArray
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
 
 /-!
 # The rows of the pattern matrix as independent copies of one random vector

@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogCoshShift
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogCoshShift
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathConjugate
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ReplicaSymmetricFreeEnergy
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
 
 /-!
 # The variational formula of the Ising perceptron
@@ -326,6 +327,19 @@ theorem perceptronParisiValue_le_add_of_integrable {g : ℝ → ℝ} {ε : ℝ} 
     (mul_integral_le_mul_stepPathRecursion hg hgi hge hα) fun k ζ q hq hq1 => by
       rw [← mul_add]
       exact mul_le_mul_of_nonneg_left (h k ζ q hq hq1) hα
+
+/-- The variational value is nondecreasing in the activation, if both activations and their
+exponentials are integrable for the Gaussian law. -/
+theorem perceptronParisiValue_mono_of_integrable {g : ℝ → ℝ} (hf : Measurable f)
+    (hfi : Integrable f (gaussianReal 0 1))
+    (hfe : Integrable (fun y => Real.exp (f y)) (gaussianReal 0 1)) (hg : Measurable g)
+    (hgi : Integrable g (gaussianReal 0 1))
+    (hge : Integrable (fun y => Real.exp (g y)) (gaussianReal 0 1)) (hα : 0 ≤ α)
+    (h : ∀ x, f x ≤ g x) : perceptronParisiValue f α ≤ perceptronParisiValue g α := by
+  simpa using perceptronParisiValue_le_add_of_integrable (ε := 0) hf hfi hfe hg hgi hge hα
+    fun k ζ q hq hq1 => by
+      simpa using stepPathRecursion_le_stepPathRecursion_of_integrable (T := 1) hf hg h
+        (by simpa using hfi) (by simpa using hgi) (by simpa using hge) hq hq1
 
 /-- A measurable function of linear growth and its exponential are integrable for the Gaussian
 law. -/

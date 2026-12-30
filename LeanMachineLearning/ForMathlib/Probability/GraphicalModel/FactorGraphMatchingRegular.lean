@@ -5,13 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.BoolPi
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MatchingBethe
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.BoolPi
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MatchingBethe
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.BetheFreeEntropy
-public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.FactorGraphMatching
+import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.FactorGraphMatching
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 import Mathlib.Probability.Moments.Variance
+import TauCeti.Combinatorics.SimpleGraph.Degree
 
 /-!
 # The Bethe free entropy of matchings on a regular graph

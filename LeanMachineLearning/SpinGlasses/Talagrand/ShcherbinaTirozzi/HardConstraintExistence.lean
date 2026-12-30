@@ -10,9 +10,14 @@ import LeanMachineLearning.ForMathlib.Analysis.Convex.SmoothCutoff
 import LeanMachineLearning.ForMathlib.Topology.UniformSpace.CompactFactor
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSParameters
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintBoundary
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintStability
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSExistence
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintBoundary
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintStability
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSExistence
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convexity
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintUniqueness
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ReplicaSymmetricBounds
 
 /-!
 # The Shcherbina--Tirozzi model: existence and stability of hard RS critical points

@@ -5,9 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.SymmetricHalfspaces
+import LeanMachineLearning.ForMathlib.Probability.SymmetricHalfspaces
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.CriticalDensity
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.DisorderNotation
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
 
 /-!
 # The spherical perceptron with threshold zero: the exact count
@@ -51,12 +54,8 @@ theorem measureReal_pi_stdGaussian_exists_ne_zero_forall_inner_nonneg_eq {E : Ty
     (Measure.pi fun _ : Fin (n + 1) => stdGaussian E).real
         {g | ∃ y ≠ 0, ∀ k, 0 ≤ ⟪g k, y⟫} =
       (∑ k ∈ Finset.range (finrank ℝ E), n.choose k : ℕ) / 2 ^ n := by
-  have hac : stdGaussian E ≪ volume := by
-    have h := map_inv_sqrt_smul_stdGaussian_eq_tilted_volume (E := E) one_pos
-    simp only [Real.sqrt_one, inv_one, one_smul, Measure.map_id'] at h
-    exact h ▸ tilted_absolutelyContinuous _ _
   have hnull (W : Submodule ℝ E) (hW : W ≠ ⊤) : stdGaussian E W = 0 :=
-    hac (Measure.addHaar_submodule volume W hW)
+    stdGaussian_submodule_eq_zero W hW
   have hneg : (stdGaussian E).map (fun x => -x) = stdGaussian E := by
     simp
   rw [← measureReal_pi_exists_forall_inner_pos_eq (fun _ : Fin (n + 1) => stdGaussian E)

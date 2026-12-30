@@ -6,15 +6,20 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricEquation
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricInstability
-import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyCoercivity
-import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MagnetizationEntropy
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricEquation
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricInstability
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.TanhSecondMoment
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
 import TauCeti.Probability.Distributions.Gaussian.Poincare
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingOscillation
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyStrongConvexity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricFormula
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
+import LeanMachineLearning.ForMathlib.Analysis.Convex.EvenDeriv
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
 # Replica symmetry fails for even activations
@@ -62,10 +67,6 @@ theorem integral_deriv_sq_le_of_even {F : ℝ → ℝ} (hF : ContDiff ℝ 2 F) {
     (s : ℝ) : ∫ z, deriv F (s * z) ^ 2 ∂gaussianReal 0 1 ≤
       s ^ 2 * ∫ z, deriv (deriv F) (s * z) ^ 2 ∂gaussianReal 0 1 := by
   obtain ⟨-, -, h1⟩ := (contDiff_succ_iff_deriv (n := 1)).1 hF
-  have hodd (x : ℝ) : deriv F (-x) = -deriv F x := by
-    have h := deriv_comp_neg (f := F) (x := x)
-    rw [funext he] at h
-    rw [h, neg_neg]
   have hd (z : ℝ) : deriv (fun z => deriv F (s * z)) z = s * deriv (deriv F) (s * z) := by
     have h := ((h1.differentiable one_ne_zero (s * z)).hasDerivAt.comp z
       ((hasDerivAt_id z).const_mul s)).deriv
@@ -75,10 +76,8 @@ theorem integral_deriv_sq_le_of_even {F : ℝ → ℝ} (hF : ContDiff ℝ 2 F) {
     (f := fun z => deriv F (s * z)) (h1.comp (contDiff_const.mul contDiff_id))
     ⟨D, fun z => hD _⟩ ⟨|s| * D₂, fun z => by
       rw [hd, abs_mul]; exact mul_le_mul_of_nonneg_left (hD₂ _) (abs_nonneg s)⟩
-  have h0 : ∫ z, deriv F (s * z) ∂gaussianReal 0 1 = 0 := by
-    have h2 := integral_neg_eq_self (fun z => deriv F (s * z)) (gaussianReal 0 1)
-    simp only [mul_neg, hodd, integral_neg] at h2
-    linarith
+  have h0 : ∫ z, deriv F (s * z) ∂gaussianReal 0 1 = 0 :=
+    integral_eq_zero_of_odd (ae_of_all _ fun z => by rw [mul_neg, Function.Even.deriv he])
   have hm : Continuous fun z => deriv F (s * z) := h1.continuous.comp (continuous_const_mul s)
   rw [variance_of_integral_eq_zero hm.aemeasurable h0] at h
   simpa only [hd, mul_pow, integral_const_mul] using h
@@ -88,7 +87,7 @@ and of bounded oscillation, let `r > 0` and `q = 𝔼 tanh² (z √r)`, and let 
 example with equality, which is the second replica-symmetric equation. Then
 `1 < α 𝔼 F''(√q z)² 𝔼 (1 - tanh² (z √r))²`. -/
 theorem one_lt_mul_integral_mul_integral_of_even (hf : Measurable f)
-    (hC : ∀ x y, |f x - f y| ≤ C * (1 + |x - y|)) (heven : ∀ x, f (-x) = f x) (hα : 0 ≤ α)
+    (hC : ∀ x y, |f x - f y| ≤ C * (1 + |x - y|)) (heven : ∀ x, f (-x) = f x)
     (hr : 0 < r) (hq : q = ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1)
     (h : r ≤ α * ∫ z, deriv (fun x => Real.log (∫ y, Real.exp (f (x + √(1 - q) * y))
       ∂gaussianReal 0 1)) (√q * z) ^ 2 ∂gaussianReal 0 1) :
@@ -101,6 +100,8 @@ theorem one_lt_mul_integral_mul_integral_of_even (hf : Measurable f)
   have h3 := integral_deriv_sq_le_of_even h1 (fun x => (h2 x).1) (fun x => (h2 x).2) (fun x => by
     rw [← integral_neg_eq_self _ (gaussianReal 0 1)]
     simp only [mul_neg, ← neg_add, heven]) √q
+  have hα : 0 ≤ α := (pos_of_mul_pos_left (hr.trans_le h)
+    (integral_nonneg fun z => sq_nonneg _)).le
   have h4 := integral_tanh_sq_lt_sq_mul_integral (Real.sqrt_pos.2 hr).ne'
   rw [Real.sq_sqrt hq01.1.le] at h3
   simp only [mul_comm √r, Real.sq_sqrt hr.le, ← hq] at h4
@@ -115,12 +116,8 @@ theorem one_lt_mul_integral_mul_integral_of_even (hf : Measurable f)
 /-- **The entropy of the constant path** `1` is infinite. -/
 theorem isingEntropy_const_one :
     isingEntropy (stepPath 1 (fun p => p) κ[1]) = ⊤ := by
-  rw [← stepPathConjugate_magnetizationFieldFunctional_zero]
-  refine stepPathConjugate_magnetization_eq_top (by simp) (le_of_eq ?_)
-  rw [intervalIntegral.integral_congr (g := fun _ => 1) fun u hu => by
-    rw [uIcc_of_le zero_le_one] at hu
-    exact stepPath_const _ hu.1]
-  simp
+  rw [isingEntropy_stepPath_const]
+  exact isingEntropy_eq_top_of_one_le_integral (by simp)
 
 /-- **For an even activation no constant path `q > 0` is a minimizer.** Let `f` be even, measurable
 and of bounded oscillation, for example bounded or Lipschitz. The value of the variational formula
@@ -149,7 +146,7 @@ theorem perceptronParisiValue_lt_const_of_even (hf : Measurable f)
       (isBigO_of_oscillation hC) hα (isStepPath_const hv.1) (by simpa using hv.2.le))).le
   rw [oneJumpSecondMoment_self] at h1
   have h2 := perceptronParisiValue_lt_perceptronRSFunctional_of_one_lt hf hC hr.le hqr
-    (one_lt_mul_integral_mul_integral_of_even hf hC heven hα hr hqr h1)
+    (one_lt_mul_integral_mul_integral_of_even hf hC heven hr hqr h1)
   rw [← EReal.coe_lt_coe_iff, coe_perceptronRSFunctional_sub_log_two f α hr.le hqr] at h2
   exact hmin h2
 

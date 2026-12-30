@@ -6,12 +6,17 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
-public import LeanMachineLearning.SpinGlasses.Basic
-public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.Basic
+import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.Basic
 public import LeanMachineLearning.ForMathlib.Probability.VaradhanLDP
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.FiberMass
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Concentration
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.FiberMass
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Concentration
 import LeanMachineLearning.ForMathlib.Order.Filter.Extr
+public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Moments.Basic
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropyQuadraticMax
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Pressure
 
 /-!
 # Large deviation principle for the Curie--Weiss magnetization

@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostConcentration
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EmpiricalMeasures
-public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RowRatioDecoupling
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RowRatioDecoupling
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiRowColumnPerm
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AverageLipschitz
@@ -19,6 +19,13 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
 import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.Decoupling
 import Mathlib.Algebra.Order.Chebyshev
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
+public import TauCeti.Probability.Process.EmpiricalMeasure
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
+import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RandomWeightedSum
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatioMonotonicity
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.MatrixExchangeability
 
 /-!
 # Concentration of the cavity ratios at a fixed size (Talagrand, Section 7.5)

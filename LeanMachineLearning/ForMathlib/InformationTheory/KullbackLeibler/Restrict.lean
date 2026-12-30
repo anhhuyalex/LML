@@ -5,10 +5,9 @@ Authors: Rémy Degenne
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Decomposition.Lebesgue
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Decomposition.Lebesgue
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 
-import Statlib.Divergence.KullbackLeibler.Basic
 import Statlib.ForMathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 
 /-!
@@ -54,8 +53,17 @@ lemma klDiv_restrict_of_ac (hμν : μ.restrict s ≪ ν.restrict s) (hs : Measu
 /-- The divergence is the sum of the divergences of the restrictions to a measurable set and to
 its complement. -/
 lemma klDiv_restrict_add_restrict_compl (hs : MeasurableSet s) :
-    klDiv (μ.restrict s) (ν.restrict s) + klDiv (μ.restrict sᶜ) (ν.restrict sᶜ) = klDiv μ ν :=
-  (ProbabilityTheory.klDiv_eq_klDiv_restrict_add_klDiv_restrict_compl μ ν hs).symm
+    klDiv (μ.restrict s) (ν.restrict s) + klDiv (μ.restrict sᶜ) (ν.restrict sᶜ) = klDiv μ ν := by
+  by_cases hμν : μ ≪ ν
+  · rw [klDiv_restrict_of_ac (hμν.restrict s) hs, klDiv_restrict_of_ac (hμν.restrict sᶜ) hs.compl,
+      klDiv_eq_lintegral_klFun_of_ac hμν, lintegral_add_compl _ hs]
+  -- one of the two restrictions is not absolutely continuous, so both sides are infinite
+  rw [klDiv_of_not_ac hμν, ENNReal.add_eq_top]
+  by_contra! h
+  refine hμν ?_
+  rw [← Measure.restrict_add_restrict_compl (μ := μ) hs]
+  exact (((klDiv_ne_top_iff.1 h.1).1.trans Measure.restrict_le_self.absolutelyContinuous).add_left
+    ((klDiv_ne_top_iff.1 h.2).1.trans Measure.restrict_le_self.absolutelyContinuous))
 
 /-- Restricting both measures to a measurable set does not increase the divergence. -/
 lemma klDiv_restrict_le (hs : MeasurableSet s) :

@@ -13,7 +13,11 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothi
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianSmoothedPotential
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingVariances
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingVariances
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAverageRatio
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianMomentBound
+import Mathlib.Analysis.Convex.Deriv
+import Mathlib.Probability.Distributions.Gaussian.Fernique
 
 /-!
 # The Gaussian smoothing of a log-concave weight is concave in the overlap

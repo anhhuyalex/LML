@@ -5,15 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteValued
-public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
-public import LeanMachineLearning.ForMathlib.Probability.UniformOn
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.BoundedCoordinateRows
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RowGramConcentration
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.FirstPatternLaw
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteValued
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
+import LeanMachineLearning.ForMathlib.Probability.UniformOn
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.BoundedCoordinateRows
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RowGramConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.FirstPatternLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import Mathlib.Probability.Moments.SubGaussian
 
 /-!
 # Concentration of the Gram operators of independent sign rows

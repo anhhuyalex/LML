@@ -5,11 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Initialization.GaussianMatrixAlgebra
+import LeanMachineLearning.Optimization.NTK.Initialization.GaussianMatrixAlgebra
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.QuadraticFormMoments
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.QuadraticFormVariance
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.QuadraticFormMoments
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.QuadraticFormVariance
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrix
+import LeanMachineLearning.Optimization.NTK.Foundations.MatrixUtil
+import TauCeti.Data.ENNReal.Holder
 
 /-!
 # Second Moment of Gaussian Quadratic Forms

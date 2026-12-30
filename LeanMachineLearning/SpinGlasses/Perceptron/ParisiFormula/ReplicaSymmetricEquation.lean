@@ -5,12 +5,20 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivBoundOfSlope
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathConvexity
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivBoundOfSlope
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathConvexity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathTangent
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricInstability
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricInstability
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TanhSqSqrt
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhAverage
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingOscillation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyStrongConvexity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricFormula
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
 
 /-!
 # The second replica-symmetric equation
@@ -79,20 +87,25 @@ theorem hasDerivWithinAt_stepPathRecursion_const_of_oscillation (hf : Measurable
   filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (Iio_mem_nhds hcT)] with v h5 h6
   exact ⟨h5, (mem_Iio.1 h6).le⟩
 
+/-- **The second moment is continuous on `[0, T]` for `T < 1`,** also for a discontinuous function
+`f` of bounded oscillation. -/
+theorem continuousOn_oneJumpSecondMoment_of_oscillation (hf : Measurable f)
+    (hC : ∀ x y, |f x - f y| ≤ C * (1 + |x - y|)) {c T : ℝ} (hc : c ∈ Icc 0 T) (hT : T < 1) :
+    ContinuousOn (oneJumpSecondMoment f 1 c) (Icc 0 T) := by
+  obtain ⟨h3, h5, -, D, D₂, hD, hD₂⟩ :=
+    differentiable_and_bounds_log_integral_exp_comp_add_gaussianReal hf hC
+    (s := √(1 - T)) (Real.sqrt_pos.2 (sub_pos.2 hT)).ne'
+  exact (continuousOn_oneJumpSecondMoment h3 hD h5 hD₂
+    (abs_deriv_deriv_parisiRecursion_le_add_sq h3 hD h5 hD₂) hc).congr fun s hs =>
+      oneJumpSecondMoment_eq_of_smoothing hf (isBigO_of_oscillation hC) hc.2 hs.2 hT.le
+
 /-- The integral of the second moment is differentiable at `c`. -/
 private theorem hasDerivWithinAt_integral_oneJumpSecondMoment (hf : Measurable f)
     (hC : ∀ x y, |f x - f y| ≤ C * (1 + |x - y|)) (hc : c ∈ Ico (0 : ℝ) 1) :
     HasDerivWithinAt (fun v => ∫ s in c..v, oneJumpSecondMoment f 1 c s)
       (oneJumpSecondMoment f 1 c c) (Ici 0) c := by
-  have hO := isBigO_of_oscillation hC
   obtain ⟨T, hcT, hT⟩ := exists_between hc.2
-  obtain ⟨h3, h5, -, D, D₂, hD, hD₂⟩ :=
-    differentiable_and_bounds_log_integral_exp_comp_add_gaussianReal hf hC
-    (s := √(1 - T)) (Real.sqrt_pos.2 (sub_pos.2 hT)).ne'
-  have hg : ContinuousOn (oneJumpSecondMoment f 1 c) (Icc 0 T) :=
-    (continuousOn_oneJumpSecondMoment h3 hD h5 hD₂
-      (abs_deriv_deriv_parisiRecursion_le_add_sq h3 hD h5 hD₂) ⟨hc.1, hcT.le⟩).congr fun s hs =>
-      oneJumpSecondMoment_eq_of_smoothing hf hO hcT.le hs.2 hT.le
+  have hg := continuousOn_oneJumpSecondMoment_of_oscillation hf hC (T := T) ⟨hc.1, hcT.le⟩ hT
   have hmem : c ∈ Icc 0 T := ⟨hc.1, hcT.le⟩
   have : Fact (c ∈ Icc 0 T) := ⟨hmem⟩
   refine (intervalIntegral.integral_hasDerivWithinAt_right (by simp) (t := Icc 0 T) (s := Icc 0 T)

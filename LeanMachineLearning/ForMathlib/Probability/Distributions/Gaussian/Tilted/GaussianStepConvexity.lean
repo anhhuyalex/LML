@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.ConvexityAlongTilts
+import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.ConvexityAlongTilts
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.Probability.Distributions.Tilted
+public import Mathlib.MeasureTheory.Measure.Tilted
 
 /-!
 # A tilted Gaussian step preserves convexity of one function in terms of another

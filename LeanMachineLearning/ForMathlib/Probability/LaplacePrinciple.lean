@@ -7,10 +7,11 @@ module
 
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedZeroTemperature
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 import TauCeti.MeasureTheory.Constructions.Pi
+public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
 # A Laplace principle for Gaussian integrals

@@ -6,11 +6,12 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathExtension
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathExtension
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionHarnack
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherFieldUpperBound
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 import TauCeti.Analysis.Real.Sqrt
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathRefinement
 
 /-!
 # The value of a path at two overlaps with the teacher
@@ -339,11 +340,7 @@ theorem teacherEnergyValue_le_add_div_integral
     · rw [(hP n).1.weight_zero]; linarith
     · rw [zero_add]; linarith
   have hI : Tendsto (fun n => ∫ u in (0 : ℝ)..1, stepPath (n + 1) (ξ n) (P n) u) atTop
-      (𝓝 (∫ u in (0 : ℝ)..1, q u)) := by
-    refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ => norm_nonneg _)
-      (fun n => ?_) hlim)
-    rw [← intervalIntegral.integral_sub (hM n).intervalIntegrable hq.intervalIntegrable]
-    exact intervalIntegral.norm_integral_le_integral_norm zero_le_one
+      (𝓝 (∫ u in (0 : ℝ)..1, q u)) := hq.tendsto_integral hM hlim
   have hquasi : QuasiMeasurePreserving (fun u : ℝ => (1 - ε)⁻¹ * u) :=
     ⟨by fun_prop, by
       rw [Real.map_volume_mul_left (inv_ne_zero ha.ne')]

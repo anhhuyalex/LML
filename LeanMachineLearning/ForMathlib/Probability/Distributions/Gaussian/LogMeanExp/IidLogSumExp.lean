@@ -5,10 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.IidLogSumExpLargeDeviations
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureConvergence
+import LeanMachineLearning.ForMathlib.Probability.IidLogSumExpLargeDeviations
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureConvergence
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MaximumLowerBound
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.MaximumTail
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpConcentration
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
+import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 
 /-!
 # Exponential sums and maxima of many independent Gaussians

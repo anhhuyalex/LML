@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Probability.Moments.Variance
+import Mathlib.Tactic.Positivity.Finset
 
 /-!
 # Ground states of attractive binary models: threshold rounding and zero temperature

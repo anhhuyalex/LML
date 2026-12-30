@@ -5,13 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Semigroups.InvariantMap
+import LeanMachineLearning.ForMathlib.Analysis.Semigroups.InvariantMap
 public import Mathlib.Probability.Kernel.Invariance
 public import Mathlib.Topology.ContinuousMap.ZeroAtInfty
 import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
 import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.MeasureTheory.Integral.Bind
+public import TauCeti.Analysis.Semigroups.Generator.Basic
 
 /-!
 # Stationary measures of Feller semigroups

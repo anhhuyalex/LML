@@ -6,11 +6,14 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.CavityPath
-public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.InterpolationConditional
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityBounds
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TrigSquareParam
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.InterpolationConditional
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityBounds
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TrigSquareParam
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairBridge
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityGaussian
 
 /-!
 # The derivative of a replica average along the cavity path

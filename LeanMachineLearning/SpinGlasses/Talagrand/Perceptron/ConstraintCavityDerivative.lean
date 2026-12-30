@@ -5,11 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaRotation
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityPath
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDifferentiation
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaRotation
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityPath
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDifferentiation
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import Statlib.ForMathlib.MeasureTheory.Measure.Prod
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathModel
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityDecomposition
 
 /-!
 # The pathwise `s`-derivative of the cavity average

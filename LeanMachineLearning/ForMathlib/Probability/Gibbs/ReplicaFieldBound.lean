@@ -5,12 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ConstantSum
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ConstantSum
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldStein
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairBound
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairBound
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
 
 /-!
 # Hölder bounds for pair-dominated replica averages

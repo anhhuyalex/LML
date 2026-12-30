@@ -5,12 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivConvergence
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableConcentration
-public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.ThermodynamicLimit
-public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.FreeEntropyLimit
+import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivConvergence
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableConcentration
+import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.ThermodynamicLimit
+import LeanMachineLearning.SpinGlasses.RandomFieldIsing.FreeEntropyLimit
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
+public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.SelfAveraging
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
+import LeanMachineLearning.SpinGlasses.RandomFieldIsing.ReplicaSymmetric
 
 /-!
 # The energy and the ground state of the random field Ising model

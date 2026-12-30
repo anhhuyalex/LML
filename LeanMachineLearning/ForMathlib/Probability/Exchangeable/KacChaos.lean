@@ -6,11 +6,11 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.TendstoInDistributionConst
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ExchangeableAverage
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.TendstoInDistributionConst
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ExchangeableAverage
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.ProductOfAverages
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.ProductOfAverages
 public import TauCeti.Analysis.Normed.Ring.ProdSubProd
 public import TauCeti.MeasureTheory.Function.TendstoInDistribution
 public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.ConvergenceInMeasure

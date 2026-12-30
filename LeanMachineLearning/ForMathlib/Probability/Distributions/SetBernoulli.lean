@@ -10,14 +10,12 @@ import LeanMachineLearning.ForMathlib.Probability.IndependentUnion
 import TauCeti.Probability.Distributions.SetBernoulli
 
 /-!
-# Images and traces of a random subset
+# Images of a random subset
 
 ## Main results
 
 * `ProbabilityTheory.map_image_setBernoulli`: the image of the random subset of `u` under an
   injective map `f` is the random subset of `f '' u` with the same parameter.
-* `ProbabilityTheory.map_inter_setBernoulli`: the trace of a Bernoulli random set on a set `s`
-  is a Bernoulli random set.
 * `ProbabilityTheory.setBernoulli_real_eq_sum_powerset`: the probability of a family of subsets of a
   finite set as a polynomial in the parameter.
 * `ProbabilityTheory.iIndepSet_setBernoulli_setOf_subset`: for disjoint finite sets `F i`, the
@@ -95,25 +93,6 @@ theorem map_image_setBernoulli {f : ι → κ} (hf : Injective f) (u : Set ι) (
     MeasurableEquiv.setOfPred.symm.measurable.comp (hcomp ▸ himg.comp hι :)
   rw [setBernoulli_eq_map, setBernoulli_eq_map, Measure.map_map himg hι]
   rw [hcomp, ← Measure.map_map hκ hg, map_exists_infinitePi hf u p hg]
-
-/-- **The trace of a Bernoulli random set** on `s` is a Bernoulli random set on `u ∩ s`. -/
-theorem map_inter_setBernoulli (u s : Set ι) (p : I) :
-    (setBer(u, p)).map (· ∩ s) = setBer(u ∩ s, p) := by
-  have hm : Measurable fun q : ι → Prop => fun i => q i ∧ i ∈ s :=
-    .of_eval fun i =>
-      (Measurable.of_discrete (f := fun P : Prop => P ∧ i ∈ s)).comp (measurable_pi_apply i)
-  have hof : Measurable fun q : ι → Prop => {i | q i} := MeasurableEquiv.setOfPred.measurable
-  have hint : Measurable fun t : Set ι => t ∩ s :=
-    measurable_inter.comp (measurable_id.prodMk measurable_const)
-  have hcomp : (fun t : Set ι => t ∩ s) ∘ (fun q : ι → Prop => {i | q i}) =
-      (fun q : ι → Prop => {i | q i}) ∘ fun q i => q i ∧ i ∈ s := rfl
-  simp only [setBernoulli_eq_map]
-  rw [Measure.map_map hint hof, hcomp, ← Measure.map_map hof hm,
-    Measure.infinitePi_map_pi _ (f := fun i (P : Prop) => P ∧ i ∈ s) fun i => .of_discrete]
-  congr 2
-  funext i
-  rw [map_bernoulliMeasure' _ _ .of_discrete]
-  simp [Set.mem_inter_iff]
 
 open scoped Classical in
 /-- The probability of a family of subsets of a finite set is a polynomial in the parameter. -/

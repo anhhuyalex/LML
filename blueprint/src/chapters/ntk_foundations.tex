@@ -192,8 +192,9 @@ variance $1$ with mean $0$.
 \end{proof}
 
 \begin{lemma}[Sub-Gaussian tail of the standard Gaussian]\label{lem:ntkf:subGaussTail}
-  \lean{ProbabilityTheory.hasSubgaussianMGF_id_gaussianReal, NTK.prob_abs_gaussianReal_ge_le,
-        ProbabilityTheory.HasSubgaussianMGF.measureReal_abs_ge_le}
+  \lean{ProbabilityTheory.hasSubgaussianMGF_id_gaussianReal,
+        ProbabilityTheory.HasSubgaussianMGF.measureReal_abs_ge_le,
+        TauCeti.Probability.measureReal_gaussianReal_abs_sub_ge_le}
   \leanok
 \litsource{No source found for this form; the standard Chernoff bound, auxiliary for Lemma~\ref{lem:ntktl:goodEvent}}
 $X$ has a sub-Gaussian moment generating function with parameter $1$ under $\gamma$,
@@ -209,6 +210,8 @@ $\varepsilon\ge0$,
 The first claim is the identity $\mathbb E[e^{tX}]=e^{t^2/2}$ for a standard Gaussian. The
 Chernoff bound gives the one-sided tails $\Pr[X\ge\varepsilon]\le e^{-\varepsilon^2/2}$ and
 $\Pr[-X\ge\varepsilon]\le e^{-\varepsilon^2/2}$; the union bound gives the two-sided tail.
+Tau Ceti proves the bound for the Gaussian law without the factor $2$, from the inequality
+$\operatorname{erfc}(y)\le e^{-y^2}$ for $y\ge0$. We use that version.
 \end{proof}
 
 \begin{lemma}[Measure algebra for high-probability events]\label{lem:ntkf:measureAlgebra}
@@ -334,7 +337,7 @@ apply the recursion twice. The coordinate form is the transport of the first par
 
 \begin{theorem}[Proper subspaces are Gaussian-null]\label{thm:ntkf:subspaceNull}
   \uses{thm:ntkf:gaussianDensity, lem:ntkf:mathlibGaussian}
-  \lean{ProbabilityTheory.pi_gaussianReal_eq_map_stdGaussian,
+  \lean{TauCeti.Probability.measurePreserving_ofLp_stdGaussian,
         ProbabilityTheory.stdGaussian_submodule_eq_zero,
         ProbabilityTheory.pi_gaussianReal_submodule_eq_zero}
   \leanok
@@ -345,7 +348,7 @@ If $K\subsetneq E$ is a proper linear subspace then $\gamma_E(K)=0$. For $\iota$
 \begin{proof}
   \leanok
 By Theorem~\ref{thm:ntkf:gaussianDensity} $\gamma_E$ has a density with respect to Lebesgue (Haar) measure, so it is absolutely continuous; a proper subspace is Haar-null (Mathlib's \texttt{Measure.addHaar\_submodule}). The product form follows by
-transporting along the identification of $\bigotimes_i\mathcal N(0,1)$ with $\gamma$ on $\mathbb R^\iota$ (\texttt{pi\_gaussianReal\_eq\_map\_stdGaussian}). This replaces a polynomial zero-set argument, which Mathlib does not provide.
+transporting along the identification of $\bigotimes_i\mathcal N(0,1)$ with $\gamma$ on $\mathbb R^\iota$ (\texttt{measurePreserving\_ofLp\_stdGaussian} of Tau Ceti). This replaces a polynomial zero-set argument, which Mathlib does not provide.
 \end{proof}
 
 \section{Averages of i.i.d.\ samples}\label{sec:ntkf:iid}

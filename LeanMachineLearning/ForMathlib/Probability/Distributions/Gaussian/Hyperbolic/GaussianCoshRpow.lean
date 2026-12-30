@@ -5,7 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianCosh
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianCosh
+public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
 # Fractional moments of the hyperbolic cosine of a Gaussian variable

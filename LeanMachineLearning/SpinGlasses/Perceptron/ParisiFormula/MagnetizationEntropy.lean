@@ -5,10 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.TerminalSecondMomentBound
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropySemicontinuity
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.TerminalSecondMomentBound
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropySemicontinuity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MagnetizationFieldFunctional
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldFunctionalVariation
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePath
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PartitionInvariantVariation
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldOverlapPath
 
 /-!
 # The field functional at a fixed magnetization, for all partitions
@@ -104,7 +109,7 @@ results for functionals of step paths with any partitions. -/
 theorem isStepPathVariation_magnetizationFieldFunctional (hm : m ∈ Ioo (-1) 1) :
     IsStepPathVariation (fun k ζ h => magnetizationFieldFunctional k ζ h m)
       fun k ζ h => fieldDerivSecondMomentWithField (magnetizationField k ζ h m) k ζ h where
-  isOrdered k ζ := isOrderedStepPathVariation_magnetizationFieldFunctional k ζ hm
+  isOrdered k ζ K := isOrderedStepPathVariation_magnetizationFieldFunctional k ζ K hm
   eq_of_ae_eq hh hh' hae := magnetizationFieldFunctional_eq_of_ae_eq hh hh' hae m
   coeff_eq_of_ae_eq {k k' ζ ζ' h h'} hh hh' hae i j u hi hj hu hu' := by
     have he := magnetizationField_eq_of_ae_eq hh hh' hae m

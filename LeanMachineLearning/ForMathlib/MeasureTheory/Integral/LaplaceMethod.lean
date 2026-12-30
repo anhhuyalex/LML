@@ -5,13 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedLaplace
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedLaplace
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Bernstein
 import Mathlib.Probability.Moments.Variance
+public import Mathlib.MeasureTheory.Measure.Support
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedZeroTemperature
+import LeanMachineLearning.ForMathlib.Probability.LaplaceLogLimit
 
 /-!
 # Sharp asymptotic formula for Laplace's method

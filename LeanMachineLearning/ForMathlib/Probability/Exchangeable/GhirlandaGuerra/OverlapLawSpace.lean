@@ -5,8 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.WeakLimit
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.WeakLimit
 public import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.Identities
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Elliptope
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramArrayLaw
+import Mathlib.Analysis.Matrix.MeasurableSpace
+import TauCeti.Algebra.GroupAction.FiniteSupportPerm
 
 /-!
 # The space of the laws of overlap arrays with the Ghirlanda–Guerra identities

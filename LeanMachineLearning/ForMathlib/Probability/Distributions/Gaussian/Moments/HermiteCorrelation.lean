@@ -5,11 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianCholesky
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianCholesky
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 public import TauCeti.Probability.Distributions.Gaussian.Hermite.Basis
 public import TauCeti.Probability.Distributions.Gaussian.Hermite.Rotation
 public import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
+import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # Hermite expansion of correlated Gaussian expectations
@@ -156,7 +157,7 @@ theorem map_inner_prod_stdGaussian {E : Type*} [NormedAddCommGroup E] [InnerProd
       simp [u, v, ha, hb, he, hn, h01, h10, ρ, real_inner_comm a b]
   have hpi : MeasurePreserving (fun p : ℝ × ℝ => WithLp.toLp 2 ![p.1, p.2])
       ((gaussianReal 0 1).prod (gaussianReal 0 1)) (stdGaussian (EuclideanSpace ℝ (Fin 2))) :=
-    MeasurePreserving.comp ⟨by fun_prop, map_pi_eq_stdGaussian⟩
+    MeasurePreserving.comp TauCeti.Probability.measurePreserving_toLp_pi_gaussianReal
       ((measurePreserving_finTwoArrow (gaussianReal 0 1)).symm _)
   have hlaw := congrArg (Measure.map fun q : Fin 2 → ℝ => (q 0, q 1))
     (map_inner_eq_of_gram_eq u v hgram)

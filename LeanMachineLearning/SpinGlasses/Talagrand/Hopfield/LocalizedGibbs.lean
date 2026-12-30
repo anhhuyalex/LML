@@ -6,11 +6,15 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentReweighting
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentReweighting
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
 public import TauCeti.Analysis.Convex.Function.Basic
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
+public import Mathlib.Analysis.Calculus.FDeriv.Defs
+public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Moments.Variance
 
 /-!
 # The localized smoothed Gibbs measure and the removal of one row

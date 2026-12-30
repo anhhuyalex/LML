@@ -7,13 +7,17 @@ module
 
 public import Mathlib.InformationTheory.Hamming
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLabels
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinLowerBound
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherSpinLowerBound
 import LeanMachineLearning.ForMathlib.Analysis.Matrix.LipschitzMulVec
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpFiber
 import LeanMachineLearning.ForMathlib.InformationTheory.HammingBall
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrixNormMoment
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+public import Mathlib.Analysis.CStarAlgebra.Matrix
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogSumExpShift
+import LeanMachineLearning.SpinGlasses.Basic
 
 /-!
 # The free energy at one overlap with the teacher
@@ -68,6 +72,20 @@ theorem overlap_eq_one_sub_hammingDist {N : ℕ} (hN : N ≠ 0) (τ σ : Fin N �
   have hN' : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN
   rw [units_dotProduct_eq_card_sub_two_mul, Fintype.card_fin, hammingDist]
   field_simp
+
+/-- There is a configuration that differs from `τ` in one spin. Its overlap with `τ` is
+`1 - 2 / N`. -/
+theorem exists_overlap_eq_one_sub_two_div {N : ℕ} (hN : N ≠ 0) (τ : Fin N → ℤˣ) :
+    ∃ σ : Fin N → ℤˣ, overlap[N, τ, σ] = 1 - 2 / N := by
+  let i : Fin N := ⟨0, Nat.pos_of_ne_zero hN⟩
+  refine ⟨update τ i (-τ i), ?_⟩
+  have h : hammingDist τ (update τ i (-τ i)) = 1 := by
+    rw [hammingDist, Finset.card_eq_one]
+    refine ⟨i, Finset.ext fun k => ?_⟩
+    rcases eq_or_ne k i with rfl | hk
+    · simp
+    · simp [hk]
+  rw [overlap_eq_one_sub_hammingDist hN, h, Nat.cast_one, mul_one]
 
 /-- **A configuration with an overlap near `s` can be moved to the overlap `s`.** If the overlap of
 `σ` with `τ` is at most `ρ` away from `s ∈ [-1, 1]`, then a change of at most `ρ N` spins of `σ`

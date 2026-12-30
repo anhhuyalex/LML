@@ -6,11 +6,12 @@ Authors: LML Contributors
 module
 
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.UniqueMaximizerEnvelope
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivConvergence
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.UniqueMaximizerEnvelope
+import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivConvergence
 public import Mathlib.Topology.Order.Basic
 import Mathlib.Topology.Algebra.Module.Cardinality
 import Mathlib.Analysis.Calculus.Deriv.Pow
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 
 /-!
 # Derivatives of convex functions whose limit is a variational formula

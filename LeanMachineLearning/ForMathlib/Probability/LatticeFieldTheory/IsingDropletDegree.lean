@@ -5,15 +5,32 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingExplicitSeries
+public import Mathlib.Combinatorics.SimpleGraph.Init
+public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
+public import Mathlib.RingTheory.AlgebraicIndependent.AlgebraicClosure
+public import Mathlib.Combinatorics.Matroid.Init
+public import Mathlib.Analysis.Normed.Algebra.GelfandRadius
+public import Mathlib.Probability.Moments.Variance
+public import Mathlib.Analysis.SpecialFunctions.Bernstein
+public import Mathlib.CategoryTheory.Category.Init
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingExplicitSeries
 public import Mathlib.Analysis.MeanInequalitiesPow
 import LeanMachineLearning.ForMathlib.Combinatorics.LatticeIsoperimetry
 import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.DifferentialTranscendence
 import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.Transpose
+import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.SubstTranscendence
+public import Mathlib.RingTheory.PowerSeries.Log
+public import Mathlib.RingTheory.PowerSeries.Substitution
 import LeanMachineLearning.ForMathlib.RingTheory.AlgebraicIndependent.ChangeOfConstants
 import LeanMachineLearning.ForMathlib.RingTheory.AlgebraicIndependent.Triangular
+import LeanMachineLearning.ForMathlib.RingTheory.AlgebraicIndependent.Derivation
 import Mathlib.RingTheory.Algebraic.Basic
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+public import Mathlib.RingTheory.Algebraic.Defs
+public import Mathlib.RingTheory.AlgebraicIndependent.Defs
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.CayleyCluster
+import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.FilteredLogDeriv
 
 /-!
 # Isoperimetry and the orders of the cluster coefficients
@@ -38,6 +55,8 @@ series `g` in `y` with polynomial coefficients in `t`, the degrees grow fast eno
   temperature for which `y` is transcendental.
 * `Ising.exists_algebraicIndependent_iterate_derivative_density`: the same for the density
   `t f'(t)` of reversed spins.
+* `Ising.exists_algebraicIndependent_iterate_derivative_galoisVariable`: the same for `F (ξ)` and
+  `ξ F'(ξ)`, where `f (t) = log (1 + t) - F (ξ)` and `ξ = (1 - y) t / (1 + t)²`.
 
 ## References
 
@@ -89,6 +108,19 @@ is half the number of bonds which leave `S`. -/
 local notation "p[" k ", " S "]" => ∑ i : ι,
   Finset.card (Finset.filter (fun x ↦ x ∈ S ∧ x + e[k] i ∉ S) Finset.univ)
 
+/-- The constant coefficient of a partition series over finite sets is the weight of the empty
+set. -/
+lemma constantCoeff_sum_monomial_card {R V : Type*} [CommSemiring R] [Fintype V]
+    (w : Finset V → R) :
+    constantCoeff (∑ S : Finset V, monomial #S (w S)) = w ∅ := by
+  classical
+  rw [← coeff_zero_eq_constantCoeff_apply, map_sum, sum_eq_single ∅]
+  · simp
+  · exact fun S _ hS ↦ by
+      rw [coeff_monomial, ite_eq_right]
+      exact fun h ↦ hS (card_eq_zero.1 h.symm)
+  · exact fun h ↦ absurd (mem_univ _) h
+
 /-- On a finite group, a finite set is left by the step `h` as often as by the step `-h`. -/
 private lemma card_filter_sub_notMem {G : Type*} [AddGroup G] [DecidableEq G] (S : Finset G)
     (h : G) : #{x ∈ S | x - h ∉ S} = #{x ∈ S | x + h ∉ S} := by
@@ -110,7 +142,7 @@ private lemma card_filter_sub_notMem {G : Type*} [AddGroup G] [DecidableEq G] (S
   rw [e1, e2, card_sdiff_comm (card_map _).symm]
 
 /-- The isoperimetric inequality on a large periodic lattice. -/
-private lemma card_mul_rpow_le_exit [Nonempty ι] {k : ℕ} {S : Finset (𝕋 k)} (hS : S.Nonempty)
+lemma card_mul_rpow_le_exit [Nonempty ι] {k : ℕ} {S : Finset (𝕋 k)} (hS : S.Nonempty)
     (hk : #S < k + 3) :
     (Fintype.card ι : ℝ) * (#S : ℝ) ^ (((Fintype.card ι : ℝ) - 1) / Fintype.card ι) ≤
       p[k, S] := by
@@ -167,7 +199,7 @@ private lemma mem_interval_and_add_one_notMem_iff {n ℓ : ℕ} (hℓ : 0 < ℓ)
 
 /-- A cube of side `ℓ < k + 3` on the periodic lattice is left `d ℓ^(d-1)` times in the positive
 directions. -/
-private lemma exists_cube (k : ℕ) {ℓ : ℕ} (hℓ : 0 < ℓ) (hk : ℓ < k + 3) :
+lemma exists_cube (k : ℕ) {ℓ : ℕ} (hℓ : 0 < ℓ) (hk : ℓ < k + 3) :
     ∃ S : Finset (𝕋 k), #S = ℓ ^ Fintype.card ι ∧
       p[k, S] = Fintype.card ι * ℓ ^ (Fintype.card ι - 1) := by
   set I : Finset (ZMod (k + 3)) := (range ℓ).image Nat.cast with hI
@@ -258,17 +290,23 @@ private lemma mul_pow_rpow_eq {d : ℕ} (hd : d ≠ 0) (ℓ : ℕ) :
   push_cast
   ring
 
-/-- Orders in `y` pass from the droplets to the logarithmic derivative: there are no terms below
-the isoperimetric bound, and the term at the bound comes from the droplets of volume `m` alone. -/
-private lemma coeff_logDeriv_isoperimetric [Nonempty ι] {k m : ℕ} (hm : 1 ≤ m) (hk : m < k + 3)
-    {F G : (ℤ[X])⟦X⟧} (hF : F = ∑ S : Finset (𝕋 k), monomial #S (Polynomial.X ^ p[k, S]))
+/-- **Orders pass from the droplets to the logarithmic derivative.** Let the partition series
+`F = ∑_S t^|S| w S y^(p S)` run over the finite sets of a finite type, with weights `w S` in any
+commutative ring, and let `p S ≥ d |S|^((d-1)/d)` whenever `0 < |S| ≤ m`. Then the coefficient of
+`t^m` in `t F' / F` has no terms below `y^(d m^((d-1)/d))`, and its term in `y^Φ` comes from the
+sets of size `m` alone if `Φ < d a^((d-1)/d) + d b^((d-1)/d)` for every splitting `m = a + b`. -/
+theorem coeff_logDeriv_isoperimetric {R V : Type*} [CommRing R] [Fintype V] {d m : ℕ}
+    (hd0 : d ≠ 0) (hm : 1 ≤ m) (w : Finset V → R) (p : Finset V → ℕ)
+    (hp : ∀ S : Finset V, S.Nonempty → #S ≤ m →
+      (d : ℝ) * (#S : ℝ) ^ (((d : ℝ) - 1) / d) ≤ p S)
+    {F G : (R[X])⟦X⟧}
+    (hF : F = ∑ S : Finset V, monomial #S (Polynomial.C (w S) * Polynomial.X ^ p S))
     (hF0 : constantCoeff F = 1) (hGF : G * F = X * d⁄dX F) :
-    (∀ j : ℕ, (j : ℝ) < Fintype.card ι *
-        (m : ℝ) ^ (((Fintype.card ι : ℝ) - 1) / Fintype.card ι) → (coeff m G).coeff j = 0) ∧
-      ∀ ℓ, m = ℓ ^ Fintype.card ι →
-        0 < (coeff m G).coeff (Fintype.card ι * ℓ ^ (Fintype.card ι - 1)) := by
-  set d := Fintype.card ι with hd
-  have hd0 : d ≠ 0 := Fintype.card_ne_zero
+    (∀ j : ℕ, (j : ℝ) < d * (m : ℝ) ^ (((d : ℝ) - 1) / d) → (coeff m G).coeff j = 0) ∧
+      ∀ Φ : ℕ, (∀ a b : ℕ, 0 < a → 0 < b → a + b = m →
+        (Φ : ℝ) < d * (a : ℝ) ^ (((d : ℝ) - 1) / d) + d * (b : ℝ) ^ (((d : ℝ) - 1) / d)) →
+        (coeff m G).coeff Φ = m * ∑ S : Finset V with #S = m ∧ p S = Φ, w S := by
+  classical
   set r : ℝ := ((d : ℝ) - 1) / d with hr
   have hd1 : (1 : ℝ) ≤ d := Nat.one_le_cast.2 (Nat.pos_of_ne_zero hd0)
   have hr0 : 0 ≤ r := div_nonneg (sub_nonneg.2 hd1) (Nat.cast_nonneg _)
@@ -277,46 +315,78 @@ private lemma coeff_logDeriv_isoperimetric [Nonempty ι] {k m : ℕ} (hm : 1 ≤
   have hsub (a b : ℕ) : φ (a + b) ≤ φ a + φ b :=
     ite_add_le (fun n ↦ ⌈(d : ℝ) * (n : ℝ) ^ r⌉₊)
       (ceil_mul_rpow_add_le (Nat.cast_nonneg d) hr0 hr1.le) m a b
-  have hcoeff (n : ℕ) : coeff n F = ∑ S : Finset (𝕋 k) with #S = n, Polynomial.X ^ p[k, S] := by
+  have hcoeff (n : ℕ) : coeff n F =
+      ∑ S : Finset V with #S = n, Polynomial.C (w S) * Polynomial.X ^ p S := by
     rw [hF, map_sum, sum_filter]
     exact sum_congr rfl fun S _ ↦ by simp only [coeff_monomial, eq_comm]
   have hdvd (n : ℕ) : Polynomial.X ^ φ n ∣ coeff n F := by
     rw [hcoeff]
-    refine dvd_sum fun S hS ↦ pow_dvd_pow _ ?_
+    refine dvd_sum fun S hS ↦ (pow_dvd_pow _ ?_).mul_left _
     obtain rfl := (mem_filter.1 hS).2
     by_cases h : 0 < #S ∧ #S ≤ m
     · simp only [hφ, h, and_self, ite_true]
-      exact Nat.ceil_le.2 (card_mul_rpow_le_exit (card_pos.1 h.1) (by omega))
+      exact Nat.ceil_le.2 (hp S (card_pos.1 h.1) h.2)
     · simp only [hφ, h, ite_false, Nat.zero_le]
   have hφm : φ m = ⌈(d : ℝ) * (m : ℝ) ^ r⌉₊ := by
     simp [hφ, show 0 < m by omega]
   have hG := PowerSeries.pow_dvd_coeff_of_mul_eq_X_mul_derivative hF0 hGF _ φ hsub hdvd m
-  refine ⟨fun j hj ↦ Polynomial.X_pow_dvd_iff.1 hG j (hφm ▸ Nat.lt_ceil.2 hj), fun ℓ hℓ ↦ ?_⟩
-  have hℓ0 : 0 < ℓ := Nat.pos_of_ne_zero fun h ↦ by
-    rw [h, zero_pow hd0] at hℓ
-    omega
-  set Φ := d * ℓ ^ (d - 1) with hΦ
-  have hroot : (d : ℝ) * (m : ℝ) ^ r = Φ := by rw [hℓ]; exact mul_pow_rpow_eq hd0 ℓ
+  refine ⟨fun j hj ↦ Polynomial.X_pow_dvd_iff.1 hG j (hφm ▸ Nat.lt_ceil.2 hj), fun Φ hΦ ↦ ?_⟩
   have hstrict (a b : ℕ) (ha : 0 < a) (hb : 0 < b) (hab : a + b = m) : Φ < φ a + φ b := by
-    have h := mul_lt_mul_of_pos_left (add_rpow_lt_add_rpow hr1 ha hb)
-      (Nat.cast_pos.2 (Nat.pos_of_ne_zero hd0) : (0 : ℝ) < d)
-    rw [hab, hroot, mul_add] at h
     have h' : (Φ : ℝ) < (φ a : ℝ) + φ b := by
-      refine h.trans_le ?_
+      refine (hΦ a b ha hb hab).trans_le ?_
       simp only [hφ, ha, hb, show a ≤ m by omega, show b ≤ m by omega, and_self, ite_true]
       exact add_le_add (Nat.le_ceil _) (Nat.le_ceil _)
     exact_mod_cast h'
-  rw [PowerSeries.coeff_coeff_eq_of_mul_eq_X_mul_derivative hF0 hGF φ hsub hdvd hstrict]
-  refine mul_pos (by exact_mod_cast (show 0 < m by omega)) ?_
+  rw [PowerSeries.coeff_coeff_eq_of_mul_eq_X_mul_derivative hF0 hGF φ hsub hdvd hstrict, hcoeff,
+    Polynomial.finsetSum_coeff, ← filter_filter, sum_filter (fun S ↦ p S = Φ)]
+  simp only [Polynomial.coeff_C_mul_X_pow, eq_comm]
+
+/-- The boundary `d ℓ^(d-1)` of a cube is smaller than the sum of the isoperimetric bounds of any
+two parts of its volume. -/
+lemma cube_lt_add_rpow {d m ℓ a b : ℕ} (hd0 : d ≠ 0) (hℓ : m = ℓ ^ d) (ha : 0 < a)
+    (hb : 0 < b) (hab : a + b = m) : ((d * ℓ ^ (d - 1) : ℕ) : ℝ) <
+      d * (a : ℝ) ^ (((d : ℝ) - 1) / d) + d * (b : ℝ) ^ (((d : ℝ) - 1) / d) := by
+  have hd1 : (1 : ℝ) ≤ d := Nat.one_le_cast.2 (Nat.pos_of_ne_zero hd0)
+  have hroot : (d : ℝ) * (m : ℝ) ^ (((d : ℝ) - 1) / d) = (d * ℓ ^ (d - 1) : ℕ) := by
+    rw [hℓ]; exact mul_pow_rpow_eq hd0 ℓ
+  have h := mul_lt_mul_of_pos_left
+    (add_rpow_lt_add_rpow ((div_lt_one (zero_lt_one.trans_le hd1)).2 (sub_one_lt (d : ℝ))) ha hb)
+    (Nat.cast_pos.2 (Nat.pos_of_ne_zero hd0) : (0 : ℝ) < d)
+  rwa [hab, hroot, mul_add] at h
+
+/-- There is a set of size `m = ℓ ^ d` with the boundary of a cube of side `ℓ`. -/
+private lemma sum_cube_pos [Nonempty ι] {k m ℓ : ℕ} (hm : 1 ≤ m) (hk : m < k + 3)
+    (hℓ : m = ℓ ^ Fintype.card ι) :
+    (0 : ℤ) < ∑ _S : Finset (𝕋 k) with #_S = m ∧
+      p[k, _S] = Fintype.card ι * ℓ ^ (Fintype.card ι - 1), 1 := by
+  have hℓ0 : 0 < ℓ := Nat.pos_of_ne_zero fun h ↦ by
+    rw [h, zero_pow Fintype.card_ne_zero] at hℓ
+    omega
   obtain ⟨S, hS, hpS⟩ := exists_cube (ι := ι) k hℓ0 (by
-    have := Nat.le_self_pow hd0 ℓ
+    have := Nat.le_self_pow (Fintype.card_ne_zero (α := ι)) ℓ
     omega)
-  rw [hcoeff, Polynomial.finsetSum_coeff]
-  refine sum_pos' (fun T _ ↦ ?_) ⟨S, mem_filter.2 ⟨mem_univ _, hS.trans hℓ.symm⟩, ?_⟩
-  · rw [Polynomial.coeff_X_pow]
-    split_ifs <;> norm_num
-  · rw [Polynomial.coeff_X_pow, ite_eq_left hpS.symm]
-    exact one_pos
+  exact sum_pos (fun _ _ ↦ one_pos) ⟨S, mem_filter.2 ⟨mem_univ _, hS.trans hℓ.symm, hpS⟩⟩
+
+/-- **The logarithmic derivative on the periodic lattice.** Let `F = ∑ S, w S * t ^ #S` over a
+commutative ring and `ψ` a homomorphism to `ℝ` which sends `w S` to the cut weight of `S` for the
+bond weights `a`. On a lattice of side larger than `2 m`, `ψ` sends the `m`-th coefficient of
+`t F' / F` to the number of sites times the cluster coefficient `c m`. -/
+lemma map_coeff_logDeriv_periodic {A : Type*} [CommRing A] {k m : ℕ} (hm : 1 ≤ m)
+    (hk : 2 * m < k + 3) (a : ι → ℝ) (ψ : A →+* ℝ) (w : Finset (𝕋 k) → A)
+    (hw : ∀ S, ψ (w S) = ∏ i, ∏ z : 𝕋 k, ite (z ∈ S ↔ z + e[k] i ∈ S) (1 : ℝ) (a i))
+    {F G : A⟦X⟧} (hF : F = ∑ S : Finset (𝕋 k), monomial #S (w S)) (hF0 : constantCoeff F = 1)
+    (hGF : G * F = X * d⁄dX F) :
+    ψ (coeff m G) = Fintype.card (𝕋 k) * C[a, m] := by
+  have h1 := coeff_logDeriv_cayley_eq e[k] a hm (relation_periodic (k := k) (n := m) hk)
+  have hFψ : PowerSeries.map ψ F = E[(fun S : Finset (𝕋 k) ↦
+      ∏ i, ∏ z : 𝕋 k, ite (z ∈ S ↔ z + e[k] i ∈ S) (1 : ℝ) (a i)), univ] := by
+    rw [hF, powerset_univ, map_sum]
+    refine sum_congr rfl fun S _ ↦ PowerSeries.ext fun n ↦ ?_
+    rw [PowerSeries.coeff_map, coeff_monomial, coeff_monomial]
+    split_ifs <;> simp [hw]
+  rw [← hFψ, ← PowerSeries.map_eq_logDeriv_of_mul_eq_X_mul_derivative ψ hF0 hGF,
+    PowerSeries.coeff_map] at h1
+  exact h1
 
 /-- **The isoperimetric bound for the cluster coefficients** (Li, Li, Qi and Sun, Lemma G.1, for
 `d = 3`). For isotropic coupling the `m`-th cluster coefficient is an integer polynomial `R` in
@@ -334,15 +404,9 @@ theorem exists_intPolynomial_cluster_isoperimetric [Nonempty ι] {m : ℕ} (hm :
   set k := 2 * m with hk
   set F : (ℤ[X])⟦X⟧ := ∑ S : Finset (𝕋 k), monomial #S (Polynomial.X ^ p[k, S]) with hF
   have hF0 : constantCoeff F = 1 := by
-    rw [← coeff_zero_eq_constantCoeff_apply, hF, map_sum, sum_eq_single ∅]
-    · simp
-    · exact fun S _ hS ↦ by
-        rw [coeff_monomial, ite_eq_right]
-        exact fun h ↦ hS (card_eq_zero.1 h.symm)
-    · exact fun h ↦ absurd (mem_univ _) h
-  set G := X * d⁄dX F * invOfUnit F 1 with hG
-  have hGF : G * F = X * d⁄dX F := by
-    rw [hG, mul_assoc, mul_comm (invOfUnit F 1), mul_invOfUnit F 1 hF0, mul_one]
+    rw [hF, constantCoeff_sum_monomial_card]
+    simp
+  obtain ⟨G, hGF⟩ := exists_mul_eq_X_mul_derivative hF0
   set V := Fintype.card (𝕋 k) with hV
   have hGR : coeff m G = (V : ℤ[X]) * R := by
     refine Polynomial.map_injective (Int.castRingHom ℝ) Int.cast_injective <|
@@ -353,16 +417,10 @@ theorem exists_intPolynomial_cluster_isoperimetric [Nonempty ι] {m : ℕ} (hm :
     have hyK : Real.exp (-4 * K) = y := by
       rw [hK, show -4 * (-(log y) / 4) = log y by ring, exp_log hy]
     set ψ : ℤ[X] →+* ℝ := Polynomial.eval₂RingHom (Int.castRingHom ℝ) y with hψ
-    have hFψ : PowerSeries.map ψ F = E[(fun S : Finset (𝕋 k) ↦ y ^ p[k, S]), univ] := by
-      rw [hF, powerset_univ, map_sum]
-      refine sum_congr rfl fun S _ ↦ PowerSeries.ext fun n ↦ ?_
-      rw [PowerSeries.coeff_map, coeff_monomial, coeff_monomial]
-      split_ifs <;> simp [hψ]
-    have h1 := coeff_logDeriv_cayley_eq e[k] (fun _ ↦ Real.exp (-2 * K)) hm
-      (relation_periodic (k := k) (n := m) (by omega))
-    simp only [prod_ite_eq_exp_pow, hyK] at h1
-    rw [← hFψ, ← PowerSeries.map_eq_logDeriv_of_mul_eq_X_mul_derivative ψ hF0 hGF,
-      PowerSeries.coeff_map, ← hV] at h1
+    have h1 := map_coeff_logDeriv_periodic (k := k) hm (by omega) (fun _ : ι ↦ Real.exp (-2 * K)) ψ
+      (fun S ↦ Polynomial.X ^ p[k, S])
+      (fun S ↦ by rw [prod_ite_eq_exp_pow, hyK]; simp [hψ]) hF hF0 hGF
+    rw [← hV] at h1
     change Polynomial.eval y _ = Polynomial.eval y _
     rw [Polynomial.eval_map, Polynomial.eval_map, Polynomial.eval₂_mul, Polynomial.eval₂_natCast,
       ← hyK, ← hR K, hyK]
@@ -370,17 +428,25 @@ theorem exists_intPolynomial_cluster_isoperimetric [Nonempty ι] {m : ℕ} (hm :
   have hVpos : (0 : ℤ) < V := by exact_mod_cast Fintype.card_pos
   have hcoeff (j : ℕ) : (coeff m G).coeff j = V * R.coeff j := by
     rw [hGR, ← map_natCast Polynomial.C, Polynomial.coeff_C_mul]
-  obtain ⟨hlow, hcube⟩ := coeff_logDeriv_isoperimetric (ι := ι) (k := k) hm (by omega) hF hF0 hGF
+  have hF' : F = ∑ S : Finset (𝕋 k),
+      monomial #S (Polynomial.C (1 : ℤ) * Polynomial.X ^ p[k, S]) := by
+    simpa only [map_one, one_mul] using hF
+  obtain ⟨hlow, hcube⟩ := coeff_logDeriv_isoperimetric Fintype.card_ne_zero hm (fun _ ↦ 1)
+    (fun S : Finset (𝕋 k) ↦ p[k, S])
+    (fun S hS hSm ↦ card_mul_rpow_le_exit hS (by omega)) hF' hF0 hGF
   refine ⟨R, hdeg, hR, fun j hj ↦ ?_, fun ℓ hℓ ↦ ?_⟩
   · have h := hlow j hj
     rw [hcoeff] at h
     exact (mul_eq_zero.1 h).resolve_left hVpos.ne'
-  · have h := hcube ℓ hℓ
-    rw [hcoeff] at h
+  · have h : (0 : ℤ) < V * R.coeff (Fintype.card ι * ℓ ^ (Fintype.card ι - 1)) := by
+      rw [← hcoeff, hcube _ fun a b ha hb hab ↦
+        cube_lt_add_rpow Fintype.card_ne_zero hℓ ha hb hab]
+      exact mul_pos (by exact_mod_cast (show 0 < m by omega))
+        (sum_cube_pos (by omega) (by omega) hℓ)
     exact pos_of_mul_pos_right h hVpos.le
 
 /-- `s ↦ (s/d)^p` has nondecreasing increments which tend to infinity, for `p > 1`. -/
-private lemma monotone_and_tendsto_increments_rpow {d p : ℝ} (hd : 0 < d) (hp : 1 < p) :
+lemma monotone_and_tendsto_increments_rpow {d p : ℝ} (hd : 0 < d) (hp : 1 < p) :
     (Monotone fun n : ℕ ↦ (((n + 1 : ℕ) : ℝ) / d) ^ p - ((n : ℝ) / d) ^ p) ∧
       Filter.Tendsto (fun n : ℕ ↦ (((n + 1 : ℕ) : ℝ) / d) ^ p - ((n : ℝ) / d) ^ p)
         Filter.atTop Filter.atTop := by
@@ -557,6 +623,13 @@ theorem exists_algebraicIndependent_iterate_derivative_lowTemperature (hd : 2 �
   exact hmap ▸ PowerSeries.algebraicIndependent_iterate_derivative_map hind
     (transcendental_iff_injective.1 hy)
 
+/-- Dropping the first member of an independent family indexed by `Fin (r + 1)`. -/
+private lemma algebraicIndependent_succ {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    {x : ℕ → S} {r : ℕ} (h : AlgebraicIndependent R fun j : Fin (r + 1) ↦ x j) :
+    AlgebraicIndependent R fun j : Fin r ↦ x (j + 1) := by
+  have := h.comp (Fin.succ (n := r)) (Fin.succ_injective r)
+  simpa only [Function.comp_def, Fin.val_succ] using this
+
 /-- **The density of reversed spins is differentially transcendental** (Li, Li, Qi and Sun,
 Theorem 6.6). In dimension at least two, at every temperature with `y = exp (-4 K)`
 transcendental, the series `t f'(t)`, where `f` is the low temperature free energy per site in the
@@ -570,6 +643,119 @@ theorem exists_algebraicIndependent_iterate_derivative_density (hd : 2 ≤ Finty
           (X * d⁄dX (PowerSeries.mk fun m ↦ (c m).eval₂ (Int.castRingHom L) y / m)) := by
   obtain ⟨c, hc, h⟩ := exists_algebraicIndependent_iterate_derivative_lowTemperature (ι := ι) hd
   exact ⟨c, hc, fun L _ _ y hy r ↦
-    PowerSeries.algebraicIndependent_iterate_derivative_X_mul_derivative (h L y hy (r + 1))⟩
+    PowerSeries.algebraicIndependent_iterate_derivative_X_mul_derivative
+      (algebraicIndependent_succ
+        (x := fun n ↦ (⇑(derivative (R := L)))^[n] _) (h L y hy (r + 1)))⟩
+
+/-- The derivatives of `(1 - y) x (1 + x)⁻²` are algebraic over the polynomials, and so are those
+of `(1 + x)⁻¹`: the algebra generated by the latter is closed under differentiation. -/
+private lemma isAlgebraic_adjoin_inv_one_add_X {L : Type*} [Field L] {u : L⟦X⟧}
+    (hu : (1 + X) * u = 1) (a : L) :
+    Algebra.IsAlgebraic L[X] (Algebra.adjoin L[X] {u}) ∧
+      (∀ j, (⇑(derivative (R := L)))^[j] u ∈ Algebra.adjoin L[X] {u}) ∧
+      ∀ k, (⇑(derivative (R := L)))^[k] (C a * X * u ^ 2) ∈ Algebra.adjoin L[X] {u} := by
+  set M := Algebra.adjoin L[X] {u}
+  have huM : u ∈ M := Algebra.subset_adjoin rfl
+  have hcoe (p : L[X]) : (p : L⟦X⟧) ∈ M := by
+    simpa [algebraMap_apply', Algebra.algebraMap_self] using M.algebraMap_mem p
+  have hDu : d⁄dX u = -u ^ 2 := by
+    have h := congrArg (d⁄dX) hu
+    rw [Derivation.leibniz, map_add, derivative_X, Derivation.map_one_eq_zero, zero_add,
+      smul_eq_mul, smul_eq_mul, mul_one] at h
+    linear_combination u * h - d⁄dX u * hu
+  have hD : ∀ v ∈ M, d⁄dX v ∈ M := by
+    intro v hv
+    induction hv using Algebra.adjoin_induction with
+    | mem v hv =>
+      obtain rfl := Set.mem_singleton_iff.1 hv
+      rw [hDu]; exact neg_mem (pow_mem huM 2)
+    | algebraMap p =>
+      rw [algebraMap_apply', Algebra.algebraMap_self, PowerSeries.map_id, id_eq, derivative_coe]
+      exact hcoe _
+    | add v w _ _ hv hw => rw [map_add]; exact add_mem hv hw
+    | mul v w hv' hw' hv hw =>
+      rw [Derivation.leibniz]; exact add_mem (mul_mem hv' hw) (mul_mem hw' hv)
+  have hiter (v : L⟦X⟧) (hv : v ∈ M) (k : ℕ) : (⇑(derivative (R := L)))^[k] v ∈ M := by
+    induction k with
+    | zero => exact hv
+    | succ k ih => rw [Function.iterate_succ_apply']; exact hD _ ih
+  refine ⟨?_, hiter u huM, hiter _ (mul_mem (mul_mem ?_ ?_) (pow_mem huM 2))⟩
+  · have hualg : IsAlgebraic L[X] u := by
+      refine ⟨Polynomial.C (1 + Polynomial.X) * Polynomial.X - 1, fun h ↦ ?_, ?_⟩
+      · simpa using congrArg (Polynomial.eval 0) h
+      · simp [algebraMap_apply', hu]
+    have : M ≤ Subalgebra.algebraicClosure L[X] L⟦X⟧ :=
+      Algebra.adjoin_le (Set.singleton_subset_iff.2 hualg)
+    exact ⟨fun b ↦ (isAlgebraic_algHom_iff M.val Subtype.val_injective).1 (this b.property)⟩
+  · simpa using hcoe (Polynomial.C a)
+  · simpa using hcoe Polynomial.X
+
+/-- **The series `F (ξ)` and `ξ F'(ξ)` are differentially transcendental** (Li, Li, Qi and Sun,
+Theorem 6.6).
+In dimension at least two, at every temperature with `y = exp (-4 K)` transcendental, let `f` be the
+low temperature free energy per site in the fugacity `t`, and let `F` be given by
+`f (t) = log (1 + t) - F (ξ)` with `ξ = (1 - y) t / (1 + t)²`. Then `F` and its derivatives, and
+`ξ F'(ξ)` and its derivatives, are algebraically independent over the polynomials in `ξ`. -/
+theorem exists_algebraicIndependent_iterate_derivative_galoisVariable
+    (hd : 2 ≤ Fintype.card ι) :
+    ∃ c : ℕ → ℤ[X],
+      (∀ m, 1 ≤ m → ∀ K : ℝ, C[fun _ : ι ↦ Real.exp (-2 * K), m] =
+        (c m).eval₂ (Int.castRingHom ℝ) (Real.exp (-4 * K))) ∧
+      ∀ (L : Type*) [Field L] [CharZero L] (y : L), Transcendental ℚ y →
+        ∃ F ξ : L⟦X⟧, (1 + X) ^ 2 * ξ = PowerSeries.C (1 - y) * X ∧
+          F.subst ξ = log L - PowerSeries.mk (fun m ↦ (c m).eval₂ (Int.castRingHom L) y / m) ∧
+          ∀ r : ℕ, (AlgebraicIndependent L[X] fun j : Fin r ↦ (⇑(derivative (R := L)))^[j] F) ∧
+            AlgebraicIndependent L[X] fun j : Fin r ↦
+              (⇑(derivative (R := L)))^[j] (X * d⁄dX F) := by
+  obtain ⟨c, hc, h⟩ := exists_algebraicIndependent_iterate_derivative_lowTemperature (ι := ι) hd
+  refine ⟨c, hc, fun L _ _ y hy ↦ ?_⟩
+  set f : L⟦X⟧ := PowerSeries.mk fun m ↦ (c m).eval₂ (Int.castRingHom L) y / m
+  set u : L⟦X⟧ := invOfUnit (1 + X) 1 with hudef
+  have hu : (1 + X) * u = 1 := mul_invOfUnit _ _ (by simp)
+  have hy1 : (1 : L) - y ≠ 0 := sub_ne_zero.2 fun h1 ↦ hy (h1 ▸ isAlgebraic_one)
+  set ξ : L⟦X⟧ := PowerSeries.C (1 - y) * X * u ^ 2 with hξ
+  have hξ0 : constantCoeff ξ = 0 := by simp [hξ]
+  have hξ1 : coeff 1 ξ = 1 - y := by
+    rw [hξ, mul_right_comm, coeff_succ_mul_X]; simp [hudef]
+  have hξne : ξ ≠ 0 := fun h0 ↦ hy1 (by rw [← hξ1, h0, map_zero])
+  have hunit : IsUnit (coeff 1 ξ) := hξ1 ▸ hy1.isUnit
+  have : CharZero L⟦X⟧ := charZero_of_injective_ringHom (f := PowerSeries.C) PowerSeries.C_injective
+  set F : L⟦X⟧ := (log L - f).subst (ξ.substInvOfIsUnit hunit) with hF
+  have hFξ : F.subst ξ = log L - f := by
+    rw [hF, subst_comp_subst_apply (HasSubst.substInvOfIsUnit ξ hunit)
+      (.of_constantCoeff_zero' hξ0), subst_substInvOfIsUnit_left ξ hξ0,
+      ← map_algebraMap_eq_subst_X, Algebra.algebraMap_self, PowerSeries.map_id, id_eq]
+  have hdef : (1 + X) ^ 2 * ξ = PowerSeries.C (1 - y) * X := by
+    linear_combination PowerSeries.C (1 - y) * X * ((1 + X) * u + 1) * hu
+  refine ⟨F, ξ, hdef, hFξ, fun r ↦ ?_⟩
+  obtain ⟨halg, hmemu, hmemξ⟩ := isAlgebraic_adjoin_inv_one_add_X hu (1 - y)
+  set M := Algebra.adjoin L[X] {u}
+  suffices hF' : AlgebraicIndependent L[X] fun j : Fin r ↦ (⇑(derivative (R := L)))^[j + 1] F by
+    refine ⟨hF'.iterate_of_iterate_succ (derivative (R := L)) (fun p ↦ ⟨p.derivative, ?_⟩) F,
+      algebraicIndependent_iterate_derivative_X_mul_derivative hF'⟩
+    simp [algebraMap_apply', Algebra.algebraMap_self, derivative_coe]
+  refine (algebraicIndependent_iterate_derivative_of_subst hξ0 hξne
+      (fun k ↦ (isAlgebraic_algHom_iff M.val Subtype.val_injective).2
+        (halg.isAlgebraic ⟨_, hmemξ k⟩)) ?_)
+  have hfind : AlgebraicIndependent M fun j : Fin r ↦ (⇑(derivative (R := L)))^[j + 1] f :=
+    AlgebraicIndependent.extendScalars (S := M) (algebraicIndependent_succ
+        (x := fun n ↦ (⇑(derivative (R := L)))^[n] _) (h L y hy (r + 1)))
+  have hshift := hfind.smul_add_aeval_of_wellFounded (prec := (· < ·)) wellFounded_lt
+    (a := fun _ ↦ -1) (fun _ ↦ neg_ne_zero.2 one_ne_zero)
+    (g := fun j : Fin r ↦ MvPolynomial.C ⟨_, hmemu j⟩) (by simp)
+  have hlog : d⁄dX (log L) = u := by
+    have h1 := derivative_log_mul_one_add_X (A := L)
+    linear_combination u * h1 - d⁄dX (log L) * hu
+  have hinj : Function.Injective (algebraMap L[X] M) := fun p q hpq ↦ Polynomial.coe_injective L
+    (by simpa [algebraMap_apply', Algebra.algebraMap_self] using congrArg Subtype.val hpq)
+  have key (j : Fin r) : (⇑(derivative (R := L)))^[j + 1] (F.subst ξ) =
+      (-1 : M) • (⇑(derivative (R := L)))^[j + 1] f + MvPolynomial.aeval
+        (fun j : Fin r ↦ (⇑(derivative (R := L)))^[j + 1] f) (MvPolynomial.C
+          (⟨(⇑(derivative (R := L)))^[j.val] u, hmemu j⟩ : M)) := by
+    rw [hFξ, MvPolynomial.aeval_C, Function.iterate_succ_apply, map_sub, iterate_map_sub, hlog,
+      ← Function.iterate_succ_apply, neg_smul, one_smul, neg_add_eq_sub]
+    rfl
+  rw [funext key]
+  exact AlgebraicIndependent.restrictScalars hinj hshift
 
 end Ising

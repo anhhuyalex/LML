@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.ParameterDerivative
+public import Mathlib.Probability.Distributions.Poisson.Basic
 
 /-!
 # The total count on a rare event
@@ -65,7 +66,7 @@ theorem integral_indicator_total_count_eq_sum [DecidableEq M] (r : M → ℝ≥0
   let P : Measure (M → ℕ) := Measure.pi fun j => poissonMeasure (r j)
   have hi (i : M) : Integrable (fun n : M → ℕ => (n i : ℝ)) P :=
     integrable_comp_eval (μ := (fun j => poissonMeasure (r j))) (i := i)
-      (integrable_natCast_poissonMeasure (r i))
+      (TauCeti.Probability.integrable_natCast_poissonMeasure (r i))
   have hsum (n : M → ℕ) : B.indicator (fun n : M → ℕ => ((∑ i, n i : ℕ) : ℝ)) n =
       ∑ i, B.indicator (fun n : M → ℕ => (n i : ℝ)) n := by
     by_cases hn : n ∈ B <;> simp [hn]
@@ -133,7 +134,7 @@ theorem integral_indicator_total_count_le (r : M → ℝ≥0) (B : Set (M → �
   have hBm : MeasurableSet B := (Set.to_countable B).measurableSet
   have hsq : Integrable (fun n : M → ℕ => ((∑ C, n C : ℕ) : ℝ) ^ 2) P := by
     exact hlaw.integrable_comp (f := fun m : ℕ => (m : ℝ) ^ 2)
-      (integrable_pow_natCast_poissonMeasure (∑ C, r C) 2)
+      (TauCeti.Probability.integrable_natCast_pow_poissonMeasure (∑ C, r C) 2)
   have hsqv : ∫ n, ((∑ C, n C : ℕ) : ℝ) ^ 2 ∂P = (∑ C, r C : ℝ≥0) + (∑ C, r C : ℝ≥0) ^ 2 := by
     have := hlaw.integral_comp (f := fun m : ℕ => (m : ℝ) ^ 2)
       (measurable_from_nat (f := fun m : ℕ => (m : ℝ) ^ 2)).aestronglyMeasurable
@@ -179,7 +180,7 @@ theorem abs_integral_sub_integral_poissonMeasure_le_mul_indicator (r : M → ℝ
   set P : Measure (M → ℕ) := Measure.pi fun C : M => poissonMeasure (r C) with hP
   have hRlaw := hasLaw_sum_pi_poissonMeasure r
   have hRint : Integrable (fun n : M → ℕ => ((∑ C, n C : ℕ) : ℝ)) P := by
-    have := integrable_natCast_poissonMeasure (∑ C, r C)
+    have := TauCeti.Probability.integrable_natCast_poissonMeasure (∑ C, r C)
     rw [← hRlaw.map_eq] at this
     exact (integrable_map_measure
       (measurable_from_nat (f := fun m : ℕ => (m : ℝ))).aestronglyMeasurable

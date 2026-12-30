@@ -5,15 +5,25 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MulExpNegBound
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.AveragedOverlaps
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LoadCondition
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MulExpNegBound
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.AveragedOverlaps
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LoadCondition
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedOverlapRate
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SmoothedSpins
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SpinOverlap
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SmoothedSpins
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SpinOverlap
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPartition
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedTransfer
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurvatureConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedDisorderVariance
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.MagnetizationOverlap
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.NormMoments
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SmoothedTransfer
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.TwoReplicaOverlap
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # Second moments of the overlaps of the Hopfield model with the rate `K / N`

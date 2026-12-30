@@ -5,10 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Shift
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Shift
 public import Mathlib.Probability.Distributions.Binomial
 import TauCeti.Probability.Distributions.Binomial.Basic
 import TauCeti.MeasureTheory.Integral.Bind
+public import Mathlib.Probability.Distributions.Poisson.Basic
+public import TauCeti.Probability.GeneratingFunction
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.MeanContinuity
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
 
 /-!
 # The semigroup of the immigration-death process
@@ -140,7 +145,7 @@ theorem integrable_immigrationDeathLaw_of_norm_succ_sub_le (hf : ∀ n, ‖f (n 
     rw [immigrationDeathLaw_zero_right]
     exact (lipschitzWith_of_norm_succ_sub_le hf).integrable_of_integrable_dist .of_discrete 0
       (by simpa only [Nat.dist_eq, Nat.cast_zero, sub_zero] using
-        (integrable_natCast_poissonMeasure _).abs)
+        (TauCeti.Probability.integrable_natCast_poissonMeasure _).abs)
   | succ k ih =>
     rw [immigrationDeathLaw_add_one]
     exact (((integrable_map_measure .of_discrete Measurable.of_discrete.aemeasurable).2

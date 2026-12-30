@@ -17,8 +17,11 @@ import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstrain
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalLowerBound
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.SoftPartitionLowerBound
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintUpperBound
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintUpperBound
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convexity
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintUniqueness
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # Hard constraints under a Gaussian confinement: the lower bound

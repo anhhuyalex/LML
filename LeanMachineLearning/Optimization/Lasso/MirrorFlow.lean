@@ -6,8 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.Lasso.Dynamic
-public import LeanMachineLearning.Optimization.Lasso.LCP
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.LinearODEScalar
+import LeanMachineLearning.Optimization.Lasso.LCP
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.LinearODEScalar
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.Analysis.Calculus.Deriv.Mul
@@ -18,6 +18,7 @@ public import Mathlib.InformationTheory.KullbackLeibler.KLFun
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import TauCeti.Analysis.Normed.Lp.PiLp.Topology
 import TauCeti.Analysis.InnerProductSpace.Calculus
+import LeanMachineLearning.ForMathlib.Analysis.Convex.ConicCaratheodory
 
 /-!
 # Mirror Flow Interpretation of Diagonal Linear Networks

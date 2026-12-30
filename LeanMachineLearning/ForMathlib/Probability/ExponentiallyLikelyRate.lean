@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialGrowthRate
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialGrowthRate
 public import LeanMachineLearning.ForMathlib.Probability.ExponentiallyLikely
+public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 
 /-!
 # Exponential rates with explicit constants

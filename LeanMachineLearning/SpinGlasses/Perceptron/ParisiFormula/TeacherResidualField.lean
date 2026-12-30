@@ -5,11 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.IndependentLinearForms
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.IndependentLinearForms
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.TypedGaussianField
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLabels
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TeacherLabels
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFreeEnergy
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiMulVec
+import LeanMachineLearning.SpinGlasses.Basic
 
 /-!
 # The part of the pattern fields that is independent of the teacher

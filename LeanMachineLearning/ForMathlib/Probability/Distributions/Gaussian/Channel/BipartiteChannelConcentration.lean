@@ -7,8 +7,8 @@ module
 
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.BipartiteChannel
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SideChannelVariance
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SideChannelConcentrationLimit
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SideChannelVariance
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SideChannelConcentrationLimit
 
 /-!
 # Overlap concentration in the bipartite Gaussian channel

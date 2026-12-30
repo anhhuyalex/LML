@@ -5,13 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhPolynomial
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianShiftVarianceTaylor
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignFieldExponential
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhPolynomial
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianShiftVarianceTaylor
+import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignFieldExponential
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteHyperbolic
+import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSumGaussianComparison
 
 /-!
 # The magnetization of one spin in a random sign field

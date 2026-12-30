@@ -5,15 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AverageLipschitz
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AverageLipschitz
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianExp
-public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProd
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByParts
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianExp
+import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProd
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByParts
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
-import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
+import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
 
 /-!
 # Gaussian integration by parts for a countable configuration space

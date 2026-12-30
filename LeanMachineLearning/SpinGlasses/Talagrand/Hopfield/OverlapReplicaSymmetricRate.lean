@@ -5,9 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.OverlapSecondMoments
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricConvergence
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.OverlapSecondMoments
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricConvergence
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.AveragedOverlaps
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricSolution
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPartition
+import LeanMachineLearning.ForMathlib.Probability.Moments.ConditionalTransfer
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LoadCondition
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
 
 /-!
 # The overlaps of the Hopfield model around the replica-symmetric solution

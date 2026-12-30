@@ -6,10 +6,13 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.MeanContinuity
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.ParameterDerivative
-public import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.MeanContinuity
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.ParameterDerivative
+import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+public import Mathlib.Probability.Distributions.Poisson.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
 
 /-!
 # Shifts of a Poisson variable
@@ -73,7 +76,7 @@ theorem integral_norm_sub_integral_prod_poissonMeasure_le [CompleteSpace E] {g :
       ∂((poissonMeasure r).prod (poissonMeasure s)) ≤ 2 * (a * √r + b * √s) := by
   set ρ := (poissonMeasure r).prod (poissonMeasure s)
   have i1 (t : ℝ≥0) (c : ℝ) : Integrable (fun n : ℕ => |(n : ℝ) - c|) (poissonMeasure t) :=
-    ((integrable_natCast_poissonMeasure t).sub (integrable_const c)).abs
+    ((TauCeti.Probability.integrable_natCast_poissonMeasure t).sub (integrable_const c)).abs
   have i2 (c d : ℝ) : Integrable (fun p : ℕ × ℕ => a * |(p.1 : ℝ) - c| + b * |(p.2 : ℝ) - d|) ρ :=
     (((i1 r c).comp_fst _).const_mul a).add (((i1 s d).comp_snd _).const_mul b)
   have hgi : Integrable g ρ := by
@@ -128,7 +131,8 @@ theorem norm_integral_poissonMeasure_succ_sub_le [CompleteSpace E] {g : ℕ → 
     rw [smul_sub, ← integral_smul_poissonMeasure (hi 1), integral_sub
       (integrable_smul_poissonMeasure (hi 1)) (by exact hr0.smul (r : ℝ)), integral_smul]
   have hd : Integrable (fun n : ℕ => |(n : ℝ) - r| * C) (poissonMeasure r) :=
-    (((integrable_natCast_poissonMeasure r).sub (integrable_const _)).abs).mul_const C
+    (((TauCeti.Probability.integrable_natCast_poissonMeasure r).sub
+      (integrable_const _)).abs).mul_const C
   have hn : ∀ n : ℕ, ‖((n : ℝ) - r) • g n‖ ≤ |(n : ℝ) - r| * C := fun n => by
     rw [norm_smul, Real.norm_eq_abs]
     exact mul_le_mul_of_nonneg_left (hg n) (abs_nonneg _)
@@ -217,9 +221,11 @@ theorem norm_integral_prod_poissonMeasure_sub_le_of_affine_bound {f g : ℕ → 
       ((poissonMeasure r).prod (poissonMeasure s)) := fun f hf =>
     .of_bound .of_discrete C (ae_of_all _ fun p => hf _ _)
   have h1 : Integrable (fun p : ℕ × ℕ => (p.1 : ℝ) * b₁) ((poissonMeasure r).prod
-      (poissonMeasure s)) := ((integrable_natCast_poissonMeasure r).mul_const b₁).comp_fst _
+      (poissonMeasure s)) :=
+    ((TauCeti.Probability.integrable_natCast_poissonMeasure r).mul_const b₁).comp_fst _
   have h2 : Integrable (fun p : ℕ × ℕ => (p.2 : ℝ) * b₂) ((poissonMeasure r).prod
-      (poissonMeasure s)) := ((integrable_natCast_poissonMeasure s).mul_const b₂).comp_snd _
+      (poissonMeasure s)) :=
+    ((TauCeti.Probability.integrable_natCast_poissonMeasure s).mul_const b₂).comp_snd _
   rw [← integral_sub (hi f hf) (hi g hg)]
   refine (norm_integral_le_of_norm_le (f := fun p : ℕ × ℕ => f p.1 p.2 - g p.1 p.2)
     (((integrable_const a).add h1).add h2) (ae_of_all _ fun p => h p.1 p.2)).trans_eq ?_
@@ -260,10 +266,10 @@ theorem norm_integral_poissonMeasure_sub_le_of_norm_succ_sub_le [CompleteSpace E
     {C : ℝ≥0} (hg : ∀ n, ‖g (n + 1) - g n‖ ≤ C) (r : ℝ≥0) (m : ℕ) :
     ‖∫ n, g n ∂poissonMeasure r - g m‖ ≤ C * (√r + |(r : ℝ) - m|) := by
   have hr : Integrable (fun n : ℕ => |(n : ℝ) - r|) (poissonMeasure r) :=
-    ((integrable_natCast_poissonMeasure r).sub (integrable_const (r : ℝ))).abs
+    ((TauCeti.Probability.integrable_natCast_poissonMeasure r).sub (integrable_const (r : ℝ))).abs
   have hd : Integrable (fun n : ℕ => dist n m) (poissonMeasure r) := by
     simpa only [Nat.dist_eq, Pi.sub_apply] using
-      ((integrable_natCast_poissonMeasure r).sub (integrable_const (m : ℝ))).abs
+      ((TauCeti.Probability.integrable_natCast_poissonMeasure r).sub (integrable_const (m : ℝ))).abs
   refine ((lipschitzWith_of_norm_succ_sub_le hg).norm_integral_sub_le_integral_dist
     .of_discrete m hd).trans (mul_le_mul_of_nonneg_left ?_ C.val_nonneg)
   calc ∫ n, dist n m ∂poissonMeasure r ≤ ∫ n, (|(n : ℝ) - r| + |(r : ℝ) - m|) ∂poissonMeasure r :=

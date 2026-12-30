@@ -9,7 +9,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwar
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 public import TauCeti.Analysis.Calculus.SecondOrderExpansion
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 
 /-!

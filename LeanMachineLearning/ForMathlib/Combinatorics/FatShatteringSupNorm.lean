@@ -8,6 +8,8 @@ module
 public import LeanMachineLearning.ForMathlib.Combinatorics.FatShattering
 import LeanMachineLearning.ForMathlib.Data.Finset.MaximalPairwise
 import TauCeti.MeasureTheory.Function.LpSeminorm.Const
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
+import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Covering numbers in the supremum norm and combinatorial dimension

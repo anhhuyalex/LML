@@ -7,8 +7,9 @@ module
 
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothing
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothing
 import Mathlib.Analysis.Calculus.Deriv.CompMul
+public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
 # The Shcherbina--Tirozzi model: the replica-symmetric parameters (3.69)

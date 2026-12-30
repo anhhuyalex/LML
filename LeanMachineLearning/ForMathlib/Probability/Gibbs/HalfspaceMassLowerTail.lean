@@ -5,17 +5,20 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronSteinMoments
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiPiecewise
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdRealSection
-public import LeanMachineLearning.ForMathlib.Probability.Concentration.ManyRareEvents
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.BoundedHalfspaceMassTail
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceMassNegativeMoment
-public import LeanMachineLearning.ForMathlib.Probability.Moments.BoundedPartDecomposition
+import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronSteinMoments
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiPiecewise
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdRealSection
+import LeanMachineLearning.ForMathlib.Probability.Concentration.ManyRareEvents
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.BoundedHalfspaceMassTail
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceMassNegativeMoment
+import LeanMachineLearning.ForMathlib.Probability.Moments.BoundedPartDecomposition
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.PartialIntegral
 import TauCeti.Probability.Moments.SubGaussian.LinearForms
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 import Mathlib.Analysis.Complex.ExponentialBounds
+public import Mathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 
 /-!
 # The lower tail of the mass of a random half-space

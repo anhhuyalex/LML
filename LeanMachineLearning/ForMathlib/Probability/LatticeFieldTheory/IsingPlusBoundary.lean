@@ -161,16 +161,22 @@ private lemma hamiltonian_eq_sum_bonds (Δ : Finset (Site d)) (ω : Site d → B
   exact Set.indicator_apply_eq_zero.2 fun h' ↦ by_contra fun hne ↦
     hB (mem_bonds_of_ne_zero h' hne)
 
+/-- The spin inside `Δ` of the configuration that is `σ` in `Δ` and plus outside. -/
+theorem spin_updateFinset_bot_decide {Δ : Finset (Site d)} (σ : Δ → ℤˣ) {x : Site d}
+    (hx : x ∈ Δ) :
+    spin (updateFinset ⊥ Δ fun v ↦ decide (σ v = -1)) x = (σ ⟨x, hx⟩ : ℤ) := by
+  rw [spin_def, updateFinset_def]
+  beta_reduce
+  rw [dite_eq_left hx]
+  rcases Int.units_eq_one_or (σ ⟨x, hx⟩) with h | h <;> simp [h, show (1 : ℤˣ) ≠ -1 by decide]
+
 /-- With plus boundary condition, the Hamiltonian in `Δ` is minus the Ising energy of the
 induced graph, with an extra field `β` for each neighbour outside `Δ`. -/
 private lemma neg_hamiltonian_eq_isingEnergy (Δ : Finset (Site d)) (σ : Δ → ℤˣ) :
     -(isingPotential d β h).hamiltonian Δ X[Δ, σ] =
       (𝔾[Δ]).isingEnergy (fun v ↦ h + β * ∂#[Δ, v.val]) (fun _ ↦ β) σ := by
-  have hin (v : Δ) : spin X[Δ, σ] v.val = (σ v : ℤ) := by
-    rw [spin_def, updateFinset_def]
-    beta_reduce
-    rw [dite_eq_left v.property]
-    rcases Int.units_eq_one_or (σ v) with h | h <;> simp [h, show (1 : ℤˣ) ≠ -1 by decide]
+  have hin (v : Δ) : spin X[Δ, σ] v.val = (σ v : ℤ) :=
+    spin_updateFinset_bot_decide σ v.property
   have hout (w : Site d) (hw : w ∉ Δ) : spin X[Δ, σ] w = 1 := by
     rw [spin_def, updateFinset_def]
     beta_reduce

@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensityTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensityTilted
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import TauCeti.MeasureTheory.Measure.Tilted
 

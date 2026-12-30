@@ -5,19 +5,29 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianTrigonometric
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternLimit
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.VanishingSecondMoment
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianTrigonometric
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternLimit
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternOverlap
+import LeanMachineLearning.ForMathlib.Order.Filter.DiagonalChoice
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardPair
+import LeanMachineLearning.ForMathlib.Probability.ReplicaArrayLimit
+import LeanMachineLearning.SpinGlasses.Basic
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
-# Concentration of the overlap for activation functions of linear growth
+# Concentration of the overlap in the presence of weak patterns
 
 This file relates constant minimizers of the variational problem of the Ising perceptron to the
-concentration of the overlap `R₁₂` of two replicas, for activation functions of linear growth. No
-smoothness and no compact support are necessary. The Gibbs measure contains extra patterns with the
-weak activation functions `ε a sin` and `ε b cos`. Their number is a positive fraction of the number
-of spins, and `ε → 0` after `N → ∞`.
+concentration of the overlap `R₁₂` of two replicas, for random activation functions with the
+integrability conditions of `IsIntegrableActivation`, for example of linear growth. The types of the
+patterns are in any probability space. No smoothness and no compact support are necessary. The Gibbs
+measure contains extra patterns with the weak activation functions `ε a sin` and `ε b cos`. Their
+number is a positive fraction of the number of spins, and `ε → 0` after `N → ∞`.
 
 For standard Gaussian variables `X`, `Y` with the covariance `r` we have
 `𝔼 sin X sin Y = e⁻¹ sinh r` and `𝔼 cos X cos Y = e⁻¹ cosh r`. So the two types of weak patterns
@@ -53,10 +63,10 @@ private theorem sq_sub_le_cosh_sinh (x c : ℝ) :
   rw [Real.cosh_sub] at h
   linarith
 
-variable {Θ : Type*} [Finite Θ] [MeasurableSpace Θ] [MeasurableSingletonClass Θ] {ν : Measure Θ}
+variable {Θ : Type*} [MeasurableSpace Θ] [MeasurableSingletonClass Θ] {ν : Measure Θ}
   [IsProbabilityMeasure ν] {f u K : Θ → ℝ → ℝ} {B α a b c : ℝ} {M : ℕ → ℕ} {i j : Θ}
 
-omit [Finite Θ] [MeasurableSpace Θ] [MeasurableSingletonClass Θ] in
+omit [MeasurableSpace Θ] [MeasurableSingletonClass Θ] in
 /-- The overlap functions of the types `i` and `j` with the weak functions `a sin` and `b cos`. -/
 private theorem exists_overlapFunction_sin_cos (hi : u i = fun x => a * Real.sin x)
     (hj : u j = fun x => b * Real.cos x) (h0 : ∀ θ, θ ≠ i → θ ≠ j → u θ = 0) (hb : b ≠ 0) :
@@ -100,16 +110,24 @@ private theorem exists_overlapFunction_sin_cos (hi : u i = fun x => a * Real.sin
   choose K hKc hK hKi hKj using hex
   exact ⟨K, hKc, hK, hKi i rfl, hKj j rfl⟩
 
-omit [Finite Θ] [MeasurableSpace Θ] [MeasurableSingletonClass Θ] in
 /-- The weak functions are measurable and have a common bound. -/
 private theorem measurable_and_abs_le_sin_cos (hi : u i = fun x => a * Real.sin x)
     (hj : u j = fun x => b * Real.cos x) (h0 : ∀ θ, θ ≠ i → θ ≠ j → u θ = 0) :
-    (∀ θ, Measurable (u θ)) ∧ ∀ θ x, |u θ x| ≤ |a| + |b| := by
-  refine ⟨fun θ => ?_, fun θ x => ?_⟩ <;> by_cases h1 : θ = i
-  · rw [h1, hi]; fun_prop
-  · by_cases h2 : θ = j
-    · rw [h2, hj]; fun_prop
-    · rw [h0 θ h1 h2]; exact measurable_zero
+    Measurable (uncurry u) ∧ ∀ θ x, |u θ x| ≤ |a| + |b| := by
+  classical
+  refine ⟨?_, fun θ x => ?_⟩
+  · have e : uncurry u = fun z => if z.1 = i then a * Real.sin z.2 else
+        if z.1 = j then b * Real.cos z.2 else 0 := by
+      funext ⟨θ, x⟩
+      by_cases h1 : θ = i
+      · simp [h1, hi]
+      · by_cases h2 : θ = j
+        · subst h2; simp [h1, hj]
+        · simp [h1, h2, h0 θ h1 h2]
+    rw [e]
+    exact .ite (measurable_fst (measurableSet_singleton i)) (by fun_prop)
+      (.ite (measurable_fst (measurableSet_singleton j)) (by fun_prop) measurable_const)
+  by_cases h1 : θ = i
   · rw [h1, hi, abs_mul]
     exact (mul_le_of_le_one_right (abs_nonneg _) (Real.abs_sin_le_one x)).trans
       (le_add_of_nonneg_right (abs_nonneg _))
@@ -120,13 +138,13 @@ private theorem measurable_and_abs_le_sin_cos (hi : u i = fun x => a * Real.sin 
     · rw [h0 θ h1 h2, Pi.zero_apply, abs_zero]
       positivity
 
-/-- **The overlap concentrates if all minimizers are equal to one constant.** Let the activation
-functions `f θ` have linear growth. Let `i` and `j` be two types of positive probability with
+/-- **The overlap concentrates if all minimizers are equal to one constant.** Let `f` be
+an integrable activation. Let `i` and `j` be two types of positive probability with
 `f i = f j = 0`, which get the weak activation functions `ε a sin` and `ε b cos`. If every minimizer
 of the variational problem for `f` is equal to `c` almost everywhere, then `𝔼⟨(R₁₂ - c)²⟩ → 0`,
 first for `N → ∞` and then for `ε → 0`. -/
 theorem tendsto_integral_sq_overlap_sub_weak_patterns
-    (hf : ∀ θ, f θ ∈ measurableLinearGrowth) (hfi : f i = 0) (hfj : f j = 0)
+    (hf : IsIntegrableActivation ν f) (hfi : f i = 0) (hfj : f j = 0)
     (hi : u i = fun x => a * Real.sin x) (hj : u j = fun x => b * Real.cos x)
     (h0 : ∀ θ, θ ≠ i → θ ≠ j → u θ = 0) (ha : a ≠ 0) (hb : b ≠ 0) (hνi : ν.real {i} ≠ 0)
     (hνj : ν.real {j} ≠ 0) (hα : 0 < α) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α))
@@ -138,23 +156,21 @@ theorem tendsto_integral_sq_overlap_sub_weak_patterns
         ∂typedGibbs[q.2, fun θ x => f θ x + q.1 * u θ x, x]
         ∂(Measure.pi fun _ : Fin (M q.2) => typedPatternLaw[ν, q.2])) ((𝓝[≠] 0).curry atTop)
       (𝓝 0) := by
-  obtain ⟨K, hKc, hK, hKi, hKj⟩ := exists_overlapFunction_sin_cos hi hj h0 hb
+  obtain ⟨K, -, hK, hKi, hKj⟩ := exists_overlapFunction_sin_cos hi hj h0 hb
   obtain ⟨hu, hB⟩ := measurable_and_abs_le_sin_cos hi hj h0
   have hfu (θ : Θ) : f θ = 0 ∨ u θ = 0 := by
     by_cases h1 : θ = i
     · exact .inl (h1 ▸ hfi)
     · by_cases h2 : θ = j
       exacts [.inl (h2 ▸ hfj), .inr (h0 θ h1 h2)]
-  have hm (ε : ℝ) : Measurable (uncurry fun θ x => f θ x + ε * u θ x) :=
-    measurable_from_prod_countable_right fun θ => (hf θ).1.add ((hu θ).const_mul ε)
   have hp {k : ℝ → ℝ} (p : ℝ → ℝ) (hp : ∀ᵐ r ∂volume.restrict (Ioo (0 : ℝ) 1), p r = c) :
       ∫ r in (0 : ℝ)..1, k (p r) = k c := by
     rw [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo]
     exact (integral_congr_ae (hp.mono fun r h => by rw [h])).trans
       (by simp : ∫ _ in Ioo (0 : ℝ) 1, k c = k c)
-  have hsinh := tendsto_integral_overlap_weak_patterns_of_forall_eq hf hfu hu hB hKc hK hα hM hνi
+  have hsinh := tendsto_integral_overlap_weak_patterns_of_forall_eq hf hfu hu hB hK hα hM hνi
     fun p hpm hpP => hp (k := K i) p (h p hpm hpP)
-  have hcosh := tendsto_integral_overlap_weak_patterns_of_forall_eq hf hfu hu hB hKc hK hα hM hνj
+  have hcosh := tendsto_integral_overlap_weak_patterns_of_forall_eq hf hfu hu hB hK hα hM hνj
     fun p hpm hpP => hp (k := K j) p (h p hpm hpP)
   simp only [hKi, integral_const_mul] at hsinh
   simp only [hKj, integral_const_mul] at hcosh
@@ -169,7 +185,8 @@ theorem tendsto_integral_sq_overlap_sub_weak_patterns
   rw [show -2 + 2 * Real.cosh c * Real.cosh c + -(2 * Real.sinh c) * Real.sinh c = 0 by
     linarith [Real.cosh_sq c, sq (Real.cosh c), sq (Real.sinh c)]] at h3
   exact squeeze_zero (fun q => integral_nonneg fun x => integral_nonneg fun σ =>
-    integral_nonneg fun σ' => sq_nonneg _) (fun q => integral_typedGibbs_le_add (hm q.1)
+    integral_nonneg fun σ' => sq_nonneg _) (fun q => integral_typedGibbs_le_add
+      (hf.add_const_mul hu hB q.1).measurable
       (fun σ σ' => sq_sub_le_cosh_sinh _ c) (M q.2)) h3
 
 /-- **A diagonal sequence of strengths.** In the situation of
@@ -177,7 +194,7 @@ theorem tendsto_integral_sq_overlap_sub_weak_patterns
 that the overlap for `N` spins and the activation functions `f + e N u` concentrates at `c`. So the
 weak patterns change the energy by `o(N)`. The rate of `e N` is not given. -/
 theorem exists_seq_tendsto_integral_sq_overlap_sub_weak_patterns
-    (hf : ∀ θ, f θ ∈ measurableLinearGrowth) (hfi : f i = 0) (hfj : f j = 0)
+    (hf : IsIntegrableActivation ν f) (hfi : f i = 0) (hfj : f j = 0)
     (hi : u i = fun x => a * Real.sin x) (hj : u j = fun x => b * Real.cos x)
     (h0 : ∀ θ, θ ≠ i → θ ≠ j → u θ = 0) (ha : a ≠ 0) (hb : b ≠ 0) (hνi : ν.real {i} ≠ 0)
     (hνj : ν.real {j} ≠ 0) (hα : 0 < α) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α))
@@ -198,7 +215,7 @@ theorem exists_seq_tendsto_integral_sq_overlap_sub_weak_patterns
     ((tendsto_integral_sq_overlap_sub_weak_patterns hf hfi hfj hi hj h0 ha hb hνi hνj hα hM
       h).mono_left h1)
 
-omit [Finite Θ] [MeasurableSingletonClass Θ] in
+omit [MeasurableSingletonClass Θ] in
 /-- **If the overlap concentrates at `c`, then the means of continuous functions of the overlap
 converge** to their values at `c`. The activation functions may depend on the index. -/
 theorem tendsto_integral_comp_overlap_of_tendsto_integral_sq_sub {ι : Type*} {l : Filter ι}
@@ -242,22 +259,21 @@ private theorem IsMonotonePath.ae_eq_of_integral_sinh_cosh {T : ℝ} {p : ℝ �
     simp only [integral_const, measureReal_restrict_apply_univ, Real.volume_real_Ioo, sub_zero,
       max_eq_left zero_le_one, one_smul]
     linarith [Real.cosh_sq c, sq (Real.cosh c), sq (Real.sinh c)]
-  have h5 := (integral_eq_zero_iff_of_nonneg (fun r => sq_nonneg (p r - c))
-    (hi (g := fun x => (x - c) ^ 2) (by fun_prop))).1
-      ((h3.trans_eq h4).antisymm (integral_nonneg fun r => sq_nonneg _))
-  exact h5.mono fun r hr => sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 hr)
+  exact (integral_sub_sq_nonpos_iff (hi (g := fun x => (x - c) ^ 2) (by fun_prop))).1
+    (h3.trans_eq h4)
 
 /-- **If the overlap concentrates at `c`, then the constant path `c` is a minimizer.** Let `i` and
 `j` be types of positive probability with `f i = f j = 0`, and let `u i = sin`, `u j = cos`. Suppose
-that `𝔼⟨(R₁₂ - c)²⟩ → 0`, first for `N → ∞` and then for `ε → 0`, for the activation functions
-`f θ + ε v θ u θ` and all strengths `v θ ∈ (0, 1]`. Then `c ∈ [0, 1]`, and the constant path `c` is
-a minimizer of the variational problem for `f`. The minimizer need not be unique. -/
+that `𝔼⟨(R₁₂ - c)²⟩ → 0`, first for `N → ∞` and then for `ε → 0`, for the activation functions `f θ
++ ε v θ u θ` and all measurable strengths `v` with values in `(0, 1]`. Then `c ∈ [0, 1]`, and the
+constant path `c` is a minimizer of the variational problem for `f`. The minimizer need not be
+unique. -/
 theorem isMinimizer_const_of_tendsto_integral_sq_overlap_sub_weak_patterns
-    (hf : ∀ θ, f θ ∈ measurableLinearGrowth) (hfi : f i = 0) (hfj : f j = 0)
+    (hf : IsIntegrableActivation ν f) (hfi : f i = 0) (hfj : f j = 0)
     (hi : u i = Real.sin) (hj : u j = Real.cos) (h0 : ∀ θ, θ ≠ i → θ ≠ j → u θ = 0)
     (hνi : ν.real {i} ≠ 0) (hνj : ν.real {j} ≠ 0) (hα : 0 < α)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α))
-    (h : ∀ v : Θ → ℝ, (∀ θ, v θ ∈ Ioc 0 1) →
+    (h : ∀ v : Θ → ℝ, Measurable v → (∀ θ, v θ ∈ Ioc 0 1) →
       Tendsto (fun q : ℝ × ℕ => ∫ x, ∫ σ, ∫ σ', (overlap[q.2, σ, σ'] - c) ^ 2
         ∂typedGibbs[q.2, fun θ x => f θ x + q.1 * (v θ * u θ x), x]
         ∂typedGibbs[q.2, fun θ x => f θ x + q.1 * (v θ * u θ x), x]
@@ -274,15 +290,19 @@ theorem isMinimizer_const_of_tendsto_integral_sq_overlap_sub_weak_patterns
     · exact .inl (h1 ▸ hfi)
     · by_cases h2 : θ = j
       exacts [.inl (h2 ▸ hfj), .inr (h0 θ h1 h2)]
-  obtain ⟨p, hp, hpP, hpK⟩ := exists_isMinimizer_forall_integral_eq_of_tendsto (ν := ν)
-    (k := fun θ => K θ c) hf hfu hu hB hKc hK hα hM fun v hv θ =>
+  obtain ⟨p, hp, hpP, hpK⟩ := exists_isMinimizer_ae_integral_eq_of_tendsto (ν := ν)
+    (k := fun θ => K θ c) hf hfu hu hB hK hα hM fun v hvm hv => ae_of_all _ fun θ =>
       tendsto_integral_comp_overlap_of_tendsto_integral_sq_sub (N := fun q : ℝ × ℕ => q.2)
         (m := fun q => M q.2) (F := fun q θ x => f θ x + q.1 * (v θ * u θ x))
-        (fun q => measurable_from_prod_countable_right fun θ =>
-          (hf θ).1.add (((hu θ).const_mul (v θ)).const_mul q.1)) (hKc θ) (h v hv)
+        (fun q => hf.measurable.add (((hvm.comp measurable_fst).mul hu).const_mul q.1)) (hKc θ)
+        (h v hvm hv)
   have he : (1 : ℝ) ^ 2 * Real.exp (-1) ≠ 0 := by positivity
-  have h1 := hpK i hνi
-  have h2 := hpK j hνj
+  have hat {o : Θ} (ho : ν.real {o} ≠ 0) : ∫ r in (0 : ℝ)..1, K o (p r) = K o c := by
+    by_contra h
+    exact ho (by rw [measureReal_def, measure_mono_null (singleton_subset_iff.2 h) (ae_iff.1 hpK),
+      ENNReal.toReal_zero])
+  have h1 := hat hνi
+  have h2 := hat hνj
   simp only [hKi, hKj, intervalIntegral.integral_const_mul] at h1 h2
   have h3 := hp.ae_eq_of_integral_sinh_cosh (mul_left_cancel₀ he h1) (mul_left_cancel₀ he h2)
   have : NeBot (ae (volume.restrict (Ioo (0 : ℝ) 1))) := by
@@ -291,16 +311,14 @@ theorem isMinimizer_const_of_tendsto_integral_sq_overlap_sub_weak_patterns
   obtain ⟨r, h4, h5⟩ := (h3.and (ae_restrict_mem measurableSet_Ioo)).exists
   have hc : c ∈ Icc (0 : ℝ) 1 := h4 ▸ hp.mem_Icc r h5
   refine ⟨hc, ?_⟩
-  have hI := IsIntegrableActivation.of_finite (ν := ν) hf
-  have hV := hI.isPathContinuous_integral_monotonePathRecursion.const_mul α
-  rw [← hpP, hV.congr_ae hp ⟨monotoneOn_const, fun _ _ => hc⟩ h3, isingEntropy_congr_ae h3]
+  have hV := hf.isPathContinuous_integral_monotonePathRecursion.const_mul α
+  rw [← hpP, hV.congr_ae hp (.const hc) h3, isingEntropy_congr_ae h3]
 
 /-- **The overlap concentrates at `c` if and only if the constant path `c` is a minimizer,** if the
-minimizer is unique almost everywhere. The activation functions `f θ` have linear growth, and the
-concentration is for all strengths `v θ ∈ (0, 1]` of the weak patterns, first for `N → ∞` and then
-for `ε → 0`. -/
+minimizer is unique almost everywhere. The concentration is for all strengths `v θ ∈ (0, 1]` of the
+weak patterns, first for `N → ∞` and then for `ε → 0`. -/
 theorem tendsto_integral_sq_overlap_sub_weak_patterns_iff
-    (hf : ∀ θ, f θ ∈ measurableLinearGrowth) (hfi : f i = 0) (hfj : f j = 0)
+    (hf : IsIntegrableActivation ν f) (hfi : f i = 0) (hfj : f j = 0)
     (hi : u i = Real.sin) (hj : u j = Real.cos) (h0 : ∀ θ, θ ≠ i → θ ≠ j → u θ = 0)
     (hνi : ν.real {i} ≠ 0) (hνj : ν.real {j} ≠ 0) (hα : 0 < α)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α))
@@ -317,11 +335,11 @@ theorem tendsto_integral_sq_overlap_sub_weak_patterns_iff
       (𝓝 0)) ↔
     c ∈ Icc 0 1 ∧ ((α * ∫ θ, monotonePathRecursion (f θ) 1 (fun _ => c) ∂ν : ℝ) : EReal) +
       isingEntropy (fun _ => c) = randomPerceptronParisiValue ν f α := by
-  refine ⟨isMinimizer_const_of_tendsto_integral_sq_overlap_sub_weak_patterns hf hfi hfj hi hj h0 hνi
-    hνj hα hM, fun ⟨hc, hP⟩ v hv => ?_⟩
+  refine ⟨fun h => isMinimizer_const_of_tendsto_integral_sq_overlap_sub_weak_patterns hf hfi hfj hi
+    hj h0 hνi hνj hα hM fun v _ hv => h v hv, fun ⟨hc, hP⟩ v hv => ?_⟩
   exact tendsto_integral_sq_overlap_sub_weak_patterns (u := fun θ x => v θ * u θ x) hf hfi hfj
     (by simp only [hi]) (by simp only [hj]) (fun θ h1 h2 => by funext x; simp [h0 θ h1 h2])
     (hv i).1.ne' (hv j).1.ne' hνi hνj hα hM fun p hp hpP =>
-      huniq p _ hp ⟨monotoneOn_const, fun _ _ => hc⟩ hpP hP
+      huniq p _ hp (.const hc) hpP hP
 
 end SpinGlasses

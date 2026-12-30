@@ -5,17 +5,21 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKPairPerturbGaussian
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.NestedReplicaPair
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.InterpolationConditional
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityFreeEnergy
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityCoshEstimate
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityBounds
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDomination
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKPairPerturbCavity
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKPairPerturbGaussian
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.NestedReplicaPair
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.InterpolationConditional
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityFreeEnergy
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityCoshEstimate
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityBounds
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDomination
+import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKPairPerturbCavity
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FinPairs
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.InterpolationReplica
 
 /-!
 # The pair-perturbation estimate (Talagrand Eq. 1.182)

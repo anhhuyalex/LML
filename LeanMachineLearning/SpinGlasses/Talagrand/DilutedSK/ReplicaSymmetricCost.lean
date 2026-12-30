@@ -5,9 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMixtureCoupling
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMixtureCoupling
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FunctionalOrderParameter
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostConcentration
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
+public import Mathlib.MeasureTheory.Measure.Tilted
+import TauCeti.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityGibbsAverage
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetizationLaw
 
 /-!
 # The law of the magnetizations and the quantity `D(N, k, γ₀)` of Theorem 6.4.1
@@ -89,7 +94,7 @@ theorem transportCost_magnetizationLaw_le (hθm : Measurable (Function.uncurry �
     (A := {x | ∀ i, x i ∈ Set.Icc (-1 : ℝ) 1}) (B := {x | ∀ i, x i ∈ Set.Icc (-1 : ℝ) 1})
     (fun x hx y hy => (Finset.sum_le_card_nsmul A _ 2 fun i _ => ?_).trans_eq ?_)
     (ae_magnetizationLaw_mem_Icc hθm ν lam)
-    (Measure.ae_forall_pi_of_ae μ ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ))
+    (Measure.ae_pi_of_ae fun _ => (mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ)
     ⟨_, TauCeti.isCoupling_prod _ _⟩).trans_eq (by simp)
   · rw [edist_dist, ← ENNReal.ofReal_ofNat]
     exact ENNReal.ofReal_le_ofReal ((Real.dist_le_of_mem_Icc (hx i) (hy i)).trans (by norm_num))

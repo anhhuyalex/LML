@@ -5,13 +5,25 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSumSplit
-public import LeanMachineLearning.ForMathlib.Topology.Order.TendstoAtTopOfRatio
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RestoredCovariance
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSumSplit
+import LeanMachineLearning.ForMathlib.Topology.Order.TendstoAtTopOfRatio
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RestoredCovariance
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.SpinIncrementLimit
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternIntegrationByParts
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ParameterSelection
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Portmanteau
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMeasureLimit
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RotationIncrement
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.PairLaw
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.Probability.ReplicaArrayLimit
+import LeanMachineLearning.ForMathlib.Topology.Metrizable.PiCountable
+import LeanMachineLearning.SpinGlasses.Basic
 
 /-!
 # Restored covariances for a finite family of activations

@@ -5,11 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.TraceNormalApproximation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.TraceNormalApproximation
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrixNormMoment
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 import LeanMachineLearning.ForMathlib.Analysis.Matrix.FrobeniusOperatorNorm
+import TauCeti.Algebra.Polynomial.Eval.Sign
 import TauCeti.Analysis.Matrix.Frobenius
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+public import TauCeti.Analysis.Normed.Module.RademacherSum.Kahane
+public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
+import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
 # Normal approximation of eigenvalue statistics of Gaussian matrices
@@ -26,6 +31,10 @@ dependent. In particular the theorem applies to symmetric and to Hermitian matri
 
 * `ProbabilityTheory.integral_l2_opNorm_apply_stdGaussian_le`: `E ‖A Z‖ ≤ 36 K √N`.
 * `ProbabilityTheory.wassersteinEDist_map_standardize_re_trace_aeval_le`: the normal approximation.
+* `ProbabilityTheory.wassersteinEDist_map_standardize_re_trace_aeval_pi_le`: the same bound, of
+  order `1 / (N V)`, for `‖A x‖_F ≤ S ‖x‖ / √N` and independent standard Gaussian coordinates.
+* `ProbabilityTheory.exists_wassersteinEDist_map_standardize_re_trace_aeval_pi_le`: the bound
+  `C / (c N)` for `V ≥ c`, where `C` depends only on `p` and `S`.
 
 ## References
 
@@ -139,5 +148,103 @@ theorem wassersteinEDist_map_standardize_re_trace_aeval_le [Nonempty n]
     exact Matrix.frobenius_norm_mul_le_mul_l2_opNorm a b
   · rw [hF]
     exact hK x
+
+/-- **Normal approximation in the usual normalization.** Let `X = A g` be an `N × N` matrix which is
+a linear function of a vector `g` of independent standard Gaussian variables, with
+`‖A x‖ ≤ S ‖x‖ / √N` for the Frobenius norm of the matrix and the Euclidean norm of `x`. Let
+`V > 0` be the variance of `Re tr p(X)`, and let the coefficients of `q` dominate the absolute
+values of those of `p`. The Wasserstein distance from the standardized law of `Re tr p(X)` to
+`N(0, 1)` is at most `3 / √(2π) S³ q'' (L) q' (L) / (N V)` with `L = 36 κ S`. -/
+theorem wassersteinEDist_map_standardize_re_trace_aeval_pi_le [Nonempty n] {ι : Type*} [Fintype ι]
+    {A : (ι → ℝ) →ₗ[ℝ] Matrix n n 𝕜} {S : ℝ≥0}
+    (hA : ∀ x, (open scoped Matrix.Norms.Frobenius in ‖A x‖) ≤
+      S / √(Fintype.card n) * √(∑ i, x i ^ 2)) {p q : ℝ[X]}
+    (hpq : ∀ k, ‖p.coeff k‖ ≤ q.coeff k) :
+    let Z := fun x => RCLike.re (aeval (A x) p).trace
+    let P := Measure.pi fun _ : ι => gaussianReal 0 1
+    Var[Z; P] ≠ 0 →
+    wassersteinEDist 1 (P.map fun x => (√Var[Z; P])⁻¹ * (Z x - ∫ y, Z y ∂P)) (gaussianReal 0 1) ≤
+      ENNReal.ofReal (3 / √(2 * Real.pi) * S ^ 3 *
+        (derivative (derivative q)).eval ((kahaneConst 1 (4 * q.natDegree) : ℝ) * (36 * S)) *
+        (derivative q).eval ((kahaneConst 1 (4 * q.natDegree) : ℝ) * (36 * S)) *
+          (Fintype.card n * Var[Z; P])⁻¹) := by
+  intro Z P hv
+  let B := A ∘ₗ (WithLp.linearEquiv 2 ℝ (ι → ℝ)).toLinearMap
+  have hB (x : EuclideanSpace ℝ ι) : (open scoped Matrix.Norms.Frobenius in ‖B x‖) ≤
+      (S / NNReal.sqrt (Fintype.card n) : ℝ≥0) * ‖x‖ := by
+    rw [EuclideanSpace.norm_eq]
+    simpa [B] using hA x.ofLp
+  let Z' := fun x => RCLike.re (aeval (B x) p).trace
+  have hP : P.map (WithLp.toLp 2) = stdGaussian (EuclideanSpace ℝ ι) := map_pi_eq_stdGaussian
+  have hm : Measurable (WithLp.toLp 2 : (ι → ℝ) → EuclideanSpace ℝ ι) := by fun_prop
+  have hZ' : Continuous Z' := RCLike.continuous_re.comp
+    (p.continuous_aeval.comp B.continuous_of_finiteDimensional).matrix_trace
+  have hV : Var[Z'; stdGaussian (EuclideanSpace ℝ ι)] = Var[Z; P] := by
+    rw [← hP, variance_map hZ'.aemeasurable hm.aemeasurable]
+    rfl
+  have hE : ∫ x, Z' x ∂stdGaussian (EuclideanSpace ℝ ι) = ∫ x, Z x ∂P := by
+    rw [← hP, integral_map hm.aemeasurable hZ'.aestronglyMeasurable]
+    rfl
+  have h := wassersteinEDist_map_standardize_re_trace_aeval_le hB hpq (hV.trans_ne hv)
+  change wassersteinEDist 1 ((stdGaussian (EuclideanSpace ℝ ι)).map fun x =>
+    (√Var[Z'; _])⁻¹ * (Z' x - ∫ y, Z' y ∂_)) _ ≤ ENNReal.ofReal (_ * (Var[Z'; _])⁻¹ * _ * _) at h
+  rw [hV, hE, ← hP, Measure.map_map (by fun_prop) hm] at h
+  refine h.trans_eq (congrArg _ ?_)
+  have hN : (0 : ℝ) < Fintype.card n := Nat.cast_pos.2 Fintype.card_pos
+  have hL : 36 * (S / √(Fintype.card n)) * √(Fintype.card n) = 36 * (S : ℝ) := by field_simp
+  have h3 : √(Fintype.card n : ℝ) ^ 3 = Fintype.card n * √(Fintype.card n) := by
+    rw [pow_succ, Real.sq_sqrt hN.le]
+  simp only [NNReal.coe_div, Real.coe_sqrt, NNReal.coe_natCast, hL, div_pow, h3]
+  field_simp
+
+/-- **Normal approximation with a constant that depends only on the polynomial.** For a real
+polynomial `p` and `S ≥ 0` there is a constant `C` with the following property. Let `X = A g` be an
+`N × N` matrix which is a linear function of a vector `g` of independent standard Gaussian
+variables, with `‖A x‖ ≤ S ‖x‖ / √N` for the Frobenius norm. If the variance `V` of `Re tr p(X)` is
+at least `c > 0`, the Wasserstein distance from the standardized law of `Re tr p(X)` to `N(0, 1)` is
+at most `C / (c N)`. -/
+theorem exists_wassersteinEDist_map_standardize_re_trace_aeval_pi_le (𝕜 : Type*) [RCLike 𝕜]
+    (p : ℝ[X]) (S : ℝ≥0) :
+    ∃ C : ℝ≥0, ∀ (n : Type*) [Fintype n] [DecidableEq n] [Nonempty n] (ι : Type*) [Fintype ι]
+      (A : (ι → ℝ) →ₗ[ℝ] Matrix n n 𝕜) (c : ℝ≥0),
+      (∀ x, (open scoped Matrix.Norms.Frobenius in ‖A x‖) ≤
+        S / √(Fintype.card n) * √(∑ i, x i ^ 2)) →
+      let Z := fun x => RCLike.re (aeval (A x) p).trace
+      let P := Measure.pi fun _ : ι => gaussianReal 0 1
+      c ≠ 0 → c ≤ Var[Z; P] →
+      wassersteinEDist 1 (P.map fun x => (√Var[Z; P])⁻¹ * (Z x - ∫ y, Z y ∂P)) (gaussianReal 0 1) ≤
+        C / c / Fintype.card n := by
+  let q : ℝ[X] := ∑ k ∈ Finset.range (p.natDegree + 1), monomial k |p.coeff k|
+  have hq (k : ℕ) : q.coeff k = |p.coeff k| := by
+    simp only [q, finsetSum_coeff, coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq,
+      Finset.mem_range]
+    split_ifs with h
+    · rfl
+    · rw [coeff_eq_zero_of_natDegree_lt (by omega), abs_zero]
+  have hq1 (k : ℕ) : 0 ≤ (derivative q).coeff k := by
+    rw [coeff_derivative, hq]
+    positivity
+  have hq2 (k : ℕ) : 0 ≤ (derivative (derivative q)).coeff k := by
+    rw [coeff_derivative]
+    exact mul_nonneg (hq1 _) (by positivity)
+  set B : ℝ := 3 / √(2 * Real.pi) * S ^ 3 *
+    (derivative (derivative q)).eval ((kahaneConst 1 (4 * q.natDegree) : ℝ) * (36 * S)) *
+    (derivative q).eval ((kahaneConst 1 (4 * q.natDegree) : ℝ) * (36 * S))
+  have hB : 0 ≤ B := mul_nonneg (mul_nonneg (by positivity)
+    (eval_nonneg_of_coeff_nonneg hq2 (by positivity)))
+    (eval_nonneg_of_coeff_nonneg hq1 (by positivity))
+  refine ⟨B.toNNReal, ?_⟩
+  intro n _ _ _ ι _ A c hA Z P hc hV
+  have hc' : (0 : ℝ) < c := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hc)
+  have hN : (0 : ℝ) < Fintype.card n := Nat.cast_pos.2 Fintype.card_pos
+  refine (wassersteinEDist_map_standardize_re_trace_aeval_pi_le hA (fun k => (hq k).ge)
+    (hc'.trans_le hV).ne').trans ?_
+  calc _ ≤ ENNReal.ofReal (B / c / Fintype.card n) := by
+        rw [div_div, div_eq_mul_inv, mul_comm (c : ℝ)]
+        exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left (by gcongr) hB)
+    _ = _ := by
+        rw [ENNReal.ofReal_div_of_pos hN, ENNReal.ofReal_div_of_pos hc', ENNReal.ofReal_natCast,
+          ENNReal.ofReal_coe_nnreal]
+        rfl
 
 end ProbabilityTheory

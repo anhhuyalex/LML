@@ -1,16 +1,19 @@
-\chapter{High-dimensional probability: multilinear extensions and sharp thresholds}
+\chapter{Probability in high dimension (van Handel)}
 \label{chap:vanhandel}
 
 This chapter follows R.~van Handel, \emph{Probability in High Dimension}, APC~550 lecture notes, version of
-December~21, 2016. It contains Lemma~2.32 and the decay statements of Theorem~2.18, the modified logarithmic
-Sobolev inequalities and the Azuma--Hoeffding inequality of Chapter~3, Sanov's theorem,
-Marton's tensorization theorem, Talagrand's
-concentration inequality and Gozlan's theorem from Chapter~4, symmetrization, chaining, the modulus of
-continuity of a subgaussian process, the majorizing
-measure theorem and combinatorial dimension from Chapters~5--7, the sharp transitions of Chapter~8, Nelson's
-hypercontractivity theorem and the $L^1$--$L^2$ inequality for products and for the Gaussian law, and
-Stein's method and the central limit theorem for eigenvalue statistics from Chapter~9, and lists where other statements of the
-notes are already formalized.
+December~21, 2016. The titles of the sections name the parts of the notes that they formalize. The subjects are:
+\begin{itemize}
+\item Chapter~2: decay of Markov semigroups, Poincar\'e inequalities and association;
+\item Chapter~3: subgaussian variables, bounded differences and modified logarithmic Sobolev inequalities;
+\item Chapter~4: Sanov's theorem, transportation inequalities, and the theorems of Talagrand and Gozlan on concentration;
+\item Chapters~5 and~6: maxima, chaining, the modulus of continuity, Gaussian processes and the majorizing measure theorem;
+\item Chapter~7: symmetrization, Glivenko--Cantelli and Donsker theorems, and combinatorial dimension;
+\item Chapter~8: sharp transitions, hypercontractivity and the $L^1$--$L^2$ inequality;
+\item Chapter~9: the Lindeberg method, Stein's method and the central limit theorem for eigenvalue statistics.
+\end{itemize}
+Section~\ref{sec:vanhandel:elsewhere} lists the statements of the notes that are formalized in other chapters or in the libraries,
+Section~\ref{sec:vanhandel:definitions} the definitions and remarks, and Section~\ref{sec:vanhandel:errata} the errata of the notes.
 
 \section{Multilinear extensions and Russo's formula}
 
@@ -1181,7 +1184,8 @@ If $t^2K>1$, use $tX\le\frac{t^2K}4+\frac{X^2}K$, which gives $\mathbf E\,e^{tX}
 
 \begin{remark}[The equivalent forms of the sub-Gaussian property]\label{rem:vanhandel:subgaussian-forms}
 For $K=6\sigma^2$ and $A=2$ the constant is $(3+12\log2)\sigma^2<11.4\,\sigma^2$, which is smaller than the $18\sigma^2$ of the
-problem. The other parts of Problem~3.1 were proved before. Parts (a) and (c) are \texttt{HasSubgaussianMGF.integral\_sq\_le} and
+problem. The other parts of Problem~3.1 were proved before. Part (a) is in
+Theorem~\ref{thm:vanhandel:gaussian-sup-variance}. Parts (a), for a centered variable, and (c) are \texttt{HasSubgaussianMGF.integral\_sq\_le} and
 \texttt{HasSubgaussianMGF.measureReal\_abs\_ge\_le} in Tau Ceti. Part (f) follows from (c) and
 Lemma~\ref{lem:sg-tal:hop-tail-moment}. For (g), Tau Ceti bounds $\mathbf E\,e^{\delta\|Z\|^2}$ by $(1-\delta c)^{-1}$ if
 $\mathbf E\|Z\|^{2k}\le k!\,c^k$ for all $k$; with $c=4\sigma^2$ and $\delta=1/8\sigma^2$ the bound is $2$. If $X$ is
@@ -1310,30 +1314,130 @@ deviation $Z_n$ of the empirical frequencies.
 $c_i=w/n$.
 \end{proof}
 
-\begin{theorem}[The number of distinct values]\label{thm:vanhandel:distinct-values}
-  \lean{Finset.exists_card_eq_card_image_and_forall_le, ProbabilityTheory.hasSubgaussianMGF_card_image,
-    ProbabilityTheory.hasSubgaussianMGF_card_image_div_four, ProbabilityTheory.measureReal_card_image_le_sub_le}
+\begin{lemma}[Self-bounding functions]\label{lem:vanhandel:self-bounding}
+  \lean{TauCeti.IsWeaklySelfBounding.variance_le, TauCeti.IsSelfBounding.variance_le_integral, TauCeti.IsSelfBounding.measureReal_integral_add_le,
+    TauCeti.IsSelfBounding.measureReal_le_integral_sub}
   \leanok
-  \uses{thm:vanhandel:talagrand}
-\litsource{van Handel, Problem~4.7(b) and (c), for balls that are thrown uniformly into bins}
-Let $X_1,\dots,X_m$ be independent random variables with values in a standard Borel space, not necessarily with the same law, and let
-$N$ be the number of their distinct values.
+\litsource{not in the notes; the moment generating function is Tau Ceti's \texttt{IsSelfBounding.cgf\_le}}
+Let $X=(X_i)_{i\in I}$ be independent, with $I$ finite, and let $f$ be self-bounding: there are measurable functions $g_i$ that do not
+depend on $x_i$, with $0\le f-g_i\le1$ and $\sum_i(f-g_i)\le f$. Put $m=\mathbf Ef(X)$. Then $\mathrm{Var}f(X)\le m$, and for $t\ge0$
+\[
+  \mathbf P[f(X)\ge m+t]\le e^{-t^2/2(m+t/3)},\qquad \mathbf P[f(X)\le m-t]\le e^{-t^2/2m}.
+\]
+If $f\ge0$ is only weakly $(a,b)$-self-bounding, that is, $g_i\ge0$ and $\sum_i(f-g_i)^2\le af+b$, then $\mathrm{Var}f(X)\le am+b$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The Efron--Stein inequality gives $\mathrm{Var}f\le\sum_i\mathbf E(f-g_i)^2\le am+b$. A self-bounding function is weakly $(1,0)$-self-bounding. Tau Ceti has both tails with
+Bennett's function $h(u)=(1+u)\log(1+u)-u$, that is, with the exponents $-mh(\pm t/m)$. Use $h(u)\ge u^2/2(1+u/3)$ for $u\ge-1$. If $t>m$, the
+lower event is empty, since $f\ge0$. If $m=0$, then $f=0$ almost surely.
+\end{proof}
+
+\begin{theorem}[The largest configuration]\label{thm:vanhandel:largest-configuration}
+  \lean{ProbabilityTheory.exists_card_eq_and_forall_le_of_isGreatest, ProbabilityTheory.measurable_of_isGreatest,
+    ProbabilityTheory.exists_measurable_sub_le_card_of_isGreatest,
+    ProbabilityTheory.exists_isSelfBounding_of_isGreatest, ProbabilityTheory.variance_le_integral_of_isGreatest,
+    ProbabilityTheory.measureReal_integral_add_le_of_isGreatest, ProbabilityTheory.measureReal_le_integral_sub_of_isGreatest,
+    ProbabilityTheory.hasSubgaussianMGF_div_four_of_isGreatest, ProbabilityTheory.hasSubgaussianMGF_of_isGreatest,
+    ProbabilityTheory.antitone_setOf_pairwise, ProbabilityTheory.dependsOn_setOf_pairwise,
+    ProbabilityTheory.measurableSet_setOf_pairwise}
+  \leanok
+  \uses{thm:vanhandel:talagrand, lem:vanhandel:self-bounding}
+\litsource{Talagrand 1995, Theorem~7.1.3, for the deviation from the median and with other constants}
+Let $X=(X_i)_{i\in I}$ be independent, with $I$ finite, not necessarily with the same law. For every $S\subseteq I$ let $Q_S$ be a measurable set of points
+$x$ which depends on the coordinates $x_i$, $i\in S$, only, and let $Q_S\subseteq Q_T$ for $T\subseteq S$. Let $N(x)$ be the
+largest size of a set $S$ with $x\in Q_S$, and assume that there always is such a set. Put $m=\mathbf EN(X)$.
 \begin{enumerate}
-\item $N$ is sub-Gaussian about its mean with the variance proxy $\frac m4$.
-\item If $N\le v$ almost surely, then $N$ is sub-Gaussian about its mean with the variance proxy $v$.
-\item $\mathbf P[N\le\mathbf EN-t]\le e^{-t^2/2\mathbf EN}$ for $t\ge0$.
+\item $\mathrm{Var}N(X)\le m$.
+\item $\mathbf P[N(X)\ge m+t]\le e^{-t^2/2(m+t/3)}$ and $\mathbf P[N(X)\le m-t]\le e^{-t^2/2m}$ for $t\ge0$.
+\item $N(X)$ is sub-Gaussian about its mean with the variance proxy $\frac{|I|}4$.
+\item If the variables have values in standard Borel spaces and $N(X)\le v$ almost surely, then $N(X)$ is sub-Gaussian about its mean with the variance proxy $v$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-For a point $x$ with $N(x)$ distinct values choose a set $S(x)$ of $N(x)$ indices that has one index for each value. Every value of $x$
-that is not a value of $y$ belongs to an index $i\in S(x)$ with $x_i\ne y_i$. Therefore
+Choose $S(x)$ with $x\in Q_{S(x)}$ and $|S(x)|=N(x)$. Let $T=\{i\in S(x):x_i=y_i\}$. Then $x\in Q_T$, so $y\in Q_T$ and
 \[
-  N(x)-N(y)\le\sum_{i\in S(x)}\mathbf 1_{x_i\ne y_i}.
+  N(x)-N(y)\le|S(x)|-|T|=\sum_{i\in S(x)}\mathbf 1_{x_i\ne y_i}.
 \]
-(1) If $x$ and $y$ differ in one coordinate only, then the sum is at most $1$. Apply McDiarmid's inequality. (2), (3) The squares of
-the weights $\mathbf 1_{i\in S(x)}$ sum to $N(x)$. Apply both parts of Theorem~\ref{thm:vanhandel:talagrand}. The choice of $S(x)$ need not
-be measurable.
+(1), (2) Let $g_i(x)$ be the largest size of a set $S$ with $i\notin S$ and $x\in Q_S$. It does not depend on $x_i$, and $S(x)\setminus\{i\}$ is
+such a set. So $N(x)-g_i(x)$ is at most $1$ for $i\in S(x)$ and zero for all other $i$, and these numbers have a sum of at most $|S(x)|=N(x)$. Apply
+Lemma~\ref{lem:vanhandel:self-bounding}. (3) If $x$ and $y$ differ in one coordinate only, then the sum above is at most $1$. Apply
+McDiarmid's inequality. (4) The squares of the weights $\mathbf 1_{i\in S(x)}$ sum to $N(x)$. Apply
+Theorem~\ref{thm:vanhandel:talagrand}. The choice of $S(x)$ need not be measurable.
+\end{proof}
+
+\begin{remark}
+Talagrand calls $N$ a configuration function if every $x$ has a set $S(x)$ of $N(x)$ indices with $N(y)\ge|\{i\in S(x):y_i=x_i\}|$ for all $y$. This
+is the same notion, apart from measurability: for such an $N$ let $Q_S$ be the set of points $x$ such that $N(y)\ge|T|$ for all $T\subseteq S$ and
+all $y$ that agree with $x$ on $T$.
+\end{remark}
+
+\begin{corollary}[The number of distinct values]\label{thm:vanhandel:distinct-values}
+  \lean{Finset.isGreatest_card_image_univ, ProbabilityTheory.hasSubgaussianMGF_card_image,
+    ProbabilityTheory.hasSubgaussianMGF_card_image_div_four, ProbabilityTheory.variance_card_image_le,
+    ProbabilityTheory.measureReal_integral_card_image_add_le, ProbabilityTheory.measureReal_card_image_le_sub_le}
+  \leanok
+  \uses{thm:vanhandel:largest-configuration}
+\litsource{van Handel, Problem~4.7(b) and (c), for balls that are thrown uniformly into bins}
+Let $X_1,\dots,X_m$ be independent random variables, not necessarily with the same law, with values in a space with a measurable diagonal. All
+statements of Theorem~\ref{thm:vanhandel:largest-configuration} hold for the number $N$ of their distinct values.
+\end{corollary}
+\begin{proof}
+  \leanok
+$N$ is the largest size of a set of indices with pairwise different values.
+\end{proof}
+
+\begin{corollary}[The longest increasing subsequence]\label{cor:vanhandel:longest-increasing-subsequence}
+  \lean{ProbabilityTheory.variance_longestSubsequence_le, ProbabilityTheory.measureReal_integral_longestSubsequence_add_le,
+    ProbabilityTheory.measureReal_longestSubsequence_le_sub_le}
+  \leanok
+  \uses{thm:vanhandel:largest-configuration}
+\litsource{Talagrand 1995, Theorem~7.1.2, for the deviation from the median and with other constants; mentioned in van Handel, Section~1.1}
+Let $X_1,\dots,X_n$ be independent random variables, not necessarily with the same law, and let $L$ be the length of their longest increasing
+subsequence, strictly or weakly. Then $\mathrm{Var}L\le\mathbf EL$, $\mathbf P[L\ge\mathbf EL+t]\le e^{-t^2/2(\mathbf EL+t/3)}$ and
+$\mathbf P[L\le\mathbf EL-t]\le e^{-t^2/2\mathbf EL}$ for $t\ge0$. The same is true for every measurable relation in the place of the order of the values.
+\end{corollary}
+\begin{proof}
+  \leanok
+$L$ is the largest size of a set of indices $i$ in which $i<j$ implies $X_i<X_j$, or $X_i\le X_j$.
+\end{proof}
+
+\begin{theorem}[The largest packing]\label{thm:vanhandel:largest-packing}
+  \lean{ProbabilityTheory.exists_isWeaklySelfBounding_of_isGreatest, ProbabilityTheory.variance_le_mul_integral_of_isGreatest,
+    ProbabilityTheory.hasSubgammaMGF_of_isGreatest, ProbabilityTheory.measureReal_le_integral_sub_of_isGreatest_packing}
+  \leanok
+  \uses{thm:vanhandel:largest-configuration}
+\litsource{not in the notes; the idea of Talagrand 1995, Theorem~7.2.1, for general packings}
+Let $X=(X_i)_{i\in I}$ be independent, with $I$ finite, and let $K$ be a finite set of items, where the item $k$ uses the coordinates in $J_k\subseteq I$
+and $|J_k|\le r$. For $S\subseteq K$ let $Q_S$ be a measurable set of points which depends on the coordinates in $\bigcup_{k\in S}J_k$ only,
+with $Q_S\subseteq Q_T$ for $T\subseteq S$. Assume that every coordinate is used by at most $a$ items of $S$ if $Q_S\neq\emptyset$. Let $N(x)$ be the largest size
+of a set $S$ with $x\in Q_S$, assume that there always is such a set, and put $m=\mathbf EN(X)$. Then $\mathrm{Var}N(X)\le arm$, the variable $N(X)-m$ is
+sub-gamma on the right with the variance factor $arm$ and the scale $ar/2$, and in standard Borel spaces $\mathbf P[N(X)\le m-t]\le e^{-t^2/2arm}$ for $t\ge0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $S$ be a largest set with $x\in Q_S$, let $n_i$ be the number of $k\in S$ with $i\in J_k$, and let $g_i(x)$ be the largest size of a set $T$ with $x\in Q_T$ whose
+items do not use $i$. Then $0\le N(x)-g_i(x)\le n_i\le a$ and $\sum_in_i=\sum_{k\in S}|J_k|\le rN(x)$, so $\sum_i(N-g_i)^2\le arN$: the function $N$ is weakly
+$(ar,0)$-self-bounding. Lemma~\ref{lem:vanhandel:self-bounding} gives the variance, and Tau Ceti's \texttt{IsWeaklySelfBounding.hasSubgammaMGF} gives the upper tail.
+For the lower tail, the items of $S$ that use only coordinates in which $x$ and $y$ agree are a packing of $y$, so $N(x)-N(y)\le\sum_in_i\mathbf 1_{x_i\ne y_i}$. Apply
+Theorem~\ref{thm:vanhandel:talagrand}.
+\end{proof}
+
+\begin{corollary}[The longest common subsequence]\label{cor:vanhandel:longest-common-subsequence}
+  \lean{ProbabilityTheory.variance_longestCommonSubsequence_le, ProbabilityTheory.hasSubgammaMGF_longestCommonSubsequence,
+    ProbabilityTheory.measureReal_longestCommonSubsequence_le_sub_le}
+  \leanok
+  \uses{thm:vanhandel:largest-packing}
+\litsource{Talagrand 1995, Theorem~7.2.1, for the deviation from the median and with other constants}
+Let $X_1,\dots,X_n,Y_1,\dots,Y_{n'}$ be independent letters, not necessarily with the same law, and let $L$ be the length of the longest common
+subsequence of the words $X$ and $Y$. Put $m=\mathbf EL$. Then $\mathrm{Var}L\le2m$, the variable $L-m$ is sub-gamma on the right with the variance factor $2m$ and the scale $1$, and
+for letters in a standard Borel space $\mathbf P[L\le m-t]\le e^{-t^2/4m}$ for $t\ge0$. The equality of letters may be replaced by any measurable relation.
+\end{corollary}
+\begin{proof}
+  \leanok
+The items are the pairs $(i,j)$, which use the coordinates $X_i$ and $Y_j$. A set of pairs is admissible if $X_i=Y_j$ for its pairs and any two pairs are in the
+same strict order in both words. Then every letter is used at most once. Apply Theorem~\ref{thm:vanhandel:largest-packing} with $r=2$ and $a=1$.
 \end{proof}
 
 \begin{theorem}[Balls and bins]\label{thm:vanhandel:balls-bins}
@@ -1349,7 +1453,7 @@ its mean with the variance proxy $\min\{\frac m4,n\}$.
 \begin{proof}
   \leanok
 The bin $b$ is empty with probability $\prod_i(1-p_{i,b})$. For the second claim $Z=n-N$, where $N\le n$ is the number of occupied
-bins. Apply Theorem~\ref{thm:vanhandel:distinct-values}(1) and~(2).
+bins. Apply Theorem~\ref{thm:vanhandel:largest-configuration}(3) and~(4) to $N$ (Corollary~\ref{thm:vanhandel:distinct-values}).
 \end{proof}
 
 \begin{remark}\label{rem:vanhandel:occupancy}
@@ -1358,6 +1462,115 @@ Poisson variables in terms of the relative entropy are in Tau Ceti:
 \texttt{iIndepFun.measureReal\_sum\_ge\_le\_exp\_klBin} and \texttt{HasPoissonUpperMGF.measureReal\_ge\_le\_exp\_neg\_mul\_klFun}. For
 Problem~3.7, Theorem~\ref{thm:vanhandel:supremum-bounded-differences}(1) with $c_i=2\sup_t|t_i|$ gives the variance proxy
 $\sum_i\sup_tt_i^2$ for $\sup_{t\in T}\sum_i\varepsilon_it_i$, which can be much larger than $\sup_t\sum_it_i^2$.
+\end{remark}
+
+\section{The travelling salesman problem (van Handel, Problem~4.8)}\label{sec:vanhandel:travelling-salesman}
+
+For points $x=(x_i)_{i\in I}$ of a metric space, with $I$ finite, let $L(x)$ be the length of the shortest closed tour through all $x_i$: the minimum of
+$d(x_{\sigma(1)},x_{\sigma(2)})+\dots+d(x_{\sigma(n)},x_{\sigma(1)})$ over all orders $\sigma$ of the $n$ indices.
+
+\begin{definition}[Shortest tour]\label{def:vanhandel:shortest-tour}
+  \lean{minTourLength, minTourLength_def, List.tourLength_ofFn, exists_tourLength_eq_minTourLength, minTourLength_le,
+    minTourLength_nonneg, measurable_minTourLength}
+  \leanok
+\litsource{van Handel, definition of $L_n$ in Problem~4.8, for points of any pseudometric space}
+$L(x)$ is the minimum of the lengths of the closed tours $x_{\sigma(1)},\dots,x_{\sigma(n)},x_{\sigma(1)}$. The minimum is attained and nonnegative, and $L$ is a
+measurable function of $x$ on a separable space.
+\end{definition}
+
+\begin{theorem}[Comparison of two shortest tours]\label{thm:vanhandel:tour-comparison}
+  \lean{minTourLength_le_add_two_mul_sum, minTourLength_sub_le_sum_indicator, minTourLength_le_add_two_mul_dist,
+    List.tourLength_append_cons_cons_le, List.Nodup.exists_iterate_formPerm_eq, List.Nodup.sum_formPerm_eq_sum_zipWith}
+  \leanok
+  \uses{def:vanhandel:shortest-tour}
+\litsource{van Handel, Problem~4.8(f) and~(g), for points of any pseudometric space and a general map $\pi$}
+Let $x$ and $y$ be two families of points, let $A$ be a set of indices with $x_i=y_i$ for $i\in A$, and let $\pi:I\to I$ be a map such that the sequence
+$i,\pi(i),\pi^2(i),\dots$ meets $A$ for every $i$. Then
+\[
+L(x)\le L(y)+2\sum_{i\notin A}d(x_i,x_{\pi(i)}).
+\]
+In particular, if $\pi(i)$ is the neighbour of $i$ in a closed tour through all indices, then for all $x$ and $y$
+\[
+L(x)-L(y)\le\sum_i2\,d(x_i,x_{\pi(i)})\mathbf 1_{x_i\ne y_i}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Follow the shortest tour of $y$ through the points with indices in $A$ only, which is not longer than $L(y)$ and is a tour through points of $x$. While some index is
+missing, there is a missing index $i$ such that $\pi(i)$ has been visited. Visit $x_i$ directly after $x_{\pi(i)}$: this makes the tour longer by at most
+$2\,d(x_i,x_{\pi(i)})$. For the second bound take $A=\{i:x_i=y_i\}$. If $A$ is empty, then start with a tour that visits one point only, which has length $0\le L(y)$.
+\end{proof}
+
+\begin{theorem}[Tours with short squared steps]\label{thm:vanhandel:squared-tour}
+  \lean{exists_perm_sum_dist_sq_le_of_triangle, exists_perm_sum_dist_sq_le_of_rectangle, exists_successor_sum_dist_sq_le}
+  \leanok
+\litsource{van Handel, Problem~4.8(c), (d) and~(e), in any real inner product space}
+\begin{enumerate}
+\item Let $T$ be a triangle with the corners $o,v,w$, $v\ne o\ne w$, and a right angle in $o$. Finitely many points of $T$ can be ordered as $x_1,\dots,x_n$ such that
+$\|v-x_1\|^2+\sum_{i<n}\|x_i-x_{i+1}\|^2+\|x_n-w\|^2\le\|v-w\|^2$.
+\item Finitely many points of a rectangle with diagonal $\delta$ have a closed tour whose squared steps add up to at most $2\delta^2$. For the unit square this is $4$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) If $x=o+a(v-o)+b(w-o)$ with $a,b\ge0$ and $a+b\le1$, then $\|v-x\|^2+\|x-w\|^2=((1-a)^2+a^2)\|v-o\|^2+(b^2+(1-b)^2)\|w-o\|^2\le\|v-w\|^2$. So the claim holds if all
+points are equal. In general the altitude divides $T$ into two similar triangles with a common corner $f$ on the hypotenuse, a right angle in $f$, and the hypotenuses $vo$ and
+$ow$, whose squares add up to $\|v-w\|^2$. Take a route from $v$ to $o$ through the points of the first triangle and a route from $o$ to $w$ through the other points. Since the angle
+in $o$ is at most $90^\circ$, leaving out $o$ does not increase the sum of the squared steps. The triangles after $k$ divisions have a squared diameter of at most
+$\rho^k\|v-w\|^2$ with $\rho<1$, which is less than the square of the smallest distance of two different points for large $k$. So the induction is over $k$, and it ends with
+triangles in which all points are equal.
+
+(2) A diagonal divides the rectangle into two triangles as in (1). Join the two routes, and leave out the two end points of the diagonal, where the angles are at most $90^\circ$.
+\end{proof}
+
+\begin{theorem}[Concentration of the shortest tour]\label{thm:vanhandel:tour-concentration}
+  \lean{ProbabilityTheory.iIndepFun.hasSubgaussianMGF_minTourLength,
+    ProbabilityTheory.iIndepFun.hasSubgaussianMGF_minTourLength_of_rectangle,
+    ProbabilityTheory.iIndepFun.hasSubgaussianMGF_minTourLength_of_dist_le}
+  \leanok
+  \uses{thm:vanhandel:talagrand, thm:vanhandel:mcdiarmid, thm:vanhandel:tour-comparison, thm:vanhandel:squared-tour}
+\litsource{van Handel, Problem~4.8(b) and~(h); the laws may be arbitrary and different, and rectangles and metric spaces are an extension}
+Let $X_1,\dots,X_n$ be independent.
+\begin{enumerate}
+\item If the $X_i$ take values in $[0,1]^2$ almost surely, then $L(X)$ is $16$-subgaussian for every $n$. In a rectangle with diagonal $\delta$ it is $8\delta^2$-subgaussian.
+\item If the $X_i$ take values in a separable metric space of diameter at most $D$, then $L(X)$ is $nD^2$-subgaussian. For the unit square this is $2n$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) For $x$ in the rectangle let $\pi_x$ be the successor in the tour of Theorem~\ref{thm:vanhandel:squared-tour}(2), and let $c_i(x)=2\|x_i-x_{\pi_x(i)}\|$. By
+Theorem~\ref{thm:vanhandel:tour-comparison}, $L(x)-L(y)\le\sum_ic_i(x)\mathbf 1_{x_i\ne y_i}$, and $\sum_ic_i(x)^2\le8\delta^2$. This is the assumption of Talagrand's
+inequality, Theorem~\ref{thm:vanhandel:talagrand}. (2) A change of one point changes $L$ by at most $2D$. Apply Theorem~\ref{thm:vanhandel:mcdiarmid}.
+\end{proof}
+
+\begin{theorem}[The mean length of the shortest tour]\label{thm:vanhandel:tour-mean}
+  \lean{minTourLength_le_two_mul_sqrt_card, minTourLength_le_sqrt, ProbabilityTheory.integral_minTourLength_le,
+    ProbabilityTheory.sqrt_card_div_le_integral_minTourLength,
+    ProbabilityTheory.card_mul_div_two_le_lintegral_minTourLength,
+    ProbabilityTheory.mul_le_lintegral_minTourLength, sum_le_minTourLength}
+  \leanok
+  \uses{thm:vanhandel:squared-tour, def:vanhandel:shortest-tour, lem:ntkcond:sectionTransfer}
+\litsource{van Handel, Problem~4.8(a), for the uniform law on the unit square; the other statements are an extension}
+\begin{enumerate}
+\item Any $n$ points of the unit square satisfy $L(x)\le2\sqrt n$. So $\mathbf E L(X)\le2\sqrt n$ for all random points $X_i$ of the square, whatever their joint law is.
+\item Let $n\ge2$, and let the points $X_i$ of the unit square be pairwise independent with densities at most $M$. Then
+$\mathbf E L(X)\ge\sqrt n/(2\sqrt{2\pi M})$. For the uniform law $M=1$.
+\item Let $n\ge2$, and let the points $X_i$ of a metric space be pairwise independent. If every ball of radius $r$ contains $X_i$ with probability at most $q$, for every
+$i$, then $\mathbf E L(X)\ge nr(1-(n-1)q)$.
+\item Let $n\ge2$, and let the points $X_i$ of a $d$-dimensional normed space be pairwise independent with densities at most $M$. If the balls of radius $r$ have volume at most
+$1/(2nM)$, then $\mathbf E L(X)\ge nr/2$. The largest such $r$ is of order $n^{-1/d}$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The $n$ steps of the tour in Theorem~\ref{thm:vanhandel:squared-tour}(2) have squares with the sum at most $4$. By the Cauchy--Schwarz inequality their sum is at most
+$\sqrt{4n}$. (3) Every tour has $L(x)\ge\sum_i\min_{j\ne i}d(x_i,x_j)$. The minimum is at least $r$ unless $d(X_i,X_j)\le r$ for some $j\ne i$, which has probability at most
+$(n-1)q$ by a union bound and Lemma~\ref{lem:ntkcond:sectionTransfer}. (4) is (3) with $q\le1/(2n)$, and (2) is (4) with $r=(2\pi Mn)^{-1/2}$.
+\end{proof}
+
+\begin{remark}\label{rem:vanhandel:tour}
+For $n=1$ the tour has length $0$, so the lower bound $\mathbf E L_n\gtrsim\sqrt n$ in part~(a) needs $n\ge2$. The hint for the upper bound in part~(a), an induction over $n$,
+is not needed: part~(e) gives the bound $2\sqrt n$ for every choice of the points.
 \end{remark}
 
 \section{Concentration for Markov chains (van Handel, Problem~4.5)}\label{sec:vanhandel:markov-chains}
@@ -1427,12 +1640,131 @@ The first term is at most $c_n$. By induction $g_{n+1}(x',\cdot)$ has the oscill
 $r_nd_{n+1}$. Now apply Theorem~\ref{thm:vanhandel:dependent-bounded-differences}. (2) The numbers $d_n=c/\alpha$ satisfy the conditions.
 \end{proof}
 
+\begin{theorem}[Transport for the Hamming cost and bounded differences]\label{thm:vanhandel:hamming-transport}
+  \lean{abs_sub_le_sum_indicator_of_bounded_differences, Measurable.integrable_of_bounded_differences,
+    MeasureTheory.integrable_of_ae_forall_sub_le,
+    MeasureTheory.isLUB_ofReal_integral_sub_integral_of_bounded_differences,
+    ProbabilityTheory.forall_hasSubgaussianMGF_iff_forall_transportCost_le}
+  \leanok
+\litsource{van Handel, Theorem~4.8, which is due to Bobkov and G\"otze, for the weighted Hamming distance; the notes state it for a
+separable metric space, and the form for a product of arbitrary standard Borel spaces is not stated there}
+Let $\mu$ and $\nu$ be probability measures on a finite product of standard Borel spaces, and let $w_i\ge0$. They need not be product
+measures. Let $\mathcal F_w$ be the set of the measurable functions $f$ that change by at most $w_i$ when the coordinate $x_i$
+changes, and let
+\[
+T_w(\mu,\nu)=\inf_{\mathbf M\in\mathcal C(\mu,\nu)}\sum_iw_i\,\mathbf M[X_i\ne Y_i].
+\]
+\begin{enumerate}
+\item Every $f\in\mathcal F_w$ satisfies $|f(x)-f(y)|\le\sum_iw_i\mathbf 1_{x_i\ne y_i}$, and
+$T_w(\mu,\nu)=\sup_{f\in\mathcal F_w}\bigl(\int f\,d\mu-\int f\,d\nu\bigr)$.
+\item Let $v\ge0$. Every $f\in\mathcal F_w$ is $v$-sub-Gaussian about its mean under $\mu$ if and only if
+$T_w(\nu,\mu)\le\sqrt{2v\,D(\nu\|\mu)}$ for every probability measure $\nu$ with $D(\nu\|\mu)<\infty$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Change the coordinates in which $x$ and $y$ differ one after the other. This gives the inequality, and it gives
+$\int f\,d\mu-\int f\,d\nu\le T_w(\mu,\nu)$. For the other direction choose Polish topologies on the spaces. The cost is lower
+semicontinuous, so $T_w(\mu,\nu)$ is the supremum of $\int\varphi\,d\mu+\int\psi\,d\nu$ over the bounded continuous functions with
+$\varphi(x)+\psi(y)\le\sum_iw_i\mathbf 1_{x_i\ne y_i}$. For such a pair let
+\[
+f(x)=\sup_{I,\,y}\Bigl(\varphi(x_I,y_{I^c})-\sum_{i\notin I}w_i\Bigr),
+\]
+where $I$ is a set of coordinates, and $(x_I,y_{I^c})$ has the coordinates of $x$ in $I$ and those of $y$ outside of $I$. This is a
+supremum of continuous functions of $x$, so it is measurable. The choice of all coordinates for $I$ gives $\varphi\le f$. The points
+$(x_I,y_{I^c})$ and $x$ differ outside of $I$ only, so $f\le-\psi$. If $x$ and $x'$ differ in the coordinate $i$ only, then
+$(x_I,y_{I^c})=(x'_{I\setminus\{i\}},z)$ for some $z$, so $f(x)\le f(x')+w_i$. Hence $f\in\mathcal F_w$, and
+$\int\varphi\,d\mu+\int\psi\,d\nu\le\int f\,d\mu-\int f\,d\nu$.
+
+(2) By the Gibbs variational principle, $f$ satisfies the upper half of the sub-Gaussian bound if and only if
+$\int f\,d\nu-\int f\,d\mu\le\sqrt{2v\,D(\nu\|\mu)}$ for every $\nu$. Take the supremum over $f$ and use (1). The lower half is the
+upper half for $-f$.
+\end{proof}
+
+\begin{theorem}[Transportation inequality for Markov chains]\label{thm:vanhandel:markov-transport}
+  \lean{ProbabilityTheory.transportCost_chainPath_le, ProbabilityTheory.iInf_sum_measure_ne_chainPath_le_of_doeblin}
+  \leanok
+  \uses{thm:vanhandel:markov-bounded-differences, thm:vanhandel:hamming-transport}
+\litsource{van Handel, Problem~4.5(c), the transportation cost inequality; (1) is for general weights and rates}
+Let $\mu$ be the law of the Markov chain $X_0,\dots,X_T$ of Theorem~\ref{thm:vanhandel:markov-bounded-differences}, with states in a
+standard Borel space, and let $\nu$ be a probability measure on the paths with $D(\nu\|\mu)<\infty$.
+\begin{enumerate}
+\item For $c_n$, $r_n$ and $d_n$ as in part~(1) of that theorem,
+\[
+\inf_{\mathbf M\in\mathcal C(\nu,\mu)}\sum_{n=0}^Tc_n\,\mathbf M[Y_n\ne X_n]\le\sqrt{\tfrac12\sum_{n=0}^Td_n^2\;D(\nu\|\mu)}.
+\]
+\item Under the Doeblin condition $r_n=1-\alpha$, with the number $N=T+1$ of states,
+\[
+\inf_{\mathbf M\in\mathcal C(\nu,\mu)}\sum_{n=0}^T\mathbf M[Y_n\ne X_n]\le\frac1\alpha\sqrt{\tfrac N2\,D(\nu\|\mu)}.
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:markov-bounded-differences, thm:vanhandel:hamming-transport}
+Theorem~\ref{thm:vanhandel:markov-bounded-differences} bounds every function with bounded differences. Apply part~(2) of
+Theorem~\ref{thm:vanhandel:hamming-transport} with $v=\frac14\sum_nd_n^2$, and with $v=N/(4\alpha^2)$.
+\end{proof}
+
+\begin{theorem}[Measurable maximal couplings]\label{thm:vanhandel:maximal-coupling-kernel}
+  \lean{ProbabilityTheory.Kernel.exists_add_eq_add_eq_univ_eq_etvDist_div_two,
+    ProbabilityTheory.Kernel.exists_isCoupling_measure_ne_eq,
+    ProbabilityTheory.Kernel.exists_isMarkovKernel_isCoupling_isCoupling}
+  \leanok
+\litsource{van Handel, Problem~4.5(a), which is (2) for three laws; the measurable dependence on a parameter, needed in Problem~4.5(b),
+is not stated in the notes}
+Let $\|\cdot\|_{\mathrm{TV}}$ be the largest difference of the probabilities of an event.
+\begin{enumerate}
+\item Let $\kappa$ and $\eta$ be Markov kernels from $A$ to a countably generated measurable space with a measurable diagonal. There is
+a Markov kernel $\gamma$ such that, for every $a$, $\gamma_a$ is a coupling of $\kappa_a$ and $\eta_a$ with
+$\gamma_a[X\ne Y]=\|\kappa_a-\eta_a\|_{\mathrm{TV}}$.
+\item Let $\kappa^1$, $\kappa^2$, $\kappa^3$ be Markov kernels from $A$ to a standard Borel space. There is a Markov kernel $\mathbf M$ such
+that under $\mathbf M_a$ the variables $X$, $Y$, $Z$ have the laws $\kappa^1_a$, $\kappa^2_a$, $\kappa^3_a$, and
+\[
+\mathbf M_a[X\ne Y]=\|\kappa^1_a-\kappa^2_a\|_{\mathrm{TV}},\qquad\mathbf M_a[Y\ne Z]=\|\kappa^2_a-\kappa^3_a\|_{\mathrm{TV}}.
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Let $f$ be a jointly measurable density of $\kappa$ with respect to $\eta$, and let $\kappa^s$ be the singular part. The common part is
+$m_a=(f_a\wedge1)\,\eta_a$. The excesses are $\kappa'_a=(f_a-1)_+\eta_a+\kappa^s_a$ and $\eta'_a=(1-f_a)_+\eta_a$, so $\kappa=m+\kappa'$ and
+$\eta=m+\eta'$. The mass of $m_a$ is the mass of the minimum of $\kappa_a$ and $\eta_a$. So $\kappa'_a$ and $\eta'_a$ both have the mass
+$\theta_a=\|\kappa_a-\eta_a\|_{\mathrm{TV}}$. Let $\gamma_a$ be the image of $m_a$ on the diagonal plus
+$\theta_a^{-1}\kappa'_a\otimes\eta'_a$. All of these are kernels. The coordinates differ with probability at most $\theta_a$, and no coupling
+has a smaller value.
+
+(2) Take the kernels of (1) for $\kappa^1,\kappa^2$ and for $\kappa^2,\kappa^3$, and glue them along the second variable: given $a$ and
+$(X,Y)$, choose $Z$ with the conditional law given $Y$ of the second coupling.
+\end{proof}
+
+\begin{theorem}[Coupling of a Markov chain with an arbitrary process]\label{thm:vanhandel:doeblin-coupling-step}
+  \lean{ProbabilityTheory.Kernel.exists_isMarkovKernel_measureReal_ne_le_of_doeblin}
+  \leanok
+  \uses{thm:vanhandel:maximal-coupling-kernel}
+\litsource{van Handel, Problem~4.5(b)}
+Let $P$ be a transition probability on a standard Borel space with $\|P(x,\cdot)-P(x',\cdot)\|_{\mathrm{TV}}\le1-\alpha$ for all $x$, $x'$.
+Let $a$ be the common past of two processes, $x_a$ and $y_a$ their last states, and $\nu_a$ the conditional law of the next state of the
+second process. The next states $X$, $\tilde X$, $Y$ can be chosen by a Markov kernel $\mathbf M_a$, with the laws $P(x_a,\cdot)$,
+$P(y_a,\cdot)$ and $\nu_a$, such that $\mathbf M_a[X\ne\tilde X]=\|P(x_a,\cdot)-P(y_a,\cdot)\|_{\mathrm{TV}}$ and
+$\mathbf M_a[\tilde X\ne Y]=\|P(y_a,\cdot)-\nu_a\|_{\mathrm{TV}}$. If $D(\nu_a\|P(y_a,\cdot))<\infty$, then
+\[
+\mathbf M_a[X\ne Y]\le\sqrt{\tfrac12D\bigl(\nu_a\big\|P(y_a,\cdot)\bigr)}+(1-\alpha)\mathbf 1_{x_a\ne y_a}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:maximal-coupling-kernel}
+Apply part~(2) of Theorem~\ref{thm:vanhandel:maximal-coupling-kernel} to the three kernels. If $X\ne Y$, then $X\ne\tilde X$ or
+$\tilde X\ne Y$. The first event has probability zero if $x_a=y_a$, and at most $1-\alpha$ otherwise. The second one is bounded by Pinsker's
+inequality.
+\end{proof}
+
 \begin{remark}\label{rem:vanhandel:markov-coupling}
-The notes construct a coupling of the chain with an arbitrary law $\nu$ in parts~(a) and~(b), and prove in part~(c) that
-$\frac\alpha{\sqrt n}\inf_{\mathbf M}\sum_k\mathbf M[X_k\ne Y_k]\le\sqrt{\frac12D(\nu\|\mu)}$. The extension of McDiarmid's inequality is
-deduced from it. The martingale method gives the same constant without a coupling, and it allows weights and contraction rates
-that depend on the time. The transportation inequality itself is not formalized. For a countable state space it is equivalent to part~(2)
-of the theorem by the Bobkov--G\"otze theorem.
+The notes prove the transportation inequality with the coupling of Theorem~\ref{thm:vanhandel:doeblin-coupling-step} at every step, and
+deduce the extension of McDiarmid's inequality. The proofs above go in the other direction. The martingale method gives the same constant
+without a coupling, on every measurable state space. The return to the transportation inequality needs the duality, and it uses that the
+state space is standard Borel.
 \end{remark}
 
 \section{Isoperimetric inequalities and concentration (van Handel, Problem~4.2)}\label{sec:vanhandel:isoperimetry}
@@ -2504,9 +2836,9 @@ Extend $f|_C$ to an $A$-Lipschitz function on $E$ and use Herbst's argument
 \begin{remark}\label{rem:vanhandel:bakry-emery-log-sobolev}
 The notes derive (2) from the Bakry--\'Emery criterion: parts~(a)--(c) of Problem~3.19 differentiate $\mathcal E(\log P_tf,P_tf)$ along
 a reversible semigroup whose carr\'e du champ satisfies the chain rule $\Gamma(f,\phi\circ g)=\Gamma(f,g)\,\phi'\circ g$. These parts are not
-formalized. In the setting of Theorem~2.35 above the generator is bounded. The chain rule makes $\Gamma(f,\cdot)$ a derivation, and a
-bounded derivation of an algebra of bounded functions vanishes (Singer and Wermer), so an abstract version would have no examples
-there. For diffusions one needs the regularity of $P_tf$, which
+formalized. By Theorem~\ref{thm:vanhandel:chain-rule-unbounded} the only operator on all bounded continuous functions with this chain
+rule is zero, so a version in the setting of Theorem~2.35 above, where the generator is bounded, would have no examples.
+For diffusions one needs the regularity of $P_tf$, which
 the direct proof avoids. The direct proof also covers a potential $H$ which is not differentiable, a convex domain and any norm.
 
 The corollary improves the bound of Corollary~\ref{cor:sg-tal:st-log-concave-herbst}, which holds for $\lambda^2A^2/(2\kappa)<4$
@@ -2613,6 +2945,217 @@ Problem~3.20(c) asks for the factor $e^{2(b-a)}$. The factor $e^{b-a}$ above is 
 constants are bounded separately, by $e^{-b}\le Z/Z_0\le e^{-a}$, where $Z$ and $Z_0$ belong to $e^{-V}$ and $e^{-\kappa\|x\|^2/2}$.
 They cancel in $\delta/\varepsilon$, so no bound for them is needed. The potential $V$ is not assumed to be convex or continuous, in contrast to
 Theorem~\ref{thm:vanhandel:log-concave-lsi}.
+\end{remark}
+
+\section{The Gaussian $T_2$ inequality by stochastic calculus (van Handel, Problem~4.11)}\label{sec:vanhandel:girsanov-t2}
+
+Let $W$ be a Brownian motion under $P$ for a filtration $(\mathcal F_t)$, and let $H$ be a predictable process with
+$\int_0^tH_s^2\,ds<\infty$ almost surely for all $t$. The stochastic exponential of $I=\int H\,dW$ is
+$\mathcal E(H)_t=\exp\bigl(\int_0^tH\,dW-\frac12\int_0^tH_s^2\,ds\bigr)$. Tau Ceti provides the It\^o integral, It\^o's formula for a
+function of $W$, the martingale representation theorem in $L^2$, and Girsanov's theorem for bounded $H$. The notes take $T=1$; here
+$T\ge0$ is arbitrary.
+
+\begin{theorem}[It\^o's formula for a function of an It\^o integral]\label{thm:vanhandel:ito-formula}
+  \lean{TauCeti.Probability.IsItoIntegral.ito_formula_comp,
+    TauCeti.Probability.IsItoIntegral.tendstoInMeasure_sum_mul_sub_sq_of_isStronglyPredictable,
+    TauCeti.Probability.IsItoIntegral.exists_eq_mul_stochasticExponential}
+  \leanok
+\litsource{van Handel, Problem~4.11(a), where the formula is used and not proved}
+Let $J=\int H\,dW$.
+\begin{enumerate}
+\item Let $K$ be predictable with continuous paths. Along grids $0=t_0\le\dots\le t_n=t$ whose mesh tends to zero,
+$\sum_jK_{t_j}(J_{t_{j+1}}-J_{t_j})^2\to\int_0^tK_sH_s^2\,ds$ in probability.
+\item Suppose that all values of $x_0+J$ lie in an open interval on which $f$ is twice continuously differentiable. Then
+almost surely, for all $t$,
+\[
+  f(x_0+J_t)=f(x_0)+\int_0^tf'(x_0+J_s)H_s\,dW_s+\frac12\int_0^tf''(x_0+J_s)H_s^2\,ds .
+\]
+\item If $x_0+J_t>0$ for all $t$, then $x_0+J=x_0\,\mathcal E(B)$ with $B=H/(x_0+J)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The process $J^2-\int H^2ds$ is the It\^o integral of $2JH$. Hence the sum is a Riemann sum for the stochastic integral of $2KJH$,
+minus twice a Riemann sum for the integral of $KJ$ against $dJ$, plus a Riemann--Stieltjes sum for $\int KH^2ds$. The first two have the
+same limit in probability.
+(2) Add up the Taylor expansions of $f$ of second order over the grid. The terms of first order tend to the stochastic integral, those of
+second order are given by (1), and the remainder is at most the modulus of continuity of $f''$ along the path times
+$\sum_j(J_{t_{j+1}}-J_{t_j})^2$.
+(3) Apply (2) to the logarithm.
+\end{proof}
+
+\begin{lemma}[Laws under converging densities]\label{lem:vanhandel:converging-densities}
+  \lean{MeasureTheory.tendsto_integral_smul_of_tendsto_integral,
+    ProbabilityTheory.hasLaw_and_indep_withDensity_of_tendsto,
+    TauCeti.Probability.IsItoIntegral.exists_isItoIntegral_truncation}
+  \leanok
+\litsource{not in van Handel; auxiliary results for Problem~4.11(b)}
+\begin{enumerate}
+\item Let $Z_n\ge0$, $Z_n\to Z$ almost everywhere and $\int Z_n\to\int Z<\infty$. If $f_n\to f$ almost everywhere and $\|f_n\|\le C$,
+then $\int Z_nf_n\to\int Zf$.
+\item Let in addition $\int Z_n\,dP=\int Z\,dP=1$ and $Y_n\to Y$ almost surely. If under $Z_nP$ every $Y_n$ has the law $\nu$ and is
+independent of a $\sigma$-algebra $\mathcal G$, then the same holds for $Y$ under $ZP$.
+\item The It\^o integrals of $H1_{\{|H|\le n\}}$ tend to $\int H\,dW$ in probability at each time.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) is dominated convergence with the dominating functions $CZ_n$, whose integrals converge (Pratt's lemma). (2) Apply (1) to
+$f_n=1_A\,g(Y_n)$ with $A\in\mathcal G$ and $g$ bounded and continuous. (3) Along each path, $\int_0^T H^21_{\{|H|>n\}}ds\to0$ by dominated
+convergence.
+\end{proof}
+
+\begin{theorem}[Girsanov's theorem for a stochastic exponential with mean one]\label{thm:vanhandel:girsanov}
+  \lean{TauCeti.Probability.IsItoIntegral.isFilteredPreBrownianReal_sub_integral_of_integral_eq_one}
+  \leanok
+  \uses{lem:vanhandel:converging-densities}
+\litsource{van Handel, Problem~4.11(b)}
+If $E\,\mathcal E(H)_T=1$, then $Y_t=W_t-\int_0^{t\wedge T}H_s\,ds$ is an $(\mathcal F_t)$-Brownian motion under $dQ=\mathcal E(H)_T\,dP$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:converging-densities}
+For $H^n=H1_{\{|H|\le n\}}$ this is Girsanov's theorem for bounded integrands, and $E\,\mathcal E(H^n)_T=1$. By
+Lemma~\ref{lem:vanhandel:converging-densities}(3) a subsequence of $\mathcal E(H^n)_T$ and of the processes $Y^n$ at two fixed times
+$s<t$ converges almost surely. Part (2) of the lemma shows that $Y_t-Y_s$ has the law $N(0,t-s)$ under $Q$ and is independent of $\mathcal F_s$.
+\end{proof}
+
+\begin{theorem}[The entropy is the energy of the drift]\label{thm:vanhandel:drift-entropy}
+  \lean{TauCeti.Probability.IsItoIntegral.klDiv_withDensity_stochasticExponential,
+    TauCeti.Probability.IsItoIntegral.klDiv_gaussianReal_eq,
+    TauCeti.Probability.IsItoIntegral.sub_integral_mul,
+    TauCeti.Probability.IsItoIntegral.memLp_and_integral_sub_eq_zero}
+  \leanok
+  \uses{thm:vanhandel:girsanov}
+\litsource{van Handel, Problem~4.11(d)}
+If $E\,\mathcal E(H)_T=1$ and $dQ=\mathcal E(H)_T\,dP$, then $D(Q\|P)=\frac12E_Q\int_0^TH_s^2\,ds$, where both sides may be infinite. If moreover
+$\nu\ll N(0,T)$ and $\frac{d\nu}{dN(0,T)}(W_T)=\mathcal E(H)_T$ almost surely, then $D(\nu\|N(0,T))=\frac12E_Q\int_0^TH_s^2\,ds$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:girsanov}
+With respect to $Y=W-\int H\,ds$ the integral of $K$ against $W$ is $\int K\,dW=\int K\,dY+\int KH\,ds$. If $E_Q\int_0^TK^2ds<\infty$, then
+$\int_0^TK\,dY$ has mean zero under $Q$ by Theorem~\ref{thm:vanhandel:girsanov}.
+
+Suppose that $E_Q\int_0^TH^2ds<\infty$. For $K=H$ this gives $D(Q\|P)=E_Q\log\mathcal E(H)_T=\frac12E_Q\int_0^TH^2ds$. If the energy is infinite,
+let $K=H^n$ be the truncation. By the Donsker--Varadhan inequality for the function $\log\mathcal E(H^n)_T$, and since $H^nH=(H^n)^2$,
+\[
+  D(Q\|P)\ge E_Q\log\mathcal E(H^n)_T-\log E\,\mathcal E(H^n)_T=\tfrac12E_Q\int_0^T(H^n_s)^2\,ds\longrightarrow\infty .
+\]
+So no stopping times are needed. For the last claim, $D(Q\|P)=D(\nu\|N(0,T))$ since the density is a function of $W_T$.
+\end{proof}
+
+\begin{lemma}[Approximation of a positive density]\label{lem:vanhandel:density-approximation}
+  \lean{MeasureTheory.exists_seq_density,
+    TauCeti.Probability.IsItoIntegral.lintegral_enorm_sub_sq_withDensity,
+    TauCeti.Probability.IsItoIntegral.withDensity_energy_sub_ge_le,
+    TauCeti.exists_locallyBrownianIntegrable_tendsto}
+  \leanok
+  \uses{thm:vanhandel:girsanov}
+\litsource{not in van Handel; auxiliary results for Problem~4.11(a)}
+\begin{enumerate}
+\item Let $\eta>0$ and $\int\eta\,d\mu=1$ for a probability measure $\mu$. There are densities $\eta_k=\varphi_k\circ\eta$ between positive
+constants, with $\varphi_k$ continuous, such that $\eta_k\to\eta$ almost everywhere, $\int|\eta_k-\eta|\,d\mu\le16^{-k}$ and
+$\int\eta_k\log(\eta_k/\eta_{k+1})\,d\mu\le2\cdot16^{-k}$.
+\item Let $\mathcal E(H)_T$ be bounded with mean one, let $H$ and $H'$ have finite energy under $P$, and let $dQ=\mathcal E(H)_T\,dP$. Then
+$E_Q\int_0^T(H-H')^2ds=2\int\mathcal E(H)_T\log\frac{\mathcal E(H)_T}{\mathcal E(H')_T}\,dP$.
+\item If the right side of (2) is at most $4r^2$ and $\int|\mathcal E(H)_T-\eta|\,dP\le r^2$, then
+$(\eta P)\bigl(\int_0^T(H-H')^2ds\ge r\bigr)\le4r+r^2$.
+\item Let $H^k$ be predictable with square integrable paths on $(0,T]$. If the norms of $H^{k+1}-H^k$ in $L^2(0,T)$ are summable along almost every
+path, then $H^k$ converges to a predictable process in $L^2(0,T)$ along almost every path.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:girsanov}
+(1) Cut $\eta$ off at a small and at a large level and divide by the integral. (2) Under $Q$,
+$\log\frac{\mathcal E(H)_T}{\mathcal E(H')_T}=\int(H-H')\,dY+\frac12\int(H-H')^2ds$, and the first term has mean zero. (3) is Markov's inequality,
+together with the change of the measure by at most $r^2$. (4) $L^2(0,T)$ is complete. The limit is the pointwise limit of a subsequence, set to
+zero where it does not exist, so it is predictable.
+\end{proof}
+
+\begin{theorem}[Positive densities are stochastic exponentials]\label{thm:vanhandel:positive-density}
+  \lean{TauCeti.Probability.exists_eq_stochasticExponential_of_mem_Icc,
+    TauCeti.Probability.exists_eq_stochasticExponential}
+  \leanok
+  \uses{thm:vanhandel:ito-formula, lem:vanhandel:density-approximation}
+\litsource{van Handel, Problem~4.11(a), for the density $\eta=\frac{d\nu}{d\mu}(W_1)$; there $\nu\ll\mu$ is assumed only, see
+Theorem~\ref{thm:vanhandel:girsanov-representation}}
+Let $(\mathcal F_t)$ be generated by $W$, and let $\eta>0$ be $\mathcal F_T$-measurable with $E\eta=1$. Then $\eta=\mathcal E(H)_T$ almost surely for a
+predictable process $H$. If $\eta$ lies between two positive constants, then $E\int_0^TH_s^2\,ds<\infty$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:ito-formula, lem:vanhandel:density-approximation}
+Let $a\le\eta\le b$ with $a>0$. By the martingale representation theorem $E[\eta|\mathcal F_t]=1+\int_0^tK\,dW$, and this process stays in $[a,b]$. By
+Theorem~\ref{thm:vanhandel:ito-formula}(3) it is the stochastic exponential of $K/E[\eta|\mathcal F_\cdot]$, which has finite energy.
+
+In general take the densities $\eta_k=\mathcal E(H^k)_T$ of Lemma~\ref{lem:vanhandel:density-approximation}(1). Part (3) with $r=4^{-k}$ and the
+Borel--Cantelli lemma show that $\int_0^T(H^{k+1}-H^k)^2ds<4^{-k}$ for all large $k$, almost surely under $\eta P$. Since $\eta>0$, this holds
+almost surely under $P$. Let $H$ be the limit in part (4). Then $\int_0^TH^k\,dW\to\int_0^TH\,dW$ in probability, so $\mathcal E(H^k)_T\to\mathcal E(H)_T$ in
+probability, and the limit is $\eta$.
+\end{proof}
+
+\begin{theorem}[Which laws come from a drift]\label{thm:vanhandel:girsanov-representation}
+  \lean{TauCeti.Probability.exists_rnDeriv_ae_eq_stochasticExponential_iff,
+    TauCeti.Probability.not_exists_rnDeriv_cond_Ici_ae_eq_stochasticExponential}
+  \leanok
+  \uses{thm:vanhandel:positive-density}
+\litsource{van Handel, Problem~4.11(a), corrected}
+Let $\nu\ll\mu=N(0,T)$, and let $(\mathcal F_t)$ be generated by $W$. There is a predictable $H$ with $\frac{d\nu}{d\mu}(W_T)=\mathcal E(H)_T$ almost surely
+if and only if $\mu\ll\nu$. In particular, for $T>0$ there is no such $H$ for the law $\nu=\mu(\,\cdot\mid[0,\infty))$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:positive-density}
+A stochastic exponential is positive, so $\frac{d\nu}{d\mu}>0$ holds $\mu$-almost everywhere if $H$ exists, that is, $\mu\ll\nu$. The converse is
+Theorem~\ref{thm:vanhandel:positive-density}. The density of $\mu(\,\cdot\mid[0,\infty))$ vanishes on $(-\infty,0)$, which has $\mu$-measure $\frac12$.
+\end{proof}
+
+\begin{remark}
+Part~(a) of the problem assumes only $\nu\ll\mu$. For a density with zeros the martingale $E[\eta|\mathcal F_t]$ is positive before the time~$T$ and
+can reach zero at the time $T$. There the energy of the drift is infinite, and the exponential in the notes has the form
+$e^{\infty-\infty}$. The $T_2$ inequality itself holds for all $\nu\ll\mu$. It follows from the case of equivalent laws by the next lemma.
+\end{remark}
+
+\begin{lemma}[Entropy bounds for equivalent laws are enough]\label{lem:vanhandel:equivalent-laws}
+  \lean{InformationTheory.le_mul_klDiv_of_forall_equivalent}
+  \leanok
+\litsource{not in van Handel; needed because Problem~4.11(a) holds for equivalent laws only}
+Let $\mu$ be a probability measure on a topological space, and let $F$ be a lower semicontinuous function of a probability measure, for the weak
+topology, with values in $[0,\infty]$. If $F(\nu)\le c\,D(\nu\|\mu)$ for all $\nu$ with $\nu\ll\mu\ll\nu$, then this holds for all $\nu\ll\mu$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $\nu_n=(1-\frac1{n+1})\nu+\frac1{n+1}\mu$. The relative entropy is convex, so $D(\nu_n\|\mu)\le D(\nu\|\mu)$, and $\nu_n\to\nu$ weakly.
+\end{proof}
+
+\begin{theorem}[The Gaussian $T_2$ inequality]\label{thm:vanhandel:gaussian-t2}
+  \lean{TauCeti.Probability.IsItoIntegral.wassersteinEDist_sq_map_gaussianReal_le,
+    TauCeti.Probability.wassersteinEDist_two_sq_gaussianReal_le}
+  \leanok
+  \uses{thm:vanhandel:girsanov, thm:vanhandel:drift-entropy, thm:vanhandel:girsanov-representation, lem:vanhandel:equivalent-laws}
+\litsource{van Handel, Problem~4.11(c) for (1), and Problem~4.11 for (2)}
+\begin{enumerate}
+\item If $E\,\mathcal E(H)_T=1$ and $dQ=\mathcal E(H)_T\,dP$, then the law $\nu$ of $W_T$ under $Q$ satisfies
+$W_2(\nu,N(0,T))^2\le T\,E_Q\int_0^TH_s^2\,ds$.
+\item For every probability measure $\nu\ll N(0,T)$, $W_2(\nu,N(0,T))^2\le2T\,D(\nu\|N(0,T))$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:girsanov, thm:vanhandel:drift-entropy, thm:vanhandel:girsanov-representation, lem:vanhandel:equivalent-laws}
+(1) By Theorem~\ref{thm:vanhandel:girsanov} the pair $(W_T,W_T-\int_0^TH\,ds)$ is a coupling of $\nu$ and $N(0,T)$ under $Q$. By the
+Cauchy--Schwarz inequality $\bigl(\int_0^TH\,ds\bigr)^2\le T\int_0^TH^2ds$.
+(2) If also $N(0,T)\ll\nu$, take $H$ from Theorem~\ref{thm:vanhandel:girsanov-representation} and combine (1) with
+Theorem~\ref{thm:vanhandel:drift-entropy}. The squared distance $W_2(\,\cdot\,,N(0,T))^2$ is lower semicontinuous, so
+Lemma~\ref{lem:vanhandel:equivalent-laws} gives the general case.
+\end{proof}
+
+\begin{remark}
+Theorem~\ref{thm:vanhandel:log-concave-t2} contains (2) and holds in every dimension, with a proof by the Pr\'ekopa--Leindler inequality. The proof
+here shows where the entropy goes: it is the energy of the drift that moves $N(0,T)$ to $\nu$. The dimension is one, because the It\^o integral of Tau
+Ceti is defined for a real Brownian motion. Theorem~\ref{thm:vanhandel:t2-tensorization} gives the inequality for product measures.
 \end{remark}
 
 \section{$T_2$ and logarithmic Sobolev inequalities (van Handel, Problem~4.13)}
@@ -4582,40 +5125,262 @@ On a Hilbert space an operator $B$ is dissipative if and only if $\langle Bx,x\r
 this to $B=A+\alpha$ in Theorem~\ref{thm:vanhandel:decay-dissipative}.
 \end{proof}
 
-\begin{remark}
-The notes take a reversible ergodic Markov semigroup with stationary measure $\mu$. Their statement is the case
-where $X$ is the space of functions in $L^2(\mu)$ with mean zero and $\alpha=1/c$: then $\|x\|^2$ is the
-variance and $-\langle Ax,x\rangle$ is the Dirichlet form $\mathcal E(x,x)$. The construction of this
-restricted semigroup from a Markov semigroup is not formalized here.
-\end{remark}
-
-\begin{theorem}[Integral representation of the variance]\label{thm:vanhandel:energy-identity}
-  \lean{TauCeti.Semigroups.StronglyContinuousSemigroup.integral_neg_two_mul_inner_generator_eq,
-    TauCeti.Semigroups.StronglyContinuousSemigroup.integrableOn_neg_two_mul_inner_generator}
+\begin{theorem}[Fixed vectors of a contraction semigroup]\label{thm:vanhandel:fixed-subspace}
+  \lean{ContinuousLinearMap.inner_apply_eq_inner_of_apply_eq_self,
+    TauCeti.Semigroups.StronglyContinuousSemigroup.apply_mem_orthogonal,
+    TauCeti.Semigroups.StronglyContinuousSemigroup.starProjection_orthogonal_apply,
+    TauCeti.Semigroups.StronglyContinuousSemigroup.norm_starProjection_orthogonal_le_exp_iff}
   \leanok
-\litsource{van Handel, Corollary~2.30}
-Let $X$ be a real Hilbert space, $A$ dissipative, $x\in D(A)$ and suppose $\|S_tx\|^2\to L$ as
-$t\to\infty$. Then $t\mapsto-2\langle S_tAx,S_tx\rangle$ is integrable on $(0,\infty)$ and
+  \uses{thm:vanhandel:poincare-decay}
+\litsource{van Handel, Theorem~2.18, $1\Leftrightarrow2$, for a contraction semigroup on any real Hilbert space}
+Let $S_t$ be a strongly continuous contraction semigroup on a real Hilbert space $X$ with generator $A$. Let $K\subseteq X$ be a closed subspace with $S_tx=x$ for all
+$x\in K$ and $t\ge0$, let $P$ be the orthogonal projection onto $K^\perp$, and $\alpha\in\mathbb R$. Then $S_t$ maps $K^\perp$ into itself, $PS_t=S_tP$, and
 \[
-\int_0^\infty-2\langle S_tAx,S_tx\rangle\,dt=\|x\|^2-L.
+\|PS_tx\|\le e^{-\alpha t}\|Px\|\ \text{ for all }x\in X,\ t\ge0
+\quad\Longleftrightarrow\quad
+\alpha\|Px\|^2\le-\langle Ax,x\rangle\ \text{ for all }x\in D(A).
 \]
 \end{theorem}
 \begin{proof}
   \leanok
-The derivative of $t\mapsto\|S_tx\|^2$ is $2\langle AS_tx,S_tx\rangle=2\langle S_tAx,S_tx\rangle$, which is
+Let $T$ be a contraction with $Tk=k$. Then $\|T^*k-k\|^2=\|T^*k\|^2-2\langle k,Tk\rangle+\|k\|^2\le0$, so $T^*k=k$ and $\langle k,Tx\rangle=\langle k,x\rangle$ for all $x$. So
+$S_t$ preserves $K^\perp$, and it commutes with $P$ because it is the identity on $K$. For $x\in D(A)$ the vector $Px$ is in $D(A)$ with $APx=Ax\in K^\perp$, so
+$\langle Ax,x\rangle=\langle APx,Px\rangle$. Apply Theorem~\ref{thm:vanhandel:poincare-decay} to the restriction of $S_t$ to $K^\perp$.
+\end{proof}
+
+\begin{theorem}[Poincar\'e inequality for Markov semigroups]\label{thm:vanhandel:markov-poincare}
+  \lean{TauCeti.Semigroups.StronglyContinuousSemigroup.variance_apply_le_exp_iff,
+    TauCeti.Semigroups.StronglyContinuousSemigroup.integral_apply_eq_integral}
+  \leanok
+  \uses{thm:vanhandel:fixed-subspace}
+\litsource{van Handel, Theorem~2.18, $1\Leftrightarrow2$, with $\alpha=1/c$; no reversibility is needed (Remark~2.19)}
+Let $\mu$ be a probability measure and $P_t$ a strongly continuous contraction semigroup on $L^2(\mu)$ with $P_t1=1$. Let $A$ be its generator and
+$\mathcal E(f,f)=-\langle Af,f\rangle$. Then $\mu(P_tf)=\mu f$, and for $\alpha\in\mathbb R$
+\[
+\mathrm{Var}_\mu[P_tf]\le e^{-2\alpha t}\,\mathrm{Var}_\mu[f]\ \text{ for all }f\in L^2(\mu),\ t\ge0
+\quad\Longleftrightarrow\quad
+\alpha\,\mathrm{Var}_\mu[f]\le\mathcal E(f,f)\ \text{ for all }f\in D(A).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Take for $K$ the constant functions in Theorem~\ref{thm:vanhandel:fixed-subspace}. Then $K^\perp$ is the space of functions with mean zero, $Pf=f-\mu f$, and
+$\|Pf\|^2=\mathrm{Var}_\mu[f]$.
+\end{proof}
+
+\begin{definition}[The operator of a Markov kernel on $L^p$]\label{def:vanhandel:kernel-lp-operator}
+  \lean{ProbabilityTheory.Kernel.lpOperator, ProbabilityTheory.Kernel.coeFn_lpOperator,
+    ProbabilityTheory.Kernel.lpOperator_toLp, ProbabilityTheory.Kernel.memLp_integral_of_comp_eq,
+    ProbabilityTheory.Kernel.ae_integrable_of_comp_eq, ProbabilityTheory.Kernel.ae_integral_congr_of_comp_eq}
+  \leanok
+\litsource{van Handel, Lemma~2.7 and Remark~2.8, for functions with values in a normed space and a measure that need not be invariant}
+Let $\kappa$ be a Markov kernel from $\mathcal X$ to $\mathcal Y$, $\mu$ a finite measure on $\mathcal X$, $\mu\kappa=\int\mu(dx)\,\kappa(x,\cdot)$ and $1\le p\le\infty$. The operator
+$P_\kappa:L^p(\mu\kappa)\to L^p(\mu)$ is $P_\kappa f(x)=\int f(y)\,\kappa(x,dy)$. It is well defined: if $f=g$ $\mu\kappa$-almost everywhere, then $P_\kappa f=P_\kappa g$
+$\mu$-almost everywhere. If $\mu$ is invariant, $\mu\kappa=\mu$, then $P_\kappa$ is an operator on $L^p(\mu)$.
+\end{definition}
+
+\begin{lemma}[Properties of the operator of a Markov kernel]\label{lem:vanhandel:kernel-lp-operator}
+  \lean{ProbabilityTheory.Kernel.norm_lpOperator_le_one, ProbabilityTheory.Kernel.eLpNorm_integral_le_of_comp_eq, ProbabilityTheory.Kernel.lpOperator_const,
+    ProbabilityTheory.Kernel.lpOperator_comp, ProbabilityTheory.Kernel.IsReversible.inner_lpOperator_left}
+  \leanok
+  \uses{def:vanhandel:kernel-lp-operator}
+\litsource{van Handel, Lemma~2.7; (4) is the equivalence of the two forms of reversibility}
+\begin{enumerate}
+\item $\|P_\kappa f\|_{L^p(\mu)}\le\|f\|_{L^p(\mu\kappa)}$.
+\item $P_\kappa c=c$ for every constant $c$.
+\item If $\eta$ is a Markov kernel from $\mathcal Y$ to $\mathcal Z$, then the kernel $\int\kappa(x,dy)\,\eta(y,\cdot)$ has the operator $P_\kappa P_\eta$ on $L^p(\mu\kappa\eta)$.
+\item If $\kappa$ is reversible for $\mu$, then $\langle P_\kappa f,g\rangle=\langle f,P_\kappa g\rangle$ for $f,g\in L^2(\mu)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) is Jensen's inequality. (2) and (3) follow from the definition, with Fubini's theorem for kernels in (3). (4) Both sides are integrals of a product for the law
+$\mu(dx)\,\kappa(x,dy)$, which is symmetric under exchange of $x$ and $y$.
+\end{proof}
+
+\begin{theorem}[Semigroup of a Markov process]\label{thm:vanhandel:kernel-semigroup}
+  \lean{ProbabilityTheory.Kernel.lpSemigroup, ProbabilityTheory.Kernel.lpSemigroup_apply, ProbabilityTheory.Kernel.coeFn_lpSemigroup,
+    ProbabilityTheory.Kernel.norm_lpSemigroup_le_one, ProbabilityTheory.Kernel.isFormalAdjoint_generator_lpSemigroup}
+  \leanok
+  \uses{lem:vanhandel:kernel-lp-operator}
+\litsource{van Handel, Lemma~2.7 and the paragraph after it; strong continuity is implicit in the notes}
+Let $\kappa_t$, $t\ge0$, be Markov kernels on a normal topological space with $\kappa_{s+t}=\int\kappa_s(\cdot,dy)\,\kappa_t(y,\cdot)$, and let $\mu$ be a finite weakly
+regular measure that is invariant under all of them. Suppose that for every bounded continuous $g$ one has $\int g\,d\kappa_t(x,\cdot)\to g(x)$ as $t\to0$, for almost every $x$.
+Then for $1\le p<\infty$ the operators $P_t=P_{\kappa_t}$ are a strongly continuous contraction semigroup on $L^p(\mu)$. If the kernels are reversible, then the generator on
+$L^2(\mu)$ is symmetric.
+\end{theorem}
+\begin{proof}
+  \leanok
+For bounded continuous $g$, dominated convergence gives $P_tg\to g$ in $L^p(\mu)$. These functions are dense and $\|P_t\|\le1$, so $P_tf\to f$ for every $f$. Since the limit is taken at
+$t=0$ too, $P_0=1$. The semigroup law is Lemma~\ref{lem:vanhandel:kernel-lp-operator}(3).
+\end{proof}
+
+\begin{corollary}[Poincar\'e inequality for Markov processes]\label{thm:vanhandel:process-poincare}
+  \lean{ProbabilityTheory.Kernel.variance_integral_le_exp_iff}
+  \leanok
+  \uses{thm:vanhandel:kernel-semigroup, thm:vanhandel:markov-poincare}
+\litsource{van Handel, Theorem~2.18, $1\Leftrightarrow2$, with $\alpha=1/c$}
+In the setting of Theorem~\ref{thm:vanhandel:kernel-semigroup}, let $\mu$ be a probability measure and $A$ the generator on $L^2(\mu)$. Then
+$\mathrm{Var}_\mu[P_tf]\le e^{-2\alpha t}\,\mathrm{Var}_\mu[f]$ for all $t\ge0$ and all square integrable $f$ if and only if $\alpha\,\mathrm{Var}_\mu[f]\le-\langle Af,f\rangle$ for all
+$f\in D(A)$.
+\end{corollary}
+\begin{proof}
+  \leanok
+Apply Theorem~\ref{thm:vanhandel:markov-poincare} to $P_t$.
+\end{proof}
+
+\begin{remark}
+Positivity of $P_t$ is not used in Theorem~\ref{thm:vanhandel:markov-poincare}, and the invariance of $\mu$ is a conclusion there: it follows from $\|P_t\|\le1$ and $P_t1=1$.
+\end{remark}
+
+\begin{theorem}[Integral representation of the variance]\label{thm:vanhandel:energy-identity}
+  \lean{TauCeti.Semigroups.StronglyContinuousSemigroup.integral_neg_two_mul_inner_of_mem_graph,
+    TauCeti.Semigroups.StronglyContinuousSemigroup.hasDerivAt_realOperator_of_mem_graph,
+    TauCeti.Semigroups.StronglyContinuousSemigroup.inner_nonpos_of_mem_graph,
+    TauCeti.Semigroups.StronglyContinuousSemigroup.realOperator_mem_graph,
+    TauCeti.Semigroups.StronglyContinuousSemigroup.integral_neg_two_mul_inner_generator_eq,
+    TauCeti.Semigroups.StronglyContinuousSemigroup.integrableOn_neg_two_mul_inner_generator}
+  \leanok
+\litsource{van Handel, Corollary~2.30}
+Let $X$ be a real Hilbert space, $A$ dissipative, and $x\in X$ with $S_tx\in D(A)$ for every $t>0$. Suppose $\|S_tx\|^2\to L$ as
+$t\to\infty$. Then $t\mapsto-2\langle AS_tx,S_tx\rangle$ is integrable on $(0,\infty)$ and
+\[
+\int_0^\infty-2\langle AS_tx,S_tx\rangle\,dt=\|x\|^2-L.
+\]
+In particular this holds for $x\in D(A)$, where $AS_tx=S_tAx$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For $t>0$ the derivative of $t\mapsto\|S_tx\|^2$ is $2\langle AS_tx,S_tx\rangle$, since $S_sx=S_{s-t/2}(S_{t/2}x)$ with $S_{t/2}x\in D(A)$. It is
 not positive because $A$ is dissipative. Apply the fundamental theorem of calculus on $(0,\infty)$; the sign of
 the derivative gives integrability.
 \end{proof}
 
+\begin{theorem}[Smoothing by symmetric semigroups]\label{thm:vanhandel:symmetric-smoothing}
+  \lean{TauCeti.Semigroups.StronglyContinuousSemigroup.realOperator_mem_generator_domain,
+    TauCeti.Semigroups.StronglyContinuousSemigroup.exists_forall_realOperator_mem_graph,
+    TauCeti.Semigroups.StronglyContinuousSemigroup.two_mul_sq_mul_norm_sq_realOperator_generator_le,
+    TauCeti.Semigroups.StronglyContinuousSemigroup.inner_realOperator_left}
+  \leanok
+\litsource{A standard fact, not stated in van Handel's notes; it is used implicitly in Corollary~2.30, where $\mathcal E(P_tf,P_tf)$ appears for every $f$}
+Let $X$ be a real Hilbert space and $S_t$ a strongly continuous contraction semigroup with symmetric generator $A$. Then $S_tx\in D(A)$ for every $x\in X$ and
+$t>0$, and $2t^2\|S_tAx\|^2\le\|x\|^2$ for $x\in D(A)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $x\in D(A)$, $T>0$ and $e(t)=\langle S_tAx,S_tx\rangle\le0$. Every $S_t$ is self-adjoint, so $e(t)=\langle Ax,S_{2t}x\rangle$ and
+$e'(t)=2\|S_tAx\|^2$. The function
+\[
+\Phi(t)=\|S_tx\|^2-2t\,e(t)+2t^2\|S_TAx\|^2
+\]
+has the derivative $\Phi'(t)=4t\bigl(\|S_TAx\|^2-\|S_tAx\|^2\bigr)$, which is not positive on $[0,T]$ because the norm decreases along orbits. So
+$2T^2\|S_TAx\|^2\le\Phi(T)\le\Phi(0)=\|x\|^2$. For $x\in X$ choose $x_n\in D(A)$ with $x_n\to x$. By the bound $AS_Tx_n=S_TAx_n$ is a Cauchy sequence, and
+$S_Tx_n\to S_Tx$. Since $A$ is closed, $S_Tx\in D(A)$.
+\end{proof}
+
+\begin{theorem}[Integral representation of the variance for every function]\label{thm:vanhandel:energy-identity-every}
+  \lean{TauCeti.Semigroups.StronglyContinuousSemigroup.exists_integral_neg_two_mul_inner_eq}
+  \leanok
+  \uses{thm:vanhandel:energy-identity, thm:vanhandel:symmetric-smoothing}
+\litsource{van Handel, Corollary~2.30}
+Let $S_t$ be a strongly continuous contraction semigroup on a real Hilbert space $X$ with symmetric generator $A$, let $x\in X$ and suppose $\|S_tx\|^2\to L$. Then
+$t\mapsto-2\langle AS_tx,S_tx\rangle$ is integrable on $(0,\infty)$ with integral $\|x\|^2-L$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By Theorem~\ref{thm:vanhandel:symmetric-smoothing} the orbit lies in $D(A)$ for $t>0$. Apply Theorem~\ref{thm:vanhandel:energy-identity}.
+\end{proof}
+
+\begin{corollary}[Variance as an integral of the Dirichlet form]\label{thm:vanhandel:variance-dirichlet}
+  \lean{TauCeti.Semigroups.StronglyContinuousSemigroup.exists_integral_neg_two_mul_inner_eq_variance,
+    ProbabilityTheory.Kernel.exists_integral_neg_two_mul_inner_eq_variance}
+  \leanok
+  \uses{thm:vanhandel:energy-identity-every, thm:vanhandel:kernel-semigroup}
+\litsource{van Handel, Corollary~2.30}
+Let $\mu$ be a probability measure and $P_t$ a strongly continuous contraction semigroup on $L^2(\mu)$ with symmetric generator $A$. Let $f\in L^2(\mu)$ with
+$P_tf\to\mu f$ in $L^2(\mu)$. Then, with $\mathcal E(g,g)=-\langle Ag,g\rangle$,
+\[
+\mathrm{Var}_\mu[f]=2\int_0^\infty\mathcal E(P_tf,P_tf)\,dt.
+\]
+This applies to the semigroup of Theorem~\ref{thm:vanhandel:kernel-semigroup} if the kernels are reversible.
+\end{corollary}
+\begin{proof}
+  \leanok
+Here $L=(\mu f)^2$ in Theorem~\ref{thm:vanhandel:energy-identity-every}, and $\|f\|^2-(\mu f)^2=\mathrm{Var}_\mu[f]$.
+\end{proof}
+
 \begin{remark}
 For an ergodic Markov semigroup and $x=f-\mu f$ one has $L=0$, and the identity reads
-$\mathrm{Var}_\mu[f]=2\int_0^\infty\mathcal E(P_tf,P_tf)\,dt$. The notes state it for every $f$; here $x$ is in
-the domain of the generator. The extension to all $x$, where the integrand is defined only for $t>0$, is not
-formalized.
+$\mathrm{Var}_\mu[f]=2\int_0^\infty\mathcal E(P_tf,P_tf)\,dt$. The notes state it for every $f$. For a reversible
+semigroup this is Corollary~\ref{thm:vanhandel:variance-dirichlet}. Without reversibility $P_tf$ need not be in the domain of the generator, and then the integrand is
+not defined; Theorem~\ref{thm:vanhandel:energy-identity} therefore has this as a hypothesis.
 \end{remark}
+
+\begin{lemma}[A criterion for the domain of the generator]\label{lem:vanhandel:kernel-generator}
+  \lean{ProbabilityTheory.Kernel.toLp_mem_graph_generator_lpSemigroup}
+  \leanok
+  \uses{thm:vanhandel:kernel-semigroup}
+\litsource{auxiliary; used for van Handel, Lemma~2.22}
+In the setting of Theorem~\ref{thm:vanhandel:kernel-semigroup}, let $1\le p<\infty$ and $f,g\in L^p(\mu)$. Suppose that
+$t^{-1}\bigl(P_tf(x)-f(x)\bigr)\to g(x)$ as $t\downarrow0$ for $\mu$-almost every $x$, and that for small $t$ these quotients are bounded by a fixed
+function of $L^p(\mu)$. Then $f$ is in the domain of the generator $A$ of the semigroup on $L^p(\mu)$, and $Af=g$.
+\end{lemma}
+\begin{proof}
+  \leanok
+By dominated convergence the quotients converge to $g$ in $L^p(\mu)$, which is the definition of $Af=g$.
+\end{proof}
+
+\begin{theorem}[The Ornstein--Uhlenbeck semigroup on $L^p$ and its generator]\label{thm:vanhandel:ou-lp-semigroup}
+  \lean{ProbabilityTheory.ouLpSemigroup, ProbabilityTheory.coeFn_ouLpSemigroup, ProbabilityTheory.norm_ouLpSemigroup_le_one,
+    ProbabilityTheory.tendsto_integral_ouKernel_zero, ProbabilityTheory.exists_abs_ouSemigroup_sub_le,
+    ProbabilityTheory.memLp_and_memLp_ouGenerator, ProbabilityTheory.toLp_mem_graph_generator_ouLpSemigroup,
+    ProbabilityTheory.isFormalAdjoint_generator_ouLpSemigroup}
+  \leanok
+  \uses{thm:vanhandel:kernel-semigroup, lem:vanhandel:kernel-generator}
+\litsource{van Handel, Lemma~2.22, in $\mathbb R^n$ and on $L^p$}
+Let $\gamma$ be the standard Gaussian law of $\mathbb R^n$ and $1\le p<\infty$. The operators
+$P_tf(x)=\mathbf Ef(e^{-t}x+\sqrt{1-e^{-2t}}\,Z)$, $Z\sim\gamma$, are a strongly continuous contraction semigroup on $L^p(\gamma)$. If $f\in C^2$ and
+$\|\nabla^2f\|$ has polynomial growth, then $f$ is in the domain of its generator $A$, and
+\[
+Af=\Delta f-\langle x,\nabla f\rangle .
+\]
+On $L^2(\gamma)$ the generator $A$ is symmetric.
+\end{theorem}
+\begin{proof}
+  \leanok
+The composition rule, the invariance of $\gamma$ and the reversibility of the kernels are theorems of Tau~Ceti, and $P_tg(x)\to g(x)$ for bounded
+continuous $g$ by dominated convergence. So Theorem~\ref{thm:vanhandel:kernel-semigroup} applies. Let $Lf=\Delta f-\langle x,\nabla f\rangle$. By
+the backward equation $\partial_tP_tf(x)=P_t(Lf)(x)$ for $t\ge0$, and $Lf$ has polynomial growth, so
+$|P_tf(x)-f(x)|\le tD(2+\|x\|)^k$ for some $D$ and $k$. Apply Lemma~\ref{lem:vanhandel:kernel-generator}.
+\end{proof}
+
+\begin{remark}
+The notes compute $\frac{d}{dt}P_tf(x)$ at a fixed point $x$. The generator is a limit in $L^2(\gamma)$; the bound on the difference quotients in the proof
+of Theorem~\ref{thm:vanhandel:ou-lp-semigroup} supplies this step.
+\end{remark}
+
+\begin{theorem}[Poincar\'e inequality and variance on the whole domain]\label{thm:vanhandel:ou-poincare-domain}
+  \lean{ProbabilityTheory.variance_le_neg_inner_generator_ouLpSemigroup,
+    ProbabilityTheory.exists_integral_neg_two_mul_inner_ouLpSemigroup_eq_variance}
+  \leanok
+  \uses{thm:vanhandel:ou-lp-semigroup, thm:vanhandel:kernel-semigroup, thm:vanhandel:variance-dirichlet}
+\litsource{van Handel, Theorem~2.25 and Corollary~2.30, for the Dirichlet form $\mathcal E(f,f)=-\langle Af,f\rangle$ of the Ornstein--Uhlenbeck semigroup in $\mathbb R^n$}
+Let $A$ be the generator of the Ornstein--Uhlenbeck semigroup on $L^2(\gamma)$ and $\mathcal E(f,f)=-\langle Af,f\rangle$. Then
+$\mathrm{Var}_\gamma[f]\le\mathcal E(f,f)$ for every $f$ in the domain of $A$, and
+\[
+\mathrm{Var}_\gamma[f]=2\int_0^\infty\mathcal E(P_tf,P_tf)\,dt\qquad\text{for every }f\in L^2(\gamma).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+By the Hermite expansion (Tau~Ceti) $\mathrm{Var}_\gamma[P_tf]\le e^{-2t}\,\mathrm{Var}_\gamma[f]$. This is equivalent to the first claim by
+the variance form of Theorem~2.18, $1\Leftrightarrow2$, for transition kernels. It also gives $P_tf\to\gamma f$ in $L^2(\gamma)$, so
+Corollary~\ref{thm:vanhandel:variance-dirichlet} gives the second claim.
+\end{proof}
 
 \begin{theorem}[Covariance identities]\label{thm:vanhandel:covariance-identities}
   \lean{TauCeti.Semigroups.StronglyContinuousSemigroup.two_mul_integral_neg_inner_generator_eq,
+    TauCeti.Semigroups.StronglyContinuousSemigroup.two_mul_integral_neg_inner_of_mem_graph,
     TauCeti.Semigroups.StronglyContinuousSemigroup.integral_neg_inner_generator_eq,
     TauCeti.Semigroups.StronglyContinuousSemigroup.integral_inner_generator_add_inner_generator,
     TauCeti.Semigroups.StronglyContinuousSemigroup.integrableOn_inner_generator_add_inner_generator,
@@ -4631,25 +5396,238 @@ Suppose that $\langle S_tx,S_ty\rangle\to L$ as $t\to\infty$. All integrands bel
 \item If $A$ is symmetric, then $\displaystyle2\int_0^\infty-\langle S_tAx,S_ty\rangle\,dt=\langle x,y\rangle-L$.
 \item If $A$ is symmetric, then $\displaystyle\int_0^\infty-\langle Ax,S_ty\rangle\,dt=\langle x,y\rangle-L$.
 \end{enumerate}
+If $A$ is symmetric, then (2) holds for all $x,y\in X$, with $AS_tx$ in place of $S_tAx$.
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:vanhandel:energy-identity, thm:vanhandel:decay-dissipative}
+  \uses{thm:vanhandel:energy-identity, thm:vanhandel:symmetric-smoothing, thm:vanhandel:decay-dissipative}
 (1) The derivative of $\langle S_tx,S_ty\rangle$ is $\langle S_tAx,S_ty\rangle+\langle S_tx,S_tAy\rangle$. By polarization it is
 $\frac12(q_{x+y}-q_x-q_y)$ with $q_z(t)=2\langle S_tAz,S_tz\rangle$. The norms $\|S_tz\|$ decrease, so they converge, and $q_z$ is
 integrable by Theorem~\ref{thm:vanhandel:energy-identity}. Apply the fundamental theorem of calculus on $(0,\infty)$.
 
 (2) and (3) If $A$ is symmetric, then every $S_t$ is self-adjoint, and
 $\langle S_tAx,S_ty\rangle=\langle Ax,S_{2t}y\rangle=\langle x,S_{2t}Ay\rangle=\langle S_tx,S_tAy\rangle$. This turns (1) into (2), and the
-substitution $t\mapsto t/2$ turns (2) into (3).
+substitution $t\mapsto t/2$ turns (2) into (3). For general $x$ and $y$ the orbits of $x$, $y$ and $x+y$ lie in $D(A)$ for $t>0$ by
+Theorem~\ref{thm:vanhandel:symmetric-smoothing}. Polarize the identity of Theorem~\ref{thm:vanhandel:energy-identity}, and use
+$\langle AS_ty,S_tx\rangle=\langle AS_tx,S_ty\rangle$.
 \end{proof}
 
 \begin{remark}
 For a reversible ergodic Markov semigroup with stationary measure $\mu$ take $X=L^2(\mu)$, $x=f$ and $y=g$. Then
 $L=\mu f\,\mu g$ by ergodicity, $-\langle Af,g\rangle=\mathcal E(f,g)$, and (2) and (3) are the formulas
-$\mathrm{Cov}_\mu(f,g)=2\int_0^\infty\mathcal E(P_tf,P_tg)\,dt=\int_0^\infty\mathcal E(f,P_tg)\,dt$ of Problem~2.11~(a) and (b), for $f$
-and $g$ in the domain of the generator. Part (c) of the problem is Theorem~\ref{thm:vanhandel:pitt}.
+$\mathrm{Cov}_\mu(f,g)=2\int_0^\infty\mathcal E(P_tf,P_tg)\,dt=\int_0^\infty\mathcal E(f,P_tg)\,dt$ of Problem~2.11~(a) and (b): the
+first for all $f$ and $g$, the second for $f$ and $g$ in the domain of the generator. Part (c) of the problem is Theorem~\ref{thm:vanhandel:pitt}.
 \end{remark}
+
+\section{Generators, exponential laws and weak dependence (van Handel, Problems~2.6 and 2.8--2.10)}\label{sec:vanhandel:exponential-poincare}
+
+\begin{theorem}[Convex functions and the generator]\label{thm:vanhandel:convex-generator}
+  \lean{ProbabilityTheory.Kernel.ae_map_integral_le_integral,
+    ProbabilityTheory.Kernel.ae_hasSubgradientWithinAt_apply_le_of_tendstoInMeasure,
+    ProbabilityTheory.Kernel.ae_deriv_mul_le_of_tendstoInMeasure}
+  \leanok
+\litsource{van Handel, Problem~2.6(b) and~(c); the values in a Banach space and the subgradients are an extension}
+Let $E$ be a real Banach space, $s\subseteq E$ a closed set and $\varphi:s\to\mathbb R$ convex and continuous. Let $\mu$ be a measure and $f$ a function with
+values in $s$.
+\begin{enumerate}
+\item If $\kappa$ is a Markov kernel and $f$ and $\varphi\circ f$ are integrable for the measure $\mu\kappa$, then $\varphi(\kappa f)\le\kappa(\varphi\circ f)$
+  $\mu$-almost everywhere.
+\item Let $\kappa_n$ be Markov kernels and $a_n\ge0$ numbers, with the integrability in (1) for every $\kappa_n$. The index $n$ runs through any set with
+  a countably generated filter, for example $n\to\infty$, or $n=t>0$ and $t\downarrow0$. Suppose that
+  $a_n(\kappa_nf-f)\to F$ and $a_n(\kappa_n(\varphi\circ f)-\varphi\circ f)\to G$ in $\mu$-measure. Then for $\mu$-almost every $x$ we have $g(F(x))\le G(x)$
+  for every subgradient $g$ of $\varphi$ at the point $f(x)$.
+\item If in addition $E=s=\mathbb R$ and $\varphi$ is differentiable, then $\varphi'(f)\,F\le G$ $\mu$-almost everywhere.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) is Jensen's inequality for the probability measures $\kappa(x,\cdot)$. For (2) pass to a subsequence along which both sequences converge almost
+everywhere. By the definition of a subgradient and by (1),
+\[
+g\bigl(a_n(\kappa_nf-f)(x)\bigr)\le a_n\bigl(\varphi(\kappa_nf(x))-\varphi(f(x))\bigr)\le a_n\bigl(\kappa_n(\varphi\circ f)-\varphi\circ f\bigr)(x).
+\]
+Let $n\to\infty$. For (3) take $g=\varphi'(f(x))$.
+\end{proof}
+
+\begin{remark}
+For a Markov semigroup $P_t$ with generator $\mathscr L$ on $L^p(\mu)$ take the kernels $P_t$ and the numbers $1/t$ with $t\downarrow0$. If $f$ and $\varphi(f)$ are in
+the domain, then both limits exist in $L^p(\mu)$, hence in measure, and (3) is the inequality $\mathscr L\varphi(f)\ge\varphi'(f)\mathscr Lf$ of
+Problem~2.6(c). Problem~2.6(a), $\mu(\mathscr Lf)=0$, is part of Theorem~\ref{thm:vanhandel:stationary-generator}.
+\end{remark}
+
+\begin{theorem}[The martingale of a Markov process]\label{thm:vanhandel:generator-martingale}
+  \lean{TauCeti.Semigroups.StronglyContinuousSemigroup.sub_eq_integral_generator,
+    ProbabilityTheory.martingale_sub_integral_generator,
+    ProbabilityTheory.martingale_comp_sub_integral_generator_of_measurePreserving,
+    ProbabilityTheory.martingale_comp_sub_integral_generator_zeroAtInfty}
+  \leanok
+\litsource{van Handel, Problem~2.6(d); part (b) for Feller processes is an extension}
+Let $(X_t)_{t\ge0}$ be a progressively measurable process with the Markov property $\mathbf E[f(X_t)\mid\mathcal F_s]=(P_{t-s}f)(X_s)$ for $s\le t$, where $P_t$
+is a strongly continuous semigroup with generator $\mathscr L$. Assume one of the following.
+\begin{enumerate}
+\item[(a)] $X_t$ has the law $\mu$ for every $t$, and $P_t$ acts on $L^p(\mu)$, where $1\le p\le\infty$.
+\item[(b)] $P_t$ acts on the space $C_0(E)$ of continuous functions vanishing at infinity.
+\end{enumerate}
+Then $f(X_t)-\int_0^t\mathscr Lf(X_s)\,ds$ is a martingale for every $f\in\operatorname{Dom}(\mathscr L)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For a continuous linear map $\varphi$ and $f\in\operatorname{Dom}(\mathscr L)$ the function $s\mapsto\varphi(P_sf)$ has the continuous derivative
+$\varphi(P_s\mathscr Lf)$, so $\varphi(P_tf-f)=\int_0^t\varphi(P_s\mathscr Lf)\,ds$. Let $s\le t$ and $A\in\mathcal F_s$, and take
+$\varphi(g)=\mathbf E[1_A\,g(X_s)]$. By the Markov property and Fubini's theorem
+\[
+\mathbf E\bigl[1_A(f(X_t)-f(X_s))\bigr]=\varphi(P_{t-s}f-f)=\int_0^{t-s}\varphi(P_u\mathscr Lf)\,du=\mathbf E\Bigl[1_A\int_s^t\mathscr Lf(X_u)\,du\Bigr].
+\]
+The proof uses only that the maps $f\mapsto f(X_t)$ from the space of observables to $L^1(\mathbf P)$ are uniformly bounded. The Lean statement
+\texttt{martingale\_sub\_integral\_generator} has this form and contains both cases.
+\end{proof}
+
+\begin{theorem}[The variance of the maximum of a Gaussian vector]\label{thm:vanhandel:gaussian-sup-variance}
+  \lean{ProbabilityTheory.HasSubgaussianMGF.variance_le, ProbabilityTheory.IsGaussianProcess.variance_iSup_le,
+    LipschitzWith.variance_comp_multivariateGaussian_le}
+  \leanok
+\litsource{van Handel, Problem~2.8(a) and~(b), with Problem~3.1(a); countable index sets, the uniform norm and vectors which are not centered are an extension}
+\begin{enumerate}
+\item If $X-\mathbf EX$ is $\sigma^2$-subgaussian, then $\mathrm{Var}[X]\le\sigma^2$.
+\item Let $(X_t)_{t\in T}$ be a Gaussian process on a countable set $T$ whose paths are almost surely bounded above. If $\mathrm{Var}[X_t]\le c$ for every $t$,
+  then $\mathrm{Var}[\sup_tX_t]\le c$.
+\item Let $X$ be a Gaussian vector in $\mathbb R^n$ whose coordinates have variance at most $a$. If $|f(x)-f(y)|\le K\max_i|x_i-y_i|$, then
+  $\mathrm{Var}[f(X)]\le K^2a$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Compare the terms of second order in $\mathbf Ee^{\lambda(X-\mathbf EX)}\le e^{\lambda^2\sigma^2/2}$ at $\lambda=0$. (2) and (3) follow from (1), because the
+supremum and $f(X)$ are subgaussian with the variance proxies $c$ and $K^2a$. This is the Borell--TIS inequality, proved in Tau~Ceti.
+\end{proof}
+
+\begin{remark}[Problem~2.8]
+The notes derive Problem~2.8 from the Gaussian Poincar\'e inequality, Corollary~2.27, instead of concentration. That inequality is
+\texttt{ProbabilityTheory.memLp\_and\_variance\_le\_integral\_norm\_fderiv\_sq\_stdGaussian} for locally Lipschitz functions. Part (a) of the problem, for
+a function which is $L$-Lipschitz for the Euclidean norm, follows from it because $\|\nabla f\|\le L$. The proof in part (c), by the central limit theorem and
+random signs, is \texttt{ProbabilityTheory.variance\_gaussianReal\_le\_integral\_sq\_deriv\_of\_bounded} in dimension one. For independent standard
+Gaussian variables the variance of the maximum is much smaller than in (2): it is at most $4/(2+\log n)$, by \texttt{ProbabilityTheory.variance\_iSup\_stdGaussian\_le}.
+\end{remark}
+
+\begin{theorem}[A weighted Poincar\'e inequality on the line]\label{thm:vanhandel:weighted-poincare}
+  \lean{ProbabilityTheory.evariance_le_lintegral_sq_mul_tail, ProbabilityTheory.evariance_le_setLIntegral_deriv_sq_mul}
+  \leanok
+\litsource{not stated in van Handel; it is used here for Problem~2.9(a)}
+Let $\mu$ be a probability measure on $\mathbb R$ with a finite first moment and mean $m$, which lives on an interval $I$. Put
+$w(s)=\int_{[s,\infty)}(x-m)\,\mu(dx)$. If $f$ is differentiable on $I$ and $w\le v$ for a positive continuous function $v$ on $I$, then
+\[
+\mathrm{Var}_\mu[f]\le\int_If'(s)^2\,v(s)\,ds .
+\]
+Both sides may be infinite.
+\end{theorem}
+\begin{proof}
+  \leanok
+If the right side is finite, then $f'$ is integrable on compact subintervals of $I$. By the Cauchy--Schwarz inequality
+$(f(x)-f(y))^2\le|x-y|\int_{[x\wedge y,x\vee y]}f'(s)^2\,ds$. Integrate over $x$ and $y$ with respect to $\mu\otimes\mu$. The left side becomes
+$2\,\mathrm{Var}_\mu[f]$, and $\iint_{y\le s\le x}(x-y)\,\mu(dx)\,\mu(dy)=w(s)$ up to the choice of the end points, which matters only for countably many $s$.
+\end{proof}
+
+\begin{theorem}[Gamma and exponential laws, with a weight]\label{thm:vanhandel:gamma-poincare}
+  \lean{ProbabilityTheory.setIntegral_Ici_sub_mean_gammaMeasure,
+    ProbabilityTheory.evariance_le_lintegral_id_mul_deriv_sq_gammaMeasure,
+    ProbabilityTheory.evariance_le_lintegral_id_mul_deriv_sq_expMeasure,
+    ProbabilityTheory.integral_mul_generator_gammaMeasure}
+  \leanok
+  \uses{thm:vanhandel:weighted-poincare}
+\litsource{van Handel, Problem~2.9(a) and~(c), for the exponential law and with the constant $2$ in part (a)}
+Let $\xi$ have the Gamma law with shape $a>0$ and rate $r>0$; the exponential law is the case $a=1$.
+\begin{enumerate}
+\item For every function $f$ which is differentiable on $(0,\infty)$,
+\[
+\mathrm{Var}[f(\xi)]\le\frac1r\,\mathbf E\bigl[\xi f'(\xi)^2\bigr],
+\]
+with equality for $f(x)=x$.
+\item Let $\mathscr Lg=xg''+(a-rx)g'$. If $f$, $f'$, $g'$ and $g''$ are bounded on $(0,\infty)$, then $\mathbf E[f(\xi)\mathscr Lg(\xi)]=-\mathbf E[\xi f'(\xi)g'(\xi)]$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $p$ be the density. Then $(s\,p(s))'=(a-rs)\,p(s)$. So the weight in Theorem~\ref{thm:vanhandel:weighted-poincare} is
+$w(s)=\int_s^\infty(x-a/r)\,p(x)\,dx=s\,p(s)/r$, which gives (1). For (2) integrate $f\,(xpg')'$ by parts; the boundary terms vanish.
+\end{proof}
+
+\begin{remark}[The constant in Problem~2.9(a)]
+The notes have $\mathrm{Var}[f(\xi)]\le2\,\mathbf E[\xi f'(\xi)^2]$ for the exponential law with rate one. The constant $1$ is enough, and it is the best one, because
+$\mathrm{Var}[\xi]=1=\mathbf E[\xi]$. The generator in Problem~2.9(c) is $2\mathscr L$ for $a=r=1$, so its Dirichlet form is $\mathcal E(f,f)=2\,\mathbf E[\xi f'(\xi)^2]$.
+\end{remark}
+
+\begin{theorem}[A lower bound on the hazard rate]\label{thm:vanhandel:hazard-poincare}
+  \lean{ProbabilityTheory.setLIntegral_sub_sq_le_of_measure_Ici_le, ProbabilityTheory.evariance_le_lintegral_deriv_sq_of_tail_le}
+  \leanok
+\litsource{generalization of van Handel, Problem~2.9(b)}
+Let $\mu$ be a probability measure on an interval $I$ with a density of at least $q$, and let $m\in I$ and $c<\infty$. Suppose that $\mu([s,\infty))\le c\,q(s)$ for
+$s>m$ and $\mu((-\infty,s])\le c\,q(s)$ for $s<m$, where $s\in I$. Then
+\[
+\mathrm{Var}_\mu[f]\le4c^2\int f'(x)^2\,\mu(dx)
+\]
+for every $f$ which is continuous on $I$ and differentiable at the points of $I$ other than $m$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $g=f-f(m)$. It is enough to bound $\int g^2\,d\mu$, separately above and below $m$. Above $m$ we have $g(x)^2\le2\int_m^x|gg'|\,ds$, so
+\[
+\int_{x>m}g^2\,d\mu\le2\int_{s>m}|gg'|\,\mu([s,\infty))\,ds\le2c\int_{s>m}|gg'|\,d\mu\le2c\Bigl(\int_{x>m}g^2\,d\mu\Bigr)^{1/2}\Bigl(\int_{x>m}g'^2\,d\mu\Bigr)^{1/2} .
+\]
+If $\int_{x>m}g^2\,d\mu$ is finite, divide by its square root. In general apply the argument on bounded parts of $I$ first.
+\end{proof}
+
+\begin{theorem}[Exponential laws, without a weight]\label{thm:vanhandel:exponential-poincare}
+  \lean{ProbabilityTheory.evariance_le_lintegral_deriv_sq_expMeasure, ProbabilityTheory.evariance_le_lintegral_deriv_sq_laplaceMeasure,
+    MeasureTheory.integral_Ioi_mul_deriv_mul_add_of_abs_le, ProbabilityTheory.integral_mul_generator_expMeasure,
+    ProbabilityTheory.integral_mul_generator_laplaceMeasure}
+  \leanok
+  \uses{thm:vanhandel:hazard-poincare}
+\litsource{van Handel, Problem~2.9(b) and~(d), for $r=1$, $b=1$ and $a=0$}
+\begin{enumerate}
+\item If $\xi$ has the exponential law with rate $r$, then $\mathrm{Var}[f(\xi)]\le\frac4{r^2}\,\mathbf E[f'(\xi)^2]$ for every $f$ which is continuous on
+  $[0,\infty)$ and differentiable on $(0,\infty)$.
+\item If $\xi$ has the density $\frac1{2b}e^{-|x-a|/b}$, then $\mathrm{Var}[f(\xi)]\le4b^2\,\mathbf E[f'(\xi)^2]$ for every continuous $f$ which is
+  differentiable away from $a$.
+\item Let $f$ and $h$ be bounded and continuous, with bounded derivatives away from the points $0$ in (1) and $a$ in (2). For the law in (1),
+  $\mathbf E[f(\xi)(h'(\xi)-rh(\xi))]=-rf(0)h(0)-\mathbf E[f'(\xi)h(\xi)]$. For the law in (2),
+  $\mathbf E[f(\xi)(h'(\xi)-\tfrac1b\operatorname{sign}(\xi-a)h(\xi))]=-\mathbf E[f'(\xi)h(\xi)]$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+For (1) and (2) apply Theorem~\ref{thm:vanhandel:hazard-poincare} with $c=1/r$ and $c=b$: both tails are equal to $c$ times the density. For (3) integrate by parts on
+each half-line. For the law in (2) the boundary terms at $a$ cancel.
+\end{proof}
+
+\begin{remark}
+With $h=g'$ part (3) shows that the Dirichlet form of the generator $\mathscr Lg=g''-\operatorname{sign}(x)g'$ of Problem~2.9(d) is $\mathbf E[f'g']$. For the
+one-sided law it is the Dirichlet form of the Brownian motion with drift $-r$ which is reflected at $0$; the condition $g'(0)=0$ removes the boundary term. The
+existence of the diffusions is not formalized: the statements concern their generators.
+\end{remark}
+
+\begin{theorem}[Poincar\'e inequality for weakly dependent variables]\label{thm:vanhandel:dobrushin-poincare}
+  \lean{MeasureTheory.abs_integral_sub_integral_le_mul_tvDist_of_abs_sub_le, Real.le_mul_of_sq_le_mul_two_mul,
+    ProbabilityTheory.one_sub_mul_variance_le_sum_integral_variance,
+    ProbabilityTheory.one_sub_spectralRadius_mul_variance_le_sum_integral_variance}
+  \leanok
+\litsource{van Handel, Problem~2.10, for random signs; the general spaces and the weights are an extension}
+Let $X=(X_1,\dots,X_n)$ be a random vector with values in a product of measurable spaces, and let $\kappa_i(x,\cdot)$ be the conditional law of $X_i$ given the other
+coordinates. Suppose that $\sup_A|\kappa_i(x,A)-\kappa_i(y,A)|\le C_{ij}$ whenever $x$ and $y$ differ only in the coordinate $j$. Then
+\[
+\bigl(1-\rho(C)\bigr)\,\mathrm{Var}[f(X)]\le\mathbf E\Bigl[\sum_{i=1}^n\mathrm{Var}\bigl[f(X)\mid(X_k)_{k\ne i}\bigr]\Bigr]
+\]
+for every square-integrable $f$, where $\rho(C)$ is the spectral radius. More generally $\rho(C)$ can be replaced by any $r$ for which there are weights $v_i>0$ with
+$\sum_iv_iC_{ij}\le rv_j$ for every $j$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $K_if(x)=\int f\,\kappa_i(x,dx_i)$ be the conditional mean and $T=\sum_iK_i$. The operator $T$ is symmetric in $L^2(\mu)$, and the right side is
+$\langle nf-Tf,f\rangle$. Let $f$ be bounded with mean zero, and let $d_j(f)$ be the largest change of $f$ when the coordinate $j$ changes. Then
+$d_j(K_if)\le d_j(f)+C_{ij}d_i(f)$ for $j\ne i$ and $d_i(K_if)=0$. So if $d_j(f)\le Mv_j$ for every $j$, then $d_j(Tf)\le(n-1+r)Mv_j$ for every $j$. By
+induction $a_m=\langle T^mf,f\rangle\le K(n-1+r)^m$ with a constant $K$ that depends on $f$. Since $T$ is symmetric, $a_m^2\le a_0a_{2m}$, and this removes the
+constant: $a_1\le(n-1+r)a_0$, which is the claim. Truncation gives the statement for every square-integrable $f$. For the spectral radius take
+$r>\rho(C)$ with weights from the Neumann series of $C$, and let $r\to\rho(C)$.
+\end{proof}
 
 \section{Local Poincar\'e inequalities (van Handel, Theorem~2.35)}\label{sec:vanhandel:bakry-emery}
 
@@ -4713,6 +5691,31 @@ $2\Rightarrow3$ is Theorem~\ref{thm:vanhandel:local-variance}. $3\Rightarrow1$: 
 $[0,\infty)$ and $F(0)=F'(0)=0$, so $F''(0)\le0$. A computation gives $F''(0)=4\{\kappa\Gamma(f,f)-\Gamma_2(f,f)\}$. For the last statement let $t\to\infty$ in 3.
 \end{proof}
 
+\begin{theorem}[The chain rule needs an unbounded generator]\label{thm:vanhandel:chain-rule-unbounded}
+  \lean{Derivation.eq_zero_of_forall_exists_sqrt, ContinuousMap.derivation_eq_zero, BoundedContinuousFunction.derivation_eq_zero,
+    carreDuChamp_mul_right_of_mul_self, LinearMap.eq_zero_of_carreDuChamp_mul_self,
+    BoundedContinuousFunction.eq_zero_of_carreDuChamp_mul_self}
+  \leanok
+\begin{enumerate}
+\item Let $A$ be an algebra of real functions on a set, which contains the constants, and $\sqrt{f^+}$ with every $f$. Every derivation
+  $D:A\to A$ is zero.
+\item Let $X$ be a topological space and $L$ a linear operator on the bounded continuous functions on $X$. If the carr\'e du champ of $L$
+  satisfies the chain rule for squares, $\Gamma(f,g^2)=2g\,\Gamma(f,g)$ for all $f$ and $g$, then $L=0$.
+\end{enumerate}
+No continuity of $D$ or $L$ is assumed.
+\litsource{not stated in the notes; it explains why the generator in van Handel, Problem~3.19, cannot be defined on all bounded
+continuous functions}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Fix a point $x$. The functions $a=\sqrt{(f-f(x))^+}$ and $b=\sqrt{(f-f(x))^-}$ belong to $A$, vanish at $x$, and satisfy
+$f-f(x)=a^2-b^2$. As $D$ vanishes on constants, $Df(x)=2a(x)Da(x)-2b(x)Db(x)=0$.
+
+(2) Put $g+k$ for $g$ in the chain rule and use the linearity of $\Gamma(f,\cdot)$: then $\Gamma(f,gk)=g\,\Gamma(f,k)+k\,\Gamma(f,g)$, so
+$\Gamma(f,\cdot)$ is a derivation, and $\Gamma=0$ by~(1). By the definition of $\Gamma$ this says $L(fg)=f\,Lg+g\,Lf$. So $L$ is a
+derivation too, and $L=0$ by~(1).
+\end{proof}
+
 \begin{corollary}[Finite chains]\label{cor:vanhandel:bakry-emery-chain}
   \lean{ProbabilityTheory.Kernel.exp_smul_toLin'_apply, ProbabilityTheory.Kernel.tfae_bakryEmery_heatSemigroup,
     ProbabilityTheory.Kernel.variance_le_of_bakryEmery}
@@ -4735,6 +5738,139 @@ not diffusions. For the log-concave measures of Problem~2.13(d) the library has 
 \texttt{memLp\_and\_variance\_le\_integral\_limsup\_sq\_of\_strongConvexOn}. They also satisfy a logarithmic Sobolev inequality
 (Theorem~\ref{thm:vanhandel:log-concave-lsi}).
 \end{remark}
+
+\section{Poincar\'e inequalities for infinitely divisible laws (van Handel, Problem~2.12)}\label{sec:vanhandel:infinitely-divisible}
+
+For a function $f$ on a commutative group write $D_yf(x)=f(x+y)-f(x)$. In this section both sides of an inequality may be infinite, and the variance of a function
+that is not square integrable is infinite.
+
+\begin{theorem}[Local Poincar\'e inequality of Brownian motion]\label{thm:vanhandel:gaussian-poincare-mean-variance}
+  \lean{ProbabilityTheory.evariance_gaussianReal_le}
+  \leanok
+\litsource{van Handel, Problem~2.12(c)}
+Let $X\sim N(m,v)$ with $v\ge0$ and let $f:\mathbb R\to\mathbb R$ be locally Lipschitz. Then $\mathrm{Var}f(X)\le v\,\mathbf E f'(X)^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Apply the inequality for $N(0,1)$ to $x\mapsto f(m+\sqrt v\,x)$.
+\end{proof}
+
+\begin{remark}
+With $m=x$ and $v=t$ this is the local Poincar\'e inequality $P_t(f^2)-(P_tf)^2\le t\,P_t(f'^2)$ for the semigroup $P_tf(x)=\mathbf Ef(x+W_t)$. The notes obtain it
+from Theorem~\ref{thm:vanhandel:local-variance} and $(P_tf)'^2=(P_tf')^2\le P_t(f'^2)$. The library proves the case of $N(0,1)$ by the Brascamp--Lieb inequality,
+and Theorem~\ref{thm:vanhandel:local-variance} is formalized for bounded generators only, so the derivation from the semigroup of Brownian motion is not formalized.
+\end{remark}
+
+\begin{theorem}[Poisson law]\label{thm:vanhandel:poisson-poincare}
+  \lean{ProbabilityTheory.evariance_poissonMeasure_le}
+  \leanok
+\litsource{van Handel, Problem~2.12(d), Poisson distribution}
+Let $\pi$ have the Poisson law with mean $r\ge0$. For every $h:\mathbb N\to\mathbb R$, $\mathrm{Var}\,h(\pi)\le r\,\mathbf E(h(\pi+1)-h(\pi))^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By truncation let $h$ be bounded, and let $H=h-\mathbf Eh(\pi)$. Let $g$ be the bounded solution of the Chen--Stein equation $r\,g(n+1)-n\,g(n)=H(n)$, and put
+$c=-\mathbf E\,g(\pi+1)(H(\pi+1)-H(\pi))$. Multiply the equation by $H(n)$ and use the Chen--Stein identity $\mathbf E\,\pi u(\pi)=r\,\mathbf Eu(\pi+1)$: this gives
+$\mathbf EH(\pi)^2=r\,c$. Subtract the equation for $n$ from the one for $n+1$, multiply by $g(n+1)$ and use the identity again: this gives $\mathbf Eg(\pi+1)^2\le c$. Hence
+$2c\le\mathbf Eg(\pi+1)^2+\mathbf E(H(\pi+1)-H(\pi))^2\le c+\mathbf E(h(\pi+1)-h(\pi))^2$, which bounds $c$.
+\end{proof}
+
+\begin{theorem}[Compound Poisson laws]\label{thm:vanhandel:compound-poisson-poincare}
+  \lean{ProbabilityTheory.evariance_convolutionPower_le, ProbabilityTheory.evariance_compoundPoissonMeasure_eq,
+    ProbabilityTheory.evariance_compoundPoissonMeasure_le, ProbabilityTheory.evariance_compoundPoissonMeasure_cond_le}
+  \leanok
+  \uses{thm:vanhandel:poisson-poincare}
+\litsource{van Handel, Problem~2.12(d), for a finite measure $\nu$, on every commutative monoid}
+Let $\nu$ be a finite measure on a commutative monoid with measurable addition, and let $X=Y_1+\dots+Y_N$, where $N$ is Poisson with mean $|\nu|$ and the $Y_i$ are independent
+with law $\nu/|\nu|$ and independent of $N$. For every measurable $f$,
+$\mathrm{Var}f(X)\le\mathbf E\int(D_yf(X))^2\,\nu(dy)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $f$ be bounded, let $\mu=\nu/|\nu|$ and $r=|\nu|$, and write $S_n=Y_1+\dots+Y_n$. By the law of total variance
+$\mathrm{Var}f(X)=\mathbf E V(N)+\mathrm{Var}\,h(N)$ with $V(n)=\mathrm{Var}f(S_n)$ and $h(n)=\mathbf Ef(S_n)$. The Efron--Stein inequality gives $V(n)\le n\,\mathbf Ev(S_{n-1})$ with
+$v(x)=\mathrm{Var}f(x+Y)$, so $\mathbf EV(N)\le r\,\mathbf Ev(X)$ by the Chen--Stein identity. Theorem~\ref{thm:vanhandel:poisson-poincare} gives
+$\mathrm{Var}\,h(N)\le r\,\mathbf E(\mathbf E[D_Yf(X)\mid X])^2$. The sum of the two bounds is $r\,\mathbf E(D_Yf(X))^2$. Truncation extends the result to all measurable $f$.
+\end{proof}
+
+\begin{corollary}[Poisson sums with bounded increments]\label{cor:vanhandel:poisson-sum-bounded-increments}
+  \lean{ProbabilityTheory.variance_compoundPoissonMeasure_le_of_abs_sub_le,
+    ProbabilityTheory.hasLaw_sum_range_comp_compoundPoissonMeasure,
+    ProbabilityTheory.variance_prod_poissonMeasure_comp_sum_range_le}
+  \leanok
+  \uses{thm:vanhandel:compound-poisson-poincare}
+\litsource{not in the notes; a consequence of van Handel, Problem~2.12(d)}
+Let $N$ be Poisson with mean $r$, let $X_1,X_2,\dots$ be independent with the same law and independent of $N$, and let $g$ be a measurable map into a commutative monoid.
+Let $f$ be measurable with $|f(x+g(X_1))-f(x)|\le C$ almost surely, for every $x$. Then $\mathrm{Var}\,f\big(\sum_{j\le N}g(X_j)\big)\le C^2r$.
+\end{corollary}
+\begin{proof}
+  \leanok
+The sum has the compound Poisson law whose jumps have the law of $g(X_1)$, and every squared increment in Theorem~\ref{thm:vanhandel:compound-poisson-poincare} is at most $C^2$.
+\end{proof}
+\begin{remark}
+The terms must have the same law. For independent terms $Y_j$ with different laws and $|Y_j|\le1$, the bound is $\mathrm{Var}\sum_{j\le N}Y_j\le2r$, and the factor $2$ is optimal
+as $r\to\infty$. For example, let $Y_j=1$ for $|j-r|\le r^{3/5}$, and let $Y_j=\pm1$ with probability $\frac12$ each for all other $j$. The random signs contribute
+$r-O(r^{3/5})$ to the variance. The other terms contribute the variance of the number of $j\le N$ with $|j-r|\le r^{3/5}$, which is $r(1+o(1))$. This example is not formalized.
+\end{remark}
+
+\begin{lemma}[Limits of convolution factors]\label{lem:vanhandel:poincare-convolution-limit}
+  \lean{ProbabilityTheory.evariance_conv_eq, ProbabilityTheory.lintegral_sq_integral_add_sub_le,
+    ProbabilityTheory.tendsto_lintegral_evariance_add_of_conv_eq, ProbabilityTheory.evariance_le_of_conv_eq,
+    ProbabilityTheory.evariance_le_of_forall_truncation_le}
+  \leanok
+\litsource{not in the notes; used for Problem~2.12(d)}
+Let $\mu=\kappa_i*\rho_i$ be probability measures on a proper normed group, where $\rho_i\{\|x\|\ge\varepsilon\}\to0$ for every $\varepsilon>0$. Let $\theta$ be an $s$-finite
+measure such that every $\kappa_i$ satisfies $\mathrm{Var}\,g\le\iint(D_yg)^2\,\theta(dy)\,d\kappa_i$ for all bounded measurable $g$. Then $\mu$ satisfies this inequality for all measurable
+functions.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $f$ be bounded, and let $S\sim\kappa_i$ and $R\sim\rho_i$ be independent. Then
+$\mathrm{Var}_\mu f=\mathbf E\,\mathrm{Var}[f(S+R)\mid S]+\mathrm{Var}\,g(S)$ with $g(x)=\mathbf Ef(x+R)$. By assumption and Jensen's inequality the second term is at most
+$\iint(D_yf)^2\,\theta(dy)\,d\mu$. The first term is at most $2\mathbf E(f-u)^2(S+R)+2\mathbf E(u(S+R)-u(S))^2$ for every continuous $u$ with compact support. The first of these
+expectations is $\int(f-u)^2\,d\mu$, which does not depend on $i$ and is small for a suitable $u$. The second tends to zero because $u$ is uniformly continuous.
+\end{proof}
+
+\begin{theorem}[Infinitely divisible laws]\label{thm:vanhandel:infinitely-divisible-poincare}
+  \lean{ProbabilityTheory.evariance_le_of_hasLevyTriplet, ProbabilityTheory.evariance_le_of_hasLevyTriplet_of_locallyLipschitz,
+    ProbabilityTheory.evariance_le_of_charFun_eq_exp_integral}
+  \leanok
+  \uses{thm:vanhandel:compound-poisson-poincare, lem:vanhandel:poincare-convolution-limit, thm:vanhandel:gaussian-poincare-mean-variance}
+\litsource{van Handel, Problem~2.12(d); statements 1 and 2 are more general}
+Let $X$ be a real variable with an infinitely divisible law, and let $(b,\sigma^2,\nu)$ be its L\'evy--Khintchine triplet.
+\begin{enumerate}
+\item If $\sigma^2=0$, then $\mathrm{Var}f(X)\le\mathbf E\int(D_yf(X))^2\,\nu(dy)$ for every measurable $f$.
+\item In general, $\mathrm{Var}f(X)\le\sigma^2\,\mathbf Ef'(X)^2+\mathbf E\int(D_yf(X))^2\,\nu(dy)$ for every locally Lipschitz $f$.
+\item Let $\nu$ be a measure on $\mathbb R$ with $\int(1\wedge|y|)\,\nu(dy)<\infty$ and $\mathbf Ee^{iuX}=\exp\int(e^{iuy}-1)\,\nu(dy)$ for all $u$. Then the inequality of statement 1
+holds.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+1. Split $\nu$ into its restrictions to $\{|y|\ge1/(k+1)\}$ and to the complement. The first restriction is finite, and its law $\kappa_k$ is a translate of a compound Poisson law, so
+Theorem~\ref{thm:vanhandel:compound-poisson-poincare} applies. The characteristic function of the second law $\rho_k$ tends to $1$, so $\rho_k$ tends weakly to $\delta_0$. Apply
+Lemma~\ref{lem:vanhandel:poincare-convolution-limit}. 2. Write $X=G+J$ with independent $G\sim N(b,\sigma^2)$ and $J$ without a Gaussian part, and use the Efron--Stein inequality for the
+two summands. 3. Here $\nu$ restricted to $\mathbb R\setminus\{0\}$ is the L\'evy measure and $\sigma^2=0$.
+\end{proof}
+
+The proof uses neither L\'evy processes nor the variance identity of Theorem~\ref{thm:vanhandel:local-variance}, which the notes suggest. Statement 1 needs only
+$\int(1\wedge y^2)\,\nu(dy)<\infty$, the general condition for a L\'evy measure.
+
+\begin{corollary}[Gamma and exponential laws]\label{cor:vanhandel:gamma-jump-poincare}
+  \lean{ProbabilityTheory.evariance_gammaMeasure_le, ProbabilityTheory.evariance_expMeasure_le}
+  \leanok
+  \uses{thm:vanhandel:infinitely-divisible-poincare}
+\litsource{van Handel, Problem~2.12(d), one-sided exponential distribution; the gamma law is more general}
+Let $X$ have the gamma law with shape $a>0$ and rate $r>0$. For every measurable $f$,
+\[
+  \mathrm{Var}f(X)\le a\,\mathbf E\int_0^\infty(f(X+y)-f(X))^2\,\frac{e^{-ry}}y\,dy .
+\]
+The case $a=1$ is the one-sided exponential law with rate $r$.
+\end{corollary}
+\begin{proof}
+  \leanok
+The L\'evy measure of the gamma law is $a\,y^{-1}e^{-ry}\,dy$ on $(0,\infty)$, and there is no Gaussian part.
+\end{proof}
 
 \section{Generic chaining (van Handel, Theorem~6.24)}
 
@@ -5327,6 +6463,59 @@ $\sup_F\mathbf E\max_{t\in F}Y_t\le1920\,\sup_F\mathbf E\max_{t\in F}X_t$.
   \uses{thm:vanhandel:majorizing, thm:vanhandel:labelled-chaining}
 Theorem~\ref{thm:vanhandel:labelled-chaining} for $Y$ and the lower bound of Theorem~\ref{thm:vanhandel:majorizing} for
 $X$, with $\alpha=\frac14$.
+\end{proof}
+
+\begin{lemma}[Products in a geometric sum]\label{lem:vanhandel:geometric-products}
+  \lean{ENNReal.one_sub_mul_tsum_pow_mul_sqrt_log_prod_le}
+  \leanok
+\litsource{van Handel, Lemma~6.25, with the sum starting at $k=0$}
+Let $r\in[0,\infty]$ and let $u_k\ge1$ for $k\ge0$. Then
+\[
+(1-r)\sum_{k\ge0}r^k\sqrt{\log(u_0u_1\cdots u_k)}\le\sum_{k\ge0}r^k\sqrt{\log u_k}\quad\text{in }[0,\infty],
+\]
+where $1-r$ is read as $0$ for $r\ge1$. The sum over $k>k_0$ in the notes is this one, with the index shifted and multiplied by $r^{k_0+1}$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:riemann}
+The square root is subadditive, so $\sqrt{\log(u_0\cdots u_k)}\le\sum_{m\le k}\sqrt{\log u_m}$. By Lemma~\ref{lem:vanhandel:riemann} the geometric sum of
+these partial sums is $(1-r)^{-1}\sum_kr^k\sqrt{\log u_k}$. The proof in the notes subtracts a sum which could be infinite; here this does not occur.
+\end{proof}
+
+\begin{theorem}[The entropy integral and entropy numbers]\label{thm:vanhandel:entropy-layers}
+  \lean{Metric.tsum_mul_iInf_sub_iInf_le_lintegral, Metric.lintegral_le_tsum_mul_iInf_sub_iInf,
+    Metric.tsum_sqrt_log_mul_iInf_sub_iInf_le_lintegral, Metric.lintegral_sqrt_log_le_tsum_mul_iInf_sub_iInf}
+  \leanok
+\litsource{van Handel, Remark~6.28, with the condition $e_n\to0$ added for the upper bound; general functions $N$ and $\varphi$ are an extension}
+Let $N(\varepsilon)=N(T,d,\varepsilon)$ be the covering numbers of a set $T$, let $\beta_0\le\beta_1\le\cdots$ be numbers in $[0,\infty]$ and
+$e_n=\inf\{\varepsilon\ge0:N(\varepsilon)<\beta_n\}$. Then
+\[
+\sum_{n\ge0}\sqrt{\log\beta_n}\,(e_n-e_{n+1})\le\int_0^\infty\sqrt{\log N(\varepsilon)}\,d\varepsilon .
+\]
+If $\beta_0\le2$ and $\inf_ne_n=0$, then also
+\[
+\int_0^\infty\sqrt{\log N(\varepsilon)}\,d\varepsilon\le\sum_{n\ge0}\sqrt{\log\beta_{n+1}}\,(e_n-e_{n+1}).
+\]
+Differences $\infty-\infty$ are read as $0$. The same holds for every decreasing function $N$ and every increasing function $\varphi$ in place of
+$\sqrt{\log}$, if for the second bound $\varphi(N(\varepsilon))=0$ whenever $N(\varepsilon)<\beta_0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The set $A_n=\{\varepsilon>0:N(\varepsilon)\ge\beta_n\}$ is an interval of length $e_n$ that starts at $0$, and the sets $A_n$ decrease. So the layer
+$A_n\setminus A_{n+1}$ has the measure $e_n-e_{n+1}$, and on it $\varphi(\beta_n)\le\varphi(N(\varepsilon))\le\varphi(\beta_{n+1})$. The sum of the integrals over the
+layers is at most the whole integral. It is equal to it if $\varphi(N)$ vanishes outside $A_0$ and $\bigcap_nA_n$ is a null set, that is $\inf_ne_n=0$.
+\end{proof}
+
+\begin{theorem}[The upper bound needs total boundedness]\label{thm:vanhandel:entropy-layers-false}
+  \lean{Metric.exists_tsum_eq_zero_and_lintegral_sqrt_log_eq_top}
+  \leanok
+\litsource{a counterexample to van Handel, Remark~6.28, as printed}
+There is a metric space $T$ of diameter at most $1$ such that $\int_0^\infty\sqrt{\log N(T,d,\varepsilon)}\,d\varepsilon=\infty$, but
+$\sum_n\sqrt{\log\beta_{n+1}}\,(e_n-e_{n+1})=0$ for all numbers $1<\beta_n<\infty$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Take a countably infinite set in which any two different points have distance $1$. Then $N(\varepsilon)=\infty$ for $\varepsilon<1$ and $N(1)=1$, so $e_n=1$ for every $n$.
 \end{proof}
 
 \begin{remark}\label{rem:vanhandel:majorizing}
@@ -6165,28 +7354,34 @@ $\mathbf P[g\ge c\sqrt{\log N}]\ge N^{-a}$ for large $N$. By independence the pr
 $(1-N^{-a})^N\le\exp(-N^{1-a})$. These numbers are summable, and the second statement is the Borel--Cantelli lemma.
 \end{proof}
 
-\begin{theorem}[The order in L\'evy's theorem is optimal]\label{thm:vanhandel:levy-lower}
-  \lean{ProbabilityTheory.IsPreBrownianReal.ae_eventually_exists_mul_sqrt_le_sub}
+\begin{theorem}[L\'evy's theorem]\label{thm:vanhandel:levy-lower}
+  \lean{ProbabilityTheory.IsPreBrownianReal.ae_eventually_exists_mul_sqrt_mul_log_le_abs_sub,
+    ProbabilityTheory.IsBrownianReal.ae_eventually_forall_abs_sub_le_mul_sqrt_mul_log,
+    ProbabilityTheory.IsBrownianReal.ae_tendsto_iSup_abs_sub_div_sqrt_mul_log}
   \leanok
-\litsource{van Handel, Example~5.37 (lower bound)}
-Let $(B_t)$ have the finite-dimensional laws of Brownian motion, let $\tau>0$ and $c<\sqrt2$. Almost surely, for every large
-$N$ there is $i<N$ with
+\litsource{van Handel, Example~5.37}
+Let $w(h)=\sqrt{2h\log(1/h)}$.
+\begin{enumerate}
+\item Let $(B_t)$ have the finite-dimensional laws of Brownian motion. Almost surely, for all $c<1$ and all $a<b$, and for every small $h>0$, there are $s,t\in[a,b]$ with
+$|s-t|\le h$ and $|B_s-B_t|\ge c\,w(h)$.
+\item Let $B$ also have continuous paths. Almost surely, for all $c>1$ and $T\ge0$, and for every small $h>0$, $|B_s-B_t|\le c\,w(h)$ for all $s,t\le T$ with $|s-t|\le h$.
+\item Hence almost surely, for all $a<b$,
 \[
-B_{(i+1)\tau/N}-B_{i\tau/N}\ge c\sqrt{\frac\tau N\log N}.
+\lim_{h\to0}\ \sup_{s,t\in[a,b],\,|s-t|\le h}\frac{|B_s-B_t|}{\sqrt{2h\log(1/h)}}=1 .
 \]
+\end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{lem:vanhandel:gaussian-maximum-lower}
-The $N$ increments divided by $\sqrt{\tau/N}$ are independent standard Gaussian variables. Apply
-Lemma~\ref{lem:vanhandel:gaussian-maximum-lower}.
+The proof is in Tau Ceti (\texttt{Probability/BrownianMotion/UniformModulus.lean}). It uses the scales $\theta^n$ with $\theta<1$ close to $1$.
+1. The increments over the consecutive intervals of length $\theta^n$ in $[a,b]$ are independent, and there are of order $\theta^{-n}$ of them. The lower bound for the Gaussian tail
+shows that the probabilities that none of them reaches $c\,w(\theta^n)$ are summable. 2. Take the grid with mesh $\varepsilon\theta^n$. The reflection principle and the Gaussian tail
+bound control the increments from every grid point over times up to $(1+\varepsilon)\theta^n$, and the Borel--Cantelli lemma applies. For $s\le t\le s+\theta^n$ use the increments
+from the grid point below $s$ to $s$ and to $t$. 3. Combine the two bounds.
 \end{proof}
 
 \begin{remark}
-Theorem~\ref{thm:vanhandel:levy-lower} has the constant of L\'evy's theorem: the $\limsup$, as $\delta\to0$, of the largest
-increment at distance at most $\delta$ over $\sqrt{2\delta\log(1/\delta)}$ is at least $1$ almost surely.
-Theorem~\ref{thm:vanhandel:levy-modulus} has the right order but not this constant. That the $\limsup$ is at most $1$ is not
-formalized.
+Theorem~\ref{thm:vanhandel:levy-modulus} has the right order but a larger constant. In exchange it holds at every distance, not only at small ones, and it has a tail bound.
 \end{remark}
 
 \begin{remark}
@@ -6362,19 +7557,20 @@ the second.
 \begin{lemma}[Covering numbers of balls and proper covering numbers]\label{lem:vanhandel:covering-ball}
   \lean{TauCeti.coveringNumber_le_of_subset_closedBall,
     TauCeti.div_pow_finrank_le_externalCoveringNumber_closedBall,
-    Metric.externalCoveringNumber_le_coveringNumber, Metric.coveringNumber_two_mul_le_externalCoveringNumber}
+    Metric.externalCoveringNumber_le_coveringNumber, Metric.coveringNumber_two_mul_le_externalCoveringNumber,
+    Metric.externalCoveringNumber_le_one_of_subset_closedEBall}
   \leanok
 \litsource{van Handel, Lemma~5.13 and Problems~5.5(a) and~5.6}
 \begin{enumerate}
 \item Let $B$ be a closed ball of radius $r$ in a normed space of dimension $k$. Then
 $(r/\varepsilon)^k\le N^{\mathrm{ext}}(B,\varepsilon)$, and $N(A,\varepsilon)\le(1+2r/\varepsilon)^k$ for every $A\subseteq B$. For $r=1$ and
 $\varepsilon<1$ the last number is at most $(3/\varepsilon)^k$.
-\item $N^{\mathrm{ext}}(A,\varepsilon)\le N(A,\varepsilon)$ and $N(A,2\varepsilon)\le N^{\mathrm{ext}}(A,\varepsilon)$ in every metric space.
+\item $N^{\mathrm{ext}}(A,\varepsilon)\le N(A,\varepsilon)$ and $N(A,2\varepsilon)\le N^{\mathrm{ext}}(A,\varepsilon)$ in every metric space, and $N^{\mathrm{ext}}(A,\varepsilon)\le1$ if $A$ is a subset of one closed ball of radius $\varepsilon$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
   \leanok
-See Tau~Ceti for (1) and Mathlib for (2).
+See Tau~Ceti for (1) and Mathlib for the first two bounds in (2). The last one is clear.
 \end{proof}
 
 \begin{theorem}[Covering numbers of an interval]\label{thm:vanhandel:covering-interval}
@@ -7547,19 +8743,20 @@ $f\le h$ on $J$ and $f\ge h+\varepsilon$ on $I\setminus J$.
 \begin{lemma}[Small deviations around the median]\label{lem:vanhandel:small-deviation}
   \lean{MeasureTheory.Measure.IsMedian.lintegral_abs_sub_rpow_le, MeasureTheory.Measure.IsMedian.measureReal_setOf_lt_abs_sub_le}
   \leanok
-\litsource{van Handel, Lemmas~7.37 and~7.51, Problem~7.16(c)}
-Let $\nu$ be a probability measure on $\mathbb R$ with median $M$, $s\ge2$, $\varepsilon>0$, and suppose that
+\litsource{van Handel, Lemmas~7.37 and~7.51, Remark~7.39, Problem~7.16(c)}
+Let $\nu$ be a probability measure on $\mathbb R$ with median $M$, $s\ge1$, $\varepsilon>0$, and suppose that
 $\nu(-\infty,b]^{1/s}+\nu[b+\varepsilon,\infty)^{1/s}\le1$ for all $b$. Then
 $\nu\{|x-M|>k\varepsilon\}\le2\cdot2^{-s^k}$ for all $k$, and
-$\int|x-M|^p\,d\nu\le(\tfrac32(m+1)\varepsilon)^p$ whenever $2\le p\le s^m$. The lemmas of the notes are the case
-$s=p$, $m=1$, with $(3\varepsilon)^p$; for $\delta=1/m$ and $s=p^\delta$ this is Problem~7.16(c), with a constant
+$\int|x-M|^p\,d\nu\le(\tfrac32(m+1)j\varepsilon)^p$ whenever $s^j\ge2$ and $2\le p\le s^{jm}$. The lemmas of the notes are the case
+$s=p$, $m=j=1$, with $(3\varepsilon)^p$; for $\delta=1/m$ and $s=p^\delta$ this is Problem~7.16(c), with a constant
 of order $1/\delta$.
 \end{lemma}
 \begin{proof}
   \leanok
 With $q=\nu(M+k\varepsilon,\infty)$, the assumption at $b=M+k\varepsilon$ gives
 $\nu[b+\varepsilon,\infty)^{1/s}\le1-(1-q)^{1/s}\le q$, so $q$ is replaced by $q^s$ after a step of
-$\varepsilon$, starting from $q\le\frac12$; the lower tail is the same. Then sum
+$\varepsilon$, starting from $q\le\frac12$; the lower tail is the same. After $j$ steps $q$ is replaced by $q^{s^j}$, so with $s^j$ and $j\varepsilon$ in place of $s$ and
+$\varepsilon$ we may assume $s\ge2$ and $j=1$. Then sum
 $|x-M|^p\le(m\varepsilon)^p+\sum_{k\ge0}((m+k+1)\varepsilon)^p1_{|x-M|>(m+k)\varepsilon}$, where
 $s^{m+k}\ge p\,2^k$.
 \end{proof}
@@ -7584,16 +8781,16 @@ shattered by $G$ is at least the sum of the numbers for $G_-$ and $G_+$.
   \lean{FunctionClass.exists_split_of_separated}
   \leanok
 \litsource{van Handel, Proposition~7.36 and proof of Theorem~7.50}
-Let $\mu$ be a probability measure on $X$, $s\ge2$ and $2\le p\le s^m$ with $m\in\mathbb N$, $\varepsilon>0$, and $G$ a finite
-class with $|G|\ge2$ and $\int|f-g|^p\,d\mu\ge(\tfrac{17}2(m+1)\varepsilon)^p$ for distinct $f,g\in G$. Then there
-are $x$, $k$ with $|G|^{1/s}<|G_-|^{1/s}+|G_+|^{1/s}$. The notes have $s=p$, $m=1$, and then the separation is
+Let $\mu$ be a probability measure on $X$, $s^j\ge2$ and $2\le p\le s^{jm}$ with $j,m\in\mathbb N$, $\varepsilon>0$, and $G$ a finite
+class with $|G|\ge2$ and $\int|f-g|^p\,d\mu\ge(\tfrac{17}2(m+1)j\varepsilon)^p$ for distinct $f,g\in G$. Then there
+are $x$, $k$ with $|G|^{1/s}<|G_-|^{1/s}+|G_+|^{1/s}$. The notes have $s=p$, $m=j=1$, and then the separation is
 $17\varepsilon$.
 \end{theorem}
 \begin{proof}
   \leanok
   \uses{lem:vanhandel:small-deviation}
 Otherwise, for each $x$ the law of $f(x)$ for $f$ uniform in $G$ satisfies the hypothesis of
-Lemma~\ref{lem:vanhandel:small-deviation} with $2\varepsilon$, so that, with $\eta=(m+1)\varepsilon$,
+Lemma~\ref{lem:vanhandel:small-deviation} with $2\varepsilon$, so that, with $\eta=(m+1)j\varepsilon$,
 $\mathbf E|f(x)-M_x|^p\le(3\eta)^p$ and $\mathbf E|f(x)-g(x)|^p\le(6\eta)^p$ for independent $f,g$. Integrating
 over $x$ contradicts the separation, since $f\ne g$ with probability at least $\frac12$ and
 $(\frac{17}2)^p>2\cdot6^p$.
@@ -7612,11 +8809,24 @@ $\varepsilon$-cubes.
 Apply Theorem~\ref{thm:vanhandel:pajor-split} with $w(n)=n^{1/s}$.
 \end{proof}
 
+\begin{theorem}[Any power below one]\label{thm:vanhandel:cubes-any-power}
+  \lean{FunctionClass.exists_forall_card_rpow_le_card_shattersCube}
+  \leanok
+\litsource{van Handel, Remark~7.39}
+For every $t\in(0,1)$ there is a constant $c$ such that the following holds. If $\mu$ is a probability measure, $\varepsilon>0$, and $G$ a finite class of functions with
+$\|f-g\|_{L^2(\mu)}\ge c\varepsilon$ for distinct $f,g\in G$, then $G$ shatters at least $|G|^t$ $\varepsilon$-cubes.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:separated-cubes}
+Take $s=1/t>1$ and $j$ with $s^j\ge2$. Theorem~\ref{thm:vanhandel:separated-cubes} with $p=2$ and $m=1$ gives the claim with $c=17j$.
+\end{proof}
+
 \begin{theorem}[Sauer--Shelah analogue]\label{thm:vanhandel:sauer-shelah-cubes}
   \lean{FunctionClass.card_rpow_le_sum_choose_of_separated, FunctionClass.card_rpow_le_exp_pow_of_separated}
   \leanok
 \litsource{van Handel, Corollary~7.33}
-In the setting of Theorem~\ref{thm:vanhandel:controlled-splitting}, let $X$ be finite, $|f|\le1$ for $f\in G$,
+In the setting of Theorem~\ref{thm:vanhandel:controlled-splitting} with $j=1$, let $X$ be finite, $|f|\le1$ for $f\in G$,
 and suppose every $\varepsilon$-shattered set has at most $d$ points. Then
 \[
 |G|^{1/s}\le\sum_{j=0}^d\binom{|X|}{j}\Big(\frac2\varepsilon\Big)^j,
@@ -8051,6 +9261,28 @@ set in convex position, so it does not contain $S$, which has four points. This 
 $(10,0)$, $(6,8)$, $(-2,10)$, $(-9,4)$, $(-9,-4)$, $(-2,-10)$, $(6,-8)$ in the coordinates of a basis. For each of the $128$ subsets there is a triangle with integer
 coordinates which contains exactly the points of the subset. The triangles were found by a computer search, and the proof
 checks them with the signs of the oriented areas.
+\end{proof}
+
+\begin{theorem}[Intersections of $k$ half-spaces]\label{thm:vanhandel:vc-half-space-intersections}
+  \lean{Finset.exists_forall_mem_iff_forall_notMem_Ioo, Set.le_vcDimSet_setOf_iInter_halfSpace, Set.vcDimSet_setOf_iInter_halfSpace}
+  \leanok
+  \uses{thm:vanhandel:vc-triangles}
+\litsource{a generalization of van Handel, Problem~7.5(d); not stated in the notes}
+Let $k\ge1$.
+\begin{enumerate}
+\item In a vector space of dimension at least $2$ over a linearly ordered field, the intersections of $k$ closed half-spaces shatter a set of $2k+1$ points.
+\item In a real vector space of dimension $2$ the class of these intersections has VC dimension $2k+1$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+1. Let $a,b$ be linearly independent and take the points $ta+t^2b$ for $2k+1$ values of $t$. The inequality $(t-c)(t-d)\ge0$ with $c\le d$ is linear in $(t,t^2)$, so some
+half-space contains exactly the points with $t\notin(c,d)$. In the same way some half-space contains exactly the points with $t\in[c,d]$. Let $S$ be a subset of the values of $t$.
+First, every subset of at most $2k$ values is obtained by removing $k$ open intervals: remove the first block of values outside of $S$; if values remain after the block, it and the next
+value of $S$ account for at least two values, and induction applies. If the smallest of the $2k+1$ values is in $S$, apply this to the other $2k$ values. If it is not, and
+$S\neq\varnothing$, keep the interval $[\min S,\max S]$ with one half-space. At most $2k-2$ values are strictly inside of it, and $k-1$ open intervals suffice for these. If $S=\varnothing$,
+one open interval removes all values.
+2. The upper bound is Theorem~\ref{thm:vanhandel:vc-triangles}(1), since half-planes and their complements are convex.
 \end{proof}
 
 \begin{theorem}[Convex sets]\label{thm:vanhandel:vc-convex}
@@ -9028,6 +10260,57 @@ Gaussian integration by parts gives one direction. In the other, Theorem~\ref{th
 $W_1(\mu,\gamma)=0$.
 \end{proof}
 
+\begin{theorem}[Universality by Stein's method]\label{thm:vanhandel:stein-universality}
+  \lean{ProbabilityTheory.abs_integral_ouGenerator_pi_le, ProbabilityTheory.abs_integral_pi_sub_integral_stdGaussian_le}
+  \leanok
+  \uses{thm:vanhandel:stein, thm:vanhandel:potential-derivatives}
+\litsource{van Handel, Example~9.14}
+Let $X=(X_1,\dots,X_n)$ have independent coordinates with mean zero, variance one and finite third moments, and let $G\sim\gamma$.
+\begin{enumerate}
+\item Let $g\in C^3(\mathbb R^n)$ have bounded first and second derivatives. Then
+$|\mathbf E[\Delta g(X)-\langle X,\nabla g(X)\rangle]|\le\frac32\sum_i\|\partial_i^3g\|_\infty\,\mathbf E|X_i|^3$.
+\item Let $f\in C^3(\mathbb R^n)$ have bounded derivatives of orders $1$, $2$ and $3$. Then
+$|\mathbf Ef(X)-\mathbf Ef(G)|\le\frac12\sum_i\|\partial_i^3f\|_\infty\,\mathbf E|X_i|^3$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+1. Fix $i$ and all coordinates except $X_i$. The Taylor expansion of $t\mapsto\partial_ig$ along the $i$-th axis at $t=0$, with $\mathbf EX_i=0$ and $\mathbf EX_i^2=1$, gives
+$|\mathbf EX_i\,\partial_ig(X)-\mathbf E\,\partial_i^2g(X)|\le\frac32\|\partial_i^3g\|_\infty\mathbf E|X_i|^3$. Average over the other coordinates and sum over $i$.
+2. Take $g=\mathscr Gf$ in Theorem~\ref{thm:vanhandel:stein}. Its third derivatives are at most $\frac13\|\partial_i^3f\|_\infty$ by
+Theorem~\ref{thm:vanhandel:potential-derivatives}.
+\end{proof}
+
+\begin{remark}
+The notes state this bound with an unspecified constant. For two vectors $X$ and $Y$ of this kind add the bounds for $X$ and for $Y$ (Remark~9.15). Lindeberg's method,
+Theorem~\ref{thm:sg:lindeberg}, compares two such vectors directly and allows coordinates in normed spaces.
+\end{remark}
+
+\begin{theorem}[Integration by parts characterizes every Gaussian law]\label{thm:vanhandel:stein-any-covariance}
+  \lean{ProbabilityTheory.eq_gaussianReal_iff_forall_integral_stein, ProbabilityTheory.map_eq_gaussianReal_iff_forall_integral_stein,
+    ProbabilityTheory.isGaussian_iff_forall_integral_stein, ProbabilityTheory.IsGaussian.eq_iff_forall_integral_stein}
+  \leanok
+\litsource{A generalization of van Handel, Example~9.13, to any mean and covariance; not stated in the notes}
+In the statements below $f$ ranges over the functions of class $C^1$ on $\mathbb R$ with compact support.
+\begin{enumerate}
+\item A probability measure $\mu$ on $\mathbb R$ is $N(m,v)$, $v\ge0$, if and only if $\int\bigl(vf'(x)-(x-m)f(x)\bigr)\,d\mu=0$ for every $f$.
+\item A probability measure $\mu$ on a normed space $E$ is Gaussian if and only if, for every continuous linear functional $\ell$ and every $f$,
+\[
+\int\bigl(\mathrm{Var}_\mu[\ell]\,f'(\ell(x))-(\ell(x)-\mu\ell)\,f(\ell(x))\bigr)\,d\mu=0 .
+\]
+\item Let $E$ be a separable Banach space and $\nu$ a Gaussian measure on $E$. Then $\mu=\nu$ if and only if the identity in (2) holds with
+$\mathrm{Var}_\nu[\ell]$ and $\nu\ell$ in place of $\mathrm{Var}_\mu[\ell]$ and $\mu\ell$.
+\end{enumerate}
+No moment of $\mu$ is assumed, and the covariance may be degenerate.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) For $m=0$ and $v=1$ this is a theorem of Tau~Ceti. The change of variables $x=\sqrt v\,y+m$ gives every $v>0$. For $v=0$ apply the identity
+to $f(x)=(x-m)\rho(x)$ with a smooth cutoff $\rho\ge0$: then $(x-m)^2\rho(x)=0$ almost everywhere, so $\mu$ is the Dirac mass at $m$.
+(2) and (3) By (1), the identity along $\ell$ says that the image of $\mu$ under $\ell$ is a normal law with the stated mean and variance. In (2) this is the
+definition of a Gaussian measure. In (3) the images determine the characteristic function of $\mu$, hence $\mu$.
+\end{proof}
+
 \begin{lemma}[Uniqueness of an attracting law]\label{lem:vanhandel:attracting-law}
   \lean{ProbabilityTheory.Kernel.Invariant.eq_of_forall_tendsto}
   \leanok
@@ -9732,6 +11015,26 @@ of two, that is $\operatorname{Var}g^m\ge1$. In particular all second moments $a
 Lemma~\ref{lem:vanhandel:product-covariance} gives the case of a monomial, and then the case of a polynomial.
 \end{proof}
 
+\begin{theorem}[The bound in the usual normalization]\label{thm:vanhandel:gaussian-matrix-trace-normalized}
+  \lean{ProbabilityTheory.wassersteinEDist_map_standardize_re_trace_aeval_pi_le,
+    ProbabilityTheory.exists_wassersteinEDist_map_standardize_re_trace_aeval_pi_le}
+  \leanok
+  \uses{thm:vanhandel:gaussian-matrix-trace}
+\litsource{van Handel, proof of Proposition~9.25, for $p=x^q$ and Wigner matrices}
+Let $X=A(g)$ be a real or complex $n\times n$ matrix which is a linear function of a vector $g$ of independent standard Gaussian
+variables, with $\|A(x)\|_{\mathrm{HS}}\le S\|x\|/\sqrt n$. Let $V>0$ be the variance of $\operatorname{Re}\operatorname{Tr}p(X)$. The
+Wasserstein distance from the standardized law of $\operatorname{Re}\operatorname{Tr}p(X)$ to $N(0,1)$ is at most
+\[
+\frac{3}{\sqrt{2\pi}}\,\frac{S^3q''(L)\,q'(L)}{nV},\qquad L=36\,\kappa S .
+\]
+In particular it is at most $C/(cn)$ if $V\ge c>0$, where $C$ depends only on $p$ and $S$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Take $K=S/\sqrt n$ in Theorem~\ref{thm:vanhandel:gaussian-matrix-trace}; then $\sqrt n\,K^3=S^3/n$. For the last statement let $q$ have the coefficients
+$|p_k|$.
+\end{proof}
+
 \begin{theorem}[Linear statistics of Gaussian Wigner matrices]\label{thm:vanhandel:wigner-trace}
   \lean{ProbabilityTheory.wassersteinEDist_map_standardize_trace_aeval_wigner_le, Sym2.card_filter_mk_eq_le_two,
     Sym2.sum_sum_mk_le_two_mul_sum}
@@ -9744,9 +11047,9 @@ $C=\frac{6\sqrt2}{\sqrt{2\pi}}S^3q''(L)q'(L)$ and $L=36\sqrt2\,\kappa S$ do not 
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:vanhandel:gaussian-matrix-trace}
-Each unordered pair comes from at most two ordered pairs, so Theorem~\ref{thm:vanhandel:gaussian-matrix-trace} applies
-with $K=\sqrt2\,S/\sqrt n$.
+  \uses{thm:vanhandel:gaussian-matrix-trace-normalized}
+Each unordered pair comes from at most two ordered pairs, so
+Theorem~\ref{thm:vanhandel:gaussian-matrix-trace-normalized} applies with $\sqrt2\,S$ in place of $S$.
 \end{proof}
 
 \begin{theorem}[Central limit theorem for eigenvalue statistics]\label{thm:vanhandel:wigner-clt}
@@ -9777,6 +11080,52 @@ variance at least $1$, and there are $n^q$ of them, which gives $\operatorname{V
 state that a word with distinct letters has variance exactly $1$. For $q=2$ the word is $X_{i_1i_2}X_{i_2i_1}=X_{i_1i_2}^2$,
 whose variance is $2$. Only the lower bound is needed, so the conclusion is not affected.
 \end{remark}
+
+\begin{lemma}[The variance under convergence in distribution]\label{lem:vanhandel:variance-liminf}
+  \lean{MeasureTheory.TendstoInDistribution.evariance_le_liminf, ProbabilityTheory.evariance_map,
+    ProbabilityTheory.variance_pos_of_continuous}
+  \leanok
+\litsource{auxiliary; used for the generalization of van Handel, Proposition~9.25}
+\begin{enumerate}
+\item If $X_i\to Z$ in distribution, then $\operatorname{Var}Z\le\liminf_i\operatorname{Var}X_i$. The variables $X_i$ may live on different
+probability spaces, the variances may be infinite, and the means need not converge.
+\item Let $\mu$ be a probability measure for which every nonempty open set has positive measure, and let $f\in L^2(\mu)$ be continuous and not
+constant. Then $\operatorname{Var}_\mu f>0$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) If $X_i'$ is an independent copy of $X_i$, then $2\operatorname{Var}X_i=\mathbf E(X_i-X_i')^2$, also when this is infinite. The laws of
+the pairs $(X_i,X_i')$ converge weakly to the law of $(Z,Z')$. The integral of the nonnegative continuous function $(x-y)^2$ is lower semicontinuous
+under weak convergence (Tau~Ceti).
+(2) If the variance is zero, $f$ is almost everywhere equal to a constant, hence everywhere, because $f$ is continuous.
+\end{proof}
+
+\begin{theorem}[Rate for the GOE and the GUE and any polynomial]\label{thm:vanhandel:gaussian-ensemble-clt}
+  \lean{ProbabilityTheory.exists_pos_le_variance_re_trace_aeval_gaussianEnsemble,
+    ProbabilityTheory.exists_wassersteinEDist_re_trace_aeval_gaussianEnsemble_le}
+  \leanok
+  \uses{thm:vanhandel:gaussian-matrix-trace-normalized, lem:vanhandel:variance-liminf}
+\litsource{A generalization of van Handel, Proposition~9.25, from $p=x^q$ to every nonconstant polynomial; not stated in the notes}
+Let $X$ be the matrix of the Gaussian orthogonal or unitary ensemble of dimension $n$, with entries of variance of order $1/n$, and let $p$
+be a real polynomial which is not constant. Its coefficients may have different signs. There are constants $c>0$ and $C$, depending only on $p$, such that for every
+$n\ge1$
+\[
+\operatorname{Var}\operatorname{Tr}p(X)\ge c,
+\]
+and the Wasserstein distance from the standardized law of $\operatorname{Tr}p(X)$ to $N(0,1)$ is at most $C/n$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The matrix $X$ is a linear function of independent standard Gaussian variables with $S=\sqrt2$, so by
+Theorem~\ref{thm:vanhandel:gaussian-matrix-trace-normalized} the lower bound for the variance is enough. Write
+$p(2\cos\theta)=a_0+\sum_{k\ge1}a_k\cos k\theta$. By the central limit theorem for linear statistics in Tau~Ceti,
+$\operatorname{Tr}p(X)-\mathbf E\operatorname{Tr}p(X)$ converges in distribution, as $n\to\infty$, to a centred normal law with variance
+$v=(2\beta)^{-1}\sum_kka_k^2$, where $\beta=1$ for the orthogonal and $\beta=2$ for the unitary ensemble. If $v=0$, then $a_k=0$ for all $k\ge1$ and
+$p=a_0$ is constant. So $v>0$, and by Lemma~\ref{lem:vanhandel:variance-liminf}~(1) the variance is at least $v/2$ for all large $n$. For each of the
+remaining $n$ the variance is positive by Lemma~\ref{lem:vanhandel:variance-liminf}~(2): $\operatorname{Tr}p(X)$ is a continuous function of the Gaussian
+variables, and it equals $n\,p(t)$ when $X=tI$, which is not constant in $t$.
+\end{proof}
 
 \begin{lemma}[Fourth moments of Euclidean norms]\label{lem:vanhandel:fourth-moment-norm}
   \lean{MeasureTheory.integral_sq_sum_sq_le, ProbabilityTheory.integral_norm_pow_four_apply_stdGaussian_le}
@@ -10337,6 +11686,22 @@ The entropy under a product measure is at most the sum of the expected entropies
 See Tau~Ceti.
 \end{proof}
 
+\begin{theorem}[Kantorovich--Rubinstein duality]\label{thm:vanhandel:kantorovich-rubinstein}
+  \lean{TauCeti.wassersteinEDist_one_eq_iSup, TauCeti.wassersteinEDist_triangle, TauCeti.wassersteinEDist_comm,
+    TauCeti.wassersteinEDist_eq_zero_iff}
+  \leanok
+\litsource{van Handel, Theorem~4.13 and Problem~4.3, which are stated for every separable metric space}
+Let $X$ be a separable metric space whose Borel sets form a standard Borel space, for example a Polish space. For probability measures $\mu$ and $\nu$ on $X$ with finite first moments
+\[
+\inf_{M\in\mathcal C(\mu,\nu)}\mathbf E_M[d(X,Y)]=\sup_f\Bigl(\int f\,d\mu-\int f\,d\nu\Bigr),
+\]
+where the supremum is over the $1$-Lipschitz functions. The left side is a metric on these measures.
+\end{theorem}
+\begin{proof}
+  \leanok
+See Tau~Ceti. As in the notes, the proof approximates the two measures by measures on finite sets.
+\end{proof}
+
 Also available, outside the import closure of this library: the Herbst argument
 (\texttt{TauCeti.cgf\_le\_of\_entropy\_le}, Lemma~3.13), the variational formula for the entropy
 (\texttt{MeasureTheory.Measure.isLUB\_entropy}, Lemma~3.15), the discrete modified logarithmic Sobolev
@@ -10413,11 +11778,62 @@ probability measure is weak convergence
 (\texttt{MeasureTheory.ProbabilityMeasure.tendsto\_of\_forall\_integral\_tendsto\_of\_hasCompactSupport}, Problem~9.4(e), on
 locally compact spaces).
 
+\begin{theorem}[A rare state destroys the logarithmic Sobolev inequality]\label{thm:vanhandel:log-sobolev-rare}
+  \lean{ProbabilityTheory.Kernel.tendsto_logSobolevConstant_const, Real.tendsto_twoPointConstant_nhdsGT_zero}
+  \leanok
+\litsource{van Handel, Remark~8.16, for laws on any finite sets; the notes have the biased coin}
+For a law $\pi$ on a finite set let $\alpha(\pi)$ be the largest constant with $\alpha(\pi)\,\mathrm{Ent}_\pi(f^2)\le\mathrm{Var}_\pi f$ for all $f$. If the laws $\pi_n$ have states
+$x_n$ with $\pi_n(x_n)>0$ and $\pi_n(x_n)\to0$, then $\alpha(\pi_n)\to0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By a theorem in Tau~Ceti, $\alpha(\pi)\le c(\pi(x))$ for every state $x$ of positive mass, where $c(p)=(1-2p)/\log((1-p)/p)$ is the constant of the biased coin. As $p\downarrow0$, the
+numerator tends to $1$ and the denominator to $\infty$.
+\end{proof}
+
+The Poincar\'e inequality $\mathrm{Var}_\pi f\le\mathcal E(f,f)$ and the modified inequality $\mathrm{Ent}_\pi f\le\mathcal E(\log f,f)$ of Lemma~3.16 hold for the same Markov chains with the constant
+$1$, whatever $\pi$ is.
+
+\section{Definitions and remarks of the notes}\label{sec:vanhandel:definitions}
+
+This list says how the definitions of the notes are expressed here, and where statements made in remarks and examples can be found.
+
+\begin{itemize}
+\item Example~1.4 (a convex function is the supremum of its affine minorants): the Fenchel--Moreau theorem
+  \texttt{TauCeti.fenchelConjugate\_flip\_fenchelConjugate\_eq}.
+\item Definition~2.14 (reversibility): \texttt{ProbabilityTheory.Kernel.IsReversible} for a Markov kernel. For semigroups, the theorems of
+  Theorem~\ref{thm:vanhandel:semigroup-decay} and its section assume that each operator of the semigroup is symmetric. Example~2.15 (detailed balance):
+  \texttt{Matrix.HasDetailedBalance}; a semigroup of a finite reversible chain satisfies it by
+  \texttt{ProbabilityTheory.Kernel.IsReversible.hasDetailedBalance\_heatSemigroup}.
+\item Definition~2.16 (ergodicity): the convergence $P_tf\to\mu f$ is a hypothesis of the theorems that need it, for the function $f$ in question.
+\item Definition~2.17 (Dirichlet form): \texttt{ProbabilityTheory.Kernel.dirichletForm} for finite chains. For semigroups on a Hilbert space it is written as
+  $-\langle Ax,y\rangle$ with the generator $A$.
+\item Remark~2.34 (spectral gap of a finite reversible chain): \texttt{ProbabilityTheory.Kernel.spectralGap} is the best constant in the Poincar\'e inequality.
+  If the chain is irreducible, then $1$ minus this constant is the largest eigenvalue of the transition matrix other than $1$, by
+  \texttt{ProbabilityTheory.Kernel.IsReversible.isGreatest\_spectrum\_diff\_one}.
+\item Remark~4.11 (the relative entropy as a supremum): \texttt{MeasureTheory.Measure.isLUB\_entropy}, for the density of $\nu$.
+\item Definition~4.29 (quadratic Wasserstein metric): \texttt{TauCeti.wassersteinEDist} with the exponent $2$.
+\item Definition~5.20 (subgaussian process): the assumption that $X_t-X_s$ is $d(t,s)^2$-subgaussian for all $s,t$. The mean of $X_t$ need not vanish, since all bounds are for
+  increments. Definition~5.22 (separable process): not needed for bounds on the mean, because of Definition~\ref{def:vanhandel:expected-sup}. Pointwise statements are for
+  countable index sets or continuous processes.
+\item Remark~7.20 (sharpness): in Pajor's theorem $|\mathcal C|\le|\{I:I\text{ is shattered}\}|$ for a finite class of finite sets equality holds if $\mathcal C$ contains all subsets of its members,
+  since the shattered sets are then the members of $\mathcal C$ (\texttt{Finset.shatterer\_eq}). An example is the class of all sets with at most $d$ points, whose dimension is computed in
+  Theorem~\ref{thm:vanhandel:vc-covering-lower}.
+\item Definitions~7.21 and~7.34 (splitting trees): replaced by an induction over the size of the class, see Theorem~\ref{thm:vanhandel:pajor-split}.
+\item Definitions~7.25, 7.26 and~7.31 ($\varepsilon$-shattering, combinatorial dimension, $\varepsilon$-cubes): \texttt{FunctionClass.Shatters} and
+  \texttt{FunctionClass.ShattersCube}. A bound $\mathrm{vc}(\mathcal F,\varepsilon)\le d$ is written as: every $\varepsilon$-shattered set has at most $d$ points.
+\item Remark~7.39 (any power below $1$ in Theorem~7.32): Theorem~\ref{thm:vanhandel:cubes-any-power}.
+\item Definition~8.23 (transitive families of permutations): the assumption that some permutation in the family maps $i$ to $j$, for all $i,j$, in
+  Theorem~\ref{thm:vanhandel:invariant}.
+\end{itemize}
+
 \section{Errata of the source}\label{sec:vanhandel:errata}
 
 \begin{itemize}
 \item Problem~3.9(c): the bound $e^{-nt^2/8C^2}$ is false for $t=Cn^{-1/2}$, $n=1$ and a random sign. It holds for
   $t\ge2Cn^{-1/2}$; see Theorem~\ref{thm:vanhandel:hilbert-hoeffding-false}.
+\item Problem~4.11(a): the density $\frac{d\nu}{d\mu}(W_1)$ is a stochastic exponential only if it is positive almost surely, so $\nu\ll\mu$ is not
+  enough. It fails for $N(0,1)$ conditioned on $[0,\infty)$; see Theorem~\ref{thm:vanhandel:girsanov-representation}.
 \item Problem~5.12(e): the excess risk is $O_P(n^{-\alpha/2(\alpha-\beta)})$, but it need not be $o_P(n^{-\alpha/2(\alpha-\beta)})$; see
   Theorem~\ref{thm:vanhandel:erm-sharp}.
 \item Problem~5.15(b): the condition $b_n\gtrsim\sqrt{\log n}$ is not sufficient, since $b_n=\sqrt{\log n}$ is too small;
@@ -10425,6 +11841,9 @@ locally compact spaces).
   and~\ref{thm:vanhandel:penalty-additive}.
 \item Problem~6.13(c): one finite set $U$ cannot be enough when the expected supremum is infinite, for example for
   infinitely many independent standard Gaussian variables; see Theorem~\ref{thm:vanhandel:ultrametric-infinite}.
+\item Remark~6.28: the upper bound for the entropy integral, and the first $\asymp$ in the display before the remark, fail if $T$ is not totally
+  bounded, since the differences $e_n-e_{n+1}$ do not see the limit of $e_n$. See Theorems~\ref{thm:vanhandel:entropy-layers}
+  and~\ref{thm:vanhandel:entropy-layers-false}.
 \item Problem~7.3(a) and~(c): the inequalities fail if all variables vanish, since the event is then $0\ge0$; the
   normalization must be positive. See Theorem~\ref{thm:vanhandel:self-normalized-zero}.
 \item Corollary~7.18: the rate $\sqrt{\mathrm{vc}(C)/n}$ is false when $\mathrm{vc}(C)=0$, that is for a single

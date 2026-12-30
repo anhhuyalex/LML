@@ -8,15 +8,16 @@ module
 public import TauCeti.Analysis.Complex.RealIdentity
 public import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 public import Mathlib.Analysis.Calculus.Deriv.Mul
-public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.RandomPopulation
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesContinuityHalfLine
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
+import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.RandomPopulation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesContinuityHalfLine
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
 public import TauCeti.Probability.Process.EmpiricalMeasure
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
-public import LeanMachineLearning.ForMathlib.Topology.Order.TendstoAtTopOfRatio
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrixNorm
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
+import LeanMachineLearning.ForMathlib.Topology.Order.TendstoAtTopOfRatio
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrixNorm
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
 # The spectrum of a product of Gaussian matrices

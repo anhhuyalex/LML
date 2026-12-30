@@ -5,7 +5,7 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.Order.SingleSignChange
+import LeanMachineLearning.ForMathlib.Algebra.Order.SingleSignChange
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.ChuVandermonde
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.GaussPolynomial
 public import Mathlib.Data.Nat.Factorial.DoubleFactorial

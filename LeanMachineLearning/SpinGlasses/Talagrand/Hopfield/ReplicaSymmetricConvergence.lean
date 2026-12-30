@@ -6,15 +6,21 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MulAddBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MulAddBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.AveragedOverlaps
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ExternalFieldSelection
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.NoiseEquationsRate
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricRate
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricStability
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ExternalFieldSelection
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.NoiseEquationsRate
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricRate
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricStability
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricSolution
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPartition
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LoadCondition
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SpinOverlap
 
 /-!
 # Convergence of the overlaps of the Hopfield model to the replica-symmetric solution

@@ -5,10 +5,11 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.HermiteCorrelation
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.KernelLeftDerivative
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.HermiteCorrelation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.KernelLeftDerivative
 public import TauCeti.Probability.Distributions.Gaussian.Moments
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.GaussPolynomial
+public import Mathlib.RingTheory.Polynomial.Hermite.Basic
 
 /-!
 # Mixed even moments of correlated Gaussians

@@ -5,13 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.MixedSecondDifference
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.InfinitePi
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundMean
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
-public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.MixedSecondDifference
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.InfinitePi
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundMean
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
 public import Mathlib.Probability.Independence.InfinitePi
+public import Mathlib.Probability.Distributions.Poisson.Basic
+import LeanMachineLearning.ForMathlib.Probability.Distributions.RandomSum
 
 /-!
 # The second-order variation of a compound Poisson functional
@@ -119,7 +121,7 @@ theorem integrable_of_ae_le_poly {r : ℝ≥0} {F : (ℕ × Ω) × (ℕ → ℝ 
   refine Integrable.mono' (g := fun q => C * (q.1.1 : ℝ) ^ m) ?_ hF.aestronglyMeasurable
     (hle.mono fun q hq => by simpa using hq)
   have h1 : Integrable (fun n : ℕ => C * (n : ℝ) ^ m) (poissonMeasure r) :=
-    (integrable_pow_natCast_poissonMeasure r m).const_mul C
+    (TauCeti.Probability.integrable_natCast_pow_poissonMeasure r m).const_mul C
   exact (h1.comp_fst (ν := ρ)).comp_fst (ν := infinitePi fun _ : ℕ => π)
 
 /-- Fubini for a triple product of σ-finite measures. -/
@@ -552,7 +554,7 @@ theorem integrable_compoundLaw_of_lipschitz {r : ℝ≥0} (hf : Measurable f) (h
     measurable_of_countable_prod fun n => by dsimp only; fun_prop
   rw [compoundLaw, integrable_map_measure hψm.aestronglyMeasurable hs.aemeasurable]
   have hwald := (integrable_and_integral_sum_range_infinitePi (ν := ν)
-    (b := fun u : ℝ => |u|) hν.abs (integrable_natCast_poissonMeasure r)).1
+    (b := fun u : ℝ => |u|) hν.abs (TauCeti.Probability.integrable_natCast_poissonMeasure r)).1
   have hsum_int : Integrable (fun q : (ℕ × Ω) × (ℕ → ℝ) => ∑ i ∈ range q.1.1, |q.2 i|)
       (((poissonMeasure r).prod ρ).prod (infinitePi fun _ : ℕ => ν)) :=
     (measurePreserving_proj_compound (ρ := ρ) (r := r) ν).integrable_comp_of_integrable hwald
@@ -581,7 +583,7 @@ theorem abs_integral_compoundLaw_sub_le_of_lipschitz {r : ℝ≥0} (hf : Measura
       (measurePreserving_fst (μ := (poissonMeasure r).prod ρ) (ν := infinitePi fun _ : ℕ => ν))
   have hmpP := measurePreserving_proj_compound (ρ := ρ) (r := r) ν
   have hwald := integrable_and_integral_sum_range_infinitePi (ν := ν)
-    (b := fun u : ℝ => |u|) hν.abs (integrable_natCast_poissonMeasure r)
+    (b := fun u : ℝ => |u|) hν.abs (TauCeti.Probability.integrable_natCast_poissonMeasure r)
   have hsum_int : Integrable (fun q : (ℕ × Ω) × (ℕ → ℝ) => ∑ i ∈ range q.1.1, |q.2 i|)
       (((poissonMeasure r).prod ρ).prod (infinitePi fun _ : ℕ => ν)) :=
     hmpP.integrable_comp_of_integrable hwald.1

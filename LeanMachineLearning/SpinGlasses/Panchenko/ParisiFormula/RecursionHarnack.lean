@@ -5,11 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.IntegrableRecursion
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.IntegrableRecursion
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianHarnack
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 import TauCeti.Probability.Distributions.Gaussian.NullSets
 import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.WeightedGaussianRecursion
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogMeanExpIntegrable
 
 /-!
 # The Parisi recursion at two starting points

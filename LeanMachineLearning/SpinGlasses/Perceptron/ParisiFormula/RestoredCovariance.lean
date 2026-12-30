@@ -5,16 +5,20 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.ConditionalMeanIdentification
-public import LeanMachineLearning.ForMathlib.Probability.ReplicaArrayLimit
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternArrayCompactness
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternMeanMoments
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RestoredPairMoment
+import LeanMachineLearning.ForMathlib.Probability.ConditionalMeanIdentification
+import LeanMachineLearning.ForMathlib.Probability.ReplicaArrayLimit
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternArrayCompactness
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternMeanMoments
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RestoredPairMoment
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternIntegrationByParts
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.Topology.Metrizable.PiCountable
+import LeanMachineLearning.SpinGlasses.Basic
 
 /-!
 # The restored covariances are deterministic functions of the overlap

@@ -12,6 +12,8 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfined
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 
 /-!
 # Gaussian integration by parts in one random row

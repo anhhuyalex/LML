@@ -7,8 +7,8 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPParameters
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPRecursion
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ArctanTruncation
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianContinuity
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ArctanTruncation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianContinuity
 
 /-!
 # Truncating Lipschitz denoisers of approximate message passing

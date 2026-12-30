@@ -16,6 +16,13 @@ import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.PathFreeEnerg
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.PathOverlapConcentration
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianSmoothedPotential
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothing
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedConfinedContinuity
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfined
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
+import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 
 /-!
 # The sum rule on the interpolation path of the Shcherbina–Tirozzi model

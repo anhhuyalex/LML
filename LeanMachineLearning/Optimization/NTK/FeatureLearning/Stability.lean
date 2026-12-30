@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.FeatureLearning.ScalingRegimes
-public import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.KernelStability
-public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.JacobianBounds
-public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.JointInit
+import LeanMachineLearning.Optimization.NTK.FeatureLearning.ScalingRegimes
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.KernelStability
+import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.JacobianBounds
+import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.JointInit
+public import LeanMachineLearning.Optimization.NTK.FeatureLearning.Basic
 
 /-!
 # Feature learning: what stays order one and what moves

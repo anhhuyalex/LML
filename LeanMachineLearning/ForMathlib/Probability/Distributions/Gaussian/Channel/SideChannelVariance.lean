@@ -5,12 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
+import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SideChannelConcentration
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SignalConcentration
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SideChannelConcentration
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SignalConcentration
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Variance
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannel
+import Statlib.ForMathlib.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # The variance of the log-partition function of a separable Gaussian channel
@@ -93,11 +97,7 @@ theorem variance_separableLogZ_noise_le {α : Type*} [MeasurableSpace α] {ν : 
     funext z
     exact separableLogZ_def _ _ _ _ _
   rw [← e] at h
-  have hm : AEMeasurable (fun z => separableLogZ ν a u ξ z)
-      (Measure.pi fun _ : K => gaussianReal 0 1) :=
-    ((measurable_separableLogZ hu a).comp measurable_prodMk_left).aemeasurable
-  rw [variance_eq_integral hm]
-  refine h.integral_sq_le.trans_eq ?_
+  refine h.variance_le.trans_eq ?_
   rw [NNReal.coe_mul, Real.coe_toNNReal v hv0]
   rfl
 

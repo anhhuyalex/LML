@@ -5,11 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingOscillation
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.MixedPartialDeriv
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingOscillation
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.MixedPartialDeriv
 public import TauCeti.Analysis.PDE.HeatKernel.GaussWeierstrass
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivDiv
 
 /-!
 # Dependence of a smoothed log-likelihood on the scale

@@ -6,8 +6,12 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrixNorm
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Square
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrixNorm
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Square
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+public import Mathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.ForMathlib.Analysis.Normed.UnitBallNet
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianExp
 
 /-!
 # Moments of the operator norm of a Gaussian matrix

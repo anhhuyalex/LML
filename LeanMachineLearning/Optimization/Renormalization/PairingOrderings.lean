@@ -5,7 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
+import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
+public import LeanMachineLearning.Optimization.Renormalization.FinpartitionPairing
 
 /-!
 # Ordering the blocks of a pair partition

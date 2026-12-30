@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.NormalizedProduct
-public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsFerromagnet
+import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.NormalizedProduct
+import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsFerromagnet
 public import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Probability.Moments.Variance
 

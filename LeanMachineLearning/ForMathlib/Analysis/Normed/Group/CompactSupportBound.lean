@@ -5,7 +5,7 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Order.FiniteCommonBound
+import LeanMachineLearning.ForMathlib.Order.FiniteCommonBound
 public import Mathlib.Analysis.Normed.Group.Bounded
 
 /-!

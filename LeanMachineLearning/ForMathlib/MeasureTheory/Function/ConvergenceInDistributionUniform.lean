@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TendstoOfConcentration
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TendstoOfConcentration
 public import LeanMachineLearning.ForMathlib.Probability.ExponentiallyLikely
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 

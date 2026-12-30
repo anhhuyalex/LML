@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PureStateTheorem
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.L1SectionIntegral
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PureStateTheorem
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.L1SectionIntegral
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PropertyC
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PureState
 
 /-!
 # The diluted SK model: Property `C` for a family of observables (Theorem 6.6.3)

@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.PaleyZygmund
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSquareExponential
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.AnnealedWeights
+import LeanMachineLearning.ForMathlib.Probability.Moments.PaleyZygmund
+import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSquareExponential
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.AnnealedWeights
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Probability.UniformOn
 
 /-!
 # The truncated second moment of the Hopfield partition function

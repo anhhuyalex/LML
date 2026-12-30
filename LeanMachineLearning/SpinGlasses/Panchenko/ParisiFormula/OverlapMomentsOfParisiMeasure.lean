@@ -5,9 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiDifferentiability
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiMeasureSupport
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiDifferentiability
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiMeasureSupport
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+public import LeanMachineLearning.SpinGlasses.OverlapNotation
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctionalOfLaw
+import LeanMachineLearning.ForMathlib.Analysis.Convex.EvenDeriv
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # The overlap moments of a pure `p`-spin model and the Parisi measure

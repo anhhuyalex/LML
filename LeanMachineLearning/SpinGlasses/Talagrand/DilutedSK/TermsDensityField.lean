@@ -5,12 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductAverageInjective
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductAverageMeasurable
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductAverageInjective
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductAverageMeasurable
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinOperator
-public import LeanMachineLearning.ForMathlib.Probability.Independence.PiGroupCoordinates
-public import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
+import LeanMachineLearning.ForMathlib.Probability.Independence.PiGroupCoordinates
+import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
 import Statlib.ForMathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
 
 /-!
 # The field of a finite family of terms (continuous spins)

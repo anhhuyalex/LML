@@ -7,8 +7,11 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.TermsDensityField
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousRemovedSites
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesFieldLaw
-public import LeanMachineLearning.ForMathlib.Data.Fin.SuccAbovePerm
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesFieldLaw
+import LeanMachineLearning.ForMathlib.Data.Fin.SuccAbovePerm
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductAverageInjective
+import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesField
 
 /-!
 # The removed-site density `w_ℓ` is a field of terms (continuous spins)

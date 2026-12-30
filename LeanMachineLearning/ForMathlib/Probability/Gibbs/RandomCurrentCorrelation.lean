@@ -5,11 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.GriffithsInequalities
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPLinear
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.GriffithsInequalities
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPLinear
 public import Mathlib.Analysis.Calculus.Deriv.Prod
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomCurrent
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomCurrent
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Data.Pi.Interval
+public import Mathlib.MeasureTheory.Measure.Tilted
 
 /-!
 # Correlations as ratios of sums over random currents

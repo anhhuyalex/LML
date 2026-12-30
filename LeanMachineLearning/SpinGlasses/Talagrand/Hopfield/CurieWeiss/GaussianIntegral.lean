@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
-public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKDecoupled
+import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKDecoupled
 
 /-!
 # The Gaussian representation of a quadratic spin energy

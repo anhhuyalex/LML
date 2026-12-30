@@ -5,11 +5,14 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.VanishingSecondMoment
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
-public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.BoundaryApproximation
+import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.BoundaryApproximation
 public import TauCeti.Statistics.Samples.Concentration
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
+public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
 # Averages over a random sample of the external fields
@@ -58,9 +61,8 @@ theorem integral_comp_mul_add_prod_eq (hf : Measurable f) (hC : ∀ x, |f x| ≤
 /-- The square of the magnetization `𝔼 tanh (w Z + y)` is in `[0, 1]`. -/
 theorem sq_integral_tanh_mem_Icc (w y : ℝ) :
     (∫ z, Real.tanh (w * z + y) ∂gaussianReal 0 1) ^ 2 ∈ Icc (0 : ℝ) 1 := by
-  have := norm_integral_le_of_norm_le_const (μ := gaussianReal 0 1)
+  have := norm_integral_le_of_ae_norm_le (μ := gaussianReal 0 1)
     (f := fun z => Real.tanh (w * z + y)) (C := 1) (.of_forall fun z => (Real.abs_tanh_lt_one _).le)
-  rw [probReal_univ, mul_one] at this
   exact ⟨sq_nonneg _, sq_abs (∫ z, Real.tanh (w * z + y) ∂gaussianReal 0 1) ▸
     pow_le_one₀ (abs_nonneg _) this⟩
 
@@ -78,10 +80,9 @@ mass at `0`. -/
 theorem integral_sq_integral_tanh_pos (hν : ¬ ∀ᵐ y ∂ν, y = 0) (w : ℝ) :
     0 < ∫ y, (∫ z, Real.tanh (w * z + y) ∂gaussianReal 0 1) ^ 2 ∂ν := by
   refine (integral_nonneg fun y => sq_nonneg _).lt_of_ne' fun h => hν ?_
-  filter_upwards [(integral_eq_zero_iff_of_nonneg (fun y => sq_nonneg _)
-    (integrable_sq_integral_tanh w)).1 h] with y hy
+  filter_upwards [(integral_sq_nonpos_iff (integrable_sq_integral_tanh w)).1 h.le] with y hy
   by_contra hy0
-  exact integral_tanh_ne_zero hy0 w (pow_eq_zero_iff two_ne_zero |>.1 hy)
+  exact integral_tanh_ne_zero hy0 w hy
 
 /-- **The three averages over the sites are close to their means** up to an exponentially small
 probability, for independent fields with the law `ν`. This is Hoeffding's inequality for three
@@ -97,9 +98,8 @@ theorem measureReal_site_averages_ge_le (w : ℝ) (N : ℕ) {s : ℝ} (hs : 0 �
       6 * Real.exp (-(2 * N * s ^ 2)) := by
   have h1 {f : ℝ → ℝ} (h0 : ∀ x, 0 ≤ f x) (hf : ∀ x, |f x| ≤ 1) (y : ℝ) :
       ∫ z, f (w * z + y) ∂gaussianReal 0 1 ∈ Icc (0 : ℝ) 1 := by
-    have := norm_integral_le_of_norm_le_const (μ := gaussianReal 0 1)
+    have := norm_integral_le_of_ae_norm_le (μ := gaussianReal 0 1)
       (f := fun z => f (w * z + y)) (C := 1) (.of_forall fun z => hf _)
-    rw [probReal_univ, mul_one] at this
     exact ⟨integral_nonneg fun _ => h0 _, (le_abs_self _).trans this⟩
   have key := TauCeti.measureReal_exists_abs_empiricalMean_sub_integral_ge_le (P := ν) (n := N)
     (g := ![fun y => ∫ z, Real.tanh (w * z + y) ^ 2 ∂gaussianReal 0 1,
@@ -131,10 +131,9 @@ theorem fixedPoint_pos_of_not_ae_eq_zero {β q : ℝ} (hν : ¬ ∀ᵐ y ∂ν, 
   subst h
   simp only [Real.sqrt_zero, mul_zero, zero_mul, zero_add] at hfix
   rw [integral_fun_fst (fun y => Real.tanh y ^ 2), probReal_univ, one_smul] at hfix
-  filter_upwards [(integral_eq_zero_iff_of_nonneg (fun y => sq_nonneg _)
-    (integrable_tanh_sq _ (by fun_prop))).1 hfix] with y hy
-  exact Real.tanh_strictMono.injective ((pow_eq_zero_iff two_ne_zero |>.1 hy).trans
-    Real.tanh_zero.symm)
+  filter_upwards [(integral_sq_nonpos_iff (integrable_tanh_sq _ (by fun_prop))).1 hfix.le]
+    with y hy
+  exact Real.tanh_strictMono.injective (hy.trans Real.tanh_zero.symm)
 
 end Law
 

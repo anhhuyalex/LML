@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhFixedPoint
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootField
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhFixedPoint
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootField
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricFreeEnergy
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootEstimates
 
 /-!
 # The replica-symmetric solutions of the Hopfield model at all fields above a given one

@@ -6,13 +6,17 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricCost
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ProductApproximation
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ProductApproximation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostLipschitzOn
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeAverageLipschitz
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRatio
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralBounds
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostLipschitzOn
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeAverageLipschitz
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRatio
+import TauCeti.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralBounds
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PropertyC
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiDiagonal
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityGibbsAverage
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetizationLaw
 
 /-!
 # The Gibbs average of a local observable seen through the magnetizations
@@ -224,7 +228,7 @@ theorem abs_integral_log_gibbs_sub_le [Nonempty ι] [IsProbabilityMeasure ν] {N
     (ENNReal.toReal_nonneg.trans hc)).2 hc
   have h2 := abs_integral_log_average_sub_le_of_transportCost K hloc hF0 hFs
     ((ae_magnetizationLaw_mem_Icc hθm ν lam).mono fun _ hm i => abs_le.2 (hm i))
-    ((Measure.ae_forall_pi_of_ae μ ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ)).mono
+    ((Measure.ae_pi_of_ae fun _ => (mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ).mono
       fun _ hm i => abs_le.2 (hm i)) hcost (ENNReal.toReal_nonneg.trans hc)
   rw [magnetizationLaw, integral_map (measurable_magnetizations hθm).aemeasurable
     hlogm.aestronglyMeasurable] at h2

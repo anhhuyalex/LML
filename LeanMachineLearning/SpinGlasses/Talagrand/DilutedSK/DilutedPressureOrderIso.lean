@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricPressure
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.UniformClauseModel
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.UniformClauseModel
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 
 /-!

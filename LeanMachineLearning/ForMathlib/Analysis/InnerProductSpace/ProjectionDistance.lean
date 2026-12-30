@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.GramIsometry
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.GramIsometry
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real

@@ -5,10 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsSiteDensity
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SpinIndependence
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteDensityClass
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PiSubsetSum
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsSiteDensity
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SpinIndependence
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteDensityClass
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PiSubsetSum
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteDensity
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PureState
 
 /-!
 # The law `μ_N` of the site density and Lemma 6.7.16

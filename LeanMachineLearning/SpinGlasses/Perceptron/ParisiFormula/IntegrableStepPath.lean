@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExpTruncation
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExpTruncation
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathRecursion
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.IntegrableRecursion
 
 /-!
 # The value of a step path for integrable functions

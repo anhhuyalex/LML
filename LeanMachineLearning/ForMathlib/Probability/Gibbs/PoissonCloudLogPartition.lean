@@ -5,17 +5,21 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Shift
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.ParameterDerivative
-public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyTerms
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundPoincare
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Shift
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.ParameterDerivative
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyTerms
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exp
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+public import Mathlib.Probability.Distributions.Poisson.Basic
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.MeanContinuity
 
 /-!
 # The expected log-partition function of a Poisson cloud of random energy terms
@@ -52,7 +56,8 @@ independence or identical distribution of the terms is needed here.
   `MeasureTheory.memLp_two_log_sum_exp_add_sum_range_prod`: square integrability for a fixed and
   for a Poisson number of terms.
 * `MeasureTheory.variance_log_sum_exp_add_sum_range_infinitePi_le_of_abs_le`,
-  `MeasureTheory.variance_prod_poissonMeasure_log_sum_exp_add_sum_range_le`: Efron–Stein and
+  `MeasureTheory.variance_prod_poissonMeasure_log_sum_exp_add_sum_range_le`,
+  `MeasureTheory.variance_prod_poissonMeasure_log_sum_exp_add_sum_range_le_of_iid`: Efron–Stein and
   Poissonized variance bounds for independent bounded terms added to a random base energy (the
   fixed-count bound is `variance_log_sum_exp_add_sum_le_of_abs_le` in
   `IndependentEnergyTerms.lean`).
@@ -185,7 +190,7 @@ theorem integrable_integral_log_sum_exp_cloudEnergy
   have hcoord : ∀ a, Integrable (fun n : Λ → ℕ => (n a : ℝ))
       (Measure.pi fun a => poissonMeasure (q a)) := fun a =>
     integrable_comp_eval (μ := (fun a => poissonMeasure (q a))) (i := a)
-      (f := fun m : ℕ => (m : ℝ)) (integrable_natCast_poissonMeasure (q a))
+      (f := fun m : ℕ => (m : ℝ)) (TauCeti.Probability.integrable_natCast_poissonMeasure (q a))
   have hg : Integrable (fun n : Λ → ℕ => log (Fintype.card A) + ∑ a, n a * M a)
       (Measure.pi fun a => poissonMeasure (q a)) :=
     (integrable_const _).add (integrable_finsetSum _ fun a _ => (hcoord a).mul_const _)
@@ -207,7 +212,7 @@ theorem integrable_log_sum_exp_cloudEnergy_prod
   have hcoord : ∀ a, Integrable (fun n : Λ → ℕ => (n a : ℝ))
       (Measure.pi fun a => poissonMeasure (q a)) := fun a =>
     integrable_comp_eval (μ := (fun a => poissonMeasure (q a))) (i := a)
-      (f := fun m : ℕ => (m : ℝ)) (integrable_natCast_poissonMeasure (q a))
+      (f := fun m : ℕ => (m : ℝ)) (TauCeti.Probability.integrable_natCast_poissonMeasure (q a))
   have hg : Integrable (fun n : Λ → ℕ => log (Fintype.card A) + ∑ a, n a * M a)
       (Measure.pi fun a => poissonMeasure (q a)) :=
     (integrable_const _).add (integrable_finsetSum _ fun a _ => (hcoord a).mul_const _)
@@ -250,7 +255,7 @@ theorem abs_integral_pi_poissonMeasure_log_sum_exp_cloudEnergy_sub_le {C : Λ �
   have hcoord : ∀ a, Integrable (fun n : Λ → ℕ => |(n a : ℝ) - q a|) ρ := fun a =>
     (integrable_comp_eval (μ := (fun a => poissonMeasure (q a))) (i := a)
       (f := fun k : ℕ => |(k : ℝ) - q a|)
-      ((integrable_natCast_poissonMeasure (q a)).sub (integrable_const _)).abs)
+      ((TauCeti.Probability.integrable_natCast_poissonMeasure (q a)).sub (integrable_const _)).abs)
   have hbound : ∀ n, |∫ ω, log (∑ σ, exp (cloudEnergy ε n ω σ)) ∂P -
       ∫ ω, log (∑ σ, exp (cloudEnergy ε m ω σ)) ∂P| ≤
         ∑ a, C a * (|(n a : ℝ) - q a| + |(q a : ℝ) - m a|) := fun n => by
@@ -612,6 +617,47 @@ theorem variance_prod_poissonMeasure_log_sum_exp_add_sum_range_le
       (fun j σ => (hε' j σ).aemeasurable) (hB0'.integrable one_le_two) hC' n
   have hmain := variance_prod_poissonMeasure_le hF hV hCmean
   exact hmain.trans_eq (by ring)
+
+/-- **Variance of `log ∑_σ exp (B σ + ∑_{j < K} g σ (x j))` for terms with the same law**: with a
+random base energy `B`, i.i.d. points `x j` and `K ~ Po(r)`, all independent, and `|g σ t| ≤ C`, the
+variance is at most `VB + C² r` if `Var[log ∑_σ exp (B σ + c σ)] ≤ VB` for every deterministic `c`.
+For terms `g j` that depend on `j` the constant is `2 C²`, see
+`variance_prod_poissonMeasure_log_sum_exp_add_sum_range_le`. -/
+theorem variance_prod_poissonMeasure_log_sum_exp_add_sum_range_le_of_iid
+    {ΩB X : Type*} [MeasurableSpace ΩB] [MeasurableSpace X]
+    (PB : Measure ΩB) [IsProbabilityMeasure PB] (ν : Measure X) [IsProbabilityMeasure ν]
+    {B : ΩB → A → ℝ} (hB : ∀ σ, Measurable (fun ω => B ω σ))
+    {g : A → X → ℝ} (hg : ∀ σ, Measurable (g σ)) {C : ℝ≥0} (hC : ∀ σ t, |g σ t| ≤ C)
+    (hB0 : MemLp (fun ω => log (∑ σ, exp (B ω σ))) 2 PB)
+    {VB : ℝ} (hVB : ∀ c : A → ℝ, Var[fun ω => log (∑ σ, exp (B ω σ + c σ)); PB] ≤ VB)
+    (r : ℝ≥0) :
+    Var[fun p : ℕ × (ΩB × (ℕ → X)) =>
+        log (∑ σ, exp (B p.2.1 σ + ∑ j ∈ range p.1, g σ (p.2.2 j)));
+      (poissonMeasure r).prod (PB.prod (Measure.infinitePi fun _ : ℕ => ν))] ≤
+      VB + (C : ℝ) ^ 2 * r := by
+  let PX : Measure (ℕ → X) := Measure.infinitePi fun _ : ℕ => ν
+  -- Move the base energy to the front.
+  have hmp : MeasurePreserving (fun q : ΩB × (ℕ × (ℕ → X)) => (q.2.1, (q.1, q.2.2)))
+      (PB.prod ((poissonMeasure r).prod PX)) ((poissonMeasure r).prod (PB.prod PX)) :=
+    (measurePreserving_prodAssoc _ _ _).comp
+      ((Measure.measurePreserving_swap.prod (.id PX)).comp
+        (measurePreserving_prodAssoc _ _ _).symm)
+  have hF := memLp_two_log_sum_exp_add_sum_range_prod (PB.prod PX)
+    (B := fun ω => B ω.1) (ε := fun j ω σ => g σ (ω.2 j)) (fun σ => (hB σ).comp measurable_fst)
+    (fun j σ => (hg σ).comp ((measurable_pi_apply j).comp measurable_snd))
+    (fun j ω σ => hC σ (ω.2 j)) (hB0.comp_fst PX) r
+  rw [← hmp.map_eq, variance_map (hmp.map_eq ▸ hF.aestronglyMeasurable.aemeasurable)
+    hmp.measurable.aemeasurable]
+  refine variance_prod_le_add_of_ae_variance_le (hF.comp_measurePreserving hmp)
+    (.of_forall fun y => hVB fun σ => ∑ j ∈ range y.1, g σ (y.2 j)) (.of_forall fun ω => ?_)
+  -- One more term changes the log-partition function with the base energy `B ω` by at most `C`.
+  let f : (A → ℝ) → ℝ := fun e => log (∑ σ, exp (B ω σ + e σ))
+  have key := variance_prod_poissonMeasure_comp_sum_range_le ν (measurable_pi_iff.2 hg) r
+    (show Measurable f by fun_prop) (C := C) fun e => ae_of_all _ fun t => by
+      simpa [f, add_comm, add_left_comm] using
+        abs_log_sum_exp_sub_le_of_forall (fun σ => B ω σ + e σ) (fun σ => g σ t) 0
+          (fun σ => by simpa using hC σ t)
+  simpa [f, Function.comp_def] using key
 
 end BaseEnergyVariance
 

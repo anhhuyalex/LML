@@ -5,13 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpConcentration
-public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.FreeEnergy
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpTilt
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivSign
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanLeTail
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpConcentration
+import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.FreeEnergy
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpTilt
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivSign
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanLeTail
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Mathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import TauCeti.Probability.Concentration.SubgaussianTail
 
 /-!
 # Free energy of a Gaussian field tilted by a deterministic observable

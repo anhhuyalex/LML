@@ -5,12 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Portmanteau
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ComparisonMinimizerDerivatives
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Portmanteau
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ComparisonMinimizerDerivatives
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeGhirlandaGuerra
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.GeometricPairing
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.GhirlandaGuerraAtMinimizers
 
 /-!
 # The upper bound for the Ising perceptron (Proposition 5.1)
@@ -458,12 +462,13 @@ jointly measurable and bounded family `f` of activation functions, every law `ν
 `α ≥ 0`, every sequence `M N` with `M N / N → α`, and every `ε > 0`, the mean free energy per spin
 is eventually at most `randomPerceptronParisiValue ν f α + ε`. -/
 theorem eventually_integral_isingPatternFreeEnergy_le {f : Θ → ℝ → ℝ} (hf : Measurable (uncurry f))
-    {C : ℝ≥0} (hC : ∀ θ y, |f θ y| ≤ C) {α : ℝ} (hα : 0 ≤ α)
+    {C : ℝ≥0} (hC : ∀ θ y, |f θ y| ≤ C) {α : ℝ}
     {M : ℕ → ℕ} (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ N : ℕ in atTop,
       (N : ℝ)⁻¹ * ∫ x, isingPatternFreeEnergy typedEnergy[N, f] x
         ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N]) ≤
           randomPerceptronParisiValue ν f α + ε := by
+  have hα := nonneg_of_tendsto_natCast_div hM
   have hseq (N : ℕ) := integral_isingPatternFreeEnergy_infinitePi typedPatternLaw[ν, N] (M N)
     (measurable_typedEnergy hf)
   simp only [← hseq]
@@ -502,19 +507,19 @@ every `α ≥ 0`, every sequence `M N` with `M N / N → α`, and every `ε > 0`
 `N⁻¹ 𝔼 log (2⁻ᴺ ∑_σ exp (∑_{j < M N} f(N⁻¹/² σ · g_j))) ≤ perceptronParisiValue f α + ε`. This is
 the case of one type. -/
 theorem eventually_integral_perceptronFreeEnergy_le {f : ℝ → ℝ} (hf : Measurable f)
-    {C : ℝ≥0} (hC : ∀ x, |f x| ≤ C) {α : ℝ} (hα : 0 ≤ α)
+    {C : ℝ≥0} (hC : ∀ x, |f x| ≤ C) {α : ℝ}
     {M : ℕ → ℕ} (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ N : ℕ in atTop,
       (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy f x ∂patternLaw[M N, N] ≤
         perceptronParisiValue f α + ε := by
   simpa only [integral_isingPatternFreeEnergy_const_eq hf, randomPerceptronParisiValue_const] using
     eventually_integral_isingPatternFreeEnergy_le (ν := Measure.dirac ()) (f := fun _ : Unit => f)
-      (hf.comp measurable_snd) (fun _ => hC) hα hM hε
+      (hf.comp measurable_snd) (fun _ => hC) hM hε
 
 /-- **Proposition 5.1 in `limsup` form** (OpenAI, (5.1)), for patterns with random activation
 functions. -/
 theorem limsup_integral_isingPatternFreeEnergy_le {f : Θ → ℝ → ℝ} (hf : Measurable (uncurry f))
-    {C : ℝ≥0} (hC : ∀ θ y, |f θ y| ≤ C) {α : ℝ} (hα : 0 ≤ α)
+    {C : ℝ≥0} (hC : ∀ θ y, |f θ y| ≤ C) {α : ℝ}
     {M : ℕ → ℕ} (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Filter.limsup (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, isingPatternFreeEnergy typedEnergy[N, f] x
         ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop ≤
@@ -522,7 +527,7 @@ theorem limsup_integral_isingPatternFreeEnergy_le {f : Θ → ℝ → ℝ} (hf :
   refine le_of_forall_pos_le_add fun ε hε => ?_
   refine Filter.limsup_le_of_le
     (Filter.isCoboundedUnder_le_of_eventually_le atTop (x := -((C : ℝ) * (α + 1))) ?_)
-    (eventually_integral_isingPatternFreeEnergy_le hf hC hα hM hε)
+    (eventually_integral_isingPatternFreeEnergy_le hf hC hM hε)
   filter_upwards [hM.eventually (ge_mem_nhds (lt_add_one α))] with N hMN
   have h1 := neg_le_of_abs_le (abs_integral_isingPatternFreeEnergy_le
     (Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N]) (U := typedEnergy[N, f])
@@ -535,14 +540,14 @@ theorem limsup_integral_isingPatternFreeEnergy_le {f : Θ → ℝ → ℝ} (hf :
 /-- **Proposition 5.1 in `limsup` form** (OpenAI, (5.1)):
 `limsup_{N → ∞} N⁻¹ 𝔼 F_N ≤ perceptronParisiValue f α`. -/
 theorem limsup_integral_perceptronFreeEnergy_le {f : ℝ → ℝ} (hf : Measurable f)
-    {C : ℝ≥0} (hC : ∀ x, |f x| ≤ C) {α : ℝ} (hα : 0 ≤ α)
+    {C : ℝ≥0} (hC : ∀ x, |f x| ≤ C) {α : ℝ}
     {M : ℕ → ℕ} (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Filter.limsup (fun N : ℕ =>
       (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy f x ∂patternLaw[M N, N]) atTop ≤
       perceptronParisiValue f α := by
   simpa only [integral_isingPatternFreeEnergy_const_eq hf, randomPerceptronParisiValue_const] using
     limsup_integral_isingPatternFreeEnergy_le (ν := Measure.dirac ()) (f := fun _ : Unit => f)
-      (hf.comp measurable_snd) (fun _ => hC) hα hM
+      (hf.comp measurable_snd) (fun _ => hC) hM
 
 end UpperBound
 

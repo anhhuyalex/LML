@@ -5,16 +5,20 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TendstoOfBoundaryAtTop
-public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.BallCard
-public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelAverage
-public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelSimple
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingRecursionBounds
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.TendstoOfBoundaryAtTop
+import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.BallCard
+import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelAverage
+import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelSimple
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingRecursionBounds
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RegularBethe
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelGraph
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Artanh
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.SubfamilyAverage
 
 /-!
 # The free entropy of the ferromagnet on random regular graphs

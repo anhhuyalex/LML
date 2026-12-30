@@ -6,12 +6,13 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
-public import LeanMachineLearning.ForMathlib.Probability.UniformStrongLaw
-public import LeanMachineLearning.ForMathlib.Analysis.Normed.PiLpLipschitz
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+import LeanMachineLearning.ForMathlib.Probability.UniformStrongLaw
+import LeanMachineLearning.ForMathlib.Analysis.Normed.PiLpLipschitz
 public import Mathlib.Analysis.PSeries
 public import Mathlib.Probability.Independence.InfinitePi
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # Averages of a signal and independent Gaussian noises

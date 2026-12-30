@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.SeparatedBumps
+import LeanMachineLearning.ForMathlib.Topology.MetricSpace.SeparatedBumps
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import TauCeti.InformationTheory.KullbackLeibler.ChainRule

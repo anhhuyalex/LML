@@ -5,12 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.BlockwiseProductDensity
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdateL1Contraction
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityGibbsAverage
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDensityApproximation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.BlockwiseProductDensity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdateL1Contraction
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityGibbsAverage
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDensityApproximation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import TauCeti.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDensity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSubtypeProd
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.EnergyDecomposition
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PureState
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSwap
 
 /-!
 # The cavity density of the removed spins under a product measure

@@ -6,8 +6,11 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenOldChoices
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingSurvival
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.RelationFibers
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingSurvival
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.RelationFibers
+public import LeanMachineLearning.Optimization.Renormalization.FinpartitionPairing
+import LeanMachineLearning.ForMathlib.Data.Finset.PairwiseDisjointPigeonhole
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPathCalculus
 
 /-!
 # Removing fresh replicas from the critical derivative sum

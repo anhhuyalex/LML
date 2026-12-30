@@ -5,9 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IndicatorConst
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.PartitionWeights
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IndicatorConst
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.PartitionWeights
 import TauCeti.MeasureTheory.Measure.Tilted
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.Identities
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.DensityInvariance
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.RandomMeasure
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiResample
+import Mathlib.MeasureTheory.Covering.Besicovitch
 
 /-!
 # Duplication of a point of a sample

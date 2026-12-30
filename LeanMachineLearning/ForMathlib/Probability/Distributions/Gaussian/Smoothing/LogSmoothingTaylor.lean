@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAffineDerivative
@@ -111,7 +112,7 @@ theorem abs_integral_comp_sqrt_mul_gaussianReal_sub_le {F F' F'' : ℝ → ℝ} 
   have hs0 : 0 ≤ s := (le_min (Real.sqrt_nonneg a) (Real.sqrt_nonneg b)).trans hs.1
   rw [abs_mul, abs_of_nonneg hs0, mul_comm]
   refine mul_le_mul_of_nonneg_right ?_ hs0
-  simpa only [probReal_univ, mul_one, Real.norm_eq_abs] using norm_integral_le_of_norm_le_const
+  simpa only [Real.norm_eq_abs] using norm_integral_le_of_ae_norm_le
     (μ := gaussianReal 0 1) (f := fun z => F'' (s * z + y)) (ae_of_all _ fun z => hC _)
 
 /-- The first order expansion of the mean of `F(√q z)` in `q`, if `F''''` is bounded. -/

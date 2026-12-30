@@ -5,8 +5,10 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.AlmostSurePoints
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RestrictPartition
+import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.AlmostSurePoints
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RestrictPartition
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Basic
+import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.BlockSampling
 
 /-!
 # Poisson processes: conditional i.i.d. structure on a partition (Panchenko, Theorem 2.4)

@@ -5,7 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Initialization.DeepNNGPTheorems
+import LeanMachineLearning.Optimization.NTK.Initialization.DeepNNGPTheorems
+public import LeanMachineLearning.Optimization.NTK.Initialization.NNGPLimit
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.Probability.SlutskyTightness
+import LeanMachineLearning.ForMathlib.Probability.StrongLawMixture
+import LeanMachineLearning.Optimization.NTK.Foundations.Concentration
+import LeanMachineLearning.Optimization.NTK.Foundations.IIDAverage
+import LeanMachineLearning.Optimization.NTK.Shallow.Kernel
 
 /-!
 # Full two-layer NTK initialization and infinite-width limit

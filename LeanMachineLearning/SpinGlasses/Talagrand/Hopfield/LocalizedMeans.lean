@@ -5,12 +5,22 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedCavity
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.OverlapSecondMoments
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionJensen
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedCavity
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.OverlapSecondMoments
+import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionJensen
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurvatureConcentration
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedOverlapRate
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPartition
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GramKernel
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.MagnetizationOverlap
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.NormMoments
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SmoothedSpins
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SpinOverlap
+import Mathlib.Probability.Distributions.Gaussian.Fernique
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # Means for the localized and for the smoothed Gibbs measure

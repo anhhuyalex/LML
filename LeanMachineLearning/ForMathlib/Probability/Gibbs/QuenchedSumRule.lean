@@ -5,9 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedConfinedContinuity
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedProductError
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedConfinedContinuity
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedProductError
 import TauCeti.MeasureTheory.Measure.Tilted
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionConfined
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfined
+import Mathlib.RingTheory.Finiteness.Prod
 
 /-!
 # The derivative in a sum rule for confined energies

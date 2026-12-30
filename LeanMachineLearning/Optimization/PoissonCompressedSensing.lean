@@ -5,11 +5,11 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogAffine
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CompleteRecipe
+import LeanMachineLearning.ForMathlib.Analysis.Convex.LogAffine
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CompleteRecipe
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
-public import LeanMachineLearning.Optimization.ConvexOpt.ConvexConvergence
+import LeanMachineLearning.Optimization.ConvexOpt.ConvexConvergence
 import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.OrthogonalKer
 import LeanMachineLearning.ForMathlib.Analysis.ODE.PrimalDualCircuit
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MulLogSubMul
@@ -18,6 +18,7 @@ import TauCeti.Analysis.Calculus.Gradient
 public import Mathlib.Data.Matrix.Mul
 public import TauCeti.Analysis.Variational.FirstVariation
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+public import LeanMachineLearning.Optimization.ConvexOpt.Basic
 
 /-!
 # Concavity of the log-posterior of Poisson compressed sensing

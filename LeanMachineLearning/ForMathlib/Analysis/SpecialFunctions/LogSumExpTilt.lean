@@ -6,6 +6,8 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SplitDifference
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.Tactic.Positivity.Finset
 
@@ -16,7 +18,9 @@ For a finite nonempty type `α`, an energy `d : α → ℝ` and an observable `b
 
 * `convexOn_log_sum_exp_add_mul`: `s ↦ log ∑ₓ exp (d x + s b x)` is convex (Hölder);
 * `log_sum_exp_add_sub_ge`: tilting an energy `f` by `g ≥ m` on a set `T` raises the
-  log-partition function by at least `m + log (Gibbs mass of T)`.
+  log-partition function by at least `m + log (Gibbs mass of T)`;
+* `sum_exp_div_mul_le_log_sum_exp_add_sub`: tilting `f` by `g` raises the log-partition function by
+  at least the Gibbs average of `g`.
 
 The derivative in the tilt is `hasDerivAt_log_sum_exp_add_mul` (`LogSumExpDeriv.lean`).
 -/
@@ -61,3 +65,13 @@ theorem log_sum_exp_add_sub_ge (f g : α → ℝ) (m : ℝ) (T : Finset α) (hT 
   rw [Real.log_mul (Real.exp_pos m).ne' hA.ne', Real.log_exp] at h2
   rw [Real.log_div hA.ne' hZ.ne']
   linarith
+
+/-- **The Gibbs inequality.** The log-partition function of the energy `f + g` exceeds that of `f`
+by at least the Gibbs average of `g` with the energy `f`. -/
+theorem sum_exp_div_mul_le_log_sum_exp_add_sub (f g : α → ℝ) :
+    ∑ x, Real.exp (f x) / (∑ y, Real.exp (f y)) * g x ≤
+      Real.log (∑ x, Real.exp (f x + g x)) - Real.log (∑ x, Real.exp (f x)) := by
+  let _ : MeasurableSpace α := ⊤
+  have h := MeasureTheory.integral_tilted_le_log_integral_exp_add_sub_log_integral_exp
+    (μ := MeasureTheory.Measure.count) (e := f) (a := g) .of_finite .of_finite .of_finite
+  simpa [MeasureTheory.integral_count_tilted_smul, div_mul_eq_mul_div] using h

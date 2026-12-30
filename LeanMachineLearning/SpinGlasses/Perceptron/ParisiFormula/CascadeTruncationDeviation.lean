@@ -5,9 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanAbsoluteDeviation
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeTruncationLimit
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanAbsoluteDeviation
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeTruncationLimit
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FullTreeDisorder
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogTsum
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FullTreeLeafWeights
 
 /-!
 # Convergence of the deviation of the finite-leaf log-partition function
@@ -141,7 +145,8 @@ theorem tendsto_integral_abs_enrichedLogPartition_sub_mean
       2 * ((C : ℝ) * ((N * t).toNNReal : ℝ) + (3 / 2 : ℝ) * N * h (Fin.last r) +
         2 * K ^ 2 * ∑' p, b p ^ 2)) + 3 * (C : ℝ) * n)
     (Eventually.of_forall fun _ => .of_discrete) ?_
-    ((integrable_const _).add ((integrable_natCast_poissonMeasure _).const_mul _))
+    ((integrable_const _).add
+      ((TauCeti.Probability.integrable_natCast_poissonMeasure _).const_mul _))
     (ae_of_all _ fun n => tendsto_integral_abs_enrichedLogPartition_sub_const hN hf hC hm₀ h0 hm hb
       hb0
       hu hpos hsum n (tendsto_enrichedMeanLogPartition_truncatedCascadeWeight hN hf hC hm₀ h0 hm hb

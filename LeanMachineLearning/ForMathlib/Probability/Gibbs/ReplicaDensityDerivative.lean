@@ -5,11 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FactorialDerivBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.DerivUnderIntegralBound
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
-public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.FluctuationDissipation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.FactorialDerivBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.DerivUnderIntegralBound
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
+import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.FluctuationDissipation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Probability.Moments.Basic
+import LeanMachineLearning.ForMathlib.Probability.Moments.CGFGaussianPoint
 
 /-!
 # Replica averages as functions of the strength of a change of density
@@ -41,13 +45,6 @@ namespace ProbabilityTheory
 
 variable {W X : Type*} [MeasurableSpace W] [MeasurableSpace X]
 
-/-- The cumulant generating function of a family of functions is measurable in the parameter. -/
-theorem measurable_cgf_kernel {η : Kernel W X} [IsSFiniteKernel η] {F : W → X → ℝ}
-    (hF : Measurable (uncurry F)) (t : ℝ) : Measurable fun w => cgf (F w) (η w) t :=
-  (StronglyMeasurable.integral_kernel_prod_right' (κ := η)
-    (f := fun p => Real.exp (t * F p.1 p.2))
-    (Real.measurable_exp.comp (hF.const_mul t)).stronglyMeasurable).measurable.log
-
 /-- The exponential weight of a number `s` of size at most `D`, divided by the `c`-th power of the
 partition function, is at most `exp (|t| (D + |c| B))`. -/
 theorem exp_mul_sub_mul_cgf_le_of_abs_le {μ : Measure X} [IsProbabilityMeasure μ] {Y : X → ℝ}
@@ -56,7 +53,7 @@ theorem exp_mul_sub_mul_cgf_le_of_abs_le {μ : Measure X} [IsProbabilityMeasure 
   refine Real.exp_le_exp.2 ((le_abs_self _).trans ((abs_sub _ _).trans ?_))
   rw [abs_mul, abs_mul, mul_add, mul_left_comm |t|]
   exact add_le_add (mul_le_mul_of_nonneg_left hs (abs_nonneg t))
-    (mul_le_mul_of_nonneg_left (abs_cgf_le_mul_of_abs_le hY hB t) (abs_nonneg c))
+    (mul_le_mul_of_nonneg_left (abs_cgf_le_mul_of_abs_le hY (ae_of_all _ hB) t) (abs_nonneg c))
 
 /-- The exponential weight of a sum `s` of size at most `m * B`, divided by the `m`-th power of the
 partition function, is at most `exp (2 m B |t|)`. -/
@@ -106,7 +103,7 @@ theorem hasDerivAt_integral_mul_exp_sub_mul_cgf {M : Measure W} [IsFiniteMeasure
     simpa using
       (((hasDerivAt_id r).mul_const (S w)).sub (hcgf.const_mul c)).exp.const_mul (Ψ w)
   have hm : ∀ r, Measurable fun w => Ψ w * Real.exp (r * S w - c * cgf (F w) (η w) r) := fun r => by
-    have := measurable_cgf_kernel (η := η) hF r
+    have := (measurable_uncurry_cgf_kernel (κ := η) hF).of_uncurry_right (y := r)
     fun_prop
   have hdb (w : W) (r : ℝ) : |S w - c * deriv (cgf (F w) (η w)) r| ≤ D + |c| * B := by
     refine (abs_sub _ _).trans (add_le_add (hD w) ((abs_mul _ _).trans_le ?_))
@@ -175,7 +172,7 @@ theorem integral_mul_exp_sub_mul_cgf_eq_integral {M : Measure W} [IsProbabilityM
   have hb : ∀ k, ∀ t ∈ Set.Icc (0 : ℝ) 1, ‖a k t‖ ≤
       C * Real.exp (2 * (n * B)) * (n + k).factorial * (2 * B * Real.exp (2 * B)) ^ k :=
     fun k t ht => by
-    have h1 := norm_integral_le_of_norm_le_const (μ := M)
+    have h1 := norm_integral_le_of_ae_norm_le (μ := M)
       (f := fun w => Ψ k w * Real.exp (t * S k w - (n + k : ℕ) * cgf (F w) (η w) t))
       (C := C * (n + k).factorial * (2 * B) ^ k * Real.exp (2 * ((n + k : ℕ) * B)))
       (ae_of_all _ fun w => by
@@ -184,7 +181,6 @@ theorem integral_mul_exp_sub_mul_cgf_eq_integral {M : Measure W} [IsProbabilityM
           (hF.comp measurable_prodMk_left).aemeasurable (hB w) (Nat.cast_nonneg _) (hSb k w)
           t).trans (Real.exp_le_exp.2 ?_)) (Real.exp_nonneg _) ((abs_nonneg _).trans (hΨb k w))
         exact mul_le_of_le_one_right (by positivity) (abs_le.2 ⟨by linarith [ht.1], ht.2⟩))
-    rw [probReal_univ, mul_one] at h1
     refine h1.trans_eq ?_
     rw [mul_pow _ (Real.exp _), ← Real.exp_natCast_mul, show 2 * (((n + k : ℕ) : ℝ) * B) =
       2 * (n * B) + k * (2 * B) by push_cast; ring, Real.exp_add]

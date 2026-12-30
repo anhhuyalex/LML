@@ -5,11 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.LintegralPowJensen
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiricalApprox
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiricalLLN
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMomentCompact
-public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.OperatorScaling
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.LintegralPowJensen
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiricalApprox
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiricalLLN
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMomentCompact
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.OperatorScaling
 import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EmpiricalConcentration
 import Mathlib.Algebra.Order.Chebyshev
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
@@ -21,6 +21,14 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPartiti
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
 import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RandomWeightedSum
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.UniformCostWeights
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
+public import TauCeti.Probability.Process.EmpiricalMeasure
+import TauCeti.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
+import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FiniteSizeConcentration
 
 /-!
 # Cavity operators A and B for the assignment problem (Talagrand, Section 7.6)
@@ -798,8 +806,8 @@ theorem exists_isColumnRatioLimitLaw {β : ℝ} (hβ0 : 0 < β) :
   have hθ_supp : ∀ k, (θ k) (Icc (0 : ℝ) 1) = 1 := fun k =>
     measure_map_inv_one_add_Icc (S := fun a => ∑ i, a i * w_s k i)
       (Measurable.aemeasurable (by fun_prop))
-      ((Measure.ae_forall_pi_of_ae (ι := Fin (N_s k)) _ ((ae_map_exp_neg_mul (by positivity)).mono
-        fun _ ht => Ioc_subset_Icc_self ht)).mono fun a ha =>
+      ((Measure.ae_pi_of_ae (ι := Fin (N_s k)) fun _ => (ae_map_exp_neg_mul (by positivity)).mono
+        fun _ ht => Ioc_subset_Icc_self ht).mono fun a ha =>
           sum_nonneg fun i _ => mul_nonneg (ha i).1 (hw_nn k i))
   obtain ⟨φ, Bν, hφ, hBν_prob, -, hBν_closed, hBν_lim⟩ :=
     exists_tendsto_transportCost_edist_sq_subseq (p := 4) (by norm_num) ENNReal.one_ne_top

@@ -6,6 +6,9 @@ Authors: LML contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.ProcessLaw
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RandomMeasureLaw
+import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.BlockSampling
+import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Transform
 
 /-!
 # Almost sure properties of the points of a Poisson process

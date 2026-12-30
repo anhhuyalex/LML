@@ -10,8 +10,12 @@ import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ExternalField
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.FreeEnergyConcentration
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.SoftConstraintTypicalDisorder
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
 import TauCeti.Probability.Distributions.Gaussian.Density
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convexity
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
+import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # Slightly violated constraints have the volume given by the free energy
@@ -181,7 +185,7 @@ private theorem measurePreserving_toLp_prod_smul (N M : ℕ) (a : ℝ) :
         ((stdGaussian (ℝ^N)).map fun x => a • x)) := by
   have h1 : MeasurePreserving (WithLp.toLp 2 : (Fin N → ℝ) → ℝ^N)
       (Measure.pi fun _ : Fin N => gaussianReal 0 1) (stdGaussian (ℝ^N)) :=
-    ⟨WithLp.measurable_toLp 2 _, map_pi_eq_stdGaussian⟩
+    TauCeti.Probability.measurePreserving_toLp_pi_gaussianReal
   have h2 : MeasurePreserving (fun x : ℝ^N => a • x) (stdGaussian (ℝ^N))
       ((stdGaussian (ℝ^N)).map fun x => a • x) := ⟨by fun_prop, rfl⟩
   exact (measurePreserving_pi (fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
@@ -192,7 +196,7 @@ private theorem measureReal_not_norm_sq_le (N M : ℕ) (hN : 14 ≤ N) :
     law[N, M].real {d | ‖(WithLp.toLp 2 d.2 : ℝ^N)‖ ^ 2 ≤ 4 * N}ᶜ ≤ 1 / 8 := by
   have hmp : MeasurePreserving (fun d : Dis[N, M] =>
       (WithLp.toLp 2 d.2 : ℝ^N)) law[N, M] (stdGaussian (ℝ^N)) :=
-    MeasurePreserving.comp ⟨WithLp.measurable_toLp 2 _, map_pi_eq_stdGaussian⟩
+    MeasurePreserving.comp TauCeti.Probability.measurePreserving_toLp_pi_gaussianReal
       measurePreserving_snd
   have hs : MeasurableSet {x : ℝ^N | 4 * N ≤ ‖x‖ ^ 2} :=
     measurableSet_le measurable_const (by fun_prop)

@@ -6,17 +6,17 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.NTK.Foundations.MatrixUtil
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.GramProjector
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.GramProjector
 public import LeanMachineLearning.Optimization.NTK.Foundations.MatrixMeasurability
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.ConvergenceInMeasureCalculus
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.ConvergenceInMeasureCalculus
 public import LeanMachineLearning.Optimization.NTK.Foundations.IIDAverage
-public import LeanMachineLearning.ForMathlib.Probability.SlutskyTightness
+import LeanMachineLearning.ForMathlib.Probability.SlutskyTightness
 public import LeanMachineLearning.Optimization.NTK.Foundations.Concentration
 public import LeanMachineLearning.Optimization.NTK.Foundations.InfinitePiPrefix
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ForwardFlow
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallDecay
-public import LeanMachineLearning.ForMathlib.Analysis.Normed.LocallyLipschitzAlgebra
-public import LeanMachineLearning.ForMathlib.Topology.Order.ContinuousInduction
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.ForwardFlow
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallDecay
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LocallyLipschitzAlgebra
+import LeanMachineLearning.ForMathlib.Topology.Order.ContinuousInduction
 
 /-!
 # NTK foundations

@@ -5,10 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedDominatedConvergence
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeEnrichedModel
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FullTreeLeafWeights
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedDominatedConvergence
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeEnrichedModel
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FullTreeLeafWeights
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FullTreeDisorder
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogTsum
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Shift
 
 /-!
 # Convergence of the finite-leaf free energy to the full cascade
@@ -153,7 +157,8 @@ theorem tendsto_enrichedMeanLogPartition_truncatedCascadeWeight
   refine tendsto_integral_filter_of_dominated_convergence
     (fun n : ℕ => ((3 / 2 : ℝ) * N * h (Fin.last r) + 2 * K ^ 2 * ∑' p, b p ^ 2) + (C : ℝ) * n)
     (Eventually.of_forall fun _ => .of_discrete) ?_
-    ((integrable_const _).add ((integrable_natCast_poissonMeasure _).const_mul (C : ℝ)))
+    ((integrable_const _).add
+      ((TauCeti.Probability.integrable_natCast_poissonMeasure _).const_mul (C : ℝ)))
     (ae_of_all _ fun n =>
       (integrable_and_tendsto_integral_enrichedLogPartition_truncatedCascadeWeight hN hf hC hm₀
         h0 hm hb hb0 hu hpos hsum n).2)

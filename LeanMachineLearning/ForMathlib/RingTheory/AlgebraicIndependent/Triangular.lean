@@ -18,7 +18,7 @@ Over a domain `A`, replacing each member `x i` of an algebraically independent f
 algebraically independent. Tau Ceti has the case of units `a i`, where the substitution is an
 automorphism; it applies over the fraction field.
 
-As an application, if a power series `f` and its derivatives of order at most `r` are
+As an application, if the derivatives of orders `1, …, r` of a power series `f` are
 algebraically independent over the polynomials, then so are the derivatives of order less than `r`
 of `x f'`.
 
@@ -63,15 +63,12 @@ theorem AlgebraicIndependent.smul_add_aeval_of_wellFounded {A B σ : Type*} [Com
   funext i
   simp [hf, Algebra.smul_def]
 
-/-- If `x 0, …, x r` are algebraically independent, then so are `a x (j + 1) + j x j` for `j < r`,
+/-- If `x 1, …, x r` are algebraically independent, then so are `a x (j + 1) + j x j` for `j < r`,
 for every `a ≠ 0`. -/
 private lemma algebraicIndependent_smul_succ_add {A B : Type*} [CommRing A] [IsDomain A]
     [CommRing B] [Algebra A B] {x : ℕ → B} {r : ℕ}
-    (hx : AlgebraicIndependent A fun j : Fin (r + 1) ↦ x j) {a : A} (ha : a ≠ 0) :
+    (hsucc : AlgebraicIndependent A fun j : Fin r ↦ x (j + 1)) {a : A} (ha : a ≠ 0) :
     AlgebraicIndependent A fun j : Fin r ↦ a • x (j + 1) + (j : ℕ) * x j := by
-  have hsucc : AlgebraicIndependent A fun j : Fin r ↦ x (j + 1) := by
-    have := hx.comp (Fin.succ (n := r)) (Fin.succ_injective r)
-    simpa only [Function.comp_def, Fin.val_succ] using this
   have h := hsucc.smul_add_aeval_of_wellFounded (prec := (· < ·)) wellFounded_lt
     (a := fun _ ↦ a) (fun _ ↦ ha)
     (g := fun j : Fin r ↦ ((j : ℕ) : MvPolynomial (Fin r) A) *
@@ -105,12 +102,12 @@ private lemma iterate_derivative_X_mul_derivative {R : Type*} [CommRing R] (f : 
     simp only [smul_eq_mul, mul_one, mul_zero, add_zero]
     ring
 
-/-- **The series `x f'` inherits differential transcendence.** If `f` and its derivatives of order
-at most `r` are algebraically independent over `R[x]`, then so are the derivatives of order less
-than `r` of `x f'`. -/
+/-- **The series `x f'` inherits differential transcendence.** If the derivatives of orders
+`1, …, r` of `f` are algebraically independent over `R[x]`, then so are the derivatives of order
+less than `r` of `x f'`. -/
 theorem algebraicIndependent_iterate_derivative_X_mul_derivative {R : Type*} [CommRing R]
     [IsDomain R] {f : R⟦X⟧} {r : ℕ}
-    (hf : AlgebraicIndependent R[X] fun j : Fin (r + 1) ↦ (⇑(derivative (R := R)))^[j] f) :
+    (hf : AlgebraicIndependent R[X] fun j : Fin r ↦ (⇑(derivative (R := R)))^[j + 1] f) :
     AlgebraicIndependent R[X] fun j : Fin r ↦
       (⇑(derivative (R := R)))^[j] (X * derivative f) := by
   obtain ⟨D, hD⟩ : ∃ D : ℕ → R⟦X⟧, ∀ j, (⇑(derivative (R := R)))^[j] f = D j :=

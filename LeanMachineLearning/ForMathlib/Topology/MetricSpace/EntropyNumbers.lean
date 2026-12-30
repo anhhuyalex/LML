@@ -11,6 +11,7 @@ public import Mathlib.Topology.MetricSpace.CoveringNumbers
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.WeightedMeasureSum
 import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.SqrtTwoPow
 import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.MeasureTheory.Measure.Lebesgue.IntervalEstimates
 
 /-!
 # Entropy numbers and the entropy integral
@@ -21,6 +22,7 @@ chaining arguments, with the entropy integral `∫ √(log N(ε)) dε`, and choo
 
 ## Main results
 
+* `Metric.externalCoveringNumber_le_one_of_subset_closedEBall`: one ball covers a subset of it.
 * `Metric.tsum_sqrt_two_pow_mul_le_lintegral_sqrt_log`: if `N ε ≥ 2 ^ 2 ^ n` for `ε < σ n`, then
   `∑ n, √(2 ^ n) σ n ≤ 5 ∫ √(log N(ε)) dε`, for any function `N`. Local versions follow by replacing
   `N` by `1` beyond a radius.
@@ -43,6 +45,14 @@ open scoped ENNReal NNReal
 namespace Metric
 
 variable {T : Type*} [PseudoMetricSpace T] {s : Set T}
+
+/-- A set in a ball of radius `ε` has external covering number at most one at the scale `ε`: the
+centre of the ball is a net. With the diameter in place of the radius this is
+`Metric.externalCoveringNumber_le_one_of_ediam_le`. -/
+theorem externalCoveringNumber_le_one_of_subset_closedEBall {T : Type*} [PseudoEMetricSpace T]
+    {s : Set T} {x : T} {ε : ℝ≥0} (h : s ⊆ closedEBall x ε) : externalCoveringNumber ε s ≤ 1 :=
+  (IsCover.externalCoveringNumber_le_encard fun _ hy => ⟨x, rfl, h hy⟩).trans_eq
+    (Set.encard_singleton x)
 
 /-- The entropy term `√(log N)` of a covering number `N ≤ m` with `log m ≤ L` is at most `√L`. -/
 theorem log_rpow_le_ofReal_sqrt {N : ℕ∞} {m : ℕ} {L : ℝ} (hN : N ≤ m) (hm : 0 < m)
@@ -95,23 +105,13 @@ theorem tsum_sqrt_two_pow_mul_le_lintegral_sqrt_log {N : ℝ≥0 → ℕ∞} {σ
       5 * ∫⁻ ε in Ioi (0 : ℝ), (ENNReal.log (N ε.toNNReal : ℝ≥0∞)).toENNReal ^ (2⁻¹ : ℝ) := by
   have hA (n : ℕ) : MeasurableSet {ε : ℝ | ENNReal.ofReal ε < σ n} :=
     ENNReal.measurable_ofReal measurableSet_Iio
-  have hvol (n : ℕ) : volume.restrict (Ioi 0) {ε : ℝ | ENNReal.ofReal ε < σ n} = σ n := by
-    rw [Measure.restrict_apply (hA n)]
-    rcases eq_or_ne (σ n) ∞ with h | h
-    · simp [h]
-    have heq : {ε : ℝ | ENNReal.ofReal ε < σ n} ∩ Ioi 0 = Ioo 0 (σ n).toReal := by
-      ext ε
-      rw [mem_inter_iff, mem_ofPred_eq, mem_Ioi]
-      rw [mem_Ioo, and_comm]
-      exact and_congr_right fun hε => ENNReal.ofReal_lt_iff_lt_toReal hε.le h
-    rw [heq, Real.volume_Ioo, sub_zero, ENNReal.ofReal_toReal h]
   have hmain := tsum_mul_measure_le_mul_lintegral (μ := volume.restrict (Ioi (0 : ℝ)))
     (w := fun n => (NNReal.sqrt (2 ^ n) : ℝ≥0∞)) (K := 4)
     (g := fun ε => 5 / 4 *
       (ENNReal.log (N ε.toNNReal : ℝ≥0∞)).toENNReal ^ (2⁻¹ : ℝ))
     hA ENNReal.ofNat_ne_top (fun m => by exact_mod_cast NNReal.sum_range_sqrt_two_pow_le m)
     fun n x hx => sqrt_two_pow_le_log_rpow (hσ n x.toNNReal hx)
-  simp only [hvol] at hmain
+  simp only [ENNReal.volume_restrict_Ioi_setOf_ofReal_lt] at hmain
   refine hmain.trans_eq ?_
   have h54 : (5 / 4 : ℝ≥0∞) ≠ ∞ := ENNReal.div_ne_top ENNReal.ofNat_ne_top four_ne_zero
   rw [lintegral_const_mul' _ _ h54, ← mul_assoc,

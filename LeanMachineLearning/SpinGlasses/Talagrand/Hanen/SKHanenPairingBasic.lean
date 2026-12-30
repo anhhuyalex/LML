@@ -5,11 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Data.Fintype.DisjointTransversal
+import LeanMachineLearning.ForMathlib.Data.Fintype.DisjointTransversal
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenNotation
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenRectangular
-public import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
-public import LeanMachineLearning.Optimization.Renormalization.PairingWick
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenRectangular
+import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
+import LeanMachineLearning.Optimization.Renormalization.PairingWick
 
 /-!
 # Truncated rectangular overlaps

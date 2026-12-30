@@ -5,18 +5,19 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.InvNat
-public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.SumEdgeFinset
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.InvNat
+import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.SumEdgeFinset
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EqOffSet
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
-public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.LocallyTreeLike
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Binomial
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.SetBernoulli
-public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EqOffSet
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
+import LeanMachineLearning.ForMathlib.Probability.Combinatorics.LocallyTreeLike
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Binomial
+import TauCeti.Probability.Distributions.SetBernoulli
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
 public import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 public import Mathlib.Probability.Combinatorics.BinomialRandomGraph.Defs
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
+public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 
 /-!
 # Degrees and local structure of the binomial random graph

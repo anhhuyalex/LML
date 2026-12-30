@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.AmbientBottleneck
-public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.FeatureBottleneck
-public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.SampleBottleneck
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.AmbientBottleneck
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.FeatureBottleneck
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.SampleBottleneck
+public import Mathlib.Topology.MetricSpace.Pseudo.Defs
+import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 
 /-!
 # The double-descent curve

@@ -5,10 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+public import Mathlib.Analysis.InnerProductSpace.Orthonormal
+public import Mathlib.LinearAlgebra.Matrix.PosDef
 
 /-!
 # Cholesky factorization of an infinite positive semidefinite array

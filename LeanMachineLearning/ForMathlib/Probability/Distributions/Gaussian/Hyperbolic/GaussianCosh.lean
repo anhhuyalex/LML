@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
 # Hyperbolic cosine moments of a Gaussian

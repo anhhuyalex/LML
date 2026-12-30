@@ -5,18 +5,22 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiFinMul
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiSum
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiFinMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiSum
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.TypedGaussianField
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LinearFieldStein
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LinearFieldStein
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Probability.Independence.IntegralIndepFun
+import Mathlib.Probability.Kernel.MeasurableIntegral
 
 /-!
 # Gaussian integration by parts for a nonlinear energy of a Gaussian field
@@ -109,9 +113,9 @@ private theorem abs_integral_sub_integral_pi_le [Fintype S] (E v w : S → ℝ) 
       (by positivity)
     rw [abs_pow]
     exact pow_le_pow_left₀ (abs_nonneg _) (hv s) 2
-  · refine (norm_integral_le_of_norm_le_const (μ := Measure.pi fun _ : Fin 2 =>
+  · refine (norm_integral_le_of_ae_norm_le (μ := Measure.pi fun _ : Fin 2 =>
       Measure.count.tilted E) (f := fun τ => q (τ 0) (τ 1) * v (τ 0) * v (τ 1))
-        (.of_forall fun τ => ?_)).trans_eq (by rw [probReal_univ, mul_one])
+        (.of_forall fun τ => ?_))
     rw [Real.norm_eq_abs, abs_mul, abs_mul]
     gcongr
     exacts [hq _ _, hv _, hv _]

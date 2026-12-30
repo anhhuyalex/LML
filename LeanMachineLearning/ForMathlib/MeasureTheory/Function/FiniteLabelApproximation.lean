@@ -5,12 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SmoothApproximation
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.TailSetIntegral
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.SmoothApproximation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.TailSetIntegral
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Function.L1Space.AEEqFun
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 
 /-!
 # Approximation of a random function by finitely many functions

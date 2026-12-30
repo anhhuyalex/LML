@@ -5,12 +5,19 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshShift
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshShift
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ConstantOrderParameter
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.DerivSecondMomentOfStepWeight
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.MeanParisiMeasureOptimality
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OneJumpExpansion
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ConstantOrderParameter
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.DerivSecondMomentOfStepWeight
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.MeanParisiMeasureOptimality
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OneJumpExpansion
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OneJumpSecondMoment
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiMeasureOptimality
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMixture
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.MeanParisiFunctional
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
 
 /-!
 # When is a replica-symmetric order parameter a minimizer?

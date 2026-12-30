@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.NTK.Deep.Architecture
+import LeanMachineLearning.Optimization.NTK.Foundations.MatrixUtil
 
 /-!
 # Exact Layerwise NTK Decomposition and Positive Semidefiniteness (Proposition 2.25)

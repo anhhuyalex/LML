@@ -5,10 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
-public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.GibbsVariational
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.GibbsVariational
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
+public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
+public import Mathlib.Probability.Distributions.Bernoulli
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LogLikelihoodRatio
 
 /-!
 # The naive mean field bound for spin systems

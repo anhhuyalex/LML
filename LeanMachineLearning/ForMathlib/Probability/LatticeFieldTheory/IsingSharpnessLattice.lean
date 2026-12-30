@@ -5,12 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSharpness
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniquenessField
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniqueness
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingPressureDerivative
+public import TauCeti.Probability.Gibbs.Ising.PlusState
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingSharpness
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniquenessField
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingUniqueness
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.EvenKink
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
+public import TauCeti.Probability.Gibbs.Ising.CriticalBeta
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingVolume
 
 /-!
 # Sharpness of the phase transition of the Ising model on `ℤ^d`
@@ -28,9 +33,13 @@ every smaller inverse temperature, this locates the critical point.
 * `TauCeti.existsUnique_isIsingGibbs_of_flux_lt_one`: a flux below `1` gives uniqueness.
 * `TauCeti.not_existsUnique_isIsingGibbs_of_one_le_flux`: fluxes at least `1` at `β₁` give
   non-uniqueness above `β₁`.
+* `TauCeti.existsUnique_isIsingGibbs_of_forall_integral_spin_mul_spin_le`: exponential decay of
+  the two-point function gives uniqueness, the converse of sharpness.
 * `TauCeti.exists_flux_lt_one_of_lt_criticalBeta`: below the critical point some flux is below `1`.
 * `TauCeti.exists_integral_spin_mul_spin_le_pow_of_lt_criticalBeta`: **sharpness**, exponential
   decay below the critical point.
+* `TauCeti.IsPlusState.sqrt_le_integral_spin_of_criticalBeta_lt`: **the mean-field lower bound**
+  on the spontaneous magnetization above the critical point.
 
 ## References
 
@@ -231,49 +240,50 @@ private lemma flux_mono (S : Finset (Fin d → ℤ)) (ho : 0 ∈ S) {β' : ℝ} 
   exact mul_le_mul (sum_le_sum fun _ _ ↦ hle) ((le_abs_self _).trans (hcorr β β' hβ hle))
     ((abs_nonneg _).trans (hcorr β β hβ le_rfl)) (sum_nonneg fun _ _ ↦ hβ')
 
-/-- If every flux is at least `1` at `β₁`, the pressure at `β > β₁` grows at least linearly in
-the field. -/
-private lemma exists_mul_le_pressure_sub {β₁ : ℝ} (hβ₁ : 0 < β₁) (hlt : β₁ < β)
+/-- If every flux is at least `1` at `β₁`, the pressure at `β > β₁` grows at least like `c h`
+in the field `h`, for every `c ≥ 0` with `c² (1 + L) < L` where `L = log (β / β₁)`. -/
+private lemma mul_le_pressure_sub_of_one_le_flux {β₁ c : ℝ} (hβ₁ : 0 < β₁) (hlt : β₁ ≤ β)
     (hflux : ∀ (S : Finset (Fin d → ℤ)) (ho : 0 ∈ S), 1 ≤ φ[β₁] S ho) {p : ℝ → ℝ}
-    (hp : ∀ h, Tendsto (fun n : ℕ ↦ log Z[C[n], β, h] / #(C[n])) atTop (𝓝 (p h))) :
-    ∃ c > 0, ∀ h, 0 < h → c * h ≤ p h - p 0 := by
-  have hβ := (hβ₁.trans hlt).le
-  set L := log (β / β₁) with hL
-  have hL0 : 0 < L := log_pos ((one_lt_div hβ₁).2 hlt)
-  set c := √(L / (2 * (1 + L))) with hc
-  have hc0 : 0 < c := Real.sqrt_pos.2 (by positivity)
-  have hcL : c ^ 2 * (1 + L) < L := by
-    rw [hc, sq_sqrt (by positivity), div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
-    nlinarith
-  refine ⟨c / 2, half_pos hc0, fun h hh ↦ ?_⟩
+    (hp : ∀ h, Tendsto (fun n : ℕ ↦ log Z[C[n], β, h] / #(C[n])) atTop (𝓝 (p h)))
+    (hc0 : 0 ≤ c) (hcL : c ^ 2 * (1 + log (β / β₁)) < log (β / β₁)) {h : ℝ} (hh : 0 < h) :
+    c * h ≤ p h - p 0 := by
+  have hβ := hβ₁.le.trans hlt
+  suffices key : ∀ ε ∈ Set.Ioo (0 : ℝ) 1, c * ((1 - ε) * h) ≤ p h - p 0 by
+    have hlim : Tendsto (fun ε : ℝ ↦ c * ((1 - ε) * h)) (𝓝[>] 0) (𝓝 (c * ((1 - 0) * h))) :=
+      ((((tendsto_const_nhds.sub tendsto_id).mul_const h).const_mul c).mono_left
+        nhdsWithin_le_nhds)
+    rw [sub_zero, one_mul] at hlim
+    exact le_of_tendsto hlim (mem_of_superset (Ioo_mem_nhdsGT one_pos) key)
+  intro ε hε
+  have hεh : 0 < ε * h := mul_pos hε.1 hh
+  have hrest : 0 ≤ (1 - ε) * h := mul_nonneg (sub_nonneg.2 hε.2.le) hh.le
   obtain ⟨Λ, hΛ, hm⟩ := (latticeGraph d).exists_lt_integral_spin_of_one_le_flux (o := 0)
-    exists_iso_apply_zero hβ₁ hlt.le (half_pos hh)
+    exists_iso_apply_zero hβ₁ hlt hεh
     (fun b hb S ho ↦ (hflux S ho).trans (flux_mono S ho hβ₁.le hb.1)) hcL
-  have hn : ∀ᶠ n : ℕ in atTop, c * (h / 2) *
+  have hn : ∀ᶠ n : ℕ in atTop, c * ((1 - ε) * h) *
       (1 - ∑ a ∈ Λ, (#{x ∈ C[n] | x + a ∉ C[n]} : ℝ) / #(C[n])) ≤
         log Z[C[n], β, h] / #(C[n]) - log Z[C[n], β, 0] / #(C[n]) := by
     filter_upwards [eventually_gt_atTop 0] with n hn
     have hne : (C[n]).Nonempty :=
       Fintype.piFinset_nonempty.2 fun _ ↦ nonempty_Ico.2 (Int.natCast_pos.2 hn)
     have hC : (0 : ℝ) < #(C[n]) := Nat.cast_pos.2 (card_pos.2 hne)
-    have h1 := mul_card_sub_le_sum_integral_spin (Δ := C[n]) hΛ hβ (half_pos hh).le hc0.le hm.le
-    have h2 := mul_sum_integral_spin_le (C[n]) β (h / 2) h
-    have h3 := mul_sum_integral_spin_le (C[n]) β 0 (h / 2)
+    have h1 := mul_card_sub_le_sum_integral_spin (Δ := C[n]) hΛ hβ hεh.le hc0 hm.le
+    have h2 := mul_sum_integral_spin_le (C[n]) β (ε * h) h
+    have h3 := mul_sum_integral_spin_le (C[n]) β 0 (ε * h)
     have h4 := sum_nonneg (s := univ) fun a _ ↦
       integral_spin_nonneg (C[n]) hβ (le_refl (0 : ℝ)) a
-    rw [← sum_div, div_sub_div_same, le_div_iff₀ hC, mul_assoc, sub_mul, one_mul,
+    rw [← sum_div, div_sub_div_same, le_div_iff₀ hC, mul_assoc, sub_mul (1 : ℝ) (_ / _), one_mul,
       div_mul_cancel₀ _ hC.ne']
-    rw [sub_half] at h2
+    rw [← one_sub_mul] at h2
     rw [sub_zero] at h3
-    nlinarith [mul_le_mul_of_nonneg_left h1 (half_pos hh).le, mul_nonneg (half_pos hh).le h4]
-  have h0 : Tendsto (fun n : ℕ ↦ c * (h / 2) *
+    nlinarith [mul_le_mul_of_nonneg_left h1 hrest, mul_nonneg hεh.le h4]
+  have h0 : Tendsto (fun n : ℕ ↦ c * ((1 - ε) * h) *
       (1 - ∑ a ∈ Λ, (#{x ∈ C[n] | x + a ∉ C[n]} : ℝ) / #(C[n]))) atTop
-      (𝓝 (c * (h / 2) * (1 - ∑ _a ∈ Λ, (0 : ℝ)))) :=
+      (𝓝 (c * ((1 - ε) * h) * (1 - ∑ _a ∈ Λ, (0 : ℝ)))) :=
     (tendsto_const_nhds.sub (tendsto_finsetSum _ fun a _ ↦
       tendsto_card_filter_add_notMem_div a)).const_mul _
   rw [sum_const_zero, sub_zero, mul_one] at h0
-  exact (show c / 2 * h = c * (h / 2) by ring).trans_le
-    (le_of_tendsto_of_tendsto h0 ((hp h).sub (hp 0)) hn)
+  exact le_of_tendsto_of_tendsto h0 ((hp h).sub (hp 0)) hn
 
 /-- **Fluxes at least `1` give non-uniqueness.** If every finite set around the origin has flux at
 least `1` at `β₁ > 0`, then the Gibbs measure in zero field is not unique at any `β > β₁`. -/
@@ -281,9 +291,15 @@ theorem not_existsUnique_isIsingGibbs_of_one_le_flux {β₁ : ℝ} (hβ₁ : 0 <
     (hflux : ∀ (S : Finset (Fin d → ℤ)) (ho : 0 ∈ S), 1 ≤ φ[β₁] S ho) :
     ¬∃! ν, IsIsingGibbs d β 0 ν := by
   obtain ⟨p, hp, heven, hiff⟩ := exists_even_pressure (d := d) (hβ₁.trans hlt).le
-  obtain ⟨c, hc, h⟩ := exists_mul_le_pressure_sub hβ₁ hlt hflux hp
+  have hL : 0 < log (β / β₁) := log_pos ((one_lt_div hβ₁).2 hlt)
+  set c := √(log (β / β₁) / (2 * (1 + log (β / β₁)))) with hc
+  have hc0 : 0 < c := Real.sqrt_pos.2 (by positivity)
+  have hcL : c ^ 2 * (1 + log (β / β₁)) < log (β / β₁) := by
+    rw [hc, sq_sqrt (by positivity), div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
+    nlinarith
   rw [← hiff]
-  exact Function.Even.not_differentiableAt_zero heven hc h
+  exact Function.Even.not_differentiableAt_zero heven hc0 fun h hh ↦
+    mul_le_pressure_sub_of_one_le_flux hβ₁ hlt.le hflux hp hc0.le hcL hh
 
 /-- Below the critical inverse temperature some finite set around the origin has flux below `1`. -/
 theorem exists_flux_lt_one_of_lt_criticalBeta (hβ : 0 ≤ β)
@@ -335,5 +351,125 @@ theorem exists_sum_integral_spin_mul_spin_le_of_lt_criticalBeta (hβ : 0 ≤ β)
   obtain ⟨S, ho, hflux⟩ := exists_flux_lt_one_of_lt_criticalBeta hβ hc
   exact ⟨_, (latticeGraph d).sum_integral_spin_mul_spin_le_div_of_flux_lt_one (o := 0)
     exists_iso_apply_zero hβ S ho hflux⟩
+
+/-- **Decay of the two-point function gives uniqueness.** Suppose that in every finite volume with
+free boundary the correlation of the origin with `z` is at most `C q ^ |z i|`, for every coordinate
+`i`, with `q < 1`. Then the Gibbs measure without field is unique. -/
+theorem existsUnique_isIsingGibbs_of_forall_integral_spin_mul_spin_le (hβ : 0 ≤ β) {C q : ℝ}
+    (hq : 0 ≤ q) (hq1 : q < 1)
+    (h : ∀ (Λ : Finset (Fin d → ℤ)) (ho : 0 ∈ Λ) (z : Set.Elem (SetLike.coe Λ : Set (Fin d → ℤ)))
+      (i : Fin d), ∫ s, (((s ⟨0, ho⟩ : ℤˣ) : ℤ) : ℝ) * (((s z : ℤˣ) : ℤ) : ℝ)
+        ∂Measure.count.tilted
+        (SimpleGraph.isingEnergy
+          (SimpleGraph.induce (SetLike.coe Λ) (latticeGraph d)) 0 fun _ ↦ β) ≤
+      C * q ^ (z.val i).natAbs) :
+    ∃! ν, IsIsingGibbs d β 0 ν := by
+  have hlim : Tendsto (fun n : ℕ ↦ 2 * d * β * |C| * 3 ^ d * ((n : ℝ) ^ d * q ^ n))
+      atTop (𝓝 0) := by
+    simpa using (tendsto_pow_const_mul_const_pow_of_abs_lt_one d
+      (by rwa [abs_of_nonneg hq])).const_mul (2 * d * β * |C| * 3 ^ d)
+  obtain ⟨n, hn, hn1⟩
+      := ((hlim.eventually (gt_mem_nhds one_pos)).and (eventually_ge_atTop 1)).exists
+  set S : Finset (Fin d → ℤ) := Fintype.piFinset fun _ ↦ Icc (-(n : ℤ)) n with hS
+  have ho : (0 : Fin d → ℤ) ∈ S := Fintype.mem_piFinset.2 fun _ ↦ by simp
+  refine existsUnique_isIsingGibbs_of_flux_lt_one hβ S ho (lt_of_le_of_lt ?_ hn)
+  have hterm (x : (SetLike.coe S : Set (Fin d → ℤ))) :
+      (∑ _y ∈ SimpleGraph.neighborFinset (latticeGraph d) x \ S, β) *
+        ∫ z, (((z ⟨0, ho⟩ : ℤˣ) : ℤ) : ℝ) * (((z x : ℤˣ) : ℤ) : ℝ) ∂Measure.count.tilted
+          (SimpleGraph.isingEnergy
+            (SimpleGraph.induce (SetLike.coe S) (latticeGraph d)) 0 fun _ ↦ β) ≤
+      2 * d * β * (|C| * q ^ n) := by
+    by_cases hx : ∃ i, (x.val i).natAbs = n
+    · obtain ⟨i, hi⟩ := hx
+      have hcorr := (h S ho x i).trans
+        (mul_le_mul_of_nonneg_right (le_abs_self C) (pow_nonneg hq _))
+      rw [hi] at hcorr
+      have hcard : #(SimpleGraph.neighborFinset (latticeGraph d) x.val \ S) ≤ 2 * d :=
+        (card_le_card sdiff_subset).trans (by
+          rw [SimpleGraph.card_neighborFinset_eq_degree, latticeGraph_degree])
+      rw [sum_const, nsmul_eq_mul]
+      refine (mul_le_mul_of_nonneg_left hcorr (mul_nonneg (by positivity) hβ)).trans ?_
+      refine mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right ?_ hβ) (by positivity)
+      exact_mod_cast hcard
+    · have hsub : SimpleGraph.neighborFinset (latticeGraph d) x.val \ S = ∅ := by
+        refine sdiff_eq_empty_iff_subset.2 fun y hy ↦ Fintype.mem_piFinset.2 fun i ↦ ?_
+        have hxS := Finset.mem_Icc.1 (Fintype.mem_piFinset.1 (Finset.mem_coe.1 x.property) i)
+        have hxi : (x.val i).natAbs ≠ n := fun h ↦ hx ⟨i, h⟩
+        have hstep := abs_le.1 <|
+          (single_le_sum (f := fun j ↦ |x.val j - y j|) (fun _ _ ↦ abs_nonneg _)
+              (mem_univ i)).trans_eq
+            (latticeGraph_adj.1 ((SimpleGraph.mem_neighborFinset _ _ _).1 hy))
+        exact Finset.mem_Icc.2 (by omega)
+      rw [hsub, sum_empty, zero_mul]
+      positivity
+  refine (sum_le_sum fun x _ ↦ hterm x).trans ?_
+  have hcardS : (Fintype.card (SetLike.coe S : Set (Fin d → ℤ)) : ℝ) ≤ 3 ^ d * (n : ℝ) ^ d := by
+    have h1 : Fintype.card (SetLike.coe S : Set (Fin d → ℤ)) = (2 * n + 1) ^ d := by
+      rw [show Fintype.card (SetLike.coe S : Set (Fin d → ℤ)) = #S from Fintype.card_coe S, hS,
+        Fintype.card_piFinset_const, Int.card_Icc]
+      congr 1
+      omega
+    rw [h1, ← mul_pow]
+    exact_mod_cast Nat.pow_le_pow_left (by omega : 2 * n + 1 ≤ 3 * n) d
+  rw [sum_const, card_univ, nsmul_eq_mul]
+  refine (mul_le_mul_of_nonneg_right hcardS (by positivity)).trans_eq ?_
+  ring
+
+/-- If every flux is at least `1` at `β₁ > 0`, the zero-field plus state at `β > β₁` has
+magnetization at least `√(L / (1 + L))` with `L = log (β / β₁)`. -/
+theorem sqrt_div_one_add_le_integral_spin {β₁ : ℝ} (hβ₁ : 0 < β₁) (hlt : β₁ < β)
+    (hflux : ∀ (S : Finset (Fin d → ℤ)) (ho : 0 ∈ S), 1 ≤ φ[β₁] S ho)
+    {μ : Measure (IsingConfig d)} (hμ : IsPlusState d β 0 μ) :
+    √(log (β / β₁) / (1 + log (β / β₁))) ≤ ∫ ω, spin ω.val 0 ∂μ := by
+  have hβ := (hβ₁.trans hlt).le
+  set L := log (β / β₁) with hL
+  have hL0 : 0 < L := log_pos ((one_lt_div hβ₁).2 hlt)
+  obtain ⟨p, hp, -⟩ := exists_even_pressure (d := d) hβ
+  have hex (h : ℝ) : ∃ ν, IsPlusState d β h ν ∧ (h = 0 → ν = μ) := by
+    obtain rfl | hh := eq_or_ne h 0
+    · exact ⟨μ, hμ, fun _ ↦ rfl⟩
+    obtain ⟨ν, hν, -⟩ := exists_isPlusState (d := d) hβ h
+    exact ⟨ν, hν, fun h0 ↦ (hh h0).elim⟩
+  choose ν hν hν0 using hex
+  have hslope := IsPlusState.hasDerivWithinAt_pressure_Ioi (l := atTop) hβ hν
+    ((eventually_gt_atTop 0).mono fun n hn ↦
+      Fintype.piFinset_nonempty.2 fun _ ↦ nonempty_Ico.2 (Int.natCast_pos.2 hn))
+    tendsto_card_filter_add_notMem_div hp 0
+  rw [hν0 0 rfl, hasDerivWithinAt_iff_tendsto_slope' Set.self_notMem_Ioi] at hslope
+  have key (c : ℝ) (hc : c ∈ Set.Ioo 0 √(L / (1 + L))) : c ≤ ∫ ω, spin ω.val 0 ∂μ := by
+    have hc2 : c ^ 2 < L / (1 + L) := (lt_sqrt hc.1.le).1 hc.2
+    rw [lt_div_iff₀ (by positivity)] at hc2
+    refine ge_of_tendsto hslope (mem_of_superset self_mem_nhdsWithin fun h (hh : 0 < h) ↦ ?_)
+    rw [Set.mem_ofPred_eq, slope_def_field, sub_zero, le_div_iff₀ hh]
+    exact mul_le_pressure_sub_of_one_le_flux hβ₁ hlt.le hflux hp hc.1.le hc2 hh
+  have h0 : 0 < √(L / (1 + L)) := Real.sqrt_pos.2 (by positivity)
+  exact le_of_tendsto (tendsto_id.mono_left nhdsWithin_le_nhds)
+    (mem_of_superset (Ioo_mem_nhdsLT h0) key)
+
+/-- **The mean-field lower bound on the spontaneous magnetization** (Aizenman–Barsky–Fernández,
+Duminil-Copin–Tassion). Above the critical inverse temperature `β_c` of `ℤ^d`, the magnetization
+of the zero-field plus state is at least `√(L / (1 + L))` with `L = log (β / β_c)`. -/
+theorem IsPlusState.sqrt_le_integral_spin_of_criticalBeta_lt
+    (hc : isingCriticalBeta d < ENNReal.ofReal β) {μ : Measure (IsingConfig d)}
+    (hμ : IsPlusState d β 0 μ) :
+    √(log (β / (isingCriticalBeta d).toReal) / (1 + log (β / (isingCriticalBeta d).toReal))) ≤
+      ∫ ω, spin ω.val 0 ∂μ := by
+  set βc := (isingCriticalBeta d).toReal with hβc
+  have htop : isingCriticalBeta d ≠ ⊤ := (hc.trans ENNReal.ofReal_lt_top).ne
+  have hβc0 : 0 < βc := ENNReal.toReal_pos (isingCriticalBeta_pos d).ne' htop
+  have hlt : βc < β := ENNReal.toReal_lt_of_lt_ofReal hc
+  have hcont : ContinuousAt (fun b : ℝ ↦ √(log (β / b) / (1 + log (β / b)))) βc := by
+    have hlog : ContinuousAt (fun b : ℝ ↦ log (β / b)) βc :=
+      (continuousAt_const.div continuousAt_id hβc0.ne').log (div_pos (hβc0.trans hlt) hβc0).ne'
+    refine (hlog.div (continuousAt_const.add hlog) ?_).sqrt
+    exact (add_pos one_pos (log_pos ((one_lt_div hβc0).2 hlt))).ne'
+  refine le_of_tendsto (hcont.tendsto.mono_left (nhdsWithin_le_nhds (s := Set.Ioi βc))) ?_
+  filter_upwards [Ioo_mem_nhdsGT hlt] with β₁ hβ₁
+  refine sqrt_div_one_add_le_integral_spin (hβc0.trans hβ₁.1) hβ₁.2 (fun S ho ↦ ?_) hμ
+  by_contra! hflux
+  refine not_existsUnique_isIsingGibbs (β := β₁) ?_
+    (existsUnique_isIsingGibbs_of_flux_lt_one (hβc0.trans hβ₁.1).le S ho hflux)
+  rw [← ENNReal.ofReal_toReal htop, ← hβc]
+  exact (ENNReal.ofReal_lt_ofReal_iff (hβc0.trans hβ₁.1)).2 hβ₁.1
 
 end TauCeti

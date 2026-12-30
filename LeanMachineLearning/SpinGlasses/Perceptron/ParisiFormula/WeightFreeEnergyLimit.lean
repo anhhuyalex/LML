@@ -5,11 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraint
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraint
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightVariationalValue
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanAbsoluteDeviation
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceFactorReplacement
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentFactorReplacement
+import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSumTail
 
 /-!
 # The free energy of the Ising perceptron for a weight with zeros
@@ -185,7 +190,7 @@ theorem eventually_integral_abs_log_max_weight_sub_le {M : ℕ → ℕ} (hv : Me
     (hvf : ∀ y, v y ≤ Real.exp (f y)) (hf0 : ∀ y, f y ≤ 0) (hκ0 : 0 ≤ κ) (hκ : κ < κ')
     (hc0 : 0 ≤ c) (hc1 : c < 1) (hm : (1 - c) ^ 2 = 3072 * m)
     (hcov : ∀ N : ℕ, N ≠ 0 → ∀ σ : Fin N → ℤˣ, (uniformOn (univ : Set (Fin N → ℤˣ))).real
-      {σ' | c < overlap[N, σ, σ']} ≤ Real.exp (-(κ' * N))) (hα : 0 ≤ α)
+      {σ' | c < overlap[N, σ, σ']} ≤ Real.exp (-(κ' * N)))
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {δ : ℝ} (hδ : 0 < δ) :
     ∀ᶠ N : ℕ in atTop, ∫ x, |(N : ℝ)⁻¹ * Real.log (max (Real.exp (-(κ * N))) Z[v, N, x]) -
         max (-κ) (perceptronParisiValue f α)| ∂patternLaw[M N, N] ≤
@@ -197,7 +202,7 @@ theorem eventually_integral_abs_log_max_weight_sub_le {M : ℕ → ℕ} (hv : Me
   set K := m⁻¹ * √(2 * Real.exp (2 + τ ^ 2 / 2)) *
     (∫ y, (Real.exp (f y) - v y) ∂gaussianReal 0 1) ^ m
   have h1 := tendsto_integral_abs_max_perceptronFreeEnergy_sub (b := fun N => -(κ * N)) (κ := -κ)
-    (fun N hN => by field_simp) hf hfO hα hM
+    (fun N hN => by field_simp) hf hfO hM
   have hexp := (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero 1 ((κ' - κ) * m / 6)
     (by have := mul_pos (sub_pos.2 hκ) hm0; positivity)).comp
       (tendsto_natCast_atTop_atTop (R := ℝ))
@@ -297,11 +302,12 @@ theorem tendsto_integral_abs_log_max_weight_sub_of_overlap {M : ℕ → ℕ} (hv
     (hvτ : (Ici τ).indicator 1 ≤ v) (hv1 : v ≤ 1) (hκ0 : 0 ≤ κ) (hκ : κ < κ')
     (hc0 : 0 ≤ c) (hc1 : c < 1)
     (hcov : ∀ N : ℕ, N ≠ 0 → ∀ σ : Fin N → ℤˣ, (uniformOn (univ : Set (Fin N → ℤˣ))).real
-      {σ' | c < overlap[N, σ, σ']} ≤ Real.exp (-(κ' * N))) (hα : 0 ≤ α)
+      {σ' | c < overlap[N, σ, σ']} ≤ Real.exp (-(κ' * N)))
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Real.log (max (Real.exp (-(κ * N))) Z[v, N, x]) -
         (max ((-κ : ℝ) : EReal) (perceptronWeightParisiValue v α)).toReal| ∂patternLaw[M N, N])
       atTop (𝓝 0) := by
+  have hα := nonneg_of_tendsto_natCast_div hM
   have hv0 : 0 ≤ v := fun y => (indicator_nonneg (fun _ _ => zero_le_one) y).trans (hvτ y)
   have hF := log_max_exp_neg_properties hv hv1
   obtain ⟨m, hm⟩ : ∃ m, (1 - c) ^ 2 = 3072 * m := ⟨(1 - c) ^ 2 / 3072, by ring⟩
@@ -324,7 +330,7 @@ theorem tendsto_integral_abs_log_max_weight_sub_of_overlap {M : ℕ → ℕ} (hv
   filter_upwards [eventually_integral_abs_log_max_weight_sub_le hv hvτ (hF n).1
     (isBigO_one_add_abs_of_forall_abs_le (hF n).2.1)
     (fun y => (le_max_left _ _).trans_eq ((hF n).2.2.2 y).symm) (hF n).2.2.1 hκ0 hκ hc0 hc1 hm hcov
-    hα hM (half_pos ha)] with N hN
+    hM (half_pos ha)] with N hN
   exact hN.trans ((add_le_add_left hn _).trans_eq (add_halves a))
 
 /-- **The free energy of the Ising perceptron for a weight with zeros, at every density.** Let
@@ -333,13 +339,13 @@ of the partition function, truncated at `-κ N` and divided by `N`, converges in
 `max (-κ) 𝒫_v(α)`. -/
 theorem tendsto_integral_abs_log_max_weight_sub {M : ℕ → ℕ} (hv : Measurable v)
     (hvτ : (Ici τ).indicator 1 ≤ v) (hv1 : v ≤ 1) (hκ0 : 0 ≤ κ) (hκ : κ < Real.log 2)
-    (hα : 0 ≤ α) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Real.log (max (Real.exp (-(κ * N))) Z[v, N, x]) -
         (max ((-κ : ℝ) : EReal) (perceptronWeightParisiValue v α)).toReal| ∂patternLaw[M N, N])
       atTop (𝓝 0) := by
   obtain ⟨κ', h1, h2⟩ := exists_between hκ
   obtain ⟨c, hc, h⟩ := exists_lt_one_forall_measureReal_lt_overlap_le (hκ0.trans h1.le) h2
   exact tendsto_integral_abs_log_max_weight_sub_of_overlap hv hvτ hv1 hκ0 h1 hc.1 hc.2
-    (fun N _ => h N) hα hM
+    (fun N _ => h N) hM
 
 end SpinGlasses

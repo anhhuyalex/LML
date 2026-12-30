@@ -8,6 +8,10 @@ module
 public import LeanMachineLearning.ForMathlib.Combinatorics.FatShattering
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
+public import Mathlib.Analysis.Convex.Hull
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # The combinatorial dimension of some classes of functions

@@ -5,10 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.ReLU.ArcCosine
-public import LeanMachineLearning.ForMathlib.Probability.SlutskyTightness
-public import LeanMachineLearning.Optimization.NTK.Foundations.Concentration
-public import LeanMachineLearning.Optimization.NTK.Foundations.InfinitePiPrefix
+import LeanMachineLearning.Optimization.NTK.ReLU.ArcCosine
+import LeanMachineLearning.ForMathlib.Probability.SlutskyTightness
+import LeanMachineLearning.Optimization.NTK.Foundations.Concentration
+import LeanMachineLearning.Optimization.NTK.Foundations.InfinitePiPrefix
+import TauCeti.Probability.Distributions.Gaussian.Cdf
+public import LeanMachineLearning.Optimization.NTK.Basic
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+import LeanMachineLearning.Optimization.NTK.Shallow.Kernel
+import TauCeti.Data.ENNReal.Holder
 
 /-!
 # Two-layer initialization: network setup and independence structure
@@ -199,16 +204,16 @@ which gives the much better `R = O(√(log(n/δ)))` - logarithmic, not polynomia
 /-- Transport the two-sided tail bound to a single readout coordinate `a i`. -/
 lemma prob_abs_gaussianReadout_coord_ge_le (n : ℕ) (i : Fin n) (ε : ℝ) (hε : 0 ≤ ε) :
     (Measure.pi fun _ : Fin n =>
-        gaussianReal 0 1).real {a : Fin n → ℝ | ε ≤ |a i|} ≤ 2 * Real.exp (-ε ^ 2 / 2) := by
+        gaussianReal 0 1).real {a : Fin n → ℝ | ε ≤ |a i|} ≤ Real.exp (-ε ^ 2 / 2) := by
   exact ((measurePreserving_eval (fun _ : Fin n => gaussianReal 0 1) i).measureReal_preimage
     (measurableSet_le measurable_const continuous_abs.measurable).nullMeasurableSet).trans_le
-    (prob_abs_gaussianReal_ge_le ε hε)
+    (by simpa using TauCeti.Probability.measureReal_gaussianReal_abs_sub_ge_le 0 1 hε)
 
 /-- Union bound over all `n` readout coordinates: the probability that *some* coordinate exceeds
-`ε` in absolute value is at most `2n` times the single-coordinate tail bound. -/
+`ε` in absolute value is at most `n` times the single-coordinate tail bound. -/
 theorem prob_max_abs_gaussianReadout_ge_le (n : ℕ) (ε : ℝ) (hε : 0 ≤ ε) :
     (Measure.pi fun _ : Fin n => gaussianReal 0 1).real {a : Fin n → ℝ | ∃ i, ε ≤ |a i|} ≤
-      2 * (n : ℝ) * Real.exp (-ε ^ 2 / 2) := by
+      n * Real.exp (-ε ^ 2 / 2) := by
   have heq : {a : Fin n → ℝ | ∃ i, ε ≤ |a i|} = ⋃ i : Fin n, {a : Fin n → ℝ | ε ≤ |a i|} := by
     ext a; simp
   rw [heq]
@@ -217,11 +222,10 @@ theorem prob_max_abs_gaussianReadout_ge_le (n : ℕ) (ε : ℝ) (hε : 0 ≤ ε)
         ∑ i : Fin n, (Measure.pi fun _ : Fin n =>
             gaussianReal 0 1).real {a : Fin n → ℝ | ε ≤ |a i|} :=
       measureReal_iUnion_fintype_le _
-    _ ≤ ∑ _i : Fin n, 2 * Real.exp (-ε ^ 2 / 2) :=
+    _ ≤ ∑ _i : Fin n, Real.exp (-ε ^ 2 / 2) :=
       Finset.sum_le_sum (fun i _ => prob_abs_gaussianReadout_coord_ge_le n i ε hε)
-    _ = 2 * (n : ℝ) * Real.exp (-ε ^ 2 / 2) := by
+    _ = n * Real.exp (-ε ^ 2 / 2) := by
       rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-      ring
 
 /-- **Readout-weight concentration.** With probability `≥ 1 - δ`, every readout weight `a i` has
 `|a i| ≤ √(2 log(2n/δ))` - a bound that grows only **logarithmically** in the width `n`. -/
@@ -232,7 +236,9 @@ theorem prob_forall_abs_gaussianReadout_le (n : ℕ) (hn : 0 < n) {δ : ℝ} (h�
   set ε : ℝ := Real.sqrt (2 * Real.log (2 * n / δ)) with hε_def
   have hnδ_pos : 0 < 2 * (n : ℝ) / δ := by positivity
   have hε_nonneg : 0 ≤ ε := Real.sqrt_nonneg _
-  have hbad := prob_max_abs_gaussianReadout_ge_le n ε hε_nonneg
+  have hbad := (prob_max_abs_gaussianReadout_ge_le n ε hε_nonneg).trans
+    (mul_le_mul_of_nonneg_right (show (n : ℝ) ≤ 2 * n by linarith [n.cast_nonneg (α := ℝ)])
+      (Real.exp_pos _).le)
   have hn1 : (1 : ℝ) ≤ (n : ℝ) := Nat.one_le_cast.mpr hn
   have hlog_nonneg : 0 ≤ Real.log (2 * (n:ℝ) / δ) := by
     apply Real.log_nonneg

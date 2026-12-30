@@ -7,11 +7,17 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.AdaptivePath
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PrescribedSecondMoment
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomConstraintContinuity
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ConfinementLowerBound
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.PrescribedSecondMoment
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomConstraintContinuity
+import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ConfinementLowerBound
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.TripleProduct
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.DisorderNotation
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianMomentBound
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianSmoothedPotential
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedConfinedContinuity
+import Mathlib.Probability.Distributions.Gaussian.Fernique
 
 /-!
 # The confinement on the interpolation path of the Shcherbina–Tirozzi model

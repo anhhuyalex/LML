@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.IntegrableRecursion
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.IntegrableRecursion
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.WeightedGaussianRecursion
 
 /-!
@@ -146,6 +146,18 @@ theorem stepPath_le (u : ℝ) : stepPath k ζ q u ≤ q k := by
           have := sub_nonneg.2 (h.value_le_succ (Finset.mem_range.1 hp))
           split_ifs <;> [exact le_rfl; exact this]
     _ = q k := by rw [Finset.sum_range_sub, h.value_zero, sub_zero]
+
+/-- The largest value of a step path is a bound that holds on `(0, 1)`. -/
+theorem value_le_of_forall_stepPath_le {T : ℝ} (hT : ∀ u ∈ Ioo (0 : ℝ) 1, stepPath k ζ q u ≤ T) :
+    q k ≤ T := by
+  obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by have := h.one_le; omega⟩
+  have hlt : ζ j < 1 := h.weight_last ▸ h.strictMonoOn_weight (mem_Iic.2 j.le_succ) self_mem_Iic
+    j.lt_succ_self
+  have h0 := h.weight_nonneg j.le_succ
+  have hm : (ζ j + 1) / 2 ∈ Ico (ζ j) (ζ (j + 1)) := by
+    rw [h.weight_last]; constructor <;> linarith
+  rw [← h.stepPath_of_mem_Ico j.lt_succ_self hm]
+  exact hT _ ⟨by linarith, by linarith⟩
 
 end IsStepPath
 

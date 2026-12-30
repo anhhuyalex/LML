@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CountWithDensity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CountWithDensity
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.FactorGraph
 import Mathlib.Probability.Moments.Variance
+import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.ProdEdges
 
 /-!
 # Belief propagation and the Bethe formula on tree factor graphs

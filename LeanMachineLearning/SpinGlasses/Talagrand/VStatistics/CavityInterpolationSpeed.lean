@@ -5,18 +5,23 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaSumBound
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedFreshCoordinate
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityIBP
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaSumBound
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedFreshCoordinate
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityIBP
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolation
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolationZero
-public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointSymmetry
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityInterpolationZero
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointSymmetry
 import TauCeti.MeasureTheory.Measure.Tilted
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 import Mathlib.Algebra.Order.Chebyshev
 import TauCeti.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityBgNotation
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplica
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedBlockSplit
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityGaussianCoordinates
+import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
 
 /-!
 # The second moment of the energy speed in Proposition 5.5.1

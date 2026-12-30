@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.BlockDifferences
+import LeanMachineLearning.ForMathlib.Probability.Moments.BlockDifferences
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
 import TauCeti.MeasureTheory.Measure.Tail
+public import Mathlib.Probability.Moments.SubGaussian
 
 /-!
 # Vertex exposure and the chromatic number of a random graph

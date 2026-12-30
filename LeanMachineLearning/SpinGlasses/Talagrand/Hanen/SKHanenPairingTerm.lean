@@ -5,7 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingFibers
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingFibers
+public import LeanMachineLearning.Optimization.Renormalization.FinpartitionPairing
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPathVanishing
+import LeanMachineLearning.Optimization.Renormalization.PairingBlocks
+import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingSurvival
 
 /-!
 # Signed evaluation of a term in an ordered-pairing class

@@ -5,7 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Initialization.NNGPLimit
+import LeanMachineLearning.Optimization.NTK.Initialization.NNGPLimit
+public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.CharFunMapProd
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import LeanMachineLearning.ForMathlib.Probability.StrongLawMixture
+import LeanMachineLearning.Optimization.NTK.Foundations.IIDAverage
+import Mathlib.MeasureTheory.Measure.LevyConvergence
 
 /-!
 # Multilayer sequential NNGP
@@ -63,91 +72,19 @@ section MultilayerSequentialNNGP
 
 /-! ### Multivariate sequential preactivation convergence -/
 
-/-- The projection identity used by the conditional Gaussian calculation, for any finite
-collection of evaluation points. -/
-lemma projection_layer_eq_multivariate (σw σb : ℝ) (n m : ℕ) (H : Fin n → Fin m → ℝ)
-    (w : Fin n → ℝ) (b : ℝ) (t : EuclideanSpace ℝ (Fin m)) :
-    ⟪t, WithLp.toLp 2 (fun α => σb * b + (σw * (n : ℝ)⁻¹.sqrt) * ∑ j : Fin n, w j * H j α)⟫ =
-      (σb * ∑ α : Fin m, t.ofLp α) * b +
-        ∑ j : Fin n, w j * ((σw * (n : ℝ)⁻¹.sqrt) * ∑ α : Fin m, t.ofLp α * H j α) := by
-  rw [PiLp.inner_apply]
-  simp only [RCLike.inner_apply', conj_trivial]
-  simp only [mul_add, Finset.sum_add_distrib, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  congr 1
-  · calc
-      ∑ α : Fin m, t.ofLp α * (σb * b) = (∑ α : Fin m, t.ofLp α) * (σb * b) :=
-        (Finset.sum_mul _ _ _).symm
-      _ = ∑ α : Fin m, t.ofLp α * (σb * b) := Finset.sum_mul _ _ _
-      _ = ∑ α : Fin m, (σb * t.ofLp α) * b :=
-        Finset.sum_congr rfl fun α _ => by ring
-      _ = (∑ α : Fin m, σb * t.ofLp α) * b := (Finset.sum_mul _ _ _).symm
-  · exact Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun α _ => by ring
-
-/-- The empirical covariance quadratic form is the sum of the squared Gaussian coefficients. -/
-lemma projection_layer_variance_eq_multivariate (σw σb : ℝ) (n m : ℕ) (H : Fin n → Fin m → ℝ)
-    (t : EuclideanSpace ℝ (Fin m)) :
-    (σb * ∑ α : Fin m, t.ofLp α) ^ 2 +
-      ∑ j : Fin n, ((σw * (n : ℝ)⁻¹.sqrt) * ∑ α : Fin m, t.ofLp α * H j α) ^ 2 =
-      t.ofLp ⬝ᵥ (fun α β : Fin m => σb ^ 2 + (σw ^ 2 * (n : ℝ)⁻¹) * ∑ j : Fin n, H j α * H j
-          β) *ᵥ t.ofLp := by
-  have h_square (f : Fin m → ℝ) :
-      (∑ α : Fin m, f α) ^ 2 = ∑ α : Fin m, ∑ β : Fin m, f α * f β := by
-    rw [pow_two, Fintype.sum_mul_sum]
-  have hroot : (σw * (n : ℝ)⁻¹.sqrt) ^ 2 = σw ^ 2 * (n : ℝ)⁻¹ := by
-    rw [mul_pow, Real.sq_sqrt (by positivity)]
-  rw [show (σb * ∑ α : Fin m, t.ofLp α) ^ 2 =
-      σb ^ 2 * (∑ α : Fin m, t.ofLp α) ^ 2 by ring]
-  rw [h_square]
-  simp_rw [show ((σw * (n : ℝ)⁻¹.sqrt) * ∑ α : Fin m, t.ofLp α * H _ α) ^ 2 =
-      (σw * (n : ℝ)⁻¹.sqrt) ^ 2 * (∑ α : Fin m, t.ofLp α * H _ α) ^ 2 by ring]
-  simp_rw [hroot, h_square]
-  simp only [dotProduct, mulVec, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  rw [Finset.sum_comm]
-  ring_nf
-  have h_reorder :
-      (∑ j : Fin n, ∑ α : Fin m, ∑ β : Fin m,
-        σw ^ 2 * (n : ℝ)⁻¹ * t.ofLp α * H j α * t.ofLp β * H j β) =
-      ∑ α : Fin m, ∑ β : Fin m, ∑ j : Fin n,
-        σw ^ 2 * (n : ℝ)⁻¹ * t.ofLp α * H j α * t.ofLp β * H j β := by
-    rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl fun α _ => by rw [Finset.sum_comm]
-  rw [h_reorder]
-  simp only [Finset.sum_add_distrib, Finset.mul_sum, Finset.sum_mul]
-  congr 1
-  exact Finset.sum_congr rfl fun α _ =>
-    Finset.sum_congr rfl fun β _ => Finset.sum_congr rfl fun j _ => by ring
-
-/-- The empirical layer covariance defines a nonnegative quadratic form: `0 ≤ t ⬝ᵥ Σ⁽ⁿ⁾ *ᵥ t`. -/
-lemma empirical_layer_covariance_nonneg_multivariate (σw σb : ℝ) (n m : ℕ)
-    (H : Fin n → Fin m → ℝ) (t : EuclideanSpace ℝ (Fin m)) :
-    0 ≤ t.ofLp ⬝ᵥ (fun α β : Fin m => σb ^ 2 + (σw ^ 2 * (n : ℝ)⁻¹) *
-      ∑ j : Fin n, H j α * H j β) *ᵥ t.ofLp := by
-  rw [← projection_layer_variance_eq_multivariate]
-  exact add_nonneg (sq_nonneg _) (Finset.sum_nonneg fun _ _ => sq_nonneg _)
-
-/-- The empirical layer covariance `σb² + σw² n⁻¹ ∑ⱼ Hⱼα Hⱼβ` is Hermitian. -/
-lemma empirical_layer_covariance_isHermitian_multivariate (σw σb : ℝ) (n m : ℕ)
-    (H : Fin n → Fin m → ℝ) :
-    Matrix.IsHermitian (show Matrix (Fin m) (Fin m) ℝ from fun α β =>
-      σb ^ 2 + (σw ^ 2 * (n : ℝ)⁻¹) * ∑ j : Fin n, H j α * H j β) := by
-  ext α β
-  rw [conjTranspose_apply]
-  simp only [star_trivial]
-  congr 1
-  congr 1
-  exact Finset.sum_congr rfl fun j _ => by ring
-
 /-- The empirical layer covariance `σb² + σw² n⁻¹ ∑ⱼ Hⱼα Hⱼβ` is positive semidefinite. -/
 lemma empirical_layer_covariance_posSemidef_multivariate (σw σb : ℝ) (n m : ℕ)
     (H : Fin n → Fin m → ℝ) :
     (show Matrix (Fin m) (Fin m) ℝ from fun α β => σb ^ 2 + (σw ^ 2 * (n : ℝ)⁻¹) *
-      ∑ j : Fin n, H j α * H j β).PosSemidef := by
-  refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg
-    (empirical_layer_covariance_isHermitian_multivariate σw σb n m H) ?_
-  intro c
-  simpa using empirical_layer_covariance_nonneg_multivariate σw σb n m H (WithLp.toLp 2 c)
+      ∑ j : Fin n, H j α * H j β).PosSemidef :=
+  posSemidef_of_const_add_const_mul_dotProduct (fun α j => H j α) (sq_nonneg σb) (by positivity)
+
+/-- The quadratic form of the empirical layer covariance is nonnegative. -/
+lemma empirical_layer_covariance_nonneg_multivariate (σw σb : ℝ) (n m : ℕ)
+    (H : Fin n → Fin m → ℝ) (t : EuclideanSpace ℝ (Fin m)) :
+    0 ≤ t.ofLp ⬝ᵥ (fun α β : Fin m => σb ^ 2 + (σw ^ 2 * (n : ℝ)⁻¹) *
+      ∑ j : Fin n, H j α * H j β) *ᵥ t.ofLp :=
+  (empirical_layer_covariance_posSemidef_multivariate σw σb n m H).dotProduct_mulVec_nonneg t.ofLp
 
 /-- Almost-sure convergence of every entry of the empirical covariance recurrence. -/
 theorem empiricalCovariance_tendsto_limitingRecurrence_ae_multivariate
@@ -186,61 +123,6 @@ theorem empiricalCovariance_tendsto_limitingRecurrence_ae_multivariate
     rw [← Fin.sum_univ_eq_sum_range (fun i => g (Z i))]
   exact ae_tendsto_matrix_of_forall_entry h_entry
 
--- Measurability of the per-layer preactivation map used to build the conditional Gaussian.
-private lemma measurable_conditional_preactivation (σw σb : ℝ) (n m : ℕ) (H : Fin n → Fin m → ℝ) :
-    Measurable (fun p : (Fin n → ℝ) × ℝ => WithLp.toLp 2 fun α : Fin m =>
-      σb * p.2 + (σw * (n : ℝ)⁻¹.sqrt) * ∑ j, p.1 j * H j α) := by
-  refine (PiLp.continuous_toLp 2 (fun _ : Fin m => ℝ)).measurable.comp ?_
-  refine measurable_pi_iff.2 fun α => ?_
-  refine (measurable_const.mul measurable_snd).add ?_
-  refine measurable_const.mul (Finset.measurable_sum _ fun j _ => ?_)
-  exact ((measurable_pi_apply j).comp measurable_fst).mul_const _
-
--- The characteristic-function integral of a centered real Gaussian, evaluated at `1`.
-private lemma integral_exp_mul_I_gaussianReal (v : ℝ) (hv : 0 ≤ v) :
-    (∫ y : ℝ, Complex.exp (y * Complex.I) ∂gaussianReal 0 (Real.toNNReal v)) =
-      Complex.exp (- Complex.ofReal v / 2) := by
-  have h_cf : (∫ y : ℝ, Complex.exp (y * Complex.I) ∂gaussianReal 0 (Real.toNNReal v)) =
-      charFun (gaussianReal 0 (Real.toNNReal v)) 1 := by
-    rw [charFun_apply_real]
-    simp
-  rw [h_cf, charFun_gaussianReal]
-  simp only [ofReal_zero, mul_zero, zero_mul, ofReal_one, mul_one, one_pow, zero_sub]
-  rw [Real.coe_toNNReal _ hv]
-  congr 1
-  rw [neg_div]
-
--- The characteristic function of a linear form in the Gaussian readout weights.
-private lemma integral_exp_sum_mul_I_gaussianReadout (c : Fin n → ℝ) :
-    (∫ w : Fin n → ℝ, Complex.exp ((∑ j : Fin n, w j * c j : ℝ) * Complex.I)
-      ∂(Measure.pi fun _ : Fin n => gaussianReal 0 1)) =
-      Complex.exp (- Complex.ofReal (∑ j : Fin n, (c j) ^ 2) / 2) := by
-  have h_map := map_gaussianReadoutMeasure_inner c
-  have h_meas_dot : Measurable (fun w : Fin n → ℝ => ∑ j : Fin n, w j * c j) := by
-    refine Finset.measurable_sum _ fun j _ => (measurable_pi_apply j).mul_const _
-  have h_int : (∫ w : Fin n → ℝ, Complex.exp ((∑ j : Fin n, w j * c j : ℝ) * Complex.I)
-      ∂(Measure.pi fun _ : Fin n => gaussianReal 0 1)) = ∫ y : ℝ, Complex.exp (y * Complex.I)
-        ∂Measure.map (fun w => ∑ j : Fin n, w j * c j) (Measure.pi fun _ : Fin n =>
-            gaussianReal 0 1) := by
-    rw [integral_map h_meas_dot.aemeasurable (by fun_prop)]
-  rw [h_int, h_map]
-  exact integral_exp_mul_I_gaussianReal _ (Finset.sum_nonneg fun _ _ => sq_nonneg _)
-
--- The characteristic function of a scalar standard Gaussian at a real frequency.
-private lemma integral_exp_mul_I_standardGaussian (c : ℝ) :
-    (∫ b : ℝ, Complex.exp ((c * b : ℝ) * Complex.I) ∂gaussianReal 0 1) =
-      Complex.exp (- Complex.ofReal (c ^ 2) / 2) := by
-  have h_cf : (∫ b : ℝ, Complex.exp ((c * b : ℝ) * Complex.I) ∂gaussianReal 0 1) =
-      charFun (gaussianReal 0 1) c := by
-    rw [charFun_apply_real]
-    congr 1 with b
-    push_cast
-    ring
-  rw [h_cf, charFun_gaussianReal]
-  congr 1
-  push_cast
-  ring
-
 /-- Conditional on deterministic previous-layer activations, the full `m`-vector of
 preactivations is exactly Gaussian. -/
 lemma exact_conditional_normality_general_multivariate (σw σb : ℝ) (n m : ℕ)
@@ -252,56 +134,17 @@ lemma exact_conditional_normality_general_multivariate (σw σb : ℝ) (n m : �
       multivariateGaussian (0 : EuclideanSpace ℝ (Fin m))
         (fun α β : Fin m => σb ^ 2 + (σw ^ 2 * (n : ℝ)⁻¹) *
           ∑ j : Fin n, H j α * H j β) := by
-  -- name the covariance as a matrix, so that the instances for `multivariateGaussian` are found
-  obtain ⟨S, hS⟩ : ∃ S : Matrix (Fin m) (Fin m) ℝ, S = fun α β : Fin m => σb ^ 2 +
-      (σw ^ 2 * (n : ℝ)⁻¹) * ∑ j : Fin n, H j α * H j β := ⟨_, rfl⟩
-  rw [← hS]
-  have hPos : S.PosSemidef :=
-    hS ▸ empirical_layer_covariance_posSemidef_multivariate σw σb n m H
-  apply Measure.ext_of_charFun
-  ext t
-  set F := fun p : (Fin n → ℝ) × ℝ => WithLp.toLp 2 fun α : Fin m =>
-    σb * p.2 + (σw * (n : ℝ)⁻¹.sqrt) * ∑ j, p.1 j * H j α
-  have hF_meas : Measurable F := measurable_conditional_preactivation σw σb n m H
-  rw [charFun_apply, integral_map hF_meas.aemeasurable (by fun_prop)]
-  have h_inner (p : (Fin n → ℝ) × ℝ) : ⟪F p, t⟫ = ⟪t, F p⟫ := real_inner_comm _ _
-  simp_rw [h_inner]
-  have h_proj (p : (Fin n → ℝ) × ℝ) :
-      ⟪t, F p⟫ = (σb * ∑ α : Fin m, t.ofLp α) * p.2 +
-        ∑ j : Fin n, p.1 j * ((σw * (n : ℝ)⁻¹.sqrt) * ∑ α : Fin m, t.ofLp α * H j α) :=
-    projection_layer_eq_multivariate σw σb n m H p.1 p.2 t
-  simp_rw [h_proj]
-  -- The weights and bias are independent, so split the characteristic integrand.
-  have h_split (p : (Fin n → ℝ) × ℝ) :
-      Complex.exp ((((σb * ∑ α : Fin m, t.ofLp α) * p.2 +
-        ∑ j : Fin n, p.1 j * ((σw * (n : ℝ)⁻¹.sqrt) * ∑ α : Fin m, t.ofLp α * H j
-            α)) : ℝ) * Complex.I) =
-      Complex.exp ((∑ j : Fin n, p.1 j * ((σw * (n : ℝ)⁻¹.sqrt) *
-        ∑ α : Fin m, t.ofLp α * H j α) : ℝ) * Complex.I) *
-      Complex.exp (((σb * ∑ α : Fin m, t.ofLp α) * p.2 : ℝ) * Complex.I) := by
-    push_cast
-    rw [← Complex.exp_add]
-    congr 1
-    ring
-  simp_rw [h_split]
-  set cw := fun j : Fin n => (σw * (n : ℝ)⁻¹.sqrt) * ∑ α : Fin m, t.ofLp α * H j α
-  set cb := σb * ∑ α : Fin m, t.ofLp α
-  rw [integral_prod_mul
-    (fun w : Fin n → ℝ => Complex.exp ((∑ j : Fin n, w j * cw j : ℝ) * Complex.I))
-    (fun b : ℝ => Complex.exp ((cb * b : ℝ) * Complex.I))]
-  -- Evaluate the independent Gaussian weight and bias factors.
-  rw [integral_exp_sum_mul_I_gaussianReadout, integral_exp_mul_I_standardGaussian,
-    ← Complex.exp_add]
-  -- The two scalar variances combine into the covariance quadratic form.
-  have h_var := projection_layer_variance_eq_multivariate σw σb n m H t
-  rw [← hS] at h_var
-  have h_alg : - Complex.ofReal (∑ j : Fin n, (cw j) ^ 2) / 2 + - Complex.ofReal (cb ^ 2) / 2 =
-      - Complex.ofReal (cb ^ 2 + ∑ j : Fin n, (cw j) ^ 2) / 2 := by
-    push_cast
-    ring
-  rw [h_alg, h_var]
-  rw [charFun_multivariateGaussian hPos]
-  simp only [inner_zero_right, ofReal_zero, zero_mul, zero_sub, neg_div]
+  have hroot : (σw * (n : ℝ)⁻¹.sqrt) * (σw * (n : ℝ)⁻¹.sqrt) = σw ^ 2 * (n : ℝ)⁻¹ := by
+    rw [mul_mul_mul_comm, Real.mul_self_sqrt (by positivity), sq]
+  convert map_toLp_dotProduct_add_mul_prod_gaussianReal (fun _ : Fin n => 1) 1
+    (fun (α : Fin m) j => σw * (n : ℝ)⁻¹.sqrt * H j α) (fun _ => σb) using 2
+  · funext p
+    refine congrArg (WithLp.toLp 2) (funext fun α => ?_)
+    rw [dotProduct, add_comm, Finset.mul_sum]
+    exact congrArg (· + σb * p.2) (Finset.sum_congr rfl fun j _ => by ring)
+  · refine congrArg (multivariateGaussian 0) (Matrix.ext fun α β => ?_)
+    simp only [of_apply, NNReal.coe_one, one_mul, mul_mul_mul_comm _ (H _ _), hroot, sq σb,
+      Finset.mul_sum]
 
 /-- Characteristic function of the conditional preactivation: integrating out the readout weights
 and bias gives `exp (-(t ⬝ᵥ Σ⁽ⁿ⁾ *ᵥ t) / 2)`. -/

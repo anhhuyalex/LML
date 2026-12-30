@@ -5,13 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Mixture
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedOscillation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Mixture
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.BoundedDifferencesTransport
 public import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 public import TauCeti.Probability.MarkovChain.ChainPath
 import LeanMachineLearning.ForMathlib.Probability.Kernel.IonescuTulcea.PartialTrajStep
-import TauCeti.Algebra.Order.BigOperators.BoundedDifferences
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
+public import Mathlib.Probability.Moments.SubGaussian
 
 /-!
 # The bounded differences inequality for Markov chains
@@ -36,12 +39,16 @@ weights `c`, this gives `d n = c / α`.
   for Markov chains.
 * `ProbabilityTheory.hasSubgaussianMGF_sub_integral_chainPath_of_doeblin`: the same under the
   Doeblin condition.
+* `ProbabilityTheory.transportCost_chainPath_le` and
+  `ProbabilityTheory.iInf_sum_measure_ne_chainPath_le_of_doeblin`: the equivalent transportation
+  inequalities, for standard Borel state spaces.
 
 ## Implementation notes
 
-The source proves a transport cost inequality with a coupling of the chains, and deduces the bounded
-differences inequality from it. The martingale method needs no coupling, and holds for weights and
-contraction rates that depend on the time, on every measurable state space.
+The source proves the transportation inequality with a coupling of the chains, and deduces the
+bounded differences inequality from it. Here the order is reversed. The martingale method needs no
+coupling, and holds for weights and contraction rates that depend on the time, on every measurable
+state space. The transportation inequality follows by duality.
 
 ## References
 
@@ -50,8 +57,8 @@ contraction rates that depend on the time, on every measurable state space.
 
 public section
 
-open Finset MeasureTheory Preorder ProbabilityTheory TauCeti.Probability
-open scoped NNReal
+open Finset InformationTheory MeasureTheory Preorder ProbabilityTheory TauCeti TauCeti.Probability
+open scoped ENNReal NNReal
 
 namespace ProbabilityTheory
 
@@ -179,8 +186,7 @@ theorem abs_integral_partialTraj_chainStep_sub_le_of_lt
     simp only [chainStep_apply, hlast]
     rw [← integral_sub]
     · rw [← Real.norm_eq_abs]
-      refine (norm_integral_le_of_norm_le_const (C := c) (ae_of_all _ fun y ↦ ?_)).trans_eq
-        (by rw [probReal_univ, mul_one])
+      refine (norm_integral_le_of_ae_norm_le (C := c) (ae_of_all _ fun y ↦ ?_))
       exact ih (hi.trans k.lt_succ_self)
         (MeasurableEquiv.IicProdSucc_apply_congr (X := fun _ ↦ E) hx y)
     · have h := Kernel.integrable_integral_partialTraj_succ (X := fun _ ↦ E) hk (hFi k hk.le x)
@@ -224,11 +230,9 @@ theorem abs_integral_partialTraj_chainStep_sub_le (hF : StronglyMeasurable F)
       chainStep_apply]
     set p := P k (pathEval k le_rfl x)
     set q := P k (pathEval k le_rfl x')
-    have hi (u : Iic k → E) (ρ : Measure E) [IsProbabilityMeasure ρ] : Integrable (G u) ρ := by
-      obtain ⟨y₀⟩ := nonempty_of_isProbabilityMeasure ρ
-      refine .of_bound (hGm u).aestronglyMeasurable (|G u y₀| + d (k + 1)) (ae_of_all _ fun y ↦ ?_)
-      rw [Real.norm_eq_abs]
-      linarith [abs_sub_abs_le_abs_sub (G u y) (G u y₀), hosc u y y₀]
+    have hi (u : Iic k → E) (ρ : Measure E) [IsProbabilityMeasure ρ] : Integrable (G u) ρ :=
+      integrable_of_ae_forall_sub_le (hGm u).aemeasurable (integrable_const (d (k + 1)))
+        (ae_of_all _ fun y y' ↦ (le_abs_self _).trans (hosc u y y'))
     have h1 : |∫ y, G x y ∂p - ∫ y, G x' y ∂p| ≤ c k := by
       rw [← integral_sub (hi x p) (hi x' p)]
       simpa using norm_integral_le_of_norm_le_const (μ := p) (f := fun y ↦ G x y - G x' y)
@@ -254,15 +258,9 @@ theorem hasSubgaussianMGF_sub_integral_chainPath (μ : Measure E) [IsProbability
     (hrec : ∀ n < T, c n + r n * d (n + 1) ≤ d n) :
     HasSubgaussianMGF (fun z ↦ F z - ∫ z', F z' ∂chainPath μ P T)
       (∑ n ∈ range (T + 1), (d n / 2) ^ 2) (chainPath μ P T) := by
-  have hb (x x' : Iic T → E) : |F x - F x'| ≤ ∑ i : Iic T, (c i : ℝ) :=
-    TauCeti.abs_sub_le_of_bounded_differences _ F (fun i y y' h ↦
-      hc i (mem_Iic.1 i.property) y y' fun j hj ↦ h j fun hji ↦ hj (congrArg _ hji)) x x'
-  have hint (ρ : Measure (Iic T → E)) [IsProbabilityMeasure ρ] : Integrable F ρ := by
-    obtain ⟨x₀⟩ := nonempty_of_isProbabilityMeasure ρ
-    refine .of_bound hF.aestronglyMeasurable (|F x₀| + ∑ i : Iic T, (c i : ℝ))
-      (ae_of_all _ fun x ↦ ?_)
-    rw [Real.norm_eq_abs]
-    linarith [abs_sub_abs_le_abs_sub (F x) (F x₀), hb x x₀]
+  have hint (ρ : Measure (Iic T → E)) [IsProbabilityMeasure ρ] : Integrable F ρ :=
+    hF.integrable_of_bounded_differences (w := fun i : Iic T ↦ (c i : ℝ)) (fun i y y' h ↦
+      hc i (mem_Iic.1 i.property) y y' fun j hj ↦ h j fun hji ↦ hj (congrArg _ hji)) ρ
   have h := hasSubgaussianMGF_sub_integral_partialTraj (X := fun _ ↦ E) (κ := chainStep P)
     (μ.map fun x (_ : Iic 0) ↦ x) hF (fun n _ x ↦ hint _) (d := d) fun n hn x x' hx ↦
       abs_integral_partialTraj_chainStep_sub_le hF.stronglyMeasurable (fun n _ x ↦ hint _)
@@ -293,6 +291,49 @@ theorem hasSubgaussianMGF_sub_integral_chainPath_of_doeblin (μ : Measure E) [Is
       exact (by field_simp; ring : (c + (1 - α) * (c / α) : ℝ) = c / α).le
   convert h using 1
   simp only [sum_const, card_range, nsmul_eq_mul, div_div, mul_comm α 2, Nat.cast_add, Nat.cast_one]
+
+/-- **A transportation inequality for Markov chains.** Under the assumptions of
+`hasSubgaussianMGF_sub_integral_chainPath`, for states in a standard Borel space, every law `ν` of a
+path satisfies `inf ∑ i, c i * P(Y i ≠ X i) ≤ √(2 v D(ν ‖ μ))`, where `μ` is the law of the chain,
+`v = ∑ n ≤ T, (d n / 2) ^ 2`, and the infimum is over the couplings of `Y ~ ν` and `X ~ μ`. -/
+theorem transportCost_chainPath_le [StandardBorelSpace E] (μ : Measure E) [IsProbabilityMeasure μ]
+    {c d r : ℕ → ℝ≥0} (hr : ∀ n < T, ∀ x x', tvDist (P n x) (P n x') / 2 ≤ r n) (hT : c T ≤ d T)
+    (hrec : ∀ n < T, c n + r n * d (n + 1) ≤ d n) (ν : Measure (Iic T → E))
+    [IsProbabilityMeasure ν] (hν : klDiv ν (chainPath μ P T) ≠ ∞) :
+    transportCost (fun z ↦ ∑ i : Iic T, {z : (Iic T → E) × (Iic T → E) | z.1 i ≠ z.2 i}.indicator
+        (fun _ ↦ (c i : ℝ≥0∞)) z) ν (chainPath μ P T) ≤
+      ENNReal.ofReal √(2 * (∑ n ∈ range (T + 1), (d n / 2) ^ 2 : ℝ≥0) *
+        (klDiv ν (chainPath μ P T)).toReal) :=
+  (forall_hasSubgaussianMGF_iff_forall_transportCost_le (X := fun _ ↦ E) (fun i : Iic T ↦ c i) _).1
+    (fun _ hf hfc ↦ hasSubgaussianMGF_sub_integral_chainPath μ hf (fun i hi x x' h ↦
+      hfc ⟨i, mem_Iic.2 hi⟩ x x' fun j hj ↦ h j fun hji ↦ hj (Subtype.ext hji)) hr hT hrec)
+    ν inferInstance hν
+
+/-- **The transportation inequality under the Doeblin condition.** If two transition probabilities
+have at most the total variation distance `1 - α` (between `0` and `1`), then every law `ν` of a
+path with `T + 1` states has a coupling with the law `μ` of the chain for which the expected number
+of different states is at most `√((T + 1) D(ν ‖ μ) / 2) / α`, up to an arbitrarily small error. -/
+theorem iInf_sum_measure_ne_chainPath_le_of_doeblin [StandardBorelSpace E] (μ : Measure E)
+    [IsProbabilityMeasure μ] {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1)
+    (hP : ∀ n < T, ∀ x x', tvDist (P n x) (P n x') / 2 ≤ 1 - α) (ν : Measure (Iic T → E))
+    [IsProbabilityMeasure ν] (hν : klDiv ν (chainPath μ P T) ≠ ∞) :
+    ⨅ (π : Measure ((Iic T → E) × (Iic T → E))) (_ : IsCoupling π ν (chainPath μ P T)),
+        ∑ i, π {z | z.1 i ≠ z.2 i} ≤
+      ENNReal.ofReal (√((T + 1) / 2 * (klDiv ν (chainPath μ P T)).toReal) / α) := by
+  have h := (forall_hasSubgaussianMGF_iff_forall_transportCost_le (X := fun _ ↦ E)
+    (fun _ : Iic T ↦ 1) _).1 (fun _ hf hfc ↦
+      hasSubgaussianMGF_sub_integral_chainPath_of_doeblin μ hf hα hα1 hfc hP) ν inferInstance hν
+  have hm (i : Iic T) : MeasurableSet {z : (Iic T → E) × (Iic T → E) | z.1 i ≠ z.2 i} :=
+    (measurableSet_eq_fun (by fun_prop) (by fun_prop)).compl
+  rw [transportCost_def] at h
+  simp_rw [lintegral_finsetSum _ fun i _ ↦ measurable_const.indicator (hm i),
+    lintegral_indicator_const (hm _), ENNReal.coe_one, one_mul] at h
+  refine h.trans_eq (congrArg _ ?_)
+  have hα' : (0 : ℝ) < α := hα
+  rw [eq_div_iff hα'.ne', ← Real.sqrt_sq hα'.le, ← Real.sqrt_mul (by positivity)]
+  congr 1
+  push_cast
+  field_simp
 
 end MarkovChain
 

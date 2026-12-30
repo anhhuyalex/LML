@@ -6,14 +6,17 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiSnoc
-public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdRealSection
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceMassNegativeMoment
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentFactorReplacement
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiSnoc
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdRealSection
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceMassNegativeMoment
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentFactorReplacement
 import Mathlib.Analysis.Complex.ExponentialBounds
+public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceMassLowerBound
+import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 
 /-!
 # Products of functions of independent Gaussian processes: replacing the factors

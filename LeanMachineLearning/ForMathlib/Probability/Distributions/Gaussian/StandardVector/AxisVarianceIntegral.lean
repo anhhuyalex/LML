@@ -7,7 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.Transvection.Basic
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.OrthogonalScaling
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 
 /-!
 # Gaussian integrals with a different variance along one axis

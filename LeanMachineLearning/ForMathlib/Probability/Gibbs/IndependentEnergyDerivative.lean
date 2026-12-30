@@ -5,11 +5,14 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ExchangeableDisorder
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiSnoc
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyTerms
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyTerms
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 
 /-!
 # The derivative of the mean free energy in one of the independent energy terms
@@ -46,45 +49,20 @@ private theorem integral_integral_sum_tilted_eq [Finite S] [Nonempty S] [Measura
       (M + 1 : ℝ) * ∫ x, ∫ y, ∫ s, w s y
         ∂(((Measure.count : Measure S).tilted fun s => ∑ a, u s (x a)).tilted fun s => u s y)
           ∂μ ∂(Measure.pi fun _ : Fin M => μ) := by
-  have hb (x : Fin (M + 1) → X) (y : X) : ‖∫ s, w s y ∂((Measure.count : Measure S).tilted
-      fun s => ∑ a, u s (x a))‖ ≤ B := by
-    simpa using norm_integral_le_of_norm_le_const (μ := (Measure.count : Measure S).tilted
-      fun s => ∑ a, u s (x a)) (f := fun s => w s y) (ae_of_all _ fun s => hB s y)
-  have hm {Y : Type _} [MeasurableSpace Y] {b : Y → Fin (M + 1) → X} {y : Y → X}
-      (hbm : Measurable b) (hy : Measurable y) : Measurable fun z => ∫ s, w s (y z)
-        ∂((Measure.count : Measure S).tilted fun s => ∑ a, u s (b z a)) :=
-    measurable_integral_count_tilted_dep _ (fun s => Finset.measurable_fun_sum _ fun a _ =>
-      (hu s).comp ((measurable_pi_apply a).comp hbm)) _ fun s => (hw s).comp hy
-  have h1 (a : Fin (M + 1)) : ∫ x, ∫ s, w s (x a) ∂((Measure.count : Measure S).tilted
-        fun s => ∑ a, u s (x a)) ∂(Measure.pi fun _ : Fin (M + 1) => μ) =
-      ∫ x, ∫ s, w s (x (Fin.last M)) ∂((Measure.count : Measure S).tilted
-        fun s => ∑ a, u s (x a)) ∂(Measure.pi fun _ : Fin (M + 1) => μ) := by
-    obtain ⟨c, hc, hcp⟩ := exists_measurePreserving_comp_perm_pi μ (Equiv.swap a (Fin.last M))
-    rw [← hcp.integral_comp' (g := fun x => ∫ s, w s (x (Fin.last M))
-      ∂((Measure.count : Measure S).tilted fun s => ∑ a, u s (x a)))]
-    refine integral_congr_ae (ae_of_all _ fun x => ?_)
-    simp only [hc, Equiv.swap_apply_right]
-    simp only [fun s => Equiv.sum_comp (Equiv.swap a (Fin.last M)) fun b => u s (x b)]
-  have hint (a : Fin (M + 1)) : Integrable (fun x => ∫ s, w s (x a) ∂((Measure.count :
-      Measure S).tilted fun s => ∑ a, u s (x a))) (Measure.pi fun _ : Fin (M + 1) => μ) :=
-    .of_bound (hm measurable_id (measurable_pi_apply a)).aestronglyMeasurable B
-      (ae_of_all _ fun x => hb x _)
-  simp only [integral_finsetSum _ fun _ _ => Integrable.of_finite]
-  have h2 := Finset.sum_eq_card_nsmul (s := Finset.univ) fun a _ => h1 a
-  rw [Finset.card_fin, nsmul_eq_mul, Nat.cast_add_one] at h2
-  rw [integral_finsetSum _ fun a _ => hint a, h2, integral_pi_snoc]
-  congr 1
-  have hsn : Measurable fun p : X × (Fin M → X) =>
-      (Fin.snoc (α := fun _ : Fin (M + 1) => X) p.2 p.1 : Fin (M + 1) → X) :=
-    measurable_fin_snoc_pair.comp measurable_swap
-  simp only [Fin.snoc_last]
-  rw [integral_prod_symm _ (.of_bound (hm hsn measurable_fst).aestronglyMeasurable B
-    (ae_of_all _ fun p => hb _ _))]
-  refine integral_congr_ae (ae_of_all _ fun x => integral_congr_ae (ae_of_all _ fun y => ?_))
-  dsimp only
-  rw [tilted_tilted .of_finite]
-  simp only [Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last]
-  rfl
+  have h (ρ : Measure S) [IsProbabilityMeasure ρ] (g : S → ℝ) :
+      ∫ τ : Unit → S, g (τ ()) ∂(Measure.pi fun _ => ρ) = ∫ s, g s ∂ρ :=
+    integral_comp_eval (μ := fun _ : Unit => ρ) (measurable_of_finite g).aestronglyMeasurable
+  have hp {m : ℕ} (x : Fin m → X) : IsProbabilityMeasure
+      ((Measure.count : Measure S).tilted fun s => ∑ a, u s (x a)) :=
+    isProbabilityMeasure_tilted .of_finite
+  have hp' (x : Fin M → X) (y : X) : IsProbabilityMeasure (((Measure.count : Measure S).tilted
+      fun s => ∑ a, u s (x a)).tilted fun s => u s y) := isProbabilityMeasure_tilted .of_finite
+  simpa only [h, fun x : Fin (M + 1) → X => h ((Measure.count : Measure S).tilted
+      fun s => ∑ a, u s (x a)) fun s => ∑ a, w s (x a),
+      fun (x : Fin M → X) (y : X) => h (((Measure.count : Measure S).tilted
+        fun s => ∑ a, u s (x a)).tilted fun s => u s y) fun s => w s y] using
+    integral_integral_sum_pi_count_tilted_eq_mul_fresh (R := Unit) (μ := μ) hu
+      (Φ := fun τ => w (τ ())) (fun _ => hw _) (fun _ => hB _) M
 
 variable [Fintype S] [Nonempty S]
 

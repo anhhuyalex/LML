@@ -5,11 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Complex.SemicircleResolvent
-public import LeanMachineLearning.ForMathlib.Algebra.ReciprocalQuadratic
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SphericalEnvelope
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.GaussianPiIntegral
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.DiagonalSums
+import LeanMachineLearning.ForMathlib.Analysis.Complex.SemicircleResolvent
+import LeanMachineLearning.ForMathlib.Algebra.ReciprocalQuadratic
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.SphericalEnvelope
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.GaussianPiIntegral
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.DiagonalSums
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 

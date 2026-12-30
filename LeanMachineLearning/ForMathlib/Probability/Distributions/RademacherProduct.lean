@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSumTail
+import TauCeti.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSumTail
+public import Mathlib.Probability.Moments.SubGaussian
 public import TauCeti.Probability.Distributions.Rademacher.Khintchine
 import TauCeti.Probability.Distributions.Rademacher.SecondMoment
 
@@ -20,6 +21,8 @@ with the rate `θ x - log cosh θ`. The bounds for weighted sums are in
 
 ## Main results
 
+* `TauCeti.Probability.hasSubgaussianMGF_id_rademacherMeasure`: a random sign is sub-Gaussian with
+  the parameter `1`.
 * `TauCeti.Probability.measurePreserving_mul_pi_rademacherMeasure`: invariance under multiplication
   by fixed signs.
 * `TauCeti.Probability.measurePreserving_update_neg_pi_rademacherMeasure`: invariance under a change
@@ -46,6 +49,17 @@ theorem ae_eq_one_or_eq_neg_one_rademacherMeasure :
     ∀ᵐ x ∂rademacherMeasure, x = 1 ∨ x = -1 :=
   ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure (ε := id) Measure.map_id
 
+/-- A random sign has values in `[-1, 1]`. -/
+theorem ae_mem_Icc_rademacherMeasure : ∀ᵐ x ∂rademacherMeasure, x ∈ Set.Icc (-1 : ℝ) 1 :=
+  ae_eq_one_or_eq_neg_one_rademacherMeasure.mono fun _ hx => by rcases hx with rfl | rfl <;> simp
+
+/-- A random sign is sub-Gaussian with the parameter `1`. -/
+theorem hasSubgaussianMGF_id_rademacherMeasure : HasSubgaussianMGF id 1 rademacherMeasure := by
+  convert hasSubgaussianMGF_of_mem_Icc_of_integral_eq_zero aemeasurable_id
+    ae_mem_Icc_rademacherMeasure integral_id_rademacherMeasure
+  ext
+  norm_num
+
 variable {ι : Type*} [Fintype ι]
 
 /-- The product of Rademacher laws is invariant under multiplication of the coordinates by fixed
@@ -68,7 +82,7 @@ theorem measurePreserving_neg_pi_rademacherMeasure :
 /-- Under the product of Rademacher laws almost every point has the coordinates `1` and `-1`. -/
 theorem ae_eq_one_or_eq_neg_one_pi_rademacherMeasure :
     ∀ᵐ x ∂(Measure.pi fun _ : ι => rademacherMeasure), ∀ j, x j = 1 ∨ x j = -1 :=
-  Measure.ae_forall_pi_of_ae _ ae_eq_one_or_eq_neg_one_rademacherMeasure
+  Measure.ae_pi_of_ae fun _ => ae_eq_one_or_eq_neg_one_rademacherMeasure
 
 /-- The product of Rademacher laws is invariant under a change of the sign of one coordinate. -/
 theorem measurePreserving_update_neg_pi_rademacherMeasure [DecidableEq ι] (i : ι) :

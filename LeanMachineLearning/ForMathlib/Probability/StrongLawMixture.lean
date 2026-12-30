@@ -5,12 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.HasLaw
-public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
-public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
-public import LeanMachineLearning.ForMathlib.Topology.Order.TendstoAtTopOfRatio
+import LeanMachineLearning.ForMathlib.Probability.HasLaw
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
+import LeanMachineLearning.ForMathlib.Topology.Order.TendstoAtTopOfRatio
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Probability.StrongLaw
+public import Mathlib.Probability.ProductMeasure
 
 /-!
 # The strong law of large numbers for conditionally i.i.d. sequences

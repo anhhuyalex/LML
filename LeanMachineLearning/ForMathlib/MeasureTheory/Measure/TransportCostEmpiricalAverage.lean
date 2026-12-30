@@ -5,11 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostConcentration
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostConcentration
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AverageLipschitz
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralAverage
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostUniformContinuousOn
 import LeanMachineLearning.ForMathlib.Topology.Instances.ENNReal.Lemmas
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
+public import TauCeti.Probability.Process.EmpiricalMeasure
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpirical
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
 
 /-!
 # Random empirical measures close to a random law, in the quadratic transport cost
@@ -327,15 +332,15 @@ theorem eventually_abs_integral_mul_sub_le_of_continuousOn (hK : Tendsto K atTop
   have hmap : ∀ ω, ∫ x, F x ∂(Q N).map (Y N ω) = ∫ c, F (Y N ω c) ∂Q N := fun ω =>
     integral_map (hY N ω).aemeasurable hF.aestronglyMeasurable
   have hBC : ∀ ω, |∫ c, F (Y N ω c) ∂Q N| ≤ C := fun ω => by
-    have h := norm_integral_le_of_norm_le_const (μ := Q N) (f := fun c => F (Y N ω c)) (C := C)
+    have h := norm_integral_le_of_ae_norm_le (μ := Q N) (f := fun c => F (Y N ω c)) (C := C)
       (Eventually.of_forall fun _ => hFC _)
-    rwa [probReal_univ, mul_one, Real.norm_eq_abs] at h
+    rwa [Real.norm_eq_abs] at h
   have hD : ∫ ω, (F (U N ω j₁) - ∫ c, F (Y N ω c) ∂Q N) ^ 2 ∂P N ≤ (C + C) ^ 2 := by
     refine (le_abs_self _).trans ?_
-    have h := norm_integral_le_of_norm_le_const (μ := P N)
+    have h := norm_integral_le_of_ae_norm_le (μ := P N)
       (f := fun ω => (F (U N ω j₁) - ∫ c, F (Y N ω c) ∂Q N) ^ 2) (C := (C + C) ^ 2)
       (Eventually.of_forall fun ω => ?_)
-    · rwa [probReal_univ, mul_one, Real.norm_eq_abs] at h
+    · rwa [Real.norm_eq_abs] at h
     · rw [Real.norm_eq_abs, abs_pow]
       exact pow_le_pow_left₀ (abs_nonneg _)
         ((abs_sub _ _).trans (add_le_add (hFC _) (hBC ω))) 2

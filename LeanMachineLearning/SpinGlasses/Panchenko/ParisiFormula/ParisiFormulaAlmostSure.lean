@@ -5,8 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureConvergence
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFormula
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureConvergence
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFormula
+public import LeanMachineLearning.SpinGlasses.OverlapNotation
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OverlapLawFunctional
+import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.MixedPSpin
+import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 
 /-!
 # The Parisi formula, almost surely

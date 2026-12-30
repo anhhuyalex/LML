@@ -5,15 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSumReplicas
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogCoshShift
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.ReplicaTrick
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSumReplicas
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogCoshShift
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.ReplicaTrick
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.SelfAveraging
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
-public import LeanMachineLearning.SpinGlasses.Basic
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.NestedReplicaPair
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
+import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.NestedReplicaPair
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFQuotient
 
 /-!
 # The replicated partition sum of the random field Ising model

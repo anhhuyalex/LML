@@ -5,11 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.BorderedResolvent
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.InvSubInv
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.BorderedResolvent
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.InvSubInv
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.ParametrizedL2
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.QuadraticFormVariance
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.QuadraticFormVariance
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventBounds
 
 /-!
 # The cavity method for the resolvent (Zdeborová–Krzakala, Section 3.3)

@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Basic
+import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Transforms
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.NormalizedGram
+public import LeanMachineLearning.Optimization.Renormalization.Initialization
 
 /-!
 # One Gaussian layer of a deep linear network

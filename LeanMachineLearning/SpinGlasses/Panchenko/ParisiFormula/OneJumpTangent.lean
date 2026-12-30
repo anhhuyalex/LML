@@ -6,8 +6,10 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OneJumpSecondMoment
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionBlocks
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightTangent
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionBlocks
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightTangent
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.ForMathlib.Order.MonotoneOnNat
 
 /-!
 # The tangent of the Parisi recursion at the replica-symmetric weights

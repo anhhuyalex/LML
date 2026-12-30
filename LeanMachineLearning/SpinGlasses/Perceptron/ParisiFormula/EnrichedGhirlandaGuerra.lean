@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ContactPointPerturbation
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ContactPointPerturbation
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EnrichedMeanLogPartition
+import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # The Ghirlanda–Guerra identities for the finite-leaf enriched model
@@ -156,7 +157,7 @@ theorem abs_enriched_ghirlandaGuerra_defect_le (hN : N ≠ 0) {L : Finset (Fin r
         ∂(Measure.pi fun _ : Fin 2 => enrichedGibbs[N, f, w, h, b, u, d.1, d.2])
         ∂(poissonMeasure (N * t).toNNReal).prod enrichedLaw[N, L, ρ])| ≤
       (Real.log 2 + κ + 3 * √(N * h (Fin.last r) + K ^ 2 * ∑' q, b q ^ 2 +
-        2 * (C : ℝ) ^ 2 * (N * t).toNNReal)) / (s * u p * b p ^ 2) := by
+        (C : ℝ) ^ 2 * (N * t).toNNReal)) / (s * u p * b p ^ 2) := by
   have hsnd := fun g : Unit × (ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) ×
       (ℕ → 𝒳))) → ℝ => (Measure.dirac_prod (ν := (poissonMeasure (N * t).toNNReal).prod
         enrichedLaw[N, L, ρ]) ()) ▸ (measurableEmbedding_prodMk_left ()).integral_map
@@ -175,7 +176,7 @@ theorem abs_enriched_ghirlandaGuerra_defect_le (hN : N ≠ 0) {L : Finset (Fin r
     hup hs
     (N * t).toNNReal (((hmemLp 0 fun q => by
       simpa using (abs_nonneg _).trans (hu q)).integrable one_le_two).comp_snd _)
-    (v := √(N * h (Fin.last r) + K ^ 2 * ∑' q, b q ^ 2 + 2 * (C : ℝ) ^ 2 * (N * t).toNNReal))
+    (v := √(N * h (Fin.last r) + K ^ 2 * ∑' q, b q ^ 2 + (C : ℝ) ^ 2 * (N * t).toNNReal))
     (fun y0 hy0 => by
       have hy := hupd y0 (by rcases hy0 with rfl | rfl | rfl <;> first | assumption | exact hu p)
       rw [hsnd, hsnd]

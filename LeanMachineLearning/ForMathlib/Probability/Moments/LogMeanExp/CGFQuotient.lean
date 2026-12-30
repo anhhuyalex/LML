@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
 public import Mathlib.Probability.Moments.MGFAnalytic
 public import Mathlib.Probability.Moments.IntegrableExpMul
 public import Mathlib.Analysis.Calculus.Deriv.Slope

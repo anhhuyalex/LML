@@ -5,9 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.DensityOneConvergence
+import LeanMachineLearning.ForMathlib.Analysis.DensityOneConvergence
 import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.Data.Set.Card
+public import Mathlib.Topology.MetricSpace.Pseudo.Defs
+import LeanMachineLearning.ForMathlib.Analysis.Cesaro
 
 /-!
 # Lower bounds for the growth of a function of two integers along a ray

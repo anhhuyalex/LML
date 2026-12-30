@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomCurrentCorrelation
-public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCurrent
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomCurrentCorrelation
+import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingCurrent
+public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # Clusters of Ising random currents

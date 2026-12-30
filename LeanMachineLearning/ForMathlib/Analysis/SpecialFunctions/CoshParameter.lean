@@ -28,6 +28,8 @@ linearly in `θ²`; hence a Gaussian factor makes the ratio `cosh (θ x) / cosh 
   `|x|` if `θ² ≤ 1 + c`.
 * `Real.exp_neg_sq_le_inv_cosh_sq`, `Real.inv_cosh_le`: the bounds `exp (-x²) ≤ 1 / cosh² x` and
   `1 / cosh x ≤ (1 + exp (-x²)) / 2`.
+* `Real.one_add_sq_div_two_add_le_cosh`, `Real.inv_cosh_le_one_sub_add`: the bounds
+  `1 + x² / 2 + x⁴ / 24 ≤ cosh x` and `1 / cosh x ≤ 1 - x² / 2 + 5 x⁴ / 24`.
 * `Real.cosh_mul_div_cosh_sq_le`: a bound of `cosh (θ x) / cosh² x` by a constant plus a multiple
   of `exp (-x²)`, for `1 ≤ θ² ≤ 4`.
 * `Real.two_thirds_mul_sq_sub_le_tanh_sq`: `(2 / 3) x² - x⁴ / 6 ≤ tanh² x`.
@@ -152,6 +154,21 @@ theorem exp_neg_sq_le_inv_cosh_sq (x : ℝ) : exp (-x ^ 2) ≤ (cosh x ^ 2)⁻¹
   congr 1
   push_cast
   ring
+
+/-- The first three terms of the series of `cosh` are a lower bound. -/
+theorem one_add_sq_div_two_add_le_cosh (x : ℝ) : 1 + x ^ 2 / 2 + x ^ 4 / 24 ≤ cosh x := by
+  have h1 := (hasSum_cosh x).summable.sum_le_tsum (Finset.range 3) fun n _ => by
+    rw [pow_mul]; positivity
+  rw [(hasSum_cosh x).tsum_eq] at h1
+  simpa [Finset.sum_range_succ, Nat.factorial] using h1
+
+/-- The bound `1 / cosh x ≤ 1 - x² / 2 + 5 x⁴ / 24`. The right side is the start of the series. -/
+theorem inv_cosh_le_one_sub_add (x : ℝ) : (cosh x)⁻¹ ≤ 1 - x ^ 2 / 2 + 5 * x ^ 4 / 24 := by
+  have h0 : 0 < 1 - x ^ 2 / 2 + 5 * x ^ 4 / 24 := by nlinarith [sq_nonneg (x ^ 2 - 6 / 5)]
+  rw [inv_le_iff_one_le_mul₀ (cosh_pos x)]
+  refine le_trans ?_ (mul_le_mul_of_nonneg_left (one_add_sq_div_two_add_le_cosh x) h0.le)
+  have : 0 ≤ x ^ 6 / 12 + 5 * x ^ 8 / 576 := by positivity
+  linarith
 
 /-- The bound `1 / cosh x ≤ (1 + exp (-x²)) / 2`. Both sides are `1 - x² / 2 + O(x⁴)`. -/
 theorem inv_cosh_le (x : ℝ) : (cosh x)⁻¹ ≤ (1 + exp (-x ^ 2)) / 2 := by

@@ -5,12 +5,22 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
 public import Mathlib.Analysis.Convex.FunctionTopology
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.PointwiseLimitKink
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TypeRestrictedLimit
-public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKCoupledSeparation
-public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKRandomField
+import LeanMachineLearning.ForMathlib.Analysis.Convex.PointwiseLimitKink
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TypeRestrictedLimit
+import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKCoupledSeparation
+import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKRandomField
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKCoupledFreeEnergy
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExp
+import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.GuerraToninelli
+import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirstMoment
 
 /-!
 # The limit of the coupled free energy (Talagrand, Theorem 1.9.6)
@@ -114,9 +124,9 @@ theorem abs_skCoupledOverlapMean_le (M : ℕ) (β h lam : ℝ) :
             _ = M := by simp
       _ = M * skCoupledPartition M β h lam g := by
           simp only [skCoupledPartition, Finset.mul_sum]
-  have hint := norm_integral_le_of_norm_le_const (μ := Measure.pi fun _ : FinPairs M =>
+  have hint := norm_integral_le_of_ae_norm_le (μ := Measure.pi fun _ : FinPairs M =>
     gaussianReal 0 1) (ae_of_all _ hbound)
-  rw [Real.norm_eq_abs, probReal_univ, mul_one] at hint
+  rw [Real.norm_eq_abs] at hint
   rw [abs_mul, abs_of_pos (inv_pos.2 hMpos), inv_mul_le_iff₀ hMpos, mul_one]
   exact hint
 

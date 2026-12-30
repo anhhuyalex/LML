@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Data.Nat.Recurrence
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+import LeanMachineLearning.ForMathlib.Data.Nat.Recurrence
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+public import Mathlib.Probability.Distributions.Poisson.Basic
 
 /-!
 # A recursion with Poisson averages: the induction behind Theorem 6.4.1

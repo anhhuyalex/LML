@@ -5,14 +5,22 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentReplicaSymmetry
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OverlapMomentsOfParisiMeasure
-public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.ReplicaSymmetryBreaking
-public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.HamiltonianBridge
-public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.ReplicaAverage
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.VanishingSecondMoment
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentReplicaSymmetry
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OverlapMomentsOfParisiMeasure
+import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.ReplicaSymmetryBreaking
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.HamiltonianBridge
+import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.ReplicaAverage
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctionalOfLaw
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Energy
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
+import LeanMachineLearning.SpinGlasses.Basic
+import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.SKModel
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ReplicaSymmetryBreaking
+import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 
 /-!
 # The overlap of the SK model without an external field at low temperature
@@ -64,9 +72,9 @@ theorem integral_sq_pos_of_parisiFunctionalOfLaw_sk_eq (hβ : 1 < β ^ 2)
   refine (integral_nonneg fun x : Icc (0 : ℝ) 1 => sq_nonneg (x : ℝ)).lt_of_ne' fun h0 => ?_
   have hc : Continuous fun x : Icc (0 : ℝ) 1 => (x : ℝ) ^ 2 := by fun_prop
   have hae : (id : Icc (0 : ℝ) 1 → _) =ᵐ[μ] fun _ => ⟨0, left_mem_Icc.2 zero_le_one⟩ := by
-    filter_upwards [(integral_eq_zero_iff_of_nonneg (fun x : Icc (0 : ℝ) 1 => sq_nonneg (x : ℝ))
-      (hc.integrable_of_hasCompactSupport (.of_compactSpace _))).1 h0] with x hx
-    exact Subtype.ext (pow_eq_zero_iff two_ne_zero |>.1 hx)
+    filter_upwards [(integral_sq_nonpos_iff
+      (hc.integrable_of_hasCompactSupport (.of_compactSpace _))).1 h0.le] with x hx
+    exact Subtype.ext hx
   have hd : μ.map id = Measure.dirac _ := (hasLaw_dirac_of_ae_eq hae).map_eq
   rw [Measure.map_id] at hd
   refine hβ.not_ge (parisiInfimum_sk_eq_iff.1 ?_)

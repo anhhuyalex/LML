@@ -5,10 +5,11 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Geometry.Manifold.RankOneSumCurvature
+import LeanMachineLearning.ForMathlib.Geometry.Manifold.RankOneSumCurvature
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.InnerProductSpace.Calculus
+public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.ScalarCurvature
 
 /-!
 # The curvature of the feature map of a shallow network with two inputs

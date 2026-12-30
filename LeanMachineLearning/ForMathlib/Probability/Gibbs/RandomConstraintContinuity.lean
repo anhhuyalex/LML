@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianSmoothedPotential
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedConfinedContinuity
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomConstraintPathDerivative
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianSmoothedPotential
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedConfinedContinuity
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomConstraintPathDerivative
+public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
 # Uniform confinement for random constraints with continuous parameters

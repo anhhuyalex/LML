@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyBase
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplicaVariational
 
 /-! # Density dependence of the auxiliary V-statistics pressure (Talagrand (5.90), (5.92)) -/
 

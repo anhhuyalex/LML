@@ -5,8 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityRatioRegularization
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SpinIndependenceSymmetric
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityRatioRegularization
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SpinIndependenceSymmetric
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityLaw
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetization
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SiteExchangeability
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDisorderSplit
 
 /-!
 # The exchange identity (6.208) as a statement on the cavity ratios

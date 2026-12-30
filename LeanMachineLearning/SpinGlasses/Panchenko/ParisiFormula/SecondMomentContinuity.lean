@@ -5,12 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivBoundOfSecondDeriv
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogMeanExpIntegrable
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogMeanExpTilted
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionTerminalVariation
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightContinuity
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivBoundOfSecondDeriv
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogMeanExpIntegrable
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogMeanExpTilted
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionTerminalVariation
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightContinuity
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionFirstVariation
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightConvexity
+import Mathlib.Analysis.Convex.Deriv
 
 /-!
 # The second moments of the derivative are continuous in the weights
@@ -42,23 +46,6 @@ open scoped NNReal
 namespace SpinGlasses
 
 variable {f A B : ℝ → ℝ} {C : ℝ}
-
-/-- The tilted mean of a constant. -/
-@[simp]
-theorem parisiRecursionMean_const (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|) (c : ℝ) :
-    ∀ (r : ℕ) (ζ δ : ℕ → ℝ) (x : ℝ), parisiRecursionMean f (fun _ => c) r ζ δ x = c
-  | 0, _, _, _ => rfl
-  | r + 1, ζ, δ, x => by
-    have := isProbabilityMeasure_tilted_parisiRecursion hf hO r (fun p => ζ (p + 1))
-      (fun p => δ (p + 1)) (ζ 0) x (δ 0)
-    simp [parisiRecursionMean_succ, parisiRecursionMean_const hf hO c r]
-
-/-- A lower bound of a bounded function is a lower bound of its tilted mean. -/
-theorem le_parisiRecursionMean {c : ℝ} (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
-    (hA : Measurable A) (hC : ∀ x, |A x| ≤ C) (hc : ∀ x, c ≤ A x) (r : ℕ) (ζ δ : ℕ → ℝ) (x : ℝ) :
-    c ≤ parisiRecursionMean f A r ζ δ x :=
-  (parisiRecursionMean_const hf hO c r ζ δ x).symm.trans_le
-    (parisiRecursionMean_mono hf hO measurable_const (fun _ => le_rfl) hA hC hc r ζ δ x)
 
 /-- The tilted mean of `exp B` is at least `exp (-C)` if `|B| ≤ C`. -/
 theorem exp_neg_le_parisiRecursionMean_exp (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)

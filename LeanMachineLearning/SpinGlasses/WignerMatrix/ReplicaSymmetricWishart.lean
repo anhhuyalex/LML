@@ -5,10 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SphericalEnvelope
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.DiagonalSums
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.MarchenkoPastur
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.SphericalEnvelope
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.DiagonalSums
+import LeanMachineLearning.ForMathlib.Probability.Distributions.MarchenkoPastur
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import Mathlib.Combinatorics.Matroid.Init
 
 /-!
 # The replica symmetric computation for Wishart matrices

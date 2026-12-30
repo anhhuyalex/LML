@@ -5,13 +5,21 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityEmpiricalComparison
-public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RatioSmallBall
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityEmpiricalComparison
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RatioSmallBall
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapEqOneOfAeMem
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostLog
 import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatioMonotonicity
 import TauCeti.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatios
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.UniformCostWeights
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.LintegralPowJensen
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
+import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.MatrixExchangeability
 
 /-!
 # The limit of `-E log u` for the column ratios of nearby systems (Talagrand, Section 7.6)

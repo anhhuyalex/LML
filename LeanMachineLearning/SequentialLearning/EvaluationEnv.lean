@@ -7,6 +7,9 @@ module
 
 public import LeanMachineLearning.SequentialLearning.Deterministic
 public import LeanMachineLearning.SequentialLearning.StationaryEnv
+import LeanMachineLearning.ForMathlib.Probability.HasCondDistrib
+import LeanMachineLearning.ForMathlib.Probability.Kernel.Basic
+import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.MapComap
 
 /-!
 # Function evaluation environments

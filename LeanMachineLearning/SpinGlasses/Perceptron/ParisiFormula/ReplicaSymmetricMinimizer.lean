@@ -5,12 +5,19 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Topology.Semicontinuity.ERealAdd
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.VanishingSecondMoment
+import LeanMachineLearning.ForMathlib.Topology.Semicontinuity.ERealAdd
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraint
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryLowDensity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraint
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryLowDensity
 public import TauCeti.Analysis.Convex.Function.Uniform
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePath
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingCurvature
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingOscillation
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionCurvature
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathVariance
 
 /-!
 # The minimizer of the variational formula at low density
@@ -27,6 +34,8 @@ strongly convex, because `S(c) - c² / 4` is convex and `V(c)` is convex up to a
 
 * `SpinGlasses.exists_const_forall_add_mul_integral_sq_sub_le`: the general statement, for `f ≤ 0`
 of bounded oscillation and a bound `L` of the second derivatives in the recursion of a smoothing.
+* `SpinGlasses.IsMonotonePath.coe_add_mul_integral_sq_sub_le_of_forall_isStepPath`: growth of the
+  functional passes from step paths to monotone paths.
 * `SpinGlasses.IsMonotonePath.ae_eq_const_of_add_mul_integral_sq_sub_le`: uniqueness.
 * `SpinGlasses.exists_const_forall_add_integral_sq_sub_le_of_concaveOn`: concave functions that are
   zero on `[τ, ∞)`, if `2 · 10⁹ (1 + τ²) α ≤ 1`.
@@ -97,7 +106,7 @@ private theorem coe_add_mul_integral_sq_sub_le (hf : Measurable f)
   have h0 : 0 ≤ α * (L ^ 2 * (1 + 8 * (Λ + α₁⁻¹))) := by positivity
   have h1 : 0 ≤ α * Λ := mul_nonneg hα hΛ0
   have h2 : 0 ≤ α * α₁⁻¹ := by positivity
-  rw [h.integral_sub_sq_eq_add hm c]
+  rw [(h.isMonotonePath hq).integral_sq_sub_eq_add hm c]
   have hW : 0 ≤ ∫ u in (0 : ℝ)..1, (stepPath k ζ q u - m) ^ 2 :=
     intervalIntegral.integral_nonneg zero_le_one fun _ _ => sq_nonneg _
   rcases le_or_gt m (1 / 4) with hm4 | hm4
@@ -118,7 +127,7 @@ private theorem coe_add_mul_integral_sq_sub_le (hf : Measurable f)
     refine le_trans (EReal.coe_le_coe_iff.2 ?_) (sub_le_stepPathRecursion_add_isingEntropy_of_lt
       hf hO hα hα₁ (by rwa [← div_eq_mul_inv, div_le_one hα₁] at hαα₁) hΛ h hq hm4)
     have h5 : (∫ u in (0 : ℝ)..1, (stepPath k ζ q u - m) ^ 2) + (m - c) ^ 2 ≤ 1 := by
-      rw [← h.integral_sub_sq_eq_add hm c]
+      rw [← (h.isMonotonePath hq).integral_sq_sub_eq_add hm c]
       have h6 := intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := 1) (C := 1)
         (f := fun u => (stepPath k ζ q u - c) ^ 2) fun u _ => by
           have h7 := h.stepPath_nonneg u
@@ -193,66 +202,49 @@ private theorem exists_forall_stepPath_add_mul_integral_sq_sub_le (hf : Measurab
       have h := UniformConvexOn.add_le_of_isMinOn hconv hc hmin hm
       rwa [mul_div_cancel_left₀ _ two_ne_zero, norm_sub_rev, Real.norm_eq_abs, sq_abs] at h) h hq
 
-/-- The square of the distance of a monotone path to a constant is integrable. -/
-theorem IsMonotonePath.intervalIntegrable_sq_sub {T : ℝ} {q : ℝ → ℝ} (hq : IsMonotonePath T q)
-    (c : ℝ) : IntervalIntegrable (fun u => (q u - c) ^ 2) volume 0 1 := by
-  rw [intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one]
-  refine .of_bound (by simp) ((hq.aemeasurable.sub_const c).pow_const 2).aestronglyMeasurable
-    ((T + |c|) ^ 2) (ae_restrict_of_forall_mem measurableSet_Ioo fun u hu => ?_)
-  have h := hq.mem_Icc u hu
-  rw [Real.norm_eq_abs, abs_pow]
-  exact pow_le_pow_left₀ (abs_nonneg _) ((abs_sub _ _).trans (add_le_add_left
-    (abs_le.2 ⟨by linarith [h.1, h.2], h.2⟩) _)) 2
-
-/-- **Convergence of the second moments:** if monotone paths `p n` converge in mean to `q`, and
-numbers `m n` converge to `c`, then `∫ (p n - m n)²` converges to `∫ (q - c)²`. -/
-theorem IsMonotonePath.tendsto_integral_sq_sub {T : ℝ} {q : ℝ → ℝ} (hq : IsMonotonePath T q)
-    {p : ℕ → ℝ → ℝ} (hp : ∀ n, IsMonotonePath T (p n)) {m : ℕ → ℝ} (hmc : Tendsto m atTop (𝓝 c))
-    (h : Tendsto (fun n => ∫ u in (0 : ℝ)..1, |p n u - q u|) atTop (𝓝 0)) :
-    Tendsto (fun n => ∫ u in (0 : ℝ)..1, (p n u - m n) ^ 2) atTop
-      (𝓝 (∫ u in (0 : ℝ)..1, (q u - c) ^ 2)) := by
-  rw [tendsto_iff_dist_tendsto_zero]
-  have hlim : Tendsto (fun n => (T + |m n| + (T + |c|)) *
-      (∫ u in (0 : ℝ)..1, |p n u - q u|) + (T + |m n| + (T + |c|)) * |m n - c|) atTop (𝓝 0) := by
-    have h1 := (hmc.abs.const_add T).add_const (T + |c|)
-    simpa using (h1.mul h).add (h1.mul (hmc.sub_const c).abs)
-  refine squeeze_zero (fun _ => dist_nonneg) (fun n => ?_) hlim
-  have i1 := (hp n).intervalIntegrable_sq_sub (m n)
-  have i2 := hq.intervalIntegrable_sq_sub c
-  have i3 := (((hp n).intervalIntegrable.sub hq.intervalIntegrable).abs).const_mul
-    (T + |m n| + (T + |c|))
-  have e : (T + |m n| + (T + |c|)) * (∫ u in (0 : ℝ)..1, |p n u - q u|) +
-      (T + |m n| + (T + |c|)) * |m n - c| = ∫ u in (0 : ℝ)..1,
-        ((T + |m n| + (T + |c|)) * |p n u - q u| + (T + |m n| + (T + |c|)) * |m n - c|) := by
-    rw [intervalIntegral.integral_add i3 intervalIntegrable_const,
-      intervalIntegral.integral_const_mul]
-    simp
-  rw [Real.dist_eq, ← intervalIntegral.integral_sub i1 i2, e]
-  refine (intervalIntegral.abs_integral_le_integral_abs zero_le_one).trans
-    (intervalIntegral.integral_mono_on_of_le_Ioo zero_le_one (i1.sub i2).abs
-      (i3.add intervalIntegrable_const) fun u hu => ?_)
-  have h1 := (hp n).mem_Icc u hu
-  have h2 := hq.mem_Icc u hu
-  rw [show (p n u - m n) ^ 2 - (q u - c) ^ 2 =
-    (p n u - m n + (q u - c)) * (p n u - q u - (m n - c)) by ring, abs_mul, ← mul_add]
-  have h3 := abs_le.1 (le_refl |m n|)
-  have h4 := abs_le.1 (le_refl |c|)
-  exact mul_le_mul (abs_le.2 ⟨by linarith [h1.1, h2.1, h1.2, h2.2],
-    by linarith [h1.2, h2.2]⟩) (abs_sub _ _) (abs_nonneg _)
-      (by linarith [h1.1, h2.1, h1.2, h2.2, abs_nonneg (m n), abs_nonneg c])
+/-- **Growth of the variational functional: from step paths to monotone paths.** Let `f(G)` and
+`exp f(G)` be integrable, and let `F` and `A` be continuous. If the functional at every step path
+`p` is at least `A m + κ ∫ (p - F m)²`, where `m` is the mean of `p`, then the same bound
+holds at every monotone path. The function `F` is constant for the distance to a fixed constant
+path, and it is the identity for the variance of the path. -/
+theorem IsMonotonePath.coe_add_mul_integral_sq_sub_le_of_forall_isStepPath (hf : Measurable f)
+    (hfi : Integrable f (gaussianReal 0 1))
+    (hfe : Integrable (fun y => Real.exp (f y)) (gaussianReal 0 1)) {A F : ℝ → ℝ}
+    (hA : Continuous A) (hF : Continuous F) {κ : ℝ}
+    (h : ∀ (k : ℕ) (ζ p : ℕ → ℝ), IsStepPath k ζ p → p k ≤ 1 →
+      ((A (∫ v in (0 : ℝ)..1, stepPath k ζ p v) + κ * ∫ u in (0 : ℝ)..1,
+        (stepPath k ζ p u - F (∫ v in (0 : ℝ)..1, stepPath k ζ p v)) ^ 2 : ℝ) : EReal) ≤
+          ((α * stepPathRecursion f 1 k ζ p : ℝ) : EReal) + isingEntropy (stepPath k ζ p))
+    {q : ℝ → ℝ} (hq : IsMonotonePath 1 q) :
+    ((A (∫ v in (0 : ℝ)..1, q v) +
+      κ * ∫ u in (0 : ℝ)..1, (q u - F (∫ v in (0 : ℝ)..1, q v)) ^ 2 : ℝ) : EReal) ≤
+      ((α * monotonePathRecursion f 1 q : ℝ) : EReal) + isingEntropy q := by
+  rcases eq_top_or_lt_top (isingEntropy q) with ht | ht
+  · rw [ht, EReal.coe_add_top]
+    exact le_top
+  lift isingEntropy q to ℝ using
+    ⟨ht.ne, (EReal.bot_lt_zero.trans_le (isingEntropy_nonneg _)).ne'⟩ with s hs
+  obtain ⟨ξ, r, -, hr, -, hlr, -⟩ := hq.exists_seq_isStepPath
+  have hp := fun n => (hr n).1.isMonotonePath (hr n).2.1
+  have hm := hq.tendsto_integral hp hlr
+  have hsq := hq.tendsto_integral_sq_sub hp ((hF.tendsto _).comp hm) hlr
+  rw [← EReal.coe_add, EReal.coe_le_coe_iff]
+  refine le_of_tendsto_of_tendsto' (((hA.tendsto _).comp hm).add (hsq.const_mul _))
+    (((tendsto_stepPathRecursion_monotonePathRecursion_of_integrable hf (by simpa using hfi)
+      (by simpa using hfe) hq (fun n => (hr n).1) (fun n => (hr n).2.1) hlr).const_mul
+        α).add_const s) fun n => ?_
+  rw [← EReal.coe_le_coe_iff, EReal.coe_add (α * _), hs]
+  exact (h _ _ _ (hr n).1 (hr n).2.1).trans (add_le_add_right
+    (isingEntropy_mono (hr n).1.monotone_stepPath.intervalIntegrable hq.intervalIntegrable
+      (hr n).2.2) _)
 
 /-- A monotone path with vanishing second moment of the distance to `c` is almost everywhere equal
 to `c`. -/
 theorem ae_eq_of_integral_sq_sub_nonpos {q : ℝ → ℝ} (hq : IsMonotonePath 1 q)
     (h : ∫ u in (0 : ℝ)..1, (q u - c) ^ 2 ≤ 0) : ∀ᵐ u ∂volume.restrict (Ioo 0 1), q u = c := by
-  have h0 : 0 ≤ᵐ[volume.restrict (Ioo 0 1)] fun u => (q u - c) ^ 2 :=
-      ae_of_all _ fun u => sq_nonneg _
-  have hi := (intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).1
-    (hq.intervalIntegrable_sq_sub c)
   rw [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo] at h
-  filter_upwards [(integral_eq_zero_iff_of_nonneg_ae h0 hi).1
-    (h.antisymm (integral_nonneg_of_ae h0))] with u hu
-  exact sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 hu)
+  exact (integral_sub_sq_nonpos_iff ((intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).1
+    (hq.intervalIntegrable_sq_sub c))).1 h
 
 /-- **The variational functional at a path that is almost everywhere constant.** The constant is in
 `[0, 1]`, and both terms are the terms of the constant path. -/
@@ -297,24 +289,9 @@ theorem exists_const_forall_add_mul_integral_sq_sub_le (hf : Measurable f)
           ((α * monotonePathRecursion f 1 q : ℝ) : EReal) + isingEntropy q := by
   obtain ⟨c, hc, hP, h⟩ := exists_forall_stepPath_add_mul_integral_sq_sub_le hf hC hf0 hL hα₁ hΛ
     hα hαL
-  refine ⟨c, hc, hP, fun q hq => ?_⟩
-  rcases eq_top_or_lt_top (isingEntropy q) with ht | ht
-  · rw [ht, EReal.coe_add_top]
-    exact le_top
-  have hO := isBigO_of_oscillation hC
-  lift isingEntropy q to ℝ using
-    ⟨ht.ne, (EReal.bot_lt_zero.trans_le (isingEntropy_nonneg _)).ne'⟩ with s hs
-  obtain ⟨ξ, r, -, hr, -, hlr, -⟩ := hq.exists_seq_isStepPath
-  have hsq := hq.tendsto_integral_sq_sub (fun n => (hr n).1.isMonotonePath (hr n).2.1)
-    (tendsto_const_nhds (x := c)) hlr
-  rw [← EReal.coe_add, EReal.coe_le_coe_iff]
-  refine le_of_tendsto_of_tendsto' ((hsq.const_mul _).const_add _)
-    (((tendsto_stepPathRecursion_monotonePathRecursion hf hO hq (fun n => (hr n).1)
-      (fun n => (hr n).2.1) hlr).const_mul α).add_const s) fun n => ?_
-  rw [← EReal.coe_le_coe_iff, EReal.coe_add (α * _), hs]
-  exact (h _ _ _ (hr n).1 (hr n).2.1).trans (add_le_add_right
-    (isingEntropy_mono (hr n).1.monotone_stepPath.intervalIntegrable hq.intervalIntegrable
-      (hr n).2.2) _)
+  have hi := integrable_and_integrable_exp_of_isBigO hf (isBigO_of_oscillation hC)
+  exact ⟨c, hc, hP, fun q hq => hq.coe_add_mul_integral_sq_sub_le_of_forall_isStepPath hf hi.1 hi.2
+    (A := fun _ => perceptronParisiValue f α) (F := fun _ => c) continuous_const continuous_const h⟩
 
 /-- **Quadratic growth implies uniqueness:** if the functional at every monotone path `q` exceeds
 the variational value by at least `κ ∫ (q - c)²`, with `κ > 0`, then every monotone path that

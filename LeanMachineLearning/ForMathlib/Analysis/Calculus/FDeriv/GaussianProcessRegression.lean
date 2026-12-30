@@ -6,12 +6,15 @@ Authors: Anh Nguyen
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LogDet
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LogDet
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import TauCeti.Analysis.Calculus.ContDiff.Matrix
 public import TauCeti.Analysis.Calculus.Deriv.Matrix
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
+import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 
 /-!
 # Gaussian process regression as a function of the kernel

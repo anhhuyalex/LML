@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FreeEnergy
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FreeEnergy
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogKernelIntegral
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
@@ -18,6 +18,19 @@ import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RandomW
 import LeanMachineLearning.ForMathlib.Topology.Order.TendstoISupBot
 import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityEmpiricalComparison
 import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RowSumNegativeMoment
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityOperators
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EmpiricalMeasures
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FreeEnergyTelescoping
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.LintegralPowJensen
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ReplicaIntegrateOut
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpirical
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
+import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EmpiricalConcentration
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FixedPoint
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.MatrixExchangeability
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RowRatioLimitLaw
 
 /-!
 # The energy limit and the corrected Theorem 7.1.4 (Talagrand, Section 7.6)

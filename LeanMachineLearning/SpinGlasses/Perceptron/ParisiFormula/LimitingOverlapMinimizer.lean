@@ -5,13 +5,24 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.DensityOneGoodSets
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdCountableFactor
-public import LeanMachineLearning.ForMathlib.Order.Filter.UltrafilterChoice
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathFunctionalSemicontinuity
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFormula
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.DensityOneGoodSets
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdCountableFactor
+import LeanMachineLearning.ForMathlib.Order.Filter.UltrafilterChoice
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathFunctionalSemicontinuity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFormula
 import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.CompactSupportBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationLowerBound
+import LeanMachineLearning.ForMathlib.Analysis.Cesaro
+import LeanMachineLearning.ForMathlib.Analysis.DensityOneConvergence
+import LeanMachineLearning.ForMathlib.Analysis.TwoParameterGrowth
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ParameterSelection
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Portmanteau
+import LeanMachineLearning.ForMathlib.Probability.StrongLawMixture
+import LeanMachineLearning.ForMathlib.Topology.Metrizable.PiCountable
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FamilyRestoredCovariance
+import Mathlib.Algebra.Order.Floor.Semifield
 
 /-!
 # Limiting overlaps of the perceptron minimize the Parisi formula
@@ -145,17 +156,6 @@ variable [MeasurableSpace Θ] {ν : Measure Θ} [IsProbabilityMeasure ν]
   [Finite Θ] [MeasurableSingletonClass Θ]
 
 /-! ### Tight increments -/
-
-/-- A bounded change of the natural number `m i` does not change the limit of `m i / d i` if
-`d i → ∞`. -/
-private theorem tendsto_natCast_div_of_le_add {ι : Type*} {l : Filter ι} {m m' : ι → ℕ} {d : ι → ℝ}
-    {a : ℝ} {R : ℕ} (hd : Tendsto d l atTop) (hm : Tendsto (fun i => (m i : ℝ) / d i) l (𝓝 a))
-    (h : ∀ i, m' i ≤ m i + R) (h' : ∀ i, m i ≤ m' i + R) :
-    Tendsto (fun i => (m' i : ℝ) / d i) l (𝓝 a) := by
-  refine hm.div_of_abs_sub_le hd (R := R) fun i => ?_
-  have h1 : (m' i : ℝ) ≤ m i + R := by exact_mod_cast h i
-  have h2 : (m i : ℝ) ≤ m' i + R := by exact_mod_cast h' i
-  exact abs_le.2 ⟨by linarith, by linarith⟩
 
 /-- **The increments at a nearby number of patterns bound the functional.** Consider perturbed
 perceptrons with `N i → ∞` spins, `M i` patterns, `M i / N i → α`, and given types of the patterns
@@ -373,7 +373,7 @@ Ghirlanda–Guerra law of a minimizer. Then for all `δ > 0` the set of the size
 overlap law is in `C` with probability at least `δ` in the types and the parameters has density
 zero. The number `M n` of patterns is at a bounded distance from a nondecreasing real sequence `x`
 with `x (n + 1) - x n → α`. -/
-theorem eventually_ncard_measureReal_familyOverlapLaw_mem_le (hα : 0 ≤ α) {x : ℕ → ℝ}
+theorem eventually_ncard_measureReal_familyOverlapLaw_mem_le {x : ℕ → ℝ}
     (hx : Monotone x) (hxα : Tendsto (fun n => x (n + 1) - x n) atTop (𝓝 α)) {R : ℝ}
     (hMx : ∀ n, |(M n : ℝ) - x n| ≤ R) (hf : ∀ θ, ContDiff ℝ 3 (f θ))
     (hfc : ∀ θ, HasCompactSupport (f θ)) (hs : ∀ n, 0 ≤ s n) (hst : Tendsto s atTop atTop)
@@ -403,7 +403,7 @@ theorem eventually_ncard_measureReal_familyOverlapLaw_mem_le (hα : 0 ≤ α) {x
     exact abs_le.2 ⟨by linarith [abs_nonneg (x 0)], by linarith⟩
   have hup (ε : ℝ) (hε : 0 < ε) : ∀ᶠ n : ℕ in atTop,
       (n : ℝ)⁻¹ * F n ⌊x n + |x 0|⌋₊ ≤ randomPerceptronParisiValue ν f α + ε := by
-    filter_upwards [(tendsto_integral_isingPatternFreeEnergy_of_contDiff (ν := ν) hf hfc hα
+    filter_upwards [(tendsto_integral_isingPatternFreeEnergy_of_contDiff (ν := ν) hf hfc
       hfloor).eventually_le_const (lt_add_of_pos_right _ (half_pos hε)),
       (Tendsto.div_natCast_of_tendsto_sub (u := fun n => s n ^ 2) hs2).eventually_le_const
         (half_pos hε), eventually_ne_atTop 0] with n h1 h2 hn0
@@ -440,7 +440,7 @@ tends to `1` if the types are independent with the law `ν`, such that the follo
 `ω n ∈ S n`. Every weak limit `Γ` along `J` of the laws of the overlap array of the perturbed model
 has the Ghirlanda–Guerra identities, and its quantile path `p` attains the infimum in the Parisi
 formula: `α ∫ V_{f θ}(p) dν(θ) + S(p)` is the variational value. -/
-theorem exists_sizes_forall_limiting_family_overlap_isMinimizer (hα : 0 ≤ α) {x : ℕ → ℝ}
+theorem exists_sizes_forall_limiting_family_overlap_isMinimizer {x : ℕ → ℝ}
     (hx : Monotone x) (hxα : Tendsto (fun n => x (n + 1) - x n) atTop (𝓝 α)) {R : ℝ}
     (hMx : ∀ n, |(M n : ℝ) - x n| ≤ R) (hf : ∀ θ, ContDiff ℝ 3 (f θ))
     (hfc : ∀ θ, HasCompactSupport (f θ)) (hs : ∀ n, 0 ≤ s n) (hst : Tendsto s atTop atTop)
@@ -458,6 +458,7 @@ theorem exists_sizes_forall_limiting_family_overlap_isMinimizer (hα : 0 ≤ α)
             ∀ p, IsQuantilePath (Γ : Measure (ℕ → ℕ → ℝ)) p →
               ((α * ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν : ℝ) : EReal) + isingEntropy p =
                 randomPerceptronParisiValue ν f α := by
+  have hα := ge_of_tendsto' hxα fun n => sub_nonneg.2 (hx n.le_succ)
   have hfm (θ : Θ) := (hf θ).continuous.measurable
   have hfu : Measurable (uncurry f) := measurable_from_prod_countable_right hfm
   obtain ⟨B, hB⟩ := HasCompactSupport.exists_forall_norm_le hfc fun θ => (hf θ).continuous
@@ -482,7 +483,7 @@ theorem exists_sizes_forall_limiting_family_overlap_isMinimizer (hα : 0 ≤ α)
       (hV.add_isingEntropy_eq_of_isQuantilePath hp' hΓp).trans_le hpP.le⟩
   obtain ⟨J, hJ, S, hS, hS1, h⟩ := exists_compl_density_zero_and_measurableSet
     (μ := typesAndParameters[ν]) (g := fun n ω => Metric.infDist (Λ₀ n ω) A)
-    fun ε hε δ hδ δ' hδ' => eventually_ncard_measureReal_familyOverlapLaw_mem_le hα hx hxα hMx hf
+    fun ε hε δ hδ δ' hδ' => eventually_ncard_measureReal_familyOverlapLaw_mem_le hx hxα hMx hf
       hfc hs hst hs4 hs2 hΛ₀ (C := {Γ | ε ≤ Metric.infDist Γ A})
       (isClosed_le continuous_const (Metric.continuous_infDist_pt A))
       (fun Γ hΓC hΓ p hp hle => by
@@ -528,7 +529,7 @@ private theorem tendsto_overlapLaw_of_forall_isQuantilePath {l : Filter ℕ} {p�
 formula is almost everywhere equal to the path `p₀`. Then the laws of the overlap array of the
 perturbed model converge along `J`, at all good types and parameters, to the Ghirlanda–Guerra law
 with the quantile path `p₀`. The uniqueness is a hypothesis. -/
-theorem exists_sizes_forall_tendsto_familyOverlapLaw_of_unique (hα : 0 ≤ α) {x : ℕ → ℝ}
+theorem exists_sizes_forall_tendsto_familyOverlapLaw_of_unique {x : ℕ → ℝ}
     (hx : Monotone x) (hxα : Tendsto (fun n => x (n + 1) - x n) atTop (𝓝 α)) {R : ℝ}
     (hMx : ∀ n, |(M n : ℝ) - x n| ≤ R) (hf : ∀ θ, ContDiff ℝ 3 (f θ))
     (hfc : ∀ θ, HasCompactSupport (f θ)) (hs : ∀ n, 0 ≤ s n) (hst : Tendsto s atTop atTop)
@@ -549,7 +550,7 @@ theorem exists_sizes_forall_tendsto_familyOverlapLaw_of_unique (hα : 0 ≤ α) 
               familyOverlapLaw[n, M n, f, fun b : Fin (M n) => (ω n).1 b, s n, (ω n).2]) →
               Tendsto Λ (atTop ⊓ 𝓟 J) (𝓝 Γ₀) := by
   obtain ⟨J, hJ, S, hS, hS1, h⟩ := exists_sizes_forall_limiting_family_overlap_isMinimizer (ν := ν)
-    hα hx hxα hMx hf hfc hs hst hs4 hs2
+    hx hxα hMx hf hfc hs hst hs4 hs2
   obtain ⟨Γ₀, hΓ₀, hq₀⟩ := hp₀.exists_isGhirlandaGuerraOverlapLaw
   refine ⟨Γ₀, hΓ₀, hq₀, J, hJ, S, hS, hS1, fun ω hω {Λ} hΛ =>
     tendsto_overlapLaw_of_forall_isQuantilePath hΓ₀ hq₀ hΛ fun U Γ hU hlim => ?_⟩
@@ -584,7 +585,7 @@ whose probability tends to `1`, such that the following holds for all parameters
 weak limit `Γ` along `J` of the laws of the overlap array of the perturbed model has the
 Ghirlanda–Guerra identities, and its quantile path `p` attains the infimum in the Parisi formula:
 `α V(p) + S(p) = 𝒫(α)`. -/
-theorem exists_sizes_forall_limiting_overlap_isMinimizer (hα : 0 ≤ α) {x : ℕ → ℝ} (hx : Monotone x)
+theorem exists_sizes_forall_limiting_overlap_isMinimizer {x : ℕ → ℝ} (hx : Monotone x)
     (hxα : Tendsto (fun n => x (n + 1) - x n) atTop (𝓝 α)) {R : ℝ}
     (hMx : ∀ n, |(M n : ℝ) - x n| ≤ R) (hf : ContDiff ℝ 3 g) (hfc : HasCompactSupport g)
     (hs : ∀ n, 0 ≤ s n) (hst : Tendsto s atTop atTop)
@@ -602,7 +603,7 @@ theorem exists_sizes_forall_limiting_overlap_isMinimizer (hα : 0 ≤ α) {x : �
               ((α * monotonePathRecursion g 1 p : ℝ) : EReal) + isingEntropy p =
                 perceptronParisiValue g α := by
   obtain ⟨J, hJ, S, hS, hS1, h⟩ := exists_sizes_forall_limiting_family_overlap_isMinimizer
-    (ν := Measure.dirac ()) hα hx hxα hMx (fun _ => hf) (fun _ => hfc) hs hst hs4 hs2
+    (ν := Measure.dirac ()) hx hxα hMx (fun _ => hf) (fun _ => hfc) hs hst hs4 hs2
   obtain ⟨S', hS', hS1', hSS⟩ := exists_measurableSet_uniformParameters_of_unit hS hS1
   refine ⟨J, hJ, S', hS', hS1', fun y hy {l _ Λ Γ} hl hlim hΛ => ?_⟩
   simpa [randomPerceptronParisiValue_const] using
@@ -614,7 +615,7 @@ formula is almost everywhere equal to the path `p₀`. Then the laws of the over
 perturbed model converge along `J`, at all good parameters, to the Ghirlanda–Guerra law with the
 quantile path `p₀`. The uniqueness is a hypothesis. For small `α` it is proved in
 `ReplicaSymmetricMinimizer.lean`. -/
-theorem exists_sizes_forall_tendsto_overlapLaw_of_unique (hα : 0 ≤ α) {x : ℕ → ℝ} (hx : Monotone x)
+theorem exists_sizes_forall_tendsto_overlapLaw_of_unique {x : ℕ → ℝ} (hx : Monotone x)
     (hxα : Tendsto (fun n => x (n + 1) - x n) atTop (𝓝 α)) {R : ℝ}
     (hMx : ∀ n, |(M n : ℝ) - x n| ≤ R) (hf : ContDiff ℝ 3 g) (hfc : HasCompactSupport g)
     (hs : ∀ n, 0 ≤ s n) (hst : Tendsto s atTop atTop)
@@ -633,7 +634,7 @@ theorem exists_sizes_forall_tendsto_overlapLaw_of_unique (hα : 0 ≤ α) {x : �
             ∀ {Λ : ℕ → ProbabilityMeasure (ℕ → ℕ → ℝ)},
               (∀ n, (Λ n).toMeasure = perturbedPerceptronOverlapLaw[n, M n, g, s n, y n]) →
               Tendsto Λ (atTop ⊓ 𝓟 J) (𝓝 Γ₀) := by
-  obtain ⟨J, hJ, S, hS, hS1, h⟩ := exists_sizes_forall_limiting_overlap_isMinimizer hα hx hxα hMx hf
+  obtain ⟨J, hJ, S, hS, hS1, h⟩ := exists_sizes_forall_limiting_overlap_isMinimizer hx hxα hMx hf
     hfc hs hst hs4 hs2
   obtain ⟨Γ₀, hΓ₀, hq₀⟩ := hp₀.exists_isGhirlandaGuerraOverlapLaw
   refine ⟨Γ₀, hΓ₀, hq₀, J, hJ, S, hS, hS1, fun y hy {Λ} hΛ =>
@@ -673,7 +674,7 @@ formula is almost everywhere equal to the constant `q`. Then the mean of `(R₁�
 replicas of the perturbed model tends to `0` along `J`, at all good parameters. The uniqueness among
 all monotone paths is a hypothesis. It holds for small `α`, see
 `exists_const_sizes_forall_tendsto_integral_sq_overlap_sub_of_abs_le`. -/
-theorem exists_sizes_forall_tendsto_integral_sq_overlap_sub (hα : 0 ≤ α) {x : ℕ → ℝ}
+theorem exists_sizes_forall_tendsto_integral_sq_overlap_sub {x : ℕ → ℝ}
     (hx : Monotone x) (hxα : Tendsto (fun n => x (n + 1) - x n) atTop (𝓝 α)) {R : ℝ}
     (hMx : ∀ n, |(M n : ℝ) - x n| ≤ R) (hf : ContDiff ℝ 3 g) (hfc : HasCompactSupport g)
     (hs : ∀ n, 0 ≤ s n) (hst : Tendsto s atTop atTop)
@@ -688,8 +689,8 @@ theorem exists_sizes_forall_tendsto_integral_sq_overlap_sub (hα : 0 ≤ α) {x 
           Tendsto (fun n => ∫ R, (R 0 1 - q) ^ 2
             ∂perturbedPerceptronOverlapLaw[n, M n, g, s n, y n]) (atTop ⊓ 𝓟 J) (𝓝 0) := by
   have hfm := hf.continuous.measurable
-  obtain ⟨Γ₀, -, hq₀, J, hJ, S, hS, hS1, h⟩ := exists_sizes_forall_tendsto_overlapLaw_of_unique hα
-    hx hxα hMx hf hfc hs hst hs4 hs2 (p₀ := fun _ => q) ⟨monotoneOn_const, fun _ _ => hq⟩ huniq
+  obtain ⟨Γ₀, -, hq₀, J, hJ, S, hS, hS1, h⟩ := exists_sizes_forall_tendsto_overlapLaw_of_unique
+    hx hxα hMx hf hfc hs hst hs4 hs2 (p₀ := fun _ => q) (.const hq) huniq
   refine ⟨J, hJ, S, hS, hS1, fun y hy => ?_⟩
   have hpm (n : ℕ) := isProbabilityMeasure_familyOverlapLaw_and_ae_mem (f := fun _ : Unit => g)
     (fun _ => hfm) n (fun _ : Fin (M n) => ()) (s n) (y n)

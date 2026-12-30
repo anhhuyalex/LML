@@ -5,12 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
+import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
 public import Mathlib.Probability.Moments.SubGaussian
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MaximumVarianceLowerBound
 import LeanMachineLearning.ForMathlib.Probability.Moments.PaleyZygmund
-import TauCeti.Probability.Moments.SubGaussian.Basic
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Variance
 import TauCeti.MeasureTheory.Constructions.Pi
+public import TauCeti.Probability.Distributions.Rademacher.Basic
 
 /-!
 # The distance of random signs to a half cube
@@ -170,10 +171,8 @@ theorem le_variance_infDist_halfCube :
 theorem HasSubgaussianMGF.le_of_infDist_halfCube {v : ℝ≥0}
     (h : HasSubgaussianMGF (fun x : ι → ℝ ↦ infDist (WithLp.toLp 2 x) (halfCube ι) -
       ∫ y, infDist (WithLp.toLp 2 y) (halfCube ι) ∂𝐏) v 𝐏) :
-    3 / 64 * √(Fintype.card ι) ≤ v := by
-  refine le_variance_infDist_halfCube.trans ?_
-  rw [variance_eq_integral memLp_infDist_halfCube.aemeasurable]
-  exact h.integral_sq_le
+    3 / 64 * √(Fintype.card ι) ≤ v :=
+  le_variance_infDist_halfCube.trans h.variance_le
 
 /-- **Convexity is needed for the concentration of Lipschitz functions of random signs**: no
 variance proxy serves for all `1`-Lipschitz functions in all dimensions. -/

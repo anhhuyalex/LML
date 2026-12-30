@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.BorderedInverse
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventBounds
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.BorderedInverse
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventBounds
 public import Mathlib.Logic.Equiv.Option
+public import Mathlib.Analysis.Complex.Norm
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
 
 /-!
 # The resolvent of a Hermitian matrix bordered by a real row and column

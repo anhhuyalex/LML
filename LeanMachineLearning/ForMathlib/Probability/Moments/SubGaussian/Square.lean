@@ -7,7 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponential
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 public import TauCeti.Probability.Moments.SubGaussian.ExponentialMoments
@@ -21,6 +21,8 @@ measure `μ`, then `X ^ 2 - 𝔼 X ^ 2` has a sub-exponential mgf with variance 
 `800 c ^ 2` and scale parameter `8 c`.
 
 * `Real.exp_le_one_add_add_sq_div_two_mul_exp_abs`: `exp u ≤ 1 + u + u ^ 2 / 2 * exp |u|`.
+* `ProbabilityTheory.HasSubgaussianMGF.integrable_and_integral_le_of_le_mul_exp_sq`: the integral of
+  a function that is dominated by `exp (s X ^ 2)`.
 * `ProbabilityTheory.HasSubgaussianMGF.integrable_exp_sq_div_and_integral_le`:
   `exp (X ^ 2 / (4 c))` is integrable with `𝔼 exp (X ^ 2 / (4 c)) ≤ √2`.
 * `ProbabilityTheory.HasSubgaussianMGF.hasSubexponentialMGF_sq_sub_integral`: the main statement.
@@ -92,6 +94,27 @@ private theorem exp_mul_sq_sub_le_and_le {x m c t : ℝ} (hc : 0 < c) (hm0 : 0 �
 namespace ProbabilityTheory
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+
+/-- **Functions that are dominated by the exponential of the square.** Let `X` be sub-Gaussian with
+the parameter `v`, and let `0 ≤ F ≤ A exp (s X ^ 2)` with `2 v s < 1`. Then `F` is integrable, and
+its integral is at most `A (1 - 2 v s⁺)^(-1/2)`. The number `s` may be negative. -/
+theorem HasSubgaussianMGF.integrable_and_integral_le_of_le_mul_exp_sq {X F : Ω → ℝ} {v : ℝ≥0}
+    (hX : HasSubgaussianMGF X v μ) (hF : AEStronglyMeasurable F μ) {A s : ℝ} (hs : 2 * v * s < 1)
+    (hA : 0 ≤ A) (hF0 : ∀ ω, 0 ≤ F ω) (h : ∀ ω, F ω ≤ A * Real.exp (s * X ω ^ 2)) :
+    Integrable F μ ∧ ∫ ω, F ω ∂μ ≤ A * (1 - 2 * v * max s 0) ^ (-1 / 2 : ℝ) := by
+  have hs' : 2 * (v : ℝ) * max s 0 < 1 := by
+    rcases max_choice s 0 with h | h <;> rw [h]
+    · exact hs
+    · simp
+  have hi := (hX.integrable_exp_mul_sq hs').const_mul A
+  have h' (ω : Ω) : F ω ≤ A * Real.exp (max s 0 * X ω ^ 2) := (h ω).trans (by
+    gcongr
+    exact le_max_left _ _)
+  have hFi : Integrable F μ := hi.mono' hF (ae_of_all _ fun ω => by
+    rw [Real.norm_of_nonneg (hF0 ω)]; exact h' ω)
+  refine ⟨hFi, (integral_mono hFi hi h').trans ?_⟩
+  rw [integral_const_mul]
+  exact mul_le_mul_of_nonneg_left (hX.integral_exp_mul_sq_le (le_max_right _ _) hs') hA
 
 /-- `exp (X ^ 2 / (4 c))` is integrable with integral at most `√2`: the case `s = 1 / (4 c)` of
 `HasSubgaussianMGF.integrable_exp_mul_sq` and `HasSubgaussianMGF.integral_exp_mul_sq_le`. -/

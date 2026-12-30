@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.FitErrorConcentration
-public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.GramInverse
-public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.InverseGramTrace
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.FitErrorConcentration
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.GramInverse
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.InverseGramTrace
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.RandomMatrixFoundations
 
 /-!
 # The projected design of a fixed sample, with a Gaussian random-feature matrix
@@ -36,7 +38,7 @@ public section
 
 namespace LinearRegression.DoubleDescent
 
-open MeasureTheory ProbabilityTheory Matrix NTK
+open MeasureTheory ProbabilityTheory Matrix
 open scoped Matrix
 
 /-- **Orthonormal frame of the design.** If `X Xᵀ` is invertible, `Xᵀ = Q R` with `Qᵀ Q = 1` and

@@ -5,16 +5,22 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Topology.Order.FirstTie
-public import LeanMachineLearning.ForMathlib.Topology.Semicontinuity.ERealAdd
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightComparison
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightTangent
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathConvexity
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyStrongConvexity
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EvenActivationInstability
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryLowDensity
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathSecondVariation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LipschitzLogSmoothing
+import LeanMachineLearning.ForMathlib.Topology.Order.FirstTie
+import LeanMachineLearning.ForMathlib.Topology.Semicontinuity.ERealAdd
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionWeightComparison
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathConvexity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyStrongConvexity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EvenActivationInstability
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryLowDensity
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathSecondVariation
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingOscillation
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricInstability
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
+import LeanMachineLearning.ForMathlib.Analysis.Convex.EvenDeriv
 
 /-!
 # The first density at which a constant path ties with the zero path
@@ -51,17 +57,8 @@ variable {f : ℝ → ℝ} {C D D₂ α₀ ε T : ℝ}
 /-- For an even function the second moment of the derivative at the level `0` is zero. -/
 private theorem stepPathDerivSecondMoment_zero_of_even (heven : ∀ x, f (-x) = f x) (T : ℝ) (k : ℕ)
     (ζ q : ℕ → ℝ) : stepPathDerivSecondMoment f T k ζ q 0 = 0 := by
-  rw [stepPathDerivSecondMoment_def, parisiDerivSecondMoment_zero]
-  set U := parisiRecursion f (k + 1) ζ fun p => √(Function.update q (k + 1) T (p + 1) - q p)
-  have h (x : ℝ) : U (-x) = U x := by
-    have h1 := parisiRecursion_comp_neg f (k + 1) ζ
-      (fun p => √(Function.update q (k + 1) T (p + 1) - q p)) x
-    rw [funext heven] at h1
-    exact h1.symm
-  have h2 := deriv_comp_neg (f := U) (x := 0)
-  rw [funext h, neg_zero] at h2
-  rw [show deriv U 0 = 0 by linarith]
-  norm_num
+  rw [stepPathDerivSecondMoment_def, parisiDerivSecondMoment_zero,
+    (parisiRecursion_neg heven _ _ _).deriv.map_zero, zero_pow two_ne_zero]
 
 /-- **A lower bound of the recursion at small constant paths,** for an even function with bounded
 derivatives: the value at the constant path `s` is at least the value at the zero path minus
@@ -125,11 +122,9 @@ theorem eventually_sub_le_stepPathRecursion_const_of_oscillation (hf : Measurabl
     rw [← integral_neg_eq_self _ (gaussianReal 0 1)]
     simp only [mul_neg, ← neg_add, heven]) (one_half_pos (α := ℝ)) hε
   -- the smoothing with the variance `1` in two steps
-  have e (x : ℝ) := logMeanExp_logMeanExp_comp_gaussianReal hf (t := 1) (x := x) (a := √(1 / 2))
-    (b := √(1 - 1 / 2)) (c := 1) (by
-      rw [Real.sq_sqrt (by norm_num), Real.sq_sqrt (by norm_num)]; norm_num)
-    (fun h => absurd h one_ne_zero) (integrable_exp_mul_comp_gaussianReal_of_isBigO hf hO 1 x _)
-  simp only [logMeanExp_one, one_mul] at e
+  have e := fun x => log_integral_exp_log_integral_exp_sqrt_gaussianReal hf hO (c := 0)
+    one_half_pos.le hT x
+  simp only [sub_zero, Real.sqrt_one, one_mul] at e
   simp only [e] at h
   filter_upwards [h, eventually_lt_nhds (one_half_pos (α := ℝ))] with s hs hs1 h7
   rw [stepPathRecursion_eq_of_smoothing hf hO (isStepPath_const h7) (by simpa using hs1.le) hT,
@@ -152,7 +147,7 @@ private theorem const_zero_eq (α : ℝ) : 𝒫[α, 0] =
 /-- The entropy of the constant path `c` is at least `c² / 4`. -/
 private theorem sq_div_four_le_isingEntropy_const {c : ℝ} (hc : 0 ≤ c) :
     ((c ^ 2 / 4 : ℝ) : EReal) ≤ isingEntropy (stepPath 1 (fun p => p) κ[c]) := by
-  refine sq_integral_div_four_le_isingEntropy (isStepPath_const hc) ?_
+  refine ((isStepPath_const hc).isMonotonePath le_rfl).sq_integral_div_four_le_isingEntropy ?_
   rw [integral_congr_of_eqOn_Ico (fun u hu => stepPath_const c hu.1) (left_mem_Icc.2 zero_le_one)]
   simp
 

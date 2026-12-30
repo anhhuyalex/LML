@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
+import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.Probability.Moments.IntegrableExpMul
@@ -13,7 +13,7 @@ public import Mathlib.Probability.Moments.Variance
 import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponential
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureLimit
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureLimit
 
 /-!
 # Exponential moments from a variance bound
@@ -275,8 +275,7 @@ theorem integrable_and_integral_exp_mul_sub_integral_le_of_variance_exp_truncati
   have hTn (n : ℕ) (x : Ω) : |T n x| ≤ n := abs_max_neg_min_left_le n.cast_nonneg _
   have hTx (n : ℕ) (x : Ω) : |T n x| ≤ |X x| := TauCeti.abs_max_min_le_abs n.cast_nonneg _
   have hTlim (x : Ω) : Tendsto (fun n => T n x) atTop (𝓝 (X x)) :=
-    tendsto_nhds_of_eventually_eq
-      (tendsto_natCast_atTop_atTop.eventually (eventually_max_neg_min_left_eq_self (X x)))
+    tendsto_max_neg_min_natCast (X x)
   have hcenter (n : ℕ) (t : ℝ) (ht : t ^ 2 * V < 4) :
       (∫ x, Real.exp (t * (T n x - m (T n))) ∂μ) ≤ B t :=
     integral_exp_mul_sub_integral_le_of_variance_exp_mul_le_of_ae_bounded

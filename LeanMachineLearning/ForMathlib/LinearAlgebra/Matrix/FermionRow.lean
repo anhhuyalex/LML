@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.AntiperiodicMomenta
+import LeanMachineLearning.ForMathlib.LinearAlgebra.AntiperiodicMomenta
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.JordanWigner
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.NoncommRing
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # The antiperiodic fermion chain in momentum space

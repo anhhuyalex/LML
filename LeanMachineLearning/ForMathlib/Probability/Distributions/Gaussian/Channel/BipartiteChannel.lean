@@ -7,8 +7,10 @@ module
 
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.AdaptivePathPerturbation
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelContinuity
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableChannelContinuity
 public import TauCeti.Probability.Moments.Variance
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OverlapSideChannel
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableMMSE
 
 /-!
 # Adaptive interpolation for a bipartite Gaussian channel

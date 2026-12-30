@@ -5,9 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringExamples
+import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringExamples
 public import TauCeti.Combinatorics.SetFamily.VCDimSet
 import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringCovering
+public import LeanMachineLearning.ForMathlib.Combinatorics.FatShattering
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.Topology.EMetricSpace.BoundedVariation
+import Mathlib.Probability.Moments.Variance
 
 /-!
 # The pseudodimension of a class of functions

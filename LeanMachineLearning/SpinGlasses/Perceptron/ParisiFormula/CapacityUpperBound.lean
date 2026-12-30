@@ -5,12 +5,18 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyConcentration
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternLawUniversality
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricFormula
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyConcentration
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternLawUniversality
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricFormula
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
+public import Mathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreeEnergyLimit
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.GaussianFields
+import Mathlib.Algebra.Order.Floor.Semifield
 
 /-!
 # An upper bound for the number of solutions of the Ising perceptron
@@ -78,14 +84,16 @@ theorem ncard_patternField_mem_le (hC : ∀ y ∈ C, 0 ≤ f y) {N M : ℕ} (x :
         fun _ _ _ => (Real.exp_pos _).le
 
 /-- **More patterns have fewer solutions:** the probability of at least `c` solutions is
-nonincreasing in the number of patterns, for independent patterns with any law. -/
+nonincreasing in the number of patterns, for independent patterns with any laws `ν b`. -/
 theorem measureReal_le_ncard_patternField_mem_anti {N m M : ℕ} (hm : m ≤ M)
-    (ν : Measure (Fin N → ℝ)) [IsProbabilityMeasure ν] (C : Set ℝ) (c : ℝ) :
-    (Measure.pi fun _ : Fin M => ν).real
+    (ν : ℕ → Measure (Fin N → ℝ)) [∀ b, IsProbabilityMeasure (ν b)] (C : Set ℝ) (c : ℝ) :
+    (Measure.pi fun b : Fin M => ν b).real
         {x | c ≤ ({σ : Fin N → ℤˣ | ∀ a, patternField[N, σ, x a] ∈ C}.ncard : ℝ)} ≤
-      (Measure.pi fun _ : Fin m => ν).real
+      (Measure.pi fun b : Fin m => ν b).real
         {x | c ≤ ({σ : Fin N → ℤˣ | ∀ a, patternField[N, σ, x a] ∈ C}.ncard : ℝ)} := by
-  have h := measurePreserving_pi_comp_injective ν (Fin.castLE_injective hm)
+  have h : MeasurePreserving (fun (x : Fin M → Fin N → ℝ) b => x (Fin.castLE hm b))
+      (Measure.pi fun b : Fin M => ν b) (Measure.pi fun b : Fin m => ν b) :=
+    ⟨by fun_prop, Measure.pi_map_comp_of_injective _ (Fin.castLE_injective hm)⟩
   refine ENNReal.toReal_mono (measure_ne_top _ _) (le_trans (measure_mono fun x hx => ?_)
     ((Measure.le_map_apply h.measurable.aemeasurable _).trans_eq (by rw [h.map_eq])))
   refine le_trans (Set.mem_ofPred.1 hx) (Nat.cast_le.2 (Set.ncard_le_ncard (fun σ hσ b => ?_)
@@ -93,41 +101,43 @@ theorem measureReal_le_ncard_patternField_mem_anti {N m M : ℕ} (hm : m ≤ M)
   exact hσ (Fin.castLE hm b)
 
 /-- **The free energy of a bounded activation function is sub-Gaussian** for independent patterns
-with any law: it is a function of `M` independent patterns, and one pattern changes it by at most
+with any laws: it is a function of `M` independent patterns, and one pattern changes it by at most
 `2 K`. The statement holds for every number `v ≥ M K ^ 2`, so that `v` may be chosen positive. -/
-theorem hasSubgaussianMGF_perceptronFreeEnergy_sub_integral {N : ℕ} (M : ℕ)
-    (ν : Measure (Fin N → ℝ)) [IsProbabilityMeasure ν] (hf : Measurable f) (hK : ∀ y, |f y| ≤ K)
+theorem hasSubgaussianMGF_perceptronFreeEnergy_sub_integral {N M : ℕ}
+    (ν : Fin M → Measure (Fin N → ℝ)) [∀ a, IsProbabilityMeasure (ν a)] (hf : Measurable f)
+    (hK : ∀ y, |f y| ≤ K)
     {v : ℝ≥0} (hv : M * K ^ 2 ≤ v) :
     HasSubgaussianMGF (fun x => perceptronFreeEnergy f x -
-      ∫ y, perceptronFreeEnergy f y ∂Measure.pi fun _ : Fin M => ν) v
-      (Measure.pi fun _ : Fin M => ν) := by
-  have h := hasSubgaussianMGF_log_sum_exp_add_sum_sub_integral (μ := fun _ : Fin M => ν)
+      ∫ y, perceptronFreeEnergy f y ∂Measure.pi ν) v
+      (Measure.pi ν) := by
+  have h := hasSubgaussianMGF_log_sum_exp_add_sum_sub_integral (μ := ν)
     (C := fun _ => K) (g := fun _ (σ : Fin N → ℤˣ) x => f patternField[N, σ, x]) (v := v)
     (fun _ σ => hf.comp (by fun_prop)) (fun _ _ _ => hK _) (fun _ => -Real.log (2 ^ N))
     (by simpa using hv)
   simpa only [perceptronFreeEnergy_eq_log_sum_exp] using h
 
 /-- **Exponential concentration of the free energy** for a bounded activation function and
-independent patterns with any law. -/
-theorem measureReal_le_perceptronFreeEnergy_sub_integral_le {N : ℕ} (M : ℕ)
-    (ν : Measure (Fin N → ℝ)) [IsProbabilityMeasure ν] (hf : Measurable f) (hK : ∀ y, |f y| ≤ K)
+independent patterns with any laws. -/
+theorem measureReal_le_perceptronFreeEnergy_sub_integral_le {N M : ℕ}
+    (ν : Fin M → Measure (Fin N → ℝ)) [∀ a, IsProbabilityMeasure (ν a)] (hf : Measurable f)
+    (hK : ∀ y, |f y| ≤ K)
     {ε v : ℝ} (hε : 0 ≤ ε) (hv : M * K ^ 2 ≤ v) :
-    (Measure.pi fun _ : Fin M => ν).real {x | ε ≤ perceptronFreeEnergy f x -
-        ∫ y, perceptronFreeEnergy f y ∂Measure.pi fun _ : Fin M => ν} ≤
+    (Measure.pi ν).real {x | ε ≤ perceptronFreeEnergy f x -
+        ∫ y, perceptronFreeEnergy f y ∂Measure.pi ν} ≤
       Real.exp (-ε ^ 2 / (2 * v)) := by
   lift v to ℝ≥0 using le_trans (by positivity) hv
-  exact (hasSubgaussianMGF_perceptronFreeEnergy_sub_integral M ν hf hK hv).measure_ge_le hε
+  exact (hasSubgaussianMGF_perceptronFreeEnergy_sub_integral ν hf hK hv).measure_ge_le hε
 
 /-- **The number of solutions, from the limit of the mean free energy.** Let the patterns be
-independent with the law `P N` in dimension `N`, and let the mean free energy per spin with
+independent with the laws `P N b` in dimension `N`, and let the mean free energy per spin with
 `⌈α N⌉` patterns have a limit smaller than `a - log 2`. Then the probability that `M ≥ α N` patterns
 have at least `exp (N a)` solutions is exponentially small in `N`, uniformly in `M`. -/
-theorem exists_forall_measureReal_exp_le_ncard_le_of_tendsto {P : ∀ N : ℕ, Measure (Fin N → ℝ)}
-    [∀ N, IsProbabilityMeasure (P N)] (hf : Measurable f) (hK : ∀ y, |f y| ≤ K)
+theorem exists_forall_measureReal_exp_le_ncard_le_of_tendsto {P : ∀ N : ℕ, ℕ → Measure (Fin N → ℝ)}
+    [∀ N b, IsProbabilityMeasure (P N b)] (hf : Measurable f) (hK : ∀ y, |f y| ≤ K)
     (hC : ∀ y ∈ C, 0 ≤ f y) (hα : 0 ≤ α) {L : ℝ} (hL : L + Real.log 2 < a)
     (hlim : Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy f x
-      ∂(Measure.pi fun _ : Fin ⌈α * N⌉₊ => P N)) atTop (𝓝 L)) :
-    ∃ A > 0, ∀ N M : ℕ, α * N ≤ M → (Measure.pi fun _ : Fin M => P N).real
+      ∂(Measure.pi fun b : Fin ⌈α * N⌉₊ => P N b)) atTop (𝓝 L)) :
+    ∃ A > 0, ∀ N M : ℕ, α * N ≤ M → (Measure.pi fun b : Fin M => P N b).real
       {x | Real.exp (N * a) ≤
         ({σ : Fin N → ℤˣ | ∀ b, patternField[N, σ, x b] ∈ C}.ncard : ℝ)} ≤
           A * Real.exp (-(N / A)) := by
@@ -156,8 +166,8 @@ theorem exists_forall_measureReal_exp_le_ncard_le_of_tendsto {P : ∀ N : ℕ, M
       have : (1 : ℝ) ≤ N := Nat.one_le_cast.2 hN1
       linarith
     calc _ ≤ _ := measureReal_le_ncard_patternField_mem_anti (Nat.ceil_le.2 hM) (P N) C _
-      _ ≤ (Measure.pi fun _ : Fin ⌈α * N⌉₊ => P N).real {x | N * δ ≤ perceptronFreeEnergy f x -
-            ∫ y, perceptronFreeEnergy f y ∂Measure.pi fun _ : Fin ⌈α * N⌉₊ => P N} := by
+      _ ≤ (Measure.pi fun b : Fin ⌈α * N⌉₊ => P N b).real {x | N * δ ≤ perceptronFreeEnergy f x -
+            ∫ y, perceptronFreeEnergy f y ∂Measure.pi fun b : Fin ⌈α * N⌉₊ => P N b} := by
         refine measureReal_mono fun x hx => ?_
         have h1 := Real.exp_le_exp.1 ((Set.mem_ofPred.1 hx).trans (ncard_patternField_mem_le hC x))
         rw [inv_mul_lt_iff₀ hN0] at hlt
@@ -165,7 +175,9 @@ theorem exists_forall_measureReal_exp_le_ncard_le_of_tendsto {P : ∀ N : ℕ, M
         simp only [Set.mem_ofPred]
         linarith
       _ ≤ Real.exp (-(N * δ) ^ 2 / (2 * ((α + 1) * N * (K + 1) ^ 2))) :=
-        measureReal_le_perceptronFreeEnergy_sub_integral_le _ (P N) hf hK (by positivity) (by
+        measureReal_le_perceptronFreeEnergy_sub_integral_le (fun b : Fin ⌈α * N⌉₊ => P N b)
+          hf hK (by positivity)
+        (by
           gcongr
           linarith)
       _ = Real.exp (-(N / c⁻¹)) := by rw [hc]; congr 1; field_simp
@@ -185,25 +197,30 @@ theorem exists_forall_measureReal_exp_le_ncard_patternField_mem_le (hf : Measura
       {x | Real.exp (N * a) ≤
         ({σ : Fin N → ℤˣ | ∀ b, patternField[N, σ, x b] ∈ C}.ncard : ℝ)} ≤
           A * Real.exp (-(N / A)) :=
-  exists_forall_measureReal_exp_le_ncard_le_of_tendsto hf hK hC hα ha
-    (tendsto_integral_perceptronFreeEnergy hf (isBigO_one_add_abs_of_forall_abs_le hK) hα
+  exists_forall_measureReal_exp_le_ncard_le_of_tendsto
+    (P := fun N _ => Measure.pi fun _ : Fin N => gaussianReal 0 1) hf hK hC hα ha
+    (tendsto_integral_perceptronFreeEnergy hf (isBigO_one_add_abs_of_forall_abs_le hK)
       (tendsto_natCeil_mul_natCast_div hα))
 
 /-- **The number of solutions for general patterns,** for example with random signs: the entries of
-the patterns are independent with mean `0`, variance `1` and a finite third moment, and `f` is
-continuous at almost every point. The bound is the same as for Gaussian patterns. -/
-theorem exists_forall_measureReal_exp_le_ncard_patternField_mem_le_of_moments {μ : Measure ℝ}
-    [IsProbabilityMeasure μ] (h3 : Integrable (fun x => |x| ^ 3) μ) (h1 : ∫ x, x ∂μ = 0)
-    (h2 : ∫ x, x ^ 2 ∂μ = 1) (hf : Measurable f) (hK : ∀ y, |f y| ≤ K)
+the patterns are independent with mean `0`, variance `1` and third absolute moments at most `m`, and
+`f` is continuous at almost every point. The bound is the same as for Gaussian patterns. -/
+theorem exists_forall_measureReal_exp_le_ncard_patternField_mem_le_of_moments {m : ℝ}
+    {μ : ∀ N : ℕ, ℕ → Fin N → Measure ℝ} [∀ N a i, IsProbabilityMeasure (μ N a i)]
+    (h3 : ∀ N a i, Integrable (fun x => |x| ^ 3) (μ N a i))
+    (hm : ∀ N a i, ∫ x, |x| ^ 3 ∂μ N a i ≤ m)
+    (h1 : ∀ N a i, ∫ x, x ∂μ N a i = 0) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂μ N a i = 1)
+    (hf : Measurable f) (hK : ∀ y, |f y| ≤ K)
     (hc : ∀ᵐ x ∂gaussianReal 0 1, ContinuousAt f x) (hC : ∀ y ∈ C, 0 ≤ f y) (hα : 0 ≤ α)
     (ha : perceptronParisiValue f α + Real.log 2 < a) :
     ∃ A > 0, ∀ N M : ℕ, α * N ≤ M →
-      (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => μ).real
+      (Measure.pi fun b : Fin M => Measure.pi (μ N b)).real
         {x | Real.exp (N * a) ≤
           ({σ : Fin N → ℤˣ | ∀ b, patternField[N, σ, x b] ∈ C}.ncard : ℝ)} ≤
             A * Real.exp (-(N / A)) :=
-  exists_forall_measureReal_exp_le_ncard_le_of_tendsto hf hK hC hα ha
-    (tendsto_integral_perceptronFreeEnergy_of_moments h3 h1 h2 hf hK hc hα
+  exists_forall_measureReal_exp_le_ncard_le_of_tendsto
+    (P := fun N b => Measure.pi (μ N b)) hf hK hC hα ha
+    (tendsto_integral_perceptronFreeEnergy_of_moments h3 hm h1 h2 hf hK hc
       (tendsto_natCeil_mul_natCast_div hα))
 
 /-- **The number of solutions for functions of linear growth.** For Gaussian patterns the function
@@ -215,10 +232,11 @@ theorem tendsto_measureReal_exp_le_ncard_patternField_mem {M : ℕ → ℕ} (hf 
     Tendsto (fun N : ℕ => patternLaw[M N, N].real {x | Real.exp (N * a) ≤
       ({σ : Fin N → ℤˣ | ∀ b, patternField[N, σ, x b] ∈ C}.ncard : ℝ)}) atTop (𝓝 0) := by
   refine squeeze_zero' (.of_forall fun _ => measureReal_nonneg) ?_
-    (tendsto_measureReal_perceptronFreeEnergy_sub hf hfO hα (tendsto_natCeil_mul_natCast_div hα)
+    (tendsto_measureReal_perceptronFreeEnergy_sub hf hfO (tendsto_natCeil_mul_natCast_div hα)
       (sub_pos.2 ha))
   filter_upwards [hM, eventually_gt_atTop 0] with N hN hN0
-  refine (measureReal_le_ncard_patternField_mem_anti (Nat.ceil_le.2 hN) _ C _).trans
+  refine (measureReal_le_ncard_patternField_mem_anti (Nat.ceil_le.2 hN)
+    (fun _ => Measure.pi fun _ : Fin N => gaussianReal 0 1) C _).trans
     (measureReal_mono fun x hx => ?_)
   have h1 := Real.exp_le_exp.1 ((Set.mem_ofPred.1 hx).trans (ncard_patternField_mem_le hC x))
   have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN0
@@ -268,19 +286,23 @@ theorem exists_forall_measureReal_exists_patternField_mem_le (hf : Measurable f)
 /-- **An upper bound of the capacity for general patterns,** for example with random signs: as in
 `exists_forall_measureReal_exists_patternField_mem_le`, if `f` is continuous at almost every
 point. -/
-theorem exists_forall_measureReal_exists_patternField_mem_le_of_moments {μ : Measure ℝ}
-    [IsProbabilityMeasure μ] (h3 : Integrable (fun x => |x| ^ 3) μ) (h1 : ∫ x, x ∂μ = 0)
-    (h2 : ∫ x, x ^ 2 ∂μ = 1) (hf : Measurable f) (hK : ∀ y, |f y| ≤ K)
+theorem exists_forall_measureReal_exists_patternField_mem_le_of_moments {m : ℝ}
+    {μ : ∀ N : ℕ, ℕ → Fin N → Measure ℝ} [∀ N a i, IsProbabilityMeasure (μ N a i)]
+    (h3 : ∀ N a i, Integrable (fun x => |x| ^ 3) (μ N a i))
+    (hm : ∀ N a i, ∫ x, |x| ^ 3 ∂μ N a i ≤ m)
+    (h1 : ∀ N a i, ∫ x, x ∂μ N a i = 0) (h2 : ∀ N a i, ∫ x, x ^ 2 ∂μ N a i = 1)
+    (hf : Measurable f) (hK : ∀ y, |f y| ≤ K)
     (hc : ∀ᵐ x ∂gaussianReal 0 1, ContinuousAt f x) (hC : ∀ y ∈ C, 0 ≤ f y) (hα : 0 ≤ α)
     {r s : ℝ} (hr : 0 ≤ r) (hs : s = ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1)
     (hneg : perceptronRSFunctional f α r s < 0) :
     ∃ A > 0, ∀ N M : ℕ, α * N ≤ M →
-      (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => μ).real
+      (Measure.pi fun b : Fin M => Measure.pi (μ N b)).real
         {x | ∃ σ : Fin N → ℤˣ, ∀ b, patternField[N, σ, x b] ∈ C} ≤ A * Real.exp (-(N / A)) := by
   obtain ⟨hi, he⟩ := integrable_and_integrable_exp_of_isBigO hf
     (isBigO_one_add_abs_of_forall_abs_le hK)
   simp only [exists_patternField_mem_iff]
-  exact exists_forall_measureReal_exp_le_ncard_patternField_mem_le_of_moments h3 h1 h2 hf hK hc hC
-    hα (by linarith [perceptronParisiValue_le_perceptronRSFunctional_sub_log_two hf hi he hα hr hs])
+  exact exists_forall_measureReal_exp_le_ncard_patternField_mem_le_of_moments h3 hm h1 h2 hf hK hc
+    hC hα <| by
+      linarith [perceptronParisiValue_le_perceptronRSFunctional_sub_log_two hf hi he hα hr hs]
 
 end SpinGlasses

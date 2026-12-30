@@ -5,18 +5,21 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Model
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.ConcaveSum
-public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.OverlapLipschitz
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.GaussianConcaveTilt
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.TiltedQuadraticShift
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.ProductSemiconcave
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Model
+import LeanMachineLearning.ForMathlib.Analysis.Convex.ConcaveSum
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.OverlapLipschitz
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.GaussianConcaveTilt
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.TiltedQuadraticShift
+import LeanMachineLearning.ForMathlib.Analysis.Convex.ProductSemiconcave
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
-public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.GibbsMeanFluctuation
+import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.GibbsMeanFluctuation
 public import Mathlib.Probability.Distributions.Poisson.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import TauCeti.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.Real
+import Statlib.ForMathlib.MeasureTheory.Constructions.Pi
 
 /-!
 # The overlap concentrates under the replica Gibbs measure and in the disorder

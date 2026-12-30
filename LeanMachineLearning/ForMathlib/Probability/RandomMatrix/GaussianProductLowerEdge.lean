@@ -5,7 +5,10 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianProductEdge
+import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.GaussianProductEdge
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesEdge
 
 /-!
 # The lower spectral edge of a product of Gaussian matrices

@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Mul
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivBoundOfSecondDeriv
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivBoundOfSecondDeriv
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!

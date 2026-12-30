@@ -5,13 +5,20 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiSnoc
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
 import Mathlib.Analysis.SpecialFunctions.Bernstein
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import Mathlib.MeasureTheory.Covering.Besicovitch
 import Mathlib.Probability.Moments.Variance
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
 
 /-!
 # Gibbs averages with exchangeable disorder coordinates
@@ -32,6 +39,8 @@ patterns. Then expected replica averages are invariant under permuting `y`, so a
 * `MeasureTheory.integral_integral_sum_pi_count_tilted_eq_card_mul`,
   `MeasureTheory.integral_integral_sum_sum_pi_count_tilted_eq`: the averages of such sums, on a
   finite configuration space and for an energy `∑ b, u s (y b) + H q s`.
+* `MeasureTheory.integral_integral_sum_pi_count_tilted_eq_mul_fresh`: the average of a sum over all
+  coordinates, for the energy `∑ b, u s (y b)`, by means of one fresh coordinate.
 
 ## References
 
@@ -199,5 +208,51 @@ theorem integral_integral_sum_sum_pi_count_tilted_eq (hH : ∀ s, Measurable fun
   simpa [nsmul_eq_mul] using h
 
 end FiniteConfigurations
+
+/-- **The average of a sum over i.i.d. terms and one fresh term.** The energy of a configuration `s`
+of a finite set is `∑ b, u s (x b)` for `M + 1` independent points `x b` with the law `μ`. The
+expected replica average of `∑ a, Φ(τ, x a)` is `M + 1` times the mean of `Φ(τ, y)` for a fresh
+point `y` and the Gibbs measure of the `M` other points, tilted by the energy `u s y`. -/
+theorem integral_integral_sum_pi_count_tilted_eq_mul_fresh {S X R : Type*} [Finite S] [Nonempty S]
+    [MeasurableSpace S] [MeasurableSingletonClass S] [MeasurableSpace X] [Fintype R]
+    {μ : Measure X} [IsProbabilityMeasure μ] {u : S → X → ℝ} (hu : ∀ s, Measurable (u s))
+    {Φ : (R → S) → X → ℝ} (hΦ : ∀ τ, Measurable (Φ τ)) {B : ℝ} (hB : ∀ τ x, |Φ τ x| ≤ B) (M : ℕ) :
+    ∫ x, ∫ τ, ∑ a, Φ τ (x a) ∂(Measure.pi fun _ : R =>
+        (Measure.count : Measure S).tilted fun s => ∑ a, u s (x a))
+          ∂(Measure.pi fun _ : Fin (M + 1) => μ) =
+      (M + 1 : ℝ) * ∫ x, ∫ y, ∫ τ, Φ τ y ∂(Measure.pi fun _ : R =>
+        ((Measure.count : Measure S).tilted fun s => ∑ a, u s (x a)).tilted fun s => u s y)
+          ∂μ ∂(Measure.pi fun _ : Fin M => μ) := by
+  -- the energy without a further independent part
+  have h := integral_integral_sum_pi_count_tilted_eq_card_mul (ν := μ) (Q := Measure.dirac ())
+    (H := fun _ _ => 0) (fun _ => measurable_const) hu hΦ hB (Fin.last M)
+  simp only [add_zero, Fintype.card_fin, Nat.cast_add_one] at h
+  rw [integral_fun_fst (μ := Measure.pi fun _ : Fin (M + 1) => μ) (ν := Measure.dirac ())
+    (fun x : Fin (M + 1) → X => ∫ τ, ∑ a, Φ τ (x a) ∂(Measure.pi fun _ : R =>
+        (Measure.count : Measure S).tilted fun s => ∑ a, u s (x a))),
+    integral_fun_fst (μ := Measure.pi fun _ : Fin (M + 1) => μ) (ν := Measure.dirac ())
+    (fun x : Fin (M + 1) → X => ∫ τ, Φ τ (x (Fin.last M)) ∂(Measure.pi fun _ : R =>
+        (Measure.count : Measure S).tilted fun s => ∑ a, u s (x a)))] at h
+  simp only [probReal_univ, one_smul] at h
+  rw [h, integral_pi_snoc]
+  congr 1
+  have hsn : Measurable fun p : X × (Fin M → X) =>
+      (Fin.snoc (α := fun _ : Fin (M + 1) => X) p.2 p.1 : Fin (M + 1) → X) :=
+    measurable_fin_snoc_pair.comp measurable_swap
+  simp only [Fin.snoc_last]
+  have hi : Integrable (fun p : X × (Fin M → X) => ∫ τ, Φ τ p.1 ∂(Measure.pi fun _ : R =>
+      (Measure.count : Measure S).tilted fun s => ∑ a : Fin (M + 1),
+        u s (Fin.snoc (α := fun _ : Fin (M + 1) => X) p.2 p.1 a)))
+          (μ.prod (Measure.pi fun _ : Fin M => μ)) :=
+    .of_bound (measurable_integral_pi_count_tilted (fun s => Finset.measurable_fun_sum _ fun a _ =>
+      (hu s).comp ((measurable_pi_apply a).comp hsn))
+        fun τ => (hΦ τ).comp measurable_fst).aestronglyMeasurable B
+          (ae_of_all _ fun p => abs_integral_le_of_forall_abs_le _ fun τ => hB τ _)
+  rw [integral_prod_symm _ hi]
+  refine integral_congr_ae (ae_of_all _ fun x => integral_congr_ae (ae_of_all _ fun y => ?_))
+  dsimp only
+  rw [tilted_tilted .of_finite]
+  simp only [Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last]
+  rfl
 
 end MeasureTheory

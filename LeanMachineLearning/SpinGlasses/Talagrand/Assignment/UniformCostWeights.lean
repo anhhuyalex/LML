@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
+import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
 public import Mathlib.Analysis.Complex.ExponentialBounds
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinateAverageBound
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # The uniform-cost weight law (Talagrand, Section 7.4)

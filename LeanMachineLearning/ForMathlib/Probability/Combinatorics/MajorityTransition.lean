@@ -10,6 +10,7 @@ import LeanMachineLearning.ForMathlib.Probability.Combinatorics.CardinalityThres
 import LeanMachineLearning.ForMathlib.Probability.Distributions.SetBernoulli
 import Mathlib.MeasureTheory.MeasurableSpace.NCard
 import TauCeti.Data.Nat.Choose.Central
+import TauCeti.Probability.Distributions.SetBernoulli
 
 /-!
 # The critical window of the majority vote

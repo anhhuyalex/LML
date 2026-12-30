@@ -5,9 +5,11 @@ Authors: Rémy Degenne, Paulo Rauber
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Independence.Conditional
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.MapComap
+import LeanMachineLearning.ForMathlib.Probability.Independence.Conditional
+import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.MapComap
 public import LeanMachineLearning.SequentialLearning.Algorithm
+public import Mathlib.Probability.Independence.Conditional
+import LeanMachineLearning.ForMathlib.Probability.HasCondDistrib
 
 /-!
 # Algorithms that depend only on the time and the observation

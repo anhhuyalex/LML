@@ -5,7 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
+public import Mathlib.MeasureTheory.Constructions.Pi
 
 /-!
 # Grouping the coordinates of a finite product measure

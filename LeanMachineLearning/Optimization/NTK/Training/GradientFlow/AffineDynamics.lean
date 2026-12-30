@@ -5,8 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LeftRightInverse
-public import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.ODEStability
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LeftRightInverse
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.ODEStability
+public import LeanMachineLearning.Optimization.NTK.Foundations.MatrixUtil
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.ForwardFlow
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.Bootstrap
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.Dynamics
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.KernelStability
+import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.LinearDynamics
 
 /-!
 # Gradient flow: fixed-feature (affine) dynamics and minimum norm

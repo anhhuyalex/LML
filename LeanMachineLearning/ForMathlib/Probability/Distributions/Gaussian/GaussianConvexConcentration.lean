@@ -5,12 +5,15 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormIntegralLe
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 import TauCeti.Probability.Distributions.Gaussian.Density
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import LeanMachineLearning.ForMathlib.Analysis.Convex.Strong
 
 /-!
 # Gaussian concentration from a convex set of large measure
@@ -67,11 +70,11 @@ theorem exists_integral_stdGaussian_sub_pow_le_of_lipschitzOn {E : Type*}
     isProbabilityMeasure_tilted_restrict (H := fun x => ‖x‖ ^ 2 / 2) hCvol hint
   set m : ℝ := ∫ x, f x ∂γ' with hm
   have hmb : |m| ≤ B := by
-    have h := norm_integral_le_of_norm_le_const (μ := γ') (f := f) (C := B)
+    have h := norm_integral_le_of_ae_norm_le (μ := γ') (f := f) (C := B)
       ((ae_mem_of_tilted_restrict (μ₀ := volume) (H := fun x => ‖x‖ ^ 2 / 2)
         hCm.nullMeasurableSet).mono
         fun x hx => by simpa only [Real.norm_eq_abs] using hB x hx)
-    simpa only [Real.norm_eq_abs, probReal_univ, mul_one] using h
+    simpa only [Real.norm_eq_abs] using h
   obtain ⟨hi4, hI4⟩ := h4 m hmb
   have heven : Even (2 * k) := even_two_mul k
   have hpow : ∀ x, ((f x - m) ^ (2 * k)) ^ 2 = (f x - m) ^ (4 * k) := fun x => by

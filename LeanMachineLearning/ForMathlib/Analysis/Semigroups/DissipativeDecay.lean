@@ -31,6 +31,8 @@ No symmetry is assumed anywhere.
 * `TauCeti.Semigroups.StronglyContinuousSemigroup.norm_apply_le_one_iff_isDissipative`
 * `TauCeti.Semigroups.StronglyContinuousSemigroup.norm_apply_le_exp_iff_isDissipative`
 * `TauCeti.Semigroups.StronglyContinuousSemigroup.norm_apply_le_exp_iff_inner_generator_le`
+* `TauCeti.Semigroups.StronglyContinuousSemigroup.integral_neg_two_mul_inner_of_mem_graph`:
+  the energy identity for an orbit that lies in the domain at positive times.
 * `TauCeti.Semigroups.StronglyContinuousSemigroup.integral_neg_two_mul_inner_generator_eq`
 
 ## References
@@ -106,57 +108,86 @@ theorem norm_apply_le_exp_iff_inner_generator_le (T : StronglyContinuousSemigrou
 
 section Energy
 
-variable (S : StronglyContinuousSemigroup X) (x : S.generator.domain)
+variable (S : StronglyContinuousSemigroup X) {x : X} {y : ℝ → X} {L : ℝ}
 
-private lemma hasDerivWithinAt_norm_sq_realOperator {t : ℝ} (ht : 0 ≤ t) :
-    HasDerivWithinAt (fun s => ‖S.realOperator s x‖ ^ 2)
-      (2 * ⟪S.realOperator t (S.generator x), S.realOperator t x⟫) (Ici 0) t := by
-  have hx : (x : X) ∈ S.domain := by
-    rw [← S.generator_domain]
-    exact x.property
-  have h := (S.realOperator_hasDerivWithinAt_Ici ⟨x, hx⟩ ht).norm_sq
-  rwa [S.realOperator_generator_map ⟨x, hx⟩, real_inner_comm] at h
+/-- An orbit in the domain of the generator at positive times is differentiable there. -/
+theorem hasDerivAt_realOperator_of_mem_graph
+    (hy : ∀ t, 0 < t → (S.realOperator t x, y t) ∈ S.generator.graph) {t : ℝ} (ht : 0 < t) :
+    HasDerivAt (fun s => S.realOperator s x) (y t) t := by
+  have h2 : 0 < t / 2 := half_pos ht
+  have hmem : S.realOperator (t / 2) x ∈ S.domain :=
+    S.generator_domain ▸ LinearPMap.mem_domain_of_mem_graph (hy _ h2)
+  have hshift {f : ℝ → X} {v : X} (hf : HasDerivAt f v (t / 2)) :
+      HasDerivAt (fun s => f (s - t / 2)) v t :=
+    HasDerivAt.comp_sub_const t (t / 2) (by rwa [sub_half])
+  have hd := hshift
+    ((S.realOperator_hasDerivWithinAt_Ici ⟨_, hmem⟩ h2.le).hasDerivAt (Ici_mem_nhds h2))
+  have hv := LinearPMap.mem_graph S.generator ⟨S.realOperator (t / 2) (S.realOperator (t / 2) x),
+    S.generator_domain ▸ S.realOperator_mem_domain hmem⟩
+  have h := hy t ht
+  rw [S.realOperator_apply_eq_sub_apply h2.le (half_le_self ht.le), sub_half] at h
+  rw [← LinearPMap.mem_graph_snd_inj _ hv h rfl]
+  refine hd.congr_of_eventuallyEq ?_
+  filter_upwards [Ici_mem_nhds (half_lt_self ht)] with s hs
+  exact S.realOperator_apply_eq_sub_apply h2.le hs x
 
 omit [CompleteSpace X] in
-private lemma inner_realOperator_generator_nonpos (h : IsDissipative S.generator) (t : ℝ) :
-    ⟪S.realOperator t (S.generator x), S.realOperator t x⟫ ≤ 0 := by
-  have hx : (x : X) ∈ S.domain := by
-    rw [← S.generator_domain]
-    exact x.property
-  have hm : S.realOperator t x ∈ S.generator.domain := by
-    have hmem := S.realOperator_mem_domain (s := t) hx
-    rwa [← S.generator_domain] at hmem
-  have hd := (isDissipative_iff_real_inner_nonpos _).1 h ⟨_, hm⟩
-  rwa [S.realOperator_generator_map ⟨x, hx⟩] at hd
+/-- For a dissipative generator `A` one has `⟪A u, u⟫ ≤ 0`, in terms of the graph of `A`. -/
+theorem inner_nonpos_of_mem_graph (h : IsDissipative S.generator) {u v : X}
+    (huv : (u, v) ∈ S.generator.graph) : ⟪v, u⟫ ≤ 0 := by
+  obtain ⟨z, rfl, rfl⟩ := (LinearPMap.mem_graph_iff _).1 huv
+  exact (isDissipative_iff_real_inner_nonpos _).1 h z
+
+/-- **Energy identity**: let `S` be a strongly continuous semigroup on a real Hilbert space with
+dissipative generator `A`, and suppose that `S t x` is in the domain of `A` for every `t > 0`, with
+`A (S t x) = y t`. If `‖S t x‖² → L`, then the energy `-2 ⟪A S t x, S t x⟫` is integrable on
+`(0, ∞)` with integral `‖x‖² - L`. The vector `x` need not be in the domain. -/
+theorem integral_neg_two_mul_inner_of_mem_graph (h : IsDissipative S.generator)
+    (hy : ∀ t, 0 < t → (S.realOperator t x, y t) ∈ S.generator.graph)
+    (hL : Tendsto (fun t => ‖S.realOperator t x‖ ^ 2) atTop (𝓝 L)) :
+    IntegrableOn (fun t => -2 * ⟪y t, S.realOperator t x⟫) (Ioi 0) ∧
+      ∫ t in Ioi 0, -2 * ⟪y t, S.realOperator t x⟫ = ‖x‖ ^ 2 - L := by
+  have hc : ContinuousWithinAt (fun t => ‖S.realOperator t x‖ ^ 2) (Ici 0) 0 :=
+    (S.realOperator_continuousWithinAt x 0).norm.pow 2
+  have hd (t : ℝ) (ht : t ∈ Ioi 0) :
+      HasDerivAt (fun s => ‖S.realOperator s x‖ ^ 2) (2 * ⟪y t, S.realOperator t x⟫) t := by
+    rw [real_inner_comm]
+    exact (hasDerivAt_realOperator_of_mem_graph S hy ht).norm_sq
+  have hn (t : ℝ) (ht : t ∈ Ioi 0) : 2 * ⟪y t, S.realOperator t x⟫ ≤ 0 :=
+    mul_nonpos_of_nonneg_of_nonpos two_pos.le (inner_nonpos_of_mem_graph S h (hy t ht))
+  simp only [neg_mul]
+  refine ⟨(integrableOn_Ioi_deriv_of_nonpos hc hd hn hL).neg, ?_⟩
+  rw [integral_neg, integral_Ioi_of_hasDerivAt_of_nonpos hc hd hn hL, neg_sub]
+  simp
+
+omit [CompleteSpace X] in
+/-- On the domain of the generator `A` the orbit stays in the domain, and `A S t x = S t A x`. -/
+theorem realOperator_mem_graph (x : S.generator.domain) (t : ℝ) :
+    (S.realOperator t x, S.realOperator t (S.generator x)) ∈ S.generator.graph := by
+  have hx : (x : X) ∈ S.domain := S.generator_domain ▸ x.property
+  have ht := S.realOperator_mem_domain (s := t) hx
+  rw [← S.generator_domain] at ht
+  have h := S.generator.mem_graph ⟨_, ht⟩
+  rwa [S.realOperator_generator_map ⟨x, hx⟩] at h
+
+variable (x : S.generator.domain)
 
 /-- For a dissipative generator the energy along an orbit with a convergent squared norm is
 integrable on `(0, ∞)`. -/
-theorem integrableOn_neg_two_mul_inner_generator (h : IsDissipative S.generator) {L : ℝ}
+theorem integrableOn_neg_two_mul_inner_generator (h : IsDissipative S.generator)
     (hL : Tendsto (fun t => ‖S.realOperator t x‖ ^ 2) atTop (𝓝 L)) :
     IntegrableOn (fun t => -2 * ⟪S.realOperator t (S.generator x), S.realOperator t x⟫)
-      (Ioi 0) := by
-  have hint := integrableOn_Ioi_deriv_of_nonpos
-    (hasDerivWithinAt_norm_sq_realOperator S x le_rfl).continuousWithinAt
-    (fun t ht => (hasDerivWithinAt_norm_sq_realOperator S x (le_of_lt ht)).hasDerivAt
-      (Ici_mem_nhds ht))
-    (fun t _ => mul_nonpos_of_nonneg_of_nonpos two_pos.le
-      (inner_realOperator_generator_nonpos S x h t)) hL
-  exact IntegrableOn.congr_fun hint.neg (fun t _ => (neg_mul _ _).symm) measurableSet_Ioi
+      (Ioi 0) :=
+  (S.integral_neg_two_mul_inner_of_mem_graph h
+    (fun t _ => S.realOperator_mem_graph x t) hL).1
 
-/-- **Energy identity**: for a strongly continuous semigroup on a real Hilbert space with
-dissipative generator `A`, and `x` in the domain of `A` with `‖S t x‖² → L`,
-`∫ t in (0, ∞), -2 ⟪A S t x, S t x⟫ = ‖x‖² - L`. -/
-theorem integral_neg_two_mul_inner_generator_eq (h : IsDissipative S.generator) {L : ℝ}
+/-- The energy identity for `x` in the domain of the generator `A`, where `A S t x = S t A x`. -/
+theorem integral_neg_two_mul_inner_generator_eq (h : IsDissipative S.generator)
     (hL : Tendsto (fun t => ‖S.realOperator t x‖ ^ 2) atTop (𝓝 L)) :
     ∫ t in Ioi 0, -2 * ⟪S.realOperator t (S.generator x), S.realOperator t x⟫ =
-      ‖(x : X)‖ ^ 2 - L := by
-  simp only [neg_mul]
-  rw [integral_neg, integral_Ioi_of_hasDerivAt_of_nonpos
-    (hasDerivWithinAt_norm_sq_realOperator S x le_rfl).continuousWithinAt
-    (fun t ht => (hasDerivWithinAt_norm_sq_realOperator S x (le_of_lt ht)).hasDerivAt
-      (Ici_mem_nhds ht))
-    (fun t _ => mul_nonpos_of_nonneg_of_nonpos two_pos.le
-      (inner_realOperator_generator_nonpos S x h t)) hL, neg_sub, S.realOperator_zero_apply]
+      ‖(x : X)‖ ^ 2 - L :=
+  (S.integral_neg_two_mul_inner_of_mem_graph h
+    (fun t _ => S.realOperator_mem_graph x t) hL).2
 
 end Energy
 

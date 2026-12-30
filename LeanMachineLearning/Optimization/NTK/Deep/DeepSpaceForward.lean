@@ -5,8 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.NTK.Deep.GaussianDecoupling
-public import LeanMachineLearning.Optimization.NTK.Deep.BackwardStructure
+import LeanMachineLearning.Optimization.NTK.Deep.GaussianDecoupling
+import LeanMachineLearning.Optimization.NTK.Deep.BackwardStructure
+public import LeanMachineLearning.Optimization.NTK.Deep.LayerSplit
+public import LeanMachineLearning.Optimization.NTK.Initialization.CovariancePropagation
+import LeanMachineLearning.Optimization.NTK.Initialization.DeepNNGPTheorems
 
 /-!
 # Forward Concentration on `population/readout product`

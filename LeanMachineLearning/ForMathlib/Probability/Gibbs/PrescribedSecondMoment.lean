@@ -5,9 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedConfinedContinuity
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedLinearParameter
-public import LeanMachineLearning.ForMathlib.Topology.Order.ParametricRoot
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedConfinedContinuity
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedLinearParameter
+import LeanMachineLearning.ForMathlib.Topology.Order.ParametricRoot
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.MeasureTheory.Measure.Tilted
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionConfined
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfined
 
 /-!
 # A confinement which prescribes the second moment, continuously in a parameter

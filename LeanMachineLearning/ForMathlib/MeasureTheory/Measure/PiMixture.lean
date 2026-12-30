@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.RussoFormula
+import LeanMachineLearning.ForMathlib.Probability.RussoFormula
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Prod
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 
 /-!
 # Product integrals along a mixture of two laws

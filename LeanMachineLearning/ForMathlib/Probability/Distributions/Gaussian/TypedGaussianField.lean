@@ -5,11 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentCoordinates
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentCopies
-public import LeanMachineLearning.ForMathlib.Probability.Independence.Basic
-public import LeanMachineLearning.ForMathlib.Probability.Independence.IntegralIndepFun
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentCoordinates
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentCopies
+import LeanMachineLearning.ForMathlib.Probability.Independence.Basic
+import LeanMachineLearning.ForMathlib.Probability.Independence.IntegralIndepFun
 public import TauCeti.Probability.Independence.Pi
+public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 
 /-!
 # Gaussian fields with an independent random type

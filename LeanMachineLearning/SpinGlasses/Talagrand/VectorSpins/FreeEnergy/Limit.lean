@@ -5,9 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FreeEnergy.PressureBound
-public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FreeEnergy.DerivativeBound
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FreeEnergy.PressureBound
+import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FreeEnergy.DerivativeBound
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.InvNat
+public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FreeEnergy.Basic
+public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FreeEnergy.Pressure
+public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.ReplicaAverage
 
 /-!
 # Theorem 1.12.3: the free energy of the vector SK model

@@ -7,12 +7,14 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.DilutedPressureCavityEstimate
 import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FranzLeoneDecoupledSites
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.UnaryClauses
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.UnaryClauses
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundMean
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+import LeanMachineLearning.ForMathlib.Probability.Distributions.RandomSum
 
 /-!
 # Pressure of the diluted model with unary clauses
@@ -41,7 +43,7 @@ private theorem integrable_log_sum_exp_sum_range_unary {S T : Type*} [Fintype S]
       Finset.measurable_fun_sum (range n) fun j _ =>
         (hθm fun _ => s).comp (measurable_pi_apply j)).aemeasurable)
     (integrable_and_integral_sum_range_infinitePi (ν := ν) hB
-      (integrable_natCast_poissonMeasure γ)).1
+      (TauCeti.Probability.integrable_natCast_poissonMeasure γ)).1
     (ae_of_all _ fun _ _ => (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun _ _ => hθ _ _))
 
 /-- With unary clauses, the normalized expected log partition function is its one-site value.

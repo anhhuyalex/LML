@@ -4271,7 +4271,7 @@ $\det(1+\alpha q\,1_n)=(1+\alpha q)^n$.
 \end{proof}
 
 \begin{lemma}[The log-determinant of a shifted Gram matrix]\label{lem:inference-zk:logdet-lipschitz}
-  \lean{Matrix.IsHermitian.det_add_smul_one, Matrix.PosDef.log_det_le_re_trace_sub_card,
+  \lean{Matrix.IsHermitian.det_add_smul_one, Matrix.PosDef.log_re_det_le_re_trace_sub_card,
         Matrix.PosDef.log_det_sub_log_det_le, Matrix.posDef_smul_one_add_smul_mul_transpose,
         Matrix.lipschitzWith_log_det_smul_one_add_gram, LipschitzWith.of_sub_le_mul_norm_add_mul_sq}
   \leanok
@@ -5774,7 +5774,7 @@ Theorem~\ref{thm:inference-zk:hypergeometric-poisson}.
 \end{proof}
 
 \begin{theorem}[Poisson limit of the hypergeometric law]\label{thm:inference-zk:hypergeometric-poisson}
-  \lean{Real.tendsto_one_add_pow_exp_of_tendsto_mul, Nat.cast_choose_eq_choose_add_mul_prod,
+  \lean{Real.tendsto_one_add_pow_exp_of_tendsto_zero, Nat.cast_choose_eq_choose_add_mul_prod,
         ProbabilityTheory.tendsto_choose_mul_choose_div_choose}
   \leanok
 \zksource{Chapter 4, Exercise~4.1}

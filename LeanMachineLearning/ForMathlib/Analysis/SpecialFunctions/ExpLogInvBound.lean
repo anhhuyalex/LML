@@ -5,7 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TwentyFivePowExp
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TwentyFivePowExp
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 /-!
 # `2 e λ / a ^ 2 ≤ exp λ` for `λ = 4 (1 + log (1 / a))`

@@ -5,13 +5,18 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiCountable
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.TripleProduct
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctional
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiCountable
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.TripleProduct
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctional
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.DensityWeight
-public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.RecursionChain
+import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.RecursionChain
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionTiltedMean
+public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.PrefixSecondMoment
+import LeanMachineLearning.ForMathlib.Probability.ReplicaSeries
+import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.CascadeTotalMass
+import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.ParisiRecursion
 
 /-!
 # Gaussian fields on a Ruelle cascade after a change of density

@@ -8,6 +8,7 @@ module
 public import Lean.Elab.Tactic.Location
 public import LeanMachineLearning.Tactic.KernelHom.Tactic.HomKernel
 public import Mathlib.Tactic.Widget.StringDiagram
+import Mathlib.Probability.Kernel.Category.SFinKer
 
 /-!
 # Kernel Diagram Widget

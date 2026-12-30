@@ -5,11 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProdRight
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RidgeDisorder
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrixNormMoment
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.GaussianConcaveTilt
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProdRight
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.RidgeDisorder
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrixNormMoment
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.GaussianConcaveTilt
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convexity
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
@@ -17,6 +17,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSy
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
+import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 /-!
 # Concentration of the overlaps for random constraints and on the interpolation path
@@ -70,7 +71,7 @@ private theorem exists_measurePreserving_parts (N M : ℕ) :
       (∀ ω, e ω = parts[ω]) ∧ MeasurePreserving e (stdGaussian Vec[N, M]) pathLaw[N, M] := by
   have h1 : MeasurePreserving (MeasurableEquiv.toLp 2 _).symm (stdGaussian Vec[N, M])
       (Measure.pi fun _ => gaussianReal 0 1) :=
-    ⟨WithLp.measurable_ofLp 2 _, pi_gaussianReal_eq_map_stdGaussian.symm⟩
+    TauCeti.Probability.measurePreserving_ofLp_stdGaussian
   have h2 := measurePreserving_sumPiEquivProdPi
     (X := fun _ : (Fin M × Fin N) ⊕ (Fin M ⊕ Fin N) => ℝ) fun _ => gaussianReal 0 1
   have h3 := (measurePreserving_curry_symm (X := ℝ)

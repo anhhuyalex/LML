@@ -57,10 +57,8 @@ local notation "sqrtLogN(" s ", " ε ")" =>
 /-- A separable space has a countable dense subset which contains a given point. -/
 private lemma exists_countable_dense_mem [SeparableSpace T] (t₀ : T) :
     ∃ s : Set T, s.Countable ∧ Dense s ∧ t₀ ∈ s :=
-  have : Nonempty T := ⟨t₀⟩
-  ⟨insert t₀ (denseSeq T '' univ), (countable_univ.image _).insert t₀,
-    (image_univ ▸ denseRange_denseSeq T : Dense (denseSeq T '' univ)).mono (subset_insert _ _),
-    mem_insert _ _⟩
+  let ⟨s, hs, hsd⟩ := exists_countable_dense T
+  ⟨insert t₀ s, hs.insert t₀, hsd.mono (subset_insert _ _), mem_insert _ _⟩
 
 private lemma lintegral_sqrtLogN_le_univ (s : Set T) (ν : Measure ℝ) :
     ∫⁻ ε, sqrtLogN(s, ε) ∂ν ≤ ∫⁻ ε, sqrtLogN((univ : Set T), ε) ∂ν :=
@@ -70,12 +68,6 @@ private lemma lintegral_sqrtLogN_le_univ (s : Set T) (ν : Measure ℝ) :
 private lemma separableSpace_of_setLIntegral_ne_top {r : ℝ} (hr : 0 < r)
     (h : ∫⁻ ε in Ioo 0 r, sqrtLogN((univ : Set T), ε) ≠ ∞) : SeparableSpace T :=
   isSeparable_univ_iff.1 (totallyBounded_of_setLIntegral_sqrt_log_ne_top hr h).isSeparable
-
-/-- A strict inequality between continuous functions holds at a point of a dense set, if it holds
-somewhere. -/
-private lemma exists_mem_dense_lt {s : Set T} (hs : Dense s) {f g : T → ℝ≥0∞} (hf : Continuous f)
-    (hg : Continuous g) {t : T} (h : f t < g t) : ∃ u ∈ s, f u < g u :=
-  hs.exists_mem_open (isOpen_lt hf hg) ⟨t, h⟩
 
 /-- **The chaining tail inequality for continuous paths** (van Handel, Theorem 5.29): if the space
 lies within the distance `D` of `t₀`, then for `x ≥ 1` the probability that some `X t - X t₀`
@@ -93,8 +85,8 @@ theorem measure_exists_lintegral_coveringNumber_lt_sub_le_of_continuous
   refine (measure_mono_ae ?_).trans (measure_exists_lintegral_coveringNumber_lt_sub_le hs ht₀
     (fun t _ => hD t) hx h)
   filter_upwards [hcont] with ω hω ⟨t, ht⟩
-  obtain ⟨u, hu, hlt⟩ := exists_mem_dense_lt hsd continuous_const
-    (ENNReal.continuous_ofReal.comp (hω.sub continuous_const)) ht
+  obtain ⟨u, hu, hlt⟩ := hsd.exists_mem_open (isOpen_lt continuous_const
+    (ENNReal.continuous_ofReal.comp (hω.sub continuous_const))) ⟨t, ht⟩
   refine ⟨u, hu, lt_of_le_of_lt ?_ hlt⟩
   exact add_le_add_left (mul_le_mul_right (lintegral_sqrtLogN_le_univ s _) _) _
 
@@ -113,10 +105,9 @@ theorem lintegral_iSup_ofReal_sub_le_lintegral_coveringNumber_of_continuous
   refine (lintegral_mono_ae ?_).trans
     ((lintegral_iSup_ofReal_sub_le_lintegral_coveringNumber hs ht₀ h).trans ?_)
   · filter_upwards [hcont] with ω hω
-    refine iSup_le fun t => le_of_forall_lt fun c hc => ?_
-    obtain ⟨u, hu, hlt⟩ := exists_mem_dense_lt hsd continuous_const
-      (ENNReal.continuous_ofReal.comp (hω.sub continuous_const)) hc
-    exact hlt.trans_le (le_iSup₂_of_le u hu le_rfl)
+    have hc : Continuous fun t => ENNReal.ofReal (X t ω - X t₀ ω) :=
+      ENNReal.continuous_ofReal.comp (hω.sub continuous_const)
+    rw [← hsd.ciSup' hc, iSup_subtype]
   · exact mul_le_mul_right (lintegral_sqrtLogN_le_univ s _) _
 
 /-- **The increments from a point for continuous paths** (van Handel, Theorem 5.32). Let `w` be a

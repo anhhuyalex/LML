@@ -5,23 +5,34 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.MomentCriterion
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.Synchronization
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CovarianceDependence
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PoissonCloudLogPartition
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpVariance
-public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.PiCoordinatewiseLipschitz
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ContactPointPerturbation
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedFreeEnergy
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeStepPath
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshPattern
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.MomentCriterion
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.Synchronization
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CovarianceDependence
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.PoissonCloudLogPartition
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpVariance
+import LeanMachineLearning.ForMathlib.Topology.MetricSpace.PiCoordinatewiseLipschitz
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ContactPointPerturbation
+import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedFreeEnergy
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeStepPath
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshPattern
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.TreeOverlapVectors
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 import TauCeti.Probability.Moments.Variance
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianSeries
+public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
+public import Mathlib.Probability.Distributions.Poisson.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanAbsoluteDeviation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianSeriesLaw
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.MeanContinuity
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import LeanMachineLearning.SpinGlasses.Basic
 
 /-!
 # The finite-leaf enriched model for the upper bound on the Ising perceptron
@@ -472,7 +483,7 @@ theorem memLp_two_enrichedLogPartition_poisson (hN : N ≠ 0) {L : Finset (Fin r
 
 /-- **Variance of the finite-leaf enriched log-partition function with Poisson patterns**
 (OpenAI, Lemma 5.2, for fixed weights `w`):
-`Var[L_N] ≤ N h_r + K² ∑ b² + 2 C² r_Po`, where `|f| ≤ C` and `r_Po` is the Poisson pattern mean.
+`Var[L_N] ≤ N h_r + K² ∑ b² + C² r_Po`, where `|f| ≤ C` and `r_Po` is the Poisson pattern mean.
 Dividing by `N²` gives `Var[P_N] ≤ C_H / N` whenever `h_r ≤ H`, `K² ∑ b² = O(N)`, and
 `r_Po = N t ≤ N α`. -/
 theorem variance_enrichedLogPartition_poisson_le (hN : N ≠ 0) {L : Finset (Fin r → V)} [Nonempty L]
@@ -483,16 +494,16 @@ theorem variance_enrichedLogPartition_poisson_le (hN : N ≠ 0) {L : Finset (Fin
     Var[fun p : ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → 𝒳)) =>
         enrichedLogPartition f w h b u p.1 p.2;
       (poissonMeasure rPo).prod enrichedLaw[N, L, ρ]] ≤
-      N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2 + 2 * (C : ℝ) ^ 2 * rPo := by
+      N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2 + (C : ℝ) ^ 2 * rPo := by
   have hVB := fun c => (variance_enrichedBaseEnergy_add_le (L := L) hN w h0 hm hb hb0 hu c).2
-  exact variance_prod_poissonMeasure_log_sum_exp_add_sum_range_le disorderLaw[N, L] ρ
+  exact variance_prod_poissonMeasure_log_sum_exp_add_sum_range_le_of_iid disorderLaw[N, L] ρ
     (B := enrichedBaseEnergy w h b u) (measurable_enrichedBaseEnergy w h b u)
-    (g := fun _ x y => f x.1 y) (fun _ x => hf x.1) (fun _ _ _ => hC _ _)
+    (g := fun x y => f x.1 y) (fun x => hf x.1) (fun _ _ => hC _ _)
     (memLp_two_baseLogPartition hN w h0 hm hb hb0 hu) hVB rPo
 
 /-- **Mean absolute deviation of the finite-leaf enriched log-partition function with Poisson
 patterns**: the `L¹` form of `variance_enrichedLogPartition_poisson_le`,
-`𝔼 |L_N - 𝔼 L_N| ≤ √(N h_r + K² ∑ b² + 2 C² r_Po)`. -/
+`𝔼 |L_N - 𝔼 L_N| ≤ √(N h_r + K² ∑ b² + C² r_Po)`. -/
 theorem integral_abs_enrichedLogPartition_sub_le_poisson (hN : N ≠ 0) {L : Finset (Fin r → V)}
     [Nonempty L] {f : (Fin N → ℤˣ) → 𝒳 → ℝ} (hf : ∀ σ, Measurable (f σ)) {C : ℝ≥0}
     (hC : ∀ σ y, |f σ y| ≤ C) (w : (Fin N → ℤˣ) × L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0)
@@ -503,7 +514,7 @@ theorem integral_abs_enrichedLogPartition_sub_le_poisson (hN : N ≠ 0) {L : Fin
         ∫ d', enrichedLogPartition f w h b u d'.1 d'.2
           ∂(poissonMeasure rPo).prod enrichedLaw[N, L, ρ]|
       ∂(poissonMeasure rPo).prod enrichedLaw[N, L, ρ] ≤
-      √(N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2 + 2 * (C : ℝ) ^ 2 * rPo) :=
+      √(N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2 + (C : ℝ) ^ 2 * rPo) :=
   (TauCeti.integral_abs_sub_integral_le_sqrt_variance
     (memLp_two_enrichedLogPartition_poisson hN hf hC w
     h0 hm hb hb0 hu rPo)).trans

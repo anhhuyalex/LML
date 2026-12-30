@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.Gaussian
-public import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
+import LeanMachineLearning.Optimization.Renormalization.Gaussian
+import LeanMachineLearning.Optimization.Renormalization.PairingCardinality
+public import LeanMachineLearning.Optimization.Renormalization.FinpartitionPairing
+public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
 # Gaussian moments count pairings

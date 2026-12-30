@@ -5,11 +5,17 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Probability.Moments.CGFGaussianPoint
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.RandomMeasure
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDensityDerivative
-public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiResample
+import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.RandomMeasure
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDensityDerivative
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiResample
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.Identities
+public import Mathlib.Probability.Moments.Basic
+public import Mathlib.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+import Mathlib.MeasureTheory.Covering.Besicovitch
 
 /-!
 # Invariance of the overlaps under changes of density
@@ -246,7 +252,8 @@ private theorem integral_integral_mul_exp_eq_integral_mul_exp {κ : Kernel Ω (�
       Real.exp (t * (S q.1 + F q.1 q.2) - ((m : ℝ) + 1) * cgf (F q.1) (η q.1) t) :=
     (((hfact hΨ).1.comp measurable_fst).mul ((hSm.comp measurable_fst).sub
       (hF.const_mul _))).mul (Real.measurable_exp.comp ((((hSm.comp measurable_fst).add
-        hF).const_mul t).sub (((measurable_cgf_kernel hF t).comp measurable_fst).const_mul _)))
+        hF).const_mul t).sub (((measurable_uncurry_cgf_kernel hF).of_uncurry_right.comp
+          measurable_fst).const_mul _)))
   have key := integral_compProd_infinitePi_apply_coord (P := P) (X := fun _ : ℕ => X)
     (G := fun _ => G) hκ m hG
     (Φ := fun w x => Ψ (arr w.2) * (S w - m * F w x) *
@@ -343,7 +350,8 @@ theorem measurable_exp_sum_sub_mul_cgf (hK : Measurable (uncurry K))
         n * cgf (fun x => ∑ j : Fin n, f j (K (w.2 j) x)) (η w) 1) := by
   have hF := measurable_uncurry_sum_comp (Ω := Ω) hK hf (Fin.val : Fin n → ℕ)
   refine Real.measurable_exp.comp ((Finset.measurable_sum _ fun l _ =>
-    Finset.measurable_sum _ fun j _ => ?_).sub ((measurable_cgf_kernel hF 1).const_mul _))
+    Finset.measurable_sum _ fun j _ => ?_).sub
+      ((measurable_uncurry_cgf_kernel hF).of_uncurry_right.const_mul _))
   by_cases hj : (j : ℕ) = l <;> simp only [hj, ite_true, ite_false]
   · exact measurable_const
   · exact (hf j).comp (hK.comp

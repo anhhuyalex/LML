@@ -5,14 +5,21 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.FreeEnergyPathODE
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianMomentBound
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.IidSumExpansion
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.FreeEnergyPathODE
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianMomentBound
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.IidSumExpansion
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ReplicaSymmetricFreeEnergy
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallBackward
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MomentHolder
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.IidSumMoments
+import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingPressureContinuity
+import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.LogPartitionPowerMoments
+import Mathlib.Probability.Distributions.Gaussian.Fernique
 
 /-!
 # A priori Grönwall bounds on the interpolating free energy fluctuations

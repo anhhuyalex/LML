@@ -5,13 +5,22 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.IndependentLinearForms
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceFactorReplacement
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSumTail
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CapacityUpperBound
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreeEnergyLimit
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.IndependentLinearForms
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceFactorReplacement
+import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSumTail
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CapacityUpperBound
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreeEnergyLimit
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentFactorReplacement
+import LeanMachineLearning.SpinGlasses.Basic
+import Mathlib.Algebra.Order.Floor.Semifield
+import TauCeti.Algebra.Ring.Int.Units
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # Hard constraints in the Ising perceptron
@@ -222,13 +231,13 @@ theorem tendsto_integral_abs_max_perceptronFreeEnergy_sub_of_sq {M : ℕ → ℕ
 truncation levels `b N` satisfy `b N / N = κ`. -/
 theorem tendsto_integral_abs_max_perceptronFreeEnergy_sub {M : ℕ → ℕ} {b : ℕ → ℝ} {κ : ℝ}
     (hb : ∀ N : ℕ, N ≠ 0 → (N : ℝ)⁻¹ * b N = κ) (hf : Measurable f)
-    (hfO : f =O[⊤] fun x => 1 + |x|) (hα : 0 ≤ α)
+    (hfO : f =O[⊤] fun x => 1 + |x|)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * max (b N) (perceptronFreeEnergy f x) -
       max κ (perceptronParisiValue f α)| ∂patternLaw[M N, N]) atTop (𝓝 0) :=
   tendsto_integral_abs_max_perceptronFreeEnergy_sub_of_sq hb
     (fun N hN => (variance_perceptronFreeEnergy_le hN hf (integrable_exp_abs_of_isBigO hf hfO)
-      (M N)).1) (tendsto_integral_sq_perceptronFreeEnergy_sub hf hfO hα hM)
+      (M N)).1) (tendsto_integral_sq_perceptronFreeEnergy_sub hf hfO hM)
 
 /-- The truncated free energy is integrable, for any law `Q` of the patterns. -/
 theorem integrable_max_perceptronFreeEnergy {b : ℝ} (hb : b ≤ 0) (hf : Measurable f)
@@ -263,7 +272,7 @@ theorem neg_mul_le_perceptronParisiValue_of_nonpos (hf : Measurable f)
     (hατ : 6144 * (3 + τ ^ 2 / 2) * α < 1 / 112) :
     -(6144 * (3 + τ ^ 2 / 2) * α) ≤ perceptronParisiValue f α := by
   have hM := tendsto_natCeil_mul_natCast_div hα
-  have h := tendsto_integral_abs_max_perceptronFreeEnergy_sub inv_mul_neg_div_eq hf hfO hα hM
+  have h := tendsto_integral_abs_max_perceptronFreeEnergy_sub inv_mul_neg_div_eq hf hfO hM
   have hle : -(6144 * (3 + τ ^ 2 / 2) * α) ≤ max (-(1 / 112)) (perceptronParisiValue f α) := by
     refine (le_of_tendsto_of_tendsto (hM.const_mul (6144 * (3 + τ ^ 2 / 2))).neg
       (h.const_add (max (-(1 / 112)) (perceptronParisiValue f α))) ?_).trans_eq (add_zero _)

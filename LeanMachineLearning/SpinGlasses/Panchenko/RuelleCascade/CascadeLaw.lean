@@ -5,10 +5,12 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.InfinitePiZip
+import LeanMachineLearning.ForMathlib.Probability.InfinitePiZip
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.RankedPointsLaw
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.LeafLabel
 public import Mathlib.Probability.Independence.Process.Basic
+import LeanMachineLearning.ForMathlib.Probability.HasLaw
+import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
 
 /-!
 # The law of the points of a Ruelle probability cascade

@@ -2081,7 +2081,7 @@ and the uniform bound follows from $|\cos s|,|\sin s|\le1$ and the exponential g
 \end{remark}
 
 \begin{theorem}[Exponential moments of the free-energy difference of two copies]\label{thm:sg:expmoment}
-  \lean{abs_log_sum_exp_sub_le_of_forall, abs_log_sum_exp_sub_le,
+  \lean{Finset.log_sum_exp_mono, abs_log_sum_exp_sub_le_of_forall, abs_log_sum_exp_sub_le,
         Real.hasDerivAt_cos_mul_add_sin_mul, TauCeti.abs_neg_sin_mul_add_cos_mul_le,
         hasFDerivAt_log_sum_exp,
         ProbabilityTheory.hasDerivAt_exp_mul_log_sum_exp_trig, ProbabilityTheory.exp_mul_log_sum_exp_trig_le,
@@ -6422,7 +6422,7 @@ If $M$ is a counting measure, this is its $(n+1)$-st largest positive point, cou
         MeasureTheory.antitone_nthLargestAtom,
         MeasureTheory.ofReal_lt_nthLargestAtom_iff,
         MeasureTheory.tsum_ite_add_one_le,
-        MeasureTheory.volume_ofReal_lt_inter_Ioi,
+        ENNReal.volume_restrict_Ioi_setOf_ofReal_lt,
         MeasureTheory.measure_Ioi_eq_iSup_add_one_div,
         MeasureTheory.tsum_nthLargestAtom}
   \leanok
@@ -10202,6 +10202,7 @@ If $I=0$, then $\Delta=0$ almost surely, and a point with $A(x)\le\mathbb EA$ wi
 \begin{lemma}[Monomials suffice for the Ghirlanda--Guerra identities]\label{lem:sg:gg-moment-criterion}
   \lean{MeasureTheory.exists_continuousLinearMap_eq_integral_mul_comp,
         MeasureTheory.Measure.ext_of_integral_eq_of_dense_span,
+        ProbabilityTheory.exists_continuousLinearMap_eq_ghirlandaGuerra_defect,
         ProbabilityTheory.ghirlandaGuerra_of_integral_prod_pow_mul_pow,
         ProbabilityTheory.ghirlandaGuerra_of_dense_span_pow,
         ProbabilityTheory.integral_prod_pow_mul_pow_eq_of_tendsto,
@@ -11334,6 +11335,8 @@ The example is not formalized.
 \begin{theorem}[Theorem 3.8 and Corollary 3.2]\label{thm:sg:concentration-differentiability}
   \lean{MeasureTheory.integral_integral_abs_sub_integral_count_tilted_le,
         ProbabilityTheory.tendsto_div_integral_integral_abs_sub_count_tilted,
+        ProbabilityTheory.tendsto_div_integral_integral_abs_sub_count_tilted_of_affine,
+        MeasureTheory.integral_norm_sub_integral_le_two_mul,
         ProbabilityTheory.tendsto_div_sqrt_integral_integral_abs_sub_gaussian,
         SpinGlasses.tendsto_gibbs_replica_defect_of_differentiableAt}
   \leanok
@@ -11345,7 +11348,7 @@ Let $n_i\to\infty$ along a filter, and let $p:\mathbb R\to\mathbb R$ be differen
 \[
  \frac{\mathbb E\varphi_{i,x}}{n_i}\to p(x),\qquad\frac{\mathbb E|\varphi_{i,x}-\mathbb E\varphi_{i,x}|}{n_i}\to0,
 \]
-then $n_i^{-1}\,\mathbb E\langle|b_i-\mathbb E\langle b_i\rangle|\rangle\to0$ for the Gibbs average with the energy $X_i+tb_i$.
+then $n_i^{-1}\,\mathbb E\langle|b_i-\mathbb E\langle b_i\rangle|\rangle\to0$ for the Gibbs average with the energy $X_i+tb_i$. For the first condition it is enough that $(\mathbb E\varphi_{i,x}-c_i-xd_i)/n_i\to p(x)$ for some numbers $c_i$, $d_i$.
 \item Let $X_i$ be a Gaussian field with second moments at most $\kappa n_i$, and let $g_i$ be an independent centered Gaussian field with variance $1$. If the mean free energy of $X_i+x\sqrt{n_i}\,g_i$, divided by $n_i$, converges to $p(x)$ for every $x$ near $t$, then for the energy $X_i+t\sqrt{n_i}\,g_i$
 \[
  \frac{\mathbb E\langle|g_i-\mathbb E\langle g_i\rangle|\rangle}{\sqrt{n_i}}\to0 .
@@ -11373,7 +11376,9 @@ $\mathbb E\langle|g_i-\mathbb E\langle g_i\rangle|\rangle/(t\sqrt{n_i})$. Use (2
 
 \begin{lemma}[Convergence of overlap arrays from moments]\label{lem:sg:gg-moment-convergence}
   \lean{ProbabilityTheory.IsGhirlandaGuerraOverlapLaw.eq_of_integral_pow_eq,
-        ProbabilityTheory.exists_tendsto_isGhirlandaGuerraOverlapLaw}
+        ProbabilityTheory.IsGhirlandaGuerraOverlapLaw.eq_of_dense_span,
+        ProbabilityTheory.exists_tendsto_isGhirlandaGuerraOverlapLaw,
+        ProbabilityTheory.exists_tendsto_isGhirlandaGuerraOverlapLaw_of_dense_span}
   \leanok
   \uses{lem:sg:gg-moment-criterion, thm:sg:gg-uniqueness, lem:sg:gg-weak-limit, thm:sg:asymptotic-overlap}
 \pansource{proofs of Corollaries~3.1 and~3.3}
@@ -11382,11 +11387,12 @@ Let $T\subseteq\{0,1,2,\dots\}$ be such that the span of the functions $x^p$, $p
 \item If two laws in $\mathcal G_1$ give the same value to $\mathbb ER_{1,2}^p$ for all $p\in T$, $p\ne0$, then they are equal.
 \item Let $\Lambda_i$ be laws of exchangeable positive semidefinite arrays with the diagonal $1$. For every $p\in T$, $p\ne0$, let $\mathbb E_{\Lambda_i}R_{1,2}^p$ converge to a number $M_p$, and let the difference of the two sides of the identity ($*$) of Lemma~\ref{lem:sg:gg-moment-criterion} under $\Lambda_i$ tend to zero for all $n$, $j$ and monomials $f$. Then $\Lambda_i$
 converges weakly to a law $\Gamma\in\mathcal G_1$, and $\mathbb E_\Gamma R_{1,2}^p=M_p$ for $p\in T$, $p\ne0$.
+\item Both statements are true with any set $\mathcal D\subseteq C([-1,1])$ in the place of the powers $x^p$, $p\in T$, $p\ne0$, if $\mathcal D$ and the constant $1$ have a dense span.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
   \leanok
-(1) The moments determine the law of $R_{1,2}$ on $[-1,1]$, because the span is dense. This law determines the law of the array (Theorem~\ref{thm:sg:gg-uniqueness} in the form of Lemma~\ref{lem:sg:gg-weak-limit}(2)). (2) The laws $\Lambda_i$ are in a compact set. Every limit point is in $\mathcal G_1$ by Lemma~\ref{lem:sg:gg-moment-criterion} and has the moments $M_p$. By (1) there is only one limit point.
+(1) The moments determine the law of $R_{1,2}$ on $[-1,1]$, because the span is dense. This law determines the law of the array (Theorem~\ref{thm:sg:gg-uniqueness} in the form of Lemma~\ref{lem:sg:gg-weak-limit}(2)). (2) The laws $\Lambda_i$ are in a compact set. Every limit point is in $\mathcal G_1$ by Lemma~\ref{lem:sg:gg-moment-criterion} and has the moments $M_p$. By (1) there is only one limit point. (3) For a fixed monomial $f$ the difference of the two sides of ($*$), with $\psi(x)$ in the place of $x^p$, is a linear function of $\psi$ with a norm of at most $2n+1$, and it is zero for constants. So convergence for $\psi\in\mathcal D$ implies convergence for all $\psi$.
 \end{proof}
 
 \subsection{Convergence of the overlap array}
@@ -12582,15 +12588,14 @@ Theorem~\ref{thm:sg:cut-norm-test-functions}(1). The second statement follows fr
 \begin{theorem}[Lemma A.4: maps that match two partitions]\label{thm:sg:measure-preserving-matching}
   \lean{MeasureTheory.exists_measurePreserving_map_eq_coupling,
         MeasureTheory.exists_measurePreserving_ae_eq,
-        MeasureTheory.exists_coupling_measure_ne_lt,
-        MeasureTheory.exists_measurePreserving_measure_ne_lt}
+        MeasureTheory.exists_measurePreserving_measure_ne_eq}
   \leanok
 \pansource{Lemma~A.4}
 Let $(S,P)$ be a probability space and $(\alpha,\mu)$ a standard Borel probability space. Let $p:S\to F$ and $a:\alpha\to F$ be measurable maps to a measurable space with a measurable diagonal. Let $\lambda$ be the uniform law on $[0,1]$.
 \begin{enumerate}
 \item For every coupling $\gamma$ of the laws of $p$ and $a$ there is a measure preserving map $T$ from $(S\times[0,1],P\otimes\lambda)$ to $(\alpha,\mu)$ such that $\big(p(s),a(T(s,t))\big)$ has the law $\gamma$.
 \item If $p$ and $a$ have the same law, then there is a $T$ with $a(T(s,t))=p(s)$ almost everywhere.
-\item Let $F$ be finite, and let $\varepsilon$ be larger than $\sum_f\big(P(p=f)-\min(P(p=f),\mu(a=f))\big)$. Then there is a $T$ with $a(T(s,t))\ne p(s)$ only on a set of measure less than $\varepsilon$.
+\item There is a $T$ for which the set where $a(T(s,t))\ne p(s)$ has the least possible measure, the distance in total variation of the laws of $p$ and $a$. If $F$ is finite, this is $\sum_f\big(P(p=f)-\mu(a=f)\big)_+$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}

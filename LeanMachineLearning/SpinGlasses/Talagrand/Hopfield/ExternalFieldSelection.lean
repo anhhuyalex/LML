@@ -5,14 +5,17 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ConstantSum
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialRate
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRatio
-public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.DyadicCover
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LoadCondition
-public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizationTheorem
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ConstantSum
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialRate
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRatio
+import LeanMachineLearning.ForMathlib.Topology.MetricSpace.DyadicCover
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LoadCondition
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizationTheorem
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPressureLaw
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanLeTail
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
+import TauCeti.Algebra.Ring.Int.Units
 
 /-!
 # Selecting a state with an external field
