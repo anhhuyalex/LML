@@ -130,10 +130,9 @@ private theorem integral_iSup_weighted_le [Nonempty T] (hW : IsGaussianProcess W
         integral_mono_ae hi (((hM.sub hWu).add hmi).const_mul c) hpt
     _ = c * (Δ + ∫ ω, max (W u ω - X₀ ω) 0 ∂P) := by
         rw [integral_const_mul, integral_add (f := fun ω ↦ (⨆ t, W t ω) - W u ω)
-          (g := fun ω ↦ max (W u ω - X₀ ω) 0) (hM.sub hWu) hmi, integral_sub hM hWu, h0, sub_zero]
-    _ ≤ c * (Δ + (a + d + y ^ 2 * η) / 2) := by
-        gcongr
-        linarith
+          (g := fun ω ↦ max (W u ω - X₀ ω) 0) (hM.sub hWu) hmi, integral_sub hM hWu]
+        simp only [h0, sub_zero, Δ]
+    _ ≤ c * (Δ + (a + d + y ^ 2 * η) / 2) := by gcongr; linarith
     _ = c * Δ + c * (a + d) / 2 + c * (y ^ 2 * η) / 2 := by ring
     _ ≤ 2 / y ^ 2 * Δ + 1 / y / 2 + 2 / y ^ 2 * (y ^ 2 * η) / 2 := by gcongr
     _ = _ := by field_simp
@@ -161,9 +160,8 @@ private theorem measureReal_exists_lt_weighted_le (hW : IsGaussianProcess W P)
     have h2 : ((a + D t) * y) ^ 2 ≤ (((a + D t) ^ 2 + y ^ 2) / 2) ^ 2 :=
       pow_le_pow_left₀ (mul_nonneg (add_nonneg ha (hD t)) hy.le) h1 2
     refine (mul_le_mul_of_nonneg_left (hV t) (by positivity)).trans ?_
-    rw [inv_pow, inv_mul_eq_div, inv_eq_one_div, div_le_div_iff₀ (by positivity) (by positivity),
-      one_mul, ← mul_pow]
-    exact h2
+    rw [inv_pow, inv_mul_le_iff₀ (by positivity), ← div_eq_mul_inv, le_div_iff₀ (by positivity)]
+    exact (mul_pow _ _ 2).symm.trans_le h2
   have hfc : ∀ᵐ ω ∂P, Continuous fun t ↦ f t ω := hcont.mono fun ω hω ↦ by
     refine Continuous.mul (Continuous.inv₀ (by fun_prop) fun t ↦ ?_) (hω.sub continuous_const)
     positivity
@@ -255,7 +253,7 @@ private theorem exists_scale {q ε x p Δ : ℝ} (hq : 1 < q) (hε : 0 < ε) (hx
   have hE2 : E ^ 2 = 2 * ε * Δ := Real.sq_sqrt (by positivity)
   have hEX : E * X = 2 * ε * √(Δ * (ε * x)) := by
     have h : (E * X) ^ 2 = (2 * ε * √(Δ * (ε * x))) ^ 2 := by
-      rw [mul_pow, hE2, hX2, mul_pow, Real.sq_sqrt (by positivity)]
+      simp only [mul_pow, hE2, hX2, Real.sq_sqrt (show 0 ≤ Δ * (ε * x) by positivity)]
       ring
     exact (sq_eq_sq₀ (by positivity) (by positivity)).1 h
   set b := q ^ 2 * (X + ε * p) with hb
@@ -271,7 +269,7 @@ private theorem exists_scale {q ε x p Δ : ℝ} (hq : 1 < q) (hε : 0 < ε) (hx
     have h1 : c ^ 2 + b * y ≤ y ^ 2 := by
       linarith [mul_le_mul_of_nonneg_left hyb hb0.le]
     have h2 : ε * (2 * Δ / y ^ 2 + (√(2 * x) + p) / y) = (c ^ 2 + b * y) / y ^ 2 / q ^ 2 := by
-      rw [hc, mul_pow, hE2, hb, hX]
+      simp only [hc, mul_pow, hE2, hb, hX]
       field_simp
     rw [h2]
     gcongr

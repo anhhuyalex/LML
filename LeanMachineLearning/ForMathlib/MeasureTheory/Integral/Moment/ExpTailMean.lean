@@ -72,8 +72,8 @@ theorem lintegral_ofReal_le_of_measure_lt_le_exp [IsProbabilityMeasure μ] (ha :
         · exact add_nonneg ha (le_max_right _ _)
         · linarith [le_max_left ((g ω).toReal - a) 0]
     _ = ENNReal.ofReal a + ∫⁻ t in Ioi (0 : ℝ), μ {ω | t < max ((g ω).toReal - a) 0} := by
-        rw [lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one,
-          lintegral_eq_lintegral_meas_lt μ (f := fun ω ↦ max ((g ω).toReal - a) 0)
+        simp only [lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one]
+        rw [lintegral_eq_lintegral_meas_lt μ (f := fun ω ↦ max ((g ω).toReal - a) 0)
             (.of_forall fun ω ↦ le_max_right _ _) hm.aemeasurable]
     _ ≤ ENNReal.ofReal a + ENNReal.ofReal (b * S) := by
         rw [← hint]
