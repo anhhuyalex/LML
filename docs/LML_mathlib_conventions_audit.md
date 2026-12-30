@@ -397,12 +397,14 @@ Counts by area at the audited revision, for the patterns that a review can chang
 ### 6.3. Reviewed and kept
 
 - *Weighted averages and finite products (Phase 2, P1).* Semantic searches show that the shared lemmas exist already, in general form: `Weights.norm_normalized_weighted_sum_le`, `Weights.abs_sum_mul_le`, `MeasureTheory.norm_inv_integral_smul_integral_smul_le`, `norm_tsum_prod_pi_smul_le` and `Finset.norm_prod_sub_prod_le_sum_prod_erase_mul`. No new consolidation was needed.
+- *Broad `simp` and `convert` in `ForMathlib`.* All 52 uses of `simp_all` or `simp only [...] at *` and all 61 uses of `convert` without `using` were read. The `simp_all` calls close small case distinctions, as in Mathlib. The four calls `simp only [...] at *` that did not close a goal are now restricted to the facts they change. The `convert` calls compare instances or reducible forms and stay.
+- *Private lemmas with the same name.* Of the 27 names that occur in more than one file, only `inv_sq_mul_sq_le` was the same statement twice; it is now the shared lemma `ProbabilityTheory.inv_sq_mul_sq_le_half_add_rpow_neg_four`.
+- *Scalar types.* The monomial inequality and the Lipschitz bound for polynomials on a cube hold in every seminormed commutative ring (`Finset.norm_prod_pow_sub_prod_pow_le`, `MvPolynomial.exists_norm_eval_sub_eval_le`).
 - *`Finpartition.Pairing`.* Tau Ceti has the predicate `Finpartition.IsPairing` but no pairing sums or counts. The LML type is the subtype of this predicate, so nothing is duplicated.
 
 ### 6.4. Remaining
 
 - One-use facts in the folders `SpinGlasses/Panchenko` and `SpinGlasses/Perceptron/ParisiFormula`, and the matrix entry computation of `SymmetrizedGaussianMatrix.lean` (another session works on these). About 100 uses of `rw [show ...]` in the two folders were read: most are short `ring` or `omega` rewrites, which Mathlib also uses, and only the repeated pattern `x ^ 4 = (x ^ 2) ^ 2` is to be replaced.
-- `simp_all`, `simp at *` and `convert` without `using`: review each place in `ForMathlib` first.
 - `EnergyLimit.lean`, `ReplicaProduct.lean` and `SubExponential.lean` have more than 1,000 lines.
 - `↦` and `Type*`: change them in files that are edited for another reason.
 - The eight `sorry` in five files of `Optimization` are mathematical tasks.
