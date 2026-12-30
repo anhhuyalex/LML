@@ -831,6 +831,8 @@ LML: the mean form with the empirical Rademacher complexity
   `ae_tendsto_inv_smul_sum_infinitePi` (with the superfluous measurability in `ae_tendsto_mean_infinitePi`, used in
   `AMPBlocks.lean`), `iIndepFun.indepFun_set_of_disjoint`, `klDiv_compProd_comap`, `indepFun_map_iff`, `measurable_sigma_fst`,
   `measurableEmbedding_sigmaMk`, `eq_dirac_of_subsingleton'`.
+  The six pairs `MORE GENERAL A >= B` with both theorems in LML (`embeddingSum_mul_erase_erase_le`, `exists_overlap_inequality`,
+  `exists_tendsto_log_integral_skPartition_pow`, …) are no duplicates: `B` is a step in the proof of `A`.
 * Duplicate search of 2026-12-29 (Poincaré inequalities, Stein universality, half-spaces): no new duplicates. The bound of
   Example 9.14 stays next to `norm_integral_pi_sub_integral_pi_le_of_hasFDerivAt` (Lindeberg): the proofs are different, and
   Lindeberg's theorem compares any two product laws with equal first and second moments, not only with the Gaussian law.
