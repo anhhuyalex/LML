@@ -106,7 +106,7 @@ private theorem coe_add_mul_integral_sq_sub_le (hf : Measurable f)
   have h0 : 0 ≤ α * (L ^ 2 * (1 + 8 * (Λ + α₁⁻¹))) := by positivity
   have h1 : 0 ≤ α * Λ := mul_nonneg hα hΛ0
   have h2 : 0 ≤ α * α₁⁻¹ := by positivity
-  rw [h.integral_sub_sq_eq_add hm c]
+  rw [(h.isMonotonePath hq).integral_sq_sub_eq_add hm c]
   have hW : 0 ≤ ∫ u in (0 : ℝ)..1, (stepPath k ζ q u - m) ^ 2 :=
     intervalIntegral.integral_nonneg zero_le_one fun _ _ => sq_nonneg _
   rcases le_or_gt m (1 / 4) with hm4 | hm4
@@ -127,7 +127,7 @@ private theorem coe_add_mul_integral_sq_sub_le (hf : Measurable f)
     refine le_trans (EReal.coe_le_coe_iff.2 ?_) (sub_le_stepPathRecursion_add_isingEntropy_of_lt
       hf hO hα hα₁ (by rwa [← div_eq_mul_inv, div_le_one hα₁] at hαα₁) hΛ h hq hm4)
     have h5 : (∫ u in (0 : ℝ)..1, (stepPath k ζ q u - m) ^ 2) + (m - c) ^ 2 ≤ 1 := by
-      rw [← h.integral_sub_sq_eq_add hm c]
+      rw [← (h.isMonotonePath hq).integral_sq_sub_eq_add hm c]
       have h6 := intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := 1) (C := 1)
         (f := fun u => (stepPath k ζ q u - c) ^ 2) fun u _ => by
           have h7 := h.stepPath_nonneg u
@@ -201,49 +201,6 @@ private theorem exists_forall_stepPath_add_mul_integral_sq_sub_le (hf : Measurab
     ((hmin ⟨le_rfl, by norm_num⟩).trans (hΦ0 hα)) (fun m hm => by
       have h := UniformConvexOn.add_le_of_isMinOn hconv hc hmin hm
       rwa [mul_div_cancel_left₀ _ two_ne_zero, norm_sub_rev, Real.norm_eq_abs, sq_abs] at h) h hq
-
-/-- The square of the distance of a monotone path to a constant is integrable. -/
-theorem IsMonotonePath.intervalIntegrable_sq_sub {T : ℝ} {q : ℝ → ℝ} (hq : IsMonotonePath T q)
-    (c : ℝ) : IntervalIntegrable (fun u => (q u - c) ^ 2) volume 0 1 := by
-  rw [intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one]
-  refine .of_bound (by simp) ((hq.aemeasurable.sub_const c).pow_const 2).aestronglyMeasurable
-    ((T + |c|) ^ 2) (ae_restrict_of_forall_mem measurableSet_Ioo fun u hu => ?_)
-  have h := hq.mem_Icc u hu
-  rw [Real.norm_eq_abs, abs_pow]
-  exact pow_le_pow_left₀ (abs_nonneg _) ((abs_sub _ _).trans (add_le_add_left
-    (abs_le.2 ⟨by linarith [h.1, h.2], h.2⟩) _)) 2
-
-/-- If monotone paths `p n` converge in mean to `q`, then their integrals converge. -/
-theorem IsMonotonePath.tendsto_integral {T : ℝ} {q : ℝ → ℝ} (hq : IsMonotonePath T q)
-    {p : ℕ → ℝ → ℝ} (hp : ∀ n, IsMonotonePath T (p n))
-    (h : Tendsto (fun n => ∫ u in (0 : ℝ)..1, |p n u - q u|) atTop (𝓝 0)) :
-    Tendsto (fun n => ∫ u in (0 : ℝ)..1, p n u) atTop (𝓝 (∫ u in (0 : ℝ)..1, q u)) := by
-  refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ => norm_nonneg _)
-    (fun n => ?_) h)
-  rw [← intervalIntegral.integral_sub (hp n).intervalIntegrable hq.intervalIntegrable]
-  exact intervalIntegral.abs_integral_le_integral_abs zero_le_one
-
-/-- **Convergence of the second moments:** if monotone paths `p n` converge in mean to `q`, and
-numbers `m n` converge to `c`, then `∫ (p n - m n)²` converges to `∫ (q - c)²`. -/
-theorem IsMonotonePath.tendsto_integral_sq_sub {T : ℝ} {q : ℝ → ℝ} (hq : IsMonotonePath T q)
-    {p : ℕ → ℝ → ℝ} (hp : ∀ n, IsMonotonePath T (p n)) {m : ℕ → ℝ} (hmc : Tendsto m atTop (𝓝 c))
-    (h : Tendsto (fun n => ∫ u in (0 : ℝ)..1, |p n u - q u|) atTop (𝓝 0)) :
-    Tendsto (fun n => ∫ u in (0 : ℝ)..1, (p n u - m n) ^ 2) atTop
-      (𝓝 (∫ u in (0 : ℝ)..1, (q u - c) ^ 2)) := by
-  have h0 : IsMonotonePath T fun _ => (0 : ℝ) :=
-    ⟨monotoneOn_const, fun _ _ => ⟨le_rfl, hq.nonneg_total⟩⟩
-  have h1 := tendsto_integral_sub_sq_of_isMonotonePath h0 hq (fun _ => h0) hp (by simp) h
-  have h2 := hq.tendsto_integral hp h
-  have e {g : ℝ → ℝ} (hg : IsMonotonePath T g) (a : ℝ) : ∫ u in (0 : ℝ)..1, (g u - a) ^ 2 =
-      (∫ u in (0 : ℝ)..1, (g u - 0) ^ 2) - 2 * a * (∫ u in (0 : ℝ)..1, g u) + a ^ 2 := by
-    have i1 := hg.intervalIntegrable_sq_sub 0
-    have i2 := hg.intervalIntegrable.const_mul (2 * a)
-    rw [← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_sub i1 i2]
-    rw [show a ^ 2 = ∫ _ in (0 : ℝ)..1, a ^ 2 by simp,
-      ← intervalIntegral.integral_add (i1.sub i2) intervalIntegrable_const]
-    exact intervalIntegral.integral_congr fun u _ => by ring
-  rw [e hq]
-  exact (((h1.sub ((hmc.const_mul 2).mul h2)).add (hmc.pow 2)).congr fun n => (e (hp n) _).symm)
 
 /-- **Growth of the variational functional: from step paths to monotone paths.** Let `f(G)` and
 `exp f(G)` be integrable, and let `F` and `A` be continuous. If the functional at every step path

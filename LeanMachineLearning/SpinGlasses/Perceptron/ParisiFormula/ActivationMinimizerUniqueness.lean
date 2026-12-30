@@ -69,7 +69,7 @@ private theorem monotonePathRecursion_le_half_add {f : ℝ → ℝ} {K : ℝ≥0
 /-- The minimizer is unique if the functional is the sum of the entropy and of a nonincreasing
 affine function of the mean of the path. It is the functional of an affine activation, up to a
 constant. The second derivatives in the recursion are zero, so every minimizer is constant. -/
-private theorem ae_eq_of_affine_mean {V : (ℝ → ℝ) → ℝ} {A b P : ℝ} (hb : 0 ≤ b)
+theorem ae_eq_of_affine_mean {V : (ℝ → ℝ) → ℝ} {A b P : ℝ} (hb : 0 ≤ b)
     (hV : ∀ p, IsMonotonePath 1 p → V p = A - b * ∫ u in (0 : ℝ)..1, p u)
     (hP : ∀ q, IsMonotonePath 1 q → (P : EReal) ≤ (V q : EReal) + isingEntropy q) {p p' : ℝ → ℝ}
     (hp : IsMonotonePath 1 p) (hp' : IsMonotonePath 1 p')
@@ -170,8 +170,8 @@ theorem ae_eq_of_add_isingEntropy_eq_randomPerceptronParisiValue (h : IsIntegrab
       hpP'.le
   by_cases hne : ∀ᵐ θ ∂ν, ∃ a c, ∀ x, f θ x = a * x + c
   · -- all activation functions are affine: compare with the constant paths `0` and `1`
-    have h0 : IsMonotonePath 1 fun _ => 0 := ⟨monotoneOn_const, fun _ _ => ⟨le_rfl, zero_le_one⟩⟩
-    have h1 : IsMonotonePath 1 fun _ => 1 := ⟨monotoneOn_const, fun _ _ => ⟨zero_le_one, le_rfl⟩⟩
+    have h0 : IsMonotonePath 1 fun _ => 0 := .const ⟨le_rfl, zero_le_one⟩
+    have h1 : IsMonotonePath 1 fun _ => 1 := .const ⟨zero_le_one, le_rfl⟩
     have hi := h.integrable_monotonePathRecursion h0
     have hi' : Integrable (fun θ => monotonePathRecursion (f θ) 1 (fun _ => 0) -
         monotonePathRecursion (f θ) 1 fun _ => 1) ν :=

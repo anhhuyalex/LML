@@ -142,7 +142,7 @@ private lemma measure_resid_dev_eq (c t : ℝ) {x y : Fin n₀ → ℝ} (hxy : x
     Measurable.of_eval fun i => Measurable.of_eval fun k => by
       simp only [Matrix.mul_apply, Matrix.of_apply]
       exact Finset.measurable_sum _ fun l _ => by fun_prop
-  have hmap := map_gaussianMatrix_orthogonal_mul (κ := Fin n) U hUtU
+  have hmap := map_gaussianMatrix_orthogonal_mul (κ := Fin n) U (mul_eq_one_comm.1 hUtU)
   conv_lhs => rw [← hmap]
   rw [Measure.map_apply hL (measurableSet_resid_dev c t x)]
   congr 1

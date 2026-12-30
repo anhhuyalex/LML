@@ -312,7 +312,7 @@ theorem isMinimizer_const_of_tendsto_integral_sq_overlap_sub_weak_patterns
   have hc : c ∈ Icc (0 : ℝ) 1 := h4 ▸ hp.mem_Icc r h5
   refine ⟨hc, ?_⟩
   have hV := hf.isPathContinuous_integral_monotonePathRecursion.const_mul α
-  rw [← hpP, hV.congr_ae hp ⟨monotoneOn_const, fun _ _ => hc⟩ h3, isingEntropy_congr_ae h3]
+  rw [← hpP, hV.congr_ae hp (.const hc) h3, isingEntropy_congr_ae h3]
 
 /-- **The overlap concentrates at `c` if and only if the constant path `c` is a minimizer,** if the
 minimizer is unique almost everywhere. The concentration is for all strengths `v θ ∈ (0, 1]` of the
@@ -340,6 +340,6 @@ theorem tendsto_integral_sq_overlap_sub_weak_patterns_iff
   exact tendsto_integral_sq_overlap_sub_weak_patterns (u := fun θ x => v θ * u θ x) hf hfi hfj
     (by simp only [hi]) (by simp only [hj]) (fun θ h1 h2 => by funext x; simp [h0 θ h1 h2])
     (hv i).1.ne' (hv j).1.ne' hνi hνj hα hM fun p hp hpP =>
-      huniq p _ hp ⟨monotoneOn_const, fun _ _ => hc⟩ hpP hP
+      huniq p _ hp (.const hc) hpP hP
 
 end SpinGlasses

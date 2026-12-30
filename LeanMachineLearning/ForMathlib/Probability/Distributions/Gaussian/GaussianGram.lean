@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianContinuity
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
@@ -384,11 +385,7 @@ theorem map_pi_gaussianReal_scale_eq_prod_linear_combo
         (Measure.pi fun _ : ι => gaussianReal 0 1)).map
           (fun q i => a * q.1 i + b * q.2 i) :=
   (IsGaussian.map_smul_add_smul_prod (μ := Measure.pi fun _ : ι => gaussianReal 0 1)
-    (funext fun i => by
-      rw [eval_integral fun j => (IsGaussian.integrable_id (μ := Measure.pi
-        fun _ : ι => gaussianReal 0 1)).eval j]
-      simpa using integral_comp_eval (μ := fun _ : ι => gaussianReal 0 1) (i := i) (f := id)
-        aestronglyMeasurable_id) h).symm
+    ((integral_id_pi fun _ => IsGaussian.integrable_id).trans (funext fun _ => by simp)) h).symm
 
 /-- **Finite Gaussian two-block rotation, integral form.**  Any measurable observable, valued in
 any real Banach space, of a scaled standard Gaussian vector has the same expectation after

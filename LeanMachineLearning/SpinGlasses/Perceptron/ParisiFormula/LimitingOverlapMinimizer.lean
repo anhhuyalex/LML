@@ -690,7 +690,7 @@ theorem exists_sizes_forall_tendsto_integral_sq_overlap_sub {x : ℕ → ℝ}
             ∂perturbedPerceptronOverlapLaw[n, M n, g, s n, y n]) (atTop ⊓ 𝓟 J) (𝓝 0) := by
   have hfm := hf.continuous.measurable
   obtain ⟨Γ₀, -, hq₀, J, hJ, S, hS, hS1, h⟩ := exists_sizes_forall_tendsto_overlapLaw_of_unique
-    hx hxα hMx hf hfc hs hst hs4 hs2 (p₀ := fun _ => q) ⟨monotoneOn_const, fun _ _ => hq⟩ huniq
+    hx hxα hMx hf hfc hs hst hs4 hs2 (p₀ := fun _ => q) (.const hq) huniq
   refine ⟨J, hJ, S, hS, hS1, fun y hy => ?_⟩
   have hpm (n : ℕ) := isProbabilityMeasure_familyOverlapLaw_and_ae_mem (f := fun _ : Unit => g)
     (fun _ => hfm) n (fun _ : Fin (M n) => ()) (s n) (y n)

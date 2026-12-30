@@ -97,9 +97,19 @@ include h
 theorem mono {S : ℝ} (hTS : T ≤ S) : IsMonotonePath S q :=
   ⟨h.monotoneOn, fun u hu => Icc_subset_Icc_right hTS (h.mem_Icc u hu)⟩
 
+/-- The minimum of a monotone path and a constant `v ≥ 0` is a monotone path. -/
+theorem min_const {v : ℝ} (hv : 0 ≤ v) : IsMonotonePath v fun u => min (q u) v :=
+  ⟨fun _ hu _ hw huw => min_le_min_right _ (h.monotoneOn hu hw huw), fun u hu =>
+    ⟨le_min (h.mem_Icc u hu).1 hv, min_le_right _ _⟩⟩
+
 theorem nonneg_total : 0 ≤ T :=
   have h := h.mem_Icc (1 / 2) ⟨by norm_num, by norm_num⟩
   h.1.trans h.2
+
+omit h in
+/-- A constant path is a monotone path. -/
+theorem const {c : ℝ} (hc : c ∈ Icc 0 T) : IsMonotonePath T fun _ => c :=
+  ⟨monotoneOn_const, fun _ _ => hc⟩
 
 /-- A monotone path is measurable up to null sets. -/
 theorem aemeasurable : AEMeasurable q (volume.restrict (Ioo 0 1)) :=
@@ -126,6 +136,73 @@ theorem integrableOn_Ioo : IntegrableOn q (Ioo 0 1) := by
 /-- A monotone path is integrable. -/
 theorem intervalIntegrable : IntervalIntegrable q volume 0 1 :=
   (intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).2 h.integrableOn_Ioo
+
+/-- The mean of a monotone path with values in `[0, T]` is in `[0, T]`. -/
+theorem integral_mem_Icc : ∫ u in (0 : ℝ)..1, q u ∈ Icc 0 T := by
+  constructor
+  · simpa using intervalIntegral.integral_mono_on_of_le_Ioo zero_le_one
+      (intervalIntegrable_const (c := (0 : ℝ))) h.intervalIntegrable fun u hu => (h.mem_Icc u hu).1
+  · simpa using intervalIntegral.integral_mono_on_of_le_Ioo zero_le_one h.intervalIntegrable
+      (intervalIntegrable_const (c := T)) fun u hu => (h.mem_Icc u hu).2
+
+/-- A monotone path with values in `[0, T]` and the mean `T` is almost everywhere equal to `T`. -/
+theorem ae_eq_of_integral_eq (hT : ∫ u in (0 : ℝ)..1, q u = T) :
+    ∀ᵐ u ∂volume.restrict (Ioo 0 1), q u = T := by
+  have h0 : ∫ u in Ioo (0 : ℝ) 1, (T - q u) = 0 := by
+    rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le zero_le_one,
+      intervalIntegral.integral_sub intervalIntegrable_const h.intervalIntegrable, hT]
+    simp
+  exact ((integral_eq_zero_iff_of_nonneg_ae ((ae_restrict_mem measurableSet_Ioo).mono fun u hu =>
+    sub_nonneg.2 (h.mem_Icc u hu).2) ((integrable_const T).sub h.integrableOn_Ioo)).1 h0).mono
+      fun u hu => (sub_eq_zero.1 hu).symm
+
+/-- The square of the distance of a monotone path to a constant is integrable. -/
+theorem intervalIntegrable_sq_sub (c : ℝ) :
+    IntervalIntegrable (fun u => (q u - c) ^ 2) volume 0 1 := by
+  rw [intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one]
+  refine .of_bound (by simp) ((h.aemeasurable.sub_const c).pow_const 2).aestronglyMeasurable
+    ((T + |c|) ^ 2) (ae_restrict_of_forall_mem measurableSet_Ioo fun u hu => ?_)
+  have hu := h.mem_Icc u hu
+  rw [Real.norm_eq_abs, abs_pow]
+  exact pow_le_pow_left₀ (abs_nonneg _) ((abs_sub _ _).trans (add_le_add_left
+    (abs_le.2 ⟨by linarith [hu.1, hu.2], hu.2⟩) _)) 2
+
+/-- The second moment of a monotone path about a number `a`. -/
+theorem integral_sq_sub_eq (a : ℝ) :
+    ∫ u in (0 : ℝ)..1, (q u - a) ^ 2 =
+      (∫ u in (0 : ℝ)..1, q u ^ 2) - 2 * a * (∫ u in (0 : ℝ)..1, q u) + a ^ 2 := by
+  have i1 : IntervalIntegrable (fun u => q u ^ 2) volume 0 1 := by
+    simpa only [sub_zero] using h.intervalIntegrable_sq_sub 0
+  have i2 := h.intervalIntegrable.const_mul (2 * a)
+  calc ∫ u in (0 : ℝ)..1, (q u - a) ^ 2 =
+        ∫ u in (0 : ℝ)..1, (q u ^ 2 - 2 * a * q u + a ^ 2) :=
+        intervalIntegral.integral_congr fun u _ => sub_sq' _ _ |>.trans (by ring)
+    _ = _ := by
+        rw [intervalIntegral.integral_add (i1.sub i2) intervalIntegrable_const,
+          intervalIntegral.integral_sub i1 i2, intervalIntegral.integral_const_mul]
+        simp
+
+/-- The variance of a path is the second moment minus the square of the mean. -/
+theorem integral_sub_mean_sq {c : ℝ} (hc : c = ∫ u in (0 : ℝ)..1, q u) :
+    ∫ u in (0 : ℝ)..1, (q u - c) ^ 2 = (∫ u in (0 : ℝ)..1, q u ^ 2) - c ^ 2 := by
+  rw [h.integral_sq_sub_eq, ← hc]
+  ring
+
+/-- The second moment of the distance to a constant `d` is the variance plus the square of the
+distance of the mean to `d`. -/
+theorem integral_sq_sub_eq_add {c : ℝ} (hc : c = ∫ u in (0 : ℝ)..1, q u) (d : ℝ) :
+    ∫ u in (0 : ℝ)..1, (q u - d) ^ 2 = (∫ u in (0 : ℝ)..1, (q u - c) ^ 2) + (c - d) ^ 2 := by
+  rw [h.integral_sub_mean_sq hc, h.integral_sq_sub_eq, ← hc]
+  ring
+
+/-- If monotone paths `p n` converge in mean to `q`, then their integrals converge. -/
+theorem tendsto_integral {p : ℕ → ℝ → ℝ} (hp : ∀ n, IsMonotonePath T (p n))
+    (hlim : Tendsto (fun n => ∫ u in (0 : ℝ)..1, |p n u - q u|) atTop (𝓝 0)) :
+    Tendsto (fun n => ∫ u in (0 : ℝ)..1, p n u) atTop (𝓝 (∫ u in (0 : ℝ)..1, q u)) := by
+  refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ => norm_nonneg _)
+    (fun n => ?_) hlim)
+  rw [← intervalIntegral.integral_sub (hp n).intervalIntegrable h.intervalIntegrable]
+  exact intervalIntegral.abs_integral_le_integral_abs zero_le_one
 
 /-- **Step paths on both sides of a monotone path.** For the partition of `[0, 1]` into `n` equal
 intervals there are step paths `p ≤ q ≤ p'` with values in `[0, T]` and `∫ (p' - p) = T / n`. The
