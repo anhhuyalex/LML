@@ -46,8 +46,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {ι : Type*} [Fi
 the two laws `μ` and `ν` of the coordinate `k` give averages of `f` which differ by at most `B x`,
 then the averages of `f` against the two product measures differ by at most the mean of `B`. -/
 theorem norm_integral_pi_update_sub_le_integral (ρ : ∀ i, Measure (X i))
-    [∀ i, IsProbabilityMeasure (ρ i)] (k : ι) {μ ν : Measure (X k)} [IsProbabilityMeasure μ]
-    [IsProbabilityMeasure ν] {f : (∀ i, X i) → E} {B : (∀ i, X i) → ℝ}
+    [∀ i, IsProbabilityMeasure (ρ i)] (k : ι) {μ ν : Measure (X k)} [IsFiniteMeasure μ]
+    [IsFiniteMeasure ν] {f : (∀ i, X i) → E} {B : (∀ i, X i) → ℝ}
     (hB : Integrable B (Measure.pi ρ)) (hfμ : Integrable f (Measure.pi (update ρ k μ)))
     (hfν : Integrable f (Measure.pi (update ρ k ν)))
     (h : ∀ x, Integrable (fun y => f (update x k y)) μ → Integrable (fun y => f (update x k y)) ν →

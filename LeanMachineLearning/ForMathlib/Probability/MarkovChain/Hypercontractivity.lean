@@ -88,7 +88,7 @@ constant `lam` gives `Var (H_t f) ≤ exp (-2 lam t) Var f`. Tau Ceti's
 `ProbabilityTheory.Kernel.Invariant.variance_heatSemigroup_mulVec_le` is the case of the spectral
 gap; here `lam` is any constant, also when every function is `π`-almost surely constant. -/
 theorem Invariant.variance_heatSemigroup_mulVec_le_of_forall_mul_variance_le
-    [IsProbabilityMeasure π] (hπ : κ.Invariant π) {lam : ℝ}
+    [IsFiniteMeasure π] (hπ : κ.Invariant π) {lam : ℝ}
     (h : ∀ g : S → ℝ, lam * Var[g; π] ≤ κ.dirichletForm π g) (f : S → ℝ) {t : ℝ} (ht : 0 ≤ t) :
     Var[κ.heatSemigroup t *ᵥ f; π] ≤ exp (-(2 * lam * t)) * Var[f; π] :=
   apply_flow_le_exp_mul_of_mul_le (T := fun s g => κ.heatSemigroup s *ᵥ g) (x := f)
@@ -102,7 +102,7 @@ theorem Invariant.variance_heatSemigroup_mulVec_le_of_forall_mul_variance_le
 `a Var f ≤ 2 E f` for all `f` if and only if `Var (H_t f) ≤ exp (-a t) Var f` for all `f` and
 `t ≥ 0`. Reversibility is not needed. -/
 theorem Invariant.forall_mul_variance_le_iff_variance_heatSemigroup_mulVec_le
-    [IsProbabilityMeasure π] (hπ : κ.Invariant π) {a : ℝ} :
+    [IsFiniteMeasure π] (hπ : κ.Invariant π) {a : ℝ} :
     (∀ f : S → ℝ, a * Var[f; π] ≤ 2 * κ.dirichletForm π f) ↔
       ∀ f : S → ℝ, ∀ t, 0 ≤ t → Var[κ.heatSemigroup t *ᵥ f; π] ≤ exp (-(a * t)) * Var[f; π] := by
   have h := forall_mul_le_iff_forall_apply_flow_le_exp_mul

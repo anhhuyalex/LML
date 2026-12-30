@@ -55,7 +55,7 @@ variable {Ω ι : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 /-- **Decoupling a Lipschitz function.** If `y` is independent of `s - t`, then `y` and `g(s)` are
 almost uncorrelated when `t` is small, for every bounded Lipschitz function `g`. -/
 theorem IndepFun.abs_integral_mul_comp_sub_le {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E]
-    [BorelSpace E] [SecondCountableTopology E] [IsProbabilityMeasure P] {g : E → ℝ} {K : ℝ≥0}
+    [BorelSpace E] [SecondCountableTopology E] [IsFiniteMeasure P] {g : E → ℝ} {K : ℝ≥0}
     (hg : LipschitzWith K g) {C : ℝ} (hC : ∀ u, |g u| ≤ C) {y : Ω → ℝ} {s t : Ω → E}
     (h : IndepFun y (s - t) P) (hy : Integrable y P) (hs : AEMeasurable s P) (ht : Integrable t P)
     (hyt : Integrable (fun ω ↦ |y ω| * ‖t ω‖) P) :
@@ -150,7 +150,7 @@ theorem abs_integral_mul_comp_sub_le_of_indepFun [IsProbabilityMeasure P] {f : �
 
 /-- If `X i` is centred and independent of `S - D i`, where `S` is the sum of the `X i`, then the
 variance of `S` is the sum of the means of `X i D i`. -/
-theorem sum_integral_mul_eq_variance [IsProbabilityMeasure P] [Fintype ι] {X D : ι → Ω → ℝ}
+theorem sum_integral_mul_eq_variance [IsFiniteMeasure P] [Fintype ι] {X D : ι → Ω → ℝ}
     (h2 : ∀ i, MemLp (X i) 2 P) (hD2 : ∀ i, MemLp (D i) 2 P) (hX0 : ∀ i, ∫ ω, X i ω ∂P = 0)
     (hXD : ∀ i, IndepFun (X i) ((fun ω ↦ ∑ j, X j ω) - D i) P) :
     ∑ i, ∫ ω, X i ω * D i ω ∂P = variance (fun ω ↦ ∑ j, X j ω) P := by

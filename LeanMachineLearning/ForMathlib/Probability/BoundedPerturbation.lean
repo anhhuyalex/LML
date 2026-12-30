@@ -67,7 +67,7 @@ theorem integral_le_mul_integral_of_le_smul (hν : ν ≤ δ • μ) (hf : 0 ≤
   rwa [integral_smul_nnreal_measure] at h
 
 /-- A function in `L^p(ν)` is in `L^p(μ)` if `ε μ ≤ ν` with `ε ≠ 0`. -/
-theorem MemLp.of_smul_le {F : Type*} [NormedAddCommGroup F] {u : α → F} {p : ℝ≥0∞}
+theorem MemLp.of_smul_le {F : Type*} [SeminormedAddCommGroup F] {u : α → F} {p : ℝ≥0∞}
     (hu : MemLp u p ν) (hε : ε ≠ 0) (hμ : ε • μ ≤ ν) : MemLp u p μ := by
   have h := (hu.mono_measure hμ).smul_measure_nnreal (c := ε⁻¹)
   rwa [smul_smul, inv_mul_cancel₀ hε, one_smul] at h
@@ -118,9 +118,9 @@ theorem Measure.entropy_le_mul_entropy_of_le_smul [IsProbabilityMeasure μ] [IsP
         rw [μ.integral_mul_log_sub_eq_entropy_add hfi hfl]
         simp [m]
 
-/-- **Variance under a change of measure**: if `ν ≤ δ μ` for probability measures `μ` and `ν`, then
-`Var_ν(f) ≤ δ Var_μ(f)`. -/
-theorem variance_le_mul_variance_of_le_smul [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+/-- **Variance under a change of measure**: if `ν ≤ δ μ` for a finite measure `μ` and a probability
+measure `ν`, then `Var_ν(f) ≤ δ Var_μ(f)`. -/
+theorem variance_le_mul_variance_of_le_smul [IsFiniteMeasure μ] [IsProbabilityMeasure ν]
     (hν : ν ≤ δ • μ) (hf : MemLp f 2 μ) :
     ProbabilityTheory.variance f ν ≤ δ * ProbabilityTheory.variance f μ := by
   have hm : MemLp f 2 ν := hf.smul_measure_nnreal.mono_measure hν

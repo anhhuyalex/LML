@@ -44,7 +44,8 @@ namespace MeasureTheory
 
 section Isoperimetry
 
-variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [BorelSpace X] {μ : Measure X}
+variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+  {μ : Measure X}
 
 /-- **Isoperimetric inequalities are concentration inequalities.** The complement of the open
 `ε`-neighbourhood of every measurable set of measure at least `1 / 2` has measure at most `α ε` for

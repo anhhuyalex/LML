@@ -55,7 +55,7 @@ variable {S : Type*} [Fintype S] [DecidableEq S] [MeasurableSpace S] [Measurable
 
 omit [Fintype S] [DecidableEq S] in
 /-- The transition probabilities of the time reversed kernel: `π {y} κ* y {x} = π {x} κ x {y}`. -/
-theorem Invariant.measureReal_mul_posterior [Finite S] [IsFiniteMeasure π] [IsMarkovKernel κ]
+theorem Invariant.measureReal_mul_posterior [Finite S] [IsFiniteMeasure π] [IsFiniteKernel κ]
     (hπ : κ.Invariant π) (x y : S) :
     π.real {y} * ((κ†π) y).real {x} = π.real {x} * (κ x).real {y} := by
   have h := congrArg (fun ρ : Measure (S × S) ↦ ρ ({y} ×ˢ {x})) hπ.compProd_posterior_eq_map_swap

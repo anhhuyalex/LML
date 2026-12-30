@@ -833,6 +833,11 @@ LML: the mean form with the empirical Rademacher complexity
   `measurableEmbedding_sigmaMk`, `eq_dirac_of_subsingleton'`.
   The six pairs `MORE GENERAL A >= B` with both theorems in LML (`embeddingSum_mul_erase_erase_le`, `exists_overlap_inequality`,
   `exists_tendsto_log_integral_skPartition_pow`, …) are no duplicates: `B` is a step in the proof of `A`.
+* Weaker assumptions, tested by machine (`agent/tools/weaken_assumptions`, 2026-12-29): in the 292 files that cite van Handel each type
+  class assumption was replaced by a weaker one (`IsProbabilityMeasure` by `IsFiniteMeasure`, `BorelSpace` by `OpensMeasurableSpace`,
+  `NormedAddCommGroup` by `SeminormedAddCommGroup`, `StandardBorelSpace`, `Countable`, `CompleteSpace`, … by less or nothing). 17 files
+  were changed. Kept: private lemmas, and `IsPositivelyAssociated.prod`, where only one of the two factors could be a finite measure.
+  The other replacements that were tried do not compile with the present proofs; explicit hypotheses were not tested.
 * Duplicate search of 2026-12-29 (Poincaré inequalities, Stein universality, half-spaces): no new duplicates. The bound of
   Example 9.14 stays next to `norm_integral_pi_sub_integral_pi_le_of_hasFDerivAt` (Lindeberg): the proofs are different, and
   Lindeberg's theorem compares any two product laws with equal first and second moments, not only with the Gaussian law.
