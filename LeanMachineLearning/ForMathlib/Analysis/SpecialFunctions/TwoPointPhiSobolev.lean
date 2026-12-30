@@ -50,6 +50,14 @@ open Set Filter Topology
 
 namespace Real
 
+private theorem rpow_rpow_two_div {x r : ℝ} (hx : 0 ≤ x) (hr : r ≠ 0) :
+    (x ^ r) ^ (2 / r) = x ^ 2 := by
+  rw [← rpow_mul hx, mul_div_cancel₀ _ hr, rpow_two]
+
+private theorem mul_rpow_add_mul_rpow {c u v : ℝ} (hc : 0 ≤ c) (hu : 0 ≤ u) (hv : 0 ≤ v) (r : ℝ) :
+    (c * u) ^ r + (c * v) ^ r = c ^ r * (u ^ r + v ^ r) := by
+  rw [mul_rpow hc hu, mul_rpow hc hv, mul_add]
+
 /-- The tangent of the convex function `((1 + √z) ^ r + (1 - √z) ^ r) ^ (2 / r)` at the point
 `z = ((Q - P) / (Q + P)) ^ 2`. -/
 private theorem tangent_le_rpow {r A D P Q : ℝ} (h1 : 1 ≤ r) (h2 : r ≤ 2) (hP : 0 < P)
@@ -69,8 +77,9 @@ private theorem tangent_le_rpow {r A D P Q : ℝ} (h1 : 1 ≤ r) (h2 : r ≤ 2) 
   have e2 : 1 - y = c * P := by rw [hy, hc]; field_simp; ring
   have hsy : √(y ^ 2) = y := sqrt_sq hy0.le
   have hG : (1 + y) ^ r + (1 - y) ^ r = c ^ r := by
-    rw [e1, e2, mul_rpow hc0.le hQ.le, mul_rpow hc0.le hP.le, ← mul_add, add_comm, hsum, mul_one]
-  have hdiv {x : ℝ} (hx : 0 < x) : x ^ (r - 1) = x ^ r / x := by rw [rpow_sub hx, rpow_one]
+    rw [e1, e2, mul_rpow_add_mul_rpow hc0.le hQ.le hP.le, add_comm (Q ^ r), hsum, mul_one]
+  have hdiv {x : ℝ} (hx : 0 < x) : (c * x) ^ (r - 1) = c ^ r * x ^ r / (c * x) := by
+    rw [rpow_sub (mul_pos hc0 hx), rpow_one, mul_rpow hc0.le hx.le]
   have hsqrt : HasDerivAt (fun z : ℝ => √z) (1 / (2 * y)) (y ^ 2) := by
     simpa only [hsy] using hasDerivAt_sqrt (pow_pos hy0 2).ne'
   have hder : HasDerivAt (fun z : ℝ => ((1 + √z) ^ r + (1 - √z) ^ r) ^ (2 / r))
@@ -80,12 +89,10 @@ private theorem tangent_le_rpow {r A D P Q : ℝ} (h1 : 1 ≤ r) (h2 : r ≤ 2) 
         (.inr ((one_le_div hr).2 h2))
     refine h.congr_deriv ?_
     have hcr : (c ^ r) ^ (2 / r - 1) = c ^ 2 / c ^ r := by
-      rw [rpow_sub (rpow_pos_of_pos hc0 r), rpow_one, ← rpow_mul hc0.le, mul_div_cancel₀ _ hr.ne',
-        rpow_two]
+      rw [rpow_sub (rpow_pos_of_pos hc0 r), rpow_one, rpow_rpow_two_div hc0.le hr.ne']
     have hcr0 := (rpow_pos_of_pos hc0 r).ne'
     simp only [Pi.add_apply, hsy, hG, hcr]
-    rw [e1, e2, hdiv (mul_pos hc0 hQ), hdiv (mul_pos hc0 hP), mul_rpow hc0.le hQ.le,
-      mul_rpow hc0.le hP.le, ← eP, ← eQ]
+    simp only [e1, e2, hdiv hQ, hdiv hP, ← eP, ← eQ]
     have hyc : y = c * (Q - P) / 2 := by rw [hy, hc]; field_simp
     have hcS : c * (P + Q) = 2 := by rw [hc]; field_simp
     rw [hyc]
@@ -95,7 +102,7 @@ private theorem tangent_le_rpow {r A D P Q : ℝ} (h1 : 1 ≤ r) (h2 : r ≤ 2) 
     h2)).add_mul_sub_le_of_hasDerivWithinAt (x := y ^ 2) ⟨by positivity, by nlinarith⟩ hz
       hder.hasDerivWithinAt
   refine le_trans (le_of_eq ?_) h
-  rw [hsy, hG, ← rpow_mul hc0.le, mul_div_cancel₀ _ hr.ne', rpow_two]
+  rw [hsy, hG, rpow_rpow_two_div hc0.le hr.ne']
   have : A * (Q ^ 2 + P ^ 2) + 2 * D * (P * Q) = 1 := by linarith
   have h3 : c ^ 2 = A * ((1 + y) ^ 2 + (1 - y) ^ 2) + 2 * D * ((1 - y) * (1 + y)) := by
     rw [e1, e2]
@@ -132,8 +139,10 @@ private theorem quadratic_le_rpow {r A D P Q : ℝ} (h1 : 1 ≤ r) (h2 : r ≤ 2
   rw [sqrt_sq hy0] at h
   have hX : 0 ≤ (1 + y) ^ r + (1 - y) ^ r :=
     add_nonneg (rpow_nonneg (by linarith) _) (rpow_nonneg (by linarith) _)
-  rw [eu, ev, mul_rpow hm0.le (by linarith), mul_rpow hm0.le (by linarith), ← mul_add,
-    mul_rpow (rpow_nonneg hm0.le _) hX, ← rpow_mul hm0.le, mul_div_cancel₀ _ hr.ne', rpow_two]
+  have hN : (u ^ r + v ^ r) ^ (2 / r) = m ^ 2 * ((1 + y) ^ r + (1 - y) ^ r) ^ (2 / r) := by
+    rw [eu, ev, mul_rpow_add_mul_rpow hm0.le (by linarith) (by linarith),
+      mul_rpow (rpow_nonneg hm0.le _) hX, rpow_rpow_two_div hm0.le hr.ne']
+  rw [hN, eu, ev]
   exact le_trans (le_of_eq (by ring)) (mul_le_mul_of_nonneg_left h (sq_nonneg m))
 
 /-- The best constant in the inequality between the variance and the entropy of the power `r` on
@@ -156,7 +165,7 @@ theorem twoPointSobolevConstant_one_sub (p r : ℝ) :
   rcases eq_or_ne p (1 / 2) with rfl | hp
   · norm_num
   · rw [twoPointSobolevConstant_of_ne hp, twoPointSobolevConstant_of_ne fun h => hp (by linarith),
-      sub_sub_cancel, ← neg_sub (p ^ _), ← neg_sub ((1 - p) * _), neg_div_neg_eq]
+      sub_sub_cancel, ← neg_div_neg_eq, neg_sub, neg_sub]
 
 /-- The constant in terms of `p ^ (2 / r)`. -/
 private theorem twoPointSobolevConstant_mul {p r : ℝ} (hp0 : 0 < p) (hp1 : p < 1)
@@ -172,7 +181,7 @@ private theorem twoPointSobolevConstant_mul {p r : ℝ} (hp0 : 0 < p) (hp1 : p <
       p * (1 - p) * ((1 - p) ^ (2 / r) - p ^ (2 / r)) / (p ^ (2 / r) * (1 - p) ^ (2 / r)) := by
     field_simp
   have hne' : (1 - p) ^ (2 / r) - p ^ (2 / r) ≠ 0 := fun h => hne (by linarith)
-  rw [twoPointSobolevConstant_of_ne hp, rpow_sub hp0, rpow_sub hq0, rpow_one, rpow_one, hd]
+  simp only [twoPointSobolevConstant_of_ne hp, rpow_sub hp0, rpow_sub hq0, rpow_one, hd]
   field_simp
   ring
 
@@ -185,7 +194,7 @@ private theorem twoPointNorm_sq {r : ℝ} (a b : ℝ) :
 
 private theorem twoPointNorm_two_sq (a b : ℝ) :
     TauCeti.twoPointNorm 2 a b ^ 2 = a ^ 2 + b ^ 2 := by
-  rw [twoPointNorm_sq, div_self two_ne_zero, rpow_one, rpow_two, rpow_two, sq_abs, sq_abs]
+  simp only [twoPointNorm_sq, div_self (two_ne_zero (α := ℝ)), rpow_one, rpow_two, sq_abs]
   ring
 
 /-- The case `p = 1 / 2` is the inequality of Bonami with the exponents `r` and `2`. -/
@@ -193,12 +202,14 @@ private theorem half_twoPoint_sub_rpow_le {r a b : ℝ} (h1 : 1 ≤ r) (h2 : r �
     (hb : 0 ≤ b) : 1 / 2 * a ^ 2 + (1 - 1 / 2) * b ^ 2 -
         (1 / 2 * a ^ r + (1 - 1 / 2) * b ^ r) ^ (2 / r) ≤
       twoPointSobolevConstant (1 / 2) r * (1 / 2 * (1 - 1 / 2) * (a - b) ^ 2) := by
+  have ea : (a + b) / 2 + (a - b) / 2 = a := by ring
+  have eb : (a + b) / 2 - (a - b) / 2 = b := by ring
   have h := pow_le_pow_left₀ (TauCeti.twoPointNorm_nonneg _ _ _)
     (TauCeti.twoPointNorm_mul_le (ρ := √(r - 1)) h2 one_lt_two
       (by rw [sq_sqrt (by linarith)]; linarith) ((a + b) / 2) ((a - b) / 2)) 2
   have hs : √(r - 1) ^ 2 = r - 1 := sq_sqrt (by linarith)
-  rw [twoPointNorm_two_sq, twoPointNorm_sq, show (a + b) / 2 + (a - b) / 2 = a by ring,
-    show (a + b) / 2 - (a - b) / 2 = b by ring, abs_of_nonneg ha, abs_of_nonneg hb] at h
+  rw [twoPointNorm_two_sq, twoPointNorm_sq, ea, eb] at h
+  rw [abs_of_nonneg ha, abs_of_nonneg hb] at h
   rw [twoPointSobolevConstant_half,
     show 1 / 2 * a ^ r + (1 - 1 / 2) * b ^ r = (a ^ r + b ^ r) / 2 by ring]
   linear_combination h - (a - b) ^ 2 / 4 * hs
@@ -294,8 +305,9 @@ theorem twoPoint_sub_rpow_eq {p r : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (hp : p ≠
     linarith)
   have e {x : ℝ} (hx : 0 < x) : (x ^ (2 / r)) ^ r = x ^ 2 := by
     rw [← rpow_mul hx.le, div_mul_cancel₀ _ hr.ne', rpow_two]
-  rw [e hp0, e hq0, show p * (1 - p) ^ 2 + (1 - p) * p ^ 2 = p * (1 - p) by ring,
-    mul_rpow hp0.le hq0.le, ← mul_assoc, twoPointSobolevConstant_mul hp0 hp1 hp hr]
+  have e' : p * (1 - p) ^ 2 + (1 - p) * p ^ 2 = p * (1 - p) := by ring
+  rw [e hp0, e hq0, e', mul_rpow hp0.le hq0.le]
+  rw [← mul_assoc, twoPointSobolevConstant_mul hp0 hp1 hp hr]
   field_simp
   ring
 
