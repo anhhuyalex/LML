@@ -8459,7 +8459,8 @@ Let $\beta>0$ and $h\ge0$.
 \end{proof}
 
 \begin{theorem}[Random signs at low temperature and small load]\label{thm:pp:hopfield-sign-gap}
-  \lean{SpinGlasses.sum_log_cosh_sub_le_perceptronFreeEnergy_half_mul_sq,
+  \lean{SpinGlasses.sum_log_cosh_sub_le_log_sum_exp,
+        SpinGlasses.sum_log_cosh_sub_le_perceptronFreeEnergy_half_mul_sq,
         SpinGlasses.isingEntropy_const_eq_integral,
         SpinGlasses.exists_forall_add_le_perceptronFreeEnergy_of_abs_eq_one,
         SpinGlasses.integrable_perceptronFreeEnergy_of_ae_abs_le,
@@ -8479,7 +8480,11 @@ Let $F_b(x)$ be the free energy of the Hopfield model with the matrix $x$ of pat
 \end{theorem}
 \begin{proof}
   \leanok
-(1) The energy is $\frac b{2N}\sum_{a'}(x_{a'}\cdot\sigma)^2\ge\frac b{2N}(x_a\cdot\sigma)^2\ge t\,x_a\cdot\sigma-\frac{Nt^2}{2b}$, because the difference of the last two terms is a square. Average the exponential over $\sigma$.
+(1) The energy is $\frac b{2N}\sum_{a'}(x_{a'}\cdot\sigma)^2\ge\frac b{2N}(x_a\cdot\sigma)^2\ge t\,x_a\cdot\sigma-\frac{Nt^2}{2b}$, because the difference of the last two terms is a square. Average the exponential over $\sigma$. The same argument, with $\|u-z_0\|^2\ge0$ for $u=\frac1N\sum_i\sigma_i\eta_i$, gives
+\[
+ \sum_i\log\cosh(\beta\langle\eta_i,z_0\rangle+h_i)-\frac{\beta N}2\|z_0\|^2\le\log\Bigl(2^{-N}\sum_\sigma\exp\Bigl(\frac{\beta N}2\|u\|^2+\sum_ih_i\sigma_i\Bigr)\Bigr)
+\]
+for vectors $\eta_i,z_0$ of any real inner product space, $\beta\ge0$ and real $h_i$. The bound (1) is the case where $\eta_i$ is the column $i$ of $x$, $z_0=\frac tb e_a$ and $h=0$.
 
 (2) Let $c(r)=\mathbb E\tanh^2(\sqrt r\,G)$, and choose $r>0$ with $c(r)=1-1/b$. The entropy of the constant path $c(r)$ is
 \[

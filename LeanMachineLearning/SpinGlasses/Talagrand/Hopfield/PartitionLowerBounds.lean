@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.GaussianConvolution
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussianJensen
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshTaylor
@@ -21,6 +22,8 @@ Talagrand, Section 4.3, Propositions 4.3.3 and 4.3.4. With
 `ψ z = ∑ i, log cosh (β ⟪η i, z⟫ + h i) - β N ‖z‖² / 2`, `q = β N` and `d = dim E`, the partition
 function satisfies `2 ^ (-N) ∑ σ, w σ = (q / 2 π) ^ (d / 2) ∫ exp ψ`.
 
+* `SpinGlasses.sum_log_cosh_sub_le_log_sum_exp`: `ψ z₀ ≤ log (2 ^ (-N) ∑ σ, w σ)` for every `z₀`, in
+  any real inner product space.
 * `SpinGlasses.exp_add_le_mul_integral_exp_of_tangent`: **Proposition 4.3.4**, for an arbitrary
   centre `z₀`: `exp (ψ z₀ + ‖g‖² / (2 q)) ≤ (q / 2 π) ^ (d / 2) ∫ exp ψ`, where
   `g = β ∑ i, tanh (β ⟪η i, z₀⟫ + h i) • η i - q • z₀`.
@@ -43,6 +46,41 @@ omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private theorem inner_smul_sum_smul_sub_smul (η : ι → E) (t : ι → ℝ) (β q : ℝ) (z₀ v : E) :
     ⟪β • ∑ i, t i • η i - q • z₀, v⟫ = ∑ i, t i * (β * ⟪η i, v⟫) - q * ⟪z₀, v⟫ := by
   simp only [inner_sub_left, real_inner_smul_left, sum_inner, Finset.mul_sum, mul_left_comm]
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- **The lower bound for one centre.** For `β ≥ 0`, rows `η i` in a real inner product space,
+fields `h i` and any `z₀`, `ψ z₀ ≤ log (2 ^ (-N) ∑ σ, w σ)`. The proof uses only
+`2 ⟪u, z₀⟫ ≤ ‖u‖² + ‖z₀‖²`, so the space can have infinite dimension. For `β > 0` in finite
+dimension `exp_add_le_mul_integral_exp_of_tangent` adds the term `‖g‖² / (2 q)`. -/
+theorem sum_log_cosh_sub_le_log_sum_exp [DecidableEq ι] (η : ι → E) {β : ℝ} (hβ : 0 ≤ β)
+    (h : ι → ℝ) (z₀ : E) :
+    ∑ i, Real.log (Real.cosh (β * ⟪η i, z₀⟫ + h i)) - β * Fintype.card ι * ‖z₀‖ ^ 2 / 2 ≤
+      Real.log (((2 : ℝ) ^ Fintype.card ι)⁻¹ * ∑ σ : ι → ℤˣ, Real.exp (β * Fintype.card ι / 2 *
+        ‖(Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) • η i‖ ^ 2 +
+        ∑ i, h i * ((σ i : ℤ) : ℝ))) := by
+  have key (σ : ι → ℤˣ) : ∑ i, ((σ i : ℤ) : ℝ) * (β * ⟪η i, z₀⟫ + h i) -
+      β * Fintype.card ι * ‖z₀‖ ^ 2 / 2 ≤ β * Fintype.card ι / 2 *
+        ‖(Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) • η i‖ ^ 2 +
+        ∑ i, h i * ((σ i : ℤ) : ℝ) := by
+    set u := (Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) • η i with hu
+    have h1 : ∑ i, ((σ i : ℤ) : ℝ) * (β * ⟪η i, z₀⟫ + h i) =
+        β * Fintype.card ι * ⟪u, z₀⟫ + ∑ i, h i * ((σ i : ℤ) : ℝ) := by
+      rcases isEmpty_or_nonempty ι with _ | _
+      · simp
+      have h2 : ∑ i, ((σ i : ℤ) : ℝ) * ⟪η i, z₀⟫ = Fintype.card ι * ⟪u, z₀⟫ := by
+        rw [hu, real_inner_smul_left, mul_inv_cancel_left₀ (by simp), sum_inner]
+        simp only [real_inner_smul_left]
+      simp only [mul_add, mul_left_comm _ β, Finset.sum_add_distrib, ← Finset.mul_sum, h2,
+        mul_comm (h _), mul_assoc]
+    have h3 := mul_nonneg (by positivity : 0 ≤ β * Fintype.card ι / 2) (sq_nonneg ‖u - z₀‖)
+    rw [norm_sub_sq_real] at h3
+    linarith
+  refine le_of_eq_of_le ?_ (Real.log_le_log (mul_pos (by positivity)
+    (Finset.sum_pos (fun σ _ => Real.exp_pos _) Finset.univ_nonempty)) (mul_le_mul_of_nonneg_left
+      (Finset.sum_le_sum fun σ _ => Real.exp_le_exp.2 (key σ)) (by positivity)))
+  simp only [Real.exp_sub, ← Finset.sum_div, Real.sum_exp_sum_units_mul_eq_exp_sum_log_cosh]
+  rw [mul_div_assoc (2 ^ Fintype.card ι : ℝ), inv_mul_cancel_left₀ (by positivity),
+    ← Real.exp_sub, Real.log_exp]
 
 /-- **The tangent lower bound (Proposition 4.3.4).** For `β > 0`, rows `η i`, fields `h i`, and any
 centre `z₀`, put `q = β N`, `ψ z = ∑ i, log cosh (β ⟪η i, z⟫ + h i) - q ‖z‖² / 2` and

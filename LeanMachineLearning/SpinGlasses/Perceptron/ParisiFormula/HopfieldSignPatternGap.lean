@@ -8,7 +8,6 @@ module
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.QuadraticPathValue
 public import TauCeti.Probability.Distributions.Rademacher.Basic
-import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TanhSqSqrt
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianTanhAverage
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.LogCoshFourthMoment
@@ -16,6 +15,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduc
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyStrongConvexity
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.GaussianHopfield
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.IntegrableActivation
+import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PartitionLowerBounds
 import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
@@ -62,37 +62,29 @@ variable {b : ℝ}
 /-- **The free energy of the Hopfield model and one pattern:** for `b > 0`, every matrix `x` of
 patterns, every row `a` and every `t`, the free energy per spin is at least
 `N⁻¹ ∑ i, log cosh (t x a i) - t² / (2 b)`. -/
-theorem sum_log_cosh_sub_le_perceptronFreeEnergy_half_mul_sq {N M : ℕ} (hN : N ≠ 0) (hb : 0 < b)
+theorem sum_log_cosh_sub_le_perceptronFreeEnergy_half_mul_sq {N M : ℕ} (hb : 0 < b)
     (x : Fin M → Fin N → ℝ) (a : Fin M) (t : ℝ) :
     (N : ℝ)⁻¹ * (∑ i, Real.log (Real.cosh (t * x a i))) - t ^ 2 / (2 * b) ≤
       (N : ℝ)⁻¹ * perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x := by
-  have hN' : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
-  have key (σ : Fin N → ℤˣ) : ∑ i, ((σ i : ℤ) : ℝ) * (t * x a i) - N * (t ^ 2 / (2 * b)) ≤
-      b / (2 * N) * ∑ a, (∑ i, ((σ i : ℤ) : ℝ) * x a i) ^ 2 := by
-    have h1 := Finset.single_le_sum (f := fun a => (∑ i, ((σ i : ℤ) : ℝ) * x a i) ^ 2)
-      (fun a _ => sq_nonneg _) (Finset.mem_univ a)
-    refine le_trans ?_ (mul_le_mul_of_nonneg_left h1 (by positivity))
-    simp only [mul_left_comm _ t, ← Finset.mul_sum]
-    set S := ∑ i, ((σ i : ℤ) : ℝ) * x a i
-    have h2 : b / (2 * N) * S ^ 2 - (t * S - N * (t ^ 2 / (2 * b))) =
-        (b * S - N * t) ^ 2 / (2 * N * b) := by
-      field_simp
-      ring
-    have h3 : 0 ≤ (b * S - N * t) ^ 2 / (2 * N * b) := by positivity
-    linarith
-  have h := Real.log_le_log (mul_pos (by positivity) (Finset.sum_pos (fun σ _ => Real.exp_pos _)
-    Finset.univ_nonempty)) (mul_le_mul_of_nonneg_left
-      (Finset.sum_le_sum fun σ (_ : σ ∈ Finset.univ) => Real.exp_le_exp.2 (key σ))
-      (by positivity : (0 : ℝ) ≤ (2 ^ N)⁻¹))
-  rw [← perceptronFreeEnergy_half_mul_sq] at h
-  have e : Real.log ((2 ^ N)⁻¹ * ∑ σ : Fin N → ℤˣ, Real.exp (∑ i, ((σ i : ℤ) : ℝ) * (t * x a i) -
-      N * (t ^ 2 / (2 * b)))) = ∑ i, Real.log (Real.cosh (t * x a i)) - N * (t ^ 2 / (2 * b)) := by
-    simp only [Real.exp_sub, ← Finset.sum_div, Real.sum_exp_sum_units_mul_eq_exp_sum_log_cosh,
-      Fintype.card_fin]
-    rw [mul_div_assoc, inv_mul_cancel_left₀ (by positivity), ← Real.exp_sub, Real.log_exp]
-  rw [e] at h
+  rcases N.eq_zero_or_pos with rfl | hN
+  · simpa using by positivity
+  have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
+  have h := sum_log_cosh_sub_le_log_sum_exp (fun i => WithLp.toLp 2 fun a => x a i) hb.le
+    (fun _ : Fin N => 0) (EuclideanSpace.single a (t / b))
+  have e (σ : Fin N → ℤˣ) : b * N / 2 *
+      ‖(N : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) • WithLp.toLp 2 fun a => x a i‖ ^ 2 =
+        b / (2 * N) * ∑ a, (∑ i, ((σ i : ℤ) : ℝ) * x a i) ^ 2 := by
+    rw [norm_smul, mul_pow, EuclideanSpace.real_norm_sq_eq]
+    simp only [WithLp.ofLp_sum, WithLp.ofLp_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
+      norm_inv, Real.norm_natCast]
+    field_simp
+  simp only [Fintype.card_fin, e, zero_mul, Finset.sum_const_zero, add_zero,
+    ← perceptronFreeEnergy_half_mul_sq, EuclideanSpace.inner_single_right] at h
   have := mul_le_mul_of_nonneg_left h (inv_nonneg.2 hN'.le)
-  rwa [mul_sub, inv_mul_cancel_left₀ hN'.ne'] at this
+  refine le_of_eq_of_le ?_ this
+  have hc (i : Fin N) : b * (t / b * x a i) = t * x a i := by field_simp
+  simp [mul_sub, hc, div_pow]
+  field_simp
 
 /-- For `b > 1` there is a constant path with `D 0 > 0` whose entropy is smaller than
 `log cosh t - t² / (2 b)` for some `t`. -/
@@ -167,7 +159,7 @@ theorem exists_forall_add_le_perceptronFreeEnergy_of_abs_eq_one (hb : 1 < b) :
   obtain ⟨t, α₀, hα₀, δ, hδ, h⟩ := exists_forall_add_le_log_cosh_sub hb
   refine ⟨α₀, hα₀, δ, hδ, fun α hα P hP N M hN x a hx => (h α hα P hP).trans ?_⟩
   refine le_trans (le_of_eq ?_)
-    (sum_log_cosh_sub_le_perceptronFreeEnergy_half_mul_sq hN (one_pos.trans hb) x a t)
+    (sum_log_cosh_sub_le_perceptronFreeEnergy_half_mul_sq (one_pos.trans hb) x a t)
   have e (i : Fin N) : Real.cosh (t * x a i) = Real.cosh t := by
     rcases (abs_eq zero_le_one).1 (hx i) with h | h <;> simp [h]
   simp only [e, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
