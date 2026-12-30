@@ -916,6 +916,102 @@ Let $X$ be a standard Gaussian vector in $E$ and $t>0$.
 The first part is Theorem~\ref{thm:boucheron:enlargement} with $a=0$. The second part is the first one for $f(x)=d(x,A)$, $m=0$ and $K=1$.
 \end{proof}
 
+\section{The variance of suprema (Sections~11.1, 11.3 and~11.4)}\label{sec:boucheron:suprema}
+
+Let $X_1,\dots,X_n$ be independent with laws $\mu_i$ on arbitrary measurable spaces, and let $f_{t,i}$ be measurable real functions, where $t$ runs over a countable set $T$. In the notation of the book, $X_{i,t}=f_{t,i}(X_i)$. Put
+\[
+Z=\sup_t\sum_if_{t,i}(X_i),\quad V=\sum_i\mathbb E\sup_tf_{t,i}(X_i)^2,\quad \Sigma^2=\mathbb E\sup_t\sum_if_{t,i}(X_i)^2,\quad \sigma^2=\sup_t\sum_i\mathbb Ef_{t,i}(X_i)^2 .
+\]
+The book calls $V$, $\Sigma^2$ and $\sigma^2$ the strong, the weak and the wimpy variance.
+
+\begin{theorem}[Variance of a supremum]\label{thm:boucheron:supremum-variance}
+  \lean{ProbabilityTheory.evariance_iSup_sum_pi_le_sum_lintegral_iSup_sq, ProbabilityTheory.evariance_iSup_sum_pi_le, ProbabilityTheory.memLp_and_variance_iSup_sum_pi_le_of_abs_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~11.1}
+\begin{enumerate}
+\item $\operatorname{Var}Z\le V$.
+\item If $\mathbb Ef_{t,i}(X_i)=0$ for all $t$ and $i$, then $\operatorname{Var}Z\le\Sigma^2+\sigma^2$.
+\end{enumerate}
+Both sides may be infinite, and the suprema need not be attained.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:vanhandel:one-sided-efron-stein}
+We may assume that the right-hand sides are finite. Then almost surely $\sup_t|f_{t,i}(X_i)|<\infty$ for all $i$.
+(1) Let $Z_i=\sup_t\sum_{j\ne i}f_{t,j}(X_j)$. Then $|Z-Z_i|\le\sup_t|f_{t,i}(X_i)|$, and the Efron--Stein inequality gives $\operatorname{Var}Z\le\sum_i\mathbb E(Z-Z_i)^2$.
+(2) Fix $x$ and $\delta>0$, and choose $t$ with $\sum_if_{t,i}(x_i)\ge Z(x)-\delta$. If the coordinate $x_i$ is replaced by $y$, then $Z$ decreases by at most $\delta+f_{t,i}(x_i)-f_{t,i}(y)$. Since
+$f_{t,i}$ is centered, the mean of the square of this bound over $y$ is $(\delta+f_{t,i}(x_i))^2+\mathbb Ef_{t,i}(X_i)^2$. Sum over $i$, let $\delta\to0$, and use the one-sided Efron--Stein inequality.
+\end{proof}
+
+\begin{lemma}[Bounded increments]\label{lem:boucheron:bounded-increment}
+  \lean{ProbabilityTheory.integral_sq_le_of_le_of_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Lemma~11.11, for $b=1$, with $D=Z-Z_i$ and the conditional mean $\mathbb E^{(i)}$}
+Let $D$ and $Y$ be square integrable, let $a+b\ge0$, $Y\le D\le b$, $Y\le a$ and $\mathbb EY\ge0$. Then $\mathbb ED^2\le(a+b)\,\mathbb ED+\mathbb EY^2$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Integrate $D^2-(a+b)D-\big(Y^2-(a+b)Y\big)=(D-Y)\big((D-b)+(Y-a)\big)\le0$, and use $(a+b)\,\mathbb EY\ge0$.
+\end{proof}
+
+\begin{theorem}[Variance of the supremum of a bounded process]\label{thm:boucheron:bounded-supremum-variance}
+  \lean{ProbabilityTheory.memLp_and_variance_iSup_sum_pi_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~11.10, for $|f_{t,i}|\le1$ and $\mathbb Ef_{t,i}(X_i)=0$, and the display below it for laws that are not identical}
+Let $T\ne\emptyset$, $b\ge0$, $f_{t,i}(X_i)\le b$ and $\mathbb Ef_{t,i}(X_i)\ge0$, and let the $f_{t,i}(X_i)$ be square integrable. If $\mathbb Ef_{t,i}(X_i)^2\le v_i$ for all $t$, then
+\[
+\operatorname{Var}Z\le2b\,\mathbb EZ+\sum_iv_i .
+\]
+For identically distributed summands we can take $\sum_iv_i=\sigma^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:boucheron:bounded-increment, thm:vanhandel:one-sided-efron-stein}
+Let $Z_i$ be as above and $D_i=Z-Z_i\le b$. Fix the other coordinates and $\delta>0$, and choose $t$ with $\sum_{j\ne i}f_{t,j}(x_j)\ge Z_i-\delta$. Then $f_{t,i}(X_i)\le D_i+\delta\le b+\delta$. By Lemma~\ref{lem:boucheron:bounded-increment} and
+$\delta\to0$, $\mathbb ED_i^2\le2b\,\mathbb ED_i+v_i$. A member $t$ with $\sum_if_{t,i}(x_i)\ge Z-\delta$ gives $\sum_iD_i\le Z+n\delta$, hence $\sum_iD_i\le Z$. The result follows from $\operatorname{Var}Z\le\sum_i\mathbb ED_i^2$.
+\end{proof}
+
+\begin{lemma}[Desymmetrization]\label{lem:boucheron:desymmetrization}
+  \lean{ProbabilityTheory.integral_iSup_sum_labelSign_mul_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Lemma~11.4, proof of the first inequality. The book states the version with absolute values}
+Let $T\neq\emptyset$, let the $f_{t,i}$ have integrable envelopes, and let $\mathbb Ef_{t,i}(X_i)=0$. For all signs $\sigma_i\in\{-1,1\}$,
+\[
+\mathbb E\sup_t\sum_i\sigma_if_{t,i}(X_i)\le\mathbb E\sup_t\sum_if_{t,i}(X_i)+\mathbb E\sup_t\sum_i\big(-f_{t,i}(X_i)\big).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $X'$ be an independent copy of $X$. By Jensen's inequality, the left-hand side is at most $\mathbb E\sup_t\sum_i\sigma_i(f_{t,i}(X_i)-f_{t,i}(X_i'))$. The exchange of $X_i$ and $X_i'$ for $\sigma_i=-1$ does not change the law, so
+this is $\mathbb E\sup_t\sum_i(f_{t,i}(X_i)-f_{t,i}(X_i'))$, which is at most the right-hand side.
+\end{proof}
+
+\begin{theorem}[Weak and wimpy variance]\label{thm:boucheron:weak-wimpy}
+  \lean{ProbabilityTheory.integral_iSup_sum_sq_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~11.8 and Lemma~11.9, with a correction}
+Let $T\ne\emptyset$, $|f_{t,i}(X_i)|\le M$ and $\mathbb Ef_{t,i}(X_i)=0$. Then
+\[
+\Sigma^2\le4M\Big(\mathbb E\sup_t\sum_if_{t,i}(X_i)+\mathbb E\sup_t\sum_i\big(-f_{t,i}(X_i)\big)\Big)+\sigma^2 .
+\]
+If the family contains $-f_t$ for every $f_t$, for example if $Z$ is a supremum of absolute values, then $\Sigma^2\le8M\,\mathbb EZ+\sigma^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:boucheron:desymmetrization, thm:vanhandel:square-class}
+We have $\Sigma^2\le\sigma^2+\mathbb E\sup_t\sum_i\big(f_{t,i}(X_i)^2-\mathbb Ef_{t,i}(X_i)^2\big)$. By Theorem~\ref{thm:vanhandel:square-class}, the last term is at most $4M$ times the mean of $\sup_t\sum_i\sigma_if_{t,i}(X_i)$ over independent uniform signs. Apply
+Lemma~\ref{lem:boucheron:desymmetrization}.
+\end{proof}
+
+\begin{remark}[Theorem~11.8 in the book]\label{rem:boucheron:weak-wimpy}
+  \lean{ProbabilityTheory.exists_eight_mul_integral_iSup_add_lt}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~11.8}
+For $M=1$ the book claims $\Sigma^2+\sigma^2\le8\,\mathbb EZ+2\sigma^2$ for every family. This is false. Let $n=1$, let $X$ be uniform on $T=\{1,\dots,12\}$, and let $f_t(x)=-1$ for $x=t$ and $f_t(x)=\frac1{11}$ otherwise. Then
+$\mathbb Ef_t(X)=0$, $\mathbb EZ=\sigma^2=\frac1{11}$ and $\Sigma^2=1$, so that the two sides are $\frac{12}{11}$ and $\frac{10}{11}$. The proof uses
+$\mathbb E\sup_t\sum_i\sigma_if_{t,i}(X_i)\le2\,\mathbb E\sup_t\sum_if_{t,i}(X_i)$, which Lemma~11.4 gives only for suprema of absolute values. In the example the left-hand side is $\frac6{11}$ and the right-hand side is $\frac2{11}$.
+\end{remark}
+
 \section{Entropies of a convex function (Chapter~14)}
 
 The entropy method rests on two functionals: the variance, for $\Phi(x)=x^2$, and the entropy, for $\Phi(x)=x\log x$. Both are the gap in
@@ -1575,6 +1671,7 @@ $F=\{0,-x\}$. Then $M=0$ and $Z=X$, but $(Z-\mathbb EZ)_+$ is not zero.
 \item Proof of Theorem~10.13: the reduction to twice differentiable functions with compact support is called a routine density argument, but the mean of $\|\nabla f(X)\|$ must be finite for it. If this mean is infinite, the inequality is trivial. Theorem~\ref{thm:boucheron:bobkov-gaussian} has the integrability as an assumption and no differentiability.
 \item Theorem~10.14: ``$A\in\mathbb R^n$'' must be ``$A\subset\mathbb R^n$''.
 \item Theorem~10.15 is stated for all $t\ge0$ with the open neighbourhoods $A_t=\{x:d(x,A)<t\}$. For $t=0$ the set $A_0$ is empty, and the inequality is false for every $A$ with $P(A)>0$. It holds for $t>0$, and for $t\ge0$ with the closed neighbourhoods; see Theorem~\ref{thm:boucheron:enlargement}.
+\item Theorem~11.8: the inequality $\Sigma^2+\sigma^2\le8\,\mathbb EZ+2\sigma^2$ is false for suprema without absolute values; see Remark~\ref{rem:boucheron:weak-wimpy}.
 \item Remark~14.6: the function $|x|^p$ with $1<p<2$ is given as an example on the whole line. But $1/\Phi''$ is a multiple of $|x|^{2-p}$, which is not
   concave on $\mathbb R$, and the $\Phi$-entropy is not subadditive; see Theorem~\ref{thm:boucheron:abs-power}. The example is correct on $[0,\infty)$, and for $p=2$.
 \item Theorem~14.7: the condition $\tilde Z\le\min_iZ_i$ is not sufficient; see Remark~\ref{rem:boucheron:sobolev}.

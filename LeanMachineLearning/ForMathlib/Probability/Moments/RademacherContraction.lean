@@ -8,6 +8,7 @@ module
 import LeanMachineLearning.ForMathlib.Probability.Moments.Symmetrization
 import LeanMachineLearning.ForMathlib.Analysis.Convex.SecondDifference
 import TauCeti.Logic.Equiv.BitFlip
+import TauCeti.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import TauCeti.Statistics.Learning.Risk.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ConvexIntegrable
@@ -262,5 +263,48 @@ theorem integral_iSup_sum_sq_sub_integral_le [DecidableEq ι] {M : ℝ}
   · simp only [id_eq, h2]
     exact ((integrable_iSup_sum_labelSign_mul μ hfm (fun _ => integrable_const M) hf σ).const_mul
       _).const_mul _
+
+/-- **The weak and the wimpy variance of a bounded process**: if `|f t i x| ≤ M`, the `f t i` are
+centered and `∑ i, 𝔼 f t i (x i) ^ 2 ≤ v` for all `t`, then `𝔼 ⨆ t, ∑ i, f t i (x i) ^ 2` is at most
+`4 M (𝔼 ⨆ t, ∑ i, f t i (x i) + 𝔼 ⨆ t, ∑ i, -f t i (x i)) + v`. -/
+theorem integral_iSup_sum_sq_le {M v : ℝ} (hfm : ∀ t i, Measurable (f t i))
+    (hf : ∀ i, ∀ᵐ x ∂μ i, ∀ t, |f t i x| ≤ M) (hM : 0 ≤ M) (h0 : ∀ t i, ∫ x, f t i x ∂μ i = 0)
+    (hv : ∀ t, ∑ i, ∫ x, f t i x ^ 2 ∂μ i ≤ v) :
+    ∫ z, (⨆ t, ∑ i, f t i (z i) ^ 2) ∂Measure.pi μ ≤
+      4 * M * (∫ z, (⨆ t, ∑ i, f t i (z i)) ∂Measure.pi μ +
+        ∫ z, (⨆ t, ∑ i, -f t i (z i)) ∂Measure.pi μ) + v := by
+  classical
+  have hsq (i : ι) : ∀ᵐ x ∂μ i, ∀ t, |f t i x ^ 2| ≤ M ^ 2 := (hf i).mono fun x hx t => by
+    rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hx t) 2
+  have hc := integrable_comp_iSup_sum_sub_integral μ (fun t i => (hfm t i).pow_const 2)
+    (fun _ => integrable_const _) hsq (convexOn_id convex_univ) monotone_id fun σ =>
+      (integrable_iSup_sum_labelSign_mul μ (fun t i => (hfm t i).pow_const 2)
+        (fun _ => integrable_const _) hsq σ).const_mul 2
+  have hrad : ((2 : ℝ) ^ Fintype.card ι)⁻¹ * ∑ σ : ι → Bool,
+      ∫ z, (⨆ t, ∑ i, labelSign (σ i) * f t i (z i)) ∂Measure.pi μ ≤
+        ∫ z, (⨆ t, ∑ i, f t i (z i)) ∂Measure.pi μ +
+          ∫ z, (⨆ t, ∑ i, -f t i (z i)) ∂Measure.pi μ := by
+    rw [inv_mul_le_iff₀ (by positivity)]
+    refine (Finset.sum_le_card_nsmul _ _ _ fun σ _ => integral_iSup_sum_labelSign_mul_le μ hfm
+      (fun _ => integrable_const M) hf h0 σ).trans_eq ?_
+    simp [mul_add]
+  refine le_trans ?_ (add_le_add_left ((integral_iSup_sum_sq_sub_integral_le μ hfm hf hM).trans
+    (mul_le_mul_of_nonneg_left hrad (by positivity))) v)
+  rw [← sub_le_iff_le_add]
+  have hi := integrable_iSup_sum_labelSign_mul μ (fun t i => (hfm t i).pow_const 2)
+    (fun _ => integrable_const _) hsq fun _ => true
+  simp only [labelSign_true, one_mul] at hi
+  rw [show v = ∫ _z, v ∂Measure.pi μ by simp, ← integral_sub hi (integrable_const _)]
+  refine integral_mono_ae (hi.sub (integrable_const _)) hc ?_
+  filter_upwards [Measure.ae_pi_of_ae hsq] with z hz
+  refine sub_le_iff_le_add.2 (ciSup_le fun t => ?_)
+  have hb : BddAbove (range fun t => ∑ i, (f t i (z i) ^ 2 - ∫ x, f t i x ^ 2 ∂μ i)) := by
+    refine ⟨∑ _i : ι, M ^ 2, forall_mem_range.2 fun t => Finset.sum_le_sum fun i _ => ?_⟩
+    exact (sub_le_self _ (integral_nonneg fun _ => sq_nonneg _)).trans
+      ((le_abs_self _).trans (hz i t))
+  have h1 := le_ciSup hb t
+  have h2 := hv t
+  simp only [Finset.sum_sub_distrib] at h1 ⊢
+  linarith
 
 end ProbabilityTheory

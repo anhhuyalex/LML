@@ -70,7 +70,8 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 10.13–10.15, 10.17 (Gaussian isoperimetric theorem) | **done**, see below; Tau Ceti has only dimension one |
 | 10.16 (differentiability for unions of balls) | not needed, see the generality notes |
 | Exercises of Chapter 10 | not done |
-| 11.1, 11.8–11.11 (variance of suprema) | **missing** |
+| 11.1, 11.10, 11.11 (variance of suprema) | done: `ForMathlib/Probability/Concentration/SupremumVariance.lean`, for countable families without attained suprema |
+| 11.4, 11.8, 11.9 | done, 11.8 corrected: `Moments/{Symmetrization,Desymmetrization,RademacherContraction}.lean`; counterexample in `SupremumVarianceCounterexample.lean` |
 | 11.2, 13.9, 13.10 (Nemirovski) | **missing** |
 | 11.3–11.7 | LML: `Symmetrization.lean`, `RademacherContraction.lean`, `GaussianMaximum*`; lower bound in 11.3 to check |
 | 11.12–11.15 | Tau Ceti: `RademacherSum/Levy.lean`, `IndependentSeries/HoffmannJorgensen.lean`; for suprema to check |
