@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import TauCeti.Probability.Distributions.Gaussian.Affine
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingOscillation
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.MixedPartialDeriv
 public import TauCeti.Analysis.PDE.HeatKernel.GaussWeierstrass
@@ -61,10 +62,7 @@ theorem integral_exp_comp_add_gaussianReal_eq_gaussWeierstrass (hf : Measurable 
   set w : ℝ≥0 := NNReal.mk (s ^ 2) (sq_nonneg s) with hw
   have hw0 : w ≠ 0 := fun h => pow_ne_zero 2 hs (congrArg NNReal.toReal h)
   have hmap : (gaussianReal 0 1).map (fun ξ => x + s * ξ) = gaussianReal x w := by
-    rw [show (fun ξ => x + s * ξ) = (x + ·) ∘ (s * ·) from rfl,
-      ← Measure.map_map (by fun_prop) (by fun_prop), gaussianReal_map_const_mul,
-      gaussianReal_map_const_add]
-    simp [hw]
+    rw [TauCeti.Probability.gaussianReal_map_const_add_const_mul, mul_zero, mul_one, add_zero]
   rw [← integral_map (φ := fun ξ => x + s * ξ) (f := fun y => Real.exp (f y)) (by fun_prop)
     (by fun_prop), hmap, integral_gaussianReal_eq_integral_smul hw0, gaussWeierstrass_def,
     integral_withDensity_eq_integral_toReal_smul (by fun_prop)

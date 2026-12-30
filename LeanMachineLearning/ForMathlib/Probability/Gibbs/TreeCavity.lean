@@ -13,6 +13,7 @@ public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.Pairwise
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ConvexCombination
 public import Mathlib.Analysis.SpecialFunctions.Artanh
 
 /-!
@@ -61,10 +62,9 @@ private theorem exists_lintegral_exp_mul_eq {p : ℤˣ → ℝ≥0∞} (hp : ∀
   set ν : Measure ℤˣ := ∑ t : ℤˣ, ENNReal.ofReal ((p t).toReal / (P + Q)) • Measure.dirac t
     with hν
   have hint : ∀ f : ℤˣ → ℝ, ∫ t, f t ∂ν = (P * f 1 + Q * f (-1)) / (P + Q) := fun f => by
-    rw [hν, integral_finsetSum_measure fun t _ => Integrable.of_finite.smul_measure
-      ENNReal.ofReal_ne_top, sum_units_int]
-    simp only [integral_smul_measure, integral_dirac, smul_eq_mul, ← hP, ← hQ]
-    rw [ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_ofReal (by positivity)]
+    rw [hν, integral_sum_ofReal_smul_measure (fun t _ => by positivity)
+      fun t _ => Integrable.of_finite, sum_units_int]
+    simp only [integral_dirac, smul_eq_mul, ← hP, ← hQ]
     ring
   have : IsProbabilityMeasure ν := by
     constructor

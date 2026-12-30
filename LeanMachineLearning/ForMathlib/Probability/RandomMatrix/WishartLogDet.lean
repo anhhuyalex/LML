@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
 import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LogDet
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RandomMeasureConvergence
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
@@ -268,12 +269,8 @@ theorem tendsto_integral_log_det_wishart
       = ∫ x, Real.log (x + -lam) ∂marchenkoPastur α by
     rw [integral_log_add_marchenkoPastur hα (neg_pos.2 hlam) hq (by linear_combination -heq)]
     ring]
-  refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ => norm_nonneg _) (fun k => ?_) h)
-  rw [← integral_const_mul]
-  have h' := integral_sub (hi k) (integrable_const (∫ x, Real.log (x + -lam) ∂marchenkoPastur α))
-  rw [integral_const, probReal_univ, one_smul] at h'
-  rw [← h']
-  exact norm_integral_le_integral_norm _
+  simp only [← integral_const_mul]
+  exact tendsto_integral_of_tendsto_integral_norm_sub (.of_forall hi) h
 
 /-- **The annealed limit** (the replica symmetric value of Krzakala–Zdeborová, Exercise 3.1): for
 Gaussian matrices `X`, `N → ∞`, `M / N → α > 0`, `λ < 0` and every real `t`,

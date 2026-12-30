@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.MarchenkoPasturConvergence
 public import TauCeti.Probability.RandomMatrix.SampleCovariance.Concentration
 -- The blueprint entry of this file names `marchenkoPastur_ae`, so the root module must import it.
@@ -56,13 +57,10 @@ theorem tendsto_expectedCovarianceSpectralMeasure_of_tendsto_integral_norm {K �
     (h : ∀ f : ℝ →ᵇ ℝ, Tendsto (fun k => ∫ ω, ‖∫ x, f x ∂((X k ω).sampleCovariance.spectralMeasure
       (isHermitian_sampleCovariance _) : Measure ℝ) - ∫ x, f x ∂(μ : Measure ℝ)‖ ∂P k) l (𝓝 0)) :
     Tendsto (fun k => expectedCovarianceSpectralMeasure (hX k)) l (𝓝 μ) := by
-  refine ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.2 fun f =>
-    tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ => norm_nonneg _) (fun k => ?_) (h f))
-  have hi := integral_sub (integrable_integral_spectralMeasure_sampleCovariance (hX k) f)
-    (integrable_const (μ := P k) (∫ x, f x ∂(μ : Measure ℝ)))
-  rw [integral_const, probReal_univ, one_smul] at hi
-  rw [integral_expectedCovarianceSpectralMeasure (hX k) (f.integrable _), ← hi]
-  exact norm_integral_le_integral_norm _
+  refine ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.2 fun f => ?_
+  simp only [integral_expectedCovarianceSpectralMeasure (hX _) (f.integrable _)]
+  exact tendsto_integral_of_tendsto_integral_norm_sub (.of_forall fun k =>
+    integrable_integral_spectralMeasure_sampleCovariance (hX k) f) (h f)
 
 /-- For a real data matrix `y`, seen as a complex one, Tau Ceti's spectral measure of the sample
 covariance matrix is the empirical measure of the eigenvalues of `y yᵀ / N`. -/
