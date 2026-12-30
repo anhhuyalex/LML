@@ -275,18 +275,18 @@ end Average
 
 /-- Summable fourth moments give almost sure convergence to zero. -/
 theorem ae_tendsto_zero_of_lintegral_pow_four_le {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} {X : ℕ → Ω → ℝ} (hX : ∀ n, Measurable (X n)) {C : ℝ≥0}
+    {P : Measure Ω} {X : ℕ → Ω → ℝ} (hX : ∀ n, AEMeasurable (X n) P) {C : ℝ≥0}
     {b : ℕ → ℝ} (hb : Summable b)
     (h : ∀ n, ∫⁻ ω, ENNReal.ofReal (X n ω ^ 4) ∂P ≤ C * ENNReal.ofReal (b n)) :
     ∀ᵐ ω ∂P, Tendsto (fun n => X n ω) atTop (𝓝 0) := by
-  have hm (n : ℕ) : Measurable fun ω => ENNReal.ofReal (X n ω ^ 4) :=
+  have hm (n : ℕ) : AEMeasurable (fun ω => ENNReal.ofReal (X n ω ^ 4)) P :=
     ((hX n).pow_const 4).ennreal_ofReal
   have hsum : ∫⁻ ω, ∑' n, ENNReal.ofReal (X n ω ^ 4) ∂P ≠ ⊤ := by
-    rw [lintegral_tsum fun n => (hm n).aemeasurable]
+    rw [lintegral_tsum hm]
     refine ne_top_of_le_ne_top ?_ (tsum_le_tsum h)
     rw [ENNReal.tsum_mul_left]
     exact ENNReal.mul_ne_top ENNReal.coe_ne_top hb.tsum_ofReal_ne_top
-  filter_upwards [ae_lt_top (Measurable.tsum hm) hsum] with ω hω
+  filter_upwards [ae_lt_top' (AEMeasurable.tsum hm) hsum] with ω hω
   have h1 := ENNReal.tendsto_atTop_zero_of_tsum_ne_top hω.ne
   have h2 := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp h1
   simp only [Function.comp_def, ENNReal.toReal_zero] at h2

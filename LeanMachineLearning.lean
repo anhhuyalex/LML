@@ -619,6 +619,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormConvex
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormDerivative
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormInterpolation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormPosPart
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormPowFour
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormSquare
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProbabilityDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductAverageInjective
@@ -1990,6 +1991,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.MomentTail
 public import LeanMachineLearning.ForMathlib.Probability.Moments.MultilinearMonomials
 public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativeMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativePart
+public import LeanMachineLearning.ForMathlib.Probability.Moments.OneSidedDropMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.OverlappingProducts
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PaleyZygmund
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PositiveMoments
@@ -2738,6 +2740,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConst
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraintThreshold
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HopfieldBoundedPatternLimit
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HopfieldCondensedPattern
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HopfieldFreeEnergyConcentration
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HopfieldRetainedPatterns
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HopfieldSignPatternGap
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.IncrementsAtGoodParameters

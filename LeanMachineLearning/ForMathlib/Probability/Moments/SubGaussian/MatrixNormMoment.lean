@@ -29,6 +29,8 @@ entries are independent and sub-Gaussian with variance proxy `c`; they may have 
 * `ProbabilityTheory.iIndepFun.integral_l2_opNorm_sq_div_pow_le`,
   `ProbabilityTheory.iIndepFun.memLp_and_integral_l2_opNorm_le`: the moments and the mean of the
   norm for independent sub-Gaussian entries.
+* `ProbabilityTheory.integrable_and_integral_l2_opNorm_pow_four_le_of_abs_le`: the fourth moment for
+  independent centered entries in `[-R, R]`.
 
 ## References
 
@@ -146,5 +148,41 @@ theorem iIndepFun.memLp_and_integral_l2_opNorm_le
   have := hA.isProbabilityMeasure
   memLp_and_integral_l2_opNorm_le_of_hasSubgaussianMGF (fun a i => (hc a i).aemeasurable)
     fun _ _ hx hy => hA.hasSubgaussianMGF_inner_toEuclideanLin hc hx hy
+
+/-- Independent centered coordinates in `[-R, R]` are sub-Gaussian with variance proxy `R²`. -/
+theorem exists_hasSubgaussianMGF_eval_pi_of_abs_le {K : Type*} [Fintype K] {ρ : K → Measure ℝ}
+    [∀ k, IsProbabilityMeasure (ρ k)] {R : ℝ} (hR0 : 0 < R) (h0 : ∀ k, ∫ y, y ∂ρ k = 0)
+    (hR : ∀ k, ∀ᵐ y ∂ρ k, |y| ≤ R) :
+    ∃ c : ℝ≥0, (c : ℝ) = R ^ 2 ∧
+      ∀ k, HasSubgaussianMGF (fun x : K → ℝ => x k) c (Measure.pi ρ) := by
+  refine ⟨(‖R - -R‖₊ / 2) ^ 2, ?_, fun k => ?_⟩
+  · have h : ‖R - -R‖ = 2 * R := by
+      rw [sub_neg_eq_add, ← two_mul, Real.norm_of_nonneg (by positivity)]
+    rw [NNReal.coe_pow, NNReal.coe_div, coe_nnNorm, h]
+    simp
+  · refine .of_map (X := id) (measurable_pi_apply k).aemeasurable ?_
+    rw [(measurePreserving_eval ρ k).map_eq]
+    exact hasSubgaussianMGF_of_mem_Icc_of_integral_eq_zero (X := id) aemeasurable_id
+      ((hR k).mono fun y hy => abs_le.1 hy) (h0 k)
+
+/-- **The fourth moment of the norm of a random matrix with bounded entries.** The fourth moment of
+the operator norm of a matrix with independent centered entries in `[-R, R]` is at most a constant
+times `R⁴ (1 + n + m)²`, where `m` and `n` are the numbers of rows and columns. -/
+theorem integrable_and_integral_l2_opNorm_pow_four_le_of_abs_le {ρ : κ × ι → Measure ℝ}
+    [∀ k, IsProbabilityMeasure (ρ k)] {R : ℝ} (hR0 : 0 < R) (h0 : ∀ k, ∫ y, y ∂ρ k = 0)
+    (hR : ∀ k, ∀ᵐ y ∂ρ k, |y| ≤ R) :
+    Integrable (fun x : κ × ι → ℝ => (‖Matrix.of fun a i => x (a, i)‖ ^ 2) ^ 2) (Measure.pi ρ) ∧
+      ∫ x : κ × ι → ℝ, (‖Matrix.of fun a i => x (a, i)‖ ^ 2) ^ 2 ∂Measure.pi ρ ≤
+        (64 * R ^ 2) ^ 2 *
+          (2 ^ 2 * (2 ^ 2 + (1 + 2 * ((Fintype.card ι : ℝ) + Fintype.card κ)) ^ 2)) := by
+  obtain ⟨c, hc, hs⟩ := exists_hasSubgaussianMGF_eval_pi_of_abs_le (ρ := ρ) hR0 h0 hR
+  obtain ⟨h1, h2⟩ := iIndepFun.integral_l2_opNorm_sq_div_pow_le
+    (A := fun x : κ × ι → ℝ => Matrix.of fun a i => x (a, i))
+    (iIndepFun_pi (μ := ρ) (X := fun _ => id) fun _ => aemeasurable_id) (fun a i => hs (a, i)) 2
+  rw [hc] at h1 h2
+  have he (y : ℝ) : (y ^ 2) ^ 2 = (64 * R ^ 2) ^ 2 * (y ^ 2 / (64 * R ^ 2)) ^ 2 := by
+    field_simp
+  simp only [he ‖_‖, integral_const_mul]
+  exact ⟨h1.const_mul _, mul_le_mul_of_nonneg_left h2 (by positivity)⟩
 
 end ProbabilityTheory
