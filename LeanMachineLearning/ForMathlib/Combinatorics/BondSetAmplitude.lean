@@ -89,11 +89,7 @@ private lemma degree_eq_and_odd (a b : E → V) (F : Finset E)
       (#{e ∈ F | a e = x.val ∨ b e = x.val} : ZMod 2) := by
     rw [Finset.sum_apply, ← sum_boole]
     refine sum_congr rfl fun e he ↦ ?_
-    have hloop : a e ≠ b e := fun h ↦ by
-      refine (singleton_nonempty e).ne_empty
-        (hinj (by simpa using he) (by simp : (∅ : Finset E) ∈ _) ?_)
-      simp only [sum_singleton, sum_empty, h]
-      exact funext fun v ↦ CharTwo.add_self_eq_zero _
+    have hloop := Finsupp.ne_of_injOn_sum_boundary a b hinj he
     simp only [Pi.add_apply, Pi.single_apply, eq_comm (a := x.val)]
     by_cases ha : a e = x.val
     · simp [ha, show b e ≠ x.val from fun hb ↦ hloop (ha.trans hb.symm)]
@@ -113,11 +109,7 @@ private lemma hammingNorm_boundary_eq_card_oddVertices (a b : E → V) (F : Fins
     hammingNorm (∑ e ∈ D, (Pi.single (a e.val) 1 + Pi.single (b e.val) 1 : V → ZMod 2)) =
       #(G.oddVertices (D.map φ.toEmbedding)) := by
   classical
-  have hloop (e : F) : a e.val ≠ b e.val := fun h ↦ by
-    refine (singleton_nonempty e.val).ne_empty
-      (hinj (by simp) (by simp : (∅ : Finset E) ∈ _) ?_)
-    simp only [sum_singleton, sum_empty, h]
-    exact funext fun v ↦ CharTwo.add_self_eq_zero _
+  have hloop (e : F) : a e.val ≠ b e.val := Finsupp.ne_of_injOn_sum_boundary a b hinj e.property
   have hrestrict (x : (F.image a ∪ F.image b : Finset V)) :
       (∑ e ∈ D, (Pi.single (a e.val) 1 + Pi.single (b e.val) 1 : V → ZMod 2)) x.val =
         (∑ e ∈ D.map φ.toEmbedding, fun y ↦ if y ∈ e.val then (1 : ZMod 2) else 0) x := by
@@ -161,10 +153,7 @@ private lemma exists_tree_of_bonds [Finite V] (a b : E → V) (F : Finset E)
   have hinj := Finsupp.injOn_sum_boundary_powerset a b F hsplit hcard
   have hsingle (e : F) : {e.val} ∈ (F.powerset : Set (Finset E)) := by
     simp
-  have hloop (e : F) : a e.val ≠ b e.val := fun h ↦ by
-    refine (singleton_nonempty e.val).ne_empty (hinj (hsingle e) (by simp) ?_)
-    simp only [sum_singleton, sum_empty, h]
-    exact funext fun v ↦ CharTwo.add_self_eq_zero _
+  have hloop (e : F) : a e.val ≠ b e.val := Finsupp.ne_of_injOn_sum_boundary a b hinj e.property
   have hedge_inj : Function.Injective edge := fun e e' h ↦ by
     refine Subtype.ext (singleton_injective (hinj (hsingle e) (hsingle e') ?_))
     simp only [sum_singleton]

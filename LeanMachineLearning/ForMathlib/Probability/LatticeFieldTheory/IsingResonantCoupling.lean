@@ -53,6 +53,18 @@ local notation "𝕄[" δ ", " w "]" =>
 local notation "Sq[" σ ", " k "]" =>
   MvPolynomial σ k ⧸ Ideal.span (Set.range fun e : σ ↦ (X e : MvPolynomial σ k) ^ 2)
 
+-- the two ends of a bond, counted modulo two
+local macro "∂[" a:term ", " b:term "]" : term =>
+  `(fun e ↦ (Pi.single ($a e) 1 + Pi.single ($b e) 1 : _ → ZMod 2))
+
+-- `F` is a spanning tree of the support of `t` with all degrees odd
+local macro "𝒜[" a:term ", " b:term ", " t:term ", " F:term "]" : term => `(
+  (∑ e ∈ $F, (Pi.single ($a e) 1 + Pi.single ($b e) 1 : _ → ZMod 2)) = $t ∧
+    (∀ e ∈ $F, $t ($a e) ≠ 0 ∧ $t ($b e) ≠ 0) ∧
+    (∀ W : Finset _, (∀ e ∈ $F, $a e ∈ W ↔ $b e ∈ W) →
+      (∀ e ∈ $F, $a e ∈ W) ∨ ∀ e ∈ $F, $a e ∉ W) ∧
+    #(($F).image $a ∪ ($F).image $b) = #$F + 1)
+
 variable {R A V E : Type*} [CommRing R] [Algebra ℚ R] [CommRing A] [Algebra ℚ A] [Fintype V]
   [DecidableEq V] [Fintype E]
 
@@ -64,7 +76,7 @@ private lemma coupling_sub_generator_mem {N m : ℕ} (π : MvPolynomial E R →+
     (hp₁ : ∀ k : ℤ, ¬((m + 1 : ℕ) : ℤ) ∣ k → IsUnit (((p ^ k : Rˣ) : R) - 1))
     {S T : Matrix (V → ZMod 2) (V → ZMod 2) A}
     (hT : T = exp S * (diagonal (fun s ↦ π (C ((p ^ hammingNorm s : Rˣ) : R))) *
-      𝕄[fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2), fun e ↦ π (X e)]) * exp (-S))
+      𝕄[∂[a, b], fun e ↦ π (X e)]) * exp (-S))
     (hS : ∀ s s', S s s' ∈ (idealOfVars E R).map π)
     (h0 : ∀ s s', (hammingNorm s : ZMod (m + 1)) = hammingNorm s' → S s s' = 0)
     (hC : ∀ s s', (hammingNorm s : ZMod (m + 1)) ≠ hammingNorm s' → T s s' = 0)
@@ -79,9 +91,7 @@ private lemma coupling_sub_generator_mem {N m : ℕ} (π : MvPolynomial E R →+
     with hd
   change T s s' - (d s : A) * log (diagonal (fun s ↦ (((d s)⁻¹ : Aˣ) : A)) * T) s s' ∈ J ^ (m + 1)
   set U := diagonal (fun s ↦ (((d s)⁻¹ : Aˣ) : A)) * T with hU
-  have hI : J ^ (N + 1) = ⊥ := by
-    rw [hJ, ← Ideal.map_pow, ← hker]
-    exact (Ideal.map_eq_bot_iff_le_ker π).2 le_rfl
+  have hI : J ^ (N + 1) = ⊥ := Ideal.map_pow_eq_bot_of_le_ker π hker.ge
   have hU1 (x y) : (U - 1) x y ∈ J := by
     rw [hU, hT]
     exact diagonal_inv_mul_exp_conj_sub_one_mem (d := d) hI
@@ -135,7 +145,7 @@ theorem tree_of_coeff_coupling_ne_zero {N m : ℕ} (hmN : m ≤ N) (π : MvPolyn
     (hp₁ : ∀ k : ℤ, ¬((m + 1 : ℕ) : ℤ) ∣ k → IsUnit (((p ^ k : Rˣ) : R) - 1))
     {S T : Matrix (V → ZMod 2) (V → ZMod 2) A}
     (hT : T = exp S * (diagonal (fun s ↦ π (C ((p ^ hammingNorm s : Rˣ) : R))) *
-      𝕄[fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2), fun e ↦ π (X e)]) * exp (-S))
+      𝕄[∂[a, b], fun e ↦ π (X e)]) * exp (-S))
     (hS : ∀ s s', S s s' ∈ (idealOfVars E R).map π)
     (h0 : ∀ s s', (hammingNorm s : ZMod (m + 1)) = hammingNorm s' → S s s' = 0)
     (hC : ∀ s s', (hammingNorm s : ZMod (m + 1)) ≠ hammingNorm s' → T s s' = 0)
@@ -145,7 +155,7 @@ theorem tree_of_coeff_coupling_ne_zero {N m : ℕ} (hmN : m ≤ N) (π : MvPolyn
     ν.degree = m ∧ (∀ e ∈ ν.support, ν e = 1) ∧
       (∀ W : Finset V, (∀ e ∈ ν.support, a e ∈ W ↔ b e ∈ W) →
         (∀ e ∈ ν.support, a e ∈ W) ∨ ∀ e ∈ ν.support, a e ∉ W) ∧
-      Finsupp.weight (fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2)) ν = t ∧
+      Finsupp.weight (∂[a, b]) ν = t ∧
       (univ.filter fun v ↦ t v ≠ 0) = ν.support.image a ∪ ν.support.image b ∧
       #(ν.support.image a ∪ ν.support.image b) = #ν.support + 1 := by
   have hdiff := coupling_sub_generator_mem π hπ hker a b hp₁ hT hS h0 hC ht hss
@@ -173,7 +183,7 @@ theorem tree_of_coeff_coupling_ne_zero {N m : ℕ} (hmN : m ≤ N) (π : MvPolyn
     (fun x y h ↦ hT ▸ hC x y h) hg
     (hν.trans hmN) hcg
   have hw : Finsupp.weight
-      (fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2)) ν = t := by
+      (∂[a, b]) ν = t := by
     rw [hgen.1]
     obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ := hss
     · rw [sub_zero]
@@ -226,7 +236,7 @@ private lemma hammingNorm_boundary_cast_ne_zero {m : ℕ} (a b : E → V) {F : F
     (hammingNorm (∑ e ∈ D, (Pi.single (a e.val) 1 + Pi.single (b e.val) 1 : V → ZMod 2)) :
       ZMod (m + 1)) ≠ 0 := by
   classical
-  set δ := fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2) with hδ
+  set δ := ∂[a, b] with hδ
   set B := D.map (Function.Embedding.subtype (· ∈ F)) with hBdef
   have hB : B ⊆ F := map_subtype_subset D
   have hBF : B ≠ F := fun h ↦ hD <| Finset.map_injective (Function.Embedding.subtype (· ∈ F)) <|
@@ -349,7 +359,7 @@ theorem coeff_coupling_eq_weakOrderSum [DecidableEq E] {k B : Type*} [Field k] [
     (hker : RingHom.ker π = idealOfVars E k ^ (N + 1)) (a b : E → V) {ζ : k}
     (hζ : IsPrimitiveRoot ζ (m + 1)) {S T : Matrix (V → ZMod 2) (V → ZMod 2) B}
     (hT : T = exp S * (diagonal (fun s ↦ π (C (ζ ^ hammingNorm s))) *
-      𝕄[fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2), fun e ↦ π (X e)]) * exp (-S))
+      𝕄[∂[a, b], fun e ↦ π (X e)]) * exp (-S))
     (hS : ∀ s s', S s s' ∈ (idealOfVars E k).map π)
     (h0 : ∀ s s', (hammingNorm s : ZMod (m + 1)) = hammingNorm s' → S s s' = 0)
     (hC : ∀ s s', (hammingNorm s : ZMod (m + 1)) ≠ hammingNorm s' → T s s' = 0)
@@ -365,7 +375,7 @@ theorem coeff_coupling_eq_weakOrderSum [DecidableEq E] {k B : Type*} [Field k] [
             (Pi.single (a e.val) 1 + Pi.single (b e.val) 1 : V → ZMod 2)) *
           Ring.inverse (1 - ζ ^ hammingNorm (∑ e ∈ D,
             (Pi.single (a e.val) 1 + Pi.single (b e.val) 1 : V → ZMod 2)))) univ := by
-  set δ := fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2) with hδ
+  set δ := ∂[a, b] with hδ
   set x : F → Sq[F, k] := fun e ↦ Ideal.Quotient.mk _ (X e) with hx
   obtain ⟨ψ, hψπ, hψX, hψC, hψJ⟩ := exists_ringHom_restrict_bonds π hπ hker hFN
   -- the normal form of the bonds of `F` alone
@@ -388,9 +398,7 @@ theorem coeff_coupling_eq_weakOrderSum [DecidableEq E] {k B : Type*} [Field k] [
       exact hammingNorm_boundary_cast_ne_zero a b hinj hFt ht htouch hD hD'
   rw [huniv] at hX
   -- it is the image of the normal form, by uniqueness
-  have hI : (idealOfVars E k).map π ^ (N + 1) = ⊥ := by
-    rw [← Ideal.map_pow, ← hker]
-    exact (Ideal.map_eq_bot_iff_le_ker π).2 le_rfl
+  have hI := Ideal.map_pow_eq_bot_of_le_ker π hker.ge
   have hJ : Ideal.span (Set.range x) ^ (Fintype.card F + 1) = ⊥ := by
     have h : Ideal.span (Set.range x) = (idealOfVars F k).map (Ideal.Quotient.mk _) := by
       rw [idealOfVars, Ideal.map_span, ← Set.range_comp]
@@ -455,18 +463,14 @@ private lemma exists_tree_of_coeff_coupling_ne_zero [DecidableEq E] {k B : Type*
     (a b : E → V) {ζ : k} (hζ : IsPrimitiveRoot ζ (m + 1))
     {S T : Matrix (V → ZMod 2) (V → ZMod 2) B}
     (hT : T = exp S * (diagonal (fun s ↦ π (C (ζ ^ hammingNorm s))) *
-      𝕄[fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2), fun e ↦ π (X e)]) * exp (-S))
+      𝕄[∂[a, b], fun e ↦ π (X e)]) * exp (-S))
     (hS : ∀ s s', S s s' ∈ (idealOfVars E k).map π)
     (h0 : ∀ s s', (hammingNorm s : ZMod (m + 1)) = hammingNorm s' → S s s' = 0)
     (hC : ∀ s s', (hammingNorm s : ZMod (m + 1)) ≠ hammingNorm s' → T s s' = 0)
     {t : V → ZMod 2} (ht : hammingNorm t = m + 1) {f : MvPolynomial E k} (hf : π f = T t 0)
     {ν : E →₀ ℕ} (hν : ν.degree ≤ m) (hcoeff : f.coeff ν ≠ 0) :
     ∃ F ∈ univ.filter (fun F : Finset E ↦
-        (∑ e ∈ F, (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2)) = t ∧
-          (∀ e ∈ F, t (a e) ≠ 0 ∧ t (b e) ≠ 0) ∧
-          (∀ W : Finset V, (∀ e ∈ F, a e ∈ W ↔ b e ∈ W) →
-            (∀ e ∈ F, a e ∈ W) ∨ ∀ e ∈ F, a e ∉ W) ∧
-          #(F.image a ∪ F.image b) = #F + 1),
+        𝒜[a, b, t, F]),
       ∑ e ∈ F, Finsupp.single e 1 = ν := by
   set p : kˣ := Units.mk0 ζ (hζ.ne_zero m.succ_ne_zero) with hp
   have hp' : IsPrimitiveRoot p (m + 1) := IsPrimitiveRoot.coe_units_iff.1 hζ
@@ -474,7 +478,7 @@ private lemma exists_tree_of_coeff_coupling_ne_zero [DecidableEq E] {k B : Type*
     isUnit_iff_ne_zero.2 <| sub_ne_zero.2 fun h ↦
       hj ((hp'.zpow_eq_one_iff_dvd j).1 (Units.ext h))
   have hT' : T = exp S * (diagonal (fun s ↦ π (C ((p ^ hammingNorm s : kˣ) : k))) *
-      𝕄[fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2), fun e ↦ π (X e)]) *
+      𝕄[∂[a, b], fun e ↦ π (X e)]) *
         exp (-S) := by
     simpa only [hp, Units.val_pow_eq_pow_val, Units.val_mk0] using hT
   obtain ⟨-, h1, hsplit, hw, himage, hcard⟩ := tree_of_coeff_coupling_ne_zero hmN π hπ hker a b
@@ -502,17 +506,13 @@ theorem coupling_sub_sum_trees_mem [DecidableEq E] {k B : Type*} [Field k] [Char
     (a b : E → V) {ζ : k} (hζ : IsPrimitiveRoot ζ (m + 1))
     {S T : Matrix (V → ZMod 2) (V → ZMod 2) B}
     (hT : T = exp S * (diagonal (fun s ↦ π (C (ζ ^ hammingNorm s))) *
-      𝕄[fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2), fun e ↦ π (X e)]) * exp (-S))
+      𝕄[∂[a, b], fun e ↦ π (X e)]) * exp (-S))
     (hS : ∀ s s', S s s' ∈ (idealOfVars E k).map π)
     (h0 : ∀ s s', (hammingNorm s : ZMod (m + 1)) = hammingNorm s' → S s s' = 0)
     (hC : ∀ s s', (hammingNorm s : ZMod (m + 1)) ≠ hammingNorm s' → T s s' = 0)
     {t : V → ZMod 2} (ht : hammingNorm t = m + 1) {f : MvPolynomial E k} (hf : π f = T t 0) :
     f - ∑ F : Finset E with
-        (∑ e ∈ F, (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2)) = t ∧
-          (∀ e ∈ F, t (a e) ≠ 0 ∧ t (b e) ≠ 0) ∧
-          (∀ W : Finset V, (∀ e ∈ F, a e ∈ W ↔ b e ∈ W) →
-            (∀ e ∈ F, a e ∈ W) ∨ ∀ e ∈ F, a e ∉ W) ∧
-          #(F.image a ∪ F.image b) = #F + 1,
+        𝒜[a, b, t, F],
       C (weakOrderSum (A := Empty) Empty.elim Empty.elim (∅ : Set Empty)
         (fun D : Finset F ↦ ζ ^ hammingNorm (∑ e ∈ D,
             (Pi.single (a e.val) 1 + Pi.single (b e.val) 1 : V → ZMod 2)) *
@@ -521,11 +521,7 @@ theorem coupling_sub_sum_trees_mem [DecidableEq E] {k B : Type*} [Field k] [Char
         ∏ e ∈ F, X e ∈ idealOfVars E k ^ (m + 1) := by
   classical
   set 𝒯 := univ.filter fun F : Finset E ↦
-    (∑ e ∈ F, (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2)) = t ∧
-      (∀ e ∈ F, t (a e) ≠ 0 ∧ t (b e) ≠ 0) ∧
-      (∀ W : Finset V, (∀ e ∈ F, a e ∈ W ↔ b e ∈ W) →
-        (∀ e ∈ F, a e ∈ W) ∨ ∀ e ∈ F, a e ∉ W) ∧
-      #(F.image a ∪ F.image b) = #F + 1 with h𝒯
+    𝒜[a, b, t, F] with h𝒯
   set W : Finset E → k := fun F ↦ weakOrderSum (A := Empty) Empty.elim Empty.elim (∅ : Set Empty)
     (fun D : Finset F ↦ ζ ^ hammingNorm (∑ e ∈ D,
         (Pi.single (a e.val) 1 + Pi.single (b e.val) 1 : V → ZMod 2)) *
@@ -552,11 +548,7 @@ theorem coupling_sub_sum_trees_mem [DecidableEq E] {k B : Type*} [Field k] [Char
 -- The sum over the all odd spanning trees of `t` of their tree amplitudes.
 local macro "𝒫[" a:term ", " b:term ", " ζ:term ", " t:term "]" : term => `(
   ∑ F : Finset _ with
-    (∑ e ∈ F, (Pi.single ($a e) 1 + Pi.single ($b e) 1 : _ → ZMod 2)) = $t ∧
-      (∀ e ∈ F, $t ($a e) ≠ 0 ∧ $t ($b e) ≠ 0) ∧
-      (∀ W : Finset _, (∀ e ∈ F, $a e ∈ W ↔ $b e ∈ W) →
-        (∀ e ∈ F, $a e ∈ W) ∨ ∀ e ∈ F, $a e ∉ W) ∧
-      #(F.image $a ∪ F.image $b) = #F + 1,
+    𝒜[$a, $b, $t, F],
     C (weakOrderSum (A := Empty) Empty.elim Empty.elim (∅ : Set Empty)
       (fun D : Finset F ↦ $ζ ^ hammingNorm (∑ e ∈ D,
           (Pi.single ($a e.val) 1 + Pi.single ($b e.val) 1 : _ → ZMod 2)) *
@@ -616,16 +608,14 @@ private lemma sum_coupling_mul_eq_sum_sq [DecidableEq E] {k B : Type*} [Field k]
     (hζ : IsPrimitiveRoot ζ (m + 1))
     {S T : Matrix (V → ZMod 2) (V → ZMod 2) B}
     (hT : T = exp S * (diagonal (fun s ↦ π (C (ζ ^ hammingNorm s))) *
-      𝕄[fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2),
+      𝕄[∂[a, b],
         fun e ↦ π (X e)]) * exp (-S))
     (hS : ∀ s s', S s s' ∈ (idealOfVars E k).map π)
     (h0 : ∀ s s', (hammingNorm s : ZMod (m + 1)) = hammingNorm s' → S s s' = 0)
     (hC : ∀ s s', (hammingNorm s : ZMod (m + 1)) ≠ hammingNorm s' → T s s' = 0) :
     ∑ t : V → ZMod 2 with hammingNorm t = m + 1, T 0 t * T t 0 =
       π (∑ t : V → ZMod 2 with hammingNorm t = m + 1, 𝒫[a, b, ζ, t] ^ 2) := by
-  have hnil : (idealOfVars E k).map π ^ (2 * m + 1) = ⊥ := by
-    rw [← Ideal.map_pow, ← hker]
-    exact (Ideal.map_eq_bot_iff_le_ker π).2 le_rfl
+  have hnil := Ideal.map_pow_eq_bot_of_le_ker π hker.ge
   set d : (V → ZMod 2) → Bˣ := fun s ↦
     Units.map (π.comp C).toMonoidHom (Units.mk0 ζ (hζ.ne_zero m.succ_ne_zero) ^ hammingNorm s)
     with hd
@@ -634,13 +624,10 @@ private lemma sum_coupling_mul_eq_sum_sq [DecidableEq E] {k B : Type*} [Field k]
   refine sum_congr rfl fun t ht ↦ ?_
   replace ht := (mem_filter.1 ht).2
   set M : Matrix (V → ZMod 2) (V → ZMod 2) B :=
-    𝕄[fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2), fun e ↦ π (X e)] with hM
+    𝕄[∂[a, b], fun e ↦ π (X e)] with hM
   have hsymm : T 0 t = T t 0 := by
-    have hMs : Mᵀ = M := by
-      ext s s'
-      have hs : s - s' = s' - s := funext fun v ↦ by
-        rw [Pi.sub_apply, Pi.sub_apply, CharTwo.sub_eq_add, CharTwo.sub_eq_add, add_comm]
-      simp only [hM, transpose_apply, of_apply, hs]
+    have hMs : Mᵀ = M :=
+      transpose_convolution _ _ fun s ↦ funext fun v ↦ ZMod.neg_eq_self_mod_two _
     have hM1 : ∀ i j, (M - 1) i j ∈ (idealOfVars E k).map π :=
       convolution_sub_one_mem _ _ fun e ↦ Ideal.mem_map_of_mem π (Ideal.subset_span ⟨e, rfl⟩)
     have hD : (diagonal fun s ↦ (d s : B)) = diagonal fun s ↦ π (C (ζ ^ hammingNorm s)) := by
@@ -673,7 +660,7 @@ private lemma sum_map_coupling_eq_sum_sq [DecidableEq E] {R k : Type*} [CommRing
     (hζ : IsPrimitiveRoot ζ (m + 1)) (g : R →+* k) {p : Rˣ} (hgp : g p = ζ)
     {S T : Matrix (V → ZMod 2) (V → ZMod 2) (MvPolynomial E R ⧸ idealOfVars E R ^ (2 * m + 1))}
     (hT : T = exp S * (diagonal (fun s ↦ Ideal.Quotient.mk _ (C ((p ^ hammingNorm s : Rˣ) : R))) *
-      𝕄[fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2),
+      𝕄[∂[a, b],
         fun e ↦ Ideal.Quotient.mk _ (X e)]) * exp (-S))
     (hS : ∀ s s', S s s' ∈ (idealOfVars E R).map (Ideal.Quotient.mk _))
     (h0 : ∀ s s', (hammingNorm s : ZMod (m + 1)) = hammingNorm s' → S s s' = 0)
@@ -689,12 +676,10 @@ private lemma sum_map_coupling_eq_sum_sq [DecidableEq E] {R k : Type*} [CommRing
     simp [hG, Ideal.quotientMap_mk]
   have hGX (e : E) : G (Ideal.Quotient.mk _ (X e)) = Ideal.Quotient.mk _ (X e) := by
     simp [hG, Ideal.quotientMap_mk]
-  have hnil : (idealOfVars E R).map (Ideal.Quotient.mk (idealOfVars E R ^ (2 * m + 1))) ^
-      (2 * m + 1) = ⊥ := by
-    rw [← Ideal.map_pow]
-    exact Ideal.map_quotient_self _
+  have hnil := Ideal.map_pow_eq_bot_of_le_ker (I := idealOfVars E R) (n := 2 * m + 1)
+    (Ideal.Quotient.mk (idealOfVars E R ^ (2 * m + 1))) Ideal.mk_ker.ge
   have hTG : T.map G = exp (S.map G) * (diagonal (fun s ↦ Ideal.Quotient.mk _
-      (C (ζ ^ hammingNorm s))) * 𝕄[fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2),
+      (C (ζ ^ hammingNorm s))) * 𝕄[∂[a, b],
         fun e ↦ Ideal.Quotient.mk _ (X e)]) * exp (-S.map G) := by
     have hD : (diagonal fun s : V → ZMod 2 ↦
         (Ideal.Quotient.mk (idealOfVars E R ^ (2 * m + 1)))
@@ -736,7 +721,7 @@ theorem exists_eigenvalue_first_residue_sum_trees [DecidableEq E] {k : Type*} [F
       v 0 = 1 ∧ lam - 1 ∈ (idealOfVars E (RatFunc k)).map (Ideal.Quotient.mk _) ∧
       (diagonal (fun s : V → ZMod 2 ↦ (Ideal.Quotient.mk _ (C (RatFunc.X ^ hammingNorm s)) :
           MvPolynomial E (RatFunc k) ⧸ idealOfVars E (RatFunc k) ^ (2 * m + 1))) *
-        𝕄[fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2),
+        𝕄[∂[a, b],
           fun e ↦ (Ideal.Quotient.mk _ (X e) :
             MvPolynomial E (RatFunc k) ⧸ idealOfVars E (RatFunc k) ^ (2 * m + 1))]).mulVec v =
         lam • v ∧
@@ -800,11 +785,7 @@ private lemma exists_nonneg_sum_trees [DecidableEq E] {ι : Type*} (a b : E → 
       aeval (fun e ↦ (X (dir e) : MvPolynomial ι ℂ))
           𝒫[a, b, Complex.exp (Real.pi * Complex.I / r), t] =
         (-1) ^ (r - 1) * ∑ F : Finset E with
-          (∑ e ∈ F, (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2)) = t ∧
-            (∀ e ∈ F, t (a e) ≠ 0 ∧ t (b e) ≠ 0) ∧
-            (∀ W : Finset V, (∀ e ∈ F, a e ∈ W ↔ b e ∈ W) →
-              (∀ e ∈ F, a e ∈ W) ∨ ∀ e ∈ F, a e ∉ W) ∧
-            #(F.image a ∪ F.image b) = #F + 1,
+          𝒜[a, b, t, F],
           monomial (∑ e ∈ F, Finsupp.single (dir e) 1) (c F : ℂ) := by
   classical
   have key (F : Finset E) : ∃ c : ℝ, 0 ≤ c ∧
@@ -819,10 +800,7 @@ private lemma exists_nonneg_sum_trees [DecidableEq E] {ι : Type*} (a b : E → 
             Ring.inverse (1 - Complex.exp (Real.pi * Complex.I / r) ^ hammingNorm (∑ e ∈ D,
               (Pi.single (a e.val) 1 + Pi.single (b e.val) 1 : V → ZMod 2)))) univ =
           (-1) ^ (r - 1) * (c : ℂ)) := by
-    by_cases h : (∑ e ∈ F, (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2)) = t ∧
-        (∀ e ∈ F, t (a e) ≠ 0 ∧ t (b e) ≠ 0) ∧
-        (∀ W : Finset V, (∀ e ∈ F, a e ∈ W ↔ b e ∈ W) →
-          (∀ e ∈ F, a e ∈ W) ∨ ∀ e ∈ F, a e ∉ W) ∧ #(F.image a ∪ F.image b) = #F + 1
+    by_cases h : 𝒜[a, b, t, F]
     swap
     · exact ⟨0, le_rfl, fun h1 h2 h3 h4 ↦ absurd ⟨h1, h2, h3, h4⟩ h⟩
     obtain ⟨hFt, htouch, hsplit, hcard⟩ := h
@@ -866,11 +844,7 @@ theorem coeff_aeval_sum_sq_trees_ne_zero [DecidableEq E] {ι : Type*} (a b : E �
   choose! c hc0 hcpos hc using key
   set n : Finset E → ι →₀ ℕ := fun F ↦ ∑ e ∈ F, Finsupp.single (dir e) 1 with hn
   set 𝒯 : (V → ZMod 2) → Finset (Finset E) := fun t ↦ univ.filter fun F ↦
-    (∑ e ∈ F, (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2)) = t ∧
-      (∀ e ∈ F, t (a e) ≠ 0 ∧ t (b e) ≠ 0) ∧
-      (∀ W : Finset V, (∀ e ∈ F, a e ∈ W ↔ b e ∈ W) →
-        (∀ e ∈ F, a e ∈ W) ∨ ∀ e ∈ F, a e ∉ W) ∧
-      #(F.image a ∪ F.image b) = #F + 1 with h𝒯
+    𝒜[a, b, t, F] with h𝒯
   have hsq : aeval (fun e ↦ (X (dir e) : MvPolynomial ι ℂ))
       (∑ t : V → ZMod 2 with hammingNorm t = 2 * r,
         𝒫[a, b, Complex.exp (Real.pi * Complex.I / r), t] ^ 2) =

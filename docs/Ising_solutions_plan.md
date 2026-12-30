@@ -1258,3 +1258,12 @@ Duplicates and generalizations (29 December, after the continuity results):
   with degree bounds in place of the subring argument. Check whether it follows from
   `algebraicIndependent_of_sum_coeff_notMem_closure`; degrees are not preserved by subring closure, so a common
   lemma would take a filtration as parameter.
+- [x] Duplicate pass (29 December, after the sum over trees): the no-loop argument is
+  `Finsupp.ne_of_injOn_sum_boundary`; symmetry of convolution matrices is `Matrix.transpose_convolution`;
+  the tree predicate and the bond boundary are local notations in `IsingResonantCoupling.lean`.
+- [ ] `IsingResonantCoupling.lean` has 880 lines: split the statements at a root of unity (tree coefficients,
+  first residue, nonvanishing) from the combinatorial ones over a general ring before adding more.
+- [ ] Generalizations kept for now: bonds with more than two ends (the tree and degree arguments use two,
+  no caller); an arbitrary lattice is already allowed in `coeff_aeval_sum_sq_trees_ne_zero` up to four
+  bonds per site (more bonds give degree five and no product formula); spins in `ZMod 2` only (the
+  boundary arguments use characteristic two).

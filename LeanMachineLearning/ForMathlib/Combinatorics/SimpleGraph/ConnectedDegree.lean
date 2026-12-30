@@ -273,6 +273,17 @@ theorem eq_one_of_hammingNorm_weight_boundary_eq (a b : E → V) (ν : E →₀ 
     Nat.one_le_iff_ne_zero.2 (Finsupp.mem_support_iff.1 he)).1 hsum e he).symm
 
 omit [Fintype V] in
+/-- A bond of a set whose subsets have distinct boundaries has two different ends. -/
+theorem ne_of_injOn_sum_boundary (a b : E → V) {F : Finset E}
+    (hinj : Set.InjOn (fun B : Finset E ↦ ∑ e ∈ B,
+      (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2)) F.powerset) {e : E} (he : e ∈ F) :
+    a e ≠ b e := fun h ↦ by
+  refine (singleton_nonempty e).ne_empty
+    (hinj (by simpa using he) (by simp : (∅ : Finset E) ∈ _) ?_)
+  simp only [sum_singleton, sum_empty, h]
+  exact funext fun v ↦ CharTwo.add_self_eq_zero _
+
+omit [Fintype V] in
 /-- **Distinct boundaries**: if the bonds of `F` cannot be split into two parts with no common
 vertex and touch one vertex more than there are bonds, so form a tree, then different sets of them
 have different boundaries modulo two. -/

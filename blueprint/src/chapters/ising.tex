@@ -3893,7 +3893,7 @@ $\sigma \in \{-1, 1\}^\iota$.
 
 \begin{lemma}[Trees have distinct boundaries]
   \label{lem:tree_boundary_injective}
-  \lean{Finsupp.injOn_sum_boundary_powerset}
+  \lean{Finsupp.injOn_sum_boundary_powerset, Finsupp.ne_of_injOn_sum_boundary}
   \leanok
   Let the bonds of $F$ be connected and touch $\# F + 1$ vertices. Then different subsets of $F$ have different
   boundaries modulo two.
@@ -3919,7 +3919,7 @@ $\sigma \in \{-1, 1\}^\iota$.
 
 \begin{theorem}[Symmetry of the normal form]
   \label{thm:normal_form_symm}
-  \lean{Matrix.weight_mul_normalForm_symm}
+  \lean{Matrix.weight_mul_normalForm_symm, Matrix.transpose_convolution}
   \leanok
   Let $M$ be symmetric and $N$ the normal form of $\mathrm{diag}(d) M$. Then $d_i N_{ji} = N_{ij} d_j$, so
   $N_{ij} = N_{ji}$ between states of the same invertible weight. This is not in the source.

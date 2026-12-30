@@ -65,6 +65,14 @@ theorem convolution_sub_one_mem (hw : ∀ e, w e ∈ I) (s s' : H) :
     Matrix.one_apply, apply_ite (Ideal.Quotient.mk I), map_one, map_zero]
   simp only [sub_eq_zero, eq_comm, sub_self]
 
+omit [Algebra ℚ A] [Fintype H] in
+/-- A convolution matrix over an elementary abelian `2`-group is symmetric. -/
+theorem transpose_convolution (hH : ∀ h : H, -h = h) :
+    (of (fun s s' ↦ Z[w, s' - s]) : Matrix H H A)ᵀ = of (fun s s' ↦ Z[w, s' - s]) := by
+  ext s s'
+  have h : s - s' = s' - s := by rw [← neg_sub, hH]
+  simp only [transpose_apply, of_apply, h]
+
 /-- **The resonant normal form** of a perturbed diagonal convolution matrix (Li, Li, Qi and Sun,
 Lemma A.3). -/
 theorem existsUnique_exp_conj_convolution (hI : I ^ (N + 1) = ⊥) (hw : ∀ e, w e ∈ I)
