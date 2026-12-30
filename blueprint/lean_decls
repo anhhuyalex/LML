@@ -17007,3 +17007,5 @@ SimpleGraph.IsTree.card_branch_add_card_branch
 Matrix.exists_isIdempotentElem_of_map_eq_single
 Matrix.exists_pow_apply_sub_mem_pow
 Matrix.pow_apply_mem_pow
+Finset.image_add_subset_box_iff
+Finset.sum_neg_one_pow_card_mul_card_translates

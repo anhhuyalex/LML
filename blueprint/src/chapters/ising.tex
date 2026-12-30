@@ -3407,6 +3407,21 @@ $\sigma \in \{-1, 1\}^\iota$.
   $T^N = \mu^N P + (T (1 - P))^N$ and $T (1 - P) \equiv 0$.
 \end{proof}
 
+\begin{lemma}[Translates of a finite set inside a box]
+  \label{lem:box_translates}
+  \lean{Finset.image_add_subset_box_iff, Finset.sum_neg_one_pow_card_mul_card_translates}
+  \leanok
+  Let $\iota$ be finite, $s \subset \mathbb{Z}^\iota$ finite and nonempty, and $w_i$ the width of $s$ in the
+  direction $i$. The translations keeping $s$ inside the box $\prod_i [0, n_i)$ form a box with sides $n_i - w_i$.
+  If $w_i < n_i$ for all $i$, then $\sum_{T \subseteq \iota} (-1)^{|T|} N(n - 1_T) = 1$, where $N(n)$ is the number
+  of these translations. This is the placement count in the proof of Lemma A.2 of Li, Li, Qi and Sun
+  (arXiv:2612.02396), there for $\mathbb{Z}^3$.
+\end{lemma}
+\begin{proof}\leanok
+  $N(n - 1_T) = \prod_{i \notin T} (n_i - w_i) \prod_{i \in T} (n_i - w_i - 1)$, and the signed sum factorizes as
+  $\prod_i \big((n_i - w_i) - (n_i - w_i - 1)\big) = 1$.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}
