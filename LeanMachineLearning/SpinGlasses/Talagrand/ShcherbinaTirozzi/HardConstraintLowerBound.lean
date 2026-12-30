@@ -8,8 +8,8 @@ module
 import LeanMachineLearning.ForMathlib.Analysis.Convex.SmoothCutoff
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialRate
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianIsoperimetry
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.RandomHalfspaces
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianNeighborhood
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.DisorderConcentration
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ExternalFieldShift
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.FreeEnergyLimit
@@ -78,13 +78,13 @@ namespace SpinGlasses
 variable {N M : ℕ}
 
 /-- **Disorders far from a set of probability at least one half are rare.** All but
-`2 exp (-t² N / 8)` of the disorder is within the distance `t √N` of the set, if `t √N ≥ 4`. -/
+`exp (-t² N / 2) / 2` of the disorder is within the distance `t √N` of the set. -/
 private theorem measureReal_not_exists_near_le {A : Set Dis[N, M]}
-    (hA : MeasurableSet A) (hAP : 1 / 2 ≤ law[N, M].real A) {t : ℝ} (ht : 0 ≤ t)
-    (htN : 16 ≤ t ^ 2 * N) :
+    (hA : MeasurableSet A) (hAP : 1 / 2 ≤ law[N, M].real A) {t : ℝ} (ht : 0 < t)
+    (hN : 0 < N) :
     law[N, M].real {d | ¬∃ d' ∈ A, ∑ k, ‖(WithLp.toLp 2 (d.1 k) : ℝ^N) - WithLp.toLp 2 (d'.1 k)‖ ^ 2
       + ‖(WithLp.toLp 2 d.2 : ℝ^N) - WithLp.toLp 2 d'.2‖ ^ 2 ≤ t ^ 2 * N} ≤
-      2 * Real.exp (-(t ^ 2 * N / 8)) := by
+      Real.exp (-(t ^ 2 * N / 2)) / 2 := by
   have hmp := measurePreserving_stdGaussian_shcherbinaTirozziDisorder N M
   set Ψ := fun ω : EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N) =>
     ((fun k i => ω (Sum.inl (k, i)), fun i => ω (Sum.inr i)) :
@@ -99,13 +99,9 @@ private theorem measureReal_not_exists_near_le {A : Set Dis[N, M]}
     ext (p | i) <;> rfl
   have hΦmp : MeasurePreserving Φ law[N, M] (stdGaussian _) :=
     ⟨hΦm, by rw [← hmp.map_eq, Measure.map_map hΦm hmp.measurable, hΦΨ, Measure.map_id]⟩
-  have hs : 4 ≤ t * √N := by
-    refine le_of_sq_le_sq ?_ (by positivity)
-    rw [mul_pow, Real.sq_sqrt N.cast_nonneg]
-    linarith only [htN]
   have hAE : 1 / 2 ≤ (stdGaussian _).real (Ψ ⁻¹' A) := by
     rwa [hmp.measureReal_preimage hA.nullMeasurableSet]
-  have h1 := measureReal_stdGaussian_le_infDist_le hAE hs
+  have h1 := measureReal_stdGaussian_le_infDist_le hAE (t := t * √N) (by positivity)
   rw [← hΦmp.measureReal_preimage (measurableSet_le measurable_const
     (Metric.continuous_infDist_pt _).measurable).nullMeasurableSet, neg_div, mul_pow,
     Real.sq_sqrt N.cast_nonneg] at h1
@@ -160,17 +156,10 @@ private theorem exists_measureReal_not_solvable_le {α₀ T : ℝ} (hα₀ : α�
   rw [PiLp.inner_apply]
   simp only [RCLike.inner_apply, conj_trivial, dotProduct, mul_comm]
 
-/-- A dimension above `1 + 16 / t²` is positive and satisfies `16 ≤ t² N`. -/
-private theorem pos_and_le_sq_mul_of_lt {N : ℕ} {t : ℝ} (ht : 0 < t) (h : 1 + 16 / t ^ 2 < N) :
-    0 < N ∧ 16 ≤ t ^ 2 * N := by
-  have h1 : 0 < 16 / t ^ 2 := by positivity
-  refine ⟨Nat.cast_pos.1 (h1.trans (by linarith only [h])), ?_⟩
-  linarith only [(div_le_iff₀ (by positivity)).1 (by linarith only [h] : 16 / t ^ 2 ≤ N)]
-
 /-- Two exponentially small quantities are at most `K exp (-n / K)` for a large `K`. -/
 private theorem add_exp_le_mul_exp_neg_div {a c' K n : ℝ} (hn : 0 ≤ n) (ha : 0 < a) (hc' : 0 < c')
-    (hK : max 6 (min a c')⁻¹ ≤ K) :
-    2 * Real.exp (-(a * n)) + 4 * Real.exp (-c' * n) ≤ K * Real.exp (-n / K) := by
+    (hK : max 5 (min a c')⁻¹ ≤ K) :
+    Real.exp (-(a * n)) / 2 + 4 * Real.exp (-c' * n) ≤ K * Real.exp (-n / K) := by
   have hc : 0 < min a c' := lt_min ha hc'
   have h1 : Real.exp (-(a * n)) ≤ Real.exp (-(min a c' * n)) :=
     Real.exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_right (min_le_left _ _) hn))
@@ -179,17 +168,17 @@ private theorem add_exp_le_mul_exp_neg_div {a c' K n : ℝ} (hn : 0 ≤ n) (ha :
     exact Real.exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_right (min_le_right _ _) hn))
   have h3 : Real.exp (-(min a c' * n)) = Real.exp (-n / (min a c')⁻¹) := by
     rw [div_inv_eq_mul]; ring_nf
-  have h4 := Real.mul_exp_neg_div_le_mul_exp_neg_div (inv_pos.2 hc) (le_max_right 6 _) hn
+  have h4 := Real.mul_exp_neg_div_le_mul_exp_neg_div (inv_pos.2 hc) (le_max_right 5 _) hn
   have h5 := Real.mul_exp_neg_div_le_mul_exp_neg_div (x := n)
-    (show 0 < max 6 (min a c')⁻¹ by positivity) hK hn
-  have h6 : Real.exp (-n / (min a c')⁻¹) ≤ Real.exp (-n / max 6 (min a c')⁻¹) := by
+    (show 0 < max 5 (min a c')⁻¹ by positivity) hK hn
+  have h6 : Real.exp (-n / (min a c')⁻¹) ≤ Real.exp (-n / max 5 (min a c')⁻¹) := by
     refine Real.exp_le_exp.2 ?_
     rw [neg_div, neg_div, neg_le_neg_iff]
     exact div_le_div_of_nonneg_left hn (inv_pos.2 hc) (le_max_right _ _)
-  have h7 := mul_le_mul_of_nonneg_right (le_max_left 6 (min a c')⁻¹)
-    (Real.exp_pos (-n / max 6 (min a c')⁻¹)).le
+  have h7 := mul_le_mul_of_nonneg_right (le_max_left 5 (min a c')⁻¹)
+    (Real.exp_pos (-n / max 5 (min a c')⁻¹)).le
   rw [h3] at h1 h2
-  linarith only [h1, h2, h5, h6, h7]
+  linarith only [h1, h2, h5, h6, h7, Real.exp_pos (-n / (min a c')⁻¹)]
 
 /-- **The free energy of steep penalties bounds the partition function of the hard constraints from
 below.** Fix a compact set of the parameters with load less than two, bounds `T, C ≥ 0` and `ε > 0`.
@@ -224,19 +213,19 @@ theorem exists_measureReal_hardPartition_lt_exp_le_of_le_freeEnergy
   obtain ⟨δ, hδ, htyp⟩ := htyp η hη
   refine ⟨δ, hδ, fun D => ?_⟩
   obtain ⟨N₀, hN₀⟩ := htyp D
-  obtain ⟨K, hK, hlarge⟩ := Real.exists_forall_le_mul_exp_neg_div_of_lt (max N₀ (1 + 16 / t ^ 2))
-    (by positivity : 0 < max 6 (min (t ^ 2 / 8) c')⁻¹)
+  obtain ⟨K, hK, hlarge⟩ := Real.exists_forall_le_mul_exp_neg_div_of_lt (max N₀ 0)
+    (by positivity : 0 < max 5 (min (t ^ 2 / 2) c')⁻¹)
   refine ⟨K, hK, fun N M κ h τ u F hκ hκ' hh hM hτ hu hum hu0 hgrow hud hD hpen hCF hF =>
     hlarge N _ N.cast_nonneg measureReal_le_one fun hN => ?_⟩
-  obtain ⟨hN0, htN⟩ := pos_and_le_sq_mul_of_lt ht ((le_max_right _ _).trans_lt hN)
+  have hN0 : 0 < N := Nat.cast_pos.1 ((le_max_right _ _).trans_lt hN)
   obtain ⟨A, hA, hAP, hAl⟩ := hN₀ N M κ h τ u F
     (by exact_mod_cast ((le_max_left _ _).trans_lt hN).le) hκ hκ' hh hM hτ hu hum hu0 hgrow hud hD
     hpen hCF hF
-  have hexp := add_exp_le_mul_exp_neg_div (n := N) N.cast_nonneg (a := t ^ 2 / 8) (by positivity)
+  have hexp := add_exp_le_mul_exp_neg_div (n := N) N.cast_nonneg (a := t ^ 2 / 2) (by positivity)
     hc' le_rfl
-  rw [show t ^ 2 / 8 * N = t ^ 2 * N / 8 by ring] at hexp
+  rw [show t ^ 2 / 2 * N = t ^ 2 * N / 2 by ring] at hexp
   refine (measureReal_mono (s₂ := _ ∪ _) fun d hd => ?_).trans ((measureReal_union_le _ _).trans
-    ((add_le_add (measureReal_not_exists_near_le hA hAP ht.le htN)
+    ((add_le_add (measureReal_not_exists_near_le hA hAP ht hN0)
       (hsolve N M τ hM hτ)).trans hexp))
   by_contra hgood
   simp only [mem_union, mem_ofPred_eq, not_or, not_not] at hgood

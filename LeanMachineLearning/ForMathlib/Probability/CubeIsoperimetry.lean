@@ -45,22 +45,6 @@ namespace ProbabilityTheory
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-omit [Fintype ι] [DecidableEq ι] in
-/-- The Euclidean norm of real numbers, computed with extended nonnegative numbers. -/
-private lemma rpow_eq_ofReal_sqrt {s : ℝ} (hs : 0 ≤ s) (T : Finset ι) (t : ι → ℝ) :
-    (ENNReal.ofReal s ^ (2 : ℝ) + ∑ i ∈ T, ‖t i‖ₑ ^ (2 : ℝ)) ^ (1 / 2 : ℝ) =
-      ENNReal.ofReal √(s ^ 2 + ∑ i ∈ T, t i ^ 2) := by
-  have h (i : ι) : ‖t i‖ₑ ^ (2 : ℝ) = ENNReal.ofReal (t i ^ 2) := by
-    rw [Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) zero_le_two,
-      Real.rpow_two, sq_abs]
-  have h2 : ENNReal.ofReal s ^ (2 : ℝ) + ∑ i ∈ T, ENNReal.ofReal (t i ^ 2) =
-      ENNReal.ofReal (s ^ 2 + ∑ i ∈ T, t i ^ 2) := by
-    rw [← ENNReal.ofReal_sum_of_nonneg fun i _ => sq_nonneg _,
-      ENNReal.ofReal_rpow_of_nonneg hs zero_le_two, Real.rpow_two,
-      ← ENNReal.ofReal_add (sq_nonneg _) (Finset.sum_nonneg fun i _ => sq_nonneg _)]
-  simp only [h]
-  rw [h2, ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num), Real.sqrt_eq_rpow]
-
 /-- **From one bit to many bits.** Let `κ i y` be the weight of the difference of the values of a
 function when the bit `i`, which has the value `y`, is flipped. If the inequality
 `α (E g) ≤ E √(α (g) ^ 2 + (κ i ∇ g) ^ 2)` holds for the functions `g` of the bit `i` with values in
@@ -72,14 +56,17 @@ theorem apply_integral_pi_bool_le {α : ℝ → ℝ} (hαm : Measurable α) (hα
     {f : (ι → Bool) → ℝ} (hf : ∀ x, f x ∈ Icc (0 : ℝ) 1) :
     α (∫ x, f x ∂Measure.pi π) ≤ ∫ x, √(α (f x) ^ 2 +
       ∑ i, (κ i (x i) * (f x - f (update x i !(x i)))) ^ 2) ∂Measure.pi π := by
-  have key := apply_lintegral_pi_le (μ := π) (p := 2) (b := 1)
+  have key := apply_lintegral_pi_le (μ := π) (p := 2) (P := fun _ g => ∀ y, g y ≤ 1)
     (α := fun z => ENNReal.ofReal (α z.toReal))
     (N := fun i g y => ‖κ i y * ((g y).toReal - (g !y).toReal)‖ₑ)
     (f := fun x => ENNReal.ofReal (f x)) one_le_two (by fun_prop) (fun i g hg hg1 => ?_)
-    (fun i Ω _ ν _ F hF hF1 y => ?_) (by fun_prop) (fun x => ?_) (fun i => .of_discrete)
+    (fun i Ω _ ν _ F hF hF1 =>
+      ⟨fun y => (lintegral_mono fun ω => hF1 ω y).trans_eq (by simp), fun y => ?_⟩)
+    (by fun_prop) (fun i x y => ?_) (fun i => .of_discrete)
   · rw [← ofReal_integral_eq_lintegral_ofReal .of_finite (.of_forall fun x => (hf x).1),
       ENNReal.toReal_ofReal (integral_nonneg fun x => (hf x).1)] at key
-    simp only [rpow_eq_ofReal_sqrt (hα _), ENNReal.toReal_ofReal (hf _).1, update_eq_self] at key
+    simp only [ENNReal.rpow_two_add_sum_enorm_rpow_two (hα _), ENNReal.toReal_ofReal (hf _).1,
+      update_eq_self] at key
     rwa [← ofReal_integral_eq_lintegral_ofReal .of_finite (.of_forall fun x => Real.sqrt_nonneg _),
       ENNReal.ofReal_le_ofReal_iff (integral_nonneg fun x => Real.sqrt_nonneg _)] at key
   · have h := h1 i (fun y => (g y).toReal) fun y =>
@@ -89,7 +76,7 @@ theorem apply_integral_pi_bool_le {α : ℝ → ℝ} (hαm : Measurable α) (hα
     refine (ENNReal.ofReal_le_ofReal h).trans_eq ?_
     rw [ofReal_integral_eq_lintegral_ofReal .of_finite (.of_forall fun x => Real.sqrt_nonneg _)]
     refine lintegral_congr fun y => ?_
-    simpa using (rpow_eq_ofReal_sqrt (hα (g y).toReal) ({()} : Finset Unit)
+    simpa using (ENNReal.rpow_two_add_sum_enorm_rpow_two (hα (g y).toReal) ({()} : Finset Unit)
       fun _ => κ i y * ((g y).toReal - (g !y).toReal)).symm
   · have hm (y : Bool) : Measurable fun ω => F ω y := hF.of_uncurry_right
     have hi (y : Bool) : Integrable (fun ω => (F ω y).toReal) ν :=
@@ -101,7 +88,7 @@ theorem apply_integral_pi_bool_le {α : ℝ → ℝ} (hαm : Measurable α) (hα
         (.of_forall fun ω => (hF1 ω y).trans_lt ENNReal.one_lt_top)).symm
     rw [ht, ht, ← integral_sub (hi _) (hi _), ← integral_const_mul]
     exact eNorm_integral_le_lintegral_eNorm _
-  · simpa using (hf x).2
+  · simpa using (hf (update x i y)).2
 
 /-- **The inequality of Tillich and Zémor** (Boucheron, Lugosi and Massart, Theorem 10.8). Let `X`
 be a vector of independent bits, where `X i` is `true` with probability `p i`, and let `f` have
