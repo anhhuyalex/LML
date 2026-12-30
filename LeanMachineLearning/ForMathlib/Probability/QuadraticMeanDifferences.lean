@@ -112,7 +112,7 @@ private theorem hasSubgammaMGF_sub_integral_pi_of_mem_Icc (hf : Measurable f)
     filter_upwards [hv, ae_all_iff.2 h] with x hx h1
     exact (Finset.sum_le_sum fun i _ ↦ pow_le_pow_left₀ (sub_nonneg.2 (h1 i).1)
       (sub_le_sub_right (h1 i).2 _) 2).trans hx
-  have hfi := (memLp_and_variance_pi_le_integral_of_sum_sq_sub_le hf (integrable_const _) hai hle
+  have hfi := (memLp_and_variance_pi_le_integral_of_sum_sq_sub_le hf (integrable_const _) ha hai
     hv').1.integrable one_le_two
   -- The one-sided theorem with a larger constant gives the exponential moments.
   have hG := TauCeti.hasSubgammaMGF_of_sum_sq_le hfi ha hai hle (v := 4 * v) (by simpa using hv')

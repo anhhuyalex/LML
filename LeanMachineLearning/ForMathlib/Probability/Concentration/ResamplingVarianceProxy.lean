@@ -390,7 +390,9 @@ theorem integrable_and_cgf_sqrt_pi_le_of_drop_le_mul {W : (∀ i, α i) → ℝ}
     · rw [← h0, h.trans_eq h0.symm |>.antisymm hy]
       simp
     rw [max_eq_left (sub_nonneg.2 (sqrt_le_sqrt h)), max_eq_left (sub_nonneg.2 h),
-      le_inv_mul_iff₀ h0, ← sq_sqrt h0.le, ← mul_pow, sqrt_sq (sqrt_nonneg _)]
+      le_inv_mul_iff₀ h0]
+    nth_rw 1 [← sq_sqrt h0.le]
+    rw [← mul_pow]
     refine pow_le_pow_left₀ (mul_nonneg (sqrt_nonneg _) (sub_nonneg.2 (sqrt_le_sqrt h))) ?_ 2
     nlinarith only [sq_sqrt hx, sq_sqrt hy, sqrt_nonneg (f y), sqrt_le_sqrt h]
   have hle' : ∀ᵐ x ∂Measure.pi P, ∑ i, ∫⁻ y,

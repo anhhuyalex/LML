@@ -147,24 +147,47 @@ The theorem of the book also states $a\le h(a,\frac{1-a}N)$. This is false for $
 Let $\operatorname{Ent}(Y)=\mathbb E[Y\log Y]-\mathbb EY\log\mathbb EY$. If $K(s)=\log\mathbb Ee^{sX}$, then $\operatorname{Ent}(e^{sX})=(sK'(s)-K(s))\,\mathbb Ee^{sX}$. So a bound for the entropy of $e^{sX}$ is a differential inequality for $K$, and an integration gives a bound for $K$. This is Herbst's argument.
 
 \begin{lemma}[Herbst's argument with a comparison function]\label{lem:boucheron:herbst-comparison}
-  \lean{ProbabilityTheory.cgf_le_of_entropy_le_mul_deriv_sub, ProbabilityTheory.cgf_le_of_entropy_le_mul_exp_sub}
+  \lean{ProbabilityTheory.cgf_le_of_entropy_le_mul_integral_affine_mul,
+        ProbabilityTheory.cgf_le_sq_div_of_entropy_le_mul_integral_affine_mul,
+        ProbabilityTheory.cgf_le_of_entropy_le_mul_deriv_sub, ProbabilityTheory.cgf_le_of_entropy_le_mul_exp_sub}
   \leanok
-\litsource{Boucheron--Lugosi--Massart, Proposition~6.1 for $\psi(s)=vs^2/2$, and the proof of Theorem~6.9 for the second statement; the general form is not in the book}
-Let $X$ be integrable, $t>0$ and $\mathbb Ee^{tX}<\infty$. Let $\psi$ be differentiable on $(0,t)$ and continuous from the left at $t$, with $\psi(s)/s\to0$ for $s\to0$. If
+\litsource{Boucheron--Lugosi--Massart, Lemma~6.26 for (1), Lemma~6.22 and its proof in Section~6.12 for (2), Proposition~6.1 for (3) with $\psi(s)=vs^2/2$, and the proof of Theorem~6.9 for (4)}
+Let $X$ be integrable, $t>0$ and $\mathbb Ee^{tX}<\infty$. Let $a,b\in\mathbb R$.
+\begin{enumerate}
+\item Let $\psi$ be differentiable on $(0,t)$ and continuous from the left at $t$, with $\psi(s)/s\to0$ for $s\to0$. Suppose that $s+a\psi(s)>0$ and
 \[
- \operatorname{Ent}(e^{sX})\le\bigl(s\psi'(s)-\psi(s)\bigr)\,\mathbb Ee^{sX}\qquad(0<s<t),
+ \bigl(1+a\psi'(s)\bigr)\operatorname{Ent}(e^{sX})\le\bigl(s\psi'(s)-\psi(s)\bigr)\,\mathbb E\bigl[(aX+b)e^{sX}\bigr]\qquad(0<s<t).
 \]
-then $\log\mathbb Ee^{tX}\le t\,\mathbb EX+\psi(t)$. In particular, if $v,b\ge0$ and
-$\operatorname{Ent}(e^{sX})\le v\,(e^{bs}-bs-1)\,\mathbb Ee^{sX}$ for $0<s<t$, then $\log\mathbb Ee^{tX}\le t\,\mathbb EX+v\,(e^{bt}-bt-1)$.
+Then $\log\mathbb Ee^{tX}\le t\,\mathbb EX+(a\,\mathbb EX+b)\,\psi(t)$.
+\item Let $\gamma\ge0$ with $\gamma t<1$, let $aX+b\ge0$ almost surely, and let $\rho$ be a function with
+$\operatorname{Ent}(e^{sX})\le\rho(s)\,\mathbb E[(aX+b)e^{sX}]$ for $0<s<t$. Suppose that for these $s$ also $2(1-\gamma s)+as>0$ and
+\[
+ \Bigl((1-\gamma s)^2+as\bigl(1-\tfrac{\gamma s}2\bigr)\Bigr)\rho(s)\le\frac{s^2}2 .
+\]
+Then $\displaystyle\log\mathbb Ee^{tX}\le t\,\mathbb EX+(a\,\mathbb EX+b)\,\frac{t^2}{2(1-\gamma t)}$.
+\item For $a=0$ and $b=1$, (1) reads: if $\operatorname{Ent}(e^{sX})\le(s\psi'(s)-\psi(s))\,\mathbb Ee^{sX}$ for $0<s<t$, then $\log\mathbb Ee^{tX}\le t\,\mathbb EX+\psi(t)$.
+\item If $v,\beta\ge0$ and $\operatorname{Ent}(e^{sX})\le v\,(e^{\beta s}-\beta s-1)\,\mathbb Ee^{sX}$ for $0<s<t$, then
+$\log\mathbb Ee^{tX}\le t\,\mathbb EX+v\,(e^{\beta t}-\beta t-1)$.
+\end{enumerate}
 \end{lemma}
 \begin{proof}
   \leanok
-Let $G(s)=K(s)-s\,\mathbb EX-\psi(s)$. The assumption says $sG'(s)-G(s)\le0$, so $G(s)/s$ is nonincreasing. It tends to $0$ for $s\to0$, because $K(s)/s\to\mathbb EX$. Hence $G\le0$ on $(0,t)$, and at $t$ by continuity. For the second statement take $\psi(s)=v(e^{bs}-bs-1)$ and $u=bs$. Then
+(1) Let $G(s)=K(s)-s\,\mathbb EX$ and $w=a\,\mathbb EX+b$. Then $\operatorname{Ent}(e^{sX})=(sG'-G)e^K$ and $\mathbb E[(aX+b)e^{sX}]=(aG'+w)e^K$, so the assumption is $(1+a\psi')(sG'-G)\le(s\psi'-\psi)(aG'+w)$. The terms with $s\psi'G'$ cancel, and
+\[
+ (s+a\psi)\,(G-w\psi)'\le(1+a\psi')\,(G-w\psi) .
+\]
+Hence $(G-w\psi)/(s+a\psi)$ is nonincreasing. It tends to $0$ for $s\to0$, because $G(s)/s\to0$ and $\psi(s)/s\to0$. So $G\le w\psi$ on $(0,t)$, and at $t$ by continuity.
+
+(2) Take $\psi(s)=\frac{s^2}{2(1-\gamma s)}$. Then $\psi'(s)=\frac{s(1-\gamma s/2)}{(1-\gamma s)^2}$ and $s\psi'(s)-\psi(s)=\frac{s^2}{2(1-\gamma s)^2}$. If $1+a\psi'\ge0$, the condition on $\rho$ says $(1+a\psi')\rho\le s\psi'-\psi$, and (1) applies. If $1+a\psi'<0$, the assumption of (1) holds because its left-hand side is at most $0$.
+
+(4) Take $\psi(s)=v(e^{\beta s}-\beta s-1)$ in (3) and $u=\beta s$. Then
 $s\psi'(s)-\psi(s)=v\,(u(e^u-1)-(e^u-u-1))\ge v\,(e^u-u-1)$, since $(u-2)e^u+u+2\ge0$ for $u\ge0$.
 \end{proof}
 
 \begin{theorem}[Upper tail under a bound for the possible increments]\label{thm:boucheron:bounded-increments}
-  \lean{ProbabilityTheory.entropy_exp_pi_le_of_sum_sq_sub_le_of_le_add,
+  \lean{ProbabilityTheory.entropy_exp_pi_le_integral_mul_of_sum_le,
+        ProbabilityTheory.entropy_exp_pi_le_of_sum_sq_sub_le_of_le_add,
+        ProbabilityTheory.evariance_pi_le_lintegral_of_sum_sq_le,
         ProbabilityTheory.integrable_and_mgf_sub_integral_pi_le_of_sum_sq_sub_le,
         ProbabilityTheory.measureReal_integral_add_le_bennett_of_sum_sq_sub_le,
         ProbabilityTheory.measureReal_integral_add_le_bernstein_of_sum_sq_sub_le,
@@ -173,25 +196,87 @@ $s\psi'(s)-\psi(s)=v\,(u(e^u-1)-(e^u-u-1))\ge v\,(e^u-u-1)$, since $(u-2)e^u+u+2
   \leanok
   \uses{lem:boucheron:herbst-comparison}
 \litsource{Boucheron--Lugosi--Massart, Theorem~6.9, there for $b=1$ and $Z_i=\sup_{x_i}f$; Maurer 2006}
-Let $Z=f(X)$ for independent $X_i$, let $b>0$, and let $Z_i=g_i(X)$, where $g_i$ does not depend on the coordinate $x_i$. Suppose that almost surely $Z\le Z_i\le Z+b$ for all $i$ and $\sum_i(Z_i-Z)^2\le v$. Then $\mathbb EZ^2<\infty$, and for $t\ge0$
+Let $Z=f(X)$ for independent $X_i$, let $b>0$, and let $Z_i=g_i(X)$, where $g_i$ does not depend on the coordinate $x_i$. Suppose that almost surely $Z_i\le Z+b$ for all $i$ and $\sum_i(Z_i-Z)^2\le v$. Then $\mathbb EZ^2<\infty$, and for $t\ge0$
 \[
  \log\mathbb Ee^{t(Z-\mathbb EZ)}\le\frac v{b^2}\bigl(e^{bt}-bt-1\bigr),\qquad
  \mathbb P(Z\ge\mathbb EZ+t)\le e^{-\frac v{b^2}h(bt/v)}\le e^{-\frac{t^2}{2(v+bt/3)}} ,
 \]
-where $h(u)=(1+u)\log(1+u)-u$. The outer inequality for the probability holds also for $v=0$.
+where $h(u)=(1+u)\log(1+u)-u$. The outer inequality for the probability holds also for $v=0$. The lower bound $Z\le Z_i$, which is true for the supremum, is not needed.
 \end{theorem}
 \begin{proof}
   \leanok
   \uses{lem:boucheron:herbst-comparison}
-Let $\varphi(u)=e^u-u-1$. The modified logarithmic Sobolev inequality (Theorem~6.6 of the book, which is part of the library Tau Ceti) gives $\operatorname{Ent}(e^{sZ})\le\sum_i\mathbb E[e^{sZ}\varphi(s(Z_i-Z))]$. The function $\varphi(u)/u^2$ is nondecreasing, so
+Let $\varphi(u)=e^u-u-1$. The modified logarithmic Sobolev inequality (Theorem~6.6 of the book, which is part of the library Tau Ceti) gives $\operatorname{Ent}(e^{sZ})\le\sum_i\mathbb E[e^{sZ}\varphi(s(Z_i-Z))]$ for every real $s$. So $\operatorname{Ent}(e^{sZ})\le\mathbb E[Ve^{sZ}]$ if $\sum_i\varphi(s(Z_i-Z))\le V$. The function $\varphi(u)/u^2$ is nondecreasing on $\mathbb R$, so for $s\ge0$
 $\varphi(s(Z_i-Z))\le(Z_i-Z)^2\varphi(bs)/b^2$, and the sum is at most $\frac v{b^2}\varphi(bs)\,\mathbb Ee^{sZ}$. If $Z$ is bounded above, then Lemma~\ref{lem:boucheron:herbst-comparison} applies.
 
-In general, $Z$ is square integrable by the Efron--Stein inequality for $-Z$. The variables $\min(Z,n)$ satisfy the assumptions with $\min(Z_i,n)$, and $\mathbb E\min(Z,n)\le\mathbb EZ$. The bound for the exponential moments follows from Fatou's lemma for $n\to\infty$. The tails follow from Markov's inequality and from $h(u)\ge\frac{u^2}{2(1+u/3)}$. For $v=0$ use the last bound for all $w>0$ in place of $v$.
+In general, $Z$ is square integrable by the Efron--Stein inequality $\operatorname{Var}Z\le\sum_i\mathbb E(Z-Z_i)^2$. The variables $\min(Z,n)$ satisfy the assumptions with $\min(Z_i,n)$, and $\mathbb E\min(Z,n)\le\mathbb EZ$. The bound for the exponential moments follows from Fatou's lemma for $n\to\infty$. The tails follow from Markov's inequality and from $h(u)\ge\frac{u^2}{2(1+u/3)}$. For $v=0$ use the last bound for all $w>0$ in place of $v$.
 \end{proof}
 
 \begin{remark}[Bounded differences that depend on the point]\label{rem:boucheron:x-dependent}
 \litsource{Boucheron--Lugosi--Massart, Theorem~6.5}
 Theorem~6.5 of the book bounds the upper tail if the oscillation $c_i$ of $f$ in the coordinate $x_i$ depends on the other coordinates and $\sum_ic_i^2\le4v$. This is Theorem~\ref{thm:vanhandel:two-sided-mls}, which gives both tails, for almost sure bounds.
+\end{remark}
+
+\begin{theorem}[Lower and upper tails of generalized self-bounding functions]\label{thm:boucheron:self-bounding-tails}
+  \lean{TauCeti.IsWeaklySelfBounding.cgf_neg_le, TauCeti.IsWeaklySelfBounding.measureReal_le_sub_le,
+        TauCeti.hasSubgammaMGF_sub_integral_pi_of_sum_sub_le, Real.exp_sub_sub_one_mul_sq_le}
+  \leanok
+  \uses{lem:boucheron:herbst-comparison, thm:boucheron:bounded-increments}
+\litsource{Boucheron--Lugosi--Massart, Theorem~6.20 for (1) and Theorem~6.21 for (2)}
+Let $Z=f(X)\ge0$ for independent $X_i$, let $Z_i=g_i(X)$, where $g_i$ does not depend on the coordinate $x_i$, and let $a,b\ge0$ and $w=a\,\mathbb EZ+b$. All assumptions on $f$ and $g_i$ are for every point.
+\begin{enumerate}
+\item Let $\sum_i(Z-Z_i)^2\le aZ+b$ and $0\le Z_i$, $Z-Z_i\le1$. Put $\gamma=\max\bigl(\frac{1-3a}6,0\bigr)$. Then
+\[
+ \log\mathbb Ee^{-t(Z-\mathbb EZ)}\le\frac{w\,t^2}{2(1-\gamma t)}\quad(0\le t<6,\ at<2),\qquad
+ \mathbb P(Z\le\mathbb EZ-r)\le\exp\Bigl(-\frac{r^2}{2(w+\gamma r)}\Bigr)\quad(r\ge0) .
+\]
+\item Let $\sum_i(Z-Z_i)\le aZ+b$ and $0\le Z-Z_i\le1$. Put $\gamma=\max\bigl(\frac{3a-1}6,0\bigr)$. Then
+\[
+ \log\mathbb Ee^{t(Z-\mathbb EZ)}\le\frac{w\,t^2}{2(1-\gamma t)}\quad(t\ge0,\ \gamma t<1),
+\]
+so $\mathbb P(Z\ge\mathbb EZ+r)\le\exp\bigl(-\frac{r^2}{2(w+\gamma r)}\bigr)$ for $r\ge0$.
+\end{enumerate}
+So the lower tail in (1) is sub-Gaussian for $a\ge\frac13$, and the upper tail in (2) is sub-Gaussian for $a\le\frac13$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:boucheron:herbst-comparison, thm:boucheron:bounded-increments}
+Let $\varphi(u)=e^u-u-1$. In both cases $\sum_i(Z-Z_i)^2\le aZ+b$. So the change of one coordinate changes $f$ from a value $z$ to at most $C(z)$, where $C(z)$ depends only on $z$, $a$ and $b$. Hence $f$ is bounded, and all exponential moments of $Z$ are finite.
+
+(1) The entropy bound in the proof of Theorem~\ref{thm:boucheron:bounded-increments} for $-Z$ gives
+$\operatorname{Ent}(e^{-sZ})\le\varphi(s)\,\mathbb E[(aZ+b)e^{-sZ}]$ for $s\ge0$. We use Lemma~\ref{lem:boucheron:herbst-comparison}(2) for $X=-Z$, with $-a$ in place of $a$ and $\rho=\varphi$. The condition is
+\[
+ \Bigl((1-\gamma s)^2-as\bigl(1-\tfrac{\gamma s}2\bigr)\Bigr)\varphi(s)\le\frac{s^2}2 .
+\]
+The first factor is at most $(1-\frac s6)^2$. So the condition follows from $\varphi(s)\,(1-\frac s6)^2\le\frac{s^2}2$ for $0\le s\le6$. To prove the last inequality, write it as $36e^s\le(36+24s+7s^2+s^3)\cdot\frac{36}{(6-s)^2}$. The function $e^{-s}(36+24s+7s^2+s^3)(6-s)^{-2}$ is $1$ at $s=0$, and its derivative is $e^{-s}s^4(6-s)^{-3}\ge0$.
+
+For the tail use Markov's inequality with $t=r/(w+\gamma r)$. If $r\le\mathbb EZ$ and $w>0$, then $t<6$ and $at\le1$. If $r>\mathbb EZ$, the probability is $0$. If $w=0$ and $0<r\le\mathbb EZ$, then $a=b=0$, and $t=3$ gives the bound.
+
+(2) For $s\ge0$ and $0\le d\le1$ we have $\varphi(-sd)\le d\,\varphi(-s)$ by convexity. So the modified logarithmic Sobolev inequality gives
+$\operatorname{Ent}(e^{sZ})\le\varphi(-s)\,\mathbb E[(aZ+b)e^{sZ}]$. We use Lemma~\ref{lem:boucheron:herbst-comparison}(2) with $\rho(s)=\varphi(-s)\le\frac{s^2}{2(1+s/3)}$. The factor $(1-\gamma s)^2+as(1-\frac{\gamma s}2)$ is at most $1+\frac s3$.
+\end{proof}
+
+\begin{corollary}[Lower tails from a bound for the square]\label{cor:boucheron:regular-square}
+  \lean{TauCeti.measureReal_sq_le_integral_sub_le_of_sum_sq_sub_le,
+        TauCeti.measureReal_le_integral_sub_le_of_sum_sq_sub_le_of_sq_sub_le}
+  \leanok
+  \uses{thm:boucheron:self-bounding-tails}
+\litsource{Boucheron--Lugosi--Massart, Corollary~6.24, there without the condition $|Z_i|\le|Z|$}
+Let $Z=f(X)$ and $Z_i=g_i(X)$ be as in Theorem~\ref{thm:boucheron:self-bounding-tails}, but let $Z$ have any sign. Let $|Z_i|\le|Z|$, $Z^2-Z_i^2\le1$ and $\sum_i(Z-Z_i)^2\le v$. Then for $r\ge0$
+\[
+ \mathbb P\bigl(Z^2\le\mathbb EZ^2-r\bigr)\le\exp\Bigl(-\frac{r^2}{2(4v\,\mathbb EZ^2+\gamma r)}\Bigr),\qquad\gamma=\max\Bigl(\frac{1-12v}6,0\Bigr) .
+\]
+If also $Z\ge0$ and $v\ge\frac1{12}$, then $\mathbb P(Z\le\mathbb EZ-r)\le e^{-r^2/(8v)}$.
+\end{corollary}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:self-bounding-tails}
+We have $(Z^2-Z_i^2)^2=(Z-Z_i)^2(Z+Z_i)^2\le4Z^2(Z-Z_i)^2$, so $\sum_i(Z^2-Z_i^2)^2\le4vZ^2$. Theorem~\ref{thm:boucheron:self-bounding-tails}(1) with $a=4v$ and $b=0$ gives the first bound. For the second one let $M=(\mathbb EZ^2)^{1/2}\ge\mathbb EZ$. If $0\le Z\le\mathbb EZ-r$, then $Z^2\le MZ\le M^2-rM$. Use the first bound with $rM$ in place of $r$.
+\end{proof}
+
+\begin{remark}[Differences to Section~6.11 of the book]\label{rem:boucheron:self-bounding-tails}
+\litsource{Boucheron--Lugosi--Massart, Theorems~6.19--6.21, Lemma~6.22, Example~6.23 and Corollary~6.24}
+The upper tail of a weakly self-bounding function with $Z_i\le Z$ (Theorem~6.19 of the book) is in Tau Ceti. In Theorem~\ref{thm:boucheron:self-bounding-tails}(1) the range $t<6$, $at<2$ is larger than the range $t<\theta$ of Lemma~6.22, where $\theta\le1/a$. So the discussion of $\theta$ in the proof of Theorem~6.20 is not necessary. A $v$-regular function in Example~6.23 satisfies $Z_i\le Z$. The proof of Corollary~6.24 uses $(Z+Z_i)^2\le4Z^2$, which also needs $Z_i\ge-|Z|$. This is true for the usual choice, where $Z\ge0$ and $Z_i$ is an infimum of $Z$ over the coordinate $i$. We do not know whether the corollary is true without this condition.
 \end{remark}
 
 \begin{lemma}[Bounds for the mean squared drops]\label{lem:boucheron:resampling}
@@ -1296,6 +1381,8 @@ $F=\{0,-x\}$. Then $M=0$ and $Z=X$, but $(Z-\mathbb EZ)_+$ is not zero.
 \item Section~4.5: the base $b$ of the logarithm is called an arbitrary positive number, but it must be greater than $1$. For $b<1$ the entropy $\log_b|T(x)|$ is negative as soon as $T(x)$ has two elements, and then $\operatorname{Var}Z\le\mathbb EZ$ is false.
 \item Corollary~4.6 is stated for an arbitrary class of sets. For an uncountable class the number of traces need not be measurable; Theorem~\ref{thm:boucheron:vc-entropy} has a countable class for the bound of the variance.
 \item Theorem~4.21: the first inequality $a\le h(a,\frac{1-a}N)$ is false for $a=\frac1{N+1}$; see Remark~\ref{rem:boucheron:birge}.
+\item Theorem~6.21: the first bound is stated for all $\lambda\ge0$, but for $c_+>0$ it needs $c_+\lambda<1$. For $c_+\lambda>1$ its right-hand side is negative as soon as $a\,\mathbb EZ+b>0$, and the left-hand side is nonnegative by Jensen's inequality. An example is one fair bit $Z$ with $a=1$, $b=0$ and $\lambda=6$, where the bound says $\log\cosh3\le-9$. The tail bound is correct; see Theorem~\ref{thm:boucheron:self-bounding-tails}.
+\item Proof of Corollary~6.24: the equality $\sum_i(Z-Z_i)^2(Z+Z_i)^2=4Z^2\sum_i(Z-Z_i)^2$ must be an inequality, and it needs $|Z_i|\le|Z|$; see Remark~\ref{rem:boucheron:self-bounding-tails}.
 \item Theorem~6.28: the range $\lambda<1/K$ of the first bound must be $\lambda\le K$ for $K<1$; see Remark~\ref{rem:boucheron:variance-proxy-conditions}.
 \item Theorem~6.29: the condition $W\ge0$ is missing; see Remark~\ref{rem:boucheron:variance-proxy-conditions}.
 \item Proof of Lemma~10.9: in the formula for $F'(x)$, the factor $\gamma(c+cx)-q\gamma(c)$ must be $\gamma(c+px)-q\gamma(c)$. The case $c=0$ needs a separate argument, because $\gamma'(0)=+\infty$ and $F'(0)=0$ then has no meaning. The statement follows for $c=0$ by continuity; see Theorem~\ref{thm:boucheron:two-point}.

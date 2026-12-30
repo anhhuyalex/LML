@@ -48,7 +48,8 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 6.5 | LML: `QuadraticMeanDifferences.lean` (both tails, almost sure bounds) |
 | 6.9 | **done**, see below |
 | 6.16 (second half), 6.27–6.29 | **done**, see below |
-| 6.17, 6.18, 6.20, 6.21, 6.22, 6.24, 6.26 | **missing** (6.10: LML `OneSidedLipschitz.lean`) |
+| 6.20, 6.21, 6.22, 6.24, 6.26 | **done**, see below |
+| 6.17, 6.18 | **missing** (6.10: LML `OneSidedLipschitz.lean`) |
 | 6.31 (Janson) | **missing** |
 | 7.1, 7.2, 7.4 | LML: `Concentration/Isoperimetry.lean` |
 | 7.5 | Tau Ceti: `BrunnMinkowski/Isoperimetric.lean` |
@@ -93,7 +94,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 2. Moment inequalities (Chapter 15), which need 1.
 3. Bobkov's inequality on the cube, Tillich–Zémor and Margulis (Chapter 10).
 4. Small gaps in Chapters 2–4: done (4.16, 4.21, 4.5–4.8); the rows "to check" remain.
-5. The entropy method (Chapter 6): 6.17–6.24, 6.26, 6.31 (6.5, 6.9, 6.16, 6.27–6.29 are done).
+5. The entropy method (Chapter 6): 6.17, 6.18, 6.31 (the others are done).
 6. Suprema of empirical processes (Chapters 11 and 12), then Chapter 13.
 7. Chapters 5, 7, 8 and 9: the remaining statements.
 
@@ -114,6 +115,8 @@ All files are in `ForMathlib/MeasureTheory/Integral/PhiEntropy/` unless a path i
 | 4.21, second inequality | `ofReal_klBin_le_inv_mul_sum_klDiv`, `ofReal_klBin_le_sum_klDiv`, `ofReal_mul_log_le_inv_mul_sum_klDiv` | `InformationTheory/KullbackLeibler/BirgeInequality.lean` |
 | Proposition 6.1, general form | `cgf_le_of_entropy_le_mul_deriv_sub`, `cgf_le_of_entropy_le_mul_exp_sub` | `Probability/Moments/HerbstComparison.lean` |
 | Theorem 6.9 | `integrable_and_mgf_sub_integral_pi_le_of_sum_sq_sub_le`, `measureReal_integral_add_le_{bennett,bernstein}_of_sum_sq_sub_le` | `Probability/Concentration/BoundedIncrements.lean` |
+| Lemmas 6.22, 6.26 | `cgf_le_sq_div_of_entropy_le_mul_integral_affine_mul`, `cgf_le_of_entropy_le_mul_integral_affine_mul` | `Probability/Moments/HerbstComparison.lean` |
+| Theorems 6.20, 6.21, Corollary 6.24 | `IsWeaklySelfBounding.measureReal_le_sub_le`, `hasSubgammaMGF_sub_integral_pi_of_sum_sub_le`, `measureReal_le_integral_sub_le_of_sum_sq_sub_le_of_sq_sub_le` | `Probability/Concentration/SelfBoundingTails.lean` |
 | Theorems 6.16 (second half), 6.27–6.29 | `integrable_and_cgf_pi_le_of_rise_le`, `measureReal_le_integral_sub_le_of_{rise,drop}_le_monotone`, `integrable_and_cgf_sqrt_pi_le_of_drop_le_mul` | `Probability/Concentration/ResamplingVarianceProxy.lean`; counterexamples in `ResamplingVarianceProxyCounterexamples.lean` |
 | Lemmas 10.4, 10.5, 10.9 | `gaussianIsoperimetricProfile_add_div_two_le`, `gaussianIsoperimetricProfile_mul_add_one_sub_mul_le` | `Probability/Distributions/Gaussian/IsoperimetricProfileTwoPoint.lean` |
 | Lemma 10.6 | `apply_lintegral_pi_le` | `MeasureTheory/Integral/Pi/GradientTensorization.lean` |
@@ -175,9 +178,15 @@ assumes that `Z` is integrable. The Rademacher averages take values in a normed 
 weights are any centered variables with `|ε i| ≤ 1`. The index sets of the suprema are countable,
 because the supremum must be measurable.
 
-Generality of Theorem 6.9: any functions `g i ≥ f` that do not depend on the coordinate `i` instead
-of the supremum, a bound `b` for the increments instead of `1`, almost sure assumptions, and no
-integrability assumption. `f` is measurable, since the entropy is tensorized over the coordinates.
+Generality of Theorem 6.9: any functions `g i ≤ f + b` that do not depend on the coordinate `i`
+instead of the supremum (`f ≤ g i` is not needed), almost sure assumptions, and no integrability
+assumption. `f` is measurable, since the entropy is tensorized over the coordinates.
+
+Generality of Lemmas 6.22 and 6.26 and Theorems 6.20 and 6.21: the comparison lemma allows any real
+`a` and `b` in the weight `a X + b`. The lower tail of 6.20 holds for all
+`r ≥ 0` and for the larger range `t < 6`, `a t < 2`. Kept: the self-bounding conditions are for
+every point, because Tau Ceti's structure `IsWeaklySelfBounding` has them so. The bound `1` for the
+increments is not a restriction: divide `f` by the bound. Corollary 6.24 needs `|g i| ≤ |f|`.
 
 Generality of Theorems 6.16 and 6.27–6.29: any majorant of `V⁺` or `V⁻`, any bound `b` for the
 single changes, almost sure assumptions, and `f` need not be assumed integrable. The entropy bound

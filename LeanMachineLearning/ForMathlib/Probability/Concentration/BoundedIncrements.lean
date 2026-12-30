@@ -19,17 +19,19 @@ import TauCeti.Probability.Moments.Poisson.Chernoff
 /-!
 # Upper tails under a bound for the possible increments
 
-Let `f` be a function of independent coordinates, and let `g i ≥ f` be functions that do not depend
-on the coordinate `i`, for example the supremum of `f` over this coordinate. So `g i - f` bounds the
-increase of `f` if only the coordinate `i` changes. If these increments are at most `b` and the sum
-of their squares is at most `v`, then `f` has the upper tail of Bennett's inequality with the
-variance `v`. The assumption does not control the possible decrease of `f`.
+Let `f` be a function of independent coordinates, and let `g i` be functions that do not depend on
+the coordinate `i`, for example the supremum of `f` over this coordinate. In this example `g i - f`
+bounds the increase of `f` if only the coordinate `i` changes. If the differences `g i - f` are at
+most `b` and the sum of their squares is at most `v`, then `f` has the upper tail of Bennett's
+inequality with the variance `v`. The functions `g i` need not be upper bounds for `f`.
 
 If instead `g i ≤ f`, then the upper tail is sub-Gaussian without a bound for the increments. This
 is `TauCeti.hasSubgammaMGF_of_sum_sq_le`.
 
 ## Main results
 
+* `ProbabilityTheory.entropy_exp_pi_le_integral_mul_of_sum_le`: the modified logarithmic Sobolev
+  inequality with a majorant for the sum over the coordinates.
 * `ProbabilityTheory.entropy_exp_pi_le_of_sum_sq_sub_le_of_le_add`: the bound for the entropy.
 * `ProbabilityTheory.integrable_and_mgf_sub_integral_pi_le_of_sum_sq_sub_le`: the exponential
   moments.
@@ -51,64 +53,69 @@ open scoped Topology
 
 namespace ProbabilityTheory
 
-/-- For `0 ≤ u ≤ b` and `t ≥ 0`, the function `φ x = exp x - x - 1` satisfies
-`φ (t u) ≤ (u / b)² φ (b t)`. -/
-private theorem exp_mul_sub_sub_one_le {b u t : ℝ} (hb : 0 < b) (hu : 0 ≤ u) (hub : u ≤ b)
-    (ht : 0 ≤ t) : exp (t * u) - t * u - 1 ≤ u ^ 2 * ((exp (b * t) - b * t - 1) / b ^ 2) := by
-  rcases hu.eq_or_lt with rfl | hu
-  · simp
-  rcases ht.eq_or_lt with rfl | ht
-  · simp
-  have h := monotoneOn_exp_sub_sub_one_div_sq (a := t * u) (b := b * t)
-    (by simp [ht.ne', hu.ne']) (by simp [ht.ne', hb.ne'])
-    ((mul_le_mul_of_nonneg_left hub ht.le).trans_eq (mul_comm _ _))
-  rw [div_le_iff₀ (by positivity)] at h
-  refine h.trans_eq ?_
-  field_simp
-
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
   {P : ∀ i, Measure (α i)} [∀ i, IsProbabilityMeasure (P i)] {f V : (∀ i, α i) → ℝ}
   {g : ι → (∀ i, α i) → ℝ} {b v t : ℝ}
 
-/-- **The entropy under a bound for the possible increments.** Let `f ≤ g i ≤ f + b`, where `g i`
-does not depend on the coordinate `i`, and let `∑ i, (g i - f)² ≤ V`. Then
+/-- **The modified logarithmic Sobolev inequality with a majorant.** Let `g i` be a function that
+does not depend on the coordinate `i`, let `φ u = exp u - u - 1`, and let
+`∑ i, φ (-t (f - g i)) ≤ V` for a real number `t`. Then `Ent (exp (t f)) ≤ E[V exp (t f)]`. -/
+theorem entropy_exp_pi_le_integral_mul_of_sum_le (hf : Measurable f) (hg : ∀ i, Measurable (g i))
+    (hgi : ∀ i x y, g i (update x i y) = g i x)
+    (hV : ∀ᵐ x ∂Measure.pi P,
+      ∑ i, (exp (-(t * (f x - g i x))) + t * (f x - g i x) - 1) ≤ V x)
+    (hfe : Integrable (fun x ↦ f x * exp (t * f x)) (Measure.pi P))
+    (hVe : Integrable (fun x ↦ V x * exp (t * f x)) (Measure.pi P)) :
+    (Measure.pi P).entropy (fun x ↦ exp (t * f x)) ≤
+      ∫ x, V x * exp (t * f x) ∂Measure.pi P := by
+  have h0 (u : ℝ) : 0 ≤ exp (-u) + u - 1 := by linarith [add_one_le_exp (-u)]
+  have hV0 : 0 ≤ᵐ[Measure.pi P] fun x ↦ V x * exp (t * f x) := hV.mono fun x hx ↦
+    mul_nonneg ((Finset.sum_nonneg fun i _ ↦ h0 _).trans hx) (exp_pos _).le
+  rw [← ENNReal.ofReal_le_ofReal_iff (integral_nonneg_of_ae hV0),
+    ofReal_integral_eq_lintegral_ofReal hVe hV0]
+  refine (TauCeti.entropy_exp_le_sum_lintegral hf hg hgi hfe).trans ?_
+  rw [← lintegral_finsetSum _ fun i _ ↦ by fun_prop]
+  refine lintegral_mono_ae (hV.mono fun x hx ↦ ?_)
+  rw [← ENNReal.ofReal_sum_of_nonneg fun i _ ↦ mul_nonneg (exp_pos _).le (h0 _), ← Finset.mul_sum,
+    mul_comm]
+  exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right hx (exp_pos _).le)
+
+/-- **The entropy under a bound for the possible increments.** Let `g i ≤ f + b`, where `g i` does
+not depend on the coordinate `i`, and let `∑ i, (g i - f)² ≤ V`. Then
 `Ent (exp (t f)) ≤ (exp (b t) - b t - 1) / b² E[V exp (t f)]` for `t ≥ 0`. -/
 theorem entropy_exp_pi_le_of_sum_sq_sub_le_of_le_add (hf : Measurable f)
     (hg : ∀ i, Measurable (g i)) (hgi : ∀ i x y, g i (update x i y) = g i x) (hb : 0 < b)
-    (h : ∀ᵐ x ∂Measure.pi P, ∀ i, g i x ∈ Icc (f x) (f x + b))
+    (h : ∀ᵐ x ∂Measure.pi P, ∀ i, g i x ≤ f x + b)
     (hV : ∀ᵐ x ∂Measure.pi P, ∑ i, (g i x - f x) ^ 2 ≤ V x) (ht : 0 ≤ t)
     (hfe : Integrable (fun x ↦ f x * exp (t * f x)) (Measure.pi P))
     (hVe : Integrable (fun x ↦ V x * exp (t * f x)) (Measure.pi P)) :
     (Measure.pi P).entropy (fun x ↦ exp (t * f x)) ≤
       (exp (b * t) - b * t - 1) / b ^ 2 * ∫ x, V x * exp (t * f x) ∂Measure.pi P := by
-  set c := (exp (b * t) - b * t - 1) / b ^ 2
+  set c := (exp (b * t) - b * t - 1) / b ^ 2 with hcdef
   have hc : 0 ≤ c := div_nonneg (by linarith [add_one_le_exp (b * t)]) (sq_nonneg b)
-  have hV0 : 0 ≤ᵐ[Measure.pi P] fun x ↦ c * (V x * exp (t * f x)) := hV.mono fun x hx ↦
-    mul_nonneg hc (mul_nonneg ((Finset.sum_nonneg fun i _ ↦ sq_nonneg _).trans hx) (exp_pos _).le)
-  rw [← integral_const_mul, ← ENNReal.ofReal_le_ofReal_iff (integral_nonneg_of_ae hV0),
-    ofReal_integral_eq_lintegral_ofReal (hVe.const_mul _) hV0]
-  refine (TauCeti.entropy_exp_le_sum_lintegral hf hg hgi hfe).trans ?_
-  rw [← lintegral_finsetSum _ fun i _ ↦ by fun_prop]
-  refine lintegral_mono_ae ?_
+  refine (entropy_exp_pi_le_integral_mul_of_sum_le (V := fun x ↦ c * V x) hf hg hgi ?_ hfe
+    (by simpa only [mul_assoc] using hVe.const_mul c)).trans_eq
+    (by simp only [mul_assoc, integral_const_mul])
   filter_upwards [h, hV] with x hx hVx
-  rw [← ENNReal.ofReal_sum_of_nonneg fun i _ ↦
-    mul_nonneg (exp_pos _).le (by linarith [add_one_le_exp (-(t * (f x - g i x)))])]
-  refine ENNReal.ofReal_le_ofReal ?_
-  calc ∑ i, exp (t * f x) * (exp (-(t * (f x - g i x))) + t * (f x - g i x) - 1)
-      ≤ ∑ i, exp (t * f x) * ((g i x - f x) ^ 2 * c) := by
-        refine Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left ?_ (exp_pos _).le
-        have h1 := exp_mul_sub_sub_one_le hb (sub_nonneg.2 (hx i).1)
-          (sub_le_iff_le_add'.2 (hx i).2) ht
-        rw [← mul_neg, neg_sub]
-        linarith
-    _ = exp (t * f x) * ((∑ i, (g i x - f x) ^ 2) * c) := by rw [Finset.sum_mul, Finset.mul_sum]
-    _ ≤ exp (t * f x) * (V x * c) := by gcongr
-    _ = c * (V x * exp (t * f x)) := by ring
+  refine le_trans ?_ (mul_le_mul_of_nonneg_left hVx hc)
+  rw [Finset.mul_sum]
+  refine Finset.sum_le_sum fun i _ ↦ ?_
+  rcases ht.eq_or_lt with rfl | ht
+  · simp [hcdef]
+  have h1 := exp_sub_sub_one_le_div_sq_mul (x := t * (g i x - f x)) (b := b * t)
+    ((mul_le_mul_of_nonneg_left (sub_le_iff_le_add'.2 (hx i)) ht.le).trans_eq (mul_comm _ _))
+    (mul_pos hb ht).ne'
+  have h2 : (t * (g i x - f x) / (b * t)) ^ 2 * (exp (b * t) - b * t - 1) =
+      c * (g i x - f x) ^ 2 := by
+    rw [hcdef]
+    field_simp
+  rw [← mul_neg, neg_sub]
+  linarith
 
 /-- The bound for the cumulant generating function of a function that is bounded above. -/
 private theorem cgf_pi_le_of_sum_sq_sub_le_of_le (hf : Measurable f) (hg : ∀ i, Measurable (g i))
     (hgi : ∀ i x y, g i (update x i y) = g i x) (hb : 0 < b)
-    (h : ∀ᵐ x ∂Measure.pi P, ∀ i, g i x ∈ Icc (f x) (f x + b))
+    (h : ∀ᵐ x ∂Measure.pi P, ∀ i, g i x ≤ f x + b)
     (hv : ∀ᵐ x ∂Measure.pi P, ∑ i, (g i x - f x) ^ 2 ≤ v) (hfi : Integrable f (Measure.pi P))
     {M : ℝ} (hM : ∀ x, f x ≤ M) (ht : 0 ≤ t) :
     cgf f (Measure.pi P) t ≤
@@ -128,22 +135,19 @@ private theorem cgf_pi_le_of_sum_sq_sub_le_of_le (hf : Measurable f) (hg : ∀ i
   ring
 
 /-- **The exponential moments under a bound for the possible increments** (Boucheron, Lugosi and
-Massart, Theorem 6.9, for `b = 1`). Let `f ≤ g i ≤ f + b`, where `g i` does not depend on the
-coordinate `i`, and let `∑ i, (g i - f)² ≤ v`. Then, for `t ≥ 0`,
+Massart, Theorem 6.9, for `b = 1` and `g i ≥ f`). Let `g i ≤ f + b`, where `g i` does not depend on
+the coordinate `i`, and let `∑ i, (g i - f)² ≤ v`. Then, for `t ≥ 0`,
 `E exp (t (f - E f)) ≤ exp (v / b² (exp (b t) - b t - 1))`. -/
 theorem integrable_and_mgf_sub_integral_pi_le_of_sum_sq_sub_le (hf : Measurable f)
     (hg : ∀ i, Measurable (g i)) (hgi : ∀ i x y, g i (update x i y) = g i x) (hb : 0 < b)
-    (h : ∀ᵐ x ∂Measure.pi P, ∀ i, g i x ∈ Icc (f x) (f x + b))
+    (h : ∀ᵐ x ∂Measure.pi P, ∀ i, g i x ≤ f x + b)
     (hv : ∀ᵐ x ∂Measure.pi P, ∑ i, (g i x - f x) ^ 2 ≤ v) (ht : 0 ≤ t) :
     Integrable (fun x ↦ exp (t * (f x - ∫ y, f y ∂Measure.pi P))) (Measure.pi P) ∧
       mgf (fun x ↦ f x - ∫ y, f y ∂Measure.pi P) (Measure.pi P) t ≤
         exp (v / b ^ 2 * (exp (b * t) - b * t - 1)) := by
-  have hfi : Integrable f (Measure.pi P) := by
-    refine integrable_neg_iff.1 ((memLp_and_variance_pi_le_integral_of_sum_sq_sub_le (f := -f)
-      (a := fun i x ↦ -g i x) (V := fun _ ↦ v) hf.neg (integrable_const _)
-      (fun i x y ↦ by simp only [hgi]) (h.mono fun x hx i ↦ neg_le_neg (hx i).1)
-      (hv.mono fun x hx ↦ ?_)).1.integrable one_le_two)
-    simpa only [Pi.neg_apply, sub_neg_eq_add, neg_add_eq_sub] using hx
+  have hfi : Integrable f (Measure.pi P) :=
+    (memLp_and_variance_pi_le_integral_of_sum_sq_sub_le hf (integrable_const v) hg hgi
+      (by simpa only [sub_sq_comm] using hv)).1.integrable one_le_two
   -- The truncations `min f n` satisfy the same assumptions.
   have hfn (n : ℕ) : Integrable (fun x ↦ min (f x) n) (Measure.pi P) :=
     hfi.inf (integrable_const _)
@@ -161,7 +165,7 @@ theorem integrable_and_mgf_sub_integral_pi_le_of_sum_sq_sub_le (hf : Measurable 
   have hcgf := cgf_pi_le_of_sum_sq_sub_le_of_le (f := fun x ↦ min (f x) n)
     (g := fun i x ↦ min (g i x) n) (v := v) (hf.min measurable_const)
     (fun i ↦ (hg i).min measurable_const) (fun i x y ↦ by simp only [hgi]) hb
-    (h.mono fun x hx i ↦ ⟨min_le_min_right _ (hx i).1, ?_⟩) (hv.mono fun x hx ↦ ?_) (hfn n)
+    (h.mono fun x hx i ↦ ?_) (hv.mono fun x hx ↦ ?_) (hfn n)
     (fun x ↦ min_le_right _ _) ht
   · have hm : ∫ x, min (f x) n ∂Measure.pi P ≤ ∫ x, f x ∂Measure.pi P :=
       integral_mono (hfn n) hfi fun x ↦ min_le_left _ _
@@ -172,7 +176,7 @@ theorem integrable_and_mgf_sub_integral_pi_le_of_sum_sq_sub_le (hf : Measurable 
     refine exp_le_exp.2 ?_
     linarith [mul_le_mul_of_nonneg_left hm ht]
   · rw [← min_add_add_right]
-    exact min_le_min (hx i).2 (le_add_of_nonneg_right hb.le)
+    exact min_le_min (hx i) (le_add_of_nonneg_right hb.le)
   · refine (Finset.sum_le_sum fun i _ ↦ sq_le_sq.2 ?_).trans hx
     exact (abs_min_sub_min_le_max _ _ _ _).trans (by simp)
 
@@ -180,7 +184,7 @@ theorem integrable_and_mgf_sub_integral_pi_le_of_sum_sq_sub_le (hf : Measurable 
 and Massart, Theorem 6.9, for `b = 1`). -/
 theorem measureReal_integral_add_le_bennett_of_sum_sq_sub_le (hf : Measurable f)
     (hg : ∀ i, Measurable (g i)) (hgi : ∀ i x y, g i (update x i y) = g i x) (hb : 0 < b)
-    (h : ∀ᵐ x ∂Measure.pi P, ∀ i, g i x ∈ Icc (f x) (f x + b))
+    (h : ∀ᵐ x ∂Measure.pi P, ∀ i, g i x ≤ f x + b)
     (hv : ∀ᵐ x ∂Measure.pi P, ∑ i, (g i x - f x) ^ 2 ≤ v) (ht : 0 ≤ t) :
     (Measure.pi P).real {x | ∫ y, f y ∂Measure.pi P + t ≤ f x} ≤
       exp (-(v / b ^ 2 * bennettH (b * t / v))) := by
@@ -201,7 +205,7 @@ theorem measureReal_integral_add_le_bennett_of_sum_sq_sub_le (hf : Measurable f)
 Lugosi and Massart, Theorem 6.9, for `b = 1`). -/
 theorem measureReal_integral_add_le_bernstein_of_sum_sq_sub_le (hf : Measurable f)
     (hg : ∀ i, Measurable (g i)) (hgi : ∀ i x y, g i (update x i y) = g i x) (hb : 0 < b)
-    (h : ∀ᵐ x ∂Measure.pi P, ∀ i, g i x ∈ Icc (f x) (f x + b))
+    (h : ∀ᵐ x ∂Measure.pi P, ∀ i, g i x ≤ f x + b)
     (hv : ∀ᵐ x ∂Measure.pi P, ∑ i, (g i x - f x) ^ 2 ≤ v) (ht : 0 ≤ t) :
     (Measure.pi P).real {x | ∫ y, f y ∂Measure.pi P + t ≤ f x} ≤
       exp (-(t ^ 2 / (2 * (v + b * t / 3)))) := by
