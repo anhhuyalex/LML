@@ -91,9 +91,8 @@ private theorem parisiFunctionalOfLaw_eq_add_sum_sub (hCy : ContinuousOn Cy (Icc
       Integrable (fun x : Icc (0 : ℝ) 1 => Cy x) ν :=
     (BoundedContinuousFunction.mkOfCompact ⟨_, hCy.domRestrict⟩).integrable ν
   have hY : ∫ x, Cy x ∂μ = ∑ i ∈ s, c i * ∫ x, Cy x ∂(ν i) := by
-    rw [hμ, integral_finsetSum_measure fun i _ => (hYi (ν i)).smul_measure ENNReal.ofReal_ne_top]
-    exact Finset.sum_congr rfl fun i hi => by
-      rw [integral_smul_measure, ENNReal.toReal_ofReal (hc i hi), smul_eq_mul]
+    rw [hμ, integral_sum_ofReal_smul_measure hc fun i _ => hYi (ν i)]
+    rfl
   simp only [parisiFunctionalOfLaw_def, hY]
   have hlin : ∑ i ∈ s, c i * (monotonePathRecursion f (Cz 1)
       (fun u => Cz (((ν i).map (↑)).quantile u)) - (Cy 1 - ∫ x, Cy x ∂(ν i)) / 2 -

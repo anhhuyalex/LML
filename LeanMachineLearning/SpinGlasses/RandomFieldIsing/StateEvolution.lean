@@ -44,12 +44,7 @@ omit [IsProbabilityMeasure μ] in
 is almost surely continuous at `x + m`, whatever the shift `m`. -/
 theorem ae_continuousAt_add_of_monotone [NullSingletonClass μ] (hϕ : Monotone ϕ) (m : ℝ) :
     ∀ᵐ x ∂μ, ContinuousAt ϕ (x + m) := by
-  have hT : {x : ℝ | ¬ContinuousAt ϕ x}.Countable := hϕ.countable_not_continuousAt
-  have hsub : {x : ℝ | ¬ContinuousAt ϕ (x + m)} ⊆
-      (fun x => x - m) '' {x : ℝ | ¬ContinuousAt ϕ x} := fun x hx => ⟨x + m, hx, by simp⟩
-  have hnull : μ {x : ℝ | ¬ContinuousAt ϕ (x + m)} = 0 :=
-    ((hT.image fun x => x - m).mono hsub).measure_zero μ
-  exact measure_eq_zero_iff_ae_notMem.1 hnull |>.mono fun x hx => by simpa using hx
+  exact ae_iff.2 ((hϕ.countable_not_continuousAt.preimage (add_left_injective m)).measure_zero μ)
 
 /-- **The population map of the dynamics is continuous.** For a bounded measurable `ϕ` that is
 almost surely continuous at `x + m` for every `m` (for instance a continuous `ϕ`, or a monotone

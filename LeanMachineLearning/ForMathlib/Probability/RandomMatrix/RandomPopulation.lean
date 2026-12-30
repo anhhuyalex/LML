@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
 import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.DeterministicEquivalent
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
@@ -370,14 +371,9 @@ private lemma limit_population_properties (hB : ∀ k, Measurable (B k)) {m0 : �
   have hpsd (k : ℕ) (ω : Ω k) : (Matrix.of (B k ω) * (Matrix.of (B k ω))ᵀ).PosSemidef := by
     simpa using posSemidef_self_mul_conjTranspose (Matrix.of (B k ω))
   have hlim {x : ℝ} (hx : 0 < x) :
-      Tendsto (fun k => ∫ ω, 𝔥[k, ω, x] ∂μ k) atTop (𝓝 (m0 x)) := by
-    refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ => norm_nonneg _)
-      (fun k => ?_) (hm0 x hx))
-    have h := (integrable_abs_population_sub (μ := μ) k (hB k) hx (m0 x)).2
-    have e : ∫ ω, 𝔥[k, ω, x] ∂μ k - m0 x = ∫ ω, (𝔥[k, ω, x] - m0 x) ∂μ k := by
-      rw [integral_sub h (integrable_const _), integral_const, probReal_univ, one_smul]
-    rw [e]
-    exact norm_integral_le_integral_norm _
+      Tendsto (fun k => ∫ ω, 𝔥[k, ω, x] ∂μ k) atTop (𝓝 (m0 x)) :=
+    tendsto_integral_of_tendsto_integral_norm_sub (.of_forall fun k =>
+      (integrable_abs_population_sub (μ := μ) k (hB k) hx (m0 x)).2) (hm0 x hx)
   have hi {x : ℝ} (hx : 0 < x) (k : ℕ) :=
     (integrable_abs_population_sub (μ := μ) k (hB k) hx 0).2
   refine ⟨le_of_tendsto_of_tendsto' (hlim hb) (hlim ha) fun k => ?_,

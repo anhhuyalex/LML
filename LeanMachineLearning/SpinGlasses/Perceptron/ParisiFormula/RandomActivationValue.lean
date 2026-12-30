@@ -99,6 +99,14 @@ theorem randomPerceptronParisiValue_map {T : Type*} [MeasurableSpace T] {τ : Θ
   exact integral_map hτ.aemeasurable
     (measurable_stepPathRecursion_left hg _ _ _ _).aestronglyMeasurable
 
+/-- A multiple of the measure of the types gives the same value as the multiple of the density. So
+`randomPerceptronParisiValue μ f 1` is the value for patterns with the density `μ` over the
+types. -/
+theorem randomPerceptronParisiValue_smul_measure (ν : Measure Θ) (f : Θ → ℝ → ℝ) (c : ENNReal)
+    (α : ℝ) : randomPerceptronParisiValue (c • ν) f α =
+      randomPerceptronParisiValue ν f (α * c.toReal) := by
+  simp only [randomPerceptronParisiValue_def, integral_smul_measure, smul_eq_mul, mul_assoc]
+
 /-! ### The integrability conditions -/
 
 /-- **The integrability conditions for random activation functions.** For the law `ν` of the types
@@ -116,6 +124,39 @@ structure IsIntegrableActivation (ν : Measure Θ) (f : Θ → ℝ → ℝ) : Pr
   integrable_log : Integrable (fun θ => Real.log (∫ y, Real.exp (f θ y) ∂gaussianReal 0 1)) ν
 
 namespace IsIntegrableActivation
+
+/-- The integrability conditions depend on the activation function only for almost every type. -/
+theorem congr_ae (hf : IsIntegrableActivation ν f)
+    {g : Θ → ℝ → ℝ}
+    (hg : Measurable (uncurry g)) (h : ∀ᵐ θ ∂ν, f θ = g θ) : IsIntegrableActivation ν g where
+  measurable := hg
+  integrable := hf.integrable.congr
+    ((Measure.quasiMeasurePreserving_fst.ae h).mono fun z hz => congrFun hz z.2)
+  ae_integrable_exp := by
+    filter_upwards [hf.ae_integrable_exp, h] with θ h1 h2
+    exact h2 ▸ h1
+  integrable_log := hf.integrable_log.congr (h.mono fun θ hθ => by simp only [hθ])
+
+/-- The integrability conditions for a sum of two measures. -/
+theorem add_measure [SFinite ν] {ν' : Measure Θ} [SFinite ν']
+    (h : IsIntegrableActivation ν f) (h' : IsIntegrableActivation ν' f) :
+    IsIntegrableActivation (ν + ν') f where
+  measurable := h.measurable
+  integrable := by
+    rw [Measure.add_prod]
+    exact h.integrable.add_measure h'.integrable
+  ae_integrable_exp := ae_add_measure_iff.2 ⟨h.ae_integrable_exp, h'.ae_integrable_exp⟩
+  integrable_log := h.integrable_log.add_measure h'.integrable_log
+
+/-- The integrability conditions for a finite multiple of the measure. -/
+theorem smul_measure (h : IsIntegrableActivation ν f)
+    {c : ENNReal} (hc : c ≠ ⊤) : IsIntegrableActivation (c • ν) f where
+  measurable := h.measurable
+  integrable := by
+    rw [Measure.prod_smul_left]
+    exact h.integrable.smul_measure hc
+  ae_integrable_exp := Measure.ae_smul_measure h.ae_integrable_exp c
+  integrable_log := h.integrable_log.smul_measure hc
 
 /-- **An integrable upper bound of the annealed value is enough.** The lower bound is Jensen's
 inequality: `log 𝔼_G exp f θ (G)` is at least `𝔼_G f θ (G)`, which is integrable over `θ`. -/

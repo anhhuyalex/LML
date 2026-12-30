@@ -41,9 +41,8 @@ needs the two-dimensional Gaussian computation from `NTK.ReLU.ArcCosine`.
 
 * `NTK.shallowEmpiricalNTK` : the simplified empirical NTK when `aⱼ² = 1`.
 * `NTK.shallowLimitingNTK` : the limiting NTK `k(x, x')`.
-* `NTK.chebyshev_average_pi`,
-  `NTK.chebyshev_average_pi_le_second_moment` (in `NTK.Foundations.IIDAverage`) : variance and
-  Chebyshev bounds for empirical averages of an `ℒ²` observable under an i.i.d. product measure.
+* `NTK.chebyshev_average_pi_le_second_moment` (in `NTK.Foundations.IIDAverage`) : a Chebyshev bound
+  for empirical averages of an `ℒ²` observable under an i.i.d. product measure.
 * `NTK.ntk_convergence` : almost sure convergence `kₘ(x,x') → k(x,x')` (SLLN).
 * `NTK.reluNTK_closedForm` (in `NTK.ReLU.ClosedForm`) : closed form
   `k(x,x') = xᵀx'·(π−arccos(xᵀx'))/(2π)` for ReLU.

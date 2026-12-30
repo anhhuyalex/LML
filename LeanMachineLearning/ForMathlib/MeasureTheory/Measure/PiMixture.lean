@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ConvexCombination
 import LeanMachineLearning.ForMathlib.Probability.RussoFormula
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Prod
@@ -66,10 +67,8 @@ theorem integral_mixture (hε : ε ∈ Icc (0 : ℝ) 1) {g : X → ℝ} (hg : In
     (hg' : Integrable g Q') :
     ∫ x, g x ∂(ENNReal.ofReal (1 - ε) • Q + ENNReal.ofReal ε • Q') =
       (∫ x, g x ∂Q) + ε * ((∫ x, g x ∂Q') - ∫ x, g x ∂Q) := by
-  rw [integral_add_measure (hg.smul_measure ENNReal.ofReal_ne_top)
-      (hg'.smul_measure ENNReal.ofReal_ne_top)]
-  simp only [integral_smul_measure, ENNReal.toReal_ofReal (sub_nonneg.2 hε.2),
-    ENNReal.toReal_ofReal hε.1, smul_eq_mul]
+  rw [integral_ofReal_smul_add_ofReal_smul (sub_nonneg.2 hε.2) hε.1 hg hg']
+  simp only [smul_eq_mul]
   ring
 
 /-- Changing the law of one coordinate of a product changes an integral by the average over the

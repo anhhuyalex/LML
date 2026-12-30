@@ -5,7 +5,6 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.Analysis.RpowTsum
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
 public import Mathlib.Probability.Moments.SubGaussian
@@ -43,20 +42,13 @@ theorem integral_log_sum_exp_le_of_hasSubgaussianMGF {κ Ω : Type*} [Fintype κ
   have hcard : (0 : ℝ) < Fintype.card κ := Nat.cast_pos.2 Fintype.card_pos
   have hZ (s : ℝ) : Integrable (fun ω => Real.log (∑ k, Real.exp (s * Y k ω))) P :=
     integrable_log_sum_exp fun k => (hY k).integrable.const_mul s
-  have hpt (ω : Ω) : Real.log (∑ k, Real.exp (Y k ω)) ≤
-      t⁻¹ * Real.log (∑ k, Real.exp (t * Y k ω)) := by
-    rw [le_inv_mul_iff₀ ht0, ← Real.log_rpow (hpos _)]
-    refine Real.log_le_log (Real.rpow_pos_of_pos (hpos _) _) ?_
-    simpa only [← Real.exp_mul, mul_comm _ t] using Real.rpow_sum_le_sum_rpow Finset.univ
-      (f := fun k => Real.exp (Y k ω)) (fun _ _ => (Real.exp_pos _).le) ht0 ht1
   have hmean : ∫ ω, ∑ k, Real.exp (t * Y k ω) ∂P ≤
       Fintype.card κ * Real.exp (v * t ^ 2 / 2) := by
     rw [integral_finsetSum _ fun k _ => (hY k).integrable_exp_mul t]
     exact (Finset.sum_le_sum fun k _ => (hY k).mgf_le t).trans_eq (by simp)
   calc ∫ ω, Real.log (∑ k, Real.exp (Y k ω)) ∂P
-      ≤ ∫ ω, t⁻¹ * Real.log (∑ k, Real.exp (t * Y k ω)) ∂P :=
-        integral_mono (by simpa only [one_mul] using hZ 1) ((hZ t).const_mul _) hpt
-    _ = t⁻¹ * ∫ ω, Real.log (∑ k, Real.exp (t * Y k ω)) ∂P := integral_const_mul _ _
+      ≤ t⁻¹ * ∫ ω, Real.log (∑ k, Real.exp (t * Y k ω)) ∂P :=
+        integral_log_sum_exp_le_inv_mul (fun k => (hY k).integrable) ht0 ht1
     _ ≤ t⁻¹ * Real.log (Fintype.card κ * Real.exp (v * t ^ 2 / 2)) := by
         gcongr
         exact integral_log_le_log_of_integral_le (ae_of_all _ fun ω => hpos _)

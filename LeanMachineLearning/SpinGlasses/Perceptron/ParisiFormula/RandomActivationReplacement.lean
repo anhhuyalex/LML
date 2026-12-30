@@ -157,12 +157,10 @@ theorem abs_randomPerceptronParisiValue_sub_le [SFinite ν] (h : IsActivationRep
     exact mul_le_mul_of_nonneg_left (abs_integral_le_integral_abs.trans (integral_mono_of_nonneg
       (ae_of_all _ fun _ => abs_nonneg _) h.integrable.integral_prod_left
         (h.ae_abs_stepPathRecursion_sub_le.mono fun θ hθ => hθ k ζ q hq hq1))) hα
-  have hF := hf.mul_integral_le_mul_integral_stepPathRecursion hα
-  have hG := hg.mul_integral_le_mul_integral_stepPathRecursion hα
-  exact abs_sub_le_iff.2 ⟨sub_le_iff_le_add'.2 (isingParisiValue_le_add hG hF fun k ζ q hq hq1 => by
-      linarith [(abs_le.1 (key k ζ q hq hq1)).2]),
-    sub_le_iff_le_add'.2 (isingParisiValue_le_add hF hG fun k ζ q hq hq1 => by
-      linarith [(abs_le.1 (key k ζ q hq hq1)).1])⟩
+  simpa only [zero_add, randomPerceptronParisiValue_def] using
+    abs_isingParisiValue_sub_add_le (m := 0)
+      (hg.mul_integral_le_mul_integral_stepPathRecursion hα) fun k ζ q hq hq1 => by
+      simpa only [zero_add] using key k ζ q hq hq1
 
 /-- For almost every type, the error of the value of every monotone path is at most the Gaussian
 mean of the error function. -/

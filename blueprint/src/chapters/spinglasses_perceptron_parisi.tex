@@ -8547,13 +8547,13 @@ On an interval of the path with the weight $z$, the function $D_q$ is affine wit
         SpinGlasses.ae_eq_of_add_isingEntropy_le_of_forall_map_eq,
         SpinGlasses.ae_eq_of_quadraticPathValue_add_isingEntropy_le}
   \leanok
-  \uses{lem:pp:quadratic-path-value}
+  \uses{lem:pp:quadratic-path-value, thm:pp:law-convexity, thm:pp:unique-minimizer}
 \litsource{No source found for this statement; that a law is determined by $t\mapsto\int\max(x,t)\,d\nu(x)$ is standard, see Shaked and Shanthikumar 2007}
 Let $b>0$, and let $p\ne p'$ be monotone paths with $D_p(0)>0$ and $D_{p'}(0)>0$ that differ on a set of positive measure. Let $q$ be the monotone path whose law under the Lebesgue measure on $(0,1)$ is the average of the laws of $p$ and $p'$. Then $W_b(q)<\frac12W_b(p)+\frac12W_b(p')$. So for $b\ge0$ and $\alpha>0$ the functional $\alpha W_b+S$, where $S$ is the Ising entropy, has at most one minimizer on the monotone paths with $D_q(0)>0$, up to a null set.
 \end{lemma}
 \begin{proof}
   \leanok
-Let $\nu_q$ be the law of $q$. Then $D_q(t)=1-b\bigl(1-\int\max(x,t)\,d\nu_q(x)\bigr)$ is affine in $\nu_q$. The function $x\mapsto1/x$ is strictly convex on $(0,\infty)$, and $D_p$, $D_{p'}$ are continuous. So the inequality is strict unless $D_p=D_{p'}$ on $[0,1]$. In that case $\int\max(x,t)\,d\nu_p=\int\max(x,t)\,d\nu_{p'}$ for all $t\in[0,1]$, and hence for all $t$. The right derivative in $t$ of this integral is $\nu_p(-\infty,t]$, so $\nu_p=\nu_{p'}$, and monotone paths with the same law are equal almost everywhere. The entropy is convex in the law, so two minimizers would give a smaller value at their average. For $b=0$ the functional is $S$, and its only minimizer is the path $0$.
+Let $\nu_q$ be the law of $q$. Then $D_q(t)=1-b\bigl(1-\int\max(x,t)\,d\nu_q(x)\bigr)$ is affine in $\nu_q$. The function $x\mapsto1/x$ is strictly convex on $(0,\infty)$, and $D_p$, $D_{p'}$ are continuous. So the inequality is strict unless $D_p=D_{p'}$ on $[0,1]$. In that case $\int\max(x,t)\,d\nu_p=\int\max(x,t)\,d\nu_{p'}$ for all $t\in[0,1]$, and hence for all $t$. The right derivative in $t$ of this integral is $\nu_p(-\infty,t]$, so $\nu_p=\nu_{p'}$, and monotone paths with the same law are equal almost everywhere. The entropy is convex in the law, so two minimizers would give a smaller value at their average. For $b=0$ the functional is $S$, and two minimizers are equal by Theorem~\ref{thm:pp:unique-minimizer}(1) with $V=0$.
 \end{proof}
 
 \begin{theorem}[The Hopfield model with Gaussian patterns at every temperature]\label{thm:pp:gaussian-hopfield-low-temperature}
@@ -9499,6 +9499,8 @@ For the inequality split $\{x>s\}$ into $\{q>q(s)\}$, where the two integrals ar
 \begin{theorem}[Convexity in the law of the path]\label{thm:pp:law-convexity}
   \lean{SpinGlasses.monotonePathRecursion_le_sum_of_map_eq,
         SpinGlasses.monotoneFieldFunctional_le_sum_of_map_eq,
+        SpinGlasses.integral_comp_eq_sum_of_map_eq,
+        SpinGlasses.integral_comp_eq_add_of_map_eq_add,
         SpinGlasses.isingEntropy_le_sum_of_map_eq,
         SpinGlasses.monotonePathRecursion_add_isingEntropy_le_sum_of_map_eq}
   \leanok
@@ -9509,7 +9511,7 @@ For a monotone path $q$ let $\mu_q$ be the law of $q(U)$, with $U$ uniform on $(
 \begin{enumerate}
 \item If $f$ is convex and Lipschitz, then $\mathcal V_{f,T}(q)\le\sum_ic_i\mathcal V_{f,T}(q_i)$.
 \item $\ell(q)\le\sum_ic_i\,\ell(q_i)$.
-\item $S(q)\le\sum_ic_iS(q_i)$.
+\item $S(q)\le\sum_ic_iS(q_i)$. The integral $\int_0^1g(q(u))\,du$ is linear in the law, for every $g$ that is integrable for the laws $\mu_{q_i}$.
 \item If $f$ is convex and Lipschitz and $\alpha\ge0$, then $\alpha\mathcal V_{f,T}+S$ satisfies the same inequality. For $T=1$ this is the functional of the variational formula of the perceptron.
 \end{enumerate}
 The entropy can be infinite. The formal statements of (3) and (4) are for real upper bounds: if $S(q_i)\le b_i$ for all $i$, then $S(q)\le\sum_ic_ib_i$.
@@ -9546,7 +9548,7 @@ In this section, up to Theorem~\ref{thm:pp:strict-law-convexity}, the terminal f
 \begin{equation}\label{eq:pp:locally-positive}
  \text{for every }R\text{ there is }\kappa_R>0\text{ with }f''(x)\ge\kappa_R\text{ for }|x|\le R .
 \end{equation}
-If $f''$ is continuous, this means that $f''>0$ everywhere. There is no condition on the decay of $f''$ at infinity. For $f(x)=\log(2\cosh x)$ we have $f''(x)=\cosh^{-2}x>0$. Some condition is necessary: for an affine $f$ the recursion is an affine function of the weights. Theorem~\ref{thm:pp:unique-minimizer} needs no derivatives: it holds for every convex Lipschitz function $f$, because the last part of the recursion smooths $f$. It is not known here whether $\mathcal V_{f,T}$ is strictly convex on all paths with values in $[0,T]$ if $f$ is convex and not affine. The proof below needs paths with values at most $v<T$.
+If $f''$ is continuous, this means that $f''>0$ everywhere. There is no condition on the decay of $f''$ at infinity. For $f(x)=\log(2\cosh x)$ we have $f''(x)=\cosh^{-2}x>0$. Some condition is necessary: for an affine $f$ the recursion is an affine function of the weights. Theorem~\ref{thm:pp:unique-minimizer} needs no derivatives and no strict convexity of $\mathcal V_{f,T}$: it holds for every convex Lipschitz function $f$, because the entropy is strictly convex (Theorem~\ref{thm:pp:strict-entropy}). It is not known here whether $\mathcal V_{f,T}$ is strictly convex on all paths with values in $[0,T]$ if $f$ is convex and not affine. The proof below needs paths with values at most $v<T$.
 
 \begin{lemma}[A lower bound of the variance for a tilted Gaussian law]\label{lem:pp:cramer-rao}
   \lean{ProbabilityTheory.integral_sub_deriv_mul_tilted_gaussianReal,
@@ -9717,11 +9719,42 @@ because the difference of the two sides is an integral of nonnegative terms. Tak
 (3) Let $K=2C+2$ and $v=1-e^{-K}$. The value $S(p)$ is finite, since $S(0)=0$. Compare $p$ with $\min(p,v)$. By (2) the entropy decreases by at least $(C+1)\int(p-v)^+$, and $V$ increases by at most $C\int(p-v)^+$. So $\int(p-v)^+=0$.
 \end{proof}
 
-\begin{theorem}[A strict inequality for the entropy of a path and its mean]\label{thm:pp:strict-entropy-variance}
-  \lean{SpinGlasses.monotoneFieldFunctional_lt_half_add,
-        SpinGlasses.IsMonotonePath.isingEntropy_const_add_variance_lt}
+\begin{theorem}[The entropy is strictly convex in the law]\label{thm:pp:strict-entropy}
+  \lean{SpinGlasses.monotoneFieldFunctional_lt_add_of_map_eq_add,
+        SpinGlasses.IsMonotonePath.monotoneFieldFunctional_sub_integral_le,
+        SpinGlasses.IsMonotonePath.ae_eq_secondMoment_of_isingEntropy_eq,
+        SpinGlasses.isingEntropy_lt_of_map_eq}
   \leanok
-  \uses{thm:pp:path-and-mean, thm:pp:strict-law-below, thm:pp:law-convexity, thm:pp:minimizer-below-one, lem:at:entropy-first-variation}
+  \uses{thm:pp:strict-law-below, thm:pp:law-convexity, thm:pp:monotone-field, lem:at:optimal-field-path, lem:at:entropy-first-variation}
+\litsource{No source found for this statement; compare Auffinger and Chen 2014, arXiv:1402.5132, for the strict convexity of the Parisi functional of mixed $p$-spin models}
+Let $a,b>0$, and let $\mu_q=a\mu_p+b\mu_{p'}$ with $\mu_p\ne\mu_{p'}$ for nondecreasing paths $q,p,p'$ with values in $[0,T]$.
+\begin{enumerate}
+\item $\ell(q)<a\,\ell(p)+b\,\ell(p')$.
+\item Let $h$ be a nondecreasing path with values in $[0,T]$, and let $\gamma_h(t)$ be the second moment of the derivative at the time $t$ along the recursion of $h$. Let $\Gamma_h(t)=\int_0^t\gamma_h$. Then $\ell(g)\ge\ell(h)-\frac12\int_0^1(\Gamma_h(g(u))-\Gamma_h(h(u)))\,du$ for every nondecreasing path $g$ with values in $[0,T]$.
+\item A path is determined by its optimal field: if $r$ and $h$ are nondecreasing bounded paths with $r,h\ge0$ and $S(r)=\ell(h)+\frac12\int hr$, then $r=\gamma_h\circ h$ almost everywhere.
+\item If $T<1$, then $S(q)<a\,S(p)+b\,S(p')$.
+\end{enumerate}
+The entropy can be infinite only if $T=1$. The formal statement of (4) is for real upper bounds of $S(p)$ and $S(p')$.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Take $\ell=\mathcal V_{\lambda,T+1}$ with $\lambda(x)=\log\cosh x-\frac{T+1}2$. This function is convex and not affine, and the paths stay below $T<T+1$. So Theorem~\ref{thm:pp:strict-law-below} applies.
+
+(2) The functional $\ell$ is convex in the law. By Lemma~\ref{lem:at:entropy-first-variation} its derivative at $\mu_h$ in the direction of $\mu_g$ is $-\frac12\int(\Gamma_h(g)-\Gamma_h(h))$.
+
+(3) The field $h$ is optimal, so (2) gives $\int(g-h)r\le\int(\Gamma_h(g)-\Gamma_h(h))$ for every nondecreasing bounded $g\ge0$. The function $\gamma_h$ is nondecreasing with the Lipschitz constant $1$, and $\gamma_h(0)=0$. Let $w=\gamma_h\circ h$. For $0<\varepsilon<1$ the fields $h+\varepsilon r$ and $h-\varepsilon w$ are nondecreasing and nonnegative. The first one gives $\varepsilon\int r^2\le\varepsilon\int wr+\varepsilon^2\int r^2$. The second one gives $-\varepsilon\int wr\le-\varepsilon(1-\varepsilon)\int w^2$. For $\varepsilon\to0$ we get $\int r^2\le\int wr$ and $\int w^2\le\int wr$. So $\int(r-w)^2\le0$.
+
+(4) By Lemma~\ref{lem:at:entropy-first-variation} the path $q$ has an optimal field $H(q)$ with a nondecreasing function $H$. The fields $H(p)$ and $H(p')$ are trial fields for $p$ and $p'$. The integral $\int H(q)q$ is linear in the law of $q$, so
+\[
+ S(q)=\ell(H(q))+\tfrac12\int H(q)q\le a\Big(\ell(H(p))+\tfrac12\int H(p)p\Big)+b\Big(\ell(H(p'))+\tfrac12\int H(p')p'\Big)\le a\,S(p)+b\,S(p').
+\]
+If the laws of $H(p)$ and $H(p')$ are different, the first inequality is strict by (1). If they are equal, then $H(p)=H(p')$ almost everywhere, because both paths are nondecreasing. If the second inequality were an equality, this field would be optimal for $p$ and for $p'$. Then (3) gives $p=p'$ almost everywhere, a contradiction.
+\end{proof}
+
+\begin{theorem}[A strict inequality for the entropy of a path and its mean]\label{thm:pp:strict-entropy-variance}
+  \lean{SpinGlasses.IsMonotonePath.isingEntropy_const_add_variance_lt}
+  \leanok
+  \uses{thm:pp:path-and-mean, thm:pp:strict-entropy, thm:pp:minimizer-below-one}
 \litsource{No source found}
 Let $q:(0,1)\to[0,1]$ be a nondecreasing path with the mean $c$. If $q$ is not constant up to a null set, then
 \[
@@ -9734,14 +9767,7 @@ A path with values in $[0,1]$ and the mean $1$ is constant, so $c<1$. Let $c=\ma
 
 \emph{The path stays below a number less than one.} Let $K=r+2$, $v=1-e^{-K}$, $q'=\min(q,v)$, and let $c'$ be the mean of $q'$. Theorem~\ref{thm:pp:minimizer-below-one}(2) gives $S(q)\ge S(q')+\frac K2(c-c')$. The field $q'+(r-c')$ gives $S(q')\ge\ell(r)+\frac12rc'+\frac14\operatorname{Var}q'$, as in the proof of Theorem~\ref{thm:pp:path-and-mean}(2). Since $0\le q'\le q\le1$, $\operatorname{Var}q-\operatorname{Var}q'\le\int(q^2-q'^2)\le2(c-c')$. Together $\frac{K-r}2(c-c')\le\frac12(c-c')$, and $K-r=2$. So $c=c'$, and $q\le v$ almost everywhere.
 
-\emph{A mixture with the constant path.} Let $m$ be the nondecreasing path with the law $\frac12\mu_q+\frac12\delta_c$. Its mean is $c$ and its variance is $\frac12\operatorname{Var}q$. By Lemma~\ref{lem:at:entropy-first-variation} there is a nondecreasing function $H$ such that $H(m)$ is an optimal field for $m$. The fields $H(q)$ and $H(c)$ are trial fields for $q$ and for the constant path $c$. The integrals of functions of the path are affine in the law, so
-\[
- S(m)=\ell(H(m))+\tfrac12\int H(m)m\le\tfrac12S(q)+\tfrac12S(c)-\Delta,\qquad
- \Delta=\tfrac12\ell(H(q))+\tfrac12\ell(H(c))-\ell(H(m)).
-\]
-The right side is at most $S(c)+\frac18\operatorname{Var}q-\Delta$, and Theorem~\ref{thm:pp:path-and-mean}(2) gives $S(m)\ge S(c)+\frac18\operatorname{Var}q$. So $\Delta\le0$. The functional $\ell$ is the recursion of $\log\cosh$ up to a constant. This function is convex and not affine, so $\ell$ is strictly convex in the law of the field, by Theorem~\ref{thm:pp:strict-law-below}. Hence $H(q)$ and the constant $H(c)$ have the same law, and $H(q)=H(c)$ almost everywhere.
-
-All inequalities above are equalities, so $H(q)$ is an optimal field for $q$. It is constant, and therefore $S(q)=\ell(H(c))+\frac12H(c)c\le S(c)$. With $S(q)\ge S(c)+\frac14\operatorname{Var}q$ this gives $\operatorname{Var}q=0$, and $q$ is constant.
+\emph{A mixture with the constant path.} Suppose that $q$ is not constant almost everywhere. Let $m$ be the nondecreasing path with the law $\frac12\mu_q+\frac12\delta_c$. Its mean is $c$ and its variance is $\frac12\operatorname{Var}q$. By Theorem~\ref{thm:pp:strict-entropy}(4), $S(m)<\frac12S(q)+\frac12S(c)\le S(c)+\frac18\operatorname{Var}q$. But Theorem~\ref{thm:pp:path-and-mean}(2) gives $S(m)\ge S(c)+\frac18\operatorname{Var}q$, a contradiction.
 \end{proof}
 
 \begin{lemma}[Affine activation functions]\label{lem:pp:affine-activation}
@@ -9761,33 +9787,35 @@ A level with the weight $\zeta$ and the variance $\delta^2$ adds the constant $\
 
 \begin{theorem}[The minimizer for the perceptron is unique]\label{thm:pp:unique-minimizer}
   \lean{SpinGlasses.IsMonotonePath.exists_map_eq_add,
-        SpinGlasses.ae_eq_of_add_isingEntropy_le,
-        SpinGlasses.ae_eq_of_add_isingEntropy_le_of_forall_lt_one,
-        SpinGlasses.ae_eq_of_forall_ae_eq_const,
+        SpinGlasses.ae_eq_of_add_isingEntropy_le_of_forall_le_half_add,
         SpinGlasses.IsIntegrableActivation.abs_integral_monotonePathRecursion_sub_le,
+        SpinGlasses.IsIntegrableActivation.integral_monotonePathRecursion_le_of_map_eq,
         SpinGlasses.IsIntegrableActivation.integral_monotonePathRecursion_lt_of_map_eq,
+        SpinGlasses.IsIntegrableActivation.ae_eq_of_add_integral_comp_add_isingEntropy_le,
         SpinGlasses.IsIntegrableActivation.ae_eq_of_add_isingEntropy_eq_randomPerceptronParisiValue,
         SpinGlasses.ae_eq_of_add_isingEntropy_eq_perceptronParisiValue,
         SpinGlasses.exists_isMonotonePath_eq_perceptronParisiValue_and_forall_ae_eq}
   \leanok
-  \uses{thm:pp:strict-law-below, thm:pp:minimizer-below-one, lem:pp:affine-activation, thm:pp:curvature-minimizer, thm:pp:law-convexity, thm:pp:monotone-formula, def:pp:random-value, def:pp:random-integrable}
+  \uses{thm:pp:strict-entropy, thm:pp:strict-law-below, thm:pp:minimizer-below-one, thm:pp:law-convexity, thm:pp:monotone-formula, def:pp:random-value, def:pp:random-integrable}
 \litsource{No source found for the perceptron; compare Auffinger and Chen 2014, arXiv:1402.5132, Corollary~1,
 for mixed $p$-spin models}
 Let $V$ be a real function of the monotone paths with values in $[0,1]$.
 \begin{enumerate}
-\item Let $V$ be Lipschitz in $L^1$. For every $v<1$ and all paths with values in $[0,v]$ suppose that $V(q)<\frac12V(p)+\frac12V(p')$ whenever $\mu_q=\frac12\mu_p+\frac12\mu_{p'}$ and $\mu_p\ne\mu_{p'}$. Then two minimizers of $V+S$ are equal almost everywhere.
-\item Suppose that $V(q)\le\frac12V(p)+\frac12V(p')$ whenever $\mu_q=\frac12\mu_p+\frac12\mu_{p'}$. If every minimizer of $V+S$ is constant almost everywhere, then two minimizers are equal almost everywhere.
-\item Let $\alpha\ge0$, and let the activation functions $f_\theta$ satisfy the integrability conditions of Definition~\ref{def:pp:random-integrable}. Let almost every $f_\theta$ be convex and $K_\theta$-Lipschitz with $\int K_\theta^2\,\nu(d\theta)<\infty$. Then two minimizers in the variational formula for random activation functions (Definition~\ref{def:pp:random-value}) are equal almost everywhere.
+\item Let $V$ be Lipschitz in $L^1$. Suppose that $V(q)\le\frac12V(p)+\frac12V(p')$ whenever $\mu_q=\frac12\mu_p+\frac12\mu_{p'}$. Then two minimizers of $V+S$ are equal almost everywhere.
+\item Let $\alpha\ge0$, and let the activation functions $f_\theta$ satisfy the integrability conditions of Definition~\ref{def:pp:random-integrable}. Let almost every $f_\theta$ be convex and $K_\theta$-Lipschitz with $\int K_\theta^2\,\nu(d\theta)<\infty$. Let $g$ be Lipschitz on $[0,1]$. Then two minimizers of
+\[
+ q\mapsto\alpha\int\mathcal V_{f_\theta,1}(q)\,\nu(d\theta)+\int_0^1g(q(u))\,du+S(q)
+\]
+are equal almost everywhere.
+\item In particular two minimizers in the variational formula for random activation functions (Definition~\ref{def:pp:random-value}) are equal almost everywhere, under the conditions of (2) on $f$.
 \item For every convex Lipschitz function $f$ and every $\alpha\ge0$ the variational formula $\mathscr P_f(\alpha)=\inf_q(\alpha\mathcal V_{f,1}(q)+S(q))$ has exactly one minimizer, up to null sets.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-(1) By Theorem~\ref{thm:pp:minimizer-below-one} all minimizers have values in $[0,v]$ for some $v<1$. Let $p,p'$ be minimizers with $\mu_p\ne\mu_{p'}$, and let $q$ be the quantile function of $\frac12\mu_p+\frac12\mu_{p'}$. The entropy is convex in the law (Theorem~\ref{thm:pp:law-convexity}(3)), and $S(p),S(p')$ are finite. So $V(q)+S(q)$ is smaller than the infimum, a contradiction. Hence $\mu_p=\mu_{p'}$, and monotone paths with the same law are equal almost everywhere.
+(1) By Theorem~\ref{thm:pp:minimizer-below-one} all minimizers have values in $[0,v]$ for some $v<1$. Let $p,p'$ be minimizers with $\mu_p\ne\mu_{p'}$, and let $q$ be the quantile function of $\frac12\mu_p+\frac12\mu_{p'}$. By Theorem~\ref{thm:pp:strict-entropy}(4), $S(q)<\frac12S(p)+\frac12S(p')$. So $V(q)+S(q)$ is smaller than the infimum, a contradiction. Hence $\mu_p=\mu_{p'}$, and monotone paths with the same law are equal almost everywhere.
 
-(2) The path $q$ of (1) is now a minimizer. So it is a constant $c$ almost everywhere, and $\frac12\mu_p+\frac12\mu_{p'}$ is the point mass at $c$. Hence $p=p'=c$ almost everywhere.
-
-(3) Let $V(q)=\alpha\int\mathcal V_{f_\theta,1}(q)\,\nu(d\theta)$. It is Lipschitz in $L^1$ with the constant $\frac\alpha2\int K_\theta^2\,\nu(d\theta)$. If $\alpha>0$ and it is not true that almost every $f_\theta$ is affine, then Theorem~\ref{thm:pp:strict-law-below} gives the hypothesis of (1). Otherwise Lemma~\ref{lem:pp:affine-activation} gives $V(q)=A-b\int_0^1q$ with $b\ge0$. Up to a constant this is the function of the one activation $x\mapsto\sqrt{2b}\,x$ at the density $1$. The second derivatives in its recursion are $0$, so every minimizer is constant by Theorem~\ref{thm:pp:curvature-minimizer}, and (2) applies. (4) A minimizer exists by compactness of the monotone paths and lower semicontinuity. The uniqueness is (3) for one type.
+(2) The first term is Lipschitz in $L^1$ with the constant $\frac\alpha2\int K_\theta^2\,\nu(d\theta)$, and it is convex in the law by Theorem~\ref{thm:pp:law-convexity}(1). The second term is Lipschitz in $L^1$, and it is linear in the law. So (1) applies. (3) is the case $g=0$. (4) A minimizer exists by compactness of the monotone paths and lower semicontinuity. The uniqueness is (3) for one type.
 \end{proof}
 
 \begin{theorem}[The Parisi measure is unique]\label{thm:pp:parisi-measure-unique}
@@ -9899,7 +9927,10 @@ The third derivative of $t\mapsto\log\mathbb E_\mu e^{tY_s}$ is the third cumula
 \end{proof}
 
 \begin{theorem}[The first-order change of the minimum]\label{thm:pp:minimum-perturbation}
-  \lean{SpinGlasses.isPathContinuous_integral_comp,
+  \lean{SpinGlasses.IsMonotonePath.aestronglyMeasurable_comp,
+        SpinGlasses.IsMonotonePath.intervalIntegrable_comp,
+        SpinGlasses.isPathContinuous_integral_comp,
+        SpinGlasses.IsPathContinuous.isCompact_image_isMinimizer,
         SpinGlasses.IsPathContinuous.exists_isMinimizer_forall_le,
         SpinGlasses.IsPathContinuous.exists_isMinimizer_tendsto_sub_div}
   \leanok
@@ -9920,7 +9951,10 @@ The minimizers form a compact set, so $p_0$ exists. The value at $p_0$ gives $P_
         SpinGlasses.abs_integral_integral_tilted_const_mul_sub_le,
         SpinGlasses.abs_monotonePathRecursion_const_mul_sub_le,
         SpinGlasses.abs_monotonePathRecursion_add_const_mul_sub_le,
+        SpinGlasses.abs_integral_overlapFunction_le,
+        SpinGlasses.measurable_integral_overlapFunction,
         SpinGlasses.integrable_integral_overlapFunction,
+        SpinGlasses.isPathContinuous_integral_mul_comp_integral_overlapFunction,
         SpinGlasses.integrable_integral_pow,
         SpinGlasses.abs_integral_monotonePathRecursion_add_const_mul_sub_le,
         SpinGlasses.exists_isMinimizer_tendsto_randomPerceptronParisiValue_sub_div}
@@ -9940,6 +9974,33 @@ Among the minimizers there is a minimizer $p_0$ with the largest value of $\int\
 \begin{proof}
   \leanok
 For a step path the value $\mathcal V_{\varepsilon u,1}(p)$ is the mean of $\log\langle e^{\varepsilon u(X)}\rangle$ for a cascade with the overlap $p$, by Theorem~\ref{thm:pp:fresh-pattern}. By Lemma~\ref{lem:pp:averaged-cumulants} the second-order term is the mean variance of $u(X)$. It is $\mathbb E[u(G)^2]$ minus the mean of $K$ at the overlap of two replicas. The two sides are continuous in the path. For the second claim use Theorem~\ref{thm:pp:minimum-perturbation} with $s=\varepsilon^2$.
+\end{proof}
+
+\begin{theorem}[Many weak patterns act as a Gaussian energy]\label{thm:pp:weak-patterns-mixed-term}
+  \lean{SpinGlasses.randomPerceptronParisiValue_smul_measure,
+        SpinGlasses.abs_isingParisiValue_sub_add_le,
+        SpinGlasses.IsIntegrableActivation.congr_ae,
+        SpinGlasses.IsIntegrableActivation.add_measure,
+        SpinGlasses.IsIntegrableActivation.smul_measure,
+        SpinGlasses.isIntegrableActivation_add_smul_measure,
+        SpinGlasses.abs_randomPerceptronParisiValue_add_smul_measure_sub_le,
+        SpinGlasses.tendsto_integral_isingPatternFreeEnergy_add_smul_measure}
+  \leanok
+  \uses{lem:pp:weak-recursion, def:pp:random-value, thm:pp:random-limit, thm:pp:unique-minimizer}
+\litsource{No source found for this statement}
+Let $\nu$ and $\nu'$ be finite measures on the types, and let $f$ satisfy the integrability conditions for $\nu$. Let $|u_\theta|\le B$, with $u=0$ almost everywhere for $\nu$ and $f=0$ almost everywhere for $\nu'$. For $\varepsilon\ne0$ take patterns with the density $\nu+\varepsilon^{-2}\nu'$ over the types and the activation functions $f_\theta+\varepsilon u_\theta$. So there are about $\varepsilon^{-2}\nu'(\Theta)N$ weak patterns. Let $P_\varepsilon$ be the variational value of this model, let $\xi(r)=\int K_\theta(r)\,\nu'(d\theta)$ with \eqref{eq:pp:weak-kernel}, and
+\[
+ P_0=\inf_q\Big(\int\mathcal V_{f_\theta,1}(q)\,\nu(d\theta)+\frac12\Big(\xi(1)-\int_0^1\xi(q(r))\,dr\Big)+S(q)\Big).
+\]
+\begin{enumerate}
+\item With $m=\int\mathbb Eu_\theta(G)\,\nu'(d\theta)$ we have $|P_\varepsilon-m/\varepsilon-P_0|\le\frac{B^3}3|\varepsilon|\,\nu'(\Theta)$.
+\item Let $F_{N,\varepsilon}$ be the mean free energy per spin for independent patterns with random types, where the number of patterns divided by $N$ converges to $\nu(\Theta)+\varepsilon^{-2}\nu'(\Theta)>0$. Then $\lim_\varepsilon\lim_N(F_{N,\varepsilon}-m/\varepsilon)=P_0$.
+\end{enumerate}
+The new term is the one of a Gaussian energy with the covariance $N\xi(R)$ in the formula for the mixed $p$-spin models. If $\xi$ is Lipschitz on $[0,1]$ and the functions $f_\theta$ satisfy the conditions of Theorem~\ref{thm:pp:unique-minimizer}(2), then two minimizers in the formula for $P_0$ are equal almost everywhere, by that theorem with $g=\frac12(\xi(1)-\xi)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) By Lemma~\ref{lem:pp:weak-recursion} a weak pattern has the value $\varepsilon\,\mathbb Eu_\theta(G)+\frac{\varepsilon^2}2(\mathbb E[u_\theta(G)^2]-\int_0^1K_\theta(q(r))\,dr)$ up to $\frac{B^3}3|\varepsilon|^3$, for every path $q$. Multiply by $\varepsilon^{-2}$ and integrate for $\nu'$. The error does not depend on $q$, so the infima differ by at most the same error. Finally $\mathbb E[u_\theta(G)^2]=K_\theta(1)$. (2) The limit for $N\to\infty$ is $P_\varepsilon-m/\varepsilon$ by Theorem~\ref{thm:pp:random-limit}. Then use (1).
 \end{proof}
 
 \begin{lemma}[The derivative of the free energy in the weak patterns]\label{lem:pp:weak-derivative}
@@ -9967,22 +10028,75 @@ where the Gibbs measure has $M$ patterns.
 The $M+1$ patterns have the same law. So the derivative is $M+1$ times the mean of $su$ for one pattern, and this pattern is independent of the other $M$ patterns. Its field is a Gaussian process on the configurations with the covariance $R_{12}$. Apply the second bound of Lemma~\ref{lem:pp:averaged-cumulants} to the Gibbs measure of the $M$ patterns.
 \end{proof}
 
+\begin{definition}[The selected minimizer]\label{def:pp:selected-minimizer}
+  \lean{SpinGlasses.IsSelectedMinimizer,
+        SpinGlasses.IsIntegrableActivation.isSelectedMinimizer_of_forall_ae_eq,
+        SpinGlasses.IsSelectedMinimizer.sub_const}
+  \leanok
+  \uses{def:pp:random-value}
+\litsource{No source found; the term is only used here}
+For a monotone path $p$ let $k_p(\theta)=\int_0^1K_\theta(p(r))\,dr$. The weak patterns \emph{select} the minimizer $p_0$ for $\mathscr P_{\nu,f}(\alpha)$ if every minimizer $p$ satisfies
+\[
+ \int k_p\,d\nu\le\int k_{p_0}\,d\nu,\qquad\text{and}\quad k_p=k_{p_0}\ \text{almost everywhere, if the two integrals are equal.}
+\]
+A minimizer that is unique almost everywhere is selected. The condition does not change if an integrable function $c_\theta$ of the type is subtracted from $K_\theta$.
+\end{definition}
+
+\begin{lemma}[Almost equal strengths that select a minimizer]\label{lem:pp:selecting-strengths}
+  \lean{MeasureTheory.integral_add_mul_mul_le_and_ae_eq,
+        SpinGlasses.IsIntegrableActivation.exists_strength_isSelectedMinimizer}
+  \leanok
+  \uses{def:pp:selected-minimizer, thm:pp:minimum-perturbation, lem:pp:weak-recursion}
+\litsource{No source found for this statement. It is the usual argument that adding a small multiple of a strictly convex function makes the maximizer of a linear function exposed}
+Let $|u_\theta|\le B$, and let $\delta>0$ with $\delta B^2<1$. Then there are a measurable $v:\Theta\to(0,\infty)$ with $|v-1|\le\delta B^2$ and a minimizer $p_0$, such that the weak patterns with the functions $v_\theta u_\theta$ select $p_0$. The overlap functions of $v_\theta u_\theta$ are $v_\theta^2K_\theta$.
+\end{lemma}
+\begin{proof}
+  \leanok
+By Theorem~\ref{thm:pp:minimum-perturbation} there is a minimizer $p_0$ with the largest value of $\int(k_p+\frac\delta2k_p^2)\,d\nu$ among all minimizers $p$. Let $v^2=1+\delta k_{p_0}$. This is positive, since $|k_{p_0}|\le B^2$. For every minimizer $p$
+\[
+ \int v^2k_{p_0}\,d\nu-\int v^2k_p\,d\nu
+ =\int\Big(k_{p_0}+\frac\delta2k_{p_0}^2\Big)d\nu-\int\Big(k_p+\frac\delta2k_p^2\Big)d\nu+\frac\delta2\int(k_{p_0}-k_p)^2\,d\nu .
+\]
+The difference of the first two integrals on the right is at least $0$. So the left side is at least $\frac\delta2\int(k_{p_0}-k_p)^2\,d\nu$. If it is $0$, then $k_p=k_{p_0}$ almost everywhere.
+\end{proof}
+
+\begin{lemma}[The derivative of the second-order term]\label{lem:pp:weak-second-order-derivative}
+  \lean{SpinGlasses.exists_tendsto_randomPerceptronParisiValue_rescaled_and_hasDerivAt}
+  \leanok
+  \uses{lem:pp:weak-recursion, thm:pp:minimum-perturbation, lem:inference-zk:envelope-differentiable}
+\litsource{No source found for this form; the last step is Danskin's theorem on the derivative of a maximum}
+Let $s$ be a measurable function of the type with $|s_\theta|\le1$. For $y\in(0,2)$ let $L(y)$ be the coefficient of $\varepsilon^2$ in the expansion of Lemma~\ref{lem:pp:weak-recursion} for the weak functions $(1+(y-1)s_\theta)u_\theta$. Let $p_0$ be a minimizer with the largest value of $\int k_p\,d\nu$, and suppose that every other minimizer $p$ with this value has $\int s\,k_p\,d\nu=\int s\,k_{p_0}\,d\nu$. Then $L$ is differentiable at $y=1$, and
+\[
+ L'(1)=\alpha\int s_\theta\Big(\mathbb E[u_\theta(G)^2]-\int_0^1K_\theta(p_0(r))\,dr\Big)\nu(d\theta).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+We have $L(y)=\frac\alpha2\int(1+(y-1)s_\theta)^2\,\mathbb E[u_\theta(G)^2]\,\nu(d\theta)-\frac\alpha2m(y)$, where $m(y)$ is the largest value of $\int(1+(y-1)s)^2k_p\,d\nu$ among the minimizers $p$. This integral is
+\[
+ \int k_p\,d\nu+2(y-1)\int s\,k_p\,d\nu+(y-1)^2\int s^2k_p\,d\nu .
+\]
+The set of the three integrals for all minimizers $p$ is compact by Theorem~\ref{thm:pp:minimum-perturbation}. So $m$ is the maximum of a smooth family of functions over a compact set. All points with the maximal value at $y=1$ have the derivative $2\int s\,k_{p_0}\,d\nu$. So $m'(1)$ exists and has this value, by Lemma~\ref{lem:inference-zk:envelope-differentiable}.
+\end{proof}
+
 \begin{theorem}[The overlap for a positive fraction of weak patterns]\label{thm:pp:weak-overlap}
   \lean{Filter.Tendsto.curry_nhds,
         SpinGlasses.tendsto_integral_overlap_weak_patterns,
         SpinGlasses.exists_isMinimizer_tendsto_integral_overlap_weak_patterns,
+        SpinGlasses.tendsto_setIntegral_overlap_weak_patterns,
+        SpinGlasses.IsSelectedMinimizer.tendsto_integral_overlap,
         SpinGlasses.tendsto_setIntegral_overlap_weak_patterns_of_forall_eq,
         SpinGlasses.tendsto_integral_overlap_weak_patterns_of_forall_eq,
         SpinGlasses.exists_isMinimizer_ae_integral_eq_of_tendsto}
   \leanok
-  \uses{lem:pp:weak-recursion, lem:pp:weak-derivative, lem:pp:curried-dominated-convergence, thm:pp:random-limit}
+  \uses{lem:pp:weak-second-order-derivative, def:pp:selected-minimizer, lem:pp:weak-recursion, lem:pp:weak-derivative, lem:pp:curried-dominated-convergence, thm:pp:random-limit}
 \litsource{No source found for the perceptron}
 \begin{enumerate}
 \item Among the minimizers there is a minimizer $p_0$ with the largest value of $\int\int_0^1K_\theta(p(r))\,dr\,\nu(d\theta)$, and
 \[
  \lim_\varepsilon\lim_N\mathbb E\Big\langle\int K_\theta(R_{12})\,\nu(d\theta)\Big\rangle_\varepsilon=\int\int_0^1K_\theta(p_0(r))\,dr\,\nu(d\theta).
 \]
-\item Let $A$ be a measurable set of types, and suppose that $\int_A\int_0^1K_\theta(p(r))\,dr\,\nu(d\theta)=k$ for all minimizers $p$. Then $\lim_\varepsilon\lim_N\mathbb E\langle\int_AK_\theta(R_{12})\,\nu(d\theta)\rangle_\varepsilon=k$. In particular, if $\nu(\{i\})>0$ and $\int_0^1K_i(p(r))\,dr=k$ for all minimizers $p$, then $\lim_\varepsilon\lim_N\mathbb E\langle K_i(R_{12})\rangle_\varepsilon=k$.
+\item Let $A$ be a measurable set of types, and suppose that $\int_A\int_0^1K_\theta(p(r))\,dr\,\nu(d\theta)=k$ for all minimizers $p$. Then $\lim_\varepsilon\lim_N\mathbb E\langle\int_AK_\theta(R_{12})\,\nu(d\theta)\rangle_\varepsilon=k$. In particular, if $\nu(\{i\})>0$ and $\int_0^1K_i(p(r))\,dr=k$ for all minimizers $p$, then $\lim_\varepsilon\lim_N\mathbb E\langle K_i(R_{12})\rangle_\varepsilon=k$. If the weak patterns select $p_0$ and $\nu(\{i\})>0$, then this limit is $\int_0^1K_i(p_0(r))\,dr$.
 \item Suppose that for every measurable $v:\Theta\to(0,1]$ we have $\lim_\varepsilon\lim_N\mathbb E\langle K_\theta(R_{12})\rangle=k_\theta$ for almost every $\theta$ in the model with the activation functions $f_\theta+\varepsilon v_\theta u_\theta$, where $k_\theta$ does not depend on $v$. Then there is one minimizer $p_0$ with $\int_0^1K_\theta(p_0(r))\,dr=k_\theta$ for almost every $\theta$, so for every $\theta$ with $\nu(\{\theta\})>0$.
 \end{enumerate}
 \end{theorem}
@@ -9992,11 +10106,11 @@ The $M+1$ patterns have the same law. So the derivative is $M+1$ times the mean 
 \[
  \phi_{\varepsilon,N}(y)=\varepsilon^{-2}\Big(\tfrac1N\mathbb EF_{N,M_N+1}\big(f+\varepsilon(1+(y-1)s)u\big)-\mathscr P_{\nu,f}(\alpha)-\varepsilon\,\alpha\!\int(1+(y-1)s_\theta)\,\mathbb Eu_\theta(G)\,\nu(d\theta)\Big).
 \]
-These functions are convex. By Theorem~\ref{thm:pp:random-limit} and Lemma~\ref{lem:pp:weak-recursion} they converge for $N\to\infty$ and then $\varepsilon\to0$. If one minimizer $p_0$ has the largest value of $\int(1+(y-1)s_\theta)^2\int_0^1K_\theta(p)\,\nu(d\theta)$ for all $y$, the limit is
+These functions are convex. By Theorem~\ref{thm:pp:random-limit} and Lemma~\ref{lem:pp:weak-recursion} they converge for $N\to\infty$ and then $\varepsilon\to0$. The limit is the function $L$ of Lemma~\ref{lem:pp:weak-second-order-derivative}. Let $p_0$ be a minimizer with the largest value of $\int k_p\,d\nu$, and suppose that $\int s\,k_p\,d\nu$ is the same for all minimizers with this value. Then $L$ is differentiable at $y=1$. So the derivatives of the convex functions $\phi_{\varepsilon,N}$ at $y=1$ converge to $L'(1)$. By Lemma~\ref{lem:pp:weak-derivative} this gives
 \[
- \frac\alpha2\int(1+(y-1)s_\theta)^2\Big(\mathbb E[u_\theta(G)^2]-\int_0^1K_\theta(p_0(r))\,dr\Big)\nu(d\theta).
+ \lim_\varepsilon\lim_N\mathbb E\Big\langle\int s_\theta K_\theta(R_{12})\,\nu(d\theta)\Big\rangle_\varepsilon=\int s_\theta\int_0^1K_\theta(p_0(r))\,dr\,\nu(d\theta).
 \]
-The limit is differentiable, so the derivatives at $y=1$ converge. By Lemma~\ref{lem:pp:weak-derivative} this gives the limit of $\mathbb E\langle\int s_\theta K_\theta(R_{12})\,\nu(d\theta)\rangle_\varepsilon$. For (1) take $s=1$. The factor $y^2$ does not change the order of the minimizers. For (2) let $s$ be the indicator function of $A$, and take the minimizer $p_0$ of (1). The integral over $A$ is the same for all minimizers. So the factor $y^2$ of these types adds the same number for all minimizers, and $p_0$ has the largest value for all $y$.
+For (1) take $s=1$; then the condition on $s$ is clear. For (2) let $s$ be the indicator function of $A$, and take the minimizer $p_0$ of (1). For the last claim take $A=\{i\}$ and the selected minimizer.
 
 (3) Let $w_\theta(p)=\int_0^1K_\theta(p(r))\,dr-k_\theta$. Apply (1) to $vu$, whose functions are $v_\theta^2K_\theta$, and use Lemma~\ref{lem:pp:curried-dominated-convergence} with the bound $B^2$. This gives $\int v_\theta^2w_\theta(p)\,\nu(d\theta)\le0$ for all minimizers $p$, and equality for some minimizer. Let $p_0$ be the minimizer for $v=1$. So $\int w_\theta(p_0)\,\nu(d\theta)=0$. Take $v_\theta=1$ if $w_\theta(p_0)>0$, and $v_\theta=\frac12$ otherwise. The inequality gives $\frac34\int\max(w_\theta(p_0),0)\,\nu(d\theta)\le0$. So $w(p_0)\le0$ almost everywhere, and since the integral is $0$, $w(p_0)=0$ almost everywhere.
 \end{proof}
@@ -10062,21 +10176,23 @@ The value of a path is $0$ for the function $0$. So $\beta\int\mathcal V_{f_\the
 
 \begin{lemma}[Functions with a dense span]\label{lem:pp:dense-span-convergence}
   \lean{ContinuousMap.dense_span_range_pow_of_injective,
+        ContinuousMap.dense_span_range_aeval_of_injective,
         MeasureTheory.ProbabilityMeasure.tendsto_of_dense_span,
         ContinuousLinearMap.tendsto_apply_of_dense_span,
         ProbabilityTheory.integral_cos_and_integral_sin_mul_add_mul_gaussianReal,
-        ProbabilityTheory.integral_sin_add_cos_mul_sin_add_cos_gaussianReal}
+        ProbabilityTheory.integral_sin_add_cos_mul_sin_add_cos_gaussianReal,
+        ProbabilityTheory.integral_cos_mul_cos_and_sin_mul_sin_gaussianReal_correlated}
   \leanok
 \litsource{Standard consequences of the Stone--Weierstrass theorem and of the characteristic function of a Gaussian variable; no source was used}
 \begin{enumerate}
-\item Let $h$ be an injective continuous real function on a compact space $X$. Then the functions $h^n$, $n\ge0$, have a dense span in $C(X)$.
+\item Let $h$ be an injective continuous real function on a compact space $X$. Then the functions $h^n$, $n\ge0$, have a dense span in $C(X)$. The same is true for the functions $P_n(h)$, $n\ge0$, if $P_n$ is a real polynomial of degree $n$.
 \item Let $P_i$ and $P$ be probability measures on a compact space $X$. If $\int\psi\,dP_i\to\int\psi\,dP$ for all $\psi$ in a set with a dense span in $C(X)$, then $P_i\to P$ weakly.
-\item Let $X,Y$ be standard Gaussian variables with the covariance $r\in[-1,1]$, and let $u(x)=\sin(ax)+\cos(ax)$. Then $\mathbb E\,u(X)u(Y)=e^{a^2(r-1)}$.
+\item Let $X,Y$ be standard Gaussian variables with the covariance $r\in[-1,1]$, and let $u(x)=\sin(ax)+\cos(ax)$. Then $\mathbb E\,u(X)u(Y)=e^{a^2(r-1)}$. Moreover, for real $a,b$, $\mathbb E\cos(aX)\cos(bY)=e^{-(a^2+b^2)/2}\cosh(abr)$ and $\mathbb E\sin(aX)\sin(bY)=e^{-(a^2+b^2)/2}\sinh(abr)$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
   \leanok
-(1) The span is the algebra that $h$ generates. It separates the points, so it is dense by the Stone--Weierstrass theorem. (2) The maps $\psi\mapsto\int\psi\,dP_i$ are Lipschitz with the constant $1$ for the uniform norm. So the set of the functions $\psi$ for which the integrals converge is a closed subspace. (3) We have $u(X)u(Y)=\cos(aX-aY)+\sin(aX+aY)$. The variable $a(X-Y)$ is centered with the variance $2a^2(1-r)$, so the mean of the cosine is $e^{-a^2(1-r)}$. The mean of the sine is $0$ by symmetry.
+(1) The span is the algebra that $h$ generates. It separates the points, so it is dense by the Stone--Weierstrass theorem. The polynomials $P_n$ span all polynomials, so the functions $P_n(h)$ have the same span. (2) The maps $\psi\mapsto\int\psi\,dP_i$ are Lipschitz with the constant $1$ for the uniform norm. So the set of the functions $\psi$ for which the integrals converge is a closed subspace. (3) We have $u(X)u(Y)=\cos(aX-aY)+\sin(aX+aY)$. The variable $a(X-Y)$ is centered with the variance $2a^2(1-r)$, so the mean of the cosine is $e^{-a^2(1-r)}$. The mean of the sine is $0$ by symmetry. For the products use $2\cos x\cos y=\cos(x-y)+\cos(x+y)$ and $2\sin x\sin y=\cos(x-y)-\cos(x+y)$.
 \end{proof}
 
 \begin{theorem}[The law of the overlap]\label{thm:pp:weak-overlap-law}
@@ -10094,7 +10210,7 @@ The value of a path is $0$ for the function $0$. So $\beta\int\mathcal V_{f_\the
   \uses{thm:pp:weak-overlap, lem:pp:correlation-continuous, lem:pp:dense-span-convergence, thm:pp:unique-minimizer, thm:pp:weak-criterion, cor:pp:weak-diagonal}
 \litsource{No source found for the perceptron}
 \begin{enumerate}
-\item Suppose that every minimizer is equal to $p_0$ almost everywhere, and that the constant $1$ and the functions $K_\theta$ with $\nu(\{\theta\})>0$ have a dense span in $C([-1,1])$. Then for every continuous function $\varphi$ on $[-1,1]$
+\item Suppose that the weak patterns select the minimizer $p_0$ (Definition~\ref{def:pp:selected-minimizer}), which is true if every minimizer is equal to $p_0$ almost everywhere. Suppose that the constant $1$ and the functions $K_\theta$ with $\nu(\{\theta\})>0$ have a dense span in $C([-1,1])$. Then for every continuous function $\varphi$ on $[-1,1]$
 \begin{equation}\label{eq:pp:weak-overlap-law}
  \lim_\varepsilon\lim_N\mathbb E\langle\varphi(R_{12})\rangle_\varepsilon=\int_0^1\varphi(p_0(r))\,dr .
 \end{equation}
@@ -10152,11 +10268,12 @@ It remains to bound the difference. The number $n_A$ of points in $A$ has the me
         ProbabilityTheory.integral_sub_mul_sub_gaussianReal_correlated,
         SpinGlasses.tendsto_ghirlandaGuerra_defect_overlapArray_weak,
         SpinGlasses.tendsto_overlapArray_weak_patterns_of_dense_span,
-        SpinGlasses.exists_tendsto_overlapArray_of_convexOn}
+        SpinGlasses.exists_tendsto_overlapArray_of_convexOn,
+        SpinGlasses.exists_strength_tendsto_overlapArray_of_dense_span}
   \leanok
-  \uses{thm:pp:weak-overlap-law, thm:pp:weak-overlap, lem:pp:weak-identities, thm:sg:concentration-differentiability, lem:sg:gg-moment-convergence, thm:pp:unique-minimizer}
+  \uses{thm:pp:weak-overlap-law, def:pp:selected-minimizer, lem:pp:selecting-strengths, lem:pp:weak-second-order-derivative, thm:pp:weak-overlap, lem:pp:weak-identities, thm:sg:concentration-differentiability, lem:sg:gg-moment-convergence, thm:pp:unique-minimizer}
 \litsource{No source found for the perceptron; the last step follows Panchenko's book, Section~3.7}
-Suppose that every minimizer is equal to $p_0$ almost everywhere.
+In (1)--(3) let the weak patterns select the minimizer $p_0$ (Definition~\ref{def:pp:selected-minimizer}). This is true if every minimizer is equal to $p_0$ almost everywhere.
 \begin{enumerate}
 \item Let $|s_\theta|\le1$ be measurable, and let $W(\sigma)=\sum_as_{\theta_a}u_{\theta_a}(x_a\cdot\sigma/\sqrt N)$. Then $\lim_\varepsilon\lim_N\mathbb E\langle|W-\mathbb E\langle W\rangle|\rangle_\varepsilon/(N|\varepsilon|)=0$.
 \item Let $\nu(\{i\})>0$. Then the Ghirlanda--Guerra identities for the function $K_i$ of the overlap and all monomials of the overlaps of $n$ replicas are true in the limit $N\to\infty$, $\varepsilon\to0$.
@@ -10165,16 +10282,47 @@ Suppose that every minimizer is equal to $p_0$ almost everywhere.
  \lim_\varepsilon\lim_N\Lambda_{N,\varepsilon}=\Gamma\quad\text{weakly.}
 \]
 \item In particular, this is true for every $\alpha>0$ if almost every $f_\theta$ is convex and Lipschitz with the constant $L_\theta$, $\int L_\theta^2\,\nu(d\theta)<\infty$, and there are weak types as in Theorem~\ref{thm:pp:weak-overlap-law}(1).
+\item Let $f$ and $u$ be general, and let the functions $K_\theta$ satisfy the condition on the span in (3). There is no hypothesis on the minimizers. Then for every $\delta>0$ there are a measurable $v:\Theta\to(0,\infty)$ with $|v-1|\le\delta$ and a minimizer $p_0$, such that the conclusion of (3) is true for $p_0$ and the activation functions $f_\theta+\varepsilon v_\theta u_\theta$. The function $v$ does not depend on the sizes $M_N$. If there are several minimizers, $p_0$ can depend on $v$.
 \end{enumerate}
 The law $\Gamma$ exists, it is unique, and it is ultrametric: $R_{1,2}\ge\min(R_{1,3},R_{2,3})$ almost surely.
 \end{theorem}
 \begin{proof}
   \leanok
-(1) Multiply $u_\theta$ by $1+(y-1)s_\theta$. This is a linear change of the energy in $y$. By the proof of Theorem~\ref{thm:pp:weak-overlap} the mean free energy, minus an affine function of $y$ and divided by $N\varepsilon^2$, converges for $y\in(0,2)$ to a polynomial in $y$. For fixed $\varepsilon$ the fluctuations of the free energy are $o(N)$, so they are also small on the scale $N\varepsilon^2$ in the iterated limit. Theorem~\ref{thm:sg:concentration-differentiability}(1) for the observable $\varepsilon W$ gives the claim.
+(1) Multiply $u_\theta$ by $1+(y-1)s_\theta$. This is a linear change of the energy in $y$. By the proof of Theorem~\ref{thm:pp:weak-overlap} the mean free energy, minus an affine function of $y$ and divided by $N\varepsilon^2$, converges for $y\in(0,2)$ to the function $L(y)$ of Lemma~\ref{lem:pp:weak-second-order-derivative}, which is differentiable at $y=1$. For fixed $\varepsilon$ the fluctuations of the free energy are $o(N)$, so they are also small on the scale $N\varepsilon^2$ in the iterated limit. Theorem~\ref{thm:sg:concentration-differentiability}(1) for the observable $\varepsilon W$ gives the claim.
 
 (2) If $u_i=0$, there is nothing to prove. Otherwise $f_i=0$. A constant that depends on the type can be subtracted from $u_\theta$, because this does not change the Gibbs measure. So we may assume $\mathbb Eu_\theta(G)=0$. This subtracts the constant $(\mathbb Eu_\theta(G))^2$ from $K_\theta$, and the identities do not change. Apply (1) with $M_N+1$ patterns to the indicator function $s$ of $\{i\}$, and Lemma~\ref{lem:pp:weak-identities} to the set $A$ of the patterns of the type $i$, with $\kappa=\nu(\{i\})K_i(R)$.
 
-(3) By (2) and Theorem~\ref{thm:pp:weak-overlap-law}(1) the conditions of Lemma~\ref{lem:sg:gg-moment-convergence}(3) are true for the functions $K_\theta$ with $\nu(\{\theta\})>0$. So the laws converge to a law in $\mathcal G_1$. One overlap has the law of $p_0$, and this determines the limit. (4) The minimizer is unique by Theorem~\ref{thm:pp:unique-minimizer}.
+(3) By (2) and Theorem~\ref{thm:pp:weak-overlap-law}(1) the conditions of Lemma~\ref{lem:sg:gg-moment-convergence}(3) are true for the functions $K_\theta$ with $\nu(\{\theta\})>0$. So the laws converge to a law in $\mathcal G_1$. One overlap has the law of $p_0$, and this determines the limit. (4) The minimizer is unique by Theorem~\ref{thm:pp:unique-minimizer}. (5) Take $v$ and $p_0$ from Lemma~\ref{lem:pp:selecting-strengths}. Since $v>0$, the functions $v_\theta^2K_\theta$ and $1$ have the same span as the functions $K_\theta$ and $1$. Apply (3).
+\end{proof}
+
+\begin{theorem}[The squares of the overlaps with even weak patterns]\label{thm:pp:weak-overlap-squares}
+  \lean{SpinGlasses.tendsto_overlapArray_pow_weak_patterns_of_dense_span,
+        SpinGlasses.exists_strength_tendsto_overlapArray_pow_of_dense_span,
+        SpinGlasses.exists_tendsto_overlapArray_pow_of_convexOn_of_dense_span,
+        SpinGlasses.IsMonotonePath.pow,
+        SpinGlasses.dense_span_overlapFunction_cos,
+        SpinGlasses.exists_strength_tendsto_overlapArray_sq,
+        SpinGlasses.exists_tendsto_overlapArray_sq_of_convexOn,
+        SpinGlasses.exists_tendsto_of_tendsto_map_sq,
+        SpinGlasses.exists_strength_tendsto_overlapArray_abs,
+        SpinGlasses.exists_tendsto_overlapArray_abs_of_convexOn}
+  \leanok
+  \uses{thm:pp:weak-overlap-array, def:pp:selected-minimizer, lem:pp:selecting-strengths, lem:pp:dense-span-convergence, lem:sg:gg-moment-convergence, thm:pp:unique-minimizer, def:pp:quantile-path}
+\litsource{No source found for the perceptron; the last step follows Panchenko's book, Section~3.7}
+\begin{enumerate}
+\item Let $d\ge0$ be an integer. Suppose that the constant $1$ and the functions $\psi\in C([-1,1])$ with $\psi(r^d)=K_\theta(r)$ on $[-1,1]$ for a $\theta$ with $\nu(\{\theta\})>0$ have a dense span in $C([-1,1])$. Then Theorem~\ref{thm:pp:weak-overlap-array}(3) and~(5) are true for the array of the powers $R(\sigma^l,\sigma^{l'})^d$ in the place of the overlaps and the path $p_0^d$ in the place of $p_0$. The same is true for Theorem~\ref{thm:pp:weak-overlap-array}(4), with this condition on the weak types.
+\item For $d=2$ the condition is true if there are types $i_1,i_2,\dots$ of positive probability with the even functions $u_{i_n}(x)=a_n\cos(\sqrt n\,x)$ and $a_n\ne0$. So the law of the array of the squares converges to the law $\Gamma\in\mathcal G_1$ with the Ghirlanda--Guerra identities and the quantile path $p_0^2$. The law $\Gamma$ is ultrametric.
+\item Under the conditions of (2) the law of the array $(|R(\sigma^l,\sigma^{l'})|)_{l,l'\ge1}$ converges to an ultrametric law with the quantile path $p_0$.
+\end{enumerate}
+In (2) and (3) the path $p_0$ is a minimizer. It is the unique minimizer if almost every $f_\theta$ is convex and Lipschitz with $\int L_\theta^2\,\nu(d\theta)<\infty$. Otherwise the strengths of the weak patterns are chosen as in Theorem~\ref{thm:pp:weak-overlap-array}(5). The functions $f_\theta$ need not be even.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The matrix of the powers $R(\sigma^l,\sigma^{l'})^d$ is positive semidefinite with the diagonal $1$, by the Schur product theorem. Theorem~\ref{thm:pp:weak-overlap-array}(2) gives the Ghirlanda--Guerra identities for the functions $\psi(R^d)=K_\theta(R)$ and all bounded functions of $n$ replicas, in particular the monomials of the entries $R^d$. By Theorem~\ref{thm:pp:weak-overlap}(2) the mean of $\psi(R_{12}^d)$ converges to $\int_0^1\psi(p_0(r)^d)\,dr$. Conclude with Lemma~\ref{lem:sg:gg-moment-convergence}(3) as in Theorem~\ref{thm:pp:weak-overlap-array}.
+
+(2) By Lemma~\ref{lem:pp:dense-span-convergence}(3), $K_{i_n}(r)=a_n^2e^{-n}\cosh(nr)=a_n^2e^{-n}T_n(\cosh r)$ with the Chebyshev polynomial $T_n$. The function $h(t)=\cosh\sqrt{\max(t,0)}+\min(t,0)$ is continuous and strictly increasing on $[-1,1]$, and $h(r^2)=\cosh r$. So Lemma~\ref{lem:pp:dense-span-convergence}(1) for $h$ and the polynomials $T_n$ gives the condition.
+
+(3) The entrywise square root is continuous and maps the array of the squares to the array of the absolute values. It is nondecreasing, so it preserves the ultrametric inequality, and it maps $p_0^2$ to $p_0\ge0$.
 \end{proof}
 
 \begin{theorem}[The overlap is random without a constant minimizer]\label{thm:pp:weak-random-overlap}
@@ -10184,6 +10332,7 @@ The law $\Gamma$ exists, it is unique, and it is ultrametric: $R_{1,2}\ge\min(R_
         SpinGlasses.not_ae_eq_const_of_forall_lt_const,
         SpinGlasses.exists_tendsto_overlapArray_of_forall_ne,
         SpinGlasses.exists_tendsto_overlapArray_ne_dirac_of_convexOn,
+        SpinGlasses.exists_strength_tendsto_overlapArray_ne_dirac,
         SpinGlasses.exists_tendsto_overlapArray_ne_dirac_of_even,
         SpinGlasses.exists_tendsto_overlapArray_ne_dirac_log_cosh,
         SpinGlasses.exists_tendsto_overlapArray_ne_dirac_half_mul_sq}
@@ -10194,6 +10343,7 @@ The patterns of one type $o$ have the activation $f$, and their density is $\alp
 \begin{enumerate}
 \item Let $f(G)$ and $e^{f(G)}$ be integrable, and let the variational problem for $f$ and $\alpha$ have the unique minimizer $p_0$. Then $\lim_\varepsilon\lim_N\Lambda_{N,\varepsilon}=\Gamma$ weakly, where $\Gamma$ satisfies the Ghirlanda--Guerra identities and has the quantile path $p_0$.
 \item Let $f$ be convex and Lipschitz, and suppose that no constant path is a minimizer. Then the limit $\Gamma$ exists, and $R_{1,2}$ is not equal to a constant almost surely under $\Gamma$.
+\item Let $f(G)$ and $e^{f(G)}$ be integrable, and suppose that no constant path is a minimizer. The function $f$ need not be convex, and there can be several minimizers. Then for every $\delta>0$ there is a measurable $v:\Theta\to(0,\infty)$ with $|v-1|\le\delta$, such that the conclusion of (2) is true for the weak activations $\varepsilon v_\theta u_\theta$.
 \end{enumerate}
 The conclusion of (2) is true in these cases:
 \begin{enumerate}
@@ -10204,7 +10354,7 @@ The conclusion of (2) is true in these cases:
 \end{theorem}
 \begin{proof}
   \leanok
-(1) The mean of $V_{f_\theta}(q)$ over the types is $\nu(\{o\})V_f(q)$, so the variational problem for the types is the one for $f$ and $\alpha$. Theorem~\ref{thm:pp:weak-overlap-array}(3) applies, and the functions $K_n$ have a dense span as in Theorem~\ref{thm:pp:weak-overlap-law}. (2) The minimizer $p_0$ exists, and it is unique by Theorem~\ref{thm:pp:unique-minimizer}. It is not constant, so $R_{1,2}$ is not constant by Definition~\ref{def:pp:quantile-path}.
+(1) The mean of $V_{f_\theta}(q)$ over the types is $\nu(\{o\})V_f(q)$, so the variational problem for the types is the one for $f$ and $\alpha$. Theorem~\ref{thm:pp:weak-overlap-array}(3) applies, and the functions $K_n$ have a dense span as in Theorem~\ref{thm:pp:weak-overlap-law}. (2) The minimizer $p_0$ exists, and it is unique by Theorem~\ref{thm:pp:unique-minimizer}. It is not constant, so $R_{1,2}$ is not constant by Definition~\ref{def:pp:quantile-path}. (3) In the same way, apply Theorem~\ref{thm:pp:weak-overlap-array}(5) and use that $p_0$ is not constant.
 
 For (a) and (b) use Theorem~\ref{thm:pp:even-instability}. For (c) the condition $b<1$ makes $e^{f(G)}$ integrable. Then $D_q(0)>0$ for every path $q$, and $V_f=W_b$: this is Lemma~\ref{lem:pp:quadratic-path-value}(1) with $g_n=f$ for step paths, and both sides are continuous. So the minimizer is unique by Lemma~\ref{lem:pp:quadratic-strict-convexity} and not constant by Theorem~\ref{thm:pp:gaussian-hopfield-instability}. Apply (1).
 \end{proof}
@@ -10212,7 +10362,7 @@ For (a) and (b) use Theorem~\ref{thm:pp:even-instability}. For (c) the condition
 \begin{remark}[What the weak patterns do not give]\label{rem:pp:weak-scope}
 \begin{enumerate}
 \item The statements are for the model with the extra patterns, not for the model with $\varepsilon=0$. A positive fraction $1-\nu_0$ of the patterns is weak. The limits for $N\to\infty$ and $\varepsilon\to0$ are not exchanged. Corollary~\ref{cor:pp:weak-diagonal} has one sequence $\varepsilon_N\to0$ without a rate, and the converse in Theorem~\ref{thm:pp:weak-concentration}(2) is not stated for such sequences.
-\item Theorem~\ref{thm:pp:weak-overlap-array} needs a unique minimizer. If there are several minimizers, the Ghirlanda--Guerra identities are not proved for this perturbation, and Theorem~\ref{thm:pp:weak-overlap} only gives limits of means over the types.
+\item If there are several minimizers, Theorem~\ref{thm:pp:weak-overlap-array}(5) gives the law of all overlaps only for certain strengths of the weak patterns, which can be arbitrarily close to the given strengths. The limit can depend on the strengths. For given strengths that select no minimizer, the Ghirlanda--Guerra identities are not proved, and Theorem~\ref{thm:pp:weak-overlap} only gives limits of means over the types.
 \item Theorem~\ref{thm:pp:limiting-overlaps} also gives the laws of all overlaps. It is for $f\in C^3(\mathbb R)$ with compact support, for most parameters of a perturbation of the order $o(N)$, and for sizes of density one. Theorems~\ref{thm:pp:weak-concentration} and~\ref{thm:pp:weak-overlap-array} have all sizes and all $f$ with the integrability conditions, in particular all $f$ of linear growth, but a positive fraction of the patterns is weak. They contain convex functions such as $\log\cosh$, for which the criterion \eqref{eq:pp:constant-criterion} is necessary and sufficient.
 \item The types can be in any probability space. Only the two types $i$ and $j$ of Theorem~\ref{thm:pp:weak-concentration} must have positive probability. For types without atoms Theorem~\ref{thm:pp:weak-overlap} gives limits of means over sets of types, or limits for almost every type if they are assumed to exist.
 \end{enumerate}
