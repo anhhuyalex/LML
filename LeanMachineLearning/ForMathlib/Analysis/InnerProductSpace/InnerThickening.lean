@@ -50,7 +50,7 @@ theorem thickening_setOf_inner_mem (hν : ‖ν‖ = 1) (t : ℝ) (S : Set ℝ) 
     thickening t {x | ⟪x, ν⟫ ∈ S} = {x | ⟪x, ν⟫ ∈ thickening t S} := by
   refine Subset.antisymm ?_ fun x hx => ?_
   · have hL : LipschitzWith 1 fun x : E => ⟪x, ν⟫ := .of_dist_le_mul fun x y => by
-      rw [Real.dist_eq, ← inner_sub_left, NNReal.coe_one, one_mul, dist_eq_norm]
+      rw [Real.dist_eq, ← inner_sub_left, dist_eq_norm]
       simpa [hν] using abs_real_inner_le_norm (x - y) ν
     have h := hL.thickening_preimage_subset_preimage_thickening (R := t) S
     rw [NNReal.coe_one, div_one] at h

@@ -113,6 +113,31 @@ theorem gaussianIsoperimetricProfile_integral_pi_rademacherMeasure_le {ι : Type
     integral_map hp.aemeasurable hm.aestronglyMeasurable]
   simpa only [hu] using h
 
+/-- The change of a function of a scaled sum after a change of one sign. -/
+private lemma sq_sub_comp_update_div_two_le {ι : Type*} [Fintype ι] [DecidableEq ι] {f : ℝ → ℝ}
+    (hf : Differentiable ℝ f) {h δ g : ℝ} (hh : 0 < h) (hδ : 2 * h ≤ δ) {x : ι → ℝ} {i : ι}
+    (hxi : |x i| = 1) (hG : ∀ t, |t - h * ∑ j, x j| ≤ δ → |deriv f t| ≤ g) :
+    ((f (h * ∑ j, x j) - f (h * ∑ j, update x i (-x i) j)) / 2) ^ 2 ≤ h ^ 2 * g ^ 2 := by
+  have hsum : h * ∑ j, update x i (-x i) j = h * ∑ j, x j - 2 * h * x i := by
+    rw [Finset.sum_update_of_mem (Finset.mem_univ i),
+      Finset.sum_eq_add_sum_sdiff_singleton_of_mem (Finset.mem_univ i) x]
+    ring
+  set u := h * ∑ j, x j
+  have hd : |u - (u - 2 * h * x i)| = 2 * h := by
+    simp [abs_mul, hxi, abs_of_pos hh]
+  have hmv : |f u - f (u - 2 * h * x i)| ≤ g * (2 * h) := by
+    refine (Real.norm_eq_abs _).symm.trans_le ?_
+    refine LE.le.trans_eq (b := g * ‖u - (u - 2 * h * x i)‖) ?_ (by
+      rw [Real.norm_eq_abs, hd])
+    refine (convex_uIcc (u - 2 * h * x i) u).norm_image_sub_le_of_norm_deriv_le
+      (𝕜 := ℝ) (fun t _ => hf t) (fun t ht => hG t ?_) left_mem_uIcc right_mem_uIcc
+    rw [abs_sub_comm]
+    exact ((abs_sub_right_of_mem_uIcc ht).trans_eq hd).trans hδ
+  rw [hsum, ← mul_pow]
+  refine sq_le_sq.2 (le_trans ?_ (le_abs_self _))
+  rw [abs_div, abs_two]
+  linarith
+
 /-- The inequality for a normalized sum of `n` random signs, where the derivative is replaced by a
 bound `G` on the derivative in a neighbourhood. -/
 private lemma gaussianIsoperimetricProfile_integral_comp_sum_rademacherMeasure_le
@@ -147,29 +172,11 @@ private lemma gaussianIsoperimetricProfile_integral_comp_sum_rademacherMeasure_l
           ((abs_of_nonneg (hG0 _)).trans_le (hGK _)))) ?_
     · filter_upwards [ae_eq_one_or_eq_neg_one_pi_rademacherMeasure (ι := Fin n)] with x hx
       refine Real.sqrt_le_sqrt (add_le_add_right ?_ _)
-      have hi (i : Fin n) : ((f (h * ∑ i, x i) - f (h * ∑ j, update x i (-x i) j)) / 2) ^ 2 ≤
-          h ^ 2 * G (h * ∑ i, x i) ^ 2 := by
-        have hsum : h * ∑ j, update x i (-x i) j = h * ∑ j, x j - 2 * h * x i := by
-          rw [Finset.sum_update_of_mem (Finset.mem_univ i),
-            Finset.sum_eq_add_sum_sdiff_singleton_of_mem (Finset.mem_univ i) x]
-          ring
-        have hxi : |x i| = 1 := by rcases hx i with h | h <;> simp [h]
-        set u := h * ∑ j, x j
-        have hd : |u - (u - 2 * h * x i)| = 2 * h := by
-          rw [sub_sub_cancel, abs_mul, hxi, mul_one, abs_of_pos (by positivity)]
-        have hmv : |f u - f (u - 2 * h * x i)| ≤ G u * (2 * h) := by
-          refine (Real.norm_eq_abs _).symm.trans_le ?_
-          refine LE.le.trans_eq (b := G u * ‖u - (u - 2 * h * x i)‖) ?_ (by
-            rw [Real.norm_eq_abs, hd])
-          refine (convex_uIcc (u - 2 * h * x i) u).norm_image_sub_le_of_norm_deriv_le
-            (𝕜 := ℝ) (fun t _ => hf t) (fun t ht => hG u t ?_) left_mem_uIcc right_mem_uIcc
-          rw [abs_sub_comm]
-          exact ((abs_sub_right_of_mem_uIcc ht).trans_eq hd).trans hδ
-        rw [hsum, ← mul_pow, ← sq_abs, abs_div, abs_two]
-        exact pow_le_pow_left₀ (by positivity) (by linarith) 2
+      have hi (i : Fin n) := sq_sub_comp_update_div_two_le hf hh hδ (x := x) (i := i)
+        (by rcases hx i with h | h <;> simp [h]) (hG (h * ∑ i, x i))
       refine (Finset.sum_le_sum fun i _ => hi i).trans_eq ?_
-      rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← mul_assoc, hnh,
-        one_mul]
+      simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+      rw [← mul_assoc, hnh, one_mul]
   have h2 := key.trans hle
   rw [← hp.map_eq, integral_map hp.aemeasurable (Measurable.aestronglyMeasurable (by fun_prop)),
     integral_map hp.aemeasurable (Measurable.aestronglyMeasurable (by fun_prop))] at h2
