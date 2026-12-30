@@ -214,8 +214,6 @@ theorem concaveOn_inv_of_convexOn_phiEntropy {Φ Φ' Φ'' : ℝ → ℝ} {S : Se
       (1 - μ.real A) * (l * q.1 + (1 - l) * q.2) by ring]
   linarith
 
-end MeasureTheory
-
 section Sign
 
 open TauCeti.Probability
@@ -297,3 +295,5 @@ theorem integral_deriv_sq_lt_phiEntropy_sq :
   norm_num
 
 end Sign
+
+end MeasureTheory
