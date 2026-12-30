@@ -257,6 +257,8 @@ theorem exists_eigenvalue_first_residue {K k : Type*} [Field K] [Algebra ℚ K] 
         𝕄[fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2),
           fun e ↦ (Ideal.Quotient.mk _ (X e) : Tr[E, R, m])]) * exp (-S) ∧
       (∀ s s', (hammingNorm s : ZMod (m + 1)) ≠ hammingNorm s' → T s s' = 0) ∧
+      (∀ s s', S s s' ∈ (idealOfVars E R).map (Ideal.Quotient.mk _)) ∧
+      (∀ s s', (hammingNorm s : ZMod (m + 1)) = hammingNorm s' → S s s' = 0) ∧
       Ideal.quotientMap _ (MvPolynomial.map f) (MvPolynomial.idealOfVars_pow_le_comap_map f _) x =
         Ideal.Quotient.mk _ (C (1 - f p ^ (m + 1))) * lam ∧
       Ideal.quotientMap _ (MvPolynomial.map g) (MvPolynomial.idealOfVars_pow_le_comap_map g _) x =
@@ -303,7 +305,7 @@ theorem exists_eigenvalue_first_residue {K k : Type*} [Field K] [Algebra ℚ K] 
   rw [hJ, hnil, Ideal.mem_bot, sub_eq_zero, hΦC, Units.val_pow_eq_pow_val, map_pow] at key
   set x := (1 - πR (C ((p ^ (m + 1) : Rˣ) : R))) * T 0 0 +
     ∑ s : V → ZMod 2 with hammingNorm s = m + 1, T 0 s * T s 0 with hx
-  refine ⟨lam, w, x, S, T, hw0, hlam, ?_, hT, hC, ?_, ?_⟩
+  refine ⟨lam, w, x, S, T, hw0, hlam, ?_, hT, hC, hS, h0, ?_, ?_⟩
   · exact hw
   · rw [hx, map_add, map_mul, map_sub, map_one, hΦC, Units.val_pow_eq_pow_val, map_pow, map_sum,
       map_sub, map_one, map_sub, map_one, ← key]

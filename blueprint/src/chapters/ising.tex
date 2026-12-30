@@ -3954,6 +3954,21 @@ $\sigma \in \{-1, 1\}^\iota$.
   The bonds are the edges of a tree on the touched sites, and $\zeta^{|\partial D|} = (\zeta^2)^{h(D)}$.
 \end{proof}
 
+\begin{theorem}[The first residue is a sum of squares; Li--Li--Qi--Sun, first paper, Lemma A.5 (A.7)]
+  \label{thm:first_residue_sum_trees}
+  \lean{Matrix.exists_eigenvalue_first_residue_sum_trees}
+  \leanok
+  \uses{thm:first_residue, thm:coupling_sum_trees, thm:normal_form_symm}
+  Over $k(p)$, truncated after degree $2m$, let $\lambda$ be the vacuum eigenvalue of the transfer matrix with
+  weights $p^{|s|}$, and $\zeta \in k$ a primitive root of unity of order $m + 1$. Then $(1 - p^{m+1}) \lambda$ is
+  regular at $p = \zeta$, and its value there is $\sum_{|t| = m + 1} P_t^2$, where $P_t$ is the sum over the spanning
+  trees of $t$ with all degrees odd of their tree amplitudes.
+\end{theorem}
+\begin{proof}\leanok
+  In the first residue the two couplings are evaluated at $\zeta$, where they are equal by symmetry and agree with
+  $P_t$ in degree $m$.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}

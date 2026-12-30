@@ -1233,6 +1233,8 @@ Duplicates and generalizations (29 December, after the continuity results):
      - Done (29 December): that bridge and the sign for bond sets
        (`Finset.exists_pos_weakOrderSum_boundary_exp`). Next: the instance over `k(p)`, then the bulk
        coefficient of grade `(r, r - 1)` from translation classes of the zigzag trees.
+     - Done (29 December): the instance over `k(p)`, Lemma A.5 (A.7)
+       (`Matrix.exists_eigenvalue_first_residue_sum_trees`).
      - Duplicate pass (29 December): the matrix algebra cut out entry by entry had three versions (a charge
        grading in `MatrixBlockDiagonalization.lean`, a monomial boundary grading in
        `ConvolutionTreeNormalForm.lean`, a family of ideals). All three are now `Matrix.subalgebraOfSubmodules`
