@@ -43,8 +43,8 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 13.15–13.17 for random signs, 13.12, 13.26 | open; 13.12 and 13.17 are steps of the proof of the book, which the Gaussian case does not need |
 | 5.14, 5.15 (model selection and Lasso in the isonormal model) | **done** (2026-12-30): `Gaussian/ModelSelection.lean` (any loss `D` with `Var (W t - W u) ≤ (D t + D u)²`, then inner product spaces; constant `36 K³ / (K - 1)²`; no convexity, compactness or measurability of the estimator), `Gaussian/LassoRisk.lean` (constant 3100). Kept: a finite dictionary, because the condition on `r` depends on its size |
 | 5.16–5.19 | Tau Ceti: `Fourier/BooleanCube/Hypercontractivity.lean`: `cubeNorm_noise_le` for all exponents (5.17, and 5.18 with the semigroup property), `cubeNorm_le_of_degree_le` (5.16) |
-| 5.20 (Szarek) | Tau Ceti: `RademacherSum/` (`Sharp`, `OptimalConstant`), to check |
-| 5.21 (Gaussian polynomials) | open; not found in LML. Route: central limit theorem from `cubeNorm_le_of_degree_le`, or Gaussian hypercontractivity |
+| 5.20 (Szarek) | Tau Ceti: `rademacherSecondMoment_le_sqrt_two_mul_rademacherMoment_one` (`RademacherSum/Sharp.lean`), in every real seminormed space |
+| 5.21 (Gaussian polynomials) | **done**: `OrnsteinUhlenbeck/PolynomialMoments.lean`, for polynomials in the variables of any Gaussian process, from Nelson's theorem and the Hermite expansion. Not done, no caller: the comparison of the norms in `L²` and `L^p` for `p < 2`, and coefficients in a normed space (orthogonality is used) |
 | 5.22–5.25 (largest eigenvalue of the GUE) | Tau Ceti: `GaussianEnsemble/`; the bound 5.22 to check |
 | 6.1, 6.2, 6.6, 6.7, 6.12, 6.15, 6.16 (first half), 6.19, 6.25 | Tau Ceti: `Concentration/EntropyMethod/`, `McDiarmid/` |
 | 6.5 | LML: `QuadraticMeanDifferences.lean` (both tails, almost sure bounds) |

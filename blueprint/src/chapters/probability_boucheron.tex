@@ -1984,6 +1984,39 @@ For pairwise uncorrelated $X_i\in L^2$, Bessel's inequality is $\sum_i\operatorn
 For the majority of $n=2m+1$ points and $p=\frac12$, $\sum_iI_i^2=n\binom{2m}m^24^{-2m}\to\frac2\pi$. The book states the limit $(2/\pi)^2$ after Corollary~9.12. This is a misprint, since $I_i\sim\sqrt{2/(\pi n)}$ in the same corollary.
 \end{remark}
 
+\section{Polynomials in Gaussian variables (Section~5.9)}\label{sec:boucheron:gaussian-polynomials}
+
+\begin{lemma}[Orthogonality of the Hermite polynomials]\label{lem:boucheron:hermite-orthogonality}
+  \lean{ProbabilityTheory.integral_hermiteProd_mul_hermiteProd}
+  \leanok
+\litsource{Standard; in one variable it is stated in Boucheron--Lugosi--Massart, Section~5.10}
+For multi-indices $a,b\in\mathbb N^n$ let $H_a(x)=\prod_i\mathrm{He}_{a_i}(x_i)$, with the probabilists' Hermite polynomials. For a standard Gaussian vector $G$ in $\mathbb R^n$ we have $\mathbb E\,H_a(G)H_b(G)=\prod_ia_i!$ if $a=b$, and $0$ otherwise.
+\end{lemma}
+\begin{proof}
+  \leanok
+The integral is a product of integrals in one variable, for which the relation is in Tau~Ceti.
+\end{proof}
+
+\begin{theorem}[Moments of polynomials in Gaussian variables]\label{thm:boucheron:gaussian-polynomials}
+  \lean{ProbabilityTheory.IsGaussianProcess.eLpNorm_eval_le, ProbabilityTheory.eLpNorm_eval_stdGaussian_le, ProbabilityTheory.eLpNorm_sum_hermiteProd_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Corollary~5.21, there for one standard Gaussian variable and $q>2$}
+Let $(X_t)_{t\in T}$ be a Gaussian process on any index set $T$, and let $f$ be a polynomial of total degree at most $k$ in the variables $X_t$. For all real $q\ge2$
+\[
+\big(\mathbb E\,|f(X)|^q\big)^{1/q}\le(q-1)^{k/2}\,\big(\mathbb E\,|f(X)|^2\big)^{1/2}.
+\]
+The variables may be correlated, degenerate and not centered, and their number does not enter.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:boucheron:hermite-orthogonality}
+A polynomial has finitely many variables, and a Gaussian vector is an affine image of a standard Gaussian vector $G$. An affine substitution does not increase the total degree, so let $X=G$. Write $f=\sum_{|a|\le k}c_aH_a$. The Ornstein--Uhlenbeck semigroup satisfies $P_tH_a=e^{-|a|t}H_a$ (Tau~Ceti), so $f=P_tg$ for $g=\sum_ae^{|a|t}c_aH_a$. For $e^{2t}=q-1$ Nelson's theorem gives $\|f\|_q\le\|g\|_2$. By orthogonality
+\[
+\|g\|_2^2=\sum_ae^{2|a|t}c_a^2\prod_ia_i!\le e^{2kt}\,\|f\|_2^2=(q-1)^k\,\|f\|_2^2 .
+\]
+The book uses the inequality on the discrete cube (Theorem~5.18) and the central limit theorem instead.
+\end{proof}
+
 \section{Model selection and the Lasso (Section~5.7)}\label{sec:boucheron:model-selection}
 
 An unknown point $s$ of a real inner product space $H$ is observed through a linear functional with Gaussian noise of size $\varepsilon>0$. The estimators below minimize a penalized least squares criterion.

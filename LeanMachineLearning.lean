@@ -2126,6 +2126,7 @@ public import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.Covar
 public import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.Hypercontractivity
 public import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.L1L2Inequality
 public import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.LpSemigroup
+public import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.PolynomialMoments
 public import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.Potential
 public import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.PotentialDerivatives
 public import LeanMachineLearning.ForMathlib.Probability.OrnsteinUhlenbeck.Smoothing
