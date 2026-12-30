@@ -55,6 +55,9 @@ variable {V A R : Type*} [Fintype A] [DecidableEq V] [CommSemiring R]
 def cutProd (tail head : A → V) (u : A → R) (C : Finset V) : R :=
   ∏ a with tail a ∈ C ∧ head a ∉ C, u a
 
+lemma cutProd_def (tail head : A → V) (u : A → R) (C : Finset V) :
+    cutProd tail head u C = ∏ a with tail a ∈ C ∧ head a ∉ C, u a := by rfl
+
 /-- The possible sets of earlier vertices `D` when the last block of a weak order of `C` is `C \ D`:
 `D ≠ C` is closed under predecessors, and no strict arc has both ends in the last block. -/
 def lastBlocks (tail head : A → V) (S : Set A) [DecidablePred (· ∈ S)] (C : Finset V) :
@@ -166,6 +169,81 @@ lemma weakOrderSum_eq_sum_weakOrders (tail head : A → V) (S : Set A) [Decidabl
         simp [Compatible, hD']
       · rw [sum_image (by simp)]
         exact sum_eq_zero fun L _ ↦ by simp [Compatible, hD']
+
+lemma mem_weakOrders {C : Finset V} {L : List (Finset V)} :
+    L ∈ weakOrders C ↔ C.Nonempty ∧
+      (L = [] ∨ ∃ D ⊂ C, D.Nonempty ∧ ∃ L' ∈ weakOrders D, L = D :: L') := by
+  rw [weakOrders, mem_biUnion]
+  constructor
+  · rintro ⟨⟨D, hD⟩, -, h⟩
+    rw [mem_ssubsets] at hD
+    have hC : C.Nonempty := (empty_ssubset.1 ((empty_subset D).trans_ssubset hD))
+    split_ifs at h with h0
+    · exact ⟨hC, Or.inl (mem_singleton.1 h)⟩
+    · obtain ⟨L', hL', rfl⟩ := mem_image.1 h
+      exact ⟨hC, Or.inr ⟨D, hD, ne_empty_iff_nonempty.1 h0, L', hL', rfl⟩⟩
+  · rintro ⟨hC, rfl | ⟨D, hD, hne, L', hL', rfl⟩⟩
+    · exact ⟨⟨∅, mem_ssubsets.2 (empty_ssubset.2 hC)⟩, mem_attach _ _, by simp⟩
+    · refine ⟨⟨D, mem_ssubsets.2 hD⟩, mem_attach _ _, ?_⟩
+      rw [ite_eq_right hne.ne_empty]
+      exact mem_image_of_mem _ hL'
+
+lemma subset_of_mem_weakOrders {C : Finset V} {L : List (Finset V)} (hL : L ∈ weakOrders C) :
+    ∀ E ∈ L, E ⊆ C := by
+  induction L generalizing C with
+  | nil => simp
+  | cons D L ih =>
+    obtain ⟨-, h | ⟨D', hD, -, L', hL', h⟩⟩ := mem_weakOrders.1 hL
+    · cases h
+    obtain ⟨rfl, rfl⟩ := List.cons.inj h
+    refine List.forall_mem_cons.2 ⟨hD.subset, fun E hE ↦ (ih hL' E hE).trans hD.subset⟩
+
+/-- A weak order is compatible with the arcs when, at every arc, the tail lies in at least as many
+prefixes as the head, and in more if the arc is strict. -/
+lemma compatible_iff_countP (tail head : A → V) (S : Set A) [DecidablePred (· ∈ S)] {C : Finset V}
+    (hC : ∀ a, head a ∈ C → tail a ∈ C) {L : List (Finset V)} (hL : L ∈ weakOrders C) :
+    Compatible tail head S C L ↔ ∀ a, head a ∈ C →
+      L.countP (head a ∈ ·) + (if a ∈ S then 1 else 0) ≤ L.countP (tail a ∈ ·) := by
+  induction L generalizing C with
+  | nil =>
+    have hne := (mem_weakOrders.1 hL).1
+    simp only [Compatible, lastBlocks, mem_filter, mem_ssubsets, empty_ssubset.2 hne, true_and,
+      notMem_empty, IsEmpty.forall_iff, implies_true, not_false_eq_true, forall_const,
+      List.countP_nil, zero_add, nonpos_iff_eq_zero, ite_eq_right_iff, one_ne_zero, imp_false]
+    exact ⟨fun h a hh hS ↦ h a hS hh (hC a hh), fun h a hS hh _ ↦ h a hh hS⟩
+  | cons D L ih =>
+    obtain ⟨-, h | ⟨D', hD, hne, L', hL', h⟩⟩ := mem_weakOrders.1 hL
+    · cases h
+    obtain ⟨rfl, rfl⟩ := List.cons.inj h
+    have hout {e : V} (he : e ∉ D) : L.countP (e ∈ ·) = 0 := by
+      refine List.countP_eq_zero.2 fun E hE ↦ by
+        simpa using fun h ↦ he (subset_of_mem_weakOrders hL' E hE h)
+    have hcons (e : V) : (D :: L).countP (e ∈ ·) =
+        L.countP (e ∈ ·) + if e ∈ D then 1 else 0 := by simp [List.countP_cons]
+    simp only [Compatible, lastBlocks, mem_filter, mem_ssubsets, hD, hne, true_and, hcons]
+    constructor
+    · rintro ⟨⟨hideal, hblock⟩, hrest⟩ a hh
+      by_cases hhD : head a ∈ D
+      · have := (ih hideal hL').1 hrest a hhD
+        simp only [hhD, hideal a hhD, ite_true]
+        lia
+      · rw [hout hhD, ite_eq_right hhD]
+        split_ifs with hS htD <;> try lia
+        exact absurd (hblock a hS hh (hC a hh) hhD) htD
+    · intro h
+      have hideal (a) (hhD : head a ∈ D) : tail a ∈ D := by
+        by_contra htD
+        have := h a (hD.subset hhD)
+        rw [ite_eq_left hhD, ite_eq_right htD, hout htD] at this
+        lia
+      refine ⟨⟨hideal, fun a hS hh _ hhD ↦ ?_⟩, (ih hideal hL').2 fun a hhD ↦ ?_⟩
+      · by_contra htD
+        have := h a hh
+        rw [ite_eq_left hS, ite_eq_right hhD, ite_eq_right htD, hout htD] at this
+        lia
+      · have := h a (hD.subset hhD)
+        rw [ite_eq_left hhD, ite_eq_left (hideal a hhD)] at this
+        lia
 
 open scoped Classical in
 /-- **Splitting the weak orders.** If every weak order of `C` compatible with the arcs is compatible

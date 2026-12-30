@@ -16998,3 +16998,9 @@ ENNReal.weakOrderSum_univ_eq_prod
 Finset.weakOrderSum_univ_eq_prod
 Finset.weakOrderSum_eq_sum_weakOrders
 Finset.weakOrderSum_eq_sum_of_existsUnique
+SimpleGraph.IsTree.treeAmplitude_eq_prod
+sum_perm_fin_three_eq
+exists_sub_eq_of_card_add_one
+Finset.compatible_iff_countP
+SimpleGraph.IsTree.sum_card_branch_add_one
+SimpleGraph.IsTree.card_branch_add_card_branch

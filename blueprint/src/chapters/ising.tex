@@ -3366,6 +3366,29 @@ $\sigma \in \{-1, 1\}^\iota$.
   determines the numerator of the difference in the localization of the polynomial ring.
 \end{proof}
 
+\begin{theorem}[Amplitude of a tree with odd degrees; Li--Li--Qi--Sun, first paper, Lemma A.6]
+  \label{thm:odd_tree_amplitude}
+  \lean{SimpleGraph.IsTree.treeAmplitude_eq_prod, sum_perm_fin_three_eq, exists_sub_eq_of_card_add_one,
+    Finset.compatible_iff_countP, SimpleGraph.IsTree.sum_card_branch_add_one,
+    SimpleGraph.IsTree.card_branch_add_card_branch}
+  \leanok
+  \uses{thm:tree_weak_orders}
+  Let $T$ be a tree on $2r$ vertices, $r \ge 2$, with all degrees one or three, and for a set $D$ of edges let
+  $h(D)$ be half the number of vertices of odd degree in $D$. Sum, over the ordered partitions of the edges into
+  blocks, the product over the unions $D$ of the first blocks, $D$ not all edges, of $q^{h(D)} / (1 - q^{h(D)})$.
+  At a primitive $r$-th root of unity $q = \zeta$ the sum is
+  \[ \prod_{\deg v = 3} \frac{-2 (1 - \zeta)}{\prod_{w \sim v} (1 - \zeta^{(n_{vw} + 1)/2})}, \]
+  where $n_{vw}$ is the number of vertices of the branch at the neighbour $w$ of $v$.
+\end{theorem}
+\begin{proof}\leanok
+  Split the sum according to the order of the three edges at each vertex of degree three
+  (equation (A.10) of the source). For fixed orders the two consecutive pairs at each vertex are the arcs of a
+  tree on the edges of $T$, and at $q = \zeta$ the factor of a prefix is the product of the variables of the arcs
+  leaving it, so Theorem~\ref{thm:tree_weak_orders} applies. The sum over the six orders at a vertex is
+  equation (A.11). The source takes variables with product one on the events and inverts the map to the arc
+  variables. Here the variables live on the arcs.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}

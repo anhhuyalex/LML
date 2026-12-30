@@ -1083,21 +1083,14 @@ Duplicates and generalizations (29 December, after the continuity results):
 - [x] The transcendence criterion of Section 2.4, without the Ising model: `PoleTranscendence.lean`. It reuses
   `TauCeti.RationalSpecialization.regularSubring` and shares `coeff_aeval_eq_neg_sum` and the minimal degree
   lemmas with `DifferentialTranscendence.lean`.
-- [ ] The pole analysis (Proposition A.1, Lemmas A.2–A.6), in this order. None of it is in Lean yet.
-  1. Lemma A.6, the product formula. **The general identity is proved** (29 December, `TreeWeakOrder.lean`), in
-     `ℝ≥0∞` and in any commutative ring. The splitting of the sum over all weak orders over the
-     local orders is also proved (`weakOrderSum_eq_sum_of_existsUnique`). Still to do: the all odd trees (orders of the three edges at each trivalent
-     vertex, the specialization of the arc variables to powers of `ζ`, and the three term identity (A.11)). No
-     caller of `ENNReal.weakOrderSum_univ_eq_prod` besides the ring version. Tau Ceti has Stanley's P-partition
-     theory (`pPartitionMvGenFun`, a sum over linear extensions) but no product formula for trees; relating
-     `weakOrderSum` to it would need the P-partitions with minimum zero.
-     Original notes: Checked numerically on 29 December for random all odd trees, `r = 2..8`, every
-     primitive root. First a model independent lemma: for arcs forming a tree on a finite set of events, with
-     strictness `ε`, the sum over compatible weak orders of `∏` over proper prefixes `U_C / (1 - U_C)` equals
-     `∏_a U_a ^ ε_a / (1 - U_a)`, where `U_C` is the product of the `U_a` leaving `C`. On paper this follows from
-     writing both sides as the sum over the gaps along the arcs, for `‖U_a‖ < 1` with the `U_a` independent. That
-     avoids the paper's variables `v_e` with `∏ v_e = 1` and the inversion of the map to the `U_a`. Define the sum
-     over weak orders by recursion on finite sets (last block), not by ordered partitions.
+- [ ] The pole analysis (Proposition A.1, Lemmas A.2–A.6), in this order. Only Lemma A.6 is in Lean.
+  1. [x] Lemma A.6, the product formula (29 December): `TreeWeakOrder.lean` (tree posets, in `ℝ≥0∞` and any
+     commutative ring) and `OddTreeAmplitude.lean` (`SimpleGraph.IsTree.treeAmplitude_eq_prod`). The variables live
+     on the arcs, not on the events. The duplicate search found `SimpleGraph.branch` already in LML, so the size
+     lemmas went to `SimpleGraph/Branch.lean`, with `disjoint_branch` and `branch_union_branch` moved there from
+     `PairwiseTree.lean`. Kept: degrees one or three (the six order identity at a vertex needs it), a field for
+     `ζ` (the formula has inverses). Tau Ceti has Stanley's P-partition theory (`pPartitionMvGenFun`, a sum over
+     linear extensions) but no product formula for trees.
   2. Lemma A.2 (stabilization): reuse the transfer matrix of `IsingCylinder.lean` and the cluster coefficients.
   3. Lemma A.3 (resonant normal form). The paper uses the Baker–Campbell–Hausdorff series for connected support.
      Possibly avoidable: set the variables outside a disconnected support to zero, so that the operators factor as a
