@@ -868,6 +868,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapSMulThresh
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MaximalDisjointFamily
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MeasurableReplacement
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MeasurePreservingMatching
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MixtureReplacement
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MonotoneRecursiveDistributionalEquation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.NthLargestAtom
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.NthLargestAtomRank
@@ -1550,6 +1551,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingSurfaceTensi
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingVolume
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.JointReplicaLaw
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LevelSetFreeEnergy
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LinearEnergyUniversality
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LinearFieldStein
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LinearFormLogPartitionGrowth
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LinearGaussianEnergy

@@ -685,6 +685,21 @@ theorem abs_integral_tilted_le_exp_mul_integral_abs {α : Type*} [MeasurableSpac
         rw [pow_two, ← Real.exp_add, ← two_mul C]
         exact mul_comm _ _
 
+/-- **Gibbs averages of two energies.** If the energies `e` and `e + u` differ by at most `C`, then
+the average of a nonnegative observable for `e + u` is at most `exp (2 C)` times its average for
+`e`. The energy `e` need not be bounded. -/
+theorem integral_tilted_add_le_exp_mul_integral_tilted {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} [NeZero μ] {e u Y : α → ℝ} (he : Integrable (fun a => Real.exp (e a)) μ)
+    (hu : AEMeasurable u μ) {C : ℝ} (hC : ∀ᵐ a ∂μ, |u a| ≤ C) (hY0 : ∀ a, 0 ≤ Y a)
+    (hY : Integrable Y (μ.tilted e)) :
+    ∫ a, Y a ∂μ.tilted (fun a => e a + u a) ≤ Real.exp (2 * C) * ∫ a, Y a ∂μ.tilted e := by
+  have := isProbabilityMeasure_tilted he
+  have hac := tilted_absolutelyContinuous μ e
+  have h := abs_integral_tilted_le_exp_mul_integral_abs (hu.mono_ac hac) (hac.ae_le hC) hY
+  rw [tilted_tilted he, probReal_univ, div_one] at h
+  simp only [abs_of_nonneg (hY0 _)] at h
+  exact (le_abs_self _).trans h
+
 /-- An upper-bounded energy preserves base integrability under its normalized exponential
  tilt. The base measure is finite and may be zero. -/
 theorem integrable_tilted_of_ae_le {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E]

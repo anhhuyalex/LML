@@ -8644,6 +8644,38 @@ where the patterns $x_a$ are independent standard Gaussian vectors. For $v=(1,\d
 By the continuity of $g$ and the compactness of $[-1,1]$ there are finitely many $s\in(-1,1)$ such that every $R\in[-1,1]$ satisfies $sR\ge s^2$ and $g(R)\le g(s)+\eta/4$ for one of them. So the half-spaces $\{\sigma:s\,(v\cdot\sigma)\ge Ns^2\}$ cover all configurations, and by the concentration of the free energy it is enough to bound the free energy in each of them by $V(s)+o(1)$. Give the weight $\exp(-KN)$ to the configurations outside the half-space, with a large constant $K$. The comparison argument of Proposition~\ref{prop:pp:upper-bound} allows these weights. They enter only through the model without patterns, and they are at most $2\exp(\lambda(v\cdot\sigma-Ns))$ for all bounded $\lambda$ with the sign of $s$. So the site term is the mean over $i$ of the values $U(\lambda v_i)$ of the recursion that starts from $\log\cosh$, and by Lemma~\ref{lem:pp:recursion-square-field} it is at most $U(\lambda)$, as for $v=(1,\dots,1)$. The pattern term is the value of $f$ at the path $q$ with $q\ge s^2$. It is the mean over the field $z$ of a teacher of the value of $y\mapsto f(sz+\sqrt{1-s^2}\,y)$ at the path $(q-s^2)/(1-s^2)$, since the first step of the recursion is a Gaussian mean. The bound is uniform in $v$, because it holds for every sequence of vectors.
 \end{proof}
 
+\begin{theorem}[Replacement of all entries at the same time]\label{thm:pp:linear-energy-universality}
+  \lean{MeasureTheory.norm_integral_pi_sub_integral_pi_le_of_mixture,
+        MeasureTheory.integral_tilted_add_le_exp_mul_integral_tilted,
+        ProbabilityTheory.exists_forall_abs_log_integral_exp_add_mul_sub_quadratic_le,
+        ProbabilityTheory.abs_integral_log_integral_exp_add_sum_mul_sub_le}
+  \leanok
+  \uses{thm:vanhandel:russo-general, thm:sg:lindeberg, lem:pp:unbounded-expansion}
+\litsource{Ali, Boursier, Chen, Ho, Issa and Mourrat 2026, arXiv:2611.03306, Lemma~6.1, for signs and Gaussian entries and with a different interpolation}
+Let $\eta$ be a finite nonzero measure on a measurable space, let $w$ be bounded and measurable, and let $\varphi_k$, for $k$ in a finite nonempty set $K$, be measurable with
+\[
+ |\varphi_k(a)|\le c\quad\text{and}\quad\sum_{k\in K}|\varphi_k(a)|^3\le T\qquad\text{for all }a .
+\]
+Put $F(x)=\log\int\exp\bigl(w(a)+\sum_kx_k\varphi_k(a)\bigr)\,d\eta(a)$. Let $x=(x_k)$ and $y=(y_k)$ be two families of independent real variables with $\mathbb Ex_k=\mathbb Ey_k$, $\mathbb Ex_k^2=\mathbb Ey_k^2$, $\mathbb E|x_k|\le m$, $\mathbb E|y_k|\le m$ and
+\[
+ \mathbb E|x_k|^3e^{2c|x_k|}+\mathbb E|y_k|^3e^{2c|y_k|}\le B\qquad\text{for all }k .
+\]
+Then $|\mathbb EF(x)-\mathbb EF(y)|\le e^{2cm}BT$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $\langle\cdot\rangle_x$ be the Gibbs average for the entries $x$. Fix $k$ and all entries except $x_k$, and let $\langle\cdot\rangle_0$ be the Gibbs average for $x_k=0$. The third derivative of $F$ in $x_k$ is the third cumulant of $\varphi_k$, so it is at most $6\langle|\varphi_k|^3\rangle_x$ by Lyapunov's inequality, and $\langle|\varphi_k|^3\rangle_x\le e^{2c|x_k|}\langle|\varphi_k|^3\rangle_0$. So $F$ is a quadratic polynomial in $x_k$ up to the error $\langle|\varphi_k|^3\rangle_0\,|x_k|^3e^{2c|x_k|}$. If the law of $x_k$ is replaced by the law of $y_k$, then the mean of $F$ changes by at most $B\,\mathbb E\langle|\varphi_k|^3\rangle_0$.
+
+For $\theta\in[0,1]$ give every entry the mixture of the law of $x_k$ with the weight $1-\theta$ and the law of $y_k$ with the weight $\theta$. By Russo's formula, Theorem~\ref{thm:vanhandel:russo-general}, the derivative in $\theta$ of the mean of $F$ is the sum over $k$ of such changes, and all other entries have the mixed laws. In the other direction $\langle|\varphi_k|^3\rangle_0\,e^{-2c|x_k|}\le\langle|\varphi_k|^3\rangle_x$. The first factor does not depend on $x_k$, and $\mathbb Ee^{-2c|x_k|}\ge e^{-2cm}$ by Jensen's inequality. Hence the derivative is at most
+\[
+ Be^{2cm}\sum_k\mathbb E\langle|\varphi_k|^3\rangle_x=Be^{2cm}\,\mathbb E\Bigl\langle\sum_k|\varphi_k|^3\Bigr\rangle_x\le Be^{2cm}T .
+\]
+\end{proof}
+
+\begin{remark}[Why the entries are replaced at the same time]\label{rem:pp:linear-energy-universality}
+If the entries are replaced one after another, as in Theorem~\ref{thm:sg:lindeberg}, then the average $\langle|\varphi_k|^3\rangle$ belongs to a different law of the entries for every $k$. The hypothesis on the sum over $k$ cannot be used, and the bound contains $\sum_k\sup_a|\varphi_k(a)|^3$ instead. For the Hopfield model $\varphi_{(p,i)}(\sigma,z)=\sqrt{b/N}\,z_p\sigma_i$ with $|z|^2\le L^2N$ and $|z_p|\le\delta\sqrt N$. Then $T=b^{3/2}\delta L^2N$ is small compared with $N$ for small $\delta$, but the second sum is $b^{3/2}\delta^3MN$ with $M$ patterns, which is of order $N^2$. The source has signs $x_k$ and Gaussian $y_k$, whose third moments also agree. It uses the interpolation $\sqrt\theta\,y+\sqrt{1-\theta}\,x$ and gets $\delta^2$ in place of $\delta$.
+\end{remark}
+
 \begin{lemma}[The recursion for a quadratic activation]\label{lem:pp:quadratic-path-value}
   \lean{SpinGlasses.quadraticPathDenom, SpinGlasses.quadraticPathValue,
         ProbabilityTheory.logMeanExp_half_mul_sq_add_gaussianReal,
