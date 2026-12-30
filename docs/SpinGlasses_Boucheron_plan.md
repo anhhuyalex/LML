@@ -1,0 +1,146 @@
+# Boucheron, Lugosi and Massart, *Concentration Inequalities*: formalization plan
+
+Source: `docs/SpinGlasses_Boucheron_source_text.md` (Oxford University Press, 2013; the text is in the
+user's checkout and is not committed). Blueprint: `blueprint/src/chapters/probability_boucheron.tex`
+(to be created). Branch `vanhandel`. Started 2026-12-29, after van Handel's notes.
+
+## Rules
+
+* A statement that LML, Tau Ceti or Mathlib already has gets a short blueprint entry: what it says,
+  `\litsource` with the number in the book, the Lean name, a link to the longer entry if there is one.
+  The Lean name is entered only after the statement was read and compared with the book.
+* A new statement is proved in the generality the proof allows: any index type, any measurable
+  spaces for the coordinates, `Measure.pi`, measurable `g i` not depending on the `i`-th coordinate
+  in place of infima, no countability or boundedness that the proof does not use.
+* Every misprint or false statement gets a counterexample and a line in the errata section.
+
+## Where the statements stand (first pass by title and docstring, 2026-12-29)
+
+"Tau Ceti: file" or "LML: file" is where the matching result was found; names are confirmed when the
+blueprint entry is written. **Missing** means that no version was found in either library.
+
+| Statements | State |
+| --- | --- |
+| 2.1 (moments and sub-Gaussian tails), 2.2, 2.8 (Hoeffding) | LML: `Moments/{TailMoment,MomentChernoff}.lean`; Mathlib `HasSubgaussianMGF` |
+| 2.3 (moments and sub-gamma tails), 2.4 (generalized inverse of `ψ*`) | to check against Tau Ceti `Moments/SubGamma.lean`, LML `CumulantMaximum.lean` |
+| 2.5, 2.6 (maxima) | Tau Ceti: `Moments/SubGaussian/Maximum.lean`, `Moments/SubGamma.lean`; LML: `CumulantMaximum.lean` |
+| 2.9, 2.10, 2.11 (Bennett, Bernstein) | Tau Ceti: `Moments/Bennett.lean`, `Moments/Bernstein/` |
+| 2.13 (Johnson–Lindenstrauss) | LML: `JohnsonLindenstrauss.lean`; sub-Gaussian entries to check |
+| 2.14, 2.15, 2.16 | LML: `ChebyshevAssociation.lean`, `PositiveAssociation.lean`; 2.16 Tau Ceti/Mathlib to check |
+| 3.1, 3.2, 3.7, 3.8, 3.17, 3.20 | Tau Ceti: `Concentration/EfronStein.lean`, `Poincare/`; LML: `LargestConfiguration.lean`, `ConvexPoincare.lean` |
+| 3.19, 3.21, 3.22 | small lemmas, to check |
+| 4.1, 4.9, 4.10, 4.22 | Tau Ceti: `Integral/Entropy/{Han,Pi}.lean` |
+| 4.2–4.4, 4.11, 4.12 (edge isoperimetry, biased cube) | Tau Ceti: `Fourier/BooleanCube/EdgeIsoperimetric.lean`; biased form to check |
+| 4.5–4.7, 6.14 (VC entropy, combinatorial entropies) | **missing** |
+| 4.13–4.15, 4.17, 4.18 | Tau Ceti: `Integral/Entropy/Duality.lean`, `EntropyMethod/Transportation.lean`; 4.18 for general `φ` to check |
+| 4.16 (the mean minimizes the expected Bregman divergence) | **done**, see below |
+| 4.19, 4.20 | Tau Ceti: `KullbackLeibler/{Pinsker,DataProcessing}.lean` |
+| 4.21 (Birgé) | **missing** |
+| 4.23–4.25 | Tau Ceti: `Lebesgue/BrunnMinkowski/`, `Integral/PrekopaLeindler/` |
+| 5.1–5.8 | Tau Ceti: `Poincare/Gaussian/LogSobolev/`, `Gaussian/{BorellTIS,SupLipschitz}.lean`; LML: `MarkovChain/Hypercontractivity.lean` |
+| 5.9, 5.10, 13.12, 13.15–13.17 (Johnson–Lindenstrauss for sets, Klartag–Mendelson) | **missing** |
+| 5.14, 5.15 (model selection and Lasso in the isonormal model) | **missing** |
+| 5.16–5.19 | Tau Ceti: `Fourier/BooleanCube/Hypercontractivity.lean`; two general exponents to check |
+| 5.20 (Szarek) | Tau Ceti: `RademacherSum/` (`Sharp`, `OptimalConstant`), to check |
+| 5.21 (Gaussian polynomials) | to check |
+| 5.22–5.25 (largest eigenvalue of the GUE) | Tau Ceti: `GaussianEnsemble/`; the bound 5.22 to check |
+| 6.1, 6.2, 6.6, 6.7, 6.12, 6.15, 6.16 (first half), 6.19, 6.25 | Tau Ceti: `Concentration/EntropyMethod/`, `McDiarmid/` |
+| 6.5, 6.9, 6.16 (second half), 6.17, 6.18, 6.20, 6.21, 6.22, 6.24, 6.26, 6.27–6.29 | **missing** (6.10: LML `OneSidedLipschitz.lean`) |
+| 6.31 (Janson) | **missing** |
+| 7.1, 7.2, 7.4 | LML: `Concentration/Isoperimetry.lean` |
+| 7.5 | Tau Ceti: `BrunnMinkowski/Isoperimetric.lean` |
+| 7.6–7.8 (Harper, monotone sets) | **missing** |
+| 7.9–7.12 | LML: `Concentration/ConvexDistance/`; Tau Ceti: `Concentration/Talagrand.lean` |
+| 7.13 | to check |
+| 8.1, 8.2, 8.10–8.13 | Tau Ceti: `EntropyMethod/Marton.lean`; LML: `TransportTensorization.lean`, `GaussianT2` |
+| 8.3–8.6 | LML: `AsymmetricTransport.lean`, `WeakTransport*.lean`; the symmetric form 8.3–8.5 is **missing** |
+| 9.3–9.5, 9.7, 9.9, 9.15–9.18 | LML: `L1L2Inequality.lean`, `FriedgutKalai.lean`, `FriedgutJunta.lean`, `MargulisRusso.lean`, `MartingaleLogSobolev.lean` |
+| 9.8 (spacing of quantiles), 9.10–9.12 (shifting, largest total influence) | **missing** (9.11: compare LML `MajorityTransition.lean`) |
+| 10.1, 10.3 (Gaussian isoperimetric function) | Tau Ceti: `Gaussian/IsoperimetricProfile.lean` |
+| 10.2, 10.4–10.7 (Bobkov on the cube), 10.8–10.11 (Tillich–Zémor, Margulis), 10.13 | **missing** |
+| 10.14–10.17 | Tau Ceti: `BoundedVariation/Weighted/`, `Gaussian/MinkowskiContent.lean` |
+| 11.1, 11.8–11.11 (variance of suprema) | **missing** |
+| 11.2, 13.9, 13.10 (Nemirovski) | **missing** |
+| 11.3–11.7 | LML: `Symmetrization.lean`, `RademacherContraction.lean`, `GaussianMaximum*`; lower bound in 11.3 to check |
+| 11.12–11.15 | Tau Ceti: `RademacherSum/Levy.lean`, `IndependentSeries/HoffmannJorgensen.lean`; for suprema to check |
+| 11.16, 11.17 | **missing** |
+| 12.1 | to check (LML: `SupremumBoundedDifferences.lean`) |
+| 12.2, 12.5–12.8 | Tau Ceti: `EntropyMethod/{BoundedProcess,Bousquet}.lean` |
+| 12.3, 12.4 (Panchenko) | LML: 7.6 and 7.3 of van Handel; the statement itself to check |
+| 12.9–12.13 (Klein–Rio, Samson, Pearson's statistic) | **missing** |
+| 13.1–13.4 | LML: `EntropyChaining.lean`, `CumulantMaximum.lean`; Tau Ceti: `Gaussian/{Slepian,SudakovFernique}.lean` |
+| 13.5, 13.7 (small sets of a VC class) | LML: `UniformLawRadius`/`vc-small-sets`, constants to compare |
+| 13.6 (Haussler) | the exponent `V` is **missing** (LML has `2 + δ`; the book does not prove it) |
+| 13.8 | Tau Ceti: `RandomMatrix/Concentration/` |
+| 13.11, 13.13, 13.14 | LML: covering numbers of balls; Tau Ceti: `SparseRecovery/` |
+| 13.18–13.21 (peeling, risk bounds) | LML: `ExcessRisk.lean`, `EmpiricalRiskMinimization.lean`; 13.19–13.21 **missing** |
+| 14.1–14.7 (Φ-entropies, Φ-Sobolev) | **done**, see below |
+| 14.8–14.10 (Bernoulli) | **missing** (14.10: LML two-point inequality at every `p`) |
+| 15.1–15.8 (moment inequalities) | **missing** |
+| 15.9–15.15 (applications) | **missing** except Khintchine and Marcinkiewicz–Zygmund with other constants |
+
+## Order of work
+
+1. Φ-entropies (Chapter 14): the general form of variance and entropy. Subadditivity holds for the
+   whole class, so the variance and entropy cases become examples.
+2. Moment inequalities (Chapter 15), which need 1.
+3. Bobkov's inequality on the cube, Tillich–Zémor and Margulis (Chapter 10).
+4. Small gaps in Chapters 2–4: 4.16, 4.21, 4.5–4.7.
+5. The entropy method (Chapter 6): 6.5, 6.9, 6.17–6.24, 6.27–6.31.
+6. Suprema of empirical processes (Chapters 11 and 12), then Chapter 13.
+7. Chapters 5, 7, 8 and 9: the remaining statements.
+
+The exercises are taken up with the chapter they belong to, when a result is used later or is of
+independent interest.
+
+## Done
+
+All files are in `ForMathlib/MeasureTheory/Integral/PhiEntropy/` unless a path is given.
+
+| Statement | Lean | File |
+| --- | --- | --- |
+| 4.16 | `phiEntropy_le_integral_bregmanDiv`, `integral_bregmanDiv_integral` | `Basic.lean` |
+| Class of `Φ` in 14.1 | `HasJointlyConvexBregman`, `of_concaveOn_inv`, powers, `x log x`, `‖x‖²` | `Analysis/Convex/JointlyConvexBregman.lean` |
+| (14.1) | `integral_comp_integral_add_le` | `Product.lean` |
+| Theorem 14.1 | `phiEntropy_pi_le_sum_integral` | `Product.lean` |
+| Proposition 14.3 | `concaveOn_inv_of_convexOn_phiEntropy` | `Necessity.lean` |
+| Lemma 14.4 | `phiEntropy_le_integral_sub_subgradient{,_sub}`, `…_mul_sub` | `Symmetrization.lean` |
+| Lemma 14.5 | `concaveOn_secant`, `bregmanDiv_add_le` | `Analysis/Convex/JointlyConvexBregmanReal.lean` |
+| Theorems 14.6, 14.7 | `ofReal_phiEntropy_pi_le_sum_lintegral{,_sq,_posPart_sq}` | `Sobolev.lean` |
+
+Generality: the values are in a Banach space, the factors of the product are arbitrary probability
+spaces, and `Φ` needs a jointly convex Bregman divergence on a closed convex set, not two
+derivatives. The Sobolev inequalities take a subgradient and two Lipschitz constants instead of
+derivatives of `Φ` and `η`, because Chapter 15 needs `η(z) = (z - m)_+ ^ α` with the value `0`.
+
+Unified with older code:
+
+- `splitIntegral_add_le` and `convexOn_splitIntegral` (`Group/ConvolutionSplit.lean`) were proved
+  for `x log x` only. They now hold for every jointly convex Bregman divergence.
+- `ae_eq_integral_of_ae_integral_le` and `ae_eq_integral_of_ae_le_integral` (`AeEqIntegral.lean`)
+  are used by the first-order condition for measures and by Jensen's inequality on the line.
+- `integral_piecewise_const` (`IndicatorConst.lean`) is used by the integral of a function of an
+  indicator and by the `Φ`-entropy of a function with two values.
+
+Kept separate, with the reason:
+
+- `variance_le_half_sum_integral_sq_sub` (`EfronSteinLindeberg.lean`) follows from Theorem 14.1 and
+  Lemma 14.4 for `Φ x = x ^ 2`. The file formalizes another proof, by the Lindeberg replacement,
+  which is the exercise it cites.
+- `ConvexOpt.smooth_upper_bound`, `NTK.norm_sub_sub_fderiv_le_of_lipschitz_fderiv` and
+  `norm_sub_sub_smul_le_of_norm_deriv_sub_le_mul_abs` are quadratic bounds for a function with a
+  derivative and without convexity. `sub_sub_subgradient_le_mul_sq` needs a subgradient and no
+  derivative. Neither implies the other.
+- `ConvexOn.map_integral_le_of_real` is for the real line, where the convex set need not be closed.
+  Mathlib's `ConvexOn.map_integral_le` is for Banach spaces and closed sets.
+
+## Deviations from the book, and errata
+
+Each erratum has a counterexample in Lean and an entry in the errata section of the blueprint
+chapter.
+
+- **Remark 14.6.** The function `|x| ^ p` with `1 < p < 2` is not in the class on the real line,
+  only `x ^ p` on `[0, ∞)`: `sum_integral_phiEntropy_lt_phiEntropy_abs_rpow` and
+  `not_hasJointlyConvexBregman_abs_rpow`.
+- **Theorem 14.7.** For a nonincreasing function the weight must be taken at a point below `Z`, not
+  only below the `Z_i`: `integral_deriv_sq_lt_phiEntropy_sq`.

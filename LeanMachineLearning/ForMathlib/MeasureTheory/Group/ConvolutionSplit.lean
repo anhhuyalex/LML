@@ -11,6 +11,8 @@ public import Mathlib.MeasureTheory.Group.IntegralConvolution
 import LeanMachineLearning.ForMathlib.Analysis.Convex.SquareDiv
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.BoundedMoments
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.JointlyConvexBregman
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PhiEntropy.Product
 public import TauCeti.Analysis.Convex.Midpoint.Basic
 public import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 
@@ -21,8 +23,9 @@ Let `V` and `W` be independent with laws `κ` and `ρ`, and suppose that `V` is 
 hidden. The mean of `F (V + W)` given `V` is `∫ F (V + w) dρ(w)`, and `splitIntegral J F κ ρ` is the
 mean of a function `J` of it. This file compares the splittings of the same sum `V + W`, that is, of
 the same convolution `κ ∗ ρ`. If a part `δ` moves from the hidden to the known variable, then the
-split integral of a convex function increases. For `J x = x * log x` the increase itself is larger
-if more is known already: this is the subadditivity of the entropy for a product measure.
+split integral of a convex function increases. If `J` has a jointly convex Bregman divergence, as
+`J x = x * log x` and `J x = ‖x‖ ^ 2`, the increase itself is larger if more is known already: this
+is the subadditivity of the `Φ`-entropy for a product measure.
 
 In inference these are statements about a channel with input `V + W`: an overlap (`J (u, z) =
 u ^ 2 / z`) and a mutual information (`J x = x * log x`) increase if more of the input is known, and
@@ -32,12 +35,11 @@ hold without any regularity of the channel, and for all laws and not only Gaussi
 ## Main results
 
 * `MeasureTheory.splitIntegral_conv_le`: `J` convex, the split integral increases.
-* `MeasureTheory.integral_mul_log_add_integral_mul_log_le`: subadditivity of the entropy for a
-  product of two probability measures.
-* `MeasureTheory.splitIntegral_mul_log_add_le`: the increase is larger if more is known.
+* `MeasureTheory.splitIntegral_add_le`: the increase is larger if more is known, for functions with
+  a jointly convex Bregman divergence.
 * `MeasureTheory.splitIntegral_mul_log_conv_sub_le`: a bound of the increase by the second moment
   of `δ`, if `F` is Lipschitz.
-* `MeasureTheory.monotoneOn_splitIntegral` and `MeasureTheory.convexOn_splitIntegral_mul_log`:
+* `MeasureTheory.monotoneOn_splitIntegral` and `MeasureTheory.convexOn_splitIntegral`:
   monotonicity and convexity in the size of the known part, for a convolution semigroup.
 * `MeasureTheory.monotoneOn_integral_sq_div`: the monotonicity of a posterior overlap.
 -/
@@ -64,63 +66,6 @@ theorem integrable_mul_log_of_mem_Icc {μ : Measure α} [IsFiniteMeasure μ] {f 
     (.of_forall fun x => ?_)
   exact abs_le_max_abs_abs (Real.log_le_log hm (hgb x).1)
     (Real.log_le_log (hm.trans_le (hgb x).1) (hgb x).2)
-
-/-- **Subadditivity of the entropy for a product measure.** With `η x = x log x` and a function `F`
-of two independent variables, `E η(E[F | x]) + E η(E[F | y]) ≤ E η(F) + η(E F)`. -/
-theorem integral_mul_log_add_integral_mul_log_le (μ : Measure α) (ν : Measure β)
-    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {F : α × β → ℝ} (hF : Measurable F)
-    (hm : 0 < m) (hb : ∀ p, F p ∈ Icc m M) :
-    (∫ x, (∫ y, F (x, y) ∂ν) * Real.log (∫ y, F (x, y) ∂ν) ∂μ) +
-        ∫ y, (∫ x, F (x, y) ∂μ) * Real.log (∫ x, F (x, y) ∂μ) ∂ν ≤
-      (∫ p, F p * Real.log (F p) ∂μ.prod ν) +
-        (∫ p, F p ∂μ.prod ν) * Real.log (∫ p, F p ∂μ.prod ν) := by
-  set U := fun x => ∫ y, F (x, y) ∂ν with hU
-  set V := fun y => ∫ x, F (x, y) ∂μ with hV
-  set c := ∫ p, F p ∂μ.prod ν with hc
-  have hUm : Measurable U := hF.stronglyMeasurable.integral_prod_right'.measurable
-  have hVm : Measurable V := hF.stronglyMeasurable.integral_prod_left'.measurable
-  have hUb x : U x ∈ Icc m M := integral_mem_Icc_of_ae_mem_Icc
-    (hF.comp measurable_prodMk_left).aestronglyMeasurable (.of_forall fun y => hb (x, y))
-  have hVb y : V y ∈ Icc m M := integral_mem_Icc_of_ae_mem_Icc
-    (hF.comp measurable_prodMk_right).aestronglyMeasurable (.of_forall fun x => hb (x, y))
-  have hcb : c ∈ Icc m M := integral_mem_Icc_of_ae_mem_Icc (by fun_prop) (.of_forall hb)
-  have hFi : Integrable F (μ.prod ν) := .of_mem_Icc m M hF.aemeasurable (.of_forall hb)
-  have h1 := integrable_mul_log_of_mem_Icc (μ := μ.prod ν) hF hF hm hb hb
-  have h2 := integrable_mul_log_of_mem_Icc (μ := μ.prod ν) hF (hUm.comp measurable_fst) hm hb
-    fun p => hUb p.1
-  have h3 := integrable_mul_log_of_mem_Icc (μ := μ.prod ν) hF (hVm.comp measurable_snd) hm hb
-    fun p => hVb p.2
-  have h4 : Integrable (fun p : α × β => U p.1 * V p.2) (μ.prod ν) :=
-    (Integrable.of_mem_Icc m M hUm.aemeasurable (.of_forall hUb)).mul_prod
-      (Integrable.of_mem_Icc m M hVm.aemeasurable (.of_forall hVb))
-  have hcU : ∫ x, U x ∂μ = c := (integral_prod _ hFi).symm
-  have hcV : ∫ y, V y ∂ν = c := (integral_prod_symm _ hFi).symm
-  have hc0 := hm.trans_le hcb.1
-  simp only [Function.comp_apply] at h2 h3
-  have h5 : Integrable (fun p => F p * Real.log (F p) - F p * Real.log (U p.1) -
-      F p * Real.log (V p.2)) (μ.prod ν) := (h1.sub h2).sub h3
-  have h6 : Integrable (fun p => F p * Real.log (F p) - F p * Real.log (U p.1)) (μ.prod ν) :=
-    h1.sub h2
-  have key : ∫ p, (F p - U p.1 * V p.2 / c) ∂μ.prod ν ≤ ∫ p, (F p * Real.log (F p) -
-      F p * Real.log (U p.1) - F p * Real.log (V p.2) + F p * Real.log c) ∂μ.prod ν := by
-    refine integral_mono (hFi.sub (h4.div_const c))
-      (h5.add (hFi.mul_const _)) fun p => ?_
-    have hU0 := hm.trans_le (hUb p.1).1
-    have hV0 := hm.trans_le (hVb p.2).1
-    have h := Real.sub_le_mul_log_sub_mul_log (hm.le.trans (hb p).1)
-      (div_pos (mul_pos hU0 hV0) hc0).le fun h => absurd h (div_pos (mul_pos hU0 hV0) hc0).ne'
-    rw [Real.log_div (mul_pos hU0 hV0).ne' hc0.ne', Real.log_mul hU0.ne' hV0.ne'] at h
-    dsimp only
-    linarith
-  have h7 : ∫ p, U p.1 * V p.2 / c ∂μ.prod ν = c := by
-    rw [integral_div, integral_prod_mul U V, hcU, hcV, mul_self_div_self]
-  have h8 : ∫ p, F p * Real.log (U p.1) ∂μ.prod ν =
-      ∫ x, ∫ y, F (x, y) * Real.log (U x) ∂ν ∂μ := integral_prod _ h2
-  have h9 : ∫ p, F p * Real.log (V p.2) ∂μ.prod ν =
-      ∫ y, ∫ x, F (x, y) * Real.log (V y) ∂μ ∂ν := integral_prod_symm _ h3
-  simp only [integral_sub hFi (h4.div_const c), h7, integral_add h5 (hFi.mul_const _),
-    integral_sub h6 h3, integral_sub h1 h2, h8, h9, integral_mul_const, ← hc, sub_self] at key
-  linarith
 
 /-- The entropy `E η(f) - η(E f)`, `η x = x log x`, is at most `E (f - a) ^ 2 / m` for a function
 `f ≥ m > 0` and every number `a`. -/
@@ -256,58 +201,56 @@ theorem splitIntegral_conv_le {J : G → ℝ} (hF : Measurable F) (hK : IsCompac
 
 end Split
 
-section SplitEntropy
+section SplitBregman
 
-variable {E : Type*} [AddCommMonoid E] [MeasurableSpace E] [MeasurableAdd₂ E] {F : E → ℝ}
-  {m M : ℝ} {κ δ δ' ρ : Measure E} [IsProbabilityMeasure κ] [IsProbabilityMeasure δ]
-  [IsProbabilityMeasure δ'] [IsProbabilityMeasure ρ]
+variable {E G : Type*} [AddCommMonoid E] [MeasurableSpace E] [MeasurableAdd₂ E]
+  [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G] [MeasurableSpace G] [BorelSpace G]
+  [SecondCountableTopology G] {F : E → G} {J : G → ℝ} {K s : Set G} {κ δ δ' ρ : Measure E}
+  [IsProbabilityMeasure κ] [IsProbabilityMeasure δ] [IsProbabilityMeasure δ']
+  [IsProbabilityMeasure ρ]
 
-/-- The inequality `splitIntegral_mul_log_add_le` for a fixed value `v` of the known part. -/
-private theorem integral_mul_log_add_le_of_known (hF : Measurable F) (hm : 0 < m)
-    (hb : ∀ x, F x ∈ Icc m M) (v : E) :
-    (∫ u, (∫ w, F (v + u + w) ∂(δ' ∗ ρ)) * Real.log (∫ w, F (v + u + w) ∂(δ' ∗ ρ)) ∂δ) +
-        ∫ u, (∫ w, F (v + u + w) ∂(δ ∗ ρ)) * Real.log (∫ w, F (v + u + w) ∂(δ ∗ ρ)) ∂δ' ≤
-      (∫ u, (∫ w, F (v + u + w) ∂ρ) * Real.log (∫ w, F (v + u + w) ∂ρ) ∂(δ ∗ δ')) +
-        (∫ w, F (v + w) ∂((δ ∗ δ') ∗ ρ)) * Real.log (∫ w, F (v + w) ∂((δ ∗ δ') ∗ ρ)) := by
-  have hK : IsCompact (Icc m M) := isCompact_Icc
-  have hU := measurable_integral_comp_add (ρ := ρ) hF
-  have hUK (y : E) : ∫ w, F (y + w) ∂ρ ∈ Icc m M :=
-    integral_comp_add_mem hF hK (convex_Icc m M) hb y
-  have hUv : Measurable fun u => ∫ w, F (v + u + w) ∂ρ := hU.comp (measurable_const_add v)
-  have hprod {f : E → ℝ} (hf : Measurable f) :
-      ∫ u, f u ∂(δ ∗ δ') = ∫ p, f (p.1 + p.2) ∂δ.prod δ' :=
-    integral_map measurable_add.aemeasurable hf.aestronglyMeasurable
-  have h := integral_mul_log_add_integral_mul_log_le δ δ'
-    (F := fun p => ∫ w, F (v + (p.1 + p.2) + w) ∂ρ) (hUv.comp measurable_add) hm fun p => hUK _
-  rw [integral_comp_add_conv (δ := δ ∗ δ') hF hK hb,
-    hprod (f := fun u => (∫ w, F (v + u + w) ∂ρ) * Real.log (∫ w, F (v + u + w) ∂ρ))
-      (hUv.mul (Real.measurable_log.comp hUv)), hprod hUv]
-  simp only [integral_comp_add_conv hF hK hb]
+/-- The inequality `splitIntegral_add_le` for a fixed value `v` of the known part. -/
+private theorem integral_add_le_of_known (hJ : HasJointlyConvexBregman J s) (hF : Measurable F)
+    (hK : IsCompact K) (hKc : Convex ℝ K) (hKs : K ⊆ s) (hFK : ∀ x, F x ∈ K) (v : E) :
+    ∫ u, J (∫ w, F (v + u + w) ∂(δ' ∗ ρ)) ∂δ + ∫ u, J (∫ w, F (v + u + w) ∂(δ ∗ ρ)) ∂δ' ≤
+      ∫ u, J (∫ w, F (v + u + w) ∂ρ) ∂(δ ∗ δ') + J (∫ w, F (v + w) ∂((δ ∗ δ') ∗ ρ)) := by
+  have hc := hJ.continuousOn.mono hKs
+  have hUK (y : E) : ∫ w, F (y + w) ∂ρ ∈ K := integral_comp_add_mem hF hK hKc hFK y
+  have hUv : Measurable fun u => ∫ w, F (v + u + w) ∂ρ :=
+    (measurable_integral_comp_add hF).comp (measurable_const_add v)
+  have hUp : Measurable fun p : E × E => ∫ w, F (v + (p.1 + p.2) + w) ∂ρ :=
+    hUv.comp measurable_add
+  have h := hJ.integral_comp_integral_add_le (μ := δ) (ν := δ')
+    (integrable_of_mem_isCompact hUp hK fun p => hUK _) (.of_forall fun p => hKs (hUK _))
+    (integrable_comp_of_continuousOn_of_isCompact hUp hK (fun p => hUK _) hc)
+  rw [integral_comp_add_conv (δ := δ ∗ δ') hF hK hFK,
+    integral_conv (integrable_comp_of_continuousOn_of_isCompact hUv hK (fun u => hUK _) hc),
+    integral_conv (integrable_of_mem_isCompact hUv hK fun u => hUK _),
+    ← integral_prod _ (integrable_comp_of_continuousOn_of_isCompact hUp hK (fun p => hUK _) hc),
+    ← integral_prod _ (integrable_of_mem_isCompact hUp hK fun p => hUK _)]
+  simp only [integral_comp_add_conv hF hK hFK]
   simp only [← add_assoc] at h ⊢
   simpa only [add_right_comm v] using h
 
 /-- **The gain of information is larger if more is known.** Let the hidden part contain
-independent parts with the laws `δ` and `δ'`. The increase of the split integral of `x log x` when
+independent parts with the laws `δ` and `δ'`, and let `J` have a jointly convex Bregman divergence,
+for example `J x = x * log x` or `J x = ‖x‖ ^ 2`. The increase of the split integral of `J` when
 `δ'` becomes known is at least as large after `δ` became known as before. -/
-theorem splitIntegral_mul_log_add_le (hF : Measurable F) (hm : 0 < m)
-    (hb : ∀ x, F x ∈ Icc m M) :
-    splitIntegral (fun x => x * Real.log x) F (κ ∗ δ) (δ' ∗ ρ) +
-        splitIntegral (fun x => x * Real.log x) F (κ ∗ δ') (δ ∗ ρ) ≤
-      splitIntegral (fun x => x * Real.log x) F (κ ∗ (δ ∗ δ')) ρ +
-        splitIntegral (fun x => x * Real.log x) F κ ((δ ∗ δ') ∗ ρ) := by
-  have hK : IsCompact (Icc m M) := isCompact_Icc
-  have hKc : Convex ℝ (Icc m M) := convex_Icc m M
-  have hJ : ContinuousOn (fun x : ℝ => x * Real.log x) (Icc m M) :=
-    Real.continuous_mul_log.continuousOn
+theorem splitIntegral_add_le (hJ : HasJointlyConvexBregman J s) (hF : Measurable F)
+    (hK : IsCompact K) (hKc : Convex ℝ K) (hKs : K ⊆ s) (hFK : ∀ x, F x ∈ K) :
+    splitIntegral J F (κ ∗ δ) (δ' ∗ ρ) + splitIntegral J F (κ ∗ δ') (δ ∗ ρ) ≤
+      splitIntegral J F (κ ∗ (δ ∗ δ')) ρ + splitIntegral J F κ ((δ ∗ δ') ∗ ρ) := by
+  have hc := hJ.continuousOn.mono hKs
   have hi {α β : Measure E} [IsProbabilityMeasure α] [IsProbabilityMeasure β] :=
-    integrable_integral_comp_add_add (κ := κ) (δ := α) (ρ := β) hF hK hKc hb hJ
+    integrable_integral_comp_add_add (κ := κ) (δ := α) (ρ := β) hF hK hKc hFK hc
   have hd := integrable_comp_of_continuousOn_of_isCompact (μ := κ)
-    (measurable_integral_comp_add (ρ := (δ ∗ δ') ∗ ρ) hF) hK (integral_comp_add_mem hF hK hKc hb) hJ
-  simp only [splitIntegral_conv_left hF hK hKc hb hJ]
+    (measurable_integral_comp_add (ρ := (δ ∗ δ') ∗ ρ) hF) hK (integral_comp_add_mem hF hK hKc hFK)
+    hc
+  simp only [splitIntegral_conv_left hF hK hKc hFK hc]
   rw [splitIntegral_def, ← integral_add hi hi, ← integral_add hi hd]
-  exact integral_mono (hi.add hi) (hi.add hd) (integral_mul_log_add_le_of_known hF hm hb)
+  exact integral_mono (hi.add hi) (hi.add hd) (integral_add_le_of_known hJ hF hK hKc hKs hFK)
 
-end SplitEntropy
+end SplitBregman
 
 /-- **A bound of the gain of information.** If `F ≥ m > 0` is Lipschitz with constant `L`, then the
 split integral of `x log x` increases by at most `L ^ 2 / m * E ‖U‖ ^ 2` when a part `U` with the
@@ -396,16 +339,18 @@ theorem monotoneOn_integral_sq_div {u z : E → ℝ} {B m M : ℝ} (hγ : ∀ s 
   simpa only [splitIntegral_def, integral_pair (hui _ _) (hzi _ _)] using h
 
 /-- **Convexity in the size of the known part.** For a convolution semigroup `γ`, for example the
-Gaussian laws with variance `t`, the split integral of `x log x` is convex in the size `q` of the
-known part. -/
-theorem convexOn_splitIntegral_mul_log {F : E → ℝ} {m M : ℝ}
-    (hγ : ∀ s t, γ s ∗ γ t = γ (s + t)) (hF : Measurable F) (hm : 0 < m)
-    (hb : ∀ x, F x ∈ Icc m M) :
+Gaussian laws with variance `t`, and a function `J` with a jointly convex Bregman divergence, for
+example `J x = x * log x` or `J x = ‖x‖ ^ 2`, the split integral of `J` is convex in the size `q` of
+the known part. -/
+theorem convexOn_splitIntegral {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    [CompleteSpace G] [MeasurableSpace G] [BorelSpace G] [SecondCountableTopology G] {F : E → G}
+    {J : G → ℝ} {K s : Set G} (hγ : ∀ s t, γ s ∗ γ t = γ (s + t))
+    (hJ : HasJointlyConvexBregman J s) (hF : Measurable F) (hK : IsCompact K) (hKc : Convex ℝ K)
+    (hKs : K ⊆ s) (hFK : ∀ x, F x ∈ K) :
     ConvexOn ℝ (Icc 0 c) fun q : ℝ =>
-      splitIntegral (fun x => x * Real.log x) F (γ q.toNNReal) (γ (c - q).toNNReal) := by
-  have hmono := monotoneOn_splitIntegral (c := c) hγ hF isCompact_Icc hb
-    (Real.convexOn_mul_log.subset (fun x hx => hm.le.trans hx.1) (convex_Icc m M))
-    Real.continuous_mul_log.continuousOn
+      splitIntegral J F (γ q.toNNReal) (γ (c - q).toNNReal) := by
+  have hmono := monotoneOn_splitIntegral (c := c) hγ hF hK hFK (hJ.convexOn.subset hKs hKc)
+    (hJ.continuousOn.mono hKs)
   refine (convex_Icc 0 c).convexOn_of_bddAbove_of_midpoint (fun x hx y hy => ?_)
     fun x hx y hy => ?_
   · refine ⟨_, forall_mem_image.2 fun z hz => hmono ((convex_Icc 0 c).segment_subset hx hy hz)
@@ -414,8 +359,8 @@ theorem convexOn_splitIntegral_mul_log {F : E → ℝ} {m M : ℝ}
   · rw [midpoint_comm, add_comm]
     exact this y hy x hx (le_of_not_ge hxy)
   have hd : 0 ≤ (y - x) / 2 := by linarith
-  have h := splitIntegral_mul_log_add_le (κ := γ x.toNNReal) (δ := γ ((y - x) / 2).toNNReal)
-    (δ' := γ ((y - x) / 2).toNNReal) (ρ := γ (c - y).toNNReal) hF hm hb
+  have h := splitIntegral_add_le (κ := γ x.toNNReal) (δ := γ ((y - x) / 2).toNNReal)
+    (δ' := γ ((y - x) / 2).toNNReal) (ρ := γ (c - y).toNNReal) hJ hF hK hKc hKs hFK
   simp only [hγ, ← Real.toNNReal_add hd hd, ← Real.toNNReal_add hx.1 hd,
     ← Real.toNNReal_add hd (sub_nonneg.2 hy.2), add_halves,
     ← Real.toNNReal_add hx.1 (sub_nonneg.2 hxy),

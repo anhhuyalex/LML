@@ -159,6 +159,9 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.EvenDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.HalfLine
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.IntegralInv
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.JensenReal
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.JointlyConvexBregman
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.JointlyConvexBregmanReal
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Legendre
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LineDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LipschitzSmooth
@@ -604,6 +607,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionJens
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionSetBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionSplit
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AeEqIntegral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AverageLipschitz
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedContinuousComp
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedOscillation
@@ -698,6 +702,11 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.M
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.MeasurableOfContinuousParam
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.ParametrizedL2
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.SecondOrderTangentBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PhiEntropy.Basic
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PhiEntropy.Necessity
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PhiEntropy.Product
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PhiEntropy.Sobolev
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PhiEntropy.Symmetrization
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.BlockwiseProductDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.BlockwiseProductRatio
