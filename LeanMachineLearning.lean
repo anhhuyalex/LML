@@ -1578,6 +1578,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemov
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionSqrtPath
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionStein
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionUpperTail
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionVariance
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionVariancePath
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionVariancePathConfined
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LowTemperature
@@ -1598,6 +1599,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ProductLogPartiti
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ProductReferenceFactorReplacement
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ProductReferencePartitionConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ProductSplit
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuadraticEnergyVariance
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedBlockPerturbation
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedConfinedContinuity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedLinearParameter

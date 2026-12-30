@@ -18,6 +18,7 @@ import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumLimit
 import LeanMachineLearning.ForMathlib.Data.Finset.FunctionImage
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AverageLipschitz
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Order.Interval.UnitIoo
@@ -27,11 +28,13 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Standar
 import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.LinearEnergyRetainedEntries
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.LinearEnergyUniversality
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuadraticEnergyVariance
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.MatrixNormMoment
 import LeanMachineLearning.ForMathlib.Topology.Order.TendstoAtTopOfRatio
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HopfieldCondensedPattern
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HopfieldRetainedPatterns
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternLawUniversality
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PressureDifferentiability
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.QuadraticTruncation
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.QuadraticUniformField
 import TauCeti.MeasureTheory.Function.Lp.Pi
@@ -68,6 +71,9 @@ few patterns can have a large overlap with `σ`. The proof has four steps.
   uniformly in the laws of the entries.
 * `SpinGlasses.tendsto_integral_perceptronFreeEnergy_half_mul_sq_of_abs_le`: the limit for bounded
   entries if one pattern has the entries `±1`.
+* `SpinGlasses.memLp_and_variance_perceptronFreeEnergy_half_mul_sq_le`,
+  `SpinGlasses.tendsto_integral_abs_perceptronFreeEnergy_half_mul_sq_sub_of_abs_le`: the variance of
+  the free energy is of order `N`, and the convergence holds in `L¹`.
 * `SpinGlasses.exists_tendsto_integral_rademacher_isLUB`: the limit for random signs as a supremum
   over one uniform field.
 
@@ -419,6 +425,22 @@ private theorem log_inv_two_pow_mul_sum_exp_le (hb : 0 ≤ b) {J : Type*} [Finty
     rw [← Finset.mul_sum]
     exact mul_le_mul_of_nonneg_left (hV σ) (by positivity)
 
+/-- Independent centered coordinates in `[-R, R]` are sub-Gaussian with variance proxy `R²`. -/
+private theorem exists_hasSubgaussianMGF_eval_pi {K : Type*} [Fintype K] {ρ : K → Measure ℝ}
+    [∀ k, IsProbabilityMeasure (ρ k)] {R : ℝ} (hR0 : 0 < R) (h0 : ∀ k, ∫ y, y ∂ρ k = 0)
+    (hR : ∀ k, ∀ᵐ y ∂ρ k, |y| ≤ R) :
+    ∃ c : ℝ≥0, (c : ℝ) = R ^ 2 ∧
+      ∀ k, HasSubgaussianMGF (fun x : K → ℝ => x k) c (Measure.pi ρ) := by
+  refine ⟨(‖R - -R‖₊ / 2) ^ 2, ?_, fun k => ?_⟩
+  · have h : ‖R - -R‖ = 2 * R := by
+      rw [sub_neg_eq_add, ← two_mul, Real.norm_of_nonneg (by positivity)]
+    rw [NNReal.coe_pow, NNReal.coe_div, coe_nnNorm, h]
+    simp
+  · refine .of_map (X := id) (measurable_pi_apply k).aemeasurable ?_
+    rw [(measurePreserving_eval ρ k).map_eq]
+    exact hasSubgaussianMGF_of_mem_Icc_of_integral_eq_zero (X := id) aemeasurable_id
+      ((hR k).mono fun y hy => abs_le.1 hy) (h0 k)
+
 /-- The fourth moment of the operator norm of a matrix with independent centered entries in
 `[-R, R]` is at most a constant times `R⁴ (1 + N + m)²`. -/
 private theorem integrable_and_integral_opNorm_pow_four_le {ρ : Fin m × Fin N → Measure ℝ}
@@ -428,20 +450,10 @@ private theorem integrable_and_integral_opNorm_pow_four_le {ρ : Fin m × Fin N 
         (Measure.pi ρ) ∧
       ∫ x : Fin m × Fin N → ℝ, (‖Matrix.of fun a i => x (a, i)‖ ^ 2) ^ 2 ∂Measure.pi ρ ≤
         (64 * R ^ 2) ^ 2 * (2 ^ 2 * (2 ^ 2 + (1 + 2 * ((N : ℝ) + m)) ^ 2)) := by
-  have hc : ((((‖R - -R‖₊ / 2) ^ 2 : ℝ≥0)) : ℝ) = R ^ 2 := by
-    have h : ‖R - -R‖ = 2 * R := by
-      rw [sub_neg_eq_add, ← two_mul, Real.norm_of_nonneg (by positivity)]
-    rw [NNReal.coe_pow, NNReal.coe_div, coe_nnNorm, h]
-    simp
-  have hs (a : Fin m) (i : Fin N) : HasSubgaussianMGF (fun x : Fin m × Fin N → ℝ => x (a, i))
-      ((‖R - -R‖₊ / 2) ^ 2) (Measure.pi ρ) :=
-    .of_map (X := id) (measurable_pi_apply (a, i)).aemeasurable (by
-      rw [(measurePreserving_eval ρ (a, i)).map_eq]
-      exact hasSubgaussianMGF_of_mem_Icc_of_integral_eq_zero (X := id) aemeasurable_id
-        ((hR (a, i)).mono fun y hy => abs_le.1 hy) (h0 (a, i)))
+  obtain ⟨c, hc, hs⟩ := exists_hasSubgaussianMGF_eval_pi (ρ := ρ) hR0 h0 hR
   obtain ⟨h1, h2⟩ := iIndepFun.integral_l2_opNorm_sq_div_pow_le
     (A := fun x : Fin m × Fin N → ℝ => Matrix.of fun a i => x (a, i))
-    (iIndepFun_pi (μ := ρ) (X := fun _ => id) fun _ => aemeasurable_id) hs 2
+    (iIndepFun_pi (μ := ρ) (X := fun _ => id) fun _ => aemeasurable_id) (fun a i => hs (a, i)) 2
   rw [hc] at h1 h2
   have he (y : ℝ) : (y ^ 2) ^ 2 = (64 * R ^ 2) ^ 2 * (y ^ 2 / (64 * R ^ 2)) ^ 2 := by
     field_simp
@@ -773,20 +785,97 @@ theorem tendsto_integral_perceptronFreeEnergy_half_mul_sq_of_abs_le {α : ℝ} {
     linarith [hN (fun a i => μ N a i) (fun a i => h0 N a i) (fun a i => h1 N a i)
       fun a i => hR N a i]
 
+/-- **The variance of the free energy of the Hopfield model.** Let the entries of `m` patterns be
+independent with mean `0` and values in `[-R, R]`. Then the variance of the free energy of `N` spins
+is at most `1024 b² R⁴ (1 + N + m)`. -/
+theorem memLp_and_variance_perceptronFreeEnergy_half_mul_sq_le (hb : 0 ≤ b)
+    {ρ : Fin m → Fin N → Measure ℝ} [∀ a i, IsProbabilityMeasure (ρ a i)] {R : ℝ} (hR0 : 0 < R)
+    (h0 : ∀ a i, ∫ y, y ∂ρ a i = 0) (hR : ∀ a i, ∀ᵐ y ∂ρ a i, |y| ≤ R) :
+    MemLp (perceptronFreeEnergy fun y => b / 2 * y ^ 2) 2
+        (Measure.pi fun a => Measure.pi (ρ a)) ∧
+      Var[perceptronFreeEnergy fun y => b / 2 * y ^ 2; Measure.pi fun a => Measure.pi (ρ a)] ≤
+        1024 * b ^ 2 * R ^ 4 * (1 + N + m) := by
+  have hmp := measurePreserving_curry_symm ρ
+  obtain ⟨c, hc, hs⟩ := exists_hasSubgaussianMGF_eval_pi (ρ := fun p : Fin m × Fin N => ρ p.1 p.2)
+    hR0 (fun p => h0 p.1 p.2) fun p => hR p.1 p.2
+  obtain ⟨h1, h2, -⟩ := iIndepFun.memLp_and_integral_l2_opNorm_le
+    (A := fun x : Fin m × Fin N → ℝ => Matrix.of fun a i => x (a, i))
+    (iIndepFun_pi (μ := fun p : Fin m × Fin N => ρ p.1 p.2) (X := fun _ => id)
+      fun _ => aemeasurable_id) fun a i => hs (a, i)
+  have hW (σ : Fin N → ℤˣ) : ∑ i, (√b * ((√N)⁻¹ * ((σ i : ℤ) : ℝ))) ^ 2 ≤ b := by
+    simp only [mul_pow √b, Real.sq_sqrt hb, ← Finset.mul_sum]
+    exact mul_le_of_le_one_right hb (sum_sq_inv_sqrt_mul_units_le_one (by simp) σ)
+  obtain ⟨h3, h4⟩ := memLp_and_variance_log_integral_exp_quadratic_le
+    (η := uniformOn (univ : Set (Fin N → ℤˣ))) (w := fun _ => 0) (A := 0) (W := b)
+    (v := fun σ i => √b * ((√N)⁻¹ * ((σ i : ℤ) : ℝ))) measurable_const (fun _ => by simp)
+    (fun _ => measurable_of_finite _) hW (fun p => hR p.1 p.2) h1.integrable_sq
+  set F : (Fin m × Fin N → ℝ) → ℝ := fun x => Real.log (∫ σ, Real.exp (0 +
+    (∑ a, (∑ i, x (a, i) * (√b * ((√N)⁻¹ * ((σ i : ℤ) : ℝ)))) ^ 2) / 2)
+      ∂uniformOn (univ : Set (Fin N → ℤˣ))) with hF
+  have he : perceptronFreeEnergy (fun y => b / 2 * y ^ 2) =
+      fun x : Fin m → Fin N → ℝ => F ((MeasurableEquiv.curry (Fin m) (Fin N) ℝ).symm x) := by
+    funext x
+    rw [perceptronFreeEnergy_eq_log_integral_uniformOn]
+    refine congrArg Real.log (integral_congr_ae (.of_forall fun σ => congrArg Real.exp ?_))
+    rw [zero_add, Finset.sum_div]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    have h : ∑ i, x a i * (√b * ((√N)⁻¹ * ((σ i : ℤ) : ℝ))) = √b * patternField[N, σ, x a] := by
+      rw [dotProduct, Finset.mul_sum]
+      exact Finset.sum_congr rfl fun i _ => by ring
+    refine Eq.trans ?_ (congrArg (fun y : ℝ => y ^ 2 / 2) h.symm)
+    rw [mul_pow, Real.sq_sqrt hb]
+    ring
+  rw [he]
+  refine ⟨h3.comp_measurePreserving hmp, ?_⟩
+  rw [hmp.variance_fun_comp h3.aestronglyMeasurable.aemeasurable]
+  refine h4.trans ((mul_le_mul_of_nonneg_left h2 (by positivity)).trans_eq ?_)
+  rw [hc, Fintype.card_fin, Fintype.card_fin]
+  ring
+
+/-- **Convergence of the free energy of the Hopfield model with bounded entries.** Under the
+assumptions of `tendsto_integral_perceptronFreeEnergy_half_mul_sq_of_abs_le`, the free energy per
+spin converges to `P` in `L¹`, and not only in mean. -/
+theorem tendsto_integral_abs_perceptronFreeEnergy_half_mul_sq_sub_of_abs_le {α : ℝ} {M : ℕ → ℕ}
+    (hb : 0 ≤ b) {P : ℝ}
+    (hP : Tendsto (fun K : ℝ => ⨆ s : Ioo (-1 : ℝ) 1, (teacherParisiValue (Measure.dirac ())
+      (fun _ _ y => min (b / 2 * y ^ 2) K) α s + b / 2 * (s : ℝ) ^ 2)) atTop (𝓝 P)) (hα : 0 < α)
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {R : ℝ} {μ : ∀ N, ℕ → Fin N → Measure ℝ}
+    [∀ N a i, IsProbabilityMeasure (μ N a i)] (h0 : ∀ N a i, ∫ y, y ∂μ N a i = 0)
+    (h1 : ∀ N a i, ∫ y, y ^ 2 ∂μ N a i = 1) (hR : ∀ N a i, ∀ᵐ y ∂μ N a i, |y| ≤ R)
+    (hs : ∀ N i, ∀ᵐ y ∂μ N 0 i, |y| = 1) :
+    Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x - P|
+      ∂(Measure.pi fun a : Fin (M N) => Measure.pi fun i : Fin N => μ N a i)) atTop (𝓝 0) := by
+  obtain ⟨r, hrR, hr0⟩ : ∃ r, R ≤ r ∧ 0 < r := ⟨max R 1, le_max_left _ _, by positivity⟩
+  have hv (N : ℕ) := memLp_and_variance_perceptronFreeEnergy_half_mul_sq_le (m := M N)
+    (ρ := fun a i => μ N a i) hb hr0 (fun a i => h0 N a i)
+    fun a i => (hR N a i).mono fun y hy => hy.trans hrR
+  have hlim : Tendsto (fun N : ℕ => (N : ℝ)⁻¹ ^ 2 * (1024 * b ^ 2 * r ^ 4 * (1 + N + M N)))
+      atTop (𝓝 0) := by
+    have h2 := tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ)
+    have h := (((h2.pow 2).add h2).add (h2.mul hM)).const_mul (1024 * b ^ 2 * r ^ 4)
+    simp only [zero_pow two_ne_zero, zero_mul, add_zero, mul_zero] at h
+    refine h.congr' ((eventually_ne_atTop 0).mono fun N hN => ?_)
+    have hN1 : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN
+    field_simp
+  exact tendsto_integral_abs_of_tendsto_integral_sq
+    (.of_forall fun N => ((hv N).1.const_mul _).sub (memLp_const P))
+    (tendsto_integral_sq_mul_sub_of_variance_le (.of_forall hv)
+      (tendsto_integral_perceptronFreeEnergy_half_mul_sq_of_abs_le hb hP hα hM h0 h1 hR hs) hlim)
+
 /-- **The free energy of the Hopfield model with random signs, at every temperature and load**
 (Ali, Boursier, Chen, Ho, Issa and Mourrat, Corollary 1.5). Let `b > 0` and `α > 0`. The free energy
 per spin of the Hopfield model with Gaussian patterns in the uniform field `h` has a limit `Q h`.
-For patterns of independent random signs without a field, the mean free energy per spin converges to
-the supremum of `Q h - h² / (2 b)` over `h ∈ [-b, b]`. -/
+For patterns of independent random signs without a field, the free energy per spin converges in
+`L¹`, and therefore in mean, to the supremum of `Q h - h² / (2 b)` over `h ∈ [-b, b]`. -/
 theorem exists_tendsto_integral_rademacher_isLUB (hb : 0 < b) {α : ℝ} (hα : 0 < α) :
     ∃ (Q : ℝ → ℝ) (P : ℝ), IsLUB ((fun h => Q h - h ^ 2 / (2 * b)) '' Icc (-b) b) P ∧
       ∀ M : ℕ → ℕ, Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α) →
         (∀ h : ℝ, Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Real.log ((2 ^ N)⁻¹ *
           ∑ σ : Fin N → ℤˣ, Real.exp (h * ∑ i, ((σ i : ℤ) : ℝ) +
             ∑ a, b / 2 * patternField[N, σ, x a] ^ 2)) - Q h| ∂patternLaw[M N, N]) atTop (𝓝 0)) ∧
-        Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x
+        Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * perceptronFreeEnergy (fun y => b / 2 * y ^ 2) x - P|
           ∂(Measure.pi fun _ : Fin (M N) => Measure.pi fun _ : Fin N => rademacherMeasure))
-          atTop (𝓝 P) := by
+          atTop (𝓝 0) := by
   choose Q hQ hlim using fun h : ℝ =>
     exists_tendsto_integral_abs_log_sum_exp_add_uniform_field_half_mul_sq_sub b h hα
   obtain ⟨P, hP, -⟩ := exists_tendsto_integral_abs_log_sum_exp_add_overlap_half_mul_sq_sub
@@ -795,8 +884,8 @@ theorem exists_tendsto_integral_rademacher_isLUB (hb : 0 < b) {α : ℝ} (hα : 
   have hs : ∀ᵐ y ∂rademacherMeasure, |y| = 1 :=
     ae_eq_one_or_eq_neg_one_rademacherMeasure.mono fun _ hy => (abs_eq zero_le_one).2 hy
   exact ⟨Q, P, isLUB_image_sub_sq_div_iSup_teacherParisiValue hb hα.le hP hQ, fun M hM =>
-    ⟨fun h => hlim h M hM, tendsto_integral_perceptronFreeEnergy_half_mul_sq_of_abs_le hb.le hP
-      hα hM (μ := fun _ _ _ => rademacherMeasure) (fun _ _ _ => h2) (fun _ _ _ => h3)
+    ⟨fun h => hlim h M hM, tendsto_integral_abs_perceptronFreeEnergy_half_mul_sq_sub_of_abs_le hb.le
+      hP hα hM (μ := fun _ _ _ => rademacherMeasure) (fun _ _ _ => h2) (fun _ _ _ => h3)
       (fun _ _ _ => hs.mono fun _ hy => hy.le) fun _ _ => hs⟩⟩
 
 end SpinGlasses

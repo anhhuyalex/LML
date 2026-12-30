@@ -15,6 +15,8 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Orthogo
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Probability.Distributions.Gaussian.Pi
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
+import TauCeti.Algebra.Ring.Int.Units
+import TauCeti.Analysis.Matrix.L2OpNorm
 
 /-!
 # Truncation of a quadratic activation function
@@ -55,25 +57,25 @@ open scoped IsingPerturbation Matrix.Norms.L2Operator
 
 variable {N M : ℕ} {b D : ℝ} {g : ℝ → ℝ}
 
+/-- The vector `c^{-1/2} σ` of scaled signs has at most norm `1` if `c` is at least the number of
+coordinates. -/
+theorem sum_sq_inv_sqrt_mul_units_le_one {ι : Type*} [Fintype ι] {c : ℝ}
+    (hc : (Fintype.card ι : ℝ) ≤ c) (σ : ι → ℤˣ) :
+    ∑ i, ((√c)⁻¹ * ((σ i : ℤ) : ℝ)) ^ 2 ≤ 1 := by
+  have hc0 : 0 ≤ c := (Nat.cast_nonneg _).trans hc
+  simp only [mul_pow, inv_pow, Real.sq_sqrt hc0, Int.cast_units_sq, mul_one, Finset.sum_const,
+    Finset.card_univ, nsmul_eq_mul]
+  exact (mul_le_mul_of_nonneg_right hc (inv_nonneg.2 hc0)).trans mul_inv_le_one
+
 /-- The sum of the squares of the fields of one configuration is at most the square of the operator
 norm of the matrix of the patterns. -/
 theorem sum_sq_patternField_le (x : Fin M → Fin N → ℝ) (σ : Fin N → ℤˣ) :
     ∑ a, patternField[N, σ, x a] ^ 2 ≤ ‖Matrix.of x‖ ^ 2 := by
-  set v : Fin N → ℝ := fun i => (√((N : ℕ) : ℝ))⁻¹ * ((σ i : ℤ) : ℝ) with hv
-  have h1 : ‖(WithLp.toLp 2 v : EuclideanSpace ℝ (Fin N))‖ ≤ 1 := by
-    rw [EuclideanSpace.norm_eq, Real.sqrt_le_iff]
-    have (i : Fin N) : ‖v i‖ ^ 2 = (N : ℝ)⁻¹ := by
-      rw [Real.norm_eq_abs, sq_abs, hv]
-      simp only [mul_pow, inv_pow, Real.sq_sqrt N.cast_nonneg]
-      rcases Int.units_eq_one_or (σ i) with h | h <;> simp [h]
-    simp only [this, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-    exact ⟨zero_le_one, by simpa using mul_inv_le_one⟩
-  have h2 := (Matrix.of x).l2_opNorm_mulVec (WithLp.toLp 2 v)
-  have h3 : ∑ a, (v ⬝ᵥ x a) ^ 2 = ‖(WithLp.toLp 2 (Matrix.of x *ᵥ v) :
-      EuclideanSpace ℝ (Fin M))‖ ^ 2 := by
-    simp [EuclideanSpace.norm_sq_eq, mulVec, dotProduct_comm]
-  rw [h3]
-  exact pow_le_pow_left₀ (norm_nonneg _) (h2.trans (mul_le_of_le_one_right (norm_nonneg _) h1)) 2
+  have h2 := Matrix.sum_norm_sq_mulVec_le (Matrix.of x) fun i => (√N)⁻¹ * ((σ i : ℤ) : ℝ)
+  simp only [Real.norm_eq_abs, sq_abs, Matrix.mulVec] at h2
+  simp only [dotProduct_comm _ (x _)]
+  exact h2.trans (mul_le_of_le_one_right (sq_nonneg _)
+    (sum_sq_inv_sqrt_mul_units_le_one (by simp) σ))
 
 /-- **Truncation of the energy of the Hopfield model with Gaussian patterns, with an error that is
 uniform in the system size.** Let `f y = b y² / 2` with any real `b`, and let `g ≤ f` be a

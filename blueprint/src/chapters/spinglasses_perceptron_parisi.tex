@@ -8815,21 +8815,45 @@ where $C$ depends on $b$, $L$ and $R$.
 Choose $\Lambda$ large, then $\delta$ small, then $k$ and $t$, and then $N$ large.
 \end{proof}
 
+\begin{theorem}[The variance of a free energy]\label{thm:pp:free-energy-variance}
+  \lean{ProbabilityTheory.memLp_and_variance_log_integral_exp_le_of_drop_le,
+        ProbabilityTheory.memLp_and_variance_log_integral_exp_quadratic_le,
+        SpinGlasses.memLp_and_variance_perceptronFreeEnergy_half_mul_sq_le}
+  \leanok
+  \uses{lem:pp:matrix-norm-moments}
+\litsource{Boucheron, Lugosi and Massart 2013, Theorem~3.1 and Example~3.14, for the inequality of Efron and Stein and the same argument for the largest eigenvalue of a random matrix; no source found for this form of the free energy}
+Let $\eta$ be a nonzero finite measure.
+\begin{enumerate}
+\item Let $x_1,\dots,x_n$ be independent, let $E(x,\cdot)$ be bounded for every $x$, and let $F(x)=\log\int e^{E(x,a)}\,d\eta(a)$. Let $E(x,a)$ decrease by at most $c_k(x,a)$ if $x_k$ is replaced by another value, and let $\sum_kc_k(x,a)^2\le V(x)$ for all $a$. If $V$ is integrable, then $\operatorname{Var}F\le\mathbb EV$.
+\item Let $x$ be a random matrix with independent entries in $[-R,R]$, let $w$ be bounded, and let $v(a)$ be vectors with $|v(a)|^2\le W$. Then the variance of $\log\int e^{w(a)+|x\,v(a)|^2/2}\,d\eta(a)$ is at most $4R^2W^2\,\mathbb E\|x\|^2$.
+\item For the Hopfield model with $N$ spins and $M$ patterns, whose entries are independent with mean $0$ and values in $[-R,R]$, the variance of the free energy is at most $1024\,b^2R^4(1+N+M)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Let $x'$ be $x$ with a new value of $x_k$. By Jensen's inequality for the Gibbs measure $\langle\cdot\rangle_x$, $F(x)-F(x')\le\langle E(x,\cdot)-E(x',\cdot)\rangle_x\le\langle c_k\rangle_x$. So the sum of the squares of the positive parts is at most $\langle\sum_kc_k^2\rangle_x\le V(x)$, and the inequality of Efron and Stein applies.
+
+(2) Let $y=x\,v(a)$. If the entry $x_{ki}$ changes by $d$, then the energy decreases by $-y_kdv_i-\frac12d^2v_i^2\le2R|y_k||v_i|$. The sum of the squares of these numbers is $4R^2|y|^2|v|^2\le4R^2W^2\|x\|^2$.
+
+(3) This is (2) with $v(\sigma)=\sqrt{b/N}\,\sigma$ and $W=b$, and $\mathbb E\|x\|^2\le256R^2(1+N+M)$ by Lemma~\ref{lem:pp:matrix-norm-moments}.
+\end{proof}
+
 \begin{theorem}[The limit of the Hopfield model with random signs]\label{thm:pp:hopfield-sign-limit}
   \lean{SpinGlasses.exists_tendsto_integral_rademacher_isLUB,
+        SpinGlasses.tendsto_integral_abs_perceptronFreeEnergy_half_mul_sq_sub_of_abs_le,
         SpinGlasses.tendsto_integral_perceptronFreeEnergy_half_mul_sq_of_abs_le}
   \leanok
-  \uses{thm:pp:hopfield-bounded-upper, thm:pp:hopfield-condensed-pattern, thm:pp:quadratic-uniform-field}
+  \uses{thm:pp:free-energy-variance, thm:pp:hopfield-bounded-upper, thm:pp:hopfield-condensed-pattern, thm:pp:quadratic-uniform-field}
 \litsource{Ali, Boursier, Chen, Ho, Issa and Mourrat 2026, arXiv:2611.03306, Corollary~1.5, Eq.~(1.16), for random signs; no source found for the more general laws}
 Let $b>0$, $\alpha>0$ and $M_N/N\to\alpha$. Let $Q(h)$ be the limit of the free energy per spin of the Hopfield model with Gaussian patterns in the uniform field $h$. Let the entries of the patterns be independent with mean $0$, variance $1$ and values in $[-R,R]$, and let the entries of the first pattern be $\pm1$. Then
 \[
  \lim_{N\to\infty}\frac1N\,\mathbb E\log\Bigl(2^{-N}\sum_\sigma\exp\Bigl(\frac b2\sum_{a\le M_N}(N^{-1/2}\sigma\cdot x_a)^2\Bigr)\Bigr)=\sup_{|h|\le b}\Bigl(Q(h)-\frac{h^2}{2b}\Bigr).
 \]
-In particular this holds for independent random signs, at every temperature and every load $\alpha>0$.
+The free energy per spin itself converges to the same number in $L^1$. In particular this holds for independent random signs, at every temperature and every load $\alpha>0$.
 \end{theorem}
 \begin{proof}
   \leanok
-The right side is the number $P$ in Theorem~\ref{thm:pp:hopfield-condensed-pattern}(1). The lower bound is part (2) of that theorem, and the upper bound is Theorem~\ref{thm:pp:hopfield-bounded-upper}.
+The right side is the number $P$ in Theorem~\ref{thm:pp:hopfield-condensed-pattern}(1). The lower bound is part (2) of that theorem, and the upper bound is Theorem~\ref{thm:pp:hopfield-bounded-upper}. By Theorem~\ref{thm:pp:free-energy-variance}(3) the variance of the free energy per spin is of order $1/N$, which gives the convergence in $L^1$.
 \end{proof}
 
 \begin{lemma}[The recursion for a quadratic activation]\label{lem:pp:quadratic-path-value}
