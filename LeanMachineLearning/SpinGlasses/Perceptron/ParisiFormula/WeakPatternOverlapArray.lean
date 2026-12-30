@@ -20,6 +20,7 @@ import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.M
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.OverlapLawSpace
 import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.RandomMeasure
 import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramArrayLaw
+import LeanMachineLearning.ForMathlib.Topology.Order.TendstoAtTopOfRatio
 import LeanMachineLearning.SpinGlasses.Basic
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ActivationMinimizerUniqueness
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathFunctionalSemicontinuity
@@ -171,6 +172,92 @@ private theorem dense_span_overlapFunction_pow_one
 
 variable [MeasurableSingletonClass Θ]
 
+omit [IsProbabilityMeasure ν] [MeasurableSingletonClass Θ] in
+/-- **Centered weak functions.** The functions `u θ - 𝔼 u θ (G)` are measurable, they are bounded by
+`2 B` and have Gaussian mean zero, and the overlap function of `u θ` changes by the constant
+`(𝔼 u θ (G))²`. -/
+theorem centered_weak_properties (hu : Measurable (uncurry u)) (hB : ∀ θ x, |u θ x| ≤ B) :
+    Measurable (uncurry fun θ x => u θ x - ∫ y, u θ y ∂gaussianReal 0 1) ∧
+      (∀ θ x, |u θ x - ∫ y, u θ y ∂gaussianReal 0 1| ≤ 2 * B) ∧
+      (∀ θ, ∫ x, (u θ x - ∫ y, u θ y ∂gaussianReal 0 1) ∂gaussianReal 0 1 = 0) ∧
+      ∀ θ, ∀ r ∈ Icc (-1 : ℝ) 1, ∫ z : ℝ × ℝ, (u θ z.1 - ∫ y, u θ y ∂gaussianReal 0 1) *
+        (u θ (r * z.1 + √(1 - r ^ 2) * z.2) - ∫ y, u θ y ∂gaussianReal 0 1)
+          ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) =
+        ∫ z : ℝ × ℝ, u θ z.1 * u θ (r * z.1 + √(1 - r ^ 2) * z.2)
+          ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) -
+            (∫ y, u θ y ∂gaussianReal 0 1) ^ 2 := by
+  have hL (θ : Θ) : MemLp (u θ) 2 (gaussianReal 0 1) :=
+    .of_bound hu.of_uncurry_left.aestronglyMeasurable B (ae_of_all _ (hB θ))
+  refine ⟨hu.sub (hu.stronglyMeasurable.integral_prod_right'.measurable.comp measurable_fst),
+    fun θ x => (abs_sub _ _).trans ((add_le_add (hB θ x)
+      (abs_integral_le_of_forall_abs_le _ (hB θ))).trans_eq (two_mul B).symm), fun θ => ?_,
+    fun θ r hr => (integral_sub_mul_sub_gaussianReal_correlated (hL θ) (hL θ) hr rfl rfl).trans
+      (congrArg _ (sq _).symm)⟩
+  rw [integral_sub ((hL θ).integrable one_le_two) (integrable_const _)]
+  simp
+
+omit [MeasurableSpace Θ] [MeasurableSingletonClass Θ] in
+/-- The Gibbs measure does not change if the weak functions are centered. -/
+private theorem typedGibbs_centered_weak {N m : ℕ} (ε : ℝ) (x : Fin m → Θ × (Fin N → ℝ)) :
+    typedGibbs[N, fun θ x => f θ x + ε * (u θ x - ∫ y, u θ y ∂gaussianReal 0 1), x] =
+      typedGibbs[N, fun θ x => f θ x + ε * u θ x, x] := by
+  rw [← typedGibbs_add_type (fun θ x => f θ x + ε * u θ x)
+    fun θ => -(ε * ∫ y, u θ y ∂gaussianReal 0 1)]
+  simp only [sub_eq_add_neg, mul_add, mul_neg, add_assoc]
+
+/-- **The Ghirlanda–Guerra identities for the law of the array, from the concentration of the weak
+energy.** For every `q` let there be `M q → ∞` patterns in the dimension `N q`, whose types have the
+law `ν q`, with the activation functions `f + ε q u`, where `ε q → 0`. Let the type `i` have at
+least the probability `p > 0`, let `f i = 0`, and let the continuous function `ψ` satisfy
+`ψ (r ^ d) = K i r` for the overlap function `K i` of `u i`. Suppose that the energy of the patterns
+of the type `i`, with the centered functions `u i - 𝔼 u i (G)`, fluctuates by less than the order
+`M |ε|`. Then the identities for `ψ` and all monomials of the powers `R ^ d` of the overlaps of `n`
+replicas hold in the limit. -/
+theorem tendsto_ghirlandaGuerra_defect_overlapArray_of_tendsto_weak_energy {ι : Type*}
+    {l : Filter ι} {ν : ι → Measure Θ} [∀ q, IsProbabilityMeasure (ν q)] {ε : ι → ℝ} {N M : ι → ℕ}
+    {p : ℝ} (hf : Measurable (uncurry f)) (hu : Measurable (uncurry u)) (hB : ∀ θ x, |u θ x| ≤ B)
+    (hK : ∀ r ∈ Icc (-1 : ℝ) 1,
+      ∫ z : ℝ × ℝ, u i z.1 * u i (r * z.1 + √(1 - r ^ 2) * z.2)
+        ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = K i r) (hε : Tendsto ε l (𝓝[≠] 0))
+    (hN : ∀ᶠ q in l, N q ≠ 0) (hM : Tendsto M l atTop) (hp : 0 < p)
+    (hi : ∀ᶠ q in l, p ≤ (ν q).real {i}) (hfi : f i = 0) {ψ : C(Icc (-1 : ℝ) 1, ℝ)}
+    (hψ : ∀ r ∈ Icc (-1 : ℝ) 1, entry[ψ, r ^ d] = K i r)
+    (hc : Tendsto (fun q => (∫ x, ∫ σ, |∑ a, typedEnergy[N q, fun θ x =>
+            ({i} : Set Θ).indicator 1 θ * (u θ x - ∫ y, u θ y ∂gaussianReal 0 1)] σ (x a) -
+          ∫ x, ∫ σ, ∑ a, typedEnergy[N q, fun θ x =>
+              ({i} : Set Θ).indicator 1 θ * (u θ x - ∫ y, u θ y ∂gaussianReal 0 1)] σ (x a)
+            ∂typedGibbs[N q, fun θ x => f θ x + ε q * (u θ x - ∫ y, u θ y ∂gaussianReal 0 1), x]
+            ∂(Measure.pi fun _ : Fin (M q + 1) => typedPatternLaw[ν q, N q])|
+        ∂typedGibbs[N q, fun θ x => f θ x + ε q * (u θ x - ∫ y, u θ y ∂gaussianReal 0 1), x]
+        ∂(Measure.pi fun _ : Fin (M q + 1) => typedPatternLaw[ν q, N q])) /
+          ((M q + 1 : ℝ) * |ε q|)) l (𝓝 0))
+    {Λ : ι → Measure (ℕ → ℕ → ℝ)}
+    (hΛ : ∀ q, Λ q = ((Measure.pi fun _ : Fin (M q) => typedPatternLaw[ν q, N q]).bind fun x =>
+      Measure.infinitePi fun _ : ℕ => typedGibbs[N q, fun θ x => f θ x + ε q * u θ x, x]).map
+        fun σ l l' => overlap[N q, σ l, σ l'] ^ d)
+    (n : ℕ) (j : Fin n) (m : {p : Fin n × Fin n // p.1 ≠ p.2} → ℕ) :
+    Tendsto (fun q => (n : ℝ) * ∫ R, (∏ q, offDiag[n, R] q ^ m q) * entry[ψ, R j n] ∂(Λ q) -
+        ((∫ R, ∏ q, offDiag[n, R] q ^ m q ∂(Λ q)) * (∫ R, entry[ψ, R 0 1] ∂(Λ q)) +
+          ∑ k ∈ Finset.univ.erase j, ∫ R, (∏ q, offDiag[n, R] q ^ m q) * entry[ψ, R j k] ∂(Λ q)))
+      l (𝓝 0) := by
+  obtain ⟨hvm, hvB, hv0, hvK⟩ := centered_weak_properties hu hB
+  have key := tendsto_ghirlandaGuerra_defect_of_tendsto_weak_energy (i := i) (M := M)
+    (u := fun θ x => u θ x - ∫ y, u θ y ∂gaussianReal 0 1)
+    (K := fun θ r => K θ r - (∫ y, u θ y ∂gaussianReal 0 1) ^ 2) hf hvm hvB
+    (fun r hr => by rw [hvK i r hr, hK r hr]) hε hN hM hp hi hfi (hv0 i) hc j
+    (Φ := fun q σ => ∏ e : {p : Fin n × Fin n // p.1 ≠ p.2},
+      (overlap[N q, σ e.val.1, σ e.val.2] ^ d) ^ m e)
+    fun q σ => Finset.abs_prod_pow_le_one _ (fun e _ => by
+      rw [abs_pow]
+      exact pow_le_one₀ (abs_nonneg _) (abs_le.2 (overlap_mem_Icc _ _))) _
+  simp only [typedGibbs_centered_weak, Fintype.card_fin] at key
+  refine (neg_zero (G := ℝ) ▸ key.neg).congr' (hN.mono fun q hq => ?_)
+  have h := ghirlandaGuerra_defect_overlapArray_eq (F := fun θ x => f θ x + ε q * u θ x)
+    (hf.add (hu.const_mul (ε q))) (M q) (posSemidef_overlap_pow_and_apply_self hq d).1
+    (posSemidef_overlap_pow_and_apply_self hq d).2 (hΛ q) j m ψ ((∫ y, u i y ∂gaussianReal 0 1) ^ 2)
+    (k := fun σ τ => K i overlap[N q, σ, τ]) fun σ τ => hψ _ (overlap_mem_Icc σ τ)
+  exact h.symm
+
 /-- **The Ghirlanda–Guerra identities for the law of the array.** Let `p₀` be the minimizer of the
 variational problem for `f` that the weak patterns select. Let the type `i` have positive
 probability, and let the continuous function `ψ` be the overlap function `K i` of `u i`. Then the
@@ -193,55 +280,81 @@ theorem tendsto_ghirlandaGuerra_defect_overlapArray_weak
         ((∫ R, ∏ q, offDiag[n, R] q ^ m q ∂(Λ q)) * (∫ R, entry[ψ, R 0 1] ∂(Λ q)) +
           ∑ k ∈ Finset.univ.erase j, ∫ R, (∏ q, offDiag[n, R] q ^ m q) * entry[ψ, R j k] ∂(Λ q)))
       ((𝓝[≠] 0).curry atTop) (𝓝 0) := by
+  have hle : (𝓝[≠] (0 : ℝ)).curry (atTop : Filter ℕ) ≤ 𝓝[≠] 0 ×ˢ atTop := curry_le_prod
   have hN0 : ∀ᶠ q : ℝ × ℕ in (𝓝[≠] 0).curry atTop, q.2 ≠ 0 :=
-    (tendsto_snd.mono_left curry_le_prod).eventually (eventually_ne_atTop 0)
-  have hdef (q : ℝ × ℕ) (hq : q.2 ≠ 0) (c : ℝ) := ghirlandaGuerra_defect_overlapArray_eq
-    (hf.add_const_mul hu hB q.1).measurable (M q.2) (posSemidef_overlap_pow_and_apply_self hq d).1
-      (posSemidef_overlap_pow_and_apply_self hq d).2 (hΛ q) j m ψ c
-        (k := fun σ τ => K i overlap[q.2, σ, τ]) fun σ τ => hψ _ (overlap_mem_Icc σ τ)
+    (tendsto_snd.mono_left hle).eventually (eventually_ne_atTop 0)
   rcases (hfu i).symm with hui | hfi
   · refine tendsto_const_nhds.congr' (hN0.mono fun q hq => ?_)
     have h (σ τ : Fin q.2 → ℤˣ) : K i overlap[q.2, σ, τ] = 0 := by
       rw [← hK i _ (overlap_mem_Icc σ τ)]; simp [hui]
-    refine Eq.trans ?_ (hdef q hq 0).symm
+    refine Eq.trans ?_ (ghirlandaGuerra_defect_overlapArray_eq
+      (hf.add_const_mul hu hB q.1).measurable (M q.2) (posSemidef_overlap_pow_and_apply_self hq d).1
+        (posSemidef_overlap_pow_and_apply_self hq d).2 (hΛ q) j m ψ 0
+          (k := fun σ τ => K i overlap[q.2, σ, τ]) fun σ τ => hψ _ (overlap_mem_Icc σ τ)).symm
     simp [h]
-  -- the centered weak functions
-  let c (θ : Θ) : ℝ := ∫ x, u θ x ∂gaussianReal 0 1
-  have hcm : Measurable c := hu.stronglyMeasurable.integral_prod_right'.measurable
-  have hcB (θ : Θ) : |c θ| ≤ B := abs_integral_le_of_forall_abs_le _ (hB θ)
-  have hL (θ : Θ) : MemLp (u θ) 2 (gaussianReal 0 1) :=
-    .of_bound hu.of_uncurry_left.aestronglyMeasurable B (ae_of_all _ (hB θ))
-  have hF (q : ℝ × ℕ) (x : Fin (M q.2) → Θ × (Fin q.2 → ℝ)) :
-      typedGibbs[q.2, fun θ x => f θ x + q.1 * (u θ x - c θ), x] =
-        typedGibbs[q.2, fun θ x => f θ x + q.1 * u θ x, x] := by
-    rw [← typedGibbs_add_type (fun θ x => f θ x + q.1 * u θ x) fun θ => -(q.1 * c θ)]
-    simp only [sub_eq_add_neg, mul_add, mul_neg, add_assoc]
-  have hprod (N : ℕ) (σ : Fin n → Fin N → ℤˣ) :
-      |∏ q, (overlap[N, σ q.val.1, σ q.val.2] ^ d) ^ m q| ≤ 1 :=
-    Finset.abs_prod_pow_le_one _ (fun q _ => by
-      rw [abs_pow]
-      exact pow_le_one₀ (abs_nonneg _) (abs_le.2 (overlap_mem_Icc _ _))) _
-  have key := tendsto_ghirlandaGuerra_defect_weak_patterns_of_integral_eq_zero (ν := ν) (i := i)
-    (u := fun θ x => u θ x - c θ) (K := fun θ r => K θ r - c θ ^ 2) (B := 2 * B) (M := M) hf
-    (fun θ => (hfu θ).imp_right fun h => by funext x; simp [c, h])
-    (hu.sub (hcm.comp measurable_fst))
-    (fun θ x => (abs_sub _ _).trans ((add_le_add (hB θ x) (hcB θ)).trans_eq (two_mul B).symm))
-    (fun θ r hr => by
-      rw [← hK θ r hr]
-      exact (integral_sub_mul_sub_gaussianReal_correlated (hL θ) (hL θ) hr rfl rfl).trans
-        (congrArg _ (sq _).symm)) hα hM
-    (hp₀.sub_const hu hB hK (.of_bound (hcm.pow_const 2).aestronglyMeasurable (B ^ 2)
-      (ae_of_all _ fun θ => by
+  obtain ⟨hvm, hvB, -, hvK⟩ := centered_weak_properties hu hB
+  have hc2 : Integrable (fun θ => (∫ y, u θ y ∂gaussianReal 0 1) ^ 2) ν :=
+    .of_bound (hu.stronglyMeasurable.integral_prod_right'.measurable.pow_const
+      2).aestronglyMeasurable (B ^ 2) (ae_of_all _ fun θ => by
         rw [norm_pow]
-        exact pow_le_pow_left₀ (norm_nonneg _) (hcB θ) 2)))
-    (measureReal_nonneg.lt_of_ne' hi) hfi (by
-      rw [integral_sub ((hL i).integrable one_le_two) (integrable_const _)]
-      simp [c]) j
-    (Φ := fun q σ => ∏ e : {p : Fin n × Fin n // p.1 ≠ p.2},
-      (overlap[q.2, σ e.val.1, σ e.val.2] ^ d) ^ m e)
-    fun q => hprod q.2
-  simp only [hF, Fintype.card_fin] at key
-  exact (neg_zero (G := ℝ) ▸ key.neg).congr' (hN0.mono fun q hq => (hdef q hq (c i ^ 2)).symm)
+        exact pow_le_pow_left₀ (norm_nonneg _) (abs_integral_le_of_forall_abs_le _ (hB θ)) 2)
+  have hc := tendsto_integral_integral_abs_sub_weak_singleton (ν := ν) (i := i) (M := M)
+    (u := fun θ x => u θ x - ∫ y, u θ y ∂gaussianReal 0 1)
+    (K := fun θ r => K θ r - (∫ y, u θ y ∂gaussianReal 0 1) ^ 2) hf
+    (fun θ => (hfu θ).imp_right fun h => by funext x; simp [h]) hvm hvB
+    (fun θ r hr => by rw [hvK θ r hr, hK θ r hr]) hα hM (hp₀.sub_const hu hB hK hc2)
+  exact tendsto_ghirlandaGuerra_defect_overlapArray_of_tendsto_weak_energy (ν := fun _ => ν)
+    (ε := Prod.fst) (N := Prod.snd) (M := fun q => M q.2) hf.measurable hu hB (hK i)
+    (tendsto_fst.mono_left hle) hN0 ((tendsto_id.atTop_of_tendsto_natCast_div hα hM).comp
+      (tendsto_snd.mono_left hle)) (measureReal_nonneg.lt_of_ne' hi) (.of_forall fun _ => le_rfl)
+    hfi hψ hc hΛ n j m
+
+omit [MeasurableSingletonClass Θ] in
+/-- **The law of the powers of all overlaps converges, from a set of test functions.** For every `q`
+let `Λ q` be the law of the powers `R(σˡ, σˡ') ^ d` of the overlaps of infinitely many replicas, for
+`M q` patterns in the dimension `N q` with the activation functions `F q`, whose types have the law
+`ν q`. Let `S` be a set of continuous functions whose span with the constant `1` is dense in
+`C([-1, 1], ℝ)`. For every `ψ ∈ S` suppose that `𝔼⟨ψ(R₁₂ ^ d)⟩ → ∫ ψ(p₀(r) ^ d) dr` and that the
+Ghirlanda–Guerra identities for `ψ` hold in the limit. Let `Γ` be the law of a Gram array with the
+Ghirlanda–Guerra identities such that one entry has the law of `p₀ ^ d`. Then `Λ → Γ`. -/
+theorem tendsto_overlapArray_pow_of_dense_span {ι : Type*} {l : Filter ι} [l.NeBot]
+    {ν : ι → Measure Θ} [∀ q, IsProbabilityMeasure (ν q)] {F : ι → Θ → ℝ → ℝ} {N M : ι → ℕ}
+    (hF : ∀ q, Measurable (uncurry (F q))) (hN : ∀ᶠ q in l, N q ≠ 0)
+    {S : Set C(Icc (-1 : ℝ) 1, ℝ)}
+    (hd : Dense (Submodule.span ℝ (insert 1 S) : Set C(Icc (-1 : ℝ) 1, ℝ)))
+    {Γ : ProbabilityMeasure (ℕ → ℕ → ℝ)} (hΓ : IsGhirlandaGuerraOverlapLaw 1 Γ.toMeasure)
+    (hq : IsQuantilePath Γ.toMeasure fun s => p₀ s ^ d)
+    {Λ : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)}
+    (hΛ : ∀ q, (Λ q).toMeasure = ((Measure.pi fun _ : Fin (M q) => typedPatternLaw[ν q, N q]).bind
+      fun x => Measure.infinitePi fun _ : ℕ => typedGibbs[N q, F q, x]).map
+        fun σ l l' => overlap[N q, σ l, σ l'] ^ d)
+    (hone : ∀ ψ ∈ S, Tendsto (fun q => ∫ x, ∫ σ, ∫ σ', entry[ψ, overlap[N q, σ, σ'] ^ d]
+      ∂typedGibbs[N q, F q, x] ∂typedGibbs[N q, F q, x]
+        ∂(Measure.pi fun _ : Fin (M q) => typedPatternLaw[ν q, N q])) l
+          (𝓝 (∫ r in (0 : ℝ)..1, entry[ψ, p₀ r ^ d])))
+    (hGG : ∀ (n : ℕ) (j : Fin n) (m : {p : Fin n × Fin n // p.1 ≠ p.2} → ℕ), ∀ ψ ∈ S,
+      Tendsto (fun q =>
+        (n : ℝ) * ∫ R, (∏ q, offDiag[n, R] q ^ m q) * entry[ψ, R j n] ∂(Λ q).toMeasure -
+          ((∫ R, ∏ q, offDiag[n, R] q ^ m q ∂(Λ q).toMeasure) *
+            (∫ R, entry[ψ, R 0 1] ∂(Λ q).toMeasure) +
+            ∑ k ∈ Finset.univ.erase j, ∫ R, (∏ q, offDiag[n, R] q ^ m q) * entry[ψ, R j k]
+              ∂(Λ q).toMeasure)) l (𝓝 0)) :
+    Tendsto Λ l (𝓝 Γ) := by
+  have hlaw : ∀ᶠ q in l, (∀ᵐ R ∂(Λ q).toMeasure, (Matrix.of R).PosSemidef ∧ ∀ k, R k k = 1) ∧
+      ∀ e : ℕ → ℕ, Injective e →
+        (Λ q).toMeasure.map (fun R k k' => R (e k) (e k')) = (Λ q).toMeasure :=
+    hN.mono fun q hq => (annealed_gram_array (measurable_typedGibbs_patterns (hF q) _ _)
+      (measurable_of_finite _) (posSemidef_overlap_pow_and_apply_self hq d).1
+      (measurableSet_singleton 1) (posSemidef_overlap_pow_and_apply_self hq d).2 (hΛ q)).2
+  obtain ⟨Γ', hΓ', hlim, hint⟩ := exists_tendsto_isGhirlandaGuerraOverlapLaw_of_dense_span
+    (hlaw.mono fun _ h => h.1) (hlaw.mono fun _ h => h.2) hd (fun ψ hψ => (hone ψ hψ).congr fun q =>
+      (integral_entry_overlapArray (hF q) _ _ (fun σ σ' => overlap[N q, σ, σ'] ^ d) (hΛ q) ψ).symm)
+    hGG
+  convert hlim
+  refine ProbabilityMeasure.toMeasure_injective (hΓ.eq_of_dense_span hΓ' hd fun ψ hψ => ?_)
+  rw [hint ψ hψ]
+  exact (hq.integral_comp (φ := fun r => entry[ψ, r])
+    (Continuous.stronglyMeasurable (by fun_prop))).symm
 
 /-- **The law of the powers of all overlaps converges.** Let `f θ = 0` or `u θ = 0` for every type,
 and let `u` be bounded with the overlap functions `K θ`. Let `d` be an exponent. Consider the
@@ -274,37 +387,17 @@ theorem tendsto_overlapArray_pow_weak_patterns_of_dense_span
     Tendsto Λ ((𝓝[≠] 0).curry atTop) (𝓝 Γ) := by
   have hN0 : ∀ᶠ q : ℝ × ℕ in (𝓝[≠] 0).curry atTop, q.2 ≠ 0 :=
     (tendsto_snd.mono_left curry_le_prod).eventually (eventually_ne_atTop 0)
-  have hmeas (q : ℝ × ℕ) := (hf.add_const_mul hu hB q.1).measurable
-  have hlaw : ∀ᶠ q in (𝓝[≠] (0 : ℝ)).curry (atTop : Filter ℕ),
-      (∀ᵐ R ∂(Λ q).toMeasure, (Matrix.of R).PosSemidef ∧ ∀ k, R k k = 1) ∧
-        ∀ e : ℕ → ℕ, Injective e →
-          (Λ q).toMeasure.map (fun R k k' => R (e k) (e k')) = (Λ q).toMeasure :=
-    hN0.mono fun q hq => (annealed_gram_array (measurable_typedGibbs_patterns (hmeas q) _ _)
-      (measurable_of_finite _) (posSemidef_overlap_pow_and_apply_self hq d).1
-      (measurableSet_singleton 1) (posSemidef_overlap_pow_and_apply_self hq d).2 (hΛ q)).2
-  -- the mean of an overlap function of one entry
-  have hone (ψ : C(Icc (-1 : ℝ) 1, ℝ)) (hψ : ∃ θ, ν.real {θ} ≠ 0 ∧ ∀ r ∈ Icc (-1 : ℝ) 1,
-      entry[ψ, r ^ d] = K θ r) :
-      Tendsto (fun q => ∫ R, entry[ψ, R 0 1] ∂(Λ q).toMeasure) ((𝓝[≠] 0).curry atTop)
-        (𝓝 (∫ r in (0 : ℝ)..1, entry[ψ, p₀ r ^ d])) := by
-    obtain ⟨θ, hθ, hψ⟩ := hψ
+  refine tendsto_overlapArray_pow_of_dense_span
+    (fun q : ℝ × ℕ => (hf.add_const_mul hu hB q.1).measurable) hN0 hd hΓ hq hΛ ?_ ?_
+  · rintro ψ ⟨θ, hθ, hψ⟩
     have e : ∫ r in (0 : ℝ)..1, entry[ψ, p₀ r ^ d] = ∫ r in (0 : ℝ)..1, K θ (p₀ r) :=
       intervalIntegral.integral_congr_Ioo_of_le zero_le_one fun r hr =>
         hψ _ (Icc_subset_Icc_left (by norm_num) (hp₀.isMonotonePath.mem_Icc r hr))
     rw [e]
-    refine (hp₀.tendsto_integral_overlap hf hfu hu hB hK hα hM hθ).congr fun q => ?_
-    rw [integral_entry_overlapArray (hmeas q) _ _ (fun σ σ' => overlap[q.2, σ, σ'] ^ d) (hΛ q) ψ]
-    simp only [hψ _ (overlap_mem_Icc _ _)]
-  obtain ⟨Γ', hΓ', hlim, hint⟩ := exists_tendsto_isGhirlandaGuerraOverlapLaw_of_dense_span
-    (hlaw.mono fun _ h => h.1) (hlaw.mono fun _ h => h.2) hd hone (by
-      rintro n j m ψ ⟨θ, hθ, hψ⟩
-      exact tendsto_ghirlandaGuerra_defect_overlapArray_weak hf hfu hu hB hK hα hM hp₀ hθ hψ hΛ
-        n j m)
-  convert hlim
-  refine ProbabilityMeasure.toMeasure_injective (hΓ.eq_of_dense_span hΓ' hd fun ψ hψ => ?_)
-  rw [hint ψ hψ]
-  exact (hq.integral_comp (φ := fun r => entry[ψ, r])
-    (Continuous.stronglyMeasurable (by fun_prop))).symm
+    simpa only [hψ _ (overlap_mem_Icc _ _)] using
+      hp₀.tendsto_integral_overlap hf hfu hu hB hK hα hM hθ
+  · rintro n j m ψ ⟨θ, hθ, hψ⟩
+    exact tendsto_ghirlandaGuerra_defect_overlapArray_weak hf hfu hu hB hK hα hM hp₀ hθ hψ hΛ n j m
 
 /-- **The law of all overlaps converges.** Let `f`, `u` and `K` be as in
 `tendsto_integral_comp_overlap_weak_patterns_of_dense_span`: `f θ = 0` or `u θ = 0` for every type,

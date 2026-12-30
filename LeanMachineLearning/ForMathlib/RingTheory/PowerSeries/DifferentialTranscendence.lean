@@ -213,7 +213,7 @@ end Polynomial
 namespace MvPolynomial
 
 /-- A partial derivative lowers the total degree of a polynomial that is not constant. -/
-private lemma totalDegree_pderiv_lt {σ R : Type*} [CommSemiring R] {P : MvPolynomial σ R} (i : σ)
+theorem totalDegree_pderiv_lt {σ R : Type*} [CommSemiring R] {P : MvPolynomial σ R} (i : σ)
     (hP : 0 < P.totalDegree) : (pderiv i P).totalDegree < P.totalDegree := by
   classical
   rw [totalDegree, Finset.sup_lt_iff hP]
@@ -228,7 +228,7 @@ private lemma totalDegree_pderiv_lt {σ R : Type*} [CommSemiring R] {P : MvPolyn
 
 /-- In characteristic zero, a polynomial of positive total degree has a nonzero partial
 derivative. -/
-private lemma exists_pderiv_ne_zero {σ R : Type*} [CommRing R] [IsDomain R] [CharZero R]
+theorem exists_pderiv_ne_zero {σ R : Type*} [CommRing R] [IsDomain R] [CharZero R]
     {P : MvPolynomial σ R} (hP : 0 < P.totalDegree) : ∃ i, pderiv i P ≠ 0 := by
   classical
   obtain ⟨m, hm, hpos⟩ := Finset.lt_sup_iff.1 hP
@@ -391,7 +391,7 @@ private lemma natDegree_coeff_aeval_trunc_le {φ : ℕ → ℝ} (hφ0 : φ 0 = 0
   exact hmi ▸ hall (m + i)
 
 /-- A finite family of power series that are not all zero has a lowest order. -/
-private lemma exists_coeff_ne_zero_of_lowest_order {σ A : Type*} [Finite σ] [Semiring A]
+theorem exists_coeff_ne_zero_of_lowest_order {σ A : Type*} [Finite σ] [Semiring A]
     {F : σ → A⟦X⟧} (hF : ∃ i, F i ≠ 0) :
     ∃ h, (fun i ↦ coeff h (F i)) ≠ 0 ∧ ∀ i, ∀ a < h, coeff a (F i) = 0 := by
   classical
@@ -434,7 +434,7 @@ private lemma coeff_mk_trunc (L : ℕ → Polynomial R →+ Polynomial R) (g : (
 `J i` below `y^s` and have no term in `y^s`, and let every `∂ᵢP (J)` be divisible by `y^h` with
 `h < s`. Then the coefficient of `y^{s+h}` in `P (J')` is linear in the coefficients of `y^s` of
 the `J i`. -/
-private lemma coeff_aeval_eq_neg_sum {σ A : Type*} [Fintype σ] [CommRing A]
+theorem coeff_aeval_eq_neg_sum {σ A : Type*} [Fintype σ] [CommRing A]
     (P : MvPolynomial σ A⟦X⟧) {J J' : σ → A⟦X⟧} {h s : ℕ} (hhs : h < s)
     (hP : MvPolynomial.aeval J P = 0) (hlt : ∀ i, ∀ a < s, coeff a (J' i) = coeff a (J i))
     (hs : ∀ i, coeff s (J' i) = 0)

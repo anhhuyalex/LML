@@ -34,6 +34,8 @@ property (`SpinGlasses.IsPathContinuous`).
   over random activation functions.
 * `SpinGlasses.IsPathContinuous.add_isingEntropy_le_of_ae_tendsto`: the functional is lower
   semicontinuous.
+* `SpinGlasses.IsPathContinuous.coe_isingParisiValue_eq_iInf`: the variational value is the infimum
+  over monotone paths.
 * `SpinGlasses.IsPathContinuous.exists_isMonotonePath_eq`,
   `SpinGlasses.exists_isMonotonePath_eq_perceptronParisiValue`,
   `SpinGlasses.exists_isMonotonePath_eq_randomPerceptronParisiValue`: a minimizer exists.
@@ -93,6 +95,28 @@ theorem exists_isMonotonePath_eq (hV : IsPathContinuous T V) {P : ℝ}
     (.of_forall fun n => (hqn (φ n)).le)
   simpa using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).comp hφ.tendsto_atTop |>.const_add
     P
+
+/-- A functional that is continuous along monotone paths is bounded below on the monotone paths with
+values in `[0, T]`, because these paths are compact. -/
+theorem exists_forall_le (hV : IsPathContinuous T V) : ∃ c, ∀ p, IsMonotonePath T p → c ≤ V p := by
+  by_contra! h
+  choose q hq hlt using fun n : ℕ => h (-n)
+  obtain ⟨φ, p, hφ, hp, hlim⟩ := exists_subseq_isMonotonePath_tendsto hq
+  have h1 := hV (fun n => hq (φ n)) hp ((ae_restrict_mem measurableSet_Ioo).mono hlim)
+  exact not_tendsto_nhds_of_tendsto_atBot (tendsto_atBot_mono (fun n => (hlt (φ n)).le)
+    (tendsto_neg_atTop_atBot.comp (tendsto_natCast_atTop_atTop.comp hφ.tendsto_atTop))) _ h1
+
+/-- **The variational value is the infimum over monotone paths,** for every functional `V` that is
+continuous along monotone paths. The function `W` has the values of `V` at the step paths. -/
+theorem coe_isingParisiValue_eq_iInf (hV : IsPathContinuous 1 V)
+    {W : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ}
+    (hW : ∀ k ζ q, IsStepPath k ζ q → q k ≤ 1 → V (stepPath k ζ q) = W k ζ q) :
+    (isingParisiValue W : EReal) =
+      ⨅ (q : ℝ → ℝ) (_ : IsMonotonePath 1 q), (V q : EReal) + isingEntropy q := by
+  obtain ⟨c, hc⟩ := hV.exists_forall_le
+  exact (coe_isingParisiValue fun k ζ q hq hq1 =>
+    (hc _ (hq.isMonotonePath hq1)).trans_eq (hW k ζ q hq hq1)).trans
+      (hV.iInf_isStepPath_eq_iInf_isMonotonePath isingFieldFunctional hW)
 
 end IsPathContinuous
 

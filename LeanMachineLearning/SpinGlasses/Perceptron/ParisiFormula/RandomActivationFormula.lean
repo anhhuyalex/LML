@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanAbsoluteDeviation
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.FiniteLabelApproximation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
@@ -235,6 +236,32 @@ theorem tendsto_integral_abs_isingPatternFreeEnergy_sub (hf : IsIntegrableActiva
   exact ⟨g', φ', hgI, hφ', hφδ', (eventually_ne_atTop 0).mono fun N hN =>
     hgI.integrable_isingPatternFreeEnergy hN (M N),
       tendsto_integral_abs_isingPatternFreeEnergy_sub_of_bounded hg' hC hM⟩
+
+/-- **The fluctuations of the free energy around its mean** are of smaller order than `N`. A
+constant `C N` can be added to the free energy. -/
+theorem tendsto_integral_abs_isingPatternFreeEnergy_add_sub_integral
+    (hf : IsIntegrableActivation ν f)
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) (C : ℕ → ℝ) :
+    Tendsto (fun N : ℕ => (∫ x, |(isingPatternFreeEnergy typedEnergy[N, f] x + C N) -
+        ∫ x, (isingPatternFreeEnergy typedEnergy[N, f] x + C N)
+          ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])|
+      ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) / N) atTop (𝓝 0) := by
+  have h1 := (hf.tendsto_integral_abs_isingPatternFreeEnergy_sub hM).const_mul 2
+  rw [mul_zero] at h1
+  refine squeeze_zero' (.of_forall fun N => by positivity) ?_ h1
+  filter_upwards [eventually_ne_atTop 0] with N hN
+  have hF := hf.integrable_isingPatternFreeEnergy hN (M N)
+  have hN' : (0 : ℝ) < N := by positivity
+  rw [div_le_iff₀ hN']
+  set F := isingPatternFreeEnergy typedEnergy[N, f]
+  set p := randomPerceptronParisiValue ν f α
+  refine (integral_norm_sub_integral_le_two_mul (hF.add (integrable_const _))
+    (N * p + C N)).trans_eq ?_
+  rw [mul_assoc, mul_comm _ (N : ℝ), ← integral_const_mul (N : ℝ)]
+  refine congrArg (fun z : ℝ => 2 * z) (integral_congr_ae (ae_of_all _ fun x => ?_))
+  have e : F x + C N - (N * p + C N) = N * ((N : ℝ)⁻¹ * F x - p) := by
+    linear_combination -mul_inv_cancel_left₀ hN'.ne' (F x)
+  simp only [Pi.add_apply, Real.norm_eq_abs, e, abs_mul, Nat.abs_cast]
 
 /-- **The mean free energy per spin converges** to the variational value under the integrability
 conditions. -/

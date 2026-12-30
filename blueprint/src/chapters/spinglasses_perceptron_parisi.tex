@@ -9792,6 +9792,9 @@ A level with the weight $\zeta$ and the variance $\delta^2$ adds the constant $\
         SpinGlasses.IsIntegrableActivation.integral_monotonePathRecursion_le_of_map_eq,
         SpinGlasses.IsIntegrableActivation.integral_monotonePathRecursion_lt_of_map_eq,
         SpinGlasses.IsIntegrableActivation.ae_eq_of_add_integral_comp_add_isingEntropy_le,
+        SpinGlasses.IsPathContinuous.exists_forall_le,
+        SpinGlasses.IsPathContinuous.coe_isingParisiValue_eq_iInf,
+        SpinGlasses.IsIntegrableActivation.exists_forall_add_isingEntropy_eq_isingParisiValue_iff,
         SpinGlasses.IsIntegrableActivation.ae_eq_of_add_isingEntropy_eq_randomPerceptronParisiValue,
         SpinGlasses.ae_eq_of_add_isingEntropy_eq_perceptronParisiValue,
         SpinGlasses.exists_isMonotonePath_eq_perceptronParisiValue_and_forall_ae_eq}
@@ -9806,7 +9809,7 @@ Let $V$ be a real function of the monotone paths with values in $[0,1]$.
 \[
  q\mapsto\alpha\int\mathcal V_{f_\theta,1}(q)\,\nu(d\theta)+\int_0^1g(q(u))\,du+S(q)
 \]
-are equal almost everywhere.
+are equal almost everywhere. There is exactly one minimizer, up to null sets, and its value is the infimum over the step paths.
 \item In particular two minimizers in the variational formula for random activation functions (Definition~\ref{def:pp:random-value}) are equal almost everywhere, under the conditions of (2) on $f$.
 \item For every convex Lipschitz function $f$ and every $\alpha\ge0$ the variational formula $\mathscr P_f(\alpha)=\inf_q(\alpha\mathcal V_{f,1}(q)+S(q))$ has exactly one minimizer, up to null sets.
 \end{enumerate}
@@ -9815,7 +9818,7 @@ are equal almost everywhere.
   \leanok
 (1) By Theorem~\ref{thm:pp:minimizer-below-one} all minimizers have values in $[0,v]$ for some $v<1$. Let $p,p'$ be minimizers with $\mu_p\ne\mu_{p'}$, and let $q$ be the quantile function of $\frac12\mu_p+\frac12\mu_{p'}$. By Theorem~\ref{thm:pp:strict-entropy}(4), $S(q)<\frac12S(p)+\frac12S(p')$. So $V(q)+S(q)$ is smaller than the infimum, a contradiction. Hence $\mu_p=\mu_{p'}$, and monotone paths with the same law are equal almost everywhere.
 
-(2) The first term is Lipschitz in $L^1$ with the constant $\frac\alpha2\int K_\theta^2\,\nu(d\theta)$, and it is convex in the law by Theorem~\ref{thm:pp:law-convexity}(1). The second term is Lipschitz in $L^1$, and it is linear in the law. So (1) applies. (3) is the case $g=0$. (4) A minimizer exists by compactness of the monotone paths and lower semicontinuity. The uniqueness is (3) for one type.
+(2) The first term is Lipschitz in $L^1$ with the constant $\frac\alpha2\int K_\theta^2\,\nu(d\theta)$, and it is convex in the law by Theorem~\ref{thm:pp:law-convexity}(1). The second term is Lipschitz in $L^1$, and it is linear in the law. So (1) applies. The two terms are continuous along monotone paths that converge almost everywhere, the entropy is lower semicontinuous, and the monotone paths are compact. So a minimizer exists, and step paths are enough for the infimum. (3) is the case $g=0$. (4) A minimizer exists by compactness of the monotone paths and lower semicontinuity. The uniqueness is (3) for one type.
 \end{proof}
 
 \begin{theorem}[The Parisi measure is unique]\label{thm:pp:parisi-measure-unique}
@@ -9932,7 +9935,8 @@ The third derivative of $t\mapsto\log\mathbb E_\mu e^{tY_s}$ is the third cumula
         SpinGlasses.isPathContinuous_integral_comp,
         SpinGlasses.IsPathContinuous.isCompact_image_isMinimizer,
         SpinGlasses.IsPathContinuous.exists_isMinimizer_forall_le,
-        SpinGlasses.IsPathContinuous.exists_isMinimizer_tendsto_sub_div}
+        SpinGlasses.IsPathContinuous.exists_isMinimizer_tendsto_sub_div,
+        SpinGlasses.IsPathContinuous.hasDerivAt_iInf_of_forall_eq}
   \leanok
   \uses{thm:pp:minimizer-exists, def:pp:random-value, thm:pp:monotone-formula}
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:weak-overlap}}
@@ -9940,10 +9944,12 @@ Let $V$ and $\kappa$ be real functions of the monotone paths with values in $[0,
 \[
  \frac{P_i-P_0-c_i}{s_i}\to\kappa(p_0).
 \]
+Now let $W_t$ be such functions for real $t$ with $|W_t(p)-W_{t_0}(p)-(t-t_0)\kappa(p)|\le r_t$ for all $p$, where $r_t=o(t-t_0)$, and let $P_t=\inf_p(W_t(p)+S(p))$ be finite. If $\kappa(p)=k$ for all minimizers $p$ of $W_{t_0}+S$, then $t\mapsto P_t$ has the derivative $k$ at $t_0$. The minimizer need not be unique.
 \end{theorem}
 \begin{proof}
   \leanok
 The minimizers form a compact set, so $p_0$ exists. The value at $p_0$ gives $P_i-P_0-c_i\le s_i\kappa(p_0)+r_i$. For the other direction let $q_i$ be a path with $W_i(q_i)+S(q_i)\le P_i+s_i^2$. Then $P_i-P_0-c_i\ge s_i\kappa(q_i)-s_i^2-r_i$, and $V(q_i)+S(q_i)\to P_0$. By compactness and Theorem~\ref{thm:pp:minimizer-exists} every limit point of $q_i$ is a minimizer. So $\liminf\kappa(q_i)\ge\kappa(p_0)$.
+For the last statement use the limit for $t\downarrow t_0$ with $\kappa$, and for $t\uparrow t_0$ with $s=t_0-t$ and $-\kappa$.
 \end{proof}
 
 \begin{lemma}[The value of a path for a weak function]\label{lem:pp:weak-recursion}
@@ -9983,10 +9989,11 @@ For a step path the value $\mathcal V_{\varepsilon u,1}(p)$ is the mean of $\log
         SpinGlasses.IsIntegrableActivation.add_measure,
         SpinGlasses.IsIntegrableActivation.smul_measure,
         SpinGlasses.isIntegrableActivation_add_smul_measure,
+        SpinGlasses.isIntegrableActivation_add_of_smul_eq,
         SpinGlasses.abs_randomPerceptronParisiValue_add_smul_measure_sub_le,
         SpinGlasses.tendsto_integral_isingPatternFreeEnergy_add_smul_measure}
   \leanok
-  \uses{lem:pp:weak-recursion, def:pp:random-value, thm:pp:random-limit, thm:pp:unique-minimizer}
+  \uses{lem:pp:weak-recursion, def:pp:random-value, thm:pp:random-limit}
 \litsource{No source found for this statement}
 Let $\nu$ and $\nu'$ be finite measures on the types, and let $f$ satisfy the integrability conditions for $\nu$. Let $|u_\theta|\le B$, with $u=0$ almost everywhere for $\nu$ and $f=0$ almost everywhere for $\nu'$. For $\varepsilon\ne0$ take patterns with the density $\nu+\varepsilon^{-2}\nu'$ over the types and the activation functions $f_\theta+\varepsilon u_\theta$. So there are about $\varepsilon^{-2}\nu'(\Theta)N$ weak patterns. Let $P_\varepsilon$ be the variational value of this model, let $\xi(r)=\int K_\theta(r)\,\nu'(d\theta)$ with \eqref{eq:pp:weak-kernel}, and
 \[
@@ -9996,12 +10003,35 @@ Let $\nu$ and $\nu'$ be finite measures on the types, and let $f$ satisfy the in
 \item With $m=\int\mathbb Eu_\theta(G)\,\nu'(d\theta)$ we have $|P_\varepsilon-m/\varepsilon-P_0|\le\frac{B^3}3|\varepsilon|\,\nu'(\Theta)$.
 \item Let $F_{N,\varepsilon}$ be the mean free energy per spin for independent patterns with random types, where the number of patterns divided by $N$ converges to $\nu(\Theta)+\varepsilon^{-2}\nu'(\Theta)>0$. Then $\lim_\varepsilon\lim_N(F_{N,\varepsilon}-m/\varepsilon)=P_0$.
 \end{enumerate}
-The new term is the one of a Gaussian energy with the covariance $N\xi(R)$ in the formula for the mixed $p$-spin models. If $\xi$ is Lipschitz on $[0,1]$ and the functions $f_\theta$ satisfy the conditions of Theorem~\ref{thm:pp:unique-minimizer}(2), then two minimizers in the formula for $P_0$ are equal almost everywhere, by that theorem with $g=\frac12(\xi(1)-\xi)$.
+The new term is the one of a Gaussian energy with the covariance $N\xi(R)$ in the formula for the mixed $p$-spin models.
 \end{theorem}
 \begin{proof}
   \leanok
 (1) By Lemma~\ref{lem:pp:weak-recursion} a weak pattern has the value $\varepsilon\,\mathbb Eu_\theta(G)+\frac{\varepsilon^2}2(\mathbb E[u_\theta(G)^2]-\int_0^1K_\theta(q(r))\,dr)$ up to $\frac{B^3}3|\varepsilon|^3$, for every path $q$. Multiply by $\varepsilon^{-2}$ and integrate for $\nu'$. The error does not depend on $q$, so the infima differ by at most the same error. Finally $\mathbb E[u_\theta(G)^2]=K_\theta(1)$. (2) The limit for $N\to\infty$ is $P_\varepsilon-m/\varepsilon$ by Theorem~\ref{thm:pp:random-limit}. Then use (1).
 \end{proof}
+
+\begin{theorem}[Exactly one minimizer for many weak patterns]\label{thm:pp:weak-patterns-minimizer}
+  \lean{SpinGlasses.lipschitzOnWith_overlapFunction,
+        SpinGlasses.lipschitzOnWith_integral_overlapFunction,
+        SpinGlasses.integral_mul_integral_overlapFunction_comm,
+        SpinGlasses.IsIntegrableActivation.exists_forall_add_overlapFunction_add_isingEntropy_eq_iff}
+  \leanok
+  \uses{thm:pp:weak-patterns-mixed-term, thm:pp:unique-minimizer, lem:pp:correlation-continuous, lem:zv:correlationLipschitz}
+\litsource{No source found for this statement; compare Auffinger and Chen 2014, arXiv:1402.5132, Corollary~1, for mixed $p$-spin models}
+Let $\nu,\nu',f,u$ and $\xi$ be as in Theorem~\ref{thm:pp:weak-patterns-mixed-term}.
+\begin{enumerate}
+\item If $u_\theta$ has the Lipschitz constant $L_\theta$, then $K_\theta$ has the Lipschitz constant $L_\theta^2$ on $[-1,1]$. If $\int L_\theta^2\,\nu'(d\theta)<\infty$, then $\xi$ is Lipschitz on $[-1,1]$ with this constant.
+\item Let almost every $f_\theta$ be convex and Lipschitz, with square integrable Lipschitz constants. If $\xi$ is Lipschitz on $[0,1]$, then the infimum $P_0$ of Theorem~\ref{thm:pp:weak-patterns-mixed-term} is attained by exactly one monotone path, up to null sets.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) This is Lemma~\ref{lem:zv:correlationLipschitz}: by Mehler's expansion $K_\theta'(r)=\mathbb E\,u_\theta'(X)u_\theta'(Y)$ for standard Gaussian variables $X,Y$ with the covariance $r$, and this is at most $L_\theta^2$ in absolute value. (2) Fubini's theorem gives $\int\int_0^1K_\theta(q(r))\,dr\,\nu'(d\theta)=\int_0^1\xi(q(r))\,dr$. So this is Theorem~\ref{thm:pp:unique-minimizer}(2) with $\alpha=1$ and $g=\frac12(\xi(1)-\xi)$.
+\end{proof}
+
+\begin{remark}[The Lipschitz condition]\label{rem:pp:weak-patterns-lipschitz}
+The condition on $\xi$ is not true for every bounded $u$. For the sign function $K(r)=\frac2\pi\arcsin r$, and the slope at $r=1$ is infinite. The condition is used to keep the minimizers below a number less than $1$. We do not know whether the uniqueness needs it. This remark is not formalized.
+\end{remark}
 
 \begin{lemma}[The derivative of the free energy in the weak patterns]\label{lem:pp:weak-derivative}
   \lean{ProbabilityTheory.hasDerivAt_integral_log_sum_exp_iid,
@@ -10230,6 +10260,43 @@ The condition on the span is true if there are types $i_1,i_2,\dots$ of positive
 (5) By Theorem~\ref{thm:pp:weak-overlap}(3) there is a minimizer $p$ with $\int_0^1K_\theta(p(r))\,dr=\int_0^1K_\theta(p_0(r))\,dr$ for all $\theta$ with $\nu(\{\theta\})>0$. By the condition on the span the values of $p$ and of $p_0$ have the same law. Two nondecreasing paths with the same law are equal almost everywhere, so $p_0$ is a minimizer.
 \end{proof}
 
+\begin{theorem}[The law of the overlap with many weak patterns]\label{thm:pp:weak-patterns-overlap-law}
+  \lean{SpinGlasses.convexOn_rescaled,
+        SpinGlasses.hasDerivAt_rescaled,
+        SpinGlasses.integral_one_add_mul_sq_mul,
+        SpinGlasses.hasDerivAt_isingParisiValue_overlapFunction,
+        SpinGlasses.tendsto_integral_overlap_add_smul_measure,
+        SpinGlasses.tendsto_integral_comp_overlap_add_smul_measure_of_dense_span,
+        SpinGlasses.dense_span_integral_mul_overlapFunction,
+        SpinGlasses.exists_isMonotonePath_forall_tendsto_integral_comp_overlap_add_smul_measure}
+  \leanok
+  \uses{thm:pp:weak-patterns-mixed-term, thm:pp:weak-patterns-minimizer, thm:pp:minimum-perturbation, lem:pp:weak-derivative, lem:pp:dense-span-convergence, thm:pp:weak-overlap-law}
+\litsource{No source found for the perceptron; the method is the one of Panchenko 2013, Section~3.7, for mixed $p$-spin models}
+Let $\nu,\nu',f,u,\xi$ and $P_0$ be as in Theorem~\ref{thm:pp:weak-patterns-mixed-term}, with the patterns of its part (2). Let $s$ be a measurable function of the type with $|s_\theta|\le1$. By a minimizer we mean a minimizer of the variational problem for $P_0$, which contains the term of the weak patterns.
+\begin{enumerate}
+\item Suppose that $\int s_\theta\int_0^1K_\theta(p(r))\,dr\,\nu'(d\theta)$ has the same value $\ell$ for all minimizers $p$. Replace $u_\theta$ by $(1+(y-1)s_\theta)u_\theta$, and let $P_0(y)$ be the new infimum. Then
+\[
+ P_0'(1)=\int s_\theta\,\mathbb E[u_\theta(G)^2]\,\nu'(d\theta)-\ell,
+ \qquad
+ \lim_\varepsilon\lim_N\mathbb E\Big\langle\int s_\theta K_\theta(R_{12})\,\nu'(d\theta)\Big\rangle_\varepsilon=\ell .
+\]
+\item Suppose that every minimizer is equal to $p_0$ almost everywhere. Suppose that the constant $1$ and the functions $\int s_\theta K_\theta\,\nu'(d\theta)$, for all $s$ as above, have a dense span in $C([-1,1])$. This is true if $1$ and the functions $K_\theta$ with $\nu'(\{\theta\})>0$ have a dense span. Then for every continuous function $\varphi$ on $[-1,1]$
+\[
+ \lim_\varepsilon\lim_N\mathbb E\langle\varphi(R_{12})\rangle_\varepsilon=\int_0^1\varphi(p_0(r))\,dr .
+\]
+\item Let almost every $f_\theta$ be convex and Lipschitz, with square integrable Lipschitz constants, and let $\xi$ be Lipschitz on $[0,1]$. If the condition on the span in (2) is true, then there is a minimizer $p_0$ with the limit in (2).
+\end{enumerate}
+In Theorem~\ref{thm:pp:weak-overlap-law} the weak patterns do not change the variational problem. Here their number is of order $N/\varepsilon^2$, and they do change it. The path $p_0$ depends on $u$ and $\nu'$.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The functional is a quadratic function of $y$, and the coefficient of $y-1$ is $\int s_\theta(\mathbb E[u_\theta(G)^2]-\int_0^1K_\theta(p(r))\,dr)\,\nu'(d\theta)$. So the derivative is given by Theorem~\ref{thm:pp:minimum-perturbation}. The mean free energy per spin is a convex function of $y$. By Lemma~\ref{lem:pp:weak-derivative} its derivative at $y=1$ is
+\[
+ \frac1\varepsilon\int s_\theta\,\mathbb Eu_\theta(G)\,\nu'(d\theta)+\int s_\theta\,\mathbb E[u_\theta(G)^2]\,\nu'(d\theta)-\mathbb E\Big\langle\int s_\theta K_\theta(R_{12})\,\nu'(d\theta)\Big\rangle_\varepsilon
+\]
+up to terms that vanish for $N\to\infty$ and then $\varepsilon\to0$, because there are of order $N/\varepsilon^2$ patterns with an error of order $\varepsilon^3$ each. By Theorem~\ref{thm:pp:weak-patterns-mixed-term} the free energy minus $\frac1\varepsilon\int(1+(y-1)s_\theta)\,\mathbb Eu_\theta(G)\,\nu'(d\theta)$ converges to $P_0(y)$. The limit is differentiable at $y=1$, so the derivatives of the convex functions converge to its derivative. (2) By (1) the equation is true for the functions with a dense span. Use Lemma~\ref{lem:pp:dense-span-convergence}(2) as in Theorem~\ref{thm:pp:weak-overlap-law}. (3) The minimizer is unique by Theorem~\ref{thm:pp:weak-patterns-minimizer}.
+\end{proof}
+
 \begin{lemma}[Identities from weak independent terms]\label{lem:pp:weak-identities}
   \lean{MeasureTheory.integral_integral_sum_pi_count_tilted_eq_mul_fresh,
         ProbabilityTheory.abs_integral_integral_pi_tilted_mul_sub_le,
@@ -10323,6 +10390,39 @@ In (2) and (3) the path $p_0$ is a minimizer. It is the unique minimizer if almo
 (2) By Lemma~\ref{lem:pp:dense-span-convergence}(3), $K_{i_n}(r)=a_n^2e^{-n}\cosh(nr)=a_n^2e^{-n}T_n(\cosh r)$ with the Chebyshev polynomial $T_n$. The function $h(t)=\cosh\sqrt{\max(t,0)}+\min(t,0)$ is continuous and strictly increasing on $[-1,1]$, and $h(r^2)=\cosh r$. So Lemma~\ref{lem:pp:dense-span-convergence}(1) for $h$ and the polynomials $T_n$ gives the condition.
 
 (3) The entrywise square root is continuous and maps the array of the squares to the array of the absolute values. It is nondecreasing, so it preserves the ultrametric inequality, and it maps $p_0^2$ to $p_0\ge0$.
+\end{proof}
+
+\begin{theorem}[The law of all overlaps with many weak patterns]\label{thm:pp:weak-patterns-overlap-array}
+  \lean{SpinGlasses.IsIntegrableActivation.tendsto_integral_abs_isingPatternFreeEnergy_add_sub_integral,
+        SpinGlasses.tendsto_integral_integral_abs_sub_weak_add_smul_measure,
+        SpinGlasses.tendsto_ghirlandaGuerra_defect_of_tendsto_weak_energy,
+        SpinGlasses.tendsto_ghirlandaGuerra_defect_overlapArray_of_tendsto_weak_energy,
+        SpinGlasses.tendsto_ghirlandaGuerra_defect_overlapArray_add_smul_measure,
+        SpinGlasses.tendsto_overlapArray_pow_of_dense_span,
+        SpinGlasses.tendsto_overlapArray_pow_add_smul_measure_of_dense_span,
+        SpinGlasses.exists_tendsto_overlapArray_pow_add_smul_measure_of_convexOn}
+  \leanok
+  \uses{thm:pp:weak-patterns-mixed-term, thm:pp:weak-patterns-overlap-law, thm:pp:weak-patterns-minimizer, thm:pp:weak-overlap-array, thm:pp:weak-overlap-squares, lem:pp:weak-identities, thm:sg:concentration-differentiability, lem:sg:gg-moment-convergence, def:pp:quantile-path}
+\litsource{No source found for the perceptron; the method is the one of Panchenko 2013, Section~3.7, for mixed $p$-spin models}
+Let $\nu,\nu',f,u$ and $\xi$ be as in Theorem~\ref{thm:pp:weak-patterns-overlap-law}, so there are of order $N/\varepsilon^2$ patterns with the weak functions $\varepsilon u_\theta$, and the minimizers are those of the problem with the term of the weak patterns.
+\begin{enumerate}
+\item Let $s$ be measurable with $|s_\theta|\le1$, and suppose that $\int s_\theta\int_0^1K_\theta(p(r))\,dr\,\nu'(d\theta)$ has the same value for all minimizers $p$. Let $W(\sigma)=\sum_as_{\theta_a}u_{\theta_a}(x_a\cdot\sigma/\sqrt N)$. Then
+\[
+ \lim_\varepsilon\lim_N\frac{|\varepsilon|}{N}\,\mathbb E\big\langle|W-\mathbb E\langle W\rangle|\big\rangle_\varepsilon=0 .
+\]
+\item Let $\nu'(\{i\})>0$, and let $\int_0^1K_i(p(r))\,dr$ have the same value for all minimizers $p$. Then the Ghirlanda--Guerra identities for the function $K_i$ of the overlap and all monomials of the overlaps of $n$ replicas are true in the limit $N\to\infty$ and then $\varepsilon\to0$.
+\item Let $d\ge0$ be an integer. Suppose that every minimizer is equal to $p_0$ almost everywhere, and that the constant $1$ and the functions $\psi\in C([-1,1])$ with $\psi(r^d)=K_\theta(r)$ on $[-1,1]$ for a $\theta$ with $\nu'(\{\theta\})>0$ have a dense span in $C([-1,1])$. Then the law of the array $(R(\sigma^l,\sigma^{l'})^d)_{l,l'\ge1}$ converges weakly, for $N\to\infty$ and then $\varepsilon\to0$, to the law $\Gamma\in\mathcal G_1$ with the Ghirlanda--Guerra identities and the quantile path $p_0^d$. The law $\Gamma$ is ultrametric.
+\item Let almost every $f_\theta$ be convex and Lipschitz, with square integrable Lipschitz constants, and let $\xi$ be Lipschitz on $[0,1]$. If the condition on the span in (3) is true, then there is a minimizer $p_0$ with the limit in (3).
+\end{enumerate}
+For $d=1$ this is the law of the overlaps. In Theorem~\ref{thm:pp:weak-overlap-array} the weak patterns do not change the limiting free energy. Here they change it, as a Gaussian energy with the covariance $N\xi(R)$ does.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Multiply $u_\theta$ by $1+(y-1)s_\theta$. This is a linear change of the energy in $y$. By the proof of Theorem~\ref{thm:pp:weak-patterns-overlap-law}(1) the mean free energy per spin, minus an affine function of $y$, converges to $P_0(y)$, which is differentiable at $y=1$. For fixed $\varepsilon$ the free energy per spin converges in $L^1$, so its fluctuations vanish. Theorem~\ref{thm:sg:concentration-differentiability}(1) for the observable $\varepsilon W$ gives $\mathbb E\langle|\varepsilon W-\mathbb E\langle\varepsilon W\rangle|\rangle_\varepsilon=o(N)$.
+
+(2) The number $M$ of all patterns is of order $N/\varepsilon^2$. So the fluctuations of $W$ in (1) are of smaller order than $M|\varepsilon|$. If $s$ is the indicator function of $\{i\}$, this is the condition of Lemma~\ref{lem:pp:weak-identities}. The probability of the type $i$ among all patterns is at least $\nu'(\{i\})/(\nu(\Theta)+\nu'(\Theta))$ if $|\varepsilon|\le1$, so it is bounded below. As in the proof of Theorem~\ref{thm:pp:weak-overlap-array}(2) we may assume $\mathbb Eu_\theta(G)=0$.
+
+(3) By (2) and Theorem~\ref{thm:pp:weak-patterns-overlap-law}(1) the conditions of Lemma~\ref{lem:sg:gg-moment-convergence}(3) are true for the functions $\psi$. Conclude as in Theorem~\ref{thm:pp:weak-overlap-squares}(1). (4) The minimizer is unique by Theorem~\ref{thm:pp:weak-patterns-minimizer}.
 \end{proof}
 
 \begin{theorem}[The overlap is random without a constant minimizer]\label{thm:pp:weak-random-overlap}

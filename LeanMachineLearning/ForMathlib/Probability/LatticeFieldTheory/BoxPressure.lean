@@ -41,8 +41,8 @@ the partition functions are supermultiplicative.
 
 * S. Friedli, Y. Velenik, *Statistical Mechanics of Lattice Systems*, Cambridge University Press
   (2017), Section 3.2.
-* Zhiyuan Li, Peijun Li, Kuo Qi, Wenli Sun, *Geometry and formal convergence of the
-  three-dimensional Ising free-energy*, arXiv:2612.02396, Theorem 3.1.
+* Jinzheng Li, Yuqi Li, Yidi Qi, Hao-Yu Sun, *Differential transcendence and non-holonomicity of the
+  three-dimensional Ising model*, arXiv:2612.02396, Theorem 3.1.
 -/
 
 public section

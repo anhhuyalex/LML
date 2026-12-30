@@ -48,116 +48,152 @@ local notation "∂#[" Δ ", " v "]" =>
 local notation "X[" Δ ", " σ "]" =>
   (updateFinset (⊥ : Site d → Bool) Δ fun v ↦ decide (σ v = -1))
 
-/-- The set of sites of a bond inside `Δ`. -/
-local notation "F[" e "]" => (Sym2.toFinset (Sym2.map Subtype.val e))
+/-- The set of sites of a bond. -/
+local notation "F[" e "]" => (Sym2.toFinset e)
+
+/-- The bonds of `ℤ^d` with an end in `Δ`. -/
+def wiredBonds (Δ : Finset (Site d)) : Finset (Sym2 (Site d)) :=
+  Δ.biUnion fun v ↦ (latticeGraph d).incidenceFinset v
+
+theorem mem_wiredBonds {Δ : Finset (Site d)} {e : Sym2 (Site d)} :
+    e ∈ wiredBonds Δ ↔ e ∈ (latticeGraph d).edgeSet ∧ ∃ v ∈ Δ, v ∈ e := by
+  simp only [wiredBonds, mem_biUnion, mem_incidenceFinset, incidenceSet, Set.mem_ofPred_eq]
+  exact ⟨fun ⟨v, hv, he, hve⟩ ↦ ⟨he, v, hv, hve⟩, fun ⟨he, v, hv, hve⟩ ↦ ⟨v, hv, he, hve⟩⟩
+
+/-- The bonds inside `Δ`. -/
+local notation "I[" Δ "]" => (Finset.image (Sym2.map Subtype.val) (SimpleGraph.edgeFinset 𝔾[Δ]))
 
 /-- The bonds leaving `Δ`, as pairs of a site of `Δ` and a neighbour outside. -/
-local notation "P[" Δ "]" =>
+local notation "L[" Δ "]" =>
   (Finset.sigma Δ fun v ↦ SimpleGraph.neighborFinset (latticeGraph d) v \ Δ)
 
-private lemma injective_bond (Δ : Finset (Site d)) : Injective fun e : Sym2 Δ ↦ F[e] :=
-  fun e e' he ↦
-  Sym2.map.injective Subtype.val_injective (Sym2.ext fun a ↦ by
-    simpa only [Sym2.mem_toFinset] using Finset.ext_iff.1 he a)
+private lemma mem_leavingBonds {Δ : Finset (Site d)} {q : Σ _ : Site d, Site d} (hq : q ∈ L[Δ]) :
+    q.fst ∈ Δ ∧ (latticeGraph d).Adj q.fst q.snd ∧ q.snd ∉ Δ := by
+  have h := mem_sdiff.1 (mem_sigma.1 hq).2
+  exact ⟨(mem_sigma.1 hq).1, (SimpleGraph.mem_neighborFinset _ _ _).1 h.1, h.2⟩
 
-private lemma mem_leaving {Δ : Finset (Site d)} {p : Σ _ : Site d, Site d} (hp : p ∈ P[Δ]) :
-    p.1 ∈ Δ ∧ (latticeGraph d).Adj p.1 p.2 ∧ p.2 ∉ Δ := by
-  simpa only [Finset.mem_sigma, Finset.mem_sdiff, SimpleGraph.mem_neighborFinset] using hp
-
-private lemma injOn_leaving (Δ : Finset (Site d)) :
-    Set.InjOn (fun p : Σ _ : Site d, Site d ↦ ({p.1, p.2} : Finset (Site d))) (P[Δ]) := by
-  rintro ⟨a, b⟩ hp ⟨a', b'⟩ hp' he
-  obtain ⟨ha, -, hb⟩ := mem_leaving hp
-  obtain ⟨ha', -, hb'⟩ := mem_leaving hp'
-  simp only [Finset.ext_iff, mem_insert, mem_singleton] at he
-  have h1 : a = a' := ((he a).1 (.inl rfl)).resolve_right fun h ↦ hb' (h ▸ ha)
-  have h2 : b = b' := ((he b).1 (.inr rfl)).resolve_left fun h ↦ hb (h ▸ ha')
-  rw [h1, h2]
-
-private lemma bond_card_and_subset {Δ : Finset (Site d)} {e : Sym2 Δ}
-    (he : e ∈ (𝔾[Δ]).edgeFinset) : F[e].card = 2 ∧ F[e] ⊆ Δ := by
+private lemma mem_innerBonds {Δ : Finset (Site d)} {e : Sym2 (Site d)} :
+    e ∈ I[Δ] ↔ e ∈ (latticeGraph d).edgeSet ∧ ∀ v ∈ e, v ∈ Δ := by
+  classical
   induction e using Sym2.ind with
-  | _ x y =>
-    have hxy : x.val ≠ y.val := (comap_adj.1 (mem_edgeFinset.1 he)).ne
-    simp only [Sym2.map_mk, Sym2.toFinset_mk_eq]
-    exact ⟨card_pair hxy, insert_subset x.property (singleton_subset_iff.2 y.property)⟩
+  | _ a b =>
+    simp only [mem_image, mem_edgeFinset, mem_edgeSet, Sym2.mem_iff, forall_eq_or_imp,
+      forall_eq]
+    constructor
+    · rintro ⟨e, he, heq⟩
+      induction e using Sym2.ind with
+      | _ u v =>
+        rw [mem_edgeSet, comap_adj] at he
+        rcases Sym2.eq_iff.1 heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+        exacts [⟨he, u.property, v.property⟩, ⟨he.symm, v.property, u.property⟩]
+    · exact fun ⟨h, ha, hb⟩ ↦ ⟨s(⟨a, ha⟩, ⟨b, hb⟩), h, rfl⟩
 
-/-- The sites, the bonds inside and the bonds leaving `Δ` are different sets of sites. -/
-private lemma disjoint_bonds (Δ : Finset (Site d)) :
-    Disjoint (Δ.image fun v ↦ ({v} : Finset (Site d))) (((𝔾[Δ]).edgeFinset.image fun e ↦ F[e])) ∧
-      Disjoint ((Δ.image fun v ↦ ({v} : Finset (Site d))) ∪ ((𝔾[Δ]).edgeFinset.image fun e ↦ F[e]))
-        ((P[Δ]).image fun p ↦ {p.1, p.2}) := by
-  refine ⟨disjoint_left.2 fun B h0 h1 ↦ ?_, disjoint_left.2 fun B h01 h2 ↦ ?_⟩
-  · obtain ⟨v, -, rfl⟩ := mem_image.1 h0
-    obtain ⟨e, he, heq⟩ := mem_image.1 h1
-    have := (bond_card_and_subset he).1
-    rw [heq, card_singleton] at this
-    omega
-  obtain ⟨p, hp, rfl⟩ := mem_image.1 h2
-  refine (mem_leaving hp).2.2 ?_
-  have hmem : p.2 ∈ ({p.1, p.2} : Finset (Site d)) := mem_insert_of_mem (mem_singleton_self _)
-  rcases mem_union.1 h01 with h0 | h1
-  · obtain ⟨v, hv, heq⟩ := mem_image.1 h0
-    exact (mem_singleton.1 (heq ▸ hmem)) ▸ hv
-  · obtain ⟨e, he, heq⟩ := mem_image.1 h1
-    exact (bond_card_and_subset he).2 (heq ▸ hmem)
+private lemma wiredBonds_eq_union (Δ : Finset (Site d)) :
+    wiredBonds Δ = I[Δ] ∪ L[Δ].image fun q ↦ s(q.fst, q.snd) := by
+  classical
+  ext e
+  induction e using Sym2.ind with
+  | _ a b =>
+    rw [mem_union, mem_innerBonds]
+    simp only [mem_wiredBonds, mem_image, mem_edgeSet, Sym2.mem_iff, forall_eq_or_imp,
+      forall_eq]
+    constructor
+    · rintro ⟨hab, v, hv, rfl | rfl⟩
+      · by_cases hb : b ∈ Δ
+        · exact .inl ⟨hab, hv, hb⟩
+        exact .inr ⟨⟨v, b⟩, mem_sigma.2
+          ⟨hv, mem_sdiff.2 ⟨(SimpleGraph.mem_neighborFinset _ _ _).2 hab, hb⟩⟩, rfl⟩
+      by_cases ha : a ∈ Δ
+      · exact .inl ⟨hab, ha, hv⟩
+      exact .inr ⟨⟨v, a⟩, mem_sigma.2
+          ⟨hv, mem_sdiff.2 ⟨(SimpleGraph.mem_neighborFinset _ _ _).2 hab.symm, ha⟩⟩, Sym2.eq_swap⟩
+    · rintro (⟨hab, ha, -⟩ | ⟨q, hq, heq⟩)
+      · exact ⟨hab, a, ha, .inl rfl⟩
+      obtain ⟨h1, h2, -⟩ := mem_leavingBonds hq
+      refine ⟨?_, q.1, h1, Sym2.mem_iff.1 (heq ▸ Sym2.mem_mk_left _ _)⟩
+      rw [← mem_edgeSet, ← heq, mem_edgeSet]
+      exact h2
 
-/-- A set of sites meeting `Δ` with nonzero energy is a site, a bond inside or a bond leaving
+/-- The Ising energy of the sites of `Δ` and the bonds with an end in `Δ`, with plus spins
+outside, is that of the graph on `Δ` with a boundary field. -/
+theorem sum_mul_add_sum_wiredBonds_eq_isingEnergy (β : ℝ) {Δ : Finset (Site d)}
+    {s : Site d → ℝ} (σ : Δ → ℤˣ) (hin : ∀ v : Δ, s v = (σ v : ℤ))
+    (hout : ∀ v ∉ Δ, s v = 1) :
+    (∑ v : Δ, h * (σ v : ℤ)) + ∑ e ∈ wiredBonds Δ, β * (e.map s).mul =
+      (𝔾[Δ]).isingEnergy (fun v ↦ h + β * ∂#[Δ, v.val]) (fun _ ↦ β) σ := by
+  classical
+  have hinj : Set.InjOn (fun q : Σ _ : Site d, Site d ↦ s(q.1, q.2)) L[Δ] := by
+    rintro ⟨a, b⟩ hq ⟨a', b'⟩ hq' h
+    rcases Sym2.eq_iff.1 h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · rfl
+    exact absurd (mem_leavingBonds hq).1 (mem_leavingBonds hq').2.2
+  have hdisj : Disjoint I[Δ] (L[Δ].image fun q ↦ s(q.1, q.2)) := by
+    refine disjoint_left.2 fun e he he' ↦ ?_
+    obtain ⟨q, hq, rfl⟩ := mem_image.1 he'
+    exact (mem_leavingBonds hq).2.2 ((mem_innerBonds.1 he).2 _ (Sym2.mem_mk_right _ _))
+  have hinner : ∑ e ∈ I[Δ], β * (e.map s).mul =
+      ∑ e ∈ (𝔾[Δ]).edgeFinset, β * (e.map fun v ↦ ((σ v : ℤ) : ℝ)).mul := by
+    rw [sum_image (Sym2.map.injective Subtype.val_injective).injOn]
+    refine sum_congr rfl fun e _ ↦ ?_
+    rw [Sym2.map_map, show s ∘ Subtype.val = fun v ↦ ((σ v : ℤ) : ℝ) from funext hin]
+  have hbdry : ∑ e ∈ L[Δ].image (fun q ↦ s(q.1, q.2)), β * (e.map s).mul =
+      ∑ v : Δ, β * ∂#[Δ, v.val] * (σ v : ℤ) := by
+    rw [sum_image hinj, sum_sigma, ← sum_coe_sort Δ]
+    refine sum_congr rfl fun v _ ↦ ?_
+    rw [sum_congr rfl (g := fun _ ↦ β * ((σ v : ℤ) : ℝ)), sum_const, nsmul_eq_mul]
+    · ring
+    intro w hw
+    rw [Sym2.map_mk, Sym2.mul_mk, hin, hout w (mem_sdiff.1 hw).2, mul_one]
+  rw [wiredBonds_eq_union, sum_union hdisj, hinner, hbdry, isingEnergy_apply]
+  simp only [add_mul, sum_add_distrib]
+  ring
+
+/-- A set of sites meeting `Δ` with nonzero energy is a site of `Δ` or a bond with an end in
 `Δ`. -/
 private lemma mem_bonds_of_ne_zero {Δ B : Finset (Site d)} {ω : Site d → Bool}
     (hmeet : ¬Disjoint B Δ) (hne : isingPotential d β h B ω ≠ 0) :
-    B ∈ (Δ.image fun v ↦ ({v} : Finset (Site d))) ∪ ((𝔾[Δ]).edgeFinset.image fun e ↦ F[e]) ∪
-      (P[Δ]).image fun p ↦ {p.1, p.2} := by
+    B ∈ (Δ.image fun v ↦ ({v} : Finset (Site d))) ∪ (wiredBonds Δ).image fun e ↦ F[e] := by
+  obtain ⟨c, hc, hcΔ⟩ := not_disjoint_iff.1 hmeet
   rcases exists_eq_pair_or_exists_eq_singleton_or_isingPotential_eq_zero d β h B with
     ⟨a, b, rfl, hab⟩ | ⟨a, rfl⟩ | h0
-  · obtain ⟨c, hc, hcΔ⟩ := not_disjoint_iff.1 hmeet
-    obtain ⟨c', hcc', hpair⟩ : ∃ c', (latticeGraph d).Adj c c' ∧
-        ({a, b} : Finset (Site d)) = {c, c'} := by
-      rcases mem_insert.1 hc with rfl | h
-      · exact ⟨b, hab, rfl⟩
-      · obtain rfl := mem_singleton.1 h
-        exact ⟨a, hab.symm, pair_comm _ _⟩
-    rw [hpair]
-    by_cases hc' : c' ∈ Δ
-    · refine mem_union_left _ (mem_union_right _ (mem_image.2 ⟨s(⟨c, hcΔ⟩, ⟨c', hc'⟩),
-        mem_edgeFinset.2 (comap_adj.2 hcc'), ?_⟩))
-      simp only [Sym2.map_mk, Sym2.toFinset_mk_eq]
-    · exact mem_union_right _ (mem_image.2 ⟨⟨c, c'⟩, mem_sigma.2 ⟨hcΔ,
-        mem_sdiff.2 ⟨(mem_neighborFinset _ _ _).2 hcc', hc'⟩⟩, rfl⟩)
-  · obtain ⟨c, hc, hcΔ⟩ := not_disjoint_iff.1 hmeet
-    obtain rfl := mem_singleton.1 hc
-    exact mem_union_left _ (mem_union_left _ (mem_image_of_mem _ hcΔ))
+  · refine mem_union_right _ (mem_image.2 ⟨s(a, b), mem_wiredBonds.2 ⟨hab, c, hcΔ, ?_⟩,
+      Sym2.toFinset_mk_eq⟩)
+    simpa using hc
+  · obtain rfl := mem_singleton.1 hc
+    exact mem_union_left _ (mem_image_of_mem _ hcΔ)
   · exact absurd (congrFun h0 ω) hne
 
-/-- The Hamiltonian of `Δ` is the sum over its sites, the bonds inside and the bonds leaving
-it. -/
+/-- The Hamiltonian of `Δ` is the sum over its sites and the bonds with an end in it. -/
 private lemma hamiltonian_eq_sum_bonds (Δ : Finset (Site d)) (ω : Site d → Bool) :
     (isingPotential d β h).hamiltonian Δ ω =
       (∑ v ∈ Δ, isingPotential d β h {v} ω) +
-        (∑ e ∈ (𝔾[Δ]).edgeFinset, isingPotential d β h F[e] ω) +
-        ∑ v ∈ Δ, ∑ w ∈ (latticeGraph d).neighborFinset v \ Δ,
-          isingPotential d β h {v, w} ω := by
+        ∑ e ∈ wiredBonds Δ, isingPotential d β h F[e] ω := by
   classical
   set s0 : Finset (Finset (Site d)) := Δ.image fun v ↦ {v}
-  set s1 : Finset (Finset (Site d)) := ((𝔾[Δ]).edgeFinset.image fun e ↦ F[e])
-  set s2 : Finset (Finset (Site d)) := (P[Δ]).image fun p ↦ {p.1, p.2}
-  have hmeet : ∀ B ∈ s0 ∪ s1 ∪ s2, ¬Disjoint B Δ := fun B hB ↦ by
-    rcases mem_union.1 hB with h01 | h2
-    · rcases mem_union.1 h01 with h0 | h1
-      · obtain ⟨v, hv, rfl⟩ := mem_image.1 h0
-        exact not_disjoint_iff.2 ⟨v, mem_singleton_self v, hv⟩
-      · obtain ⟨e, he, rfl⟩ := mem_image.1 h1
-        obtain ⟨a, ha⟩ := card_pos.1 ((bond_card_and_subset he).1 ▸ two_pos)
-        exact not_disjoint_iff.2 ⟨a, ha, (bond_card_and_subset he).2 ha⟩
-    · obtain ⟨p, hp, rfl⟩ := mem_image.1 h2
-      exact not_disjoint_iff.2 ⟨p.1, mem_insert_self _ _, (mem_leaving hp).1⟩
-  obtain ⟨d01, d2⟩ := disjoint_bonds Δ
+  set s1 : Finset (Finset (Site d)) := (wiredBonds Δ).image fun e ↦ F[e]
+  have hmeet : ∀ B ∈ s0 ∪ s1, ¬Disjoint B Δ := fun B hB ↦ by
+    rcases mem_union.1 hB with h0 | h1
+    · obtain ⟨v, hv, rfl⟩ := mem_image.1 h0
+      exact not_disjoint_iff.2 ⟨v, mem_singleton_self v, hv⟩
+    · obtain ⟨e, he, rfl⟩ := mem_image.1 h1
+      obtain ⟨-, v, hv, hve⟩ := mem_wiredBonds.1 he
+      exact not_disjoint_iff.2 ⟨v, Sym2.mem_toFinset.2 hve, hv⟩
+  have hcard {e : Sym2 (Site d)} (he : e ∈ wiredBonds Δ) : F[e].card = 2 :=
+    Sym2.card_toFinset_of_not_isDiag e
+      ((latticeGraph d).not_isDiag_of_mem_edgeSet (mem_wiredBonds.1 he).1)
+  have hdisj : Disjoint s0 s1 := disjoint_left.2 fun B h0 h1 ↦ by
+    obtain ⟨v, -, rfl⟩ := mem_image.1 h0
+    obtain ⟨e, he, heq⟩ := mem_image.1 h1
+    have := hcard he
+    rw [heq, card_singleton] at this
+    omega
+  have hinj : Set.InjOn (fun e : Sym2 (Site d) ↦ F[e]) (wiredBonds Δ) := fun e _ e' _ he ↦
+    Sym2.ext fun a ↦ by simpa only [Sym2.mem_toFinset] using Finset.ext_iff.1 he a
   rw [Potential.hamiltonian_def,
     tsum_subtype {B : Finset (Site d) | ¬Disjoint B Δ} fun B ↦ isingPotential d β h B ω,
-    tsum_eq_sum (s := s0 ∪ s1 ∪ s2) fun B hB ↦ ?_]
+    tsum_eq_sum (s := s0 ∪ s1) fun B hB ↦ ?_]
   · rw [sum_congr rfl fun B hB ↦ Set.indicator_of_mem (s := {B | ¬Disjoint B Δ}) (hmeet B hB) _,
-      sum_union d2, sum_union d01, sum_image singleton_injective.injOn,
-      sum_image (injective_bond Δ).injOn, sum_image (injOn_leaving Δ), sum_sigma]
+      sum_union hdisj, sum_image singleton_injective.injOn, sum_image hinj]
   exact Set.indicator_apply_eq_zero.2 fun h' ↦ by_contra fun hne ↦
     hB (mem_bonds_of_ne_zero h' hne)
 
@@ -182,29 +218,19 @@ private lemma neg_hamiltonian_eq_isingEnergy (Δ : Finset (Site d)) (σ : Δ →
     beta_reduce
     rw [dite_eq_right hw]
     rfl
-  have hsite : (∑ v ∈ Δ, isingPotential d β h {v} X[Δ, σ]) = ∑ v : Δ, -h * (σ v : ℤ) := by
-    rw [← sum_coe_sort]
-    exact sum_congr rfl fun v _ ↦ by rw [isingPotential_singleton, hin]
-  have hbond : (∑ e ∈ (𝔾[Δ]).edgeFinset,
-        isingPotential d β h (Sym2.toFinset (Sym2.map Subtype.val e)) X[Δ, σ]) =
-      ∑ e ∈ (𝔾[Δ]).edgeFinset, -β * (e.map fun v ↦ ((σ v : ℤ) : ℝ)).mul := by
+  have hsite : (∑ v ∈ Δ, isingPotential d β h {v} X[Δ, σ]) = -∑ v : Δ, h * (σ v : ℤ) := by
+    rw [← sum_coe_sort, ← sum_neg_distrib]
+    exact sum_congr rfl fun v _ ↦ by rw [isingPotential_singleton, hin, neg_mul]
+  have hbond : (∑ e ∈ wiredBonds Δ, isingPotential d β h F[e] X[Δ, σ]) =
+      -∑ e ∈ wiredBonds Δ, β * (e.map (spin X[Δ, σ])).mul := by
+    rw [← sum_neg_distrib]
     refine sum_congr rfl fun e he ↦ ?_
+    have hadj := (mem_wiredBonds.1 he).1
     induction e using Sym2.ind with
     | _ x y =>
-      simp only [Sym2.map_mk, Sym2.toFinset_mk_eq, Sym2.mul_mk]
-      rw [isingPotential_pair (comap_adj.1 (mem_edgeFinset.1 he)), hin, hin]
-  have hleave : (∑ v ∈ Δ, ∑ w ∈ (latticeGraph d).neighborFinset v \ Δ,
-      isingPotential d β h {v, w} X[Δ, σ]) = ∑ v : Δ, -(β * ∂#[Δ, v.val]) * (σ v : ℤ) := by
-    rw [← sum_coe_sort]
-    refine sum_congr rfl fun v _ ↦ ?_
-    rw [sum_congr rfl (g := fun _ ↦ -β * (σ v : ℤ)) fun w hw ↦ by
-      obtain ⟨hw1, hw2⟩ := mem_sdiff.1 hw
-      rw [isingPotential_pair ((mem_neighborFinset _ _ _).1 hw1), hin, hout w hw2, mul_one],
-      sum_const, nsmul_eq_mul]
-    ring
-  rw [hamiltonian_eq_sum_bonds, hsite, hbond, hleave, isingEnergy_apply]
-  simp only [neg_mul, sum_neg_distrib, add_mul, sum_add_distrib]
-  ring
+      rw [Sym2.toFinset_mk_eq, isingPotential_pair hadj, Sym2.map_mk, Sym2.mul_mk, neg_mul]
+  rw [hamiltonian_eq_sum_bonds, hsite, hbond, ← neg_add, neg_neg,
+    sum_mul_add_sum_wiredBonds_eq_isingEnergy β σ hin hout]
 
 /-- **The finite volume with plus boundary condition is an Ising model on a finite graph.** -/
 theorem integral_gibbsDistribution_isingPotential_bot (Δ : Finset (Site d))

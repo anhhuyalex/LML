@@ -11,7 +11,6 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RandomMeasureConverg
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.ConcaveTilt
 import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.MarchenkoPasturConvergence
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.Distributions.MarchenkoPastur.Basic
 import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
@@ -306,10 +305,7 @@ theorem tendsto_log_integral_det_rpow_wishart
   rw [hlim]
   have hNR : Tendsto (fun k => (Fintype.card (n k) : ℝ)) l atTop :=
     tendsto_natCast_atTop_atTop.comp hN
-  have hMR : Tendsto (fun k => (Fintype.card (m k) : ℝ)) l atTop := by
-    refine (hratio.pos_mul_atTop hα hNR).congr' ?_
-    filter_upwards [hNR.eventually_gt_atTop 0] with k hk
-    exact div_mul_cancel₀ _ hk.ne'
+  have hMR : Tendsto (fun k => (Fintype.card (m k) : ℝ)) l atTop := hNR.num hα hratio
   -- the error term
   set err : K → ℝ := fun k => (Fintype.card (m k) : ℝ)⁻¹ * Real.log (∫ y : m k × n k → ℝ,
       (c • (1 : Matrix (m k) (m k) ℝ) + (Fintype.card (n k) : ℝ)⁻¹ •

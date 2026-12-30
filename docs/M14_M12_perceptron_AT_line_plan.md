@@ -675,7 +675,10 @@ Found by the agents while they worked. This list has priority over new theorems.
      - **First part done in Lean, 29 December** (`WeakPatternMixedTerm.lean`): the formula, with an error of at most (B³/3)|ε|ν′(Θ), and the limit of the mean free energy, first for N → ∞ and then for ε → 0. The patterns have a density over the types, which is any finite measure ν + ε⁻²ν′. So the weak patterns can have many different functions u at the same time, and ξ(r) = ∫K_θ(r) dν′. The Gaussian means of the u need not be 0; they only add a constant of order 1/ε.
      - **Uniqueness done in Lean, 30 December** (`EntropyStrictConvexity.lean`, `ActivationMinimizerUniqueness.lean`; blueprint `thm:pp:strict-entropy`, `thm:pp:unique-minimizer`). The entropy S is strictly convex in the law of the path, on paths that stay below some T < 1. Reason: a path p is determined by its optimal field h, p = γ_h ∘ h. So V + S has at most one minimizer for every V that is convex in the law, and V need not be strictly convex. This covers ∫g(p) for every g that is Lipschitz on \[0, 1\]. The old proof, with a separate case for affine activations, is gone.
      - *Kept:* V is Lipschitz in L¹. This keeps the minimizers below some v < 1, where an optimal field exists. For ξ(r) = ∫K_θ(r) dν′ it means that ξ is Lipschitz on \[0, 1\]. This can fail for bounded u that are not smooth, for example a sign function, where K has infinite slope at 1.
-     - *Still to do:* one statement that the formula with the new term has exactly one minimizer; the derivative in the coefficients; the law of the overlaps at fixed strengths.
+     - **Exactly one minimizer, done in Lean, 30 December** (`WeakPatternMinimizer.lean`; blueprint `thm:pp:weak-patterns-minimizer`): the variational value with the new term is attained at p, and at another path if and only if it equals p almost everywhere. If the u are Lipschitz with square integrable constants, then ξ is Lipschitz. *General lemma:* `IsPathContinuous.coe_isingParisiValue_eq_iInf` in `PathFunctionalSemicontinuity.lean`, for every functional that is continuous along monotone paths; the lower bound needs no hypothesis, because these paths are compact.
+     - **Derivative in the coefficients and law of one overlap, done in Lean, 30 December** (`WeakPatternMixedOverlap.lean`; blueprint `thm:pp:weak-patterns-overlap-law`). If the minimizer p₀ of the problem with the new term is unique and the K_θ have a dense span, then 𝔼⟨φ(R₁₂)⟩ → ∫φ(p₀) for every continuous φ. This holds for all convex Lipschitz f if ξ is Lipschitz. *General lemma:* `IsPathContinuous.hasDerivAt_iInf_of_forall_eq`: the infimum of W_t + S is differentiable in t if the first-order term has the same value at all minimizers. *Weaker hypothesis:* `f θ = 0 ∨ u θ = 0` is needed only for almost every type in `WeakPatternOverlap.lean`.
+     - **Law of all overlaps, done in Lean, 30 December** (`WeakPatternMixedOverlapArray.lean`; blueprint `thm:pp:weak-patterns-overlap-array`). The energy of the N/ε² weak patterns fluctuates by o(N/|ε|). This gives the Ghirlanda–Guerra identities in the limit, and the array of all overlaps converges to the ultrametric law whose quantile path is the minimizer p₀. For convex Lipschitz f there is no hypothesis on the minimizer. *General theorems:* `tendsto_ghirlandaGuerra_defect_of_tendsto_weak_energy` and `tendsto_overlapArray_pow_of_dense_span` hold for any filter and for laws and sizes that depend on the index. The earlier theorems on weak patterns that do not change the limit now follow from them.
+     - *Optional:* `WeakPatternLimit.lean` and later files could use the hypothesis `f θ = 0 ∨ u θ = 0` for almost every type.
      - *No caller now:* `monotonePathRecursion_affine` (`AffineActivation.lean`) and `integral_monotonePathRecursion_lt_of_map_eq`. Both are statements of the blueprint, so they stay.
   5. **More results from the overlap theorem (S–M each).** Poisson–Dirichlet weights of the clusters, if p₀ has an atom at its largest value. The joint law of a pattern’s fields across replicas, by the restoration of one pattern; it gives the margins in the phase without replica symmetry. For two layers: is Q a function of R in the limit?
   6. **More models.** Activations of several projections of the same σ, which covers Potts hidden units (M). Spherical spins, once their formula is in Lean (S–M). Several coupled weight vectors, as in committee machines, have matrix overlaps (XL).
@@ -1109,6 +1112,24 @@ Seven hypotheses in the relevant Lean code, LML’s own and the external artifac
 - No hypothesis asserts that a standard object exists (Wiener measure, a Gaussian process with a given covariance); construct it or avoid it, as the finite-step recursions do.
 - Parameter ranges are closed where a continuity argument allows, and symmetric cases come from the symmetry.
 - Every remaining hypothesis is labelled *intrinsic* (true restriction of the theorem), *technical* (used by this proof only) or *open* (a ledger item), in the blueprint.
+
+### Duplicates and possible generalizations found on 30 December 2026
+
+Done:
+- [x] Three lemmas `M/N → c > 0 ⇒ M → ∞` in the random-matrix files were cases of Mathlib’s `Filter.Tendsto.num`. A fourth, in `MultinomialEntropy.lean`, now uses `Filter.Tendsto.atTop_of_tendsto_natCast_div`.
+- [x] The integral of the indicator of one point times a function was computed four times: now `integral_indicator_singleton_smul` and `integral_indicator_singleton_mul`.
+- [x] The proofs of the Ghirlanda–Guerra identities with few and with many weak patterns share one theorem.
+
+To do:
+- [ ] The bound for the strengths `1 + (y - 1) s θ` occurs twice in `WeakPatternLimit.lean` and once in `WeakPatternMixedOverlap.lean` (`strength_mul_properties`). One public lemma is enough.
+- [ ] The two theorems on the concentration of the weak energy (`tendsto_integral_integral_abs_sub_weak` and `tendsto_integral_integral_abs_sub_weak_add_smul_measure`) have parallel proofs. Look for a common theorem in terms of a convex free energy with a differentiable limit.
+- [ ] The law of one overlap from a dense span is derived in `WeakPatternOverlapLaw.lean` and in `WeakPatternMixedOverlap.lean` by the same last step (`ProbabilityMeasure.tendsto_of_dense_span`).
+- [ ] `isIntegrableActivation_rescaled` in `WeakPatternGhirlandaGuerra.lean` and its variant for a sum of measures: check if one follows from the other.
+- [ ] About forty proofs bound the integral for a probability measure by `simpa using norm_integral_le_of_norm_le_const …`. Use `norm_integral_le_of_ae_norm_le` when these files are edited.
+- [ ] The vanishing of a second moment is proved in four files; use `integral_sub_sq_nonpos_iff` where it applies.
+- [ ] Shifts of Gaussian integrals: compare `integral_exp_comp_add_gaussianReal_shift` with `integral_comp_add_mul_gaussianReal`.
+- [ ] The extension of a function on `Fin K` by zero is written out in several files; Mathlib has `Function.extend`.
+- [ ] `EntropySemicontinuity.lean` proves by hand that a constant path is monotone; use `IsMonotonePath.const`.
 
 ## How the code should be written
 
