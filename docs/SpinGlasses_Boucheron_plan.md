@@ -31,7 +31,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 3.19, 3.21, 3.22 | small lemmas, to check |
 | 4.1, 4.9, 4.10, 4.22 | Tau Ceti: `Integral/Entropy/{Han,Pi}.lean` |
 | 4.2–4.4, 4.11, 4.12 (edge isoperimetry, biased cube) | Tau Ceti: `Fourier/BooleanCube/EdgeIsoperimetric.lean`; biased form to check |
-| 4.5–4.7, 6.14 (VC entropy, combinatorial entropies) | **missing** |
+| 4.4–4.8, 6.14 (VC entropy, combinatorial entropies) | **done**, see below |
 | 4.13–4.15, 4.17, 4.18 | Tau Ceti: `Integral/Entropy/Duality.lean`, `EntropyMethod/Transportation.lean`; 4.18 for general `φ` to check |
 | 4.16 (the mean minimizes the expected Bregman divergence) | **done**, see below |
 | 4.19, 4.20 | Tau Ceti: `KullbackLeibler/{Pinsker,DataProcessing}.lean` |
@@ -59,8 +59,9 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 10.1, 10.3 (Gaussian isoperimetric function) | Tau Ceti: `Gaussian/IsoperimetricProfile.lean` |
 | 10.2, 10.4–10.6, 10.8, 10.9 (Bobkov and Tillich–Zémor on the cube) | **done**, see below |
 | 10.3, 10.7, 10.10, 10.11 (boundary and influence, Margulis), Remark 10.3, Example 10.12 | **done**, see below |
-| 10.13 (Bobkov's Gaussian inequality), Exercises | **missing** |
-| 10.14–10.17 | Tau Ceti: `BoundedVariation/Weighted/`, `Gaussian/MinkowskiContent.lean` |
+| 10.13–10.15, 10.17 (Gaussian isoperimetric theorem) | **done**, see below; Tau Ceti has only dimension one |
+| 10.16 (differentiability for unions of balls) | not needed, see the generality notes |
+| Exercises of Chapter 10 | not done |
 | 11.1, 11.8–11.11 (variance of suprema) | **missing** |
 | 11.2, 13.9, 13.10 (Nemirovski) | **missing** |
 | 11.3–11.7 | LML: `Symmetrization.lean`, `RademacherContraction.lean`, `GaussianMaximum*`; lower bound in 11.3 to check |
@@ -88,7 +89,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
    whole class, so the variance and entropy cases become examples.
 2. Moment inequalities (Chapter 15), which need 1.
 3. Bobkov's inequality on the cube, Tillich–Zémor and Margulis (Chapter 10).
-4. Small gaps in Chapters 2–4: 4.16, 4.21, 4.5–4.7.
+4. Small gaps in Chapters 2–4: 4.21 (4.16 and 4.5–4.8 are done).
 5. The entropy method (Chapter 6): 6.5, 6.9, 6.17–6.24, 6.27–6.31.
 6. Suprema of empirical processes (Chapters 11 and 12), then Chapter 13.
 7. Chapters 5, 7, 8 and 9: the remaining statements.
@@ -102,6 +103,10 @@ All files are in `ForMathlib/MeasureTheory/Integral/PhiEntropy/` unless a path i
 
 | Statement | Lean | File |
 | --- | --- | --- |
+| Theorem 4.7, general form | `isSelfBounding_logb_card` | `Probability/Concentration/CombinatorialEntropy.lean` |
+| 4.4–4.6 | `isSelfBounding_logb_ncard_image_comp`, `variance_logb_ncard_image_comp_le` | `CombinatorialEntropy.lean` |
+| 4.8 | `isSelfBounding_logb_ncard_setOf_mem`, `variance_logb_ncard_setOf_mem_le` | `CombinatorialEntropy.lean` |
+| 6.14 | `IsSelfBounding.logb_integral_rpow_le`, `integral_le_logb_integral_rpow`, tails | `CombinatorialEntropy.lean`, `LargestConfiguration.lean` |
 | 4.16 | `phiEntropy_le_integral_bregmanDiv`, `integral_bregmanDiv_integral` | `Basic.lean` |
 | Lemmas 10.4, 10.5, 10.9 | `gaussianIsoperimetricProfile_add_div_two_le`, `gaussianIsoperimetricProfile_mul_add_one_sub_mul_le` | `Probability/Distributions/Gaussian/IsoperimetricProfileTwoPoint.lean` |
 | Lemma 10.6 | `apply_lintegral_pi_le` | `MeasureTheory/Integral/Pi/GradientTensorization.lean` |
@@ -109,6 +114,9 @@ All files are in `ForMathlib/MeasureTheory/Integral/PhiEntropy/` unless a path i
 | Lemma 10.3 | `gaussianIsoperimetricProfile_le_mul_sqrt`, `mul_sqrt_le_…`, `tendsto_…_div_mul_sqrt` | `Probability/Distributions/Gaussian/IsoperimetricProfileBounds.lean` |
 | 10.7, 10.10, 10.11, Remark 10.3 | `sq_gaussianIsoperimetricProfile_setBernoulli_real_le`, `IsUpperSet.sqrt_mul_sub_le_quantile_sub_quantile`, … | `Probability/Combinatorics/PivotalIsoperimetry.lean` |
 | Example 10.12 | `SimpleGraph.IsEdgeConnected.sqrt_mul_sub_le_quantile_sub_quantile` | `Probability/Combinatorics/RandomSubgraphConnectivity.lean`, `Combinatorics/SimpleGraph/PivotalEdge.lean` |
+| Theorem 10.13 | `gaussianIsoperimetricProfile_integral_stdGaussian_le` | `Probability/Distributions/Gaussian/BobkovInequality.lean`, `MeasureTheory/Integral/Pi/DerivativeTensorization.lean` |
+| Theorems 10.14, 10.15, 10.17 for every measure with Bobkov's inequality | `cdf_gaussianReal_add_le_measureReal_thickening` and others | `Probability/GaussianIsoperimetricEnlargement.lean` |
+| Theorems 10.14, 10.15, 10.17, half-spaces | `cdf_gaussianReal_add_le_measureReal_stdGaussian_thickening` and others | `Probability/Distributions/Gaussian/StandardVector/GaussianIsoperimetry.lean` |
 | Class of `Φ` in 14.1 | `HasJointlyConvexBregman`, `of_concaveOn_inv`, powers, `x log x`, `‖x‖²` | `Analysis/Convex/JointlyConvexBregman.lean` |
 | (14.1) | `integral_comp_integral_add_le` | `Product.lean` |
 | Theorem 14.1 | `phiEntropy_pi_le_sum_integral` | `Product.lean` |
@@ -133,12 +141,21 @@ All files are in `ForMathlib/MeasureTheory/Integral/PhiEntropy/` unless a path i
 | Corollary 14.10 | `entropy_sq_pi_bool_le`, `Real.tendsto_twoPointSobolevConstant_div` | `Bernoulli.lean`, `TwoPointPhiSobolev.lean` |
 
 Generality of Chapter 10: Lemma 10.6 holds on arbitrary probability spaces, for `ℓʳ` norms with
-`r ≥ 1` and any bound of the values. Theorem 10.8 needs no monotonicity, and each bit has its own
+`r ≥ 1` and any class of functions closed under averages. Theorem 10.8 needs no monotonicity, and each bit has its own
 parameter. The constants of the two-point inequalities depend on the Gaussian profile, so `I` is
 fixed there; `apply_integral_pi_bool_le` takes any function in its place.
 
-Next for Chapter 10: 10.13, from Theorem 10.2 with the central limit theorem, or from the Gaussian
-isoperimetric theorem of Tau Ceti.
+Theorem 10.13 is for locally Lipschitz functions on any Euclidean space. Theorems 10.14, 10.15 and
+10.17 are first proved for any probability measure on a normed space that satisfies Bobkov's
+inequality for Lipschitz functions, and for sets that need not be measurable. The hypothesis is
+written out in each theorem, because a definition for it would have no other use. The proof of 10.15
+compares two neighbourhoods at a positive distance, so Proposition 10.16 and Vitali's theorem are not
+needed. `measureReal_stdGaussian_le_infDist_le` now holds for all `t > 0` with the bound
+`exp (-t ^ 2 / 2) / 2`; before it was `2 exp (-t ^ 2 / 8)` for `t ≥ 4`.
+
+The cutoff functions `NTK.cutoff_eq_one`, `NTK.abs_cutoff_sub_le` and `NTK.norm_cutoff_smul_sub_le`
+have a small Lipschitz constant `1 / A`, which the NTK proof uses. They are kept next to
+`exists_seq_lipschitzWith_hasCompactSupport_eventuallyEq_one`.
 
 Generality: the values are in a Banach space, the factors of the product are arbitrary probability
 spaces, and `Φ` needs a jointly convex Bregman divergence on a closed convex set, not two
@@ -151,8 +168,16 @@ assumes that `Z` is integrable. The Rademacher averages take values in a normed 
 weights are any centered variables with `|ε i| ≤ 1`. The index sets of the suprema are countable,
 because the supremum must be measurable.
 
+Generality of Section 4.5: classes of functions with finitely many values instead of classes of
+sets, and any hereditary property instead of increasing subsequences. The class must be countable
+for the bound of the variance, because the number of traces must be measurable. The second example
+keeps the base `2`, since a set of indices is a vector of bits.
+
 Unified with older code:
 
+- The Loomis–Whitney inequality for finite sets was a step inside `LatticeIsoperimetry.lean`. It is
+  now `Finset.card_pow_pred_le_prod_card_image_restrict_erase` (`Combinatorics/LoomisWhitney.lean`),
+  used there and by the combinatorial entropies.
 - `splitIntegral_add_le` and `convexOn_splitIntegral` (`Group/ConvolutionSplit.lean`) were proved
   for `x log x` only. They now hold for every jointly convex Bregman divergence.
 - `ae_eq_integral_of_ae_integral_le` and `ae_eq_integral_of_ae_le_integral` (`AeEqIntegral.lean`)
@@ -192,6 +217,8 @@ Each erratum has an entry in the errata section of the blueprint chapter. The co
 Lean, except the one for Exercise 15.4, which is asymptotic (central limit theorem) and is proved in
 the blueprint only.
 
+- **Section 4.5.** The base `b` must be greater than `1`, and an uncountable class of sets needs a
+  measurability assumption.
 - **Remark 14.6.** The function `|x| ^ p` with `1 < p < 2` is not in the class on the real line,
   only `x ^ p` on `[0, ∞)`: `sum_integral_phiEntropy_lt_phiEntropy_abs_rpow` and
   `not_hasJointlyConvexBregman_abs_rpow`.

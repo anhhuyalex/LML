@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.MeanInequalities
-public import TauCeti.InformationTheory.LabelEntropy.Shearer
+import LeanMachineLearning.ForMathlib.Combinatorics.LoomisWhitney
 
 /-!
 # The isoperimetric inequality of lattices and tori
@@ -85,15 +85,7 @@ theorem pow_mul_card_pow_le_sum_card_exit_pow {S : Finset (∀ i, G i)} (hS : S.
   rcases Nat.eq_zero_or_pos d with h0 | h0
   · simp [h0]
   set a : ι → ℕ := fun j ↦ #(S.image (univ.erase j).restrict) with ha
-  have hLW : #S ^ (d - 1) ≤ ∏ j, a j := by
-    rcases Nat.eq_zero_or_pos (d - 1) with h1 | h1
-    · rw [h1, pow_zero]
-      exact Finset.one_le_prod fun j _ ↦ (hS.image _).card_pos
-    refine card_pow_le_prod_card_image_restrict S univ (fun j ↦ univ.erase j) h1.ne' fun i ↦ ?_
-    have h : (univ.filter fun j ↦ i ∈ univ.erase j) = univ.erase i := by
-      ext j
-      simp [eq_comm]
-    rw [h, card_erase_of_mem (mem_univ i), card_univ]
+  have hLW : #S ^ (d - 1) ≤ ∏ j, a j := card_pow_pred_le_prod_card_image_restrict_erase hS
   have hsum : 2 * ∑ j, a j ≤ ∑ j, (#{x ∈ S | x + Pi.single j (g j) ∉ S} +
       #{x ∈ S | x - Pi.single j (g j) ∉ S}) := by
     rw [mul_sum]

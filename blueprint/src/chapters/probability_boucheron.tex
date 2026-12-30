@@ -6,6 +6,91 @@ Independence}, Oxford University Press, 2013. ``The book'' means this text, and 
 formalization is in progress; the state of every statement is in the file \texttt{docs/SpinGlasses\_Boucheron\_plan.md} of the
 repository. Section~\ref{sec:boucheron:errata} lists the errata of the book.
 
+\section{Combinatorial entropies (Sections~4.5 and~6.7)}\label{sec:boucheron:combinatorial-entropy}
+
+A function $f\ge0$ on a product space is \emph{self-bounding} if there are functions $f_i$, where $f_i$ does not depend on the coordinate $x_i$, with $0\le f-f_i\le1$ and $\sum_i(f-f_i)\le f$. For independent coordinates such a function concentrates around its mean. The examples of this section are logarithms of numbers of
+configurations.
+
+\begin{lemma}[The Loomis--Whitney inequality for finite sets]\label{lem:boucheron:loomis-whitney}
+  \lean{Finset.card_pow_pred_le_prod_card_image_restrict_erase,
+        Finset.card_le_card_mul_card_image_restrict_erase,
+        Finset.sum_log_card_sub_log_card_image_restrict_erase_le}
+  \leanok
+\litsource{L.~H. Loomis and H.~Whitney, \emph{An inequality related to the isoperimetric inequality} (1949); the logarithmic form is the main step in the proof of Lemma~4.5 of Boucheron--Lugosi--Massart}
+Let $S$ be a finite set in a product of $d$ sets, and let $S_j$ be its projection that forgets the coordinate $j$. If $S\ne\emptyset$, then
+\[
+ |S|^{d-1}\le\prod_{j=1}^d|S_j|,\qquad\text{equivalently}\qquad \sum_{j=1}^d\bigl(\log|S|-\log|S_j|\bigr)\le\log|S| .
+\]
+If the coordinate $j$ has at most $k$ values, then $|S|\le k\,|S_j|$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The first inequality is Shearer's lemma for the $d$ sets of all coordinates but one, since every coordinate belongs to $d-1$ of them. In the book it is Han's inequality for the uniform law on $S$. The second inequality is its logarithm. For the last one, a point of $S$ is determined by its projection and its coordinate $j$.
+\end{proof}
+
+\begin{theorem}[Combinatorial entropies are self-bounding]\label{thm:boucheron:combinatorial-entropy}
+  \lean{ProbabilityTheory.isSelfBounding_logb_card, TauCeti.IsSelfBounding.variance_le_integral}
+  \leanok
+  \uses{lem:boucheron:loomis-whitney}
+\litsource{Boucheron--Lugosi--Massart, Theorem~4.7, there for equal factors}
+Let $b>1$. For every point $x$ of a product space let $T(x)$ be a finite set of vectors with the same index set, such that the projection $T(x)_i$ that forgets the coordinate $i$ does not depend on $x_i$. Suppose that $|T(x)|\le b\,|T(x)_i|$ for all $i$ and $x$. Then
+$h(x)=\log_b|T(x)|$ is self-bounding. Hence $\operatorname{Var}h(X)\le\mathbb Eh(X)$ for independent coordinates $X_i$, if $h$ and the functions $x\mapsto\log_b|T(x)_i|$ are measurable.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:boucheron:loomis-whitney}
+Take $h_i(x)=\log_b|T(x)_i|$. It does not depend on $x_i$. A projection has at most as many elements as the set, so $h_i\le h$, and the assumption gives $h-h_i\le1$. The sum of the differences is at most $h$ by Lemma~\ref{lem:boucheron:loomis-whitney}. The bound for the variance is the Efron--Stein inequality, with $(h-h_i)^2\le h-h_i$.
+\end{proof}
+
+\begin{theorem}[Tails, and the logarithm of the mean]\label{thm:boucheron:annealed-entropy}
+  \lean{TauCeti.IsSelfBounding.measureReal_integral_add_le, TauCeti.IsSelfBounding.measureReal_le_integral_sub,
+        TauCeti.IsSelfBounding.integral_le_logb_integral_rpow, TauCeti.IsSelfBounding.logb_integral_rpow_le}
+  \leanok
+  \uses{lem:vanhandel:self-bounding}
+\litsource{Boucheron--Lugosi--Massart, Theorem~6.14, there for combinatorial entropies}
+Let $Z=f(X)$ for a measurable self-bounding function $f$ with measurable $f_i$ and independent $X_i$, and let $t\ge0$ and $b>1$. Then
+\[
+ \mathbb P(Z\ge\mathbb EZ+t)\le\exp\Bigl(-\frac{t^2}{2\mathbb EZ+2t/3}\Bigr),\qquad
+ \mathbb P(Z\le\mathbb EZ-t)\le\exp\Bigl(-\frac{t^2}{2\mathbb EZ}\Bigr),
+\]
+\[
+ \mathbb EZ\le\log_b\mathbb E\,b^Z\le\frac{b-1}{\log b}\,\mathbb EZ .
+\]
+For $Z=\log_b|T(X)|$ as in Theorem~\ref{thm:boucheron:combinatorial-entropy}, and $T(X)\ne\emptyset$, the middle term of the last line is $\log_b\mathbb E|T(X)|$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:vanhandel:self-bounding}
+The self-bounding property implies $\log\mathbb Ee^{\lambda(Z-\mathbb EZ)}\le(e^\lambda-\lambda-1)\,\mathbb EZ$ for all real $\lambda$ (Theorem~6.12 of the book, which is part of the library Tau Ceti). The two tails follow by Markov's inequality; see Lemma~\ref{lem:vanhandel:self-bounding}. For $\lambda=\log b$ the bound reads $\log\mathbb Eb^Z\le(b-1)\,\mathbb EZ$, which is the last inequality. The first inequality of the last line is Jensen's inequality.
+\end{proof}
+
+\begin{theorem}[Traces of a class of functions]\label{thm:boucheron:vc-entropy}
+  \lean{ProbabilityTheory.isSelfBounding_logb_ncard_image_comp, ProbabilityTheory.variance_logb_ncard_image_comp_le}
+  \leanok
+  \uses{thm:boucheron:combinatorial-entropy}
+\litsource{Boucheron--Lugosi--Massart, Example~4.4, Lemma~4.5 and Corollary~4.6, there for classes of sets}
+Let $F$ be a class of functions on a set $\mathcal X$ with values in a set of at most $b$ elements, $b>1$. Let $h(x)$ be the logarithm to base $b$ of the number of different vectors $(f(x_1),\dots,f(x_n))$ with $f\in F$. Then $h$ is self-bounding. If $F$ is a countable class of measurable functions, then $\operatorname{Var}h(X)\le\mathbb Eh(X)$ for independent $X_i$.
+If the functions in $F$ are indicators and $b=2$, then $h$ is the \emph{Vapnik--Chervonenkis entropy} of a class of sets.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:combinatorial-entropy}
+The projection of the set of these vectors that forgets the coordinate $i$ is the set of the vectors for the other $n-1$ points. By Lemma~\ref{lem:boucheron:loomis-whitney} it is smaller by at most the factor $b$. So Theorem~\ref{thm:boucheron:combinatorial-entropy} applies. For a countable class, the event that a given vector is a trace is a countable union of measurable sets.
+\end{proof}
+
+\begin{theorem}[Sets with a hereditary property]\label{thm:boucheron:hereditary-count}
+  \lean{ProbabilityTheory.isSelfBounding_logb_ncard_setOf_mem, ProbabilityTheory.variance_logb_ncard_setOf_mem_le}
+  \leanok
+  \uses{thm:boucheron:combinatorial-entropy}
+\litsource{Boucheron--Lugosi--Massart, Example~4.8, there for increasing subsequences}
+For every point $x$ of a product space and every set $s$ of indices, let a property of the coordinates $(x_i)_{i\in s}$ be given that is inherited by subsets of $s$. Let $N(x)$ be the number of the sets $s$ with this property. Then $\log_2N$ is self-bounding, and $\operatorname{Var}\log_2N(X)\le\mathbb E\log_2N(X)$ for independent $X_i$ and measurable properties.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:combinatorial-entropy}
+Describe a set $s$ by the vector of the bits $\mathbf 1_{i\in s}$. The projection that forgets the bit $i$ gives the same vectors for $s$ and for $s\setminus\{i\}$, which has the property if $s$ has it. So the projection has as many elements as there are sets with the property that do not contain $i$. This does not depend on $x_i$, and Theorem~\ref{thm:boucheron:combinatorial-entropy} applies with $b=2$.
+\end{proof}
+
 \section{Isoperimetry on the cube (Chapter~10)}\label{sec:boucheron:cube}
 
 Let $\varphi$ and $\Phi$ be the density and the distribution function of the standard Gaussian law. The \emph{Gaussian isoperimetric function} is $\gamma(u)=\varphi(\Phi^{-1}(u))$ for $0<u<1$ and
@@ -98,12 +183,12 @@ $2\log\frac1x\le y+\log y+\log(2\pi)$, and the upper bound is $y\le2\log\frac1x$
   \lean{MeasureTheory.apply_lmarginal_le, MeasureTheory.apply_lintegral_pi_le,
         ProbabilityTheory.apply_integral_pi_bool_le}
   \leanok
-\litsource{Boucheron--Lugosi--Massart, Lemma~10.6, there for $r=2$, $M=1$ and identical spaces}
-Let $X_1,\dots,X_n$ be independent variables with values in arbitrary spaces, let $1\le r<\infty$ and $\alpha\ge0$. For a function $g$ of the variable $X_i$ let $N_ig\ge0$ be a function, the length of a gradient. Assume that $N_i\bigl(\int g_\omega\,d\nu(\omega)\bigr)\le\int N_ig_\omega\,d\nu(\omega)$ for probability measures $\nu$, and that
+\litsource{Boucheron--Lugosi--Massart, Lemma~10.6, there for $r=2$, identical spaces and the class of all functions with values in $[0,1]$}
+Let $X_1,\dots,X_n$ be independent variables with values in arbitrary spaces, let $1\le r<\infty$ and $\alpha\ge0$. Let $\mathcal P_i$ be a class of functions $g\ge0$ of the variable $X_i$, and for such a function let $N_ig\ge0$ be a function, the length of a gradient. Assume that for all probability measures $\nu$ and all families $g_\omega\in\mathcal P_i$ the average $\int g_\omega\,d\nu(\omega)$ is in $\mathcal P_i$ and $N_i\bigl(\int g_\omega\,d\nu(\omega)\bigr)\le\int N_ig_\omega\,d\nu(\omega)$. Assume also that
 \[
  \alpha(\mathbb Eg(X_i))\le\mathbb E\bigl(\alpha(g(X_i))^r+N_ig(X_i)^r\bigr)^{1/r}
 \]
-for all $i$ and all functions $g$ with values in $[0,M]$. Then for all functions $f$ of $X=(X_1,\dots,X_n)$ with values in $[0,M]$,
+for all $i$ and all $g\in\mathcal P_i$. Let $f$ be a function of $X=(X_1,\dots,X_n)$ that is in $\mathcal P_i$ as a function of the coordinate $i$, for all $i$ and all values of the other coordinates. Then
 \[
  \alpha(\mathbb Ef(X))\le\mathbb E\Bigl(\alpha(f(X))^r+\sum_iN_if(X)^r\Bigr)^{1/r},
 \]
@@ -111,7 +196,7 @@ where $N_i$ acts on $f$ as a function of the coordinate $i$. All functions are m
 \end{theorem}
 \begin{proof}
   \leanok
-For a set $S$ of coordinates let $T_Sf$ be the average of $f$ over the coordinates in $S$. We show by induction on $S$ that $\alpha(T_Sf)\le T_S\bigl(\alpha(f)^r+\sum_{i\in S}(N_if)^r\bigr)^{1/r}$ at every point. For $S=\emptyset$ this is an equality. Let $i\notin S$, and apply the inequality for one coordinate to $T_Sf$ as a function of the coordinate $i$. Then $\alpha(T_{S\cup\{i\}}f)$ is at most the average over the coordinate $i$ of $\bigl(\alpha(T_Sf)^r+(N_iT_Sf)^r\bigr)^{1/r}$. Here $\alpha(T_Sf)$ is bounded by the induction hypothesis, and $N_iT_Sf\le T_SN_if$ by assumption. Minkowski's inequality in the form $\bigl((\int A)^r+(\int B)^r\bigr)^{1/r}\le\int(A^r+B^r)^{1/r}$ moves both averages $T_S$ outside.
+For a set $S$ of coordinates let $T_Sf$ be the average of $f$ over the coordinates in $S$. We show by induction on $S$ that $\alpha(T_Sf)\le T_S\bigl(\alpha(f)^r+\sum_{i\in S}(N_if)^r\bigr)^{1/r}$ at every point. For $S=\emptyset$ this is an equality. Let $i\notin S$, and apply the inequality for one coordinate to $T_Sf$ as a function of the coordinate $i$, which is in $\mathcal P_i$ as an average. Then $\alpha(T_{S\cup\{i\}}f)$ is at most the average over the coordinate $i$ of $\bigl(\alpha(T_Sf)^r+(N_iT_Sf)^r\bigr)^{1/r}$. Here $\alpha(T_Sf)$ is bounded by the induction hypothesis, and $N_iT_Sf\le T_SN_if$ by assumption. Minkowski's inequality in the form $\bigl((\int A)^r+(\int B)^r\bigr)^{1/r}\le\int(A^r+B^r)^{1/r}$ moves both averages $T_S$ outside.
 \end{proof}
 
 \begin{theorem}[Bobkov's inequality]\label{thm:boucheron:bobkov}
@@ -233,6 +318,149 @@ Let $S$ be the increasing family of the sets $s$ of edges for which $G\setminus 
 In the book, Theorem~10.8 is for increasing $f$. For such functions $\bigl(f(x)-f(\bar x^{(i)})\bigr)_+$ is zero if $x_i=-1$, so both forms of the gradient agree. The restriction is not needed: the function $F$ in the proof of Theorem~\ref{thm:boucheron:two-point} is convex on both sides of $b$. For a function that is not increasing, the squared differences at the points with $X_i=1$ appear without the positive part.
 For the same reason Theorem~\ref{thm:boucheron:pivotal-isoperimetry} holds for every family of sets.
 \end{remark}
+
+\section{The Gaussian isoperimetric theorem (Sections~10.4 and~10.5)}\label{sec:boucheron:gaussian}
+
+Bobkov's inequality on the cube and the central limit theorem give an inequality for functions of a Gaussian vector. Applied to approximations of the indicator of a set $A$, it says that $A$ has at least the boundary measure and at least the neighbourhoods of a half-space with the same Gaussian measure. In this section $E$ is a Euclidean space, that is, a finite-dimensional real inner product space, $P$ is the standard Gaussian measure on $E$, and $A_t=\{x:d(x,A)<t\}$ for a set $A$. The function $\gamma$ is the Gaussian isoperimetric function of Section~\ref{sec:boucheron:cube}.
+
+\begin{lemma}[Approximation of Lipschitz functions]\label{lem:boucheron:lipschitz-approximation}
+  \lean{LipschitzWith.exists_seq_contDiff_tendsto,
+        exists_seq_lipschitzWith_hasCompactSupport_eventuallyEq_one,
+        LocallyLipschitz.smul,
+        LocallyLipschitz.exists_lipschitzWith_smul}
+  \leanok
+\litsource{Standard; for the first part compare the proof of Theorem~10.14 and Exercise~10.11 in Boucheron--Lugosi--Massart}
+\begin{enumerate}
+\item Let $f$ be a $K$-Lipschitz function between finite-dimensional normed spaces. There are $K$-Lipschitz functions $f_n$ of class $C^\infty$ with $f_n\to f$ at every point and $f_n'\to f'$ almost everywhere. Every closed convex set that contains the values of $f$ contains the values of the $f_n$.
+\item On a normed space with compact balls there are $1$-Lipschitz functions $\varphi_n$ with values in $[0,1]$ and with compact support, such that every point has a neighbourhood on which $\varphi_n=1$ for all large $n$. If $f$ is locally Lipschitz, then $\varphi_nf$ is Lipschitz.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+For the first part, let $f_n$ be the convolution of $f$ with smooth probability densities on balls with radii tending to zero. By Rademacher's theorem $f'$ exists almost everywhere, and $f_n'$ is the convolution of $f'$ with the same densities, so it converges at the Lebesgue points of $f'$. For the second part, let $\varphi_n(x)=\min(1,(n+1-\|x\|)_+)$. A locally Lipschitz function with compact support is Lipschitz.
+\end{proof}
+
+\begin{lemma}[Tensorization for derivatives]\label{lem:boucheron:derivative-tensorization}
+  \lean{MeasureTheory.apply_integral_pi_le_of_contDiff}
+  \leanok
+  \uses{thm:boucheron:tensorization}
+\litsource{Special case of Boucheron--Lugosi--Massart, Lemma~10.6, in the form used in the proof of Theorem~10.13}
+Let $\mu_i$ be probability measures on finite-dimensional normed spaces $E_i$, and let $\alpha\ge0$ be measurable and bounded on $[0,1]$. Assume that
+\[
+ \alpha\Bigl(\int g\,d\mu_i\Bigr)\le\int\sqrt{\alpha(g)^2+\|g'\|^2}\,d\mu_i
+\]
+for all $i$ and all $C^1$ functions $g:E_i\to[0,1]$ with $\|g'\|\le K$. Then, for the product measure $\mu$ and all $C^1$ functions $f:\prod_iE_i\to[0,1]$ with $\|\partial_if\|\le K$ for all $i$,
+\[
+ \alpha\Bigl(\int f\,d\mu\Bigr)\le\int\sqrt{\alpha(f)^2+\sum_i\|\partial_if\|^2}\,d\mu .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Apply Theorem~\ref{thm:boucheron:tensorization} to the class of the $C^1$ functions with values in $[0,1]$ and with a derivative bounded by $K$, and to $N_ig=\|g'\|$. An average of functions of the class is in the class, and its derivative is the average of the derivatives, by differentiation under the integral.
+\end{proof}
+
+\begin{theorem}[Bobkov's Gaussian inequality]\label{thm:boucheron:bobkov-gaussian}
+  \lean{ProbabilityTheory.gaussianIsoperimetricProfile_integral_pi_rademacherMeasure_le,
+        ProbabilityTheory.gaussianIsoperimetricProfile_integral_gaussianReal_le,
+        ProbabilityTheory.gaussianIsoperimetricProfile_integral_stdGaussian_le_of_lipschitzWith,
+        ProbabilityTheory.gaussianIsoperimetricProfile_integral_stdGaussian_le}
+  \leanok
+  \uses{thm:boucheron:bobkov, lem:boucheron:derivative-tensorization, lem:boucheron:lipschitz-approximation}
+\litsource{Boucheron--Lugosi--Massart, Theorem~10.13, there for differentiable functions on $\mathbb R^n$}
+Let $X$ be a standard Gaussian vector in $E$, and let $f:E\to[0,1]$ be locally Lipschitz with $\mathbb E\|\nabla f(X)\|<\infty$. Then
+\[
+ \gamma(\mathbb Ef(X))\le\mathbb E\sqrt{\gamma(f(X))^2+\|\nabla f(X)\|^2} .
+\]
+The gradient exists almost everywhere by Rademacher's theorem. If $\mathbb E\|\nabla f(X)\|=\infty$, the right-hand side is infinite and there is nothing to prove.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{The line, for a $C^1$ function with a bounded derivative.} Let $\varepsilon_1,\dots,\varepsilon_k$ be independent random signs and $S=k^{-1/2}\sum_j\varepsilon_j$. A change of one sign moves $S$ by $2k^{-1/2}$. Let $\delta>0$ and $G_\delta(x)=\sup_{|y-x|\le\delta}|f'(y)|$. If $2k^{-1/2}\le\delta$, each component of the discrete gradient of $f(S)$ is at most $k^{-1/2}G_\delta(S)$, so its square length is at most $G_\delta(S)^2$. Theorem~\ref{thm:boucheron:bobkov} gives
+\[
+ \gamma(\mathbb Ef(S))\le\mathbb E\sqrt{\gamma(f(S))^2+G_\delta(S)^2} .
+\]
+Both integrands are bounded and continuous. Let $k\to\infty$ in the central limit theorem and then $\delta\to0$. By dominated convergence and the continuity of $f'$ the claim follows. No second derivative is needed.
+
+\emph{Euclidean spaces.} In orthonormal coordinates $P$ is a product measure, so Lemma~\ref{lem:boucheron:derivative-tensorization} gives the inequality for $C^1$ functions with a bounded gradient. The first part of Lemma~\ref{lem:boucheron:lipschitz-approximation} and dominated convergence extend it to Lipschitz functions. For a locally Lipschitz function $f$ take the functions $\varphi_nf$ of the second part. They are Lipschitz with values in $[0,1]$, and $\|\nabla(\varphi_nf)\|\le\|\nabla f\|+1$ almost everywhere, which is integrable.
+\end{proof}
+
+\begin{theorem}[From Bobkov's inequality to neighbourhoods]\label{thm:boucheron:enlargement}
+  \lean{ProbabilityTheory.cdf_gaussianReal_add_le_measureReal_cthickening,
+        ProbabilityTheory.cdf_gaussianReal_add_le_measureReal_thickening,
+        ProbabilityTheory.tendsto_ofReal_cdf_gaussianReal_add_sub_div,
+        ProbabilityTheory.ofReal_gaussianIsoperimetricProfile_le_liminf_measure_thickening_sdiff,
+        ProbabilityTheory.measureReal_add_le_le_one_sub_cdf_of_lipschitzWith}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorems~10.14, 10.15 and~10.17, there for the Gaussian measure and Borel sets; the proof of the first part is different}
+Let $\mu$ be a probability measure on a normed space such that
+$\gamma(\int f\,d\mu)\le\int\sqrt{\gamma(f)^2+\|f'\|^2}\,d\mu$ for all Lipschitz functions $f$ with values in $[0,1]$. Let $A$ be any set.
+\begin{enumerate}
+\item If $\mu(A)\ge\Phi(a)$, then $\mu(A_t)\ge\Phi(a+t)$ for all $t>0$, and $\mu\{x:d(x,A)\le t\}\ge\Phi(a+t)$ for all $t\ge0$.
+\item $\displaystyle\liminf_{t\downarrow0}\frac{\mu(A_t\setminus A)}t\ge\gamma(\mu(A))$.
+\item Let $f$ be Lipschitz with constant $K$. If $\mu\{f\le m\}\ge\Phi(a)$, then $\mu\{f\ge m+t\}\le1-\Phi(a+t/K)$ for all $t>0$.
+\end{enumerate}
+For a set that is not measurable, $\mu$ is the outer measure.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Part 1.} Let $\bar A_s=\{x:d(x,A)\le s\}$ and $G(s)=\mu(\bar A_s)$ for $0\le s\le t$. We may assume $G(t)<1$. Since $G(s)\ge\Phi(a)>0$, the number $b(s)=\Phi^{-1}(G(s))$ is defined, and $b$ is nondecreasing. Let $0\le s<s'\le t$ and let $f$ be the function that is $1$ on $\bar A_s$, is $0$ outside $\bar A_{s'}$ and is affine in the distance to $\bar A_s$ in between. It is Lipschitz with the constant $(s'-s)^{-1}$. On $\bar A_s$ and outside $\bar A_{s'}$ it has an extreme value, so $\gamma(f)=0$ and $f'=0$ there. Since $\sqrt{u^2+v^2}\le u+v$ and $\gamma\le\varphi(0)$, the assumption gives a number $m=\int f\,d\mu\in[G(s),G(s')]$ with
+\[
+ \gamma(m)\le\Bigl(\varphi(0)+\frac1{s'-s}\Bigr)\bigl(G(s')-G(s)\bigr) .
+\]
+Write $m=\Phi(z)$ with $b(s)\le z\le b(s')$, so $\gamma(m)=\varphi(z)$. All values of $b$ are in an interval $[-M,M]$, on which $\varphi(x)\le\varphi(y)e^{M|x-y|}$. Hence $G(s')-G(s)\le\varphi(z)e^{M(b(s')-b(s))}(b(s')-b(s))$. Let $c<1$ and assume that $b(s')-b(s)<c(s'-s)$. Then, with $d=s'-s$,
+\[
+ 1\le c\,(\varphi(0)d+1)\,e^{Md} ,
+\]
+which is false for small $d$, uniformly in $s$. So $b(s)-cs$ is nondecreasing on short intervals, and hence on $[0,t]$. With $c\to1$ we get $b(t)\ge b(0)+t\ge a+t$. The open neighbourhood contains the closed neighbourhoods with a smaller radius, and $\Phi$ is continuous.
+
+\emph{Part 2.} We may assume $0<\mu(A)<1$. Let $\Phi(a)=\mu(A)$. Then $\mu(A_t\setminus A)\ge\mu(A_t)-\mu(A)\ge\Phi(a+t)-\Phi(a)$, and the derivative of $\Phi$ at $a$ is $\varphi(a)=\gamma(\mu(A))$.
+
+\emph{Part 3.} The set $\{f\ge m+t\}$ does not meet the neighbourhood of $\{f\le m\}$ with radius $t/K$. If $K=0$, then $f$ is constant and the event is empty.
+\end{proof}
+
+\begin{remark}[Comparison with the proof in the book]\label{rem:boucheron:enlargement}
+The book first proves the bound for the boundary measure, by smoothing the function that is affine in the distance. It then integrates this bound for sets $A$ for which $P(A_t)$ is differentiable in $t$, and it approximates other sets by finite unions of balls, with Vitali's covering theorem and Proposition~10.16. The proof above uses Bobkov's inequality for two neighbourhoods $\bar A_s\subset\bar A_{s'}$ at a positive distance. The error is uniform in $s$, so neither the differentiability nor the covering is needed. For this reason Proposition~10.16 is not formalized. The argument works for every measure with Bobkov's inequality, for example for the image of a Gaussian measure under a $1$-Lipschitz map.
+\end{remark}
+
+\begin{theorem}[Gaussian isoperimetric theorem]\label{thm:boucheron:gaussian-isoperimetry}
+  \lean{ProbabilityTheory.cdf_gaussianReal_add_le_measureReal_stdGaussian_cthickening,
+        ProbabilityTheory.cdf_gaussianReal_add_le_measureReal_stdGaussian_thickening,
+        ProbabilityTheory.ofReal_gaussianIsoperimetricProfile_le_liminf_stdGaussian,
+        Real.thickening_Iic,
+        Metric.thickening_setOf_inner_mem,
+        Metric.thickening_setOf_inner_le,
+        ProbabilityTheory.measureReal_stdGaussian_thickening_setOf_inner_le,
+        ProbabilityTheory.tendsto_stdGaussian_thickening_setOf_inner_le_sdiff}
+  \leanok
+  \uses{thm:boucheron:bobkov-gaussian, thm:boucheron:enlargement}
+\litsource{Boucheron--Lugosi--Massart, Theorems~10.14 and~10.15}
+Let $A\subset E$. If $P(A)\ge\Phi(a)$, then $P(A_t)\ge\Phi(a+t)$ for all $t>0$, and
+\[
+ \liminf_{t\downarrow0}\frac{P(A_t\setminus A)}t\ge\gamma(P(A)) .
+\]
+Let $\nu$ be a unit vector and $A=\{x:\langle x,\nu\rangle\le s\}$. Then $P(A)=\Phi(s)$, $P(A_t)=\Phi(s+t)$ for $t>0$, and the limit of $P(A_t\setminus A)/t$ for $t\downarrow0$ is $\varphi(s)=\gamma(P(A))$. So half-spaces give equality in both inequalities.
+\end{theorem}
+\begin{proof}
+  \leanok
+The inequalities are Theorem~\ref{thm:boucheron:enlargement} for $\mu=P$, which satisfies the assumption by Theorem~\ref{thm:boucheron:bobkov-gaussian}. For every set $S$ of real numbers, the $t$-neighbourhood of $\{x:\langle x,\nu\rangle\in S\}$ is $\{x:\langle x,\nu\rangle\in S_t\}$. Hence $A_t=\{x:\langle x,\nu\rangle<s+t\}$. The law of $\langle X,\nu\rangle$ is the standard Gaussian law on the line.
+\end{proof}
+
+\begin{theorem}[Lipschitz functions and distant points]\label{thm:boucheron:gaussian-lipschitz}
+  \lean{LipschitzWith.measureReal_stdGaussian_add_le_le,
+        ProbabilityTheory.measureReal_stdGaussian_le_infDist_le}
+  \leanok
+  \uses{thm:boucheron:bobkov-gaussian, thm:boucheron:enlargement}
+\litsource{Boucheron--Lugosi--Massart, Theorem~10.17; the second part is its application to the distance function}
+Let $X$ be a standard Gaussian vector in $E$ and $t>0$.
+\begin{enumerate}
+\item Let $f$ be Lipschitz with constant $K$, and let $\mathbb P(f(X)\le m)\ge\frac12$, for example because $m$ is a median. Then $\mathbb P(f(X)\ge m+t)\le1-\Phi(t/K)$.
+\item If $P(A)\ge\frac12$, then $\mathbb P(d(X,A)\ge t)\le1-\Phi(t)\le\frac12e^{-t^2/2}$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+The first part is Theorem~\ref{thm:boucheron:enlargement} with $a=0$. The second part is the first one for $f(x)=d(x,A)$, $m=0$ and $K=1$.
+\end{proof}
 
 \section{Entropies of a convex function (Chapter~14)}
 
@@ -879,9 +1107,14 @@ $F=\{0,-x\}$. Then $M=0$ and $Z=X$, but $(Z-\mathbb EZ)_+$ is not zero.
 \section{Errata of the book}\label{sec:boucheron:errata}
 
 \begin{itemize}
+\item Section~4.5: the base $b$ of the logarithm is called an arbitrary positive number, but it must be greater than $1$. For $b<1$ the entropy $\log_b|T(x)|$ is negative as soon as $T(x)$ has two elements, and then $\operatorname{Var}Z\le\mathbb EZ$ is false.
+\item Corollary~4.6 is stated for an arbitrary class of sets. For an uncountable class the number of traces need not be measurable; Theorem~\ref{thm:boucheron:vc-entropy} has a countable class for the bound of the variance.
 \item Proof of Lemma~10.9: in the formula for $F'(x)$, the factor $\gamma(c+cx)-q\gamma(c)$ must be $\gamma(c+px)-q\gamma(c)$. The case $c=0$ needs a separate argument, because $\gamma'(0)=+\infty$ and $F'(0)=0$ then has no meaning. The statement follows for $c=0$ by continuity; see Theorem~\ref{thm:boucheron:two-point}.
 \item Before Corollary~10.7: $\mathbb E\|\nabla\mathbf 1_A\|^2=|\partial_E(A)|2^{-(n+1)}$ is $I(A)/4$, not $I(A)/2$, because $I(A)=2|\partial_E(A)|2^{-n}$. For $A=\{x_1=1\}$ the two sides are $\frac14$ and $I(A)=1$. The corollary is true as stated, and it holds with the constant $4$ in place of $2$; see Theorem~\ref{thm:boucheron:pivotal-isoperimetry}.
 \item Example~10.12: the set $A$ represents the disconnected graphs, not the connected ones. If $G$ is connected after the removal of any $k$ edges, the argument gives $h_A\ge k+1$ on the boundary; see Theorem~\ref{thm:boucheron:random-subgraph}.
+\item Proof of Theorem~10.13: the reduction to twice differentiable functions with compact support is called a routine density argument, but the mean of $\|\nabla f(X)\|$ must be finite for it. If this mean is infinite, the inequality is trivial. Theorem~\ref{thm:boucheron:bobkov-gaussian} has the integrability as an assumption and no differentiability.
+\item Theorem~10.14: ``$A\in\mathbb R^n$'' must be ``$A\subset\mathbb R^n$''.
+\item Theorem~10.15 is stated for all $t\ge0$ with the open neighbourhoods $A_t=\{x:d(x,A)<t\}$. For $t=0$ the set $A_0$ is empty, and the inequality is false for every $A$ with $P(A)>0$. It holds for $t>0$, and for $t\ge0$ with the closed neighbourhoods; see Theorem~\ref{thm:boucheron:enlargement}.
 \item Remark~14.6: the function $|x|^p$ with $1<p<2$ is given as an example on the whole line. But $1/\Phi''$ is a multiple of $|x|^{2-p}$, which is not
   concave on $\mathbb R$, and the $\Phi$-entropy is not subadditive; see Theorem~\ref{thm:boucheron:abs-power}. The example is correct on $[0,\infty)$, and for $p=2$.
 \item Theorem~14.7: the condition $\tilde Z\le\min_iZ_i$ is not sufficient; see Remark~\ref{rem:boucheron:sobolev}.
