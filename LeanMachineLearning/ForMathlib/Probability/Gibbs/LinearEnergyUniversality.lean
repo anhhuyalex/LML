@@ -162,26 +162,43 @@ private theorem integrable_abs_pow_of_integrable_mul_exp (hc0 : 0 ≤ c) {κ : M
   rw [Real.norm_of_nonneg (by positivity)]
   exact le_mul_of_one_le_right (by positivity) (Real.one_le_exp (by positivity))
 
-/-- The free energy is integrable, because it has linear growth in the entries. -/
-private theorem integrable_log_integral_exp_add_sum_mul {κ : K → Measure ℝ}
-    [∀ k, IsProbabilityMeasure (κ k)] (hκ : ∀ k, Integrable (fun y => |y|) (κ k))
-    (hw : Measurable w) (hA : ∀ a, |w a| ≤ A) (hφ : ∀ k, Measurable (φ k))
-    (hc : ∀ k a, |φ k a| ≤ c) :
-    Integrable (fun x : K → ℝ => Real.log (∫ a, Real.exp (w a + ∑ k, x k * φ k a) ∂η))
-      (Measure.pi κ) := by
-  have hE : Measurable fun z : (K → ℝ) × α => w z.2 + ∑ k, z.1 k * φ k z.2 := by fun_prop
-  refine Integrable.mono' (g := fun x => |Real.log (η.real Set.univ)| + (A + ∑ k, |x k| * c))
-    ((integrable_const _).add ((integrable_const _).add (integrable_finsetSum _ fun k _ =>
-      (integrable_comp_eval (E := ℝ) (μ := κ) (f := fun y : ℝ => |y|) (hκ k)).mul_const c)))
-    hE.exp.stronglyMeasurable.integral_prod_right'.measurable.log.aestronglyMeasurable
-    (ae_of_all _ fun x => ?_)
+/-- **Growth of the free energy of a linear energy.** If `|w a| ≤ A` and `|φ k a| ≤ c`, then the free
+energy `log ∫ exp (w a + ∑ k, x k * φ k a) dη(a)` is at most `|log η(univ)| + A + ∑ k, |x k| c` in
+absolute value. -/
+theorem abs_log_integral_exp_add_sum_mul_le (hw : Measurable w) (hA : ∀ a, |w a| ≤ A)
+    (hφ : ∀ k, Measurable (φ k)) (hc : ∀ k a, |φ k a| ≤ c) (x : K → ℝ) :
+    |Real.log (∫ a, Real.exp (w a + ∑ k, x k * φ k a) ∂η)| ≤
+      |Real.log (η.real Set.univ)| + (A + ∑ k, |x k| * c) := by
   refine sub_le_iff_le_add'.1 ((abs_sub_abs_le_abs_sub _ _).trans
-    (abs_log_integral_exp_sub_log_measureReal_le (hE.comp measurable_prodMk_left).aemeasurable
-      (ae_of_all _ fun a => ?_)))
+    (abs_log_integral_exp_sub_log_measureReal_le (by fun_prop) (ae_of_all _ fun a => ?_)))
   refine (abs_add_le _ _).trans (add_le_add (hA a) ((abs_sum_le_sum_abs _ _).trans
     (sum_le_sum fun k _ => ?_)))
   rw [abs_mul]
   exact mul_le_mul_of_nonneg_left (hc k a) (abs_nonneg _)
+
+omit [IsFiniteMeasure η] [NeZero η] in
+/-- The free energy `log ∫ exp (w a + ∑ k, x k * φ k a) dη(a)` of a linear energy with measurable
+`w` and `φ k` is a measurable function of the entries `x`. -/
+@[fun_prop]
+theorem measurable_log_integral_exp_add_sum_mul [SFinite η] (hw : Measurable w)
+    (hφ : ∀ k, Measurable (φ k)) :
+    Measurable fun x : K → ℝ => Real.log (∫ a, Real.exp (w a + ∑ k, x k * φ k a) ∂η) := by
+  have hE : Measurable fun z : (K → ℝ) × α => w z.2 + ∑ k, z.1 k * φ k z.2 := by fun_prop
+  exact hE.exp.stronglyMeasurable.integral_prod_right'.measurable.log
+
+/-- The free energy of a linear energy with bounded coefficients `w` and `φ k` is integrable for
+independent entries whose laws `κ k` have a finite first absolute moment. -/
+theorem integrable_log_integral_exp_add_sum_mul {κ : K → Measure ℝ}
+    [∀ k, IsProbabilityMeasure (κ k)] (hκ : ∀ k, Integrable (fun y => |y|) (κ k))
+    (hw : Measurable w) (hA : ∀ a, |w a| ≤ A) (hφ : ∀ k, Measurable (φ k))
+    (hc : ∀ k a, |φ k a| ≤ c) :
+    Integrable (fun x : K → ℝ => Real.log (∫ a, Real.exp (w a + ∑ k, x k * φ k a) ∂η))
+      (Measure.pi κ) :=
+  Integrable.mono' (g := fun x => |Real.log (η.real Set.univ)| + (A + ∑ k, |x k| * c))
+    ((integrable_const _).add ((integrable_const _).add (integrable_finsetSum _ fun k _ =>
+      (integrable_comp_eval (E := ℝ) (μ := κ) (f := fun y : ℝ => |y|) (hκ k)).mul_const c)))
+    (measurable_log_integral_exp_add_sum_mul hw hφ).aestronglyMeasurable
+    (ae_of_all _ (abs_log_integral_exp_add_sum_mul_le hw hA hφ hc))
 
 variable [DecidableEq K]
 
