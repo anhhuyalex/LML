@@ -618,6 +618,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DensityInteg
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DensityPerturbation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DistributionFunctionFubini
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EqOffSet
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExposedMaximizer
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FeatureKernelDeriv
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteApproximationOuterConvergence
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteHyperbolic
@@ -2773,6 +2774,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatte
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternOverlapLaw
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternRandomOverlap
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternRecursion
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternSelection
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternValue
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightFreeEnergyLimit
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightPatternLawUniversality

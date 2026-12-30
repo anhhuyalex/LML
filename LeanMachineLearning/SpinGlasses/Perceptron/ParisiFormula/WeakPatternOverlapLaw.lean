@@ -27,6 +27,7 @@ import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathFunctionalSe
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternCriterion
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternLimit
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternRecursion
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternSelection
 import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
 
 /-!
@@ -126,8 +127,8 @@ theorem IsMonotonePath.ae_eq_of_forall_integral_comp_eq {p : ℝ → ℝ} (hp : 
 /-- **The law of the overlap converges if the overlap functions have a dense span.** Let `f` be an
 integrable activation, and let `u` be bounded weak functions with `f θ = 0` or `u θ = 0` for every
 `θ`. Let `K θ` be the overlap function of `u θ`. Suppose that the constant `1` and the functions
-`K θ` of the types of positive probability have a dense span in `C([-1, 1], ℝ)`, and that every
-minimizer of the variational problem for `f` is equal to `p₀` almost everywhere. Then
+`K θ` of the types of positive probability have a dense span in `C([-1, 1], ℝ)`. Let `p₀` be the
+minimizer of the variational problem for `f` that the weak patterns select. Then
 `𝔼⟨φ(R₁₂)⟩ → ∫ φ(p₀(r)) dr` for every continuous function `φ` on `[-1, 1]`, first for `N → ∞` and
 then for `ε → 0`. -/
 theorem tendsto_integral_comp_overlap_weak_patterns_of_dense_span
@@ -138,10 +139,8 @@ theorem tendsto_integral_comp_overlap_weak_patterns_of_dense_span
         ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = K θ r)
     (hd : Dense (Submodule.span ℝ (insert 1 {ψ : C(Icc (-1 : ℝ) 1, ℝ) |
       ∃ θ, ν.real {θ} ≠ 0 ∧ ∀ r, ψ r = K θ r}) : Set C(Icc (-1 : ℝ) 1, ℝ))) (hα : 0 < α)
-    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) (hp₀ : IsMonotonePath 1 p₀)
-    (huniq : ∀ p, IsMonotonePath 1 p →
-      ((α * ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν : ℝ) : EReal) + isingEntropy p =
-        randomPerceptronParisiValue ν f α → p =ᵐ[volume.restrict (Ioo 0 1)] p₀)
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α))
+    (hp₀ : IsSelectedMinimizer ν f K α p₀)
     {φ : ℝ → ℝ} (hφ : ContinuousOn φ (Icc (-1) 1)) :
     Tendsto (fun q : ℝ × ℕ => ∫ x, ∫ σ, ∫ σ', φ overlap[q.2, σ, σ']
         ∂typedGibbs[q.2, fun θ x => f θ x + q.1 * u θ x, x]
@@ -150,18 +149,14 @@ theorem tendsto_integral_comp_overlap_weak_patterns_of_dense_span
       (𝓝 (∫ r in (0 : ℝ)..1, φ (p₀ r))) := by
   choose Λ hΛ using fun q : ℝ × ℕ => exists_probabilityMeasure_integral_eq_overlap (ν := ν)
     (hf.add_const_mul hu hB q.1).measurable q.2 (M q.2)
-  obtain ⟨Λ₀, hΛ₀⟩ := hp₀.exists_probabilityMeasure_integral_eq
+  obtain ⟨Λ₀, hΛ₀⟩ := hp₀.isMonotonePath.exists_probabilityMeasure_integral_eq
   have key : Tendsto Λ ((𝓝[≠] 0).curry atTop) (𝓝 Λ₀) := by
     refine ProbabilityMeasure.tendsto_of_dense_span hd ?_
     rintro ψ (rfl | ⟨θ, hθ, h⟩)
     · simp
     have hKc := continuousOn_overlapFunction (hu.comp measurable_prodMk_left) (hB θ) (hK θ)
     simp only [h, hΛ _ _ hKc, hΛ₀ _ hKc]
-    refine tendsto_integral_overlap_weak_patterns_of_forall_eq hf hfu hu hB hK hα hM hθ
-      fun p hp hpP => ?_
-    rw [intervalIntegral.integral_of_le zero_le_one, intervalIntegral.integral_of_le zero_le_one,
-      integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo]
-    exact integral_congr_ae ((huniq p hp hpP).mono fun r hr => congrArg (K θ) hr)
+    exact hp₀.tendsto_integral_overlap hf hfu hu hB hK hα hM hθ
   let Φ : C(Icc (-1 : ℝ) 1, ℝ) := ⟨fun r => φ r, continuousOn_iff_continuous_domRestrict.1 hφ⟩
   have h := ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 key
     (BoundedContinuousFunction.mkOfCompact Φ)
@@ -264,7 +259,8 @@ theorem tendsto_integral_comp_overlap_weak_patterns
         ∂(Measure.pi fun _ : Fin (M q.2) => typedPatternLaw[ν, q.2])) ((𝓝[≠] 0).curry atTop)
       (𝓝 (∫ r in (0 : ℝ)..1, φ (p₀ r))) :=
   tendsto_integral_comp_overlap_weak_patterns_of_dense_span hf hfu hu hB (fun _ _ _ => rfl)
-    (dense_span_overlapFunction_sin_add_cos hi ha hν) hα hM hp₀ huniq hφ
+    (dense_span_overlapFunction_sin_add_cos hi ha hν) hα hM
+    (hf.isSelectedMinimizer_of_forall_ae_eq hα.le hp₀ huniq) hφ
 
 /-- **The law of the overlap for random convex activation functions.** Let almost every `f θ` be
 convex and Lipschitz with a square integrable Lipschitz constant. In the presence of the weak

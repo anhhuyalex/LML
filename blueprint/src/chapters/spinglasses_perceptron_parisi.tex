@@ -9899,7 +9899,10 @@ The third derivative of $t\mapsto\log\mathbb E_\mu e^{tY_s}$ is the third cumula
 \end{proof}
 
 \begin{theorem}[The first-order change of the minimum]\label{thm:pp:minimum-perturbation}
-  \lean{SpinGlasses.isPathContinuous_integral_comp,
+  \lean{SpinGlasses.IsMonotonePath.aestronglyMeasurable_comp,
+        SpinGlasses.IsMonotonePath.intervalIntegrable_comp,
+        SpinGlasses.isPathContinuous_integral_comp,
+        SpinGlasses.IsPathContinuous.isCompact_image_isMinimizer,
         SpinGlasses.IsPathContinuous.exists_isMinimizer_forall_le,
         SpinGlasses.IsPathContinuous.exists_isMinimizer_tendsto_sub_div}
   \leanok
@@ -9920,7 +9923,10 @@ The minimizers form a compact set, so $p_0$ exists. The value at $p_0$ gives $P_
         SpinGlasses.abs_integral_integral_tilted_const_mul_sub_le,
         SpinGlasses.abs_monotonePathRecursion_const_mul_sub_le,
         SpinGlasses.abs_monotonePathRecursion_add_const_mul_sub_le,
+        SpinGlasses.abs_integral_overlapFunction_le,
+        SpinGlasses.measurable_integral_overlapFunction,
         SpinGlasses.integrable_integral_overlapFunction,
+        SpinGlasses.isPathContinuous_integral_mul_comp_integral_overlapFunction,
         SpinGlasses.integrable_integral_pow,
         SpinGlasses.abs_integral_monotonePathRecursion_add_const_mul_sub_le,
         SpinGlasses.exists_isMinimizer_tendsto_randomPerceptronParisiValue_sub_div}
@@ -9967,22 +9973,75 @@ where the Gibbs measure has $M$ patterns.
 The $M+1$ patterns have the same law. So the derivative is $M+1$ times the mean of $su$ for one pattern, and this pattern is independent of the other $M$ patterns. Its field is a Gaussian process on the configurations with the covariance $R_{12}$. Apply the second bound of Lemma~\ref{lem:pp:averaged-cumulants} to the Gibbs measure of the $M$ patterns.
 \end{proof}
 
+\begin{definition}[The selected minimizer]\label{def:pp:selected-minimizer}
+  \lean{SpinGlasses.IsSelectedMinimizer,
+        SpinGlasses.IsIntegrableActivation.isSelectedMinimizer_of_forall_ae_eq,
+        SpinGlasses.IsSelectedMinimizer.sub_const}
+  \leanok
+  \uses{def:pp:random-value}
+\litsource{No source found; the term is only used here}
+For a monotone path $p$ let $k_p(\theta)=\int_0^1K_\theta(p(r))\,dr$. The weak patterns \emph{select} the minimizer $p_0$ for $\mathscr P_{\nu,f}(\alpha)$ if every minimizer $p$ satisfies
+\[
+ \int k_p\,d\nu\le\int k_{p_0}\,d\nu,\qquad\text{and}\quad k_p=k_{p_0}\ \text{almost everywhere, if the two integrals are equal.}
+\]
+A minimizer that is unique almost everywhere is selected. The condition does not change if an integrable function $c_\theta$ of the type is subtracted from $K_\theta$.
+\end{definition}
+
+\begin{lemma}[Almost equal strengths that select a minimizer]\label{lem:pp:selecting-strengths}
+  \lean{MeasureTheory.integral_add_mul_mul_le_and_ae_eq,
+        SpinGlasses.IsIntegrableActivation.exists_strength_isSelectedMinimizer}
+  \leanok
+  \uses{def:pp:selected-minimizer, thm:pp:minimum-perturbation, lem:pp:weak-recursion}
+\litsource{No source found for this statement. It is the usual argument that adding a small multiple of a strictly convex function makes the maximizer of a linear function exposed}
+Let $|u_\theta|\le B$, and let $\delta>0$ with $\delta B^2<1$. Then there are a measurable $v:\Theta\to(0,\infty)$ with $|v-1|\le\delta B^2$ and a minimizer $p_0$, such that the weak patterns with the functions $v_\theta u_\theta$ select $p_0$. The overlap functions of $v_\theta u_\theta$ are $v_\theta^2K_\theta$.
+\end{lemma}
+\begin{proof}
+  \leanok
+By Theorem~\ref{thm:pp:minimum-perturbation} there is a minimizer $p_0$ with the largest value of $\int(k_p+\frac\delta2k_p^2)\,d\nu$ among all minimizers $p$. Let $v^2=1+\delta k_{p_0}$. This is positive, since $|k_{p_0}|\le B^2$. For every minimizer $p$
+\[
+ \int v^2k_{p_0}\,d\nu-\int v^2k_p\,d\nu
+ =\int\Big(k_{p_0}+\frac\delta2k_{p_0}^2\Big)d\nu-\int\Big(k_p+\frac\delta2k_p^2\Big)d\nu+\frac\delta2\int(k_{p_0}-k_p)^2\,d\nu .
+\]
+The difference of the first two integrals on the right is at least $0$. So the left side is at least $\frac\delta2\int(k_{p_0}-k_p)^2\,d\nu$. If it is $0$, then $k_p=k_{p_0}$ almost everywhere.
+\end{proof}
+
+\begin{lemma}[The derivative of the second-order term]\label{lem:pp:weak-second-order-derivative}
+  \lean{SpinGlasses.exists_tendsto_randomPerceptronParisiValue_rescaled_and_hasDerivAt}
+  \leanok
+  \uses{lem:pp:weak-recursion, thm:pp:minimum-perturbation, lem:inference-zk:envelope-differentiable}
+\litsource{No source found for this form; the last step is Danskin's theorem on the derivative of a maximum}
+Let $s$ be a measurable function of the type with $|s_\theta|\le1$. For $y\in(0,2)$ let $L(y)$ be the coefficient of $\varepsilon^2$ in the expansion of Lemma~\ref{lem:pp:weak-recursion} for the weak functions $(1+(y-1)s_\theta)u_\theta$. Let $p_0$ be a minimizer with the largest value of $\int k_p\,d\nu$, and suppose that every other minimizer $p$ with this value has $\int s\,k_p\,d\nu=\int s\,k_{p_0}\,d\nu$. Then $L$ is differentiable at $y=1$, and
+\[
+ L'(1)=\alpha\int s_\theta\Big(\mathbb E[u_\theta(G)^2]-\int_0^1K_\theta(p_0(r))\,dr\Big)\nu(d\theta).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+We have $L(y)=\frac\alpha2\int(1+(y-1)s_\theta)^2\,\mathbb E[u_\theta(G)^2]\,\nu(d\theta)-\frac\alpha2m(y)$, where $m(y)$ is the largest value of $\int(1+(y-1)s)^2k_p\,d\nu$ among the minimizers $p$. This integral is
+\[
+ \int k_p\,d\nu+2(y-1)\int s\,k_p\,d\nu+(y-1)^2\int s^2k_p\,d\nu .
+\]
+The set of the three integrals for all minimizers $p$ is compact by Theorem~\ref{thm:pp:minimum-perturbation}. So $m$ is the maximum of a smooth family of functions over a compact set. All points with the maximal value at $y=1$ have the derivative $2\int s\,k_{p_0}\,d\nu$. So $m'(1)$ exists and has this value, by Lemma~\ref{lem:inference-zk:envelope-differentiable}.
+\end{proof}
+
 \begin{theorem}[The overlap for a positive fraction of weak patterns]\label{thm:pp:weak-overlap}
   \lean{Filter.Tendsto.curry_nhds,
         SpinGlasses.tendsto_integral_overlap_weak_patterns,
         SpinGlasses.exists_isMinimizer_tendsto_integral_overlap_weak_patterns,
+        SpinGlasses.tendsto_setIntegral_overlap_weak_patterns,
+        SpinGlasses.IsSelectedMinimizer.tendsto_integral_overlap,
         SpinGlasses.tendsto_setIntegral_overlap_weak_patterns_of_forall_eq,
         SpinGlasses.tendsto_integral_overlap_weak_patterns_of_forall_eq,
         SpinGlasses.exists_isMinimizer_ae_integral_eq_of_tendsto}
   \leanok
-  \uses{lem:pp:weak-recursion, lem:pp:weak-derivative, lem:pp:curried-dominated-convergence, thm:pp:random-limit}
+  \uses{lem:pp:weak-second-order-derivative, def:pp:selected-minimizer, lem:pp:weak-recursion, lem:pp:weak-derivative, lem:pp:curried-dominated-convergence, thm:pp:random-limit}
 \litsource{No source found for the perceptron}
 \begin{enumerate}
 \item Among the minimizers there is a minimizer $p_0$ with the largest value of $\int\int_0^1K_\theta(p(r))\,dr\,\nu(d\theta)$, and
 \[
  \lim_\varepsilon\lim_N\mathbb E\Big\langle\int K_\theta(R_{12})\,\nu(d\theta)\Big\rangle_\varepsilon=\int\int_0^1K_\theta(p_0(r))\,dr\,\nu(d\theta).
 \]
-\item Let $A$ be a measurable set of types, and suppose that $\int_A\int_0^1K_\theta(p(r))\,dr\,\nu(d\theta)=k$ for all minimizers $p$. Then $\lim_\varepsilon\lim_N\mathbb E\langle\int_AK_\theta(R_{12})\,\nu(d\theta)\rangle_\varepsilon=k$. In particular, if $\nu(\{i\})>0$ and $\int_0^1K_i(p(r))\,dr=k$ for all minimizers $p$, then $\lim_\varepsilon\lim_N\mathbb E\langle K_i(R_{12})\rangle_\varepsilon=k$.
+\item Let $A$ be a measurable set of types, and suppose that $\int_A\int_0^1K_\theta(p(r))\,dr\,\nu(d\theta)=k$ for all minimizers $p$. Then $\lim_\varepsilon\lim_N\mathbb E\langle\int_AK_\theta(R_{12})\,\nu(d\theta)\rangle_\varepsilon=k$. In particular, if $\nu(\{i\})>0$ and $\int_0^1K_i(p(r))\,dr=k$ for all minimizers $p$, then $\lim_\varepsilon\lim_N\mathbb E\langle K_i(R_{12})\rangle_\varepsilon=k$. If the weak patterns select $p_0$ and $\nu(\{i\})>0$, then this limit is $\int_0^1K_i(p_0(r))\,dr$.
 \item Suppose that for every measurable $v:\Theta\to(0,1]$ we have $\lim_\varepsilon\lim_N\mathbb E\langle K_\theta(R_{12})\rangle=k_\theta$ for almost every $\theta$ in the model with the activation functions $f_\theta+\varepsilon v_\theta u_\theta$, where $k_\theta$ does not depend on $v$. Then there is one minimizer $p_0$ with $\int_0^1K_\theta(p_0(r))\,dr=k_\theta$ for almost every $\theta$, so for every $\theta$ with $\nu(\{\theta\})>0$.
 \end{enumerate}
 \end{theorem}
@@ -9992,11 +10051,11 @@ The $M+1$ patterns have the same law. So the derivative is $M+1$ times the mean 
 \[
  \phi_{\varepsilon,N}(y)=\varepsilon^{-2}\Big(\tfrac1N\mathbb EF_{N,M_N+1}\big(f+\varepsilon(1+(y-1)s)u\big)-\mathscr P_{\nu,f}(\alpha)-\varepsilon\,\alpha\!\int(1+(y-1)s_\theta)\,\mathbb Eu_\theta(G)\,\nu(d\theta)\Big).
 \]
-These functions are convex. By Theorem~\ref{thm:pp:random-limit} and Lemma~\ref{lem:pp:weak-recursion} they converge for $N\to\infty$ and then $\varepsilon\to0$. If one minimizer $p_0$ has the largest value of $\int(1+(y-1)s_\theta)^2\int_0^1K_\theta(p)\,\nu(d\theta)$ for all $y$, the limit is
+These functions are convex. By Theorem~\ref{thm:pp:random-limit} and Lemma~\ref{lem:pp:weak-recursion} they converge for $N\to\infty$ and then $\varepsilon\to0$. The limit is the function $L$ of Lemma~\ref{lem:pp:weak-second-order-derivative}. Let $p_0$ be a minimizer with the largest value of $\int k_p\,d\nu$, and suppose that $\int s\,k_p\,d\nu$ is the same for all minimizers with this value. Then $L$ is differentiable at $y=1$. So the derivatives of the convex functions $\phi_{\varepsilon,N}$ at $y=1$ converge to $L'(1)$. By Lemma~\ref{lem:pp:weak-derivative} this gives
 \[
- \frac\alpha2\int(1+(y-1)s_\theta)^2\Big(\mathbb E[u_\theta(G)^2]-\int_0^1K_\theta(p_0(r))\,dr\Big)\nu(d\theta).
+ \lim_\varepsilon\lim_N\mathbb E\Big\langle\int s_\theta K_\theta(R_{12})\,\nu(d\theta)\Big\rangle_\varepsilon=\int s_\theta\int_0^1K_\theta(p_0(r))\,dr\,\nu(d\theta).
 \]
-The limit is differentiable, so the derivatives at $y=1$ converge. By Lemma~\ref{lem:pp:weak-derivative} this gives the limit of $\mathbb E\langle\int s_\theta K_\theta(R_{12})\,\nu(d\theta)\rangle_\varepsilon$. For (1) take $s=1$. The factor $y^2$ does not change the order of the minimizers. For (2) let $s$ be the indicator function of $A$, and take the minimizer $p_0$ of (1). The integral over $A$ is the same for all minimizers. So the factor $y^2$ of these types adds the same number for all minimizers, and $p_0$ has the largest value for all $y$.
+For (1) take $s=1$; then the condition on $s$ is clear. For (2) let $s$ be the indicator function of $A$, and take the minimizer $p_0$ of (1). For the last claim take $A=\{i\}$ and the selected minimizer.
 
 (3) Let $w_\theta(p)=\int_0^1K_\theta(p(r))\,dr-k_\theta$. Apply (1) to $vu$, whose functions are $v_\theta^2K_\theta$, and use Lemma~\ref{lem:pp:curried-dominated-convergence} with the bound $B^2$. This gives $\int v_\theta^2w_\theta(p)\,\nu(d\theta)\le0$ for all minimizers $p$, and equality for some minimizer. Let $p_0$ be the minimizer for $v=1$. So $\int w_\theta(p_0)\,\nu(d\theta)=0$. Take $v_\theta=1$ if $w_\theta(p_0)>0$, and $v_\theta=\frac12$ otherwise. The inequality gives $\frac34\int\max(w_\theta(p_0),0)\,\nu(d\theta)\le0$. So $w(p_0)\le0$ almost everywhere, and since the integral is $0$, $w(p_0)=0$ almost everywhere.
 \end{proof}
@@ -10094,7 +10153,7 @@ The value of a path is $0$ for the function $0$. So $\beta\int\mathcal V_{f_\the
   \uses{thm:pp:weak-overlap, lem:pp:correlation-continuous, lem:pp:dense-span-convergence, thm:pp:unique-minimizer, thm:pp:weak-criterion, cor:pp:weak-diagonal}
 \litsource{No source found for the perceptron}
 \begin{enumerate}
-\item Suppose that every minimizer is equal to $p_0$ almost everywhere, and that the constant $1$ and the functions $K_\theta$ with $\nu(\{\theta\})>0$ have a dense span in $C([-1,1])$. Then for every continuous function $\varphi$ on $[-1,1]$
+\item Suppose that the weak patterns select the minimizer $p_0$ (Definition~\ref{def:pp:selected-minimizer}), which is true if every minimizer is equal to $p_0$ almost everywhere. Suppose that the constant $1$ and the functions $K_\theta$ with $\nu(\{\theta\})>0$ have a dense span in $C([-1,1])$. Then for every continuous function $\varphi$ on $[-1,1]$
 \begin{equation}\label{eq:pp:weak-overlap-law}
  \lim_\varepsilon\lim_N\mathbb E\langle\varphi(R_{12})\rangle_\varepsilon=\int_0^1\varphi(p_0(r))\,dr .
 \end{equation}
@@ -10152,11 +10211,12 @@ It remains to bound the difference. The number $n_A$ of points in $A$ has the me
         ProbabilityTheory.integral_sub_mul_sub_gaussianReal_correlated,
         SpinGlasses.tendsto_ghirlandaGuerra_defect_overlapArray_weak,
         SpinGlasses.tendsto_overlapArray_weak_patterns_of_dense_span,
-        SpinGlasses.exists_tendsto_overlapArray_of_convexOn}
+        SpinGlasses.exists_tendsto_overlapArray_of_convexOn,
+        SpinGlasses.exists_strength_tendsto_overlapArray_of_dense_span}
   \leanok
-  \uses{thm:pp:weak-overlap-law, thm:pp:weak-overlap, lem:pp:weak-identities, thm:sg:concentration-differentiability, lem:sg:gg-moment-convergence, thm:pp:unique-minimizer}
+  \uses{thm:pp:weak-overlap-law, def:pp:selected-minimizer, lem:pp:selecting-strengths, lem:pp:weak-second-order-derivative, thm:pp:weak-overlap, lem:pp:weak-identities, thm:sg:concentration-differentiability, lem:sg:gg-moment-convergence, thm:pp:unique-minimizer}
 \litsource{No source found for the perceptron; the last step follows Panchenko's book, Section~3.7}
-Suppose that every minimizer is equal to $p_0$ almost everywhere.
+In (1)--(3) let the weak patterns select the minimizer $p_0$ (Definition~\ref{def:pp:selected-minimizer}). This is true if every minimizer is equal to $p_0$ almost everywhere.
 \begin{enumerate}
 \item Let $|s_\theta|\le1$ be measurable, and let $W(\sigma)=\sum_as_{\theta_a}u_{\theta_a}(x_a\cdot\sigma/\sqrt N)$. Then $\lim_\varepsilon\lim_N\mathbb E\langle|W-\mathbb E\langle W\rangle|\rangle_\varepsilon/(N|\varepsilon|)=0$.
 \item Let $\nu(\{i\})>0$. Then the Ghirlanda--Guerra identities for the function $K_i$ of the overlap and all monomials of the overlaps of $n$ replicas are true in the limit $N\to\infty$, $\varepsilon\to0$.
@@ -10165,16 +10225,17 @@ Suppose that every minimizer is equal to $p_0$ almost everywhere.
  \lim_\varepsilon\lim_N\Lambda_{N,\varepsilon}=\Gamma\quad\text{weakly.}
 \]
 \item In particular, this is true for every $\alpha>0$ if almost every $f_\theta$ is convex and Lipschitz with the constant $L_\theta$, $\int L_\theta^2\,\nu(d\theta)<\infty$, and there are weak types as in Theorem~\ref{thm:pp:weak-overlap-law}(1).
+\item Let $f$ and $u$ be general, and let the functions $K_\theta$ satisfy the condition on the span in (3). There is no hypothesis on the minimizers. Then for every $\delta>0$ there are a measurable $v:\Theta\to(0,\infty)$ with $|v-1|\le\delta$ and a minimizer $p_0$, such that the conclusion of (3) is true for $p_0$ and the activation functions $f_\theta+\varepsilon v_\theta u_\theta$. The function $v$ does not depend on the sizes $M_N$. If there are several minimizers, $p_0$ can depend on $v$.
 \end{enumerate}
 The law $\Gamma$ exists, it is unique, and it is ultrametric: $R_{1,2}\ge\min(R_{1,3},R_{2,3})$ almost surely.
 \end{theorem}
 \begin{proof}
   \leanok
-(1) Multiply $u_\theta$ by $1+(y-1)s_\theta$. This is a linear change of the energy in $y$. By the proof of Theorem~\ref{thm:pp:weak-overlap} the mean free energy, minus an affine function of $y$ and divided by $N\varepsilon^2$, converges for $y\in(0,2)$ to a polynomial in $y$. For fixed $\varepsilon$ the fluctuations of the free energy are $o(N)$, so they are also small on the scale $N\varepsilon^2$ in the iterated limit. Theorem~\ref{thm:sg:concentration-differentiability}(1) for the observable $\varepsilon W$ gives the claim.
+(1) Multiply $u_\theta$ by $1+(y-1)s_\theta$. This is a linear change of the energy in $y$. By the proof of Theorem~\ref{thm:pp:weak-overlap} the mean free energy, minus an affine function of $y$ and divided by $N\varepsilon^2$, converges for $y\in(0,2)$ to the function $L(y)$ of Lemma~\ref{lem:pp:weak-second-order-derivative}, which is differentiable at $y=1$. For fixed $\varepsilon$ the fluctuations of the free energy are $o(N)$, so they are also small on the scale $N\varepsilon^2$ in the iterated limit. Theorem~\ref{thm:sg:concentration-differentiability}(1) for the observable $\varepsilon W$ gives the claim.
 
 (2) If $u_i=0$, there is nothing to prove. Otherwise $f_i=0$. A constant that depends on the type can be subtracted from $u_\theta$, because this does not change the Gibbs measure. So we may assume $\mathbb Eu_\theta(G)=0$. This subtracts the constant $(\mathbb Eu_\theta(G))^2$ from $K_\theta$, and the identities do not change. Apply (1) with $M_N+1$ patterns to the indicator function $s$ of $\{i\}$, and Lemma~\ref{lem:pp:weak-identities} to the set $A$ of the patterns of the type $i$, with $\kappa=\nu(\{i\})K_i(R)$.
 
-(3) By (2) and Theorem~\ref{thm:pp:weak-overlap-law}(1) the conditions of Lemma~\ref{lem:sg:gg-moment-convergence}(3) are true for the functions $K_\theta$ with $\nu(\{\theta\})>0$. So the laws converge to a law in $\mathcal G_1$. One overlap has the law of $p_0$, and this determines the limit. (4) The minimizer is unique by Theorem~\ref{thm:pp:unique-minimizer}.
+(3) By (2) and Theorem~\ref{thm:pp:weak-overlap-law}(1) the conditions of Lemma~\ref{lem:sg:gg-moment-convergence}(3) are true for the functions $K_\theta$ with $\nu(\{\theta\})>0$. So the laws converge to a law in $\mathcal G_1$. One overlap has the law of $p_0$, and this determines the limit. (4) The minimizer is unique by Theorem~\ref{thm:pp:unique-minimizer}. (5) Take $v$ and $p_0$ from Lemma~\ref{lem:pp:selecting-strengths}. Since $v>0$, the functions $v_\theta^2K_\theta$ and $1$ have the same span as the functions $K_\theta$ and $1$. Apply (3).
 \end{proof}
 
 \begin{theorem}[The overlap is random without a constant minimizer]\label{thm:pp:weak-random-overlap}
@@ -10184,6 +10245,7 @@ The law $\Gamma$ exists, it is unique, and it is ultrametric: $R_{1,2}\ge\min(R_
         SpinGlasses.not_ae_eq_const_of_forall_lt_const,
         SpinGlasses.exists_tendsto_overlapArray_of_forall_ne,
         SpinGlasses.exists_tendsto_overlapArray_ne_dirac_of_convexOn,
+        SpinGlasses.exists_strength_tendsto_overlapArray_ne_dirac,
         SpinGlasses.exists_tendsto_overlapArray_ne_dirac_of_even,
         SpinGlasses.exists_tendsto_overlapArray_ne_dirac_log_cosh,
         SpinGlasses.exists_tendsto_overlapArray_ne_dirac_half_mul_sq}
@@ -10194,6 +10256,7 @@ The patterns of one type $o$ have the activation $f$, and their density is $\alp
 \begin{enumerate}
 \item Let $f(G)$ and $e^{f(G)}$ be integrable, and let the variational problem for $f$ and $\alpha$ have the unique minimizer $p_0$. Then $\lim_\varepsilon\lim_N\Lambda_{N,\varepsilon}=\Gamma$ weakly, where $\Gamma$ satisfies the Ghirlanda--Guerra identities and has the quantile path $p_0$.
 \item Let $f$ be convex and Lipschitz, and suppose that no constant path is a minimizer. Then the limit $\Gamma$ exists, and $R_{1,2}$ is not equal to a constant almost surely under $\Gamma$.
+\item Let $f(G)$ and $e^{f(G)}$ be integrable, and suppose that no constant path is a minimizer. The function $f$ need not be convex, and there can be several minimizers. Then for every $\delta>0$ there is a measurable $v:\Theta\to(0,\infty)$ with $|v-1|\le\delta$, such that the conclusion of (2) is true for the weak activations $\varepsilon v_\theta u_\theta$.
 \end{enumerate}
 The conclusion of (2) is true in these cases:
 \begin{enumerate}
@@ -10204,7 +10267,7 @@ The conclusion of (2) is true in these cases:
 \end{theorem}
 \begin{proof}
   \leanok
-(1) The mean of $V_{f_\theta}(q)$ over the types is $\nu(\{o\})V_f(q)$, so the variational problem for the types is the one for $f$ and $\alpha$. Theorem~\ref{thm:pp:weak-overlap-array}(3) applies, and the functions $K_n$ have a dense span as in Theorem~\ref{thm:pp:weak-overlap-law}. (2) The minimizer $p_0$ exists, and it is unique by Theorem~\ref{thm:pp:unique-minimizer}. It is not constant, so $R_{1,2}$ is not constant by Definition~\ref{def:pp:quantile-path}.
+(1) The mean of $V_{f_\theta}(q)$ over the types is $\nu(\{o\})V_f(q)$, so the variational problem for the types is the one for $f$ and $\alpha$. Theorem~\ref{thm:pp:weak-overlap-array}(3) applies, and the functions $K_n$ have a dense span as in Theorem~\ref{thm:pp:weak-overlap-law}. (2) The minimizer $p_0$ exists, and it is unique by Theorem~\ref{thm:pp:unique-minimizer}. It is not constant, so $R_{1,2}$ is not constant by Definition~\ref{def:pp:quantile-path}. (3) In the same way, apply Theorem~\ref{thm:pp:weak-overlap-array}(5) and use that $p_0$ is not constant.
 
 For (a) and (b) use Theorem~\ref{thm:pp:even-instability}. For (c) the condition $b<1$ makes $e^{f(G)}$ integrable. Then $D_q(0)>0$ for every path $q$, and $V_f=W_b$: this is Lemma~\ref{lem:pp:quadratic-path-value}(1) with $g_n=f$ for step paths, and both sides are continuous. So the minimizer is unique by Lemma~\ref{lem:pp:quadratic-strict-convexity} and not constant by Theorem~\ref{thm:pp:gaussian-hopfield-instability}. Apply (1).
 \end{proof}
@@ -10212,7 +10275,7 @@ For (a) and (b) use Theorem~\ref{thm:pp:even-instability}. For (c) the condition
 \begin{remark}[What the weak patterns do not give]\label{rem:pp:weak-scope}
 \begin{enumerate}
 \item The statements are for the model with the extra patterns, not for the model with $\varepsilon=0$. A positive fraction $1-\nu_0$ of the patterns is weak. The limits for $N\to\infty$ and $\varepsilon\to0$ are not exchanged. Corollary~\ref{cor:pp:weak-diagonal} has one sequence $\varepsilon_N\to0$ without a rate, and the converse in Theorem~\ref{thm:pp:weak-concentration}(2) is not stated for such sequences.
-\item Theorem~\ref{thm:pp:weak-overlap-array} needs a unique minimizer. If there are several minimizers, the Ghirlanda--Guerra identities are not proved for this perturbation, and Theorem~\ref{thm:pp:weak-overlap} only gives limits of means over the types.
+\item If there are several minimizers, Theorem~\ref{thm:pp:weak-overlap-array}(5) gives the law of all overlaps only for certain strengths of the weak patterns, which can be arbitrarily close to the given strengths. The limit can depend on the strengths. For given strengths that select no minimizer, the Ghirlanda--Guerra identities are not proved, and Theorem~\ref{thm:pp:weak-overlap} only gives limits of means over the types.
 \item Theorem~\ref{thm:pp:limiting-overlaps} also gives the laws of all overlaps. It is for $f\in C^3(\mathbb R)$ with compact support, for most parameters of a perturbation of the order $o(N)$, and for sizes of density one. Theorems~\ref{thm:pp:weak-concentration} and~\ref{thm:pp:weak-overlap-array} have all sizes and all $f$ with the integrability conditions, in particular all $f$ of linear growth, but a positive fraction of the patterns is weak. They contain convex functions such as $\log\cosh$, for which the criterion \eqref{eq:pp:constant-criterion} is necessary and sufficient.
 \item The types can be in any probability space. Only the two types $i$ and $j$ of Theorem~\ref{thm:pp:weak-concentration} must have positive probability. For types without atoms Theorem~\ref{thm:pp:weak-overlap} gives limits of means over sets of types, or limits for almost every type if they are assumed to exist.
 \end{enumerate}

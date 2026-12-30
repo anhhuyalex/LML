@@ -43,6 +43,8 @@ statement about the model without them.
   activation function with integrability conditions and a unique minimizer.
 * `SpinGlasses.exists_tendsto_overlapArray_ne_dirac_of_convexOn`: a random overlap for convex
   Lipschitz functions, if no constant path is a minimizer.
+* `SpinGlasses.exists_strength_tendsto_overlapArray_ne_dirac`: the same without convexity, for
+  strengths of the weak patterns that are arbitrarily close to `1`.
 * `SpinGlasses.exists_tendsto_overlapArray_ne_dirac_of_even`: a random overlap for even convex
   Lipschitz functions with `α F''(0)² > 1`, where `F x = log 𝔼 exp f(x + G)`.
 * `SpinGlasses.exists_tendsto_overlapArray_ne_dirac_log_cosh`: the function `log cosh (γ x)` with
@@ -122,7 +124,9 @@ theorem exists_tendsto_overlapArray_of_forall_ne (hm : Measurable (f o))
   refine ⟨Γ, hΓ, hq, tendsto_overlapArray_weak_patterns_of_dense_span
     (isIntegrableActivation_of_forall_ne hm hf he hf0)
     (fun θ => (eq_or_ne θ o).symm.imp (hf0 θ) fun hθ => by rw [hθ, hu0]) hu hB (fun _ _ _ => rfl)
-    (dense_span_overlapFunction_sin_add_cos hi ha hν) hβ hM (fun p hp hpP => ?_) hΓ hq hΛ⟩
+    (dense_span_overlapFunction_sin_add_cos hi ha hν) hβ hM
+    ((isIntegrableActivation_of_forall_ne hm hf he hf0).isSelectedMinimizer_of_forall_ae_eq hβ.le
+      hp₀ fun p hp hpP => ?_) hΓ hq hΛ⟩
   rw [randomPerceptronParisiValue_eq_of_forall_ne hm hf he hf0 hβ.le,
     integral_monotonePathRecursion_eq_mul_of_forall_ne hf0 hp, ← mul_assoc, ← hα] at hpP
   exact huniq p hp hpP
@@ -162,6 +166,45 @@ theorem exists_tendsto_overlapArray_ne_dirac_of_convexOn {L : ℝ≥0} (hL : Lip
       hp₀ hpP h) hΛ
   exact ⟨Γ, hΓ, fun c => hq.map_eq_dirac_iff.not.2
     (not_ae_eq_const_of_forall_lt_const hm he.1 he.2 hP hp₀ h c), hlim⟩
+
+/-- **The overlap is random if no constant path is a minimizer, for general activations.** Let `f o`
+and `exp f o` be integrable for the Gaussian law, and let every constant path have a value larger
+than the variational value for `f o` and `α`. The function `f o` need not be convex, and there can
+be several minimizers. Let the weak functions be as in `exists_tendsto_overlapArray_of_forall_ne`.
+Then for each `δ > 0` there are strengths `v > 0` with `|v - 1| ≤ δ`, such that for the weak
+functions `ε v θ u θ` the law of the array of all overlaps converges to a law `Γ` with the
+Ghirlanda–Guerra identities, and the overlap of two replicas is not equal to a constant under
+`Γ`. -/
+theorem exists_strength_tendsto_overlapArray_ne_dirac (hm : Measurable (f o))
+    (hf : Integrable (f o) (gaussianReal 0 1))
+    (he : Integrable (fun y => Real.exp (f o y)) (gaussianReal 0 1))
+    (hf0 : ∀ θ, θ ≠ o → f θ = 0) (hu0 : u o = 0)
+    (hu : Measurable (uncurry u)) (hB : ∀ θ x, |u θ x| ≤ B)
+    (hi : ∀ n, u (i n) = fun x => a n * (Real.sin (√(n + 1) * x) + Real.cos (√(n + 1) * x)))
+    (ha : ∀ n, a n ≠ 0) (hν : ∀ n, ν.real {i n} ≠ 0) (hβ : 0 < β) (hα : α = β * ν.real {o})
+    (hP : ∀ q ∈ Icc (0 : ℝ) 1, (perceptronParisiValue (f o) α : EReal) <
+      ((α * stepPathRecursion (f o) 1 1 (fun p => p) κ[q] : ℝ) : EReal) +
+        isingEntropy (stepPath 1 (fun p => p) κ[q])) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ v : Θ → ℝ, Measurable v ∧ (∀ θ, 0 < v θ) ∧ (∀ θ, |v θ - 1| ≤ δ) ∧
+      ∃ Γ : ProbabilityMeasure (ℕ → ℕ → ℝ), IsGhirlandaGuerraOverlapLaw 1 Γ.toMeasure ∧
+        (∀ c, (Γ.toMeasure.map fun R => R 0 1) ≠ Measure.dirac c) ∧
+        ∀ M : ℕ → ℕ, Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 β) →
+          ∀ Λ : ℝ × ℕ → ProbabilityMeasure (ℕ → ℕ → ℝ),
+            (∀ q, (Λ q).toMeasure = ((Measure.pi fun _ : Fin (M q.2) =>
+              typedPatternLaw[ν, q.2]).bind fun x => Measure.infinitePi fun _ : ℕ =>
+                typedGibbs[q.2, fun θ x => f θ x + q.1 * (v θ * u θ x), x]).map
+                  fun σ l l' => overlap[q.2, σ l, σ l']) →
+            Tendsto Λ ((𝓝[≠] 0).curry atTop) (𝓝 Γ) := by
+  obtain ⟨v, hvm, hv0, hv1, p₀, Γ, hmin, hq, hΓ, hlim⟩ :=
+    exists_strength_tendsto_overlapArray_of_dense_span
+      (isIntegrableActivation_of_forall_ne (ν := ν) hm hf he hf0)
+      (fun θ => (eq_or_ne θ o).symm.imp (hf0 θ) fun hθ => by rw [hθ, hu0]) hu hB (fun _ _ _ => rfl)
+      (dense_span_overlapFunction_sin_add_cos hi ha hν) hβ hδ
+  refine ⟨v, hvm, hv0, hv1, Γ, hΓ, fun c => hq.map_eq_dirac_iff.not.2
+    (not_ae_eq_const_of_forall_lt_const hm hf he hP hq.isMonotonePath ?_ c), hlim⟩
+  rwa [randomPerceptronParisiValue_eq_of_forall_ne hm hf he hf0 hβ.le,
+    integral_monotonePathRecursion_eq_mul_of_forall_ne hf0 hq.isMonotonePath, ← mul_assoc, ← hα]
+      at hmin
 
 /-- **The overlap is random for even convex activations at high density.** Let `f o` be even, convex
 and Lipschitz, and let `α F''(0)² > 1` with `F x = log 𝔼 exp (f o (x + G))` for a standard Gaussian

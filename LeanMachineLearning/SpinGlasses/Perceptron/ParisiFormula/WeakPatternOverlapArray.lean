@@ -24,6 +24,7 @@ import LeanMachineLearning.SpinGlasses.Basic
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ActivationMinimizerUniqueness
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathFunctionalSemicontinuity
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternGhirlandaGuerra
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternSelection
 public import Mathlib.Probability.ProductMeasure
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 
@@ -31,12 +32,13 @@ import TauCeti.Analysis.Matrix.PosSemidef.Basic
 # The law of all overlaps in the presence of weak patterns
 
 This file proves that the law of the infinite array of overlaps `R(σˡ, σˡ')` of replicas of the
-Ising perceptron converges, if the minimizer `p₀` of the variational problem is unique. The Gibbs
-measure contains extra patterns with weak activation functions `ε u`, and `ε → 0` after `N → ∞`. The
-limit `Γ` is the only law of a Gram array with the Ghirlanda–Guerra identities such that one overlap
-has the law of `p₀`. Such a law exists by `IsMonotonePath.exists_isGhirlandaGuerraOverlapLaw`. By
-Panchenko's theorem, `Γ` is ultrametric (`IsGhirlandaGuerraOverlapLaw.ae_min_le`). So the
-perceptron satisfies the ultrametric picture of the phase without replica symmetry in this limit.
+Ising perceptron converges, if the weak patterns select one minimizer `p₀` of the variational
+problem (`IsSelectedMinimizer`). This is true if the minimizer is unique. The Gibbs measure contains
+extra patterns with weak activation functions `ε u`, and `ε → 0` after `N → ∞`. The limit `Γ` is the
+only law of a Gram array with the Ghirlanda–Guerra identities such that one overlap has the law of
+`p₀`. Such a law exists by `IsMonotonePath.exists_isGhirlandaGuerraOverlapLaw`. By Panchenko's
+theorem, `Γ` is ultrametric (`IsGhirlandaGuerraOverlapLaw.ae_min_le`). So the perceptron satisfies
+the ultrametric picture of the phase without replica symmetry in this limit.
 
 The proof uses three facts:
 
@@ -56,6 +58,9 @@ limit.
   the limit.
 * `SpinGlasses.tendsto_overlapArray_weak_patterns_of_dense_span`: the convergence of the law of the
   array.
+* `SpinGlasses.exists_strength_tendsto_overlapArray_of_dense_span`: every integrable activation, for
+  strengths of the weak patterns that are arbitrarily close to `1`. There is no hypothesis on the
+  minimizers.
 * `SpinGlasses.exists_tendsto_overlapArray_of_convexOn`: convex Lipschitz activation functions,
   without a hypothesis on the minimizer.
 
@@ -143,8 +148,8 @@ private theorem ghirlandaGuerra_defect_overlapArray_eq {F : Θ → ℝ → ℝ}
 
 variable [MeasurableSingletonClass Θ]
 
-/-- **The Ghirlanda–Guerra identities for the law of the array.** Suppose that every minimizer of
-the variational problem for `f` is equal to `p₀` almost everywhere. Let the type `i` have positive
+/-- **The Ghirlanda–Guerra identities for the law of the array.** Let `p₀` be the minimizer of the
+variational problem for `f` that the weak patterns select. Let the type `i` have positive
 probability, and let the continuous function `ψ` be the overlap function `K i` of `u i`. Then the
 identities for `ψ` and all monomials of the overlaps of `n` replicas hold in the limit. -/
 theorem tendsto_ghirlandaGuerra_defect_overlapArray_weak
@@ -154,10 +159,8 @@ theorem tendsto_ghirlandaGuerra_defect_overlapArray_weak
       ∫ z : ℝ × ℝ, u θ z.1 * u θ (r * z.1 + √(1 - r ^ 2) * z.2)
         ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = K θ r) (hα : 0 < α)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α))
-    (huniq : ∀ p, IsMonotonePath 1 p →
-      ((α * ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν : ℝ) : EReal) + isingEntropy p =
-        randomPerceptronParisiValue ν f α → p =ᵐ[volume.restrict (Ioo 0 1)] p₀)
-    (hi : ν.real {i} ≠ 0) {ψ : C(Icc (-1 : ℝ) 1, ℝ)} (hψ : ∀ r, ψ r = K i r)
+    (hp₀ : IsSelectedMinimizer ν f K α p₀) (hi : ν.real {i} ≠ 0) {ψ : C(Icc (-1 : ℝ) 1, ℝ)}
+    (hψ : ∀ r, ψ r = K i r)
     {Λ : ℝ × ℕ → Measure (ℕ → ℕ → ℝ)}
     (hΛ : ∀ q, Λ q = ((Measure.pi fun _ : Fin (M q.2) => typedPatternLaw[ν, q.2]).bind fun x =>
       Measure.infinitePi fun _ : ℕ => typedGibbs[q.2, fun θ x => f θ x + q.1 * u θ x, x]).map
@@ -170,8 +173,6 @@ theorem tendsto_ghirlandaGuerra_defect_overlapArray_weak
   rcases (hfu i).symm with hui | hfi
   · have h (r : Icc (-1 : ℝ) 1) : ψ r = 0 := by rw [hψ, ← hK i r r.property]; simp [hui]
     simp [h]
-  obtain ⟨p, hp, hmin⟩ := hf.exists_isMonotonePath_eq_randomPerceptronParisiValue hα.le
-  have hp0 := huniq p hp hmin
   -- the centered weak functions
   let c (θ : Θ) : ℝ := ∫ x, u θ x ∂gaussianReal 0 1
   have hcm : Measurable c := hu.stronglyMeasurable.integral_prod_right'.measurable
@@ -194,8 +195,12 @@ theorem tendsto_ghirlandaGuerra_defect_overlapArray_weak
     (fun θ r hr => by
       rw [← hK θ r hr]
       exact (integral_sub_mul_sub_gaussianReal_correlated (hL θ) (hL θ) hr rfl rfl).trans
-        (congrArg _ (sq _).symm)) hα hM hp hmin
-    (fun p' hp' h => (huniq p' hp' h).trans hp0.symm) (measureReal_nonneg.lt_of_ne' hi) hfi (by
+        (congrArg _ (sq _).symm)) hα hM
+    (hp₀.sub_const hu hB hK (.of_bound (hcm.pow_const 2).aestronglyMeasurable (B ^ 2)
+      (ae_of_all _ fun θ => by
+        rw [norm_pow]
+        exact pow_le_pow_left₀ (norm_nonneg _) (hcB θ) 2)))
+    (measureReal_nonneg.lt_of_ne' hi) hfi (by
       rw [integral_sub ((hL i).integrable one_le_two) (integrable_const _)]
       simp [c]) j
     (Φ := fun q σ => ∏ e : {p : Fin n × Fin n // p.1 ≠ p.2},
@@ -211,10 +216,10 @@ theorem tendsto_ghirlandaGuerra_defect_overlapArray_weak
 /-- **The law of all overlaps converges.** Let `f`, `u` and `K` be as in
 `tendsto_integral_comp_overlap_weak_patterns_of_dense_span`: `f θ = 0` or `u θ = 0` for every type,
 the function `u` is bounded, and the overlap functions `K θ` of the types of positive probability
-and the constant `1` have a dense span in `C([-1, 1], ℝ)`. Suppose that every minimizer of the
-variational problem for `f` is equal to `p₀` almost everywhere. Let `Γ` be the law of a Gram array
-with the Ghirlanda–Guerra identities such that one entry has the law of `p₀`; there is exactly one
-such law. Let `Λ (ε, N)` be the law of the overlaps of infinitely many replicas for the activation
+and the constant `1` have a dense span in `C([-1, 1], ℝ)`. Let `p₀` be the minimizer of the
+variational problem for `f` that the weak patterns select. Let `Γ` be the law of a Gram array with
+the Ghirlanda–Guerra identities such that one entry has the law of `p₀`; there is exactly one such
+law. Let `Λ (ε, N)` be the law of the overlaps of infinitely many replicas for the activation
 functions `f + ε u`. Then `Λ (ε, N) → Γ`, first for `N → ∞` and then for `ε → 0`. -/
 theorem tendsto_overlapArray_weak_patterns_of_dense_span
     (hf : IsIntegrableActivation ν f) (hfu : ∀ θ, f θ = 0 ∨ u θ = 0)
@@ -225,11 +230,8 @@ theorem tendsto_overlapArray_weak_patterns_of_dense_span
     (hd : Dense (Submodule.span ℝ (insert 1 {ψ : C(Icc (-1 : ℝ) 1, ℝ) |
       ∃ θ, ν.real {θ} ≠ 0 ∧ ∀ r, ψ r = K θ r}) : Set C(Icc (-1 : ℝ) 1, ℝ))) (hα : 0 < α)
     (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α))
-    (huniq : ∀ p, IsMonotonePath 1 p →
-      ((α * ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν : ℝ) : EReal) + isingEntropy p =
-        randomPerceptronParisiValue ν f α → p =ᵐ[volume.restrict (Ioo 0 1)] p₀)
-    {Γ : ProbabilityMeasure (ℕ → ℕ → ℝ)} (hΓ : IsGhirlandaGuerraOverlapLaw 1 Γ.toMeasure)
-    (hp₀ : IsQuantilePath Γ.toMeasure p₀)
+    (hp₀ : IsSelectedMinimizer ν f K α p₀) {Γ : ProbabilityMeasure (ℕ → ℕ → ℝ)}
+    (hΓ : IsGhirlandaGuerraOverlapLaw 1 Γ.toMeasure) (hq : IsQuantilePath Γ.toMeasure p₀)
     {Λ : ℝ × ℕ → ProbabilityMeasure (ℕ → ℕ → ℝ)}
     (hΛ : ∀ q, (Λ q).toMeasure = ((Measure.pi fun _ : Fin (M q.2) => typedPatternLaw[ν, q.2]).bind
       fun x => Measure.infinitePi fun _ : ℕ =>
@@ -252,18 +254,79 @@ theorem tendsto_overlapArray_weak_patterns_of_dense_span
       Tendsto (fun q => ∫ R, entry[ψ, R 0 1] ∂(Λ q).toMeasure) ((𝓝[≠] 0).curry atTop)
         (𝓝 (∫ r in (0 : ℝ)..1, entry[ψ, p₀ r])) :=
     (tendsto_integral_comp_overlap_weak_patterns_of_dense_span hf hfu hu hB hK hd hα hM
-      hp₀.isMonotonePath huniq (φ := fun r => entry[ψ, r]) (by fun_prop)).congr fun q =>
+      hp₀ (φ := fun r => entry[ψ, r]) (by fun_prop)).congr fun q =>
         (integral_entry_overlapArray (hmeas q) _ _ (hΛ q) ψ).symm
   obtain ⟨Γ', hΓ', hlim, hint⟩ := exists_tendsto_isGhirlandaGuerraOverlapLaw_of_dense_span
     (hlaw.mono fun _ h => h.1) (hlaw.mono fun _ h => h.2) hd (fun ψ _ => hone ψ) (by
       rintro n j m ψ ⟨θ, hθ, hψ⟩
-      exact tendsto_ghirlandaGuerra_defect_overlapArray_weak hf hfu hu hB hK hα hM huniq hθ hψ hΛ
+      exact tendsto_ghirlandaGuerra_defect_overlapArray_weak hf hfu hu hB hK hα hM hp₀ hθ hψ hΛ
         n j m)
   convert hlim
   refine ProbabilityMeasure.toMeasure_injective (hΓ.eq_of_dense_span hΓ' hd fun ψ hψ => ?_)
   rw [hint ψ hψ]
-  exact (hp₀.integral_comp (φ := fun r => entry[ψ, r])
+  exact (hq.integral_comp (φ := fun r => entry[ψ, r])
     (Continuous.stronglyMeasurable (by fun_prop))).symm
+
+/-- **The law of all overlaps for almost equal strengths, without a hypothesis on the minimizers.**
+Let `f` be an integrable activation, and let `u` be bounded weak functions with `f θ = 0` or
+`u θ = 0` for every type. Suppose that the constant `1` and the overlap functions `K θ` of the types
+of positive probability have a dense span in `C([-1, 1], ℝ)`. Then for each `δ > 0` there are
+strengths `v > 0` with `|v - 1| ≤ δ` and a minimizer `p₀` of the variational problem for `f`, such
+that the law of the overlaps for the activation functions `f θ + ε v θ u θ` converges to the law `Γ`
+with the Ghirlanda–Guerra identities and the quantile path `p₀`. The strengths depend on `f`, `u`,
+`α` and `δ`, but not on the sizes. If there are several minimizers, `p₀` can depend on the
+strengths. -/
+theorem exists_strength_tendsto_overlapArray_of_dense_span
+    (hf : IsIntegrableActivation ν f) (hfu : ∀ θ, f θ = 0 ∨ u θ = 0)
+    (hu : Measurable (uncurry u)) (hB : ∀ θ x, |u θ x| ≤ B)
+    (hK : ∀ θ, ∀ r ∈ Icc (-1 : ℝ) 1,
+      ∫ z : ℝ × ℝ, u θ z.1 * u θ (r * z.1 + √(1 - r ^ 2) * z.2)
+        ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = K θ r)
+    (hd : Dense (Submodule.span ℝ (insert 1 {ψ : C(Icc (-1 : ℝ) 1, ℝ) |
+      ∃ θ, ν.real {θ} ≠ 0 ∧ ∀ r, ψ r = K θ r}) : Set C(Icc (-1 : ℝ) 1, ℝ))) (hα : 0 < α)
+    {δ : ℝ} (hδ : 0 < δ) :
+    ∃ v : Θ → ℝ, Measurable v ∧ (∀ θ, 0 < v θ) ∧ (∀ θ, |v θ - 1| ≤ δ) ∧
+      ∃ (p₀ : ℝ → ℝ) (Γ : ProbabilityMeasure (ℕ → ℕ → ℝ)),
+        ((α * ∫ θ, monotonePathRecursion (f θ) 1 p₀ ∂ν : ℝ) : EReal) + isingEntropy p₀ =
+          randomPerceptronParisiValue ν f α ∧
+        IsQuantilePath Γ.toMeasure p₀ ∧ IsGhirlandaGuerraOverlapLaw 1 Γ.toMeasure ∧
+        ∀ M : ℕ → ℕ, Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α) →
+          ∀ Λ : ℝ × ℕ → ProbabilityMeasure (ℕ → ℕ → ℝ),
+            (∀ q, (Λ q).toMeasure = ((Measure.pi fun _ : Fin (M q.2) =>
+              typedPatternLaw[ν, q.2]).bind fun x => Measure.infinitePi fun _ : ℕ =>
+                typedGibbs[q.2, fun θ x => f θ x + q.1 * (v θ * u θ x), x]).map
+                  fun σ l l' => overlap[q.2, σ l, σ l']) →
+            Tendsto Λ ((𝓝[≠] 0).curry atTop) (𝓝 Γ) := by
+  -- the bound `η` for the change of the strengths
+  let η : ℝ := min δ (1 / 2)
+  have hη : 0 < η := lt_min hδ (by norm_num)
+  have hηB : η / (B ^ 2 + 1) * B ^ 2 ≤ η := by
+    rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
+    exact mul_le_mul_of_nonneg_left (by linarith) hη.le
+  obtain ⟨v, hvm, hv1, p₀, hp₀⟩ := hf.exists_strength_isSelectedMinimizer hu hB hK hα.le
+    (δ := η / (B ^ 2 + 1)) (by positivity)
+    (hηB.trans_lt ((min_le_right _ _).trans_lt (by norm_num)))
+  have hv2 (θ : Θ) := (hv1 θ).trans hηB
+  have hv0 (θ : Θ) : 0 < v θ := by
+    linarith [(abs_le.1 ((hv2 θ).trans (min_le_right _ _))).1]
+  have hvB (θ : Θ) : |v θ| ≤ 2 := abs_le.2 ⟨by linarith [hv0 θ], by
+    linarith [(abs_le.1 ((hv2 θ).trans (min_le_right _ _))).2]⟩
+  obtain ⟨Γ, hΓ, hq⟩ := hp₀.isMonotonePath.exists_isGhirlandaGuerraOverlapLaw
+  refine ⟨v, hvm, hv0, fun θ => (hv2 θ).trans (min_le_left _ _), p₀, Γ, hp₀.add_isingEntropy_eq, hq,
+    hΓ, fun M hM Λ hΛ => tendsto_overlapArray_weak_patterns_of_dense_span
+      (u := fun θ x => v θ * u θ x) (K := fun θ r => v θ ^ 2 * K θ r) (B := 2 * B) hf
+      (fun θ => (hfu θ).imp_right fun h => by funext x; simp [h])
+      ((hvm.comp measurable_fst).mul hu) (fun θ x => (abs_mul _ _).trans_le (mul_le_mul (hvB θ)
+        (hB θ x) (abs_nonneg _) two_pos.le)) (fun θ r hr => ?_) ?_ hα hM hp₀ hΓ hq hΛ⟩
+  · rw [← hK θ r hr, ← integral_const_mul]
+    exact integral_congr_ae (ae_of_all _ fun z => by ring)
+  -- the overlap functions `v θ ^ 2 * K θ` have the same span
+  refine hd.mono (Submodule.span_le.2 ?_)
+  rintro ψ (rfl | ⟨θ, hθ, hψ⟩)
+  · exact Submodule.subset_span (mem_insert _ _)
+  refine (Submodule.smul_mem_iff _ (pow_ne_zero 2 (hv0 θ).ne')).1
+    (Submodule.subset_span (.inr ⟨θ, hθ, fun r => ?_⟩))
+  rw [smul_apply, smul_eq_mul, hψ]
 
 /-- **The law of all overlaps for random convex activation functions.** Let almost every `f θ` be
 convex and Lipschitz with a square integrable Lipschitz constant, and let the weak functions be the
@@ -293,7 +356,8 @@ theorem exists_tendsto_overlapArray_of_convexOn {L : Θ → ℝ≥0}
   obtain ⟨Γ, hΓ, hq⟩ := hp₀.exists_isGhirlandaGuerraOverlapLaw
   exact ⟨p₀, Γ, h, hq, hΓ, tendsto_overlapArray_weak_patterns_of_dense_span hf hfu hu hB
     (fun _ _ _ => rfl) (dense_span_overlapFunction_sin_add_cos hi ha hν) hα hM
-      (fun p hp hpP => hf.ae_eq_of_add_isingEntropy_eq_randomPerceptronParisiValue hL2 hL
-        hconv hα.le hp hp₀ hpP h) hΓ hq hΛ⟩
+      (hf.isSelectedMinimizer_of_forall_ae_eq hα.le hp₀ fun p hp hpP =>
+        hf.ae_eq_of_add_isingEntropy_eq_randomPerceptronParisiValue hL2 hL hconv hα.le hp hp₀ hpP h)
+      hΓ hq hΛ⟩
 
 end SpinGlasses

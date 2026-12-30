@@ -12,11 +12,10 @@ import LeanMachineLearning.ForMathlib.Probability.Gibbs.WeakIndependentEnergy
 import LeanMachineLearning.SpinGlasses.Basic
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ConcentrationAtDifferentiability
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFormula
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternLimit
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternOverlap
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternRecursion
-import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternValue
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternSelection
 
 /-!
 # The Ghirlanda–Guerra identities for the perceptron with weak patterns
@@ -166,12 +165,12 @@ private theorem tendsto_mean_sub_affine_div
     linear_combination mul_inv_cancel_left₀ hq2 I
   exact h _
 
-/-- **The energy of the weak patterns is concentrated.** Let `p₀` be a minimizer of the variational
-problem for `f`. Suppose that, for all `y ∈ (0, 2)`, no minimizer `p` for `f` has a larger value of
-`∫ (1 + (y - 1) s θ)² ∫ K θ (p(r)) dr ν(dθ)`; this is true if the minimizer is unique. Let
-`W = ∑ a, s (θ a) u (θ a) (·)` be the energy of the weak patterns with the weights `|s| ≤ 1`. Then
-`𝔼⟨|W - 𝔼⟨W⟩|⟩ = o(N |ε|)` for the activation functions `f + ε u`, first for `N → ∞` and then for
-`ε → 0`. -/
+/-- **The energy of the weak patterns is concentrated.** Among the minimizers of the variational
+problem for `f`, let `p₀` have the largest mean of `∫ K θ (p(r)) dr`. Suppose that every other
+minimizer with this mean has the same mean of `s θ ∫ K θ (p(r)) dr` as `p₀`. This is true for the
+minimizer that the weak patterns select (`IsSelectedMinimizer`). Let `W = ∑ a, s (θ a) u (θ a) (·)`
+be the energy of the weak patterns with the weights `|s| ≤ 1`. Then `𝔼⟨|W - 𝔼⟨W⟩|⟩ = o(N |ε|)` for
+the activation functions `f + ε u`, first for `N → ∞` and then for `ε → 0`. -/
 theorem tendsto_integral_integral_abs_sub_weak
     (hf : IsIntegrableActivation ν f) (hfu : ∀ θ, f θ = 0 ∨ u θ = 0)
     (hu : Measurable (uncurry u)) (hB : ∀ θ x, |u θ x| ≤ B) (hsm : Measurable s)
@@ -183,11 +182,16 @@ theorem tendsto_integral_integral_abs_sub_weak
     (hp₀ : IsMonotonePath 1 p₀)
     (hmin : ((α * ∫ θ, monotonePathRecursion (f θ) 1 p₀ ∂ν : ℝ) : EReal) + isingEntropy p₀ =
       randomPerceptronParisiValue ν f α)
-    (hmax : ∀ y ∈ Ioo (0 : ℝ) 2, ∀ p, IsMonotonePath 1 p →
+    (hmax : ∀ p, IsMonotonePath 1 p →
       ((α * ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν : ℝ) : EReal) + isingEntropy p =
         randomPerceptronParisiValue ν f α →
-      ∫ θ, (1 + (y - 1) * s θ) ^ 2 * (∫ r in (0 : ℝ)..1, K θ (p r)) ∂ν ≤
-        ∫ θ, (1 + (y - 1) * s θ) ^ 2 * (∫ r in (0 : ℝ)..1, K θ (p₀ r)) ∂ν) :
+      ∫ θ, (∫ r in (0 : ℝ)..1, K θ (p r)) ∂ν ≤ ∫ θ, (∫ r in (0 : ℝ)..1, K θ (p₀ r)) ∂ν)
+    (huniq : ∀ p, IsMonotonePath 1 p →
+      ((α * ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν : ℝ) : EReal) + isingEntropy p =
+        randomPerceptronParisiValue ν f α →
+      ∫ θ, (∫ r in (0 : ℝ)..1, K θ (p r)) ∂ν = ∫ θ, (∫ r in (0 : ℝ)..1, K θ (p₀ r)) ∂ν →
+        ∫ θ, s θ * (∫ r in (0 : ℝ)..1, K θ (p r)) ∂ν =
+          ∫ θ, s θ * (∫ r in (0 : ℝ)..1, K θ (p₀ r)) ∂ν) :
     Tendsto (fun q : ℝ × ℕ => (∫ x, ∫ σ, |∑ a, typedEnergy[q.2, fun θ x => s θ * u θ x] σ (x a) -
           ∫ x, ∫ σ, ∑ a, typedEnergy[q.2, fun θ x => s θ * u θ x] σ (x a)
             ∂typedGibbs[q.2, fun θ x => f θ x + q.1 * u θ x, x]
@@ -202,8 +206,8 @@ theorem tendsto_integral_integral_abs_sub_weak
   have hε0 : ∀ᶠ q : ℝ × ℕ in (𝓝[≠] 0).curry atTop, q.1 ≠ 0 :=
     (tendsto_fst.mono_left hle).eventually eventually_mem_nhdsWithin
   -- the second-order term of the free energy is a differentiable function of `y`
-  have hg := (hasDerivAt_integral_sq_mul hsm hs ((integrable_integral_pow (ν := ν) hu hB 2).sub
-    (integrable_integral_overlapFunction (ν := ν) hu hB hK hp₀))).const_mul (α / 2)
+  obtain ⟨g, hg, hg'⟩ := exists_tendsto_randomPerceptronParisiValue_rescaled_and_hasDerivAt hf hfu
+    hu hB hsm hs hK hα hp₀ hmin hmax huniq
   have hWm (q : ℝ × ℕ) (σ : Fin q.2 → ℤˣ) : Measurable fun x : Fin (M q.2) → Θ × (Fin q.2 → ℝ) =>
       ∑ a, typedEnergy[q.2, fun θ x => s θ * u θ x] σ (x a) := Finset.measurable_fun_sum _
     fun a _ => (measurable_typedEnergy hsu σ).comp (measurable_pi_apply a)
@@ -231,11 +235,9 @@ theorem tendsto_integral_integral_abs_sub_weak
       ).integrable_isingPatternFreeEnergy hq (M q.2)).add (integrable_const _))
     tendsto_mul_sq_curry_atTop (t := 1) (eventually_mem_nhds_iff.2 (Ioo_mem_nhds zero_lt_one
       one_lt_two) |>.mono fun y hy => tendsto_mean_sub_affine_div hf hu hB hsm hs
-        (tendsto_rescaled_isingPatternFreeEnergy hf hu hB hsm hs hM
-          (tendsto_randomPerceptronParisiValue_rescaled hf hfu hu hB hsm hs hK hα hp₀ hmin
-            (mem_of_mem_nhds hy) (hmax y (mem_of_mem_nhds hy)))))
+        (tendsto_rescaled_isingPatternFreeEnergy hf hu hB hsm hs hM (hg y (mem_of_mem_nhds hy))))
     (.of_forall fun y => tendsto_fluctuation hf hu hB hsm hs hM y fun q => q.2 * Real.log 2)
-    hg.differentiableAt fun _ => rfl
+    hg'.differentiableAt fun _ => rfl
   refine key.congr' (hε0.mono fun q hq => ?_)
   simp only [one_mul, sub_add_cancel, integral_const_mul, ← mul_sub, abs_mul]
   rw [← sq_abs q.1]
@@ -308,12 +310,7 @@ private theorem tendsto_integral_integral_abs_sub_weak_singleton
     (hK : ∀ θ, ∀ r ∈ Icc (-1 : ℝ) 1,
       ∫ z : ℝ × ℝ, u θ z.1 * u θ (r * z.1 + √(1 - r ^ 2) * z.2)
         ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = K θ r) (hα : 0 < α)
-    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) (hp₀ : IsMonotonePath 1 p₀)
-    (hmin : ((α * ∫ θ, monotonePathRecursion (f θ) 1 p₀ ∂ν : ℝ) : EReal) + isingEntropy p₀ =
-      randomPerceptronParisiValue ν f α)
-    (huniq : ∀ p, IsMonotonePath 1 p →
-      ((α * ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν : ℝ) : EReal) + isingEntropy p =
-        randomPerceptronParisiValue ν f α → p =ᵐ[volume.restrict (Ioo 0 1)] p₀) :
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) (hp₀ : IsSelectedMinimizer ν f K α p₀) :
     Tendsto (fun q : ℝ × ℕ => (∫ x, ∫ σ, |∑ a, typedEnergy[q.2, fun θ x =>
             ({i} : Set Θ).indicator 1 θ * u θ x] σ (x a) -
           ∫ x, ∫ σ, ∑ a, typedEnergy[q.2, fun θ x => ({i} : Set Θ).indicator 1 θ * u θ x] σ (x a)
@@ -327,10 +324,8 @@ private theorem tendsto_integral_integral_abs_sub_weak_singleton
     simpa [add_div] using hM.add (tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ))
   have h1 := tendsto_integral_integral_abs_sub_weak (ν := ν) (s := ({i} : Set Θ).indicator 1) hf hfu
     hu hB (measurable_one.indicator (measurableSet_singleton i)) abs_indicator_singleton_le_one hK
-    hα hM' hp₀ hmin fun y _ p hp hpP => (integral_congr_ae (ae_of_all _ fun θ => congrArg _ (by
-      rw [intervalIntegral.integral_of_le zero_le_one, intervalIntegral.integral_of_le zero_le_one,
-        integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo]
-      exact integral_congr_ae ((huniq p hp hpP).mono fun r hr => congrArg (K θ) hr)))).le
+    hα hM' hp₀.isMonotonePath hp₀.add_isingEntropy_eq hp₀.integral_le fun p hp hpP e =>
+      integral_congr_ae ((hp₀.ae_eq p hp hpP e).mono fun θ hθ => congrArg _ hθ)
   have h2 := h1.mul ((hM'.inv₀ hα.ne').comp (tendsto_snd.mono_left hle))
   rw [zero_mul] at h2
   refine h2.congr' ?_
@@ -340,8 +335,8 @@ private theorem tendsto_integral_integral_abs_sub_weak_singleton
   push_cast
   field_simp
 
-/-- **The Ghirlanda–Guerra identities from weak patterns.** Suppose that every minimizer of the
-variational problem for `f` is equal to `p₀` almost everywhere. Let the type `i` have positive
+/-- **The Ghirlanda–Guerra identities from weak patterns.** Let `p₀` be the minimizer of the
+variational problem for `f` that the weak patterns select. Let the type `i` have positive
 probability, let `f i = 0`, and let `u i` have Gaussian mean zero, with the overlap function `K i`.
 For a function `Φ` of the replicas `r ∈ R` with `|Φ| ≤ 1`, a replica `r₀ ∈ R` and one more replica
 `none`,
@@ -355,12 +350,7 @@ theorem tendsto_ghirlandaGuerra_defect_weak_patterns_of_integral_eq_zero
     (hK : ∀ θ, ∀ r ∈ Icc (-1 : ℝ) 1,
       ∫ z : ℝ × ℝ, u θ z.1 * u θ (r * z.1 + √(1 - r ^ 2) * z.2)
         ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = K θ r) (hα : 0 < α)
-    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) (hp₀ : IsMonotonePath 1 p₀)
-    (hmin : ((α * ∫ θ, monotonePathRecursion (f θ) 1 p₀ ∂ν : ℝ) : EReal) + isingEntropy p₀ =
-      randomPerceptronParisiValue ν f α)
-    (huniq : ∀ p, IsMonotonePath 1 p →
-      ((α * ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν : ℝ) : EReal) + isingEntropy p =
-        randomPerceptronParisiValue ν f α → p =ᵐ[volume.restrict (Ioo 0 1)] p₀)
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) (hp₀ : IsSelectedMinimizer ν f K α p₀)
     (hi : 0 < ν.real {i}) (hfi : f i = 0) (h0 : ∫ x, u i x ∂gaussianReal 0 1 = 0)
     {R : Type*} [Fintype R] [DecidableEq R] (r₀ : R) {Φ : ∀ q : ℝ × ℕ, (R → Fin q.2 → ℤˣ) → ℝ}
     (hΦ : ∀ q σ, |Φ q σ| ≤ 1) :
@@ -421,6 +411,6 @@ theorem tendsto_ghirlandaGuerra_defect_weak_patterns_of_integral_eq_zero
       ).1.trans (by rw [h0, mul_zero])
   · exact (integral_weak_typedEnergy_moments (ν := ν) hq hu.of_uncurry_left hu hB (hK i) σ τ).2
   · rw [inv_mul_units_dotProduct_self (by simp) (Nat.cast_ne_zero.2 hq) σ]
-  · exact tendsto_integral_integral_abs_sub_weak_singleton hf hfu hu hB hK hα hM hp₀ hmin huniq
+  · exact tendsto_integral_integral_abs_sub_weak_singleton hf hfu hu hB hK hα hM hp₀
 
 end SpinGlasses

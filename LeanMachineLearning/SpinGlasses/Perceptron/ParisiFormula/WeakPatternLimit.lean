@@ -5,17 +5,18 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.UniqueMaximizerEnvelope
 import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivConvergence
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CurriedDominatedConvergence
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Order.Filter.DiagonalChoice
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternOverlap
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternSelection
+import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathFunctionalPerturbation
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternRecursion
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeakPatternValue
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationFormula
 import LeanMachineLearning.SpinGlasses.Basic
 
@@ -37,9 +38,14 @@ the derivatives of convex functions converge as well.
 
 ## Main results
 
-* `SpinGlasses.tendsto_integral_overlap_weak_patterns`: the limit, if one minimizer `p₀` determines
-  the second-order term for all strengths of the weak patterns.
-* `SpinGlasses.tendsto_setIntegral_overlap_weak_patterns_of_forall_eq`: the mean overlap function of
+* `SpinGlasses.exists_tendsto_randomPerceptronParisiValue_rescaled_and_hasDerivAt`: the second-order
+  term of the variational value, and its derivative in the strengths of the weak patterns.
+* `SpinGlasses.tendsto_integral_overlap_weak_patterns`: the limit, if all minimizers with the
+  largest second-order term have the same mean overlap function.
+* `SpinGlasses.IsSelectedMinimizer.tendsto_integral_overlap`: one weak type, for the minimizer that
+  the weak patterns select.
+* `SpinGlasses.tendsto_setIntegral_overlap_weak_patterns`,
+  `SpinGlasses.tendsto_setIntegral_overlap_weak_patterns_of_forall_eq`: the mean overlap function of
   a set of types, if it has the same value at all minimizers.
 * `SpinGlasses.tendsto_integral_overlap_weak_patterns_of_forall_eq`: the case of one weak type.
 * `SpinGlasses.exists_isMinimizer_tendsto_integral_overlap_weak_patterns`: the case `s = 1`. No
@@ -111,31 +117,109 @@ private theorem integrable_mul_of_abs_le_one {Θ : Type*} [MeasurableSpace Θ] {
     Integrable (fun θ => s θ * A θ) ν :=
   hA.bdd_mul (c := 1) hsm.aestronglyMeasurable (ae_of_all _ hs)
 
-/-- The derivative at `1` of the mean of `(1 + (y - 1) s)² A` over the types. -/
-theorem hasDerivAt_integral_sq_mul {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ}
-    {s A : Θ → ℝ} (hsm : Measurable s) (hs : ∀ θ, |s θ| ≤ 1) (hA : Integrable A ν) :
-    HasDerivAt (fun y : ℝ => ∫ θ, (1 + (y - 1) * s θ) ^ 2 * A θ ∂ν) (2 * ∫ θ, s θ * A θ ∂ν) 1 := by
+/-- The mean of `(1 + (y - 1) s)² A` over the types is a polynomial in `y`. -/
+private theorem integral_one_add_mul_sq_mul {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ}
+    {s A : Θ → ℝ} (hsm : Measurable s) (hs : ∀ θ, |s θ| ≤ 1) (hA : Integrable A ν) (y : ℝ) :
+    ∫ θ, (1 + (y - 1) * s θ) ^ 2 * A θ ∂ν = ∫ θ, A θ ∂ν +
+      (y - 1) * (2 * ∫ θ, s θ * A θ ∂ν) + (y - 1) ^ 2 * ∫ θ, s θ * (s θ * A θ) ∂ν := by
   have h1 := integrable_mul_of_abs_le_one hsm hs hA
   have h2 := integrable_mul_of_abs_le_one hsm hs h1
-  have e (y : ℝ) : ∫ θ, (1 + (y - 1) * s θ) ^ 2 * A θ ∂ν = ∫ θ, A θ ∂ν +
-      (y - 1) * (2 * ∫ θ, s θ * A θ ∂ν) + (y - 1) ^ 2 * ∫ θ, s θ * (s θ * A θ) ∂ν := by
-    have h3 : Integrable (fun θ => A θ + (y - 1) * (2 * (s θ * A θ))) ν :=
-      hA.add ((h1.const_mul 2).const_mul _)
-    simp only [← integral_const_mul]
-    rw [← integral_add hA ((h1.const_mul 2).const_mul _), ← integral_add h3 (h2.const_mul _)]
-    exact integral_congr_ae (ae_of_all _ fun θ => by ring)
-  simp only [e]
-  have h4 : HasDerivAt (fun y : ℝ => y - 1) 1 1 := (hasDerivAt_id 1).sub_const 1
-  have h5 : HasDerivAt (fun y : ℝ => (y - 1) ^ 2 * ∫ θ, s θ * (s θ * A θ) ∂ν) 0 1 := by
-    simpa using (h4.fun_pow 2).mul_const (∫ θ, s θ * (s θ * A θ) ∂ν)
-  exact (((h4.mul_const _).const_add _).fun_add h5).congr_deriv (by ring)
+  have h3 : Integrable (fun θ => A θ + (y - 1) * (2 * (s θ * A θ))) ν :=
+    hA.add ((h1.const_mul 2).const_mul _)
+  simp only [← integral_const_mul]
+  rw [← integral_add hA ((h1.const_mul 2).const_mul _), ← integral_add h3 (h2.const_mul _)]
+  exact integral_congr_ae (ae_of_all _ fun θ => by ring)
+
+/-- The derivative of the polynomial of `integral_one_add_mul_sq_mul`. -/
+private theorem hasDerivAt_quadratic (a b c y : ℝ) :
+    HasDerivAt (fun y => a + (y - 1) * (2 * b) + (y - 1) ^ 2 * c) (2 * b + 2 * (y - 1) * c) y := by
+  have h : HasDerivAt (fun y : ℝ => y - 1) 1 y := (hasDerivAt_id y).sub_const 1
+  exact (((h.mul_const _).const_add _).fun_add ((h.fun_pow 2).mul_const _)).congr_deriv (by simp)
+
+/-- The derivative at `1` of the mean of `(1 + (y - 1) s)² A` over the types. -/
+private theorem hasDerivAt_integral_sq_mul {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ}
+    {s A : Θ → ℝ} (hsm : Measurable s) (hs : ∀ θ, |s θ| ≤ 1) (hA : Integrable A ν) :
+    HasDerivAt (fun y : ℝ => ∫ θ, (1 + (y - 1) * s θ) ^ 2 * A θ ∂ν) (2 * ∫ θ, s θ * A θ ∂ν) 1 := by
+  simp only [integral_one_add_mul_sq_mul hsm hs hA]
+  simpa using hasDerivAt_quadratic (∫ θ, A θ ∂ν) (∫ θ, s θ * A θ ∂ν)
+    (∫ θ, s θ * (s θ * A θ) ∂ν) 1
 
 variable {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ} [IsProbabilityMeasure ν]
   {f u K : Θ → ℝ → ℝ} {s : Θ → ℝ} {B α : ℝ}
 
-/-- The second-order term of the variational value, if the weak functions are multiplied by the
-factors `1 + (y - 1) s θ`, and if the minimizer `p₀` determines this term. -/
-theorem tendsto_randomPerceptronParisiValue_rescaled
+/-- **The derivative of the largest weighted mean.** Among the minimizers of the variational problem
+for `f`, let `p₀` have the largest mean of `∫ K θ (p(r)) dr`, and let every other minimizer with
+this mean have the same mean of `s θ ∫ K θ (p(r)) dr`. For the weights `(1 + (y - 1) s θ)²`, the
+largest weighted mean among the minimizers has at `y = 1` the derivative of the weighted mean of
+`p₀`. -/
+private theorem hasDerivAt_sSup_integral_isMinimizer
+    (hf : IsIntegrableActivation ν f) (hu : Measurable (uncurry u)) (hB : ∀ θ x, |u θ x| ≤ B)
+    (hsm : Measurable s) (hs : ∀ θ, |s θ| ≤ 1)
+    (hK : ∀ θ, ∀ r ∈ Icc (-1 : ℝ) 1,
+      ∫ z : ℝ × ℝ, u θ z.1 * u θ (r * z.1 + √(1 - r ^ 2) * z.2)
+        ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = K θ r) (hα : 0 ≤ α) {p₀ : ℝ → ℝ}
+    (hp₀ : IsMonotonePath 1 p₀)
+    (hmin : ((α * ∫ θ, monotonePathRecursion (f θ) 1 p₀ ∂ν : ℝ) : EReal) + isingEntropy p₀ =
+      randomPerceptronParisiValue ν f α)
+    (hmax : ∀ p, IsMonotonePath 1 p →
+      ((α * ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν : ℝ) : EReal) + isingEntropy p =
+        randomPerceptronParisiValue ν f α →
+      ∫ θ, (∫ r in (0 : ℝ)..1, K θ (p r)) ∂ν ≤ ∫ θ, (∫ r in (0 : ℝ)..1, K θ (p₀ r)) ∂ν)
+    (huniq : ∀ p, IsMonotonePath 1 p →
+      ((α * ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν : ℝ) : EReal) + isingEntropy p =
+        randomPerceptronParisiValue ν f α →
+      ∫ θ, (∫ r in (0 : ℝ)..1, K θ (p r)) ∂ν = ∫ θ, (∫ r in (0 : ℝ)..1, K θ (p₀ r)) ∂ν →
+        ∫ θ, s θ * (∫ r in (0 : ℝ)..1, K θ (p r)) ∂ν =
+          ∫ θ, s θ * (∫ r in (0 : ℝ)..1, K θ (p₀ r)) ∂ν) :
+    HasDerivAt (fun y => sSup ((fun p => ∫ θ, (1 + (y - 1) * s θ) ^ 2 *
+        (∫ r in (0 : ℝ)..1, K θ (p r)) ∂ν) '' {p | IsMonotonePath 1 p ∧
+          ((α * ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν : ℝ) : EReal) + isingEntropy p =
+            randomPerceptronParisiValue ν f α}))
+      (2 * ∫ θ, s θ * (∫ r in (0 : ℝ)..1, K θ (p₀ r)) ∂ν) 1 := by
+  -- the three moments of the means of the overlap functions, for the minimizers
+  let k (p : ℝ → ℝ) (θ : Θ) : ℝ := ∫ r in (0 : ℝ)..1, K θ (p r)
+  let G (p : ℝ → ℝ) : ℝ × ℝ × ℝ := (∫ θ, k p θ ∂ν, ∫ θ, s θ * k p θ ∂ν, ∫ θ, s θ * (s θ * k p θ) ∂ν)
+  let A : Set (ℝ → ℝ) := {p | IsMonotonePath 1 p ∧
+    ((α * ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν : ℝ) : EReal) + isingEntropy p =
+      randomPerceptronParisiValue ν f α}
+  let F (y : ℝ) (z : ℝ × ℝ × ℝ) : ℝ := z.1 + (y - 1) * (2 * z.2.1) + (y - 1) ^ 2 * z.2.2
+  have hs' : Integrable s ν := .of_bound hsm.aestronglyMeasurable 1 (ae_of_all _ hs)
+  have hA : IsCompact (G '' A) :=
+    (hf.isPathContinuous_integral_monotonePathRecursion.const_mul α).isCompact_image_isMinimizer
+      (hf.coe_randomPerceptronParisiValue_eq_iInf_isMonotonePath hα).symm fun hq hp hlim => by
+        have h1 {w : Θ → ℝ} (hw : Integrable w ν) :=
+          isPathContinuous_integral_mul_comp_integral_overlapFunction hu hB hK hw continuous_id
+            hq hp hlim
+        have h2 := h1 (integrable_const 1)
+        simp only [one_mul, id] at h2
+        have h3 := h1 (integrable_mul_of_abs_le_one hsm hs hs')
+        simp only [mul_assoc] at h3
+        exact h2.prodMk_nhds ((h1 hs').prodMk_nhds h3)
+  have e (y : ℝ) : (fun p => ∫ θ, (1 + (y - 1) * s θ) ^ 2 * k p θ ∂ν) '' A = F y '' (G '' A) := by
+    rw [image_image]
+    exact image_congr fun p hp => integral_one_add_mul_sq_mul hsm hs
+      (integrable_integral_overlapFunction hu hB hK hp.1) y
+  simp only [k, A] at e
+  simp only [e]
+  refine (hasDerivAt_sSup_image (F' := fun y z => 2 * z.2.1 + 2 * (y - 1) * z.2.2) (t₀ := G p₀)
+    hA ((show Continuous (F 1) by fun_prop).upperSemicontinuous.upperSemicontinuousOn _)
+    (fun z _ => Continuous.continuousWithinAt (by fun_prop))
+    (fun y z _ => hasDerivAt_quadratic _ _ _ y) ⟨p₀, ⟨hp₀, hmin⟩, rfl⟩ ?_ ?_).congr_deriv
+      (by simp [G, k])
+  · rintro _ ⟨p, ⟨hp, hpP⟩, rfl⟩
+    simpa [F, G] using hmax p hp hpP
+  · rintro _ ⟨p, ⟨hp, hpP⟩, rfl⟩ hpm
+    have h := hpm (mem_image_of_mem G ⟨hp₀, hmin⟩)
+    simp only [F, G, mem_ofPred_eq, sub_self, zero_mul, add_zero, ne_eq, OfNat.ofNat_ne_zero,
+      not_false_eq_true, zero_pow] at h
+    simpa [G] using huniq p hp hpP ((hmax p hp hpP).antisymm h)
+
+/-- **The second-order term of the variational value and its derivative.** Multiply the weak
+functions by the factors `1 + (y - 1) s θ`. Then the term of order `ε²` of the variational value
+converges to a function `L y` for all `y ∈ (0, 2)`. Among the minimizers for `f`, let `p₀` have the
+largest mean of `∫ K θ (p(r)) dr`, and let every other minimizer with this mean have the same mean
+of `s θ ∫ K θ (p(r)) dr`. Then `L` is differentiable at `1`, and `p₀` determines the derivative. -/
+theorem exists_tendsto_randomPerceptronParisiValue_rescaled_and_hasDerivAt
     (hf : IsIntegrableActivation ν f) (hfu : ∀ θ, f θ = 0 ∨ u θ = 0)
     (hu : Measurable (uncurry u)) (hB : ∀ θ x, |u θ x| ≤ B) (hsm : Measurable s)
     (hs : ∀ θ, |s θ| ≤ 1)
@@ -144,42 +228,60 @@ theorem tendsto_randomPerceptronParisiValue_rescaled
         ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = K θ r) (hα : 0 < α) {p₀ : ℝ → ℝ}
     (hp₀ : IsMonotonePath 1 p₀)
     (hmin : ((α * ∫ θ, monotonePathRecursion (f θ) 1 p₀ ∂ν : ℝ) : EReal) + isingEntropy p₀ =
-      randomPerceptronParisiValue ν f α) {y : ℝ} (hy : y ∈ Ioo (0 : ℝ) 2)
+      randomPerceptronParisiValue ν f α)
     (hmax : ∀ p, IsMonotonePath 1 p →
       ((α * ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν : ℝ) : EReal) + isingEntropy p =
         randomPerceptronParisiValue ν f α →
-      ∫ θ, (1 + (y - 1) * s θ) ^ 2 * (∫ r in (0 : ℝ)..1, K θ (p r)) ∂ν ≤
-        ∫ θ, (1 + (y - 1) * s θ) ^ 2 * (∫ r in (0 : ℝ)..1, K θ (p₀ r)) ∂ν) :
-    Tendsto (fun ε => (randomPerceptronParisiValue ν
+      ∫ θ, (∫ r in (0 : ℝ)..1, K θ (p r)) ∂ν ≤ ∫ θ, (∫ r in (0 : ℝ)..1, K θ (p₀ r)) ∂ν)
+    (huniq : ∀ p, IsMonotonePath 1 p →
+      ((α * ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν : ℝ) : EReal) + isingEntropy p =
+        randomPerceptronParisiValue ν f α →
+      ∫ θ, (∫ r in (0 : ℝ)..1, K θ (p r)) ∂ν = ∫ θ, (∫ r in (0 : ℝ)..1, K θ (p₀ r)) ∂ν →
+        ∫ θ, s θ * (∫ r in (0 : ℝ)..1, K θ (p r)) ∂ν =
+          ∫ θ, s θ * (∫ r in (0 : ℝ)..1, K θ (p₀ r)) ∂ν) :
+    ∃ L : ℝ → ℝ, (∀ y ∈ Ioo (0 : ℝ) 2, Tendsto (fun ε => (randomPerceptronParisiValue ν
         (fun θ x => f θ x + ε * ((1 + (y - 1) * s θ) * u θ x)) α -
           randomPerceptronParisiValue ν f α -
             ε * (α * ∫ θ, (1 + (y - 1) * s θ) * ∫ x, u θ x ∂gaussianReal 0 1 ∂ν)) / ε ^ 2) (𝓝[≠] 0)
-      (𝓝 (α / 2 * ∫ θ, (1 + (y - 1) * s θ) ^ 2 * ((∫ x, u θ x ^ 2 ∂gaussianReal 0 1) -
-        ∫ r in (0 : ℝ)..1, K θ (p₀ r)) ∂ν)) := by
-  have hc (θ : Θ) : |1 + (y - 1) * s θ| ≤ 2 := by
+      (𝓝 (L y))) ∧
+      HasDerivAt L (α * ∫ θ, s θ * ((∫ x, u θ x ^ 2 ∂gaussianReal 0 1) -
+        ∫ r in (0 : ℝ)..1, K θ (p₀ r)) ∂ν) 1 := by
+  have hi1 := integrable_integral_pow (ν := ν) hu hB 2
+  have hi2 := integrable_integral_overlapFunction (ν := ν) hu hB hK hp₀
+  have hc {y : ℝ} (hy : y ∈ Ioo (0 : ℝ) 2) (θ : Θ) : |1 + (y - 1) * s θ| ≤ 2 := by
     refine (abs_add_le _ _).trans ?_
     rw [abs_one, abs_mul]
     have h1 : |y - 1| ≤ 1 := abs_le.2 ⟨by linarith [hy.1], by linarith [hy.2]⟩
     linarith [mul_le_of_le_one_left (abs_nonneg (s θ)) h1, hs θ]
-  obtain ⟨p, hp, hpP, hle, h⟩ := exists_isMinimizer_tendsto_randomPerceptronParisiValue_sub_div
-    (ν := ν) (u := fun θ x => (1 + (y - 1) * s θ) * u θ x)
-    (K := fun θ r => (1 + (y - 1) * s θ) ^ 2 * K θ r) (B := 2 * B) hf
-    (fun θ => (hfu θ).imp_right fun h => by funext x; simp [h])
-    ((((hsm.comp measurable_fst).const_mul (y - 1)).const_add 1).mul hu)
-    (fun θ x => (abs_mul _ _).trans_le (mul_le_mul (hc θ) (hB θ x) (abs_nonneg _) two_pos.le))
-    (fun θ r hr => by
-      rw [← hK θ r hr, ← integral_const_mul]
-      exact integral_congr_ae (ae_of_all _ fun z => by ring)) hα
+  -- a minimizer with the largest second-order term, for each `y`
+  choose! p hp hpP hle h using fun (y : ℝ) (hy : y ∈ Ioo (0 : ℝ) 2) =>
+    exists_isMinimizer_tendsto_randomPerceptronParisiValue_sub_div
+      (ν := ν) (u := fun θ x => (1 + (y - 1) * s θ) * u θ x)
+      (K := fun θ r => (1 + (y - 1) * s θ) ^ 2 * K θ r) (B := 2 * B) hf
+      (fun θ => (hfu θ).imp_right fun h => by funext x; simp [h])
+      ((((hsm.comp measurable_fst).const_mul (y - 1)).const_add 1).mul hu)
+      (fun θ x => (abs_mul _ _).trans_le (mul_le_mul (hc hy θ) (hB θ x) (abs_nonneg _) two_pos.le))
+      (fun θ r hr => by
+        rw [← hK θ r hr, ← integral_const_mul]
+        exact integral_congr_ae (ae_of_all _ fun z => by ring)) hα
   simp only [intervalIntegral.integral_const_mul, mul_pow, integral_const_mul] at hle h
-  have hi {g : Θ → ℝ} (hg : Integrable g ν) :
-      Integrable (fun θ => (1 + (y - 1) * s θ) ^ 2 * g θ) ν :=
-    hg.bdd_mul (c := 2 ^ 2) (((hsm.const_mul (y - 1)).const_add 1).pow_const 2).aestronglyMeasurable
-      (ae_of_all _ fun θ => by
-        rw [norm_pow]
-        exact pow_le_pow_left₀ (norm_nonneg _) (hc θ) 2)
-  rw [(hmax p hp hpP).antisymm (hle p₀ hp₀ hmin), ← integral_sub (hi (integrable_integral_pow hu hB
-    2)) (hi (integrable_integral_overlapFunction hu hB hK hp₀))] at h
-  simpa only [mul_sub] using h
+  refine ⟨_, h, (((hasDerivAt_integral_sq_mul hsm hs hi1).sub (hasDerivAt_sSup_integral_isMinimizer
+    hf hu hB hsm hs hK hα.le hp₀ hmin hmax huniq)).const_mul (α / 2)).congr_deriv ?_
+      |>.congr_of_eventuallyEq ?_⟩
+  · simp only [mul_sub]
+    rw [integral_sub (integrable_mul_of_abs_le_one hsm hs hi1)
+      (integrable_mul_of_abs_le_one hsm hs hi2)]
+    ring
+  filter_upwards [Ioo_mem_nhds (zero_lt_one' ℝ) one_lt_two] with y hy
+  simp only [Pi.sub_apply]
+  congr 2
+  have h1 : p y ∈ {p | IsMonotonePath 1 p ∧
+      ((α * ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν : ℝ) : EReal) + isingEntropy p =
+        randomPerceptronParisiValue ν f α} := ⟨hp y hy, hpP y hy⟩
+  refine Eq.symm (IsGreatest.csSup_eq ?_)
+  refine ⟨mem_image_of_mem _ h1, ?_⟩
+  rintro _ ⟨q, ⟨hq, hqP⟩, rfl⟩
+  exact hle y hy q hq hqP
 
 /-- The rescaled mean free energy converges pointwise, first for `N → ∞` and then for `ε → 0`. -/
 theorem tendsto_rescaled_isingPatternFreeEnergy
@@ -222,11 +324,12 @@ theorem tendsto_rescaled_isingPatternFreeEnergy
       (y - 1) * (α * ∫ θ, s θ * ∫ x, u θ x ∂gaussianReal 0 1 ∂ν)))).div_const (ε ^ 2)
   exact Tendsto.curry_nhds (.of_forall h4) hL
 
-/-- **The overlap for a positive fraction of weak patterns.** Let `p₀` be a minimizer of the
-variational problem for `f`. Suppose that, for all `y ∈ (0, 2)`, no minimizer `p` for `f` has a
-larger value of `∑ θ, ν θ (1 + (y - 1) s θ)² ∫ K θ (p(r)) dr`. Then the mean of
-`∑ θ, ν θ s θ K θ (R₁₂)` for two replicas of the model with the activation functions `f + ε u`
-converges to its value at the path `p₀`, first for `N → ∞` and then for `ε → 0`. -/
+/-- **The overlap for a positive fraction of weak patterns.** Among the minimizers of the
+variational problem for `f`, let `p₀` have the largest value of `∑ θ, ν θ ∫ K θ (p(r)) dr`. Suppose
+that every other minimizer with this value has the same value of `∑ θ, ν θ s θ ∫ K θ (p(r)) dr` as
+`p₀`. Then the mean of `∑ θ, ν θ s θ K θ (R₁₂)` for two replicas of the model with the activation
+functions `f + ε u` converges to its value at the path `p₀`, first for `N → ∞` and then for
+`ε → 0`. -/
 theorem tendsto_integral_overlap_weak_patterns
     (hf : IsIntegrableActivation ν f) (hfu : ∀ θ, f θ = 0 ∨ u θ = 0)
     (hu : Measurable (uncurry u)) (hB : ∀ θ x, |u θ x| ≤ B) (hsm : Measurable s)
@@ -238,11 +341,16 @@ theorem tendsto_integral_overlap_weak_patterns
     (hp₀ : IsMonotonePath 1 p₀)
     (hmin : ((α * ∫ θ, monotonePathRecursion (f θ) 1 p₀ ∂ν : ℝ) : EReal) + isingEntropy p₀ =
       randomPerceptronParisiValue ν f α)
-    (hmax : ∀ y ∈ Ioo (0 : ℝ) 2, ∀ p, IsMonotonePath 1 p →
+    (hmax : ∀ p, IsMonotonePath 1 p →
       ((α * ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν : ℝ) : EReal) + isingEntropy p =
         randomPerceptronParisiValue ν f α →
-      ∫ θ, (1 + (y - 1) * s θ) ^ 2 * (∫ r in (0 : ℝ)..1, K θ (p r)) ∂ν ≤
-        ∫ θ, (1 + (y - 1) * s θ) ^ 2 * (∫ r in (0 : ℝ)..1, K θ (p₀ r)) ∂ν) :
+      ∫ θ, (∫ r in (0 : ℝ)..1, K θ (p r)) ∂ν ≤ ∫ θ, (∫ r in (0 : ℝ)..1, K θ (p₀ r)) ∂ν)
+    (huniq : ∀ p, IsMonotonePath 1 p →
+      ((α * ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν : ℝ) : EReal) + isingEntropy p =
+        randomPerceptronParisiValue ν f α →
+      ∫ θ, (∫ r in (0 : ℝ)..1, K θ (p r)) ∂ν = ∫ θ, (∫ r in (0 : ℝ)..1, K θ (p₀ r)) ∂ν →
+        ∫ θ, s θ * (∫ r in (0 : ℝ)..1, K θ (p r)) ∂ν =
+          ∫ θ, s θ * (∫ r in (0 : ℝ)..1, K θ (p₀ r)) ∂ν) :
     Tendsto (fun q : ℝ × ℕ => ∫ x, ∫ σ, ∫ σ', ∫ θ, s θ * K θ overlap[q.2, σ, σ'] ∂ν
         ∂typedGibbs[q.2, fun θ x => f θ x + q.1 * u θ x, x]
         ∂typedGibbs[q.2, fun θ x => f θ x + q.1 * u θ x, x]
@@ -263,20 +371,17 @@ theorem tendsto_integral_overlap_weak_patterns
   have hε0 : ∀ᶠ q : ℝ × ℕ in (𝓝[≠] 0).curry atTop, q.1 ≠ 0 :=
     (tendsto_fst.mono_left hle).eventually eventually_mem_nhdsWithin
   set c₁ := ∫ θ, s θ * ∫ x, u θ x ∂gaussianReal 0 1 ∂ν
-  set A : Θ → ℝ := fun θ => (∫ x, u θ x ^ 2 ∂gaussianReal 0 1) - ∫ r in (0 : ℝ)..1, K θ (p₀ r)
-  have hi1 := integrable_integral_pow (ν := ν) hu hB 2
-  have hi2 := integrable_integral_overlapFunction (ν := ν) hu hB hK hp₀
-  have hg := (hasDerivAt_integral_sq_mul (A := A) hsm hs (hi1.sub hi2)).const_mul (α / 2)
+  obtain ⟨g, hg, hg'⟩ := exists_tendsto_randomPerceptronParisiValue_rescaled_and_hasDerivAt hf hfu
+    hu hB hsm hs hK hα hp₀ hmin hmax huniq
   have h1 := tendsto_deriv_of_convexOn_tendsto_of_mem_Ioo (l := (𝓝[≠] (0 : ℝ)).curry atTop)
     (a := 0) (b := 2) (x := 1) (by norm_num) (hN0.mono fun q hq => convexOn_rescaled
       (convexOn_integral_isingPatternFreeEnergy_add_mul (ν := ν) (N := q.2) hq
         (hf.add_const_mul hu hB q.1).integrable hsi (M q.2 + 1)) (inv_nonneg.2 q.2.cast_nonneg)
           q.1 _ _ _ (convex_Ioo 0 2))
     (hN0.mono fun q hq => hasDerivAt_rescaled (hD q hq) _ _ _ _ _)
-    (fun y hy => tendsto_rescaled_isingPatternFreeEnergy hf hu hB hsm hs hM'
-      (tendsto_randomPerceptronParisiValue_rescaled hf hfu hu hB hsm hs hK hα hp₀ hmin hy
-        (hmax y hy))) hg.differentiableAt
-  rw [hg.deriv, show α / 2 * (2 * ∫ θ, s θ * A θ ∂ν) = α * ∫ θ, s θ * A θ ∂ν by ring] at h1
+    (fun y hy => tendsto_rescaled_isingPatternFreeEnergy hf hu hB hsm hs hM' (hg y hy))
+      hg'.differentiableAt
+  rw [hg'.deriv] at h1
   have hrε : Tendsto (fun q : ℝ × ℕ => (((M q.2 + 1 : ℕ) : ℝ) / q.2 - α) / q.1)
       ((𝓝[≠] 0).curry atTop) (𝓝 0) :=
     Tendsto.curry_nhds (F := fun ε N => (((M N + 1 : ℕ) : ℝ) / N - α) / ε) (G := fun _ => 0)
@@ -289,9 +394,10 @@ theorem tendsto_integral_overlap_weak_patterns
   have h3 := h2.const_sub (∫ θ, s θ * ∫ x, u θ x ^ 2 ∂gaussianReal 0 1 ∂ν)
   simp only [sub_sub_cancel] at h3
   convert h3 using 2
-  simp only [A, mul_sub]
-  rw [integral_sub (integrable_mul_of_abs_le_one hsm hs hi1)
-    (integrable_mul_of_abs_le_one hsm hs hi2), sub_sub_cancel]
+  simp only [mul_sub]
+  rw [integral_sub (integrable_mul_of_abs_le_one hsm hs (integrable_integral_pow hu hB 2))
+    (integrable_mul_of_abs_le_one hsm hs (integrable_integral_overlapFunction hu hB hK hp₀)),
+    sub_sub_cancel]
 
 /-- **The largest mean of the overlap function among the minimizers.** Among the minimizers of the
 variational problem for `f` there is a minimizer `p₀` with the largest value of
@@ -320,15 +426,52 @@ theorem exists_isMinimizer_tendsto_integral_overlap_weak_patterns
     (ν := ν) hf hfu hu hB hK hα
   refine ⟨p₀, hp₀, hmin, hmax, ?_⟩
   simpa only [one_mul] using tendsto_integral_overlap_weak_patterns (ν := ν) (s := fun _ => 1) hf
-    hfu hu hB measurable_const (by simp) hK hα hM hp₀ hmin fun y _ p hp hpP => by
-      simp only [integral_const_mul]
-      exact mul_le_mul_of_nonneg_left (hmax p hp hpP) (sq_nonneg _)
+    hfu hu hB measurable_const (by simp) hK hα hM hp₀ hmin hmax fun p _ _ e => by
+      simpa only [one_mul] using e
 
-/-- **The overlap functions of a set of types.** Let `A` be a measurable set of types, and assume
-that all minimizers `p` of the variational problem for `f` have the same value `k` of
-`∫ θ in A, ∫ K θ (p(r)) dr ∂ν`. Then the mean of `∫ θ in A, K θ (R₁₂) ∂ν` for two replicas of the
-model with the activation functions `f + ε u` converges to `k`, first for `N → ∞` and then for
-`ε → 0`. -/
+/-- **The overlap functions of a set of types.** Let `A` be a measurable set of types. Among the
+minimizers of the variational problem for `f`, let `p₀` have the largest mean of `∫ K θ (p(r)) dr`,
+and let every other minimizer with this mean have the same mean over `A` as `p₀`. Then the mean of
+`∫ θ in A, K θ (R₁₂) ∂ν` for two replicas of the model with the activation functions `f + ε u`
+converges to its value at the path `p₀`, first for `N → ∞` and then for `ε → 0`. -/
+theorem tendsto_setIntegral_overlap_weak_patterns
+    (hf : IsIntegrableActivation ν f) (hfu : ∀ θ, f θ = 0 ∨ u θ = 0)
+    (hu : Measurable (uncurry u)) (hB : ∀ θ x, |u θ x| ≤ B)
+    (hK : ∀ θ, ∀ r ∈ Icc (-1 : ℝ) 1,
+      ∫ z : ℝ × ℝ, u θ z.1 * u θ (r * z.1 + √(1 - r ^ 2) * z.2)
+        ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = K θ r) (hα : 0 < α) {M : ℕ → ℕ}
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {A : Set Θ}
+    (hA : MeasurableSet A) {p₀ : ℝ → ℝ} (hp₀ : IsMonotonePath 1 p₀)
+    (hmin : ((α * ∫ θ, monotonePathRecursion (f θ) 1 p₀ ∂ν : ℝ) : EReal) + isingEntropy p₀ =
+      randomPerceptronParisiValue ν f α)
+    (hmax : ∀ p, IsMonotonePath 1 p →
+      ((α * ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν : ℝ) : EReal) + isingEntropy p =
+        randomPerceptronParisiValue ν f α →
+      ∫ θ, (∫ r in (0 : ℝ)..1, K θ (p r)) ∂ν ≤ ∫ θ, (∫ r in (0 : ℝ)..1, K θ (p₀ r)) ∂ν)
+    (huniq : ∀ p, IsMonotonePath 1 p →
+      ((α * ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν : ℝ) : EReal) + isingEntropy p =
+        randomPerceptronParisiValue ν f α →
+      ∫ θ, (∫ r in (0 : ℝ)..1, K θ (p r)) ∂ν = ∫ θ, (∫ r in (0 : ℝ)..1, K θ (p₀ r)) ∂ν →
+        ∫ θ in A, (∫ r in (0 : ℝ)..1, K θ (p r)) ∂ν =
+          ∫ θ in A, (∫ r in (0 : ℝ)..1, K θ (p₀ r)) ∂ν) :
+    Tendsto (fun q : ℝ × ℕ => ∫ x, ∫ σ, ∫ σ', ∫ θ in A, K θ overlap[q.2, σ, σ'] ∂ν
+        ∂typedGibbs[q.2, fun θ x => f θ x + q.1 * u θ x, x]
+        ∂typedGibbs[q.2, fun θ x => f θ x + q.1 * u θ x, x]
+        ∂(Measure.pi fun _ : Fin (M q.2) => typedPatternLaw[ν, q.2])) ((𝓝[≠] 0).curry atTop)
+      (𝓝 (∫ θ in A, (∫ r in (0 : ℝ)..1, K θ (p₀ r)) ∂ν)) := by
+  -- the mean over the set `A` is a weighted mean over all types
+  have hs (g : Θ → ℝ) : ∫ θ, A.indicator (1 : Θ → ℝ) θ * g θ ∂ν = ∫ θ in A, g θ ∂ν := by
+    simp only [← indicator_mul_left, Pi.one_apply, one_mul]
+    exact integral_indicator hA
+  simpa only [hs] using tendsto_integral_overlap_weak_patterns (ν := ν) (s := A.indicator 1) hf hfu
+    hu hB (measurable_one.indicator hA) (fun θ => by by_cases hθ : θ ∈ A <;> simp [hθ]) hK hα hM hp₀
+    hmin hmax fun p hp hpP e => by simpa only [hs] using huniq p hp hpP e
+
+/-- **The overlap functions of a set of types, for the same value at all minimizers.** Let `A` be a
+measurable set of types, and assume that all minimizers `p` of the variational problem for `f` have
+the same value `k` of `∫ θ in A, ∫ K θ (p(r)) dr ∂ν`. Then the mean of `∫ θ in A, K θ (R₁₂) ∂ν` for
+two replicas of the model with the activation functions `f + ε u` converges to `k`, first for
+`N → ∞` and then for `ε → 0`. -/
 theorem tendsto_setIntegral_overlap_weak_patterns_of_forall_eq
     (hf : IsIntegrableActivation ν f) (hfu : ∀ θ, f θ = 0 ∨ u θ = 0)
     (hu : Measurable (uncurry u)) (hB : ∀ θ x, |u θ x| ≤ B)
@@ -347,28 +490,9 @@ theorem tendsto_setIntegral_overlap_weak_patterns_of_forall_eq
       (𝓝 k) := by
   obtain ⟨p₀, hp₀, hmin, hmax, -⟩ := exists_isMinimizer_tendsto_randomPerceptronParisiValue_sub_div
     (ν := ν) hf hfu hu hB hK hα
-  -- the mean of a function of the type over the set `A`
-  let s : Θ → ℝ := A.indicator fun _ => 1
-  have hsm : Measurable s := measurable_const.indicator hA
-  have hs1 (θ : Θ) : s θ = 0 ∨ s θ = 1 := by
-    by_cases hθ : θ ∈ A <;> simp [s, hθ]
-  have hs2 (θ : Θ) : |s θ| ≤ 1 := by rcases hs1 θ with h | h <;> simp [h]
-  have hs (g : Θ → ℝ) : ∫ θ, s θ * g θ ∂ν = ∫ θ in A, g θ ∂ν := by
-    rw [← integral_indicator hA]
-    refine integral_congr_ae (ae_of_all _ fun θ => ?_)
-    by_cases hθ : θ ∈ A <;> simp [s, hθ]
-  have hsq (y : ℝ) {g : Θ → ℝ} (hg : Integrable g ν) : ∫ θ, (1 + (y - 1) * s θ) ^ 2 * g θ ∂ν =
-      ∫ θ, g θ ∂ν + (y ^ 2 - 1) * ∫ θ in A, g θ ∂ν := by
-    rw [← hs g, ← integral_const_mul,
-      ← integral_add hg ((integrable_mul_of_abs_le_one hsm hs2 hg).const_mul _)]
-    refine integral_congr_ae (ae_of_all _ fun θ => ?_)
-    rcases hs1 θ with h | h <;> simp only [h] <;> ring
-  have h1 := tendsto_integral_overlap_weak_patterns (ν := ν) (s := s) hf hfu hu hB hsm hs2 hK hα hM
-    hp₀ hmin fun y _ p hp hpP => by
-      rw [hsq y (integrable_integral_overlapFunction hu hB hK hp),
-        hsq y (integrable_integral_overlapFunction hu hB hK hp₀), h p hp hpP, h p₀ hp₀ hmin]
-      exact add_le_add_left (hmax p hp hpP) _
-  simpa only [hs, h p₀ hp₀ hmin] using h1
+  rw [← h p₀ hp₀ hmin]
+  exact tendsto_setIntegral_overlap_weak_patterns hf hfu hu hB hK hα hM hA hp₀ hmin hmax
+    fun p hp hpP _ => (h p hp hpP).trans (h p₀ hp₀ hmin).symm
 
 /-- **The overlap function of one weak type.** Let `i` be a type of positive probability, and assume
 that all minimizers `p` of the variational problem for `f` have the same value `k` of
@@ -392,6 +516,29 @@ theorem tendsto_integral_overlap_weak_patterns_of_forall_eq [MeasurableSingleton
   have h1 := tendsto_setIntegral_overlap_weak_patterns_of_forall_eq hf hfu hu hB hK hα hM
     (measurableSet_singleton i) (k := ν.real {i} * k) fun p hp hpP => by
       rw [integral_singleton, h p hp hpP, smul_eq_mul]
+  simp only [integral_singleton, smul_eq_mul, integral_const_mul] at h1
+  simpa [hi] using h1.const_mul (ν.real {i})⁻¹
+
+/-- **The overlap function of one weak type, for the selected minimizer.** Let `p₀` be the minimizer
+that the weak patterns select, and let `i` be a type of positive probability. Then the mean of
+`K i (R₁₂)` for two replicas of the model with the activation functions `f + ε u` converges to
+`∫ K i (p₀(r)) dr`, first for `N → ∞` and then for `ε → 0`. -/
+theorem IsSelectedMinimizer.tendsto_integral_overlap [MeasurableSingletonClass Θ] {p₀ : ℝ → ℝ}
+    (hp₀ : IsSelectedMinimizer ν f K α p₀)
+    (hf : IsIntegrableActivation ν f) (hfu : ∀ θ, f θ = 0 ∨ u θ = 0)
+    (hu : Measurable (uncurry u)) (hB : ∀ θ x, |u θ x| ≤ B)
+    (hK : ∀ θ, ∀ r ∈ Icc (-1 : ℝ) 1,
+      ∫ z : ℝ × ℝ, u θ z.1 * u θ (r * z.1 + √(1 - r ^ 2) * z.2)
+        ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = K θ r) (hα : 0 < α) {M : ℕ → ℕ}
+    (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) {i : Θ} (hi : ν.real {i} ≠ 0) :
+    Tendsto (fun q : ℝ × ℕ => ∫ x, ∫ σ, ∫ σ', K i overlap[q.2, σ, σ']
+        ∂typedGibbs[q.2, fun θ x => f θ x + q.1 * u θ x, x]
+        ∂typedGibbs[q.2, fun θ x => f θ x + q.1 * u θ x, x]
+        ∂(Measure.pi fun _ : Fin (M q.2) => typedPatternLaw[ν, q.2])) ((𝓝[≠] 0).curry atTop)
+      (𝓝 (∫ r in (0 : ℝ)..1, K i (p₀ r))) := by
+  have h1 := tendsto_setIntegral_overlap_weak_patterns hf hfu hu hB hK hα hM
+    (measurableSet_singleton i) hp₀.isMonotonePath hp₀.add_isingEntropy_eq hp₀.integral_le
+    fun p hp hpP e => integral_congr_ae (ae_restrict_of_ae (hp₀.ae_eq p hp hpP e))
   simp only [integral_singleton, smul_eq_mul, integral_const_mul] at h1
   simpa [hi] using h1.const_mul (ν.real {i})⁻¹
 
