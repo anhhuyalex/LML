@@ -444,6 +444,210 @@ As for Theorem~\ref{thm:boucheron:moments}, with $S=Z-\mathbb EZ$ and $w=S+M_+$ 
 $e^{-1/2}+cC^{-1}e^{1/\sqrt C}\le1$. This also gives $C\ge1$, which implies the other two conditions.
 \end{proof}
 
+\begin{theorem}[Moments under a constant bound]\label{thm:boucheron:moments-const}
+  \lean{ProbabilityTheory.eLpNorm_posPart_sub_integral_sq_le_const, ProbabilityTheory.eLpNorm_sub_integral_le_const,
+        MeasureTheory.lintegral_rpow_le_of_moment_recursion, Real.rpow_mul_one_add_mul_rpow_le_one,
+        MeasureTheory.eLpNorm_le_two_rpow_mul_of_posPart_le}
+  \leanok
+  \uses{thm:boucheron:moment-recursion}
+\litsource{Boucheron--Lugosi--Massart, Theorem~15.4 and Exercise~15.1}
+Let $K=1/(e-\sqrt e)$, let $c\ge0$, and let $q\ge2$ be an integer. If $V^+\le c$ almost surely, then
+\[
+ \|(Z-\mathbb EZ)_+\|_q\le\sqrt{Kqc} .
+\]
+If also $V^-\le c$ almost surely, then $\|Z-\mathbb EZ\|_q\le2^{1/q}\sqrt{Kqc}$, and hence $\|Z\|_q\le|\mathbb EZ|+2^{1/q}\sqrt{Kqc}$. The integrability of $Z$ is not assumed.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:moment-recursion, thm:boucheron:moments}
+Theorem~\ref{thm:boucheron:moment-recursion} with $\alpha=q-1$ bounds $\mathbb E(Z-\mathbb EZ)_+^q$ by the moments of orders $q-1$ and $q-2$. Induction on $q$ gives the first bound, since
+\[
+ \Bigl(\frac{q-1}q\Bigr)^{q/2}\Bigl(1+\frac1K\Bigl(\frac{q-2}{q-1}\Bigr)^{(q-2)/2}\Bigr)\le1\qquad(q\ge4),
+\]
+which holds for all real $q\ge4$. Truncation removes the integrability condition, as in Theorem~\ref{thm:boucheron:moments}. The second bound follows from $\|f\|_q^q=\|f_+\|_q^q+\|f_-\|_q^q$.
+\end{proof}
+
+\begin{theorem}[Self-bounding functions]\label{thm:boucheron:self-bounding}
+  \lean{ProbabilityTheory.eLpNorm_le_of_sum_sq_le_mul, ProbabilityTheory.eLpNorm_posPart_sub_integral_le_of_sum_sq_le_mul,
+        ProbabilityTheory.eLpNorm_posPart_integral_sub_sq_le_max_of_sum_sq_le_mul}
+  \leanok
+  \uses{thm:boucheron:moments, thm:boucheron:moments-bounded}
+\litsource{Boucheron--Lugosi--Massart, Corollary~15.8 and Exercise~15.4, the exercise with $\|W\|_q$ in place of $\|M\|_q$ in the first term}
+Let $Z\ge0$ be a measurable function of independent variables, let $Z_i\le Z$ be measurable and not depend on the coordinate $i$, and let $V=\sum_i(Z-Z_i)^2\le WZ$. Then, for all real $q\ge2$ and with $\kappa_q$ from
+Theorem~\ref{thm:boucheron:moments},
+\[
+ \|Z\|_q\le2\mathbb EZ+\kappa_qq\|W\|_q,\qquad
+ \|(Z-\mathbb EZ)_+\|_q\le\sqrt{2\kappa_qq\|W\|_q\,\mathbb EZ}+\kappa_qq\|W\|_q .
+\]
+If moreover $Z-Z_i\le M$ for all $i$, then, for $C$ as in the second part of Theorem~\ref{thm:boucheron:moments-bounded}, for example $C=2.42$,
+\[
+ \|(Z-\mathbb EZ)_-\|_q^2\le C\,q\,\max\bigl(\|W\|_q\,(2\mathbb EZ+\kappa_qq\|W\|_q),\;q\|M\|_q^2\bigr) .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:moments, thm:boucheron:moments-bounded}
+Theorem~\ref{thm:boucheron:moments} and the inequality of Cauchy and Schwarz give $\|(Z-\mathbb EZ)_+\|_q^2\le\kappa_qq\|W\|_q\|Z\|_q$. With $\|Z\|_q\le\mathbb EZ+\|(Z-\mathbb EZ)_+\|_q$ this is a quadratic inequality for
+$\|Z\|_q$, and it gives the first bound if $\|Z\|_q<\infty$. The book uses this finiteness without a comment. In general, apply the bound to $\min(Z,k)$, which satisfies the same condition with $\max(\min(Z_i,k),0)$, and let $k\to\infty$. The second bound follows from the first.
+For the third bound use Theorem~\ref{thm:boucheron:moments-bounded} for $-Z$ and the first bound.
+\end{proof}
+
+\begin{remark}[The first term in Exercise~15.4]\label{rem:boucheron:exercise-15-4}
+\litsource{Boucheron--Lugosi--Massart, Exercise~15.4; the counterexample is not in the book and is not formalized}
+The exercise states the last bound with $\|M\|_q(2\mathbb EZ+2q\|W\|_q)$ as the first term. This is false. Let $S$ be the sum of $n$ random signs, $S_i$ the sum without the sign $i$, $Z=S^2$ and $Z_i=(|S_i|-1)_+^2$. Then $Z_i\le Z$, and
+$0\le Z-Z_i\le M$ and $V\le WZ$ with $M=4|S|$ and $W=16n$, because $|S|-|S_i|+1\in[0,2]$. For $q=2$ we have $\|M\|_2=4\sqrt n$ and $\mathbb EZ=n$, so the printed bound of $\|(Z-\mathbb EZ)_-\|_2^2$ has the order $n^{3/2}$. But
+$(Z-\mathbb EZ)/n$ converges in law to $\xi^2-1$ with a standard Gaussian variable $\xi$, and the left side has the order $n^2$.
+\end{remark}
+
+\section{Moments of sums and suprema (Sections 15.4 to 15.6)}
+
+The theorems above give moment inequalities for sums of independent variables, and for suprema of such sums over a countable index set $T$. A single sum is the case where $T$ has one element. In this section $\kappa=1.271$ and $K=1/(e-\sqrt e)$.
+
+\begin{theorem}[Sums and suprema of nonnegative variables]\label{thm:boucheron:nonnegative-sums}
+  \lean{ProbabilityTheory.eLpNorm_iSup_sum_le, ProbabilityTheory.eLpNorm_posPart_iSup_sum_sub_integral_le,
+        ProbabilityTheory.eLpNorm_posPart_integral_sub_iSup_sum_sq_le, ProbabilityTheory.eLpNorm_sum_le_two_mul_add_mul}
+  \leanok
+  \uses{thm:boucheron:self-bounding, thm:boucheron:moments-const, thm:boucheron:small-exponents}
+\litsource{Boucheron--Lugosi--Massart, Theorems~15.10 and~15.13}
+Let $T$ be countable, let $X_{1},\dots,X_n$ be independent families $(X_{i,t})_{t\in T}$ of nonnegative variables, bounded in $t$, and let $Z=\sup_t\sum_iX_{i,t}$ and $M=\max_i\sup_tX_{i,t}$. For all real $q\ge2$,
+\[
+ \|Z\|_q\le2\mathbb EZ+\kappa q\|M\|_q,\qquad
+ \|(Z-\mathbb EZ)_+\|_q\le\sqrt{2\kappa q\|M\|_q\,\mathbb EZ}+\kappa q\|M\|_q .
+\]
+For all integers $q\ge2$,
+\[
+ \|(Z-\mathbb EZ)_-\|_q\le\Bigl(Kq\sum_i\mathbb E\sup_tX_{i,t}^2\Bigr)^{1/2} .
+\]
+If $T$ has one element, the first bound holds for all real $q\ge1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:self-bounding, thm:boucheron:moments-const, thm:boucheron:small-exponents}
+Let $Z_i$ be the supremum of the sums without the summand $i$. The sums with one summand left out add up to $n-1$ times the full sum, so $\sum_iZ_i\ge(n-1)Z$ and $\sum_i(Z-Z_i)\le Z$. Moreover $0\le Z-Z_i\le M$. Hence $V\le MZ$, and Theorem~\ref{thm:boucheron:self-bounding} applies.
+For the lower deviation, $V^-\le\sum_i\mathbb E\sup_tX_{i,t}^2$, and Theorem~\ref{thm:boucheron:moments-const} applies to $-Z$. For $1\le q\le2$ and one element of $T$ see Theorem~\ref{thm:boucheron:small-exponents}.
+\end{proof}
+
+\begin{theorem}[Exponents between one and two]\label{thm:boucheron:small-exponents}
+  \lean{ENNReal.rpow_sum_le_rpow_add_mul_sum, ProbabilityTheory.lintegral_rpow_sum_le_of_le_two,
+        ProbabilityTheory.eLpNorm_sum_le_of_le_two}
+  \leanok
+\litsource{Not in the book; it is needed in the proof of Theorem~15.11 of Boucheron--Lugosi--Massart for $2\le q<4$}
+Let $Z$ be a finite sum of independent variables with values in $[0,\infty]$, each at most $W$, and let $1\le p\le2$. Then
+\[
+ \mathbb EZ^p\le\mathbb EW^p+p\,(\mathbb EZ)^p,\qquad \|Z\|_p\le2\mathbb EZ+\|W\|_p .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $Z=\sum_ix_i$ and $a_i=Z-x_i$. The inequality of Bernoulli gives $Z^p\le x_i^p+p\,Z\,a_i^{p-1}$. Multiply by $x_i/Z$ and sum over $i$, using $x_i\le W$ and $x_i^{p+1}/Z\le x_iW^p/Z$. This gives
+$Z^p\le W^p+p\sum_ix_ia_i^{p-1}$. The variables $x_i$ and $a_i$ are independent, and $\mathbb Ea_i^{p-1}\le(\mathbb EZ)^{p-1}$ since $p-1\le1$.
+\end{proof}
+
+\begin{theorem}[Khintchine's inequality for bounded centered variables]\label{thm:boucheron:khintchine}
+  \lean{ProbabilityTheory.eLpNorm_posPart_sum_sq_le_of_abs_le, ProbabilityTheory.eLpNorm_sum_le_of_abs_le,
+        MeasureTheory.lintegral_ofReal_const_sub_sq_le}
+  \leanok
+  \uses{thm:boucheron:moments-const}
+\litsource{Boucheron--Lugosi--Massart, Theorem~15.9, there for $X_i=a_i\varepsilon_i$ with random signs $\varepsilon_i$}
+Let $Z=\sum_iX_i$ for independent centered variables with $|X_i|\le a_i$. For all integers $q\ge2$,
+\[
+ \|Z_+\|_q\le\sqrt{2Kq}\,\Bigl(\sum_ia_i^2\Bigr)^{1/2},\qquad \|Z\|_q\le2^{1/q}\sqrt{2Kq}\,\Bigl(\sum_ia_i^2\Bigr)^{1/2} .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:moments-const}
+The sum of the mean squared decreases is at most $\sum_iX_i^2+\sum_i\mathbb EX_i^2\le2\sum_ia_i^2$, and the same holds for $-Z$. Use Theorem~\ref{thm:boucheron:moments-const}. For random signs and even $q$, Tau Ceti has the inequality with the best constant and for vectors
+in an inner product space: \texttt{integral\_norm\_sum\_smul\_pow\_le\_doubleFactorial\_mul}.
+\end{proof}
+
+\begin{theorem}[Inequalities of Rosenthal and Marcinkiewicz]\label{thm:boucheron:rosenthal}
+  \lean{ProbabilityTheory.eLpNorm_posPart_sum_le, ProbabilityTheory.eLpNorm_sum_le_eLpNorm_sum_sq}
+  \leanok
+  \uses{thm:boucheron:moments, thm:boucheron:nonnegative-sums}
+\litsource{Boucheron--Lugosi--Massart, Theorem~15.11 and Exercise~15.5, both with smaller constants}
+Let $Z=\sum_iX_i$ for independent centered variables, $\sigma^2=\sum_i\mathbb EX_i^2$ and $Y=\max_i|X_i|$. For all real $q\ge2$,
+\[
+ \|Z_+\|_q\le\sigma\sqrt{6\kappa q}+\kappa q\|Y\|_q,\qquad
+ \|Z\|_q\le2^{1/q}\sqrt{4\kappa q}\,\Bigl\|\sum_iX_i^2\Bigr\|_{q/2}^{1/2} .
+\]
+The book has the factor $\sqrt2$ in the second term of the first bound, the constant $2\sqrt{2Kq}$ in place of $\sqrt{4\kappa q}$ in the second bound, and integers $q$ in the first bound.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:moments, thm:boucheron:nonnegative-sums}
+Here $V^+\le\sum_iX_i^2+\sigma^2$. By Theorem~\ref{thm:boucheron:moments} and the inequality of Minkowski, $\|Z_+\|_q^2\le2\kappa q\bigl(\sigma^2+\|\sum_iX_i^2\|_{q/2}\bigr)$. The second bound follows from $\sigma^2\le\|\sum_iX_i^2\|_{q/2}$, for $Z$ and $-Z$; no symmetrization is needed.
+For the first bound use $\|\sum_iX_i^2\|_{q/2}\le2\sigma^2+\kappa\frac q2\|Y\|_q^2$. This is Theorem~\ref{thm:boucheron:nonnegative-sums} for the exponent $q/2\ge1$.
+\end{proof}
+
+\begin{theorem}[Suprema of centered processes]\label{thm:boucheron:centered-suprema}
+  \lean{ProbabilityTheory.sum_lintegral_sq_max_iSup_sub_le, ProbabilityTheory.sum_lintegral_sq_max_iSup_sum_sub_le,
+        ProbabilityTheory.eLpNorm_posPart_iSup_sum_sub_integral_sq_le_of_abs_le,
+        ProbabilityTheory.eLpNorm_posPart_integral_sub_iSup_sum_sq_le_of_abs_le,
+        ProbabilityTheory.eLpNorm_posPart_iSup_sum_sub_integral_le_of_centered}
+  \leanok
+  \uses{thm:boucheron:moments, thm:boucheron:moments-bounded, thm:boucheron:moments-const}
+\litsource{Boucheron--Lugosi--Massart, Theorem~15.12, there for random signs, and the first bound of Theorem~15.14}
+Let $T$ be countable and let $Z=\sup_t\sum_iX_{i,t}$ for independent families of centered variables.
+
+(1) Suppose that $|X_{i,t}|\le a_{i,t}\le A$ and $\sum_ia_{i,t}^2\le c$ for all $t$. Then $\|(Z-\mathbb EZ)_+\|_q\le\sqrt{2Kqc}$ for all integers $q\ge2$, and
+\[
+ \|(Z-\mathbb EZ)_-\|_q\le\max\bigl(\sqrt{2Cqc},\,2\sqrt C\,qA\bigr)
+\]
+for all real $q\ge2$ and for $C$ as in the first part of Theorem~\ref{thm:boucheron:moments-bounded}, for example $C=4.16$.
+
+(2) Let $\Sigma^2=\mathbb E\sup_t\sum_iX_{i,t}^2$, $\sigma^2=\sup_t\sum_i\mathbb EX_{i,t}^2$ and $M=\max_i\sup_t|X_{i,t}|$. For all real $q\ge2$,
+\[
+ \|(Z-\mathbb EZ)_+\|_q\le\sqrt{2\kappa q}\,(\Sigma+\sigma)+2\kappa q\bigl(\|M\|_q+\sup_{i,t}\|X_{i,t}\|_2\bigr) .
+\]
+For the supremum of the absolute values of the sums, take the index set $T\times\{-1,1\}$ and the variables $\pm X_{i,t}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:moments, thm:boucheron:moments-bounded, thm:boucheron:moments-const}
+Suppose that $g_t$ decreases by at most $d_{t,i}(y)$ if the coordinate $i$ is replaced by $y$, and that $\sum_i\mathbb Ed_{t,i}^2\le B$ for each $t$. Then $V^+\le B$ for $Z=\sup_tg_t$. To see this, choose $t$ with $g_t\ge Z-\delta$, use $(d+\delta)_+^2\le(1+\eta)d^2+(1+1/\eta)\delta^2$, and let
+$\delta$ and then $\eta$ tend to $0$. For centered processes this gives $V^+\le\sup_t\sum_i(X_{i,t}^2+\mathbb EX_{i,t}^2)$. Part~(1) follows from Theorems~\ref{thm:boucheron:moments-const} and~\ref{thm:boucheron:moments-bounded}.
+
+For part~(2), Theorem~\ref{thm:boucheron:moments} gives $\|(Z-\mathbb EZ)_+\|_q\le\sqrt{2\kappa q}\,(\sigma+\|U\|_q)$ with $U=\sup_t\bigl(\sum_iX_{i,t}^2\bigr)^{1/2}$. Moreover $\mathbb EU\le\Sigma$, and the Euclidean norm of the vector $(X_{i,t})_i$ decreases by at most
+$|X_{i,t}|(|X_{i,t}|+|X_{i,t}'|)$ divided by the norm; with the centering the mean squares sum to at most $M^2+\sup_{i,t}\mathbb EX_{i,t}^2$. A second application of Theorem~\ref{thm:boucheron:moments} bounds $\|(U-\mathbb EU)_+\|_q$.
+\end{proof}
+
+The second bound of Theorem~15.14 is not formalized yet. It follows from the first one and from the comparison of $\Sigma$ and $\sigma$ in Theorem~11.17 of the book, which the book calls Lemma~11.17.
+
+\begin{theorem}[Conditional Rademacher averages]\label{thm:boucheron:rademacher-average}
+  \lean{ProbabilityTheory.evariance_rademacherAverage_le, ProbabilityTheory.eLpNorm_rademacherAverage_le,
+        ProbabilityTheory.eLpNorm_posPart_rademacherAverage_sub_integral_le,
+        ProbabilityTheory.eLpNorm_posPart_integral_sub_rademacherAverage_sq_le,
+        sum_iSup_norm_sum_sub_erase_le, iSup_norm_sum_sub_erase_le}
+  \leanok
+  \uses{thm:boucheron:self-bounding}
+\litsource{Boucheron--Lugosi--Massart, Example~3.12 and Theorem~15.15, there for real functions and random signs, the theorem with $|f(X_i)|$ in place of $f(X_i)$ in the definition of $M$}
+Let $F$ be a countable family of functions with values in a normed space, let $\varepsilon_i$ be independent centered variables with $|\varepsilon_i|\le1$, for example random signs, and let
+\[
+ Z=\mathbb E_\varepsilon\sup_{f\in F}\Bigl\|\sum_i\varepsilon_if(X_i)\Bigr\|,\qquad M=\max_i\sup_{f\in F}\|f(X_i)\| .
+\]
+Then $\operatorname{Var}Z\le\mathbb E[MZ]$, which is at most $\mathbb EZ$ if $M\le1$. For all real $q\ge2$ the three bounds of Theorem~\ref{thm:boucheron:self-bounding} hold with $W=M$. The third one implies
+\[
+ \|(Z-\mathbb EZ)_-\|_q\le\sqrt{2C}\,\bigl(\sqrt{q\|M\|_q\,\mathbb EZ}+2q\|M\|_q\bigr),\qquad C=2.42 .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:self-bounding}
+Let $Z_i$ be the average without the summand $i$. Since $\varepsilon_i$ is centered, Jensen's inequality gives $Z_i\le Z$. The $n$ sums with one summand left out
+add up to $n-1$ times the full sum. For fixed $\varepsilon$, the triangle inequality shows that the suprema of the norms of these $n$ sums add up to at least $n-1$ times the supremum for the full sum. Hence $\sum_i(Z-Z_i)\le Z$. Also $Z-Z_i\le M$, so $V\le MZ$.
+\end{proof}
+
+\begin{remark}[Two conditions that cannot be omitted]\label{rem:boucheron:moment-conditions}
+  \lean{ProbabilityTheory.not_eLpNorm_le_integral_of_const_neg_one,
+        ProbabilityTheory.eLpNorm_posPart_rademacherAverage_ne_zero_of_sup_eq_zero}
+  \leanok
+  \uses{thm:boucheron:moments-const, thm:boucheron:rademacher-average}
+\litsource{Boucheron--Lugosi--Massart, second bound of Theorem~15.4, and Theorem~15.15; the counterexamples are not in the book}
+The book states the second bound of Theorem~15.4 with $\mathbb EZ$ in place of $|\mathbb EZ|$. This is false for $Z=-1$ and $c=0$. In Theorem~15.15 the book has $M=\sup_{i,f}f(X_i)$ without an absolute value. Let $n=1$, let $X$ have the values $0$ and $1$ with positive probabilities, and let
+$F=\{0,-x\}$. Then $M=0$ and $Z=X$, but $(Z-\mathbb EZ)_+$ is not zero.
+\end{remark}
+
 \section{Errata of the book}\label{sec:boucheron:errata}
 
 \begin{itemize}
@@ -455,4 +659,10 @@ $e^{-1/2}+cC^{-1}e^{1/\sqrt C}\le1$. This also gives $C\ge1$, which implies the 
 \item Lemma~15.1, first inequality: the condition $Z_i\le Z$ is missing; see Remark~\ref{rem:boucheron:moment-recursion}.
 \item Proof of Theorem~15.7: in the last bound of $x_q$ the summand $1$ is missing in the factor $1+\frac{\sqrt Cq}{1+\sqrt Cq}(x_q^{1-2/q}-1)$. Without it the bound would be false for $x_q=1$, where it reads $1\le e^{-1/2}$. The function $f_q$
   below it has the correct factor. The statement is correct; see Theorem~\ref{thm:boucheron:moments-bounded}.
+\item Theorem~15.4, second bound: $\mathbb EZ$ must be $|\mathbb EZ|$; see Remark~\ref{rem:boucheron:moment-conditions}.
+\item Corollary~15.8: the proof subtracts a multiple of $\|Z\|_q$ and so needs $\|Z\|_q<\infty$, which is not assumed. The statement is correct; see Theorem~\ref{thm:boucheron:self-bounding}.
+\item Exercise~15.4: the first term of the maximum must have the factor $\|W\|_q$ in place of $\|M\|_q$; see Remark~\ref{rem:boucheron:exercise-15-4}.
+\item Theorem~15.10 is stated for integers $q\ge1$, but its proof uses Corollary~15.8 and Theorem~15.4, which need $q\ge2$. The last bound is correct for all real $q\ge1$; see Theorems~\ref{thm:boucheron:nonnegative-sums} and~\ref{thm:boucheron:small-exponents}. The formalization has the other two bounds for $q\ge2$ only.
+\item Proof of Theorem~15.11: Theorem~15.10 is used for the exponent $q/2$, which is not an integer for odd $q$ and is less than $2$ for $q<4$. The statement is correct, with the factor $1$ in place of $\sqrt2$; see Theorem~\ref{thm:boucheron:rosenthal}.
+\item Theorem~15.15: $M$ must be the supremum of $|f(X_i)|$; see Remark~\ref{rem:boucheron:moment-conditions}.
 \end{itemize}

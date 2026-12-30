@@ -10,10 +10,12 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.Probability.Moments.Variance
 import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.RecursiveBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.RecursiveBoundConst
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PhiEntropy.MomentRecursion
 import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
 import LeanMachineLearning.ForMathlib.Probability.OneSidedEfronStein
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormPosPart
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Probability.Concentration.EfronStein
@@ -33,7 +35,12 @@ by the Efron–Stein inequality. The bounds for the negative part follow by repl
 ## Main results
 
 * `ProbabilityTheory.evariance_pi_le_sum_lintegral_sub_sq`: the Efron–Stein inequality with
-  functions of the other variables, without an integrability assumption.
+  functions of the other variables, without an integrability assumption;
+  `ProbabilityTheory.evariance_pi_le_lintegral_of_sum_sq_le` is the version with a bound for the sum
+  of the squares.
+* `ProbabilityTheory.eLpNorm_posPart_sub_integral_sq_le_const` and
+  `ProbabilityTheory.eLpNorm_sub_integral_le_const`: a better constant for integers `q`, if `V` is
+  constant.
 * `ProbabilityTheory.eLpNorm_posPart_sub_integral_sq_le`: `V` is the sum of the mean squared
   decreases of `Z` when one variable is replaced by an independent copy.
 * `ProbabilityTheory.eLpNorm_posPart_sub_integral_sq_le_of_le`: `V = ∑ i, (Z - Z' i) ^ 2`, where
@@ -46,7 +53,7 @@ by the Efron–Stein inequality. The bounds for the negative part follow by repl
 ## References
 
 * S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities*, Oxford University Press
-  (2013), Theorems 15.5, 15.6, 15.7 and Exercise 15.3.
+  (2013), Theorems 15.4, 15.5, 15.6, 15.7 and Exercise 15.3.
 -/
 
 public section
@@ -205,7 +212,9 @@ private theorem evariance_pi_le_lintegral (hZ : Measurable Z) (hV : ∀ᵐ x ∂
     ((((hZ.comp measurable_fst).sub (hZ.comp measurable_update')).max
       measurable_const).pow_const 2).ennreal_ofReal.lintegral_prod_right') hV
 
-private theorem evariance_pi_le_lintegral_of_sum_sq_le (hZ : Measurable Z)
+/-- The Efron–Stein inequality for functions of the other variables, with an upper bound `V` of the
+sum of the squares. -/
+theorem evariance_pi_le_lintegral_of_sum_sq_le (hZ : Measurable Z)
     {Z' : ι → (∀ i, X i) → ℝ} (hZ' : ∀ i, Measurable (Z' i))
     (hZi : ∀ i x y, Z' i (update x i y) = Z' i x)
     (hV : ∀ᵐ x ∂Measure.pi P, ENNReal.ofReal (∑ i, (Z x - Z' i x) ^ 2) ≤ V x) :
@@ -213,6 +222,74 @@ private theorem evariance_pi_le_lintegral_of_sum_sq_le (hZ : Measurable Z)
   refine (evariance_pi_le_sum_lintegral_sub_sq hZ hZ' hZi).trans (sum_lintegral_le_lintegral
     (fun i => ((hZ.sub (hZ' i)).pow_const 2).ennreal_ofReal) ?_)
   simpa only [← ENNReal.ofReal_sum_of_nonneg fun _ _ => sq_nonneg _] using hV
+
+/-- **Moment inequality for bounded `V⁺`** (Boucheron, Lugosi and Massart, first part of
+Theorem 15.4). If the sum over the variables of the mean squared decreases of `Z` is at most `c`,
+then `‖(Z - E Z)₊‖_n ^ 2 ≤ K * n * c` for all integers `n ≥ 2`, where `K = 1 / (e - √e)`. -/
+theorem eLpNorm_posPart_sub_integral_sq_le_const (hZ : Measurable Z) {c : ℝ} (hc : 0 ≤ c)
+    (hV : ∀ᵐ x ∂Measure.pi P, ∑ i, ∫⁻ y, ENNReal.ofReal (max (Z x - Z (update x i y)) 0 ^ 2) ∂P i ≤
+      ENNReal.ofReal c) {n : ℕ} (hn : 2 ≤ n) :
+    eLpNorm (fun x => max (Z x - ∫ y, Z y ∂Measure.pi P) 0) (ENNReal.ofReal n) (Measure.pi P) ^ 2 ≤
+      ENNReal.ofReal (n * c / (Real.exp 1 - Real.exp (1 / 2))) := by
+  have hn2 : (2 : ℝ) ≤ n := by exact_mod_cast hn
+  have hb : 0 ≤ n * c / (Real.exp 1 - Real.exp (1 / 2)) :=
+    div_nonneg (by positivity) (sub_nonneg.2 (Real.exp_le_exp.2 (by norm_num)))
+  have hVm : AEMeasurable (fun _ => ENNReal.ofReal c) (Measure.pi P) := aemeasurable_const
+  refine eLpNorm_posPart_sq_le_of_evariance_le hZ hVm (evariance_pi_le_lintegral hZ hV) hn2
+    (fun _ => ?_) fun T m K k hT hm hTm hK => ?_
+  · rw [eLpNorm_ofReal_eq hVm (by linarith)]
+    simp [eLpNorm'_const_of_isProbabilityMeasure _ (by linarith : 0 < (n : ℝ) / 2)]
+  have hVT : ∀ᵐ x ∂Measure.pi P,
+      ∑ i, ∫⁻ y, ENNReal.ofReal (max (T x - T (update x i y)) 0 ^ 2) ∂P i ≤ ENNReal.ofReal c := by
+    refine hV.mono fun x hx => (Finset.sum_le_sum fun i _ => lintegral_mono fun y =>
+      ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (le_max_right _ _) ?_ 2)).trans hx
+    grind
+  have hS := hTm.sub_const m
+  have h := lintegral_rpow_le_of_moment_recursion hS.ennreal_ofReal.aemeasurable hc hn
+    ((hm ▸ lintegral_ofReal_sub_integral_sq_le T _).trans
+      ((evariance_pi_le_lintegral hTm hVT).trans_eq (by simp))) fun j hj _ => ?_
+  · rw [eLpNorm'_eq_lintegral_eNorm]
+    simp only [eNorm_eq_self]
+    refine (pow_le_pow_left (ENNReal.rpow_le_rpow h (by positivity)) 2).trans_eq ?_
+    rw [← ENNReal.ofReal_rpow_of_nonneg hb (by positivity), ← ENNReal.rpow_natCast,
+      ← ENNReal.rpow_mul, ← ENNReal.rpow_mul]
+    have : (n : ℝ) / 2 * (1 / n * (2 : ℕ)) = 1 := by
+      have : (n : ℝ) ≠ 0 := by linarith
+      push_cast
+      field_simp
+    rw [this, ENNReal.rpow_one]
+  · have hj2 : (2 : ℝ) ≤ j := by exact_mod_cast (by omega : 2 ≤ j)
+    refine (lintegral_ofReal_rpow_le_of_sum_lintegral_le hj2 hS
+      (integrable_posPart_rpow hS hK (by linarith)) hTm (fun _ => le_rfl)
+      (fun i x y h => sub_le_sub_right h m) (fun i x y h => ?_) hVT).trans_eq ?_
+    · rw [sub_sub_sub_cancel_right, abs_of_nonneg (sub_nonneg.2 h)]
+    · rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ← mul_assoc,
+        ← ENNReal.ofReal_mul (by linarith)]
+
+/-- **Moment inequality for bounded `V⁺` and `V⁻`** (Boucheron, Lugosi and Massart, second part of
+Theorem 15.4). If the sums of the mean squared decreases and of the mean squared increases of `Z`
+are at most `c`, then `‖Z - E Z‖_n ≤ 2 ^ (1 / n) * √(K * n * c)` for all integers `n ≥ 2`. The book
+states a bound for `‖Z‖_n` with the summand `E Z`, which must be `|E Z|`. -/
+theorem eLpNorm_sub_integral_le_const (hZ : Measurable Z) {c : ℝ} (hc : 0 ≤ c)
+    (hV : ∀ᵐ x ∂Measure.pi P, ∑ i, ∫⁻ y, ENNReal.ofReal (max (Z x - Z (update x i y)) 0 ^ 2) ∂P i ≤
+      ENNReal.ofReal c)
+    (hV' : ∀ᵐ x ∂Measure.pi P, ∑ i, ∫⁻ y, ENNReal.ofReal (max (Z (update x i y) - Z x) 0 ^ 2) ∂P i ≤
+      ENNReal.ofReal c) {n : ℕ} (hn : 2 ≤ n) :
+    eLpNorm (fun x => Z x - ∫ y, Z y ∂Measure.pi P) (ENNReal.ofReal n) (Measure.pi P) ≤
+      ENNReal.ofReal (2 ^ (n : ℝ)⁻¹ * √(n * c / (Real.exp 1 - Real.exp (1 / 2)))) := by
+  have hb : 0 ≤ n * c / (Real.exp 1 - Real.exp (1 / 2)) :=
+    div_nonneg (by positivity) (sub_nonneg.2 (Real.exp_le_exp.2 (by norm_num)))
+  have key {b : ℝ≥0∞} (h : b ^ 2 ≤ ENNReal.ofReal (n * c / (Real.exp 1 - Real.exp (1 / 2)))) :
+      b ≤ ENNReal.ofReal √(n * c / (Real.exp 1 - Real.exp (1 / 2))) := by
+    rwa [← Real.sq_sqrt hb, ENNReal.ofReal_pow (Real.sqrt_nonneg _),
+      ENNReal.pow_le_pow_left_iff two_ne_zero] at h
+  have h := eLpNorm_posPart_sub_integral_sq_le_const hZ.neg hc
+    (by simpa only [Pi.neg_apply, neg_sub_neg] using hV') hn
+  simp only [Pi.neg_apply, integral_neg, sub_neg_eq_add, neg_add_eq_sub] at h
+  rw [ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_rpow_of_pos two_pos,
+    ENNReal.ofReal_ofNat]
+  exact eLpNorm_le_two_rpow_mul_of_posPart_le (hZ.sub_const _).aemeasurable (by positivity)
+    (key (eLpNorm_posPart_sub_integral_sq_le_const hZ hc hV hn)) (key (by simpa only [neg_sub]))
 
 /-- **Moment inequality with an independent copy** (Boucheron, Lugosi and Massart, Theorem 15.5).
 Let `V` bound the sum over the variables of the mean squared decreases of `Z` when the variable is

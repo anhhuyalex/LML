@@ -7,12 +7,14 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
 # The function `r ↦ (1 - 1 / r) ^ r`
 
 This function is nondecreasing on `[1, ∞)` and at most `exp (-1)`. For natural exponents the bound
-is Mathlib's `Real.one_sub_div_pow_le_exp_neg`.
+is Mathlib's `Real.one_sub_div_pow_le_exp_neg`. The file also has the second order bound
+`(1 - x) ^ p ≤ exp (-p * (x + x ^ 2 / 2))`.
 -/
 
 public section
@@ -41,3 +43,12 @@ theorem Real.one_sub_inv_rpow_le_exp_neg_one {r : ℝ} (hr : 1 ≤ r) :
         Real.rpow_le_rpow (sub_nonneg.2 (inv_le_one_of_one_le₀ hr)) (Real.one_sub_le_exp_neg _)
           hr0.le
     _ = Real.exp (-1) := by rw [← Real.exp_mul, neg_mul, inv_mul_cancel₀ hr0.ne']
+
+/-- The second order bound `(1 - x) ^ p ≤ exp (-p * (x + x ^ 2 / 2))` for `0 ≤ x < 1`, `0 ≤ p`. -/
+theorem Real.one_sub_rpow_le_exp {x p : ℝ} (hx : 0 ≤ x) (hx1 : x < 1) (hp : 0 ≤ p) :
+    (1 - x) ^ p ≤ Real.exp (-p * (x + x ^ 2 / 2)) := by
+  have h := sum_le_hasSum (Finset.range 2) (fun i _ => by positivity)
+    (Real.hasSum_pow_div_log_of_abs_lt_one (abs_lt.2 ⟨by linarith, hx1⟩))
+  norm_num [Finset.sum_range_succ] at h
+  rw [Real.rpow_def_of_pos (by linarith), Real.exp_le_exp]
+  nlinarith

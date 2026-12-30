@@ -879,7 +879,10 @@ available and are now cited in the list at the end of the chapter. Of the exampl
 - [x] `RandomMeasureConvergence.lean`: functions with values in a normed space, by Tau Ceti's radial retraction. Kept: the bounded test functions
   have values in the same space, because the measures may be zero there (empirical measures of an empty family), so the theorem on random
   probability measures does not apply.
-- Not changed, for the owners of the Zavatone-Veth files: in `StieltjesContinuityHalfLine.lean` the theorem
-  `tendsto_integral_norm_integral_sub_of_inv_add` no longer needs `[l.IsCountablyGenerated]` or `[CompleteSpace E]`. Its two private
+- In `StieltjesContinuityHalfLine.lean` the theorem `tendsto_integral_norm_integral_sub_of_inv_add` no longer has the
+  assumptions `[l.IsCountablyGenerated]` and `[CompleteSpace E]` (changed with approval). Not changed, for the owners: its two private
   lemmas on the span and its closure (about 80 lines) could be replaced by `ProbabilityMeasure.tendsto_of_dense_span` and the theorem on weak
   convergence in probability, applied to the image measures on `[0, 1]`.
+* Later cleanup of this chapter's files (2026-12-29): products of absolute values use one lemma instead of repeated proofs, sign
+  conditions that no proof used were removed, and the four spectral theorems are stated for general filters. With the owner's approval
+  two unused assumptions were removed in `StieltjesContinuityHalfLine.lean`.

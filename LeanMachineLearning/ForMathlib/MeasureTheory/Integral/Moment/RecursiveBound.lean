@@ -27,7 +27,8 @@ The inequalities of Hölder and Minkowski give a recursion for the norms, with
 ## Main results
 
 * `Real.exp_neg_half_add_exp_div_le_one`, `Real.exp_neg_half_add_exp_div_two_mul_le_one`,
-  `Real.one_div_one_sub_one_sub_inv_rpow_le`: the numerical constants.
+  `Real.one_div_one_sub_one_sub_inv_rpow_le`, `Real.sub_one_div_one_sub_rpow_le`: the numerical
+  constants.
 * `ENNReal.sq_le_of_moment_recursion`: the recursion for numbers.
 * `MeasureTheory.eLpNorm'_sq_le_of_moment_recursion`: the recursion for functions.
 * `MeasureTheory.eLpNorm'_sq_le_div_mul_of_moment_recursion`: the bound for `d = 0`.
@@ -92,6 +93,14 @@ theorem Real.one_div_one_sub_one_sub_inv_rpow_le {q : ℝ} (hq : 1 ≤ q) :
   have h1 := one_sub_inv_rpow_half_le hq
   rw [div_le_iff₀ (by linarith [exp_neg_half_lt])]
   linarith [exp_neg_half_lt]
+
+/-- The bound `2 * κ_q * (q - 1) ≤ 2 * κ * q` for the constant in Theorem 15.5 of Boucheron, Lugosi
+and Massart. -/
+theorem Real.sub_one_div_one_sub_rpow_le {q : ℝ} (hq : 1 ≤ q) :
+    (q - 1) / (1 - (1 - q⁻¹) ^ (q / 2)) ≤ 2 * 1.271 * q := by
+  have h := one_div_one_sub_one_sub_inv_rpow_le hq
+  rw [div_eq_mul_one_div]
+  nlinarith
 
 namespace ENNReal
 

@@ -254,6 +254,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PiNormSq
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PolyGrowth
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PolyGrowthIsBigO
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.SummableNormConvergence
+public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.SupNormSumErase
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzQuadratic
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.LocallyLipschitzAlgebra
@@ -586,9 +587,12 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityPro
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityTestFunctions
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpLaw
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpMarginalDensity
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormConst
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormConvex
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormDerivative
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormInterpolation
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormPosPart
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormSquare
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProbabilityDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductAverageInjective
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductAverageMeasurable
@@ -683,6 +687,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.Param
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.PowDerivative
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.PowSum
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.RecursiveBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.RecursiveBoundConst
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.RelativeErrorLimit
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.RemovedTermMoment
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
@@ -1840,6 +1845,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.HolderModulusOf
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentAverageFourthMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentReweighting
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.BoundedCoordinateRows
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.CenteredSumMoments
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.CenteredSupremumMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.EfronSteinLindeberg
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.ExpSumUpperTail
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.ExponentialLawLargeNumbers
@@ -1848,9 +1855,12 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.LindebergMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.LindebergReplacement
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.LowerTailBoundedSum
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.NonnegativeSumMoments
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.NonnegativeSupremumMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.NormSumConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.PiSumChebyshev
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.QuadraticFormVariance
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RademacherAverageMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RandomWeightedSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RowGramConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.SampleMeanNegativeMoment
@@ -1899,6 +1909,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.MedianSmallDevi
 public import LeanMachineLearning.ForMathlib.Probability.Moments.MethodOfMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ModulusOfContinuity
 public import LeanMachineLearning.ForMathlib.Probability.Moments.MomentChernoff
+public import LeanMachineLearning.ForMathlib.Probability.Moments.MomentInequalityCounterexamples
 public import LeanMachineLearning.ForMathlib.Probability.Moments.MomentTail
 public import LeanMachineLearning.ForMathlib.Probability.Moments.MultilinearMonomials
 public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativeMoment
@@ -1922,6 +1933,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.RidgeCovariance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SampleExtraction
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SampleMeanPi
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SelfBoundingMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SelfNormalizedSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.EfronSteinBernoulliSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignCubeChaos
