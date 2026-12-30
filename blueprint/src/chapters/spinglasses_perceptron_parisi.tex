@@ -8923,6 +8923,7 @@ So the free energy depends on the law of the entries only through finitely many 
         SpinGlasses.exists_finset_eventually_forall_integral_log_sum_exp_sq_le_of_field,
         SpinGlasses.integral_log_sum_exp_field_sub_le,
         SpinGlasses.memLp_and_integral_abs_integral_log_sum_exp_field_sub_le,
+        SpinGlasses.memLp_integral_log_sum_exp_field,
         SpinGlasses.abs_integral_log_sum_exp_field_sub_le,
         SpinGlasses.sum_half_mul_patternField_sq_eq,
         SpinGlasses.integrable_integral_log_sum_exp_add_sum_sq,
@@ -8958,6 +8959,28 @@ This gives (1).
 (2) The vector $m$ lies in the ball $|m|^2\le kR^2$. Let $T$ be a finite set such that every $m$ in this ball has $\frac b2|m-y|^2\le\varepsilon/8$ for some $y\in T$. Then the energy of every configuration is at most the largest of the energies with the fields for $y\in T$, plus $N\varepsilon/8$. If the squares $\frac b2(N^{-1/2}\sigma\cdot g_a)^2$ are truncated at a level $K$, the free energies are concentrated, and the mean of the logarithm of the sum over $T$ is at most the largest mean plus $o(N)$. The truncation costs at most $C/K$ per spin. So for given $x$ and large $N$, $\Psi_N(x)\le\max_{y\in T}(\Phi_N(b\sum_ay_ax_a)-\frac b2|y|^2)+\varepsilon/2$.
 
 It remains to take the mean over $x$. We have $|\Phi_N(h)-\Phi_N(h')|\le\frac1N\sum_i|h_i-h'_i|$. By Lemma~\ref{lem:pp:lipschitz-variance}(2), the variance of $\Phi_N(b\sum_ay_ax_a)$ is at most $b^2|y|^2R^2/N$. By part (3) of the lemma, the maximum over $T$ and the mean over $x$ can be exchanged with an error that tends to $0$. The lower bound is (1).
+\end{proof}
+
+\begin{theorem}[The Hopfield model with bounded entries and random external fields]\label{thm:pp:hopfield-external-field}
+  \lean{SpinGlasses.exists_eventually_external_field_bounds,
+        SpinGlasses.integral_external_field_sub_le}
+  \leanok
+  \uses{thm:pp:hopfield-retained-reduction, thm:pp:hopfield-retained-fields}
+\litsource{Ali, Boursier, Chen, Ho, Issa and Mourrat 2026, arXiv:2611.03306, Theorem~1.4, for random signs; no source found for other laws of the entries}
+Let $b\ge0$ and $M_N/N\to\alpha>0$. Let the entries of the patterns $x_1,\dots,x_{M_N}$ be independent with mean $0$, variance $1$ and values in $[-R,R]$; their laws may differ and may depend on $N$. Let $F_N$ be the mean free energy per spin of the Hopfield model with these patterns. For different indices $e_1,\dots,e_k\le M_N$ and $y\in\mathbb R^k$ let
+\[
+ V_N(e,y)=\mathbb E\Phi_N\Bigl(b\sum_{c\le k}y_cx_{e_c}\Bigr)-\frac b2|y|^2 ,
+\]
+where $\Phi_N(h)$ is the mean free energy per spin with $M_N$ Gaussian patterns in the external field $h$, as in Theorem~\ref{thm:pp:hopfield-retained-fields}. For every $\varepsilon>0$ there are a number $k$ and a finite set $T\subset\mathbb R^k$ such that for all large $N$:
+\begin{enumerate}
+\item $V_N(e,y)\le F_N+\varepsilon$ for all $e$ and all $y\in\mathbb R^k$;
+\item $F_N\le V_N(e,y)+\varepsilon$ for some $e$ and some $y\in T$.
+\end{enumerate}
+The limit of $V_N(e,y)$ is not proved here.
+\end{theorem}
+\begin{proof}
+  \leanok
+By Theorem~\ref{thm:pp:hopfield-retained-reduction}, $F_N$ is, up to $\varepsilon/2$, at most the largest mean free energy with at most $k$ retained patterns, and each of these is at most $F_N+\varepsilon$ for large $N$. For large $N$ we have $M_N\ge k$, so a set of at most $k$ patterns lies in a set of exactly $k$ patterns. This does not decrease the free energy, because $b\ge0$. Now apply Theorem~\ref{thm:pp:hopfield-retained-fields} to these $k$ patterns. The set $T$ given there does not depend on the laws of the entries, so the same $T$ serves for all $e$ and all $N$.
 \end{proof}
 
 \begin{theorem}[The limit of the Hopfield model with random signs]\label{thm:pp:hopfield-sign-limit}

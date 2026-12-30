@@ -234,6 +234,31 @@ theorem abs_integral_log_sum_exp_field_sub_le {N m : ℕ} (hN : N ≠ 0) (v w : 
       rcases Int.units_eq_one_or (σ i) with h | h <;> simp [h]
   simpa only [Real.norm_eq_abs, add_left_comm (∑ i, _)] using h
 
+/-- The mean over the Gaussian patterns of the free energy in the external field `v` is a measurable
+function of `v`. -/
+private theorem measurable_integral_log_sum_exp_field {N m : ℕ} :
+    Measurable fun v : Fin N → ℝ => ∫ g, Real.log ((2 ^ N)⁻¹ *
+      ∑ σ : Fin N → ℤˣ, Real.exp (∑ i, v i * ((σ i : ℤ) : ℝ) +
+        ∑ a, b / 2 * patternField[N, σ, g a] ^ 2)) ∂patternLaw[m, N] :=
+  (Measurable.stronglyMeasurable
+    (f := fun p : (Fin N → ℝ) × (Fin m → Fin N → ℝ) => Real.log ((2 ^ N)⁻¹ *
+      ∑ σ : Fin N → ℤˣ, Real.exp (∑ i, p.1 i * ((σ i : ℤ) : ℝ) +
+        ∑ a, b / 2 * patternField[N, σ, p.2 a] ^ 2)))
+    (by fun_prop)).integral_prod_right'.measurable
+
+/-- The mean over the Gaussian patterns of the free energy in the random external field
+`∑ a, c a x a` is square integrable, if the entries of the `x a` are independent and square
+integrable. -/
+theorem memLp_integral_log_sum_exp_field {N m : ℕ} (hN : N ≠ 0)
+    {ρ : ι → Fin N → Measure ℝ} [∀ a i, IsProbabilityMeasure (ρ a i)]
+    (h2 : ∀ a i, MemLp (fun t : ℝ => t) 2 (ρ a i)) (c : ι → ℝ) :
+    MemLp (fun x : ι → Fin N → ℝ => ∫ g, Real.log ((2 ^ N)⁻¹ * ∑ σ : Fin N → ℤˣ,
+      Real.exp (∑ i, (∑ a, c a * x a i) * ((σ i : ℤ) : ℝ) +
+        ∑ a, b / 2 * patternField[N, σ, g a] ^ 2)) ∂patternLaw[m, N]) 2
+      (Measure.pi fun a => Measure.pi (ρ a)) :=
+  (memLp_and_variance_comp_sum_mul_le measurable_integral_log_sum_exp_field
+    (abs_integral_log_sum_exp_field_sub_le hN) h2 c).1
+
 /-- **The fluctuations of the mean free energy in a random field.** Let the entries of the patterns
 `x a` be independent with values in `[-R, R]`, and let the external field be `∑ a, c a x a`. The
 mean over the Gaussian patterns of the free energy per spin, minus a constant `d`, is square
@@ -249,16 +274,8 @@ theorem memLp_and_integral_abs_integral_log_sum_exp_field_sub_le {N m : ℕ} (hN
       ∫ x, |X x - ∫ x', X x' ∂(Measure.pi fun a => Measure.pi (ρ a))|
         ∂(Measure.pi fun a => Measure.pi (ρ a)) ≤ √((∑ a, c a ^ 2 * R ^ 2) * (N : ℝ)⁻¹) := by
   have hN1 : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN
-  have hm : Measurable fun v : Fin N → ℝ => ∫ g, Real.log ((2 ^ N)⁻¹ *
-      ∑ σ : Fin N → ℤˣ, Real.exp (∑ i, v i * ((σ i : ℤ) : ℝ) +
-        ∑ a, b / 2 * patternField[N, σ, g a] ^ 2)) ∂patternLaw[m, N] :=
-    (Measurable.stronglyMeasurable
-      (f := fun p : (Fin N → ℝ) × (Fin m → Fin N → ℝ) => Real.log ((2 ^ N)⁻¹ *
-        ∑ σ : Fin N → ℤˣ, Real.exp (∑ i, p.1 i * ((σ i : ℤ) : ℝ) +
-          ∑ a, b / 2 * patternField[N, σ, p.2 a] ^ 2)))
-      (by fun_prop)).integral_prod_right'.measurable
-  obtain ⟨h1, h2⟩ := memLp_and_variance_comp_sum_mul_le hm
-    (abs_integral_log_sum_exp_field_sub_le hN) (ρ := ρ)
+  obtain ⟨h1, h2⟩ := memLp_and_variance_comp_sum_mul_le
+    measurable_integral_log_sum_exp_field (abs_integral_log_sum_exp_field_sub_le hN) (ρ := ρ)
     (fun a i => .of_bound (by fun_prop) R (hR a i)) c
   have hV (a : ι) (i : Fin N) : Var[fun t => t; ρ a i] ≤ R ^ 2 := by
     have h := integrable_and_integral_norm_pow_le_of_ae_norm_le (f := fun t : ℝ => t)
