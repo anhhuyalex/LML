@@ -3600,7 +3600,7 @@ $\sigma \in \{-1, 1\}^\iota$.
 \begin{theorem}[Boundary multigrading of the normal form (Li, Li, Qi and Sun, Lemma A.3)]
   \label{thm:boundary_multigrading}
   \lean{Matrix.weight_eq_of_coeff_exp_conj_convolution_ne_zero,
-    MvPolynomial.exists_grading_hom, MvPolynomial.weight_eq_of_coeff_ne_zero_of_grading,
+    MvPolynomial.exists_truncation_hom, MvPolynomial.exists_setZero_hom, MvPolynomial.exists_grading_hom, MvPolynomial.weight_eq_of_coeff_ne_zero_of_grading,
     Matrix.map_grading_exp_conj_convolution, Matrix.weight_eq_of_coeff_generator_convolution_ne_zero}
   \leanok
   \uses{thm:convolution_block_diagonalization}
@@ -3633,10 +3633,26 @@ $\sigma \in \{-1, 1\}^\iota$.
   The same holds for the generator $W'$, which is additive over the two systems.
 \end{proof}
 
+\begin{theorem}[Connected support after transport (Li, Li, Qi and Sun, Lemma A.3)]
+  \label{thm:normal_form_splitting}
+  \lean{Finset.sum_filter_prod_eq_of_injective, Matrix.reindex_exp_conj_charge,
+    Matrix.forall_eq_zero_of_coeff_generator_of_splitting}
+  \leanok
+  \uses{thm:normal_form_connected_support, thm:normal_form_generator, thm:boundary_multigrading}
+  Let the states split as $H \cong H_1 \times H_2$ compatibly with $d$ and the charge, and let two families of
+  bonds, among all the bonds, step in $H_1$ and in $H_2$. A monomial of degree at most $N$ of the generator
+  which only uses bonds of the two families cannot use both.
+\end{theorem}
+\begin{proof}\leanok
+  Set the variables of the other bonds to zero. By uniqueness the generator becomes that of the two families,
+  transported from $H_1 \times H_2$, and Theorem~\ref{thm:normal_form_connected_support} applies.
+\end{proof}
+
 \begin{theorem}[The generator of the normal form (Li, Li, Qi and Sun, Lemma A.3)]
   \label{thm:normal_form_generator}
   \lean{Matrix.log_kronecker, Matrix.exp_conj_kronecker_sum,
-    Matrix.diagonal_inv_mul_exp_conj_sub_one_mem, Matrix.map_log_normalForm, Matrix.log_normalForm_diagonal,
+    Matrix.diagonal_inv_mul_exp_conj_sub_one_mem, Matrix.isNilpotent_diagonal_inv_mul_exp_conj_sub_one,
+    Matrix.map_log_normalForm, Matrix.log_normalForm_diagonal,
     Matrix.log_normalForm_kronecker}
   \leanok
   \uses{thm:matrix_block_diagonalization}

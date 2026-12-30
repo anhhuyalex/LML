@@ -26,7 +26,7 @@ group of states, so no characters or roots of unity are needed.
 * `Matrix.weight_eq_of_coeff_exp_conj_convolution_ne_zero`
 * `Matrix.weight_eq_of_coeff_generator_convolution_ne_zero`
 * `MvPolynomial.exists_grading_hom`, `MvPolynomial.weight_eq_of_coeff_ne_zero_of_grading`
-* `Ideal.map_pow_eq_bot_of_le_ker`
+* `MvPolynomial.exists_truncation_hom`, `Ideal.map_pow_eq_bot_of_le_ker`
 
 ## References
 
@@ -53,6 +53,27 @@ private lemma eq_zero_of_mem_pow_of_map_le {P T : Type*} [CommRing P] [CommRing 
   simpa only [hJ, Ideal.mem_bot] using Ideal.pow_right_mono hI n h
 
 variable {R A H E : Type*} [CommRing R] [CommRing A] [AddCommGroup H] (δ : E → H)
+
+/-- A substitution of variables which preserves the ideal of the variables descends to the
+truncated polynomials. -/
+theorem MvPolynomial.exists_truncation_hom {R σ τ A₁ A₂ : Type*} [CommRing R] [CommRing A₁]
+    [CommRing A₂] {N : ℕ}
+    {π₁ : MvPolynomial σ R →+* A₁} (hπ₁ : Function.Surjective π₁)
+    (hker₁ : RingHom.ker π₁ = idealOfVars σ R ^ (N + 1)) {π₂ : MvPolynomial τ R →+* A₂}
+    (hker₂ : RingHom.ker π₂ = idealOfVars τ R ^ (N + 1))
+    (g : MvPolynomial σ R →+* MvPolynomial τ R) (hg : (idealOfVars σ R).map g ≤ idealOfVars τ R) :
+    ∃ h : A₁ →+* A₂, (∀ p, h (π₁ p) = π₂ (g p)) ∧
+      ∀ a ∈ (idealOfVars σ R).map π₁, h a ∈ (idealOfVars τ R).map π₂ := by
+  have hk : RingHom.ker π₁ ≤ RingHom.ker (π₂.comp g) := fun a ha ↦ by
+    have h := (Ideal.map_pow g _ (N + 1)).le (Ideal.mem_map_of_mem g (hker₁ ▸ ha))
+    have h' := Ideal.pow_right_mono hg (N + 1) h
+    rwa [← hker₂] at h'
+  have hlift (p) : RingHom.liftOfSurjective π₁ hπ₁ ⟨π₂.comp g, hk⟩ (π₁ p) = π₂ (g p) :=
+    RingHom.liftOfRightInverse_comp_apply _ _ _ _ _
+  refine ⟨_, hlift, fun a ha ↦ ?_⟩
+  obtain ⟨p, hp, rfl⟩ := (Ideal.mem_map_iff_of_surjective π₁ hπ₁).1 ha
+  rw [hlift]
+  exact Ideal.mem_map_of_mem _ (hg (Ideal.mem_map_of_mem g hp))
 
 /-- Grading a polynomial by the steps of its monomials: the coefficient at `h` is the image of the
 weighted homogeneous part of weight `h`. -/
@@ -245,8 +266,8 @@ private lemma map_log_generator_convolution {N : ℕ} {π : MvPolynomial E R →
   have hM1 : ∀ i j, (M - 1) i j ∈ I := convolution_sub_one_mem δ (fun e ↦ π (X e))
     fun e ↦ Ideal.mem_map_of_mem _ (Ideal.subset_span ⟨e, rfl⟩)
   have hU : IsNilpotent (D' * (IsNilpotent.exp S * (D * M) * IsNilpotent.exp (-S)) - 1) :=
-    isNilpotent_of_forall_mem hI fun i j ↦ diagonal_inv_mul_exp_conj_sub_one_mem
-      (d := fun s ↦ Units.map (π.comp C).toMonoidHom (d s)) hI hM1 hS i j
+    isNilpotent_diagonal_inv_mul_exp_conj_sub_one
+    (d := fun s ↦ Units.map (π.comp C).toMonoidHom (d s)) hI hM1 hS
   -- the diagonal matrices of the values of the character
   set U : Matrix H H (AddMonoidAlgebra A H) :=
     diagonal fun s ↦ AddMonoidAlgebra.single (-s) 1 with hUdef

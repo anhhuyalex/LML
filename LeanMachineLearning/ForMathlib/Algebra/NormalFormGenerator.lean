@@ -7,6 +7,8 @@ module
 
 public import LeanMachineLearning.ForMathlib.Algebra.MatrixBlockDiagonalization
 public import TauCeti.RingTheory.Nilpotent.Log
+import TauCeti.Algebra.Ring.Action.ConjAct
+import TauCeti.LinearAlgebra.Matrix.TensorProduct
 
 /-!
 # The generator of the resonant normal form
@@ -18,7 +20,8 @@ homomorphisms of the coefficients and changes of gauge.
 ## Main results
 
 * `Matrix.log_kronecker`
-* `Matrix.diagonal_inv_mul_exp_conj_sub_one_mem`
+* `Matrix.diagonal_inv_mul_exp_conj_sub_one_mem`,
+  `Matrix.isNilpotent_diagonal_inv_mul_exp_conj_sub_one`
 * `Matrix.log_normalForm_kronecker`, `Matrix.map_log_normalForm`, `Matrix.log_normalForm_diagonal`
 
 ## References
@@ -41,28 +44,21 @@ variable {A m n : Type*} [CommRing A] [Algebra ℚ A] [Fintype m] [DecidableEq m
 logarithms. -/
 theorem log_kronecker {U : Matrix m m A} {V : Matrix n n A} (hU : IsNilpotent (U - 1))
     (hV : IsNilpotent (V - 1)) : log (U ⊗ₖ V) = log U ⊗ₖ 1 + 1 ⊗ₖ log V := by
-  let f : Matrix m m A →+* Matrix (m × n) (m × n) A :=
-    { toFun := fun X ↦ X ⊗ₖ 1
-      map_one' := one_kronecker_one
-      map_mul' := fun X Y ↦ by rw [← mul_kronecker_mul, one_mul]
-      map_zero' := zero_kronecker _
-      map_add' := fun X Y ↦ add_kronecker _ _ _ }
-  let g : Matrix n n A →+* Matrix (m × n) (m × n) A :=
-    { toFun := fun Y ↦ 1 ⊗ₖ Y
-      map_one' := one_kronecker_one
-      map_mul' := fun X Y ↦ by rw [← mul_kronecker_mul, one_mul]
-      map_zero' := kronecker_zero _
-      map_add' := fun X Y ↦ kronecker_add _ _ _ }
+  set f : Matrix m m A →+* Matrix (m × n) (m × n) A :=
+    (kroneckerOneAlgHom A n).toRingHom
+  set g : Matrix n n A →+* Matrix (m × n) (m × n) A :=
+    (oneKroneckerAlgHom A (m := m) n).toRingHom
+  have hf (X : Matrix m m A) : f X = X ⊗ₖ 1 := kroneckerOneAlgHom_apply X
+  have hg (Y : Matrix n n A) : g Y = 1 ⊗ₖ Y := oneKroneckerAlgHom_apply Y
   have hcomm : Commute (f U) (g V) := by
-    change (U ⊗ₖ 1) * (1 ⊗ₖ V) = (1 ⊗ₖ V) * (U ⊗ₖ 1)
-    rw [← mul_kronecker_mul, ← mul_kronecker_mul, mul_one, one_mul, mul_one, one_mul]
+    rw [hf, hg, commute_iff_eq, ← mul_kronecker_mul, ← mul_kronecker_mul, mul_one, one_mul,
+      mul_one, one_mul]
   have hprod : f U * g V = U ⊗ₖ V := by
-    change (U ⊗ₖ 1) * (1 ⊗ₖ V) = _
-    rw [← mul_kronecker_mul, mul_one, one_mul]
+    rw [hf, hg, ← mul_kronecker_mul, mul_one, one_mul]
   have hfU : IsNilpotent (f U - 1) := by simpa only [map_sub, map_one] using hU.map f
   have hgV : IsNilpotent (g V - 1) := by simpa only [map_sub, map_one] using hV.map g
-  rw [← hprod, IsNilpotent.log_mul_of_commute hcomm hfU hgV, ← map_log hU f, ← map_log hV g]
-  rfl
+  rw [← hprod, IsNilpotent.log_mul_of_commute hcomm hfU hgV, ← map_log hU f, ← map_log hV g,
+    hf, hg]
 
 /-- The normal form is the diagonal matrix modulo the ideal, so `diagonal d⁻¹` times it is
 unipotent. -/
@@ -88,6 +84,13 @@ theorem diagonal_inv_mul_exp_conj_sub_one_mem (hI : I ^ (N + 1) = ⊥) {d : n �
       ← map_mul, hdd, map_one, sub_self]
   exact Ideal.Quotient.eq_zero_iff_mem.1 (congrFun₂ h i j)
 
+/-- `diagonal d⁻¹` times the normal form is unipotent. -/
+theorem isNilpotent_diagonal_inv_mul_exp_conj_sub_one (hI : I ^ (N + 1) = ⊥) {d : n → Aˣ}
+    {M S : Matrix n n A} (hM : ∀ i j, (M - 1) i j ∈ I) (hS : ∀ i j, S i j ∈ I) :
+    IsNilpotent (diagonal (fun i ↦ (((d i)⁻¹ : Aˣ) : A)) *
+      (exp S * (diagonal (fun i ↦ (d i : A)) * M) * exp (-S)) - 1) :=
+  isNilpotent_of_forall_mem hI (diagonal_inv_mul_exp_conj_sub_one_mem hI hM hS)
+
 /-- **The generator commutes with homomorphisms of the coefficients.** -/
 theorem map_log_normalForm {B : Type*} [CommRing B] [Algebra ℚ B] (φ : A →+* B)
     (d e M S : Matrix n n A) (hS : IsNilpotent S)
@@ -106,15 +109,8 @@ theorem log_normalForm_diagonal (d e M S U V : Matrix n n A) (hUV : U * V = 1) (
     (hW : IsNilpotent (d * (exp S * (e * M) * exp (-S)) - 1)) :
     log (d * (exp (U * S * V) * (e * (U * M * V)) * exp (-(U * S * V)))) =
       U * log (d * (exp S * (e * M) * exp (-S))) * V := by
-  let g : Matrix n n A →+* Matrix n n A :=
-    { toFun := fun X ↦ U * X * V
-      map_one' := by rw [Matrix.mul_one, hUV]
-      map_mul' := fun X Y ↦ by
-        simp only [Matrix.mul_assoc]
-        rw [← Matrix.mul_assoc V U, hVU, Matrix.one_mul]
-      map_zero' := by rw [Matrix.mul_zero, Matrix.zero_mul]
-      map_add' := fun X Y ↦ by rw [Matrix.mul_add, Matrix.add_mul] }
-  have hg (X : Matrix n n A) : g X = U * X * V := rfl
+  let g : Matrix n n A →+* Matrix n n A := (Units.conjRingEquiv ⟨U, V, hUV, hVU⟩).toRingHom
+  have hg (X : Matrix n n A) : g X = U * X * V := Units.conjRingEquiv_apply _ X
   simp only [← hg]
   rw [map_log hW g, map_mul, map_mul, map_mul, map_mul, IsNilpotent.map_exp hS,
     IsNilpotent.map_exp hS.neg, map_neg, hg d, hg e, hd, he]

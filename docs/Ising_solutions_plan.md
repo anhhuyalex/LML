@@ -1140,6 +1140,20 @@ Duplicates and generalizations (29 December, after the continuity results):
      natural and gauge covariant. Left: the monomial statements for `W'` (grading and no mixing), then the bound.
      Both monomial statements are done for `W'`. Left for the bound: apply the no mixing statement to a
      disconnected edge set of a graph, and add the charge inequality to `ConnectedDegree.lean`.
+     Transport to arbitrary states and bonds done (`ConvolutionConnectedSupport.lean`). Left: instantiate on a
+     graph (states `V -> ZMod 2`, `d = p ^ |s|` with `p ^ 2 = q`, charge `|s|` mod `2 r`, which is additive over a
+     splitting of the sites, unlike `|s| / 2`), then the charge inequality.
+     Duplicate and generalization pass (29 December, Octo, LeanExplore, grep), on the resonant normal form:
+     - Done: Tau Ceti's `Matrix.kroneckerOneAlgHom`, `Matrix.oneKroneckerAlgHom` and `Units.conjRingEquiv`
+       replace four hand built homomorphisms; one lemma for the nilpotence of `d^-1 N - 1` (five copies); one
+       lift between truncated polynomial rings (`MvPolynomial.exists_truncation_hom`, three copies); the charge
+       needs only a cancellative addition and the splitting theorem only finite, not enumerated, factors.
+     - Kept: states a finite abelian group and `d` scalar on a commutative ring (no other caller); `Q`-algebra,
+       used by `exp` and `log`. Mathlib's `Ideal.Quotient.lift` needs the quotient ring itself; the abstract
+       presentation is what keeps elaboration fast.
+     - Open: the hypotheses "unit differences of `d` after a homomorphism" are reproved in four places in three
+       lines each; a general block structure (`S` preserving any idempotent splitting) would give the tensor and
+       transport statements at once (no second caller).
      Pass on this file (29 December): the degree by degree solving is stated for filtered abelian groups. Kept:
      `Ideal.exp_sub_one_mem` of Tau Ceti is for ideals, the private lemma here for a filtration step;
      `TauCeti.existsUnique_formalBlockSplitting` is the differential equation analogue, with Sylvester equations.

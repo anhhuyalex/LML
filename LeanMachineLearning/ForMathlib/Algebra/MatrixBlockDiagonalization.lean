@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.Module
 public import Mathlib.RingTheory.Ideal.Operations
 import TauCeti.Algebra.Ring.Action.ConjAct
+import TauCeti.LinearAlgebra.Matrix.TensorProduct
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -164,33 +165,25 @@ theorem exp_conj_kronecker_sum {m : Type*} [Fintype m] [DecidableEq m] {S₁ : M
       (IsNilpotent.exp S₁ * (diagonal d₁ * M₁) * IsNilpotent.exp (-S₁)) ⊗ₖ
         (IsNilpotent.exp S₂ * (diagonal d₂ * M₂) * IsNilpotent.exp (-S₂)) := by
   set S : Matrix (m × n) (m × n) A := S₁ ⊗ₖ 1 + 1 ⊗ₖ S₂ with hSdef
-  let f : Matrix m m A →+* Matrix (m × n) (m × n) A :=
-    { toFun := fun X ↦ X ⊗ₖ 1
-      map_one' := one_kronecker_one
-      map_mul' := fun X Y ↦ by rw [← mul_kronecker_mul, one_mul]
-      map_zero' := zero_kronecker _
-      map_add' := fun X Y ↦ add_kronecker _ _ _ }
-  let g : Matrix n n A →+* Matrix (m × n) (m × n) A :=
-    { toFun := fun Y ↦ 1 ⊗ₖ Y
-      map_one' := one_kronecker_one
-      map_mul' := fun X Y ↦ by rw [← mul_kronecker_mul, one_mul]
-      map_zero' := kronecker_zero _
-      map_add' := fun X Y ↦ kronecker_add _ _ _ }
+  set f : Matrix m m A →+* Matrix (m × n) (m × n) A :=
+    (kroneckerOneAlgHom A n).toRingHom
+  set g : Matrix n n A →+* Matrix (m × n) (m × n) A :=
+    (oneKroneckerAlgHom A (m := m) n).toRingHom
+  have hf (X : Matrix m m A) : f X = X ⊗ₖ 1 := kroneckerOneAlgHom_apply X
+  have hg (Y : Matrix n n A) : g Y = 1 ⊗ₖ Y := oneKroneckerAlgHom_apply Y
   have hcomm (X : Matrix m m A) (Y : Matrix n n A) : Commute (f X) (g Y) := by
-    change (X ⊗ₖ 1) * (1 ⊗ₖ Y) = (1 ⊗ₖ Y) * (X ⊗ₖ 1)
-    rw [← mul_kronecker_mul, ← mul_kronecker_mul, mul_one, one_mul, mul_one, one_mul]
+    rw [hf, hg, commute_iff_eq, ← mul_kronecker_mul, ← mul_kronecker_mul, mul_one, one_mul,
+      mul_one, one_mul]
   -- The exponential of the sum is the tensor product of the exponentials.
   have hexp (X : Matrix m m A) (Y : Matrix n n A) (hX : IsNilpotent X) (hY : IsNilpotent Y) :
       IsNilpotent.exp (X ⊗ₖ (1 : Matrix n n A) + (1 : Matrix m m A) ⊗ₖ Y) =
         IsNilpotent.exp X ⊗ₖ IsNilpotent.exp Y := by
-    change IsNilpotent.exp (f X + g Y) = _
-    rw [IsNilpotent.exp_add_of_commute (hcomm X Y) (hX.map f) (hY.map g),
-      ← IsNilpotent.map_exp hX, ← IsNilpotent.map_exp hY]
-    change (IsNilpotent.exp X ⊗ₖ 1) * (1 ⊗ₖ IsNilpotent.exp Y) = _
-    rw [← mul_kronecker_mul, mul_one, one_mul]
+    rw [← hf, ← hg, IsNilpotent.exp_add_of_commute (hcomm X Y) (hX.map f) (hY.map g),
+      ← IsNilpotent.map_exp hX, ← IsNilpotent.map_exp hY, hf, hg, ← mul_kronecker_mul, mul_one,
+      one_mul]
   have hneg : -S = (-S₁) ⊗ₖ (1 : Matrix n n A) + (1 : Matrix m m A) ⊗ₖ (-S₂) := by
-    have h1 : (-S₁) ⊗ₖ (1 : Matrix n n A) = -(S₁ ⊗ₖ 1) := map_neg f S₁
-    have h2 : (1 : Matrix m m A) ⊗ₖ (-S₂) = -(1 ⊗ₖ S₂) := map_neg g S₂
+    have h1 : (-S₁) ⊗ₖ (1 : Matrix n n A) = -(S₁ ⊗ₖ 1) := by simpa only [hf] using map_neg f S₁
+    have h2 : (1 : Matrix m m A) ⊗ₖ (-S₂) = -(1 ⊗ₖ S₂) := by simpa only [hg] using map_neg g S₂
     rw [h1, h2, ← neg_add]
   rw [hneg, hexp _ _ hn₁.neg hn₂.neg, hSdef, hexp _ _ hn₁ hn₂, ← diagonal_kronecker_diagonal,
     ← mul_kronecker_mul, ← mul_kronecker_mul, ← mul_kronecker_mul]
@@ -199,7 +192,7 @@ theorem exp_conj_kronecker_sum {m : Type*} [Fintype m] [DecidableEq m] {S₁ : M
 two systems, then `S₁ ⊗ 1 + 1 ⊗ S₂` satisfies the conditions for their tensor product, with the sum
 of the charges; by uniqueness it is its conjugator. So the logarithm of the normal form is additive
 over systems which do not interact, which is the source of the connected supports. -/
-theorem exp_conj_charge_kronecker {m κ : Type*} [Fintype m] [DecidableEq m] [AddCommGroup κ]
+theorem exp_conj_charge_kronecker {m κ : Type*} [Fintype m] [DecidableEq m] [Add κ] [IsCancelAdd κ]
     (hI : I ^ (N + 1) = ⊥) {c₁ : m → κ} {c₂ : n → κ} {d₁ : m → A} {d₂ : n → A}
     {M₁ S₁ : Matrix m m A} {M₂ S₂ : Matrix n n A}
     (hS₁ : ∀ i j, S₁ i j ∈ I) (h0₁ : ∀ i j, c₁ i = c₁ j → S₁ i j = 0)

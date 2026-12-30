@@ -65,7 +65,7 @@ theorem convolution_sum_eq_kronecker (w : E₁ ⊕ E₂ → A) :
     Prod.snd_sum, sum_const_zero, add_zero, zero_add, Prod.fst_sub, Prod.snd_sub, ite_and]
   split_ifs <;> simp
 
-variable [Algebra ℚ A] [Fintype H₁] [Fintype H₂] [AddCommGroup κ] {I : Ideal A} {N : ℕ}
+variable [Algebra ℚ A] [Fintype H₁] [Fintype H₂] [Add κ] [IsCancelAdd κ] {I : Ideal A} {N : ℕ}
   {c₁ : H₁ → κ} {c₂ : H₂ → κ} {d₁ : H₁ → Aˣ} {d₂ : H₂ → Aˣ}
 
 /-- **The normal form of independent systems** is the tensor sum of their normal forms. -/
@@ -97,7 +97,7 @@ theorem eq_kronecker_of_exp_conj_convolution (hI : I ^ (N + 1) = ⊥) {w : E₁ 
 variable {R σ τ H : Type*} [CommRing R] [AddCommGroup H] [DecidableEq H] [Fintype H] [Fintype τ]
 
 /-- The substitution which sets the variables outside a subfamily to zero. -/
-private lemma exists_setZero_hom {R σ τ : Type*} [CommRing R] {f : τ → σ}
+theorem _root_.MvPolynomial.exists_setZero_hom {R σ τ : Type*} [CommRing R] {f : τ → σ}
     (hf : Function.Injective f) :
     ∃ ρ : MvPolynomial σ R →+* MvPolynomial σ R,
       (∀ g, ρ g = rename f (killCompl hf g)) ∧ (∀ t, ρ (X (f t)) = X (f t)) ∧
@@ -120,7 +120,7 @@ private lemma exists_setZero_hom {R σ τ : Type*} [CommRing R] {f : τ → σ}
     rw [h]
     exact zero_mem _
 
-omit [AddCommGroup κ] in
+omit [Add κ] [IsCancelAdd κ] in
 /-- The conjugator of the bonds of a subfamily is represented by polynomials in their variables. -/
 private lemma exists_rename_conjugator (π : MvPolynomial σ R →+* A) (hπ : Function.Surjective π)
     (hker : RingHom.ker π = idealOfVars σ R ^ (N + 1)) {f : τ → σ} (hf : Function.Injective f)
@@ -146,17 +146,8 @@ private lemma exists_rename_conjugator (π : MvPolynomial σ R →+* A) (hπ : F
   obtain ⟨S, ⟨hS, h0, hC⟩, huniq⟩ :=
     existsUnique_exp_conj_convolution δ (fun e ↦ π (X (f e))) (c := c) (d := dA) hI hw hd'
   refine ⟨S, hS, h0, hC, ?_⟩
-  obtain ⟨ρ, hρ, hρX, hρC, hρI⟩ := exists_setZero_hom (R := R) hf
-  have hk : RingHom.ker π ≤ RingHom.ker (π.comp ρ) := fun a ha ↦ by
-    have h := (Ideal.map_pow ρ _ (N + 1)).le (Ideal.mem_map_of_mem ρ (hker ▸ ha))
-    have h' := Ideal.pow_right_mono hρI (N + 1) h
-    rwa [← hker] at h'
-  set φ : A →+* A := RingHom.liftOfSurjective π hπ ⟨π.comp ρ, hk⟩ with hφ
-  have hlift (a) : φ (π a) = π (ρ a) := RingHom.liftOfRightInverse_comp_apply _ _ _ _ _
-  have hφI : ∀ a ∈ I, φ a ∈ I := fun a ha ↦ by
-    obtain ⟨b, hb, rfl⟩ := (Ideal.mem_map_iff_of_surjective π hπ).1 ha
-    rw [hlift]
-    exact Ideal.mem_map_of_mem _ (hρI (Ideal.mem_map_of_mem ρ hb))
+  obtain ⟨ρ, hρ, hρX, hρC, hρI⟩ := MvPolynomial.exists_setZero_hom (R := R) hf
+  obtain ⟨φ, hlift, hφI⟩ := MvPolynomial.exists_truncation_hom hπ hker hker ρ hρI
   have h := exp_conj_charge_map hI hS h0 hC φ hφI
   have hφd : φ ∘ (fun s ↦ (dA s : A)) = fun s ↦ (dA s : A) := by
     funext s
@@ -305,12 +296,12 @@ theorem forall_inl_or_inr_eq_zero_of_coeff_generator_convolution_ne_zero
     hS₁ h0₁ hC₁ hS₂ h0₂ hC₂ hS h0 hC
   obtain ⟨x, hx⟩ := g₁ p.1 q.1
   obtain ⟨y, hy⟩ := g₂ p.2 q.2
-  have hU₁ := isNilpotent_of_forall_mem hI fun i j ↦ diagonal_inv_mul_exp_conj_sub_one_mem
-    (d := fun s ↦ Units.map (π.comp C).toMonoidHom (d₁ s)) hI
-    (convolution_sub_one_mem δ₁ _ fun e ↦ hw (.inl e)) hS₁ i j
-  have hU₂ := isNilpotent_of_forall_mem hI fun i j ↦ diagonal_inv_mul_exp_conj_sub_one_mem
-    (d := fun s ↦ Units.map (π.comp C).toMonoidHom (d₂ s)) hI
-    (convolution_sub_one_mem δ₂ _ fun e ↦ hw (.inr e)) hS₂ i j
+  have hU₁ := isNilpotent_diagonal_inv_mul_exp_conj_sub_one
+    (d := fun s ↦ Units.map (π.comp C).toMonoidHom (d₁ s)) hI (convolution_sub_one_mem δ₁ _ fun e
+      ↦ hw (.inl e)) hS₁
+  have hU₂ := isNilpotent_diagonal_inv_mul_exp_conj_sub_one
+    (d := fun s ↦ Units.map (π.comp C).toMonoidHom (d₂ s)) hI (convolution_sub_one_mem δ₂ _ fun e
+      ↦ hw (.inr e)) hS₂
   have hW := log_normalForm_kronecker (isNilpotent_of_forall_mem hI hS₁)
     (isNilpotent_of_forall_mem hI hS₂) _ _ _ _ _ _ hU₁ hU₂
   have hM := convolution_sum_eq_kronecker δ₁ δ₂ (fun e : E₁ ⊕ E₂ ↦ π (X e))
