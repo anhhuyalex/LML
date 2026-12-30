@@ -3564,6 +3564,21 @@ $\sigma \in \{-1, 1\}^\iota$.
   $e^{S_1} \otimes e^{S_2}$.
 \end{proof}
 
+\begin{theorem}[Naturality and multigrading of the normal form (Li, Li, Qi and Sun, proof of Lemma A.3)]
+  \label{thm:normal_form_naturality}
+  \lean{Matrix.exp_conj_charge_map, Matrix.exp_conj_charge_diagonal, Matrix.map_eq_of_exp_conj_charge}
+  \leanok
+  \uses{thm:matrix_block_diagonalization}
+  A ring homomorphism $\varphi$ carrying $I$ into $J$ carries the conjugator $S$ of $(d, M)$ to one of
+  $(\varphi d, \varphi M)$, and conjugation by a diagonal of units $u$ carries it to one of
+  $(d, u M u^{-1})$. Hence if $\varphi$ preserves $I$ and $d$ and $\varphi M = u M u^{-1}$ then
+  $\varphi S = u S u^{-1}$.
+\end{theorem}
+\begin{proof}\leanok
+  Ring homomorphisms preserve the exponential of a nilpotent element; the last claim is the uniqueness in
+  Theorem~\ref{thm:matrix_block_diagonalization}.
+\end{proof}
+
 \begin{lemma}[Degree of a connected support (Li, Li, Qi and Sun, end of the proof of Lemma A.3)]
   \label{lem:connected_degree_bound}
   \lean{SimpleGraph.Connected.card_finset_le_sum_add_one,

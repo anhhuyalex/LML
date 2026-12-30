@@ -1120,6 +1120,8 @@ Duplicates and generalizations (29 December, after the continuity results):
      Moebius step to connected supports, and the degree bound.
      The graph theoretic core of the degree bound is done (`ConnectedDegree.lean`); it still needs the
      charge inequality `2 r |h| <= |boundary|` and the connected supports.
+     Naturality and the gauge action are done (`exp_conj_charge_map`, `map_eq_of_exp_conj_charge`): killing
+     variables and the boundary multigrading are the two instances, with Tau Ceti's `Units.conjRingEquiv`.
      Pass on this file (29 December): the degree by degree solving is stated for filtered abelian groups. Kept:
      `Ideal.exp_sub_one_mem` of Tau Ceti is for ideals, the private lemma here for a filtration step;
      `TauCeti.existsUnique_formalBlockSplitting` is the differential equation analogue, with Sylvester equations.

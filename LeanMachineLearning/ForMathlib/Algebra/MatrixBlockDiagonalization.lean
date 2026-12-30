@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Algebra.BlockDiagonalization
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.Module
 public import Mathlib.RingTheory.Ideal.Operations
+import TauCeti.Algebra.Ring.Action.ConjAct
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -18,12 +19,14 @@ Let `I` be a nilpotent ideal of a commutative `ℚ`-algebra `A`, let `d` be a di
 let `c` be a charge on the indices such that `d j - d i` is a unit when `i` and `j` have different
 charges, and let `M ≡ 1` modulo `I`. There is exactly one `S ≡ 0`, vanishing between indices of
 equal charge, such that `exp S * (diagonal d * M) * exp (-S)` preserves the charge. By uniqueness,
-the solution for a tensor product is that of the factors.
+the solution for a tensor product is that of the factors. It is also preserved by homomorphisms of
+the coefficients and by changes of gauge.
 
 ## Main results
 
 * `Matrix.existsUnique_exp_conj_charge`
 * `Matrix.exp_conj_charge_kronecker`
+* `Matrix.exp_conj_charge_map`, `Matrix.map_eq_of_exp_conj_charge`
 
 ## References
 
@@ -218,5 +221,81 @@ theorem exp_conj_charge_kronecker {m κ : Type*} [Fintype m] [DecidableEq m] [Ad
   rcases eq_or_ne (c₁ p.1) (c₁ q.1) with h1 | h1
   · rw [hC₂ p.2 q.2 fun h2 ↦ h (by rw [h1, h2]), mul_zero]
   · rw [hC₁ _ _ h1, zero_mul]
+
+/-- The normal form conjugator is preserved by ring homomorphisms, for instance by setting some of
+the variables of a truncated power series ring to zero. -/
+theorem exp_conj_charge_map {B : Type*} [CommRing B] [Algebra ℚ B] {J : Ideal B}
+    (hI : I ^ (N + 1) = ⊥) {c : n → κ} {d : n → A} {M S : Matrix n n A}
+    (hS : ∀ i j, S i j ∈ I) (h0 : ∀ i j, c i = c j → S i j = 0)
+    (hC : ∀ i j, c i ≠ c j →
+      (IsNilpotent.exp S * (diagonal d * M) * IsNilpotent.exp (-S)) i j = 0)
+    (φ : A →+* B) (hφ : ∀ a ∈ I, φ a ∈ J) :
+    (∀ i j, S.map φ i j ∈ J) ∧ (∀ i j, c i = c j → S.map φ i j = 0) ∧
+      ∀ i j, c i ≠ c j → (IsNilpotent.exp (S.map φ) * (diagonal (φ ∘ d) * M.map φ) *
+        IsNilpotent.exp (-S.map φ)) i j = 0 := by
+  refine ⟨fun i j ↦ hφ _ (hS i j), fun i j h ↦ by rw [map_apply, h0 i j h, map_zero],
+    fun i j h ↦ ?_⟩
+  have hn : IsNilpotent S := isNilpotent_of_forall_mem hI hS
+  have hexp (X : Matrix n n A) (hX : IsNilpotent X) :
+      φ.mapMatrix (IsNilpotent.exp X) = IsNilpotent.exp (φ.mapMatrix X) :=
+    IsNilpotent.map_exp hX φ.mapMatrix
+  have hd : φ.mapMatrix (diagonal d) = diagonal (φ ∘ d) := diagonal_map (map_zero φ)
+  have h' : φ.mapMatrix (IsNilpotent.exp S * (diagonal d * M) * IsNilpotent.exp (-S)) i j = 0 := by
+    rw [RingHom.mapMatrix_apply, map_apply, hC i j h, map_zero]
+  rwa [map_mul, map_mul, map_mul, hexp S hn, hexp (-S) hn.neg, map_neg, hd] at h'
+
+/-- A change of gauge by a diagonal matrix of units acts on the normal form conjugator. -/
+theorem exp_conj_charge_diagonal (hI : I ^ (N + 1) = ⊥) {c : n → κ} {d : n → A}
+    {M S : Matrix n n A} (hS : ∀ i j, S i j ∈ I) (h0 : ∀ i j, c i = c j → S i j = 0)
+    (hC : ∀ i j, c i ≠ c j →
+      (IsNilpotent.exp S * (diagonal d * M) * IsNilpotent.exp (-S)) i j = 0)
+    (u : n → Aˣ) :
+    let U : Matrix n n A := diagonal fun i ↦ (u i : A)
+    let V : Matrix n n A := diagonal fun i ↦ ((u i)⁻¹ : Aˣ)
+    (∀ i j, (U * S * V) i j ∈ I) ∧ (∀ i j, c i = c j → (U * S * V) i j = 0) ∧
+      ∀ i j, c i ≠ c j → (IsNilpotent.exp (U * S * V) * (diagonal d * (U * M * V)) *
+        IsNilpotent.exp (-(U * S * V))) i j = 0 := by
+  intro U V
+  have happ (X : Matrix n n A) (i j : n) : (U * X * V) i j = u i * X i j * ((u j)⁻¹ : Aˣ) := by
+    rw [mul_diagonal, diagonal_mul]
+  have hUV : U * V = 1 := by simp [U, V]
+  have hVU : V * U = 1 := by simp [U, V]
+  let g : Matrix n n A →+* Matrix n n A := (Units.conjRingEquiv ⟨U, V, hUV, hVU⟩).toRingHom
+  have hg (X : Matrix n n A) : g X = U * X * V := Units.conjRingEquiv_apply _ X
+  have hn : IsNilpotent S := isNilpotent_of_forall_mem hI hS
+  have hexp (X : Matrix n n A) (hX : IsNilpotent X) : g (IsNilpotent.exp X) =
+      IsNilpotent.exp (g X) := IsNilpotent.map_exp hX g
+  have hd : g (diagonal d) = diagonal d := by
+    rw [hg, (commute_diagonal _ _).eq, Matrix.mul_assoc, hUV, Matrix.mul_one]
+  refine ⟨fun i j ↦ ?_, fun i j h ↦ ?_, fun i j h ↦ ?_⟩
+  · rw [happ]
+    exact Ideal.mul_mem_right _ _ (Ideal.mul_mem_left _ _ (hS i j))
+  · rw [happ, h0 i j h, mul_zero, zero_mul]
+  · have h' : g (IsNilpotent.exp S * (diagonal d * M) * IsNilpotent.exp (-S)) i j = 0 := by
+      rw [hg, happ, hC i j h, mul_zero, zero_mul]
+    rwa [map_mul, map_mul, map_mul, hexp S hn, hexp (-S) hn.neg, map_neg, hd, hg S, hg M] at h'
+
+/-- **Multigrading of the normal form** (Li, Li, Qi and Sun, proof of Lemma A.3): an endomorphism
+of the coefficients which changes the system by a gauge changes its conjugator by that gauge. -/
+theorem map_eq_of_exp_conj_charge (hI : I ^ (N + 1) = ⊥) {c : n → κ} {d : n → Aˣ}
+    (hd : ∀ i j, c i ≠ c j → IsUnit ((d j : A) - d i)) {M S : Matrix n n A}
+    (hM : ∀ i j, (M - 1) i j ∈ I) (hS : ∀ i j, S i j ∈ I) (h0 : ∀ i j, c i = c j → S i j = 0)
+    (hC : ∀ i j, c i ≠ c j → (IsNilpotent.exp S * (diagonal (fun i ↦ (d i : A)) * M) *
+      IsNilpotent.exp (-S)) i j = 0)
+    (φ : A →+* A) (hφ : ∀ a ∈ I, φ a ∈ I) (hφd : ∀ i, φ (d i) = d i) (u : n → Aˣ)
+    (hφM : M.map φ =
+      diagonal (fun i ↦ (u i : A)) * M * diagonal (fun i ↦ (((u i)⁻¹ : Aˣ) : A))) :
+    S.map φ =
+      diagonal (fun i ↦ (u i : A)) * S * diagonal (fun i ↦ (((u i)⁻¹ : Aˣ) : A)) := by
+  have hN (i j : n) : (M.map φ - 1) i j ∈ I := by
+    have h : (M.map φ - 1) i j = φ ((M - 1) i j) := by
+      simp [Matrix.sub_apply, Matrix.one_apply, apply_ite φ]
+    exact h ▸ hφ _ (hM i j)
+  have h1 := exp_conj_charge_map hI hS h0 hC φ hφ
+  rw [show φ ∘ (fun i ↦ (d i : A)) = fun i ↦ (d i : A) from funext hφd] at h1
+  have h2 := exp_conj_charge_diagonal hI hS h0 hC u
+  dsimp only at h2
+  rw [← hφM] at h2
+  exact (existsUnique_exp_conj_charge hI c d hd hN).unique h1 h2
 
 end Matrix
