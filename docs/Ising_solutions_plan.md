@@ -1167,6 +1167,10 @@ Duplicates and generalizations (29 December, after the continuity results):
        `MvPowerSeries.coeff_subst_sub_subst_mem` would also give `coeff_logOf_eq_of_sub_mem_pow`, not shorter.
      - Open, no caller: several eigenvalues near one (a block projector) in `DominantEigenvalue.lean`; walk
        formulas over noncommutative groups; `BoxTranslates.lean` over products of other discrete orders.
+     - Degree bound of Lemma A.3 (29 December): `IsingResonantDegree.lean`, for every finite set of sites and
+       bonds and every modulus `m`; the graph part is `Finsupp.hammingNorm_weight_boundary_le_degree_add_one`.
+       Searched Octo, Tau Ceti and LML for the boundary bound and for the splitting of the Hamming norm: none.
+       (LeanExplore returned 502.) The splitting of the Hamming norm stays private: one caller.
      - To do: `IsingCylinder.lean` has the spin transfer matrix, the Fourier conjugate of the high temperature one.
        Prove the conjugacy instead of keeping the two unrelated.
      - To do: `IsingChain.lean` is the one site layer; a chain with any finite spin space is `trace_list_ofFn_prod`
@@ -1174,7 +1178,8 @@ Duplicates and generalizations (29 December, after the continuity results):
   3. Lemma A.3 (resonant normal form). The paper uses the Baker–Campbell–Hausdorff series for connected support.
      Possibly avoidable: set the variables outside a disconnected support to zero, so that the operators factor as a
      tensor product and the logarithm has no mixed term. To be checked on paper first.
-  4. Lemmas A.4, A.5 and Proposition A.1 (witness tree `W_r`).
+  4. Lemmas A.4, A.5 and Proposition A.1 (witness tree `W_r`). Lemma A.4 also instantiates Lemma A.3 at the
+     ring of functions regular at the root of unity.
 - [ ] Apply the criterion to the Ising series; `d/dq` on `RatFunc ℚ` extends from polynomials by
   `TauCeti.Derivation.extendOfIsLocalization`. Then the transfer to the other series (Lemma 2.3).
 - [ ] Generalizations kept for now, no caller: infinitely many series (apply the criterion to finite subfamilies);

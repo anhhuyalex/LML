@@ -3678,6 +3678,37 @@ $\sigma \in \{-1, 1\}^\iota$.
   The number of vertices is at most the number of edges plus one, and the number of edges at most $|\nu|$.
 \end{proof}
 
+\begin{lemma}[The boundary of an unsplittable monomial (Li, Li, Qi and Sun, Lemma A.3)]
+  \label{lem:unsplittable_boundary}
+  \lean{Finsupp.hammingNorm_weight_boundary_le_degree_add_one}
+  \leanok
+  Let $\nu$ be a monomial in the bonds of a finite set of sites whose bonds cannot be split into two parts with
+  no common site. Then at most $|\nu| + 1$ sites have odd degree.
+\end{lemma}
+\begin{proof}\leanok
+  The graph of the bonds of $\nu$ is connected, so it has at most one more vertex than edges, and every site of
+  odd degree is one of its vertices.
+\end{proof}
+
+\begin{theorem}[The degree bound for resonant transitions (Li, Li, Qi and Sun, Lemma A.3)]
+  \label{thm:resonant_degree_bound}
+  \lean{Matrix.hammingNorm_sub_le_degree_add_one_of_coeff_generator_ne_zero,
+    Matrix.natAbs_hammingNorm_sub_le_degree_add_one_of_coeff_generator_ne_zero,
+    Matrix.le_degree_add_one_of_coeff_generator_ne_zero_of_resonant}
+  \leanok
+  \uses{thm:normal_form_splitting, thm:boundary_multigrading, lem:unsplittable_boundary}
+  Let the states be the spin configurations on a finite set of sites, let each bond flip its two ends, and let a
+  state with $n$ flipped spins have weight $p^n$ and charge $n \bmod m$, where $p^k - 1$ is a unit whenever
+  $m \nmid k$. A monomial $\nu$ of degree at most $N$ of the entry $(s, s')$ of the generator satisfies
+  $d_H(s, s') \leq |\nu| + 1$, so it changes the number of flipped spins by at most $|\nu| + 1$. If this number
+  changes while the charge does not, then $|\nu| \geq m - 1$.
+\end{theorem}
+\begin{proof}\leanok
+  The multigrading says that the sites where $s$ and $s'$ differ are those of odd degree in $\nu$. The bonds of
+  $\nu$ cannot be split: the states, the weights and the charge would factor along the split, and the generator
+  of two independent systems has no mixed monomial. Apply Lemma~\ref{lem:unsplittable_boundary}.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}

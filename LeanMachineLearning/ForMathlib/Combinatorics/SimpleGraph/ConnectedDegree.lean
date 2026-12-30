@@ -6,6 +6,9 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
+public import Mathlib.Data.Finsupp.Weight
+public import Mathlib.InformationTheory.Hamming
+public import Mathlib.Data.ZMod.Basic
 
 /-!
 # The degree of a connected weighted graph
@@ -18,6 +21,7 @@ one and the set is everything.
 
 * `SimpleGraph.Connected.card_finset_le_sum_add_one`
 * `SimpleGraph.Connected.card_finset_eq_sum_add_one_iff`
+* `Finsupp.hammingNorm_weight_boundary_le_degree_add_one`
 
 ## References
 
@@ -65,3 +69,88 @@ theorem card_finset_eq_sum_add_one_iff (hH : H.Connected) (hν : ∀ e, 1 ≤ ν
   omega
 
 end SimpleGraph.Connected
+
+namespace Finsupp
+
+variable {V E : Type*} [Fintype V] [DecidableEq V]
+
+omit [Fintype V] in
+/-- The graph of an unsplittable set of bonds is connected on the vertices which its bonds touch. -/
+private lemma connected_induce_of_unsplittable [Finite V] (a b : E → V) {F : Finset E} (hF :
+      F.Nonempty)
+    (hsplit : ∀ W : Finset V, (∀ e ∈ F, a e ∈ W ↔ b e ∈ W) →
+      (∀ e ∈ F, a e ∈ W) ∨ ∀ e ∈ F, a e ∉ W) :
+    ((SimpleGraph.fromEdgeSet ((fun e ↦ s(a e, b e)) '' ↑F)).induce
+      ↑(F.image a ∪ F.image b)).Connected := by
+  classical
+  have := Fintype.ofFinite V
+  set G := SimpleGraph.fromEdgeSet ((fun e ↦ s(a e, b e)) '' ↑F) with hG
+  set T : Finset V := F.image a ∪ F.image b with hT
+  have ha (e : E) (he : e ∈ F) : a e ∈ T := mem_union_left _ (mem_image_of_mem a he)
+  have hb (e : E) (he : e ∈ F) : b e ∈ T := mem_union_right _ (mem_image_of_mem b he)
+  have hadj (e : E) (he : e ∈ F) :
+      (G.induce ↑T).Reachable ⟨a e, ha e he⟩ ⟨b e, hb e he⟩ := by
+    by_cases h : a e = b e
+    · simp only [h, SimpleGraph.Reachable.refl]
+    · exact SimpleGraph.Adj.reachable ⟨⟨e, he, rfl⟩, h⟩
+  obtain ⟨e₀, he₀⟩ := hF
+  refine (SimpleGraph.connected_iff_exists_forall_reachable _).2 ⟨⟨a e₀, ha e₀ he₀⟩, ?_⟩
+  set W : Finset V := {v | ∃ h : v ∈ T, (G.induce ↑T).Reachable ⟨a e₀, ha e₀ he₀⟩ ⟨v, h⟩} with hW
+  have hmem (e : E) (he : e ∈ F) : a e ∈ W ↔ b e ∈ W := by
+    simp only [hW, mem_filter, mem_univ, true_and]
+    exact ⟨fun ⟨_, h⟩ ↦ ⟨hb e he, h.trans (hadj e he)⟩,
+      fun ⟨_, h⟩ ↦ ⟨ha e he, h.trans (hadj e he).symm⟩⟩
+  have hall : ∀ e ∈ F, a e ∈ W := (hsplit W hmem).resolve_right fun h ↦
+    h e₀ he₀ (by simpa [hW] using ha e₀ he₀)
+  rintro ⟨v, hv⟩
+  have hvW : v ∈ W := by
+    obtain h | h := mem_union.1 hv
+    · obtain ⟨e, he, rfl⟩ := mem_image.1 h
+      exact hall e he
+    · obtain ⟨e, he, rfl⟩ := mem_image.1 h
+      exact (hmem e he).1 (hall e he)
+  exact (mem_filter.1 hvW).2.2
+
+/-- **The boundary of an unsplittable monomial** (Li, Li, Qi and Sun, end of the proof of Lemma
+A.3): if the bonds of `ν` cannot be split into two parts with no common vertex, at most
+`ν.degree + 1` vertices have odd degree. -/
+theorem hammingNorm_weight_boundary_le_degree_add_one (a b : E → V) (ν : E →₀ ℕ)
+    (hsplit : ∀ W : Finset V, (∀ e ∈ ν.support, a e ∈ W ↔ b e ∈ W) →
+      (∀ e ∈ ν.support, a e ∈ W) ∨ ∀ e ∈ ν.support, a e ∉ W) :
+    hammingNorm (Finsupp.weight (fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2)) ν) ≤
+      ν.degree + 1 := by
+  classical
+  obtain hF | hF := ν.support.eq_empty_or_nonempty
+  · simp [Finsupp.support_eq_empty.1 hF]
+  set T : Finset V := ν.support.image a ∪ ν.support.image b with hT
+  have hodd : hammingNorm (Finsupp.weight
+      (fun e ↦ (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2)) ν) ≤ #T := by
+    refine card_le_card fun v hv ↦ ?_
+    by_contra h
+    refine (mem_filter.1 hv).2 ?_
+    rw [Finsupp.weight_apply, Finsupp.sum, Finset.sum_apply]
+    refine sum_eq_zero fun e he ↦ ?_
+    have h1 : v ≠ a e := fun h1 ↦ h (mem_union_left _ (h1 ▸ mem_image_of_mem a he))
+    have h2 : v ≠ b e := fun h2 ↦ h (mem_union_right _ (h2 ▸ mem_image_of_mem b he))
+    simp [h1, h2]
+  have hconn := (connected_induce_of_unsplittable a b hF hsplit).card_vert_le_card_edgeSet_add_one
+  have hedge : Nat.card ((SimpleGraph.fromEdgeSet
+      ((fun e ↦ s(a e, b e)) '' ↑ν.support)).induce ↑T).edgeSet ≤ #ν.support := by
+    refine (Nat.card_le_card_of_injective (β := (fun e ↦ s(a e, b e)) '' (ν.support : Set E))
+      (fun x ↦ ⟨x.val.map Subtype.val, ?_⟩) fun x y h ↦ ?_).trans ?_
+    · obtain ⟨x, hx⟩ := x
+      induction x using Sym2.ind
+      exact ((SimpleGraph.fromEdgeSet_adj _).1 hx).left
+    · exact Subtype.ext (Sym2.map.injective Subtype.val_injective (Subtype.ext_iff.1 h))
+    · rw [Nat.card_coe_set_eq]
+      exact (Set.ncard_image_le ν.support.finite_toSet).trans_eq (Set.ncard_coe_finset _)
+  have hdeg : #ν.support ≤ ν.degree := by
+    rw [Finsupp.degree_apply, card_eq_sum_ones]
+    exact Finset.sum_le_sum fun e he ↦ Nat.one_le_iff_ne_zero.2 (Finsupp.mem_support_iff.1 he)
+  have hcard : Nat.card ((T : Set V) : Type _) = #T := by
+    rw [Nat.card_coe_set_eq, Set.ncard_coe_finset]
+  have h := hconn.trans (Nat.add_le_add_right hedge 1)
+  rw [hcard] at h
+  omega
+
+end Finsupp
