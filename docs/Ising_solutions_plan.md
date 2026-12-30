@@ -1085,7 +1085,8 @@ Duplicates and generalizations (29 December, after the continuity results):
   lemmas with `DifferentialTranscendence.lean`.
 - [ ] The pole analysis (Proposition A.1, Lemmas A.2–A.6), in this order. None of it is in Lean yet.
   1. Lemma A.6, the product formula. **The general identity is proved** (29 December, `TreeWeakOrder.lean`), in
-     `ℝ≥0∞` and in any commutative ring. Still to do: the all odd trees (orders of the three edges at each trivalent
+     `ℝ≥0∞` and in any commutative ring. The splitting of the sum over all weak orders over the
+     local orders is also proved (`weakOrderSum_eq_sum_of_existsUnique`). Still to do: the all odd trees (orders of the three edges at each trivalent
      vertex, the specialization of the arc variables to powers of `ζ`, and the three term identity (A.11)). No
      caller of `ENNReal.weakOrderSum_univ_eq_prod` besides the ring version. Tau Ceti has Stanley's P-partition
      theory (`pPartitionMvGenFun`, a sum over linear extensions) but no product formula for trees; relating

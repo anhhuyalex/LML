@@ -3346,7 +3346,8 @@ $\sigma \in \{-1, 1\}^\iota$.
 
 \begin{theorem}[Weak orders compatible with a tree]
   \label{thm:tree_weak_orders}
-  \lean{ENNReal.weakOrderSum_univ_eq_prod, Finset.weakOrderSum_univ_eq_prod}
+  \lean{ENNReal.weakOrderSum_univ_eq_prod, Finset.weakOrderSum_univ_eq_prod,
+    Finset.weakOrderSum_eq_sum_weakOrders, Finset.weakOrderSum_eq_sum_of_existsUnique}
   \leanok
   Let the arcs $a \colon t_a \to h_a$ of a finite directed tree carry variables $u_a$, let $S$ be a set of strict
   arcs, and for a set $C$ of vertices let $u_C$ be the product of $u_a$ over the arcs with $t_a \in C$,
@@ -3360,7 +3361,8 @@ $\sigma \in \{-1, 1\}^\iota$.
 \begin{proof}\leanok
   Expand $\prod_a u_a^{[a \in S]} / (1 - u_a)$ as a sum over the gaps along the arcs. On a tree the gaps are the
   same as the height functions with minimum zero which respect the arcs, and grouping the vertices by height gives
-  the sum over weak orders. The identity in a ring follows from the one at the real points of $(0,1)^A$, which
+  the sum over weak orders. Separately, a sum over weak orders splits over any systems of arcs such that each weak
+  order is compatible with exactly one. The identity in a ring follows from the one at the real points of $(0,1)^A$, which
   determines the numerator of the difference in the localization of the polynomial ring.
 \end{proof}
 

@@ -28,6 +28,8 @@ of `u_C / (1 - u_C)`, factorizes into one factor per arc.
 
 ## Main results
 
+* `Finset.weakOrderSum_eq_sum_weakOrders`: the recursion is a sum over weak orders.
+* `Finset.weakOrderSum_eq_sum_of_existsUnique`: splitting it over finer systems of arcs.
 * `ENNReal.weakOrderSum_univ_eq_prod`: the factorization, for all `u : A → ℝ≥0∞`.
 * `Finset.weakOrderSum_univ_eq_prod`: the factorization in a commutative ring in which the
   denominators are invertible.
@@ -64,46 +66,42 @@ lemma ssubset_of_mem_lastBlocks {tail head : A → V} {S : Set A} [DecidablePred
     {C D : Finset V} (hD : D ∈ lastBlocks tail head S C) : D ⊂ C :=
   mem_ssubsets.1 (mem_filter.1 hD).1
 
-/-- The sum over the weak orders of `C` compatible with the arcs, strict on `S`. A nonempty proper
-prefix `D` carries the weight `cutProd u D * w D`, where `w D` plays the part of
-`(1 - cutProd u D)⁻¹`. -/
-def weakOrderSum (tail head : A → V) (S : Set A) [DecidablePred (· ∈ S)] (u : A → R)
-    (w : Finset V → R) (C : Finset V) : R :=
+/-- The sum over the weak orders of `C` compatible with the arcs, strict on `S`, of the product of
+the weights `φ D` of their nonempty proper prefixes `D`. -/
+def weakOrderSum (tail head : A → V) (S : Set A) [DecidablePred (· ∈ S)] (φ : Finset V → R)
+    (C : Finset V) : R :=
   ∑ D ∈ (lastBlocks tail head S C).attach,
-    if D.val = ∅ then 1
-    else cutProd tail head u D.val * w D.val * weakOrderSum tail head S u w D.val
+    if D.val = ∅ then 1 else φ D.val * weakOrderSum tail head S φ D.val
 termination_by C.card
 decreasing_by exact card_lt_card (ssubset_of_mem_lastBlocks D.property)
 
-lemma weakOrderSum_eq (tail head : A → V) (S : Set A) [DecidablePred (· ∈ S)] (u : A → R)
-    (w : Finset V → R) (C : Finset V) :
-    weakOrderSum tail head S u w C = ∑ D ∈ lastBlocks tail head S C,
-      if D = ∅ then 1 else cutProd tail head u D * w D * weakOrderSum tail head S u w D := by
+lemma weakOrderSum_eq (tail head : A → V) (S : Set A) [DecidablePred (· ∈ S)] (φ : Finset V → R)
+    (C : Finset V) :
+    weakOrderSum tail head S φ C = ∑ D ∈ lastBlocks tail head S C,
+      if D = ∅ then 1 else φ D * weakOrderSum tail head S φ D := by
   rw [weakOrderSum]
-  exact sum_attach _ fun D ↦
-    if D = ∅ then 1 else cutProd tail head u D * w D * weakOrderSum tail head S u w D
+  exact sum_attach _ fun D ↦ if D = ∅ then 1 else φ D * weakOrderSum tail head S φ D
 
 lemma map_cutProd {R' : Type*} [CommSemiring R'] (f : R →+* R') (tail head : A → V) (u : A → R)
     (C : Finset V) : f (cutProd tail head u C) = cutProd tail head (f ∘ u) C :=
   map_prod f _ _
 
 lemma map_weakOrderSum {R' : Type*} [CommSemiring R'] (f : R →+* R') (tail head : A → V)
-    (S : Set A) [DecidablePred (· ∈ S)] (u : A → R) (w : Finset V → R) (C : Finset V) :
-    f (weakOrderSum tail head S u w C) = weakOrderSum tail head S (f ∘ u) (f ∘ w) C := by
+    (S : Set A) [DecidablePred (· ∈ S)] (φ : Finset V → R) (C : Finset V) :
+    f (weakOrderSum tail head S φ C) = weakOrderSum tail head S (f ∘ φ) C := by
   induction C using Finset.strongInduction with
   | _ C ih =>
     rw [weakOrderSum_eq, weakOrderSum_eq, map_sum]
     refine sum_congr rfl fun D hD ↦ ?_
     split_ifs
     · exact map_one f
-    · rw [map_mul, map_mul, map_cutProd, ih D (ssubset_of_mem_lastBlocks hD),
-        Function.comp_apply]
+    · rw [map_mul, ih D (ssubset_of_mem_lastBlocks hD), Function.comp_apply]
 
 /-- Only the weights of the nonempty proper prefixes matter. -/
-lemma weakOrderSum_congr (tail head : A → V) (S : Set A) [DecidablePred (· ∈ S)] (u : A → R)
-    {w w' : Finset V → R} (C : Finset V)
-    (h : ∀ D ⊂ C, D.Nonempty → (∀ a, head a ∈ D → tail a ∈ D) → w D = w' D) :
-    weakOrderSum tail head S u w C = weakOrderSum tail head S u w' C := by
+lemma weakOrderSum_congr (tail head : A → V) (S : Set A) [DecidablePred (· ∈ S)]
+    {φ ψ : Finset V → R} (C : Finset V)
+    (h : ∀ D ⊂ C, D.Nonempty → (∀ a, head a ∈ D → tail a ∈ D) → φ D = ψ D) :
+    weakOrderSum tail head S φ C = weakOrderSum tail head S ψ C := by
   induction C using Finset.strongInduction with
   | _ C ih =>
     rw [weakOrderSum_eq, weakOrderSum_eq]
@@ -113,6 +111,82 @@ lemma weakOrderSum_congr (tail head : A → V) (S : Set A) [DecidablePred (· �
     have hDC := ssubset_of_mem_lastBlocks hD
     rw [h D hDC (ne_empty_iff_nonempty.1 h0) (mem_filter.1 hD).right.left,
       ih D hDC fun E hE ↦ h E (hE.trans hDC)]
+
+/-- The weak orders of `C`, as the decreasing lists of their nonempty proper prefixes. -/
+def weakOrders (C : Finset V) : Finset (List (Finset V)) :=
+  C.ssubsets.attach.biUnion fun D ↦
+    if D.val = ∅ then {[]} else (weakOrders D.val).image (D.val :: ·)
+termination_by C.card
+decreasing_by exact card_lt_card (mem_ssubsets.1 D.property)
+
+/-- A weak order of `C`, given by its prefixes, is compatible with the arcs, strict on `S`. -/
+def Compatible (tail head : A → V) (S : Set A) [DecidablePred (· ∈ S)] :
+    Finset V → List (Finset V) → Prop
+  | C, [] => ∅ ∈ lastBlocks tail head S C
+  | C, D :: L => D ∈ lastBlocks tail head S C ∧ D.Nonempty ∧ Compatible tail head S D L
+
+open scoped Classical in
+/-- The recursion `weakOrderSum` unfolds to the sum over the compatible weak orders. -/
+lemma weakOrderSum_eq_sum_weakOrders (tail head : A → V) (S : Set A) [DecidablePred (· ∈ S)]
+    (φ : Finset V → R) (C : Finset V) :
+    weakOrderSum tail head S φ C =
+      ∑ L ∈ weakOrders C with Compatible tail head S C L, (L.map φ).prod := by
+  induction C using Finset.strongInduction with
+  | _ C ih =>
+    have hdisj : (C.ssubsets.attach : Set C.ssubsets).PairwiseDisjoint fun D ↦
+        if D.val = ∅ then ({[]} : Finset (List (Finset V))) else
+          (weakOrders D.val).image (D.val :: ·) := by
+      intro D _ E _ hDE
+      refine disjoint_left.2 fun L hD hE ↦ hDE (Subtype.ext ?_)
+      simp only at hD hE
+      split_ifs at hD hE <;> simp only [mem_singleton, mem_image] at hD hE
+      · simp_all
+      · obtain ⟨M, -, rfl⟩ := hE
+        simp at hD
+      · obtain ⟨M, -, rfl⟩ := hD
+        simp at hE
+      · obtain ⟨M, -, rfl⟩ := hD
+        obtain ⟨N, -, h⟩ := hE
+        exact (List.cons.inj h).1.symm
+    have hsub : lastBlocks tail head S C ⊆ C.ssubsets := filter_subset _ _
+    rw [weakOrderSum_eq, weakOrders, sum_filter, sum_biUnion hdisj,
+      sum_attach C.ssubsets fun D ↦ ∑ L ∈ if D = ∅ then ({[]} : Finset (List (Finset V))) else
+        (weakOrders D).image (D :: ·),
+        if Compatible tail head S C L then (L.map φ).prod else 0]
+    refine (sum_congr rfl fun D hD ↦ ?_).trans (sum_subset hsub fun D hD hD' ↦ ?_)
+    · have hD' := hD
+      split_ifs with h
+      · subst h
+        simp [Compatible, hD']
+      · rw [sum_image (by simp), ih D (ssubset_of_mem_lastBlocks hD), mul_sum, sum_filter]
+        refine sum_congr rfl fun L _ ↦ ?_
+        simp [Compatible, hD', ← ne_empty_iff_nonempty, h]
+    · split_ifs with h
+      · subst h
+        simp [Compatible, hD']
+      · rw [sum_image (by simp)]
+        exact sum_eq_zero fun L _ ↦ by simp [Compatible, hD']
+
+open scoped Classical in
+/-- **Splitting the weak orders.** If every weak order of `C` compatible with the arcs is compatible
+with exactly one of the finer systems of arcs indexed by `ι`, the sums add up. -/
+lemma weakOrderSum_eq_sum_of_existsUnique {ι B : Type*} [Fintype ι] [Fintype B]
+    (tail head : A → V) (S : Set A)
+    [DecidablePred (· ∈ S)] (tail' head' : ι → B → V) (S' : ι → Set B)
+    [∀ i, DecidablePred (· ∈ S' i)] (φ : Finset V → R) (C : Finset V)
+    (hle : ∀ i, ∀ L ∈ weakOrders C, Compatible (tail' i) (head' i) (S' i) C L →
+      Compatible tail head S C L)
+    (h : ∀ L ∈ weakOrders C, Compatible tail head S C L →
+      ∃! i, Compatible (tail' i) (head' i) (S' i) C L) :
+    weakOrderSum tail head S φ C = ∑ i, weakOrderSum (tail' i) (head' i) (S' i) φ C := by
+  simp only [weakOrderSum_eq_sum_weakOrders, sum_filter]
+  rw [sum_comm]
+  refine sum_congr rfl fun L hL ↦ ?_
+  split_ifs with hc
+  · obtain ⟨i, hi, huniq⟩ := h L hL hc
+    rw [sum_eq_single i (fun j _ hj ↦ ite_eq_right fun hc' ↦ hj (huniq j hc'))
+      (fun hn ↦ (hn (mem_univ i)).elim), ite_eq_left hi]
+  · exact (sum_eq_zero fun i _ ↦ ite_eq_right (mt (hle i L hL) hc)).symm
 
 end Finset
 
@@ -332,7 +406,8 @@ private lemma tsum_lower_empty {C : Finset V}
 private lemma tsum_heightWeight_eq (C : Finset V) (hC : ∀ a, head a ∈ C → tail a ∈ C)
     (hne : C.Nonempty) :
     ∑' T : heights tail head S C, heightWeight tail head u C T.val =
-      weakOrderSum tail head S u (fun D ↦ (1 - cutProd tail head u D)⁻¹) C := by
+      weakOrderSum tail head S
+        (fun D ↦ cutProd tail head u D * (1 - cutProd tail head u D)⁻¹) C := by
   induction C using Finset.strongInduction with
   | _ C ih =>
     have hfiber : ∑' T : heights tail head S C, heightWeight tail head u C T.val =
@@ -396,7 +471,8 @@ to a constant (`hconst`). -/
 theorem weakOrderSum_univ_eq_prod [Fintype V] [Nonempty V]
     (hex : ∀ g : A → ℤ, ∃ T : V → ℤ, ∀ a, T (head a) - T (tail a) = g a)
     (hconst : ∀ T : V → ℤ, (∀ a, T (head a) = T (tail a)) → ∀ v w, T v = T w) :
-    weakOrderSum tail head S u (fun D ↦ (1 - cutProd tail head u D)⁻¹) univ =
+    weakOrderSum tail head S (fun D ↦ cutProd tail head u D * (1 - cutProd tail head u D)⁻¹)
+        univ =
       ∏ a, u a ^ (if a ∈ S then 1 else 0) * (1 - u a)⁻¹ := by
   have hgeom (a : A) : u a ^ (if a ∈ S then 1 else 0) * (1 - u a)⁻¹ =
       ∑' n : ℕ, u a ^ (n + if a ∈ S then 1 else 0) := by
@@ -450,7 +526,8 @@ private lemma weakOrderSum_univ_eq_prod_real
     (hex : ∀ g : A → ℤ, ∃ T : V → ℤ, ∀ a, T (head a) - T (tail a) = g a)
     (hconst : ∀ T : V → ℤ, (∀ a, T (head a) = T (tail a)) → ∀ v w, T v = T w)
     {x : A → ℝ} (hx : ∀ a, x a ∈ Set.Ioo 0 1) :
-    weakOrderSum tail head S x (fun D ↦ (1 - cutProd tail head x D)⁻¹) univ =
+    weakOrderSum tail head S (fun D ↦ cutProd tail head x D * (1 - cutProd tail head x D)⁻¹)
+        univ =
       ∏ a, x a ^ (if a ∈ S then 1 else 0) * (1 - x a)⁻¹ := by
   have hcut' : ∀ D : Finset V, D ⊂ univ → D.Nonempty → (∀ a, head a ∈ D → tail a ∈ D) →
       cutProd tail head x D < 1 := fun D hD hne hideal ↦
@@ -463,13 +540,14 @@ private lemma weakOrderSum_univ_eq_prod_real
     have := hcut' D hD hne hideal
     rw [← map_cutProd] at this
     exact NNReal.coe_lt_coe.1 this
-  have key : weakOrderSum tail head S y (fun D ↦ (1 - cutProd tail head y D)⁻¹) univ =
+  have key : weakOrderSum tail head S
+      (fun D ↦ cutProd tail head y D * (1 - cutProd tail head y D)⁻¹) univ =
       ∏ a, y a ^ (if a ∈ S then 1 else 0) * (1 - y a)⁻¹ := by
     have hcoe (z : NNReal) (hz : z < 1) :
         (((1 - z)⁻¹ : NNReal) : ENNReal) = (1 - (z : ENNReal))⁻¹ := by
       rw [ENNReal.coe_inv (tsub_pos_of_lt hz).ne', ENNReal.coe_sub, ENNReal.coe_one]
     apply ENNReal.coe_injective
-    refine (map_weakOrderSum ENNReal.ofNNRealHom tail head S y _ univ).trans ?_
+    refine (map_weakOrderSum ENNReal.ofNNRealHom tail head S _ univ).trans ?_
     have hfac (a : A) : ((y a ^ (if a ∈ S then 1 else 0) * (1 - y a)⁻¹ : NNReal) : ENNReal) =
         (y a : ENNReal) ^ (if a ∈ S then 1 else 0) * (1 - (y a : ENNReal))⁻¹ := by
       rw [ENNReal.coe_mul, ENNReal.coe_pow]
@@ -477,12 +555,14 @@ private lemma weakOrderSum_univ_eq_prod_real
       exact hcoe _ (hy a)
     rw [ENNReal.coe_ofNNRealHom, ENNReal.ofNNReal_finsetProd]
     simp only [hfac]
-    refine (weakOrderSum_congr _ _ _ _ _ fun D hD hne hideal ↦ ?_).trans
+    refine (weakOrderSum_congr _ _ _ _ fun D hD hne hideal ↦ ?_).trans
       (ENNReal.weakOrderSum_univ_eq_prod (u := fun a ↦ (y a : ENNReal)) hex hconst)
-    change (((1 - cutProd tail head y D)⁻¹ : NNReal) : ENNReal) = _
-    refine (hcoe _ (hcut D hD hne hideal)).trans ?_
-    congr 2
-    exact map_cutProd ENNReal.ofNNRealHom _ _ _ _
+    change ((cutProd tail head y D * (1 - cutProd tail head y D)⁻¹ : NNReal) : ENNReal) = _
+    have hc : ENNReal.ofNNRealHom (cutProd tail head y D) =
+        cutProd tail head (fun a ↦ (y a : ENNReal)) D :=
+      map_cutProd ENNReal.ofNNRealHom _ _ _ _
+    rw [ENNReal.coe_mul, hcoe _ (hcut D hD hne hideal)]
+    exact congrArg (fun t ↦ t * (1 - t)⁻¹) hc
   have hsub (z : NNReal) (hz : z < 1) :
       NNReal.toRealHom (1 - z)⁻¹ = (1 - NNReal.toRealHom z)⁻¹ := by
     change (((1 - z)⁻¹ : NNReal) : ℝ) = (1 - (z : ℝ))⁻¹
@@ -490,8 +570,8 @@ private lemma weakOrderSum_univ_eq_prod_real
   have h := congrArg NNReal.toRealHom key
   rw [map_weakOrderSum, map_prod] at h
   simp only [map_mul, map_pow, hsub _ (hy _)] at h
-  refine (weakOrderSum_congr _ _ _ _ _ fun D hD hne hideal ↦ ?_).trans h
-  rw [Function.comp_apply, hsub _ (hcut D hD hne hideal), map_cutProd]
+  refine (weakOrderSum_congr _ _ _ _ fun D hD hne hideal ↦ ?_).trans h
+  rw [Function.comp_apply, map_mul, hsub _ (hcut D hD hne hideal), map_cutProd]
 
 /-- An element of a localization of the polynomial ring away from `Δ`, which does not vanish on
 `(0, 1) ^ A`, is zero as soon as every evaluation at a point of this box kills it. -/
@@ -531,8 +611,8 @@ private lemma weakOrderSum_univ_eq_prod_of_universal
         (algebraMap (MvPolynomial A ℤ) (Localization.Away Δ) ∘ MvPolynomial.X) D) = 1)
     (hΔ : ∀ x : A → ℝ, (∀ a, x a ∈ Set.Ioo 0 1) →
       MvPolynomial.eval₂Hom (Int.castRingHom ℝ) x Δ ≠ 0) :
-    weakOrderSum tail head S
-        (algebraMap (MvPolynomial A ℤ) (Localization.Away Δ) ∘ MvPolynomial.X) w₀ univ =
+    weakOrderSum tail head S (fun D ↦ cutProd tail head
+        (algebraMap (MvPolynomial A ℤ) (Localization.Away Δ) ∘ MvPolynomial.X) D * w₀ D) univ =
       ∏ a, algebraMap (MvPolynomial A ℤ) (Localization.Away Δ) (MvPolynomial.X a) ^
         (if a ∈ S then 1 else 0) * v₀ a := by
   refine sub_eq_zero.1 <| eq_zero_of_forall_lift_eq_zero hΔ fun x φ hx hφ ↦ ?_
@@ -542,18 +622,20 @@ private lemma weakOrderSum_univ_eq_prod_of_universal
   have hφv (a) : φ (v₀ a) = (1 - x a)⁻¹ := by
     refine eq_inv_of_mul_eq_one_left ?_
     simpa [hXu] using congrArg φ (hv a)
-  rw [map_sub, sub_eq_zero, map_weakOrderSum, map_prod, hφu]
+  rw [map_sub, sub_eq_zero, map_weakOrderSum, map_prod]
   simp only [map_mul, map_pow, hφv, hXu]
-  refine (weakOrderSum_congr _ _ _ _ _ fun D hD hne hideal ↦ ?_).trans
+  refine (weakOrderSum_congr _ _ _ _ fun D hD hne hideal ↦ ?_).trans
     (weakOrderSum_univ_eq_prod_real hex hconst hx)
-  refine eq_inv_of_mul_eq_one_left ?_
-  simpa [map_cutProd, hφu] using congrArg φ (hw D hD hne hideal)
+  have hwD : φ (w₀ D) = (1 - cutProd tail head x D)⁻¹ := by
+    refine eq_inv_of_mul_eq_one_left ?_
+    simpa [map_cutProd, hφu] using congrArg φ (hw D hD hne hideal)
+  rw [Function.comp_apply, map_mul, map_cutProd, hφu, hwD]
 
 omit [Nonempty V] in
 /-- The factorization transfers along a ring homomorphism, since inverses are unique. -/
 private lemma eq_prod_of_map {R R' : Type*} [CommRing R] [CommRing R'] (φ : R' →+* R)
     {u' v' : A → R'} {w' : Finset V → R'} {u v : A → R} {w : Finset V → R} (hφu : φ ∘ u' = u)
-    (h : weakOrderSum tail head S u' w' univ =
+    (h : weakOrderSum tail head S (fun D ↦ cutProd tail head u' D * w' D) univ =
       ∏ a, u' a ^ (if a ∈ S then 1 else 0) * v' a)
     (hv' : ∀ a, v' a * (1 - u' a) = 1)
     (hw' : ∀ D : Finset V, D ⊂ univ → D.Nonempty → (∀ a, head a ∈ D → tail a ∈ D) →
@@ -561,19 +643,22 @@ private lemma eq_prod_of_map {R R' : Type*} [CommRing R] [CommRing R'] (φ : R' 
     (hv : ∀ a, v a * (1 - u a) = 1)
     (hw : ∀ D : Finset V, D ⊂ univ → D.Nonempty → (∀ a, head a ∈ D → tail a ∈ D) →
       w D * (1 - cutProd tail head u D) = 1) :
-    weakOrderSum tail head S u w univ = ∏ a, u a ^ (if a ∈ S then 1 else 0) * v a := by
+    weakOrderSum tail head S (fun D ↦ cutProd tail head u D * w D) univ =
+      ∏ a, u a ^ (if a ∈ S then 1 else 0) * v a := by
   have hXu (a) : φ (u' a) = u a := congrFun hφu a
   have hφv (a) : φ (v' a) = v a := by
     refine (left_inv_eq_right_inv (hv a) ?_).symm
     rw [mul_comm]
     simpa [hXu] using congrArg φ (hv' a)
   have h' := congrArg φ h
-  rw [map_weakOrderSum, map_prod, hφu] at h'
+  rw [map_weakOrderSum, map_prod] at h'
   simp only [map_mul, map_pow, hφv, hXu] at h'
-  refine (weakOrderSum_congr _ _ _ _ _ fun D hD hne hideal ↦ ?_).trans h'
-  refine left_inv_eq_right_inv (hw D hD hne hideal) ?_
-  rw [mul_comm]
-  simpa [map_cutProd, hφu] using congrArg φ (hw' D hD hne hideal)
+  refine (weakOrderSum_congr _ _ _ _ fun D hD hne hideal ↦ ?_).trans h'
+  have hwD : φ (w' D) = w D := by
+    refine (left_inv_eq_right_inv (hw D hD hne hideal) ?_).symm
+    rw [mul_comm]
+    simpa [map_cutProd, hφu] using congrArg φ (hw' D hD hne hideal)
+  rw [Function.comp_apply, map_mul, map_cutProd, hφu, hwD]
 
 omit [Nonempty V] [Fintype V] in
 /-- The common denominator stays invertible under every specialization which keeps its factors
@@ -593,7 +678,8 @@ theorem weakOrderSum_univ_eq_prod {R : Type*} [CommRing R]
     (u v : A → R) (w : Finset V → R) (hv : ∀ a, v a * (1 - u a) = 1)
     (hw : ∀ D : Finset V, D ⊂ univ → D.Nonempty → (∀ a, head a ∈ D → tail a ∈ D) →
       w D * (1 - cutProd tail head u D) = 1) :
-    weakOrderSum tail head S u w univ = ∏ a, u a ^ (if a ∈ S then 1 else 0) * v a := by
+    weakOrderSum tail head S (fun D ↦ cutProd tail head u D * w D) univ =
+      ∏ a, u a ^ (if a ∈ S then 1 else 0) * v a := by
   classical
   -- the universal ring in which all the denominators are invertible
   set I : Finset (Finset V) :=
