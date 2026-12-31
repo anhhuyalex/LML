@@ -410,6 +410,8 @@ and Parisi is in the folder `Ising`.
 | Mori_2011_long_range_mean_field_instability_1106.4920.pdf | Conjectures that long-range spin glasses with slowly decaying couplings have the free energy of SK (added 31 December, step 75 of the roadmap) |
 | Okuyama_Ohzeki_2023_mean_field_exact_Kac_non_additive_2301.13051.pdf | Proves this on the Nishimori line, and in part for symmetric couplings (added 31 December) |
 | Franz_Toninelli_2004_Kac_limit_free_energy_local_observables_cond-mat_0404132.pdf | The limit of long-range Kac couplings, for the free energy and for local observables (added 31 December) |
+| Aronow_Lopatto_Marinari_Parisi_2026_local_overlap_law_EA_high_dimension_2612.47098.pdf | Theorem 3.1: every variance matrix with small entries and row sums near 1 has the free energy of SK; the law of the local overlaps in a Gaussian field (added 31 December, steps 75 and 76) |
+| Wittmann_Young_2012_spin_glasses_non_extensive_regime_1201.1955.pdf | Simulations that test Mori's conjecture in one dimension (added 31 December) |
 
 ## Cited but not stored
 
