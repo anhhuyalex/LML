@@ -19,9 +19,9 @@ probability `p`, and the received word is decoded to a nearest word of the code.
 an error goes from nearly `0` to nearly `1` in a short interval of `p` if the distances between the
 words are large.
 
-We identify the words with subsets of a finite set `u`. After subtraction of the word which was sent
+We identify the words with subsets of a finite set `u`. After subtraction of the word that was sent
 an error is an increasing event. It is the union, over the differences `c` of the words, of the
-events that the random set `s` has at least a given number of elements of `c`. If `s` is not an error
+events that the random set `s` has at least a given number of elements of `c`. If `s` is no error
 and becomes one by adding an element of `c`, then this holds for every element of `c \ s`. So
 Margulis' theorem for the outer boundary applies, and it gives a bound in terms of `1 - p`.
 
@@ -209,7 +209,8 @@ theorem exists_ncard_mem_pivotalSet_decoding_lt :
         (symmDiff s w).ncard ≤ s.ncard} j ↔
       ¬((∃ b ∈ D, b ≠ ∅ ∧ (symmDiff (insert j t) b).card ≤ (insert j t).card) ↔
         ∃ b ∈ D, b ≠ ∅ ∧ (symmDiff (t \ {j}) b).card ≤ (t \ {j}).card) := by
-    rw [mem_pivotalSet, ← hE, ← hE, Finset.coe_insert j t, Finset.coe_sdiff, Finset.coe_singleton]
+    simp only [mem_pivotalSet, ← hE, Finset.coe_insert j t, Finset.coe_sdiff,
+      Finset.coe_singleton]
   refine ⟨(fun b : Finset (Fin 9) => (b : Set (Fin 9))) '' D, ⟨∅, by decide, by simp⟩, ?_, ?_,
     t, 3, by decide, (hpiv 3).2 (by decide), ?_⟩
   · rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩

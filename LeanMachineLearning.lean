@@ -141,6 +141,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.StrictConcaveUniq
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TaylorCoefficient
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TendstoOfBoundaryAtTop
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TendstoOfTendstoDeriv
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ThickenedIndicatorDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TiltedDerivBound
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TracialPolynomial
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.UniqueMaximizerEnvelope
@@ -1026,6 +1027,7 @@ public import LeanMachineLearning.ForMathlib.Order.SupermodularSandwich
 public import LeanMachineLearning.ForMathlib.Probability.AsymmetricTransport
 public import LeanMachineLearning.ForMathlib.Probability.Bayes.Estimation
 public import LeanMachineLearning.ForMathlib.Probability.Bayes.FinitePosterior
+public import LeanMachineLearning.ForMathlib.Probability.BobkovTypeInequality
 public import LeanMachineLearning.ForMathlib.Probability.BoundedPerturbation
 public import LeanMachineLearning.ForMathlib.Probability.BracketingStrongLaw
 public import LeanMachineLearning.ForMathlib.Probability.BrownianMotion.Ito.Drift
@@ -1041,6 +1043,8 @@ public import LeanMachineLearning.ForMathlib.Probability.BrownianMotion.LinearLa
 public import LeanMachineLearning.ForMathlib.Probability.BrownianMotion.VectorWienerIntegral
 public import LeanMachineLearning.ForMathlib.Probability.CDFDerivative
 public import LeanMachineLearning.ForMathlib.Probability.CDFSeparation
+public import LeanMachineLearning.ForMathlib.Probability.CheegerConstant
+public import LeanMachineLearning.ForMathlib.Probability.CheegerConstantProduct
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.BernsteinFamilies
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.BinPacking
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.BinomialRandomGraph
@@ -1448,6 +1452,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.VarianceDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.WassersteinCommute
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.WidthConvexHull
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.LaplaceCheegerConstant
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.LaplacePoincare
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.LaplaceSubExponential
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.LogProductGaussianLimit
@@ -1824,6 +1829,7 @@ public import LeanMachineLearning.ForMathlib.Probability.InfConvolutionInequalit
 public import LeanMachineLearning.ForMathlib.Probability.InfinitePiZip
 public import LeanMachineLearning.ForMathlib.Probability.InfinitelyDivisible.Poincare
 public import LeanMachineLearning.ForMathlib.Probability.InfinitelyDivisible.PoincareLimit
+public import LeanMachineLearning.ForMathlib.Probability.IsoperimetricBoundaryMeasure
 public import LeanMachineLearning.ForMathlib.Probability.IsoperimetricEnlargement
 public import LeanMachineLearning.ForMathlib.Probability.IteratedLogarithm
 public import LeanMachineLearning.ForMathlib.Probability.JuntaApproximation

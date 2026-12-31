@@ -9,11 +9,8 @@ public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Probability.CDF
 public import Mathlib.Topology.MetricSpace.Thickening
 public import TauCeti.Probability.Distributions.Gaussian.IsoperimetricProfile
+import LeanMachineLearning.ForMathlib.Probability.IsoperimetricBoundaryMeasure
 import LeanMachineLearning.ForMathlib.Probability.IsoperimetricEnlargement
-import Mathlib.Analysis.Calculus.LocalExtr.Basic
-import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
-import Mathlib.Topology.MetricSpace.ThickenedIndicator
-import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Quantile
 import TauCeti.Topology.MetricSpace.Thickening
@@ -30,11 +27,10 @@ theorem, because half-spaces give equality.
 
 ## The proof
 
-Bobkov's inequality for a function that is `1` on a closed set `B`, is `0` outside `B_d` and is an
-affine function of the distance to `B` in between bounds the growth of `μ (B_d)` at `d = 0` from
-below by `I (μ (B))`. The general result of `IsoperimetricEnlargement.lean` then gives the
-statement for enlargements of any size. Neither a covering argument nor the differentiability of
-`μ (A_s)` is needed, and `A` can be any set.
+The general result of `IsoperimetricBoundaryMeasure.lean` for inequalities with a function in place
+of `I` bounds the growth of `μ (B_d)` at `d = 0` from below by `I (μ (B))`. The general result of
+`IsoperimetricEnlargement.lean` then gives the statement for enlargements of any size. Neither a
+covering argument nor the differentiability of `μ (A_s)` is needed, and `A` can be any set.
 
 ## Main results
 
@@ -60,85 +56,6 @@ namespace ProbabilityTheory
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
   {μ : Measure E} [IsProbabilityMeasure μ] {A : Set E}
 
-/-- Bobkov's inequality for an affine function of the distance to `A` between two enlargements. -/
-private lemma exists_gaussianIsoperimetricProfile_le_mul_measureReal
-    (hμ : ∀ f : E → ℝ, (∃ K, LipschitzWith K f) → (∀ x, f x ∈ Icc (0 : ℝ) 1) →
-      gaussianIsoperimetricProfile (∫ x, f x ∂μ) ≤
-        ∫ x, √(gaussianIsoperimetricProfile (f x) ^ 2 + ‖fderiv ℝ f x‖ ^ 2) ∂μ)
-    {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) :
-    ∃ m ∈ Icc (μ.real (cthickening s A)) (μ.real (cthickening t A)),
-      gaussianIsoperimetricProfile m ≤ (gaussianPDFReal 0 1 0 + (t - s)⁻¹) *
-        (μ.real (cthickening t A) - μ.real (cthickening s A)) := by
-  have hts : 0 < t - s := sub_pos.2 hst
-  let f : E → ℝ := fun x => thickenedIndicator hts (cthickening s A) x
-  have hf0 (x : E) : 0 ≤ f x := NNReal.coe_nonneg _
-  have hf1 (x : E) : f x ≤ 1 := NNReal.coe_le_one.2 (thickenedIndicator_le_one hts _ x)
-  have hfL : LipschitzWith (t - s).toNNReal⁻¹ f := lipschitzWith_thickenedIndicator hts _
-  have hone {x : E} (hx : x ∈ cthickening s A) : f x = 1 :=
-    congrArg NNReal.toReal (thickenedIndicator_one hts _ hx)
-  have hzero {x : E} (hx : x ∉ cthickening t A) : f x = 0 :=
-    congrArg NNReal.toReal (thickenedIndicator_zero hts _ fun h => hx
-      (thickening_subset_cthickening t A (by simpa using thickening_cthickening_subset _ hs A h)))
-  have hms (r : ℝ) : MeasurableSet (cthickening r A) := isClosed_cthickening.measurableSet
-  have hfi : Integrable f μ := .of_bound hfL.continuous.aestronglyMeasurable 1
-    (.of_forall fun x => (Real.norm_of_nonneg (hf0 x)).trans_le (hf1 x))
-  refine ⟨∫ x, f x ∂μ, ⟨?_, ?_⟩, (hμ f ⟨_, hfL⟩ fun x => ⟨hf0 x, hf1 x⟩).trans ?_⟩
-  · rw [← integral_indicator_one (hms s)]
-    refine integral_mono ((integrable_const 1).indicator (hms s)) hfi fun x => ?_
-    exact indicator_le' (g := f) (fun x hx => (hone hx).ge) (fun x _ => hf0 x) x
-  · rw [← integral_indicator_one (hms t)]
-    refine integral_mono hfi ((integrable_const 1).indicator (hms t)) fun x => ?_
-    exact le_indicator (f := f) (fun x _ => hf1 x) (fun x hx => (hzero hx).le) x
-  · rw [← measureReal_sdiff (cthickening_mono hst.le A) (hms s), mul_comm, ← smul_eq_mul,
-      ← integral_indicator_const _ ((hms t).diff (hms s))]
-    refine integral_mono_of_nonneg (.of_forall fun x => Real.sqrt_nonneg _)
-      ((integrable_const _).indicator ((hms t).diff (hms s))) (.of_forall fun x => ?_)
-    refine le_indicator (f := fun x => √(gaussianIsoperimetricProfile (f x) ^ 2 +
-      ‖fderiv ℝ f x‖ ^ 2)) (fun x _ => ?_) (fun x hx => ?_) x
-    · refine (Real.sqrt_add_le_add_sqrt _ _).trans ?_
-      rw [Real.sqrt_sq (gaussianIsoperimetricProfile_nonneg _), Real.sqrt_sq (norm_nonneg _)]
-      refine add_le_add (gaussianIsoperimetricProfile_le _)
-        ((norm_fderiv_le_of_lipschitz ℝ hfL).trans_eq ?_)
-      rw [NNReal.coe_inv, Real.coe_toNNReal _ hts.le]
-    · have hext : gaussianIsoperimetricProfile (f x) = 0 ∧ fderiv ℝ f x = 0 := by
-        by_cases hxt : x ∈ cthickening t A
-        · have h1 := hone (not_not.1 fun h => hx ⟨hxt, h⟩)
-          exact ⟨by rw [h1, gaussianIsoperimetricProfile_one],
-            IsLocalMax.fderiv_eq_zero (.of_forall fun y => (hf1 y).trans_eq h1.symm)⟩
-        · have h0 := hzero hxt
-          exact ⟨by rw [h0, gaussianIsoperimetricProfile_zero],
-            IsLocalMin.fderiv_eq_zero (.of_forall fun y => h0.trans_le (hf0 y))⟩
-      simp [hext.1, hext.2]
-
-/-- Bobkov's inequality bounds the growth of the enlargements of a closed set at the radius `0`. -/
-private lemma eventually_mul_lt_measureReal_cthickening_sub
-    (hμ : ∀ f : E → ℝ, (∃ K, LipschitzWith K f) → (∀ x, f x ∈ Icc (0 : ℝ) 1) →
-      gaussianIsoperimetricProfile (∫ x, f x ∂μ) ≤
-        ∫ x, √(gaussianIsoperimetricProfile (f x) ^ 2 + ‖fderiv ℝ f x‖ ^ 2) ∂μ)
-    (hA : IsClosed A) {r : ℝ} (hr : r < gaussianIsoperimetricProfile (μ.real A)) :
-    ∀ᶠ d in 𝓝[>] 0, r * d < μ.real (cthickening d A) - μ.real A := by
-  have hG : Tendsto (fun d ↦ μ.real (cthickening d A)) (𝓝[>] 0) (𝓝 (μ.real A)) :=
-    ((ENNReal.tendsto_toReal (measure_ne_top μ A)).comp (tendsto_measure_cthickening_of_isClosed
-      ⟨1, one_pos, measure_ne_top _ _⟩ hA)).mono_left nhdsWithin_le_nhds
-  have h0 : cthickening 0 A = A := by rw [cthickening_zero, hA.closure_eq]
-  choose! m hm hle using fun d (hd : d ∈ Ioi (0 : ℝ)) ↦
-    exists_gaussianIsoperimetricProfile_le_mul_measureReal (A := A) hμ le_rfl hd
-  simp only [h0, sub_zero] at hm hle
-  have hmA : Tendsto m (𝓝[>] 0) (𝓝 (μ.real A)) := tendsto_of_tendsto_of_tendsto_of_le_of_le'
-    tendsto_const_nhds hG (eventually_mem_nhdsWithin.mono fun d hd ↦ (hm d hd).1)
-    (eventually_mem_nhdsWithin.mono fun d hd ↦ (hm d hd).2)
-  have hlim : Tendsto (fun d ↦ r + gaussianPDFReal 0 1 0 * (r * d)) (𝓝[>] 0) (𝓝 r) := by
-    have : Continuous fun d ↦ r + gaussianPDFReal 0 1 0 * (r * d) := by fun_prop
-    simpa using (this.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Ioi (0 : ℝ)))
-  filter_upwards [hlim.eventually_lt
-    ((continuous_gaussianIsoperimetricProfile.tendsto _).comp hmA) hr, self_mem_nhdsWithin]
-    with d hd hd0
-  have hd0' : 0 < d := hd0
-  have hc : 0 < gaussianPDFReal 0 1 0 + d⁻¹ :=
-    add_pos (gaussianPDFReal_pos 0 1 0 one_ne_zero) (inv_pos.2 hd0')
-  refine lt_of_mul_lt_mul_left (lt_of_eq_of_lt ?_ (hd.trans_le (hle d hd0))) hc.le
-  field
-
 /-- **Bobkov's inequality implies the Gaussian isoperimetric theorem**, for closed enlargements
 (Boucheron, Lugosi and Massart, Theorem 10.15). Let `μ` be a probability measure on a normed space
 with `I (∫ f ∂μ) ≤ ∫ √(I (f) ^ 2 + ‖f'‖ ^ 2) ∂μ` for all Lipschitz functions `f` with values in
@@ -155,7 +72,9 @@ theorem cdf_gaussianReal_add_le_measureReal_cthickening
     (fun x _ _ ↦ gaussianPDFReal_pos 0 1 x one_ne_zero) (fun B hB x hx _ _ r hr ↦ ?_)
     (cdf_gaussianReal_pos 0 one_ne_zero a) ha ht
   · rwa [one_mul] at h
-  · refine (eventually_mul_lt_measureReal_cthickening_sub hμ hB ?_).frequently
+  · refine (eventually_mul_lt_measureReal_cthickening_sub_of_functional
+      continuous_gaussianIsoperimetricProfile gaussianIsoperimetricProfile_nonneg
+      gaussianIsoperimetricProfile_zero gaussianIsoperimetricProfile_one hμ hB ?_).frequently
     rwa [hx, gaussianIsoperimetricProfile_cdf, ← one_mul (gaussianPDFReal 0 1 x)]
 
 /-- **Bobkov's inequality implies the Gaussian isoperimetric theorem** (Boucheron, Lugosi and
@@ -194,23 +113,10 @@ theorem ofReal_gaussianIsoperimetricProfile_le_liminf_measure_thickening_sdiff
       gaussianIsoperimetricProfile (∫ x, f x ∂μ) ≤
         ∫ x, √(gaussianIsoperimetricProfile (f x) ^ 2 + ‖fderiv ℝ f x‖ ^ 2) ∂μ) (A : Set E) :
     ENNReal.ofReal (gaussianIsoperimetricProfile (μ.real A)) ≤
-      liminf (fun t => μ (thickening t A \ A) / ENNReal.ofReal t) (𝓝[>] 0) := by
-  rcases measureReal_nonneg.eq_or_lt with h0 | h0
-  · rw [← h0, gaussianIsoperimetricProfile_zero, ENNReal.ofReal_zero]
-    exact zero_le
-  rcases (measureReal_le_one (μ := μ) (s := A)).eq_or_lt with h1 | h1
-  · rw [h1, gaussianIsoperimetricProfile_one, ENNReal.ofReal_zero]
-    exact zero_le
-  obtain ⟨a, ha⟩ : ∃ a, cdf (gaussianReal 0 1) a = μ.real A :=
-    ⟨_, cdf_quantile_gaussianReal 0 one_ne_zero ⟨h0, h1⟩⟩
-  rw [← ha, gaussianIsoperimetricProfile_cdf,
-    ← (tendsto_ofReal_cdf_gaussianReal_add_sub_div a).liminf_eq]
-  refine liminf_le_liminf ?_
-  filter_upwards [self_mem_nhdsWithin] with t ht
-  refine ENNReal.div_le_div_right (ENNReal.ofReal_le_of_le_toReal ?_) _
-  rw [ha]
-  exact (sub_le_sub_right (cdf_gaussianReal_add_le_measureReal_thickening hμ ha.le ht) _).trans
-    le_measureReal_sdiff
+      liminf (fun t => μ (thickening t A \ A) / ENNReal.ofReal t) (𝓝[>] 0) :=
+  ofReal_apply_le_liminf_measure_thickening_sdiff continuous_gaussianIsoperimetricProfile
+    gaussianIsoperimetricProfile_nonneg gaussianIsoperimetricProfile_zero
+    gaussianIsoperimetricProfile_one hμ A
 
 /-- **Lipschitz functions under Bobkov's inequality** (Boucheron, Lugosi and Massart,
 Theorem 10.17). Let `f` be Lipschitz with constant `K`. If `f ≤ m` has probability at least `Φ (a)`,

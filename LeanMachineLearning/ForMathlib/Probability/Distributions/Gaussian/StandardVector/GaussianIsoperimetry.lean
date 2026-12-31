@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.CheegerConstant
 public import Mathlib.Probability.CDF
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Topology.MetricSpace.Thickening
@@ -34,6 +35,7 @@ No constant depends on the dimension, and the sets do not need to be measurable.
   measure.
 * `ProbabilityTheory.measureReal_stdGaussian_thickening_setOf_inner_le` and
   `ProbabilityTheory.tendsto_stdGaussian_thickening_setOf_inner_le_sdiff`: half-spaces.
+* `ProbabilityTheory.cheegerConstant_stdGaussian`: the Cheeger constant.
 * `LipschitzWith.measureReal_stdGaussian_add_le_le`: Lipschitz functions and their medians.
 * `ProbabilityTheory.measureReal_stdGaussian_le_infDist_le`: the points far from a set of measure at
   least `1 / 2`.
@@ -103,6 +105,54 @@ theorem tendsto_stdGaussian_thickening_setOf_inner_le_sdiff {ν : E} (hν : ‖�
   rw [← measureReal_stdGaussian_thickening_setOf_inner_le hν s ht,
     ← measureReal_stdGaussian_setOf_inner_le hν s, ← measureReal_sdiff (self_subset_thickening ht _)
       (measurableSet_le (by fun_prop) measurable_const), ofReal_measureReal]
+
+/-- The Gaussian isoperimetric function is concave, so it lies above its chords. -/
+private lemma two_mul_gaussianPDFReal_mul_min_le {p : ℝ} (hp : p ∈ Icc (0 : ℝ) 1) :
+    2 * gaussianPDFReal 0 1 0 * min p (1 - p) ≤ gaussianIsoperimetricProfile p := by
+  have hI : ∀ q ∈ Icc (0 : ℝ) (1 / 2),
+      2 * gaussianPDFReal 0 1 0 * q ≤ gaussianIsoperimetricProfile q := by
+    intro q hq
+    obtain ⟨-, hcc⟩ := strictConcaveOn_gaussianIsoperimetricProfile.concaveOn
+    have h := hcc (left_mem_Icc.2 zero_le_one)
+      (⟨by norm_num, by norm_num⟩ : (2⁻¹ : ℝ) ∈ Icc (0 : ℝ) 1)
+      (by linarith only [hq.2] : 0 ≤ 1 - 2 * q) (by linarith only [hq.1] : 0 ≤ 2 * q) (by ring)
+    have hq2 : 2 * q * (2 : ℝ)⁻¹ = q := by ring
+    simp only [smul_eq_mul, mul_zero, zero_add, gaussianIsoperimetricProfile_zero, hq2,
+      gaussianIsoperimetricProfile_half] at h
+    linarith only [h]
+  rcases le_total p (1 - p) with h | h
+  · rw [min_eq_left h]
+    exact hI p ⟨hp.1, by linarith only [h]⟩
+  · rw [min_eq_right h, ← gaussianIsoperimetricProfile_one_sub]
+    exact hI _ ⟨sub_nonneg.2 hp.2, by linarith only [h]⟩
+
+/-- **The Cheeger constant of the standard Gaussian measure** is `√(2 / π)` in every dimension
+(Boucheron, Lugosi and Massart, Exercise 10.2, there for the line). Half-spaces of measure `1 / 2`
+attain it. -/
+theorem cheegerConstant_stdGaussian [Nontrivial E] :
+    cheegerConstant (stdGaussian E) = ENNReal.ofReal √(2 / Real.pi) := by
+  have hφ : √(2 / Real.pi) = 2 * gaussianPDFReal 0 1 0 := by
+    rw [Real.sqrt_eq_iff_mul_self_eq (by positivity) (by positivity [gaussianPDFReal_nonneg 0 1 0]),
+      gaussianPDFReal]
+    simp only [NNReal.coe_one, mul_one, sub_self, zero_pow two_ne_zero, neg_zero, zero_div,
+      Real.exp_zero]
+    rw [mul_mul_mul_comm, ← mul_inv, Real.mul_self_sqrt (by positivity)]
+    field
+  rw [hφ]
+  refine le_antisymm ?_ (ofReal_le_cheegerConstant_of_apply_le
+    (fun p hp => two_mul_gaussianPDFReal_mul_min_le hp)
+    fun A _ => ofReal_gaussianIsoperimetricProfile_le_liminf_stdGaussian A)
+  obtain ⟨ν, hν⟩ := exists_norm_eq E zero_le_one
+  have hA : MeasurableSet {x : E | ⟪x, ν⟫ ≤ 0} := measurableSet_le (by fun_prop) measurable_const
+  have h1 : stdGaussian E {x : E | ⟪x, ν⟫ ≤ 0} = 2⁻¹ := by
+    rw [← ofReal_measureReal, measureReal_stdGaussian_setOf_inner_le hν,
+      cdf_gaussianReal_self 0 one_ne_zero, one_div, ENNReal.ofReal_inv_of_pos two_pos,
+      ENNReal.ofReal_ofNat]
+  have h := le_cheegerConstant_iff.1 (le_refl (cheegerConstant (stdGaussian E))) _ hA
+  rw [(tendsto_stdGaussian_thickening_setOf_inner_le_sdiff hν 0).liminf_eq,
+    prob_compl_eq_one_sub hA, h1, ENNReal.one_sub_inv_two, min_self] at h
+  rwa [ENNReal.ofReal_mul two_pos.le, ENNReal.ofReal_ofNat, mul_comm,
+    ← ENNReal.div_le_iff (by simp) (by simp), div_eq_mul_inv]
 
 /-- **Lipschitz functions of a Gaussian vector** (Boucheron, Lugosi and Massart, Theorem 10.17). Let
 `f` be Lipschitz with constant `K`, and let `f ≤ m` have probability at least `1 / 2`, for example

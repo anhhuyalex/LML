@@ -168,8 +168,8 @@ theorem map_sdiff_setBernoulli (u : Set ι) (p : I) :
       (fun P : ι → Prop => {i | P i}) ∘ fun P i => i ∈ u ∧ ¬P i := rfl
   rw [setBernoulli_eq_map, setBernoulli_eq_map,
     map_map (f := fun P : ι → Prop => {i | P i}) (measurable_const.sdiff measurable_id')
-      MeasurableEquiv.setOfPred.measurable, hcomp,
-    ← map_map (g := fun P : ι → Prop => {i | P i}) MeasurableEquiv.setOfPred.measurable
+      MeasurableEquiv.setOfPred.measurable, hcomp]
+  rw [← map_map (g := fun P : ι → Prop => {i | P i}) MeasurableEquiv.setOfPred.measurable
       (measurable_pi_iff.2 fun i => measurable_const.and (measurable_pi_apply i).not),
     infinitePi_map_pi (μ := fun i : ι => Ber(i ∈ u, False, p)) hf]
   congr 2
@@ -199,7 +199,7 @@ theorem setBernoulli_symm_real_setOf_sdiff_notMem [Countable ι] (u : Finset ι)
       rw [Set.mem_preimage, Set.mem_ofPred_eq, sdiff_sdiff_cancel_left hs, Set.mem_compl_iff]
   rw [← map_sdiff_setBernoulli, measureReal_def, map_apply₀ hu.aemeasurable
     (map_sdiff_setBernoulli (u : Set ι) p ▸ nullMeasurableSet_setBernoulli _ _ _),
-    ← measureReal_def, measureReal_congr hae,
-    probReal_compl_eq_one_sub₀ (nullMeasurableSet_setBernoulli _ _ _)]
+    ← measureReal_def, measureReal_congr hae]
+  exact probReal_compl_eq_one_sub₀ (nullMeasurableSet_setBernoulli _ _ _)
 
 end ProbabilityTheory

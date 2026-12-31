@@ -81,7 +81,8 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Exercise 10.6 | not needed, see 10.16 |
 | Exercise 10.8 | done: `CubeIsoperimetry.lean` for unequal probabilities, the first inequality without monotonicity, and `setBernoulli_real_mul_one_sub_le` in `Combinatorics/PivotalIsoperimetry.lean` for any family. The step from one bit to many bits now takes any convex functions of the differences. The question about tightness is not treated |
 | Exercise 10.9 | done with `1 - p` in place of `p`: `Combinatorics/DecodingError.lean`, for any code and both rules for ties. The hypothesis of Theorem 10.11 can fail for the inner boundary (example in Lean); the printed inequality is neither proved nor refuted (no small random linear code of length at most 16 violated it) |
-| Exercises 10.2, 10.3 (Cheeger constants) | not done |
+| Exercise 10.2 | done: `Probability/CheegerConstant.lean`, for every probability measure on the line, also with a singular part. The examples are `cheegerConstant_stdGaussian` (`√(2 / π)` in every dimension) and `cheegerConstant_laplaceMeasure` (`1 / b`) |
+| Exercise 10.3 | done: `Probability/CheegerConstantProduct.lean`, for different factors and any orthonormal basis. Kept: the factors are absolutely continuous, as in the book, because the step from smooth to Lipschitz functions needs it |
 | 11.1, 11.10, 11.11 (variance of suprema) | done: `ForMathlib/Probability/Concentration/SupremumVariance.lean`, for countable families without attained suprema |
 | 11.4, 11.8, 11.9 | done, 11.8 corrected: `Moments/{Symmetrization,Desymmetrization,RademacherContraction}.lean`; counterexample in `SupremumVarianceCounterexample.lean` |
 | 11.2, 11.3 | done: `Concentration/Nemirovski.lean` (sign-invariant laws, also centered vectors), `Concentration/NemirovskiOptimality.lean`, `Gaussian/SupNormMean.lean`, `MaximumDistributionFunction.lean`. Kept: the lower bound in 11.3 needs an atomless law with a concave distribution function. The three asymptotic regimes of `V / Σ²` are done with exact limits, and Case 2 of the book is refuted: `Gaussian/MaximumSumSquares.lean`, from `IidMaximumLargeDeviations.lean` (2026-12-30) |
@@ -177,6 +178,13 @@ Generality of Chapter 10: Lemma 10.6 holds on arbitrary probability spaces, for 
 `r ≥ 1` and any class of functions closed under averages. Theorem 10.8 needs no monotonicity, and each bit has its own
 parameter. The constants of the two-point inequalities depend on the Gaussian profile, so `I` is
 fixed there; `apply_integral_pi_bool_le` takes any function in its place.
+
+The steps of the proofs of 10.13 and 10.14 that do not use the Gaussian measure are now in
+`BobkovTypeInequality.lean` and `IsoperimetricBoundaryMeasure.lean`, for any continuous nonnegative
+function in place of the Gaussian profile. The Gaussian theorems and the Cheeger constant of a
+product both follow from them. The definition `cheegerConstant` is for any measure on a pseudo-metric
+space. Open idea: Cheeger's inequality `Var f ≤ (4 / κ ^ 2) ∫ f' ^ 2`, which could be compared with
+the bounds for laws with a hazard rate in `Moments/HazardRatePoincare.lean`.
 
 Theorem 10.13 is for locally Lipschitz functions on any Euclidean space. Theorems 10.14, 10.15 and
 10.17 are first proved for any probability measure on a normed space that satisfies Bobkov's

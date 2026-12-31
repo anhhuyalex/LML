@@ -521,7 +521,7 @@ private theorem sdiff_mem_pivotalSet_iff {S : Set (Set ι)} {s : Set ι} (hs : s
     sdiff_singleton_eq_self fun h => h.2 hi
   have h3 : s \ {i} ∈ {t | (u : Set ι) \ t ∉ S} ↔ insert i ((u : Set ι) \ s) ∉ S := by
     rw [Set.mem_ofPred_eq, h1]
-  rw [mem_pivotalSet, mem_pivotalSet, h2, insert_eq_of_mem hi, h3, Set.mem_ofPred_eq]
+  simp only [mem_pivotalSet, h2, insert_eq_of_mem hi, h3, Set.mem_ofPred_eq]
   tauto
 
 omit [Countable ι] in
@@ -553,8 +553,8 @@ theorem _root_.IsUpperSet.setBernoulli_real_le_cdf_of_sdiff {S : Set (Set ι)} (
   obtain ⟨hT, hkT⟩ := isUpperSet_and_le_ncard_compl hS hk
   have h := hT.cdf_le_setBernoulli_real hkT (p := σ p) (c := σ c)
     (by rw [setBernoulli_symm_real_setOf_sdiff_notMem, hc]; norm_num) (symm_le_symm.2 hpc)
-  rw [setBernoulli_symm_real_setOf_sdiff_notMem, coe_symm_eq, coe_symm_eq, ← neg_sub (√_),
-    mul_neg, TauCeti.Probability.cdf_gaussianReal_zero_one_neg] at h
+  rw [setBernoulli_symm_real_setOf_sdiff_notMem, ← neg_sub (√_), mul_neg,
+    TauCeti.Probability.cdf_gaussianReal_zero_one_neg] at h
   exact (sub_le_sub_iff_left 1).1 h
 
 /-- **Margulis' theorem for the outer boundary, above the threshold**: for `c ≤ p < 1` the bound of
@@ -569,8 +569,8 @@ theorem _root_.IsUpperSet.cdf_le_setBernoulli_real_of_sdiff {S : Set (Set ι)} (
   have h := hT.setBernoulli_real_le_cdf hkT (p := σ p) (c := σ c)
     (by rw [setBernoulli_symm_real_setOf_sdiff_notMem, hc]; norm_num) (by simpa using hp)
     (symm_le_symm.2 hcp)
-  rw [setBernoulli_symm_real_setOf_sdiff_notMem, coe_symm_eq, coe_symm_eq, ← neg_sub (√_),
-    mul_neg, TauCeti.Probability.cdf_gaussianReal_zero_one_neg] at h
+  rw [setBernoulli_symm_real_setOf_sdiff_notMem, ← neg_sub (√_), mul_neg,
+    TauCeti.Probability.cdf_gaussianReal_zero_one_neg] at h
   exact (sub_le_sub_iff_left 1).1 h
 
 end ProbabilityTheory

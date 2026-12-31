@@ -1006,13 +1006,34 @@ for all $i$ and all $C^1$ functions $g:E_i\to[0,1]$ with $\|g'\|\le K$. Then, fo
 Apply Theorem~\ref{thm:boucheron:tensorization} to the class of the $C^1$ functions with values in $[0,1]$ and with a derivative bounded by $K$, and to $N_ig=\|g'\|$. An average of functions of the class is in the class, and its derivative is the average of the derivatives, by differentiation under the integral.
 \end{proof}
 
+\begin{theorem}[Inequalities of Bobkov's type]\label{thm:boucheron:bobkov-type}
+  \lean{MeasureTheory.apply_integral_map_pi_orthonormalBasis_le,
+        MeasureTheory.apply_integral_le_of_lipschitzWith,
+        MeasureTheory.apply_integral_le_of_locallyLipschitz}
+  \leanok
+  \uses{lem:boucheron:derivative-tensorization, lem:boucheron:lipschitz-approximation}
+\litsource{Boucheron--Lugosi--Massart, proof of Theorem~10.13, there for the Gaussian measure; the statement for a general function $\alpha$ is not in the book}
+Let $\alpha\colon\mathbb R\to[0,\infty)$ be continuous. For a probability measure $\mu$ and functions $f$ with values in $[0,1]$ consider
+\begin{equation}\label{eq:boucheron:bobkov-type}
+ \alpha\Bigl(\int f\,d\mu\Bigr)\le\int\sqrt{\alpha(f)^2+\|f'\|^2}\,d\mu .
+\end{equation}
+\begin{enumerate}
+\item Let $\nu_i$ be finitely many probability measures on the line that satisfy \eqref{eq:boucheron:bobkov-type} for all $C^1$ functions with a bounded derivative. Then the product measure satisfies it for all $C^1$ functions with a bounded derivative. The product can be taken along any orthonormal basis of a Euclidean space.
+\item Let $\mu$ be a measure on a finite-dimensional normed space that is absolutely continuous. If \eqref{eq:boucheron:bobkov-type} holds for all $C^1$ functions with a bounded derivative, then it holds for all Lipschitz functions, and for all locally Lipschitz functions with $\int\|f'\|\,d\mu<\infty$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Part~1 is Lemma~\ref{lem:boucheron:derivative-tensorization} in orthonormal coordinates. For part~2, the first part of Lemma~\ref{lem:boucheron:lipschitz-approximation} and dominated convergence give the inequality for Lipschitz functions; $\alpha$ is bounded on $[0,1]$. For a locally Lipschitz function $f$ take the functions $\varphi_nf$ of the second part. They are Lipschitz with values in $[0,1]$, and $\|(\varphi_nf)'\|\le\|f'\|+1$ almost everywhere, which is integrable.
+\end{proof}
+
 \begin{theorem}[Bobkov's Gaussian inequality]\label{thm:boucheron:bobkov-gaussian}
   \lean{ProbabilityTheory.gaussianIsoperimetricProfile_integral_pi_rademacherMeasure_le,
         ProbabilityTheory.gaussianIsoperimetricProfile_integral_gaussianReal_le,
         ProbabilityTheory.gaussianIsoperimetricProfile_integral_stdGaussian_le_of_lipschitzWith,
         ProbabilityTheory.gaussianIsoperimetricProfile_integral_stdGaussian_le}
   \leanok
-  \uses{thm:boucheron:bobkov, lem:boucheron:derivative-tensorization, lem:boucheron:lipschitz-approximation}
+  \uses{thm:boucheron:bobkov, thm:boucheron:bobkov-type}
 \litsource{Boucheron--Lugosi--Massart, Theorem~10.13, there for differentiable functions on $\mathbb R^n$}
 Let $X$ be a standard Gaussian vector in $E$, and let $f:E\to[0,1]$ be locally Lipschitz with $\mathbb E\|\nabla f(X)\|<\infty$. Then
 \[
@@ -1028,7 +1049,7 @@ The gradient exists almost everywhere by Rademacher's theorem. If $\mathbb E\|\n
 \]
 Both integrands are bounded and continuous. Let $k\to\infty$ in the central limit theorem and then $\delta\to0$. By dominated convergence and the continuity of $f'$ the claim follows. No second derivative is needed.
 
-\emph{Euclidean spaces.} In orthonormal coordinates $P$ is a product measure, so Lemma~\ref{lem:boucheron:derivative-tensorization} gives the inequality for $C^1$ functions with a bounded gradient. The first part of Lemma~\ref{lem:boucheron:lipschitz-approximation} and dominated convergence extend it to Lipschitz functions. For a locally Lipschitz function $f$ take the functions $\varphi_nf$ of the second part. They are Lipschitz with values in $[0,1]$, and $\|\nabla(\varphi_nf)\|\le\|\nabla f\|+1$ almost everywhere, which is integrable.
+\emph{Euclidean spaces.} In orthonormal coordinates $P$ is a product measure, and it is absolutely continuous. Theorem~\ref{thm:boucheron:bobkov-type} with $\alpha=\gamma$ gives the claim.
 \end{proof}
 
 \begin{theorem}[From the boundary measure to neighbourhoods]\label{thm:boucheron:boundary-to-enlargement}
@@ -1056,6 +1077,27 @@ Let $G(s)=\mu(\bar A_s)$. We may assume $G(t)<1$. Let $c'<c$ and $H(s)=F(a+c's)$
 The book does not assume that $F'$ is positive, and then the statement is false. Let $P$ give the mass $\frac12$ to each of the points $0$ and $1$, and let $F=\frac12+4(\Phi-\frac12)^3$. This is a strictly increasing, continuously differentiable distribution function with $F(0)=\frac12$ and $F'(0)=0$. Every Borel set has the measure $0$, $\frac12$ or $1$, so the assumption on the boundary measure is trivial. But for $A=\{0\}$ and $t=\frac12$ we have $P(A_t)=\frac12<F(\frac12)$.
 \end{remark}
 
+\begin{theorem}[From functions to the boundary measure]\label{thm:boucheron:boundary-measure}
+  \lean{norm_fderiv_thickenedIndicator_le,
+        fderiv_thickenedIndicator_of_notMem,
+        ProbabilityTheory.eventually_mul_lt_measureReal_cthickening_sub_of_functional,
+        ProbabilityTheory.ofReal_apply_le_liminf_measure_thickening_sdiff}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~10.14, there for the Gaussian measure and Borel sets; the statement for a general function $\alpha$ is not in the book}
+Let $\alpha\colon\mathbb R\to[0,\infty)$ be continuous with $\alpha(0)=\alpha(1)=0$. Let $\mu$ be a probability measure on a normed space that satisfies \eqref{eq:boucheron:bobkov-type} for all Lipschitz functions with values in $[0,1]$. Then for every set $A$
+\[
+ \liminf_{t\downarrow0}\frac{\mu(A_t\setminus A)}t\ge\alpha(\mu(A)) .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $B=\bar A$, let $B_t^*=\{x:d(x,B)\le t\}$ and $t>0$. Let $f$ be the function that is $1$ on $B$, is $0$ outside $B_t^*$ and is affine in the distance to $B$ in between. On $B$ and outside $B_t^*$ it has an extreme value, so $\alpha(f)=0$ and $f'=0$ there. In between $\|f'\|\le t^{-1}$. Since $\sqrt{u^2+v^2}\le u+v$, the assumption gives with $M=\max_{[0,1]}\alpha$
+\[
+ \alpha(m_t)\le\Bigl(M+\frac1t\Bigr)\bigl(\mu(B_t^*)-\mu(B)\bigr),\qquad m_t=\int f\,d\mu\in[\mu(B),\mu(B_t^*)] .
+\]
+For $t\downarrow0$ we have $\mu(B_t^*)\to\mu(B)$, because $B$ is closed. Since $\alpha$ is continuous, for every $r<\alpha(\mu(B))$ we get $\mu(B_t^*)-\mu(B)>rt$ for all small $t$. The open neighbourhood $A_t$ contains $B_d^*$ for $d<t$, so $\mu(A_t)-\mu(B)\ge rt$ for all small $t$. This is the claim if $\mu(A)=\mu(B)$. If $\mu(A)<\mu(B)$, then $\mu(A_t\setminus A)\ge\mu(B)-\mu(A)>0$ for all $t>0$, and the lower limit is infinite.
+\end{proof}
+
 \begin{theorem}[From Bobkov's inequality to neighbourhoods]\label{thm:boucheron:enlargement}
   \lean{ProbabilityTheory.cdf_gaussianReal_add_le_measureReal_cthickening,
         ProbabilityTheory.cdf_gaussianReal_add_le_measureReal_thickening,
@@ -1075,14 +1117,10 @@ For a set that is not measurable, $\mu$ is the outer measure.
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:boucheron:boundary-to-enlargement}
-\emph{Part 1.} Let $B$ be a closed set, $\bar B_d=\{x:d(x,B)\le d\}$ and $d>0$. Let $f$ be the function that is $1$ on $B$, is $0$ outside $\bar B_d$ and is affine in the distance to $B$ in between. It is Lipschitz with the constant $d^{-1}$. On $B$ and outside $\bar B_d$ it has an extreme value, so $\gamma(f)=0$ and $f'=0$ there. Since $\sqrt{u^2+v^2}\le u+v$ and $\gamma\le\varphi(0)$, the assumption gives a number $m_d=\int f\,d\mu\in[\mu(B),\mu(\bar B_d)]$ with
-\[
- \gamma(m_d)\le\Bigl(\varphi(0)+\frac1d\Bigr)\bigl(\mu(\bar B_d)-\mu(B)\bigr) .
-\]
-For $d\downarrow0$ we have $\mu(\bar B_d)\to\mu(B)$, because $B$ is closed. Since $\gamma$ is continuous, $\liminf_{d\downarrow0}\mu(\bar B_d\setminus B)/d\ge\gamma(\mu(B))$. If $\mu(B)=\Phi(x)$, then $\gamma(\mu(B))=\varphi(x)=\Phi'(x)$. So Theorem~\ref{thm:boucheron:boundary-to-enlargement} with $F=\Phi$ and $c=1$ gives the statement for the closed neighbourhoods. The open neighbourhood contains the closed neighbourhoods with a smaller radius, and $\Phi$ is continuous.
+  \uses{thm:boucheron:boundary-to-enlargement, thm:boucheron:boundary-measure}
+\emph{Part 2.} This is Theorem~\ref{thm:boucheron:boundary-measure} with $\alpha=\gamma$.
 
-\emph{Part 2.} We may assume $0<\mu(A)<1$. Let $\Phi(a)=\mu(A)$. Then $\mu(A_t\setminus A)\ge\mu(A_t)-\mu(A)\ge\Phi(a+t)-\Phi(a)$, and the derivative of $\Phi$ at $a$ is $\varphi(a)=\gamma(\mu(A))$.
+\emph{Part 1.} Let $B$ be a closed set. If $\mu(B)=\Phi(x)$, then $\gamma(\mu(B))=\varphi(x)=\Phi'(x)$. So part~2 and Theorem~\ref{thm:boucheron:boundary-to-enlargement} with $F=\Phi$ and $c=1$ give the statement for the closed neighbourhoods. The open neighbourhood contains the closed neighbourhoods with a smaller radius, and $\Phi$ is continuous.
 
 \emph{Part 3.} The set $\{f\ge m+t\}$ does not meet the neighbourhood of $\{f\le m\}$ with radius $t/K$. If $K=0$, then $f$ is constant and the event is empty.
 \end{proof}
@@ -1112,6 +1150,89 @@ Let $\nu$ be a unit vector and $A=\{x:\langle x,\nu\rangle\le s\}$. Then $P(A)=\
 \begin{proof}
   \leanok
 The inequalities are Theorem~\ref{thm:boucheron:enlargement} for $\mu=P$, which satisfies the assumption by Theorem~\ref{thm:boucheron:bobkov-gaussian}. For every set $S$ of real numbers, the $t$-neighbourhood of $\{x:\langle x,\nu\rangle\in S\}$ is $\{x:\langle x,\nu\rangle\in S_t\}$. Hence $A_t=\{x:\langle x,\nu\rangle<s+t\}$. The law of $\langle X,\nu\rangle$ is the standard Gaussian law on the line.
+\end{proof}
+
+\begin{definition}[Cheeger constant]\label{def:boucheron:cheeger}
+  \lean{ProbabilityTheory.cheegerConstant,
+        ProbabilityTheory.le_cheegerConstant_iff,
+        ProbabilityTheory.ofReal_le_cheegerConstant_of_apply_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~10.2, there for probability measures on $\mathbb R^n$}
+The Cheeger constant of a measure $\mu$ on a metric space is
+\[
+ \kappa(\mu)=\inf_A\frac1{\min(\mu(A),\mu(A^c))}\liminf_{t\downarrow0}\frac{\mu(A_t\setminus A)}t\in[0,\infty] ,
+\]
+where the infimum is over the measurable sets $A$ with $\mu(A)>0$ and $\mu(A^c)>0$. For a finite measure, $\kappa(\mu)\ge c$ if and only if the lower limit is at least $c\min(\mu(A),\mu(A^c))$ for all measurable $A$. The book takes the infimum first over the sets with $\mu(A)=p$ and then over $p\in(0,1)$, which gives the same number.
+\end{definition}
+
+\begin{theorem}[The Cheeger constant on the line]\label{thm:boucheron:cheeger-line}
+  \lean{ProbabilityTheory.mul_lintegral_eNorm_sub_median_le,
+        ProbabilityTheory.le_cheegerConstant_of_lintegral_le,
+        ProbabilityTheory.le_cheegerConstant_iff_ae_le_rnDeriv,
+        ProbabilityTheory.cheegerConstant_eq_essInf}
+  \leanok
+  \uses{def:boucheron:cheeger, thm:boucheron:boundary-measure}
+\litsource{Boucheron--Lugosi--Massart, Exercise~10.2, there for absolutely continuous $P$; the book cites Bobkov and Houdr\'e (1997)}
+Let $P$ be a probability measure on the line with the distribution function $F$. Let $f$ be the density of its absolutely continuous part. Then
+\[
+ \kappa(P)=\operatorname*{ess\,inf}_{0<F(x)<1}\frac{f(x)}{\min(F(x),1-F(x))} .
+\]
+If $\kappa\min(F,1-F)\le f$ almost everywhere and $m$ is a median of $P$, then for all Lipschitz functions $g$
+\begin{equation}\label{eq:boucheron:cheeger-median}
+ \kappa\int|g-g(m)|\,dP\le\int|g'|\,dP .
+\end{equation}
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{The inequality for functions.} We have $|g(x)-g(m)|\le\int|g'(y)|\mathbf 1\{y\text{ is between }m\text{ and }x\}\,dy$. By Tonelli's theorem the left side of \eqref{eq:boucheron:cheeger-median} is at most
+$\kappa\int|g'(y)|\,P\{x:y\text{ is between }m\text{ and }x\}\,dy$. The probability is at most $\min(F(y),1-F(y))$ for almost all $y$, because $m$ is a median. The measure with the density $\kappa\min(F,1-F)$ is at most $P$, which gives \eqref{eq:boucheron:cheeger-median}.
+
+\emph{The lower bound.} Let $g$ be the function that is $1$ on $A$, is $0$ outside $A_t$ and is affine in the distance in between. Then $\int|g'|\,dP\le P(A_t\setminus A)/t=:D_t$. For every number $c$ we have $\int|g-c|\,dP\ge\min(P(A),1-P(A_t))$, because $|1-c|+|c|\ge1$. Since $1-P(A)\le1-P(A_t)+tD_t$, we get $\kappa\min(P(A),1-P(A))\le(1+\kappa t)D_t$ for finite $\kappa$. Let $t\downarrow0$.
+
+\emph{The upper bound.} Let $A=(-\infty,x]$. Then $P(A_t\setminus A)\le F(x+t)-F(x)$. For almost all $x$ the derivative $F'(x)$ exists and equals $f(x)$. So $\kappa(P)\min(F(x),1-F(x))\le f(x)$.
+\end{proof}
+
+\begin{theorem}[Examples]\label{thm:boucheron:cheeger-examples}
+  \lean{ProbabilityTheory.cheegerConstant_stdGaussian,
+        ProbabilityTheory.cheegerConstant_laplaceMeasure}
+  \leanok
+  \uses{thm:boucheron:cheeger-line, thm:boucheron:gaussian-isoperimetry}
+\litsource{Boucheron--Lugosi--Massart, Exercise~10.2, there for the Gaussian distribution on the line and for the Laplace distribution with $b=1$}
+\begin{enumerate}
+\item The standard Gaussian measure on a Euclidean space of any dimension $n\ge1$ has the Cheeger constant $\sqrt{2/\pi}$.
+\item The Laplace distribution with the density $\frac1{2b}e^{-|x-m|/b}$ has the Cheeger constant $1/b$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Part 1.} By Theorem~\ref{thm:boucheron:gaussian-isoperimetry} the boundary measure of $A$ is at least $\gamma(P(A))$. The function $\gamma$ is concave with $\gamma(0)=\gamma(1)=0$ and $\gamma(\frac12)=\varphi(0)$, so $\gamma(p)\ge2\varphi(0)\min(p,1-p)$, and $2\varphi(0)=\sqrt{2/\pi}$. A half-space through the origin has the measure $\frac12$ and the boundary measure $\varphi(0)$.
+
+\emph{Part 2.} For $x\le m$ we have $F(x)=\frac12e^{(x-m)/b}=b\,f(x)$, and for $x\ge m$ we have $1-F(x)=b\,f(x)$. So the quotient in Theorem~\ref{thm:boucheron:cheeger-line} is $1/b$ at every point.
+\end{proof}
+
+\begin{theorem}[The Cheeger constant of a product measure]\label{thm:boucheron:cheeger-product}
+  \lean{ProbabilityTheory.iInf_cheegerConstant_div_le_cheegerConstant_map_pi}
+  \leanok
+  \uses{thm:boucheron:cheeger-line, thm:boucheron:bobkov-type, thm:boucheron:boundary-measure}
+\litsource{Boucheron--Lugosi--Massart, Exercise~10.3, there for equal factors; the book cites Bobkov and Houdr\'e (1997, Theorem~1.1)}
+Let $\nu_1,\dots,\nu_n$ be absolutely continuous probability measures on the line. Then
+\[
+ \kappa(\nu_1\otimes\dots\otimes\nu_n)\ge\frac1{2\sqrt6}\min_i\kappa(\nu_i) .
+\]
+The product can be taken along any orthonormal basis of a Euclidean space.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $0<\kappa<\min_i\kappa(\nu_i)$ and $\alpha(p)=\frac{\kappa}{\sqrt6}|p(1-p)|$. We show \eqref{eq:boucheron:bobkov-type} on the line for $\nu=\nu_i$. Then Theorems~\ref{thm:boucheron:bobkov-type} and~\ref{thm:boucheron:boundary-measure} show that the boundary measure of $A$ for the product measure $\mu$ is at least $\alpha(\mu(A))$. The claim follows from $p(1-p)\ge\frac12\min(p,1-p)$.
+
+Let $g$ be a $C^1$ function with values in $[0,1]$ and with a bounded derivative. Let $m$ be a median of $\nu$, and put $a=g(1-g)$, $s=|g-g(m)|\le1$, $y=|g'|/\kappa$ and $p=\int g\,d\nu$. The variance of $g$ is at most $\int s^2\,d\nu$, so $p(1-p)\le\int(a+s^2)\,d\nu$. The inequality \eqref{eq:boucheron:cheeger-median} for the function $(g-g(m))^2$ gives $\int s^2\,d\nu\le\int2sy\,d\nu$. A combination of these two bounds is
+\[
+ p(1-p)\le\int\Bigl(a+\tfrac65\cdot2sy-\tfrac15s^2\Bigr)d\nu .
+\]
+It remains to show that the integrand is at most $\sqrt{a^2+6y^2}$ at each point. Let $L=\frac15(12sy-s^2)$. This is clear for $L\le0$. For $L\ge0$ we use $a\le\frac14$, and $\frac12L+L^2\le6y^2$ is enough. With $c=300-288s^2>0$ we have
+\[
+ 50\,c\,\bigl(6y^2-L^2-\tfrac12L\bigr)=\bigl(cy-30s+24s^3\bigr)^2+600s^2(1-s^2)\ge0 .
+\]
 \end{proof}
 
 \begin{theorem}[Lipschitz functions and distant points]\label{thm:boucheron:gaussian-lipschitz}
