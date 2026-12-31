@@ -1085,3 +1085,83 @@ Apply Theorem~\ref{thm:ea:cartesian-product} to the torus of side $n$ and Lemma~
 \begin{remark}\label{rem:ea:sk-comparison-differences}
 The proofs follow the paper with these differences. The hierarchy of fields has finitely many levels, and the number of levels goes to infinity only at the end. The additional fields are treated as more coordinates of the Gaussian vector, so the paper's extra field for the convexity of the energy is not needed, and $\frac32\kappa$ becomes $\eta=\kappa$. Transitivity is used only to show that the mean overlap $q_i(\sigma_a)$ does not depend on the site $a$. The bounds do not say that the rates are optimal; the paper does not expect them to be.
 \end{remark}
+
+\section{The link overlap in large dimension}\label{sec:ea:link-overlap}
+
+In this section the couplings are standard Gaussian. Let $\mathscr P_\beta$ be the Parisi functional of the Sherrington--Kirkpatrick model without a field, that is, for $\xi(x)=\frac{\beta^2}2x^2$, and let $\mathscr P^*(\beta)$ be its minimum. A \emph{Parisi measure} is a law on $[0,1]$ at which the minimum is attained.
+
+\begin{definition}[Mean link overlap]\label{def:ea:link-overlap}
+  \lean{SpinGlasses.edwardsAndersonLinkOverlap,
+        SpinGlasses.edwardsAndersonLinkOverlap_def,
+        SpinGlasses.edwardsAndersonLinkOverlap_eq_integral_sq,
+        SpinGlasses.edwardsAndersonLinkOverlap_mem_Icc}
+  \leanok
+  \uses{def:ea:free-energy}
+\litsource{Standard; compare Contucci and Giardin\`a, \emph{Spin-glass stochastic stability: a rigorous proof}, 2005}
+Let $G=(V,E)$ be a finite graph. The mean link overlap at the coupling strength $t$ is
+\[
+ Q_G(t)=\mathbb E\Big\langle\frac1{|E|}\sum_{\{v,w\}\in E}\sigma^1_v\sigma^1_w\sigma^2_v\sigma^2_w\Big\rangle
+ =\frac1{|E|}\sum_{\{v,w\}\in E}\mathbb E\langle\sigma_v\sigma_w\rangle^2,
+\]
+where $\sigma^1,\sigma^2$ are independent samples of the Gibbs measure for the same couplings. It is in $[0,1]$.
+\end{definition}
+
+\begin{theorem}[The free energy and the link overlap]\label{thm:ea:link-overlap-derivative}
+  \lean{SpinGlasses.concaveOn_edwardsAndersonFreeEnergy_and_hasDerivAt}
+  \leanok
+  \uses{def:ea:link-overlap,thm:sg:covariance-path}
+\litsource{Standard Gaussian integration by parts}
+For every finite graph the function $F_G$ is concave on $\mathbb R$, and
+\[
+ F_G'(t)=-\frac{|E|}{|V|}\,t\,(1-Q_G(t)).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Apply Theorem~\ref{thm:sg:covariance-path}(2) with $a(\sigma,\{v,w\})=\sigma_v\sigma_w$. Then $C(\sigma,\sigma)=|E|$.
+\end{proof}
+
+\begin{lemma}[The Parisi value of the Sherrington--Kirkpatrick model]\label{lem:ea:sk-parisi-value}
+  \lean{SpinGlasses.isLeast_parisiInfimum_sk,
+        SpinGlasses.hasDerivAt_parisiInfimum_sk,
+        SpinGlasses.integral_sq_pos_iff_of_parisiFunctionalOfLaw_sk_eq,
+        SpinGlasses.tendsto_edwardsAndersonFreeEnergy_top_parisiInfimum}
+  \leanok
+  \uses{thm:sg:parisi-overlap-moments,thm:sg:overlap-moments,thm:at:zero-field,thm:sg-tal:zero-field-overlap,thm:ea:gap}
+\litsource{Part~(a): the Parisi formula, Panchenko, Chapter~3. Part~(b): Theorem~\ref{thm:sg:parisi-overlap-moments}(2) for $p=2$. Part~(c): no source found in this form}
+\begin{enumerate}
+\item[(a)] For all $\beta$ the free energy on the complete graph with $N$ vertices at $t=\beta/\sqrt N$ converges to $-\mathscr P^*(\beta)$.
+\item[(b)] $(\mathscr P^*)'(\beta)=\frac\beta2\big(1-\int x^2\,d\mu\big)$ for every Parisi measure $\mu$.
+\item[(c)] If $\beta\ne0$, then $\int x^2\,d\mu>0$ for the Parisi measure $\mu$ if and only if $\beta^2>1$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(a) The covariance of the energy is $N\big(\frac{\beta^2}2R^2-\frac{\beta^2}{2N}\big)$, and the second term goes to zero. (c) For $\beta^2>1$ this is a part of Theorem~\ref{thm:sg-tal:zero-field-overlap}. On $[-1,1]$ the minimum is $\log2+\frac{\beta^2}4$ by Theorem~\ref{thm:at:zero-field}, with the derivative $\frac\beta2$. By (b), $\int x^2\,d\mu=0$ if $0<\beta^2\le1$.
+\end{proof}
+
+\begin{theorem}[The link overlap in large dimension]\label{thm:ea:link-overlap-limit}
+  \lean{SpinGlasses.tendsto_edwardsAndersonFreeEnergy_of_tendsto_degree,
+        SpinGlasses.tendsto_edwardsAndersonLinkOverlap,
+        SpinGlasses.exists_forall_abs_edwardsAndersonLinkOverlap_sub_lt,
+        SpinGlasses.exists_pos_forall_le_edwardsAndersonLinkOverlap,
+        SpinGlasses.exists_forall_abs_edwardsAndersonLinkOverlap_torus_sub_lt}
+  \leanok
+  \uses{thm:ea:vertex-transitive,thm:ea:link-overlap-derivative,lem:ea:sk-parisi-value,def:ea:box-pi}
+\litsource{No source found; derived here from Theorem~\ref{thm:ea:vertex-transitive}, which is due to Marinari, Mourrat and Parisi}
+Let $G_i$ be finite vertex-transitive graphs whose degrees $z_i$ tend to infinity.
+\begin{enumerate}
+\item[(a)] $F_{G_i}(\beta/\sqrt{z_i})\to-\mathscr P^*(\beta)$ for all $\beta$.
+\item[(b)] Let $\beta\ne0$, and let $\mu$ be the Parisi measure. Then $Q_{G_i}(\beta/\sqrt{z_i})\to\int x^2\,d\mu$. The convergence is uniform: for every $\varepsilon>0$ there is $z_0$ such that the distance is less than $\varepsilon$ on every finite vertex-transitive graph of degree $z\ge z_0$.
+\item[(c)] If $\beta^2>1$, then there are $c>0$ and $z_0$ with $Q_G(\beta/\sqrt z)\ge c$ for all these graphs.
+\end{enumerate}
+In particular (b) holds for the tori of dimension $D$ at $t=\beta/\sqrt{2D}$ as $D\to\infty$, uniformly in the sides $L_1,\dots,L_D\ge3$.
+\end{theorem}
+\begin{proof}
+  \leanok
+(a) A graph of degree $z$ has more than $z$ vertices. Use Theorem~\ref{thm:ea:vertex-transitive} and Lemma~\ref{lem:ea:sk-parisi-value}(a). (b) The functions $\beta\mapsto-F_{G_i}(\beta/\sqrt{z_i})$ are convex and converge to the differentiable function $\mathscr P^*$. So their derivatives converge. Since $|E|/|V|=z/2$, the derivative is $\frac\beta2(1-Q_{G_i}(\beta/\sqrt{z_i}))$ by Theorem~\ref{thm:ea:link-overlap-derivative}. Compare with Lemma~\ref{lem:ea:sk-parisi-value}(b). If the convergence were not uniform, a sequence of counterexamples with degrees going to infinity would contradict it. (c) Use (b) and Lemma~\ref{lem:ea:sk-parisi-value}(c).
+\end{proof}
+
+\begin{remark}\label{rem:ea:link-overlap-scope}
+For $\beta=0$ every law on $[0,1]$ is a Parisi measure, so (b) needs $\beta\ne0$. The degree goes to infinity in Theorem~\ref{thm:ea:link-overlap-limit}. The theorem says nothing about a phase transition in a fixed dimension.
+\end{remark}

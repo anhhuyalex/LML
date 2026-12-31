@@ -10,7 +10,6 @@ public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.FreeEnergy
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import TauCeti.Combinatorics.SimpleGraph.Transitive.Basic
 import LeanMachineLearning.ForMathlib.Analysis.WeightedHolder
-import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalDiagonalization
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
@@ -82,7 +81,7 @@ pair is `t ^ 2` for the edges of `G` and `0` for the other pairs of distinct ver
 of the logarithm of the partition function, for the uniform probability measure on the
 configurations, is `-|V| (F_G(t) + log 2)`. The variances of the diagonal pairs do not matter,
 because these pairs contribute a constant with mean zero. -/
-theorem integral_log_eq_edwardsAndersonFreeEnergy [Nonempty V] [DecidableRel G.Adj]
+theorem integral_log_eq_edwardsAndersonFreeEnergy [DecidableRel G.Adj]
     {w : Sym2 V → ℝ} {t : ℝ} (ht : 0 ≤ t)
     (hw : ∀ a b, a ≠ b → w s(a, b) = if G.Adj a b then t ^ 2 else 0) :
     ∫ z, Real.log (∫ x, Real.exp (characterEnergy edgeCharacter x fun e => √(w e) * z e)

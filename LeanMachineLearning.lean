@@ -2688,6 +2688,7 @@ public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.CompleteGraphCompa
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.Fluctuations
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.FreeEnergy
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.LatticeComparison
+public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.LinkOverlap
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.SelfAveraging
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.Superadditivity
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.ThermodynamicLimit

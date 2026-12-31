@@ -313,6 +313,15 @@ theorem tendsto_sk_free_energy_zero_field_iff :
   have h := tendsto_sk_free_energy_rsFunctional_iff (β := β) (h := 0) (q := 0) (by simp)
   simpa [rsFunctional_def] using h
 
+/-- The minimum of the Parisi functional of the SK model without a field is attained. -/
+theorem isLeast_parisiInfimum_sk (β : ℝ) :
+    IsLeast (range fun μ : ProbabilityMeasure (Icc (0 : ℝ) 1) => parisiFunctionalOfLaw
+      (fun x => Real.log (2 * Real.cosh x)) (fun x => β ^ 2 * x)
+        (fun x => x * (β ^ 2 * x) - β ^ 2 / 2 * x ^ 2) μ)
+      (parisiInfimum (fun x => β ^ 2 * x) fun x => x * (β ^ 2 * x) - β ^ 2 / 2 * x ^ 2) :=
+  isLeast_parisiInfimum (by fun_prop) (by fun_prop)
+    (fun _ _ _ _ h => mul_le_mul_of_nonneg_left h (sq_nonneg β)) (by simp)
+
 /-- **The point mass at `0` is a Parisi measure of the SK model without a field if and only if
 `β² ≤ 1`:** the number `log 2 + β² / 4` is the value of the Parisi functional at this point mass. -/
 theorem parisiInfimum_sk_eq_iff :
@@ -320,8 +329,7 @@ theorem parisiInfimum_sk_eq_iff :
       Real.log 2 + β ^ 2 / 4 ↔ β ^ 2 ≤ 1 := by
   have hzm : MonotoneOn (fun x => β ^ 2 * x) (Icc 0 1) := fun x _ y _ h =>
     mul_le_mul_of_nonneg_left h (sq_nonneg β)
-  have hL := isLeast_parisiInfimum (Cz := fun x => β ^ 2 * x)
-    (Cy := fun x => x * (β ^ 2 * x) - β ^ 2 / 2 * x ^ 2) (by fun_prop) (by fun_prop) hzm (by simp)
+  have hL := isLeast_parisiInfimum_sk β
   have h := forall_rsFunctional_le_parisiFunctionalOfLaw_iff (β := β) (h := 0) (q := 0) (by simp)
   have h0 := integral_parisiFunctionalOfLaw_log_cosh_dirac (ν := Measure.dirac 0)
     (ξ := fun x => β ^ 2 / 2 * x ^ 2) (integrable_dirac (by simp)) hzm (by simp) (by fun_prop)

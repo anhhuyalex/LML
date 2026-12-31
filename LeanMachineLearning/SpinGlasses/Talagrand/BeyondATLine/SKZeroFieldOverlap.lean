@@ -35,6 +35,10 @@ Toninelli's theorem, and hence the integral is positive.
 
 ## Main results
 
+* `SpinGlasses.hasDerivAt_parisiInfimum_sk`: the derivative in `β` of the minimum of the Parisi
+  functional.
+* `SpinGlasses.integral_sq_pos_iff_of_parisiFunctionalOfLaw_sk_eq`: the second moment of a Parisi
+  measure is positive if and only if `β² > 1`.
 * `SpinGlasses.tendsto_integral_sq_sk_overlap_zero_field`: the limit of the mean of `R₁₂²`.
 * `SpinGlasses.exists_pos_forall_le_integral_sq_sk_overlap_zero_field`: a positive lower bound of
   the mean of `R₁₂²` for all numbers of spins, if `β² > 1`.
@@ -87,6 +91,58 @@ theorem integral_sq_pos_of_parisiFunctionalOfLaw_sk_eq (hβ : 1 < β ^ 2)
   rw [← hμ, hd, h]
   ring
 
+/-- The covariance function `t² x²` with `t = β / √2` is the one of the SK model at the inverse
+temperature `β`. Both functions that enter the Parisi functional are given in the two forms. -/
+private theorem pSpin_two_covariance_eq (β : ℝ) :
+    (fun x : ℝ => (β / √2) ^ 2 * ((2 : ℕ) * x ^ (2 - 1))) = (fun x => β ^ 2 * x) ∧
+      (fun x : ℝ => (β / √2) ^ 2 * (((2 : ℕ) - 1) * x ^ 2)) =
+        fun x => x * (β ^ 2 * x) - β ^ 2 / 2 * x ^ 2 := by
+  have ht : (β / √2) ^ 2 = β ^ 2 / 2 := by rw [div_pow, Real.sq_sqrt zero_le_two]
+  constructor <;> funext x <;> rw [ht] <;> push_cast <;> ring
+
+/-- **The derivative of the Parisi value of the SK model without a field** in the inverse
+temperature `β` is `β / 2 * (1 - ∫ x² dμ)` for every Parisi measure `μ`. -/
+theorem hasDerivAt_parisiInfimum_sk {β : ℝ} {μ : Measure (Icc (0 : ℝ) 1)}
+    [IsProbabilityMeasure μ]
+    (hμ : parisiFunctionalOfLaw (fun x => Real.log (2 * Real.cosh x)) (fun x => β ^ 2 * x)
+      (fun x => x * (β ^ 2 * x) - β ^ 2 / 2 * x ^ 2) μ =
+        parisiInfimum (fun x => β ^ 2 * x) fun x => x * (β ^ 2 * x) - β ^ 2 / 2 * x ^ 2) :
+    HasDerivAt (fun β : ℝ => parisiInfimum (fun x => β ^ 2 * x)
+      fun x => x * (β ^ 2 * x) - β ^ 2 / 2 * x ^ 2) (β / 2 * (1 - ∫ x, (x : ℝ) ^ 2 ∂μ)) β := by
+  have h1 := (differentiable_parisiInfimum_pow two_ne_zero (β / √2)).hasDerivAt
+  rw [deriv_parisiInfimum_pow_eq le_rfl (μ := μ) (by
+    rw [(pSpin_two_covariance_eq β).1, (pSpin_two_covariance_eq β).2]
+    exact fun ν => hμ.trans_le ((isLeast_parisiInfimum_sk β).2 ⟨ν, rfl⟩))] at h1
+  have h2 := h1.comp β ((hasDerivAt_id β).div_const √2)
+  simp only [Function.comp_def, id, (pSpin_two_covariance_eq _).1,
+    (pSpin_two_covariance_eq _).2] at h2
+  refine h2.congr_deriv ?_
+  have h3 : √2 * √2 = (2 : ℝ) := Real.mul_self_sqrt zero_le_two
+  field_simp
+  rw [pow_two, h3]
+  ring
+
+/-- The second moment of a Parisi measure of the SK model without a field is positive if and only if
+`β² > 1`. The case `β = 0` is excluded because every law is then a Parisi measure. -/
+theorem integral_sq_pos_iff_of_parisiFunctionalOfLaw_sk_eq {β : ℝ} (hβ : β ≠ 0)
+    {μ : Measure (Icc (0 : ℝ) 1)} [IsProbabilityMeasure μ]
+    (hμ : parisiFunctionalOfLaw (fun x => Real.log (2 * Real.cosh x)) (fun x => β ^ 2 * x)
+      (fun x => x * (β ^ 2 * x) - β ^ 2 / 2 * x ^ 2) μ =
+        parisiInfimum (fun x => β ^ 2 * x) fun x => x * (β ^ 2 * x) - β ^ 2 / 2 * x ^ 2) :
+    0 < ∫ x, (x : ℝ) ^ 2 ∂μ ↔ 1 < β ^ 2 := by
+  refine ⟨fun h => not_le.1 fun hle => h.ne' ?_, fun h =>
+    integral_sq_pos_of_parisiFunctionalOfLaw_sk_eq h hμ⟩
+  have hm : β ∈ Icc (-1 : ℝ) 1 := abs_le.1 ((sq_le_one_iff_abs_le_one β).1 hle)
+  -- on `[-1, 1]` the minimum is `log 2 + b² / 4`, with derivative `b / 2`
+  have h1 : HasDerivWithinAt (fun b : ℝ => Real.log 2 + b ^ 2 / 4) (β / 2) (Icc (-1) 1) β :=
+    ((((hasDerivAt_pow 2 β).div_const 4).const_add _).congr_deriv (by
+      push_cast; ring)).hasDerivWithinAt
+  have h2 := (hasDerivAt_parisiInfimum_sk hμ).hasDerivWithinAt (s := Icc (-1) 1)
+  have h3 := (uniqueDiffOn_Icc (by norm_num) β hm).eq_deriv _ h2 (h1.congr_of_mem (fun b hb =>
+    parisiInfimum_sk_eq_iff.2 ((sq_le_one_iff_abs_le_one b).2 (abs_le.2 hb))) hm)
+  have h4 : β / 2 * ∫ x, (x : ℝ) ^ 2 ∂μ = 0 := by linear_combination -h3
+  exact (mul_eq_zero.1 h4).resolve_left (div_ne_zero hβ two_ne_zero)
+
 /-- **The second moment of the overlap of the SK model without a field** converges to the second
 moment of every Parisi measure of the model. -/
 theorem tendsto_integral_sq_sk_overlap_zero_field (hβ : β ≠ 0)
@@ -100,22 +156,13 @@ theorem tendsto_integral_sq_sk_overlap_zero_field (hβ : β ≠ 0)
           ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) atTop
       (𝓝 (∫ x, (x : ℝ) ^ 2 ∂μ)) := by
   have h2 : (√2 : ℝ) ≠ 0 := by positivity
-  have ht : (β / √2) ^ 2 = β ^ 2 / 2 := by rw [div_pow, Real.sq_sqrt zero_le_two]
-  have hCz : (fun x : ℝ => (β / √2) ^ 2 * ((2 : ℕ) * x ^ (2 - 1))) = fun x => β ^ 2 * x :=
-    funext fun x => by rw [ht]; push_cast; ring
-  have hCy : (fun x : ℝ => (β / √2) ^ 2 * (((2 : ℕ) - 1) * x ^ 2)) =
-      fun x => x * (β ^ 2 * x) - β ^ 2 / 2 * x ^ 2 :=
-    funext fun x => by rw [ht]; push_cast; ring
-  have hmin := isLeast_parisiInfimum (Cz := fun x => β ^ 2 * x)
-    (Cy := fun x => x * (β ^ 2 * x) - β ^ 2 / 2 * x ^ 2) (by fun_prop) (by fun_prop)
-    (fun x _ y _ h => mul_le_mul_of_nonneg_left h (sq_nonneg β)) (by simp)
   let H (N : ℕ) (G : Fin N → Fin N → ℝ) (σ : Fin N → ℤˣ) : ℝ :=
     (√(Fintype.card (Fin N)))⁻¹ * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ
       (Matrix.of G *ᵥ fun i => ((σ i : ℤ) : ℝ)))
   have h := tendsto_integral_overlap_pow_integral_parisiMeasure (p := 2) (t := β / √2) le_rfl
     (div_ne_zero hβ h2) (μ := μ) (by
-      rw [hCz, hCy]
-      exact fun ν => hμ.trans_le (hmin.2 ⟨ν, rfl⟩))
+      rw [(pSpin_two_covariance_eq β).1, (pSpin_two_covariance_eq β).2]
+      exact fun ν => hμ.trans_le ((isLeast_parisiInfimum_sk β).2 ⟨ν, rfl⟩))
     (P := fun N => Measure.pi fun _ : Fin N => Measure.pi fun _ : Fin N => gaussianReal 0 1)
     (H := fun N G σ => β / √2 * H N G σ)
     (fun N _ => (hasGaussianLaw_skHamiltonian (H N) fun _ _ => rfl).map_fun
