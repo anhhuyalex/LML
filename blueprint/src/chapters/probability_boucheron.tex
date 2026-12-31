@@ -2095,6 +2095,76 @@ For an isomorphism $T\colon F\to H$, orthogonality in $H$ gives
 $\mathbb E\big\|\sum_iX_i\big\|^2\le\|T^{-1}\|^2\sum_i\mathbb E|TX_i|^2\le\|T^{-1}\|^2\|T\|^2\sum_i\mathbb E\|X_i\|^2$. Take the infimum over $T$.
 \end{proof}
 
+\begin{theorem}[Nemirovski's inequality for $\ell_p$ norms, all exponents]\label{thm:boucheron:nemirovski-lp-rpow}
+  \lean{ProbabilityTheory.integral_norm_sum_sq_piLp_le_card_rpow_abs_mul}
+  \leanok
+  \uses{thm:boucheron:nemirovski-banach-mazur}
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.23, there for independent vectors with real coordinates}
+Let $1\le p\le\infty$. Let $X_1,\dots,X_n$ be pairwise independent, centered and square integrable random vectors with $d$ coordinates in a Hilbert space. Then
+\[
+  \mathbb E\Big\|\sum_iX_i\Big\|_p^2\le d^{|2/p-1|}\sum_i\mathbb E\|X_i\|_p^2 .
+\]
+The exponent is $2/p-1$ for $p\le2$ and $1-2/p$ for $p\ge2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Apply the bound in the proof of Theorem~\ref{thm:boucheron:nemirovski-banach-mazur} to the identity $T$ from $\ell_p^d$ to $\ell_2^d$. By H\"older's inequality, $\|T\|\le d^{\max(1/2-1/p,0)}$ and $\|T^{-1}\|\le d^{\max(1/p-1/2,0)}$. One of the two exponents is $0$, so $\|T\|^2\|T^{-1}\|^2\le d^{|2/p-1|}$.
+\end{proof}
+
+\begin{lemma}[Quadratic upper bound in a two-uniformly smooth space]\label{lem:boucheron:smooth-quadratic}
+  \lean{TauCeti.IsTwoUniformlySmooth.exists_norm_add_sq_le}
+  \leanok
+\litsource{not stated in Boucheron--Lugosi--Massart; used here for Exercise~13.24}
+A normed space $F$ is two-uniformly smooth with the constant $c$ if $\tfrac12\big(\|x+y\|^2+\|x-y\|^2\big)\le\|x\|^2+c\|y\|^2$ for all $x,y$. In such a space, for every $x$ there is a continuous linear functional $g$ with $\|x+y\|^2\le\|x\|^2+2g(y)+c\|y\|^2$ for all $y$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $g_0$ be a functional with $\|g_0\|\le1$ and $g_0(x)=\|x\|$, and let $g=\|x\|g_0$. Then $\|x-y\|\ge g_0(x-y)$ gives $\|x-y\|^2\ge\|x\|^2-2g(y)$, and the definition gives the bound with $2c$ in place of $c$. Suppose that the bound holds with $c(1+2^{-n})$. The definition for the vectors $x+y/2$ and $y/2$ is
+$\tfrac12\big(\|x+y\|^2+\|x\|^2\big)\le\|x+y/2\|^2+\tfrac c4\|y\|^2$, and the bound for $y/2$ then gives the bound for $y$ with $c(1+2^{-n-1})$. Let $n\to\infty$.
+\end{proof}
+
+\begin{theorem}[$L^p$ spaces are two-uniformly smooth]\label{thm:boucheron:lp-smooth}
+  \lean{TauCeti.IsTwoUniformlySmooth.lp, TauCeti.IsTwoUniformlySmooth.piLp, TauCeti.IsTwoUniformlySmooth.lpNorm_add_sq_add_lpNorm_sub_sq_le, TauCeti.IsTwoUniformlySmooth.norm_add_rpow_add_norm_sub_rpow_le, TauCeti.norm_add_rpow_add_norm_sub_rpow_le_of_two_le}
+  \leanok
+\litsource{for real functions: Ball, Carlen and Lieb (1994). Not stated in Boucheron--Lugosi--Massart; used here for Exercise~13.24}
+Let $F$ be two-uniformly smooth with the constant $c$, and let $2\le p<\infty$. Then $L^p(F)$, over any measure space, is two-uniformly smooth with the constant $c(p-1)$. The same holds for the $\ell_p$ product of finitely many copies of $F$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The hypercontractive inequality on a cube with one coordinate gives, for vectors $a,b$ and $s=\sqrt{p-1}$,
+\[
+  \tfrac12\big(\|a+b\|^p+\|a-b\|^p\big)\le\Big(\tfrac12\big(\|a+sb\|^2+\|a-sb\|^2\big)\Big)^{p/2}\le\big(\|a\|^2+c(p-1)\|b\|^2\big)^{p/2} .
+\]
+Use this for $a=f(x)$ and $b=g(x)$, and integrate over $x$. The integral of the right side is the $L^{p/2}$ norm of $\|f\|^2+c(p-1)\|g\|^2$ to the power $p/2$. By Minkowski's inequality in $L^{p/2}$ this norm is at most $\|f\|_p^2+c(p-1)\|g\|_p^2$. By convexity of $t\mapsto t^{p/2}$, the left side is at least $\big(\tfrac12(\|f+g\|_p^2+\|f-g\|_p^2)\big)^{p/2}$.
+\end{proof}
+
+\begin{theorem}[Independent sums in two-uniformly smooth spaces]\label{thm:boucheron:smooth-sum}
+  \lean{TauCeti.IsTwoUniformlySmooth.integral_norm_sum_sq_le, TauCeti.IsTwoUniformlySmooth.integral_norm_add_sq_le}
+  \leanok
+  \uses{lem:boucheron:smooth-quadratic}
+\litsource{not stated in Boucheron--Lugosi--Massart; used here for Exercise~13.24}
+Let $F$ be a separable normed space that is two-uniformly smooth with the constant $c$. Let $X_1,\dots,X_n$ be independent square integrable random vectors in $F$ with $\mathbb Eg(X_i)=0$ for every continuous linear functional $g$. Then $\mathbb E\big\|\sum_iX_i\big\|^2\le c\sum_i\mathbb E\|X_i\|^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $X$ and $Y$ be independent and let $Y$ be centered. For fixed $x$, Lemma~\ref{lem:boucheron:smooth-quadratic} gives $\mathbb E\|x+Y\|^2\le\|x\|^2+c\,\mathbb E\|Y\|^2$, because $\mathbb Eg(Y)=0$. By Fubini's theorem, $\mathbb E\|X+Y\|^2\le\mathbb E\|X\|^2+c\,\mathbb E\|Y\|^2$. Add the vectors $X_i$ one at a time.
+\end{proof}
+
+\begin{theorem}[Nemirovski's inequality for $\ell_p$ norms, large exponents]\label{thm:boucheron:nemirovski-lp-smooth}
+  \lean{ProbabilityTheory.integral_norm_sum_sq_piLp_le}
+  \leanok
+  \uses{thm:boucheron:lp-smooth, thm:boucheron:smooth-sum}
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.24, there for real coordinates, where $c=1$}
+Let $X_1,\dots,X_n$ be independent, centered and square integrable random vectors with $d$ coordinates in a separable space that is two-uniformly smooth with the constant $c$. For $2\le q\le p\le\infty$ with $q<\infty$,
+\[
+  \mathbb E\Big\|\sum_iX_i\Big\|_p^2\le c\,(q-1)\,d^{2/q-2/p}\sum_i\mathbb E\|X_i\|_p^2 .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+By Theorem~\ref{thm:boucheron:lp-smooth}, the $\ell_q$ norm is two-uniformly smooth with the constant $c(q-1)$. Theorem~\ref{thm:boucheron:smooth-sum} and the comparison $\|x\|_p\le\|x\|_q\le d^{1/q-1/p}\|x\|_p$ give the result.
+\end{proof}
+
 \section{Random projections of arbitrary sets (Sections~5.6 and~13.6)}\label{sec:boucheron:set-projections}
 
 Let $G$ be a $d\times D$ matrix with independent standard Gaussian entries and let $W=d^{-1/2}G$. The Johnson--Lindenstrauss lemma says that $W$ almost preserves the distances of the points of a finite set $A\subset\mathbb R^D$ if $d$ is large compared with $\log|A|$. This section has a version for arbitrary sets. As in the book, $W$ is an $\varepsilon$-isometry on $A$ if $\big|\|W(a-a')\|^2-\|a-a'\|^2\big|\le\varepsilon\|a-a'\|^2$ for all $a,a'\in A$.
@@ -2248,6 +2318,84 @@ We may assume $\delta\le1$. Apply Theorem~\ref{thm:boucheron:matrix-deviation} t
 \begin{remark}[The proof in the book]\label{rem:boucheron:matrix-deviation-proof}
 \litsource{Boucheron--Lugosi--Massart, Lemmas~13.12 and~13.16, Proposition~13.17}
 The book applies chaining to $\|W(\alpha)\|^2$ above the scale where the entropy is $d$, and to $\|W(\alpha)\|$ below it. The increments of the square are sub-gamma only. The increments of $\|W(\alpha)\|$ itself are sub-Gaussian at all scales, by Theorem~\ref{thm:boucheron:image-length-increments}, so one application of chaining is enough and the splitting is not needed. The concentration of $\sup_\alpha\|W(\alpha)\|$ around its mean, which the book takes from Theorem~5.10, is not needed either. Therefore the entries need not be Gaussian variables or random signs.
+\end{remark}
+
+The next statements are about sparse vectors. A vector is $s$-sparse if at most $s$ of its coordinates are different from $0$. The restricted isometry constant $\delta_s(B)$ of a matrix $B$ is the largest value of $\big|\|Bx\|^2-1\big|$ over all $s$-sparse unit vectors $x$.
+
+\begin{lemma}[Squares of sub-Gaussian variables with the largest variance]\label{lem:boucheron:sharp-square}
+  \lean{ProbabilityTheory.HasSubgaussianMGF.integral_pow_four_le_of_integral_sq_eq, ProbabilityTheory.HasSubgaussianMGF.hasSubgammaMGF_sq_sub, ProbabilityTheory.HasSubgaussianMGF.hasSubgammaMGF_sub_sq_of_integral_sq_eq}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Section~2.4, for Gaussian variables; used for random signs in the proof of Lemma~13.13}
+Let $X$ be sub-Gaussian with the parameter $v$. Then $X^2-v$ is sub-gamma with the variance factor $2v^2$ and the scale $2v$. If also $\mathbb EX^2=v$, then $\mathbb EX^4\le3v^2$, and $v-X^2$ is sub-gamma with the same parameters.
+\end{lemma}
+\begin{proof}
+  \leanok
+For the first statement, $\mathbb Ee^{tX^2}\le(1-2vt)^{-1/2}$ for $0\le2vt<1$, as for a Gaussian variable, and $e^{-u}(1-2u)^{-1/2}\le e^{u^2/(1-2u)}$ for $0\le 2u<1$. For the fourth moment, compare $1+\frac{\lambda^2}2\mathbb EX^2+\frac{\lambda^4}{24}\mathbb EX^4\le\mathbb E\cosh(\lambda X)\le e^{v\lambda^2/2}$ as $\lambda\to0$. The terms of order $\lambda^2$ are equal by the condition on the variance, so the terms of order $\lambda^4$ give the claim. Finally $v-X^2$ is centered, is at most $v$ and has a second moment of at most $2v^2$, so Bernstein's inequality applies to it.
+\end{proof}
+
+\begin{lemma}[The maximum of the absolute values of sub-gamma variables]\label{lem:boucheron:subgamma-abs-max}
+  \lean{TauCeti.HasSubgammaMGF.integral_sup'_abs_le, TauCeti.HasSubgammaMGF.integrable}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Corollary~2.6, there for the maximum without absolute values}
+Let $Y_1,\dots,Y_n$ be random variables such that $Y_j$ and $-Y_j$ are sub-gamma with the variance factor $v$ and the scale $c$ for each $j$. They may be dependent. Then they are integrable and $\mathbb E\max_j|Y_j|\le\sqrt{2v\log(2n)}+c\log(2n)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Apply the bound for the maximum to the $2n$ variables $Y_j$ and $-Y_j$.
+\end{proof}
+
+\begin{theorem}[The mean of the restricted isometry constant]\label{thm:boucheron:rip-mean}
+  \lean{ProbabilityTheory.integral_restrictedIsometryConstant_le, ProbabilityTheory.integral_restrictedIsometryConstant_le_of_isotropic_rows, Matrix.continuous_restrictedIsometryConstant}
+  \leanok
+  \uses{lem:boucheron:sharp-square, lem:boucheron:subgamma-abs-max}
+\litsource{A version of Boucheron--Lugosi--Massart, Lemma~13.13, for each sparsity and each number of rows; the general form is not in the book}
+Let $B$ be a random matrix with $D$ columns and let $s\le D$. Suppose that $\|Bx\|^2-1$ and $1-\|Bx\|^2$ are sub-gamma with the variance factor $v$ and the scale $b$ for each $s$-sparse unit vector $x$. Then for $0<\eta<\frac12$
+\[
+\mathbb E\,\delta_s(B)\le\frac1{1-2\eta}\Big(\sqrt{2vL}+bL\Big),\qquad L=\log\Big(2\Big(\frac{eD}s\Big)^s\Big(1+\frac2\eta\Big)^s\Big).
+\]
+In particular, let $X$ be a $d\times D$ matrix with $d\ge1$ independent rows such that $\langle X_i,x\rangle$ is sub-Gaussian with the parameter $1$ and has second moment $1$ for each row $X_i$ and each unit vector $x$. Then $\mathbb E\,\delta_s(d^{-1/2}X)\le4\sqrt{L/d}+4L/d$ with $L=\log\big(2(9eD/s)^s\big)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For each set $S$ of $s$ coordinates choose an $\eta$-net of at most $(1+2/\eta)^s$ points in the unit sphere of the vectors supported in $S$. There are $\binom Ds\le(eD/s)^s$ sets $S$. If a symmetric matrix $M$ satisfies $|\langle x,Mx\rangle|\le t$ on an $\eta$-net of the sphere, then $\|M\|\le t/(1-2\eta)$. With $M=B_S^{\mathsf T}B_S-I$ this bounds $\delta_s(B)$ by $(1-2\eta)^{-1}$ times the maximum of $\big|\|Bx\|^2-1\big|$ over all points of the nets. Lemma~\ref{lem:boucheron:subgamma-abs-max} bounds the mean of this maximum.
+
+For the second part, $\|Xx\|^2/d-1$ is the average of the $d$ independent variables $\langle X_i,x\rangle^2-1$. By Lemma~\ref{lem:boucheron:sharp-square} it is sub-gamma on both sides with the variance factor and the scale $2/d$. Take $\eta=\frac14$.
+\end{proof}
+
+\begin{theorem}[Random projections of sparse vectors]\label{thm:boucheron:sparse-projection}
+  \lean{ProbabilityTheory.integral_restrictedIsometryConstant_two_mul_le}
+  \leanok
+  \uses{thm:boucheron:rip-mean}
+\litsource{Boucheron--Lugosi--Massart, Lemma~13.13, there for independent entries that are standard Gaussian or random signs, and with the constant $16$}
+Let $X$ be a $d\times D$ matrix as in the second part of Theorem~\ref{thm:boucheron:rip-mean}, let $W=d^{-1/2}X$ and $1\le k\le D$. If $0<\varepsilon\le\frac12$ satisfies $d\varepsilon^2=2k\log\frac{2eD}{k\varepsilon}$, then $\mathbb E\,\delta_{2k}(W)\le7\varepsilon$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $s=\min(2k,D)$, so that $\delta_{2k}=\delta_s$, and let $L$ be as in Theorem~\ref{thm:boucheron:rip-mean}. The function $x\mapsto x\log(9eD/x)$ is nondecreasing on $(0,9D]$, so $L\le\log2+2k\log\frac{9eD}{2k}$. Since $\log\frac98\le\frac18$ and $\log\frac{4eD}k\ge1+2\log2$, this is at most $\frac54\cdot2k\log\frac{4eD}k\le\frac54d\varepsilon^2$. The bound of Theorem~\ref{thm:boucheron:rip-mean} is therefore at most $4\cdot\frac98\varepsilon+5\varepsilon^2\le7\varepsilon$.
+\end{proof}
+
+\begin{remark}[Comparison with Lemma~13.13]\label{rem:boucheron:sparse-projection}
+\litsource{Boucheron--Lugosi--Massart, Lemma~13.13 and its proof}
+Let $T$ be the set of the normalized differences of $k$-sparse vectors in $\mathbb R^D$. The book bounds the means of $V=\sup_{\alpha\in T}(\|W\alpha\|^2-1)$ and $V'=\sup_{\alpha\in T}(1-\|W\alpha\|^2)$ by $16\varepsilon$. The points of $T$ are $2k$-sparse unit vectors, so $\max(V,V')\le\delta_{2k}(W)$, and Theorem~\ref{thm:boucheron:sparse-projection} gives $\mathbb E\max(V,V')\le7\varepsilon$.
+
+The proof in the book does not give the constant $16$. It arrives at
+$\mathbb EV\le\frac{(1+\varepsilon)(2\varepsilon+\varepsilon^2)+\varepsilon(2+\varepsilon)}{1-\varepsilon-\varepsilon^2}$, which is $25\varepsilon$ for $\varepsilon=\frac12$. There is also a factor $2$ missing in the term $\varepsilon^2$ of the first bracket: the scale of the sub-gamma variables is $2/d$, so Corollary~2.6 gives $2\varepsilon+2\varepsilon^2$. The statement of the lemma is correct.
+\end{remark}
+
+\begin{theorem}[The convex hull of a net]\label{thm:boucheron:net-convex-hull}
+  \lean{closedBall_subset_closure_convexHull_of_forall_exists_lt, Metric.IsCover.closedBall_subset_closure_convexHull, StrongDual.apply_sq_add_apply_sq_mul_norm_sq_le, Metric.IsCover.closedBall_subset_closure_convexHull_of_subset_sphere, Metric.IsCover.sphere_subset_two_smul_convexHull, Seminorm.apply_le_div_mul_norm_of_isCover_sphere_of_subset_sphere}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.43 (Mendelson, Pajor and Tomczak-Jaegermann, 2008), there for the unit sphere of $\mathbb R^k$ and the factor $2$}
+Let $N$ be a $\delta$-net of the unit sphere of a real normed space $E\ne0$. The closed convex hull of $N$ contains the ball of radius $1-\delta$ around $0$. If $E$ is an inner product space, complete or not, and the points of $N$ are unit vectors, then the closed convex hull contains the ball of radius $1-\frac{\delta^2}2$. In particular, if $N$ is also finite and $\delta\le1$, then the unit sphere is contained in $2\operatorname{conv}(N)$. For a continuous seminorm $p$ on $E$ with $p\le a$ on $N$ and $\delta<\sqrt2$, it follows that $p(x)\le\frac a{1-\delta^2/2}\|x\|$ for all $x\in E$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By the separation theorem, it is enough that each continuous linear functional $f$ takes values on $N$ above every number smaller than $r\|f\|$, where $r$ is the radius. Choose a unit vector $y$ such that $f(y)$ is close to $\|f\|$, and a point $a\in N$ with $\|y-a\|\le\delta$. In a normed space $f(a)\ge f(y)-\delta\|f\|$. In an inner product space $c=\langle y,a\rangle\ge1-\frac{\delta^2}2$, and $z=a-cy$ is orthogonal to $y$ with $\|z\|\le\delta$. By Bessel's inequality $f(z)^2\le(\|f\|^2-f(y)^2)\|z\|^2$, so $f(a)=cf(y)+f(z)$ is close to at least $(1-\frac{\delta^2}2)\|f\|$.
+\end{proof}
+
+\begin{remark}[The exercise]\label{rem:boucheron:net-convex-hull}
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.43}
+Let $A$ be the set of the unit vectors in $\mathbb R^D$ whose coordinates with an index larger than $k$ are $0$, and let $A_\varepsilon\subset A$ be an $\varepsilon$-net of $A$ with $0<\varepsilon<1$. With the seminorm $p(x)=\|W(x)\|$, Theorem~\ref{thm:boucheron:net-convex-hull} gives $\sup_{\alpha\in A}\|W(\alpha)\|\le2\sup_{\alpha\in A_\varepsilon}\|W(\alpha)\|$ for every matrix $W$, and so the inequality of the exercise for the means. The contraction principle, which the exercise suggests, is not needed. The other proof of Lemma~13.13 that the exercise asks for is not formalized.
 \end{remark}
 
 \section{Vertex isoperimetry in the hypercube (Section~7.3)}\label{sec:boucheron:harper}
@@ -3970,6 +4118,513 @@ Let $g\le e^{d_T(\cdot,A)^2/4}$ be measurable with the same integral. Draw indep
 If $x_i\ne y_i$ for all $i$, then $\xi_x$ and $\xi_y$ are independent with the law $P$. There are $(N(N-1))^n$ such pairs. Taking means, $(N(N-1))^n\,P(A)\int g\,dP\le N^{2n}$. Now let $N\to\infty$.
 \end{proof}
 
+\section{Additions to Chapters 2 to 13}\label{sec:boucheron:additions}
+
+The statements of this section were proved for this library, because no version of them was available, or because the available version was weaker than that of the book.
+
+\begin{theorem}[Differences bounded in quadratic mean]\label{thm:boucheron:mean-squared-drops}
+  \lean{ProbabilityTheory.mul_entropy_exp_pi_le_of_drop_le,
+        ProbabilityTheory.hasSubgammaMGF_sub_integral_pi_of_drop_le,
+        ProbabilityTheory.measureReal_integral_add_le_le_exp_of_flip_drop_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~5.3, upper tail; the form for general factors is not in the book}
+Let $\pi=\pi_1\otimes\dots\otimes\pi_n$ be a product of laws on finite sets. Let every factor satisfy $\alpha\operatorname{Ent}(g^2)\le\operatorname{Var}g$ with $\alpha>0$, and let $\sum_i\int(f(x)-f(x^{i\to t}))_+^2\,d\pi_i(t)\le v$ for all $x$. Then
+$\log\mathbb E e^{\lambda(f-\mathbb Ef)}\le\frac{\lambda^2v}{4\alpha}$ for $\lambda\ge0$. For independent uniform signs, let $\sum_i(f(x)-f(\bar x^{(i)}))_+^2\le v$, where $\bar x^{(i)}$ has the opposite $i$-th sign. Then $\mathbb P(f\ge\mathbb Ef+t)\le e^{-t^2/v}$ for $t\ge0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Tensorize the logarithmic Sobolev inequality for $g=e^{\lambda f/2}$. With $V(x)=\sum_i\int(f(x)-f(x^{i\to t}))_+^2\,d\pi_i(t)$ this gives $\alpha\operatorname{Ent}(e^{\lambda f})\le\frac{\lambda^2}4\mathbb E[Ve^{\lambda f}]$, and Herbst's argument gives the bound. For a uniform sign $\alpha=\frac12$, and the mean over $t$ gives half of the drop.
+\end{proof}
+
+\begin{remark}[The lower tail of Theorem~5.3 is false]\label{rem:boucheron:mean-squared-drops-lower}
+  \lean{ProbabilityTheory.exists_flip_drop_le_and_exp_lt_measureReal}
+  \leanok
+  \uses{thm:boucheron:mean-squared-drops}
+\litsource{Boucheron--Lugosi--Massart, Theorem~5.3, second bound; the counterexample is not in the book}
+The book states the bound $\mathbb P(f<\mathbb Ef-t)\le e^{-t^2/v}$ under the same assumption. Let $n=5$, and let $f$ depend only on the number $k$ of the signs that are $1$, with the values $0$, $1$, $1.7$, $2.27$, $2.77$, $3.21$ for $k=0,\dots,5$. The sum of the squared drops is at most $1$, and $\mathbb Ef=1.93$. For $t=1.92$ and $v=1$ the left side is $\mathbb P(k=0)=\frac1{32}>0.031$, but $e^{-t^2}<0.026$. The upper tail is correct, see Theorem~\ref{thm:boucheron:mean-squared-drops}. The two tails cannot be exchanged by replacing $f$ with $-f$, because the assumption bounds only the drops of $f$.
+\end{remark}
+
+\begin{theorem}[The upper tail under a bound for the squared drops]\label{thm:boucheron:squared-drops}
+  \lean{Measurable.essInf_prodMk_left,
+        ProbabilityTheory.hasSubgammaMGF_sub_integral_pi_of_sum_sq_max_le,
+        ProbabilityTheory.measureReal_integral_add_le_of_sum_sq_max_le}
+  \leanok
+  \uses{thm:boucheron:bounded-differences-quadratic}
+\litsource{Boucheron--Lugosi--Massart, Theorem~6.7, there with the drop from the infimum over the coordinate}
+Let $X=(X_1,\dots,X_n)$ and $Y$ be independent with the same product law $P$, and let $f$ be measurable. If $\sum_i(f(X)-f(X^{i\to Y_i}))_+^2\le v$ almost surely, then $\log\mathbb Ee^{\lambda(f(X)-\mathbb Ef(X))}\le\frac{\lambda^2v}2$ for $\lambda\ge0$, and $\mathbb P(f(X)\ge\mathbb Ef(X)+t)\le e^{-t^2/(2v)}$ for $t\ge0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $f_i(x)$ be the essential infimum of $f$ over the $i$-th coordinate. It is a measurable function, because $\operatorname{ess\,inf}_yf(x,y)<c$ if and only if $f(x,\cdot)<c'$ with positive probability for a rational $c'<c$. The assumption implies $\sum_i(f-f_i)^2\le v$ almost surely: the points $y_i$ with $f(x^{i\to y_i})<f_i(x)+\varepsilon$ have positive probability for every $i$, and the coordinates are independent. Apply Theorem~\ref{thm:boucheron:bounded-differences-quadratic}.
+\end{proof}
+
+\begin{theorem}[Separately convex Lipschitz functions]\label{thm:boucheron:separately-convex}
+  \lean{ProbabilityTheory.hasSubgammaMGF_sub_integral_pi_of_convexOn_update,
+        ProbabilityTheory.measureReal_integral_add_le_of_convexOn_update}
+  \leanok
+  \uses{lem:vanhandel:convex-drops,thm:boucheron:squared-drops}
+\litsource{Boucheron--Lugosi--Massart, Theorem~6.10, there for real variables with values in $[0,1]$ and $L=1$}
+Let $X_i$ be independent with values in sets $K_i$ of diameter at most $D$ in normed spaces. Let $f$ be measurable, convex in each variable on $\prod_iK_i$, and $L$-Lipschitz there for the norm $\bigl(\sum_i\|x_i\|^2\bigr)^{1/2}$. Then $\mathbb P(f(X)\ge\mathbb Ef(X)+t)\le e^{-t^2/(2D^2L^2)}$ for $t\ge0$. No differentiability is assumed.
+\end{theorem}
+\begin{proof}
+  \leanok
+By Lemma~\ref{lem:vanhandel:convex-drops}(2) the sum of the squared drops is at most $D^2L^2$. Apply Theorem~\ref{thm:boucheron:squared-drops}.
+\end{proof}
+
+\begin{theorem}[Moments of homogeneous polynomials in signs]\label{thm:boucheron:homogeneous-chaos}
+  \lean{TauCeti.cubeNoise_eq_pow_smul,
+        TauCeti.cubeNorm_norm_le_of_homogeneous}
+  \leanok
+  \uses{thm:boucheron:bonami-beckner}
+\litsource{Boucheron--Lugosi--Massart, Corollary~5.16, there for real coefficients}
+Let $f=\sum_{|S|=k}\alpha_Su_S$ on the cube, where $u_S(x)=\prod_{i\in S}x_i$ and the $\alpha_S$ are vectors of a normed space. For $1<p\le q$,
+\[ \bigl\|\,\|f\|\,\bigr\|_q\le\Bigl(\frac{q-1}{p-1}\Bigr)^{k/2}\bigl\|\,\|f\|\,\bigr\|_p . \]
+\end{theorem}
+\begin{proof}
+  \leanok
+The noise operator $T_\rho$ multiplies $f$ by $\rho^k$. Use the hypercontractive inequality with $\rho^2=\frac{p-1}{q-1}$.
+\end{proof}
+
+\begin{theorem}[The isoperimetric inequality for the balls of a norm]\label{thm:boucheron:ball-isoperimetry}
+  \lean{MeasureTheory.Measure.rpow_add_rpow_le_measure_add_rpow,
+        MeasureTheory.Measure.measure_ball_add_le_measure_thickening,
+        MeasureTheory.Measure.le_of_tendsto_measure_thickening_sub_div}
+  \leanok
+  \uses{thm:boucheron:brunn-minkowski}
+\litsource{Boucheron--Lugosi--Massart, Theorem~7.5, there for the Euclidean norm}
+Let $E$ be a real normed space of dimension $n\ge1$ and $\mu$ a Haar measure.
+\begin{enumerate}
+\item $\mu(A)^{1/n}+\mu(B)^{1/n}\le\mu(A+B)^{1/n}$ for nonempty sets $A$ and $B$, where $B$ is null measurable.
+\item Let $A_t=\{x:d(x,A)<t\}$, and let $B$ be an open ball of radius $r>0$ with $\mu(B)\le\mu(A)$. Then $\mu(B_t)\le\mu(A_t)$ for $t>0$.
+\item Let $\mu(A)=\mu(B)$. If the limits of $(\mu(A_t)-\mu(A))/t$ and of $(\mu(B_t)-\mu(B))/t$ for $t\to0$ exist, then the limit for $A$ is at least the limit for $B$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Transport the Brunn--Minkowski inequality for the Lebesgue measure (Theorem~\ref{thm:boucheron:brunn-minkowski}) by a linear isomorphism. (2) $A_t$ is the sum of $A$ and the open ball of radius $t$ with the centre $0$, and $\mu(B(x,s))^{1/n}=s\,\mu(B(0,1))^{1/n}$. (3) follows from (2).
+\end{proof}
+
+\begin{lemma}[The squared convex distance is weakly self-bounding]\label{lem:boucheron:convex-distance-self-bounding}
+  \lean{TauCeti.exists_convexDistance_sq_le_update_add,
+        TauCeti.convexDistance_sq_le_update_add_one,
+        TauCeti.isWeaklySelfBounding_convexDistance_sq}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Lemma~7.10}
+Let $f(x)=d_T(x,A)^2$ for a set $A$ in a product of $n$ sets, and let $f_i(x)$ be the infimum of $f$ over the $i$-th coordinate. Then $0\le f-f_i\le1$ and $\sum_i(f-f_i)^2\le4f$.
+\end{lemma}
+\begin{proof}
+  \leanok
+$f(x)$ is the smallest squared Euclidean norm on the convex hull $K_x$ of the vectors $(\mathbf 1_{x_i\ne y_i})_i$, $y\in A$. Let $w$ be the point of $K_x$ with the smallest norm, so $w_i\in[0,1]$ and $\langle w,v\rangle\ge|w|^2$ on $K_x$. Let $u$ be the vector $w$ with $w_i$ replaced by $0$. If only the $i$-th coordinate of $x$ changes, then $\langle u,v\rangle\ge|w|^2-w_i$ for the vertices of the new hull, and $|u|^2=|w|^2-w_i^2$. From $|v|^2\ge2\langle u,v\rangle-|u|^2$ it follows that $f$ decreases by at most $2w_i-w_i^2$. This is at most $1$ and at most $2w_i$, and $\sum_i4w_i^2=4f(x)$.
+\end{proof}
+
+\begin{theorem}[Approximation by a function of few variables]\label{thm:boucheron:friedgut-real}
+  \lean{ProbabilityTheory.mul_integral_indicator_sub_sq_mul_log_inv_le,
+        ProbabilityTheory.exists_integral_indicator_sub_sq_mul_max_log_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~9.7, there for $p=\frac12$}
+Let $I_i$ be the influences of an event $A\subset\{0,1\}^n$ under $P_p$, let $I=\sum_iI_i$ and $\varepsilon>0$. There are a set $J$ of at most $I/\varepsilon$ coordinates and a function $g$ of these coordinates with
+\[ \mathbb E(\mathbf 1_A-g)^2\ \max\Bigl(1,\log\frac1{8p^2(1-p)^2\varepsilon}\Bigr)\le I . \]
+For $p=\frac12$ the logarithm is $\log(2/\varepsilon)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $J$ be the set of the coordinates with $I_i>\varepsilon$, and let $g$ be the mean of $\mathbf 1_A$ over the other coordinates. The bound with $1$ is the inequality of Efron and Stein. The bound with the logarithm follows from the logarithmic Sobolev inequality for the martingale differences of $\mathbf 1_A$, as in the proof of Theorem~\ref{thm:vanhandel:large-influence}.
+\end{proof}
+
+\begin{theorem}[The total influence of an increasing set]\label{thm:boucheron:total-influence}
+  \lean{IsUpperSet.mul_sum_setBernoulli_real_pivotalSet_eq,
+        IsUpperSet.mul_sq_sum_setBernoulli_real_pivotalSet_le}
+  \leanok
+  \uses{thm:boucheron:squared-influences}
+\litsource{Boucheron--Lugosi--Massart, Corollary~9.16, there without the factor $1-P_p(A)$}
+For an increasing set $A\subset\{0,1\}^n$ with the total influence $I=\sum_iI_i$ under $P_p$,
+\[ p(1-p)I=\mathbb E\bigl[(|x|-np)\mathbf 1_A\bigr],\qquad p(1-p)I^2\le n\,P_p(A)(1-P_p(A)) . \]
+\end{theorem}
+\begin{proof}
+  \leanok
+$p(1-p)I_i$ is the covariance of $x_i$ and $\mathbf 1_A$. The second bound follows from Theorem~\ref{thm:boucheron:squared-influences} and the inequality of Cauchy and Schwarz.
+\end{proof}
+
+\begin{theorem}[Small influences and sharp thresholds]\label{thm:boucheron:sharp-threshold}
+  \lean{ProbabilityTheory.setBernoulli_real_mul_one_sub_mul_two_sub_log_le,
+        IsUpperSet.sub_mul_log_le_of_mul_pivotalSet_le_sum,
+        IsUpperSet.sub_mul_log_card_le_of_pivotalSet_eq}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~9.17 and Corollary~9.18, there with weaker constants}
+Let $I_i^p$ be the influences of $A\subset\{0,1\}^n$ under $P_p$, and let $c(p)=\frac1{1-2p}\log\frac{1-p}p$, with $c(\frac12)=2$.
+\begin{enumerate}
+\item Let $0<p<1$ and let $I_i^p\le\delta\le1$ for all $i$, with $\delta>0$. Then
+\[ P_p(A)(1-P_p(A))\Bigl(2+\log\frac1{4p(1-p)\delta}\Bigr)\le4\,c(p)\,p(1-p)\sum_iI_i^p . \]
+\item Let $A$ be increasing, $p\le q$, $P_p(A)\ge\varepsilon>0$, $P_q(A)\le1-\varepsilon$ and $m\ge0$. If $mI_i^t\le\sum_jI_j^t$ for all $i$ and all $t\in[p,q]$, then $(q-p)\log m\le2\log\frac{1-\varepsilon}\varepsilon$.
+\item In particular, if $I_1^t=\dots=I_n^t$ for all $t\in[p,q]$, then $(q-p)\log n\le2\log\frac{1-\varepsilon}\varepsilon$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Bound every influence in the logarithm of Theorem~\ref{thm:vanhandel:l1l2-cube} by $\delta$. (2) The inequality $P_t(A)(1-P_t(A))\log m\le\sum_iI_i^t$ holds by the logarithmic gain for small influences. By the formula of Margulis and Russo the right side is the derivative of $P_t(A)$. Integrate the derivative of $\log\frac{P_t(A)}{1-P_t(A)}$. (3) Take $m=n$.
+\end{proof}
+
+\begin{remark}\label{rem:boucheron:sharp-threshold}
+Part~(1) of Theorem~\ref{thm:boucheron:sharp-threshold} is stronger than the bound of the book, which for $s=p(1-p)$ and $L=\log\frac1{4s\delta}$ is
+$\sum_iI_i^p\ge P_p(A)(1-P_p(A))\frac s{c(p)}(\log c(p)+L)$. Indeed, $L\ge0$ and $4s^2\le\frac14$. The number $1/c(p)$ is the logarithmic mean of $p$ and $1-p$, so $c(p)\le s^{-1/2}$ and $4s^2\log c(p)\le2s^2\log\frac1s\le2s\le\frac12$. Hence $4s^2(\log c(p)+L)\le2+L$. Part~(3) gives $p_{1-\varepsilon}-p_\varepsilon\le2\log\frac{1-\varepsilon}\varepsilon/\log n$, and no condition on $n$ is necessary, where the book has $8\log\frac1{2\varepsilon}/\log\frac n{16}$.
+\end{remark}
+
+\begin{lemma}[The monotone form of l'H\^opital's rule]\label{lem:boucheron:monotone-lhopital}
+  \lean{monotoneOn_div_of_monotoneOn_div_deriv,
+        continuousOn_and_monotoneOn_update_div}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Lemma~12.7; the first part is standard}
+Let $S$ be an interval and $a\in S$.
+\begin{enumerate}
+\item Let $f$ and $g$ be continuous on $S$ with $f(a)=g(a)=0$, and differentiable in the interior without $a$, with $(x-a)g'(x)>0$ there. If $f'/g'$ is nondecreasing, then $f/g$ is nondecreasing on $S\setminus\{a\}$.
+\item Let $f$ and $g$ be twice differentiable on $S$, and let $f$, $g$, $f'$ and $g'$ vanish at $a$. Let $(x-a)g'(x)>0$ for $x\ne a$, $g''(a)>0$ and $f''g'-f'g''\ge0$. Then $f/g$, with the value $f''(a)/g''(a)$ at $a$, is continuous and nondecreasing on $S$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) By Cauchy's mean value theorem $f(x)/g(x)=f'(c)/g'(c)$ for some $c$ between $a$ and $x$. So the derivative of $f/g$, which is $\frac{g'}g\bigl(\frac{f'}{g'}-\frac fg\bigr)$, is not negative. (2) $f'/g'$ is nondecreasing, because its derivative is $(f''g'-f'g'')/g'^2$. Apply (1). The limit at $a$ follows from the definition of $f''(a)$ and $g''(a)$.
+\end{proof}
+
+\begin{theorem}[Chaining from a point]\label{thm:boucheron:chaining-from-point}
+  \lean{ProbabilityTheory.expectedSup_sub_le_setLIntegral_packingNumber,
+        ProbabilityTheory.expectedSup_sub_le_of_hasSubgammaMGF}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Lemma~13.1, there with the constants $3$, $12$ and $12$ in place of $2$, $6$ and $4$; the general form is not in the book}
+Let $(X_t)_{t\in T}$ be a process over a pseudometric space, not necessarily centred. Let $A\subset T$, let $t_0\in A$, and let $d(t,t_0)\le\delta$ for $t\in A$. Let $N(\varepsilon)$ be the largest number of points of $A$ with distances larger than $\varepsilon$.
+\begin{enumerate}
+\item Let $\Phi$ be nondecreasing, such that the expected maximum of $m$ increments $X_t-X_{\pi(t)}$ of length at most $r$ is at most $r\Phi(m)$. Then
+$\mathbb E\sup_{t\in A}(X_t-X_{t_0})\le4\int_0^{\delta/2}\Phi(N(\varepsilon))\,d\varepsilon$.
+\item Let $\log\mathbb Ee^{\lambda(X_s-X_t)}\le a\lambda d(s,t)+\dfrac{v\lambda^2d(s,t)^2}{2(1-c\lambda d(s,t))}$ for all $s,t$ and all $\lambda\ge0$ with $c\lambda d(s,t)<1$. Then
+\[ \mathbb E\sup_{t\in A}(X_t-X_{t_0})\le2a\delta+6\sqrt v\int_0^{\delta/2}\sqrt{\log N(\varepsilon)}\,d\varepsilon+4c\int_0^{\delta/2}\log N(\varepsilon)\,d\varepsilon . \]
+\end{enumerate}
+Here $\mathbb E\sup_A$ is the supremum of the expected maxima over the finite subsets of $A$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $F\subset A$ be finite with $t_0\in F$, and let $T_j$ be a smallest net of $F$ by its own points for the radius $\delta_j=2^{-j}\delta$, with $T_0=\{t_0\}$. It has at most $N(\delta_j)$ points. Link every point of $T_{j+1}$ to one point of $T_j$ at distance at most $\delta_j$. There are only $|T_{j+1}|$ links, so this step costs at most $\delta_j\Phi(N(\delta_{j+1}))\le4\int_{\delta_{j+2}}^{\delta_{j+1}}\Phi(N(\varepsilon))\,d\varepsilon$. The sum over $j\ge0$ is at most the integral up to $\delta_1=\delta/2$. The last link from $F$ to $T_J$ is as small as we want for large $J$. In (2) take $\Phi(m)=a+\sqrt{2v\log m}+c\log m$, by the maximal inequality for sub-gamma variables, and use $4\sqrt2\le6$.
+\end{proof}
+
+\begin{theorem}[The converse of the duality formula for the entropy]\label{thm:boucheron:entropy-duality-converse}
+  \lean{MeasureTheory.Measure.lintegral_exp_le_one_of_integral_mul_le_entropy}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~4.13, second part}
+Let $\mu$ be a finite measure and $U$ measurable. If $\int Ug\,d\mu\le\operatorname{Ent}_\mu(g)$ for all bounded measurable $g\ge0$ with $\int g\,d\mu=1$ for which $Ug$ is bounded, then $\int e^U\,d\mu\le1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $Z_n=\int_{\{|U|\le n\}}e^U\,d\mu$. If $Z_n>0$, take $g=Z_n^{-1}e^U\mathbf 1_{\{|U|\le n\}}$. Then $\operatorname{Ent}(g)=\int Ug\,d\mu-\log Z_n$, so $\log Z_n\le0$. Let $n\to\infty$.
+\end{proof}
+
+\section{Statements of the book formalized elsewhere}\label{sec:boucheron:elsewhere}
+
+The following statements of the book are available in Tau~Ceti, or in other chapters of this library.
+
+\begin{theorem}[The inequalities of Bennett and Bernstein]\label{thm:boucheron:bennett-bernstein}
+  \lean{ProbabilityTheory.iIndepFun.mgf_sum_sub_le_bennett,
+        ProbabilityTheory.iIndepFun.measureReal_sum_sub_ge_le_bennett,
+        ProbabilityTheory.iIndepFun.hasSubgammaMGF_sum_sub_of_moment_le,
+        TauCeti.HasSubgammaMGF.measureReal_ge_sqrt_add_le,
+        TauCeti.HasSubgammaMGF.measureReal_ge_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorems~2.9 and~2.10, Corollary~2.11}
+Let $X_1,\dots,X_n$ be independent and $S=\sum_i(X_i-\mathbb EX_i)$.
+\begin{enumerate}
+\item Let $X_i\le b$, $b>0$, and $\sum_i\mathbb EX_i^2\le v$. Then $\log\mathbb Ee^{\lambda S}\le\frac v{b^2}(e^{b\lambda}-b\lambda-1)$ for $\lambda\ge0$, and $\mathbb P(S\ge t)\le\exp\bigl(-\frac v{b^2}h(\frac{bt}v)\bigr)$ for $t\ge0$, with $h(u)=(1+u)\log(1+u)-u$.
+\item Let $\sum_i\mathbb EX_i^2\le v$ and $\sum_i\mathbb E(X_i)_+^q\le\frac{q!}2vc^{q-2}$ for all integers $q\ge3$. Then $\log\mathbb Ee^{\lambda S}\le\frac{v\lambda^2}{2(1-c\lambda)}$ for $0\le\lambda<1/c$, $\mathbb P(S\ge\sqrt{2vt}+ct)\le e^{-t}$ and $\mathbb P(S\ge t)\le\exp\bigl(-\frac{t^2}{2(v+ct)}\bigr)$ for $t\ge0$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+See Tau~Ceti.
+\end{proof}
+
+\begin{theorem}[The association inequalities of Chebyshev and Harris]\label{thm:boucheron:association}
+  \lean{MeasureTheory.integral_mul_mul_integral_mul_le_integral_mul_integral_mul_mul,
+        ProbabilityTheory.IsPositivelyAssociated.of_total,
+        ProbabilityTheory.IsPositivelyAssociated.pi,
+        ProbabilityTheory.IsPositivelyAssociated.integral_mul_integral_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorems~2.14 and~2.15}
+\begin{enumerate}
+\item Let $f$ and $g$ be nondecreasing on $\mathbb R$ and let $Y\ge0$. Then $\mathbb E[Yf(X)]\,\mathbb E[Yg(X)]\le\mathbb E[Y]\,\mathbb E[Yf(X)g(X)]$, if the means are finite.
+\item If $X_1,\dots,X_n$ are independent and $f$ and $g$ are nondecreasing on $\mathbb R^n$, then $\mathbb Ef(X)\,\mathbb Eg(X)\le\mathbb E[f(X)g(X)]$, if the means are finite.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+See Tau~Ceti.
+\end{proof}
+
+\begin{theorem}[Minkowski's inequality for integrals]\label{thm:boucheron:minkowski}
+  \lean{TauCeti.eLpNorm_integral_le_lintegral_eLpNorm_of_ne_top}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~2.16}
+For $1\le q<\infty$, the $L^q$ norm in $y$ of $\int f(x,y)\,d\mu(x)$ is at most the integral over $\mu$ of the $L^q$ norms of $f(x,\cdot)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+See Tau~Ceti.
+\end{proof}
+
+\begin{theorem}[Variances of functions of independent variables]\label{thm:boucheron:variance-bounds}
+  \lean{ProbabilityTheory.iIndepFun.variance_le_of_bounded_differences,
+        TauCeti.IsSelfBounding.variance_le_integral,
+        ProbabilityTheory.variance_le_integral_of_isGreatest}
+  \leanok
+  \uses{thm:vanhandel:mcdiarmid}
+\litsource{Boucheron--Lugosi--Massart, Corollaries~3.2, 3.7 and~3.8}
+Let $Z=f(X_1,\dots,X_n)$ with independent $X_i$. If $f$ changes by at most $c_i$ when the $i$-th variable changes, then $\operatorname{Var}Z\le\frac14\sum_ic_i^2$. If $f$ is self-bounding, then $\operatorname{Var}Z\le\mathbb EZ$. In particular this holds for configuration functions.
+\end{theorem}
+\begin{proof}
+  \leanok
+The first bound follows from Theorem~\ref{thm:vanhandel:mcdiarmid}, because the variance of a sub-Gaussian variable is at most its variance proxy. The second is in Tau~Ceti. A configuration function is self-bounding; see also Section~\ref{sec:boucheron:variance}.
+\end{proof}
+
+\begin{remark}[Poincar\'e inequalities, bounded differences, and Marton's inequality]\label{rem:boucheron:in-van-handel}
+These statements are in the chapter on the notes of van Handel. Theorem~3.1 is Theorem~\ref{thm:vanhandel:efron-stein}. Theorem~3.17 is Theorem~\ref{thm:vanhandel:convex-poincare}. Theorem~5.4 is Theorem~\ref{thm:vanhandel:gaussian-lsi}. Theorem~6.2 is Theorem~\ref{thm:vanhandel:mcdiarmid}. Theorem~8.6 is Theorem~\ref{thm:vanhandel:talagrand}. Theorem~3.20 is Corollary~\ref{cor:sg-tal:st-gaussian-poincare}, for differentiable functions on a Euclidean space.
+\end{remark}
+
+\begin{theorem}[Edges and influences in the cube]\label{thm:boucheron:edge-isoperimetry}
+  \lean{TauCeti.sum_card_filter_add_single_mem_le_card_mul_logb,
+        TauCeti.two_mul_dens_mul_logb_inv_le_totalInfluence}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorems~4.2 and~4.3}
+For $A\subset\{-1,1\}^n$, the number of edges of the cube inside $A$ is at most $\frac{|A|}2\log_2|A|$, and the total influence of $A$ is at least $2P(A)\log_2\frac1{P(A)}$ for the uniform law $P$.
+\end{theorem}
+\begin{proof}
+  \leanok
+See Tau~Ceti.
+\end{proof}
+
+\begin{theorem}[Han's inequality for relative entropies]\label{thm:boucheron:han-relative}
+  \lean{MeasureTheory.Measure.sum_klDiv_map_restrict_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~4.9, there for countable spaces}
+Let $P$ be a product of $n$ probability measures, $Q$ a probability measure on the same space, and let $P^{(i)}$ and $Q^{(i)}$ be the laws of the coordinates other than the $i$-th. Then $\sum_iD(Q^{(i)}\|P^{(i)})\le(n-1)D(Q\|P)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+See Tau~Ceti.
+\end{proof}
+
+\begin{theorem}[Variational formulas for the entropy]\label{thm:boucheron:entropy-variational}
+  \lean{MeasureTheory.Measure.isLUB_entropy,
+        TauCeti.klDiv_eq_iSup_integral_sub_log_integral_exp,
+        MeasureTheory.Measure.entropy_le_integral_mul_log_sub,
+        MeasureTheory.Measure.integral_mul_log_sub_eq_entropy_add}
+  \leanok
+  \uses{thm:boucheron:entropy-duality-converse}
+\litsource{Boucheron--Lugosi--Massart, Theorem~4.13, Corollaries~4.15 and~4.17}
+Let $\mu$ be a probability measure and $g\ge0$ with $g$ and $g\log g$ integrable.
+\begin{enumerate}
+\item $\operatorname{Ent}(g)$ is the supremum of $\int Ug\,d\mu$ over the functions $U$ with $\int e^U\,d\mu=1$. The converse is Theorem~\ref{thm:boucheron:entropy-duality-converse}.
+\item $D(Q\|P)=\sup_Z\bigl(\mathbb E_QZ-\log\mathbb E_Pe^Z\bigr)$.
+\item $\operatorname{Ent}(g)\le\int\bigl(g(\log g-\log u)-(g-u)\bigr)\,d\mu$ for all $u>0$, with equality if $u=\int g\,d\mu>0$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+See Tau~Ceti.
+\end{proof}
+
+\begin{theorem}[Pinsker's inequality]\label{thm:boucheron:pinsker}
+  \lean{TauCeti.tvDist_div_two_le_sqrt_of_klDiv_le,
+        TauCeti.two_mul_sq_measureReal_sub_le_klDiv}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~4.19}
+For probability measures $P$ and $Q$, $\sup_A|P(A)-Q(A)|\le\sqrt{\frac12D(Q\|P)}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+See Tau~Ceti.
+\end{proof}
+
+\begin{theorem}[Subadditivity of the entropy]\label{thm:boucheron:entropy-subadditivity}
+  \lean{TauCeti.entropy_pi_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~4.22}
+For independent $X_1,\dots,X_n$ and $Z=f(X_1,\dots,X_n)\ge0$ with $Z\log Z$ integrable, $\operatorname{Ent}(Z)\le\mathbb E\sum_i\operatorname{Ent}^{(i)}(Z)$, where $\operatorname{Ent}^{(i)}$ is the entropy with respect to the $i$-th variable for fixed other variables.
+\end{theorem}
+\begin{proof}
+  \leanok
+See Tau~Ceti.
+\end{proof}
+
+\begin{theorem}[The Brunn--Minkowski inequality]\label{thm:boucheron:brunn-minkowski}
+  \lean{TauCeti.mul_volume_rpow_add_mul_volume_rpow_le,
+        TauCeti.volume_rpow_mul_volume_rpow_le,
+        MeasureTheory.Measure.hasPrekopaLeindler_of_isAddHaarMeasure,
+        TauCeti.hasPrekopaLeindler_volume}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorems~4.23 and~4.24, Corollary~4.25}
+Let $0<\lambda<1$, and let $A,B\subset\mathbb R^n$ be nonempty, measurable sets.
+\begin{enumerate}
+\item $\operatorname{Vol}(\lambda A+(1-\lambda)B)^{1/n}\ge\lambda\operatorname{Vol}(A)^{1/n}+(1-\lambda)\operatorname{Vol}(B)^{1/n}$.
+\item $\operatorname{Vol}(\lambda A+(1-\lambda)B)\ge\operatorname{Vol}(A)^\lambda\operatorname{Vol}(B)^{1-\lambda}$.
+\item (Pr\'ekopa--Leindler) If $h(\lambda x+(1-\lambda)y)\ge f(x)^\lambda g(y)^{1-\lambda}$ for nonnegative measurable $f,g,h$ and all $x,y$, then $\int h\ge(\int f)^\lambda(\int g)^{1-\lambda}$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+See Tau~Ceti.
+\end{proof}
+
+\begin{theorem}[Suprema of Gaussian processes]\label{thm:boucheron:gaussian-suprema}
+  \lean{ProbabilityTheory.IsGaussianProcess.hasSubgaussianMGF_iSup_sub_integral_of_continuous,
+        ProbabilityTheory.IsGaussianProcess.measure_lt_iSup_sub_integral_le_of_continuous,
+        ProbabilityTheory.IsGaussianProcess.variance_iSup_le,
+        TauCeti.Probability.measureReal_sub_integral_ge_le_of_lipschitzWith_stdGaussian,
+        MeasureTheory.Measure.LogSobolevInequality.hasSubgaussianMGF_of_lipschitzWith}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorems~5.5 and~5.8}
+\begin{enumerate}
+\item If $X$ is a standard Gaussian vector and $f$ is $L$-Lipschitz, then $\log\mathbb Ee^{\lambda(f(X)-\mathbb Ef(X))}\le\frac{\lambda^2L^2}2$ for all $\lambda$, and $\mathbb P(f(X)-\mathbb Ef(X)\ge t)\le e^{-t^2/(2L^2)}$.
+\item Let $(X_t)$ be a Gaussian process on a separable space with almost surely continuous and bounded paths, $Z=\sup_tX_t$ and $\sigma^2=\sup_t\operatorname{Var}X_t<\infty$. Then $Z-\mathbb EZ$ is sub-Gaussian with the variance proxy $\sigma^2$. So both tails are at most $e^{-u^2/(2\sigma^2)}$. The bound $\operatorname{Var}Z\le\sigma^2$ is stated for a countable index set.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+See Tau~Ceti.
+\end{proof}
+
+\begin{theorem}[Hypercontractivity on the cube]\label{thm:boucheron:bonami-beckner}
+  \lean{TauCeti.cubeNorm_noise_le,
+        TauCeti.rademacherSecondMoment_le_sqrt_two_mul_rademacherMoment_one}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorems~5.17, 5.18 and~5.20, Corollary~5.19}
+\begin{enumerate}
+\item For $1<p\le q$ and $0\le\rho\le\sqrt{\frac{p-1}{q-1}}$ the noise operator $T_\rho$ on functions on the cube satisfies $\|T_\rho f\|_q\le\|f\|_p$.
+\item (Khinchine, with the best constant) $\bigl(\sum_ia_i^2\bigr)^{1/2}\le\sqrt2\,\mathbb E\bigl|\sum_ia_i\varepsilon_i\bigr|$ for independent uniform signs $\varepsilon_i$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+See Tau~Ceti.
+\end{proof}
+
+\begin{theorem}[Bounded differences in quadratic mean]\label{thm:boucheron:bounded-differences-quadratic}
+  \lean{TauCeti.hasSubgammaMGF_of_sum_sq_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~6.7}
+Let $Z=f(X_1,\dots,X_n)$ be integrable, and let $Z_i\le Z$ be functions of the variables other than $X_i$ with $\sum_i(Z-Z_i)^2\le v$ almost surely. Then $\log\mathbb Ee^{\lambda(Z-\mathbb EZ)}\le\frac{\lambda^2v}2$ for $\lambda\ge0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+See Tau~Ceti.
+\end{proof}
+
+\begin{lemma}[A differential inequality]\label{lem:boucheron:differential-inequality}
+  \lean{TauCeti.le_mul_integral_of_differential_ineq}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Lemma~6.25}
+Let $f>0$ and $G$ be differentiable on $(a,b)$, let $g$ be continuous on $[a,b)$ and let $G/f\to0$ at $a$. If $fG'-f'G\le f^2g$ on $(a,b)$, then $G(x)\le f(x)\int_a^xg(y)\,dy$ on $(a,b)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+See Tau~Ceti.
+\end{proof}
+
+\begin{theorem}[Isoperimetry and concentration]\label{thm:boucheron:levy}
+  \lean{MeasureTheory.forall_measureReal_compl_thickening_le_iff}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorems~7.1 and~7.2}
+Let $\alpha$ be a function on $(0,\infty)$ and $P$ a finite measure on a metric space. The following two statements are equivalent.
+\begin{enumerate}
+\item $P(d(X,A)\ge t)\le\alpha(t)$ for all $t>0$ and all measurable $A$ with $P(A)\ge\frac12$.
+\item $P(f\ge m+t)\le\alpha(t)$ for all $t>0$, all $1$-Lipschitz $f$ and all $m$ with $P(f\le m)\ge\frac12$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+See Tau~Ceti.
+\end{proof}
+
+\begin{theorem}[Couplings and transport inequalities]\label{thm:boucheron:transport}
+  \lean{TauCeti.exists_isCoupling_measure_ne_eq,
+        MeasureTheory.Measure.marton,
+        ProbabilityTheory.twoSidedTransportCost_comp_measure_ne,
+        ProbabilityTheory.twoSidedTransportCost_ne_sq_le,
+        ProbabilityTheory.twoSidedTransportCost_pi_ne_sq_le}
+  \leanok
+  \uses{thm:vanhandel:asymmetric-marton}
+\litsource{Boucheron--Lugosi--Massart, Lemmas~8.1, 8.3 and~8.4, Theorems~8.2 and~8.5}
+Let $\mathcal P(P,Q)$ be the set of the couplings $(X,Y)$ of $P$ and $Q$.
+\begin{enumerate}
+\item $\min_{\mathcal P(P,Q)}\mathbb P(X\ne Y)=\sup_A|P(A)-Q(A)|$.
+\item For a product $P$ of probability measures, $\inf_{\mathcal P(P,Q)}\sum_i\mathbb P(X_i\ne Y_i)^2\le\frac12D(Q\|P)$.
+\item $\min_{\mathcal P(P,Q)}\bigl(\mathbb E\,\mathbb P(X\ne Y|X)^2+\mathbb E\,\mathbb P(X\ne Y|Y)^2\bigr)=\int\bigl(1-\frac{dQ}{dP}\bigr)_+^2dP+\int\bigl(1-\frac{dP}{dQ}\bigr)_+^2dQ\le2D(Q\|P)$.
+\item For a product $P$, $\inf_{\mathcal P(P,Q)}\mathbb E\sum_i\bigl(\mathbb P(X_i\ne Y_i|X)^2+\mathbb P(X_i\ne Y_i|Y)^2\bigr)\le2D(Q\|P)$.
+\end{enumerate}
+In (3) the derivatives are those of the absolutely continuous parts.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) and (2) are in Tau~Ceti. (3) and (4) are discussed with Theorem~\ref{thm:vanhandel:asymmetric-marton}. In (4) the conditional probabilities are given all coordinates, which is stronger than the statement of the book with one coordinate, by Jensen's inequality.
+\end{proof}
+
+\begin{theorem}[Talagrand's Gaussian transport inequality]\label{thm:boucheron:gaussian-transport}
+  \lean{MeasureTheory.Measure.LogSobolevInequality.wassersteinEDist_sq_le_klDiv,
+        TauCeti.wassersteinEDist_eq_eLpNorm_quantile_sub,
+        TauCeti.sum_sq_transport_pi_le,
+        MeasureTheory.iInf_sum_comp_lintegral_pi_le_mul_klDiv}
+  \leanok
+  \uses{thm:vanhandel:gaussian-lsi}
+\litsource{Boucheron--Lugosi--Massart, Theorem~8.10, Lemmas~8.11, 8.12 and~8.13}
+\begin{enumerate}
+\item If $\mu$ satisfies $\operatorname{Ent}_\mu(f^2)\le2C\int|\nabla f|^2\,d\mu$ with $C>0$, then $W_2(\nu,\mu)^2\le2C\,D(\nu\|\mu)$ for all $\nu$. For the standard Gaussian measure $C=1$.
+\item For laws on $\mathbb R$ and $1\le p\le\infty$, $W_p(\mu,\nu)$ is the $L^p(0,1)$ distance of the quantile functions.
+\item Let $\phi_i$ be convex and lower semicontinuous on $[0,\infty]$, and let $\inf_{\mathcal P(P_i,\nu)}\phi_i(\mathbb Ew_i(X,Y))\le D(\nu\|P_i)$ for all $\nu$. Then $\inf_{\mathcal P(P,Q)}\sum_i\phi_i(\mathbb Ew_i(X_i,Y_i))\le D(Q\|P)$ for $P=P_1\otimes\dots\otimes P_n$ and all $Q$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) and (2) are in Tau~Ceti; with Theorem~\ref{thm:vanhandel:gaussian-lsi}, (1) gives Theorem~8.10. By (2) the coupling of Lemma~8.12 by the quantile transform is optimal for $n=1$, so (1) gives this lemma too. (3) is the tensorization of transport inequalities; the version for squares is in Tau~Ceti.
+\end{proof}
+
+\begin{remark}\label{rem:boucheron:transport-lsc}
+In Lemma~8.13 the book asks only that $\phi$ is convex and finite on $[0,\infty)$. Such a function is continuous, except that $\phi(0)$ can be larger than the limit at $0$. This case is not covered by Theorem~\ref{thm:boucheron:gaussian-transport}(3). It does not occur in the applications.
+\end{remark}
+
+\begin{theorem}[Talagrand's variance inequality on the biased cube]\label{thm:boucheron:l1-l2}
+  \lean{ProbabilityTheory.variance_pi_bernoulli_le_sum_div_log}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Theorem~9.9, there with other constants}
+Let $0<p<1$, let $c(p)$ be as in Theorem~\ref{thm:boucheron:sharp-threshold}, and let $D_if$ be the difference of the two values of $f$ along the $i$-th coordinate. Under $P_p$,
+\[ \operatorname{Var}f\le2c(p)\sum_i\frac{p(1-p)\,\mathbb E|D_if|^2}{1+\frac12\log\frac{\mathbb E|D_if|^2}{4p(1-p)(\mathbb E|D_if|)^2}} . \]
+\end{theorem}
+\begin{proof}
+  \leanok
+See the chapter on the notes of van Handel, Theorem~\ref{thm:vanhandel:l1l2-cube}.
+\end{proof}
+
+\begin{theorem}[The formula of Margulis and Russo]\label{thm:boucheron:russo}
+  \lean{IsUpperSet.hasDerivWithinAt_setBernoulli_real}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Lemma~9.15}
+For an increasing set $A\subset\{0,1\}^n$, $\frac d{dp}P_p(A)=\sum_iI_i^p(A)$ on $[0,1]$.
+\end{theorem}
+\begin{proof}
+  \leanok
+See the chapter on the notes of van Handel.
+\end{proof}
+
+\begin{theorem}[Covering numbers of balls and restricted isometries]\label{thm:boucheron:covering-rip}
+  \lean{TauCeti.coveringNumber_le_of_subset_closedBall,
+        TauCeti.measureReal_lt_restrictedIsometryConstant_le_of_gaussian,
+        TauCeti.measureReal_lt_restrictedIsometryConstant_le_of_concentration}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Lemma~13.11 and Theorem~13.14, there with a condition on $\varepsilon_*$ in place of (2)}
+\begin{enumerate}
+\item A subset of a ball of radius $r$ in a normed space of dimension $n$ is covered by at most $(1+\frac{2r}\varepsilon)^n$ balls of radius $\varepsilon$.
+\item Let $A$ be an $m\times N$ matrix with independent standard Gaussian entries, $s\le N$, $0<\delta<1$ and $\varepsilon>0$. If $m\ge8\delta^{-2}\bigl(s(9+2\log\frac Ns)+2\log\frac2\varepsilon\bigr)$, then the restricted isometry constant of order $s$ of $m^{-1/2}A$ is at most $\delta$ with probability at least $1-\varepsilon$.
+\end{enumerate}
+A version of (2) holds for all random matrices for which $|Ax|^2$ is concentrated in the same way for each fixed $x$.
+\end{theorem}
+\begin{proof}
+  \leanok
+See Tau~Ceti.
+\end{proof}
+
 \section{Errata of the book}\label{sec:boucheron:errata}
 
 \begin{itemize}
@@ -3977,6 +4632,7 @@ If $x_i\ne y_i$ for all $i$, then $\xi_x$ and $\xi_y$ are independent with the l
 \item Section~4.5: the base $b$ of the logarithm is called an arbitrary positive number, but it must be greater than $1$. For $b<1$ the entropy $\log_b|T(x)|$ is negative as soon as $T(x)$ has two elements, and then $\operatorname{Var}Z\le\mathbb EZ$ is false.
 \item Corollary~4.6 is stated for an arbitrary class of sets. For an uncountable class the number of traces need not be measurable; Theorem~\ref{thm:boucheron:vc-entropy} has a countable class for the bound of the variance.
 \item Theorem~4.21: the first inequality $a\le h(a,\frac{1-a}N)$ is false for $a=\frac1{N+1}$; see Remark~\ref{rem:boucheron:birge}.
+\item Theorem~5.3: the bound for the lower tail is false; see Remark~\ref{rem:boucheron:mean-squared-drops-lower}.
 \item Proof of Theorem~5.15: $\sum_{m\ge1}e^{-\theta m}$ is $1/(e^\theta-1)$ and not $e^\theta/(e^\theta-1)$, which is the sum over $m\ge0$. For $\theta=\log2$ the two values are $1$ and $2$. The statement is not affected; see Theorem~\ref{thm:boucheron:lasso}.
 \item Theorem~6.21: the first bound is stated for all $\lambda\ge0$, but for $c_+>0$ it needs $c_+\lambda<1$. For $c_+\lambda>1$ its right-hand side is negative as soon as $a\,\mathbb EZ+b>0$, and the left-hand side is nonnegative by Jensen's inequality. An example is one fair bit $Z$ with $a=1$, $b=0$ and $\lambda=6$, where the bound says $\log\cosh3\le-9$. The tail bound is correct; see Theorem~\ref{thm:boucheron:self-bounding-tails}.
 \item Proof of Corollary~6.24: the equality $\sum_i(Z-Z_i)^2(Z+Z_i)^2=4Z^2\sum_i(Z-Z_i)^2$ must be an inequality, and it needs $|Z_i|\le|Z|$; see Remark~\ref{rem:boucheron:self-bounding-tails}.
@@ -4001,6 +4657,7 @@ If $x_i\ne y_i$ for all $i$, then $\xi_x$ and $\xi_y$ are independent with the l
 \item Theorem~11.8: the inequality $\Sigma^2+\sigma^2\le8\,\mathbb EZ+2\sigma^2$ is false for suprema without absolute values; see Remark~\ref{rem:boucheron:weak-wimpy}.
 \item Proof of Theorem~11.17: a factor $2$ is lost in the last step, which gives $2\cdot18^2\,\mathbb EM$ in place of $18^2\,\mathbb EM$. The statement is correct; see Remark~\ref{rem:boucheron:weak-wimpy-unbounded}.
 \item Lemma~12.4 is false: the bound does not pass to conditional means with the same constant $\kappa$. Theorem~12.3 fails if $W=0$ with positive probability, for example for a process that vanishes; otherwise it is correct, with the better constant $\sqrt2$ for both tails together. See Remark~\ref{rem:boucheron:self-normalized}.
+\item Proof of Lemma~13.13: the last inequality for $\mathbb EV$ gives $25\varepsilon_*$ for $\varepsilon_*=\frac12$ and not $16\varepsilon_*$, and in the bound from Corollary~2.6 the scale factor $2/d$ was replaced by $1/d$. The statement is correct, with $7$ in place of $16$; see Remark~\ref{rem:boucheron:sparse-projection}.
 \item Exercise~13.25: the condition $\mathbb EX_i=0$ is missing. For $\mathbb B=\mathbb H=\mathbb R$ and $X_1=X_2=1$ the left side is $4$ and the right side is $2$; see Theorem~\ref{thm:boucheron:nemirovski-banach-mazur}.
 \item Exercise~13.31: $\log d$ must be $\log(2d)$ in the bound of the mean, the bound $\operatorname{Var}(Z)\le\sigma^2$ is false and holds with $2\sigma^2$, and $\sigma^2$ is missing in the exponent of the tail bound; see Remark~\ref{rem:boucheron:matrix-hoeffding}.
 \item Proof of Lemma~13.18: the last line gives the constant $6$ and not $4$. The statement is correct; see Lemma~\ref{lem:boucheron:slicing}.

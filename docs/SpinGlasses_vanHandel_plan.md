@@ -3,6 +3,13 @@
 Source: `docs/SpinGlasses_vanHandel_source_text.md` (version of December 21, 2016). Blueprint:
 `blueprint/src/chapters/probability_vanhandel.tex`. Branch `vanhandel`.
 
+**State on 2026-12-31: complete.** Every numbered theorem, lemma, proposition, corollary, definition,
+example and problem of the notes is cited in the blueprint chapter, and all 560 formal statements of the
+chapter have a Lean proof. The parts that are not formalized are named in blueprint remarks and below.
+They are results that the notes quote without a proof, weaker rates (Problem 5.8 (b)), and the
+construction of diffusions and Brownian motion. The remarks of the notes that the chapter does not cite
+are commentary.
+
 ## Done (2026-12-25 and 26)
 
 | Statement | Lean | File |

@@ -1,0 +1,48 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import TauCeti.Analysis.Fourier.BooleanCube.EdgeIsoperimetric
+public import TauCeti.Analysis.Fourier.BooleanCube.Hypercontractivity
+public import TauCeti.Analysis.Normed.Module.RademacherSum.Sharp
+public import TauCeti.MeasureTheory.Integral.Entropy.Han
+public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Rearrangement
+public import TauCeti.Probability.Concentration.EntropyMethod.Marton
+public import TauCeti.Probability.Moments.Bennett
+public import TauCeti.Statistics.HighDimensional.SparseRecovery.Concentration
+
+/-!
+# Concentration inequalities that are proved in Tau Ceti
+
+This module contains no declarations. It imports results of Tau Ceti that no other file of this
+library uses, so that the blueprint can refer to them. They are statements of the book of Boucheron,
+Lugosi and Massart:
+
+* `ProbabilityTheory.iIndepFun.mgf_sum_sub_le_bennett` and
+  `ProbabilityTheory.iIndepFun.measureReal_sum_sub_ge_le_bennett`: Bennett's inequality
+  (Theorem 2.9);
+* `TauCeti.sum_card_filter_add_single_mem_le_card_mul_logb` and
+  `TauCeti.two_mul_dens_mul_logb_inv_le_totalInfluence`: the edge isoperimetric inequality of the
+  cube (Theorems 4.2 and 4.3);
+* `MeasureTheory.Measure.sum_klDiv_map_restrict_le`: Han's inequality for relative entropies
+  (Theorem 4.9);
+* `TauCeti.cubeNorm_noise_le`: hypercontractivity on the cube (Theorems 5.17 and 5.18, and
+  Corollary 5.19);
+* `TauCeti.rademacherSecondMoment_le_sqrt_two_mul_rademacherMoment_one`: Khinchine's inequality with
+  the best constant (Theorem 5.20);
+* `MeasureTheory.Measure.marton` and `TauCeti.sum_sq_transport_pi_le`: Marton's transport inequality
+  and its tensorization (Theorem 8.2 and Lemma 8.13);
+* `TauCeti.wassersteinEDist_eq_eLpNorm_quantile_sub`: optimal transport on the line by quantile
+  functions (Lemma 8.11);
+* `TauCeti.measureReal_lt_restrictedIsometryConstant_le_of_concentration` and
+  `TauCeti.measureReal_lt_restrictedIsometryConstant_le_of_gaussian`: restricted isometries
+  (Theorem 13.14).
+
+## References
+
+* S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities*, Oxford University Press
+  (2013).
+-/

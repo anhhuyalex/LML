@@ -303,9 +303,7 @@ theorem quantile_sub_quantile_two_pow_le_sqrt (π : ι → Measure Bool)
       (π i).twoPointConstant_mul_entropy_sq_le_variance g
   have hdrop (x) (i) : ∫ t, max (f x - f (update x i t)) 0 ^ 2 ∂π i =
       max (f x - f (update x i (!x i))) 0 ^ 2 / 2 := by
-    have hx := update_eq_self i x
-    rw [integral_fintype Integrable.of_finite, Fintype.sum_bool, hπ, hπ']
-    cases hxi : x i <;> rw [hxi] at hx <;> simp [hx] <;> ring
+    simp [integral_update_bool_eq_half_add (hπ i) (fun y ↦ max (f x - f y) 0 ^ 2)]
   have hk0 : (0 : ℝ) < k := mod_cast Nat.pos_of_ne_zero hk
   have hq : ((2 : ℝ) ^ k)⁻¹ ≤ 1 / 2 := by
     rw [one_div]
