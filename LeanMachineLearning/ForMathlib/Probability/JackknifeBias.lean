@@ -65,9 +65,9 @@ theorem integral_jackknife_sub_eq (n : ℕ) (θ : ℝ) {f : (Fin n → α) → �
   have hd : Integrable (fun x : Fin (n + 1) → α ↦
       (∑ i : Fin (n + 1), f fun j ↦ x (i.succAbove j)) / (n + 1) - F x) (Measure.pi fun _ ↦ ν) :=
     (hs.div_const _).sub hF
-  rw [integral_sub hF (hd.const_mul _), integral_const_mul, integral_sub (hs.div_const _) hF,
-    integral_div, integral_finsetSum _ fun i _ ↦ hi i]
-  simp only [he, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  rw [integral_sub hF (hd.const_mul _), integral_const_mul, integral_sub (hs.div_const _) hF]
+  simp only [integral_div, integral_finsetSum _ fun i _ ↦ hi i, he, Finset.sum_const,
+    Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
   push_cast
   field_simp
   ring
@@ -132,8 +132,9 @@ theorem not_isBigO_jackknife_bias :
     rw [pow_succ]
     field_simp
     ring
-  rw [e, norm_neg, norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul,
-    Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)] at h1
+  have hpos : 0 ≤ ((n : ℝ) + 1)⁻¹ + (n : ℝ)⁻¹ := by positivity
+  simp only [e, norm_neg, norm_mul, norm_pow, norm_one, one_pow, one_mul,
+    Real.norm_of_nonneg hpos, Real.norm_of_nonneg (inv_nonneg.2 (sq_nonneg (n : ℝ)))] at h1
   have h2 : (n : ℝ)⁻¹ < C * ((n : ℝ) ^ 2)⁻¹ :=
     (lt_add_of_pos_left _ (by positivity)).trans_le h1
   have h3 := mul_lt_mul_of_pos_right h2 (pow_pos hn0 2)

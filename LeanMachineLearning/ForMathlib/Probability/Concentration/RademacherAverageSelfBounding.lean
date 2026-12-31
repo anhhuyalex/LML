@@ -89,8 +89,8 @@ theorem isSelfBounding_integral_maxCoord_sum {ν : ι → Measure ℝ} [∀ i, I
       rfl
     have h2 := integral_mono (((hid i).mul_const (a i (x i) t)).add (integrable_const _)) he h1
     simp only [Pi.add_apply] at h2
-    rwa [integral_add ((hid i).mul_const _) (integrable_const _), integral_mul_const, hν0, zero_mul,
-      zero_add, integral_const, probReal_univ, one_smul] at h2
+    rw [integral_add ((hid i).mul_const _) (integrable_const _), integral_mul_const, hν0] at h2
+    simpa using h2
   · rw [← integral_sub (hint _ x) (hint _ x)]
     refine (integral_mono_ae ((hint _ x).sub (hint _ x)) (integrable_const (1 : ℝ))
       (hae.mono fun e he ↦ ?_)).trans_eq (by simp)

@@ -62,7 +62,8 @@ private theorem eLpNorm_rpow_expMeasure_le {a q r : ℝ} (ha : 0 ≤ a) (hq : 0 
   have hm1 : ∫ t : ℝ, t ^ (r * q) ∂expMeasure 1 = Gamma (r * q + 1) := by
     rw [integral_rpow_expMeasure one_pos (by linarith), one_rpow, div_one, add_comm 1]
   rw [hL.eLpNorm_eq_integral_rpow_norm (by simpa using hq) ENNReal.ofReal_ne_top,
-    ENNReal.toReal_ofReal hq.le, integral_congr_ae hcongr, integral_const_mul, hm1]
+    ENNReal.toReal_ofReal hq.le, integral_congr_ae hcongr]
+  rw [integral_const_mul, hm1]
   refine ENNReal.ofReal_le_ofReal ?_
   rw [mul_rpow (by positivity) (Gamma_pos_of_pos (by positivity)).le, ← rpow_mul ha,
     mul_inv_cancel₀ hq.ne', rpow_one]
