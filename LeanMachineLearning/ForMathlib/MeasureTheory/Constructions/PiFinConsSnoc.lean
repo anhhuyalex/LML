@@ -14,7 +14,8 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 
 Independent random variables `x₀, …, xₙ` are obtained from the independent family `x₀, …, xₙ₋₁` and
 `xₙ` by `Fin.snoc`. The version for the first coordinate and `Fin.cons` is
-`MeasureTheory.Measure.measurePreserving_finCons_succ` in Tau Ceti.
+`MeasureTheory.Measure.measurePreserving_finCons_succ` in Tau Ceti. Tau Ceti's lemma
+`MeasureTheory.measurePreserving_finSnoc` is the case of coordinates in one space.
 -/
 
 @[expose] public section
@@ -25,7 +26,7 @@ variable {n : ℕ} {α : Fin (n + 1) → Type*} [∀ i, MeasurableSpace (α i)]
   (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)]
 
 /-- `Fin.snoc` preserves the product measures. -/
-theorem measurePreserving_finSnoc :
+theorem Measure.measurePreserving_finSnoc_castSucc :
     MeasurePreserving
       (fun p : (∀ i : Fin n, α i.castSucc) × α (Fin.last n) => (Fin.snoc p.1 p.2 : ∀ i, α i))
       ((Measure.pi fun i : Fin n => μ i.castSucc).prod (μ (Fin.last n))) (Measure.pi μ) := by
