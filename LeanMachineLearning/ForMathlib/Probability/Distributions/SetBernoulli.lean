@@ -16,6 +16,8 @@ import TauCeti.Probability.Distributions.SetBernoulli
 
 * `ProbabilityTheory.map_image_setBernoulli`: the image of the random subset of `u` under an
   injective map `f` is the random subset of `f '' u` with the same parameter.
+* `ProbabilityTheory.map_sdiff_setBernoulli`: the complement of the random subset of `u` in `u` is
+  the random subset of `u` with the parameter `1 - p`.
 * `ProbabilityTheory.setBernoulli_real_eq_sum_powerset`: the probability of a family of subsets of a
   finite set as a polynomial in the parameter.
 * `ProbabilityTheory.iIndepSet_setBernoulli_setOf_subset`: for disjoint finite sets `F i`, the
@@ -156,5 +158,48 @@ theorem setBernoulli_real_setOf_exists_subset [Fintype κ] {u : Set ι} {F : κ 
   congr 1
   ext s
   simp
+
+/-- The complement in `u` of the random subset of `u` with parameter `p` is the random subset of `u`
+with parameter `1 - p`. -/
+theorem map_sdiff_setBernoulli (u : Set ι) (p : I) :
+    setBer(u, p).map (u \ ·) = setBer(u, σ p) := by
+  have hf (i : ι) : Measurable fun x : Prop => i ∈ u ∧ ¬x := measurable_const.and measurable_id.not
+  have hcomp : (fun s : Set ι => u \ s) ∘ (fun P : ι → Prop => {i | P i}) =
+      (fun P : ι → Prop => {i | P i}) ∘ fun P i => i ∈ u ∧ ¬P i := rfl
+  rw [setBernoulli_eq_map, setBernoulli_eq_map,
+    map_map (f := fun P : ι → Prop => {i | P i}) (measurable_const.sdiff measurable_id')
+      MeasurableEquiv.setOfPred.measurable, hcomp,
+    ← map_map (g := fun P : ι → Prop => {i | P i}) MeasurableEquiv.setOfPred.measurable
+      (measurable_pi_iff.2 fun i => measurable_const.and (measurable_pi_apply i).not),
+    infinitePi_map_pi (μ := fun i : ι => Ber(i ∈ u, False, p)) hf]
+  congr 2
+  funext i
+  rw [map_bernoulliMeasure' _ _ (hf i)]
+  by_cases hi : i ∈ u
+  · simp [hi, bernoulliMeasure_def, add_comm]
+  · simp [hi]
+
+/-- Every family `S` of sets is measurable up to a null set, since the random subset of a finite set
+has only finitely many values. -/
+theorem nullMeasurableSet_setBernoulli [Countable ι] (u : Finset ι) (S : Set (Set ι)) (p : I) :
+    NullMeasurableSet S setBer((u : Set ι), p) := by
+  have h : ({s ∈ S | s ⊆ (u : Set ι)}).Finite :=
+    u.finite_toSet.finite_subsets.subset fun s hs => hs.2
+  exact h.measurableSet.nullMeasurableSet.congr <| Filter.eventuallyEqSet_iff.2 <|
+    setBernoulli_ae_subset.mono fun s hs => and_iff_left hs
+
+/-- The probability that the complement in `u` of the random set does not belong to a family. -/
+theorem setBernoulli_symm_real_setOf_sdiff_notMem [Countable ι] (u : Finset ι)
+    (S : Set (Set ι)) (p : I) : setBer((u : Set ι), σ p).real {t | (u : Set ι) \ t ∉ S} =
+      1 - setBer((u : Set ι), p).real S := by
+  have hu : Measurable fun s : Set ι => (u : Set ι) \ s := measurable_const.sdiff measurable_id'
+  have hae : (fun s : Set ι => (u : Set ι) \ s) ⁻¹' {t | (u : Set ι) \ t ∉ S}
+      =ᵐ[setBer((u : Set ι), p)] Sᶜ := Filter.eventuallyEqSet_iff.2 <|
+    setBernoulli_ae_subset.mono fun s hs => by
+      rw [Set.mem_preimage, Set.mem_ofPred_eq, sdiff_sdiff_cancel_left hs, Set.mem_compl_iff]
+  rw [← map_sdiff_setBernoulli, measureReal_def, map_apply₀ hu.aemeasurable
+    (map_sdiff_setBernoulli (u : Set ι) p ▸ nullMeasurableSet_setBernoulli _ _ _),
+    ← measureReal_def, measureReal_congr hae,
+    probReal_compl_eq_one_sub₀ (nullMeasurableSet_setBernoulli _ _ _)]
 
 end ProbabilityTheory

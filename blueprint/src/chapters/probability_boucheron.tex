@@ -903,6 +903,46 @@ By the Margulis--Russo formula $I^p(S)$ is the derivative of $\mathbf P_p[S]$, a
 For the second one, $-\sqrt{\log(1/t)}$ has the derivative $\bigl(2t\sqrt{\log(1/t)}\bigr)^{-1}$. By $\log z\le z-1$ with $z=\frac1{et^2}$ we have $2et^2\log\frac1t\le1$, so this derivative is at least $\sqrt{e/2}$. If $\mathbf P_c[S]=\frac12$, then $S$ satisfies the two conditions, $0<c<1$ and $\Phi^{-1}(\frac12)=0$.
 \end{proof}
 
+\begin{theorem}[Margulis' theorem for the outer boundary]\label{thm:boucheron:margulis-outer}
+  \lean{IsUpperSet.setBernoulli_real_le_cdf_of_sdiff, IsUpperSet.cdf_le_setBernoulli_real_of_sdiff, ProbabilityTheory.map_sdiff_setBernoulli, ProbabilityTheory.setBernoulli_symm_real_setOf_sdiff_notMem}
+  \leanok
+  \uses{thm:boucheron:margulis}
+\litsource{Theorem~\ref{thm:boucheron:margulis} for complements; not stated in Boucheron--Lugosi--Massart}
+Let $S$ be increasing with $\mathbf P_{p_0}[S]=\frac12$. Suppose that, for every $s\subset U$, if there is an $i\in U\setminus s$ that is pivotal at $s$, then there are at least $k$ of them. Let
+\[
+ b(p)=\Phi\Bigl(\sqrt{2k}\bigl(\sqrt{\log\tfrac1{1-p}}-\sqrt{\log\tfrac1{1-p_0}}\bigr)\Bigr) .
+\]
+Then $\mathbf P_p[S]\le b(p)$ for $p\le p_0$, and $\mathbf P_p[S]\ge b(p)$ for $p_0\le p<1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The complement $U\setminus s$ of the random set has the law $\mathbf P_{1-p}$. The family $T=\{t:U\setminus t\notin S\}$ is increasing, $\mathbf P_{1-p}[T]=1-\mathbf P_p[S]$, and an $i\in t$ is pivotal for $T$ at $t$ if and only if it is pivotal for $S$ at $U\setminus t$. Apply Theorem~\ref{thm:boucheron:margulis} to $T$ and use $1-\Phi(x)=\Phi(-x)$.
+\end{proof}
+
+\begin{theorem}[The sharp threshold of the decoding error]\label{thm:boucheron:decoding-error}
+  \lean{ProbabilityTheory.setBernoulli_real_decoding_le_cdf, ProbabilityTheory.cdf_le_setBernoulli_real_decoding}
+  \leanok
+  \uses{thm:boucheron:margulis-outer}
+\litsource{Boucheron--Lugosi--Massart, Exercise~10.9, there for linear codes and with $p$ in place of $1-p$, see Remark~\ref{rem:boucheron:decoding-error}; the book cites Tillich and Z\'emor (2001, Theorem~3)}
+Let $C$ be any family of subsets of $U$ (the words of a code), let $v\subset U$, and let $d(a,b)=|a\triangle b|$. The word $v$ is sent and $v\triangle s$ is received, where $s$ has the law $\mathbf P_p$. For an integer $r\ge0$ let the event of an error be
+\[
+ E_r=\{s:\ d(v\triangle s,w)+r\le d(v\triangle s,v)\text{ for some }w\in C,\ w\neq v\} .
+\]
+For $r=0$ a tie is an error, and for $r=1$ it is not. Let $d(v,w)\ge2k+r-2$ for all $w\in C$, $w\ne v$, and let $\mathbf P_{p_0}[E_r]=\frac12$. With $b$ as in Theorem~\ref{thm:boucheron:margulis-outer}, $\mathbf P_p[E_r]\le b(p)$ for $p\le p_0$, and $\mathbf P_p[E_r]\ge b(p)$ for $p_0\le p<1$. In particular, if the distances are at least $2\Delta$, then $k=\Delta$ is possible for $r=1$, and $k=\Delta+1$ for $r=0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Put $c=v\triangle w$. Then $d(v\triangle s,v)=|s|$ and $d(v\triangle s,w)=|s\triangle c|=|s|+|c|-2|s\cap c|$. So $s\in E_r$ if and only if $|c|+r\le2|s\cap c|$ for one of the sets $c$, and this is an increasing condition. Let $s\notin E_r$ and let $s\cup\{i\}\in E_r$ with the set $c$. Then $i\in c$. For every $j\in c\setminus s$ the set $s\cup\{j\}$ has as many elements of $c$ as $s\cup\{i\}$, so $j$ is pivotal. Since $2|s\cap c|\le|c|+r-1$, we have $2|c\setminus s|\ge|c|-r+1\ge2k-1$, so $|c\setminus s|\ge k$. Theorem~\ref{thm:boucheron:margulis-outer} applies.
+\end{proof}
+
+\begin{remark}[Exercise~10.9 in the book]\label{rem:boucheron:decoding-error}
+  \lean{ProbabilityTheory.exists_ncard_mem_pivotalSet_decoding_lt}
+  \leanok
+  \uses{thm:boucheron:decoding-error}
+\litsource{Boucheron--Lugosi--Massart, Exercise~10.9}
+The exercise has $\log\frac1p$ and $\log\frac1{p_c}$ in place of $\log\frac1{1-p}$ and $\log\frac1{1-p_c}$, with the opposite order of the two terms, and it refers to Theorem~10.11 (Theorem~\ref{thm:boucheron:margulis}). The hypothesis of that theorem can fail: an error may have fewer than $\Delta$ elements whose removal leads to a correct decoding. An example is the linear code with the words $\emptyset$, $\{0,\dots,5\}$, $\{3,\dots,8\}$ and $\{0,1,2,6,7,8\}$, where $\Delta=3$ and ties are errors. The error $s=\{0,3,4,6\}$ is at the same distance $4$ from $\emptyset$ and from the second and the third word, and only the elements $3$ and $4$ are pivotal. We have no counterexample to the inequality in the exercise and no proof of it. Also, with ties broken in an arbitrary way the event of an error need not be increasing.
+\end{remark}
+
 \begin{theorem}[Connectivity of a random subgraph]\label{thm:boucheron:random-subgraph}
   \lean{SimpleGraph.IsEdgeConnected.le_encard_setOf_preconnected_deleteEdges_sdiff,
         SimpleGraph.isUpperSet_setOf_not_preconnected_deleteEdges,
@@ -3576,6 +3616,7 @@ $F=\{0,-x\}$. Then $M=0$ and $Z=X$, but $(Z-\mathbb EZ)_+$ is not zero.
 \item Example~10.12: the set $A$ represents the disconnected graphs, not the connected ones. If $G$ is connected after the removal of any $k$ edges, the argument gives $h_A\ge k+1$ on the boundary; see Theorem~\ref{thm:boucheron:random-subgraph}.
 \item Proof of Theorem~10.13: the reduction to twice differentiable functions with compact support is called a routine density argument, but the mean of $\|\nabla f(X)\|$ must be finite for it. If this mean is infinite, the inequality is trivial. Theorem~\ref{thm:boucheron:bobkov-gaussian} has the integrability as an assumption and no differentiability.
 \item Exercise~10.1 is false: the infimum over $q\in(\frac12,1-\varepsilon)$ must be replaced by an upper bound for all $q$ between the two parameters; see Remark~\ref{rem:boucheron:boundary-threshold}.
+\item Exercise~10.9: Theorem~10.11 cannot be applied to the event of a decoding error as the exercise suggests, because its hypothesis can fail; see Remark~\ref{rem:boucheron:decoding-error}. Theorem~\ref{thm:boucheron:decoding-error} has $1-p$ in place of $p$.
 \item Exercise~10.7 is false if the density $f$ vanishes at a point where $0<F<1$; see Remark~\ref{rem:boucheron:boundary-to-enlargement}.
 \item Theorem~10.14: ``$A\in\mathbb R^n$'' must be ``$A\subset\mathbb R^n$''.
 \item Theorem~10.15 is stated for all $t\ge0$ with the open neighbourhoods $A_t=\{x:d(x,A)<t\}$. For $t=0$ the set $A_0$ is empty, and the inequality is false for every $A$ with $P(A)>0$. It holds for $t>0$, and for $t\ge0$ with the closed neighbourhoods; see Theorem~\ref{thm:boucheron:enlargement}.

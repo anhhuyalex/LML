@@ -7,7 +7,9 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.MargulisRusso
 import LeanMachineLearning.ForMathlib.Probability.CubeIsoperimetry
+import LeanMachineLearning.ForMathlib.Probability.Distributions.SetBernoulli
 import LeanMachineLearning.ForMathlib.Probability.Moments.PaleyZygmund
+import TauCeti.Probability.Distributions.Gaussian.Cdf
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Probability.CDF
 public import TauCeti.Probability.Distributions.Gaussian.IsoperimetricProfile
@@ -38,6 +40,8 @@ least `k` pivotal elements, then `Φ⁻¹(ℙ_p(S)) + √(2 k log (1 / p))` is n
 * `IsUpperSet.sqrt_exp_one_mul_sub_le_quantile_sub_quantile`: the critical window has a width of
   order `1 / √k`.
 * `IsUpperSet.setBernoulli_real_le_cdf`, `IsUpperSet.cdf_le_setBernoulli_real`: Margulis' theorem.
+* `IsUpperSet.setBernoulli_real_le_cdf_of_sdiff`, `IsUpperSet.cdf_le_setBernoulli_real_of_sdiff`:
+  the same for the outer boundary, with `1 - p` in place of `p`.
 
 ## References
 
@@ -502,5 +506,71 @@ theorem _root_.IsUpperSet.cdf_le_setBernoulli_real {S : Set (Set ι)} (hS : IsUp
     rw [← cdf_quantile_gaussianReal 0 one_ne_zero
       (setBernoulli_real_mem_Ioo hu h0 ⟨hc1.1.trans_le hcp, hp⟩)]
     exact monotone_cdf _ (by linarith)
+
+omit [Countable ι] in
+/-- The pivotal elements of the complement of a set. -/
+private theorem sdiff_mem_pivotalSet_iff {S : Set (Set ι)} {s : Set ι} (hs : s ⊆ (u : Set ι))
+    {i : ι} (hi : i ∈ s) :
+    s ∈ pivotalSet {t | (u : Set ι) \ t ∉ S} i ↔ (u : Set ι) \ s ∈ pivotalSet S i := by
+  have h1 : (u : Set ι) \ (s \ {i}) = insert i ((u : Set ι) \ s) := by
+    ext j
+    by_cases hj : j = i
+    · simp [hj, hs hi]
+    · simp [hj]
+  have h2 : ((u : Set ι) \ s) \ {i} = (u : Set ι) \ s :=
+    sdiff_singleton_eq_self fun h => h.2 hi
+  have h3 : s \ {i} ∈ {t | (u : Set ι) \ t ∉ S} ↔ insert i ((u : Set ι) \ s) ∉ S := by
+    rw [Set.mem_ofPred_eq, h1]
+  rw [mem_pivotalSet, mem_pivotalSet, h2, insert_eq_of_mem hi, h3, Set.mem_ofPred_eq]
+  tauto
+
+omit [Countable ι] in
+/-- The hypothesis of Margulis' theorem for the family of the complements. -/
+private theorem isUpperSet_and_le_ncard_compl {S : Set (Set ι)} (hS : IsUpperSet S) {k : ℝ}
+    (hk : ∀ s ⊆ (u : Set ι), ∀ i ∈ (u : Set ι) \ s, s ∈ pivotalSet S i →
+      k ≤ {j ∈ (u : Set ι) \ s | s ∈ pivotalSet S j}.ncard) :
+    IsUpperSet {t | (u : Set ι) \ t ∉ S} ∧
+      ∀ s ⊆ (u : Set ι), ∀ i ∈ s, s ∈ pivotalSet {t | (u : Set ι) \ t ∉ S} i →
+        k ≤ {j ∈ s | s ∈ pivotalSet {t | (u : Set ι) \ t ∉ S} j}.ncard := by
+  refine ⟨fun s t hst hs ht => hs (hS (sdiff_subset_sdiff_right hst) ht), fun s hs i hi h => ?_⟩
+  have hss : (u : Set ι) \ ((u : Set ι) \ s) = s := sdiff_sdiff_cancel_left hs
+  have h' := hk _ sdiff_subset i (hss.symm ▸ hi) ((sdiff_mem_pivotalSet_iff hs hi).1 h)
+  rw [hss] at h'
+  refine h'.trans_eq (congrArg (fun t : Set ι => (t.ncard : ℝ)) (Set.ext fun j => ?_))
+  exact and_congr_right fun hj => (sdiff_mem_pivotalSet_iff hs hj).symm
+
+/-- **Margulis' theorem for the outer boundary, below the threshold.** Let the increasing event `S`
+have probability `1 / 2` at `c`. Suppose that, if a subset `s` of `u` becomes an element of `S` by
+adding one element, then this holds for at least `k` elements. For `p ≤ c` the probability of `S` is
+at most `Φ (√(2 k) (√(log (1 / (1 - p))) - √(log (1 / (1 - c)))))`. This is
+`IsUpperSet.cdf_le_setBernoulli_real` for the sets whose complements are not in `S`. -/
+theorem _root_.IsUpperSet.setBernoulli_real_le_cdf_of_sdiff {S : Set (Set ι)} (hS : IsUpperSet S)
+    {k : ℝ} (hk : ∀ s ⊆ (u : Set ι), ∀ i ∈ (u : Set ι) \ s, s ∈ pivotalSet S i →
+      k ≤ {j ∈ (u : Set ι) \ s | s ∈ pivotalSet S j}.ncard)
+    {p c : I} (hc : setBer((u : Set ι), c).real S = 1 / 2) (hpc : p ≤ c) :
+    setBer((u : Set ι), p).real S ≤ cdf (gaussianReal 0 1)
+      (√(2 * k) * (√(Real.log (1 / (1 - p))) - √(Real.log (1 / (1 - c))))) := by
+  obtain ⟨hT, hkT⟩ := isUpperSet_and_le_ncard_compl hS hk
+  have h := hT.cdf_le_setBernoulli_real hkT (p := σ p) (c := σ c)
+    (by rw [setBernoulli_symm_real_setOf_sdiff_notMem, hc]; norm_num) (symm_le_symm.2 hpc)
+  rw [setBernoulli_symm_real_setOf_sdiff_notMem, coe_symm_eq, coe_symm_eq, ← neg_sub (√_),
+    mul_neg, TauCeti.Probability.cdf_gaussianReal_zero_one_neg] at h
+  exact (sub_le_sub_iff_left 1).1 h
+
+/-- **Margulis' theorem for the outer boundary, above the threshold**: for `c ≤ p < 1` the bound of
+`IsUpperSet.setBernoulli_real_le_cdf_of_sdiff` is a lower bound. -/
+theorem _root_.IsUpperSet.cdf_le_setBernoulli_real_of_sdiff {S : Set (Set ι)} (hS : IsUpperSet S)
+    {k : ℝ} (hk : ∀ s ⊆ (u : Set ι), ∀ i ∈ (u : Set ι) \ s, s ∈ pivotalSet S i →
+      k ≤ {j ∈ (u : Set ι) \ s | s ∈ pivotalSet S j}.ncard)
+    {p c : I} (hc : setBer((u : Set ι), c).real S = 1 / 2) (hcp : c ≤ p) (hp : (p : ℝ) < 1) :
+    cdf (gaussianReal 0 1) (√(2 * k) * (√(Real.log (1 / (1 - p))) - √(Real.log (1 / (1 - c))))) ≤
+      setBer((u : Set ι), p).real S := by
+  obtain ⟨hT, hkT⟩ := isUpperSet_and_le_ncard_compl hS hk
+  have h := hT.setBernoulli_real_le_cdf hkT (p := σ p) (c := σ c)
+    (by rw [setBernoulli_symm_real_setOf_sdiff_notMem, hc]; norm_num) (by simpa using hp)
+    (symm_le_symm.2 hcp)
+  rw [setBernoulli_symm_real_setOf_sdiff_notMem, coe_symm_eq, coe_symm_eq, ← neg_sub (√_),
+    mul_neg, TauCeti.Probability.cdf_gaussianReal_zero_one_neg] at h
+  exact (sub_le_sub_iff_left 1).1 h
 
 end ProbabilityTheory
