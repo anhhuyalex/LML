@@ -199,7 +199,8 @@ theorem setBernoulli_symm_real_setOf_sdiff_notMem [Countable ι] (u : Finset ι)
       rw [Set.mem_preimage, Set.mem_ofPred_eq, sdiff_sdiff_cancel_left hs, Set.mem_compl_iff]
   rw [← map_sdiff_setBernoulli, measureReal_def, map_apply₀ hu.aemeasurable
     (map_sdiff_setBernoulli (u : Set ι) p ▸ nullMeasurableSet_setBernoulli _ _ _),
-    ← measureReal_def, measureReal_congr hae]
+    ← measureReal_def]
+  refine (measureReal_congr hae).trans ?_
   exact probReal_compl_eq_one_sub₀ (nullMeasurableSet_setBernoulli _ _ _)
 
 end ProbabilityTheory

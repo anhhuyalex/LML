@@ -146,13 +146,15 @@ theorem cheegerConstant_stdGaussian [Nontrivial E] :
   have hA : MeasurableSet {x : E | ⟪x, ν⟫ ≤ 0} := measurableSet_le (by fun_prop) measurable_const
   have h1 : stdGaussian E {x : E | ⟪x, ν⟫ ≤ 0} = 2⁻¹ := by
     rw [← ofReal_measureReal, measureReal_stdGaussian_setOf_inner_le hν,
-      cdf_gaussianReal_self 0 one_ne_zero, one_div, ENNReal.ofReal_inv_of_pos two_pos,
-      ENNReal.ofReal_ofNat]
+      cdf_gaussianReal_self 0 one_ne_zero]
+    simp
+  have h2 : stdGaussian E {x : E | ⟪x, ν⟫ ≤ 0}ᶜ = 2⁻¹ := by
+    rw [prob_compl_eq_one_sub hA, h1, ENNReal.one_sub_inv_two]
   have h := le_cheegerConstant_iff.1 (le_refl (cheegerConstant (stdGaussian E))) _ hA
   rw [(tendsto_stdGaussian_thickening_setOf_inner_le_sdiff hν 0).liminf_eq,
-    prob_compl_eq_one_sub hA, h1, ENNReal.one_sub_inv_two, min_self] at h
-  rwa [ENNReal.ofReal_mul two_pos.le, ENNReal.ofReal_ofNat, mul_comm,
-    ← ENNReal.div_le_iff (by simp) (by simp), div_eq_mul_inv]
+    h2, h1, min_self] at h
+  rw [ENNReal.ofReal_mul two_pos.le, ENNReal.ofReal_ofNat, mul_comm]
+  rwa [← ENNReal.div_le_iff (by simp) (by simp), div_eq_mul_inv]
 
 /-- **Lipschitz functions of a Gaussian vector** (Boucheron, Lugosi and Massart, Theorem 10.17). Let
 `f` be Lipschitz with constant `K`, and let `f ≤ m` have probability at least `1 / 2`, for example

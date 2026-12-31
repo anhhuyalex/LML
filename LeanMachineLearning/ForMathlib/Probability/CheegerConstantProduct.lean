@@ -89,8 +89,10 @@ private lemma mul_add_sub_le_sqrt {κ c a s d : ℝ} (hκ : 0 < κ) (hc : 0 ≤ 
   refine le_trans (le_of_eq ?_) (h.trans_eq ?_)
   · field
   · congr 1
-    rw [mul_pow c, sq_abs, div_pow, mul_add, ← mul_assoc (c ^ 2) 6, hc6]
-    field
+    have h6 : c ^ 2 * (6 * (d / κ) ^ 2) = d ^ 2 := by
+      rw [← mul_assoc, hc6]
+      field
+    rw [mul_add, h6, mul_pow, sq_abs]
 
 /-- A bound for the variance function of the mean. -/
 private lemma integral_mul_one_sub_le {f : ℝ → ℝ} (hf : Continuous f)
@@ -190,7 +192,8 @@ private lemma mul_one_sub_integral_le_of_le_cheegerConstant {κ : ℝ≥0} (hκ0
   have hint := integral_mono (((hi0.add (hi2.const_mul (6 / (5 * κ)))).sub
     (hi1.const_mul (1 / 5))).const_mul c) hi3 hp
   rw [integral_const_mul, integral_sub' (hi0.add (hi2.const_mul _)) (hi1.const_mul _),
-    integral_add' hi0 (hi2.const_mul _), integral_const_mul, integral_const_mul] at hint
+    integral_add' hi0 (hi2.const_mul _)] at hint
+  simp only [integral_const_mul] at hint
   have hE : 0 ≤ (∫ x, f x ∂P) * (1 - ∫ x, f x ∂P) := by
     have h := (convex_Icc (0 : ℝ) 1).integral_mem isClosed_Icc (.of_forall h01)
       (Integrable.of_mem_Icc 0 1 hfc.aemeasurable (.of_forall h01) : Integrable f P)

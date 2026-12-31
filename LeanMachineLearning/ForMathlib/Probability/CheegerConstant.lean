@@ -105,9 +105,9 @@ theorem ofReal_le_cheegerConstant_of_apply_le {X : Type*} [PseudoEMetricSpace X]
       liminf (fun t => μ (thickening t A \ A) / ENNReal.ofReal t) (𝓝[>] 0)) :
     ENNReal.ofReal c ≤ cheegerConstant μ := by
   refine le_cheegerConstant_iff.2 fun A hA => le_trans ?_ (hμ A hA)
-  rw [← ofReal_measureReal (μ := μ) (s := A), ← ofReal_measureReal (μ := μ) (s := Aᶜ),
-    ← ENNReal.ofReal_min, probReal_compl_eq_one_sub hA, ← ENNReal.ofReal_mul' (le_min
-      measureReal_nonneg (sub_nonneg.2 measureReal_le_one))]
+  have hmin : min (μ A) (μ Aᶜ) = ENNReal.ofReal (min (μ.real A) (1 - μ.real A)) := by
+    rw [ENNReal.ofReal_min, ofReal_measureReal, ← probReal_compl_eq_one_sub hA, ofReal_measureReal]
+  rw [hmin, ← ENNReal.ofReal_mul' (le_min measureReal_nonneg (sub_nonneg.2 measureReal_le_one))]
   exact ENNReal.ofReal_le_ofReal (hc _ ⟨measureReal_nonneg, measureReal_le_one⟩)
 
 /-- A function that is `1` on `A` and `0` on `B` is on average far from every constant. -/
@@ -126,8 +126,8 @@ private lemma min_measure_le_lintegral_eNorm_sub {X : Type*} [MeasurableSpace X]
         · exact min_le_right _ _
     _ = ∫⁻ x in A ∪ B, ‖f x - c‖ₑ ∂ν := by
         rw [lintegral_union hB hAB, setLIntegral_congr_fun hA fun x hx => by rw [h1 x hx],
-          setLIntegral_congr_fun hB fun x hx => by rw [h0 x hx], setLIntegral_const,
-          setLIntegral_const]
+          setLIntegral_congr_fun hB fun x hx => by rw [h0 x hx] ]
+        simp only [setLIntegral_const]
     _ ≤ ∫⁻ x, ‖f x - c‖ₑ ∂ν := setLIntegral_le_lintegral _ _
 
 /-- **From functions to sets.** If each Lipschitz function `f` with values in `[0, 1]` satisfies
@@ -284,8 +284,10 @@ private theorem ae_mul_min_le_rnDeriv_of_le_cheegerConstant {κ : ℝ≥0∞}
   refine (liminf_le_liminf ?_).trans hlim.liminf_eq.le
   filter_upwards [self_mem_nhdsWithin] with t ht
   have ht : 0 < t := ht
-  rw [ENNReal.ofReal_div_of_pos ht, cdf_eq_real, cdf_eq_real,
-    ← measureReal_sdiff (Iic_subset_Iic.2 (by linarith)) measurableSet_Iic, ofReal_measureReal]
+  have hF : ENNReal.ofReal (cdf P (x + t) - cdf P x) = P (Iic (x + t) \ Iic x) := by
+    rw [cdf_eq_real, cdf_eq_real, ← measureReal_sdiff (Iic_subset_Iic.2 (by linarith))
+      measurableSet_Iic, ofReal_measureReal]
+  rw [ENNReal.ofReal_div_of_pos ht, hF]
   refine ENNReal.div_le_div_right (measure_mono (sdiff_subset_sdiff_left fun y hy => ?_)) _
   obtain ⟨z, hz, hyz⟩ := mem_thickening_iff.1 hy
   have hz : z ≤ x := hz
