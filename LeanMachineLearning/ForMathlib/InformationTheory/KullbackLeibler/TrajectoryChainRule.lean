@@ -48,16 +48,17 @@ theorem partialTraj_succ_comp_measure (κ : (n : ℕ) → Kernel (Π i : Iic n, 
     Kernel.partialTraj κ a (b + 1) ∘ₘ μ = ((Kernel.partialTraj κ a b ∘ₘ μ) ⊗ₘ κ b).map
       (((MeasurableEquiv.refl _).prodCongr (MeasurableEquiv.piSingleton b)).trans
         (MeasurableEquiv.IicProdIoc b.le_succ)) := by
-  rw [Kernel.partialTraj_succ_eq_comp hab, ← Measure.comp_assoc, Kernel.partialTraj_succ_self,
-    Measure.compProd_eq_comp_prod, Measure.map_comp _ _ (MeasurableEquiv.measurable _)]
-  congr 1
-  ext x : 1
-  rw [Kernel.map_apply _ measurable_IicProdIoc, Kernel.map_apply _ (MeasurableEquiv.measurable _),
-    Kernel.prod_apply, Kernel.prod_apply, Kernel.map_apply _ (MeasurableEquiv.measurable _),
-    Kernel.id_apply, ← Measure.map_id (μ := Measure.dirac x), Measure.map_prod_map _ _ measurable_id
-      (MeasurableEquiv.measurable _), Measure.map_map measurable_IicProdIoc (by fun_prop),
-    Measure.map_id]
-  rfl
+  have hκ : Kernel.partialTraj κ b (b + 1) = (Kernel.id ×ₖ κ b).map
+      (((MeasurableEquiv.refl _).prodCongr (MeasurableEquiv.piSingleton b)).trans
+        (MeasurableEquiv.IicProdIoc b.le_succ)) := by
+    have h := Kernel.map_prod_map (Kernel.id : Kernel (Π i : Iic b, X i) _) (κ b) measurable_id
+      (MeasurableEquiv.piSingleton b).measurable
+    rw [Kernel.map_id] at h
+    rw [Kernel.partialTraj_succ_self, h, ← Kernel.map_comp_right _ (by fun_prop)
+      measurable_IicProdIoc]
+    rfl
+  rw [Kernel.partialTraj_succ_eq_comp hab, ← Measure.comp_assoc, hκ, Measure.compProd_eq_comp_prod]
+  exact (Measure.map_comp _ _ (MeasurableEquiv.measurable _)).symm
 
 /-- **Chain rule for the relative entropy of trajectories.** Let two processes have the laws `μ` and
 `ν` up to the time `a` and the transition kernels `κ n` and `η n`, which may depend on the whole
@@ -74,8 +75,8 @@ theorem klDiv_partialTraj_comp [∀ n, IsMarkovKernel (κ n)] [∀ n, IsMarkovKe
   | base => simp
   | succ b hab ih =>
     rw [partialTraj_succ_comp_measure κ hab, partialTraj_succ_comp_measure η hab,
-      Measure.klDiv_map_measurableEquiv, klDiv_compProd_eq_add, ih,
-      sum_Ico_succ_top hab, add_assoc]
+      Measure.klDiv_map_measurableEquiv, klDiv_compProd_eq_add]
+    rw [ih, sum_Ico_succ_top hab, add_assoc]
 
 /-- **Chain rule for the relative entropy of trajectories**, with the mean of the relative entropy
 of the transitions in each step. -/

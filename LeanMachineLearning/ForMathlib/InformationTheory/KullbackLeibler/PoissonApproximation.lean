@@ -56,7 +56,8 @@ private theorem ofReal_add_ofReal_le_sq {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1
   have h2 : p * log (p / (exp (-p) * p)) = p ^ 2 := by
     rcases eq_or_ne p 0 with h0 | h0
     · simp [h0]
-    · rw [div_mul_cancel_right₀ h0, exp_neg, inv_inv, log_exp, sq]
+    · rw [div_mul_cancel_right₀ h0, log_inv, log_exp]
+      ring
   have h3 : (1 - p) * log ((1 - p) / exp (-p)) ≤ 0 :=
     mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.2 hp1)
       (log_nonpos (div_nonneg (sub_nonneg.2 hp1) (exp_pos _).le) ((div_le_one (exp_pos _)).2 he))
@@ -78,8 +79,9 @@ theorem klDiv_map_toNat_poissonMeasure_le (p : ℝ≥0) (ν : Measure Bool) [IsP
   have := (Measure.isProbabilityMeasure_map_iff (μ := ν) hf.measurable.aemeasurable).2 inferInstance
   set η := (poissonMeasure p).comap Bool.toNat
   have hη (b : Bool) : η.real {b} = exp (-p) * (p : ℝ) ^ b.toNat := by
-    rw [measureReal_def, hf.comap_apply, Set.image_singleton, ← measureReal_def,
-      poissonMeasure_real_singleton]
+    have h : η.real {b} = (poissonMeasure p).real {b.toNat} := by
+      rw [measureReal_def, hf.comap_apply, Set.image_singleton, measureReal_def]
+    rw [h, poissonMeasure_real_singleton]
     cases b <;> simp
   have hfin : IsFiniteMeasure η := ⟨by rw [hf.comap_apply]; exact measure_lt_top _ _⟩
   have h1 : poissonMeasure p = η.map Bool.toNat +
@@ -98,9 +100,10 @@ theorem klDiv_map_toNat_poissonMeasure_le (p : ℝ≥0) (ν : Measure Bool) [IsP
       simpa [exp_ne_zero] using h0
   have hrest : klDiv 0 ((poissonMeasure p).restrict (Set.range Bool.toNat)ᶜ) =
       ENNReal.ofReal (1 - η.real Set.univ) := by
-    rw [klDiv_zero_left, Measure.restrict_apply_univ, prob_compl_eq_one_sub hf.measurableSet_range,
-      ENNReal.ofReal_sub _ measureReal_nonneg, ofReal_measureReal, ENNReal.ofReal_one,
-      hf.comap_apply, Set.image_univ]
+    have hu : η.real Set.univ = (poissonMeasure p).real (Set.range Bool.toNat) := by
+      rw [measureReal_def, hf.comap_apply, Set.image_univ, measureReal_def]
+    rw [klDiv_zero_left, Measure.restrict_apply_univ, hu,
+      ← probReal_compl_eq_one_sub hf.measurableSet_range, ofReal_measureReal]
   calc klDiv (ν.map Bool.toNat) (poissonMeasure p)
       ≤ klDiv (ν.map Bool.toNat) (η.map Bool.toNat) +
           klDiv 0 ((poissonMeasure p).restrict (Set.range Bool.toNat)ᶜ) := by
@@ -112,11 +115,11 @@ theorem klDiv_map_toNat_poissonMeasure_le (p : ℝ≥0) (ν : Measure Bool) [IsP
         exact klDiv_map_le _ _ hf.measurable
     _ ≤ ENNReal.ofReal (p ^ 2) := by
         have hu : η.real Set.univ = exp (-p) * (1 + p) := by
-          rw [← Finset.coe_univ, ← sum_measureReal_singleton, Fintype.sum_bool, hη, hη,
-            Bool.toNat_true, Bool.toNat_false]
+          rw [← Finset.coe_univ, ← sum_measureReal_singleton, Fintype.sum_bool]
+          simp only [hη, Bool.toNat_true, Bool.toNat_false]
           ring
-        rw [klDiv_eq_ofReal_sum_log_singleton hac, probReal_univ (μ := ν), Fintype.sum_bool, hp,
-          hν0, hη, hη, hu, Bool.toNat_true, Bool.toNat_false, pow_one, pow_zero, mul_one]
+        rw [klDiv_eq_ofReal_sum_log_singleton hac, probReal_univ (μ := ν), Fintype.sum_bool, hu]
+        simp only [hp, hν0, hη, Bool.toNat_true, Bool.toNat_false, pow_one, pow_zero, mul_one]
         exact ofReal_add_ofReal_le_sq p.coe_nonneg hp1
 
 /-- The relative entropy of the law of finitely many bits to the product of its marginals is the sum

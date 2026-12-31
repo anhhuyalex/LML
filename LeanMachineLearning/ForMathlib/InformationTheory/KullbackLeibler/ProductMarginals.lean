@@ -65,13 +65,14 @@ private theorem klDiv_pi_eq_add_fin {n : ℕ} {X : Fin n → Type*} [∀ i, Meas
         Measure.map_map ((measurable_pi_apply i).comp measurable_snd) e.measurable]
       rfl
     have := fun i ↦ hprob (ρ.map e).snd i
-    rw [← Measure.klDiv_map_measurableEquiv ρ (Measure.pi ν) e,
-      ← Measure.klDiv_map_measurableEquiv ρ (Measure.pi fun i ↦ ρ.map (Function.eval i)) e,
-      (measurePreserving_piFinSuccAbove ν 0).map_eq,
-      (measurePreserving_piFinSuccAbove (fun i ↦ ρ.map (Function.eval i)) 0).map_eq,
-      klDiv_prod_eq_add_mutualInfo, klDiv_prod_eq_add_mutualInfo, hfst, klDiv_self, zero_add,
-      ih (ρ.map e).snd, Fin.sum_univ_succAbove _ 0]
-    simp only [hsnd]
+    have hsplit (ν' : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (ν' i)] :
+        klDiv ρ (Measure.pi ν') = klDiv (ρ.map (Function.eval 0)) (ν' 0) +
+          klDiv (ρ.map e).snd (Measure.pi fun i ↦ ν' ((0 : Fin (n + 1)).succAbove i)) +
+            mutualInfo (ρ.map e) := by
+      rw [← Measure.klDiv_map_measurableEquiv ρ (Measure.pi ν') e,
+        (measurePreserving_piFinSuccAbove ν' 0).map_eq, klDiv_prod_eq_add_mutualInfo, hfst]
+    rw [hsplit ν, hsplit fun i ↦ ρ.map (Function.eval i), ih (ρ.map e).snd, klDiv_self]
+    simp only [hsnd, Fin.sum_univ_succAbove _ (0 : Fin (n + 1))]
     ring
 
 /-- **Relative entropy with respect to a product.** The relative entropy of a probability measure
@@ -91,11 +92,12 @@ theorem klDiv_pi_eq_add {ι : Type*} [Fintype ι] {X : ι → Type*} [∀ i, Mea
       ρ.map (Function.eval ((Fintype.equivFin ι).symm i)) := by
     rw [Measure.map_map (measurable_pi_apply i) e.symm.measurable]
     rfl
-  rw [← Measure.klDiv_map_measurableEquiv ρ (Measure.pi ν) e.symm,
-    ← Measure.klDiv_map_measurableEquiv ρ (Measure.pi fun i ↦ ρ.map (Function.eval i)) e.symm,
-    (measurePreserving_piCongrLeft ν (Fintype.equivFin ι).symm).symm.map_eq,
-    (measurePreserving_piCongrLeft (fun i ↦ ρ.map (Function.eval i))
-      (Fintype.equivFin ι).symm).symm.map_eq, klDiv_pi_eq_add_fin]
+  have he (ν' : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (ν' i)] :
+      klDiv ρ (Measure.pi ν') =
+        klDiv (ρ.map e.symm) (Measure.pi fun i ↦ ν' ((Fintype.equivFin ι).symm i)) := by
+    rw [← Measure.klDiv_map_measurableEquiv ρ (Measure.pi ν') e.symm,
+      (measurePreserving_piCongrLeft ν' (Fintype.equivFin ι).symm).symm.map_eq]
+  rw [he ν, he fun i ↦ ρ.map (Function.eval i), klDiv_pi_eq_add_fin]
   simp only [hm]
   rw [Equiv.sum_comp (Fintype.equivFin ι).symm fun i ↦ klDiv (ρ.map (Function.eval i)) (ν i)]
 
@@ -135,8 +137,8 @@ theorem klDiv_pi_map_eval_eq_ofReal (ρ : Measure (∀ i, A i)) [IsProbabilityMe
     · simp [h0]
     have hne (i : ι) : (ρ.map (Function.eval i)).real {x i} ≠ 0 :=
       ((lt_of_le_of_ne measureReal_nonneg h0.symm).trans_le (hle i x)).ne'
-    rw [hpi, log_div h0 (Finset.prod_ne_zero_iff.2 fun i _ ↦ hne i),
-      log_prod fun i _ ↦ hne i, mul_sub, Finset.mul_sum]
+    rw [hpi, log_div h0 (Finset.prod_ne_zero_iff.2 fun i _ ↦ hne i), log_prod fun i _ ↦ hne i]
+    rw [mul_sub, Finset.mul_sum]
   have h2 (i : ι) : ∑ x, ρ.real {x} * log ((ρ.map (Function.eval i)).real {x i}) =
       -labelEntropy ρ (Function.eval i) := by
     have h := integral_map (μ := ρ) (measurable_pi_apply i).aemeasurable

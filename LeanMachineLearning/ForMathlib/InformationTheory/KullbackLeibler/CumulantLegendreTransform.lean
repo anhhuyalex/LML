@@ -77,16 +77,15 @@ private theorem exists_forall_mul_integral_le (hY : Integrable Y μ) (hY0 : ∫ 
     have hfin : a * klDiv ν₁ μ + b * klDiv ν₂ μ ≠ ∞ := by finiteness
     have h3 := hc _ hprob (ne_top_of_le_ne_top hfin hle)
       ((hi₁.smul_measure_nnreal).add_measure hi₂.smul_measure_nnreal) (by
-        rw [integral_add_measure hi₁.smul_measure_nnreal hi₂.smul_measure_nnreal,
-          integral_smul_nnreal_measure, integral_smul_nnreal_measure, NNReal.smul_def,
-          NNReal.smul_def, ha, hb, smul_eq_mul, smul_eq_mul]
+        rw [integral_add_measure hi₁.smul_measure_nnreal hi₂.smul_measure_nnreal]
+        simp only [integral_smul_nnreal_measure, NNReal.smul_def, ha, hb, smul_eq_mul]
         change (m₂ - t) / (m₂ - m₁) * m₁ + (t - m₁) / (m₂ - m₁) * m₂ = t
         field_simp
         ring)
     have h4 := h3.trans (ENNReal.toReal_mono hfin hle)
-    rw [ENNReal.toReal_add (by finiteness) (by finiteness), ENNReal.toReal_mul,
-      ENNReal.toReal_mul, ENNReal.coe_toReal, ENNReal.coe_toReal, ha, hb, div_mul_eq_mul_div,
-      div_mul_eq_mul_div, ← add_div, le_div_iff₀ h12] at h4
+    rw [ENNReal.toReal_add (by finiteness) (by finiteness)] at h4
+    simp only [ENNReal.toReal_mul, ENNReal.coe_toReal, ha, hb, div_mul_eq_mul_div] at h4
+    rw [← add_div, le_div_iff₀ h12] at h4
     rw [div_le_div_iff₀ (by linarith) (by linarith)]
     linarith
   obtain ⟨ν, hν, hf, hi, hν2⟩ := h
@@ -120,7 +119,7 @@ theorem klDiv_cond_eq {S : Set Ω} (hS : NullMeasurableSet S μ) (h0 : μ S ≠ 
   have hllr : llr μ[|S] μ =ᵐ[μ[|S]] fun _ ↦ -log (μ.real S) := by
     have h1 := hac.ae_le (hd ▸ Measure.rnDeriv_withDensity₀ μ (aemeasurable_const.indicator₀ hS))
     filter_upwards [h1, ae_cond_mem₀ hS] with x hx hxS
-    rw [llr, hx, Set.indicator_of_mem hxS, ENNReal.toReal_inv, log_inv, measureReal_def]
+    simp only [llr, hx, Set.indicator_of_mem hxS, ENNReal.toReal_inv, log_inv, measureReal_def]
   rw [klDiv_of_ac_of_integrable hac ((integrable_const _).congr hllr.symm),
     integral_congr_ae hllr]
   simp
