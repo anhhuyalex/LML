@@ -1272,6 +1272,15 @@ Duplicates and generalizations (29 December, after the continuity results):
 - [x] Bulk coefficients (30 December): the box theorem needs side `i` larger than the exponent of the
   variable of direction `i` only, not than the degree. So one cross section serves every longitudinal degree
   in a fixed transverse degree, which the bulk pole needs. The paper states the degree condition.
+- [x] Proposition A.1 (30 December): `Ising.exists_bulk_coeff_rational_with_pole` (`IsingBulkPole.lean`).
+  Tree sums of the smaller cross sections are carried into the large one by `IsingResonantEmbedding.lean`.
+  Kept: transverse dimension two (the sign of the product formula needs at most four bonds per site) and the
+  field `ℂ` (positivity at `exp (π i / r)`); other characteristic zero fields by an embedding, when needed.
+  Left for Theorem 2.1: apply `algebraicIndependent_of_forall_exists_pole`, then transfer to the other series.
+- [x] Duplicate pass (30 December): the order bound on the tree sum existed twice; kept
+  `Matrix.sum_trees_mem_pow`. The extension by zero norm lemma moved to `HammingSingle.lean`.
+  LeanExplore timed out, so Tau Ceti was searched in the local tree only.
+- [ ] Split `IsingResonantCoupling.lean` (over 880 lines).
 - [ ] Unify the three encodings of a bond step: `Pi.single a + Pi.single b` (`IsingResonantDegree.lean`), the
   edge incidence indicator (`IsingMinimalTransition.lean`), `δ[V, A]` (`IsingHighTemperatureTransfer.lean`).
 - [ ] Private helpers with one caller, made public at the second: `map_mem_map_idealOfVars_pow`,

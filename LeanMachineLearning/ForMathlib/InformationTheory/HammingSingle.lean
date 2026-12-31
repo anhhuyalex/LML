@@ -9,12 +9,13 @@ public import Mathlib.InformationTheory.Hamming
 public import Mathlib.Algebra.BigOperators.Pi
 
 /-!
-# Supports of sums of functions supported at one point
+# Supports of functions built from functions supported at one point
 
 ## Main results
 
 * `sum_pi_single_apply_ne_zero_iff`, `hammingNorm_sum_pi_single`: a sum of `Pi.single` at distinct
   points with nonzero values is supported exactly at these points.
+* `hammingNorm_extend_zero`: extension by zero along an injection keeps the Hamming norm.
 -/
 
 public section
@@ -45,3 +46,23 @@ theorem hammingNorm_sum_pi_single [Fintype V] [DecidableEq M] (hf : Function.Inj
   congr 1
   ext v
   rw [mem_filter_univ, sum_pi_single_apply_ne_zero_iff hf hc]
+
+/-- Extension by zero along an injection keeps the Hamming norm. -/
+theorem hammingNorm_extend_zero {α β γ : Type*} [Fintype α] [Fintype β] [Zero γ] [DecidableEq γ]
+    {g : α → β} (hg : Function.Injective g) (x : α → γ) :
+    hammingNorm (Function.extend g x 0) = hammingNorm x := by
+  classical
+  rw [hammingNorm, hammingNorm, ← card_image_of_injective _ hg]
+  congr 1
+  ext v
+  rw [mem_filter_univ, mem_image]
+  constructor
+  · intro hv
+    by_cases h : ∃ u, g u = v
+    · obtain ⟨u, rfl⟩ := h
+      rw [hg.extend_apply] at hv
+      exact ⟨u, (mem_filter_univ u).2 hv, rfl⟩
+    · exact absurd (Function.extend_apply' _ _ _ h) hv
+  · rintro ⟨u, hu, rfl⟩
+    rw [hg.extend_apply]
+    exact (mem_filter_univ u).1 hu

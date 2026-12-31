@@ -299,30 +299,6 @@ private lemma aeval_dir_map {R S : Type*} [CommRing R] [CommRing S] (f : R →+*
     MvPolynomial.ringHom_ext (fun c ↦ by simp) fun e ↦ by simp
   exact congrArg (· p) h
 
-/-- The tree sum of a configuration with `m + 1` flipped spins has order at least `m`. -/
-private lemma sum_trees_mem_idealOfVars_pow [DecidableEq E] {m : ℕ} (a b : E → V)
-    (ζ : k) {t : V → ZMod 2} (ht : hammingNorm t = m + 1) :
-    𝒫[a, b, ζ, t] ∈ idealOfVars E k ^ m := by
-  refine Ideal.sum_mem _ fun F hF ↦ Ideal.mul_mem_left _ _ ?_
-  obtain ⟨-, hFt, -, -, hcard⟩ := mem_filter.1 hF
-  have hsupp : ({v | t v ≠ 0} : Finset V) ⊆ F.image a ∪ F.image b := by
-    intro v hv
-    rw [mem_filter_univ, ← hFt, Finset.sum_apply] at hv
-    obtain ⟨e, he, hne⟩ := exists_ne_zero_of_sum_ne_zero hv
-    by_cases ha : v = a e
-    · exact mem_union_left _ (mem_image.2 ⟨e, he, ha.symm⟩)
-    by_cases hb : v = b e
-    · exact mem_union_right _ (mem_image.2 ⟨e, he, hb.symm⟩)
-    rw [Pi.add_apply, Pi.single_eq_of_ne ha, Pi.single_eq_of_ne hb, add_zero] at hne
-    exact absurd rfl hne
-  have hm : m ≤ #F := by
-    have := card_le_card hsupp
-    change hammingNorm t ≤ _ at this
-    omega
-  refine Ideal.pow_le_pow_right hm ?_
-  rw [← prod_const]
-  exact Ideal.prod_mem_prod fun e _ ↦ Ideal.subset_span ⟨e, rfl⟩
-
 /-- A rational series and a Laurent series which agree through the degree of `D` have logarithms
 with the same coefficient at `D`. -/
 private lemma coe_coeff_logOf_eq {σ : Type*} [CharZero k] {G : MvPowerSeries σ (RatFunc k)}
@@ -437,7 +413,7 @@ theorem exists_coeff_logOf_eigenvalue_first_residue [DecidableEq E] [CharZero k]
       simp [hζ.ne_zero m.succ_ne_zero, Nat.cast_add_one_ne_zero (R := k) m]) hQ0 (by omega)
     (fun d hd ↦ (hQ d (by omega)).2) (fun d hd ↦ by
       refine coeff_aeval_dir_eq_zero dir (Ideal.sum_mem _ fun t ht ↦ ?_) hd
-      have h := sum_trees_mem_idealOfVars_pow (E := E) a b ζ (mem_filter.1 ht).2
+      have h := Matrix.sum_trees_mem_pow (E := E) a b ζ (mem_filter.1 ht).2
       rw [two_mul, pow_add, pow_two]
       exact Ideal.mul_mem_mul h h) hD
   have h0 : (0 : Fin r →₀ ℕ).degree < 2 * m + 1 := by

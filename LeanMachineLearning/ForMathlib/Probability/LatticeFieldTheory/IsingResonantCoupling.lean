@@ -582,8 +582,9 @@ private lemma image_union_image_eq_support (a b : E → V) {F : Finset E}
   have h2 : v ≠ b e := fun hv ↦ h.2 (hv ▸ mem_image_of_mem b he)
   simp [h1, h2]
 
-/-- Every all odd spanning tree of `t`, with `m + 1` flipped spins, has `m` bonds. -/
-private lemma sum_trees_mem_pow [DecidableEq E] {k : Type*} [Field k] (a b : E → V) {m : ℕ}
+/-- The tree sum of `t`, with `m + 1` flipped spins, has order at least `m`: every all odd spanning
+tree of `t` has `m` bonds. -/
+theorem sum_trees_mem_pow [DecidableEq E] {k : Type*} [Field k] (a b : E → V) {m : ℕ}
     (ζ : k) {t : V → ZMod 2} (ht : hammingNorm t = m + 1) :
     𝒫[a, b, ζ, t] ∈ idealOfVars E k ^ m := by
   refine sum_mem fun F hF ↦ Ideal.mul_mem_left _ _ ?_

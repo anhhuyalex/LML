@@ -4078,11 +4078,50 @@ $\sigma \in \{-1, 1\}^\iota$.
   of unity of order $m + 1$ and $D$ a transverse monomial of degree $2m$. As a series in the longitudinal
   variable $p$, the coefficient of $\log \mu$ at $D$ is the expansion of $f(p) / (1 - p^{m+1})$ with $f$ regular
   at $\zeta$, and $f(\zeta)$ is the coefficient at $D$ of $\sum_{|t| = m + 1} P_t^2$. This is the statement on one
-  cross section; the passage to the bulk is not formalized.
+  cross section; Theorem~\ref{thm:bulk_coefficient_pole} passes to the bulk.
 \end{theorem}
 \begin{proof}\leanok
   The coefficients of $\mu$ in degrees below $2m$ are regular at $\zeta$, since $(1 - p^{m+1}) \mu$ vanishes there.
   Hence in degree $2m$ the logarithm differs from $\mu$ by a regular function.
+\end{proof}
+
+\begin{lemma}[Tree sums on an induced region]
+  \label{lem:tree_sums_induced_region}
+  \lean{Matrix.exists_embeddings_of_positions, Matrix.sum_trees_extend,
+    Matrix.aeval_sum_sq_trees_of_embedding, Matrix.sum_trees_mem_pow, hammingNorm_extend_zero}
+  \leanok
+  \uses{thm:coupling_sum_trees}
+  Let a bond graph be embedded in another one as the graph induced on its sites. Then the sum $P_t$ over the all
+  odd spanning trees of a configuration $t$ of the small graph equals that of $t$ extended by zero. Hence the sum
+  of $P_t^2$ over the configurations of a given weight of the small graph is the sum over those of the large one
+  which vanish off its sites. Two boxes of a lattice with the bond directions form such a pair. (Elementary; not
+  stated in the sources.)
+\end{lemma}
+\begin{proof}\leanok
+  A spanning tree of the support of $t$ uses only bonds between sites of the small graph, and all of these are
+  bonds of the small graph.
+\end{proof}
+
+\begin{theorem}[The bulk coefficients have poles; Li--Li--Qi--Sun, first paper, Proposition A.1]
+  \label{thm:bulk_coefficient_pole}
+  \lean{Ising.exists_bulk_coeff_rational_with_pole, Ising.exists_bulk_coeff_pole, Ising.exists_pole_of_far_faces,
+    Ising.exists_caterpillar_grid, Ising.card_grid_bonds_le_four, Ising.sum_single_caterpillar_grid}
+  \leanok
+  \uses{thm:log_eigenvalue_pole, thm:box_difference_residue, lem:tree_sums_induced_region,
+    thm:ising_transverse_stabilization, thm:first_residue_grid_nonzero}
+  For the three dimensional lattice let $\mu_m$ be the vacuum eigenvalue of the cross section of sides
+  $m \in \mathbb{N}^2$, and let $n \ge 1$. There is a rational function $f(p) / (1 - p^{2n+2})$, with $f$ regular
+  and nonzero at $p = e^{\pi i / (n+1)}$, whose expansion is
+  $\sum_{T \subseteq \{1, 2\}} (-1)^{|T|} [w_1^{2n+2} w_2^{2n}] \log \mu_{m - 1_T}$
+  for every cross section with $m_1 > 2n + 2$ and $m_2 > 2n$. By
+  Theorem~\ref{thm:ising_transverse_stabilization} this is the bulk coefficient. The paper counts translation
+  classes of configurations; here one caterpillar in the far corner suffices, since all terms have the same sign.
+  Differential transcendence of the high temperature series (their Theorem 2.1) is not yet proved.
+\end{theorem}
+\begin{proof}\leanok
+  Theorem~\ref{thm:log_eigenvalue_pole} applies to each of the four cross sections with $m = 2n + 1$. By
+  Lemma~\ref{lem:tree_sums_induced_region} their residues are sums over configurations of the largest one which
+  vanish on some of its far faces, so the alternating sum is nonzero by Theorem~\ref{thm:box_difference_residue}.
 \end{proof}
 
 \begin{lemma}[Minimal sets of the periodic square lattice]
