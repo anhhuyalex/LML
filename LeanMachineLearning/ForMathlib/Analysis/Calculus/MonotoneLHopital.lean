@@ -230,10 +230,8 @@ theorem continuousOn_and_monotoneOn_update_div (hS : S.OrdConnected) (ha : a ∈
         filter_upwards [self_mem_nhdsWithin] with x hx
         rw [id, Real.dist_eq, Real.dist_eq]
         rcases hc x hx with h | h
-        · rw [abs_of_neg (by linarith), abs_of_neg (by linarith)]
-          linarith
-        · rw [abs_of_pos (by linarith), abs_of_pos (by linarith)]
-          linarith
+        · rw [abs_of_neg (by linarith), abs_of_neg] <;> linarith
+        · rw [abs_of_pos (by linarith), abs_of_pos] <;> linarith
       · filter_upwards [self_mem_nhdsWithin] with x hx
         refine ⟨interior_subset (hcS x hx), ?_⟩
         rcases hc x hx with h | h

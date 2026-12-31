@@ -204,9 +204,11 @@ private theorem four_mul_two_mul_rpow_le (v x : ℝ≥0∞) :
   have h6 : (4 : ℝ≥0∞) * (3 / 2) = 6 := by
     rw [show (3 / 2 : ℝ≥0∞) = ((3 / 2 : ℝ≥0) : ℝ≥0∞) by simp]
     exact_mod_cast show (4 : ℝ≥0) * (3 / 2) = 6 by norm_num
-  rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ENNReal.mul_rpow_of_nonneg _ _ (by norm_num),
-    ← h6, mul_assoc, mul_assoc]
-  gcongr
+  calc 4 * (2 * v * x) ^ (2⁻¹ : ℝ) = 4 * 2 ^ (2⁻¹ : ℝ) * (v ^ (2⁻¹ : ℝ) * x ^ (2⁻¹ : ℝ)) := by
+        simp only [ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 zero_le_two : (0 : ℝ) ≤ 2⁻¹),
+          mul_assoc]
+    _ ≤ 4 * (3 / 2) * (v ^ (2⁻¹ : ℝ) * x ^ (2⁻¹ : ℝ)) := by gcongr
+    _ = 6 * (v ^ (2⁻¹ : ℝ) * x ^ (2⁻¹ : ℝ)) := by rw [h6]
 
 /-- A variable whose sum with a constant is sub-gamma, and the same for its negative, is
 integrable. -/
@@ -342,9 +344,9 @@ theorem expectedSup_sub_le_of_hasSubgammaMGF [IsZeroOrProbabilityMeasure μ] {a 
       ← lintegral_const_mul' 4 _ ENNReal.ofNat_ne_top,
       ← lintegral_const_mul' 6 _ ENNReal.ofNat_ne_top]
     exact lintegral_mono fun x => four_mul_two_mul_rpow_le v _
-  rw [lintegral_add_left measurable_const, lintegral_add_left hmeas, setLIntegral_const, hvol,
+  rw [lintegral_add_left measurable_const, lintegral_add_left hmeas,
     lintegral_const_mul' _ _ ENNReal.coe_ne_top]
-  simp only [mul_add, h4, ← mul_assoc (4 : ℝ≥0∞) c, ← add_assoc]
+  simp only [setLIntegral_const, hvol, mul_add, h4, ← mul_assoc (4 : ℝ≥0∞) c, ← add_assoc]
   exact add_le_add_left (add_le_add_right h6 _) _
 
 end ProbabilityTheory

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Concentration.ConvexDistance.Basic
 public import TauCeti.Probability.Concentration.EntropyMethod.WeaklySelfBounding
-import Mathlib.Analysis.InnerProductSpace.Projection.Minimal
+import TauCeti.Analysis.InnerProductSpace.Projection.MetricProj
 
 /-!
 # The squared convex distance is weakly self-bounding
@@ -40,6 +40,32 @@ namespace TauCeti
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {α : ι → Type*}
 
+omit [DecidableEq ι] in
+/-- The convex distance is the norm of the shortest vector `w` in the convex hull of the vectors of
+the disagreements, and `‖w‖² ≤ ⟪w, v⟫` for every vector `v` of the convex hull. -/
+private theorem exists_mem_convexHull_convexDistance_eq_norm [∀ i, DecidableEq (α i)]
+    {A : Set (∀ i, α i)} (hA : A.Nonempty) (x : ∀ i, α i) :
+    ∃ w ∈ convexHull ℝ ((fun y ↦ (WithLp.toLp 2 fun i ↦ if x i = y i then 0 else 1 :
+        EuclideanSpace ℝ ι)) '' A), (convexDistance A x).toReal = ‖w‖ ∧
+      ∀ v ∈ convexHull ℝ ((fun y ↦ (WithLp.toLp 2 fun i ↦ if x i = y i then 0 else 1 :
+        EuclideanSpace ℝ ι)) '' A), ‖w‖ ^ 2 ≤ ⟪w, v⟫ := by
+  set D : (∀ i, α i) → EuclideanSpace ℝ ι := fun y ↦
+    WithLp.toLp 2 fun i ↦ if x i = y i then 0 else 1 with hD
+  have hfin : (D '' A).Finite := by
+    refine (Set.finite_range fun s : ι → Bool ↦
+      (WithLp.toLp 2 fun i ↦ if s i then (0 : ℝ) else 1 : EuclideanSpace ℝ ι)).subset ?_
+    rintro _ ⟨y, -, rfl⟩
+    exact ⟨fun i ↦ decide (x i = y i), by simp [D]⟩
+  obtain ⟨w, hw, h⟩ := (hfin.isCompact_convexHull (𝕜 := ℝ)).exists_infDist_eq_dist
+    (hA.image _).convexHull 0
+  rw [dist_zero_left] at h
+  refine ⟨w, hw, ?_, fun v hv ↦ ?_⟩
+  · rw [convexDistance_eq_infDist_convexHull hA, ← h, ENNReal.toReal_ofReal infDist_nonneg]
+  have h1 := inner_sub_sub_nonpos_of_norm_sub_eq_infDist (convex_convexHull ℝ _) hw
+    (by rw [zero_sub, norm_neg, h]) v hv
+  rw [zero_sub, inner_neg_left, inner_sub_right, real_inner_self_eq_norm_sq] at h1
+  linarith
+
 /-- **The change of the squared convex distance in one coordinate.** There are numbers
 `0 ≤ w i ≤ 1` whose squares have the sum `f x`, the squared convex distance, such that a change of
 the coordinate `i` decreases `f` by at most `2 w i - (w i)²`. -/
@@ -53,27 +79,9 @@ theorem exists_convexDistance_sq_le_update_add (A : Set (∀ i, α i)) (x : ∀ 
   -- the vectors of the disagreements, and the shortest vectors of their convex hulls
   let D (x y : ∀ i, α i) : EuclideanSpace ℝ ι := WithLp.toLp 2 fun i ↦ if x i = y i then 0 else 1
   let K (x : ∀ i, α i) : Set (EuclideanSpace ℝ ι) := convexHull ℝ (D x '' A)
-  have hfin (x) : (D x '' A).Finite := by
-    refine (Set.finite_range fun s : ι → Bool ↦
-      (WithLp.toLp 2 fun i ↦ if s i then (0 : ℝ) else 1 : EuclideanSpace ℝ ι)).subset ?_
-    rintro _ ⟨y, -, rfl⟩
-    exact ⟨fun i ↦ decide (x i = y i), by simp [D]⟩
-  have hKne (x) : (K x).Nonempty := (hA.image _).convexHull
-  have hmin (x) : ∃ w ∈ K x, (convexDistance A x).toReal = ‖w‖ ∧ ∀ v ∈ K x, ‖w‖ ≤ ‖v‖ := by
-    obtain ⟨w, hw, h⟩ := ((hfin x).isCompact_convexHull (𝕜 := ℝ)).exists_infDist_eq_dist (hKne x) 0
-    rw [dist_zero_left] at h
-    refine ⟨w, hw, ?_, fun v hv ↦ ?_⟩
-    · rw [convexDistance_eq_infDist_convexHull hA, ← h, ENNReal.toReal_ofReal infDist_nonneg]
-    · rw [← h, ← dist_zero_left]
-      exact infDist_le_dist_of_mem hv
-  obtain ⟨w, hwK, hwd, hwmin⟩ := hmin x
-  have hvar (v) (hv : v ∈ K x) : ‖w‖ ^ 2 ≤ ⟪w, v⟫ := by
-    have h := (norm_eq_iInf_iff_real_inner_le_zero (convex_convexHull ℝ _) (u := 0) hwK).1 ?_ v hv
-    · rw [zero_sub, inner_neg_left, inner_sub_right, real_inner_self_eq_norm_sq] at h
-      linarith
-    · have : Nonempty (K x) := ⟨⟨w, hwK⟩⟩
-      refine le_antisymm (le_ciInf fun v ↦ by simpa using hwmin v v.property) ?_
-      exact ciInf_le ⟨0, by rintro _ ⟨v, rfl⟩; exact norm_nonneg _⟩ (⟨w, hwK⟩ : K x)
+  have hmin (x) : ∃ w ∈ K x, (convexDistance A x).toReal = ‖w‖ ∧ ∀ v ∈ K x, ‖w‖ ^ 2 ≤ ⟪w, v⟫ :=
+    exists_mem_convexHull_convexDistance_eq_norm hA x
+  obtain ⟨w, hwK, hwd, hvar⟩ := hmin x
   have hcoord (i : ι) (v) (hv : v ∈ K x) : 0 ≤ v i ∧ v i ≤ 1 := by
     have h : K x ⊆ (EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ) ⁻¹' Icc 0 1 := by
       refine convexHull_min ?_ ((convex_Icc 0 1).linear_preimage
