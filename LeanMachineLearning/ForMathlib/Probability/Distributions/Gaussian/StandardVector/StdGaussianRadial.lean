@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import Mathlib.MeasureTheory.Integral.Gamma
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
-public import TauCeti.Probability.Distributions.Gaussian.Density
+import TauCeti.Probability.Distributions.Gaussian.Density
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Norm.Moments
 

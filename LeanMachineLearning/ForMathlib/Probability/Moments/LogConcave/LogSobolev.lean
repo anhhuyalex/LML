@@ -8,12 +8,10 @@ module
 public import Mathlib.Analysis.Convex.Strong.Basic
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.Probability.Moments.SubGaussian
-public import TauCeti.Probability.Concentration.Poincare.LogSobolev
+public import TauCeti.MeasureTheory.Integral.Entropy.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Tilted
 import TauCeti.MeasureTheory.Integral.Entropy.RelativeEntropy
-import TauCeti.Probability.Concentration.Poincare.CompactSupport
 import TauCeti.Probability.Concentration.Poincare.Herbst
-import LeanMachineLearning.ForMathlib.Analysis.Calculus.DescendingSlope
 import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.GibbsVariational
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
 import LeanMachineLearning.ForMathlib.Topology.MetricSpace.QuadraticInfConvolution

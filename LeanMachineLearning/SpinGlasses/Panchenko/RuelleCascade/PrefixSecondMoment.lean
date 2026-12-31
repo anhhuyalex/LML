@@ -7,7 +7,6 @@ module
 
 public import LeanMachineLearning.ForMathlib.Data.Fin.CommonPrefix
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.InfinitePi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions

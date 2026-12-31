@@ -6,11 +6,9 @@ Authors: LML Contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
-public import TauCeti.Probability.Concentration.ConvexDistance.Inequality
 public import Mathlib.MeasureTheory.Measure.Real
-import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
-import Mathlib.MeasureTheory.Group.Arithmetic
-import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+public import TauCeti.Probability.Concentration.ConvexDistance.Basic
+import TauCeti.Probability.Concentration.ConvexDistance.Inequality
 
 /-!
 # Consequences of Talagrand's convex distance inequality

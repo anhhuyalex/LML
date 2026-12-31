@@ -8,7 +8,6 @@ module
 import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.GibbsVariational
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
 public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 public import Mathlib.Probability.Distributions.Bernoulli
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LogLikelihoodRatio

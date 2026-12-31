@@ -5,18 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.InvNat
 import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.SumEdgeFinset
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EqOffSet
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
 import LeanMachineLearning.ForMathlib.Probability.Combinatorics.LocallyTreeLike
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Binomial
-import TauCeti.Probability.Distributions.SetBernoulli
-import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
 public import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 public import Mathlib.Probability.Combinatorics.BinomialRandomGraph.Defs
-public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.EdgeCount -- shake: keep
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 

@@ -7,7 +7,6 @@ module
 
 import LeanMachineLearning.ForMathlib.Analysis.Semigroups.CovarianceIdentity
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import TauCeti.Analysis.Semigroups.Generator.Closed
 public import Mathlib.Analysis.InnerProductSpace.LinearPMap
 public import TauCeti.Analysis.Semigroups.Dissipative.Basic
 import LeanMachineLearning.ForMathlib.Analysis.Semigroups.DissipativeDecay

@@ -7,7 +7,6 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.PrefixSecondMoment
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
 import LeanMachineLearning.ForMathlib.Order.MonotoneExtension
 import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 public import TauCeti.MeasureTheory.Integral.Bind
