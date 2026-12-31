@@ -2233,6 +2233,7 @@ public import LeanMachineLearning.ForMathlib.Probability.SupremumBoundedDifferen
 public import LeanMachineLearning.ForMathlib.Probability.SymmetricHalfspaces
 public import LeanMachineLearning.ForMathlib.Probability.TransportPoincare
 public import LeanMachineLearning.ForMathlib.Probability.TransportTensorization
+public import LeanMachineLearning.ForMathlib.Probability.TwoSidedTransportCost
 public import LeanMachineLearning.ForMathlib.Probability.UniformDeviationConvergence
 public import LeanMachineLearning.ForMathlib.Probability.UniformGlivenkoCantelli
 public import LeanMachineLearning.ForMathlib.Probability.UniformLawLowerBound
