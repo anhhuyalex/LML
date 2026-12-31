@@ -4688,6 +4688,129 @@ For $0\le b\le a$, $(\sqrt a-\sqrt b)^2a\le(a-b)^2$. So $\sum_i(\sqrt Z-\sqrt{Z_
 Exercises~3.1 (the mean of a chi variable), 3.9 (the variance of the number of triangles) and 3.16 (the inequality of Lidskii, or Hoffman and Wielandt) are in Tau~Ceti. So is the limit in Exercise~3.12, that $\mathcal G(n,c\log n/n)$ is connected with probability tending to $1$ for $c>1$; the explicit bound of the exercise is not formalized. The variance bounds for order statistics in Exercises~3.3 and~3.6 are in Theorem~\ref{thm:vanhandel:order-statistics}. The explicit computations for exponential and uniform variables and the limit law of the jackknife estimate are not formalized. For Exercise~3.21 see Theorem~\ref{thm:vanhandel:poisson-poincare}, and for Exercise~3.19 see Section~\ref{sec:boucheron:variance}. Exercises~3.22 and~3.24 are proved for a wider class of functions and for countable index sets. In Exercise~3.20 the condition $W\ge0$ is missing: for $Z=0$ and $W=-1$ the hypothesis is true and the claim $0\le-1$ is false. Exercises~3.13, 3.14 and~3.15 are not formalized.
 \end{remark}
 
+\section{The exercises of Chapter~4}\label{sec:boucheron:exercises-four}
+
+As before, $D(\nu\|\mu)$ is the relative entropy.
+
+\begin{theorem}[Uniquely decodable codes]\label{thm:boucheron:uniquely-decodable}
+  \lean{InformationTheory.IsUniquelyDecodable.exists_isPrefixCode_length_eq,
+        InformationTheory.IsUniquelyDecodable.labelEntropy_le_log_mul_expectedLength}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercises~4.1 and~4.2, there for a countable set of symbols}
+Let $\phi$ be a uniquely decodable code for a finite set of symbols, over an alphabet with $D$ letters. Then there is a prefix code with the same lengths. If $X$ is a random symbol, then $H(X)\le\log D\;\mathbb E|\phi(X)|$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The inequality $\sum_xD^{-|\phi(x)|}\le1$ of Kraft and McMillan is in Mathlib (\texttt{InformationTheory.IsUniquelyDecodable.finsetSum\_one\_div\_card\_pow\_length\_le\_one}). By its converse, which is in Tau~Ceti, there is a prefix code with these lengths. For prefix codes the entropy bound is in Tau~Ceti.
+\end{proof}
+
+\begin{theorem}[Chain rule for the relative entropy of trajectories]\label{thm:boucheron:trajectory-chain-rule}
+  \lean{InformationTheory.klDiv_partialTraj_comp,
+        InformationTheory.klDiv_partialTraj_comp_eq_add_sum_lintegral}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~4.4}
+Let two processes have the laws $\mu$ and $\nu$ up to the time $a$ and the transition kernels $\kappa_n$ and $\eta_n$, which may depend on the whole past. Let $P_n$ and $Q_n$ be their laws up to the time $n$. Then for $a\le b$
+\[
+  D(P_b\|Q_b)=D(\mu\|\nu)+\sum_{n=a}^{b-1}\int D\bigl(\kappa_n(x)\,\big\|\,\eta_n(x)\bigr)\,dP_n(x),
+\]
+if the spaces are countable or countably generated. On arbitrary measurable spaces the integral is replaced by $D(P_n\otimes\kappa_n\|P_n\otimes\eta_n)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The law $P_{n+1}$ is the image of $P_n\otimes\kappa_n$ under a measurable equivalence. Use the chain rule for two factors and induction on $b$.
+\end{proof}
+
+\begin{theorem}[Relative entropy and finite partitions]\label{thm:boucheron:kl-finite-partitions}
+  \lean{InformationTheory.klDiv_eq_iSup_simpleFunc}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~4.10, second part}
+For finite measures $\mu,\nu$ on any measurable space, $D(\mu\|\nu)$ is the supremum of $D(\mu\circ g^{-1}\|\nu\circ g^{-1})$ over the measurable functions $g$ with finitely many values in $\mathbb N$, that is, over the finite measurable partitions.
+\end{theorem}
+\begin{proof}
+  \leanok
+The supremum is at most $D(\mu\|\nu)$ by the data processing inequality. For the other bound, $D(\mu\|\nu)$ is the supremum of $\int f\,d\mu-\int(e^f-1)\,d\nu$ over the bounded measurable functions $f$. By dominated convergence it is enough to take simple functions $f$. For such an $f$ with labelled values, the expression is one of the variational lower bounds of $D(\mu\circ g^{-1}\|\nu\circ g^{-1})$, where $g$ gives the labels.
+\end{proof}
+
+\begin{theorem}[Relative entropy to a product measure]\label{thm:boucheron:kl-product}
+  \lean{InformationTheory.klDiv_pi_eq_add,
+        InformationTheory.klDiv_pi_map_eval_eq_ofReal}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~4.12, there for two factors; the formula with Shannon entropies is a step of Exercise~4.15}
+Let $\rho$ be a probability measure on a finite product of measurable spaces, with the marginals $\rho_i$, and let $\nu_i$ be probability measures. Then
+\[
+  D\Bigl(\rho\Big\|\bigotimes_i\nu_i\Bigr)=D\Bigl(\rho\Big\|\bigotimes_i\rho_i\Bigr)+\sum_iD(\rho_i\|\nu_i).
+\]
+For finite sets, $D(\rho\|\bigotimes_i\rho_i)=\sum_iH(\rho_i)-H(\rho)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For two factors the formula is in Tau~Ceti. Apply it to the first factor and the product of the others, for $\nu_i$ and for $\rho_i$, and use induction. The second formula is a computation with finite sums.
+\end{proof}
+
+\begin{theorem}[The law of rare events in relative entropy]\label{thm:boucheron:rare-events-kl}
+  \lean{InformationTheory.klDiv_map_toNat_poissonMeasure_le,
+        InformationTheory.klDiv_map_sum_toNat_poissonMeasure_le}
+  \leanok
+  \uses{thm:boucheron:kl-product}
+\litsource{Boucheron--Lugosi--Massart, Exercise~4.15}
+Let $X_1,\dots,X_n$ be Bernoulli variables, not necessarily independent, with $\mathbb P(X_i=1)=p_i$, and let $P$ be the law of $\sum_iX_i$. Then
+\[
+  D\Bigl(P\Big\|\mathrm{Po}\Bigl(\sum_ip_i\Bigr)\Bigr)\le\sum_ip_i^2+\sum_iH(X_i)-H(X_1,\dots,X_n).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The Poisson law is the image of $\bigotimes_i\mathrm{Po}(p_i)$ under the sum. By the data processing inequality it is enough to bound the relative entropy of the law of $(X_i)$ to this product. By Theorem~\ref{thm:boucheron:kl-product} it is $\sum_iH(X_i)-H(X)$ plus the relative entropies of the Bernoulli laws to $\mathrm{Po}(p_i)$. One of these is $p\log\frac p{pe^{-p}}+(1-p)\log\frac{1-p}{e^{-p}}\le p^2$, since $1-p\le e^{-p}$.
+\end{proof}
+
+\begin{theorem}[The Legendre transform as a least relative entropy]\label{thm:boucheron:cumulant-legendre}
+  \lean{InformationTheory.iSup_mul_sub_log_integral_exp_eq_iInf_klDiv,
+        InformationTheory.klDiv_cond_eq}
+  \leanok
+  \uses{thm:boucheron:exp-moment-duality}
+\litsource{Boucheron--Lugosi--Massart, Exercise~4.13}
+Let $Z$ be integrable for the probability measure $\mu$, and let $t\ge\mathbb E_\mu Z$. Then
+\[
+  \sup_{\lambda}\bigl(\lambda t-\log\mathbb E_\mu e^{\lambda Z}\bigr)=\inf\bigl\{D(\nu\|\mu):\mathbb E_\nu Z\ge t\bigr\},
+\]
+with the supremum over the real $\lambda$ with $\mathbb E_\mu e^{\lambda Z}<\infty$, and the infimum over the probability measures $\nu$ for which $Z$ is integrable. Both sides may be infinite, and no exponential moment is assumed.
+\end{theorem}
+\begin{proof}
+  \leanok
+Since $\lambda\mathbb E_\nu Z\le D(\nu\|\mu)+\log\mathbb E_\mu e^{\lambda Z}$, the left side is at most the right side for $\lambda\ge0$. For $\lambda<0$ the expression is at most $0$ by Jensen's inequality. For the other bound let $c$ be smaller than the infimum. Suppose first that $\mathbb E_\nu Z>t$ for some $\nu$ with $D(\nu\|\mu)<\infty$. The least relative entropy is a convex function of the mean, so there is a supporting line: a number $\lambda$ with $\lambda\mathbb E_\nu Z\le D(\nu\|\mu)+\lambda t-c$ for all $\nu$. By Theorem~\ref{thm:boucheron:exp-moment-duality} this means $\log\mathbb E_\mu e^{\lambda Z}\le\lambda t-c$. If there is no such $\nu$, then $Z\le t$ almost surely, and $\mathbb E_\mu e^{\lambda(Z-t)}\to\mu(Z=t)$ for $\lambda\to\infty$. The law $\mu(\,\cdot\mid Z=t)$ has the relative entropy $-\log\mu(Z=t)$, so $\mu(Z=t)<e^{-c}$.
+\end{proof}
+
+\begin{theorem}[Moments of seminorms under a log-concave law]\label{thm:boucheron:log-concave-moments}
+  \lean{Seminorm.eLpNorm_le_mul_eLpNorm,
+        LinearMap.eLpNorm_le_mul_eLpNorm}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~4.18, there for linear functionals, $q=2$, and the uniform law on a convex body with $\mathbb EX=0$}
+Let $\mu$ be a log-concave probability measure, or any probability measure with the Pr\'ekopa--Leindler property, and let $N$ be a seminorm or the absolute value of a linear functional. For $r\ge1$ and $0<q\le\infty$,
+\[
+  \|N\|_{L^r(\mu)}\le e\,9^{1/q}\,r\,\|N\|_{L^q(\mu)}.
+\]
+For $q=2$ the constant is $3e\,r$. The mean need not be $0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By Borell's lemma, $\mu(N\ge u)\le e^{1-u/s}$ with $s=9^{1/q}\|N\|_{L^q}$. This is in Tau~Ceti. Hence $\int N^r\,d\mu\le e\,\Gamma(r+1)\,s^r\le(e\,r\,s)^r$.
+\end{proof}
+
+\begin{remark}[The other exercises of Chapter~4]\label{rem:boucheron:exercises-four}
+  \lean{Measurable.exists_isPrefixCode_log_mul_expectedLength_le,
+        TauCeti.sum_mul_log_div_le,
+        TauCeti.isLeast_measureReal_ne_of_isCoupling,
+        IsCompact.add,
+        InformationTheory.klDiv_trim_le,
+        TauCeti.klDiv_smul_add_smul_le,
+        TauCeti.Probability.tvDist_poissonBinomialMeasure_le_two_mul_sum_sq,
+        MeasureTheory.Measure.HasPrekopaLeindler.measure_compl_smul_le}
+  \leanok
+  \uses{lem:boucheron:loomis-whitney,thm:lattice_isoperimetry,thm:boucheron:brunn-minkowski}
+\litsource{Boucheron--Lugosi--Massart, Exercises~4.2, 4.3, 4.5--4.11, 4.14 and~4.16--4.19}
+The code within one letter of the entropy (4.2), the log-sum inequality (4.3), the total variation distance as a least probability of disagreement (4.5), the convexity of the relative entropy (4.11), Le~Cam's inequality (4.14) and Borell's lemma (4.17) are in Tau~Ceti. The distance of Mathlib is twice the one of the book. The compactness of a sum of compact sets (4.9) and the monotonicity of the relative entropy in the $\sigma$-algebra (4.10) are in Mathlib. For Exercise~4.6 see Lemma~\ref{lem:boucheron:loomis-whitney}, for Exercise~4.7 Theorem~\ref{thm:lattice_isoperimetry}, and for Exercise~4.8 Theorem~\ref{thm:boucheron:combinatorial-entropy}. Exercises~4.16 and~4.19 are special cases of the inequalities of Pr\'ekopa and Leindler and of Brunn and Minkowski, see Theorem~\ref{thm:boucheron:brunn-minkowski}; the proofs that the book asks for are not formalized. In Exercise~4.18 the strict inequality is false for $y=0$, where both sides are $0$.
+\end{remark}
+
 \section{Statements of the book formalized elsewhere}\label{sec:boucheron:elsewhere}
 
 The following statements of the book are available in Tau~Ceti, or in other chapters of this library.
@@ -5013,6 +5136,7 @@ See Tau~Ceti.
 \item Section~4.5: the base $b$ of the logarithm is called an arbitrary positive number, but it must be greater than $1$. For $b<1$ the entropy $\log_b|T(x)|$ is negative as soon as $T(x)$ has two elements, and then $\operatorname{Var}Z\le\mathbb EZ$ is false.
 \item Corollary~4.6 is stated for an arbitrary class of sets. For an uncountable class the number of traces need not be measurable; Theorem~\ref{thm:boucheron:vc-entropy} has a countable class for the bound of the variance.
 \item Theorem~4.21: the first inequality $a\le h(a,\frac{1-a}N)$ is false for $a=\frac1{N+1}$; see Remark~\ref{rem:boucheron:birge}.
+\item Exercise~4.18: the inequality cannot be strict for $y=0$; see Remark~\ref{rem:boucheron:exercises-four}.
 \item Theorem~5.3: the bound for the lower tail is false; see Remark~\ref{rem:boucheron:mean-squared-drops-lower}.
 \item Proof of Theorem~5.15: $\sum_{m\ge1}e^{-\theta m}$ is $1/(e^\theta-1)$ and not $e^\theta/(e^\theta-1)$, which is the sum over $m\ge0$. For $\theta=\log2$ the two values are $1$ and $2$. The statement is not affected; see Theorem~\ref{thm:boucheron:lasso}.
 \item Theorem~6.21: the first bound is stated for all $\lambda\ge0$, but for $c_+>0$ it needs $c_+\lambda<1$. For $c_+\lambda>1$ its right-hand side is negative as soon as $a\,\mathbb EZ+b>0$, and the left-hand side is nonnegative by Jensen's inequality. An example is one fair bit $Z$ with $a=1$, $b=0$ and $\lambda=6$, where the bound says $\log\cosh3\le-9$. The tail bound is correct; see Theorem~\ref{thm:boucheron:self-bounding-tails}.

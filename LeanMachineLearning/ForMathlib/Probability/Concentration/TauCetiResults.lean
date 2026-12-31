@@ -8,9 +8,12 @@ module
 public import TauCeti.Analysis.Fourier.BooleanCube.EdgeIsoperimetric
 public import TauCeti.Analysis.Fourier.BooleanCube.Hypercontractivity
 public import TauCeti.Analysis.Matrix.HoffmanWielandt
+public import TauCeti.Analysis.MeanInequalities.LogSum
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Sharp
 public import TauCeti.MeasureTheory.Integral.Entropy.Han
+public import TauCeti.MeasureTheory.Measure.TotalVariation.Coupling
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Rearrangement
+public import TauCeti.Probability.Approximation.Poisson.LeCam
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.ConnectivityThreshold
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.TriangleCount
 public import TauCeti.Probability.Concentration.EntropyMethod.Marton
@@ -45,6 +48,11 @@ Lugosi and Massart:
   random graph above the threshold (Exercise 3.12, without the explicit bound);
 * `Matrix.IsHermitian.sum_sq_eigenvalues₀_sub_le_frobenius_norm_sub_sq`: the inequality of Hoffman
   and Wielandt (Exercise 3.16);
+* `TauCeti.sum_mul_log_div_le`: the log-sum inequality (Exercise 4.3);
+* `TauCeti.isLeast_measureReal_ne_of_isCoupling`: the total variation distance as a least
+  probability of disagreement (Exercise 4.5);
+* `TauCeti.Probability.tvDist_poissonBinomialMeasure_le_two_mul_sum_sq`: Le Cam's inequality
+  (Exercise 4.14);
 * `TauCeti.sum_card_filter_add_single_mem_le_card_mul_logb` and
   `TauCeti.two_mul_dens_mul_logb_inv_le_totalInfluence`: the edge isoperimetric inequality of the
   cube (Theorems 4.2 and 4.3);

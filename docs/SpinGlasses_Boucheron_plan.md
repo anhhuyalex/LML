@@ -62,6 +62,13 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Exercise 3.18 | done, corrected (tail of `√Z`): `EfronSteinQuantiles.lean`; counterexample to the printed bound: `Concentration/SelfBoundingTailCounterexample.lean` |
 | Exercises 3.20, 3.23 | done: `Probability/SquareRootVariance.lean`; 3.20 needs `W ≥ 0` |
 | Exercises 3.22, 3.24 | done before: `Distributions/LaplacePoincare.lean`, `Gaussian/SupremumVariance.lean` |
+| Exercises 4.1, 4.2 | done: `InformationTheory/Coding/UniquelyDecodableLength.lean`, from Mathlib (Kraft–McMillan) and Tau Ceti (converse, prefix codes). Kept: finitely many symbols, because Tau Ceti's converse is for finite index sets |
+| Exercise 4.4 | done: `KullbackLeibler/TrajectoryChainRule.lean`, for kernels that depend on the past and any starting time. The form with an integral needs countable or countably generated spaces, the other form does not |
+| Exercise 4.10 | done: `KullbackLeibler/FinitePartitions.lean`, for finite measures on any measurable space |
+| Exercises 4.12, 4.15 | done: `KullbackLeibler/ProductMarginals.lean` (finitely many factors), `KullbackLeibler/PoissonApproximation.lean` (dependent variables) |
+| Exercise 4.13 | done: `KullbackLeibler/CumulantLegendreTransform.lean`, without exponential moments. Kept: `Y` integrable and `t` at least the mean; for smaller `t` the infimum is 0 and the supremum need not be |
+| Exercise 4.18 | done, not strict: `MeasureTheory/Measure/LogConcaveMoments.lean`, for seminorms, all `q > 0`, and measures that need not be centered. Kept: `r ≥ 1`, because the constant is proportional to `r` |
+| Exercises 4.3, 4.5–4.9, 4.11, 4.14, 4.16, 4.17, 4.19 | in Mathlib, Tau Ceti or LML; see the blueprint remark "The other exercises of Chapter 4". Not formalized: the alternative proofs of 4.16 and 4.19, and the question in 4.17 about weaker assumptions |
 | 3.19 and (3.6), 3.22, Exercises 3.19, 3.22 | **done**: `Analysis/SpecialFunctions/DoublingInequality.lean`, `Moments/HerbstIteration.lean` (sharp constant, integrability proved), `Moments/Variance.lean` (`variance_integral_prod_right_le`, `integral_mul_variance_sqrt_le`), `HazardRatePoincare.lean`; new: `Moments/PoincareExponential.lean`, exponential moments of Lipschitz functions under any Poincaré inequality. `LogConcave/Herbst.lean` keeps its own proof: it covers functions that are Lipschitz only on a convex set |
 | 4.1, 4.9, 4.10, 4.22 | Tau Ceti: `Integral/Entropy/{Han,Pi}.lean` |
 | 4.2–4.4, 4.11, 4.12 (edge isoperimetry, biased cube) | Tau Ceti: `Fourier/BooleanCube/EdgeIsoperimetric.lean` for the uniform cube; the biased forms 4.11 and 4.12 are done in LML: `Probability/Combinatorics/EntropyIsoperimetry.lean`, from an inequality for the sections of a set in any product of probability spaces |
@@ -165,8 +172,8 @@ A second pass compared each statement with the wording of the book. State:
    influences only), 12.7, 13.1 (drift, integral up to `δ / 2`).
 2. The blueprint has all of them in the sections "Additions to Chapters 2 to 13" and "Statements of the book
    formalized elsewhere".
-3. Open: the exercises. Chapters 2 and 3 are done except for the parts marked open in their rows. About 180 exercises of
-   Chapters 4 to 15 have no row. Many are in Mathlib, Tau Ceti or LML.
+3. Open: the exercises. Chapters 2 to 4 are done except for the parts marked open in their rows. About 165 exercises of
+   Chapters 5 to 15 have no row. Many are in Mathlib, Tau Ceti or LML.
 
 Kept, with the reason:
 
