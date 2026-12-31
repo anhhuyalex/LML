@@ -28,6 +28,8 @@ least `k` pivotal elements, then `Φ⁻¹(ℙ_p(S)) + √(2 k log (1 / p))` is n
 
 * `ProbabilityTheory.gaussianIsoperimetricProfile_setBernoulli_real_le`: the inequality with the
   mean of the square root of the number of pivotal elements.
+* `ProbabilityTheory.setBernoulli_real_mul_one_sub_le`: the same with the variance of the indicator
+  in place of the Gaussian isoperimetric function.
 * `ProbabilityTheory.sq_gaussianIsoperimetricProfile_setBernoulli_real_le`: the inequality between
   the probability of the boundary and the total influence.
 * `ProbabilityTheory.four_mul_sq_gaussianIsoperimetricProfile_setBernoulli_real_le`: the
@@ -40,7 +42,7 @@ least `k` pivotal elements, then `Φ⁻¹(ℙ_p(S)) + √(2 k log (1 / p))` is n
 ## References
 
 * S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities*, Oxford University Press
-  (2013), Corollaries 10.7 and 10.10, Theorem 10.11 and Remark 10.3.
+  (2013), Corollaries 10.7 and 10.10, Theorem 10.11, Remark 10.3 and Exercise 10.8.
 -/
 
 public section
@@ -108,6 +110,40 @@ theorem integral_ncard_mem_pivotalSet (u : Finset ι) (S : Set (Set ι)) (p : I)
   exact (integral_comp_ncard S p id).trans <| (integral_ncard _ p).trans
     (sum_congr rfl fun i hi => setBernoulli_real_mem_inter_pivotalSet hi S p)
 
+/-- From functions of independent bits to families of sets. If `α` vanishes at `0` and `1`, then
+only the pivotal elements of the random set contribute to the right-hand side of the inequality for
+the indicator function. -/
+private theorem apply_setBernoulli_real_le [DecidableEq ι] {α : ℝ → ℝ} (h0 : α 0 = 0)
+    (h1 : α 1 = 0) {c : ℝ} (hc : 0 ≤ c) {p : I} (S : Set (Set ι))
+    (h : ∀ f : (u → Bool) → ℝ, (∀ x, f x ∈ Icc (0 : ℝ) 1) →
+      α (∫ x, f x ∂Measure.pi fun _ => Ber(true, false, p)) ≤
+        ∫ x, √(α (f x) ^ 2 + ∑ i, if x i then c * (f x - f (update x i false)) ^ 2 else 0)
+          ∂Measure.pi fun _ => Ber(true, false, p)) :
+    α (setBer((u : Set ι), p).real S) ≤
+      √c * ∫ s, √({i ∈ s | s ∈ pivotalSet S i}.ncard : ℝ) ∂setBer((u : Set ι), p) := by
+  classical
+  rw [integral_comp_ncard S p Real.sqrt, integral_setBernoulli, setBernoulli_real_eq_integral_pi,
+    ← integral_const_mul]
+  refine (h _ fun q => ?_).trans_eq (integral_congr_ae (.of_forall fun q => ?_))
+  · by_cases h : Subtype.val '' {i | q i = true} ∈ S <;> simp [h]
+  · have h2 : α (S.indicator 1 (Subtype.val '' {i | q i = true})) = 0 := by
+      by_cases h : Subtype.val '' {i | q i = true} ∈ S <;> simp [h, h0, h1]
+    dsimp only
+    rw [h2, ← Real.sqrt_mul hc, ncard_eq_sum_ite]
+    simp only [mul_sum, zero_pow two_ne_zero, zero_add]
+    congr 1
+    refine sum_congr rfl fun i _ => ?_
+    have hm : (i : ι) ∈ Subtype.val '' {j : u | q j = true} ↔ q i = true :=
+      Subtype.val_injective.mem_set_image (a := i)
+    rw [image_val_setOfPred_update_false]
+    by_cases hq : q i = true
+    · have hi : insert (i : ι) (Subtype.val '' {j : u | q j = true}) =
+        Subtype.val '' {j : u | q j = true} := insert_eq_of_mem (hm.2 hq)
+      simp only [hq, ite_true, mem_inter_iff, Set.mem_ofPred_eq, hm, mem_pivotalSet, hi, true_and]
+      by_cases h1 : Subtype.val '' {j : u | q j = true} ∈ S <;>
+        by_cases h2 : Subtype.val '' {j : u | q j = true} \ {(i : ι)} ∈ S <;> simp [h1, h2]
+    · simp [hm, hq]
+
 /-- **The isoperimetric inequality of Tillich and Zémor** (Boucheron, Lugosi and Massart,
 Corollary 10.10, first part): the mean of the square root of the number of pivotal elements of the
 random set is at least `I(ℙ_p(S)) / √(2 log (1 / p))`. In the book `S` is increasing; the proof does
@@ -118,32 +154,26 @@ theorem gaussianIsoperimetricProfile_setBernoulli_real_le (u : Finset ι) (S : S
       √(2 * Real.log (1 / p)) *
         ∫ s, √({i ∈ s | s ∈ pivotalSet S i}.ncard : ℝ) ∂setBer((u : Set ι), p) := by
   classical
-  have hL : 0 ≤ 2 * Real.log (1 / (p : ℝ)) :=
-    mul_nonneg two_pos.le (by simpa using Real.log_nonpos p.property.1 p.property.2)
-  rw [integral_comp_ncard S p Real.sqrt, integral_setBernoulli, setBernoulli_real_eq_integral_pi,
-    ← integral_const_mul]
-  refine (gaussianIsoperimetricProfile_integral_pi_bool_le _ fun q => ?_).trans_eq
-    (integral_congr_ae (.of_forall fun q => ?_))
-  · by_cases h : Subtype.val '' {i | q i = true} ∈ S <;> simp [h]
-  · have h0 : gaussianIsoperimetricProfile
-        (S.indicator 1 (Subtype.val '' {i | q i = true})) = 0 := by
-      by_cases h : Subtype.val '' {i | q i = true} ∈ S <;> simp [h]
-    dsimp only
-    rw [h0, ← Real.sqrt_mul hL, ncard_eq_sum_ite]
-    simp only [mul_sum, zero_pow two_ne_zero, zero_add]
-    congr 1
-    refine sum_congr rfl fun i _ => ?_
-    have hm : (i : ι) ∈ Subtype.val '' {j : u | q j = true} ↔ q i = true :=
-      Subtype.val_injective.mem_set_image (a := i)
-    rw [image_val_setOfPred_update_false,
-      bernoulliMeasure_real_apply_singleton_left _ (by decide)]
-    by_cases hq : q i = true
-    · have hi : insert (i : ι) (Subtype.val '' {j : u | q j = true}) =
-        Subtype.val '' {j : u | q j = true} := insert_eq_of_mem (hm.2 hq)
-      simp only [hq, ite_true, mem_inter_iff, Set.mem_ofPred_eq, hm, mem_pivotalSet, hi, true_and]
-      by_cases h1 : Subtype.val '' {j : u | q j = true} ∈ S <;>
-        by_cases h2 : Subtype.val '' {j : u | q j = true} \ {(i : ι)} ∈ S <;> simp [h1, h2]
-    · simp [hm, hq]
+  refine apply_setBernoulli_real_le gaussianIsoperimetricProfile_zero
+    gaussianIsoperimetricProfile_one
+    (mul_nonneg two_pos.le (by simpa using Real.log_nonpos p.property.1 p.property.2)) S
+    fun f hf => ?_
+  simpa only [bernoulliMeasure_real_apply_singleton_left _ (show true ≠ false by decide)] using
+    gaussianIsoperimetricProfile_integral_pi_bool_le (fun _ : u => Ber(true, false, p)) hf
+
+/-- **An isoperimetric inequality with the variance of the indicator** (Boucheron, Lugosi and
+Massart, Exercise 10.8): the mean of the square root of the number of pivotal elements of the random
+set is at least `√((1 + p) / (1 - p)) ℙ_p(S) (1 - ℙ_p(S))`. In the book `S` is increasing; the proof
+does not need this. -/
+theorem setBernoulli_real_mul_one_sub_le (u : Finset ι) (S : Set (Set ι)) (p : I) :
+    setBer((u : Set ι), p).real S * (1 - setBer((u : Set ι), p).real S) ≤
+      √((1 - p) / (1 + p)) *
+        ∫ s, √({i ∈ s | s ∈ pivotalSet S i}.ncard : ℝ) ∂setBer((u : Set ι), p) := by
+  classical
+  refine apply_setBernoulli_real_le (α := fun x => x * (1 - x)) (by simp) (by simp)
+    (div_nonneg (sub_nonneg.2 p.property.2) (by linarith only [p.property.1])) S fun f hf => ?_
+  simpa only [bernoulliMeasure_real_apply_singleton_left _ (show true ≠ false by decide)] using
+    mul_one_sub_integral_pi_bool_le (fun _ : u => Ber(true, false, p)) hf
 
 /-- **The boundary and the total influence cannot both be small** (Boucheron, Lugosi and Massart,
 Corollary 10.10, second part): the square of `I(ℙ_p(S))` is at most `2 p log (1 / p)` times the

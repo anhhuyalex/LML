@@ -9,14 +9,14 @@ public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Probability.CDF
 public import Mathlib.Topology.MetricSpace.Thickening
 public import TauCeti.Probability.Distributions.Gaussian.IsoperimetricProfile
+import LeanMachineLearning.ForMathlib.Probability.IsoperimetricEnlargement
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
-import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 import Mathlib.Topology.MetricSpace.ThickenedIndicator
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Quantile
 import TauCeti.Topology.MetricSpace.Thickening
-import TauCeti.Topology.Order.LocalMonotone
 
 /-!
 # From Bobkov's inequality to the Gaussian isoperimetric theorem
@@ -30,11 +30,11 @@ theorem, because half-spaces give equality.
 
 ## The proof
 
-Bobkov's inequality for a function that is `1` on `A_s`, is `0` outside `A_t` and is an affine
-function of the distance to `A` in between bounds the growth of `μ (A_s)` from below. In terms of
-`a (s) = Φ⁻¹ (μ (A_s))` the bound is `a (t) - a (s) ≥ (t - s) (1 - O (t - s))`, uniformly in `s`.
-Hence `a (s) - c s` is increasing for every `c < 1`. Neither a covering argument nor the
-differentiability of `μ (A_s)` is needed, and `A` can be any set.
+Bobkov's inequality for a function that is `1` on a closed set `B`, is `0` outside `B_d` and is an
+affine function of the distance to `B` in between bounds the growth of `μ (B_d)` at `d = 0` from
+below by `I (μ (B))`. The general result of `IsoperimetricEnlargement.lean` then gives the
+statement for enlargements of any size. Neither a covering argument nor the differentiability of
+`μ (A_s)` is needed, and `A` can be any set.
 
 ## Main results
 
@@ -110,101 +110,34 @@ private lemma exists_gaussianIsoperimetricProfile_le_mul_measureReal
             IsLocalMin.fderiv_eq_zero (.of_forall fun y => h0.trans_le (hf0 y))⟩
       simp [hext.1, hext.2]
 
-/-- The Gaussian density at two points of `[-M, M]`. -/
-private lemma gaussianPDFReal_le_mul_exp {M x y : ℝ} (hx : |x| ≤ M) (hy : |y| ≤ M) :
-    gaussianPDFReal 0 1 x ≤ gaussianPDFReal 0 1 y * Real.exp (M * |x - y|) := by
-  simp only [gaussianPDFReal_def, sub_zero, NNReal.coe_one, mul_one]
-  rw [mul_assoc, ← Real.exp_add]
-  gcongr
-  have h : (y - x) * (y + x) ≤ |x - y| * (2 * M) := by
-    refine (le_abs_self _).trans ?_
-    rw [abs_mul, abs_sub_comm]
-    exact mul_le_mul_of_nonneg_left ((abs_add_le _ _).trans (by linarith)) (abs_nonneg _)
-  nlinarith
-
-/-- The increment of the distribution function between two points of `[-M, M]`. -/
-private lemma cdf_sub_cdf_le_mul_exp {M x y z : ℝ} (hx : |x| ≤ M) (hy : |y| ≤ M)
-    (hz : z ∈ Icc x y) : cdf (gaussianReal 0 1) y - cdf (gaussianReal 0 1) x ≤
-      gaussianPDFReal 0 1 z * Real.exp (M * (y - x)) * (y - x) := by
-  have hxy := hz.1.trans hz.2
-  have hM {w : ℝ} (hw : w ∈ Icc x y) : |w| ≤ M :=
-    abs_le.2 ⟨(abs_le.1 hx).1.trans hw.1, hw.2.trans (abs_le.1 hy).2⟩
-  have hd (w : ℝ) := hasDerivAt_cdf_gaussianReal 0 one_ne_zero w
-  have h := (convex_Icc x y).norm_image_sub_le_of_norm_deriv_le (𝕜 := ℝ)
-    (f := cdf (gaussianReal 0 1)) (C := gaussianPDFReal 0 1 z * Real.exp (M * (y - x)))
-    (fun w _ => (hd w).differentiableAt) (fun w hw => ?_) (left_mem_Icc.2 hxy)
-    (right_mem_Icc.2 hxy)
-  · rw [Real.norm_of_nonneg (sub_nonneg.2 hxy)] at h
-    exact (Real.le_norm_self _).trans h
-  · rw [(hd w).deriv, Real.norm_of_nonneg (gaussianPDFReal_nonneg _ _ _)]
-    refine (gaussianPDFReal_le_mul_exp (hM hw) (hM hz)).trans (mul_le_mul_of_nonneg_left
-      (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left ?_ ((abs_nonneg x).trans hx)))
-      (gaussianPDFReal_nonneg _ _ _))
-    exact abs_sub_le_iff.2 ⟨by linarith [hw.2, hz.1], by linarith [hz.2, hw.1]⟩
-
-/-- One step of length `d`: the increment of `Φ` bounds the increment of its argument. -/
-private lemma mul_le_sub_of_gaussianPDFReal_le {M u v z c c₀ d : ℝ} (hu : |u| ≤ M) (hv : |v| ≤ M)
-    (hz : z ∈ Icc u v) (hd : 0 < d) (hc : c ≤ 1)
-    (hle : gaussianPDFReal 0 1 z ≤
-      (c₀ + d⁻¹) * (cdf (gaussianReal 0 1) v - cdf (gaussianReal 0 1) u))
-    (hsmall : c * ((c₀ * d + 1) * Real.exp (M * d)) < 1) : c * d ≤ v - u := by
-  have huv := hz.1.trans hz.2
-  have hzpos := gaussianPDFReal_pos 0 1 z one_ne_zero
-  by_contra! hlt
-  have hexp : Real.exp (M * (v - u)) ≤ Real.exp (M * d) :=
-    Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left
-      (hlt.le.trans (mul_le_of_le_one_left hd.le hc)) ((abs_nonneg u).trans hu))
-  have hcoef : 0 < c₀ + d⁻¹ :=
-    pos_of_mul_pos_left (hzpos.trans_le hle) (sub_nonneg.2 (monotone_cdf _ huv))
-  have hcoef' : (c₀ + d⁻¹) * d = c₀ * d + 1 := by rw [add_mul, inv_mul_cancel₀ hd.ne']
-  refine absurd hle (not_le.2 ?_)
-  calc (c₀ + d⁻¹) * (cdf (gaussianReal 0 1) v - cdf (gaussianReal 0 1) u)
-      ≤ (c₀ + d⁻¹) * (gaussianPDFReal 0 1 z * Real.exp (M * d) * (c * d)) := by
-        refine mul_le_mul_of_nonneg_left ((cdf_sub_cdf_le_mul_exp hu hv hz).trans ?_) hcoef.le
-        have := sub_nonneg.2 huv
-        gcongr
-    _ = gaussianPDFReal 0 1 z * (c * ((c₀ * d + 1) * Real.exp (M * d))) := by
-        rw [← hcoef']; ring
-    _ < gaussianPDFReal 0 1 z := mul_lt_of_lt_one_right hzpos hsmall
-
-/-- An increasing function `a` for which the increments of `Φ ∘ a` are bounded from below by the
-Gaussian density has at least the slope `1`. -/
-private lemma add_le_of_gaussianPDFReal_mul_sub_le {a : ℝ → ℝ} {T c₀ : ℝ} (hT : 0 ≤ T)
-    (ha : MonotoneOn a (Icc 0 T))
-    (h : ∀ y ∈ Icc 0 T, ∀ x ∈ Icc 0 T, y < x → ∃ z ∈ Icc (a y) (a x),
-      gaussianPDFReal 0 1 z ≤ (c₀ + (x - y)⁻¹) *
-        (cdf (gaussianReal 0 1) (a x) - cdf (gaussianReal 0 1) (a y))) :
-    a 0 + T ≤ a T := by
-  have h0 : (0 : ℝ) ∈ Icc 0 T := ⟨le_rfl, hT⟩
-  have hT' : T ∈ Icc 0 T := ⟨hT, le_rfl⟩
-  set M := max |a 0| |a T|
-  have hM {x : ℝ} (hx : x ∈ Icc 0 T) : |a x| ≤ M :=
-    abs_le_max_abs_abs (ha h0 hx hx.1) (ha hx hT' hx.2)
-  refine le_of_tendsto (x := 𝓝[<] (1 : ℝ)) (f := fun c => a 0 + c * T) ?_ ?_
-  · have := ((tendsto_id (x := 𝓝 (1 : ℝ))).mul_const T).const_add (a 0)
-    rw [one_mul] at this
-    exact this.mono_left nhdsWithin_le_nhds
-  filter_upwards [Ioo_mem_nhdsLT (zero_lt_one' ℝ)] with c hc
-  have hlim : Tendsto (fun d : ℝ => c * ((c₀ * d + 1) * Real.exp (M * d))) (𝓝 0) (𝓝 c) := by
-    have : Continuous fun d : ℝ => c * ((c₀ * d + 1) * Real.exp (M * d)) := by fun_prop
-    simpa using this.tendsto 0
-  obtain ⟨δ, hδ, hδc⟩ := Metric.eventually_nhds_iff.1 (hlim.eventually_lt_const hc.2)
-  have hloc {x y : ℝ} (hy : y ∈ Icc 0 T) (hx : x ∈ Icc 0 T) (hyx : y < x) (hd : x < y + δ) :
-      a y - c * y ≤ a x - c * x := by
-    have hxy : 0 < x - y := sub_pos.2 hyx
-    obtain ⟨z, hz, hle⟩ := h y hy x hx hyx
-    have := mul_le_sub_of_gaussianPDFReal_le (hM hy) (hM hx) hz hxy hc.2.le hle
-      (hδc (y := x - y) (by rw [Real.dist_eq, sub_zero, abs_of_pos hxy]; linarith))
-    linarith
-  have hmono := TauCeti.monotoneOn_Icc_of_eventually_le (f := fun x => a x - c * x) (a := 0)
-    (b := T) (fun x hx => ?_) fun x hx => ?_
-  · linarith [hmono h0 hT' hT]
-  · filter_upwards [Ioo_mem_nhdsGT (lt_min hx.2 (lt_add_of_pos_right x hδ))] with y hy
-    exact hloc ⟨hx.1, hx.2.le⟩ ⟨hx.1.trans hy.1.le, (hy.2.trans_le (min_le_left _ _)).le⟩ hy.1
-      (hy.2.trans_le (min_le_right _ _))
-  · filter_upwards [Ioo_mem_nhdsLT (max_lt hx.1 (sub_lt_self x hδ))] with y hy
-    exact hloc ⟨(le_max_left _ _).trans hy.1.le, hy.2.le.trans hx.2⟩ ⟨hx.1.le, hx.2⟩ hy.2
-      (sub_lt_iff_lt_add.1 ((le_max_right _ _).trans_lt hy.1))
+/-- Bobkov's inequality bounds the growth of the enlargements of a closed set at the radius `0`. -/
+private lemma eventually_mul_lt_measureReal_cthickening_sub
+    (hμ : ∀ f : E → ℝ, (∃ K, LipschitzWith K f) → (∀ x, f x ∈ Icc (0 : ℝ) 1) →
+      gaussianIsoperimetricProfile (∫ x, f x ∂μ) ≤
+        ∫ x, √(gaussianIsoperimetricProfile (f x) ^ 2 + ‖fderiv ℝ f x‖ ^ 2) ∂μ)
+    (hA : IsClosed A) {r : ℝ} (hr : r < gaussianIsoperimetricProfile (μ.real A)) :
+    ∀ᶠ d in 𝓝[>] 0, r * d < μ.real (cthickening d A) - μ.real A := by
+  have hG : Tendsto (fun d ↦ μ.real (cthickening d A)) (𝓝[>] 0) (𝓝 (μ.real A)) :=
+    ((ENNReal.tendsto_toReal (measure_ne_top μ A)).comp (tendsto_measure_cthickening_of_isClosed
+      ⟨1, one_pos, measure_ne_top _ _⟩ hA)).mono_left nhdsWithin_le_nhds
+  have h0 : cthickening 0 A = A := by rw [cthickening_zero, hA.closure_eq]
+  choose! m hm hle using fun d (hd : d ∈ Ioi (0 : ℝ)) ↦
+    exists_gaussianIsoperimetricProfile_le_mul_measureReal (A := A) hμ le_rfl hd
+  simp only [h0, sub_zero] at hm hle
+  have hmA : Tendsto m (𝓝[>] 0) (𝓝 (μ.real A)) := tendsto_of_tendsto_of_tendsto_of_le_of_le'
+    tendsto_const_nhds hG (eventually_mem_nhdsWithin.mono fun d hd ↦ (hm d hd).1)
+    (eventually_mem_nhdsWithin.mono fun d hd ↦ (hm d hd).2)
+  have hlim : Tendsto (fun d ↦ r + gaussianPDFReal 0 1 0 * (r * d)) (𝓝[>] 0) (𝓝 r) := by
+    have : Continuous fun d ↦ r + gaussianPDFReal 0 1 0 * (r * d) := by fun_prop
+    simpa using (this.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Ioi (0 : ℝ)))
+  filter_upwards [hlim.eventually_lt
+    ((continuous_gaussianIsoperimetricProfile.tendsto _).comp hmA) hr, self_mem_nhdsWithin]
+    with d hd hd0
+  have hd0' : 0 < d := hd0
+  have hc : 0 < gaussianPDFReal 0 1 0 + d⁻¹ :=
+    add_pos (gaussianPDFReal_pos 0 1 0 one_ne_zero) (inv_pos.2 hd0')
+  refine lt_of_mul_lt_mul_left (lt_of_eq_of_lt ?_ (hd.trans_le (hle d hd0))) hc.le
+  field
 
 /-- **Bobkov's inequality implies the Gaussian isoperimetric theorem**, for closed enlargements
 (Boucheron, Lugosi and Massart, Theorem 10.15). Let `μ` be a probability measure on a normed space
@@ -217,36 +150,13 @@ theorem cdf_gaussianReal_add_le_measureReal_cthickening
         ∫ x, √(gaussianIsoperimetricProfile (f x) ^ 2 + ‖fderiv ℝ f x‖ ^ 2) ∂μ)
     {a t : ℝ} (ha : cdf (gaussianReal 0 1) a ≤ μ.real A) (ht : 0 ≤ t) :
     cdf (gaussianReal 0 1) (a + t) ≤ μ.real (cthickening t A) := by
-  have hpos := cdf_gaussianReal_pos 0 one_ne_zero a
-  have hA : A.Nonempty := ne_empty_iff_nonempty.1 fun h => by
-    rw [h, measureReal_empty] at ha
-    exact ha.not_gt hpos
-  rcases (measureReal_le_one (μ := μ) (s := cthickening t A)).eq_or_lt with h1 | h1
-  · rw [h1]
-    exact cdf_le_one _ _
-  have hG : Monotone fun s => μ.real (cthickening s A) := fun s s' h =>
-    measureReal_mono (cthickening_mono h A)
-  have haG (s : ℝ) : cdf (gaussianReal 0 1) a ≤ μ.real (cthickening s A) :=
-    ha.trans (measureReal_mono (self_subset_cthickening A))
-  have hstrict := strictMono_cdf_gaussianReal 0 (one_ne_zero (α := NNReal))
-  have hb (s : ℝ) (hs : s ∈ Icc 0 t) := cdf_quantile_gaussianReal 0 one_ne_zero
-    ⟨hpos.trans_le (haG s), (hG hs.2).trans_lt h1⟩
-  have h0 : (0 : ℝ) ∈ Icc 0 t := ⟨le_rfl, ht⟩
-  have ht' : t ∈ Icc 0 t := ⟨ht, le_rfl⟩
-  have key := add_le_of_gaussianPDFReal_mul_sub_le (c₀ := gaussianPDFReal 0 1 0) ht
-    (fun s hs s' hs' h => hstrict.le_iff_le.1 (by rw [hb s hs, hb s' hs']; exact hG h))
-    fun y hy x hx hyx => by
-      obtain ⟨m, hm, hle⟩ := exists_gaussianIsoperimetricProfile_le_mul_measureReal hμ hy.1 hyx
-      obtain ⟨z, rfl⟩ : ∃ z, cdf (gaussianReal 0 1) z = m := ⟨_, cdf_quantile_gaussianReal 0
-        one_ne_zero ⟨(hpos.trans_le (haG y)).trans_le hm.1,
-          hm.2.trans_lt ((hG hx.2).trans_lt h1)⟩⟩
-      rw [← hb y hy, ← hb x hx] at hm hle
-      rw [gaussianIsoperimetricProfile_cdf] at hle
-      exact ⟨z, ⟨hstrict.le_iff_le.1 hm.1, hstrict.le_iff_le.1 hm.2⟩, hle⟩
-  rw [← hb t ht']
-  refine hstrict.monotone (le_trans ?_ key)
-  have hab := hstrict.le_iff_le.1 ((haG 0).trans_eq (hb 0 h0).symm)
-  linarith only [hab]
+  have h := le_measureReal_cthickening_of_frequently (F := cdf (gaussianReal 0 1)) (c := 1)
+    (cdf_le_one _) (hasDerivAt_cdf_gaussianReal 0 one_ne_zero)
+    (fun x _ _ ↦ gaussianPDFReal_pos 0 1 x one_ne_zero) (fun B hB x hx _ _ r hr ↦ ?_)
+    (cdf_gaussianReal_pos 0 one_ne_zero a) ha ht
+  · rwa [one_mul] at h
+  · refine (eventually_mul_lt_measureReal_cthickening_sub hμ hB ?_).frequently
+    rwa [hx, gaussianIsoperimetricProfile_cdf, ← one_mul (gaussianPDFReal 0 1 x)]
 
 /-- **Bobkov's inequality implies the Gaussian isoperimetric theorem** (Boucheron, Lugosi and
 Massart, Theorem 10.15): the version of

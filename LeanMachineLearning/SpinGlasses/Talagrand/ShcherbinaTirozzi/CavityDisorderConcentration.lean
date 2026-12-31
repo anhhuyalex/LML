@@ -310,14 +310,7 @@ private theorem memLp_cavityDisorderDerivative {N M : ℕ} {t D h Δy : ℝ} {u 
   have hlin_c : ∀ k : Fin M, MemLp (fun σ : ℝ^(N + 1) => cfield[N, t, Δg, k, σ]) 2 G := fun k => by
     set v : ℝ^(N + 1) := WithLp.toLp 2 fun i =>
       (Real.sqrt (N + 1))⁻¹ * ((if i = Fin.last N then Real.sqrt t else 1) * Δg k i)
-    have hv : ∀ σ, ⟪v, σ⟫ = cfield[N, t, Δg, k, σ] := fun σ => by
-      rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct,
-        Fin.sum_univ_castSucc (n := N)]
-      simp only [v, hcast, reduceIte, one_mul, mul_add, Finset.mul_sum]
-      congr 1
-      · exact Finset.sum_congr rfl fun i _ => by ring
-      · ring
-    simpa only [hv] using hid.const_inner (𝕜 := ℝ) v
+    simpa only [v, inner_toLp_eq_cfield] using hid.const_inner (𝕜 := ℝ) v
   have hfield : ∀ k : Fin M, Measurable fun σ : ℝ^(N + 1) =>
       deriv u cfield[N, t, g, k, σ] := fun k =>
     (measurable_deriv u).comp (by

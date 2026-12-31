@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDotProduct
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
@@ -185,12 +186,9 @@ theorem exists_abs_integral_shcherbinaTirozziCavity_prod_last_mul_truncated_sub_
     (∏ z, σ (a z) (Fin.last N)) * (((N : ℝ) + 1)⁻¹ * ⟪σ i, σ j⟫ - m)
   have hP (σ : J → ℝ^(N + 1)) : (∏ z, σ (a z) (Fin.last N)) * (cavOverlap[N, s, σ i, σ j] - m) =
       X σ - (1 - s) / ((N : ℝ) + 1) * P σ := by
-    have hi : ⟪σ i, σ j⟫ = (∑ k : Fin N, σ i k.castSucc * σ j k.castSucc) +
-        σ i (Fin.last N) * σ j (Fin.last N) := by
-      rw [PiLp.inner_apply, Fin.sum_univ_castSucc]
-      simp only [RCLike.inner_apply, conj_trivial, mul_comm]
-    simp only [X, P, hi, Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr, Fin.prod_univ_two,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
+    simp only [X, P, EuclideanSpace.real_inner_eq_sum_castSucc_add, Fintype.prod_sum_type,
+      Sum.elim_inl, Sum.elim_inr, Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val_fin_one]
     ring
   have hXm : Measurable X := by fun_prop
   have hPm : Measurable P := by fun_prop

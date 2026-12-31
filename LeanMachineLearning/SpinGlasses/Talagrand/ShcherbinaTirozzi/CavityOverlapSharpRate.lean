@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDotProduct
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
@@ -171,9 +172,7 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_truncated_overlap_sub_one_pow
     (show (κ⁻¹ + 1)⁻¹ < κ from inv_lt_of_inv_lt₀ hκpos (by linarith))
   have hF (σ : J → ℝ^(N + 1) × ℝ) : cavOverlap[N, t, (σ i).1, (σ j).1] - c = Z σ + a * Y σ := by
     dsimp only [Z, a, Y]
-    rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct,
-      Fin.sum_univ_castSucc (n := N)]
-    simp_rw [mul_comm ((σ j).1 _) ((σ i).1 _)]
+    rw [EuclideanSpace.real_inner_eq_sum_castSucc_add]
     ring
   have hELp := fun w => (hYLp w).const_mul a
   have h4 (x : ℝ) : ‖x‖ ^ 4 = x ^ 4 := (show Even 4 by decide).pow_abs x
