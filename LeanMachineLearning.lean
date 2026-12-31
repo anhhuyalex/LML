@@ -335,7 +335,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.IsingSpin
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LazarevicInequality
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LipschitzBounds
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogAddMulCosh
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshLowerBound
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshBoundsNearZero
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshQuadratic
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshShift
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshSqrt
@@ -435,6 +435,7 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.BallTree
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.BlockMultiplicative
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.Branch
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.CayleyCluster
+public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.CompleteGraphEdges
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.ConnectedDegree
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.ConnectedFibers
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.ConnectedSubsetsCard
@@ -2019,6 +2020,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogM
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogMeanExpIntegrable
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogMeanExpNoise
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogMeanExpTilted
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogPartitionCoshBound
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogPartitionUniversality
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.ReplicaTrick
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LpSampleExtraction
@@ -2598,6 +2600,8 @@ public import LeanMachineLearning.SpinGlasses.AssociativeMemory.RetrievalThresho
 public import LeanMachineLearning.SpinGlasses.AssociativeMemory.SimultaneousRetrieval
 public import LeanMachineLearning.SpinGlasses.AssociativeMemory.SoftmaxRetrieval
 public import LeanMachineLearning.SpinGlasses.Basic
+public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.CompleteGraph
+public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.FreeEnergy
 public import LeanMachineLearning.SpinGlasses.GroundStateUniversality
 public import LeanMachineLearning.SpinGlasses.MeanField
 public import LeanMachineLearning.SpinGlasses.OverlapNotation

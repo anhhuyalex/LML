@@ -107,7 +107,8 @@ private lemma le_three_halves_mul_rpow_mul_rpow {x a b : ℝ} (ha : 0 ≤ a) (hb
     (h : ∀ β : ℝ, 0 < β → x ≤ β⁻¹ * a + β ^ 2 / 2 * b) :
     x ≤ 3 / 2 * (a ^ (2 / 3 : ℝ) * b ^ (1 / 3 : ℝ)) := by
   suffices h' : ∀ u v : ℝ, a ^ (1 / 3 : ℝ) < u → b ^ (1 / 3 : ℝ) < v → x ≤ 3 / 2 * (u ^ 2 * v) by
-    have hc : Continuous fun ε : ℝ => 3 / 2 * ((a ^ (1 / 3 : ℝ) + ε) ^ 2 * (b ^ (1 / 3 : ℝ) + ε)) := by
+    have hc : Continuous fun ε : ℝ =>
+        3 / 2 * ((a ^ (1 / 3 : ℝ) + ε) ^ 2 * (b ^ (1 / 3 : ℝ) + ε)) := by
       fun_prop
     have := ge_of_tendsto ((hc.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Set.Ioi 0)))
       (eventually_nhdsWithin_of_forall fun ε hε =>

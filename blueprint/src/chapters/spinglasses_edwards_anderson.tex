@@ -1,0 +1,111 @@
+\chapter{The Edwards--Anderson Model}\label{chap:edwards-anderson}
+
+Let $G=(V,E)$ be a finite graph with $N$ vertices. The Edwards--Anderson model on $G$ has the configurations $\sigma\in\{-1,1\}^V$ and one independent random coupling $g_e$ for each edge. For an edge $e=\{i,j\}$ write $\sigma_e=\sigma_i\sigma_j$. The free energy for couplings with the strength $t$ is
+\[
+ F_G(t)=-\frac1N\,\mathbb E\log\sum_{\sigma\in\{-1,1\}^V}\exp\Big(t\sum_{e\in E}g_e\sigma_e\Big).
+\]
+On a graph in which every vertex has the degree $z$, the natural strength at the inverse temperature $\beta$ is $t=\beta/\sqrt z$. On the complete graph with $t=\beta/\sqrt N$ this is the Sherrington--Kirkpatrick model.
+
+E.~Marinari, J.-C.~Mourrat and G.~Parisi (\emph{The Edwards--Anderson model in large dimension}, \href{https://arxiv.org/abs/2612.39737}{arXiv:2612.39737}) compare the two free energies. This chapter formalizes the two results of their Section~6, which hold for every regular graph. The authors have published their own Lean code. The definitions and proofs here are independent of it: they use the energy of the Ising model and the universality theorem of this library.
+
+\section{General lemmas}\label{sec:ea:general}
+
+\begin{lemma}[Taylor bounds of $\log\cosh$]\label{lem:ea:log-cosh}
+  \lean{Real.tanh_lt_sub_pow_three_add_pow_five,
+        Real.log_cosh_le_sq_half_sub_pow_four_add_pow_six,
+        ProbabilityTheory.integral_log_cosh_mul_gaussianReal_le}
+  \leanok
+\litsource{Marinari, Mourrat and Parisi, proof of (6.6), there with a constant that is not explicit}
+For $x>0$ we have $\tanh x<x-\frac{x^3}3+\frac{2x^5}{15}$. For every real $x$ we have $\log\cosh x\le\frac{x^2}2-\frac{x^4}{12}+\frac{x^6}{45}$. If $g$ is a standard Gaussian variable, then for every real $t$
+\[
+ \mathbb E\log\cosh(tg)\le\frac{t^2}2-\frac{t^4}4+\frac{t^6}3 .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $u(x)=x-\frac{x^3}3+\frac{2x^5}{15}-\tanh x$. Then $u'(x)=\tanh^2x-(x^2-\frac23x^4)$. For $0<x^2\le3$ use $\tanh x>x-\frac{x^3}3\ge0$, whose square is at least $x^2-\frac23x^4$. For $x^2\ge3$ the number $x^2-\frac23x^4$ is negative. So $u$ increases from $0$. Integrate this for the bound of $\log\cosh$, and use $\mathbb Eg^2=1$, $\mathbb Eg^4=3$ and $\mathbb Eg^6=15$.
+\end{proof}
+
+\begin{lemma}[An upper bound of the mean log-partition function]\label{lem:ea:cosh-bound}
+  \lean{ProbabilityTheory.integral_log_integral_exp_sum_mul_le,
+        ProbabilityTheory.integral_log_integral_exp_sum_mul_le_of_isNegInvariant}
+  \leanok
+\litsource{Marinari, Mourrat and Parisi, proof of Proposition~6.2, there for $a_k=\sigma_e$; the general form has no source that we know}
+Let $\eta$ be a finite nonzero measure on a measurable space $S$, and let $a_1,\dots,a_m$ be measurable functions with $|a_k|\le A_k$ almost everywhere. Let $x_1,\dots,x_m$ be independent integrable random variables such that $\mathbb E\tanh(A_kx_k)=0$. This holds if the law of each $x_k$ is symmetric. Then
+\[
+ \mathbb E\log\int_S\exp\Big(\sum_kx_ka_k\Big)d\eta\le\log\eta(S)+\sum_k\mathbb E\log\cosh(A_kx_k).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $b_k=a_k/A_k$, with $b_k=0$ if $A_k=0$. By convexity $e^{x_ka_k}\le\cosh(A_kx_k)\,(1+b_k\tanh(A_kx_k))$. So the integral is at most $Y\prod_k\cosh(A_kx_k)$ with $Y=\int\prod_k(1+b_k\tanh(A_kx_k))\,d\eta$. The mean of $Y$ is $\eta(S)$, because the $x_k$ are independent. Finally $\log Y\le\log\eta(S)+Y/\eta(S)-1$.
+\end{proof}
+
+\section{Bounds for every regular graph}\label{sec:ea:regular}
+
+\begin{definition}[The free energy]\label{def:ea:free-energy}
+  \lean{SpinGlasses.edwardsAndersonFreeEnergy,
+        SpinGlasses.edwardsAndersonFreeEnergy_eq_integral,
+        SpinGlasses.sum_mul_edgeCharacter_eq_isingEnergy}
+  \leanok
+\litsource{Marinari, Mourrat and Parisi, (1.1) and (1.2), there with $t=\beta/\sqrt z$}
+For a finite graph $G$ and a law $\mu$ of the couplings let $F_G(t)$ be the number defined at the beginning of the chapter. The independent couplings can be defined on any probability space. The energy is the energy of the Ising model on $G$ with the couplings $tg_e$ and without a field.
+\end{definition}
+
+\begin{theorem}[The lower bound of the free energy]\label{thm:ea:lower-bound}
+  \lean{SpinGlasses.neg_log_two_sub_le_edwardsAndersonFreeEnergy,
+        SpinGlasses.neg_log_two_sub_le_edwardsAndersonFreeEnergy_of_isRegularOfDegree,
+        SpinGlasses.neg_log_two_sub_sq_add_le_edwardsAndersonFreeEnergy}
+  \leanok
+  \uses{def:ea:free-energy, lem:ea:cosh-bound, lem:ea:log-cosh}
+\litsource{Marinari, Mourrat and Parisi, Proposition~6.2 and (1.9)}
+\begin{enumerate}
+\item Let the couplings have a symmetric law with a finite mean. On every finite graph $F_G(t)\ge-\log2-\frac{|E|}N\mathbb E\log\cosh(tg)$.
+\item If every vertex has the degree $z$, then $F_G(\beta/\sqrt z)\ge-\log2-\frac z2\,\mathbb E\log\cosh(\beta g/\sqrt z)$.
+\item If in addition the couplings are standard Gaussian variables, then for every real $\beta$
+\[
+ F_G\Big(\frac\beta{\sqrt z}\Big)\ge-\log2-\frac{\beta^2}4+\frac{\beta^4}{8z}-\frac{\beta^6}{6z^2}.
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Use Lemma~\ref{lem:ea:cosh-bound} for the counting measure on $\{-1,1\}^V$ and $a_e=t\sigma_e$, $A_e=|t|$. (2) A graph of degree $z$ has $Nz/2$ edges. (3) Use Lemma~\ref{lem:ea:log-cosh} with $t=\beta/\sqrt z$.
+\end{proof}
+
+\begin{theorem}[Other couplings]\label{thm:ea:universality}
+  \lean{SpinGlasses.abs_edwardsAndersonFreeEnergy_sub_gaussian_le,
+        SpinGlasses.abs_edwardsAndersonFreeEnergy_sub_gaussian_le_of_isRegularOfDegree}
+  \leanok
+  \uses{def:ea:free-energy, thm:sg:log-partition-universality}
+\litsource{Marinari, Mourrat and Parisi, Proposition~6.1}
+Let $J$ have the mean $0$, the variance $1$ and a finite third absolute moment. If the independent copies of $J$ are replaced by standard Gaussian couplings, then $F_G(t)$ changes by at most $\frac{|E|}N\cdot\frac{|t|^3}6(\mathbb E|J|^3+2)$. If every vertex has the degree $z$, then $F_G(\beta/\sqrt z)$ changes by at most
+\[
+ \frac{|\beta|^3}{12\sqrt z}\big(\mathbb E|J|^3+2\big).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+This is Theorem~\ref{thm:sg:log-partition-universality}(2) for the counting measure, with $A_e=|t|$ for each of the $|E|$ edges.
+\end{proof}
+
+\section{The complete graph}\label{sec:ea:complete-graph}
+
+\begin{theorem}[The distance to the Sherrington--Kirkpatrick model]\label{thm:ea:gap}
+  \lean{SimpleGraph.ltPairsEquivEdgeSetTop,
+        SpinGlasses.edwardsAndersonFreeEnergy_top_eq,
+        SpinGlasses.tendsto_edwardsAndersonFreeEnergy_top,
+        SpinGlasses.add_le_edwardsAndersonFreeEnergy_of_tendsto_top}
+  \leanok
+  \uses{thm:ea:lower-bound, thm:at:rs-formula}
+\litsource{Marinari, Mourrat and Parisi, (1.3), (1.4) and the text after (1.9)}
+On the complete graph with $N$ vertices the free energy $F_G(\beta/\sqrt N)$ is the one of the Sherrington--Kirkpatrick model. For standard Gaussian couplings and $\beta^2\le1$ it converges to $F_{\mathrm{SK}}(\beta)=-\log2-\frac{\beta^2}4$. For these $\beta$ and every finite graph $G$ of degree $z$
+\[
+ F_G\Big(\frac\beta{\sqrt z}\Big)-F_{\mathrm{SK}}(\beta)\ge\frac{\beta^4}{8z}-\frac{\beta^6}{6z^2}.
+\]
+So for fixed $\beta$ with $0<\beta^2\le1$ the difference is at least of the order $1/z$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The pairs $i<j$ are the edges of the complete graph. The limit is the case $h=0$, $q=0$ of Theorem~\ref{thm:at:rs-formula}. Then use Theorem~\ref{thm:ea:lower-bound}(3).
+\end{proof}

@@ -191,7 +191,8 @@ theorem intervalIntegral_variance_tilted_mul_le [IsFiniteMeasure μ] [NeZero μ]
     (by ring)
 
 /-- The optimization in the bound of the third central moment: if `v ≤ a b` and
-`T ≤ a s² + (a + 2 s) v` for all `s`, then the choices `s = -a / 2` and `s = -b` give `T ≤ (a + b)³ / (6 √3)`. -/
+`T ≤ a s² + (a + 2 s) v` for all `s`, then the choices `s = -a / 2` and `s = -b` give
+`T ≤ (a + b)³ / (6 √3)`. -/
 private theorem thirdMoment_le {a b v T : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hv : v ≤ a * b)
     (h : ∀ s, T ≤ a * s ^ 2 + (a + 2 * s) * v) : T ≤ (a + b) ^ 3 / (6 * √3) := by
   have h3 : √(3 : ℝ) ^ 2 = 3 := Real.sq_sqrt (by norm_num)
@@ -219,8 +220,8 @@ variable {C : ℝ}
 
 /-- **The third central moment of a bounded variable.** If `X` has values in `[A, B]`, then the
 absolute value of its third central moment is at most `(B - A)³ / (6 √3)`. The constant is the best
-one: there is equality for a variable with the two values `A` and `B` and with the mean `m` such that
-`2 √3 |m - (A + B) / 2| = B - A`. -/
+one: there is equality for a variable with the two values `A` and `B` and with the mean `m` such
+that `2 √3 |m - (A + B) / 2| = B - A`. -/
 theorem abs_integral_sub_integral_pow_three_le_of_ae_mem_Icc {ρ : Measure Ω}
     [IsProbabilityMeasure ρ] {A B : ℝ} (hX : AEMeasurable X ρ)
     (hb : ∀ᵐ a ∂ρ, X a ∈ Set.Icc A B) :

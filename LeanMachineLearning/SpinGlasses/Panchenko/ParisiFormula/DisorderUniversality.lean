@@ -159,8 +159,8 @@ private theorem inv_mul_sum_mixedPSpin_coeff_pow_three (hs : ∀ p ∈ s, 1 ≤ 
 
 /-- **Universality for finite mixtures of `p`-spin interactions.** Replace the disorder of the
 Hamiltonian `∑_{p ∈ s} β p N^{-(p - 1) / 2} ∑ x_{i₁ … i_p} σ_{i₁} ⋯ σ_{i_p}` by a Gaussian disorder.
-Then the free energy changes by at most `M / 2 ∑_{p ∈ s} |β p|³ N^{-(p - 1) / 2}`. The term with `p = 1`
-does not tend to zero: the free energy depends on the law of a random external field. -/
+Then the free energy changes by at most `M / 2 ∑_{p ∈ s} |β p|³ N^{-(p - 1) / 2}`. The term with
+`p = 1` does not tend to zero: the free energy depends on the law of a random external field. -/
 theorem mixedPSpin_abs_free_energy_sub_gaussian_le (hs : ∀ p ∈ s, 1 ≤ p) (hN : 0 < N)
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : (Σ p : s, Fin p → Fin N) → Ω → ℝ}
     (hX : iIndepFun X P) (hXm : ∀ k, AEMeasurable (X k) P)

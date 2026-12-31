@@ -402,8 +402,8 @@ theorem hasDerivAt_integral_isingPatternFreeEnergy_add_mul (hN : N ≠ 0) {v : �
     (measurable_typedEnergy hv) (fun _ _ => hB _ _) M).const_add _
 
 /-- **The derivative of the mean free energy in the strength of the weak patterns.** The derivative
-at `t = 0` for `M + 1` patterns is `(M + 1) D`, where `D` is given up to `B³ ε² / 2` by the mean of a
-function of the overlap of two replicas for `M` patterns. -/
+at `t = 0` for `M + 1` patterns is `(M + 1) D`, where `D` is given up to `B³ ε² / 2` by the mean of
+a function of the overlap of two replicas for `M` patterns. -/
 theorem exists_hasDerivAt_integral_isingPatternFreeEnergy_weak (hN : N ≠ 0)
     (hfm : Measurable (uncurry f)) (hf : Integrable (uncurry f) (ν.prod (gaussianReal 0 1)))
     (hfu : ∀ᵐ θ ∂ν, f θ = 0 ∨ u θ = 0) (hu : Measurable (uncurry u)) (hB : ∀ θ x, |u θ x| ≤ B)

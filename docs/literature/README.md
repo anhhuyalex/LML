@@ -393,6 +393,21 @@ Added 25 December 2026. Sources for the 2D and 3D Ising solutions (`docs/Ising_s
 | Clisby_Jensen_2011_enumeration_self_avoiding_polygons_square_lattice_1111.5877.pdf | Added 26 December: exact numbers of contours, and the growth rate 2.638 that limits Peierls' argument |
 | Couronne_2022_upper_bound_connective_constant_square_lattice_2211.16146.pdf | Added 26 December: numerical upper bound 2.6623 for the growth rate of self-avoiding walks, by automata |
 
+## Edwards_Anderson
+
+Added 30 December 2026 for the chapter on the Edwards–Anderson model. The paper of Marinari, Mourrat
+and Parisi is in the folder `Ising`.
+
+| File | Why it is here |
+| --- | --- |
+| Contucci_Graffi_2003_monotonicity_thermodynamic_limit_math-ph_0302013.pdf | The mean pressure is monotone in the interaction and superadditive in the volume; existence of the limit |
+| Contucci_Giardina_2004_stochastic_stability_math-ph_0408002.pdf | Stochastic stability in the mean over β, for the overlap of the bonds |
+| Contucci_Giardina_2005_Ghirlanda_Guerra_identities_math-ph_0505055.pdf | Ghirlanda–Guerra identities if the variance of the energy grows like the volume |
+| Contucci_Giardina_Giberti_2008_interaction_flip_identities_0811.2472.pdf | Identities from flipping the couplings in a part of the volume |
+| Chatterjee_2009_disorder_chaos_multiple_valleys_0907.3381.pdf | The overlap of the bonds is not chaotic under a perturbation of the couplings |
+| Arguin_Hanson_2019_absence_disorder_chaos_1909.09860.pdf | The same for other laws of the couplings |
+| Chatterjee_2023_spin_glass_phase_zero_temperature_EA_2301.04112.pdf | Sensitivity of the ground state to the disorder; critical droplets |
+
 ## Cited but not stored
 
 - P. M. Long and R. A. Servedio, *Restricted Boltzmann machines are hard to approximately evaluate or simulate* (ICML
