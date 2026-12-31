@@ -72,6 +72,19 @@ variable {D D₂ K : ℝ≥0} {U : E → ℝ}
 theorem lipschitzWith_self (hU : HasLipschitzHessian D D₂ K U) : LipschitzWith D U :=
   lipschitzWith_of_nnNorm_fderiv_le hU.differentiable hU.norm_fderiv_le
 
+/-- A function in the class has a continuous second derivative. -/
+theorem contDiff_two (hU : HasLipschitzHessian D D₂ K U) : ContDiff ℝ 2 U := by
+  rw [show (2 : WithTop ℕ∞) = 1 + 1 by norm_num, contDiff_succ_iff_fderiv]
+  exact ⟨hU.differentiable, by simp,
+    contDiff_one_iff_fderiv.2 ⟨hU.differentiable_fderiv, hU.lipschitzWith.continuous⟩⟩
+
+/-- The square of a derivative in the direction `u` is at most `(D * ‖u‖) ^ 2`. -/
+theorem abs_sq_fderiv_apply_le (hU : HasLipschitzHessian D D₂ K U) (x u : E) :
+    |fderiv ℝ U x u ^ 2| ≤ (D * ‖u‖) ^ 2 := by
+  rw [abs_pow]
+  exact pow_le_pow_left₀ (abs_nonneg _)
+    (ContinuousLinearMap.le_of_opNorm_le _ (hU.norm_fderiv_le x) u) 2
+
 /-- The first derivative of a function in the class is Lipschitz. -/
 theorem lipschitzWith_fderiv (hU : HasLipschitzHessian D D₂ K U) : LipschitzWith D₂ (fderiv ℝ U) :=
   lipschitzWith_of_nnNorm_fderiv_le hU.differentiable_fderiv hU.norm_fderiv_fderiv_le

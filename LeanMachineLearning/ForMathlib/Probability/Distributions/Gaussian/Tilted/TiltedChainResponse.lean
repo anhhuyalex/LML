@@ -95,9 +95,7 @@ private theorem sum_integral_le_of_le_sq_norm_response (hζ : ∀ i < n, 0 ≤ �
   have hA (i : Fin n) : Measurable (L i) := (L i).continuous.measurable
   have hexp (i : Fin n) := integrable_exp_mul_norm_clm_stdGaussian (L i)
   have hreg {j : ℕ} (hj : j ≤ n) := exists_hasLipschitzHessian_of_recursion hA hexp hV hn hj
-  have hVm (j : ℕ) (hj : j ≤ n) : Measurable (V j) := by
-    obtain ⟨D₂, K, h⟩ := hreg hj
-    exact h.differentiable.continuous.measurable
+  have hVm := measurable_recursion hA hexp hV hn
   have hm (j : ℕ) (hj : j ≤ n) : Measurable fun x => fderiv ℝ (V j) x u := by
     obtain ⟨D₂, K, h⟩ := hreg hj
     exact (h.lipschitzWith_fderiv_apply u).continuous.measurable

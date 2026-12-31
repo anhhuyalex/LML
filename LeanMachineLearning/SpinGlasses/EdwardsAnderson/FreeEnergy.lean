@@ -44,6 +44,8 @@ This file proves the bounds that hold for every finite graph. No symmetry of the
   degrees at most `z`, `-log 2 - β² / 4 + β⁴ / (8 z) - β⁶ / (6 z²) ≤ F_G(β / √z)`.
 * `SpinGlasses.abs_edwardsAndersonFreeEnergy_sub_gaussian_le`: the free energy depends only weakly
   on the law of the couplings.
+* `SpinGlasses.edwardsAndersonFreeEnergy_neg`: for symmetric couplings the free energy is even in
+  `t`.
 
 ## References
 
@@ -99,6 +101,17 @@ theorem edwardsAndersonFreeEnergy_eq_integral {Ω : Type*} [MeasurableSpace Ω] 
   simp only [fun e => (hμ e).map_eq] at h
   rw [edwardsAndersonFreeEnergy_def, ← h, integral_map (.of_eval fun e => (hμ e).aemeasurable)
     (Measurable.aestronglyMeasurable (by fun_prop))]
+
+/-- The free energy at `-t` is the free energy at `t`, if the law of the couplings is symmetric. -/
+theorem edwardsAndersonFreeEnergy_neg (μ : Measure ℝ) [IsProbabilityMeasure μ] [μ.IsNegInvariant]
+    (t : ℝ) : edwardsAndersonFreeEnergy G μ (-t) = edwardsAndersonFreeEnergy G μ t := by
+  have h := edwardsAndersonFreeEnergy_eq_integral (G := G) (P := Measure.pi fun _ => μ)
+    (X := fun e g => -g e) (μ := μ)
+    (iIndepFun_pi (X := fun _ x => -x) fun _ => measurable_neg.aemeasurable)
+    (fun e => (HasLaw.mk measurable_neg.aemeasurable (Measure.map_neg_eq_self μ)).comp
+      (measurePreserving_eval (fun _ => μ) e).hasLaw) t
+  rw [h, edwardsAndersonFreeEnergy_def]
+  simp only [neg_mul, mul_neg]
 
 /-- The logarithm of the partition function is integrable if the couplings are integrable. -/
 theorem integrable_log_sum_exp_edgeCharacter {μ : Measure ℝ} [IsProbabilityMeasure μ]

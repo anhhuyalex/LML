@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.PiProdMarginal
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogPartitionMonotone
@@ -27,6 +28,8 @@ condition on the law of the couplings is needed.
 
 * `SpinGlasses.card_mul_edwardsAndersonFreeEnergy_le_sum`: the inequality for disjoint copies.
 * `SpinGlasses.edwardsAndersonFreeEnergy_anti`: the free energy decreases in the set of edges.
+* `SpinGlasses.edwardsAndersonFreeEnergy_le_add_of_le`: removing edges decreases the free energy by
+  at most a constant times the proportion of the removed edges, or increases it.
 * `SpinGlasses.edwardsAndersonFreeEnergy_le_neg_log_two`: the free energy is at most `-log 2`.
 * `SpinGlasses.edwardsAndersonFreeEnergy_congr`: isomorphic graphs have the same free energy.
 
@@ -191,6 +194,77 @@ theorem edwardsAndersonFreeEnergy_anti [IsProbabilityMeasure μ] (hμ : Integrab
     (fun _ : Unit => SimpleGraph.Hom.ofLE hG) (fun p q h => Sigma.ext rfl (heq_of_eq h)) t
   simp only [Finset.univ_unique, Finset.sum_singleton, sub_self, zero_mul, sub_zero] at h
   exact le_of_mul_le_mul_left h (Nat.cast_pos.2 Fintype.card_pos)
+
+/-- **Removing edges, for fixed couplings:** the logarithm of the partition function of `G` is at
+most that of the subgraph with the edges `i e` plus the sum of `|g e t|` over the other edges. -/
+private theorem log_sum_exp_le_add_sum_compl {G' : SimpleGraph V} [Fintype G'.edgeSet]
+    (i : G'.edgeSet ↪ G.edgeSet) (hi : ∀ e, (i e).val = e.val) (g : G.edgeSet → ℝ) (t : ℝ) :
+    log (∑ x : V → ℤˣ, exp (∑ e : G.edgeSet, g e * (t * ((edgeCharacter e.val x : ℤ) : ℝ)))) ≤
+      log (∑ x : V → ℤˣ, exp (∑ e : G'.edgeSet,
+        g (i e) * (t * ((edgeCharacter e.val x : ℤ) : ℝ)))) +
+          ∑ e ∈ (Finset.univ.map i)ᶜ, |g e| * |t| := by
+  have h := abs_log_sum_exp_sub_le_of_forall
+    (fun x : V → ℤˣ => ∑ e : G'.edgeSet, g (i e) * (t * ((edgeCharacter e.val x : ℤ) : ℝ)))
+    (fun x => ∑ e ∈ (Finset.univ.map i)ᶜ, g e * (t * ((edgeCharacter e.val x : ℤ) : ℝ))) 0
+    (M := ∑ e ∈ (Finset.univ.map i)ᶜ, |g e| * |t|) fun x => by
+      rw [Pi.zero_apply, sub_zero]
+      refine (Finset.abs_sum_le_sum_abs _ _).trans_eq (Finset.sum_congr rfl fun e _ => ?_)
+      rw [abs_mul, abs_mul, abs_unit_intCast, mul_one]
+  have h2 (x : V → ℤˣ) : ∑ e : G.edgeSet, g e * (t * ((edgeCharacter e.val x : ℤ) : ℝ)) =
+      ∑ e ∈ (Finset.univ.map i)ᶜ, g e * (t * ((edgeCharacter e.val x : ℤ) : ℝ)) +
+        ∑ e : G'.edgeSet, g (i e) * (t * ((edgeCharacter e.val x : ℤ) : ℝ)) := by
+    rw [← Finset.sum_compl_add_sum (Finset.univ.map i), Finset.sum_map]
+    simp only [hi]
+  simp only [h2]
+  simp only [Pi.zero_apply, zero_add] at h
+  linarith [(abs_le.1 h).2]
+
+/-- **The free energy depends only weakly on a few edges.** If edges are removed from `G`, the free
+energy decreases by at most the number of the removed edges divided by the number of vertices, times
+`|t| 𝔼 |g|`. The mean of the couplings does not need to be zero. -/
+theorem edwardsAndersonFreeEnergy_le_add_of_le [IsProbabilityMeasure μ]
+    (hμ : Integrable (fun x => x) μ) {G' : SimpleGraph V} [Fintype G'.edgeSet] (hG : G' ≤ G)
+    (t : ℝ) :
+    edwardsAndersonFreeEnergy G' μ t ≤ edwardsAndersonFreeEnergy G μ t +
+      (G.edgeFinset.card - G'.edgeFinset.card : ℝ) / Fintype.card V * (|t| * ∫ x, |x| ∂μ) := by
+  classical
+  rcases isEmpty_or_nonempty V with hV | hV
+  · simp [edwardsAndersonFreeEnergy_def]
+  have hN : (0 : ℝ) < Fintype.card V := by positivity
+  let i : G'.edgeSet ↪ G.edgeSet := ⟨Set.inclusion (SimpleGraph.edgeSet_mono hG),
+    Set.inclusion_injective _⟩
+  have hmp := TauCeti.measurePreserving_pi_comp_embedding (fun _ : G.edgeSet => μ) i
+  have hi := integrable_log_sum_exp_edgeCharacter (G := G) hμ t
+  have hi' := integrable_log_sum_exp_edgeCharacter (G := G') hμ t
+  have hi2 : Integrable (fun g : G.edgeSet → ℝ => log (∑ x : V → ℤˣ, exp (∑ e : G'.edgeSet,
+      g (i e) * (t * ((edgeCharacter e.val x : ℤ) : ℝ))))) (Measure.pi fun _ => μ) :=
+    hmp.integrable_comp_of_integrable hi'
+  have hd (e : G.edgeSet) : Integrable (fun g : G.edgeSet → ℝ => |g e| * |t|)
+      (Measure.pi fun _ => μ) :=
+    ((measurePreserving_eval (fun _ : G.edgeSet => μ) e).integrable_comp_of_integrable
+      hμ.abs).mul_const _
+  have h3 := integrable_finsetSum (Finset.univ.map i)ᶜ fun e _ => hd e
+  have hpt (g : G.edgeSet → ℝ) := log_sum_exp_le_add_sum_compl i (fun _ => rfl) g t
+  have hint := integral_mono hi (hi2.fun_add h3) hpt
+  have hcomp : ∫ g : G.edgeSet → ℝ, log (∑ x : V → ℤˣ, exp (∑ e : G'.edgeSet,
+      g (i e) * (t * ((edgeCharacter e.val x : ℤ) : ℝ)))) ∂(Measure.pi fun _ => μ) =
+      ∫ g, log (∑ x : V → ℤˣ, exp (∑ e : G'.edgeSet,
+        g e * (t * ((edgeCharacter e.val x : ℤ) : ℝ)))) ∂(Measure.pi fun _ => μ) :=
+    hmp.hasLaw.integral_comp hi'.aestronglyMeasurable
+  have hsum : ∫ g : G.edgeSet → ℝ, ∑ e ∈ (Finset.univ.map i)ᶜ, |g e| * |t|
+      ∂(Measure.pi fun _ => μ) =
+      (G.edgeFinset.card - G'.edgeFinset.card : ℝ) * (|t| * ∫ x, |x| ∂μ) := by
+    rw [integral_finsetSum _ fun e _ => hd e]
+    have h4 (e : G.edgeSet) : ∫ g : G.edgeSet → ℝ, |g e| * |t| ∂(Measure.pi fun _ => μ) =
+        |t| * ∫ x, |x| ∂μ := by
+      rw [integral_mul_const, integral_comp_eval (μ := fun _ : G.edgeSet => μ) (i := e)
+        (f := fun x : ℝ => |x|) hμ.abs.aestronglyMeasurable, mul_comm]
+    simp only [h4, Finset.sum_const, nsmul_eq_mul]
+    rw [Finset.card_compl, Nat.cast_sub (Finset.card_le_univ _), Finset.card_map]
+    simp only [Finset.card_univ, ← SimpleGraph.edgeFinset_card]
+  rw [integral_add hi2 h3, hcomp, hsum] at hint
+  rw [div_mul_eq_mul_div, ← sub_le_iff_le_add', le_div_iff₀ hN]
+  linarith [card_mul_edwardsAndersonFreeEnergy G μ t, card_mul_edwardsAndersonFreeEnergy G' μ t]
 
 /-- **The free energy is at most `-log 2`**, for independent couplings with the mean zero. The
 number `-log 2` is the free energy without interaction. -/

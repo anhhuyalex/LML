@@ -122,9 +122,7 @@ theorem tilted_tiltedChain_eq_tilted_volume (hζ : ζ n = 1) (l : E → ℝ) :
           V (i + 1) (tiltedChainPosition (fun i => L i) (i + 1) y)) := by
   have hA (i : Fin n) : Measurable (L i) := (L i).continuous.measurable
   have hexp (i : Fin n) := integrable_exp_mul_norm_clm_stdGaussian (L i)
-  have hVm (j : ℕ) (hj : j ≤ n) : Measurable (V j) := by
-    obtain ⟨D₂, K, h⟩ := exists_hasLipschitzHessian_of_recursion hA hexp hV hn hj
-    exact h.differentiable.continuous.measurable
+  have hVm := measurable_recursion hA hexp hV hn
   have h1 := (integrable_and_integral_exp_tiltedChainLogDensity hA hVm
     (integrable_exp_mul_recursion hA hexp hV hn) hV le_rfl).1
   have h2 : Integrable (fun y : Fin n → F => Real.exp (-(∑ i, ‖y i‖ ^ 2 / 2))) := by

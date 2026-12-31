@@ -133,6 +133,34 @@ private theorem exists_hasLipschitzHessian_last : ∃ D₂ K, HasLipschitzHessia
   rw [funext hVn]
   exact exists_hasLipschitzHessian_log_integral_exp_clm hvm.aestronglyMeasurable hvD
 
+include hV hVn hvm hvD hR hv he in
+/-- Under the symmetry `τ`, the second derivative of a level in the directions `e k` and `e l` is
+multiplied by the values of the characters `χ k` and `χ l` at `τ`. -/
+theorem fderiv_fderiv_level_comp_symmetry {j : ℕ} (hj : j ≤ n) (k l : κ)
+    (τ : 𝒢) (y : Fin n → F) :
+    fderiv ℝ (fderiv ℝ (V j)) (tiltedChainPosition (fun i => L i) j fun i => Θ τ i (y i))
+        (e k) (e l) = ((χ k τ : ℤ) : ℝ) * ((χ l τ : ℤ) : ℝ) *
+      fderiv ℝ (fderiv ℝ (V j)) (tiltedChainPosition (fun i => L i) j y) (e k) (e l) := by
+  obtain ⟨D₂, K, h⟩ := exists_hasLipschitzHessian_of_recursion
+    (fun i => (L i).continuous.measurable) (fun i => integrable_exp_mul_norm_clm_stdGaussian (L i))
+    hV (exists_hasLipschitzHessian_last hVn hvm hvD) hj
+  have hΘ (τ : 𝒢) (i : Fin n) : MeasurePreserving (Θ τ i).toHomeomorph.toMeasurableEquiv
+      (stdGaussian F) (stdGaussian F) :=
+    ⟨(Θ τ i).continuous.measurable, stdGaussian_map (Θ τ i)⟩
+  have hR' (τ : 𝒢) (i : Fin n) (x : E) (z : F) :
+      R τ (x + L i z) = R τ x + L i ((Θ τ i).toHomeomorph.toMeasurableEquiv z) :=
+    (map_add _ _ _).trans (congrArg _ (hR τ i z))
+  have h1 := h.fderiv_fderiv_map_of_invariant (R τ) (recursion_comp_eq_of_symmetry (hΘ τ) (hR' τ)
+    hV (fun x => by rw [hVn, hVn, integral_exp_comp_of_mul_symmetry (e := fun σ x => v σ x)
+      (Θ := fun τ => R τ) hv]) hj) (tiltedChainPosition (fun i => L i) j y) (e k) (e l)
+  have h4 := tiltedChainPosition_comp_symmetry (map_zero (R τ)) (hR' τ) hj y
+  rw [he, he] at h1
+  simp only [map_smul, _root_.smul_apply, smul_eq_mul] at h1
+  refine (congrArg (fun x => fderiv ℝ (fderiv ℝ (V j)) x (e k) (e l)) h4).trans ?_
+  rw [← h1]
+  rcases Int.units_eq_one_or (χ k τ) with h2 | h2 <;>
+    rcases Int.units_eq_one_or (χ l τ) with h3 | h3 <;> simp [h2, h3]
+
 include hV hVn hvm hvD hR hv he he1 in
 /-- For the law given that the sampled configuration is `1`, the product of two residuals with the
 weight `V j''(X j)(e k, e l)` is integrable, and the conditional covariance can replace it. -/
@@ -147,9 +175,7 @@ private theorem integrable_and_integral_mul_residual_eq
   have hn := exists_hasLipschitzHessian_last hVn hvm hvD
   have hA (i : Fin n) : Measurable (L i) := (L i).continuous.measurable
   have hexp (i : Fin n) := integrable_exp_mul_norm_clm_stdGaussian (L i)
-  have hVm (j : ℕ) (hj : j ≤ n) : Measurable (V j) := by
-    obtain ⟨D₂, K, h⟩ := exists_hasLipschitzHessian_of_recursion hA hexp hV hn hj
-    exact h.differentiable.continuous.measurable
+  have hVm := measurable_recursion hA hexp hV hn
   have hvu : Measurable (uncurry fun σ x => v σ x) :=
     (isBoundedBilinearMap_apply.continuous.comp_stronglyMeasurable
       ((hvm.comp_measurable measurable_fst).prodMk measurable_snd.stronglyMeasurable)).measurable
@@ -180,14 +206,7 @@ private theorem integrable_and_integral_mul_residual_eq
     exact .of_bound (hB.mul (((h2 k).const_sub 1).mul ((h2 l).const_sub 1))).aestronglyMeasurable _
       (ae_of_all _ fun y => norm_mul_le_of_le (hBb y) (norm_mul_le_of_le (h3 k y) (h3 l y)))
   · simp only [dependsOn_tiltedChainPosition (fun i => L i) j hy]
-  · have h1 := h.fderiv_fderiv_map_of_invariant (R τ) (recursion_comp_eq_of_symmetry (hΘ τ) (hR' τ)
-      hV (fun x => by rw [hVn, hVn, integral_exp_comp_of_mul_symmetry (e := fun σ x => v σ x)
-        (Θ := fun τ => R τ) hv]) hj) (tiltedChainPosition (fun i => L i) j y) (e k) (e l)
-    rw [he, he] at h1
-    simp only [map_smul, _root_.smul_apply, smul_eq_mul] at h1
-    simp only [tiltedChainPosition_comp_symmetry (map_zero (R τ)) (hR' τ) hj, ← h1]
-    rcases Int.units_eq_one_or (χ k τ) with h2 | h2 <;>
-      rcases Int.units_eq_one_or (χ l τ) with h3 | h3 <;> simp [h2, h3]
+  · exact fderiv_fderiv_level_comp_symmetry hV hVn hvm hvD hR hv he hj k l τ y
 
 include hV hVn hvm hvD hR hv he he1 in
 /-- **Concentration of level averages of the realized gain.** Let `m k i` be the mean of the

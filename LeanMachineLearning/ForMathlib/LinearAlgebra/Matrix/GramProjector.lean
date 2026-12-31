@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalDiagonalization
 import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalProjection
 public import Mathlib.Analysis.Matrix.Spectrum
 
@@ -167,15 +168,7 @@ private theorem exists_eq_mul_diagonal_zero_one_mul_transpose {ι : Type*} [Fint
     ∃ (U : Matrix ι ι ℝ) (d : ι → ℝ),
       P = U * Matrix.diagonal d * Uᵀ ∧ Uᵀ * U = 1 ∧ ∀ k, d k = 0 ∨ d k = 1 := by
   have hidem : P * P = P := ((isStarProjection_matrix_real_iff _).1 hP).2
-  have hH : P.IsHermitian := by
-    simpa [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial] using hP.transpose_eq
-  obtain ⟨U, d, hspec, hUU⟩ : ∃ (U : Matrix ι ι ℝ) (d : ι → ℝ),
-      P = U * Matrix.diagonal d * Uᵀ ∧ Uᵀ * U = 1 := by
-    refine ⟨(hH.eigenvectorUnitary : Matrix ι ι ℝ), hH.eigenvalues, ?_, ?_⟩
-    · simpa [Unitary.conjStarAlgAut_apply, Function.comp_def, Matrix.star_eq_conjTranspose,
-        Matrix.conjTranspose_eq_transpose_of_trivial] using hH.spectral_theorem
-    · simpa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using
-        Unitary.star_mul_self_of_mem hH.eigenvectorUnitary.property
+  obtain ⟨U, d, -, hUU, hspec⟩ := Matrix.IsSymm.exists_orthogonal_diagonalization hP.transpose_eq
   have hD : Uᵀ * P * U = Matrix.diagonal d := by
     rw [hspec]
     calc Uᵀ * (U * Matrix.diagonal d * Uᵀ) * U
