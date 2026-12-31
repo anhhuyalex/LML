@@ -216,19 +216,20 @@ theorem measurable_tiltedChainPosition (hA : ∀ i, Measurable (A i)) (j : ℕ) 
   Finset.measurable_fun_sum _ fun _ _ => (hA _).comp (measurable_pi_apply _)
 
 private theorem measurable_logDensity_step (hA : ∀ i, Measurable (A i))
-    (hV : ∀ j, Measurable (V j)) (i : Fin n) :
+    (hV : ∀ j ≤ n, Measurable (V j)) (i : Fin n) :
     Measurable fun y : ∀ i, T i => ζ i * (V (i + 1) (tiltedChainPosition A (i + 1) y) -
       V i (tiltedChainPosition A i y)) :=
-  (((hV _).comp (measurable_tiltedChainPosition hA _)).sub
-    ((hV _).comp (measurable_tiltedChainPosition hA _))).const_mul _
+  (((hV _ i.isLt).comp (measurable_tiltedChainPosition hA _)).sub
+    ((hV _ i.isLt.le).comp (measurable_tiltedChainPosition hA _))).const_mul _
 
-theorem measurable_tiltedChainLogDensity (hA : ∀ i, Measurable (A i)) (hV : ∀ j, Measurable (V j))
+theorem measurable_tiltedChainLogDensity (hA : ∀ i, Measurable (A i))
+    (hV : ∀ j ≤ n, Measurable (V j))
     (j : ℕ) : Measurable (tiltedChainLogDensity A ζ V j) :=
   Finset.measurable_fun_sum _ fun i _ => measurable_logDensity_step hA hV i
 
 section Chain
 
-variable (hA : ∀ i, Measurable (A i)) (hVm : ∀ j, Measurable (V j))
+variable (hA : ∀ i, Measurable (A i)) (hVm : ∀ j ≤ n, Measurable (V j))
   (hi : ∀ (i : Fin n) x, Integrable (fun z => Real.exp (ζ i * V (i + 1) (x + A i z))) (ν i))
   (hV : ∀ (i : Fin n) x, V i x = logMeanExp (fun z => V (i + 1) (x + A i z)) (ν i) (ζ i))
 
@@ -322,7 +323,7 @@ theorem integral_tiltedChain_step (i : Fin n) (hH : StronglyMeasurable H) (hC : 
     (C := C) ?_ (fun y => ?_) fun y y' h => ?_).symm
   · have h1 : Measurable fun p : (∀ i, T i) × T i => tiltedChainPosition A i p.1 + A i p.2 :=
       ((measurable_tiltedChainPosition hA i).comp measurable_fst).add ((hA i).comp measurable_snd)
-    exact stronglyMeasurable_integral_tilted_dep (((hVm _).comp h1).const_mul _)
+    exact stronglyMeasurable_integral_tilted_dep (((hVm _ i.isLt).comp h1).const_mul _)
       (hH.comp_measurable measurable_update')
   · exact norm_integral_tilted_le_of_ae_norm_le (hi i _) (ae_of_all _ fun z => hC _)
   · have h2 (z : T i) : H (update y i z) = H (update y' i z) := hHi fun k hk => by

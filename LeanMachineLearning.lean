@@ -1732,6 +1732,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.StarCavity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TemperatureDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedBlockSplit
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedChain
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedChainHessian
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedFreshCoordinate
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedRatioMeasurable
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedSecondOrder
@@ -2029,6 +2030,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.Expe
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.ExpectedLogProductAverageAbel
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.ExpectedMaxUniversality
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.FieldLogPartition
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LipschitzHessian
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LipschitzInMean
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogMeanExpComm
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogMeanExpIntegrable
