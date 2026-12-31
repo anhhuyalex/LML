@@ -218,6 +218,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.TranslationSubmodul
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.TwoUniformlySmooth
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.TwoZeros
 public import LeanMachineLearning.ForMathlib.Analysis.DensityOneConvergence
+public import LeanMachineLearning.ForMathlib.Analysis.Fourier.HomogeneousWalsh
 public import LeanMachineLearning.ForMathlib.Analysis.Fourier.StrongSzego
 public import LeanMachineLearning.ForMathlib.Analysis.Fourier.ToeplitzHolomorphicSymbol
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.AdjointDeriv
@@ -859,6 +860,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Sigma
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.AEMeasurable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.AbsolutelyContinuous
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.BallIsoperimetry
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.CharFunMapProd
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ConvexBrackets
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ConvexCombination
@@ -1093,6 +1095,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.TribesTra
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.UniformRandomGraph
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.VertexExposure
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.BoundedDifferencesTransport
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.BoundedDifferencesVariance
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.BoundedIncrements
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.BoundedWeakVariance
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.Bousquet
@@ -2145,6 +2148,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponentialL
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponentialMatrixImage
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponentialTruncation
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponentialWeightedSum
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGammaAverage
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGammaMaximum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGammaMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGammaQuantile

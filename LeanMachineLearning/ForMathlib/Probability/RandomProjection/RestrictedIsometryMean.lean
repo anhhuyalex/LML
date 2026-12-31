@@ -13,6 +13,7 @@ public import TauCeti.Probability.Moments.SubGamma
 import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDotProduct
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.SquareOfVarianceEq
 import LeanMachineLearning.ForMathlib.Probability.RandomProjection.SubGaussianRows
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGammaAverage
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGammaMaximum
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Analysis.InnerProductSpace.CoveringNumber
@@ -214,33 +215,27 @@ private lemma hasSubgammaMGF_norm_sq_sub_one [Nonempty m] [IsProbabilityMeasure 
   let Y (i : m) (ω : Ω) : ℝ := inner ℝ (WithLp.toLp 2 (A ω i) : EuclideanSpace ℝ ι) x
   have hYind : iIndepFun Y μ :=
     hrow.comp (fun _ y ↦ inner ℝ y x) fun _ ↦ (continuous_id.inner continuous_const).measurable
-  have hnorm (ω : Ω) :
-      ‖toEuclideanLin ((√(d : ℝ))⁻¹ • A ω) x‖ ^ 2 = (d : ℝ)⁻¹ * ∑ i, Y i ω ^ 2 := by
+  have hnorm (ω : Ω) : ‖toEuclideanLin ((√(d : ℝ))⁻¹ • A ω) x‖ ^ 2 = (∑ i, Y i ω ^ 2) / d := by
     have h : ‖(√(d : ℝ))⁻¹‖ ^ 2 = (d : ℝ)⁻¹ := by
       rw [Real.norm_eq_abs, sq_abs, inv_pow, sq_sqrt (Nat.cast_nonneg _)]
     rw [map_smul, LinearMap.smul_apply, norm_smul, mul_pow]
-    rw [h, EuclideanSpace.real_norm_sq_eq]
+    rw [h, EuclideanSpace.real_norm_sq_eq, inv_mul_eq_div]
     simp only [Y, EuclideanSpace.real_inner_eq_dotProduct, ofLp_toLpLin, mulVec]
-  have hv : ((d : ℝ≥0)⁻¹) ^ 2 * ∑ _i : m, (2 : ℝ≥0) = 2 / d := by
+  have hv : (∑ _i : m, (2 : ℝ≥0)) / (d : ℝ≥0) ^ 2 = 2 / d := by
     rw [sum_const, card_univ, nsmul_eq_mul]
     field
-  have hb : (d : ℝ≥0)⁻¹ * 2 = 2 / d := by ring
-  have hsum (f : ℝ → ℝ) (hf : Measurable f)
+  have havg (f : ℝ → ℝ) (hf : Measurable f)
       (h : ∀ i, TauCeti.HasSubgammaMGF (fun ω ↦ f (Y i ω)) 2 2 μ) :
-      TauCeti.HasSubgammaMGF (fun ω ↦ (d : ℝ)⁻¹ * ∑ i, f (Y i ω)) (2 / d) (2 / d) μ := by
-    have h1 := (TauCeti.HasSubgammaMGF.sum_of_iIndepFun (s := univ) (v := fun _ ↦ 2)
-      (c := fun _ ↦ 2) (hYind.comp (fun _ ↦ f) fun _ ↦ hf) (fun i _ ↦ h i)
-      fun _ _ ↦ le_rfl).const_mul (d : ℝ≥0)⁻¹
-    rw [hv, hb] at h1
-    simpa using h1
-  refine ⟨(hsum (fun y ↦ y ^ 2 - 1) (by fun_prop) fun i ↦ ?_).congr (.of_forall fun ω ↦ ?_),
-    (hsum (fun y ↦ 1 - y ^ 2) (by fun_prop) fun i ↦ ?_).congr (.of_forall fun ω ↦ ?_)⟩
+      TauCeti.HasSubgammaMGF (fun ω ↦ (∑ i, f (Y i ω)) / d) (2 / d) (2 / d) μ :=
+    hv ▸ TauCeti.HasSubgammaMGF.average_of_iIndepFun (hYind.comp (fun _ ↦ f) fun _ ↦ hf) h
+  refine ⟨(havg (fun y ↦ y ^ 2 - 1) (by fun_prop) fun i ↦ ?_).congr (.of_forall fun ω ↦ ?_),
+    (havg (fun y ↦ 1 - y ^ 2) (by fun_prop) fun i ↦ ?_).congr (.of_forall fun ω ↦ ?_)⟩
   · simpa using (hsub i).hasSubgammaMGF_sq_sub
-  · simp only [hnorm, sum_sub_distrib, sum_const, card_univ, nsmul_eq_mul, mul_one, mul_sub]
-    rw [inv_mul_cancel₀ hd']
+  · simp only [hnorm, sum_sub_distrib, sum_const, card_univ, nsmul_eq_mul, mul_one, sub_div]
+    rw [div_self hd']
   · simpa using (hsub i).hasSubgammaMGF_sub_sq_of_integral_sq_eq (by simpa using hsq i)
-  · simp only [hnorm, sum_sub_distrib, sum_const, card_univ, nsmul_eq_mul, mul_one, mul_sub]
-    rw [inv_mul_cancel₀ hd']
+  · simp only [hnorm, sum_sub_distrib, sum_const, card_univ, nsmul_eq_mul, mul_one, sub_div]
+    rw [div_self hd']
 
 /-- **The mean of the restricted isometry constant of a matrix with isotropic sub-Gaussian rows.**
 Let `A` have `d` independent rows whose linear forms `⟨row, x⟩`, `‖x‖ = 1`, are sub-Gaussian with
