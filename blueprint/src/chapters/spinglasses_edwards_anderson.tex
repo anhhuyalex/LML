@@ -569,19 +569,23 @@ The left-hand side is the covariance of $\chi(\sigma^1)\chi(\sigma^2)$ and $\psi
 By Theorem~\ref{thm:ea:chain-symmetry}, $\mathbb E a=\mathbb E a^2$, $\mathbb E b=\mathbb E b^2$, $\mathbb E ab=\mathbb E abS$ and $\mathbb E ab^2=\mathbb E a^2b=\mathbb E a^2b^2$. Expand all products and use these identities.
 \end{proof}
 
-\begin{lemma}[Two elementary facts for the matrix bound]\label{lem:ea:schur-and-split}
+\begin{lemma}[Three elementary facts for the matrix bound]\label{lem:ea:schur-and-split}
   \lean{Finset.sum_sum_mul_mul_le_of_sum_le,
-        ProbabilityTheory.card_mul_sum_variance_eq}
+        ProbabilityTheory.card_mul_sum_variance_eq,
+        ProbabilityTheory.sum_variance_le_of_blocks,
+        Matrix.PosSemidef.hadamard_sub_hadamard}
   \leanok
 \litsource{Marinari, Mourrat and Parisi, proof of Lemma~3.2 and equation~(3.24), there for an integral over levels}
 (a) If the numbers $A_{ik}\ge0$ have row sums at most $r$ and column sums at most $c$, then $\sum_{i,k}A_{ik}x_iy_k\le\frac12(r|x|^2+c|y|^2)$. (b) For square integrable $X_1,\dots,X_m$,
 \[
  m\sum_j\operatorname{Var}X_j=\operatorname{Var}\Big(\sum_jX_j\Big)+\frac12\sum_{j,k}\operatorname{Var}(X_j-X_k).
 \]
+If the functions are divided into blocks of $q$ functions and the variance of the sum over the $k$th block is at most $c_k$, then the sum of all variances is at most $q^{-1}\sum_kc_k$ plus $(2q)^{-1}$ times the sum of $\operatorname{Var}(X_i-X_j)$ over all pairs $(i,j)$ in a common block.
+(c) If $0\preceq A\preceq B$, $C\preceq D$ and $0\preceq D$, then the entrywise products satisfy $A\circ C\preceq B\circ D$.
 \end{lemma}
 \begin{proof}
   \leanok
-(a) Use $2x_iy_k\le x_i^2+y_k^2$. (b) Expand the variances by the covariances.
+(a) Use $2x_iy_k\le x_i^2+y_k^2$. (b) Expand the variances by the covariances. (c) By the Schur product theorem, both terms of $B\circ D-A\circ C=(B-A)\circ D+A\circ(D-C)$ are positive semidefinite.
 \end{proof}
 
 \begin{theorem}[The variance under a convex tilt of a Gaussian measure]\label{thm:ea:convex-tilt-variance}
@@ -685,4 +689,22 @@ For the law $G$ of Theorem~\ref{thm:ea:chain-symmetry} and all real numbers $a_1
 \begin{proof}
   \leanok
 The derivative of $\sum_kw_k(1-\nabla V_j(X_jy)\cdot e_k)^2$ in the direction $v$ is $\nabla^2V_j(X_jy)(-2r_j,X_jv)$ with $r_j=\sum_kw_k(1-m_{j,k})e_k$. So Theorem~\ref{thm:ea:chain-variance} bounds the variance by $4\sum_ja_j^2(\zeta_j-\zeta_{j-1})^{-1}\,\mathbb E\,\nabla^2V_j(X_j)(r_j,r_j)$. Expand the quadratic form. Under the symmetry $\tau$, the entry $B_{j,kl}$ is multiplied by $\chi_k(\tau)\chi_l(\tau)$. By Theorem~\ref{thm:ea:chain-symmetry}, $\mathbb E B=\mathbb E B\langle\chi_k\chi_l\rangle_j$ and $\mathbb E Bm_{j,k}=\mathbb E Bm_{j,l}=\mathbb E Bm_{j,k}m_{j,l}$ for $B=B_{j,kl}$. Hence $\mathbb E B(1-m_{j,k})(1-m_{j,l})=\mathbb E BC_{j,kl}$.
+\end{proof}
+
+\begin{theorem}[Responses and conditional covariances]\label{thm:ea:response-covariance}
+  \lean{ProbabilityTheory.posSemidef_covariance_and_response,
+        ProbabilityTheory.fderiv_fderiv_recursion_mem_Icc,
+        Matrix.PosSemidef.inv_smul_hadamard_self_sub}
+  \leanok
+  \uses{thm:ea:chain-hessian,lem:ea:linear-energy,def:ea:tilted-chain-mean,lem:ea:schur-and-split}
+\litsource{Marinari, Mourrat and Parisi, Section~3, there with a continuum of levels}
+Let the steps be $L_iz$ with standard Gaussian vectors $z$, let $\zeta_0\le\dots\le\zeta_n=1$, and let $V_n(x)=\log\int e^{v_\sigma(x)}\,d\rho(\sigma)$ for bounded linear forms $v_\sigma$ and a probability measure $\rho$. For finitely many vectors $e_k$, a level $j$ and a point $x$, let
+\[
+ B_{kl}=\nabla^2V_j(x)(e_k,e_l),\qquad C_{kl}=\langle v_\sigma(e_k)v_\sigma(e_l)\rangle_j(x)-(\nabla V_j(x)\cdot e_k)(\nabla V_j(x)\cdot e_l).
+\]
+Then $0\preceq C$ and $\zeta_jC\preceq B\preceq C$. If moreover $0<\delta\le\zeta_j$, then $C\circ C\preceq\delta^{-2}B\circ B$ and $B\circ C\preceq\delta^{-1}B\circ B$ for the entrywise products.
+\end{theorem}
+\begin{proof}
+  \leanok
+For $u=\sum_kw_ke_k$ the quadratic forms of $B$ and $C$ at $w$ are $\nabla^2V_j(x)(u,u)$ and $\langle v_\sigma(u)^2\rangle_j(x)-(\nabla V_j(x)\cdot u)^2$. At the level $n$ they are equal, and Theorem~\ref{thm:ea:chain-hessian} compares them at the lower levels. The last two inequalities follow from $C\preceq\delta^{-1}B$ and Lemma~\ref{lem:ea:schur-and-split}(c).
 \end{proof}
