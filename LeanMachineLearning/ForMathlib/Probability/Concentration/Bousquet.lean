@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import TauCeti.Probability.Moments.SubGamma
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableISup
 import LeanMachineLearning.ForMathlib.Probability.Moments.CountableSupremum
+import LeanMachineLearning.ForMathlib.Probability.Moments.SubGammaRelativeTail
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.Concentration.EntropyMethod.BoundedProcess
@@ -29,11 +30,13 @@ Here they are extended to countable sets, by a passage to the limit along finite
 * `ProbabilityTheory.mgf_iSup_sum_sub_integral_le`: Bousquet's inequality.
 * `ProbabilityTheory.hasSubgammaMGF_iSup_sum_sub_integral`: Bousquet's inequality in Bernstein's
   form, for functions with any upper bound `b > 0`.
+* `ProbabilityTheory.measureReal_one_add_mul_integral_add_le_iSup_sum_le`: the tail relative to the
+  mean, as the maximum of a Gaussian and an exponential tail.
 
 ## References
 
 * S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities*, Oxford University Press
-  (2013), Theorems 12.2 and 12.5 and Corollary 12.12.
+  (2013), Theorems 12.2 and 12.5 and Corollary 12.12 and Exercise 15.9.
 * O. Bousquet, *A Bennett concentration inequality and its application to suprema of empirical
   processes*, C. R. Math. Acad. Sci. Paris 334 (2002).
 -/
@@ -295,6 +298,26 @@ theorem hasSubgammaMGF_iSup_sum_sub_integral (hfm : ∀ t, Measurable (f t))
     rw [mul_left_comm, inv_pow, inv_mul_eq_div]
     gcongr
     exact hv t
+
+/-- **Deviations of the supremum relative to its mean** (Boucheron, Lugosi and Massart,
+Exercise 15.9, for the supremum `Z` in Bousquet's inequality). For `θ > 0`, `t ≥ 0` and
+`q ∈ [0, 1]`, the probability of `Z ≥ (1 + θ) 𝔼 Z + t` is at most the maximum of
+`exp (-q t² / (2 v))` and `exp (-(1 - q) t / (2 b (1 / 3 + 2 / θ)))`. -/
+theorem measureReal_one_add_mul_integral_add_le_iSup_sum_le (hfm : ∀ t, Measurable (f t))
+    (hmean : ∀ t, 0 ≤ ∫ x, f t x ∂P) {b : ℝ≥0} (hb : 0 < b) (hle : ∀ᵐ x ∂P, ∀ t, f t x ≤ b)
+    (hL : ∀ t, MemLp (f t) 2 P) {v : ℝ≥0} (hv : ∀ t, Fintype.card ι * ∫ x, f t x ^ 2 ∂P ≤ v)
+    {θ q t : ℝ} (hθ : 0 < θ) (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (ht : 0 ≤ t) :
+    (Measure.pi fun _ : ι ↦ P).real {x | (1 + θ) * (∫ y : ι → β, ⨆ t, ∑ i, f t (y i)
+        ∂Measure.pi fun _ ↦ P) + t ≤ ⨆ t, ∑ i, f t (x i)} ≤
+      max (exp (-(q * t ^ 2 / (2 * v)))) (exp (-((1 - q) * t / (2 * (b * (1 / 3 + 2 / θ)))))) := by
+  have h := (hasSubgammaMGF_iSup_sum_sub_integral (ι := ι) hfm hmean hb hle hL
+    hv).measureReal_mul_add_le_le_max hθ hq0 hq1 ht
+  rw [Real.coe_toNNReal _ (integral_iSup_sum_nonneg hfm hmean hle hL)] at h
+  convert h using 4
+  · rw [le_sub_iff_add_le]
+    ring_nf
+  · push_cast
+    ring
 
 end Bousquet
 

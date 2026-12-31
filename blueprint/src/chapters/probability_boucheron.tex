@@ -1427,6 +1427,28 @@ Let the $X_i$ have the same law, let $f_{t,i}=f_t$ with $\mathbb Ef_t(X_1)\ge0$ 
 For finite $T$, (1) is in Tau Ceti, with Lemmas~12.6 and~12.8 of the book as steps (\texttt{TauCeti.phi\_neg\_mul\_le} and \texttt{TauCeti.cgf\_le\_of\_bousquet\_entropy\_le}). Lemma~\ref{lem:boucheron:countable-supremum} extends it to countable $T$. For (2) apply (1) to $f_t/b$ and use $e^u-u-1\le\frac{u^2}{2(1-u/3)}$ for $0\le u<3$.
 \end{proof}
 
+\begin{theorem}[Deviations relative to the mean]\label{thm:boucheron:relative-deviation}
+  \lean{TauCeti.HasSubgammaMGF.measureReal_mul_add_le_le_max, ProbabilityTheory.measureReal_one_add_mul_integral_add_le_iSup_sum_le}
+  \leanok
+  \uses{thm:boucheron:bousquet}
+\litsource{Boucheron--Lugosi--Massart, Exercise~15.9}
+Let $\theta>0$, $t\ge0$ and $q\in[0,1]$.
+\begin{enumerate}
+\item Let $v,a,m,c\ge0$ and $\log\mathbb Ee^{\lambda X}\le\frac{(v+am)\lambda^2}{2(1-c\lambda)}$ for $0\le\lambda<\frac1c$. Then
+\[
+ \mathbb P(X\ge\theta m+t)\le\max\Bigl(\exp\Bigl(-\frac{q\,t^2}{2v}\Bigr),\ \exp\Bigl(-\frac{(1-q)\,t}{2(c+a/\theta)}\Bigr)\Bigr) .
+\]
+\item In part~(2) of Theorem~\ref{thm:boucheron:bousquet},
+\[
+ \mathbb P\bigl(Z\ge(1+\theta)\,\mathbb EZ+t\bigr)\le\max\Bigl(\exp\Bigl(-\frac{q\,t^2}{2\sigma^2}\Bigr),\ \exp\Bigl(-\frac{(1-q)\,t}{2b(\frac13+\frac2\theta)}\Bigr)\Bigr) .
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $s=\theta m+t$, $w=am+cs$ and $k=c+\frac a\theta$. The sub-gamma tail bound gives $\mathbb P(X\ge s)\le\exp(-\frac{s^2}{2(v+w)})$, and $w\le ks$. If $v\le q(v+w)$, then $\frac{s^2}{v+w}\ge\frac{q s^2}v\ge\frac{q t^2}v$. Otherwise $w\le(1-q)(v+w)$, and $\frac{s^2}{v+w}\ge\frac{(1-q)s^2}w\ge\frac{(1-q)s}k\ge\frac{(1-q)t}k$. (If a denominator is zero, the corresponding term of the maximum is read as $1$.) This is (1). For (2) take $X=Z-\mathbb EZ$, $m=\mathbb EZ\ge0$, $a=2b$ and $c=\frac b3$.
+\end{proof}
+
 \begin{lemma}[The quantile form of the tail bound]\label{lem:boucheron:sub-gamma-quantile}
   \lean{TauCeti.HasSubgammaMGF.measureReal_ge_sqrt_add_le}
   \leanok
