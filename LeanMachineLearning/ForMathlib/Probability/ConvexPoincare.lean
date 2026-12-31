@@ -88,8 +88,8 @@ private theorem apply_piecewise_le_of_convexOn_update
     rw [mul_sqrt_sum_sq ht]
     refine Real.sqrt_le_sqrt (Finset.sum_le_sum fun i _ ↦ ?_)
     refine pow_le_pow_left₀ (norm_nonneg _) ((h i).trans_eq ?_) 2
-    rw [hw, sub_add_cancel_left, norm_neg, norm_smul, norm_sub_rev, ← mul_assoc,
-      Real.norm_of_nonneg (mul_nonneg ht (hc i))]
+    simp only [hw, sub_add_cancel_left, norm_neg, norm_smul, norm_sub_rev (y i), mul_assoc,
+      Real.norm_of_nonneg ht, Real.norm_of_nonneg (hc i), norm_mul]
   have hpw (s : Finset ι) (i : ι) : ‖x i - s.piecewise w x i‖ ≤ ‖x i - w i‖ := by
     by_cases h : i ∈ s <;> simp [h]
   induction s using Finset.induction_on with
@@ -142,7 +142,7 @@ theorem sum_mul_sub_update_le_of_convexOn_update
       rw [hM, mul_sqrt_sum_sq ht0.le]
       congr 1
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [sub_add_cancel_left, norm_neg, norm_smul, norm_sub_rev,
+      simp only [sub_add_cancel_left, norm_neg, norm_smul, norm_sub_rev (y i),
         Real.norm_of_nonneg (mul_nonneg ht0.le (hc i))]
       ring
     rw [h3] at h2

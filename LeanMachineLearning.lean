@@ -410,7 +410,6 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.SubfamilyAv
 public import LeanMachineLearning.ForMathlib.Analysis.SqrtQuadratic
 public import LeanMachineLearning.ForMathlib.Analysis.Subadditive
 public import LeanMachineLearning.ForMathlib.Analysis.SumIntegralHalfLine
-public import LeanMachineLearning.ForMathlib.Analysis.TorusPowerSum
 public import LeanMachineLearning.ForMathlib.Analysis.TwoParameterGrowth
 public import LeanMachineLearning.ForMathlib.Analysis.WeightedHolder
 public import LeanMachineLearning.ForMathlib.Basic.Unique
@@ -698,6 +697,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DensityInteg
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DensityPerturbation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DistributionFunctionFubini
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DyadicIntervalBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EntropyDualityConverse
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EntropySemicontinuity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EqOffSet
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExposedMaximizer
@@ -2012,6 +2012,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.BoundedPartDeco
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CGFGaussianPoint
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CGFVarianceAntitone
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CenteredContraction
+public import LeanMachineLearning.ForMathlib.Probability.Moments.ChainingFromPoint
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ChainingTail
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CombinatorialExpectedSup
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CombinatorialUniformLaw
@@ -2736,8 +2737,6 @@ public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.FreeEnergy
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.GhirlandaGuerra
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.LatticeComparison
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.LinkOverlap
-public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.LongRange
-public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.OverlapWithMeanFieldTerm
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.SelfAveraging
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.Superadditivity
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.ThermodynamicLimit

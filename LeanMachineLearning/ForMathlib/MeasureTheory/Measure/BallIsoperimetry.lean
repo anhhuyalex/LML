@@ -56,7 +56,8 @@ theorem rpow_add_rpow_le_measure_add_rpow {A B : Set E} (hA : A.Nonempty) (hB : 
   set c := addHaarScalarFactor ((volume : Measure F).map e) μ
   have hc (s : Set E) : volume (e ⁻¹' s) = c * μ s := by
     have h : (volume : Measure F).map e s = volume (e ⁻¹' s) := em.map_apply s
-    rw [← h, hmap, smul_apply, ENNReal.smul_def, smul_eq_mul]
+    rw [← h, hmap]
+    rfl
   have hc0 : (c : ℝ≥0∞) ≠ 0 := fun h ↦
     NeZero.ne (volume : Measure F) (measure_univ_eq_zero.1 (by simpa [h] using hc univ))
   have hadd : e ⁻¹' (A + B) = e ⁻¹' A + e ⁻¹' B := by
@@ -68,8 +69,7 @@ theorem rpow_add_rpow_le_measure_add_rpow {A B : Set E} (hA : A.Nonempty) (hB : 
   have h := TauCeti.volume_rpow_add_volume_rpow_le (hF.trans_ne finrank_pos.ne')
     (hA.preimage e.surjective) (hB.preimage e.surjective) hBm'
   have hn : (0 : ℝ) ≤ (finrank ℝ E : ℝ)⁻¹ := by positivity
-  rw [← hadd, hF, hc, hc, hc, ENNReal.mul_rpow_of_nonneg _ _ hn, ENNReal.mul_rpow_of_nonneg _ _ hn,
-    ENNReal.mul_rpow_of_nonneg _ _ hn, ← mul_add] at h
+  simp only [← hadd, hF, hc, ENNReal.mul_rpow_of_nonneg _ _ hn, ← mul_add] at h
   refine (ENNReal.mul_le_mul_iff_right ?_ ?_).1 h
   · exact (ENNReal.rpow_pos (pos_iff_ne_zero.2 hc0) ENNReal.coe_ne_top).ne'
   · exact ENNReal.rpow_ne_top_of_nonneg hn ENNReal.coe_ne_top
@@ -90,8 +90,8 @@ theorem measure_ball_add_le_measure_thickening {A : Set E} {x : E} {r t : ℝ} (
   refine (ENNReal.rpow_le_rpow_iff hn).1 ?_
   calc μ (ball x (r + t)) ^ (finrank ℝ E : ℝ)⁻¹
       = μ (ball x r) ^ (finrank ℝ E : ℝ)⁻¹ + μ (ball 0 t) ^ (finrank ℝ E : ℝ)⁻¹ := by
-        rw [hball (by positivity), hball hr.le, hball ht.le, ENNReal.ofReal_add hr.le ht.le,
-          add_mul]
+        simp only [hball (add_pos hr ht).le, hball hr.le, hball ht.le, add_mul,
+          ENNReal.ofReal_add hr.le ht.le]
     _ ≤ μ A ^ (finrank ℝ E : ℝ)⁻¹ + μ (ball 0 t) ^ (finrank ℝ E : ℝ)⁻¹ := by gcongr
     _ ≤ μ (thickening t A) ^ (finrank ℝ E : ℝ)⁻¹ := by
         rw [← add_ball_zero]

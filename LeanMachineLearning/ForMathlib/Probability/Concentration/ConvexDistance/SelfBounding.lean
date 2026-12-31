@@ -88,7 +88,9 @@ theorem exists_convexDistance_sq_le_update_add (A : Set (∀ i, α i)) (x : ∀ 
   have hin (v : EuclideanSpace ℝ ι) : ⟪u, v⟫ = ⟪w, v⟫ - w i * v i := by
     simp [u, inner_sub_left, EuclideanSpace.inner_single_left]
   have hu : ‖u‖ ^ 2 = ‖w‖ ^ 2 - w i ^ 2 := by
-    rw [← real_inner_self_eq_norm_sq, hin, real_inner_comm, hin, real_inner_self_eq_norm_sq]
+    have h1 : ⟪w, u⟫ = ‖w‖ ^ 2 - w i * w i := by
+      rw [real_inner_comm, hin, real_inner_self_eq_norm_sq]
+    rw [← real_inner_self_eq_norm_sq, hin, h1]
     simp [u]
     ring
   have hle : ‖w‖ ^ 2 - w i ≤ ⟪u, w'⟫ := by

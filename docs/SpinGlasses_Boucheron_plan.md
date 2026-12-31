@@ -33,7 +33,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 4.1, 4.9, 4.10, 4.22 | Tau Ceti: `Integral/Entropy/{Han,Pi}.lean` |
 | 4.2–4.4, 4.11, 4.12 (edge isoperimetry, biased cube) | Tau Ceti: `Fourier/BooleanCube/EdgeIsoperimetric.lean` for the uniform cube; the biased forms 4.11 and 4.12 are done in LML: `Probability/Combinatorics/EntropyIsoperimetry.lean`, from an inequality for the sections of a set in any product of probability spaces |
 | 4.4–4.8, 6.14 (VC entropy, combinatorial entropies) | **done**, see below |
-| 4.13–4.15, 4.17, 4.18 | Tau Ceti: `Integral/Entropy/Duality.lean`, `EntropyMethod/Transportation.lean` (4.18 for `φ(λ) = v λ²/2`). 4.14 for one function and 4.18 for any `φ`: **done** in LML, `KullbackLeibler/ExponentialMoment.lean` |
+| 4.13–4.15, 4.17, 4.18 | LML: `Integral/EntropyDualityConverse.lean` (4.13, second part); Tau Ceti: `Integral/Entropy/Duality.lean`, `EntropyMethod/Transportation.lean` (4.18 for `φ(λ) = v λ²/2`). 4.14 for one function and 4.18 for any `φ`: **done** in LML, `KullbackLeibler/ExponentialMoment.lean` |
 | 4.16 (the mean minimizes the expected Bregman divergence) | **done**, see below |
 | 4.19, 4.20 | Tau Ceti: `KullbackLeibler/{Pinsker,DataProcessing}.lean` |
 | 4.21 (Birgé) | **done**, see below |
@@ -64,7 +64,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 7.9–7.12 | LML: `Concentration/ConvexDistance/`; Tau Ceti: `Concentration/Talagrand.lean` |
 | 7.9 for arbitrary probability spaces | done: `Concentration/ConvexDistance/Product.lean`; different factors, null measurable set, no measurability of the distance |
 | 7.13 | done: `Probability/Combinatorics/BinPacking.lean`, from the general tail bound `ConvexDistance.measureReal_mul_measureReal_le_add`. Kept: sizes in `[0, 1]`, because the capacity is `1` |
-| 8.1, 8.2, 8.10–8.13 | Tau Ceti: `EntropyMethod/Marton.lean`; LML: `TransportTensorization.lean`, `GaussianT2` |
+| 8.1, 8.2, 8.10–8.13 | Tau Ceti: `EntropyMethod/Marton.lean`, `OttoVillani.lean`; LML: `TransportTensorization.lean` |
 | 8.3–8.6 | done: `AsymmetricTransport.lean`, `TwoSidedTransportCost.lean`, `WeakTransport*.lean`. One coupling serves both directions in 8.3–8.5, for increasing functions of the probabilities of moving in 8.3, and given all coordinates in 8.5. The two one-sided forms are special cases. Kept: standard Borel factors in 8.5, because the couplings are selected measurably; the infimum in place of the minimum in 8.5 |
 | 9.3–9.5, 9.7, 9.9, 9.15–9.18 | LML: `L1L2Inequality.lean`, `FriedgutKalai.lean`, `FriedgutJunta.lean`, `MargulisRusso.lean`, `MartingaleLogSobolev.lean` |
 | 9.8 (spacing of quantiles) | done, proof of the book repaired, `√(12 v/k)` in place of `4 √(v/k)`: `Probability/QuantileSpacing.lean`, for products of finite spaces with a logarithmic Sobolev inequality. Kept: finite factors, because the improved Poincaré inequality (`MartingaleLogSobolev.lean`) is stated for them |
@@ -101,7 +101,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 12.3, 12.4 (Panchenko) | done, 12.4 corrected, 12.3 with `√2` for both tails: `Concentration/SelfNormalizedSupremum.lean`, `Kernel/Composition/SelfNormalizedMean.lean`; counterexamples in `SelfNormalizedCounterexamples.lean`. Kept: pointwise envelopes in `L²`, because the suprema must be integrable; the spaces `Z` do not depend on `i`, because Tau Ceti's `swapCoords` has one space |
 | 12.12 (upper tail), 12.13 | done: `Moments/SubGammaQuantile.lean`, `Concentration/PearsonStatistic.lean` with half the constant of the book, from Bousquet's inequality for norms in any separable normed space (`Concentration/NormSumBousquet.lean`). Kept: `X` measurable and one sample space, as in Bousquet's inequality; the bound `n p_j ≥ b⁻²` in place of the minimum of the `p_j` |
 | 12.9–12.11 (Klein–Rio, Samson), lower tail of 12.12 | not done: the book has no proof |
-| 13.1–13.4 | LML: `EntropyChaining.lean`, `CumulantMaximum.lean`; Tau Ceti: `Gaussian/{Slepian,SudakovFernique}.lean` |
+| 13.1–13.4 | LML: `ChainingFromPoint.lean` (13.1), `EntropyChaining.lean`, `CumulantMaximum.lean`; Tau Ceti: `Gaussian/{Slepian,SudakovFernique}.lean` |
 | 13.5, 13.7 (small sets of a VC class) | done: 13.7 in `Moments/CombinatorialUniformLaw.lean`, with `d + 1` in place of `V` and other constants. 13.5 is the step for the radius in the same file; its general form with an arbitrary entropy function has no caller |
 | 13.6 (Haussler) | the exponent `V` is **missing** (LML has `2 + δ`; the book does not prove it) |
 | 13.8 | done: mean and tail for sub-Gaussian coefficients in `RandomMatrix/SubGaussianSeries.lean`; variance and concentration in any unital C⋆-algebra in `Gaussian/CStarAlgebraSeries.lean`. Tau Ceti has the Laplace transform method in `RandomMatrix/Concentration/` |
@@ -125,27 +125,25 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 Every numbered statement of the book (222) has a row above. The numbers 1.2, 1.5, 2.12, 3.3 and 3.14 that
 occur in the text are references to theorems of other works.
 
-To do, in this order:
+A second pass compared each statement with the wording of the book. State:
 
-1. Statements for which only the ingredients were found in Lean, so that the row above is not yet true:
-   * 3.2, the variance bound `¼ ∑ c_i²` (from McDiarmid and `HasSubgaussianMGF.variance_le`);
-   * 5.3, the tails `exp (- t² / v)` for functions on the cube with one-sided differences;
-   * 5.16 for homogeneous polynomials and all `1 < p < q` (`cubeNorm_noise_le` with the noise operator equal
-     to the multiplication by `ρ ^ k`); Tau Ceti has `p = 2` and `q ≥ 2` for all degrees `≤ k`;
-   * 7.5, `Vol (A_t) ≥ Vol (B_t)` for a ball `B` with the volume of `A` (from Brunn–Minkowski);
-   * 7.10, the weak self-bounding property of the squared convex distance;
-   * 12.7, the monotone form of l'Hôpital's rule.
-2. Blueprint entries for the statements that are only in this table: 2.9–2.11, 2.14–2.16, 3.2, 3.7, 3.8, 3.17,
-   3.20, 4.2, 4.3, 4.9, 4.13, 4.15, 4.17, 4.19, 4.22–4.25, 5.3–5.5, 5.8, 5.16–5.20, 6.2, 6.25, 7.1, 7.2,
-   7.5, 7.10, 8.1–8.6, 8.10–8.13, 9.7, 9.9, 9.15–9.18, 12.7, 13.1, 13.11, 13.14. Names that were compared with
-   the book: `iIndepFun.mgf_sum_sub_le_bennett` (2.9), `iIndepFun.hasSubgammaMGF_sum_sub_of_moment_le` (2.10),
-   `HasSubgammaMGF.measureReal_ge_le` (2.11), `IsPositivelyAssociated.pi` (2.15),
-   `TauCeti.eLpNorm_integral_le_lintegral_eLpNorm` (2.16, for a continuous first variable),
-   `Measure.isLUB_entropy` (4.13), `klDiv_eq_iSup_integral_sub_log_integral_exp` (4.15),
-   `Measure.entropy_le_integral_mul_log_sub` (4.17), `sum_klDiv_map_restrict_le` (4.9), `entropy_pi_le` (4.22),
-   `le_mul_integral_of_differential_ineq` (6.25), `Measure.marton` (8.2),
-   `wassersteinEDist_eq_eLpNorm_quantile_sub` (8.11), `sum_sq_transport_pi_le` (8.13 for squares).
-3. The exercises: about 230 of the 260 have no row. Many are in Mathlib, Tau Ceti or LML.
+1. Statements that were weaker in Lean than in the book, now proved: 3.2, 4.13 (second part), 5.3 (upper tail; the
+   lower tail is false), 5.16, 6.7 and 6.10 (without differentiability), 7.5, 7.10, 9.7, 9.16, 9.17, 9.18 (equal
+   influences only), 12.7, 13.1 (drift, integral up to `δ / 2`).
+2. The blueprint has all of them in the sections "Additions to Chapters 2 to 13" and "Statements of the book
+   formalized elsewhere".
+3. Open: the exercises. About 230 of the 260 have no row. Many are in Mathlib, Tau Ceti or LML.
+
+Kept, with the reason:
+
+* `iInf_sum_comp_lintegral_pi_le_mul_klDiv` (8.13) asks for lower semicontinuous functions. A finite convex function
+  on `[0, ∞)` fails this only by a jump at `0`; no application has such a function.
+* 13.14 has an explicit condition on the number of rows in place of `ε_*`.
+* `expectedSup_sub_le_setLIntegral_packingNumber` (13.1) and `expectedSup_le_lintegral_externalCoveringNumber`
+  (Dudley) stay separate. The first gives the second only with the constant `8` in place of `6`. The first needs
+  packing numbers, because covering numbers by points of the set are not monotone in the set.
+* `lintegral_exp_le_one_of_integral_mul_le_entropy` (4.13) uses bounded densities only, which is a weaker assumption
+  than that of the book. `U` is measurable; an a.e. measurable version has no caller.
 
 ## Order of work
 
@@ -364,6 +362,7 @@ the blueprint only.
 
 - **Section 4.5.** The base `b` must be greater than `1`, and an uncountable class of sets needs a
   measurability assumption.
+- **Theorem 5.3, lower tail.** False: `exists_flip_drop_le_and_exp_lt_measureReal`, for five signs.
 - **Theorem 4.21, first inequality.** `a ≤ h(a, (1 - a) / N)` is false for `a = 1 / (N + 1)`:
   `klBin_inv_natCast_add_one`. The bound `a * log (N + 1)` for `a ≥ 2e / (2e + 1)` replaces it.
 - **Remark 14.6.** The function `|x| ^ p` with `1 < p < 2` is not in the class on the real line,

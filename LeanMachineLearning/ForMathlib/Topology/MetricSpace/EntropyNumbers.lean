@@ -54,6 +54,17 @@ theorem externalCoveringNumber_le_one_of_subset_closedEBall {T : Type*} [PseudoE
   (IsCover.externalCoveringNumber_le_encard fun _ hy => ⟨x, rfl, h hy⟩).trans_eq
     (Set.encard_singleton x)
 
+/-- The packing number is antitone in the radius. -/
+theorem packingNumber_anti {T : Type*} [PseudoEMetricSpace T] (A : Set T) {ε δ : ℝ≥0}
+    (h : ε ≤ δ) : packingNumber δ A ≤ packingNumber ε A :=
+  iSup_mono fun _ => iSup_mono fun _ => iSup_mono' fun hC =>
+    ⟨hC.anti (ENNReal.coe_le_coe.2 h), le_rfl⟩
+
+/-- The packing number is monotone in the set. -/
+theorem packingNumber_mono_set {T : Type*} [PseudoEMetricSpace T] {A B : Set T} (h : A ⊆ B)
+    (ε : ℝ≥0) : packingNumber ε A ≤ packingNumber ε B :=
+  iSup_mono fun _ => iSup_mono' fun hA => ⟨hA.trans h, le_rfl⟩
+
 /-- The entropy term `√(log N)` of a covering number `N ≤ m` with `log m ≤ L` is at most `√L`. -/
 theorem log_rpow_le_ofReal_sqrt {N : ℕ∞} {m : ℕ} {L : ℝ} (hN : N ≤ m) (hm : 0 < m)
     (hL : Real.log m ≤ L) :

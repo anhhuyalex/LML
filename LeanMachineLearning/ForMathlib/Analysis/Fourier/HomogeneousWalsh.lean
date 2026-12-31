@@ -62,15 +62,17 @@ theorem cubeNorm_norm_le_of_homogeneous [SeminormedAddCommGroup E] [NormedSpace 
   set ρ := (√((q - 1) / (p - 1)))⁻¹ with hρ
   have hρ0 : 0 < ρ := inv_pos.2 (sqrt_pos.2 hr)
   have hρ2 : ρ ^ 2 * (q - 1) ≤ p - 1 := by
-    rw [hρ, inv_pow, sq_sqrt hr.le, inv_div, div_mul_cancel₀ _ hq1.ne']
+    have h1 : ρ ^ 2 = (p - 1) / (q - 1) := by rw [hρ, inv_pow, sq_sqrt hr.le, inv_div]
+    rw [h1, div_mul_cancel₀ _ hq1.ne']
   have h := cubeNorm_norm_cubeNoise_le_of_sq_mul_le hpq (hp.trans_le hpq) hρ2 f
   have hsmul : (fun x ↦ ‖cubeNoise ρ f x‖) = ρ ^ k • fun x ↦ ‖f x‖ := by
     ext x
-    rw [cubeNoise_eq_pow_smul ρ hf, Pi.smul_apply, Pi.smul_apply, norm_smul, smul_eq_mul]
-    rw [norm_of_nonneg (by positivity)]
+    simp only [cubeNoise_eq_pow_smul ρ hf, Pi.smul_apply, norm_smul, smul_eq_mul,
+      norm_of_nonneg (pow_nonneg hρ0.le k)]
   rw [hsmul, cubeNorm_smul (by linarith), abs_of_pos (by positivity)] at h
   have hpow : ((q - 1) / (p - 1)) ^ ((k : ℝ) / 2) = (ρ ^ k)⁻¹ := by
-    rw [hρ, inv_pow, inv_inv, sqrt_eq_rpow, ← rpow_mul_natCast hr.le]
+    rw [hρ, inv_pow, inv_inv]
+    rw [sqrt_eq_rpow, ← rpow_mul_natCast hr.le]
     ring_nf
   rwa [hpow, inv_mul_eq_div, le_div_iff₀' (by positivity)]
 

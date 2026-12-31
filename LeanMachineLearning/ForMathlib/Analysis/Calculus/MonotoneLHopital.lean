@@ -80,7 +80,7 @@ private theorem exists_div_eq (hS : S.OrdConnected) (ha : a ∈ S) (hf : Continu
     0 < g x ∧ ∃ c ∈ interior S, (x < c ∧ c < a ∨ a < c ∧ c < x) ∧ f x / g x = f' c / g' c := by
   rcases hxa.lt_or_gt with h | h
   · obtain ⟨c, hc, h1, h2⟩ := exists_sub_mul_eq hS hf hg hf' hg' hpos hx ha h (by simp)
-    rw [hfa, hga, zero_sub, zero_sub, mul_neg, neg_inj] at h1
+    simp only [hfa, hga, zero_sub, mul_neg, neg_inj] at h1
     have h3 : 0 < g x := by
       by_contra! hle
       exact h2.not_ge (mul_nonpos_of_nonpos_of_nonneg (by linarith [hc.2]) (by linarith))
