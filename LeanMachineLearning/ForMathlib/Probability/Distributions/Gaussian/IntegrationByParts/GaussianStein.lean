@@ -12,6 +12,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Analysis.Calculus.Deriv.Pi
 public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
 public import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.SplitAt
@@ -234,17 +235,9 @@ theorem _root_.LipschitzWith.integrable_exp_mul_gaussianReal {g : ℝ → ℝ} {
     (hg : LipschitzWith K g) {m : ℝ} {v : ℝ≥0}
     (t x d : ℝ) :
     Integrable (fun y => Real.exp (t * g (x + d * y))) (gaussianReal m v) := by
-  have hc := hg.continuous
-  refine ((integrable_exp_mul_abs_gaussianReal (|t| * K * |d|)).const_mul
-    (Real.exp (|t| * |g x|))).mono' (by fun_prop) (ae_of_all _ fun y => ?_)
-  have h1 := hg.dist_le_mul (x + d * y) x
-  rw [Real.dist_eq, Real.dist_eq, add_sub_cancel_left, abs_mul] at h1
-  have h2 : |g (x + d * y)| ≤ |g x| + K * (|d| * |y|) := by
-    linarith [abs_sub_abs_le_abs_sub (g (x + d * y)) (g x)]
-  rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), ← Real.exp_add]
-  refine Real.exp_le_exp.2 ((le_abs_self _).trans ?_)
-  rw [abs_mul]
-  exact (mul_le_mul_of_nonneg_left h2 (abs_nonneg t)).trans_eq (by ring)
+  refine hg.integrable_exp_mul_comp_add ?_ (by fun_prop) x
+  simpa only [norm_mul, Real.norm_eq_abs, mul_assoc] using
+    integrable_exp_mul_abs_gaussianReal (|t| * (K * |d|))
 
 omit [DecidableEq ι] in
 /-- `exp (t f(x + ∑ i, d i * θ i))` is integrable against independent Gaussian variables `θ i` for

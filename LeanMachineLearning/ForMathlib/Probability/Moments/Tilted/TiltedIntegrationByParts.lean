@@ -18,6 +18,11 @@ public import Mathlib.Probability.Moments.Variance
 Integration by parts for a Haar density proportional to `exp (-H)` gives
 a lower bound on the variance in terms of the derivative along one direction.
 The energy itself only needs a derivative along that direction.
+
+If the second derivative of `H` is at most `c ‖v‖²` in every direction `v`, then the variance of `g`
+is at least `c⁻¹` times the squared norm of the mean of the derivative of `g`
+(`MeasureTheory.sq_norm_integral_fderiv_le_mul_variance`). The upper bound with the inverse of the
+second derivative is in `ForMathlib/Probability/Moments/LogConcave/BrascampLieb.lean`.
 -/
 
 @[expose] public section
@@ -94,5 +99,53 @@ theorem sq_integral_lineDeriv_le_variance_mul_integral_sq
   have hsq := TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq hGc hS2
   rw [← he] at hsq
   exact (variance_eq_integral hg2.aemeasurable).symm ▸ hsq
+
+/-- **The inequality of Cramér and Rao for a density proportional to `exp (-H)`.** If `S` and `S'`
+are the first two derivatives of `H` in the direction `v`, and `g'` is the derivative of `g`, then
+`(∫ g')² ≤ Var g * ∫ S'`. By an integration by parts `∫ S'` is the second moment of the score
+`S`. -/
+theorem sq_integral_lineDeriv_le_variance_mul_integral_lineDeriv {H S S' g g' : E → ℝ} {v : E}
+    (hH : ∀ x, HasLineDerivAt ℝ H (S x) x v) (hS : ∀ x, HasLineDerivAt ℝ S (S' x) x v)
+    (hg : ∀ x, HasLineDerivAt ℝ g (g' x) x v) (hZ : Integrable (fun x => Real.exp (-H x)) μ₀)
+    (hg2 : MemLp g 2 (μ₀.tilted (-H))) (hS2 : MemLp S 2 (μ₀.tilted (-H)))
+    (hdi : Integrable g' (μ₀.tilted (-H))) (hSi : Integrable S' (μ₀.tilted (-H))) :
+    (∫ x, g' x ∂(μ₀.tilted (-H))) ^ 2 ≤
+      Var[g; μ₀.tilted (-H)] * ∫ x, S' x ∂(μ₀.tilted (-H)) := by
+  have : IsProbabilityMeasure (μ₀.tilted (-H)) := isProbabilityMeasure_tilted hZ
+  have h := integral_lineDeriv_tilted_neg_eq_integral_smul (fun x _ => hH x) hS hZ
+    (hS2.integrable one_le_two) hSi (by simpa only [smul_eq_mul, ← pow_two] using hS2.integrable_sq)
+  simp only [smul_eq_mul, ← pow_two] at h
+  exact h ▸ sq_integral_lineDeriv_le_variance_mul_integral_sq hH hg hZ hg2 hS2 hdi
+
+/-- **A lower bound for the variance under a density with a bounded second derivative.** Let the
+second derivative of `H` satisfy `H'' x v v ≤ c ‖v‖²`. Then, for the probability measure with
+density proportional to `exp (-H)`, the squared norm of the mean of the derivative `g'` is at most
+`c * Var g`. The Gaussian measure with covariance `c⁻¹ Id` has equality for linear functions. -/
+theorem sq_norm_integral_fderiv_le_mul_variance {H g : E → ℝ} {H' g' : E → E →L[ℝ] ℝ}
+    {H'' : E → E →L[ℝ] E →L[ℝ] ℝ} (hH : ∀ x, HasFDerivAt H (H' x) x)
+    (hH' : ∀ x, HasFDerivAt H' (H'' x) x) (hg : ∀ x, HasFDerivAt g (g' x) x)
+    (hZ : Integrable (fun x => Real.exp (-H x)) μ₀) (hg2 : MemLp g 2 (μ₀.tilted (-H)))
+    (hH2 : ∀ v, MemLp (fun x => H' x v) 2 (μ₀.tilted (-H)))
+    (hgi : Integrable g' (μ₀.tilted (-H)))
+    (hHi : ∀ v, Integrable (fun x => H'' x v v) (μ₀.tilted (-H))) {c : ℝ} (hc : 0 ≤ c)
+    (hcH : ∀ x v, H'' x v v ≤ c * ‖v‖ ^ 2) :
+    ‖∫ x, g' x ∂(μ₀.tilted (-H))‖ ^ 2 ≤ c * Var[g; μ₀.tilted (-H)] := by
+  have : IsProbabilityMeasure (μ₀.tilted (-H)) := isProbabilityMeasure_tilted hZ
+  have hcV : 0 ≤ c * Var[g; μ₀.tilted (-H)] := mul_nonneg hc (variance_nonneg _ _)
+  refine (Real.le_sqrt (norm_nonneg _) hcV).1
+    (ContinuousLinearMap.opNorm_le_bound _ (Real.sqrt_nonneg _) fun v => ?_)
+  rw [Real.norm_eq_abs, ContinuousLinearMap.integral_apply hgi]
+  have hHv (x : E) : HasFDerivAt (fun x => H' x v) ((H'' x).flip v) x := by
+    simpa using (hH' x).clm_apply (hasFDerivAt_const v x)
+  have h := sq_integral_lineDeriv_le_variance_mul_integral_lineDeriv (v := v)
+    (fun x => (hH x).hasLineDerivAt v) (S' := fun x => H'' x v v)
+    (fun x => (hHv x).hasLineDerivAt v)
+    (fun x => (hg x).hasLineDerivAt v) hZ hg2 (hH2 v) (hgi.apply_continuousLinearMap v)
+    (hHi v)
+  have hb : ∫ x, H'' x v v ∂(μ₀.tilted (-H)) ≤ c * ‖v‖ ^ 2 := by
+    simpa using integral_mono (hHi v) (integrable_const _) fun x => hcH x v
+  refine abs_le_of_sq_le_sq ?_ (by positivity)
+  rw [mul_pow, Real.sq_sqrt hcV]
+  linarith [mul_le_mul_of_nonneg_left hb (variance_nonneg g (μ₀.tilted (-H)))]
 
 end MeasureTheory
