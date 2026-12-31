@@ -1235,6 +1235,22 @@ It remains to show that the integrand is at most $\sqrt{a^2+6y^2}$ at each point
 \]
 \end{proof}
 
+\begin{remark}[Convex sets and the Gaussian Brunn--Minkowski inequality]\label{rem:boucheron:ehrhard}
+  \uses{thm:boucheron:gaussian-isoperimetry}
+\litsource{Boucheron--Lugosi--Massart, Exercise~10.12 and inequality~(10.4), which the book attributes to Borell and Ehrhard}
+For convex sets the isoperimetric theorem also follows from the inequality
+\[
+ \Phi^{-1}(P(\lambda A+(1-\lambda)B))\ge\lambda\Phi^{-1}(P(A))+(1-\lambda)\Phi^{-1}(P(B)),\qquad\lambda\in(0,1),
+\]
+for convex sets $A,B$. The book does not prove this inequality. It is not formalized here, and neither is the following argument, because Theorem~\ref{thm:boucheron:gaussian-isoperimetry} is proved for all measurable sets without it.
+
+Let $A$ be convex with $0<P(A)<1$, let $0<s<t$, and let $B_r$ be the closed ball with centre $0$ and radius $r$. Since $\lambda(\lambda^{-1}A)+(1-\lambda)B_{s/(1-\lambda)}\subseteq A_t$,
+\[
+ \Phi^{-1}(P(A_t))\ge\lambda\Phi^{-1}(P(\lambda^{-1}A))+(1-\lambda)\Phi^{-1}\bigl(P(B_{s/(1-\lambda)})\bigr) .
+\]
+Let $\lambda\uparrow1$. The boundary of a convex set has measure zero, so $P(\lambda^{-1}A)\to P(A)$. The bound $1-P(B_r)\le e^{-(r-\sqrt n)^2/2}$ for $r\ge\sqrt n$ gives $\liminf_{r\to\infty}\Phi^{-1}(P(B_r))/r\ge1$, so the lower limit of the second term is at least $s$. Now let $s\uparrow t$ to get $\Phi^{-1}(P(A_t))\ge\Phi^{-1}(P(A))+t$.
+\end{remark}
+
 \begin{lemma}[The isoperimetric function under scaling]\label{lem:boucheron:profile-scaling}
   \lean{TauCeti.Probability.abs_sq_gaussianIsoperimetricProfile_div_sub_sq_le,
         TauCeti.Probability.antitoneOn_gaussianIsoperimetricProfile_div,
@@ -3771,6 +3787,45 @@ Then $\operatorname{Var}Z\le\mathbb E[MZ]$, which is at most $\mathbb EZ$ if $M\
   \uses{thm:boucheron:self-bounding}
 Let $Z_i$ be the average without the summand $i$. Since $\varepsilon_i$ is centered, Jensen's inequality gives $Z_i\le Z$. The $n$ sums with one summand left out
 add up to $n-1$ times the full sum. For fixed $\varepsilon$, the triangle inequality shows that the suprema of the norms of these $n$ sums add up to at least $n-1$ times the supremum for the full sum. Hence $\sum_i(Z-Z_i)\le Z$. Also $Z-Z_i\le M$, so $V\le MZ$.
+\end{proof}
+
+\begin{theorem}[Suprema of weighted sums]\label{thm:boucheron:weighted-suprema}
+  \lean{MeasureTheory.eLpNorm_rpow_sum_enorm_rpow,
+        ProbabilityTheory.evariance_iSup_sum_mul_le,
+        ProbabilityTheory.eLpNorm_posPart_iSup_sum_mul_sub_integral_le}
+  \leanok
+  \uses{thm:boucheron:centered-suprema}
+\litsource{Generalizes Boucheron--Lugosi--Massart, Exercise~15.8, from $X_i^4-3$ to all independent centered variables}
+Let $Y_1,\dots,Y_n$ be independent and let $Z=\sup_{t\in T}\sum_ia_{i,t}Y_i$ for a countable set $T$, where $|a_{i,t}|\le A_i$. Let $\|Y_i\|_2\le\sigma$. Then $\operatorname{Var}Z\le\sigma^2\|A\|_2^2$. If the $Y_i$ are centered, $q\ge2$ and $\|Y_i\|_q\le M$, then with $\kappa=1.271$
+\[
+ \|(Z-\mathbb EZ)_+\|_q\le\sqrt{8\kappa q}\,\sigma\,\|A\|_2+4\kappa q\,M\,\|A\|_q .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The variance of $Z$ is at most $\sum_i\mathbb E\sup_t(a_{i,t}Y_i)^2\le\sum_iA_i^2\sigma^2$. For the second statement apply the first bound of Theorem~\ref{thm:boucheron:centered-suprema} to the functions $a_{i,t}Y_i$. The weak variance and the wimpy variance are at most $\sigma^2\|A\|_2^2$. As an upper bound of all $|a_{i,t}Y_i|$ take $W=(\sum_i|A_iY_i|^q)^{1/q}$. Then $\|W\|_q=(\sum_iA_i^q\|Y_i\|_q^q)^{1/q}\le M\|A\|_q$. Finally $\|a_{i,t}Y_i\|_2\le A_i\|Y_i\|_q\le M\|A\|_q$.
+\end{proof}
+
+\begin{theorem}[Fourth powers of Gaussian variables]\label{thm:boucheron:gaussian-fourth-powers}
+  \lean{ProbabilityTheory.eLpNorm_posPart_iSup_sum_mul_eval_sub_integral_le,
+        ProbabilityTheory.eLpNorm_sum_mul_eval_le,
+        ProbabilityTheory.eLpNorm_pow_four_sub_three}
+  \leanok
+  \uses{thm:boucheron:weighted-suprema, thm:boucheron:gaussian-polynomials}
+\litsource{Boucheron--Lugosi--Massart, Exercises~15.6 and~15.8, there for $p_i(x)=x^4-3$}
+Let $X_1,\dots,X_n$ be independent Gaussian variables and let $p_i$ be polynomials of degree at most $k$ with $\mathbb Ep_i(X_i)=0$ and $\|p_i(X_i)\|_2\le\sigma$. Let $q\ge2$ and $\kappa=1.271$.
+\begin{enumerate}
+\item For $Z=\sum_ib_ip_i(X_i)$ we have $\|Z\|_q\le(q-1)^{k/2}\sigma\|b\|_2$.
+\item For $Z=\sup_{t\in T}\sum_ia_{i,t}p_i(X_i)$ with $|a_{i,t}|\le A_i$ and $T$ countable we have
+\[
+ \|(Z-\mathbb EZ)_+\|_q\le\sqrt{8\kappa q}\,\sigma\,\|A\|_2+4\kappa q\,(q-1)^{k/2}\,\sigma\,\|A\|_q .
+\]
+\end{enumerate}
+If $X$ is a standard Gaussian variable, then $\|X^4-3\|_2=\sqrt{96}$. So for $p_i(x)=x^4-3$ the statements hold with $\sigma=\sqrt{96}$ and $k=4$, and the variances are at most $96\|b\|_2^2$ and $96\|A\|_2^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Part~1 follows from Theorem~\ref{thm:boucheron:gaussian-polynomials}, because $Z$ is a polynomial of degree at most $k$ in $X_1,\dots,X_n$, and $\|Z\|_2^2=\operatorname{Var}Z\le\sigma^2\|b\|_2^2$. For part~2 the same theorem gives $\|p_i(X_i)\|_q\le(q-1)^{k/2}\sigma=M$ in Theorem~\ref{thm:boucheron:weighted-suprema}. Finally $\mathbb E(X^4-3)^2=\mathbb EX^8-6\,\mathbb EX^4+9=105-18+9=96$.
 \end{proof}
 
 \begin{remark}[Two conditions that cannot be omitted]\label{rem:boucheron:moment-conditions}

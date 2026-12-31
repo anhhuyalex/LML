@@ -2030,6 +2030,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.SumFourthMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.SymmetricTruncatedSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.UniformTruncatedSumLowerTail
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.WeightedSupremumMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IntegrableExpOfTail
 public import LeanMachineLearning.ForMathlib.Probability.Moments.JointCumulant
 public import LeanMachineLearning.ForMathlib.Probability.Moments.JointMoment

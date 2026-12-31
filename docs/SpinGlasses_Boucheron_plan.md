@@ -85,6 +85,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Exercise 10.3 | done: `Probability/CheegerConstantProduct.lean`, for different factors and any orthonormal basis. Kept: the factors are absolutely continuous, as in the book, because the step from smooth to Lipschitz functions needs it |
 | Exercise 10.10 | done: `Probability/BobkovLogSobolev.lean`, first on any probability space, then for measures on a finite-dimensional normed space and for the cube (constant `1 / 8`). The second question is answered in a remark. Kept: `h` is bounded; the callers reduce to this case |
 | Exercise 10.11 | not needed: no smoothing is used, see the remark on Theorem 10.15 |
+| Exercise 10.12 | proof written in a blueprint remark, not formalized: its assumption (10.4) has no proof in the book, and its conclusion is a special case of Theorem 10.15 |
 | 11.1, 11.10, 11.11 (variance of suprema) | done: `ForMathlib/Probability/Concentration/SupremumVariance.lean`, for countable families without attained suprema |
 | 11.4, 11.8, 11.9 | done, 11.8 corrected: `Moments/{Symmetrization,Desymmetrization,RademacherContraction}.lean`; counterexample in `SupremumVarianceCounterexample.lean` |
 | 11.2, 11.3 | done: `Concentration/Nemirovski.lean` (sign-invariant laws, also centered vectors), `Concentration/NemirovskiOptimality.lean`, `Gaussian/SupNormMean.lean`, `MaximumDistributionFunction.lean`. Kept: the lower bound in 11.3 needs an atomless law with a concave distribution function. The three asymptotic regimes of `V / Σ²` are done with exact limits, and Case 2 of the book is refuted: `Gaussian/MaximumSumSquares.lean`, from `IidMaximumLargeDeviations.lean` (2026-12-30) |
@@ -111,7 +112,8 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 15.14 | **done**; second bound in `Moments/IndependentSum/AbsoluteSupremumMoments.lean` with the constants 12 and 2 |
 | Exercise 15.9 | done: `Moments/SubGammaRelativeTail.lean` for any sub-gamma variable with the variance factor `v + a m`, and the corollary for the supremum in `Concentration/Bousquet.lean` |
 | Exercise 15.7 | done: `Moments/SubExponentialLpNorm.lean` for any sub-exponential variables and any real `p ≥ 2`, and `Distributions/LaplaceSubExponential.lean` with the constant 4. The weights need no order, because the sum over the large weights is only used as a bound for the maximum |
-| Exercises 15.6, 15.8, 15.10 | not done |
+| Exercises 15.6, 15.8 | done: `Moments/IndependentSum/WeightedSupremumMoments.lean`, for all independent centered variables and for polynomials in any Gaussian variables; the case `X ^ 4 - 3` has the constant `√96`. The wimpy variance is bounded by `σ² ‖A‖²` to keep the statement short; Theorem 15.14 has the sharper form |
+| Exercise 15.10 | not done |
 
 ## Order of work
 
