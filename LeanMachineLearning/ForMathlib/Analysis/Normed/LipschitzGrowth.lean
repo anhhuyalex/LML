@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Normed.Operator.Bilinear
+import TauCeti.Analysis.Normed.Operator.Holder
 
 /-!
 # Lipschitz bounds and linear growth
@@ -133,18 +134,8 @@ theorem LipschitzWith.bilinear_of_norm_le {α E F G : Type*} [PseudoMetricSpace 
     [SeminormedAddCommGroup G] [NormedSpace ℝ G] (B : E →L[ℝ] F →L[ℝ] G) {f : α → E} {g : α → F}
     {Lf Lg Bf Bg : ℝ≥0} (hf : LipschitzWith Lf f) (hg : LipschitzWith Lg g)
     (hBf : ∀ x, ‖f x‖ ≤ Bf) (hBg : ∀ x, ‖g x‖ ≤ Bg) :
-    LipschitzWith (‖B‖₊ * (Bf * Lg + Bg * Lf)) fun x => B (f x) (g x) := by
-  refine .of_dist_le_mul fun x y => ?_
-  have e : B (f x) (g x) - B (f y) (g y) = B (f x) (g x - g y) + B (f x - f y) (g y) := by
-    simp
-  have h1 := B.le_of_opNorm₂_le_of_le le_rfl (hBf x) ((dist_eq_norm _ _).symm.trans_le
-    (hg.dist_le_mul x y))
-  have h2 := B.le_of_opNorm₂_le_of_le le_rfl ((dist_eq_norm _ _).symm.trans_le
-    (hf.dist_le_mul x y)) (hBg y)
-  rw [dist_eq_norm, e]
-  refine ((norm_add_le _ _).trans (add_le_add h1 h2)).trans_eq ?_
-  push_cast
-  ring
+    LipschitzWith (‖B‖₊ * (Bf * Lg + Bg * Lf)) fun x => B (f x) (g x) :=
+  holderWith_one.1 (B.holderWith_comp₂ (holderWith_one.2 hf) (holderWith_one.2 hg) hBf hBg)
 
 /-- The rank-one operators `u ↦ f x u • g x` of two bounded Lipschitz maps are Lipschitz in `x`. -/
 theorem LipschitzWith.smulRight_of_norm_le {α E F : Type*} [PseudoMetricSpace α]

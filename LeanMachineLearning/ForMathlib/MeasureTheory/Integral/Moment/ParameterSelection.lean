@@ -5,11 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TsumNonneg
 public import Mathlib.Analysis.Normed.Group.Tannery
 public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
 
 /-!
 # Choosing parameters at which averaged statements hold
@@ -102,7 +102,7 @@ private theorem exists_weighted_min_abs_tendsto_zero {ι J : Type*} [Countable J
     simp only [Real.norm_eq_abs, abs_of_nonneg (hF0 _ _ _)]
     exact .of_nonneg_of_le (fun j => integral_nonneg (hF0 j i)) (fun j => hFl j i) hw.summable
   have hS : ∀ i, Integrable (fun x => ∑' j, F j i x) (μ i) := fun i =>
-    (ae_summable_and_integrable_tsum_of_summable_integral_norm (fun j => hFi j i) (hsum i)).2
+    integrable_tsum_of_summable_integral_norm (fun j => hFi j i) (hsum i)
   have hε : Tendsto (fun i => ∫ x, ∑' j, F j i x ∂μ i) l (𝓝 0) := by
     simp only [fun i => (integral_tsum_of_summable_integral_norm (fun j => hFi j i) (hsum i)).symm]
     rw [← tsum_zero (α := ℝ) (β := J)]

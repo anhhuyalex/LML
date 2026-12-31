@@ -18,6 +18,7 @@ public import TauCeti.MeasureTheory.Constructions.Pi
 public import Mathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 import LeanMachineLearning.ForMathlib.Probability.InfinitePiZip
+import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
 # Restored Gaussian pattern moments on Ruelle cascades (OpenAI, Proposition 6.2)
@@ -464,7 +465,7 @@ theorem integral_labelLaw_pi_prod {ι : Type*} [Fintype ι] (t : Finset ι)
   have hm : Measurable (fun s : ι → (Σ p : ℕ, Fin p → ℕ) → ℕ → E => ∏ i ∈ t, g i (s i)) :=
     Finset.measurable_fun_prod _ fun i _ => (hg i).comp (measurable_pi_apply i)
   exact ((hasLaw_labelLaw_pi τ).integral_comp hm.aestronglyMeasurable).trans
-    (integral_finset_prod_pi _ t g)
+    (TauCeti.integral_finset_prod_eq_prod t g)
 
 /-- Averaging a product over independent labelled trees commutes with sampling a state from any
 finite measure. Each factor may depend on the same sampled state, and the product runs over any

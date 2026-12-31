@@ -13,6 +13,7 @@ import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 public import TauCeti.MeasureTheory.Integral.Bind
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiSum
 import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.IntegralCompProd
+import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
 # Pair moments of path labels on a random tree
@@ -162,7 +163,8 @@ theorem integral_integral_integral_prod_labelLaw_pi_pair_eq {A : Type*} [Measura
         (hint t))).trans ((integral_integral_swap (.of_bound hFm.aestronglyMeasurable _
           (.of_forall fun p => hF p.1 p.2))).trans ?_)
   refine (integral_congr_ae (.of_forall fun σ => (integral_const_mul _ _).trans (congrArg _
-    ((integral_finset_prod_pi (fun _ : ι => ν) s fun _ θ => prefixSecondMoment τ r (H θ) _).trans
+    ((TauCeti.integral_finset_prod_eq_prod (μ := fun _ : ι => ν) s
+      fun _ θ => prefixSecondMoment τ r (H θ) _).trans
       (Finset.prod_const _))))).trans ?_
   refine Measure.integral_bind hGK.aemeasurable (.of_bound
     (measurable_of_countable _).aestronglyMeasurable ((∑ j, ‖D j‖) * (M ^ 2) ^ s.card)
@@ -187,7 +189,7 @@ theorem integral_integral_integral_prod_labelLaw_pi_visit_eq {A : Type*} [Measur
   refine (integral_congr_ae (.of_forall fun t : ι → Θ =>
     integral_integral_prod_labelLaw_pi_visit_eq τ hG k
     (H := fun i => H (t i)) (fun i => hH.comp measurable_prodMk_left) (fun i => hM _) s)).trans ?_
-  exact (integral_finset_prod_pi (fun _ : ι => ν) s
+  exact (TauCeti.integral_finset_prod_eq_prod (μ := fun _ : ι => ν) s
     fun _ θ => ∫ y, H θ y ∂Measure.pi (fun _ : Fin r => τ)).trans (Finset.prod_const _)
 
 /-- **Restored pair moments as a monotone function of the overlap.** In the setting of
