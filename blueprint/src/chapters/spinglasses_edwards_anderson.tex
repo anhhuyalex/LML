@@ -508,6 +508,64 @@ The first identity is the Markov property of Theorem~\ref{thm:ea:tilted-chain}, 
 For a bounded measurable function $f$, let $\langle f\rangle_n=f$, and let $\langle f\rangle_j(x)$ be the mean of $\langle f\rangle_{j+1}(x+A_j(z))$ for the tilted law of the step $j$. This function is linear and monotone in $f$, and $\langle f\rangle_j(X_j)$ is the conditional mean of $f(X_n)$ given the first $j$ steps.
 \end{definition}
 
+\begin{theorem}[Symmetry and the sampled configuration]\label{thm:ea:sampled-symmetry}
+  \lean{MeasureTheory.integral_exp_comp_of_mul_symmetry,
+        MeasureTheory.integral_integral_tilted_eq_of_mul_symmetry,
+        MeasureTheory.integral_eq_integral_tilted_of_mul_symmetry,
+        MeasureTheory.integral_tilted_eq_integral_mul_integral_character}
+  \leanok
+\litsource{Marinari, Mourrat and Parisi, the spin flips in Section~2, for a group of signs and a Hamiltonian with Gaussian couplings}
+Let $\mathcal G$ be a group with an invariant probability measure $\rho$, let $P$ be the law of the disorder $y$, and let $e_\sigma(y)$ be an energy. Assume that $\mathcal G$ acts on the disorder by maps $\Theta_\tau$ that preserve $P$, with $e_{\tau\sigma}(\Theta_\tau y)=e_\sigma(y)$. Let $Z(y)=\int e^{e_\sigma(y)}\,d\rho(\sigma)$, let $\langle\cdot\rangle_y$ be the Gibbs mean, and let $G$ be the law with density $e^{e_1(y)}/Z(y)$ for $P$. For bounded functions $H(y,\sigma)$ with $H(\Theta_\tau y,\tau)=H(y,1)$,
+\[
+ \int\langle H(y,\cdot)\rangle_y\,dP(y)=\int H(y,1)\,dG(y).
+\]
+In particular, let $\chi$ be a character of $\mathcal G$ with values $\pm1$, and let $H$ be a bounded function of $y$ with $H(\Theta_\tau y)=\chi(\tau)H(y)$. Then $\int H\,dG=\int H\langle\chi\rangle_y\,dP$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Exchange the integrals over $y$ and $\sigma$. For each $\sigma$, the change of variables $y=\Theta_\sigma y'$ turns the weight $e^{e_\sigma(y)}/Z(y)$ into $e^{e_1(y')}/Z(y')$, because $Z$ is invariant, and it turns $H(y,\sigma)$ into $H(y',1)$. For the second claim use $H(y)\chi(\sigma)$.
+\end{proof}
+
+\begin{theorem}[Symmetries of a tilted chain and level means]\label{thm:ea:chain-symmetry}
+  \lean{ProbabilityTheory.recursion_comp_eq_of_symmetry,
+        ProbabilityTheory.tiltedChainMean_comp_symmetry,
+        ProbabilityTheory.tiltedChainPosition_comp_symmetry,
+        ProbabilityTheory.tiltedChainLogDensity_comp_symmetry,
+        ProbabilityTheory.measurePreserving_tilted_tiltedChainLogDensity,
+        ProbabilityTheory.integral_character_tilted_comp,
+        ProbabilityTheory.tiltedChainMean_character_comp,
+        ProbabilityTheory.measurable_integral_tilted_uncurry,
+        ProbabilityTheory.abs_integral_character_tilted_le,
+        ProbabilityTheory.integral_tilted_tiltedChain_eq_of_symmetry,
+        ProbabilityTheory.integral_tilted_eq_integral_mul_levelMean}
+  \leanok
+  \uses{def:ea:tilted-chain-mean,thm:ea:sampled-symmetry}
+\litsource{Marinari, Mourrat and Parisi, Section~2, there for a continuum of levels}
+Let the maps $\Theta_{\tau,i}$ of the steps preserve their laws, let $R_\tau(x+A_i(z))=R_\tau x+A_i(\Theta_{\tau,i}z)$ and $R_\tau0=0$, and let $V_n(x)=\log\int e^{v_\sigma(x)}\,d\rho(\sigma)$ with $v_{\tau\sigma}(R_\tau x)=v_\sigma(x)$. Then $V_j\circ R_\tau=V_j$ for all levels, and the law of the chain is invariant. For a character $\chi$ with values $\pm1$ the level means satisfy $\langle\chi\rangle_j(R_\tau x)=\chi(\tau)\langle\chi\rangle_j(x)$. Let $G$ be the law of the steps given that the sampled configuration is $1$. If $H$ is a bounded function of the first $j$ steps that is multiplied by $\chi(\tau)$ under $\Theta_\tau$, then
+\[
+ \int H\,dG=\int H\,\langle\chi\rangle_j(X_j)\,dG .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The invariance of $V_j$ and the formula for the level means follow by induction from level $n$ down to $0$. By Theorem~\ref{thm:ea:sampled-symmetry}, $\int H\,dG$ is the mean of $H\langle\chi\rangle_n(X_n)$ for the law of the chain. By Definition~\ref{def:ea:tilted-chain-mean}, $\langle\chi\rangle_n(X_n)$ can be replaced by $\langle\chi\rangle_j(X_j)$. The product $H\langle\chi\rangle_j(X_j)$ is invariant, so its means for the two laws agree.
+\end{proof}
+
+\begin{lemma}[Reduction to the realized gain]\label{lem:ea:realized-gain}
+  \lean{ProbabilityTheory.integral_sq_sub_mul_integral_sq_eq}
+  \leanok
+\litsource{Marinari, Mourrat and Parisi, Lemma~3.3, as an identity for each entry}
+Let $a$, $b$ and $S$ be bounded functions on a probability space with $\mathbb E a=\mathbb E a^2$, $\mathbb E b=\mathbb E b^2$, $\mathbb E ab=\mathbb E abS$ and $\mathbb E ab^2=\mathbb E a^2b=\mathbb E a^2b^2$. Then
+\[
+ \mathbb E S^2-\mathbb E a^2\,\mathbb E b^2=\mathbb E(S-ab)^2+\operatorname{Cov}(2a-a^2,2b-b^2)-2\,\mathbb E\,ab(S-ab).
+\]
+By Theorem~\ref{thm:ea:chain-symmetry} the assumptions hold for the level means $a=\langle\sigma_i\rangle_j$, $b=\langle\sigma_k\rangle_j$ and $S=\langle\sigma_i\sigma_k\rangle_j$ and the law $G$. The left-hand side is then the covariance of the overlaps at the sites $i$ and $k$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Expand all products and use the assumptions.
+\end{proof}
+
 \begin{theorem}[The variance under a convex tilt of a Gaussian measure]\label{thm:ea:convex-tilt-variance}
   \lean{ProbabilityTheory.sq_integral_fderiv_tilted_stdGaussian_le,
         ProbabilityTheory.sq_norm_integral_fderiv_tilted_stdGaussian_le_variance,

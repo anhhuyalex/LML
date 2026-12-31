@@ -1635,6 +1635,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.NonpositiveTilt
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableDerivativeInterval
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableExponentialConcentration
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.OverlapCovariance
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PlugInLogMeanExp
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PoissonCloudFreshTerm
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PoissonCloudLogPartition
@@ -1722,6 +1723,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RestrictedReplica
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RestrictedSecondMoment
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RidgeDisorder
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RidgeEnergyIntegrationByParts
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SampledConfiguration
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SignTiltIntegrationByParts
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplica
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplicaVariational
@@ -1742,6 +1744,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedChain
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedChainHessian
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedChainMartingale
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedChainMean
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedChainSampled
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedChainSymmetry
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedFreshCoordinate
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedRatioMeasurable
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedSecondOrder
