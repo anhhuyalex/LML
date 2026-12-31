@@ -2300,6 +2300,7 @@ public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.Differential
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.DifferentialTranscendence
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.FilteredLogDeriv
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.InversionTranscendence
+public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.LinearIndependent
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.LogEvalOne
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.PoleTranscendence
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.SubstTranscendence

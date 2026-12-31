@@ -4233,6 +4233,22 @@ $\sigma \in \{-1, 1\}^\iota$.
   Weinstein--Aronszajn identity, first over $\mathbb{F}_2[z]$.
 \end{proof}
 
+\begin{lemma}[Descent and reduction of linear dependence, Li--Li--Qi--Sun Lemma 4.3]
+  \label{lem:series_independence_descent}
+  \lean{PowerSeries.linearIndependent_map_of_free,
+    PowerSeries.linearIndependent_of_linearIndependent_residue, PowerSeries.polynomial_smul_eq_coe_mul}
+  \leanok
+  Let $f_i \in R[[z]]$. If the $f_i$ are linearly independent over $R[z]$, then they are linearly independent
+  over $S[z]$ for every extension $S$ of $R$ which is free as an $R$-module. If $R$ is a valuation ring and the
+  reductions of the $f_i$ are linearly independent over $k[z]$, $k$ the residue field, then the $f_i$ are
+  linearly independent over $R[z]$. The source states the cases $\mathbb{Q} \subseteq \mathbb{C}$ and
+  $\mathbb{Z}_{(2)} \to \mathbb{F}_2$.
+\end{lemma}
+\begin{proof}\leanok
+  Apply the coordinates of a basis of $S$ to the coefficients of a relation. For the reduction, divide a
+  relation by a coefficient which divides all the others and reduce.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}

@@ -1324,9 +1324,8 @@ Duplicates and generalizations (29 December, after the continuity results):
 
 - [x] Proposition 4.2, finite volume identity (`Combinatorics/EvenSubgraphDeterminant.lean`), for multigraphs.
 - [ ] Proposition 4.2, the limit: `G ^ 2 = (1 + z ^ 2) ^ 3 Φ (z / (1 + z ^ 2))` in `F₂⟦z⟧` from closed walks on the torus.
-- [ ] Lemma 4.3 (a linear dependence over `ℂ(z)` of rational series descends to `ℚ(z)`, and reduction modulo two).
-  `RatFunc.exists_eq_map_of_coe_eq_map` (`FieldTheory/RatFuncBaseChange.lean`) descends one rational function by a
-  linear projection: unify the two descents in one statement about linear systems over a field extension.
+- [x] Lemma 4.3, descent and reduction of linear dependence (`RingTheory/PowerSeries/LinearIndependent.lean`);
+  `PowerSeries.exists_polynomial_mul_eq_of_map` is now its two element case.
 - [ ] Theorems 4.1, 4.4 and 4.6: need the modular product for `G`, the cyclic Igusa tower and ramification
   estimates. None of these is in Mathlib or Tau Ceti as far as searched; not started.
 

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.LinearIndependent
 public import Mathlib.RingTheory.LaurentSeries
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 public import TauCeti.FieldTheory.RatFunc.Specialization
@@ -24,8 +25,8 @@ public import TauCeti.FieldTheory.RatFunc.Specialization
 
 ## Implementation notes
 
-These are standard facts. The descent is proved by a linear projection of the extension onto the
-base field, applied to the coefficients of the denominator.
+These are standard facts. The descent is the case of the pair `(s, 1)` of
+`PowerSeries.linearIndependent_map_of_free`.
 -/
 
 public section
@@ -46,40 +47,22 @@ the base field, then there are such polynomials over the base field. -/
 theorem PowerSeries.exists_polynomial_mul_eq_of_map {s : k⟦X⟧} {g h : K[X]} (hh : h ≠ 0)
     (e : (h : K⟦X⟧) * s.map (algebraMap k K) = g) :
     ∃ g' h' : k[X], h' ≠ 0 ∧ (h' : k⟦X⟧) * s = g' := by
-  classical
-  obtain ⟨π, hπ⟩ := (Algebra.linearMap k K).exists_leftInverse_of_injective
-    (LinearMap.ker_eq_bot.2 (algebraMap k K).injective)
-  have hπ1 (a : k) : π (algebraMap k K a) = a := LinearMap.congr_fun hπ a
-  -- apply `π` to the coefficients
-  have hp (p : K[X]) : ∃ q : k[X], ∀ n, q.coeff n = π (p.coeff n) := by
-    refine ⟨∑ n ∈ Finset.range (p.natDegree + 1), Polynomial.monomial n (π (p.coeff n)), fun n ↦ ?_⟩
-    rw [finsetSum_coeff]
-    simp only [Polynomial.coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq,
-      Finset.mem_range]
-    split_ifs with hn
-    · rfl
-    · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega), map_zero]
-  set c := h.leadingCoeff⁻¹
-  have hc : c ≠ 0 := inv_ne_zero (leadingCoeff_ne_zero.2 hh)
-  obtain ⟨g', hg'⟩ := hp (Polynomial.C c * g)
-  obtain ⟨h', hh'⟩ := hp (Polynomial.C c * h)
-  refine ⟨g', h', fun h0 ↦ ?_, ?_⟩
-  · have h1 : (Polynomial.C c * h).coeff h.natDegree = 1 := by
-      rw [Polynomial.coeff_C_mul]
-      exact inv_mul_cancel₀ (leadingCoeff_ne_zero.2 hh)
-    have := hh' h.natDegree
-    rw [h0, Polynomial.coeff_zero, h1, ← map_one (algebraMap k K), hπ1] at this
-    exact zero_ne_one this
-  have e' : ((Polynomial.C c * h : K[X]) : K⟦X⟧) * s.map (algebraMap k K) =
-      (Polynomial.C c * g : K[X]) := by
-    rw [Polynomial.coe_mul, Polynomial.coe_mul, mul_assoc, e]
-  ext n
-  have := congrArg (fun f ↦ π (PowerSeries.coeff n f)) e'
-  simp only [PowerSeries.coeff_mul, Polynomial.coeff_coe, PowerSeries.coeff_map, map_sum] at this
-  rw [Polynomial.coeff_coe, hg', PowerSeries.coeff_mul, ← this]
-  refine Finset.sum_congr rfl fun x _ ↦ ?_
-  rw [Polynomial.coeff_coe, hh', mul_comm _ (algebraMap k K _), ← Algebra.smul_def, map_smul,
-    smul_eq_mul, mul_comm]
+  by_contra! hn
+  have hli : LinearIndependent k[X] ![s, 1] := by
+    refine LinearIndependent.pair_iff.2 fun a b hab ↦ ?_
+    simp only [PowerSeries.polynomial_smul_eq_coe_mul, mul_one] at hab
+    have ha : a = 0 := by_contra fun ha ↦ hn (-b) a ha
+      (by rw [Polynomial.coe_neg]; exact eq_neg_of_add_eq_zero_left hab)
+    refine ⟨ha, ?_⟩
+    simpa [ha] using hab
+  have hK := PowerSeries.linearIndependent_map_of_free (S := K) hli
+  have h1 : (fun i ↦ (![s, 1] i).map (algebraMap k K)) = ![s.map (algebraMap k K), 1] := by
+    ext1 i
+    fin_cases i <;> simp
+  rw [h1, LinearIndependent.pair_iff] at hK
+  refine hh (hK h (-g) ?_).1
+  rw [PowerSeries.polynomial_smul_eq_coe_mul, PowerSeries.polynomial_smul_eq_coe_mul, mul_one, e,
+    Polynomial.coe_neg, add_neg_cancel]
 
 namespace RatFunc
 
