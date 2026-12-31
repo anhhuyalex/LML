@@ -6588,10 +6588,10 @@ $1-\theta(1\pm m)/2=\bigl(e^{J}\cosh J/\cosh u\bigr)e^{\pm u}$ with $u=\operator
 \end{proof}
 
 \begin{theorem}[Chapter 6, (6.16): self-averaging of the free entropy of a sparse random graph]\label{thm:inference-zk:potts-self-averaging}
-  \lean{MeasureTheory.integral_sq_sub_integral_le_half_sum_of_sq_sub_le,
-        SimpleGraph.variance_binomialRandom_le, SimpleGraph.abs_log_sum_exp_sup_edge_sub_le,
+  \lean{SimpleGraph.variance_binomialRandom_le, SimpleGraph.abs_log_sum_exp_sup_edge_sub_le,
         SimpleGraph.tendsto_binomialRandom_real_free_entropy_sub}
   \leanok
+  \uses{lem:pp:lipschitz-variance}
 \zksource{Chapter 6, Section~6.6, (6.16)}
 Let $F$ be a function of the graph on a finite vertex set $V$ that changes by at most $L$ when a pair of vertices is joined. Then
 $\operatorname{Var}F(G(V,p))\le\binom{|V|}2p(1-p)L^2$. A pairwise model $Z(G)=\sum_a\exp(h_0(a)+\sum_{e\in G}h_e(a))$ with
@@ -6601,10 +6601,10 @@ $\Pr\bigl(|\Phi_G-\mathbb E\Phi_G|\ge\varepsilon\bigr)\to0$ (6.16).
 \end{theorem}
 \begin{proof}
   \leanok
-The Efron--Stein inequality with a pointwise cost: if $(\varphi(\omega)-\varphi(\omega^{i\to c}))^2\le D_i(\omega_i,c)$ then
-$\operatorname{Var}\varphi\le\frac12\sum_i\int D_i\,d(\mu_i\otimes\mu_i)$. Here the coordinates are the $\binom{|V|}2$ pairs, independent
-Bernoulli($p$); a resampled coordinate changes $F$ by at most $L$ and only when it differs from the old one, which has
-probability $2p(1-p)$; this gives $\binom{|V|}2p(1-p)L^2$. The change of $\log Z$ is bounded by $L$ because $\log\sum e^{\cdot}$ is
+The coordinates are the $\binom{|V|}2$ pairs, independent Bernoulli($p$). If the coordinate $x_e$ is replaced by $y$, then
+$F$ changes by at most $|Lx_e-Ly|$: it does not change for $y=x_e$, and it changes by at most $L$ otherwise. By
+Lemma~\ref{lem:pp:lipschitz-variance}, the variance of $F$ is at most the sum over the pairs of
+$\operatorname{Var}(Lx_e)=p(1-p)L^2$. The change of $\log Z$ is bounded by $L$ because $\log\sum e^{\cdot}$ is
 $1$-Lipschitz for the sup norm. For the free entropy per vertex $L$ becomes $L/|V|$, the variance is at most $cL^2/(2|V|)$,
 and Chebyshev's inequality gives $cL^2/(2\varepsilon^2|V|)\to0$.
 \end{proof}
