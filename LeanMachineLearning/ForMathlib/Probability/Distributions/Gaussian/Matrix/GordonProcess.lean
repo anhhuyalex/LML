@@ -120,8 +120,9 @@ theorem IsGaussianProcess.measureReal_exists_forall_lt_le {κ ι Ω Ω' : Type*}
   have := hY.isProbabilityMeasure
   rw [hX.measureReal_exists_forall_lt_eq hX0, hY.measureReal_exists_forall_lt_eq hY0]
   have := measureReal_multivariateGaussian_forall_exists_le_of_covariance
-    (posSemidef_covariance_matrix hY.hasGaussianLaw_pi)
-    (posSemidef_covariance_matrix hX.hasGaussianLaw_pi) (fun p => (hdiag p).symm) hrow hcross b
+    (posSemidef_covariance fun p => (hY.hasGaussianLaw_pi.eval p).memLp_two)
+    (posSemidef_covariance fun p => (hX.hasGaussianLaw_pi.eval p).memLp_two)
+    (fun p => (hdiag p).symm) hrow hcross b
   linarith
 
 /-- Finitely many strict inequalities between continuous functions of `i` have a common solution if

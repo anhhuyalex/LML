@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedChainHessian
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedChainMartingale
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.OrthonormalSubspace
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.ConvexTiltVariance
@@ -28,6 +29,7 @@ follows from Itô's isometry. With finitely many levels it is an inequality.
 
 * `HasLipschitzHessian.sq_norm_integral_fderiv_fderiv_comp_le_variance`: the bound for one step.
 * `ProbabilityTheory.sum_integral_sq_norm_response_le`: the response budget.
+* `ProbabilityTheory.mul_sum_integral_sum_sq_response_le`: the response budget in coordinates.
 -/
 
 public section
@@ -79,18 +81,14 @@ theorem integrable_exp_mul_norm_clm_stdGaussian (L : F →L[ℝ] E) (r : ℝ) :
     (IsGaussian.hasGaussianLaw_id (μ := stdGaussian F)) _) aestronglyMeasurable_id 0
 
 include hV hn in
-/-- **The response budget.** Let `V 0, …, V n` be a recursion of Parisi type with Gaussian steps
-`L i z` and weights `ζ i ≥ 0`, where `V n` is convex with a derivative of norm at most `D` and a
-bounded and Lipschitz second derivative. Let `R i` be the mean over the step `i` of the linear form
-`v ↦ V (i + 1)''(u, L i v)`. Then `∑ i, 𝔼 ‖R i‖² ≤ 𝔼 (V n' u)² - (V 0'(0) u)²`. -/
-theorem sum_integral_sq_norm_response_le (hζ : ∀ i < n, 0 ≤ ζ i)
-    (hpos : ∀ x v, 0 ≤ fderiv ℝ (fderiv ℝ (V n)) x v v) (u : E) :
-    ∑ i : Fin n, ∫ y, ‖∫ z, (fderiv ℝ (fderiv ℝ (V (i + 1)))
-            (tiltedChainPosition (fun i => L i) i y + L i z) u).comp (L i)
-          ∂(stdGaussian F).tilted
-            fun z => ζ i * V (i + 1) (tiltedChainPosition (fun i => L i) i y + L i z)‖ ^ 2
-        ∂(Measure.pi fun _ : Fin n => stdGaussian F).tilted
-          (tiltedChainLogDensity (fun i => L i) ζ V n) ≤
+/-- The response budget for functions that are at most the squared norm of the response. -/
+private theorem sum_integral_le_of_le_sq_norm_response (hζ : ∀ i < n, 0 ≤ ζ i)
+    (hpos : ∀ x v, 0 ≤ fderiv ℝ (fderiv ℝ (V n)) x v v) (u : E) {G : Fin n → (Fin n → F) → ℝ}
+    (hG0 : ∀ i y, 0 ≤ G i y) (hG : ∀ i y, G i y ≤ ‖∫ z, (fderiv ℝ (fderiv ℝ (V (i + 1)))
+      (tiltedChainPosition (fun i => L i) i y + L i z) u).comp (L i) ∂(stdGaussian F).tilted
+        fun z => ζ i * V (i + 1) (tiltedChainPosition (fun i => L i) i y + L i z)‖ ^ 2) :
+    ∑ i : Fin n, ∫ y, G i y ∂(Measure.pi fun _ : Fin n => stdGaussian F).tilted
+        (tiltedChainLogDensity (fun i => L i) ζ V n) ≤
       ∫ y, fderiv ℝ (V n) (tiltedChainPosition (fun i => L i) n y) u ^ 2
           ∂(Measure.pi fun _ : Fin n => stdGaussian F).tilted
             (tiltedChainLogDensity (fun i => L i) ζ V n) - fderiv ℝ (V 0) 0 u ^ 2 := by
@@ -111,10 +109,68 @@ theorem sum_integral_sq_norm_response_le (hζ : ∀ i < n, 0 ≤ ζ i)
   refine (Finset.sum_le_sum fun i _ => ?_).trans_eq
     (sum_integral_variance_step_eq hA hVm hi hV hm hb hf)
   obtain ⟨D₂, K, h⟩ := hreg i.isLt
-  exact integral_mono_of_nonneg (ae_of_all _ fun y => sq_nonneg _)
+  exact integral_mono_of_nonneg (ae_of_all _ (hG0 i))
     (integrable_variance_step hA hVm hi hV hm hb hf i) (ae_of_all _ fun y =>
-      h.sq_norm_integral_fderiv_fderiv_comp_le_variance
+      (hG i y).trans <| h.sq_norm_integral_fderiv_fderiv_comp_le_variance
         (fun x v => fderiv_fderiv_recursion_nonneg hA hexp hV hn hζ hpos i.isLt x v)
         (hζ i i.isLt) _ u (L i))
+
+include hV hn in
+/-- **The response budget.** Let `V 0, …, V n` be a recursion of Parisi type with Gaussian steps
+`L i z` and weights `ζ i ≥ 0`, where `V n` is convex with a derivative of norm at most `D` and a
+bounded and Lipschitz second derivative. Let `R i` be the mean over the step `i` of the linear form
+`v ↦ V (i + 1)''(u, L i v)`. Then `∑ i, 𝔼 ‖R i‖² ≤ 𝔼 (V n' u)² - (V 0'(0) u)²`. -/
+theorem sum_integral_sq_norm_response_le (hζ : ∀ i < n, 0 ≤ ζ i)
+    (hpos : ∀ x v, 0 ≤ fderiv ℝ (fderiv ℝ (V n)) x v v) (u : E) :
+    ∑ i : Fin n, ∫ y, ‖∫ z, (fderiv ℝ (fderiv ℝ (V (i + 1)))
+            (tiltedChainPosition (fun i => L i) i y + L i z) u).comp (L i)
+          ∂(stdGaussian F).tilted
+            fun z => ζ i * V (i + 1) (tiltedChainPosition (fun i => L i) i y + L i z)‖ ^ 2
+        ∂(Measure.pi fun _ : Fin n => stdGaussian F).tilted
+          (tiltedChainLogDensity (fun i => L i) ζ V n) ≤
+      ∫ y, fderiv ℝ (V n) (tiltedChainPosition (fun i => L i) n y) u ^ 2
+          ∂(Measure.pi fun _ : Fin n => stdGaussian F).tilted
+            (tiltedChainLogDensity (fun i => L i) ζ V n) - fderiv ℝ (V 0) 0 u ^ 2 := by
+  exact sum_integral_le_of_le_sq_norm_response hV hn hζ hpos u (fun _ _ => sq_nonneg _)
+    fun _ _ => le_rfl
+
+include hV hn in
+/-- **The response budget in coordinates.** Assume in addition that every step map `L i` sends an
+orthonormal family `f i` to `c` times a fixed family `e` of vectors. Let `B i k` be the mean of
+`V (i + 1)''(u, e k)` over the step `i`. Then
+`c² ∑ i, 𝔼 ∑ k, (B i k)² ≤ 𝔼 (V n' u)² - (V 0'(0) u)²`. -/
+theorem mul_sum_integral_sum_sq_response_le (hζ : ∀ i < n, 0 ≤ ζ i)
+    (hpos : ∀ x v, 0 ≤ fderiv ℝ (fderiv ℝ (V n)) x v v) (u : E) {κ : Type*} {s : Finset κ}
+    {f : Fin n → κ → F} (hf : ∀ i, Orthonormal ℝ (f i)) {e : κ → E} {c : ℝ}
+    (hL : ∀ i, ∀ k ∈ s, L i (f i k) = c • e k) :
+    c ^ 2 * ∑ i : Fin n, ∫ y, ∑ k ∈ s, (∫ z, fderiv ℝ (fderiv ℝ (V (i + 1)))
+            (tiltedChainPosition (fun i => L i) i y + L i z) u (e k) ∂(stdGaussian F).tilted
+              fun z => ζ i * V (i + 1) (tiltedChainPosition (fun i => L i) i y + L i z)) ^ 2
+        ∂(Measure.pi fun _ : Fin n => stdGaussian F).tilted
+          (tiltedChainLogDensity (fun i => L i) ζ V n) ≤
+      ∫ y, fderiv ℝ (V n) (tiltedChainPosition (fun i => L i) n y) u ^ 2
+          ∂(Measure.pi fun _ : Fin n => stdGaussian F).tilted
+            (tiltedChainLogDensity (fun i => L i) ζ V n) - fderiv ℝ (V 0) 0 u ^ 2 := by
+  have hA (i : Fin n) : Measurable (L i) := (L i).continuous.measurable
+  have hexp (i : Fin n) := integrable_exp_mul_norm_clm_stdGaussian (L i)
+  simp only [Finset.mul_sum, ← integral_const_mul]
+  refine sum_integral_le_of_le_sq_norm_response hV hn hζ hpos u
+    (fun _ _ => Finset.sum_nonneg fun _ _ => by positivity) fun i y => ?_
+  obtain ⟨D₂, K, h⟩ := exists_hasLipschitzHessian_of_recursion hA hexp hV hn i.isLt
+  have := isProbabilityMeasure_tilted
+    (integrable_exp_mul_recursion hA hexp hV hn i (tiltedChainPosition (fun i => L i) i y))
+  have hc : Continuous fun z => (fderiv ℝ (fderiv ℝ (V (i + 1)))
+      (tiltedChainPosition (fun i => L i) i y + L i z) u).comp (L i) :=
+    ((h.lipschitzWith.continuous.comp (by fun_prop : Continuous fun z =>
+      tiltedChainPosition (fun i => L i) i y + L i z)).clm_apply continuous_const).clm_comp
+        continuous_const
+  have hint := Integrable.of_bound (μ := (stdGaussian F).tilted fun z =>
+    ζ i * V (i + 1) (tiltedChainPosition (fun i => L i) i y + L i z)) hc.aestronglyMeasurable
+    (D₂ * ‖u‖ * ‖L i‖) (ae_of_all _ fun z => (ContinuousLinearMap.opNorm_comp_le _ _).trans
+      (mul_le_mul_of_nonneg_right (ContinuousLinearMap.le_of_opNorm_le _
+        (h.norm_fderiv_fderiv_le _) u) (norm_nonneg _)))
+  refine le_trans (Finset.sum_le_sum fun k hk => ?_) ((hf i).sum_sq_norm_strongDual_apply_le s _)
+  rw [ContinuousLinearMap.integral_apply hint, ← mul_pow, ← integral_const_mul]
+  simp [hL i k hk]
 
 end ProbabilityTheory

@@ -204,7 +204,7 @@ theorem posSemidef_blockMatrix_of_isGaussianProcess {S Ω X : Type*} [Finite R] 
       sub_zero]
     exact hgK (σ p.1) (σ p'.1) p.2 p'.2
   rw [← hcov]
-  exact posSemidef_covariance_matrix hgl
+  exact posSemidef_covariance fun p => (hgl.eval p).memLp_two
 
 end MatrixHelpers
 

@@ -65,26 +65,6 @@ namespace ProbabilityTheory
 
 variable {κ Ω : Type*} [Fintype κ] [DecidableEq κ] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
-omit [Fintype κ] [DecidableEq κ] in
-/-- The covariance matrix of a Gaussian vector is positive semidefinite. -/
-theorem posSemidef_covariance_matrix [Finite κ] {X : κ → Ω → ℝ}
-    (hX : HasGaussianLaw (fun ω k => X k ω) P) :
-    (Matrix.of fun i j => cov[X i, X j; P]).PosSemidef := by
-  have := Fintype.ofFinite κ
-  have hmem : ∀ i, MemLp (X i) 2 P := fun i => (hX.eval i).memLp_two
-  have := hX.isProbabilityMeasure
-  rw [posSemidef_iff_dotProduct_mulVec]
-  refine ⟨?_, fun x => ?_⟩
-  · ext i j
-    simp [covariance_comm]
-  · have h := (isPosSemidef_covarianceBilin (μ := P.map (fun ω => WithLp.toLp 2 (X · ω)))).nonneg
-      (WithLp.toLp 2 x)
-    have h2 := covarianceBilin_apply_pi hmem (WithLp.toLp 2 x) (WithLp.toLp 2 x)
-    change 0 ≤ covarianceBilin _ _ _ at h
-    rw [h2] at h
-    simpa [mulVec, dotProduct, Finset.mul_sum, mul_assoc, mul_comm, mul_left_comm] using h
-
-
 /-- **The law of a centered Gaussian vector is `multivariateGaussian 0 S`**, `S` its covariance
 matrix. -/
 theorem map_toLp_eq_multivariateGaussian {X : κ → Ω → ℝ}
@@ -93,7 +73,7 @@ theorem map_toLp_eq_multivariateGaussian {X : κ → Ω → ℝ}
       multivariateGaussian 0 (Matrix.of fun i j => cov[X i, X j; P]) := by
   have hP := hX.isProbabilityMeasure
   have hmem : ∀ i, MemLp (X i) 2 P := fun i => (hX.eval i).memLp_two
-  have hS := posSemidef_covariance_matrix hX
+  have hS := posSemidef_covariance hmem
   have hY := hX.toLp_pi 2
   have := hY.isGaussian_map
   refine IsGaussian.ext ?_ ?_
@@ -132,7 +112,8 @@ theorem exists_matrix_map_eq_pi_gaussianReal {X : κ → Ω → ℝ}
         (Measure.pi fun _ : κ => gaussianReal 0 1).map (fun ξ => A *ᵥ ξ) ∧
       A * Aᵀ = Matrix.of fun i j => cov[X i, X j; P] := by
   classical
-  have hS := posSemidef_covariance_matrix hX
+  have := hX.isProbabilityMeasure
+  have hS := posSemidef_covariance fun k => (hX.eval k).memLp_two
   set S : Matrix κ κ ℝ := Matrix.of fun i j => cov[X i, X j; P] with hSdef
   have hAsym : (CFC.sqrt S)ᵀ = CFC.sqrt S := by
     have h := (CFC.sqrt_nonneg S).isSelfAdjoint

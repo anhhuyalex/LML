@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedChainMean
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LipschitzHessian
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
@@ -30,6 +31,7 @@ a similar recursion without the weight `ζ i`. This gives `ζ i C i ≤ B i ≤ 
 * `ProbabilityTheory.fderiv_fderiv_recursion_nonneg`: convexity.
 * `ProbabilityTheory.mul_sub_sq_le_fderiv_fderiv_recursion`,
   `ProbabilityTheory.fderiv_fderiv_recursion_le_sub_sq`: the bounds `ζ i C i ≤ B i ≤ C i`.
+* `ProbabilityTheory.fderiv_recursion_eq_tiltedChainMean`: the first derivatives are level means.
 -/
 
 public section
@@ -108,6 +110,14 @@ theorem fderiv_recursion_apply (i : Fin n) (x u : E) : fderiv ℝ (V i) x u =
     .of_bound (h.differentiable_fderiv.continuous.stronglyMeasurable.comp_measurable
       ((hA i).const_add x)).aestronglyMeasurable D (ae_of_all _ fun _ => h.norm_fderiv_le _)
   rw [fderiv_recursion_eq hA hexp hV hn, ContinuousLinearMap.integral_apply i1]
+
+include hA hexp hV hn in
+/-- The derivative of a level of the recursion is the level mean of the derivative of the last
+function. -/
+theorem fderiv_recursion_eq_tiltedChainMean {j : ℕ} (hj : j ≤ n) (x u : E) :
+    fderiv ℝ (V j) x u = tiltedChainMean A ν ζ V (fun x => fderiv ℝ (V n) x u) j x :=
+  congrFun (eq_tiltedChainMean (g := fun j x => fderiv ℝ (V j) x u) rfl
+    (fun i x => fderiv_recursion_apply hA hexp hV hn i x u) hj) x
 
 include hA hexp hV hn in
 /-- **The second derivative at a level** is the mean of the one at the next level, for the tilted

@@ -508,6 +508,86 @@ The first identity is the Markov property of Theorem~\ref{thm:ea:tilted-chain}, 
 For a bounded measurable function $f$, let $\langle f\rangle_n=f$, and let $\langle f\rangle_j(x)$ be the mean of $\langle f\rangle_{j+1}(x+A_j(z))$ for the tilted law of the step $j$. This function is linear and monotone in $f$, and $\langle f\rangle_j(X_j)$ is the conditional mean of $f(X_n)$ given the first $j$ steps.
 \end{definition}
 
+\begin{theorem}[Symmetry and the sampled configuration]\label{thm:ea:sampled-symmetry}
+  \lean{MeasureTheory.integral_exp_comp_of_mul_symmetry,
+        MeasureTheory.integral_integral_tilted_eq_of_mul_symmetry,
+        MeasureTheory.integral_eq_integral_tilted_of_mul_symmetry,
+        MeasureTheory.integral_tilted_eq_integral_mul_integral_character}
+  \leanok
+\litsource{Marinari, Mourrat and Parisi, the spin flips in Section~2, for a group of signs and a Hamiltonian with Gaussian couplings}
+Let $\mathcal G$ be a group with an invariant probability measure $\rho$, let $P$ be the law of the disorder $y$, and let $e_\sigma(y)$ be an energy. Assume that $\mathcal G$ acts on the disorder by maps $\Theta_\tau$ that preserve $P$, with $e_{\tau\sigma}(\Theta_\tau y)=e_\sigma(y)$. Let $Z(y)=\int e^{e_\sigma(y)}\,d\rho(\sigma)$, let $\langle\cdot\rangle_y$ be the Gibbs mean, and let $G$ be the law with density $e^{e_1(y)}/Z(y)$ for $P$. For bounded functions $H(y,\sigma)$ with $H(\Theta_\tau y,\tau)=H(y,1)$,
+\[
+ \int\langle H(y,\cdot)\rangle_y\,dP(y)=\int H(y,1)\,dG(y).
+\]
+In particular, let $\chi$ be a character of $\mathcal G$ with values $\pm1$, and let $H$ be a bounded function of $y$ with $H(\Theta_\tau y)=\chi(\tau)H(y)$. Then $\int H\,dG=\int H\langle\chi\rangle_y\,dP$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Exchange the integrals over $y$ and $\sigma$. For each $\sigma$, the change of variables $y=\Theta_\sigma y'$ turns the weight $e^{e_\sigma(y)}/Z(y)$ into $e^{e_1(y')}/Z(y')$, because $Z$ is invariant, and it turns $H(y,\sigma)$ into $H(y',1)$. For the second claim use $H(y)\chi(\sigma)$.
+\end{proof}
+
+\begin{theorem}[Symmetries of a tilted chain and level means]\label{thm:ea:chain-symmetry}
+  \lean{ProbabilityTheory.recursion_comp_eq_of_symmetry,
+        ProbabilityTheory.tiltedChainMean_comp_symmetry,
+        ProbabilityTheory.tiltedChainPosition_comp_symmetry,
+        ProbabilityTheory.tiltedChainLogDensity_comp_symmetry,
+        ProbabilityTheory.measurePreserving_tilted_tiltedChainLogDensity,
+        ProbabilityTheory.integral_character_tilted_comp,
+        ProbabilityTheory.tiltedChainMean_character_comp,
+        ProbabilityTheory.measurable_integral_tilted_uncurry,
+        ProbabilityTheory.abs_integral_character_tilted_le,
+        ProbabilityTheory.integral_tilted_tiltedChain_eq_of_symmetry,
+        ProbabilityTheory.isProbabilityMeasure_tilted_tiltedChain_of_symmetry,
+        ProbabilityTheory.integral_tilted_eq_integral_mul_levelMean}
+  \leanok
+  \uses{def:ea:tilted-chain-mean,thm:ea:sampled-symmetry}
+\litsource{Marinari, Mourrat and Parisi, Section~2, there for a continuum of levels}
+Let the maps $\Theta_{\tau,i}$ of the steps preserve their laws, let $R_\tau(x+A_i(z))=R_\tau x+A_i(\Theta_{\tau,i}z)$ and $R_\tau0=0$, and let $V_n(x)=\log\int e^{v_\sigma(x)}\,d\rho(\sigma)$ with $v_{\tau\sigma}(R_\tau x)=v_\sigma(x)$. Then $V_j\circ R_\tau=V_j$ for all levels, and the law of the chain is invariant. For a character $\chi$ with values $\pm1$ the level means satisfy $\langle\chi\rangle_j(R_\tau x)=\chi(\tau)\langle\chi\rangle_j(x)$. Let $G$ be the law of the steps given that the sampled configuration is $1$. If $H$ is a bounded function of the first $j$ steps that is multiplied by $\chi(\tau)$ under $\Theta_\tau$, then
+\[
+ \int H\,dG=\int H\,\langle\chi\rangle_j(X_j)\,dG .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The invariance of $V_j$ and the formula for the level means follow by induction from level $n$ down to $0$. By Theorem~\ref{thm:ea:sampled-symmetry}, $\int H\,dG$ is the mean of $H\langle\chi\rangle_n(X_n)$ for the law of the chain. By Definition~\ref{def:ea:tilted-chain-mean}, $\langle\chi\rangle_n(X_n)$ can be replaced by $\langle\chi\rangle_j(X_j)$. The product $H\langle\chi\rangle_j(X_j)$ is invariant, so its means for the two laws agree.
+\end{proof}
+
+\begin{lemma}[Reduction to the realized gain]\label{lem:ea:realized-gain}
+  \lean{ProbabilityTheory.integral_sq_sub_mul_integral_sq_eq,
+        ProbabilityTheory.integral_sq_levelMean_mul_sub_eq}
+  \leanok
+  \uses{thm:ea:chain-symmetry}
+\litsource{Marinari, Mourrat and Parisi, Lemma~3.3, as an identity for each entry}
+In the setting of Theorem~\ref{thm:ea:chain-symmetry}, let $\chi$ and $\psi$ be two characters with values $\pm1$, and write $a=\langle\chi\rangle_j(X_j)$, $b=\langle\psi\rangle_j(X_j)$ and $S=\langle\chi\psi\rangle_j(X_j)$. For the means over the law $G$,
+\[
+ \mathbb E S^2-\mathbb E a^2\,\mathbb E b^2=\mathbb E(S-ab)^2+\operatorname{Cov}(2a-a^2,2b-b^2)-2\,\mathbb E\,ab(S-ab).
+\]
+The left-hand side is the covariance of $\chi(\sigma^1)\chi(\sigma^2)$ and $\psi(\sigma^1)\psi(\sigma^2)$ for two replicas at the level $j$.
+\end{lemma}
+\begin{proof}
+  \leanok
+By Theorem~\ref{thm:ea:chain-symmetry}, $\mathbb E a=\mathbb E a^2$, $\mathbb E b=\mathbb E b^2$, $\mathbb E ab=\mathbb E abS$ and $\mathbb E ab^2=\mathbb E a^2b=\mathbb E a^2b^2$. Expand all products and use these identities.
+\end{proof}
+
+\begin{lemma}[Three elementary facts for the matrix bound]\label{lem:ea:schur-and-split}
+  \lean{Finset.sum_sum_mul_mul_le_of_sum_le,
+        ProbabilityTheory.card_mul_sum_variance_eq,
+        ProbabilityTheory.sum_variance_le_of_blocks,
+        Matrix.PosSemidef.hadamard_sub_hadamard}
+  \leanok
+\litsource{Marinari, Mourrat and Parisi, proof of Lemma~3.2 and equation~(3.24), there for an integral over levels}
+(a) If the numbers $A_{ik}\ge0$ have row sums at most $r$ and column sums at most $c$, then $\sum_{i,k}A_{ik}x_iy_k\le\frac12(r|x|^2+c|y|^2)$. (b) For square integrable $X_1,\dots,X_m$,
+\[
+ m\sum_j\operatorname{Var}X_j=\operatorname{Var}\Big(\sum_jX_j\Big)+\frac12\sum_{j,k}\operatorname{Var}(X_j-X_k).
+\]
+If the functions are divided into blocks of $q$ functions and the variance of the sum over the $k$th block is at most $c_k$, then the sum of all variances is at most $q^{-1}\sum_kc_k$ plus $(2q)^{-1}$ times the sum of $\operatorname{Var}(X_i-X_j)$ over all pairs $(i,j)$ in a common block.
+(c) If $0\preceq A\preceq B$, $C\preceq D$ and $0\preceq D$, then the entrywise products satisfy $A\circ C\preceq B\circ D$.
+\end{lemma}
+\begin{proof}
+  \leanok
+(a) Use $2x_iy_k\le x_i^2+y_k^2$. (b) Expand the variances by the covariances. (c) By the Schur product theorem, both terms of $B\circ D-A\circ C=(B-A)\circ D+A\circ(D-C)$ are positive semidefinite.
+\end{proof}
+
 \begin{theorem}[The variance under a convex tilt of a Gaussian measure]\label{thm:ea:convex-tilt-variance}
   \lean{ProbabilityTheory.sq_integral_fderiv_tilted_stdGaussian_le,
         ProbabilityTheory.sq_norm_integral_fderiv_tilted_stdGaussian_le_variance,
@@ -528,6 +608,8 @@ The density of $\tau$ with respect to Lebesgue measure is proportional to $e^{-H
 
 \begin{theorem}[Response budget]\label{thm:ea:response-budget}
   \lean{ProbabilityTheory.sum_integral_sq_norm_response_le,
+        ProbabilityTheory.mul_sum_integral_sum_sq_response_le,
+        Orthonormal.sum_sq_norm_strongDual_apply_le,
         HasLipschitzHessian.sq_norm_integral_fderiv_fderiv_comp_le_variance,
         ProbabilityTheory.integrable_exp_mul_norm_clm_stdGaussian}
   \leanok
@@ -537,10 +619,11 @@ Let the steps be $A_i(z)=L_iz$ with standard Gaussian vectors $z$ and linear map
 \[
  \sum_{i<n}\mathbb E\,\|R_i(X_i)\|^2\le\mathbb E\,(\nabla V_n(X_n)\cdot u)^2-(\nabla V_0(0)\cdot u)^2 .
 \]
+If every $L_i$ maps an orthonormal family to $c\,e_k$ for fixed vectors $e_k$, and $B_{i,k}(x)$ is the mean of $\nabla^2V_{i+1}(x+L_iz)(u,e_k)$ over the tilted law of the step $i$, then $c^2\sum_{i<n}\mathbb E\sum_kB_{i,k}(X_i)^2$ has the same upper bound.
 \end{theorem}
 \begin{proof}
   \leanok
-For each $i$, apply Theorem~\ref{thm:ea:convex-tilt-variance} to $W(z)=\zeta_iV_{i+1}(x+L_iz)$ and $g(z)=\nabla V_{i+1}(x+L_iz)\cdot u$. The variances have the sum given in Theorem~\ref{thm:ea:level-averages}.
+For each $i$, apply Theorem~\ref{thm:ea:convex-tilt-variance} to $W(z)=\zeta_iV_{i+1}(x+L_iz)$ and $g(z)=\nabla V_{i+1}(x+L_iz)\cdot u$. The variances have the sum given in Theorem~\ref{thm:ea:level-averages}. The claim in coordinates follows from Bessel's inequality.
 \end{proof}
 
 \begin{theorem}[Concentration under a convex energy along several linear maps]\label{thm:ea:convex-field-variance}
@@ -576,4 +659,52 @@ For $V_n(x)=\log\sum_\sigma e^{v_\sigma(x)}$ and $l=v_\sigma$ this is the condit
 \begin{proof}
   \leanok
 By summation by parts, the logarithm of the density with respect to the Gaussian measure is, up to a constant, $l(X_n)-\sum_{i<n}(\zeta_{i+1}-\zeta_i)V_{i+1}(X_{i+1})$. Here $\zeta_n=1$ is used for the coefficient of $V_n(X_n)$. Apply Theorem~\ref{thm:ea:convex-field-variance}.
+\end{proof}
+
+\begin{theorem}[Concentration of level averages]\label{thm:ea:level-average-variance}
+  \lean{ProbabilityTheory.variance_sum_sq_residual_character_le,
+        ProbabilityTheory.memLp_and_variance_sum_sq_residual_le,
+        ProbabilityTheory.fderiv_recursion_eq_levelMean,
+        ProbabilityTheory.fderiv_recursion_eq_tiltedChainMean,
+        ProbabilityTheory.integral_mul_residual_mul_residual_eq,
+        ProbabilityTheory.integral_mul_one_sub_mul_one_sub_eq,
+        ProbabilityTheory.energy_apply_eq_character,
+        ProbabilityTheory.fderiv_fderiv_log_integral_exp_clm_self_nonneg,
+        HasLipschitzHessian.hasFDerivAt_sum_sq_sub_fderiv,
+        HasLipschitzHessian.exists_lipschitzWith_sum_sub_fderiv_smul,
+        HasLipschitzHessian.fderiv_fderiv_map_of_invariant,
+        exists_lipschitzWith_sum_smul_const}
+  \leanok
+  \uses{thm:ea:chain-symmetry,thm:ea:chain-variance,lem:ea:linear-energy,def:ea:tilted-chain-mean}
+\litsource{Marinari, Mourrat and Parisi, Lemma~3.4, there with an integral over a continuum of levels}
+Let the steps be $L_iz$ with standard Gaussian vectors $z$, let $0\le\zeta_0<\dots<\zeta_n=1$, and let $V_n(x)=\log\int e^{v_\sigma(x)}\,d\rho(\sigma)$ for bounded linear forms $v_\sigma$ and an invariant probability measure $\rho$ on a group. Let the group act by linear maps $R_\tau$ with $v_{\tau\sigma}(R_\tau x)=v_\sigma(x)$ and $R_\tau L_i=L_i\Theta_{\tau,i}$ for linear isometries $\Theta_{\tau,i}$. Let $\chi_k$ be characters with values $\pm1$, and let $e_k$ be vectors with $R_\tau e_k=\chi_k(\tau)e_k$ and $v_1(e_k)=1$. Then $v_\sigma(e_k)=\chi_k(\sigma)$, and the mean $m_{j,k}$ of $\chi_k$ at the level $j$ is $\nabla V_j(X_j)\cdot e_k$. Put
+\[
+ B_{j,kl}=\nabla^2V_j(X_j)(e_k,e_l),\qquad C_{j,kl}=\langle\chi_k\chi_l\rangle_j-m_{j,k}m_{j,l}.
+\]
+For the law $G$ of Theorem~\ref{thm:ea:chain-symmetry} and all real numbers $a_1,\dots,a_n$ and $w_k$,
+\[
+ \operatorname{Var}\Big(\sum_{j=1}^na_j\sum_kw_k(1-m_{j,k})^2\Big)\le4\sum_{j=1}^n\frac{a_j^2}{\zeta_j-\zeta_{j-1}}\sum_{k,l}w_kw_l\,\mathbb E\,B_{j,kl}C_{j,kl}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The derivative of $\sum_kw_k(1-\nabla V_j(X_jy)\cdot e_k)^2$ in the direction $v$ is $\nabla^2V_j(X_jy)(-2r_j,X_jv)$ with $r_j=\sum_kw_k(1-m_{j,k})e_k$. So Theorem~\ref{thm:ea:chain-variance} bounds the variance by $4\sum_ja_j^2(\zeta_j-\zeta_{j-1})^{-1}\,\mathbb E\,\nabla^2V_j(X_j)(r_j,r_j)$. Expand the quadratic form. Under the symmetry $\tau$, the entry $B_{j,kl}$ is multiplied by $\chi_k(\tau)\chi_l(\tau)$. By Theorem~\ref{thm:ea:chain-symmetry}, $\mathbb E B=\mathbb E B\langle\chi_k\chi_l\rangle_j$ and $\mathbb E Bm_{j,k}=\mathbb E Bm_{j,l}=\mathbb E Bm_{j,k}m_{j,l}$ for $B=B_{j,kl}$. Hence $\mathbb E B(1-m_{j,k})(1-m_{j,l})=\mathbb E BC_{j,kl}$.
+\end{proof}
+
+\begin{theorem}[Responses and conditional covariances]\label{thm:ea:response-covariance}
+  \lean{ProbabilityTheory.posSemidef_covariance_and_response,
+        ProbabilityTheory.fderiv_fderiv_recursion_mem_Icc,
+        Matrix.PosSemidef.inv_smul_hadamard_self_sub}
+  \leanok
+  \uses{thm:ea:chain-hessian,lem:ea:linear-energy,def:ea:tilted-chain-mean,lem:ea:schur-and-split}
+\litsource{Marinari, Mourrat and Parisi, Section~3, there with a continuum of levels}
+Let the steps be $L_iz$ with standard Gaussian vectors $z$, let $\zeta_0\le\dots\le\zeta_n=1$, and let $V_n(x)=\log\int e^{v_\sigma(x)}\,d\rho(\sigma)$ for bounded linear forms $v_\sigma$ and a probability measure $\rho$. For finitely many vectors $e_k$, a level $j$ and a point $x$, let
+\[
+ B_{kl}=\nabla^2V_j(x)(e_k,e_l),\qquad C_{kl}=\langle v_\sigma(e_k)v_\sigma(e_l)\rangle_j(x)-(\nabla V_j(x)\cdot e_k)(\nabla V_j(x)\cdot e_l).
+\]
+Then $0\preceq C$ and $\zeta_jC\preceq B\preceq C$. If moreover $0<\delta\le\zeta_j$, then $C\circ C\preceq\delta^{-2}B\circ B$ and $B\circ C\preceq\delta^{-1}B\circ B$ for the entrywise products.
+\end{theorem}
+\begin{proof}
+  \leanok
+For $u=\sum_kw_ke_k$ the quadratic forms of $B$ and $C$ at $w$ are $\nabla^2V_j(x)(u,u)$ and $\langle v_\sigma(u)^2\rangle_j(x)-(\nabla V_j(x)\cdot u)^2$. At the level $n$ they are equal, and Theorem~\ref{thm:ea:chain-hessian} compares them at the lower levels. The last two inequalities follow from $C\preceq\delta^{-1}B$ and Lemma~\ref{lem:ea:schur-and-split}(c).
 \end{proof}

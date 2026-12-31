@@ -32,6 +32,8 @@ Gaussian measure. This function is concave, so the Brascamp--Lieb inequality app
 * `ProbabilityTheory.pi_stdGaussian_eq_tilted_volume`: the density of independent standard Gaussian
   vectors.
 * `ProbabilityTheory.memLp_and_variance_tilted_tiltedChain_le`: the bound for the variance.
+* `ProbabilityTheory.memLp_and_variance_sum_sq_residual_le`: the bound for weighted sums of the
+  squares `(c k - V i'(X i)(e k)) ^ 2`.
 -/
 
 public section
@@ -179,5 +181,60 @@ theorem memLp_and_variance_tilted_tiltedChain_le (hζ0 : 0 ≤ ζ 0) (hζ : ∀ 
     (fun i _ => ⟨D, exists_hasLipschitzHessian_of_recursion hA hexp hV hn i.isLt⟩)
     (fun i _ => fderiv_fderiv_recursion_nonneg hA hexp hV hn (fun j hj => hζ0' j hj.le) hpos i.isLt)
     (fun i => X (i + 1)) (fun i _ => sub_pos.2 (hζ i i.isLt)) (fun i _ => hu i) hg
+
+include hV hn in
+/-- **Concentration of the squared residuals along a chain.** Consider the residuals
+`c k - V (i + 1)'(X (i + 1))(e k)` for numbers `c k` and vectors `e k`, and the vectors
+`r i = ∑ k ∈ s, w k (c k - V (i + 1)'(X (i + 1))(e k)) e k`. In the setting of
+`memLp_and_variance_tilted_tiltedChain_le`, the variance of
+`∑ i, a i * ∑ k ∈ s, w k * (c k - V (i + 1)'(X (i + 1))(e k)) ^ 2` is at most `4` times the mean of
+`∑ i, a i ^ 2 / (ζ (i + 1) - ζ i) * V (i + 1)''(X (i + 1))(r i, r i)`. The weights `a i` and `w k`
+may have any sign. -/
+theorem memLp_and_variance_sum_sq_residual_le (hζ0 : 0 ≤ ζ 0) (hζ : ∀ i < n, ζ i < ζ (i + 1))
+    (hζn : ζ n = 1) (hpos : ∀ x v, 0 ≤ fderiv ℝ (fderiv ℝ (V n)) x v v) (l : E →L[ℝ] ℝ)
+    {X : ℕ → (Fin n → F) →L[ℝ] E} (hX : ∀ j y, X j y = tiltedChainPosition (fun i => L i) j y)
+    {κ : Type*} (s : Finset κ) (e : κ → E) (c w : κ → ℝ) (a : Fin n → ℝ)
+    {r : Fin n → (Fin n → F) → E} (hr : ∀ i y,
+      r i y = ∑ k ∈ s, (w k * (c k - fderiv ℝ (V (i + 1)) (X (i + 1) y) (e k))) • e k) :
+    MemLp (fun y => ∑ i, a i * ∑ k ∈ s, w k * (c k - fderiv ℝ (V (i + 1)) (X (i + 1) y) (e k)) ^ 2)
+        2 (((Measure.pi fun _ : Fin n => stdGaussian F).tilted
+        (tiltedChainLogDensity (fun i => L i) ζ V n)).tilted fun y => l (X n y) - V n (X n y)) ∧
+      Var[fun y => ∑ i, a i * ∑ k ∈ s, w k * (c k - fderiv ℝ (V (i + 1)) (X (i + 1) y) (e k)) ^ 2;
+          ((Measure.pi fun _ : Fin n => stdGaussian F).tilted
+            (tiltedChainLogDensity (fun i => L i) ζ V n)).tilted
+              fun y => l (X n y) - V n (X n y)] ≤
+        4 * ∫ y, ∑ i : Fin n, a i ^ 2 / (ζ (i + 1) - ζ i) *
+            fderiv ℝ (fderiv ℝ (V (i + 1))) (X (i + 1) y) (r i y) (r i y)
+          ∂((Measure.pi fun _ : Fin n => stdGaussian F).tilted
+            (tiltedChainLogDensity (fun i => L i) ζ V n)).tilted
+              fun y => l (X n y) - V n (X n y) := by
+  have hreg (i : Fin n) := exists_hasLipschitzHessian_of_recursion
+    (fun i => (L i).continuous.measurable) (fun i => integrable_exp_mul_norm_clm_stdGaussian (L i))
+    hV hn i.isLt
+  have h := memLp_and_variance_tilted_tiltedChain_le hV hn hζ0 hζ hζn hpos l hX
+    (u := fun i y => (-2 * a i) • r i y) (g := fun y => ∑ i, a i * ∑ k ∈ s, w k *
+      (c k - fderiv ℝ (V (i + 1)) (X (i + 1) y) (e k)) ^ 2) (fun i => ?_) fun y => ?_
+  · refine ⟨h.1, h.2.trans_eq ?_⟩
+    rw [← integral_const_mul]
+    refine integral_congr_ae (ae_of_all _ fun y => ?_)
+    simp only [Finset.mul_sum, map_smul, _root_.smul_apply, smul_eq_mul]
+    exact Finset.sum_congr rfl fun i _ => by ring
+  · obtain ⟨D₂, K, h⟩ := hreg i
+    obtain ⟨B, Λ, h1, h2⟩ := h.exists_lipschitzWith_sum_sub_fderiv_smul s e c w (X (i + 1))
+    simp only [← hr] at h1 h2
+    refine ⟨‖-2 * a i‖₊ * B, _, (lipschitzWith_smul (-2 * a i)).comp h1, fun y => ?_⟩
+    rw [norm_smul]
+    exact mul_le_mul_of_nonneg_left (h2 y) (norm_nonneg _)
+  · have h1 (i : Fin n) : HasFDerivAt (fun y => a i * ∑ k ∈ s, w k *
+        (c k - fderiv ℝ (V (i + 1)) (X (i + 1) y) (e k)) ^ 2)
+          ((fderiv ℝ (fderiv ℝ (V (i + 1))) (X (i + 1) y) ((-2 * a i) • r i y)).comp
+            (X (i + 1))) y := by
+      obtain ⟨D₂, K, h⟩ := hreg i
+      refine ((h.hasFDerivAt_sum_sq_sub_fderiv s e c w (X (i + 1)) y).const_mul (a i)).congr_fderiv
+        ?_
+      ext v
+      simp only [← hr, map_smul, _root_.smul_apply, ContinuousLinearMap.comp_apply, smul_eq_mul]
+      ring
+    exact HasFDerivAt.fun_sum fun i _ => h1 i
 
 end ProbabilityTheory

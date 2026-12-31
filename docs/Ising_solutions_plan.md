@@ -1319,3 +1319,34 @@ Duplicates and generalizations (29 December, after the continuity results):
   no caller); an arbitrary lattice is already allowed in `coeff_aeval_sum_sq_trees_ne_zero` up to four
   bonds per site (more bonds give degree five and no product formula); spins in `ZMod 2` only (the
   boundary arguments use characteristic two).
+
+### Section 4 of Li, Li, Qi and Sun: the isotropic model (2026-12-31)
+
+- [x] Proposition 4.2, finite volume identity (`Combinatorics/EvenSubgraphDeterminant.lean`), for multigraphs.
+- [x] Proposition 4.2, the limit (`Probability/LatticeFieldTheory/IsingEvenSubgraphLimit.lean`), in every
+  dimension, with `Φ` integral and `G` obtained from the determinant alone (no cluster expansion). Not done:
+  identifying `G` with the reduction of the integral free energy `exp F` of the boxes.
+- [x] Lemma 4.3, descent and reduction of linear dependence (`RingTheory/PowerSeries/LinearIndependent.lean`);
+  `PowerSeries.exists_polynomial_mul_eq_of_map` is now its two element case.
+- [x] Theorem 4.1, general half (`RingTheory/PowerSeries/HasseDerivReduction.lean`): an equation of order `r` allows
+  at most `r` independent reductions of Hasse derivatives, for every prime.
+- [ ] Theorem 4.1, the model half: the reduced Hasse derivatives of `G` generate an infinite extension (Proposition
+  D.6, through the modular product for `G` and the cyclic Igusa tower).
+- [x] Lemma C.1 for the tori (`IsingEvenSubgraphCluster.lean`, every dimension): `Ising.exists_torus_free_energy`
+  gives `G ∈ ℤ⟦z⟧` with `E_L = G ^ (L ^ d)` up to order `N` for all `L > 2 N`, and `Ising.sq_map_torus_free_energy`
+  identifies its reduction modulo two, so Theorem 4.1 for `G` is a statement about one explicit integer series.
+  Generalization kept: the cluster lemmas are for Cayley multigraphs; only the transfer between sides uses the
+  torus, so the free energy of any sequence of Cayley quotients with the same small balls would follow the same way.
+- [ ] Theorems 4.4 and 4.6: need the modular product for `G`, the cyclic Igusa tower and ramification
+  estimates. None of these is in Mathlib or Tau Ceti as far as searched; not started.
+
+Generalizations to do or record:
+
+- [ ] Edge weights in `det_halfEdge_eq_sum_even` (`z h` with `z (σ h) = z h`): the multivariate even subgraph
+  polynomial, which the anisotropic model needs. The vertex form then needs `z` constant on the edges of each class.
+- [ ] `natCast_card_matchings_fibers` as a statement in `ℕ` (the count is odd exactly when all fibers are even),
+  from which every ring of characteristic two follows.
+- [ ] Corollary of the two determinant identities for `SimpleGraph`, with half-edges `G.Dart`.
+- [ ] `exists_sq_eq_walk_exponential` for every Cayley multigraph with a sequence of finite quotients of odd order,
+  in place of the tori `(ℤ/L)^d` (`sq_sum_even_cayley` already covers every finite one).
+- Kept: characteristic two in `det_eq_sum_matchings` (the cancellation of `π` against `π⁻¹` needs it).
