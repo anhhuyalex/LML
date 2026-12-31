@@ -11068,6 +11068,7 @@ by $u$ is written $c^{p\to u}$.
   \lean{ProbabilityTheory.abs_integral_pi_count_tilted_sub_le_of_covariance,
         ProbabilityTheory.integral_pi_count_tilted_eq_of_covariance,
         ProbabilityTheory.convexOn_and_hasDerivAt_integral_log_sum_exp_of_covariance,
+        ProbabilityTheory.convexOn_and_hasDerivAt_integral_log_sum_exp_sum_mul,
         ProbabilityTheory.concaveOn_integral_log_sum_exp_sub_of_covariance}
   \leanok
   \uses{thm:sg:comparison, thm:sg-tal:coupled-calculus, thm:sg:replica}
@@ -11079,6 +11080,7 @@ Let $E$ be a finite nonempty set and $h:E\to\mathbb R$.
 \[
  f'(t)=t\,\mathbb E\big\langle C(\sigma^1,\sigma^1)-C(\sigma^1,\sigma^2)\big\rangle_t .
 \]
+In particular this holds for $Z_t(\sigma)=t\sum_kg_ka(\sigma,k)$ with independent standard Gaussian numbers $g_k$, where $C(\sigma,\tau)=\sum_ka(\sigma,k)a(\tau,k)$ and $D=0$.
 \item If moreover $|C(a,b)|\le\kappa$ for all $a,b$, then for every $T\ge0$ the function $f(t)-(\kappa+20\kappa^2T^2)\,t^2$ is concave on $[-T,T]$.
 \end{enumerate}
 \end{theorem}

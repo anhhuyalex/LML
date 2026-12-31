@@ -72,7 +72,6 @@ private theorem integral_integral_sq_add_norm_sq_smoothedRowGibbs_le (k₀ : κ)
     ∫ e, ∫ z, (6 + ‖z‖ ^ 2) ^ 2
         ∂(hopfieldSmoothedGibbs β (fun _ => h) fun j => A (pivotRow k₀ (e j)))
         ∂signMatrixLaw[ι, κ] ≤ 10753 ^ 4 := by
-  have : Nonempty κ := ⟨k₀⟩
   have hβ0 : 0 < β := one_pos.trans_le hβ
   have hgm : Measurable fun z : EuclideanSpace ℝ κ => ‖z‖ ^ 2 :=
     Continuous.measurable (by fun_prop)
@@ -322,7 +321,7 @@ variable {ι E : Type*} [Fintype ι] [NormedAddCommGroup E] [InnerProductSpace �
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
 /-- Continuous linear functions of `z` are integrable for the smoothed Gibbs measure. -/
-theorem integrable_clm_smoothedGibbs [Nontrivial E] {F : Type*} [NormedAddCommGroup F]
+theorem integrable_clm_smoothedGibbs {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] (T : E →L[ℝ] F) (x : ι → E) {β : ℝ} (hβ : 0 < β) (hN : 0 < Fintype.card ι)
     (h : ι → ℝ) : Integrable (fun z => T z) (hopfieldSmoothedGibbs β h x) := by
   refine T.integrable_comp ((integrable_norm_iff (by fun_prop)).1 ?_)
@@ -334,7 +333,7 @@ theorem integrable_clm_smoothedGibbs [Nontrivial E] {F : Type*} [NormedAddCommGr
 /-- **The noise does not move the means of linear functions.** The mean of a linear function of `z`
 for the smoothed Gibbs measure is its mean for the magnetization `N⁻¹ ∑ i, σ i • x i` under the
 Gibbs measure, for arbitrary rows `x i`. -/
-theorem integral_clm_smoothedGibbs_eq [Nontrivial E] {F : Type*} [NormedAddCommGroup F]
+theorem integral_clm_smoothedGibbs_eq {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] [CompleteSpace F] (T : E →L[ℝ] F) (x : ι → E) {β : ℝ}
     (hβ : 0 < β) (hN : 0 < Fintype.card ι) (h : ι → ℝ) :
     ∫ z, T z ∂hopfieldSmoothedGibbs β h x = ∫ z, T z ∂hopfieldMagnetizationGibbs β h x := by
@@ -353,7 +352,7 @@ theorem integral_clm_smoothedGibbs_eq [Nontrivial E] {F : Type*} [NormedAddCommG
   simp
 
 /-- **The noise does not move the mean overlap of two replicas of a linear function.** -/
-theorem integral_prod_inner_clm_smoothedGibbs_eq [Nontrivial E] {F : Type*} [NormedAddCommGroup F]
+theorem integral_prod_inner_clm_smoothedGibbs_eq {F : Type*} [NormedAddCommGroup F]
     [InnerProductSpace ℝ F] [CompleteSpace F] (T : E →L[ℝ] F) (x : ι → E) {β : ℝ}
     (hβ : 0 < β) (hN : 0 < Fintype.card ι) (h : ι → ℝ) :
     ∫ p, ⟪T p.1, T p.2⟫ ∂(hopfieldSmoothedGibbs β h x).prod (hopfieldSmoothedGibbs β h x) =
@@ -436,7 +435,6 @@ private theorem abs_mean_coord_sub_localizedGibbs_le (k : κ) :
   have hprob (e : ι → κ → ℤˣ) : IsProbabilityMeasure
       hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e] :=
     isProbabilityMeasure_localizedGibbs hB hB0
-  have : Nontrivial (EuclideanSpace ℝ κ) := have : Nonempty κ := ⟨k₀⟩; inferInstance
   have h1 := H (fun _ p => p.1 k) (fun _ => by fun_prop) fun _ p => by
     have := PiLp.norm_apply_le p.1 k
     rw [Real.norm_eq_abs] at this
@@ -463,7 +461,6 @@ private theorem abs_mean_noiseOverlap_sub_localizedGibbs_le :
   have hprob (e : ι → κ → ℤˣ) : IsProbabilityMeasure
       hopfieldLocalizedGibbs[ι, β, h, B, k₀, A; e] :=
     isProbabilityMeasure_localizedGibbs hB hB0
-  have : Nontrivial (EuclideanSpace ℝ κ) := have : Nonempty κ := ⟨k₀⟩; inferInstance
   have h1 := H (fun _ p => ⟪offPivotProj k₀ p.1, offPivotProj k₀ p.2⟫)
     (fun _ => by
       have := (offPivotProj k₀).continuous_of_finiteDimensional

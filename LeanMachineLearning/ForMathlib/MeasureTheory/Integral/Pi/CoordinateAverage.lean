@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.Moments.Variance
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
+import TauCeti.MeasureTheory.Measure.Bool
 
 /-!
 # Averages over some coordinates of a finite product
@@ -28,6 +29,7 @@ of `L²`. Their composition over the coordinates in a finite set `s` is
 * `MeasureTheory.integral_piecewise_insert`: the average over the coordinates in `insert i s`.
 * `MeasureTheory.integral_integral_piecewise_mul`: a function which does not depend on the
   coordinates in `s` has the same inner product with `f` and with the average of `f`.
+* `MeasureTheory.integral_update_bool_eq_half_add`: the average over a fair sign.
 -/
 
 public section
@@ -243,5 +245,19 @@ theorem integral_sub_integral_piecewise_sq (s : Finset ι) (g : (∀ i, T i) →
   rw [hsub, ← h]
   simp only [sq]
   ring
+
+omit [Fintype ι] [∀ i, MeasurableSpace (T i)] [∀ i, MeasurableSingletonClass (T i)]
+  [∀ i, Finite (T i)] in
+/-- **Resampling a fair sign** changes it with probability `1 / 2`: the average of `F` over the
+coordinate `i` is the mean of its values at `x` and at the point where `x i` is changed. -/
+theorem integral_update_bool_eq_half_add {ν : Measure Bool} [IsProbabilityMeasure ν]
+    (hν : ν.real {true} = 1 / 2) (F : (ι → Bool) → ℝ) (x : ι → Bool) (i : ι) :
+    ∫ t, F (update x i t) ∂ν = (F x + F (update x i (!x i))) / 2 := by
+  have hν' : ν.real {false} = 1 / 2 := by
+    have := probReal_singleton_true_eq_one_sub (μ := ν)
+    linarith
+  have hx := update_eq_self i x
+  rw [integral_fintype Integrable.of_finite, Fintype.sum_bool, hν, hν']
+  cases hxi : x i <;> rw [hxi] at hx <;> simp [hx] <;> ring
 
 end MeasureTheory

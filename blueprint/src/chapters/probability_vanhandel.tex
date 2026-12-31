@@ -2818,7 +2818,7 @@ Theorem~\ref{thm:vanhandel:inf-convolution} with $\kappa=2/m$.
 \begin{theorem}[The logarithmic Sobolev inequality]\label{thm:vanhandel:log-concave-lsi}
   \lean{MeasureTheory.klDiv_tilted_le_of_strongConvexOn,
     MeasureTheory.entropy_exp_le_of_strongConvexOn,
-    MeasureTheory.logSobolevInequality_of_strongConvexOn}
+    StrongConvexOn.logSobolevInequality_tilted_restrict}
   \leanok
   \uses{thm:vanhandel:weighted-prekopa-leindler}
 \litsource{van Handel, Problem~3.19(d), for $C=\mathbb R^n$, the Euclidean norm and a smooth $H$; the proof is that of Bobkov and
@@ -2845,7 +2845,7 @@ $0\le f_t-f\le tK^2/(2m)$ for a $K$-Lipschitz $f$, and $f_t(x)-f(x)\le t(g(x)+\v
 upper derivative is at most $\frac1{2m}\int g^2e^f\,d\mu$. In Lean the comparison is made with the relative entropy
 $D(e^f\mu/\!\int e^fd\mu\,\|\,\mu)$, which is allowed to be infinite until it is bounded.
 
-(2) By approximation (Tau Ceti, \texttt{logSobolevInequality\_iff\_forall\_hasCompactSupport}) let $f$ have compact support.
+(2) This is a theorem of Tau Ceti. It follows from (1): by approximation (Tau Ceti, \texttt{logSobolevInequality\_iff\_forall\_hasCompactSupport}) let $f$ have compact support.
 Apply (1) to $\log(f^2+\varepsilon)$, which is Lipschitz. Its gradient satisfies
 $\|\nabla\log(f^2+\varepsilon)\|^2(f^2+\varepsilon)=4f^2\|\nabla f\|^2/(f^2+\varepsilon)\le4\|\nabla f\|^2$. Let $\varepsilon\to0$.
 \end{proof}
@@ -3194,9 +3194,8 @@ Ceti is defined for a real Brownian motion. Theorem~\ref{thm:vanhandel:t2-tensor
 
 \begin{theorem}[Otto and Villani]\label{thm:vanhandel:otto-villani}
   \lean{MeasureTheory.Measure.LogSobolevInequality.satisfiesT1,
-    MeasureTheory.Measure.LogSobolevInequality.sq_wassersteinEDist_two_le}
+    MeasureTheory.Measure.LogSobolevInequality.wassersteinEDist_sq_le_klDiv}
   \leanok
-  \uses{thm:vanhandel:gozlan}
 \litsource{van Handel, Problem~4.13(a)}
 Let $\mu$ be a probability measure on a finite-dimensional real inner product space with
 $\mathrm{Ent}_\mu(f^2)\le2\sigma^2\int\|\nabla f\|^2\,d\mu$ for all smooth $f$, where $\sigma>0$. Then
@@ -3207,9 +3206,9 @@ $\sigma\ge0$.
   \leanok
   \uses{thm:vanhandel:gozlan}
 By Herbst's argument a $1$-Lipschitz function is $\sigma^2$-subgaussian under $\mu$, which is $T_1$ by the Bobkov--G\"otze theorem.
-The logarithmic Sobolev inequality tensorizes: $\mu^{\otimes n}$ satisfies it with the same constant for the Euclidean norm. So
+The statement for $T_2$ is a theorem of Tau Ceti, which proves it with the Hamilton--Jacobi semigroup. It also follows from Theorem~\ref{thm:vanhandel:gozlan}, as in the notes:
+the logarithmic Sobolev inequality tensorizes, that is, $\mu^{\otimes n}$ satisfies it with the same constant for the Euclidean norm. So
 $\mu^{\otimes n}$ satisfies $T_1$ with the same constant for all $n$, and Theorem~\ref{thm:vanhandel:gozlan} gives $T_2$ for $\mu$.
-The three ingredients before Gozlan's theorem are in Tau Ceti.
 \end{proof}
 
 \begin{lemma}[Increments of a mean]\label{lem:vanhandel:mean-increment}
@@ -5289,14 +5288,14 @@ the derivative gives integrability.
 \end{proof}
 
 \begin{theorem}[Smoothing by symmetric semigroups]\label{thm:vanhandel:symmetric-smoothing}
-  \lean{TauCeti.Semigroups.StronglyContinuousSemigroup.realOperator_mem_generator_domain,
+  \lean{TauCeti.Semigroups.StronglyContinuousSemigroup.apply_mem_generator_domain_of_isFormalAdjoint,
     TauCeti.Semigroups.StronglyContinuousSemigroup.exists_forall_realOperator_mem_graph,
     TauCeti.Semigroups.StronglyContinuousSemigroup.two_mul_sq_mul_norm_sq_realOperator_generator_le,
     TauCeti.Semigroups.StronglyContinuousSemigroup.inner_realOperator_left}
   \leanok
 \litsource{A standard fact, not stated in van Handel's notes; it is used implicitly in Corollary~2.30, where $\mathcal E(P_tf,P_tf)$ appears for every $f$}
-Let $X$ be a real Hilbert space and $S_t$ a strongly continuous contraction semigroup with symmetric generator $A$. Then $S_tx\in D(A)$ for every $x\in X$ and
-$t>0$, and $2t^2\|S_tAx\|^2\le\|x\|^2$ for $x\in D(A)$.
+Let $X$ be a real Hilbert space and $S_t$ a strongly continuous semigroup with symmetric generator $A$. Then $S_tx\in D(A)$ for every $x\in X$ and
+$t>0$. If $S_t$ is a contraction semigroup, then $2t^2\|S_tAx\|^2\le\|x\|^2$ for $x\in D(A)$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -5306,7 +5305,8 @@ $e'(t)=2\|S_tAx\|^2$. The function
 \Phi(t)=\|S_tx\|^2-2t\,e(t)+2t^2\|S_TAx\|^2
 \]
 has the derivative $\Phi'(t)=4t\bigl(\|S_TAx\|^2-\|S_tAx\|^2\bigr)$, which is not positive on $[0,T]$ because the norm decreases along orbits. So
-$2T^2\|S_TAx\|^2\le\Phi(T)\le\Phi(0)=\|x\|^2$. For $x\in X$ choose $x_n\in D(A)$ with $x_n\to x$. By the bound $AS_Tx_n=S_TAx_n$ is a Cauchy sequence, and
+$2T^2\|S_TAx\|^2\le\Phi(T)\le\Phi(0)=\|x\|^2$. The first statement is a theorem of Tau Ceti. For contractions it follows from the bound:
+for $x\in X$ choose $x_n\in D(A)$ with $x_n\to x$. By the bound $AS_Tx_n=S_TAx_n$ is a Cauchy sequence, and
 $S_Tx_n\to S_Tx$. Since $A$ is closed, $S_Tx\in D(A)$.
 \end{proof}
 
@@ -8703,7 +8703,7 @@ $\log|F|\le5R^2/\varepsilon^2$, and otherwise $\log|F|\le0$.
 \end{proof}
 
 \begin{lemma}[Mean width]\label{lem:vanhandel:mean-width}
-  \lean{Bornology.IsBounded.integrable_realSupportFunction_stdGaussian,
+  \lean{MeasureTheory.Integrable.realSupportFunction,
         Bornology.IsBounded.integrable_and_integral_widthFunction_stdGaussian}
   \leanok
 \litsource{van Handel, Problem~6.3(c), where the consequence $\mathbf E\sup_{t}|\langle t-t_0,g\rangle|\le2w(T)$ is used}
@@ -11260,7 +11260,7 @@ Tau Ceti's bound for dependency graphs, \texttt{TauCeti.Probability.wassersteinE
 It would not give Problem~9.11(c), where only third moments are bounded.
 
 \begin{lemma}[Products over distinct sets are orthonormal]\label{lem:vanhandel:multilinear-monomials}
-  \lean{ProbabilityTheory.IndepFun.memLp_mul, ProbabilityTheory.iIndepFun.memLp_finsetProd,
+  \lean{ProbabilityTheory.iIndepFun.memLp_finsetProd,
     ProbabilityTheory.iIndepFun.integral_finsetProd_mul_finsetProd, ProbabilityTheory.iIndepFun.variance_sum_mul_finsetProd}
   \leanok
 \litsource{the variance needed for van Handel, Problem~9.11, for products over any finite sets}

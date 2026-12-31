@@ -12,8 +12,8 @@ public import TauCeti.Analysis.Fourier.BooleanCube.Norm
 # Moments of a homogeneous Walsh polynomial
 
 A function on the discrete cube is homogeneous of degree `k` if only the sets with `k` elements
-occur in its Walsh expansion. The noise operator with the parameter `ρ` multiplies such a function by
-`ρ ^ k`. Hypercontractivity therefore compares all its moments of an order larger than one. The
+occur in its Walsh expansion. The noise operator with the parameter `ρ` multiplies such a function
+by `ρ ^ k`. Hypercontractivity therefore compares all its moments of an order larger than one. The
 values of the function may lie in any real normed space.
 
 ## Main results

@@ -11,6 +11,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Standar
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
+import TauCeti.Probability.Distributions.Gaussian.Density
 
 /-!
 # Exponential moments of quadratic forms in independent standard Gaussians

@@ -12,7 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableConcentration
-import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GaussianPerturbation
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.GaussianPerturbation
 
 /-!
 # The Ghirlanda–Guerra identities at one parameter with a small second difference

@@ -246,16 +246,12 @@ theorem _root_.LipschitzWith.integrable_exp_mul_pi_gaussianReal {f : ℝ → ℝ
     (hf : LipschitzWith K f) {m : ι → ℝ} {v : ι → ℝ≥0} (t x : ℝ) (d : ι → ℝ) :
     Integrable (fun θ : ι → ℝ => Real.exp (t * f (x + ∑ i, d i * θ i)))
       (Measure.pi fun i => gaussianReal (m i) (v i)) := by
-  have hc := hf.continuous
-  refine integrable_exp_of_linear_bound (C := |f x|) (w := fun i => K * |d i|)
-    (Measurable.aemeasurable (by fun_prop)) (fun θ => ?_) t
-  have h1 := hf.dist_le_mul (x + ∑ i, d i * θ i) x
-  rw [Real.dist_eq, Real.dist_eq, add_sub_cancel_left] at h1
-  have h2 : |∑ i, d i * θ i| ≤ ∑ i, |d i| * |θ i| :=
-    (Finset.abs_sum_le_sum_abs _ _).trans_eq (by simp only [abs_mul])
-  have h3 := mul_le_mul_of_nonneg_left h2 K.coe_nonneg
-  simp only [mul_assoc, ← Finset.mul_sum]
-  linarith [abs_sub_abs_le_abs_sub (f (x + ∑ i, d i * θ i)) (f x)]
+  have hm : Measurable fun θ : ι → ℝ => ∑ i, d i * θ i := by fun_prop
+  refine hf.integrable_exp_mul_comp_add ?_ hm.aestronglyMeasurable x
+  refine integrable_exp_of_linear_bound (C := 0) (w := fun i => |d i|)
+    hm.norm.aemeasurable (fun θ => ?_) (|t| * K)
+  rw [abs_norm, zero_add]
+  exact (Finset.abs_sum_le_sum_abs _ _).trans_eq (by simp only [abs_mul])
 
 end Growth
 

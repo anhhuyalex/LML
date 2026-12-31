@@ -290,18 +290,19 @@ $\int e^{i\langle t,x\rangle}(2\pi)^{-k/2}e^{-\|x\|^2/2}\,dx=e^{-\|t\|^2/2}$, a 
 \begin{theorem}[Radial moments of the standard Gaussian]\label{thm:ntkf:radialMoments}
   \uses{thm:ntkf:gaussianDensity, lem:ntkf:mathlibGaussian, lem:ntkf:mathlibGamma}
   \lean{ProbabilityTheory.integral_comp_norm_stdGaussian, ProbabilityTheory.integral_radial_gaussian,
-        ProbabilityTheory.integral_norm_rpow_stdGaussian, ProbabilityTheory.integrable_norm_rpow_stdGaussian}
+        TauCeti.Probability.integral_norm_rpow_stdGaussian, ProbabilityTheory.integrable_norm_rpow_stdGaussian}
   \leanok
 \litsource{No source found for this form; auxiliary for Corollary~\ref{cor:ntkf:chiSquare}}
-Let $\dim E=k\ge1$ and $x\sim\gamma_E$. For every real $a>-k$, $\|x\|^a$ is integrable and
+Let $\dim E=k$ and $x\sim\gamma_E$. For every real $a>-k$, $\|x\|^a$ is integrable and
 \[
   \mathbb E\|x\|^a=2^{a/2}\,\frac{\Gamma\bigl(\tfrac{k+a}2\bigr)}{\Gamma\bigl(\tfrac k2\bigr)} .
 \]
+For $k=0$ the right-hand side is read as $0$, which is the value of the pole term $1/\Gamma(0)$.
 \end{theorem}
 
 \begin{proof}
   \leanok
-By Theorem~\ref{thm:ntkf:gaussianDensity} and polar coordinates (Mathlib's \texttt{integral\_fun\_norm\_addHaar}), for every $f$,
+The formula for the mean is a theorem of Tau Ceti. For $k=0$ both sides vanish. For $k\ge1$ it can be computed as follows. By Theorem~\ref{thm:ntkf:gaussianDensity} and polar coordinates (Mathlib's \texttt{integral\_fun\_norm\_addHaar}), for every $f$,
 $\mathbb Ef(\|x\|)=K\int_0^\infty r^{k-1}f(r)e^{-r^2/2}\,dr$ with a constant $K=(2\pi)^{-k/2}\,k\,\operatorname{vol}B(0,1)$ that does not depend
 on $f$. The one-dimensional integral is $\int_0^\infty r^{k-1+a}e^{-r^2/2}\,dr=2^{(k+a)/2-1}\Gamma\bigl(\tfrac{k+a}2\bigr)$ (Mathlib's
 \texttt{integral\_rpow\_mul\_exp\_neg\_mul\_rpow} with $p=2$, $b=1/2$). Taking $f\equiv1$ gives $K\cdot2^{k/2-1}\Gamma(k/2)=1$, which
@@ -321,7 +322,7 @@ strictly positive right-hand side.
 Let $Y=\|x\|^2\sim\chi^2_k$. Then:
 \begin{enumerate}
   \item $\mathbb E\,Y^j=\prod_{i<j}(k+2i)$ for every $j\in\mathbb N$, and all $Y^j$ are integrable. The same formula holds for
-  $\sum_ig_i^2$ with $g$ having i.i.d.\ standard normal coordinates indexed by a nonempty finite set of size $k$.
+  $\sum_ig_i^2$ with $g$ having i.i.d.\ standard normal coordinates indexed by a finite set of size $k$.
   \item $\mathbb E\,Y^{-1}=1/(k-2)$ for $k>2$.
   \item $\mathbb E\,Y^{-2}=1/\bigl((k-2)(k-4)\bigr)$ for $k>4$, and $Y^{-j}$ is integrable if $2j<k$.
 \end{enumerate}

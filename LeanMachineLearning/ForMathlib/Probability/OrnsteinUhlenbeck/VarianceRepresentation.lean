@@ -15,6 +15,7 @@ import TauCeti.Probability.OrnsteinUhlenbeck.DirichletForm
 import TauCeti.Probability.OrnsteinUhlenbeck.Variance
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Probability.Distributions.Gaussian.Fernique
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
 # The variance of a function of a Gaussian vector as an integral along the semigroup
@@ -133,7 +134,7 @@ private theorem integrable_two_add_norm_sq (A : ℝ) :
 private theorem memLp_ouSemigroup_of_lipschitzWith (hf : LipschitzWith K f) (ht : 0 ≤ t) :
     MemLp (ouSemigroup t f) 2 (stdGaussian (EuclideanSpace ℝ ι)) :=
   memLp_ouSemigroup ht one_le_two
-    (hf.memLp_comp_of_isFiniteMeasure IsGaussian.memLp_two_id)
+    (hf.comp_memLp_of_isFiniteMeasure IsGaussian.memLp_two_id)
 
 /-- **The variance decreases along the semigroup** at the rate `2 ∫ ‖D(P_t f)‖² dγ`, for a
 Lipschitz function `f` and `t > 0` (van Handel, Lemma 2.28). -/
@@ -216,7 +217,7 @@ private theorem tendsto_variance_ouSemigroup (hf : LipschitzWith K f) :
   refine squeeze_zero' (.of_forall fun s ↦ variance_nonneg _ _) ?_ h
   filter_upwards [eventually_ge_atTop 0] with s hs
   exact variance_ouSemigroup_le hs
-    (hf.memLp_comp_of_isFiniteMeasure IsGaussian.memLp_two_id)
+    (hf.comp_memLp_of_isFiniteMeasure IsGaussian.memLp_two_id)
 
 /-- **The variance as an integral along the semigroup** (van Handel, Corollary 2.30 for the
 Ornstein–Uhlenbeck semigroup): for a Lipschitz function `f` and the standard Gaussian law `γ`,

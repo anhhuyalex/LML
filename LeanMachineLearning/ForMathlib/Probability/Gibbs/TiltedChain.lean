@@ -42,6 +42,8 @@ separate at the level `j` are independent given `X j`.
 * `ProbabilityTheory.integral_tilted_tiltedChainLogDensity_eq_of_dependsOn`: the law of the first
   `j` steps does not depend on the length of the chain.
 * `ProbabilityTheory.integral_tiltedChain_step`: the Markov property.
+* `ProbabilityTheory.exists_logMeanExp_recursion`: a recursion of Parisi type has a solution with
+  any given last function.
 -/
 
 @[expose] public section
@@ -333,5 +335,19 @@ theorem integral_tiltedChain_step (i : Fin n) (hH : StronglyMeasurable H) (hC : 
     simp only [h2, dependsOn_tiltedChainPosition A i h]
 
 end Chain
+
+/-- **A recursion of Parisi type has a solution** for every last function `f`: there are functions
+`V 0, …, V n` with `V n = f` and `V i x = logMeanExp (fun z => V (i + 1) (x + A i z)) (ν i) (ζ i)`
+for `i < n`. -/
+theorem exists_logMeanExp_recursion {n : ℕ} {T : Fin n → Type*} [∀ i, MeasurableSpace (T i)]
+    {E : Type*} [Add E] (A : ∀ i, T i → E) (ν : ∀ i, Measure (T i)) (ζ : ℕ → ℝ) (f : E → ℝ) :
+    ∃ V : ℕ → E → ℝ, V n = f ∧
+      ∀ (i : Fin n) x, V i x = logMeanExp (fun z => V (i + 1) (x + A i z)) (ν i) (ζ i) := by
+  induction n generalizing ζ with
+  | zero => exact ⟨fun _ => f, rfl, fun i => i.elim0⟩
+  | succ n ih =>
+    obtain ⟨V, hn, hV⟩ := ih (fun i => A i.succ) (fun i => ν i.succ) fun j => ζ (j + 1)
+    exact ⟨fun j => Nat.casesOn j (fun x => logMeanExp (fun z => V 0 (x + A 0 z)) (ν 0) (ζ 0)) V,
+      hn, Fin.cases (fun _ => rfl) hV⟩
 
 end ProbabilityTheory

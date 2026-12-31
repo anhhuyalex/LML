@@ -182,7 +182,6 @@ private theorem integral_integral_pow_four_magnetization_sub_mean_le (k₀ j : �
           ∂hopfieldRowGibbs[ι, β, h, mappedPatternRows[A; ζ, ω]] ∂P) ^ 4
         ∂hopfieldRowGibbs[ι, β, h, mappedPatternRows[A; ζ, ω]] ∂P ≤
       16 * (S + 2 * D ^ 3 * (1536 * (1 + |c|)) ^ 4 / Fintype.card ι ^ 2) := by
-  have : Nonempty κ := ⟨k₀⟩
   have hβ0 : 0 < β := one_pos.trans_le hβ
   have hN0 : 0 < Fintype.card ι := two_pos.trans_le hN
   have hgm : Measurable fun z : EuclideanSpace ℝ κ => z j := Continuous.measurable (by fun_prop)

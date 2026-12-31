@@ -105,7 +105,6 @@ private theorem integral_integral_smoothedGibbs_sub_pow_le_of_transfer {Ω ι κ
     ∫ ω, ∫ z, (g z - ∫ ω', ∫ y, g y ∂hopfieldSmoothedGibbs β (fun _ => h) patternRows[ζ, ω'] ∂P) ^
         (2 * k) ∂hopfieldSmoothedGibbs β (fun _ => h) patternRows[ζ, ω] ∂P ≤
       √(64 * (K + (1536 * (1 + 5)) ^ 4 * D ^ 3) * k / Fintype.card ι) ^ k :=
-  have : Nonempty κ := ⟨k₀⟩
   integral_integral_pivot_array_sub_pow_le_of_transfer k₀ hζ.apply_pivot
     hζ.aemeasurable (fun b => hopfieldSmoothedGibbs β (fun _ => h)
       fun i => (WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ)) G hgm zero_le_one

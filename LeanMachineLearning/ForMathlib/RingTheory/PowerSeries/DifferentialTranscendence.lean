@@ -17,6 +17,7 @@ public import Mathlib.RingTheory.PowerSeries.Derivative
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
 import Mathlib.Algebra.Polynomial.Degree.Domain
+import TauCeti.Algebra.MvPolynomial.PDeriv
 
 /-!
 # Differential transcendence from the growth of degrees
@@ -214,35 +215,14 @@ namespace MvPolynomial
 
 /-- A partial derivative lowers the total degree of a polynomial that is not constant. -/
 theorem totalDegree_pderiv_lt {σ R : Type*} [CommSemiring R] {P : MvPolynomial σ R} (i : σ)
-    (hP : 0 < P.totalDegree) : (pderiv i P).totalDegree < P.totalDegree := by
-  classical
-  rw [totalDegree, Finset.sup_lt_iff hP]
-  intro m hm
-  have h : m + Finsupp.single i 1 ∈ P.support := by
-    rw [mem_support_iff] at hm ⊢
-    exact fun h0 ↦ hm (by rw [coeff_pderiv, h0, zero_mul])
-  have h1 := le_totalDegree h
-  rw [Finsupp.sum_add_index' (fun _ ↦ rfl) (fun _ _ _ ↦ rfl),
-    Finsupp.sum_single_index rfl] at h1
-  exact h1
+    (hP : 0 < P.totalDegree) : (pderiv i P).totalDegree < P.totalDegree :=
+  (totalDegree_pderiv_le i P).trans_lt (by lia)
 
 /-- In characteristic zero, a polynomial of positive total degree has a nonzero partial
 derivative. -/
 theorem exists_pderiv_ne_zero {σ R : Type*} [CommRing R] [IsDomain R] [CharZero R]
-    {P : MvPolynomial σ R} (hP : 0 < P.totalDegree) : ∃ i, pderiv i P ≠ 0 := by
-  classical
-  obtain ⟨m, hm, hpos⟩ := Finset.lt_sup_iff.1 hP
-  obtain ⟨i, hi⟩ : ∃ i, m i ≠ 0 := by
-    by_contra h
-    push Not at h
-    rw [show m = 0 from Finsupp.ext h, Finsupp.sum_zero_index] at hpos
-    exact lt_irrefl _ hpos
-  have hm' : m - Finsupp.single i 1 + Finsupp.single i 1 = m :=
-    tsub_add_cancel_of_le (Finsupp.single_le_iff.2 (Nat.one_le_iff_ne_zero.2 hi))
-  refine ⟨i, fun h0 ↦ ?_⟩
-  have h := congrArg (fun q : MvPolynomial σ R ↦ q.coeff (m - Finsupp.single i 1)) h0
-  simp only [coeff_pderiv, hm'] at h
-  exact (mul_eq_zero.1 h).elim (mem_support_iff.1 hm) (Nat.cast_add_one_ne_zero _)
+    {P : MvPolynomial σ R} (hP : 0 < P.totalDegree) : ∃ i, pderiv i P ≠ 0 :=
+  (exists_not_dvd_pderiv hP.ne').imp fun _ hi h ↦ hi (h ▸ dvd_zero P)
 
 end MvPolynomial
 

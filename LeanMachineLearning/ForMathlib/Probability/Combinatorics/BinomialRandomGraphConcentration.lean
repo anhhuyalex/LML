@@ -6,11 +6,11 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
-import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
 import LeanMachineLearning.ForMathlib.Probability.Combinatorics.BinomialRandomGraph
 public import Mathlib.Combinatorics.SimpleGraph.Operations
 public import Mathlib.Probability.Combinatorics.BinomialRandomGraph.Defs
 import Mathlib.Data.Nat.Choose.Cast
+import LeanMachineLearning.ForMathlib.Probability.Moments.LipschitzVariance
 
 /-!
 # Self-averaging of free entropies on binomial random graphs
@@ -38,31 +38,6 @@ open scoped SimpleGraph Topology
 namespace SimpleGraph
 
 variable {V : Type*} [Finite V] {p : I}
-
-open scoped Classical in
-/-- Resetting one coordinate of a configuration of propositions to a new value changes `Φ` by a
-square at most `L²` when it changes the coordinate, and by nothing otherwise. -/
-private theorem sq_sub_update_le {κ : Type*} [DecidableEq κ] {Φ : (κ → Prop) → ℝ} {L : ℝ}
-    (hflip : ∀ ω i, |Φ (update ω i True) - Φ (update ω i False)| ≤ L) (ω : κ → Prop) (i : κ)
-    (c : Prop) : (Φ ω - Φ (update ω i c)) ^ 2 ≤ if ω i = c then 0 else L ^ 2 := by
-  have hsq : (Φ (update ω i True) - Φ (update ω i False)) ^ 2 ≤ L ^ 2 :=
-    sq_le_sq' (abs_le.1 (hflip ω i)).1 (abs_le.1 (hflip ω i)).2
-  split_ifs with h
-  · rw [← h, update_eq_self]
-    simp
-  · by_cases hi : ω i
-    · have hc : c = False := eq_false fun hc => h (propext (iff_of_true hi hc))
-      have hω : update ω i True = ω := by rw [← eq_true hi, update_eq_self]
-      rw [hc]
-      rwa [hω] at hsq
-    · have hc : c = True := by
-        by_contra hcc
-        exact h (propext (iff_of_false hi fun hc => hcc (eq_true hc)))
-      have hω : update ω i False = ω := by rw [← eq_false hi, update_eq_self]
-      rw [hc]
-      rw [hω] at hsq
-      linarith only [hsq, show (Φ ω - Φ (update ω i True)) ^ 2 =
-        (Φ (update ω i True) - Φ ω) ^ 2 by ring]
 
 omit [Finite V] in
 /-- Setting the pair `{u, v}` to present rather than absent joins `u` and `v`. -/
@@ -109,19 +84,26 @@ theorem variance_binomialRandom_le {F : SimpleGraph V → ℝ} {L : ℝ}
     simp only
     rw [fromEdgeSet_update_true ω u v he]
     exact hF _ u v
-  have hΦm : Measurable Φ := measurable_of_finite _
-  have hΦ2 : MemLp Φ 2 μ := .of_discrete
-  rw [hvar, variance_eq_integral hΦm.aemeasurable]
-  refine (integral_sq_sub_integral_le_half_sum_of_sq_sub_le (fun _ : κ => Ber(True, False, p))
-    hΦm hΦ2 (D := fun _ x c => if x = c then 0 else L ^ 2)
-    (fun i ω c => sq_sub_update_le hflip ω i c) fun _ => .of_finite).trans_eq ?_
-  have hD : ∫ q : Prop × Prop, (if q.1 = q.2 then 0 else L ^ 2)
-      ∂(Ber(True, False, p)).prod Ber(True, False, p) = 2 * (p * (1 - p)) * L ^ 2 := by
-    rw [integral_prod _ .of_finite]
-    simp only [integral_bernoulliMeasure]
-    simp
+  -- the change is at most the increment of `L` times the indicator of the pair
+  let ψ : Prop → ℝ := fun x => if x then L else 0
+  have hψ (ω : κ → Prop) (i : κ) (c : Prop) : |Φ ω - Φ (update ω i c)| ≤ |ψ (ω i) - ψ c| := by
+    by_cases hi : ω i <;> by_cases hc : c
+    · simp [← (propext (iff_of_true hi hc) : ω i = c)]
+    · have h := hflip ω i
+      rw [← eq_true hi, update_eq_self] at h
+      simpa [ψ, hi, hc] using h.trans (le_abs_self L)
+    · have h := hflip ω i
+      rw [← eq_false hi, update_eq_self, abs_sub_comm] at h
+      simpa [ψ, hi, hc] using h.trans (le_abs_self L)
+    · simp [← (propext (iff_of_false hi hc) : ω i = c)]
+  have hvarψ : Var[ψ; Ber(True, False, p)] = p * (1 - p) * L ^ 2 := by
+    rw [variance_eq_sub .of_discrete]
+    simp [integral_bernoulliMeasure, ψ]
     ring
-  simp only [hD, sum_const, card_univ, ← Nat.card_eq_fintype_card, nsmul_eq_mul]
+  rw [hvar]
+  refine (memLp_and_variance_pi_le_of_abs_sub_le (measurable_of_finite _)
+    (fun _ => measurable_of_finite ψ) (fun _ => .of_discrete) fun i ω c => hψ ω i c).2.trans_eq ?_
+  simp only [hvarψ, sum_const, card_univ, ← Nat.card_eq_fintype_card, nsmul_eq_mul]
   ring
 
 omit [Finite V] in

@@ -2017,27 +2017,19 @@ $\rho_0/2$ and increase the load denominator by a factor of four.
 
 \section{Section 4.4: selecting a state with an external field (Talagrand Section~4.4)}\label{sec:sg-tal:hop-external-field}
 
-\begin{theorem}[Talagrand's convex-distance inequality on a finite product]\label{thm:sg-tal:hop-convex-distance}
-  \lean{ConvexDistance.convexDist, TauCeti.convexDistance, ConvexDistance.ofReal_convexDist,
-        ConvexDistance.sum_mul_exp_convexDist_sq_le,
-        ConvexDistance.sum_mul_exp_convexDist_sq_le_of_fintype,
-        Finset.sum_mul_rpow_mul_rpow_le, Finset.sum_mul_exp_add_le}
+\begin{theorem}[Talagrand's convex-distance inequality]\label{thm:sg-tal:hop-convex-distance}
+  \lean{TauCeti.convexDistance, TauCeti.convexDistance_eq_infDist_convexHull,
+        TauCeti.measure_mul_lintegral_exp_convexDistance_sq_le}
   \leanok
-\litsource{M.~Talagrand, \emph{Concentration of measure and isoperimetric inequalities in product spaces}, 1995, arXiv:math/9406212, Theorem~4.1.1, (4.1.2), there for every product of probability spaces}
-Let $\Omega$ be a finite set, $J$ a finite index set, $p_j$ probability weights on $\Omega$ and $P(S)=\sum_{y\in S}\prod_jp_j(y_j)$. For $A\subseteq\Omega^J$ and $x\in\Omega^J$ let $d(A,x)$ be the Euclidean distance from $0$ to the convex hull of the mismatch vectors $(\mathbf 1_{x_j\ne y_j})_j$, $y\in A$. If $P(A)>0$ then $\sum_xP(\{x\})\,e^{d(A,x)^2/4}\le1/P(A)$.
+\litsource{M.~Talagrand, \emph{Concentration of measure and isoperimetric inequalities in product spaces}, 1995, arXiv:math/9406212, Theorem~4.1.1, (4.1.2)}
+Let $J$ be a finite set and let $P=\bigotimes_{j\in J}\mu_j$ be a product of arbitrary probability spaces. For a set $A$ in the product and a point $x$ let
+\[d(A,x)=\sup_{a\ge0,\ \sum_ja_j^2\le1}\ \inf_{y\in A}\ \sum_{j:\,x_j\ne y_j}a_j .\]
+For $A\ne\emptyset$ this is the Euclidean distance from $0$ to the convex hull of the mismatch vectors $(\mathbf 1_{x_j\ne y_j})_j$, $y\in A$. If $A$ is null measurable, then $P(A)\int e^{d(A,x)^2/4}\,dP(x)\le1$, where the integral is the lower integral.
 \end{theorem}
 \begin{proof}
   \leanok
-Induction on $|J|$, splitting off one coordinate $t$. Let $A_t$ be the slice of $A$ at $t$ and $B$ the projection of $A$. A convex combination with weight $\lambda$ of a mismatch vector of $A_t$ and weight $1-\lambda$ of one of $B$ (lifted to $A$, with a mismatch in the new coordinate) gives $d(A,(t,x'))^2\le\lambda d(A_t,x')^2+(1-\lambda)d(B,x')^2+(1-\lambda)^2$; minimizers exist because the hull of a finite set is compact. After H\"older's inequality with the exponents $1/\lambda$ and $1/(1-\lambda)$ (Lean: \texttt{Finset.sum\_mul\_exp\_add\_le}) and the induction hypotheses, the contribution of the slice $t$ is at most $P'(B)^{-1}r^{-\lambda}e^{(1-\lambda)^2/4}$ with $r=P'(A_t)/P'(B)$. The scalar inequality $\inf_\lambda r^{-\lambda}e^{(1-\lambda)^2/4}\le2-r$ (take $\lambda=\max(0,1+2\log r)$ and use $1-2s\le e^{-2s}$) gives the bound $P'(B)^{-1}(2-r)$, and summing over $t$ with $p(2-p)\le1$ closes the induction. The result for every finite index type follows by reindexing along an equivalence with $\operatorname{Fin}n$.
+This is a theorem of Tau Ceti. The proof is Talagrand's induction on $|J|$, splitting off one coordinate $t$. Let $A_t$ be the slice of $A$ at $t$ and $B$ the projection of $A$. A convex combination with weight $\lambda$ of a mismatch vector of $A_t$ and weight $1-\lambda$ of one of $B$ (lifted to $A$, with a mismatch in the new coordinate) gives $d(A,(t,x'))^2\le\lambda d(A_t,x')^2+(1-\lambda)d(B,x')^2+(1-\lambda)^2$. H\"older's inequality with the exponents $1/\lambda$ and $1/(1-\lambda)$, the induction hypotheses and the scalar inequality $\inf_\lambda r^{-\lambda}e^{(1-\lambda)^2/4}\le2-r$ for $0<r\le1$ bound the contribution of the slice. Integration over $t$ with $p(2-p)\le1$ closes the induction.
 \end{proof}
-
-\begin{remark}[The convex distance in Tau Ceti]\label{rem:sg-tal:hop-convex-distance-tauceti}
-Tau Ceti defines the convex distance (\texttt{TauCeti.convexDistance}) as the supremum over all weights $a_j\ge0$ with $\sum_ja_j^2\le1$ of the weighted Hamming distance $\inf_{y\in A}\sum_ja_j\mathbf 1_{x_j\ne y_j}$. Its values are in $[0,\infty]$, and it is $\infty$ for $A=\emptyset$. For $A\ne\emptyset$ it equals the distance $d(A,x)$ above (Lean: \texttt{ConvexDistance.ofReal\_convexDist}). Tau Ceti has no inequality for this distance; the one for arbitrary factors is Theorem~\ref{thm:boucheron:convex-distance}. It has the inequality of Theorem~\ref{thm:sg-tal:hop-convex-set-distance} for the Euclidean distance to a convex set, and proves it directly by induction on the number of coordinates. So the proof of Theorem~\ref{thm:sg-tal:hop-convex-distance} is kept here. No other result of this chapter uses it, but the general theorem is derived from it.
-\end{remark}
-
-\begin{remark}[Arbitrary probability spaces]\label{rem:sg-tal:hop-convex-distance-finite}
-Talagrand's Theorem~4.1.1 (arXiv:math/9406212) holds for the product of arbitrary probability spaces, while Theorem~\ref{thm:sg-tal:hop-convex-distance} is for a finite set $\Omega$. The general case is Theorem~\ref{thm:boucheron:convex-distance}, which follows from the finite one by sampling. The Hopfield model does not need it, since its coordinates are signs.
-\end{remark}
 
 \begin{theorem}[Exponential moment of the distance to a convex set]\label{thm:sg-tal:hop-convex-set-distance}
   \lean{TauCeti.Probability.measureReal_mul_integral_exp_infDist_sq_div_four_le,
@@ -3702,7 +3694,7 @@ the centred noise is added.
 \end{proof}
 
 \begin{theorem}[The moments for a weaker coupling of the other patterns]\label{thm:sg-tal:hop-moments-coupling}
-  \lean{SpinGlasses.tilted_neg_hopfieldHamiltonian_eq_rowGibbs, Submodule.sum_filter_ne_orthogonalScaling_single_mul, ContinuousLinearMap.adjoint_apply_eq_self_of_opNorm_le_one, SpinGlasses.exists_const_scaledHopfieldGibbs_overlap_fluctuation_le, SpinGlasses.exists_const_scaledHopfieldGibbs_magnetization_pow_four_le}
+  \lean{SpinGlasses.tilted_neg_hopfieldHamiltonian_eq_rowGibbs, Submodule.sum_filter_ne_orthogonalScaling_single_mul, ContinuousLinearMap.adjoint_apply_eq_self_of_apply_eq_self, SpinGlasses.exists_const_scaledHopfieldGibbs_overlap_fluctuation_le, SpinGlasses.exists_const_scaledHopfieldGibbs_magnetization_pow_four_le}
   \leanok
   \uses{def:sg-tal:hop-pivot-sign-array, thm:sg-tal:hop-second-moments, thm:sg-tal:hop-fourth-moments, lem:sg-tal:hop-scaled-rows, thm:sg-tal:hop-smoothed-transfer, thm:sg-tal:hop-smoothed-transfer-two, lem:sg-tal:hop-norm-moments, thm:sg-tal:hop-magnetization-overlap, thm:sg-tal:hop-spin-overlap, lem:sg-tal:hop-column-symmetry}
 \talsource{compare Volume~II, Theorems~10.4.1 and~10.7.1, and for the coupling Proposition~10.8.5 and (10.180)}

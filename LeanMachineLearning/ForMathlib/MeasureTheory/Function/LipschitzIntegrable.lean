@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
 # Lipschitz functions of integrable functions
@@ -29,13 +30,6 @@ namespace LipschitzWith
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F] {φ : E → F} {K : ℝ≥0}
 
-/-- A `K`-Lipschitz function satisfies `‖φ z‖ ≤ ‖φ 0‖ + K ‖z‖`. -/
-theorem norm_le_add_mul_norm (hφ : LipschitzWith K φ) (z : E) : ‖φ z‖ ≤ ‖φ 0‖ + K * ‖z‖ := by
-  have h := hφ.norm_sub_le z 0
-  rw [sub_zero] at h
-  calc ‖φ z‖ = ‖φ 0 + (φ z - φ 0)‖ := by rw [add_sub_cancel]
-    _ ≤ _ := (norm_add_le _ _).trans (add_le_add le_rfl h)
-
 /-- **Exponential moments of a Lipschitz function of a noisy point:** if `U` has the Lipschitz
 constant `K` and `exp (|t| K ‖Z‖)` is integrable, then `exp (t U(x + Z))` is integrable for every
 `x`. -/
@@ -58,17 +52,7 @@ theorem integrable_exp_mul_comp_add {Ω E : Type*} [MeasurableSpace Ω] {μ : Me
 /-- A Lipschitz function of an integrable function is integrable for a finite measure. -/
 theorem integrable_comp {α : Type*} [MeasurableSpace α] {μ : Measure α} [IsFiniteMeasure μ]
     (hφ : LipschitzWith K φ) {f : α → E} (hf : Integrable f μ) : Integrable (fun x => φ (f x)) μ :=
-  ((integrable_const ‖φ 0‖).add (hf.norm.const_mul K)).mono'
-    (hφ.continuous.comp_aestronglyMeasurable hf.1) (ae_of_all _ fun _ => hφ.norm_le_add_mul_norm _)
-
-/-- A Lipschitz function of a function in `Lᵖ` is in `Lᵖ` for a finite measure. Unlike
-`LipschitzWith.comp_memLp`, the function need not vanish at `0`. -/
-theorem memLp_comp_of_isFiniteMeasure {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    [IsFiniteMeasure μ] {p : ENNReal} (hφ : LipschitzWith K φ) {f : α → E} (hf : MemLp f p μ) :
-    MemLp (fun x => φ (f x)) p μ := by
-  have h := (hφ.sub (LipschitzWith.const (φ 0))).comp_memLp (by simp) hf
-  refine (h.add (memLp_const (φ 0))).ae_eq (ae_of_all _ fun x => ?_)
-  simp
+  memLp_one_iff_integrable.1 (hφ.comp_memLp_of_isFiniteMeasure (memLp_one_iff_integrable.2 hf))
 
 section PseudoMetric
 
