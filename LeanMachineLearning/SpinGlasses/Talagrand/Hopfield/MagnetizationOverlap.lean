@@ -59,7 +59,7 @@ universe u v w
 
 section Noise
 
-variable {κ : Type*} [Fintype κ] [Nonempty κ] (c : ℝ)
+variable {κ : Type*} [Fintype κ] (c : ℝ)
 
 /-- The coordinates of the scaled Gaussian noise are integrable, centred and square-integrable. -/
 theorem integrable_and_integral_coord_map_smul_stdGaussian (j : κ) :
@@ -230,7 +230,6 @@ theorem integral_integral_magnetizationGibbs_sub_pow_le {Ω ι κ : Type*} [Fint
         mappedPatternRows[A; ζ, ω'] ∂P) ^
         (2 * k) ∂hopfieldSmoothedGibbs β h
         mappedPatternRows[A; ζ, ω] ∂P := by
-  have : Nonempty κ := ⟨k₀⟩
   exact integral_integral_pivot_array_sub_pow_le_of_eq_conv k₀ hpiv
     (fun q => (hlaw q).aemeasurable)
     (μ := fun b => hopfieldMagnetizationGibbs β h fun i =>
@@ -276,7 +275,6 @@ theorem integral_integral_magnetizationGibbs_prod_sub_pow_le {Ω ι κ : Type*} 
         mappedPatternRows[A; ζ, ω]).prod
         (hopfieldSmoothedGibbs β h
         mappedPatternRows[A; ζ, ω]) ∂P := by
-  have : Nonempty κ := ⟨k₀⟩
   let η (b : ι × κ → ℤˣ) (i : ι) : EuclideanSpace ℝ κ :=
     A (WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ))
   exact integral_integral_pivot_array_sub_pow_le_of_eq_conv k₀ hpiv
@@ -328,7 +326,6 @@ theorem exists_const_integral_magnetizationGibbs_overlap_sub_pow_le :
   obtain ⟨K₂, hK₂, h2'⟩ := h2 hβ hh hm hroot
   refine ⟨max K₁ K₂, lt_max_of_lt_left hK₁, ?_⟩
   intro Ω ι κ _ P _ _ _ _ k₀ ζ hζ hN hload k hk hkN
-  have : Nonempty κ := ⟨k₀⟩
   have hβ0 : 0 < β := zero_lt_one.trans hβ
   have hLβ (L' : ℝ) (h1L : 1 ≤ L') (h2L : L' ≤ max L₁ L₂) :
       (Fintype.card κ : ℝ) ≤ m ^ 4 / (L' * β) * Fintype.card ι :=

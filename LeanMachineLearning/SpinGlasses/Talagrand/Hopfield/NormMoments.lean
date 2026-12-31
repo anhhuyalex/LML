@@ -45,12 +45,12 @@ open scoped RealInnerProductSpace
 namespace SpinGlasses
 
 /-- **Talagrand (4.152)–(4.153).** For rows `η i` in a finite-dimensional inner product space `E`
-of dimension `d ≥ 1`, `β > 0` and `N = |ι| > 0`, `‖z‖^(2k)` is integrable under the smoothed
+of dimension `d`, `β > 0` and `N = |ι| > 0`, `‖z‖^(2k)` is integrable under the smoothed
 Gibbs measure `Ḡ` and `⟨‖z‖^(2k)⟩⁻ ≤ 2^(2k-1) (T^k + ((d + 2k)/(β N))^k)`, where
 `T = max_σ ‖N⁻¹ ∑ σ i η i‖²` is the largest squared magnetization. -/
 theorem integral_norm_pow_hopfieldSmoothedGibbs_le {ι E : Type*} [Fintype ι]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
-    [BorelSpace E] [Nontrivial E] (η : ι → E) {β : ℝ} (hβ : 0 < β) (hN : 0 < Fintype.card ι)
+    [BorelSpace E] (η : ι → E) {β : ℝ} (hβ : 0 < β) (hN : 0 < Fintype.card ι)
     (h : ι → ℝ) (k : ℕ) :
     Integrable (fun z => ‖z‖ ^ (2 * k)) (hopfieldSmoothedGibbs β h η) ∧
     ∫ z, ‖z‖ ^ (2 * k) ∂hopfieldSmoothedGibbs β h η ≤ 2 ^ (2 * k - 1) *
@@ -79,7 +79,7 @@ theorem integral_norm_pow_hopfieldSmoothedGibbs_le {ι E : Type*} [Fintype ι]
 /-- The pointwise bound (4.152)–(4.153) for the rows `A (η i)` with a linear contraction `A`. The
 magnetization for these rows is `A (m(σ))`. -/
 private theorem integral_norm_pow_hopfieldSmoothedGibbs_map_le {ι κ : Type*} [Fintype ι]
-    [Fintype κ] [Nonempty κ] (η : ι → κ → ℤˣ) (hN : 0 < Fintype.card ι)
+    [Fintype κ] (η : ι → κ → ℤˣ) (hN : 0 < Fintype.card ι)
     {A : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ} (hA : ‖A‖ ≤ 1) {β : ℝ} (hβ : 0 < β)
     (h : ι → ℝ) (k : ℕ) :
     ∫ z, ‖z‖ ^ (2 * k) ∂hopfieldSmoothedGibbs β h
@@ -144,7 +144,6 @@ theorem integral_integral_norm_pow_hopfieldSmoothedGibbs_le {Ω ι κ : Type*} [
     (k ≤ Fintype.card ι → ∫ ω, ∫ z, ‖z‖ ^ (2 * k) ∂hopfieldSmoothedGibbs β h
       mappedPatternRows[A; ζ, ω] ∂P ≤
       128 ^ k) := by
-  have : Nonempty κ := ⟨k₀⟩
   set N : ℝ := (Fintype.card ι : ℝ) with hNdef
   have hNpos : 0 < N := Nat.cast_pos.2 hN
   refine ⟨integrable_comp_pivot_array k₀ hζ.apply_pivot hζ.aemeasurable fun a =>
@@ -200,7 +199,7 @@ space of dimension `≥ 1`, `β > 0` and `N > 0`, every a.e.-strongly measurable
 `|f z| ≤ C (1 + ‖z‖^(2n))` is integrable under the smoothed Gibbs measure. -/
 theorem integrable_hopfieldSmoothedGibbs_of_abs_le {ι E : Type*} [Fintype ι]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
-    [BorelSpace E] [Nontrivial E] (η : ι → E) {β : ℝ} (hβ : 0 < β) (hN : 0 < Fintype.card ι)
+    [BorelSpace E] (η : ι → E) {β : ℝ} (hβ : 0 < β) (hN : 0 < Fintype.card ι)
     (h : ι → ℝ) {f : E → ℝ} (hf : AEStronglyMeasurable f (hopfieldSmoothedGibbs β h η))
     {C : ℝ} (n : ℕ) (hfC : ∀ z, |f z| ≤ C * (1 + ‖z‖ ^ (2 * n))) :
     Integrable f (hopfieldSmoothedGibbs β h η) :=
@@ -262,7 +261,7 @@ finite-dimensional space of dimension `≥ 1`, `β > 0`, `N > 0`, a measurable `
 `|g z| ≤ c₀ (1 + ‖z‖²)` and any `a`, every power `(g - a)^n` is `Ḡ`-integrable. -/
 theorem integrable_sub_pow_hopfieldSmoothedGibbs {ι E : Type*} [Fintype ι]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
-    [BorelSpace E] [Nontrivial E] (η : ι → E) {β : ℝ} (hβ : 0 < β) (hN : 0 < Fintype.card ι)
+    [BorelSpace E] (η : ι → E) {β : ℝ} (hβ : 0 < β) (hN : 0 < Fintype.card ι)
     (h : ι → ℝ) {g : E → ℝ} (hgm : Measurable g) {c₀ : ℝ}
     (hg : ∀ z, |g z| ≤ c₀ * (1 + ‖z‖ ^ 2)) (a : ℝ) (n : ℕ) :
     Integrable (fun z => (g z - a) ^ n) (hopfieldSmoothedGibbs β h η) :=
@@ -339,7 +338,6 @@ theorem integral_integral_sub_pow_hopfieldSmoothedGibbs_le {Ω ι κ : Type*} [F
     ∫ ω, ∫ z, (g z - a) ^ (4 * j) ∂hopfieldSmoothedGibbs β h
       mappedPatternRows[A; ζ, ω] ∂P ≤
       (1536 * (c₀ + |a|)) ^ (4 * j) := by
-  have : Nonempty κ := ⟨k₀⟩
   have hβ0 : (0 : ℝ) < β := by linarith
   refine ⟨integrable_comp_pivot_array k₀ hζ.apply_pivot hζ.aemeasurable fun b =>
     ∫ z, (g z - a) ^ (4 * j) ∂hopfieldSmoothedGibbs β h
@@ -361,7 +359,7 @@ theorem integral_integral_sub_pow_hopfieldSmoothedGibbs_le {Ω ι κ : Type*} [F
 `‖·‖^(2k)` is integrable and `⟨‖(z¹, z²)‖^(2k)⟩ ≤ 2 ⟨‖z‖^(2k)⟩⁻`. -/
 theorem integral_norm_pow_prod_hopfieldSmoothedGibbs_le {ι E : Type*} [Fintype ι]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
-    [BorelSpace E] [Nontrivial E] (η : ι → E) {β : ℝ} (hβ : 0 < β) (hN : 0 < Fintype.card ι)
+    [BorelSpace E] (η : ι → E) {β : ℝ} (hβ : 0 < β) (hN : 0 < Fintype.card ι)
     (h : ι → ℝ) (k : ℕ) :
     Integrable (fun p : E × E => ‖p‖ ^ (2 * k))
         ((hopfieldSmoothedGibbs β h η).prod (hopfieldSmoothedGibbs β h η)) ∧
@@ -376,7 +374,7 @@ theorem integral_norm_pow_prod_hopfieldSmoothedGibbs_le {ι E : Type*} [Fintype 
 `Ḡ ⊗ Ḡ`-integrable. -/
 theorem integrable_sub_pow_prod_hopfieldSmoothedGibbs {ι E : Type*} [Fintype ι]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
-    [BorelSpace E] [Nontrivial E] (η : ι → E) {β : ℝ} (hβ : 0 < β) (hN : 0 < Fintype.card ι)
+    [BorelSpace E] (η : ι → E) {β : ℝ} (hβ : 0 < β) (hN : 0 < Fintype.card ι)
     (h : ι → ℝ) {g : E × E → ℝ} (hgm : Measurable g) {c₀ : ℝ}
     (hg : ∀ p, |g p| ≤ c₀ * (1 + ‖p‖ ^ 2)) (a : ℝ) (n : ℕ) :
     Integrable (fun p => (g p - a) ^ n)
@@ -404,7 +402,6 @@ theorem integral_integral_sub_pow_prod_hopfieldSmoothedGibbs_le {Ω ι κ : Type
       (hopfieldSmoothedGibbs β h
       mappedPatternRows[A; ζ, ω]) ∂P ≤
       (1536 * (c₀ + |a|)) ^ (4 * j) := by
-  have : Nonempty κ := ⟨k₀⟩
   have hβ0 : (0 : ℝ) < β := by linarith
   let G : (ι × κ → ℤˣ) → Measure (EuclideanSpace ℝ κ) := fun b => hopfieldSmoothedGibbs β h
     (fun i => A (WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ))
