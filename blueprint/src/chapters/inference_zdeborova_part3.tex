@@ -1557,7 +1557,7 @@ The product rule and the chain rule.
 \litsource{Standard}
 Let $h>0$ be a $C^2$ function on a normed space $F$ with $\|Dh\|\le Ch$ and $\|D^2h\|\le Ch$. Then $h(v)\le h(u)e^{C\|v-u\|}$. Let $\ell_\xi:E\to F$ be random continuous linear maps with $\mathbb E\,e^{c\|\ell_\xi\|}<\infty$ for every $c$.
 Then $Z(p)=\mathbb E\,h(\ell_\xi p)$ is $C^2$ on $E$, and its first and second derivatives are $\mathbb E\,Dh(\ell_\xi p)[\ell_\xi v]$ and $\mathbb E\,D^2h(\ell_\xi p)[\ell_\xi w,\ell_\xi v]$.
-If $p=(\tau,y)$ and $\|\ell_\xi(0,y)\|\le a\|y\|$ for all $\xi$, then $Z$, $1/Z$, the first derivatives of $Z$ and its second derivatives in $y$ are at most $Ke^{Ca\|y\|}$ for directions of bounded norm, uniformly for $\tau$ near a given point.
+If $p=(\tau,y)$ and $\|\ell_\xi(0,y)\|\le a\|y\|$ almost surely, then $Z$, $1/Z$, the first derivatives of $Z$ and its second derivatives in $y$ are at most $Ke^{Ca\|y\|}$ for directions of bounded norm, uniformly for $\tau$ near a given point.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -1565,15 +1565,48 @@ The derivative of $\log h$ has norm at most $C$. So for $\|p\|\le R$ the first t
 \end{proof}
 
 \begin{theorem}[The derivative of the mean entropy of a mixture]\label{thm:inference-zk:entropy-mixture-path}
-  \lean{ProbabilityTheory.hasDerivAt_integral_mul_log_mixture}
+  \lean{ProbabilityTheory.hasDerivAt_integral_mul_log_mixture,
+        ProbabilityTheory.hasDerivAt_integral_mul_log_mixture_mul}
   \leanok
   \uses{thm:inference-zk:entropy-gaussian-path,lem:inference-zk:log-bounded-mixture}
 \litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Appendix~A.5, for the partition function of a generalized linear model; no source found for this general form}
-Let $Z(\tau,y)=\mathbb E\,h(\ell_\xi(\tau,y))$, $y\in\mathbb R^\kappa$, be a mixture as in Lemma~\ref{lem:inference-zk:log-bounded-mixture}, with $\|\ell_\xi(0,y)\|\le a\|y\|$. Let $\tau(s)$ and $A(s)$ be continuously differentiable near $t$. Then the formula of Theorem~\ref{thm:inference-zk:entropy-gaussian-path} holds for $Z$, without a further growth condition.
+Let $Z(\tau,y)=\mathbb E\,h(\ell_\xi(\tau,y))$, $y\in\mathbb R^\kappa$, be a mixture as in Lemma~\ref{lem:inference-zk:log-bounded-mixture}, with $\|\ell_\xi(0,y)\|\le a\|y\|$ almost surely. Let $\tau(s)$ and $A(s)$ be continuously differentiable near $t$. Then the formula of Theorem~\ref{thm:inference-zk:entropy-gaussian-path} holds for $Z$, without a further growth condition.
+If the coordinates of the Gaussian vector are $a_l(s)g_l$ with independent standard Gaussian $g_l$, then only the diagonal terms remain, with the coefficients $a_l'(t)a_l(t)$, and the derivatives of $Z$ are averages over the mixture:
+\[
+\frac{d}{ds}\mathbb E\,Z\log Z=\sum_l a_l'a_l\,\mathbb E\Bigl[\frac{(\mathbb E_\xi Dh[\ell_\xi e_l])^2}{Z}+(\log Z+1)\,\mathbb E_\xi D^2h[\ell_\xi e_l,\ell_\xi e_l]\Bigr]+\mathbb E\bigl[(\log Z+1)\,\mathbb E_\xi Dh[\ell_\xi(\tau',0)]\bigr].
+\]
 \end{theorem}
 \begin{proof}
   \leanok
 Lemma~\ref{lem:inference-zk:log-bounded-mixture} gives the growth conditions.
+\end{proof}
+
+\begin{definition}[The statistics of the interpolating model]\label{def:inference-zk:glm-statistic}
+  \lean{ProbabilityTheory.glmStatistic, ProbabilityTheory.glmStatistic_apply}
+  \leanok
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Section~4, in a different normalization}
+Let $x\in\mathbb R^n$ be the signal and $w\in\mathbb R^m$ a standard Gaussian vector. For the parameters $((\sigma,b),(\Phi,V,Y))$ the statistics of the interpolating model are
+\[
+\ell_{x,w}((\sigma,b),(\Phi,V,Y))=\bigl(\Phi x+V+\sigma w,\;Y\cdot x-\tfrac b2|x|^2\bigr)\in\mathbb R^m\times\mathbb R.
+\]
+They are linear in the parameters.
+\end{definition}
+
+\begin{lemma}[The interpolating model is a mixture with bounded logarithmic derivatives]\label{lem:inference-zk:glm-statistic-moments}
+  \lean{ProbabilityTheory.continuous_glmStatistic,
+        ProbabilityTheory.norm_glmStatistic_zero_le,
+        ProbabilityTheory.norm_glmStatistic_le,
+        ProbabilityTheory.exists_hasLogBoundedDerivs_prod_mul_exp,
+        ProbabilityTheory.ae_norm_glmStatistic_zero_le,
+        ProbabilityTheory.integrable_exp_mul_norm_glmStatistic}
+  \leanok
+  \uses{def:inference-zk:glm-statistic,lem:inference-zk:log-bounded-stability}
+No source found for this statement in this form.
+If the coordinates of $x$ are independent with a law on $[-B,B]$, then $\|\ell_{x,w}\|$ has all exponential moments, and almost surely $\|\ell_{x,w}(0,y)\|\le(1+nB)\|y\|$. If every density $f_k$ has logarithmically bounded derivatives, then so has $h(u,u_0)=\prod_kf_k(u_k)\,e^{u_0}$. So Theorem~\ref{thm:inference-zk:entropy-mixture-path} applies to the interpolating model.
+\end{lemma}
+\begin{proof}
+  \leanok
+One has $\|\ell_{x,w}\|\le1+\sum_i|x_i|+\frac12|x|^2+\sum_k|w_k|$.
 \end{proof}
 
 \begin{remark}[Generalized linear models: open]\label{rem:inference-zk:glm-open}

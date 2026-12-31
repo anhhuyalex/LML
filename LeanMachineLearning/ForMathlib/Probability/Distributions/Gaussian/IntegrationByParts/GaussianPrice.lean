@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.DiagonalMatrixPath
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiStdGaussian
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 public import TauCeti.Probability.Distributions.Gaussian.Pi
@@ -23,6 +24,8 @@ a parameter `τ(s)`, which adds the term `E ∂_τ F τ'`.
 * `ProbabilityTheory.hasDerivAt_integral_comp_prodMk_mulVec_pi_gaussianReal`: Price's theorem for a
   functional with a parameter.
 * `ProbabilityTheory.hasDerivAt_integral_comp_mulVec_pi_gaussianReal`: Price's theorem.
+* `ProbabilityTheory.hasDerivAt_integral_comp_mul_pi_gaussianReal`: the case of independent
+  coordinates whose standard deviations change.
 
 ## References
 
@@ -342,5 +345,24 @@ theorem hasDerivAt_integral_comp_mulVec_pi_gaussianReal [DecidableEq κ] {F : (�
         rw [show (((0 : ℝ), (0 : κ → ℝ)) : ℝ × (κ → ℝ)) = 0 from rfl, map_zero, abs_zero]
         positivity⟩) hF hF2 hA hA'
   simpa [← Prod.zero_eq_mk] using h
+
+/-- **Price's theorem for independent coordinates**: the derivative of `s ↦ E F(a s * ξ)`, where
+the coordinates of `a s * ξ` are independent Gaussian variables with standard deviations
+`a i s`. -/
+theorem hasDerivAt_integral_comp_mul_pi_gaussianReal [DecidableEq ι] {F : (ι → ℝ) → ℝ}
+    (hF : ContDiff ℝ 2 F) {t C c : ℝ} (hF0 : ∀ y, |F y| ≤ C * exp (c * ∑ l, |y l|))
+    (hF1 : ∀ l y, |fderiv ℝ F y (Pi.single l 1)| ≤ C * exp (c * ∑ l, |y l|))
+    (hF2 : ∀ k l y, |fderiv ℝ (fun y => fderiv ℝ F y (Pi.single l 1)) y (Pi.single k 1)| ≤
+      C * exp (c * ∑ l, |y l|)) {a a' : ι → ℝ → ℝ}
+    (ha : ∀ i, ∀ᶠ s in 𝓝 t, HasDerivAt (a i) (a' i s) s) (ha' : ∀ i, ContinuousAt (a' i) t) :
+    HasDerivAt (fun s => ∫ ξ, F (fun i => a i s * ξ i) ∂γⁿ)
+      (∑ l, a' l t * a l t * ∫ ξ, fderiv ℝ (fun y => fderiv ℝ F y (Pi.single l 1))
+        (fun i => a i t * ξ i) (Pi.single l 1) ∂γⁿ) t := by
+  have hd (s : ℝ) (ξ : ι → ℝ) : (fun i => a i s * ξ i) = diagonal (fun i => a i s) *ᵥ ξ :=
+    funext fun i => (mulVec_diagonal (fun i => a i s) ξ i).symm
+  simp only [hd]
+  exact (hasDerivAt_integral_comp_mulVec_pi_gaussianReal hF hF0 hF1 hF2
+    (eventually_hasDerivAt_diagonal_apply ha) (continuousAt_diagonal_apply ha')).congr_deriv
+      (sum_sum_diagonal_mul_diagonal_mul _ _ _)
 
 end ProbabilityTheory

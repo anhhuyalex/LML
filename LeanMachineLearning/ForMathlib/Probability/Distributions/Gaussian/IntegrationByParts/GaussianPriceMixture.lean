@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.DiagonalMatrixPath
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.LogBoundedMixture
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianPrice
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianPriceEntropy
@@ -25,6 +26,8 @@ Gaussian vector contains the design and the noise, and `τ` the strengths of the
 ## Main results
 
 * `ProbabilityTheory.hasDerivAt_integral_mul_log_mixture`
+* `ProbabilityTheory.hasDerivAt_integral_mul_log_mixture_mul`: the case of independent coordinates
+  whose standard deviations change.
 
 ## References
 
@@ -47,13 +50,13 @@ local notation "γⁿ" => Measure.pi fun _ : ι => gaussianReal 0 1
 
 /-- **The derivative of the mean of `Z log Z` for a mixture `Z`, along a Gaussian path.** The first
 two derivatives of `h > 0` are at most `C * h` (`hh`), the norm of the random linear map `ℓ ξ` has
-all exponential moments, and its restriction to the coordinates of the Gaussian vector is bounded
-by `a`. -/
+all exponential moments, and its restriction to the coordinates of the Gaussian vector is almost
+surely bounded by `a`. -/
 theorem hasDerivAt_integral_mul_log_mixture [DecidableEq κ] {h : F → ℝ} {C a : ℝ}
     {ℓ : X → T × (κ → ℝ) →L[ℝ] F} {Z : T × (κ → ℝ) → ℝ} (hZ : ∀ p, Z p = ∫ ξ, h (ℓ ξ p) ∂P)
     (hh : HasLogBoundedDerivs h C) (hℓ : AEStronglyMeasurable ℓ P)
     (he : ∀ c : ℝ, Integrable (fun ξ => exp (c * ‖ℓ ξ‖)) P) (ha0 : 0 ≤ a)
-    (ha : ∀ ξ y, ‖ℓ ξ (0, y)‖ ≤ a * ‖y‖) {τ τ' : ℝ → T} {t : ℝ}
+    (ha : ∀ᵐ ξ ∂P, ∀ y, ‖ℓ ξ (0, y)‖ ≤ a * ‖y‖) {τ τ' : ℝ → T} {t : ℝ}
     (hτ : ∀ᶠ s in 𝓝 t, HasDerivAt τ (τ' s) s) (hτ' : ContinuousAt τ' t) {A A' : ℝ → Matrix κ ι ℝ}
     (hA : ∀ᶠ s in 𝓝 t, ∀ l i, HasDerivAt (fun s => A s l i) (A' s l i) s)
     (hA' : ∀ l i, ContinuousAt (fun s => A' s l i) t) :
@@ -95,5 +98,45 @@ theorem hasDerivAt_integral_mul_log_mixture [DecidableEq κ] {h : F → ℝ} {C 
     simp only [hsec]
     rw [fderiv_section_apply hd2]
     exact hle (by simpa [Pi.norm_single] using h1)
+
+/-- **The derivative of the mean of `Z log Z` for a mixture `Z` in the standard deviations.** The
+parameter of the mixture is the pair of `τ s` and the Gaussian vector with the independent
+coordinates `a l s * g l`. The derivatives of `Z` are written as averages over the mixture, with the
+images `ℓ ξ (0, Pi.single l 1)` of the unit vectors as directions. -/
+theorem hasDerivAt_integral_mul_log_mixture_mul [DecidableEq ι] {h : F → ℝ} {C b : ℝ}
+    {ℓ : X → T × (ι → ℝ) →L[ℝ] F} {Z : T × (ι → ℝ) → ℝ} (hZ : ∀ p, Z p = ∫ ξ, h (ℓ ξ p) ∂P)
+    (hh : HasLogBoundedDerivs h C) (hℓ : AEStronglyMeasurable ℓ P)
+    (he : ∀ c : ℝ, Integrable (fun ξ => exp (c * ‖ℓ ξ‖)) P) (hb0 : 0 ≤ b)
+    (hb : ∀ᵐ ξ ∂P, ∀ y, ‖ℓ ξ (0, y)‖ ≤ b * ‖y‖) {τ τ' : ℝ → T} {t : ℝ}
+    (hτ : ∀ᶠ s in 𝓝 t, HasDerivAt τ (τ' s) s) (hτ' : ContinuousAt τ' t) {a a' : ι → ℝ → ℝ}
+    (ha : ∀ i, ∀ᶠ s in 𝓝 t, HasDerivAt (a i) (a' i s) s) (ha' : ∀ i, ContinuousAt (a' i) t) :
+    HasDerivAt (fun s => ∫ g, Z (τ s, fun i => a i s * g i) * log (Z (τ s, fun i => a i s * g i))
+        ∂γⁿ)
+      ((∑ l, a' l t * a l t *
+        ∫ g, ((∫ ξ, fderiv ℝ h (ℓ ξ (τ t, fun i => a i t * g i)) (ℓ ξ (0, Pi.single l 1)) ∂P) ^ 2 /
+            Z (τ t, fun i => a i t * g i) + (log (Z (τ t, fun i => a i t * g i)) + 1) *
+          ∫ ξ, fderiv ℝ (fderiv ℝ h) (ℓ ξ (τ t, fun i => a i t * g i)) (ℓ ξ (0, Pi.single l 1))
+            (ℓ ξ (0, Pi.single l 1)) ∂P) ∂γⁿ) +
+        ∫ g, (log (Z (τ t, fun i => a i t * g i)) + 1) *
+          ∫ ξ, fderiv ℝ h (ℓ ξ (τ t, fun i => a i t * g i)) (ℓ ξ (τ' t, 0)) ∂P ∂γⁿ) t := by
+  obtain ⟨hZC, hZ1, hZ2⟩ := contDiff_two_integral_comp_clm hh hℓ he
+  rw [← funext hZ] at hZC
+  simp only [← hZ] at hZ1 hZ2
+  have hd (s : ℝ) (g : ι → ℝ) : (fun i => a i s * g i) = diagonal (fun i => a i s) *ᵥ g :=
+    funext fun i => (mulVec_diagonal (fun i => a i s) g i).symm
+  have hZd := hZC.differentiable two_ne_zero
+  have h2 (l : ι) (y : ι → ℝ) :
+      fderiv ℝ (fun y => fderiv ℝ (fun y => Z (τ t, y)) y (Pi.single l 1)) y (Pi.single l 1) =
+        ∫ ξ, fderiv ℝ (fderiv ℝ h) (ℓ ξ (τ t, y)) (ℓ ξ (0, Pi.single l 1))
+          (ℓ ξ (0, Pi.single l 1)) ∂P := by
+    simp only [fderiv_section_apply hZd]
+    rw [fderiv_section_apply (((hZC.fderiv_right (m := 1) le_rfl).differentiable
+      one_ne_zero).clm_apply (differentiable_const _)), hZ2]
+  simp only [hd]
+  refine (hasDerivAt_integral_mul_log_mixture hZ hh hℓ he hb0 hb hτ hτ'
+    (eventually_hasDerivAt_diagonal_apply ha) (continuousAt_diagonal_apply ha')).congr_deriv ?_
+  rw [sum_sum_diagonal_mul_diagonal_mul]
+  simp only [h2]
+  simp only [fderiv_section_apply hZd, hZ1, sq]
 
 end ProbabilityTheory

@@ -206,17 +206,18 @@ private theorem integral_comp_clm_mul_exp_le {T G : Type*} [NormedAddCommGroup T
     [NormedAddCommGroup G] [NormedSpace ℝ G] {ℓ : X → T × G →L[ℝ] F} {a R : ℝ}
     (hd : Differentiable ℝ h) (hpos : ∀ u, 0 < h u) (hC : ∀ u, ‖fderiv ℝ h u‖ ≤ C * h u)
     (hℓ : AEStronglyMeasurable ℓ P) (he : ∀ c : ℝ, Integrable (fun ξ => exp (c * ‖ℓ ξ‖)) P)
-    (ha : ∀ ξ y, ‖ℓ ξ (0, y)‖ ≤ a * ‖y‖) {τ : T} (hτ : ‖τ‖ ≤ R) (y : G) :
+    (ha : ∀ᵐ ξ ∂P, ∀ y, ‖ℓ ξ (0, y)‖ ≤ a * ‖y‖) {τ : T} (hτ : ‖τ‖ ≤ R) (y : G) :
     ∫ ξ, h (ℓ ξ (τ, y)) * exp (1 * ‖ℓ ξ‖) ∂P ≤
       (h 0 * ∫ ξ, exp ((C * R + 1) * ‖ℓ ξ‖) ∂P) * exp (C * a * ‖y‖) := by
   have hC0 : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hC 0)) (hpos 0)
   rw [mul_right_comm, ← integral_const_mul]
-  refine integral_mono (integrable_comp_clm_mul_exp hd hpos hC hℓ he _ 1)
-    ((he _).const_mul _) fun ξ => ?_
+  refine integral_mono_ae (integrable_comp_clm_mul_exp hd hpos hC hℓ he _ 1)
+    ((he _).const_mul _) (ha.mono fun ξ hξ => ?_)
+  beta_reduce
   have h1 := apply_le_mul_exp_of_norm_fderiv_le hd hpos hC (ℓ ξ (τ, 0)) (ℓ ξ (τ, y))
   have h2 : ‖ℓ ξ (τ, y) - ℓ ξ (τ, 0)‖ ≤ a * ‖y‖ := by
     rw [clm_prodMk_sub]
-    exact ha ξ y
+    exact hξ y
   have h3 : h (ℓ ξ (τ, 0)) ≤ h 0 * exp (C * R * ‖ℓ ξ‖) :=
     comp_clm_le hd hpos hC (ℓ ξ) (by simpa using hτ)
   calc h (ℓ ξ (τ, y)) * exp (1 * ‖ℓ ξ‖)
@@ -235,13 +236,13 @@ private theorem abs_integral_le_of_abs_le_comp_clm {T G : Type*} [NormedAddCommG
     [NormedSpace ℝ T] [NormedAddCommGroup G] [NormedSpace ℝ G] {ℓ : X → T × G →L[ℝ] F} {a R : ℝ}
     (hd : Differentiable ℝ h) (hpos : ∀ u, 0 < h u) (hC : ∀ u, ‖fderiv ℝ h u‖ ≤ C * h u)
     (hℓ : AEStronglyMeasurable ℓ P) (he : ∀ c : ℝ, Integrable (fun ξ => exp (c * ‖ℓ ξ‖)) P)
-    (ha : ∀ ξ y, ‖ℓ ξ (0, y)‖ ≤ a * ‖y‖) {τ : T} (hτ : ‖τ‖ ≤ R) (y : G) {c n K : ℝ} (hc : 0 ≤ c)
-    (hn : 0 ≤ n) (hK : c * (h 0 * ∫ ξ, exp ((C * R + 1) * ‖ℓ ξ‖) ∂P) ≤ K) {g : X → ℝ}
-    (hg : ∀ ξ, |g ξ| ≤ c * n * (h (ℓ ξ (τ, y)) * exp (1 * ‖ℓ ξ‖))) :
+    (ha : ∀ᵐ ξ ∂P, ∀ y, ‖ℓ ξ (0, y)‖ ≤ a * ‖y‖) {τ : T} (hτ : ‖τ‖ ≤ R) (y : G) {c n K : ℝ}
+    (hc : 0 ≤ c) (hn : 0 ≤ n) (hK : c * (h 0 * ∫ ξ, exp ((C * R + 1) * ‖ℓ ξ‖) ∂P) ≤ K) {g : X → ℝ}
+    (hg : ∀ᵐ ξ ∂P, |g ξ| ≤ c * n * (h (ℓ ξ (τ, y)) * exp (1 * ‖ℓ ξ‖))) :
     |∫ ξ, g ξ ∂P| ≤ K * exp (C * a * ‖y‖) * n := by
   refine (norm_integral_le_of_norm_le (f := g)
     ((integrable_comp_clm_mul_exp hd hpos hC hℓ he (τ, y) 1).const_mul (c * n))
-    (.of_forall hg)).trans ?_
+    hg).trans ?_
   rw [integral_const_mul]
   calc _ ≤ c * n * ((h 0 * ∫ ξ, exp ((C * R + 1) * ‖ℓ ξ‖) ∂P) * exp (C * a * ‖y‖)) :=
         mul_le_mul_of_nonneg_left (integral_comp_clm_mul_exp_le hd hpos hC hℓ he ha hτ y)
@@ -256,7 +257,7 @@ private theorem eventually_inv_integral_comp_clm_le {T G : Type*} [NormedAddComm
     (hd : Differentiable ℝ h) (hpos : ∀ u, 0 < h u) (hC : ∀ u, ‖fderiv ℝ h u‖ ≤ C * h u)
     (hi : ∀ p, Integrable (fun ξ => h (ℓ ξ p)) P)
     (hc : Continuous fun p => ∫ ξ, h (ℓ ξ p) ∂P)
-    (ha : ∀ ξ y, ‖ℓ ξ (0, y)‖ ≤ a * ‖y‖) (τ₀ : T) : ∀ᶠ τ in 𝓝 τ₀, ∀ y,
+    (ha : ∀ᵐ ξ ∂P, ∀ y, ‖ℓ ξ (0, y)‖ ≤ a * ‖y‖) (τ₀ : T) : ∀ᶠ τ in 𝓝 τ₀, ∀ y,
       (∫ ξ, h (ℓ ξ (τ, y)) ∂P)⁻¹ ≤ ((∫ ξ, h (ℓ ξ (τ₀, 0)) ∂P) / 2)⁻¹ * exp (C * a * ‖y‖) := by
   have hC0 : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hC 0)) (hpos 0)
   have hp (p : T × G) : 0 < ∫ ξ, h (ℓ ξ p) ∂P :=
@@ -266,23 +267,23 @@ private theorem eventually_inv_integral_comp_clm_le {T G : Type*} [NormedAddComm
   filter_upwards [hc'.continuousAt.eventually_const_lt (half_lt_self (hp (τ₀, 0)))] with τ hτ y
   have h1 : ∫ ξ, h (ℓ ξ (τ, 0)) ∂P ≤ (∫ ξ, h (ℓ ξ (τ, y)) ∂P) * exp (C * a * ‖y‖) := by
     rw [← integral_mul_const]
-    refine integral_mono (hi _) ((hi _).mul_const _) fun ξ => ?_
+    refine integral_mono_ae (hi _) ((hi _).mul_const _) (ha.mono fun ξ hξ => ?_)
     refine (apply_le_mul_exp_of_norm_fderiv_le hd hpos hC (ℓ ξ (τ, y)) _).trans
       (mul_le_mul_of_nonneg_left (exp_le_exp.2 ?_) (hpos _).le)
     rw [mul_assoc, norm_sub_rev, clm_prodMk_sub]
-    exact mul_le_mul_of_nonneg_left (ha ξ y) hC0
+    exact mul_le_mul_of_nonneg_left (hξ y) hC0
   rw [inv_mul_eq_div, le_div_iff₀ (half_pos (hp _)), inv_mul_le_iff₀ (hp _)]
   exact hτ.le.trans h1
 
-/-- **Growth of a mixture.** Let the parameters be pairs `(τ, y)` such that `‖ℓ ξ (0, y)‖` is at
-most `a * ‖y‖`. For `τ` near a given point the mixture and its inverse are at most
+/-- **Growth of a mixture.** Let the parameters be pairs `(τ, y)` such that almost surely
+`‖ℓ ξ (0, y)‖ ≤ a * ‖y‖`. For `τ` near a given point the mixture and its inverse are at most
 `K * exp (C * a * ‖y‖)`, and so are its first derivative in a direction `(σ, 0)` with `‖σ‖ ≤ R` and,
 up to the norms of the directions, its first and second derivatives in `y`. -/
 theorem exists_forall_mixture_le_exp_norm {T G : Type*} [NormedAddCommGroup T] [NormedSpace ℝ T]
     [NormedAddCommGroup G] [NormedSpace ℝ G] [NeZero P] {ℓ : X → T × G →L[ℝ] F} {a : ℝ}
     (H : HasLogBoundedDerivs h C) (hℓ : AEStronglyMeasurable ℓ P)
     (he : ∀ c : ℝ, Integrable (fun ξ => exp (c * ‖ℓ ξ‖)) P)
-    (ha : ∀ ξ y, ‖ℓ ξ (0, y)‖ ≤ a * ‖y‖) (τ₀ : T) (R : ℝ) :
+    (ha : ∀ᵐ ξ ∂P, ∀ y, ‖ℓ ξ (0, y)‖ ≤ a * ‖y‖) (τ₀ : T) (R : ℝ) :
     ∃ K, ∀ᶠ τ in 𝓝 τ₀, ∀ y,
       ∫ ξ, h (ℓ ξ (τ, y)) ∂P ≤ K * exp (C * a * ‖y‖) ∧
       (∫ ξ, h (ℓ ξ (τ, y)) ∂P)⁻¹ ≤ K * exp (C * a * ‖y‖) ∧
@@ -309,8 +310,8 @@ theorem exists_forall_mixture_le_exp_norm {T G : Type*} [NormedAddCommGroup T] [
   filter_upwards [Metric.ball_mem_nhds τ₀ one_pos,
     eventually_inv_integral_comp_clm_le hd hpos hC hi hZ.continuous ha τ₀] with τ hτ hinv y
   have hτ' := (norm_lt_of_mem_ball hτ).le
-  have ha' (ξ : X) (v : G) : ‖ℓ ξ (0, v)‖ ≤ |a| * ‖v‖ :=
-    (ha ξ v).trans (mul_le_mul_of_nonneg_right (le_abs_self a) (norm_nonneg v))
+  have ha' : ∀ᵐ ξ ∂P, ∀ v, ‖ℓ ξ (0, v)‖ ≤ |a| * ‖v‖ := ha.mono fun ξ hξ v =>
+    (hξ v).trans (mul_le_mul_of_nonneg_right (le_abs_self a) (norm_nonneg v))
   -- all integrals are bounded by the same one
   have key {c n K : ℝ} {g : X → ℝ} := abs_integral_le_of_abs_le_comp_clm (c := c) (n := n)
     (K := K) (g := g) hd hpos hC hℓ he ha hτ' y
@@ -320,26 +321,27 @@ theorem exists_forall_mixture_le_exp_norm {T G : Type*} [NormedAddCommGroup T] [
       (one_le_exp (by positivity))) hD)
   refine ⟨(le_abs_self _).trans ?_, ?_, fun v => ?_, fun σ hσ => ?_, fun v w => ?_⟩
   · rw [← mul_one (_ * exp _)]
-    exact key (c := 1) zero_le_one zero_le_one (by linarith) fun ξ =>
-      hexp (by norm_num) ξ (by rw [abs_of_pos (hpos _)]; simp)
+    exact key (c := 1) zero_le_one zero_le_one (by linarith) (.of_forall fun ξ =>
+      hexp (by norm_num) ξ (by rw [abs_of_pos (hpos _)]; simp))
   · exact (hinv y).trans (mul_le_mul_of_nonneg_right (by linarith) (exp_pos _).le)
   · rw [hZ1]
-    refine key (c := C * |a|) (by positivity) (norm_nonneg v) (by linarith) fun ξ =>
-      hexp (by positivity) ξ ?_
-    exact ((ContinuousLinearMap.le_opNorm _ _).trans (mul_le_mul (hC _) (ha' ξ v)
+    refine key (c := C * |a|) (by positivity) (norm_nonneg v) (by linarith)
+      (ha'.mono fun ξ hξ => hexp (by positivity) ξ ?_)
+    exact ((ContinuousLinearMap.le_opNorm _ _).trans (mul_le_mul (hC _) (hξ v)
       (norm_nonneg _) (mul_nonneg hC0 (hpos _).le))).trans_eq (by ring)
   · rw [hZ1, ← mul_one (_ * exp _)]
-    refine key (c := C * |R|) (by positivity) zero_le_one (by linarith) fun ξ => ?_
+    refine key (c := C * |R|) (by positivity) zero_le_one (by linarith)
+      (.of_forall fun ξ => ?_)
     have h4 : ‖ℓ ξ (σ, 0)‖ ≤ exp (1 * ‖ℓ ξ‖) * |R| := ((ℓ ξ).le_opNorm _).trans
       (mul_le_mul (by linarith [add_one_le_exp (1 * ‖ℓ ξ‖)])
         (by simpa using hσ.trans (le_abs_self R)) (norm_nonneg _) (exp_pos _).le)
     exact ((ContinuousLinearMap.le_opNorm _ _).trans (mul_le_mul (hC _) h4
       (norm_nonneg _) (mul_nonneg hC0 (hpos _).le))).trans_eq (by ring)
   · rw [hZ2]
-    refine key (c := C * |a| ^ 2) (by positivity) (by positivity) (by linarith) fun ξ =>
-      hexp (by positivity) ξ ?_
-    exact ((ContinuousLinearMap.le_opNorm₂ _ _ _).trans (mul_le_mul (mul_le_mul (hC2 _) (ha' ξ w)
-      (norm_nonneg _) (mul_nonneg hC0 (hpos _).le)) (ha' ξ v) (norm_nonneg _)
+    refine key (c := C * |a| ^ 2) (by positivity) (by positivity) (by linarith)
+      (ha'.mono fun ξ hξ => hexp (by positivity) ξ ?_)
+    exact ((ContinuousLinearMap.le_opNorm₂ _ _ _).trans (mul_le_mul (mul_le_mul (hC2 _) (hξ w)
+      (norm_nonneg _) (mul_nonneg hC0 (hpos _).le)) (hξ v) (norm_nonneg _)
         (by have := (hpos (ℓ ξ (τ, y))).le; positivity))).trans_eq (by ring)
 
 end MeasureTheory
