@@ -1663,6 +1663,23 @@ where $A$ depends only on $B$, on the numbers of observations and of coordinates
 Every average of a derivative of $h$ is at most $C$ times the same average of $h$, so all terms are at most a constant times $Z(2+|\log Z|)$. Insert the bounds of $Z$.
 \end{proof}
 
+\begin{lemma}[The derivative with two replicas]\label{lem:inference-zk:glm-derivative-replicas}
+  \lean{MeasureTheory.sum_sq_integral_mul_eq_integral_prod,
+        ProbabilityTheory.glmEntropyDeriv_eq_integral_prod}
+  \leanok
+  \uses{thm:inference-zk:glm-derivative,lem:inference-zk:glm-derivative-bound}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Appendix~A.5, where the overlap appears in the same way}
+Let the prior and $h$ be as in Lemma~\ref{lem:inference-zk:glm-derivative-bound}, where $m\ge0$ is enough. The three sums of squares in Theorem~\ref{thm:inference-zk:glm-derivative} are together equal to
+\[
+\mathbb E\Bigl[(\varphi'\varphi\;x\cdot x'+c'c)\sum_k\partial_kh\,\partial_kh'+d'd\;(x\cdot x')\,h\,h'\Bigr],
+\]
+where $(x,w)$ and $(x',w')$ are two independent copies of the hidden variables, and $h'$ is $h$ for the second copy.
+\end{lemma}
+\begin{proof}
+  \leanok
+The square of a mean is a mean over two independent copies. Exchange the finite sums with the integral.
+\end{proof}
+
 \begin{theorem}[The derivative along the interpolation, with random observations]\label{thm:inference-zk:glm-derivative-observations}
   \lean{ProbabilityTheory.glmProductLikelihood,
         ProbabilityTheory.fderiv_glmProductLikelihood_side,
