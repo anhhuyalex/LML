@@ -93,7 +93,8 @@ theorem measureReal_mul_measureReal_le {ι : Type*} [Fintype ι] {α : ι → Ty
             exact (div_le_one hv).2 (hcv x hx)
   have key := (mul_le_mul_right (measure_mono fun x hx ↦
     (ENNReal.ofReal_le_iff_le_toReal ((convexDistance_eq_top_iff.not).2 hAne.ne_empty)).2
-      (hd x hx)) _).trans (measure_mul_measure_le_convexDistance_le μ hA (div_nonneg hs v.sqrt_nonneg))
+      (hd x hx)) _).trans
+        (measure_mul_measure_le_convexDistance_le μ hA (div_nonneg hs v.sqrt_nonneg))
   rw [div_pow, Real.sq_sqrt hv.le, div_div, mul_comm v] at key
   simpa [Measure.real, ← ENNReal.toReal_mul, neg_div] using
     ENNReal.toReal_le_of_le_ofReal (Real.exp_pos _).le key

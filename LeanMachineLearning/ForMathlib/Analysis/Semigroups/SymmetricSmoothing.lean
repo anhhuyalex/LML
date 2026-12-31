@@ -19,9 +19,9 @@ import TauCeti.Analysis.Semigroups.Generator.Smoothing
 Let `S` be a strongly continuous contraction semigroup on a real Hilbert space with symmetric
 generator `A`. For `t > 0` the operator `S t` maps the whole space into the domain of `A`
 (`TauCeti.Semigroups.StronglyContinuousSemigroup.apply_mem_generator_domain_of_isFormalAdjoint` in
-Tau Ceti), and `√2 t ‖S t A x‖ ≤ ‖x‖` for `x` in the domain. So the energy `-⟪A S t x, S t y⟫` is defined for all vectors `x`, `y` and
-all `t > 0`, and the integral formulas for the variance and the covariance hold without assuming
-that the vectors are in the domain.
+Tau Ceti), and `√2 t ‖S t A x‖ ≤ ‖x‖` for `x` in the domain. So the energy `-⟪A S t x, S t y⟫` is
+defined for all vectors `x`, `y` and all `t > 0`, and the integral formulas for the variance and the
+covariance hold without assuming that the vectors are in the domain.
 
 For `x` in the domain the bound follows from the fact that
 `‖S t x‖ ^ 2 - 2 t ⟪A S t x, S t x⟫ + 2 t ^ 2 ‖A S T x‖ ^ 2` decreases on `[0, T]`.

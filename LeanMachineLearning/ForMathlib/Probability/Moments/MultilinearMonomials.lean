@@ -13,9 +13,10 @@ import TauCeti.Probability.Independence.Integration
 # Products of independent variables over finite sets
 
 Let `Y e` be independent random variables. A product `∏ e ∈ s, Y e` over a finite set is in `L^p` as
-soon as its factors are (`ProbabilityTheory.iIndepFun.memLp_finsetProd` in Tau Ceti). If the `Y e` are centred with unit variance, the products over different
-sets are orthonormal. The variance of a linear combination of such products is therefore the sum of
-the squares of the coefficients, although the products are not independent.
+soon as its factors are (`ProbabilityTheory.iIndepFun.memLp_finsetProd` in Tau Ceti). If the `Y e`
+are centred with unit variance, the products over different sets are orthonormal. The variance of a
+linear combination of such products is therefore the sum of the squares of the coefficients,
+although the products are not independent.
 
 ## Main results
 
@@ -75,10 +76,12 @@ theorem iIndepFun.variance_sum_mul_finsetProd [Fintype κ] {E : κ → Finset ι
     (hm e).aestronglyMeasurable).2 (.of_integral_ne_zero (by simp [h2 e]))
   have h0 (k : κ) : ∫ ω, ∏ e ∈ E k, Y e ω ∂P = 0 := by
     simpa [(hE0 k).ne_empty] using hY.integral_finsetProd_mul_finsetProd hm h1 h2 (E k) ∅
-  rw [variance_fun_sum fun k ↦ (hY.memLp_finsetProd (E k) fun e _ ↦ hL e).const_mul (c k)]
+  have hp (k : κ) : MemLp (fun ω ↦ ∏ e ∈ E k, Y e ω) 2 P :=
+    hY.memLp_finsetProd (E k) fun e _ ↦ hL e
+  rw [variance_fun_sum fun k ↦ (hp k).const_mul (c k)]
   refine sum_congr rfl fun k _ ↦ ?_
   simp only [covariance_const_mul_left, covariance_const_mul_right,
-    covariance_eq_sub (hY.memLp_finsetProd _ fun e _ ↦ hL e) (hY.memLp_finsetProd _ fun e _ ↦ hL e), h0, Pi.mul_apply,
+    covariance_eq_sub (hp _) (hp _), h0, Pi.mul_apply,
     hY.integral_finsetProd_mul_finsetProd hm h1 h2, hE.eq_iff]
   simp [sq]
 

@@ -14,8 +14,8 @@ import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
 # Integrability of a series of integrable functions
 
 If the `fᵢ`, indexed by a countable type, are integrable with `∑ᵢ ∫ ‖fᵢ‖ < ∞`, then the series
-`∑ᵢ fᵢ a` converges for almost every `a` and its sum is integrable. Tau Ceti has these two statements
-(`MeasureTheory.ae_summable_norm_of_summable_integral_norm` and
+`∑ᵢ fᵢ a` converges for almost every `a` and its sum is integrable. Tau Ceti has these two
+statements (`MeasureTheory.ae_summable_norm_of_summable_integral_norm` and
 `MeasureTheory.integrable_tsum_of_summable_integral_norm`). This file has the case of nonnegative
 functions and a criterion for the hypothesis.
 

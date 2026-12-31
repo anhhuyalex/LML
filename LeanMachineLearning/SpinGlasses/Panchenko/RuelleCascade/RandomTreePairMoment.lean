@@ -163,7 +163,8 @@ theorem integral_integral_integral_prod_labelLaw_pi_pair_eq {A : Type*} [Measura
         (hint t))).trans ((integral_integral_swap (.of_bound hFm.aestronglyMeasurable _
           (.of_forall fun p => hF p.1 p.2))).trans ?_)
   refine (integral_congr_ae (.of_forall fun σ => (integral_const_mul _ _).trans (congrArg _
-    ((TauCeti.integral_finset_prod_eq_prod (μ := fun _ : ι => ν) s fun _ θ => prefixSecondMoment τ r (H θ) _).trans
+    ((TauCeti.integral_finset_prod_eq_prod (μ := fun _ : ι => ν) s
+      fun _ θ => prefixSecondMoment τ r (H θ) _).trans
       (Finset.prod_const _))))).trans ?_
   refine Measure.integral_bind hGK.aemeasurable (.of_bound
     (measurable_of_countable _).aestronglyMeasurable ((∑ j, ‖D j‖) * (M ^ 2) ^ s.card)
