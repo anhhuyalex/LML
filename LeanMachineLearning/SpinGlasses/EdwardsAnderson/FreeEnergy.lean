@@ -18,6 +18,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogPartitionLinear
 
 /-!
 # The free energy of the Edwards–Anderson model on a finite graph
@@ -119,11 +120,11 @@ theorem integrable_log_sum_exp_edgeCharacter {μ : Measure ℝ} [IsProbabilityMe
     Integrable (fun g : G.edgeSet → ℝ => log (∑ x : V → ℤˣ,
       exp (∑ e : G.edgeSet, g e * (t * ((edgeCharacter e.val x : ℤ) : ℝ)))))
         (Measure.pi fun _ => μ) := by
-  have h := integrable_log_integral_exp_sum_inner (η := (Measure.count : Measure (V → ℤˣ)))
+  have h := integrable_log_integral_exp_sum_mul (η := (Measure.count : Measure (V → ℤˣ)))
     (a := fun (e : G.edgeSet) x => t * ((edgeCharacter e.val x : ℤ) : ℝ)) (A := fun _ => |t|)
     (fun e => (measurable_of_finite _).aestronglyMeasurable)
-    (fun e => ae_of_all _ fun x => by simp [abs_unit_intCast]) (μ := fun _ => μ) fun _ => hμ.norm
-  simpa only [integral_count, RCLike.inner_apply, conj_trivial, mul_comm (t * _)] using h
+    (fun e => ae_of_all _ fun x => by simp [abs_unit_intCast]) (μ := fun _ => μ) fun _ => hμ
+  simpa only [integral_count] using h
 
 /-- **A lower bound for every law of the couplings with a finite mean:** the free energy is at least
 `-log 2 - |E| / |V| |t| 𝔼 |g|`. For symmetric laws
@@ -135,12 +136,12 @@ theorem neg_log_two_sub_abs_le_edwardsAndersonFreeEnergy {μ : Measure ℝ} [IsP
   have hp (g : G.edgeSet → ℝ) : log (∑ x : V → ℤˣ,
       exp (∑ e : G.edgeSet, g e * (t * ((edgeCharacter e.val x : ℤ) : ℝ)))) ≤
       Fintype.card V * log 2 + ∑ e, |g e| * |t| := by
-    have h := abs_log_integral_exp_sum_inner_sub_le (η := (Measure.count : Measure (V → ℤˣ)))
+    have h := abs_log_integral_exp_sum_mul_sub_le (η := (Measure.count : Measure (V → ℤˣ)))
       (a := fun (e : G.edgeSet) x => t * ((edgeCharacter e.val x : ℤ) : ℝ)) (A := fun _ => |t|)
       (fun e => (measurable_of_finite _).aestronglyMeasurable)
       (fun e => ae_of_all _ fun x => by simp [abs_unit_intCast]) g 0
-    simp only [integral_count, RCLike.inner_apply, conj_trivial, mul_comm (t * _), Pi.zero_apply,
-      zero_mul, Finset.sum_const_zero, exp_zero, sub_zero, Real.norm_eq_abs] at h
+    simp only [integral_count, Pi.zero_apply, zero_mul, Finset.sum_const_zero, exp_zero,
+      sub_zero] at h
     have h2 : log (∑ _x : V → ℤˣ, (1 : ℝ)) = Fintype.card V * log 2 := by simp [log_pow]
     linarith [le_of_abs_le h]
   have hi (e : G.edgeSet) : Integrable (fun g : G.edgeSet → ℝ => |g e| * |t|)
