@@ -36,6 +36,8 @@ is approximated by `tanh (s g) / s`, which has a smaller derivative.
 * `MeasureTheory.div_four_le_midpoint_gap_of_hasFDerivAt`: a lower bound for the second derivative
   on a segment bounds the convexity defect at the midpoint from below.
 * `MeasureTheory.memLp_and_variance_le_integral_of_sq_fderiv_le_mul_hessian`: the inequality.
+* `MeasureTheory.memLp_and_variance_le_integral_sum_of_fderiv_eq_sum`: the form for a gradient that
+  is a sum `∑ j, Q j (y j)` with positive semidefinite forms `Q j` below the Hessian.
 
 ## References
 
@@ -342,5 +344,34 @@ theorem memLp_and_variance_le_integral_of_sq_fderiv_le_mul_hessian {H g k : E �
       (h.trans_lt ENNReal.ofReal_lt_top).ne)
   refine ⟨hmem, ?_⟩
   rwa [← hmem.ofReal_variance_eq, ENNReal.ofReal_le_ofReal_iff (integral_nonneg hk₀)] at h
+
+/-- **The Brascamp--Lieb inequality with one Hessian cancelled.** Let `H` and `g` be as in
+`MeasureTheory.memLp_and_variance_le_integral_of_sq_fderiv_le_mul_hessian`. Let the derivative of
+`g` be `∑ j ∈ s, Q j x (y j x)`, where the forms `Q j x` are symmetric and positive semidefinite and
+their sum is at most `H'' x`. If `∑ j ∈ s, Q j x (y j x) (y j x)` is integrable, then it bounds the
+variance of `g` in the mean. The inverse of `H''` does not appear, because by the Cauchy--Schwarz
+inequality `(∑ j ∈ s, Q j (y j) v)² ≤ (∑ j ∈ s, Q j (y j) (y j)) * ∑ j ∈ s, Q j v v`. -/
+theorem memLp_and_variance_le_integral_sum_of_fderiv_eq_sum {ι : Type*} {s : Finset ι}
+    {H g : E → ℝ} {H' : E → E →L[ℝ] ℝ} {H'' : E → E →L[ℝ] E →L[ℝ] ℝ}
+    {Q : ι → E → E →L[ℝ] E →L[ℝ] ℝ} {y : ι → E → E} (hH : ∀ x, HasFDerivAt H (H' x) x)
+    (hH' : ∀ x, HasFDerivAt H' (H'' x) x) (hH'' : UniformContinuous H'') {l : ℝ} (hl : 0 < l)
+    (hlH : ∀ x v, l * ‖v‖ ^ 2 ≤ H'' x v v) (hQ : ∀ j ∈ s, ∀ x v, 0 ≤ Q j x v v)
+    (hQs : ∀ j ∈ s, ∀ x v w, Q j x v w = Q j x w v)
+    (hQH : ∀ x v, ∑ j ∈ s, Q j x v v ≤ H'' x v v)
+    (hg : ∀ x, HasFDerivAt g (∑ j ∈ s, Q j x (y j x)) x)
+    (hg' : UniformContinuous fun x => ∑ j ∈ s, Q j x (y j x)) {A : ℝ}
+    (hA : ∀ x, ‖∑ j ∈ s, Q j x (y j x)‖ ≤ A)
+    (hk : Integrable (fun x => ∑ j ∈ s, Q j x (y j x) (y j x)) (μ₀.tilted fun x => -H x)) :
+    MemLp g 2 (μ₀.tilted fun x => -H x) ∧ Var[g; μ₀.tilted fun x => -H x] ≤
+      ∫ x, ∑ j ∈ s, Q j x (y j x) (y j x) ∂(μ₀.tilted fun x => -H x) := by
+  have hk₀ (x : E) : 0 ≤ ∑ j ∈ s, Q j x (y j x) (y j x) := Finset.sum_nonneg fun j hj => hQ j hj x _
+  refine memLp_and_variance_le_integral_of_sq_fderiv_le_mul_hessian hH hH' hH'' hl hlH hg hg' hA hk
+    hk₀ fun x v => ?_
+  have hcs (j : ι) (hj : j ∈ s) : Q j x (y j x) v ^ 2 ≤ Q j x (y j x) (y j x) * Q j x v v :=
+    LinearMap.BilinForm.apply_sq_le_of_symm (B := (Q j x).toLinearMap₁₂) (hQ j hj x)
+      ⟨hQs j hj x⟩ (y j x) v
+  rw [_root_.sum_apply]
+  exact (Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul s (fun j hj => hQ j hj x _)
+    (fun j hj => hQ j hj x v) hcs).trans (mul_le_mul_of_nonneg_left (hQH x v) (hk₀ x))
 
 end MeasureTheory

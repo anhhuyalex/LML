@@ -278,3 +278,18 @@ Then $g$ is square integrable and $\operatorname{Var}_\mu g\le\int k\,d\mu$. The
   \leanok
 Let first $g$ be bounded. For $y$ near $x$ and $v=y-x$, the right side in Lemma~\ref{lem:ea:midpoint-variance} is at least $\frac{1-\eta}4\nabla^2H(x)(v,v)$, and $g(x)-g(y)\le|\nabla g(x)\cdot v|+\eta\|v\|$. By Young's inequality the assumption of the lemma holds with $k/(1-2\eta)+\eta/\lambda$ in place of $k$. For $y$ far from $x$ it holds for small $t$, because $g$ is Lipschitz and the right side is at least $\frac\lambda4\|v\|^2$. Let $\eta\to0$. In general apply this to $s^{-1}\tanh(sg)$, whose derivative is smaller than the one of $g$, and let $s\to0$.
 \end{proof}
+
+\begin{corollary}[Cancellation of one Hessian]\label{cor:ea:hessian-cancellation}
+  \lean{MeasureTheory.memLp_and_variance_le_integral_sum_of_fderiv_eq_sum}
+  \leanok
+  \uses{thm:ea:brascamp-lieb}
+\litsource{Marinari, Mourrat and Parisi, Lemma~3.5 and Step~4 of the proof of Lemma~3.6, there with an integral in place of the sum}
+Let $H$ and $g$ be as in Theorem~\ref{thm:ea:brascamp-lieb}, and let $\nabla g(x)=\sum_jQ_j(x)y_j(x)$ with finitely many symmetric positive semidefinite matrices $Q_j(x)$ such that $\sum_jQ_j(x)\le\nabla^2H(x)$. If $\sum_jy_j\cdot Q_jy_j$ is integrable, then
+\[
+ \operatorname{Var}_\mu g\le\int\sum_jy_j\cdot Q_jy_j\,d\mu.
+\]
+\end{corollary}
+\begin{proof}
+  \leanok
+By the Cauchy--Schwarz inequality $(\sum_jQ_jy_j\cdot v)^2\le\sum_jy_j\cdot Q_jy_j\ \sum_jv\cdot Q_jv$. So $k=\sum_jy_j\cdot Q_jy_j$ satisfies the condition of the theorem.
+\end{proof}
