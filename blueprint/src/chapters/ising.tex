@@ -4209,6 +4209,30 @@ $\sigma \in \{-1, 1\}^\iota$.
   $D \exp g$ and $(\exp g) D g$ solve $h' = g' h$ with $h(0) = 0$ when $g(0) = 0$.
 \end{proof}
 
+\begin{theorem}[The even subgraph polynomial modulo two, Li--Li--Qi--Sun Proposition 4.2]
+  \label{thm:even_subgraph_determinant}
+  \lean{Matrix.det_halfEdge_eq_sum_even, Matrix.pow_mul_sum_even_eq_det_vertex,
+    Matrix.det_eq_sum_matchings, Equiv.Perm.sum_matchings_prod_add,
+    Equiv.Perm.natCast_card_matchings_fibers, Equiv.Perm.prod_eq_prod_filter_lt_sq,
+    Matrix.sub_eq_add_of_charTwo}
+  \leanok
+  Let $H$ be a finite set of half-edges, $\sigma$ a fixed point free involution of $H$ and $\iota : H \to V$
+  the vertex of a half-edge: a finite multigraph, loops allowed, with $e = |H| / 2$ edges. Let $D$ be its even
+  subgraph polynomial. In characteristic two,
+  \[ D(z)^2 = \det\bigl([k = \sigma h] + z ([\iota h = \iota k] + [h = k])\bigr)_{h, k \in H}, \]
+  \[ (1 + z^2)^{|V|} D(z)^2 = (1 + z^2)^{e} \det\bigl((1 + z^2) + z A + z^2 \Delta\bigr), \]
+  where $A_{vw} = \#\{h : \iota h = v, \iota \sigma h = w\}$ and $\Delta$ is the degree matrix. The source
+  treats finite simple graphs and goes through Pfaffians.
+\end{theorem}
+\begin{proof}\leanok
+  In characteristic two the determinant of a symmetric matrix with zero diagonal is the sum over the perfect
+  matchings of its index set, since $\pi$ and $\pi^{-1}$ cancel. Splitting each pair of a matching between
+  the two terms of the entry gives a sum over subsets $A \subseteq H$. The matchings within the vertices on
+  $A$ count $1$ modulo two exactly when every vertex meets $A$ evenly, and the matching along $\sigma$ on the
+  complement exists exactly when $A$ is $\sigma$-stable. The second identity follows by the
+  Weinstein--Aronszajn identity, first over $\mathbb{F}_2[z]$.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}

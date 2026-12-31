@@ -1319,3 +1319,22 @@ Duplicates and generalizations (29 December, after the continuity results):
   no caller); an arbitrary lattice is already allowed in `coeff_aeval_sum_sq_trees_ne_zero` up to four
   bonds per site (more bonds give degree five and no product formula); spins in `ZMod 2` only (the
   boundary arguments use characteristic two).
+
+### Section 4 of Li, Li, Qi and Sun: the isotropic model (2026-12-31)
+
+- [x] Proposition 4.2, finite volume identity (`Combinatorics/EvenSubgraphDeterminant.lean`), for multigraphs.
+- [ ] Proposition 4.2, the limit: `G ^ 2 = (1 + z ^ 2) ^ 3 Φ (z / (1 + z ^ 2))` in `F₂⟦z⟧` from closed walks on the torus.
+- [ ] Lemma 4.3 (a linear dependence over `ℂ(z)` of rational series descends to `ℚ(z)`, and reduction modulo two).
+  `RatFunc.exists_eq_map_of_coe_eq_map` (`FieldTheory/RatFuncBaseChange.lean`) descends one rational function by a
+  linear projection: unify the two descents in one statement about linear systems over a field extension.
+- [ ] Theorems 4.1, 4.4 and 4.6: need the modular product for `G`, the cyclic Igusa tower and ramification
+  estimates. None of these is in Mathlib or Tau Ceti as far as searched; not started.
+
+Generalizations to do or record:
+
+- [ ] Edge weights in `det_halfEdge_eq_sum_even` (`z h` with `z (σ h) = z h`): the multivariate even subgraph
+  polynomial, which the anisotropic model needs. The vertex form then needs `z` constant on the edges of each class.
+- [ ] `natCast_card_matchings_fibers` as a statement in `ℕ` (the count is odd exactly when all fibers are even),
+  from which every ring of characteristic two follows.
+- [ ] Corollary of the two determinant identities for `SimpleGraph`, with half-edges `G.Dart`.
+- Kept: characteristic two in `det_eq_sum_matchings` (the cancellation of `π` against `π⁻¹` needs it).

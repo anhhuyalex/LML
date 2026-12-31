@@ -18049,3 +18049,10 @@ Derivation.algebraMap_mem_range_of_isFractionRing
 Derivation.exists_int_coe_eq
 PowerSeries.exists_coe_eq_mapCoeffsPowerSeries
 Ising.exists_differentiallyTranscendental_exp_high_temperature
+Matrix.det_halfEdge_eq_sum_even
+Matrix.pow_mul_sum_even_eq_det_vertex
+Matrix.det_eq_sum_matchings
+Equiv.Perm.sum_matchings_prod_add
+Equiv.Perm.natCast_card_matchings_fibers
+Equiv.Perm.prod_eq_prod_filter_lt_sq
+Matrix.sub_eq_add_of_charTwo

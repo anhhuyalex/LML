@@ -414,6 +414,7 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.CutCycleDuality
 public import LeanMachineLearning.ForMathlib.Combinatorics.DescFactorial
 public import LeanMachineLearning.ForMathlib.Combinatorics.DownCompression
 public import LeanMachineLearning.ForMathlib.Combinatorics.EltonTheorem
+public import LeanMachineLearning.ForMathlib.Combinatorics.EvenSubgraphDeterminant
 public import LeanMachineLearning.ForMathlib.Combinatorics.FatShattering
 public import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringConvexHull
 public import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringCovering
@@ -533,6 +534,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.FiniteProductBound
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.BorderedInverse
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.BorderedResolvent
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ChainProduct
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.CharTwoMatching
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.CholeskyInfinite
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.CoResolvent
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ConvolutionPow
