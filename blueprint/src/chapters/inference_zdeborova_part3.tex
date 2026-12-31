@@ -1513,6 +1513,19 @@ Let $\int x^2\,d\mu<\infty$ and $\alpha\ge0$. If $\Psi(\rho)-\Psi(q)\le K(\rho-q
 For $r\ge R$ the infimum over $q$ is attained at $q=\rho$, since $\alpha\Psi(\rho)-\alpha\Psi(q)\le\frac r2(\rho-q)$. Its value $\alpha\Psi(\rho)+\psi(r)-\frac{r\rho}2$ is nonincreasing in $r$, since $\psi$ is $\frac\rho2$-Lipschitz.
 \end{proof}
 
+\begin{theorem}[The derivative of a mean entropy along a Gaussian path]\label{thm:inference-zk:entropy-gaussian-path}
+  \lean{ProbabilityTheory.hasDerivAt_integral_mul_log_comp_prodMk_mulVec_pi_gaussianReal}
+  \leanok
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Appendix~A.5, for the partition function of a generalized linear model; no source found for this general form}
+Let $Z(\tau,y)>0$ be a $C^1$ function of a parameter $\tau$ in a normed space and of $y\in\mathbb R^\kappa$, and $C^2$ in $y$ at $\tau(t)$. Let $Z$, $1/Z$, the first derivatives of $Z$ along the path
+and its second derivatives in $y$ at $\tau(t)$ be bounded by $Ce^{c\sum_l|y_l|}$. Let $\xi$ be a standard Gaussian vector, let $A(s)$ be matrices with continuously differentiable entries, and $Q=A'(t)A(t)^T$. Then
+\[\frac{d}{ds}\Big|_{s=t}\mathbb E\,Z\log Z\,(\tau(s),A(s)\xi)=\sum_{l,k}Q_{lk}\,\mathbb E\Big[\frac{\partial_lZ\,\partial_kZ}{Z}+(\log Z+1)\,\partial_k\partial_lZ\Big]+\mathbb E\big[(\log Z+1)\,\partial_\tau Z\cdot\tau'(t)\big].\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Apply Price's theorem with a parameter to $F=Z\log Z$, with $\partial F=(\log Z+1)\partial Z$. Since $|\log Z|\le\max(Z,1/Z)$, the growth conditions hold for $F$ with the rate $3c$.
+\end{proof}
+
 \begin{remark}[Generalized linear models: open]\label{rem:inference-zk:glm-open}
   \uses{def:inference-zk:glm, thm:inference-zk:adaptive-interpolation, lem:inference-zk:convolution-split,
         thm:inference-zk:output-free-entropy, thm:inference-zk:random-feature-overlap}
