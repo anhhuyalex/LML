@@ -20,6 +20,8 @@ and the realized gains `2 * a - a ^ 2` and `2 * b - b ^ 2`.
 ## Main results
 
 * `ProbabilityTheory.integral_sq_sub_mul_integral_sq_eq`: the decomposition of the covariance.
+* `ProbabilityTheory.integral_mul_one_sub_mul_one_sub_eq`: the conditional covariance from the
+  product of two residuals.
 
 ## References
 
@@ -107,5 +109,29 @@ theorem integral_sq_sub_mul_integral_sq_eq [IsProbabilityMeasure Q] {a b S : Ω 
   rw [covariance_eq_sub (memLp_two_mul_sub_sq ha haC) (memLp_two_mul_sub_sq hb hbC), e1, e2]
   simp only [Pi.mul_apply, e3, integral_two_mul_sub_sq ia ia2 h1, integral_two_mul_sub_sq ib ib2 h2]
   ring
+
+/-- **The conditional covariance from the residuals.** Let `a` and `b` be the conditional means of
+two variables with values `±1` and `S` the conditional mean of their product. If the means with the
+weight `B` satisfy `∫ B = ∫ B * S` and `∫ B * a = ∫ B * b = ∫ B * (a * b)`, then the product
+`(1 - a) * (1 - b)` has the same mean with the weight `B` as `S - a * b`. -/
+theorem integral_mul_one_sub_mul_one_sub_eq {a b S B : Ω → ℝ}
+    (iB : Integrable B Q) (ia : Integrable (fun y => B y * a y) Q)
+    (ib : Integrable (fun y => B y * b y) Q) (iS : Integrable (fun y => B y * S y) Q)
+    (iab : Integrable (fun y => B y * (a y * b y)) Q)
+    (hS : ∫ y, B y ∂Q = ∫ y, B y * S y ∂Q)
+    (ha : ∫ y, B y * a y ∂Q = ∫ y, B y * (a y * b y) ∂Q)
+    (hb : ∫ y, B y * b y ∂Q = ∫ y, B y * (a y * b y) ∂Q) :
+    ∫ y, B y * ((1 - a y) * (1 - b y)) ∂Q = ∫ y, B y * (S y - a y * b y) ∂Q := by
+  have i1 : Integrable (fun y => B y - B y * a y) Q := iB.sub ia
+  have i2 : Integrable (fun y => B y * b y - B y * (a y * b y)) Q := ib.sub iab
+  calc ∫ y, B y * ((1 - a y) * (1 - b y)) ∂Q
+      = ∫ y, ((B y - B y * a y) - (B y * b y - B y * (a y * b y))) ∂Q := by
+        congr 1 with y
+        ring
+    _ = (∫ y, B y * S y ∂Q) - ∫ y, B y * (a y * b y) ∂Q := by
+        rw [integral_sub i1 i2, integral_sub iB ia, integral_sub ib iab]
+        linear_combination hS - ha - hb
+    _ = ∫ y, B y * (S y - a y * b y) ∂Q := by
+        simp only [mul_sub, integral_sub iS iab]
 
 end ProbabilityTheory

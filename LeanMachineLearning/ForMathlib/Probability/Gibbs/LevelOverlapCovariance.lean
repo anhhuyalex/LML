@@ -26,6 +26,8 @@ sites, the covariance of the overlaps `χ σ¹ * χ σ²` and `ψ σ¹ * ψ σ²
 
 * `ProbabilityTheory.integral_sq_levelMean_mul_sub_eq`: this covariance is expressed by the
   conditional covariance `⟨χ ψ⟩ - ⟨χ⟩ * ⟨ψ⟩` and by the realized gains `2 * ⟨χ⟩ - ⟨χ⟩ ^ 2`.
+* `ProbabilityTheory.integral_mul_residual_mul_residual_eq`: in means with a weight, the product of
+  the residuals `1 - ⟨χ⟩` and `1 - ⟨ψ⟩` can be replaced by the conditional covariance.
 
 ## References
 
@@ -66,6 +68,20 @@ local notation "⟪" χ "⟫[" j "]" => fun y => tiltedChainMean A ν ζ V
 
 include hV hVn hΘ hR hv hvm hvi hA hVm hi hR0
 
+include hχ in
+/-- The mean of a character at the level `j` is measurable, bounded by `1` and a function of the
+first `j` steps, and it is multiplied by the value of the character under a symmetry. -/
+private theorem levelMean_character_facts {j : ℕ} (hj : j ≤ n) :
+    Measurable ⟪χ⟫[j] ∧ (∀ y, |⟪χ⟫[j] y| ≤ 1) ∧ DependsOn ⟪χ⟫[j] {k | k.val < j} ∧
+      ∀ τ y, ⟪χ⟫[j] (fun i => Θ τ i (y i)) = (χ τ : ℤ) * ⟪χ⟫[j] y := by
+  have hm := measurable_integral_tilted_uncurry (ρ := ρ) hvm hχ
+  refine ⟨(measurable_tiltedChainMean hA hVm hm hj).comp (measurable_tiltedChainPosition hA j),
+    fun y => abs_tiltedChainMean_le hi (abs_integral_character_tilted_le hvi χ) hj _,
+    fun y y' h => ?_, fun τ y => ?_⟩
+  · exact congrArg _ (dependsOn_tiltedChainPosition A j h)
+  · simp only [tiltedChainPosition_comp_symmetry (hR0 τ) (hR τ) hj]
+    exact tiltedChainMean_character_comp hV hVn hΘ hR hv χ τ hj _
+
 include hχ hψ
 
 /-- **The covariance of two overlaps at a level,** for two characters `χ` and `ψ`. All means are for
@@ -77,22 +93,12 @@ theorem integral_sq_levelMean_mul_sub_eq {j : ℕ} (hj : j ≤ n) :
         cov[fun y => 2 * ⟪χ⟫[j] y - ⟪χ⟫[j] y ^ 2, fun y => 2 * ⟪ψ⟫[j] y - ⟪ψ⟫[j] y ^ 2; 𝐆] -
           2 * ∫ y, ⟪χ⟫[j] y * ⟪ψ⟫[j] y * (⟪(χ * ψ)⟫[j] y - ⟪χ⟫[j] y * ⟪ψ⟫[j] y) ∂𝐆 := by
   have := isProbabilityMeasure_tilted_tiltedChain_of_symmetry hV hVn hΘ hR hv hvm hvi hA hVm hi hR0
-  have facts {φ : 𝒢 →* ℤˣ} (hφ : Measurable fun σ => ((φ σ : ℤ) : ℝ)) : Measurable ⟪φ⟫[j] ∧
-      (∀ y, |⟪φ⟫[j] y| ≤ 1) ∧ DependsOn ⟪φ⟫[j] {k | k.val < j} ∧
-        ∀ τ y, ⟪φ⟫[j] (fun i => Θ τ i (y i)) = (φ τ : ℤ) * ⟪φ⟫[j] y := by
-    have hm := measurable_integral_tilted_uncurry (ρ := ρ) hvm hφ
-    refine ⟨(measurable_tiltedChainMean hA hVm hm hj).comp (measurable_tiltedChainPosition hA j),
-      fun y => abs_tiltedChainMean_le hi (abs_integral_character_tilted_le hvi φ) hj _,
-      fun y y' h => ?_, fun τ y => ?_⟩
-    · exact congrArg _ (dependsOn_tiltedChainPosition A j h)
-    · simp only [tiltedChainPosition_comp_symmetry (hR0 τ) (hR τ) hj]
-      exact tiltedChainMean_character_comp hV hVn hΘ hR hv φ τ hj _
   have hχψ : Measurable fun σ => (((χ * ψ) σ : ℤ) : ℝ) := by
     simp only [mul_apply, Units.val_mul, Int.cast_mul]
     exact hχ.mul hψ
-  obtain ⟨m1, b1, d1, s1⟩ := facts hχ
-  obtain ⟨m2, b2, d2, s2⟩ := facts hψ
-  obtain ⟨m3, b3, -, -⟩ := facts hχψ
+  obtain ⟨m1, b1, d1, s1⟩ := levelMean_character_facts hV hVn hΘ hR hv hvm hvi hχ hA hVm hi hR0 hj
+  obtain ⟨m2, b2, d2, s2⟩ := levelMean_character_facts hV hVn hΘ hR hv hvm hvi hψ hA hVm hi hR0 hj
+  obtain ⟨m3, b3, -, -⟩ := levelMean_character_facts hV hVn hΘ hR hv hvm hvi hχψ hA hVm hi hR0 hj
   have key {φ : 𝒢 →* ℤˣ} (hφ : Measurable fun σ => ((φ σ : ℤ) : ℝ)) (a b : ℕ)
       (h : ∀ τ, ((χ τ : ℤ) : ℝ) ^ a * ((ψ τ : ℤ) : ℝ) ^ b = (φ τ : ℤ)) :
       ∫ y, ⟪χ⟫[j] y ^ a * ⟪ψ⟫[j] y ^ b ∂𝐆 = ∫ y, ⟪χ⟫[j] y ^ a * ⟪ψ⟫[j] y ^ b * ⟪φ⟫[j] y ∂𝐆 := by
@@ -117,5 +123,56 @@ theorem integral_sq_levelMean_mul_sub_eq {j : ℕ} (hj : j ≤ n) :
   · have h := key hψ 2 1 (by simp [sq1])
     simp only [pow_one] at h
     exact h.trans (integral_congr_ae (ae_of_all _ fun y => by ring))
+
+/-- **The conditional covariance from the residuals.** Let `B` be a bounded function of the first
+`j` steps that is multiplied by `χ τ * ψ τ` under the symmetry `τ`. Given that the sampled
+configuration is `1`, the residuals of `χ` and `ψ` at the level `j` are `1 - ⟨χ⟩` and `1 - ⟨ψ⟩`. In
+the mean with the weight `B`, their product can be replaced by the conditional covariance
+`⟨χ ψ⟩ - ⟨χ⟩ * ⟨ψ⟩`. -/
+theorem integral_mul_residual_mul_residual_eq {j : ℕ} (hj : j ≤ n) {B : (∀ i, T i) → ℝ}
+    (hB : Measurable B) {C : ℝ} (hC : ∀ y, |B y| ≤ C) (hBj : DependsOn B {k | k.val < j})
+    (hBΘ : ∀ τ y, B (fun i => Θ τ i (y i)) = (χ τ : ℤ) * (ψ τ : ℤ) * B y) :
+    ∫ y, B y * ((1 - ⟪χ⟫[j] y) * (1 - ⟪ψ⟫[j] y)) ∂𝐆 =
+      ∫ y, B y * (⟪(χ * ψ)⟫[j] y - ⟪χ⟫[j] y * ⟪ψ⟫[j] y) ∂𝐆 := by
+  have := isProbabilityMeasure_tilted_tiltedChain_of_symmetry hV hVn hΘ hR hv hvm hvi hA hVm hi hR0
+  have hχψ : Measurable fun σ => (((χ * ψ) σ : ℤ) : ℝ) := by
+    simp only [mul_apply, Units.val_mul, Int.cast_mul]
+    exact hχ.mul hψ
+  obtain ⟨m1, b1, d1, s1⟩ :=
+    levelMean_character_facts hV hVn hΘ hR hv hvm hvi hχ hA hVm hi hR0 hj
+  obtain ⟨m2, b2, d2, s2⟩ :=
+    levelMean_character_facts hV hVn hΘ hR hv hvm hvi hψ hA hVm hi hR0 hj
+  obtain ⟨m3, b3, -, -⟩ := levelMean_character_facts hV hVn hΘ hR hv hvm hvi hχψ hA hVm hi hR0 hj
+  have sq1 (φ : 𝒢 →* ℤˣ) (τ : 𝒢) : ((φ τ : ℤ) : ℝ) * (φ τ : ℤ) = 1 := by
+    rcases Int.units_eq_one_or (φ τ) with h | h <;> simp [h]
+  have bd {g : (∀ i, T i) → ℝ} (hg : ∀ y, |g y| ≤ 1) (y : ∀ i, T i) : |B y * g y| ≤ C := by
+    rw [abs_mul]
+    exact (mul_le_of_le_one_right (abs_nonneg _) (hg y)).trans (hC y)
+  have int {g : (∀ i, T i) → ℝ} (hm : Measurable g) (hg : ∀ y, |g y| ≤ 1) :
+      Integrable (fun y => B y * g y) 𝐆 :=
+    .of_bound (hB.mul hm).aestronglyMeasurable C (ae_of_all _ (bd hg))
+  have e0 : ∫ y, B y ∂𝐆 = ∫ y, B y * ⟪(χ * ψ)⟫[j] y ∂𝐆 :=
+    integral_tilted_eq_integral_mul_levelMean hV hVn hΘ hR hv hvm hvi hA hVm hi hR0 hχψ hj hB hC hBj
+      fun τ y => by rw [hBΘ, mul_apply, Units.val_mul, Int.cast_mul]
+  have e1 : ∫ y, B y * ⟪χ⟫[j] y ∂𝐆 = ∫ y, B y * ⟪χ⟫[j] y * ⟪ψ⟫[j] y ∂𝐆 :=
+    integral_tilted_eq_integral_mul_levelMean hV hVn hΘ hR hv hvm hvi hA hVm hi hR0 hψ hj
+      (hB.mul m1) (bd b1) (fun y y' h => by simp only [hBj h, d1 h]) fun τ y => by
+        simp only [hBΘ, s1]
+        linear_combination (ψ τ : ℤ) * B y * ⟪χ⟫[j] y * sq1 χ τ
+  have e2 : ∫ y, B y * ⟪ψ⟫[j] y ∂𝐆 = ∫ y, B y * ⟪ψ⟫[j] y * ⟪χ⟫[j] y ∂𝐆 :=
+    integral_tilted_eq_integral_mul_levelMean hV hVn hΘ hR hv hvm hvi hA hVm hi hR0 hχ hj
+      (hB.mul m2) (bd b2) (fun y y' h => by simp only [hBj h, d2 h]) fun τ y => by
+        simp only [hBΘ, s2]
+        linear_combination (χ τ : ℤ) * B y * ⟪ψ⟫[j] y * sq1 ψ τ
+  have b12 (y) : |⟪χ⟫[j] y * ⟪ψ⟫[j] y| ≤ 1 := by
+    rw [abs_mul]
+    exact (mul_le_of_le_one_right (abs_nonneg _) (b2 y)).trans (b1 y)
+  have i0 : Integrable B 𝐆 := .of_bound hB.aestronglyMeasurable C (ae_of_all _ hC)
+  have i1 := int m1 b1
+  have i2 := int m2 b2
+  have i3 := int m3 b3
+  have i12 := int (m1.mul m2) b12
+  refine integral_mul_one_sub_mul_one_sub_eq i0 i1 i2 i3 i12 e0 (e1.trans ?_) (e2.trans ?_) <;>
+    exact integral_congr_ae (ae_of_all _ fun y => by ring)
 
 end ProbabilityTheory
