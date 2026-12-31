@@ -216,9 +216,10 @@ private lemma hasSubgammaMGF_norm_sq_sub_one [Nonempty m] [IsProbabilityMeasure 
     hrow.comp (fun _ y ↦ inner ℝ y x) fun _ ↦ (continuous_id.inner continuous_const).measurable
   have hnorm (ω : Ω) :
       ‖toEuclideanLin ((√(d : ℝ))⁻¹ • A ω) x‖ ^ 2 = (d : ℝ)⁻¹ * ∑ i, Y i ω ^ 2 := by
-    rw [map_smul, LinearMap.smul_apply, norm_smul, mul_pow, norm_inv,
-      Real.norm_of_nonneg (sqrt_nonneg _), inv_pow, sq_sqrt (Nat.cast_nonneg _),
-      EuclideanSpace.real_norm_sq_eq]
+    have h : ‖(√(d : ℝ))⁻¹‖ ^ 2 = (d : ℝ)⁻¹ := by
+      rw [Real.norm_eq_abs, sq_abs, inv_pow, sq_sqrt (Nat.cast_nonneg _)]
+    rw [map_smul, LinearMap.smul_apply, norm_smul, mul_pow]
+    rw [h, EuclideanSpace.real_norm_sq_eq]
     simp only [Y, EuclideanSpace.real_inner_eq_dotProduct, ofLp_toLpLin, mulVec]
   have hv : ((d : ℝ≥0)⁻¹) ^ 2 * ∑ _i : m, (2 : ℝ≥0) = 2 / d := by
     rw [sum_const, card_univ, nsmul_eq_mul]
