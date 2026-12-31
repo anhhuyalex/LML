@@ -1332,13 +1332,11 @@ Duplicates and generalizations (29 December, after the continuity results):
   at most `r` independent reductions of Hasse derivatives, for every prime.
 - [ ] Theorem 4.1, the model half: the reduced Hasse derivatives of `G` generate an infinite extension (Proposition
   D.6, through the modular product for `G` and the cyclic Igusa tower).
-- [ ] Next: Lemma C.1 for the tori, which links `exists_sq_eq_walk_exponential` to the criterion. There is
-  `G_ℤ ∈ ℤ⟦z⟧` with `E_L = G_ℤ ^ (L ^ d)` up to order `N < L` and reduction `G`; then Theorem 4.1 for `G_ℤ` is a
-  statement about the explicit series `G` alone. Argument (on paper): with a weight per edge, `log E(A)` is the sum
-  over `B ⊆ A` of its Möbius transform `φ(B)`; `φ(B)` vanishes for disconnected `B` (`E` is multiplicative) and has
-  only monomials using every edge of `B`; connected `B` of fewer than `L` edges are translates of subgraphs of `ℤ^d`,
-  so `log E_L / L ^ d` is independent of `L` up to order `N`. Integrality of `G_ℤ` then follows from two coprime
-  `L ^ d` by `PowerSeries.exists_X_pow_dvd_map_sub_of_pow`.
+- [x] Lemma C.1 for the tori (`IsingEvenSubgraphCluster.lean`, every dimension): `Ising.exists_torus_free_energy`
+  gives `G ∈ ℤ⟦z⟧` with `E_L = G ^ (L ^ d)` up to order `N` for all `L > 2 N`, and `Ising.sq_map_torus_free_energy`
+  identifies its reduction modulo two, so Theorem 4.1 for `G` is a statement about one explicit integer series.
+  Generalization kept: the cluster lemmas are for Cayley multigraphs; only the transfer between sides uses the
+  torus, so the free energy of any sequence of Cayley quotients with the same small balls would follow the same way.
 - [ ] Theorems 4.4 and 4.6: need the modular product for `G`, the cyclic Igusa tower and ramification
   estimates. None of these is in Mathlib or Tau Ceti as far as searched; not started.
 

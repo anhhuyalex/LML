@@ -4281,6 +4281,26 @@ $\sigma \in \{-1, 1\}^\iota$.
   $Z = (1 + z^2)^d \Phi(z / (1 + z^2))$ agrees with a square, so $Z' = 0$ and $Z = G^2$.
 \end{proof}
 
+\begin{theorem}[The free energy per site has integer coefficients]
+  \label{thm:torus_free_energy}
+  \lean{Ising.exists_torus_free_energy, Ising.sq_map_torus_free_energy}
+  \leanok
+  \uses{thm:even_subgraph_limit, lem:ising_cluster}
+  Let $E_L$ be the sum of $z^{|B|}$ over the even subgraphs $B$ of the torus $(\mathbb{Z}/L)^d$. There is
+  $G \in \mathbb{Z}[[z]]$ with constant term $1$ such that $E_L = G^{L^d}$ modulo $z^N$ for all $L > 2N$. Its
+  reduction satisfies $\bar G^2 = (1 + z^2)^d\, \bar\Phi\bigl(z / (1 + z^2)\bigr)$ for the walk exponential
+  $\Phi$ of Theorem~\ref{thm:even_subgraph_limit}. This is Lemma~C.1 of Li, Li, Qi and Sun (arXiv:2612.02396),
+  here with periodic boundary conditions and in every dimension.
+\end{theorem}
+\begin{proof}\leanok
+  The $m$-th coefficient of $z E_L' / E_L$ is a sum over sets of edges of its M\"obius transform, which
+  vanishes unless the set is connected and has at most $m$ edges. Translating such sets to the origin gives
+  $L^d c_m$, and for $L > 2m + 1$ the sets at the origin are those of $\mathbb{Z}^d$, so $c_m$ does not depend
+  on $L$. Hence $E_L = F^{L^d}$ modulo $z^N$ for one $F \in \mathbb{Q}[[z]]$; two coprime values of $L^d$ show
+  that $F$ is integral. Reducing modulo two and taking the odd root $L^d$ identifies $\bar F$ with the series
+  of Theorem~\ref{thm:even_subgraph_limit}.
+\end{proof}
+
 \begin{theorem}[A criterion modulo $p$ against linear differential equations]
   \label{thm:hasse_reduction_criterion}
   \lean{PowerSeries.card_le_of_linearIndependent_hasseDeriv_map,

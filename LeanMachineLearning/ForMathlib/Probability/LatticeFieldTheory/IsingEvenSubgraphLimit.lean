@@ -268,7 +268,7 @@ private lemma X_pow_dvd_det_sub_pow {F : ℚ⟦X⟧} (hF0 : constantCoeff F = 1)
       trace_of_card_step_pow, hcard, card_closed_torus d (by lia : k + 1 < L)]
 
 /-- Two coprime side lengths, so that the coefficients of the walk exponential are integers. -/
-private lemma exists_mul_eq_mul_add_one (d k : ℕ) :
+lemma exists_mul_eq_mul_add_one (d k : ℕ) :
     ∃ a b : ℕ, (2 * k + 3) ^ d * a = (2 * k + 3 + 2) ^ d * b + 1 := by
   have hco : Nat.Coprime ((2 * k + 3) ^ d) ((2 * k + 3 + 2) ^ d) := by
     refine Nat.Coprime.pow d d ?_
