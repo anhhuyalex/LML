@@ -81,6 +81,12 @@ theorem exists_hasLipschitzHessian_of_recursion {j : ℕ} (hj : j ≤ n) :
       fun x => (integrable_of_hasLipschitzHessian hA hexp h _ _ x).2
 
 include hA hexp hV hn in
+/-- The functions of all levels of a recursion of Parisi type are measurable. -/
+theorem measurable_recursion (j : ℕ) (hj : j ≤ n) : Measurable (V j) := by
+  obtain ⟨D₂, K, h⟩ := exists_hasLipschitzHessian_of_recursion hA hexp hV hn hj
+  exact h.differentiable.continuous.measurable
+
+include hA hexp hV hn in
 /-- The density of a step has a finite integral. -/
 theorem integrable_exp_mul_recursion (i : Fin n) (x : E) :
     Integrable (fun z => Real.exp (ζ i * V (i + 1) (x + A i z))) (ν i) := by

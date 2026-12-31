@@ -83,9 +83,7 @@ private theorem recursion_facts : (∃ D₂ K, HasLipschitzHessian D D₂ K (V n
     exact exists_hasLipschitzHessian_log_integral_exp_clm hvm.aestronglyMeasurable hvD
   have hA (i : Fin n) : Measurable (L i) := (L i).continuous.measurable
   have hexp (i : Fin n) := integrable_exp_mul_norm_clm_stdGaussian (L i)
-  refine ⟨hn, fun j hj => ?_, integrable_exp_mul_recursion hA hexp hV hn⟩
-  obtain ⟨D₂, K, h⟩ := exists_hasLipschitzHessian_of_recursion hA hexp hV hn hj
-  exact h.differentiable.continuous.measurable
+  exact ⟨hn, measurable_recursion hA hexp hV hn, integrable_exp_mul_recursion hA hexp hV hn⟩
 
 include hV hVn hvm hvD
 

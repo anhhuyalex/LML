@@ -119,9 +119,7 @@ private theorem integral_fderiv_fderiv_step (i : Fin n) (u w : E) :
       ∫ y, fderiv ℝ (fderiv ℝ (V (i + 1))) (𝐗[(i + 1 : ℕ)] y) u w ∂𝐏 := by
   have hA (i : Fin n) : Measurable (L i) := (L i).continuous.measurable
   have hexp (i : Fin n) := integrable_exp_mul_norm_clm_stdGaussian (L i)
-  have hVm (j : ℕ) (hj : j ≤ n) : Measurable (V j) := by
-    obtain ⟨D₂, K, h⟩ := exists_hasLipschitzHessian_of_recursion hA hexp hV hn hj
-    exact h.differentiable.continuous.measurable
+  have hVm := measurable_recursion hA hexp hV hn
   obtain ⟨D₂, K, h⟩ := exists_hasLipschitzHessian_of_recursion hA hexp hV hn i.isLt
   have key := integral_tiltedChain_step (ν := fun _ : Fin n => stdGaussian F) hA hVm
     (integrable_exp_mul_recursion hA hexp hV hn) hV i
@@ -164,9 +162,7 @@ private theorem integrable_pow_entries {κ : Type*} (e : κ → E) :
   have hA (i : Fin n) : Measurable (L i) := (L i).continuous.measurable
   have hexp (i : Fin n) := integrable_exp_mul_norm_clm_stdGaussian (L i)
   have hreg {j : ℕ} (hj : j ≤ n) := exists_hasLipschitzHessian_of_recursion hA hexp hV hn hj
-  have hVm (j : ℕ) (hj : j ≤ n) : Measurable (V j) := by
-    obtain ⟨D₂, K, h⟩ := hreg hj
-    exact h.differentiable.continuous.measurable
+  have hVm := measurable_recursion hA hexp hV hn
   have hP : IsProbabilityMeasure 𝐏 := isProbabilityMeasure_tilted_tiltedChainLogDensity hA hVm
     (integrable_exp_mul_recursion hA hexp hV hn) hV le_rfl
   refine ⟨hP, fun j hj p k l => ?_, fun i p k l => ?_⟩

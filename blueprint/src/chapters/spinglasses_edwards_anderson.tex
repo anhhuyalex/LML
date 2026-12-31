@@ -6,7 +6,7 @@ Let $G=(V,E)$ be a finite graph with $N$ vertices. The Edwards--Anderson model o
 \]
 On a graph in which every vertex has the degree $z$, the natural strength at the inverse temperature $\beta$ is $t=\beta/\sqrt z$. On the complete graph with $t=\beta/\sqrt N$ this is the Sherrington--Kirkpatrick model.
 
-E.~Marinari, J.-C.~Mourrat and G.~Parisi (\emph{The Edwards--Anderson model in large dimension}, \href{https://arxiv.org/abs/2612.39737}{arXiv:2612.39737}) compare the two free energies. This chapter formalizes the two results of their Section~6, which hold for every regular graph. The proofs need only that the degrees are at most $z$, so boxes with a free boundary are included. The authors have published their own Lean code. The definitions and proofs here are independent of it: they use the energy of the Ising model and the universality theorem of this library.
+E.~Marinari, J.-C.~Mourrat and G.~Parisi (\emph{The Edwards--Anderson model in large dimension}, \href{https://arxiv.org/abs/2612.39737}{arXiv:2612.39737}) compare the two free energies. Sections~\ref{sec:ea:regular} and~\ref{sec:ea:complete-graph} contain the two results of their Section~6, which hold for every regular graph. The proofs need only that the degrees are at most $z$, so boxes with a free boundary are included. The main theorems of the paper, for graphs of large degree and for the lattice in large dimension, are in Section~\ref{sec:ea:sk-comparison}. The authors have published their own Lean code. The definitions and proofs here are independent of it: they use the energy of the Ising model and the universality theorem of this library.
 
 \section{General lemmas}\label{sec:ea:general}
 
@@ -785,4 +785,303 @@ Apply Theorem~\ref{thm:ea:abstract-matrix-inequality} to the law given that the 
 
 \begin{remark}\label{rem:ea:matrix-inequality-continuum}
 Let $\delta=1/K$, and let the field have the variance $c^2=2\kappa/n$ at each level. Divided by $n$, the inequality of Theorem~\ref{thm:ea:matrix-inequality} says that the average of the matrices $V_j$ over the levels is at most $\frac5{2\kappa\delta^2}\,\mathrm{Id}$ plus a positive semidefinite matrix with diagonal entries of at most $13\delta+\frac{10}{\delta^2n}$. The paper has the same constants with a continuum of levels, where the last term is absent.
+\end{remark}
+
+\section{The distance to the Sherrington--Kirkpatrick model}\label{sec:ea:sk-comparison}
+
+In this section the graph is vertex-transitive and the couplings are standard Gaussian variables. Write $F_{\mathrm{SK},N}(\beta)$ for the free energy of the complete graph with $N$ vertices at $t=\beta/\sqrt N$. The derivative of the free energy along a path of variances from one model to the other is a linear function of the mean overlaps. The matrix inequality of Theorem~\ref{thm:ea:matrix-inequality} shows that only the large eigenvalues of the adjacency matrix contribute to it.
+
+\begin{lemma}[Facts on matrices]\label{lem:ea:matrix-facts}
+  \lean{Matrix.IsSymm.exists_orthogonal_diagonalization,
+        Matrix.pow_eq_of_diagonalization,
+        Matrix.trace_pow_eq_of_diagonalization,
+        Matrix.trace_mul_eq_of_diagonalization,
+        Matrix.abs_le_one_of_diagonalization,
+        Matrix.PosSemidef.sub_mul_of_option,
+        Matrix.PosSemidef.sq_sub_sq_mul_star_sq,
+        ProbabilityTheory.isMulLeftInvariant_uniformOn_univ}
+  \leanok
+\litsource{Standard. (a) is the spectral theorem and (c) is a Schur complement}
+\begin{enumerate}
+\item[(a)] A real symmetric matrix is $A=U\operatorname{diag}(l)U^{\mathsf T}$ with an orthogonal matrix $U$. Then $\operatorname{tr}A^k=\sum_il_i^k$. If the entries of $A$ are nonnegative and its rows have the sum $1$, then $|l_i|\le1$.
+\item[(b)] If $mm^*\preceq M$, then the same holds for the matrices of the squares of the entries: $(m_u^2\,\overline{m_v}^2)\preceq(M_{uv}^2)$.
+\item[(c)] If $N\succeq0$ has one additional index $0$ and $N_{00}=1$, then the matrix $(N_{uv}-N_{u0}N_{0v})_{uv}$ is positive semidefinite.
+\item[(d)] The uniform probability measure on a finite group is invariant under multiplication.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+For the bound in (a), compare both sides of $Au=l_iu$ at the entry where $|u|$ is largest. For (b), the entrywise square of $M$ minus that of $mm^*$ is a sum of entrywise products of positive semidefinite matrices.
+\end{proof}
+
+\begin{lemma}[Trace of a matrix with small eigenvalues]\label{lem:ea:spectral-trace}
+  \lean{Matrix.exists_abs_trace_mul_le_of_diagonalization,
+        Matrix.exists_abs_trace_mul_mul_le_of_diagonalization}
+  \leanok
+  \uses{lem:ea:matrix-facts}
+\litsource{Marinari, Mourrat and Parisi, Lemma~5.1, there for measures on the set of eigenvalues}
+Let $A=U\operatorname{diag}(l)U^{\mathsf T}$ with an orthogonal matrix $U$ and $|l_i|\le1$, let $Q$ be an orthogonal projection that commutes with $A$, and let $V,E\succeq0$ with $V\preceq\Lambda\,\mathrm{Id}+E$ and $\Lambda\ge0$. Then there are numbers $0\le u_i\le\Lambda$ with $\sum_iu_i\le\operatorname{tr}V$ and
+\[
+ |\operatorname{tr}(AQV)|\le\operatorname{tr}E+\sum_i|l_i|u_i .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Let first $Q=\mathrm{Id}$, and let $d_i$ and $e_i$ be the diagonal entries of $U^{\mathsf T}VU$ and $U^{\mathsf T}EU$. They are nonnegative and $d_i\le\Lambda+e_i$. Take $u_i=\min(d_i,\Lambda)$. Then $|\operatorname{tr}(AV)|\le\sum_i|l_i|d_i\le\sum_i|l_i|u_i+\sum_ie_i$. In general apply this to $QVQ\preceq\Lambda\,\mathrm{Id}+QEQ$.
+\end{proof}
+
+\begin{lemma}[Sums with bounded weights]\label{lem:ea:bounded-weights}
+  \lean{Finset.sum_mul_le_add_mul_card,
+        Finset.sum_mul_le_rpow_mul_rpow_of_le}
+  \leanok
+\litsource{Marinari, Mourrat and Parisi, proofs of Propositions~5.2 and~5.5}
+Let $0\le u_i\le b$ and $\sum_iu_i\le t$.
+\begin{enumerate}
+\item[(a)] If $x_i\le1$ and $r\ge0$, then $\sum_ix_iu_i\le rt+b\,\#\{i:x_i>r\}$.
+\item[(b)] If $x_i\ge0$ and $p\ge1$, then $\sum_iu_ix_i\le t^{1-1/p}\big(b\sum_ix_i^p\big)^{1/p}$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(a) Use $x_i\le r$ or $x_i\le1$. (b) is H\"older's inequality with the weights $u_i$.
+\end{proof}
+
+\begin{definition}[Mean overlap at a level]\label{def:ea:level-overlap}
+  \lean{ProbabilityTheory.levelOverlap,
+        ProbabilityTheory.levelOverlap_def,
+        ProbabilityTheory.levelOverlap_one,
+        ProbabilityTheory.levelOverlap_mem_Icc}
+  \leanok
+  \uses{def:ea:tilted-chain-mean}
+\litsource{Marinari, Mourrat and Parisi, Section~3, there with a continuum of levels}
+Consider a tilted chain whose last function is the logarithm of a partition function. For an observable $f$ let $\langle f\rangle_j$ be the conditional mean of its Gibbs average given the first $j$ steps, and put $q_j(f)=\mathbb E\langle f\rangle_j^2$. This is the mean of $f(\sigma)f(\tau)$ for two replicas $\sigma,\tau$ whose paths separate at the level $j$. In particular $q_j(1)=1$, and $0\le q_j(f)\le1$ if $|f|\le1$.
+\end{definition}
+
+\begin{lemma}[Properties of the mean overlaps]\label{lem:ea:level-overlap}
+  \lean{ProbabilityTheory.levelOverlap_comp_symmetry,
+        ProbabilityTheory.posSemidef_levelOverlap_mul_sub}
+  \leanok
+  \uses{def:ea:level-overlap,thm:ea:chain-symmetry,lem:ea:matrix-facts}
+\litsource{Marinari, Mourrat and Parisi, Lemma~4.1 for (a) and Section~3 for (b)}
+\begin{enumerate}
+\item[(a)] If a map $g$ of the configurations is a symmetry of the chain and of the reference measure, then $q_j(f\circ g)=q_j(f)$.
+\item[(b)] For bounded observables $f_u$ the matrix $\big(q_j(f_uf_v)-q_j(f_u)q_j(f_v)\big)_{uv}$ is positive semidefinite.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(b) At each position of the chain the matrix $\langle f_uf_v\rangle_j$, enlarged by the observable $1$, is positive semidefinite. So is its entrywise square by Schur's product theorem, and also the mean of the square. The matrix in (b) is a Schur complement of this mean, by Lemma~\ref{lem:ea:matrix-facts}(c).
+\end{proof}
+
+\begin{lemma}[Mean second derivatives and overlaps]\label{lem:ea:mean-hessian}
+  \lean{ProbabilityTheory.integral_fderiv_fderiv_recursion_succ,
+        ProbabilityTheory.integral_fderiv_fderiv_recursion_eq,
+        ProbabilityTheory.integral_fderiv_fderiv_first_step_eq}
+  \leanok
+  \uses{thm:ea:chain-hessian,thm:ea:level-averages,def:ea:level-overlap}
+\litsource{Marinari, Mourrat and Parisi, Equation~(2.15), there with a continuum of levels}
+Let $V_n(x)=\log\int e^{v_\omega(x)}\,d\rho(\omega)$ for bounded linear forms $v_\omega$, and let the weights go from $\zeta_0=0$ to $\zeta_n=1$. If $u$ is a direction with $v_\omega(u)=\pm1$, then the mean of the second derivative of $V_1$ at the first position in the direction $u$ is
+\[
+ 1-\sum_{i=1}^n(\zeta_i-\zeta_{i-1})\,q_i\big(v_\cdot(u)\big).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+By Theorem~\ref{thm:ea:chain-hessian} the mean of $\nabla^2V_j(u,u)+\zeta_j(\nabla V_j\cdot u)^2$ changes from $j$ to $j+1$ by $(\zeta_{j+1}-\zeta_j)\,\mathbb E(\nabla V_{j+1}\cdot u)^2$. Sum over $j$, and use $\nabla^2V_n(u,u)=1-(\nabla V_n\cdot u)^2$.
+\end{proof}
+
+\begin{lemma}[The cost of the additional fields]\label{lem:ea:field-cost}
+  \lean{ProbabilityTheory.exists_logMeanExp_recursion,
+        ProbabilityTheory.recursion_mem_Icc_of_integral_exp_le,
+        ProbabilityTheory.recursion_characterEnergy_mem_Icc,
+        ProbabilityTheory.integral_recursion_sub_mem_Icc}
+  \leanok
+\litsource{Marinari, Mourrat and Parisi, Lemma~2.4, there with the constant $\frac32$ for the recursion with a continuum of levels and an additional field}
+Let the last function of a recursion be $V_n(x)=\log\int e^{v_\omega(x)}\,d\rho(\omega)$ and let the weights lie in $[0,1]$. If the steps $A_i$ have the mean zero and $\mathbb E\exp v_\omega(A_i)\le e^{s_i}$ for every $\omega$, then $V_n\le V_j\le V_n+\sum_{i\ge j}s_i$. For Gaussian steps with the variance $c_a^2$ in the coordinate $a$ and energies $\sum_a\pm x_a$, one can take $s_i=\frac12\sum_ac_a^2$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The lower bound is Jensen's inequality for the convex function $V_n$. For the upper bound, the functions $\zeta^{-1}\log\mathbb E e^{\zeta X}$ are nondecreasing in $\zeta$, so $\zeta=1$ is the largest case. There the mean with respect to the steps and the integral over $\rho$ can be exchanged.
+\end{proof}
+
+\begin{lemma}[Gaussian interpolation of the variances]\label{lem:ea:diagonal-variance}
+  \lean{HasLipschitzHessian.hasDerivAt_integral_sqrt_mul,
+        HasLipschitzHessian.exists_integral_sqrt_mul_sub_eq}
+  \leanok
+  \uses{def:ea:lipschitz-hessian}
+\litsource{Standard; Marinari, Mourrat and Parisi, Equations~(4.13) and~(4.14)}
+Let $U$ have a bounded gradient and a bounded Lipschitz second derivative, let $w_0,w_1$ be vectors of variances, and let $\Phi(w)=\mathbb E\,U\big((\sqrt{w_a}\,z_a)_a\big)$ for independent standard Gaussian variables $z_a$. Then there is a $t\in(0,1)$ with
+\[
+ \Phi(w_1)-\Phi(w_0)=\frac12\sum_a(w_{1,a}-w_{0,a})\,\mathbb E\,\partial_a^2U\big((\sqrt{w_{t,b}}\,z_b)_b\big),\qquad w_t=(1-t)w_0+tw_1 .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Integrate by parts to get the derivative in $t$, and use the mean value theorem.
+\end{proof}
+
+\begin{definition}[Energies given by characters]\label{def:ea:character-energy}
+  \lean{ProbabilityTheory.characterEnergy,
+        ProbabilityTheory.characterEnergy_def,
+        ProbabilityTheory.characterEnergy_mul,
+        ProbabilityTheory.exists_hasLipschitzHessian_log_integral_exp_characterEnergy,
+        ProbabilityTheory.diagonalScaling,
+        ProbabilityTheory.signIsometry}
+  \leanok
+  \uses{def:ea:lipschitz-hessian,lem:ea:linear-energy}
+\litsource{No source found in this generality. For $\mathcal G=\{-1,1\}^V$ these are the spin systems with products of spins as interactions}
+Let $\mathcal G$ be a group with a left-invariant probability measure $\rho$, and let $\psi_a$, $a\in I$, be finitely many homomorphisms from $\mathcal G$ to $\{-1,1\}$. The energy with the coefficients $x\in\mathbb R^I$ is $\sum_a\psi_a(\sigma)x_a$. The logarithm of its partition function, as a function of $x$, has a bounded gradient and a bounded Lipschitz second derivative. Multiplication of $\sigma$ by $\tau$ changes the signs of the coefficients by $\psi_a(\tau)$.
+\end{definition}
+
+\begin{theorem}[Overlaps along an interpolation]\label{thm:ea:overlap-interpolation}
+  \lean{ProbabilityTheory.exists_overlap_interpolation,
+        ProbabilityTheory.integral_fderiv_fderiv_characterEnergy_eq,
+        ProbabilityTheory.exists_posSemidef_sum_levelOverlap_le,
+        ProbabilityTheory.levelOverlap_characterEnergy_comp,
+        ProbabilityTheory.posSemidef_levelOverlap_characterEnergy}
+  \leanok
+  \uses{def:ea:character-energy,lem:ea:diagonal-variance,lem:ea:field-cost,lem:ea:mean-hessian,lem:ea:level-overlap,thm:ea:matrix-inequality}
+\litsource{Marinari, Mourrat and Parisi, Propositions~3.1 and~4.2, there for the interactions of a graph}
+Let $\mathcal G$ and $\rho$ be as in Definition~\ref{def:ea:character-energy}, let $\chi_j$, $j\in J$, and $s_k$, $k\in\kappa$, be finitely many homomorphisms to $\{-1,1\}$, and let
+\[
+ \Phi(w)=\mathbb E\log\int\exp\Big(\sum_j\sqrt{w_j}\,z_j\,\chi_j(\sigma)\Big)\,d\rho(\sigma).
+\]
+Let $w_0,w_1\ge0$ be two vectors of variances, $n=Kq$ and $b>0$. Then there are functionals $q_1,\dots,q_n$ of the observables with $q_i(1)=1$ and $q_i(f)\in[0,1]$ for $|f|\le1$, such that the following holds.
+\begin{enumerate}
+\item $\Big|\Phi(w_1)-\Phi(w_0)-\frac12\sum_j(w_{1,j}-w_{0,j})\big(1-\frac1n\sum_iq_i(\chi_j)\big)\Big|\le\frac12n\,|\kappa|\,b^2$.
+\item The matrices $W_{i,kl}=q_i(s_ks_l)-q_i(s_k)q_i(s_l)$ are positive semidefinite, and there is a matrix $S\succeq0$ with diagonal entries of at most $13q+10K^2$ and $\sum_iW_i\preceq\frac{5K^2}{b^2}\,\mathrm{Id}+S$.
+\item $q_i(f\circ g)=q_i(f)$ for every map $g$ that preserves $\rho$, permutes the $\chi_j$ and the $s_k$ and preserves $w_0$ and $w_1$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Add $n$ levels of independent Gaussian fields with the variance $b^2$ for each character $s_k$, with the weights $\zeta_j=j/n$. By Lemma~\ref{lem:ea:field-cost} this changes the two terms $\Phi(w_1)$ and $\Phi(w_0)$ by numbers in $[0,\frac12n|\kappa|b^2]$. By Lemma~\ref{lem:ea:diagonal-variance} the difference of the changed terms is half the sum of $w_{1,j}-w_{0,j}$ times a mean second derivative, which is $1-\frac1n\sum_iq_i(\chi_j)$ by Lemma~\ref{lem:ea:mean-hessian}. Here $q_i$ are the mean overlaps for the variances $w_t$. The other statements are Theorem~\ref{thm:ea:matrix-inequality} and Lemma~\ref{lem:ea:level-overlap}.
+\end{proof}
+
+\begin{theorem}[Comparison for general variances]\label{thm:ea:variance-comparison}
+  \lean{SpinGlasses.abs_integral_log_sub_le_of_diagonalization}
+  \leanok
+  \uses{thm:ea:overlap-interpolation,lem:ea:spectral-trace,lem:ea:matrix-facts}
+\litsource{Marinari, Mourrat and Parisi, Proposition~4.2 and Lemmas~4.1, 4.3 and~5.1, there for the adjacency matrix of a graph}
+Let $w$ be a symmetric matrix with nonnegative entries on a set $V$ with $N$ elements. Let its rows have the sum $1$, and let the permutations of $V$ that preserve $w$ act transitively. Consider the spin glass with independent centred Gaussian couplings, one for each unordered pair $\{i,j\}$, $i=j$ included, with the variances $\beta^2w_{ij}$. Let $\eta>0$ and $K\ge1$, and let $B$ be a number with
+\[
+ \frac1N\sum_i|l_i|u_i\le B\qquad\text{whenever}\quad 0\le u_i\le\frac{5K^2}{2\eta},\quad\sum_iu_i\le N,
+\]
+where the $l_i$ are the eigenvalues of $w$. Then the mean of the logarithm of the partition function differs from the one with all variances equal to $\beta^2/N$ by at most
+\[
+ N\Big(\eta+\frac{\beta^2}4\Big(\frac{13}K+B\Big)\Big).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Apply Theorem~\ref{thm:ea:overlap-interpolation} to $\mathcal G=\{-1,1\}^V$, the interactions $\sigma_i\sigma_j$ and the characters $s_k=\sigma_k$, with $b^2=2\eta/n$. The rows of $w-\frac1N$ have the sum zero, so the constant $1$ and the numbers $q_i(\sigma_a)q_i(\sigma_b)$, which do not depend on $a$ and $b$ by transitivity, can be subtracted from the overlaps $q_i(\sigma_a\sigma_b)$. So the main term is $\frac{\beta^2}{4n}\big|\sum_i\operatorname{tr}((w-\Pi)W_i)\big|$, where $\Pi$ is the matrix with all entries equal to $\frac1N$. It commutes with $w$, and $w-\Pi=w(\mathrm{Id}-\Pi)$. Lemma~\ref{lem:ea:spectral-trace} bounds this by $\frac{\beta^2}4N\big(\frac{13q+10K^2}n+B\big)$. Let $q\to\infty$.
+\end{proof}
+
+\begin{theorem}[Vertex-transitive graphs]\label{thm:ea:vertex-transitive}
+  \lean{SpinGlasses.abs_edwardsAndersonFreeEnergy_sub_top_le_rpow_degree,
+        SpinGlasses.abs_edwardsAndersonFreeEnergy_sub_top_le_trace_pow,
+        SpinGlasses.abs_edwardsAndersonFreeEnergy_sub_top_le_of_diagonalization,
+        SpinGlasses.integral_log_eq_edwardsAndersonFreeEnergy,
+        SpinGlasses.edwardsAndersonFreeEnergy_neg}
+  \leanok
+  \uses{thm:ea:variance-comparison,lem:ea:bounded-weights,def:ea:free-energy}
+\litsource{Marinari, Mourrat and Parisi, Theorem~1.2 and Proposition~5.2, there with $\frac32$ in place of $1$ in front of $\kappa=\eta$}
+Let $G$ be a vertex-transitive graph with $N$ vertices of the degree $z\ge1$. Then for all real $\beta$
+\[
+ |F_G(\beta/\sqrt z)-F_{\mathrm{SK},N}(\beta)|\le(1+4\beta^2)\,z^{-1/5}.
+\]
+More generally let $p_{2k}$ be the probability that the simple random walk on $G$ returns to its starting point after $2k$ steps. Then for $\eta>0$ and $K,k\ge1$ the difference is at most
+\[
+ \eta+\frac{\beta^2}4\Big(\frac{13}K+\Big(\frac{5K^2}{2\eta}\,p_{2k}\Big)^{1/(2k)}\Big).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $w$ be the adjacency matrix divided by $z$. In the complete graph the diagonal pairs have the variance $0$ instead of $\beta^2/N$, but they contribute only a constant with mean zero to the logarithm. So Theorem~\ref{thm:ea:variance-comparison} applies. With $p=2k$ in Lemma~\ref{lem:ea:bounded-weights}(b) one can take $B=\big(\frac{5K^2}{2\eta}\frac1N\operatorname{tr}w^{2k}\big)^{1/(2k)}$. Since $p_2=1/z$, the first bound follows with $k=1$, $\eta=z^{-1/5}$ and $K=\lceil z^{1/5}\rceil$.
+\end{proof}
+
+\begin{definition}[Cartesian products]\label{def:ea:box-pi}
+  \lean{SimpleGraph.boxPi,
+        SimpleGraph.boxPi_adj,
+        SimpleGraph.isVertexTransitive_boxPi,
+        SimpleGraph.isRegularOfDegree_boxPi,
+        SimpleGraph.adjMatrix_boxPi_apply}
+  \leanok
+\litsource{Standard; Marinari, Mourrat and Parisi, Section~1, for powers of one graph}
+The Cartesian product of a finite family of graphs $G_i$ has the families $x=(x_i)$ of vertices as vertices. Two of them are adjacent if they differ in exactly one coordinate $i$ and the entries $x_i,y_i$ are adjacent in $G_i$. If all $G_i$ are vertex-transitive, then so is the product, and the degrees add up.
+\end{definition}
+
+\begin{lemma}[Eigenvalues of Cartesian products]\label{lem:ea:box-spectrum}
+  \lean{Matrix.piProd_mul_transpose_eq_one,
+        Matrix.sum_prod_ite_eq_piProd_mul_diagonal,
+        Fintype.card_filter_lt_sum_le,
+        Fintype.card_filter_lt_abs_sum_le}
+  \leanok
+  \uses{def:ea:box-pi}
+\litsource{Marinari, Mourrat and Parisi, Lemma~5.4; the counting is Hoeffding's inequality}
+\begin{enumerate}
+\item[(a)] Let $A_i=U_i\operatorname{diag}(l_i)U_i^{\mathsf T}$ with orthogonal matrices $U_i$. The matrix $\sum_iA_i$, where $A_i$ acts on the coordinate $i$, is diagonalized by the orthogonal matrix $\prod_iU_i(x_i,k_i)$ and has the eigenvalues $\sum_il_i(k_i)$.
+\item[(b)] Let $l_1,\dots,l_D$ be functions on finite sets with $|l_i|\le1$ and $\sum_kl_i(k)=0$, and let $\rho\ge0$. Then the proportion of the $(k_1,\dots,k_D)$ with $|\sum_il_i(k_i)|>D\rho$ is at most $2e^{-D\rho^2/2}$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(b) For the uniform measure $\mathbb E e^{\rho l_i}\le e^{\rho^2/2}$ by Hoeffding's lemma. Use Markov's inequality for the product of the exponentials.
+\end{proof}
+
+\begin{theorem}[Cartesian products and tori]\label{thm:ea:cartesian-product}
+  \lean{SpinGlasses.abs_edwardsAndersonFreeEnergy_boxPi_sub_top_le,
+        SpinGlasses.abs_edwardsAndersonFreeEnergy_boxPi_sub_top_le_exp,
+        SpinGlasses.abs_edwardsAndersonFreeEnergy_torus_sub_top_le}
+  \leanok
+  \uses{thm:ea:vertex-transitive,lem:ea:box-spectrum,lem:ea:bounded-weights}
+\litsource{Marinari, Mourrat and Parisi, Theorems~1.1 and~1.3 and Proposition~5.5, there for powers of one graph and with $\frac32$ in place of $1$}
+Let $G$ be the Cartesian product of $D\ge3$ vertex-transitive graphs, possibly different ones, of the same degree $z\ge1$, and let $N$ be the number of its vertices. Then for all real $\beta$
+\[
+ |F_G(\beta/\sqrt{Dz})-F_{\mathrm{SK},N}(\beta)|\le(1+6\beta^2)\sqrt{\frac{\log D}D}.
+\]
+In particular this holds with $z=2$ for the discrete torus of dimension $D$ with any sides $L_1,\dots,L_D\ge3$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By Lemma~\ref{lem:ea:box-spectrum} a proportion of at most $2e^{-D\rho^2/2}$ of the eigenvalues is larger than $\rho$ in absolute value. The adjacency matrix of each factor has the trace zero. So $B=\rho+\frac{5K^2}\eta e^{-D\rho^2/2}$ is possible in Theorem~\ref{thm:ea:variance-comparison}, by Lemma~\ref{lem:ea:bounded-weights}(a). Take $K=\lceil\sqrt D\rceil$, $\eta=1/K$ and $\rho=\sqrt{6\log D/D}$.
+\end{proof}
+
+\begin{lemma}[Removing edges; cubes and tori]\label{lem:ea:torus-cube}
+  \lean{SpinGlasses.edwardsAndersonFreeEnergy_le_add_of_le,
+        SpinGlasses.abs_edwardsAndersonFreeEnergy_torus_sub_cube_le,
+        SimpleGraph.card_edgeFinset_cube_add,
+        SimpleGraph.card_edgeFinset_boxPi_cycleGraph,
+        SimpleGraph.exists_equiv_cube_le_comap_boxPi_cycleGraph}
+  \leanok
+  \uses{def:ea:free-energy,def:ea:box-pi,thm:ea:superadditivity}
+\litsource{Standard; the independence of the boundary conditions is stated in Marinari, Mourrat and Parisi, Section~1, with a reference to Contucci and Graffi}
+Let the couplings have an integrable law.
+\begin{enumerate}
+\item[(a)] If $m$ edges are removed from a graph with $N$ vertices, then the free energy decreases by at most $\frac mN|t|\,\mathbb E|g|$.
+\item[(b)] Let the mean of the couplings be zero and $n\ge3$. The free energies of the torus of side $n$ and of the cube $\{0,\dots,n-1\}^d$ in $\mathbb Z^d$ differ by at most $\frac dn|t|\,\mathbb E|g|$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(a) Each term $tg_e\sigma_e$ changes the logarithm of the partition function by at most $|tg_e|$. (b) The cube has the same vertices as the torus and $dn^{d-1}$ fewer edges. By Theorem~\ref{thm:ea:superadditivity} the free energy does not decrease if edges are removed.
+\end{proof}
+
+\begin{theorem}[The lattice in large dimension]\label{thm:ea:lattice-comparison}
+  \lean{SpinGlasses.abs_sub_le_of_tendsto_edwardsAndersonFreeEnergy_latticeGraph}
+  \leanok
+  \uses{thm:ea:cartesian-product,lem:ea:torus-cube,thm:ea:limit}
+\litsource{Marinari, Mourrat and Parisi, Equation~(1.6), there with $\frac32$ in place of $1$}
+Let $d\ge3$. Let $F_d(\beta)$ be the limit of Theorem~\ref{thm:ea:limit} of the free energies of the Edwards--Anderson model on the cubes of $\mathbb Z^d$ at $t=\beta/\sqrt{2d}$, and let $F_{\mathrm{SK}}(\beta)$ be the limit of $F_{\mathrm{SK},N}(\beta)$. Then
+\[
+ |F_d(\beta)-F_{\mathrm{SK}}(\beta)|\le(1+6\beta^2)\sqrt{\frac{\log d}d}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Apply Theorem~\ref{thm:ea:cartesian-product} to the torus of side $n$ and Lemma~\ref{lem:ea:torus-cube}(b), and let $n\to\infty$.
+\end{proof}
+
+\begin{remark}\label{rem:ea:sk-comparison-differences}
+The proofs follow the paper with these differences. The hierarchy of fields has finitely many levels, and the number of levels goes to infinity only at the end. The additional fields are treated as more coordinates of the Gaussian vector, so the paper's extra field for the convexity of the energy is not needed, and $\frac32\kappa$ becomes $\eta=\kappa$. Transitivity is used only to show that the mean overlap $q_i(\sigma_a)$ does not depend on the site $a$. The bounds do not say that the rates are optimal; the paper does not expect them to be.
 \end{remark}

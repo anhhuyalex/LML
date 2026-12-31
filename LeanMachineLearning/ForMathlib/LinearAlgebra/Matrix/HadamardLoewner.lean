@@ -20,6 +20,8 @@ is positive semidefinite.
   `A ⊙ C ≤ B ⊙ D`.
 * `Matrix.PosSemidef.inv_smul_hadamard_self_sub`: if `ζ C ≤ B` and `0 < δ ≤ ζ`, then
   `C ⊙ C ≤ δ⁻² B ⊙ B` and `B ⊙ C ≤ δ⁻¹ B ⊙ B`.
+* `Matrix.PosSemidef.sq_sub_sq_mul_star_sq`: if `m m* ≤ M`, then the same holds for the entrywise
+  squares.
 -/
 
 public section
@@ -60,3 +62,16 @@ theorem Matrix.PosSemidef.inv_smul_hadamard_self_sub {ι : Type*} {B C : Matrix 
     ext i j
     simp only [Matrix.smul_apply, hadamard_apply, smul_eq_mul]
     ring
+
+/-- If `m m* ≤ M` in the order of positive semidefinite matrices, then the same inequality holds for
+the entrywise squares of `M` and `m`. The matrix `M` is then positive semidefinite itself. -/
+theorem Matrix.PosSemidef.sq_sub_sq_mul_star_sq {κ 𝕜 : Type*} [RCLike 𝕜]
+    {M : Matrix κ κ 𝕜} {m : κ → 𝕜} (h : (M - Matrix.vecMulVec m (star m)).PosSemidef) :
+    (Matrix.of fun u v => M u v ^ 2 - m u ^ 2 * star (m v) ^ 2).PosSemidef := by
+  have hM : M.PosSemidef := by
+    simpa using h.add (Matrix.posSemidef_vecMulVec_self_star m)
+  convert (Matrix.posSemidef_vecMulVec_self_star m).hadamard_sub_hadamard hM h h using 1
+  ext u v
+  simp only [Matrix.of_apply, Matrix.sub_apply, Matrix.hadamard_apply, Matrix.vecMulVec_apply,
+    Pi.star_apply]
+  ring

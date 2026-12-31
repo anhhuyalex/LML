@@ -120,9 +120,7 @@ private theorem chain_symmetry_facts : (∀ j ≤ n, Measurable (V j)) ∧
   obtain ⟨hn, -⟩ := regular_and_convex_last hVn hvm hvD
   have hA (i : Fin n) : Measurable (L i) := (L i).continuous.measurable
   have hexp (i : Fin n) := integrable_exp_mul_norm_clm_stdGaussian (L i)
-  have hVm (j : ℕ) (hj : j ≤ n) : Measurable (V j) := by
-    obtain ⟨D₂, K, h⟩ := exists_hasLipschitzHessian_of_recursion hA hexp hV hn hj
-    exact h.differentiable.continuous.measurable
+  have hVm := measurable_recursion hA hexp hV hn
   have hvu : Measurable (uncurry fun σ x => v σ x) :=
     (isBoundedBilinearMap_apply.continuous.comp_stronglyMeasurable
       ((hvm.comp_measurable measurable_fst).prodMk measurable_snd.stronglyMeasurable)).measurable
