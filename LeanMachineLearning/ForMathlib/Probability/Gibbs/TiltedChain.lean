@@ -223,8 +223,7 @@ private theorem measurable_logDensity_step (hA : ∀ i, Measurable (A i))
     ((hV _ i.isLt.le).comp (measurable_tiltedChainPosition hA _))).const_mul _
 
 theorem measurable_tiltedChainLogDensity (hA : ∀ i, Measurable (A i))
-    (hV : ∀ j ≤ n, Measurable (V j))
-    (j : ℕ) : Measurable (tiltedChainLogDensity A ζ V j) :=
+    (hV : ∀ j ≤ n, Measurable (V j)) (j : ℕ) : Measurable (tiltedChainLogDensity A ζ V j) :=
   Finset.measurable_fun_sum _ fun i _ => measurable_logDensity_step hA hV i
 
 section Chain

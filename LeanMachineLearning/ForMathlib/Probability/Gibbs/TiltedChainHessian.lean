@@ -97,6 +97,19 @@ theorem fderiv_recursion_eq (i : Fin n) (x : E) : fderiv ℝ (V i) x =
     (fun x => (integrable_of_hasLipschitzHessian hA hexp h i _ x).2) x
 
 include hA hexp hV hn in
+/-- The first derivative at a level in a fixed direction. -/
+theorem fderiv_recursion_apply (i : Fin n) (x u : E) : fderiv ℝ (V i) x u =
+    ∫ z, fderiv ℝ (V (i + 1)) (x + A i z) u
+      ∂(ν i).tilted fun z => ζ i * V (i + 1) (x + A i z) := by
+  obtain ⟨D₂, K, h⟩ := exists_hasLipschitzHessian_of_recursion hA hexp hV hn i.isLt
+  have := isProbabilityMeasure_tilted (integrable_exp_mul_recursion hA hexp hV hn i x)
+  have i1 : Integrable (fun z => fderiv ℝ (V (i + 1)) (x + A i z))
+      ((ν i).tilted fun z => ζ i * V (i + 1) (x + A i z)) :=
+    .of_bound (h.differentiable_fderiv.continuous.stronglyMeasurable.comp_measurable
+      ((hA i).const_add x)).aestronglyMeasurable D (ae_of_all _ fun _ => h.norm_fderiv_le _)
+  rw [fderiv_recursion_eq hA hexp hV hn, ContinuousLinearMap.integral_apply i1]
+
+include hA hexp hV hn in
 /-- **The second derivative at a level** is the mean of the one at the next level, for the tilted
 law of the step, plus `ζ i` times the covariance of the first derivative at the next level. -/
 theorem fderiv_fderiv_recursion_eq (i : Fin n) (x u v : E) : fderiv ℝ (fderiv ℝ (V i)) x u v =
@@ -140,29 +153,16 @@ private theorem step_facts (i : Fin n) (x u : E) :
   have hc := h.differentiable_fderiv.continuous
   have hb (y : E) : ‖fderiv ℝ (V (i + 1)) y u‖ ≤ D * ‖u‖ :=
     ContinuousLinearMap.le_of_opNorm_le _ (h.norm_fderiv_le y) u
-  have i1 : Integrable (fun z => fderiv ℝ (V (i + 1)) (x + A i z))
-      ((ν i).tilted fun z => ζ i * V (i + 1) (x + A i z)) :=
-    .of_bound (hc.stronglyMeasurable.comp_measurable ((hA i).const_add x)).aestronglyMeasurable D
-      (ae_of_all _ fun _ => h.norm_fderiv_le _)
   have i2 : Integrable (fun z => fderiv ℝ (V (i + 1)) (x + A i z) u ^ 2)
       ((ν i).tilted fun z => ζ i * V (i + 1) (x + A i z)) :=
     integrable_tilted_step hA hexp hV hn (f := fun y => fderiv ℝ (V (i + 1)) y u ^ 2)
       (by fun_prop) (C := (D * ‖u‖) ^ 2) (fun y => by
         rw [norm_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (hb y) 2) i x
-  have e : fderiv ℝ (V i) x u = ∫ z, fderiv ℝ (V (i + 1)) (x + A i z) u
-      ∂(ν i).tilted fun z => ζ i * V (i + 1) (x + A i z) := by
-    rw [fderiv_recursion_eq hA hexp hV hn, ContinuousLinearMap.integral_apply i1]
-  refine ⟨i2, ?_, e, ?_⟩
-  · have hc2 := h.lipschitzWith.continuous
-    refine integrable_tilted_step hA hexp hV hn
-      (f := fun y => fderiv ℝ (fderiv ℝ (V (i + 1))) y u u) ?_ (C := D₂ * ‖u‖ * ‖u‖)
-      (fun y => ?_) i x
-    · exact (ContinuousLinearMap.apply ℝ ℝ u).continuous.comp
-        ((ContinuousLinearMap.apply ℝ (E →L[ℝ] ℝ) u).continuous.comp hc2)
-    · exact ContinuousLinearMap.le_of_opNorm_le _
-        (ContinuousLinearMap.le_of_opNorm_le _ (h.norm_fderiv_fderiv_le y) u) u
-  · rw [e]
-    exact sq_integral_le_integral_sq i2
+  have e := fderiv_recursion_apply hA hexp hV hn i x u
+  refine ⟨i2, integrable_tilted_step hA hexp hV hn (h.continuous_fderiv_fderiv_apply u u)
+    (h.norm_fderiv_fderiv_apply_le · u u) i x, e, ?_⟩
+  rw [e]
+  exact sq_integral_le_integral_sq i2
 
 include hA hexp hV hn in
 /-- **Convexity along a recursion of Parisi type:** if the last function has a nonnegative second

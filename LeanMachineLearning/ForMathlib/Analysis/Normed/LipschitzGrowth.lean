@@ -14,8 +14,9 @@ import Mathlib.Analysis.Normed.Operator.Bilinear
 A Lipschitz map grows at most linearly, with a constant that also controls the value at zero.
 The real-valued corollary produces the lower bound `-D' * (1 + |x|) ≤ u x` from a bounded
 derivative. A function of finitely many real variables with bounded partial derivatives, and a
-product of bounded Lipschitz maps into a normed ring, are Lipschitz. So are the rank-one operators
-formed from two bounded Lipschitz maps.
+product of bounded Lipschitz maps into a normed ring, are Lipschitz. The last statement holds
+for every bounded bilinear map, for example for the rank-one operators formed from two bounded
+Lipschitz maps.
 -/
 
 @[expose] public section
@@ -126,21 +127,31 @@ theorem LipschitzWith.mul_of_norm_le {α R : Type*} [PseudoMetricSpace α]
   · rw [mul_comm, ← dist_eq_norm]
     exact mul_le_mul (hBh y) (hg.dist_le_mul x y) dist_nonneg Bh.coe_nonneg
 
+/-- A bounded bilinear map of two bounded Lipschitz maps is Lipschitz. -/
+theorem LipschitzWith.bilinear_of_norm_le {α E F G : Type*} [PseudoMetricSpace α]
+    [SeminormedAddCommGroup E] [NormedSpace ℝ E] [SeminormedAddCommGroup F] [NormedSpace ℝ F]
+    [SeminormedAddCommGroup G] [NormedSpace ℝ G] (B : E →L[ℝ] F →L[ℝ] G) {f : α → E} {g : α → F}
+    {Lf Lg Bf Bg : ℝ≥0} (hf : LipschitzWith Lf f) (hg : LipschitzWith Lg g)
+    (hBf : ∀ x, ‖f x‖ ≤ Bf) (hBg : ∀ x, ‖g x‖ ≤ Bg) :
+    LipschitzWith (‖B‖₊ * (Bf * Lg + Bg * Lf)) fun x => B (f x) (g x) := by
+  refine .of_dist_le_mul fun x y => ?_
+  have e : B (f x) (g x) - B (f y) (g y) = B (f x) (g x - g y) + B (f x - f y) (g y) := by
+    simp
+  have h1 := B.le_of_opNorm₂_le_of_le le_rfl (hBf x) ((dist_eq_norm _ _).symm.trans_le
+    (hg.dist_le_mul x y))
+  have h2 := B.le_of_opNorm₂_le_of_le le_rfl ((dist_eq_norm _ _).symm.trans_le
+    (hf.dist_le_mul x y)) (hBg y)
+  rw [dist_eq_norm, e]
+  refine ((norm_add_le _ _).trans (add_le_add h1 h2)).trans_eq ?_
+  push_cast
+  ring
+
 /-- The rank-one operators `u ↦ f x u • g x` of two bounded Lipschitz maps are Lipschitz in `x`. -/
 theorem LipschitzWith.smulRight_of_norm_le {α E F : Type*} [PseudoMetricSpace α]
     [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
     {f : α → E →L[ℝ] ℝ} {g : α → F} {Lf Lg Bf Bg : ℝ≥0} (hf : LipschitzWith Lf f)
     (hg : LipschitzWith Lg g) (hBf : ∀ x, ‖f x‖ ≤ Bf) (hBg : ∀ x, ‖g x‖ ≤ Bg) :
     LipschitzWith (Bf * Lg + Bg * Lf) fun x => (f x).smulRight (g x) := by
-  refine .of_dist_le_mul fun x y => ?_
-  have e : (f x).smulRight (g x) - (f y).smulRight (g y) =
-      (f x).smulRight (g x - g y) + (f x - f y).smulRight (g y) := by
-    ext u
-    simp [sub_smul, smul_sub]
-  rw [dist_eq_norm, e]
-  refine (norm_add_le _ _).trans ?_
-  push_cast
-  simp only [ContinuousLinearMap.norm_smulRight_apply, ← dist_eq_norm, add_mul, mul_assoc]
-  rw [mul_comm (dist (f x) (f y))]
-  exact add_le_add (mul_le_mul (hBf x) (hg.dist_le_mul x y) dist_nonneg Bf.coe_nonneg)
-    (mul_le_mul (hBg y) (hf.dist_le_mul x y) dist_nonneg Bg.coe_nonneg)
+  have h := hf.bilinear_of_norm_le (StrongDual.smulRightL ℝ E F) hg hBf hBg
+  refine h.weaken (mul_le_of_le_one_left zero_le ?_)
+  exact ContinuousLinearMap.opNorm_le_bound₂ _ zero_le_one fun c v => by simp

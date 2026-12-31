@@ -55,6 +55,15 @@ structure HasLipschitzHessian (D D₂ K : ℝ≥0) (U : E → ℝ) : Prop where
   norm_fderiv_fderiv_le : ∀ x, ‖fderiv ℝ (fderiv ℝ U) x‖ ≤ D₂
   lipschitzWith : LipschitzWith K (fderiv ℝ (fderiv ℝ U))
 
+/-- A multiple of a bounded Lipschitz function. It is stated for a general normed space `G`, because
+instances for iterated spaces of continuous linear maps are not found automatically. -/
+private theorem norm_const_smul_le_and_lipschitzWith {X G : Type*} [PseudoMetricSpace X]
+    [NormedAddCommGroup G] [NormedSpace ℝ G] {f : X → G} {B K : ℝ≥0} (hB : ∀ x, ‖f x‖ ≤ B)
+    (hK : LipschitzWith K f) (c : ℝ) :
+    (∀ x, ‖c • f x‖ ≤ ‖c‖ * B) ∧ LipschitzWith (‖c‖₊ * K) fun x => c • f x :=
+  ⟨fun x => (norm_smul c (f x)).trans_le (mul_le_mul_of_nonneg_left (hB x) (norm_nonneg c)),
+    (lipschitzWith_smul c).comp hK⟩
+
 namespace HasLipschitzHessian
 
 variable {D D₂ K : ℝ≥0} {U : E → ℝ}
@@ -66,6 +75,27 @@ theorem lipschitzWith_self (hU : HasLipschitzHessian D D₂ K U) : LipschitzWith
 /-- The first derivative of a function in the class is Lipschitz. -/
 theorem lipschitzWith_fderiv (hU : HasLipschitzHessian D D₂ K U) : LipschitzWith D₂ (fderiv ℝ U) :=
   lipschitzWith_of_nnNorm_fderiv_le hU.differentiable_fderiv hU.norm_fderiv_fderiv_le
+
+/-- The derivative of a function in the class, in a fixed direction, is Lipschitz. -/
+theorem lipschitzWith_fderiv_apply (hU : HasLipschitzHessian D D₂ K U) (v : E) :
+    LipschitzWith (D₂ * ‖v‖₊) fun x => fderiv ℝ U x v :=
+  .of_dist_le_mul fun x y => by
+    have h := (fderiv ℝ U x - fderiv ℝ U y).le_of_opNorm_le
+      ((dist_eq_norm _ _).symm.trans_le (hU.lipschitzWith_fderiv.dist_le_mul x y)) v
+    rw [dist_eq_norm, ← _root_.sub_apply]
+    exact h.trans_eq (by push_cast; ring)
+
+/-- The bound for the second derivative in two directions. -/
+theorem norm_fderiv_fderiv_apply_le (hU : HasLipschitzHessian D D₂ K U) (x u v : E) :
+    ‖fderiv ℝ (fderiv ℝ U) x u v‖ ≤ D₂ * ‖u‖ * ‖v‖ :=
+  ContinuousLinearMap.le_of_opNorm_le _
+    (ContinuousLinearMap.le_of_opNorm_le _ (hU.norm_fderiv_fderiv_le x) u) v
+
+/-- The second derivative in two directions is continuous. -/
+theorem continuous_fderiv_fderiv_apply (hU : HasLipschitzHessian D D₂ K U) (u v : E) :
+    Continuous fun x => fderiv ℝ (fderiv ℝ U) x u v :=
+  (ContinuousLinearMap.apply ℝ ℝ v).continuous.comp
+    ((ContinuousLinearMap.apply ℝ (E →L[ℝ] ℝ) u).continuous.comp hU.lipschitzWith.continuous)
 
 /-- The second derivative is symmetric. -/
 theorem fderiv_fderiv_comm (hU : HasLipschitzHessian D D₂ K U) (x u v : E) :
@@ -105,6 +135,138 @@ theorem comp_add_const (hU : HasLipschitzHessian D D₂ K U) (z : E) :
   · rw [h2]; exact fun x => hU.norm_fderiv_fderiv_le _
   · rw [h2]
     simpa [Function.comp_def] using hU.lipschitzWith.comp (isometry_add_right z).lipschitzWith
+
+/-- The second derivative of a multiple. -/
+theorem fderiv_fderiv_const_mul (hU : HasLipschitzHessian D D₂ K U) (c : ℝ) (x : E) :
+    fderiv ℝ (fderiv ℝ fun x => c * U x) x = c • fderiv ℝ (fderiv ℝ U) x := by
+  rw [show fderiv ℝ (fun x => c * U x) = fun x => c • fderiv ℝ U x from
+    funext fun x => fderiv_const_mul (hU.differentiable x) c]
+  exact fderiv_fun_const_smul (hU.differentiable_fderiv x) c
+
+/-- The class is closed under multiplication by constants. -/
+theorem const_mul (hU : HasLipschitzHessian D D₂ K U) (c : ℝ) :
+    HasLipschitzHessian (‖c‖₊ * D) (‖c‖₊ * D₂) (‖c‖₊ * K) fun x => c * U x := by
+  have h1 : fderiv ℝ (fun x => c * U x) = fun x => c • fderiv ℝ U x :=
+    funext fun x => fderiv_const_mul (hU.differentiable x) c
+  have h2 := funext (hU.fderiv_fderiv_const_mul c)
+  refine ⟨hU.differentiable.const_mul c, ?_, fun x => ?_, fun x => ?_, ?_⟩
+  · rw [h1]; exact hU.differentiable_fderiv.const_smul c
+  · rw [h1, norm_smul]
+    exact mul_le_mul_of_nonneg_left (hU.norm_fderiv_le x) (norm_nonneg c)
+  · rw [h2]
+    exact (norm_const_smul_le_and_lipschitzWith hU.norm_fderiv_fderiv_le hU.lipschitzWith c).1 x
+  · rw [h2]
+    exact (norm_const_smul_le_and_lipschitzWith hU.norm_fderiv_fderiv_le hU.lipschitzWith c).2
+
+/-- The second derivative of a sum of two functions of the class. -/
+theorem fderiv_fderiv_add {D' D₂' K' : ℝ≥0} {W : E → ℝ} (hU : HasLipschitzHessian D D₂ K U)
+    (hW : HasLipschitzHessian D' D₂' K' W) (x : E) : fderiv ℝ (fderiv ℝ fun x => U x + W x) x =
+      fderiv ℝ (fderiv ℝ U) x + fderiv ℝ (fderiv ℝ W) x := by
+  rw [show fderiv ℝ (fun x => U x + W x) = fun x => fderiv ℝ U x + fderiv ℝ W x from
+    funext fun x => fderiv_fun_add (hU.differentiable x) (hW.differentiable x)]
+  exact fderiv_fun_add (hU.differentiable_fderiv x) (hW.differentiable_fderiv x)
+
+/-- The class is closed under sums. -/
+theorem add {D' D₂' K' : ℝ≥0} {W : E → ℝ} (hU : HasLipschitzHessian D D₂ K U)
+    (hW : HasLipschitzHessian D' D₂' K' W) :
+    HasLipschitzHessian (D + D') (D₂ + D₂') (K + K') fun x => U x + W x := by
+  have h1 : fderiv ℝ (fun x => U x + W x) = fun x => fderiv ℝ U x + fderiv ℝ W x :=
+    funext fun x => fderiv_fun_add (hU.differentiable x) (hW.differentiable x)
+  have h2 := funext (hU.fderiv_fderiv_add hW)
+  refine ⟨hU.differentiable.add hW.differentiable, ?_, fun x => ?_, fun x => ?_, ?_⟩
+  · rw [h1]; exact hU.differentiable_fderiv.add hW.differentiable_fderiv
+  · rw [h1]
+    exact (norm_add_le _ _).trans (add_le_add (hU.norm_fderiv_le x) (hW.norm_fderiv_le x))
+  · rw [h2]
+    exact norm_add_le_of_le (E := E →L[ℝ] E →L[ℝ] ℝ) (hU.norm_fderiv_fderiv_le x)
+      (hW.norm_fderiv_fderiv_le x)
+  · rw [h2]
+    exact hU.lipschitzWith.add hW.lipschitzWith
+
+/-- A finite sum of functions of the class is in the class, and its second derivative is the sum of
+the second derivatives. -/
+theorem _root_.exists_hasLipschitzHessian_sum {ι : Type*} (s : Finset ι) {U : ι → E → ℝ}
+    (hU : ∀ i ∈ s, ∃ D D₂ K, HasLipschitzHessian D D₂ K (U i)) :
+    (∃ D D₂ K, HasLipschitzHessian D D₂ K fun x => ∑ i ∈ s, U i x) ∧
+      ∀ x, fderiv ℝ (fderiv ℝ fun x => ∑ i ∈ s, U i x) x =
+        ∑ i ∈ s, fderiv ℝ (fderiv ℝ (U i)) x := by
+  induction s using Finset.cons_induction_on with
+  | empty =>
+    refine ⟨⟨0, 0, 0, by simpa using const_add_clm (E := E) (D := 0) 0 0 (by simp)⟩, fun x => ?_⟩
+    simp only [Finset.sum_empty, fderiv_fun_const]
+  | cons i s hi ih =>
+    obtain ⟨⟨D, D₂, K, h⟩, h'⟩ := ih fun j hj => hU j (Finset.mem_cons_of_mem hj)
+    obtain ⟨D', D₂', K', hi'⟩ := hU i (Finset.mem_cons_self i s)
+    simp only [Finset.sum_cons]
+    exact ⟨⟨_, _, _, hi'.add h⟩, fun x => (hi'.fderiv_fderiv_add h x).trans (by rw [h'])⟩
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- The first derivative after an affine change of variables. -/
+theorem fderiv_comp_add_clm (hU : HasLipschitzHessian D D₂ K U) (x : E) (L : F →L[ℝ] E) (z : F) :
+    fderiv ℝ (fun z => U (x + L z)) z = (fderiv ℝ U (x + L z)).comp L :=
+  ((hU.differentiable _).hasFDerivAt.comp z (L.hasFDerivAt.const_add x)).fderiv
+
+/-- The derivative of `U' (x + L z) u` in `z`. -/
+theorem hasFDerivAt_fderiv_apply_comp_add_clm (hU : HasLipschitzHessian D D₂ K U) (x u : E)
+    (L : F →L[ℝ] E) (z : F) : HasFDerivAt (fun z => fderiv ℝ U (x + L z) u)
+      ((fderiv ℝ (fderiv ℝ U) (x + L z) u).comp L) z := by
+  have h := ((hU.differentiable_fderiv (x + L z)).hasFDerivAt.comp z
+    (L.hasFDerivAt.const_add x)).clm_apply (hasFDerivAt_const u z)
+  refine h.congr_fderiv ?_
+  ext v
+  simpa using hU.fderiv_fderiv_comm (x + L z) (L v) u
+
+/-- The derivative of `z ↦ U' (x + L z) ∘ L`. -/
+private theorem hasFDerivAt_fderiv_comp_clm (hU : HasLipschitzHessian D D₂ K U) (x : E)
+    (L : F →L[ℝ] E) (z : F) : HasFDerivAt (fun z => (fderiv ℝ U (x + L z)).comp L)
+      ((fderiv ℝ (fderiv ℝ U) (x + L z)).bilinearComp L L) z := by
+  have h := ((hU.differentiable_fderiv (x + L z)).hasFDerivAt.comp z
+    (L.hasFDerivAt.const_add x)).clm_comp (hasFDerivAt_const L z)
+  refine h.congr_fderiv ?_
+  ext v w
+  simp
+
+/-- The second derivative after an affine change of variables. -/
+theorem fderiv_fderiv_comp_add_clm (hU : HasLipschitzHessian D D₂ K U) (x : E) (L : F →L[ℝ] E)
+    (z : F) : fderiv ℝ (fderiv ℝ fun z => U (x + L z)) z =
+      (fderiv ℝ (fderiv ℝ U) (x + L z)).bilinearComp L L := by
+  rw [show fderiv ℝ (fun z => U (x + L z)) = _ from funext (hU.fderiv_comp_add_clm x L)]
+  exact (hU.hasFDerivAt_fderiv_comp_clm x L z).fderiv
+
+private theorem norm_bilinearComp_le (B : E →L[ℝ] E →L[ℝ] ℝ) (L : F →L[ℝ] E) :
+    ‖B.bilinearComp L L‖ ≤ ‖B‖ * ‖L‖ ^ 2 := by
+  refine ContinuousLinearMap.opNorm_le_bound₂ _ (by positivity) fun v w => ?_
+  have h := B.le_of_opNorm₂_le_of_le le_rfl (L.le_opNorm v) (L.le_opNorm w)
+  exact h.trans_eq (by ring)
+
+/-- The class is closed under affine changes of variables. -/
+theorem comp_add_clm (hU : HasLipschitzHessian D D₂ K U) (x : E) (L : F →L[ℝ] E) :
+    HasLipschitzHessian (D * ‖L‖₊) (D₂ * ‖L‖₊ ^ 2) (K * ‖L‖₊ ^ 3) fun z => U (x + L z) := by
+  have h1 := funext (hU.fderiv_comp_add_clm x L)
+  have h2 := funext (hU.fderiv_fderiv_comp_add_clm x L)
+  refine ⟨hU.differentiable.comp (by fun_prop), ?_, fun z => ?_, fun z => ?_,
+    .of_dist_le_mul fun z w => ?_⟩
+  · rw [h1]
+    exact fun z => (hU.hasFDerivAt_fderiv_comp_clm x L z).differentiableAt
+  · rw [h1]
+    exact (ContinuousLinearMap.opNorm_comp_le _ L).trans
+      (mul_le_mul_of_nonneg_right (hU.norm_fderiv_le _) (norm_nonneg L))
+  · rw [h2]
+    exact (norm_bilinearComp_le _ L).trans
+      (mul_le_mul_of_nonneg_right (hU.norm_fderiv_fderiv_le _) (sq_nonneg _))
+  · rw [h2, dist_eq_norm]
+    have h3 : ‖fderiv ℝ (fderiv ℝ U) (x + L z) - fderiv ℝ (fderiv ℝ U) (x + L w)‖ ≤
+        K * (‖L‖ * ‖z - w‖) := by
+      refine ((dist_eq_norm _ _).symm.trans_le (hU.lipschitzWith.dist_le_mul _ _)).trans ?_
+      rw [dist_add_left, dist_eq_norm, ← map_sub]
+      exact mul_le_mul_of_nonneg_left (L.le_opNorm _) K.coe_nonneg
+    refine ((norm_bilinearComp_le (fderiv ℝ (fderiv ℝ U) (x + L z) -
+      fderiv ℝ (fderiv ℝ U) (x + L w)) L).trans
+        (mul_le_mul_of_nonneg_right h3 (sq_nonneg _))).trans_eq ?_
+    rw [dist_eq_norm]
+    push_cast
+    ring
 
 end HasLipschitzHessian
 

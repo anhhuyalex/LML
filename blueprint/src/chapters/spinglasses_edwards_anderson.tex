@@ -426,3 +426,118 @@ Fix a direction $u$. Let $S_j$ be bounded continuous functions such that $S_i(x)
   \leanok
 Write $T_i$ for the mean over step $i$ under its tilted law, and $\Delta_i\ge0$ for the variance of $\nabla V_{i+1}\cdot u$ under this law. By Lemma~\ref{lem:ea:one-step-hessian}, $\nabla V_i=T_i\nabla V_{i+1}$ and $B_i=T_iB_{i+1}+\zeta_i\Delta_i$. Hence also $C_i=T_iC_{i+1}+\Delta_i$. All claims follow by induction from $n$ down to $0$.
 \end{proof}
+
+\begin{lemma}[Affine changes of variables, multiples and sums]\label{lem:ea:lipschitz-hessian-closure}
+  \lean{HasLipschitzHessian.comp_add_clm,
+        HasLipschitzHessian.fderiv_comp_add_clm,
+        HasLipschitzHessian.fderiv_fderiv_comp_add_clm,
+        HasLipschitzHessian.hasFDerivAt_fderiv_apply_comp_add_clm,
+        HasLipschitzHessian.const_mul,
+        HasLipschitzHessian.fderiv_fderiv_const_mul,
+        HasLipschitzHessian.add,
+        HasLipschitzHessian.fderiv_fderiv_add,
+        exists_hasLipschitzHessian_sum,
+        HasLipschitzHessian.lipschitzWith_fderiv_apply,
+        HasLipschitzHessian.norm_fderiv_fderiv_apply_le,
+        HasLipschitzHessian.continuous_fderiv_fderiv_apply,
+        LipschitzWith.bilinear_of_norm_le}
+  \leanok
+  \uses{def:ea:lipschitz-hessian}
+No source is needed for this elementary statement. The class of Definition~\ref{def:ea:lipschitz-hessian} is closed under multiples, finite sums, and maps $z\mapsto U(x+Lz)$ for bounded linear $L$. The second derivative of the last map is $\nabla^2U(x+Lz)(Lv,Lw)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+This is the chain rule, together with $\|\nabla^2U(x+Lz)(L\cdot,L\cdot)\|\le\|L\|^2\|\nabla^2U(x+Lz)\|$. A bounded bilinear map of two bounded Lipschitz functions is Lipschitz.
+\end{proof}
+
+\begin{theorem}[Level averages form a martingale]\label{thm:ea:level-averages}
+  \lean{ProbabilityTheory.integral_mul_levelAverage_eq,
+        ProbabilityTheory.integral_mul_comp_tiltedChainPosition_succ,
+        ProbabilityTheory.integral_sq_sub_levelAverage_eq,
+        ProbabilityTheory.integral_variance_step_eq,
+        ProbabilityTheory.integrable_variance_step,
+        ProbabilityTheory.sum_integral_variance_step_eq,
+        ProbabilityTheory.isProbabilityMeasure_tilted_tiltedChainLogDensity,
+        ProbabilityTheory.fderiv_recursion_apply}
+  \leanok
+  \uses{thm:ea:tilted-chain,thm:ea:chain-hessian}
+\litsource{Marinari, Mourrat and Parisi, proof of Lemma~2.2 and equation~(2.12), there for a continuum of levels}
+Let $f_0,\dots,f_n$ be bounded functions such that $f_i(x)$ is the mean of $f_{i+1}(x+A_i(z))$ for the tilted law of the step $i$. For the law of the tilted chain and $i\le j$,
+\[
+ \mathbb E\,G\,f_j(X_j)=\mathbb E\,G\,f_i(X_i),\qquad
+ \mathbb E\,(f_j(X_j)-f_i(X_i))^2=\mathbb E\,f_j(X_j)^2-\mathbb E\,f_i(X_i)^2,
+\]
+where $G$ is any bounded function of the first $i$ steps. Hence the mean variances of the single steps have the sum $\mathbb E\,f_n(X_n)^2-f_0(0)^2$. By Theorem~\ref{thm:ea:chain-hessian}, the functions $f_j=\nabla V_j\cdot u$ have this property.
+\end{theorem}
+\begin{proof}
+  \leanok
+The first identity is the Markov property of Theorem~\ref{thm:ea:tilted-chain}, applied $j-i$ times. The second one follows from it with $G=f_i(X_i)$. The variance of step $i$ is the mean of $(f_{i+1}(X_{i+1})-f_i(X_i))^2$ over this step.
+\end{proof}
+
+\begin{theorem}[The variance under a convex tilt of a Gaussian measure]\label{thm:ea:convex-tilt-variance}
+  \lean{ProbabilityTheory.sq_norm_integral_fderiv_tilted_stdGaussian_le_variance,
+        ProbabilityTheory.integrable_exp_mul_norm_tilted_of_lipschitzWith,
+        LipschitzWith.memLp_of_integrable_exp_mul_norm}
+  \leanok
+  \uses{def:ea:lipschitz-hessian}
+No source was found for this form; for $W=0$ it is the known lower bound for the variance of a function of a Gaussian vector. Let $\gamma$ be the standard Gaussian measure, let $W$ be in the class of Definition~\ref{def:ea:lipschitz-hessian} with $\nabla^2W\ge0$, and let $\tau$ have the density proportional to $e^W$ with respect to $\gamma$. For every differentiable Lipschitz function $g$,
+\[
+ \Big|\int\nabla g\,d\tau\Big|^2\le\operatorname{Var}_\tau(g).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The density of $\tau$ with respect to Lebesgue measure is proportional to $e^{-H}$ with $H=|x|^2/2-W$, and $\nabla^2H\le\mathrm{Id}$. By integration by parts, $\int\partial_vg\,d\tau$ is the covariance of $g$ and $\partial_vH$, and the variance of $\partial_vH$ is $\int\partial_v^2H\,d\tau\le|v|^2$. The claim is the Cauchy--Schwarz inequality.
+\end{proof}
+
+\begin{theorem}[Response budget]\label{thm:ea:response-budget}
+  \lean{ProbabilityTheory.sum_integral_sq_norm_response_le,
+        HasLipschitzHessian.sq_norm_integral_fderiv_fderiv_comp_le_variance,
+        ProbabilityTheory.integrable_exp_mul_norm_clm_stdGaussian}
+  \leanok
+  \uses{thm:ea:convex-tilt-variance,thm:ea:level-averages,lem:ea:lipschitz-hessian-closure}
+\litsource{Marinari, Mourrat and Parisi, Lemma~3.2, there an identity for a continuum of levels}
+Let the steps be $A_i(z)=L_iz$ with standard Gaussian vectors $z$ and linear maps $L_i$. Let $\zeta_i\ge0$, and let $V_n$ be convex and in the class of Definition~\ref{def:ea:lipschitz-hessian}. Let $R_i(x)$ be the mean of the linear form $v\mapsto\nabla^2V_{i+1}(x+L_iz)(u,L_iv)$ over the tilted law of the step $i$. Then
+\[
+ \sum_{i<n}\mathbb E\,\|R_i(X_i)\|^2\le\mathbb E\,(\nabla V_n(X_n)\cdot u)^2-(\nabla V_0(0)\cdot u)^2 .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+For each $i$, apply Theorem~\ref{thm:ea:convex-tilt-variance} to $W(z)=\zeta_iV_{i+1}(x+L_iz)$ and $g(z)=\nabla V_{i+1}(x+L_iz)\cdot u$. The variances have the sum given in Theorem~\ref{thm:ea:level-averages}.
+\end{proof}
+
+\begin{theorem}[Concentration under a convex energy along several linear maps]\label{thm:ea:convex-field-variance}
+  \lean{MeasureTheory.memLp_and_variance_le_of_fderiv_eq_sum_hessian}
+  \leanok
+  \uses{lem:ea:lipschitz-hessian-closure}
+\litsource{Marinari, Mourrat and Parisi, Lemma~3.5 and Step~4 of the proof of Lemma~3.6, there with an integral over the levels}
+Let $H_0$ be uniformly convex with a uniformly continuous second derivative. Let $U_j$ be convex and in the class of Definition~\ref{def:ea:lipschitz-hessian}, let $X_j$ be linear, and let $c_j>0$. Let $g$ have the derivative $v\mapsto\sum_j\nabla^2U_j(X_jy)(u_j(y),X_jv)$ with bounded Lipschitz vectors $u_j(y)$. For the density proportional to $\exp(-H_0(y)-\sum_jc_jU_j(X_jy))$,
+\[
+ \operatorname{Var}(g)\le\mathbb E\sum_jc_j^{-1}\,\nabla^2U_j(X_jy)(u_j(y),u_j(y)).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $H$ be the full energy. By the Cauchy--Schwarz inequality for each form $\nabla^2U_j$ and then for the sum, the square of the derivative of $g$ in the direction $v$ is at most $\sum_jc_j^{-1}\nabla^2U_j(u_j,u_j)$ times $\sum_jc_j\nabla^2U_j(X_jv,X_jv)\le\nabla^2H(v,v)$. The Brascamp--Lieb inequality gives the claim.
+\end{proof}
+
+\begin{theorem}[Concentration given the sampled configuration]\label{thm:ea:chain-variance}
+  \lean{ProbabilityTheory.memLp_and_variance_tilted_tiltedChain_le,
+        ProbabilityTheory.tilted_tiltedChain_eq_tilted_volume,
+        ProbabilityTheory.tiltedChainLogDensity_eq_sub_sum,
+        ProbabilityTheory.pi_stdGaussian_eq_tilted_volume,
+        ProbabilityTheory.exists_clm_eq_tiltedChainPosition}
+  \leanok
+  \uses{thm:ea:convex-field-variance,thm:ea:chain-hessian}
+\litsource{Marinari, Mourrat and Parisi, Lemma~3.6, there for a continuum of levels}
+Let $V_0,\dots,V_n$ be as in Theorem~\ref{thm:ea:response-budget}, with weights $0\le\zeta_0<\dots<\zeta_n=1$. Let $l$ be a linear form, and tilt the law of the chain by $l(X_n)-V_n(X_n)$. If $g$ is a function of the steps with the derivative $v\mapsto\sum_{i<n}\nabla^2V_{i+1}(X_{i+1}y)(u_i(y),X_{i+1}v)$ with bounded Lipschitz vectors $u_i(y)$, then
+\[
+ \operatorname{Var}(g)\le\mathbb E\sum_{i<n}(\zeta_{i+1}-\zeta_i)^{-1}\,\nabla^2V_{i+1}(X_{i+1})(u_i,u_i).
+\]
+For $V_n(x)=\log\sum_\sigma e^{v_\sigma(x)}$ and $l=v_\sigma$ this is the conditional law of the steps given the sampled configuration $\sigma$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By summation by parts, the logarithm of the density with respect to the Gaussian measure is, up to a constant, $l(X_n)-\sum_{i<n}(\zeta_{i+1}-\zeta_i)V_{i+1}(X_{i+1})$. Here $\zeta_n=1$ is used for the coefficient of $V_n(X_n)$. Apply Theorem~\ref{thm:ea:convex-field-variance}.
+\end{proof}
