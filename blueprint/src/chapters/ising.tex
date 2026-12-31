@@ -4236,11 +4236,11 @@ $\sigma \in \{-1, 1\}^\iota$.
 \begin{lemma}[Descent and reduction of linear dependence, Li--Li--Qi--Sun Lemma 4.3]
   \label{lem:series_independence_descent}
   \lean{PowerSeries.linearIndependent_map_of_free,
-    PowerSeries.linearIndependent_of_linearIndependent_residue, PowerSeries.polynomial_smul_eq_coe_mul}
+    PowerSeries.linearIndependent_of_linearIndependent_map, PowerSeries.polynomial_smul_eq_coe_mul}
   \leanok
   Let $f_i \in R[[z]]$. If the $f_i$ are linearly independent over $R[z]$, then they are linearly independent
-  over $S[z]$ for every extension $S$ of $R$ which is free as an $R$-module. If $R$ is a valuation ring and the
-  reductions of the $f_i$ are linearly independent over $k[z]$, $k$ the residue field, then the $f_i$ are
+  over $S[z]$ for every extension $S$ of $R$ which is free as an $R$-module. If $R$ is a valuation ring, $\varphi \colon R \to S$ a ring map to a
+  nontrivial ring and the $\varphi(f_i)$ are linearly independent over $S[z]$, then the $f_i$ are
   linearly independent over $R[z]$. The source states the cases $\mathbb{Q} \subseteq \mathbb{C}$ and
   $\mathbb{Z}_{(2)} \to \mathbb{F}_2$.
 \end{lemma}
@@ -4279,6 +4279,23 @@ $\sigma \in \{-1, 1\}^\iota$.
   $L^d c_k$ for $k < L$. So the determinant agrees with $\Phi^{L^d}$ up to order $L$; two coprime values of
   $L^d$ show that $\Phi$ is integral. Modulo two, the odd power $Z^{L^d}$ of
   $Z = (1 + z^2)^d \Phi(z / (1 + z^2))$ agrees with a square, so $Z' = 0$ and $Z = G^2$.
+\end{proof}
+
+\begin{theorem}[A criterion modulo $p$ against linear differential equations]
+  \label{thm:hasse_reduction_criterion}
+  \lean{PowerSeries.card_le_of_linearIndependent_hasseDeriv_map,
+    PowerSeries.linearIndependent_map_intCast_of_zmod}
+  \leanok
+  \uses{lem:series_independence_descent}
+  Let $f \in \mathbb{Z}[[z]]$ satisfy a linear differential equation of order $r$ with coefficients in $K[z]$,
+  $K$ a field of characteristic zero. Then for every prime $p$, at most $r$ of the reductions modulo $p$ of
+  the Hasse derivatives $f^{(j)} / j!$ are linearly independent over $\mathbb{F}_p[z]$. This is the general
+  half of the proof of Theorem 4.1 of Li--Li--Qi--Sun. The other half, that the derivatives of the isotropic
+  series generate an infinite extension of $\mathbb{F}_2(z)$, is not formalized.
+\end{theorem}
+\begin{proof}\leanok
+  Independence modulo $p$ lifts to $\mathbb{Z}_p[z]$, hence holds over $\mathbb{Z}[z]$, $\mathbb{Q}[z]$ and
+  $K[z]$. All derivatives of $f$ lie, after a common nonzero factor, in the span of $r$ series.
 \end{proof}
 
 \begin{lemma}[Minimal sets of the periodic square lattice]

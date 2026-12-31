@@ -2302,6 +2302,7 @@ public import LeanMachineLearning.ForMathlib.RingTheory.MvPowerSeries.LogSupport
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.DifferentialJets
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.DifferentialTranscendence
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.FilteredLogDeriv
+public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.HasseDerivReduction
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.InversionTranscendence
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.LinearIndependent
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.LogEvalOne

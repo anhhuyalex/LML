@@ -1328,7 +1328,11 @@ Duplicates and generalizations (29 December, after the continuity results):
   identifying `G` with the reduction of the integral free energy `exp F` of the boxes.
 - [x] Lemma 4.3, descent and reduction of linear dependence (`RingTheory/PowerSeries/LinearIndependent.lean`);
   `PowerSeries.exists_polynomial_mul_eq_of_map` is now its two element case.
-- [ ] Theorems 4.1, 4.4 and 4.6: need the modular product for `G`, the cyclic Igusa tower and ramification
+- [x] Theorem 4.1, general half (`RingTheory/PowerSeries/HasseDerivReduction.lean`): an equation of order `r` allows
+  at most `r` independent reductions of Hasse derivatives, for every prime.
+- [ ] Theorem 4.1, the model half: the reduced Hasse derivatives of `G` generate an infinite extension (Proposition
+  D.6, through the modular product for `G` and the cyclic Igusa tower).
+- [ ] Theorems 4.4 and 4.6: need the modular product for `G`, the cyclic Igusa tower and ramification
   estimates. None of these is in Mathlib or Tau Ceti as far as searched; not started.
 
 Generalizations to do or record:
