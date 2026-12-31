@@ -215,6 +215,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.Subgradient.SoftThr
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.TangentGap
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Thickening
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.TranslationSubmodular
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.TwoUniformlySmooth
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.TwoZeros
 public import LeanMachineLearning.ForMathlib.Analysis.DensityOneConvergence
 public import LeanMachineLearning.ForMathlib.Analysis.Fourier.StrongSzego
@@ -2038,6 +2039,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.SampleMeanWeight
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.SumFourthMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.SymmetricTruncatedSum
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.TwoUniformlySmooth
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.UniformTruncatedSumLowerTail
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.WeightedSupremumMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IntegrableExpOfTail

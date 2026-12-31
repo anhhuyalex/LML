@@ -2095,6 +2095,76 @@ For an isomorphism $T\colon F\to H$, orthogonality in $H$ gives
 $\mathbb E\big\|\sum_iX_i\big\|^2\le\|T^{-1}\|^2\sum_i\mathbb E|TX_i|^2\le\|T^{-1}\|^2\|T\|^2\sum_i\mathbb E\|X_i\|^2$. Take the infimum over $T$.
 \end{proof}
 
+\begin{theorem}[Nemirovski's inequality for $\ell_p$ norms, all exponents]\label{thm:boucheron:nemirovski-lp-rpow}
+  \lean{ProbabilityTheory.integral_norm_sum_sq_piLp_le_card_rpow_abs_mul}
+  \leanok
+  \uses{thm:boucheron:nemirovski-banach-mazur}
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.23, there for independent vectors with real coordinates}
+Let $1\le p\le\infty$. Let $X_1,\dots,X_n$ be pairwise independent, centered and square integrable random vectors with $d$ coordinates in a Hilbert space. Then
+\[
+  \mathbb E\Big\|\sum_iX_i\Big\|_p^2\le d^{|2/p-1|}\sum_i\mathbb E\|X_i\|_p^2 .
+\]
+The exponent is $2/p-1$ for $p\le2$ and $1-2/p$ for $p\ge2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Apply the bound in the proof of Theorem~\ref{thm:boucheron:nemirovski-banach-mazur} to the identity $T$ from $\ell_p^d$ to $\ell_2^d$. By H\"older's inequality, $\|T\|\le d^{\max(1/2-1/p,0)}$ and $\|T^{-1}\|\le d^{\max(1/p-1/2,0)}$. One of the two exponents is $0$, so $\|T\|^2\|T^{-1}\|^2\le d^{|2/p-1|}$.
+\end{proof}
+
+\begin{lemma}[Quadratic upper bound in a two-uniformly smooth space]\label{lem:boucheron:smooth-quadratic}
+  \lean{TauCeti.IsTwoUniformlySmooth.exists_norm_add_sq_le}
+  \leanok
+\litsource{not stated in Boucheron--Lugosi--Massart; used here for Exercise~13.24}
+A normed space $F$ is two-uniformly smooth with the constant $c$ if $\tfrac12\big(\|x+y\|^2+\|x-y\|^2\big)\le\|x\|^2+c\|y\|^2$ for all $x,y$. In such a space, for every $x$ there is a continuous linear functional $g$ with $\|x+y\|^2\le\|x\|^2+2g(y)+c\|y\|^2$ for all $y$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $g_0$ be a functional with $\|g_0\|\le1$ and $g_0(x)=\|x\|$, and let $g=\|x\|g_0$. Then $\|x-y\|\ge g_0(x-y)$ gives $\|x-y\|^2\ge\|x\|^2-2g(y)$, and the definition gives the bound with $2c$ in place of $c$. Suppose that the bound holds with $c(1+2^{-n})$. The definition for the vectors $x+y/2$ and $y/2$ is
+$\tfrac12\big(\|x+y\|^2+\|x\|^2\big)\le\|x+y/2\|^2+\tfrac c4\|y\|^2$, and the bound for $y/2$ then gives the bound for $y$ with $c(1+2^{-n-1})$. Let $n\to\infty$.
+\end{proof}
+
+\begin{theorem}[$L^p$ spaces are two-uniformly smooth]\label{thm:boucheron:lp-smooth}
+  \lean{TauCeti.IsTwoUniformlySmooth.lp, TauCeti.IsTwoUniformlySmooth.piLp, TauCeti.IsTwoUniformlySmooth.lpNorm_add_sq_add_lpNorm_sub_sq_le, TauCeti.IsTwoUniformlySmooth.norm_add_rpow_add_norm_sub_rpow_le, TauCeti.norm_add_rpow_add_norm_sub_rpow_le_of_two_le}
+  \leanok
+\litsource{for real functions: Ball, Carlen and Lieb (1994). Not stated in Boucheron--Lugosi--Massart; used here for Exercise~13.24}
+Let $F$ be two-uniformly smooth with the constant $c$, and let $2\le p<\infty$. Then $L^p(F)$, over any measure space, is two-uniformly smooth with the constant $c(p-1)$. The same holds for the $\ell_p$ product of finitely many copies of $F$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The hypercontractive inequality on a cube with one coordinate gives, for vectors $a,b$ and $s=\sqrt{p-1}$,
+\[
+  \tfrac12\big(\|a+b\|^p+\|a-b\|^p\big)\le\Big(\tfrac12\big(\|a+sb\|^2+\|a-sb\|^2\big)\Big)^{p/2}\le\big(\|a\|^2+c(p-1)\|b\|^2\big)^{p/2} .
+\]
+Use this for $a=f(x)$ and $b=g(x)$, and integrate over $x$. The integral of the right side is the $L^{p/2}$ norm of $\|f\|^2+c(p-1)\|g\|^2$ to the power $p/2$. By Minkowski's inequality in $L^{p/2}$ this norm is at most $\|f\|_p^2+c(p-1)\|g\|_p^2$. By convexity of $t\mapsto t^{p/2}$, the left side is at least $\big(\tfrac12(\|f+g\|_p^2+\|f-g\|_p^2)\big)^{p/2}$.
+\end{proof}
+
+\begin{theorem}[Independent sums in two-uniformly smooth spaces]\label{thm:boucheron:smooth-sum}
+  \lean{TauCeti.IsTwoUniformlySmooth.integral_norm_sum_sq_le, TauCeti.IsTwoUniformlySmooth.integral_norm_add_sq_le}
+  \leanok
+  \uses{lem:boucheron:smooth-quadratic}
+\litsource{not stated in Boucheron--Lugosi--Massart; used here for Exercise~13.24}
+Let $F$ be a separable normed space that is two-uniformly smooth with the constant $c$. Let $X_1,\dots,X_n$ be independent square integrable random vectors in $F$ with $\mathbb Eg(X_i)=0$ for every continuous linear functional $g$. Then $\mathbb E\big\|\sum_iX_i\big\|^2\le c\sum_i\mathbb E\|X_i\|^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $X$ and $Y$ be independent and let $Y$ be centered. For fixed $x$, Lemma~\ref{lem:boucheron:smooth-quadratic} gives $\mathbb E\|x+Y\|^2\le\|x\|^2+c\,\mathbb E\|Y\|^2$, because $\mathbb Eg(Y)=0$. By Fubini's theorem, $\mathbb E\|X+Y\|^2\le\mathbb E\|X\|^2+c\,\mathbb E\|Y\|^2$. Add the vectors $X_i$ one at a time.
+\end{proof}
+
+\begin{theorem}[Nemirovski's inequality for $\ell_p$ norms, large exponents]\label{thm:boucheron:nemirovski-lp-smooth}
+  \lean{ProbabilityTheory.integral_norm_sum_sq_piLp_le}
+  \leanok
+  \uses{thm:boucheron:lp-smooth, thm:boucheron:smooth-sum}
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.24, there for real coordinates, where $c=1$}
+Let $X_1,\dots,X_n$ be independent, centered and square integrable random vectors with $d$ coordinates in a separable space that is two-uniformly smooth with the constant $c$. For $2\le q\le p\le\infty$ with $q<\infty$,
+\[
+  \mathbb E\Big\|\sum_iX_i\Big\|_p^2\le c\,(q-1)\,d^{2/q-2/p}\sum_i\mathbb E\|X_i\|_p^2 .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+By Theorem~\ref{thm:boucheron:lp-smooth}, the $\ell_q$ norm is two-uniformly smooth with the constant $c(q-1)$. Theorem~\ref{thm:boucheron:smooth-sum} and the comparison $\|x\|_p\le\|x\|_q\le d^{1/q-1/p}\|x\|_p$ give the result.
+\end{proof}
+
 \section{Random projections of arbitrary sets (Sections~5.6 and~13.6)}\label{sec:boucheron:set-projections}
 
 Let $G$ be a $d\times D$ matrix with independent standard Gaussian entries and let $W=d^{-1/2}G$. The Johnson--Lindenstrauss lemma says that $W$ almost preserves the distances of the points of a finite set $A\subset\mathbb R^D$ if $d$ is large compared with $\log|A|$. This section has a version for arbitrary sets. As in the book, $W$ is an $\varepsilon$-isometry on $A$ if $\big|\|W(a-a')\|^2-\|a-a'\|^2\big|\le\varepsilon\|a-a'\|^2$ for all $a,a'\in A$.
