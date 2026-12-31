@@ -4182,6 +4182,33 @@ $\sigma \in \{-1, 1\}^\iota$.
   like $N^d$.
 \end{proof}
 
+\begin{theorem}[Transfer to differential extensions, after Li--Li--Qi--Sun Theorem 2.1 and Lemma 2.3]
+  \label{thm:ising_series_extensions}
+  \lean{IntermediateField.algebraicIndependent_iterate_of_apply_mem_adjoin,
+    PowerSeries.algebraicIndependent_jets_of_differential_extension,
+    PowerSeries.algebraicIndependent_jets_of_relations, PowerSeries.algebraicIndependent_jets_exp,
+    PowerSeries.mapCoeffsPowerSeries_exp_subst, Derivation.exists_commute_extension,
+    Derivation.algebraMap_mem_range_of_isFractionRing, Derivation.exists_int_coe_eq,
+    PowerSeries.exists_coe_eq_mapCoeffsPowerSeries,
+    Ising.exists_differentiallyTranscendental_exp_high_temperature}
+  \leanok
+  \uses{lem:differential_jets_transfer, thm:ising_high_temperature_transcendence}
+  Let $A$ be a differential field of characteristic zero, $\theta = u \partial_u$ and $D$ the derivation of
+  $A$ applied to every coefficient of $A[[u]]$. Let the jets $\theta^a D^b f$ of $f \in A[[u]]$ be algebraically
+  independent over $A[u]$, and let $y$ be an element of a differential field containing $A[[u]]$, with commuting
+  derivations extending $\theta$ and $D$. If for $E \in \{\theta, D\}$ either $Ey - Ef$ or $Ey / y - Ef$ lies in
+  $A(u)$, and $y \neq 0$, then the jets of $y$ are algebraically independent over $A[u]$. In particular so are
+  those of $\exp(f - f(0))$. Consequently the exponential of $F - T_0$, $F = \sum_n T_n u^n$ the series of
+  Theorem~\ref{thm:ising_high_temperature_transcendence}, is differentially transcendental in the same sense.
+  The pressure $P$ of the source differs from $F$ by terms whose derivatives lie in $\mathbb{C}(p)(u)$, so the
+  general statement applies to $P$ and to $\exp P$ in any differential field containing them.
+\end{theorem}
+\begin{proof}\leanok
+  The hypotheses say that $Ef$ lies in the field generated over $A(u)$ by $y$, $\theta y$ and $D y$, so
+  Lemma~\ref{lem:differential_jets_transfer} applies with $k = 1$. For the exponential, both
+  $D \exp g$ and $(\exp g) D g$ solve $h' = g' h$ with $h(0) = 0$ when $g(0) = 0$.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}
