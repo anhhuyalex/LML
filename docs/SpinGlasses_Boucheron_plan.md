@@ -25,11 +25,11 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 2.3 (moments and sub-gamma tails), 2.4 (generalized inverse of `ψ*`) | **done**: `Moments/SubGammaMoments.lean`, with `2c` in place of `4c` and a repaired proof of the converse; it uses `Integral/Moment/QuantileTail.lean`, which also shortens `Moments/TailMoment.lean`. 2.4: `CumulantMaximum.lean`, for any set of positive `λ` and any function |
 | 2.5, 2.6 (maxima) | Tau Ceti: `Moments/SubGaussian/Maximum.lean`, `Moments/SubGamma.lean`; LML: `CumulantMaximum.lean` |
 | 2.9, 2.10, 2.11 (Bennett, Bernstein) | Tau Ceti: `Moments/Bennett.lean`, `Moments/Bernstein/` |
-| 2.13 (Johnson–Lindenstrauss) | LML: `JohnsonLindenstrauss.lean`; sub-Gaussian entries to check |
+| 2.13 (Johnson–Lindenstrauss) | **done**: `RandomProjection/SubGaussianRows.lean`, for independent isotropic sub-Gaussian rows in any inner product space, constant 72 in place of 100. It uses new sub-gamma bounds for `X² − E X²` in `Moments/SubGaussian/Square.lean`. Kept: the constants 1600 and 16 in `RowGramConcentration.lean` and the Hopfield files, because the explicit constants 204800 and 819200 there depend on them |
 | 2.14, 2.15, 2.16 | LML: `ChebyshevAssociation.lean`, `PositiveAssociation.lean`; 2.16 (Minkowski's integral inequality): Tau Ceti `Integral/MinkowskiIntegral.lean` |
 | 3.1, 3.2, 3.7, 3.8, 3.17, 3.20 | Tau Ceti: `Concentration/EfronStein.lean`, `Poincare/`; LML: `LargestConfiguration.lean`, `ConvexPoincare.lean` |
 | 3.21 | done: `evariance_poissonMeasure_le` (`CompoundPoincare.lean`) |
-| 3.19, 3.22 | small lemmas, to check |
+| 3.19 and (3.6), 3.22, Exercises 3.19, 3.22 | **done**: `Analysis/SpecialFunctions/DoublingInequality.lean`, `Moments/HerbstIteration.lean` (sharp constant, integrability proved), `Moments/Variance.lean` (`variance_integral_prod_right_le`, `integral_mul_variance_sqrt_le`), `HazardRatePoincare.lean`; new: `Moments/PoincareExponential.lean`, exponential moments of Lipschitz functions under any Poincaré inequality. `LogConcave/Herbst.lean` keeps its own proof: it covers functions that are Lipschitz only on a convex set |
 | 4.1, 4.9, 4.10, 4.22 | Tau Ceti: `Integral/Entropy/{Han,Pi}.lean` |
 | 4.2–4.4, 4.11, 4.12 (edge isoperimetry, biased cube) | Tau Ceti: `Fourier/BooleanCube/EdgeIsoperimetric.lean` for the uniform cube; the biased forms 4.11 and 4.12 are done in LML: `Probability/Combinatorics/EntropyIsoperimetry.lean`, from an inequality for the sections of a set in any product of probability spaces |
 | 4.4–4.8, 6.14 (VC entropy, combinatorial entropies) | **done**, see below |
@@ -45,7 +45,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 5.16–5.19 | Tau Ceti: `Fourier/BooleanCube/Hypercontractivity.lean`: `cubeNorm_noise_le` for all exponents (5.17, and 5.18 with the semigroup property), `cubeNorm_le_of_degree_le` (5.16) |
 | 5.20 (Szarek) | Tau Ceti: `rademacherSecondMoment_le_sqrt_two_mul_rademacherMoment_one` (`RademacherSum/Sharp.lean`), in every real seminormed space |
 | 5.21 (Gaussian polynomials) | **done**: `OrnsteinUhlenbeck/PolynomialMoments.lean`, for polynomials in the variables of any Gaussian process, from Nelson's theorem and the Hermite expansion. Not done, no caller: the comparison of the norms in `L²` and `L^p` for `p < 2`, and coefficients in a normed space (orthogonality is used) |
-| 5.22–5.25 (largest eigenvalue of the GUE) | Tau Ceti: `GaussianEnsemble/`; the bound 5.22 to check |
+| 5.22–5.25 (largest eigenvalue of the GUE) | **done**: 5.22 (for all `t > 0`) and 5.25 in `RandomMatrix/LargestEigenvalueTail.lean`; 5.23 and 5.24 are in Tau Ceti (`GaussianEnsemble/`). Not done, no caller: the bound for the operator norm (same proof with `|x| ≥ 2 (1 + t)`), and 5.25 for vector-valued `f` |
 | 6.1, 6.2, 6.6, 6.7, 6.12, 6.15, 6.16 (first half), 6.19, 6.25 | Tau Ceti: `Concentration/EntropyMethod/`, `McDiarmid/` |
 | 6.5 | LML: `QuadraticMeanDifferences.lean` (both tails, almost sure bounds) |
 | 6.9 | **done**, see below |
@@ -64,7 +64,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 7.9 for arbitrary probability spaces | done: `Concentration/ConvexDistance/Product.lean`; different factors, null measurable set, no measurability of the distance |
 | 7.13 | done: `Probability/Combinatorics/BinPacking.lean`, from the general tail bound `ConvexDistance.measureReal_mul_measureReal_le_add`. Kept: sizes in `[0, 1]`, because the capacity is `1` |
 | 8.1, 8.2, 8.10–8.13 | Tau Ceti: `EntropyMethod/Marton.lean`; LML: `TransportTensorization.lean`, `GaussianT2` |
-| 8.3–8.6 | LML: `AsymmetricTransport.lean`, `WeakTransport*.lean`; the symmetric form 8.3–8.5 is **missing** |
+| 8.3–8.6 | done: `AsymmetricTransport.lean`, `TwoSidedTransportCost.lean`, `WeakTransport*.lean`. One coupling serves both directions in 8.3–8.5, for increasing functions of the probabilities of moving in 8.3, and given all coordinates in 8.5. The two one-sided forms are special cases. Kept: standard Borel factors in 8.5, because the couplings are selected measurably; the infimum in place of the minimum in 8.5 |
 | 9.3–9.5, 9.7, 9.9, 9.15–9.18 | LML: `L1L2Inequality.lean`, `FriedgutKalai.lean`, `FriedgutJunta.lean`, `MargulisRusso.lean`, `MartingaleLogSobolev.lean` |
 | 9.8 (spacing of quantiles) | done, proof of the book repaired, `√(12 v/k)` in place of `4 √(v/k)`: `Probability/QuantileSpacing.lean`, for products of finite spaces with a logarithmic Sobolev inequality. Kept: finite factors, because the improved Poincaré inequality (`MartingaleLogSobolev.lean`) is stated for them |
 | 9.10–9.12 and the bound for `∑ I_i²` | done: `Combinatorics/CompressionInfluence.lean` (each influence, not only the sum; uniform measure, because compressions do not keep other product measures), `Probability/Combinatorics/MonotoneInfluence.lean` (every `p`). Misprint: `(2/π)²` must be `2/π` |
@@ -87,11 +87,13 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 12.12 (upper tail), 12.13 | done: `Moments/SubGammaQuantile.lean`, `Concentration/PearsonStatistic.lean` with half the constant of the book, from Bousquet's inequality for norms in any separable normed space (`Concentration/NormSumBousquet.lean`). Kept: `X` measurable and one sample space, as in Bousquet's inequality; the bound `n p_j ≥ b⁻²` in place of the minimum of the `p_j` |
 | 12.9–12.11 (Klein–Rio, Samson), lower tail of 12.12 | not done: the book has no proof |
 | 13.1–13.4 | LML: `EntropyChaining.lean`, `CumulantMaximum.lean`; Tau Ceti: `Gaussian/{Slepian,SudakovFernique}.lean` |
-| 13.5, 13.7 (small sets of a VC class) | LML: `UniformLawRadius`/`vc-small-sets`, constants to compare |
+| 13.5, 13.7 (small sets of a VC class) | done: 13.7 in `Moments/CombinatorialUniformLaw.lean`, with `d + 1` in place of `V` and other constants. 13.5 is the step for the radius in the same file; its general form with an arbitrary entropy function has no caller |
 | 13.6 (Haussler) | the exponent `V` is **missing** (LML has `2 + δ`; the book does not prove it) |
 | 13.8 | done: mean and tail for sub-Gaussian coefficients in `RandomMatrix/SubGaussianSeries.lean`; variance and concentration in any unital C⋆-algebra in `Gaussian/CStarAlgebraSeries.lean`. Tau Ceti has the Laplace transform method in `RandomMatrix/Concentration/` |
 | 13.11, 13.13, 13.14 | LML: covering numbers of balls; Tau Ceti: `SparseRecovery/` |
-| 13.18–13.21 (peeling, risk bounds) | LML: `ExcessRisk.lean`, `EmpiricalRiskMinimization.lean`; 13.19–13.21 **missing** |
+| 13.18, 13.19 (peeling) | `Concentration/WeightedSupremum.lean`, for functions of i.i.d. points, with one event for both signs, probability `1 - δ` and corrected constants; the constant of the book is refuted by `SumTailLowerBound.lean`. Identical laws are kept: the variance bound of Bousquet's inequality in Tau Ceti has one law. The index set is countable, because the supremum must be measurable |
+| 13.20 (empirical metric) | `Concentration/EmpiricalSecondMoment.lean`, for functions bounded by any `M`; the function `0` need not be in the class. The contraction step is `Moments/CenteredContraction.lean`, for independent points with different laws and any Lipschitz functions |
+| 13.21 (risk bounds) | done, corrected: `Probability/VCExcessRisk.lean`, for any class of sets and any comparison set `A₀`; no measurability of the rule. The VC dimension of the sets of errors is `Combinatorics/VCDimImage.lean`. Kept: a countable class, because the suprema must be measurable; the number `9 · 10⁸`, because no caller needs a small constant; `h ≤ 1`, because the condition for a larger `h` implies the one for `1` and the radius is compared with `1`. The step from deviations to minimizers is general: `measureReal_pi_exists_average_le_neg_le` in `WeightedSupremum.lean` |
 | 14.1–14.10, Exercise 14.4 (Φ-entropies, Φ-Sobolev) | **done**, see below |
 | 15.1, 15.2 | **done**, see below |
 | 15.3–15.13, 15.15, Exercises 15.1, 15.3–15.5 | **done**, see below |

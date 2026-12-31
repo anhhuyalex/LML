@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Combinatorics.SetFamily.VCDimSet
 import LeanMachineLearning.ForMathlib.Combinatorics.FatShatteringExamples
+import LeanMachineLearning.ForMathlib.Combinatorics.VCDimImage
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
@@ -27,7 +28,6 @@ exactly `d`, whatever the function `g` is. Half-spaces and balls are of this for
 
 ## Main results
 
-* `Set.vcDimSet_image_compl`: the complements of a class have the same VC dimension.
 * `Set.vcDimSet_image_setOf_nonneg_add`, `Set.vcDimSet_image_setOf_pos_add`: level sets.
 * `Set.vcDimSet_range_setOf_le_dual`, `Set.vcDimSet_range_setOf_le_inner`: half-spaces.
 * `Set.vcDimSet_range_closedBall`, `Set.vcDimSet_setOf_closedBall`: balls.
@@ -44,19 +44,6 @@ open Finset Module
 open scoped RealInnerProductSpace
 
 namespace Set
-
-/-- The complements of the sets of a class shatter the same finite sets as the class, so they have
-the same VC dimension. -/
-theorem vcDimSet_image_compl {X : Type*} (C : Set (Set X)) :
-    (compl '' C).vcDimSet = C.vcDimSet := by
-  classical
-  have key (D : Set (Set X)) : D.vcDimSet ≤ (compl '' D).vcDimSet := by
-    refine vcDimSet_le_iff.2 fun s hs ↦ card_le_vcDimSet fun u _ ↦ ?_
-    obtain ⟨A, hA, h⟩ := hs (s \ u) Finset.sdiff_subset
-    refine ⟨Aᶜ, mem_image_of_mem _ hA, fun x hx ↦ ?_⟩
-    simp [h x hx, hx]
-  refine le_antisymm ?_ (key C)
-  simpa only [compl_compl_image] using key (compl '' C)
 
 section LevelSets
 

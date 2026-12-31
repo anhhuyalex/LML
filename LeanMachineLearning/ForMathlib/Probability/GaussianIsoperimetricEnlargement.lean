@@ -14,6 +14,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Topology.MetricSpace.ThickenedIndicator
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Probability.Distributions.Gaussian.Cdf
+import TauCeti.Probability.Distributions.Gaussian.Quantile
 import TauCeti.Topology.MetricSpace.Thickening
 import TauCeti.Topology.Order.LocalMonotone
 
@@ -58,13 +59,6 @@ namespace ProbabilityTheory
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
   {μ : Measure E} [IsProbabilityMeasure μ] {A : Set E}
-
-/-- The standard Gaussian distribution function takes all values in `(0, 1)`. -/
-private lemma exists_cdf_gaussianReal_eq {m : ℝ} (hm : m ∈ Ioo 0 1) :
-    ∃ z, cdf (gaussianReal 0 1) z = m :=
-  mem_range_of_exists_le_of_exists_ge (lipschitzWith_cdf_gaussianReal 0 one_ne_zero).continuous
-    ((tendsto_cdf_atBot _).eventually_le_const hm.1).exists
-    ((tendsto_cdf_atTop _).eventually_const_le hm.2).exists
 
 /-- Bobkov's inequality for an affine function of the distance to `A` between two enlargements. -/
 private lemma exists_gaussianIsoperimetricProfile_le_mul_measureReal
@@ -235,23 +229,24 @@ theorem cdf_gaussianReal_add_le_measureReal_cthickening
   have haG (s : ℝ) : cdf (gaussianReal 0 1) a ≤ μ.real (cthickening s A) :=
     ha.trans (measureReal_mono (self_subset_cthickening A))
   have hstrict := strictMono_cdf_gaussianReal 0 (one_ne_zero (α := NNReal))
-  choose! b hb using fun s (hs : s ∈ Icc 0 t) =>
-    exists_cdf_gaussianReal_eq ⟨hpos.trans_le (haG s), (hG hs.2).trans_lt h1⟩
+  have hb (s : ℝ) (hs : s ∈ Icc 0 t) := cdf_quantile_gaussianReal 0 one_ne_zero
+    ⟨hpos.trans_le (haG s), (hG hs.2).trans_lt h1⟩
   have h0 : (0 : ℝ) ∈ Icc 0 t := ⟨le_rfl, ht⟩
   have ht' : t ∈ Icc 0 t := ⟨ht, le_rfl⟩
-  have key := add_le_of_gaussianPDFReal_mul_sub_le (a := b) (c₀ := gaussianPDFReal 0 1 0) ht
+  have key := add_le_of_gaussianPDFReal_mul_sub_le (c₀ := gaussianPDFReal 0 1 0) ht
     (fun s hs s' hs' h => hstrict.le_iff_le.1 (by rw [hb s hs, hb s' hs']; exact hG h))
     fun y hy x hx hyx => by
       obtain ⟨m, hm, hle⟩ := exists_gaussianIsoperimetricProfile_le_mul_measureReal hμ hy.1 hyx
-      obtain ⟨z, rfl⟩ := exists_cdf_gaussianReal_eq ⟨(hpos.trans_le (haG y)).trans_le hm.1,
-        hm.2.trans_lt ((hG hx.2).trans_lt h1)⟩
+      obtain ⟨z, rfl⟩ : ∃ z, cdf (gaussianReal 0 1) z = m := ⟨_, cdf_quantile_gaussianReal 0
+        one_ne_zero ⟨(hpos.trans_le (haG y)).trans_le hm.1,
+          hm.2.trans_lt ((hG hx.2).trans_lt h1)⟩⟩
       rw [← hb y hy, ← hb x hx] at hm hle
       rw [gaussianIsoperimetricProfile_cdf] at hle
       exact ⟨z, ⟨hstrict.le_iff_le.1 hm.1, hstrict.le_iff_le.1 hm.2⟩, hle⟩
   rw [← hb t ht']
   refine hstrict.monotone (le_trans ?_ key)
-  have hab : a ≤ b 0 := hstrict.le_iff_le.1 ((haG 0).trans_eq (hb 0 h0).symm)
-  linarith
+  have hab := hstrict.le_iff_le.1 ((haG 0).trans_eq (hb 0 h0).symm)
+  linarith only [hab]
 
 /-- **Bobkov's inequality implies the Gaussian isoperimetric theorem** (Boucheron, Lugosi and
 Massart, Theorem 10.15): the version of
@@ -296,7 +291,8 @@ theorem ofReal_gaussianIsoperimetricProfile_le_liminf_measure_thickening_sdiff
   rcases (measureReal_le_one (μ := μ) (s := A)).eq_or_lt with h1 | h1
   · rw [h1, gaussianIsoperimetricProfile_one, ENNReal.ofReal_zero]
     exact zero_le
-  obtain ⟨a, ha⟩ := exists_cdf_gaussianReal_eq ⟨h0, h1⟩
+  obtain ⟨a, ha⟩ : ∃ a, cdf (gaussianReal 0 1) a = μ.real A :=
+    ⟨_, cdf_quantile_gaussianReal 0 one_ne_zero ⟨h0, h1⟩⟩
   rw [← ha, gaussianIsoperimetricProfile_cdf,
     ← (tendsto_ofReal_cdf_gaussianReal_add_sub_div a).liminf_eq]
   refine liminf_le_liminf ?_

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnionBound
 import LeanMachineLearning.ForMathlib.Probability.IidLogSumExpLargeDeviations
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureConvergence
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MaximumLowerBound
@@ -339,11 +340,10 @@ theorem tendsto_measureReal_forall_lt_spike_gaussian_zero
     (ht : t < 1) :
     Tendsto (fun n => (Measure.pi fun _ : κ n => gaussianReal 0 1).real
       {g | ∀ j, j ≠ i₀ n → g j < g (i₀ n) + t * √(2 * log (Fintype.card (κ n)))}) l (𝓝 0) := by
-  have h := (tendsto_measureReal_forall_lt_gaussian hκ (s := (1 + t) / 2)
-    (by linarith)).add (tendsto_measureReal_abs_eval_ge hκ i₀ (c := (1 - t) / 2) (by linarith))
-  rw [add_zero] at h
-  refine squeeze_zero (fun _ => measureReal_nonneg) (fun n => ?_) h
-  refine (measureReal_mono fun g hg => ?_).trans (measureReal_union_le _ _)
+  refine tendsto_measureReal_zero_of_subset (tendsto_measureReal_union_zero
+    (tendsto_measureReal_forall_lt_gaussian hκ (s := (1 + t) / 2) (by linarith))
+    (tendsto_measureReal_abs_eval_ge hκ i₀ (c := (1 - t) / 2) (by linarith)))
+    (.of_forall fun n g hg => ?_)
   by_contra h
   rw [Set.mem_union, not_or] at h
   simp only [Set.mem_ofPred_eq, not_forall, not_lt, not_le] at h

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.Moments.Variance
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableISup
 import LeanMachineLearning.ForMathlib.Order.ConditionallyCompleteLattice.RealSupBounds
 import LeanMachineLearning.ForMathlib.Probability.OneSidedEfronStein
 import Mathlib.Algebra.Order.Chebyshev
@@ -67,10 +68,6 @@ private theorem abs_sum_le_sqrt {κ : Type*} [Fintype κ] {u : T → κ → ℝ}
 
 variable [Countable T]
 
-private theorem measurable_iSup_sum (hf : ∀ t i, Measurable (f t i)) :
-    Measurable fun x : ∀ i, α i ↦ ⨆ t, ∑ i, f t i (x i) :=
-  .iSup fun t ↦ Finset.measurable_fun_sum _ fun i _ ↦ (hf t i).comp (measurable_pi_apply i)
-
 private theorem measurable_iSup_sum_sq (hf : ∀ t i, Measurable (f t i)) :
     Measurable fun x : ∀ i, α i ↦ ⨆ t, ∑ i, ENNReal.ofReal (f t i (x i) ^ 2) :=
   .iSup fun t ↦ Finset.measurable_fun_sum _ fun i _ ↦
@@ -90,7 +87,7 @@ theorem evariance_iSup_sum_pi_le_sum_lintegral_iSup_sq (hf : ∀ t i, Measurable
   · exact htop ▸ le_top
   have hfin (i : ι) : ∀ᵐ y ∂P i, ⨆ t, ENNReal.ofReal (f t i y ^ 2) ≠ ⊤ :=
     (ae_lt_top (hm i) (ENNReal.sum_ne_top.1 htop i (Finset.mem_univ i))).mono fun _ h ↦ h.ne
-  refine (evariance_pi_le_sum_lintegral_sub_sq (measurable_iSup_sum hf)
+  refine (evariance_pi_le_sum_lintegral_sub_sq (measurable_iSup_sum_pi hf Finset.univ)
     (a := fun i x ↦ ⨆ t, ∑ j ∈ Finset.univ.erase i, f t j (x j)) (fun i ↦ .iSup fun t ↦
       Finset.measurable_fun_sum _ fun j _ ↦ (hf t j).comp (measurable_pi_apply j))
     fun i x y ↦ iSup_congr fun t ↦ Finset.sum_congr rfl fun j hj ↦ ?_).trans
@@ -180,7 +177,7 @@ theorem evariance_iSup_sum_pi_le (hf : ∀ t i, Measurable (f t i))
       ∫⁻ x, ⨆ t, ∑ i, ENNReal.ofReal (f t i (x i) ^ 2) ∂Measure.pi P + σ := by
     rw [lintegral_add_right _ measurable_const, lintegral_const, measure_univ, mul_one]
   rw [← hW]
-  refine evariance_pi_le_lintegral_of_sum_lintegral_le (measurable_iSup_sum hf) ?_
+  refine evariance_pi_le_lintegral_of_sum_lintegral_le (measurable_iSup_sum_pi hf Finset.univ) ?_
   filter_upwards [hfin, ae_all_iff.2 fun i ↦ TauCeti.ae_ae_pi_update P i hfin] with x hx hy
   set M := (⨆ t, ∑ i, ENNReal.ofReal (f t i (x i) ^ 2)).toReal with hM
   have hb (i : ι) : ∀ᵐ y ∂P i, BddAbove (range fun t ↦ ∑ j, f t j (update x i y j)) :=
@@ -246,7 +243,7 @@ theorem memLp_and_variance_iSup_sum_pi_le_of_abs_le [Nonempty T] (hf : ∀ t i, 
       rw [ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ integral_nonneg fun _ ↦ sq_nonneg _]
       exact Finset.sum_congr rfl fun i _ ↦
         (ofReal_integral_eq_lintegral_ofReal (h2 t i) (ae_of_all _ fun _ ↦ sq_nonneg _)).symm
-  exact ⟨(evariance_lt_top_iff_memLp (measurable_iSup_sum hf).aestronglyMeasurable).1
+  exact ⟨(evariance_lt_top_iff_memLp (measurable_iSup_sum_pi hf Finset.univ).aestronglyMeasurable).1
     (h.trans_lt ENNReal.ofReal_lt_top),
     ENNReal.toReal_le_of_le_ofReal (add_nonneg (integral_nonneg hS0) hv0) h⟩
 
@@ -410,7 +407,7 @@ theorem memLp_and_variance_iSup_sum_pi_le (hf : ∀ t i, Measurable (f t i)) (hb
     hZ.sub (memLp_iSup_sum hf hb h2 (Finset.univ.erase i))
   have hD1 (i : ι) := (hD i).integrable one_le_two
   refine ⟨hZ, ?_⟩
-  refine (memLp_and_variance_pi_le_integral_of_sum_sq_sub_le (measurable_iSup_sum hf)
+  refine (memLp_and_variance_pi_le_integral_of_sum_sq_sub_le (measurable_iSup_sum_pi hf Finset.univ)
     (a := fun i x ↦ ⨆ t, ∑ j ∈ Finset.univ.erase i, f t j (x j))
     (integrable_finsetSum _ fun i _ ↦ (hD i).integrable_sq) (fun i ↦ .iSup fun t ↦
       Finset.measurable_fun_sum _ fun j _ ↦ (hf t j).comp (measurable_pi_apply j))

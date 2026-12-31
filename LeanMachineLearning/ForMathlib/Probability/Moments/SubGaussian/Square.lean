@@ -5,12 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponential
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
+import LeanMachineLearning.ForMathlib.Probability.Moments.TailMoment
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 public import TauCeti.Probability.Moments.SubGaussian.ExponentialMoments
+public import TauCeti.Probability.Moments.SubGamma
+import TauCeti.Probability.Concentration.SubgaussianTail
+import TauCeti.Probability.Moments.Bernstein.Moment
+import TauCeti.Probability.Moments.SubGaussian.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Real
 
 /-!
@@ -18,78 +22,32 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 
 Talagrand, Appendix A.9. If `X` has a sub-Gaussian mgf with parameter `c` under a probability
 measure `μ`, then `X ^ 2 - 𝔼 X ^ 2` has a sub-exponential mgf with variance parameter
-`800 c ^ 2` and scale parameter `8 c`.
+`32 c ^ 2` and scale parameter `4 c`. The proof bounds the even moments of `X` and applies
+Bernstein's inequality under moment conditions, which gives the sub-gamma form.
 
-* `Real.exp_le_one_add_add_sq_div_two_mul_exp_abs`: `exp u ≤ 1 + u + u ^ 2 / 2 * exp |u|`.
 * `ProbabilityTheory.HasSubgaussianMGF.integrable_and_integral_le_of_le_mul_exp_sq`: the integral of
   a function that is dominated by `exp (s X ^ 2)`.
 * `ProbabilityTheory.HasSubgaussianMGF.integrable_exp_sq_div_and_integral_le`:
   `exp (X ^ 2 / (4 c))` is integrable with `𝔼 exp (X ^ 2 / (4 c)) ≤ √2`.
-* `ProbabilityTheory.HasSubgaussianMGF.hasSubexponentialMGF_sq_sub_integral`: the main statement.
+* `ProbabilityTheory.HasSubgaussianMGF.integrable_and_integral_pow_two_mul_le`: even moments.
+* `ProbabilityTheory.HasSubgaussianMGF.hasSubgammaMGF_sq_sub_integral` and
+  `ProbabilityTheory.HasSubgaussianMGF.hasSubgammaMGF_integral_sub_sq`: the two sub-gamma bounds.
+* `ProbabilityTheory.HasSubgaussianMGF.hasSubexponentialMGF_sq_sub_integral`: the sub-exponential
+  form.
+* `ProbabilityTheory.HasSubgaussianMGF.measureReal_abs_sum_sq_sub_integral_ge_le_exp`: the tail of
+  a sum of independent centered squares.
+
+## References
+
+* M. Talagrand, *Mean Field Models for Spin Glasses, Volume I*, Springer (2011), Appendix A.9.
+* S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities*, Oxford University Press
+  (2013), Theorems 2.1 and 2.10.
 -/
 
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory
-open scoped NNReal ENNReal
-
-/-- The pointwise estimates behind the sub-exponential bound for `x ^ 2 - m`, valid when
-`0 ≤ m ≤ c` and `8 c |t| ≤ 1`. -/
-private theorem exp_mul_sq_sub_le_and_le {x m c t : ℝ} (hc : 0 < c) (hm0 : 0 ≤ m) (hmc : m ≤ c)
-    (ht : 8 * c * |t| ≤ 1) :
-    Real.exp (t * (x ^ 2 - m)) ≤
-      1 + t * (x ^ 2 - m) + 148 * t ^ 2 * c ^ 2 * Real.exp (x ^ 2 / (4 * c)) ∧
-    Real.exp (t * (x ^ 2 - m)) ≤ 2 * Real.exp (x ^ 2 / (4 * c)) := by
-  set u : ℝ := x ^ 2 / (8 * c) with hu
-  have hu0 : 0 ≤ u := by positivity
-  have hx2 : x ^ 2 = 8 * c * u := by rw [hu]; field_simp
-  have hexp2 : Real.exp (x ^ 2 / (4 * c)) = Real.exp u * Real.exp u := by
-    rw [← Real.exp_add]; congr 1; rw [hu]; field_simp; ring
-  have hY : |x ^ 2 - m| ≤ x ^ 2 + m := abs_le.2 ⟨by linarith [sq_nonneg x], by linarith⟩
-  have habs0 : 0 ≤ |t| := abs_nonneg t
-  have hct : |t| * (8 * c) ≤ 1 := by linarith
-  have htY : |t * (x ^ 2 - m)| ≤ u + 1 / 8 := by
-    rw [abs_mul]
-    calc |t| * |x ^ 2 - m| ≤ |t| * (x ^ 2 + m) := mul_le_mul_of_nonneg_left hY habs0
-      _ = |t| * (8 * c) * u + |t| * m := by rw [hx2]; ring
-      _ ≤ 1 * u + |t| * c := by
-          gcongr
-      _ ≤ u + 1 / 8 := by linarith
-  have he8 : Real.exp (1 / 8) ≤ 8 / 7 := by
-    have h1 := Real.add_one_le_exp (-(1 / 8 : ℝ))
-    have h2 : Real.exp (1 / 8) * Real.exp (-(1 / 8)) = 1 := by rw [← Real.exp_add]; simp
-    linarith [mul_le_mul_of_nonneg_left h1 (Real.exp_pos (1 / 8)).le]
-  have hu2 : u ^ 2 ≤ 2 * Real.exp u := by
-    linarith [Real.quadratic_le_exp_of_nonneg hu0]
-  have hone : 1 ≤ Real.exp u := Real.one_le_exp hu0
-  have hexpa : Real.exp |t * (x ^ 2 - m)| ≤ Real.exp u * (8 / 7) :=
-    (Real.exp_le_exp.2 htY).trans (by rw [Real.exp_add]; gcongr)
-  have hY2 : (x ^ 2 - m) ^ 2 ≤ 258 * c ^ 2 * Real.exp u := by
-    have h1 : (x ^ 2 - m) ^ 2 ≤ 2 * (x ^ 2) ^ 2 + 2 * m ^ 2 := by linarith [sq_nonneg (x ^ 2 + m)]
-    have h2 : (x ^ 2) ^ 2 = 64 * c ^ 2 * u ^ 2 := by rw [hx2]; ring
-    have h3 : m ^ 2 ≤ c ^ 2 := pow_le_pow_left₀ hm0 hmc 2
-    calc (x ^ 2 - m) ^ 2 ≤ 2 * (64 * c ^ 2 * u ^ 2) + 2 * c ^ 2 := by linarith
-      _ ≤ 2 * (64 * c ^ 2 * (2 * Real.exp u)) + 2 * (c ^ 2 * Real.exp u) := by
-          gcongr
-          exact le_mul_of_one_le_right (sq_nonneg c) hone
-      _ = 258 * c ^ 2 * Real.exp u := by ring
-  constructor
-  · have hb := Real.exp_le_one_add_add_sq_div_two_mul_exp_abs (t * (x ^ 2 - m))
-    refine hb.trans ?_
-    have hrem : (t * (x ^ 2 - m)) ^ 2 / 2 * Real.exp |t * (x ^ 2 - m)| ≤
-        148 * t ^ 2 * c ^ 2 * Real.exp (x ^ 2 / (4 * c)) := by
-      rw [hexp2, mul_pow]
-      calc t ^ 2 * (x ^ 2 - m) ^ 2 / 2 * Real.exp |t * (x ^ 2 - m)|
-          ≤ t ^ 2 * (258 * c ^ 2 * Real.exp u) / 2 * (Real.exp u * (8 / 7)) := by
-            gcongr
-        _ ≤ 148 * t ^ 2 * c ^ 2 * (Real.exp u * Real.exp u) := by
-            linarith [mul_nonneg (mul_nonneg (sq_nonneg t) (sq_nonneg c))
-              (mul_nonneg (Real.exp_pos u).le (Real.exp_pos u).le)]
-    linarith
-  · refine (Real.exp_le_exp.2 (le_abs_self _)).trans ?_
-    refine hexpa.trans ?_
-    rw [hexp2]
-    linarith [mul_le_mul_of_nonneg_left hone (Real.exp_pos u).le, Real.exp_pos u]
+open scoped NNReal ENNReal Nat
 
 namespace ProbabilityTheory
 
@@ -134,66 +92,137 @@ theorem HasSubgaussianMGF.integrable_exp_sq_div_and_integral_le {X : Ω → ℝ}
   simp only [one_div_mul_eq_div, hhalf, hsqrt] at hi hle
   exact ⟨hi, hle⟩
 
+/-- **Even moments of a sub-Gaussian variable**: `𝔼 X ^ (2 k) ≤ 2 k! (2 c) ^ k` for `k ≥ 1`. -/
+theorem HasSubgaussianMGF.integrable_and_integral_pow_two_mul_le [IsFiniteMeasure μ] {X : Ω → ℝ}
+    {c : ℝ≥0} (h : HasSubgaussianMGF X c μ) {k : ℕ} (hk : 1 ≤ k) :
+    Integrable (fun ω ↦ X ω ^ (2 * k)) μ ∧
+      ∫ ω, X ω ^ (2 * k) ∂μ ≤ 2 * k ! * (2 * c) ^ k := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · have h0 : (fun ω ↦ X ω ^ (2 * k)) =ᵐ[μ] 0 :=
+      (ae_eq_zero_of_hasSubgaussianMGF_zero h).mono fun ω hω ↦ by
+        simp [hω, Nat.one_le_iff_ne_zero.1 hk]
+    exact ⟨(integrable_zero _ _ _).congr h0.symm, by
+      rw [integral_congr_ae h0]; simp [Nat.one_le_iff_ne_zero.1 hk]⟩
+  · exact integral_pow_le_of_measureReal_abs_ge_le h.aemeasurable (by positivity)
+      (fun u hu ↦ (h.measureReal_abs_ge_le hu.le).trans_eq (by rw [neg_div])) hk
+
+/-- The centered square of a sub-Gaussian variable is sub-gamma on both sides, by Bernstein's
+inequality under moment conditions. -/
+private theorem HasSubgaussianMGF.hasSubgammaMGF_sq_aux [IsProbabilityMeasure μ] {X : Ω → ℝ}
+    {c : ℝ≥0} (h : HasSubgaussianMGF X c μ) :
+    TauCeti.HasSubgammaMGF (fun ω ↦ X ω ^ 2 - ∫ ω', X ω' ^ 2 ∂μ) (16 * c ^ 2) (2 * c) μ ∧
+      TauCeti.HasSubgammaMGF (fun ω ↦ ∫ ω', X ω' ^ 2 ∂μ - X ω ^ 2) (16 * c ^ 2) 0 μ := by
+  have hm : AEMeasurable (fun ω ↦ X ω ^ 2) μ := h.aemeasurable.pow_const 2
+  have hpow {q : ℕ} (hq : 1 ≤ q) :
+      ∫⁻ ω, ENNReal.ofReal ((X ω ^ 2) ^ q) ∂μ ≤ ((2 * q ! * (2 * c) ^ q : ℝ≥0) : ℝ≥0∞) := by
+    obtain ⟨hi, hle⟩ := h.integrable_and_integral_pow_two_mul_le hq
+    simp only [← pow_mul]
+    rw [← ofReal_integral_eq_lintegral_ofReal hi
+      (ae_of_all _ fun ω ↦ (even_two_mul q).pow_nonneg _), ← ENNReal.ofReal_coe_nnreal]
+    exact ENNReal.ofReal_le_ofReal (by exact_mod_cast hle)
+  have h2 : ∫⁻ ω, ENNReal.ofReal ((X ω ^ 2) ^ 2) ∂μ ≤ ((16 * c ^ 2 : ℝ≥0) : ℝ≥0∞) :=
+    (hpow one_le_two).trans_eq (by congr 1; rw [Nat.factorial_two]; push_cast; ring)
+  constructor
+  · have := iIndepFun.hasSubgammaMGF_sum_sub_of_moment_le (X := fun (_ : Unit) ω ↦ X ω ^ 2)
+      (s := Finset.univ) (v := 16 * c ^ 2) (c := 2 * c) .of_subsingleton (fun _ _ ↦ hm)
+      (by simpa using h2) fun q hq ↦ ?_
+    · simpa using this
+    · obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le' (show 2 ≤ q by lia)
+      simp only [max_eq_left (sq_nonneg _), Finset.univ_unique, Finset.sum_singleton]
+      refine (hpow (by lia)).trans_eq ?_
+      congr 1
+      rw [Nat.add_sub_cancel, pow_add, eq_div_iff two_ne_zero]
+      ring
+  · have := iIndepFun.hasSubgammaMGF_sum_sub_of_moment_le (X := fun (_ : Unit) ω ↦ -X ω ^ 2)
+      (s := Finset.univ) (v := 16 * c ^ 2) (c := 0) .of_subsingleton (fun _ _ ↦ hm.neg)
+      (by simpa using h2) fun q hq ↦ ?_
+    · simpa [integral_neg, neg_add_eq_sub] using this
+    · have h0 (ω : Ω) : max (-X ω ^ 2) 0 = 0 := max_eq_right (neg_nonpos.2 (sq_nonneg _))
+      simp [h0, show q ≠ 0 by lia]
+
+/-- **The centered square of a sub-Gaussian variable is sub-gamma.** If `X` is sub-Gaussian with
+parameter `c`, then `X ^ 2 - 𝔼 X ^ 2` is sub-gamma with variance factor `16 c ^ 2` and scale
+`2 c`. -/
+theorem HasSubgaussianMGF.hasSubgammaMGF_sq_sub_integral [IsProbabilityMeasure μ] {X : Ω → ℝ}
+    {c : ℝ≥0} (h : HasSubgaussianMGF X c μ) :
+    TauCeti.HasSubgammaMGF (fun ω ↦ X ω ^ 2 - ∫ ω', X ω' ^ 2 ∂μ) (16 * c ^ 2) (2 * c) μ :=
+  h.hasSubgammaMGF_sq_aux.1
+
+/-- If `X` is sub-Gaussian with parameter `c`, then the lower tail of `X ^ 2` is Gaussian:
+`𝔼 X ^ 2 - X ^ 2` is sub-gamma with variance factor `16 c ^ 2` and scale `0`. -/
+theorem HasSubgaussianMGF.hasSubgammaMGF_integral_sub_sq [IsProbabilityMeasure μ] {X : Ω → ℝ}
+    {c : ℝ≥0} (h : HasSubgaussianMGF X c μ) :
+    TauCeti.HasSubgammaMGF (fun ω ↦ ∫ ω', X ω' ^ 2 ∂μ - X ω ^ 2) (16 * c ^ 2) 0 μ :=
+  h.hasSubgammaMGF_sq_aux.2
+
 /-- **The centered square of a sub-Gaussian variable is sub-exponential.** If `X` has a
 sub-Gaussian mgf with parameter `c` under a probability measure `μ`, then `X ^ 2 - 𝔼 X ^ 2` has a
-sub-exponential mgf with parameters `(800 c ^ 2, 8 c)`. -/
+sub-exponential mgf with parameters `(32 c ^ 2, 4 c)`. -/
 theorem HasSubgaussianMGF.hasSubexponentialMGF_sq_sub_integral [IsProbabilityMeasure μ]
     {X : Ω → ℝ} {c : ℝ≥0} (h : HasSubgaussianMGF X c μ) :
-    HasSubexponentialMGF (fun ω => X ω ^ 2 - ∫ ω', X ω' ^ 2 ∂μ) (800 * (c : ℝ) ^ 2) (8 * c) μ := by
-  rcases eq_or_ne c 0 with rfl | hc
-  · have hX0 : X =ᵐ[μ] 0 :=
-      ae_eq_zero_of_hasSubgaussianMGF_zero (by simpa using h)
-    refine ((HasSubexponentialMGF.zero (b := 0) (μ := μ)).congr ?_).mono (by simp) (by simp)
-    filter_upwards [hX0] with ω hω
-    rw [integral_congr_ae (g := fun _ => 0) (hX0.mono fun ω hω => by simp [hω])]
-    simp [hω]
-  have hc0 : (0 : ℝ) < c := by positivity
-  obtain ⟨hEi, hEv⟩ := h.integrable_exp_sq_div_and_integral_le hc
-  have hsqi : Integrable (fun ω => X ω ^ 2) μ := by simpa using (h.memLp 2).integrable_sq
-  set m : ℝ := ∫ ω', X ω' ^ 2 ∂μ with hm
-  have hm0 : 0 ≤ m := integral_nonneg fun ω => sq_nonneg _
-  have hmc : m ≤ c := h.integral_sq_le
-  have hYi : Integrable (fun ω => X ω ^ 2 - m) μ := hsqi.sub (integrable_const m)
-  have hY0 : ∫ ω, (X ω ^ 2 - m) ∂μ = 0 := by
-    rw [integral_sub hsqi (integrable_const m), integral_const]; simp [hm]
-  have hmeasY : AEStronglyMeasurable (fun ω => X ω ^ 2 - m) μ := hYi.aestronglyMeasurable
-  have hexpmeas : ∀ t : ℝ, AEStronglyMeasurable (fun ω => Real.exp (t * (X ω ^ 2 - m))) μ :=
-    fun t => Real.continuous_exp.comp_aestronglyMeasurable (hmeasY.const_mul t)
-  have hint : ∀ t : ℝ, 8 * (c : ℝ) * |t| ≤ 1 →
-      Integrable (fun ω => Real.exp (t * (X ω ^ 2 - m))) μ := fun t ht => by
-    refine Integrable.mono' (hEi.const_mul 2) (hexpmeas t) (Filter.Eventually.of_forall fun ω => ?_)
-    rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-    exact (exp_mul_sq_sub_le_and_le hc0 hm0 hmc ht).2
-  refine ⟨fun t ht => hint t ht, fun t ht => ?_⟩
-  have hbound : Integrable (fun ω => 1 + t * (X ω ^ 2 - m) +
-      148 * t ^ 2 * c ^ 2 * Real.exp (X ω ^ 2 / (4 * c))) μ :=
-    ((integrable_const (1 : ℝ)).add (hYi.const_mul t)).add (hEi.const_mul _)
-  calc mgf (fun ω => X ω ^ 2 - m) μ t
-      = ∫ ω, Real.exp (t * (X ω ^ 2 - m)) ∂μ := rfl
-    _ ≤ ∫ ω, (1 + t * (X ω ^ 2 - m) +
-        148 * t ^ 2 * c ^ 2 * Real.exp (X ω ^ 2 / (4 * c))) ∂μ :=
-        integral_mono (hint t ht) hbound fun ω => (exp_mul_sq_sub_le_and_le hc0 hm0 hmc ht).1
-    _ = 1 + 148 * t ^ 2 * c ^ 2 * ∫ ω, Real.exp (X ω ^ 2 / (4 * c)) ∂μ := by
-        have h1 : Integrable (fun ω => 1 + t * (X ω ^ 2 - m)) μ :=
-          (integrable_const (1 : ℝ)).add (hYi.const_mul t)
-        have h2 : Integrable (fun ω => 148 * t ^ 2 * c ^ 2 * Real.exp (X ω ^ 2 / (4 * c))) μ :=
-          hEi.const_mul _
-        rw [integral_add h1 h2, integral_add (integrable_const (1 : ℝ)) (hYi.const_mul t),
-          integral_const_mul, integral_const_mul, hY0]
-        simp
-    _ ≤ 1 + 148 * t ^ 2 * c ^ 2 * (3 / 2) := by
-        gcongr
-        exact hEv.trans (by
-          rw [Real.sqrt_le_left (by norm_num)]; norm_num)
-    _ ≤ Real.exp (800 * c ^ 2 * t ^ 2 / 2) := by
-        refine le_trans ?_ (Real.add_one_le_exp _)
-        nlinarith [mul_nonneg (sq_nonneg t) (sq_nonneg (c : ℝ))]
+    HasSubexponentialMGF (fun ω => X ω ^ 2 - ∫ ω', X ω' ^ 2 ∂μ) (32 * (c : ℝ) ^ 2) (4 * c) μ := by
+  have key (t : ℝ) (ht : 4 * (c : ℝ) * |t| ≤ 1) :
+      Integrable (fun ω ↦ Real.exp (t * (X ω ^ 2 - ∫ ω', X ω' ^ 2 ∂μ))) μ ∧
+        mgf (fun ω ↦ X ω ^ 2 - ∫ ω', X ω' ^ 2 ∂μ) μ t ≤ Real.exp (32 * c ^ 2 * t ^ 2 / 2) := by
+    rcases le_total 0 t with h0 | h0
+    · rw [abs_of_nonneg h0] at ht
+      have hct : ((2 * c : ℝ≥0) : ℝ) * t < 1 := by push_cast; linarith
+      refine ⟨h.hasSubgammaMGF_sq_sub_integral.integrable_exp_mul h0 hct,
+        (h.hasSubgammaMGF_sq_sub_integral.mgf_le h0 hct).trans (Real.exp_le_exp.2 ?_)⟩
+      push_cast at hct ⊢
+      rw [div_le_iff₀ (by linarith)]
+      nlinarith [mul_nonneg (sq_nonneg ((c : ℝ) * t)) (sub_nonneg.2 ht)]
+    · rw [abs_of_nonpos h0] at ht
+      have h0' : 0 ≤ -t := neg_nonneg.2 h0
+      have hct : ((0 : ℝ≥0) : ℝ) * -t < 1 := by simp
+      have he (ω : Ω) : -t * (∫ ω', X ω' ^ 2 ∂μ - X ω ^ 2) =
+          t * (X ω ^ 2 - ∫ ω', X ω' ^ 2 ∂μ) := by ring
+      have h1 := h.hasSubgammaMGF_integral_sub_sq.integrable_exp_mul h0' hct
+      have h2 := h.hasSubgammaMGF_integral_sub_sq.mgf_le h0' hct
+      simp only [mgf, he] at h1 h2
+      refine ⟨h1, h2.trans (Real.exp_le_exp.2 ?_)⟩
+      push_cast
+      rw [neg_sq, zero_mul, sub_zero]
+      linarith [mul_nonneg (sq_nonneg (c : ℝ)) (sq_nonneg t)]
+  exact ⟨fun t ht ↦ (key t ht).1, fun t ht ↦ (key t ht).2⟩
+
+/-- **Bernstein's inequality for a sum of centered squares.** Let `Z i`, `i ∈ J`, be independent and
+sub-Gaussian with parameters `c i ≤ b`. Then for `s ≥ 0`
+`ℙ(s ≤ |∑ i ∈ J, (Z i ^ 2 - 𝔼 Z i ^ 2)|) ≤ 2 exp (-s ^ 2 / (32 ∑ i ∈ J, c i ^ 2 + 4 b s))`. -/
+theorem HasSubgaussianMGF.measureReal_abs_sum_sq_sub_integral_ge_le_exp [IsProbabilityMeasure μ]
+    {ι : Type*} {Z : ι → Ω → ℝ} {c : ι → ℝ≥0} {b : ℝ≥0} (h_indep : iIndepFun Z μ) {J : Finset ι}
+    (h : ∀ i ∈ J, HasSubgaussianMGF (Z i) (c i) μ) (hb : ∀ i ∈ J, c i ≤ b) {s : ℝ} (hs : 0 ≤ s) :
+    μ.real {ω | s ≤ |∑ i ∈ J, (Z i ω ^ 2 - ∫ ω', Z i ω' ^ 2 ∂μ)|} ≤
+      2 * Real.exp (-(s ^ 2 / (32 * ∑ i ∈ J, (c i : ℝ) ^ 2 + 4 * b * s))) := by
+  have h1 := TauCeti.HasSubgammaMGF.sum_of_iIndepFun
+    (h_indep.comp (fun i x ↦ x ^ 2 - ∫ ω', Z i ω' ^ 2 ∂μ) fun i ↦
+      (measurable_id.pow_const 2).sub_const _) (s := J) (c₀ := 2 * b)
+    (fun i hi ↦ (h i hi).hasSubgammaMGF_sq_sub_integral) fun i hi ↦ by gcongr; exact hb i hi
+  have h2 := TauCeti.HasSubgammaMGF.sum_of_iIndepFun
+    (h_indep.comp (fun i x ↦ ∫ ω', Z i ω' ^ 2 ∂μ - x ^ 2) fun i ↦
+      (measurable_id.pow_const 2).const_sub _) (s := J) (c₀ := 2 * b)
+    (fun i hi ↦ (h i hi).hasSubgammaMGF_integral_sub_sq) fun _ _ ↦ zero_le
+  have hsub : {ω | s ≤ |∑ i ∈ J, (Z i ω ^ 2 - ∫ ω', Z i ω' ^ 2 ∂μ)|} ⊆
+      {ω | s ≤ ∑ i ∈ J, (Z i ω ^ 2 - ∫ ω', Z i ω' ^ 2 ∂μ)} ∪
+        {ω | s ≤ ∑ i ∈ J, (∫ ω', Z i ω' ^ 2 ∂μ - Z i ω ^ 2)} := fun ω hω ↦ by
+    refine (le_abs.1 (show s ≤ |_| from hω)).imp id fun h ↦ ?_
+    rw [← Finset.sum_neg_distrib] at h
+    simpa only [Set.mem_ofPred_eq, neg_sub] using h
+  refine (measureReal_mono hsub).trans ((measureReal_union_le _ _).trans ?_)
+  rw [two_mul]
+  refine add_le_add ((h1.measureReal_ge_le hs).trans_eq ?_) ((h2.measureReal_ge_le hs).trans_eq ?_)
+  all_goals
+    push_cast
+    rw [← Finset.mul_sum]
+    congr 3
+    ring
 
 /-- **Bernstein tail for sums of centered squares.** Let `Z i`, `i ∈ J`, be independent
 sub-Gaussian variables with common parameter `c`. Then for every real `s`
 `ℙ(s ≤ |∑ i ∈ J, (Z i ^ 2 - 𝔼 Z i ^ 2)|) ≤ 2 exp (-min (s ^ 2 / (1600 c ^ 2 |J|)) (s / (16 c)))`
-(for `s < 0` the right-hand side is at least `2`).
-No identical distribution is needed. -/
+(for `s < 0` the right-hand side is at least `2`). The bound
+`measureReal_abs_sum_sq_sub_integral_ge_le_exp` has better constants; this one is Talagrand's
+form. -/
 theorem HasSubgaussianMGF.measureReal_abs_sum_sq_sub_integral_ge_le [IsProbabilityMeasure μ]
     {ι : Type*} {Z : ι → Ω → ℝ} {c : ℝ≥0} (h_indep : iIndepFun Z μ)
     (h : ∀ i, HasSubgaussianMGF (Z i) c μ) (J : Finset ι) (s : ℝ) :
@@ -212,7 +241,8 @@ theorem HasSubgaussianMGF.measureReal_abs_sum_sq_sub_integral_ge_le [IsProbabili
     h_indep.comp (fun i x => x ^ 2 - ∫ ω', Z i ω' ^ 2 ∂μ) fun i =>
       (measurable_id.pow_const 2).sub_const _
   have hsum := HasSubexponentialMGF.sum_of_iIndepFun (b := 8 * (c : ℝ)) hind (V := fun _ => 800 *
-    (c : ℝ) ^ 2) J fun i _ => (h i).hasSubexponentialMGF_sq_sub_integral
+    (c : ℝ) ^ 2) J fun i _ => (h i).hasSubexponentialMGF_sq_sub_integral.mono (by gcongr; norm_num)
+      (by gcongr; norm_num)
   have := hsum.measure_abs_ge_le hs
   simpa only [Finset.sum_apply, Finset.sum_const, nsmul_eq_mul] using this
 

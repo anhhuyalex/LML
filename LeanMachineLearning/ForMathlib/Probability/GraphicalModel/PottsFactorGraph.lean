@@ -104,3 +104,5 @@ theorem betheFreeEntropy_coloring (β : ℝ) (hscope : ∀ a, (scope a).Nonempty
     congrArg log (hZia a i (mem_filter.1 ha).2), hcount]
   simp only [sub_mul, one_mul, sum_sub_distrib]
   ring
+
+end FactorGraph

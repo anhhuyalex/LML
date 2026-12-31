@@ -222,11 +222,9 @@ private theorem integrable_iSup_sum_and_iSup_sum_sub_sq (hfm : ∀ t i, Measurab
   have hFp (i : ι) : MemLp (fun z : ι → Z ↦ F i (z i)) 2 (Measure.pi μ) :=
     (hF i).comp_measurePreserving (measurePreserving_eval μ i)
   constructor
-  · refine integrable_iSup_of_abs_le (B := fun z ↦ ∑ i, F i (z i))
-      (fun t ↦ Measurable.aemeasurable (by have := hfm t; fun_prop))
-      (integrable_finsetSum _ fun i _ ↦ (hFp i).integrable one_le_two) ?_
-    filter_upwards [hae] with z hz t
-    exact (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ hz i t)
+  · exact integrable_iSup_sum (g := fun t i (z : ι → Z) ↦ f t i (z i))
+      (fun t i _ ↦ Measurable.aemeasurable (by have := hfm t; fun_prop))
+      (fun i _ ↦ (hFp i).integrable one_le_two) fun i _ ↦ hae.mono fun _ hz ↦ hz i
   · refine integrable_iSup_of_abs_le (B := fun p ↦ ∑ i, (F i (p.1 i) + F i (p.2 i)) ^ 2)
       (fun t ↦ Measurable.aemeasurable (by have := hfm t; fun_prop))
       (integrable_finsetSum _ fun i _ ↦ (((hFp i).comp_measurePreserving

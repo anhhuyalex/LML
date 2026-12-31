@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnionBound
 import LeanMachineLearning.ForMathlib.Order.Interval.UnitIoo
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPCompressedSensingStability
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrixNorm
@@ -440,21 +441,6 @@ private theorem norm_csAmp_succ_sub_le_of_approximation {ι κ : Type*} [Fintype
     ((h.isAmpDenoiser m).abs_deriv_le t) hx hz hW hν (by simp)
   simpa only [add_zero] using h'
 
-/-- An event covered by three events of vanishing probability has vanishing probability. -/
-private theorem tendsto_measureReal_of_subset_union₃ {Ω : ℕ → Type*}
-    [∀ N, MeasurableSpace (Ω N)] (μ : ∀ N, Measure (Ω N)) [∀ N, IsFiniteMeasure (μ N)]
-    {E A B C : ∀ N, Set (Ω N)} (h : ∀ᶠ N in atTop, E N ⊆ A N ∪ B N ∪ C N)
-    (hA : Tendsto (fun N => (μ N).real (A N)) atTop (𝓝 0))
-    (hB : Tendsto (fun N => (μ N).real (B N)) atTop (𝓝 0))
-    (hC : Tendsto (fun N => (μ N).real (C N)) atTop (𝓝 0)) :
-    Tendsto (fun N => (μ N).real (E N)) atTop (𝓝 0) := by
-  have hsum := (hA.add hB).add hC
-  simp only [add_zero] at hsum
-  refine squeeze_zero' (Eventually.of_forall fun _ => measureReal_nonneg) ?_ hsum
-  filter_upwards [h] with N hN
-  exact (measureReal_mono hN (measure_ne_top _ _)).trans ((measureReal_union_le _ _).trans
-    (add_le_add_left (measureReal_union_le _ _) _))
-
 /-- Few coordinates of an effective observation lie near the jumps when the smooth test function
 for that neighbourhood has a small average. -/
 private theorem inv_card_mul_sum_indicator_le {ι κ : Type*} [Fintype ι] [Fintype κ] {T : Set ℝ}
@@ -762,9 +748,9 @@ private theorem eventually_tendsto_measureReal_csAmp_dist (hα : 0 < α)
       h.tendsto_radius.eventually (eventually_le_nhds hτ)] with m hD hEm hem hρm
     have hν := tendsto_measureReal_csAmp_thickenedIndicator hα hn hmn hμx hμw (h.isAmpDenoiser m)
       t hτ (Metric.thickening τ (S t)) (show 0 < η₀ / (2 * c) by positivity)
-    refine tendsto_measureReal_of_subset_union₃ _ ?_ hbad hD hν
-    filter_upwards [eventually_card hα hn hmn] with N ⟨h0, h1, _⟩
-    intro p hp
+    refine tendsto_measureReal_zero_of_subset (tendsto_measureReal_union_zero
+      (tendsto_measureReal_union_zero hbad hD) hν) ?_
+    filter_upwards [eventually_card hα hn hmn] with N ⟨h0, h1, _⟩ p hp
     by_contra hcon
     simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_not, not_le, not_lt] at hcon
     obtain ⟨⟨⟨hW, hwb, hxb⟩, hx, hz⟩, hF⟩ := hcon
@@ -853,10 +839,11 @@ theorem tendsto_measureReal_csAmp_joint_of_approximation (hα : 0 < α)
     hψC hψL (show 0 < ε / 4 by positivity)
   have hD' := tendsto_finsetSum univ fun b (_ : b ∈ univ) => hD b
   rw [sum_const_zero] at hD'
-  refine tendsto_measureReal_of_subset_union₃ _ ?_ hbad
-    (squeeze_zero (fun N => measureReal_nonneg) (fun N => measureReal_iUnion_fintype_le _) hD') hν
-  filter_upwards [eventually_card hα hn hmn] with N ⟨h0, h1, h2⟩
-  intro p hp
+  refine tendsto_measureReal_zero_of_subset (tendsto_measureReal_union_zero
+    (tendsto_measureReal_union_zero hbad
+      (squeeze_zero (fun N => measureReal_nonneg) (fun N => measureReal_iUnion_fintype_le _) hD'))
+    hν) ?_
+  filter_upwards [eventually_card hα hn hmn] with N ⟨h0, h1, h2⟩ p hp
   by_contra hcon
   simp only [Set.mem_union, Set.mem_iUnion, Set.mem_ofPred_eq, not_or, not_exists, not_not,
     not_le, not_lt] at hcon

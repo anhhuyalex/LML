@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ConstantSum
 public import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
@@ -76,9 +77,7 @@ theorem Eventually.sub_le_inv_mul_sum_range {u : ℕ → ℝ} {c : ℝ} (h : ∀
   have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
   have hle : (n : ℝ)⁻¹ * ∑ j ∈ range n, min (u j - c) 0 ≤
       (n : ℝ)⁻¹ * ∑ j ∈ range n, u j - c := by
-    have : (n : ℝ)⁻¹ * ∑ j ∈ range n, (u j - c) = (n : ℝ)⁻¹ * ∑ j ∈ range n, u j - c := by
-      rw [sum_sub_distrib, sum_const, card_range, nsmul_eq_mul, mul_sub, inv_mul_cancel_left₀ hn0]
-    rw [← this]
+    rw [← inv_natCast_mul_sum_sub_const (card_range n) hn0]
     exact mul_le_mul_of_nonneg_left (sum_le_sum fun j _ => min_le_left _ _)
       (inv_nonneg.2 (Nat.cast_nonneg _))
   linarith

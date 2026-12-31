@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ConstantSum
 public import Mathlib.Algebra.Order.Chebyshev
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.Probability.Moments.CovarianceBilin
@@ -110,9 +111,7 @@ theorem integral_iid_average_sub_pow_four_le {Ω : Type*} [MeasurableSpace Ω] {
   · refine (le_of_eq (integral_congr_ae (.of_forall fun u => ?_))).trans (h.trans_eq ?_)
     · have hN' : (N : ℝ) ≠ 0 := by positivity
       have e : (N : ℝ)⁻¹ * ∑ j, (f (u j) - F) = (∑ j, f (u j)) / N - F := by
-        rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-          nsmul_eq_mul]
-        field_simp
+        rw [Finset.inv_natCast_mul_sum_sub_const (Finset.card_fin N) hN', div_eq_inv_mul]
       simp only [hX, smul_eq_mul, Fintype.card_fin, Real.norm_eq_abs, e,
         Even.pow_abs (show Even (2 * 2) by decide)]
     · rw [Fintype.card_fin]
