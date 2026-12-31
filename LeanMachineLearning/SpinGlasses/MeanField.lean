@@ -8,10 +8,10 @@ module
 import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.GibbsVariational
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
 public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 public import Mathlib.Probability.Distributions.Bernoulli
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LogLikelihoodRatio
+import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
 # The naive mean field bound for spin systems
@@ -51,7 +51,7 @@ magnetizations. -/
 theorem integral_pi_bernoulliMeasure_prod_spin (A : Finset ι) :
     ∫ σ, ∏ i ∈ A, ((σ i : ℤ) : ℝ) ∂Measure.pi (fun i => Ber((1 : ℤˣ), -1, p i)) =
       ∏ i ∈ A, (2 * (p i : ℝ) - 1) := by
-  rw [integral_finset_prod_pi _ A fun _ (s : ℤˣ) => ((s : ℤ) : ℝ)]
+  rw [TauCeti.integral_finset_prod_eq_prod A fun _ (s : ℤˣ) => ((s : ℤ) : ℝ)]
   refine Finset.prod_congr rfl fun i _ => ?_
   rw [integral_bernoulliMeasure]
   simp

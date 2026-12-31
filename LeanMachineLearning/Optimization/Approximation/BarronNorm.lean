@@ -8,7 +8,8 @@ module
 public import LeanMachineLearning.Optimization.Approximation.InfiniteWidth
 import LeanMachineLearning.Optimization.Approximation.SignedMeasureSampling
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussian
-public import TauCeti.Analysis.NeuralNetwork.Shallow.Barron
+public import TauCeti.Analysis.NeuralNetwork.Shallow.Barron.Basic
+import TauCeti.Analysis.NeuralNetwork.Shallow.Barron.StepRepresentation
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.Analysis.Fourier.Inversion
 public import Mathlib.Analysis.SpecialFunctions.Complex.Analytic

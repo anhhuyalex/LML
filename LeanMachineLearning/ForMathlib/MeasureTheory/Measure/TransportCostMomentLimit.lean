@@ -10,6 +10,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfMomentsSeparati
 public import TauCeti.MeasureTheory.OptimalTransport.Cost.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostContraction
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 
 /-!
 # Weak asymptotic invariance and tightness give convergence of the transport cost
@@ -44,41 +45,23 @@ namespace MeasureTheory
 
 variable {Y : Type*} [MetricSpace Y] {𝔉 : Type*}
 
-/-- **Moments are Lipschitz.** A product of `n` functions bounded by `1` that are `1`-Lipschitz is
-bounded by `1` and `n`-Lipschitz. -/
-theorem lipschitzWith_list_prod (g : 𝔉 → Y → ℝ) (hg : ∀ f y, |g f y| ≤ 1)
-    (hg1 : ∀ f, LipschitzWith 1 (g f)) (l : List 𝔉) :
-    (∀ y, |(l.map fun f => g f y).prod| ≤ 1) ∧
-      LipschitzWith l.length fun y => (l.map fun f => g f y).prod := by
+/-- **Moments are Lipschitz.** A product of `n` functions into a normed ring that are bounded by `1`
+and `1`-Lipschitz is bounded by `1` and `n`-Lipschitz. -/
+theorem lipschitzWith_list_prod {X R : Type*} [PseudoMetricSpace X] [SeminormedRing R]
+    [NormOneClass R] (g : 𝔉 → X → R) (hg : ∀ f x, ‖g f x‖ ≤ 1) (hg1 : ∀ f, LipschitzWith 1 (g f))
+    (l : List 𝔉) :
+    (∀ x, ‖(l.map fun f => g f x).prod‖ ≤ 1) ∧
+      LipschitzWith l.length fun x => (l.map fun f => g f x).prod := by
   induction l with
-  | nil => exact ⟨fun y => by simp, by simp⟩
+  | nil => exact ⟨fun x => by simp, by simpa using LipschitzWith.const (1 : R)⟩
   | cons f l ih =>
-    obtain ⟨hb, hl⟩ := ih
-    refine ⟨fun y => ?_, ?_⟩
-    · simp only [List.map_cons, List.prod_cons, abs_mul]
-      calc |g f y| * |(l.map fun f => g f y).prod| ≤ 1 * 1 :=
-            mul_le_mul (hg f y) (hb y) (abs_nonneg _) zero_le_one
-        _ = 1 := one_mul 1
-    · refine LipschitzWith.of_dist_le_mul fun y y' => ?_
-      simp only [List.map_cons, List.prod_cons, List.length_cons, Nat.cast_add, Nat.cast_one,
-        NNReal.coe_add, NNReal.coe_natCast, NNReal.coe_one, Real.dist_eq]
-      have h1 : |g f y - g f y'| ≤ dist y y' := by
-        simpa [Real.dist_eq] using (hg1 f).dist_le_mul y y'
-      have h2 : |(l.map fun f => g f y).prod - (l.map fun f => g f y').prod| ≤
-          l.length * dist y y' := by
-        simpa [Real.dist_eq] using hl.dist_le_mul y y'
-      calc |g f y * (l.map fun f => g f y).prod - g f y' * (l.map fun f => g f y').prod|
-          = |g f y * ((l.map fun f => g f y).prod - (l.map fun f => g f y').prod) +
-              (g f y - g f y') * (l.map fun f => g f y').prod| := by ring_nf
-        _ ≤ |g f y| * |(l.map fun f => g f y).prod - (l.map fun f => g f y').prod| +
-              |g f y - g f y'| * |(l.map fun f => g f y').prod| := by
-              refine (abs_add_le _ _).trans_eq ?_
-              rw [abs_mul, abs_mul]
-        _ ≤ 1 * (l.length * dist y y') + dist y y' * 1 := by
-              gcongr
-              · exact hg f y
-              · exact hb y'
-        _ = (l.length + 1) * dist y y' := by ring
+    refine ⟨fun x => ?_, ?_⟩
+    · simp only [List.map_cons, List.prod_cons]
+      exact (norm_mul_le _ _).trans
+        ((mul_le_of_le_one_left (norm_nonneg _) (hg f x)).trans (ih.1 x))
+    · have h := (hg1 f).mul_of_norm_le ih.2 (Bg := 1) (Bh := 1) (hg f) ih.1
+      simpa only [List.map_cons, List.prod_cons, List.length_cons, Nat.cast_add, Nat.cast_one,
+        one_mul] using h
 
 section Main
 

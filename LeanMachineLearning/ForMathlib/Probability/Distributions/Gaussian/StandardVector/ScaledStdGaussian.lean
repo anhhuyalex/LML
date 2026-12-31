@@ -9,6 +9,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Standar
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import TauCeti.Probability.Distributions.Gaussian.Density
 
 /-!
 # Rescaled standard Gaussians: density and moments

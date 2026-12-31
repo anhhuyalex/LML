@@ -71,16 +71,9 @@ separable essential range in the dual space `ℓ^∞`. -/
 theorem aestronglyMeasurable_of_hasFDerivAt_param_of_eventually {E : Type*} [NormedAddCommGroup E]
     [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E] {G : α → E → F} {G' : α → E →L[𝕜] F} {x : E}
     (hG : ∀ᵐ ω ∂μ, HasFDerivAt (G ω) (G' ω) x)
-    (hm : ∀ᶠ y in 𝓝 x, AEStronglyMeasurable (fun ω => G ω y) μ) : AEStronglyMeasurable G' μ := by
-  obtain ⟨s, hs, hsm⟩ := eventually_iff_exists_mem.1 hm
-  have h : ∀ᵐ ω ∂μ, HasFDerivAt (s.indicator (G ω)) (G' ω) x := hG.mono fun ω h =>
-    h.congr_of_eventuallyEq (eventually_of_mem hs fun y hy => Set.indicator_of_mem hy _)
-  refine (TauCeti.aestronglyMeasurable_fderiv_of_ae_differentiableAt
-    (f := fun ω => s.indicator (G ω)) (fun y => ?_) (h.mono fun _ h => h.differentiableAt)).congr
-      (h.mono fun _ h => h.fderiv)
-  by_cases hy : y ∈ s
-  · simpa only [Set.indicator_of_mem hy] using hsm y hy
-  · simpa only [Set.indicator_of_notMem hy] using aestronglyMeasurable_const
+    (hm : ∀ᶠ y in 𝓝 x, AEStronglyMeasurable (fun ω => G ω y) μ) : AEStronglyMeasurable G' μ :=
+  (TauCeti.aestronglyMeasurable_fderiv_of_ae_differentiableAt hm
+    (hG.mono fun _ h => h.differentiableAt)).congr (hG.mono fun _ h => h.fderiv)
 
 /-- **The derivative of a measurable family is measurable.** -/
 theorem aestronglyMeasurable_of_hasDerivAt_param {G : α → 𝕜 → F} {G' : α → F} {x : 𝕜}

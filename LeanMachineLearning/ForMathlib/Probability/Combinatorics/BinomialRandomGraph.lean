@@ -5,18 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.InvNat
 import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.SumEdgeFinset
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EqOffSet
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
 import LeanMachineLearning.ForMathlib.Probability.Combinatorics.LocallyTreeLike
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Binomial
-import TauCeti.Probability.Distributions.SetBernoulli
-import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
 public import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 public import Mathlib.Probability.Combinatorics.BinomialRandomGraph.Defs
-public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
+public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.EdgeCount -- shake: keep
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 
 /-!
@@ -36,7 +32,6 @@ graphs (Krzakala–Zdeborová, Section 4.3.1).
   (`SimpleGraph.tendsto_binomialRandom_real_edist_le`);
 * `SimpleGraph.binomialRandom_real_edgeSet_superset`: a given set of `k` edges is present with
   probability `p ^ k`;
-* `SimpleGraph.integral_ncard_edgeSet_binomialRandom`: the expected number of edges;
 * `SimpleGraph.map_degree_binomialRandom_singleton` and
   `SimpleGraph.tendsto_map_degree_binomialRandom`: the degree of a vertex is binomial, and
   Poisson in the limit `|V| p → c`;
@@ -64,30 +59,6 @@ theorem binomialRandom_real_edgeSet_superset [Countable V] {p : I} {E : Finset (
     (disjoint_empty_right _)
 
 variable [Finite V] {p : I}
-
-/-- **The expected number of edges** of `G(V, p)` is `p` times the number of pairs. -/
-theorem integral_ncard_edgeSet_binomialRandom :
-    ∫ G, (G.edgeSet.ncard : ℝ) ∂G(V, p) = (Nat.card V).choose 2 * (p : ℝ) := by
-  classical
-  have := Fintype.ofFinite V
-  set P : Finset (Sym2 V) := univ.filter fun e => ¬e.IsDiag with hP
-  have hcount : ∀ G : SimpleGraph V, (G.edgeSet.ncard : ℝ) =
-      ∑ e ∈ P, {G : SimpleGraph V | e ∈ G.edgeSet}.indicator (fun _ => (1 : ℝ)) G := fun G => by
-    simp only [Set.indicator_apply, Set.mem_ofPred_eq, sum_boole]
-    rw [← Set.ncard_coe_finset]
-    congr 2
-    ext e
-    simp only [coe_filter, hP, mem_filter, mem_univ, true_and, Set.mem_ofPred_eq]
-    exact ⟨fun h => ⟨G.not_isDiag_of_mem_edgeSet h, h⟩, fun h => h.2⟩
-  have hprob : ∀ e ∈ P, G(V, p).real {G | e ∈ G.edgeSet} = p := fun e he => by
-    simpa using binomialRandom_real_edgeSet_superset (p := p) (E := {e}) (by simpa [hP] using he)
-  have hPcard : #P = (Nat.card V).choose 2 := by
-    rw [Nat.card_eq_fintype_card, ← Sym2.card_subtype_not_diag, Fintype.card_subtype]
-  have hmeas : ∀ s : Set (SimpleGraph V), MeasurableSet s := fun s => (Set.toFinite s).measurableSet
-  simp only [hcount]
-  rw [integral_finsetSum _ fun e _ => .of_finite]
-  simp only [integral_indicator_const _ (hmeas _), smul_eq_mul, mul_one]
-  rw [sum_congr rfl hprob, sum_const, hPcard, nsmul_eq_mul]
 
 /-- **The degree of a vertex of `G(V, p)` is binomial** of parameters `|V| - 1` and `p`. -/
 theorem map_degree_binomialRandom_singleton (v : V) (k : ℕ) :

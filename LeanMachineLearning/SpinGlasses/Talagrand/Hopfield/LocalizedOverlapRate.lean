@@ -16,6 +16,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.AveragedOverlap
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedGibbs
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Strong
+import TauCeti.Analysis.InnerProductSpace.Adjoint.Contraction
 
 /-!
 # Fluctuations of order `K / N` of the overlaps for the localized Gibbs measure
@@ -87,7 +88,7 @@ private theorem concaveOn_ball_map_of_le {ι E : Type*} [Fintype ι] [NormedAddC
     (mul_nonneg (sub_nonneg.2 (min_le_left _ _)) hN)
     (mul_nonneg (sub_nonneg.2 (min_le_left _ _)) hN)
   have hAd : A.adjoint (m • c) = m • c := by
-    rw [map_smul, ContinuousLinearMap.adjoint_apply_eq_self_of_opNorm_le_one hA hc]
+    rw [map_smul, ContinuousLinearMap.adjoint_apply_eq_self_of_apply_eq_self hA hc]
   have hmaps : Set.MapsTo A.adjoint (Metric.closedBall (m • c) r) (Metric.closedBall (m • c) r) :=
     fun z hz => by
       rw [Metric.mem_closedBall, dist_eq_norm] at hz ⊢

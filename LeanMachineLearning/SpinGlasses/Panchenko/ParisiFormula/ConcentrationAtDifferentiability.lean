@@ -9,7 +9,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogSumE
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpVariance
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CovarianceDependence
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableDerivativeInterval
-import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GaussianPerturbation
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.GaussianPerturbation
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 import TauCeti.MeasureTheory.Measure.Tilted

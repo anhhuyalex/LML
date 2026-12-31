@@ -9,8 +9,9 @@ public import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import Mathlib.MeasureTheory.Integral.Gamma
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
-public import TauCeti.Probability.Distributions.Gaussian.Density
+import TauCeti.Probability.Distributions.Gaussian.Density
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
+import TauCeti.Probability.Distributions.Gaussian.Norm.Moments
 
 /-!
 # Radial moments of the standard Gaussian
@@ -19,10 +20,11 @@ For the standard Gaussian measure `stdGaussian E` on a finite-dimensional real i
 `E` of dimension `k > 0` (Muirhead, 1982; Vershynin, 2018, §3.3), this file proves
 
 * `integral_comp_norm_stdGaussian`: polar-coordinate reduction
-  `∫ f ‖x‖ = K ∫₀^∞ r^(k-1) f r e^(-r²/2)` with a constant `K` that never needs to be evaluated
+  `∫ f ‖x‖ = K ∫₀^∞ r^(k-1) f r e^(-r²/2)` with an explicit constant `K`
   (`integral_comp_norm_stdGaussian_smul` for `f` valued in a normed space);
-* `integral_norm_rpow_stdGaussian`: the radial moment formula
-  `E ‖x‖^a = 2^(a/2) Γ ((k + a)/2) / Γ (k/2)` for every real `a > -k`, together with integrability;
+* `integrable_norm_rpow_stdGaussian`: `‖x‖^a` is integrable for every real `a > -k`. Its mean
+  `2^(a/2) Γ ((k + a)/2) / Γ (k/2)` is Tau Ceti's
+  `TauCeti.Probability.integral_norm_rpow_stdGaussian`;
 * `integral_norm_sq_pow_stdGaussian`: the `χ²_k` moments `E (‖x‖²)^j = ∏_{i<j} (k + 2 i)`, and
   `integral_norm_pow_map_smul_stdGaussian_le`: `E ‖c x‖^(2j) ≤ (c² (k + 2j))^j`;
 * `integral_sumSq_pow_pi_gaussianReal`: the same moments for `∑ g_i²` under
@@ -32,8 +34,7 @@ For the standard Gaussian measure `stdGaussian E` on a finite-dimensional real i
 
 Since `‖x‖²` under `stdGaussian E` is a `χ²_k` variable, these are the chi-squared moments,
 including the inverse moments (`a < 0`) that the Wishart and inverse-Wishart calculations of
-random matrix theory need. The unit-ball volume appearing in the polar formula cancels against the
-normalization `∫ 1 = 1`, so no spherical measure is ever computed. The Lebesgue density
+random matrix theory need. The Lebesgue density
 `(2π)^(-k/2) exp (-‖x‖²/2)` of `stdGaussian E` is Tau Ceti's
 `TauCeti.Probability.stdGaussian_eq_withDensity_norm`.
 -/
@@ -81,8 +82,7 @@ theorem integral_comp_norm_stdGaussian_smul [Nontrivial E] {F : Type*} [NormedAd
 
 /-- **Polar-coordinate reduction.** For `x ~ stdGaussian E` with `E` nontrivial of dimension `k`,
 `E f ‖x‖ = K ∫₀^∞ r^(k-1) (f r e^(-r²/2)) dr` with the explicit constant
-`K = (2π)^(-k/2) · k · vol (B(0,1))`. The constant is never evaluated: it is eliminated by the
-normalization `E 1 = 1` (see `integral_norm_rpow_stdGaussian`). See
+`K = (2π)^(-k/2) · k · vol (B(0,1))`. See
 `integral_comp_norm_stdGaussian_smul` for integrands valued in a normed space. -/
 theorem integral_comp_norm_stdGaussian [Nontrivial E] (f : ℝ → ℝ) :
     ∫ x, f ‖x‖ ∂stdGaussian E =
@@ -122,56 +122,16 @@ theorem integral_radial_gaussian {k : ℕ} (hk : 0 < k) {a : ℝ} (ha : -(k : �
     Real.rpow_sub_one (by norm_num)]
   ring
 
-/-- **Radial moments of the standard Gaussian.** On a nontrivial finite-dimensional real inner
-product space of dimension `k`, for every real `a > -k`,
-`E ‖x‖^a = 2^(a/2) Γ ((k + a)/2) / Γ (k/2)`.
-
-In particular `‖x‖²` is a `χ²_k` variable and `a = -2, -4` give its inverse moments (for
-`k > 2, 4`).
-Proof: `integral_comp_norm_stdGaussian` with `f r = r^a` and `f r = r^0`; the common constant `K`
-cancels because `E 1 = 1`, leaving a ratio of two `integral_radial_gaussian` values. -/
-theorem integral_norm_rpow_stdGaussian [Nontrivial E] {a : ℝ}
-    (ha : -(Module.finrank ℝ E : ℝ) < a) :
-    ∫ x, ‖x‖ ^ a ∂stdGaussian E =
-      2 ^ (a / 2) * Real.Gamma (((Module.finrank ℝ E : ℝ) + a) / 2) /
-        Real.Gamma ((Module.finrank ℝ E : ℝ) / 2) := by
-  have hk : 0 < Module.finrank ℝ E := Module.finrank_pos
-  have hkr : (0 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hk
-  have h0 := integral_comp_norm_stdGaussian (E := E) (fun y => y ^ (0 : ℝ))
-  have h1 := integral_comp_norm_stdGaussian (E := E) (fun y => y ^ a)
-  have J0 := integral_radial_gaussian hk (a := 0) (by linarith)
-  have J1 := integral_radial_gaussian hk (a := a) ha
-  simp only [Real.rpow_zero, integral_const, probReal_univ, smul_eq_mul, one_mul] at h0
-  simp only [Real.rpow_zero, one_mul, add_zero] at J0 h0
-  rw [J0] at h0
-  set K : ℝ := (2 * π) ^ (-(Module.finrank ℝ E : ℝ) / 2) *
-    (Module.finrank ℝ E * (volume : Measure E).real (Metric.ball 0 1)) with hK
-  rw [h1, J1]
-  have hG : 0 < Real.Gamma ((Module.finrank ℝ E : ℝ) / 2) := Real.Gamma_pos_of_pos (by positivity)
-  have hK2 : K * 2 ^ ((Module.finrank ℝ E : ℝ) / 2 - 1) =
-      1 / Real.Gamma ((Module.finrank ℝ E : ℝ) / 2) := by
-    rw [eq_div_iff hG.ne']
-    calc K * 2 ^ ((Module.finrank ℝ E : ℝ) / 2 - 1) * Real.Gamma ((Module.finrank ℝ E : ℝ) / 2)
-        = K * (2 ^ ((Module.finrank ℝ E : ℝ) / 2 - 1) *
-            Real.Gamma ((Module.finrank ℝ E : ℝ) / 2)) := by ring
-      _ = 1 := h0.symm
-  have hs : ((Module.finrank ℝ E : ℝ) + a) / 2 - 1 =
-      a / 2 + ((Module.finrank ℝ E : ℝ) / 2 - 1) := by ring
-  rw [hs, Real.rpow_add (by norm_num)]
-  calc K * (2 ^ (a / 2) * 2 ^ ((Module.finrank ℝ E : ℝ) / 2 - 1) *
-        Real.Gamma (((Module.finrank ℝ E : ℝ) + a) / 2))
-      = 2 ^ (a / 2) * Real.Gamma (((Module.finrank ℝ E : ℝ) + a) / 2) *
-        (K * 2 ^ ((Module.finrank ℝ E : ℝ) / 2 - 1)) := by ring
-    _ = _ := by rw [hK2]; ring
-
 /-- `‖x‖^a` is integrable under `stdGaussian E` exactly in the range `a > -k` where the moment
 formula `integral_norm_rpow_stdGaussian` holds. Proof: if it were not integrable, the Bochner
 integral would be `0`, contradicting the strictly positive value of that formula. -/
-theorem integrable_norm_rpow_stdGaussian [Nontrivial E] {a : ℝ}
+theorem integrable_norm_rpow_stdGaussian {a : ℝ}
     (ha : -(Module.finrank ℝ E : ℝ) < a) :
     Integrable (fun x : E => ‖x‖ ^ a) (stdGaussian E) := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · simp [norm_of_subsingleton]
   by_contra h
-  have h0 := integral_norm_rpow_stdGaussian (E := E) ha
+  have h0 := TauCeti.Probability.integral_norm_rpow_stdGaussian E ha
   rw [integral_undef h] at h0
   have hk : (0 : ℝ) < Module.finrank ℝ E := by exact_mod_cast Module.finrank_pos
   have hpos : 0 < 2 ^ (a / 2) * Real.Gamma (((Module.finrank ℝ E : ℝ) + a) / 2) /
@@ -196,8 +156,10 @@ private lemma Gamma_add_natCast_eq_prod (s : ℝ) (hs : 0 < s) (j : ℕ) :
 
 /-- Every power `(‖x‖²)^j` is integrable under `stdGaussian E` (the `χ²_k` variable has all
 moments). -/
-theorem integrable_norm_sq_pow_stdGaussian [Nontrivial E] (j : ℕ) :
+theorem integrable_norm_sq_pow_stdGaussian (j : ℕ) :
     Integrable (fun x : E => (‖x‖ ^ 2) ^ j) (stdGaussian E) := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · simp [norm_of_subsingleton]
   have hk : (0 : ℝ) < Module.finrank ℝ E := by exact_mod_cast Module.finrank_pos
   have := integrable_norm_rpow_stdGaussian (E := E) (a := 2 * (j : ℝ)) (by linarith)
   simpa only [rpow_two_mul_natCast (norm_nonneg _)] using this
@@ -207,11 +169,14 @@ theorem integrable_norm_sq_pow_stdGaussian [Nontrivial E] (j : ℕ) :
 
 Proof: `integral_norm_rpow_stdGaussian` with `a = 2j` and `Γ (k/2 + j) = ∏_{i<j} (k/2 + i) Γ (k/2)`.
 See `integral_sumSq_pow_pi_gaussianReal` for the version in coordinates. -/
-theorem integral_norm_sq_pow_stdGaussian [Nontrivial E] (j : ℕ) :
+theorem integral_norm_sq_pow_stdGaussian (j : ℕ) :
     ∫ x, (‖x‖ ^ 2) ^ j ∂stdGaussian E =
       ∏ i ∈ Finset.range j, ((Module.finrank ℝ E : ℝ) + 2 * i) := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · cases j <;> simp [norm_of_subsingleton, Module.finrank_zero_of_subsingleton,
+      Finset.prod_range_succ']
   have hk : (0 : ℝ) < Module.finrank ℝ E := by exact_mod_cast Module.finrank_pos
-  have h := integral_norm_rpow_stdGaussian (E := E) (a := 2 * (j : ℝ))
+  have h := TauCeti.Probability.integral_norm_rpow_stdGaussian E (q := 2 * (j : ℝ))
     (by have : (0 : ℝ) ≤ 2 * (j : ℝ) := by positivity
         linarith)
   simp only [rpow_two_mul_natCast (norm_nonneg _)] at h
@@ -229,10 +194,10 @@ theorem integral_norm_sq_pow_stdGaussian [Nontrivial E] (j : ℕ) :
   rw [e3, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range]
 
 /-- **Even norm moments of a scaled standard Gaussian.** For `y = c g` with `g ~ stdGaussian E`
-and `dim E = d ≥ 1`, `‖y‖^(2k)` is integrable and `E ‖y‖^(2k) ≤ (c² (d + 2k))^k`.
+and `dim E = d`, `‖y‖^(2k)` is integrable and `E ‖y‖^(2k) ≤ (c² (d + 2k))^k`.
 
 Proof: `integral_norm_sq_pow_stdGaussian`, bounding each factor `d + 2i` (`i < k`) by `d + 2k`. -/
-theorem integral_norm_pow_map_smul_stdGaussian_le [Nontrivial E] (c : ℝ) (k : ℕ) :
+theorem integral_norm_pow_map_smul_stdGaussian_le (c : ℝ) (k : ℕ) :
     Integrable (fun y : E => ‖y‖ ^ (2 * k)) ((stdGaussian E).map (c • ·)) ∧
       ∫ y, ‖y‖ ^ (2 * k) ∂(stdGaussian E).map (c • ·) ≤
         (c ^ 2 * (Module.finrank ℝ E + 2 * k)) ^ k := by
@@ -268,10 +233,10 @@ theorem integrable_and_integral_strongDual_map_smul_stdGaussian (c : ℝ) (L : S
     rw [h0, mul_zero]
 
 /-- **`χ²` moments in coordinates.** For `g` with i.i.d. standard normal coordinates indexed by a
-nonempty finite type `ι`, `E (∑ᵢ gᵢ²)^j = ∏_{i<j} (|ι| + 2 i)`.
+finite type `ι`, `E (∑ᵢ gᵢ²)^j = ∏_{i<j} (|ι| + 2 i)`.
 
 This is `integral_norm_sq_pow_stdGaussian` transported along `map_pi_eq_stdGaussian`. -/
-theorem integral_sumSq_pow_pi_gaussianReal {ι : Type*} [Fintype ι] [Nonempty ι] (j : ℕ) :
+theorem integral_sumSq_pow_pi_gaussianReal {ι : Type*} [Fintype ι] (j : ℕ) :
     ∫ g : ι → ℝ, (∑ i, g i ^ 2) ^ j ∂(Measure.pi fun _ : ι => gaussianReal 0 1) =
       ∏ i ∈ Finset.range j, ((Fintype.card ι : ℝ) + 2 * i) := by
   have h := integral_norm_sq_pow_stdGaussian (E := EuclideanSpace ℝ ι) j
@@ -280,11 +245,12 @@ theorem integral_sumSq_pow_pi_gaussianReal {ι : Type*} [Fintype ι] [Nonempty �
 
 /-- Real moments of the squared norm of i.i.d. standard normals, of any order `a / 2` with
 `-k < a`, where `k` is the number of variables. -/
-theorem integral_sumSq_rpow_pi_gaussianReal {ι : Type*} [Fintype ι] [Nonempty ι] {a : ℝ}
+theorem integral_sumSq_rpow_pi_gaussianReal {ι : Type*} [Fintype ι] {a : ℝ}
     (ha : -(Fintype.card ι : ℝ) < a) :
     ∫ g : ι → ℝ, (∑ i, g i ^ 2) ^ (a / 2) ∂(Measure.pi fun _ : ι => gaussianReal 0 1) =
       2 ^ (a / 2) * Real.Gamma ((Fintype.card ι + a) / 2) / Real.Gamma (Fintype.card ι / 2) := by
-  have h := integral_norm_rpow_stdGaussian (E := EuclideanSpace ℝ ι) (a := a) (by simpa using ha)
+  have h := TauCeti.Probability.integral_norm_rpow_stdGaussian (EuclideanSpace ℝ ι) (q := a)
+    (by simpa using ha)
   have h2 : ∀ x : EuclideanSpace ℝ ι, ‖x‖ ^ a = (‖x‖ ^ 2) ^ (a / 2) := fun x => by
     rw [← Real.rpow_natCast_mul (norm_nonneg x), Nat.cast_ofNat, mul_div_cancel₀ a two_ne_zero]
   simp_rw [h2] at h
@@ -316,9 +282,9 @@ theorem integral_sum_finset_sq_rpow_pi_gaussianReal {ι : Type*} [Fintype ι]
 1/(k-2)`. This is the scalar fact behind `E Tr (GᵀG)⁻¹ = q/(p-q-1)` for an `p × q` Gaussian matrix.
 
 Proof: `integral_norm_rpow_stdGaussian` with `a = -2` and `Γ (k/2) = (k/2 - 1) Γ (k/2 - 1)`. -/
-theorem integral_inv_norm_sq_stdGaussian [Nontrivial E] (hk : 2 < (Module.finrank ℝ E : ℝ)) :
+theorem integral_inv_norm_sq_stdGaussian (hk : 2 < (Module.finrank ℝ E : ℝ)) :
     ∫ x, (‖x‖ ^ 2)⁻¹ ∂stdGaussian E = 1 / ((Module.finrank ℝ E : ℝ) - 2) := by
-  have h := integral_norm_rpow_stdGaussian (E := E) (a := -2) (by linarith)
+  have h := TauCeti.Probability.integral_norm_rpow_stdGaussian E (q := -2) (by linarith)
   have hL : ∀ x : E, ‖x‖ ^ (-2 : ℝ) = (‖x‖ ^ 2)⁻¹ := fun x => by
     rw [Real.rpow_neg (norm_nonneg _), Real.rpow_two]
   simp_rw [hL] at h
@@ -334,11 +300,10 @@ theorem integral_inv_norm_sq_stdGaussian [Nontrivial E] (hk : 2 < (Module.finran
 
 /-- **Second inverse `χ²` moment.** For `dim E = k > 4`,
 `E ((‖x‖²)⁻¹)² = 1 / ((k - 2) (k - 4))`, i.e. `E [1/χ⁴_k]`. -/
-theorem integral_inv_norm_sq_sq_stdGaussian [Nontrivial E]
-    (hk : 4 < (Module.finrank ℝ E : ℝ)) :
+theorem integral_inv_norm_sq_sq_stdGaussian (hk : 4 < (Module.finrank ℝ E : ℝ)) :
     ∫ x, ((‖x‖ ^ 2)⁻¹) ^ 2 ∂stdGaussian E =
       1 / (((Module.finrank ℝ E : ℝ) - 2) * ((Module.finrank ℝ E : ℝ) - 4)) := by
-  have h := integral_norm_rpow_stdGaussian (E := E) (a := -4) (by linarith)
+  have h := TauCeti.Probability.integral_norm_rpow_stdGaussian E (q := -4) (by linarith)
   have hL : ∀ x : E, ‖x‖ ^ (-4 : ℝ) = ((‖x‖ ^ 2)⁻¹) ^ 2 := fun x => by
     have : ‖x‖ ^ (-(2 * ((2 : ℕ) : ℝ))) = ((‖x‖ ^ 2)⁻¹) ^ 2 := by
       rw [Real.rpow_neg (norm_nonneg _), rpow_two_mul_natCast (norm_nonneg _), inv_pow]
@@ -360,7 +325,7 @@ theorem integral_inv_norm_sq_sq_stdGaussian [Nontrivial E]
   norm_num
 
 /-- `((‖x‖²)⁻¹)^j` is integrable under `stdGaussian E` as soon as `2 j < dim E`. -/
-theorem integrable_inv_norm_sq_pow_stdGaussian [Nontrivial E] {j : ℕ}
+theorem integrable_inv_norm_sq_pow_stdGaussian {j : ℕ}
     (hj : 2 * (j : ℝ) < Module.finrank ℝ E) :
     Integrable (fun x : E => ((‖x‖ ^ 2)⁻¹) ^ j) (stdGaussian E) := by
   have := integrable_norm_rpow_stdGaussian (E := E) (a := -(2 * (j : ℝ))) (by linarith)

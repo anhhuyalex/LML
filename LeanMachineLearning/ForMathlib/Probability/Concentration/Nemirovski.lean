@@ -71,10 +71,7 @@ private theorem lintegral_iSup_sq_sum_rademacher_le (a : ι → κ → ℝ) :
       iIndepFun_pi (μ := fun _ : ι ↦ TauCeti.Probability.rademacherMeasure)
         (X := fun i (x : ℝ) ↦ a i j * x) fun i ↦ (measurable_const_mul _).aemeasurable
     have h1 := HasSubgaussianMGF.sum_of_iIndepFun hind (s := Finset.univ) fun i _ ↦
-      (HasSubgaussianMGF.of_map (measurable_pi_apply i).aemeasurable (by
-        rw [(measurePreserving_eval
-          (fun _ : ι ↦ TauCeti.Probability.rademacherMeasure) i).map_eq]
-        exact TauCeti.Probability.hasSubgaussianMGF_id_rademacherMeasure)).const_mul (a i j)
+      (TauCeti.Probability.hasSubgaussianMGF_eval_pi_rademacherMeasure i).const_mul (a i j)
     simp only [mul_comm _ (a _ j)]
     refine ⟨h1.integrable_exp_mul, fun t ↦ (h1.mgf_le t).trans (exp_le_exp.2 ?_)⟩
     refine div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right
