@@ -102,8 +102,8 @@ theorem klDiv_map_toNat_poissonMeasure_le (p : ℝ≥0) (ν : Measure Bool) [IsP
       ENNReal.ofReal (1 - η.real Set.univ) := by
     have hu : η.real Set.univ = (poissonMeasure p).real (Set.range Bool.toNat) := by
       rw [measureReal_def, hf.comap_apply, Set.image_univ, measureReal_def]
-    rw [klDiv_zero_left, Measure.restrict_apply_univ, hu,
-      ← probReal_compl_eq_one_sub hf.measurableSet_range, ofReal_measureReal]
+    rw [hu, ← probReal_compl_eq_one_sub hf.measurableSet_range, ofReal_measureReal]
+    simp
   calc klDiv (ν.map Bool.toNat) (poissonMeasure p)
       ≤ klDiv (ν.map Bool.toNat) (η.map Bool.toNat) +
           klDiv 0 ((poissonMeasure p).restrict (Set.range Bool.toNat)ᶜ) := by

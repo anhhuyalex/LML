@@ -11,6 +11,7 @@ import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.Exponent
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Probability.Moments.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Convex
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -43,6 +44,45 @@ namespace InformationTheory
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ] {Y : Ω → ℝ}
   {c t : ℝ}
 
+/-- The least relative entropy with a given mean of `Y` is convex in the mean. Here `c` is a lower
+bound at the mean `t`, and the slopes to the left and to the right of `t` are compared. -/
+private theorem div_sub_integral_le_div_integral_sub
+    (hc : ∀ ν : Measure Ω, IsProbabilityMeasure ν → klDiv ν μ ≠ ∞ → Integrable Y ν →
+      ∫ x, Y x ∂ν = t → c ≤ (klDiv ν μ).toReal)
+    {ν₁ ν₂ : Measure Ω} [IsProbabilityMeasure ν₁] [IsProbabilityMeasure ν₂]
+    (hf₁ : klDiv ν₁ μ ≠ ∞) (hi₁ : Integrable Y ν₁) (hf₂ : klDiv ν₂ μ ≠ ∞) (hi₂ : Integrable Y ν₂)
+    (h1 : ∫ x, Y x ∂ν₁ < t) (h2 : t < ∫ x, Y x ∂ν₂) :
+    (c - (klDiv ν₁ μ).toReal) / (t - ∫ x, Y x ∂ν₁) ≤
+      ((klDiv ν₂ μ).toReal - c) / (∫ x, Y x ∂ν₂ - t) := by
+  set m₁ := ∫ x, Y x ∂ν₁
+  set m₂ := ∫ x, Y x ∂ν₂
+  have h12 : 0 < m₂ - m₁ := by linarith
+  let a : ℝ≥0 := ⟨(m₂ - t) / (m₂ - m₁), by apply div_nonneg <;> linarith⟩
+  let b : ℝ≥0 := ⟨(t - m₁) / (m₂ - m₁), by apply div_nonneg <;> linarith⟩
+  have ha : (a : ℝ) = (m₂ - t) / (m₂ - m₁) := rfl
+  have hb : (b : ℝ) = (t - m₁) / (m₂ - m₁) := rfl
+  have hab : a + b = 1 := by
+    rw [← NNReal.coe_inj, NNReal.coe_add, ha, hb]
+    field_simp
+    simp
+  have hle := TauCeti.klDiv_smul_add_smul_le (μ := ν₁) (ν := ν₂) (ρ := μ) hab
+  have hprob : IsProbabilityMeasure (a • ν₁ + b • ν₂) :=
+    TauCeti.MeasureTheory.isProbabilityMeasure_smul_add_smul (by exact_mod_cast hab) ν₁ ν₂
+  have hfin : a * klDiv ν₁ μ + b * klDiv ν₂ μ ≠ ∞ := by finiteness
+  have h3 := hc _ hprob (ne_top_of_le_ne_top hfin hle)
+    ((hi₁.smul_measure_nnreal).add_measure hi₂.smul_measure_nnreal) (by
+      rw [integral_add_measure hi₁.smul_measure_nnreal hi₂.smul_measure_nnreal]
+      simp only [integral_smul_nnreal_measure, NNReal.smul_def, ha, hb, smul_eq_mul]
+      change (m₂ - t) / (m₂ - m₁) * m₁ + (t - m₁) / (m₂ - m₁) * m₂ = t
+      field_simp
+      ring)
+  have h4 := h3.trans (ENNReal.toReal_mono hfin hle)
+  rw [ENNReal.toReal_add (by finiteness) (by finiteness)] at h4
+  simp only [ENNReal.toReal_mul, ENNReal.coe_toReal, ha, hb, div_mul_eq_mul_div] at h4
+  rw [← add_div, le_div_iff₀ h12] at h4
+  rw [div_le_div_iff₀ (by linarith) (by linarith)]
+  linarith
+
 /-- The supporting line of the least relative entropy with a given mean of `Y`, at a mean `t` that
 is between two possible means. -/
 private theorem exists_forall_mul_integral_le (hY : Integrable Y μ) (hY0 : ∫ x, Y x ∂μ < t)
@@ -57,37 +97,7 @@ private theorem exists_forall_mul_integral_le (hY : Integrable Y μ) (hY0 : ∫ 
   have key : ∀ p ∈ A, ∀ q ∈ A, p.1 < t → t < q.1 →
       (c - p.2) / (t - p.1) ≤ (q.2 - c) / (q.1 - t) := by
     rintro ⟨m₁, d₁⟩ ⟨ν₁, hν₁, hf₁, hi₁, rfl, rfl⟩ ⟨m₂, d₂⟩ ⟨ν₂, hν₂, hf₂, hi₂, rfl, rfl⟩ h1 h2
-    dsimp only at h1 h2 ⊢
-    set m₁ := ∫ x, Y x ∂ν₁
-    set m₂ := ∫ x, Y x ∂ν₂
-    have h12 : 0 < m₂ - m₁ := by linarith
-    let a : ℝ≥0 := ⟨(m₂ - t) / (m₂ - m₁), by apply div_nonneg <;> linarith⟩
-    let b : ℝ≥0 := ⟨(t - m₁) / (m₂ - m₁), by apply div_nonneg <;> linarith⟩
-    have ha : (a : ℝ) = (m₂ - t) / (m₂ - m₁) := rfl
-    have hb : (b : ℝ) = (t - m₁) / (m₂ - m₁) := rfl
-    have hab : a + b = 1 := by
-      rw [← NNReal.coe_inj, NNReal.coe_add, ha, hb]
-      field_simp
-      simp
-    have hle := TauCeti.klDiv_smul_add_smul_le (μ := ν₁) (ν := ν₂) (ρ := μ) hab
-    have hprob : IsProbabilityMeasure (a • ν₁ + b • ν₂) := ⟨by
-      rw [add_apply, smul_apply, smul_apply, measure_univ, measure_univ,
-        ENNReal.smul_def, ENNReal.smul_def, smul_eq_mul, smul_eq_mul, mul_one, mul_one,
-        ← ENNReal.coe_add, hab, ENNReal.coe_one]⟩
-    have hfin : a * klDiv ν₁ μ + b * klDiv ν₂ μ ≠ ∞ := by finiteness
-    have h3 := hc _ hprob (ne_top_of_le_ne_top hfin hle)
-      ((hi₁.smul_measure_nnreal).add_measure hi₂.smul_measure_nnreal) (by
-        rw [integral_add_measure hi₁.smul_measure_nnreal hi₂.smul_measure_nnreal]
-        simp only [integral_smul_nnreal_measure, NNReal.smul_def, ha, hb, smul_eq_mul]
-        change (m₂ - t) / (m₂ - m₁) * m₁ + (t - m₁) / (m₂ - m₁) * m₂ = t
-        field_simp
-        ring)
-    have h4 := h3.trans (ENNReal.toReal_mono hfin hle)
-    rw [ENNReal.toReal_add (by finiteness) (by finiteness)] at h4
-    simp only [ENNReal.toReal_mul, ENNReal.coe_toReal, ha, hb, div_mul_eq_mul_div] at h4
-    rw [← add_div, le_div_iff₀ h12] at h4
-    rw [div_le_div_iff₀ (by linarith) (by linarith)]
-    linarith
+    exact div_sub_integral_le_div_integral_sub hc hf₁ hi₁ hf₂ hi₂ h1 h2
   obtain ⟨ν, hν, hf, hi, hν2⟩ := h
   obtain ⟨l, hl₁, hl₂⟩ := exists_between_of_forall_le
     (s := (fun p : ℝ × ℝ ↦ (c - p.2) / (t - p.1)) '' {p ∈ A | p.1 < t})
