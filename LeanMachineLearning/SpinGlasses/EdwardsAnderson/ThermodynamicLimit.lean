@@ -6,11 +6,14 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.NearlyAdditive
+import LeanMachineLearning.SpinGlasses.EdwardsAnderson.SelfAveraging
 import LeanMachineLearning.SpinGlasses.EdwardsAnderson.Superadditivity
+import Mathlib.Analysis.PSeries
 import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.DegreeBound
-import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.FreeEnergy
 public import Mathlib.Order.Interval.Finset.Defs
+public import Mathlib.Probability.HasLaw
+public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Fintype.Pi
 public import TauCeti.Combinatorics.SimpleGraph.LatticeGraph
@@ -30,6 +33,7 @@ free energy is subadditive. This is the inequality of `Superadditivity.lean`.
 
 * `SpinGlasses.exists_tendsto_edwardsAndersonFreeEnergy_cube`: the limit exists, and it is at most
   the free energy of each cube.
+* `SpinGlasses.ae_tendsto_edwardsAnderson_cube`: almost sure convergence for `|ι| ≥ 2`.
 * `SpinGlasses.exists_tendsto_edwardsAndersonFreeEnergy_latticeGraph`: the nearest neighbours in
   `ℤ^d` with Gaussian couplings, with an explicit lower bound for the limit.
 
@@ -142,6 +146,42 @@ theorem exists_tendsto_edwardsAndersonFreeEnergy_cube [IsProbabilityMeasure μ]
   have h := hsub (k := k) hn le_rfl
   simp only [Nat.cast_mul, mul_pow, sub_self, zero_mul, sub_zero, ← mul_assoc] at h
   exact le_of_mul_le_mul_left h (mul_pos (hpos hk) (hpos hn))
+
+/-- **Almost sure convergence of the free energy** in dimension at least two. Let `X e` be
+independent couplings for all pairs of points of `ℤ^ι`, with a common law of mean zero with a finite
+second moment. Then the random free energy per spin of the model on the cube of side `n` converges
+almost surely to the limit of the means. -/
+theorem ae_tendsto_edwardsAnderson_cube {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {X : Sym2 (ι → ℤ) → Ω → ℝ} (hX : iIndepFun X P) (hXμ : ∀ e, HasLaw (X e) μ P)
+    (hμ : MemLp (fun x => x) 2 μ) [L.LocallyFinite] {Δ : ℕ} (hΔ : ∀ x, L.degree x ≤ Δ)
+    (hι : 2 ≤ Fintype.card ι) {t F : ℝ}
+    (hF : Tendsto (fun n : ℕ => edwardsAndersonFreeEnergy (𝔾 n) μ t) atTop (𝓝 F)) :
+    ∀ᵐ ω ∂P, Tendsto (fun n : ℕ => -((Fintype.card (Λ n) : ℝ)⁻¹ * log (∑ x : (Λ n) → ℤˣ,
+      exp (∑ e : (𝔾 n).edgeSet, X (e.val.map Subtype.val) ω *
+        (t * ((SimpleGraph.edgeCharacter e.val x : ℤ) : ℝ)))))) atTop (𝓝 F) := by
+  refine ae_tendsto_edwardsAnderson_of_tendsto (G := fun n : ℕ => 𝔾 n)
+    (X := fun n e => X (e.val.map Subtype.val)) hμ (fun n => hX.precomp
+      ((Sym2.map.injective Subtype.val_injective).comp Subtype.val_injective)) (fun n e => hXμ _) ?_
+      hF
+  refine .of_nonneg_of_le (fun n => by positivity) (fun n => ?_)
+    ((Real.summable_nat_pow_inv.2 one_lt_two).mul_left (Δ : ℝ))
+  have h := SimpleGraph.two_mul_card_edgeFinset_le_card_mul fun v : Λ n =>
+    (L.degree_comap_le Subtype.val_injective v).trans (hΔ v.val)
+  have h1 : ((𝔾 n).edgeFinset.card : ℝ) ≤ Fintype.card (Λ n) * Δ := by exact_mod_cast (by omega)
+  rcases n.eq_zero_or_pos with hn | hn
+  · have h2 : Fintype.card (Λ n) = 0 := by rw [card_cube, hn, zero_pow (by omega)]
+    rw [h2, Nat.cast_zero, zero_pow two_ne_zero, div_zero]
+    positivity
+  · have h2 : (n : ℝ) ^ 2 ≤ Fintype.card (Λ n) := by
+      rw [card_cube, Nat.cast_pow]
+      exact pow_le_pow_right₀ (by exact_mod_cast hn) hι
+    have h3 : (0 : ℝ) < n ^ 2 := by positivity
+    calc ((𝔾 n).edgeFinset.card : ℝ) / (Fintype.card (Λ n) : ℝ) ^ 2
+        ≤ Fintype.card (Λ n) * Δ / (Fintype.card (Λ n) : ℝ) ^ 2 := by gcongr
+      _ = Δ * (Fintype.card (Λ n) : ℝ)⁻¹ := by
+          have := (h3.trans_le h2).ne'
+          field_simp
+      _ ≤ Δ * ((n : ℝ) ^ 2)⁻¹ := by gcongr
 
 /-- **The thermodynamic limit for the nearest neighbours in `ℤ^d`** with Gaussian couplings of the
 variance `1 / (2 d)`. The limit `F` is at most the free energy of every nonempty cube, and

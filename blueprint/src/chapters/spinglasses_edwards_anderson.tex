@@ -167,3 +167,76 @@ Let $L$ be a graph on $\mathbb Z^d$ that is invariant under translations and has
   \leanok
 The cube of side $N\ge kn$ contains $k^d$ disjoint copies of the cube of side $n$. So $n^d(-F_n)$ is nonnegative and superadditive by Theorem~\ref{thm:ea:superadditivity}. It is at most a constant times $n^d$, because the number of edges is. The degrees in a cube are at most $2d$, so the lower bound is Theorem~\ref{thm:ea:lower-bound}(3) with $z=2d$.
 \end{proof}
+
+\section{Fluctuations of the free energy}\label{sec:ea:fluctuations}
+
+Let $Z$ be the partition function for given couplings, so that $F_G(t)=-|V|^{-1}\mathbb E\log Z$. The variance of $\log Z$ has the order of the number of edges, for every law of the couplings that is symmetric, has a finite second moment, and for which $|g|$ is not constant. S.~Chatterjee (\emph{Disorder chaos and multiple valleys in spin glasses}, \href{https://arxiv.org/abs/0907.3381}{arXiv:0907.3381}) proves a lower bound for Gaussian couplings with an expansion of the variance. The proof below uses only the means given one coupling, an idea that M.~Aizenman and J.~Wehr (Comm. Math. Phys. 130, 1990) use for random fields. Its constant is not the constant of Chatterjee.
+
+\begin{lemma}[The variance and the means given one variable]\label{lem:ea:conditional-means}
+  \lean{ProbabilityTheory.sum_variance_integral_update_le,
+        ProbabilityTheory.covariance_integral_prod_right}
+  \leanok
+\litsource{B. Efron and C. Stein, \emph{The jackknife estimate of variance}, Ann. Statist. 9 (1981), 586--596; the inequality follows from their orthogonal decomposition}
+Let $x=(x_i)$ have independent coordinates and let $f(x)$ be square integrable. Then $\sum_i\operatorname{Var}\mathbb E[f(x)\mid x_i]\le\operatorname{Var}f(x)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $S=\sum_i\mathbb E[f(x)\mid x_i]$. The covariance of $f(x)$ with $\mathbb E[f(x)\mid x_i]$ is the variance of this mean, so $\operatorname{Cov}(f(x),S)=\operatorname{Var}S$, and $0\le\operatorname{Var}(f(x)-S)=\operatorname{Var}f(x)-\operatorname{Var}S$.
+\end{proof}
+
+\begin{theorem}[A lower bound for the variance of a log-partition function]\label{thm:ea:log-partition-variance}
+  \lean{ProbabilityTheory.sum_variance_le_variance_log_integral_exp_sum_mul,
+        ProbabilityTheory.log_one_add_sq_sinh_div_cosh_sub_le}
+  \leanok
+  \uses{lem:ea:conditional-means}
+\litsource{No source found for this form; for the Edwards--Anderson model with Gaussian couplings see Chatterjee, Theorem~1.8}
+Let the $g_k$ be independent and symmetric with finite second moments, let $\eta$ be a finite measure that is not zero, and let $|a_k|\le A_k$. For every $k$ let $a_k$ have the values $t_k$ and $-t_k$ only, and let $T_k$ be a transformation that preserves $\eta$, changes the sign of $a_k$, and multiplies every other $a_j$ by $1$ or by $-1$. Let the sum of $|g_j|A_j$ over the $j\ne k$ with the sign $-1$ be at most $c_k$ with a probability at least $p_k\ge0$. Then
+\[
+ \operatorname{Var}\log\int\exp\Big(\sum_kg_ka_k\Big)d\eta\ \ge\ \sum_k\frac{p_k^2}4\operatorname{Var}\log\Big(1+\frac{\sinh^2(t_kg_k)}{\cosh^2c_k}\Big).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+By Lemma~\ref{lem:ea:conditional-means} it is enough to bound the variance of the mean $\varphi(u)$ given $g_k=u$. Without the term $k$, let $P$ and $Q$ be the parts of the integral where $a_k$ is $t_k$ and $-t_k$. The transformation $T_k$ and the symmetry of the laws give $\varphi(-u)=\varphi(u)$, so
+\[
+ 2\varphi(u)=\mathbb E\log\big((P+Q)^2+4\sinh^2(t_ku)\,PQ\big).
+\]
+The transformation $T_k$ exchanges the two parts. If the sum in the assumption is at most $c_k$, then $e^{-2c_k}\le P/Q\le e^{2c_k}$ and $4PQ\ge(P+Q)^2/\cosh^2c_k$. The increments of $\log(1+bs)$ in $s$ are monotone in $b$. So for $|v|\le|u|$ the increment of $2\varphi$ from $v$ to $u$ is at least $p_k$ times the increment of $\log(1+\sinh^2(t_ku)/\cosh^2c_k)$.
+\end{proof}
+
+\begin{theorem}[The fluctuations of the free energy]\label{thm:ea:fluctuations}
+  \lean{SpinGlasses.memLp_and_variance_log_sum_exp_edgeCharacter_le,
+        SpinGlasses.card_mul_variance_le_variance_log_sum_exp_edgeCharacter,
+        SpinGlasses.variance_log_one_add_pos,
+        ProbabilityTheory.memLp_and_variance_log_integral_exp_sum_mul_le}
+  \leanok
+  \uses{def:ea:free-energy, thm:ea:log-partition-variance}
+\litsource{Chatterjee, Theorem~1.8, there for Gaussian couplings and with other constants}
+Let the couplings have a finite second moment. Then $\operatorname{Var}\log Z\le|E|\,t^2\operatorname{Var}g$. If the law is also symmetric and every vertex has at most the degree $z$, then
+\[
+ \operatorname{Var}\log Z\ \ge\ \frac{|E|}{16}\operatorname{Var}\log\Big(1+\frac{\sinh^2(tg)}{\cosh^2(2z|t|\,\mathbb E|g|)}\Big).
+\]
+The variance on the right is positive if $t\ne0$ and $|g|$ is not almost surely constant.
+\end{theorem}
+\begin{proof}
+  \leanok
+The upper bound is the inequality of Efron and Stein, because $\log Z$ is Lipschitz in each coupling with the constant $|t|$. For the lower bound let $T_e$ change the sign of the spin at one end of the edge $e$. This changes the sign of the terms of at most $z$ edges. By Markov's inequality their total strength is at most $2z|t|\,\mathbb E|g|$ with probability at least $1/2$. Now apply Theorem~\ref{thm:ea:log-partition-variance}.
+\end{proof}
+
+\begin{remark}\label{rem:ea:constant-size}
+For constant $|g|$ there is no such bound. If $G$ is a tree and $g=\pm J$, then a change of the signs of the spins removes the signs of the couplings, so $\log Z$ does not depend on them.
+\end{remark}
+
+\begin{theorem}[Almost sure convergence]\label{thm:ea:self-averaging}
+  \lean{SpinGlasses.ae_tendsto_edwardsAnderson_sub,
+        SpinGlasses.ae_tendsto_edwardsAnderson_of_tendsto,
+        SpinGlasses.ae_tendsto_edwardsAnderson_cube}
+  \leanok
+  \uses{thm:ea:fluctuations, thm:ea:limit}
+\litsource{Contucci and Graffi, for Gaussian couplings}
+Let $G_n$ be finite graphs with independent couplings that have a common law with a finite second moment, and let $\sum_n|E(G_n)|/|V(G_n)|^2<\infty$. Then $-|V(G_n)|^{-1}\log Z_n-F_{G_n}(t)\to0$ almost surely. The couplings of different graphs may depend on each other. In particular, in the setting of Theorem~\ref{thm:ea:limit} with couplings that have a finite second moment and $d\ge2$, the random free energy per spin on the cubes converges almost surely to the limit of the means.
+\end{theorem}
+\begin{proof}
+  \leanok
+By Theorem~\ref{thm:ea:fluctuations} the variances are summable, and the claim follows from the lemma of Borel and Cantelli. For the cubes $|E|/|V|^2$ is at most a constant times $n^{-d}$.
+\end{proof}

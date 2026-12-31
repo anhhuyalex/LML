@@ -2023,8 +2023,10 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogM
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogMeanExpNoise
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogMeanExpTilted
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogPartitionCoshBound
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogPartitionLinear
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogPartitionMonotone
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogPartitionUniversality
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogPartitionVarianceLowerBound
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.ReplicaTrick
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LpSampleExtraction
 public import LeanMachineLearning.ForMathlib.Probability.Moments.MaximalVariance
@@ -2124,6 +2126,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.TiltedVa
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TiltedFirstOrder
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TruncatedSquare
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+public import LeanMachineLearning.ForMathlib.Probability.Moments.VarianceConditionalMeans
 public import LeanMachineLearning.ForMathlib.Probability.Moments.VarianceLevelSets
 public import LeanMachineLearning.ForMathlib.Probability.Moments.WeightedPoincareReal
 public import LeanMachineLearning.ForMathlib.Probability.OneSidedEfronStein
@@ -2604,7 +2607,9 @@ public import LeanMachineLearning.SpinGlasses.AssociativeMemory.SimultaneousRetr
 public import LeanMachineLearning.SpinGlasses.AssociativeMemory.SoftmaxRetrieval
 public import LeanMachineLearning.SpinGlasses.Basic
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.CompleteGraph
+public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.Fluctuations
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.FreeEnergy
+public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.SelfAveraging
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.Superadditivity
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.ThermodynamicLimit
 public import LeanMachineLearning.SpinGlasses.GroundStateUniversality
