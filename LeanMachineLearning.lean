@@ -674,7 +674,6 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionFini
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionJensen
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionSetBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionSplit
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.UniformOn
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AeEqIntegral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AverageLipschitz
@@ -1099,12 +1098,10 @@ public import LeanMachineLearning.ForMathlib.Probability.Concentration.BoundedDi
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.BoundedIncrements
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.Bousquet
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.CombinatorialEntropy
-public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Basic
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Median
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Moments
-public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Numeric
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Product
-public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Reindex
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.SamplingArgument
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexLipschitz
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.DistanceToHalfCube
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.EmpiricalSecondMoment

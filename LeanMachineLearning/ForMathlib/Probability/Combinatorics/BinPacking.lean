@@ -302,8 +302,7 @@ theorem measureReal_binPackingNumber_le_mul_le (hP : ∀ i, ∀ᵐ x ∂P i, x �
     ae_all_iff.2 fun i ↦ (measurePreserving_eval P i).quasiMeasurePreserving.ae (hP i)
   have key := ConvexDistance.measureReal_mul_measureReal_le_add P
     (f := fun x ↦ (binPackingNumber x : ℝ)) (c := fun x i ↦ 2 * x i) (b := 1)
-    (measurable_from_top.comp measurable_binPackingNumber).aemeasurable
-    (fun i ↦ ((measurable_pi_apply i).const_mul 2).aemeasurable) h01
+    (measurable_from_top.comp measurable_binPackingNumber).aemeasurable h01
     (fun x hx y hy ↦ binPackingNumber_le_add_two_mul_sum hx hy) a ht.le (v := 4 * (2 * S + t))
     (by positivity)
   have hsq (i : ι) : AEMeasurable (fun x : ι → ℝ ↦ x i ^ 2) (Measure.pi P) :=
