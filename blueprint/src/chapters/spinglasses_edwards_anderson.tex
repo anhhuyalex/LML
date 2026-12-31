@@ -309,3 +309,63 @@ If $\nabla^2H\le c\,\mathrm{Id}$ with $c\ge0$, then $\big\|\int\nabla g\,d\mu\bi
   \leanok
 Integration by parts gives $\int\nabla g\cdot v\,d\mu=\int(g-\int g\,d\mu)\,\nabla H\cdot v\,d\mu$ and $\int(\nabla H\cdot v)^2d\mu=\int\nabla^2H(v,v)\,d\mu$. The first claim follows from the Cauchy--Schwarz inequality, and the second one by the choice $v=\int\nabla g\,d\mu$.
 \end{proof}
+
+\section{Recursions over levels for coupled spins}\label{sec:ea:chain}
+
+Marinari, Mourrat and Parisi put the spins into an auxiliary Gaussian field whose levels form a continuum $[0,1]$, and describe it by a partial differential equation. Here the field has finitely many levels, and the equation becomes a recursion. The statements of this section hold for functions on any normed space and steps with any law.
+
+\begin{lemma}[One step of the recursion]\label{lem:ea:one-step}
+  \lean{ProbabilityTheory.hasFDerivAt_logMeanExp_of_norm_le,
+        ProbabilityTheory.hasFDerivAt_integral_tilted_of_norm_le,
+        ProbabilityTheory.lipschitzWith_integral_tilted_of_norm_le,
+        ProbabilityTheory.hasFDerivAt_logMeanExp_comp_add,
+        ProbabilityTheory.hasFDerivAt_integral_tilted_comp_add}
+  \leanok
+\litsource{Marinari, Mourrat and Parisi, Lemma~2.2, there for the solution of a partial differential equation}
+Let $W(x,\omega)$ be random variables with $\|\partial_xW\|\le D$, let $t\in\mathbb R$ and let the exponential means be finite. Let $U(x)=t^{-1}\log\mathbb E\,e^{tW(x)}$, with $U(x)=\mathbb E\,W(x)$ for $t=0$, and let $\langle\cdot\rangle_x$ be the mean for the law with density proportional to $e^{tW(x)}$. Then $\nabla U(x)=\langle\partial_xW\rangle_x$, and for bounded $G(x,\omega)$ with a bounded derivative
+\[
+ \nabla\langle G\rangle_x=\langle\partial_xG\rangle_x+t\big(\langle\partial_xW\otimes G\rangle_x-\langle\partial_xW\rangle_x\otimes\langle G\rangle_x\big).
+\]
+If $\|G\|\le C$ and $G$ has the Lipschitz constant $K$ in $x$, then $\langle G\rangle_x$ has the Lipschitz constant $K+2|t|DC$. This applies to $W(x,\omega)=V(x+Z(\omega))$ for a random vector $Z$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Moving $x$ by at most $1$ changes $e^{tW}$ by a factor of at most $e^{|t|D}$. So one can differentiate under the integrals. For the Lipschitz constant, change first $G$ with the law fixed, and then the law with $G$ fixed. The derivative of the second change is $t$ times a covariance of norm at most $2DC$.
+\end{proof}
+
+\begin{definition}[Tilted chain]\label{def:ea:tilted-chain}
+  \lean{ProbabilityTheory.tiltedChainPosition,
+        ProbabilityTheory.tiltedChainLogDensity,
+        ProbabilityTheory.tiltedChainPosition_def,
+        ProbabilityTheory.tiltedChainLogDensity_def,
+        ProbabilityTheory.tiltedChainPosition_succ,
+        ProbabilityTheory.tiltedChainLogDensity_succ,
+        ProbabilityTheory.dependsOn_tiltedChainPosition,
+        ProbabilityTheory.dependsOn_tiltedChainLogDensity}
+  \leanok
+Let $y_0,\dots,y_{n-1}$ be independent with the laws $\nu_i$, and let $X_j=\sum_{i<j}A_i(y_i)$. Let $V_0,\dots,V_n$ be functions with
+\[
+ V_i(x)=\zeta_i^{-1}\log\int e^{\zeta_iV_{i+1}(x+A_i(z))}\,\nu_i(dz),
+\]
+and with the mean of $V_{i+1}(x+A_i(z))$ if $\zeta_i=0$. The \emph{tilted chain} is the law of $(y_i)$ with the density $e^{L_n}$ with respect to $\bigotimes_i\nu_i$, where $L_j=\sum_{i<j}\zeta_i\,(V_{i+1}(X_{i+1})-V_i(X_i))$.
+\end{definition}
+
+\begin{theorem}[Markov property of a tilted chain]\label{thm:ea:tilted-chain}
+  \lean{ProbabilityTheory.integral_tiltedChain_step,
+        ProbabilityTheory.integral_tilted_tiltedChainLogDensity_eq_of_dependsOn,
+        ProbabilityTheory.integrable_and_integral_exp_tiltedChainLogDensity,
+        MeasureTheory.integral_tilted_add_eq_integral_integral_update,
+        MeasureTheory.integral_exp_add_eq_of_integral_update_eq_one,
+        MeasureTheory.integrable_exp_add_of_integral_update_eq_one}
+  \leanok
+  \uses{def:ea:tilted-chain}
+\litsource{Marinari, Mourrat and Parisi, Lemmas~2.2 and~2.5, there for a continuum of levels}
+The total mass of $e^{L_j}$ is $1$ for every $j\le n$. The law of the first $j$ steps has the density $e^{L_j}$. Given the first $i$ steps, the step $y_i$ has the law $\nu_i$ tilted by $\zeta_iV_{i+1}(X_i+A_i(z))$: for every bounded $H$ that depends only on $y_0,\dots,y_i$,
+\[
+ \mathbb E\,H(y)=\mathbb E\int H(y_0,\dots,y_{i-1},z)\,\big(\nu_i\big)_{\zeta_iV_{i+1}(X_i+A_i(\cdot))}(dz).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The factor $e^{\zeta_i(V_{i+1}(X_{i+1})-V_i(X_i))}$ depends only on the first $i+1$ steps, and by the recursion its mean over $y_i$ is $1$. By Fubini's theorem such a factor changes only the law of $y_i$, and it does not change the law of the other steps. The claims follow by induction.
+\end{proof}
