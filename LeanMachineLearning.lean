@@ -2742,6 +2742,7 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.DerivSecon
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.DerivSecondMomentRestriction
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.DisorderUniversality
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GenericModels
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GhirlandaGuerraTemperatureAverage
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GuerraBound
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GuerraBoundField
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.IntegrableRecursion

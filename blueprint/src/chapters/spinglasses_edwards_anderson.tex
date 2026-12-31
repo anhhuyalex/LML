@@ -1181,7 +1181,8 @@ Halve $T$ until it is at most $2s_0$, and use $\frac1{2^r-1}(T/2)^r+(T/2)^r=\fra
 
 \begin{theorem}[The identities on average over the temperature]\label{thm:ea:gg-average}
   \lean{ProbabilityTheory.continuous_gibbs_replica_defect,
-        ProbabilityTheory.intervalIntegral_abs_gibbs_replica_defect_le_of_variance}
+        ProbabilityTheory.intervalIntegral_abs_gibbs_replica_defect_le_of_variance,
+        ProbabilityTheory.tendsto_intervalIntegral_abs_gibbs_replica_defect}
   \leanok
   \uses{lem:ea:dyadic-integral}
 \litsource{Contucci and Giardin\`a, \emph{The Ghirlanda--Guerra identities}, \href{https://arxiv.org/abs/math-ph/0505055}{arXiv:math-ph/0505055}, Theorem~1, equation~(3.22), for the limit; no source found for the rate}
@@ -1193,6 +1194,7 @@ Then $D$ is continuous, and for every $b\ge0$
 \[
  \int_0^b|D(t)|\,dt\le\frac{20n+80\sqrt{b\sqrt N}}{\sqrt N}.
 \]
+In particular, for a family of such fields with $N\to\infty$ and a fixed $n$, the integral tends to $0$. The sets, the functions $h$ and the functions $\Phi$ can depend on the field.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -1214,6 +1216,19 @@ In particular, $\int_0^b|D(t)|\,dt\to0$ along every family of finite graphs with
 \begin{proof}
   \leanok
 The energy $\sum_{\{v,w\}\in E}g_{vw}\sigma_v\sigma_w$ is a centered Gaussian field with the covariance $|E|\,C(\sigma,\tau)$, and $C(\sigma,\sigma)=1$.
+\end{proof}
+
+\begin{theorem}[The identities for $p$-spin models]\label{thm:ea:gg-p-spin}
+  \lean{SpinGlasses.intervalIntegral_abs_mixedPSpin_defect_le,
+        SpinGlasses.intervalIntegral_abs_sk_defect_le}
+  \leanok
+  \uses{thm:ea:gg-average}
+\litsource{Contucci and Giardin\`a, \href{https://arxiv.org/abs/math-ph/0505055}{arXiv:math-ph/0505055}, Theorem~1, equation~(3.22), for the limit; no source found for the rate}
+Consider the mixed $p$-spin model on $N$ Ising spins with coefficients $\beta_p$, where $\beta_0=0$, $\sum_p|\beta_p|<\infty$ and $\sum_p\beta_p^2=1$. A fixed function $h$ can be added to the energy. Theorem~\ref{thm:ea:gg-average} holds with the number $N$ of spins and with $C(\sigma,\tau)=\sum_p\beta_p^2R(\sigma,\tau)^p$, where $R$ is the overlap. For the Sherrington--Kirkpatrick model it holds with $C=R^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The energy is a centered Gaussian field with the covariance $N\,C(\sigma,\tau)$, and $R(\sigma,\sigma)=1$.
 \end{proof}
 
 \begin{remark}[Comparison with the source]\label{rem:ea:gg-scope}

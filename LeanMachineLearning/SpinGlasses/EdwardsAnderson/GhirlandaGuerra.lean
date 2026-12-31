@@ -47,7 +47,36 @@ open SimpleGraph (edgeCharacter)
 
 namespace SpinGlasses
 
-variable {V R : Type*} [Finite V] [Fintype R] [DecidableEq R]
+variable {V R : Type*} [Fintype R] [DecidableEq R]
+
+/-- The energy of the Edwards–Anderson model as a multiple of a linear form of the couplings. -/
+private theorem sum_mul_mul_edgeCharacter_eq (G : SimpleGraph V) [Fintype G.edgeSet] (t : ℝ)
+    (g : G.edgeSet → ℝ) (x : V → ℤˣ) :
+    ∑ e : G.edgeSet, g e * (t * ((edgeCharacter e.val x : ℤ) : ℝ)) =
+      t * ((fun e : G.edgeSet => ((edgeCharacter e.val x : ℤ) : ℝ)) ⬝ᵥ g) := by
+  rw [dotProduct, mul_sum]
+  exact sum_congr rfl fun e _ => by ring
+
+/-- The link overlap is the normalized covariance of the energy. -/
+private theorem card_mul_linkOverlap_eq_integral (G : SimpleGraph V) [Fintype G.edgeSet]
+    (x y : V → ℤˣ) :
+    (G.edgeFinset.card : ℝ) * ((G.edgeFinset.card : ℝ)⁻¹ *
+      ∑ e : G.edgeSet, ((edgeCharacter e.val x : ℤ) : ℝ) * ((edgeCharacter e.val y : ℤ) : ℝ)) =
+    ∫ g, ((fun e : G.edgeSet => ((edgeCharacter e.val x : ℤ) : ℝ)) ⬝ᵥ g) *
+      ((fun e : G.edgeSet => ((edgeCharacter e.val y : ℤ) : ℝ)) ⬝ᵥ g)
+      ∂(Measure.pi fun _ => gaussianReal 0 1) := by
+  rw [integral_dotProduct_mul_dotProduct_pi_gaussianReal, dotProduct, G.edgeFinset_card]
+  rcases isEmpty_or_nonempty G.edgeSet with hG | hG
+  · simp
+  · exact mul_inv_cancel_left₀ (Nat.cast_ne_zero.2 Fintype.card_ne_zero) _
+
+/-- The link overlap of a configuration with itself is `1` if the graph has an edge. -/
+private theorem linkOverlap_self (G : SimpleGraph V) [Fintype G.edgeSet]
+    (hG : 0 < G.edgeFinset.card) (x : V → ℤˣ) : (G.edgeFinset.card : ℝ)⁻¹ *
+      ∑ e : G.edgeSet, ((edgeCharacter e.val x : ℤ) : ℝ) * ((edgeCharacter e.val x : ℤ) : ℝ) =
+        1 := by
+  simp only [Int.cast_units_mul_self, sum_const, card_univ, nsmul_one, ← G.edgeFinset_card]
+  exact inv_mul_cancel₀ (Nat.cast_ne_zero.2 hG.ne')
 
 /-- **The Ghirlanda–Guerra identities for the link overlap** on a finite graph. Let `C x y` be the
 average over the edges `{v, w}` of `x_v x_w y_v y_w`, and let `S t g` be the Gibbs measure of the
@@ -55,8 +84,8 @@ Edwards–Anderson model with the couplings `t g` and with a fixed function `h` 
 For a function `|Φ| ≤ 1` of `n = |R|` replicas, the defect
 `𝔼⟨Φ (∑_{r ≠ r₀} C(x^{r₀}, xʳ) - n C(x^{r₀}, x^{n+1}))⟩ + 𝔼⟨Φ⟩ 𝔼⟨C(x¹, x²)⟩`, integrated in
 absolute value over `t ∈ [0, b]`, is at most `(20 n + 80 √(b √|E|)) / √|E|`. -/
-theorem intervalIntegral_abs_linkOverlap_defect_le (G : SimpleGraph V) [Fintype G.edgeSet]
-    (h : (V → ℤˣ) → ℝ) {C : (V → ℤˣ) → (V → ℤˣ) → ℝ}
+theorem intervalIntegral_abs_linkOverlap_defect_le [Finite V] (G : SimpleGraph V)
+    [Fintype G.edgeSet] (h : (V → ℤˣ) → ℝ) {C : (V → ℤˣ) → (V → ℤˣ) → ℝ}
     (hC : ∀ x y, C x y = (G.edgeFinset.card : ℝ)⁻¹ *
       ∑ e : G.edgeSet, ((edgeCharacter e.val x : ℤ) : ℝ) * ((edgeCharacter e.val y : ℤ) : ℝ))
     {S : ℝ → (G.edgeSet → ℝ) → Measure (V → ℤˣ)} (hS : ∀ t g, S t g = Measure.count.tilted fun x =>
@@ -70,27 +99,14 @@ theorem intervalIntegral_abs_linkOverlap_defect_le (G : SimpleGraph V) [Fintype 
         ∫ g, ∫ x, C (x 0) (x 1) ∂(Measure.pi fun _ : Fin 2 => S t g)
           ∂(Measure.pi fun _ => gaussianReal 0 1)| ≤
       (20 * Fintype.card R + 80 * √(b * √G.edgeFinset.card)) / √G.edgeFinset.card := by
-  rcases isEmpty_or_nonempty G.edgeSet with hG | hG
-  · have hC0 (x y : V → ℤˣ) : C x y = 0 := by rw [hC, univ_eq_empty, sum_empty, mul_zero]
-    refine le_trans (le_of_eq ?_) (by positivity : (0 : ℝ) ≤ _)
-    simp [hC0]
-  let c : (V → ℤˣ) → G.edgeSet → ℝ := fun x e => ((edgeCharacter e.val x : ℤ) : ℝ)
-  have hE : (0 : ℝ) < G.edgeFinset.card := by
-    rw [G.edgeFinset_card]
-    exact_mod_cast Fintype.card_pos
-  have hcov (x y : V → ℤˣ) : (G.edgeFinset.card : ℝ) * C x y = c x ⬝ᵥ c y := by
-    rw [hC, mul_inv_cancel_left₀ hE.ne', dotProduct]
-  refine intervalIntegral_abs_gibbs_replica_defect_le_of_variance (g := fun x g => c x ⬝ᵥ g)
-    (hasGaussianLaw_dotProduct_family c) (fun x => integral_dotProduct_pi_gaussianReal (c x)) hE
-    (fun x y => (hcov x y).trans (integral_dotProduct_mul_dotProduct_pi_gaussianReal _ _).symm)
-    (fun x => ?_) (h := h) (fun t g => ?_) r₀ hΦ hb
-  · refine mul_left_cancel₀ hE.ne' ?_
-    rw [hcov, mul_one, G.edgeFinset_card, dotProduct]
-    simp only [c, Int.cast_units_mul_self, sum_const, card_univ, nsmul_one]
-  · rw [hS]
-    refine congrArg _ (funext fun x => congrArg _ ?_)
-    rw [dotProduct, mul_sum]
-    exact sum_congr rfl fun e _ => by ring
+  rcases Nat.eq_zero_or_pos G.edgeFinset.card with hG | hG
+  · refine le_trans (le_of_eq ?_) (by positivity : (0 : ℝ) ≤ _)
+    simp [hC, hG]
+  exact intervalIntegral_abs_gibbs_replica_defect_le_of_variance
+    (hasGaussianLaw_dotProduct_family _) (fun x => integral_dotProduct_pi_gaussianReal _)
+    (Nat.cast_pos.2 hG) (fun x y => by rw [hC, card_mul_linkOverlap_eq_integral])
+    (fun x => by rw [hC, linkOverlap_self G hG])
+    (h := h) (fun t g => by simp only [hS, sum_mul_mul_edgeCharacter_eq]) r₀ hΦ hb
 
 /-- **The Ghirlanda–Guerra identities for the link overlap in the limit.** Along every family of
 finite graphs whose numbers of edges tend to infinity, the defect of
@@ -115,22 +131,12 @@ theorem tendsto_intervalIntegral_abs_linkOverlap_defect {ι : Type*} {l : Filter
           ∂(Measure.pi fun _ => gaussianReal 0 1)) *
         ∫ g, ∫ x, C i (x 0) (x 1) ∂(Measure.pi fun _ : Fin 2 => S i t g)
           ∂(Measure.pi fun _ => gaussianReal 0 1)|) l (𝓝 0) := by
-  have hsqrt : Tendsto (fun i => √((H i).edgeFinset.card : ℝ)) l atTop :=
-    Real.tendsto_sqrt_atTop.comp (tendsto_natCast_atTop_atTop.comp hH)
-  have hlim : Tendsto (fun x : ℝ => 20 * Fintype.card R * x⁻¹ + 80 * √b * (√x)⁻¹) atTop (𝓝 0) := by
-    simpa using (tendsto_inv_atTop_zero.const_mul (20 * (Fintype.card R : ℝ))).add
-      ((tendsto_inv_atTop_zero.comp Real.tendsto_sqrt_atTop).const_mul (80 * √b))
-  refine squeeze_zero' (.of_forall fun i => intervalIntegral.integral_nonneg hb fun t _ =>
-    abs_nonneg _) ?_ (hlim.comp hsqrt)
-  filter_upwards [hH.eventually_gt_atTop 0] with i hi
-  refine (intervalIntegral_abs_linkOverlap_defect_le (H i) (h i) (hC i) (hS i) r₀ (hΦ i)
-    hb).trans_eq ?_
-  have hx : 0 < √((H i).edgeFinset.card : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast hi)
-  have hx2 := Real.mul_self_sqrt hx.le
-  have hx3 := Real.sqrt_pos.2 hx
-  rw [Function.comp_apply, Real.sqrt_mul hb, add_div, div_eq_mul_inv]
-  refine congrArg _ ?_
-  rw [← div_eq_mul_inv, div_eq_div_iff hx.ne' hx3.ne']
-  linear_combination 80 * √b * hx2
+  refine tendsto_intervalIntegral_abs_gibbs_replica_defect (tendsto_natCast_atTop_atTop.comp hH)
+    (.of_forall fun i => hasGaussianLaw_dotProduct_family _)
+    (.of_forall fun i x => integral_dotProduct_pi_gaussianReal _)
+    (.of_forall fun i x y => by rw [hC, Function.comp_apply, card_mul_linkOverlap_eq_integral]) ?_
+    (h := h) (fun i t g => by simp only [hS, sum_mul_mul_edgeCharacter_eq]) r₀ hΦ hb
+  filter_upwards [hH.eventually_gt_atTop 0] with i hi x
+  rw [hC, linkOverlap_self (H i) hi]
 
 end SpinGlasses
