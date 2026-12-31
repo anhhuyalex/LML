@@ -39,7 +39,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Exercise 2.16 | LML `HasSubgaussianMGF.variance_le` |
 | Exercise 2.17 | done: `Gaussian/LogMeanExp/ExpectedMaximumLimit.lean`, from the free energy of the random energy model |
 | Exercises 2.18–2.20 | done, corrected: `Moments/PoissonMaximum.lean`, for any variables with the upper Poisson mgf bound and any parameter `m` |
-| Exercise 2.21 | first part done with `C = 1` and real `q`: `Moments/SubGammaMoments.lean`. Open: the converse |
+| Exercise 2.21 | first part done with `C = 1` and real `q`: `Moments/SubGammaUpperTailMoments.lean`. Open: the converse |
 | Exercises 2.22, 2.23 | done: `Moments/FactorialMoments.lean` |
 | Exercise 2.24 | done: `Moments/StopLossTail.lean` |
 | Exercise 2.25 | Open. The upper bound follows from 2.21 applied to `Z` and `-Z`; the lower bound is due to Latała |

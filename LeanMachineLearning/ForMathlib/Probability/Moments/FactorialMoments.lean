@@ -74,7 +74,7 @@ theorem integrable_exp_mul_of_integral_pow_le_factorial (ha : 0 < a)
 /-- **The moment generating function from factorial moments**: if `E X ^ q ≤ q! / a ^ q` for all
 natural numbers `q`, then `E exp (t X) ≤ 1 / (1 - t / a)` for `0 ≤ t < a`, as for an exponential
 variable. -/
-theorem mgf_le_inv_one_sub_of_integral_pow_le_factorial [IsProbabilityMeasure μ] (ha : 0 < a)
+theorem mgf_le_inv_one_sub_of_integral_pow_le_factorial (ha : 0 < a)
     (hi : ∀ q : ℕ, Integrable (fun ω ↦ X ω ^ q) μ)
     (h : ∀ q : ℕ, ∫ ω, X ω ^ q ∂μ ≤ q ! / a ^ q) (ht0 : 0 ≤ t) (ht : t < a) :
     mgf X μ t ≤ 1 / (1 - t / a) := by
