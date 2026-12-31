@@ -120,6 +120,33 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Exercises 15.6, 15.8 | done: `Moments/IndependentSum/WeightedSupremumMoments.lean`, for all independent centered variables and for polynomials in any Gaussian variables; the case `X ^ 4 - 3` has the constant `√96`. The wimpy variance is bounded by `σ² ‖A‖²` to keep the statement short; Theorem 15.14 has the sharper form |
 | Exercise 15.10 | done: `Concentration/UnboundedSupremumTail.lean`, with the explicit constant `κ = 320 (1 + 1/δ) (1 + ε + 1/ε)`, for all `ε > 0`. The large values are bounded with Markov's inequality, not with the inequalities of Hoffmann-Jørgensen and Talagrand. `measureReal_le_sum_indicator_Ioi_le` holds for different laws. Kept: the same law for the main results, because Bousquet's inequality needs it; an envelope that bounds the functions at every point, because no caller needs the a.e. form |
 
+## Coverage check of 2026-12-31
+
+Every numbered statement of the book (222) has a row above. The numbers 1.2, 1.5, 2.12, 3.3 and 3.14 that
+occur in the text are references to theorems of other works.
+
+To do, in this order:
+
+1. Statements for which only the ingredients were found in Lean, so that the row above is not yet true:
+   * 3.2, the variance bound `¼ ∑ c_i²` (from McDiarmid and `HasSubgaussianMGF.variance_le`);
+   * 5.3, the tails `exp (- t² / v)` for functions on the cube with one-sided differences;
+   * 5.16 for homogeneous polynomials and all `1 < p < q` (`cubeNorm_noise_le` with the noise operator equal
+     to the multiplication by `ρ ^ k`); Tau Ceti has `p = 2` and `q ≥ 2` for all degrees `≤ k`;
+   * 7.5, `Vol (A_t) ≥ Vol (B_t)` for a ball `B` with the volume of `A` (from Brunn–Minkowski);
+   * 7.10, the weak self-bounding property of the squared convex distance;
+   * 12.7, the monotone form of l'Hôpital's rule.
+2. Blueprint entries for the statements that are only in this table: 2.9–2.11, 2.14–2.16, 3.2, 3.7, 3.8, 3.17,
+   3.20, 4.2, 4.3, 4.9, 4.13, 4.15, 4.17, 4.19, 4.22–4.25, 5.3–5.5, 5.8, 5.16–5.20, 6.2, 6.25, 7.1, 7.2,
+   7.5, 7.10, 8.1–8.6, 8.10–8.13, 9.7, 9.9, 9.15–9.18, 12.7, 13.1, 13.11, 13.14. Names that were compared with
+   the book: `iIndepFun.mgf_sum_sub_le_bennett` (2.9), `iIndepFun.hasSubgammaMGF_sum_sub_of_moment_le` (2.10),
+   `HasSubgammaMGF.measureReal_ge_le` (2.11), `IsPositivelyAssociated.pi` (2.15),
+   `TauCeti.eLpNorm_integral_le_lintegral_eLpNorm` (2.16, for a continuous first variable),
+   `Measure.isLUB_entropy` (4.13), `klDiv_eq_iSup_integral_sub_log_integral_exp` (4.15),
+   `Measure.entropy_le_integral_mul_log_sub` (4.17), `sum_klDiv_map_restrict_le` (4.9), `entropy_pi_le` (4.22),
+   `le_mul_integral_of_differential_ineq` (6.25), `Measure.marton` (8.2),
+   `wassersteinEDist_eq_eLpNorm_quantile_sub` (8.11), `sum_sq_transport_pi_le` (8.13 for squares).
+3. The exercises: about 230 of the 260 have no row. Many are in Mathlib, Tau Ceti or LML.
+
 ## Order of work
 
 1. Φ-entropies (Chapter 14): the general form of variance and entropy. Subadditivity holds for the
