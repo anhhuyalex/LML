@@ -1165,3 +1165,57 @@ In particular (b) holds for the tori of dimension $D$ at $t=\beta/\sqrt{2D}$ as 
 \begin{remark}\label{rem:ea:link-overlap-scope}
 For $\beta=0$ every law on $[0,1]$ is a Parisi measure, so (b) needs $\beta\ne0$. The degree goes to infinity in Theorem~\ref{thm:ea:link-overlap-limit}. The theorem says nothing about a phase transition in a fixed dimension.
 \end{remark}
+
+\section{The Ghirlanda--Guerra identities}\label{sec:ea:ghirlanda-guerra}
+
+\begin{lemma}[Summation over dyadic scales]\label{lem:ea:dyadic-integral}
+  \lean{intervalIntegral_le_add_rpow_of_dyadic}
+  \leanok
+\litsource{Standard}
+Let $r,s_0>0$ and $A\ge0$. Let $f$ be integrable on bounded intervals, with $\int_0^Tf\le B$ for $0\le T\le2s_0$ and $\int_s^{2s}f\le As^r$ for $s\ge s_0$. Then $\int_0^Tf\le B+\frac A{2^r-1}T^r$ for all $T\ge0$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Halve $T$ until it is at most $2s_0$, and use $\frac1{2^r-1}(T/2)^r+(T/2)^r=\frac1{2^r-1}T^r$.
+\end{proof}
+
+\begin{theorem}[The identities on average over the temperature]\label{thm:ea:gg-average}
+  \lean{ProbabilityTheory.continuous_gibbs_replica_defect,
+        ProbabilityTheory.intervalIntegral_abs_gibbs_replica_defect_le_of_variance}
+  \leanok
+  \uses{lem:ea:dyadic-integral}
+\litsource{Contucci and Giardin\`a, \emph{The Ghirlanda--Guerra identities}, \href{https://arxiv.org/abs/math-ph/0505055}{arXiv:math-ph/0505055}, Theorem~1, equation~(3.22), for the limit; no source found for the rate}
+Let $g$ be a centered Gaussian field on a finite set $A$ with $\mathbb E g_a^2=N>0$ for all $a$, and let $C(a,b)=N^{-1}\mathbb E g_ag_b$. Let $\langle\cdot\rangle_t$ be the mean for independent samples $\sigma^1,\sigma^2,\dots$ of the Gibbs measure on $A$ with the energy $h+tg$, where $h$ is a fixed function. Let $\Phi$ be a function of $n$ samples with $|\Phi|\le1$, let $r_0\le n$, and let
+\[
+ D(t)=\mathbb E\Big\langle\Phi\Big(\sum_{r\le n,\,r\ne r_0}C(\sigma^{r_0},\sigma^r)-n\,C(\sigma^{r_0},\sigma^{n+1})\Big)\Big\rangle_t+\mathbb E\langle\Phi\rangle_t\,\mathbb E\langle C(\sigma^1,\sigma^2)\rangle_t .
+\]
+Then $D$ is continuous, and for every $b\ge0$
+\[
+ \int_0^b|D(t)|\,dt\le\frac{20n+80\sqrt{b\sqrt N}}{\sqrt N}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+By scaling we can assume $N=1$, with $b\sqrt N$ in place of $b$. Let $s\ge5$. The logarithm of the partition function at $xs$, $x\in[0,3]$, has a standard deviation of at most $3s$, by the Gaussian Poincar\'e inequality. So the estimate of Panchenko's Section~3.2 for a Gaussian perturbation, with the coefficient $xs$ of the field, gives $\int_1^2|D(xs)|\,dx\le15(1+\sqrt{3s})/s$, that is, $\int_s^{2s}|D|\le33\sqrt s$. Moreover $|D|\le2n$. Use Lemma~\ref{lem:ea:dyadic-integral} with $s_0=5$ and $r=\frac12$.
+\end{proof}
+
+\begin{theorem}[The identities for the link overlap]\label{thm:ea:gg-link-overlap}
+  \lean{SpinGlasses.intervalIntegral_abs_linkOverlap_defect_le,
+        SpinGlasses.tendsto_intervalIntegral_abs_linkOverlap_defect}
+  \leanok
+  \uses{thm:ea:gg-average,def:ea:link-overlap}
+\litsource{Contucci and Giardin\`a, \href{https://arxiv.org/abs/math-ph/0505055}{arXiv:math-ph/0505055}, Theorem~1, equation~(3.22), and Remark~2 for the Edwards--Anderson model}
+Let $G=(V,E)$ be a finite graph with standard Gaussian couplings, and let a fixed function $h$ be added to the energy, for example an external field. Theorem~\ref{thm:ea:gg-average} holds with $N=|E|$ and with the link overlap
+\[
+ C(\sigma,\tau)=\frac1{|E|}\sum_{\{v,w\}\in E}\sigma_v\sigma_w\tau_v\tau_w .
+\]
+In particular, $\int_0^b|D(t)|\,dt\to0$ along every family of finite graphs with $|E|\to\infty$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The energy $\sum_{\{v,w\}\in E}g_{vw}\sigma_v\sigma_w$ is a centered Gaussian field with the covariance $|E|\,C(\sigma,\tau)$, and $C(\sigma,\sigma)=1$.
+\end{proof}
+
+\begin{remark}[Comparison with the source]\label{rem:ea:gg-scope}
+Contucci and Giardin\`a consider a sequence of volumes and integrate over $\beta^2$ in a bounded interval. Here the graphs are arbitrary, and the bound has the rate $|E|^{-1/4}$. The marked sample $\sigma^{r_0}$ can enter the function $\Phi$. In (3.22) the marked sample is an additional one that does not enter the function; this is the case of $R+1$ samples here. The identities (3.21) are not stated here. The identities hold on average over the coupling strength only. They relate the joint law of the overlaps of several samples to the law of one overlap, and they do not say whether the overlap is random.
+\end{remark}

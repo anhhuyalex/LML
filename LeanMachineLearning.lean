@@ -690,6 +690,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DensityAppro
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DensityIntegrationByParts
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DensityPerturbation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DistributionFunctionFubini
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DyadicIntervalBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EntropySemicontinuity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EqOffSet
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExposedMaximizer
@@ -1597,6 +1598,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CavityRo
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CovarianceDependence
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.FreeEnergyComparison
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.FreeEnergySplitting
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.GaussianPerturbation
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.GhirlandaGuerraAverage
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceFactorReplacement
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceMassLowerBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceMassNegativeMoment
@@ -2708,6 +2711,7 @@ public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.CompleteGraph
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.CompleteGraphComparison
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.Fluctuations
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.FreeEnergy
+public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.GhirlandaGuerra
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.LatticeComparison
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.LinkOverlap
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.SelfAveraging
@@ -2737,7 +2741,6 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.DerivSecon
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.DerivSecondMomentOfWeight
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.DerivSecondMomentRestriction
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.DisorderUniversality
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GaussianPerturbation
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GenericModels
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GuerraBound
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GuerraBoundField
