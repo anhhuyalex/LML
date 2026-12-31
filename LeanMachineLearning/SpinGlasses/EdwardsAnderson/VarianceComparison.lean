@@ -10,12 +10,12 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
 public import Mathlib.Data.Sym.Sym2
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.UniformOn
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Sym2Sum
 import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalDiagonalization
 import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.SpectralTraceBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.CharacterInterpolation
 import Mathlib.Analysis.SpecificLimits.Basic
-import TauCeti.Algebra.BigOperators.Sym
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Data.Sym.Sym2
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
@@ -64,17 +64,9 @@ variable {V : Type*} [Fintype V]
 contribute. -/
 private theorem sum_sym2_mul_eq {w q : Sym2 V → ℝ} (hq : ∀ i, q s(i, i) = 0) :
     ∑ e, w e * q e = 2⁻¹ * ∑ i, ∑ j, w s(i, j) * q s(i, j) := by
-  classical
-  have h := Finset.sum_sum_ite_eq_two_nsmul_sum_sym2 (Finset.univ : Finset V) fun e => w e * q e
-  have h1 : ∑ e : Sym2 V, w e * q e = ∑ e ∈ Finset.univ.sym2 with ¬ e.IsDiag, w e * q e := by
-    rw [Finset.sum_filter, Finset.sym2_univ]
-    refine Finset.sum_congr rfl fun e _ => ?_
-    induction e with
-    | _ a b => by_cases hab : a = b <;> simp [hab, hq]
-  rw [two_nsmul, ← two_mul] at h
-  rw [h1, eq_inv_mul_iff_mul_eq₀ two_ne_zero, ← h]
-  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-  by_cases hij : i = j <;> simp [hij, hq]
+  have h := Sym2.two_nsmul_sum_eq fun e => w e * q e
+  simp only [hq, mul_zero, Finset.sum_const_zero, add_zero, nsmul_eq_mul, Nat.cast_ofNat] at h
+  rw [← h, inv_mul_cancel_left₀ two_ne_zero]
 
 variable {m : Type*} [Fintype m] [DecidableEq m] {A W S : Matrix V V ℝ} {U : Matrix V m ℝ}
   {l : m → ℝ}

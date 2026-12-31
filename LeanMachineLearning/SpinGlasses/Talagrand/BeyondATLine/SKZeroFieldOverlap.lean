@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivConvergence
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.VanishingSecondMoment
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentReplicaSymmetry
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OverlapMomentsOfParisiMeasure
@@ -37,6 +38,8 @@ Toninelli's theorem, and hence the integral is positive.
 
 * `SpinGlasses.hasDerivAt_parisiInfimum_sk`: the derivative in `β` of the minimum of the Parisi
   functional.
+* `SpinGlasses.tendsto_integral_sq_of_parisiFunctionalOfLaw_sk_eq`: the second moment of the Parisi
+  measure is continuous in `β`.
 * `SpinGlasses.integral_sq_pos_iff_of_parisiFunctionalOfLaw_sk_eq`: the second moment of a Parisi
   measure is positive if and only if `β² > 1`.
 * `SpinGlasses.tendsto_integral_sq_sk_overlap_zero_field`: the limit of the mean of `R₁₂²`.
@@ -121,6 +124,41 @@ theorem hasDerivAt_parisiInfimum_sk {β : ℝ} {μ : Measure (Icc (0 : ℝ) 1)}
   field_simp
   rw [pow_two, h3]
   ring
+
+/-- **The second moment of the Parisi measure of the SK model without a field is continuous** in the
+inverse temperature `β` at every `β ≠ 0`. -/
+theorem tendsto_integral_sq_of_parisiFunctionalOfLaw_sk_eq {ι : Type*} {l : Filter ι} {b : ι → ℝ}
+    {β : ℝ} (hβ : β ≠ 0) (hb : Tendsto b l (𝓝 β)) {ν : ι → Measure (Icc (0 : ℝ) 1)}
+    [∀ i, IsProbabilityMeasure (ν i)]
+    (hν : ∀ i, parisiFunctionalOfLaw (fun x => Real.log (2 * Real.cosh x)) (fun x => b i ^ 2 * x)
+      (fun x => x * (b i ^ 2 * x) - b i ^ 2 / 2 * x ^ 2) (ν i) =
+        parisiInfimum (fun x => b i ^ 2 * x) fun x => x * (b i ^ 2 * x) - b i ^ 2 / 2 * x ^ 2)
+    {μ : Measure (Icc (0 : ℝ) 1)} [IsProbabilityMeasure μ]
+    (hμ : parisiFunctionalOfLaw (fun x => Real.log (2 * Real.cosh x)) (fun x => β ^ 2 * x)
+      (fun x => x * (β ^ 2 * x) - β ^ 2 / 2 * x ^ 2) μ =
+        parisiInfimum (fun x => β ^ 2 * x) fun x => x * (β ^ 2 * x) - β ^ 2 / 2 * x ^ 2) :
+    Tendsto (fun i => ∫ x, (x : ℝ) ^ 2 ∂ν i) l (𝓝 (∫ x, (x : ℝ) ^ 2 ∂μ)) := by
+  have hconv : ConvexOn ℝ univ fun β : ℝ => parisiInfimum (fun x => β ^ 2 * x)
+      fun x => x * (β ^ 2 * x) - β ^ 2 / 2 * x ^ 2 := by
+    refine ((convexOn_and_differentiable_parisiInfimum_pow two_ne_zero).1.comp_linearMap
+      ((√2)⁻¹ • LinearMap.id)).congr fun β _ => ?_
+    have h := pSpin_two_covariance_eq β
+    simp only [Function.comp_apply, LinearMap.smul_apply, LinearMap.id_apply, smul_eq_mul,
+      ← div_eq_inv_mul, h.1, h.2]
+  have hd (β : ℝ) : DifferentiableAt ℝ (fun β : ℝ => parisiInfimum (fun x => β ^ 2 * x)
+      fun x => x * (β ^ 2 * x) - β ^ 2 / 2 * x ^ 2) β := by
+    obtain ⟨μ, hμ⟩ := (isLeast_parisiInfimum_sk β).1
+    exact (hasDerivAt_parisiInfimum_sk hμ).differentiableAt
+  have h := ((hconv.continuousAt_deriv univ_mem (.of_forall hd)).tendsto.comp hb)
+  rw [(hasDerivAt_parisiInfimum_sk hμ).deriv] at h
+  have h1 := ((hb.inv₀ hβ).const_mul 2).mul h |>.const_sub 1
+  have hβ' {β : ℝ} (hβ : β ≠ 0) (x : ℝ) : 1 - 2 * β⁻¹ * (β / 2 * (1 - x)) = x := by
+    field_simp
+    ring
+  rw [hβ' hβ] at h1
+  refine h1.congr' ?_
+  filter_upwards [hb.eventually_ne hβ] with i hi
+  rw [Function.comp_apply, (hasDerivAt_parisiInfimum_sk (hν i)).deriv, hβ' hi]
 
 /-- The second moment of a Parisi measure of the SK model without a field is positive if and only if
 `β² > 1`. The case `β = 0` is excluded because every law is then a Parisi measure. -/

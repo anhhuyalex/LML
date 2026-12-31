@@ -2723,6 +2723,7 @@ public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.LatticeComparison
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.LinkOverlap
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.LongRange
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.SelfAveraging
+public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.SpinOverlap
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.Superadditivity
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.ThermodynamicLimit
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.VarianceComparison

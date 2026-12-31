@@ -11,12 +11,12 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OverlapLaw
 public import Mathlib.Data.ZMod.ValMinAbs
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.UniformOn
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
 import LeanMachineLearning.ForMathlib.Combinatorics.TorusShellSum
 import LeanMachineLearning.SpinGlasses.EdwardsAnderson.CompleteGraph
 import LeanMachineLearning.SpinGlasses.EdwardsAnderson.CompleteGraphComparison
 import LeanMachineLearning.SpinGlasses.EdwardsAnderson.Superadditivity
 import LeanMachineLearning.SpinGlasses.EdwardsAnderson.VarianceComparison
-import Mathlib.Algebra.Order.Chebyshev
 
 /-!
 # Spin glasses with long-range interactions
@@ -40,6 +40,10 @@ infinity. For `α > d` the sum of `f` is bounded and the argument does not apply
 
 ## References
 
+* [A. Aronow, P. Lopatto, E. Marinari, G. Parisi, *The local overlap law for the Edwards–Anderson
+  model in high dimension*, arXiv:2612.47098, 2026], Theorem 3.1, for the limit of the free energy
+  without a rate, under weaker assumptions: no symmetry, and conditions on the rows only in the
+  mean.
 * [T. Mori, *Instability of the mean-field states and generalization of phase separation in
   long-range interacting systems*, arXiv:1106.4920], Section VI, obtains the result with the replica
   method, which is not rigorous. There the couplings, not the variances, decay like `|x| ^ (-α)`,
@@ -101,16 +105,14 @@ theorem tendsto_inv_card_mul_integral_log_parisiInfimum {κ : Type*} {l : Filter
   · simpa only [neg_sq] using this (-β) (by linarith)
   -- the number of spins tends to infinity, because `1 / |V i| ≤ s i`
   have hcard : Tendsto (fun i => Fintype.card (V i)) l atTop := by
-    refine tendsto_natCast_atTop_iff (R := ℝ).1 (tendsto_atTop.2 fun b => ?_)
-    filter_upwards [h1, hs, hs0.eventually_lt_const (inv_pos.2 (by positivity : 0 < |b| + 1))]
-      with i hi1 his hib
-    obtain ⟨x⟩ := (inferInstance : Nonempty (V i))
-    have hN : (0 : ℝ) < Fintype.card (V i) := by positivity
-    have h2 := sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := fun y => w i s(x, y))
-    rw [hi1, one_pow, Finset.card_univ] at h2
-    have h3 := h2.trans (mul_le_mul_of_nonneg_left ((his x).trans hib.le) hN.le)
-    rw [← div_eq_mul_inv, one_le_div (by positivity)] at h3
-    linarith [le_abs_self b]
+    refine tendsto_natCast_atTop_iff (R := ℝ).1 ?_
+    have h : Tendsto (fun i => (Fintype.card (V i) : ℝ)⁻¹) l (𝓝[>] 0) := by
+      refine tendsto_nhdsWithin_iff.2 ⟨squeeze_zero' (.of_forall fun i => by positivity) ?_ hs0,
+        .of_forall fun i => Set.mem_Ioi.2 (by positivity)⟩
+      filter_upwards [h1, hs] with i h1 hs
+      obtain ⟨x⟩ := (inferInstance : Nonempty (V i))
+      exact (Weights.inv_card_le_sum_sq (h1 x)).trans (hs x)
+    exact h.inv_tendsto_nhdsGT_zero.congr fun i => inv_inv _
   have h2 := ((tendsto_edwardsAndersonFreeEnergy_top_parisiInfimum β).comp hcard).neg.sub_const
     (Real.log 2)
   rw [neg_neg] at h2
