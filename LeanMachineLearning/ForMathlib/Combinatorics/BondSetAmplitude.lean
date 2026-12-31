@@ -305,7 +305,7 @@ theorem exists_allOdd_tree_of_caterpillar (a b : E → V) {n : ℕ} (s : Fin (n 
     (t : Fin n → V) (hinj : Function.Injective (Sum.elim s t)) (h : Fin (n + 1) → E)
     (w : Fin n → E) (hh : ∀ i, s(a (h i), b (h i)) = s(s i.castSucc, s i.succ))
     (hw : ∀ i, s(a (w i), b (w i)) = s(s i.castSucc.succ, t i)) :
-    ∃ F : Finset E,
+    ∃ F : Finset E, (∃ hg : Function.Injective (Sum.elim h w), F = univ.map ⟨_, hg⟩) ∧
       (∀ W : Finset V, (∀ e ∈ F, a e ∈ W ↔ b e ∈ W) →
         (∀ e ∈ F, a e ∈ W) ∨ ∀ e ∈ F, a e ∉ W) ∧
       #(F.image a ∪ F.image b) = #F + 1 ∧ #(F.image a ∪ F.image b) = 2 * (n + 1) ∧
@@ -343,7 +343,8 @@ theorem exists_allOdd_tree_of_caterpillar (a b : E → V) {n : ℕ} (s : Fin (n 
     rw [card_image_of_injective _ hginj, card_univ, Fintype.card_sum, Fintype.card_fin,
       Fintype.card_fin]
     ring
-  refine ⟨univ.image g, fun W hW ↦ ?_, by rw [himage, hcard, hF]; ring, himage ▸ hcard, himage, ?_⟩
+  refine ⟨univ.image g, ⟨hginj, (map_eq_image ⟨g, hginj⟩ univ).symm⟩, fun W hW ↦ ?_,
+    by rw [himage, hcard, hF]; ring, himage ▸ hcard, himage, ?_⟩
   · exact connected_caterpillar a b s t g hends W fun x ↦ hW _ (mem_image_of_mem g (mem_univ x))
   rw [sum_image hginj.injOn]
   exact sum_boundary_caterpillar a b s t g hends

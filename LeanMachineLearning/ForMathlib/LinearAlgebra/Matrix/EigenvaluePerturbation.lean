@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.Tactic.LinearCombination
+import Mathlib.RingTheory.Nilpotent.Basic
 
 /-!
 # Second order perturbation of an eigenvalue, modulo powers of an ideal
@@ -22,6 +23,9 @@ Let `N` be diagonal modulo an ideal `I`, with entries `d`, and let `d i - d s` b
 * `Matrix.eigenvector_apply_mem_pow`
 * `Matrix.eigenvalue_sub_second_order_mem_pow`
 * `Matrix.mul_eigenvalue_sub_mem_pow`
+* `Matrix.eigenvalue_sub_mem_pow_of_sub_diagonal_mem`: uniqueness for a matrix which is diagonal
+  modulo the ideal.
+* `Matrix.eigenvalue_eq_of_sub_diagonal_mem`: the case of a nilpotent ideal.
 * `Matrix.eigenvalue_sub_mem_pow_of_isUnit`: the eigenvalue near the isolated one is unique.
 
 ## References
@@ -126,6 +130,69 @@ theorem mul_eigenvalue_sub_mem_pow (hN : ∀ s t, (N - diagonal d) s t ∈ I)
   rw [← hFsum]
   ring
 
+/-- **Uniqueness of the eigenvalue of a matrix which is diagonal modulo `I`**: if two eigenvectors
+have `i`th component one and both eigenvalues differ by units from the other diagonal entries, then
+the eigenvalues agree modulo every power of `I`. -/
+theorem eigenvalue_sub_mem_pow_of_sub_diagonal_mem {T : Matrix n n A} {w : n → A} {mu : A}
+    (hT : ∀ s t, (T - diagonal d) s t ∈ I) (hlam : ∀ s ≠ i, IsUnit (lam - d s))
+    (hmu : ∀ s ≠ i, IsUnit (mu - d s)) (hv : T.mulVec v = lam • v) (hvi : v i = 1)
+    (hw : T.mulVec w = mu • w) (hwi : w i = 1) (k : ℕ) : lam - mu ∈ I ^ k := by
+  have hrow {u : n → A} {x : A} (h : T.mulVec u = x • u) (s : n) :
+      ∑ t, (T - diagonal d) s t * u t = (x - d s) * u s := by
+    have := congrFun (show (T - diagonal d).mulVec u = x • u - (diagonal d).mulVec u by
+      rw [sub_mulVec, h]) s
+    rwa [Pi.sub_apply, Pi.smul_apply, mulVec_diagonal, smul_eq_mul, ← sub_mul] at this
+  have hsmall (s : n) (hs : s ≠ i) : w s ∈ I := by
+    refine (Ideal.unit_mul_mem_iff_mem _ (hmu s hs)).1 ?_
+    rw [← hrow hw]
+    exact sum_mem fun t _ ↦ Ideal.mul_mem_right _ _ (hT s t)
+  suffices lam - mu ∈ I ^ k ∧ ∀ s, v s - w s ∈ I ^ k from this.1
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    obtain ⟨hδ, hz⟩ := ih
+    have hsum (s : n) : ∑ t, (T - diagonal d) s t * (v t - w t) ∈ I ^ (k + 1) := by
+      refine sum_mem fun t _ ↦ ?_
+      rw [pow_succ']
+      exact Ideal.mul_mem_mul (hT s t) (hz t)
+    have hdiff (s : n) : (lam - d s) * (v s - w s) =
+        (∑ t, (T - diagonal d) s t * (v t - w t)) - (lam - mu) * w s := by
+      simp only [mul_sub (_ : A) (v _), sum_sub_distrib, hrow hv, hrow hw]
+      ring
+    have hz' (s : n) : v s - w s ∈ I ^ (k + 1) := by
+      obtain rfl | hs := eq_or_ne s i
+      · rw [hvi, hwi, sub_self]
+        exact zero_mem _
+      refine (Ideal.unit_mul_mem_iff_mem _ (hlam s hs)).1 ?_
+      rw [hdiff]
+      refine sub_mem (hsum s) ?_
+      rw [pow_succ]
+      exact Ideal.mul_mem_mul hδ (hsmall s hs)
+    refine ⟨?_, hz'⟩
+    have h := hdiff i
+    rw [hvi, hwi, sub_self, mul_zero, mul_one, eq_comm, sub_eq_zero] at h
+    exact h ▸ hsum i
+
+/-- **The eigenvalue of a matrix which is diagonal modulo a nilpotent ideal is unique**: if the
+diagonal entry at `i` differs by units from the other diagonal entries, two eigenvectors with `i`th
+component one have the same eigenvalue. -/
+theorem eigenvalue_eq_of_sub_diagonal_mem {T : Matrix n n A} {w : n → A} {mu : A} {k : ℕ}
+    (hI : I ^ k = ⊥) (hT : ∀ s t, (T - diagonal d) s t ∈ I)
+    (hd : ∀ s ≠ i, IsUnit (d i - d s)) (hv : T.mulVec v = lam • v) (hvi : v i = 1)
+    (hw : T.mulVec w = mu • w) (hwi : w i = 1) : lam = mu := by
+  have hunit {u : n → A} {x : A} (h : T.mulVec u = x • u) (hu : u i = 1) (s : n) (hs : s ≠ i) :
+      IsUnit (x - d s) := by
+    have hx : x - d i ∈ I := by
+      have h0 := congrFun (show (T - diagonal d).mulVec u = x • u - (diagonal d).mulVec u by
+        rw [sub_mulVec, h]) i
+      rw [Pi.sub_apply, Pi.smul_apply, mulVec_diagonal, smul_eq_mul, hu, mul_one, mul_one] at h0
+      exact h0 ▸ sum_mem fun t _ ↦ Ideal.mul_mem_right _ _ (hT i t)
+    have hnil : IsNilpotent (x - d i) := ⟨k, by simpa [hI] using Ideal.pow_mem_pow hx k⟩
+    simpa using IsNilpotent.isUnit_add_left_of_commute hnil (hd s hs) (Commute.all _ _)
+  have h := eigenvalue_sub_mem_pow_of_sub_diagonal_mem hT (hunit hv hvi) (hunit hw hwi) hv hvi hw
+    hwi k
+  rwa [hI, Ideal.mem_bot, sub_eq_zero] at h
+
 omit [DecidableEq n] in
 /-- **Uniqueness of the eigenvalue near an isolated state**: if `T` is supported on the entry
 `(i, i)` modulo `I`, then two eigenvectors with `i`th component one, whose eigenvalues are units,
@@ -135,44 +202,22 @@ theorem eigenvalue_sub_mem_pow_of_isUnit {T : Matrix n n A}
     (hmu : IsUnit mu) (hv : T.mulVec v = lam • v) (hvi : v i = 1) (hw : T.mulVec w = mu • w)
     (hwi : w i = 1) (k : ℕ) : lam - mu ∈ I ^ k := by
   classical
-  have hrow (s : n) : ∑ t, T s t * v t = lam * v s := congrFun hv s
-  have hrow' (s : n) : ∑ t, T s t * w t = mu * w s := congrFun hw s
-  have hsmall (s : n) (hs : s ≠ i) : w s ∈ I := by
-    refine (Ideal.unit_mul_mem_iff_mem _ hmu).1 ?_
-    rw [← hrow']
-    exact sum_mem fun t _ ↦ Ideal.mul_mem_right _ _ (hT s t (.inl hs))
-  have hdiff (s : n) : lam * v s - mu * w s = ∑ t, T s t * (v t - w t) := by
-    simp only [mul_sub, sum_sub_distrib, hrow, hrow']
-  suffices lam - mu ∈ I ^ k ∧ ∀ s, v s - w s ∈ I ^ k from this.1
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    obtain ⟨hδ, hd⟩ := ih
-    have hd' (s : n) : v s - w s ∈ I ^ (k + 1) := by
-      obtain rfl | hs := eq_or_ne s i
-      · rw [hvi, hwi, sub_self]
-        exact zero_mem _
-      refine (Ideal.unit_mul_mem_iff_mem _ hlam).1 ?_
-      have h : lam * (v s - w s) = (∑ t, T s t * (v t - w t)) - (lam - mu) * w s := by
-        rw [← hdiff]
-        ring
-      rw [h]
-      refine sub_mem (sum_mem fun t _ ↦ ?_) ?_
-      · rw [pow_succ']
-        exact Ideal.mul_mem_mul (hT s t (.inl hs)) (hd t)
-      · rw [pow_succ]
-        exact Ideal.mul_mem_mul hδ (hsmall s hs)
-    refine ⟨?_, hd'⟩
-    have h := hdiff i
-    rw [hvi, hwi, mul_one, mul_one] at h
-    rw [h]
-    refine sum_mem fun t _ ↦ ?_
-    obtain rfl | ht := eq_or_ne t i
-    · rw [hvi, hwi, sub_self, mul_zero]
-      exact zero_mem _
-    exact Ideal.pow_le_pow_right (show k + 1 ≤ 1 + (k + 1) by omega)
-      (by
-        rw [pow_add, pow_one]
-        exact Ideal.mul_mem_mul (hT i t (.inr ht)) (hd' t))
+  have hu {x : A} (hx : IsUnit x) (s : n) (hs : s ≠ i) :
+      IsUnit (x - (Pi.single i (T i i) : n → A) s) := by
+    rwa [Pi.single_eq_of_ne hs, sub_zero]
+  refine eigenvalue_sub_mem_pow_of_sub_diagonal_mem (d := Pi.single i (T i i)) (fun s t ↦ ?_)
+    (hu hlam) (hu hmu) hv hvi hw hwi k
+  rw [Matrix.sub_apply, diagonal_apply]
+  split_ifs with hst
+  · subst hst
+    rcases eq_or_ne s i with rfl | hs
+    · simp
+    · rw [Pi.single_eq_of_ne hs, sub_zero]
+      exact hT s s (.inl hs)
+  · rw [sub_zero]
+    refine hT s t ?_
+    by_contra h
+    push Not at h
+    exact hst (h.1.trans h.2.symm)
 
 end Matrix

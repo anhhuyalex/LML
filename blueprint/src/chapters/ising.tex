@@ -3499,14 +3499,15 @@ $\sigma \in \{-1, 1\}^\iota$.
   and multiplicative over sets of bonds which share no site, and give the bonds of direction $i$ the variable
   $x_{t(i)}$. Let $Z_n = \sum_{A \subseteq B_n} w_A x^A$ over the bonds $B_n$ of the box of sides $n$. Then for every
   monomial $d$ the alternating sum $\sum_{T \subseteq \iota} (-1)^{|T|} [x^d] \log Z_{n - 1_T}$ is the same for all
-  $n$ with all sides larger than $\deg d$. With the even subgraphs as weight and three directions, this is the count
+  $n$ with $n_i > d_{t(i)}$ for every direction $i$. The paper asks for sides larger than $\deg d$. With the even
+  subgraphs as weight and three directions, this is the count
   of placements in Lemma A.2 of Li, Li, Qi and Sun (arXiv:2612.02396); the statement for a general weight and
   any dimension is proved here.
 \end{theorem}
 \begin{proof}\leanok
   By M\"obius inversion $\log Z_n$ is a sum over the sets of bonds of the box. A set with more bonds than $\deg d$,
-  or which splits into two sets with no common site, does not contribute. A connected set is not wider than its
-  number of bonds, so the others are translates of finitely many shapes, and the alternating sum counts the placements
+  or with more bonds of direction $i$ than $d_{t(i)}$, or which splits into two sets with no common site, does not
+  contribute. A connected set is not wider in direction $i$ than its number of bonds of that direction, so the others are translates of finitely many shapes, and the alternating sum counts the placements
   of each shape exactly once.
 \end{proof}
 
@@ -3521,8 +3522,8 @@ $\sigma \in \{-1, 1\}^\iota$.
   vacuum eigenvalue: the transfer matrix has an eigenvector $v$ with $v_\emptyset = 1$ and eigenvalue $\mu_m$) and
   $a_m$ with constant coefficient one such that for every monomial $d$ with $\deg d < N$,
   $[x^d] \log Z_{N, m} = [x^d] \log a_m + N [x^d] \log \mu_m$. Moreover, for every $d$ the alternating sum
-  $\sum_{T \subseteq \{1, \dots, r\}} (-1)^{|T|} [x^d] \log \mu_{m - 1_T}$ is the same for all $m$ with all sides
-  larger than $\deg d$. For $r = 2$ and one weight in each transverse direction this is the four box difference (A.3).
+  $\sum_{T \subseteq \{1, \dots, r\}} (-1)^{|T|} [x^d] \log \mu_{m - 1_T}$ is the same for all $m$ with $m_i > d_i$ for
+  $1 \le i \le r$, a condition free of the longitudinal exponent $d_0$. For $r = 2$ and one weight in each transverse direction this is the four box difference (A.3).
 \end{theorem}
 \begin{proof}\leanok
   The longitudinal bonds are determined by the bonds of the layers, which gives the transfer matrix, and its
@@ -3967,6 +3968,75 @@ $\sigma \in \{-1, 1\}^\iota$.
   zigzag in the grid.
 \end{proof}
 
+\begin{theorem}[The transverse coefficients are expansions of the rational ones; Li--Li--Qi--Sun, first
+    paper, Lemma A.2]
+  \label{thm:transverse_rational}
+  \lean{Ising.coe_coeff_eigenvalue_eq, Matrix.eigenvalue_sub_mem_pow_of_sub_diagonal_mem,
+    Matrix.eigenvalue_eq_of_sub_diagonal_mem}
+  \leanok
+  \uses{thm:first_residue_sum_trees}
+  Let $\mu$ be the vacuum eigenvalue of the transfer matrix as a power series in the longitudinal variable $p$
+  and one variable per transverse direction, and $\lambda$ the eigenvalue over $k(p)$ with one variable per bond,
+  truncated after degree $N - 1$. Give the bonds of a direction one variable in $\lambda$. For every transverse
+  monomial of degree less than $N$, the series in $p$ read off $\mu$ is the Laurent expansion of the rational
+  coefficient of $\lambda$.
+\end{theorem}
+\begin{proof}\leanok
+  Both are eigenvalues of the same matrix over the Laurent series in $p$ with coefficients in the truncated
+  transverse polynomials. There the matrix is diagonal modulo the nilpotent ideal of the transverse variables,
+  with diagonal entries $p^{|s|}$, and $1 - p^{|s|}$ is a unit for $s \ne 0$. So the eigenvalue with eigenvector
+  normalised at the vacuum is unique.
+\end{proof}
+
+\begin{theorem}[The first residue of the square grid is nonzero; Li--Li--Qi--Sun, first paper,
+    Proposition A.1, (A.9)]
+  \label{thm:first_residue_grid_nonzero}
+  \lean{Matrix.coeff_aeval_sum_sq_trees_ne_zero_of_caterpillar,
+    Ising.coeff_aeval_sum_sq_trees_grid_ne_zero}
+  \leanok
+  \uses{lem:caterpillar_all_odd, thm:first_residue_nonzero}
+  Let the finite set of sites $\Lambda \subseteq \mathbb{Z}^2$ contain the points $(x, y)$ with $x \le r$ and
+  $y \le 1$, $r \ge 2$, and give the bonds of each direction one variable $w_0$, $w_1$. At $\zeta = e^{\pi i/r}$
+  the sum $\sum_{|t| = 2r} P_t^2$ of squared tree sums has a nonzero coefficient at $w_0^{2r} w_1^{2r - 2}$.
+\end{theorem}
+\begin{proof}\leanok
+  The comb with path $(0,0), \dots, (r,0)$ and pendant sites $(1,1), \dots, (r-1,1)$ is a caterpillar with $r$
+  bonds in the first direction and $r - 1$ in the second. All tree sums of a given $t$ have the same sign, so one
+  tree suffices; the paper's zigzag is not needed for nonvanishing.
+\end{proof}
+
+\begin{theorem}[The box difference keeps the first residue; Li--Li--Qi--Sun, first paper, proof of
+    Proposition A.1]
+  \label{thm:box_difference_residue}
+  \lean{Matrix.sum_neg_one_pow_coeff_aeval_sum_sq_trees_ne_zero}
+  \leanok
+  \uses{thm:first_residue_grid_nonzero}
+  Let $\Phi_i$ be finitely many sets of sites (the far faces of a box) and let a caterpillar with $2r$ sites meet
+  each of them. For a set $T$ of indices, sum the squared tree sums over the configurations vanishing on the
+  faces in $T$. The alternating sum over $T$ of the coefficients at the square of the caterpillar's monomial is
+  nonzero.
+\end{theorem}
+\begin{proof}\leanok
+  By inclusion and exclusion it is the sum over the configurations meeting every face. These terms all have the
+  same sign, and the caterpillar's boundary is one of them. The paper counts translation classes of
+  configurations; the sign makes that unnecessary for nonvanishing.
+\end{proof}
+
+\begin{lemma}[The logarithm in the lowest degree]
+  \label{lem:log_lowest_degree}
+  \lean{MvPowerSeries.curryRingHom, MvPowerSeries.coeff_coeff_logOf_curry,
+    MvPowerSeries.coeff_logOf_eq_add_coeff_sub, MvPowerSeries.exists_coeff_logOf_eq_add}
+  \leanok
+  Separating one variable of a multivariate power series commutes with the logarithm. If the coefficients of $g$
+  of degree less than $N \ge 1$ lie in a subring and $g(0) = 1$, then in degree $N$ the coefficients of
+  $\log g$ and of $g$ differ by elements of the subring. (Elementary; not stated in the sources. It is how the
+  pole of the eigenvalue passes to its logarithm.)
+\end{lemma}
+\begin{proof}\leanok
+  Write $g = h (1 + w)$, where $h$ has its coefficients in the subring and $w$ starts in degree $N$. Then
+  $\log g = \log h + \log (1 + w)$, and $\log (1 + w)$ agrees with $w$ in degree $N$.
+\end{proof}
+
 \begin{theorem}[The first residue is a sum of squares; Li--Li--Qi--Sun, first paper, Lemma A.5 (A.7)]
   \label{thm:first_residue_sum_trees}
   \lean{Matrix.exists_eigenvalue_first_residue_sum_trees}
@@ -3994,6 +4064,25 @@ $\sigma \in \{-1, 1\}^\iota$.
 \begin{proof}\leanok
   Every coefficient of $P_t$ has the sign $(-1)^{r-1}$, so $\sum_t P_t^2$ has nonnegative coefficients, and the
   pair $(F, F)$ contributes a positive term.
+\end{proof}
+
+\begin{theorem}[The logarithm on one cross section has a pole; Li--Li--Qi--Sun, first paper, proof of
+  Proposition A.1]
+  \label{thm:log_eigenvalue_pole}
+  \lean{Ising.exists_coeff_logOf_eigenvalue_first_residue,
+    TauCeti.RationalSpecialization.exists_eq_mul_coeff_logOf,
+    TauCeti.RationalSpecialization.exists_mul_eq_of_regularEval_eq_zero}
+  \leanok
+  \uses{thm:transverse_rational, lem:log_lowest_degree, thm:first_residue_sum_trees}
+  Let $\mu$ be the vacuum eigenvalue of the transfer matrix of a finite cross section, $\zeta$ a primitive root
+  of unity of order $m + 1$ and $D$ a transverse monomial of degree $2m$. As a series in the longitudinal
+  variable $p$, the coefficient of $\log \mu$ at $D$ is the expansion of $f(p) / (1 - p^{m+1})$ with $f$ regular
+  at $\zeta$, and $f(\zeta)$ is the coefficient at $D$ of $\sum_{|t| = m + 1} P_t^2$. This is the statement on one
+  cross section; the passage to the bulk is not formalized.
+\end{theorem}
+\begin{proof}\leanok
+  The coefficients of $\mu$ in degrees below $2m$ are regular at $\zeta$, since $(1 - p^{m+1}) \mu$ vanishes there.
+  Hence in degree $2m$ the logarithm differs from $\mu$ by a regular function.
 \end{proof}
 
 \begin{lemma}[Minimal sets of the periodic square lattice]

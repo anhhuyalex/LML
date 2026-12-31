@@ -1242,11 +1242,36 @@ Duplicates and generalizations (29 December, after the continuity results):
        translation class once; (d) apply the criterion.
      - Done (29 December): caterpillars are all-odd trees (`Finset.exists_allOdd_tree_of_caterpillar`),
        the combinatorial half of (a). Left of (a): place the caterpillar in the grid.
+     - Done (30 December): (a), with a comb instead of the zigzag
+       (`Ising.coeff_aeval_sum_sq_trees_grid_ne_zero`, grade `(r, r - 1)`, any set of sites containing
+       `[0, r] × [0, 1]`). Left: (b), (c), (d). The bonds are an abstract finite type: stating the theorem
+       over the filtered set of pairs made elaboration time out.
+     - Done (30 December): (b) (`Ising.coe_coeff_eigenvalue_eq`). The uniqueness of the vacuum eigenvalue now
+       covers matrices which are diagonal modulo the ideal; the earlier case is derived from it. Left: the
+       instance on the cross sections `E[m]` of `exists_transverse_stabilization`, (c), (d).
+     - Done (30 December): (c) on one lattice (`Matrix.sum_neg_one_pow_coeff_aeval_sum_sq_trees_ne_zero`).
+       No translation class count: all terms have the same sign. Left for the bulk residue: (i) carry the tree
+       sums of each smaller cross section into the large one; (ii) the coefficient of `log μ` differs from that
+       of `μ` by regular terms; (iii) then (d).
      - Duplicate pass (29 December): the matrix algebra cut out entry by entry had three versions (a charge
        grading in `MatrixBlockDiagonalization.lean`, a monomial boundary grading in
        `ConvolutionTreeNormalForm.lean`, a family of ideals). All three are now `Matrix.subalgebraOfSubmodules`
        (`SubmoduleFamily.lean`). The sum over the edge sets of a given boundary now reuses
        `Finset.map_sum_filter_prod_eq_ite`.
+- [x] Duplicate pass (30 December): a private inclusion–exclusion lemma repeated Mathlib's
+  `Finset.inclusion_exclusion_sum_inf_compl`, and the last step of the logarithm lemma repeated Tau Ceti's
+  `coeff_logOf_eq_coeff`; both replaced. The indicator lemmas moved to `InformationTheory/HammingSingle.lean`
+  with arbitrary nonzero values. The logarithm lemma is stated for arbitrary variables and any pair of series.
+- [ ] Generalize `curryRingHom` from one variable of `Fin (n + 1)` to `MvPowerSeries (σ ⊕ τ) R ≃+*
+  MvPowerSeries σ (MvPowerSeries τ R)`; `MvPowerSeries.finSuccEquiv` would be a special case. Kept for now:
+  one caller, which separates the longitudinal variable.
+- [x] One cross section (30 December): `exists_coeff_logOf_eigenvalue_first_residue` gives the pole of
+  `log μ` at degree `2m`. The pole-to-logarithm step is stated for any series and any polynomial with a
+  simple root. Remaining: transport of the tree sums of smaller cross sections into the large one, the bulk
+  pole (Proposition A.1), the criterion (d), and the transfer to the other three series.
+- [x] Bulk coefficients (30 December): the box theorem needs side `i` larger than the exponent of the
+  variable of direction `i` only, not than the degree. So one cross section serves every longitudinal degree
+  in a fixed transverse degree, which the bulk pole needs. The paper states the degree condition.
 - [ ] Unify the three encodings of a bond step: `Pi.single a + Pi.single b` (`IsingResonantDegree.lean`), the
   edge incidence indicator (`IsingMinimalTransition.lean`), `δ[V, A]` (`IsingHighTemperatureTransfer.lean`).
 - [ ] Private helpers with one caller, made public at the second: `map_mem_map_idealOfVars_pow`,

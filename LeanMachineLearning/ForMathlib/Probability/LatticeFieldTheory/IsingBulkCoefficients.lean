@@ -378,7 +378,7 @@ private lemma sum_boundary_map_eq_zero_iff (v : Fin (r + 1) → ℤ)
 open scoped Classical in
 /-- The alternating sum over the boxes of a coefficient of `log Z` does not depend on the box. -/
 private lemma exists_box_difference_even [Algebra ℚ K] (d : Fin (r + 1) →₀ ℕ) :
-    ∃ c : K, ∀ n : Fin (r + 1) → ℤ, (∀ i, (d.degree : ℤ) < n i) →
+    ∃ c : K, ∀ n : Fin (r + 1) → ℤ, (∀ i, (d i : ℤ) < n i) →
       ∑ U : Finset (Fin (r + 1)), (-1) ^ #U *
         coeff d (logOf Z[fun i ↦ n i - if i ∈ U then 1 else 0]) = c := by
   have hbox := exists_sum_neg_one_pow_card_mul_coeff_logOf_box (ι := Fin (r + 1)) (K := K)
@@ -430,7 +430,8 @@ For each cross section of sides `m` there are series `μ m`, the vacuum eigenval
 matrix, and `a m` with constant coefficient one such that in each degree less than the length the
 coefficient of `log Z` is that of `log (a m)` plus the length times that of `log (μ m)`. In each
 degree the alternating sum of `log (μ m)` over the cross sections of sides `m i` and `m i - 1` does
-not depend on `m`, once all sides are larger than the degree: it is the bulk coefficient. -/
+not depend on `m`, once the side `m i` is larger than the exponent of the variable of direction
+`i`: it is the bulk coefficient. The condition does not involve the longitudinal degree. -/
 theorem exists_transverse_stabilization [Algebra ℚ K] :
     ∃ μ a : (Fin r → ℕ) → MvPowerSeries (Fin (r + 1)) K,
       (∀ m, constantCoeff (μ m) = 1 ∧ constantCoeff (a m) = 1) ∧
@@ -439,7 +440,7 @@ theorem exists_transverse_stabilization [Algebra ℚ K] :
       (∀ m (n : ℕ) (d : Fin (r + 1) →₀ ℕ), d.degree < n + 1 →
         coeff d (logOf Z[S[n + 1, m]]) =
           coeff d (logOf (a m)) + (n + 1) • coeff d (logOf (μ m))) ∧
-      ∀ d : Fin (r + 1) →₀ ℕ, ∃ c : K, ∀ m : Fin r → ℕ, (∀ i, d.degree < m i) →
+      ∀ d : Fin (r + 1) →₀ ℕ, ∃ c : K, ∀ m : Fin r → ℕ, (∀ i, d i.succ < m i) →
         ∑ T : Finset (Fin r), (-1) ^ #T *
           coeff d (logOf (μ fun i ↦ m i - if i ∈ T then 1 else 0)) = c := by
   classical
@@ -466,7 +467,9 @@ theorem exists_transverse_stabilization [Algebra ℚ K] :
       split_ifs <;> lia
   have h := hc (S[d.degree + 2, m]) fun i ↦ by
     cases i using Fin.cases with
-    | zero => simp only [Fin.cons_zero]; lia
+    | zero =>
+      have := Finsupp.le_degree 0 d
+      simp only [Fin.cons_zero]; lia
     | succ i => simp only [Fin.cons_succ]; exact_mod_cast hm i
   rw [sum_finset_fin_succ, ← sum_add_distrib] at h
   rw [← h]
