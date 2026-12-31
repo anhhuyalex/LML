@@ -83,7 +83,7 @@ private theorem abs_log_le_and_abs_mul_le {z a : ℝ} (hz : 0 < z) (h1 : z ≤ a
   · rw [abs_mul]
     have h : |log z + 1| ≤ 2 * a := (abs_add_le _ _).trans (by rw [abs_one]; linarith)
     linarith [mul_le_mul h hu (abs_nonneg _) (by linarith)]
-  · rw [div_eq_mul_inv, abs_mul, abs_mul, abs_of_pos (inv_pos.2 hz), pow_three']
+  · rw [abs_div, abs_mul, abs_of_pos hz, pow_three']
     exact mul_le_mul (mul_le_mul hu hv (abs_nonneg _) (by linarith)) h2 (inv_pos.2 hz).le
       (by positivity)
 
@@ -120,7 +120,9 @@ theorem hasDerivAt_integral_mul_log_comp_prodMk_mulVec_pi_gaussianReal [Decidabl
   obtain ⟨-, ha, hb, hl, -⟩ := h.self_of_nhds
   have hK (y : κ → ℝ) : 3 * C ^ 3 * exp (3 * c * ∑ l, |y l|) =
       3 * (C * exp (c * ∑ l, |y l|)) ^ 3 := by
-    rw [mul_pow, ← exp_natCast_mul, ← mul_assoc, Nat.cast_ofNat, mul_assoc 3 c]
+    rw [mul_pow, ← exp_natCast_mul]
+    push_cast
+    ring_nf
   have hle {a : ℝ} (ha : 0 ≤ a) : 2 * a ^ 3 ≤ 3 * a ^ 3 := by gcongr; norm_num
   refine (hasDerivAt_integral_comp_prodMk_mulVec_pi_gaussianReal
     (F := fun p => Z p * log (Z p)) (τ' := τ') (C := 3 * C ^ 3) (c := 3 * c)
