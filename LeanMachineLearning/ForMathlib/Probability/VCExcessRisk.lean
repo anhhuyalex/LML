@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ConstantSum
 public import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Constructions.Pi
@@ -174,15 +175,17 @@ private theorem radius_facts {n D h θ y α r R : ℝ} (hn : 0 < n) (hD0 : 0 < D
         rw [hy]
         field_simp
         norm_num
-      rw [← sqrt_mul hn.le, h2, sqrt_mul (by positivity), sqrt_mul (by positivity),
-        sqrt_sq (by norm_num)]
+      have h5 : √(30000 ^ 2 * D) = 30000 * √D := by
+        rw [sqrt_mul (by positivity), sqrt_sq (by norm_num)]
+      rw [← sqrt_mul hn.le, h2, sqrt_mul (by positivity), h5]
     have h3 : y ^ α = √y * y ^ (α / (2 * θ)) := by
       rw [sqrt_eq_rpow, ← rpow_add hy0]
       congr 1
       have h4 : θ / (2 * θ - 1) / (2 * θ) = 1 / (2 * (2 * θ - 1)) := by field_simp
       rw [hα, h4, div_add_div _ _ two_ne_zero (by positivity), div_eq_div_iff hne (by positivity)]
       ring
-    rw [hr2, h3, hR, hrθ, ← mul_assoc, h1, mul_assoc]
+    rw [hr2, h3, ← mul_assoc, h1, mul_assoc]
+    rw [hR, hrθ]
   · rw [hr2]
     exact (rpow_one y).symm.trans_le (rpow_le_rpow_of_exponent_ge hy0 hy1 hα1)
 
@@ -204,11 +207,10 @@ private theorem posLog_radius_le {n e D h θ y r R : ℝ} (hn : 0 < n) (he : 0 <
   have hβ1 : 1 / (2 * θ - 1) ≤ 1 := (div_le_one h2θ).2 (by linarith)
   have hN0 : 0 ≤ n * h ^ (2 * θ) / e := by positivity
   have h1 : R⁻¹ ^ 2 = h * (y⁻¹) ^ (1 / (2 * θ - 1)) := by
-    rw [hR, hrθ, mul_inv, mul_pow, inv_pow, sq_sqrt (by positivity), inv_inv, inv_rpow hy0.le,
-      inv_pow, ← rpow_natCast (y ^ _), ← rpow_mul hy0.le]
-    congr 3
-    push_cast
-    field_simp
+    have h5 : (y ^ (1 / (2 * θ - 1) / 2)) ^ 2 = y ^ (1 / (2 * θ - 1)) := by
+      rw [← rpow_natCast, ← rpow_mul hy0.le, Nat.cast_ofNat, div_mul_cancel₀ _ two_ne_zero]
+    rw [hR, hrθ, inv_pow, mul_pow, h5]
+    rw [sq_sqrt (by positivity), mul_inv, inv_inv, inv_rpow hy0.le]
   have h2 : h * (y⁻¹) ^ (1 / (2 * θ - 1)) ≤ (n * h ^ (2 * θ) / e) ^ (1 / (2 * θ - 1)) := by
     have h3 : n * h ^ (2 * θ) / e = h ^ (2 * θ - 1) * (n * h / e) := by
       rw [rpow_sub_one hh.ne']
@@ -319,8 +321,8 @@ private theorem measureReal_symmDiff_le_of_noise {h θ m l u : ℝ} (hh : 0 < h)
     rw [← rpow_natCast, ← rpow_natCast, ← rpow_mul hu, ← rpow_mul hu]
     congr 1
     field_simp
-  rw [mul_pow, sq_sqrt (by positivity), inv_mul_eq_div, le_div_iff₀ hh, mul_comm]
-  exact h1
+  rw [mul_pow, sq_sqrt (by positivity)]
+  exact (le_inv_mul_iff₀ hh).2 h1
 
 /-- The deviation inequality for the increments, at a radius `r` that satisfies its condition. -/
 private theorem measureReal_pi_exists_half_lt_le [Nonempty ι] (hC : C.Countable)
@@ -436,8 +438,7 @@ theorem measureReal_pi_exists_vc_excess_lt_le [Nonempty ι] (hC : C.Countable)
   rw [← hr2] at hlt
   have h1 : (Fintype.card ι : ℝ)⁻¹ * ∑ i, (A.indicator 1 (z i) - A₀.indicator 1 (z i) -
       (μ.real A - μ.real A₀)) ≤ -(μ.real A - μ.real A₀) := by
-    rw [Finset.sum_sub_distrib, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
-      nsmul_eq_mul, mul_sub, inv_mul_cancel_left₀ hn.ne']
+    rw [Finset.inv_natCast_mul_sum_sub_const Finset.card_univ hn.ne', Finset.sum_sub_distrib]
     have : (Fintype.card ι : ℝ)⁻¹ * (∑ i, A.indicator (1 : X → ℝ) (z i) -
         ∑ i, A₀.indicator 1 (z i)) ≤ 0 :=
       mul_nonpos_of_nonneg_of_nonpos (by positivity) (sub_nonpos.2 hz)

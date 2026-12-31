@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ConstantSum
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
@@ -96,8 +97,7 @@ theorem one_sub_le_measureReal_pi_forall_abs_average_sq_sub_le (hfm : ∀ t, Mea
     (fun t ↦ ?_) (fun u hu ↦ by positivity) (fun u _ hu ↦ by gcongr)
     (fun u hu ↦ ?_) (by positivity) (fun u hu ↦ ?_) (fun u hu ↦ ?_) hδ hδ1 ?_
   · refine key.trans_eq (congrArg _ (Set.ext fun y ↦ forall_congr' fun t ↦ ?_))
-    rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_sub,
-      inv_mul_cancel_left₀ hn]
+    rw [Finset.inv_natCast_mul_sum_sub_const Finset.card_univ hn]
   · push_cast
     exact abs_le.2 ⟨by linarith [sq_nonneg (f t y), hLM t], by linarith [hy t, hL t]⟩
   · rw [mul_pow, Real.sq_sqrt (hL t)]

@@ -104,8 +104,9 @@ theorem lintegral_iSup_ofReal_div_mul_le [Countable T] (hL : ∀ t, 0 ≤ L t) {
       ENNReal.ofReal (2 ^ (j + 1) / (1 + 4 ^ j)) * a := by
     rw [lintegral_const_mul'' _ (hS _)]
     refine (mul_le_mul_right (h (j + 1)) _).trans_eq ?_
-    rw [← mul_assoc, div_eq_mul_one_div (2 ^ (j + 1) : ℝ), mul_comm (2 ^ (j + 1) : ℝ),
-      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat]
+    have h2 : ENNReal.ofReal (2 ^ (j + 1)) = 2 ^ (j + 1) := by
+      rw [ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat]
+    rw [← mul_assoc, ← h2, ← ENNReal.ofReal_mul (by positivity), one_div_mul_eq_div]
   calc _ ≤ 1 * a + ∑' j : ℕ, ENNReal.ofReal (2 ^ (j + 1) / (1 + 4 ^ j)) * a :=
         add_le_add (by simpa [S] using h 0) (tsum_le_tsum hj)
     _ = (1 + ∑' j : ℕ, ENNReal.ofReal (2 ^ (j + 1) / (1 + 4 ^ j))) * a := by
@@ -138,7 +139,8 @@ private theorem sq_weight_mul_max_le (hr : 0 < r) {l : ℝ} (hl : 0 ≤ l) :
   have h2 : 0 < r ^ 2 := by positivity
   have h1 : r ^ 2 / (r ^ 2 + l) * max 1 (l / r ^ 2) ≤ 1 := by
     have h3 : r ^ 2 * (l / r ^ 2) = l := mul_div_cancel₀ _ h2.ne'
-    rw [div_mul_eq_mul_div, div_le_one (by positivity), mul_max_of_nonneg _ _ h2.le, mul_one, h3]
+    rw [div_mul_eq_mul_div, div_le_one (by positivity)]
+    rw [mul_max_of_nonneg _ _ h2.le, mul_one, h3]
     exact max_le (le_add_of_nonneg_right hl) (le_add_of_nonneg_left h2.le)
   rw [sq, mul_assoc]
   exact (mul_le_of_le_one_left (by positivity) (weight_mem_Icc hr hl).2).trans h1
