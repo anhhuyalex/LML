@@ -211,8 +211,8 @@ private lemma twoSidedTransportCost_prod_le [SFinite μ]
     conv_lhs => rw [← Q.disintegrate Q.condKernel, Measure.lintegral_compProd hnew']
     rfl
   have h3 := lintegral_mono_ae (hsel.mono fun a ha => ha.2)
-  rw [lintegral_add_right _ measurable_const, lintegral_add_left hnew.lintegral_prod_right',
-    lintegral_const, measure_univ, mul_one] at h3
+  rw [lintegral_add_right _ measurable_const, lintegral_add_left hnew.lintegral_prod_right'] at h3
+  rw [lintegral_const, measure_univ, mul_one] at h3
   simp only [cost_prod_eq]
   rw [h2]
   refine (add_le_add_left h1 _).trans ?_
