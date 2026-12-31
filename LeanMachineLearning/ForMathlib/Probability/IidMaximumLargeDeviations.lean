@@ -12,6 +12,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableISup
 import LeanMachineLearning.ForMathlib.Probability.GartnerEllis
 import LeanMachineLearning.ForMathlib.Probability.Moments.CumulantMaximum
 import LeanMachineLearning.ForMathlib.Probability.PiHitting
+import LeanMachineLearning.ForMathlib.Probability.SampleMeanL1
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Probability.Moments.Tilted
 import TauCeti.Probability.Moments.Pi
@@ -56,11 +57,7 @@ namespace ProbabilityTheory
 private theorem integrable_iSup_pi {κ : Type*} [Fintype κ] {ν : Measure ℝ}
     [IsProbabilityMeasure ν] (h1 : Integrable id ν) :
     Integrable (fun y : κ → ℝ ↦ ⨆ i, y i) (Measure.pi fun _ : κ ↦ ν) :=
-  integrable_iSup_of_abs_le (fun i ↦ (measurable_pi_apply i).aemeasurable)
-    (integrable_finsetSum Finset.univ fun i _ ↦
-      ((measurePreserving_eval (fun _ : κ ↦ ν) i).integrable_comp_of_integrable h1).abs)
-    (ae_of_all _ fun y i ↦ Finset.single_le_sum (f := fun i ↦ |y i|)
-      (fun _ _ ↦ abs_nonneg _) (Finset.mem_univ i))
+  integrable_iSup_of_finite fun _ ↦ integrable_comp_eval (μ := fun _ : κ ↦ ν) (f := id) h1
 
 /-- The expected maximum is at least the mean. -/
 theorem integral_id_le_integral_iSup_pi {κ : Type*} [Fintype κ] [Nonempty κ] {ν : Measure ℝ}
@@ -175,7 +172,8 @@ theorem eventually_lt_integral_iSup_pi (ha : Tendsto a l atTop)
     have hcard : (0 : ℝ) < Fintype.card (κ n) := Nat.cast_pos.2 Fintype.card_pos
     simp only [Function.comp_apply, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
     refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left h3 hcard.le)
-    rw [mul_sub, mul_inv_cancel_left₀ hn0.ne', sub_eq_add_neg, exp_add, exp_log hcard]
+    rw [mul_sub, mul_inv_cancel_left₀ hn0.ne', sub_eq_add_neg]
+    rw [exp_add, exp_log hcard]
   have hmiss := tendsto_measureReal_pi_forall_notMem (μ := fun n (_ : κ n) ↦ ν n)
     (A := fun _ _ ↦ Ioi c) (fun _ _ ↦ measurableSet_Ioi) hhits
   obtain ⟨η, hη, hηc⟩ : ∃ η > 0, η * (2 * c ^ 2 + 2 * |C|) < (c - b) / 2 := by
@@ -241,15 +239,8 @@ private theorem integral_id_map_average {ι : Type*} [Fintype ι] [Nonempty ι] 
     (h1 : Integrable f ρ) :
     ∫ y, y ∂((Measure.pi fun _ : ι ↦ ρ).map fun x ↦ (Fintype.card ι : ℝ)⁻¹ * ∑ i, f (x i)) =
       ∫ ω, f ω ∂ρ := by
-  have h0 : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
-  have hi (i : ι) : Integrable (fun x : ι → Ω ↦ f (x i)) (Measure.pi fun _ : ι ↦ ρ) :=
-    (measurePreserving_eval (fun _ : ι ↦ ρ) i).integrable_comp_of_integrable h1
-  rw [integral_map (measurable_average hf).aemeasurable (by fun_prop), integral_const_mul]
-  rw [integral_finsetSum _ fun i _ ↦ hi i]
-  have he (i : ι) : ∫ x : ι → Ω, f (x i) ∂(Measure.pi fun _ : ι ↦ ρ) = ∫ ω, f ω ∂ρ :=
-    integral_comp_eval (μ := fun _ : ι ↦ ρ) hf.aestronglyMeasurable
-  simp only [he, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-  exact inv_mul_cancel_left₀ h0 _
+  rw [integral_map (measurable_average hf).aemeasurable (by fun_prop)]
+  exact integral_inv_card_smul_sum_comp_eval h1
 
 /-- The second moment of an average is at most the second moment of one term. -/
 private theorem memLp_and_integral_sq_map_average_le {ι : Type*} [Fintype ι] [Nonempty ι]
@@ -271,7 +262,8 @@ private theorem memLp_and_integral_sq_map_average_le {ι : Type*} [Fintype ι] [
       (Fintype.card ι : ℝ)⁻¹ * ∑ i, f (x i) ^ 2 := by
     have h := sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := fun i ↦ f (x i))
     rw [Finset.card_univ] at h
-    rw [mul_pow, inv_pow, inv_mul_le_iff₀ (by positivity), sq (Fintype.card ι : ℝ), mul_assoc]
+    rw [mul_pow, inv_pow, inv_mul_le_iff₀ (by positivity)]
+    rw [sq (Fintype.card ι : ℝ), mul_assoc]
     rwa [mul_inv_cancel_left₀ h0.ne']
   refine (integral_mono hL.integrable_sq
     ((integrable_finsetSum _ fun i _ ↦ hi i).const_mul _) hpt).trans_eq ?_

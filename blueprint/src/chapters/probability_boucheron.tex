@@ -1119,9 +1119,9 @@ $C(\infty,d)/(2\log d)\to1$ as $d\to\infty$.
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:boucheron:nemirovski, lem:boucheron:gaussian-maximum}
-Let the $X_i$ be independent standard Gaussian vectors. Then $S_n/\sqrt n$ is a standard Gaussian vector, so $\mathbb E\|S_n\|_\infty^2=n\,\mathbb EM_d^2$. Also
-$\Sigma^2\le n+\sum_j\mathbb E\big|\sum_i(X_{i,j}^2-1)\big|\le n+d\sqrt{2n}$. Divide by $n$ and let $n\to\infty$. The limit follows from Lemma~\ref{lem:boucheron:gaussian-maximum} and Theorem~\ref{thm:boucheron:nemirovski}. Since
+  \uses{thm:boucheron:nemirovski, lem:boucheron:gaussian-maximum, thm:boucheron:strong-weak-gaussian}
+Let the $X_i$ be independent standard Gaussian vectors. Then $S_n/\sqrt n$ is a standard Gaussian vector, so $\mathbb E\|S_n\|_\infty^2=n\,\mathbb EM_d^2$. For
+fixed $d$, Theorem~\ref{thm:boucheron:strong-weak-gaussian} with $r=1$ gives $\Sigma^2/n\to1$ as $n\to\infty$, so $K\ge\mathbb EM_d^2$. The limit follows from Lemma~\ref{lem:boucheron:gaussian-maximum} and Theorem~\ref{thm:boucheron:nemirovski}. Since
 $\mathbb EM_d^2\ge(\mathbb EM_d)^2$, the bound implies $C(\infty,d)\ge\Phi^{-1}(1-\frac1{2(d+1)})^2$, as in the book.
 \end{proof}
 

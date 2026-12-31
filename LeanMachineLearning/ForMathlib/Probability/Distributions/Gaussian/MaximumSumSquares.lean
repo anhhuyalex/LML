@@ -75,20 +75,14 @@ private theorem deriv_cgf_sq_gaussianReal {t : ℝ} (ht : t < 1 / 2) :
   refine (h.congr_of_eventuallyEq ?_).deriv
   filter_upwards [Iio_mem_nhds ht] with s hs using cgf_sq_gaussianReal hs
 
-private theorem integrable_iSup_sum_sq_gaussian {κ ι : Type*} [Fintype κ] [Fintype ι] :
+/-- The largest of finitely many sums of squares of Gaussian variables is integrable. -/
+theorem integrable_iSup_sum_sq_gaussian {κ ι : Type*} [Fintype κ] [Fintype ι] :
     Integrable (fun x : κ → ι → ℝ ↦ ⨆ j, ∑ i, x j i ^ 2)
-      (Measure.pi fun _ ↦ Measure.pi fun _ ↦ gaussianReal 0 1) := by
-  have hi (j : κ) : Integrable (fun x : κ → ι → ℝ ↦ ∑ i, x j i ^ 2)
       (Measure.pi fun _ ↦ Measure.pi fun _ ↦ gaussianReal 0 1) :=
-    integrable_finsetSum _ fun i _ ↦
-      ((measurePreserving_eval (fun _ : ι ↦ gaussianReal 0 1) i).comp
-        (measurePreserving_eval (fun _ : κ ↦ Measure.pi fun _ : ι ↦ gaussianReal 0 1) j))
-          |>.integrable_comp_of_integrable (memLp_id_gaussianReal 2).integrable_sq
-  have h0 (x : κ → ι → ℝ) (j : κ) : 0 ≤ ∑ i, x j i ^ 2 := Finset.sum_nonneg fun i _ ↦ sq_nonneg _
-  refine integrable_iSup_of_abs_le (fun j ↦ (hi j).aemeasurable)
-    (integrable_finsetSum Finset.univ fun j _ ↦ hi j) (ae_of_all _ fun x j ↦ ?_)
-  rw [abs_of_nonneg (h0 x j)]
-  exact Finset.single_le_sum (f := fun j ↦ ∑ i, x j i ^ 2) (fun j _ ↦ h0 x j) (Finset.mem_univ j)
+  integrable_iSup_of_finite fun j ↦ integrable_finsetSum _ fun i _ ↦
+    ((measurePreserving_eval (fun _ : ι ↦ gaussianReal 0 1) i).comp
+      (measurePreserving_eval (fun _ : κ ↦ Measure.pi fun _ : ι ↦ gaussianReal 0 1) j))
+        |>.integrable_comp_of_integrable (memLp_id_gaussianReal 2).integrable_sq
 
 /-- The maximal inequality for `|κ|` sums of `|ι|` squares, for one exponent `t < 1 / 2`. -/
 theorem integral_iSup_sum_sq_gaussian_le {κ ι : Type*} [Fintype κ] [Nonempty κ] [Fintype ι] {t : ℝ}

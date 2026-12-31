@@ -18,6 +18,8 @@ public import Mathlib.MeasureTheory.Order.Lattice
 
 * `MeasureTheory.integrable_iSup_of_abs_le`: the supremum of a countable family of real functions
   with a common integrable envelope is integrable.
+* `MeasureTheory.integrable_iSup_of_finite`: the supremum of a finite family of integrable functions
+  is integrable.
 * `MeasureTheory.integrable_iSup_of_le`: an integrable upper bound suffices if one of the functions
   is integrable.
 * `MeasureTheory.measurable_iSup_sum_pi`: measurability of the suprema of sums of functions of the
@@ -45,6 +47,15 @@ theorem integrable_iSup_of_abs_le {f : ι → Ω → ℝ} (hf : ∀ i, AEMeasura
   cases isEmpty_or_nonempty ι
   · simp
   · exact abs_iSup_le fun i => (hω i).trans (le_abs_self _)
+
+omit [Countable ι] in
+/-- The supremum of a finite family of integrable real functions is integrable. -/
+theorem integrable_iSup_of_finite [Finite ι] {f : ι → Ω → ℝ} (hf : ∀ i, Integrable (f i) μ) :
+    Integrable (fun ω => ⨆ i, f i ω) μ := by
+  have := Fintype.ofFinite ι
+  exact integrable_iSup_of_abs_le (fun i ↦ (hf i).aemeasurable)
+    (integrable_finsetSum Finset.univ fun i _ ↦ (hf i).abs) (ae_of_all _ fun ω i ↦
+      Finset.single_le_sum (f := fun i ↦ |f i ω|) (fun _ _ ↦ abs_nonneg _) (Finset.mem_univ i))
 
 /-- The supremum of a countable family of real functions with a common integrable upper bound is
 integrable if one of the functions is integrable. -/

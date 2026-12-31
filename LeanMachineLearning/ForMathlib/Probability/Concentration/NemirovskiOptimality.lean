@@ -8,11 +8,10 @@ module
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiTranspose
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MomentHolder
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.Probability.Concentration.Nemirovski
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.DiagonalQuadraticForm
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MaximumSumSquares
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SupNormMean
 import TauCeti.Probability.Distributions.Gaussian.Transforms
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
@@ -62,52 +61,19 @@ private theorem measurePreserving_sum_div_sqrt {n : ℕ} (hn : 0 < n) :
     (fun _ ↦ gaussianReal 0 1) fun _ ↦ h1).comp
       (measurePreserving_pi_pi_swap fun _ _ ↦ gaussianReal 0 1)
 
-/-- The weak variance of `n` independent standard Gaussian vectors in `ℝ^d` is at most
-`n + d √(2 n)`. -/
+/-- The weak variance of `n` independent standard Gaussian vectors, with the integral of a real
+function. -/
 private theorem lintegral_iSup_sum_sq_gaussian_le (n : ℕ) :
     ∫⁻ x : Fin n → κ → ℝ, ⨆ j, ENNReal.ofReal (∑ i, x i j ^ 2)
         ∂Measure.pi (fun _ ↦ Measure.pi fun _ ↦ gaussianReal 0 1) ≤
-      ENNReal.ofReal (n + Fintype.card κ * √(2 * n)) := by
-  set P : Measure (Fin n → κ → ℝ) := Measure.pi fun _ ↦ Measure.pi fun _ ↦ gaussianReal 0 1
-  have hmp (j : κ) : MeasurePreserving (fun (x : Fin n → κ → ℝ) i ↦ x i j) P
-      (Measure.pi fun _ ↦ gaussianReal 0 1) :=
-    measurePreserving_pi _ _ fun _ ↦ measurePreserving_eval (fun _ : κ ↦ gaussianReal 0 1) j
-  have hsq : MemLp (fun y : ℝ ↦ y ^ 2) 2 (gaussianReal 0 1) :=
-    (memLp_two_iff_integrable_sq (by fun_prop)).2 <| by
-      simpa only [← pow_mul, id_eq] using
-        (memLp_id_gaussianReal (μ := 0) (v := 1) 4).integrable_pow
-  have hL : MemLp (fun z : Fin n → ℝ ↦ ∑ i, (z i ^ 2 - 1)) 2
-      (Measure.pi fun _ ↦ gaussianReal 0 1) :=
-    memLp_finsetSum _ fun i _ ↦ (hsq.sub (memLp_const 1)).comp_measurePreserving
-      (measurePreserving_eval _ i)
-  have hdev (j : κ) : ∫⁻ x, ENNReal.ofReal |∑ i, (x i j ^ 2 - 1)| ∂P ≤
-      ENNReal.ofReal √(2 * n) := by
-    rw [(hmp j).lintegral_comp (f := fun z ↦ ENNReal.ofReal |∑ i, (z i ^ 2 - 1)|) (by fun_prop),
-      ← ofReal_integral_eq_lintegral_ofReal (hL.integrable one_le_two).abs
-        (ae_of_all _ fun _ ↦ abs_nonneg _)]
-    refine ENNReal.ofReal_le_ofReal (Real.le_sqrt_of_sq_le
-      ((sq_integral_abs_le_integral_sq hL.integrable_sq).trans_eq ?_))
-    simpa using integral_sq_sum_mul_sq_sub_one_pi_gaussianReal fun _ : Fin n ↦ (1 : ℝ)
-  have hle (x : Fin n → κ → ℝ) : ⨆ j, ENNReal.ofReal (∑ i, x i j ^ 2) ≤
-      ENNReal.ofReal n + ∑ j, ENNReal.ofReal |∑ i, (x i j ^ 2 - 1)| := iSup_le fun j ↦ by
-    have h1 : ∑ i, x i j ^ 2 = n + ∑ i, (x i j ^ 2 - 1) := by simp
-    rw [h1]
-    exact (ENNReal.ofReal_le_ofReal (add_le_add_right (le_abs_self _) _)).trans
-      (ENNReal.ofReal_add_le.trans (add_le_add_right (Finset.single_le_sum
-        (f := fun j ↦ ENNReal.ofReal |∑ i, (x i j ^ 2 - 1)|) (fun _ _ ↦ zero_le)
-          (Finset.mem_univ j)) _))
-  calc ∫⁻ x, ⨆ j, ENNReal.ofReal (∑ i, x i j ^ 2) ∂P
-      ≤ ∫⁻ x, (ENNReal.ofReal n + ∑ j, ENNReal.ofReal |∑ i, (x i j ^ 2 - 1)|) ∂P :=
-        lintegral_mono hle
-    _ = ENNReal.ofReal n + ∑ j, ∫⁻ x, ENNReal.ofReal |∑ i, (x i j ^ 2 - 1)| ∂P := by
-        rw [lintegral_add_left measurable_const, lintegral_finsetSum _ fun j _ ↦ by fun_prop]
-        simp
-    _ ≤ ENNReal.ofReal n + ∑ _j : κ, ENNReal.ofReal √(2 * n) := by
-        gcongr with j; exact hdev j
-    _ = _ := by
-        rw [← ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ Real.sqrt_nonneg _,
-          ← ENNReal.ofReal_add (Nat.cast_nonneg _) (by positivity)]
-        simp
+      ENNReal.ofReal (∫ x : κ → Fin n → ℝ, ⨆ j, ∑ i, x j i ^ 2
+        ∂Measure.pi fun _ ↦ Measure.pi fun _ ↦ gaussianReal 0 1) := by
+  rw [ofReal_integral_eq_lintegral_ofReal integrable_iSup_sum_sq_gaussian (ae_of_all _ fun x ↦
+    Real.iSup_nonneg fun j ↦ Finset.sum_nonneg fun i _ ↦ sq_nonneg _),
+    ← (measurePreserving_pi_pi_swap fun (_ : Fin n) (_ : κ) ↦ gaussianReal 0 1).lintegral_comp
+      (by fun_prop)]
+  exact lintegral_mono fun x ↦ iSup_le fun j ↦ ENNReal.ofReal_le_ofReal
+    (le_ciSup (f := fun j ↦ ∑ i, x i j ^ 2) (Set.finite_range _).bddAbove j)
 
 /-- **A lower bound for the constant in Nemirovski's inequality.** If the inequality holds with the
 constant `K` for all finite families of independent standard Gaussian vectors in `ℝ^d`, then `K` is
@@ -119,12 +85,17 @@ theorem integral_norm_sq_le_of_forall_nemirovski {K : ℝ} (hK0 : 0 ≤ K)
         ∂Measure.pi (fun _ ↦ Measure.pi fun _ ↦ gaussianReal 0 1)) :
     ∫ g : κ → ℝ, ‖g‖ ^ 2 ∂(Measure.pi fun _ ↦ gaussianReal 0 1) ≤ K := by
   set a := ∫ g : κ → ℝ, ‖g‖ ^ 2 ∂(Measure.pi fun _ ↦ gaussianReal 0 1)
-  have hbound (n : ℕ) (hn : 0 < n) : a ≤ K * (1 + Fintype.card κ * √2 / √n) := by
+  rcases isEmpty_or_nonempty κ with hκ | hκ
+  · have h0 (g : κ → ℝ) : ‖g‖ = 0 := by rw [Subsingleton.elim g 0, norm_zero]
+    simpa [a, h0] using hK0
+  set S : ℕ → ℝ := fun n ↦ ∫ x : κ → Fin n → ℝ, ⨆ j, ∑ i, x j i ^ 2
+    ∂Measure.pi fun _ ↦ Measure.pi fun _ ↦ gaussianReal 0 1
+  have hS0 (n : ℕ) : 0 ≤ S n := integral_nonneg fun x ↦
+    Real.iSup_nonneg fun j ↦ Finset.sum_nonneg fun i _ ↦ sq_nonneg _
+  have hbound (n : ℕ) (hn : 0 < n) : a ≤ K * (S n / n) := by
     have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
     have hscale (x : Fin n → κ → ℝ) : ENNReal.ofReal (‖fun j ↦ ∑ i, (√n)⁻¹ * x i j‖ ^ 2) ≤
         ENNReal.ofReal (n : ℝ)⁻¹ * ⨆ j, ENNReal.ofReal ((∑ i, x i j) ^ 2) := by
-      rcases isEmpty_or_nonempty κ with hκ | hκ
-      · simp [Subsingleton.elim (fun j : κ ↦ ∑ i, (√n)⁻¹ * x i j) 0]
       obtain ⟨j, hj⟩ := Finite.exists_max fun j ↦ |∑ i, (√n)⁻¹ * x i j|
       refine (ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (norm_nonneg _)
         ((pi_norm_le_iff_of_nonneg (abs_nonneg _)).2 hj) 2)).trans ?_
@@ -135,7 +106,7 @@ theorem integral_norm_sq_le_of_forall_nemirovski {K : ℝ} (hK0 : 0 ≤ K)
       exact mul_le_mul_right (le_iSup (fun j ↦ ENNReal.ofReal ((∑ i, x i j) ^ 2)) j) _
     have hmp := measurePreserving_sum_div_sqrt (κ := κ) hn
     have h1 : ENNReal.ofReal a ≤ ENNReal.ofReal
-        ((n : ℝ)⁻¹ * (K * (n + Fintype.card κ * √(2 * n)))) := by
+        ((n : ℝ)⁻¹ * (K * S n)) := by
       rw [ofReal_integral_eq_lintegral_ofReal (memLp_norm_pi_gaussianReal κ).integrable_sq
         (ae_of_all _ fun _ ↦ sq_nonneg _), ← hmp.lintegral_comp (by fun_prop),
         ENNReal.ofReal_mul (inv_nonneg.2 hn'.le), ENNReal.ofReal_mul hK0]
@@ -143,16 +114,14 @@ theorem integral_norm_sq_le_of_forall_nemirovski {K : ℝ} (hK0 : 0 ≤ K)
       rw [lintegral_const_mul _ (by fun_prop)]
       exact mul_le_mul_right ((hK n).trans
         (mul_le_mul_right (lintegral_iSup_sum_sq_gaussian_le n) _)) _
-    refine ((ENNReal.ofReal_le_ofReal_iff (by positivity)).1 h1).trans_eq ?_
-    have h2 : √(n : ℝ) / n = 1 / √n := Real.sqrt_div_self'
-    rw [Real.sqrt_mul zero_le_two]
-    calc (n : ℝ)⁻¹ * (K * (n + Fintype.card κ * (√2 * √n)))
-        = K * ((n : ℝ)⁻¹ * n + Fintype.card κ * √2 * (√n / n)) := by ring
-      _ = _ := by rw [inv_mul_cancel₀ hn'.ne', h2, mul_one_div]
-  have hlim : Tendsto (fun n : ℕ ↦ K * (1 + Fintype.card κ * √2 / √n)) atTop (𝓝 K) := by
-    have h := (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop).const_div_atTop
-      (Fintype.card κ * √2)
-    simpa using (h.const_add 1).const_mul K
+    refine ((ENNReal.ofReal_le_ofReal_iff (mul_nonneg (inv_nonneg.2 hn'.le)
+      (mul_nonneg hK0 (hS0 n)))).1 h1).trans_eq ?_
+    rw [inv_mul_eq_div, mul_div_assoc]
+  have hlim : Tendsto (fun n : ℕ ↦ K * (S n / n)) atTop (𝓝 K) := by
+    have h := tendsto_integral_iSup_sum_sq_gaussian_div (l := atTop) (κ := fun _ : ℕ ↦ κ)
+      (ι := fun n : ℕ ↦ Fin n) (by simpa using tendsto_natCast_atTop_atTop) le_rfl
+      (by simpa using tendsto_const_div_atTop_nhds_zero_nat (Real.log (Fintype.card κ)))
+    simpa only [Fintype.card_fin, mul_one] using h.const_mul K
   exact ge_of_tendsto hlim ((eventually_gt_atTop 0).mono hbound)
 
 /-- **The optimal constant in Nemirovski's inequality is asymptotic to `2 log d`.** Here `C d` is
