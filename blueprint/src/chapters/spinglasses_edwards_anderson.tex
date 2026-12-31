@@ -293,3 +293,19 @@ Let $H$ and $g$ be as in Theorem~\ref{thm:ea:brascamp-lieb}, and let $\nabla g(x
   \leanok
 By the Cauchy--Schwarz inequality $(\sum_jQ_jy_j\cdot v)^2\le\sum_jy_j\cdot Q_jy_j\ \sum_jv\cdot Q_jv$. So $k=\sum_jy_j\cdot Q_jy_j$ satisfies the condition of the theorem.
 \end{proof}
+
+\begin{theorem}[A lower bound for the variance]\label{thm:ea:variance-lower-bound}
+  \lean{MeasureTheory.sq_norm_integral_fderiv_le_mul_variance,
+        MeasureTheory.sq_integral_lineDeriv_le_variance_mul_integral_lineDeriv}
+  \leanok
+\litsource{No source found for this form; it is the inequality of Cram\'er and Rao for translations. Marinari, Mourrat and Parisi use a bound of this kind for their Lemma~3.2}
+Let $H$ be twice differentiable, let $\mu$ be the probability measure with density proportional to $e^{-H}$, let $g$ be differentiable, and let the functions below be integrable. For every direction $v$
+\[
+ \Big(\int\nabla g\cdot v\,d\mu\Big)^2\le\operatorname{Var}_\mu g\int\nabla^2H(v,v)\,d\mu.
+\]
+If $\nabla^2H\le c\,\mathrm{Id}$ with $c\ge0$, then $\big\|\int\nabla g\,d\mu\big\|^2\le c\operatorname{Var}_\mu g$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Integration by parts gives $\int\nabla g\cdot v\,d\mu=\int(g-\int g\,d\mu)\,\nabla H\cdot v\,d\mu$ and $\int(\nabla H\cdot v)^2d\mu=\int\nabla^2H(v,v)\,d\mu$. The first claim follows from the Cauchy--Schwarz inequality, and the second one by the choice $v=\int\nabla g\,d\mu$.
+\end{proof}
