@@ -28,9 +28,12 @@ entropy along the interpolation is given by
 ## Main declarations
 
 * `ProbabilityTheory.glmStatistic`
+* `ProbabilityTheory.glmParam`, `ProbabilityTheory.glmPartition`: the Gaussian parameters and the
+  partition function of the interpolating model.
+* `ProbabilityTheory.glmEntropyDeriv`: the integrand of the derivative of the free entropy.
 * `ProbabilityTheory.norm_glmStatistic_le`
 * `ProbabilityTheory.integrable_exp_mul_norm_glmStatistic`
-* `ProbabilityTheory.exists_hasLogBoundedDerivs_prod_mul_exp`
+* `ProbabilityTheory.hasLogBoundedDerivs_prod_mul_exp`
 
 ## References
 
@@ -134,14 +137,35 @@ theorem norm_glmStatistic_le (x : ι → ℝ) (w : κ → ℝ) :
 /-- The likelihood of the interpolating model as a function of the statistics. If the density of
 every observation has logarithmically bounded derivatives, then so does their product with the
 density of the side channel. -/
-theorem exists_hasLogBoundedDerivs_prod_mul_exp {f : κ → ℝ → ℝ} {C : κ → ℝ}
+theorem hasLogBoundedDerivs_prod_mul_exp {f : κ → ℝ → ℝ} {C : κ → ℝ}
     (hf : ∀ k, HasLogBoundedDerivs (f k) (C k)) :
-    ∃ D, HasLogBoundedDerivs (fun u : (κ → ℝ) × ℝ => (∏ k, f k (u.1 k)) * exp u.2) D := by
-  obtain ⟨D, hD⟩ := HasLogBoundedDerivs.exists_prod Finset.univ fun k _ =>
-    (hf k).comp_clm ((ContinuousLinearMap.proj k).comp (ContinuousLinearMap.fst ℝ (κ → ℝ) ℝ))
-  exact ⟨_, hD.mul (hasLogBoundedDerivs_exp_clm (ContinuousLinearMap.snd ℝ (κ → ℝ) ℝ))⟩
+    HasLogBoundedDerivs (fun u : (κ → ℝ) × ℝ => (∏ k, f k (u.1 k)) * exp u.2)
+      ((5 * ∏ k, (1 + 4 * C k) - 1) / 2) := by
+  have h1 {L : (κ → ℝ) × ℝ →L[ℝ] ℝ} (hL : ‖L‖ ≤ 1) : ‖L‖ + ‖L‖ ^ 2 ≤ 2 := by
+    nlinarith [norm_nonneg L]
+  have h2 (k : κ) : HasLogBoundedDerivs (fun u : (κ → ℝ) × ℝ => f k (u.1 k)) (2 * C k) := by
+    have hL : ‖(ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ => ℝ) k).comp
+        (ContinuousLinearMap.fst ℝ (κ → ℝ) ℝ)‖ ≤ 1 :=
+      ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun u => by
+        simpa using (norm_le_pi_norm u.1 k).trans (norm_fst_le u)
+    exact ((hf k).comp_clm _).mono ((mul_le_mul_of_nonneg_left (h1 hL) (hf k).nonneg).trans_eq
+      (mul_comm _ _))
+  have h3 : HasLogBoundedDerivs (fun u : (κ → ℝ) × ℝ => exp u.2) 2 :=
+    (hasLogBoundedDerivs_exp_clm (ContinuousLinearMap.snd ℝ (κ → ℝ) ℝ)).mono
+      (h1 (ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun u => by
+        simpa using norm_snd_le u))
+  convert (HasLogBoundedDerivs.prod Finset.univ fun k _ => h2 k).mul h3 using 1
+  simp only [← mul_assoc]
+  norm_num
+  ring
 
 variable {μ : Measure ℝ} {B : ℝ}
+
+/-- The sum of the squares of numbers with absolute value at most `B`. -/
+theorem sum_sq_le_card_mul_sq {ι : Type*} [Fintype ι] {x : ι → ℝ} {B : ℝ} (hx : ∀ i, |x i| ≤ B) :
+    ∑ i, x i ^ 2 ≤ Fintype.card ι * B ^ 2 :=
+  (Finset.sum_le_card_nsmul _ _ (B ^ 2) fun i _ => sq_le_sq' (abs_le.1 (hx i)).1
+    (abs_le.1 (hx i)).2).trans_eq (by simp)
 
 omit [Fintype κ] in
 /-- The coordinates of a signal with a bounded law are bounded almost surely. -/
@@ -186,5 +210,58 @@ theorem integrable_exp_mul_norm_glmStatistic [IsProbabilityMeasure μ] (hB : ∀
   refine exp_le_exp.2 ((mul_le_mul_of_nonneg_right (le_abs_self c) (norm_nonneg _)).trans
     (mul_le_mul_of_nonneg_left ?_ (abs_nonneg c)))
   linarith [norm_glmStatistic_le ξ.1 ξ.2]
+
+/-- The parameters of the interpolating model in terms of standard Gaussian variables `g`. The
+entries of the design, of the known part of the noise and of the side channel have the standard
+deviations `φ`, `c` and `d`, the hidden part of the noise has the standard deviation `σ`, and the
+strength of the side channel is `d ^ 2`. -/
+def glmParam (φ c d σ : ℝ) (g : (κ × ι) ⊕ κ ⊕ ι → ℝ) : (ℝ × ℝ) × ((κ × ι) ⊕ κ ⊕ ι → ℝ) :=
+  ((σ, d ^ 2), fun j => Sum.elim (fun _ => φ) (Sum.elim (fun _ => c) fun _ => d) j * g j)
+
+omit [Fintype κ] [Fintype ι] in
+theorem glmParam_def (φ c d σ : ℝ) (g : (κ × ι) ⊕ κ ⊕ ι → ℝ) : glmParam φ c d σ g =
+    ((σ, d ^ 2), fun j => Sum.elim (fun _ => φ) (Sum.elim (fun _ => c) fun _ => d) j * g j) := rfl
+
+/-- The partition function of the interpolating model with the parameters `p`: the mean of the
+likelihood `h` of the statistics over the hidden variables. The coordinates of the signal are
+independent with the law `μ`, and the hidden part of the noise is standard Gaussian. -/
+noncomputable def glmPartition (μ : Measure ℝ) (h : (κ → ℝ) × ℝ → ℝ)
+    (p : (ℝ × ℝ) × ((κ × ι) ⊕ κ ⊕ ι → ℝ)) : ℝ :=
+  ∫ ξ : (ι → ℝ) × (κ → ℝ), h (glmStatistic ξ.1 ξ.2 p)
+    ∂(Measure.pi fun _ => μ).prod (Measure.pi fun _ => gaussianReal 0 1)
+
+theorem glmPartition_def (μ : Measure ℝ) (h : (κ → ℝ) × ℝ → ℝ)
+    (p : (ℝ × ℝ) × ((κ × ι) ⊕ κ ⊕ ι → ℝ)) :
+    glmPartition μ h p = ∫ ξ : (ι → ℝ) × (κ → ℝ), h (glmStatistic ξ.1 ξ.2 p)
+      ∂(Measure.pi fun _ => μ).prod (Measure.pi fun _ => gaussianReal 0 1) := rfl
+
+local notation "𝒫[" μ "]" => Measure.prod (Measure.pi fun _ : ι => μ)
+  (Measure.pi fun _ : κ => gaussianReal 0 1)
+
+/-- The integrand of the derivative of the mean of `Z * log Z`, where `Z` is the partition function
+of the interpolating model. The numbers `α`, `γ`, `δ` and `θ` are half the derivatives of the
+variances of the design, of the known part of the noise, of the side channel and of the hidden part
+of the noise. The first term is a mean over two replicas, and the second one contains the
+derivative of the variance of the input of an observation. -/
+noncomputable def glmEntropyDeriv [DecidableEq κ] (μ : Measure ℝ) (h : (κ → ℝ) × ℝ → ℝ)
+    (α γ δ θ : ℝ) (p : (ℝ × ℝ) × ((κ × ι) ⊕ κ ⊕ ι → ℝ)) : ℝ :=
+  (α * ∑ k, ∑ i, (∫ ξ, ξ.1 i *
+        fderiv ℝ h (glmStatistic ξ.1 ξ.2 p) (Pi.single k 1, 0) ∂𝒫[μ]) ^ 2 +
+      γ * ∑ k, (∫ ξ, fderiv ℝ h (glmStatistic ξ.1 ξ.2 p) (Pi.single k 1, 0) ∂𝒫[μ]) ^ 2 +
+      δ * ∑ i, (∫ ξ, ξ.1 i * h (glmStatistic ξ.1 ξ.2 p) ∂𝒫[μ]) ^ 2) / glmPartition μ h p +
+    (log (glmPartition μ h p) + 1) * ∫ ξ, (α * ∑ i, ξ.1 i ^ 2 + γ + θ) *
+      ∑ k, fderiv ℝ (fderiv ℝ h) (glmStatistic ξ.1 ξ.2 p) (Pi.single k 1, 0)
+        (Pi.single k 1, 0) ∂𝒫[μ]
+
+theorem glmEntropyDeriv_def [DecidableEq κ] (μ : Measure ℝ) (h : (κ → ℝ) × ℝ → ℝ)
+    (α γ δ θ : ℝ) (p : (ℝ × ℝ) × ((κ × ι) ⊕ κ ⊕ ι → ℝ)) :
+    glmEntropyDeriv μ h α γ δ θ p =
+      (α * ∑ k, ∑ i, (∫ ξ, ξ.1 i *
+          fderiv ℝ h (glmStatistic ξ.1 ξ.2 p) (Pi.single k 1, 0) ∂𝒫[μ]) ^ 2 +
+        γ * ∑ k, (∫ ξ, fderiv ℝ h (glmStatistic ξ.1 ξ.2 p) (Pi.single k 1, 0) ∂𝒫[μ]) ^ 2 +
+        δ * ∑ i, (∫ ξ, ξ.1 i * h (glmStatistic ξ.1 ξ.2 p) ∂𝒫[μ]) ^ 2) / glmPartition μ h p +
+      (log (glmPartition μ h p) + 1) * ∫ ξ, (α * ∑ i, ξ.1 i ^ 2 + γ + θ) *
+        ∑ k, fderiv ℝ (fderiv ℝ h) (glmStatistic ξ.1 ξ.2 p) (Pi.single k 1, 0)
+          (Pi.single k 1, 0) ∂𝒫[μ] := rfl
 
 end ProbabilityTheory

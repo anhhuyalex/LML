@@ -135,17 +135,6 @@ private theorem continuous_fderiv_glmStatistic (H : HasLogBoundedDerivs h C)
     (((h1.continuous_fderiv one_ne_zero).comp hs).clm_apply continuous_const).clm_apply
       continuous_const⟩
 
-/-- The first two derivatives in the direction of a unit vector are bounded by the function. -/
-private theorem abs_fderiv_apply_le (H : HasLogBoundedDerivs h C) (u : (κ → ℝ) × ℝ)
-    {e : (κ → ℝ) × ℝ} (he : ‖e‖ ≤ 1) :
-    |fderiv ℝ h u e| ≤ C * h u ∧ |fderiv ℝ (fderiv ℝ h) u e e| ≤ C * h u := by
-  have h0 : 0 ≤ C * h u := mul_nonneg H.nonneg (H.pos u).le
-  refine ⟨((fderiv ℝ h u).le_opNorm e).trans ?_,
-    ((fderiv ℝ (fderiv ℝ h) u).le_opNorm₂ e e).trans ?_⟩
-  · exact (mul_le_mul (H.norm_fderiv_le u) he (norm_nonneg _) h0).trans_eq (mul_one _)
-  · refine (mul_le_mul (mul_le_mul (H.norm_fderiv_fderiv_le u) he (norm_nonneg _) h0) he
-      (norm_nonneg _) (by positivity)).trans_eq (by ring)
-
 omit [Fintype ι] in
 private theorem norm_single_prod_zero [DecidableEq κ] (k : κ) :
     ‖((Pi.single k 1 : κ → ℝ), (0 : ℝ))‖ = 1 := by
@@ -171,7 +160,7 @@ private theorem integrable_glm_terms [DecidableEq κ] (hB : ∀ᵐ x ∂μ, |x| 
   have he := (norm_single_prod_zero k).le
   have hc := continuous_fderiv_glmStatistic (ι := ι) H p (Pi.single k 1, 0)
   refine ⟨?_, fun hq M hM => integrable_mul_of_abs_le hB H p hq hM hc.2.2 (K := C) fun ξ =>
-    (abs_fderiv_apply_le H _ he).2.trans (mul_le_mul_of_nonneg_left (le_mul_of_one_le_right
+    (H.abs_fderiv_fderiv_apply_le _ he he).trans (mul_le_mul_of_nonneg_left (le_mul_of_one_le_right
       (H.pos _).le (one_le_exp (by positivity))) H.nonneg)⟩
   have h1 := integrable_mul_of_abs_le (μ := μ) hB H p (q := fun _ => 1) continuous_const
     (M := 1) (by simp) (v := fun ξ => ξ.2 k *
@@ -179,7 +168,7 @@ private theorem integrable_glm_terms [DecidableEq κ] (hB : ∀ᵐ x ∂μ, |x| 
     (((continuous_apply k).comp continuous_snd).mul hc.2.1) (K := C) fun ξ => by
       rw [abs_mul, mul_comm (h _), mul_left_comm]
       refine mul_le_mul ((abs_le_norm_glmStatistic ξ.1 ξ.2 k).trans ?_)
-        (abs_fderiv_apply_le H _ he).1 (abs_nonneg _) (exp_pos _).le
+        (H.abs_fderiv_apply_le _ he) (abs_nonneg _) (exp_pos _).le
       linarith [add_one_le_exp (1 * ‖glmStatistic ξ.1 ξ.2‖)]
   simpa using h1
 
@@ -210,12 +199,12 @@ theorem integral_mul_fderiv_glmStatistic [DecidableEq κ] (hB : ∀ᵐ x ∂μ, 
 private theorem ae_abs_sum_sq_le (hB : ∀ᵐ x ∂μ, |x| ≤ B) :
     (∀ᵐ ξ ∂𝒫, |∑ i, ξ.1 i ^ 2| ≤ Fintype.card ι * B ^ 2) ∧
       ∀ i, ∀ᵐ ξ ∂𝒫, |ξ.1 i ^ 2| ≤ B ^ 2 := by
-  have h1 : ∀ i, ∀ᵐ ξ ∂𝒫, |ξ.1 i ^ 2| ≤ B ^ 2 := fun i =>
-    (ae_forall_abs_eval_fst_le hB).mono fun ξ hξ => by
-      rw [abs_pow]
-      exact pow_le_pow_left₀ (abs_nonneg _) (hξ i) 2
-  refine ⟨(ae_all_iff.2 h1).mono fun ξ hξ => (Finset.abs_sum_le_sum_abs _ _).trans ?_, h1⟩
-  exact (Finset.sum_le_card_nsmul _ _ (B ^ 2) fun i _ => hξ i).trans_eq (by simp)
+  refine ⟨(ae_forall_abs_eval_fst_le hB).mono fun ξ hξ => ?_, fun i =>
+    (ae_forall_abs_eval_fst_le hB).mono fun ξ hξ => ?_⟩
+  · rw [abs_of_nonneg (Finset.sum_nonneg fun i _ => sq_nonneg (ξ.1 i))]
+    exact sum_sq_le_card_mul_sq hξ
+  · rw [abs_pow]
+    exact pow_le_pow_left₀ (abs_nonneg _) (hξ i) 2
 
 /-- Linearity of the integral for the terms with `log Z` in the derivative. Here `W k` is the term
 that is integrated by parts, and `L` is the derivative in the parameters `σ` and `b`. -/
@@ -290,51 +279,42 @@ private theorem glm_second_order_terms_eq [DecidableEq κ] (hB : ∀ᵐ x ∂μ,
 
 /-- **The derivative of the free entropy of the interpolating model**, for fixed observations. The
 likelihood `h` of the statistics has logarithmically bounded derivatives, and it is exponential in
-the statistic of the side channel (`hexp`). The law of the coordinates of the signal is bounded.
-The entries of the design, of the known part of the noise and of the side channel have the standard
-deviations `φ`, `c` and `d`, the hidden part of the noise has the standard deviation `σ`, and the
-side channel has the strength `d ^ 2`. The first term is a mean of two replicas. The second one
-contains `(φ ^ 2 * |x| ^ 2 + c ^ 2 + σ ^ 2)' / 2`. -/
+the statistic of the side channel (`hexp`). The law `μ` of the coordinates of the signal is bounded.
+The standard deviations `φ`, `c`, `d` and `σ` of the design, of the two parts of the noise and of
+the side channel are continuously differentiable. -/
 theorem hasDerivAt_integral_mul_log_glm [DecidableEq κ] (hB : ∀ᵐ x ∂μ, |x| ≤ B)
     (H : HasLogBoundedDerivs h C) (hexp : ∀ u, fderiv ℝ h u (0, 1) = h u)
-    {Z : (ℝ × ℝ) × ((κ × ι) ⊕ κ ⊕ ι → ℝ) → ℝ}
-    (hZ : ∀ p, Z p = ∫ ξ, h (glmStatistic ξ.1 ξ.2 p) ∂𝒫) {φ φ' c c' d d' σ σ' : ℝ → ℝ} {t : ℝ}
+    {φ φ' c c' d d' σ σ' : ℝ → ℝ} {t : ℝ}
     (hφ : ∀ᶠ s in 𝓝 t, HasDerivAt φ (φ' s) s) (hφ' : ContinuousAt φ' t)
     (hc : ∀ᶠ s in 𝓝 t, HasDerivAt c (c' s) s) (hc' : ContinuousAt c' t)
     (hd : ∀ᶠ s in 𝓝 t, HasDerivAt d (d' s) s) (hd' : ContinuousAt d' t)
-    (hσ : ∀ᶠ s in 𝓝 t, HasDerivAt σ (σ' s) s) (hσ' : ContinuousAt σ' t)
-    {p : ℝ → ((κ × ι) ⊕ κ ⊕ ι → ℝ) → (ℝ × ℝ) × ((κ × ι) ⊕ κ ⊕ ι → ℝ)}
-    (hp : ∀ s g, p s g = ((σ s, d s ^ 2),
-      fun j => Sum.elim (fun _ => φ s) (Sum.elim (fun _ => c s) fun _ => d s) j * g j)) :
-    HasDerivAt (fun s => ∫ g, Z (p s g) * log (Z (p s g)) ∂Measure.pi fun _ => gaussianReal 0 1)
-      (∫ g, ((φ' t * φ t * ∑ k, ∑ i,
-            (∫ ξ, ξ.1 i * fderiv ℝ h (glmStatistic ξ.1 ξ.2 (p t g)) (Pi.single k 1, 0) ∂𝒫) ^ 2 +
-          c' t * c t * ∑ k,
-            (∫ ξ, fderiv ℝ h (glmStatistic ξ.1 ξ.2 (p t g)) (Pi.single k 1, 0) ∂𝒫) ^ 2 +
-          d' t * d t * ∑ i, (∫ ξ, ξ.1 i * h (glmStatistic ξ.1 ξ.2 (p t g)) ∂𝒫) ^ 2) / Z (p t g) +
-        (log (Z (p t g)) + 1) *
-          ∫ ξ, (φ' t * φ t * ∑ i, ξ.1 i ^ 2 + c' t * c t + σ' t * σ t) *
-            ∑ k, fderiv ℝ (fderiv ℝ h) (glmStatistic ξ.1 ξ.2 (p t g)) (Pi.single k 1, 0)
-              (Pi.single k 1, 0) ∂𝒫) ∂Measure.pi fun _ => gaussianReal 0 1) t := by
+    (hσ : ∀ᶠ s in 𝓝 t, HasDerivAt σ (σ' s) s) (hσ' : ContinuousAt σ' t) :
+    HasDerivAt (fun s => ∫ g : (κ × ι) ⊕ κ ⊕ ι → ℝ,
+        glmPartition μ h (glmParam (φ s) (c s) (d s) (σ s) g) *
+          log (glmPartition μ h (glmParam (φ s) (c s) (d s) (σ s) g))
+          ∂Measure.pi fun _ => gaussianReal 0 1)
+      (∫ g : (κ × ι) ⊕ κ ⊕ ι → ℝ, glmEntropyDeriv μ h (φ' t * φ t) (c' t * c t) (d' t * d t)
+        (σ' t * σ t) (glmParam (φ t) (c t) (d t) (σ t) g)
+          ∂Measure.pi fun _ => gaussianReal 0 1) t := by
   classical
   have hB0 : 0 ≤ B := (hB.exists.elim fun x hx => (abs_nonneg x).trans hx)
   have hd2 : ∀ᶠ s in 𝓝 t, HasDerivAt (fun s => (σ s, d s ^ 2)) (σ' s, 2 * (d' s * d s)) s := by
     filter_upwards [hσ, hd] with s h1 h2
     exact h1.prodMk ((h2.pow 2).congr_deriv (by simp; ring))
-  have key := hasDerivAt_integral_mul_log_mixture_mul (P := 𝒫) hZ H
+  have key := hasDerivAt_integral_mul_log_mixture_mul (P := 𝒫) (glmPartition_def (ι := ι) μ h) H
     continuous_glmStatistic.aestronglyMeasurable (integrable_exp_mul_norm_glmStatistic hB)
     (b := 1 + Fintype.card ι * B) (by positivity) (ae_norm_glmStatistic_zero_le hB) hd2
     (hσ'.prodMk (continuousAt_const.mul (hd'.mul hd.self_of_nhds.continuousAt)))
     (a := fun j s => Sum.elim (fun _ => φ s) (Sum.elim (fun _ => c s) fun _ => d s) j)
     (a' := fun j s => Sum.elim (fun _ => φ' s) (Sum.elim (fun _ => c' s) fun _ => d' s) j)
     (by rintro (_ | _ | _) <;> assumption) (by rintro (_ | _ | _) <;> assumption)
-  simp only [← hp] at key
+  simp only [← glmParam_def] at key
   refine key.congr_deriv (integral_congr_ae (.of_forall fun g => ?_))
-  have h1 := glm_second_order_terms_eq hB H hexp (p t g) (φ' t * φ t) (c' t * c t) (d' t * d t)
-    (σ' t)
-  rw [show (p t g).1.1 = σ t by rw [hp]] at h1
+  have h1 := glm_second_order_terms_eq hB H hexp (glmParam (φ t) (c t) (d t) (σ t) g)
+    (φ' t * φ t) (c' t * c t) (d' t * d t) (σ' t)
+  rw [show (glmParam (φ t) (c t) (d t) (σ t) g).1.1 = σ t from rfl] at h1
   beta_reduce
-  rw [← h1]
+  rw [glmEntropyDeriv_def, ← h1]
   simp only [Fintype.sum_sum_type, Fintype.sum_prod_type, Sum.elim_inl, Sum.elim_inr,
     glmStatistic_single_design, glmStatistic_single_noise, glmStatistic_single_side, map_smul,
     smul_apply, smul_eq_mul, fderiv_fderiv_apply_of_fderiv_apply_eq H.differentiable_fderiv hexp,

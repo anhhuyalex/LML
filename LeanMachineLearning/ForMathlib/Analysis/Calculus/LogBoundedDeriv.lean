@@ -23,8 +23,10 @@ it. So it holds for the likelihood of independent observations of linear statist
 ## Main declarations
 
 * `HasLogBoundedDerivs`
-* `HasLogBoundedDerivs.mul`, `HasLogBoundedDerivs.exists_prod`
+* `HasLogBoundedDerivs.mul`, `HasLogBoundedDerivs.prod`
 * `HasLogBoundedDerivs.comp_clm`
+* `HasLogBoundedDerivs.abs_fderiv_apply_le`, `HasLogBoundedDerivs.abs_fderiv_fderiv_apply_le`: the
+  bounds for the derivatives in given directions.
 * `hasLogBoundedDerivs_exp_clm`
 * `hasLogBoundedDerivs_of_deriv`: the case of a function on `ℝ`.
 
@@ -124,16 +126,18 @@ theorem const {c : ℝ} (hc : 0 < c) : HasLogBoundedDerivs (fun _ : F => c) 0 :=
   rw [h, zero_mul]
   exact ContinuousLinearMap.opNorm_le_bound _ le_rfl fun v => by simp [fderiv_const_apply]
 
-/-- A finite product of functions with logarithmically bounded derivatives. -/
-theorem exists_prod {f : ι → F → ℝ} {C : ι → ℝ} (s : Finset ι)
+/-- A finite product of functions with logarithmically bounded derivatives. With the constant `C`
+replaced by `1 + 2 * C`, the constants are multiplied. -/
+theorem prod {f : ι → F → ℝ} {C : ι → ℝ} (s : Finset ι)
     (hf : ∀ i ∈ s, HasLogBoundedDerivs (f i) (C i)) :
-    ∃ D, HasLogBoundedDerivs (fun u => ∏ i ∈ s, f i u) D := by
+    HasLogBoundedDerivs (fun u => ∏ i ∈ s, f i u) ((∏ i ∈ s, (1 + 2 * C i) - 1) / 2) := by
   induction s using Finset.cons_induction with
-  | empty => exact ⟨0, by simpa using const one_pos⟩
+  | empty => simpa using const one_pos
   | cons i s hi ih =>
-    obtain ⟨D, hD⟩ := ih fun j hj => hf j (Finset.mem_cons_of_mem hj)
     simp only [Finset.prod_cons]
-    exact ⟨_, (hf i (Finset.mem_cons_self i s)).mul hD⟩
+    convert (hf i (Finset.mem_cons_self i s)).mul
+      (ih fun j hj => hf j (Finset.mem_cons_of_mem hj)) using 1
+    ring
 
 /-- Composition with a continuous linear map. -/
 theorem comp_clm (hh : HasLogBoundedDerivs h C) (L : E →L[ℝ] F) :
@@ -168,6 +172,18 @@ theorem comp_clm (hh : HasLogBoundedDerivs h C) (L : E →L[ℝ] F) :
           exact hh.norm_fderiv_fderiv_le _
       _ = C * ‖L‖ ^ 2 * h (L x) := by ring
       _ ≤ _ := by gcongr; exact le_add_of_nonneg_left (norm_nonneg L)
+
+/-- The first derivative in a direction of norm at most one is at most `C * h`. -/
+theorem abs_fderiv_apply_le (hh : HasLogBoundedDerivs h C) (u : F) {e : F} (he : ‖e‖ ≤ 1) :
+    |fderiv ℝ h u e| ≤ C * h u :=
+  ((fderiv ℝ h u).le_of_opNorm_le_of_le (hh.norm_fderiv_le u) he).trans_eq (mul_one _)
+
+/-- The second derivative in directions of norm at most one is at most `C * h`. -/
+theorem abs_fderiv_fderiv_apply_le (hh : HasLogBoundedDerivs h C) (u : F) {e e' : F}
+    (he : ‖e‖ ≤ 1) (he' : ‖e'‖ ≤ 1) : |fderiv ℝ (fderiv ℝ h) u e e'| ≤ C * h u :=
+  ((fderiv ℝ (fderiv ℝ h) u e).le_of_opNorm_le_of_le
+    (((fderiv ℝ (fderiv ℝ h) u).le_of_opNorm_le_of_le (hh.norm_fderiv_fderiv_le u) he).trans_eq
+      (mul_one _)) he').trans_eq (mul_one _)
 
 end HasLogBoundedDerivs
 

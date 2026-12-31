@@ -1534,7 +1534,7 @@ A function $h>0$ on a normed space has \emph{logarithmically bounded derivatives
 \end{definition}
 
 \begin{lemma}[Stability of bounded logarithmic derivatives]\label{lem:inference-zk:log-bounded-stability}
-  \lean{HasLogBoundedDerivs.mul, HasLogBoundedDerivs.exists_prod, HasLogBoundedDerivs.comp_clm,
+  \lean{HasLogBoundedDerivs.mul, HasLogBoundedDerivs.prod, HasLogBoundedDerivs.comp_clm,
         hasLogBoundedDerivs_of_deriv, hasLogBoundedDerivs_exp_clm}
   \leanok
   \uses{def:inference-zk:log-bounded-derivs}
@@ -1598,7 +1598,7 @@ They are linear in the parameters.
   \lean{ProbabilityTheory.continuous_glmStatistic,
         ProbabilityTheory.norm_glmStatistic_zero_le,
         ProbabilityTheory.norm_glmStatistic_le,
-        ProbabilityTheory.exists_hasLogBoundedDerivs_prod_mul_exp,
+        ProbabilityTheory.hasLogBoundedDerivs_prod_mul_exp,
         ProbabilityTheory.ae_norm_glmStatistic_zero_le,
         ProbabilityTheory.integrable_exp_mul_norm_glmStatistic}
   \leanok
@@ -1627,7 +1627,8 @@ The statistics are affine in $w_k$ with slope $\sigma e_k$, and $|w_k|\le\|\ell_
 \end{proof}
 
 \begin{theorem}[The derivative along the interpolation, for fixed observations]\label{thm:inference-zk:glm-derivative}
-  \lean{ProbabilityTheory.hasDerivAt_integral_mul_log_glm}
+  \lean{ProbabilityTheory.glmParam, ProbabilityTheory.glmPartition,
+        ProbabilityTheory.glmEntropyDeriv, ProbabilityTheory.hasDerivAt_integral_mul_log_glm}
   \leanok
   \uses{thm:inference-zk:entropy-mixture-path,lem:inference-zk:glm-hidden-ibp,lem:inference-zk:glm-statistic-moments}
 \litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Section~4 and Appendix~A.5, in a different normalization and before the integral over the observations}
@@ -1640,6 +1641,46 @@ Let $Z=\mathbb E_{x,w}h(\Phi x+V+\sigma w,\;Y\cdot x-\frac{d^2}2|x|^2)$, where $
 \begin{proof}
   \leanok
 Apply Theorem~\ref{thm:inference-zk:entropy-mixture-path}. The derivative in $\sigma$ is integrated by parts with Lemma~\ref{lem:inference-zk:glm-hidden-ibp}. The second derivatives in $Y$ give $d'd\,|x|^2h$, and the derivative of the strength $d^2$ gives $-d'd\,|x|^2h$, so these terms cancel.
+\end{proof}
+
+\begin{lemma}[Bound of the derivative]\label{lem:inference-zk:glm-derivative-bound}
+  \lean{ProbabilityTheory.glmSideBound, ProbabilityTheory.abs_glmStatistic_snd_le,
+        ProbabilityTheory.glmPartition_mem_Icc, ProbabilityTheory.abs_glmEntropyDeriv_le}
+  \leanok
+  \uses{thm:inference-zk:glm-derivative,def:inference-zk:log-bounded-derivs}
+No source found for this explicit bound.
+Let the prior be supported in $[-B,B]$, let $m\,e^{u_0}\le h(u,u_0)\le M\,e^{u_0}$ with $m>0$, and let the first two derivatives of $h$ be at most $C\,h$. Put $S=B\sum_i|Y_i|+\frac{b}2nB^2$, where $b$ is the strength of the side channel. Then $m\,e^{-S}\le Z\le M\,e^S$, and the integrand of the derivative in Theorem~\ref{thm:inference-zk:glm-derivative} is at most
+\[
+A\,(1+C)^2\,M\,(1+|\log m|+|\log M|)\,e^{2S},
+\]
+where $A$ depends only on $B$, on the numbers of observations and of coordinates, and on the derivatives of the variances.
+\end{lemma}
+\begin{proof}
+  \leanok
+Every average of a derivative of $h$ is at most $C$ times the same average of $h$, so all terms are at most a constant times $Z(2+|\log Z|)$. Insert the bounds of $Z$.
+\end{proof}
+
+\begin{theorem}[The derivative along the interpolation, with random observations]\label{thm:inference-zk:glm-derivative-observations}
+  \lean{ProbabilityTheory.glmProductLikelihood,
+        ProbabilityTheory.fderiv_glmProductLikelihood_side,
+        ProbabilityTheory.measurable_glmProductLikelihood,
+        ProbabilityTheory.glmProductLikelihood_mem_Icc,
+        ProbabilityTheory.integrable_integral_mul_log_glm,
+        ProbabilityTheory.hasDerivAt_integral_integral_mul_log_glm,
+        ProbabilityTheory.integrable_integral_mul_log_glm_product,
+        ProbabilityTheory.hasDerivAt_integral_integral_mul_log_glm_product}
+  \leanok
+  \uses{thm:inference-zk:glm-derivative,lem:inference-zk:glm-derivative-bound,lem:inference-zk:log-bounded-stability}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Section~4 and Appendix~A.5; the hypothesis on the channel is ours}
+Let the $K$ observations be independent given their inputs, with the density $f(y,s)$ relative to a $\sigma$-finite measure $\nu$. Let $0<m(y)\le f(y,s)\le M(y)$ and $|\partial_sf|,|\partial_s^2f|\le C(y)f$, and let
+\[
+\int(1+C)^2\,M\,(1+|\log m|+|\log M|)\,d\nu<\infty .
+\]
+Let the prior be bounded. Then the free entropy $\int d\nu^{\otimes K}(y)\,\mathbb E\,Z_y\log Z_y$ of the interpolating model is an absolutely convergent integral. If the standard deviations are continuously differentiable near $t$, then its derivative is the integral over $y$ of the derivative in Theorem~\ref{thm:inference-zk:glm-derivative}.
+\end{theorem}
+\begin{proof}
+  \leanok
+If $f_1,f_2$ satisfy the bounds with $C_1,C_2$, then the product satisfies them with a constant $C$ such that $1+2C=(1+2C_1)(1+2C_2)$. Together with $1+\sum_ka_k\le\prod_k(1+a_k)$ for $a_k\ge0$, this bounds the function of Lemma~\ref{lem:inference-zk:glm-derivative-bound} for all observations by a constant times the product of the functions for one observation, which is integrable. The factor $e^{2S}$ has a Gaussian mean that is bounded near $t$. So dominated convergence applies.
 \end{proof}
 
 \begin{remark}[Generalized linear models: open]\label{rem:inference-zk:glm-open}
