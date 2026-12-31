@@ -819,12 +819,11 @@ Lemma~\ref{lem:zv:powerSeriesLeftDerivative}.
 
 \begin{lemma}[Stein's identity for locally Lipschitz functions]
 \label{lem:zv:steinLocallyLipschitz}
-\lean{LocallyLipschitz.ae_differentiableAt_real,
-  MeasureTheory.integral_deriv_eq_zero_of_locallyLipschitz,
+\lean{MeasureTheory.integral_deriv_eq_zero_of_locallyLipschitz,
   LocallyLipschitz.integral_id_mul_gaussianReal}
 \leanok
 Let $f$ be locally Lipschitz and $g\sim\mathcal N(0,v)$ with $gf(g)$ and $f'(g)$ integrable, $f'$
-being the almost everywhere derivative. Then $\mathbb E[gf(g)]=v\,\mathbb Ef'(g)$ (Stein, 1981,
+being the almost everywhere derivative, which exists by Rademacher's theorem. Then $\mathbb E[gf(g)]=v\,\mathbb Ef'(g)$ (Stein, 1981,
 Lemma 1, for absolutely continuous $f$).
 \end{lemma}
 \begin{proof}

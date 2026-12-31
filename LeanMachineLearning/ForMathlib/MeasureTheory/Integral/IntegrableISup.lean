@@ -20,6 +20,8 @@ public import Mathlib.MeasureTheory.Order.Lattice
   with a common integrable envelope is integrable.
 * `MeasureTheory.integrable_iSup_of_le`: an integrable upper bound suffices if one of the functions
   is integrable.
+* `MeasureTheory.measurable_iSup_sum_pi`: measurability of the suprema of sums of functions of the
+  coordinates.
 * `MeasureTheory.integrable_iSup_sum` and `MeasureTheory.integrable_iSup_abs_sum`: the suprema of
   finite sums, if each term has an integrable envelope.
 * `MeasureTheory.lintegral_iSup_enorm_eq_ofReal_integral`: with an integrable envelope, the mean of
@@ -58,6 +60,12 @@ theorem integrable_iSup_of_le {f : ι → Ω → ℝ} (hf : ∀ i, AEMeasurable 
   refine abs_le.2 ⟨?_, ?_⟩
   · linarith only [h1, neg_abs_le (f i₀ ω), abs_nonneg (B ω)]
   · linarith only [h2, le_abs_self (B ω), abs_nonneg (f i₀ ω)]
+
+/-- The supremum of a countable family of sums of functions of the coordinates is measurable. -/
+theorem measurable_iSup_sum_pi {κ : Type*} {α : κ → Type*} [∀ i, MeasurableSpace (α i)]
+    {f : ι → ∀ i, α i → ℝ} (hf : ∀ t i, Measurable (f t i)) (s : Finset κ) :
+    Measurable fun x : ∀ i, α i ↦ ⨆ t, ∑ i ∈ s, f t i (x i) :=
+  .iSup fun t ↦ Finset.measurable_fun_sum s fun i _ ↦ (hf t i).comp (measurable_pi_apply i)
 
 section Sum
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableISup
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormConst
 import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpNormSquare
@@ -199,10 +200,6 @@ private theorem sum_lintegral_sq_max_iSup_sqrt_sub_le [DecidableEq ι]
 
 variable [Countable T]
 
-private theorem measurable_iSup_sum (hf : ∀ i t, Measurable (f i t)) :
-    Measurable fun x : ∀ i, X i => ⨆ t, ∑ i, f i t (x i) :=
-  .iSup fun t => Finset.measurable_fun_sum _ fun i _ => (hf i t).comp (measurable_pi_apply i)
-
 private theorem sum_sq_add_sum_lintegral_le {a : ι → T → ℝ}
     (ha : ∀ i t, ∀ᵐ y ∂P i, |f i t y| ≤ a i t) {c : ℝ} (hc : ∀ t, ∑ i, a i t ^ 2 ≤ c) :
     ∀ᵐ x ∂Measure.pi P, ∀ t, ∑ i, ENNReal.ofReal (f i t (x i) ^ 2) +
@@ -234,7 +231,8 @@ theorem eLpNorm_posPart_iSup_sum_sub_integral_sq_le_of_abs_le (hf : ∀ i t, Mea
         ∫ y, ⨆ t, ∑ i, f i t (y i) ∂Measure.pi P) 0) (ENNReal.ofReal n) (Measure.pi P) ^ 2 ≤
       ENNReal.ofReal (n * (2 * c) / (Real.exp 1 - Real.exp (1 / 2))) := by
   classical
-  exact eLpNorm_posPart_sub_integral_sq_le_const (measurable_iSup_sum hf) (by positivity)
+  exact eLpNorm_posPart_sub_integral_sq_le_const
+    (measurable_iSup_sum_pi (fun t i => hf i t) Finset.univ) (by positivity)
     ((sum_sq_add_sum_lintegral_le ha hc).mono fun x hx =>
       sum_lintegral_sq_max_iSup_sum_sub_le hf h0 hb hx) hn
 
@@ -254,7 +252,8 @@ theorem eLpNorm_posPart_integral_sub_iSup_sum_sq_le_of_abs_le (hf : ∀ i t, Mea
       ENNReal.ofReal (C * q) * max (ENNReal.ofReal (2 * c))
         (ENNReal.ofReal q * ENNReal.ofReal (2 * A) ^ 2) := by
   classical
-  have h := eLpNorm_posPart_sub_integral_sq_le_max (P := P) (measurable_iSup_sum hf).neg
+  have h := eLpNorm_posPart_sub_integral_sq_le_max (P := P)
+    (measurable_iSup_sum_pi (fun t i => hf i t) Finset.univ).neg
     (V := fun _ => ENNReal.ofReal (2 * c)) aemeasurable_const
     ((sum_sq_add_sum_lintegral_le (fun i t => .of_forall (ha i t)) hc).mono fun x hx => by
       simpa only [Pi.neg_apply, neg_sub_neg] using
@@ -375,7 +374,8 @@ theorem eLpNorm_posPart_iSup_sum_sub_integral_le_of_centered (hf : ∀ i t, Meas
   have hU0 (x : ∀ i, X i) : 0 ≤ ⨆ t, √(∑ i, f i t (x i) ^ 2) :=
     Real.iSup_nonneg fun t => Real.sqrt_nonneg _
   have hnorm := eLpNorm_iSup_sqrt_le hf h0 hb hm hWm hW hq
-  have h := eLpNorm_posPart_sub_integral_sq_le (P := P) (measurable_iSup_sum hf)
+  have h := eLpNorm_posPart_sub_integral_sq_le (P := P)
+    (measurable_iSup_sum_pi (fun t i => hf i t) Finset.univ)
     (V := fun x => ENNReal.ofReal (⨆ t, √(∑ i, f i t (x i) ^ 2)) ^ 2 + s)
     ((hU.ennreal_ofReal.pow_const 2).add_const s).aemeasurable
     (.of_forall fun x => sum_lintegral_sq_max_iSup_sum_sub_le hf h0 hb' fun t => by

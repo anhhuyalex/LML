@@ -115,8 +115,7 @@ private lemma exists_kernel_ne_le [MeasurableSingletonClass X] (μ : Measure X) 
       lintegral_withDensity_eq_lintegral_mul _ hm' hf.lintegral_prod_right',
       ← lintegral_add_left (hm.mul hd)]
     refine lintegral_congr fun x => ?_
-    rw [hκ, lintegral_add_measure, lintegral_smul_measure, lintegral_smul_measure,
-      lintegral_dirac]
+    simp only [hκ, lintegral_add_measure, lintegral_smul_measure, lintegral_dirac]
     rfl
 
 /-- A finite measure is a multiple of a probability measure. -/
@@ -197,8 +196,8 @@ theorem exists_kernel_ne_le_one_sub_rnDeriv [MeasurableSingletonClass X] (μ ν 
     fun x => (hκm x).trans_eq (hsub _), fun x => (hκm' x).trans_eq (hsub _)⟩
   have hf' := hκf' (fun q => f q.swap) (hf.comp measurable_swap)
   simp only [Prod.swap_prod_mk] at hf'
-  rw [hκf f hf, hf', ← hJE, ← hJE', hE]
-  rw [hE', hcommon]
+  rw [hκf f hf, hf', ← hJE, ← hJE']
+  rw [hE, hE', hcommon]
   simp only [lintegral_smul_measure]
   rw [lintegral_lintegral_swap (f := fun x y => f (x, y)) hf.aemeasurable]
 
