@@ -1343,3 +1343,11 @@ To do:
 - (Done: observables of linear growth in `tr L + tr L^{-1}` at finite width, through
   `integrable_exp_neg_trace_sub_log_det_smul`.) Still open: the average of (10.39) itself.
 
+
+## Chapter 10: averaging (10.39) over the posterior (idea, not formalized)
+
+With `S = β⁻¹ + G ⊗ L`, the quadratic term of the correction is at most `(G_μμ + G_νν)/2 · yᵀS⁻¹y`
+(since `G χ G` has rank one; Mathlib's `star_dotProduct_mulVec_mul_le` gives the Cauchy-Schwarz
+step) and the trace term is bounded, so evidence times correction is bounded uniformly in `L` and
+`β`. Then `tendsto_integral_tilted_of_dominated` gives the average with no moment of `L⁻¹`; it also
+generalizes `tendsto_integral_tilted_evidence` to domination of weight times observable.
