@@ -1755,6 +1755,53 @@ Let $\theta>0$, $t\ge0$ and $q\in[0,1]$.
 Let $s=\theta m+t$, $w=am+cs$ and $k=c+\frac a\theta$. The sub-gamma tail bound gives $\mathbb P(X\ge s)\le\exp(-\frac{s^2}{2(v+w)})$, and $w\le ks$. If $v\le q(v+w)$, then $\frac{s^2}{v+w}\ge\frac{q s^2}v\ge\frac{q t^2}v$. Otherwise $w\le(1-q)(v+w)$, and $\frac{s^2}{v+w}\ge\frac{(1-q)s^2}w\ge\frac{(1-q)s}k\ge\frac{(1-q)t}k$. (If a denominator is zero, the corresponding term of the maximum is read as $1$.) This is (1). For (2) take $X=Z-\mathbb EZ$, $m=\mathbb EZ\ge0$, $a=2b$ and $c=\frac b3$.
 \end{proof}
 
+\begin{lemma}[The sum of the large values]\label{lem:boucheron:large-values}
+  \lean{ProbabilityTheory.integrable_indicator_Ioi_and_integral_le, ProbabilityTheory.measureReal_le_sum_indicator_Ioi_le}
+  \leanok
+\litsource{A step for Boucheron--Lugosi--Massart, Exercise~15.10; the step is not in the book}
+Let $b>0$ and let $Y_1,\dots,Y_n$ be independent with $\mathbb Ee^{Y_i/b}\le2$.
+\begin{enumerate}
+\item If $\rho\ge0$, then $\mathbb E[Y_i\mathbf 1_{Y_i>\rho}]\le4b\,e^{-\rho/(2b)}$.
+\item If $n\le e^{\rho/(2b)}$, then $\mathbb P\bigl(\sum_iY_i\mathbf 1_{Y_i>\rho}\ge s\bigr)\le e^{2-s/(2b)}$ for all real $s$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+For $y>\rho$ we have $e^{y/(2b)}=e^{-y/(2b)}e^{y/b}\le e^{-\rho/(2b)}e^{y/b}$. For (1) use $y\le2b\,e^{y/(2b)}$. For (2) let $L_i=Y_i\mathbf 1_{Y_i>\rho}$. Then $\mathbb Ee^{L_i/(2b)}\le1+2e^{-\rho/(2b)}\le\exp(2e^{-\rho/(2b)})$. The product over $i$ is at most $e^2$, and Markov's inequality gives the claim.
+\end{proof}
+
+\begin{theorem}[Adamczak's inequality for unbounded functions]\label{thm:boucheron:adamczak}
+  \lean{ProbabilityTheory.measureReal_one_add_mul_integral_add_le_iSup_abs_sum_le, ProbabilityTheory.measureReal_one_add_mul_integral_add_le_iSup_abs_sum_le_max}
+  \leanok
+  \uses{thm:boucheron:relative-deviation, lem:boucheron:large-values}
+\litsource{Boucheron--Lugosi--Massart, Exercise~15.10, there for $\varepsilon<1$ and without a value of $\kappa$, after Adamczak (2008), Theorem~4}
+Let $X_1,\dots,X_n$ be independent with the same law, and let $f_t$, $t\in T$, be a countable family of functions with $\mathbb Ef_t(X_1)=0$ and $|f_t|\le F$. Let $b>0$ and $\mathbb Ee^{F(X_1)/b}\le2$. Let $Z=\sup_t|\sum_if_t(X_i)|$ and $\sigma^2\ge n\,\mathbb Ef_t(X_1)^2$ for all $t$.
+\begin{enumerate}
+\item Let $\rho>0$ with $n\le e^{\rho/(2b)}$. For $\theta>0$, $q\in[0,1]$, $t\ge0$ and all real $s$, the probability of $Z\ge(1+\theta)\,\mathbb EZ+t+s+(12+8\theta)b$ is at most
+\[
+ \max\Bigl(\exp\Bigl(-\frac{q\,t^2}{2\sigma^2}\Bigr),\ \exp\Bigl(-\frac{(1-q)\,t}{4\rho(\frac13+\frac2\theta)}\Bigr)\Bigr)+e^{2-s/(2b)} .
+\]
+\item Let $n\ge2$, $\varepsilon,\delta>0$ and $\kappa\ge320\,(1+\frac1\delta)(1+\varepsilon+\frac1\varepsilon)$. Then for all $t>0$
+\[
+ \mathbb P\bigl(Z\ge(1+\varepsilon)\,\mathbb EZ+t\bigr)\le\max\Bigl(\exp\Bigl(-\frac{t^2}{2(1+\delta)\sigma^2}\Bigr),\ 3\exp\Bigl(-\frac t{\kappa\,b\log n}\Bigr)\Bigr) .
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Let $g_t=f_t\mathbf 1_{F\le\rho}-\mathbb E[f_t(X_1)\mathbf 1_{F(X_1)\le\rho}]$ and let $L=F\mathbf 1_{F>\rho}$. Then $g_t$ is centered, $|g_t|\le2\rho$, and $\mathbb Eg_t(X_1)^2\le\mathbb Ef_t(X_1)^2$. As $f_t$ is centered, $|f_t-g_t|\le L+\mathbb EL(X_1)$, and $n\,\mathbb EL(X_1)\le4b$ by Lemma~\ref{lem:boucheron:large-values}. So the supremum $Z'$ for the $g_t$ satisfies $|Z-Z'|\le\sum_iL(X_i)+4b$ and $\mathbb EZ'\le\mathbb EZ+8b$. On the event either $Z'\ge(1+\theta)\,\mathbb EZ'+t$ or $\sum_iL(X_i)\ge s$. Apply Theorem~\ref{thm:boucheron:relative-deviation} to the functions $\pm g_t$, and Lemma~\ref{lem:boucheron:large-values}.
+
+(2) Let $\rho=2b\log n$. We can assume $t\ge\kappa b\log n$, because otherwise the right-hand side is at least $3e^{-1}>1$. As $\mathbb EF(X_1)^2\le4b^2$, we can also assume $\sigma^2\le4nb^2$. Let $\eta=\frac\delta{10(1+\delta)}$, and use (1) with $\theta=\varepsilon$, $q=1-\eta$, $s=\eta t$ and $(1-2\eta)t$ in place of $t$. The remaining $\eta t$ is at least $(12+8\varepsilon)b$. Let $x=\frac{t^2}{2(1+\delta)\sigma^2}$, $D=e^{-t/(\kappa b\log n)}$ and $C=e^{2-s/(2b)}$. The two terms of the maximum in (1) are at most $e^{-(1+\delta/2)x}$ and $D$, and $2nC\le D$. If $e^{-x}\le D$, or if the second term is the larger one, then the sum is at most $3D$. In the remaining case $D\le e^{-x}$. From $\sigma^2\le4nb^2$ we get $\frac\delta2x\ge\frac1n$, so $e^{-\delta x/2}\le(1+\frac1n)^{-1}\le1-\frac1{2n}$, and the sum is at most $e^{-x}(1-\frac1{2n})+\frac1{2n}e^{-x}=e^{-x}$.
+\end{proof}
+
+\begin{remark}[The proof, and the case $n=1$]\label{rem:boucheron:adamczak}
+  \uses{thm:boucheron:adamczak}
+\litsource{Boucheron--Lugosi--Massart, Exercise~15.10, and Adamczak (2008), Section~2; the counterexample is not in these sources}
+Adamczak bounds the sum of the large values with the inequalities of Hoffmann-J{\o}rgensen and Talagrand. With the level $\rho=2b\log n$ Markov's inequality is enough.
+
+The exercise does not exclude $n=1$. There $\log n=0$, so the second term must be read as $0$, and the bound is false. Let $X_1=\xi-1$ for a variable $\xi$ with the density $e^{-x}$ on $[0,\infty)$. Then $\mathbb EX_1=0$, and $\mathbb Ee^{|X_1|/b}\le2$ for large $b$, but $\mathbb P(X_1\ge u)=e^{-1-u}$ for $u\ge0$. For large $t$ this is greater than a bound of the form $e^{-ct^2}$. This remark is not formalized.
+\end{remark}
+
 \begin{lemma}[The quantile form of the tail bound]\label{lem:boucheron:sub-gamma-quantile}
   \lean{TauCeti.HasSubgammaMGF.measureReal_ge_sqrt_add_le}
   \leanok
@@ -3888,4 +3935,5 @@ $F=\{0,-x\}$. Then $M=0$ and $Z=X$, but $(Z-\mathbb EZ)_+$ is not zero.
 \item Theorem~15.10 is stated for integers $q\ge1$, but its proof uses Corollary~15.8 and Theorem~15.4, which need $q\ge2$. The last bound is correct for all real $q\ge1$; see Theorems~\ref{thm:boucheron:nonnegative-sums} and~\ref{thm:boucheron:small-exponents}. The formalization has the other two bounds for $q\ge2$ only.
 \item Proof of Theorem~15.11: Theorem~15.10 is used for the exponent $q/2$, which is not an integer for odd $q$ and is less than $2$ for $q<4$. The statement is correct, with the factor $1$ in place of $\sqrt2$; see Theorem~\ref{thm:boucheron:rosenthal}.
 \item Theorem~15.15: $M$ must be the supremum of $|f(X_i)|$; see Remark~\ref{rem:boucheron:moment-conditions}.
+\item Exercise~15.10: the condition $n\ge2$ is missing; see Remark~\ref{rem:boucheron:adamczak}.
 \end{itemize}

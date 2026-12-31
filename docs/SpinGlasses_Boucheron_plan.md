@@ -113,7 +113,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Exercise 15.9 | done: `Moments/SubGammaRelativeTail.lean` for any sub-gamma variable with the variance factor `v + a m`, and the corollary for the supremum in `Concentration/Bousquet.lean` |
 | Exercise 15.7 | done: `Moments/SubExponentialLpNorm.lean` for any sub-exponential variables and any real `p ≥ 2`, and `Distributions/LaplaceSubExponential.lean` with the constant 4. The weights need no order, because the sum over the large weights is only used as a bound for the maximum |
 | Exercises 15.6, 15.8 | done: `Moments/IndependentSum/WeightedSupremumMoments.lean`, for all independent centered variables and for polynomials in any Gaussian variables; the case `X ^ 4 - 3` has the constant `√96`. The wimpy variance is bounded by `σ² ‖A‖²` to keep the statement short; Theorem 15.14 has the sharper form |
-| Exercise 15.10 | not done |
+| Exercise 15.10 | done: `Concentration/UnboundedSupremumTail.lean`, with the explicit constant `κ = 320 (1 + 1/δ) (1 + ε + 1/ε)`, for all `ε > 0`. The large values are bounded with Markov's inequality, not with the inequalities of Hoffmann-Jørgensen and Talagrand. `measureReal_le_sum_indicator_Ioi_le` holds for different laws. Kept: the same law for the main results, because Bousquet's inequality needs it; an envelope that bounds the functions at every point, because no caller needs the a.e. form |
 
 ## Order of work
 
@@ -352,3 +352,5 @@ the blueprint only.
   `2`. The gap is closed by `lintegral_rpow_sum_le_of_le_two`.
 - **Theorem 15.15.** `M` must be the supremum of `|f (X i)|`:
   `eLpNorm_posPart_rademacherAverage_ne_zero_of_sup_eq_zero`.
+- **Exercise 15.10.** The condition `n ≥ 2` is missing. Counterexample for `n = 1`: a centered
+  exponential variable (blueprint remark, not formalized).
