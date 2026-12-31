@@ -14,8 +14,9 @@ public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Isin
 # The poles of the bulk coefficients of the three-dimensional Ising model
 
 On `ℤ ^ 3` give the bonds of direction `i` the variable `X i`, with direction `0` the transfer
-direction. In the transverse degree `w₀ ^ (2 n + 2) w₁ ^ (2 n)`, `n ≥ 1`, the bulk coefficients of
-`log Z`, as a series in the longitudinal variable `p`, form a rational function of `p` with a pole
+direction. Give the two transverse directions the variables `g 0` and `g 1`, which may be
+equal. In the transverse degree `w (g 0) ^ (2 n + 2) * w (g 1) ^ (2 n)`, `n ≥ 1`, the bulk
+coefficients of `log Z`, as a series in the longitudinal variable `p`, form a rational function of `p` with a pole
 at `exp (π i / (n + 1))`.
 
 ## Main results
@@ -59,14 +60,14 @@ local macro "𝔟[" m:term "]" : term =>
   `(fun e : E[$m] ↦ (⟨Prod.fst (Subtype.val e) + Pi.single (Prod.snd (Subtype.val e)) (1 : ℤ),
     (Finset.mem_filter.1 (Subtype.prop e)).2⟩ : V[$m]))
 
--- the transfer matrix of the cross section of sides `m`
-local macro "𝕋[" m:term "]" : term =>
+-- the transfer matrix of the cross section of sides `m`, the transverse variables given by `g`
+local macro "𝕋[" g:term ", " m:term "]" : term =>
   `(Matrix.of fun s s' : V[$m] → ZMod 2 ↦
-    (MvPowerSeries.X 0 : MvPowerSeries (Fin 3) ℂ) ^ hammingNorm s *
+    (MvPowerSeries.X 0 : MvPowerSeries (Fin (_ + 1)) ℂ) ^ hammingNorm s *
     ∑ A : Finset E[$m] with ∑ e ∈ A, (fun x : V[$m] ↦ (Pi.single (Prod.fst (Subtype.val e)) 1 +
         Pi.single (Prod.fst (Subtype.val e) + Pi.single (Prod.snd (Subtype.val e)) (1 : ℤ)) 1 :
           (Fin 2 → ℤ) → ZMod 2) (Subtype.val x)) = s' - s,
-      ∏ e ∈ A, MvPowerSeries.X (Fin.succ (Prod.snd (Subtype.val e))))
+      ∏ e ∈ A, MvPowerSeries.X (Fin.succ ($g (Prod.snd (Subtype.val e)))))
 
 -- the primitive root of unity `exp (π i / (n + 1))`
 local macro "ζ[" n:term "]" : term =>
@@ -105,16 +106,17 @@ private lemma coe_sum_div_eq_mk {ζ : ℂ} (f : Finset (Fin 2) →
 
 /-- The residue of a region off some faces is the sum over the configurations of the large one
 which vanish on these faces. -/
-private lemma residue_eq {T : Finset (Fin 2)} {V E V' E' : Type*} [Fintype V] [DecidableEq V]
+private lemma residue_eq {r : ℕ} {T : Finset (Fin 2)} {V E V' E' : Type*} [Fintype V]
+    [DecidableEq V]
     [Fintype E] [DecidableEq E] [Fintype V'] [DecidableEq V'] [Fintype E'] [DecidableEq E']
-    (a b : E → V) (a' b' : E' → V') (dir : E → Fin 2) (dir' : E' → Fin 2) (ιV : V' ↪ V)
+    (a b : E → V) (a' b' : E' → V') (dir : E → Fin r) (dir' : E' → Fin r) (ιV : V' ↪ V)
     (ιE : E' ↪ E) (ha' : ∀ e, a (ιE e) = ιV (a' e)) (hb' : ∀ e, b (ιE e) = ιV (b' e))
     (hdir : ∀ e, dir (ιE e) = dir' e)
     (hfull : ∀ e, a e ∈ Set.range ιV → b e ∈ Set.range ιV → e ∈ Set.range ιE)
     (Φ : Fin 2 → Finset V) (hrange : ∀ v, v ∈ Set.range ιV ↔ ∀ i ∈ T, v ∉ Φ i) (k : ℕ) (ζ : ℂ) :
-    MvPolynomial.aeval (fun e ↦ (MvPolynomial.X (dir' e) : MvPolynomial (Fin 2) ℂ))
+    MvPolynomial.aeval (fun e ↦ (MvPolynomial.X (dir' e) : MvPolynomial (Fin r) ℂ))
         (∑ t : V' → ZMod 2 with hammingNorm t = k, 𝒫[a', b', ζ, t] ^ 2) =
-      MvPolynomial.aeval (fun e ↦ (MvPolynomial.X (dir e) : MvPolynomial (Fin 2) ℂ))
+      MvPolynomial.aeval (fun e ↦ (MvPolynomial.X (dir e) : MvPolynomial (Fin r) ℂ))
         (∑ u : V → ZMod 2 with hammingNorm u = k ∧ ∀ i ∈ T, ∀ v ∈ Φ i, u v = 0,
           𝒫[a, b, ζ, u] ^ 2) := by
   classical
@@ -127,27 +129,30 @@ private lemma residue_eq {T : Finset (Fin 2)} {V E V' E' : Type*} [Fintype V] [D
   by_contra hu
   exact hv fun i hi hvi ↦ hu (h i hi v hvi)
 
-/-- **The pole of an alternating sum over regions**: let no site be on more than four bonds, let a
-caterpillar, with path bonds in direction `0` and leaf bonds in direction `1`, meet the two faces
-`Φ i`, and let the region `V' T`, `T ⊆ {0, 1}`, with its bonds, be the part off the faces `Φ i`,
-`i ∈ T`. Then the alternating sum over `T` of the transverse coefficients of `log (μ T)`, for the
-vacuum eigenvalues `μ T` of these regions, is the expansion of a rational function of the
-longitudinal variable with a pole at `exp (π i / (n + 1))`. -/
-theorem exists_pole_of_far_faces {n : ℕ} (hn : 1 ≤ n) {V E : Type*} [Finite V] [Finite E]
-    (a b : E → V) (dir : E → Fin 2) (hdeg : ∀ v, {e | a e = v ∨ b e = v}.ncard ≤ 4)
+/-- **The pole of an alternating sum over regions**: let no site be on more than four bonds, let
+the bonds carry transverse variables `dir`, let a caterpillar meet the two faces `Φ i`, and let the
+region `V' T`, `T ⊆ {0, 1}`, with its bonds, be the part off the faces `Φ i`, `i ∈ T`. Then the
+alternating sum over `T` of the coefficients of `log (μ T)` in the square of the caterpillar's
+monomial, for the vacuum eigenvalues `μ T` of these regions, is the expansion of a rational function
+of the longitudinal variable with a pole at `exp (π i / (n + 1))`. -/
+theorem exists_pole_of_far_faces {n r : ℕ} (hn : 1 ≤ n) {V E : Type*} [Finite V] [Finite E]
+    (a b : E → V) (dir : E → Fin r) (hdeg : ∀ v, {e | a e = v ∨ b e = v}.ncard ≤ 4)
     (s : Fin (n + 2) → V) (t : Fin n → V) (hinj : Function.Injective (Sum.elim s t))
     (h : Fin (n + 1) → E) (w : Fin n → E)
     (hh : ∀ i, s(a (h i), b (h i)) = s(s i.castSucc, s i.succ))
-    (hw : ∀ i, s(a (w i), b (w i)) = s(s i.castSucc.succ, t i)) (hdh : ∀ i, dir (h i) = 0)
-    (hdw : ∀ i, dir (w i) = 1) (Φ : Fin 2 → Finset V) (hΦ : ∀ i, ∃ x, Sum.elim s t x ∈ Φ i)
-    {V' E' : Finset (Fin 2) → Type*} [∀ T, Fintype (V' T)] [∀ T, DecidableEq (V' T)]
-    [∀ T, Fintype (E' T)] (a' b' : ∀ T, E' T → V' T) (dir' : ∀ T, E' T → Fin 2)
+    (hw : ∀ i, s(a (w i), b (w i)) = s(s i.castSucc.succ, t i)) (Φ : Fin 2 → Finset V)
+    (hΦ : ∀ i, ∃ x, Sum.elim s t x ∈ Φ i) {V' E' : Finset (Fin 2) → Type*}
+    [∀ T, Fintype (V' T)] [∀ T, DecidableEq (V' T)] [∀ T, Fintype (E' T)] (a' b' : ∀ T, E' T → V' T)
+    (dir' : ∀ T, E' T → Fin r)
     (ιV : ∀ T, V' T ↪ V) (ιE : ∀ T, E' T ↪ E) (ha' : ∀ T e, a (ιE T e) = ιV T (a' T e))
     (hb' : ∀ T e, b (ιE T e) = ιV T (b' T e)) (hdir : ∀ T e, dir (ιE T e) = dir' T e)
     (hfull : ∀ T e, a e ∈ Set.range (ιV T) → b e ∈ Set.range (ιV T) → e ∈ Set.range (ιE T))
     (hrange : ∀ T v, v ∈ Set.range (ιV T) ↔ ∀ i ∈ T, v ∉ Φ i)
-    {μ : Finset (Fin 2) → MvPowerSeries (Fin 3) ℂ}
-    (hμ : ∀ T, ∃ v : (V' T → ZMod 2) → MvPowerSeries (Fin 3) ℂ, v 0 = 1 ∧
+    {D : Fin r →₀ ℕ}
+    (hD : D = ((∑ i, Finsupp.single (dir (h i)) 1) + ∑ i, Finsupp.single (dir (w i)) 1) +
+      ((∑ i, Finsupp.single (dir (h i)) 1) + ∑ i, Finsupp.single (dir (w i)) 1))
+    {μ : Finset (Fin 2) → MvPowerSeries (Fin (r + 1)) ℂ}
+    (hμ : ∀ T, ∃ v : (V' T → ZMod 2) → MvPowerSeries (Fin (r + 1)) ℂ, v 0 = 1 ∧
       (Matrix.of fun s s' : V' T → ZMod 2 ↦ MvPowerSeries.X 0 ^ hammingNorm s *
         ∑ A : Finset (E' T) with
             ∑ e ∈ A, (Pi.single (a' T e) 1 + Pi.single (b' T e) 1 : V' T → ZMod 2) = s' - s,
@@ -155,16 +160,14 @@ theorem exists_pole_of_far_faces {n : ℕ} (hn : 1 ≤ n) {V E : Type*} [Finite 
     ∃ f : TauCeti.RationalSpecialization.regularSubring ζ[n],
       (((f : RatFunc ℂ) / (1 - RatFunc.X ^ (2 * (n + 1))) : RatFunc ℂ) : ℂ⸨X⸩) =
         (PowerSeries.mk fun N ↦ ∑ T : Finset (Fin 2), (-1) ^ #T *
-          MvPowerSeries.coeff (Finsupp.cons N
-              (Finsupp.single 0 (2 * n + 2) + Finsupp.single 1 (2 * n)))
-            (logOf (μ T)) : PowerSeries ℂ) ∧
+          MvPowerSeries.coeff (Finsupp.cons N D) (logOf (μ T)) : PowerSeries ℂ) ∧
       TauCeti.RationalSpecialization.regularEval ζ[n] f ≠ 0 := by
   classical
   cases nonempty_fintype E
   cases nonempty_fintype V
-  set D : Fin 2 →₀ ℕ := Finsupp.single 0 (2 * n + 2) + Finsupp.single 1 (2 * n) with hD
   have hDdeg : D.degree = 2 * (2 * n + 1) := by
-    rw [hD, map_add, Finsupp.degree_single, Finsupp.degree_single]
+    simp only [hD, map_add, map_sum, Finsupp.degree_single, sum_const, card_univ,
+      Fintype.card_fin, smul_eq_mul]
     ring
   have hζ : IsPrimitiveRoot ζ[n] (2 * n + 1 + 1) := isPrimitiveRoot_exp_pi_div n
   have hf (T : Finset (Fin 2)) := by
@@ -176,18 +179,13 @@ theorem exists_pole_of_far_faces {n : ℕ} (hn : 1 ≤ n) {V E : Type*} [Finite 
     (fun T N ↦ MvPowerSeries.coeff (Finsupp.cons N D) (logOf (μ T))) hf, ?_⟩
   have key := Matrix.sum_neg_one_pow_coeff_aeval_sum_sq_trees_ne_zero a b dir
     (fun v ↦ by simpa [← Set.ncard_coe_finset] using hdeg v) hn s t hinj h w hh hw Φ hΦ
-  have hexp : D = (((∑ i, Finsupp.single (dir (h i)) 1) + ∑ i, Finsupp.single (dir (w i)) 1) +
-      ((∑ i, Finsupp.single (dir (h i)) 1) + ∑ i, Finsupp.single (dir (w i)) 1)) := by
-    rw [sum_single_caterpillar_grid dir hdh hdw, hD]
-    ext i
-    fin_cases i <;> simp <;> omega
-  rw [← hexp] at key
+  rw [← hD] at key
   rw [map_sum]
   simp only [map_mul, map_pow, map_neg, map_one, hfR]
   refine fun h0 ↦ key (Eq.trans (sum_congr rfl fun T _ ↦ congrArg _ ?_) h0)
   have hres := residue_eq a b (a' T) (b' T) dir (dir' T) (ιV T) (ιE T) (ha' T) (hb' T) (hdir T)
     (hfull T) Φ (hrange T) (2 * (n + 1)) ζ[n]
-  convert congrArg (fun p : MvPolynomial (Fin 2) ℂ ↦ p.coeff D) hres.symm using 8
+  convert congrArg (fun p : MvPolynomial (Fin r) ℂ ↦ p.coeff D) hres.symm using 8
 
 /-- A site of a box with one layer removed from some of its far sides. -/
 private lemma forall_lt_sub_iff (m : Fin 2 → ℕ) (hm : ∀ i, 1 ≤ m i) (T : Finset (Fin 2))
@@ -210,7 +208,8 @@ private lemma forall_lt_sub_iff (m : Fin 2 → ℕ) (hm : ∀ i, 1 ≤ m i) (T :
     · omega
 
 /-- The pole for a box and its three smaller boxes, with abstract sites and bonds. -/
-private lemma exists_pole_of_regions (μ : Finset (Fin 2) → MvPowerSeries (Fin 3) ℂ) {n : ℕ}
+private lemma exists_pole_of_regions {r : ℕ} (g : Fin 2 → Fin r)
+    (μ : Finset (Fin 2) → MvPowerSeries (Fin (r + 1)) ℂ) {n : ℕ}
     (hn : 1 ≤ n) (m : Fin 2 → ℕ) (hm0 : 2 * n + 2 < m 0) (hm1 : 2 * n < m 1) {V E : Type*}
     [Finite V] [Finite E] (pos : V → Fin 2 → ℤ) (hpos : Function.Injective pos)
     (hbox : ∀ x, (∃ v, pos v = x) ↔ ∀ i, 0 ≤ x i ∧ x i < (m i : ℤ)) (a b : E → V)
@@ -228,16 +227,16 @@ private lemma exists_pole_of_regions (μ : Finset (Fin 2) → MvPowerSeries (Fin
     (hinje' : ∀ T, Function.Injective fun e ↦ (a' T e, dir' T e))
     (hbonds' : ∀ T (u v : V' T) (d : Fin 2), pos' T v = pos' T u + Pi.single d 1 →
       ∃ e, a' T e = u ∧ b' T e = v ∧ dir' T e = d)
-    (hμ : ∀ T, ∃ v : (V' T → ZMod 2) → MvPowerSeries (Fin 3) ℂ, v 0 = 1 ∧
+    (hμ : ∀ T, ∃ v : (V' T → ZMod 2) → MvPowerSeries (Fin (r + 1)) ℂ, v 0 = 1 ∧
       (Matrix.of fun s s' : V' T → ZMod 2 ↦ MvPowerSeries.X 0 ^ hammingNorm s *
         ∑ A : Finset (E' T) with
             ∑ e ∈ A, (Pi.single (a' T e) 1 + Pi.single (b' T e) 1 : V' T → ZMod 2) = s' - s,
-          ∏ e ∈ A, MvPowerSeries.X (dir' T e).succ).mulVec v = μ T • v) :
+          ∏ e ∈ A, MvPowerSeries.X (g (dir' T e)).succ).mulVec v = μ T • v) :
     ∃ f : TauCeti.RationalSpecialization.regularSubring ζ[n],
       (((f : RatFunc ℂ) / (1 - RatFunc.X ^ (2 * (n + 1))) : RatFunc ℂ) : ℂ⸨X⸩) =
         (PowerSeries.mk fun N ↦ ∑ T : Finset (Fin 2), (-1) ^ #T *
           MvPowerSeries.coeff (Finsupp.cons N
-              (Finsupp.single 0 (2 * n + 2) + Finsupp.single 1 (2 * n)))
+              (Finsupp.single (g 0) (2 * n + 2) + Finsupp.single (g 1) (2 * n)))
             (logOf (μ T)) : PowerSeries ℂ) ∧
       TauCeti.RationalSpecialization.regularEval ζ[n] f ≠ 0 := by
   classical
@@ -266,7 +265,14 @@ private lemma exists_pole_of_regions (μ : Finset (Fin 2) → MvPowerSeries (Fin
   have hdeg (v : V) : {e : E | a e = v ∨ b e = v}.ncard ≤ 4 := by
     rw [Set.ncard_eq_toFinset_card', Set.toFinset_ofPred]
     exact card_grid_bonds_le_four hpos a b dir hb hinje v
-  refine exists_pole_of_far_faces (μ := μ) hn a b dir hdeg s t hinj h w hh hw hdh hdw
+  have hD : (Finsupp.single (g 0) (2 * n + 2) + Finsupp.single (g 1) (2 * n) : Fin r →₀ ℕ) =
+      ((∑ i, Finsupp.single (g (dir (h i))) 1) + ∑ i, Finsupp.single (g (dir (w i))) 1) +
+        ((∑ i, Finsupp.single (g (dir (h i))) 1) + ∑ i, Finsupp.single (g (dir (w i))) 1) := by
+    ext i
+    simp only [hdh, hdw, sum_const, card_univ, Fintype.card_fin, add_apply,
+      FunLike.coe_smul, Pi.smul_apply, Finsupp.single_apply, smul_eq_mul]
+    split_ifs <;> omega
+  refine exists_pole_of_far_faces (μ := μ) hn a b (fun e ↦ g (dir e)) hdeg s t hinj h w hh hw
     (fun i ↦ univ.filter fun v : V ↦ pos v i = (m i : ℤ) - 1)
     (Fin.forall_fin_two.2 ⟨⟨Sum.inl (Fin.last (n + 1)), (mem_filter_univ _).2 (by
         change pos (s (Fin.last (n + 1))) 0 = _
@@ -277,8 +283,8 @@ private lemma exists_pole_of_regions (μ : Finset (Fin 2) → MvPowerSeries (Fin
         rw [ht]
         change (m 1 : ℤ) - 2 + 1 = _
         omega)⟩⟩)
-    a' b' dir' ιV ιE hιa hιb hιd hfull
-    (fun T v ↦ (hrange T v).trans (by simp only [mem_filter_univ])) hμ
+    a' b' (fun T e ↦ g (dir' T e)) ιV ιE hιa hιb (fun T e ↦ congrArg g (hιd T e)) hfull
+    (fun T v ↦ (hrange T v).trans (by simp only [mem_filter_univ])) hD hμ
 
 -- an equation of restricted boundaries, for the box encoding
 private lemma restrict_single_add_single {α : Type*} [DecidableEq α] {W : Finset α} (p q : W) :
@@ -289,26 +295,27 @@ private lemma restrict_single_add_single {α : Type*} [DecidableEq α] {W : Fins
 
 /-- A finite region of the square grid with its bonds, as abstract sites with positions, together
 with the vacuum eigenvector of its transfer matrix. -/
-private lemma exists_abstract_data (W : Finset (Fin 2 → ℤ)) (B : Finset ((Fin 2 → ℤ) × Fin 2))
+private lemma exists_abstract_data {r : ℕ} (g : Fin 2 → Fin r) (W : Finset (Fin 2 → ℤ))
+    (B : Finset ((Fin 2 → ℤ) × Fin 2))
     (hB : ∀ e, e ∈ B ↔ e.1 ∈ W ∧ e.1 + Pi.single e.2 1 ∈ W) (P : (Fin 2 → ℤ) → Prop)
-    (hW : ∀ x, x ∈ W ↔ P x) {μ : MvPowerSeries (Fin 3) ℂ}
-    (hμ : ∃ v : (W → ZMod 2) → MvPowerSeries (Fin 3) ℂ, v 0 = 1 ∧
+    (hW : ∀ x, x ∈ W ↔ P x) {μ : MvPowerSeries (Fin (r + 1)) ℂ}
+    (hμ : ∃ v : (W → ZMod 2) → MvPowerSeries (Fin (r + 1)) ℂ, v 0 = 1 ∧
       (Matrix.of fun s s' : W → ZMod 2 ↦ MvPowerSeries.X 0 ^ hammingNorm s *
         ∑ A : Finset B with ∑ e ∈ A, (fun x : W ↦ (Pi.single e.val.1 1 +
             Pi.single (e.val.1 + Pi.single e.val.2 (1 : ℤ)) 1 : (Fin 2 → ℤ) → ZMod 2) x.val) =
               s' - s,
-          ∏ e ∈ A, MvPowerSeries.X e.val.2.succ).mulVec v = μ • v) :
+          ∏ e ∈ A, MvPowerSeries.X (g e.val.2).succ).mulVec v = μ • v) :
     ∃ (V E : Type) (_ : Fintype V) (_ : DecidableEq V) (_ : Fintype E) (pos : V → Fin 2 → ℤ)
       (a b : E → V) (dir : E → Fin 2), Function.Injective pos ∧
       (∀ x, (∃ v, pos v = x) ↔ P x) ∧ (∀ e, pos (b e) = pos (a e) + Pi.single (dir e) 1) ∧
       (Function.Injective fun e ↦ (a e, dir e)) ∧
       (∀ (u v : V) (d : Fin 2), pos v = pos u + Pi.single d 1 →
         ∃ e, a e = u ∧ b e = v ∧ dir e = d) ∧
-      ∃ w : (V → ZMod 2) → MvPowerSeries (Fin 3) ℂ, w 0 = 1 ∧
+      ∃ w : (V → ZMod 2) → MvPowerSeries (Fin (r + 1)) ℂ, w 0 = 1 ∧
         (Matrix.of fun s s' : V → ZMod 2 ↦ MvPowerSeries.X 0 ^ hammingNorm s *
           ∑ A : Finset E with
               ∑ e ∈ A, (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2) = s' - s,
-            ∏ e ∈ A, MvPowerSeries.X (dir e).succ).mulVec w = μ • w := by
+            ∏ e ∈ A, MvPowerSeries.X (g (dir e)).succ).mulVec w = μ • w := by
   obtain ⟨v, hv0, hv⟩ := hμ
   let a (e : B) : W := ⟨e.val.1, ((hB _).1 e.property).1⟩
   let b (e : B) : W := ⟨e.val.1 + Pi.single e.val.2 1, ((hB _).1 e.property).2⟩
@@ -326,8 +333,10 @@ private lemma exists_abstract_data (W : Finset (Fin 2 → ℤ)) (B : Finset ((Fi
 
 /-- The box of sides `m` with its bonds, as abstract sites with positions, together with the vacuum
 eigenvector of its transfer matrix. -/
-private lemma exists_box_data (m : Fin 2 → ℕ) {μ : MvPowerSeries (Fin 3) ℂ}
-    (hμ : ∃ v : (V[m] → ZMod 2) → MvPowerSeries (Fin 3) ℂ, v 0 = 1 ∧ 𝕋[m].mulVec v = μ • v) :
+private lemma exists_box_data {r : ℕ} (g : Fin 2 → Fin r) (m : Fin 2 → ℕ)
+    {μ : MvPowerSeries (Fin (r + 1)) ℂ}
+    (hμ : ∃ v : (V[m] → ZMod 2) → MvPowerSeries (Fin (r + 1)) ℂ,
+      v 0 = 1 ∧ 𝕋[g, m].mulVec v = μ • v) :
     ∃ (V E : Type) (_ : Fintype V) (_ : DecidableEq V) (_ : Fintype E) (pos : V → Fin 2 → ℤ)
       (a b : E → V) (dir : E → Fin 2), Function.Injective pos ∧
       (∀ x, (∃ v, pos v = x) ↔ ∀ i, 0 ≤ x i ∧ x i < (m i : ℤ)) ∧
@@ -335,11 +344,11 @@ private lemma exists_box_data (m : Fin 2 → ℕ) {μ : MvPowerSeries (Fin 3) �
       (Function.Injective fun e ↦ (a e, dir e)) ∧
       (∀ (u v : V) (d : Fin 2), pos v = pos u + Pi.single d 1 →
         ∃ e, a e = u ∧ b e = v ∧ dir e = d) ∧
-      ∃ w : (V → ZMod 2) → MvPowerSeries (Fin 3) ℂ, w 0 = 1 ∧
+      ∃ w : (V → ZMod 2) → MvPowerSeries (Fin (r + 1)) ℂ, w 0 = 1 ∧
         (Matrix.of fun s s' : V → ZMod 2 ↦ MvPowerSeries.X 0 ^ hammingNorm s *
           ∑ A : Finset E with
               ∑ e ∈ A, (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2) = s' - s,
-            ∏ e ∈ A, MvPowerSeries.X (dir e).succ).mulVec w = μ • w := by
+            ∏ e ∈ A, MvPowerSeries.X (g (dir e)).succ).mulVec w = μ • w := by
   have hW (x : Fin 2 → ℤ) : x ∈ V[m] ↔ ∀ i, 0 ≤ x i ∧ x i < (m i : ℤ) := by
     simp only [Fintype.mem_piFinset, mem_Ico]
   have hB (e : (Fin 2 → ℤ) × Fin 2) :
@@ -348,31 +357,34 @@ private lemma exists_box_data (m : Fin 2 → ℕ) {μ : MvPowerSeries (Fin 3) �
   -- the sets of sites and of bonds are only used through their members
   generalize E[m] = B at hμ hB
   generalize V[m] = W at hμ hW hB
-  exact exists_abstract_data W B hB _ hW hμ
+  exact exists_abstract_data g W B hB _ hW hμ
 
 /-- **The bulk coefficients of the three-dimensional Ising model have poles** (Li, Li, Qi and Sun,
-Proposition A.1). There are series `μ m`, the vacuum eigenvalues of the transfer matrices of the
-cross sections of sides `m`, such that for `n ≥ 1` the alternating sum over four cross sections of
-the coefficients of `log (μ m)` in the transverse degree `w₀ ^ (2 n + 2) w₁ ^ (2 n)` is, for every
-cross section with sides larger than these exponents, the expansion of a rational function
+Proposition A.1). Let `μ m` be the vacuum eigenvalues of the transfer matrices of the cross
+sections of sides `m`, the transverse direction `i` carrying the variable `g i`. For `n ≥ 1` the
+alternating sum over four cross sections of the coefficients of `log (μ m)` in the transverse degree
+`w (g 0) ^ (2 n + 2) * w (g 1) ^ (2 n)` is, for every cross section with sides larger than these
+exponents, the expansion of a rational function
 `f / (1 - p ^ (2 n + 2))` of the longitudinal variable, with `f` regular and nonzero at
 `exp (π i / (n + 1))`. By `exists_transverse_stabilization` this sum is the bulk coefficient. -/
-theorem exists_bulk_coeff_pole {n : ℕ} (hn : 1 ≤ n) {μ : (Fin 2 → ℕ) → MvPowerSeries (Fin 3) ℂ}
-    (hμ : ∀ m : Fin 2 → ℕ, ∃ v : (V[m] → ZMod 2) → MvPowerSeries (Fin 3) ℂ,
-      v 0 = 1 ∧ 𝕋[m].mulVec v = μ m • v)
+theorem exists_bulk_coeff_pole {n r : ℕ} (hn : 1 ≤ n) (g : Fin 2 → Fin r)
+    {μ : (Fin 2 → ℕ) → MvPowerSeries (Fin (r + 1)) ℂ}
+    (hμ : ∀ m : Fin 2 → ℕ, ∃ v : (V[m] → ZMod 2) → MvPowerSeries (Fin (r + 1)) ℂ,
+      v 0 = 1 ∧ 𝕋[g, m].mulVec v = μ m • v)
     (m : Fin 2 → ℕ) (hm0 : 2 * n + 2 < m 0) (hm1 : 2 * n < m 1) :
     ∃ f : TauCeti.RationalSpecialization.regularSubring ζ[n],
       (((f : RatFunc ℂ) / (1 - RatFunc.X ^ (2 * (n + 1))) : RatFunc ℂ) : ℂ⸨X⸩) =
         (PowerSeries.mk fun N ↦ ∑ T : Finset (Fin 2), (-1) ^ #T *
           MvPowerSeries.coeff (Finsupp.cons N
-              (Finsupp.single 0 (2 * n + 2) + Finsupp.single 1 (2 * n)))
+              (Finsupp.single (g 0) (2 * n + 2) + Finsupp.single (g 1) (2 * n)))
             (logOf (μ fun i ↦ m i - if i ∈ T then 1 else 0)) : PowerSeries ℂ) ∧
       TauCeti.RationalSpecialization.regularEval ζ[n] f ≠ 0 := by
   obtain ⟨V, E, _, _, _, pos, a, b, dir, hpos, hbox, hb, hinje, hbonds, -⟩ :=
-    exists_box_data m (hμ m)
-  have hsmall (T : Finset (Fin 2)) := exists_box_data _ (hμ fun i ↦ m i - if i ∈ T then 1 else 0)
+    exists_box_data g m (hμ m)
+  have hsmall (T : Finset (Fin 2)) :=
+    exists_box_data g _ (hμ fun i ↦ m i - if i ∈ T then 1 else 0)
   choose V' E' instV instD instE pos' a' b' dir' hpos' hbox' hb' hinje' hbonds' hμ' using hsmall
-  refine exists_pole_of_regions (fun T ↦ μ fun i ↦ m i - if i ∈ T then 1 else 0) hn m hm0 hm1
+  refine exists_pole_of_regions g (fun T ↦ μ fun i ↦ m i - if i ∈ T then 1 else 0) hn m hm0 hm1
     pos hpos hbox a b dir hb hinje hbonds pos' hpos' hbox' a' b' dir' hb' hinje' hbonds' hμ'
 
 /-- **The bulk coefficients form a rational function with a pole** (Li, Li, Qi and Sun,
@@ -384,7 +396,7 @@ at `exp (π i / (n + 1))`, expands to the four cross section alternating sum of 
 theorem exists_bulk_coeff_rational_with_pole :
     ∃ μ : (Fin 2 → ℕ) → MvPowerSeries (Fin 3) ℂ,
       (∀ m : Fin 2 → ℕ, ∃ v : (V[m] → ZMod 2) → MvPowerSeries (Fin 3) ℂ,
-        v 0 = 1 ∧ 𝕋[m].mulVec v = μ m • v) ∧
+        v 0 = 1 ∧ 𝕋[id, m].mulVec v = μ m • v) ∧
       ∀ n : ℕ, 1 ≤ n → ∃ f : TauCeti.RationalSpecialization.regularSubring ζ[n],
         TauCeti.RationalSpecialization.regularEval ζ[n] f ≠ 0 ∧
         ∀ m : Fin 2 → ℕ, 2 * n + 2 < m 0 → 2 * n < m 1 →
@@ -395,8 +407,9 @@ theorem exists_bulk_coeff_rational_with_pole :
                 (logOf (μ fun i ↦ m i - if i ∈ T then 1 else 0)) : PowerSeries ℂ) := by
   obtain ⟨μ, -, -, hμ, -, hconst⟩ := exists_transverse_stabilization (r := 2) (K := ℂ)
   refine ⟨μ, hμ, fun n hn ↦ ?_⟩
-  obtain ⟨f, hf, hf0⟩ := exists_bulk_coeff_pole hn hμ ![2 * n + 3, 2 * n + 1]
+  obtain ⟨f, hf, hf0⟩ := exists_bulk_coeff_pole hn id hμ ![2 * n + 3, 2 * n + 1]
     (show 2 * n + 2 < 2 * n + 3 by omega) (show 2 * n < 2 * n + 1 by omega)
+  simp only [id_eq] at hf
   refine ⟨f, hf0, fun m hm0 hm1 ↦ hf.trans (congrArg _ (PowerSeries.ext fun N ↦ ?_))⟩
   obtain ⟨c, hc⟩ := hconst (Finsupp.cons N
     (Finsupp.single 0 (2 * n + 2) + Finsupp.single 1 (2 * n)))
