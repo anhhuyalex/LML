@@ -1529,15 +1529,30 @@ Apply Price's theorem with a parameter to $F=Z\log Z$, with $\partial F=(\log Z+
 \begin{lemma}[Mixtures of a function with bounded logarithmic derivatives]\label{lem:inference-zk:log-bounded-mixture}
   \lean{apply_le_mul_exp_of_norm_fderiv_le,
         MeasureTheory.integrable_comp_clm_mul_exp,
-        MeasureTheory.contDiff_two_integral_comp_clm}
+        MeasureTheory.integral_pos_comp_clm,
+        MeasureTheory.contDiff_two_integral_comp_clm,
+        MeasureTheory.exists_forall_mixture_le_exp_norm}
   \leanok
 \litsource{Standard}
 Let $h>0$ be a $C^2$ function on a normed space $F$ with $\|Dh\|\le Ch$ and $\|D^2h\|\le Ch$. Then $h(v)\le h(u)e^{C\|v-u\|}$. Let $\ell_\xi:E\to F$ be random continuous linear maps with $\mathbb E\,e^{c\|\ell_\xi\|}<\infty$ for every $c$.
 Then $Z(p)=\mathbb E\,h(\ell_\xi p)$ is $C^2$ on $E$, and its first and second derivatives are $\mathbb E\,Dh(\ell_\xi p)[\ell_\xi v]$ and $\mathbb E\,D^2h(\ell_\xi p)[\ell_\xi w,\ell_\xi v]$.
+If $p=(\tau,y)$ and $\|\ell_\xi(0,y)\|\le a\|y\|$ for all $\xi$, then $Z$, $1/Z$, the first derivatives of $Z$ and its second derivatives in $y$ are at most $Ke^{Ca\|y\|}$ for directions of bounded norm, uniformly for $\tau$ near a given point.
 \end{lemma}
 \begin{proof}
   \leanok
-The derivative of $\log h$ has norm at most $C$. So for $\|p\|\le R$ the first two derivatives of $p\mapsto h(\ell_\xi p)$ are at most $C\,h(0)e^{(CR+2)\|\ell_\xi\|}$, and dominated convergence applies.
+The derivative of $\log h$ has norm at most $C$. So for $\|p\|\le R$ the first two derivatives of $p\mapsto h(\ell_\xi p)$ are at most $C\,h(0)e^{(CR+2)\|\ell_\xi\|}$, and dominated convergence applies. The bounds follow from $h(\ell_\xi(\tau,y))\le h(\ell_\xi(\tau,0))e^{Ca\|y\|}$, the same inequality with $(\tau,y)$ and $(\tau,0)$ exchanged, and the continuity of $\tau\mapsto Z(\tau,0)>0$.
+\end{proof}
+
+\begin{theorem}[The derivative of the mean entropy of a mixture]\label{thm:inference-zk:entropy-mixture-path}
+  \lean{ProbabilityTheory.hasDerivAt_integral_mul_log_mixture}
+  \leanok
+  \uses{thm:inference-zk:entropy-gaussian-path,lem:inference-zk:log-bounded-mixture}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Appendix~A.5, for the partition function of a generalized linear model; no source found for this general form}
+Let $Z(\tau,y)=\mathbb E\,h(\ell_\xi(\tau,y))$, $y\in\mathbb R^\kappa$, be a mixture as in Lemma~\ref{lem:inference-zk:log-bounded-mixture}, with $\|\ell_\xi(0,y)\|\le a\|y\|$. Let $\tau(s)$ and $A(s)$ be continuously differentiable near $t$. Then the formula of Theorem~\ref{thm:inference-zk:entropy-gaussian-path} holds for $Z$, without a further growth condition.
+\end{theorem}
+\begin{proof}
+  \leanok
+Lemma~\ref{lem:inference-zk:log-bounded-mixture} gives the growth conditions.
 \end{proof}
 
 \begin{remark}[Generalized linear models: open]\label{rem:inference-zk:glm-open}

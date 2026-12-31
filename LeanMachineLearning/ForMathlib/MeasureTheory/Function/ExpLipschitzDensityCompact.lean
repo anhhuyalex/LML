@@ -34,25 +34,17 @@ open scoped ENNReal
 
 namespace MeasureTheory
 
-/-- A function with `f y ≤ f x exp (B |y - x|)` for all `x, y` is continuous. -/
-theorem continuous_of_exp_lipschitz {B : ℝ} {f : ℝ → ℝ}
-    (h : ∀ x y, f y ≤ f x * Real.exp (B * |y - x|)) : Continuous f := by
+/-- A function with `f y ≤ f x exp (B dist y x)` for all `x, y` is continuous. -/
+theorem continuous_of_exp_lipschitz {X : Type*} [PseudoMetricSpace X] {B : ℝ} {f : X → ℝ}
+    (h : ∀ x y, f y ≤ f x * Real.exp (B * dist y x)) : Continuous f := by
   refine continuous_iff_continuousAt.2 fun x => ?_
-  have hup : Tendsto (fun y => f x * Real.exp (B * |y - x|)) (𝓝 x) (𝓝 (f x)) := by
-    have : Tendsto (fun y : ℝ => f x * Real.exp (B * |y - x|)) (𝓝 x)
-        (𝓝 (f x * Real.exp (B * |x - x|))) :=
-      (by fun_prop : Continuous fun y : ℝ => f x * Real.exp (B * |y - x|)).continuousAt.tendsto
-    simpa using this
-  have hlow : Tendsto (fun y => f x * Real.exp (-(B * |y - x|))) (𝓝 x) (𝓝 (f x)) := by
-    have : Tendsto (fun y : ℝ => f x * Real.exp (-(B * |y - x|))) (𝓝 x)
-        (𝓝 (f x * Real.exp (-(B * |x - x|)))) :=
-      (by fun_prop : Continuous fun y : ℝ => f x * Real.exp (-(B * |y - x|))).continuousAt.tendsto
-    simpa using this
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le hlow hup (fun y => ?_) (fun y => h x y)
-  have := h y x
-  rw [abs_sub_comm] at this
-  calc f x * Real.exp (-(B * |y - x|)) ≤ f y * Real.exp (B * |y - x|) * Real.exp (-(B * |y - x|)) :=
-        mul_le_mul_of_nonneg_right this (Real.exp_pos _).le
+  have hlim (c : ℝ) : Tendsto (fun y => f x * Real.exp (c * dist y x)) (𝓝 x) (𝓝 (f x)) := by
+    have hc : Continuous fun y => f x * Real.exp (c * dist y x) := by fun_prop
+    simpa using hc.tendsto x
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le (hlim (-B)) (hlim B) (fun y => ?_) (h x)
+  calc f x * Real.exp (-B * dist y x)
+      ≤ f y * Real.exp (B * dist y x) * Real.exp (-B * dist y x) :=
+        mul_le_mul_of_nonneg_right (dist_comm x y ▸ h y x) (Real.exp_pos _).le
     _ = f y := by rw [mul_assoc, ← Real.exp_add]; simp
 
 /-- The bound `f x ≤ b exp (B |x|)` for an exponentially Lipschitz `f` with `f 0 ≤ b`. -/
