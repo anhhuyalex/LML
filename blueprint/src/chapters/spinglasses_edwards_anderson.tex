@@ -240,3 +240,41 @@ Let $G_n$ be finite graphs with independent couplings that have a common law wit
   \leanok
 By Theorem~\ref{thm:ea:fluctuations} the variances are summable, and the claim follows from the lemma of Borel and Cantelli. For the cubes $|E|/|V|^2$ is at most a constant times $n^{-d}$.
 \end{proof}
+
+\section{Tools for the matrix bound}
+\label{sec:ea:matrix-tools}
+
+The comparison of the model with the Sherrington--Kirkpatrick model by Marinari, Mourrat and Parisi (arXiv:2612.39737) rests on a bound for the matrix of the fluctuations of the overlaps (their Proposition~3.1). Its proof uses the inequality of Brascamp and Lieb with the inverse of the matrix of second derivatives. This bound itself is not formalized yet.
+
+\begin{lemma}[A variance bound without derivatives]\label{lem:ea:midpoint-variance}
+  \lean{MeasureTheory.variance_le_integral_of_frequently_midpoint_gap,
+        MeasureTheory.lintegral_exp_mul_lintegral_exp_le_one_of_midpoint_gap}
+  \leanok
+\litsource{No source found for this form; the inequality is the one of Brascamp and Lieb, Theorem~4.1, for smooth functions}
+Let $C$ be a convex set in a finite-dimensional space, let $\mu$ be the probability measure on $C$ with density proportional to $e^{-H}$, let $g$ be bounded and measurable, and let $k$ be integrable. If for arbitrarily small $t>0$ and all $x,y\in C$
+\[
+ t\,(g(x)-g(y))-t^2k(x)\ \le\ H(x)+H(y)-2H\Big(\frac{x+y}2\Big),
+\]
+then $\operatorname{Var}_\mu g\le\int k\,d\mu$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The inequality of Pr\'ekopa and Leindler with the weight $1/2$ gives $\int e^{tg-t^2k}d\mu\int e^{-tg}d\mu\le1$. Expand both factors to second order in $t$, divide by $t^2$ and let $t\to0$. The assumption with $x=y$ shows that $k\ge0$ on $C$.
+\end{proof}
+
+\begin{theorem}[The inequality of Brascamp and Lieb]\label{thm:ea:brascamp-lieb}
+  \lean{MeasureTheory.memLp_and_variance_le_integral_of_sq_fderiv_le_mul_hessian,
+        MeasureTheory.div_four_le_midpoint_gap_of_hasFDerivAt}
+  \leanok
+  \uses{lem:ea:midpoint-variance}
+\litsource{Brascamp and Lieb 1976, Theorem~4.1, as quoted by Marinari, Mourrat and Parisi in the proof of Proposition~3.1}
+Let $H$ be twice differentiable with a uniformly continuous second derivative and $\nabla^2H\ge\lambda\,\mathrm{Id}$ for some $\lambda>0$. Let $g$ be differentiable with a bounded and uniformly continuous derivative. Let $k\ge0$ be integrable for the probability measure $\mu$ with density proportional to $e^{-H}$, and let
+\[
+ (\nabla g(x)\cdot v)^2\le k(x)\,\nabla^2H(x)(v,v)\qquad\text{for all }x,v.
+\]
+Then $g$ is square integrable and $\operatorname{Var}_\mu g\le\int k\,d\mu$. The smallest such $k$ is $\nabla g\cdot(\nabla^2H)^{-1}\nabla g$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let first $g$ be bounded. For $y$ near $x$ and $v=y-x$, the right side in Lemma~\ref{lem:ea:midpoint-variance} is at least $\frac{1-\eta}4\nabla^2H(x)(v,v)$, and $g(x)-g(y)\le|\nabla g(x)\cdot v|+\eta\|v\|$. By Young's inequality the assumption of the lemma holds with $k/(1-2\eta)+\eta/\lambda$ in place of $k$. For $y$ far from $x$ it holds for small $t$, because $g$ is Lipschitz and the right side is at least $\frac\lambda4\|v\|^2$. Let $\eta\to0$. In general apply this to $s^{-1}\tanh(sg)$, whose derivative is smaller than the one of $g$, and let $s\to0$.
+\end{proof}
