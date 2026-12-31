@@ -40,7 +40,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 4.23–4.25 | Tau Ceti: `Lebesgue/BrunnMinkowski/`, `Integral/PrekopaLeindler/` |
 | 5.1–5.8 | Tau Ceti: `Poincare/Gaussian/LogSobolev/`, `Gaussian/{BorellTIS,SupLipschitz}.lean`; LML: `MarkovChain/Hypercontractivity.lean` |
 | 5.9, 5.10, 13.15 for Gaussian entries | done: `Gaussian/StandardVector/SquaredLipschitz.lean` (any family of Lipschitz functions of a Gaussian vector), `RandomMatrix/GaussianSetEmbedding.lean` (Gaussian width in place of the entropy integral, by Gordon's theorem in Tau Ceti). Kept: `EuclideanSpace` for the matrix statements, because Tau Ceti's Gordon theorem has it |
-| 13.15 for random signs | **done** (2026-12-31): `RandomProjection/{ImageLengthIncrements,MatrixDeviation}.lean`, for independent isotropic sub-Gaussian rows in any inner product space, from the matrix deviation inequality (Vershynin, Section 9.1). One application of chaining replaces 13.12, 13.16 and 13.17 |
+| 13.15 for random signs | **done** (2026-12-30): `RandomProjection/{ImageLengthIncrements,MatrixDeviation}.lean`, for independent isotropic sub-Gaussian rows in any inner product space, from the matrix deviation inequality (Vershynin, Section 9.1). One application of chaining replaces 13.12, 13.16 and 13.17 |
 | 13.12, 13.16 and 13.17 as stated, 13.26 | not formalized: steps of the proof of the book that the new proof does not need. 13.26 is the sub-gamma bound for the increments of the square, weaker than the sub-Gaussian bound for the increments of the length |
 | 5.14, 5.15 (model selection and Lasso in the isonormal model) | **done** (2026-12-30): `Gaussian/ModelSelection.lean` (any loss `D` with `Var (W t - W u) ≤ (D t + D u)²`, then inner product spaces; constant `36 K³ / (K - 1)²`; no convexity, compactness or measurability of the estimator), `Gaussian/LassoRisk.lean` (constant 3100). Kept: a finite dictionary, because the condition on `r` depends on its size |
 | 5.16–5.19 | Tau Ceti: `Fourier/BooleanCube/Hypercontractivity.lean`: `cubeNorm_noise_le` for all exponents (5.17, and 5.18 with the semigroup property), `cubeNorm_le_of_degree_le` (5.16) |
@@ -77,7 +77,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Exercises of Chapter 10 | not done |
 | 11.1, 11.10, 11.11 (variance of suprema) | done: `ForMathlib/Probability/Concentration/SupremumVariance.lean`, for countable families without attained suprema |
 | 11.4, 11.8, 11.9 | done, 11.8 corrected: `Moments/{Symmetrization,Desymmetrization,RademacherContraction}.lean`; counterexample in `SupremumVarianceCounterexample.lean` |
-| 11.2, 11.3 | done: `Concentration/Nemirovski.lean` (sign-invariant laws, also centered vectors), `Concentration/NemirovskiOptimality.lean`, `Gaussian/SupNormMean.lean`, `MaximumDistributionFunction.lean`. Kept: the lower bound in 11.3 needs an atomless law with a concave distribution function. The three asymptotic regimes of `V / Σ²` are done with exact limits, and Case 2 of the book is refuted: `Gaussian/MaximumSumSquares.lean`, from `IidMaximumLargeDeviations.lean` (2026-12-31) |
+| 11.2, 11.3 | done: `Concentration/Nemirovski.lean` (sign-invariant laws, also centered vectors), `Concentration/NemirovskiOptimality.lean`, `Gaussian/SupNormMean.lean`, `MaximumDistributionFunction.lean`. Kept: the lower bound in 11.3 needs an atomless law with a concave distribution function. The three asymptotic regimes of `V / Σ²` are done with exact limits, and Case 2 of the book is refuted: `Gaussian/MaximumSumSquares.lean`, from `IidMaximumLargeDeviations.lean` (2026-12-30) |
 | 13.9, 13.10, Exercise 13.25 (Nemirovski for other norms) | done: `RandomMatrix/IndependentSumSecondMoment.lean`, `Moments/IndependentSum/FiniteDimensionalNorm.lean`, with `d` in place of `578 d` by John's theorem (`Analysis/Normed/Module/JohnFunctionals.lean`). `Independence/SignAveraging.lean` has the step shared with 11.2. Kept: Hermitian matrices over `ℂ`, because Tau Ceti's trace exponential bounds are for them. Open: 13.23, 13.24 |
 | 11.5–11.7 | done: `RademacherContraction.lean`; 11.5 is the case `u = α v` |
 | 11.12–11.15 | done: `Moments/IndependentSum/HoffmannJorgensen.lean` (three separate levels, any seminormed group); 11.12 is Lévy's inequality in Tau Ceti. Kept: finitely many vectors indexed by `ℕ`, as in Tau Ceti; for a finite index set `T` use the sup norm on `T → ℝ` |
@@ -266,7 +266,7 @@ Kept separate, with the reason:
   `QuadraticExponentialMoment.lean` are not copies of Tau Ceti's theorem: one is Hölder's inequality,
   the other uses the convexity of the cumulant function.
 
-### Section 11.2: the largest of many averages (2026-12-31)
+### Section 11.2: the largest of many averages (2026-12-30)
 
 - `tendsto_integral_iSup_average` holds for any function of any random variable and any `θ ≥ 0` in the
   interior of the domain of the cumulant generating function. No nondegeneracy is needed.
@@ -275,7 +275,7 @@ Kept separate, with the reason:
 - Kept: the bounds for a general speed as separate statements for one exponent, because the limit
   statement for them needs an awkward condition on the rate function.
 
-### Section 13.6: random projections (2026-12-31)
+### Section 13.6: random projections (2026-12-30)
 
 - `hasSubgaussianMGF_sub_integral_of_measureReal_abs_ge_le` (`SubGaussian/GaussianTail.lean`) is the
   general step from a Gaussian tail to chaining, with any mean.
