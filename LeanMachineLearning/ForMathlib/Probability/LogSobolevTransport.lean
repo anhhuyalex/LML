@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import TauCeti.Probability.Concentration.Poincare.LogSobolev
+public import TauCeti.Probability.Concentration.Poincare.OttoVillani -- shake: keep
 public import TauCeti.Probability.Moments.SubGamma
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Subgradient.Deriv
 import TauCeti.InformationTheory.KullbackLeibler.Tilted

@@ -17,6 +17,7 @@ import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInj
 public import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 public import Mathlib.Probability.Combinatorics.BinomialRandomGraph.Defs
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
+public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.EdgeCount -- shake: keep
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 
 /-!
