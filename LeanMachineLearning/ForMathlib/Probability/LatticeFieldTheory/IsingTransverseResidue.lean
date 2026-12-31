@@ -30,6 +30,7 @@ rational in the longitudinal variable, it gives the same coefficients.
 * `Ising.exists_coeff_logOf_eigenvalue_first_residue`: on one cross section the logarithm of the
   eigenvalue has a simple pole at a root of unity in its first transverse degree, with residue the
   sum of the squares of the tree sums.
+* `Ising.exists_coeff_logOf_eigenvalue_regular`: in lower transverse degrees it is regular.
 
 ## References
 
@@ -386,6 +387,104 @@ private lemma exists_ratFunc_eigenvalue_residue [DecidableEq E] [CharZero k] {m 
     rwa [map_sub, aeval_dir_map, AddMonoidAlgebra.coeff_sub, sub_apply, sub_eq_zero,
       MvPolynomial.coeff_map] at this
 
+/-- The coefficients of `log μ` expand those of `log Q`, when the coefficients of `μ` expand those
+of `Q` up to the same degree. -/
+private lemma coe_coeff_logOf_eigenvalue [CharZero k] {M : ℕ}
+    {μ : MvPowerSeries (Fin (r + 1)) k} {Q : MvPowerSeries (Fin r) (RatFunc k)}
+    (hQ0 : MvPowerSeries.constantCoeff Q = 1)
+    (hQ : ∀ d : Fin r →₀ ℕ, d.degree < M + 1 →
+      ((MvPowerSeries.coeff d Q : RatFunc k) : k⸨X⸩) =
+        (MvPowerSeries.coeff d (MvPowerSeries.curryRingHom k r μ) : PowerSeries k))
+    {D : Fin r →₀ ℕ} (hD : D.degree ≤ M) :
+    ((MvPowerSeries.coeff D (MvPowerSeries.logOf Q) : RatFunc k) : k⸨X⸩) =
+      (PowerSeries.mk fun n ↦
+        MvPowerSeries.coeff (Finsupp.cons n D) (MvPowerSeries.logOf μ) : PowerSeries k) := by
+  have h0 : (0 : Fin r →₀ ℕ).degree < M + 1 := by
+    rw [map_zero]
+    omega
+  have hcurry : MvPowerSeries.constantCoeff (MvPowerSeries.curryRingHom k r μ) = 1 := by
+    refine HahnSeries.ofPowerSeries_injective (Γ := ℤ) ?_
+    have := hQ 0 h0
+    rw [MvPowerSeries.coeff_zero_eq_constantCoeff_apply,
+      MvPowerSeries.coeff_zero_eq_constantCoeff_apply, hQ0] at this
+    rw [map_one, ← this]
+    exact map_one (algebraMap (RatFunc k) k⸨X⸩)
+  have hμ : MvPowerSeries.constantCoeff μ = 1 := by
+    have := congrArg (PowerSeries.coeff 0) hcurry
+    rwa [← MvPowerSeries.coeff_zero_eq_constantCoeff_apply,
+      MvPowerSeries.coeff_coeff_curryRingHom, Finsupp.cons_zero_zero,
+      MvPowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_zero_one] at this
+  have key : ((MvPowerSeries.coeff D (MvPowerSeries.logOf Q) : RatFunc k) : k⸨X⸩) =
+      (MvPowerSeries.coeff D
+        (MvPowerSeries.logOf (MvPowerSeries.curryRingHom k r μ)) : PowerSeries k) := by
+    by_cases hD0 : D.degree = 0
+    · rw [(Finsupp.degree_eq_zero_iff D).1 hD0, MvPowerSeries.coeff_zero_eq_constantCoeff_apply,
+        MvPowerSeries.coeff_zero_eq_constantCoeff_apply, MvPowerSeries.constantCoeff_logOf hQ0,
+        MvPowerSeries.constantCoeff_logOf hcurry, map_zero]
+      exact (map_zero (HahnSeries.ofPowerSeries ℤ k)).symm
+    · exact coe_coeff_logOf_eq hQ0 hcurry hD0 fun d hd ↦ hQ d (by omega)
+  rw [key]
+  refine congrArg _ (PowerSeries.ext fun n ↦ ?_)
+  rw [MvPowerSeries.coeff_coeff_logOf_curry hμ hcurry, PowerSeries.coeff_mk]
+
+/-- **Below the first resonance the coefficients of the logarithm of the vacuum eigenvalue are
+regular** (Li, Li, Qi and Sun, proof of Proposition A.1): for `ζ` a primitive root of unity of order
+`m + 1` and `D` of degree less than `2 * m`, the series in the longitudinal variable of the
+coefficient of `log μ` at `D` expands a rational function which is regular at `ζ`. -/
+theorem exists_coeff_logOf_eigenvalue_regular [CharZero k] {m : ℕ} (hm : 1 ≤ m)
+    (a b : E → V) (dir : E → Fin r) {ζ : k} (hζ : IsPrimitiveRoot ζ (m + 1))
+    {μ : MvPowerSeries (Fin (r + 1)) k} {v : (V → ZMod 2) → MvPowerSeries (Fin (r + 1)) k}
+    (hv0 : v 0 = 1)
+    (hv : (Matrix.of fun s s' : V → ZMod 2 ↦ MvPowerSeries.X 0 ^ hammingNorm s *
+      ∑ A : Finset E with ∑ e ∈ A, (Pi.single (a e) 1 + Pi.single (b e) 1 : V → ZMod 2) = s' - s,
+        ∏ e ∈ A, MvPowerSeries.X (dir e).succ).mulVec v = μ • v)
+    {D : Fin r →₀ ℕ} (hD : D.degree < 2 * m) :
+    ∃ f : TauCeti.RationalSpecialization.regularSubring ζ,
+      ((f : RatFunc k) : k⸨X⸩) =
+        (PowerSeries.mk fun n ↦
+          MvPowerSeries.coeff (Finsupp.cons n D) (MvPowerSeries.logOf μ) : PowerSeries k) := by
+  classical
+  obtain ⟨Q, hQ0, hQ⟩ := exists_ratFunc_eigenvalue_residue hm a b dir hζ hv0 hv
+  let _ : Algebra ℚ (TauCeti.RationalSpecialization.regularSubring ζ) :=
+    ((algebraMap k (TauCeti.RationalSpecialization.regularSubring ζ)).comp
+      (algebraMap ℚ k)).toAlgebra
+  have hreg (d : Fin r →₀ ℕ) (hd : d.degree < 2 * m) :
+      ∃ z : TauCeti.RationalSpecialization.regularSubring ζ,
+        (z : RatFunc k) = MvPowerSeries.coeff d Q := by
+    obtain ⟨y, hy, hyP⟩ := (hQ d (by omega)).2
+    have h0 : TauCeti.RationalSpecialization.regularEval ζ y = 0 := by
+      rw [hyP]
+      refine coeff_aeval_dir_eq_zero dir (Ideal.sum_mem _ fun t ht ↦ ?_) hd
+      have h := Matrix.sum_trees_mem_pow (E := E) a b ζ (mem_filter.1 ht).2
+      rw [two_mul, pow_add, pow_two]
+      exact Ideal.mul_mem_mul h h
+    obtain ⟨z, hz⟩ := TauCeti.RationalSpecialization.exists_mul_eq_of_regularEval_eq_zero
+      (p := 1 - Polynomial.X ^ (m + 1)) (by simp [hζ.pow_eq_one]) (by
+        simp [hζ.ne_zero m.succ_ne_zero, Nat.cast_add_one_ne_zero (R := k) m]) h0
+    refine ⟨z, mul_left_cancel₀ (a := 1 - RatFunc.X ^ (m + 1))
+      (isUnit_one_sub_X_pow m.succ_ne_zero).ne_zero ?_⟩
+    have hp : algebraMap (Polynomial k) (RatFunc k) (1 - Polynomial.X ^ (m + 1)) =
+        1 - RatFunc.X ^ (m + 1) := by rw [map_sub, map_one, map_pow, RatFunc.algebraMap_X]
+    rw [← hp, ← hy, ← hz]
+    rfl
+  suffices ∃ f : TauCeti.RationalSpecialization.regularSubring ζ,
+      (f : RatFunc k) = MvPowerSeries.coeff D (MvPowerSeries.logOf Q) by
+    obtain ⟨f, hf⟩ := this
+    refine ⟨f, ?_⟩
+    rw [hf]
+    exact coe_coeff_logOf_eigenvalue hQ0 (fun d hd ↦ (hQ d hd).1) (by omega)
+  by_cases hD0 : D.degree = 0
+  · refine ⟨0, ?_⟩
+    rw [(Finsupp.degree_eq_zero_iff D).1 hD0, MvPowerSeries.coeff_zero_eq_constantCoeff_apply,
+      MvPowerSeries.constantCoeff_logOf hQ0, ZeroMemClass.coe_zero]
+  obtain ⟨z, hz⟩ := MvPowerSeries.exists_coeff_logOf_eq_add
+    (TauCeti.RationalSpecialization.regularSubring ζ).subtype hQ0 hD0
+    (fun d hd ↦ hreg d (by omega)) rfl
+  obtain ⟨y, hy⟩ := hreg D hD
+  refine ⟨y + z, ?_⟩
+  rw [hz, ← hy]
+  rfl
+
 /-- **The first residue of the logarithm of the vacuum eigenvalue** on one cross section (Li, Li,
 Qi and Sun, proof of Proposition A.1, before the passage to the bulk): let `D` have degree `2 * m`
 and `ζ` be a primitive root of unity of order `m + 1`. The series in the longitudinal variable of
@@ -416,28 +515,12 @@ theorem exists_coeff_logOf_eigenvalue_first_residue [DecidableEq E] [CharZero k]
       have h := Matrix.sum_trees_mem_pow (E := E) a b ζ (mem_filter.1 ht).2
       rw [two_mul, pow_add, pow_two]
       exact Ideal.mul_mem_mul h h) hD
-  have h0 : (0 : Fin r →₀ ℕ).degree < 2 * m + 1 := by
-    rw [map_zero]
-    omega
-  have hcurry : MvPowerSeries.constantCoeff (MvPowerSeries.curryRingHom k r μ) = 1 := by
-    refine HahnSeries.ofPowerSeries_injective (Γ := ℤ) ?_
-    have := (hQ 0 h0).1
-    rw [MvPowerSeries.coeff_zero_eq_constantCoeff_apply,
-      MvPowerSeries.coeff_zero_eq_constantCoeff_apply, hQ0] at this
-    rw [map_one, ← this]
-    exact map_one (algebraMap (RatFunc k) k⸨X⸩)
-  have hμ : MvPowerSeries.constantCoeff μ = 1 := by
-    have := congrArg (PowerSeries.coeff 0) hcurry
-    rwa [← MvPowerSeries.coeff_zero_eq_constantCoeff_apply,
-      MvPowerSeries.coeff_coeff_curryRingHom, Finsupp.cons_zero_zero,
-      MvPowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_zero_one] at this
   have hfQ : (f : RatFunc k) / (1 - RatFunc.X ^ (m + 1)) =
       MvPowerSeries.coeff D (MvPowerSeries.logOf Q) := by
     rw [hf, map_sub, map_one, map_pow, RatFunc.algebraMap_X,
       mul_div_cancel_left₀ _ (isUnit_one_sub_X_pow m.succ_ne_zero).ne_zero]
   refine ⟨f, ?_, hfP⟩
-  rw [hfQ, coe_coeff_logOf_eq hQ0 hcurry (by omega) fun d hd ↦ (hQ d (by omega)).1]
-  refine congrArg _ (PowerSeries.ext fun n ↦ ?_)
-  rw [MvPowerSeries.coeff_coeff_logOf_curry hμ hcurry, PowerSeries.coeff_mk]
+  rw [hfQ]
+  exact coe_coeff_logOf_eigenvalue hQ0 (fun d hd ↦ (hQ d hd).1) (by omega)
 
 end Ising

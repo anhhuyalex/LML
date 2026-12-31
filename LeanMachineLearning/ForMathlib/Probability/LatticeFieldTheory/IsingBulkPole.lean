@@ -16,8 +16,8 @@ public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Isin
 On `ℤ ^ 3` give the bonds of direction `i` the variable `X i`, with direction `0` the transfer
 direction. Give the two transverse directions the variables `g 0` and `g 1`, which may be
 equal. In the transverse degree `w (g 0) ^ (2 n + 2) * w (g 1) ^ (2 n)`, `n ≥ 1`, the bulk
-coefficients of `log Z`, as a series in the longitudinal variable `p`, form a rational function of `p` with a pole
-at `exp (π i / (n + 1))`.
+coefficients of `log Z`, as a series in the longitudinal variable `p`, form a rational function of
+`p` with a pole at `exp (π i / (n + 1))`.
 
 ## Main results
 
