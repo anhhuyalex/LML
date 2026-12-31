@@ -473,8 +473,8 @@ theorem sum_powersetCard_le_sum_filter_symmDiff_eq_one (hp : ∀ i ∈ s, 0 ≤ 
   have h1 := sum_range_add_mul_le_sum_filter_symmDiff_le_one hp hq h𝒜 hlow hpos (k := k) le_rfl
     zero_le_one (by rw [zero_mul, add_zero, h])
   rw [zero_mul, add_zero, sum_range_succ, ← h] at h1
-  rw [← union_filter_symmDiff_eq_one h𝒜, sum_union (disjoint_left.2 fun t ht ht' ↦
-    (mem_sdiff.1 (mem_filter.1 ht').1).2 ht)] at h1
+  rw [← union_filter_symmDiff_eq_one h𝒜,
+    sum_union (disjoint_sdiff.mono_right (filter_subset _ _))] at h1
   exact le_of_add_le_add_left h1
 
 /-- **Harper's theorem for the size of a ball.** If a nonempty family `𝒜` of subsets of a set with

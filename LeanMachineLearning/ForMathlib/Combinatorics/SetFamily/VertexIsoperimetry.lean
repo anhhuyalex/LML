@@ -397,12 +397,13 @@ theorem card_filter_symmDiff_eq_one_le_of_initSeg {𝒜 𝒮 : Finset (Finset ι
     (hcard : #𝒮 = #𝒜) :
     #{t ∈ s.powerset \ 𝒮 | ∃ u ∈ 𝒮, #(t ∆ u) = 1} ≤
       #{t ∈ s.powerset \ 𝒜 | ∃ u ∈ 𝒜, #(t ∆ u) = 1} := by
-  have hdisj (ℬ : Finset (Finset ι)) :
-      Disjoint ℬ {t ∈ s.powerset \ ℬ | ∃ u ∈ ℬ, #(t ∆ u) = 1} :=
-    disjoint_left.2 fun t ht ht' ↦ (mem_sdiff.1 (mem_filter.1 ht').1).2 ht
+  have hcard' {ℬ : Finset (Finset ι)} (hℬ : ℬ ⊆ s.powerset) :
+      #{t ∈ s.powerset | ∃ u ∈ ℬ, #(t ∆ u) ≤ 1} =
+        #ℬ + #{t ∈ s.powerset \ ℬ | ∃ u ∈ ℬ, #(t ∆ u) = 1} := by
+    rw [← union_filter_symmDiff_eq_one hℬ,
+      card_union_of_disjoint (disjoint_sdiff.mono_right (filter_subset _ _))]
   have h := card_filter_symmDiff_le_one_le_of_initSeg h𝒜 h𝒮 hS hcard.le
-  rw [← union_filter_symmDiff_eq_one h𝒜, ← union_filter_symmDiff_eq_one h𝒮,
-    card_union_of_disjoint (hdisj _), card_union_of_disjoint (hdisj _), hcard] at h
+  rw [hcard' h𝒮, hcard' h𝒜, hcard] at h
   exact Nat.le_of_add_le_add_left h
 
 /-- The minimal families need not be initial segments. For two elements, the family `{∅, {0}}` is

@@ -139,8 +139,8 @@ theorem simplicialKey_insert_lt_insert (hs : a ∉ s) (ht : a ∉ t) :
   have h := Colex.toColex_sdiff_lt_toColex_sdiff (s := insert a t) (t := insert a s) (u := {a})
     (by simp) (by simp)
   rw [sdiff_singleton_eq_erase, sdiff_singleton_eq_erase, erase_insert hs, erase_insert ht] at h
-  rw [simplicialKey_lt_iff, simplicialKey_lt_iff, card_insert_of_notMem hs,
-    card_insert_of_notMem ht, h, Nat.add_lt_add_iff_right, Nat.add_right_cancel_iff]
+  simp only [simplicialKey_lt_iff, card_insert_of_notMem hs, card_insert_of_notMem ht, h,
+    Nat.add_lt_add_iff_right, Nat.add_right_cancel_iff]
 
 /-- The Hamming neighbourhood of an initial segment of the simplicial order is an initial
 segment. -/
