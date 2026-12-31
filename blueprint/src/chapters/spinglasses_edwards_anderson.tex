@@ -6,7 +6,7 @@ Let $G=(V,E)$ be a finite graph with $N$ vertices. The Edwards--Anderson model o
 \]
 On a graph in which every vertex has the degree $z$, the natural strength at the inverse temperature $\beta$ is $t=\beta/\sqrt z$. On the complete graph with $t=\beta/\sqrt N$ this is the Sherrington--Kirkpatrick model.
 
-E.~Marinari, J.-C.~Mourrat and G.~Parisi (\emph{The Edwards--Anderson model in large dimension}, \href{https://arxiv.org/abs/2612.39737}{arXiv:2612.39737}) compare the two free energies. This chapter formalizes the two results of their Section~6, which hold for every regular graph. The authors have published their own Lean code. The definitions and proofs here are independent of it: they use the energy of the Ising model and the universality theorem of this library.
+E.~Marinari, J.-C.~Mourrat and G.~Parisi (\emph{The Edwards--Anderson model in large dimension}, \href{https://arxiv.org/abs/2612.39737}{arXiv:2612.39737}) compare the two free energies. This chapter formalizes the two results of their Section~6, which hold for every regular graph. The proofs need only that the degrees are at most $z$, so boxes with a free boundary are included. The authors have published their own Lean code. The definitions and proofs here are independent of it: they use the energy of the Ising model and the universality theorem of this library.
 
 \section{General lemmas}\label{sec:ea:general}
 
@@ -41,7 +41,7 @@ Let $\eta$ be a finite nonzero measure on a measurable space $S$, and let $a_1,\
 Let $b_k=a_k/A_k$, with $b_k=0$ if $A_k=0$. By convexity $e^{x_ka_k}\le\cosh(A_kx_k)\,(1+b_k\tanh(A_kx_k))$. So the integral is at most $Y\prod_k\cosh(A_kx_k)$ with $Y=\int\prod_k(1+b_k\tanh(A_kx_k))\,d\eta$. The mean of $Y$ is $\eta(S)$, because the $x_k$ are independent. Finally $\log Y\le\log\eta(S)+Y/\eta(S)-1$.
 \end{proof}
 
-\section{Bounds for every regular graph}\label{sec:ea:regular}
+\section{Bounds for graphs with bounded degrees}\label{sec:ea:regular}
 
 \begin{definition}[The free energy]\label{def:ea:free-energy}
   \lean{SpinGlasses.edwardsAndersonFreeEnergy,
@@ -54,14 +54,14 @@ For a finite graph $G$ and a law $\mu$ of the couplings let $F_G(t)$ be the numb
 
 \begin{theorem}[The lower bound of the free energy]\label{thm:ea:lower-bound}
   \lean{SpinGlasses.neg_log_two_sub_le_edwardsAndersonFreeEnergy,
-        SpinGlasses.neg_log_two_sub_le_edwardsAndersonFreeEnergy_of_isRegularOfDegree,
+        SpinGlasses.neg_log_two_sub_le_edwardsAndersonFreeEnergy_of_degree_le,
         SpinGlasses.neg_log_two_sub_sq_add_le_edwardsAndersonFreeEnergy}
   \leanok
   \uses{def:ea:free-energy, lem:ea:cosh-bound, lem:ea:log-cosh}
 \litsource{Marinari, Mourrat and Parisi, Proposition~6.2 and (1.9)}
 \begin{enumerate}
 \item Let the couplings have a symmetric law with a finite mean. On every finite graph $F_G(t)\ge-\log2-\frac{|E|}N\mathbb E\log\cosh(tg)$.
-\item If every vertex has the degree $z$, then $F_G(\beta/\sqrt z)\ge-\log2-\frac z2\,\mathbb E\log\cosh(\beta g/\sqrt z)$.
+\item If every vertex has at most the degree $z$, then $F_G(\beta/\sqrt z)\ge-\log2-\frac z2\,\mathbb E\log\cosh(\beta g/\sqrt z)$.
 \item If in addition the couplings are standard Gaussian variables, then for every real $\beta$
 \[
  F_G\Big(\frac\beta{\sqrt z}\Big)\ge-\log2-\frac{\beta^2}4+\frac{\beta^4}{8z}-\frac{\beta^6}{6z^2}.
@@ -70,16 +70,16 @@ For a finite graph $G$ and a law $\mu$ of the couplings let $F_G(t)$ be the numb
 \end{theorem}
 \begin{proof}
   \leanok
-(1) Use Lemma~\ref{lem:ea:cosh-bound} for the counting measure on $\{-1,1\}^V$ and $a_e=t\sigma_e$, $A_e=|t|$. (2) A graph of degree $z$ has $Nz/2$ edges. (3) Use Lemma~\ref{lem:ea:log-cosh} with $t=\beta/\sqrt z$.
+(1) Use Lemma~\ref{lem:ea:cosh-bound} for the counting measure on $\{-1,1\}^V$ and $a_e=t\sigma_e$, $A_e=|t|$. (2) If the degrees are at most $z$, then there are at most $Nz/2$ edges. (3) Use Lemma~\ref{lem:ea:log-cosh} with $t=\beta/\sqrt z$.
 \end{proof}
 
 \begin{theorem}[Other couplings]\label{thm:ea:universality}
   \lean{SpinGlasses.abs_edwardsAndersonFreeEnergy_sub_gaussian_le,
-        SpinGlasses.abs_edwardsAndersonFreeEnergy_sub_gaussian_le_of_isRegularOfDegree}
+        SpinGlasses.abs_edwardsAndersonFreeEnergy_sub_gaussian_le_of_degree_le}
   \leanok
   \uses{def:ea:free-energy, thm:sg:log-partition-universality}
 \litsource{Marinari, Mourrat and Parisi, Proposition~6.1}
-Let $J$ have the mean $0$, the variance $1$ and a finite third absolute moment. If the independent copies of $J$ are replaced by standard Gaussian couplings, then $F_G(t)$ changes by at most $\frac{|E|}N\cdot\frac{|t|^3}6(\mathbb E|J|^3+2)$. If every vertex has the degree $z$, then $F_G(\beta/\sqrt z)$ changes by at most
+Let $J$ have the mean $0$, the variance $1$ and a finite third absolute moment. If the independent copies of $J$ are replaced by standard Gaussian couplings, then $F_G(t)$ changes by at most $\frac{|E|}N\cdot\frac{|t|^3}6(\mathbb E|J|^3+2)$. If every vertex has at most the degree $z$, then $F_G(\beta/\sqrt z)$ changes by at most
 \[
  \frac{|\beta|^3}{12\sqrt z}\big(\mathbb E|J|^3+2\big).
 \]
@@ -99,7 +99,7 @@ This is Theorem~\ref{thm:sg:log-partition-universality}(2) for the counting meas
   \leanok
   \uses{thm:ea:lower-bound, thm:at:rs-formula}
 \litsource{Marinari, Mourrat and Parisi, (1.3), (1.4) and the text after (1.9)}
-On the complete graph with $N$ vertices the free energy $F_G(\beta/\sqrt N)$ is the one of the Sherrington--Kirkpatrick model. For standard Gaussian couplings and $\beta^2\le1$ it converges to $F_{\mathrm{SK}}(\beta)=-\log2-\frac{\beta^2}4$. For these $\beta$ and every finite graph $G$ of degree $z$
+On the complete graph with $N$ vertices the free energy $F_G(\beta/\sqrt N)$ is the one of the Sherrington--Kirkpatrick model. For standard Gaussian couplings and $\beta^2\le1$ it converges to $F_{\mathrm{SK}}(\beta)=-\log2-\frac{\beta^2}4$. For these $\beta$ and every finite graph $G$ with degrees at most $z$
 \[
  F_G\Big(\frac\beta{\sqrt z}\Big)-F_{\mathrm{SK}}(\beta)\ge\frac{\beta^4}{8z}-\frac{\beta^6}{6z^2}.
 \]
@@ -108,4 +108,62 @@ So for fixed $\beta$ with $0<\beta^2\le1$ the difference is at least of the orde
 \begin{proof}
   \leanok
 The pairs $i<j$ are the edges of the complete graph. The limit is the case $h=0$, $q=0$ of Theorem~\ref{thm:at:rs-formula}. Then use Theorem~\ref{thm:ea:lower-bound}(3).
+\end{proof}
+
+\section{Superadditivity and the thermodynamic limit}\label{sec:ea:limit}
+
+P.~Contucci and S.~Graffi (\emph{Monotonicity and thermodynamic limit for short range disordered models}, J.~Stat.~Phys.~115, 2004, \href{https://arxiv.org/abs/math-ph/0302013}{arXiv:math-ph/0302013}) prove that the pressure of a spin glass with Gaussian couplings is superadditive in the volume. Their proof uses an interpolation and Gaussian integration by parts. They remark that for other laws this method gives the inequality only up to a small error. The proof below uses Jensen's inequality instead, and it needs only that the couplings are independent and have the mean zero.
+
+\begin{lemma}[Jensen's inequality in some of the coordinates]\label{lem:ea:partial-jensen}
+  \lean{ConvexOn.integral_pi_piecewise_le,
+        ProbabilityTheory.convexOn_log_integral_exp_sum_inner,
+        ProbabilityTheory.integral_log_integral_exp_sum_inner_comp_embedding_le}
+  \leanok
+\litsource{No source found for the general form; the case of Gaussian variables is Contucci and Graffi, Theorem~2}
+Let $x=(x_i)$ have independent integrable coordinates in Banach spaces, and let $f$ be convex and continuous. If some of the coordinates are replaced by their means, then $\mathbb Ef(x)$ does not increase. In particular, let the $x_k$ be independent and integrable vectors with the mean zero in Hilbert spaces, let the functions $a_k$ be bounded, and let $\eta$ be a finite measure. Then
+\[
+ \mathbb E\log\int\exp\Big(\sum_{k\in I}\langle x_k,a_k\rangle\Big)d\eta\le\mathbb E\log\int\exp\Big(\sum_{k\in K}\langle x_k,a_k\rangle\Big)d\eta\qquad(I\subseteq K).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+For fixed values of the other coordinates this is Jensen's inequality. The logarithm of the integral is a convex function of $x$ by H\"older's inequality.
+\end{proof}
+
+\begin{theorem}[Superadditivity of the pressure]\label{thm:ea:superadditivity}
+  \lean{SpinGlasses.card_mul_edwardsAndersonFreeEnergy_le_sum,
+        SpinGlasses.edwardsAndersonFreeEnergy_anti,
+        SpinGlasses.edwardsAndersonFreeEnergy_le_neg_log_two,
+        SpinGlasses.edwardsAndersonFreeEnergy_congr}
+  \leanok
+  \uses{def:ea:free-energy, lem:ea:partial-jensen}
+\litsource{Contucci and Graffi, Theorem~2, there for Gaussian couplings}
+Let the couplings have an integrable law with the mean zero.
+\begin{enumerate}
+\item Let the graphs $H_1,\dots,H_m$ be mapped into $G$ with disjoint images, and let $r$ vertices of $G$ be outside the images. Then $|V(G)|\,F_G(t)\le\sum_i|V(H_i)|\,F_{H_i}(t)-r\log2$.
+\item If $G$ and $G'$ have the same vertices and $G'\subseteq G$, then $F_G(t)\le F_{G'}(t)$. In particular $F_G(t)\le-\log2$.
+\end{enumerate}
+Isomorphic graphs have the same free energy, for every law of the couplings.
+\end{theorem}
+\begin{proof}
+  \leanok
+Remove the couplings of the edges that are not in one of the images. By Lemma~\ref{lem:ea:partial-jensen} the mean of the logarithm of the partition function does not increase. Without these edges the partition function is a product.
+\end{proof}
+
+\begin{theorem}[The thermodynamic limit]\label{thm:ea:limit}
+  \lean{SpinGlasses.exists_tendsto_edwardsAndersonFreeEnergy_cube,
+        SpinGlasses.exists_tendsto_edwardsAndersonFreeEnergy_latticeGraph,
+        SpinGlasses.neg_log_two_sub_abs_le_edwardsAndersonFreeEnergy,
+        SpinGlasses.neg_log_two_sub_abs_le_edwardsAndersonFreeEnergy_of_degree_le}
+  \leanok
+  \uses{thm:ea:superadditivity, thm:ea:lower-bound}
+\litsource{Contucci and Graffi, Theorems~2 and~3, there for Gaussian couplings; the lower bound for the limit is Marinari, Mourrat and Parisi, (1.9)}
+Let $L$ be a graph on $\mathbb Z^d$ that is invariant under translations and has bounded degrees, and let the couplings have an integrable law with the mean zero. Then the free energy on the cube $\{0,\dots,n-1\}^d$ converges as $n\to\infty$. The limit $F$ is at most the free energy of every cube. If $L$ is the graph of the nearest neighbours and the couplings are standard Gaussian variables with the strength $\beta/\sqrt{2d}$, then
+\[
+ F\ge-\log2-\frac{\beta^2}4+\frac{\beta^4}{16d}-\frac{\beta^6}{24d^2}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The cube of side $N\ge kn$ contains $k^d$ disjoint copies of the cube of side $n$. So $n^d(-F_n)$ is nonnegative and superadditive by Theorem~\ref{thm:ea:superadditivity}. It is at most a constant times $n^d$, because the number of edges is. The degrees in a cube are at most $2d$, so the lower bound is Theorem~\ref{thm:ea:lower-bound}(3) with $z=2d$.
 \end{proof}

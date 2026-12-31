@@ -13,7 +13,7 @@ import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogPartitio
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogPartitionUniversality
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.LogCoshFourthMoment
 import Mathlib.MeasureTheory.Integral.Pi
-import TauCeti.Combinatorics.SimpleGraph.Degree
+import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.DegreeBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.HasLaw
@@ -40,8 +40,8 @@ This file proves the bounds that hold for every finite graph. No symmetry of the
 
 * `SpinGlasses.neg_log_two_sub_le_edwardsAndersonFreeEnergy`: the lower bound
   `-log 2 - |E| / |V| 𝔼 log cosh (t g) ≤ F_G(t)` for symmetric couplings.
-* `SpinGlasses.neg_log_two_sub_sq_add_le_edwardsAndersonFreeEnergy`: for Gaussian couplings and a
-  graph of degree `z`, `-log 2 - β² / 4 + β⁴ / (8 z) - β⁶ / (6 z²) ≤ F_G(β / √z)`.
+* `SpinGlasses.neg_log_two_sub_sq_add_le_edwardsAndersonFreeEnergy`: for Gaussian couplings and
+  degrees at most `z`, `-log 2 - β² / 4 + β⁴ / (8 z) - β⁶ / (6 z²) ≤ F_G(β / √z)`.
 * `SpinGlasses.abs_edwardsAndersonFreeEnergy_sub_gaussian_le`: the free energy depends only weakly
   on the law of the couplings.
 
@@ -100,6 +100,58 @@ theorem edwardsAndersonFreeEnergy_eq_integral {Ω : Type*} [MeasurableSpace Ω] 
   rw [edwardsAndersonFreeEnergy_def, ← h, integral_map (.of_eval fun e => (hμ e).aemeasurable)
     (Measurable.aestronglyMeasurable (by fun_prop))]
 
+/-- The logarithm of the partition function is integrable if the couplings are integrable. -/
+theorem integrable_log_sum_exp_edgeCharacter {μ : Measure ℝ} [IsProbabilityMeasure μ]
+    (hμ : Integrable (fun x => x) μ) (t : ℝ) :
+    Integrable (fun g : G.edgeSet → ℝ => log (∑ x : V → ℤˣ,
+      exp (∑ e : G.edgeSet, g e * (t * ((edgeCharacter e.val x : ℤ) : ℝ)))))
+        (Measure.pi fun _ => μ) := by
+  have h := integrable_log_integral_exp_sum_inner (η := (Measure.count : Measure (V → ℤˣ)))
+    (a := fun (e : G.edgeSet) x => t * ((edgeCharacter e.val x : ℤ) : ℝ)) (A := fun _ => |t|)
+    (fun e => (measurable_of_finite _).aestronglyMeasurable)
+    (fun e => ae_of_all _ fun x => by simp [abs_unit_intCast]) (μ := fun _ => μ) fun _ => hμ.norm
+  simpa only [integral_count, RCLike.inner_apply, conj_trivial, mul_comm (t * _)] using h
+
+/-- **A lower bound for every law of the couplings with a finite mean:** the free energy is at least
+`-log 2 - |E| / |V| |t| 𝔼 |g|`. For symmetric laws
+`neg_log_two_sub_le_edwardsAndersonFreeEnergy` is better. -/
+theorem neg_log_two_sub_abs_le_edwardsAndersonFreeEnergy {μ : Measure ℝ} [IsProbabilityMeasure μ]
+    (hμ : Integrable (fun x => x) μ) (t : ℝ) :
+    -log 2 - G.edgeFinset.card / Fintype.card V * (|t| * ∫ x, |x| ∂μ) ≤
+      edwardsAndersonFreeEnergy G μ t := by
+  have hp (g : G.edgeSet → ℝ) : log (∑ x : V → ℤˣ,
+      exp (∑ e : G.edgeSet, g e * (t * ((edgeCharacter e.val x : ℤ) : ℝ)))) ≤
+      Fintype.card V * log 2 + ∑ e, |g e| * |t| := by
+    have h := abs_log_integral_exp_sum_inner_sub_le (η := (Measure.count : Measure (V → ℤˣ)))
+      (a := fun (e : G.edgeSet) x => t * ((edgeCharacter e.val x : ℤ) : ℝ)) (A := fun _ => |t|)
+      (fun e => (measurable_of_finite _).aestronglyMeasurable)
+      (fun e => ae_of_all _ fun x => by simp [abs_unit_intCast]) g 0
+    simp only [integral_count, RCLike.inner_apply, conj_trivial, mul_comm (t * _), Pi.zero_apply,
+      zero_mul, Finset.sum_const_zero, exp_zero, sub_zero, Real.norm_eq_abs] at h
+    have h2 : log (∑ _x : V → ℤˣ, (1 : ℝ)) = Fintype.card V * log 2 := by simp [log_pow]
+    linarith [le_of_abs_le h]
+  have hi (e : G.edgeSet) : Integrable (fun g : G.edgeSet → ℝ => |g e| * |t|)
+      (Measure.pi fun _ => μ) :=
+    (integrable_comp_eval (μ := fun _ : G.edgeSet => μ) (i := e) hμ.abs).mul_const _
+  have h := integral_mono (integrable_log_sum_exp_edgeCharacter (G := G) hμ t)
+    ((integrable_const (Fintype.card V * log 2)).add (integrable_finsetSum _ fun e _ => hi e)) hp
+  have he (e : G.edgeSet) : ∫ g : G.edgeSet → ℝ, |g e| ∂Measure.pi (fun _ => μ) = ∫ x, |x| ∂μ :=
+    integral_comp_eval (μ := fun _ : G.edgeSet => μ) (i := e) (f := fun x : ℝ => |x|)
+      hμ.abs.aestronglyMeasurable
+  rw [integral_add' (integrable_const _) (integrable_finsetSum _ fun e _ => hi e),
+    integral_finsetSum _ fun e _ => hi e] at h
+  simp only [integral_mul_const, he, integral_const, probReal_univ, one_smul, Finset.sum_const,
+    Finset.card_univ, nsmul_eq_mul, ← G.edgeFinset_card] at h
+  rw [edwardsAndersonFreeEnergy_def]
+  rcases (Fintype.card V).eq_zero_or_pos with hV | hV
+  · simp [hV, log_nonneg one_le_two]
+  · have h1 := mul_le_mul_of_nonneg_left h (inv_nonneg.2 (Fintype.card V).cast_nonneg)
+    have h2 : (Fintype.card V : ℝ)⁻¹ * (Fintype.card V * log 2 +
+        G.edgeFinset.card * ((∫ x, |x| ∂μ) * |t|)) =
+        log 2 + G.edgeFinset.card / Fintype.card V * (|t| * ∫ x, |x| ∂μ) := by
+      field_simp
+    linarith
+
 section LowerBound
 
 variable {μ : Measure ℝ} [IsProbabilityMeasure μ]
@@ -135,25 +187,33 @@ theorem neg_log_two_sub_le_edwardsAndersonFreeEnergy [μ.IsNegInvariant]
     linarith
 
 omit [DecidableEq V] [Fintype G.edgeSet] in
-/-- The number of edges per vertex of a graph of degree `z` is `z / 2`, or `0` for the empty graph.
--/
+/-- If every vertex has at most the degree `z`, then there are at most `z / 2` edges per vertex. -/
 private theorem card_edgeFinset_div_card_le [Fintype G.edgeSet] [DecidableRel G.Adj] {z : ℕ}
-    (hG : G.IsRegularOfDegree z) : (G.edgeFinset.card : ℝ) / Fintype.card V ≤ z / 2 := by
-  have h : 2 * (G.edgeFinset.card : ℝ) = Fintype.card V * z := by
-    have := hG.two_mul_card_edgeFinset
-    convert congrArg (Nat.cast (R := ℝ)) this using 1 <;> push_cast <;> congr!
+    (hG : ∀ v, G.degree v ≤ z) : (G.edgeFinset.card : ℝ) / Fintype.card V ≤ z / 2 := by
+  have h : 2 * (G.edgeFinset.card : ℝ) ≤ Fintype.card V * z := by
+    exact_mod_cast SimpleGraph.two_mul_card_edgeFinset_le_card_mul hG
   rcases (Fintype.card V).eq_zero_or_pos with hV | hV
   · simp only [hV, Nat.cast_zero, div_zero]
     positivity
   · rw [div_le_iff₀ (by positivity)]
     linarith
 
-/-- **The lower bound of the free energy on a regular graph** (Marinari, Mourrat and Parisi,
-Proposition 6.2, there for Gaussian couplings). If every vertex has the degree `z` and the couplings
-have a symmetric law with a finite mean, then
+/-- The bound `-log 2 - z / 2 |t| 𝔼 |g|` for a graph with degrees at most `z` and any law of the
+couplings with a finite mean. -/
+theorem neg_log_two_sub_abs_le_edwardsAndersonFreeEnergy_of_degree_le [DecidableRel G.Adj]
+    (hμ : Integrable (fun x => x) μ) {z : ℕ} (hG : ∀ v, G.degree v ≤ z) (t : ℝ) :
+    -log 2 - z / 2 * (|t| * ∫ x, |x| ∂μ) ≤ edwardsAndersonFreeEnergy G μ t := by
+  refine le_trans ?_ (neg_log_two_sub_abs_le_edwardsAndersonFreeEnergy hμ t)
+  have := mul_le_mul_of_nonneg_right (card_edgeFinset_div_card_le hG) (mul_nonneg (abs_nonneg t)
+    (integral_nonneg fun x => abs_nonneg x : 0 ≤ ∫ x, |x| ∂μ))
+  linarith
+
+/-- **The lower bound of the free energy for bounded degrees** (Marinari, Mourrat and Parisi,
+Proposition 6.2, there for Gaussian couplings and regular graphs). If every vertex has at most the
+degree `z` and the couplings have a symmetric law with a finite mean, then
 `-log 2 - z / 2 𝔼 log cosh (β g / √z) ≤ F_G(β / √z)`. -/
-theorem neg_log_two_sub_le_edwardsAndersonFreeEnergy_of_isRegularOfDegree [DecidableRel G.Adj]
-    [μ.IsNegInvariant] (hμ : Integrable (fun x => x) μ) {z : ℕ} (hG : G.IsRegularOfDegree z)
+theorem neg_log_two_sub_le_edwardsAndersonFreeEnergy_of_degree_le [DecidableRel G.Adj]
+    [μ.IsNegInvariant] (hμ : Integrable (fun x => x) μ) {z : ℕ} (hG : ∀ v, G.degree v ≤ z)
     (β : ℝ) :
     -log 2 - z / 2 * ∫ x, log (cosh (β / √z * x)) ∂μ ≤
       edwardsAndersonFreeEnergy G μ (β / √z) := by
@@ -166,13 +226,13 @@ theorem neg_log_two_sub_le_edwardsAndersonFreeEnergy_of_isRegularOfDegree [Decid
 end LowerBound
 
 /-- **The expansion of the lower bound for Gaussian couplings** (Marinari, Mourrat and Parisi,
-Proposition 6.2 and (1.9), there without an explicit constant). On a graph of degree `z`,
+Proposition 6.2 and (1.9), there without an explicit constant). If all degrees are at most `z`,
 `-log 2 - β² / 4 + β⁴ / (8 z) - β⁶ / (6 z²) ≤ F_G(β / √z)`. -/
 theorem neg_log_two_sub_sq_add_le_edwardsAndersonFreeEnergy [DecidableRel G.Adj] {z : ℕ}
-    (hG : G.IsRegularOfDegree z) (β : ℝ) :
+    (hG : ∀ v, G.degree v ≤ z) (β : ℝ) :
     -log 2 - β ^ 2 / 4 + β ^ 4 / (8 * z) - β ^ 6 / (6 * z ^ 2) ≤
       edwardsAndersonFreeEnergy G (gaussianReal 0 1) (β / √z) := by
-  refine le_trans ?_ (neg_log_two_sub_le_edwardsAndersonFreeEnergy_of_isRegularOfDegree
+  refine le_trans ?_ (neg_log_two_sub_le_edwardsAndersonFreeEnergy_of_degree_le
     ((memLp_id_gaussianReal 1).integrable le_rfl) hG β)
   have h := mul_le_mul_of_nonneg_left (integral_log_cosh_mul_gaussianReal_le (β / √z))
     (by positivity : (0 : ℝ) ≤ z / 2)
@@ -224,13 +284,14 @@ theorem abs_edwardsAndersonFreeEnergy_sub_gaussian_le (h1 : ∫ x, x ∂μ = 0)
   rw [abs_sub_comm]
   exact (mul_le_mul_of_nonneg_left h hN).trans_eq (by ring)
 
-/-- **Couplings that are not Gaussian on a regular graph** (Marinari, Mourrat and Parisi,
-Proposition 6.1). Let every vertex have the degree `z`, and let the couplings have the mean `0`, the
-variance `1` and a finite third absolute moment. If they are replaced by standard Gaussian
-couplings, then the free energy changes by at most `|β|³ / (12 √z) (𝔼 |J|³ + 2)`. -/
-theorem abs_edwardsAndersonFreeEnergy_sub_gaussian_le_of_isRegularOfDegree [DecidableRel G.Adj]
+/-- **Couplings that are not Gaussian, for bounded degrees** (Marinari, Mourrat and Parisi,
+Proposition 6.1, there for regular graphs). Let every vertex have at most the degree `z`, and let
+the couplings have the mean `0`, the variance `1` and a finite third absolute moment. If they are
+replaced by standard Gaussian couplings, then the free energy changes by at most
+`|β|³ / (12 √z) (𝔼 |J|³ + 2)`. -/
+theorem abs_edwardsAndersonFreeEnergy_sub_gaussian_le_of_degree_le [DecidableRel G.Adj]
     (h1 : ∫ x, x ∂μ = 0) (h2 : ∫ x, x ^ 2 ∂μ = 1) (h3 : Integrable (fun x => |x| ^ 3) μ) {z : ℕ}
-    (hG : G.IsRegularOfDegree z) (β : ℝ) :
+    (hG : ∀ v, G.degree v ≤ z) (β : ℝ) :
     |edwardsAndersonFreeEnergy G μ (β / √z) -
         edwardsAndersonFreeEnergy G (gaussianReal 0 1) (β / √z)| ≤
       |β| ^ 3 / (12 * √z) * ((∫ x, |x| ^ 3 ∂μ) + 2) := by

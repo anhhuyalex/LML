@@ -16,7 +16,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FinPairs
 
 On the complete graph with `N` vertices and with the strength `β / √N` of the couplings, the
 Edwards–Anderson model is the Sherrington–Kirkpatrick model. For `β² ≤ 1` its free energy converges
-to `-log 2 - β² / 4`. On a graph of degree `z` the free energy is at least
+to `-log 2 - β² / 4`. If all degrees of a graph are at most `z`, then the free energy is at least
 `-log 2 - β² / 4 + β⁴ / (8 z) - β⁶ / (6 z²)`. So for small `β ≠ 0` the distance of the two free
 energies is at least of the order `1 / z`.
 
@@ -67,13 +67,13 @@ theorem tendsto_edwardsAndersonFreeEnergy_top {β : ℝ} (hβ : β ^ 2 ≤ 1) :
 
 /-- **The distance to the Sherrington–Kirkpatrick model is at least of the order `1 / z`**
 (Marinari, Mourrat and Parisi, after (1.9)). Let `β² ≤ 1`, and let `F` be the limit of the free
-energy on the complete graphs. On every finite graph of degree `z`,
+energy on the complete graphs. On every finite graph with degrees at most `z`,
 `F + β⁴ / (8 z) - β⁶ / (6 z²) ≤ F_G(β / √z)`. -/
 theorem add_le_edwardsAndersonFreeEnergy_of_tendsto_top {β : ℝ} (hβ : β ^ 2 ≤ 1) {F : ℝ}
     (hF : Tendsto (fun N : ℕ => edwardsAndersonFreeEnergy (⊤ : SimpleGraph (Fin N))
       (gaussianReal 0 1) (β / √N)) atTop (𝓝 F)) {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [Fintype G.edgeSet] [DecidableRel G.Adj] {z : ℕ}
-    (hG : G.IsRegularOfDegree z) :
+    (hG : ∀ v, G.degree v ≤ z) :
     F + β ^ 4 / (8 * z) - β ^ 6 / (6 * z ^ 2) ≤
       edwardsAndersonFreeEnergy G (gaussianReal 0 1) (β / √z) := by
   rw [tendsto_nhds_unique hF (tendsto_edwardsAndersonFreeEnergy_top hβ)]
