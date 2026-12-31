@@ -91,8 +91,8 @@ theorem hasSubgaussianMGF_sub_integral_of_measureReal_abs_ge_le (hX : AEMeasurab
     rw [div_mul_eq_mul_div, le_div_iff₀ hb] at h2
     linarith
   have hpt (ω : Ω) : exp ((X ω - m) ^ 2 / (4 / b)) ≤ (1 + C) * exp (b / 2 * X ω ^ 2) := by
-    rw [← exp_log hA0, ← exp_add, exp_le_exp, div_div_eq_mul_div,
-      div_le_iff₀ (by norm_num)]
+    rw [← exp_log hA0, ← exp_add, exp_le_exp]
+    rw [div_div_eq_mul_div, div_le_iff₀ (by norm_num)]
     nlinarith [mul_nonneg hb.le (sq_nonneg (X ω + m))]
   have hi' : Integrable (fun ω ↦ exp ((X ω - m) ^ 2 / (4 / b))) μ :=
     (hi.const_mul (1 + C)).mono' (by fun_prop) (ae_of_all _ fun ω ↦ by

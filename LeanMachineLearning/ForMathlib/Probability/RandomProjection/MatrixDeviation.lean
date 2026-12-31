@@ -63,8 +63,8 @@ private theorem abs_inv_mul_sub_one_le_of_abs_sqrt_sub_sqrt_le {s d ε : ℝ} (h
     rw [eq_div_iff hd.ne', sub_mul, inv_mul_eq_div, div_mul_cancel₀ _ hd.ne']
     linarith [sq_sqrt hs, sq_sqrt hd.le, mul_self_sqrt hs, mul_self_sqrt hd.le]
   have h1 : √s + √d ≤ 3 * √d := by nlinarith [le_abs_self (√s - √d)]
-  rw [e, abs_div, abs_of_pos hd, div_le_iff₀ hd, abs_mul,
-    abs_of_nonneg (by positivity : 0 ≤ √s + √d)]
+  rw [e, abs_div, abs_of_pos hd, div_le_iff₀ hd]
+  rw [abs_mul, abs_of_nonneg (by positivity : 0 ≤ √s + √d)]
   calc |√s - √d| * (√s + √d) ≤ |√s - √d| * (3 * √d) := by gcongr
     _ ≤ ε * √d * √d := by nlinarith
     _ = ε * d := by rw [mul_assoc, mul_self_sqrt hd.le]
@@ -237,8 +237,8 @@ theorem one_sub_le_measureReal_forall_abs_average_inner_sq_sub_le_of_lintegral [
   have key := measureReal_exists_lt_abs_sqrt_sum_inner_sq_sub_le hX hsub hiso (R := 1) (T :=
     (fun p : E × E ↦ ‖p.1 - p.2‖⁻¹ • (p.1 - p.2)) '' A.offDiag) ?_ hI ht1
   · have hexp : 4 * exp (-(t : ℝ) ^ 2) = δ := by
-      rw [ht, sq_sqrt (zero_le_one.trans hlog), exp_neg, exp_log (by positivity), inv_div,
-        mul_div_cancel₀ _ four_ne_zero]
+      rw [ht, sq_sqrt (zero_le_one.trans hlog), exp_neg, exp_log (by positivity)]
+      rw [inv_div, mul_div_cancel₀ _ four_ne_zero]
     rw [hexp, NNReal.coe_one, mul_one] at key
     rw [← ht] at hd
     refine le_trans ?_ (Measure.one_sub_measureReal_compl_le μ _)
@@ -258,8 +258,11 @@ theorem one_sub_le_measureReal_forall_abs_average_inner_sq_sub_le_of_lintegral [
       rw [inner_smul_right, ← mul_pow, mul_inv_cancel_left₀ hn.ne']
     have h1 := abs_inv_mul_sub_one_le_of_abs_sqrt_sub_sqrt_le (Finset.sum_nonneg fun i _ ↦
       sq_nonneg ⟪X i ω, ‖a - b‖⁻¹ • (a - b)⟫) (Nat.cast_pos.2 (Fintype.card_pos (α := κ))) hε
-      (by rw [hu, mul_one] at hle; linarith only [hle, hd])
-    rw [e, mul_left_comm, ← mul_sub_one, abs_mul, abs_of_nonneg (sq_nonneg _), mul_comm ε]
+      (by
+        rw [hu, mul_one] at hle
+        exact (mul_le_mul_of_nonneg_left hle zero_le_three).trans (le_of_eq_of_le (by ring) hd))
+    rw [e, mul_left_comm, ← mul_sub_one, abs_mul]
+    rw [abs_of_nonneg (sq_nonneg _), mul_comm ε]
     exact mul_le_mul_of_nonneg_left h1 (sq_nonneg _)
   · rintro _ ⟨p, hp, rfl⟩
     exact (norm_smul_inv_norm (𝕜 := ℝ) (sub_ne_zero.2 hp.2.2)).le

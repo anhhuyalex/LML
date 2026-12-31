@@ -56,8 +56,9 @@ private theorem mul_norm_sub_le {E : Type*} [NormedAddCommGroup E] [InnerProduct
     r * ‖u - v‖ ≤ ‖r • u - s • v‖ := by
   refine le_of_sq_le_sq ?_ (norm_nonneg _)
   have h : ⟪u, v⟫ ≤ 1 := by simpa [hu, hv] using real_inner_le_norm u v
-  rw [mul_pow, norm_sub_sq_real, norm_sub_sq_real, norm_smul, norm_smul, hu, hv,
-    inner_smul_left, inner_smul_right, norm_of_nonneg hr, norm_of_nonneg (hr.trans hrs)]
+  rw [mul_pow, norm_sub_sq_real, norm_sub_sq_real, norm_smul]
+  rw [norm_smul, hu, hv, inner_smul_left]
+  rw [inner_smul_right, norm_of_nonneg hr, norm_of_nonneg (hr.trans hrs)]
   simp only [conj_trivial]
   nlinarith [mul_nonneg hr (sub_nonneg.2 hrs), sq_nonneg (s - r),
     mul_nonneg (mul_nonneg hr (sub_nonneg.2 hrs)) (sub_nonneg.2 h)]
@@ -73,15 +74,15 @@ private theorem small_deviation_exponents {c d t : ℝ} (hc : 1 ≤ c) (hd : 0 <
     rw [mul_pow, sq_sqrt hd.le]
     nlinarith
   constructor
-  · rw [inv_mul_eq_div, div_le_div_iff₀ (by positivity) (by positivity), div_pow, mul_pow,
-      sq_sqrt hd.le]
+  · rw [inv_mul_eq_div, div_le_div_iff₀ (by positivity) (by positivity), div_pow]
+    rw [mul_pow, sq_sqrt hd.le]
     have h3 : c * (t * √d) ≤ c ^ 2 * (3 / 2 * d) :=
       mul_le_mul (by nlinarith) h1 (by positivity) (by positivity)
     have h4 := mul_le_mul_of_nonneg_left h3 (sq_nonneg t)
     have h5 : 0 ≤ t ^ 2 * (c ^ 2 * d) := by positivity
     linarith
-  · rw [inv_mul_eq_div, inv_mul_eq_div, div_le_div_iff₀ (by positivity) (by positivity), div_pow,
-      sq_sqrt hd.le]
+  · rw [inv_mul_eq_div, inv_mul_eq_div, div_le_div_iff₀ (by positivity) (by positivity)]
+    rw [div_pow, sq_sqrt hd.le]
     nlinarith [mul_le_mul_of_nonneg_left htd (sq_nonneg c),
       mul_nonneg (sq_nonneg c) hd.le]
 
@@ -230,7 +231,8 @@ private theorem measureReal_le_abs_sum_inner_mul_inner_le {p q : E} (hp : ‖p�
   have h3 : 4 * ∑ i, ⟪X i ω, p⟫ * ⟪X i ω, q⟫ =
       (∑ i, ⟪X i ω, p + q⟫ ^ 2 - Fintype.card κ * ‖p + q‖ ^ 2) -
         (∑ i, ⟪X i ω, p - q⟫ ^ 2 - Fintype.card κ * ‖p - q‖ ^ 2) := by
-    rw [h1, h2, sub_sub_sub_cancel_right, ← Finset.sum_sub_distrib, Finset.mul_sum]
+    rw [h1, h2, sub_sub_sub_cancel_right]
+    rw [← Finset.sum_sub_distrib, Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [inner_add_right, inner_sub_right]
     ring
@@ -260,8 +262,8 @@ private theorem measureReal_increment_le_of_le_sq [Nonempty κ] {u v : E} (hu : 
   refine (measureReal_mono (Set.ofPred_subset_ofPred.2 fun ω hω ↦ ?_)).trans (key.trans ?_)
   · have h1 := hω.trans (abs_sqrt_sum_sq_sub_sqrt_sum_sq_le _ _)
     simp only [← inner_sub_right, huvp, mul_pow, ← Finset.mul_sum] at h1
-    rw [sqrt_mul (sq_nonneg _), sqrt_sq hδ.le, mul_comm t, mul_le_mul_iff_right₀ hδ,
-      le_sqrt ht.le (by positivity)] at h1
+    rw [sqrt_mul (sq_nonneg _), sqrt_sq hδ.le, mul_comm t] at h1
+    rw [mul_le_mul_iff_right₀ hδ, le_sqrt ht.le (by positivity)] at h1
     rw [hp]
     exact le_abs.2 (.inl (by linarith))
   · have h3 : (c : ℝ) ≤ c ^ 2 := by nlinarith
@@ -292,9 +294,9 @@ private theorem measureReal_increment_le_of_sq_le [Nonempty κ] {u v : E} (hu : 
     rw [norm_smul, norm_inv, Real.norm_ofNat]
     linarith [norm_add_le u v]
   have hpq : ⟪p, q⟫ = 0 := by
-    rw [inner_smul_left, inner_smul_right, real_inner_comm, inner_add_left, inner_sub_right,
-      inner_sub_right, real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq, hu, hv,
-      real_inner_comm u v]
+    rw [inner_smul_left, inner_smul_right, real_inner_comm, inner_add_left]
+    rw [inner_sub_right, inner_sub_right, real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq]
+    rw [hu, hv, real_inner_comm u v]
     ring
   have k1 := measureReal_le_abs_sum_inner_mul_inner_le hX hsub hiso hp hq hpq
     (r := t * √d / 4) (by positivity)
@@ -311,11 +313,11 @@ private theorem measureReal_increment_le_of_sq_le [Nonempty κ] {u v : E} (hu : 
     have hb0 : 0 ≤ b := sqrt_nonneg _
     have e : (a - b) * (a + b) = 2 * ‖u - v‖ * ∑ i, ⟪X i ω, p⟫ * ⟪X i ω, q⟫ := by
       have h1 : (a - b) * (a + b) = a ^ 2 - b ^ 2 := by ring
-      rw [h1, ha, hb, sq_sqrt (by positivity), sq_sqrt (by positivity),
-        ← Finset.sum_sub_distrib, Finset.mul_sum]
+      rw [h1, ha, hb, sq_sqrt (by positivity)]
+      rw [sq_sqrt (by positivity), ← Finset.sum_sub_distrib, Finset.mul_sum]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [mul_assoc, ← mul_assoc ‖u - v‖, ← huvp, inner_smul_right, inner_sub_right,
-        inner_add_right]
+      rw [mul_assoc, ← mul_assoc ‖u - v‖, ← huvp, inner_smul_right]
+      rw [inner_sub_right, inner_add_right]
       ring
     have h2 := congrArg abs e
     rw [abs_mul, abs_mul, abs_of_nonneg (by positivity : 0 ≤ 2 * ‖u - v‖),
@@ -491,7 +493,8 @@ theorem measureReal_mul_lt_abs_sqrt_sub_mul_norm_le {x : E} {R : ℝ} (hx : ‖x
     (measureReal_le_abs_sqrt_sum_inner_sq_sub_sqrt_le hX hsub hiso hu ht)
   have h := sqrt_sum_inner_smul_sq (fun i ↦ X i ω) (‖x‖⁻¹ • x) hn.le
   rw [smul_inv_smul₀ hn.ne'] at h
-  rw [h, mul_comm √_, ← mul_sub, abs_mul, abs_of_pos hn, mul_comm t] at hω
+  rw [h, mul_comm √_, ← mul_sub, abs_mul] at hω
+  rw [abs_of_pos hn, mul_comm t] at hω
   exact (le_of_mul_le_mul_left ((mul_le_mul_of_nonneg_right hx ht.le).trans hω.le) hn)
 
 /-- The mean of the length of the image of `x` differs from `√|κ| ‖x‖` by at most `12 c ‖x‖`. -/
@@ -505,7 +508,8 @@ theorem abs_integral_sqrt_sum_inner_sq_sub_le (hc : c ≠ 0)
   have h (ω : Ω) := sqrt_sum_inner_smul_sq (fun i ↦ X i ω) (‖x‖⁻¹ • x) hn.le
   simp only [smul_inv_smul₀ hn.ne'] at h
   simp only [h, integral_const_mul]
-  rw [mul_comm √_, ← mul_sub, abs_mul, abs_of_pos hn, mul_comm]
+  rw [mul_comm √_, ← mul_sub, abs_mul]
+  rw [abs_of_pos hn, mul_comm]
   exact mul_le_mul_of_nonneg_right (hasSubgaussianMGF_sqrt_sum_inner_sq_of_norm_eq_one hX hsub
     hiso hu hc).2 hn.le
 
