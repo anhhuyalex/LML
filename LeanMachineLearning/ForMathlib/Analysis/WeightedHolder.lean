@@ -18,7 +18,6 @@ it needs no case analysis on the endpoints. It is the finite counterpart of
 `Real.inner_le_Lp_mul_Lq_of_nonneg` for the functions `(w f)^l` and `(w g)^(1-l)`.
 
 * `Finset.sum_mul_rpow_mul_rpow_le`: the inequality over a finset.
-* `Finset.sum_mul_exp_add_le`: the form with exponentials, `∑ w e^(l f + (1-l) g)`.
 * `Finset.sum_mul_le_rpow_mul_rpow_of_le`: a bound for `∑ w x` if the weights `w` are at most `b`.
 -/
 
@@ -50,17 +49,6 @@ theorem sum_mul_rpow_mul_rpow_le (s : Finset α) (w f g : α → ℝ) (hw : ∀ 
   refine (sum_congr rfl fun a ha => ?_).trans_le key
   rw [Real.mul_rpow (hw a ha) (hf a ha), Real.mul_rpow (hw a ha) (hg a ha),
     mul_mul_mul_comm, ← hw' a ha]
-
-/-- **Hölder's inequality for exponentials**: with nonnegative weights `w`,
-`∑ w e^(l f + (1-l) g) ≤ (∑ w e^f)^l (∑ w e^g)^(1-l)` for `l ∈ [0, 1]`. -/
-theorem sum_mul_exp_add_le (s : Finset α) (w f g : α → ℝ) (hw : ∀ a ∈ s, 0 ≤ w a)
-    {l : ℝ} (h0 : 0 ≤ l) (h1 : l ≤ 1) :
-    ∑ a ∈ s, w a * Real.exp (l * f a + (1 - l) * g a) ≤
-      (∑ a ∈ s, w a * Real.exp (f a)) ^ l * (∑ a ∈ s, w a * Real.exp (g a)) ^ (1 - l) := by
-  have := sum_mul_rpow_mul_rpow_le s w (fun a => Real.exp (f a)) (fun a => Real.exp (g a)) hw
-    (fun a _ => (Real.exp_pos _).le) (fun a _ => (Real.exp_pos _).le) h0 h1
-  refine le_of_eq_of_le (Finset.sum_congr rfl fun a _ => ?_) this
-  rw [← Real.exp_mul, ← Real.exp_mul, ← Real.exp_add, mul_comm (f a), mul_comm (g a)]
 
 /-- **Hölder's inequality with bounded weights:** if `x a ≥ 0`, `0 ≤ w a ≤ b` and the weights have a
 sum of at most `t`, then `∑ a, w a * x a ≤ t ^ (1 - 1/p) * (b * ∑ a, x a ^ p) ^ (1/p)` for
