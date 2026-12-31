@@ -202,7 +202,7 @@ private lemma prefixSecondMoment_le_succ {r : ℕ} {h : (Fin r → E) → ℝ} (
       (M ^ 2) (ae_of_all _ fun u => sq_prefixCondMean_le τ hM ⟨k, by omega⟩ u)
   have hcm : Measurable fun u => prefixCondMean τ r h ⟨k + 1, by omega⟩ u ^ 2 :=
     (measurable_prefixCondMean τ hh _).pow_const 2
-  have hmp := measurePreserving_finSnoc fun _ : Fin (k + 1) => τ
+  have hmp := Measure.measurePreserving_finSnoc_castSucc fun _ : Fin (k + 1) => τ
   have hi_r := hmp.integrable_comp_of_integrable <|
     .of_bound hcm.aestronglyMeasurable (M ^ 2)
       (ae_of_all _ (sq_prefixCondMean_le τ hM ⟨k + 1, by omega⟩))
