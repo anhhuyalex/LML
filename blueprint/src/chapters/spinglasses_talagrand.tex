@@ -1416,7 +1416,7 @@ which gives the uniform moment bounds of Theorem~\ref{thm:sg-tal:overlap-conc}.
         ProbabilityTheory.gaussianPDFReal_zero_one_mul_exp_sq_add_mul,
         ProbabilityTheory.integral_exp_mul_sq_gaussianReal,
         ProbabilityTheory.integrable_exp_mul_sq_gaussianReal,
-        SpinGlasses.integral_exp_sq_le_of_mgf_le,
+        ProbabilityTheory.HasSubgaussianMGF.integral_exp_mul_sq_le,
         SpinGlasses.sum_sum_exp_overlap_site,
         SpinGlasses.sum_sum_decoupled_overlap_exp,
         SpinGlasses.integral_decoupled_pair_exp,
@@ -1458,6 +1458,7 @@ because $\sum_{s,t=\pm1}e^{(s+t)y+ust}=2e^u\cosh2y+2e^{-u}=4\cosh^2y\,(\cosh u+\
 \[
 \mathbb{E}\,\langle e^{\theta X^2/2}\rangle=\mathbb{E}_g\,\mathbb{E}\,\langle e^{\sqrt\theta\,gX}\rangle\le\mathbb{E}_g\,e^{N\theta g^2/2}=(1-N\theta)^{-1/2}\qquad(N\theta<1).
 \]
+In Lean this step is Tau Ceti's bound for the square of a sub-Gaussian variable. It is applied to $X$ under the law of the two replicas averaged over the disorder, where $X$ is sub-Gaussian with parameter $N$ by Step~3.
 \emph{Step 5.} With $\theta=2\lambda/N$ one has $\theta X^2/2=\lambda N(R_{1,2}-q)^2$ and $1-N\theta=1-2\lambda$, which is the claim.
 \emph{Step 6 (general form).} Steps 1--5 use only that the $Y_i$ are independent with $\mathbb{E}\tanh^2Y_i=q$, so they prove the general form directly (\texttt{integral\_decoupled\_exp\_overlap\_sq\_le\_of\_law}). The statement for $Y_i=\varphi(x_i)$ with i.i.d.\ data $x_i$ of law $\nu$ reduces to it by the image-measure formula $\nu^{\otimes N}\circ(\varphi^{\otimes N})^{-1}=(\nu\circ\varphi^{-1})^{\otimes N}$ (\texttt{integral\_decoupled\_map}); for a random external field the data are the pairs $(h_i,z_i)$, and $\mu^{\otimes N}\otimes\gamma^{\otimes N}$ is identified with $(\mu\otimes\gamma)^{\otimes N}$ (\texttt{integral\_decoupled\_random\_field\_map}).
 \emph{Formalization note.} The fixed-point equation is a hypothesis; only existence of a solution is formalized (Theorem~\ref{thm:sg-tal:fixed-point}, Remark~\ref{rem:sg-tal:fixed-point-scope}).

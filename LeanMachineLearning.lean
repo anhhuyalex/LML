@@ -218,6 +218,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.DensityOneConvergence
 public import LeanMachineLearning.ForMathlib.Analysis.Fourier.StrongSzego
 public import LeanMachineLearning.ForMathlib.Analysis.Fourier.ToeplitzHolomorphicSymbol
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.AdjointDeriv
+public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDotProduct
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDrift
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.GramIsometry
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.GramSchmidtExpansion
@@ -429,7 +430,10 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.LoomisWhitney
 public import LeanMachineLearning.ForMathlib.Combinatorics.OddTreeAmplitude
 public import LeanMachineLearning.ForMathlib.Combinatorics.ParityCheckGas
 public import LeanMachineLearning.ForMathlib.Combinatorics.Pseudodimension
+public import LeanMachineLearning.ForMathlib.Combinatorics.SetFamily.HammingNeighbourhood
 public import LeanMachineLearning.ForMathlib.Combinatorics.SetFamily.LogSupermodularCopies
+public import LeanMachineLearning.ForMathlib.Combinatorics.SetFamily.SimplicialOrder
+public import LeanMachineLearning.ForMathlib.Combinatorics.SetFamily.VertexIsoperimetry
 public import LeanMachineLearning.ForMathlib.Combinatorics.SetFamily.WeightedVertexIsoperimetry
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.BallCard
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.BallTree
@@ -2108,6 +2112,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Alm
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureLimit
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AzumaPredictable
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.ExponentialGap
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.GaussianTail
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.HoeffdingLogSumExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.HoeffdingSharp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.LogSumExp
@@ -2233,6 +2238,8 @@ public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.Symmetrize
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.TwoResolventEquivalent
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.WignerTraceNormalApproximation
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.WishartLogDet
+public import LeanMachineLearning.ForMathlib.Probability.RandomProjection.ImageLengthIncrements
+public import LeanMachineLearning.ForMathlib.Probability.RandomProjection.MatrixDeviation
 public import LeanMachineLearning.ForMathlib.Probability.RandomProjection.SubGaussianRows
 public import LeanMachineLearning.ForMathlib.Probability.RegressionLowerBound
 public import LeanMachineLearning.ForMathlib.Probability.Reliability

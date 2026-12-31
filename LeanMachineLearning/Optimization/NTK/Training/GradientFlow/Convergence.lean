@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDotProduct
 import LeanMachineLearning.Optimization.NTK.Training.GradientFlow.Dynamics
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
@@ -87,7 +88,7 @@ theorem deriv_norm_sq_timeVarying_ode
   rw [h_symm, ← two_mul] at h_inner
   have h_dot : ⟪r t, WithLp.toLp 2 (-(m : ℝ)⁻¹ • (K t *ᵥ (r t).ofLp))⟫ =
       -(m : ℝ)⁻¹ * ((r t).ofLp ⬝ᵥ (K t *ᵥ (r t).ofLp)) := by
-    rw [real_inner_eq_dotProduct, WithLp.ofLp_toLp, dotProduct_smul, smul_eq_mul]
+    rw [EuclideanSpace.real_inner_eq_dotProduct, WithLp.ofLp_toLp, dotProduct_smul, smul_eq_mul]
   rw [h_dot] at h_inner
   have h_norm_sq : (fun s => ‖r s‖ ^ 2) = (fun s => ⟪r s, r s⟫) := by
     ext s

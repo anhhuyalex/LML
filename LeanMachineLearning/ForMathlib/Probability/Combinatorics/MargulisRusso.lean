@@ -129,6 +129,11 @@ private theorem setBernoulli_real_singleton_image [Countable ι] (p : I) (q : u 
 
 end Cube
 
+/-- A function `s → Bool` is determined by the set of elements of `s` where it is true. -/
+private theorem injective_image_val_setOf_eq_true (s : Set ι) :
+    Injective fun q : s → Bool => Subtype.val '' {i | q i = true} := fun _ _ h =>
+  funext fun i => Bool.eq_iff_iff.2 (Set.ext_iff.1 (image_injective.2 Subtype.val_injective h) i)
+
 variable [Countable ι]
 
 /-- **The probability of a family of sets as a multilinear extension**: for `u` finite, `ℙ_p(S)`
@@ -140,8 +145,7 @@ theorem setBernoulli_real_eq_multilinearExtension [DecidableEq ι] (u : Finset �
       (fun q : u → Bool => S.indicator 1 (Subtype.val '' {i | q i = true})) fun _ => (p : ℝ) := by
   classical
   set img : (u → Bool) → Set ι := fun q => Subtype.val '' {i | q i = true} with himg
-  have hinj : Injective img := fun q r h => funext fun i =>
-    Bool.eq_iff_iff.2 (Set.ext_iff.1 (image_injective.2 Subtype.val_injective h) i)
+  have hinj : Injective img := injective_image_val_setOf_eq_true _
   have hS : {s ∈ S | s ⊆ (u : Set ι)} = ⋃ q ∈ (univ : Finset (u → Bool)), {img q} ∩ S := by
     ext s
     simp only [Set.mem_ofPred_eq, Finset.mem_univ, mem_iUnion, mem_inter_iff, mem_singleton_iff,
@@ -194,9 +198,7 @@ theorem integral_setBernoulli {E : Type*} [NormedAddCommGroup E] [NormedSpace �
     ∫ s, f s ∂setBer((u : Set ι), p) = ∫ q : u → Bool,
       f (Subtype.val '' {i | q i = true}) ∂Measure.pi fun _ => Ber(true, false, p) := by
   have hg : MeasurableEmbedding fun q : u → Bool => Subtype.val '' {i | q i = true} :=
-    ⟨fun q r h => funext fun i =>
-      Bool.eq_iff_iff.2 (Set.ext_iff.1 (image_injective.2 Subtype.val_injective h) i),
-      .of_discrete, fun _ _ => (toFinite _).measurableSet⟩
+    ⟨injective_image_val_setOf_eq_true _, .of_discrete, fun _ _ => (toFinite _).measurableSet⟩
   rw [← hg.integral_map]
   congr 1
   ext S hS

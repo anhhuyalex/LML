@@ -1579,7 +1579,7 @@ For an isomorphism $T\colon F\to H$, orthogonality in $H$ gives
 $\mathbb E\big\|\sum_iX_i\big\|^2\le\|T^{-1}\|^2\sum_i\mathbb E|TX_i|^2\le\|T^{-1}\|^2\|T\|^2\sum_i\mathbb E\|X_i\|^2$. Take the infimum over $T$.
 \end{proof}
 
-\section{Gaussian projections of arbitrary sets (Sections~5.6 and~13.6)}\label{sec:boucheron:set-projections}
+\section{Random projections of arbitrary sets (Sections~5.6 and~13.6)}\label{sec:boucheron:set-projections}
 
 Let $G$ be a $d\times D$ matrix with independent standard Gaussian entries and let $W=d^{-1/2}G$. The Johnson--Lindenstrauss lemma says that $W$ almost preserves the distances of the points of a finite set $A\subset\mathbb R^D$ if $d$ is large compared with $\log|A|$. This section has a version for arbitrary sets. As in the book, $W$ is an $\varepsilon$-isometry on $A$ if $\big|\|W(a-a')\|^2-\|a-a'\|^2\big|\le\varepsilon\|a-a'\|^2$ for all $a,a'\in A$.
 
@@ -1646,12 +1646,97 @@ The increments $\langle u-v,g\rangle$ are sub-Gaussian with the variance proxy $
 \begin{remark}[Comparison with the book]\label{rem:boucheron:klartag-mendelson}
 \litsource{Boucheron--Lugosi--Massart, Theorem~13.15, Lemmas~13.12 and~13.16, Proposition~13.17 and Exercise~13.26}
 For a set $T$ of unit vectors $N(T,x)=1$ for $x\ge1$, so the integral in Lemma~\ref{lem:boucheron:width-entropy} runs over $(0,1)$, as in the definition of $\gamma(T)$ in the book, and $w\le9\gamma(T)$. The condition of Theorem~\ref{thm:boucheron:klartag-mendelson} therefore holds if
-$d\ge\kappa\varepsilon^{-2}\big(\gamma(T)^2+\log\frac2\delta\big)$ with a universal constant $\kappa$, which is Theorem~13.15 for Gaussian entries. The bound by the width is stronger, because the entropy integral can be much larger than the width. The proof in the book splits $T$ at the scale where the entropy is $d$ and uses chaining twice. It also covers random signs in place of Gaussian variables. That case is not formalized here.
+$d\ge\kappa\varepsilon^{-2}\big(\gamma(T)^2+\log\frac2\delta\big)$ with a universal constant $\kappa$, which is Theorem~13.15 for Gaussian entries. The bound by the width is stronger, because the entropy integral can be much larger than the width. The proof in the book splits $T$ at the scale where the entropy is $d$ and uses chaining twice. It also covers random signs in place of Gaussian variables. This case is contained in Theorem~\ref{thm:boucheron:klartag-mendelson-subgaussian}.
+\end{remark}
+
+The remaining statements of this section are for rows that need not be Gaussian. Let $X_1,\dots,X_d$ be independent random vectors in a real inner product space $E$, possibly of infinite dimension. Suppose that for every unit vector $u$ the variables $\langle X_i,u\rangle$ are sub-Gaussian with the variance proxy $c$ and have second moment $1$. Then $c\ge1$ unless $E=0$ or $d=0$. Rows with independent entries that have second moment $1$ and the variance proxy $c$ are an example. For standard Gaussian entries and for random signs $c=1$. Let
+\[
+N(x)=\Big(\sum_{i=1}^d\langle X_i,x\rangle^2\Big)^{1/2}.
+\]
+
+\begin{lemma}[Gaussian tails give sub-Gaussian variables]\label{lem:boucheron:gaussian-tail-subgaussian}
+  \lean{ProbabilityTheory.integrable_sq_and_integral_sq_le_of_measureReal_abs_ge_le, ProbabilityTheory.hasSubgaussianMGF_sub_integral_of_measureReal_abs_ge_le}
+  \leanok
+\litsource{Vershynin, \emph{High-Dimensional Probability} (2018), Proposition~2.5.2 and Lemma~2.6.8, without the constants. For centered variables see also Boucheron--Lugosi--Massart, Theorem~2.1}
+Let $b>0$ and $\mathbb P(|Y|\ge t)\le Ce^{-bt^2}$ for all $t>0$. Then $\mathbb EY^2\le\frac2b\log(1+C)$, and $Y-\mathbb EY$ is sub-Gaussian with the variance proxy $\frac1b\big(2+16\log(1+C)\big)$. The mean of $Y$ need not be $0$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Integration of the tail gives $\mathbb Ee^{bY^2/2}\le1+C$. The first bound follows from Jensen's inequality. In particular $\frac b2(\mathbb EY)^2\le\log(1+C)$. Since $(Y-\mathbb EY)^2\le2Y^2+2(\mathbb EY)^2$, this gives $\mathbb E\exp\big(\frac b4(Y-\mathbb EY)^2\big)\le(1+C)^2$. A centered variable with a quadratic exponential moment is sub-Gaussian.
+\end{proof}
+
+\begin{theorem}[Increments of the length of a random image]\label{thm:boucheron:image-length-increments}
+  \lean{ProbabilityTheory.one_le_of_isotropic, ProbabilityTheory.measureReal_le_abs_sqrt_sum_inner_sq_sub_sqrt_le, ProbabilityTheory.measureReal_mul_norm_sub_le_abs_sqrt_sub_sqrt_le, ProbabilityTheory.hasSubgaussianMGF_sqrt_sum_inner_sq_sub, ProbabilityTheory.measureReal_mul_lt_abs_sqrt_sub_mul_norm_le, ProbabilityTheory.abs_integral_sqrt_sum_inner_sq_sub_le}
+  \leanok
+  \uses{lem:boucheron:gaussian-tail-subgaussian}
+\litsource{Vershynin, \emph{High-Dimensional Probability} (2018), Theorem~9.1.3, without the constants. It replaces Lemmas~13.12 and~13.16 of Boucheron--Lugosi--Massart}
+Let $t>0$. For unit vectors $u\ne v$,
+\[
+\mathbb P\big(|N(u)-\sqrt d|\ge t\big)\le2e^{-t^2/(36c^2)},\qquad
+\mathbb P\big(|N(u)-N(v)|\ge t\|u-v\|\big)\le6e^{-t^2/(540c^2)}.
+\]
+If $c>0$, then for all $x,y\in E$ the variable $N(x)-N(y)$, minus its mean, is sub-Gaussian with the variance proxy $(171\,c\,\|x-y\|)^2$, and $\big|\mathbb EN(x)-\sqrt d\,\|x\|\big|\le12c\|x\|$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Bernstein's inequality for the centered squares $\langle X_i,u\rangle^2-1$ bounds the tail of $N(u)^2-d$. If $|N(u)-\sqrt d|\ge t$, then $|N(u)^2-d|\ge\max(t\sqrt d,t^2)$. This proves the first bound.
+
+For the second bound let $p=\frac{u-v}{\|u-v\|}$ and $q=\frac{u+v}2$. If $t^2\ge2d$, use $|N(u)-N(v)|\le N(u-v)=\|u-v\|N(p)$ and Bernstein's inequality for $N(p)^2-d$. Let $t^2\le2d$. Then
+\[
+\big(N(u)-N(v)\big)\big(N(u)+N(v)\big)=2\|u-v\|\sum_{i=1}^d\langle X_i,p\rangle\langle X_i,q\rangle .
+\]
+Outside an event of probability at most $2e^{-d/(144c^2)}\le2e^{-t^2/(288c^2)}$ the factor $N(u)+N(v)$ is at least $\frac{\sqrt d}2$. The vectors $p$ and $q$ are orthogonal, so $\|p+q\|=\|p-q\|$, and by polarization the last sum is $\frac14$ of the difference of two sums of centered squares. Bernstein's inequality for both of them gives the bound.
+
+By Lemma~\ref{lem:boucheron:gaussian-tail-subgaussian} the centered variables $N(v)$ and $N(u)-N(v)$ are sub-Gaussian with the variance proxies $(35c)^2$ and $(136\,c\,\|u-v\|)^2$. For general vectors let $x=\|x\|u$ and $y=\|y\|v$ with $\|x\|\le\|y\|$. Then
+\[
+N(x)-N(y)=\|x\|\big(N(u)-N(v)\big)-\big(\|y\|-\|x\|\big)N(v),
+\]
+and both $\|x\|\|u-v\|$ and $\|y\|-\|x\|$ are at most $\|x-y\|$.
+\end{proof}
+
+\begin{theorem}[Matrix deviation inequality]\label{thm:boucheron:matrix-deviation}
+  \lean{ProbabilityTheory.measureReal_exists_lt_abs_sqrt_sum_inner_sq_sub_le}
+  \leanok
+  \uses{thm:boucheron:image-length-increments}
+\litsource{Vershynin, \emph{High-Dimensional Probability} (2018), Theorem~9.1.1 and Exercise~9.1.8, there with the Gaussian width in place of the entropy integral and without the constants}
+Let $T\subset E$ be any set, let $\|x\|\le R$ for all $x\in T$, and let $I\ge\int_0^\infty\sqrt{\log N(T,r)}\,dr$, where $N(T,r)$ is the covering number for balls with arbitrary centres. For $t\ge1$, with probability at least $1-4e^{-t^2}$,
+\[
+\big|N(x)-\sqrt d\,\|x\|\big|\le10260\,c\,(I+tR)\qquad\text{for all }x\in T.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The set $T$ is totally bounded, since its entropy integral is finite, and $N$ is continuous. So $T$ may be replaced by a countable dense subset. Fix a point $x_0$ of it. The chaining tail inequality for the process $N(x)-\mathbb EN(x)$ and for its negative bounds $|N(x)-\mathbb EN(x)-N(x_0)+\mathbb EN(x_0)|$ for all $x$. Theorem~\ref{thm:boucheron:image-length-increments} for the single vector $x_0$ and for the two means completes the proof.
+\end{proof}
+
+\begin{theorem}[Klartag--Mendelson, sub-Gaussian rows]\label{thm:boucheron:klartag-mendelson-subgaussian}
+  \lean{ProbabilityTheory.one_sub_le_measureReal_forall_abs_average_inner_sq_sub_le_of_lintegral, ProbabilityTheory.isotropic_rows_of_iIndepFun_entries, ProbabilityTheory.one_sub_le_measureReal_forall_abs_average_mulVec_sq_sub_le_of_lintegral}
+  \leanok
+  \uses{thm:boucheron:matrix-deviation}
+\litsource{Boucheron--Lugosi--Massart, Theorem~13.15 (Klartag and Mendelson, 2005), there for independent entries that are standard Gaussian or random signs, and without the constant}
+Let $d\ge1$, let $A\subset E$ be any set, and let $I$ be at least the entropy integral of the set $T$ of the normalized differences of its points. Let $\varepsilon\le1$ and $\delta>0$. If
+\[
+\varepsilon\sqrt d\ge30780\,c\,\Big(I+\sqrt{\log\tfrac4\delta}\Big),
+\]
+then with probability at least $1-\delta$
+\[
+\Big|\frac1d\sum_{i=1}^d\langle X_i,a-a'\rangle^2-\|a-a'\|^2\Big|\le\varepsilon\|a-a'\|^2\qquad\text{for all }a,a'\in A.
+\]
+In particular, this holds for a $d\times D$ matrix with independent entries that have second moment $1$ and the variance proxy $c$.
+\end{theorem}
+\begin{proof}
+  \leanok
+We may assume $\delta\le1$. Apply Theorem~\ref{thm:boucheron:matrix-deviation} to $T$ with $R=1$ and $t=\sqrt{\log(4/\delta)}\ge1$. With probability at least $1-\delta$ all $u\in T$ satisfy $|N(u)-\sqrt d|\le\frac\varepsilon3\sqrt d$, and then $|N(u)^2/d-1|\le\varepsilon$.
+\end{proof}
+
+\begin{remark}[The proof in the book]\label{rem:boucheron:matrix-deviation-proof}
+\litsource{Boucheron--Lugosi--Massart, Lemmas~13.12 and~13.16, Proposition~13.17}
+The book applies chaining to $\|W(\alpha)\|^2$ above the scale where the entropy is $d$, and to $\|W(\alpha)\|$ below it. The increments of the square are sub-gamma only. The increments of $\|W(\alpha)\|$ itself are sub-Gaussian at all scales, by Theorem~\ref{thm:boucheron:image-length-increments}, so one application of chaining is enough and the splitting is not needed. The concentration of $\sup_\alpha\|W(\alpha)\|$ around its mean, which the book takes from Theorem~5.10, is not needed either. Therefore the entries need not be Gaussian variables or random signs.
 \end{remark}
 
 \section{Vertex isoperimetry in the hypercube (Section~7.3)}\label{sec:boucheron:harper}
 
-Let $S$ be a finite set with $n$ elements. Points of the hypercube are subsets $t\subseteq S$, and the Hamming distance is $|t\mathbin{\triangle} u|$. For a family $\mathcal A$ of subsets of $S$ let $\mathcal A^{(r)}$ be the family of the sets at distance at most $r$ from $\mathcal A$, and let $\partial_V\mathcal A=\mathcal A^{(1)}\setminus\mathcal A$ be the vertex boundary. The book proves none of the statements in this section. It refers to Harper and to Bollob\'as and Leader. The proof here is a direct induction. It gives the inequality for the sizes of balls, with linear interpolation between them, but not the optimal value for every cardinality that Theorem~7.6 of the book states with the simplicial order.
+Let $S$ be a finite set with $n$ elements. Points of the hypercube are subsets $t\subseteq S$, and the Hamming distance is $|t\mathbin{\triangle} u|$. For a family $\mathcal A$ of subsets of $S$ let $\mathcal A^{(r)}$ be the family of the sets at distance at most $r$ from $\mathcal A$, and let $\partial_V\mathcal A=\mathcal A^{(1)}\setminus\mathcal A$ be the vertex boundary. The book proves none of the statements in this section. It refers to Harper and to Bollob\'as and Leader, and it describes a proof of Theorem~7.6 in Exercises~7.11--7.13. There are two results here. The first one is a direct induction for weighted counts. It gives the inequality for the sizes of balls, with linear interpolation between them. The second one is Theorem~7.6 for families of every size, at the end of the section.
 
 Let $p_i,q_i\ge0$ for $i\in S$. The weight of $t$ is $w(t)=\prod_{i\in t}p_i\prod_{i\in S\setminus t}q_i$. Let $M_k$ be the total weight of the sets with $k$ elements, and $F_k=M_0+\dots+M_{k-1}$. For $q_i=1-p_i$ this is a product measure and $M_k=\mathbb P(N=k)$ for the number $N$ of successes. For $p_i=q_i=1$ it is the counting measure and $M_k=\binom nk$.
 
@@ -1707,6 +1792,87 @@ Let the random set $t$ contain the elements $i\in S$ independently with probabil
   \uses{thm:boucheron:weighted-harper}
 Take $q_i=1-p_i$ in Theorem~\ref{thm:boucheron:weighted-harper}.
 \end{proof}
+
+\begin{definition}[The simplicial order]\label{def:boucheron:simplicial-order}
+  \lean{Finset.simplicialKey, Finset.simplicialKey_def, Finset.simplicialKey_injective, Finset.simplicialKey_lt_iff}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Section~7.3}
+Let the elements of $S$ be linearly ordered. For $t,u\subseteq S$ let $t\prec u$ if $|t|<|u|$, or if $|t|=|u|$, $t\ne u$, and the largest element of $t\mathbin{\triangle}u$ belongs to $t$. A family $\mathcal S$ of subsets of $S$ is an \emph{initial segment} if $u\prec t\in\mathcal S$ and $u\subseteq S$ imply $u\in\mathcal S$.
+\end{definition}
+
+The book uses the smallest element in place of the largest one. This is the same order after reversing the order of $S$. The balls $\{|t|<k\}$ are initial segments.
+
+\begin{lemma}[Initial segments]\label{lem:boucheron:initial-segments}
+  \lean{Finset.exists_initSeg_card_eq, Finset.subset_total_of_initSeg, Finset.sum_lt_sum_of_initSeg}
+  \leanok
+\litsource{Not stated in Boucheron--Lugosi--Massart; used in Exercises~7.11 and~7.12}
+Let a finite set $P$ be ordered by an injective map to a linear order. There is an initial segment of $P$ of every size up to $|P|$, and of two initial segments one contains the other. If $g$ is strictly increasing on $P$ and $\mathcal S$ is an initial segment, then $\sum_{t\in\mathcal S}g(t)<\sum_{t\in\mathcal T}g(t)$ for every other $\mathcal T\subseteq P$ of the same size.
+\end{lemma}
+\begin{proof}
+  \leanok
+For the last claim, every element of $\mathcal S\setminus\mathcal T$ is before every element of $\mathcal T\setminus\mathcal S$, and the two sets have the same size.
+\end{proof}
+
+\begin{lemma}[Neighbourhoods of initial segments]\label{lem:boucheron:initial-segment-neighbourhood}
+  \lean{Finset.mem_filter_symmDiff_le_one_of_simplicialKey_lt}
+  \leanok
+  \uses{def:boucheron:simplicial-order}
+\litsource{Not stated in Boucheron--Lugosi--Massart; used in Exercise~7.11}
+If $\mathcal S$ is an initial segment of the simplicial order, then $\mathcal S^{(1)}$ is one too.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $t=v\cup\{a\}$ with $v\in\mathcal S$ and $a\notin v$, and let $u\prec t$ with $v\preceq u$. If $|u|=|v|$, remove any element from $u$. The result is before $v$. If $|u|=|v|+1$, remove the smallest element of $u$. The result is before $t\setminus\{a\}=v$ or equal to it.
+\end{proof}
+
+\begin{lemma}[Neighbourhoods and one coordinate]\label{lem:boucheron:neighbourhood-halves}
+  \lean{Finset.nonMemberSubfamily_filter_symmDiff_le_one, Finset.memberSubfamily_filter_symmDiff_le_one, Finset.filter_symmDiff_le_add_one, Finset.union_filter_symmDiff_eq_one}
+  \leanok
+\litsource{Not stated in Boucheron--Lugosi--Massart; used in Exercise~7.11}
+Let $a\in S$, and let $\mathcal A_0=\{t\in\mathcal A:a\notin t\}$ and $\mathcal A_1=\{t\setminus\{a\}:a\in t\in\mathcal A\}$, as families of subsets of $S\setminus\{a\}$. Then
+\[
+(\mathcal A^{(1)})_0=(\mathcal A_0)^{(1)}\cup\mathcal A_1,\qquad(\mathcal A^{(1)})_1=(\mathcal A_1)^{(1)}\cup\mathcal A_0 .
+\]
+Moreover, $\mathcal A^{(r+1)}=(\mathcal A^{(r)})^{(1)}$ and $\mathcal A^{(1)}=\mathcal A\cup\partial_V\mathcal A$.
+\end{lemma}
+\begin{proof}
+  \leanok
+A set without $a$ at distance at most $1$ from $u\ni a$ is $u\setminus\{a\}$.
+\end{proof}
+
+\begin{theorem}[Harper's vertex isoperimetric theorem]\label{thm:boucheron:harper}
+  \lean{Finset.card_filter_symmDiff_le_one_le_of_initSeg, Finset.card_filter_symmDiff_le_le_of_initSeg, Finset.card_filter_symmDiff_eq_one_le_of_initSeg}
+  \leanok
+  \uses{def:boucheron:simplicial-order}
+\litsource{Boucheron--Lugosi--Massart, Theorem~7.6 (Harper, 1966); for distance $r$ see the text before Corollary~7.7}
+Let $\mathcal S$ be an initial segment of the simplicial order on the subsets of $S$, and let $\mathcal A$ be a family of subsets of $S$. If $|\mathcal S|\le|\mathcal A|$, then $|\mathcal S^{(r)}|\le|\mathcal A^{(r)}|$ for all $r\ge0$. If $|\mathcal S|=|\mathcal A|$, then $|\partial_V\mathcal S|\le|\partial_V\mathcal A|$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:boucheron:initial-segments, lem:boucheron:initial-segment-neighbourhood, lem:boucheron:neighbourhood-halves}
+This follows Exercises~7.11--7.13 of the book. The other statements follow from the one for $|\mathcal S|=|\mathcal A|$ and $r=1$, by Lemma~\ref{lem:boucheron:initial-segment-neighbourhood} and Lemma~\ref{lem:boucheron:neighbourhood-halves}. Use induction on $S$.
+
+\emph{Compression.} Let $a\in S$ and let $\mathcal C$ be the family for which $\mathcal C_0$ and $\mathcal C_1$ are the initial segments with $|\mathcal C_0|=|\mathcal A_0|$ and $|\mathcal C_1|=|\mathcal A_1|$. The families $(\mathcal C_0)^{(1)}$ and $\mathcal C_1$ are initial segments, so one contains the other. By the induction hypothesis
+\[
+|(\mathcal C^{(1)})_0|=\max\big(|(\mathcal C_0)^{(1)}|,|\mathcal C_1|\big)\le\max\big(|(\mathcal A_0)^{(1)}|,|\mathcal A_1|\big)\le|(\mathcal A^{(1)})_0| .
+\]
+The same holds for the other half, so $|\mathcal C^{(1)}|\le|\mathcal A^{(1)}|$.
+
+\emph{Iteration.} Let $g(t)$ be the number of subsets of $S$ before $t$. Among the families $\mathcal B$ with $|\mathcal B|=|\mathcal A|$ and $|\mathcal B^{(1)}|\le|\mathcal A^{(1)}|$ take one with the smallest sum $\sum_{t\in\mathcal B}g(t)$. By the first step and Lemma~\ref{lem:boucheron:initial-segments}, $\mathcal B_0$ and $\mathcal B_1$ are initial segments for every $a\in S$.
+
+\emph{Conclusion.} Let $x\prec y$ with $y\in\mathcal B$ and $x\notin\mathcal B$. No $a\in S$ belongs to both sets or to neither, so $x=S\setminus y$. Hence there is at most one such pair, $y$ is the next set after $x$, and $\mathcal B'=(\mathcal B\setminus\{y\})\cup\{x\}$ is the initial segment of size $|\mathcal A|$. Let $m$ be the smallest element of $S$.
+\begin{itemize}
+\item If $m\in x$, then $\mathcal B'^{(1)}\subseteq\mathcal B^{(1)}$. Indeed, $x$ and its neighbour $x\cup\{j\}$ are neighbours of $x\setminus\{m\}$ and $(x\cup\{j\})\setminus\{m\}$, which are before $x$, and $x\setminus\{j\}$ is itself before $x$.
+\item If $m\notin x$, then $y=\{m\}$ and $|x|\le1$. For $x=\emptyset$ this holds because $\{m\}$ comes after $x$. Otherwise let $w$ be $x$ with its smallest element replaced by $m$. It comes after $x$, so $y\preceq w$ and $|y|=|x|$. If $x$ had a second element, then comparing $y$ with $x$ and with $w$ would give a contradiction. Therefore $\mathcal B^{(1)}$ contains all subsets of $S$.
+\end{itemize}
+\end{proof}
+
+\begin{remark}[The last step in Exercise~7.13 of the book]\label{rem:boucheron:harper-exercise}
+  \lean{Finset.card_filter_symmDiff_eq_one_eq_of_fin_two}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~7.13}
+The book describes the families that no compression changes and that are not initial segments. It says that they have a larger boundary than the initial segment of the same size. For $n\le2$ the boundaries are equal. Take $S=\{0,1\}$ with $\mathcal B=\{\emptyset,\{0\}\}$ and $\mathcal S=\{\emptyset,\{1\}\}$. Both boundaries have two elements. The theorem needs only that the boundary is not smaller.
+\end{remark}
 
 \begin{remark}[Theorem~7.8 of the book is false as printed]\label{rem:boucheron:harper-counterexample}
   \lean{ProbabilityTheory.exists_isUpperSet_boundary_lt}
@@ -3205,6 +3371,7 @@ $F=\{0,-x\}$. Then $M=0$ and $Z=X$, but $(Z-\mathbb EZ)_+$ is not zero.
 \item Theorem~6.28: the range $\lambda<1/K$ of the first bound must be $\lambda\le K$ for $K<1$; see Remark~\ref{rem:boucheron:variance-proxy-conditions}.
 \item Theorem~6.29: the condition $W\ge0$ is missing; see Remark~\ref{rem:boucheron:variance-proxy-conditions}.
 \item Theorem~5.10: ``$A\subset\mathbb R^d$'' must be ``$A\subset\mathbb R^D$'', because $W$ is defined on $\mathbb R^D$.
+\item Exercise~7.13: the exceptional sets have a boundary that is not smaller, but for $n\le2$ it is not larger; see Remark~\ref{rem:boucheron:harper-exercise}.
 \item Theorem~7.8 is false for increasing sets, and with an inequality between the probabilities. It holds for decreasing sets, see Remark~\ref{rem:boucheron:harper-counterexample}.
 \item Proof of Theorem~9.8: the claim that $y\log y\le2^{k-1}$ implies $y\le2^k/k$ is false for $2\le k\le13$. The theorem is correct, with a smaller constant; see Remark~\ref{rem:boucheron:quantile-spacing}.
 \item After Corollary~9.12: the sum of the squared influences of the simple majority tends to $2/\pi$ and not to $(2/\pi)^2$; see Remark~\ref{rem:boucheron:majority-squared-influences}.

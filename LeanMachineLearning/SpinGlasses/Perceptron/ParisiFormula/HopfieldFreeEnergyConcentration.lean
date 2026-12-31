@@ -287,7 +287,7 @@ theorem exists_tendsto_integral_rademacher_isLUB.{u} (hb : 0 < b) {α : ℝ} (h�
     (e := fun s => b / 2 * s ^ 2) b hα (by fun_prop)
   obtain ⟨-, h2, h3⟩ := moments_rademacherMeasure
   have hs : ∀ᵐ y ∂rademacherMeasure, |y| = 1 :=
-    ae_eq_one_or_eq_neg_one_rademacherMeasure.mono fun _ hy => (abs_eq zero_le_one).2 hy
+    HasLaw.id.ae_norm_eq_one_of_rademacherMeasure
   refine ⟨Q, P, isLUB_image_sub_sq_div_iSup_teacherParisiValue hb hα.le hP hQ, fun M hM =>
     ⟨fun h => hlim h M hM, ?_, fun hX => ?_⟩⟩
   · exact tendsto_integral_abs_perceptronFreeEnergy_half_mul_sq_sub_of_abs_le hb.le hP hα hM

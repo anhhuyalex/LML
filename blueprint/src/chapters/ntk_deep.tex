@@ -24,7 +24,7 @@ The paper of Cho and Saul \cite{cho2009kernel} was not available, and its number
 \section{Gaussian vector algebra}\label{sec:ntkdeep:gaussianAlgebra}
 
 \begin{theorem}[Linear images of Gaussian vectors, Proposition~2.8]\label{thm:ntkdeep:linearImage}
-  \lean{NTK.real_inner_eq_dotProduct, ProbabilityTheory.map_mulVec_multivariateGaussian}
+  \lean{EuclideanSpace.real_inner_eq_dotProduct, ProbabilityTheory.map_mulVec_multivariateGaussian}
   \leanok
 \litsource{Li, Proposition~2.8}
 If $g\sim\mathcal N(\mu,S)$ with $S\succeq0$ and $A$ is a deterministic matrix, then $Ag\sim\mathcal N(A\mu,\,ASA^\top)$. The real inner product on a finite-dimensional Euclidean space is the dot product of the underlying coordinate vectors.

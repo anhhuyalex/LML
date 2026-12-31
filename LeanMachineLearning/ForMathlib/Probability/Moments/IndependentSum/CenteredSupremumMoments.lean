@@ -75,12 +75,10 @@ private theorem sqrt_sum_sq_sub_le {u v : ι → ℝ} (i : ι)
   rw [div_mul_eq_mul_div, le_div_iff₀ h0]
   linarith [Real.mul_self_sqrt hu]
 
-private theorem sq_iSup_sqrt {a : T → ℝ} (h0 : ∀ t, 0 ≤ a t) (hb : BddAbove (range a)) :
+private theorem sq_iSup_sqrt {a : T → ℝ} (h0 : ∀ t, 0 ≤ a t) :
     (⨆ t, √(a t)) ^ 2 = ⨆ t, a t := by
-  rcases isEmpty_or_nonempty T with hT | hT
-  · simp
-  rw [← Real.sqrt_monotone.map_ciSup_of_continuousAt Real.continuous_sqrt.continuousAt hb,
-    Real.sq_sqrt (Real.iSup_nonneg h0)]
+  simp only [Real.iSup_pow_of_ne_zero (fun t => Real.sqrt_nonneg (a t)) two_ne_zero,
+    Real.sq_sqrt (h0 _)]
 
 private theorem bddAbove_sum_sq {X : ι → Type*} {f : ∀ i, T → X i → ℝ}
     (hb : ∀ i y, BddAbove (range fun t => |f i t y|))
@@ -302,7 +300,7 @@ private theorem eLpNorm_iSup_sqrt_le (hf : ∀ i t, Measurable (f i t))
           (eLpNorm W (ENNReal.ofReal q) (Measure.pi P) ^ 2 + m)) ^ (1 / 2 : ℝ) := by
   classical
   have hsq (x : ∀ i, X i) := sq_iSup_sqrt (a := fun t => ∑ i, f i t (x i) ^ 2)
-    (fun t => Finset.sum_nonneg fun i _ => sq_nonneg _) (bddAbove_sum_sq hb x)
+    fun t => Finset.sum_nonneg fun i _ => sq_nonneg _
   have hU := measurable_iSup_sqrt hf
   have hU0 (x : ∀ i, X i) : 0 ≤ ⨆ t, √(∑ i, f i t (x i) ^ 2) :=
     Real.iSup_nonneg fun t => Real.sqrt_nonneg _
@@ -369,7 +367,7 @@ theorem eLpNorm_posPart_iSup_sum_sub_integral_le_of_centered (hf : ∀ i t, Meas
     exact ⟨∑ i, B i (x i), forall_mem_range.2 fun t => Finset.sum_le_sum fun i _ =>
       (le_abs_self _).trans (hB i (x i) (mem_range_self t))⟩
   have hsq (x : ∀ i, X i) := sq_iSup_sqrt (a := fun t => ∑ i, f i t (x i) ^ 2)
-    (fun t => Finset.sum_nonneg fun i _ => sq_nonneg _) (bddAbove_sum_sq hb x)
+    fun t => Finset.sum_nonneg fun i _ => sq_nonneg _
   have hU := measurable_iSup_sqrt hf
   have hU0 (x : ∀ i, X i) : 0 ≤ ⨆ t, √(∑ i, f i t (x i) ^ 2) :=
     Real.iSup_nonneg fun t => Real.sqrt_nonneg _

@@ -5,11 +5,9 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Combinatorics.SetFamily.HammingNeighbourhood
 public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.Algebra.Order.Field.Basic
-public import Mathlib.Combinatorics.SetFamily.Compression.Down
-public import Mathlib.Data.Finset.Powerset
-public import Mathlib.Order.SymmDiff
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Combinatorics.SetFamily.HarrisKleitman
 import Mathlib.Tactic.FieldSimp
@@ -29,6 +27,7 @@ at least the weight `M 0 + ⋯ + M (k - 1) + φ M k` with `φ ∈ [0, 1]`, then 
 most `1` from the family have at least the weight `M 0 + ⋯ + M k + φ M (k + 1)`. The family is a
 lower set, or it is arbitrary and `p = q`. The proof is an induction on `s`. It uses only that the
 sequence `M` is log-concave, which is also proved here.
+For the counting measure and families of every size see `VertexIsoperimetry.lean`.
 
 ## Main results
 
@@ -67,29 +66,14 @@ theorem sum_prod_mul_prod_sdiff_insert {a : ι} {s : Finset ι} (ha : a ∉ s)
     ∑ t ∈ 𝒜, (∏ i ∈ t, p i) * ∏ i ∈ insert a s \ t, q i =
       q a * ∑ t ∈ 𝒜.nonMemberSubfamily a, (∏ i ∈ t, p i) * ∏ i ∈ s \ t, q i +
         p a * ∑ t ∈ 𝒜.memberSubfamily a, (∏ i ∈ t, p i) * ∏ i ∈ s \ t, q i := by
-  rw [← sum_filter_add_sum_filter_not 𝒜 (fun t ↦ a ∉ t), mul_sum, mul_sum]
-  congr 1
-  · refine sum_congr rfl fun t ht ↦ ?_
-    have hat : a ∉ t := (mem_filter.1 ht).2
+  rw [sum_eq_sum_subfamily a, mul_sum, mul_sum]
+  congr 1 <;> refine sum_congr rfl fun t ht ↦ ?_
+  · have hat : a ∉ t := (mem_nonMemberSubfamily.1 ht).2
     rw [insert_sdiff_of_notMem _ hat, prod_insert fun h ↦ ha (mem_sdiff.1 h).1]
     ring
-  · refine sum_nbij' (fun t ↦ t.erase a) (fun t ↦ insert a t) ?_ ?_ ?_ ?_ ?_
-    · intro t ht
-      simp only [mem_filter, not_not] at ht
-      simp [mem_memberSubfamily, insert_erase ht.2, ht.1]
-    · intro t ht
-      simpa using (mem_memberSubfamily.1 ht).1
-    · intro t ht
-      simp only [mem_filter, not_not] at ht
-      exact insert_erase ht.2
-    · intro t ht
-      exact erase_insert (mem_memberSubfamily.1 ht).2
-    · intro t ht
-      simp only [mem_filter, not_not] at ht
-      rw [← mul_prod_erase t p ht.2, show insert a s \ t = s \ t.erase a by
-        ext i
-        by_cases hi : i = a <;> simp [hi, ha, ht.2]]
-      ring
+  · have hat : a ∉ t := (mem_memberSubfamily.1 ht).2
+    rw [prod_insert hat, insert_sdiff_insert, sdiff_insert_of_notMem ha]
+    ring
 
 /-- The total weight of the sets with `k + 1` elements, after adding an element. -/
 theorem sum_powersetCard_insert_succ {a : ι} {s : Finset ι} (ha : a ∉ s) (k : ℕ) :
@@ -326,49 +310,6 @@ private theorem sum_range_add_mul_le_of_recursion {M M' : ℕ → K} {c d a b α
     rw [hsum, hsucc, sum_range_succ _ (k + 1)]
     linear_combination key
 
-/-- The neighbourhood of a family contains, on both sides of the coordinate `a`, the neighbourhood
-of that half of the family and the other half. -/
-private theorem subset_subfamily_filter_symmDiff {a : ι} (ha : a ∉ s) {𝒜 : Finset (Finset ι)}
-    (h𝒜 : 𝒜 ⊆ (insert a s).powerset) :
-    ({t ∈ s.powerset | ∃ u ∈ 𝒜.nonMemberSubfamily a, #(t ∆ u) ≤ 1} ∪ 𝒜.memberSubfamily a ⊆
-      nonMemberSubfamily a {t ∈ (insert a s).powerset | ∃ u ∈ 𝒜, #(t ∆ u) ≤ 1}) ∧
-    ({t ∈ s.powerset | ∃ u ∈ 𝒜.memberSubfamily a, #(t ∆ u) ≤ 1} ∪ 𝒜.nonMemberSubfamily a ⊆
-      memberSubfamily a {t ∈ (insert a s).powerset | ∃ u ∈ 𝒜, #(t ∆ u) ≤ 1}) := by
-  have h1 {t : Finset ι} (ht : a ∉ t) : t ∆ insert a t = {a} := by
-    ext i
-    by_cases hi : i = a <;> simp [mem_symmDiff, hi, ht]
-  constructor <;> refine union_subset (fun t ht ↦ ?_) fun t ht ↦ ?_
-  · obtain ⟨hts, u, hu, htu⟩ := mem_filter.1 ht
-    have hts := mem_powerset.1 hts
-    exact mem_nonMemberSubfamily.2 ⟨mem_filter.2 ⟨mem_powerset.2 (hts.trans (subset_insert a s)),
-      u, (mem_nonMemberSubfamily.1 hu).1, htu⟩, fun h ↦ ha (hts h)⟩
-  · obtain ⟨ht, hat⟩ := mem_memberSubfamily.1 ht
-    exact mem_nonMemberSubfamily.2 ⟨mem_filter.2 ⟨mem_powerset.2
-      ((subset_insert a t).trans (mem_powerset.1 (h𝒜 ht))), _, ht, by simp [h1 hat]⟩, hat⟩
-  · obtain ⟨hts, u, hu, htu⟩ := mem_filter.1 ht
-    have hts := mem_powerset.1 hts
-    obtain ⟨hu, hau⟩ := mem_memberSubfamily.1 hu
-    have hat : a ∉ t := fun h ↦ ha (hts h)
-    have h2 : insert a t ∆ insert a u = t ∆ u := by
-      ext i
-      by_cases hi : i = a <;> simp [mem_symmDiff, hi, hat, hau]
-    exact mem_memberSubfamily.2 ⟨mem_filter.2 ⟨mem_powerset.2 (insert_subset_insert a hts), _, hu,
-      by rwa [h2]⟩, hat⟩
-  · obtain ⟨ht, hat⟩ := mem_nonMemberSubfamily.1 ht
-    exact mem_memberSubfamily.2 ⟨mem_filter.2 ⟨mem_powerset.2
-      (insert_subset (mem_insert_self a s) (mem_powerset.1 (h𝒜 ht))), t, ht, by
-        simp [symmDiff_comm _ t, h1 hat]⟩, hat⟩
-
-/-- Both halves of a family of subsets of `insert a s` are families of subsets of `s`. -/
-private theorem subfamily_subset_powerset {a : ι} {𝒜 : Finset (Finset ι)}
-    (h𝒜 : 𝒜 ⊆ (insert a s).powerset) :
-    𝒜.nonMemberSubfamily a ⊆ s.powerset ∧ 𝒜.memberSubfamily a ⊆ s.powerset := by
-  constructor <;> intro t ht
-  · obtain ⟨ht, hat⟩ := mem_nonMemberSubfamily.1 ht
-    exact mem_powerset.2 ((subset_insert_iff_of_notMem hat).1 (mem_powerset.1 (h𝒜 ht)))
-  · obtain ⟨ht, hat⟩ := mem_memberSubfamily.1 ht
-    exact mem_powerset.2 ((insert_subset_insert_iff hat).1 (mem_powerset.1 (h𝒜 ht)))
-
 /-- The induction step for families: `ℬ` is the heavier and `𝒞` the lighter half of the family, and
 `Y` is the weight of the part of the neighbourhood on the side of `𝒞`. -/
 private theorem sum_range_add_mul_le_of_halves (hp : ∀ i ∈ s, 0 ≤ p i) (hq : ∀ i ∈ s, 0 ≤ q i)
@@ -431,19 +372,20 @@ theorem sum_range_add_mul_le_sum_filter_symmDiff_le_one (hp : ∀ i ∈ s, 0 ≤
     have hne : 𝒜 = {∅} := (subset_singleton_iff.1 h𝒜).resolve_left fun h0 ↦ by simp [h0] at hpos
     simp [hM, hne, sum_range_succ', filter_singleton]
   | insert a s ha ih =>
-    have hp' : ∀ i ∈ s, 0 ≤ p i := fun i hi ↦ hp i (mem_insert_of_mem hi)
-    have hq' : ∀ i ∈ s, 0 ≤ q i := fun i hi ↦ hq i (mem_insert_of_mem hi)
-    have hpa : 0 ≤ p a := hp a (mem_insert_self a s)
-    have hqa : 0 ≤ q a := hq a (mem_insert_self a s)
-    obtain ⟨hs₀, hs₁⟩ := subfamily_subset_powerset h𝒜
-    obtain ⟨hN₀, hN₁⟩ := subset_subfamily_filter_symmDiff ha h𝒜
+    obtain ⟨hpa, hp'⟩ := (forall_mem_insert _ _ _).1 hp
+    obtain ⟨hqa, hq'⟩ := (forall_mem_insert _ _ _).1 hq
+    have hs₀ := nonMemberSubfamily_subset_powerset h𝒜
+    have hs₁ := memberSubfamily_subset_powerset h𝒜
+    have hN₀ := (nonMemberSubfamily_filter_symmDiff_le_one ha h𝒜).ge
+    have hN₁ := (memberSubfamily_filter_symmDiff_le_one ha h𝒜).ge
     have hmono {ℬ 𝒞 : Finset (Finset ι)} (h : ℬ ⊆ 𝒞) (h𝒞 : 𝒞 ⊆ s.powerset) :
         ∑ t ∈ ℬ, (∏ i ∈ t, p i) * ∏ i ∈ s \ t, q i ≤
           ∑ t ∈ 𝒞, (∏ i ∈ t, p i) * ∏ i ∈ s \ t, q i :=
       sum_le_sum_of_subset_of_nonneg h fun t ht _ ↦
         prod_mul_prod_sdiff_nonneg hp' hq' (mem_powerset.1 (h𝒞 ht))
-    obtain ⟨hP₀, hP₁⟩ := subfamily_subset_powerset (s := s)
-      (filter_subset (fun t ↦ ∃ u ∈ 𝒜, #(t ∆ u) ≤ 1) (insert a s).powerset)
+    have hP := filter_subset (fun t ↦ ∃ u ∈ 𝒜, #(t ∆ u) ≤ 1) (insert a s).powerset
+    have hP₀ := nonMemberSubfamily_subset_powerset hP
+    have hP₁ := memberSubfamily_subset_powerset hP
     have ih' : ∀ 𝒟 ∈ ({𝒜.nonMemberSubfamily a, 𝒜.memberSubfamily a} : Finset (Finset (Finset ι))),
         𝒟 ⊆ s.powerset ∧ (IsLowerSet (𝒟 : Set (Finset ι)) ∨ ∀ i ∈ s, p i = q i) := by
       simp only [mem_insert, mem_singleton, forall_eq_or_imp, forall_eq]
@@ -512,15 +454,10 @@ theorem sum_range_add_mul_le_sum_filter_symmDiff_le (hp : ∀ i ∈ s, 0 ≤ p i
   induction r with
   | zero => exact h.trans (hmono (hsub 0) (filter_subset _ _))
   | succ r ih =>
-    refine (sum_range_add_mul_le_sum_filter_symmDiff_le_one hp hq (filter_subset _ _)
+    rw [filter_symmDiff_le_add_one h𝒜]
+    exact sum_range_add_mul_le_sum_filter_symmDiff_le_one hp hq (filter_subset _ _)
       (hlow.imp_left fun h ↦ isLowerSet_filter_symmDiff h r)
-      (hpos.trans_le (hmono (hsub r) (filter_subset _ _))) hφ₀ hφ₁ ih).trans
-      (hmono (fun t ht ↦ ?_) (filter_subset _ _))
-    obtain ⟨hts, u, hu, htu⟩ := mem_filter.1 ht
-    obtain ⟨-, v, hv, huv⟩ := mem_filter.1 hu
-    refine mem_filter.2 ⟨hts, v, hv, ?_⟩
-    have := (card_le_card (symmDiff_triangle t u v)).trans (card_union_le _ _)
-    omega
+      (hpos.trans_le (hmono (hsub r) (filter_subset _ _))) hφ₀ hφ₁ ih
 
 /-- **The vertex boundary of a family as heavy as a ball.** Under the assumptions of
 `Finset.sum_range_add_mul_le_sum_filter_symmDiff_le_one`, if the weight of `𝒜` is
@@ -536,21 +473,9 @@ theorem sum_powersetCard_le_sum_filter_symmDiff_eq_one (hp : ∀ i ∈ s, 0 ≤ 
   have h1 := sum_range_add_mul_le_sum_filter_symmDiff_le_one hp hq h𝒜 hlow hpos (k := k) le_rfl
     zero_le_one (by rw [zero_mul, add_zero, h])
   rw [zero_mul, add_zero, sum_range_succ, ← h] at h1
-  have h2 : ({t ∈ s.powerset | ∃ u ∈ 𝒜, #(t ∆ u) ≤ 1} : Finset (Finset ι)) ⊆
-      𝒜 ∪ {t ∈ s.powerset \ 𝒜 | ∃ u ∈ 𝒜, #(t ∆ u) = 1} := by
-    intro t ht
-    obtain ⟨hts, u, hu, htu⟩ := mem_filter.1 ht
-    by_cases h𝒜t : t ∈ 𝒜
-    · exact mem_union_left _ h𝒜t
-    · refine mem_union_right _ (mem_filter.2 ⟨mem_sdiff.2 ⟨hts, h𝒜t⟩, u, hu, htu.antisymm ?_⟩)
-      exact card_pos.2 (ne_empty_iff_nonempty.1 fun h0 ↦
-        h𝒜t (by rwa [symmDiff_eq_bot.1 (show t ∆ u = ⊥ from h0)]))
-  have h3 := h1.trans (sum_le_sum_of_subset_of_nonneg h2 fun t ht _ ↦
-    prod_mul_prod_sdiff_nonneg hp hq (mem_powerset.1 (union_subset h𝒜
-      ((filter_subset _ _).trans sdiff_subset) ht)))
-  rw [sum_union (disjoint_left.2 fun t ht ht' ↦
-    (mem_sdiff.1 (mem_filter.1 ht').1).2 ht)] at h3
-  exact le_of_add_le_add_left h3
+  rw [← union_filter_symmDiff_eq_one h𝒜,
+    sum_union (disjoint_sdiff.mono_right (filter_subset _ _))] at h1
+  exact le_of_add_le_add_left h1
 
 /-- **Harper's theorem for the size of a ball.** If a nonempty family `𝒜` of subsets of a set with
 `n` elements has at least as many members as there are sets with less than `k` elements, then at

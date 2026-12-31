@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDotProduct
 import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LogDet
 import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.Ridge.RidgeEffectiveRegularization
 public import Mathlib.Algebra.Order.Star.Real
@@ -230,7 +231,7 @@ theorem l2_opNorm_inv_add_smul_one_le (hM : M.PosSemidef) (hlam : 0 < lam) :
     simp only [dotProduct, sq]
   have h2 : v.ofLp ⬝ᵥ w.ofLp ≤ ‖v‖ * ‖w‖ := by
     refine le_trans ?_ (real_inner_le_norm v w)
-    rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct_comm]
+    rw [EuclideanSpace.real_inner_eq_dotProduct]
   rcases (norm_nonneg w).eq_or_lt with h0 | h0
   · rw [← h0]
     positivity
