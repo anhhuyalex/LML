@@ -74,7 +74,9 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 10.3, 10.7, 10.10, 10.11 (boundary and influence, Margulis), Remark 10.3, Example 10.12 | **done**, see below |
 | 10.13–10.15, 10.17 (Gaussian isoperimetric theorem) | **done**, see below; Tau Ceti has only dimension one |
 | 10.16 (differentiability for unions of balls) | not needed, see the generality notes |
-| Exercises of Chapter 10 | not done |
+| Exercise 10.7 | done, corrected (the density must be positive), for any metric space: `Probability/IsoperimetricEnlargement.lean`; it is now a step of the proof of 10.15 |
+| Exercise 10.4 | done, see 10.3 |
+| Other exercises of Chapter 10 | not done |
 | 11.1, 11.10, 11.11 (variance of suprema) | done: `ForMathlib/Probability/Concentration/SupremumVariance.lean`, for countable families without attained suprema |
 | 11.4, 11.8, 11.9 | done, 11.8 corrected: `Moments/{Symmetrization,Desymmetrization,RademacherContraction}.lean`; counterexample in `SupremumVarianceCounterexample.lean` |
 | 11.2, 11.3 | done: `Concentration/Nemirovski.lean` (sign-invariant laws, also centered vectors), `Concentration/NemirovskiOptimality.lean`, `Gaussian/SupNormMean.lean`, `MaximumDistributionFunction.lean`. Kept: the lower bound in 11.3 needs an atomless law with a concave distribution function. The three asymptotic regimes of `V / Σ²` are done with exact limits, and Case 2 of the book is refuted: `Gaussian/MaximumSumSquares.lean`, from `IidMaximumLargeDeviations.lean` (2026-12-30) |
@@ -173,8 +175,9 @@ Theorem 10.13 is for locally Lipschitz functions on any Euclidean space. Theorem
 10.17 are first proved for any probability measure on a normed space that satisfies Bobkov's
 inequality for Lipschitz functions, and for sets that need not be measurable. The hypothesis is
 written out in each theorem, because a definition for it would have no other use. The proof of 10.15
-compares two neighbourhoods at a positive distance, so Proposition 10.16 and Vitali's theorem are not
-needed. `measureReal_stdGaussian_le_infDist_le` now holds for all `t > 0` with the bound
+uses the bound for the boundary measure of closed sets and the general form of Exercise 10.7, so
+Proposition 10.16 and Vitali's theorem are not needed. Exercise 10.7 needs only a comparison principle
+for increasing functions with jumps, `ContinuousOn.le_of_monotoneOn_of_frequently_le`. `measureReal_stdGaussian_le_infDist_le` now holds for all `t > 0` with the bound
 `exp (-t ^ 2 / 2) / 2`; before it was `2 exp (-t ^ 2 / 8)` for `t ≥ 4`.
 
 The cutoff functions `NTK.cutoff_eq_one`, `NTK.abs_cutoff_sub_le` and `NTK.norm_cutoff_smul_sub_le`

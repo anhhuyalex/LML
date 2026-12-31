@@ -931,6 +931,31 @@ Both integrands are bounded and continuous. Let $k\to\infty$ in the central limi
 \emph{Euclidean spaces.} In orthonormal coordinates $P$ is a product measure, so Lemma~\ref{lem:boucheron:derivative-tensorization} gives the inequality for $C^1$ functions with a bounded gradient. The first part of Lemma~\ref{lem:boucheron:lipschitz-approximation} and dominated convergence extend it to Lipschitz functions. For a locally Lipschitz function $f$ take the functions $\varphi_nf$ of the second part. They are Lipschitz with values in $[0,1]$, and $\|\nabla(\varphi_nf)\|\le\|\nabla f\|+1$ almost everywhere, which is integrable.
 \end{proof}
 
+\begin{theorem}[From the boundary measure to neighbourhoods]\label{thm:boucheron:boundary-to-enlargement}
+  \lean{ContinuousOn.le_of_monotoneOn_of_frequently_le,
+        ProbabilityTheory.le_measureReal_cthickening_of_frequently,
+        ProbabilityTheory.le_measureReal_cthickening_of_le_liminf}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~10.7, there for Borel sets of $\mathbb R^n$ and without the assumption on $F'$, which is necessary}
+Let $\mu$ be a probability measure on a metric space. Let $F\colon\mathbb R\to[0,1]$ be nondecreasing and differentiable, with $F'(x)>0$ whenever $0<F(x)<1$, and let $c\ge0$. Write $\bar A_t=\{x:d(x,A)\le t\}$. Assume that for all closed sets $B$ and all $x$ with $\mu(B)=F(x)\in(0,1)$
+\[
+ \liminf_{t\downarrow0}\frac{\mu(\bar B_t\setminus B)}t\ge c\,F'(x) .
+\]
+Let $A$ be any set. If $0<F(a)\le\mu(A)$, then $\mu(\bar A_t)\ge F(a+ct)$ for all $t\ge0$. The upper limit in place of the lower limit is enough.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $G(s)=\mu(\bar A_s)$. We may assume $G(t)<1$ and $c>0$. Let $0<c'<c$ and $H(s)=F(a+c's)$. The function $G$ is nondecreasing, $H$ is continuous, and $H(0)\le G(0)$. Let $\sigma$ be the supremum of the $s\in[0,t]$ with $H(s)\le G(s)$. Since $G$ is nondecreasing, $H(\sigma)\le G(\sigma)$. Assume $\sigma<t$. If $H(\sigma)<G(\sigma)$, then $H\le G$ immediately to the right of $\sigma$, which is a contradiction. If $H(\sigma)=G(\sigma)$, apply the assumption to $B=\bar A_\sigma$ and $x=a+c'\sigma$. Since $c'F'(x)<cF'(x)$ and $\bar B_d\subset\bar A_{\sigma+d}$, there are arbitrarily small $d>0$ with $G(\sigma+d)\ge H(\sigma+d)$, again a contradiction. So $H(t)\le G(t)$. Let $c'\to c$.
+\end{proof}
+
+\begin{remark}[Exercise~10.7 in the book]\label{rem:boucheron:boundary-to-enlargement}
+  \lean{ProbabilityTheory.exists_liminf_and_measureReal_cthickening_lt}
+  \leanok
+  \uses{thm:boucheron:boundary-to-enlargement}
+\litsource{Boucheron--Lugosi--Massart, Exercise~10.7}
+The book does not assume that $F'$ is positive, and then the statement is false. Let $P$ give the mass $\frac12$ to each of the points $0$ and $1$, and let $F=\frac12+4(\Phi-\frac12)^3$. This is a strictly increasing, continuously differentiable distribution function with $F(0)=\frac12$ and $F'(0)=0$. Every Borel set has the measure $0$, $\frac12$ or $1$, so the assumption on the boundary measure is trivial. But for $A=\{0\}$ and $t=\frac12$ we have $P(A_t)=\frac12<F(\frac12)$.
+\end{remark}
+
 \begin{theorem}[From Bobkov's inequality to neighbourhoods]\label{thm:boucheron:enlargement}
   \lean{ProbabilityTheory.cdf_gaussianReal_add_le_measureReal_cthickening,
         ProbabilityTheory.cdf_gaussianReal_add_le_measureReal_thickening,
@@ -950,15 +975,12 @@ For a set that is not measurable, $\mu$ is the outer measure.
 \end{theorem}
 \begin{proof}
   \leanok
-\emph{Part 1.} Let $\bar A_s=\{x:d(x,A)\le s\}$ and $G(s)=\mu(\bar A_s)$ for $0\le s\le t$. We may assume $G(t)<1$. Since $G(s)\ge\Phi(a)>0$, the number $b(s)=\Phi^{-1}(G(s))$ is defined, and $b$ is nondecreasing. Let $0\le s<s'\le t$ and let $f$ be the function that is $1$ on $\bar A_s$, is $0$ outside $\bar A_{s'}$ and is affine in the distance to $\bar A_s$ in between. It is Lipschitz with the constant $(s'-s)^{-1}$. On $\bar A_s$ and outside $\bar A_{s'}$ it has an extreme value, so $\gamma(f)=0$ and $f'=0$ there. Since $\sqrt{u^2+v^2}\le u+v$ and $\gamma\le\varphi(0)$, the assumption gives a number $m=\int f\,d\mu\in[G(s),G(s')]$ with
+  \uses{thm:boucheron:boundary-to-enlargement}
+\emph{Part 1.} Let $B$ be a closed set, $\bar B_d=\{x:d(x,B)\le d\}$ and $d>0$. Let $f$ be the function that is $1$ on $B$, is $0$ outside $\bar B_d$ and is affine in the distance to $B$ in between. It is Lipschitz with the constant $d^{-1}$. On $B$ and outside $\bar B_d$ it has an extreme value, so $\gamma(f)=0$ and $f'=0$ there. Since $\sqrt{u^2+v^2}\le u+v$ and $\gamma\le\varphi(0)$, the assumption gives a number $m_d=\int f\,d\mu\in[\mu(B),\mu(\bar B_d)]$ with
 \[
- \gamma(m)\le\Bigl(\varphi(0)+\frac1{s'-s}\Bigr)\bigl(G(s')-G(s)\bigr) .
+ \gamma(m_d)\le\Bigl(\varphi(0)+\frac1d\Bigr)\bigl(\mu(\bar B_d)-\mu(B)\bigr) .
 \]
-Write $m=\Phi(z)$ with $b(s)\le z\le b(s')$, so $\gamma(m)=\varphi(z)$. All values of $b$ are in an interval $[-M,M]$, on which $\varphi(x)\le\varphi(y)e^{M|x-y|}$. Hence $G(s')-G(s)\le\varphi(z)e^{M(b(s')-b(s))}(b(s')-b(s))$. Let $c<1$ and assume that $b(s')-b(s)<c(s'-s)$. Then, with $d=s'-s$,
-\[
- 1\le c\,(\varphi(0)d+1)\,e^{Md} ,
-\]
-which is false for small $d$, uniformly in $s$. So $b(s)-cs$ is nondecreasing on short intervals, and hence on $[0,t]$. With $c\to1$ we get $b(t)\ge b(0)+t\ge a+t$. The open neighbourhood contains the closed neighbourhoods with a smaller radius, and $\Phi$ is continuous.
+For $d\downarrow0$ we have $\mu(\bar B_d)\to\mu(B)$, because $B$ is closed. Since $\gamma$ is continuous, $\liminf_{d\downarrow0}\mu(\bar B_d\setminus B)/d\ge\gamma(\mu(B))$. If $\mu(B)=\Phi(x)$, then $\gamma(\mu(B))=\varphi(x)=\Phi'(x)$. So Theorem~\ref{thm:boucheron:boundary-to-enlargement} with $F=\Phi$ and $c=1$ gives the statement for the closed neighbourhoods. The open neighbourhood contains the closed neighbourhoods with a smaller radius, and $\Phi$ is continuous.
 
 \emph{Part 2.} We may assume $0<\mu(A)<1$. Let $\Phi(a)=\mu(A)$. Then $\mu(A_t\setminus A)\ge\mu(A_t)-\mu(A)\ge\Phi(a+t)-\Phi(a)$, and the derivative of $\Phi$ at $a$ is $\varphi(a)=\gamma(\mu(A))$.
 
@@ -966,7 +988,7 @@ which is false for small $d$, uniformly in $s$. So $b(s)-cs$ is nondecreasing on
 \end{proof}
 
 \begin{remark}[Comparison with the proof in the book]\label{rem:boucheron:enlargement}
-The book first proves the bound for the boundary measure, by smoothing the function that is affine in the distance. It then integrates this bound for sets $A$ for which $P(A_t)$ is differentiable in $t$, and it approximates other sets by finite unions of balls, with Vitali's covering theorem and Proposition~10.16. The proof above uses Bobkov's inequality for two neighbourhoods $\bar A_s\subset\bar A_{s'}$ at a positive distance. The error is uniform in $s$, so neither the differentiability nor the covering is needed. For this reason Proposition~10.16 is not formalized. The argument works for every measure with Bobkov's inequality, for example for the image of a Gaussian measure under a $1$-Lipschitz map.
+The book first proves the bound for the boundary measure, by smoothing the function that is affine in the distance. It then integrates this bound for sets $A$ for which $P(A_t)$ is differentiable in $t$, and it approximates other sets by finite unions of balls, with Vitali's covering theorem and Proposition~10.16. The proof above uses the bound for the boundary measure only for closed sets, where no smoothing is needed, and Theorem~\ref{thm:boucheron:boundary-to-enlargement} integrates it without the differentiability or the covering. For this reason Proposition~10.16 is not formalized. The argument works for every measure with Bobkov's inequality, for example for the image of a Gaussian measure under a $1$-Lipschitz map.
 \end{remark}
 
 \begin{theorem}[Gaussian isoperimetric theorem]\label{thm:boucheron:gaussian-isoperimetry}
@@ -3430,6 +3452,7 @@ $F=\{0,-x\}$. Then $M=0$ and $Z=X$, but $(Z-\mathbb EZ)_+$ is not zero.
 \item Before Corollary~10.7: $\mathbb E\|\nabla\mathbf 1_A\|^2=|\partial_E(A)|2^{-(n+1)}$ is $I(A)/4$, not $I(A)/2$, because $I(A)=2|\partial_E(A)|2^{-n}$. For $A=\{x_1=1\}$ the two sides are $\frac14$ and $I(A)=1$. The corollary is true as stated, and it holds with the constant $4$ in place of $2$; see Theorem~\ref{thm:boucheron:pivotal-isoperimetry}.
 \item Example~10.12: the set $A$ represents the disconnected graphs, not the connected ones. If $G$ is connected after the removal of any $k$ edges, the argument gives $h_A\ge k+1$ on the boundary; see Theorem~\ref{thm:boucheron:random-subgraph}.
 \item Proof of Theorem~10.13: the reduction to twice differentiable functions with compact support is called a routine density argument, but the mean of $\|\nabla f(X)\|$ must be finite for it. If this mean is infinite, the inequality is trivial. Theorem~\ref{thm:boucheron:bobkov-gaussian} has the integrability as an assumption and no differentiability.
+\item Exercise~10.7 is false if the density $f$ vanishes at a point where $0<F<1$; see Remark~\ref{rem:boucheron:boundary-to-enlargement}.
 \item Theorem~10.14: ``$A\in\mathbb R^n$'' must be ``$A\subset\mathbb R^n$''.
 \item Theorem~10.15 is stated for all $t\ge0$ with the open neighbourhoods $A_t=\{x:d(x,A)<t\}$. For $t=0$ the set $A_0$ is empty, and the inequality is false for every $A$ with $P(A)>0$. It holds for $t>0$, and for $t\ge0$ with the closed neighbourhoods; see Theorem~\ref{thm:boucheron:enlargement}.
 \item Section~11.2, Case~2 of the asymptotic regimes: $\sqrt{2\alpha}$ must be $2\sqrt\alpha$. The statement of the book is false for $0<\alpha\le\frac12$; see Remark~\ref{rem:boucheron:strong-weak-gaussian}.
