@@ -210,8 +210,8 @@ theorem integral_decoupled_exp_overlap_sq_le_of_law {N : ℕ} (hN : 0 < N) {ρ :
     simp only [e]
     congr 1
     field_simp
-  · rw [NNReal.coe_natCast, show 2 * (N : ℝ) * (lam / N) = 2 * lam by field_simp, neg_div,
-      Real.rpow_neg (by linarith), ← Real.sqrt_eq_rpow]
+  · rw [NNReal.coe_natCast, show 2 * (N : ℝ) * (lam / N) = 2 * lam by field_simp]
+    rw [neg_div, Real.rpow_neg (by linarith), ← Real.sqrt_eq_rpow]
 
 /-- **Transport of a decoupled replica average to the site-field law.**  For i.i.d. data `x_i`
 of law `ν` and site fields `Y_i = φ (x_i)`, an average of `Θ` under the decoupled Gibbs measures

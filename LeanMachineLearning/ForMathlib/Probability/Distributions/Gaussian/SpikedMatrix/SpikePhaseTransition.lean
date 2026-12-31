@@ -465,7 +465,8 @@ theorem scalarChannelPosteriorVar_rademacher {s : ℝ} (hs : 0 ≤ s) (y : ℝ) 
     rw [integral_rademacherMeasure, integral_rademacherMeasure]
     norm_num
   rw [scalarChannelPosteriorVar_eq (R := 1) ae_abs_le_one_rademacherMeasure hs y, h2,
-    div_self hZ_ne, ← scalarChannelPosteriorMean_eq y, scalarChannelPosteriorMean_rademacher]
+    div_self hZ_ne]
+  rw [← scalarChannelPosteriorMean_eq y, scalarChannelPosteriorMean_rademacher]
 
 /-- Explicit overlap for `ℛ`: `q(s) = 𝔼_{x₀, ω} [tanh (√s (√s x₀ + ω))²]`. -/
 theorem scalarChannelOverlap_rademacher_eq {s : ℝ} :
