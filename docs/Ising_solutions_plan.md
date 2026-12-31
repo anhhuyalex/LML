@@ -1342,8 +1342,9 @@ Duplicates and generalizations (29 December, after the continuity results):
 
 Generalizations to do or record:
 
-- [ ] Edge weights in `det_halfEdge_eq_sum_even` (`z h` with `z (σ h) = z h`): the multivariate even subgraph
-  polynomial, which the anisotropic model needs. The vertex form then needs `z` constant on the edges of each class.
+- [x] Edge weights: `Matrix.det_halfEdge_eq_sum_prod` allows any weights on the half-edges (no hypothesis
+  relating `h` and `σ h`). Open: the vertex form `pow_mul_sum_even_eq_det_vertex` with weights, which needs them
+  constant on the edges of each class.
 - [ ] `natCast_card_matchings_fibers` as a statement in `ℕ` (the count is odd exactly when all fibers are even),
   from which every ring of characteristic two follows.
 - [ ] Corollary of the two determinant identities for `SimpleGraph`, with half-edges `G.Dart`.

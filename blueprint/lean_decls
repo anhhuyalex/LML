@@ -18049,6 +18049,7 @@ Derivation.exists_int_coe_eq
 PowerSeries.exists_coe_eq_mapCoeffsPowerSeries
 Ising.exists_differentiallyTranscendental_exp_high_temperature
 Matrix.det_halfEdge_eq_sum_even
+Matrix.det_halfEdge_eq_sum_prod
 Matrix.pow_mul_sum_even_eq_det_vertex
 Matrix.det_eq_sum_matchings
 Equiv.Perm.sum_matchings_prod_add
