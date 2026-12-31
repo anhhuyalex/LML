@@ -53,6 +53,10 @@ theorem ae_eq_one_or_eq_neg_one_rademacherMeasure :
 theorem ae_mem_Icc_rademacherMeasure : ∀ᵐ x ∂rademacherMeasure, x ∈ Set.Icc (-1 : ℝ) 1 :=
   ae_eq_one_or_eq_neg_one_rademacherMeasure.mono fun _ hx => by rcases hx with rfl | rfl <;> simp
 
+/-- A random sign has absolute value at most `1`. -/
+theorem ae_abs_le_one_rademacherMeasure : ∀ᵐ x ∂rademacherMeasure, |x| ≤ 1 :=
+  ae_mem_Icc_rademacherMeasure.mono fun _ hx => abs_le.2 hx
+
 /-- A random sign is sub-Gaussian with the parameter `1`. -/
 theorem hasSubgaussianMGF_id_rademacherMeasure : HasSubgaussianMGF id 1 rademacherMeasure := by
   convert hasSubgaussianMGF_of_mem_Icc_of_integral_eq_zero aemeasurable_id

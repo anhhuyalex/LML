@@ -11,6 +11,7 @@ import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivLimitSupremum
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Legendre
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OverlapSideChannel
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableMMSE
+import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikedMatrix.SpikePhaseTransition
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
@@ -496,12 +497,14 @@ theorem exists_countable_forall_tendsto_sq_overlap_rademacher (μ : Measure (Icc
         (fun _ => √(lam / (N + 1 : ℕ)))
         (fun (p : SymPairs (Fin (N + 1))) x => (x p.val.1 : ℝ) * x p.val.2)
         (fun p x => ((∑ i, (p.1 i : ℝ) * x i) / (N + 1 : ℕ)) ^ 2)) atTop (𝓝 (m₀ ^ 2)) := by
-  refine ⟨_, countable_not_differentiableAt_sSup_spikeRSFreeEntropy ae_abs_le_one_rademacher,
+  refine ⟨_, countable_not_differentiableAt_sSup_spikeRSFreeEntropy
+      TauCeti.Probability.ae_abs_le_one_rademacherMeasure,
     fun lam hlam hS => ?_⟩
   have hlam0 : 0 < lam := one_pos.trans hlam
   have hdiff := not_not.1 fun h => hS ⟨hlam0, h⟩
   obtain ⟨m₀, ⟨hm₀, hmax⟩, -⟩ :=
-    (differentiableAt_sSup_spikeRSFreeEntropy_iff ae_abs_le_one_rademacher hlam0).1 hdiff
+    (differentiableAt_sSup_spikeRSFreeEntropy_iff
+      TauCeti.Probability.ae_abs_le_one_rademacherMeasure hlam0).1 hdiff
   refine ⟨m₀, pos_of_isMaxOn_spikeRSFreeEntropy_rademacher hlam (by simpa using hm₀)
     (by simpa using hmax), ?_⟩
   rw [← hμ] at hdiff hmax

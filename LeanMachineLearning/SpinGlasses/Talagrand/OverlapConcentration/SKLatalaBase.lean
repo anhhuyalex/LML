@@ -11,7 +11,6 @@ import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.SKLatalaCompensated
 import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirstMoment
 import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.TwoPointHoeffding
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
@@ -20,22 +19,27 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.MeasureTheory.Measure.Tilted
+import TauCeti.Probability.Moments.SubGaussian.ExponentialMoments
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiSum
+import TauCeti.MeasureTheory.Integral.Bind
 
 /-!
 # The base case of Latała's argument (Talagrand, Proposition 1.4.8)
 
 The decoupled model (`t = 0` in Talagrand's parametrization, `s = π / 2` here) has exactly
-sub-Gaussian overlap: `𝔼⟨exp (u N (R₁,₂ - q))⟩ ≤ exp (N u² / 2)`.  This module turns such a
-sub-Gaussian moment generating function bound into the bound
-`𝔼⟨exp (λ N (R₁,₂ - q)²)⟩ ≤ (1 - 2 λ)^{-1/2}` by the Gaussian linearization
+sub-Gaussian overlap: `𝔼⟨exp (u N (R₁,₂ - q))⟩ ≤ exp (N u² / 2)`.  Equivalently, the overlap is
+sub-Gaussian under the law of two replicas averaged over the site fields.  Tau Ceti's bound for the
+square of a sub-Gaussian variable, `HasSubgaussianMGF.integral_exp_mul_sq_le`, then gives
+`𝔼⟨exp (λ N (R₁,₂ - q)²)⟩ ≤ (1 - 2 λ)^{-1/2}`.  Its proof is the Gaussian linearization
 `exp (θ x² / 2) = 𝔼_g exp (√θ g x)`.
 
 ## Main declarations
 
-* `SpinGlasses.integral_exp_sq_le_of_mgf_le`: the Gaussian linearization trick for
-  replica averages of Gibbs measures with disorder.
+* `SpinGlasses.integral_decoupled_pair_exp_le_of_law`: the overlap is sub-Gaussian for i.i.d. site
+  fields.
+* `SpinGlasses.integral_decoupled_exp_overlap_sq_le_of_law`: the bound for the square.
 -/
 
 @[expose] public section
@@ -43,61 +47,6 @@ sub-Gaussian moment generating function bound into the bound
 open MeasureTheory ProbabilityTheory Finset
 
 namespace SpinGlasses
-
-variable {α R : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
-  {Z : Type*} [MeasurableSpace Z]
-
-/-- **Gaussian linearization of a sub-Gaussian replica observable.**  Let `X` be an observable of
-`n` replicas and `f z` a Gibbs energy depending measurably on a parameter `z`.  If
-`𝔼_z ⟨exp (u X)⟩_z ≤ exp (c u² / 2)` for all real `u`, then for `0 ≤ θ` with `θ c < 1`,
-`𝔼_z ⟨exp (θ X² / 2)⟩_z ≤ (1 - θ c)^{-1/2}`.
-(Write `exp (θ x² / 2) = 𝔼_g exp (√θ g x)` for a standard Gaussian `g`, exchange the integrals and
-apply the hypothesis with `u = √θ g`.) -/
-theorem integral_exp_sq_le_of_mgf_le [Finite α] [Fintype R]
-    {P : Measure Z} [IsProbabilityMeasure P] {f : Z → α → ℝ}
-    (hf : ∀ a, AEMeasurable (fun z => f z a) P) (X : (R → α) → ℝ) {c θ : ℝ} (hθ : 0 ≤ θ)
-    (hθc : θ * c < 1)
-    (hmgf : ∀ u : ℝ, ∫ z, ∫ σ, Real.exp (u * X σ)
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (f z)) ∂P ≤ Real.exp (c * u ^ 2 / 2)) :
-    ∫ z, ∫ σ, Real.exp (θ / 2 * X σ ^ 2)
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (f z)) ∂P ≤
-      (Real.sqrt (1 - θ * c))⁻¹ := by
-  have := Fintype.ofFinite (R → α)
-  set m : Z → Measure (R → α) := fun z => Measure.pi fun _ : R => Measure.count.tilted (f z)
-    with hm
-  -- the two averages together are one weighted sum over the configurations of the replicas
-  have hw (Φ : (R → α) → ℝ) :
-      ∫ z, ∫ σ, Φ σ ∂m z ∂P = ∑ σ, (∫ z, (m z).real {σ} ∂P) * Φ σ := by
-    have hi (σ : R → α) : Integrable (fun z => (m z).real {σ}) P := by
-      simpa only [integral_indicator_one (measurableSet_singleton σ)] using
-        integrable_integral_pi_count_tilted_det (P := P) (R := R) (g := fun a z => f z a) hf
-          (Set.indicator {σ} 1)
-    calc ∫ z, ∫ σ, Φ σ ∂m z ∂P = ∫ z, ∑ σ, (m z).real {σ} * Φ σ ∂P :=
-          integral_congr_ae (ae_of_all _ fun z => integral_fintype Integrable.of_finite)
-      _ = _ := by
-          rw [integral_finsetSum _ fun σ _ => (hi σ).mul_const _]
-          simp only [integral_mul_const]
-  have hexp (x : ℝ) : Real.exp (θ / 2 * x ^ 2) =
-      ∫ g, Real.exp (Real.sqrt θ * x * g) ∂gaussianReal 0 1 := by
-    rw [integral_exp_mul_gaussianReal_zero_one, mul_pow, Real.sq_sqrt hθ, div_mul_eq_mul_div]
-  have hle : θ * c / 2 < 1 / 2 := by linarith only [hθc]
-  calc ∫ z, ∫ σ, Real.exp (θ / 2 * X σ ^ 2) ∂m z ∂P
-      = ∫ g, ∑ σ, (∫ z, (m z).real {σ} ∂P) * Real.exp (Real.sqrt θ * X σ * g)
-          ∂gaussianReal 0 1 := by
-        rw [hw, integral_finsetSum _ fun σ _ => (integrable_exp_mul_gaussianReal _).const_mul _]
-        simp only [integral_const_mul, hexp]
-    _ ≤ ∫ g, Real.exp (θ * c / 2 * g ^ 2) ∂gaussianReal 0 1 := by
-        refine integral_mono (integrable_finsetSum _ fun σ _ =>
-          (integrable_exp_mul_gaussianReal _).const_mul _)
-          (integrable_exp_mul_sq_gaussianReal hle) fun g => ?_
-        have h := hmgf (Real.sqrt θ * g)
-        rw [hw, mul_pow, Real.sq_sqrt hθ] at h
-        convert h using 1
-        · simp only [mul_right_comm]
-        · congr 1
-          ring
-    _ = (Real.sqrt (1 - θ * c))⁻¹ := by
-        rw [integral_exp_mul_sq_gaussianReal hle, mul_div_cancel₀ _ two_ne_zero]
 
 /-- The two-replica, one-site factor of the decoupled model:
 `∑_{s,t = ±1} e^{s y + t y + u (s t - q)} = 4 cosh² y · e^{-u q} (cosh u + tanh² y sinh u)`. -/
@@ -231,26 +180,38 @@ theorem integral_decoupled_exp_overlap_sq_le_of_law {N : ℕ} (hN : 0 < N) {ρ :
           ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a => ∑ i, ((a i : ℤ) : ℝ) * Y i)
         ∂(Measure.pi fun _ : Fin N => ρ) ≤ (Real.sqrt (1 - 2 * lam))⁻¹ := by
   have hN0 : (N : ℝ) ≠ 0 := by positivity
-  have hmain := integral_exp_sq_le_of_mgf_le (α := Fin N → ℤˣ) (R := Fin 2)
-    (P := Measure.pi fun _ : Fin N => ρ)
-    (f := fun (Y : Fin N → ℝ) (a : Fin N → ℤˣ) => ∑ i, ((a i : ℤ) : ℝ) * Y i)
-    (fun a => (by fun_prop : Measurable fun Y : Fin N → ℝ =>
-      ∑ i, ((a i : ℤ) : ℝ) * Y i).aemeasurable)
-    (fun σ => ∑ i, (((σ 0 i : ℤ) : ℝ) * ((σ 1 i : ℤ) : ℝ) - q)) (c := N) (θ := 2 * lam / N)
-    (by positivity) (by field_simp; linarith)
-    (fun u => integral_decoupled_pair_exp_le_of_law hfix u)
-  refine le_of_eq_of_le (integral_congr_ae (ae_of_all _ fun z => ?_)) (hmain.trans_eq ?_)
-  · refine integral_congr_ae (ae_of_all _ fun σ => ?_)
-    simp only
-    congr 1
-    have e : ∑ i, (((σ 0 i : ℤ) : ℝ) * ((σ 1 i : ℤ) : ℝ) - q) =
+  -- the law of the two replicas, averaged over the site fields
+  let κ : Kernel (Fin N → ℝ) (Fin 2 → Fin N → ℤˣ) :=
+    ⟨fun Y => Measure.pi fun _ => Measure.count.tilted fun a => ∑ i, ((a i : ℤ) : ℝ) * Y i,
+      Measure.measurable_pi_family fun _ => Measure.count.measurable_tilted
+        (measurable_from_prod_countable_left fun a => by simp only [Function.uncurry]; fun_prop)⟩
+  have : IsMarkovKernel κ := ⟨fun Y => by
+    change IsProbabilityMeasure (Measure.pi _)
+    infer_instance⟩
+  set P : Measure (Fin N → ℝ) := Measure.pi fun _ => ρ
+  have hmean (Φ : (Fin 2 → Fin N → ℤˣ) → ℝ) :
+      ∫ σ, Φ σ ∂(κ ∘ₘ P) = ∫ Y, ∫ σ, Φ σ ∂κ Y ∂P :=
+    Measure.integral_bind κ.measurable.aemeasurable Integrable.of_finite
+  have hsub : HasSubgaussianMGF
+      (fun σ : Fin 2 → Fin N → ℤˣ => ∑ i, (((σ 0 i : ℤ) : ℝ) * ((σ 1 i : ℤ) : ℝ) - q))
+      N (κ ∘ₘ P) :=
+    ⟨fun _ => Integrable.of_finite, fun u => (hmean _).trans_le (by
+      simpa using! integral_decoupled_pair_exp_le_of_law hfix u)⟩
+  have h := hsub.integral_exp_mul_sq_le (s := lam / N) (by positivity)
+    (by push_cast; field_simp; linarith)
+  rw [hmean] at h
+  refine le_of_eq_of_le (integral_congr_ae (ae_of_all _ fun z =>
+    integral_congr_ae (ae_of_all _ fun σ => ?_))) (h.trans_eq ?_)
+  · have e : ∑ i, (((σ 0 i : ℤ) : ℝ) * ((σ 1 i : ℤ) : ℝ) - q) =
         N * ((N : ℝ)⁻¹ * ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ)) - q) := by
       simp only [dotProduct, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
         Fintype.card_fin, nsmul_eq_mul]
       field_simp
-    rw [e]
+    simp only [e]
+    congr 1
     field_simp
-  · rw [div_mul_cancel₀ _ hN0]
+  · rw [NNReal.coe_natCast, show 2 * (N : ℝ) * (lam / N) = 2 * lam by field_simp, neg_div,
+      Real.rpow_neg (by linarith), ← Real.sqrt_eq_rpow]
 
 /-- **Transport of a decoupled replica average to the site-field law.**  For i.i.d. data `x_i`
 of law `ν` and site fields `Y_i = φ (x_i)`, an average of `Θ` under the decoupled Gibbs measures

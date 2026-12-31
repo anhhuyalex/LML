@@ -192,7 +192,7 @@ theorem tendsto_integral_bipartiteFreeEnergy_rademacherMeasure_iff_of_exp_moment
         ∂(Measure.pi fun a : Fin (M N) => Measure.pi (ρ N a))) atTop
           (𝓝 (α * (β ^ 2 / 2))) ↔ α * β ^ 4 ≤ 1 := by
   have hb : ∀ᵐ t ∂rademacherMeasure, |t| ≤ 1 :=
-    TauCeti.Probability.ae_mem_Icc_rademacherMeasure.mono fun _ h => abs_le.2 h
+    TauCeti.Probability.ae_abs_le_one_rademacherMeasure
   exact (tendsto_integral_bipartiteFreeEnergy_iff_gaussian hb hθ he hκ h1 h2 hM _).trans
     (tendsto_integral_bipartiteFreeEnergy_rademacherMeasure_iff hM)
 
