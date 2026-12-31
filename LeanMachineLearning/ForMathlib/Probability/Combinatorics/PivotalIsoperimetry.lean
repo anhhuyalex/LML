@@ -118,9 +118,8 @@ theorem gaussianIsoperimetricProfile_setBernoulli_real_le (u : Finset ι) (S : S
       √(2 * Real.log (1 / p)) *
         ∫ s, √({i ∈ s | s ∈ pivotalSet S i}.ncard : ℝ) ∂setBer((u : Set ι), p) := by
   classical
-  have hL : 0 ≤ 2 * Real.log (1 / (p : ℝ)) := by
-    rw [one_div, Real.log_inv]
-    linarith [Real.log_nonpos p.property.1 p.property.2]
+  have hL : 0 ≤ 2 * Real.log (1 / (p : ℝ)) :=
+    mul_nonneg two_pos.le (by simpa using Real.log_nonpos p.property.1 p.property.2)
   rw [integral_comp_ncard S p Real.sqrt, integral_setBernoulli, setBernoulli_real_eq_integral_pi,
     ← integral_const_mul]
   refine (gaussianIsoperimetricProfile_integral_pi_bool_le _ fun q => ?_).trans_eq
@@ -154,9 +153,8 @@ theorem sq_gaussianIsoperimetricProfile_setBernoulli_real_le (u : Finset ι) (S 
     gaussianIsoperimetricProfile (setBer((u : Set ι), p).real S) ^ 2 ≤
       2 * p * Real.log (1 / p) * setBer((u : Set ι), p).real {s | ∃ i ∈ s, s ∈ pivotalSet S i} *
         ∑ i ∈ u, setBer((u : Set ι), p).real (pivotalSet S i) := by
-  have hL : 0 ≤ 2 * Real.log (1 / (p : ℝ)) := by
-    rw [one_div, Real.log_inv]
-    linarith [Real.log_nonpos p.property.1 p.property.2]
+  have hL : 0 ≤ 2 * Real.log (1 / (p : ℝ)) :=
+    mul_nonneg two_pos.le (by simpa using Real.log_nonpos p.property.1 p.property.2)
   have h := pow_le_pow_left₀ (gaussianIsoperimetricProfile_nonneg _)
     (gaussianIsoperimetricProfile_setBernoulli_real_le u S p) 2
   rw [mul_pow, Real.sq_sqrt hL, integral_comp_ncard S p Real.sqrt] at h

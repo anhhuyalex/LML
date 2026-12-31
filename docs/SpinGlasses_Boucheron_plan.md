@@ -255,8 +255,15 @@ Kept separate, with the reason:
 - `measurable_iSup_sum` is a private lemma of three lines in the two files on suprema. A public
   lemma would only combine `Measurable.iSup` and `Finset.measurable_fun_sum`.
 
-To do: `concaveOn_log_cosh_mul_sqrt_add` (`LogCoshSqrt.lean`) and `convexOn_cosh_sqrt_mul`
-(`CoshParameter.lean`) are statements on `h (√z)`; try to derive them from `convexOn_comp_sqrt`.
+- `concaveOn_log_cosh_mul_sqrt_add` and `convexOn_cosh_sqrt_mul` are not derived from
+  `convexOn_comp_sqrt`. The first follows in one line from its strict version, which has callers, and
+  the criterion gives no strict concavity. The second is a power series with nonnegative
+  coefficients; the criterion would need the monotonicity of `sinh (x s) / s` instead.
+- The rewriting `sum_sub_distrib, sum_const, card_univ, nsmul_eq_mul` stays where it is used. In most
+  of the 69 places it is combined with other steps, so a lemma would save almost nothing.
+- The private lemmas `integral_exp_mul_sq_le` in `LogSobolevMoments.lean` and
+  `QuadraticExponentialMoment.lean` are not copies of Tau Ceti's theorem: one is Hölder's inequality,
+  the other uses the convexity of the cumulant function.
 
 ### Section 6.10: Poisson and Bernoulli variables (2026-12-30)
 
