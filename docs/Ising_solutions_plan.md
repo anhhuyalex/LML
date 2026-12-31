@@ -1337,6 +1337,11 @@ Duplicates and generalizations (29 December, after the continuity results):
   identifies its reduction modulo two, so Theorem 4.1 for `G` is a statement about one explicit integer series.
   Generalization kept: the cluster lemmas are for Cayley multigraphs; only the transfer between sides uses the
   torus, so the free energy of any sequence of Cayley quotients with the same small balls would follow the same way.
+- [x] Lemma D.4 (`ForMathlib/FieldTheory/SeparableOfDerivation.lean`), for every perfect field of
+  characteristic `p`, through a criterion for any pair of compatible derivations.
+- Appendix D, what the model half rests on: Bertin's Mahler measure theorem (the walk series of the cubic
+  lattice as an eta product, D.2), theta series, the cyclic Igusa tower (D.2, D.3, D.5) and pole estimates
+  (D.7–D.9). None of this is in Mathlib or Tau Ceti; Bertin's identity is the first and largest step.
 - [ ] Theorems 4.4 and 4.6: need the modular product for `G`, the cyclic Igusa tower and ramification
   estimates. None of these is in Mathlib or Tau Ceti as far as searched; not started.
 

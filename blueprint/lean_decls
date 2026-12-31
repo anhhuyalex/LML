@@ -18062,6 +18062,9 @@ PowerSeries.polynomial_smul_eq_coe_mul
 Matrix.derivative_det_one_sub_X_smul
 Ising.exists_walk_exponential
 Ising.exists_sq_eq_walk_exponential
+IsSeparable.of_derivation
+LaurentSeries.isSeparable_of_isAlgebraic
+Polynomial.exists_pow_eq_of_derivative_eq_zero
 Ising.exists_torus_free_energy
 Ising.sq_map_torus_free_energy
 Ising.sq_sum_even_cayley

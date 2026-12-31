@@ -4305,6 +4305,22 @@ $\sigma \in \{-1, 1\}^\iota$.
   of Theorem~\ref{thm:even_subgraph_limit}.
 \end{proof}
 
+\begin{lemma}[Separability through derivations]
+  \label{lem:separable_of_derivation}
+  \lean{IsSeparable.of_derivation, LaurentSeries.isSeparable_of_isAlgebraic,
+    Polynomial.exists_pow_eq_of_derivative_eq_zero}
+  \leanok
+  Let $L/K$ be an extension in characteristic $p$, $D$ a derivation of $K$ which extends to $L$ and whose
+  constants are $p$-th powers. Every element of $L$ algebraic over $K$ is separable over $K$. In particular,
+  over a perfect field $k$, a series in $k((X))$ algebraic over $k(X)$ is separable over it. This is Lemma~D.4
+  of Li, Li, Qi and Sun (arXiv:2612.02396) for $k = \mathbb{F}_2$.
+\end{lemma}
+\begin{proof}\leanok
+  If the minimal polynomial $P$ of $x$ were inseparable then $P' = 0$, so differentiating $P(x) = 0$ shows that
+  the polynomial with coefficients $D a_n$ vanishes at $x$. Its degree is smaller than that of $P$, so all
+  $D a_n$ are zero, the $a_n$ are $p$-th powers and $P$ is a $p$-th power.
+\end{proof}
+
 \begin{theorem}[A criterion modulo $p$ against linear differential equations]
   \label{thm:hasse_reduction_criterion}
   \lean{PowerSeries.card_le_of_linearIndependent_hasseDeriv_map,
