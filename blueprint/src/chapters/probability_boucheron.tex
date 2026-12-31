@@ -4531,6 +4531,163 @@ For $\sigma=1$ and $m=0$ the moment generating function is $\Gamma(1-\lambda)$. 
 \end{enumerate}
 \end{remark}
 
+\section{The exercises of Chapter~3}\label{sec:boucheron:exercises-three}
+
+\begin{theorem}[Among functions with given increments the sum has the largest variance]\label{thm:boucheron:variance-comparison}
+  \lean{ProbabilityTheory.evariance_pi_le_sum_evariance_of_abs_update_sub_le,
+        ProbabilityTheory.evariance_pi_le_evariance_sum,
+        ProbabilityTheory.variance_pi_le_sum_variance_of_abs_update_sub_le,
+        ProbabilityTheory.variance_pi_bool_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercises~3.2 and~3.5, there for $h_i(x)=x$; due to Bobkov and Houdr\'e (1996)}
+Let $X_1,\dots,X_n$ be independent with values in arbitrary spaces. If changing $x_i$ from $a$ to $b$ changes $f$ by at most $|h_i(a)-h_i(b)|$, for every $i$, then $\operatorname{Var}f(X)\le\sum_i\operatorname{Var}h_i(X_i)=\operatorname{Var}\sum_ih_i(X_i)$. No integrability of $f$ is assumed. In particular, if the $X_i$ take two values, the first one with probability $p_i$, and a change of $x_i$ changes $f$ by at most $c_i$, then $\operatorname{Var}f(X)\le\sum_ic_i^2p_i(1-p_i)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By the Efron--Stein inequality for the truncated function $\max(-k,\min(k,f))$, its variance is at most the sum of the mean conditional variances. The conditional variance in $x_i$ is half the mean squared difference of two independent copies, so it is at most $\operatorname{Var}h_i(X_i)$. Let $k\to\infty$.
+\end{proof}
+
+\begin{theorem}[The bias of the jackknife estimate]\label{thm:boucheron:jackknife}
+  \lean{ProbabilityTheory.integral_jackknife_sub_eq,
+        ProbabilityTheory.isBigO_jackknife_bias}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~3.4, corrected; due to Quenouille (1949)}
+Let $f_n(X_1,\dots,X_n)$ estimate $\theta$ with the bias $b_n$, and let $\tilde Z$ be the estimate from $n+1$ observations that is corrected by the jackknife estimate of the bias. Then $\mathbb E\tilde Z-\theta=(n+1)b_{n+1}-nb_n$. If $b_n=\frac cn+\frac d{n^2}+O(n^{-3})$, then $\mathbb E\tilde Z-\theta=O(n^{-2})$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Every leave-one-out value has the mean $\theta+b_n$, which gives the formula. The term $\frac cn$ of $b_n$ contributes $0$, the term $\frac d{n^2}$ contributes $-\frac d{n(n+1)}$, and the remainder contributes $O(n^{-2})$.
+\end{proof}
+
+\begin{remark}[Exercise~3.4 in the book]\label{rem:boucheron:jackknife}
+  \lean{ProbabilityTheory.not_isBigO_jackknife_bias}
+  \leanok
+  \uses{thm:boucheron:jackknife}
+\litsource{Boucheron--Lugosi--Massart, Exercise~3.4; the counterexample is not in the book}
+The book assumes only $b_n=\frac cn+O(n^{-2})$. This is not enough. For $b_n=(-1)^n/n^2$, with $c=0$, the bias $(n+1)b_{n+1}-nb_n=(-1)^{n+1}\bigl(\frac1{n+1}+\frac1n\bigr)$ has the order $\frac1n$.
+\end{remark}
+
+\begin{theorem}[Conditional Rademacher averages are self-bounding]\label{thm:boucheron:rademacher-self-bounding}
+  \lean{ProbabilityTheory.isSelfBounding_integral_maxCoord_sum}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~3.7, there for random signs}
+Let $T$ be finite and let $a_i(y,t)\in[-1,1]$ for $t\in T$. Let $\varepsilon_1,\dots,\varepsilon_n$ be independent and centered with $|\varepsilon_i|\le1$. Then $f(x)=\mathbb E\max_{t\in T}\sum_i\varepsilon_ia_i(x_i,t)$ is a self-bounding function of $x$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $f_i$ be the same mean without the $i$-th summand. By Jensen's inequality for the mean over $\varepsilon_i$, $f_i\le f$. For fixed $\varepsilon$, one summand changes the maximum by at most $1$, and with a maximizer $t$ for all summands, the sum over $i$ of the changes is at most $\sum_i\varepsilon_ia_i(x_i,t)$. Take the mean over $\varepsilon$.
+\end{proof}
+
+\begin{theorem}[The number of distinct values]\label{thm:boucheron:distinct-values}
+  \lean{ProbabilityTheory.variance_card_image_eq,
+        ProbabilityTheory.integral_card_image_le,
+        ProbabilityTheory.tendsto_integral_card_image_div}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~3.8}
+Let $N$ be the number of distinct values among independent variables $X_1,\dots,X_n$. If the variables have values in a finite set, then
+\[
+  \operatorname{Var}N=\sum_{a,b}\Bigl(\prod_i\bigl(1-\mathbb P(X_i\in\{a,b\})\bigr)-\prod_i\bigl(1-\mathbb P(X_i=a)\bigr)\prod_i\bigl(1-\mathbb P(X_i=b)\bigr)\Bigr).
+\]
+For every finite set $F$, $\mathbb EN\le|F|+\sum_i\mathbb P(X_i\notin F)$. If the $X_i$ have the same law on a countable set, then $\mathbb EN/n\to0$. The bound $\operatorname{Var}N\le\mathbb EN$ from the Efron--Stein inequality is \texttt{ProbabilityTheory.variance\_card\_image\_le}.
+\end{theorem}
+\begin{proof}
+  \leanok
+The number of values that do not occur is a sum of indicators. The summand of $(a,b)$ is the covariance of the events that $a$ and that $b$ do not occur. For the limit, $\mathbb EN/n\le|F|/n+\mathbb P(X_1\notin F)$, and the last term is small for a suitable $F$.
+\end{proof}
+
+\begin{theorem}[The length of a minimal path]\label{thm:boucheron:minimal-path-length}
+  \lean{SimpleGraph.Walk.length_mul_le_of_forall_sum_le,
+        SimpleGraph.Walk.length_le_of_forall_sum_le_latticeGraph,
+        SimpleGraph.dist_latticeGraph}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~3.10, there for $\mathbb Z^d$}
+Let the edges of a graph have weights in $[a,b]$ with $a>0$. A path of minimal weight between $u$ and $v$ has at most $\frac ba\,d(u,v)$ edges, with the graph distance $d$. On $\mathbb Z^d$ the graph distance is the $\ell^1$ distance, so a minimal path from $0$ to $v$ has at most $\frac ba\|v\|_1$ edges.
+\end{theorem}
+\begin{proof}
+  \leanok
+A path with $\ell$ edges has weight at least $a\ell$, and a shortest path has weight at most $b\,d(u,v)$. On $\mathbb Z^d$, a step in a coordinate that is not yet correct lowers the $\ell^1$ distance to the target by $1$.
+\end{proof}
+
+\begin{theorem}[The mean of the largest eigenvalue of a random graph]\label{thm:boucheron:random-graph-eigenvalue}
+  \lean{SimpleGraph.card_sub_one_mul_le_integral_largestEigenvalue}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~3.11}
+Let $\lambda_{\max}$ be the largest eigenvalue of the adjacency matrix of the random graph $\mathcal G(n,p)$ with $n\ge1$. Then $\mathbb E\lambda_{\max}\ge(n-1)p$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The quadratic form of the adjacency matrix at the vector $(1,\dots,1)$ is twice the number of edges, so $n\lambda_{\max}\ge2|E|$. The mean of $|E|$ is $p\binom n2$.
+\end{proof}
+
+\begin{theorem}[The distance between two quantiles]\label{thm:boucheron:quantile-distance}
+  \lean{ProbabilityTheory.quantile_sub_quantile_le_sqrt_of_sum_sq_max_le,
+        ProbabilityTheory.measureReal_mul_measureReal_mul_sq_sub_le_of_sum_sq_max_le,
+        ProbabilityTheory.quantile_sub_quantile_le_add_sqrt_of_sum_sq_rise_le,
+        ProbabilityTheory.measureReal_mul_measureReal_mul_sq_sub_le_of_sum_sq_rise_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, (3.4) and Exercise~3.17, there with $8$ in place of $2$ and, in the exercise, for $Q_{1-\gamma}\ge\mathbb MZ+B$}
+Let $Z=f(X_1,\dots,X_n)$ with independent $X_i$, let $Z_i'$ be $Z$ with $X_i$ replaced by an independent copy, and let $Q_t$ be the quantiles of $Z$. Let $0<\delta<1$ and $0<\gamma\le\frac12$.
+\begin{enumerate}
+\item If $\sum_i(Z-Z_i')_+^2\le v$, then $Q_{1-\delta}-Q_{1-\gamma}\le\sqrt{2v\gamma/\delta}$.
+\item If $\sum_i(Z-Z_i')_-^2\le v$ and a change of one coordinate raises $f$ by at most $B$, then $Q_{1-\delta}-Q_{1-\gamma}\le B+\sqrt{2v\gamma/\delta}$.
+\end{enumerate}
+No integrability of $Z$ is assumed.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $a<b$ and cut $f$ off at the levels $a$ and $b$. The variance of the new function is at least $\mathbb P(Z\le a)\,\mathbb P(Z\ge b)\,(b-a)^2$. It drops only at the points with $Z>a$, so by the Efron--Stein inequality its variance is at most $v\,\mathbb P(Z>a)$. For (1) take $a=Q_{1-\gamma}$ and $b=Q_{1-\delta}$. Then $\mathbb P(Z\le a)\ge\frac12$, $\mathbb P(Z\ge b)\ge\delta$ and $\mathbb P(Z>a)\le\gamma$. For (2) the new function rises only at the points with $Z>a-B$; take $a=Q_{1-\gamma}+B$.
+\end{proof}
+
+\begin{theorem}[Quantiles and tails of self-bounding functions]\label{thm:boucheron:self-bounding-quantiles}
+  \lean{ProbabilityTheory.sqrt_quantile_sub_sqrt_quantile_le,
+        ProbabilityTheory.measureReal_mul_measureReal_mul_sq_sub_le_of_isSelfBounding,
+        ProbabilityTheory.measureReal_sqrt_median_add_lt_sqrt_le}
+  \leanok
+  \uses{thm:boucheron:quantile-distance}
+\litsource{Boucheron--Lugosi--Massart, Exercise~3.18, corrected}
+Let $Z$ be a self-bounding function of independent variables with the quantiles $Q_t$ and the median $\mathbb MZ=Q_{1/2}$. If $0<\delta\le\gamma\le\frac12$, then $\sqrt{Q_{1-\delta}}-\sqrt{Q_{1-\gamma}}\le2\sqrt{\gamma/\delta}$. For all integers $k\ge0$, $\mathbb P\bigl(\sqrt Z>\sqrt{\mathbb MZ}+3k\bigr)\le2^{-(k+1)}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+As in Theorem~\ref{thm:boucheron:quantile-distance}, with $\sum_i(Z-Z_i)^2\le Z\le b+1$ at the points where the function cut off at $a$ and $b$ can change, $\mathbb P(Z\le a)\,\mathbb P(Z\ge b)\,(b-a)^2\le(b+1)\,\mathbb P(Z>a)$. For $b\ge1$ this gives $(b-a)^2\le4b\gamma/\delta$ for the two quantiles, and $(\sqrt b-\sqrt a)^2b\le(b-a)^2$. For $\delta=\gamma/2$ the bound is $2\sqrt2\le3$. Use it $k$ times.
+\end{proof}
+
+\begin{remark}[Exercise~3.18 in the book]\label{rem:boucheron:self-bounding-tail}
+  \lean{ProbabilityTheory.exists_mul_exp_lt_measureReal_median_add_lt,
+        ProbabilityTheory.isSelfBounding_sum_bool}
+  \leanok
+  \uses{thm:boucheron:self-bounding-quantiles}
+\litsource{Boucheron--Lugosi--Massart, Exercise~3.18; the counterexample is not in the book}
+The book claims $\mathbb P(Z>\mathbb MZ+t)\le Ce^{-\sqrt t/C}$ for all self-bounding functions, with a universal constant $C$. This is false. The number $Z$ of ones among $n$ fair bits is self-bounding. Its law is symmetric about $\frac n2\ge\mathbb MZ$, so the claim would give $\mathbb P(|Z-\frac n2|\ge u)\le2Ce^{-\sqrt{u/2}/C}$. Then the variance $\frac n4$ of $Z$ would be bounded by a constant that does not depend on $n$.
+\end{remark}
+
+\begin{theorem}[The variance of a square root]\label{thm:boucheron:sqrt-variance}
+  \lean{ProbabilityTheory.memLp_and_variance_sqrt_pi_le_integral,
+        ProbabilityTheory.variance_sqrt_poissonMeasure_le}
+  \leanok
+  \uses{thm:vanhandel:poisson-poincare}
+\litsource{Boucheron--Lugosi--Massart, Exercises~3.20 and~3.23}
+Let $Z=f(X)\ge0$ with independent $X_i$, and let $0\le Z_i\le Z$, where $Z_i$ does not depend on $X_i$. If $\sum_i(Z-Z_i)^2\le WZ$ with an integrable $W\ge0$, then $\operatorname{Var}\sqrt Z\le\mathbb EW$. If $X$ has a Poisson law, then $\operatorname{Var}\sqrt X\le\mathbb E[X]\,\mathbb E\bigl[\frac1{4X+1}\bigr]$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For $0\le b\le a$, $(\sqrt a-\sqrt b)^2a\le(a-b)^2$. So $\sum_i(\sqrt Z-\sqrt{Z_i})^2\le W$, and the Efron--Stein inequality gives the first bound. For the second one, use the Poincar\'e inequality of the Poisson law and $(\sqrt{x+1}-\sqrt x)^2=(\sqrt{x+1}+\sqrt x)^{-2}\le\frac1{4x+1}$.
+\end{proof}
+
+\begin{remark}[The other exercises of Chapter~3]\label{rem:boucheron:exercises-three}
+  \lean{TauCeti.Probability.sqrt_sub_one_le_integral_norm_stdGaussian,
+        TauCeti.Probability.integral_norm_stdGaussian_le,
+        SimpleGraph.variance_triangleCount,
+        SimpleGraph.tendsto_binomialRandom_logTime_real_setOf_connected_nhds_one,
+        Matrix.IsHermitian.sum_sq_eigenvalues₀_sub_le_frobenius_norm_sub_sq,
+        ProbabilityTheory.evariance_le_lintegral_deriv_sq_laplaceMeasure,
+        ProbabilityTheory.IsGaussianProcess.variance_iSup_le}
+  \leanok
+  \uses{thm:vanhandel:order-statistics,thm:vanhandel:poisson-poincare}
+\litsource{Boucheron--Lugosi--Massart, Exercises~3.1, 3.3, 3.6, 3.9, 3.12, 3.16, 3.19, 3.20, 3.21, 3.22 and~3.24}
+Exercises~3.1 (the mean of a chi variable), 3.9 (the variance of the number of triangles) and 3.16 (the inequality of Lidskii, or Hoffman and Wielandt) are in Tau~Ceti. So is the limit in Exercise~3.12, that $\mathcal G(n,c\log n/n)$ is connected with probability tending to $1$ for $c>1$; the explicit bound of the exercise is not formalized. The variance bounds for order statistics in Exercises~3.3 and~3.6 are in Theorem~\ref{thm:vanhandel:order-statistics}. The explicit computations for exponential and uniform variables and the limit law of the jackknife estimate are not formalized. For Exercise~3.21 see Theorem~\ref{thm:vanhandel:poisson-poincare}, and for Exercise~3.19 see Section~\ref{sec:boucheron:variance}. Exercises~3.22 and~3.24 are proved for a wider class of functions and for countable index sets. In Exercise~3.20 the condition $W\ge0$ is missing: for $Z=0$ and $W=-1$ the hypothesis is true and the claim $0\le-1$ is false. Exercises~3.13, 3.14 and~3.15 are not formalized.
+\end{remark}
+
 \section{Statements of the book formalized elsewhere}\label{sec:boucheron:elsewhere}
 
 The following statements of the book are available in Tau~Ceti, or in other chapters of this library.
@@ -4850,6 +5007,9 @@ See Tau~Ceti.
 \item Exercises~2.18 and~2.20: the last explicit bounds need $\log n\ge1+e^2$ in place of $n\ge e^3$, and $\log n\ge c(1+e^2)$ in place of $\log n>c$; see Remark~\ref{rem:boucheron:poisson-maximum}.
 \item Exercise~2.26: the condition $\mathbb E[h(X)g(X)]\ge0$ is missing; see Theorem~\ref{thm:boucheron:antitone-weight}.
 \item Exercise~2.27: the condition $\mathbb EX_i=0$ is missing; see Remark~\ref{rem:boucheron:exercises-two}.
+\item Exercise~3.4: the bias must have an expansion up to $O(n^{-3})$; see Remark~\ref{rem:boucheron:jackknife}.
+\item Exercise~3.18: the tail bound with a universal constant is false. It holds for $\sqrt Z$; see Remark~\ref{rem:boucheron:self-bounding-tail}.
+\item Exercise~3.20: the condition $W\ge0$ is missing; see Remark~\ref{rem:boucheron:exercises-three}.
 \item Section~4.5: the base $b$ of the logarithm is called an arbitrary positive number, but it must be greater than $1$. For $b<1$ the entropy $\log_b|T(x)|$ is negative as soon as $T(x)$ has two elements, and then $\operatorname{Var}Z\le\mathbb EZ$ is false.
 \item Corollary~4.6 is stated for an arbitrary class of sets. For an uncountable class the number of traces need not be measurable; Theorem~\ref{thm:boucheron:vc-entropy} has a countable class for the bound of the variance.
 \item Theorem~4.21: the first inequality $a\le h(a,\frac{1-a}N)$ is false for $a=\frac1{N+1}$; see Remark~\ref{rem:boucheron:birge}.

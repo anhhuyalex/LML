@@ -20,6 +20,7 @@ public import TauCeti.Analysis.Real.Sqrt
 * `Real.sq_sqrt_sub_le_abs_sub`: `(√a - √b)² ≤ |a - b|` for all `a, b`.
 * `Real.abs_sqrt_sub_sqrt_le_div`: `|√a - √b| ≤ |a - b| / √b` for `b > 0` and all `a`.
 * `Real.sq_sqrt_sub_le`: `(√q - a)² ≤ (q - a²)² / q` for `q > 0`, `a ≥ 0`.
+* `Real.sq_sqrt_add_one_sub_sqrt_le`: `(√(x + 1) - √x)² ≤ 1 / (4 x + 1)` for `x ≥ 0`.
 * `Real.inv_sqrt_mul_self`: `(√n)⁻¹ * (√n)⁻¹ = n⁻¹` for `n ≥ 0`.
 * `Real.abs_one_div_two_mul_sqrt_le`: `|1 / (2 √v)| ≤ 1 / (2 √δ)` when `0 < δ ≤ v`.
 * `Real.hasDerivAt_comp_mul_sqrt`: if `F' (β √x) = β √x J` then `(d/dx) F (β √x) = (β² / 2) J`.
@@ -81,6 +82,20 @@ theorem sq_sqrt_sub_le {q a : ℝ} (hq : 0 < q) (ha : 0 ≤ a) :
     linarith
   have := key (Real.sqrt q) (Real.sqrt_pos.mpr hq)
   rwa [Real.sq_sqrt hq.le] at this
+
+/-- `(√(x + 1) - √x)² ≤ 1 / (4 x + 1)` for `x ≥ 0`, because `(√(x + 1) + √x)² ≥ 4 x + 1`. -/
+theorem sq_sqrt_add_one_sub_sqrt_le {x : ℝ} (hx : 0 ≤ x) :
+    (√(x + 1) - √x) ^ 2 ≤ 1 / (4 * x + 1) := by
+  rw [le_div_iff₀ (by positivity)]
+  have h1 := sq_sqrt hx
+  have h2 := sq_sqrt (by linarith : 0 ≤ x + 1)
+  have h3 : (√(x + 1) - √x) * (√(x + 1) + √x) = 1 := by linear_combination h2 - h1
+  have h4 : √x ≤ √(x + 1) := sqrt_le_sqrt (by linarith)
+  have h5 : 4 * x + 1 ≤ (√(x + 1) + √x) ^ 2 := by
+    nlinarith [mul_nonneg (sqrt_nonneg x) (sub_nonneg.2 h4)]
+  calc _ ≤ (√(x + 1) - √x) ^ 2 * (√(x + 1) + √x) ^ 2 :=
+        mul_le_mul_of_nonneg_left h5 (sq_nonneg _)
+    _ = 1 := by rw [← mul_pow, h3, one_pow]
 
 /-- Derivative of `s ↦ √(s / L)` for `0 ≤ L` and `z ≠ 0`. -/
 theorem hasDerivAt_sqrt_div_const {L z : ℝ} (hL : 0 ≤ L) (hz : z ≠ 0) :

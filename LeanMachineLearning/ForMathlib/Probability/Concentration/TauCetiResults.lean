@@ -7,10 +7,14 @@ module
 
 public import TauCeti.Analysis.Fourier.BooleanCube.EdgeIsoperimetric
 public import TauCeti.Analysis.Fourier.BooleanCube.Hypercontractivity
+public import TauCeti.Analysis.Matrix.HoffmanWielandt
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Sharp
 public import TauCeti.MeasureTheory.Integral.Entropy.Han
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Rearrangement
+public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.ConnectivityThreshold
+public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.TriangleCount
 public import TauCeti.Probability.Concentration.EntropyMethod.Marton
+public import TauCeti.Probability.Distributions.Chi.Gaussian
 public import TauCeti.Probability.Distributions.Gumbel.Moments
 public import TauCeti.Probability.Moments.Bennett
 public import TauCeti.Probability.Moments.Poisson.Tail
@@ -32,6 +36,15 @@ Lugosi and Massart:
 * `ProbabilityTheory.HasLaw.integral_gumbelMeasure` and
   `ProbabilityTheory.HasLaw.variance_gumbelMeasure`: the mean and the variance of the Gumbel
   distribution (Exercise 2.28);
+* `TauCeti.Probability.sqrt_sub_one_le_integral_norm_stdGaussian` and
+  `TauCeti.Probability.integral_norm_stdGaussian_le`: the mean of the norm of a Gaussian vector
+  (Exercise 3.1);
+* `SimpleGraph.variance_triangleCount`: the variance of the number of triangles of a random graph
+  (Exercise 3.9);
+* `SimpleGraph.tendsto_binomialRandom_logTime_real_setOf_connected_nhds_one`: the connectivity of a
+  random graph above the threshold (Exercise 3.12, without the explicit bound);
+* `Matrix.IsHermitian.sum_sq_eigenvalues₀_sub_le_frobenius_norm_sub_sq`: the inequality of Hoffman
+  and Wielandt (Exercise 3.16);
 * `TauCeti.sum_card_filter_add_single_mem_le_card_mul_logb` and
   `TauCeti.two_mul_dens_mul_logb_inv_le_totalInfluence`: the edge isoperimetric inequality of the
   cube (Theorems 4.2 and 4.3);
