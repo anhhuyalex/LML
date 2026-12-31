@@ -182,8 +182,7 @@ theorem gaussianIsoperimetricProfile_integral_pi_bool_le_of_uniform (π : ι →
 /-- The integral for a law on two points. -/
 private theorem integral_bool_eq (ν : Measure Bool) [IsProbabilityMeasure ν] (g : Bool → ℝ) :
     ∫ y, g y ∂ν = ν.real {true} * g true + (1 - ν.real {true}) * g false := by
-  rw [integral_fintype .of_finite, Fintype.sum_bool, probReal_singleton_true_eq_one_sub,
-    sub_sub_cancel, smul_eq_mul, smul_eq_mul]
+  simp [integral_fintype Integrable.of_finite, probReal_singleton_true_eq_one_sub]
 
 /-- The variance function `x (1 - x)` for one bit. The constant `(1 - p) / (1 + p)` is the largest
 value of `2 a (1 - a) (1 - p) + (1 - p) ^ 2 a ^ 2`, at `a = 1 / (1 + p)`. -/
@@ -236,7 +235,7 @@ theorem mul_one_sub_integral_pi_bool_le (π : ι → Measure Bool) [∀ i, IsPro
     refine Finset.sum_congr rfl fun i _ => ?_
     cases h : x i
     · simp
-    · rw [ite_eq_left rfl, ite_eq_left rfl, mul_pow, Real.sq_sqrt (hκ i), Bool.not_true]
+    · simp only [ite_true, mul_pow √_, Real.sq_sqrt (hκ i), Bool.not_true]
   · rw [integral_bool_eq, abs_of_nonneg]
     · have h := mul_one_sub_add_mul_le (a := g true) (hg false)
         ⟨measureReal_nonneg (μ := π i) (s := {true}), measureReal_le_one⟩
