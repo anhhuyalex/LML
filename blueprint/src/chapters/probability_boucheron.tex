@@ -728,7 +728,7 @@ $2\log\frac1x\le y+\log y+\log(2\pi)$, and the upper bound is $y\le2\log\frac1x$
 
 \begin{theorem}[From one coordinate to many]\label{thm:boucheron:tensorization}
   \lean{MeasureTheory.apply_lmarginal_le, MeasureTheory.apply_lintegral_pi_le,
-        ProbabilityTheory.apply_integral_pi_bool_le}
+        ProbabilityTheory.apply_integral_pi_bool_le_of_convexOn, ProbabilityTheory.apply_integral_pi_bool_le}
   \leanok
 \litsource{Boucheron--Lugosi--Massart, Lemma~10.6, there for $r=2$, identical spaces and the class of all functions with values in $[0,1]$}
 Let $X_1,\dots,X_n$ be independent variables with values in arbitrary spaces, let $1\le r<\infty$ and $\alpha\ge0$. Let $\mathcal P_i$ be a class of functions $g\ge0$ of the variable $X_i$, and for such a function let $N_ig\ge0$ be a function, the length of a gradient. Assume that for all probability measures $\nu$ and all families $g_\omega\in\mathcal P_i$ the average $\int g_\omega\,d\nu(\omega)$ is in $\mathcal P_i$ and $N_i\bigl(\int g_\omega\,d\nu(\omega)\bigr)\le\int N_ig_\omega\,d\nu(\omega)$. Assume also that
@@ -776,6 +776,26 @@ Let $X_1,\dots,X_n$ be independent with values in $\{-1,1\}$ and $\mathbb P(X_i=
 The second inequality of Theorem~\ref{thm:boucheron:two-point} is the case $n=1$. Theorem~\ref{thm:boucheron:tensorization} applies as before, with the length $N_ig(y)=\mathbf 1_{y=1}\sqrt{2\log(1/p_i)}\,|g(1)-g(-1)|$.
 \end{proof}
 
+\begin{theorem}[Inequalities with the variance function]\label{thm:boucheron:variance-function-cube}
+  \lean{ProbabilityTheory.mul_one_sub_integral_pi_bool_le, ProbabilityTheory.mul_one_sub_integral_pi_bool_le_posPart}
+  \leanok
+  \uses{thm:boucheron:tensorization}
+\litsource{Boucheron--Lugosi--Massart, Exercise~10.8, there for equal parameters $p_i$; (1) there for increasing functions, (2) there with the larger one of $\kappa(p)$ and $\kappa(1-p)$ in place of $\kappa(P_i(X_i))$}
+Let $\alpha(x)=x(1-x)$ and $\kappa(p)=\frac{1-p}{1+p}$. Let $X_1,\dots,X_n$ be independent with values in $\{-1,1\}$, and let $P_i(y)=\mathbb P(X_i=y)$ and $p_i=P_i(1)$. For every $f:\{-1,1\}^n\to[0,1]$,
+\begin{enumerate}
+\item $\displaystyle\alpha(\mathbb Ef(X))\le\mathbb E\Bigl(\alpha(f(X))^2+\sum_{i:\,X_i=1}\kappa(p_i)\bigl(f(X)-f(\bar X^{(i)})\bigr)^2\Bigr)^{1/2}$,
+\item $\displaystyle\alpha(\mathbb Ef(X))\le\mathbb E\Bigl(\alpha(f(X))^2+\sum_i\kappa(P_i(X_i))\bigl(f(X)-f(\bar X^{(i)})\bigr)_+^2\Bigr)^{1/2}$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $n=1$, $q=1-p$, $a=f(1)$ and $b=f(-1)$. Then $\alpha(pa+qb)=p\,\alpha(a)+q\,\alpha(b)+pq(a-b)^2$. So it is enough that $\alpha(a)+q(a-b)^2\le(\alpha(a)^2+\kappa(p)(a-b)^2)^{1/2}$. After squaring this is
+\[
+ 2\alpha(a)\,q+q^2(a-b)^2\le\kappa(p) .
+\]
+Here $|a-b|\le\max(a,1-a)$. With $c=a$ or $c=1-a$ the left-hand side is at most $2c(1-c)q+q^2c^2$, which has the maximum $\kappa(p)$ at $c=\frac1{1+p}$. This is (1) for $n=1$. For (2) with $n=1$ use this for the value with the larger $f$. The step to many bits is Theorem~\ref{thm:boucheron:tensorization}. It holds for every nonnegative convex function of the differences, by Jensen's inequality.
+\end{proof}
+
 For a finite set $U$ and $p\in[0,1]$ let $\mathbf P_p$ be the law of the random subset $s$ of $U$ that contains each element independently with probability $p$. Let $S$ be a family of sets. As in Lemma~\ref{lem:vanhandel:setbernoulli-cube}, $i$ is pivotal at $s$ if exactly one of $s\cup\{i\}$ and $s\setminus\{i\}$ belongs to $S$. Let
 \[
  h_S(s)=\#\{i\in s:\ i\text{ is pivotal at }s\},\qquad I^p(S)=\sum_{i\in U}\mathbf P_p[i\text{ is pivotal}] .
@@ -804,6 +824,18 @@ For $p=\frac12$ also $4\gamma(\mathbf P[S])^2\le\mathbf P[\text{some }i\in U\tex
 The events $\{i\in s\}$ and $\{i\text{ is pivotal}\}$ are independent, which gives $\mathbf E_ph_S=pI^p(S)$. For the indicator $f$ of $S$, $\gamma(f)=0$. In Theorem~\ref{thm:boucheron:tillich-zemor} the sum of the squared differences over the $i\in s$ is $h_S$. This is the first inequality. The second one follows from $(\mathbf E\sqrt{h_S})^2\le\mathbf P[h_S>0]\,\mathbf Eh_S$, which is the Cauchy--Schwarz inequality.
 
 For $p=\frac12$ use Theorem~\ref{thm:boucheron:bobkov}. There $\|\nabla f\|^2$ is a quarter of the number of pivotal $i\in U$, with mean $\frac14I(S)$. The Cauchy--Schwarz inequality gives the claim.
+\end{proof}
+
+\begin{corollary}[Pivotal elements and the variance]\label{cor:boucheron:pivotal-variance}
+  \lean{ProbabilityTheory.setBernoulli_real_mul_one_sub_le}
+  \leanok
+  \uses{thm:boucheron:variance-function-cube, thm:boucheron:pivotal-isoperimetry}
+\litsource{Boucheron--Lugosi--Massart, Exercise~10.8, last inequality, there for increasing families}
+For every family $S$, $\ \mathbf P_p[S]\,(1-\mathbf P_p[S])\le\sqrt{\frac{1-p}{1+p}}\;\mathbf E_p\sqrt{h_S}$.
+\end{corollary}
+\begin{proof}
+  \leanok
+Apply (1) of Theorem~\ref{thm:boucheron:variance-function-cube} to the indicator $f$ of $S$. Then $\alpha(f)=0$, and the sum of the squared differences over the $i\in s$ is $h_S(s)$.
 \end{proof}
 
 \begin{theorem}[A small boundary gives a sharp threshold]\label{thm:boucheron:boundary-threshold}

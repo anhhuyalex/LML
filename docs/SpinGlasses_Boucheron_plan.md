@@ -79,7 +79,8 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Exercise 10.4 | done, see 10.3 |
 | Exercise 10.5 | done with 10.15: `measureReal_stdGaussian_thickening_setOf_inner_le`, for closed half-spaces in any finite-dimensional inner product space |
 | Exercise 10.6 | not needed, see 10.16 |
-| Exercises 10.2, 10.3 (Cheeger constants), 10.8, 10.9 | not done |
+| Exercise 10.8 | done: `CubeIsoperimetry.lean` for unequal probabilities, the first inequality without monotonicity, and `setBernoulli_real_mul_one_sub_le` in `Combinatorics/PivotalIsoperimetry.lean` for any family. The step from one bit to many bits now takes any convex functions of the differences. The question about tightness is not treated |
+| Exercises 10.2, 10.3 (Cheeger constants), 10.9 | not done |
 | 11.1, 11.10, 11.11 (variance of suprema) | done: `ForMathlib/Probability/Concentration/SupremumVariance.lean`, for countable families without attained suprema |
 | 11.4, 11.8, 11.9 | done, 11.8 corrected: `Moments/{Symmetrization,Desymmetrization,RademacherContraction}.lean`; counterexample in `SupremumVarianceCounterexample.lean` |
 | 11.2, 11.3 | done: `Concentration/Nemirovski.lean` (sign-invariant laws, also centered vectors), `Concentration/NemirovskiOptimality.lean`, `Gaussian/SupNormMean.lean`, `MaximumDistributionFunction.lean`. Kept: the lower bound in 11.3 needs an atomless law with a concave distribution function. The three asymptotic regimes of `V / Σ²` are done with exact limits, and Case 2 of the book is refuted: `Gaussian/MaximumSumSquares.lean`, from `IidMaximumLargeDeviations.lean` (2026-12-30) |
