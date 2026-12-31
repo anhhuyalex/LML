@@ -12,7 +12,7 @@ import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 import LeanMachineLearning.ForMathlib.Probability.UniformOn
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionMixture
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreeEnergyLimit
-import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshLowerBound
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshBoundsNearZero
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units

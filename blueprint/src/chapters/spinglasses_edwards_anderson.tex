@@ -1,0 +1,242 @@
+\chapter{The Edwards--Anderson Model}\label{chap:edwards-anderson}
+
+Let $G=(V,E)$ be a finite graph with $N$ vertices. The Edwards--Anderson model on $G$ has the configurations $\sigma\in\{-1,1\}^V$ and one independent random coupling $g_e$ for each edge. For an edge $e=\{i,j\}$ write $\sigma_e=\sigma_i\sigma_j$. The free energy for couplings with the strength $t$ is
+\[
+ F_G(t)=-\frac1N\,\mathbb E\log\sum_{\sigma\in\{-1,1\}^V}\exp\Big(t\sum_{e\in E}g_e\sigma_e\Big).
+\]
+On a graph in which every vertex has the degree $z$, the natural strength at the inverse temperature $\beta$ is $t=\beta/\sqrt z$. On the complete graph with $t=\beta/\sqrt N$ this is the Sherrington--Kirkpatrick model.
+
+E.~Marinari, J.-C.~Mourrat and G.~Parisi (\emph{The Edwards--Anderson model in large dimension}, \href{https://arxiv.org/abs/2612.39737}{arXiv:2612.39737}) compare the two free energies. This chapter formalizes the two results of their Section~6, which hold for every regular graph. The proofs need only that the degrees are at most $z$, so boxes with a free boundary are included. The authors have published their own Lean code. The definitions and proofs here are independent of it: they use the energy of the Ising model and the universality theorem of this library.
+
+\section{General lemmas}\label{sec:ea:general}
+
+\begin{lemma}[Taylor bounds of $\log\cosh$]\label{lem:ea:log-cosh}
+  \lean{Real.tanh_lt_sub_pow_three_add_pow_five,
+        Real.log_cosh_le_sq_half_sub_pow_four_add_pow_six,
+        ProbabilityTheory.integral_log_cosh_mul_gaussianReal_le}
+  \leanok
+\litsource{Marinari, Mourrat and Parisi, proof of (6.6), there with a constant that is not explicit}
+For $x>0$ we have $\tanh x<x-\frac{x^3}3+\frac{2x^5}{15}$. For every real $x$ we have $\log\cosh x\le\frac{x^2}2-\frac{x^4}{12}+\frac{x^6}{45}$. If $g$ is a standard Gaussian variable, then for every real $t$
+\[
+ \mathbb E\log\cosh(tg)\le\frac{t^2}2-\frac{t^4}4+\frac{t^6}3 .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $u(x)=x-\frac{x^3}3+\frac{2x^5}{15}-\tanh x$. Then $u'(x)=\tanh^2x-(x^2-\frac23x^4)$. For $0<x^2\le3$ use $\tanh x>x-\frac{x^3}3\ge0$, whose square is at least $x^2-\frac23x^4$. For $x^2\ge3$ the number $x^2-\frac23x^4$ is negative. So $u$ increases from $0$. Integrate this for the bound of $\log\cosh$, and use $\mathbb Eg^2=1$, $\mathbb Eg^4=3$ and $\mathbb Eg^6=15$.
+\end{proof}
+
+\begin{lemma}[An upper bound of the mean log-partition function]\label{lem:ea:cosh-bound}
+  \lean{ProbabilityTheory.integral_log_integral_exp_sum_mul_le,
+        ProbabilityTheory.integral_log_integral_exp_sum_mul_le_of_isNegInvariant}
+  \leanok
+\litsource{Marinari, Mourrat and Parisi, proof of Proposition~6.2, there for $a_k=\sigma_e$; the general form has no source that we know}
+Let $\eta$ be a finite nonzero measure on a measurable space $S$, and let $a_1,\dots,a_m$ be measurable functions with $|a_k|\le A_k$ almost everywhere. Let $x_1,\dots,x_m$ be independent integrable random variables such that $\mathbb E\tanh(A_kx_k)=0$. This holds if the law of each $x_k$ is symmetric. Then
+\[
+ \mathbb E\log\int_S\exp\Big(\sum_kx_ka_k\Big)d\eta\le\log\eta(S)+\sum_k\mathbb E\log\cosh(A_kx_k).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $b_k=a_k/A_k$, with $b_k=0$ if $A_k=0$. By convexity $e^{x_ka_k}\le\cosh(A_kx_k)\,(1+b_k\tanh(A_kx_k))$. So the integral is at most $Y\prod_k\cosh(A_kx_k)$ with $Y=\int\prod_k(1+b_k\tanh(A_kx_k))\,d\eta$. The mean of $Y$ is $\eta(S)$, because the $x_k$ are independent. Finally $\log Y\le\log\eta(S)+Y/\eta(S)-1$.
+\end{proof}
+
+\section{Bounds for graphs with bounded degrees}\label{sec:ea:regular}
+
+\begin{definition}[The free energy]\label{def:ea:free-energy}
+  \lean{SpinGlasses.edwardsAndersonFreeEnergy,
+        SpinGlasses.edwardsAndersonFreeEnergy_eq_integral,
+        SpinGlasses.sum_mul_edgeCharacter_eq_isingEnergy}
+  \leanok
+\litsource{Marinari, Mourrat and Parisi, (1.1) and (1.2), there with $t=\beta/\sqrt z$}
+For a finite graph $G$ and a law $\mu$ of the couplings let $F_G(t)$ be the number defined at the beginning of the chapter. The independent couplings can be defined on any probability space. The energy is the energy of the Ising model on $G$ with the couplings $tg_e$ and without a field.
+\end{definition}
+
+\begin{theorem}[The lower bound of the free energy]\label{thm:ea:lower-bound}
+  \lean{SpinGlasses.neg_log_two_sub_le_edwardsAndersonFreeEnergy,
+        SpinGlasses.neg_log_two_sub_le_edwardsAndersonFreeEnergy_of_degree_le,
+        SpinGlasses.neg_log_two_sub_sq_add_le_edwardsAndersonFreeEnergy}
+  \leanok
+  \uses{def:ea:free-energy, lem:ea:cosh-bound, lem:ea:log-cosh}
+\litsource{Marinari, Mourrat and Parisi, Proposition~6.2 and (1.9)}
+\begin{enumerate}
+\item Let the couplings have a symmetric law with a finite mean. On every finite graph $F_G(t)\ge-\log2-\frac{|E|}N\mathbb E\log\cosh(tg)$.
+\item If every vertex has at most the degree $z$, then $F_G(\beta/\sqrt z)\ge-\log2-\frac z2\,\mathbb E\log\cosh(\beta g/\sqrt z)$.
+\item If in addition the couplings are standard Gaussian variables, then for every real $\beta$
+\[
+ F_G\Big(\frac\beta{\sqrt z}\Big)\ge-\log2-\frac{\beta^2}4+\frac{\beta^4}{8z}-\frac{\beta^6}{6z^2}.
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Use Lemma~\ref{lem:ea:cosh-bound} for the counting measure on $\{-1,1\}^V$ and $a_e=t\sigma_e$, $A_e=|t|$. (2) If the degrees are at most $z$, then there are at most $Nz/2$ edges. (3) Use Lemma~\ref{lem:ea:log-cosh} with $t=\beta/\sqrt z$.
+\end{proof}
+
+\begin{theorem}[Other couplings]\label{thm:ea:universality}
+  \lean{SpinGlasses.abs_edwardsAndersonFreeEnergy_sub_gaussian_le,
+        SpinGlasses.abs_edwardsAndersonFreeEnergy_sub_gaussian_le_of_degree_le}
+  \leanok
+  \uses{def:ea:free-energy, thm:sg:log-partition-universality}
+\litsource{Marinari, Mourrat and Parisi, Proposition~6.1}
+Let $J$ have the mean $0$, the variance $1$ and a finite third absolute moment. If the independent copies of $J$ are replaced by standard Gaussian couplings, then $F_G(t)$ changes by at most $\frac{|E|}N\cdot\frac{|t|^3}6(\mathbb E|J|^3+2)$. If every vertex has at most the degree $z$, then $F_G(\beta/\sqrt z)$ changes by at most
+\[
+ \frac{|\beta|^3}{12\sqrt z}\big(\mathbb E|J|^3+2\big).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+This is Theorem~\ref{thm:sg:log-partition-universality}(2) for the counting measure, with $A_e=|t|$ for each of the $|E|$ edges.
+\end{proof}
+
+\section{The complete graph}\label{sec:ea:complete-graph}
+
+\begin{theorem}[The distance to the Sherrington--Kirkpatrick model]\label{thm:ea:gap}
+  \lean{SimpleGraph.ltPairsEquivEdgeSetTop,
+        SpinGlasses.edwardsAndersonFreeEnergy_top_eq,
+        SpinGlasses.tendsto_edwardsAndersonFreeEnergy_top,
+        SpinGlasses.add_le_edwardsAndersonFreeEnergy_of_tendsto_top}
+  \leanok
+  \uses{thm:ea:lower-bound, thm:at:rs-formula}
+\litsource{Marinari, Mourrat and Parisi, (1.3), (1.4) and the text after (1.9)}
+On the complete graph with $N$ vertices the free energy $F_G(\beta/\sqrt N)$ is the one of the Sherrington--Kirkpatrick model. For standard Gaussian couplings and $\beta^2\le1$ it converges to $F_{\mathrm{SK}}(\beta)=-\log2-\frac{\beta^2}4$. For these $\beta$ and every finite graph $G$ with degrees at most $z$
+\[
+ F_G\Big(\frac\beta{\sqrt z}\Big)-F_{\mathrm{SK}}(\beta)\ge\frac{\beta^4}{8z}-\frac{\beta^6}{6z^2}.
+\]
+So for fixed $\beta$ with $0<\beta^2\le1$ the difference is at least of the order $1/z$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The pairs $i<j$ are the edges of the complete graph. The limit is the case $h=0$, $q=0$ of Theorem~\ref{thm:at:rs-formula}. Then use Theorem~\ref{thm:ea:lower-bound}(3).
+\end{proof}
+
+\section{Superadditivity and the thermodynamic limit}\label{sec:ea:limit}
+
+P.~Contucci and S.~Graffi (\emph{Monotonicity and thermodynamic limit for short range disordered models}, J.~Stat.~Phys.~115, 2004, \href{https://arxiv.org/abs/math-ph/0302013}{arXiv:math-ph/0302013}) prove that the pressure of a spin glass with Gaussian couplings is superadditive in the volume. Their proof uses an interpolation and Gaussian integration by parts. They remark that for other laws this method gives the inequality only up to a small error. The proof below uses Jensen's inequality instead, and it needs only that the couplings are independent and have the mean zero.
+
+\begin{lemma}[Jensen's inequality in some of the coordinates]\label{lem:ea:partial-jensen}
+  \lean{ConvexOn.integral_pi_piecewise_le,
+        ProbabilityTheory.convexOn_log_integral_exp_sum_inner,
+        ProbabilityTheory.integral_log_integral_exp_sum_inner_comp_embedding_le}
+  \leanok
+\litsource{No source found for the general form; the case of Gaussian variables is Contucci and Graffi, Theorem~2}
+Let $x=(x_i)$ have independent integrable coordinates in Banach spaces, and let $f$ be convex and continuous. If some of the coordinates are replaced by their means, then $\mathbb Ef(x)$ does not increase. In particular, let the $x_k$ be independent and integrable vectors with the mean zero in Hilbert spaces, let the functions $a_k$ be bounded, and let $\eta$ be a finite measure. Then
+\[
+ \mathbb E\log\int\exp\Big(\sum_{k\in I}\langle x_k,a_k\rangle\Big)d\eta\le\mathbb E\log\int\exp\Big(\sum_{k\in K}\langle x_k,a_k\rangle\Big)d\eta\qquad(I\subseteq K).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+For fixed values of the other coordinates this is Jensen's inequality. The logarithm of the integral is a convex function of $x$ by H\"older's inequality.
+\end{proof}
+
+\begin{theorem}[Superadditivity of the pressure]\label{thm:ea:superadditivity}
+  \lean{SpinGlasses.card_mul_edwardsAndersonFreeEnergy_le_sum,
+        SpinGlasses.edwardsAndersonFreeEnergy_anti,
+        SpinGlasses.edwardsAndersonFreeEnergy_le_neg_log_two,
+        SpinGlasses.edwardsAndersonFreeEnergy_congr}
+  \leanok
+  \uses{def:ea:free-energy, lem:ea:partial-jensen}
+\litsource{Contucci and Graffi, Theorem~2, there for Gaussian couplings}
+Let the couplings have an integrable law with the mean zero.
+\begin{enumerate}
+\item Let the graphs $H_1,\dots,H_m$ be mapped into $G$ with disjoint images, and let $r$ vertices of $G$ be outside the images. Then $|V(G)|\,F_G(t)\le\sum_i|V(H_i)|\,F_{H_i}(t)-r\log2$.
+\item If $G$ and $G'$ have the same vertices and $G'\subseteq G$, then $F_G(t)\le F_{G'}(t)$. In particular $F_G(t)\le-\log2$.
+\end{enumerate}
+Isomorphic graphs have the same free energy, for every law of the couplings.
+\end{theorem}
+\begin{proof}
+  \leanok
+Remove the couplings of the edges that are not in one of the images. By Lemma~\ref{lem:ea:partial-jensen} the mean of the logarithm of the partition function does not increase. Without these edges the partition function is a product.
+\end{proof}
+
+\begin{theorem}[The thermodynamic limit]\label{thm:ea:limit}
+  \lean{SpinGlasses.exists_tendsto_edwardsAndersonFreeEnergy_cube,
+        SpinGlasses.exists_tendsto_edwardsAndersonFreeEnergy_latticeGraph,
+        SpinGlasses.neg_log_two_sub_abs_le_edwardsAndersonFreeEnergy,
+        SpinGlasses.neg_log_two_sub_abs_le_edwardsAndersonFreeEnergy_of_degree_le}
+  \leanok
+  \uses{thm:ea:superadditivity, thm:ea:lower-bound}
+\litsource{Contucci and Graffi, Theorems~2 and~3, there for Gaussian couplings; the lower bound for the limit is Marinari, Mourrat and Parisi, (1.9)}
+Let $L$ be a graph on $\mathbb Z^d$ that is invariant under translations and has bounded degrees, and let the couplings have an integrable law with the mean zero. Then the free energy on the cube $\{0,\dots,n-1\}^d$ converges as $n\to\infty$. The limit $F$ is at most the free energy of every cube. If $L$ is the graph of the nearest neighbours and the couplings are standard Gaussian variables with the strength $\beta/\sqrt{2d}$, then
+\[
+ F\ge-\log2-\frac{\beta^2}4+\frac{\beta^4}{16d}-\frac{\beta^6}{24d^2}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The cube of side $N\ge kn$ contains $k^d$ disjoint copies of the cube of side $n$. So $n^d(-F_n)$ is nonnegative and superadditive by Theorem~\ref{thm:ea:superadditivity}. It is at most a constant times $n^d$, because the number of edges is. The degrees in a cube are at most $2d$, so the lower bound is Theorem~\ref{thm:ea:lower-bound}(3) with $z=2d$.
+\end{proof}
+
+\section{Fluctuations of the free energy}\label{sec:ea:fluctuations}
+
+Let $Z$ be the partition function for given couplings, so that $F_G(t)=-|V|^{-1}\mathbb E\log Z$. The variance of $\log Z$ has the order of the number of edges, for every law of the couplings that is symmetric, has a finite second moment, and for which $|g|$ is not constant. S.~Chatterjee (\emph{Disorder chaos and multiple valleys in spin glasses}, \href{https://arxiv.org/abs/0907.3381}{arXiv:0907.3381}) proves a lower bound for Gaussian couplings with an expansion of the variance. The proof below uses only the means given one coupling, an idea that M.~Aizenman and J.~Wehr (Comm. Math. Phys. 130, 1990) use for random fields. Its constant is not the constant of Chatterjee.
+
+\begin{lemma}[The variance and the means given one variable]\label{lem:ea:conditional-means}
+  \lean{ProbabilityTheory.sum_variance_integral_update_le,
+        ProbabilityTheory.covariance_integral_prod_right}
+  \leanok
+\litsource{B. Efron and C. Stein, \emph{The jackknife estimate of variance}, Ann. Statist. 9 (1981), 586--596; the inequality follows from their orthogonal decomposition}
+Let $x=(x_i)$ have independent coordinates and let $f(x)$ be square integrable. Then $\sum_i\operatorname{Var}\mathbb E[f(x)\mid x_i]\le\operatorname{Var}f(x)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $S=\sum_i\mathbb E[f(x)\mid x_i]$. The covariance of $f(x)$ with $\mathbb E[f(x)\mid x_i]$ is the variance of this mean, so $\operatorname{Cov}(f(x),S)=\operatorname{Var}S$, and $0\le\operatorname{Var}(f(x)-S)=\operatorname{Var}f(x)-\operatorname{Var}S$.
+\end{proof}
+
+\begin{theorem}[A lower bound for the variance of a log-partition function]\label{thm:ea:log-partition-variance}
+  \lean{ProbabilityTheory.sum_variance_le_variance_log_integral_exp_sum_mul,
+        ProbabilityTheory.log_one_add_sq_sinh_div_cosh_sub_le}
+  \leanok
+  \uses{lem:ea:conditional-means}
+\litsource{No source found for this form; for the Edwards--Anderson model with Gaussian couplings see Chatterjee, Theorem~1.8}
+Let the $g_k$ be independent and symmetric with finite second moments, let $\eta$ be a finite measure that is not zero, and let $|a_k|\le A_k$. For every $k$ let $a_k$ have the values $t_k$ and $-t_k$ only, and let $T_k$ be a transformation that preserves $\eta$, changes the sign of $a_k$, and multiplies every other $a_j$ by $1$ or by $-1$. Let the sum of $|g_j|A_j$ over the $j\ne k$ with the sign $-1$ be at most $c_k$ with a probability at least $p_k\ge0$. Then
+\[
+ \operatorname{Var}\log\int\exp\Big(\sum_kg_ka_k\Big)d\eta\ \ge\ \sum_k\frac{p_k^2}4\operatorname{Var}\log\Big(1+\frac{\sinh^2(t_kg_k)}{\cosh^2c_k}\Big).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+By Lemma~\ref{lem:ea:conditional-means} it is enough to bound the variance of the mean $\varphi(u)$ given $g_k=u$. Without the term $k$, let $P$ and $Q$ be the parts of the integral where $a_k$ is $t_k$ and $-t_k$. The transformation $T_k$ and the symmetry of the laws give $\varphi(-u)=\varphi(u)$, so
+\[
+ 2\varphi(u)=\mathbb E\log\big((P+Q)^2+4\sinh^2(t_ku)\,PQ\big).
+\]
+The transformation $T_k$ exchanges the two parts. If the sum in the assumption is at most $c_k$, then $e^{-2c_k}\le P/Q\le e^{2c_k}$ and $4PQ\ge(P+Q)^2/\cosh^2c_k$. The increments of $\log(1+bs)$ in $s$ are monotone in $b$. So for $|v|\le|u|$ the increment of $2\varphi$ from $v$ to $u$ is at least $p_k$ times the increment of $\log(1+\sinh^2(t_ku)/\cosh^2c_k)$.
+\end{proof}
+
+\begin{theorem}[The fluctuations of the free energy]\label{thm:ea:fluctuations}
+  \lean{SpinGlasses.memLp_and_variance_log_sum_exp_edgeCharacter_le,
+        SpinGlasses.card_mul_variance_le_variance_log_sum_exp_edgeCharacter,
+        SpinGlasses.variance_log_one_add_pos,
+        ProbabilityTheory.memLp_and_variance_log_integral_exp_sum_mul_le}
+  \leanok
+  \uses{def:ea:free-energy, thm:ea:log-partition-variance}
+\litsource{Chatterjee, Theorem~1.8, there for Gaussian couplings and with other constants}
+Let the couplings have a finite second moment. Then $\operatorname{Var}\log Z\le|E|\,t^2\operatorname{Var}g$. If the law is also symmetric and every vertex has at most the degree $z$, then
+\[
+ \operatorname{Var}\log Z\ \ge\ \frac{|E|}{16}\operatorname{Var}\log\Big(1+\frac{\sinh^2(tg)}{\cosh^2(2z|t|\,\mathbb E|g|)}\Big).
+\]
+The variance on the right is positive if $t\ne0$ and $|g|$ is not almost surely constant.
+\end{theorem}
+\begin{proof}
+  \leanok
+The upper bound is the inequality of Efron and Stein, because $\log Z$ is Lipschitz in each coupling with the constant $|t|$. For the lower bound let $T_e$ change the sign of the spin at one end of the edge $e$. This changes the sign of the terms of at most $z$ edges. By Markov's inequality their total strength is at most $2z|t|\,\mathbb E|g|$ with probability at least $1/2$. Now apply Theorem~\ref{thm:ea:log-partition-variance}.
+\end{proof}
+
+\begin{remark}\label{rem:ea:constant-size}
+For constant $|g|$ there is no such bound. If $G$ is a tree and $g=\pm J$, then a change of the signs of the spins removes the signs of the couplings, so $\log Z$ does not depend on them.
+\end{remark}
+
+\begin{theorem}[Almost sure convergence]\label{thm:ea:self-averaging}
+  \lean{SpinGlasses.ae_tendsto_edwardsAnderson_sub,
+        SpinGlasses.ae_tendsto_edwardsAnderson_of_tendsto,
+        SpinGlasses.ae_tendsto_edwardsAnderson_cube}
+  \leanok
+  \uses{thm:ea:fluctuations, thm:ea:limit}
+\litsource{Contucci and Graffi, for Gaussian couplings}
+Let $G_n$ be finite graphs with independent couplings that have a common law with a finite second moment, and let $\sum_n|E(G_n)|/|V(G_n)|^2<\infty$. Then $-|V(G_n)|^{-1}\log Z_n-F_{G_n}(t)\to0$ almost surely. The couplings of different graphs may depend on each other. In particular, in the setting of Theorem~\ref{thm:ea:limit} with couplings that have a finite second moment and $d\ge2$, the random free energy per spin on the cubes converges almost surely to the limit of the means.
+\end{theorem}
+\begin{proof}
+  \leanok
+By Theorem~\ref{thm:ea:fluctuations} the variances are summable, and the claim follows from the lemma of Borel and Cantelli. For the cubes $|E|/|V|^2$ is at most a constant times $n^{-d}$.
+\end{proof}

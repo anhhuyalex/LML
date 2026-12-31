@@ -44,7 +44,7 @@ theorem abs_monotonePathRecursion_add_const_mul_sub_le {f u K : ℝ → ℝ} (hf
     {p : ℝ → ℝ} (hp : IsMonotonePath 1 p) (ε : ℝ) :
     |monotonePathRecursion (fun x => f x + ε * u x) 1 p - (monotonePathRecursion f 1 p +
       ε * (∫ y, u y ∂gaussianReal 0 1) + ε ^ 2 / 2 * ((∫ y, u y ^ 2 ∂gaussianReal 0 1) -
-        ∫ s in (0 : ℝ)..1, K (p s)))| ≤ B ^ 3 / 3 * |ε| ^ 3 := by
+        ∫ s in (0 : ℝ)..1, K (p s)))| ≤ B ^ 3 / 6 * |ε| ^ 3 := by
   have h0 := monotonePathRecursion_zero hp
   rcases hfu with rfl | rfl
   · simpa [h0, Pi.zero_def] using abs_monotonePathRecursion_const_mul_sub_le hu hB hK hp ε
@@ -164,7 +164,7 @@ theorem abs_integral_monotonePathRecursion_add_const_mul_sub_le (hf : IsIntegrab
     |∫ θ, monotonePathRecursion (fun x => f θ x + ε * u θ x) 1 p ∂ν -
       (∫ θ, monotonePathRecursion (f θ) 1 p ∂ν + ε * (∫ θ, ∫ y, u θ y ∂gaussianReal 0 1 ∂ν) +
         ε ^ 2 / 2 * ((∫ θ, ∫ y, u θ y ^ 2 ∂gaussianReal 0 1 ∂ν) -
-          ∫ θ, (∫ s in (0 : ℝ)..1, K θ (p s)) ∂ν))| ≤ B ^ 3 / 3 * |ε| ^ 3 * ν.real univ := by
+          ∫ θ, (∫ s in (0 : ℝ)..1, K θ (p s)) ∂ν))| ≤ B ^ 3 / 6 * |ε| ^ 3 * ν.real univ := by
   have h1 : Integrable (fun θ => ε * ∫ y, u θ y ∂gaussianReal 0 1) ν := by
     simpa only [pow_one] using (integrable_integral_pow hu hB 1).const_mul ε
   have h2 := integrable_integral_pow (ν := ν) hu hB 2
@@ -211,9 +211,9 @@ theorem exists_isMinimizer_tendsto_randomPerceptronParisiValue_sub_div [IsProbab
     have h := isPathContinuous_integral_mul_comp_integral_overlapFunction hu hB hK
       (integrable_const (μ := ν) 1) continuous_id hq hp hlim
     simpa only [one_mul, id] using (h.const_sub _).const_mul (α / 2)
-  have hr : Tendsto (fun ε : ℝ => α * (B ^ 3 / 3 * |ε| ^ 3) / ε ^ 2) (𝓝[≠] 0) (𝓝 0) := by
+  have hr : Tendsto (fun ε : ℝ => α * (B ^ 3 / 6 * |ε| ^ 3) / ε ^ 2) (𝓝[≠] 0) (𝓝 0) := by
     refine (tendsto_nhdsWithin_of_tendsto_nhds (by
-      simpa using (continuous_abs.tendsto (0 : ℝ)).const_mul (α * (B ^ 3 / 3)))).congr' ?_
+      simpa using (continuous_abs.tendsto (0 : ℝ)).const_mul (α * (B ^ 3 / 6)))).congr' ?_
     refine eventually_mem_nhdsWithin.mono fun ε hε => ?_
     have h1 : |ε| ≠ 0 := abs_ne_zero.2 hε
     dsimp only

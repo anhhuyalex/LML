@@ -93,22 +93,22 @@ private theorem abs_integral_sub_le_of_forall_abs_sub_le (hY : Measurable (uncur
     (ae_of_all _ fun ω => (Real.norm_eq_abs _).trans_le (h ω))
 
 /-- **The second-order expansion of an averaged log-partition function** of a function bounded by
-`B`: the remainder is at most `B³ |t|³ / 3`. -/
+`B`: the remainder is at most `B³ |t|³ / 6`. -/
 theorem abs_integral_cgf_sub_le (hY : Measurable (uncurry Y)) (hB : ∀ s ω, |Y s ω| ≤ B) (t : ℝ) :
     |∫ ω, cgf (fun s => Y s ω) G t ∂P - (t * (∫ s, ∫ ω, Y s ω ∂P ∂G) + t ^ 2 / 2 *
       ((∫ s, ∫ ω, Y s ω ^ 2 ∂P ∂G) - ∫ s, ∫ s', ∫ ω, Y s ω * Y s' ω ∂P ∂G ∂G))| ≤
-        B ^ 3 / 3 * |t| ^ 3 := by
+        B ^ 3 / 6 * |t| ^ 3 := by
   refine abs_integral_sub_le_of_forall_abs_sub_le hY hB ?_ fun ω =>
     abs_cgf_sub_le (by fun_prop) (ae_of_all _ fun s => hB s ω) t
   exact (hY.const_mul t).exp.stronglyMeasurable.integral_prod_left.measurable.log
 
 /-- **The first-order expansion of an averaged tilted mean** of a function bounded by `B`: the
-remainder is at most `B³ t²`. -/
+remainder is at most `B³ t² / 2`. -/
 theorem abs_integral_integral_tilted_mul_sub_le (hY : Measurable (uncurry Y))
     (hB : ∀ s ω, |Y s ω| ≤ B) (t : ℝ) :
     |∫ ω, ∫ s, Y s ω ∂G.tilted (fun s => t * Y s ω) ∂P - ((∫ s, ∫ ω, Y s ω ∂P ∂G) + t *
       ((∫ s, ∫ ω, Y s ω ^ 2 ∂P ∂G) - ∫ s, ∫ s', ∫ ω, Y s ω * Y s' ω ∂P ∂G ∂G))| ≤
-        B ^ 3 * t ^ 2 := by
+        B ^ 3 / 2 * t ^ 2 := by
   have h := abs_integral_sub_le_of_forall_abs_sub_le (G := G) (P := P) hY hB (a := 1) (b := t)
     (measurable_integral_tilted_dep (μ := G) (e := fun ω s => t * Y s ω) (Y := fun ω s => Y s ω)
       (by fun_prop) (by fun_prop)) fun ω => by

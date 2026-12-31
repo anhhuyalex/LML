@@ -157,7 +157,7 @@ theorem abs_integral_log_integral_exp_const_mul_sub_le (hu : Measurable u) (hB :
     (hgq : ∀ s t, ∫ ω, g s ω * g t ω ∂P = q s t) (hq : ∀ s, q s s = 1) (t : ℝ) :
     |∫ ω, Real.log (∫ s, Real.exp (t * u (g s ω)) ∂G) ∂P - (t * (∫ y, u y ∂gaussianReal 0 1) +
       t ^ 2 / 2 * ((∫ y, u y ^ 2 ∂gaussianReal 0 1) - ∫ s, ∫ s', K (q s s') ∂G ∂G))| ≤
-        B ^ 3 / 3 * |t| ^ 3 := by
+        B ^ 3 / 6 * |t| ^ 3 := by
   have := hg.isProbabilityMeasure
   have h := abs_integral_cgf_sub_le (G := G) (P := P) (Y := fun s ω => u (g s ω))
     (hu.comp hgm) (fun _ _ => hB _) t
@@ -174,7 +174,7 @@ theorem abs_integral_integral_tilted_const_mul_sub_le (hu : Measurable u) (hB : 
     (hgq : ∀ s t, ∫ ω, g s ω * g t ω ∂P = q s t) (hq : ∀ s, q s s = 1) (t : ℝ) :
     |∫ ω, ∫ s, u (g s ω) ∂G.tilted (fun s => t * u (g s ω)) ∂P -
       ((∫ y, u y ∂gaussianReal 0 1) + t * ((∫ y, u y ^ 2 ∂gaussianReal 0 1) -
-        ∫ s, ∫ s', K (q s s') ∂G ∂G))| ≤ B ^ 3 * t ^ 2 := by
+        ∫ s, ∫ s', K (q s s') ∂G ∂G))| ≤ B ^ 3 / 2 * t ^ 2 := by
   have := hg.isProbabilityMeasure
   have h := abs_integral_integral_tilted_mul_sub_le (G := G) (P := P) (Y := fun s ω => u (g s ω))
     (hu.comp hgm) (fun _ _ => hB _) t
@@ -199,7 +199,7 @@ private theorem abs_integral_integral_log_integral_exp_const_mul_sub_le {S A Ω 
     |∫ a, ∫ ω, Real.log (∫ s, Real.exp (t * u (g s ω)) ∂G a) ∂P ∂μ -
       (t * (∫ y, u y ∂gaussianReal 0 1) + t ^ 2 / 2 * ((∫ y, u y ^ 2 ∂gaussianReal 0 1) -
         ∫ R, K (R 0 1) ∂((μ.bind fun a => Measure.infinitePi fun _ : ℕ => G a).map
-          fun σ (l l' : ℕ) => q (σ l) (σ l'))))| ≤ B ^ 3 / 3 * |t| ^ 3 := by
+          fun σ (l l' : ℕ) => q (σ l) (σ l'))))| ≤ B ^ 3 / 6 * |t| ^ 3 := by
   obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn (s := Icc (-1 : ℝ) 1)
     hKc.continuousOn
   have hqI (s s' : S) : ‖K (q s s')‖ ≤ C := by
@@ -251,7 +251,7 @@ private theorem abs_monotonePathRecursion_const_mul_sub_le_of_continuous (hu : M
     {p : ℝ → ℝ} (hp : IsMonotonePath 1 p) (t : ℝ) :
     |monotonePathRecursion (fun x => t * u x) 1 p - (t * (∫ y, u y ∂gaussianReal 0 1) +
       t ^ 2 / 2 * ((∫ y, u y ^ 2 ∂gaussianReal 0 1) - ∫ s in (0 : ℝ)..1, K (p s)))| ≤
-        B ^ 3 / 3 * |t| ^ 3 := by
+        B ^ 3 / 6 * |t| ^ 3 := by
   obtain ⟨Φ, hΦ, hΦ'⟩ := exists_continuousMap_eq_monotonePathRecursion (hu.const_mul t)
     (isBigO_one_add_abs_of_forall_abs_le fun x => (abs_mul t (u x)).trans_le
       (mul_le_mul_of_nonneg_left (hB x) (abs_nonneg t)))
@@ -280,14 +280,14 @@ private theorem abs_monotonePathRecursion_const_mul_sub_le_of_continuous (hu : M
   simpa only [Function.comp_apply, hval (Γ' n) hΓeq, hΓeq] using key
 
 /-- **The pattern recursion for a weak activation function** `t u`, at any monotone path. The
-remainder is at most `B³ |t|³ / 3` if `|u| ≤ B`. -/
+remainder is at most `B³ |t|³ / 6` if `|u| ≤ B`. -/
 theorem abs_monotonePathRecursion_const_mul_sub_le (hu : Measurable u) (hB : ∀ x, |u x| ≤ B)
     (hK : ∀ r ∈ Icc (-1 : ℝ) 1, ∫ z : ℝ × ℝ, u z.1 * u (r * z.1 + √(1 - r ^ 2) * z.2)
       ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) = K r)
     {p : ℝ → ℝ} (hp : IsMonotonePath 1 p) (t : ℝ) :
     |monotonePathRecursion (fun x => t * u x) 1 p - (t * (∫ y, u y ∂gaussianReal 0 1) +
       t ^ 2 / 2 * ((∫ y, u y ^ 2 ∂gaussianReal 0 1) - ∫ s in (0 : ℝ)..1, K (p s)))| ≤
-        B ^ 3 / 3 * |t| ^ 3 := by
+        B ^ 3 / 6 * |t| ^ 3 := by
   -- only the values of `K` in `[-1, 1]` are relevant
   have h1 : (-1 : ℝ) ≤ 1 := by norm_num
   have h2 (r : ℝ)

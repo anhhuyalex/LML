@@ -10005,20 +10005,20 @@ $\partial^mf/\partial x_i^m=D^mg(\sum_ix_iw_i)(w_i,\dots,w_i)$. For the second p
 \begin{enumerate}
 \item In the situation of Theorem~\ref{thm:mei:ground-state}, the difference of the two expected maxima is at most
 \[
-2\,(\log|S|)^{2/3}\Big(\sum_kA_k^3\,\mathbf E|X_k|^3\Big)^{1/3}.
+\frac32\,(\log|S|)^{2/3}\Big(\sum_kA_k^3\,\mathbf E|X_k|^3\Big)^{1/3}.
 \]
 \item Let $X_{ij}$, $1\le i<j\le n$, be independent with mean zero, variance one and $\mathbf E|X_{ij}|^3\le\rho$, and let
 $g_{ij}$ be independent standard Gaussian variables. Then the expected ground state energies satisfy
 \[
 \Big|\mathbf E\min_{\sigma\in\{-1,1\}^n}n^{-3/2}\sum_{i<j}X_{ij}\sigma_i\sigma_j
- -\mathbf E\min_{\sigma\in\{-1,1\}^n}n^{-3/2}\sum_{i<j}g_{ij}\sigma_i\sigma_j\Big|\le2\rho^{1/3}n^{-1/6}.
+ -\mathbf E\min_{\sigma\in\{-1,1\}^n}n^{-3/2}\sum_{i<j}g_{ij}\sigma_i\sigma_j\Big|\le\frac32\rho^{1/3}n^{-1/6}.
 \]
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
   \uses{thm:mei:ground-state}
-Choose $\beta=(a/b)^{1/3}$ in $\beta^{-1}a+\beta^2b$, where $a=\log|S|$ and $b=\sum_kA_k^3\,\mathbf E|X_k|^3$. If $a$ or $b$
+Choose $\beta=(a/b)^{1/3}$ in $\beta^{-1}a+\frac12\beta^2b$, where $a=\log|S|$ and $b=\sum_kA_k^3\,\mathbf E|X_k|^3$. If $a$ or $b$
 vanishes, take a limit. For the second part, the minimum is the opposite of the maximum of $-H$, and $a=n\log2$, $A_k=n^{-3/2}$ and
 $b\le n^2\cdot n^{-9/2}\rho$.
 \end{proof}

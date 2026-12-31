@@ -7,10 +7,11 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Real
-import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshLowerBound
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshBoundsNearZero
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshSqrt
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LipschitzAffine
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 import Mathlib.Analysis.Convex.Integral
 
@@ -29,6 +30,8 @@ it is strict if `Y²` is not almost surely constant.
 
 * `MeasureTheory.integral_sq_half_sub_pow_four_lt_integral_log_cosh`: the strict inequality.
 * `ProbabilityTheory.half_sub_sq_div_four_lt_integral_log_cosh_sqrt`: the Gaussian case.
+* `ProbabilityTheory.integral_log_cosh_mul_gaussianReal_le`: the Gaussian upper bound with one more
+  term, `𝔼 log cosh (t Z) ≤ t² / 2 - t⁴ / 4 + t⁶ / 3`.
 * `MeasureTheory.integral_log_cosh_mul_add_lt`: the strict upper bound.
 * `ProbabilityTheory.integral_log_cosh_mul_add_gaussianReal_lt`: its Gaussian case.
 * `ProbabilityTheory.continuous_integral_log_cosh_sqrt`: the Gaussian mean is continuous in the
@@ -63,6 +66,24 @@ theorem MeasureTheory.integral_sq_half_sub_pow_four_lt_integral_log_cosh {Ω : T
   rw [integral_sub h1 h3, integral_sub (h2.div_const 2) (h4.div_const 12), integral_div,
     integral_div] at key
   exact sub_pos.1 key
+
+/-- **The expansion of the Gaussian mean of `log cosh`, as an upper bound:** for a standard Gaussian
+variable `Z` and every real `t`, `𝔼 log cosh (t Z) ≤ t² / 2 - t⁴ / 4 + t⁶ / 3`. -/
+theorem ProbabilityTheory.integral_log_cosh_mul_gaussianReal_le (t : ℝ) :
+    ∫ z, Real.log (Real.cosh (t * z)) ∂gaussianReal 0 1 ≤ t ^ 2 / 2 - t ^ 4 / 4 + t ^ 6 / 3 := by
+  have hi (k : ℕ) (c : ℝ) := (TauCeti.integrable_pow_gaussianReal 0 1 k).const_mul c
+  have h6 : ∫ z : ℝ, z ^ 6 ∂gaussianReal 0 1 = 15 := by
+    rw [integral_pow_add_two_gaussianReal 4, integral_pow_four_gaussianReal_zero_one]; norm_num
+  refine (integral_mono_of_nonneg (ae_of_all _ fun z => Real.log_cosh_nonneg _)
+    (((hi 2 (t ^ 2 / 2)).sub (hi 4 (t ^ 4 / 12))).add (hi 6 (t ^ 6 / 45)))
+    (ae_of_all _ fun z => ?_)).trans_eq ?_
+  · refine (Real.log_cosh_le_sq_half_sub_pow_four_add_pow_six (t * z)).trans_eq ?_
+    simp only [Pi.add_apply, Pi.sub_apply]
+    ring
+  · rw [integral_add' ((hi 2 _).sub (hi 4 _)) (hi 6 _), integral_sub' (hi 2 _) (hi 4 _)]
+    simp only [integral_const_mul, integral_sq_gaussianReal_zero_one,
+      integral_pow_four_gaussianReal_zero_one, h6]
+    ring
 
 /-- **The mean of `log cosh` and the second moment:** let `X` have a finite second moment for a
 probability measure, let `X²` not be almost everywhere constant, and let `β > 0` and `h ≥ 0`. Then
