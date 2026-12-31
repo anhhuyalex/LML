@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LipschitzHessian
 public import Mathlib.Probability.Distributions.Gaussian.Real
+import LeanMachineLearning.ForMathlib.Analysis.Normed.PiNormSum
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianPrice
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Probability.Distributions.Gaussian.Moments
@@ -34,18 +35,13 @@ namespace HasLipschitzHessian
 
 variable {J : Type*} [Fintype J] {U : (J → ℝ) → ℝ} {D D₂ K : ℝ≥0}
 
-/-- The supremum norm is at most the sum of the absolute values. -/
-private theorem norm_le_sum_abs (x : J → ℝ) : ‖x‖ ≤ ∑ a, |x a| :=
-  (pi_norm_le_iff_of_nonneg (Finset.sum_nonneg fun _ _ => abs_nonneg _)).2 fun a =>
-    Finset.single_le_sum (f := fun a => |x a|) (fun _ _ => abs_nonneg _) (Finset.mem_univ a)
-
 /-- A Lipschitz function grows at most linearly. -/
 private theorem abs_le_abs_add_mul_sum (hU : HasLipschitzHessian D D₂ K U) (x : J → ℝ) :
     |U x| ≤ |U 0| + D * ∑ a, |x a| := by
   have h := hU.lipschitzWith_self.dist_le_mul x 0
   rw [Real.dist_eq, dist_zero_right] at h
   linarith [abs_sub_abs_le_abs_sub (U x) (U 0),
-    mul_le_mul_of_nonneg_left (norm_le_sum_abs x) D.coe_nonneg]
+    mul_le_mul_of_nonneg_left (show ‖x‖ ≤ ∑ a, |x a| from Pi.norm_le_sum_norm x) D.coe_nonneg]
 
 /-- The square root of the variance on the segment from `a` to `b`. If `a = b = 0` it is constant.
 -/

@@ -145,7 +145,7 @@ variable {μ : Measure ℝ} {B : ℝ}
 
 omit [Fintype κ] in
 /-- The coordinates of a signal with a bounded law are bounded almost surely. -/
-private theorem ae_forall_abs_le [SigmaFinite μ] (hB : ∀ᵐ x ∂μ, |x| ≤ B) {ν : Measure (κ → ℝ)} :
+theorem ae_forall_abs_eval_fst_le [SigmaFinite μ] (hB : ∀ᵐ x ∂μ, |x| ≤ B) {ν : Measure (κ → ℝ)} :
     ∀ᵐ ξ ∂(Measure.pi fun _ : ι => μ).prod ν, ∀ i, |ξ.1 i| ≤ B :=
   Measure.quasiMeasurePreserving_fst.ae (ae_all_iff.2 fun i =>
     (Measure.quasiMeasurePreserving_eval (fun _ : ι => μ) i).ae hB)
@@ -156,7 +156,7 @@ theorem ae_norm_glmStatistic_zero_le [SigmaFinite μ] (hB : ∀ᵐ x ∂μ, |x| 
     {ν : Measure (κ → ℝ)} :
     ∀ᵐ ξ ∂(Measure.pi fun _ : ι => μ).prod ν, ∀ y,
       ‖glmStatistic ξ.1 ξ.2 (0, y)‖ ≤ (1 + Fintype.card ι * B) * ‖y‖ := by
-  filter_upwards [ae_forall_abs_le hB] with ξ hξ y
+  filter_upwards [ae_forall_abs_eval_fst_le hB] with ξ hξ y
   refine (norm_glmStatistic_zero_le _ _ y).trans
     (mul_le_mul_of_nonneg_right (add_le_add_right ?_ 1) (norm_nonneg y))
   exact (Finset.sum_le_card_nsmul _ _ B fun i _ => hξ i).trans_eq (by simp)
@@ -176,7 +176,7 @@ theorem integrable_exp_mul_norm_glmStatistic [IsProbabilityMeasure μ] (hB : ∀
   refine ((hw.comp_snd (Measure.pi fun _ : ι => μ)).const_mul
     (exp (|c| * (1 + Fintype.card ι * B + Fintype.card ι * B ^ 2 / 2)))).mono'
     (by fun_prop : Continuous _).aestronglyMeasurable ?_
-  filter_upwards [ae_forall_abs_le hB] with ξ hξ
+  filter_upwards [ae_forall_abs_eval_fst_le hB] with ξ hξ
   have h1 : ∑ i, |ξ.1 i| ≤ Fintype.card ι * B :=
     (Finset.sum_le_card_nsmul _ _ B fun i _ => hξ i).trans_eq (by simp)
   have h2 : ∑ i, ξ.1 i ^ 2 ≤ Fintype.card ι * B ^ 2 :=

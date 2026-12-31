@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPIteration
 import LeanMachineLearning.ForMathlib.Analysis.Normed.PiLpLipschitz
+import LeanMachineLearning.ForMathlib.Analysis.Normed.PiNormSum
 public import Mathlib.Algebra.Order.Chebyshev
 
 /-!
@@ -57,11 +58,6 @@ private theorem average_le_mul_sum_norm {κ : Type*} [Fintype κ] {u : ι → �
     _ = L * ∑ a, ‖w a‖ / √(Fintype.card ι) := by
         simp only [div_eq_inv_mul, ← mul_sum, ← h2]
         ring
-
-private theorem pi_norm_sub_le_sum {κ : Type*} [Fintype κ] (x y : κ → ℝ) :
-    ‖x - y‖ ≤ ∑ a, |x a - y a| :=
-  (pi_norm_le_iff_of_nonneg (sum_nonneg fun _ _ => abs_nonneg _)).2 fun a =>
-    single_le_sum (f := fun a => |x a - y a|) (fun _ _ => abs_nonneg _) (mem_univ a)
 
 /-- One step of the recursion of the distances. -/
 private theorem ampMem_step_bound {K : ℕ} {Λ S e : ℝ} (hΛ : 0 ≤ Λ) (hS : 0 ≤ S) (he : 0 ≤ e)
@@ -126,7 +122,7 @@ private theorem norm_ampMemDrive_sub_le {K j : ℕ} (hj : j < K) (hΛ : 0 ≤ Λ
     rw [← WithLp.toLp_sub]
     refine PiLp.norm_le_mul_sum_norm hΛ fun i => (hf i _ _).trans
       (mul_le_mul_of_nonneg_left ?_ hΛ)
-    exact pi_norm_sub_le_sum _ _
+    exact Pi.norm_le_sum_norm (_ - _)
   have h2 : ∑ a : Fin j, ‖h[f, f'] (a + 1) - h[g, g'] (a + 1)‖ ≤
       K * (S * √(Fintype.card ι)) := by
     refine (sum_le_sum fun a _ => hdist a).trans ?_
@@ -151,7 +147,7 @@ private theorem abs_ampOnsager_sub_le {K k : ℕ} (hk : k < K) (hΛ : 0 ≤ Λ) 
   have h1 : (Fintype.card ι : ℝ)⁻¹ * ∑ i, |f' k i (x i) j - f' k i (y i) j| ≤
       Λ * ∑ a : Fin k, ‖h[f, f'] (a + 1) - h[g, g'] (a + 1)‖ / √(Fintype.card ι) :=
     average_le_mul_sum_norm hΛ fun i => (hf' i _ _).trans
-      (mul_le_mul_of_nonneg_left (pi_norm_sub_le_sum _ _) hΛ)
+      (mul_le_mul_of_nonneg_left (Pi.norm_le_sum_norm (_ - _)) hΛ)
   have h2 : ∑ a : Fin k, ‖h[f, f'] (a + 1) - h[g, g'] (a + 1)‖ / √(Fintype.card ι) ≤ K * S := by
     refine (sum_le_sum fun a _ => div_le_of_le_mul₀ (Real.sqrt_nonneg _) hS (hdist a)).trans ?_
     rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]

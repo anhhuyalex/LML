@@ -23,6 +23,7 @@ of two replicas.
 ## Main results
 
 * `ProbabilityTheory.hasDerivAt_integral_mul_log_comp_prodMk_mulVec_pi_gaussianReal`
+* `ProbabilityTheory.abs_entropy_terms_le`: bounds of the terms of the derivatives of `Z log Z`.
 
 ## References
 
@@ -65,7 +66,7 @@ private theorem fderiv_fderiv_mul_log {E : Type*} [NormedAddCommGroup E] [Normed
 
 /-- Bounds for `z log z` and for the terms of its derivatives, if all factors are bounded by
 `a`. -/
-private theorem abs_log_le_and_abs_mul_le {z a : ℝ} (hz : 0 < z) (h1 : z ≤ a) (h2 : z⁻¹ ≤ a) :
+theorem abs_entropy_terms_le {z a : ℝ} (hz : 0 < z) (h1 : z ≤ a) (h2 : z⁻¹ ≤ a) :
     |z * log z| ≤ 3 * a ^ 3 ∧ (∀ u, |u| ≤ a → |(log z + 1) * u| ≤ 2 * a ^ 3) ∧
       ∀ u v, |u| ≤ a → |v| ≤ a → |u * v / z| ≤ a ^ 3 := by
   have ha : 1 ≤ a := by
@@ -129,7 +130,7 @@ theorem hasDerivAt_integral_mul_log_comp_prodMk_mulVec_pi_gaussianReal [Decidabl
     (hZ.mul (hZ.log fun p => (hpos p).ne')) ?_ (hZt.mul (hZt.log fun y => (hpos _).ne'))
     (fun k l y => ?_) hA hA').congr_deriv ?_
   · filter_upwards [h] with s hs
-    have hb (y : κ → ℝ) := abs_log_le_and_abs_mul_le (hpos (τ s, y)) (hs.2.1 y) (hs.2.2.1 y)
+    have hb (y : κ → ℝ) := abs_entropy_terms_le (hpos (τ s, y)) (hs.2.1 y) (hs.2.2.1 y)
     have h0 (y : κ → ℝ) := hle ((hpos (τ s, y)).le.trans (hs.2.1 y))
     simp only [hF, hK]
     exact ⟨hs.1, fun y => (hb y).1, fun l y => ((hb y).2.1 _ (hs.2.2.2.1 l y)).trans (h0 y),
@@ -139,7 +140,7 @@ theorem hasDerivAt_integral_mul_log_comp_prodMk_mulVec_pi_gaussianReal [Decidabl
         C * exp (c * ∑ l, |y l|) := by
       rw [fderiv_section_apply hd]
       exact hl j y
-    have hb' := abs_log_le_and_abs_mul_le (hpos (τ t, y)) (ha y) (hb y)
+    have hb' := abs_entropy_terms_le (hpos (τ t, y)) (ha y) (hb y)
     linarith [abs_add_le (fderiv ℝ (fun y => Z (τ t, y)) y (Pi.single l 1) *
       fderiv ℝ (fun y => Z (τ t, y)) y (Pi.single k 1) / Z (τ t, y)) ((log (Z (τ t, y)) + 1) *
         fderiv ℝ (fun y => fderiv ℝ (fun y => Z (τ t, y)) y (Pi.single l 1)) y (Pi.single k 1)),

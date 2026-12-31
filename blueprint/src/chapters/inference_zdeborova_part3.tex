@@ -1566,6 +1566,7 @@ The derivative of $\log h$ has norm at most $C$. So for $\|p\|\le R$ the first t
 
 \begin{theorem}[The derivative of the mean entropy of a mixture]\label{thm:inference-zk:entropy-mixture-path}
   \lean{ProbabilityTheory.hasDerivAt_integral_mul_log_mixture,
+        ProbabilityTheory.integrable_mixture_entropy_terms,
         ProbabilityTheory.hasDerivAt_integral_mul_log_mixture_mul}
   \leanok
   \uses{thm:inference-zk:entropy-gaussian-path,lem:inference-zk:log-bounded-mixture}
@@ -1573,8 +1574,9 @@ The derivative of $\log h$ has norm at most $C$. So for $\|p\|\le R$ the first t
 Let $Z(\tau,y)=\mathbb E\,h(\ell_\xi(\tau,y))$, $y\in\mathbb R^\kappa$, be a mixture as in Lemma~\ref{lem:inference-zk:log-bounded-mixture}, with $\|\ell_\xi(0,y)\|\le a\|y\|$ almost surely. Let $\tau(s)$ and $A(s)$ be continuously differentiable near $t$. Then the formula of Theorem~\ref{thm:inference-zk:entropy-gaussian-path} holds for $Z$, without a further growth condition.
 If the coordinates of the Gaussian vector are $a_l(s)g_l$ with independent standard Gaussian $g_l$, then only the diagonal terms remain, with the coefficients $a_l'(t)a_l(t)$, and the derivatives of $Z$ are averages over the mixture:
 \[
-\frac{d}{ds}\mathbb E\,Z\log Z=\sum_l a_l'a_l\,\mathbb E\Bigl[\frac{(\mathbb E_\xi Dh[\ell_\xi e_l])^2}{Z}+(\log Z+1)\,\mathbb E_\xi D^2h[\ell_\xi e_l,\ell_\xi e_l]\Bigr]+\mathbb E\bigl[(\log Z+1)\,\mathbb E_\xi Dh[\ell_\xi(\tau',0)]\bigr].
+\frac{d}{ds}\mathbb E\,Z\log Z=\mathbb E\Bigl[\frac{\sum_l a_l'a_l(\mathbb E_\xi Dh[\ell_\xi e_l])^2}{Z}+(\log Z+1)\Bigl(\sum_l a_l'a_l\,\mathbb E_\xi D^2h[\ell_\xi e_l,\ell_\xi e_l]+\mathbb E_\xi Dh[\ell_\xi(\tau',0)]\Bigr)\Bigr],
 \]
+and every term on the right is integrable.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -1607,6 +1609,37 @@ If the coordinates of $x$ are independent with a law on $[-B,B]$, then $\|\ell_{
 \begin{proof}
   \leanok
 One has $\|\ell_{x,w}\|\le1+\sum_i|x_i|+\frac12|x|^2+\sum_k|w_k|$.
+\end{proof}
+
+\begin{lemma}[Integration by parts in the hidden noise]\label{lem:inference-zk:glm-hidden-ibp}
+  \lean{ProbabilityTheory.integral_mul_fderiv_glmStatistic}
+  \leanok
+  \uses{lem:inference-zk:glm-statistic-moments}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Appendix~A.5.1, contains this step inside the computation of the derivative; the separate statement is ours}
+Let $h$ have logarithmically bounded derivatives and let the prior be bounded. At parameters with hidden standard deviation $\sigma$,
+\[
+\mathbb E_{x,w}\,w_k\,\partial_kh(\ell_{x,w}p)=\sigma\,\mathbb E_{x,w}\,\partial_k^2h(\ell_{x,w}p).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+The statistics are affine in $w_k$ with slope $\sigma e_k$, and $|w_k|\le\|\ell_{x,w}\|$ gives the integrability.
+\end{proof}
+
+\begin{theorem}[The derivative along the interpolation, for fixed observations]\label{thm:inference-zk:glm-derivative}
+  \lean{ProbabilityTheory.hasDerivAt_integral_mul_log_glm}
+  \leanok
+  \uses{thm:inference-zk:entropy-mixture-path,lem:inference-zk:glm-hidden-ibp,lem:inference-zk:glm-statistic-moments}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Section~4 and Appendix~A.5, in a different normalization and before the integral over the observations}
+Let $Z=\mathbb E_{x,w}h(\Phi x+V+\sigma w,\;Y\cdot x-\frac{d^2}2|x|^2)$, where $h(u,u_0)$ has logarithmically bounded derivatives and $\partial_{u_0}h=h$, the prior is bounded, and the entries of $\Phi$, $V$ and $Y$ are independent centred Gaussian variables with standard deviations $\varphi$, $c$ and $d$. If $\varphi,c,d,\sigma$ are continuously differentiable near $t$, then the derivative of $\mathbb E\,Z\log Z$ is the mean of
+\begin{align*}
+&\frac1Z\Bigl(\varphi'\varphi\sum_{k,i}(\mathbb E_{x,w}x_i\partial_kh)^2+c'c\sum_k(\mathbb E_{x,w}\partial_kh)^2+d'd\sum_i(\mathbb E_{x,w}x_ih)^2\Bigr)\\
+&\quad+(\log Z+1)\,\mathbb E_{x,w}\bigl(\varphi'\varphi|x|^2+c'c+\sigma'\sigma\bigr)\sum_k\partial_k^2h.
+\end{align*}
+\end{theorem}
+\begin{proof}
+  \leanok
+Apply Theorem~\ref{thm:inference-zk:entropy-mixture-path}. The derivative in $\sigma$ is integrated by parts with Lemma~\ref{lem:inference-zk:glm-hidden-ibp}. The second derivatives in $Y$ give $d'd\,|x|^2h$, and the derivative of the strength $d^2$ gives $-d'd\,|x|^2h$, so these terms cancel.
 \end{proof}
 
 \begin{remark}[Generalized linear models: open]\label{rem:inference-zk:glm-open}
