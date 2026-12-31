@@ -14,6 +14,7 @@ import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 
 /-!
 # The Ghirlanda–Guerra identities on average over the temperature
@@ -81,16 +82,6 @@ theorem continuous_gibbs_replica_defect [IsFiniteMeasure P] (hg : ∀ a, AEMeasu
   exact (continuous_integral_integral_pi_gibbs hg _).add
     ((continuous_integral_integral_pi_gibbs hg _).mul (continuous_integral_integral_pi_gibbs hg _))
 
-omit [Fintype R] [DecidableEq R] in
-/-- The mean of a replica average has the bound of the function that is averaged. -/
-private theorem abs_integral_integral_pi_gibbs_le [IsProbabilityMeasure P] {S : Type*} [Fintype S]
-    (E : Ω → α → ℝ) {Θ : (S → α) → ℝ} {K : ℝ} (hΘ : ∀ σ, |Θ σ| ≤ K) :
-    |∫ ω, ∫ σ, Θ σ ∂(Measure.pi fun _ : S => Measure.count.tilted (E ω)) ∂P| ≤ K := by
-  have h := norm_integral_le_of_norm_le_const (μ := P) (C := K) (f := fun ω =>
-    ∫ σ, Θ σ ∂(Measure.pi fun _ : S => Measure.count.tilted (E ω))) (ae_of_all _ fun ω =>
-      abs_integral_pi_count_tilted_le (E ω) hΘ)
-  simpa using h
-
 /-- The defect in the identities for `n` replicas is at most `2 n` if the overlap and the function
 of the replicas are at most `1`. -/
 private theorem abs_gibbs_replica_defect_le_two_mul [IsProbabilityMeasure P]
@@ -103,23 +94,25 @@ private theorem abs_gibbs_replica_defect_le_two_mul [IsProbabilityMeasure P]
         (∫ ω, ∫ σ, Φ σ ∂(Measure.pi fun _ : R => G ω) ∂P) *
         ∫ ω, ∫ τ, C (τ 0) (τ 1) ∂(Measure.pi fun _ : Fin 2 => G ω) ∂P| ≤ 2 * Fintype.card R := by
   obtain rfl := funext hG
+  have hprob (ω : Ω) : IsProbabilityMeasure (Measure.count.tilted (E ω)) :=
+    isProbabilityMeasure_tilted .of_finite
   have hsum (τ : Option R → α) : |∑ r ∈ univ.erase r₀, C (τ (some r₀)) (τ (some r))| ≤
       Fintype.card R - 1 := by
     refine (abs_sum_le_sum_abs _ _).trans ((sum_le_sum fun r _ => hC _ _).trans_eq ?_)
     rw [sum_const, nsmul_one, card_erase_of_mem (mem_univ _)]
     exact Nat.cast_pred (Fintype.card_pos_iff.2 ⟨r₀⟩)
-  have h1 := abs_integral_integral_pi_gibbs_le (P := P) E (K := 2 * Fintype.card R - 1)
-    (Θ := fun τ => Φ (fun r => τ (some r)) * (∑ r ∈ univ.erase r₀, C (τ (some r₀)) (τ (some r)) -
-      Fintype.card R * C (τ (some r₀)) (τ none))) fun τ => by
+  have h1 := abs_integral_integral_pi_tilted_le (P := P) hprob (C := 2 * Fintype.card R - 1)
+    (G := fun _ τ => Φ (fun r => τ (some r)) * (∑ r ∈ univ.erase r₀, C (τ (some r₀)) (τ (some r)) -
+      Fintype.card R * C (τ (some r₀)) (τ none))) fun _ τ => by
     rw [abs_mul]
     refine (mul_le_of_le_one_left (abs_nonneg _) (hΦ _)).trans ((abs_sub _ _).trans ?_)
     rw [abs_mul, Nat.abs_cast]
     have := mul_le_of_le_one_right (Nat.cast_nonneg (α := ℝ) (Fintype.card R))
       (hC (τ (some r₀)) (τ none))
     linarith [hsum τ]
-  have h2 := mul_le_mul (abs_integral_integral_pi_gibbs_le (P := P) E hΦ)
-    (abs_integral_integral_pi_gibbs_le (P := P) E (S := Fin 2) (K := 1)
-      (Θ := fun τ => C (τ 0) (τ 1)) fun τ => hC _ _) (abs_nonneg _) zero_le_one
+  have h2 := mul_le_mul (abs_integral_integral_pi_tilted_le (P := P) hprob fun _ => hΦ)
+    (abs_integral_integral_pi_tilted_le (P := P) (ι := Fin 2) hprob (C := 1)
+      (G := fun _ τ => C (τ 0) (τ 1)) fun _ τ => hC _ _) (abs_nonneg _) zero_le_one
   rw [← abs_mul, one_mul] at h2
   refine (abs_add_le _ _).trans ?_
   linarith
