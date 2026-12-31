@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Probability.Moments.Basic
+import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
@@ -24,10 +25,14 @@ power series of the exponential function.
 * `ProbabilityTheory.le_exp_mul_mgf_of_forall_le_moment`: a lower bound of all integer moment bounds
   is a lower bound of every Chernoff bound.
 * `ProbabilityTheory.iInf_moment_le_exp_mul_mgf`: the infimum over all real exponents.
+* `ProbabilityTheory.forall_two_le_moment_and_exp_mul_mgf_lt_two`: the integers `p ≥ 1` alone are
+  not enough. This is a counterexample to Exercise 2.5 of the book of Boucheron, Lugosi and Massart.
 
 ## References
 
 * R. van Handel, *Probability in High Dimension*, Problem 3.3.
+* S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities*, Oxford University Press
+  (2013), Exercise 2.5.
 -/
 
 open Filter MeasureTheory Real Set
@@ -149,5 +154,18 @@ theorem iInf_moment_le_exp_mul_mgf [IsFiniteMeasure μ] (hX : AEMeasurable X μ)
     exact ge_of_tendsto hlim (eventually_mem_nhdsWithin.mono fun p hp ↦ ciInf_le hbdd ⟨p, hp⟩)
   · simpa only [rpow_natCast] using
       ciInf_le hbdd ⟨(k : ℝ), mem_Ioi.2 (Nat.cast_pos.2 (Nat.pos_of_ne_zero hk))⟩
+
+/-- **The exponent `0` is needed** in `le_exp_mul_mgf_of_forall_le_moment`: for the constant `X = 2`
+and `t = 1` every moment bound with an integer exponent `q ≥ 1` is at least `2`, but a Chernoff
+bound is less than `2`. -/
+theorem forall_two_le_moment_and_exp_mul_mgf_lt_two :
+    (∀ q : ℕ, q ≠ 0 → 2 ≤ (∫ y, y ^ q ∂Measure.dirac (2 : ℝ)) / 1 ^ q) ∧
+      exp (-(1 / 4 * 1)) * mgf id (Measure.dirac (2 : ℝ)) (1 / 4) < 2 := by
+  refine ⟨fun q hq ↦ ?_, ?_⟩
+  · rw [integral_dirac, one_pow, div_one]
+    exact le_self_pow₀ one_le_two hq
+  · rw [mgf, integral_dirac, ← exp_add, ← lt_log_iff_exp_lt two_pos]
+    norm_num
+    linarith [log_two_gt_d9]
 
 end ProbabilityTheory

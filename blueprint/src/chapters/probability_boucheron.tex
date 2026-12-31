@@ -4315,6 +4315,222 @@ Let $\mu$ be a finite measure and $U$ measurable. If $\int Ug\,d\mu\le\operatorn
 Let $Z_n=\int_{\{|U|\le n\}}e^U\,d\mu$. If $Z_n>0$, take $g=Z_n^{-1}e^U\mathbf 1_{\{|U|\le n\}}$. Then $\operatorname{Ent}(g)=\int Ug\,d\mu-\log Z_n$, so $\log Z_n\le0$. Let $n\to\infty$.
 \end{proof}
 
+\section{The exercises of Chapter~2}\label{sec:boucheron:exercises-two}
+
+\begin{theorem}[One-sided Chebyshev inequality, medians and quantiles]\label{thm:boucheron:cantelli}
+  \lean{MeasureTheory.MemLp.measureReal_add_le_le_variance_div,
+        MeasureTheory.MemLp.measureReal_le_sub_le_variance_div,
+        MeasureTheory.MemLp.sub_integral_le_sqrt_of_le_measureReal,
+        MeasureTheory.MemLp.integral_sub_le_sqrt_of_le_measureReal,
+        MeasureTheory.MemLp.abs_sub_integral_le_sqrt_variance}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercises~2.1 and~2.3; the form for quantiles is not in the book}
+Let $X$ be square integrable. Then $\mathbb P(X\ge\mathbb EX+t)\le\frac{\operatorname{Var}X}{\operatorname{Var}X+t^2}$ and $\mathbb P(X\le\mathbb EX-t)\le\frac{\operatorname{Var}X}{\operatorname{Var}X+t^2}$ for $t>0$. If $\mathbb P(X\ge m)\ge p>0$, then $m-\mathbb EX\le\sqrt{\operatorname{Var}(X)\,(1-p)/p}$, and if $\mathbb P(X\le m)\ge p$, then $\mathbb EX-m\le\sqrt{\operatorname{Var}(X)\,(1-p)/p}$. For a median $m$ this gives $|m-\mathbb EX|\le\sqrt{\operatorname{Var}X}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The first bound is the variance form of the Paley--Zygmund inequality for the event $X<\mathbb EX+t$, and the second one is the first one for $-X$. Put $t=m-\mathbb EX$ and solve $p\le\frac{\operatorname{Var}X}{\operatorname{Var}X+t^2}$ for $t$.
+\end{proof}
+
+\begin{theorem}[Moments from tails, and the mean at a point of concentration]\label{thm:boucheron:tail-moments}
+  \lean{ProbabilityTheory.integral_norm_rpow_le_of_measureReal_norm_ge_le,
+        ProbabilityTheory.abs_sub_integral_le_of_measureReal_abs_sub_ge_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~2.2, there for a median; the first part is not in the book}
+Let $Z$ have values in a normed group, and let $\mathbb P(\|Z\|\ge u)\le Ae^{-u^q/s}$ for all $u>0$, with $q,s>0$. Then $\mathbb E\|Z\|^p\le A\,\Gamma(\frac pq+1)\,s^{p/q}$ for all real $p>0$. If a real variable $X$ and a number $a$ satisfy $\mathbb P(|X-a|\ge u)\le Ae^{-u^2/s}$ for all $u>0$, then $|a-\mathbb EX|\le\min\bigl(\sqrt{As},\frac A2\sqrt{s\pi}\bigr)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The variable $\|Z\|^p$ is dominated by $(sT)^{p/q}$ with an exponential variable $T$, up to the factor $A$ of the tails. The second part uses $|a-\mathbb EX|\le\mathbb E|X-a|$ and $(a-\mathbb EX)^2\le\mathbb E(X-a)^2$.
+\end{proof}
+
+\begin{remark}[Exercise~2.5 in the book]\label{rem:boucheron:moment-chernoff}
+  \lean{ProbabilityTheory.le_exp_mul_mgf_of_forall_le_moment,
+        ProbabilityTheory.forall_two_le_moment_and_exp_mul_mgf_lt_two}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~2.5; the counterexample is not in the book}
+The book claims $\min_q\mathbb E[Y^q]t^{-q}\le\inf_{\lambda>0}\mathbb Ee^{\lambda(Y-t)}$ for $Y\ge0$, with the minimum over the positive integers $q$. For $Y=2$ and $t=1$ the left side is $2$ and the right side is $1$. The claim is true if $q=0$ is admitted, that is, if the minimum contains the number $\mathbb P(Y>0)$: multiply $\mathbb E[Y^q]\ge mt^q$ by $\lambda^q/q!$ and add over $q\ge0$.
+\end{remark}
+
+\begin{theorem}[The best constant in the Gaussian tail bound]\label{thm:boucheron:gaussian-tail-constant}
+  \lean{ProbabilityTheory.isLUB_measureReal_gaussianReal_mul_exp}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~2.7}
+For a centered Gaussian variable $Z$ with variance $v>0$, $\sup_{t>0}\mathbb P(Z\ge t)\,e^{t^2/(2v)}=\frac12$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The bound $\mathbb P(Z\ge t)\le\frac12e^{-t^2/(2v)}$ is in Tau~Ceti, and the product tends to $\frac12$ for $t\to0$.
+\end{proof}
+
+\begin{lemma}[Lower bounds for the binary relative entropy]\label{lem:boucheron:binary-entropy-lower}
+  \lean{TauCeti.sq_sqrt_sub_sqrt_le_klBin,
+        TauCeti.two_mul_sq_sqrt_sub_sqrt_le_klBin,
+        TauCeti.sq_sub_div_le_klBin,
+        TauCeti.sq_sub_div_le_klBin_of_le}
+  \leanok
+\litsource{Steps for Boucheron--Lugosi--Massart, Exercises~2.12 and~2.13; not stated in the book}
+Let $h_p(a)=a\log\frac ap+(1-a)\log\frac{1-a}{1-p}$ for $a\in[0,1]$ and $p\in(0,1)$. Then $h_p(a)\ge(\sqrt a-\sqrt p)^2$, and $h_p(a)\ge2(\sqrt a-\sqrt p)^2$ for $a\ge p$. If $\frac12\le p\le a$ or $a\le p\le\frac12$, then $h_p(a)\ge\frac{(a-p)^2}{2p(1-p)}$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The second term of $h_p(a)$ is at least $p-a$. With $x=\sqrt{p/a}$ the first term is $-2a\log x$, and $-\log x\ge1-x$, or $-\log x\ge(1-x)+\frac12(1-x)^2$ for $x\le1$. For the last bound, the derivative $\log\frac ap-\log\frac{1-a}{1-p}$ of $h_p$ is at least $\frac{4(a-p)}{(a+p)(2-a-p)}\ge\frac{a-p}{p(1-p)}$ for $a\ge p\ge\frac12$, because $\log y\ge\frac{2(y-1)}{y+1}$ for $y\ge1$.
+\end{proof}
+
+\begin{theorem}[Okamoto's bounds]\label{thm:boucheron:okamoto}
+  \lean{ProbabilityTheory.iIndepFun.measureReal_sum_ge_le_exp_neg_sq_div,
+        ProbabilityTheory.iIndepFun.measureReal_sum_le_le_exp_neg_sq_div,
+        ProbabilityTheory.iIndepFun.measureReal_sqrt_sum_ge_le,
+        ProbabilityTheory.iIndepFun.measureReal_sqrt_sum_le_le}
+  \leanok
+  \uses{lem:boucheron:binary-entropy-lower}
+\litsource{Boucheron--Lugosi--Massart, Exercises~2.12 and~2.13, due to Okamoto (1958), there for binomial variables}
+Let $S$ be the sum of $n$ independent variables with values in $[0,1]$, let $\mathbb ES=np$ and $\varepsilon\ge0$. If $p\ge\frac12$, then $\mathbb P(S\ge np+n\varepsilon)\le e^{-n\varepsilon^2/(2p(1-p))}$, and if $p\le\frac12$, then $\mathbb P(S\le np-n\varepsilon)\le e^{-n\varepsilon^2/(2p(1-p))}$. For all $p$, $\mathbb P(\sqrt S\ge\sqrt{np}+\varepsilon\sqrt n)\le e^{-2n\varepsilon^2}$ and $\mathbb P(\sqrt S\le\sqrt{np}-\varepsilon\sqrt n)\le e^{-n\varepsilon^2}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Hoeffding's bound in Tau~Ceti is $e^{-nh_p(a)}$ for the tail that starts at $na$. Use Lemma~\ref{lem:boucheron:binary-entropy-lower} with $a=p\pm\varepsilon$, or with $a=(\sqrt p\pm\varepsilon)^2$.
+\end{proof}
+
+\begin{theorem}[Bennett's bound without the last exponential]\label{thm:boucheron:bennett-variance}
+  \lean{ProbabilityTheory.mgf_le_one_add_mul_of_le,
+        ProbabilityTheory.one_add_exp_sub_lt_cosh_neg_one}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~2.15, there for $b=1$ and for all real $\lambda$; the counterexample is not in the book}
+Let $Y\le b$ be centered with variance $v$, $b\ne0$. Then $\mathbb Ee^{\lambda Y}\le1+\frac v{b^2}(e^{b\lambda}-b\lambda-1)$ for $\lambda\ge0$. This is false for negative $\lambda$: for a fair sign $Y$, $b=1$ and $\lambda=-1$ the left side is $\cosh1>1.54$ and the right side is $1+e^{-1}<1.37$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The function $x\mapsto(e^x-x-1)/x^2$ is increasing, so $e^{\lambda Y}\le1+\lambda Y+\frac{Y^2}{b^2}(e^{b\lambda}-b\lambda-1)$.
+\end{proof}
+
+\begin{theorem}[The expected maximum of independent Gaussian variables]\label{thm:boucheron:gaussian-maximum-limit}
+  \lean{ProbabilityTheory.tendsto_integral_max_gaussian_div_sqrt}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~2.17; the proof by the random energy model is not in the book}
+For independent standard Gaussian variables $G_1,\dots,G_N$, $\mathbb E\max_iG_i/\sqrt{2\log N}\to1$ for $N\to\infty$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Put $L=\log N$ and let $M$ be the number in the statement. For $t\ge1$ the maximum of $t\sqrt{2L}\,G_i$ differs from $\log\sum_ie^{t\sqrt{2L}\,G_i}$ by at most $L$, so $2tM\le\frac1L\mathbb E\log\sum_ie^{t\sqrt{2L}\,G_i}\le2tM+1$. The middle term is the free energy of the random energy model and tends to $2t$. Take $t=1$ for the upper bound and $t\to\infty$ for the lower bound.
+\end{proof}
+
+\begin{theorem}[The expected maximum of variables with Poisson tails]\label{thm:boucheron:poisson-maximum}
+  \lean{ProbabilityTheory.integral_sup'_le_of_hasPoissonUpperMGF,
+        ProbabilityTheory.integral_sup'_le_mul_exp_of_hasPoissonUpperMGF,
+        ProbabilityTheory.integral_sup'_le_two_mul_log_div_of_hasPoissonUpperMGF,
+        ProbabilityTheory.log_sub_log_log_le_of_mul_exp_eq,
+        ProbabilityTheory.integral_sup'_le_div_log_sub_log_log,
+        ProbabilityTheory.hasPoissonUpperMGF_card_filter_eq}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercises~2.18, 2.19 and~2.20, there for Poisson variables with mean $1$, binomial variables and the numbers of balls in the boxes}
+Let $Z_1,\dots,Z_n$ satisfy $\mathbb Ee^{\lambda Z_i}\le e^{m(e^\lambda-1)}$ for $\lambda\ge0$; they may be dependent. Then
+\begin{enumerate}
+\item $\mathbb E\max_iZ_i\le m\,e^{1+w}$ if $we^w=\frac{\log n-m}{em}$ and $w>-1$, that is, if $w=W\bigl(\frac{\log n-m}{em}\bigr)$ for the Lambert function $W$;
+\item $\mathbb E\max_iZ_i\le\frac{2\log n}{\log(1+\log(n)/m)}$ for $n\ge2$;
+\item $\mathbb E\max_iZ_i\le\frac{\log n-m}{\log z-\log\log z}$ if $z=\frac{\log n-m}{em}\ge e$.
+\end{enumerate}
+If balls are thrown independently into boxes, then the number of balls in one box satisfies the assumption with $m$ equal to its mean.
+\end{theorem}
+\begin{proof}
+  \leanok
+The maximal inequality gives $\mathbb E\max_iZ_i\le\frac1\lambda(\log n+m(e^\lambda-1))$. Put $\lambda=1+w$ for (1) and $\lambda=\log(1+\log(n)/m)$ for (2). For (3) let $we^w=z\ge e$. Then $w\ge1$, $\log z=w+\log w$, and $\log w\le\log\log z$, so $w\ge\log z-\log\log z$. The right side of (1) is $(\log n-m)/w$.
+\end{proof}
+
+\begin{remark}[The range of the explicit bounds in Exercises~2.18 and~2.20]\label{rem:boucheron:poisson-maximum}
+  \lean{ProbabilityTheory.exp_three_le_and_div_log_sub_log_log_lt_one}
+  \leanok
+  \uses{thm:boucheron:poisson-maximum}
+\litsource{Boucheron--Lugosi--Massart, Exercises~2.18 and~2.20; the counterexamples are not in the book}
+The book states bound~(3) for $m=1$ under the condition $n\ge e^3$, and for balls in boxes with $m=c$ under the condition $\log n>c$. The condition must be $z\ge e$, that is, $\log n\ge m(1+e^2)$. For $n=46$ and $m=1$ we have $n\ge e^3$ and $z=\log(n/e)/e\approx1.04$. The bound is about $0.87$, but the maximum of $46$ Poisson variables with mean $1$ has a mean of at least $1$. For $51$ balls in $50$ boxes, $c=1.02$, $z\approx1.04$, and the bound is about $0.90$, but some box has at least $1.02$ balls. For $z\le1$ the bound has no meaning, because $\log\log z$ is not defined; this is the case for $m=1$ and $e^3\le n\le e^{1+e}$.
+\end{remark}
+
+\begin{theorem}[Moments of sub-gamma variables]\label{thm:boucheron:subgamma-moments}
+  \lean{TauCeti.HasSubgammaMGF.lintegral_sq_le,
+        TauCeti.HasSubgammaMGF.eLpNorm_posPart_le,
+        Real.Gamma_add_one_le_rpow_self}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~2.21, first part, there with an unspecified constant $C$ and for integers $q$}
+Let $X\in\Gamma_+(v,c)$, that is, $\log\mathbb Ee^{\lambda X}\le\frac{\lambda^2v}{2(1-c\lambda)}$ for $0\le\lambda<1/c$. If $\mathbb EX=0$, then $\operatorname{Var}X\le v$. For all real $q\ge2$, $(\mathbb E[X_+^q])^{1/q}\le\sqrt{qv}+cq$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Fatou's lemma for $\frac2{\lambda^2}(e^{\lambda X}-1-\lambda X)\ge0$ and $\lambda\downarrow0$ gives the first part. For the second part, $X_+$ is dominated by $\sqrt{2vT}+cT$ with an exponential variable $T$, and $\mathbb ET^r=\Gamma(r+1)\le r^r$ for $r\ge1$.
+\end{proof}
+
+\begin{theorem}[Factorial moments and exponential moments]\label{thm:boucheron:factorial-moments}
+  \lean{ProbabilityTheory.integral_pow_le_of_mgf_le_inv_one_sub,
+        ProbabilityTheory.integrable_exp_mul_of_integral_pow_le_factorial,
+        ProbabilityTheory.mgf_le_inv_one_sub_of_integral_pow_le_factorial}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercises~2.22 and~2.23}
+Let $a>0$. If $X\ge0$ and $\mathbb Ee^{\lambda X}\le\frac1{1-\lambda/a}$ for $\lambda=\frac a2$, then $\mathbb EX^q\le2^{q+1}\frac{q!}{a^q}$ for all natural numbers $q$. If a real variable $X$, with values of both signs, satisfies $\mathbb EX^q\le\frac{q!}{a^q}$ for all $q$, then $\mathbb Ee^{\lambda X}\le\frac1{1-\lambda/a}$ for $0\le\lambda<a$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For the first part, $x^q\le q!\,(2/a)^qe^{ax/2}$. For the second part, the even moments show that $\cosh(\lambda X)$ is integrable for $|\lambda|<a$. So the exponential series can be integrated term by term.
+\end{proof}
+
+\begin{theorem}[Panchenko's comparison of tails]\label{thm:boucheron:stop-loss-tail}
+  \lean{ProbabilityTheory.measure_ge_le_mul_exp_of_lintegral_sub_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~2.24, due to Panchenko (2003)}
+Let $\mathbb E(X-a)_+\le\mathbb E(Y-a)_+$ for all real $a$, and let $\mathbb P(Y\ge t)\le\kappa e^{-bt}$ for $t\ge0$, with $\kappa\ge1$ and $b>0$. Then $\mathbb P(X\ge t)\le\kappa e^{1-bt}$ for all $t$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For $bt\le1$ the bound is at least $1$. Otherwise put $a=t-\frac1b>0$. Then $\frac1b\mathbb P(X\ge t)\le\mathbb E(X-a)_+\le\mathbb E(Y-a)_+=\int_a^\infty\mathbb P(Y\ge s)\,ds\le\frac\kappa be^{-ba}$.
+\end{proof}
+
+\begin{theorem}[A weight that is ordered oppositely]\label{thm:boucheron:antitone-weight}
+  \lean{MeasureTheory.integral_mul_mul_le_of_antivary}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~2.26, corrected}
+Let $f$ and $g$ satisfy $(f(x)-f(y))(g(x)-g(y))\le0$ for all $x,y$, for example $f$ nonincreasing and $g$ nondecreasing. Let $h\ge0$ with $\mathbb E[hf]\le\mathbb E[h]$ and $\mathbb E[hg]\ge0$. Then $\mathbb E[hfg]\le\mathbb E[hg]$. The condition $\mathbb E[hg]\ge0$ is missing in the book, and it is necessary: for $h=1$, $f=0$ and $g=-1$ the left side is $0$ and the right side is $-1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Chebyshev's association inequality with the weight $h$ gives $\mathbb E[h]\,\mathbb E[hfg]\le\mathbb E[hf]\,\mathbb E[hg]\le\mathbb E[h]\,\mathbb E[hg]$.
+\end{proof}
+
+\begin{theorem}[The Gumbel distribution is sub-gamma]\label{thm:boucheron:gumbel}
+  \lean{TauCeti.Probability.hasSubgammaMGF_sub_gumbelMeasure,
+        ProbabilityTheory.HasLaw.integral_gumbelMeasure,
+        ProbabilityTheory.HasLaw.variance_gumbelMeasure,
+        Real.neg_log_one_sub_le,
+        Real.log_Gamma_one_sub_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~2.28, there for the location $0$ and the scale $1$, with a hint to a different proof. The mean and the variance are in Tau~Ceti}
+Let $X$ have the Gumbel distribution with the location $m$ and the scale $\sigma>0$, that is, $\mathbb P(X\le t)=\exp(-e^{-(t-m)/\sigma})$. Then $\mathbb EX=m+\sigma\gamma$ with the Euler--Mascheroni constant $\gamma$, $\operatorname{Var}X=\frac{\pi^2\sigma^2}6$, and $\log\mathbb Ee^{\lambda(X-\mathbb EX)}\le\frac{\operatorname{Var}(X)\lambda^2}{2(1-\sigma\lambda)}$ for $0\le\lambda<1/\sigma$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For $\sigma=1$ and $m=0$ the moment generating function is $\Gamma(1-\lambda)$. By Euler's limit formula, $\log\Gamma(1-\lambda)-\gamma\lambda$ is the sum of $-\log(1-\frac\lambda j)-\frac\lambda j$ over $j\ge1$. Each term is at most $\frac{(\lambda/j)^2}{2(1-\lambda)}$, by the inequality $-\log(1-u)\le u+\frac{u^2}{2(1-u)}$ of Exercise~2.8, and $\sum_jj^{-2}=\frac{\pi^2}6$.
+\end{proof}
+
+\begin{remark}[The other exercises of Chapter~2]\label{rem:boucheron:exercises-two}
+  \lean{TauCeti.one_sub_sq_mul_sq_integral_le_integral_sq_mul_measureReal_lt,
+        ProbabilityTheory.analyticOnNhd_cgf,
+        ProbabilityTheory.iIndepFun.measureReal_sum_le_sub_le_of_nonneg,
+        TauCeti.Probability.HasPoissonUpperMGF.measureReal_ge_le_exp_neg_sq_mul_div_three,
+        TauCeti.Probability.HasPoissonLowerMGF.measureReal_le_le_exp_neg_sq_mul_div_two,
+        ProbabilityTheory.iIndepFun.measureReal_sum_ge_le_exp_klBin,
+        ProbabilityTheory.iIndepFun.measureReal_sum_le_le_exp_klBin,
+        Real.sum_choose_le_exp_pow,
+        ProbabilityTheory.HasSubgaussianMGF.variance_le,
+        Real.sq_div_le_bennettH,
+        sq_div_le_one_add_sub_sqrt}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercises~2.4, 2.6, 2.8--2.11, 2.14, 2.16, 2.25 and~2.27; the proofs are in Mathlib, in Tau~Ceti and in this library}
+\begin{enumerate}
+\item The Paley--Zygmund inequality (Exercise~2.4), the lower tail for nonnegative variables (2.9), the bounds for the binomial distribution (2.11) are in Tau~Ceti, and the bound $\sum_{j\le D}\binom nj\le(en/D)^D$ (2.14) is in Mathlib. Exercise~2.16, $\operatorname{Var}X\le v$ for a sub-Gaussian variable, is proved in this library.
+\item Exercise~2.8: the first inequality is a part of Theorem~\ref{thm:boucheron:gumbel}. The second one, $(1+u)\log(1+u)-u\ge\frac{u^2}{2(1+u/3)}$, is in Tau~Ceti for $u\ge-1$. The third one, $1+u-\sqrt{1+2u}\ge\frac{u^2}{2(1+u)}$, is proved here for $u\ge-\frac12$: with $r=\sqrt{1+2u}$ it says that $(1+u-r)^2\ge0$.
+\item Exercise~2.6: Mathlib proves that $\log\mathbb Ee^{\lambda Z}$ is analytic in the interior of the interval where it is finite. The statement about the one-sided derivative at $0$ is not formalized.
+\item Exercise~2.10: for Bernoulli variables with $\mathbb ES=np$ the book states $\mathbb P(S\ge np+n\varepsilon)\le e^{-np\varepsilon^2/3}$ and $\mathbb P(S\le np-n\varepsilon)\le e^{-np\varepsilon^2/2}$. These bounds are true, but weaker than Hoeffding's bound $e^{-2n\varepsilon^2}$. The result of Angluin and Valiant has the deviation $np\,\varepsilon$ in place of $n\varepsilon$, for $\varepsilon\le1$. This form is in Tau~Ceti.
+\item Exercise~2.27 needs the additional condition $\mathbb EX_i=0$. For $X_i\in\{0,1\}$ with $\mathbb P(X_i=1)=e^{-1}$ the tail condition holds for all $p$. But for $s=(1,\dots,1)$ and $t=\frac n{2e}$ the probability of $Z\ge t$ tends to $1$ for $n\to\infty$, and the bound of the exercise tends to $0$. The corrected statement is not formalized, and neither are the converse in Exercise~2.21 and the two-sided bound for the moments in Exercise~2.25.
+\end{enumerate}
+\end{remark}
+
 \section{Statements of the book formalized elsewhere}\label{sec:boucheron:elsewhere}
 
 The following statements of the book are available in Tau~Ceti, or in other chapters of this library.
@@ -4629,6 +4845,11 @@ See Tau~Ceti.
 
 \begin{itemize}
 \item Proof of Theorem~2.3: the last step gives the variance factor $4(A+2B^2)$ and not $4(A+B^2)$. The statement is correct; see Remark~\ref{rem:boucheron:subgamma-proof-gap}.
+\item Exercise~2.5: the minimum over the positive integers $q$ must include $q=0$; see Remark~\ref{rem:boucheron:moment-chernoff}.
+\item Exercise~2.15 is false for $\lambda<0$; see Theorem~\ref{thm:boucheron:bennett-variance}.
+\item Exercises~2.18 and~2.20: the last explicit bounds need $\log n\ge1+e^2$ in place of $n\ge e^3$, and $\log n\ge c(1+e^2)$ in place of $\log n>c$; see Remark~\ref{rem:boucheron:poisson-maximum}.
+\item Exercise~2.26: the condition $\mathbb E[h(X)g(X)]\ge0$ is missing; see Theorem~\ref{thm:boucheron:antitone-weight}.
+\item Exercise~2.27: the condition $\mathbb EX_i=0$ is missing; see Remark~\ref{rem:boucheron:exercises-two}.
 \item Section~4.5: the base $b$ of the logarithm is called an arbitrary positive number, but it must be greater than $1$. For $b<1$ the entropy $\log_b|T(x)|$ is negative as soon as $T(x)$ has two elements, and then $\operatorname{Var}Z\le\mathbb EZ$ is false.
 \item Corollary~4.6 is stated for an arbitrary class of sets. For an uncountable class the number of traces need not be measurable; Theorem~\ref{thm:boucheron:vc-entropy} has a countable class for the bound of the variance.
 \item Theorem~4.21: the first inequality $a\le h(a,\frac{1-a}N)$ is false for $a=\frac1{N+1}$; see Remark~\ref{rem:boucheron:birge}.

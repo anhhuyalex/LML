@@ -11,7 +11,9 @@ public import TauCeti.Analysis.Normed.Module.RademacherSum.Sharp
 public import TauCeti.MeasureTheory.Integral.Entropy.Han
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Rearrangement
 public import TauCeti.Probability.Concentration.EntropyMethod.Marton
+public import TauCeti.Probability.Distributions.Gumbel.Moments
 public import TauCeti.Probability.Moments.Bennett
+public import TauCeti.Probability.Moments.Poisson.Tail
 public import TauCeti.Statistics.HighDimensional.SparseRecovery.Concentration
 
 /-!
@@ -24,6 +26,12 @@ Lugosi and Massart:
 * `ProbabilityTheory.iIndepFun.mgf_sum_sub_le_bennett` and
   `ProbabilityTheory.iIndepFun.measureReal_sum_sub_ge_le_bennett`: Bennett's inequality
   (Theorem 2.9);
+* `TauCeti.Probability.HasPoissonUpperMGF.measureReal_ge_le_exp_neg_sq_mul_div_three` and
+  `TauCeti.Probability.HasPoissonLowerMGF.measureReal_le_le_exp_neg_sq_mul_div_two`: the bounds of
+  Angluin and Valiant (Exercise 2.10);
+* `ProbabilityTheory.HasLaw.integral_gumbelMeasure` and
+  `ProbabilityTheory.HasLaw.variance_gumbelMeasure`: the mean and the variance of the Gumbel
+  distribution (Exercise 2.28);
 * `TauCeti.sum_card_filter_add_single_mem_le_card_mul_logb` and
   `TauCeti.two_mul_dens_mul_logb_inv_le_totalInfluence`: the edge isoperimetric inequality of the
   cube (Theorems 4.2 and 4.3);

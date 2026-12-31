@@ -27,6 +27,25 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 2.9, 2.10, 2.11 (Bennett, Bernstein) | Tau Ceti: `Moments/Bennett.lean`, `Moments/Bernstein/` |
 | 2.13 (Johnson–Lindenstrauss) | **done**: `RandomProjection/SubGaussianRows.lean`, for independent isotropic sub-Gaussian rows in any inner product space, constant 72 in place of 100. It uses new sub-gamma bounds for `X² − E X²` in `Moments/SubGaussian/Square.lean`. Kept: the constants 1600 and 16 in `RowGramConcentration.lean` and the Hopfield files, because the explicit constants 204800 and 819200 there depend on them |
 | 2.14, 2.15, 2.16 | LML: `ChebyshevAssociation.lean`, `PositiveAssociation.lean`; 2.16 (Minkowski's integral inequality): Tau Ceti `Integral/MinkowskiIntegral.lean` |
+| Exercises 2.1, 2.3 | done: `Moments/OneSidedChebyshev.lean`, with bounds for quantiles; the median is the case `p = 1/2` |
+| Exercise 2.2 | done: `Moments/TailMoment.lean`, any real moment of a normed-group valued variable, any exponent of the tail |
+| Exercises 2.4, 2.9, 2.10, 2.11, 2.14 | Tau Ceti and Mathlib. 2.10 is there with the deviation `n p ε`; the printed bound is weaker than Hoeffding's |
+| Exercise 2.5 | done, corrected (`q = 0` must be admitted): `Moments/MomentChernoff.lean`, with a counterexample |
+| Exercise 2.6 | convexity and analyticity in Tau Ceti and Mathlib. Open: the one-sided derivative at `0` |
+| Exercise 2.7 | done: `Gaussian/TailSupremum.lean` |
+| Exercise 2.8 | first inequality `Real.neg_log_one_sub_le`, second one Tau Ceti `Real.sq_div_le_bennettH`, third one `sq_div_le_one_add_sub_sqrt` |
+| Exercises 2.12, 2.13 | done for independent `[0, 1]`-valued variables: `Concentration/UnitIntervalSumTail.lean`, from new lower bounds for `klBin` |
+| Exercise 2.15 | done for `λ ≥ 0`, false for `λ < 0`: `Moments/BennettVariance.lean`. Kept: one variable; the sum follows from the product of the mgfs and has no caller |
+| Exercise 2.16 | LML `HasSubgaussianMGF.variance_le` |
+| Exercise 2.17 | done: `Gaussian/LogMeanExp/ExpectedMaximumLimit.lean`, from the free energy of the random energy model |
+| Exercises 2.18–2.20 | done, corrected: `Moments/PoissonMaximum.lean`, for any variables with the upper Poisson mgf bound and any parameter `m` |
+| Exercise 2.21 | first part done with `C = 1` and real `q`: `Moments/SubGammaMoments.lean`. Open: the converse |
+| Exercises 2.22, 2.23 | done: `Moments/FactorialMoments.lean` |
+| Exercise 2.24 | done: `Moments/StopLossTail.lean` |
+| Exercise 2.25 | Open. The upper bound follows from 2.21 applied to `Z` and `-Z`; the lower bound is due to Latała |
+| Exercise 2.26 | done, corrected (`E h g ≥ 0` is needed): `ChebyshevAssociation.lean`. Kept: the variation hypothesis for all pairs, as in the association inequality |
+| Exercise 2.27 | false without `E X_i = 0`. Open: the corrected form (`ψ(λ) ≤ C (λ² + |λ|^q)` for `p < 2`, then Chernoff) |
+| Exercise 2.28 | done for any location and scale: `Distributions/GumbelSubGamma.lean`; mean and variance in Tau Ceti |
 | 3.1, 3.2, 3.7, 3.8, 3.17, 3.20 | Tau Ceti: `Concentration/EfronStein.lean`, `Poincare/`; LML: `LargestConfiguration.lean`, `ConvexPoincare.lean` |
 | 3.21 | done: `evariance_poissonMeasure_le` (`CompoundPoincare.lean`) |
 | 3.19 and (3.6), 3.22, Exercises 3.19, 3.22 | **done**: `Analysis/SpecialFunctions/DoublingInequality.lean`, `Moments/HerbstIteration.lean` (sharp constant, integrability proved), `Moments/Variance.lean` (`variance_integral_prod_right_le`, `integral_mul_variance_sqrt_le`), `HazardRatePoincare.lean`; new: `Moments/PoincareExponential.lean`, exponential moments of Lipschitz functions under any Poincaré inequality. `LogConcave/Herbst.lean` keeps its own proof: it covers functions that are Lipschitz only on a convex set |
@@ -132,7 +151,8 @@ A second pass compared each statement with the wording of the book. State:
    influences only), 12.7, 13.1 (drift, integral up to `δ / 2`).
 2. The blueprint has all of them in the sections "Additions to Chapters 2 to 13" and "Statements of the book
    formalized elsewhere".
-3. Open: the exercises. About 230 of the 260 have no row. Many are in Mathlib, Tau Ceti or LML.
+3. Open: the exercises. Chapter 2 is done except for the parts marked open in its rows. About 200 exercises of
+   Chapters 3 to 15 have no row. Many are in Mathlib, Tau Ceti or LML.
 
 Kept, with the reason:
 
