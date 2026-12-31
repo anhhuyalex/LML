@@ -35,6 +35,8 @@ simultaneously, in which the error is at most `ε (L t + r²)`.
 * `ProbabilityTheory.measureReal_pi_exists_lt_abs_average_le` and
   `ProbabilityTheory.one_sub_le_measureReal_pi_forall_abs_average_le`: the bound `ε (L t + r²)`,
   where `r` solves an inequality that involves the modulus of continuity of the process.
+* `ProbabilityTheory.measureReal_pi_exists_average_le_neg_le`: the bound `ε (1 - ε)⁻¹ r²` for the
+  excess risk of empirical minimizers.
 
 ## References
 
@@ -353,5 +355,28 @@ theorem one_sub_le_measureReal_pi_forall_abs_average_le [Countable T] [Nonempty 
     (measureReal_pi_exists_lt_abs_average_le hfm h0 hb hle hL hr hv hρ0 hρ hρr hφ0 hφ hmean hδ hδ1
       hd)) 1) (Measure.one_sub_measureReal_compl_le (Measure.pi fun _ : ι ↦ P) _)
   simpa only [mem_compl_iff, mem_ofPred_eq, not_forall, not_le] using hy
+
+/-- **Localization of empirical minimizers**: in the setting of
+`ProbabilityTheory.measureReal_pi_exists_lt_abs_average_le`, with probability at least `1 - δ` every
+`t` whose average is at most `-L t` satisfies `(1 - ε) L t ≤ ε r²`. If `L t` is the excess risk of
+`t` and `f t` the centered excess loss, these are the `t` whose empirical risk is not larger than
+the one of the reference point. -/
+theorem measureReal_pi_exists_average_le_neg_le [Countable T] [Nonempty ι]
+    (hfm : ∀ t, Measurable (f t)) (h0 : ∀ t, ∫ y, f t y ∂P = 0) {b : ℝ≥0} (hb : 0 < b)
+    (hle : ∀ᵐ y ∂P, ∀ t, |f t y| ≤ b) (hL : ∀ t, 0 ≤ L t) (hr : 0 < r) {ρ φ : ℝ → ℝ}
+    (hv : ∀ t, ∫ y, f t y ^ 2 ∂P ≤ ρ √(L t) ^ 2) (hρ0 : ∀ u, 0 ≤ u → 0 ≤ ρ u)
+    (hρ : ∀ u, 0 ≤ u → u ≤ r → ρ u ≤ ρ r) (hρr : ∀ u, r ≤ u → ρ u / u ≤ ρ r / r)
+    (hφ0 : 0 ≤ φ r) (hφ : ∀ u, r ≤ u → φ u / u ≤ φ r / r)
+    (hmean : ∀ u, r ≤ u → ∫⁻ y : ι → β, ⨆ t, ⨆ _ : L t ≤ u ^ 2, ‖∑ i, f t (y i)‖ₑ
+      ∂Measure.pi (fun _ ↦ P) ≤ ENNReal.ofReal (√(Fintype.card ι) * φ u)) {ε δ : ℝ}
+    (hδ : 0 < δ) (hδ1 : δ ≤ 1)
+    (hd : 8 * φ r + ρ r * √(2 * Real.log (1 / δ)) +
+      4 * b * Real.log (1 / δ) / (3 * √(Fintype.card ι)) ≤ √(Fintype.card ι) * ε * r ^ 2) :
+    (Measure.pi fun _ : ι ↦ P).real {y | ∃ t, (Fintype.card ι : ℝ)⁻¹ * ∑ i, f t (y i) ≤ -L t ∧
+      ε * r ^ 2 < (1 - ε) * L t} ≤ δ := by
+  refine le_trans (measureReal_mono fun y hy ↦ ?_) (measureReal_pi_exists_lt_abs_average_le hfm h0
+    hb hle hL hr hv hρ0 hρ hρr hφ0 hφ hmean hδ hδ1 hd)
+  obtain ⟨t, h1, h2⟩ := hy
+  exact ⟨t, lt_of_lt_of_le (by linarith) ((le_neg.2 h1).trans (neg_le_abs _))⟩
 
 end ProbabilityTheory

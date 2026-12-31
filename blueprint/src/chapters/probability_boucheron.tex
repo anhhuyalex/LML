@@ -2370,6 +2370,18 @@ Let $C$ be a countable class of measurable sets with $\mathrm{vc}(C)\le d$, let 
 The increment is the difference of the deviations of $A\setminus A_0$ and $A_0\setminus A$. By Lemma~\ref{lem:boucheron:vc-image} both classes have VC dimension at most $d$, and their sets have probability at most $\sigma^2$.
 \end{proof}
 
+\begin{corollary}[Localization of empirical minimizers]\label{cor:boucheron:erm-localization}
+  \lean{ProbabilityTheory.measureReal_pi_exists_average_le_neg_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, proof of Theorem~13.21, there for the losses of classifiers}
+In Theorem~\ref{thm:boucheron:relative-deviations}, with probability at least $1-\delta$ every $t$ with $\frac1n\sum_if_t(Y_i)\le-L_t$ satisfies $(1-\varepsilon)L_t\le\varepsilon r^2$. If $L_t$ is the excess risk of $t$ and $f_t$ is the centered excess loss, these are the $t$ whose empirical risk is at most the one of the reference point.
+\end{corollary}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:relative-deviations}
+$L_t\le\big|\frac1n\sum_if_t(Y_i)\big|\le\varepsilon(r^2+L_t)$.
+\end{proof}
+
 \begin{theorem}[The tail of the excess probability]\label{thm:boucheron:vc-excess-tail}
   \lean{ProbabilityTheory.measureReal_pi_exists_vc_excess_lt_le}
   \leanok
@@ -2385,8 +2397,8 @@ Let $\Lambda=1+\log^+\frac{nh^{2\theta}}{d+1}$ and $x\ge0$. With probability at 
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:boucheron:relative-deviations, lem:boucheron:vc-increments}
-Let $L_A=\mu(A)-\mu(A_0)$, $D=(d+1)\Lambda+x$ and $y=9\cdot10^8D/(nh)$. If $y\ge1$, the bound is trivial. Otherwise let $r^2=y^{\theta/(2\theta-1)}$ and $\rho(u)=h^{-1/2}u^{1/\theta}$. The assumption says that $\mu(A\mathbin{\triangle}A_0)\le\rho(\sqrt{L_A})^2$. The exponent is chosen such that $\sqrt n\,r^2=30000\sqrt D\,\rho(r)$. Moreover $r\le\rho(r)$, $y\le r^2$ and $\log^+\frac1{\rho(r)}\le\frac12\log^+\frac{nh^{2\theta}}{d+1}$, so that $q(\rho(r))\le\frac{49}4\sqrt D$. Hence Theorem~\ref{thm:boucheron:relative-deviations} applies to the functions $\mathbf 1_A-\mathbf 1_{A_0}-L_A$ with $\varphi(u)=144\rho(u)q(\rho(u))$, $\delta=e^{-x}$ and $\varepsilon=\frac12$. If $\mu_n(A)\le\mu_n(A_0)$, the average of this function over the sample is at most $-L_A$, so $L_A\le\frac12(r^2+L_A)$.
+  \uses{cor:boucheron:erm-localization, lem:boucheron:vc-increments}
+Let $L_A=\mu(A)-\mu(A_0)$, $D=(d+1)\Lambda+x$ and $y=9\cdot10^8D/(nh)$. If $y\ge1$, the bound is trivial. Otherwise let $r^2=y^{\theta/(2\theta-1)}$ and $\rho(u)=h^{-1/2}u^{1/\theta}$. The assumption says that $\mu(A\mathbin{\triangle}A_0)\le\rho(\sqrt{L_A})^2$. The exponent is chosen such that $\sqrt n\,r^2=30000\sqrt D\,\rho(r)$. Moreover $r\le\rho(r)$, $y\le r^2$ and $\log^+\frac1{\rho(r)}\le\frac12\log^+\frac{nh^{2\theta}}{d+1}$, so that $q(\rho(r))\le\frac{49}4\sqrt D$. Hence Corollary~\ref{cor:boucheron:erm-localization} applies to the functions $\mathbf 1_A-\mathbf 1_{A_0}-L_A$ with $\varphi(u)=144\rho(u)q(\rho(u))$, $\delta=e^{-x}$ and $\varepsilon=\frac12$. If $\mu_n(A)\le\mu_n(A_0)$, the average of this function over the sample is at most $-L_A$, so $L_A\le r^2$.
 \end{proof}
 
 \begin{theorem}[The mean of the excess probability]\label{thm:boucheron:vc-excess-mean}

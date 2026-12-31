@@ -184,8 +184,8 @@ private theorem radius_facts {n D h θ y α r R : ℝ} (hn : 0 < n) (hD0 : 0 < D
       have h4 : θ / (2 * θ - 1) / (2 * θ) = 1 / (2 * (2 * θ - 1)) := by field_simp
       rw [hα, h4, div_add_div _ _ two_ne_zero (by positivity), div_eq_div_iff hne (by positivity)]
       ring
-    rw [hr2, h3, ← mul_assoc, h1, mul_assoc]
-    rw [hR, hrθ]
+    rw [hr2, h3, hR, hrθ]
+    rw [← mul_assoc, h1, mul_assoc]
   · rw [hr2]
     exact (rpow_one y).symm.trans_le (rpow_le_rpow_of_exponent_ge hy0 hy1 hα1)
 
@@ -209,8 +209,9 @@ private theorem posLog_radius_le {n e D h θ y r R : ℝ} (hn : 0 < n) (he : 0 <
   have h1 : R⁻¹ ^ 2 = h * (y⁻¹) ^ (1 / (2 * θ - 1)) := by
     have h5 : (y ^ (1 / (2 * θ - 1) / 2)) ^ 2 = y ^ (1 / (2 * θ - 1)) := by
       rw [← rpow_natCast, ← rpow_mul hy0.le, Nat.cast_ofNat, div_mul_cancel₀ _ two_ne_zero]
-    rw [hR, hrθ, inv_pow, mul_pow, h5]
-    rw [sq_sqrt (by positivity), mul_inv, inv_inv, inv_rpow hy0.le]
+    rw [hR, hrθ, inv_pow, mul_pow]
+    rw [h5, sq_sqrt (by positivity), mul_inv]
+    rw [inv_inv, inv_rpow hy0.le]
   have h2 : h * (y⁻¹) ^ (1 / (2 * θ - 1)) ≤ (n * h ^ (2 * θ) / e) ^ (1 / (2 * θ - 1)) := by
     have h3 : n * h ^ (2 * θ) / e = h ^ (2 * θ - 1) * (n * h / e) := by
       rw [rpow_sub_one hh.ne']
@@ -325,16 +326,17 @@ private theorem measureReal_symmDiff_le_of_noise {h θ m l u : ℝ} (hh : 0 < h)
   exact (le_inv_mul_iff₀ hh).2 h1
 
 /-- The deviation inequality for the increments, at a radius `r` that satisfies its condition. -/
-private theorem measureReal_pi_exists_half_lt_le [Nonempty ι] (hC : C.Countable)
+private theorem measureReal_pi_exists_average_le_neg_increment_le [Nonempty ι] (hC : C.Countable)
     (hm : ∀ A ∈ C, MeasurableSet A) (hvc : C.vcDimSet ≤ d) (hA₀ : A₀ ∈ C) {h θ : ℝ} (hh : 0 < h)
     (hθ : 1 ≤ θ) (hnoise : ∀ A ∈ C, (h * μ.real (A ∆ A₀)) ^ θ ≤ μ.real A - μ.real A₀) {x r R : ℝ}
     (hx : 0 ≤ x) (hr : 0 < r) (hR : R = √(h⁻¹) * r ^ (1 / θ))
     (h18 : 18 * √(60 * (d + 1) * (5 / 2 + log⁺ R⁻¹)) ≤ √(Fintype.card ι) * R)
     (hd : 8 * (144 * R * √(60 * (d + 1) * (5 / 2 + log⁺ R⁻¹))) + R * √(2 * x) +
       4 * 2 * x / (3 * √(Fintype.card ι)) ≤ √(Fintype.card ι) * (1 / 2) * r ^ 2) :
-    (Measure.pi fun _ : ι ↦ μ).real {z | ∃ A : C, 1 / 2 * (r ^ 2 + (μ.real A.val - μ.real A₀)) <
-      |(Fintype.card ι : ℝ)⁻¹ * ∑ i, (A.val.indicator 1 (z i) - A₀.indicator 1 (z i) -
-        (μ.real A.val - μ.real A₀))|} ≤ exp (-x) := by
+    (Measure.pi fun _ : ι ↦ μ).real {z | ∃ A : C, (Fintype.card ι : ℝ)⁻¹ *
+        ∑ i, (A.val.indicator 1 (z i) - A₀.indicator 1 (z i) - (μ.real A.val - μ.real A₀)) ≤
+          -(μ.real A.val - μ.real A₀) ∧
+      1 / 2 * r ^ 2 < (1 - 1 / 2) * (μ.real A.val - μ.real A₀)} ≤ exp (-x) := by
   have : Countable C := hC.to_subtype
   have hθ0 : 0 < θ := by linarith
   set ρ : ℝ → ℝ := fun u ↦ √(h⁻¹) * u ^ (1 / θ)
@@ -358,7 +360,7 @@ private theorem measureReal_pi_exists_half_lt_le [Nonempty ι] (hC : C.Countable
   have hL (A : C) : 0 ≤ μ.real A.val - μ.real A₀ :=
     (rpow_nonneg (mul_nonneg hh.le measureReal_nonneg) θ).trans (hnoise A A.property)
   have hlog : log (1 / exp (-x)) = x := by rw [one_div, ← exp_neg, neg_neg, log_exp]
-  refine measureReal_pi_exists_lt_abs_average_le (P := μ) (b := 2) (ρ := ρ) (r := r)
+  refine measureReal_pi_exists_average_le_neg_le (P := μ) (b := 2) (ρ := ρ) (r := r)
     (f := fun (A : C) x ↦ A.val.indicator 1 x - A₀.indicator 1 x - (μ.real A.val - μ.real A₀))
     (L := fun A : C ↦ μ.real A.val - μ.real A₀) (φ := fun u ↦ 144 * ρ u * q (ρ u))
     (fun A ↦ ((measurable_one.indicator (hm A A.property)).sub
@@ -432,19 +434,12 @@ theorem measureReal_pi_exists_vc_excess_lt_le [Nonempty ι] (hC : C.Countable)
     exact div_le_div₀ hD0.le hxD (by positivity) (mul_le_of_le_one_right hn.le hh1)
   obtain ⟨h18, hd⟩ := radius_condition hn hx hxD hD0 hR0 hrR hr0 hF hxr hq
   refine le_trans (measureReal_mono fun z hz ↦ ?_)
-    (measureReal_pi_exists_half_lt_le (μ := μ) hC hm hvc hA₀ hh hθ hnoise hx hr0 rfl h18 hd)
+    (measureReal_pi_exists_average_le_neg_increment_le (μ := μ) hC hm hvc hA₀ hh hθ hnoise hx hr0
+      rfl h18 hd)
   obtain ⟨A, hA, hz, hlt⟩ := hz
-  refine ⟨⟨A, hA⟩, ?_⟩
-  rw [← hr2] at hlt
-  have h1 : (Fintype.card ι : ℝ)⁻¹ * ∑ i, (A.indicator 1 (z i) - A₀.indicator 1 (z i) -
-      (μ.real A - μ.real A₀)) ≤ -(μ.real A - μ.real A₀) := by
-    rw [Finset.inv_natCast_mul_sum_sub_const Finset.card_univ hn.ne', Finset.sum_sub_distrib]
-    have : (Fintype.card ι : ℝ)⁻¹ * (∑ i, A.indicator (1 : X → ℝ) (z i) -
-        ∑ i, A₀.indicator 1 (z i)) ≤ 0 :=
-      mul_nonpos_of_nonneg_of_nonpos (by positivity) (sub_nonpos.2 hz)
-    linarith
-  refine lt_of_lt_of_le ?_ ((le_neg.2 h1).trans (neg_le_abs _))
-  linarith
+  refine ⟨⟨A, hA⟩, ?_, by linarith⟩
+  rw [Finset.inv_natCast_mul_sum_sub_const Finset.card_univ hn.ne', Finset.sum_sub_distrib]
+  linarith [mul_nonpos_of_nonneg_of_nonpos (inv_nonneg.2 hn.le) (sub_nonpos.2 hz)]
 
 /-- The bound of the tail is at most linear in `x`. -/
 private theorem rate_le_mul_one_add {a c m α x : ℝ} (ha : 1 ≤ a) (hc : 0 < c) (hm : 1 ≤ m)
