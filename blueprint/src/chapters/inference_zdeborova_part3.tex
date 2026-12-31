@@ -1485,11 +1485,210 @@ $\frac12\mathbb E[\langle Q\rangle\mid\omega]$ is the derivative in $t$ of the c
 most $V$, so Theorem~\ref{thm:inference-zk:convex-derivative-variance} applies.
 \end{proof}
 
+\begin{definition}[Generalized linear model]\label{def:inference-zk:glm}
+  \lean{ProbabilityTheory.glmLikelihood,
+        ProbabilityTheory.glmFreeEntropy,
+        ProbabilityTheory.glmRSFreeEntropy}
+  \leanok
+  \uses{thm:inference-zk:output-free-entropy}
+\litsource{J.~Barbier, F.~Krzakala, N.~Macris, L.~Miolane and L.~Zdeborov\'a, \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, equations (20), (29) and (41)}
+The signal $X\in\mathbb R^n$ has i.i.d.\ coordinates with law $\mu$, and the design $\Phi\in\mathbb R^{m\times n}$ has i.i.d.\ standard Gaussian entries. The channel is
+given by densities $f(\cdot,s)$, $s\in\mathbb R$, relative to a measure $\nu$ on a measurable space. The density of the observations given the design is
+\[Z_\Phi(y)=\int\prod_{k=1}^mf\Big(y_k,\frac{(\Phi x)_k}{\sqrt n}\Big)\,d\mu^{\otimes n}(x),\]
+and the free entropy is $F_{m,n}=\mathbb E_\Phi\int Z_\Phi\log Z_\Phi\,d\nu^{\otimes m}$. With $\rho=\int x^2\,d\mu$, the free entropy $\psi$ of the scalar Gaussian channel with
+the prior $\mu$, and the free entropy $\Psi$ of the output channel for a Gaussian input of variance $\rho$, the replica-symmetric free entropy is
+\[f_{\mathrm{RS}}(\alpha)=\sup_{r\ge0}\ \inf_{0\le q\le\rho}\Big(\alpha\Psi(q)+\psi(r)-\frac{rq}2\Big).\]
+\end{definition}
+
+\begin{lemma}[The supremum is over a bounded interval]\label{lem:inference-zk:glm-bounded-supremum}
+  \lean{iSup_Ici_iInf_eq_iSup_Icc,
+        ProbabilityTheory.glmRSFreeEntropy_eq_iSup_Icc}
+  \leanok
+  \uses{def:inference-zk:glm}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Section~4, where $r$ is restricted to $[0,r_{\max}]$}
+Let $\int x^2\,d\mu<\infty$ and $\alpha\ge0$. If $\Psi(\rho)-\Psi(q)\le K(\rho-q)$ for $0\le q\le\rho$, then the supremum in $f_{\mathrm{RS}}(\alpha)$ is the supremum over $r\in[0,R]$, for every $R\ge\max(0,2\alpha K)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+For $r\ge R$ the infimum over $q$ is attained at $q=\rho$, since $\alpha\Psi(\rho)-\alpha\Psi(q)\le\frac r2(\rho-q)$. Its value $\alpha\Psi(\rho)+\psi(r)-\frac{r\rho}2$ is nonincreasing in $r$, since $\psi$ is $\frac\rho2$-Lipschitz.
+\end{proof}
+
+\begin{theorem}[The derivative of a mean entropy along a Gaussian path]\label{thm:inference-zk:entropy-gaussian-path}
+  \lean{ProbabilityTheory.hasDerivAt_integral_mul_log_comp_prodMk_mulVec_pi_gaussianReal}
+  \leanok
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Appendix~A.5, for the partition function of a generalized linear model; no source found for this general form}
+Let $Z(\tau,y)>0$ be a $C^1$ function of a parameter $\tau$ in a normed space and of $y\in\mathbb R^\kappa$, and $C^2$ in $y$ at $\tau(t)$. Let $Z$, $1/Z$, the first derivatives of $Z$ along the path
+and its second derivatives in $y$ at $\tau(t)$ be bounded by $Ce^{c\sum_l|y_l|}$. Let $\xi$ be a standard Gaussian vector, let $A(s)$ be matrices with continuously differentiable entries, and $Q=A'(t)A(t)^T$. Then
+\[\frac{d}{ds}\Big|_{s=t}\mathbb E\,Z\log Z\,(\tau(s),A(s)\xi)=\sum_{l,k}Q_{lk}\,\mathbb E\Big[\frac{\partial_lZ\,\partial_kZ}{Z}+(\log Z+1)\,\partial_k\partial_lZ\Big]+\mathbb E\big[(\log Z+1)\,\partial_\tau Z\cdot\tau'(t)\big].\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Apply Price's theorem with a parameter to $F=Z\log Z$, with $\partial F=(\log Z+1)\partial Z$. Since $|\log Z|\le\max(Z,1/Z)$, the growth conditions hold for $F$ with the rate $3c$.
+\end{proof}
+
+\begin{definition}[Bounded logarithmic derivatives]\label{def:inference-zk:log-bounded-derivs}
+  \lean{HasLogBoundedDerivs}
+  \leanok
+No source found for this definition.
+A function $h>0$ on a normed space has \emph{logarithmically bounded derivatives} with constant $C$ if it is $C^2$ and $\|Dh\|\le Ch$, $\|D^2h\|\le Ch$ at every point.
+\end{definition}
+
+\begin{lemma}[Stability of bounded logarithmic derivatives]\label{lem:inference-zk:log-bounded-stability}
+  \lean{HasLogBoundedDerivs.mul, HasLogBoundedDerivs.prod, HasLogBoundedDerivs.comp_clm,
+        hasLogBoundedDerivs_of_deriv, hasLogBoundedDerivs_exp_clm}
+  \leanok
+  \uses{def:inference-zk:log-bounded-derivs}
+No source found for this elementary statement.
+If $f$ and $g$ have logarithmically bounded derivatives with constants $C$ and $D$, then $fg$ has them with constant $C+D+2CD$, and $f\circ L$ has them with constant $C(\|L\|+\|L\|^2)$ for every continuous linear map $L$. The exponential of a continuous linear form has them. In particular the likelihood $\prod_k f_k(L_ku)\,e^{L_0u}$ of independent observations of linear statistics has them if every $f_k$ has.
+\end{lemma}
+\begin{proof}
+  \leanok
+The product rule and the chain rule.
+\end{proof}
+
+\begin{lemma}[Mixtures of a function with bounded logarithmic derivatives]\label{lem:inference-zk:log-bounded-mixture}
+  \lean{apply_le_mul_exp_of_norm_fderiv_le,
+        MeasureTheory.integrable_comp_clm_mul_exp,
+        MeasureTheory.integral_pos_comp_clm,
+        MeasureTheory.contDiff_two_integral_comp_clm,
+        MeasureTheory.exists_forall_mixture_le_exp_norm}
+  \leanok
+  \uses{def:inference-zk:log-bounded-derivs}
+\litsource{Standard}
+Let $h>0$ be a $C^2$ function on a normed space $F$ with $\|Dh\|\le Ch$ and $\|D^2h\|\le Ch$. Then $h(v)\le h(u)e^{C\|v-u\|}$. Let $\ell_\xi:E\to F$ be random continuous linear maps with $\mathbb E\,e^{c\|\ell_\xi\|}<\infty$ for every $c$.
+Then $Z(p)=\mathbb E\,h(\ell_\xi p)$ is $C^2$ on $E$, and its first and second derivatives are $\mathbb E\,Dh(\ell_\xi p)[\ell_\xi v]$ and $\mathbb E\,D^2h(\ell_\xi p)[\ell_\xi w,\ell_\xi v]$.
+If $p=(\tau,y)$ and $\|\ell_\xi(0,y)\|\le a\|y\|$ almost surely, then $Z$, $1/Z$, the first derivatives of $Z$ and its second derivatives in $y$ are at most $Ke^{Ca\|y\|}$ for directions of bounded norm, uniformly for $\tau$ near a given point.
+\end{lemma}
+\begin{proof}
+  \leanok
+The derivative of $\log h$ has norm at most $C$. So for $\|p\|\le R$ the first two derivatives of $p\mapsto h(\ell_\xi p)$ are at most $C\,h(0)e^{(CR+2)\|\ell_\xi\|}$, and dominated convergence applies. The bounds follow from $h(\ell_\xi(\tau,y))\le h(\ell_\xi(\tau,0))e^{Ca\|y\|}$, the same inequality with $(\tau,y)$ and $(\tau,0)$ exchanged, and the continuity of $\tau\mapsto Z(\tau,0)>0$.
+\end{proof}
+
+\begin{theorem}[The derivative of the mean entropy of a mixture]\label{thm:inference-zk:entropy-mixture-path}
+  \lean{ProbabilityTheory.hasDerivAt_integral_mul_log_mixture,
+        ProbabilityTheory.integrable_mixture_entropy_terms,
+        ProbabilityTheory.hasDerivAt_integral_mul_log_mixture_mul}
+  \leanok
+  \uses{thm:inference-zk:entropy-gaussian-path,lem:inference-zk:log-bounded-mixture}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Appendix~A.5, for the partition function of a generalized linear model; no source found for this general form}
+Let $Z(\tau,y)=\mathbb E\,h(\ell_\xi(\tau,y))$, $y\in\mathbb R^\kappa$, be a mixture as in Lemma~\ref{lem:inference-zk:log-bounded-mixture}, with $\|\ell_\xi(0,y)\|\le a\|y\|$ almost surely. Let $\tau(s)$ and $A(s)$ be continuously differentiable near $t$. Then the formula of Theorem~\ref{thm:inference-zk:entropy-gaussian-path} holds for $Z$, without a further growth condition.
+If the coordinates of the Gaussian vector are $a_l(s)g_l$ with independent standard Gaussian $g_l$, then only the diagonal terms remain, with the coefficients $a_l'(t)a_l(t)$, and the derivatives of $Z$ are averages over the mixture:
+\[
+\frac{d}{ds}\mathbb E\,Z\log Z=\mathbb E\Bigl[\frac{\sum_l a_l'a_l(\mathbb E_\xi Dh[\ell_\xi e_l])^2}{Z}+(\log Z+1)\Bigl(\sum_l a_l'a_l\,\mathbb E_\xi D^2h[\ell_\xi e_l,\ell_\xi e_l]+\mathbb E_\xi Dh[\ell_\xi(\tau',0)]\Bigr)\Bigr],
+\]
+and every term on the right is integrable.
+\end{theorem}
+\begin{proof}
+  \leanok
+Lemma~\ref{lem:inference-zk:log-bounded-mixture} gives the growth conditions.
+\end{proof}
+
+\begin{definition}[The statistics of the interpolating model]\label{def:inference-zk:glm-statistic}
+  \lean{ProbabilityTheory.glmStatistic, ProbabilityTheory.glmStatistic_apply}
+  \leanok
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Section~4, in a different normalization}
+Let $x\in\mathbb R^n$ be the signal and $w\in\mathbb R^m$ a standard Gaussian vector. For the parameters $((\sigma,b),(\Phi,V,Y))$ the statistics of the interpolating model are
+\[
+\ell_{x,w}((\sigma,b),(\Phi,V,Y))=\bigl(\Phi x+V+\sigma w,\;Y\cdot x-\tfrac b2|x|^2\bigr)\in\mathbb R^m\times\mathbb R.
+\]
+They are linear in the parameters.
+\end{definition}
+
+\begin{lemma}[The interpolating model is a mixture with bounded logarithmic derivatives]\label{lem:inference-zk:glm-statistic-moments}
+  \lean{ProbabilityTheory.continuous_glmStatistic,
+        ProbabilityTheory.norm_glmStatistic_zero_le,
+        ProbabilityTheory.norm_glmStatistic_le,
+        ProbabilityTheory.hasLogBoundedDerivs_prod_mul_exp,
+        ProbabilityTheory.ae_norm_glmStatistic_zero_le,
+        ProbabilityTheory.integrable_exp_mul_norm_glmStatistic}
+  \leanok
+  \uses{def:inference-zk:glm-statistic,lem:inference-zk:log-bounded-stability}
+No source found for this statement in this form.
+If the coordinates of $x$ are independent with a law on $[-B,B]$, then $\|\ell_{x,w}\|$ has all exponential moments, and almost surely $\|\ell_{x,w}(0,y)\|\le(1+nB)\|y\|$. If every density $f_k$ has logarithmically bounded derivatives, then so has $h(u,u_0)=\prod_kf_k(u_k)\,e^{u_0}$. So Theorem~\ref{thm:inference-zk:entropy-mixture-path} applies to the interpolating model.
+\end{lemma}
+\begin{proof}
+  \leanok
+One has $\|\ell_{x,w}\|\le1+\sum_i|x_i|+\frac12|x|^2+\sum_k|w_k|$.
+\end{proof}
+
+\begin{lemma}[Integration by parts in the hidden noise]\label{lem:inference-zk:glm-hidden-ibp}
+  \lean{ProbabilityTheory.integral_mul_fderiv_glmStatistic}
+  \leanok
+  \uses{lem:inference-zk:glm-statistic-moments}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Appendix~A.5.1, contains this step inside the computation of the derivative; the separate statement is ours}
+Let $h$ have logarithmically bounded derivatives and let the prior be bounded. At parameters with hidden standard deviation $\sigma$,
+\[
+\mathbb E_{x,w}\,w_k\,\partial_kh(\ell_{x,w}p)=\sigma\,\mathbb E_{x,w}\,\partial_k^2h(\ell_{x,w}p).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+The statistics are affine in $w_k$ with slope $\sigma e_k$, and $|w_k|\le\|\ell_{x,w}\|$ gives the integrability.
+\end{proof}
+
+\begin{theorem}[The derivative along the interpolation, for fixed observations]\label{thm:inference-zk:glm-derivative}
+  \lean{ProbabilityTheory.glmParam, ProbabilityTheory.glmPartition,
+        ProbabilityTheory.glmEntropyDeriv, ProbabilityTheory.hasDerivAt_integral_mul_log_glm}
+  \leanok
+  \uses{thm:inference-zk:entropy-mixture-path,lem:inference-zk:glm-hidden-ibp,lem:inference-zk:glm-statistic-moments}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Section~4 and Appendix~A.5, in a different normalization and before the integral over the observations}
+Let $Z=\mathbb E_{x,w}h(\Phi x+V+\sigma w,\;Y\cdot x-\frac{d^2}2|x|^2)$, where $h(u,u_0)$ has logarithmically bounded derivatives and $\partial_{u_0}h=h$, the prior is bounded, and the entries of $\Phi$, $V$ and $Y$ are independent centred Gaussian variables with standard deviations $\varphi$, $c$ and $d$. If $\varphi,c,d,\sigma$ are continuously differentiable near $t$, then the derivative of $\mathbb E\,Z\log Z$ is the mean of
+\begin{align*}
+&\frac1Z\Bigl(\varphi'\varphi\sum_{k,i}(\mathbb E_{x,w}x_i\partial_kh)^2+c'c\sum_k(\mathbb E_{x,w}\partial_kh)^2+d'd\sum_i(\mathbb E_{x,w}x_ih)^2\Bigr)\\
+&\quad+(\log Z+1)\,\mathbb E_{x,w}\bigl(\varphi'\varphi|x|^2+c'c+\sigma'\sigma\bigr)\sum_k\partial_k^2h.
+\end{align*}
+\end{theorem}
+\begin{proof}
+  \leanok
+Apply Theorem~\ref{thm:inference-zk:entropy-mixture-path}. The derivative in $\sigma$ is integrated by parts with Lemma~\ref{lem:inference-zk:glm-hidden-ibp}. The second derivatives in $Y$ give $d'd\,|x|^2h$, and the derivative of the strength $d^2$ gives $-d'd\,|x|^2h$, so these terms cancel.
+\end{proof}
+
+\begin{lemma}[Bound of the derivative]\label{lem:inference-zk:glm-derivative-bound}
+  \lean{ProbabilityTheory.glmSideBound, ProbabilityTheory.abs_glmStatistic_snd_le,
+        ProbabilityTheory.glmPartition_mem_Icc, ProbabilityTheory.abs_glmEntropyDeriv_le}
+  \leanok
+  \uses{thm:inference-zk:glm-derivative,def:inference-zk:log-bounded-derivs}
+No source found for this explicit bound.
+Let the prior be supported in $[-B,B]$, let $m\,e^{u_0}\le h(u,u_0)\le M\,e^{u_0}$ with $m>0$, and let the first two derivatives of $h$ be at most $C\,h$. Put $S=B\sum_i|Y_i|+\frac{b}2nB^2$, where $b$ is the strength of the side channel. Then $m\,e^{-S}\le Z\le M\,e^S$, and the integrand of the derivative in Theorem~\ref{thm:inference-zk:glm-derivative} is at most
+\[
+A\,(1+C)^2\,M\,(1+|\log m|+|\log M|)\,e^{2S},
+\]
+where $A$ depends only on $B$, on the numbers of observations and of coordinates, and on the derivatives of the variances.
+\end{lemma}
+\begin{proof}
+  \leanok
+Every average of a derivative of $h$ is at most $C$ times the same average of $h$, so all terms are at most a constant times $Z(2+|\log Z|)$. Insert the bounds of $Z$.
+\end{proof}
+
+\begin{theorem}[The derivative along the interpolation, with random observations]\label{thm:inference-zk:glm-derivative-observations}
+  \lean{ProbabilityTheory.glmProductLikelihood,
+        ProbabilityTheory.fderiv_glmProductLikelihood_side,
+        ProbabilityTheory.measurable_glmProductLikelihood,
+        ProbabilityTheory.glmProductLikelihood_mem_Icc,
+        ProbabilityTheory.integrable_integral_mul_log_glm,
+        ProbabilityTheory.hasDerivAt_integral_integral_mul_log_glm,
+        ProbabilityTheory.integrable_integral_mul_log_glm_product,
+        ProbabilityTheory.hasDerivAt_integral_integral_mul_log_glm_product}
+  \leanok
+  \uses{thm:inference-zk:glm-derivative,lem:inference-zk:glm-derivative-bound,lem:inference-zk:log-bounded-stability}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Section~4 and Appendix~A.5; the hypothesis on the channel is ours}
+Let the $K$ observations be independent given their inputs, with the density $f(y,s)$ relative to a $\sigma$-finite measure $\nu$. Let $0<m(y)\le f(y,s)\le M(y)$ and $|\partial_sf|,|\partial_s^2f|\le C(y)f$, and let
+\[
+\int(1+C)^2\,M\,(1+|\log m|+|\log M|)\,d\nu<\infty .
+\]
+Let the prior be bounded. Then the free entropy $\int d\nu^{\otimes K}(y)\,\mathbb E\,Z_y\log Z_y$ of the interpolating model is an absolutely convergent integral. If the standard deviations are continuously differentiable near $t$, then its derivative is the integral over $y$ of the derivative in Theorem~\ref{thm:inference-zk:glm-derivative}.
+\end{theorem}
+\begin{proof}
+  \leanok
+If $f_1,f_2$ satisfy the bounds with $C_1,C_2$, then the product satisfies them with a constant $C$ such that $1+2C=(1+2C_1)(1+2C_2)$. Together with $1+\sum_ka_k\le\prod_k(1+a_k)$ for $a_k\ge0$, this bounds the function of Lemma~\ref{lem:inference-zk:glm-derivative-bound} for all observations by a constant times the product of the functions for one observation, which is integrable. The factor $e^{2S}$ has a Gaussian mean that is bounded near $t$. So dominated convergence applies.
+\end{proof}
+
 \begin{remark}[Generalized linear models: open]\label{rem:inference-zk:glm-open}
-  \uses{thm:inference-zk:adaptive-interpolation, lem:inference-zk:convolution-split,
+  \uses{def:inference-zk:glm, thm:inference-zk:adaptive-interpolation, lem:inference-zk:convolution-split,
         thm:inference-zk:output-free-entropy, thm:inference-zk:random-feature-overlap}
 \emph{Open.} The replica formula for generalized linear models of J.~Barbier, F.~Krzakala, N.~Macris, L.~Miolane and L.~Zdeborov\'a,
-\href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Theorem~1, is not formalized, and no Lean statement of it exists here. The general
+\href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Theorem~1, is not formalized. In the notation of
+Definition~\ref{def:inference-zk:glm} it says that $\frac1nF_{m,n}\to f_{\mathrm{RS}}(\alpha)$ if $n\to\infty$ and $m/n\to\alpha$. The general
 statements above prepare the proof: the restricted set $D_s$, the monotonicity in the known variance for one observation, the convexity of the output free entropy,
 and the concentration with a random design. These steps are missing.
 \begin{enumerate}

@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.Convex.Deriv
+import Mathlib.Analysis.Calculus.Deriv.Shift
 
 /-!
 # Convergence of derivatives of convex functions at a point of differentiability
@@ -22,6 +23,7 @@ corner.
 
 * `tendsto_deriv_of_convexOn_tendsto_of_mem_Ioo`: the statement at any point `x` of an open
   interval, for any filter `l` and scalar derivative values `d i`.
+* `ConvexOn.continuousAt_deriv`: the derivative of a differentiable convex function is continuous.
 * `ConvexOn.abs_deriv_sub_deriv_le`: the quantitative form for two convex functions.
 -/
 
@@ -69,6 +71,32 @@ theorem tendsto_deriv_of_convexOn_tendsto_of_mem_Ioo
       exact ((hlim y hy).sub (hlim x hx)).div_const _
     filter_upwards [hT.eventually (Iio_mem_nhds hyc), hconv, hderiv] with i hi hci hdi
     exact (hci.le_slope_of_hasDerivAt hx hy hxy hdi).trans_lt hi
+
+/-- **The derivative of a differentiable convex function is continuous.** It is enough that `f` is
+convex on a neighbourhood `S` of `x` and differentiable near `x`. -/
+theorem ConvexOn.continuousAt_deriv {f : ℝ → ℝ} {S : Set ℝ} {x : ℝ} (hf : ConvexOn ℝ S f)
+    (hS : S ∈ 𝓝 x) (hd : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ f y) : ContinuousAt (deriv f) x := by
+  obtain ⟨r, hr, hrS⟩ := Metric.eventually_nhds_iff.1 ((show ∀ᶠ y in 𝓝 x, y ∈ S from hS).and hd)
+  simp only [Real.dist_eq] at hrS
+  have hsub {y : ℝ} (hy : |y - x| < r / 2) {z : ℝ} (hz : z ∈ Ioo (x - r / 2) (x + r / 2)) :
+      |z + (y - x) - x| < r := by
+    have := abs_lt.1 hy
+    exact abs_lt.2 ⟨by linarith [hz.1], by linarith [hz.2]⟩
+  have hnear : ∀ᶠ y in 𝓝 x, |y - x| < r / 2 := by
+    exact Metric.eventually_nhds_iff.2 ⟨r / 2, half_pos hr, fun _ h => (Real.dist_eq _ _) ▸ h⟩
+  refine tendsto_deriv_of_convexOn_tendsto_of_mem_Ioo (f := fun y z => f (z + (y - x)))
+    (a := x - r / 2) (b := x + r / 2) ⟨by linarith, by linarith⟩ ?_ ?_ (fun z hz => ?_)
+      hd.self_of_nhds
+  · filter_upwards [hnear] with y hy
+    refine ((hf.translate_left (c := y - x)).subset (fun z hz => ?_) (convex_Ioo _ _)).congr
+      fun z _ => rfl
+    simpa only [mem_preimage, add_comm] using (hrS (hsub hy hz)).1
+  · filter_upwards [hd] with y hy
+    exact HasDerivAt.comp_add_const x (y - x) (by simpa using hy.hasDerivAt)
+  · have hc : ContinuousAt f z := (hrS (by
+      simpa using hsub (y := x) (by simpa using half_pos hr) hz)).2.continuousAt
+    refine hc.tendsto.comp ?_
+    simpa using ((continuous_id.sub (continuous_const (y := x))).const_add z).tendsto (x := x)
 
 /-- **Two close convex functions have close derivatives** (Panchenko, *The Sherrington–Kirkpatrick
 Model*, Lemma 3.2).  Let `f` and `g` be convex on `S`, with derivatives `f'` and `g'` at `x`, and

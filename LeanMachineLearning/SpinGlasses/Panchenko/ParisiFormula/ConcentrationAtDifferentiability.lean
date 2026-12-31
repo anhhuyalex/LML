@@ -247,15 +247,11 @@ private lemma integral_log_sum_exp_multivariateGaussian_add_smul {α : Type*} [F
     (hasGaussianLaw_ofLp_multivariateGaussian C)
     (TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
     (TauCeti.Probability.integral_eval_multivariateGaussian 0 _) x hn
-  have h := abs_integral_log_sum_exp_sub_le_of_covariance (δ := 0)
-    (X := fun a (ω : EuclideanSpace ℝ α) => ω a)
-    (hasGaussianLaw_ofLp_multivariateGaussian (D + (x ^ 2 * n) • C)) h1
-    (TauCeti.Probability.integral_eval_multivariateGaussian 0 _) h2 (fun a b => by
-      rw [h3, integral_mul_eval_multivariateGaussian (hD.add (hC.smul (by positivity))),
-        integral_mul_eval_multivariateGaussian hD, integral_mul_eval_multivariateGaussian hC]
-      simp) fun _ => 0
-  simp only [add_zero] at h
-  exact (sub_eq_zero.1 (abs_nonpos_iff.1 h)).symm
+  refine integral_log_sum_exp_multivariateGaussian_eq (hD.add (hC.smul (by positivity)))
+    (X := fun a (ω : EuclideanSpace ℝ α × EuclideanSpace ℝ α) => ω.1 a + x * (√n * ω.2 a))
+    h1 h2 fun a b => ?_
+  rw [h3, integral_mul_eval_multivariateGaussian hD, integral_mul_eval_multivariateGaussian hC]
+  simp
 
 /-- **The Ghirlanda–Guerra identities at a point of differentiability of the limiting free energy**
 (Panchenko, Corollary 3.2). Consider centered Gaussian fields on finite sets with the covariances
