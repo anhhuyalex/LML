@@ -75,6 +75,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 10.13–10.15, 10.17 (Gaussian isoperimetric theorem) | **done**, see below; Tau Ceti has only dimension one |
 | 10.16 (differentiability for unions of balls) | not needed, see the generality notes |
 | Exercise 10.7 | done, corrected (the density must be positive), for any metric space: `Probability/IsoperimetricEnlargement.lean`; it is now a step of the proof of 10.15 |
+| Exercise 10.1 | done, corrected (the infimum must be an upper bound), for any two parameters: `Probability/Combinatorics/BoundaryThreshold.lean`, with a counterexample to the printed form. Kept: the boundary inside the family, as in Corollary 10.10 |
 | Exercise 10.4 | done, see 10.3 |
 | Other exercises of Chapter 10 | not done |
 | 11.1, 11.10, 11.11 (variance of suprema) | done: `ForMathlib/Probability/Concentration/SupremumVariance.lean`, for countable families without attained suprema |

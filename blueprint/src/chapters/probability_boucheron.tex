@@ -806,6 +806,34 @@ The events $\{i\in s\}$ and $\{i\text{ is pivotal}\}$ are independent, which giv
 For $p=\frac12$ use Theorem~\ref{thm:boucheron:bobkov}. There $\|\nabla f\|^2$ is a quarter of the number of pivotal $i\in U$, with mean $\frac14I(S)$. The Cauchy--Schwarz inequality gives the claim.
 \end{proof}
 
+\begin{theorem}[A small boundary gives a sharp threshold]\label{thm:boucheron:boundary-threshold}
+  \lean{IsUpperSet.mul_sub_le_setBernoulli_real_sub, IsUpperSet.exp_one_mul_sq_min_mul_sub_le,
+        IsUpperSet.exp_one_mul_sq_mul_log_mul_sub_le}
+  \leanok
+  \uses{thm:boucheron:pivotal-isoperimetry, thm:vanhandel:margulis-russo}
+\litsource{Boucheron--Lugosi--Massart, Exercise~10.1, corrected}
+Let $S$ be an increasing family, $p\le q$, and let $\mathbf P_r[h_S>0]\le\beta$ for all $r\in[p,q]$. Then
+\[
+ e\,\min\bigl(\gamma(\mathbf P_p[S]),\gamma(\mathbf P_q[S])\bigr)^2\,(q-p)\le2\beta\,\bigl(\mathbf P_q[S]-\mathbf P_p[S]\bigr) .
+\]
+If $\varepsilon>0$, $\mathbf P_p[S]\ge\varepsilon$ and $\mathbf P_q[S]\le1-\varepsilon$, then
+\[
+ q-p\le\frac{4\beta}{e\,\varepsilon^2\log\frac1\varepsilon}\,\bigl(\mathbf P_q[S]-\mathbf P_p[S]\bigr) .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $m$ be the minimum. The function $\gamma$ is concave and $r\mapsto\mathbf P_r[S]$ is increasing, so $\gamma(\mathbf P_r[S])\ge m$ for $r\in[p,q]$. Since $r\log\frac1r\le\frac1e$, Theorem~\ref{thm:boucheron:pivotal-isoperimetry} gives $em^2\le2\beta I^r(S)$. By Russo's formula $I^r(S)$ is the derivative of $\mathbf P_r[S]$. Integrate over $[p,q]$. For the second inequality use that $\gamma\ge\gamma(\varepsilon)$ on $[\varepsilon,1-\varepsilon]$ and $\gamma(\varepsilon)^2\ge\frac12\varepsilon^2\log\frac1\varepsilon$.
+\end{proof}
+
+\begin{remark}[Exercise~10.1 in the book]\label{rem:boucheron:boundary-threshold}
+  \lean{ProbabilityTheory.exists_isUpperSet_threshold_lt}
+  \leanok
+  \uses{thm:boucheron:boundary-threshold}
+\litsource{Boucheron--Lugosi--Massart, Exercise~10.1}
+The book has the infimum of $\mathbf P_q[h_S>0]$ over $q\in(\frac12,1-\varepsilon)$ in place of an upper bound between the two parameters. This is false. Let $S$ contain only the full set of $n$ elements. Then $\mathbf P_q[S]=\mathbf P_q[h_S>0]=q^n$, so the infimum is $2^{-n}$. But the length of the interval is $(1-\varepsilon)^{1/n}-2^{-1/n}$, which is of order $\frac1n$. In Lean this is checked for $n=20$ and $\varepsilon=\frac14$.
+\end{remark}
+
 \begin{theorem}[Influences and surface]\label{thm:boucheron:influence-surface}
   \lean{ProbabilityTheory.mul_sqrt_sum_sq_pivotalSet_le}
   \leanok
@@ -3515,6 +3543,7 @@ $F=\{0,-x\}$. Then $M=0$ and $Z=X$, but $(Z-\mathbb EZ)_+$ is not zero.
 \item Before Corollary~10.7: $\mathbb E\|\nabla\mathbf 1_A\|^2=|\partial_E(A)|2^{-(n+1)}$ is $I(A)/4$, not $I(A)/2$, because $I(A)=2|\partial_E(A)|2^{-n}$. For $A=\{x_1=1\}$ the two sides are $\frac14$ and $I(A)=1$. The corollary is true as stated, and it holds with the constant $4$ in place of $2$; see Theorem~\ref{thm:boucheron:pivotal-isoperimetry}.
 \item Example~10.12: the set $A$ represents the disconnected graphs, not the connected ones. If $G$ is connected after the removal of any $k$ edges, the argument gives $h_A\ge k+1$ on the boundary; see Theorem~\ref{thm:boucheron:random-subgraph}.
 \item Proof of Theorem~10.13: the reduction to twice differentiable functions with compact support is called a routine density argument, but the mean of $\|\nabla f(X)\|$ must be finite for it. If this mean is infinite, the inequality is trivial. Theorem~\ref{thm:boucheron:bobkov-gaussian} has the integrability as an assumption and no differentiability.
+\item Exercise~10.1 is false: the infimum over $q\in(\frac12,1-\varepsilon)$ must be replaced by an upper bound for all $q$ between the two parameters; see Remark~\ref{rem:boucheron:boundary-threshold}.
 \item Exercise~10.7 is false if the density $f$ vanishes at a point where $0<F<1$; see Remark~\ref{rem:boucheron:boundary-to-enlargement}.
 \item Theorem~10.14: ``$A\in\mathbb R^n$'' must be ``$A\subset\mathbb R^n$''.
 \item Theorem~10.15 is stated for all $t\ge0$ with the open neighbourhoods $A_t=\{x:d(x,A)<t\}$. For $t=0$ the set $A_0$ is empty, and the inequality is false for every $A$ with $P(A)>0$. It holds for $t>0$, and for $t\ge0$ with the closed neighbourhoods; see Theorem~\ref{thm:boucheron:enlargement}.
