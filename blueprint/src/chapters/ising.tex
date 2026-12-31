@@ -4124,6 +4124,20 @@ $\sigma \in \{-1, 1\}^\iota$.
   vanish on some of its far faces, so the alternating sum is nonzero by Theorem~\ref{thm:box_difference_residue}.
 \end{proof}
 
+\begin{lemma}[Rational functions over a field extension]
+  \label{lem:rational_function_descent}
+  \lean{PowerSeries.exists_polynomial_mul_eq_of_map, RatFunc.exists_eq_map_of_coe_eq_map,
+    RatFunc.map_mem_regularSubring_of_isPrimitiveRoot, RatFunc.regularEval_map_ne_zero_of_isPrimitiveRoot}
+  \leanok
+  Let $K$ be an extension of the field $k$. If the expansion of $f \in K(p)$ is a series with coefficients in $k$,
+  then $f \in k(p)$. If $g \in \mathbb{Q}(p)$ is regular, or regular and nonzero, at a primitive root of unity of
+  order $n$, then it is so at every primitive root of order $n$. (Standard.)
+\end{lemma}
+\begin{proof}\leanok
+  Apply a $k$-linear projection $K \to k$ to the coefficients of the equation between the denominator, the series
+  and the numerator. The second claim is the irreducibility of the cyclotomic polynomial.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}
