@@ -177,7 +177,8 @@ inequality for Lipschitz functions, and for sets that need not be measurable. Th
 written out in each theorem, because a definition for it would have no other use. The proof of 10.15
 uses the bound for the boundary measure of closed sets and the general form of Exercise 10.7, so
 Proposition 10.16 and Vitali's theorem are not needed. Exercise 10.7 needs only a comparison principle
-for increasing functions with jumps, `ContinuousOn.le_of_monotoneOn_of_frequently_le`. `measureReal_stdGaussian_le_infDist_le` now holds for all `t > 0` with the bound
+for increasing functions with jumps, `ContinuousOn.le_of_monotoneOn_of_frequently_le`; `F` need not be monotone and `c` can have any sign.
+Kept: probability measures; for a finite measure divide `μ` and `F` by the total mass. `measureReal_stdGaussian_le_infDist_le` now holds for all `t > 0` with the bound
 `exp (-t ^ 2 / 2) / 2`; before it was `2 exp (-t ^ 2 / 8)` for `t ≥ 4`.
 
 The cutoff functions `NTK.cutoff_eq_one`, `NTK.abs_cutoff_sub_le` and `NTK.norm_cutoff_smul_sub_le`

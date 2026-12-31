@@ -937,7 +937,7 @@ Both integrands are bounded and continuous. Let $k\to\infty$ in the central limi
         ProbabilityTheory.le_measureReal_cthickening_of_le_liminf}
   \leanok
 \litsource{Boucheron--Lugosi--Massart, Exercise~10.7, there for Borel sets of $\mathbb R^n$ and without the assumption on $F'$, which is necessary}
-Let $\mu$ be a probability measure on a metric space. Let $F\colon\mathbb R\to[0,1]$ be nondecreasing and differentiable, with $F'(x)>0$ whenever $0<F(x)<1$, and let $c\ge0$. Write $\bar A_t=\{x:d(x,A)\le t\}$. Assume that for all closed sets $B$ and all $x$ with $\mu(B)=F(x)\in(0,1)$
+Let $\mu$ be a probability measure on a metric space. Let $F\colon\mathbb R\to(-\infty,1]$ be differentiable, with $F'(x)>0$ whenever $0<F(x)<1$, and let $c\in\mathbb R$. Write $\bar A_t=\{x:d(x,A)\le t\}$. Assume that for all closed sets $B$ and all $x$ with $\mu(B)=F(x)\in(0,1)$
 \[
  \liminf_{t\downarrow0}\frac{\mu(\bar B_t\setminus B)}t\ge c\,F'(x) .
 \]
@@ -945,7 +945,7 @@ Let $A$ be any set. If $0<F(a)\le\mu(A)$, then $\mu(\bar A_t)\ge F(a+ct)$ for al
 \end{theorem}
 \begin{proof}
   \leanok
-Let $G(s)=\mu(\bar A_s)$. We may assume $G(t)<1$ and $c>0$. Let $0<c'<c$ and $H(s)=F(a+c's)$. The function $G$ is nondecreasing, $H$ is continuous, and $H(0)\le G(0)$. Let $\sigma$ be the supremum of the $s\in[0,t]$ with $H(s)\le G(s)$. Since $G$ is nondecreasing, $H(\sigma)\le G(\sigma)$. Assume $\sigma<t$. If $H(\sigma)<G(\sigma)$, then $H\le G$ immediately to the right of $\sigma$, which is a contradiction. If $H(\sigma)=G(\sigma)$, apply the assumption to $B=\bar A_\sigma$ and $x=a+c'\sigma$. Since $c'F'(x)<cF'(x)$ and $\bar B_d\subset\bar A_{\sigma+d}$, there are arbitrarily small $d>0$ with $G(\sigma+d)\ge H(\sigma+d)$, again a contradiction. So $H(t)\le G(t)$. Let $c'\to c$.
+Let $G(s)=\mu(\bar A_s)$. We may assume $G(t)<1$. Let $c'<c$ and $H(s)=F(a+c's)$. The function $G$ is nondecreasing, $H$ is continuous, and $H(0)\le G(0)$. Let $\sigma$ be the supremum of the $s\in[0,t]$ with $H(s)\le G(s)$. Since $G$ is nondecreasing, $H(\sigma)\le G(\sigma)$. Assume $\sigma<t$. If $H(\sigma)<G(\sigma)$, then $H\le G$ immediately to the right of $\sigma$, which is a contradiction. If $H(\sigma)=G(\sigma)$, apply the assumption to $B=\bar A_\sigma$ and $x=a+c'\sigma$; here $0<F(a)\le G(\sigma)=F(x)<1$. Since $c'F'(x)<cF'(x)$ and $\bar B_d\subset\bar A_{\sigma+d}$, there are arbitrarily small $d>0$ with $G(\sigma+d)\ge H(\sigma+d)$, again a contradiction. So $H(t)\le G(t)$. Let $c'\to c$.
 \end{proof}
 
 \begin{remark}[Exercise~10.7 in the book]\label{rem:boucheron:boundary-to-enlargement}

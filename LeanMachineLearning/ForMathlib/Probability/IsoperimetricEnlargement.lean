@@ -21,8 +21,8 @@ import TauCeti.Probability.Distributions.Gaussian.Cdf
 /-!
 # From the boundary measure of sets to the measure of their enlargements
 
-Let `μ` be a probability measure on a metric space and let `F` be an increasing differentiable
-function on the line. Assume that the measure of the enlargements of a closed set `B` with
+Let `μ` be a probability measure on a metric space and let `F ≤ 1` be a differentiable function
+on the line. Assume that the measure of the enlargements of a closed set `B` with
 `μ (B) = F (x)` grows at least at the rate `c F' (x)` at the radius `0`. Then `F (a) ≤ μ (A)`
 implies `F (a + c t) ≤ μ (A_t)` for all `t ≥ 0`. So an isoperimetric inequality for the boundary
 measure implies an inequality for enlargements of any size. The measure of `A_t` does not have to be
@@ -89,12 +89,12 @@ variable {X : Type*} [PseudoEMetricSpace X] [MeasurableSpace X] {μ : Measure X}
   [IsProbabilityMeasure μ] {F F' : ℝ → ℝ} {a c t : ℝ} {A : Set X}
 
 /-- **From the boundary measure to enlargements** (compare Boucheron, Lugosi and Massart,
-Exercise 10.7). Let `F` be increasing and differentiable, with a positive derivative where
+Exercise 10.7). Let `F ≤ 1` be differentiable, with a positive derivative where
 `0 < F < 1`. Assume that for every closed set `B` with `μ (B) = F (x)` and every `r < c F' (x)`
 there are arbitrarily small `d > 0` with `μ (B_d) - μ (B) > r d`. If `0 < F (a) ≤ μ (A)`, then
 `F (a + c t) ≤ μ (A_t)` for all `t ≥ 0`. The set `A` does not need to be measurable. -/
-theorem le_measureReal_cthickening_of_frequently (hF : Monotone F) (hF1 : ∀ x, F x ≤ 1)
-    (hd : ∀ x, HasDerivAt F (F' x) x) (hpos : ∀ x, 0 < F x → F x < 1 → 0 < F' x) (hc : 0 ≤ c)
+theorem le_measureReal_cthickening_of_frequently (hF1 : ∀ x, F x ≤ 1)
+    (hd : ∀ x, HasDerivAt F (F' x) x) (hpos : ∀ x, 0 < F x → F x < 1 → 0 < F' x)
     (h : ∀ B : Set X, IsClosed B → ∀ x, μ.real B = F x → 0 < F x → F x < 1 → ∀ r < c * F' x,
       ∃ᶠ d in 𝓝[>] 0, r * d < μ.real (cthickening d B) - μ.real B)
     (ha0 : 0 < F a) (ha : F a ≤ μ.real A) (ht : 0 ≤ t) :
@@ -105,21 +105,18 @@ theorem le_measureReal_cthickening_of_frequently (hF : Monotone F) (hF1 : ∀ x,
     ha.trans (measureReal_mono (self_subset_cthickening A))
   rcases (measureReal_le_one (μ := μ) (s := cthickening t A)).eq_or_lt with h1 | h1
   · exact (hF1 _).trans_eq h1.symm
-  rcases hc.eq_or_lt with rfl | hc
-  · simpa using hA t
   have hFc : Continuous F := continuous_iff_continuousAt.2 fun x ↦ (hd x).continuousAt
   refine le_of_tendsto (x := 𝓝[<] c) (f := fun c' ↦ F (a + c' * t))
     ((hFc.comp (by fun_prop : Continuous fun c' ↦ a + c' * t)).tendsto c |>.mono_left
       nhdsWithin_le_nhds) ?_
-  filter_upwards [Ioo_mem_nhdsLT hc] with c' hc'
+  filter_upwards [self_mem_nhdsWithin] with c' hc'
   refine ContinuousOn.le_of_monotoneOn_of_frequently_le (f := fun s ↦ F (a + c' * s)) ht
     (hFc.comp (by fun_prop)).continuousOn (hG.monotoneOn _) (by simpa using hA 0)
     fun s hs he ↦ ?_
   have hs1 : F (a + c' * s) < 1 := he.trans_lt ((hG hs.2.le).trans_lt h1)
-  have hs0 : 0 < F (a + c' * s) :=
-    ha0.trans_le (hF (le_add_of_nonneg_right (mul_nonneg hc'.1.le hs.1)))
+  have hs0 : 0 < F (a + c' * s) := (ha0.trans_le (hA s)).trans_eq he.symm
   obtain ⟨r, hr, hr'⟩ := exists_between
-    (mul_lt_mul_of_pos_right hc'.2 (hpos _ hs0 hs1))
+    (mul_lt_mul_of_pos_right (mem_Iio.1 hc') (hpos _ hs0 hs1))
   have hderiv : HasDerivAt (fun d ↦ F (a + c' * (s + d))) (c' * F' (a + c' * s)) 0 := by
     have hi : HasDerivAt (fun d ↦ a + c' * (s + d)) c' 0 := by
       simpa using (((hasDerivAt_id (0 : ℝ)).const_add s).const_mul c').const_add a
@@ -145,15 +142,15 @@ theorem le_measureReal_cthickening_of_frequently (hF : Monotone F) (hF1 : ∀ x,
 /-- **From the boundary measure to enlargements**, with the lower limit of `μ (B_r \ B) / r`
 (Boucheron, Lugosi and Massart, Exercise 10.7, with the additional assumption that the derivative
 of `F` is positive where `0 < F < 1`). -/
-theorem le_measureReal_cthickening_of_le_liminf [OpensMeasurableSpace X] (hF : Monotone F)
+theorem le_measureReal_cthickening_of_le_liminf [OpensMeasurableSpace X]
     (hF1 : ∀ x, F x ≤ 1) (hd : ∀ x, HasDerivAt F (F' x) x)
-    (hpos : ∀ x, 0 < F x → F x < 1 → 0 < F' x) (hc : 0 ≤ c)
+    (hpos : ∀ x, 0 < F x → F x < 1 → 0 < F' x)
     (h : ∀ B : Set X, IsClosed B → ∀ x, μ.real B = F x → 0 < F x → F x < 1 →
       ENNReal.ofReal (c * F' x) ≤
         liminf (fun d ↦ μ (cthickening d B \ B) / ENNReal.ofReal d) (𝓝[>] 0))
     (ha0 : 0 < F a) (ha : F a ≤ μ.real A) (ht : 0 ≤ t) :
     F (a + c * t) ≤ μ.real (cthickening t A) := by
-  refine le_measureReal_cthickening_of_frequently hF hF1 hd hpos hc
+  refine le_measureReal_cthickening_of_frequently hF1 hd hpos
     (fun B hB x hx h0 h1 r hr ↦ ?_) ha0 ha ht
   refine Eventually.frequently ?_
   have hBd (d : ℝ) : μ.real (cthickening d B \ B) = μ.real (cthickening d B) - μ.real B :=
@@ -176,8 +173,7 @@ theorem le_measureReal_cthickening_of_le_liminf [OpensMeasurableSpace X] (hF : M
 private theorem measureReal_dirac_zero_add_dirac_one {B : Set ℝ} (hB : MeasurableSet B) :
     ((2⁻¹ : ENNReal) • Measure.dirac (0 : ℝ) + (2⁻¹ : ENNReal) • Measure.dirac 1).real B =
       (B.indicator 1 0 + B.indicator 1 1) / 2 := by
-  rw [measureReal_def, add_apply, smul_apply, smul_apply,
-    Measure.dirac_apply' _ hB, Measure.dirac_apply' _ hB]
+  simp only [measureReal_def, add_apply, smul_apply, Measure.dirac_apply' _ hB]
   by_cases h0 : (0 : ℝ) ∈ B <;> by_cases h1 : (1 : ℝ) ∈ B <;> simp [h0, h1]
   norm_num [ENNReal.inv_two_add_inv_two]
 
@@ -211,12 +207,10 @@ theorem exists_liminf_and_measureReal_cthickening_lt :
     fun x ↦ 4 * (3 * (Φ x - 1 / 2) ^ 2 * gaussianPDFReal 0 1 x), ⟨?_⟩, hF, ?_, ?_, ?_, fun x ↦ ?_,
     fun B hB x hx ↦ ?_, {0}, 0, 1 / 2, measurableSet_singleton _, by norm_num, ?_, ?_⟩
   · simp [ENNReal.inv_two_add_inv_two]
-  · have := hlim (tendsto_cdf_atBot (gaussianReal 0 1))
-    norm_num at this
-    exact this
-  · have := hlim (tendsto_cdf_atTop (gaussianReal 0 1))
-    norm_num at this
-    exact this
+  · convert hlim (tendsto_cdf_atBot (gaussianReal 0 1)) using 2
+    norm_num
+  · convert hlim (tendsto_cdf_atTop (gaussianReal 0 1)) using 2
+    norm_num
   · have h1 : Continuous Φ := continuous_iff_continuousAt.2 fun x ↦
       (hasDerivAt_cdf_gaussianReal 0 one_ne_zero x).continuousAt
     have h2 : Continuous (gaussianPDFReal 0 1) := by
@@ -236,15 +230,14 @@ theorem exists_liminf_and_measureReal_cthickening_lt :
       generalize Φ x - 1 / 2 = y at hx ⊢
       by_cases h0 : (0 : ℝ) ∈ B <;> by_cases h1 : (1 : ℝ) ∈ B <;> simp_all
     refine le_of_eq_of_le (ENNReal.ofReal_eq_zero.2 ?_) zero_le
-    simp only [hz]
-    norm_num
+    simp only [hz, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero, zero_mul,
+      le_refl]
   · rw [measureReal_dirac_zero_add_dirac_one (measurableSet_singleton _), hΦ0]
     simp
   · rw [measureReal_dirac_zero_add_dirac_one isClosed_cthickening.measurableSet, zero_add,
       cthickening_singleton _ (by norm_num)]
-    have := hΦ (show (0 : ℝ) < 1 / 2 by norm_num)
-    rw [hΦ0] at this
-    have h3 : 0 < (Φ (1 / 2) - 1 / 2) ^ 3 := pow_pos (sub_pos.2 this) 3
+    have h3 := pow_pos (sub_pos.2 (hΦ0.symm.trans_lt
+      (hΦ (show (0 : ℝ) < 1 / 2 by norm_num)))) 3
     norm_num [indicator, Real.dist_eq]
     linarith
 

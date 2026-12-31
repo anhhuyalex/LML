@@ -151,8 +151,8 @@ theorem cdf_gaussianReal_add_le_measureReal_cthickening
     {a t : ℝ} (ha : cdf (gaussianReal 0 1) a ≤ μ.real A) (ht : 0 ≤ t) :
     cdf (gaussianReal 0 1) (a + t) ≤ μ.real (cthickening t A) := by
   have h := le_measureReal_cthickening_of_frequently (F := cdf (gaussianReal 0 1)) (c := 1)
-    (monotone_cdf _) (cdf_le_one _) (hasDerivAt_cdf_gaussianReal 0 one_ne_zero)
-    (fun x _ _ ↦ gaussianPDFReal_pos 0 1 x one_ne_zero) zero_le_one (fun B hB x hx _ _ r hr ↦ ?_)
+    (cdf_le_one _) (hasDerivAt_cdf_gaussianReal 0 one_ne_zero)
+    (fun x _ _ ↦ gaussianPDFReal_pos 0 1 x one_ne_zero) (fun B hB x hx _ _ r hr ↦ ?_)
     (cdf_gaussianReal_pos 0 one_ne_zero a) ha ht
   · rwa [one_mul] at h
   · refine (eventually_mul_lt_measureReal_cthickening_sub hμ hB ?_).frequently
