@@ -2754,6 +2754,7 @@ public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.GhirlandaGuerra
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.LatticeComparison
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.LinkOverlap
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.LongRange
+public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.LongRangeGaussianEnergy
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.SelfAveraging
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.SpinOverlap
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.Superadditivity
