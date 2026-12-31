@@ -88,9 +88,8 @@ theorem _root_.TauCeti.IsTwoUniformlySmooth.integral_norm_add_sq_le
       (.of_forall hg)).trans_eq ?_
     rw [integral_add (f := fun y ↦ ‖x‖ ^ 2 + 2 * g y)
         ((integrable_const _).add (hgi.const_mul 2)) (hYi.const_mul c),
-      integral_add (integrable_const _) (hgi.const_mul 2), integral_const_mul, integral_const_mul,
-      hg0]
-    simp
+      integral_add (integrable_const _) (hgi.const_mul 2)]
+    simp [integral_const_mul, hg0]
   calc ∫ ω, ‖X ω + Y ω‖ ^ 2 ∂μ = ∫ x, ∫ y, ‖x + y‖ ^ 2 ∂μ.map Y ∂μ.map X := by
         rw [← integral_prod _ hsum, ← hlaw, integral_map (hXm.prodMk hYm) (by fun_prop)]
     _ ≤ ∫ x, (‖x‖ ^ 2 + c * ∫ y, ‖y‖ ^ 2 ∂μ.map Y) ∂μ.map X :=

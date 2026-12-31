@@ -119,9 +119,8 @@ theorem norm_add_rpow_add_norm_sub_rpow_le_of_two_le {q : ℝ} (hq : 2 ≤ q) (a
     rw [map_add, cubeNoise_const, cubeNoise_walsh_smul]
     ext x
     simp [smul_smul, hs.ne', W]
-  rw [hn, cubeNorm_def, cubeNorm_def, expect_unit_zmod_two, expect_unit_zmod_two] at key
-  simp only [Pi.add_apply, h0, h1, one_smul, neg_smul, ← sub_eq_add_neg, abs_norm,
-    Real.rpow_two] at key
+  simp only [hn, cubeNorm_def, expect_unit_zmod_two, Pi.add_apply, h0, h1, one_smul,
+    neg_smul, ← sub_eq_add_neg, abs_norm, Real.rpow_two] at key
   have h := Real.rpow_le_rpow (by positivity) key (by linarith only [hq] : 0 ≤ q)
   rwa [Real.rpow_inv_rpow (by positivity) (by linarith only [hq]), ← Real.rpow_mul (by positivity),
     inv_mul_eq_div] at h
@@ -193,7 +192,7 @@ theorem IsTwoUniformlySmooth.lpNorm_add_sq_add_lpNorm_sub_sq_le (h : IsTwoUnifor
   have hle : lpNorm ((fun x ↦ ‖f x‖ ^ 2) + K • fun x ↦ ‖g x‖ ^ 2) (p / 2) μ ≤
       lpNorm f p μ ^ 2 + K * lpNorm g p μ ^ 2 := by
     refine (lpNorm_add_le hU hr1).trans_eq ?_
-    rw [lpNorm_const_smul, hUn, hVn, coe_nnNorm, Real.norm_of_nonneg hK]
+    simp only [lpNorm_const_smul, hUn, hVn, coe_nnNorm, Real.norm_of_nonneg hK]
   refine le_trans ?_ hle
   refine (Real.rpow_le_rpow_iff (z := p.toReal / 2) (by positivity) lpNorm_nonneg
     (by linarith only [hP])).1 ?_
@@ -207,13 +206,13 @@ theorem IsTwoUniformlySmooth.lpNorm_add_sq_add_lpNorm_sub_sq_le (h : IsTwoUnifor
     (Set.mem_Ici.2 (sq_nonneg (lpNorm (f - g) p μ)))
     (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
   simp only [smul_eq_mul] at hmean
-  rw [hsq _ lpNorm_nonneg, hsq _ lpNorm_nonneg, lpNorm_rpow_eq hp0 hp' (hf.add hg),
-    lpNorm_rpow_eq hp0 hp' (hf.sub hg), ← integral_const_mul, ← integral_const_mul,
-    ← integral_add ((hf.add hg).integrable_norm_rpow hp0 hp' |>.const_mul _)
-      ((hf.sub hg).integrable_norm_rpow hp0 hp' |>.const_mul _)] at hmean
+  have hadd := ((hf.add hg).integrable_norm_rpow hp0 hp').const_mul (1 / 2)
+  have hsub := ((hf.sub hg).integrable_norm_rpow hp0 hp').const_mul (1 / 2)
+  simp only [hsq _ lpNorm_nonneg, lpNorm_rpow_eq hp0 hp' (hf.add hg),
+    lpNorm_rpow_eq hp0 hp' (hf.sub hg)] at hmean
+  rw [← integral_const_mul, ← integral_const_mul, ← integral_add hadd hsub] at hmean
   refine le_trans (le_of_eq (by ring_nf)) (hmean.trans (integral_mono
-    (((hf.add hg).integrable_norm_rpow hp0 hp' |>.const_mul _).add
-      ((hf.sub hg).integrable_norm_rpow hp0 hp' |>.const_mul _))
+    (hadd.add hsub)
     (by simpa only [hrt] using hUV.integrable_norm_rpow hr hr') fun x ↦ ?_))
   have hx := h.norm_add_rpow_add_norm_sub_rpow_le hP (f x) (g x)
   simp only [Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
