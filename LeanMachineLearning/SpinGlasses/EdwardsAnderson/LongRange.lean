@@ -36,6 +36,8 @@ infinity. For `α > d` the sum of `f` is bounded and the argument does not apply
   of models with transitive symmetries in which the variances become small.
 * `SpinGlasses.abs_integral_log_sub_le_of_translation_invariant`: the bound on a finite group.
 * `SpinGlasses.abs_integral_log_torus_sub_le`: the bound for power laws on a torus.
+* `SpinGlasses.abs_integral_log_torus_euclidean_sub_le`: the bound for powers of the Euclidean
+  distance.
 * `SpinGlasses.tendsto_integral_log_torus_parisiInfimum`: the Parisi formula for power laws.
 
 ## References
@@ -210,6 +212,53 @@ theorem abs_integral_log_torus_sub_le {L : ℕ} [NeZero L] (hL : 2 ≤ L) {α : 
   have hS0 := (mul_pos hc hlog).trans_le hS
   refine (abs_integral_log_sub_le_of_translation_invariant h0 hM hS0 hw β).trans ?_
   gcongr
+
+/-- **Powers of the Euclidean distance.** On the torus `(ℤ / L) ^ ι` of dimension `d ≥ 1`, let `‖x‖`
+be the Euclidean distance of `x` to `0`, and let `0 ≤ α ≤ d`. For the variances
+`β² ‖x - y‖ ^ (-α) / S`, where `S` is the sum of `‖x‖ ^ (-α)` over the torus, the mean of the
+logarithm of the partition function per spin differs from the one of the Sherrington–Kirkpatrick
+model with the same number of spins by at most
+`(1 + 4 β²) (d ^ (d / 2) / log (⌊L / 2⌋ + 1)) ^ (1 / 5)`. The bound does not depend on `α`. -/
+theorem abs_integral_log_torus_euclidean_sub_le {L : ℕ} [NeZero L] (hL : 2 ≤ L) {α : ℝ}
+    (hα0 : 0 ≤ α) (hα : α ≤ Fintype.card ι) {w : Sym2 (ι → ZMod L) → ℝ}
+    (hw : ∀ x y, w s(x, y) = √(∑ i, ((x i - y i).valMinAbs : ℝ) ^ 2) ^ (-α) /
+      ∑ x : ι → ZMod L, √(∑ i, ((x i).valMinAbs : ℝ) ^ 2) ^ (-α)) (β : ℝ) :
+    |(Fintype.card (ι → ZMod L) : ℝ)⁻¹ * 𝐅[ι → ZMod L, fun e => β ^ 2 * w e] -
+      (Fintype.card (ι → ZMod L) : ℝ)⁻¹ *
+        𝐅[ι → ZMod L, fun _ => β ^ 2 * (Fintype.card (ι → ZMod L) : ℝ)⁻¹]| ≤
+          (1 + 4 * β ^ 2) * ((Fintype.card ι : ℝ) ^ (Fintype.card ι / 2 : ℝ) /
+            Real.log ((L / 2 : ℕ) + 1)) ^ (1 / 5 : ℝ) := by
+  have hd : (1 : ℝ) ≤ Fintype.card ι := by exact_mod_cast Fintype.card_pos
+  have hd0 : (0 : ℝ) < Fintype.card ι := zero_lt_one.trans_le hd
+  -- every nonzero point has a coordinate of absolute value at least `1`
+  have hge (x : ι → ZMod L) (hx : x ≠ 0) : 1 ≤ √(∑ i, ((x i).valMinAbs : ℝ) ^ 2) := by
+    obtain ⟨i, hi⟩ := Function.ne_iff.1 hx
+    refine Real.one_le_sqrt.2 (le_trans ?_ (Finset.single_le_sum
+      (f := fun i => ((x i).valMinAbs : ℝ) ^ 2) (fun _ _ => sq_nonneg _) (Finset.mem_univ i)))
+    have h : (x i).valMinAbs ≠ 0 := by simpa using hi
+    exact_mod_cast (sq_pos_of_ne_zero h : 0 < (x i).valMinAbs ^ 2)
+  have hle (x : ι → ZMod L) : √(∑ i, ((x i).valMinAbs : ℝ) ^ 2) ≤
+      √(Fintype.card ι) * (Finset.univ.sup fun i => (x i).valMinAbs.natAbs : ℕ) := by
+    refine Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩
+    rw [mul_pow, Real.sq_sqrt hd0.le, ← nsmul_eq_mul, ← Finset.card_univ]
+    refine Finset.sum_le_card_nsmul _ _ _ fun i _ => ?_
+    rw [← sq_abs, ← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast]
+    exact pow_le_pow_left₀ (Nat.cast_nonneg _) (Nat.cast_le.2 (Finset.le_sup
+      (f := fun i => (x i).valMinAbs.natAbs) (Finset.mem_univ i))) 2
+  refine (abs_integral_log_torus_sub_le hL hα (M := 1)
+    (c := (Fintype.card ι : ℝ) ^ (-(Fintype.card ι / 2) : ℝ))
+    (f := fun x => √(∑ i, ((x i).valMinAbs : ℝ) ^ 2) ^ (-α)) (fun x => by positivity)
+    (fun x => ?_) (by positivity) (fun x hx => ?_) hw β).trans_eq ?_
+  · rcases eq_or_ne x 0 with rfl | hx
+    · simpa using Real.zero_rpow_le_one (-α)
+    · exact Real.rpow_le_one_of_one_le_of_nonpos (hge x hx) (neg_nonpos.2 hα0)
+  · refine le_trans ?_ (Real.rpow_le_rpow_of_nonpos (zero_lt_one.trans_le (hge x hx)) (hle x)
+      (neg_nonpos.2 hα0))
+    rw [Real.mul_rpow (by positivity) (Nat.cast_nonneg _), Real.sqrt_eq_rpow,
+      ← Real.rpow_mul hd0.le]
+    exact mul_le_mul_of_nonneg_right (Real.rpow_le_rpow_of_exponent_le hd (by linarith))
+      (by positivity)
+  · rw [Real.rpow_neg hd0.le, one_div, mul_inv, inv_inv, ← div_eq_mul_inv]
 
 /-- **The Parisi formula for spin glasses with long-range interactions.** On the torus
 `(ℤ / (n + 1)) ^ ι` of dimension `d ≥ 1`, consider independent centred Gaussian couplings with the

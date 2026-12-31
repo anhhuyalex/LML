@@ -1145,6 +1145,7 @@ The translations act transitively. Apply Theorem~\ref{thm:ea:small-variances} wi
 
 \begin{theorem}[Power laws on a torus]\label{thm:ea:power-law}
   \lean{SpinGlasses.abs_integral_log_torus_sub_le,
+        SpinGlasses.abs_integral_log_torus_euclidean_sub_le,
         SpinGlasses.tendsto_integral_log_torus_parisiInfimum}
   \leanok
   \uses{thm:ea:translation-invariant,lem:ea:torus-sum,thm:ea:small-variances-parisi}
@@ -1153,11 +1154,12 @@ Let $d\ge1$, $\alpha\le d$ and $0<c\le M$. For every $L$ let $f$ be an even func
 \begin{enumerate}
 \item For $L\ge2$ the bound of Theorem~\ref{thm:ea:translation-invariant} is at most $(1+4\beta^2)\big(\frac M{c\log(\lfloor L/2\rfloor+1)}\big)^{1/5}$.
 \item As $L\to\infty$, the mean of the logarithm of the partition function per spin, for the uniform probability measure on the configurations, converges for every real $\beta$ to the minimum of the Parisi functional of the Sherrington--Kirkpatrick model at $\beta$, minus $\log2$.
+\item Let $0\le\alpha\le d$ and $f(x)=\|x\|_2^{-\alpha}$ for $x\ne0$, with the Euclidean distance $\|x\|_2$ of $x$ to $0$. For $L\ge2$ the bound in (a) is $(1+4\beta^2)\big(\frac{d^{d/2}}{\log(\lfloor L/2\rfloor+1)}\big)^{1/5}$, for every such $\alpha$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-(a) By Lemma~\ref{lem:ea:torus-sum} $\sum f\ge c\log(\lfloor L/2\rfloor+1)$. (b) Since $\sum f\to\infty$, Theorem~\ref{thm:ea:small-variances-parisi} applies with $s=M/\sum f$.
+(a) By Lemma~\ref{lem:ea:torus-sum} $\sum f\ge c\log(\lfloor L/2\rfloor+1)$. (b) Since $\sum f\to\infty$, Theorem~\ref{thm:ea:small-variances-parisi} applies with $s=M/\sum f$. (c) If $x\ne0$ then $1\le\|x\|_2\le\sqrt d\,|x|$, so (a) applies with $M=1$ and $c=d^{-d/2}\le d^{-\alpha/2}$.
 \end{proof}
 
 \begin{remark}[Comparison with the sources]\label{rem:ea:long-range-sources}
