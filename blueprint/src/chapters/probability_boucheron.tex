@@ -3553,6 +3553,22 @@ The book states the second bound of Theorem~15.4 with $\mathbb EZ$ in place of $
 $F=\{0,-x\}$. Then $M=0$ and $Z=X$, but $(Z-\mathbb EZ)_+$ is not zero.
 \end{remark}
 
+\section{The convex distance inequality by sampling}\label{sec:boucheron:sampling}
+
+The convex distance inequality for arbitrary factors was first proved in this library from the case of finite factors, up to commit \texttt{57a27066c}. The formal proof was then replaced by that of Tau~Ceti (Theorem~\ref{thm:boucheron:convex-distance}). The former Lean statements are listed in \texttt{ConvexDistance/SamplingArgument.lean}. This section records the argument, which is short and does not use measurable majorants.
+
+\begin{theorem}[From finite factors to arbitrary factors]\label{thm:boucheron:convex-distance-sampling}
+  \uses{thm:sg-tal:hop-convex-distance}
+No source found for this argument. If the inequality of Theorem~\ref{thm:sg-tal:hop-convex-distance} holds for the uniform distribution on $\{1,\dots,N\}^n$ for every $N$, then it holds for every product $P=\mu_1\otimes\dots\otimes\mu_n$ of probability spaces and every null measurable set $A$.
+\end{theorem}
+\begin{proof}
+Let $g\le e^{d_T(\cdot,A)^2/4}$ be measurable with the same integral. Draw independent points $\xi_{i,k}$, $k\le N$, with the law $\mu_i$, and put $\xi_x=(\xi_{i,x_i})_i$ for $x\in\{1,\dots,N\}^n$. If $x_i=y_i$, then $\xi_{i,x_i}=\xi_{i,y_i}$, so $d_T(\xi_x,A)$ is at most the convex distance from $x$ to $\{y:\xi_y\in A\}$. The finite case gives
+\[
+\sum_xg(\xi_x)\ \sum_y\mathbf 1_A(\xi_y)\le N^{2n}.
+\]
+If $x_i\ne y_i$ for all $i$, then $\xi_x$ and $\xi_y$ are independent with the law $P$. There are $(N(N-1))^n$ such pairs. Taking means, $(N(N-1))^n\,P(A)\int g\,dP\le N^{2n}$. Now let $N\to\infty$.
+\end{proof}
+
 \section{Errata of the book}\label{sec:boucheron:errata}
 
 \begin{itemize}
