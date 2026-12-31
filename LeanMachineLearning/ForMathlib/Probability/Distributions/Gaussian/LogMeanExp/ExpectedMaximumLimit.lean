@@ -59,8 +59,10 @@ theorem tendsto_integral_max_gaussian_div_sqrt
         I / log (Fintype.card (κ n)) / (2 * t) := by
     have h := sq_sqrt (mul_pos two_pos hn).le
     have h0 := sqrt_pos.2 (mul_pos two_pos hn)
-    rw [inv_mul_eq_div, div_div, div_div, mul_assoc, ← sq, h]
-    ring_nf
+    rw [div_div, div_eq_div_iff h0.ne' (by positivity)]
+    have h1 := hn.ne'
+    field_simp
+    linear_combination -I * h
   refine tendsto_order.2 ⟨fun c hc ↦ ?_, fun c hc ↦ ?_⟩
   · set t := max 1 (1 - c)⁻¹ with ht
     have ht1 : 1 ≤ t := le_max_left _ _

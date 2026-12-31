@@ -76,7 +76,7 @@ theorem sq_sqrt_sub_sqrt_le_klBin (ha : a ∈ Icc 0 1) (hb : b ∈ Ioo 0 1) :
   obtain ⟨x, hx, hs, hbx, hl⟩ := exists_sqrt_eq_mul_sqrt ha0 hb.1
   have h2 := mul_le_mul_of_nonneg_left (log_le_sub_one_of_pos hx) ha0.le
   have h3 : (√a - √b) ^ 2 = a * (1 - x) ^ 2 := by
-    rw [hs, ← one_sub_mul, mul_pow, sq_sqrt ha0.le, mul_comm]
+    linear_combination (√a - √b + √a * (1 - x)) * (-hs) + (1 - x) ^ 2 * sq_sqrt ha0.le
   rw [h3, hl]
   linarith
 
@@ -95,7 +95,7 @@ theorem two_mul_sq_sqrt_sub_sqrt_le_klBin (hb : b ∈ Ioo 0 1) (hba : b ≤ a) (
     sub_sub_cancel] at h2
   norm_num at h2
   have h3 : (√a - √b) ^ 2 = a * (1 - x) ^ 2 := by
-    rw [hs, ← one_sub_mul, mul_pow, sq_sqrt ha0.le, mul_comm]
+    linear_combination (√a - √b + √a * (1 - x)) * (-hs) + (1 - x) ^ 2 * sq_sqrt ha0.le
   have h4 := mul_le_mul_of_nonneg_left h2 ha0.le
   rw [klBin_def, h3, hl]
   linarith

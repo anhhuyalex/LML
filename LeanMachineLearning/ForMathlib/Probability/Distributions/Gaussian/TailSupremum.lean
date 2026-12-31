@@ -41,8 +41,10 @@ theorem isLUB_measureReal_gaussianReal_mul_exp {v : ℝ≥0} (hv : v ≠ 0) :
     have h := one_sub_cdf_gaussianReal_le_exp_div_two (div_nonneg (mem_Ioi.1 ht).le (sqrt_nonneg v))
     simp only [htail, cdf_gaussianReal_eq_cdf_zero_one 0 hv, sub_zero]
     refine (mul_le_mul_of_nonneg_right h (exp_pos _).le).trans_eq ?_
-    rw [div_mul_eq_mul_div, ← exp_add, div_pow, sq_sqrt hv0.le,
-      show -(t ^ 2 / v) / 2 + t ^ 2 / (2 * v) = 0 by ring, exp_zero]
+    have h0 : -(t / √v) ^ 2 / 2 + t ^ 2 / (2 * v) = 0 := by
+      rw [div_pow, sq_sqrt hv0.le]
+      ring
+    rw [div_mul_eq_mul_div, ← exp_add, h0, exp_zero]
   · have h1 : Tendsto (fun t ↦ (gaussianReal 0 v).real (Ici t) * exp (t ^ 2 / (2 * v))) (𝓝[>] 0)
         (𝓝 ((1 - cdf (gaussianReal 0 v) 0) * exp (0 ^ 2 / (2 * v)))) := by
       simp only [htail]

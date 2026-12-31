@@ -59,9 +59,10 @@ private theorem eLpNorm_rpow_expMeasure_le {a q r : ℝ} (ha : 0 ≤ a) (hq : 0 
     rw [← integrable_norm_rpow_iff hm (by simpa using hq) ENNReal.ofReal_ne_top,
       ENNReal.toReal_ofReal hq.le]
     exact hi.congr hcongr.symm
+  have hm1 : ∫ t : ℝ, t ^ (r * q) ∂expMeasure 1 = Gamma (r * q + 1) := by
+    rw [integral_rpow_expMeasure one_pos (by linarith), one_rpow, div_one, add_comm 1]
   rw [hL.eLpNorm_eq_integral_rpow_norm (by simpa using hq) ENNReal.ofReal_ne_top,
-    ENNReal.toReal_ofReal hq.le, integral_congr_ae hcongr, integral_const_mul,
-    integral_rpow_expMeasure one_pos (by linarith), one_rpow, div_one, add_comm 1]
+    ENNReal.toReal_ofReal hq.le, integral_congr_ae hcongr, integral_const_mul, hm1]
   refine ENNReal.ofReal_le_ofReal ?_
   rw [mul_rpow (by positivity) (Gamma_pos_of_pos (by positivity)).le, ← rpow_mul ha,
     mul_inv_cancel₀ hq.ne', rpow_one]
@@ -107,7 +108,8 @@ private theorem HasSubgammaMGF.eLpNorm_posPart_le_expMeasure (h : HasSubgammaMGF
   have ht0 : 0 < t := ht
   simp only [Pi.mul_apply]
   rw [he (add_nonneg (sqrt_nonneg _) (mul_nonneg c.coe_nonneg ht0.le)),
-    exponentialPDF_of_nonneg ht0.le, mul_comm, one_mul, one_mul]
+    exponentialPDF_of_nonneg ht0.le, mul_comm]
+  simp only [one_mul, hf]
 
 /-- **Moments of the positive part of a sub-gamma variable**: `‖X⁺‖_q ≤ √(q v) + c q` for `q ≥ 2`.
 Only the upper tail of `X` is used. -/
@@ -124,9 +126,9 @@ theorem HasSubgammaMGF.eLpNorm_posPart_le (h : HasSubgammaMGF X v c μ) {q : ℝ
     (eLpNorm_rpow_expMeasure_le (sqrt_nonneg _) hq0 one_half_pos (by linarith))
     (eLpNorm_rpow_expMeasure_le c.coe_nonneg hq0 one_pos (by linarith))).trans_eq ?_)
   rw [← ENNReal.ofReal_add (mul_nonneg (sqrt_nonneg _) (rpow_nonneg (by linarith) _))
-    (mul_nonneg c.coe_nonneg (rpow_nonneg (by linarith) _)), one_mul, rpow_one, ← sqrt_eq_rpow,
-    ← sqrt_mul (by positivity), mul_mul_mul_comm]
-  rw [mul_one_div_cancel two_ne_zero, one_mul, mul_comm (v : ℝ)]
+    (mul_nonneg c.coe_nonneg (rpow_nonneg (by linarith) _)), one_mul, rpow_one]
+  have h4 : 2 * (v : ℝ) * (1 / 2 * q) = q * v := by ring
+  rw [← sqrt_eq_rpow, ← sqrt_mul (by positivity), h4]
 
 /-- The second-order term of the exponential function at `0`. -/
 private theorem tendsto_exp_sub_one_sub_mul {t : ℕ → ℝ} (ht : Tendsto t atTop (𝓝 0))
@@ -165,8 +167,8 @@ private theorem HasSubgammaMGF.lintegral_exp_sub_one_sub_le [IsProbabilityMeasur
   simp only [Pi.sub_apply] at h2
   have h1 : ∫ ω, (exp (t * X ω) - 1 - t * X ω) * (2 / t ^ 2) ∂μ =
       (mgf X μ t - 1) * (2 / t ^ 2) := by
-    rw [integral_mul_const, h2, integral_sub hi (integrable_const 1), integral_const_mul, h0]
-    simp [mgf]
+    rw [integral_mul_const, h2, integral_sub hi (integrable_const 1)]
+    simp [mgf, integral_const_mul, h0]
   have h4 : Integrable (fun ω ↦ (exp (t * X ω) - 1 - t * X ω) * (2 / t ^ 2)) μ :=
     ((hi.sub (integrable_const 1)).sub (hX.const_mul _)).mul_const _
   rw [← ofReal_integral_eq_lintegral_ofReal h4 (ae_of_all _ fun ω ↦

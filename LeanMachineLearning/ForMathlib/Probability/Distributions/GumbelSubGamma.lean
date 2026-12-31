@@ -49,8 +49,8 @@ theorem hasSubgammaMGF_sub_gumbelMeasure {m : ℝ} {σ : ℝ≥0} (hσ : 0 < σ)
     simp only [mgf, id] at h1
     have h2 := log_Gamma_one_sub_le (mul_nonneg hσ'.le ht) ht1
     simp only [mgf, he]
-    rw [integral_const_mul, h1, ← exp_log (Gamma_pos_of_pos (sub_pos.2 ht1)), ← exp_add,
-      ← exp_add]
+    rw [integral_const_mul, h1, ← exp_log (Gamma_pos_of_pos (sub_pos.2 ht1))]
+    simp only [← exp_add]
     refine exp_le_exp.2 ?_
     rw [NNReal.coe_mul, NNReal.coe_pow, coe_toNNReal _ (by positivity)]
     have h3 : π ^ 2 / 6 * (σ * t) ^ 2 / (2 * (1 - σ * t)) =

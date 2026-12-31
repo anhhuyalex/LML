@@ -54,9 +54,8 @@ theorem mgf_le_one_add_mul_of_le {Ω : Type*} {m : MeasurableSpace Ω} {μ : Mea
   · have h1 := integral_add ((integrable_const 1).add (hYi.const_mul t))
       ((hY.integrable_sq.div_const (b ^ 2)).mul_const (exp (b * t) - b * t - 1))
     simp only [Pi.add_apply] at h1
-    rw [h1, integral_add (integrable_const 1) (hYi.const_mul t), integral_mul_const,
-      integral_div, integral_const_mul, h0]
-    simp
+    rw [h1, integral_add (integrable_const 1) (hYi.const_mul t)]
+    simp [integral_mul_const, integral_div, integral_const_mul, h0]
 
 /-- The bound `mgf_le_one_add_mul_of_le` is false for `t < 0`: for a fair sign `Y`, `b = 1` and
 `t = -1` the left side is `cosh 1`, and the right side is `e⁻¹ + 1`. -/

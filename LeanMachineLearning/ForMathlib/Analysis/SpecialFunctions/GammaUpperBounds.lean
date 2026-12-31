@@ -111,8 +111,9 @@ theorem log_Gamma_one_sub_le {l : ℝ} (hl : 0 ≤ l) (hl1 : l < 1) :
       not_false_eq_true, zero_pow, div_zero, sub_zero] at h
     exact sum_le_hasSum _ (fun j _ ↦ by positivity) h
   have hs := Finset.sum_le_sum fun j (_ : j ∈ Finset.range (n + 1)) ↦ hterm j
-  rw [Finset.sum_sub_distrib, ← hlf, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.sum_mul]
+  simp only [Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.sum_mul]
     at hs
+  rw [← hlf] at hs
   have hz' := mul_le_mul_of_nonneg_right hz
     (div_nonneg (sq_nonneg l) (mul_pos two_pos (sub_pos.2 hl1)).le)
   have hH : ((harmonic (n + 1) : ℚ) : ℝ) = ∑ j ∈ Finset.range (n + 1), (j + 1 : ℝ)⁻¹ := by
