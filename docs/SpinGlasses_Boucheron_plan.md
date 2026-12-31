@@ -80,11 +80,18 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | Exercise 10.5 | done with 10.15: `measureReal_stdGaussian_thickening_setOf_inner_le`, for closed half-spaces in any finite-dimensional inner product space |
 | Exercise 10.6 | not needed, see 10.16 |
 | Exercise 10.8 | done: `CubeIsoperimetry.lean` for unequal probabilities, the first inequality without monotonicity, and `setBernoulli_real_mul_one_sub_le` in `Combinatorics/PivotalIsoperimetry.lean` for any family. The step from one bit to many bits now takes any convex functions of the differences. The question about tightness is not treated |
-| Exercises 10.2, 10.3 (Cheeger constants), 10.9 | not done |
+| Exercise 10.9 | done with `1 - p` in place of `p`: `Combinatorics/DecodingError.lean`, for any code and both rules for ties. The hypothesis of Theorem 10.11 can fail for the inner boundary (example in Lean); the printed inequality is neither proved nor refuted (no small random linear code of length at most 16 violated it) |
+| Exercise 10.2 | done: `Probability/CheegerConstant.lean`, for every probability measure on the line, also with a singular part. The examples are `cheegerConstant_stdGaussian` (`√(2 / π)` in every dimension) and `cheegerConstant_laplaceMeasure` (`1 / b`) |
+| Exercise 10.3 | done: `Probability/CheegerConstantProduct.lean`, for different factors and any orthonormal basis. Kept: the factors are absolutely continuous, as in the book, because the step from smooth to Lipschitz functions needs it |
+| Exercise 10.10 | done: `Probability/BobkovLogSobolev.lean`, first on any probability space, then for measures on a finite-dimensional normed space and for the cube (constant `1 / 8`). The second question is answered in a remark. Kept: `h` is bounded; the callers reduce to this case |
+| Exercise 10.11 | not needed: no smoothing is used, see the remark on Theorem 10.15 |
+| Exercise 10.12 | proof written in a blueprint remark, not formalized: its assumption (10.4) has no proof in the book, and its conclusion is a special case of Theorem 10.15 |
 | 11.1, 11.10, 11.11 (variance of suprema) | done: `ForMathlib/Probability/Concentration/SupremumVariance.lean`, for countable families without attained suprema |
 | 11.4, 11.8, 11.9 | done, 11.8 corrected: `Moments/{Symmetrization,Desymmetrization,RademacherContraction}.lean`; counterexample in `SupremumVarianceCounterexample.lean` |
 | 11.2, 11.3 | done: `Concentration/Nemirovski.lean` (sign-invariant laws, also centered vectors), `Concentration/NemirovskiOptimality.lean`, `Gaussian/SupNormMean.lean`, `MaximumDistributionFunction.lean`. Kept: the lower bound in 11.3 needs an atomless law with a concave distribution function. The three asymptotic regimes of `V / Σ²` are done with exact limits, and Case 2 of the book is refuted: `Gaussian/MaximumSumSquares.lean`, from `IidMaximumLargeDeviations.lean` (2026-12-30) |
 | 13.9, 13.10, Exercise 13.25 (Nemirovski for other norms) | done: `RandomMatrix/IndependentSumSecondMoment.lean`, `Moments/IndependentSum/FiniteDimensionalNorm.lean`, with `d` in place of `578 d` by John's theorem (`Analysis/Normed/Module/JohnFunctionals.lean`). `Independence/SignAveraging.lean` has the step shared with 11.2. Kept: Hermitian matrices over `ℂ`, because Tau Ceti's trace exponential bounds are for them. Open: 13.23, 13.24 |
+| Exercise 13.30 | done: `Moments/RademacherNormVariance.lean`, for any real seminormed space and for unital C⋆-algebras. Kept: fair signs, because the factor 2 comes from the symmetry `f (-ε) = f (ε)` |
+| Exercise 13.31 | done, corrected: `Concentration/BoundedWeakVariance.lean` (separable normed spaces, C⋆-algebras), `RandomMatrix/MatrixHoeffding.lean`; counterexample to `Var ≤ σ²` in `RandomMatrix/MatrixHoeffdingCounterexample.lean`. Kept: complex Hermitian matrices for the mean, as in 13.8; no symmetry of the `A i` is needed. The best constant of the variance bound, between 1 and 2, is not known to us |
 | 11.5–11.7 | done: `RademacherContraction.lean`; 11.5 is the case `u = α v` |
 | 11.12–11.15 | done: `Moments/IndependentSum/HoffmannJorgensen.lean` (three separate levels, any seminormed group); 11.12 is Lévy's inequality in Tau Ceti. Kept: finitely many vectors indexed by `ℕ`, as in Tau Ceti; for a finite index set `T` use the sup norm on `T → ℝ` |
 | 11.16, 11.17 | done with better constants: `Independence/LargeValues.lean`, `Concentration/WeakWimpyVariance.lean`. Kept: one sample space for all `i`, because the symmetrization files have it; pointwise envelopes in 15.14, because the first bound uses them at every sample point |
@@ -107,7 +114,8 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 15.14 | **done**; second bound in `Moments/IndependentSum/AbsoluteSupremumMoments.lean` with the constants 12 and 2 |
 | Exercise 15.9 | done: `Moments/SubGammaRelativeTail.lean` for any sub-gamma variable with the variance factor `v + a m`, and the corollary for the supremum in `Concentration/Bousquet.lean` |
 | Exercise 15.7 | done: `Moments/SubExponentialLpNorm.lean` for any sub-exponential variables and any real `p ≥ 2`, and `Distributions/LaplaceSubExponential.lean` with the constant 4. The weights need no order, because the sum over the large weights is only used as a bound for the maximum |
-| Exercises 15.6, 15.8, 15.10 | not done |
+| Exercises 15.6, 15.8 | done: `Moments/IndependentSum/WeightedSupremumMoments.lean`, for all independent centered variables and for polynomials in any Gaussian variables; the case `X ^ 4 - 3` has the constant `√96`. The wimpy variance is bounded by `σ² ‖A‖²` to keep the statement short; Theorem 15.14 has the sharper form |
+| Exercise 15.10 | done: `Concentration/UnboundedSupremumTail.lean`, with the explicit constant `κ = 320 (1 + 1/δ) (1 + ε + 1/ε)`, for all `ε > 0`. The large values are bounded with Markov's inequality, not with the inequalities of Hoffmann-Jørgensen and Talagrand. `measureReal_le_sum_indicator_Ioi_le` holds for different laws. Kept: the same law for the main results, because Bousquet's inequality needs it; an envelope that bounds the functions at every point, because no caller needs the a.e. form |
 
 ## Order of work
 
@@ -176,6 +184,13 @@ Generality of Chapter 10: Lemma 10.6 holds on arbitrary probability spaces, for 
 `r ≥ 1` and any class of functions closed under averages. Theorem 10.8 needs no monotonicity, and each bit has its own
 parameter. The constants of the two-point inequalities depend on the Gaussian profile, so `I` is
 fixed there; `apply_integral_pi_bool_le` takes any function in its place.
+
+The steps of the proofs of 10.13 and 10.14 that do not use the Gaussian measure are now in
+`BobkovTypeInequality.lean` and `IsoperimetricBoundaryMeasure.lean`, for any continuous nonnegative
+function in place of the Gaussian profile. The Gaussian theorems and the Cheeger constant of a
+product both follow from them. The definition `cheegerConstant` is for any measure on a pseudo-metric
+space. Open idea: Cheeger's inequality `Var f ≤ (4 / κ ^ 2) ∫ f' ^ 2`, which could be compared with
+the bounds for laws with a hazard rate in `Moments/HazardRatePoincare.lean`.
 
 Theorem 10.13 is for locally Lipschitz functions on any Euclidean space. Theorems 10.14, 10.15 and
 10.17 are first proved for any probability measure on a normed space that satisfies Bobkov's
@@ -339,3 +354,7 @@ the blueprint only.
   `2`. The gap is closed by `lintegral_rpow_sum_le_of_le_two`.
 - **Theorem 15.15.** `M` must be the supremum of `|f (X i)|`:
   `eLpNorm_posPart_rademacherAverage_ne_zero_of_sup_eq_zero`.
+- **Exercise 13.31.** `EZ ≤ 2σ√(2 log d)` fails for `d = 1`; `Var Z ≤ σ²` is false (Lean example with
+  `σ² = 16/5` and `Var Z = 207/64`), and `2σ²` holds; `σ²` is missing in the exponent of the tail.
+- **Exercise 15.10.** The condition `n ≥ 2` is missing. Counterexample for `n = 1`: a centered
+  exponential variable (blueprint remark, not formalized).

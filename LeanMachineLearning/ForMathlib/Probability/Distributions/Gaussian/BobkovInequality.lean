@@ -10,17 +10,11 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import TauCeti.Probability.Distributions.Gaussian.IsoperimetricProfile
 public import TauCeti.Probability.Distributions.Rademacher.Basic
-import LeanMachineLearning.ForMathlib.Analysis.Calculus.SmoothApproximation
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.DerivativeTensorization
+import LeanMachineLearning.ForMathlib.Probability.BobkovTypeInequality
 import LeanMachineLearning.ForMathlib.Probability.CubeIsoperimetry
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianPoincareRademacher
 import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
 import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
-import LeanMachineLearning.ForMathlib.Topology.MetricSpace.LipschitzCutoff
-import Mathlib.Analysis.Calculus.Rademacher
-import Mathlib.Topology.Order.Compact
-import TauCeti.Analysis.Calculus.Rademacher
-import TauCeti.Analysis.InnerProductSpace.Parseval
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Probability.Distributions.Gaussian.NullSets
 
@@ -256,65 +250,23 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-- Bobkov's inequality for a continuously differentiable function with a bounded derivative. -/
 private lemma gaussianIsoperimetricProfile_integral_stdGaussian_le_of_contDiff
-    (hf : ContDiff ℝ 1 f) (h01 : ∀ x, f x ∈ Icc (0 : ℝ) 1) {K : ℝ} (hK : ∀ x, ‖fderiv ℝ f x‖ ≤ K) :
+    (hf : ContDiff ℝ 1 f) (h01 : ∀ x, f x ∈ Icc (0 : ℝ) 1) (hK : ∃ K, ∀ x, ‖fderiv ℝ f x‖ ≤ K) :
     gaussianIsoperimetricProfile (∫ x, f x ∂stdGaussian E) ≤
       ∫ x, √(gaussianIsoperimetricProfile (f x) ^ 2 + ‖fderiv ℝ f x‖ ^ 2) ∂stdGaussian E := by
-  let b := stdOrthonormalBasis ℝ E
-  let T : (Fin (Module.finrank ℝ E) → ℝ) →L[ℝ] E :=
-    ∑ i, (ContinuousLinearMap.proj i).smulRight (b i)
-  have hT : ⇑T = fun x => ∑ i, x i • b i := by ext x; simp [T]
-  have hTs (i) : T (Pi.single i 1) = b i := by simp [hT, Pi.single_apply, ite_smul]
-  have hd (x) : fderiv ℝ (f ∘ T) x = (fderiv ℝ f (T x)).comp T :=
-    ((hf.differentiable one_ne_zero _).hasFDerivAt.comp x T.hasFDerivAt).fderiv
-  have hn (x i) : ‖(fderiv ℝ (f ∘ T) x).comp (.single ℝ (fun _ => ℝ) i)‖ =
-      ‖fderiv ℝ f (T x) (b i)‖ := by
-    rw [← ContinuousLinearMap.norm_toSpanSingleton (𝕜 := ℝ) (fderiv ℝ f (T x) (b i))]
-    congr 1
-    ext
-    simp [hd, hTs]
-  have h1 := apply_integral_pi_le_of_contDiff (α := gaussianIsoperimetricProfile)
-    continuous_gaussianIsoperimetricProfile.measurable gaussianIsoperimetricProfile_nonneg
-    (fun x _ => gaussianIsoperimetricProfile_le x) (K := K) (fun _ => gaussianReal 0 1)
-    (fun _ g hg hg01 hgK => by
-      simpa only [← norm_deriv_eq_norm_fderiv, Real.norm_eq_abs, sq_abs] using
-        gaussianIsoperimetricProfile_integral_gaussianReal_le hg hg01 (K := K) fun y => by
-          simpa only [← norm_deriv_eq_norm_fderiv, Real.norm_eq_abs] using hgK y)
-    (hf.comp T.contDiff) (fun x => h01 _) fun i x => by
-      rw [hn]
-      exact ((fderiv ℝ f (T x)).le_opNorm _).trans (by rw [b.norm_eq_one, mul_one]; exact hK _)
-  simp only [hn, b.sum_sq_norm_apply_eq_norm_sq, comp_apply] at h1
-  have hc := continuous_gaussianIsoperimetricProfile
-  have hfc := hf.continuous
-  have hdc := hf.continuous_fderiv one_ne_zero
-  rw [stdGaussian_eq_map_pi_orthonormalBasis b, ← hT, integral_map (by fun_prop) (by fun_prop),
-    integral_map (by fun_prop) (Continuous.aestronglyMeasurable (by fun_prop))]
-  exact h1
+  rw [stdGaussian_eq_map_pi_orthonormalBasis (stdOrthonormalBasis ℝ E)]
+  exact apply_integral_map_pi_orthonormalBasis_le _ continuous_gaussianIsoperimetricProfile
+    gaussianIsoperimetricProfile_nonneg _
+    (fun _ _ hg hg01 ⟨_, hK⟩ => gaussianIsoperimetricProfile_integral_gaussianReal_le hg hg01 hK)
+    hf h01 hK
 
 /-- **Bobkov's Gaussian inequality** for a Lipschitz function with values in `[0, 1]`. -/
 theorem gaussianIsoperimetricProfile_integral_stdGaussian_le_of_lipschitzWith {K : ℝ≥0}
     (hf : LipschitzWith K f) (h01 : ∀ x, f x ∈ Icc (0 : ℝ) 1) :
     gaussianIsoperimetricProfile (∫ x, f x ∂stdGaussian E) ≤
-      ∫ x, √(gaussianIsoperimetricProfile (f x) ^ 2 + ‖fderiv ℝ f x‖ ^ 2) ∂stdGaussian E := by
-  obtain ⟨g, hgC, hgL, hgs, hg, hg'⟩ := hf.exists_seq_contDiff_tendsto (volume : Measure E)
-  have hg01 := hgs _ (convex_Icc 0 1) isClosed_Icc h01
-  have hIc := continuous_gaussianIsoperimetricProfile
-  have hgK (n x) : ‖fderiv ℝ (g n) x‖ ≤ K := norm_fderiv_le_of_lipschitz ℝ (hgL n)
-  refine le_of_tendsto_of_tendsto' ((hIc.tendsto _).comp
-    (tendsto_integral_of_dominated_convergence (fun _ => 1)
-      (fun n => (hgC n).continuous.aestronglyMeasurable) (integrable_const _)
-      (fun n => .of_forall fun x => ?_) (.of_forall hg)))
-    (tendsto_integral_of_dominated_convergence (fun _ => √(gaussianPDFReal 0 1 0 ^ 2 + K ^ 2))
-      (fun n => ?_) (integrable_const _) (fun n => .of_forall fun x => ?_) ?_)
-    fun n => gaussianIsoperimetricProfile_integral_stdGaussian_le_of_contDiff
-      ((hgC n).of_le (by simp)) (hg01 n) (hgK n)
-  · rw [Real.norm_of_nonneg (hg01 n x).1]
-    exact (hg01 n x).2
-  · have h1 := (hgC n).continuous
-    have h2 := (hgC n).continuous_fderiv (by simp)
-    exact Continuous.aestronglyMeasurable (by fun_prop)
-  · exact norm_sqrt_sq_gaussianIsoperimetricProfile_add_sq_le ((abs_norm _).trans_le (hgK n x))
-  · filter_upwards [stdGaussian_absolutelyContinuous_volume.ae_le hg'] with x hx
-    exact ((((hIc.tendsto _).comp (hg x)).pow 2).add (hx.norm.pow 2)).sqrt
+      ∫ x, √(gaussianIsoperimetricProfile (f x) ^ 2 + ‖fderiv ℝ f x‖ ^ 2) ∂stdGaussian E :=
+  apply_integral_le_of_lipschitzWith stdGaussian_absolutelyContinuous_volume
+    continuous_gaussianIsoperimetricProfile gaussianIsoperimetricProfile_nonneg
+    (fun _ => gaussianIsoperimetricProfile_integral_stdGaussian_le_of_contDiff) hf h01
 
 /-- **Bobkov's Gaussian inequality** (Boucheron, Lugosi and Massart, Theorem 10.13). Let `f` be a
 locally Lipschitz function on a Euclidean space with values in `[0, 1]`, and let `X` be a standard
@@ -325,51 +277,9 @@ but the Bochner integral is zero. -/
 theorem gaussianIsoperimetricProfile_integral_stdGaussian_le (hf : LocallyLipschitz f)
     (h01 : ∀ x, f x ∈ Icc (0 : ℝ) 1) (hi : Integrable (fun x => ‖fderiv ℝ f x‖) (stdGaussian E)) :
     gaussianIsoperimetricProfile (∫ x, f x ∂stdGaussian E) ≤
-      ∫ x, √(gaussianIsoperimetricProfile (f x) ^ 2 + ‖fderiv ℝ f x‖ ^ 2) ∂stdGaussian E := by
-  obtain ⟨φ, hφ, hφc, hφ1, hφe⟩ := exists_seq_lipschitzWith_hasCompactSupport_eventuallyEq_one E
-  have hIc := continuous_gaussianIsoperimetricProfile
-  have hF (n) : ∃ K, LipschitzWith K fun x => φ n x • f x :=
-    hf.exists_lipschitzWith_smul (hφ n).locallyLipschitz (hφc n)
-  have hF01 (n x) : φ n x • f x ∈ Icc (0 : ℝ) 1 :=
-    ⟨mul_nonneg (hφ1 n x).1 (h01 x).1,
-      (mul_le_of_le_one_left (h01 x).1 (hφ1 n x).2).trans (h01 x).2⟩
-  have hFc (n) : Continuous fun x => φ n x • f x := (hφ n).continuous.smul hf.continuous
-  have he (x) : ∀ᶠ n in atTop, (fun x => φ n x • f x) =ᶠ[𝓝 x] f :=
-    (hφe x).mono fun n h => h.mono fun y hy => by simp [hy]
-  have hD : ∀ᵐ x ∂stdGaussian E, DifferentiableAt ℝ f x ∧ ∀ n, DifferentiableAt ℝ (φ n) x :=
-    stdGaussian_absolutelyContinuous_volume.ae_le ((hf.locallyLipschitzOn.ae_differentiableAt_of_mem
-      isOpen_univ |>.mono fun x h => h (mem_univ x)).and
-        (ae_all_iff.2 fun n => (hφ n).ae_differentiableAt))
-  refine le_of_tendsto_of_tendsto' ((hIc.tendsto _).comp
-    (tendsto_integral_of_dominated_convergence (fun _ => 1)
-      (fun n => (hFc n).aestronglyMeasurable) (integrable_const _)
-      (fun n => .of_forall fun x => ?_)
-      (.of_forall fun x => tendsto_nhds_of_eventually_eq ((he x).mono fun n h => h.eq_of_nhds))))
-    (tendsto_integral_of_dominated_convergence
-      (fun x => gaussianPDFReal 0 1 0 + (‖fderiv ℝ f x‖ + 1)) (fun n => ?_)
-      ((integrable_const _).add (hi.add (integrable_const _))) (fun n => ?_)
-      (.of_forall fun x => tendsto_nhds_of_eventually_eq
-        ((he x).mono fun n h => by rw [h.eq_of_nhds, h.fderiv_eq])))
-    fun n => gaussianIsoperimetricProfile_integral_stdGaussian_le_of_lipschitzWith
-      (hF n).choose_spec (hF01 n)
-  · rw [Real.norm_of_nonneg (hF01 n x).1]
-    exact (hF01 n x).2
-  · have h1 := (hFc n).measurable
-    have h2 := (measurable_fderiv ℝ fun x => φ n x • f x).norm
-    have h3 := hIc.measurable
-    exact Measurable.aestronglyMeasurable (by fun_prop)
-  · filter_upwards [hD] with x hx
-    have h : ‖fderiv ℝ (fun x => φ n x • f x) x‖ ≤ ‖fderiv ℝ f x‖ + 1 := by
-      rw [fderiv_fun_smul (hx.2 n) hx.1]
-      refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
-      · rw [norm_smul, Real.norm_of_nonneg (hφ1 n x).1]
-        exact mul_le_of_le_one_left (norm_nonneg _) (hφ1 n x).2
-      · rw [ContinuousLinearMap.norm_smulRight_apply, Real.norm_of_nonneg (h01 x).1]
-        exact (mul_le_of_le_one_left (h01 x).1 (norm_fderiv_le_of_lipschitz ℝ (hφ n))).trans
-          (h01 x).2
-    rw [Real.norm_of_nonneg (Real.sqrt_nonneg _)]
-    refine (Real.sqrt_add_le_add_sqrt _ _).trans ?_
-    rw [Real.sqrt_sq (gaussianIsoperimetricProfile_nonneg _), Real.sqrt_sq (norm_nonneg _)]
-    exact add_le_add (gaussianIsoperimetricProfile_le _) h
+      ∫ x, √(gaussianIsoperimetricProfile (f x) ^ 2 + ‖fderiv ℝ f x‖ ^ 2) ∂stdGaussian E :=
+  apply_integral_le_of_locallyLipschitz stdGaussian_absolutelyContinuous_volume
+    continuous_gaussianIsoperimetricProfile gaussianIsoperimetricProfile_nonneg
+    (fun _ => gaussianIsoperimetricProfile_integral_stdGaussian_le_of_contDiff) hf h01 hi
 
 end ProbabilityTheory

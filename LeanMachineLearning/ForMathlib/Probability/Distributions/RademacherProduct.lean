@@ -112,6 +112,14 @@ theorem hasLaw_eval_pi_rademacherMeasure (j : ι) :
   ⟨(measurable_pi_apply j).aemeasurable,
     (measurePreserving_eval (fun _ : ι => rademacherMeasure) j).map_eq⟩
 
+/-- The coordinates are sub-Gaussian with the variance proxy `1` under the law of independent signs.
+-/
+theorem hasSubgaussianMGF_eval_pi_rademacherMeasure (j : ι) :
+    HasSubgaussianMGF (fun y : ι → ℝ ↦ y j) 1 (Measure.pi fun _ : ι ↦ rademacherMeasure) :=
+  .of_map (measurable_pi_apply j).aemeasurable (by
+    rw [(hasLaw_eval_pi_rademacherMeasure j).map_eq]
+    exact hasSubgaussianMGF_id_rademacherMeasure)
+
 /-- The exponential moment of a sum of independent signs. -/
 theorem integral_exp_mul_sum_pi_rademacherMeasure (s : Finset ι) (θ : ℝ) :
     ∫ x, exp (θ * ∑ j ∈ s, x j) ∂(Measure.pi fun _ : ι => rademacherMeasure) =
