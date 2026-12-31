@@ -23,6 +23,8 @@ characteristic two, of the even subgraph polynomial `∑ z ^ (#edges)`.
 
 * `Matrix.det_halfEdge_eq_sum_even`: in characteristic two this square is the determinant of the
   half-edge matrix `[k = σ h] + z * ([ι h = ι k] + [h = k])`.
+* `Matrix.det_halfEdge_eq_sum_prod`: the same with weights on the half-edges, so that the edges may
+  carry arbitrary weights.
 * `Matrix.pow_mul_sum_even_eq_det_vertex`: it is also given by the determinant of
   `(1 + z ^ 2) + z * A + z ^ 2 * Δ`, with `A` the adjacency and `Δ` the degree matrix on the
   vertices: the determinant of the Ihara–Bass formula, modulo two.
@@ -51,6 +53,20 @@ local macro "𝔐[" S:term "]" : term =>
 local macro "𝕄[" z:term "]" : term =>
   `(Matrix.of fun h k ↦ (if k = σ h then (1 : _) else 0) +
     $z * ((if ι h = ι k then 1 else 0) + if h = k then 1 else 0))
+
+/-- The weight of the pairs of a matching of `S` is the weight of `S`. -/
+private lemma prod_sq_eq_prod_filter_lt [LinearOrder H] (w : H → R) {S : Finset H} {τ : Perm H}
+    (hτm : τ ∈ 𝔐[S]) :
+    ∏ h ∈ S with h < τ h, (w h * w (τ h)) ^ 2 = ∏ h ∈ S, w h ^ 2 := by
+  have hτ := (mem_filter.1 hτm).2
+  have hS (h : H) : τ h ∈ S ↔ h ∈ S := by
+    rw [← not_iff_not, ← hτ.2, ← hτ.2, hτ.1, eq_comm]
+  have hτw : ∏ h ∈ S, w (τ h) = ∏ h ∈ S, w h := prod_equiv τ (fun h ↦ (hS h).symm) fun _ _ ↦ rfl
+  calc ∏ h ∈ S with h < τ h, (w h * w (τ h)) ^ 2
+      = ∏ h ∈ S, w h * w (τ h) := by
+        rw [prod_pow, ← Perm.prod_eq_prod_filter_lt_sq hτm (fun h ↦ w h * w (τ h))
+          fun h ↦ by rw [hτ.1, mul_comm]]
+    _ = ∏ h ∈ S, w h ^ 2 := by rw [prod_mul_distrib, hτw, ← sq, prod_pow]
 
 /-- The matchings which pair along the edges: one if the set is `σ`-stable and none otherwise. -/
 private lemma sum_matchings_edges [LinearOrder H] (hσ : ∀ h, σ (σ h) = h) (hfix : ∀ h, σ h ≠ h)
@@ -151,6 +167,55 @@ private lemma sum_matchings_mul_sum_matchings [LinearOrder H] [CharP R 2]
   simp only [hcompl, ite_and]
   split_ifs <;> simp
 
+/-- **The even subgraph polynomial squared is a determinant, with weights on the half-edges.** In
+characteristic two, with the weight `z * w h * w k` on the pairs of half-edges at a common vertex,
+the determinant of the half-edge matrix is the sum of `z ^ #A * ∏ h ∈ A, w h ^ 2` over the even
+subgraphs `A`. -/
+theorem det_halfEdge_eq_sum_prod [CharP R 2] (hσ : ∀ h, σ (σ h) = h) (hfix : ∀ h, σ h ≠ h)
+    (z : R) (w : H → R) :
+    (Matrix.of fun h k ↦ (if k = σ h then 1 else 0) +
+      z * (w h * w k) * ((if ι h = ι k then 1 else 0) + if h = k then 1 else 0)).det =
+      ∑ A : Finset H with (∀ h ∈ A, σ h ∈ A) ∧ ∀ v, Even #{h ∈ A | ι h = v},
+        z ^ #A * ∏ h ∈ A, w h ^ 2 := by
+  classical
+  let : LinearOrder H := LinearOrder.lift' (Fintype.equivFin H) (Fintype.equivFin H).injective
+  set M : Matrix H H R := Matrix.of fun h k ↦ (if k = σ h then 1 else 0) +
+    z * (w h * w k) * ((if ι h = ι k then 1 else 0) + if h = k then 1 else 0) with hM
+  have hsymm : M.IsSymm := by
+    refine IsSymm.ext fun h k ↦ ?_
+    have h1 : h = σ k ↔ k = σ h := ⟨fun e ↦ by rw [e, hσ], fun e ↦ by rw [e, hσ]⟩
+    simp only [hM, of_apply, h1, eq_comm (a := ι k), eq_comm (a := k) (b := h), mul_comm (w k)]
+  have hdiag (h : H) : M h h = 0 := by
+    simp [hM, (hfix h).symm, CharTwo.add_self_eq_zero]
+  rw [det_eq_sum_matchings _ hsymm hdiag]
+  have hterm (τ : Perm H) (hτ : τ ∈ 𝔐[(univ : Finset H)]) :
+      ∏ h, M (τ h) h = ∏ h with h < τ h,
+        ((z ^ 2 * (w h * w (τ h)) ^ 2 * if ι h = ι (τ h) then 1 else 0) +
+          if τ h = σ h then 1 else 0) := by
+    have hm := (mem_filter.1 hτ).2
+    have hne (h : H) : τ h ≠ h := fun e ↦ (hm.2 h).1 e (mem_univ h)
+    have h1 (h : H) : M (τ h) h = M h (τ h) := hsymm.apply _ _
+    rw [prod_congr rfl fun h _ ↦ h1 h,
+      Perm.prod_eq_prod_filter_lt_sq hτ (fun h ↦ M h (τ h)) fun h ↦ by rw [hm.1, h1],
+      ← prod_pow]
+    refine prod_congr rfl fun h _ ↦ ?_
+    rw [hM, of_apply, ite_eq_right (hne h).symm, add_zero, CharTwo.add_sq, mul_pow, mul_pow,
+      add_comm]
+    congr 1 <;> split_ifs <;> simp
+  rw [sum_congr rfl hterm, Perm.sum_matchings_prod_add
+    (fun x y ↦ z ^ 2 * (w x * w y) ^ 2 * if ι x = ι y then 1 else 0)
+    (fun x y ↦ if y = σ x then 1 else 0), powerset_univ, sum_filter]
+  refine sum_congr rfl fun A _ ↦ ?_
+  have hA : ∀ τ ∈ 𝔐[A],
+      ∏ h ∈ A with h < τ h, (z ^ 2 * (w h * w (τ h)) ^ 2 * if ι h = ι (τ h) then 1 else 0) =
+        (∏ h ∈ A, w h ^ 2) *
+          ∏ h ∈ A with h < τ h, (z ^ 2 * if ι h = ι (τ h) then 1 else 0) := by
+    intro τ hτ
+    rw [← prod_sq_eq_prod_filter_lt w hτ, ← prod_mul_distrib]
+    exact prod_congr rfl fun h _ ↦ by ring
+  rw [sum_congr rfl hA, ← mul_sum, mul_assoc, sum_matchings_mul_sum_matchings σ ι hσ hfix z A,
+    mul_ite, mul_zero, mul_comm]
+
 /-- **The even subgraph polynomial squared is a determinant** (Li, Li, Qi and Sun, Proposition 4.2,
 here for multigraphs). In characteristic two the determinant of the half-edge matrix is the sum of
 `z ^ #A` over the even subgraphs `A`. -/
@@ -158,31 +223,7 @@ theorem det_halfEdge_eq_sum_even [CharP R 2] (hσ : ∀ h, σ (σ h) = h) (hfix 
     (z : R) :
     (𝕄[z]).det = ∑ A : Finset H with (∀ h ∈ A, σ h ∈ A) ∧ ∀ v, Even #{h ∈ A | ι h = v},
       z ^ #A := by
-  classical
-  let : LinearOrder H := LinearOrder.lift' (Fintype.equivFin H) (Fintype.equivFin H).injective
-  have hsymm : (𝕄[z]).IsSymm := by
-    refine IsSymm.ext fun h k ↦ ?_
-    have h1 : h = σ k ↔ k = σ h := ⟨fun e ↦ by rw [e, hσ], fun e ↦ by rw [e, hσ]⟩
-    simp only [of_apply, h1, eq_comm (a := ι k), eq_comm (a := k) (b := h)]
-  have hdiag (h : H) : (𝕄[z]) h h = 0 := by
-    simp [(hfix h).symm, CharTwo.add_self_eq_zero]
-  rw [det_eq_sum_matchings _ hsymm hdiag]
-  have hterm (τ : Perm H) (hτ : τ ∈ 𝔐[(univ : Finset H)]) :
-      ∏ h, (𝕄[z]) (τ h) h = ∏ h with h < τ h,
-        ((z ^ 2 * if ι h = ι (τ h) then 1 else 0) + if τ h = σ h then 1 else 0) := by
-    have hm := (mem_filter.1 hτ).2
-    have hne (h : H) : τ h ≠ h := fun e ↦ (hm.2 h).1 e (mem_univ h)
-    have h1 (h : H) : (𝕄[z]) (τ h) h = (𝕄[z]) h (τ h) := hsymm.apply _ _
-    rw [prod_congr rfl fun h _ ↦ h1 h,
-      Perm.prod_eq_prod_filter_lt_sq hτ (fun h ↦ (𝕄[z]) h (τ h)) fun h ↦ by rw [hm.1, h1],
-      ← prod_pow]
-    refine prod_congr rfl fun h _ ↦ ?_
-    rw [of_apply, ite_eq_right (hne h).symm, add_zero, CharTwo.add_sq, mul_pow, add_comm]
-    congr 1 <;> split_ifs <;> simp
-  rw [sum_congr rfl hterm, Perm.sum_matchings_prod_add
-    (fun x y ↦ z ^ 2 * if ι x = ι y then 1 else 0) (fun x y ↦ if y = σ x then 1 else 0),
-    powerset_univ, sum_filter]
-  exact sum_congr rfl fun A _ ↦ sum_matchings_mul_sum_matchings σ ι hσ hfix z A
+  simpa using det_halfEdge_eq_sum_prod σ ι hσ hfix z 1
 
 /-- A square root of `(1 + X ^ 2)` times the identity, of even size `2 * e`, has determinant
 `(1 + X ^ 2) ^ e`. -/

@@ -407,6 +407,9 @@ and Parisi is in the folder `Ising`.
 | Chatterjee_2009_disorder_chaos_multiple_valleys_0907.3381.pdf | The overlap of the bonds is not chaotic under a perturbation of the couplings |
 | Arguin_Hanson_2019_absence_disorder_chaos_1909.09860.pdf | The same for other laws of the couplings |
 | Chatterjee_2023_spin_glass_phase_zero_temperature_EA_2301.04112.pdf | Sensitivity of the ground state to the disorder; critical droplets |
+| Mori_2011_long_range_mean_field_instability_1106.4920.pdf | Conjectures that long-range spin glasses with slowly decaying couplings have the free energy of SK (added 31 December, step 75 of the roadmap) |
+| Okuyama_Ohzeki_2023_mean_field_exact_Kac_non_additive_2301.13051.pdf | Proves this on the Nishimori line, and in part for symmetric couplings (added 31 December) |
+| Franz_Toninelli_2004_Kac_limit_free_energy_local_observables_cond-mat_0404132.pdf | The limit of long-range Kac couplings, for the free energy and for local observables (added 31 December) |
 
 ## Cited but not stored
 

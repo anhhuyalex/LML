@@ -6,7 +6,6 @@ Authors: LML Contributors
 module
 
 public import Mathlib.LinearAlgebra.FreeModule.Basic
-public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
 public import Mathlib.RingTheory.Valuation.ValuationRing
 
@@ -17,8 +16,9 @@ Independence over `R[X]` of series with coefficients in `R`
 
 * is preserved by every extension `S` of `R` which is free as an `R`-module
   (`PowerSeries.linearIndependent_map_of_free`);
-* follows, over a valuation ring, from independence of the reductions over the residue field
-  (`PowerSeries.linearIndependent_of_linearIndependent_residue`).
+* follows, over a valuation ring, from independence of the images under any ring map to a
+  nontrivial ring, such as the reduction to the residue field
+  (`PowerSeries.linearIndependent_of_linearIndependent_map`).
 
 ## References
 
@@ -87,12 +87,12 @@ private lemma exists_forall_dvd [IsDomain R] [ValuationRing R] {t : Finset R} (h
       rcases mem_cons.1 hd with rfl | hd
       exacts [h, hcd d hd]
 
-/-- **Independence from the reduction.** Over a valuation ring, series whose reductions are
-linearly independent over the residue field are linearly independent over the polynomials. -/
-theorem PowerSeries.linearIndependent_of_linearIndependent_residue [IsDomain R] [ValuationRing R]
-    {f : ι → R⟦X⟧}
-    (hf : LinearIndependent (IsLocalRing.ResidueField R)[X]
-      fun i ↦ (f i).map (IsLocalRing.residue R)) : LinearIndependent R[X] f := by
+/-- **Independence from the reduction.** Over a valuation ring, series whose images under a ring
+map to a nontrivial ring are linearly independent over its polynomials are themselves linearly
+independent over the polynomials. -/
+theorem PowerSeries.linearIndependent_of_linearIndependent_map [IsDomain R] [ValuationRing R]
+    [CommRing S] [Nontrivial S] (φ : R →+* S) {f : ι → R⟦X⟧}
+    (hf : LinearIndependent S[X] fun i ↦ (f i).map φ) : LinearIndependent R[X] f := by
   classical
   refine linearIndependent_iff'.2 fun s g hg i hi ↦ by_contra fun hgi ↦ ?_
   set t := s.biUnion fun i ↦ (g i).support.image (g i).coeff with ht
@@ -117,12 +117,11 @@ theorem PowerSeries.linearIndependent_of_linearIndependent_residue [IsDomain R] 
     rw [polynomial_smul_eq_coe_mul] at h
     refine (mul_eq_zero.1 h).resolve_left fun h0 ↦ hc0 ?_
     rwa [Polynomial.coe_eq_zero_iff, Polynomial.C_eq_zero] at h0
-  have hred : ∑ j ∈ s, (g' j).map (IsLocalRing.residue R) •
-      (f j).map (IsLocalRing.residue R) = 0 := by
-    have h := congrArg (PowerSeries.map (IsLocalRing.residue R)) hrel
+  have hred : ∑ j ∈ s, (g' j).map φ • (f j).map φ = 0 := by
+    have h := congrArg (PowerSeries.map φ) hrel
     simpa only [map_sum, map_zero, map_mul, PowerSeries.polynomial_smul_eq_coe_mul,
       Polynomial.polynomial_map_coe] using h
-  have h := congrArg (fun p : (IsLocalRing.ResidueField R)[X] ↦ p.coeff n₀)
+  have h := congrArg (fun p : S[X] ↦ p.coeff n₀)
     (linearIndependent_iff'.1 hf s _ hred j₀ hj₀)
   have h1 : (g' j₀).coeff n₀ = 1 := by
     refine mul_left_cancel₀ hc0 ?_
