@@ -4161,6 +4161,27 @@ $\sigma \in \{-1, 1\}^\iota$.
   primitive root of unity of order $2 N + 2$. Apply the criterion from new poles.
 \end{proof}
 
+\begin{lemma}[Independence of jets passes to a differential extension, Li--Li--Qi--Sun Lemma 2.3 after Ritt]
+  \label{lem:differential_jets_transfer}
+  \lean{IntermediateField.algebraicIndependent_jets_of_mem_adjoin,
+    IntermediateField.card_le_of_isAlgebraic_adjoin,
+    IntermediateField.algebraicIndependent_of_forall_transcendental,
+    IntermediateField.derivation_mem_of_mem_adjoin, IntermediateField.derivation_mem_of_isAlgebraic}
+  \leanok
+  Let $L/K$ be fields of characteristic zero, let $\Delta_1, \dots, \Delta_d$, $d \ge 1$, be derivations of $L$
+  which preserve $K$, and let $J, H : \mathbb{N}^d \to L$ be jets: $\Delta_i J_\gamma = J_{\gamma + e_i}$ and the
+  same for $H$. Suppose that the $H_\gamma$ are algebraically independent over $K$ and that there is $k$ with
+  $H_{e_i} \in K(J_\delta : |\delta| \le k)$ for every $i$. Then the $J_\gamma$ are algebraically independent
+  over $K$.
+\end{lemma}
+\begin{proof}\leanok
+  A relation between the $J_\gamma$ has a leading index $\alpha$ for the degree lexicographic order, and
+  differentiating it shows that every $J_\gamma$ is algebraic over the jets of degree at most $N$ whose index is
+  not above $\alpha$. So the field of jets of degree at most $N + k$ has transcendence degree
+  $O\bigl((N + k)^{d-1}\bigr)$. It contains every $H_\gamma$ with $0 < |\gamma| \le N$, and their number grows
+  like $N^d$.
+\end{proof}
+
 \begin{lemma}[Minimal sets of the periodic square lattice]
   \label{lem:periodic_minimal_sets}
   \lean{ZMod.card_filter_card_exit_eq_one, ZMod.four_mul_card_le_sq, ZMod.card_filter_card_eq_sq_div_four}

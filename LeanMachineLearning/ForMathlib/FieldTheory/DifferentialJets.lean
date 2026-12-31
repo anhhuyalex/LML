@@ -1,0 +1,409 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import Mathlib.Data.Finsupp.MonomialOrder.DegLex
+public import Mathlib.FieldTheory.AlgebraicClosure
+public import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
+public import Mathlib.RingTheory.Localization.Integral
+public import Mathlib.RingTheory.Derivation.Basic
+
+/-!
+# Jets of a differentially algebraic element
+
+Let `Δ i`, `i : σ`, be derivations of a field `L` of characteristic zero which preserve the
+subfield `K`, and let `J γ`, `γ : σ →₀ ℕ`, be the jets of an element, so that
+`Δ i (J γ) = J (γ + single i 1)`.
+If the jets satisfy a polynomial relation over `K`, then there is a multi-index `α` such that all
+jets of order at most `N` are algebraic over the jets of order at most `N` which are not above `α`.
+These are few: the transcendence degree of the jets of order at most `N` is
+`O(N ^ (card σ - 1))`. Consequently differential independence passes from one element to any other
+one whose jets generate its first derivatives.
+
+## Main results
+
+* `IntermediateField.exists_isAlgebraic_jets`: the structure of the jets of a dependent family.
+* `IntermediateField.algebraicIndependent_jets_of_mem_adjoin`: the transfer of independence.
+
+## References
+
+* Jinzheng Li, Yuqi Li, Yidi Qi, Hao-Yu Sun, *Differential transcendence and non-holonomicity of the
+  three-dimensional Ising model*, arXiv:2612.02396, Lemma 2.3, for two derivations. The statements
+  here allow any finite number of them, and the transfer is stated for any element whose jets give
+  the first derivatives of another.
+* The argument by a ranking of the derivatives goes back to Ritt.
+-/
+
+public section
+
+open Finsupp MonomialOrder
+open scoped MonomialOrder
+
+namespace IntermediateField
+
+variable {K L σ : Type*} [Field K] [Field L] [Algebra K L]
+
+/-- A derivation which maps a set of generators and the base field into `F` maps the field they
+generate into `F`, provided that `F` contains this field. -/
+theorem derivation_mem_of_mem_adjoin (D : Derivation ℤ L L) {S : Set L} {F : IntermediateField K L}
+    (hle : adjoin K S ≤ F) (hK : ∀ c : K, D (algebraMap K L c) ∈ F) (hS : ∀ x ∈ S, D x ∈ F)
+    {x : L} (hx : x ∈ adjoin K S) : D x ∈ F := by
+  induction hx using adjoin_induction with
+  | mem x hx => exact hS x hx
+  | algebraMap c => exact hK c
+  | add x y _ _ ihx ihy =>
+    rw [map_add]
+    exact add_mem ihx ihy
+  | inv x hx ih =>
+    rw [D.leibniz_inv, smul_eq_mul]
+    exact mul_mem (neg_mem (pow_mem (inv_mem (hle hx)) 2)) ih
+  | mul x y hx hy ihx ihy =>
+    rw [D.leibniz, smul_eq_mul, smul_eq_mul]
+    exact add_mem (mul_mem (hle hx) ihy) (mul_mem (hle hy) ihx)
+
+/-- **Derivative of an algebraic element**: if `x` is algebraic over `E` and `D` maps `E` and the
+base into `F`, which contains `E` and `x`, then `D x` lies in `F`. -/
+theorem derivation_mem_of_isAlgebraic [CharZero L] (D : Derivation ℤ L L)
+    {E F : IntermediateField K L} (hle : E ≤ F) (hD : ∀ c ∈ E, D c ∈ F) {x : L} (hxF : x ∈ F)
+    (hx : IsAlgebraic E x) : D x ∈ F := by
+  have : CharZero E := (algebraMap E L).charZero
+  set p := minpoly E x with hp
+  have hint : IsIntegral E x := hx.isIntegral
+  have h' : Polynomial.aeval x p.derivative ≠ 0 :=
+    (minpoly.irreducible hint).separable.aeval_derivative_ne_zero (minpoly.aeval E x)
+  have h0 : Polynomial.aeval x p = 0 := minpoly.aeval E x
+  have hsum : D (Polynomial.aeval x p) =
+      (∑ n ∈ Finset.range (p.natDegree + 1), x ^ n * D (algebraMap E L (p.coeff n))) +
+        Polynomial.aeval x p.derivative * D x := by
+    have hd : Polynomial.aeval x p.derivative =
+        ∑ n ∈ Finset.range (p.natDegree + 1),
+          algebraMap E L (p.coeff n) * (n * x ^ (n - 1)) := by
+      conv_lhs => rw [p.as_sum_range_C_mul_X_pow]
+      simp only [map_sum, Polynomial.derivative_C_mul_X_pow, map_mul, map_pow,
+        Polynomial.aeval_C, Polynomial.aeval_X, map_natCast, mul_assoc]
+    rw [hd, Finset.sum_mul, ← Finset.sum_add_distrib, Polynomial.aeval_eq_sum_range, map_sum]
+    refine Finset.sum_congr rfl fun n _ ↦ ?_
+    rw [Algebra.smul_def, D.leibniz, D.leibniz_pow]
+    simp only [smul_eq_mul, nsmul_eq_mul]
+    ring
+  have hmem : (∑ n ∈ Finset.range (p.natDegree + 1), x ^ n * D (algebraMap E L (p.coeff n))) ∈ F :=
+    sum_mem fun n _ ↦ mul_mem (pow_mem hxF n) (hD _ (p.coeff n).property)
+  have hp' : Polynomial.aeval x p.derivative ∈ F := by
+    rw [Polynomial.aeval_eq_sum_range]
+    refine sum_mem fun n _ ↦ ?_
+    rw [Algebra.smul_def]
+    exact mul_mem (hle (p.derivative.coeff n).property) (pow_mem hxF n)
+  rw [h0, map_zero] at hsum
+  have : D x = -(∑ n ∈ Finset.range (p.natDegree + 1), x ^ n * D (algebraMap E L (p.coeff n))) /
+      Polynomial.aeval x p.derivative := by
+    rw [eq_div_iff h']
+    linear_combination -hsum
+  rw [this]
+  exact div_mem (neg_mem hmem) hp'
+
+/-- If each member of a family is transcendental over the field generated by the members before it,
+then the family is algebraically independent. -/
+theorem algebraicIndependent_of_forall_transcendental {ι β : Type*} [LinearOrder β] (f : ι → β)
+    (hf : Function.Injective f) (x : ι → L)
+    (h : ∀ i, Transcendental (adjoin K (x '' {j | f j < f i})) (x i)) :
+    AlgebraicIndependent K x := by
+  classical
+  refine algebraicIndependent_of_finite_type fun t ht ↦ ?_
+  obtain ⟨s, rfl⟩ := ht.exists_finset_coe
+  change AlgebraicIndepOn K x (s : Set ι)
+  induction s using Finset.induction_on_max_value f with
+  | empty =>
+    rw [Finset.coe_empty]
+    exact algebraicIndependent_empty_type_iff.2 (algebraMap K L).injective
+  | insert a s ha hmax ih =>
+    rw [Finset.coe_insert, AlgebraicIndepOn.insert_iff (by simpa using ha)]
+    refine ⟨ih (Finset.finite_toSet s), fun halg ↦ h a ?_⟩
+    have hsub : x '' s ⊆ x '' {j | f j < f a} := Set.image_mono fun j hj ↦
+      (hmax j hj).lt_of_ne fun hfj ↦ ha (hf hfj ▸ hj)
+    have hle : Algebra.adjoin K (x '' s) ≤
+        (adjoin K (x '' {j | f j < f a})).toSubalgebra :=
+      Algebra.adjoin_le fun y hy ↦ subset_adjoin K _ (hsub hy)
+    let _ := (Subalgebra.inclusion hle).toRingHom.toAlgebra
+    have : IsScalarTower (Algebra.adjoin K (x '' s))
+        (adjoin K (x '' {j | f j < f a})) L := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+    exact halg.extendScalars (Subalgebra.inclusion_injective hle)
+
+/-- Elements which are algebraic over the field generated by a set are algebraic over the algebra it
+generates. -/
+private lemma isAlgebraic_algebra_adjoin {S : Set L} {x : L} (hx : IsAlgebraic (adjoin K S) x) :
+    IsAlgebraic (Algebra.adjoin K S) x := by
+  open scoped IntermediateField.algebraAdjoinAdjoin in
+  exact (IsFractionRing.isAlgebraic_iff (Algebra.adjoin K S) (adjoin K S) L).2 hx
+
+/-- An algebraically independent family of elements which are algebraic over the field generated by
+`S` is not larger than `S`. -/
+theorem card_le_of_isAlgebraic_adjoin {ι : Type*} [Fintype ι] {y : ι → L}
+    (hy : AlgebraicIndependent K y) {S : Set L} {s : Finset L} (hS : S ⊆ s)
+    (halg : ∀ i, IsAlgebraic (adjoin K S) (y i)) : Fintype.card ι ≤ s.card := by
+  classical
+  have h1 : (AlgebraicIndependent.matroid K L).Indep (Set.range y) :=
+    AlgebraicIndependent.matroid_indep_iff.2 hy.coe_range
+  have hsub : Set.range y ⊆ (AlgebraicIndependent.matroid K L).closure S := by
+    rw [AlgebraicIndependent.matroid_closure_eq, Set.range_subset_iff]
+    exact fun i ↦ isAlgebraic_algebra_adjoin (halg i)
+  have h2 := ((h1.cardinalMk_le_cRk_of_subset hsub).trans
+    ((Matroid.cRk_closure _ _).trans_le (Matroid.cRk_le_cardinalMk _ _))).trans
+    (Cardinal.mk_le_mk_of_subset hS)
+  rw [Cardinal.mk_fintype, Cardinal.mk_fintype, Nat.cast_le,
+    Set.card_range_of_injective hy.injective] at h2
+  simpa only [Finset.coe_sort_coe, Fintype.card_coe] using h2
+
+variable [CharZero L] (Δ : σ → Derivation ℤ L L) {J : (σ →₀ ℕ) → L}
+
+/-- In a dependent family of jets there is a jet `J α`, algebraic over the jets of lower rank for
+the degree lexicographic order, such that the jets above `α` lie in the field generated by the jets
+of lower rank. -/
+private lemma exists_leader [LinearOrder σ] [WellFoundedGT σ]
+    (hK : ∀ i (c : K), Δ i (algebraMap K L c) ∈ (algebraMap K L).range)
+    (hJ : ∀ i γ, Δ i (J γ) = J (γ + single i 1)) (h : ¬AlgebraicIndependent K J) :
+    ∃ α : σ →₀ ℕ,
+      IsAlgebraic (adjoin K (J '' {δ | δ ≺[MonomialOrder.degLex] α})) (J α) ∧
+        ∀ β ≠ 0, J (α + β) ∈ adjoin K (J '' {δ | δ ≺[MonomialOrder.degLex] (α + β)}) := by
+  set m : MonomialOrder σ := MonomialOrder.degLex with hm
+  set E : (σ →₀ ℕ) → IntermediateField K L := fun γ ↦ adjoin K (J '' {δ | δ ≺[m] γ}) with hE
+  have hmono {γ δ : σ →₀ ℕ} (hγ : γ ≼[m] δ) : E γ ≤ E δ :=
+    adjoin.mono K _ _ (Set.image_mono fun _ h ↦ lt_of_lt_of_le h hγ)
+  have hmem {γ δ : σ →₀ ℕ} (hγ : γ ≺[m] δ) : J γ ∈ E δ := subset_adjoin K _ ⟨γ, hγ, rfl⟩
+  have hstep (γ : σ →₀ ℕ) (i : σ) : γ ≼[m] γ + single i 1 := by
+    rw [map_add]
+    exact le_add_of_nonneg_right (by rw [← map_zero m.toSyn]; exact m.toSyn_monotone zero_le)
+  -- the derivations raise the rank by one index
+  have hD (γ : σ →₀ ℕ) (i : σ) : ∀ x ∈ E γ, Δ i x ∈ E (γ + single i 1) := fun x hx ↦ by
+    refine derivation_mem_of_mem_adjoin (Δ i) (hmono (hstep γ i)) (fun c ↦ ?_) ?_ hx
+    · obtain ⟨d, hd⟩ := hK i c
+      exact hd ▸ algebraMap_mem _ d
+    · rintro _ ⟨δ, hδ, rfl⟩
+      rw [hJ]
+      refine hmem ?_
+      rw [map_add, map_add]
+      exact add_lt_add_left hδ _
+  -- the first jet which is algebraic over the earlier ones
+  have hex : ∃ γ, IsAlgebraic (E γ) (J γ) := by_contra fun hc ↦
+    h (algebraicIndependent_of_forall_transcendental m.toSyn m.toSyn.injective J (not_exists.1 hc))
+  obtain ⟨α, hα, hmin⟩ := (InvImage.wf m.toSyn wellFounded_lt).has_min
+    {γ | IsAlgebraic (E γ) (J γ)} hex
+  have hlt (i : σ) : α ≺[m] α + single i 1 := (hstep α i).lt_of_ne fun h ↦ by
+    have := congrArg degree (m.toSyn.injective h)
+    simp at this
+  have hshift (β : σ →₀ ℕ) (i : σ) (h : J (α + β) ∈ E (α + β)) :
+      J (α + (β + single i 1)) ∈ E (α + (β + single i 1)) := by
+    rw [← add_assoc, ← hJ]
+    exact hD _ i _ h
+  have hbase (i : σ) : J (α + single i 1) ∈ E (α + single i 1) := by
+    rw [← hJ]
+    refine derivation_mem_of_isAlgebraic (Δ i) (hmono (hstep α i)) (hD α i) ?_ hα
+    exact hmem (hlt i)
+  have habove (β : σ →₀ ℕ) (hβ : β ≠ 0) : J (α + β) ∈ E (α + β) := by
+    induction h : β.degree using Nat.strong_induction_on generalizing β with
+    | ind d ih =>
+      obtain ⟨i, hi⟩ := Finsupp.ne_iff.1 hβ
+      have hsplit : β - single i 1 + single i 1 = β :=
+        tsub_add_cancel_of_le (single_le_iff.2 (Nat.one_le_iff_ne_zero.2 hi))
+      by_cases h0 : β - single i 1 = 0
+      · rw [h0, zero_add] at hsplit
+        exact hsplit ▸ hbase i
+      have hdeg : (β - single i 1).degree < d := by
+        rw [← h]
+        conv_rhs => rw [← hsplit]
+        rw [map_add, degree_single]
+        omega
+      exact hsplit ▸ hshift _ i (ih _ hdeg _ h0 rfl)
+  exact ⟨α, hα, habove⟩
+
+/-- **The jets of a dependent family**: if the jets of an element satisfy a relation over a subfield
+stable under the derivations, then there is `α` such that the jets of order at most `N` are
+algebraic over those of order at most `N` which are not above `α`. -/
+theorem exists_isAlgebraic_jets [Finite σ]
+    (hK : ∀ i (c : K), Δ i (algebraMap K L c) ∈ (algebraMap K L).range)
+    (hJ : ∀ i γ, Δ i (J γ) = J (γ + single i 1)) (h : ¬AlgebraicIndependent K J) :
+    ∃ α : σ →₀ ℕ, ∀ (N : ℕ) (γ : σ →₀ ℕ), γ.degree ≤ N →
+      IsAlgebraic (adjoin K (J '' {δ | δ.degree ≤ N ∧ ¬α ≤ δ})) (J γ) := by
+  classical
+  obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin σ
+  let _ : LinearOrder σ := LinearOrder.lift' e e.injective
+  obtain ⟨α, hα, habove⟩ := exists_leader Δ hK hJ h
+  set m : MonomialOrder σ := MonomialOrder.degLex with hm
+  set E : (σ →₀ ℕ) → IntermediateField K L := fun γ ↦ adjoin K (J '' {δ | δ ≺[m] γ}) with hE
+  refine ⟨α, fun N γ hγ ↦ ?_⟩
+  set A := adjoin K (J '' {δ | δ.degree ≤ N ∧ ¬α ≤ δ}) with hA
+  set C := (algebraicClosure A L).restrictScalars K with hC
+  have hclosed {F : IntermediateField K L} (hF : F ≤ C) {x : L} (hx : IsAlgebraic F x) :
+      x ∈ C := by
+    let _ := (inclusion hF).toRingHom.toAlgebra
+    have : IsScalarTower F C L := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+    have h1 : IsAlgebraic (algebraicClosure A L) x :=
+      hx.extendScalars (A := L) (S := C) (inclusion_injective hF)
+    exact mem_algebraicClosure_iff.2 (h1.restrictScalars A)
+  have hdeg {δ γ : σ →₀ ℕ} (h : δ ≺[m] γ) : δ.degree ≤ γ.degree := by
+    rw [hm, degLex_lt_iff, Finsupp.DegLex.lt_iff] at h
+    rcases h with h | h
+    exacts [h.le, h.1.le]
+  have hall : ∀ γ : σ →₀ ℕ, γ.degree ≤ N → J γ ∈ C := by
+    intro γ
+    induction γ using (InvImage.wf m.toSyn wellFounded_lt).induction with
+    | h γ ih =>
+      intro hγ
+      have hEC : E γ ≤ C := adjoin_le_iff.2 fun _ ⟨δ, hδ, h⟩ ↦
+        h ▸ ih δ hδ ((hdeg hδ).trans hγ)
+      by_cases hle : α ≤ γ
+      · obtain ⟨β, rfl⟩ := exists_add_of_le hle
+        by_cases hβ : β = 0
+        · rw [hβ, add_zero] at hEC ⊢
+          exact hclosed hEC hα
+        · exact hEC (habove β hβ)
+      · have : J γ ∈ A := subset_adjoin K _ ⟨γ, ⟨hγ, hle⟩, rfl⟩
+        exact (mem_algebraicClosure_iff.2 (isAlgebraic_algebraMap (⟨J γ, this⟩ : A)))
+  exact mem_algebraicClosure_iff.1 (hall γ hγ)
+
+omit [CharZero L] in
+/-- The first derivatives of the second jet family in the jets of the first propagate to all
+derivatives of positive order. -/
+private lemma mem_adjoin_jets_of_mem_adjoin {H : (σ →₀ ℕ) → L}
+    (hK : ∀ i (c : K), Δ i (algebraMap K L c) ∈ (algebraMap K L).range)
+    (hJ : ∀ i γ, Δ i (J γ) = J (γ + single i 1)) (hH : ∀ i γ, Δ i (H γ) = H (γ + single i 1))
+    {k : ℕ} (hmem : ∀ i, H (single i 1) ∈ adjoin K (J '' {δ | δ.degree ≤ k}))
+    (β : σ →₀ ℕ) (i : σ) :
+    H (β + single i 1) ∈ adjoin K (J '' {δ | δ.degree ≤ k + β.degree}) := by
+  induction h : β.degree using Nat.strong_induction_on generalizing β with
+  | ind d ih =>
+    by_cases hβ : β = 0
+    · subst hβ
+      rw [map_zero] at h
+      rw [← h, zero_add, add_zero]
+      exact hmem i
+    obtain ⟨j, hj⟩ := Finsupp.ne_iff.1 hβ
+    have hsplit : β - single j 1 + single j 1 = β :=
+      tsub_add_cancel_of_le (single_le_iff.2 (Nat.one_le_iff_ne_zero.2 hj))
+    set β' := β - single j 1 with hβ'
+    have hd : β'.degree + 1 = d := by rw [← h, ← hsplit, map_add, degree_single]
+    have hmono : adjoin K (J '' {δ | δ.degree ≤ k + β'.degree}) ≤
+        adjoin K (J '' {δ | δ.degree ≤ k + d}) :=
+      adjoin.mono K _ _ (Set.image_mono fun δ (hδ : δ.degree ≤ _) ↦
+        show δ.degree ≤ k + d by omega)
+    rw [← hsplit, add_right_comm, ← hH]
+    refine derivation_mem_of_mem_adjoin (Δ j) hmono (fun c ↦ ?_) ?_
+      (ih _ (by omega) β' rfl)
+    · obtain ⟨a, ha⟩ := hK j c
+      exact ha ▸ algebraMap_mem _ a
+    · rintro _ ⟨δ, hδ, rfl⟩
+      rw [hJ]
+      refine subset_adjoin K _ ⟨_, ?_, rfl⟩
+      change (δ + single j 1).degree ≤ k + d
+      rw [map_add, degree_single]
+      change δ.degree ≤ k + β'.degree at hδ
+      omega
+
+/-- The number of multi-indices of order at most `n` which are not above `α`. -/
+private lemma exists_finset_not_le [Fintype σ] (α : σ →₀ ℕ) (n : ℕ) :
+    ∃ s : Finset (σ →₀ ℕ), (∀ δ : σ →₀ ℕ, δ.degree ≤ n → ¬α ≤ δ → δ ∈ s) ∧
+      s.card ≤ α.degree * (n + 1) ^ (Fintype.card σ - 1) := by
+  classical
+  refine ⟨Finset.univ.biUnion fun i ↦ (Fintype.piFinset fun j ↦
+    Finset.range (if j = i then α i else n + 1)).image equivFunOnFinite.symm, fun δ hδ h ↦ ?_,
+    Finset.card_biUnion_le.trans ?_⟩
+  · obtain ⟨i, hi⟩ : ∃ i, δ i < α i := by
+      by_contra! hc
+      exact h fun i ↦ hc i
+    refine Finset.mem_biUnion.2 ⟨i, Finset.mem_univ _, Finset.mem_image.2 ⟨δ, ?_, ?_⟩⟩
+    · refine Fintype.mem_piFinset.2 fun j ↦ Finset.mem_range.2 ?_
+      split_ifs with hj
+      · rwa [hj]
+      · exact Nat.lt_succ_of_le ((le_degree j δ).trans hδ)
+    · exact equivFunOnFinite.symm_apply_apply δ
+  rw [degree_eq_sum, Finset.sum_mul]
+  refine Finset.sum_le_sum fun i _ ↦ Finset.card_image_le.trans_eq ?_
+  rw [Fintype.card_piFinset, ← Finset.mul_prod_erase _ _ (Finset.mem_univ i)]
+  simp only [Finset.card_range, ite_true]
+  rw [Finset.prod_congr rfl fun j hj ↦ ite_eq_right (Finset.ne_of_mem_erase hj),
+    Finset.prod_const, Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_univ]
+
+omit [CharZero L] in
+/-- The jets of positive order of the second family are algebraic over the jets of the first one
+which are not above `α`. -/
+private lemma isAlgebraic_of_mem_adjoin_jets {H : (σ →₀ ℕ) → L}
+    (hK : ∀ i (c : K), Δ i (algebraMap K L c) ∈ (algebraMap K L).range)
+    (hJ : ∀ i γ, Δ i (J γ) = J (γ + single i 1)) (hH : ∀ i γ, Δ i (H γ) = H (γ + single i 1))
+    {k : ℕ} (hmem : ∀ i, H (single i 1) ∈ adjoin K (J '' {δ | δ.degree ≤ k})) {α : σ →₀ ℕ}
+    (hα : ∀ (N : ℕ) (γ : σ →₀ ℕ), γ.degree ≤ N →
+      IsAlgebraic (adjoin K (J '' {δ | δ.degree ≤ N ∧ ¬α ≤ δ})) (J γ))
+    {N : ℕ} {γ : σ →₀ ℕ} (h0 : γ ≠ 0) (hγ : γ.degree ≤ N) :
+    IsAlgebraic (adjoin K (J '' {δ | δ.degree ≤ k + N ∧ ¬α ≤ δ})) (H γ) := by
+  obtain ⟨i, hi⟩ := Finsupp.ne_iff.1 h0
+  obtain ⟨β, rfl⟩ : ∃ β, γ = β + single i 1 := ⟨γ - single i 1,
+    (tsub_add_cancel_of_le (single_le_iff.2 (Nat.one_le_iff_ne_zero.2 hi))).symm⟩
+  have hβ : β.degree ≤ N := (degree_mono le_self_add).trans hγ
+  have hsub : {δ : σ →₀ ℕ | δ.degree ≤ k + β.degree} ⊆ {δ | δ.degree ≤ k + N} :=
+    fun δ (hδ : δ.degree ≤ _) ↦ show δ.degree ≤ k + N by omega
+  have hmemy : H (β + single i 1) ∈ adjoin K (J '' {δ | δ.degree ≤ k + N}) :=
+    adjoin.mono K _ _ (Set.image_mono hsub)
+      (mem_adjoin_jets_of_mem_adjoin Δ hK hJ hH hmem β i)
+  have hC : adjoin K (J '' {δ | δ.degree ≤ k + N}) ≤
+      (algebraicClosure (adjoin K (J '' {δ | δ.degree ≤ k + N ∧ ¬α ≤ δ})) L).restrictScalars K :=
+    adjoin_le_iff.2 <| by
+      rintro _ ⟨δ, hδ, rfl⟩
+      exact mem_algebraicClosure_iff.2 (hα _ δ hδ)
+  exact mem_algebraicClosure_iff.1 (hC hmemy)
+
+/-- A box of side `C + 2` in `d` dimensions has more than `C * (C + 2) ^ (d - 1)` points besides
+one. -/
+private lemma mul_pow_lt_pow_sub_one {d : ℕ} (hd : 0 < d) (C : ℕ) :
+    C * (C + 2) ^ (d - 1) < (C + 2) ^ d - 1 := by
+  have hpow : (C + 2) ^ d = (C + 2) * (C + 2) ^ (d - 1) := by
+    conv_lhs => rw [← Nat.sub_add_cancel (show 1 ≤ d from hd), pow_succ']
+  have h1 : 1 ≤ (C + 2) ^ (d - 1) := Nat.one_le_pow _ _ (by omega)
+  rw [hpow, add_mul]
+  omega
+
+/-- **Transfer of differential independence**: let the jets `H` of one element be algebraically
+independent over `K`, and let its first derivatives lie in the field generated by the jets of order
+at most `k` of another element. Then the jets of the latter are algebraically independent. -/
+theorem algebraicIndependent_jets_of_mem_adjoin [Finite σ] [Nonempty σ] {H : (σ →₀ ℕ) → L}
+    (hK : ∀ i (c : K), Δ i (algebraMap K L c) ∈ (algebraMap K L).range)
+    (hJ : ∀ i γ, Δ i (J γ) = J (γ + single i 1)) (hH : ∀ i γ, Δ i (H γ) = H (γ + single i 1))
+    {k : ℕ} (hmem : ∀ i, H (single i 1) ∈ adjoin K (J '' {δ | δ.degree ≤ k}))
+    (hind : AlgebraicIndependent K H) : AlgebraicIndependent K J := by
+  classical
+  by_contra h
+  cases nonempty_fintype σ
+  obtain ⟨α, hα⟩ := exists_isAlgebraic_jets Δ hK hJ h
+  set d := Fintype.card σ with hd
+  have hd0 : 0 < d := Fintype.card_pos
+  obtain ⟨C, hC⟩ : ∃ C, C = α.degree * (d + k + 1) ^ (d - 1) := ⟨_, rfl⟩
+  -- the jets of the second family in the box of side `C + 1`
+  obtain ⟨γ, hγ⟩ : ∃ γ : (σ → Fin (C + 2)) → (σ →₀ ℕ), ∀ g i, γ g i = g i :=
+    ⟨fun g ↦ equivFunOnFinite.symm fun i ↦ (g i : ℕ), fun _ _ ↦ rfl⟩
+  have hγinj : Function.Injective γ := fun g g' hg ↦ funext fun i ↦
+    Fin.ext (by rw [← hγ, ← hγ, hg])
+  have hγdeg (g) : (γ g).degree ≤ d * (C + 1) := by
+    rw [degree_eq_sum, hd]
+    refine (Finset.sum_le_card_nsmul _ _ (C + 1) fun i _ ↦ ?_).trans_eq (by simp)
+    rw [hγ]
+    exact Nat.le_of_lt_succ (g i).isLt
+  obtain ⟨s, hs, hscard⟩ := exists_finset_not_le α (k + d * (C + 1))
+  have hSs : J '' {δ | δ.degree ≤ k + d * (C + 1) ∧ ¬α ≤ δ} ⊆ (s.image J : Set L) := by
+    rintro _ ⟨δ, hδ, rfl⟩
+    exact Finset.mem_image_of_mem _ (hs δ hδ.1 hδ.2)
+  have hyind : AlgebraicIndependent K fun g : {g : σ → Fin (C + 2) // g ≠ 0} ↦ H (γ g.val) :=
+    hind.comp _ (hγinj.comp Subtype.val_injective)
+  have hyalg (g : {g : σ → Fin (C + 2) // g ≠ 0}) := isAlgebraic_of_mem_adjoin_jets Δ hK hJ hH
+    hmem hα (γ := γ g.val) (fun h0 ↦ g.property <| hγinj <| h0.trans <| by
+      ext i; simp [hγ]) (hγdeg g.val)
+  have hcard := (card_le_of_isAlgebraic_adjoin hyind hSs hyalg).trans Finset.card_image_le
+  rw [Fintype.card_subtype_compl, Fintype.card_subtype_eq, Fintype.card_fun, Fintype.card_fin,
+    ← hd] at hcard
+  -- the box has more points than there are multi-indices not above `α`
+  refine (mul_pow_lt_pow_sub_one hd0 C).not_ge (hcard.trans (hscard.trans ?_))
+  rw [hC, mul_assoc, ← mul_pow]
+  refine Nat.mul_le_mul_left _ (Nat.pow_le_pow_left ?_ _)
+  rw [← hC]
+  nlinarith
+
+end IntermediateField
