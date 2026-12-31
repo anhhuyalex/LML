@@ -633,7 +633,10 @@ To do:
   `0 < β₀`: the condition `|sinh (2 β₀ K₀) * sinh (2 β₀ K₁)| = 1` is enough. Checked numerically on
   26 December for mixed signs and for negative `β₀`.
 
-## A sharper Peierls bound in the plane (planned, 2026-12-26)
+## A sharper Peierls bound in the plane (superseded, 2026-12-30)
+
+`Ising.isingCriticalBeta_two_eq` gives the exact value `β_c(2) = ½ log (1 + √2)`, which implies both bounds below.
+The two steps are kept only as a route that does not use self-duality.
 
 **Target.** `0 < β_c(2) ≤ 0.88`: targets 5.2 and 5.3 of Tau Ceti's roadmap GibbsMeasuresAndTheIsingModel, after
 Friedli and Velenik, (3.40) and Exercise 3.21. LML has `β_c(d) ≤ ½ log (512 d²)` for every `d ≥ 2`
@@ -1272,12 +1275,34 @@ Duplicates and generalizations (29 December, after the continuity results):
 - [x] Bulk coefficients (30 December): the box theorem needs side `i` larger than the exponent of the
   variable of direction `i` only, not than the degree. So one cross section serves every longitudinal degree
   in a fixed transverse degree, which the bulk pole needs. The paper states the degree condition.
+- [x] Proposition A.1 (30 December): `Ising.exists_bulk_coeff_rational_with_pole` (`IsingBulkPole.lean`).
+  Tree sums of the smaller cross sections are carried into the large one by `IsingResonantEmbedding.lean`.
+  Kept: transverse dimension two (the sign of the product formula needs at most four bonds per site) and the
+  field `ℂ` (positivity at `exp (π i / r)`); other characteristic zero fields by an embedding, when needed.
+  Left for Theorem 2.1: apply `algebraicIndependent_of_forall_exists_pole`, then transfer to the other series.
+- [x] Duplicate pass (30 December): the order bound on the tree sum existed twice; kept
+  `Matrix.sum_trees_mem_pow`. The extension by zero norm lemma moved to `HammingSingle.lean`.
+  LeanExplore timed out, so Tau Ceti was searched in the local tree only.
+- [x] Theorem 2.1 for `F(p², u)` (30 December, `IsingHighTemperatureTranscendence.lean`), `p = tanh K₁`, `u = tanh K⊥` (the paper has `q = p²`; independence in the
+  `p` derivatives over `ℂ(p, u)` gives it in the `q` derivatives). Criterion:
+  `RatFunc.algebraicIndependent_of_forall_exists_pole` with `T j` the bulk coefficient of transverse degree
+  `2 j`, `n = 2 N + 1`, and `S` the primitive roots of unity of order `2 (N + 1)`.
+  1. Let `Ising.exists_pole_of_far_faces` take `dir : E → Fin r`. With `r = 1` both transverse directions share
+     one variable, so no positivity argument for a sum over monomials is needed.
+  2. Make public: below degree `2 m` the coefficients of `log μ` are rational and regular at `ζ`.
+  3. Define `T j : RatFunc ℚ`. The vacuum eigenvalue over `ℚ` maps to the one over `ℂ`.
+  4. A pole at `exp (π i / (N + 1))` of a rational function over `ℚ` gives a pole at every conjugate
+     (irreducibility of the cyclotomic polynomial).
+  5. Apply the criterion with `d / dp`.
+- [ ] Split `IsingResonantCoupling.lean` (over 880 lines).
 - [ ] Unify the three encodings of a bond step: `Pi.single a + Pi.single b` (`IsingResonantDegree.lean`), the
   edge incidence indicator (`IsingMinimalTransition.lean`), `δ[V, A]` (`IsingHighTemperatureTransfer.lean`).
 - [ ] Private helpers with one caller, made public at the second: `map_mem_map_idealOfVars_pow`,
   `mk_mem_span_prod`, `hammingNorm_subtype_add_subtype`.
-- [ ] Apply the criterion to the Ising series; `d/dq` on `RatFunc ℚ` extends from polynomials by
-  `TauCeti.Derivation.extendOfIsLocalization`. Then the transfer to the other series (Lemma 2.3).
+- [x] Apply the criterion to the Ising series.
+- [x] The transfer to the pressure and the two exponentials (2026-12-30, `RingTheory/PowerSeries/DifferentialJets.lean`,
+  `FieldTheory/DifferentialJets.lean`). Done for every differential extension; concrete for `exp (F - T 0)`.
+  Not constructed: a differential field containing the pressure `P` itself (it needs `log (1 - p²)` adjoined).
 - [ ] Generalizations kept for now, no caller: infinitely many series (apply the criterion to finite subfamilies);
   several commuting derivations (several transverse variables). Characteristic zero is needed
   (`MvPolynomial.exists_pderiv_ne_zero`).
@@ -1294,3 +1319,21 @@ Duplicates and generalizations (29 December, after the continuity results):
   no caller); an arbitrary lattice is already allowed in `coeff_aeval_sum_sq_trees_ne_zero` up to four
   bonds per site (more bonds give degree five and no product formula); spins in `ZMod 2` only (the
   boundary arguments use characteristic two).
+
+### Section 4 of Li, Li, Qi and Sun: the isotropic model (2026-12-31)
+
+- [x] Proposition 4.2, finite volume identity (`Combinatorics/EvenSubgraphDeterminant.lean`), for multigraphs.
+- [ ] Proposition 4.2, the limit: `G ^ 2 = (1 + z ^ 2) ^ 3 Φ (z / (1 + z ^ 2))` in `F₂⟦z⟧` from closed walks on the torus.
+- [x] Lemma 4.3, descent and reduction of linear dependence (`RingTheory/PowerSeries/LinearIndependent.lean`);
+  `PowerSeries.exists_polynomial_mul_eq_of_map` is now its two element case.
+- [ ] Theorems 4.1, 4.4 and 4.6: need the modular product for `G`, the cyclic Igusa tower and ramification
+  estimates. None of these is in Mathlib or Tau Ceti as far as searched; not started.
+
+Generalizations to do or record:
+
+- [ ] Edge weights in `det_halfEdge_eq_sum_even` (`z h` with `z (σ h) = z h`): the multivariate even subgraph
+  polynomial, which the anisotropic model needs. The vertex form then needs `z` constant on the edges of each class.
+- [ ] `natCast_card_matchings_fibers` as a statement in `ℕ` (the count is odd exactly when all fibers are even),
+  from which every ring of characteristic two follows.
+- [ ] Corollary of the two determinant identities for `SimpleGraph`, with half-edges `G.Dart`.
+- Kept: characteristic two in `det_eq_sum_matchings` (the cancellation of `π` against `π⁻¹` needs it).

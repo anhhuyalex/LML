@@ -4069,7 +4069,7 @@ $\sigma \in \{-1, 1\}^\iota$.
 \begin{theorem}[The logarithm on one cross section has a pole; Li--Li--Qi--Sun, first paper, proof of
   Proposition A.1]
   \label{thm:log_eigenvalue_pole}
-  \lean{Ising.exists_coeff_logOf_eigenvalue_first_residue,
+  \lean{Ising.exists_coeff_logOf_eigenvalue_first_residue, Ising.exists_coeff_logOf_eigenvalue_regular,
     TauCeti.RationalSpecialization.exists_eq_mul_coeff_logOf,
     TauCeti.RationalSpecialization.exists_mul_eq_of_regularEval_eq_zero}
   \leanok
@@ -4078,11 +4078,175 @@ $\sigma \in \{-1, 1\}^\iota$.
   of unity of order $m + 1$ and $D$ a transverse monomial of degree $2m$. As a series in the longitudinal
   variable $p$, the coefficient of $\log \mu$ at $D$ is the expansion of $f(p) / (1 - p^{m+1})$ with $f$ regular
   at $\zeta$, and $f(\zeta)$ is the coefficient at $D$ of $\sum_{|t| = m + 1} P_t^2$. This is the statement on one
-  cross section; the passage to the bulk is not formalized.
+  cross section; Theorem~\ref{thm:bulk_coefficient_pole} passes to the bulk.
 \end{theorem}
 \begin{proof}\leanok
   The coefficients of $\mu$ in degrees below $2m$ are regular at $\zeta$, since $(1 - p^{m+1}) \mu$ vanishes there.
   Hence in degree $2m$ the logarithm differs from $\mu$ by a regular function.
+\end{proof}
+
+\begin{lemma}[Tree sums on an induced region]
+  \label{lem:tree_sums_induced_region}
+  \lean{Matrix.exists_embeddings_of_positions, Matrix.sum_trees_extend,
+    Matrix.aeval_sum_sq_trees_of_embedding, Matrix.sum_trees_mem_pow, hammingNorm_extend_zero}
+  \leanok
+  \uses{thm:coupling_sum_trees}
+  Let a bond graph be embedded in another one as the graph induced on its sites. Then the sum $P_t$ over the all
+  odd spanning trees of a configuration $t$ of the small graph equals that of $t$ extended by zero. Hence the sum
+  of $P_t^2$ over the configurations of a given weight of the small graph is the sum over those of the large one
+  which vanish off its sites. Two boxes of a lattice with the bond directions form such a pair. (Elementary; not
+  stated in the sources.)
+\end{lemma}
+\begin{proof}\leanok
+  A spanning tree of the support of $t$ uses only bonds between sites of the small graph, and all of these are
+  bonds of the small graph.
+\end{proof}
+
+\begin{theorem}[The bulk coefficients have poles; Li--Li--Qi--Sun, first paper, Proposition A.1]
+  \label{thm:bulk_coefficient_pole}
+  \lean{Ising.exists_bulk_coeff_rational_with_pole, Ising.exists_bulk_coeff_pole, Ising.exists_pole_of_far_faces,
+    Ising.exists_caterpillar_grid, Ising.card_grid_bonds_le_four, Ising.sum_single_caterpillar_grid}
+  \leanok
+  \uses{thm:log_eigenvalue_pole, thm:box_difference_residue, lem:tree_sums_induced_region,
+    thm:ising_transverse_stabilization, thm:first_residue_grid_nonzero}
+  For the three dimensional lattice let $\mu_m$ be the vacuum eigenvalue of the cross section of sides
+  $m \in \mathbb{N}^2$, and let $n \ge 1$. There is a rational function $f(p) / (1 - p^{2n+2})$, with $f$ regular
+  and nonzero at $p = e^{\pi i / (n+1)}$, whose expansion is
+  $\sum_{T \subseteq \{1, 2\}} (-1)^{|T|} [w_1^{2n+2} w_2^{2n}] \log \mu_{m - 1_T}$
+  for every cross section with $m_1 > 2n + 2$ and $m_2 > 2n$. By
+  Theorem~\ref{thm:ising_transverse_stabilization} this is the bulk coefficient. The paper counts translation
+  classes of configurations; here one caterpillar in the far corner suffices, since all terms have the same sign.
+  Theorem~\ref{thm:ising_high_temperature_transcendence} deduces differential transcendence.
+\end{theorem}
+\begin{proof}\leanok
+  Theorem~\ref{thm:log_eigenvalue_pole} applies to each of the four cross sections with $m = 2n + 1$. By
+  Lemma~\ref{lem:tree_sums_induced_region} their residues are sums over configurations of the largest one which
+  vanish on some of its far faces, so the alternating sum is nonzero by Theorem~\ref{thm:box_difference_residue}.
+\end{proof}
+
+\begin{lemma}[Rational functions over a field extension]
+  \label{lem:rational_function_descent}
+  \lean{PowerSeries.exists_polynomial_mul_eq_of_map, RatFunc.exists_eq_map_of_coe_eq_map,
+    RatFunc.map_mem_regularSubring_of_isPrimitiveRoot, RatFunc.regularEval_map_ne_zero_of_isPrimitiveRoot,
+    RatFunc.coe_sum_neg_one_pow_mul, RatFunc.isUnit_one_sub_X_pow}
+  \leanok
+  Let $K$ be an extension of the field $k$. If the expansion of $f \in K(p)$ is a series with coefficients in $k$,
+  then $f \in k(p)$. If $g \in \mathbb{Q}(p)$ is regular, or regular and nonzero, at a primitive root of unity of
+  order $n$, then it is so at every primitive root of order $n$. (Standard.)
+\end{lemma}
+\begin{proof}\leanok
+  Apply a $k$-linear projection $K \to k$ to the coefficients of the equation between the denominator, the series
+  and the numerator. The second claim is the irreducibility of the cyclotomic polynomial.
+\end{proof}
+
+\begin{theorem}[Differential transcendence of the high temperature series; Li--Li--Qi--Sun, first paper,
+  Theorem 2.1]
+  \label{thm:ising_high_temperature_transcendence}
+  \lean{Ising.exists_differentiallyTranscendental_high_temperature, Ising.exists_coeff_logOf_box_regular,
+    Ising.isPrimitiveRoot_exp_pi_div}
+  \leanok
+  \uses{thm:bulk_coefficient_pole, lem:rational_function_descent, thm:pole_transcendence,
+    thm:ising_transverse_stabilization, thm:log_eigenvalue_pole}
+  Take the coupling $K_1$ along the first direction of $\mathbb{Z}^3$ and $K_\perp$ along the others, and put
+  $p = \tanh K_1$, $x = \tanh K_\perp$. There are rational functions $T_j \in \mathbb{Q}(p)$, $T_j$ being the
+  bulk coefficient of $x^{2j}$ in the logarithm of the sum over even subgraphs, and for $A, B \ge 0$ the series
+  $(u \partial_u)^a \partial_p^b \sum_n T_n u^n$, $a < A$, $b < B$, are algebraically independent over
+  $\mathbb{C}(p)[u]$. The paper differentiates in $q = p^2$, which this implies, and states the result for the
+  reduced pressure $F$, the pressure and their exponentials; only $F$ is treated here.
+\end{theorem}
+\begin{proof}\leanok
+  Give the two transverse directions one variable. Each $T_j$ is a four box difference of expansions of rational
+  functions over $\mathbb{C}$ with rational coefficients, hence lies in $\mathbb{Q}(p)$. For $n = 2N + 1$ the
+  earlier coefficients are regular and $T_n$ has a simple pole at $e^{\pi i / (N + 1)}$, hence at every
+  primitive root of unity of order $2 N + 2$. Apply the criterion from new poles.
+\end{proof}
+
+\begin{lemma}[Independence of jets passes to a differential extension, Li--Li--Qi--Sun Lemma 2.3 after Ritt]
+  \label{lem:differential_jets_transfer}
+  \lean{IntermediateField.algebraicIndependent_jets_of_mem_adjoin,
+    IntermediateField.card_le_of_isAlgebraic_adjoin,
+    IntermediateField.algebraicIndependent_of_forall_transcendental,
+    IntermediateField.derivation_mem_of_mem_adjoin, IntermediateField.derivation_mem_of_isAlgebraic}
+  \leanok
+  Let $L/K$ be fields of characteristic zero, let $\Delta_1, \dots, \Delta_d$, $d \ge 1$, be derivations of $L$
+  which preserve $K$, and let $J, H : \mathbb{N}^d \to L$ be jets: $\Delta_i J_\gamma = J_{\gamma + e_i}$ and the
+  same for $H$. Suppose that the $H_\gamma$ are algebraically independent over $K$ and that there is $k$ with
+  $H_{e_i} \in K(J_\delta : |\delta| \le k)$ for every $i$. Then the $J_\gamma$ are algebraically independent
+  over $K$.
+\end{lemma}
+\begin{proof}\leanok
+  A relation between the $J_\gamma$ has a leading index $\alpha$ for the degree lexicographic order, and
+  differentiating it shows that every $J_\gamma$ is algebraic over the jets of degree at most $N$ whose index is
+  not above $\alpha$. So the field of jets of degree at most $N + k$ has transcendence degree
+  $O\bigl((N + k)^{d-1}\bigr)$. It contains every $H_\gamma$ with $0 < |\gamma| \le N$, and their number grows
+  like $N^d$.
+\end{proof}
+
+\begin{theorem}[Transfer to differential extensions, after Li--Li--Qi--Sun Theorem 2.1 and Lemma 2.3]
+  \label{thm:ising_series_extensions}
+  \lean{IntermediateField.algebraicIndependent_iterate_of_apply_mem_adjoin,
+    PowerSeries.algebraicIndependent_jets_of_differential_extension,
+    PowerSeries.algebraicIndependent_jets_of_relations, PowerSeries.algebraicIndependent_jets_exp,
+    PowerSeries.mapCoeffsPowerSeries_exp_subst, Derivation.exists_commute_extension,
+    Derivation.algebraMap_mem_range_of_isFractionRing, Derivation.exists_int_coe_eq,
+    PowerSeries.exists_coe_eq_mapCoeffsPowerSeries,
+    Ising.exists_differentiallyTranscendental_exp_high_temperature}
+  \leanok
+  \uses{lem:differential_jets_transfer, thm:ising_high_temperature_transcendence}
+  Let $A$ be a differential field of characteristic zero, $\theta = u \partial_u$ and $D$ the derivation of
+  $A$ applied to every coefficient of $A[[u]]$. Let the jets $\theta^a D^b f$ of $f \in A[[u]]$ be algebraically
+  independent over $A[u]$, and let $y$ be an element of a differential field containing $A[[u]]$, with commuting
+  derivations extending $\theta$ and $D$. If for $E \in \{\theta, D\}$ either $Ey - Ef$ or $Ey / y - Ef$ lies in
+  $A(u)$, and $y \neq 0$, then the jets of $y$ are algebraically independent over $A[u]$. In particular so are
+  those of $\exp(f - f(0))$. Consequently the exponential of $F - T_0$, $F = \sum_n T_n u^n$ the series of
+  Theorem~\ref{thm:ising_high_temperature_transcendence}, is differentially transcendental in the same sense.
+  The pressure $P$ of the source differs from $F$ by terms whose derivatives lie in $\mathbb{C}(p)(u)$, so the
+  general statement applies to $P$ and to $\exp P$ in any differential field containing them.
+\end{theorem}
+\begin{proof}\leanok
+  The hypotheses say that $Ef$ lies in the field generated over $A(u)$ by $y$, $\theta y$ and $D y$, so
+  Lemma~\ref{lem:differential_jets_transfer} applies with $k = 1$. For the exponential, both
+  $D \exp g$ and $(\exp g) D g$ solve $h' = g' h$ with $h(0) = 0$ when $g(0) = 0$.
+\end{proof}
+
+\begin{theorem}[The even subgraph polynomial modulo two, Li--Li--Qi--Sun Proposition 4.2]
+  \label{thm:even_subgraph_determinant}
+  \lean{Matrix.det_halfEdge_eq_sum_even, Matrix.pow_mul_sum_even_eq_det_vertex,
+    Matrix.det_eq_sum_matchings, Equiv.Perm.sum_matchings_prod_add,
+    Equiv.Perm.natCast_card_matchings_fibers, Equiv.Perm.prod_eq_prod_filter_lt_sq,
+    Matrix.sub_eq_add_of_charTwo}
+  \leanok
+  Let $H$ be a finite set of half-edges, $\sigma$ a fixed point free involution of $H$ and $\iota : H \to V$
+  the vertex of a half-edge: a finite multigraph, loops allowed, with $e = |H| / 2$ edges. Let $D$ be its even
+  subgraph polynomial. In characteristic two,
+  \[ D(z)^2 = \det\bigl([k = \sigma h] + z ([\iota h = \iota k] + [h = k])\bigr)_{h, k \in H}, \]
+  \[ (1 + z^2)^{|V|} D(z)^2 = (1 + z^2)^{e} \det\bigl((1 + z^2) + z A + z^2 \Delta\bigr), \]
+  where $A_{vw} = \#\{h : \iota h = v, \iota \sigma h = w\}$ and $\Delta$ is the degree matrix. The source
+  treats finite simple graphs and goes through Pfaffians.
+\end{theorem}
+\begin{proof}\leanok
+  In characteristic two the determinant of a symmetric matrix with zero diagonal is the sum over the perfect
+  matchings of its index set, since $\pi$ and $\pi^{-1}$ cancel. Splitting each pair of a matching between
+  the two terms of the entry gives a sum over subsets $A \subseteq H$. The matchings within the vertices on
+  $A$ count $1$ modulo two exactly when every vertex meets $A$ evenly, and the matching along $\sigma$ on the
+  complement exists exactly when $A$ is $\sigma$-stable. The second identity follows by the
+  Weinstein--Aronszajn identity, first over $\mathbb{F}_2[z]$.
+\end{proof}
+
+\begin{lemma}[Descent and reduction of linear dependence, Li--Li--Qi--Sun Lemma 4.3]
+  \label{lem:series_independence_descent}
+  \lean{PowerSeries.linearIndependent_map_of_free,
+    PowerSeries.linearIndependent_of_linearIndependent_residue, PowerSeries.polynomial_smul_eq_coe_mul}
+  \leanok
+  Let $f_i \in R[[z]]$. If the $f_i$ are linearly independent over $R[z]$, then they are linearly independent
+  over $S[z]$ for every extension $S$ of $R$ which is free as an $R$-module. If $R$ is a valuation ring and the
+  reductions of the $f_i$ are linearly independent over $k[z]$, $k$ the residue field, then the $f_i$ are
+  linearly independent over $R[z]$. The source states the cases $\mathbb{Q} \subseteq \mathbb{C}$ and
+  $\mathbb{Z}_{(2)} \to \mathbb{F}_2$.
+\end{lemma}
+\begin{proof}\leanok
+  Apply the coordinates of a basis of $S$ to the coefficients of a relation. For the reduction, divide a
+  relation by a coefficient which divides all the others and reduce.
 \end{proof}
 
 \begin{lemma}[Minimal sets of the periodic square lattice]

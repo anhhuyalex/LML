@@ -95,10 +95,10 @@ private lemma sum_lintegral_sq_max_norm_sub_le
       (g (x i) - g y) ^ 2 := by
     have h1 := (Real.le_norm_self _).trans (g.le_of_opNorm_le hg (∑ j, update x i y j))
     have h2 : g (∑ j, update x i y j) = ‖∑ j, x j‖ - (g (x i) - g y) := by
-      rw [← hgx, ← Finset.add_sum_erase _ _ (Finset.mem_univ i),
-        ← Finset.add_sum_erase _ x (Finset.mem_univ i), update_self,
-        Finset.sum_congr rfl fun j hj => update_of_ne (Finset.ne_of_mem_erase hj) y x, map_add,
-        map_add]
+      simp only [← hgx, map_sum]
+      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i),
+        ← Finset.add_sum_erase _ (fun j => g (x j)) (Finset.mem_univ i), update_self,
+        Finset.sum_congr rfl fun j hj => by rw [update_of_ne (Finset.ne_of_mem_erase hj)]]
       ring
     rw [← sq_abs (g (x i) - g y)]
     refine pow_le_pow_left₀ (le_max_right _ _) (max_le ?_ (abs_nonneg _)) 2
@@ -163,7 +163,7 @@ theorem measureReal_integral_add_le_norm_sum_pi_le
       simpa only [neg_sub_neg] using
         sum_lintegral_sq_max_norm_sub_le h0 (fun g hg => hs.mono fun x hx => hx g hg) hx) ht
   have h8 : 4 * (2 * s) = 8 * s := by ring
-  rw [integral_neg, integral_const, probReal_univ, one_smul, h8] at h
+  simp only [integral_neg, integral_const, probReal_univ, one_smul, h8] at h
   refine (measureReal_mono fun x hx => ?_).trans h
   rw [Set.mem_ofPred_eq] at hx ⊢
   linarith only [hx]

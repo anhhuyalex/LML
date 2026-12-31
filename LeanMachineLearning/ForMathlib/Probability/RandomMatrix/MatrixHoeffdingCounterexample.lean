@@ -202,9 +202,9 @@ private lemma variance_norm_sum_entry (hκ : Fintype.card κ = 720) :
     norm_num
   have hFX : AEStronglyMeasurable (fun ω : Fin 4 ⊕ κ → ℝ × Fin 3 ↦ F fun i ↦ (ω (.inl i)).1) P :=
     (hFm.comp (by fun_prop)).aestronglyMeasurable
-  rw [variance_congr hae, variance_const_add hFX, ← hvar, ← hlaw.map_eq,
-    variance_map hFm.aemeasurable hlaw.aemeasurable]
-  rfl
+  rw [← hlaw.map_eq, variance_map hFm.aemeasurable hlaw.aemeasurable] at hvar
+  rw [variance_congr hae, variance_const_add hFX]
+  exact hvar
 
 omit [Fintype κ] [DecidableEq κ] in
 /-- The first four matrices, as functions of the random variable. -/
@@ -269,8 +269,8 @@ private lemma diagonal_mul_self_le {n : Type*} [Fintype n] [DecidableEq n] {v w 
     (h : ∀ p, |v p| ≤ w p) :
     (Matrix.diagonal fun p ↦ (v p : ℂ)) * (Matrix.diagonal fun p ↦ (v p : ℂ)) ≤
       (Matrix.diagonal fun p ↦ (w p : ℂ)) * (Matrix.diagonal fun p ↦ (w p : ℂ)) := by
-  rw [Matrix.le_iff, Matrix.diagonal_mul_diagonal, Matrix.diagonal_mul_diagonal,
-    Matrix.diagonal_sub, Matrix.posSemidef_diagonal_iff]
+  simp only [Matrix.le_iff, Matrix.diagonal_mul_diagonal, Matrix.diagonal_sub,
+    Matrix.posSemidef_diagonal_iff]
   intro p
   have := mul_self_le_mul_self (abs_nonneg _) (h p)
   rw [abs_mul_abs_self] at this

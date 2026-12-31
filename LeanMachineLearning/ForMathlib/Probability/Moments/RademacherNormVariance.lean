@@ -86,10 +86,12 @@ private lemma sum_max_sq_le (hs : ∀ g : StrongDual ℝ E, ‖g‖ ≤ 1 → �
       walsh {i} x * g (v i) := by
     have hb := (Real.le_norm_self _).trans
       (g.le_of_opNorm_le hg (∑ j, walsh {j} (x + Pi.single i 1) • v j))
-    rw [sum_walsh_singleton_add_single_smul, map_sub, map_nsmul, hgv, map_smul, smul_eq_mul,
-      nsmul_eq_mul, Nat.cast_ofNat, one_mul, ← sum_walsh_singleton_add_single_smul] at hb
-    simp only [RCLike.ofReal_real_eq_id, id_eq] at hb
-    linarith only [hb]
+    have hg2 : g (∑ j, walsh {j} (x + Pi.single i 1) • v j) =
+        ‖∑ j, walsh {j} x • v j‖ - 2 * (walsh {i} x * g (v i)) := by
+      rw [sum_walsh_singleton_add_single_smul, map_sub, hgv]
+      simp
+    rw [one_mul] at hb
+    linarith only [hb, hg2]
   have hw : |walsh {i} x| = 1 := by simp [walsh_singleton]
   calc _ ≤ |walsh {i} x * g (v i)| ^ 2 :=
         pow_le_pow_left₀ (le_max_right _ _) (max_le (hle.trans (le_abs_self _)) (abs_nonneg _)) 2
