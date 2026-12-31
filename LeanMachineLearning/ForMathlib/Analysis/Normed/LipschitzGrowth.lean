@@ -155,3 +155,27 @@ theorem LipschitzWith.smulRight_of_norm_le {α E F : Type*} [PseudoMetricSpace �
   have h := hf.bilinear_of_norm_le (StrongDual.smulRightL ℝ E F) hg hBf hBg
   refine h.weaken (mul_le_of_le_one_left zero_le ?_)
   exact ContinuousLinearMap.opNorm_le_bound₂ _ zero_le_one fun c v => by simp
+
+/-- A finite sum of fixed vectors with bounded Lipschitz coefficients is bounded and Lipschitz. -/
+theorem exists_lipschitzWith_sum_smul_const {α κ E : Type*} [PseudoMetricSpace α]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] (s : Finset κ) {f : κ → α → ℝ}
+    (hf : ∀ k ∈ s, ∃ B Λ : ℝ≥0, LipschitzWith Λ (f k) ∧ ∀ x, ‖f k x‖ ≤ B) (e : κ → E) :
+    ∃ B Λ : ℝ≥0, LipschitzWith Λ (fun x => ∑ k ∈ s, f k x • e k) ∧
+      ∀ x, ‖∑ k ∈ s, f k x • e k‖ ≤ B := by
+  induction s using Finset.cons_induction_on with
+  | empty => exact ⟨0, 0, by simp, by simp⟩
+  | cons k s hk ih =>
+    obtain ⟨B, Λ, h1, h2⟩ := ih fun k hk => hf k (Finset.mem_cons_of_mem hk)
+    obtain ⟨B', Λ', h3, h4⟩ := hf k (Finset.mem_cons_self k s)
+    refine ⟨B' * ‖e k‖₊ + B, Λ' * ‖e k‖₊ + Λ, ?_, fun x => ?_⟩
+    · simp only [Finset.sum_cons]
+      refine LipschitzWith.add (.of_dist_le_mul fun x y => ?_) h1
+      rw [dist_eq_norm, ← sub_smul, norm_smul, ← dist_eq_norm]
+      push_cast
+      rw [mul_right_comm]
+      exact mul_le_mul_of_nonneg_right (h3.dist_le_mul x y) (norm_nonneg _)
+    · rw [Finset.sum_cons]
+      refine (norm_add_le _ _).trans ?_
+      push_cast
+      rw [norm_smul]
+      exact add_le_add (mul_le_mul_of_nonneg_right (h4 x) (norm_nonneg _)) (h2 x)

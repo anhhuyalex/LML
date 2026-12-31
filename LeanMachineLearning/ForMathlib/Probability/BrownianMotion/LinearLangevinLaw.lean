@@ -72,7 +72,7 @@ private lemma posSemidef_langevin_covariance (hW : IsPreBrownianVector W P)
       rw [← Matrix.exp_transpose, transpose_smul, transpose_neg]
     rw [of_apply, hx, hx, hW.covariance_langevin_lyapunov hC le_rfl i j (hf i) (hf j), sub_self,
       zero_smul, exp_zero, Matrix.one_mul, hT]
-  exact ⟨h, h ▸ posSemidef_covariance_matrix hg⟩
+  exact ⟨h, h ▸ posSemidef_covariance fun i => (hg.eval i).memLp_two⟩
 
 /-- **The law of a linear Langevin process at a fixed time** is the centred Gaussian with
 covariance `C - e^(-t A) C e^(-t Aᵀ)`, where `A C + C Aᵀ = 2 Bm Bmᵀ`. -/

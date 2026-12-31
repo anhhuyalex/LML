@@ -21,7 +21,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.SeriesWithinSet
 import LeanMachineLearning.ForMathlib.Analysis.Cesaro
 import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
-import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidefPowerSeries
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
 import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramArrayLaw
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CovarianceDependence
@@ -246,7 +246,7 @@ theorem tendsto_integral_overlap_pow_and_defect {p : ℕ} (hp : p ≠ 0) (hcp : 
     ((hcN N).update p 0) N
   have hC : ∀ N, (C N).PosSemidef := fun N =>
     (Matrix.posSemidef_of_const_mul_dotProduct (fun (σ : Fin N → ℤˣ) i => ((σ i : ℤ) : ℝ))
-      (c := (N : ℝ)⁻¹) (by positivity)).map_pow p
+      (c := (N : ℝ)⁻¹) (by positivity)).hadamard_pow p
   have hC1 : ∀ᶠ N in atTop, ∀ σ, C N σ σ = 1 := (eventually_gt_atTop 0).mono fun N hN σ => by
     exact (congrArg (· ^ p) (inv_mul_units_dotProduct_self (by simp) (by positivity) σ)).trans
       (one_pow p)

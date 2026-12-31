@@ -20,6 +20,7 @@ Gibbs covariance.
 * `ProbabilityTheory.exists_hasLipschitzHessian_log_integral_exp_clm`
 * `ProbabilityTheory.fderiv_log_integral_exp_clm`
 * `ProbabilityTheory.fderiv_fderiv_log_integral_exp_clm`
+* `ProbabilityTheory.fderiv_fderiv_log_integral_exp_clm_self_nonneg`: convexity.
 -/
 
 public section
@@ -101,5 +102,19 @@ theorem fderiv_fderiv_log_integral_exp_clm (x u w : E) :
     (fun x => by simpa only [one_mul] using integrable_exp_clm_apply hv hD x)
     fun x => by simpa only [fderiv_fderiv_clm] using aestronglyMeasurable_const]
   simp [fderiv_clm]
+
+/-- The logarithm of a partition function with linear energies is convex: its second derivative is
+the Gibbs variance of the energies. -/
+theorem fderiv_fderiv_log_integral_exp_clm_self_nonneg (x u : E) :
+    0 ≤ fderiv ℝ (fderiv ℝ fun x => Real.log (∫ ω, Real.exp (v ω x) ∂ρ)) x u u := by
+  have := isProbabilityMeasure_tilted (integrable_exp_clm_apply hv hD x)
+  have h : MemLp (fun ω => v ω u) 2 (ρ.tilted fun ω => v ω x) :=
+    .of_bound ((ContinuousLinearMap.apply ℝ ℝ u).continuous.comp_aestronglyMeasurable
+      (hv.mono_ac (tilted_absolutelyContinuous _ _))) (D * ‖u‖)
+      (ae_of_all _ fun ω => ContinuousLinearMap.le_of_opNorm_le _ (hD ω) u)
+  have h' := variance_nonneg (fun ω => v ω u) (ρ.tilted fun ω => v ω x)
+  rw [variance_eq_sub h] at h'
+  simp only [fderiv_fderiv_log_integral_exp_clm hv hD, ← pow_two]
+  exact h'
 
 end ProbabilityTheory
