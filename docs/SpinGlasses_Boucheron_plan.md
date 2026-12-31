@@ -59,7 +59,7 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 7.1, 7.2, 7.4 | LML: `Concentration/Isoperimetry.lean` |
 | 7.5 | Tau Ceti: `BrunnMinkowski/Isoperimetric.lean` |
 | 7.7, 7.8 and 7.6 for the size of a ball | done, 7.8 corrected (false for increasing sets): `Combinatorics/SetFamily/WeightedVertexIsoperimetry.lean` for any nonnegative weights over an ordered field, `Probability/Combinatorics/HypercubeVertexIsoperimetry.lean` for unequal success probabilities |
-| 7.6 for every cardinality (simplicial order, Exercises 7.11–7.13) | open |
+| 7.6 for every cardinality (simplicial order, Exercises 7.11–7.13) | done: `Combinatorics/SetFamily/VertexIsoperimetry.lean`, with `HammingNeighbourhood.lean` and `SimplicialOrder.lean`; any linearly ordered index type, any finite set, any distance. Kept: the counting measure, because the minimal families depend on it |
 | 7.9–7.12 | LML: `Concentration/ConvexDistance/`; Tau Ceti: `Concentration/Talagrand.lean` |
 | 7.9 for arbitrary probability spaces | done: `Concentration/ConvexDistance/Product.lean`; different factors, null measurable set, no measurability of the distance |
 | 7.13 | done: `Probability/Combinatorics/BinPacking.lean`, from the general tail bound `ConvexDistance.measureReal_mul_measureReal_le_add`. Kept: sizes in `[0, 1]`, because the capacity is `1` |

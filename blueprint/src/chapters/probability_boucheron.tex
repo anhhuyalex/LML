@@ -1651,7 +1651,7 @@ $d\ge\kappa\varepsilon^{-2}\big(\gamma(T)^2+\log\frac2\delta\big)$ with a univer
 
 \section{Vertex isoperimetry in the hypercube (Section~7.3)}\label{sec:boucheron:harper}
 
-Let $S$ be a finite set with $n$ elements. Points of the hypercube are subsets $t\subseteq S$, and the Hamming distance is $|t\mathbin{\triangle} u|$. For a family $\mathcal A$ of subsets of $S$ let $\mathcal A^{(r)}$ be the family of the sets at distance at most $r$ from $\mathcal A$, and let $\partial_V\mathcal A=\mathcal A^{(1)}\setminus\mathcal A$ be the vertex boundary. The book proves none of the statements in this section. It refers to Harper and to Bollob\'as and Leader. The proof here is a direct induction. It gives the inequality for the sizes of balls, with linear interpolation between them, but not the optimal value for every cardinality that Theorem~7.6 of the book states with the simplicial order.
+Let $S$ be a finite set with $n$ elements. Points of the hypercube are subsets $t\subseteq S$, and the Hamming distance is $|t\mathbin{\triangle} u|$. For a family $\mathcal A$ of subsets of $S$ let $\mathcal A^{(r)}$ be the family of the sets at distance at most $r$ from $\mathcal A$, and let $\partial_V\mathcal A=\mathcal A^{(1)}\setminus\mathcal A$ be the vertex boundary. The book proves none of the statements in this section. It refers to Harper and to Bollob\'as and Leader, and it describes a proof of Theorem~7.6 in Exercises~7.11--7.13. There are two results here. The first one is a direct induction for weighted counts. It gives the inequality for the sizes of balls, with linear interpolation between them. The second one is Theorem~7.6 for families of every size, at the end of the section.
 
 Let $p_i,q_i\ge0$ for $i\in S$. The weight of $t$ is $w(t)=\prod_{i\in t}p_i\prod_{i\in S\setminus t}q_i$. Let $M_k$ be the total weight of the sets with $k$ elements, and $F_k=M_0+\dots+M_{k-1}$. For $q_i=1-p_i$ this is a product measure and $M_k=\mathbb P(N=k)$ for the number $N$ of successes. For $p_i=q_i=1$ it is the counting measure and $M_k=\binom nk$.
 
@@ -1707,6 +1707,87 @@ Let the random set $t$ contain the elements $i\in S$ independently with probabil
   \uses{thm:boucheron:weighted-harper}
 Take $q_i=1-p_i$ in Theorem~\ref{thm:boucheron:weighted-harper}.
 \end{proof}
+
+\begin{definition}[The simplicial order]\label{def:boucheron:simplicial-order}
+  \lean{Finset.simplicialKey, Finset.simplicialKey_def, Finset.simplicialKey_injective, Finset.simplicialKey_lt_iff}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Section~7.3}
+Let the elements of $S$ be linearly ordered. For $t,u\subseteq S$ let $t\prec u$ if $|t|<|u|$, or if $|t|=|u|$, $t\ne u$, and the largest element of $t\mathbin{\triangle}u$ belongs to $t$. A family $\mathcal S$ of subsets of $S$ is an \emph{initial segment} if $u\prec t\in\mathcal S$ and $u\subseteq S$ imply $u\in\mathcal S$.
+\end{definition}
+
+The book uses the smallest element in place of the largest one. This is the same order after reversing the order of $S$. The balls $\{|t|<k\}$ are initial segments.
+
+\begin{lemma}[Initial segments]\label{lem:boucheron:initial-segments}
+  \lean{Finset.exists_initSeg_card_eq, Finset.subset_total_of_initSeg, Finset.sum_lt_sum_of_initSeg}
+  \leanok
+\litsource{Not stated in Boucheron--Lugosi--Massart; used in Exercises~7.11 and~7.12}
+Let a finite set $P$ be ordered by an injective map to a linear order. There is an initial segment of $P$ of every size up to $|P|$, and of two initial segments one contains the other. If $g$ is strictly increasing on $P$ and $\mathcal S$ is an initial segment, then $\sum_{t\in\mathcal S}g(t)<\sum_{t\in\mathcal T}g(t)$ for every other $\mathcal T\subseteq P$ of the same size.
+\end{lemma}
+\begin{proof}
+  \leanok
+For the last claim, every element of $\mathcal S\setminus\mathcal T$ is before every element of $\mathcal T\setminus\mathcal S$, and the two sets have the same size.
+\end{proof}
+
+\begin{lemma}[Neighbourhoods of initial segments]\label{lem:boucheron:initial-segment-neighbourhood}
+  \lean{Finset.mem_filter_symmDiff_le_one_of_simplicialKey_lt}
+  \leanok
+  \uses{def:boucheron:simplicial-order}
+\litsource{Not stated in Boucheron--Lugosi--Massart; used in Exercise~7.11}
+If $\mathcal S$ is an initial segment of the simplicial order, then $\mathcal S^{(1)}$ is one too.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $t=v\cup\{a\}$ with $v\in\mathcal S$ and $a\notin v$, and let $u\prec t$ with $v\preceq u$. If $|u|=|v|$, remove any element from $u$. The result is before $v$. If $|u|=|v|+1$, remove the smallest element of $u$. The result is before $t\setminus\{a\}=v$ or equal to it.
+\end{proof}
+
+\begin{lemma}[Neighbourhoods and one coordinate]\label{lem:boucheron:neighbourhood-halves}
+  \lean{Finset.nonMemberSubfamily_filter_symmDiff_le_one, Finset.memberSubfamily_filter_symmDiff_le_one, Finset.filter_symmDiff_le_add_one, Finset.union_filter_symmDiff_eq_one}
+  \leanok
+\litsource{Not stated in Boucheron--Lugosi--Massart; used in Exercise~7.11}
+Let $a\in S$, and let $\mathcal A_0=\{t\in\mathcal A:a\notin t\}$ and $\mathcal A_1=\{t\setminus\{a\}:a\in t\in\mathcal A\}$, as families of subsets of $S\setminus\{a\}$. Then
+\[
+(\mathcal A^{(1)})_0=(\mathcal A_0)^{(1)}\cup\mathcal A_1,\qquad(\mathcal A^{(1)})_1=(\mathcal A_1)^{(1)}\cup\mathcal A_0 .
+\]
+Moreover, $\mathcal A^{(r+1)}=(\mathcal A^{(r)})^{(1)}$ and $\mathcal A^{(1)}=\mathcal A\cup\partial_V\mathcal A$.
+\end{lemma}
+\begin{proof}
+  \leanok
+A set without $a$ at distance at most $1$ from $u\ni a$ is $u\setminus\{a\}$.
+\end{proof}
+
+\begin{theorem}[Harper's vertex isoperimetric theorem]\label{thm:boucheron:harper}
+  \lean{Finset.card_filter_symmDiff_le_one_le_of_initSeg, Finset.card_filter_symmDiff_le_le_of_initSeg, Finset.card_filter_symmDiff_eq_one_le_of_initSeg}
+  \leanok
+  \uses{def:boucheron:simplicial-order}
+\litsource{Boucheron--Lugosi--Massart, Theorem~7.6 (Harper, 1966); for distance $r$ see the text before Corollary~7.7}
+Let $\mathcal S$ be an initial segment of the simplicial order on the subsets of $S$, and let $\mathcal A$ be a family of subsets of $S$. If $|\mathcal S|\le|\mathcal A|$, then $|\mathcal S^{(r)}|\le|\mathcal A^{(r)}|$ for all $r\ge0$. If $|\mathcal S|=|\mathcal A|$, then $|\partial_V\mathcal S|\le|\partial_V\mathcal A|$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:boucheron:initial-segments, lem:boucheron:initial-segment-neighbourhood, lem:boucheron:neighbourhood-halves}
+This follows Exercises~7.11--7.13 of the book. The other statements follow from the one for $|\mathcal S|=|\mathcal A|$ and $r=1$, by Lemma~\ref{lem:boucheron:initial-segment-neighbourhood} and Lemma~\ref{lem:boucheron:neighbourhood-halves}. Use induction on $S$.
+
+\emph{Compression.} Let $a\in S$ and let $\mathcal C$ be the family for which $\mathcal C_0$ and $\mathcal C_1$ are the initial segments with $|\mathcal C_0|=|\mathcal A_0|$ and $|\mathcal C_1|=|\mathcal A_1|$. The families $(\mathcal C_0)^{(1)}$ and $\mathcal C_1$ are initial segments, so one contains the other. By the induction hypothesis
+\[
+|(\mathcal C^{(1)})_0|=\max\big(|(\mathcal C_0)^{(1)}|,|\mathcal C_1|\big)\le\max\big(|(\mathcal A_0)^{(1)}|,|\mathcal A_1|\big)\le|(\mathcal A^{(1)})_0| .
+\]
+The same holds for the other half, so $|\mathcal C^{(1)}|\le|\mathcal A^{(1)}|$.
+
+\emph{Iteration.} Let $g(t)$ be the number of subsets of $S$ before $t$. Among the families $\mathcal B$ with $|\mathcal B|=|\mathcal A|$ and $|\mathcal B^{(1)}|\le|\mathcal A^{(1)}|$ take one with the smallest sum $\sum_{t\in\mathcal B}g(t)$. By the first step and Lemma~\ref{lem:boucheron:initial-segments}, $\mathcal B_0$ and $\mathcal B_1$ are initial segments for every $a\in S$.
+
+\emph{Conclusion.} Let $x\prec y$ with $y\in\mathcal B$ and $x\notin\mathcal B$. No $a\in S$ belongs to both sets or to neither, so $x=S\setminus y$. Hence there is at most one such pair, $y$ is the next set after $x$, and $\mathcal B'=(\mathcal B\setminus\{y\})\cup\{x\}$ is the initial segment of size $|\mathcal A|$. Let $m$ be the smallest element of $S$.
+\begin{itemize}
+\item If $m\in x$, then $\mathcal B'^{(1)}\subseteq\mathcal B^{(1)}$. Indeed, $x$ and its neighbour $x\cup\{j\}$ are neighbours of $x\setminus\{m\}$ and $(x\cup\{j\})\setminus\{m\}$, which are before $x$, and $x\setminus\{j\}$ is itself before $x$.
+\item If $m\notin x$, then $y=\{m\}$ and $|x|\le1$. For $x=\emptyset$ this holds because $\{m\}$ comes after $x$. Otherwise let $w$ be $x$ with its smallest element replaced by $m$. It comes after $x$, so $y\preceq w$ and $|y|=|x|$. If $x$ had a second element, then comparing $y$ with $x$ and with $w$ would give a contradiction. Therefore $\mathcal B^{(1)}$ contains all subsets of $S$.
+\end{itemize}
+\end{proof}
+
+\begin{remark}[The last step in Exercise~7.13 of the book]\label{rem:boucheron:harper-exercise}
+  \lean{Finset.card_filter_symmDiff_eq_one_eq_of_fin_two}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~7.13}
+The book describes the families that no compression changes and that are not initial segments. It says that they have a larger boundary than the initial segment of the same size. For $n\le2$ the boundaries are equal. Take $S=\{0,1\}$ with $\mathcal B=\{\emptyset,\{0\}\}$ and $\mathcal S=\{\emptyset,\{1\}\}$. Both boundaries have two elements. The theorem needs only that the boundary is not smaller.
+\end{remark}
 
 \begin{remark}[Theorem~7.8 of the book is false as printed]\label{rem:boucheron:harper-counterexample}
   \lean{ProbabilityTheory.exists_isUpperSet_boundary_lt}
@@ -3205,6 +3286,7 @@ $F=\{0,-x\}$. Then $M=0$ and $Z=X$, but $(Z-\mathbb EZ)_+$ is not zero.
 \item Theorem~6.28: the range $\lambda<1/K$ of the first bound must be $\lambda\le K$ for $K<1$; see Remark~\ref{rem:boucheron:variance-proxy-conditions}.
 \item Theorem~6.29: the condition $W\ge0$ is missing; see Remark~\ref{rem:boucheron:variance-proxy-conditions}.
 \item Theorem~5.10: ``$A\subset\mathbb R^d$'' must be ``$A\subset\mathbb R^D$'', because $W$ is defined on $\mathbb R^D$.
+\item Exercise~7.13: the exceptional sets have a boundary that is not smaller, but for $n\le2$ it is not larger; see Remark~\ref{rem:boucheron:harper-exercise}.
 \item Theorem~7.8 is false for increasing sets, and with an inequality between the probabilities. It holds for decreasing sets, see Remark~\ref{rem:boucheron:harper-counterexample}.
 \item Proof of Theorem~9.8: the claim that $y\log y\le2^{k-1}$ implies $y\le2^k/k$ is false for $2\le k\le13$. The theorem is correct, with a smaller constant; see Remark~\ref{rem:boucheron:quantile-spacing}.
 \item After Corollary~9.12: the sum of the squared influences of the simple majority tends to $2/\pi$ and not to $(2/\pi)^2$; see Remark~\ref{rem:boucheron:majority-squared-influences}.
