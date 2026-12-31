@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.FieldTheory.RatFuncBaseChange
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingBulkCoefficients
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingResonantEmbedding
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingResonantGrid
@@ -22,6 +23,7 @@ coefficients of `log Z`, as a series in the longitudinal variable `p`, form a ra
 ## Main results
 
 * `Ising.exists_pole_of_far_faces`: the pole of an alternating sum over regions of a bond graph.
+* `Ising.exists_coeff_logOf_box_regular`: the coefficients of one box below the first resonance.
 * `Ising.exists_bulk_coeff_pole`, `Ising.exists_bulk_coeff_rational_with_pole`: the bulk
   coefficients form such a rational function.
 
@@ -73,36 +75,14 @@ local macro "𝕋[" g:term ", " m:term "]" : term =>
 local macro "ζ[" n:term "]" : term =>
   `(Complex.exp (Real.pi * Complex.I / (($n + 1 : ℕ) : ℂ)))
 
-private lemma isPrimitiveRoot_exp_pi_div (n : ℕ) : IsPrimitiveRoot ζ[n] (2 * (n + 1)) := by
+/-- `exp (π i / (n + 1))` is a primitive root of unity of order `2 * (n + 1)`. -/
+theorem isPrimitiveRoot_exp_pi_div (n : ℕ) :
+    IsPrimitiveRoot (Complex.exp (Real.pi * Complex.I / ((n + 1 : ℕ) : ℂ))) (2 * (n + 1)) := by
   have h := Complex.isPrimitiveRoot_exp (2 * (n + 1)) (by omega)
   convert h using 2
   push_cast
   have : ((n : ℂ) + 1) ≠ 0 := Nat.cast_add_one_ne_zero n
   field_simp
-
-/-- A rational combination of functions which expand to series expands to the combination. -/
-private lemma coe_sum_div_eq_mk {ζ : ℂ} (f : Finset (Fin 2) →
-    TauCeti.RationalSpecialization.regularSubring ζ) (k : ℕ)
-    (g : Finset (Fin 2) → ℕ → ℂ)
-    (hf : ∀ T, (((f T : RatFunc ℂ) / (1 - RatFunc.X ^ k) : RatFunc ℂ) : ℂ⸨X⸩) =
-      (PowerSeries.mk (g T) : PowerSeries ℂ)) :
-    ((((∑ T : Finset (Fin 2), (-1) ^ #T * f T : TauCeti.RationalSpecialization.regularSubring ζ) :
-          RatFunc ℂ) / (1 - RatFunc.X ^ k) : RatFunc ℂ) : ℂ⸨X⸩) =
-      (PowerSeries.mk fun N ↦ ∑ T : Finset (Fin 2), (-1) ^ #T * g T N : PowerSeries ℂ) := by
-  have hmk : (PowerSeries.mk fun N ↦ ∑ T : Finset (Fin 2), (-1) ^ #T * g T N : PowerSeries ℂ) =
-      ∑ T : Finset (Fin 2), (-1) ^ #T * PowerSeries.mk (g T) := by
-    ext N
-    rw [PowerSeries.coeff_mk, map_sum]
-    refine sum_congr rfl fun T _ ↦ ?_
-    rw [show ((-1 : PowerSeries ℂ) ^ #T) = PowerSeries.C ((-1) ^ #T) by simp,
-      PowerSeries.coeff_C_mul, PowerSeries.coeff_mk]
-  change algebraMap (RatFunc ℂ) ℂ⸨X⸩ _ = HahnSeries.ofPowerSeries ℤ ℂ _
-  simp only [hmk, AddSubmonoidClass.coe_finsetSum, div_eq_mul_inv, sum_mul, map_sum]
-  refine sum_congr rfl fun T _ ↦ ?_
-  rw [MulMemClass.coe_mul, SubmonoidClass.coe_pow, NegMemClass.coe_neg, OneMemClass.coe_one,
-    mul_assoc, ← div_eq_mul_inv, map_mul, map_mul, map_pow, map_pow, map_neg, map_neg, map_one,
-    map_one]
-  exact congrArg _ (hf T)
 
 /-- The residue of a region off some faces is the sum over the configurations of the large one
 which vanish on these faces. -/
@@ -175,8 +155,12 @@ theorem exists_pole_of_far_faces {n r : ℕ} (hn : 1 ≤ n) {V E : Type*} [Finit
     exact exists_coeff_logOf_eigenvalue_first_residue (m := 2 * n + 1) (by omega) (a' T) (b' T)
       (dir' T) hζ hv.choose_spec.1 hv.choose_spec.2 hDdeg
   choose f hf hfR using hf
-  refine ⟨∑ T : Finset (Fin 2), (-1) ^ #T * f T, coe_sum_div_eq_mk f (2 * (n + 1))
-    (fun T N ↦ MvPowerSeries.coeff (Finsupp.cons N D) (logOf (μ T))) hf, ?_⟩
+  refine ⟨∑ T : Finset (Fin 2), (-1) ^ #T * f T, ?_, ?_⟩
+  · have h := RatFunc.coe_sum_neg_one_pow_mul (univ : Finset (Finset (Fin 2))) card
+      (fun T ↦ (f T : RatFunc ℂ) / (1 - RatFunc.X ^ (2 * (n + 1))))
+      (fun T N ↦ MvPowerSeries.coeff (Finsupp.cons N D) (logOf (μ T))) fun T _ ↦ hf T
+    simpa only [AddSubmonoidClass.coe_finsetSum, MulMemClass.coe_mul, SubmonoidClass.coe_pow,
+      NegMemClass.coe_neg, OneMemClass.coe_one, div_eq_mul_inv, sum_mul, mul_assoc] using h
   have key := Matrix.sum_neg_one_pow_coeff_aeval_sum_sq_trees_ne_zero a b dir
     (fun v ↦ by simpa [← Set.ncard_coe_finset] using hdeg v) hn s t hinj h w hh hw Φ hΦ
   rw [← hD] at key
@@ -358,6 +342,23 @@ private lemma exists_box_data {r : ℕ} (g : Fin 2 → Fin r) (m : Fin 2 → ℕ
   generalize E[m] = B at hμ hB
   generalize V[m] = W at hμ hW hB
   exact exists_abstract_data g W B hB _ hW hμ
+
+/-- **Below the first resonance the coefficients of one cross section are regular**: for `ζ` a
+primitive root of unity of order `k + 1` and `D` of degree less than `2 * k`, the series in the
+longitudinal variable of the coefficient of `log μ` at `D` expands a rational function which is
+regular at `ζ`. -/
+theorem exists_coeff_logOf_box_regular {r k : ℕ} (g : Fin 2 → Fin r) (m : Fin 2 → ℕ)
+    {μ : MvPowerSeries (Fin (r + 1)) ℂ}
+    (hμ : ∃ v : (V[m] → ZMod 2) → MvPowerSeries (Fin (r + 1)) ℂ,
+      v 0 = 1 ∧ 𝕋[g, m].mulVec v = μ • v)
+    (hk : 1 ≤ k) {ζ : ℂ} (hζ : IsPrimitiveRoot ζ (k + 1)) {D : Fin r →₀ ℕ}
+    (hD : D.degree < 2 * k) :
+    ∃ f : TauCeti.RationalSpecialization.regularSubring ζ,
+      ((f : RatFunc ℂ) : ℂ⸨X⸩) =
+        (PowerSeries.mk fun N ↦ MvPowerSeries.coeff (Finsupp.cons N D) (logOf μ) :
+          PowerSeries ℂ) := by
+  obtain ⟨V, E, _, _, _, pos, a, b, dir, -, -, -, -, -, w, hw0, hw⟩ := exists_box_data g m hμ
+  exact exists_coeff_logOf_eigenvalue_regular hk a b (fun e ↦ g (dir e)) hζ hw0 hw hD
 
 /-- **The bulk coefficients of the three-dimensional Ising model have poles** (Li, Li, Qi and Sun,
 Proposition A.1). Let `μ m` be the vacuum eigenvalues of the transfer matrices of the cross

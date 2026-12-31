@@ -14,6 +14,7 @@ public import TauCeti.FieldTheory.RatFunc.Specialization
 
 ## Main results
 
+* `RatFunc.coe_sum_neg_one_pow_mul`: the expansion of a signed sum.
 * `PowerSeries.exists_polynomial_mul_eq_of_map`, `RatFunc.exists_eq_map_of_coe_eq_map`: a rational
   function over a field extension whose Laurent expansion has coefficients in the base field is
   defined over the base field.
@@ -85,6 +86,23 @@ namespace RatFunc
 private lemma coe_algebraMap_polynomial {F : Type*} [Field F] (p : F[X]) :
     ((algebraMap F[X] (RatFunc F) p : RatFunc F) : F⸨X⸩) = ((p : F⟦X⟧) : F⸨X⸩) :=
   (RatFunc.coe_coe p).symm
+
+/-- A signed sum of rational functions expands to the signed sum of their expansions. -/
+theorem coe_sum_neg_one_pow_mul {F α : Type*} [Field F] (s : Finset α) (e : α → ℕ)
+    (f : α → RatFunc F) (g : α → ℕ → F)
+    (h : ∀ i ∈ s, (f i : F⸨X⸩) = (PowerSeries.mk (g i) : F⟦X⟧)) :
+    ((∑ i ∈ s, (-1) ^ e i * f i : RatFunc F) : F⸨X⸩) =
+      (PowerSeries.mk fun n ↦ ∑ i ∈ s, (-1) ^ e i * g i n : F⟦X⟧) := by
+  have hmk : (PowerSeries.mk fun n ↦ ∑ i ∈ s, (-1) ^ e i * g i n : F⟦X⟧) =
+      ∑ i ∈ s, (-1) ^ e i * PowerSeries.mk (g i) := by
+    refine PowerSeries.ext fun n ↦ ?_
+    rw [PowerSeries.coeff_mk, map_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [show ((-1 : F⟦X⟧) ^ e i) = PowerSeries.C ((-1) ^ e i) by simp, PowerSeries.coeff_C_mul,
+      PowerSeries.coeff_mk]
+  change algebraMap (RatFunc F) F⸨X⸩ _ = HahnSeries.ofPowerSeries ℤ F _
+  simp only [hmk, map_sum, map_mul, map_pow, map_neg, map_one]
+  exact Finset.sum_congr rfl fun i hi ↦ congrArg _ (h i hi)
 
 /-- A quotient of polynomials expands to a series which solves the linear equation. -/
 private lemma coe_div_eq_of_mul_eq {F : Type*} [Field F] (p q : F[X]) (hq : q ≠ 0) (t : F⟦X⟧)

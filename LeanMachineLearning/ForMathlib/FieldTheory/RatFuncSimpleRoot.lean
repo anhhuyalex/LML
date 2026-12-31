@@ -96,3 +96,11 @@ theorem exists_eq_mul_coeff_logOf {σ : Type*} [CharZero K] {p : K[X]} (hp : p.I
   · rw [map_add, map_mul, hc0, zero_mul, add_zero, hyP]
 
 end TauCeti.RationalSpecialization
+
+/-- `1 - X ^ n` is a unit of the rational functions for `n ≠ 0`. -/
+theorem RatFunc.isUnit_one_sub_X_pow {K : Type*} [Field K] {n : ℕ} (hn : n ≠ 0) :
+    IsUnit (1 - RatFunc.X ^ n : RatFunc K) := by
+  refine (sub_ne_zero.2 fun h ↦ hn ?_).isUnit
+  have : (Polynomial.X ^ n : Polynomial K) = 1 :=
+    RatFunc.algebraMap_injective K (by simpa using h.symm)
+  simpa using congrArg Polynomial.natDegree this

@@ -49,14 +49,6 @@ namespace Ising
 variable {V E k A : Type*} [Fintype V] [DecidableEq V] [Fintype E] [Field k] [CommRing A]
   [Algebra k A] {r N : ℕ}
 
-/-- `1 - X ^ n` is a unit of the rational functions for `n ≠ 0`. -/
-private lemma isUnit_one_sub_X_pow {n : ℕ} (hn : n ≠ 0) :
-    IsUnit (1 - RatFunc.X ^ n : RatFunc k) := by
-  refine (sub_ne_zero.2 fun h ↦ hn ?_).isUnit
-  have : (Polynomial.X ^ n : Polynomial k) = 1 :=
-    RatFunc.algebraMap_injective k (by simpa using h.symm)
-  simpa using congrArg Polynomial.natDegree this
-
 /-- The rational functions expand to Laurent series over any `k`-algebra. -/
 private lemma exists_ratFunc_hom_laurentSeries (k B : Type*) [Field k] [CommRing B] [Algebra k B] :
     ∃ f : RatFunc k →+* B⸨X⸩, f RatFunc.X = HahnSeries.single 1 1 ∧
@@ -187,7 +179,7 @@ private lemma map_eigenvalue_eq (a b : E → V) (dir : E → Fin r)
     simp only [sub_eq_zero, eq_comm (a := s')]
     split_ifs <;> simp
   have hunit (s : V → ZMod 2) (hs : s ≠ 0) : IsUnit (D 0 - D s) := by
-    simpa [hD] using (isUnit_one_sub_X_pow (k := k) (hammingNorm_pos_iff.2 hs).ne').map f
+    simpa [hD] using (RatFunc.isUnit_one_sub_X_pow (K := k) (hammingNorm_pos_iff.2 hs).ne').map f
   exact (Matrix.eigenvalue_eq_of_sub_diagonal_mem hJN hdiag hunit hΦv (by simp [hv0]) hΨw
     (by simp [hw0])).trans (by simp [Ψ', Ψ, hy])
 
@@ -462,7 +454,7 @@ theorem exists_coeff_logOf_eigenvalue_regular [CharZero k] {m : ℕ} (hm : 1 ≤
       (p := 1 - Polynomial.X ^ (m + 1)) (by simp [hζ.pow_eq_one]) (by
         simp [hζ.ne_zero m.succ_ne_zero, Nat.cast_add_one_ne_zero (R := k) m]) h0
     refine ⟨z, mul_left_cancel₀ (a := 1 - RatFunc.X ^ (m + 1))
-      (isUnit_one_sub_X_pow m.succ_ne_zero).ne_zero ?_⟩
+      (RatFunc.isUnit_one_sub_X_pow m.succ_ne_zero).ne_zero ?_⟩
     have hp : algebraMap (Polynomial k) (RatFunc k) (1 - Polynomial.X ^ (m + 1)) =
         1 - RatFunc.X ^ (m + 1) := by rw [map_sub, map_one, map_pow, RatFunc.algebraMap_X]
     rw [← hp, ← hy, ← hz]
@@ -518,7 +510,7 @@ theorem exists_coeff_logOf_eigenvalue_first_residue [DecidableEq E] [CharZero k]
   have hfQ : (f : RatFunc k) / (1 - RatFunc.X ^ (m + 1)) =
       MvPowerSeries.coeff D (MvPowerSeries.logOf Q) := by
     rw [hf, map_sub, map_one, map_pow, RatFunc.algebraMap_X,
-      mul_div_cancel_left₀ _ (isUnit_one_sub_X_pow m.succ_ne_zero).ne_zero]
+      mul_div_cancel_left₀ _ (RatFunc.isUnit_one_sub_X_pow m.succ_ne_zero).ne_zero]
   refine ⟨f, ?_, hfP⟩
   rw [hfQ]
   exact coe_coeff_logOf_eigenvalue hQ0 (fun d hd ↦ (hQ d hd).1) (by omega)

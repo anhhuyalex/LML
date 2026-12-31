@@ -4116,7 +4116,7 @@ $\sigma \in \{-1, 1\}^\iota$.
   for every cross section with $m_1 > 2n + 2$ and $m_2 > 2n$. By
   Theorem~\ref{thm:ising_transverse_stabilization} this is the bulk coefficient. The paper counts translation
   classes of configurations; here one caterpillar in the far corner suffices, since all terms have the same sign.
-  Differential transcendence of the high temperature series (their Theorem 2.1) is not yet proved.
+  Theorem~\ref{thm:ising_high_temperature_transcendence} deduces differential transcendence.
 \end{theorem}
 \begin{proof}\leanok
   Theorem~\ref{thm:log_eigenvalue_pole} applies to each of the four cross sections with $m = 2n + 1$. By
@@ -4127,7 +4127,8 @@ $\sigma \in \{-1, 1\}^\iota$.
 \begin{lemma}[Rational functions over a field extension]
   \label{lem:rational_function_descent}
   \lean{PowerSeries.exists_polynomial_mul_eq_of_map, RatFunc.exists_eq_map_of_coe_eq_map,
-    RatFunc.map_mem_regularSubring_of_isPrimitiveRoot, RatFunc.regularEval_map_ne_zero_of_isPrimitiveRoot}
+    RatFunc.map_mem_regularSubring_of_isPrimitiveRoot, RatFunc.regularEval_map_ne_zero_of_isPrimitiveRoot,
+    RatFunc.coe_sum_neg_one_pow_mul, RatFunc.isUnit_one_sub_X_pow}
   \leanok
   Let $K$ be an extension of the field $k$. If the expansion of $f \in K(p)$ is a series with coefficients in $k$,
   then $f \in k(p)$. If $g \in \mathbb{Q}(p)$ is regular, or regular and nonzero, at a primitive root of unity of
@@ -4136,6 +4137,28 @@ $\sigma \in \{-1, 1\}^\iota$.
 \begin{proof}\leanok
   Apply a $k$-linear projection $K \to k$ to the coefficients of the equation between the denominator, the series
   and the numerator. The second claim is the irreducibility of the cyclotomic polynomial.
+\end{proof}
+
+\begin{theorem}[Differential transcendence of the high temperature series; Li--Li--Qi--Sun, first paper,
+  Theorem 2.1]
+  \label{thm:ising_high_temperature_transcendence}
+  \lean{Ising.exists_differentiallyTranscendental_high_temperature, Ising.exists_coeff_logOf_box_regular,
+    Ising.isPrimitiveRoot_exp_pi_div}
+  \leanok
+  \uses{thm:bulk_coefficient_pole, lem:rational_function_descent, thm:pole_transcendence,
+    thm:ising_transverse_stabilization, thm:log_eigenvalue_pole}
+  Take the coupling $K_1$ along the first direction of $\mathbb{Z}^3$ and $K_\perp$ along the others, and put
+  $p = \tanh K_1$, $x = \tanh K_\perp$. There are rational functions $T_j \in \mathbb{Q}(p)$, $T_j$ being the
+  bulk coefficient of $x^{2j}$ in the logarithm of the sum over even subgraphs, and for $A, B \ge 0$ the series
+  $(u \partial_u)^a \partial_p^b \sum_n T_n u^n$, $a < A$, $b < B$, are algebraically independent over
+  $\mathbb{C}(p)[u]$. The paper differentiates in $q = p^2$, which this implies, and states the result for the
+  reduced pressure $F$, the pressure and their exponentials; only $F$ is treated here.
+\end{theorem}
+\begin{proof}\leanok
+  Give the two transverse directions one variable. Each $T_j$ is a four box difference of expansions of rational
+  functions over $\mathbb{C}$ with rational coefficients, hence lies in $\mathbb{Q}(p)$. For $n = 2N + 1$ the
+  earlier coefficients are regular and $T_n$ has a simple pole at $e^{\pi i / (N + 1)}$, hence at every
+  primitive root of unity of order $2 N + 2$. Apply the criterion from new poles.
 \end{proof}
 
 \begin{lemma}[Minimal sets of the periodic square lattice]

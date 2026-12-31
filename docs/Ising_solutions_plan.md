@@ -1280,7 +1280,7 @@ Duplicates and generalizations (29 December, after the continuity results):
 - [x] Duplicate pass (30 December): the order bound on the tree sum existed twice; kept
   `Matrix.sum_trees_mem_pow`. The extension by zero norm lemma moved to `HammingSingle.lean`.
   LeanExplore timed out, so Tau Ceti was searched in the local tree only.
-- [ ] Theorem 2.1 for `F(p², u)`, `p = tanh K₁`, `u = tanh K⊥` (the paper has `q = p²`; independence in the
+- [x] Theorem 2.1 for `F(p², u)` (30 December, `IsingHighTemperatureTranscendence.lean`), `p = tanh K₁`, `u = tanh K⊥` (the paper has `q = p²`; independence in the
   `p` derivatives over `ℂ(p, u)` gives it in the `q` derivatives). Criterion:
   `RatFunc.algebraicIndependent_of_forall_exists_pole` with `T j` the bulk coefficient of transverse degree
   `2 j`, `n = 2 N + 1`, and `S` the primitive roots of unity of order `2 (N + 1)`.
@@ -1296,8 +1296,8 @@ Duplicates and generalizations (29 December, after the continuity results):
   edge incidence indicator (`IsingMinimalTransition.lean`), `δ[V, A]` (`IsingHighTemperatureTransfer.lean`).
 - [ ] Private helpers with one caller, made public at the second: `map_mem_map_idealOfVars_pow`,
   `mk_mem_span_prod`, `hammingNorm_subtype_add_subtype`.
-- [ ] Apply the criterion to the Ising series; `d/dq` on `RatFunc ℚ` extends from polynomials by
-  `TauCeti.Derivation.extendOfIsLocalization`. Then the transfer to the other series (Lemma 2.3).
+- [x] Apply the criterion to the Ising series.
+- [ ] The transfer to the pressure and the two exponentials (Lemma 2.3, growth of a dependent jet field).
 - [ ] Generalizations kept for now, no caller: infinitely many series (apply the criterion to finite subfamilies);
   several commuting derivations (several transverse variables). Characteristic zero is needed
   (`MvPolynomial.exists_pderiv_ne_zero`).
