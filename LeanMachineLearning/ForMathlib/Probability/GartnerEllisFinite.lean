@@ -61,8 +61,7 @@ theorem eventually_exp_le_sum_exp_filter_of_tendsto_log_sum_exp {ι : Type*} {l 
     (iSup_le fun t => EReal.coe_le_coe_iff.2 (by linarith [h t])).trans_lt
       (EReal.coe_lt_coe_iff.2 (neg_lt_neg hc))
   have hne (i : ι) : ν i ≠ 0 := fun h0 => by
-    have h1 := congr($h0 univ)
-    simp [hν] at h1
+    have h1 : ∀ k, Real.exp (E i k) ≤ 0 := by simpa [hν] using congr($h0 univ)
     exact (h1 (Classical.arbitrary _)).not_gt (Real.exp_pos _)
   filter_upwards [eventually_exp_le_measure_isOpen_of_differentiable_cgf (ν := ν) ha
     (.of_forall hne) (fun t => .of_forall fun i => integrable_finsetSum_measure.2 (hint i _))

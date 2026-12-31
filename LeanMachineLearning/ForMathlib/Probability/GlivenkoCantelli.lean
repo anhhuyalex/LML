@@ -121,10 +121,10 @@ omit [Nonempty T] in
 private theorem integrable_iSup_abs_sum_mul (hf : ∀ t, Measurable (f t)) (hC : ∀ t x, |f t x| ≤ C)
     (u : ι → ℝ) :
     Integrable (fun z : ι → Z => ⨆ t, |∑ i, u i * f t (z i)|) (Measure.pi fun _ : ι => μ) :=
-  integrable_iSup_of_abs_le (B := fun _ => C * ∑ i, |u i|)
-    (fun t => (continuous_abs.measurable.comp (by have := hf t; fun_prop)).aemeasurable)
-    (integrable_const _) (ae_of_all _ fun z t => (abs_abs _).trans_le
-      (abs_sum_mul_le (a := fun t i => f t (z i)) (fun t i => hC t (z i)) u t))
+  integrable_iSup_abs_sum (F := fun i _ => |u i| * C)
+    (fun t i _ => Measurable.aemeasurable (by have := hf t; fun_prop))
+    (fun _ _ => integrable_const _) fun i _ => ae_of_all _ fun z t => (abs_mul _ _).trans_le
+      (mul_le_mul_of_nonneg_left (hC t (z i)) (abs_nonneg _))
 
 omit [Nonempty T] in
 /-- The average with random signs is an integrable function of the sample. -/
@@ -308,14 +308,14 @@ private theorem integrable_iSup_abs_sum_prod (hf : ∀ t, Measurable (f t))
     (hC : ∀ t x, |f t x| ≤ C) :
     Integrable (fun p : (ι → Z) × (ι → ℝ) => ⨆ t, |∑ i, p.2 i * f t (p.1 i)|)
       ((Measure.pi fun _ : ι => μ).prod (Measure.pi fun _ : ι => gaussianReal 0 1)) := by
-  have hB : Integrable (fun g : ι → ℝ => C * ∑ i, |g i|)
+  have hB (i : ι) : Integrable (fun g : ι → ℝ => |g i| * C)
       (Measure.pi fun _ : ι => gaussianReal 0 1) :=
-    (integrable_finsetSum _ fun i _ => (integrable_comp_eval (μ := fun _ : ι => gaussianReal 0 1)
-      (i := i) (f := fun x : ℝ => x) ((memLp_id_gaussianReal 1).integrable le_rfl)).abs).const_mul C
-  refine integrable_iSup_of_abs_le
-    (fun t => (continuous_abs.measurable.comp (by have := hf t; fun_prop)).aemeasurable)
-    (hB.comp_snd _) (ae_of_all _ fun p t => (abs_abs _).trans_le
-      (abs_sum_mul_le (a := fun t i => f t (p.1 i)) (fun t i => hC t (p.1 i)) p.2 t))
+    (integrable_comp_eval (μ := fun _ : ι => gaussianReal 0 1) (i := i) (f := fun x : ℝ => x)
+      ((memLp_id_gaussianReal 1).integrable le_rfl)).abs.mul_const C
+  exact integrable_iSup_abs_sum (F := fun i (p : (ι → Z) × (ι → ℝ)) => |p.2 i| * C)
+    (fun t i _ => Measurable.aemeasurable (by have := hf t; fun_prop))
+    (fun i _ => (hB i).comp_snd _) fun i _ => ae_of_all _ fun p t => (abs_mul _ _).trans_le
+      (mul_le_mul_of_nonneg_left (hC t (p.1 i)) (abs_nonneg _))
 
 /-- Averages with Gaussian multipliers against averages with random signs, for a random sample. -/
 theorem integral_integral_gaussian_le_mul_add [DecidableEq ι] (hf : ∀ t, Measurable (f t))

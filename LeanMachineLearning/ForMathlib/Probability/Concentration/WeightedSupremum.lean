@@ -32,7 +32,8 @@ simultaneously, in which the error is at most `ε (L t + r²)`.
   of the suprema over the sets `L t ≤ (2 ^ k r)²`.
 * `ProbabilityTheory.measureReal_pi_exists_lt_abs_sum_le`: the deviation inequality for the weighted
   supremum.
-* `ProbabilityTheory.one_sub_le_measureReal_pi_forall_abs_average_le`: the bound `ε (L t + r²)`,
+* `ProbabilityTheory.measureReal_pi_exists_lt_abs_average_le` and
+  `ProbabilityTheory.one_sub_le_measureReal_pi_forall_abs_average_le`: the bound `ε (L t + r²)`,
   where `r` solves an inequality that involves the modulus of continuity of the process.
 
 ## References
@@ -119,9 +120,6 @@ namespace ProbabilityTheory
 variable {ι T β : Type*} [Fintype ι] [MeasurableSpace β] {P : Measure β}
   [IsProbabilityMeasure P] {f : T → β → ℝ} {L : T → ℝ} {r : ℝ}
 
-private theorem abs_units_cast_eq_one (u : ℤˣ) : |((u : ℤ) : ℝ)| = 1 := by
-  rcases Int.units_eq_one_or u with rfl | rfl <;> simp
-
 /-- The weights `r² / (r² + L t)` lie between `0` and `1`. -/
 private theorem weight_mem_Icc (hr : 0 < r) {l : ℝ} (hl : 0 ≤ l) :
     r ^ 2 / (r ^ 2 + l) ∈ Icc (0 : ℝ) 1 :=
@@ -139,8 +137,8 @@ private theorem sq_weight_mul_max_le (hr : 0 < r) {l : ℝ} (hl : 0 ≤ l) :
     (r ^ 2 / (r ^ 2 + l)) ^ 2 * max 1 (l / r ^ 2) ≤ 1 := by
   have h2 : 0 < r ^ 2 := by positivity
   have h1 : r ^ 2 / (r ^ 2 + l) * max 1 (l / r ^ 2) ≤ 1 := by
-    rw [div_mul_eq_mul_div, div_le_one (by positivity), mul_max_of_nonneg _ _ h2.le, mul_one,
-      mul_div_cancel₀ _ h2.ne']
+    have h3 : r ^ 2 * (l / r ^ 2) = l := mul_div_cancel₀ _ h2.ne'
+    rw [div_mul_eq_mul_div, div_le_one (by positivity), mul_max_of_nonneg _ _ h2.le, mul_one, h3]
     exact max_le (le_add_of_nonneg_right hl) (le_add_of_nonneg_left h2.le)
   rw [sq, mul_assoc]
   exact (mul_le_of_le_one_left (by positivity) (weight_mem_Icc hr hl).2).trans h1
@@ -176,10 +174,10 @@ private theorem integral_iSup_sum_weight_le [Countable T] [Nonempty T]
     · exact h ▸ le_top
     refine ENNReal.ofReal_le_of_le_toReal (Real.iSup_le (fun p ↦ ?_) ENNReal.toReal_nonneg)
     refine le_trans ?_ (ENNReal.toReal_mono h (le_iSup _ p.1))
-    rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (weight_mem_Icc hr (hL _)).1, toReal_eNorm,
-      ← Finset.mul_sum, ← Finset.mul_sum]
+    simp only [ENNReal.toReal_mul, ENNReal.toReal_ofReal (weight_mem_Icc hr (hL _)).1, toReal_eNorm,
+      ← Finset.mul_sum]
     refine mul_le_mul_of_nonneg_left ((le_abs_self _).trans_eq ?_) (weight_mem_Icc hr (hL _)).1
-    rw [abs_mul, abs_units_cast_eq_one, one_mul, Real.norm_eq_abs]
+    rw [abs_mul, abs_unit_intCast, one_mul, Real.norm_eq_abs]
   rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ (iSup_sum_weight_nonneg hL hr))
     hmeas.aestronglyMeasurable]
   refine ENNReal.toReal_le_of_le_ofReal (by positivity) ((lintegral_mono hle).trans ?_)
@@ -220,7 +218,7 @@ theorem measureReal_pi_exists_lt_abs_sum_le [Countable T] (hfm : ∀ t, Measurab
   let g (p : T × ℤˣ) (y : β) : ℝ := r ^ 2 / (r ^ 2 + L p.1) * ((p.2 : ℤ) * f p.1 y)
   have hgm (p : T × ℤˣ) : Measurable (g p) := ((hfm p.1).const_mul _).const_mul _
   have habs (p : T × ℤˣ) (y : β) : |g p y| = r ^ 2 / (r ^ 2 + L p.1) * |f p.1 y| := by
-    rw [abs_mul, abs_mul, abs_units_cast_eq_one, one_mul,
+    simp only [g, abs_mul, abs_unit_intCast, one_mul,
       abs_of_nonneg (weight_mem_Icc hr (hL _)).1]
   have hgb : ∀ᵐ y ∂P, ∀ p, |g p y| ≤ b := hle.mono fun y hy p ↦ by
     rw [habs]
@@ -289,9 +287,9 @@ family of centered functions with `|f t| ≤ b`, let `L t ≥ 0`, and let `𝔼 
 `√n φ u` bound the mean of the supremum of `|∑ i, f t (y i)|` over the `t` with `L t ≤ u²`, for
 `u ≥ r`. The function `ρ` is at most `ρ r` below `r`, and `ρ u / u` and `φ u / u` are at most their
 values at `r` for `u ≥ r`. If
-`8 φ r + ρ r √(2 log (1 / δ)) + 4 b log (1 / δ) / (3 √n) ≤ √n ε r²`, then with probability at least
-`1 - δ` all averages satisfy `|n⁻¹ ∑ i, f t (y i)| ≤ ε (r² + L t)`. -/
-theorem one_sub_le_measureReal_pi_forall_abs_average_le [Countable T] [Nonempty ι]
+`8 φ r + ρ r √(2 log (1 / δ)) + 4 b log (1 / δ) / (3 √n) ≤ √n ε r²`, then with probability at most
+`δ` some average satisfies `|n⁻¹ ∑ i, f t (y i)| > ε (r² + L t)`. -/
+theorem measureReal_pi_exists_lt_abs_average_le [Countable T] [Nonempty ι]
     (hfm : ∀ t, Measurable (f t)) (h0 : ∀ t, ∫ y, f t y ∂P = 0) {b : ℝ≥0} (hb : 0 < b)
     (hle : ∀ᵐ y ∂P, ∀ t, |f t y| ≤ b) (hL : ∀ t, 0 ≤ L t) (hr : 0 < r) {ρ φ : ℝ → ℝ}
     (hv : ∀ t, ∫ y, f t y ^ 2 ∂P ≤ ρ √(L t) ^ 2) (hρ0 : ∀ u, 0 ≤ u → 0 ≤ ρ u)
@@ -302,8 +300,8 @@ theorem one_sub_le_measureReal_pi_forall_abs_average_le [Countable T] [Nonempty 
     (hδ : 0 < δ) (hδ1 : δ ≤ 1)
     (hd : 8 * φ r + ρ r * √(2 * Real.log (1 / δ)) +
       4 * b * Real.log (1 / δ) / (3 * √(Fintype.card ι)) ≤ √(Fintype.card ι) * ε * r ^ 2) :
-    1 - δ ≤ (Measure.pi fun _ : ι ↦ P).real {y | ∀ t,
-      |(Fintype.card ι : ℝ)⁻¹ * ∑ i, f t (y i)| ≤ ε * (r ^ 2 + L t)} := by
+    (Measure.pi fun _ : ι ↦ P).real {y | ∃ t,
+      ε * (r ^ 2 + L t) < |(Fintype.card ι : ℝ)⁻¹ * ∑ i, f t (y i)|} ≤ δ := by
   have hn : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
   have hx : 0 ≤ Real.log (1 / δ) := Real.log_nonneg ((one_le_div hδ).2 hδ1)
   have hρ1 (t : T) : ρ √(L t) ^ 2 ≤ (⟨ρ r ^ 2, sq_nonneg _⟩ : ℝ≥0) * max 1 (L t / r ^ 2) := by
@@ -322,10 +320,7 @@ theorem one_sub_le_measureReal_pi_forall_abs_average_le [Countable T] [Nonempty 
     (fun k ↦ (hmean _ (le_mul_of_one_le_left hr.le (one_le_pow₀ one_le_two))).trans
       (ENNReal.ofReal_le_ofReal ?_)) hx
   · rw [← Real.log_inv, one_div, inv_inv, Real.exp_log hδ] at key
-    have hc := Measure.one_sub_measureReal_compl_le (Measure.pi fun _ : ι ↦ P)
-      {y : ι → β | ∀ t, |(Fintype.card ι : ℝ)⁻¹ * ∑ i, f t (y i)| ≤ ε * (r ^ 2 + L t)}
-    refine le_trans (sub_le_sub_left ((measureReal_mono fun y hy ↦ ?_).trans key) 1) hc
-    simp only [mem_compl_iff, mem_ofPred_eq, not_forall, not_le] at hy
+    refine le_trans (measureReal_mono fun y hy ↦ ?_) key
     obtain ⟨t, ht⟩ := hy
     refine ⟨t, lt_of_le_of_lt ?_ ((lt_inv_mul_iff₀ hn).1
       (by rwa [abs_mul, abs_of_pos (inv_pos.2 hn)] at ht))⟩
@@ -336,5 +331,25 @@ theorem one_sub_le_measureReal_pi_forall_abs_average_le [Countable T] [Nonempty 
     rw [mul_left_comm]
     refine mul_le_mul_of_nonneg_left (h3.trans_eq ?_) (Real.sqrt_nonneg _)
     field_simp
+
+/-- The complementary form of `ProbabilityTheory.measureReal_pi_exists_lt_abs_average_le`: with
+probability at least `1 - δ` all averages satisfy `|n⁻¹ ∑ i, f t (y i)| ≤ ε (r² + L t)`. -/
+theorem one_sub_le_measureReal_pi_forall_abs_average_le [Countable T] [Nonempty ι]
+    (hfm : ∀ t, Measurable (f t)) (h0 : ∀ t, ∫ y, f t y ∂P = 0) {b : ℝ≥0} (hb : 0 < b)
+    (hle : ∀ᵐ y ∂P, ∀ t, |f t y| ≤ b) (hL : ∀ t, 0 ≤ L t) (hr : 0 < r) {ρ φ : ℝ → ℝ}
+    (hv : ∀ t, ∫ y, f t y ^ 2 ∂P ≤ ρ √(L t) ^ 2) (hρ0 : ∀ u, 0 ≤ u → 0 ≤ ρ u)
+    (hρ : ∀ u, 0 ≤ u → u ≤ r → ρ u ≤ ρ r) (hρr : ∀ u, r ≤ u → ρ u / u ≤ ρ r / r)
+    (hφ0 : 0 ≤ φ r) (hφ : ∀ u, r ≤ u → φ u / u ≤ φ r / r)
+    (hmean : ∀ u, r ≤ u → ∫⁻ y : ι → β, ⨆ t, ⨆ _ : L t ≤ u ^ 2, ‖∑ i, f t (y i)‖ₑ
+      ∂Measure.pi (fun _ ↦ P) ≤ ENNReal.ofReal (√(Fintype.card ι) * φ u)) {ε δ : ℝ}
+    (hδ : 0 < δ) (hδ1 : δ ≤ 1)
+    (hd : 8 * φ r + ρ r * √(2 * Real.log (1 / δ)) +
+      4 * b * Real.log (1 / δ) / (3 * √(Fintype.card ι)) ≤ √(Fintype.card ι) * ε * r ^ 2) :
+    1 - δ ≤ (Measure.pi fun _ : ι ↦ P).real {y | ∀ t,
+      |(Fintype.card ι : ℝ)⁻¹ * ∑ i, f t (y i)| ≤ ε * (r ^ 2 + L t)} := by
+  refine le_trans (sub_le_sub_left ((measureReal_mono fun y hy ↦ ?_).trans
+    (measureReal_pi_exists_lt_abs_average_le hfm h0 hb hle hL hr hv hρ0 hρ hρr hφ0 hφ hmean hδ hδ1
+      hd)) 1) (Measure.one_sub_measureReal_compl_le (Measure.pi fun _ : ι ↦ P) _)
+  simpa only [mem_compl_iff, mem_ofPred_eq, not_forall, not_le] using hy
 
 end ProbabilityTheory

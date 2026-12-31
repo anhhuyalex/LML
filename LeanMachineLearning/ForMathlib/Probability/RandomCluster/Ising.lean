@@ -95,8 +95,7 @@ private lemma integral_tilted_count [Fintype V] [DecidableEq V] (E f : (V → �
     ∫ σ, f σ ∂Measure.count.tilted E = (∑ σ, exp (E σ) * f σ) / ∑ σ, exp (E σ) := by
   rw [integral_tilted, integral_fintype .of_finite, integral_fintype .of_finite, sum_div]
   refine sum_congr rfl fun σ _ ↦ ?_
-  simp only [count_real_singleton, smul_eq_mul]
-  ring
+  simp only [count_real_singleton, smul_eq_mul, one_mul, div_mul_eq_mul_div]
 
 omit [DecidableEq ι] in
 /-- **Gauge fixing at the ghost.** For the model on `V` and the ghost, the mean of the product of

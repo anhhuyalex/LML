@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnionBound
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 import LeanMachineLearning.ForMathlib.Probability.GartnerEllis
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
@@ -399,8 +400,8 @@ theorem tendsto_measureReal_log_sum_exp_of_isMinOn (ha : Tendsto a l atTop) (hα
     (hd.differentiableAt hθD').hasDerivAt hJ hbθ
   have hup := tendsto_measureReal_le_log_sum_exp ha hκ hθ₀.1 hθ₀.2 (hint θ₀ hθD) (hΛ θ₀ hθD)
     (lt_add_of_pos_right _ hε)
-  refine squeeze_zero (fun _ => measureReal_nonneg) (fun n => ?_) (by simpa using hlow.add hup)
-  refine (measureReal_mono fun x hx => ?_).trans (measureReal_union_le _ _)
+  refine tendsto_measureReal_zero_of_subset (tendsto_measureReal_union_zero hlow hup)
+    (.of_forall fun n x hx => ?_)
   rcases le_abs.1 (show ε ≤ |_| from hx) with h | h
   · exact Or.inr (by simp only [Set.mem_ofPred_eq]; linarith)
   · exact Or.inl (by simp only [Set.mem_ofPred_eq]; linarith)

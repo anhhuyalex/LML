@@ -336,17 +336,6 @@ theorem iSup_labelSign_mul_eq_iSup_abs {S : T → ℝ}
   · exact le_trans (by simp [h, labelSign_true]) (le_ciSup hbdd (t, true))
   exact le_trans (by simp [h, labelSign_false]) (le_ciSup hbdd (t, false))
 
-omit [Nonempty T] in
-private lemma integrable_iSup_abs_sum {Ω : Type*} {mΩ : MeasurableSpace Ω}
-    {P : Measure Ω} [IsFiniteMeasure P] {g : T → ι → Ω → ℝ} (hg : ∀ t i, Measurable (g t i))
-    {B : ℝ} (hB : ∀ t i ω, |g t i ω| ≤ B) :
-    Integrable (fun ω => ⨆ t, |∑ i, g t i ω|) P := by
-  refine integrable_iSup_of_abs_le (B := fun _ => Fintype.card ι * B)
-    (fun t => (by have := hg t; fun_prop : Measurable fun ω => |∑ i, g t i ω|).aemeasurable)
-    (integrable_const _) (ae_of_all _ fun ω t => ?_)
-  rw [abs_abs]
-  exact (abs_sum_le_sum_abs _ _).trans ((sum_le_sum fun i _ => hB t i ω).trans_eq (by simp))
-
 /-- Twice the average over the signs of the integrals, as a lower integral of the average. -/
 private lemma ofReal_average_two_mul_integral [DecidableEq ι] {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} {h : (ι → Bool) → Ω → ℝ} (hi : ∀ σ, Integrable (h σ) P)
@@ -423,13 +412,16 @@ theorem lintegral_iSup_abs_sum_sub_integral_le_two_mul [DecidableEq ι]
       (ae_of_all _ fun x => (Real.norm_eq_abs _).trans_le (hb t x))
   have hiL : Integrable (fun z : ι → X => ⨆ t, |∑ i, (f t (z i) - ∫ x, f t x ∂μ)|)
       (Measure.pi fun _ : ι => μ) :=
-    integrable_iSup_abs_sum (B := 2) (fun t i => ((hm t).comp (measurable_pi_apply i)).sub_const _)
-      fun t i z => (abs_sub _ _).trans
+    integrable_iSup_abs_sum (F := fun _ _ => 2)
+      (fun t i _ => (((hm t).comp (measurable_pi_apply i)).sub_const _).aemeasurable)
+      (fun _ _ => integrable_const _) fun i _ => ae_of_all _ fun z t => (abs_sub _ _).trans
         ((add_le_add (hb t _) (hmean t)).trans_eq one_add_one_eq_two)
   have hiR (σ : ι → Bool) : Integrable (fun z : ι → X =>
       ⨆ t, |∑ i, labelSign (σ i) * f t (z i)|) (Measure.pi fun _ : ι => μ) :=
-    integrable_iSup_abs_sum (B := 1) (fun t i => ((hm t).comp (measurable_pi_apply i)).const_mul _)
-      fun t i z => by simpa [abs_mul] using hb t (z i)
+    integrable_iSup_abs_sum (F := fun _ _ => 1)
+      (fun t i _ => (((hm t).comp (measurable_pi_apply i)).const_mul _).aemeasurable)
+      (fun _ _ => integrable_const _) fun i _ => ae_of_all _ fun z t => by
+        simpa [abs_mul] using hb t (z i)
   rw [← ofReal_integral_eq_lintegral_ofReal hiL
     (ae_of_all _ fun z => Real.iSup_nonneg fun t => abs_nonneg _)]
   exact (ENNReal.ofReal_le_ofReal hsym).trans_eq
