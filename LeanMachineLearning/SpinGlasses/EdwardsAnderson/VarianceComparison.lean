@@ -19,6 +19,7 @@ import TauCeti.Algebra.BigOperators.Sym
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Data.Sym.Sym2
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import LeanMachineLearning.ForMathlib.Analysis.WeightedHolder
 
 /-!
 # Spin glasses with a transitive symmetry group are close to the Sherrington–Kirkpatrick model
@@ -35,7 +36,12 @@ is bounded by a constant, up to a small error. So only the large eigenvalues of 
 
 ## Main results
 
-* `SpinGlasses.abs_integral_log_sub_le_of_diagonalization`
+* `SpinGlasses.abs_integral_log_sub_le_of_diagonalization`: the bound in terms of the eigenvalues
+  of `w`.
+* `SpinGlasses.abs_integral_log_sub_le_trace_pow`: the bound in terms of the trace of a power of
+  `w`.
+* `SpinGlasses.abs_integral_log_sub_le_rpow_sum_sq`: the bound `(1 + 4 β²) s ^ (1/5)` per spin, with
+  `s = ∑ j, w s(i, j) ^ 2`.
 
 ## References
 
@@ -272,5 +278,123 @@ theorem abs_integral_log_sub_le_of_diagonalization {w : Sym2 V → ℝ} (h0 : �
   rw [add_zero] at h2
   exact ge_of_tendsto h2 (Filter.eventually_atTop.2 ⟨1, fun q hq =>
     abs_integral_log_sub_le_of_levels h0 h1 htr hU hU' hA β hη hK hq hB⟩)
+
+/-- **The comparison in terms of a trace.** In the situation of
+`SpinGlasses.abs_integral_log_sub_le_of_diagonalization` the difference is small if
+`tr (w ^ (2 k)) / N` is small for some `k ≥ 1`. This number is the probability that the random walk
+with the transition matrix `w` is at its starting point after `2 k` steps. The numbers `η > 0`,
+`K ≥ 1` and `k ≥ 1` are free parameters. -/
+theorem abs_integral_log_sub_le_trace_pow [Nonempty V] {w : Sym2 V → ℝ} (h0 : ∀ e, 0 ≤ w e)
+    (h1 : ∀ i, ∑ j, w s(i, j) = 1)
+    (htr : ∀ i j, ∃ π : Equiv.Perm V, π i = j ∧ ∀ e : Sym2 V, w (e.map π) = w e) (β : ℝ) {η : ℝ}
+    (hη : 0 < η) {K k : ℕ} (hK : 0 < K) (hk : 0 < k) :
+    |𝐅[fun e => β ^ 2 * w e] - 𝐅[fun _ => β ^ 2 * (Fintype.card V : ℝ)⁻¹]| ≤
+      Fintype.card V * (η + β ^ 2 / 4 * (13 / K + (5 * K ^ 2 / (2 * η) *
+        (((Matrix.of fun i j => w s(i, j)) ^ (2 * k)).trace / Fintype.card V)) ^
+          ((2 * k : ℕ) : ℝ)⁻¹)) := by
+  obtain ⟨U, l, hU, hU', hA⟩ := Matrix.IsSymm.exists_orthogonal_diagonalization
+    (A := Matrix.of fun i j => w s(i, j)) (by ext i j; simp [Sym2.eq_swap])
+  refine abs_integral_log_sub_le_of_diagonalization h0 h1 htr hU hU' hA β hη hK fun u hu hs => ?_
+  have hN : (0 : ℝ) < Fintype.card V := by positivity
+  have hp : (1 : ℝ) ≤ ((2 * k : ℕ) : ℝ) := by exact_mod_cast (by omega : 1 ≤ 2 * k)
+  have h2 := Finset.sum_mul_le_rpow_mul_rpow_of_le Finset.univ hp
+    (fun i _ => abs_nonneg (l i)) (fun i _ => hu i) hs
+  simp only [mul_comm (u _)] at h2
+  refine h2.trans_eq ?_
+  have h3 : ∑ i, |l i| ^ ((2 * k : ℕ) : ℝ) =
+      ((Matrix.of fun i j => w s(i, j)) ^ (2 * k)).trace := by
+    rw [Matrix.trace_pow_eq_of_diagonalization hU hU' hA]
+    exact Finset.sum_congr rfl fun i _ => by
+      rw [Real.rpow_natCast, (even_two_mul k).pow_abs]
+  have h4 : 0 ≤ ∑ i, |l i| ^ ((2 * k : ℕ) : ℝ) := Finset.sum_nonneg fun i _ => by positivity
+  rw [← h3, ← mul_div_assoc, Real.div_rpow (by positivity) hN.le]
+  simp only [Real.rpow_sub hN, Real.rpow_one]
+  ring
+
+omit [Fintype V] [DecidableEq V] in
+/-- The choice `K = ⌈1 / y⌉` and `η = y` in the bound for the free energies. -/
+private theorem ceil_term_add_sqrt_term_le {y : ℝ} (hy : 0 < y) (hy1 : y ≤ 1) :
+    13 / (⌈y⁻¹⌉₊ : ℝ) + √(5 * (⌈y⁻¹⌉₊ : ℝ) ^ 2 / (2 * y) * y ^ 5) ≤ 16 * y := by
+  have h1 : 1 ≤ y⁻¹ := (one_le_inv₀ hy).2 hy1
+  have hK : (0 : ℝ) < ⌈y⁻¹⌉₊ := by positivity
+  set r : ℝ := ⌈y⁻¹⌉₊ * y with hr
+  have hr1 : 1 ≤ r := (inv_le_iff_one_le_mul₀ hy).1 (Nat.le_ceil _)
+  have hr2 : r ≤ 2 := by
+    have h2 := mul_le_mul_of_nonneg_right (Nat.ceil_lt_add_one (inv_nonneg.2 hy.le)).le hy.le
+    rw [add_mul, inv_mul_cancel₀ hy.ne', one_mul] at h2
+    linarith
+  have h3 : √(5 * (⌈y⁻¹⌉₊ : ℝ) ^ 2 / (2 * y) * y ^ 5) ≤ 1.6 * r * y := by
+    refine Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩
+    have h4 : 5 * (⌈y⁻¹⌉₊ : ℝ) ^ 2 / (2 * y) * y ^ 5 = 2.5 * (r * y) ^ 2 := by
+      rw [hr]
+      field_simp
+      ring
+    rw [h4]
+    nlinarith [sq_nonneg (r * y)]
+  have h5 : 13 / (⌈y⁻¹⌉₊ : ℝ) = 13 / r * y := by
+    rw [hr]
+    field_simp
+  have h6 : 13 / r + 1.6 * r ≤ 16 := by
+    rw [← le_sub_iff_add_le, div_le_iff₀ (by linarith)]
+    nlinarith
+  rw [h5]
+  nlinarith [mul_le_mul_of_nonneg_right h6 hy.le]
+
+omit [DecidableEq V] in
+/-- **Spin glasses with many small variances are close to the Sherrington–Kirkpatrick model.**
+Consider a spin glass on `N` spins with independent centred Gaussian couplings, one for each
+unordered pair `e`, with the variances `β² w e`. Let `w ≥ 0`, let the rows of the matrix `w` have
+the sum `1`, and let the permutations that preserve `w` act transitively. If
+`∑ j, w s(i, j) ^ 2 ≤ s` for every `i`, then the mean of the logarithm of the partition function
+differs from the one with all variances equal to `β² / N` by at most
+`N (1 + 4 β²) s ^ (1 / 5)`. -/
+theorem abs_integral_log_sub_le_rpow_sum_sq [Nonempty V] {w : Sym2 V → ℝ} (h0 : ∀ e, 0 ≤ w e)
+    (h1 : ∀ i, ∑ j, w s(i, j) = 1)
+    (htr : ∀ i j, ∃ π : Equiv.Perm V, π i = j ∧ ∀ e : Sym2 V, w (e.map π) = w e) (β : ℝ) {s : ℝ}
+    (hs : ∀ i, ∑ j, w s(i, j) ^ 2 ≤ s) :
+    |𝐅[fun e => β ^ 2 * w e] - 𝐅[fun _ => β ^ 2 * (Fintype.card V : ℝ)⁻¹]| ≤
+      Fintype.card V * ((1 + 4 * β ^ 2) * s ^ (1 / 5 : ℝ)) := by
+  classical
+  have hw1 (i j : V) : w s(i, j) ≤ 1 :=
+    (Finset.single_le_sum (fun j _ => h0 s(i, j)) (Finset.mem_univ j)).trans_eq (h1 i)
+  wlog hs1 : s ≤ 1 generalizing s
+  · refine (this (s := 1) (fun i => (Finset.sum_le_sum fun j _ => ?_).trans_eq (h1 i))
+      le_rfl).trans ?_
+    · exact pow_le_of_le_one (h0 _) (hw1 i j) two_ne_zero
+    · gcongr
+      exact (not_le.1 hs1).le
+  have hN : (0 : ℝ) < Fintype.card V := by positivity
+  obtain ⟨i₀⟩ := ‹Nonempty V›
+  have hs0 : 0 < s := by
+    obtain ⟨j, -, hj⟩ := Finset.exists_ne_zero_of_sum_ne_zero ((h1 i₀).trans_ne one_ne_zero)
+    exact (Finset.sum_pos' (fun j _ => sq_nonneg (w s(i₀, j)))
+      ⟨j, Finset.mem_univ j, by positivity⟩).trans_le (hs i₀)
+  have hy0 : 0 < s ^ (1 / 5 : ℝ) := by positivity
+  have hy5 : (s ^ (1 / 5 : ℝ)) ^ 5 = s := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul hs0.le]
+    norm_num
+  have htrace : ((Matrix.of fun i j => w s(i, j)) ^ (2 * 1)).trace / Fintype.card V ≤ s := by
+    rw [div_le_iff₀ hN, mul_one, pow_two, Matrix.trace]
+    simp only [Matrix.diag_apply, Matrix.mul_apply, Matrix.of_apply]
+    refine (Finset.sum_le_sum fun i _ => (Finset.sum_congr rfl fun j _ => ?_).trans_le
+      (hs i)).trans_eq (by simp [mul_comm])
+    rw [Sym2.eq_swap (a := j), sq]
+  have h2 : 0 ≤ ((Matrix.of fun i j => w s(i, j)) ^ (2 * 1)).trace / Fintype.card V := by
+    rw [mul_one, pow_two, Matrix.trace]
+    simp only [Matrix.diag_apply, Matrix.mul_apply, Matrix.of_apply]
+    exact div_nonneg (Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ =>
+      mul_nonneg (h0 _) (h0 _)) hN.le
+  have : Nonempty V := ⟨i₀⟩
+  refine (abs_integral_log_sub_le_trace_pow h0 h1 htr β hy0 (K := ⌈(s ^ (1 / 5 : ℝ))⁻¹⌉₊)
+    (Nat.ceil_pos.2 (inv_pos.2 hy0)) one_pos).trans (mul_le_mul_of_nonneg_left ?_ hN.le)
+  have h3 := ceil_term_add_sqrt_term_le hy0 (Real.rpow_le_one hs0.le hs1 (by norm_num))
+  rw [hy5, Real.sqrt_eq_rpow] at h3
+  have h4 := Real.rpow_le_rpow (by positivity) (mul_le_mul_of_nonneg_left htrace (by positivity :
+    0 ≤ 5 * (⌈(s ^ (1 / 5 : ℝ))⁻¹⌉₊ : ℝ) ^ 2 / (2 * s ^ (1 / 5 : ℝ))))
+      (by norm_num : (0 : ℝ) ≤ 1 / 2)
+  rw [show (((2 * 1 : ℕ) : ℝ))⁻¹ = 1 / 2 by norm_num]
+  have h5 := mul_le_mul_of_nonneg_left ((add_le_add_right h4 _).trans h3)
+    (by positivity : 0 ≤ β ^ 2 / 4)
+  linarith
 
 end SpinGlasses
