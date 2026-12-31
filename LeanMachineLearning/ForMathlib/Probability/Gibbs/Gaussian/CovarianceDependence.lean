@@ -25,7 +25,9 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.LogPartition
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByParts
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.InterpolationReplica
 
@@ -52,6 +54,8 @@ nonincreasing.
 * `ProbabilityTheory.convexOn_and_hasDerivAt_integral_log_sum_exp_of_covariance`: for the
   covariances `C + t² K` the mean free energy is convex in `t`, and its derivative is
   `t 𝔼⟨K(σ¹, σ¹) - K(σ¹, σ²)⟩`.
+* `ProbabilityTheory.convexOn_and_hasDerivAt_integral_log_sum_exp_sum_mul`: the case of the
+  energies `t ∑ₖ gₖ a(σ, k)` with independent standard Gaussian numbers `gₖ`.
 * `ProbabilityTheory.hasDerivAt_integral_log_sum_exp_of_linear_covariance`: for the covariances
   `C + a K` the derivative at `a > 0` is `½ 𝔼⟨K(σ¹, σ¹) - K(σ¹, σ²)⟩`.
 * `ProbabilityTheory.hasDerivWithinAt_Ici_integral_log_sum_exp_of_covariance`,
@@ -261,6 +265,38 @@ theorem convexOn_and_hasDerivAt_integral_log_sum_exp_of_covariance (hC : C.PosSe
   refine congrArg (t * ·) (integral_congr_ae (ae_of_all _ fun ω => ?_))
   exact (integral_pi_fin_two _ fun a b => K a a - K a b).trans
     (integral_prod (fun p : α × α => K p.1 p.1 - K p.1 p.2) .of_finite).symm
+
+/-- **The free energy of an energy that is linear in independent Gaussian numbers.** Let `g k` be
+independent standard Gaussian numbers and let `a σ k` be arbitrary coefficients. The mean free
+energy of `t ∑ₖ gₖ a(σ, k) + h(σ)` is convex in `t`, and its derivative is
+`t 𝔼⟨∑ₖ a(σ¹, k)² - ∑ₖ a(σ¹, k) a(σ², k)⟩`. -/
+theorem convexOn_and_hasDerivAt_integral_log_sum_exp_sum_mul {α K : Type*} [Fintype α] [Nonempty α]
+    [MeasurableSpace α] [MeasurableSingletonClass α] [Fintype K] (a : α → K → ℝ) (h : α → ℝ) :
+    ConvexOn ℝ univ (fun t => ∫ g : K → ℝ, Real.log (∑ σ, Real.exp (∑ k, g k * (t * a σ k) + h σ))
+        ∂Measure.pi fun _ => gaussianReal 0 1) ∧
+      ∀ t, HasDerivAt (fun t => ∫ g : K → ℝ, Real.log (∑ σ, Real.exp (∑ k, g k * (t * a σ k) + h σ))
+          ∂Measure.pi fun _ => gaussianReal 0 1)
+        (t * ∫ g : K → ℝ, ∫ σ, (∑ k, a (σ 0) k * a (σ 0) k - ∑ k, a (σ 0) k * a (σ 1) k)
+          ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun σ => ∑ k, g k * (t * a σ k) + h σ)
+            ∂Measure.pi fun _ => gaussianReal 0 1) t := by
+  have hd (t : ℝ) (σ : α) (g : K → ℝ) : ∑ k, g k * (t * a σ k) = (fun k => t * a σ k) ⬝ᵥ g := by
+    simp only [dotProduct, mul_comm (g _)]
+  have hK : (Matrix.of fun σ τ => ∑ k, a σ k * a τ k).PosSemidef := by
+    have := Matrix.posSemidef_self_mul_conjTranspose (Matrix.of a)
+    convert this using 1
+    ext σ τ
+    simp [Matrix.mul_apply]
+  refine convexOn_and_hasDerivAt_integral_log_sum_exp_of_covariance (C := 0)
+    (K := Matrix.of fun σ τ => ∑ k, a σ k * a τ k) (Z := fun t σ g => ∑ k, g k * (t * a σ k))
+    (P := fun _ => Measure.pi fun _ : K => gaussianReal 0 1) .zero hK (fun t => ?_) (fun t σ => ?_)
+    (fun t σ τ => ?_) h
+  · simp only [hd]
+    exact hasGaussianLaw_dotProduct_family fun σ k => t * a σ k
+  · simp only [hd]
+    exact integral_dotProduct_pi_gaussianReal _
+  · simp only [hd, integral_dotProduct_mul_dotProduct_pi_gaussianReal]
+    simp only [dotProduct, Matrix.zero_apply, Matrix.of_apply, zero_add, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun k _ => by ring
 
 /-- **The mean free energy is semiconcave along a path of covariances.**  Let `Z t` be centered
 Gaussian fields with the covariances `C + t² K`, where `C` and `K` are positive semidefinite and

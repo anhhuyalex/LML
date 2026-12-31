@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedChainMean
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ContinuousBilinearForm
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.TiltedChainResponse
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedChainHessian
@@ -82,9 +83,7 @@ private theorem recursion_facts : (∃ D₂ K, HasLipschitzHessian D D₂ K (V n
     exact exists_hasLipschitzHessian_log_integral_exp_clm hvm.aestronglyMeasurable hvD
   have hA (i : Fin n) : Measurable (L i) := (L i).continuous.measurable
   have hexp (i : Fin n) := integrable_exp_mul_norm_clm_stdGaussian (L i)
-  refine ⟨hn, fun j hj => ?_, integrable_exp_mul_recursion hA hexp hV hn⟩
-  obtain ⟨D₂, K, h⟩ := exists_hasLipschitzHessian_of_recursion hA hexp hV hn hj
-  exact h.differentiable.continuous.measurable
+  exact ⟨hn, measurable_recursion hA hexp hV hn, integrable_exp_mul_recursion hA hexp hV hn⟩
 
 include hV hVn hvm hvD
 
@@ -164,10 +163,8 @@ theorem posSemidef_covariance_and_response {κ : Type*} [Finite κ]
   have hA (i : Fin n) : Measurable (L i) := (L i).continuous.measurable
   have hBw (w : κ → ℝ) : w ⬝ᵥ B.mulVec w =
       fderiv ℝ (fderiv ℝ (V j)) x (∑ k, w k • e k) (∑ k, w k • e k) := by
-    simp only [dotProduct, Matrix.mulVec, hB, map_sum, map_smul, _root_.sum_apply,
-      _root_.smul_apply, smul_eq_mul, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => by ring
+    rw [show B = Matrix.of fun k l => _ from Matrix.ext hB]
+    exact ContinuousLinearMap.dotProduct_mulVec_apply_apply _ e w
   have hS (w : κ → ℝ) := levelMean_sq_sum_smul_eq hV hVn hvm hvD hj w e x
   have hCw (w : κ → ℝ) : w ⬝ᵥ C.mulVec w = ⟪(fun σ => v σ (∑ k, w k • e k) ^ 2)⟫[j] x -
       fderiv ℝ (V j) x (∑ k, w k • e k) ^ 2 := by

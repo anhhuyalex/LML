@@ -13,6 +13,7 @@ import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Integra
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.ConcaveTilt
 import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.TiltedIntegrationByParts
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
 # The variance of a Lipschitz function under a convex tilt of a Gaussian measure
@@ -66,7 +67,7 @@ theorem _root_.LipschitzWith.memLp_of_integrable_exp_mul_norm {F : Type*} [Norme
   have hn : MemLp (fun z : E => ‖z‖) p μ := memLp_of_mem_interior_integrableExpSet
     (by rw [show integrableExpSet (fun z : E => ‖z‖) μ = Set.univ from
       Set.eq_univ_of_forall hexp, interior_univ]; trivial) p
-  exact hg.memLp_comp_of_isFiniteMeasure ((memLp_norm_iff aestronglyMeasurable_id).1 hn)
+  exact hg.comp_memLp_of_isFiniteMeasure ((memLp_norm_iff aestronglyMeasurable_id).1 hn)
 
 end Moments
 

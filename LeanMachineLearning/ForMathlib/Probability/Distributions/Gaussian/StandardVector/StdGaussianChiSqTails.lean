@@ -37,7 +37,7 @@ namespace ProbabilityTheory
 open MeasureTheory ProbabilityTheory
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] [Nontrivial E]
+  [MeasurableSpace E] [BorelSpace E]
 
 private lemma sub_pow_four_expand (y k : ℝ) :
     (y - k) ^ 4 = y ^ 4 + (-4 * k) * y ^ 3 + (6 * k ^ 2) * y ^ 2 + (-4 * k ^ 3) * y ^ 1 +
@@ -111,7 +111,7 @@ theorem measureReal_norm_sq_sub_abs_ge_le {t : ℝ} (ht : 0 < t) :
 
 Summed over `q` entries by a union bound this is `60 q / (ε⁴ ν²) → 0` when `q ≍ ν`, which is what
 concentrates `Tr ((Gᵀ G)⁻¹)`. -/
-theorem measureReal_norm_sq_sub_ge_le {ε : ℝ} (hε : 0 < ε) :
+theorem measureReal_norm_sq_sub_ge_le [Nontrivial E] {ε : ℝ} (hε : 0 < ε) :
     (stdGaussian E).real {x : E | ε * (Module.finrank ℝ E : ℝ) ≤
         |‖x‖ ^ 2 - Module.finrank ℝ E|} ≤ 60 / (ε ^ 4 * (Module.finrank ℝ E : ℝ) ^ 2) := by
   have hk : (1 : ℝ) ≤ Module.finrank ℝ E := by exact_mod_cast Module.finrank_pos
@@ -126,8 +126,8 @@ theorem measureReal_norm_sq_sub_ge_le {ε : ℝ} (hε : 0 < ε) :
 /-- **`χ²` tail bound for any variable with the law of `‖x‖²`**, for a standard Gaussian vector
 `x` in any nontrivial finite-dimensional real inner product space `E` of dimension `k`: if `f` has
 under `μ` the law of `‖x‖²`, then `μ (|f - k| ≥ ε k) ≤ 60 / (ε⁴ k²)`. -/
-theorem measure_finrank_dev_le_of_map_norm_sq {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    {f : α → ℝ} (hf : Measurable f)
+theorem measure_finrank_dev_le_of_map_norm_sq [Nontrivial E] {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {f : α → ℝ} (hf : Measurable f)
     (hlaw : μ.map f = (stdGaussian E).map (fun x => ‖x‖ ^ 2)) {ε : ℝ} (hε : 0 < ε) :
     μ {a | ε * Module.finrank ℝ E ≤ |f a - Module.finrank ℝ E|} ≤
       ENNReal.ofReal (60 / (ε ^ 4 * (Module.finrank ℝ E : ℝ) ^ 2)) := by

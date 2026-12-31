@@ -13,6 +13,7 @@ import Mathlib.Analysis.Convex.Measure
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Probability.Distributions.Gaussian.NullSets
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+import TauCeti.Analysis.Convex.SupportFunction.Integrable
 
 /-!
 # The dual Sudakov inequality
@@ -183,21 +184,13 @@ theorem exists_finset_subset_add_smul_log_card_le (hA : Convex ℝ A) (hs : -A =
   convert one_smul ℝ _ using 2
   field_simp
 
-/-- The support function of a bounded set is integrable for the standard Gaussian measure. -/
-theorem _root_.Bornology.IsBounded.integrable_realSupportFunction_stdGaussian
-    (hT : Bornology.IsBounded T) : Integrable T.realSupportFunction (stdGaussian E) := by
-  obtain ⟨R, hR⟩ := hT.subset_closedBall 0
-  refine ((IsGaussian.integrable_id (μ := stdGaussian E)).norm.const_mul (max R 0)).mono'
-    (Set.continuous_realSupportFunction hT).aestronglyMeasurable (ae_of_all _ fun z => ?_)
-  simpa using Set.abs_realSupportFunction_sub_le_of_subset_closedBall
-    (hR.trans (closedBall_subset_closedBall (le_max_left R 0))) (le_max_right R 0) z 0
-
 /-- The width of a bounded set in a standard Gaussian direction is integrable, and its mean is twice
 the Gaussian width of the set. -/
 theorem _root_.Bornology.IsBounded.integrable_and_integral_widthFunction_stdGaussian
     (hT : Bornology.IsBounded T) : Integrable T.widthFunction (stdGaussian E) ∧
       ∫ z, T.widthFunction z ∂stdGaussian E = 2 * T.gaussianWidth := by
-  have hsi := hT.integrable_realSupportFunction_stdGaussian
+  have hsi : Integrable T.realSupportFunction (stdGaussian E) :=
+    (IsGaussian.integrable_id (μ := stdGaussian E)).realSupportFunction hT
   have he := (LinearIsometryEquiv.neg ℝ (E := E)).measurePreserving_stdGaussian
   have hemb := (LinearIsometryEquiv.neg ℝ (E := E)).toHomeomorph.measurableEmbedding
   have hneg : ∫ z, T.realSupportFunction (-z) ∂stdGaussian E = T.gaussianWidth :=

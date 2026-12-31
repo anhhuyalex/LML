@@ -24,8 +24,6 @@ Summand types and coordinate spaces may be dependent. No model-specific assumpti
   an integral against a finite measure on a finite discrete space is a finite weighted sum, so it
   commutes with an outer integral as soon as each coordinate is integrable (no joint
   integrability needed).
-* `MeasureTheory.integral_finset_prod_pi`: functions of distinct coordinates of a product of
-  probability measures have the product of their means as mean.
 * `MeasureTheory.integral_pi_mul_of_update_eq`: a function of one coordinate and a function that
   does not depend on this coordinate have the product of their means as mean.
 * `MeasureTheory.integral_pi_mul_of_ne`: two distinct coordinates are independent.
@@ -36,20 +34,6 @@ Summand types and coordinate spaces may be dependent. No model-specific assumpti
 open MeasureTheory Finset
 
 namespace MeasureTheory
-
-/-- **Product of functions of distinct independent coordinates.** For a product of probability
-measures, the mean of `∏ i ∈ s, f i (x i)` is the product of the means. -/
-theorem integral_finset_prod_pi {ι 𝕜 : Type*} [Fintype ι] [RCLike 𝕜] {E : ι → Type*}
-    [∀ i, MeasurableSpace (E i)] (μ : ∀ i, Measure (E i)) [∀ i, IsProbabilityMeasure (μ i)]
-    (s : Finset ι) (f : ∀ i, E i → 𝕜) :
-    ∫ x, ∏ i ∈ s, f i (x i) ∂Measure.pi μ = ∏ i ∈ s, ∫ y, f i y ∂μ i := by
-  classical
-  have h (g : ι → 𝕜) : ∏ i ∈ s, g i = ∏ i, if i ∈ s then g i else 1 := by
-    rw [prod_ite_mem, univ_inter]
-  simp_rw [h]
-  rw [integral_fintype_prod_eq_prod (f := fun i y => if i ∈ s then f i y else 1)]
-  refine prod_congr rfl fun i _ => ?_
-  split_ifs <;> simp
 
 /-- **Integrating out one coordinate of a product measure.** If `g` does not depend on the
 coordinate `i`, then `∫ f (x i) * g x = (∫ f) * ∫ g`. No integrability is needed: if one factor is

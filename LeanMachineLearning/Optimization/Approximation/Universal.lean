@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import TauCeti.Analysis.NeuralNetwork.Shallow.Basic
 public import TauCeti.Topology.ContinuousMap.CompactConvergence.Dense
 import TauCeti.Analysis.NeuralNetwork.Shallow.Polynomial
-import TauCeti.Analysis.NeuralNetwork.Shallow.Ridge
+import TauCeti.Analysis.NeuralNetwork.Shallow.Ridge.Basic
 import TauCeti.Analysis.NeuralNetwork.Shallow.Universal
 
 /-!

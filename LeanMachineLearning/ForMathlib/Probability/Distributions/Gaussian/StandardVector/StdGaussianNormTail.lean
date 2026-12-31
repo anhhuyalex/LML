@@ -32,12 +32,22 @@ namespace ProbabilityTheory
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- A space with a positive lower bound for a multiple of the square of its dimension is not
+trivial. -/
+private theorem nontrivial_of_le_mul_finrank_sq [Module ℝ E] {c : ℝ}
+    (h : 120 ≤ c * (finrank ℝ E : ℝ) ^ 2) : Nontrivial E := by
+  by_contra hE
+  rw [not_nontrivial_iff_subsingleton] at hE
+  norm_num [finrank_zero_of_subsingleton] at h
+
 /-- Under the Gaussian law with covariance `s (1 + η) I`, the squared norm lies between `s n` and
 `s (1 + η)² n` with probability at least one half, when the dimension `n` is large. -/
-private theorem half_le_measureReal_map_inv_sqrt_smul [Nontrivial E] {s η : ℝ} (hs : 0 < s)
+private theorem half_le_measureReal_map_inv_sqrt_smul {s η : ℝ} (hs : 0 < s)
     (hη : 0 < η) (hn : 120 ≤ (η / (1 + η)) ^ 4 * (finrank ℝ E : ℝ) ^ 2) :
     1 / 2 ≤ ((stdGaussian E).map fun x => (Real.sqrt (s * (1 + η))⁻¹)⁻¹ • x).real
       {x | s * finrank ℝ E ≤ ‖x‖ ^ 2 ∧ ‖x‖ ^ 2 ≤ s * (1 + η) * (1 + η) * finrank ℝ E} := by
+  have hE : Nontrivial E := nontrivial_of_le_mul_finrank_sq hn
   set n : ℝ := (finrank ℝ E : ℝ) with hnE
   have hn0 : 0 < n := by rw [hnE]; exact_mod_cast finrank_pos
   set v : ℝ := s * (1 + η) with hv
@@ -78,11 +88,12 @@ private theorem half_le_measureReal_map_inv_sqrt_smul [Nontrivial E] {s η : ℝ
 /-- **Lower bound for the upper tail of the norm.** Let `x` be a standard Gaussian vector in
 dimension `n`, let `s ≥ 1` and `η > 0`. If `n² (η / (1 + η))⁴ ≥ 120`, then
 `P (s n ≤ ‖x‖²) ≥ exp (-n ((s (1 + η) - 1) (1 + η) - log (s (1 + η))) / 2) / 2`. -/
-theorem half_mul_exp_neg_le_measureReal_norm_sq [Nontrivial E] {s η : ℝ} (hs : 1 ≤ s)
+theorem half_mul_exp_neg_le_measureReal_norm_sq {s η : ℝ} (hs : 1 ≤ s)
     (hη : 0 < η) (hn : 120 ≤ (η / (1 + η)) ^ 4 * (finrank ℝ E : ℝ) ^ 2) :
     1 / 2 * Real.exp (-(finrank ℝ E * ((s * (1 + η) - 1) * (1 + η) -
         Real.log (s * (1 + η))) / 2)) ≤
       (stdGaussian E).real {x | s * finrank ℝ E ≤ ‖x‖ ^ 2} := by
+  have hE : Nontrivial E := nontrivial_of_le_mul_finrank_sq hn
   set n : ℝ := (finrank ℝ E : ℝ) with hnE
   have hn0 : 0 < n := by rw [hnE]; exact_mod_cast finrank_pos
   set v : ℝ := s * (1 + η) with hv

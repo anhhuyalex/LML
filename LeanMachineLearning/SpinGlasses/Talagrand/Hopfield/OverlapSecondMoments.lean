@@ -100,7 +100,6 @@ private theorem integral_integral_sq_sub_mean_magnetizationGibbs_prod_le (k₀ :
         ∂(hopfieldMagnetizationGibbs β h mappedPatternRows[A; ζ, ω]).prod
           (hopfieldMagnetizationGibbs β h mappedPatternRows[A; ζ, ω]) ∂P ≤
       S + D ^ 2 * (1536 * (c₀ + |c|)) ^ 2 / Fintype.card ι := by
-  have : Nonempty κ := ⟨k₀⟩
   have hβ0 : 0 < β := one_pos.trans_le hβ
   have hint := fun ω =>
     integrable_sub_pow_prod_hopfieldSmoothedGibbs mappedPatternRows[A; ζ, ω] hβ0 hN h hgm hg
@@ -551,7 +550,6 @@ private theorem exists_const_scaledMagnetizationGibbs_overlap_fluctuation_le :
   have hA : ‖S‖ ≤ 1 := hSeq ▸
     Submodule.opNorm_orthogonalScaling_le_one _ (abs_le.2 ⟨by linarith, hs1⟩)
   have hNr : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hN
-  have : Nonempty κ := ⟨k₀⟩
   have hγ : ∀ j : κ, _ := fun j => integrable_and_integral_coord_map_smul_stdGaussian (κ := κ)
     (c := (√(β * Fintype.card ι))⁻¹) j
   refine ⟨?_, ?_, ?_, ?_⟩
