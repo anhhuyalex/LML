@@ -83,8 +83,8 @@ private lemma lintegral_sq_mul_le (hg : ∀ i, Measurable (g i)) (ha : ∀ i t, 
   calc ∫⁻ y, ⨆ t, ENNReal.ofReal ((a i t * g i y) ^ 2) ∂P i
       ≤ ∫⁻ y, (A i : ℝ≥0∞) ^ 2 * ‖g i y‖ₑ ^ 2 ∂P i := by
         refine lintegral_mono fun y => iSup_le fun t => ?_
-        rw [← sq_abs, ENNReal.ofReal_pow (abs_nonneg _), ← Real.eNorm_eq_ofReal_abs, eNorm_mul,
-          mul_pow]
+        rw [← sq_abs, ENNReal.ofReal_pow (abs_nonneg _), ← Real.eNorm_eq_ofReal_abs, ← mul_pow,
+          eNorm_mul]
         gcongr
         exact ha i t
     _ = (A i * eLpNorm (g i) 2 (P i)) ^ 2 := by
@@ -126,7 +126,8 @@ private lemma eLpNorm_rpow_sum_enorm_mul_le (hg : ∀ i, Measurable (g i)) {q : 
       (Measure.pi P) ≤ M * (∑ i, (A i : ℝ≥0∞) ^ q) ^ q⁻¹ := by
   rw [eLpNorm_rpow_sum_enorm_rpow (f := fun i (x : ∀ i, X i) => (A i : ℝ) * g i (x i))
     (fun i _ => (((hg i).comp (measurable_pi_apply i)).const_mul _).aestronglyMeasurable) hq,
-    ENNReal.rpow_inv_le_iff hq, ENNReal.mul_rpow_of_nonneg _ _ hq.le,
+    ENNReal.rpow_inv_le_iff hq]
+  rw [ENNReal.mul_rpow_of_nonneg _ _ hq.le,
     ENNReal.rpow_inv_rpow hq.ne', Finset.mul_sum]
   refine Finset.sum_le_sum fun i _ => ?_
   rw [← ENNReal.mul_rpow_of_nonneg _ _ hq.le]
@@ -319,8 +320,8 @@ theorem eLpNorm_pow_four_sub_three :
   have hd : Integrable (fun y : ℝ => y ^ (2 * 4) - 6 * y ^ (2 * 2)) (gaussianReal 0 1) :=
     (hi _).sub ((hi _).const_mul 6)
   rw [integral_add hd (integrable_const _),
-    integral_sub (hi _) ((hi _).const_mul 6), integral_const_mul,
-    integral_pow_gaussianReal_even, integral_pow_gaussianReal_even]
+    integral_sub (hi _) ((hi _).const_mul 6), integral_const_mul]
+  simp only [integral_pow_gaussianReal_even]
   norm_num [Nat.factorial]
 
 end ProbabilityTheory

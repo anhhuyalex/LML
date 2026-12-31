@@ -51,8 +51,10 @@ private lemma exists_tail_eq (hx : x ∈ Ioo (0 : ℝ) 1) :
   have h : cdf (gaussianReal 0 1) (MeasureTheory.Measure.quantile (gaussianReal 0 1) (1 - x)) =
       1 - x := cdf_quantile_gaussianReal 0 one_ne_zero ⟨sub_pos.2 hx.2, sub_lt_self 1 hx.1⟩
   refine ⟨by rw [h, sub_sub_cancel], ?_⟩
-  rw [gaussianHazard_def, h, sub_sub_cancel, ← gaussianIsoperimetricProfile_cdf, h,
-    gaussianIsoperimetricProfile_one_sub]
+  have h' := gaussianIsoperimetricProfile_cdf
+    (MeasureTheory.Measure.quantile (gaussianReal 0 1) (1 - x))
+  rw [h, gaussianIsoperimetricProfile_one_sub] at h'
+  rw [gaussianHazard_def, h, sub_sub_cancel, h']
 
 /-- The mean value theorem for the squared hazard rate and the logarithm of the tail. -/
 private lemma exists_sq_gaussianHazard_sub_eq (s t : ℝ) : ∃ ξ, min s t ≤ ξ ∧
@@ -115,10 +117,12 @@ theorem abs_sq_gaussianIsoperimetricProfile_div_sub_sq_le (hx : x ∈ Ioo (0 : �
   obtain ⟨s, hs, hs'⟩ := exists_tail_eq hx
   obtain ⟨t, ht, ht'⟩ := exists_tail_eq hy
   obtain ⟨ξ, -, h⟩ := exists_sq_gaussianHazard_sub_eq s t
-  rw [hs', ht', h, hs, ht, abs_mul, abs_mul, abs_two, abs_of_pos (gaussianHazard_mul_sub_pos ξ),
-    abs_sub_comm (log y)]
-  exact mul_le_mul_of_nonneg_right
-    (mul_le_of_le_one_right two_pos.le (gaussianHazard_mul_sub_lt_one ξ).le) (abs_nonneg _)
+  have h2 : |2 * (gaussianHazard ξ * (gaussianHazard ξ - ξ))| ≤ 2 := by
+    rw [abs_of_pos (mul_pos two_pos (gaussianHazard_mul_sub_pos ξ))]
+    exact mul_le_of_le_one_right two_pos.le (gaussianHazard_mul_sub_lt_one ξ).le
+  rw [hs, ht] at h
+  rw [hs', ht', h, abs_mul, abs_sub_comm (log y)]
+  exact mul_le_mul_of_nonneg_right h2 (abs_nonneg _)
 
 /-- The quotient `I (x) / x` is antitone on `(0, 1)`. -/
 theorem antitoneOn_gaussianIsoperimetricProfile_div :
@@ -177,7 +181,9 @@ private lemma tendsto_sq_gaussianIsoperimetricProfile_div_sub {a : ℝ} (ha : 0 
   rw [mul_one, mul_neg, ← neg_mul] at hlim
   refine hlim.congr' ?_
   filter_upwards [hεa, Ioo_mem_nhdsGT one_pos] with ε h1 h2
-  rw [ht' _ h1, ht' _ h2, h, ht _ h1, ht _ h2, log_mul h2.1.ne' ha.ne']
+  have h' := h (t (ε * a)) (t ε)
+  rw [ht _ h1, ht _ h2, log_mul h2.1.ne' ha.ne'] at h'
+  rw [ht' _ h1, ht' _ h2, h']
   simp only [Function.comp_apply]
   ring
 
@@ -197,8 +203,8 @@ theorem tendsto_gaussianIsoperimetricProfile_div_div {a : ℝ} (ha : 0 < a) :
   have h0' : 0 ≤ gaussianIsoperimetricProfile (ε * a) / (ε * a) :=
     div_nonneg (gaussianIsoperimetricProfile_nonneg _) (mul_pos h0 ha).le
   simp only [Function.comp_apply]
-  rw [sub_div, div_self (pow_pos hε 2).ne', add_sub_cancel, ← div_pow,
-    sqrt_sq (div_nonneg h0' hε.le)]
+  rw [sub_div, div_self (pow_pos hε 2).ne', add_sub_cancel, ← div_pow]
+  exact sqrt_sq (div_nonneg h0' hε.le)
 
 /-- The product `ρ (x) (ρ (y) - ρ (x))` with `ρ (x) = I (x) / x` is at most `2 |log y - log x|` in
 absolute value. -/
@@ -210,8 +216,9 @@ theorem abs_gaussianIsoperimetricProfile_div_mul_sub_le (hx : x ∈ Ioo (0 : ℝ
   have h0 {z : ℝ} (hz : z ∈ Ioo (0 : ℝ) 1) : 0 < gaussianIsoperimetricProfile z / z :=
     div_pos (gaussianIsoperimetricProfile_pos_iff.2 hz) hz.1
   refine le_trans ?_ (abs_sq_gaussianIsoperimetricProfile_div_sub_sq_le hy hx)
-  rw [sq_sub_sq, abs_mul, abs_mul, abs_of_pos (h0 hx), abs_of_pos (add_pos (h0 hy) (h0 hx))]
-  exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_left (h0 hy).le) (abs_nonneg _)
+  rw [sq_sub_sq, abs_mul, abs_mul]
+  refine mul_le_mul_of_nonneg_right (abs_le_abs_of_nonneg (h0 hx).le ?_) (abs_nonneg _)
+  exact le_add_of_nonneg_left (h0 hy).le
 
 /-- **The second term of the Gaussian isoperimetric function at zero.** With `ρ (x) = I (x) / x` the
 product `ρ (ε) (ρ (ε a) - ρ (ε))` tends to `- log a` as `ε` decreases to `0`. -/
@@ -222,7 +229,8 @@ theorem tendsto_gaussianIsoperimetricProfile_div_mul_sub {a : ℝ} (ha : 0 < a) 
   have hr := tendsto_gaussianIsoperimetricProfile_div_atTop
   have h := (tendsto_sq_gaussianIsoperimetricProfile_div_sub ha).div
     ((tendsto_gaussianIsoperimetricProfile_div_div ha).add_const 1) (by norm_num)
-  rw [show -2 * log a / (1 + 1) = -log a by ring] at h
+  have he : -2 * log a / (1 + 1) = -log a := by ring
+  rw [he] at h
   refine h.congr' ?_
   filter_upwards [hr.eventually_gt_atTop 0, self_mem_nhdsWithin] with ε hε h0
   have h0' : 0 ≤ gaussianIsoperimetricProfile (ε * a) / (ε * a) :=

@@ -198,7 +198,8 @@ theorem logSobolevInequality_of_gaussianIsoperimetricProfile_le {E : Type*} [Nor
   have hM (x : E) : f x ^ 2 ≤ A ^ 2 + 1 :=
     (sq_le_sq' (abs_le.1 (hA x)).1 (abs_le.1 (hA x)).2).trans (le_add_of_nonneg_right zero_le_one)
   have hderiv (x : E) : ‖fderiv ℝ (fun x => f x ^ 2) x‖ ^ 2 = 4 * ‖fderiv ℝ f x‖ ^ 2 * f x ^ 2 := by
-    rw [fderiv_fun_pow 2 (hfd x), norm_smul, mul_pow, norm_eq_abs, sq_abs]
+    rw [fderiv_fun_pow 2 (hfd x), norm_smul, mul_pow]
+    simp only [norm_eq_abs, sq_abs]
     norm_num
     ring
   have hK : Integrable (fun x => 4 * C * ‖fderiv ℝ f x‖ ^ 2) μ := by
@@ -221,7 +222,8 @@ theorem logSobolevInequality_of_gaussianIsoperimetricProfile_le {E : Type*} [Nor
         ((mul_le_mul_of_nonneg_right hε.2.le hM0.le).trans_eq (inv_mul_cancel₀ hM0.ne'))
     · refine integral_congr_ae (.of_forall fun x => ?_)
       beta_reduce
-      rw [fderiv_const_mul ((hfd x).fun_pow 2), norm_smul, norm_eq_abs, mul_pow |ε|, sq_abs]
+      rw [fderiv_const_mul ((hfd x).fun_pow 2), norm_smul, mul_pow ‖ε‖]
+      simp only [norm_eq_abs, sq_abs]
       congr 2
       rw [mul_pow, mul_pow, sq_sqrt hC]
       ring
