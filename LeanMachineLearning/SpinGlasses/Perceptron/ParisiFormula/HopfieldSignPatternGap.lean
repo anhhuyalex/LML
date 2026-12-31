@@ -193,8 +193,7 @@ theorem exists_forall_eventually_add_le_integral_rademacher (hb : 1 < b) :
       rademacherMeasure), ∀ a i, |x a i| = 1 :=
     Measure.ae_pi_of_ae (p := fun _ (y : Fin N → ℝ) => ∀ i, |y i| = 1) fun _ =>
       Measure.ae_pi_of_ae (p := fun _ y => |y| = 1) fun _ =>
-        ae_eq_one_or_eq_neg_one_rademacherMeasure.mono fun y hy =>
-          (abs_eq zero_le_one).2 hy
+        HasLaw.id.ae_norm_eq_one_of_rademacherMeasure
   have hi : Integrable (perceptronFreeEnergy fun y => b / 2 * y ^ 2)
       (Measure.pi fun _ : Fin (M N) => Measure.pi fun _ : Fin N =>
         rademacherMeasure) :=

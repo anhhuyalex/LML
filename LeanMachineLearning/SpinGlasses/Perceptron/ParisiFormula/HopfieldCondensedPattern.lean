@@ -324,8 +324,7 @@ theorem exists_forall_eventually_sub_le_integral_rademacher (hb : 0 < b) (hα : 
   filter_upwards [eventually_sub_le_integral_perceptronFreeEnergy_half_mul_sq
     (μ := fun _ _ _ => rademacherMeasure) hb.le hP (fun _ _ _ => h1) (fun _ _ _ => le_rfl)
     (fun _ _ _ => h2) (fun _ _ _ => h3)
-    (fun _ _ => ae_eq_one_or_eq_neg_one_rademacherMeasure.mono fun _ hy =>
-      (abs_eq zero_le_one).2 hy) hα hM hε] with N hN
+    (fun _ _ => HasLaw.id.ae_norm_eq_one_of_rademacherMeasure) hα hM hε] with N hN
   linarith [sub_sq_div_le_of_tendsto_iSup_teacherParisiValue hb h hP (hQ h)]
 
 end SpinGlasses

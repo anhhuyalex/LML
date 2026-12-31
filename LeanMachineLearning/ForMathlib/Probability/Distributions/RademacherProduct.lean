@@ -55,7 +55,7 @@ theorem ae_mem_Icc_rademacherMeasure : ∀ᵐ x ∂rademacherMeasure, x ∈ Set.
 
 /-- A random sign has absolute value at most `1`. -/
 theorem ae_abs_le_one_rademacherMeasure : ∀ᵐ x ∂rademacherMeasure, |x| ≤ 1 :=
-  ae_mem_Icc_rademacherMeasure.mono fun _ hx => abs_le.2 hx
+  HasLaw.id.ae_norm_eq_one_of_rademacherMeasure.mono fun _ hx => hx.le
 
 /-- A random sign is sub-Gaussian with the parameter `1`. -/
 theorem hasSubgaussianMGF_id_rademacherMeasure : HasSubgaussianMGF id 1 rademacherMeasure := by
