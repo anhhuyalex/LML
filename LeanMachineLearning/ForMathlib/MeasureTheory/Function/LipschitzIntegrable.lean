@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.Analysis.Normed.Group.Lipschitz
 
 /-!
 # Lipschitz functions of integrable functions
@@ -28,13 +29,6 @@ open scoped NNReal
 namespace LipschitzWith
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F] {φ : E → F} {K : ℝ≥0}
-
-/-- A `K`-Lipschitz function satisfies `‖φ z‖ ≤ ‖φ 0‖ + K ‖z‖`. -/
-theorem norm_le_add_mul_norm (hφ : LipschitzWith K φ) (z : E) : ‖φ z‖ ≤ ‖φ 0‖ + K * ‖z‖ := by
-  have h := hφ.norm_sub_le z 0
-  rw [sub_zero] at h
-  calc ‖φ z‖ = ‖φ 0 + (φ z - φ 0)‖ := by rw [add_sub_cancel]
-    _ ≤ _ := (norm_add_le _ _).trans (add_le_add le_rfl h)
 
 /-- **Exponential moments of a Lipschitz function of a noisy point:** if `U` has the Lipschitz
 constant `K` and `exp (|t| K ‖Z‖)` is integrable, then `exp (t U(x + Z))` is integrable for every
@@ -59,7 +53,8 @@ theorem integrable_exp_mul_comp_add {Ω E : Type*} [MeasurableSpace Ω] {μ : Me
 theorem integrable_comp {α : Type*} [MeasurableSpace α] {μ : Measure α} [IsFiniteMeasure μ]
     (hφ : LipschitzWith K φ) {f : α → E} (hf : Integrable f μ) : Integrable (fun x => φ (f x)) μ :=
   ((integrable_const ‖φ 0‖).add (hf.norm.const_mul K)).mono'
-    (hφ.continuous.comp_aestronglyMeasurable hf.1) (ae_of_all _ fun _ => hφ.norm_le_add_mul_norm _)
+    (hφ.continuous.comp_aestronglyMeasurable hf.1) (ae_of_all _ fun _ =>
+      hφ.lipschitzOnWith.norm_le_norm_zero_add_mul (Set.mem_univ 0) (Set.mem_univ _))
 
 /-- A Lipschitz function of a function in `Lᵖ` is in `Lᵖ` for a finite measure. Unlike
 `LipschitzWith.comp_memLp`, the function need not vanish at `0`. -/

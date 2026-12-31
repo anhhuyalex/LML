@@ -9,6 +9,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.WeightedExpTsum
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FullTreeDisorder
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TsumNonneg
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianExp
+import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
 
 /-!
 # Summability of the leaf weights on the full tree
@@ -85,12 +86,12 @@ theorem ae_forall_summable_mul_exp_fullLeafEnergy (hN : N ≠ 0)
   have hvs : Summable fun x : (Fin N → ℤˣ) × (Fin r → ℕ) => ‖v x.2‖ := by
     refine (summable_prod_of_nonneg fun _ => norm_nonneg _).2
       ⟨fun _ => hv.norm, (hasSum_fintype _).summable⟩
-  have hsum := (ae_summable_and_integrable_tsum_of_summable_integral_norm
+  have hsum := ae_summable_norm_of_summable_integral_norm
     (fun x => (hexp x).1.smul (v x.2)) (summable_integral_norm_smul_of_integral_norm_le hvs
-      fun x => by simpa only [Real.norm_of_nonneg (Real.exp_pos _).le] using (hexp x).2)).1
+      fun x => by simpa only [Real.norm_of_nonneg (Real.exp_pos _).le] using (hexp x).2)
   filter_upwards [hsum] with ω₁ hω₁ n g
   refine .of_nonneg_of_le (fun x => mul_nonneg (hv0 _) (Real.exp_pos _).le) (fun x => ?_)
-    (hω₁.mul_left (Real.exp (-(N * h (Fin.last r) / 2) + n * C)))
+    (hω₁.of_norm.mul_left (Real.exp (-(N * h (Fin.last r) / 2) + n * C)))
   simp only [Pi.smul_apply, smul_eq_mul]
   rw [mul_left_comm, ← Real.exp_add]
   exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (fullLeafEnergy_le hC hm₀ h b u n (ω₁, g) x))

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Tactic.Abel
+import TauCeti.Algebra.BigOperators.Fin
 
 /-!
 # Telescoping sums over the increments below a given index
@@ -22,18 +23,6 @@ public section
 theorem Fin.sum_ite_lt_succ_sub_castSucc {M : Type*} [AddCommGroup M] {r : ℕ} (f : Fin (r + 1) → M)
     (k : Fin (r + 1)) :
     ∑ i : Fin r, (if i.val < k.val then f i.succ - f i.castSucc else 0) = f k - f 0 := by
-  induction k using Fin.induction with
-  | zero => simp
-  | succ k ih =>
-    have h (i : Fin r) : (if i.val < k.succ.val then f i.succ - f i.castSucc else 0) =
-        (if i.val < k.castSucc.val then f i.succ - f i.castSucc else 0) +
-          if i = k then f i.succ - f i.castSucc else 0 := by
-      rcases lt_trichotomy i.val k.val with hi | hi | hi
-      · simp [hi, hi.trans k.val.lt_succ_self, Fin.ext_iff, hi.ne]
-      · obtain rfl := Fin.ext hi
-        simp
-      · simp [Fin.ext_iff, hi.ne', Nat.lt_succ_iff, hi.not_ge, hi.le.not_gt]
-    simp only [h, Finset.sum_add_distrib, ih, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-    abel
+  simpa only [Finset.sum_filter] using Fin.sum_filter_castSucc_lt_succ_sub_castSucc f k
 
 end

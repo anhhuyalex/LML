@@ -13,6 +13,7 @@ import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtENNRealLog
 import LeanMachineLearning.ForMathlib.Topology.MetricSpace.LipschitzEntropy
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import TauCeti.Analysis.Normed.Module.CoveringNumber
+import TauCeti.Topology.MetricSpace.CoveringNumbers
 
 /-!
 # Divergence of the entropy integral
@@ -86,8 +87,7 @@ finite. -/
 theorem totallyBounded_iff_externalCoveringNumber_ne_top :
     TotallyBounded A ↔ ∀ ε : ℝ≥0, 0 < ε → externalCoveringNumber ε A ≠ ⊤ := by
   refine ⟨fun h ε hε => ?_, fun h => EMetric.totallyBounded_iff.2 fun ε hε => ?_⟩
-  · obtain ⟨N, -, hN, hcov⟩ := exists_finite_isCover_of_totallyBounded hε.ne' h
-    exact ne_top_of_le_ne_top hN.encard_lt_top.ne hcov.externalCoveringNumber_le_encard
+  · exact h.externalCoveringNumber_ne_top hε.ne'
   · obtain ⟨δ, hδ0, hδε⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hε
     have h1 := lt_top_iff_ne_top.2 (h δ (ENNReal.coe_pos.1 hδ0))
     simp only [externalCoveringNumber, iInf_lt_iff] at h1

@@ -18,6 +18,7 @@ import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.GibbsVar
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
 import LeanMachineLearning.ForMathlib.Topology.MetricSpace.QuadraticInfConvolution
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.WeightedPrekopaLeindler
+import TauCeti.Probability.Concentration.Poincare.BakryEmery
 
 /-!
 # The logarithmic Sobolev inequality for uniformly log-concave measures
@@ -25,7 +26,9 @@ import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.WeightedPre
 Let `H` be `m`-strongly convex on a convex set `C` of a finite-dimensional normed space, `m > 0`,
 and let `μ` be the probability measure with density proportional to `exp (-H)` on `C`. Then `μ`
 satisfies the logarithmic Sobolev inequality with the constant `1 / m`, whatever the dimension and
-the norm. No smoothness of `H` is needed.
+the norm. No smoothness of `H` is needed. For smooth functions this is
+`StrongConvexOn.logSobolevInequality_tilted_restrict` in Tau Ceti. This file has the form for
+Lipschitz functions `f` and any bound for the descending slope of `f`.
 
 The proof is that of Bobkov and Ledoux. For a Lipschitz `f` and `t > 0`, the Prékopa--Leindler
 inequality gives `(∫ exp ((1 + t) f) dμ) ^ (1 / (1 + t)) ≤ ∫ exp f_t dμ` with the sup-convolution
@@ -37,7 +40,6 @@ inequality gives `(∫ exp ((1 + t) f) dμ) ^ (1 / (1 + t)) ≤ ∫ exp f_t dμ`
 * `MeasureTheory.klDiv_tilted_le_of_strongConvexOn`: the inequality for the density `exp f`, for
   Lipschitz `f` and any bound for the descending slope of `f`.
 * `MeasureTheory.entropy_exp_le_of_strongConvexOn`: the same with real integrals.
-* `MeasureTheory.logSobolevInequality_of_strongConvexOn`: the inequality for smooth functions.
 * `MeasureTheory.integrable_and_hasSubgaussianMGF_of_strongConvexOn`: functions which are Lipschitz
   on `C` are sub-Gaussian, with the variance proxy `A² / m`.
 
@@ -353,99 +355,6 @@ theorem entropy_exp_le_of_strongConvexOn (hH : StrongConvexOn C m H) (hm : m ≠
   simp only [smul_eq_mul]
   field_simp
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The weighted squared gradient of `log (φ ^ 2 + ε)` is at most `4 ‖∇φ‖²`. -/
-private theorem sq_norm_smul_mul_le (a : ℝ) {ε : ℝ} (hε : 0 < ε) (L : E →L[ℝ] ℝ) :
-    ‖(2 * a / (a ^ 2 + ε)) • L‖ ^ 2 * (a ^ 2 + ε) ≤ 4 * ‖L‖ ^ 2 := by
-  have hpos : 0 < a ^ 2 + ε := by positivity
-  have h1 : ‖(2 * a / (a ^ 2 + ε)) • L‖ ^ 2 * (a ^ 2 + ε) =
-      4 * ‖L‖ ^ 2 * (a ^ 2 / (a ^ 2 + ε)) := by
-    rw [norm_smul, mul_pow, norm_eq_abs, sq_abs]
-    field_simp
-    ring
-  rw [h1]
-  exact mul_le_of_le_one_right (by positivity)
-    ((div_le_one hpos).2 (le_add_of_nonneg_right hε.le))
-
-/-- The inequality for compactly supported functions, with `φ ^ 2 + ε` in place of `φ ^ 2`. -/
-private theorem entropy_sq_add_le_of_strongConvexOn (hH : StrongConvexOn C m H) (hm : m ≠ 0)
-    {μ : Measure E} [IsProbabilityMeasure μ] (hμ : μ = (μ₀.restrict C).tilted fun x ↦ -H x)
-    {φ : E → ℝ} (hφ : ContDiff ℝ 1 φ) (hc : HasCompactSupport φ) {ε : ℝ} (hε : 0 < ε) :
-    μ.entropy (fun x ↦ φ x ^ 2 + ε) ≤ 2 * (m : ℝ)⁻¹ * ∫ x, ‖fderiv ℝ φ x‖ ^ 2 ∂μ := by
-  have : ProperSpace E := FiniteDimensional.proper_real E
-  have hpos (x : E) : 0 < φ x ^ 2 + ε := by positivity
-  have hexp (x : E) : exp (log (φ x ^ 2 + ε)) = φ x ^ 2 + ε := exp_log (hpos x)
-  have hdf (x : E) : HasFDerivAt (fun x ↦ log (φ x ^ 2 + ε))
-      ((2 * φ x / (φ x ^ 2 + ε)) • fderiv ℝ φ x) x := by
-    have h1 := ((((hφ.differentiable one_ne_zero) x).hasFDerivAt.pow 2).add_const ε).log
-      (hpos x).ne'
-    refine h1.congr_fderiv ?_
-    ext v
-    simp
-    ring
-  have hcd : ContDiff ℝ 1 fun x ↦ log (φ x ^ 2 + ε) :=
-    ((hφ.pow 2).add contDiff_const).log fun x ↦ (hpos x).ne'
-  obtain ⟨K, hK⟩ := (hcd.sub (contDiff_const (c := log ε))).lipschitzWith_of_hasCompactSupport
-    (hc.comp_left (g := fun a ↦ log (a ^ 2 + ε) - log ε) (by simp)) one_ne_zero
-  have hf : LipschitzWith K fun x ↦ log (φ x ^ 2 + ε) := LipschitzWith.of_dist_le_mul fun x y ↦ by
-    have h := hK.dist_le_mul x y
-    simp only [Function.comp_apply] at h
-    rwa [dist_sub_right] at h
-  have hD : Continuous fun x ↦ ‖fderiv ℝ φ x‖ := (hφ.continuous_fderiv one_ne_zero).norm
-  have hi2 : Integrable (fun x ↦ φ x ^ 2) μ :=
-    (hφ.continuous.memLp_of_hasCompactSupport hc).integrable_sq
-  have hiD : Integrable (fun x ↦ ‖fderiv ℝ φ x‖ ^ 2) μ :=
-    (hD.memLp_of_hasCompactSupport (hc.fderiv ℝ).norm).integrable_sq
-  have hgi : Integrable (fun x ↦ ‖(2 * φ x / (φ x ^ 2 + ε)) • fderiv ℝ φ x‖ ^ 2 *
-      exp (log (φ x ^ 2 + ε))) μ := by
-    simp only [hexp]
-    refine (hiD.const_mul 4).mono' (Continuous.aestronglyMeasurable ?_) (ae_of_all _ fun x ↦ ?_)
-    · have h1 := hφ.continuous
-      have h2 := hφ.continuous_fderiv one_ne_zero
-      fun_prop (disch := exact fun x ↦ (hpos x).ne')
-    · rw [norm_of_nonneg (mul_nonneg (sq_nonneg _) (hpos x).le)]
-      exact sq_norm_smul_mul_le _ hε _
-  have key := entropy_exp_le_of_strongConvexOn hH hm hμ hf
-    ((hi2.add (integrable_const ε)).congr (ae_of_all _ fun x ↦ (hexp x).symm))
-    (g := fun x ↦ ‖(2 * φ x / (φ x ^ 2 + ε)) • fderiv ℝ φ x‖) (ae_of_all _ fun x δ hδ ↦ by
-      filter_upwards [(hdf x).eventually_norm_sub_le hδ] with y hy
-      rw [dist_eq_norm']
-      exact (le_abs_self _).trans hy) hgi
-  simp only [hexp] at key hgi
-  refine key.trans ?_
-  calc _ ≤ (2 * m : ℝ)⁻¹ * ∫ x, 4 * ‖fderiv ℝ φ x‖ ^ 2 ∂μ :=
-        mul_le_mul_of_nonneg_left (integral_mono hgi (hiD.const_mul 4)
-          fun x ↦ sq_norm_smul_mul_le _ hε _) (by positivity)
-    _ = _ := by
-        rw [integral_const_mul]
-        ring
-
-/-- **The logarithmic Sobolev inequality for uniformly log-concave measures** (van Handel, Problem
-3.19(d)). Let `H` be `m`-strongly convex on the convex set `C` of a finite-dimensional normed space,
-`m > 0`. The measure `μ` with density proportional to `exp (-H)` on `C` satisfies
-`Ent_μ(f²) ≤ (2 / m) ∫ ‖∇f‖² dμ` for every smooth `f` for which both sides are defined. -/
-theorem logSobolevInequality_of_strongConvexOn (hH : StrongConvexOn C m H) (hm : m ≠ 0) :
-    ((μ₀.restrict C).tilted fun x ↦ -H x).LogSobolevInequality (m : ℝ)⁻¹ := by
-  set μ := (μ₀.restrict C).tilted fun x ↦ -H x with hμ
-  rcases eq_zero_or_isProbabilityMeasure μ with h0 | hprob
-  · exact (Measure.LogSobolevInequality_def _ _).2 fun f _ _ _ _ ↦ by
-      simp [h0, Measure.entropy_def]
-  refine Measure.logSobolevInequality_iff_forall_hasCompactSupport.2 fun φ hφ hc ↦ ?_
-  have hφ1 : ContDiff ℝ 1 φ := hφ.of_le (by simp)
-  obtain ⟨M, hM⟩ := hφ.continuous.bounded_above_of_compact_support hc
-  have hlim := Measure.tendsto_entropy_of_dominated (μ := μ) (l := 𝓝[>] (0 : ℝ))
-    (F := fun ε x ↦ φ x ^ 2 + ε) (f := fun x ↦ φ x ^ 2) (fun _ ↦ M ^ 2 + 1)
-    (.of_forall fun ε ↦ ((hφ.continuous.pow 2).add continuous_const).aestronglyMeasurable)
-    (eventually_mem_nhdsWithin.mono fun ε (hε : 0 < ε) ↦ ae_of_all _ fun x ↦ by
-      simp only [Pi.zero_apply]; positivity)
-    ((eventually_of_mem (Ioo_mem_nhdsGT one_pos) fun _ h ↦ h).mono fun ε hε ↦ ae_of_all _ fun x ↦
-      add_le_add (sq_le_sq' (abs_le.1 (hM x)).1 (abs_le.1 (hM x)).2) hε.2.le)
-    (integrable_const _) (integrable_const _) (ae_of_all _ fun x ↦
-      ((by fun_prop : Continuous fun ε ↦ φ x ^ 2 + ε).tendsto' 0 _ (add_zero _)).mono_left
-        nhdsWithin_le_nhds)
-  exact le_of_tendsto hlim (eventually_mem_nhdsWithin.mono fun ε hε ↦
-    entropy_sq_add_le_of_strongConvexOn hH hm hμ hφ1 hc hε)
-
 /-- **Gaussian concentration for uniformly log-concave measures.** Let `H` be `m`-strongly convex on
 the convex set `C`, `m > 0`, and let `μ` have density proportional to `exp (-H)` on `C`. A function
 which is `A`-Lipschitz on `C` is integrable, and it is sub-Gaussian about its mean with variance
@@ -460,7 +369,8 @@ theorem integrable_and_hasSubgaussianMGF_of_strongConvexOn (hH : StrongConvexOn 
   rcases eq_zero_or_isProbabilityMeasure μ with h0 | hprob
   · rw [h0]
     exact ⟨integrable_zero_measure, ⟨by simp, by simp [mgf, exp_nonneg]⟩⟩
-  have hS : μ.LogSobolevInequality (m : ℝ)⁻¹ := hμ ▸ logSobolevInequality_of_strongConvexOn hH hm
+  have hS : μ.LogSobolevInequality (m : ℝ)⁻¹ := 
+    hμ ▸ hH.logSobolevInequality_tilted_restrict (by positivity) μ₀
   obtain ⟨g, hg, hfg⟩ := hf.extend_real
   have he : g =ᵐ[μ] f := by
     rw [hμ]

@@ -45,7 +45,7 @@ theorem integrable_fderiv_of_norm_fderiv_le (hi : ∀ x, Integrable (fun a ↦ �
     (hb : ∀ᵐ a ∂μ, ∀ x, ‖fderiv 𝕜 (Φ a) x‖ ≤ w a) (x : E) :
     Integrable (fun a ↦ fderiv 𝕜 (Φ a) x) μ :=
   hw.mono' (TauCeti.aestronglyMeasurable_fderiv_of_ae_differentiableAt
-    (fun y ↦ (hi y).aestronglyMeasurable) (hd.mono fun _ h ↦ h x)) (hb.mono fun _ h ↦ h x)
+    (.of_forall fun y ↦ (hi y).aestronglyMeasurable) (hd.mono fun _ h ↦ h x)) (hb.mono fun _ h ↦ h x)
 
 /-- **Differentiation under the integral** for functions with a common integrable bound on their
 derivatives. -/

@@ -12,7 +12,6 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.UniformOn
 import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalDiagonalization
 import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.SpectralTraceBound
-import LeanMachineLearning.ForMathlib.MeasureTheory.Group.UniformOn
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.CharacterInterpolation
 import Mathlib.Analysis.SpecificLimits.Basic
@@ -208,7 +207,6 @@ private theorem abs_integral_log_sub_le_of_levels {w : Sym2 V → ℝ} (h0 : ∀
   rcases isEmpty_or_nonempty V with hV | hV
   · have h (e : Sym2 V) : w e = (Fintype.card V : ℝ)⁻¹ := e.ind fun a => isEmptyElim a
     simp only [h, sub_self, abs_zero, Fintype.card_eq_zero, Nat.cast_zero, zero_mul, le_refl]
-  have := isMulLeftInvariant_uniformOn_univ (G := V → ℤˣ)
   set n := K * q with hn
   have hn0 : 0 < n := Nat.mul_pos hK hq
   have hnR : (0 : ℝ) < n := by exact_mod_cast hn0

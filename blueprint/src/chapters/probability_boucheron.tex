@@ -2196,23 +2196,23 @@ d_T(x,A)=\sup_{\alpha\ge0,\ \sum_i\alpha_i^2\le1}\ \inf_{y\in A}\ \sum_{i:\,x_i\
 The definition is taken from Tau~Ceti.
 
 \begin{theorem}[Talagrand's convex distance inequality, general factors]\label{thm:boucheron:convex-distance}
-  \lean{ConvexDistance.lintegral_exp_convexDistance_sq_mul_measure_le, ConvexDistance.convexDistance_comp_le}
+  \lean{TauCeti.measure_mul_lintegral_exp_convexDistance_sq_le,
+    TauCeti.measure_mul_measure_le_convexDistance_le, ConvexDistance.convexDistance_comp_le}
   \leanok
-\litsource{M.~Talagrand, \emph{Concentration of measure and isoperimetric inequalities in product spaces} (1995), Theorem~4.1.1; Boucheron--Lugosi--Massart, Theorem~7.9 (the tail bound). The proof by sampling from the finite case is not in these sources}
+\litsource{M.~Talagrand, \emph{Concentration of measure and isoperimetric inequalities in product spaces} (1995), Theorem~4.1.1; Boucheron--Lugosi--Massart, Theorem~7.9 (the tail bound)}
 Let $P=\mu_1\otimes\dots\otimes\mu_n$ be a product of arbitrary probability spaces, and let $A$ be a null measurable set. Then
 \[
-P(A)\int e^{d_T(x,A)^2/4}\,dP(x)\le1.
+P(A)\int e^{d_T(x,A)^2/4}\,dP(x)\le1,\qquad P(A)\,P(d_T(\cdot,A)\ge t)\le e^{-t^2/4}\quad(t\ge0).
 \]
-The function $d_T(\cdot,A)$ need not be measurable; the integral is the lower integral.
+The function $d_T(\cdot,A)$ need not be measurable; the integral is the lower integral and the second probability is the
+outer measure. If $f_i\colon Y_i\to X_i$ are maps of the factors and $f$ is their product, then
+$d_T(f(y),A)\le d_T(y,f^{-1}(A))$.
 \end{theorem}
 \begin{proof}
   \leanok
   \uses{thm:sg-tal:hop-convex-distance}
-For the uniform distribution on $\{1,\dots,N\}^n$ the inequality is Theorem~\ref{thm:sg-tal:hop-convex-distance}, which is proved by induction on $n$. Let $g\le e^{d_T(\cdot,A)^2/4}$ be measurable with the same integral. Draw independent points $\xi_{i,k}$, $k\le N$, with the law $\mu_i$, and put $\xi_x=(\xi_{i,x_i})_i$ for $x\in\{1,\dots,N\}^n$. If $x_i=y_i$, then $\xi_{i,x_i}=\xi_{i,y_i}$, so $d_T(\xi_x,A)$ is at most the convex distance from $x$ to $\{y:\xi_y\in A\}$. The finite case gives
-\[
-\sum_xg(\xi_x)\ \sum_y\mathbf 1_A(\xi_y)\le N^{2n}.
-\]
-If $x_i\ne y_i$ for all $i$, then $\xi_x$ and $\xi_y$ are independent with the law $P$. There are $(N(N-1))^n$ such pairs. Taking means, $(N(N-1))^n\,P(A)\int g\,dP\le N^{2n}$. Now let $N\to\infty$.
+Both inequalities are theorems of Tau~Ceti, the first one is Theorem~\ref{thm:sg-tal:hop-convex-distance}, and the second one follows from it by Markov's inequality. Points
+that agree in a coordinate still agree in it after the map $f_i$, which gives the last statement.
 \end{proof}
 
 \begin{theorem}[Two sets, and the tails of a function]\label{thm:boucheron:convex-distance-tails}

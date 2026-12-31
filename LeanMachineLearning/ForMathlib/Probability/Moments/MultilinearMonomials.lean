@@ -7,19 +7,18 @@ module
 
 public import Mathlib.Probability.Moments.Variance
 import LeanMachineLearning.ForMathlib.Probability.Independence.IntegralIndepFun
+import TauCeti.Probability.Independence.Integration
 
 /-!
 # Products of independent variables over finite sets
 
 Let `Y e` be independent random variables. A product `∏ e ∈ s, Y e` over a finite set is in `L^p` as
-soon as its factors are. If the `Y e` are centred with unit variance, the products over different
+soon as its factors are (`ProbabilityTheory.iIndepFun.memLp_finsetProd` in Tau Ceti). If the `Y e` are centred with unit variance, the products over different
 sets are orthonormal. The variance of a linear combination of such products is therefore the sum of
 the squares of the coefficients, although the products are not independent.
 
 ## Main results
 
-* `ProbabilityTheory.IndepFun.memLp_mul`, `ProbabilityTheory.iIndepFun.memLp_finsetProd`: products
-  of independent variables in `L^p` are in `L^p`, with no loss in the exponent.
 * `ProbabilityTheory.iIndepFun.integral_finsetProd_mul_finsetProd`: the orthonormality.
 * `ProbabilityTheory.iIndepFun.variance_sum_mul_finsetProd`: the variance of a linear combination.
 
@@ -29,42 +28,12 @@ the squares of the coefficients, although the products are not independent.
 -/
 
 open MeasureTheory Finset
-open scoped ENNReal
 
 public section
 
 namespace ProbabilityTheory
 
-variable {Ω ι κ 𝕜 : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
-
-/-- **The product of two independent variables in `L^p` is in `L^p`.** Without independence,
-Hölder's inequality only gives the exponent `p / 2`. -/
-theorem IndepFun.memLp_mul [RCLike 𝕜] {f g : Ω → 𝕜} {p : ℝ≥0∞} (hfg : IndepFun f g P)
-    (hf : MemLp f p P) (hg : MemLp g p P) : MemLp (fun ω ↦ f ω * g ω) p P := by
-  have hm := hf.aestronglyMeasurable.fun_mul hg.aestronglyMeasurable
-  rcases eq_or_ne p 0 with rfl | h0
-  · exact memLp_zero_iff.2 ⟨hm, (measure_mono fun ω h ↦ by simp_all).trans_lt
-      (memLp_zero_iff.1 hf).2⟩
-  rcases eq_or_ne p ∞ with rfl | hp
-  · exact hf.fun_mul hg
-  rw [← integrable_norm_rpow_iff hm h0 hp]
-  have h := (hfg.comp (φ := fun x ↦ ‖x‖ ^ p.toReal) (ψ := fun x ↦ ‖x‖ ^ p.toReal) (by fun_prop)
-    (by fun_prop)).integrable_mul (hf.integrable_norm_rpow h0 hp) (hg.integrable_norm_rpow h0 hp)
-  refine h.congr (ae_of_all _ fun ω ↦ ?_)
-  simp [Real.mul_rpow]
-
-/-- **A finite product of independent variables in `L^p` is in `L^p`.** -/
-theorem iIndepFun.memLp_finsetProd [RCLike 𝕜] {Y : ι → Ω → 𝕜} {p : ℝ≥0∞} (hY : iIndepFun Y P)
-    (hp : ∀ e, MemLp (Y e) p P) (s : Finset ι) : MemLp (fun ω ↦ ∏ e ∈ s, Y e ω) p P := by
-  have := hY.isProbabilityMeasure
-  induction s using Finset.cons_induction with
-  | empty => simpa using memLp_const (1 : 𝕜)
-  | cons a s ha ih =>
-    simp only [prod_cons]
-    refine IndepFun.memLp_mul ?_ (hp a) ih
-    have h := (hY.indepFun_finsetProd_of_notMem₀ (fun e ↦ (hp e).aestronglyMeasurable.aemeasurable)
-      ha).symm
-    simpa only [Finset.prod_fn] using h
+variable {Ω ι κ : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
 section Orthonormal
 
@@ -106,10 +75,10 @@ theorem iIndepFun.variance_sum_mul_finsetProd [Fintype κ] {E : κ → Finset ι
     (hm e).aestronglyMeasurable).2 (.of_integral_ne_zero (by simp [h2 e]))
   have h0 (k : κ) : ∫ ω, ∏ e ∈ E k, Y e ω ∂P = 0 := by
     simpa [(hE0 k).ne_empty] using hY.integral_finsetProd_mul_finsetProd hm h1 h2 (E k) ∅
-  rw [variance_fun_sum fun k ↦ (hY.memLp_finsetProd hL (E k)).const_mul (c k)]
+  rw [variance_fun_sum fun k ↦ (hY.memLp_finsetProd (E k) fun e _ ↦ hL e).const_mul (c k)]
   refine sum_congr rfl fun k _ ↦ ?_
   simp only [covariance_const_mul_left, covariance_const_mul_right,
-    covariance_eq_sub (hY.memLp_finsetProd hL _) (hY.memLp_finsetProd hL _), h0, Pi.mul_apply,
+    covariance_eq_sub (hY.memLp_finsetProd _ fun e _ ↦ hL e) (hY.memLp_finsetProd _ fun e _ ↦ hL e), h0, Pi.mul_apply,
     hY.integral_finsetProd_mul_finsetProd hm h1 h2, hE.eq_iff]
   simp [sq]
 
