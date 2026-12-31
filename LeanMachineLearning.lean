@@ -416,6 +416,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.WeightedHolder
 public import LeanMachineLearning.ForMathlib.Basic.Unique
 public import LeanMachineLearning.ForMathlib.Combinatorics.BondSetAmplitude
 public import LeanMachineLearning.ForMathlib.Combinatorics.BoxTranslates
+public import LeanMachineLearning.ForMathlib.Combinatorics.CayleyWalks
 public import LeanMachineLearning.ForMathlib.Combinatorics.ClauseTupleComparison
 public import LeanMachineLearning.ForMathlib.Combinatorics.ClusterDecomposition
 public import LeanMachineLearning.ForMathlib.Combinatorics.CompressionInfluence
@@ -553,6 +554,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ContinuousBili
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ConvolutionPow
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.DampedStability
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.DetOneAdd
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.DetOneSubXSmul
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.DiagonalSums
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.DominantEigenvalue
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.EigenvaluePerturbation
@@ -1937,6 +1939,8 @@ public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.Isin
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingDifferentialInequality
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingDropletDegree
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingDualBox
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingEvenSubgraphCluster
+public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingEvenSubgraphLimit
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingExplicitSeries
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingFirstResidue
 public import LeanMachineLearning.ForMathlib.Probability.LatticeFieldTheory.IsingFreePlus
@@ -2363,12 +2367,14 @@ public import LeanMachineLearning.ForMathlib.RingTheory.MvPowerSeries.LogSupport
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.DifferentialJets
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.DifferentialTranscendence
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.FilteredLogDeriv
+public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.HasseDerivReduction
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.InversionTranscendence
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.LinearIndependent
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.LogEvalOne
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.PoleTranscendence
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.SubstTranscendence
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.Transpose
+public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.Truncation
 public import LeanMachineLearning.ForMathlib.RingTheory.PrimitiveRootPow
 public import LeanMachineLearning.ForMathlib.Statistics.LassoAMPFixedPoint
 public import LeanMachineLearning.ForMathlib.Statistics.LassoMessagePassing
