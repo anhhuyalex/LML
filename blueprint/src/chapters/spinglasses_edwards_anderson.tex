@@ -537,6 +537,7 @@ Exchange the integrals over $y$ and $\sigma$. For each $\sigma$, the change of v
         ProbabilityTheory.measurable_integral_tilted_uncurry,
         ProbabilityTheory.abs_integral_character_tilted_le,
         ProbabilityTheory.integral_tilted_tiltedChain_eq_of_symmetry,
+        ProbabilityTheory.isProbabilityMeasure_tilted_tiltedChain_of_symmetry,
         ProbabilityTheory.integral_tilted_eq_integral_mul_levelMean}
   \leanok
   \uses{def:ea:tilted-chain-mean,thm:ea:sampled-symmetry}
@@ -552,18 +553,35 @@ The invariance of $V_j$ and the formula for the level means follow by induction 
 \end{proof}
 
 \begin{lemma}[Reduction to the realized gain]\label{lem:ea:realized-gain}
-  \lean{ProbabilityTheory.integral_sq_sub_mul_integral_sq_eq}
+  \lean{ProbabilityTheory.integral_sq_sub_mul_integral_sq_eq,
+        ProbabilityTheory.integral_sq_levelMean_mul_sub_eq}
   \leanok
+  \uses{thm:ea:chain-symmetry}
 \litsource{Marinari, Mourrat and Parisi, Lemma~3.3, as an identity for each entry}
-Let $a$, $b$ and $S$ be bounded functions on a probability space with $\mathbb E a=\mathbb E a^2$, $\mathbb E b=\mathbb E b^2$, $\mathbb E ab=\mathbb E abS$ and $\mathbb E ab^2=\mathbb E a^2b=\mathbb E a^2b^2$. Then
+In the setting of Theorem~\ref{thm:ea:chain-symmetry}, let $\chi$ and $\psi$ be two characters with values $\pm1$, and write $a=\langle\chi\rangle_j(X_j)$, $b=\langle\psi\rangle_j(X_j)$ and $S=\langle\chi\psi\rangle_j(X_j)$. For the means over the law $G$,
 \[
  \mathbb E S^2-\mathbb E a^2\,\mathbb E b^2=\mathbb E(S-ab)^2+\operatorname{Cov}(2a-a^2,2b-b^2)-2\,\mathbb E\,ab(S-ab).
 \]
-By Theorem~\ref{thm:ea:chain-symmetry} the assumptions hold for the level means $a=\langle\sigma_i\rangle_j$, $b=\langle\sigma_k\rangle_j$ and $S=\langle\sigma_i\sigma_k\rangle_j$ and the law $G$. The left-hand side is then the covariance of the overlaps at the sites $i$ and $k$.
+The left-hand side is the covariance of $\chi(\sigma^1)\chi(\sigma^2)$ and $\psi(\sigma^1)\psi(\sigma^2)$ for two replicas at the level $j$.
 \end{lemma}
 \begin{proof}
   \leanok
-Expand all products and use the assumptions.
+By Theorem~\ref{thm:ea:chain-symmetry}, $\mathbb E a=\mathbb E a^2$, $\mathbb E b=\mathbb E b^2$, $\mathbb E ab=\mathbb E abS$ and $\mathbb E ab^2=\mathbb E a^2b=\mathbb E a^2b^2$. Expand all products and use these identities.
+\end{proof}
+
+\begin{lemma}[Two elementary facts for the matrix bound]\label{lem:ea:schur-and-split}
+  \lean{Finset.sum_sum_mul_mul_le_of_sum_le,
+        ProbabilityTheory.card_mul_sum_variance_eq}
+  \leanok
+\litsource{Marinari, Mourrat and Parisi, proof of Lemma~3.2 and equation~(3.24), there for an integral over levels}
+(a) If the numbers $A_{ik}\ge0$ have row sums at most $r$ and column sums at most $c$, then $\sum_{i,k}A_{ik}x_iy_k\le\frac12(r|x|^2+c|y|^2)$. (b) For square integrable $X_1,\dots,X_m$,
+\[
+ m\sum_j\operatorname{Var}X_j=\operatorname{Var}\Big(\sum_jX_j\Big)+\frac12\sum_{j,k}\operatorname{Var}(X_j-X_k).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+(a) Use $2x_iy_k\le x_i^2+y_k^2$. (b) Expand the variances by the covariances.
 \end{proof}
 
 \begin{theorem}[The variance under a convex tilt of a Gaussian measure]\label{thm:ea:convex-tilt-variance}

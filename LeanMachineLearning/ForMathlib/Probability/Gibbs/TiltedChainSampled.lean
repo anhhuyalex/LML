@@ -133,6 +133,14 @@ theorem integral_tilted_tiltedChain_eq_of_symmetry {f : (∀ i, T i) → ℝ} (h
       (last_comp_symmetry hVn hv τ) (hR0 τ)) hf.stronglyMeasurable hC hfΘ
   simpa only [hVn] using h.symm
 
+/-- The law of the chain given that the sampled configuration is `1` is a probability measure. -/
+theorem isProbabilityMeasure_tilted_tiltedChain_of_symmetry : IsProbabilityMeasure 𝐆 := by
+  have := isProbabilityMeasure_tilted_tiltedChainLogDensity hA hVm hi hV le_rfl
+  have h := integral_tilted_tiltedChain_eq_of_symmetry hV hVn hΘ hR hv hvm hvi hA hVm hi hR0
+    (f := fun _ => 1) measurable_const (C := 1) (fun _ => abs_one.le) fun _ _ => rfl
+  simp only [integral_const, smul_eq_mul, mul_one, probReal_univ] at h
+  exact ⟨by simpa [measureReal_def, ENNReal.toReal_eq_one_iff] using h⟩
+
 /-- **Level means given the sampled configuration.** Let `H` be a bounded function of the first `j`
 steps that is multiplied by `χ τ` under the symmetry `τ`, for a character `χ`. Given that the
 sampled configuration is `1`, the mean of `H` is the mean of `H` times the level mean of `χ`. -/

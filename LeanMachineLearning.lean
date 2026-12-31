@@ -50,6 +50,7 @@ public import LeanMachineLearning.ForMathlib.Algebra.MatrixBlockDiagonalization
 public import LeanMachineLearning.ForMathlib.Algebra.MvPolynomial.LinearSubstitutionLipschitz
 public import LeanMachineLearning.ForMathlib.Algebra.NormalFormGenerator
 public import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.MonomialBound
+public import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.SchurTest
 public import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.SumSq
 public import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.WeightedChebyshev
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
@@ -1606,6 +1607,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingSpinRotation
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingSurfaceTension
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingVolume
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.JointReplicaLaw
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LevelOverlapCovariance
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LevelSetFreeEnergy
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LinearEnergyRetainedEntries
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LinearEnergyUniversality
@@ -2158,6 +2160,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.TiltedFirstOrde
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TruncatedSquare
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.VarianceConditionalMeans
+public import LeanMachineLearning.ForMathlib.Probability.Moments.VarianceDifferences
 public import LeanMachineLearning.ForMathlib.Probability.Moments.VarianceLevelSets
 public import LeanMachineLearning.ForMathlib.Probability.Moments.WeightedPoincareReal
 public import LeanMachineLearning.ForMathlib.Probability.OneSidedEfronStein
