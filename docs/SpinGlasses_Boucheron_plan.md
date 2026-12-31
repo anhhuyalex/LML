@@ -90,6 +90,8 @@ blueprint entry is written. **Missing** means that no version was found in eithe
 | 11.4, 11.8, 11.9 | done, 11.8 corrected: `Moments/{Symmetrization,Desymmetrization,RademacherContraction}.lean`; counterexample in `SupremumVarianceCounterexample.lean` |
 | 11.2, 11.3 | done: `Concentration/Nemirovski.lean` (sign-invariant laws, also centered vectors), `Concentration/NemirovskiOptimality.lean`, `Gaussian/SupNormMean.lean`, `MaximumDistributionFunction.lean`. Kept: the lower bound in 11.3 needs an atomless law with a concave distribution function. The three asymptotic regimes of `V / Σ²` are done with exact limits, and Case 2 of the book is refuted: `Gaussian/MaximumSumSquares.lean`, from `IidMaximumLargeDeviations.lean` (2026-12-30) |
 | 13.9, 13.10, Exercise 13.25 (Nemirovski for other norms) | done: `RandomMatrix/IndependentSumSecondMoment.lean`, `Moments/IndependentSum/FiniteDimensionalNorm.lean`, with `d` in place of `578 d` by John's theorem (`Analysis/Normed/Module/JohnFunctionals.lean`). `Independence/SignAveraging.lean` has the step shared with 11.2. Kept: Hermitian matrices over `ℂ`, because Tau Ceti's trace exponential bounds are for them. Open: 13.23, 13.24 |
+| Exercise 13.30 | done: `Moments/RademacherNormVariance.lean`, for any real seminormed space and for unital C⋆-algebras. Kept: fair signs, because the factor 2 comes from the symmetry `f (-ε) = f (ε)` |
+| Exercise 13.31 | done, corrected: `Concentration/BoundedWeakVariance.lean` (separable normed spaces, C⋆-algebras), `RandomMatrix/MatrixHoeffding.lean`; counterexample to `Var ≤ σ²` in `RandomMatrix/MatrixHoeffdingCounterexample.lean`. Kept: complex Hermitian matrices for the mean, as in 13.8; no symmetry of the `A i` is needed. The best constant of the variance bound, between 1 and 2, is not known to us |
 | 11.5–11.7 | done: `RademacherContraction.lean`; 11.5 is the case `u = α v` |
 | 11.12–11.15 | done: `Moments/IndependentSum/HoffmannJorgensen.lean` (three separate levels, any seminormed group); 11.12 is Lévy's inequality in Tau Ceti. Kept: finitely many vectors indexed by `ℕ`, as in Tau Ceti; for a finite index set `T` use the sup norm on `T → ℝ` |
 | 11.16, 11.17 | done with better constants: `Independence/LargeValues.lean`, `Concentration/WeakWimpyVariance.lean`. Kept: one sample space for all `i`, because the symmetrization files have it; pointwise envelopes in 15.14, because the first bound uses them at every sample point |
@@ -352,5 +354,7 @@ the blueprint only.
   `2`. The gap is closed by `lintegral_rpow_sum_le_of_le_two`.
 - **Theorem 15.15.** `M` must be the supremum of `|f (X i)|`:
   `eLpNorm_posPart_rademacherAverage_ne_zero_of_sup_eq_zero`.
+- **Exercise 13.31.** `EZ ≤ 2σ√(2 log d)` fails for `d = 1`; `Var Z ≤ σ²` is false (Lean example with
+  `σ² = 16/5` and `Var Z = 207/64`), and `2σ²` holds; `σ²` is missing in the exponent of the tail.
 - **Exercise 15.10.** The condition `n ≥ 2` is missing. Counterexample for `n = 1`: a centered
   exponential variable (blueprint remark, not formalized).

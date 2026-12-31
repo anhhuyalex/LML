@@ -1936,31 +1936,49 @@ $\mathbb E\operatorname{tr}e^{\theta M}\le\operatorname{tr}\exp\big(\frac{\theta
 \end{proof}
 
 \begin{theorem}[Rudelson's inequality, variance]\label{thm:boucheron:rudelson-variance}
-  \lean{CStarAlgebra.lipschitzWith_norm_sum_smul, ProbabilityTheory.variance_norm_sum_smul_le, ProbabilityTheory.measureReal_integral_add_le_norm_sum_smul_le}
+  \lean{CStarAlgebra.lipschitzWith_norm_sum_smul, CStarAlgebra.sum_sq_apply_le, ProbabilityTheory.variance_norm_sum_smul_le, ProbabilityTheory.measureReal_integral_add_le_norm_sum_smul_le}
   \leanok
 \litsource{Boucheron--Lugosi--Massart, Theorem~13.8, the bound for $\operatorname{Var}(Z)$, and the tail bound after its proof, there for symmetric matrices}
 Let $\xi_1,\dots,\xi_n$ be independent standard Gaussian variables, let $a_1,\dots,a_n$ be fixed elements of a unital $C^*$-algebra, for example arbitrary square matrices, and let $\sigma^2=\big\|\sum_ia_i^*a_i\big\|$. For $Z=\big\|\sum_i\xi_ia_i\big\|$ and $t\ge0$ we have
-$\operatorname{Var}(Z)\le\sigma^2$ and $\mathbb P(Z\ge\mathbb EZ+t)\le e^{-t^2/(2\sigma^2)}$.
+$\operatorname{Var}(Z)\le\sigma^2$ and $\mathbb P(Z\ge\mathbb EZ+t)\le e^{-t^2/(2\sigma^2)}$. Moreover, $\sum_ig(a_i)^2\le\sigma^2$ for every real linear functional $g$ of norm at most $1$.
 \end{theorem}
 \begin{proof}
   \leanok
-By the Cauchy--Schwarz inequality in a $C^*$-algebra, $\big\|\sum_ix_ia_i\big\|\le|x|\,\sigma$ for $x\in\mathbb R^n$. So $x\mapsto\big\|\sum_ix_ia_i\big\|$ is $\sigma$-Lipschitz. Apply the Gaussian Poincar\'e inequality and Gaussian concentration, which are in Tau Ceti.
+By the Cauchy--Schwarz inequality in a $C^*$-algebra, $\big\|\sum_ix_ia_i\big\|\le|x|\,\sigma$ for $x\in\mathbb R^n$. So $x\mapsto\big\|\sum_ix_ia_i\big\|$ is $\sigma$-Lipschitz. Apply the Gaussian Poincar\'e inequality and Gaussian concentration, which are in Tau Ceti. For the last claim, take $x_i=g(a_i)$. Then $|x|^2=g\big(\sum_ix_ia_i\big)\le\sigma|x|$.
+\end{proof}
+
+\begin{theorem}[Rudelson's inequality for random signs]\label{thm:boucheron:rudelson-signs}
+  \lean{ProbabilityTheory.variance_norm_sum_smul_le_of_rademacherMeasure, ProbabilityTheory.variance_norm_sum_smul_le_norm_of_rademacherMeasure}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.30, there for symmetric matrices}
+Let $\varepsilon_1,\dots,\varepsilon_n$ be independent fair signs.
+\begin{enumerate}
+\item Let $v_1,\dots,v_n$ be vectors of a real normed space with $\sum_ig(v_i)^2\le s$ for all linear functionals $g$ of norm at most $1$. Then $\operatorname{Var}\big\|\sum_i\varepsilon_iv_i\big\|\le s$.
+\item For elements $a_1,\dots,a_n$ of a unital $C^*$-algebra, $\operatorname{Var}\big\|\sum_i\varepsilon_ia_i\big\|\le\big\|\sum_ia_i^*a_i\big\|$.
+\end{enumerate}
+The mean is bounded in Theorem~\ref{thm:boucheron:rudelson}: for Hermitian $d\times d$ matrices it is at most $\sqrt{2\log(2d)}\,\sigma$, and the bound $\sqrt{\pi\log(2d)}\,\sigma$ of the book is larger.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:rudelson-variance}
+(1) Let $f(\varepsilon)=\big\|\sum_i\varepsilon_iv_i\big\|$ and let $g$ be a functional of norm at most $1$ with $g\big(\sum_i\varepsilon_iv_i\big)=f(\varepsilon)$. A change of the sign $\varepsilon_i$ lowers $f$ by at most $2|g(v_i)|$. The hint of the book is to use Example~3.6, the Efron--Stein inequality for functions of random signs. With this estimate it gives only $2s$. But $f(-\varepsilon)=f(\varepsilon)$, so the expansion of $f$ in products of signs has no terms of degree $1$. The Poincar\'e inequality of the cube is then better by the factor $2$. This improvement, due to Lata\l a and Oleszkiewicz, is in Tau Ceti.
+(2) By Theorem~\ref{thm:boucheron:rudelson-variance}, $s=\big\|\sum_ia_i^*a_i\big\|$ satisfies the assumption of (1).
 \end{proof}
 
 \begin{lemma}[Averaging over signs]\label{lem:boucheron:sign-averaging}
-  \lean{MeasureTheory.lintegral_le_mul_lintegral_of_measurePreserving_zsmul, MeasureTheory.lintegral_pi_le_mul_lintegral_of_forall_rademacher, MeasureTheory.enorm_pow_le_lintegral_enorm_sub_pow}
+  \lean{MeasureTheory.lintegral_le_mul_lintegral_of_measurePreserving_zsmul, MeasureTheory.lintegral_pi_le_mul_lintegral_prod_sub_of_forall_rademacher, MeasureTheory.lintegral_pi_le_mul_lintegral_of_forall_rademacher, MeasureTheory.enorm_pow_le_lintegral_enorm_sub_pow}
   \leanok
 \litsource{This lemma is not in the book. It is the common step of the proofs of Boucheron--Lugosi--Massart, Theorem~11.2 and Corollary~13.9}
 Let $F,W\ge0$ be functions of $n$ vectors, and let $\varepsilon_1,\dots,\varepsilon_n$ be independent random signs. Suppose that $\mathbb E_\varepsilon F(\varepsilon_1x_1,\dots,\varepsilon_nx_n)\le C\,W(x)$ for almost all $x$.
 \begin{enumerate}
 \item If the joint law of $X_1,\dots,X_n$ is invariant under changes of the signs of the vectors, then $\mathbb EF(X)\le C\,\mathbb EW(X)$.
-\item Let the $X_i$ be independent. Suppose that $F(x)\le\mathbb EF(x-X)$ and $W(x-y)\le2W(x)+2W(y)$. Then $\mathbb EF(X)\le4C\,\mathbb EW(X)$.
+\item Let the $X_i$ be independent, let $X'$ be an independent copy of $X$, and suppose that $F(x)\le\mathbb EF(x-X)$. Then $\mathbb EF(X)\le C\,\mathbb EW(X-X')$. If also $W(x-y)\le2W(x)+2W(y)$, then $\mathbb EF(X)\le4C\,\mathbb EW(X)$.
 \end{enumerate}
 The first condition in (2) holds for $F(x)=\big\|\sum_ix_i\big\|^k$ with $k\ge1$ if the $X_i$ are integrable and centered.
 \end{lemma}
 \begin{proof}
   \leanok
-(1) Average over the signs and exchange the integrals. (2) Let $X'$ be an independent copy of $X$. Then $\mathbb EF(X)\le\mathbb EF(X-X')$. The law of $X-X'$ is invariant under changes of signs, so (1) bounds this by $C\,\mathbb EW(X-X')\le4C\,\mathbb EW(X)$. The last claim is Jensen's inequality.
+(1) Average over the signs and exchange the integrals. (2) The assumption gives $\mathbb EF(X)\le\mathbb EF(X-X')$. The law of $X-X'$ is invariant under changes of signs, so (1) bounds this by $C\,\mathbb EW(X-X')\le4C\,\mathbb EW(X)$. The last claim is Jensen's inequality.
 \end{proof}
 
 \begin{theorem}[Nemirovski's inequality for the operator norm]\label{thm:boucheron:nemirovski-matrix}
@@ -1978,6 +1996,57 @@ Let $X_1,\dots,X_n$ be random Hermitian $d\times d$ matrices, let $S_n=\sum_iX_i
   \uses{thm:boucheron:rudelson, lem:boucheron:sign-averaging}
 Random signs are sub-Gaussian with the variance proxy $1$. For fixed Hermitian matrices, Theorem~\ref{thm:boucheron:rudelson} gives $\mathbb E_\varepsilon\big\|\sum_i\varepsilon_ix_i\big\|^2\le2(1+\log(2d))\big\|\sum_ix_i^2\big\|$. Apply Lemma~\ref{lem:boucheron:sign-averaging}. The condition on $W(x)=\big\|\sum_ix_i^2\big\|$ holds because $(a-b)^2\preceq2a^2+2b^2$ for Hermitian matrices. If $\Sigma^2$ is finite, then the $X_i$ are square integrable, because $\|X_i\|^2\le\big\|\sum_jX_j^2\big\|$. If it is infinite, there is nothing to prove.
 \end{proof}
+
+\begin{theorem}[Sums with a bounded weak variance]\label{thm:boucheron:bounded-weak-variance}
+  \lean{ProbabilityTheory.memLp_and_variance_norm_sum_pi_le, ProbabilityTheory.measureReal_integral_add_le_norm_sum_pi_le, ProbabilityTheory.variance_norm_sum_pi_le_of_norm_sum_star_mul_self_le, ProbabilityTheory.measureReal_integral_add_le_norm_sum_pi_le_of_norm_sum_star_mul_self_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.31, the bounds for the variance and the tail, there for symmetric matrices. The statement for normed spaces is not in the book}
+Let $X_1,\dots,X_n$ be independent random vectors of a separable real normed space, with $\mathbb Eg(X_i)=0$ for every continuous linear functional $g$. Suppose that almost surely $\sum_ig(X_i)^2\le s$ for all $g$ of norm at most $1$ at the same time. Then $Z=\big\|\sum_iX_i\big\|$ is square integrable, and for $t\ge0$
+\[
+\operatorname{Var}(Z)\le2s,\qquad\mathbb P(Z\ge\mathbb EZ+t)\le e^{-t^2/(8s)}.
+\]
+For centered elements of a separable unital $C^*$-algebra, the assumption follows from $\big\|\sum_iX_i^*X_i\big\|\le s$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:rudelson-variance}
+Let $X'$ be an independent copy, let $Z_i'$ be the norm of the sum with $X_i'$ in place of $X_i$, and let $g$ be a functional of norm at most $1$ with $g\big(\sum_iX_i\big)=Z$. Then $Z-Z_i'\le g(X_i)-g(X_i')$. Since $g(X_i')$ is centered,
+\[
+\sum_i\mathbb E'(Z-Z_i')_+^2\le\sum_ig(X_i)^2+\sum_i\mathbb E'g(X_i')^2\le2s.
+\]
+The Efron--Stein inequality gives the variance. The entropy method, in the form of Theorem~6.27 of the book for $-Z$, gives the tail. The claim for $C^*$-algebras is the last claim of Theorem~\ref{thm:boucheron:rudelson-variance}.
+\end{proof}
+
+\begin{theorem}[The matrix Hoeffding inequality]\label{thm:boucheron:matrix-hoeffding}
+  \lean{ProbabilityTheory.matrix_hoeffding, ProbabilityTheory.integral_norm_sum_matrix_pi_le}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.31, corrected; see Remark~\ref{rem:boucheron:matrix-hoeffding}}
+Let $X_1,\dots,X_n$ be independent centered random Hermitian $d\times d$ matrices, let $A_1,\dots,A_n$ be fixed matrices with $X_i^2\preceq A_i^2$ almost surely, and let $\sigma^2=\big\|\sum_iA_i^2\big\|$. For $Z=\big\|\sum_iX_i\big\|$ and $t\ge0$,
+\[
+\mathbb EZ\le2\sigma\sqrt{2\log(2d)},\qquad\operatorname{Var}(Z)\le2\sigma^2,\qquad\mathbb P(Z\ge\mathbb EZ+t)\le e^{-t^2/(8\sigma^2)}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:boucheron:rudelson, lem:boucheron:sign-averaging, thm:boucheron:bounded-weak-variance}
+The norm is monotone on positive semidefinite matrices, so $\big\|\sum_iX_i^2\big\|\le\sigma^2$ almost surely. Theorem~\ref{thm:boucheron:bounded-weak-variance} gives the variance and the tail. For the mean, let $X'$ be an independent copy. Then $\big\|\sum_i(X_i-X_i')^2\big\|\le4\sigma^2$. By Lemma~\ref{lem:boucheron:sign-averaging} it suffices to bound $\mathbb E_\varepsilon\big\|\sum_i\varepsilon_i(x_i-x_i')\big\|$ for fixed $x,x'$, and Theorem~\ref{thm:boucheron:rudelson} with $v=4\sigma^2$ gives $\sqrt{8\sigma^2\log(2d)}$.
+\end{proof}
+
+\begin{remark}[The constants of Exercise~13.31]\label{rem:boucheron:matrix-hoeffding}
+  \lean{ProbabilityTheory.exists_norm_sum_mul_self_lt_variance_norm_sum}
+  \leanok
+\litsource{Boucheron--Lugosi--Massart, Exercise~13.31; the counterexamples are not in the book}
+The book states $\mathbb EZ\le2\sigma\sqrt{2\log d}$, $\operatorname{Var}(Z)\le\sigma^2$ and $\mathbb P(Z\ge\mathbb EZ+t)\le e^{-t^2/8}$. None of the three is correct as it stands.
+\begin{enumerate}
+\item For $d=1$ the first right side is $0$, but $\mathbb E|\varepsilon_1|=1$ for a random sign. So $\log d$ must be replaced, for example by $\log(2d)$.
+\item The third bound does not scale with the matrices. Let $d=1$, $n=2$ and $X_i=c\,\varepsilon_i$ with $c>0$. Then $Z$ is $0$ or $2c$, each with probability $\frac12$, so $\mathbb EZ=c$ and $\mathbb P(Z\ge\mathbb EZ+c)=\frac12$. This is greater than $e^{-c^2/8}$ for $c^2>8\log2$. The factor $\sigma^2$ is missing in the exponent.
+\item The variance can be greater than $\sigma^2$, and this example is formalized. Let $\varepsilon_1,\dots,\varepsilon_4$ be random signs, and let $y_1,\dots,y_{720}$ be uniform on $\{0,1,2\}$, all independent. Consider diagonal matrices whose entries are indexed by $(j,\tau)$ with $j\in\{1,\dots,4\}$ and $\tau\in\{0,1,2\}^{720}$. The first four matrices have the entries $\varepsilon_i1_{\{i\ne j\}}$. The others have the entries $\frac1{60}$ if $\tau_l=y_l$ and $-\frac1{120}$ if $\tau_l\neq y_l$, which have mean $0$. We can take $\sigma^2=3+\frac{720}{60^2}=\frac{16}5$. The maximum of the sum over $l$ is always $12$, attained at $\tau=y$, and its minimum is at least $-6$. So the norm is
+\[
+Z=12+\max_j\sum_{i\neq j}\varepsilon_i,\qquad\operatorname{Var}(Z)=4-\Bigl(\frac78\Bigr)^2=\frac{207}{64}>\frac{16}5.
+\]
+The purpose of the $y_l$ is to make the largest entry positive, so that the absolute value in the norm has no effect. Without them the sum is an even function of the signs, and Theorem~\ref{thm:boucheron:rudelson-signs} applies. We do not know the best constant, which lies between $1$ and $2$.
+\end{enumerate}
+\end{remark}
 
 \begin{lemma}[John's theorem in terms of functionals]\label{lem:boucheron:john-functionals}
   \lean{ContinuousLinearEquiv.IsMaxVolumeEllipsoid.exists_sum_eq_finrank_and_norm_sq_le_sum, exists_sum_eq_finrank_and_norm_sq_le_sum}
@@ -3917,6 +3986,7 @@ $F=\{0,-x\}$. Then $M=0$ and $Z=X$, but $(Z-\mathbb EZ)_+$ is not zero.
 \item Proof of Theorem~11.17: a factor $2$ is lost in the last step, which gives $2\cdot18^2\,\mathbb EM$ in place of $18^2\,\mathbb EM$. The statement is correct; see Remark~\ref{rem:boucheron:weak-wimpy-unbounded}.
 \item Lemma~12.4 is false: the bound does not pass to conditional means with the same constant $\kappa$. Theorem~12.3 fails if $W=0$ with positive probability, for example for a process that vanishes; otherwise it is correct, with the better constant $\sqrt2$ for both tails together. See Remark~\ref{rem:boucheron:self-normalized}.
 \item Exercise~13.25: the condition $\mathbb EX_i=0$ is missing. For $\mathbb B=\mathbb H=\mathbb R$ and $X_1=X_2=1$ the left side is $4$ and the right side is $2$; see Theorem~\ref{thm:boucheron:nemirovski-banach-mazur}.
+\item Exercise~13.31: $\log d$ must be $\log(2d)$ in the bound of the mean, the bound $\operatorname{Var}(Z)\le\sigma^2$ is false and holds with $2\sigma^2$, and $\sigma^2$ is missing in the exponent of the tail bound; see Remark~\ref{rem:boucheron:matrix-hoeffding}.
 \item Proof of Lemma~13.18: the last line gives the constant $6$ and not $4$. The statement is correct; see Lemma~\ref{lem:boucheron:slicing}.
 \item Theorem~13.19: the term $\rho(r)\sqrt{\log(1/\delta)}$ must be $\rho(r)\sqrt{2\log(1/\delta)}$. With the constant $1$ the theorem is false for sums of random signs. The last term of the condition must be $\frac{4\log(1/\delta)}{3\sqrt n}$, and for $r>1$ the assumption on the slices is used outside its range; see Remark~\ref{rem:boucheron:relative-deviations}.
 \item Theorem~13.20: the constants change as in Theorem~13.19. In the consequence after the theorem the term $\frac4n\log(1/\delta)$ of the threshold needs a factor of the order $1/\varepsilon^2$, and without it the statement is false; see Remark~\ref{rem:boucheron:empirical-second-moments}.
