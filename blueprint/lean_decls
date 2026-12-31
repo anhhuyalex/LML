@@ -18065,6 +18065,8 @@ Ising.exists_sq_eq_walk_exponential
 IsSeparable.of_derivation
 LaurentSeries.isSeparable_of_isAlgebraic
 Polynomial.exists_pow_eq_of_derivative_eq_zero
+PowerSeries.transcendental_of_derivative_eq_mul
+Ising.transcendental_log_torus_free_energy
 Ising.exists_torus_free_energy
 Ising.sq_map_torus_free_energy
 Ising.sq_sum_even_cayley

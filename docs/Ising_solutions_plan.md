@@ -1342,6 +1342,10 @@ Duplicates and generalizations (29 December, after the continuity results):
 - Appendix D, what the model half rests on: Bertin's Mahler measure theorem (the walk series of the cubic
   lattice as an eta product, D.2), theta series, the cyclic Igusa tower (D.2, D.3, D.5) and pole estimates
   (D.7–D.9). None of this is in Mathlib or Tau Ceti; Bertin's identity is the first and largest step.
+- [x] Lemma E.4, the part over `ℚ(z)` (`ForMathlib/RingTheory/PowerSeries/LogTranscendental.lean`), and its
+  consequence `Ising.transcendental_log_torus_free_energy`: for `d ≥ 2` the logarithm of `G` is transcendental
+  over `ℚ(z)`. No modular input is needed. Open: the source's larger field `CA` (Lemma E.3) and the
+  meromorphic functions of Theorem 4.6.
 - [ ] Theorems 4.4 and 4.6: need the modular product for `G`, the cyclic Igusa tower and ramification
   estimates. None of these is in Mathlib or Tau Ceti as far as searched; not started.
 

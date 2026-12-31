@@ -2318,6 +2318,7 @@ public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.HasseDerivRe
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.InversionTranscendence
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.LinearIndependent
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.LogEvalOne
+public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.LogTranscendental
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.PoleTranscendence
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.SubstTranscendence
 public import LeanMachineLearning.ForMathlib.RingTheory.PowerSeries.Transpose

@@ -4321,6 +4321,24 @@ $\sigma \in \{-1, 1\}^\iota$.
   $D a_n$ are zero, the $a_n$ are $p$-th powers and $P$ is a $p$-th power.
 \end{proof}
 
+\begin{theorem}[The logarithm of the free energy per site is transcendental]
+  \label{thm:log_free_energy_transcendental}
+  \lean{PowerSeries.transcendental_of_derivative_eq_mul, Ising.transcendental_log_torus_free_energy}
+  \leanok
+  \uses{thm:torus_free_energy}
+  Let $g \in 1 + z\mathbb{Z}[[z]]$ with $g \ne 1$ and $f = \log g$. Then $f$ is transcendental over
+  $\mathbb{Q}(z)$. In particular, for $d \ge 2$ the logarithm of the series $G$ of
+  Theorem~\ref{thm:torus_free_energy} is transcendental over $\mathbb{Q}(z)$. The general statement is
+  Lemma~E.4 of Li, Li, Qi and Sun (arXiv:2612.02396), which proves more, over a larger field.
+\end{theorem}
+\begin{proof}\leanok
+  Suppose that $f$ is algebraic. By Eisenstein's theorem its coefficients are integral at every large prime
+  $p$. Since $g(z)^p = g(z^p)(1 + p B)$ with $B \in z\mathbb{Z}[[z]]$, the series $p f(z) - f(z^p) =
+  \log(1 + pB)$ has coefficients divisible by $p$. If $f_l \ne 0$ is the first nonzero coefficient, the
+  coefficient of $z^{pl}$ is $p f_{pl} - f_l$, so $p$ divides $f_l = g_l$, which fails for large $p$. The
+  torus has plaquettes, so $G \ne 1$.
+\end{proof}
+
 \begin{theorem}[A criterion modulo $p$ against linear differential equations]
   \label{thm:hasse_reduction_criterion}
   \lean{PowerSeries.card_le_of_linearIndependent_hasseDeriv_map,
