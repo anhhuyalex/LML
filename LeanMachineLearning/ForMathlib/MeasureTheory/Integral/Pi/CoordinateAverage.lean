@@ -23,6 +23,8 @@ of `L²`. Their composition over the coordinates in a finite set `s` is
 * `MeasureTheory.coordAverage_comm`: averages over two coordinates commute.
 * `MeasureTheory.integral_sq_eq_integral_coordAverage_sq_add`: Pythagoras' theorem.
 * `MeasureTheory.integral_sub_coordAverage_sq`: the distance to the average as a mean variance.
+* `MeasureTheory.integral_sub_coordAverage_sq_eq_integral_sq_max`: the same distance as the mean
+  squared drop under resampling.
 * `MeasureTheory.integral_piecewise_insert`: the average over the coordinates in `insert i s`.
 * `MeasureTheory.integral_integral_piecewise_mul`: a function which does not depend on the
   coordinates in `s` has the same inner product with `f` and with the average of `f`.
@@ -122,6 +124,65 @@ theorem integral_sub_coordAverage_sq (i : ι) (g : (∀ i, T i) → ℝ) :
   rw [ProbabilityTheory.variance_eq_integral Measurable.of_discrete.aemeasurable]
 
 /-! ### Averages over several coordinates -/
+
+/-- **Exchangeability under resampling**: a point and the point with the coordinate `i` replaced by
+an independent copy can be exchanged. -/
+theorem integral_integral_update_comm (i : ι) (H : (∀ i, T i) → (∀ i, T i) → ℝ) :
+    ∫ x, ∫ t, H x (update x i t) ∂π i ∂Measure.pi π =
+      ∫ x, ∫ t, H (update x i t) x ∂π i ∂Measure.pi π := by
+  rw [← integral_coordAverage π i, ← integral_coordAverage π i fun x =>
+    ∫ t, H (update x i t) x ∂π i]
+  refine integral_congr_ae (.of_forall fun x => ?_)
+  simp only [coordAverage_apply, update_idem]
+  exact integral_integral_swap Integrable.of_finite
+
+/-- The mean distance between the values of `g` before and after resampling the coordinate `i` is
+twice the mean drop. -/
+theorem integral_integral_abs_sub_update (i : ι) (g : (∀ i, T i) → ℝ) :
+    ∫ x, ∫ t, |g x - g (update x i t)| ∂π i ∂Measure.pi π =
+      2 * ∫ x, ∫ t, max (g x - g (update x i t)) 0 ∂π i ∂Measure.pi π := by
+  have h (x : ∀ i, T i) : ∫ t, |g x - g (update x i t)| ∂π i =
+      ∫ t, max (g x - g (update x i t)) 0 ∂π i + ∫ t, max (g (update x i t) - g x) 0 ∂π i := by
+    rw [← integral_add Integrable.of_finite Integrable.of_finite]
+    refine integral_congr_ae (.of_forall fun t => ?_)
+    rcases le_total (g x) (g (update x i t)) with h | h <;> simp [h, abs_of_nonneg, abs_of_nonpos]
+  simp only [h]
+  rw [integral_add Integrable.of_finite Integrable.of_finite,
+    integral_integral_update_comm π i fun x y => max (g x - g y) 0, two_mul]
+
+/-- **The one-sided form of the Dirichlet form**: the squared `L²` distance from `g` to its average
+over the coordinate `i` is the mean squared drop of `g` when this coordinate is resampled. -/
+theorem integral_sub_coordAverage_sq_eq_integral_sq_max (i : ι) (g : (∀ i, T i) → ℝ) :
+    ∫ x, (g x - coordAverage π i g x) ^ 2 ∂Measure.pi π =
+      ∫ x, ∫ t, max (g x - g (update x i t)) 0 ^ 2 ∂π i ∂Measure.pi π := by
+  have h (x : ∀ i, T i) : g x ^ 2 + coordAverage π i (fun y => g y ^ 2) x -
+      2 * (coordAverage π i g x * g x) = ∫ t, max (g x - g (update x i t)) 0 ^ 2 ∂π i +
+        ∫ t, max (g (update x i t) - g x) 0 ^ 2 ∂π i := by
+    have h1 : 2 * (coordAverage π i g x * g x) = ∫ t, 2 * (g (update x i t) * g x) ∂π i := by
+      rw [integral_const_mul, integral_mul_const, coordAverage_apply]
+    have h2 : g x ^ 2 = ∫ _, g x ^ 2 ∂π i := by simp
+    rw [h1, h2, coordAverage_apply, ← integral_add Integrable.of_finite Integrable.of_finite]
+    rw [← integral_add Integrable.of_finite Integrable.of_finite,
+      ← integral_sub Integrable.of_finite Integrable.of_finite]
+    refine integral_congr_ae (.of_forall fun t => ?_)
+    rcases le_total (g x) (g (update x i t)) with h | h
+    · simp only [max_eq_right (sub_nonpos.2 h), max_eq_left (sub_nonneg.2 h)]
+      ring
+    · simp only [max_eq_right (sub_nonpos.2 h), max_eq_left (sub_nonneg.2 h)]
+      ring
+  have h3 := integral_congr_ae (μ := Measure.pi π) (.of_forall h)
+  have h4 := integral_coordAverage_mul π g (coordAverage_update π i g)
+  rw [integral_add Integrable.of_finite Integrable.of_finite,
+    ← integral_integral_update_comm π i fun x y => max (g x - g y) 0 ^ 2,
+    integral_sub Integrable.of_finite Integrable.of_finite] at h3
+  rw [integral_add Integrable.of_finite Integrable.of_finite, integral_coordAverage,
+    integral_const_mul] at h3
+  have h5 : ∫ x, coordAverage π i g x * g x ∂Measure.pi π =
+      ∫ x, coordAverage π i g x ^ 2 ∂Measure.pi π := by
+    simp only [mul_comm _ (g _), ← h4, ← sq]
+  have h6 := integral_sq_eq_integral_coordAverage_sq_add π i g
+  rw [h5] at h3
+  linarith
 
 /-- The average over the coordinates in `insert i s` is the average over the coordinate `i` of the
 average over the coordinates in `s`. -/

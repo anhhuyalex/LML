@@ -11,6 +11,7 @@ public import TauCeti.Statistics.Samples.EmpiricalCdf
 import LeanMachineLearning.ForMathlib.Combinatorics.VCDimBoxes
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteApproximationOuterConvergence
 import LeanMachineLearning.ForMathlib.Probability.Moments.CombinatorialUniformLaw
+import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import TauCeti.Analysis.Real.Sqrt
@@ -70,33 +71,21 @@ theorem eLpNorm_empiricalProcess_le
     eLpNorm (fun x => empiricalProcess P f n x t) 2 (Measure.pi fun _ : Fin n => P) ≤
       ENNReal.ofReal √Var[f t; P] := by
   have hg : MemLp (fun x => f t x - ∫ y, f t y ∂P) 2 P := hf.sub (memLp_const _)
-  let Z (x : Fin n → X) : ℝ := (∑ i, fun x : Fin n → X => f t (x i) - ∫ y, f t y ∂P) x
-  have hterm (i : Fin n) : MemLp (fun x : Fin n → X => f t (x i) - ∫ y, f t y ∂P) 2
-      (Measure.pi fun _ : Fin n => P) :=
-    hg.comp_measurePreserving (measurePreserving_eval (fun _ : Fin n => P) i)
-  have hZ : MemLp Z 2 (Measure.pi fun _ : Fin n => P) := memLp_finsetSum' _ fun i _ => hterm i
-  have hZ0 : ∫ x, Z x ∂(Measure.pi fun _ : Fin n => P) = 0 := by
-    simp only [Z, Finset.sum_apply]
-    rw [integral_finsetSum _ fun i _ => (hterm i).integrable one_le_two]
-    refine Finset.sum_eq_zero fun i _ => ?_
-    have h1 : ∫ y, (f t y - ∫ y, f t y ∂P) ∂P = 0 := by
-      rw [integral_sub (hf.integrable one_le_two) (integrable_const _)]
-      simp
-    exact (integral_comp_eval (μ := fun _ : Fin n => P) (f := fun y => f t y - ∫ y, f t y ∂P)
-      (i := i) hg.aestronglyMeasurable).trans h1
-  have hvar : ∫ x, Z x ^ 2 ∂(Measure.pi fun _ : Fin n => P) = n * Var[f t; P] := by
-    rw [← variance_of_integral_eq_zero hZ.aemeasurable hZ0]
-    refine (variance_sum_pi fun _ => hg).trans ?_
-    simp [variance_sub_const hf.aestronglyMeasurable]
-  have heq : (fun x => empiricalProcess P f n x t) = fun x => (√n)⁻¹ * Z x := by
+  have h0 : ∫ x, (f t x - ∫ y, f t y ∂P) ∂P = 0 := by
+    rw [integral_sub (hf.integrable one_le_two) (integrable_const _)]
+    simp
+  obtain ⟨hZ, hvar⟩ := memLp_and_integral_sq_sum_pi (fun _ : Fin n => hg) fun _ => h0
+  have heq : (fun x => empiricalProcess P f n x t) =
+      fun x => (√n)⁻¹ * ∑ i, (f t (x i) - ∫ y, f t y ∂P) := by
     funext x
     rw [empiricalProcess_apply hbdd, Real.sqrt_mul_inv_mul_sum_sub]
-    simp [Z]
   rw [heq, (hZ.const_mul _).eLpNorm_two_eq_ofReal_sqrt_integral]
   refine ENNReal.ofReal_le_ofReal (Real.sqrt_le_sqrt ?_)
   simp only [Real.norm_eq_abs, sq_abs, mul_pow, inv_pow, Real.sq_sqrt (Nat.cast_nonneg n)]
+  simp only [← variance_eq_integral hf.aestronglyMeasurable.aemeasurable, Finset.sum_const,
+    Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hvar
   rw [integral_const_mul, hvar, ← mul_assoc]
-  exact mul_le_of_le_one_left (variance_nonneg _ _) (inv_mul_le_one)
+  exact mul_le_of_le_one_left (variance_nonneg _ _) inv_mul_le_one
 
 variable {L : Measure (BoundedFn T)}
 

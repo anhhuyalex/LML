@@ -225,26 +225,15 @@ theorem eventually_forall_integral_log_sum_exp_add_sum_sq_le (hb : 0 ≤ b) {P :
         ∑ a, b / 2 * patternField[N, σ, x a] ^ 2 +
         ∑ a, b / 2 * patternField[N, σ, g a] ^ 2)) ∂patternLaw[M N, N] ≤
           P + b * κ / 2 + ε := by
-  obtain ⟨C, hC0, hC⟩ := exists_forall_eventually_integral_abs_min_half_mul_sq_sub_le hα hM b
+  obtain ⟨C, hC0, hC⟩ :=
+    exists_forall_eventually_integral_log_sum_exp_half_mul_sq_le_min_add hα hM b
   have hK : 0 < 2 * (C + 1) / ε := by positivity
   have hCK : C / (2 * (C + 1) / ε) ≤ ε / 2 := by
     rw [div_div_eq_mul_div, div_le_iff₀ (by positivity)]
     linarith
   filter_upwards [hC _ hK, eventually_forall_integral_log_sum_exp_add_sum_sq_le_of_min (ι := ι) hb
     hP hα hM (2 * (C + 1) / ε) hκ (half_pos hε)] with N h1 h2 x hx
-  obtain ⟨hi, h3⟩ := h1 fun σ => ∑ a, b / 2 * patternField[N, σ, x a] ^ 2
-  have h4 := (le_abs_self _).trans ((abs_integral_le_integral_abs).trans h3)
-  have him : Integrable (fun g : Fin (M N) → Fin N → ℝ => Real.log ((2 ^ N)⁻¹ *
-      ∑ σ : Fin N → ℤˣ, Real.exp (∑ a, b / 2 * patternField[N, σ, x a] ^ 2 +
-        ∑ a, min (b / 2 * patternField[N, σ, g a] ^ 2) (2 * (C + 1) / ε)))) patternLaw[M N, N] := by
-    simp only [log_inv_two_pow_mul_sum_exp]
-    exact integrable_log_sum_exp fun σ => (integrable_const _).add ((integrable_const _).add
-      (integrable_finsetSum _ fun a _ => .of_bound (Measurable.aestronglyMeasurable (by fun_prop))
-        |2 * (C + 1) / ε| (ae_of_all _ fun _ => abs_min_half_mul_sq_le hb _ _)))
-  have hiq := hi.add (him.const_mul (N : ℝ)⁻¹)
-  simp only [Pi.add_def, sub_add_cancel] at hiq
-  rw [integral_sub hiq (him.const_mul _), integral_const_mul, integral_const_mul] at h4
-  linarith [h2 x hx]
+  linarith [h1 fun σ => ∑ a, b / 2 * patternField[N, σ, x a] ^ 2, h2 x hx]
 
 /-- The energy of `k` patterns with entries in `[-R, R]` is at most `b k R² N / 2`. -/
 private theorem sum_half_mul_patternField_sq_le (hb : 0 ≤ b) {N k : ℕ} {R : ℝ}

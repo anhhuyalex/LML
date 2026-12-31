@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialRate
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumLimit
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnitBallVolumeRate
 import LeanMachineLearning.ForMathlib.Probability.UniformSphereArea
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintSphereLimit
@@ -84,8 +85,7 @@ theorem tendsto_log_sqrt_pow_mul_roundSphereVolume :
   have hq : Tendsto (fun N : ℕ => (N : ℝ) / (N + 1)) atTop (𝓝 1) :=
     tendsto_natCast_div_add_atTop 1
   have hlog : Tendsto (fun N : ℕ => Real.log ((N + 1 : ℕ) : ℝ) / ((N + 1 : ℕ) : ℝ)) atTop (𝓝 0) :=
-    ((Real.isLittleO_log_id_atTop.tendsto_div_nhds_zero).comp tendsto_natCast_atTop_atTop).comp
-      (tendsto_add_atTop_nat 1)
+    tendsto_log_natCast_div_natCast.comp (tendsto_add_atTop_nat 1)
   have h1 : Tendsto (fun N : ℕ => Real.log ((N : ℝ) / (N + 1))) atTop (𝓝 0) := by
     simpa using hq.log one_ne_zero
   have h2 := ((tendsto_log_ball.mul hq).add hlog).sub ((hq.mul h1).div_const 2)

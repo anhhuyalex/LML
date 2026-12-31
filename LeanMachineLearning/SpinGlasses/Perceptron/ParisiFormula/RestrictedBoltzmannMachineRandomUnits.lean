@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionIntegrable
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Moments.CGFGaussianPoint
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
@@ -231,30 +232,21 @@ theorem tendsto_bipartiteFreeEnergy_bias [SigmaFinite μ] [NeZero μ]
   exact ⟨hf.tendsto_integral_abs_bipartiteFreeEnergy_sub hμ hM,
     hf.tendsto_integral_bipartiteFreeEnergy hμ hM⟩
 
-/-- **Bounded hidden units.** If `μ ≠ 0` is a finite measure on `[-B, B]` and the bias has a finite
+/-- **Bounded hidden units.** If `μ` is a finite measure on `[-B, B]` and the bias has a finite
 mean absolute value, then the conditions of `tendsto_bipartiteFreeEnergy_bias` hold for every
 `β`. -/
-theorem integrable_log_integral_exp_bias_of_abs_le [IsFiniteMeasure μ] [NeZero μ]
+theorem integrable_log_integral_exp_bias_of_abs_le [IsFiniteMeasure μ]
     (hb : ∀ᵐ t ∂μ, |t| ≤ B) (hρ : Integrable id ρ) (β : ℝ) :
     (∀ b, Integrable (fun t => Real.exp (b * t + β ^ 2 / 2 * t ^ 2)) μ) ∧
       Integrable (fun b => Real.log (∫ t, Real.exp (b * t + β ^ 2 / 2 * t ^ 2) ∂μ)) ρ ∧
         Integrable (cgf id μ) ρ := by
   have key (c : ℝ) : Integrable (fun b => Real.log (∫ t, Real.exp (b * t + c * t ^ 2) ∂μ)) ρ := by
-    have hsm : StronglyMeasurable fun b => ∫ t, Real.exp (b * t + c * t ^ 2) ∂μ :=
-      StronglyMeasurable.integral_prod_right
-        (f := fun (b : ℝ) t => Real.exp (b * t + c * t ^ 2)) (by fun_prop)
-    refine ((hρ.abs.mul_const B).add (integrable_const (|c| * B ^ 2 +
-      |Real.log (μ.real univ)|))).mono' hsm.measurable.log.aestronglyMeasurable
-        (.of_forall fun b => ?_)
-    have h := abs_log_integral_exp_sub_log_measureReal_le (μ := μ)
-      (f := fun t => b * t + c * t ^ 2) (C := |b| * B + |c| * B ^ 2) (by fun_prop)
-      (hb.mono fun t ht => (abs_add_le _ _).trans (add_le_add
+    exact integrable_log_integral_exp_of_ae_abs_le (E := fun b t => b * t + c * t ^ 2)
+      (by fun_prop) ((hρ.abs.mul_const B).add (integrable_const (|c| * B ^ 2)))
+      (.of_forall fun b => hb.mono fun t ht => (abs_add_le _ _).trans (add_le_add
         ((abs_mul _ _).trans_le (mul_le_mul_of_nonneg_left ht (abs_nonneg _)))
         ((abs_mul _ _).trans_le (mul_le_mul_of_nonneg_left
           ((abs_pow t 2).trans_le (pow_le_pow_left₀ (abs_nonneg t) ht 2)) (abs_nonneg _)))))
-    simp only [Pi.add_apply, id_eq, Real.norm_eq_abs]
-    linarith only [h, abs_sub_abs_le_abs_sub (Real.log (∫ t, Real.exp (b * t + c * t ^ 2) ∂μ))
-      (Real.log (μ.real univ))]
   refine ⟨fun b => integrable_exp_mul_add_mul_sq_of_mem_Icc (X := id) aemeasurable_id
     (hb.mono fun t ht => abs_le.1 ht) b _, key _, (key 0).congr (.of_forall fun b => ?_)⟩
   simp [cgf, mgf]

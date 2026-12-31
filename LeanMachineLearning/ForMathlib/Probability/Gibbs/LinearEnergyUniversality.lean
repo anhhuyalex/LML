@@ -14,6 +14,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiReplacement
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionExpansion
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionIntegrable
 import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.LindebergReplacement
 import LeanMachineLearning.ForMathlib.Probability.Moments.SmallDenominator
 import Mathlib.Probability.Moments.Variance
@@ -162,20 +163,6 @@ private theorem integrable_abs_pow_of_integrable_mul_exp (hc0 : 0 ≤ c) {κ : M
   rw [Real.norm_of_nonneg (by positivity)]
   exact le_mul_of_one_le_right (by positivity) (Real.one_le_exp (by positivity))
 
-/-- **Growth of the free energy of a linear energy.** If `|w a| ≤ A` and `|φ k a| ≤ c`, then the
-free energy `log ∫ exp (w a + ∑ k, x k * φ k a) dη(a)` is at most
-`|log η(univ)| + A + ∑ k, |x k| c` in absolute value. -/
-theorem abs_log_integral_exp_add_sum_mul_le (hw : Measurable w) (hA : ∀ a, |w a| ≤ A)
-    (hφ : ∀ k, Measurable (φ k)) (hc : ∀ k a, |φ k a| ≤ c) (x : K → ℝ) :
-    |Real.log (∫ a, Real.exp (w a + ∑ k, x k * φ k a) ∂η)| ≤
-      |Real.log (η.real Set.univ)| + (A + ∑ k, |x k| * c) := by
-  refine sub_le_iff_le_add'.1 ((abs_sub_abs_le_abs_sub _ _).trans
-    (abs_log_integral_exp_sub_log_measureReal_le (by fun_prop) (ae_of_all _ fun a => ?_)))
-  refine (abs_add_le _ _).trans (add_le_add (hA a) ((abs_sum_le_sum_abs _ _).trans
-    (sum_le_sum fun k _ => ?_)))
-  rw [abs_mul]
-  exact mul_le_mul_of_nonneg_left (hc k a) (abs_nonneg _)
-
 omit [IsFiniteMeasure η] [NeZero η] in
 /-- The free energy `log ∫ exp (w a + ∑ k, x k * φ k a) dη(a)` of a linear energy with measurable
 `w` and `φ k` is a measurable function of the entries `x`. -/
@@ -186,6 +173,7 @@ theorem measurable_log_integral_exp_add_sum_mul [SFinite η] (hw : Measurable w)
   have hE : Measurable fun z : (K → ℝ) × α => w z.2 + ∑ k, z.1 k * φ k z.2 := by fun_prop
   exact hE.exp.stronglyMeasurable.integral_prod_right'.measurable.log
 
+omit [NeZero η] in
 /-- The free energy of a linear energy with bounded coefficients `w` and `φ k` is integrable for
 independent entries whose laws `κ k` have a finite first absolute moment. -/
 theorem integrable_log_integral_exp_add_sum_mul {κ : K → Measure ℝ}
@@ -194,11 +182,11 @@ theorem integrable_log_integral_exp_add_sum_mul {κ : K → Measure ℝ}
     (hc : ∀ k a, |φ k a| ≤ c) :
     Integrable (fun x : K → ℝ => Real.log (∫ a, Real.exp (w a + ∑ k, x k * φ k a) ∂η))
       (Measure.pi κ) :=
-  Integrable.mono' (g := fun x => |Real.log (η.real Set.univ)| + (A + ∑ k, |x k| * c))
-    ((integrable_const _).add ((integrable_const _).add (integrable_finsetSum _ fun k _ =>
-      (integrable_comp_eval (E := ℝ) (μ := κ) (f := fun y : ℝ => |y|) (hκ k)).mul_const c)))
-    (measurable_log_integral_exp_add_sum_mul hw hφ).aestronglyMeasurable
-    (ae_of_all _ (abs_log_integral_exp_add_sum_mul_le hw hA hφ hc))
+  integrable_log_integral_exp_of_ae_abs_le (by fun_prop) (B := fun x => A + ∑ k, |x k| * c)
+    ((integrable_const _).add (integrable_finsetSum _ fun k _ =>
+      (integrable_comp_eval (E := ℝ) (μ := κ) (f := fun y : ℝ => |y|) (hκ k)).mul_const c))
+    (ae_of_all _ fun x => ae_of_all _ fun a =>
+      abs_add_sum_mul_le (w a) x (φ · a) (hA a) (hc · a))
 
 variable [DecidableEq K]
 
@@ -212,15 +200,6 @@ private theorem add_sum_update_mul (x : K → ℝ) (k : K) (y : ℝ) (a : α) :
   refine congrArg (w a + · + _) (Finset.sum_congr rfl fun j hj => ?_)
   have hjk : j ≠ k := by simpa using hj
   rw [update_of_ne hjk, update_of_ne hjk]
-
-omit [MeasurableSpace α] [DecidableEq K] in
-/-- A bound for the energy when the entries are fixed. -/
-private theorem abs_add_sum_mul_le (hA : ∀ a, |w a| ≤ A) (hc : ∀ k a, |φ k a| ≤ c) (x : K → ℝ)
-    (a : α) : |w a + ∑ k, x k * φ k a| ≤ A + ∑ k, |x k| * c := by
-  refine (abs_add_le _ _).trans (add_le_add (hA a) ((abs_sum_le_sum_abs _ _).trans
-    (sum_le_sum fun k _ => ?_)))
-  rw [abs_mul]
-  exact mul_le_mul_of_nonneg_left (hc k a) (abs_nonneg _)
 
 /-- **One entry gets a new law.** The change of the mean free energy is at most the Gibbs average
 of `|φ k| ^ 3` at the value `0` of the entry, times the third moments with an exponential weight. -/
@@ -247,7 +226,7 @@ private theorem abs_integral_update_sub_le {μ ν : Measure ℝ} [IsProbabilityM
   rw [← hg]
   simp only [he] at hiμ hiν ⊢
   obtain ⟨b, d, h⟩ := exists_forall_abs_log_integral_exp_add_mul_sub_quadratic_le (η := η) hgm
-    (fun a => by rw [hg]; exact abs_add_sum_mul_le hA hc _ a) (hφ k) (hc k)
+    (fun a => by rw [hg]; exact abs_add_sum_mul_le (w a) _ (φ · a) (hA a) (hc · a)) (hφ k) (hc k)
   set l := Real.log (∫ a, Real.exp (g a) ∂η)
   have hm (κ : Measure ℝ) [IsProbabilityMeasure κ]
       (hκ : Integrable (fun y => |y| ^ 3 * Real.exp (2 * c * |y|)) κ) :
@@ -278,7 +257,8 @@ private theorem integral_tilted_update_zero_mul_exp_le (hw : Measurable w) (hA :
         Real.exp (-(2 * c * |y|)) ≤
       ∫ a, |φ k a| ^ 3 ∂η.tilted fun a => w a + ∑ j, update x k y j * φ j a := by
   have hi := integrable_exp_of_forall_abs_le (η := η)
-    (w := fun a => w a + ∑ j, update x k y j * φ j a) (by fun_prop) (abs_add_sum_mul_le hA hc _)
+    (w := fun a => w a + ∑ j, update x k y j * φ j a) (by fun_prop)
+    fun a => abs_add_sum_mul_le (w a) _ (φ · a) (hA a) (hc · a)
   have := isProbabilityMeasure_tilted hi
   have h := integral_tilted_add_le_exp_mul_integral_tilted (u := fun a => -y * φ k a)
     (Y := fun a => |φ k a| ^ 3) (C := c * |y|) hi (by fun_prop) (ae_of_all _ fun a => by
@@ -311,7 +291,7 @@ private theorem integral_tilted_update_zero_le {ρ : K → Measure ℝ}
     with ht
   have hprob (x : K → ℝ) : IsProbabilityMeasure (η.tilted fun a => w a + ∑ j, x j * φ j a) :=
     isProbabilityMeasure_tilted (integrable_exp_of_ae_le (by fun_prop) (ae_of_all _ fun a =>
-      (le_abs_self _).trans (abs_add_sum_mul_le hA hc x a)))
+      (le_abs_self _).trans (abs_add_sum_mul_le (w a) x (φ · a) (hA a) (hc · a))))
   have hφ3 (a : α) : |φ k a| ^ 3 ≤ c ^ 3 := pow_le_pow_left₀ (abs_nonneg _) (hc k a) 3
   have ht0 (x) : 0 ≤ t x := integral_nonneg fun a => by positivity
   have htc (x) : ‖t x‖ ≤ c ^ 3 := by
@@ -358,7 +338,8 @@ private theorem sum_integral_tilted_abs_pow_three_le (hw : Measurable w) (hA : �
     (x : K → ℝ) :
     ∑ k, ∫ a, |φ k a| ^ 3 ∂η.tilted (fun a => w a + ∑ j, x j * φ j a) ≤ T := by
   have := isProbabilityMeasure_tilted (integrable_exp_of_forall_abs_le (η := η)
-    (w := fun a => w a + ∑ j, x j * φ j a) (by fun_prop) (abs_add_sum_mul_le hA hc x))
+    (w := fun a => w a + ∑ j, x j * φ j a) (by fun_prop) (fun a =>
+      abs_add_sum_mul_le (w a) x (φ · a) (hA a) (hc · a)))
   have hi (k : K) := integrable_abs_pow_three (hφ k) (hc k)
     (η.tilted fun a => w a + ∑ j, x j * φ j a)
   rw [← integral_finsetSum _ fun k _ => hi k]

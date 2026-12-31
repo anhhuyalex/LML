@@ -158,23 +158,17 @@ theorem tendsto_integral_log_sum_exp_add_overlap_of_moments {K : ℝ} {e : ℝ �
     exact (integrable_log_sum_exp fun σ => (integrable_const _).add ((integrable_const _).add
       (integrable_finsetSum _ fun a _ => .of_bound (Measurable.aestronglyMeasurable (by fun_prop)) K
         (ae_of_all _ fun _ => hK _)))).const_mul _
-  -- the comparison with Gaussian patterns, without the types
-  have hU := tendsto_integral_log_sum_exp_add_sub_gaussian (ν := Measure.dirac ())
-    (f := fun _ => f) h3 hκ h1 h2 (hf.comp measurable_snd) (fun _ => hK) (ae_of_all _ fun _ => hc)
-    (hM.eventually_le_const (lt_add_one α))
-    fun N σ => -Real.log (2 ^ N) + N * e overlap[N, τ N, σ]
-  have hT (N : ℕ) (ρ : Fin (M N) → Measure (Fin N → ℝ)) [∀ a, IsProbabilityMeasure (ρ a)] :
-      ∫ x, Real.log (∑ σ, Real.exp (-Real.log (2 ^ N) + N * e overlap[N, τ N, σ] +
-        ∑ a, typedEnergy[N, fun _ : Unit => f] σ (x a)))
-          ∂(Measure.pi fun a => (Measure.dirac ()).prod (ρ a)) =
-      ∫ x, Real.log ((2 ^ N)⁻¹ * ∑ σ : Fin N → ℤˣ, Real.exp (N * e overlap[N, τ N, σ] +
-        ∑ a, f patternField[N, σ, x a])) ∂(Measure.pi ρ) := by
-    simp only [log_inv_two_pow_mul_sum_exp, ← add_assoc]
-    exact (measurePreserving_snd_pi_prod ρ).integral_comp_of_aestronglyMeasurable
-      (g := fun x => Real.log (∑ σ : Fin N → ℤˣ, Real.exp (-Real.log (2 ^ N) +
-        N * e overlap[N, τ N, σ] + ∑ a, f patternField[N, σ, x a])))
-      (Measurable.aestronglyMeasurable (by fun_prop))
-  simp only [hT] at hU
+  -- the comparison with Gaussian patterns
+  have hU : Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * (∫ x, Real.log ((2 ^ N)⁻¹ * ∑ σ : Fin N → ℤˣ,
+      Real.exp (N * e overlap[N, τ N, σ] + ∑ a, f patternField[N, σ, x a]))
+        ∂(Measure.pi fun a : Fin (M N) => Measure.pi (μ N a))) -
+      (N : ℝ)⁻¹ * ∫ x, Real.log ((2 ^ N)⁻¹ * ∑ σ : Fin N → ℤˣ, Real.exp (N * e overlap[N, τ N, σ] +
+        ∑ a, f patternField[N, σ, x a])) ∂patternLaw[M N, N]) atTop (𝓝 0) := by
+    refine Metric.tendsto_nhds.2 fun ε hε => ?_
+    filter_upwards [eventually_forall_abs_integral_log_sum_exp_patternField_sub_gaussian_lt h3 hκ
+      h1 h2 hf hK hc (hM.eventually_le_const (lt_add_one α)) hε] with N hN
+    simpa only [Real.dist_eq, sub_zero, log_inv_two_pow_mul_sum_exp, ← add_assoc] using
+      hN fun σ => -Real.log (2 ^ N) + N * e overlap[N, τ N, σ]
   simpa using hU.add hG
 
 /-- **The lower bound by one pattern of signs, at every temperature and load.** Let `b ≥ 0`, and let

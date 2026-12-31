@@ -9,6 +9,7 @@ import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyTerms
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionExpansion
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionIntegrable
 import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.LindebergReplacement
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 public import Mathlib.Analysis.Calculus.Deriv.Basic
@@ -168,7 +169,7 @@ variable {T S P I : Type*} [MeasurableSpace T] [Fintype S] [Nonempty S] [Fintype
 
 /-- The free energy is integrable, because `u` has linear growth and the entries have a mean. -/
 private theorem integrable_log_integral_exp_comp_linear {η : Measure T} [IsFiniteMeasure η]
-    [NeZero η] {κ : P × I → Measure ℝ} [∀ k, IsProbabilityMeasure (κ k)]
+    {κ : P × I → Measure ℝ} [∀ k, IsProbabilityMeasure (κ k)]
     (hκ : ∀ k, Integrable (fun x => |x| ^ 3) (κ k)) {u u₁ : P → ℝ → ℝ}
     (hu : ∀ p t, HasDerivAt (u p) (u₁ p t) t) {D : ℝ} (hD : ∀ p t, |u₁ p t| ≤ D) {h : T → ℝ}
     (hh : Measurable h) {B : ℝ} (hB : ∀ s, |h s| ≤ B) {w : T → I → ℝ} (hwm : Measurable w)
@@ -186,16 +187,11 @@ private theorem integrable_log_integral_exp_comp_linear {η : Measure T} [IsFini
     refine integrable_comp_eval (E := ℝ) (μ := κ) (f := fun x : ℝ => |x|) ?_
     simpa using integrable_norm_pow_of_le (f := fun x : ℝ => x) aestronglyMeasurable_id
       (by norm_num : 1 ≤ 3) (hκ k)
-  refine Integrable.mono' (g := fun x => |Real.log (η.real Set.univ)| +
-    (B + ∑ p, (|u p 0| + D * ∑ i, δ * |x (p, i)|)))
-    ((integrable_const _).add ((integrable_const _).add
-      (integrable_finsetSum _ fun p _ => (integrable_const _).add ((integrable_finsetSum _
-        fun i _ => (h1 (p, i)).const_mul δ).const_mul D))))
-    hE.exp.stronglyMeasurable.integral_prod_right'.measurable.log.aestronglyMeasurable
-    (ae_of_all _ fun x => ?_)
-  refine sub_le_iff_le_add'.1 ((abs_sub_abs_le_abs_sub _ _).trans
-    (abs_log_integral_exp_sub_log_measureReal_le (hE.comp measurable_prodMk_left).aemeasurable
-      (ae_of_all _ fun s => ?_)))
+  refine integrable_log_integral_exp_of_ae_abs_le hE
+    (B := fun x => B + ∑ p, (|u p 0| + D * ∑ i, δ * |x (p, i)|))
+    ((integrable_const _).add (integrable_finsetSum _ fun p _ => (integrable_const _).add
+      ((integrable_finsetSum _ fun i _ => (h1 (p, i)).const_mul δ).const_mul D)))
+    (ae_of_all _ fun x => ae_of_all _ fun s => ?_)
   refine (abs_add_le _ _).trans (add_le_add (hB s) ((abs_sum_le_sum_abs _ _).trans
     (sum_le_sum fun p _ => (hgrow p _).trans ?_)))
   have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD p 0)
