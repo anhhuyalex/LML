@@ -9,8 +9,6 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CharacterEnergy
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.FreeEnergy
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import TauCeti.Combinatorics.SimpleGraph.Transitive.Basic
-import LeanMachineLearning.ForMathlib.Analysis.WeightedHolder
-import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalDiagonalization
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.SpinGlasses.EdwardsAnderson.Superadditivity
@@ -132,6 +130,57 @@ theorem integral_log_eq_edwardsAndersonFreeEnergy [DecidableRel G.Adj]
   simp
   ring
 
+/-- The mean log-partition function of a spin glass with independent centred Gaussian couplings of
+the variances `w e`, one for each unordered pair. -/
+local notation "𝐅[" w "]" => ∫ z, Real.log (∫ x, Real.exp (characterEnergy edgeCharacter x fun e =>
+  √(w e) * z e) ∂uniformOn (Set.univ : Set (V → ℤˣ)))
+    ∂Measure.pi fun _ : Sym2 V => gaussianReal 0 1
+
+omit [DecidableEq V] [Fintype G.edgeSet] in
+/-- **The variances of a regular graph.** The variance `1 / z` for each edge gives rows with the sum
+`1`, and the symmetries of the graph preserve these variances. -/
+private theorem exists_variances_of_isRegularOfDegree [DecidableRel G.Adj]
+    (hG : G.IsVertexTransitive) {z : ℕ} (hd : G.IsRegularOfDegree z) (hz : 0 < z) :
+    ∃ w : Sym2 V → ℝ, (∀ e, 0 ≤ w e) ∧ (∀ i, ∑ j, w s(i, j) = 1) ∧
+      (∀ i j, ∃ π : Equiv.Perm V, π i = j ∧ ∀ e : Sym2 V, w (e.map π) = w e) ∧
+      ∀ i j, w s(i, j) = ((z : ℝ)⁻¹ • G.adjMatrix ℝ) i j := by
+  classical
+  refine ⟨fun e => if e ∈ G.edgeSet then (z : ℝ)⁻¹ else 0, fun e => ?_, fun i => ?_,
+    fun i j => ?_, fun i j => by simp [SimpleGraph.adjMatrix_apply]⟩
+  · by_cases he : e ∈ G.edgeSet <;> simp [he]
+  · have h1 := hd i
+    rw [← G.card_neighborFinset_eq_degree, G.neighborFinset_eq_filter] at h1
+    simp [Finset.sum_ite, h1, hz.ne']
+  · obtain ⟨φ, hφ⟩ := SimpleGraph.isVertexTransitive_iff.1 hG i j
+    refine ⟨φ.toEquiv, hφ, fun e => ?_⟩
+    induction e with
+    | _ a b => simp [φ.map_adj_iff]
+
+/-- A bound for the model with one coupling for each unordered pair is a bound for the free
+energies of the graph and of the complete graph. -/
+private theorem abs_edwardsAndersonFreeEnergy_sub_top_le_of_abs_integral_log_sub_le [Nonempty V]
+    [DecidableRel G.Adj] {z : ℕ} {w : Sym2 V → ℝ}
+    (hw : ∀ i j, w s(i, j) = ((z : ℝ)⁻¹ • G.adjMatrix ℝ) i j) {β C : ℝ}
+    (h : |𝐅[fun e => β ^ 2 * w e] - 𝐅[fun _ => β ^ 2 * (Fintype.card V : ℝ)⁻¹]| ≤
+      Fintype.card V * C) :
+    |edwardsAndersonFreeEnergy G (gaussianReal 0 1) (β / √z) -
+      edwardsAndersonFreeEnergy (⊤ : SimpleGraph V) (gaussianReal 0 1) (β / √(Fintype.card V))| ≤
+        C := by
+  wlog hβ : 0 ≤ β generalizing β
+  · have h' := this (β := -β) (by simpa only [neg_sq] using h) (by linarith)
+    rwa [neg_div, neg_div, edwardsAndersonFreeEnergy_neg, edwardsAndersonFreeEnergy_neg] at h'
+  have hN : (0 : ℝ) < Fintype.card V := by positivity
+  rw [integral_log_eq_edwardsAndersonFreeEnergy (G := G) (t := β / √z) (by positivity)
+    fun a b hab => ?_, integral_log_eq_edwardsAndersonFreeEnergy (G := ⊤)
+    (t := β / √(Fintype.card V)) (by positivity) fun a b hab => ?_] at h
+  · rw [abs_sub_comm] at h
+    refine le_of_mul_le_mul_left (le_trans (le_of_eq ?_) h) hN
+    rw [← abs_of_pos hN, ← abs_mul, abs_of_pos hN]
+    congr 1
+    ring
+  · simp [hab, div_eq_mul_inv, mul_pow]
+  · by_cases hab' : G.Adj a b <;> simp [hw, hab', div_eq_mul_inv, mul_pow]
+
 variable {m : Type*} [Fintype m] [DecidableEq m] {U : Matrix V m ℝ} {l : m → ℝ}
 
 /-- **The Edwards–Anderson model on a regular graph and the Sherrington–Kirkpatrick model,** in
@@ -149,34 +198,10 @@ theorem abs_edwardsAndersonFreeEnergy_sub_top_le_of_diagonalization [Nonempty V]
     |edwardsAndersonFreeEnergy G (gaussianReal 0 1) (β / √z) -
       edwardsAndersonFreeEnergy (⊤ : SimpleGraph V) (gaussianReal 0 1) (β / √(Fintype.card V))| ≤
         η + β ^ 2 / 4 * (13 / K + B) := by
-  wlog hβ : 0 ≤ β generalizing β
-  · have h := this (-β) (by linarith)
-    rwa [neg_div, neg_div, edwardsAndersonFreeEnergy_neg, edwardsAndersonFreeEnergy_neg,
-      neg_sq] at h
-  have hN : (0 : ℝ) < Fintype.card V := by positivity
-  set w : Sym2 V → ℝ := fun e => if e ∈ G.edgeSet then (z : ℝ)⁻¹ else 0 with hw
-  have h := abs_integral_log_sub_le_of_diagonalization (w := w) (l := l) (U := U)
-    (fun e => by by_cases he : e ∈ G.edgeSet <;> simp [hw, he]) (fun i => ?_) (fun i j => ?_)
-    hU hU' (hA ▸ ?_) β hη hK hB
-  · rw [integral_log_eq_edwardsAndersonFreeEnergy (G := G) (t := β / √z) (by positivity)
-      fun a b hab => ?_, integral_log_eq_edwardsAndersonFreeEnergy (G := ⊤)
-      (t := β / √(Fintype.card V)) (by positivity) fun a b hab => ?_] at h
-    · rw [abs_sub_comm] at h
-      refine le_of_mul_le_mul_left (le_trans (le_of_eq ?_) h) hN
-      rw [← abs_of_pos hN, ← abs_mul, abs_of_pos hN]
-      congr 1
-      ring
-    · simp [hab, div_eq_mul_inv, mul_pow]
-    · by_cases hab' : G.Adj a b <;> simp [hw, hab', div_eq_mul_inv, mul_pow]
-  · have h1 := hd i
-    rw [← G.card_neighborFinset_eq_degree, G.neighborFinset_eq_filter] at h1
-    simp [hw, Finset.sum_ite, h1, hz.ne']
-  · obtain ⟨φ, hφ⟩ := SimpleGraph.isVertexTransitive_iff.1 hG i j
-    refine ⟨φ.toEquiv, hφ, fun e => ?_⟩
-    induction e with
-    | _ a b => simp [hw, φ.map_adj_iff]
-  · ext i j
-    simp [hw, SimpleGraph.adjMatrix_apply]
+  obtain ⟨w, h0, h1, htr, hw⟩ := exists_variances_of_isRegularOfDegree hG hd hz
+  exact abs_edwardsAndersonFreeEnergy_sub_top_le_of_abs_integral_log_sub_le hw
+    (abs_integral_log_sub_le_of_diagonalization h0 h1 htr hU hU'
+      (hA ▸ Matrix.ext fun i j => hw i j) β hη hK hB)
 
 /-- **The comparison in terms of return probabilities.** For a vertex-transitive graph `G` that is
 regular of degree `z ≥ 1`, the number `tr ((z⁻¹ A) ^ (2 k)) / |V|` is the probability that the
@@ -192,68 +217,11 @@ theorem abs_edwardsAndersonFreeEnergy_sub_top_le_trace_pow [Nonempty V] [Decidab
         η + β ^ 2 / 4 * (13 / K + (5 * K ^ 2 / (2 * η) *
           ((((z : ℝ)⁻¹ • G.adjMatrix ℝ) ^ (2 * k)).trace / Fintype.card V)) ^
             ((2 * k : ℕ) : ℝ)⁻¹) := by
-  obtain ⟨U, l, hU, hU', hA⟩ := Matrix.IsSymm.exists_orthogonal_diagonalization
-    (A := (z : ℝ)⁻¹ • G.adjMatrix ℝ) (by simp [Matrix.IsSymm, SimpleGraph.transpose_adjMatrix])
-  refine abs_edwardsAndersonFreeEnergy_sub_top_le_of_diagonalization hG hd hz hU hU' hA β hη hK
-    fun u hu hs => ?_
-  have hN : (0 : ℝ) < Fintype.card V := by positivity
-  have hp : (1 : ℝ) ≤ ((2 * k : ℕ) : ℝ) := by exact_mod_cast (by omega : 1 ≤ 2 * k)
-  have hp0 : ((2 * k : ℕ) : ℝ)⁻¹ ≠ 0 := by positivity
-  have h0 := Finset.sum_mul_le_rpow_mul_rpow_of_le Finset.univ hp
-    (fun i _ => abs_nonneg (l i)) (fun i _ => hu i) hs
-  simp only [mul_comm (u _)] at h0
-  refine h0.trans_eq ?_
-  have h1 : ∑ i, |l i| ^ ((2 * k : ℕ) : ℝ) = (((z : ℝ)⁻¹ • G.adjMatrix ℝ) ^ (2 * k)).trace := by
-    rw [Matrix.trace_pow_eq_of_diagonalization hU hU' hA]
-    exact Finset.sum_congr rfl fun i _ => by
-      rw [Real.rpow_natCast, (even_two_mul k).pow_abs]
-  have h2 : 0 ≤ ∑ i, |l i| ^ ((2 * k : ℕ) : ℝ) := Finset.sum_nonneg fun i _ => by positivity
-  rw [← h1, ← mul_div_assoc, Real.div_rpow (by positivity) hN.le]
-  simp only [Real.rpow_sub hN, Real.rpow_one]
-  ring
-
-/-- The choice `K = ⌈x⌉`, `η = 1 / x` with `x = z ^ (1 / 5)` in the bound for the free energies. -/
-private theorem ceil_term_add_sqrt_term_le {z : ℕ} (hz : 0 < z) :
-    13 / (⌈(z : ℝ) ^ (1 / 5 : ℝ)⌉₊ : ℝ) + (5 * (⌈(z : ℝ) ^ (1 / 5 : ℝ)⌉₊ : ℝ) ^ 2 /
-      (2 * ((z : ℝ) ^ (1 / 5 : ℝ))⁻¹) * (z : ℝ)⁻¹) ^ (((2 * 1 : ℕ) : ℝ)⁻¹) ≤
-        16 * ((z : ℝ) ^ (1 / 5 : ℝ))⁻¹ := by
-  have hz1 : (1 : ℝ) ≤ z := by exact_mod_cast hz
-  set x : ℝ := (z : ℝ) ^ (1 / 5 : ℝ) with hx
-  have hx1 : 1 ≤ x := Real.one_le_rpow hz1 (by norm_num)
-  have hx0 : 0 < x := by linarith
-  have hx5 : x ^ 5 = z := by
-    rw [hx, ← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]
-    norm_num
-  have hKx : x ≤ ⌈x⌉₊ := Nat.le_ceil x
-  have e1 : 5 * (⌈x⌉₊ : ℝ) ^ 2 / (2 * x⁻¹) * (z : ℝ)⁻¹ =
-      5 / 2 * ((⌈x⌉₊ : ℝ) * (x⁻¹) ^ 2) ^ 2 := by
-    rw [← hx5]
-    field_simp
-  rw [e1, show (((2 * 1 : ℕ) : ℝ))⁻¹ = 1 / 2 by norm_num, ← Real.sqrt_eq_rpow]
-  have hc : (⌈x⌉₊ : ℝ) * x⁻¹ ≤ 1.88 ∧ 13 / (⌈x⌉₊ : ℝ) ≤ 13 * x⁻¹ := by
-    refine ⟨?_, ?_⟩
-    · rcases Nat.eq_or_lt_of_le hz with h1 | h1
-      · have : x = 1 := by simp [hx, ← h1]
-        norm_num [this]
-      · have h2 : (1.14 : ℝ) ≤ x := by
-          by_contra! h3
-          have h4 := pow_lt_pow_left₀ h3 hx0.le (n := 5) (by norm_num)
-          have h5 : (2 : ℝ) ≤ z := by exact_mod_cast h1
-          rw [hx5] at h4
-          norm_num at h4
-          linarith
-        rw [← div_eq_mul_inv, div_le_iff₀ hx0]
-        linarith [Nat.ceil_lt_add_one hx0.le]
-    · rw [div_eq_mul_inv]
-      exact mul_le_mul_of_nonneg_left (inv_anti₀ hx0 hKx) (by norm_num)
-  have h3 : √(5 / 2 * ((⌈x⌉₊ : ℝ) * (x⁻¹) ^ 2) ^ 2) ≤ 3 * x⁻¹ := by
-    refine Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩
-    have h4 : (⌈x⌉₊ : ℝ) * (x⁻¹) ^ 2 ≤ 1.88 * x⁻¹ := by
-      rw [pow_two, ← mul_assoc]
-      exact mul_le_mul_of_nonneg_right hc.1 (by positivity)
-    have h5 := pow_le_pow_left₀ (by positivity) h4 2
-    nlinarith [sq_nonneg x⁻¹]
-  linarith [hc.2]
+  obtain ⟨w, h0, h1, htr, hw⟩ := exists_variances_of_isRegularOfDegree hG hd hz
+  have h := abs_integral_log_sub_le_trace_pow h0 h1 htr β hη hK hk
+  rw [show (Matrix.of fun i j => w s(i, j)) = (z : ℝ)⁻¹ • G.adjMatrix ℝ from
+    Matrix.ext fun i j => hw i j] at h
+  exact abs_edwardsAndersonFreeEnergy_sub_top_le_of_abs_integral_log_sub_le hw h
 
 /-- **The Edwards–Anderson model is close to the Sherrington–Kirkpatrick model if the degree is
 large.** For every vertex-transitive graph `G` that is regular of degree `z ≥ 1`, and every `β`, the
@@ -264,25 +232,13 @@ theorem abs_edwardsAndersonFreeEnergy_sub_top_le_rpow_degree [Nonempty V] [Decid
     |edwardsAndersonFreeEnergy G (gaussianReal 0 1) (β / √z) -
       edwardsAndersonFreeEnergy (⊤ : SimpleGraph V) (gaussianReal 0 1) (β / √(Fintype.card V))| ≤
         (1 + 4 * β ^ 2) * (z : ℝ) ^ (-(1 / 5) : ℝ) := by
-  have hN : (0 : ℝ) < Fintype.card V := by positivity
-  set x : ℝ := (z : ℝ) ^ (1 / 5 : ℝ) with hx
-  have hx0 : 0 < x := by positivity
-  have hinv : (z : ℝ) ^ (-(1 / 5) : ℝ) = x⁻¹ := by rw [hx, Real.rpow_neg (by positivity)]
-  have hK : 0 < ⌈x⌉₊ := Nat.ceil_pos.2 hx0
-  have h := abs_edwardsAndersonFreeEnergy_sub_top_le_trace_pow hG hd hz β (inv_pos.2 hx0) hK
-    one_pos
-  have htr : (((z : ℝ)⁻¹ • G.adjMatrix ℝ) ^ (2 * 1)).trace / Fintype.card V = (z : ℝ)⁻¹ := by
-    rw [mul_one, pow_two, Matrix.smul_mul, Matrix.mul_smul]
-    rw [Matrix.trace_smul, Matrix.trace_smul]
-    simp only [Matrix.trace, Matrix.diag_apply,
-      SimpleGraph.adjMatrix_mul_self_apply_self, hd.degree_eq]
-    simp
-    field_simp
-  rw [htr] at h
-  rw [hinv]
-  refine h.trans ?_
-  have key := ceil_term_add_sqrt_term_le hz
-  rw [← hx] at key
-  nlinarith [mul_le_mul_of_nonneg_left key (by positivity : 0 ≤ β ^ 2 / 4)]
+  obtain ⟨w, h0, h1, htr, hw⟩ := exists_variances_of_isRegularOfDegree hG hd hz
+  have hs (i : V) : ∑ j, w s(i, j) ^ 2 = (z : ℝ)⁻¹ := by
+    have h (j : V) : w s(i, j) ^ 2 = (z : ℝ)⁻¹ * w s(i, j) := by
+      by_cases hij : G.Adj i j <;> simp [hw, SimpleGraph.adjMatrix_apply, hij, sq]
+    simp only [h, ← Finset.mul_sum, h1, mul_one]
+  refine abs_edwardsAndersonFreeEnergy_sub_top_le_of_abs_integral_log_sub_le hw
+    ((abs_integral_log_sub_le_rpow_sum_sq h0 h1 htr (fun i => (hs i).le) β).trans_eq ?_)
+  rw [Real.inv_rpow (by positivity), Real.rpow_neg (by positivity)]
 
 end SpinGlasses

@@ -29,6 +29,8 @@ of `L²`. Their composition over the coordinates in a finite set `s` is
 * `MeasureTheory.integral_piecewise_insert`: the average over the coordinates in `insert i s`.
 * `MeasureTheory.integral_integral_piecewise_mul`: a function which does not depend on the
   coordinates in `s` has the same inner product with `f` and with the average of `f`.
+* `MeasureTheory.integral_sub_integral_piecewise_sq_le_sum`: the Poincaré inequality for the average
+  over the coordinates in `s`.
 * `MeasureTheory.integral_update_bool_eq_half_add`: the average over a fair sign.
 -/
 
@@ -245,6 +247,42 @@ theorem integral_sub_integral_piecewise_sq (s : Finset ι) (g : (∀ i, T i) →
   rw [hsub, ← h]
   simp only [sq]
   ring
+
+/-- Averaging over other coordinates does not increase the distance to the average over the
+coordinate `i`. -/
+private theorem integral_integral_piecewise_sub_coordAverage_sq_le (i : ι) (s : Finset ι)
+    (g : (∀ i, T i) → ℝ) :
+    ∫ x, ((∫ y, g (s.piecewise y x) ∂Measure.pi π) -
+        coordAverage π i (fun x => ∫ y, g (s.piecewise y x) ∂Measure.pi π) x) ^ 2 ∂Measure.pi π ≤
+      ∫ x, (g x - coordAverage π i g x) ^ 2 ∂Measure.pi π := by
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert j s hj ih =>
+    simp only [congrFun (integral_piecewise_insert π hj g)]
+    refine le_trans ?_ ih
+    set h : (∀ i, T i) → ℝ := fun x => ∫ y, g (s.piecewise y x) ∂Measure.pi π
+    have h1 (x : ∀ i, T i) : coordAverage π j h x - coordAverage π i (coordAverage π j h) x =
+        coordAverage π j (h - coordAverage π i h) x := by
+      rw [coordAverage_comm, map_sub, Pi.sub_apply]
+    have h2 := integral_sq_eq_integral_coordAverage_sq_add π j (h - coordAverage π i h)
+    simp only [h1, Pi.sub_apply] at h2 ⊢
+    exact h2.ge.trans' (le_add_of_nonneg_right (integral_nonneg fun x => sq_nonneg _))
+
+/-- **The Poincaré inequality for the average over the coordinates in `s`**: the mean square
+distance to this average is at most the sum over `i ∈ s` of the mean square distances to the
+averages over the coordinate `i`. -/
+theorem integral_sub_integral_piecewise_sq_le_sum (s : Finset ι) (g : (∀ i, T i) → ℝ) :
+    ∫ x, (g x - ∫ y, g (s.piecewise y x) ∂Measure.pi π) ^ 2 ∂Measure.pi π ≤
+      ∑ i ∈ s, ∫ x, (g x - coordAverage π i g x) ^ 2 ∂Measure.pi π := by
+  rw [integral_sub_integral_piecewise_sq]
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih =>
+    rw [sum_insert hi]
+    have h := integral_sq_eq_integral_coordAverage_sq_add π i
+      fun x => ∫ y, g (s.piecewise y x) ∂Measure.pi π
+    simp only [congrFun (integral_piecewise_insert π hi g)]
+    linarith [integral_integral_piecewise_sub_coordAverage_sq_le π i s g]
 
 omit [Fintype ι] [∀ i, MeasurableSpace (T i)] [∀ i, MeasurableSingletonClass (T i)]
   [∀ i, Finite (T i)] in

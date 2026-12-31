@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.MargulisRusso
+import Mathlib.Algebra.Order.Chebyshev
 import LeanMachineLearning.ForMathlib.Probability.Combinatorics.MajorityTransition
 import LeanMachineLearning.ForMathlib.Probability.Distributions.SetBernoulli
 import LeanMachineLearning.ForMathlib.Probability.Moments.CovarianceBessel
@@ -33,12 +34,13 @@ inequality bounds the sum of their squares.
 * `IsUpperSet.setBernoulli_real_half_pivotalSet_le`: for `p = 1 / 2` they are at most
   `√(2 / (π (n - 1)))`.
 * `IsUpperSet.mul_sum_sq_setBernoulli_real_pivotalSet_le`: the sum of the squared influences.
+* `IsUpperSet.mul_sq_sum_setBernoulli_real_pivotalSet_le`: the square of the total influence.
 * `ProbabilityTheory.tendsto_sum_sq_pivotalSet_majority`: its limit for the simple majority.
 
 ## References
 
 * S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities*, Oxford University Press
-  (2013), Theorem 9.11 and Corollary 9.12.
+  (2013), Theorem 9.11, Corollaries 9.12 and 9.16.
 -/
 
 public section
@@ -251,6 +253,21 @@ theorem IsUpperSet.mul_sum_sq_setBernoulli_real_pivotalSet_le (hS : IsUpperSet S
   rcases eq_or_ne ((p : ℝ) * (1 - p)) 0 with h0 | h0
   · simp [h0]
   · field_simp
+
+/-- **The total influence of an increasing family is at most of the order `√n`** (Boucheron, Lugosi
+and Massart, Corollary 9.16, without the factor `1 - ℙ_p(S)`): the square of the sum of the
+influences times `p (1 - p)` is at most `n ℙ_p(S) (1 - ℙ_p(S))`. -/
+theorem IsUpperSet.mul_sq_sum_setBernoulli_real_pivotalSet_le (hS : IsUpperSet S) (u : Finset ι)
+    (p : I) :
+    (p : ℝ) * (1 - p) * (∑ i ∈ u, setBer((u : Set ι), p).real (pivotalSet S i)) ^ 2 ≤
+      #u * (setBer((u : Set ι), p).real S * (1 - setBer((u : Set ι), p).real S)) := by
+  have h := mul_le_mul_of_nonneg_left (sq_sum_le_card_mul_sum_sq (s := u)
+    (f := fun i ↦ setBer((u : Set ι), p).real (pivotalSet S i)))
+      (mul_nonneg p.property.1 (sub_nonneg.2 p.property.2))
+  refine h.trans ?_
+  rw [mul_left_comm]
+  exact mul_le_mul_of_nonneg_left (hS.mul_sum_sq_setBernoulli_real_pivotalSet_le u p)
+    (Nat.cast_nonneg _)
 
 open Filter in
 /-- **The squared influences of the simple majority** (Boucheron, Lugosi and Massart, remark after

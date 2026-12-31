@@ -10,12 +10,13 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
 public import Mathlib.Data.Sym.Sym2
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.UniformOn
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Sym2Sum
+import LeanMachineLearning.ForMathlib.Analysis.WeightedHolder
 import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalDiagonalization
 import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.SpectralTraceBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.CharacterInterpolation
 import Mathlib.Analysis.SpecificLimits.Basic
-import TauCeti.Algebra.BigOperators.Sym
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Data.Sym.Sym2
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
@@ -35,7 +36,12 @@ is bounded by a constant, up to a small error. So only the large eigenvalues of 
 
 ## Main results
 
-* `SpinGlasses.abs_integral_log_sub_le_of_diagonalization`
+* `SpinGlasses.abs_integral_log_sub_le_of_diagonalization`: the bound in terms of the eigenvalues
+  of `w`.
+* `SpinGlasses.abs_integral_log_sub_le_trace_pow`: the bound in terms of the traces of the powers of
+  `w`.
+* `SpinGlasses.abs_integral_log_sub_le_rpow_sum_sq`: the bound `(1 + 4 β²) s ^ (1 / 5)`, where `s`
+  is the sum of the squares of a row of `w`.
 
 ## References
 
@@ -53,22 +59,6 @@ open SimpleGraph (edgeCharacter)
 namespace SpinGlasses
 
 variable {V : Type*} [Fintype V]
-
-/-- A sum over the ordered pairs is twice the sum over the unordered pairs, if the diagonal does not
-contribute. -/
-private theorem sum_sym2_mul_eq {w q : Sym2 V → ℝ} (hq : ∀ i, q s(i, i) = 0) :
-    ∑ e, w e * q e = 2⁻¹ * ∑ i, ∑ j, w s(i, j) * q s(i, j) := by
-  classical
-  have h := Finset.sum_sum_ite_eq_two_nsmul_sum_sym2 (Finset.univ : Finset V) fun e => w e * q e
-  have h1 : ∑ e : Sym2 V, w e * q e = ∑ e ∈ Finset.univ.sym2 with ¬ e.IsDiag, w e * q e := by
-    rw [Finset.sum_filter, Finset.sym2_univ]
-    refine Finset.sum_congr rfl fun e _ => ?_
-    induction e with
-    | _ a b => by_cases hab : a = b <;> simp [hab, hq]
-  rw [two_nsmul, ← two_mul] at h
-  rw [h1, eq_inv_mul_iff_mul_eq₀ two_ne_zero, ← h]
-  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-  by_cases hij : i = j <;> simp [hij, hq]
 
 variable {m : Type*} [Fintype m] [DecidableEq m] {A W S : Matrix V V ℝ} {U : Matrix V m ℝ}
   {l : m → ℝ}
@@ -139,8 +129,10 @@ private theorem interpolation_term_eq {w : Sym2 V → ℝ} (h1 : ∀ i, ∑ j, w
   · simp
   have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn
   have hN : (Fintype.card V : ℝ) ≠ 0 := by positivity
-  rw [sum_sym2_mul_eq (w := fun e => β ^ 2 * w e - β ^ 2 * (Fintype.card V : ℝ)⁻¹)
-    (q := fun e => 1 - (n : ℝ)⁻¹ * ∑ i, Q i e) fun a => by simp [hQd, hn']]
+  have hsum := Sym2.sum_sum_mk_eq_two_nsmul_sum (f := fun e => (β ^ 2 * w e -
+    β ^ 2 * (Fintype.card V : ℝ)⁻¹) * (1 - (n : ℝ)⁻¹ * ∑ i, Q i e)) fun a => by simp [hQd, hn']
+  rw [nsmul_eq_mul, Nat.cast_ofNat] at hsum
+  rw [← inv_mul_cancel_left₀ (two_ne_zero' ℝ) (∑ e, _), ← hsum]
   simp only [hQ]
   have h2 : ∑ a, ∑ b, (w s(a, b) - (Fintype.card V : ℝ)⁻¹) = 0 := by
     simp [Finset.sum_sub_distrib, h1, hN]
@@ -272,5 +264,129 @@ theorem abs_integral_log_sub_le_of_diagonalization {w : Sym2 V → ℝ} (h0 : �
   rw [add_zero] at h2
   exact ge_of_tendsto h2 (Filter.eventually_atTop.2 ⟨1, fun q hq =>
     abs_integral_log_sub_le_of_levels h0 h1 htr hU hU' hA β hη hK hq hB⟩)
+
+/-- **The comparison in terms of the powers of the matrix `w`**: the constant `B` of
+`SpinGlasses.abs_integral_log_sub_le_of_diagonalization` for the exponent `2 k` of Hölder's
+inequality. The numbers `η > 0`, `K ≥ 1` and `k ≥ 1` are free parameters. If `w` is the transition
+matrix of a random walk, then `N⁻¹ tr (w ^ (2 k))` is its return probability after `2 k` steps. -/
+theorem abs_integral_log_sub_le_trace_pow {w : Sym2 V → ℝ} (h0 : ∀ e, 0 ≤ w e)
+    (h1 : ∀ i, ∑ j, w s(i, j) = 1)
+    (htr : ∀ i j, ∃ π : Equiv.Perm V, π i = j ∧ ∀ e : Sym2 V, w (e.map π) = w e)
+    (β : ℝ) {η : ℝ} (hη : 0 < η) {K k : ℕ} (hK : 0 < K) (hk : 0 < k) :
+    |𝐅[fun e => β ^ 2 * w e] - 𝐅[fun _ => β ^ 2 * (Fintype.card V : ℝ)⁻¹]| ≤
+      Fintype.card V * (η + β ^ 2 / 4 * (13 / K + (5 * K ^ 2 / (2 * η) *
+        (((Matrix.of fun i j => w s(i, j)) ^ (2 * k)).trace / Fintype.card V)) ^
+          ((2 * k : ℕ) : ℝ)⁻¹)) := by
+  obtain ⟨U, l, hU, hU', hA⟩ := Matrix.IsSymm.exists_orthogonal_diagonalization
+    (A := Matrix.of fun i j => w s(i, j)) (by ext i j; simp [Sym2.eq_swap])
+  refine abs_integral_log_sub_le_of_diagonalization h0 h1 htr hU hU' hA β hη hK fun u hu hs => ?_
+  have hp : (1 : ℝ) ≤ ((2 * k : ℕ) : ℝ) := by exact_mod_cast (by omega : 1 ≤ 2 * k)
+  have h2 := Finset.sum_mul_le_rpow_mul_rpow_of_le Finset.univ hp
+    (fun i _ => abs_nonneg (l i)) (fun i _ => hu i) hs
+  simp only [mul_comm (u _)] at h2
+  have h3 : ∑ i, |l i| ^ ((2 * k : ℕ) : ℝ) =
+      ((Matrix.of fun i j => w s(i, j)) ^ (2 * k)).trace := by
+    rw [Matrix.trace_pow_eq_of_diagonalization hU hU' hA]
+    exact Finset.sum_congr rfl fun i _ => by
+      rw [Real.rpow_natCast, (even_two_mul k).pow_abs]
+  rcases isEmpty_or_nonempty V with hV | hV
+  · simp
+  have hN : (0 : ℝ) < Fintype.card V := by positivity
+  have h4 : 0 ≤ ∑ i, |l i| ^ ((2 * k : ℕ) : ℝ) := Finset.sum_nonneg fun i _ => by positivity
+  refine h2.trans_eq ?_
+  rw [← h3, ← mul_div_assoc, Real.div_rpow (by positivity) hN.le]
+  simp only [Real.rpow_sub hN, Real.rpow_one]
+  ring
+
+/-- The choice `η = t` and `K = ⌈1 / t⌉` in the bound for the free energies. -/
+private theorem ceil_term_add_sqrt_term_le {t : ℝ} (ht : 0 < t) (ht1 : t ≤ 1) :
+    13 / (⌈t⁻¹⌉₊ : ℝ) + (5 * (⌈t⁻¹⌉₊ : ℝ) ^ 2 / (2 * t) * t ^ 5) ^ (((2 * 1 : ℕ) : ℝ)⁻¹) ≤
+      16 * t := by
+  have hK : t⁻¹ ≤ ⌈t⁻¹⌉₊ := Nat.le_ceil _
+  have hK' : (⌈t⁻¹⌉₊ : ℝ) < t⁻¹ + 1 := Nat.ceil_lt_add_one (by positivity)
+  set K : ℝ := (⌈t⁻¹⌉₊ : ℝ) with hKdef
+  have hK0 : 0 < K := (inv_pos.2 ht).trans_le hK
+  -- the number `r = K t` lies in `[1, 2]`
+  set r := K * t with hr
+  have hr1 : 1 ≤ r := (inv_le_iff_one_le_mul₀ ht).1 hK
+  have hr2 : r ≤ 2 := by
+    have h := mul_le_mul_of_nonneg_right hK'.le ht.le
+    rw [add_mul, inv_mul_cancel₀ ht.ne'] at h
+    linarith
+  have h1 : 13 / K = 13 * t / r := by
+    rw [hr]
+    field_simp
+  have h2 : (5 * K ^ 2 / (2 * t) * t ^ 5) ^ (((2 * 1 : ℕ) : ℝ)⁻¹) ≤ 1.6 * r * t := by
+    rw [show (((2 * 1 : ℕ) : ℝ))⁻¹ = 1 / 2 by norm_num, ← Real.sqrt_eq_rpow]
+    refine Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩
+    have h : 5 * K ^ 2 / (2 * t) * t ^ 5 = 2.5 * (r * t) ^ 2 := by
+      rw [hr]
+      field_simp
+      norm_num
+    rw [h]
+    nlinarith [sq_nonneg (r * t)]
+  have h3 : 13 / r + 1.6 * r ≤ 16 := by
+    rw [div_add' _ _ _ (by positivity), div_le_iff₀ (by positivity)]
+    nlinarith [mul_nonneg (sub_nonneg.2 hr1) (sub_nonneg.2 hr2)]
+  calc 13 / K + (5 * K ^ 2 / (2 * t) * t ^ 5) ^ (((2 * 1 : ℕ) : ℝ)⁻¹) ≤
+        13 * t / r + 1.6 * r * t := by
+        rw [h1]
+        gcongr
+    _ = (13 / r + 1.6 * r) * t := by ring
+    _ ≤ 16 * t := mul_le_mul_of_nonneg_right h3 ht.le
+
+omit [DecidableEq V] in
+/-- **The comparison with the Sherrington–Kirkpatrick model in terms of the sums of the squared
+variances.** Consider a spin glass on `N` spins with independent centred Gaussian couplings of the
+variances `β² w e`. Let `w ≥ 0`, let the rows of the matrix `w` have the sum `1`, and let the
+permutations that preserve `w` act transitively. If the squares of the entries of a row of `w` have
+a sum of at most `s`, then the mean of the logarithm of the partition function differs from the one
+with all variances equal to `β² / N` by at most `N (1 + 4 β²) s ^ (1 / 5)`. -/
+theorem abs_integral_log_sub_le_rpow_sum_sq {w : Sym2 V → ℝ} (h0 : ∀ e, 0 ≤ w e)
+    (h1 : ∀ i, ∑ j, w s(i, j) = 1)
+    (htr : ∀ i j, ∃ π : Equiv.Perm V, π i = j ∧ ∀ e : Sym2 V, w (e.map π) = w e)
+    {s : ℝ} (hs : ∀ i, ∑ j, w s(i, j) ^ 2 ≤ s) (β : ℝ) :
+    |𝐅[fun e => β ^ 2 * w e] - 𝐅[fun _ => β ^ 2 * (Fintype.card V : ℝ)⁻¹]| ≤
+      Fintype.card V * ((1 + 4 * β ^ 2) * s ^ (1 / 5 : ℝ)) := by
+  classical
+  rcases isEmpty_or_nonempty V with hV | hV
+  · have h (e : Sym2 V) : w e = (Fintype.card V : ℝ)⁻¹ := e.ind fun a => isEmptyElim a
+    simp only [h, sub_self, abs_zero, Fintype.card_eq_zero, Nat.cast_zero, zero_mul, le_refl]
+  have hN : (0 : ℝ) < Fintype.card V := by positivity
+  -- the mean `a` of the sums over the rows lies in `(0, 1]`
+  set a : ℝ := (∑ i, ∑ j, w s(i, j) ^ 2) / Fintype.card V with ha
+  have hw1 (i j : V) : w s(i, j) ≤ 1 :=
+    h1 i ▸ Finset.single_le_sum (f := fun j => w s(i, j)) (fun j _ => h0 _) (Finset.mem_univ j)
+  have hrow (i : V) : ∑ j, w s(i, j) ^ 2 ≤ 1 := h1 i ▸ Finset.sum_le_sum fun j _ => by
+    simpa [sq] using mul_le_mul_of_nonneg_left (hw1 i j) (h0 s(i, j))
+  have hmean {c : ℝ} (hc : ∀ i, ∑ j, w s(i, j) ^ 2 ≤ c) : a ≤ c := by
+    rw [ha, div_le_iff₀ hN]
+    exact (Finset.sum_le_sum fun i _ => hc i).trans_eq (by simp [mul_comm])
+  have ha0 : 0 < a := by
+    refine div_pos (Finset.sum_pos (fun i _ => ?_) Finset.univ_nonempty) hN
+    obtain ⟨j, -, hj⟩ := Finset.exists_ne_zero_of_sum_ne_zero ((h1 i).trans_ne one_ne_zero)
+    exact Finset.sum_pos' (fun j _ => sq_nonneg _) ⟨j, Finset.mem_univ j, by positivity⟩
+  set t : ℝ := a ^ (1 / 5 : ℝ) with ht
+  have ht0 : 0 < t := by positivity
+  have ht5 : t ^ 5 = a := by
+    rw [ht, ← Real.rpow_natCast, ← Real.rpow_mul ha0.le]
+    norm_num
+  have h := abs_integral_log_sub_le_trace_pow h0 h1 htr β ht0 (Nat.ceil_pos.2 (inv_pos.2 ht0))
+    one_pos
+  have htrace : ((Matrix.of fun i j => w s(i, j)) ^ (2 * 1)).trace / Fintype.card V = t ^ 5 := by
+    rw [ht5, ha, mul_one, sq]
+    refine congrArg (· / _) (Finset.sum_congr rfl fun i _ => ?_)
+    simp only [Matrix.diag_apply, Matrix.mul_apply, Matrix.of_apply, sq]
+    exact Finset.sum_congr rfl fun j _ => by rw [Sym2.eq_swap (a := j)]
+  rw [htrace] at h
+  refine h.trans (mul_le_mul_of_nonneg_left ?_ hN.le)
+  calc _ ≤ t + β ^ 2 / 4 * (16 * t) := by
+        gcongr
+        exact ceil_term_add_sqrt_term_le ht0
+          (Real.rpow_le_one ha0.le (hmean hrow) (by norm_num))
+    _ = (1 + 4 * β ^ 2) * t := by ring
+    _ ≤ (1 + 4 * β ^ 2) * s ^ (1 / 5 : ℝ) := by
+        gcongr
+        exact Real.rpow_le_rpow ha0.le (hmean hs) (by norm_num)
 
 end SpinGlasses

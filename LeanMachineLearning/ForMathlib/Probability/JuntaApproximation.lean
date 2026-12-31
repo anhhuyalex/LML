@@ -34,6 +34,8 @@ the sum.
 
 * `ProbabilityTheory.mul_integral_indicator_sub_sq_mul_log_le`: the logarithmic gain from many
   small influences.
+* `ProbabilityTheory.mul_integral_indicator_sub_sq_mul_log_inv_le`: the same with a fixed bound for
+  the small influences.
 * `ProbabilityTheory.measureReal_symmDiff_le_two_mul_integral_sq`: rounding the average of the
   indicator of an event.
 * `ProbabilityTheory.exists_card_le_mul_symmDiff_mul_log_le`,
@@ -46,6 +48,8 @@ the sum.
   and 8.13.
 * E. Friedgut, *Boolean functions with low average sensitivity depend on few coordinates*,
   Combinatorica 18 (1998), 27–35.
+* S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities*, Oxford University Press
+  (2013), Theorem 9.7.
 -/
 
 public section
@@ -144,6 +148,25 @@ private theorem mul_mul_log_le_of_mul_log_le {α V m a : ℝ} (hα : 0 ≤ α) (
   have h5 := mul_le_mul_of_nonneg_left h4 (mul_nonneg hα hV0)
   linarith
 
+/-- A bound for `x log x` gives a bound for `x`. -/
+private theorem mul_log_le_two_mul_of_mul_log_le {x y : ℝ} (hx : 0 ≤ x) (hy : 0 < y)
+    (h : x * Real.log x ≤ y) : x * Real.log y ≤ 2 * y := by
+  have hs : 0 < √y := Real.sqrt_pos.2 hy
+  have hlog : Real.log y = 2 * Real.log √y := by
+    rw [Real.log_sqrt hy.le]
+    ring
+  rcases le_total x √y with hxy | hxy
+  · rcases le_total (Real.log y) 0 with h0 | h0
+    · exact (mul_nonpos_of_nonneg_of_nonpos hx h0).trans (by positivity)
+    · calc x * Real.log y ≤ √y * (2 * √y) := by
+            refine mul_le_mul hxy ?_ h0 hs.le
+            linarith [Real.log_le_self hs.le]
+        _ = 2 * y := by
+            rw [mul_left_comm, Real.mul_self_sqrt hy.le]
+  · have h1 := mul_le_mul_of_nonneg_left (Real.log_le_log hs hxy) hx
+    rw [hlog]
+    linarith
+
 /-- Only trivial factors satisfy the logarithmic Sobolev inequality with a constant above
 `1 / 2`. -/
 private theorem variance_eq_zero_of_half_lt {Ω : Type*} [MeasurableSpace Ω]
@@ -210,6 +233,58 @@ theorem mul_integral_indicator_sub_sq_mul_log_le {α : ℝ} (hα : 0 ≤ α)
       _ = 4 * c ^ 2 / m := by ring
   refine (mul_integral_sq_mul_log_le_sum_integral_sq π hα h f hb).trans (le_trans ?_ hc.le)
   simpa only [← coordAverage_apply, integral_sub_coordAverage_sq] using ha
+
+/-- **The logarithmic gain from small influences**: if the influences of the coordinates in `s` are
+at most `ε` and the sum of all influences is at most `a`, then the mean square distance `V` of the
+indicator of `A` to its average over the coordinates in `s` satisfies
+`α V log (1 / (4 α ε)) ≤ 2 a`. -/
+theorem mul_integral_indicator_sub_sq_mul_log_inv_le {α : ℝ} (hα : 0 < α)
+    (h : ∀ i (g : T i → ℝ), α * (π i).entropy (fun x => g x ^ 2) ≤ Var[g; π i])
+    (A : Set (∀ i, T i)) {s : Finset ι} {ε a : ℝ} (hε : 0 < ε)
+    (ha : ∑ i, ∫ x, Var[fun t => A.indicator (fun _ => (1 : ℝ)) (update x i t); π i]
+      ∂Measure.pi π ≤ a)
+    (hs : ∀ i ∈ s, ∫ x, Var[fun t => A.indicator (fun _ => (1 : ℝ)) (update x i t); π i]
+      ∂Measure.pi π ≤ ε) :
+    α * (∫ x, (A.indicator (fun _ => (1 : ℝ)) x -
+      ∫ y, A.indicator (fun _ => (1 : ℝ)) (s.piecewise y x) ∂Measure.pi π) ^ 2 ∂Measure.pi π) *
+        Real.log (1 / (4 * α * ε)) ≤ 2 * a := by
+  set f : (∀ i, T i) → ℝ := A.indicator fun _ => 1 with hf
+  set v : ι → ℝ := fun i => ∫ x, Var[fun t => f (update x i t); π i] ∂Measure.pi π with hv
+  set V := ∫ x, (f x - ∫ y, f (s.piecewise y x) ∂Measure.pi π) ^ 2 ∂Measure.pi π with hV
+  have hv0 (i : ι) : 0 ≤ v i := integral_nonneg fun x => variance_nonneg _ _
+  have ha0 : 0 ≤ a := (sum_nonneg fun i _ => hv0 i).trans ha
+  have hV0 : 0 ≤ V := integral_nonneg fun x => sq_nonneg _
+  suffices h' : ∀ c, a < c → α * V * Real.log (1 / (4 * α * ε)) / 2 ≤ c by
+    linarith [le_of_forall_gt_imp_ge_of_dense h']
+  intro c hc
+  have hc0 : 0 < c := ha0.trans_lt hc
+  have hb : ∑ i ∈ s, (∫ x, |f x - ∫ t, f (update x i t) ∂π i| ∂Measure.pi π) ^ 2 ≤ 4 * ε * c := by
+    simp only [hf, integral_abs_indicator_sub_integral_update]
+    calc ∑ i ∈ s, (2 * v i) ^ 2 ≤ ∑ i ∈ s, 4 * ε * v i := by
+          refine sum_le_sum fun i hi => ?_
+          linear_combination 4 * mul_le_mul_of_nonneg_right (hs i hi) (hv0 i)
+      _ ≤ 4 * ε * c := by
+          rw [← mul_sum]
+          exact mul_le_mul_of_nonneg_left
+            (((sum_le_univ_sum_of_nonneg hv0).trans ha).trans hc.le) (by positivity)
+  have key : α * (V * Real.log (V / (4 * ε * c))) ≤ c := by
+    refine (mul_integral_sq_mul_log_le_sum_integral_sq π hα.le h f hb).trans (le_trans ?_ hc.le)
+    simpa only [← coordAverage_apply, integral_sub_coordAverage_sq] using ha
+  have h1 := mul_log_le_two_mul_of_mul_log_le (x := V / (4 * ε * c)) (y := 1 / (4 * α * ε))
+    (by positivity) (by positivity) (by
+      rw [le_div_iff₀ (by positivity)]
+      calc V / (4 * ε * c) * Real.log (V / (4 * ε * c)) * (4 * α * ε) =
+          α * (V * Real.log (V / (4 * ε * c))) / c := by field_simp
+        _ ≤ 1 := (div_le_one hc0).2 key)
+  have h2 := mul_le_mul_of_nonneg_left h1 (by positivity : 0 ≤ 2 * α * ε * c)
+  calc α * V * Real.log (1 / (4 * α * ε)) / 2 =
+      2 * α * ε * c * (V / (4 * ε * c) * Real.log (1 / (4 * α * ε))) := by
+        field_simp
+        ring
+    _ ≤ 2 * α * ε * c * (2 * (1 / (4 * α * ε))) := h2
+    _ = c := by
+        field_simp
+        ring
 
 /-- **Rounding the average**: let `h` be the average of the indicator of `A` over the coordinates
 in `s`. The event `{1 / 2 ≤ h}` approximates `A` up to twice the mean square distance from `h` to

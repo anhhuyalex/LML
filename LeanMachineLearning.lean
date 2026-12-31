@@ -410,6 +410,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.SubfamilyAv
 public import LeanMachineLearning.ForMathlib.Analysis.SqrtQuadratic
 public import LeanMachineLearning.ForMathlib.Analysis.Subadditive
 public import LeanMachineLearning.ForMathlib.Analysis.SumIntegralHalfLine
+public import LeanMachineLearning.ForMathlib.Analysis.TorusPowerSum
 public import LeanMachineLearning.ForMathlib.Analysis.TwoParameterGrowth
 public import LeanMachineLearning.ForMathlib.Analysis.WeightedHolder
 public import LeanMachineLearning.ForMathlib.Basic.Unique
@@ -1140,6 +1141,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Concentration.Resamplin
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.SelfBoundingTails
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.SelfNormalizedCounterexamples
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.SelfNormalizedSupremum
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.SeparatelyConvex
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.SquaredDrops
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.SupLinearForm
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.SupremumOneSidedLipschitz
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.SupremumVariance
@@ -2727,6 +2730,8 @@ public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.FreeEnergy
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.GhirlandaGuerra
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.LatticeComparison
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.LinkOverlap
+public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.LongRange
+public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.OverlapWithMeanFieldTerm
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.SelfAveraging
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.Superadditivity
 public import LeanMachineLearning.SpinGlasses.EdwardsAnderson.ThermodynamicLimit
