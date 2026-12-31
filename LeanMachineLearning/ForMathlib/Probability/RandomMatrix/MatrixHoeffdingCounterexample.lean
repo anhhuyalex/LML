@@ -93,6 +93,13 @@ private noncomputable def bound : Fin 4 ⊕ κ → Fin 4 × (κ → Fin 3) → �
   | .inl i, p => if p.1 = i then 0 else 1
   | .inr _, _ => 1 / 60
 
+/-- A sum of real diagonal matrices. -/
+private lemma sum_diagonal_ofReal {ι n : Type*} [Fintype ι] [DecidableEq n] (f : ι → n → ℝ) :
+    ∑ i, (Matrix.diagonal fun p ↦ (f i p : ℂ)) =
+      Matrix.diagonal fun p ↦ ((∑ i, f i p : ℝ) : ℂ) := by
+  ext p q
+  by_cases h : p = q <;> simp [Matrix.sum_apply, h]
+
 /-- The norm of a real diagonal matrix. -/
 private lemma norm_diagonal_ofReal {n : Type*} [Fintype n] [DecidableEq n] {v : n → ℝ} {r : ℝ}
     (hr : 0 ≤ r) (hv : ∀ p, |v p| ≤ r) (h : ∃ p, v p = r) :
@@ -109,10 +116,6 @@ private lemma norm_diagonal_ofReal {n : Type*} [Fintype n] [DecidableEq n] {v : 
 private lemma norm_sum_entry (hκ : Fintype.card κ = 720) (ε : Fin 4 → ℤˣ)
     {ω : Fin 4 ⊕ κ → ℝ × Fin 3} (hω : ∀ i, (ω (.inl i)).1 = ((ε i : ℤ) : ℝ)) :
     ‖∑ i, (Matrix.diagonal fun p ↦ (entry i p (ω i) : ℂ))‖ = 12 + maxThree ε := by
-  have hsum : ∑ i, (Matrix.diagonal fun p ↦ (entry i p (ω i) : ℂ)) =
-      Matrix.diagonal fun p ↦ ((∑ i, entry i p (ω i) : ℝ) : ℂ) := by
-    ext p q
-    by_cases h : p = q <;> simp [Matrix.sum_apply, h]
   have hsplit (p : Fin 4 × (κ → Fin 3)) : ∑ i, entry i p (ω i) =
       (∑ i, if p.1 = i then 0 else ((ε i : ℤ) : ℝ)) +
         ∑ l, if p.2 l = (ω (.inr l)).2 then (1 / 60 : ℝ) else -1 / 120 := by
@@ -129,7 +132,7 @@ private lemma norm_sum_entry (hκ : Fintype.card κ = 720) (ε : Fin 4 → ℤˣ
       (by rw [hcard]; norm_num)
     split_ifs <;> norm_num
   have h3 := (neg_three_le_sum ε 0).trans (sum_le_maxThree ε 0)
-  rw [hsum]
+  rw [sum_diagonal_ofReal fun i p ↦ entry i p (ω i)]
   refine norm_diagonal_ofReal (by linarith only [h3]) (fun p ↦ ?_) ?_
   · rw [hsplit, abs_le]
     constructor <;>
@@ -280,11 +283,6 @@ private lemma diagonal_mul_self_le {n : Type*} [Fintype n] [DecidableEq n] {v w 
 private lemma norm_sum_bound (hκ : Fintype.card κ = 720) :
     ‖∑ i : Fin 4 ⊕ κ, (Matrix.diagonal fun p ↦ (bound i p : ℂ)) *
       (Matrix.diagonal fun p ↦ (bound i p : ℂ))‖ = 16 / 5 := by
-  have hsum : ∑ i : Fin 4 ⊕ κ, (Matrix.diagonal fun p ↦ (bound i p : ℂ)) *
-      (Matrix.diagonal fun p ↦ (bound i p : ℂ)) =
-      Matrix.diagonal fun p ↦ ((∑ i : Fin 4 ⊕ κ, bound i p * bound i p : ℝ) : ℂ) := by
-    ext p q
-    by_cases h : p = q <;> simp [Matrix.sum_apply, h]
   have hp (p : Fin 4 × (κ → Fin 3)) : ∑ i : Fin 4 ⊕ κ, bound i p * bound i p = 16 / 5 := by
     have h4 : ∀ j : Fin 4, (∑ i, if j = i then (0 : ℝ) else 1) = 3 := by
       intro j
@@ -295,7 +293,8 @@ private lemma norm_sum_bound (hκ : Fintype.card κ = 720) :
         if p.1 = x then 0 else 1 := fun x ↦ by split_ifs <;> rfl
     simp only [h5, h4]
     norm_num
-  rw [hsum]
+  simp only [Matrix.diagonal_mul_diagonal, ← Complex.ofReal_mul]
+  rw [sum_diagonal_ofReal fun i p ↦ bound i p * bound i p]
   exact norm_diagonal_ofReal (by norm_num) (fun p ↦ by rw [hp, abs_of_nonneg (by norm_num)])
     ⟨(0, fun _ ↦ 0), hp _⟩
 

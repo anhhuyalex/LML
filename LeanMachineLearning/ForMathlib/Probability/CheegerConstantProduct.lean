@@ -148,6 +148,13 @@ private lemma mul_integral_sq_sub_le {κ : ℝ≥0} (hκ : κ ≤ cheegerConstan
     ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul κ.coe_nonneg] at h
   exact (ENNReal.ofReal_le_ofReal_iff (integral_nonneg fun x => by positivity)).1 h
 
+/-- `𝔼 f (1 - 𝔼 f) ≥ 0` for a function with values in `[0, 1]`. -/
+private lemma integral_mul_one_sub_integral_nonneg {f : ℝ → ℝ} (hf : Continuous f)
+    (h01 : ∀ x, f x ∈ Icc (0 : ℝ) 1) : 0 ≤ (∫ x, f x ∂P) * (1 - ∫ x, f x ∂P) := by
+  have h := (convex_Icc (0 : ℝ) 1).integral_mem isClosed_Icc (.of_forall h01)
+    (Integrable.of_mem_Icc 0 1 hf.aemeasurable (.of_forall h01) : Integrable f P)
+  exact mul_nonneg h.1 (sub_nonneg.2 h.2)
+
 /-- The inequality on the line. -/
 private lemma mul_one_sub_integral_le_of_le_cheegerConstant {κ : ℝ≥0} (hκ0 : 0 < κ)
     (hκ : κ ≤ cheegerConstant P) {f : ℝ → ℝ} (hf : ContDiff ℝ 1 f)
@@ -194,11 +201,7 @@ private lemma mul_one_sub_integral_le_of_le_cheegerConstant {κ : ℝ≥0} (hκ0
   rw [integral_const_mul, integral_sub' (hi0.add (hi2.const_mul _)) (hi1.const_mul _),
     integral_add' hi0 (hi2.const_mul _)] at hint
   simp only [integral_const_mul] at hint
-  have hE : 0 ≤ (∫ x, f x ∂P) * (1 - ∫ x, f x ∂P) := by
-    have h := (convex_Icc (0 : ℝ) 1).integral_mem isClosed_Icc (.of_forall h01)
-      (Integrable.of_mem_Icc 0 1 hfc.aemeasurable (.of_forall h01) : Integrable f P)
-    exact mul_nonneg h.1 (sub_nonneg.2 h.2)
-  rw [← hc, abs_of_nonneg hE]
+  rw [← hc, abs_of_nonneg (integral_mul_one_sub_integral_nonneg hfc h01)]
   refine (mul_le_mul_of_nonneg_left (h2.trans ?_) hc0.le).trans hint
   have h3 := (le_div_iff₀' hκ').2 h1
   have h4 : 6 / (5 * κ) * ∫ x, 2 * |f x - f m| * |deriv f x| ∂P =
