@@ -1235,6 +1235,75 @@ It remains to show that the integrand is at most $\sqrt{a^2+6y^2}$ at each point
 \]
 \end{proof}
 
+\begin{lemma}[The isoperimetric function under scaling]\label{lem:boucheron:profile-scaling}
+  \lean{TauCeti.Probability.abs_sq_gaussianIsoperimetricProfile_div_sub_sq_le,
+        TauCeti.Probability.antitoneOn_gaussianIsoperimetricProfile_div,
+        TauCeti.Probability.tendsto_gaussianIsoperimetricProfile_div_atTop,
+        TauCeti.Probability.tendsto_gaussianIsoperimetricProfile_div_div,
+        TauCeti.Probability.abs_gaussianIsoperimetricProfile_div_mul_sub_le,
+        TauCeti.Probability.tendsto_gaussianIsoperimetricProfile_div_mul_sub}
+  \leanok
+\litsource{Not in Boucheron--Lugosi--Massart; it refines the limit in their Lemma~10.3, which is the hint for Exercise~10.10}
+Let $\rho(x)=\gamma(x)/x$ for $x\in(0,1)$. Then $\rho$ is nonincreasing and $\rho(x)\to\infty$ for $x\downarrow0$. For $x,y\in(0,1)$
+\[
+ |\rho(x)^2-\rho(y)^2|\le2|\log x-\log y|,\qquad |\rho(x)(\rho(y)-\rho(x))|\le2|\log y-\log x| .
+\]
+For $a>0$ and $\varepsilon\downarrow0$ we have $\rho(\varepsilon a)/\rho(\varepsilon)\to1$ and $\rho(\varepsilon)\bigl(\rho(\varepsilon a)-\rho(\varepsilon)\bigr)\to-\log a$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $T=1-\Phi$ and let $\lambda=\varphi/T$ be the hazard rate. If $x=T(t)$, then $\rho(x)=\lambda(t)$. We have $\lambda'=\lambda(\lambda-t)\in(0,1)$ and $(\log T)'=-\lambda$. By the mean value theorem there is a $\xi$ between the points $s$ and $t$ with
+\[
+ \lambda(s)^2-\lambda(t)^2=2\lambda'(\xi)\bigl(\log T(t)-\log T(s)\bigr) .
+\]
+This gives the monotonicity and the first bound. The bound $\lambda(t)>\frac14(3t+\sqrt{t^2+8})$ gives $\lambda'(t)\ge1-2/t^2$ for $t\ge1$, so $\lambda'(\xi)\to1$ and $\rho(\varepsilon a)^2-\rho(\varepsilon)^2\to-2\log a$. Divide by $\rho(\varepsilon)^2\to\infty$ to get the limit of the quotient. The other two statements follow from
+$\rho(x)(\rho(y)-\rho(x))=(\rho(y)^2-\rho(x)^2)\,\rho(x)/(\rho(x)+\rho(y))$.
+\end{proof}
+
+\begin{theorem}[From Bobkov's inequality to the entropy]\label{thm:boucheron:bobkov-entropy}
+  \lean{ProbabilityTheory.entropy_le_integral_div_two_of_frequently_gaussianIsoperimetricProfile_le,
+        ProbabilityTheory.logSobolevInequality_of_gaussianIsoperimetricProfile_le,
+        ProbabilityTheory.entropy_pi_bool_le_integral_sum_sq_div}
+  \leanok
+  \uses{lem:boucheron:profile-scaling, thm:boucheron:bobkov}
+\litsource{Boucheron--Lugosi--Massart, Exercise~10.10, there for the Gaussian measure; the book cites Ledoux (2000) and W.~Beckner. Part~1 and part~3 are not in the book}
+\begin{enumerate}
+\item Let $\mu$ be a probability measure on any measurable space, let $0\le h\le M$ and let $K\ge0$ be integrable. Let $G^2\le Kh$. If for arbitrarily small $\varepsilon>0$
+\[
+ \gamma\Bigl(\int\varepsilon h\,d\mu\Bigr)\le\int\sqrt{\gamma(\varepsilon h)^2+(\varepsilon G)^2}\,d\mu ,
+\]
+then $\operatorname{Ent}_\mu(h)\le\frac12\int K\,d\mu$.
+\item Let $\mu$ be a probability measure on a finite-dimensional normed space and $C\ge0$. If $\gamma(\int f\,d\mu)\le\int\sqrt{\gamma(f)^2+C\|f'\|^2}\,d\mu$ for all smooth $f$ with compact support and values in $[0,1]$, then $\mu$ satisfies the logarithmic Sobolev inequality $\operatorname{Ent}_\mu(f^2)\le2C\int\|f'\|^2\,d\mu$.
+\item Let $X$ be uniformly distributed on $\{0,1\}^n$, let $f>0$, and let $x^{(i)}$ be $x$ with the bit $i$ flipped. Then
+\[
+ \operatorname{Ent}(f(X))\le\frac18\,\mathbb E\sum_{i=1}^n\frac{(f(X)-f(X^{(i)}))^2}{f(X)} .
+\]
+\end{enumerate}
+For the standard Gaussian measure part~2 holds with $C=1$ by Theorem~\ref{thm:boucheron:bobkov-gaussian}, which is the Gaussian logarithmic Sobolev inequality with the best constant.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Part 1.} We may assume $M>0$. Let $\varepsilon M<1$ and $m=\int h\,d\mu$. Since $\rho$ is nonincreasing, $\gamma(\varepsilon h)\ge\varepsilon h\,\rho(\varepsilon M)$, and this gives
+\[
+ \sqrt{\gamma(\varepsilon h)^2+(\varepsilon G)^2}\le\gamma(\varepsilon h)+\frac{\varepsilon K}{2\rho(\varepsilon M)} .
+\]
+Put $\psi_\varepsilon(a)=a\,\rho(\varepsilon)(\rho(\varepsilon a)-\rho(\varepsilon))$ and $\psi_\varepsilon(0)=0$. Integrate, divide by $\varepsilon$, subtract $m\rho(\varepsilon)$ and multiply by $\rho(\varepsilon)$. The result is
+\[
+ \psi_\varepsilon(m)\le\int\psi_\varepsilon(h)\,d\mu+\frac{\rho(\varepsilon)}{\rho(\varepsilon M)}\cdot\frac12\int K\,d\mu .
+\]
+By Lemma~\ref{lem:boucheron:profile-scaling} $\psi_\varepsilon(a)\to-a\log a$ and $|\psi_\varepsilon(a)|\le2|a\log a|$, which is bounded for $a\in[0,M]$. By dominated convergence $-m\log m\le-\int h\log h\,d\mu+\frac12\int K\,d\mu$.
+
+\emph{Part 2.} It is enough to consider smooth $f$ with compact support. Apply part~1 to $h=f^2$, $G=\sqrt C\,\|(f^2)'\|=2\sqrt C\,|f|\,\|f'\|$ and $K=4C\|f'\|^2$.
+
+\emph{Part 3.} Apply part~1 and Theorem~\ref{thm:boucheron:bobkov} to $h=f$, $G^2=\frac14\sum_i(f-f(\cdot^{(i)}))^2$ and $K=G^2/f$.
+\end{proof}
+
+\begin{remark}[The question in Exercise~10.10]\label{rem:boucheron:bobkov-entropy}
+  \uses{thm:boucheron:bobkov-entropy}
+\litsource{Boucheron--Lugosi--Massart, Exercise~10.10}
+The book asks if the logarithmic Sobolev inequality on the cube (Theorem~5.1) follows from Theorem~10.2 in the same way. The same way gives part~3 of Theorem~\ref{thm:boucheron:bobkov-entropy}. With $f^2$ in place of $f$ its right side contains $(a^2-b^2)^2/a^2$, where $a$ and $b$ are the values of $f$ at two neighbours. The chain rule would turn this into a multiple of $(a-b)^2$, but there is no chain rule for differences, and the quotient of the two is $(a+b)^2/a^2$, which is not bounded. So this argument does not give Theorem~5.1. This is a statement about the argument only.
+\end{remark}
+
 \begin{theorem}[Lipschitz functions and distant points]\label{thm:boucheron:gaussian-lipschitz}
   \lean{LipschitzWith.measureReal_stdGaussian_add_le_le,
         ProbabilityTheory.measureReal_stdGaussian_le_infDist_le}
