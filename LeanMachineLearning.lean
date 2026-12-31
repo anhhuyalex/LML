@@ -785,6 +785,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.D
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.FiniteMeasureExpContinuity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.FiniteSpaceParametric
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.IntervalIntegralBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.LogBoundedAverage
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.LogBoundedMixture
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.LogSingularity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.MeanSquareDeriv
@@ -1232,6 +1233,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.IMMSEFiniteMoment
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.LowSNR
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OutputChannel
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OutputChannelLogBounded
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.OverlapSideChannel
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.Posteriors
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.RandomFeatureOverlapConcentration

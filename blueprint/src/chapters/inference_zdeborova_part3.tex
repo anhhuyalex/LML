@@ -1535,15 +1535,18 @@ A function $h>0$ on a normed space has \emph{logarithmically bounded derivatives
 
 \begin{lemma}[Stability of bounded logarithmic derivatives]\label{lem:inference-zk:log-bounded-stability}
   \lean{HasLogBoundedDerivs.mul, HasLogBoundedDerivs.prod, HasLogBoundedDerivs.comp_clm,
-        hasLogBoundedDerivs_of_deriv, hasLogBoundedDerivs_exp_clm}
+        hasLogBoundedDerivs_of_deriv, hasLogBoundedDerivs_exp_clm,
+        hasLogBoundedDerivs_exp, hasLogBoundedDerivs_exp_of_deriv,
+        HasLogBoundedDerivs.integral,
+        HasLogBoundedDerivs.integral_real}
   \leanok
   \uses{def:inference-zk:log-bounded-derivs}
 No source found for this elementary statement.
-If $f$ and $g$ have logarithmically bounded derivatives with constants $C$ and $D$, then $fg$ has them with constant $C+D+2CD$, and $f\circ L$ has them with constant $C(\|L\|+\|L\|^2)$ for every continuous linear map $L$. The exponential of a continuous linear form has them. In particular the likelihood $\prod_k f_k(L_ku)\,e^{L_0u}$ of independent observations of linear statistics has them if every $f_k$ has.
+If $f$ and $g$ have logarithmically bounded derivatives with constants $C$ and $D$, then $fg$ has them with constant $C+D+2CD$, and $f\circ L$ has them with constant $C(\|L\|+\|L\|^2)$ for every continuous linear map $L$. The exponential of a continuous linear form has them, and so has $e^g$ for a function $g$ with bounded first and second derivatives. If all functions $f_a$ have them with the same constant $C$, then the average of the $f_a$ over $a$ has them with the constant $C$, provided that the derivatives are measurable in $a$. In particular the likelihood $\prod_k f_k(L_ku)\,e^{L_0u}$ of independent observations of linear statistics has them if every $f_k$ has.
 \end{lemma}
 \begin{proof}
   \leanok
-The product rule and the chain rule.
+The product rule and the chain rule. For the average, $f_a(v)\le e^{C\|v-u\|}f_a(u)$ allows differentiation under the integral.
 \end{proof}
 
 \begin{lemma}[Mixtures of a function with bounded logarithmic derivatives]\label{lem:inference-zk:log-bounded-mixture}
@@ -1681,6 +1684,18 @@ Let the prior be bounded. Then the free entropy $\int d\nu^{\otimes K}(y)\,\math
 \begin{proof}
   \leanok
 If $f_1,f_2$ satisfy the bounds with $C_1,C_2$, then the product satisfies them with a constant $C$ such that $1+2C=(1+2C_1)(1+2C_2)$. Together with $1+\sum_ka_k\le\prod_k(1+a_k)$ for $a_k\ge0$, this bounds the function of Lemma~\ref{lem:inference-zk:glm-derivative-bound} for all observations by a constant times the product of the functions for one observation, which is integrable. The factor $e^{2S}$ has a Gaussian mean that is bounded near $t$. So dominated convergence applies.
+\end{proof}
+
+\begin{lemma}[Nonlinear channels with Gaussian noise]\label{lem:inference-zk:nonlinear-channel-log-bounded}
+  \lean{ProbabilityTheory.exists_hasLogBoundedDerivs_nonlinearKernel}
+  \leanok
+  \uses{thm:inference-zk:glm-derivative-observations,lem:inference-zk:log-bounded-stability}
+\litsource{Barbier et al., \href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Section~4, uses channels of this kind; the statement in this form is ours}
+Let the output for the input $s$ be $\varphi(s,A)+Z$ with a standard Gaussian variable $Z$ and an independent variable $A$. Let $\varphi$ be bounded and twice continuously differentiable in $s$ with bounded derivatives. Then the density of the output relative to the law of $Z$ satisfies the hypotheses of Theorem~\ref{thm:inference-zk:glm-derivative-observations}.
+\end{lemma}
+\begin{proof}
+  \leanok
+The density is the average of $\exp(y\varphi(s,A)-\frac12\varphi(s,A)^2)$ over $A$. The first two derivatives of the exponent are at most linear in $|y|$, so $C(y)$ is a polynomial in $|y|$. The bounds $m(y)$ and $M(y)$ are exponentials of linear functions of $|y|$, and these are integrable for the Gaussian law.
 \end{proof}
 
 \begin{remark}[Generalized linear models: open]\label{rem:inference-zk:glm-open}
